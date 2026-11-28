@@ -17,6 +17,7 @@ const WINDSCREEN := Rect2i(672, 270, 576, 249)
 
 var _out := ""
 var _failed := false
+var _case_errors := PackedStringArray()
 var _comparison_environment: Environment
 
 ## The field-world ephemeris includes the Harvest Moon at local midnight at its reference field.
@@ -32,6 +33,7 @@ func _initialize() -> void:
 func _require(condition: bool, reason: String) -> bool:
 	if not condition:
 		printerr("FAIL FPV capture ", reason)
+		_case_errors.append(reason)
 		_failed = true
 	return condition
 
@@ -54,22 +56,30 @@ func _run() -> void:
 			"requires 1920x1080 at 1:1 internal scale"):
 		quit(1)
 		return
+	var failed_cases := {}
 	for id: String in AIRCRAFT:
 		if not selected.is_empty() and id != selected:
 			continue
 		for phase: String in ["day", "night"]:
+			_failed = false
+			_case_errors.clear()
 			await _case(id, phase)
 			await process_frame
 			if _failed:
-				quit(1)
-				return
-	var report := FileAccess.open(_out.path_join("metrics.json"), FileAccess.WRITE)
+				failed_cases[id + "/" + phase] = _case_errors.duplicate()
+	var report_name := "metrics.json" if failed_cases.is_empty() else "partial-metrics.json"
+	var report := FileAccess.open(_out.path_join(report_name), FileAccess.WRITE)
 	if not _require(report != null, "cannot save the metric report"):
 		quit(1)
 		return
 	report.store_string(JSON.stringify({viewport = [SIZE.x, SIZE.y], renderer = RenderingServer.get_current_rendering_method(),
-		device = RenderingServer.get_video_adapter_name(), engine = Engine.get_version_info().string, cases = _rows}, "\t"))
+		device = RenderingServer.get_video_adapter_name(), engine = Engine.get_version_info().string, cases = _rows,
+		failed_cases = failed_cases}, "\t"))
 	report.close()
+	if not failed_cases.is_empty():
+		printerr("FPV cockpit failed cases: ", JSON.stringify(failed_cases))
+		quit(1)
+		return
 	print("FPV cockpit and tail pixels passed at 1920x1080: %d lighting cases" % _rows.size())
 	quit()
 
@@ -137,6 +147,7 @@ func _case(id: String, phase: String) -> void:
 	var exterior_projection := flight._camera.get_camera_projection()
 	var exterior_mask := flight._camera.cull_mask
 	var exterior_parts := _part_state(flight._airplane.root)
+	var exterior_bounds := _aircraft_bounds(flight)
 	if not _failed:
 		await _cockpit_views(flight, pose, surfaces, dir, row)
 	if not _failed and _require(flight.select_fpv_mount("tail"), "select tail " + id):
@@ -158,7 +169,9 @@ func _case(id: String, phase: String) -> void:
 			_require(camera.global_transform.is_equal_approx(exterior_pose) and camera.get_camera_projection() == exterior_projection
 				and camera.cull_mask == exterior_mask and _part_state(flight._airplane.root) == exterior_parts
 				and not flight._cockpit_active, id + "/" + phase + " exterior camera, FOV and aircraft layers restored")
-			var pixels := _exterior_pixels(before, background_before, after, background_after)
+			var bounds := exterior_bounds.merge(_aircraft_bounds(flight))
+			row.exterior_projected_bounds = [bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y]
+			var pixels := _exterior_pixels(before, background_before, after, background_after, bounds)
 			row.merge(pixels)
 			_require(pixels.exterior_before_fraction > 0.001 and pixels.exterior_aircraft_fraction > 0.001
 				and pixels.exterior_change_fraction < 0.001,
@@ -317,6 +330,38 @@ func _part_state(model: Node3D) -> Dictionary:
 	return parts
 
 
+## A distant reflection probe can change between paired frames. Only the aircraft
+## and propeller can contribute within their projected mesh bounds in either exterior.
+func _aircraft_bounds(flight: Flight) -> Rect2i:
+	var camera := flight._camera
+	var parts: Array[Node] = flight._airplane.root.find_children("*", "MeshInstance3D", true, false)
+	var prop := flight.get_node_or_null("PropellerBlur")
+	if prop != null:
+		if prop is MeshInstance3D:
+			parts.append(prop)
+		parts.append_array(prop.find_children("*", "MeshInstance3D", true, false))
+	var projected := Rect2()
+	var has_point := false
+	for node: Node in parts:
+		var mesh := node as MeshInstance3D
+		if mesh.mesh == null or not mesh.is_visible_in_tree() or not (mesh.layers & camera.cull_mask):
+			continue
+		var box := mesh.get_aabb()
+		for i in 8:
+			var corner := mesh.global_transform * box.get_endpoint(i)
+			if -camera.to_local(corner).z <= camera.near:
+				return FULL # A near-plane crossing cannot be safely clamped from corners.
+			var pixel := camera.unproject_position(corner)
+			projected = projected.expand(pixel) if has_point else Rect2(pixel, Vector2.ZERO)
+			has_point = true
+	if not has_point:
+		return Rect2i()
+	# One sample of padding includes antialiasing and endpoint rounding.
+	var lo := Vector2i(projected.position.floor()) - Vector2i(8, 8)
+	var hi := Vector2i(projected.end.ceil()) + Vector2i(8, 8)
+	return FULL.intersection(Rect2i(lo, hi - lo))
+
+
 static func _rgb_delta(a: Color, b: Color) -> float:
 	var d := a - b
 	return maxf(absf(d.r), maxf(absf(d.g), absf(d.b)))
@@ -325,7 +370,8 @@ static func _rgb_delta(a: Color, b: Color) -> float:
 ## A pixel belongs to the aircraft if hiding it changes the pixel in either exterior.
 ## Using the union catches both a lost part and a new occluder. The denominator and
 ## three-level threshold match the original full-frame restoration test.
-func _exterior_pixels(before: Image, background_before: Image, after: Image, background_after: Image) -> Dictionary:
+func _exterior_pixels(before: Image, background_before: Image, after: Image, background_after: Image,
+		bounds: Rect2i) -> Dictionary:
 	const TOLERANCE := 3.0 / 255.0
 	var before_pixels := 0
 	var after_pixels := 0
@@ -333,6 +379,9 @@ func _exterior_pixels(before: Image, background_before: Image, after: Image, bac
 	var total := 0
 	for y in range(0, SIZE.y, 8):
 		for x in range(0, SIZE.x, 8):
+			total += 1
+			if not bounds.has_point(Vector2i(x, y)):
+				continue
 			var a := before.get_pixel(x, y)
 			var b := after.get_pixel(x, y)
 			var start := _rgb_delta(a, background_before.get_pixel(x, y)) > TOLERANCE
@@ -340,6 +389,5 @@ func _exterior_pixels(before: Image, background_before: Image, after: Image, bac
 			before_pixels += int(start)
 			after_pixels += int(end)
 			changed += int((start or end) and _rgb_delta(a, b) > TOLERANCE)
-			total += 1
 	return {exterior_before_fraction = float(before_pixels) / total,
 		exterior_aircraft_fraction = float(after_pixels) / total, exterior_change_fraction = float(changed) / total}
