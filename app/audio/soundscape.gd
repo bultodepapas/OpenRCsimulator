@@ -624,7 +624,7 @@ func _bind_core() -> bool:
 	if not _history_times.is_empty() or voices.size() != MAX_VOICES or not ClassDB.class_exists(_NATIVE_CLASS):
 		return false
 	var core: Object = ClassDB.instantiate(_NATIVE_CLASS)
-	if core == null or not core.has_method(&"sound_core_bind"):
+	if core == null or not core.has_method(&"sound_core_frame_v2"):
 		_core_refused = true
 		return false
 	var boxes := PackedFloat32Array()
@@ -712,7 +712,7 @@ func _update_core(snapshot: Dictionary, delta: float, listener_cut: bool) -> boo
 		flags |= 32
 	if listener_cut:
 		flags |= 64 # nk::sound::kFlagListenerCut
-	var out: PackedFloat64Array = _core.sound_core_frame(snapshot, delta, flags)
+	var out: PackedFloat64Array = _core.sound_core_frame_v2(snapshot, delta, flags)
 	if out.size() != _CORE_FRAME_SIZE:
 		_release_core()
 		return false

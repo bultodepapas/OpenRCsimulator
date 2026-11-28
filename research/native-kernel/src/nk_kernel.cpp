@@ -1325,6 +1325,9 @@ protected:
 			"state"), &OpenRCNativeKernel::sound_core_bind_bank);
 		godot::ClassDB::bind_method(D_METHOD("sound_core_frame", "snapshot", "delta", "flags"),
 			&OpenRCNativeKernel::sound_core_frame);
+		// v2 recognizes the listener translation flag. Keep the original binding for older clients.
+		godot::ClassDB::bind_method(D_METHOD("sound_core_frame_v2", "snapshot", "delta", "flags"),
+			&OpenRCNativeKernel::sound_core_frame);
 		godot::ClassDB::bind_method(D_METHOD("sound_core_events", "species_levels"), &OpenRCNativeKernel::sound_core_events);
 		godot::ClassDB::bind_method(D_METHOD("sound_core_heard", "snapshot"), &OpenRCNativeKernel::sound_core_heard);
 		godot::ClassDB::bind_method(D_METHOD("sound_core_reset", "absorption"), &OpenRCNativeKernel::sound_core_reset);
