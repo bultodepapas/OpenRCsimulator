@@ -14986,3 +14986,6 @@ msgstr "Guias ópticas"
 
 msgid "Show the world horizon and the pilot or home position through the active lens."
 msgstr "Mostra o horizonte e a posição do piloto ou do ponto de origem na câmera ativa."
+
+msgid "Gimbal angles"
+msgstr "Ângulos do gimbal"

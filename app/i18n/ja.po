@@ -14198,3 +14198,6 @@ msgstr "カメラのガイド"
 
 msgid "Show the world horizon and the pilot or home position through the active lens."
 msgstr "使用中のカメラに水平線とパイロットまたはホーム地点の位置を表示します。"
+
+msgid "Gimbal angles"
+msgstr "ジンバル角度"

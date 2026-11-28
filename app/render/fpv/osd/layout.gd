@@ -15,6 +15,7 @@ const MAX_MARGIN := 12
 ## A negative column is a right-aligned boundary measured from the grid's right edge.
 const POSITIONS := {
 	"openrc": {
+		"gimbal": Vector2i(1, 6),
 		"source": Vector2i(1, 1), "pack_voltage_v": Vector2i(-1, 1),
 		"local_alt_m": Vector2i(-1, 4), "eas_mps": Vector2i(1, 4),
 		"agl_m": Vector2i(-1, 11), "tas_mps": Vector2i(1, 11),
@@ -22,12 +23,14 @@ const POSITIONS := {
 		"sim_time": Vector2i(1, 14)
 	},
 	"inav": {
+		"gimbal": Vector2i(1, 6),
 		"agl_m": Vector2i(1, 0), "pack_voltage_v": Vector2i(13, 0),
 		"groundspeed_mps": Vector2i(-1, 1), "throttle_ratio": Vector2i(1, 2),
 		"tas_mps": Vector2i(-1, 3), "local_alt_m": Vector2i(1, 4),
 		"sim_time": Vector2i(1, 14), "source": Vector2i(-1, 14)
 	},
 	"ardupilot": {
+		"gimbal": Vector2i(1, 6),
 		"pack_voltage_v": Vector2i(-1, 1), "source": Vector2i(1, 1),
 		"agl_m": Vector2i(-1, 7), "local_alt_m": Vector2i(-1, 8),
 		"throttle_ratio": Vector2i(-1, 11), "sim_time": Vector2i(-1, 14),
@@ -43,30 +46,32 @@ const SCREENS := {
 		["source", "tas_mps", "agl_m", "groundspeed_mps", "sim_time"],
 		["source", "tas_mps", "eas_mps", "groundspeed_mps", "agl_m", "local_alt_m"],
 		["source", "pack_voltage_v", "throttle_ratio", "sim_time"],
-		["source", "agl_m", "local_alt_m", "pack_voltage_v", "tas_mps", "groundspeed_mps", "throttle_ratio", "sim_time"],
+		["source", "agl_m", "local_alt_m", "pack_voltage_v", "tas_mps", "groundspeed_mps", "throttle_ratio", "sim_time", "gimbal"],
 	],
 	"inav": [
 		["agl_m", "pack_voltage_v", "throttle_ratio", "sim_time", "source"],
 		["agl_m", "tas_mps", "groundspeed_mps", "local_alt_m", "source"],
 		["pack_voltage_v", "throttle_ratio", "sim_time", "source"],
-		["agl_m", "pack_voltage_v", "tas_mps", "groundspeed_mps", "throttle_ratio", "local_alt_m", "sim_time", "source"],
+		["agl_m", "pack_voltage_v", "tas_mps", "groundspeed_mps", "throttle_ratio", "local_alt_m", "sim_time", "source", "gimbal"],
 	],
 	"ardupilot": [
 		["source", "pack_voltage_v", "agl_m", "throttle_ratio", "groundspeed_mps"],
 		["source", "local_alt_m", "eas_mps", "groundspeed_mps", "sim_time"],
 		["source", "pack_voltage_v", "throttle_ratio", "sim_time"],
-		["source", "pack_voltage_v", "agl_m", "local_alt_m", "throttle_ratio", "tas_mps", "eas_mps", "groundspeed_mps", "sim_time"],
+		["source", "pack_voltage_v", "agl_m", "local_alt_m", "throttle_ratio", "tas_mps", "eas_mps", "groundspeed_mps", "sim_time", "gimbal"],
 	],
 }
 
 ## Maximum number of cells emitted by each formatter across all three unit systems.
 const WIDTHS := {
+	"gimbal": 28,
 	"source": 10, "sim_time": 11, "local_alt_m": 11, "agl_m": 11,
 	"tas_mps": 13, "eas_mps": 13, "groundspeed_mps": 12,
 	"pack_voltage_v": 13, "throttle_ratio": 12,
 }
 
 const LABELS := {
+	"gimbal": "Gimbal angles",
 	"source": "Source", "sim_time": "Simulation time", "local_alt_m": "Local altitude",
 	"agl_m": "Height above ground", "tas_mps": "True airspeed", "eas_mps": "Equivalent airspeed",
 	"groundspeed_mps": "Ground speed", "pack_voltage_v": "Pack voltage", "throttle_ratio": "Throttle command",

@@ -12,6 +12,8 @@ var _profile := "off"
 var _screen := 1
 var _units := "metric"
 var _page := {}
+var gimbal_reader: Callable
+var _show_gimbal := false
 var _reader: Callable
 var _custom_rect := false
 var _video_rect := Rect2()
@@ -58,6 +60,7 @@ func _apply_page(profile: String, screen: int, units: String, page: Dictionary) 
 	_screen = screen
 	_units = units
 	_page = page.duplicate(true)
+	_show_gimbal = profile != "off" and "gimbal" in Profiles.Layout.visible_ids(profile, screen, page)
 	if profile == "off":
 		hide()
 	if profile in ["off", "openrc"]:
@@ -117,6 +120,9 @@ func present(onboard: bool, tick: int, time_s: float) -> void:
 	_next_sample = time_s + SAMPLE_PERIOD_S
 	var sample: Variant = _reader.call() if _reader.is_valid() else null
 	var readings: Dictionary = sample if typeof(sample) == TYPE_DICTIONARY else {}
+	if _show_gimbal and gimbal_reader.is_valid():
+		readings = readings.duplicate()
+		readings.gimbal = gimbal_reader.call()
 	if _guides != null:
 		var home: Variant = readings.get("home_world")
 		_guides.target = home if typeof(home) == TYPE_VECTOR3 else Vector3.INF

@@ -217,7 +217,7 @@ func _ready() -> void:
   _night_kit.set_mode(str(args.get("heli-lights","auto")))
   _crash_presentation.set_night_kit(_night_kit)
  _build_hud()
- _fpv_osd=VehicleOsd.configure(_fpv_osd,_hud_layer,camera_preferences,_read_fpv_osd)
+ _fpv_osd=VehicleOsd.configure(_fpv_osd,_hud_layer,camera_preferences,_read_fpv_osd, _rig.fpv_gimbal_status if _rig != null else Callable())
  _lens_args=args
  _start_lens()
  if str(args.get("soundscape","on")) != "off" and not args.has("trace") and not args.has("capture"):
@@ -304,7 +304,7 @@ func apply_camera_preferences(config: Dictionary) -> void:
  camera_preferences=CameraSettings.normalized(config)
  _fpv_axes=FpvAxes.for_rig(_fpv_axes,_rig,camera_preferences)
  if _rig!=null: CameraSettings.apply_gimbal(_rig,camera_preferences)
- _fpv_osd=VehicleOsd.configure(_fpv_osd,_hud_layer,config,_read_fpv_osd)
+ _fpv_osd=VehicleOsd.configure(_fpv_osd,_hud_layer,config,_read_fpv_osd, _rig.fpv_gimbal_status if _rig != null else Callable())
 
 func _read_fpv_osd() -> Dictionary:
  var body: PackedFloat64Array=session.sim.state

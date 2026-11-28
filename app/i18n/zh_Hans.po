@@ -14147,3 +14147,6 @@ msgstr "相机引导标记"
 
 msgid "Show the world horizon and the pilot or home position through the active lens."
 msgstr "在当前相机画面中显示地平线以及飞手或返航点的位置。"
+
+msgid "Gimbal angles"
+msgstr "云台角度"

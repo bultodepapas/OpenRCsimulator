@@ -184,7 +184,7 @@ func prepare_activity() -> void:
 	hud = Hud.new()
 	hud.camera_settings_available = departure_managed and camera_settings_requested.has_connections()
 	add_child(hud)
-	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, camera_preferences, _read_fpv_osd)
+	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, camera_preferences, _read_fpv_osd, _rig.fpv_gimbal_status if _rig != null else Callable())
 	var names: Array = []
 	var selected := 0
 	for i in skins.size():
@@ -862,7 +862,7 @@ func apply_camera_preferences(config: Dictionary) -> void:
 	camera_preferences = CameraSettings.normalized(config)
 	_fpv_axes = FpvAxes.for_rig(_fpv_axes, _rig, camera_preferences)
 	CameraSettings.apply_gimbal(_rig, camera_preferences)
-	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, config, _read_fpv_osd)
+	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, config, _read_fpv_osd, _rig.fpv_gimbal_status if _rig != null else Callable())
 	if _fpv_osd == null and hud != null:
 		hud.set_shared_readout(false)
 

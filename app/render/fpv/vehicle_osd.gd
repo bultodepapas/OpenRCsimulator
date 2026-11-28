@@ -5,7 +5,8 @@ const FlightOsd := preload("res://render/fpv/osd/flight_osd.gd")
 const Math3D := preload("res://physics/math3d.gd")
 
 
-static func configure(current: Control, parent: Node, preferences: Dictionary, source: Callable) -> Control:
+static func configure(current: Control, parent: Node, preferences: Dictionary, source: Callable,
+		gimbal_reader := Callable()) -> Control:
 	var profile: String = preferences.get("camera_osd_profile", "off")
 	if profile == "off":
 		if is_instance_valid(current):
@@ -24,6 +25,7 @@ static func configure(current: Control, parent: Node, preferences: Dictionary, s
 		osd = FlightOsd.new()
 		parent.add_child(osd)
 		parent.move_child(osd, 0)
+	osd.gimbal_reader = gimbal_reader
 	osd.configure(profile, screen, units, layouts)
 	osd.set_world_guides(preferences.get("camera_world_guides", false))
 	if osd._reader != source:

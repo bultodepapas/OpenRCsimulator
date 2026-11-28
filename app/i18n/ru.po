@@ -14948,3 +14948,6 @@ msgstr "Ориентиры в кадре"
 
 msgid "Show the world horizon and the pilot or home position through the active lens."
 msgstr "Показывает горизонт и положение пилота или точки старта в кадре активной камеры."
+
+msgid "Gimbal angles"
+msgstr "Углы подвеса"

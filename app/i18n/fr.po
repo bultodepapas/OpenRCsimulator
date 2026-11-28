@@ -15119,3 +15119,6 @@ msgstr "Repères optiques"
 
 msgid "Show the world horizon and the pilot or home position through the active lens."
 msgstr "Affiche l’horizon et la position du pilote ou du point de départ dans la vue active."
+
+msgid "Gimbal angles"
+msgstr "Angles de la nacelle"

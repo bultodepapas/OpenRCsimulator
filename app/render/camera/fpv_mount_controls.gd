@@ -96,6 +96,14 @@ func orientation(fraction: float) -> Basis:
 	return joints.orientation(fraction) if joints != null else Basis.IDENTITY
 
 
+func fpv_gimbal_status() -> Dictionary:
+	if _stabilizer != null:
+		return stabilization_status()
+	var state := joints.status() if joints != null else {"achieved_deg": Vector2.ZERO}
+	state.mode = mode
+	return state
+
+
 func stabilization_status() -> Dictionary:
 	var state := _stabilizer.status() if _stabilizer != null else {}
 	state.mode = mode

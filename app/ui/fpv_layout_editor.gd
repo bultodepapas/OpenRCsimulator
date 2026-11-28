@@ -9,6 +9,7 @@ const Profiles := preload("res://render/fpv/osd/osd_profiles.gd")
 const Layout := Profiles.Layout
 const PREVIEW_TIME_S := 375.0
 const READINGS := {tas_mps = 25.0, eas_mps = 23.0, groundspeed_mps = 18.0,
+	gimbal = {mode = "manual", achieved_deg = Vector2(12, -8)},
 	agl_m = 64.0, local_alt_m = -12.0, pack_voltage_v = 14.8, throttle_ratio = 0.61}
 
 var _profile := "off"

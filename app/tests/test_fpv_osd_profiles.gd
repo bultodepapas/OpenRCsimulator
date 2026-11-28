@@ -71,6 +71,11 @@ func _vehicle_boundary() -> void:
 
 
 func _semantics() -> void:
+	_check(Profiles.gimbal_text({mode = "manual", achieved_deg = Vector2(-12, 8), target_deg = Vector2(3, 2), at_limit = [false, true]}) == "PAN -12 TILT 8 LIM",
+		"gimbal shows achieved angles and mechanical stops")
+	_check(Profiles.gimbal_text({mode = "stabilized_lock", achieved_deg = Vector3(5, -30, 20)}) == "PAN 5 TILT -30 R20"
+		and Profiles.gimbal_text({mode = "fixed"}) == "RIGID" and Profiles.gimbal_text(null) == "GIMBAL --",
+		"three-axis, rigid and unavailable mounts remain distinct")
 	var fields := {tas_mps = 10.0, groundspeed_mps = 0.0, agl_m = -3.048,
 		local_alt_m = 30.48, pack_voltage_v = 12.34, throttle_ratio = 0.625}
 	var panels := Profiles.compose("ardupilot", 4, "aviation", fields, 3662.0)

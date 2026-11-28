@@ -295,7 +295,7 @@ func _ready() -> void:
 	for spawn: Dictionary in _course.get("spawns", []):
 		if spawn.id == "lake_shore": dashboard.lake_available = true
 	add_child(dashboard)
-	_fpv_osd = VehicleOsd.configure(_fpv_osd, dashboard, camera_preferences, _read_fpv_osd)
+	_fpv_osd = VehicleOsd.configure(_fpv_osd, dashboard, camera_preferences, _read_fpv_osd, camera_rig.fpv.fpv_gimbal_status if camera_rig.fpv != null else Callable())
 	dashboard.action_requested.connect(handle_action)
 	dashboard.controller_selected.connect(select_driving_device)
 	dashboard.mode_selected.connect(_select_mode)
@@ -741,7 +741,7 @@ func fpv_mount_context() -> Dictionary:
 func apply_camera_preferences(config: Dictionary) -> void:
 	camera_preferences = config
 	camera_rig.fpv.configure(config)
-	_fpv_osd = VehicleOsd.configure(_fpv_osd, dashboard, config, _read_fpv_osd)
+	_fpv_osd = VehicleOsd.configure(_fpv_osd, dashboard, config, _read_fpv_osd, camera_rig.fpv.fpv_gimbal_status if camera_rig.fpv != null else Callable())
 
 
 func _read_fpv_osd() -> Dictionary:

@@ -15092,3 +15092,6 @@ msgstr "Optische Hilfen"
 
 msgid "Show the world horizon and the pilot or home position through the active lens."
 msgstr "Zeigt den Horizont und die Position des Piloten oder des Startpunkts im aktiven Kamerabild."
+
+msgid "Gimbal angles"
+msgstr "Gimbalwinkel"

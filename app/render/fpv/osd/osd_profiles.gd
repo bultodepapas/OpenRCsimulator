@@ -56,6 +56,8 @@ static func grid_rect(video: Rect2, margin_percent := Layout.DEFAULT_MARGIN) -> 
 
 
 static func _field_text(id: String, readings: Dictionary, time_s: float, units: String) -> String:
+	if id == "gimbal":
+		return gimbal_text(readings.get(id))
 	if id == "source":
 		return "OPENRC SIM"
 	if id == "sim_time":
@@ -90,3 +92,24 @@ static func _number(value: float, decimals := 0) -> String:
 	if rounded < -999.0 or rounded > 9999.0:
 		return "OVR"
 	return String.num(rounded, decimals).pad_decimals(decimals)
+
+## Show the accepted joint angles in degrees. Saturation belongs to the mount owner.
+static func gimbal_text(status: Variant) -> String:
+	if not status is Dictionary:
+		return "GIMBAL --"
+	if status.get("mode") == "fixed":
+		return "RIGID"
+	var angles: Variant = status.get("achieved_deg")
+	if typeof(angles) not in [TYPE_VECTOR2, TYPE_VECTOR3] or not angles.is_finite():
+		return "GIMBAL --"
+	if absf(angles.x) > 180.0 or absf(angles.y) > 180.0:
+		return "GIMBAL --"
+	var out := "PAN %d TILT %d" % [roundi(angles.x), roundi(angles.y)]
+	if typeof(angles) == TYPE_VECTOR3:
+		if absf(angles.z) > 180.0:
+			return "GIMBAL --"
+		out += " R%d" % roundi(angles.z)
+	var stops: Array = status.get("at_limit", [])
+	if true in stops or status.get("limited", Vector3i.ZERO) != Vector3i.ZERO:
+		out += " LIM"
+	return out
