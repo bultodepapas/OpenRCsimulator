@@ -343,7 +343,7 @@ static func _supported_mount_schema(value: Variant) -> bool:
 
 static func _unsupported_osd_layout(cfg: ConfigFile) -> bool:
 	var layout: Variant = cfg.get_value("camera", CAMERA_FILE_KEYS.camera_osd_layouts, {})
-	return layout is Dictionary and layout.has("version") and not CameraSettings.OsdProfiles.Layout.supported_version(layout.version)
+	return not CameraSettings.OsdProfiles.Layout.valid(layout)
 
 
 static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defaults: Dictionary) -> Dictionary:
@@ -361,7 +361,7 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 
 	if _unsupported_osd_layout(cfg):
 		result.writable = false
-		result.note = _append_note(result.note, "unsupported FPV instrument layout version; file protected")
+		result.note = _append_note(result.note, "unsupported FPV instrument layout; file protected")
 	var raw := DEFAULTS.duplicate(true)
 	if cfg.has_section("fpv_mounts"):
 		var mount_schema: Variant = cfg.get_value("fpv_mounts", "schema", -1)
