@@ -2734,6 +2734,7 @@ func _fpv_readings() -> Dictionary:
 		var pack: Dictionary = _overlays.fpv_pack_reading()
 		if pack.get("valid", false) and _fpv_sample.get("has_pack", false):
 			var readings := _fpv_sample.duplicate()
+			readings.pack_voltage_v = pack.pack_voltage_v
 			VehicleOsd.add_pack_readings(readings, pack.current_a, pack.power_w, pack.used_mah if is_finite(pack.current_a) else null,
 				pack.get("groundspeed_mps"), _fpv_osd.instrument_fields)
 			return readings

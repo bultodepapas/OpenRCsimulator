@@ -110,13 +110,20 @@ func _live_pack_flight() -> void:
 	snap.battery.time_s = at
 	snap.telemetry.time_s = at
 	snap.telemetry.ground_speed = 2.0
+	snap.battery.bus_voltage_v = 20.0
+	snap.battery.pack_current_a = 3.0
 	overlays.refresh_numbers(snap, true)
 	snap.battery.time_s = at + 0.01
 	snap.telemetry.time_s = at + 0.01
 	snap.telemetry.ground_speed = 20.0
+	snap.battery.bus_voltage_v = 19.0
+	snap.battery.pack_current_a = 5.0
 	overlays.refresh_numbers(snap, true)
 	_check("a held electrical sample keeps the matching horizontal speed on acceleration",
 		overlays.fpv_pack_reading().time_s == at and overlays.fpv_pack_reading().get("groundspeed_mps") == 2.0)
+	fpv = flight._fpv_readings()
+	_check("FPV holds pack voltage, current and power from one radio sample",
+		fpv.get("pack_voltage_v") == 20.0 and fpv.get("pack_current_a") == 3.0 and fpv.get("pack_power_w") == 60.0)
 	overlays.refresh_numbers(snap)
 	_check("leaving the efficiency page releases its optional velocity sample", not overlays.fpv_pack_reading().has("groundspeed_mps"))
 	flight.queue_free()
