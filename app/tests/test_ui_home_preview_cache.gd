@@ -50,12 +50,28 @@ func _run() -> void:
 	_check("helicopter selection preserves its visual identity", home.airplane.visual_family == "hx-700" and home.airplane.root.visible)
 	home.show_aircraft("gp-extra-300s-60")
 	_check("airplane returns after helicopter without reconstruction", home.airplane.root == extra)
+	var shown: Node3D = home.airplane.root
 	var refs: Array[WeakRef] = []
-	for model: Dictionary in home._preview_models.values(): refs.append(weakref(model.root))
+	for model: Dictionary in home._preview_models.values():
+		if model.root != shown: refs.append(weakref(model.root))
 	home.free()
 	await process_frame
 	await process_frame
-	for ref in refs: _check("Home frees retained models", ref.get_ref() == null)
+	for ref in refs: _check("Home frees the retained models it does not show", ref.get_ref() == null)
+	# UI-T2: the model on show is parked, out of sight, for the next Home.
+	var shelf: Node = shown.get_parent() if is_instance_valid(shown) else null
+	_check("the model on show is parked on the hidden shelf", shelf != null and shelf.name == script.PREVIEW_SHELF
+		and not (shelf as Node3D).visible and shelf.process_mode == Node.PROCESS_MODE_DISABLED)
+	var next: Node3D = script.new("gp-extra-300s-60")
+	root.add_child(next)
+	await process_frame
+	_check("the next Home adopts the parked model instead of rebuilding it", next.airplane.root == shown and shown.get_parent() == next)
+	_check("an adopted model is retained once and no longer parked", next._preview_models.size() == 1 and script._parked.is_empty())
+	next.free()
+	var parked_ref: WeakRef = weakref(shown)
+	script.discard_parked_preview()
+	await process_frame
+	_check("discarding the parked preview frees it", parked_ref.get_ref() == null)
 	await _corsair_light_layouts(script)
 	print("Home preview cache: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
@@ -142,13 +158,25 @@ func _corsair_light_layouts(script: Script) -> void:
 	anchored.free()
 	model_root.remove_meta("light_anchors")
 	model_root.add_child(old_kit)
+	home.show_aircraft("f4u-corsair-250") # the default paint, as the daylight Home below requests
+	var night_root: Node3D = home.airplane.root
+	_check("the night Home's model wears its kit", night_root.get_node_or_null("NightKit") != null)
 	home.free()
-	# A fresh daylight Home must not pay for a layout it will not display.
+	# UI-T2: a daylight Home that adopts the parked night model shows it without a kit, keeping its measurements.
 	lighting.local_seconds = 12 * 3600
+	home = script.new("f4u-corsair-250", field_path, lighting)
+	root.add_child(home)
+	_check("daylight Home adopts the parked night model", home.airplane.root == night_root)
+	_check("the adopted model wears no kit by day", home.airplane.root.get_node_or_null("NightKit") == null)
+	_check("the adopted model keeps its compact light measurements", home._preview_geometry.values()[0].has("light_layout"))
+	home.free()
+	script.discard_parked_preview()
+	# A fresh daylight Home must not pay for a layout it will not display.
 	home = script.new("f4u-corsair-250", field_path, lighting)
 	root.add_child(home)
 	_check("daylight does not prepare a night layout", home.airplane.root.get_node_or_null("NightKit") == null and not home._preview_geometry.values()[0].has("light_layout"))
 	home.free()
+	script.discard_parked_preview()
 	await process_frame
 func _check(label: String, ok: bool) -> void:
 	_checks += 1

@@ -158,6 +158,7 @@ func _test_owner_teardown(ui: RefCounted, app: Node) -> void:
 	await _frames(2)
 
 func _run() -> void:
+	HomeScene.parking_enabled = false # UI-T2: these scenarios assert cold per-scene caches and released models
 	root.size = Vector2i(1920, 1080)
 	var ui: RefCounted = UiDriver.new(self)
 	TranslationServer.set_locale("en")
