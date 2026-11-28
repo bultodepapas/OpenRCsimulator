@@ -26,7 +26,7 @@ import sys
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
-from tools.testqueue.common import state_root
+from tools.testqueue.common import attempt_dir, bulk_root, state_root
 
 _REPARSE = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
 
@@ -56,6 +56,7 @@ def safe_remove_tree(path: Path) -> int:
 
 
 def candidates(root: Path):
+    bulk = bulk_root(root)  # read once (TQ-07-D4)
     database = sqlite3.connect(f"file:{(root / 'queue.sqlite3').as_posix()}?mode=ro", uri=True)
     try:
         claimed = {row[0] for row in database.execute("SELECT attempt FROM claims")}
@@ -72,7 +73,7 @@ def candidates(root: Path):
             continue
         if (data.get("outcome"), data.get("evidence"), data.get("cleanup")) != ("PASSED", "COMPLETE", "CONFIRMED"):
             continue
-        source = root / "attempts" / attempt / "source"
+        source = attempt_dir(root, attempt, bulk) / "source"
         if source.exists() or source.is_symlink():
             yield attempt, source
 

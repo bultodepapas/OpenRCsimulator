@@ -30,7 +30,8 @@ class ScheduledRetentionTests(unittest.TestCase):
         report, at, plan, execute = self.run_at({}, 10_000.0)
         self.assertEqual((report["candidates"], at), (0, 10_000.0))
         self.assertEqual(plan.call_args.args[2], 24.0)  # the age floor
-        self.assertEqual(plan.call_args.kwargs, {"sizes": False, "stale_request_hours": 72.0})
+        self.assertEqual(plan.call_args.kwargs, {"sizes": False, "stale_request_hours": 72.0,
+                                                 "pool_bulk": Path("pool-root")})  # no bulk volume: the root
         execute.assert_not_called()  # nothing to remove: no journal
         report, at, plan, _ = self.run_at({"retention_at": 10_000.0}, 10_000.0 + 5 * 3600)
         self.assertEqual((report, at), (None, 10_000.0))
@@ -44,6 +45,16 @@ class ScheduledRetentionTests(unittest.TestCase):
         self.assertEqual(report["free_gb_before"], 12.0)
         report, _, plan, _ = self.run_at({"retention_at": 0.0}, 1800.0, free_gb=12)
         self.assertIsNone(report)
+
+    def test_a_full_bulk_volume_makes_it_hourly_too(self):
+        pool = FakePool()
+        pool.bulk = Path("bulk-volume")
+        usage = lambda path: Usage(0, 0, (10 if Path(path) == pool.bulk else 100) * GB)
+        with mock.patch("shutil.disk_usage", side_effect=usage), \
+                mock.patch.object(retention, "plan", return_value={"candidates": []}) as plan:
+            report, _ = watchdog.scheduled_retention(pool, Path("queue-root"), {"retention_at": 0.0}, 3600.0)
+        plan.assert_called_once()
+        self.assertEqual(report["free_gb_before"], 10.0)
 
     def test_removes_candidates_and_reports_what_went(self):
         report, _, _, execute = self.run_at({}, 1.0, candidates=[{"kind": "pool-snapshot", "path": "x"}])

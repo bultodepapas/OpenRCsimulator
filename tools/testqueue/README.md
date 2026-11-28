@@ -185,7 +185,7 @@ scheduled task on DEVIL, windowless through `pythonw`, with `--loop --interval 6
   along with the probe error. The machine-wide singleton still guards startup;
 - runs the keeper heartbeat (TQ-07-B3), described below;
 - runs coordinator retention (TQ-07-G4) every 6 hours, or every hour while the
-  pool volume has less than 25 GB free, with the same checks as
+  pool volume or a bulk volume (TQ-07-D4) has less than 25 GB free, with the same checks as
   `retention.py --execute` at its defaults (24 h age floor, requests idle for
   72 h). A pass with nothing to remove writes no journal; the last run is in
   `watchdog.json` under `retention`.
@@ -997,6 +997,33 @@ prove that all remote diagnostics were inventoried. Preserve remote evidence unt
 independently verified. For a bounded read-only size inventory, use
 [`storage_audit.py`](../godot/README.md#process-ram-io-and-storage-pt1h-r4);
 its logical sizes and partial-scan indicators do not authorize deletion.
+
+### Bulk storage off C: (TQ-07-D4)
+
+The authority's database, submissions, logs and locks, and the pool's
+receipts, batches and collected evidence are small and stay in their state
+roots on `C:`. The reproducible bulk, gigabytes per run, can live on another
+local volume:
+
+| Bulk | Setting | Read by |
+| --- | --- | --- |
+| Local attempt workspaces and snapshots | `<authority root>/bulk-root.json`: `{"path": "F:/OpenRC/testqueue-bulk"}` | The authority at startup; clients, `local_gc` and retention on each use |
+| Pool snapshots and archives | `"bulk_root": "F:/OpenRC/testpool-bulk"` in the pool configuration | Each pool process when it starts |
+
+- Work created before a change stays where it was and is still found there;
+  retention scans both places. A change takes effect for the authority on its
+  next restart and for pool processes when they start, so restart them after
+  editing either setting.
+- A network share, a path inside a checkout, or a volume that is absent keeps
+  bulk in the state root, so testing continues (on `C:`).
+- An attempt whose snapshot predates this change keeps its workspace in the
+  state root: its own `entry.py` writes the shell completion receipt there.
+  Newer snapshots read the attempt directory from
+  `OPENRC_TESTQUEUE_ATTEMPT_DIR`, which the authority sets.
+- An attempt's own logs and artifacts are on the bulk volume until collection
+  copies them; losing that volume before collection loses that evidence.
+- After a restart with the bulk volume absent, a dispatched attempt whose
+  workspace was on it stays quarantined until an operator reconciles it.
 
 ### Operator storage and reconciliation tools
 

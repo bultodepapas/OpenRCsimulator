@@ -27,6 +27,41 @@ def state_root() -> Path:
     return Path("/var/tmp/openrc-testqueue")
 
 
+BULK_ROOT_FILE = "bulk-root.json"
+
+
+def bulk_root(root: Path | None = None) -> Path:
+    """Where the local authority keeps reproducible bulk (TQ-07-D4).
+
+    Attempt workspaces and snapshots are gigabytes each and can be rebuilt;
+    durable records (database, submissions, logs, locks) stay in ``root``. A
+    ``bulk-root.json`` there, ``{"path": "F:/OpenRC/testqueue-bulk"}``, names a
+    directory on another local volume. Every process reads the same file, so
+    they agree; a change moves only work created afterwards. Without the file,
+    or while that volume is absent, bulk stays in ``root`` so testing continues.
+    """
+    root = state_root() if root is None else Path(root)
+    try:
+        value = json.loads((root / BULK_ROOT_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return root
+    path = value.get("path") if isinstance(value, dict) else None
+    if (not isinstance(path, str) or not Path(path).is_absolute() or path.startswith(("\\\\", "//"))
+            or not Path(Path(path).anchor).exists()):
+        return root  # a network share is never bulk storage; an absent volume keeps testing on root
+    return Path(path)
+
+
+def attempt_dir(root: Path, attempt: str, bulk: Path | None = None) -> Path:
+    """An attempt's workspace: in the bulk root, or where an older attempt was created."""
+    bulk = bulk_root(root) if bulk is None else Path(bulk)
+    primary = bulk / "attempts" / attempt
+    legacy = Path(root) / "attempts" / attempt
+    if primary != legacy and not primary.exists() and legacy.exists():
+        return legacy
+    return primary
+
+
 def write_json(path: Path, value: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".pending")
