@@ -913,7 +913,8 @@ func _read_fpv_osd() -> Dictionary:
 	var battery: Dictionary = info.get("battery", {})
 	readings.pack_voltage_v = battery.get("volts")
 	if _fpv_osd != null and _fpv_osd.wants_pack and not battery.is_empty():
-		VehicleOsd.add_pack_readings(readings, battery.get("current_a"), battery.get("power_w"), null, readings.groundspeed_mps, _fpv_osd.instrument_fields)
+		var bus := {pack_current_a = battery.get("current_a"), bus_voltage_v = battery.get("volts")}
+		VehicleOsd.add_bus_readings(readings, bus, null, _fpv_osd.instrument_fields)
 	return readings
 
 

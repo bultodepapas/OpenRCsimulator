@@ -160,8 +160,9 @@ func _test_readout(activity: Node) -> void:
 		and is_equal_approx(shared.groundspeed_mps, accepted.ground_speed_mps)
 		and is_equal_approx(shared.pack_voltage_v, accepted.battery.volts))
 	_check("airship current and power come from the pack and charge used stays unavailable",
-		shared.get("pack_current_a") == accepted.battery.current_a and shared.get("pack_power_w") == accepted.battery.power_w
+		shared.get("pack_current_a") == accepted.battery.current_a and shared.get("pack_power_w") == accepted.battery.volts * accepted.battery.current_a
 		and shared.get("used_mah") == null)
+	_check_limited_pack(activity)
 	var hidden_reads := [0]
 	var reader := func() -> Dictionary:
 		hidden_reads[0] += 1
@@ -209,6 +210,30 @@ func _test_readout(activity: Node) -> void:
 	activity._process(0.0)
 	_check("airship recovers the built-in readout in the same stopped frame",
 		activity._fpv_osd == null and activity.hud.readout.is_visible_in_tree())
+
+
+## A high-resistance Workshop pack reaches its maximum output before the motors' requested load.
+func _check_limited_pack(activity: Node) -> void:
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Catalog.DATA_PATH))
+	raw.battery.internal_resistance.value = 1.0
+	raw.battery.internal_resistance.source = "Analytical power-limit fixture"
+	var limited := Activity.Session.new()
+	root.add_child(limited)
+	if not limited.prepare({}, {data = raw}):
+		_check("Workshop pack admitted for power-limit test", false, limited.load_error)
+		limited.free()
+		return
+	for i in 4:
+		limited.sim.continuous[Activity.Session.Data.MOTOR + i] = 1.0
+	var pack: Dictionary = limited.telemetry_info().battery
+	var original: Node = activity.session
+	activity.session = limited
+	var osd: Dictionary = activity._read_fpv_osd()
+	activity.session = original
+	var maximum: float = pack.ocv * pack.ocv / 4.0 # R = 1 ohm.
+	_check("FPV reports delivered terminal power when motor demand exceeds the bus limit",
+		pack.power_w > maximum and is_equal_approx(osd.get("pack_power_w", NAN), maximum))
+	limited.free()
 
 
 func _test_describe() -> void:
