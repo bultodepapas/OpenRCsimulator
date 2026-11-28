@@ -90,6 +90,7 @@ class DepartureRecorder extends RefCounted:
 		return is_instance_valid(owner) and bool(owner.call("_discard_departure_recording", expected_generation))
 
 
+signal camera_settings_requested(from: Control)
 signal home_requested
 var startup_error := ""
 var vehicle_id := VehicleCatalog.DEFAULT_ID
@@ -97,6 +98,8 @@ var vehicle_id := VehicleCatalog.DEFAULT_ID
 var vehicle_skin := ""
 ## Set before entering the tree when AppRoot owns window-close and departure decisions.
 var departure_managed := false
+var _camera_settings_open := false
+var _fpv_mount_installed := false
 var _departure_guard_active := false
 var _visual_adapter: Script
 var _vehicle_entry := {}
@@ -219,7 +222,7 @@ func _ready() -> void:
 		set_process(false)
 		return
 	add_child(visual.root)
-	camera_rig.bind_front(vehicle_id, visual)
+	_fpv_mount_installed = camera_rig.bind_front(vehicle_id, visual)
 	camera_rig.fpv.configure(camera_preferences)
 	# SA-08: a Projected shadow selection also gives the car its planar shadow, on the drawn course surface.
 	preload("res://render/vehicle_shadow_cue.gd").attach(self, visual.root, _lighting,
@@ -284,6 +287,7 @@ func _ready() -> void:
 	add_child(camera)
 	camera.make_current()
 	dashboard = Dashboard.new()
+	dashboard.camera_settings_available = departure_managed and camera_settings_requested.has_connections()
 	dashboard.vehicle_name = _vehicle_entry.name
 	dashboard.nitro = _vehicle_entry.nitro
 	dashboard.airfield = not use_practice_fixture
@@ -336,7 +340,7 @@ func _can_choose_initial_spawn() -> bool:
 
 
 func _select_spawn(id: String) -> void:
-	if _departure_guard_active or not dashboard.menu_visible or not session.paused or not dashboard.spawn_ids.has(id):
+	if _departure_guard_active or _camera_settings_open or not dashboard.menu_visible or not session.paused or not dashboard.spawn_ids.has(id):
 		return
 	if id == session.spawn_id:
 		_clear_spawn_proposal()
@@ -415,6 +419,7 @@ func _refresh_driving_devices() -> void:
 
 
 func select_driving_device(device: int) -> void:
+	if _camera_settings_open: return
 	if device >= 0 and not _is_flight_gamepad(_registry_device_for_id(device)):
 		return
 	if controller_registry.select_device("flight", device):
@@ -514,7 +519,7 @@ func _build_audio() -> void:
 	_sound.stream_paused = true
 
 func _physics_process(_delta: float) -> void:
-	if not startup_error.is_empty() or session == null or not session.prepared:
+	if _camera_settings_open or not startup_error.is_empty() or session == null or not session.prepared:
 		return
 	var controls := _read_controls()
 	if scripted_controls.is_valid():
@@ -727,6 +732,11 @@ func _accepted_tick(tick: int, time: float, state: PackedFloat64Array, _telemetr
 	if _vehicle_entry.get("nitro", false) and state.size() > 31:
 		# Cosmetic crank phase follows accepted simulation time, including idle.
 		visual["engine_phase_rad"] = fposmod(float(visual.get("engine_phase_rad", 0.0)) + state[31] * Session.DT, TAU)
+
+## The driving input owner uses its fixed gamepad layout and has no calibrated spare axes.
+func fpv_mount_context() -> Dictionary:
+	return {aircraft = "", revision = "", mounts = [], selected = "", device = "", axes = [],
+		steerable = _fpv_mount_installed, three_axis = _fpv_mount_installed}
 
 func apply_camera_preferences(config: Dictionary) -> void:
 	camera_preferences = config
@@ -950,9 +960,22 @@ func _controls_ready(controls: Dictionary) -> bool:
 		and controls.get("brake", -1.0) == 0.0 and controls.get("steering", -1.0) == 0.0 \
 		and controls.get("reverse", true) == false
 
+func set_camera_settings_open(open: bool) -> void:
+	if dashboard == null or dashboard.camera_settings_button == null or not dashboard.menu_visible or open == _camera_settings_open:
+		return
+	_camera_settings_open = open
+	dashboard.visible = not open
+	if not open:
+		_reconcile_departure_buttons()
+		if dashboard.camera_settings_button.is_visible_in_tree():
+			dashboard.camera_settings_button.grab_focus()
+
 func handle_action(action: String) -> void:
-	if _departure_guard_active: return
+	if _departure_guard_active or _camera_settings_open: return
 	match action:
+		"camera_settings":
+			if dashboard.menu_visible and dashboard.camera_settings_button != null:
+				camera_settings_requested.emit(dashboard.camera_settings_button)
 		"menu": open_garage()
 		"resume":
 			if not session.paused or not _focused:
@@ -1235,6 +1258,7 @@ func _after_reset() -> void:
 	activity_reset.emit()
 
 func _select_mode(index: int) -> void:
+	if _camera_settings_open: return
 	mode = index
 	dashboard.lab.visible = mode == 2
 	if mode == 1:
@@ -1243,7 +1267,7 @@ func _select_mode(index: int) -> void:
 		dashboard.message("Record the same route before and after changing one parameter.", "Graba la misma ruta antes y después de cambiar un parámetro.")
 
 func _experiment(knobs: Dictionary) -> void:
-	if _departure_guard_active: return
+	if _departure_guard_active or _camera_settings_open: return
 	dashboard.show_lab_result()
 	if not _finish_recording(): return
 	if session.set_experiment(knobs):
@@ -1305,7 +1329,7 @@ func _exit_tree() -> void:
 		_owns_auto_quit = false
 
 func _unhandled_input(event: InputEvent) -> void:
-	if dashboard == null: return
+	if dashboard == null or _camera_settings_open: return
 	if event is InputEventJoypadButton and not event.pressed:
 		_shortcut_buttons.erase("%d:%d" % [event.device, event.button_index])
 		return

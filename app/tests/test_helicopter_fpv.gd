@@ -1,6 +1,8 @@
 ## CAM-FPV-02d: direct stock HX-700 camera, input and structural clearance.
 extends SceneTree
 
+const ControllerProfile := preload("res://input/controller_profile.gd")
+
 const Flight := preload("res://helicopter_main.gd")
 
 var failed := 0
@@ -59,12 +61,37 @@ func _run() -> void:
 			heli.session.sim.step()
 		var aim: Vector2 = heli._rig.fpv_gimbal_status().achieved_deg
 		_check("accepted helicopter ticks move both gimbal axes", aim.x > 0.0 and aim.y > 0.0)
+		var radio: RefCounted = heli.session.radio
+		radio.connect_device(7, {name = "FPV test", kind = "radio", guid = "fpv-fixture"}, ControllerProfile.defaults("radio", "radio_custom"))
+		radio.on_motion(7, 0, 0.0)
+		radio.on_motion(7, 8, 0.5)
+		var context: Dictionary = heli.fpv_mount_context()
+		_check("helicopter exposes only the observed spare axis", context.steerable and context.axes == [8]
+			and context.aircraft.is_empty() and context.mounts.is_empty() and context.device == radio.device_key)
+		var prefs: Dictionary = heli.camera_preferences.duplicate(true)
+		prefs.camera_gimbal_devices = {}
+		prefs.camera_gimbal_devices[radio.device_key] = {yaw = 8, pitch = -1}
+		heli.apply_camera_preferences(prefs)
+		heli._process(0.0)
+		_check("parking the helicopter camera knob keeps mouse ownership", heli._rig.fpv_gimbal_status().requested_source == "mouse")
+		var pitch: float = heli._rig.fpv_gimbal_status().achieved_deg.y
+		radio.on_motion(7, 8, -0.9)
+		heli._process(0.0)
+		for tick in 45:
+			heli.session.sim.step()
+		var moved: Dictionary = heli._rig.fpv_gimbal_status()
+		_check("accepted helicopter ticks drive only the selected joint", moved.source == radio.device_key
+			and moved.achieved_deg.x < -1.0 and is_equal_approx(moved.achieved_deg.y, pitch))
+		radio.disconnect_device()
+		heli._process(0.0)
+		_check("disconnect holds the helicopter gimbal", heli._rig.fpv_gimbal_status().requested_source.is_empty())
+		aim = moved.achieved_deg
 		heli.session.sim.set_paused(true)
 		heli._unhandled_input(drag)
 		_check("a stopped helicopter holds its achieved target", heli._rig.fpv_gimbal_status().achieved_deg == aim)
 		heli.creator_visual = {"name": "test replacement"}
 		heli._bind_stock_fpv_mount()
-		_check("an imported visual cannot inherit the HX-700 lens", not heli._rig.set_view("fpv") and heli._rig.view == "pilot")
+		_check("an imported visual cannot inherit the HX-700 lens", not heli._rig.set_view("fpv") and heli._rig.view == "pilot" and not heli.fpv_mount_context().steerable)
 	heli.free()
 	print("helicopter FPV: %d checks, %d failures" % [checks, failed])
 	quit(1 if failed else 0)

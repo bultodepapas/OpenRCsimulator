@@ -98,6 +98,25 @@ func _run() -> void:
 		await physics_frame
 	check(activity.session.paused and activity.hud.menu_visible and activity.session.sim.tick == paused_tick,
 		"losing window focus pauses the blimp behind its menu")
+	var settings_button: Button = activity.hud.camera_settings_button
+	check(settings_button != null, "Home exposes Camera settings in the blimp pause menu")
+	if settings_button != null:
+		settings_button.pressed.emit()
+		var settings: Node = app.screens.get_screen("settings")
+		check(app.screens.is_top("settings") and not activity.hud.visible, "Camera settings owns the screen")
+		if settings != null:
+			var back := InputEventKey.new()
+			back.pressed = true
+			back.physical_keycode = KEY_ESCAPE
+			activity._unhandled_input(back)
+			activity.handle_action("resume")
+			activity._option_selected("skin", 0)
+			check(activity.session.paused and activity.session.sim.tick == paused_tick and activity.skin_id == "historico",
+				"the covered blimp menu ignores keyboard and controller actions")
+			settings.close()
+			await process_frame
+			check(activity.hud.visible and activity.hud.menu_visible and settings_button.has_focus() and app.screens.top() == null,
+				"closing Settings restores focus on the same paused blimp control")
 	var selector: OptionButton = activity.hud.choices.skin
 	selector.select(2)
 	selector.item_selected.emit(2)

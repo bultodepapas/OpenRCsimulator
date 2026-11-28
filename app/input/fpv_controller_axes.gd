@@ -35,6 +35,51 @@ static func available(radio: RcInput, capabilities: Dictionary) -> Array[int]:
 	return offered
 
 
+## Family activities have one local installation, so no aircraft catalog selection
+## accompanies their global controls. A device can be named before it moves an axis.
+static func vehicle_context(radio: RcInput, capabilities: Dictionary, steerable: bool) -> Dictionary:
+	return {aircraft = "", revision = "", mounts = [], selected = "", steerable = steerable,
+		device = radio.device_key if radio != null and radio.connected else "", axes = available(radio, capabilities)}
+
+
+## No per-frame reader or radio polling is needed on a route without saved mappings.
+static func for_rig(current: RefCounted, rig: RefCounted, preferences: Dictionary) -> RefCounted:
+	if preferences.get("camera_gimbal_devices", {}).is_empty():
+		if current != null:
+			current.release_rig(rig)
+		return null
+	return current if current != null else new()
+
+
+## Submit spare axes to a shared CameraRig. Re-establish the motion baseline
+## on mapping changes and release only this device's command on loss of evidence.
+func update_rig(rig: RefCounted, radio: RcInput, capabilities: Dictionary, mappings: Dictionary) -> void:
+	var key := radio.device_key if radio != null and radio.connected else ""
+	if key.is_empty() or not mappings.has(key):
+		release_rig(rig)
+		return
+	var mapping: Variant = mappings[key]
+	if not mapping is Dictionary or (mapping.get("yaw") == -1 and mapping.get("pitch") == -1):
+		release_rig(rig)
+		return
+	if key != _device_key or capabilities != _capabilities \
+			or _joints.x != mapping.get("yaw") or _joints.y != mapping.get("pitch"):
+		release_rig(rig)
+		if not bind(radio, capabilities, mapping):
+			return
+	var sample := poll(radio)
+	if sample.active and sample.changed:
+		rig.submit_fpv_axes(sample.axes, key, "", sample.mask)
+	elif not sample.active:
+		rig.release_fpv_axes(key)
+
+
+func release_rig(rig: RefCounted) -> void:
+	if not _device_key.is_empty():
+		rig.release_fpv_axes(_device_key)
+		clear()
+
+
 ## The caller looks up mapping by radio.device_key. Bind can precede hardware motion:
 ## no axis is used until its own fresh event is present. -1 explicitly disables a joint.
 func bind(radio: RcInput, capabilities: Dictionary, mapping: Dictionary) -> bool:

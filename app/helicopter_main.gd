@@ -19,6 +19,7 @@ const Frames = preload("res://render/frames.gd")
 const PilotCamera = preload("res://render/pilot_camera.gd")
 const CameraRig = preload("res://render/camera/camera_rig.gd")
 const CameraSettings = preload("res://render/camera/camera_settings.gd")
+const FpvAxes = preload("res://input/fpv_controller_axes.gd")
 const VehicleOsd = preload("res://render/fpv/vehicle_osd.gd")
 const Magnifier = preload("res://render/camera/magnifier.gd")
 const CameraCollision = preload("res://render/camera/camera_collision.gd")
@@ -84,6 +85,7 @@ var _field_world_lighting: bool=false
 var _overlays: RefCounted
 var _hud_layer: CanvasLayer
 var _fpv_focused := true
+var _fpv_axes: FpvAxes
 var _fpv_osd: Control
 var _hud: Label
 var _capture: bool=false
@@ -152,6 +154,9 @@ func _ready() -> void:
   shadow_cue.attach(self,_airplane.root,_lighting_snapshot,Callable(self,"_ground_height"),shadow_cue.helicopter_rotors(_airplane))
  _camera=PilotCamera.create(self,field.pilot)
  _rig=CameraRig.new(_camera,1.55)
+ _fpv_axes=FpvAxes.for_rig(_fpv_axes,_rig,camera_preferences)
+ _rig.fpv_look_active_changed.connect(func(active: bool) -> void:
+  if not active and _fpv_axes!=null: _fpv_axes.release_rig(_rig))
  _bind_stock_fpv_mount()
  # Rotorcraft orientation needs more screen coverage than the shared 30-pixel airplane minimum (Backspace keeps it).
  _rig.default_pilot_zoom=.35
@@ -297,6 +302,7 @@ func _exit_tree() -> void:
 func apply_camera_preferences(config: Dictionary) -> void:
  if _rig!=null and not camera_preferences.is_empty(): CameraSettings.apply_changes(_rig,camera_preferences,config)
  camera_preferences=CameraSettings.normalized(config)
+ _fpv_axes=FpvAxes.for_rig(_fpv_axes,_rig,camera_preferences)
  if _rig!=null: CameraSettings.apply_gimbal(_rig,camera_preferences)
  _fpv_osd=VehicleOsd.configure(_fpv_osd,_hud_layer,config,_read_fpv_osd)
 
@@ -307,11 +313,16 @@ func _read_fpv_osd() -> Dictionary:
  # The helicopter's fourth stick controls collective pitch. It is not a throttle command.
  return readings
 
+func fpv_mount_context() -> Dictionary:
+ return FpvAxes.vehicle_context(session.radio if session!=null else null,ControllerActions.HELICOPTER_CAPABILITIES,
+  _rig!=null and "fpv" in _rig.available_views())
+
 func _fpv_can_move() -> bool:
  return _rig!=null and _rig.can_drag_fpv() and _fpv_focused and session!=null and not session.sim.paused and session.is_flyable()
 
 func _fpv_pause(paused: bool) -> void:
  if paused and _rig!=null and _rig.can_drag_fpv():
+  if _fpv_axes!=null: _fpv_axes.release_rig(_rig)
   _rig.hold_fpv_gimbal()
   CameraRig.hold_cursor(false)
 
@@ -323,7 +334,11 @@ func _notification(what: int) -> void:
   _fpv_focused=true
 
 func _process(dt: float) -> void:
- if _fpv_can_move(): _rig.seal_fpv_input_after(session.sim.tick)
+ if _fpv_can_move():
+  if _fpv_axes!=null:
+   _fpv_axes.update_rig(_rig,session.radio,ControllerActions.HELICOPTER_CAPABILITIES,camera_preferences.camera_gimbal_devices)
+  _rig.seal_fpv_input_after(session.sim.tick)
+ elif _fpv_axes!=null: _fpv_axes.release_rig(_rig)
  CameraRig.release_cursor_if_up()
  if not _capture: _present(minf(dt,.1))
  if _lens!=null and session!=null:
@@ -464,6 +479,7 @@ func _bind_stock_fpv_mount() -> void:
 
 
 func _on_session_resetting() -> void:
+ if _fpv_axes!=null: _fpv_axes.release_rig(_rig)
  if _fpv_osd!=null: _fpv_osd.set_source(_read_fpv_osd)
  _lens_crash_seen=false
  if _lens!=null: _lens.reset()

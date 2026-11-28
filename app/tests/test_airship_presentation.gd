@@ -1,6 +1,8 @@
 ## BL-19c: the RC blimp as a Workshop presentation family (paint, markings, lighting, preview).
 extends SceneTree
 
+const ControllerProfile := preload("res://input/controller_profile.gd")
+
 const Catalog := preload("res://vehicles/airship/airship_catalog.gd")
 const AirshipPresentation := preload("res://vehicles/airship/airship_presentation.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
@@ -53,6 +55,7 @@ func _test_activity_views_and_skin() -> void:
 	if activity.camera == null:
 		activity.free()
 		return
+	_check("direct blimp has no shell Camera settings button", activity.hud.camera_settings_button == null)
 	var before: PackedFloat64Array = activity.session.sim.state.duplicate()
 	var choices: OptionButton = activity.hud.choices.camera
 	var views := ["pilot", "chase", "flyby", "orbit", "closeup"]
@@ -169,6 +172,30 @@ func _test_readout(activity: Node) -> void:
 		session.tick_once(zero)
 	_check("airship accepted ticks move yaw and pitch", activity._rig.fpv_gimbal_status().achieved_deg.x > 0.0
 		and activity._rig.fpv_gimbal_status().achieved_deg.y > 0.0)
+	var radio: RefCounted = activity.input.radio
+	radio.connect_device(7, {name = "FPV test", kind = "radio", guid = "fpv-fixture"}, ControllerProfile.defaults("radio", "radio_custom"))
+	radio.on_motion(7, 0, 0.0)
+	radio.on_motion(7, 8, 0.5)
+	var context: Dictionary = activity.fpv_mount_context()
+	_check("airship exposes only the observed spare axis", context.steerable and context.axes == [8]
+		and context.aircraft.is_empty() and context.mounts.is_empty() and context.device == radio.device_key)
+	var prefs: Dictionary = activity.camera_preferences.duplicate(true)
+	prefs.camera_gimbal_devices = {}
+	prefs.camera_gimbal_devices[radio.device_key] = {yaw = 8, pitch = -1}
+	activity.apply_camera_preferences(prefs)
+	activity._process(0.0)
+	_check("parking the airship camera knob keeps mouse ownership", activity._rig.fpv_gimbal_status().requested_source == "mouse")
+	var pitch: float = activity._rig.fpv_gimbal_status().achieved_deg.y
+	radio.on_motion(7, 8, -0.9)
+	activity._process(0.0)
+	for tick in 45:
+		session.tick_once(zero)
+	var moved: Dictionary = activity._rig.fpv_gimbal_status()
+	_check("accepted airship ticks drive only the selected joint", moved.source == radio.device_key
+		and moved.achieved_deg.x < -1.0 and is_equal_approx(moved.achieved_deg.y, pitch))
+	radio.disconnect_device()
+	activity._process(0.0)
+	_check("disconnect holds the airship gimbal", activity._rig.fpv_gimbal_status().requested_source.is_empty())
 	activity.hud.show_menu("Paused", true)
 	activity._process(0.0)
 	_check("airship menu covers the onboard page", not activity._fpv_osd.visible)

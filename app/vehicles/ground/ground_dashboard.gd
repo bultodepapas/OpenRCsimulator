@@ -50,6 +50,8 @@ var keep_run_button: Button
 var spawn_proposal: VBoxContainer
 var spawn_notice: Label
 var camera_button: Button
+var camera_settings_available := false
+var camera_settings_button: Button
 var camera_status: Label
 var overview_button: Button
 var _camera_mode := 0
@@ -226,6 +228,10 @@ func _ready() -> void:
 	camera_button.name = "GroundCamera"
 	camera_button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(camera_button)
+	if camera_settings_available:
+		camera_settings_button = _button(tr("Camera settings"), "camera_settings")
+		camera_settings_button.name = "CameraSettings"
+		column.add_child(camera_settings_button)
 	camera_status = _label("", 14)
 	camera_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(camera_status)

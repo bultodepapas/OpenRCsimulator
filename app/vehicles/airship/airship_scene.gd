@@ -19,6 +19,8 @@ const Atmosphere = preload("res://render/atmosphere.gd")
 const Frames = preload("res://render/frames.gd")
 const CameraRig = preload("res://render/camera/camera_rig.gd")
 const CameraSettings = preload("res://render/camera/camera_settings.gd")
+const CAMERA_AXIS_CAPABILITIES := {} # The blimp has no equipment AUX channels.
+const FpvAxes = preload("res://input/fpv_controller_axes.gd")
 const VehicleOsd := preload("res://render/fpv/vehicle_osd.gd")
 const CameraCollision = preload("res://render/camera/camera_collision.gd")
 const PilotCamera = preload("res://render/pilot_camera.gd")
@@ -45,12 +47,14 @@ const FULL_SPEED_RPM := 7800.0
 const BLADES := 3.0
 const VIEW_KEYS := {KEY_1: "pilot", KEY_2: "chase", KEY_3: "fpv", KEY_4: "flyby", KEY_5: "orbit"}
 
+signal camera_settings_requested(from: Control)
 signal home_requested
 signal skin_changed(id: String)
 
 var startup_error := ""
 var skin_id := "tiburon-blanco"
 var departure_managed := false
+var _camera_settings_open := false
 var controller_registry: RefCounted
 var controller_profile_for := Callable()
 var controller_confirmation := Callable()
@@ -83,6 +87,7 @@ var visual: RefCounted
 var hud: CanvasLayer
 var camera: Camera3D
 var camera_preferences := {}
+var _fpv_axes: FpvAxes
 var _fpv_osd: Control
 var _rig: CameraRig
 var input = PilotInput.new()
@@ -168,6 +173,7 @@ func prepare_activity() -> void:
 	camera = PilotCamera.create(self, field.pilot)
 	_rig = CameraRig.new(camera, float(session.data.envelope.length))
 	_rig.light_direction = Atmosphere.shadow_direction(_lighting)
+	_fpv_axes = FpvAxes.for_rig(_fpv_axes, _rig, camera_preferences)
 	_rig.fpv_look_active_changed.connect(_fpv_look_changed)
 	session.pause_changed.connect(_fpv_pause)
 	_bind_fpv_mount()
@@ -176,6 +182,7 @@ func prepare_activity() -> void:
 	else:
 		CameraSettings.apply_at_start(_rig, camera_preferences)
 	hud = Hud.new()
+	hud.camera_settings_available = departure_managed and camera_settings_requested.has_connections()
 	add_child(hud)
 	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, camera_preferences, _read_fpv_osd)
 	var names: Array = []
@@ -202,6 +209,8 @@ func prepare_activity() -> void:
 	session.crashed.connect(_on_crash)
 	session.crashed.connect(_lens_crash)
 	session.resetting.connect(func() -> void:
+		if _fpv_axes != null:
+			_fpv_axes.release_rig(_rig)
 		if _fpv_osd != null:
 			_fpv_osd.set_source(_read_fpv_osd)
 		if _lens != null:
@@ -235,10 +244,16 @@ func _bind_fpv_mount() -> void:
 	_rig.clear_fpv_mount()
 
 
+func fpv_mount_context() -> Dictionary:
+	return FpvAxes.vehicle_context(input.radio, CAMERA_AXIS_CAPABILITIES, _rig != null and "fpv" in _rig.available_views())
+
+
 func _fpv_look_changed(active: bool) -> void:
 	if active:
 		session.tick_advanced.connect(_accepted_fpv_tick)
 	else:
+		if _fpv_axes != null:
+			_fpv_axes.release_rig(_rig)
 		session.tick_advanced.disconnect(_accepted_fpv_tick)
 		CameraRig.hold_cursor(false)
 
@@ -250,6 +265,8 @@ func _accepted_fpv_tick(tick: int, time_s: float) -> void:
 
 func _fpv_pause(paused: bool, _reason: String) -> void:
 	if paused and _rig.can_drag_fpv():
+		if _fpv_axes != null:
+			_fpv_axes.release_rig(_rig)
 		_rig.hold_fpv_gimbal()
 		CameraRig.hold_cursor(false)
 
@@ -636,12 +653,17 @@ func _route_controller_pause(event: InputEvent) -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	# Raw observations keep the paused input owner's neutral/held-switch checks current.
 	input.on_event(event)
+	if _camera_settings_open:
+		return
 	if hud != null and _route_controller_pause(event):
 		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _camera_settings_open:
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_P, KEY_ESCAPE:
@@ -700,8 +722,25 @@ func _open_menu(reason: String) -> void:
 	hud.show_menu(reason + "\nVirtual throttle and keyboard sticks reset. Lower throttle and centre yaw to resume.", can_resume)
 
 
+## Home owns the settings screen while this activity keeps its pause reason and input hold.
+func set_camera_settings_open(open: bool) -> void:
+	if hud == null or hud.camera_settings_button == null or not hud.menu_visible or open == _camera_settings_open:
+		return
+	_camera_settings_open = open
+	hud.visible = not open
+	_pause_held.clear()
+	_pause_off_seen.clear()
+	if not open and hud.camera_settings_button.is_visible_in_tree():
+		hud.camera_settings_button.grab_focus()
+
+
 func handle_action(action: String) -> void:
+	if _camera_settings_open:
+		return
 	match action:
+		"camera_settings":
+			if hud.menu_visible and hud.camera_settings_button != null:
+				camera_settings_requested.emit(hud.camera_settings_button)
 		"resume":
 			if not session.crash.is_empty():
 				hud.flash("Restart to fly again.")
@@ -728,6 +767,8 @@ func handle_action(action: String) -> void:
 
 
 func _option_selected(option: String, index: int) -> void:
+	if _camera_settings_open:
+		return
 	match option:
 		"skin":
 			var skins := Visual.skins(presentation)
@@ -819,6 +860,7 @@ func apply_camera_preferences(config: Dictionary) -> void:
 		CameraSettings.apply_changes(_rig, camera_preferences, config)
 		hud.select_choice("camera", _rig.available_views().find(_rig.view))
 	camera_preferences = CameraSettings.normalized(config)
+	_fpv_axes = FpvAxes.for_rig(_fpv_axes, _rig, camera_preferences)
 	CameraSettings.apply_gimbal(_rig, camera_preferences)
 	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, config, _read_fpv_osd)
 	if _fpv_osd == null and hud != null:
@@ -842,6 +884,11 @@ func _process(delta: float) -> void:
 	if session == null or not session.prepared or visual == null:
 		return
 	if _rig.can_drag_fpv() and not session.paused and not hud.menu_visible:
+		if _fpv_axes != null:
+			if scripted_sticks.is_valid():
+				_fpv_axes.release_rig(_rig)
+			else:
+				_fpv_axes.update_rig(_rig, input.radio, CAMERA_AXIS_CAPABILITIES, camera_preferences.camera_gimbal_devices)
 		_rig.seal_fpv_input_after(session.sim.tick)
 	var fraction := Engine.get_physics_interpolation_fraction() if not session.paused else 1.0
 	var drawn: PackedFloat64Array = session.interpolated(fraction)

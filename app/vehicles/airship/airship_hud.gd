@@ -26,6 +26,8 @@ var menu_backdrop: ColorRect
 var menu_scroll: ScrollContainer
 var menu_help: Label
 var menu_reason: Label
+var camera_settings_available := false
+var camera_settings_button: Button
 var resume_button: Button
 var home_button: Button
 var title_label: Label
@@ -134,6 +136,8 @@ func _build_menu(ui_scale: float) -> void:
 	choices.ballast = _choice(box, "Ballast weigh-off", "ballast", BALLAST_LABELS)
 	choices.wind = _choice(box, "Steady wind", "wind", WIND_LABELS)
 	choices.camera = _choice(box, "Camera", "camera", [])
+	if camera_settings_available:
+		camera_settings_button = _button(box, "Camera settings", "camera_settings")
 	_button(box, "Controls help", "help")
 	menu_help = Label.new()
 	menu_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -232,7 +236,8 @@ func show_menu(reason: String, can_resume: bool) -> void:
 	message.hide()
 	menu_reason.text = reason
 	resume_button.disabled = not can_resume
-	(resume_button if can_resume else menu.find_child("Restart", true, false)).grab_focus()
+	if visible:
+		(resume_button if can_resume else menu.find_child("Restart", true, false)).grab_focus()
 
 
 func hide_menu() -> void:

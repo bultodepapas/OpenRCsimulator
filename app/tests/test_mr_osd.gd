@@ -304,10 +304,10 @@ func _hud() -> void:
 		sticks = {roll = 0.2, pitch = -0.3, yaw = 0.0, throttle = 0.4}, stick_policy = "absolute"}
 	var t := _telemetry(false)
 	hud.update(t, state)
-	_check("no home before the first arm", not hud.home.is_finite() and (hud._draw_state.home as Dictionary).is_empty())
+	_check("no home before the first arm", not hud.home.is_finite() and not hud.home_world.is_finite() and (hud._draw_state.home as Dictionary).is_empty())
 	t = _telemetry(true)
 	hud.update(t, state)
-	_check("arming sets home where the quad is and shows ARMED", hud.home == Vector2(0, 0) and hud.warning_label.text == "ARMED",
+	_check("arming sets home where the quad is and shows ARMED", hud.home == Vector2(0, 0) and hud.home_world == Vector3(0, 8, 0) and hud.warning_label.text == "ARMED",
 		"%s %s" % [hud.home, hud.warning_label.text])
 	_check("battery line: charge, pack and cell voltage, current and used charge", "70%" in hud.battery_label.text
 		and "4.10 V/cell" in hud.battery_label.text and "mAh" in hud.battery_label.text, hud.battery_label.text)
@@ -356,7 +356,7 @@ func _hud() -> void:
 	low_cell.time_s = 9.0
 	hud.update(low_cell, state)
 	_check("Off still warns LAND NOW on a low cell", hud.warning_label.text == "LAND NOW", hud.warning_label.text)
-	_check("Off still sets home at the arm", hud.home == Vector2(29.0, 0.0), str(hud.home))
+	_check("Off still sets home at the arm", hud.home == Vector2(29.0, 0.0) and hud.home_world == Vector3(0, 8, -29), str(hud.home))
 	hud.update(t, state)
 	await process_frame
 	hud.cycle_layout()

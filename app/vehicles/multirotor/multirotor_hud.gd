@@ -169,6 +169,7 @@ var prefs_path := ""
 var stats := Osd.Stats.new()
 ## Where the quad was last armed (north, east m); INF until the first arm.
 var home := Vector2.INF
+var home_world := Vector3.INF
 var _was_armed := false
 var _arm_clock_s := 0.0
 var _armed_notice_until := -1.0
@@ -182,6 +183,8 @@ var menu: PanelContainer
 var menu_title: Label
 var menu_variant: Label
 var menu_reason: Label
+var camera_settings_available := false
+var camera_settings_button: Button
 var resume_button: Button
 var restart_button: Button
 var limit_button: Button
@@ -543,7 +546,15 @@ func _build_menu(s: float) -> void:
 	crash_button = _button(box, "", "crash_model")
 	crash_button.name = "CrashModel"
 	crash_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	osd_button = _local_button(box, "OsdSettingsButton", toggle_osd_settings)
+	var settings_buttons: Container = box
+	if camera_settings_available:
+		settings_buttons = HBoxContainer.new()
+		box.add_child(settings_buttons)
+	osd_button = _local_button(settings_buttons, "OsdSettingsButton", toggle_osd_settings)
+	if camera_settings_available:
+		camera_settings_button = _button(settings_buttons, "Camera settings", "camera_settings")
+		camera_settings_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		osd_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	course_button = _button(box, "", "course")
 	course_button.name = "Course"
 	course_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -699,6 +710,8 @@ func _place_settings() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	if event.physical_keycode == KEY_O:
@@ -879,7 +892,8 @@ func show_menu(reason: String, can_resume: bool, rate_reset: bool = false, termi
 		box.move_child(restart_button, resume_button.get_index())
 	elif terminal == "" and resume_button.get_index() > restart_button.get_index():
 		box.move_child(resume_button, restart_button.get_index())
-	(resume_button if resumable and terminal == "" else restart_button).grab_focus.call_deferred()
+	if visible:
+		(resume_button if resumable and terminal == "" else restart_button).grab_focus.call_deferred()
 	_refresh_visibility()
 
 
@@ -1267,8 +1281,11 @@ func _track_flight(t: Dictionary, flight: Dictionary, armed: bool, clock_s: floa
 		_ever_armed = true
 		_arm_clock_s = clock_s
 		_armed_notice_until = now + ARMED_NOTICE_S
+		home_world = Vector3.INF
 		if position.is_finite():
 			home = position
+			if is_finite(flight.down):
+				home_world = Frames.ned_to_render([flight.north, flight.east, flight.down])
 	if armed:
 		var home_m := position.distance_to(home) if position.is_finite() and home.is_finite() else INF
 		stats.sample(t, position, home_m, cells, maxf(0.0, clock_s - _arm_clock_s), gforce.value)

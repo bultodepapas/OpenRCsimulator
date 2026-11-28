@@ -204,6 +204,28 @@ func _launch(app: Node) -> Node:
 	var covered: bool = activity.hud.menu.get_global_rect().grow(8.0).intersects(Activity.Hud._text_rect(activity.hud.hint_label))
 	_check("the open menu never covers a visible hint", activity.hud.hint_label.visible != covered and not activity.hud.warning_label.visible,
 		"covered %s visible %s" % [covered, activity.hud.hint_label.visible])
+	var settings_button: Button = activity.hud.camera_settings_button
+	_check("Home adds Camera settings to the quad menu", settings_button != null)
+	if settings_button != null:
+		settings_button.pressed.emit()
+		var settings: Node = app.screens.get_screen("settings")
+		_check("Camera settings owns the screen", app.screens.is_top("settings") and not activity.hud.visible)
+		if settings != null:
+			var held_tick: int = activity.session.sim.tick
+			var before_layout: String = activity.hud.osd_config.layout
+			var key := InputEventKey.new()
+			key.pressed = true
+			key.physical_keycode = KEY_O
+			activity.hud._unhandled_input(key)
+			key.physical_keycode = KEY_R
+			activity._unhandled_input(key)
+			activity.handle_action("resume")
+			_check("covered quad actions and legacy OSD shortcuts stay suspended",
+				activity.session.paused and activity.session.sim.tick == held_tick and activity.hud.osd_config.layout == before_layout)
+			settings.close()
+			await process_frame
+			_check("closing Settings restores focus on the paused quad control", activity.hud.visible
+				and activity.hud.menu_visible and settings_button.has_focus() and app.screens.top() == null)
 	return activity
 
 
@@ -326,6 +348,8 @@ func _flight(activity: Node) -> void:
 	activity._process(0.016)
 	var t: Dictionary = activity.session.telemetry()
 	_check("OFF then ON at low throttle arms", t.armed, str(t.arm_block))
+	_check("shared quad guides reuse the legacy arm observation", activity.hud.home_world.is_finite()
+		and activity._read_fpv_osd().get("home_world") == activity.hud.home_world)
 	# The scripted frames request Acro (IN_MODE 0).
 	_check("OSD shows ARMED, the mode and the timer", activity.hud.arm_label.text == "MOTORS ARMED" and activity.hud.mode_label.text == "ACRO"
 		and activity.hud.timer_label.text == Activity.Hud.format_timer(activity._armed_ticks * DT), "%s | %s | %s" % [activity.hud.arm_label.text, activity.hud.mode_label.text,
@@ -523,6 +547,7 @@ func _direct_route(ui: RefCounted) -> void:
 	_check("--multirotor= starts the activity directly, without Home or a fixed-wing flight", activity != null
 		and activity.name == "MultirotorActivity" and app.home == null and app.flight == null
 		and str(activity.startup_error).is_empty())
+	_check("direct flights omit shell Camera settings", activity != null and activity.hud.camera_settings_button == null)
 	_check("a direct launch disables input accumulation itself", not Input.use_accumulated_input)
 	await ui.close_app(app)
 	_check("leaving the direct route restores input accumulation", Input.use_accumulated_input == accumulated_before)
@@ -733,5 +758,15 @@ func _radio_source() -> void:
 	_check("an uncalibrated radio is reported as not ready, not as missing", not bool(activity._last_input.get("ready", true))
 		and "not ready" in activity.hud.hint_label.text and "Controller not ready" in activity.hud.arm_label.text,
 		"%s | %s" % [activity.hud.hint_label.text, activity.hud.arm_label.text])
+	var radio: RefCounted = activity.input.radio
+	var profile := ControllerProfile.defaults("radio", "radio_custom")
+	profile.aux.gear = {type = "axis", axis = 6, off = -1.0, on = 1.0, invert = false}
+	_check("quad accepts the radio with legacy gear ARM", radio.use_profile(profile, "calibrated") and activity.input.arm_aux() == "gear")
+	radio.on_motion(8, 0, 0.0)
+	radio.on_motion(8, 6, -1.0)
+	radio.on_motion(8, 8, 0.45)
+	var context: Dictionary = activity.fpv_mount_context()
+	_check("quad offers only the observed spare axis and its three-axis mount", context.aircraft.is_empty()
+		and context.mounts.is_empty() and context.steerable and context.three_axis and context.device == radio.device_key and context.axes == [8])
 	root.remove_child(activity)
 	activity.free()

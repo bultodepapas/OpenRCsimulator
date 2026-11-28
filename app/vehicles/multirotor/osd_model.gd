@@ -184,7 +184,7 @@ static func flight_values(body: PackedFloat64Array) -> Dictionary:
 	var v := Cam.rotate(q, body.slice(3, 6))
 	var angles := euler_deg(q)
 	return {pitch_deg = angles.x, roll_deg = angles.y, heading_deg = heading_deg(q), climb_mps = -v[2],
-		ground_mps = sqrt(v[0] * v[0] + v[1] * v[1]), north = body[0], east = body[1]}
+		ground_mps = sqrt(v[0] * v[0] + v[1] * v[1]), north = body[0], east = body[1], down = body[2]}
 
 
 ## Betaflight's up/down reference: "U" when the zenith, "D" when the nadir lies within 25° of the camera axis, "" else.
