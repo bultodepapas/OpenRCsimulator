@@ -157,6 +157,16 @@ root, and keeps its compact light layout. The next Home adopts it for the same a
 - **macOS suites passed:** Home preview cache (125 checks), rebuild (22), preview requests (57), presentation, staged
   routes (12), startup cleanup (29), quit, flight loading (57), Home, aircraft flow and pause.
 
+**Second repair (UI-T3).** The "field vegetation" stage was the runway meadow's plant layout. Home's checkpoint
+yields only after 12 ms, so that label also covers the next chunk, Near grass. The layout depends only on the field,
+quality and grass masks. The meadow now keeps its last two layouts in packed columns (about 0.3 MB each), keyed on
+the exact bytes of those inputs. A repeated build reuses one and plans byte-identical instances.
+- **M1, three returns per arm, muted, full screen:** the stage went from 193–196 ms to **31.8–34.6 ms**, and the
+  staged Home world from 791–809 ms to 615–636 ms. The first Home after launch still lays out (215 ms). The largest
+  remaining gap is a field-scenery step, 86–88 ms.
+- **Windows, headless, warm:** the meadow build went from 347–447 ms to 27–75 ms across the three qualities.
+- **Runway meadow test, macOS:** 70 checks, including the packed plan against the previous plain-record loop.
+
 **Lighting Apply, warm and with a fresh profile.**
 - `apply_visual_conditions` took 5.6–6.8 ms.
 - Its follow-up frames peaked at 47–66 ms with an overcast sky.
