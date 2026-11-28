@@ -284,6 +284,13 @@ func _held_switch(activity: Node) -> void:
 	activity._process(0.0)
 	_ticks(activity, 40)
 	_check("Backspace recenters the quad optics on accepted ticks", activity.view.fpv.joints.status().achieved_deg == Vector2.ZERO)
+	activity.apply_camera_preferences({camera_vehicle_gimbal_mode = "stabilized_follow"})
+	_ticks(activity, 180)
+	activity._process(0.0)
+	var stabilized: Dictionary = activity.view.fpv.stabilization_status()
+	_check("optional quad mount levels the tilted lens within its physical pitch range", stabilized.mode == "stabilized_follow"
+		and stabilized.accepted_tick == activity.session.sim.tick and stabilized.error_deg < 0.1 and absf(activity.camera.global_basis.z.y) < 0.002)
+	activity.apply_camera_preferences({})
 	var t: Dictionary = activity.session.telemetry()
 	_check("resumed flight advances accepted ticks", activity.session.sim.tick >= started + 48 and not activity.session.paused)
 	_check("a held-high arm switch at start does not arm", not t.armed and int(t.arm_block) == FC.BLOCK_SWITCH, str(t.arm_block))

@@ -723,7 +723,7 @@ func _accepted_tick(tick: int, time: float, state: PackedFloat64Array, _telemetr
 	_previous = _snapshot
 	_snapshot = state
 	if camera_rig.mode == CameraRig.FPV and camera_rig.fpv.joints != null:
-		camera_rig.fpv.joints.accept(tick, time, Session.DT)
+		camera_rig.fpv.accept(tick, time, Session.DT, state)
 	if _vehicle_entry.get("nitro", false) and state.size() > 31:
 		# Cosmetic crank phase follows accepted simulation time, including idle.
 		visual["engine_phase_rad"] = fposmod(float(visual.get("engine_phase_rad", 0.0)) + state[31] * Session.DT, TAU)

@@ -253,6 +253,7 @@ func _ready() -> void:
 	view.hfov_deg = float(camera_data.hfov_deg)
 	view.fpv.configure(camera_preferences)
 	view.fpv.observer_changed.connect(_gimbal_observer)
+	view.fpv.set_onboard(view.view_name() == "fpv")
 	var pilot: Dictionary = field.pilot
 	view.pilot_eye = Frames.ned_to_render([pilot.north, pilot.east, pilot.down - pilot.eye_height])
 	camera = view.build(self, Spec.CAMERA.far)
@@ -1209,7 +1210,7 @@ func _gimbal_observer(active: bool) -> void:
 
 
 func _gimbal_tick(tick: int, time_s: float) -> void:
-	view.fpv.joints.accept(tick, time_s, DT)
+	view.fpv.accept(tick, time_s, DT, session.sim.state, Basis(Vector3.RIGHT, deg_to_rad(view.tilt_deg)))
 
 
 func _read_fpv_osd() -> Dictionary:

@@ -9,6 +9,7 @@ const Frames = preload("res://render/frames.gd")
 const CameraMath = preload("res://render/camera/camera_math.gd")
 const FpvOptics := preload("res://render/camera/fpv_optics.gd")
 const MountControls := preload("res://render/camera/fpv_mount_controls.gd")
+const Reconstruction := preload("res://render/reconstruction.gd")
 
 const VIEWS := ["fpv", "chase", "pilot"]
 const TILT_MIN_DEG := 0.0
@@ -45,7 +46,7 @@ const SHAKE_DECAY_PER_S := 12.0
 
 var camera: Camera3D
 ## Virtual manual joints follow the installed camera's configured uptilt.
-var fpv := MountControls.new(Vector2(12, 8))
+var fpv := MountControls.new(Vector2(12, 8), true)
 ## DR-19d impact shake: current peak angle (rad) and its phase clock (s).
 var _shake := 0.0
 var _shake_time := 0.0
@@ -171,8 +172,8 @@ func view_name() -> String:
 
 
 func cycle_view() -> void:
-	fpv.reset()
 	view = (view + 1) % VIEWS.size()
+	fpv.set_onboard(view_name() == "fpv")
 	_snap = true
 
 
@@ -220,6 +221,7 @@ func update(pose: PackedFloat64Array, mount_frd: PackedFloat64Array, delta: floa
 		return
 	var position := PackedFloat64Array([pose[0], pose[1], pose[2]])
 	var attitude := pose.slice(6, 10)
+	fpv.set_onboard(view_name() == "fpv")
 	var target := Frames.ned_to_render([pose[0], pose[1], pose[2]])
 	match VIEWS[view]:
 		"fpv":
@@ -228,7 +230,7 @@ func update(pose: PackedFloat64Array, mount_frd: PackedFloat64Array, delta: floa
 			if not FpvOptics.is_valid_frame(pose_at_lens):
 				return
 			if fpv.joints != null:
-				pose_at_lens.basis *= fpv.joints.orientation(fraction)
+				pose_at_lens.basis *= fpv.orientation(fraction)
 			camera.global_transform = pose_at_lens
 			camera.fov = vertical_fov_deg(hfov_deg, aspect())
 		"chase":
@@ -261,6 +263,9 @@ func update(pose: PackedFloat64Array, mount_frd: PackedFloat64Array, delta: floa
 		_shake *= exp(-SHAKE_DECAY_PER_S * maxf(delta, 0.0))
 	else:
 		_shake = 0.0
+	if fpv.cut_pending:
+		Reconstruction.request_history_reset(camera.get_viewport(), "quad_fpv_mount_mode", null, true)
+		fpv.cut_pending = false
 
 
 ## Chase eye and aim point for a CG at `target` (render) and a heading (rad, render yaw of the nose): the eye sits

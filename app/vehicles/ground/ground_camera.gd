@@ -25,7 +25,7 @@ var pilot_position := Vector3(4.0, 1.6, 2.0)
 var track_center := Vector3(0.0, 0.0, -45.0)
 var _front_mount := Transform3D.IDENTITY
 var _has_front_mount := false
-var fpv := MountControls.new(LOOK_TRAVEL_DEG)
+var fpv := MountControls.new(LOOK_TRAVEL_DEG, true)
 var _last_view := -1
 var _teleported := false
 
@@ -58,11 +58,11 @@ func bind_front(vehicle_id: String, visual: Dictionary) -> bool:
 
 
 func cycle(has_overview: bool) -> void:
-	fpv.reset()
 	var count := FPV + 1 if _has_front_mount else OVERVIEW + 1
 	mode = (mode + 1) % count
 	if mode == OVERVIEW and not has_overview:
 		mode = (mode + 1) % count
+	fpv.set_onboard(mode == FPV)
 	reset()
 
 
@@ -85,6 +85,7 @@ func update(camera: Camera3D, target: Vector3, body: Basis, dt: float, menu: boo
 		chassis: Node3D = null, fraction := 1.0) -> void:
 	var position: Vector3
 	var view := mode
+	fpv.set_onboard(mode == FPV and _has_front_mount)
 	if menu:
 		view = GARAGE_OVERVIEW if mode == OVERVIEW else GARAGE
 	if view == FPV:
@@ -95,7 +96,7 @@ func update(camera: Camera3D, target: Vector3, body: Basis, dt: float, menu: boo
 			return
 		var optics := FpvOptics.compose(chassis_pose, _front_mount)
 		if fpv.joints != null:
-			optics.basis *= fpv.joints.orientation(fraction)
+			optics.basis *= fpv.orientation(fraction)
 		camera.global_transform = optics
 		var size := camera.get_viewport().get_visible_rect().size
 		if size.x > 0.0 and size.y > 0.0:
@@ -128,7 +129,8 @@ func update(camera: Camera3D, target: Vector3, body: Basis, dt: float, menu: boo
 		camera.fov = 46.0
 	# The garage shows an external inspection view even when Drive will start in FPV.
 	# Submit one cut after the final pose and optics have been applied.
-	if _last_view != view or _teleported:
+	if _last_view != view or _teleported or fpv.cut_pending:
 		Reconstruction.request_history_reset(camera.get_viewport(), "ground_camera_cut", null, true)
 		_last_view = view
 		_teleported = false
+		fpv.cut_pending = false

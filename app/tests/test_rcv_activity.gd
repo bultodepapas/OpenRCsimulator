@@ -63,12 +63,18 @@ func _run() -> void:
 	activity._process(0.0)
 	check(activity.camera_rig.fpv.joints != null and activity.camera_rig.fpv.joints.status().achieved_deg == Vector2.ZERO,
 		"driver's right drag waits for an accepted drive tick")
-	for i in 24:
+	for i in 18:
 		activity.session.tick_once(NEUTRAL)
 	activity._process(0.0)
 	var turned: Basis = activity.visual.root.global_basis.orthonormalized() * Basis(Vector3.DOWN, deg_to_rad(6.0)) * Basis(Vector3.RIGHT, deg_to_rad(3.0))
 	check(activity.camera.global_basis.is_equal_approx(turned) and activity.camera_rig.fpv.joints.status().achieved_deg == Vector2(6, 3),
 		"accepted driving ticks move the installed optics independently of steering")
+	activity.apply_camera_preferences({camera_vehicle_gimbal_mode = "stabilized_lock"})
+	for i in 6:
+		activity.session.tick_once(NEUTRAL)
+	var stabilized: Dictionary = activity.camera_rig.fpv.stabilization_status()
+	check(stabilized.mode == "stabilized_lock" and stabilized.accepted_tick == activity.session.tick and is_finite(stabilized.heading_rad),
+		"three-axis bumper mount acquires its heading from accepted driving state")
 	for i in 5:
 		if activity.camera_rig.mode == original_view: break
 		activity.handle_action("camera")
