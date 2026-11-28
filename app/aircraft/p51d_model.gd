@@ -545,7 +545,10 @@ static func _canopy(root: Node3D) -> void:
 			var z := lerpf(z0, zf, float(k) / 8.0)
 			var ring := _windscreen_ring(z, monotone(c.top, z), _canopy_half(z, z0, z1), 0.0015)
 			var idx: int = 8 * int(joint) # ring point on the joint (25 points over 3 panels)
-			strip.append([ring[maxi(idx - 2, 0)], ring[idx], ring[mini(idx + 2, 24)]])
+			var seam := ring[idx]
+			# Measure half the authored width on each flat pane, up to its edge at the nose.
+			strip.append([seam.move_toward(ring[idx - 8], fw * 0.5), seam,
+				seam.move_toward(ring[idx + 8], fw * 0.5)])
 		_instance("windscreen_frame_%d" % joint, _strip(strip, material(DARK, 0.6)), root)
 	var front := []
 	for dz in [0.0, fw]:

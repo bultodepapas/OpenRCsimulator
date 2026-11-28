@@ -86,6 +86,23 @@ func _vertices(root: Node3D, m: MeshInstance3D) -> PackedVector3Array:
 	return out
 
 
+## Measure the front posts where the windscreen meets the sliding hood, across both glass faces.
+func _windscreen_post_width(root: Node3D, post: MeshInstance3D) -> void:
+	var section: Array[Vector3] = []
+	for vertex in _vertices(root, post):
+		if absf(vertex.z - float(D.canopy.frame_z)) < 0.00001 and vertex not in section:
+			section.append(vertex)
+	if section.size() != 3:
+		_check("%s has two faces meeting at the windscreen seam" % post.name, false, str(section))
+		return
+	section.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.x < b.x)
+	var half_width := float(D.canopy.windscreen.frame_width) * 0.5
+	for edge in [section.front(), section.back()]:
+		var width: float = section[1].distance_to(edge)
+		_check("%s uses the declared half-width on each pane" % post.name,
+			absf(width - half_width) < 0.00001, "%.5f vs %.5f m" % [width, half_width])
+
+
 func _bounds(root: Node3D, meshes: Array[MeshInstance3D]) -> AABB:
 	var box := AABB()
 	var first := true
@@ -332,6 +349,8 @@ func _run() -> void:
 		var found := meshes.filter(func(m): return m.name == name)
 		var opaque: bool = found.size() == 1 and (found[0].mesh.surface_get_material(0) as StandardMaterial3D).transparency == BaseMaterial3D.TRANSPARENCY_DISABLED
 		_check("%s present and opaque" % name, opaque)
+		if opaque and name in ["windscreen_frame_1", "windscreen_frame_2"]:
+			_windscreen_post_width(root, found[0])
 	# V10: gun ports on the leading edge, pitot under the right wing, antenna mast above the deck, trim tabs and tail
 	# light on the moving surfaces, navigation lights at the tips.
 	var de: Dictionary = D.details
