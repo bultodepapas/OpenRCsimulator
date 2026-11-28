@@ -12,10 +12,11 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-func _check(ok: bool, label: String) -> void:
+func _check(ok: bool, label: String) -> bool:
 	if not ok:
 		_failures += 1
 		printerr("FAIL FPV layout ", label)
+	return ok
 
 
 func _schema_and_geometry() -> void:
@@ -24,6 +25,9 @@ func _schema_and_geometry() -> void:
 			_check(Layout.problems(profile, screen, {}).is_empty(), "%s/%d default footprints fit" % [profile, screen])
 	var page := {margin = 4, scale = 75, items = {"source": {x = 0, y = 5, visible = true}}}
 	var stored := Layout.with_page({}, "ardupilot", 1, page)
+	_check(Profiles.valid_layouts({"version": 1, "pages": {"inav/1": {"margin": 4}}}) and
+		Profiles.valid_layouts({&"version": 1, &"pages": {&"inav/1": {&"margin": 4}}}),
+		"plain String and StringName layout keys admit the same schema")
 	page.items.source.x = 20
 	_check(Profiles.valid_layouts(stored) and Layout.page(stored, "ardupilot", 1).items.source.x == 0,
 		"stored overrides own their data")
@@ -57,9 +61,15 @@ func _schema_and_geometry() -> void:
 
 func _run() -> void:
 	_schema_and_geometry()
+	if _failures:
+		_finish()
+		return
 	var editor := Editor.new()
 	var previous := Layout.with_page({}, "inav", 3, {margin = 5})
-	_check(editor.configure("ardupilot", 1, "aviation", previous), "draft can be supplied before tree entry")
+	if not _check(editor.configure("ardupilot", 1, "aviation", previous), "draft can be supplied before tree entry"):
+		editor.free()
+		_finish()
+		return
 	root.add_child(editor)
 	editor.size = Vector2(680, 500)
 	var live := FlightOsd.new()
@@ -69,21 +79,28 @@ func _run() -> void:
 	editor.layout_changed.connect(func(value: Dictionary) -> void: submitted.append(value))
 	await process_frame
 	var source_index: int = Layout.POSITIONS.ardupilot.keys().find("source")
+	if not _check(source_index >= 0 and source_index < editor._elements.item_count, "source selector contains the element"):
+		_finish()
+		return
 	editor._elements.item_selected.emit(source_index)
 	editor._x.value = 28
-	_check(editor._apply.disabled and editor._problems.text.contains("exceeds grid"), "overflow has text feedback and cannot be applied")
+	var overflow := TranslationServer.translate("%s exceeds grid") % TranslationServer.translate("Source")
+	_check(editor._apply.disabled and editor._problems.text.contains(overflow), "overflow has text feedback and cannot be applied")
 	editor.apply_layout()
 	_check(submitted.is_empty(), "invalid draft emits no player preferences")
 	editor._x.value = 16
-	_check(editor._apply.disabled and editor._problems.text.contains("overlaps"), "overlap uses the largest footprint, including right anchors")
+	var overlap := TranslationServer.translate("%s overlaps %s") % [TranslationServer.translate("Pack voltage"), TranslationServer.translate("Source")]
+	_check(editor._apply.disabled and editor._problems.text.contains(overlap), "overlap uses the largest footprint, including right anchors")
 	editor._y.value = 4
 	editor._x.value = 3
 	editor._margin.value = 4
 	_check(not editor._apply.disabled and previous.pages.size() == 1, "fixing the draft affects only preview")
 	editor._apply.pressed.emit()
 	editor._apply.pressed.emit()
-	_check(submitted.size() == 2 and submitted[0] == submitted[1] and Layout.page(submitted[0], "inav", 3) == {margin = 5},
-		"an unacknowledged write can be retried and other screens survive")
+	if not _check(submitted.size() == 2, "an unacknowledged write can be retried"):
+		_finish()
+		return
+	_check(submitted[0] == submitted[1] and Layout.page(submitted[0], "inav", 3) == {margin = 5}, "other screens survive retry")
 	var accepted := submitted[0]
 	_check(live.configure("ardupilot", 1, "aviation", accepted), "flight accepts the saved editor layout")
 	live.present(true, 0, Editor.PREVIEW_TIME_S)
@@ -107,5 +124,9 @@ func _run() -> void:
 	_check(not editor.visible, "off removes the editor from focus navigation")
 	live.free()
 	editor.free()
+	_finish()
+
+
+func _finish() -> void:
 	print("FPV layout editor: %d failed" % _failures)
 	quit(1 if _failures else 0)

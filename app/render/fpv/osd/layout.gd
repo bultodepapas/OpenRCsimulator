@@ -92,7 +92,7 @@ static func with_page(layouts: Dictionary, profile: String, screen: int, replace
 		pages[key] = replacement.duplicate(true)
 	if pages.is_empty():
 		return {}
-	return {version = 1, pages = pages}
+	return {"version": 1, "pages": pages}
 
 
 static func _integer(value: Variant, low: int, high: int) -> bool:
@@ -103,7 +103,9 @@ static func _known_keys(value: Dictionary, allowed: Array) -> bool:
 	if value.size() > allowed.size():
 		return false
 	for key: Variant in value:
-		if typeof(key) != TYPE_STRING or key not in allowed:
+		# Lua-style GDScript literals and named assignments produce StringName
+		# keys. Config files can also supply plain String keys.
+		if typeof(key) not in [TYPE_STRING, TYPE_STRING_NAME] or String(key) not in allowed:
 			return false
 	return true
 
@@ -138,7 +140,7 @@ static func valid(value: Variant) -> bool:
 	if typeof(pages) != TYPE_DICTIONARY or pages.size() > POSITIONS.size() * 4:
 		return false
 	for key: Variant in pages:
-		if typeof(key) != TYPE_STRING:
+		if typeof(key) not in [TYPE_STRING, TYPE_STRING_NAME]:
 			return false
 		var parts := String(key).split("/")
 		if parts.size() != 2 or parts[1] not in ["1", "2", "3", "4"] or not valid_page(parts[0], pages[key]):

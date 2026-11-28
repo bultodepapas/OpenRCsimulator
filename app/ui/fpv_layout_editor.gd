@@ -163,6 +163,8 @@ func apply_layout() -> void:
 
 
 func _choose(index: int) -> void:
+	if _profile == "off" or index < 0 or index >= _elements.item_count:
+		return
 	_selected = str(_elements.get_item_metadata(index))
 	_refresh()
 
