@@ -2,6 +2,7 @@
 ## with the accepted tick and simulation clock. Numerical telemetry is pulled on demand.
 extends Control
 
+const WorldGuides := preload("res://render/fpv/osd/world_guides.gd")
 const Profiles := preload("res://render/fpv/osd/osd_profiles.gd")
 const GridFont := preload("res://render/fpv/osd/grid_font.gd")
 const Painter := preload("res://vehicles/multirotor/osd_painter.gd")
@@ -19,6 +20,7 @@ var _last_time := -1.0
 var _next_sample := -1.0
 var _rows: Array[Dictionary] = []
 var _atlas: ImageTexture
+var _guides: WorldGuides
 
 
 func _init() -> void:
@@ -64,6 +66,17 @@ func _apply_page(profile: String, screen: int, units: String, page: Dictionary) 
 	return true
 
 
+func set_world_guides(enabled: bool) -> void:
+	if enabled and _guides == null:
+		_guides = WorldGuides.new()
+		add_child(_guides)
+		_guides.video = _image_area()
+	elif not enabled and _guides != null:
+		_guides.hide()
+		_guides.queue_free()
+		_guides = null
+
+
 func set_source(reader: Callable) -> void:
 	# Rebinding also starts a new source generation, including reuse of the same callable.
 	_reader = reader
@@ -104,6 +117,10 @@ func present(onboard: bool, tick: int, time_s: float) -> void:
 	_next_sample = time_s + SAMPLE_PERIOD_S
 	var sample: Variant = _reader.call() if _reader.is_valid() else null
 	var readings: Dictionary = sample if typeof(sample) == TYPE_DICTIONARY else {}
+	if _guides != null:
+		var home: Variant = readings.get("home_world")
+		_guides.target = home if typeof(home) == TYPE_VECTOR3 else Vector3.INF
+		_guides.target_name = tr("Home") if _guides.target.is_finite() else ""
 	var next := Profiles.compose(_profile, _screen, _units, readings, time_s, _page)
 	if next != _rows:
 		_rows = next
@@ -117,6 +134,9 @@ func _visibility_changed() -> void:
 
 
 func _invalidate() -> void:
+	if _guides != null:
+		_guides.target = Vector3.INF
+		_guides.target_name = ""
 	_last_tick = -1
 	_last_time = -1.0
 	_next_sample = -1.0
@@ -135,6 +155,8 @@ func _image_area() -> Rect2:
 
 
 func _redraw_geometry() -> void:
+	if _guides != null:
+		_guides.video = _image_area()
 	if is_visible_in_tree():
 		if _image_area().has_area():
 			queue_redraw()

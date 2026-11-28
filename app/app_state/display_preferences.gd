@@ -87,6 +87,8 @@ const DEFAULTS := {
 	"camera_view": CameraSettings.DEFAULTS.camera_view,
 	"camera_fpv_mounts": {},
 	"camera_osd_layouts": {},
+	"camera_world_guides": false,
+	"camera_vehicle_gimbal_mode": CameraSettings.DEFAULTS.camera_vehicle_gimbal_mode,
 	"camera_glass_strength": CameraSettings.DEFAULTS.camera_glass_strength,
 	"camera_onboard_hfov": CameraSettings.DEFAULTS.camera_onboard_hfov,
 	"camera_gimbal_mode": CameraSettings.DEFAULTS.camera_gimbal_mode,
@@ -119,7 +121,7 @@ const DEFAULTS := {
 const OPTIONAL_KEYS: Array[String] = [
 	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "runway_meadow", "rc_track", "reconstruction", "render_scale",
 	"camera_osd_profile", "camera_osd_screen", "camera_osd_units", "camera_cockpit_glass",
-	"camera_glass_strength", "camera_onboard_hfov", "camera_osd_layouts", "camera_gimbal_mode", "camera_gimbal_axis_mode", "camera_gimbal_inversion", "camera_gimbal_sensitivity", "camera_gimbal_devices",
+	"camera_world_guides", "camera_vehicle_gimbal_mode", "camera_glass_strength", "camera_onboard_hfov", "camera_osd_layouts", "camera_gimbal_mode", "camera_gimbal_axis_mode", "camera_gimbal_inversion", "camera_gimbal_sensitivity", "camera_gimbal_devices",
 	"camera_fpv_mounts", "camera_view", "camera_fov", "camera_auto_zoom", "camera_chase_distance", "camera_sensitivity", "camera_invert_y",
 	"fsr2_sharpness", "nvidia_reflex", "dynamic_resolution_fps",
 	"camera_zoom_law", "camera_horizon_bias", "camera_overhead_smoothing", "camera_magnifier",
@@ -131,6 +133,7 @@ const OPTIONAL_KEYS: Array[String] = [
 const CAMERA_FILE_KEYS := {
 	"camera_osd_profile": "osd_profile", "camera_osd_screen": "osd_screen", "camera_osd_units": "osd_units", "camera_cockpit_glass": "cockpit_glass",
 	"camera_gimbal_mode": "gimbal_mode", "camera_gimbal_axis_mode": "gimbal_axis_mode", "camera_gimbal_inversion": "gimbal_inversion", "camera_gimbal_sensitivity": "gimbal_sensitivity", "camera_gimbal_devices": "gimbal_devices",
+	"camera_world_guides": "world_guides", "camera_vehicle_gimbal_mode": "vehicle_gimbal_mode",
 	"camera_glass_strength": "glass_strength", "camera_onboard_hfov": "onboard_hfov",
 	"camera_osd_layouts": "osd_layouts", "camera_fpv_mounts": "fpv_mounts", "camera_view": "view", "camera_fov": "fov", "camera_auto_zoom": "auto_zoom",
 	"camera_chase_distance": "chase_distance", "camera_sensitivity": "sensitivity", "camera_invert_y": "invert_y",

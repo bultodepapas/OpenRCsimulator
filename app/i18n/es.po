@@ -13710,3 +13710,30 @@ msgstr "Vista a bordo. Arrastra con el botón derecho para mirar y pulsa Retroce
 
 msgid "Pan left, right, up or down while held."
 msgstr "Mantén pulsado para mirar a izquierda, derecha, arriba o abajo."
+
+msgid "Car and quad gimbal"
+msgstr "Gimbal de coches y cuadricópteros"
+
+msgid "Use gimbal mode"
+msgstr "Usar el modo de gimbal"
+
+msgid "Level · follow heading"
+msgstr "Nivelado · seguir rumbo"
+
+msgid "Level · hold heading"
+msgstr "Nivelado · mantener rumbo"
+
+msgid "Camera settings"
+msgstr "Ajustes de cámara"
+
+msgid "%s exceeds grid"
+msgstr "%s excede la cuadrícula"
+
+msgid "%s overlaps %s"
+msgstr "%s se superpone con %s"
+
+msgid "Optical guides"
+msgstr "Guías ópticas"
+
+msgid "Show the world horizon and the pilot or home position through the active lens."
+msgstr "Muestra el horizonte y la posición del piloto o del punto de regreso a través de la cámara activa."

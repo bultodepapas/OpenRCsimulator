@@ -14921,3 +14921,30 @@ msgstr "Вид с борта. Удерживайте правую кнопку �
 
 msgid "Pan left, right, up or down while held."
 msgstr "Удерживайте клавишу для поворота влево, вправо, вверх или вниз."
+
+msgid "Car and quad gimbal"
+msgstr "Подвес машин и квадрокоптеров"
+
+msgid "Use gimbal mode"
+msgstr "Использовать режим подвеса"
+
+msgid "Level · follow heading"
+msgstr "Горизонт · следовать курсу"
+
+msgid "Level · hold heading"
+msgstr "Горизонт · удерживать курс"
+
+msgid "Camera settings"
+msgstr "Настройки камеры"
+
+msgid "%s exceeds grid"
+msgstr "%s выходит за границы сетки"
+
+msgid "%s overlaps %s"
+msgstr "%s перекрывает %s"
+
+msgid "Optical guides"
+msgstr "Ориентиры в кадре"
+
+msgid "Show the world horizon and the pilot or home position through the active lens."
+msgstr "Показывает горизонт и положение пилота или точки старта в кадре активной камеры."

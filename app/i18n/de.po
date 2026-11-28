@@ -15065,3 +15065,30 @@ msgstr "Bordansicht. Mit der rechten Maustaste ziehen, mit Rücktaste zentrieren
 
 msgid "Pan left, right, up or down while held."
 msgstr "Gedrückt halten, um nach links, rechts, oben oder unten zu schauen."
+
+msgid "Car and quad gimbal"
+msgstr "Gimbal für Auto und Quad"
+
+msgid "Use gimbal mode"
+msgstr "Gimbal-Modus übernehmen"
+
+msgid "Level · follow heading"
+msgstr "Waagerecht · Kurs folgen"
+
+msgid "Level · hold heading"
+msgstr "Waagerecht · Kurs halten"
+
+msgid "Camera settings"
+msgstr "Kameraeinstellungen"
+
+msgid "%s exceeds grid"
+msgstr "%s ragt über das Raster hinaus"
+
+msgid "%s overlaps %s"
+msgstr "%s überschneidet sich mit %s"
+
+msgid "Optical guides"
+msgstr "Optische Hilfen"
+
+msgid "Show the world horizon and the pilot or home position through the active lens."
+msgstr "Zeigt den Horizont und die Position des Piloten oder des Startpunkts im aktiven Kamerabild."

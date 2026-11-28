@@ -33,13 +33,7 @@ func _init(travel: Vector2, three_axis := false) -> void:
 
 
 func configure(preferences: Dictionary) -> void:
-	var vehicle_mode: String = preferences.get("camera_vehicle_gimbal_mode", "inherit")
-	if _three_axis and vehicle_mode != "inherit":
-		var local := preferences.duplicate()
-		local.camera_gimbal_mode = vehicle_mode
-		Settings.apply_gimbal(self, local)
-	else:
-		Settings.apply_gimbal(self, preferences)
+	Settings.apply_gimbal(self, preferences, _three_axis)
 	var mappings: Dictionary = preferences.get("camera_gimbal_devices", {})
 	if mappings != _mappings:
 		_release_radio()

@@ -77,6 +77,12 @@ func _fly(id: String, home: bool) -> void:
 		_check(flight.fpv_mount_context().selected == "tail" and tail.origin.z > 0.0 and tail.origin.y > local_lens.origin.y,
 			id, "changing the saved position moves the actual eye to the fin")
 		var pose_before_refusal := camera.global_transform
+		if id == "gp-extra-300s-60":
+			var windshield := body.find_child("canopy", true, false)
+			windshield.name = "MissingCockpitGlass"
+			_check(not flight.select_fpv_mount("cockpit") and flight.fpv_mount_context().selected == "tail"
+				and not flight._cockpit_active, id, "refusing incomplete cockpit preserves the active tail")
+			windshield.name = "canopy"
 		_check(not flight.select_fpv_mount("missing") and flight.fpv_mount_context().selected == "tail"
 			and camera.global_transform == pose_before_refusal, id, "invalid selection preserves the active tail")
 		flight.apply_camera_preferences({"camera_view": "fpv", "camera_fpv_mounts": {id: {"mount": "tail", "revision": "0".repeat(64)}}})

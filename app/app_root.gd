@@ -998,6 +998,8 @@ func start_ground_vehicle(vehicle_id: String = "") -> void:
 			candidate.departure_managed = true
 		if _has_property(candidate, "vehicle_id"):
 			candidate.vehicle_id = vehicle_id
+		if departing_home != null and candidate.has_signal("camera_settings_requested"):
+			candidate.connect("camera_settings_requested", open_settings.bind(true))
 		if departing_home != null and _has_property(candidate, "camera_preferences"):
 			candidate.camera_preferences = DisplayPreferences.CameraSettings.normalized(display_preferences.config)
 		if _has_property(candidate, "vehicle_skin"):
@@ -1087,6 +1089,8 @@ func start_airship(skin_id: String = "") -> void:
 	var error := "RC blimp activity could not be loaded"
 	if candidate != null:
 		candidate.departure_managed = true
+		if departing_home != null:
+			candidate.camera_settings_requested.connect(open_settings.bind(true))
 		candidate.skin_id = skin_id
 		if departing_home != null:
 			candidate.camera_preferences = DisplayPreferences.CameraSettings.normalized(display_preferences.config)
@@ -1202,6 +1206,8 @@ func start_multirotor(vehicle_id: String = "") -> void:
 		if departing_home != null:
 			candidate.camera_preferences = DisplayPreferences.CameraSettings.normalized(display_preferences.config)
 		candidate.departure_managed = true
+		if departing_home != null:
+			candidate.camera_settings_requested.connect(open_settings.bind(true))
 		candidate.vehicle_id = vehicle_id
 		candidate.field_path = field_path
 		candidate.lighting_config = preferences.get("lighting_config", TimeOfDay.defaults()).duplicate(true)
@@ -2158,13 +2164,23 @@ func _cancel_loading_before_candidate(departing_home: Control, error := "", rest
 	_finish_flight_loading("cancelled" if error.is_empty() else "failed")
 
 
-func open_settings(from: Control = null) -> void:
-	if not has_home or not (screens.is_top("home") or screens.is_top("pause")):
+func open_settings(from: Control = null, activity_camera := false) -> void:
+	var owner: Node = ground_vehicle if activity_camera else flight
+	if activity_camera and (not is_instance_valid(owner) or not owner.has_method("set_camera_settings_open")
+			or screens.top() != null or not is_instance_valid(from) or not owner.is_ancestor_of(from)):
+		return
+	if not has_home or not (activity_camera or screens.is_top("home") or screens.is_top("pause")):
 		return
 	_automatic_window_size = get_window().size if _display_window_mode == "windowed" else _windowed_size
 	var settings := SettingsScreen.new(display_preferences, preferences.get("language", "en"))
-	if screens.is_top("pause") and is_instance_valid(flight) and flight.has_method("fpv_mount_context"):
-		settings.set_fpv_mount_context(flight.fpv_mount_context(), flight.fpv_mount_context)
+	if (activity_camera or screens.is_top("pause")) and is_instance_valid(owner) and owner.has_method("fpv_mount_context"):
+		settings.set_fpv_mount_context(owner.fpv_mount_context(), owner.fpv_mount_context)
+	if activity_camera:
+		owner.set_camera_settings_open(true)
+		settings.tree_exiting.connect(func() -> void:
+			if is_instance_valid(owner):
+				owner.set_camera_settings_open(false), CONNECT_ONE_SHOT)
+		settings.open_camera_category()
 	settings.window_close_managed = true
 	settings.presentation_changed.connect(_apply_presentation)
 	settings.calibration_reset.connect(_apply_calibration_reset)

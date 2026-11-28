@@ -14120,3 +14120,30 @@ msgstr "机载视角。按住鼠标右键拖动以环顾四周，按退格键回
 
 msgid "Pan left, right, up or down while held."
 msgstr "按住以向左、右、上或下转动视角。"
+
+msgid "Car and quad gimbal"
+msgstr "赛车和四旋翼云台"
+
+msgid "Use gimbal mode"
+msgstr "使用云台模式"
+
+msgid "Level · follow heading"
+msgstr "水平 · 跟随航向"
+
+msgid "Level · hold heading"
+msgstr "水平 · 锁定航向"
+
+msgid "Camera settings"
+msgstr "相机设置"
+
+msgid "%s exceeds grid"
+msgstr "%s 超出网格"
+
+msgid "%s overlaps %s"
+msgstr "%s 与 %s 重叠"
+
+msgid "Optical guides"
+msgstr "相机引导标记"
+
+msgid "Show the world horizon and the pilot or home position through the active lens."
+msgstr "在当前相机画面中显示地平线以及飞手或返航点的位置。"

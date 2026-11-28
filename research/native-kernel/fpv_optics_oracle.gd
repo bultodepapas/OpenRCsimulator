@@ -81,7 +81,7 @@ func _check_joints(optics: RefCounted) -> void:
 		var mode := i % 3
 		reference = Gimbal.step_joints_reference(reference[0], reference[1], mode, demand, pos, neg, slew, 1.0 / 240.0)
 		actual = optics.call(&"step_joints_v1", actual[0], actual[1], mode, demand, pos, neg, slew, 1.0 / 240.0)
-		if actual != reference:
+		if not _compare("fpv_joint_endpoints", reference, actual, [i, mode, demand]):
 			_failures.append("native/reference servo endpoint difference on tick %d" % i)
 			break
 		matched += 1

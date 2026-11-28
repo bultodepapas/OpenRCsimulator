@@ -143,11 +143,13 @@ var _camera_view_picker: OptionButton
 var _osd_profile_picker: OptionButton
 var _osd_screen_picker: OptionButton
 var _osd_units_picker: OptionButton
+var _vehicle_gimbal_picker: OptionButton
 var _gimbal_mode_picker: OptionButton
 var _gimbal_sensitivity_picker: OptionButton
 var _gimbal_inversion_picker: OptionButton
 var _gimbal_axis_mode_picker: OptionButton
 var _gimbal_axis_pickers: Dictionary = {}
+var _guides_toggle: CheckButton
 var _layout_toggle: Button
 var _layout_editor: Control
 var _glass_strength_picker: OptionButton
@@ -272,7 +274,7 @@ func _ready() -> void:
 	_update_layout()
 	_refresh_shadow_info()
 	# UI-35a (UI-30 AL-4): start on the first category, so a pad or keyboard moves straight into the settings.
-	(_category_picker if _category_picker.visible else _category_buttons[0]).grab_focus.call_deferred()
+	(_category_picker if _category_picker.visible else _category_buttons[_category_picker.selected]).grab_focus.call_deferred()
 
 
 func _build() -> void:
@@ -549,6 +551,8 @@ func _build() -> void:
 	_fpv_mount_picker.get_parent().hide()
 	_gimbal_mode_picker = _camera_picker("GimbalMode", "camera_gimbal_mode", CameraSettings.GIMBAL_MODES)
 	_add_row(camera_page, "Gimbal mode", _gimbal_mode_picker)
+	_vehicle_gimbal_picker = _camera_picker("VehicleGimbal", "camera_vehicle_gimbal_mode", CameraSettings.VEHICLE_GIMBAL_MODES)
+	_add_row(camera_page, "Car and quad gimbal", _vehicle_gimbal_picker)
 	_gimbal_sensitivity_picker = _camera_picker("GimbalSensitivity", "camera_gimbal_sensitivity", CameraSettings.SENSITIVITIES)
 	_add_row(camera_page, "Gimbal sensitivity", _gimbal_sensitivity_picker)
 	_gimbal_inversion_picker = _camera_picker("GimbalInversion", "camera_gimbal_inversion", CameraSettings.AXIS_INVERSION)
@@ -573,6 +577,8 @@ func _build() -> void:
 	_add_row(camera_page, "Instrument screen", _osd_screen_picker)
 	_osd_units_picker = _camera_picker("FpvOsdUnits", "camera_osd_units", CameraSettings.OsdProfiles.UNIT_SYSTEMS)
 	_add_row(camera_page, "Instrument units", _osd_units_picker)
+	_guides_toggle = _camera_toggle("FpvWorldGuides", "camera_world_guides", "Show the world horizon and the pilot or home position through the active lens.")
+	_add_row(camera_page, "Optical guides", _guides_toggle)
 	_layout_toggle = _button("Edit instrument layout", "", "EditFpvLayout")
 	_layout_toggle.toggle_mode = true
 	_layout_toggle.toggled.connect(func(_open: bool) -> void: _sync_fpv_editor())
@@ -768,6 +774,10 @@ func _build() -> void:
 	_set_status("instructions")
 	_sync_controls()
 	_show_category(0)
+
+
+func open_camera_category() -> void:
+	_show_category(CATEGORIES.find("Camera"))
 
 
 func _show_category(index: int) -> void:
@@ -1019,6 +1029,8 @@ func _choice_caption(key: String, value: Variant) -> String:
 		"camera_magnifier": return {off = tr("Off"), auto = tr("Automatic"), on = tr("On")}.get(value, str(value))
 		"camera_aids": return {off = tr("Off"), horizon = tr("Keep the horizon in view"), overhead = tr("Smooth overhead passes"),
 			both = tr("Both")}.get(value, str(value))
+		"camera_vehicle_gimbal_mode": return {"inherit": tr("Use gimbal mode"), "fixed": tr("Fixed"), "manual": tr("Manual"),
+			"stabilized_follow": tr("Level · follow heading"), "stabilized_lock": tr("Level · hold heading")}.get(value, str(value))
 		"camera_gimbal_mode": return {"fixed": tr("Fixed"), "manual": tr("Manual")}.get(value, str(value))
 		"camera_gimbal_axis_mode": return {"angle": tr("Angle"), "rate": tr("Rate")}.get(value, str(value))
 		"camera_gimbal_inversion": return {"none": tr("None"), "yaw": tr("Yaw"), "pitch": tr("Pitch"), "both": tr("Both")}.get(value, str(value))
@@ -1505,8 +1517,9 @@ func _gimbal_axis_selected(index: int, joint: String, picker: OptionButton) -> v
 
 func _sync_fpv_rows() -> void:
 	var steerable: bool = _fpv_context.get("steerable", _fpv_context.is_empty())
-	var manual: bool = steerable and _draft.get("camera_gimbal_mode", "manual") == "manual"
+	var manual := steerable and CameraSettings.effective_gimbal_mode(_draft, _fpv_context.get("three_axis", false)) != "fixed"
 	var device: String = _fpv_context.get("device", "")
+	_vehicle_gimbal_picker.get_parent().visible = _fpv_context.is_empty() or _fpv_context.get("three_axis", false)
 	_gimbal_mode_picker.get_parent().visible = steerable
 	_gimbal_axis_mode_picker.get_parent().visible = manual and not device.is_empty()
 	_gimbal_sensitivity_picker.get_parent().visible = manual
@@ -1527,6 +1540,7 @@ func _sync_fpv_rows() -> void:
 	var on: bool = _draft.get("camera_osd_profile", "off") != "off"
 	_osd_screen_picker.get_parent().visible = on
 	_osd_units_picker.get_parent().visible = on
+	_guides_toggle.get_parent().visible = on
 	_layout_toggle.visible = on
 	_sync_fpv_editor()
 	_glass_picker.get_parent().visible = "cockpit" in _fpv_context.get("mounts", [])
@@ -1693,6 +1707,8 @@ func _sync_controls() -> void:
 	_select_metadata(_camera_view_picker, _draft.get("camera_view", CameraSettings.DEFAULTS.camera_view))
 	_sync_fpv_mount_picker()
 	_sync_fpv_rows()
+	_guides_toggle.set_pressed_no_signal(_draft.get("camera_world_guides", false))
+	_select_metadata(_vehicle_gimbal_picker, _draft.get("camera_vehicle_gimbal_mode", "inherit"))
 	_select_metadata(_gimbal_mode_picker, _draft.get("camera_gimbal_mode", CameraSettings.DEFAULTS.camera_gimbal_mode))
 	_select_metadata(_gimbal_sensitivity_picker, _draft.get("camera_gimbal_sensitivity", CameraSettings.DEFAULTS.camera_gimbal_sensitivity))
 	_select_metadata(_gimbal_inversion_picker, _draft.get("camera_gimbal_inversion", CameraSettings.DEFAULTS.camera_gimbal_inversion))
@@ -2022,7 +2038,7 @@ func _refresh_translated_text() -> void:
 			[_shadow_cue_picker, "shadow_aircraft_cue"], [_shadow_distance_picker, "shadow_distance"], [_shadow_softness_picker, "shadow_softness"], [_shadow_cloud_picker, "shadow_cloud"],
 			[_lighting_quality_picker, "aircraft_lighting_quality"],
 			[_camera_view_picker, "camera_view"], [_fpv_mount_picker, "fpv_mount"], [_glass_picker, "camera_cockpit_glass"], [_glass_strength_picker, "camera_glass_strength"], [_onboard_fov_picker, "camera_onboard_hfov"],
-			[_gimbal_mode_picker, "camera_gimbal_mode"], [_gimbal_sensitivity_picker, "camera_gimbal_sensitivity"], [_gimbal_inversion_picker, "camera_gimbal_inversion"], [_gimbal_axis_mode_picker, "camera_gimbal_axis_mode"],
+			[_gimbal_mode_picker, "camera_gimbal_mode"], [_vehicle_gimbal_picker, "camera_vehicle_gimbal_mode"], [_gimbal_sensitivity_picker, "camera_gimbal_sensitivity"], [_gimbal_inversion_picker, "camera_gimbal_inversion"], [_gimbal_axis_mode_picker, "camera_gimbal_axis_mode"],
 			[_osd_profile_picker, "camera_osd_profile"], [_osd_screen_picker, "camera_osd_screen"], [_osd_units_picker, "camera_osd_units"], [_camera_fov_picker, "camera_fov"], [_camera_zoom_picker, "camera_zoom"], [_camera_magnifier_picker, "camera_magnifier"], [_camera_aids_picker, "camera_aids"], [_camera_chase_picker, "camera_chase_distance"], [_camera_sensitivity_picker, "camera_sensitivity"]]:
 		var picker: OptionButton = entry[0]
 		for index: int in picker.item_count:

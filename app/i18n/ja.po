@@ -14171,3 +14171,30 @@ msgstr "機上視点。右ドラッグで見回し、Backspaceで正面に戻り
 
 msgid "Pan left, right, up or down while held."
 msgstr "押し続けて左、右、上、下を見ます。"
+
+msgid "Car and quad gimbal"
+msgstr "車・クアッド用ジンバル"
+
+msgid "Use gimbal mode"
+msgstr "ジンバルモードを使用"
+
+msgid "Level · follow heading"
+msgstr "水平・機首方位に追従"
+
+msgid "Level · hold heading"
+msgstr "水平・方位を保持"
+
+msgid "Camera settings"
+msgstr "カメラ設定"
+
+msgid "%s exceeds grid"
+msgstr "%s はグリッドの範囲外です"
+
+msgid "%s overlaps %s"
+msgstr "%s が %s と重なっています"
+
+msgid "Optical guides"
+msgstr "カメラのガイド"
+
+msgid "Show the world horizon and the pilot or home position through the active lens."
+msgstr "使用中のカメラに水平線とパイロットまたはホーム地点の位置を表示します。"

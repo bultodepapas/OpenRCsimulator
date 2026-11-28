@@ -4,6 +4,7 @@
 extends RefCounted
 
 const OsdProfiles := preload("res://render/fpv/osd/osd_profiles.gd")
+const VEHICLE_GIMBAL_MODES := ["inherit", "fixed", "manual", "stabilized_follow", "stabilized_lock"]
 const GIMBAL_MODES := ["manual", "fixed"]
 const AXIS_MODES := ["angle", "rate"]
 const AXIS_INVERSION := ["none", "yaw", "pitch", "both"]
@@ -28,12 +29,14 @@ const DEFAULTS := {
 	"camera_fpv_mounts": {},
 	"camera_osd_profile": "off",
 	"camera_osd_layouts": {},
+	"camera_world_guides": false,
 	"camera_osd_screen": 1,
 	"camera_osd_units": "metric",
 	"camera_cockpit_glass": "clear",
 	"camera_glass_strength": 50,
 	"camera_onboard_hfov": 90,
 	"camera_gimbal_mode": "manual",
+	"camera_vehicle_gimbal_mode": "inherit",
 	"camera_gimbal_axis_mode": "angle",
 	"camera_gimbal_inversion": "none",
 	"camera_gimbal_sensitivity": 1.0,
@@ -54,7 +57,7 @@ const DEFAULTS := {
 static func errors(raw: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	for spec: Array in [["camera_osd_profile", OsdProfiles.PROFILES], ["camera_osd_units", OsdProfiles.UNIT_SYSTEMS],
-			["camera_cockpit_glass", GLASS_MODES], ["camera_gimbal_mode", GIMBAL_MODES],
+			["camera_cockpit_glass", GLASS_MODES], ["camera_gimbal_mode", GIMBAL_MODES], ["camera_vehicle_gimbal_mode", VEHICLE_GIMBAL_MODES],
 			["camera_gimbal_axis_mode", AXIS_MODES], ["camera_gimbal_inversion", AXIS_INVERSION]]:
 		var choice: Variant = raw.get(spec[0], DEFAULTS[spec[0]])
 		if typeof(choice) != TYPE_STRING or choice not in spec[1]:
@@ -80,7 +83,7 @@ static func errors(raw: Dictionary) -> PackedStringArray:
 		out.append("camera_magnifier must be off, auto or on")
 	if typeof(raw.get("camera_zoom_law", DEFAULTS.camera_zoom_law)) != TYPE_STRING or raw.get("camera_zoom_law", DEFAULTS.camera_zoom_law) not in PilotCamera.ZOOM_LAWS:
 		out.append("camera_zoom_law must be constant, partial or gentle")
-	for key: String in ["camera_auto_zoom", "camera_invert_y", "camera_horizon_bias", "camera_overhead_smoothing"]:
+	for key: String in ["camera_world_guides", "camera_auto_zoom", "camera_invert_y", "camera_horizon_bias", "camera_overhead_smoothing"]:
 		if typeof(raw.get(key, DEFAULTS[key])) != TYPE_BOOL:
 			out.append("%s must be a boolean" % key)
 	for pair: Array in [["camera_chase_distance", CHASE_DISTANCES], ["camera_sensitivity", SENSITIVITIES], ["camera_gimbal_sensitivity", SENSITIVITIES]]:
@@ -97,11 +100,13 @@ static func normalized(raw: Dictionary) -> Dictionary:
 		"camera_fpv_mounts": (raw.get("camera_fpv_mounts", {}) as Dictionary).duplicate(true),
 		"camera_glass_strength": int(raw.get("camera_glass_strength", DEFAULTS.camera_glass_strength)),
 		"camera_onboard_hfov": int(raw.get("camera_onboard_hfov", DEFAULTS.camera_onboard_hfov)),
+		"camera_world_guides": bool(raw.get("camera_world_guides", false)),
 		"camera_osd_layouts": (raw.get("camera_osd_layouts", {}) as Dictionary).duplicate(true),
 		"camera_osd_profile": str(raw.get("camera_osd_profile", DEFAULTS.camera_osd_profile)),
 		"camera_osd_screen": int(raw.get("camera_osd_screen", DEFAULTS.camera_osd_screen)),
 		"camera_osd_units": str(raw.get("camera_osd_units", DEFAULTS.camera_osd_units)),
 		"camera_cockpit_glass": str(raw.get("camera_cockpit_glass", DEFAULTS.camera_cockpit_glass)),
+		"camera_vehicle_gimbal_mode": str(raw.get("camera_vehicle_gimbal_mode", DEFAULTS.camera_vehicle_gimbal_mode)),
 		"camera_gimbal_mode": str(raw.get("camera_gimbal_mode", DEFAULTS.camera_gimbal_mode)),
 		"camera_gimbal_axis_mode": str(raw.get("camera_gimbal_axis_mode", DEFAULTS.camera_gimbal_axis_mode)),
 		"camera_gimbal_inversion": str(raw.get("camera_gimbal_inversion", DEFAULTS.camera_gimbal_inversion)),
@@ -182,9 +187,16 @@ static func apply_changes(rig: RefCounted, before: Dictionary, after: Dictionary
 	apply_live(rig, config)
 
 
-static func apply_gimbal(rig: RefCounted, preferences: Dictionary) -> void:
+static func effective_gimbal_mode(preferences: Dictionary, three_axis: bool) -> String:
+	var override_mode: String = preferences.get("camera_vehicle_gimbal_mode", "inherit")
+	if three_axis and override_mode != "inherit":
+		return override_mode
+	return preferences.get("camera_gimbal_mode", DEFAULTS.camera_gimbal_mode)
+
+
+static func apply_gimbal(rig: RefCounted, preferences: Dictionary, three_axis := false) -> void:
 	var inversion: String = preferences.get("camera_gimbal_inversion", DEFAULTS.camera_gimbal_inversion)
-	rig.set_fpv_gimbal_controls(preferences.get("camera_gimbal_mode", DEFAULTS.camera_gimbal_mode),
+	rig.set_fpv_gimbal_controls(effective_gimbal_mode(preferences, three_axis),
 		preferences.get("camera_gimbal_axis_mode", DEFAULTS.camera_gimbal_axis_mode),
 		preferences.get("camera_gimbal_sensitivity", DEFAULTS.camera_gimbal_sensitivity),
 		inversion in ["yaw", "both"], inversion in ["pitch", "both"])

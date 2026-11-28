@@ -14959,3 +14959,30 @@ msgstr "Visão a bordo. Arraste com o botão direito para olhar e use Backspace 
 
 msgid "Pan left, right, up or down while held."
 msgstr "Mantenha pressionado para olhar à esquerda, à direita, para cima ou para baixo."
+
+msgid "Car and quad gimbal"
+msgstr "Gimbal de carros e quadricópteros"
+
+msgid "Use gimbal mode"
+msgstr "Usar modo do gimbal"
+
+msgid "Level · follow heading"
+msgstr "Nivelado · seguir proa"
+
+msgid "Level · hold heading"
+msgstr "Nivelado · manter proa"
+
+msgid "Camera settings"
+msgstr "Configurações da câmera"
+
+msgid "%s exceeds grid"
+msgstr "%s ultrapassa a grade"
+
+msgid "%s overlaps %s"
+msgstr "%s se sobrepõe a %s"
+
+msgid "Optical guides"
+msgstr "Guias ópticas"
+
+msgid "Show the world horizon and the pilot or home position through the active lens."
+msgstr "Mostra o horizonte e a posição do piloto ou do ponto de origem na câmera ativa."

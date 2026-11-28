@@ -213,6 +213,25 @@ func _settings_page() -> void:
 	_check("revert releases instrument preview", osd.selected == 0 and not screen._osd_units_picker.is_visible_in_tree())
 	var mount_picker := screen._fpv_mount_picker
 	_check("global Settings shows no unbound mount selector", not mount_picker.is_visible_in_tree())
+	var observed := {aircraft = "", revision = "", mounts = [], selected = "", steerable = true,
+		device = "radio-a", axes = []}
+	screen.set_fpv_mount_context(observed, func() -> Dictionary: return observed)
+	_check("unobserved radio axis is unavailable", screen._gimbal_axis_pickers.yaw.item_count == 1)
+	observed.axes = [7]
+	screen._process(0.5)
+	_check("moving a spare channel offers it while Settings stays open", screen._gimbal_axis_pickers.yaw.item_count == 2
+		and screen._gimbal_axis_pickers.yaw.get_item_metadata(1) == 7)
+	observed.three_axis = true
+	screen.set_fpv_mount_context(observed)
+	screen._draft.camera_gimbal_mode = "fixed"
+	screen._draft.camera_vehicle_gimbal_mode = "stabilized_lock"
+	screen._sync_fpv_rows()
+	_check("three-axis stabilized override exposes the live controls", screen._gimbal_axis_pickers.yaw.get_parent().visible and screen._gimbal_sensitivity_picker.get_parent().visible)
+	screen._draft.camera_gimbal_mode = "manual"
+	screen._draft.camera_vehicle_gimbal_mode = "fixed"
+	screen._sync_fpv_rows()
+	_check("three-axis fixed override hides ineffective controls", not screen._gimbal_axis_pickers.yaw.get_parent().visible and not screen._gimbal_sensitivity_picker.get_parent().visible)
+	screen._draft.camera_vehicle_gimbal_mode = "inherit"
 	var revision := "a".repeat(64)
 	screen.set_fpv_mount_context({aircraft = "extra", revision = revision, mounts = ["front", "tail"], selected = "front"})
 	_check("Pause only offers the admitted FPV positions", mount_picker.is_visible_in_tree() and mount_picker.item_count == 2)

@@ -14947,3 +14947,30 @@ msgstr "Vista a bordo. Trascina con il tasto destro per guardarti intorno e prem
 
 msgid "Pan left, right, up or down while held."
 msgstr "Tieni premuto per guardare a sinistra, a destra, in alto o in basso."
+
+msgid "Car and quad gimbal"
+msgstr "Gimbal di auto e quadricotteri"
+
+msgid "Use gimbal mode"
+msgstr "Usa modalità gimbal"
+
+msgid "Level · follow heading"
+msgstr "Livellato · segui la prua"
+
+msgid "Level · hold heading"
+msgstr "Livellato · mantieni la prua"
+
+msgid "Camera settings"
+msgstr "Impostazioni fotocamera"
+
+msgid "%s exceeds grid"
+msgstr "%s supera la griglia"
+
+msgid "%s overlaps %s"
+msgstr "%s si sovrappone a %s"
+
+msgid "Optical guides"
+msgstr "Riferimenti ottici"
+
+msgid "Show the world horizon and the pilot or home position through the active lens."
+msgstr "Mostra l’orizzonte e la posizione del pilota o del punto di partenza nella vista attiva."

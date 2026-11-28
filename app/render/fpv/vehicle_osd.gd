@@ -25,6 +25,7 @@ static func configure(current: Control, parent: Node, preferences: Dictionary, s
 		parent.add_child(osd)
 		parent.move_child(osd, 0)
 	osd.configure(profile, screen, units, layouts)
+	osd.set_world_guides(preferences.get("camera_world_guides", false))
 	if osd._reader != source:
 		osd.set_source(source)
 	return osd

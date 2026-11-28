@@ -15092,3 +15092,30 @@ msgstr "Vue embarquée. Glissez avec le bouton droit pour regarder, puis recentr
 
 msgid "Pan left, right, up or down while held."
 msgstr "Maintenez la touche pour regarder à gauche, à droite, en haut ou en bas."
+
+msgid "Car and quad gimbal"
+msgstr "Nacelle des voitures et des quads"
+
+msgid "Use gimbal mode"
+msgstr "Utiliser le mode de la nacelle"
+
+msgid "Level · follow heading"
+msgstr "À niveau · suivre le cap"
+
+msgid "Level · hold heading"
+msgstr "À niveau · maintenir le cap"
+
+msgid "Camera settings"
+msgstr "Réglages de la caméra"
+
+msgid "%s exceeds grid"
+msgstr "%s dépasse de la grille"
+
+msgid "%s overlaps %s"
+msgstr "%s chevauche %s"
+
+msgid "Optical guides"
+msgstr "Repères optiques"
+
+msgid "Show the world horizon and the pilot or home position through the active lens."
+msgstr "Affiche l’horizon et la position du pilote ou du point de départ dans la vue active."

@@ -181,9 +181,9 @@ static func problems(profile: String, screen: int, config: Dictionary) -> Packed
 	for id: String in visible_ids(profile, screen, config):
 		var rect := footprint(profile, id, config, WIDTHS[id])
 		if not bounds.encloses(rect):
-			messages.append("%s exceeds grid" % LABELS[id])
+			messages.append(TranslationServer.translate("%s exceeds grid") % TranslationServer.translate(LABELS[id]))
 		for other: String in occupied:
 			if rect.intersects(occupied[other]):
-				messages.append("%s overlaps %s" % [LABELS[id], LABELS[other]])
+				messages.append(TranslationServer.translate("%s overlaps %s") % [TranslationServer.translate(LABELS[id]), TranslationServer.translate(LABELS[other])])
 		occupied[id] = rect
 	return messages
