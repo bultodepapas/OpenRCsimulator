@@ -117,6 +117,22 @@ func _run() -> void:
 			await process_frame
 			check(activity.hud.visible and activity.hud.menu_visible and settings_button.has_focus() and app.screens.top() == null,
 				"closing Settings restores focus on the same paused blimp control")
+	var old_skin: RefCounted = activity.visual
+	var old_camera: String = activity._rig.view
+	check(activity._rig.set_view("fpv"), "onboard view ready for rejected paint replacement")
+	var before: Dictionary = activity._rig.fpv_gimbal_status()
+	var rejected := preload("res://vehicles/airship/airship_visual.gd").new()
+	if rejected.build(activity.presentation, Catalog.DEFAULT_SKIN):
+		var shell := rejected.model.find_child("airship_mesh", true, false) as MeshInstance3D
+		shell.mesh = null
+		check(not activity._accept_skin(rejected, Catalog.DEFAULT_SKIN)
+			and activity.visual == old_skin and activity.skin_id == "historico" and app.preferences.airship_skin == "historico"
+			and activity._rig.view == "fpv" and activity._rig.fpv_gimbal_status() == before and activity.session.sim.tick == paused_tick,
+			"a replacement with no camera shell preserves the painted airship, gimbal and saved selection")
+		rejected.root.free()
+	else:
+		check(false, "valid stock skin prepares the invalid-shell fixture")
+	activity._rig.set_view(old_camera)
 	var selector: OptionButton = activity.hud.choices.skin
 	selector.select(2)
 	selector.item_selected.emit(2)

@@ -337,6 +337,11 @@ static func _with_first_run_defaults(result: Dictionary) -> Dictionary:
 	return result
 
 
+static func _unsupported_osd_layout(cfg: ConfigFile) -> bool:
+	var layout: Variant = cfg.get_value("camera", CAMERA_FILE_KEYS.camera_osd_layouts, {})
+	return layout is Dictionary and layout.has("version") and not is_same(layout.version, CameraSettings.OsdProfiles.Layout.SCHEMA)
+
+
 static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defaults: Dictionary) -> Dictionary:
 
 	var cfg := ConfigFile.new()
@@ -350,6 +355,9 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 		result.writable = false
 		result.note = "display settings use a newer version and will not be overwritten"
 
+	if _unsupported_osd_layout(cfg):
+		result.writable = false
+		result.note = _append_note(result.note, "unsupported FPV instrument layout version; file protected")
 	var raw := DEFAULTS.duplicate(true)
 	if cfg.has_section("fpv_mounts"):
 		if not is_same(cfg.get_value("fpv_mounts", "schema", -1), FPV_MOUNT_SCHEMA):
@@ -447,6 +455,8 @@ static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults
 		if existing.load(file_path) == OK:
 			var current_schema: Variant = existing.get_value("meta", "schema", -1)
 			if typeof(current_schema) == TYPE_INT and current_schema > SCHEMA:
+				return ERR_FILE_NO_PERMISSION
+			if _unsupported_osd_layout(existing):
 				return ERR_FILE_NO_PERMISSION
 			if existing.has_section("fpv_mounts") and not is_same(existing.get_value("fpv_mounts", "schema", -1), FPV_MOUNT_SCHEMA):
 				return ERR_FILE_NO_PERMISSION

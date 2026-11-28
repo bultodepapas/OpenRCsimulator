@@ -14980,3 +14980,6 @@ msgstr "Angoli del gimbal"
 
 msgid "Rearmed"
 msgstr "Riarmato"
+
+msgid "The replacement skin has no valid camera mount."
+msgstr "La livrea selezionata non ha un supporto valido per la telecamera."

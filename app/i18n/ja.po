@@ -14204,3 +14204,6 @@ msgstr "ジンバル角度"
 
 msgid "Rearmed"
 msgstr "再アーム済み"
+
+msgid "The replacement skin has no valid camera mount."
+msgstr "選択したスキンには有効なカメラマウントがありません。"

@@ -14954,3 +14954,6 @@ msgstr "Углы подвеса"
 
 msgid "Rearmed"
 msgstr "Повторно взведён"
+
+msgid "The replacement skin has no valid camera mount."
+msgstr "У выбранной раскраски нет подходящего крепления камеры."

@@ -15125,3 +15125,6 @@ msgstr "Angles de la nacelle"
 
 msgid "Rearmed"
 msgstr "Réarmé"
+
+msgid "The replacement skin has no valid camera mount."
+msgstr "La livrée sélectionnée ne possède pas de fixation de caméra valide."

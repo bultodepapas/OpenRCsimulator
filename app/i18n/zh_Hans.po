@@ -14153,3 +14153,6 @@ msgstr "云台角度"
 
 msgid "Rearmed"
 msgstr "已重新解锁"
+
+msgid "The replacement skin has no valid camera mount."
+msgstr "所选涂装没有有效的相机安装位。"

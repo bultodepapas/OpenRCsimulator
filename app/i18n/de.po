@@ -15098,3 +15098,6 @@ msgstr "Gimbalwinkel"
 
 msgid "Rearmed"
 msgstr "Erneut scharfgeschaltet"
+
+msgid "The replacement skin has no valid camera mount."
+msgstr "Die gewählte Lackierung hat keine gültige Kamerahalterung."

@@ -2,6 +2,7 @@
 ## the same 30 by 16 character grid as the live OSD.
 extends RefCounted
 
+const SCHEMA := 1
 const GRID := Vector2i(30, 16)
 const DEFAULT_MARGIN := 2
 const DEFAULT_SCALE := 100
@@ -98,7 +99,7 @@ static func with_page(layouts: Dictionary, profile: String, screen: int, replace
 		pages[key] = replacement.duplicate(true)
 	if pages.is_empty():
 		return {}
-	return {"version": 1, "pages": pages}
+	return {"version": SCHEMA, "pages": pages}
 
 
 static func _integer(value: Variant, low: int, high: int) -> bool:
@@ -140,7 +141,7 @@ static func valid(value: Variant) -> bool:
 		return false
 	if value.is_empty():
 		return true
-	if not _known_keys(value, ["version", "pages"]) or not _integer(value.get("version"), 1, 1):
+	if not _known_keys(value, ["version", "pages"]) or not is_same(value.get("version"), SCHEMA):
 		return false
 	var pages: Variant = value.get("pages")
 	if typeof(pages) != TYPE_DICTIONARY or pages.size() > POSITIONS.size() * 4:

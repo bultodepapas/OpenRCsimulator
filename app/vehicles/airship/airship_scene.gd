@@ -237,16 +237,25 @@ func prepare_activity() -> void:
 
 ## All three catalog skins carry the same fixed shell name and forward (-Z) datum.
 ## Resolve its actual foremost fitting once per accepted skin/scale, outside the draw loop.
+func _stock_nose(shape: RefCounted) -> Vector3:
+	var shell := shape.model.find_child("airship_mesh", true, false) as MeshInstance3D
+	if shell != null and shell.mesh != null:
+		var bounds: AABB = CreatorVisual.relative(shape.root, shell) * shell.get_aabb()
+		if bounds.is_finite() and bounds.has_volume():
+			return Vector3(0.0, 0.0, bounds.position.z - 0.025 * _size)
+	return Vector3.INF
+
+
+func _install_fpv_nose(lens: Vector3) -> bool:
+	if not lens.is_finite() or not _rig.set_fpv_mount(Transform3D(Basis.IDENTITY, lens), 90.0, 0.025 * _size, Vector2(15.0, 10.0)):
+		return false
+	CameraSettings.apply_gimbal(_rig, camera_preferences)
+	return true
+
+
 func _bind_fpv_mount() -> void:
-	if creator_visual.is_empty() and session.crash.is_empty():
-		var shell := visual.model.find_child("airship_mesh", true, false) as MeshInstance3D
-		if shell != null and shell.mesh != null:
-			var bounds: AABB = CreatorVisual.relative(visual.root, shell) * shell.get_aabb()
-			if bounds.has_volume():
-				var lens := Vector3(0.0, 0.0, bounds.position.z - 0.025 * _size)
-				if _rig.set_fpv_mount(Transform3D(Basis.IDENTITY, lens), 90.0, 0.025 * _size, Vector2(15.0, 10.0)):
-					CameraSettings.apply_gimbal(_rig, camera_preferences)
-					return
+	if creator_visual.is_empty() and session.crash.is_empty() and _install_fpv_nose(_stock_nose(visual)):
+		return
 	_rig.clear_fpv_mount()
 
 
@@ -279,6 +288,10 @@ func _fpv_pause(paused: bool, _reason: String) -> void:
 
 func _refresh_fpv_mount() -> void:
 	_bind_fpv_mount()
+	_sync_fpv_choices()
+
+
+func _sync_fpv_choices() -> void:
 	hud.set_camera_views(_rig.available_views())
 	hud.select_choice("camera", _rig.available_views().find(_rig.view))
 
@@ -827,6 +840,18 @@ func _swap_skin(next_skin: String) -> void:
 		hud.select_choice("skin", Catalog.SKIN_IDS.find(skin_id))
 		hud.flash(str(candidate.error))
 		return
+	if not _accept_skin(candidate, next_skin):
+		candidate.root.free()
+		hud.select_choice("skin", Catalog.SKIN_IDS.find(skin_id))
+		hud.flash(tr("The replacement skin has no valid camera mount."))
+
+
+## Validate the detached replacement before touching the current skin, view or saved selection.
+func _accept_skin(candidate: Visual, next_skin: String) -> bool:
+	candidate.model.scale = Vector3.ONE * _size
+	var lens := _stock_nose(candidate)
+	if not lens.is_finite() or (session.crash.is_empty() and not _install_fpv_nose(lens)):
+		return false
 	if visual.has_method("dispose_lighting"):
 		visual.dispose_lighting()
 	remove_child(visual.root)
@@ -834,14 +859,14 @@ func _swap_skin(next_skin: String) -> void:
 	visual = candidate
 	skin_id = next_skin
 	add_child(visual.root)
-	visual.model.scale = Vector3.ONE * _size
 	var shadow_cue := get_node_or_null("VehicleShadowCue")
 	if shadow_cue != null:
 		shadow_cue.set_vehicle(visual.root) # rebinds the new skin's silhouette on its next frame
 	_configure_lights()
-	_refresh_fpv_mount()
+	_sync_fpv_choices()
 	_process(0.0)
 	skin_changed.emit(skin_id)
+	return true
 
 
 func _physics_process(_delta: float) -> void:

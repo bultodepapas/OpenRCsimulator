@@ -244,7 +244,7 @@ In an activity opened from Home, use its pause menu or garage to open **Camera s
 
 Enable **Optical guides** under an active FPV instrument profile to see the world horizon through the current lens. A **Home** or **Pilot** marker appears when the activity supplies a position. A point outside the picture stays at its edge, and a point behind the camera is labelled **Behind**.
 
-A direct airplane launch accepts `--view=fpv --fpv-mount=cockpit --fpv-glass=realistic --fpv-osd=inav --fpv-screen=2 --fpv-units=aviation`. The same mount argument accepts `front` or `tail` when installed. For native comparison runs, use `--fpv-optics=native_gdextension` or `--fpv-optics=gdscript_reference`. The normal route uses Godot’s built-in transform operations. On macOS the experimental native camera also requires `--experimental-fpv-macos=true`.
+A direct airplane launch accepts `--view=fpv --fpv-mount=cockpit --fpv-glass=realistic --fpv-osd=inav --fpv-screen=2 --fpv-units=aviation`. The same mount argument accepts `front` or `tail` when installed. For comparison runs in any vehicle family, use `--fpv-optics=native_gdextension` or `--fpv-optics=gdscript_reference`. For example, launch the quad with `--multirotor=openrc-fpv5-x1 --fpv-optics=native_gdextension`. The normal route uses Godot’s built-in transform operations. The runtime reports the evaluator that actually ran. On macOS the experimental native camera also requires `--experimental-fpv-macos=true`.
 
 From Home, **Graphics → Try High (restart)** starts a temporary experimental
 Forward+ mode with ambient occlusion, soft sun shadows and sky reflections. Keep
