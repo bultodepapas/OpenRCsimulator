@@ -2,6 +2,7 @@
 extends RefCounted
 
 const NativeStage := preload("res://sim/native_stage.gd")
+const Gimbal := preload("res://render/camera/fpv_gimbal.gd")
 const Optics := preload("res://render/camera/fpv_optics.gd")
 const NATIVE := "native_gdextension"
 const REFERENCE := "gdscript_reference"
@@ -13,6 +14,10 @@ var _backend := "pending"
 var _fallback_reason := ""
 var _native_calls := 0
 var _identity: Dictionary = {}
+var _has_joint_step := false
+var _joint_backend := "pending"
+var _joint_native_calls := 0
+var _joint_reference_calls := 0
 
 
 func select_reference() -> void:
@@ -22,6 +27,10 @@ func select_reference() -> void:
 	_backend = "pending"
 	_fallback_reason = ""
 	_native_calls = 0
+	_has_joint_step = false
+	_joint_backend = "pending"
+	_joint_native_calls = 0
+	_joint_reference_calls = 0
 
 
 ## Old verified binaries can still fly their supported models. The versioned factory
@@ -51,7 +60,34 @@ func select_native(allow_experimental_macos := false) -> bool:
 		_evaluator = null
 		_fallback_reason = "verified native library could not create FPV optics v1"
 		return false
+	_has_joint_step = _evaluator.has_method(&"step_joints_v1")
 	return true
+
+
+## The v1 optical factory is extensible: older verified payloads can serve compose
+## while a reference step advances the joints. Unsupported input yields no publication.
+func step_joints(yaw: float, pitch: float, mode: int, demand: Vector2, positive: Vector2,
+		negative: Vector2, slew: Vector2, dt: float) -> PackedFloat64Array:
+	if _has_joint_step:
+		_joint_native_calls += 1
+		var result: PackedFloat64Array = _evaluator.call(&"step_joints_v1", yaw, pitch, mode, demand, positive, negative, slew, dt)
+		if result.size() == 2 and is_finite(result[0]) and is_finite(result[1]):
+			_joint_backend = NATIVE
+			return result
+		return PackedFloat64Array()
+	_joint_reference_calls += 1
+	var result := Gimbal.step_joints_reference(yaw, pitch, mode, demand, positive, negative, slew, dt)
+	if result.size() == 2:
+		_joint_backend = REFERENCE
+	return result
+
+
+func joint_evidence() -> Dictionary:
+	var reason := _fallback_reason
+	if _evaluator != null and not _has_joint_step:
+		reason = "verified native library has no FPV joint-step v1"
+	return {backend = _joint_backend, native_calls = _joint_native_calls, reference_calls = _joint_reference_calls,
+		available = _has_joint_step, fallback_reason = reason}
 
 
 ## A rejected frame has a nonfinite origin; the camera owner keeps its last valid pose.
@@ -79,5 +115,6 @@ func actual_backend() -> String:
 
 func evidence() -> Dictionary:
 	return {requested = _requested, backend = _backend, fallback_reason = _fallback_reason, native_calls = _native_calls,
+		joints = joint_evidence(),
 		binary_sha256 = _identity.get("binary_sha256", ""), source_sha256 = _identity.get("source_sha256", ""),
 		lock_sha256 = _identity.get("lock_sha256", "")}

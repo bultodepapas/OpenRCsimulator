@@ -357,7 +357,8 @@ def main() -> int:
         "prescribed_stage_adapter.gd")]
     harness_paths += [HERE / args.script] if HERE / args.script not in harness_paths else []
     if args.script == "fpv_optics_oracle.gd":
-        harness_paths += [ROOT / "app/render/camera/fpv_optics.gd", ROOT / "app/render/camera/fpv_native_optics.gd"]
+        harness_paths += [ROOT / "app/render/camera/fpv_optics.gd", ROOT / "app/render/camera/fpv_native_optics.gd",
+                          ROOT / "app/render/camera/fpv_gimbal.gd"]
     if args.script == "wake_spatial_oracle.gd":
         harness_paths += [HERE / "weather_oracle.gd", HERE / "wake_oracle.gd"]
     if args.script == "helicopter_stage_oracle.gd":

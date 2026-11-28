@@ -175,7 +175,7 @@ func set_fpv_mount(mount: Transform3D, hfov_deg: float, near_m: float, look_limi
 
 
 ## Backend selection is independent of the aircraft physics session. A native request loads
-## the receipt-checked extension only when the active camera actually needs a pose.
+## the receipt-checked extension on the first active FPV composition or manual joint step.
 func set_fpv_optics_backend(id: String, experimental_macos := false) -> bool:
 	if id not in ["godot_transform_ops", "gdscript_reference", "native_gdextension"]:
 		return false
@@ -381,9 +381,18 @@ func seal_fpv_input_after(accepted_tick: int) -> void:
 		_fpv_gimbal.seal_input_after(accepted_tick)
 
 
+## Optical composition and joint integration share the same receipt-checked instance.
+## Called only by a selected native FPV render or an active manual FPV tick.
+func _native_fpv() -> FpvNativeOptics:
+	if _native_optics == null:
+		_native_optics = FpvNativeOptics.new()
+		_native_optics.select_native(_allow_macos_optics)
+	return _native_optics
+
+
 func accept_fpv_tick(tick: int, time_s: float, step_s: float) -> void:
 	if can_drag_fpv():
-		_fpv_gimbal.accept(tick, time_s, step_s)
+		_fpv_gimbal.accept(tick, time_s, step_s, _native_fpv() if _native_optics_requested else null)
 
 
 func hold_fpv_gimbal() -> void:
@@ -453,10 +462,7 @@ func update(target: Vector3, airplane: Transform3D, body: Basis, dt: float, paus
 			var joints := _fpv_gimbal.orientation(1.0 if paused else fpv_fraction) if _fpv_look_active else Basis.IDENTITY
 			var optical: Transform3D
 			if _native_optics_requested:
-				if _native_optics == null:
-					_native_optics = FpvNativeOptics.new()
-					_native_optics.select_native(_allow_macos_optics)
-				optical = _native_optics.compose(airplane, _fpv_mount, joints)
+				optical = _native_fpv().compose(airplane, _fpv_mount, joints)
 				if not optical.is_finite():
 					return
 				_fpv_backend = _native_optics.actual_backend()
@@ -578,6 +584,10 @@ func evidence() -> Dictionary:
 		orbit = [orbit.azimuth_deg, orbit.elevation_deg, orbit.distance] }
 	if view == "fpv" and is_nan(look.x):
 		state.fpv_optics_backend = _fpv_backend
+		if _fpv_gimbal != null:
+			var count := _fpv_gimbal.reference_steps
+			state.fpv_joints = _native_optics.joint_evidence() if _native_optics != null else {
+				backend = "gdscript_reference" if count > 0 else "pending", native_calls = 0, reference_calls = count}
 		if _native_optics != null:
 			state.fpv_native = _native_optics.evidence()
 	return state

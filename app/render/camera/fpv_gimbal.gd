@@ -29,6 +29,7 @@ var _prev_pitch := 0.0
 var _achieved_rate := Vector2.ZERO
 var _tick := -1
 var _time_s := 0.0
+var reference_steps := 0
 
 
 func _init(travel: Vector2, negative_travel: Variant = null, slew := DEFAULT_SLEW) -> void:
@@ -123,9 +124,31 @@ func reset() -> void:
 	hold()
 
 
+## This scalar reference keeps the accepted yaw/pitch state in float64. Vector2 quantizes
+## the user's calibration and commands at the render input boundary, never the integrator.
+static func step_axis(angle: float, mode: int, demand: float, positive: float, negative: float,
+		slew: float, dt: float) -> float:
+	match mode:
+		Command.ANGLE:
+			return move_toward(angle, clampf(demand, -negative, positive), slew * dt)
+		Command.RATE:
+			return clampf(angle + clampf(demand, -slew, slew) * dt, -negative, positive)
+	return angle
+
+
+static func step_joints_reference(yaw: float, pitch: float, mode: int, demand: Vector2, positive: Vector2,
+		negative: Vector2, slew: Vector2, dt: float) -> PackedFloat64Array:
+	if mode < Command.ANGLE or mode > Command.HOLD or not is_finite(dt) or dt <= 0.0 or not demand.is_finite() \
+			or not valid_servos(positive, negative, slew) or not is_finite(yaw) or not is_finite(pitch) \
+			or yaw < -negative.x or yaw > positive.x or pitch < -negative.y or pitch > positive.y:
+		return PackedFloat64Array()
+	return PackedFloat64Array([step_axis(yaw, mode, demand.x, positive.x, negative.x, slew.x, dt),
+		step_axis(pitch, mode, demand.y, positive.y, negative.y, slew.y, dt)])
+
+
 ## Duplicates and stale publications leave the input queue and endpoints alone.
 ## A gap starts a new bracket at the last attained position.
-func accept(tick: int, time_s: float, step_s: float) -> void:
+func accept(tick: int, time_s: float, step_s: float, evaluator: RefCounted = null) -> void:
 	if tick < 1 or tick <= _tick or not is_finite(time_s) or not is_finite(step_s) or time_s < 0.0 or step_s <= 0.0:
 		return
 	if (_tick >= 0 and (tick != _tick + 1 or not is_equal_approx(time_s - _time_s, step_s))) \
@@ -139,12 +162,17 @@ func accept(tick: int, time_s: float, step_s: float) -> void:
 			_eligible_tick = -1
 		_prev_yaw = _yaw_deg
 		_prev_pitch = _pitch_deg
-		if _active_mode == Command.RATE:
-			_yaw_deg = clampf(_yaw_deg + _active.x * step_s, -negative_travel_deg.x, limits_deg.x)
-			_pitch_deg = clampf(_pitch_deg + _active.y * step_s, -negative_travel_deg.y, limits_deg.y)
-		elif _active_mode == Command.ANGLE:
-			_yaw_deg = move_toward(_yaw_deg, _active.x, slew_deg_s.x * step_s)
-			_pitch_deg = move_toward(_pitch_deg, _active.y, slew_deg_s.y * step_s)
+		if evaluator == null:
+			# No array allocation on the ordinary scalar reference path.
+			_yaw_deg = step_axis(_yaw_deg, _active_mode, _active.x, limits_deg.x, negative_travel_deg.x, slew_deg_s.x, step_s)
+			_pitch_deg = step_axis(_pitch_deg, _active_mode, _active.y, limits_deg.y, negative_travel_deg.y, slew_deg_s.y, step_s)
+			reference_steps += 1
+		else:
+			var next: PackedFloat64Array = evaluator.step_joints(_yaw_deg, _pitch_deg, _active_mode, _active,
+				limits_deg, negative_travel_deg, slew_deg_s, step_s)
+			if next.size() == 2:
+				_yaw_deg = next[0]
+				_pitch_deg = next[1]
 		_achieved_rate = Vector2((_yaw_deg - _prev_yaw) / step_s, (_pitch_deg - _prev_pitch) / step_s)
 	_tick = tick
 	_time_s = time_s
