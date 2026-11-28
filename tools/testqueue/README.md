@@ -185,7 +185,7 @@ scheduled task on DEVIL, windowless through `pythonw`, with `--loop --interval 6
   along with the probe error. The machine-wide singleton still guards startup;
 - runs the keeper heartbeat (TQ-07-B3), described below;
 - runs coordinator retention (TQ-07-G4) every 6 hours, or every hour while the
-  pool volume has less than 25 GB free, with the same checks as
+  pool volume or a bulk volume (TQ-07-D4) has less than 25 GB free, with the same checks as
   `retention.py --execute` at its defaults (24 h age floor, requests idle for
   72 h). A pass with nothing to remove writes no journal; the last run is in
   `watchdog.json` under `retention`.

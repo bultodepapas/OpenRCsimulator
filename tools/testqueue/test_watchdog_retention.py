@@ -46,6 +46,16 @@ class ScheduledRetentionTests(unittest.TestCase):
         report, _, plan, _ = self.run_at({"retention_at": 0.0}, 1800.0, free_gb=12)
         self.assertIsNone(report)
 
+    def test_a_full_bulk_volume_makes_it_hourly_too(self):
+        pool = FakePool()
+        pool.bulk = Path("bulk-volume")
+        usage = lambda path: Usage(0, 0, (10 if Path(path) == pool.bulk else 100) * GB)
+        with mock.patch("shutil.disk_usage", side_effect=usage), \
+                mock.patch.object(retention, "plan", return_value={"candidates": []}) as plan:
+            report, _ = watchdog.scheduled_retention(pool, Path("queue-root"), {"retention_at": 0.0}, 3600.0)
+        plan.assert_called_once()
+        self.assertEqual(report["free_gb_before"], 10.0)
+
     def test_removes_candidates_and_reports_what_went(self):
         report, _, _, execute = self.run_at({}, 1.0, candidates=[{"kind": "pool-snapshot", "path": "x"}])
         execute.assert_called_once()

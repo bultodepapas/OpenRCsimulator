@@ -59,11 +59,16 @@ def scheduled_retention(pool, queue_root, previous: dict, now: float) -> tuple[d
     """
     import shutil
     from tools.testqueue import retention
+    from tools.testqueue.common import bulk_root
     last = previous.get("retention_at")
-    try:
-        free = shutil.disk_usage(pool.root).free
-    except OSError:
-        free = None
+    free = None
+    # The fullest of the durable and bulk volumes decides (TQ-07-D4 moved bulk to F:).
+    for path in dict.fromkeys((pool.root, getattr(pool, "bulk", pool.root), bulk_root(queue_root))):
+        try:
+            value = shutil.disk_usage(path).free
+        except OSError:
+            continue
+        free = value if free is None else min(free, value)
     interval = (RETENTION_URGENT_INTERVAL_SECONDS if free is not None and free < RETENTION_URGENT_FREE_BYTES
                 else RETENTION_INTERVAL_SECONDS)
     if type(last) in (int, float) and 0 <= now - last < interval:
