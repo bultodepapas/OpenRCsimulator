@@ -18,6 +18,7 @@ const Landscapes = preload("res://landscapes/catalog.gd")
 const Frames = preload("res://render/frames.gd")
 const PilotCamera = preload("res://render/pilot_camera.gd")
 const CameraRig = preload("res://render/camera/camera_rig.gd")
+const FpvOpticsBackend = preload("res://render/camera/fpv_native_optics.gd")
 const CameraSettings = preload("res://render/camera/camera_settings.gd")
 const FpvAxes = preload("res://input/fpv_controller_axes.gd")
 const VehicleOsd = preload("res://render/fpv/vehicle_osd.gd")
@@ -114,6 +115,9 @@ func smoke_capabilities() -> Dictionary:
 
 func _ready() -> void:
  var args: Dictionary=_user_args()
+ var raw_args: PackedStringArray=OS.get_cmdline_user_args() if _injected_user_args==null else _injected_user_args
+ var optics:=FpvOpticsBackend.launch_options(raw_args)
+ if not optics.ok: _refuse(optics.error); return
  var requested_backend: String=str(args.get("physics-backend","native"))
  if requested_backend not in ["native","gdscript_reference"]:
   _refuse("--physics-backend must be native or gdscript_reference"); return
@@ -154,6 +158,7 @@ func _ready() -> void:
   shadow_cue.attach(self,_airplane.root,_lighting_snapshot,Callable(self,"_ground_height"),shadow_cue.helicopter_rotors(_airplane))
  _camera=PilotCamera.create(self,field.pilot)
  _rig=CameraRig.new(_camera,1.55)
+ if not FpvOpticsBackend.apply_options(_rig,optics.options): _refuse("Invalid FPV optics selection"); return
  _fpv_axes=FpvAxes.for_rig(_fpv_axes,_rig,camera_preferences)
  _rig.fpv_look_active_changed.connect(func(active: bool) -> void:
   if not active and _fpv_axes!=null: _fpv_axes.release_rig(_rig))

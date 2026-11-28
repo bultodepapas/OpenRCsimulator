@@ -871,7 +871,8 @@ altered sidecar selects reference. No runtime C++ build or source-tree access is
 The Windows and Linux package gates run fixed diagnostics through
 `--quick-flight --native-qualification=stage|lifecycle|replay|helicopter|helicopter-radio|fpv`.
 The FPV mode steers the P-51 cockpit on an accepted tick with reference physics, then with the
-default native solver. Both flights must report native joint and lens calls from the verified binary.
+default native solver. It also steers the helicopter, blimp, quad and bumper cameras through
+their activity owners. Every camera must report native joint and lens calls from the verified binary.
 The package gate also compares typed reference/native session
 fingerprints in the same executable and tests default selection, explicit reference, aircraft families and
 corrupted/missing sidecar fallback. Completed diagnostics must actually exercise native code; skipped or

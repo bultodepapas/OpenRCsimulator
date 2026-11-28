@@ -80,7 +80,8 @@ func _solve(local: Basis) -> Vector3:
 
 ## Refused attitude/time consumes no commands. A missing accepted observation
 ## freezes the bracket and reacquires the heading after the cut.
-func accept(tick: int, time_s: float, step_s: float, attitude: Quaternion, mount: Basis, commands: Gimbal) -> bool:
+func accept(tick: int, time_s: float, step_s: float, attitude: Quaternion, mount: Basis, commands: Gimbal,
+		evaluator: RefCounted = null) -> bool:
 	var norm := attitude.length_squared()
 	if tick < 1 or tick <= _tick or not is_finite(time_s) or time_s < 0.0 or not is_finite(step_s) or step_s <= 0.0 \
 			or not is_finite(norm) or absf(norm - 1.0) > 0.001 or not mount.is_finite() \
@@ -90,7 +91,7 @@ func accept(tick: int, time_s: float, step_s: float, attitude: Quaternion, mount
 	_tick = tick
 	_time_s = time_s
 	_previous = _angles
-	commands.accept(tick, time_s, step_s)
+	commands.accept(tick, time_s, step_s, evaluator)
 	if gap:
 		_heading = NAN
 		_observed_heading = false

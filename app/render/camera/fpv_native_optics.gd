@@ -6,6 +6,7 @@ const Gimbal := preload("res://render/camera/fpv_gimbal.gd")
 const Optics := preload("res://render/camera/fpv_optics.gd")
 const NATIVE := "native_gdextension"
 const REFERENCE := "gdscript_reference"
+const ENGINE := "godot_transform_ops"
 const FACTORY := &"make_fpv_optics_v1"
 
 var _evaluator: RefCounted
@@ -18,6 +19,43 @@ var _has_joint_step := false
 var _joint_backend := "pending"
 var _joint_native_calls := 0
 var _joint_reference_calls := 0
+
+
+## Strip only recognized optics options. Vehicle activities retain their strict route grammars.
+static func launch_options(args: PackedStringArray, vehicle_route_only := false) -> Dictionary:
+	if vehicle_route_only:
+		var vehicle := false
+		for arg: String in args:
+			if arg.begins_with("--airship=") or arg.begins_with("--multirotor=") or arg.begins_with("--vehicle="):
+				vehicle = true
+				break
+		if not vehicle:
+			return {ok = true, error = "", route_args = args, options = {}}
+	var rest := PackedStringArray()
+	var values := {}
+	for arg: String in args:
+		var pair := arg.split("=", true, 1)
+		var key := pair[0]
+		if key not in ["--fpv-optics", "--experimental-fpv-macos"]:
+			rest.append(arg)
+			continue
+		if values.has(key):
+			return {ok = false, error = "Duplicate " + key}
+		var value := pair[1] if pair.size() == 2 else "true"
+		if key == "--fpv-optics" and value not in [ENGINE, REFERENCE, NATIVE]:
+			return {ok = false, error = "--fpv-optics requires godot_transform_ops, gdscript_reference or native_gdextension"}
+		if key == "--experimental-fpv-macos" and value not in ["true", "false"]:
+			return {ok = false, error = "--experimental-fpv-macos requires true or false"}
+		values[key] = value
+	var options := {}
+	if not values.is_empty():
+		options = {backend = values.get("--fpv-optics", ENGINE), experimental_macos = values.get("--experimental-fpv-macos", "false") == "true"}
+	return {ok = true, error = "", route_args = rest, options = options}
+
+
+static func apply_options(owner: RefCounted, options: Dictionary) -> bool:
+	return options.is_empty() or (options.get("backend") is String and options.get("experimental_macos") is bool
+		and owner.set_fpv_optics_backend(options.backend, options.experimental_macos))
 
 
 func select_reference() -> void:

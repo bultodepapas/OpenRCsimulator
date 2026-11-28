@@ -94,9 +94,10 @@ func update(camera: Camera3D, target: Vector3, body: Basis, dt: float, menu: boo
 		var chassis_pose := chassis.global_transform
 		if not FpvOptics.is_valid_frame(chassis_pose):
 			return
-		var optics := FpvOptics.compose(chassis_pose, _front_mount)
-		if fpv.joints != null:
-			optics.basis *= fpv.orientation(fraction)
+		var angles := fpv.orientation(fraction) if fpv.joints != null else Basis.IDENTITY
+		var optics := fpv.compose(chassis_pose, _front_mount, angles)
+		if not optics.is_finite():
+			return
 		camera.global_transform = optics
 		var size := camera.get_viewport().get_visible_rect().size
 		if size.x > 0.0 and size.y > 0.0:

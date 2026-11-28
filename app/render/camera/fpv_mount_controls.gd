@@ -5,6 +5,8 @@ extends RefCounted
 signal observer_changed(active: bool)
 
 const Gimbal := preload("res://render/camera/fpv_gimbal.gd")
+const Evaluator := preload("res://render/camera/fpv_native_optics.gd")
+const Optics := preload("res://render/camera/fpv_optics.gd")
 const Stabilizer := preload("res://render/camera/fpv_stabilization.gd")
 const Settings := preload("res://render/camera/camera_settings.gd")
 const Orbit := preload("res://render/camera/orbit_view.gd")
@@ -25,11 +27,66 @@ var _axes: ControllerAxes
 var _mappings := {}
 var _bound_device := ""
 var _bound_caps := {}
+var optics_backend := Evaluator.ENGINE
+var _experimental_macos := false
+var _native_optics: Evaluator
+var _displayed_backend := "pending"
 
 
 func _init(travel: Vector2, three_axis := false) -> void:
 	_travel = travel
 	_three_axis = three_axis
+
+
+func set_fpv_optics_backend(backend: String, experimental_macos := false) -> bool:
+	if backend not in [Evaluator.ENGINE, Evaluator.REFERENCE, Evaluator.NATIVE]:
+		return false
+	if backend != optics_backend or experimental_macos != _experimental_macos:
+		_native_optics = null
+		_displayed_backend = "pending"
+	optics_backend = backend
+	_experimental_macos = experimental_macos
+	return true
+
+
+func _evaluator() -> Evaluator:
+	if _native_optics == null:
+		_native_optics = Evaluator.new()
+		_native_optics.select_native(_experimental_macos)
+	return _native_optics
+
+
+func compose(datum: Transform3D, mount: Transform3D, angles: Basis) -> Transform3D:
+	var pose: Transform3D
+	if optics_backend == Evaluator.NATIVE:
+		var evaluator := _evaluator()
+		pose = evaluator.compose(datum, mount, angles)
+		if pose.is_finite():
+			_displayed_backend = evaluator.actual_backend()
+		return pose
+	pose = Optics.compose_reference(datum, mount) if optics_backend == Evaluator.REFERENCE else Optics.compose(datum, mount)
+	if angles != Basis.IDENTITY:
+		pose.basis *= angles
+	_displayed_backend = optics_backend
+	return pose
+
+
+## The quad also supports its original independent FRD scalar reference.
+func note_reference_pose() -> void:
+	_displayed_backend = Evaluator.REFERENCE
+
+
+func evidence() -> Dictionary:
+	var counts := joints.reference_steps if joints != null else 0
+	var reported := {backend = "pending" if counts == 0 else Evaluator.REFERENCE, reference_calls = counts, native_calls = 0}
+	if _native_optics != null:
+		reported = _native_optics.joint_evidence()
+	var result := {fpv_optics_backend = _displayed_backend, fpv_joints = reported}
+	if _native_optics != null:
+		result.fpv_native = _native_optics.evidence()
+	if _stabilizer != null:
+		result.fpv_stabilization = {backend = Evaluator.REFERENCE, accepted_tick = _stabilizer.status().accepted_tick}
+	return result
 
 
 func configure(preferences: Dictionary) -> void:
@@ -80,14 +137,18 @@ func _engage() -> void:
 func set_onboard(active: bool) -> void:
 	if active != _onboard:
 		_onboard = active
+		_displayed_backend = "pending"
 		reset()
 
 
 func accept(tick: int, time_s: float, step_s: float, body: PackedFloat64Array, mount := Basis.IDENTITY) -> void:
+	if not _onboard or joints == null:
+		return
+	var evaluator := _evaluator() if optics_backend == Evaluator.NATIVE else null
 	if _stabilizer != null:
-		_stabilizer.accept(tick, time_s, step_s, Stabilizer.accepted_attitude(body), mount, joints)
-	elif joints != null:
-		joints.accept(tick, time_s, step_s)
+		_stabilizer.accept(tick, time_s, step_s, Stabilizer.accepted_attitude(body), mount, joints, evaluator)
+	else:
+		joints.accept(tick, time_s, step_s, evaluator)
 
 
 func orientation(fraction: float) -> Basis:

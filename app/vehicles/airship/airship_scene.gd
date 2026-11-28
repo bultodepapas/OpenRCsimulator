@@ -18,6 +18,7 @@ const SkyAppearance = preload("res://environment/sky_appearance_config.gd")
 const Atmosphere = preload("res://render/atmosphere.gd")
 const Frames = preload("res://render/frames.gd")
 const CameraRig = preload("res://render/camera/camera_rig.gd")
+const FpvOpticsBackend := preload("res://render/camera/fpv_native_optics.gd")
 const CameraSettings = preload("res://render/camera/camera_settings.gd")
 const CAMERA_AXIS_CAPABILITIES := {} # The blimp has no equipment AUX channels.
 const FpvAxes = preload("res://input/fpv_controller_axes.gd")
@@ -87,6 +88,7 @@ var visual: RefCounted
 var hud: CanvasLayer
 var camera: Camera3D
 var camera_preferences := {}
+var fpv_optics_options := {}
 var _fpv_axes: FpvAxes
 var _fpv_osd: Control
 var _rig: CameraRig
@@ -172,6 +174,10 @@ func prepare_activity() -> void:
 			_environment = World.build(self, field, _build_field, {}, _lighting, night_options).environment
 	camera = PilotCamera.create(self, field.pilot)
 	_rig = CameraRig.new(camera, float(session.data.envelope.length))
+	if not FpvOpticsBackend.apply_options(_rig, fpv_optics_options):
+		startup_error = "Invalid FPV optics selection"
+		_disable()
+		return
 	_rig.light_direction = Atmosphere.shadow_direction(_lighting)
 	_fpv_axes = FpvAxes.for_rig(_fpv_axes, _rig, camera_preferences)
 	_rig.fpv_look_active_changed.connect(_fpv_look_changed)

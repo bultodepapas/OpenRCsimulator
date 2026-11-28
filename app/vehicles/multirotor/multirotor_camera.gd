@@ -225,12 +225,20 @@ func update(pose: PackedFloat64Array, mount_frd: PackedFloat64Array, delta: floa
 	var target := Frames.ned_to_render([pose[0], pose[1], pose[2]])
 	match VIEWS[view]:
 		"fpv":
-			var pose_at_lens := FpvOptics.from_ned(position, attitude, mount_frd, deg_to_rad(tilt_deg)) \
-				if use_engine_transform else fpv_transform(position, attitude, mount_frd, deg_to_rad(tilt_deg))
+			var pose_at_lens: Transform3D
+			var angles := fpv.orientation(fraction) if fpv.joints != null else Basis.IDENTITY
+			var scalar := fpv.optics_backend == MountControls.Evaluator.REFERENCE \
+				or (not use_engine_transform and fpv.optics_backend == MountControls.Evaluator.ENGINE)
+			if scalar:
+				pose_at_lens = fpv_transform(position, attitude, mount_frd, deg_to_rad(tilt_deg))
+				if fpv.joints != null:
+					pose_at_lens.basis *= angles
+			else:
+				pose_at_lens = FpvOptics.from_ned(position, attitude, mount_frd, deg_to_rad(tilt_deg), fpv, angles)
 			if not FpvOptics.is_valid_frame(pose_at_lens):
 				return
-			if fpv.joints != null:
-				pose_at_lens.basis *= fpv.orientation(fraction)
+			if scalar:
+				fpv.note_reference_pose()
 			camera.global_transform = pose_at_lens
 			camera.fov = vertical_fov_deg(hfov_deg, aspect())
 		"chase":

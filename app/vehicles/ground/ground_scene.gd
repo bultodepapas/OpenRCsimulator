@@ -5,6 +5,7 @@ extends Node3D
 signal activity_reset
 
 const Session = preload("res://sim/ground_vehicle/session.gd")
+const FpvOpticsBackend := preload("res://render/camera/fpv_native_optics.gd")
 const Driver = preload("res://input/ground_vehicle_input.gd")
 const Registry = preload("res://input/controller_registry.gd")
 const UiInput = preload("res://ui/ui_input.gd")
@@ -111,6 +112,7 @@ var _fpv_osd: Control
 var _osd_reset_tick := 0
 var camera: Camera3D
 var camera_rig = CameraRig.new()
+var fpv_optics_options := {}
 var driver = Driver.new()
 var user_args := PackedStringArray()
 var scripted_controls := Callable() # deterministic test seam, sampled only on physics ticks
@@ -181,6 +183,11 @@ var _initial_spawn_events: Array = []
 
 func _ready() -> void:
 	name = "GroundVehicleActivity"
+	if not FpvOpticsBackend.apply_options(camera_rig.fpv, fpv_optics_options):
+		startup_error = "Invalid FPV optics selection"
+		set_physics_process(false)
+		set_process(false)
+		return
 	_vehicle_entry = VehicleCatalog.entry(vehicle_id)
 	if _vehicle_entry.is_empty():
 		startup_error = "Unknown ground vehicle: " + vehicle_id

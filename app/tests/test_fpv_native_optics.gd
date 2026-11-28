@@ -4,6 +4,7 @@ extends SceneTree
 const Gimbal := preload("res://render/camera/fpv_gimbal.gd")
 const Rig := preload("res://render/camera/camera_rig.gd")
 const Evaluator := preload("res://render/camera/fpv_native_optics.gd")
+const QuadCamera := preload("res://vehicles/multirotor/multirotor_camera.gd")
 
 var _failures := 0
 
@@ -137,6 +138,8 @@ func _routing() -> void:
 
 
 func _run() -> void:
+	_launch_options()
+	_quad_camera()
 	var reference := Evaluator.new()
 	_fixture(reference)
 	_check(reference.evidence().backend == Evaluator.REFERENCE and reference.evidence().native_calls == 0,
@@ -188,3 +191,59 @@ func _run() -> void:
 	print("FPV optics selection: ", evidence)
 	print("FPV native optics: %d failed" % _failures)
 	quit(1 if _failures else 0)
+
+
+func _launch_options() -> void:
+	for selector: String in ["--airship=historico", "--vehicle=mt8-bisonte", "--multirotor=openrc-fpv5-x1"]:
+		for backend: String in [Evaluator.ENGINE, Evaluator.REFERENCE, Evaluator.NATIVE]:
+			var args := PackedStringArray(["--experimental-fpv-macos=false", selector, "--fpv-optics=" + backend])
+			var parsed := Evaluator.launch_options(args, true)
+			_check(parsed.ok and parsed.route_args == PackedStringArray([selector])
+				and parsed.options == {backend = backend, experimental_macos = false}, "retains the exact owning vehicle route")
+	var foreign := PackedStringArray(["--quick-flight", "--fpv-optics=bad"])
+	_check(Evaluator.launch_options(foreign, true).route_args == foreign, "a vehicle-only parse leaves aircraft flags to their owner")
+	for invalid: Array in [["--fpv-optics"], ["--fpv-optics="], ["--fpv-optics=cpp"], ["--experimental-fpv-macos="],
+			["--experimental-fpv-macos=yes"], ["--fpv-optics=native_gdextension", "--fpv-optics=gdscript_reference"],
+			["--experimental-fpv-macos", "--experimental-fpv-macos=false"]]:
+		_check(not Evaluator.launch_options(PackedStringArray(invalid)).ok, "invalid optics request: " + str(invalid))
+
+
+func _quad_camera() -> void:
+	# This CG is between representable render coordinates. Rotating its FRD mount before narrowing
+	# the sum preserves a metre that would disappear if the CG and offset were first rounded separately.
+	var pose := PackedFloat64Array([16777216.75, -850.2, -12.4, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0])
+	var mount := PackedFloat64Array([0.5, -0.14, 0.027])
+	var parent := Node3D.new()
+	root.add_child(parent)
+	var builtin := QuadCamera.new()
+	var selected := QuadCamera.new()
+	builtin.build(parent, 3000)
+	selected.build(parent, 3000)
+	selected.fpv.set_fpv_optics_backend(Evaluator.NATIVE, OS.get_cmdline_user_args().has("--allow-experimental-native-macos"))
+	for tilt: float in [0.0, 40.0, 75.0]:
+		builtin.tilt_deg = tilt
+		selected.tilt_deg = tilt
+		builtin.shake(0.7)
+		selected.shake(0.7)
+		builtin.update(pose, mount, 1.0 / 60.0, Callable())
+		selected.update(pose, mount, 1.0 / 60.0, Callable())
+		var actual := selected.camera.global_transform
+		var expected := builtin.camera.global_transform
+		_check(actual.origin == expected.origin and actual.origin.z == -16777218.0 and actual.basis.is_equal_approx(expected.basis)
+			and selected.camera.fov == builtin.camera.fov, "quad preserves float64 CG-origin sum, uptilt, impact shake and projection")
+	var report := selected.fpv.evidence()
+	var calls: int = report.fpv_native.native_calls
+	if OS.get_cmdline_user_args().has("--require-fpv-native"):
+		_check(report.fpv_optics_backend == Evaluator.NATIVE and calls == 3, "native quad served all three drawn poses")
+	selected.fpv.set_fpv_gimbal_controls("stabilized_lock", "angle")
+	selected.fpv.accept(1, 1.0 / 240.0, 1.0 / 240.0, pose)
+	var stabilized := selected.fpv.evidence()
+	_check(stabilized.fpv_stabilization.backend == Evaluator.REFERENCE and stabilized.fpv_stabilization.accepted_tick == 1,
+		"stabilized pose separately identifies the three-axis tracking law")
+	if OS.get_cmdline_user_args().has("--require-fpv-native"):
+		_check(stabilized.fpv_joints.backend == Evaluator.NATIVE and stabilized.fpv_joints.native_calls == 1,
+			"two-axis commands for the stabilized mount use the selected native joint step")
+	selected.cycle_view()
+	selected.update(pose, mount, 1.0 / 60.0, Callable())
+	_check(selected.fpv.evidence().fpv_native.native_calls == calls, "quad chase makes no native pose call")
+	parent.free()
