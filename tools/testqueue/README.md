@@ -998,6 +998,33 @@ independently verified. For a bounded read-only size inventory, use
 [`storage_audit.py`](../godot/README.md#process-ram-io-and-storage-pt1h-r4);
 its logical sizes and partial-scan indicators do not authorize deletion.
 
+### Bulk storage off C: (TQ-07-D4)
+
+The authority's database, submissions, logs and locks, and the pool's
+receipts, batches and collected evidence are small and stay in their state
+roots on `C:`. The reproducible bulk, gigabytes per run, can live on another
+local volume:
+
+| Bulk | Setting | Read by |
+| --- | --- | --- |
+| Local attempt workspaces and snapshots | `<authority root>/bulk-root.json`: `{"path": "F:/OpenRC/testqueue-bulk"}` | The authority at startup; clients, `local_gc` and retention on each use |
+| Pool snapshots and archives | `"bulk_root": "F:/OpenRC/testpool-bulk"` in the pool configuration | Each pool process when it starts |
+
+- Work created before a change stays where it was and is still found there;
+  retention scans both places. A change takes effect for the authority on its
+  next restart and for pool processes when they start, so restart them after
+  editing either setting.
+- A network share, a path inside a checkout, or a volume that is absent keeps
+  bulk in the state root, so testing continues (on `C:`).
+- An attempt whose snapshot predates this change keeps its workspace in the
+  state root: its own `entry.py` writes the shell completion receipt there.
+  Newer snapshots read the attempt directory from
+  `OPENRC_TESTQUEUE_ATTEMPT_DIR`, which the authority sets.
+- An attempt's own logs and artifacts are on the bulk volume until collection
+  copies them; losing that volume before collection loses that evidence.
+- After a restart with the bulk volume absent, a dispatched attempt whose
+  workspace was on it stays quarantined until an operator reconciles it.
+
 ### Operator storage and reconciliation tools
 
 Measured on 17 November 2026, retention filled every queue disk. Each local

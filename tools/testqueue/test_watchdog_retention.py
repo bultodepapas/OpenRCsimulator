@@ -30,7 +30,8 @@ class ScheduledRetentionTests(unittest.TestCase):
         report, at, plan, execute = self.run_at({}, 10_000.0)
         self.assertEqual((report["candidates"], at), (0, 10_000.0))
         self.assertEqual(plan.call_args.args[2], 24.0)  # the age floor
-        self.assertEqual(plan.call_args.kwargs, {"sizes": False, "stale_request_hours": 72.0})
+        self.assertEqual(plan.call_args.kwargs, {"sizes": False, "stale_request_hours": 72.0,
+                                                 "pool_bulk": Path("pool-root")})  # no bulk volume: the root
         execute.assert_not_called()  # nothing to remove: no journal
         report, at, plan, _ = self.run_at({"retention_at": 10_000.0}, 10_000.0 + 5 * 3600)
         self.assertEqual((report, at), (None, 10_000.0))

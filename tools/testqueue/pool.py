@@ -253,7 +253,24 @@ class Pool:
         self._config_lock = threading.Lock()
         self.root = Path(self.config['state_root']).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
+        self.bulk = self._bulk_root()
         self._retain_config(self._snapshot)
+
+    def _bulk_root(self):
+        """Snapshots and archives on the configured bulk volume (``bulk_root``, TQ-07-D4).
+
+        Read when this process starts; receipts, batches and evidence stay in
+        ``state_root``. An absent volume or an unusable path keeps bulk there.
+        """
+        value = self.config.get('bulk_root')
+        if not isinstance(value, str) or not Path(value).is_absolute() or not Path(Path(value).anchor).exists():
+            return self.root
+        try:
+            bulk = Path(value).resolve()
+            bulk.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            return self.root
+        return bulk
 
     # Each attribute reads the current snapshot. A caller that needs two of them
     # to agree reads ``self._snapshot`` once (batch lanes run in threads).
@@ -497,7 +514,8 @@ class Pool:
     def _archive_digests(self):
         """Source digest -> archive SHA-256, from sidecars written when archives were prepared."""
         found = {}
-        for path in (self.root / 'archives').glob('*.tar.sha256'):
+        for path in [*(self.bulk / 'archives').glob('*.tar.sha256'),
+                     *((self.root / 'archives').glob('*.tar.sha256') if self.bulk != self.root else [])]:
             try:
                 value = path.read_text(encoding='ascii').strip()
             except OSError:
@@ -508,7 +526,8 @@ class Pool:
 
     def _remember_archive_digest(self, source_digest, archive_digest):
         try:
-            path = self.root / 'archives' / (source_digest + '.tar.sha256')
+            path = self.bulk / 'archives' / (source_digest + '.tar.sha256')
+            path.parent.mkdir(parents=True, exist_ok=True)
             if not path.exists():
                 path.write_text(archive_digest + '\n', encoding='ascii')
         except OSError:
@@ -843,8 +862,8 @@ class Pool:
         incomplete destination is removed; other failures keep theirs for
         inspection and are raised at once.
         """
-        parent = self.root / 'snapshots'
-        parent.mkdir(exist_ok=True)
+        parent = self.bulk / 'snapshots'
+        parent.mkdir(parents=True, exist_ok=True)
         for attempt in range(1, self.SNAPSHOT_ATTEMPTS + 1):
             target = parent / uuid.uuid4().hex
             try:
@@ -861,8 +880,8 @@ class Pool:
 
     def _prepare_archive(self, snapshot, manifest):
         """Publish a verified archive; discard only this call's failed build."""
-        archive = self.root / 'archives' / (manifest['source_digest'] + '.tar')
-        archive.parent.mkdir(exist_ok=True)
+        archive = self.bulk / 'archives' / (manifest['source_digest'] + '.tar')
+        archive.parent.mkdir(parents=True, exist_ok=True)
         parent_info = archive.parent.lstat()
         if (not stat.S_ISDIR(parent_info.st_mode)
                 or getattr(parent_info, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0x400)):
@@ -1038,9 +1057,11 @@ class Pool:
     def deploy_runtime(self, host_id, *, execute=False):
         """Install this coordinator's agent runtime on one idle remote host (TQ-07-B4).
 
-        Only bytes that Git already stores are installed. The swap happens under
-        the host lock with no unfinished job, keeps the previous files, and is
-        rolled back if the host does not then report the expected runtime.
+        Only the bytes ``main`` holds are installed: versions move forward from
+        main, never from a working tree or an unpushed branch (an object that Git
+        merely stores, for example after ``git add``, is not enough). The swap
+        happens under the host lock with no unfinished job, keeps the previous
+        files, and is rolled back if the host does not then report the expected runtime.
         """
         host = self._remote_host(host_id)
         files = runtime_files()
@@ -1048,8 +1069,15 @@ class Pool:
         for name, data in files.items():
             oid = subprocess.run(['git', '-C', str(REPO), 'hash-object', '--stdin'], input=data,
                                  capture_output=True, check=True).stdout.decode().strip()
-            if subprocess.run(['git', '-C', str(REPO), 'cat-file', '-e', oid], capture_output=True).returncode != 0:
-                raise ValueError(f'{name} is not committed; only committed agent bytes are deployed')
+            on_main = None
+            for ref in ('origin/main', 'main'):
+                found = subprocess.run(['git', '-C', str(REPO), 'rev-parse', '--verify', '--quiet',
+                                        f'{ref}:tools/testqueue/{name}'], capture_output=True)
+                if found.returncode == 0 and found.stdout:
+                    on_main = found.stdout.decode().strip()
+                    break
+            if oid != on_main:
+                raise ValueError(f'{name} differs from main; only the agent bytes on main are deployed')
         probe = self.remote(host, 'probe', {'engine_path': None}, timeout=60)
         reported = ((probe.get('description') or {}).get('runtime') or {}).get('digest')
         report = {'host': host_id, 'expected': expected_digest, 'reported': reported,

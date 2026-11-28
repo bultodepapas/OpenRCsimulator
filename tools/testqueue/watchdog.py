@@ -69,12 +69,13 @@ def scheduled_retention(pool, queue_root, previous: dict, now: float) -> tuple[d
     if type(last) in (int, float) and 0 <= now - last < interval:
         return None, last
     try:
+        bulk = getattr(pool, "bulk", pool.root)
         planned = retention.plan(queue_root, pool.root, RETENTION_MIN_AGE_HOURS, sizes=False,
-                                 stale_request_hours=RETENTION_STALE_REQUEST_HOURS)
+                                 stale_request_hours=RETENTION_STALE_REQUEST_HOURS, pool_bulk=bulk)
         report = {"candidates": len(planned["candidates"]), "free_gb_before": round(free / 1e9, 1) if free else None}
         if planned["candidates"]:
             result = retention.execute(planned, queue_root, pool.root, RETENTION_MIN_AGE_HOURS,
-                                       RETENTION_STALE_REQUEST_HOURS)
+                                       RETENTION_STALE_REQUEST_HOURS, pool_bulk=bulk)
             report.update(logical_gb_removed=round(result["logical_bytes_removed"] / 1e9, 2),
                           errors=len(result["errors"]), journal=result["journal"])
     except Exception as error:  # retention is advisory; supervision continues
