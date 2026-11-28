@@ -14942,3 +14942,12 @@ msgstr "Himmel"
 
 msgid "Ground"
 msgstr "Boden"
+
+msgid "FPV camera position"
+msgstr "FPV-Kameraposition"
+
+msgid "Nose"
+msgstr "Nase"
+
+msgid "FPV (tail)"
+msgstr "FPV (Heck)"

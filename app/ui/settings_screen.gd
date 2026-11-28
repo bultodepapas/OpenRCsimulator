@@ -140,6 +140,8 @@ var _lighting_quality_picker: OptionButton
 var _lighting_vfx_toggle: CheckButton
 var _lighting_flashes_toggle: CheckButton
 var _camera_view_picker: OptionButton
+var _fpv_mount_picker: OptionButton
+var _fpv_context: Dictionary = {}
 var _camera_fov_picker: OptionButton
 var _camera_chase_picker: OptionButton
 var _camera_sensitivity_picker: OptionButton
@@ -517,6 +519,11 @@ func _build() -> void:
 	# CAM-17: camera preferences; presentation only, applied to a Home flight at once.
 	_camera_view_picker = _camera_picker("CameraView", "camera_view", CameraSettings.VIEWS)
 	_add_row(camera_page, "First view", _camera_view_picker)
+	_fpv_mount_picker = OptionButton.new()
+	_fpv_mount_picker.name = "FpvMount"
+	_fpv_mount_picker.item_selected.connect(_on_fpv_mount_selected)
+	_add_row(camera_page, "FPV camera position", _fpv_mount_picker)
+	_fpv_mount_picker.get_parent().hide()
 	_set_localized_tooltip(_camera_view_picker, "The pilot view stays the reference for learning to fly; chase and orbit are aids. Right-drag turns the orbit; the wheel or +/− zooms.")
 	_camera_fov_picker = _camera_picker("CameraFov", "camera_fov", CameraSettings.FOVS)
 	_add_row(camera_page, "Pilot field of view", _camera_fov_picker)
@@ -836,6 +843,33 @@ func _choice_picker(node_name: String, key: String, values: Array) -> OptionButt
 	return picker
 
 
+## Called with the displayed flight installation when Settings opens from Pause.
+func set_fpv_mount_context(context: Dictionary) -> void:
+	_fpv_context = context.duplicate(true)
+	_fpv_mount_picker.clear()
+	for id: String in context.mounts:
+		_fpv_mount_picker.add_item(_choice_caption("fpv_mount", id))
+		_fpv_mount_picker.set_item_metadata(_fpv_mount_picker.item_count - 1, id)
+	_fpv_mount_picker.get_parent().visible = _fpv_mount_picker.item_count > 1
+	_sync_fpv_mount_picker()
+
+
+func _sync_fpv_mount_picker() -> void:
+	if not _fpv_context.is_empty():
+		_select_metadata(_fpv_mount_picker, CameraSettings.saved_fpv_mount(_draft, _fpv_context.aircraft, _fpv_context.revision))
+
+
+func _on_fpv_mount_selected(index: int) -> void:
+	var mount := str(_fpv_mount_picker.get_item_metadata(index))
+	var saved: Dictionary = _draft.get("camera_fpv_mounts", {}).duplicate(true)
+	if mount == "front":
+		saved.erase(_fpv_context.aircraft)
+	else:
+		saved[_fpv_context.aircraft] = {mount = mount, revision = _fpv_context.revision}
+	_draft.camera_fpv_mounts = saved
+	_on_presentation_option_changed()
+
+
 ## CAM-17: a camera option; it changes presentation only, so it applies live without the display trial timer.
 func _camera_picker(node_name: String, key: String, values: Array) -> OptionButton:
 	var picker := OptionButton.new()
@@ -930,6 +964,7 @@ func _choice_caption(key: String, value: Variant) -> String:
 		"camera_magnifier": return {off = tr("Off"), auto = tr("Automatic"), on = tr("On")}.get(value, str(value))
 		"camera_aids": return {off = tr("Off"), horizon = tr("Keep the horizon in view"), overhead = tr("Smooth overhead passes"),
 			both = tr("Both")}.get(value, str(value))
+		"fpv_mount": return {"front": tr("Nose"), "tail": tr("Tail")}.get(value, str(value))
 		"camera_view": return {pilot = tr("Pilot"), chase = tr("Chase"), flyby = tr("Fly-by"), orbit = tr("Orbit"), fpv = tr("FPV (when available)")}.get(value, str(value))
 		"camera_zoom": return {off = tr("Off"), constant = tr("%s (default)") % tr("Constant size"), partial = tr("Keeps looming"),
 			gentle = tr("Gentle")}.get(value, str(value))
@@ -1528,6 +1563,7 @@ func _sync_controls() -> void:
 	_lighting_vfx_toggle.set_pressed_no_signal(bool(_draft.get("aircraft_lighting_show_vfx", true)))
 	_lighting_flashes_toggle.set_pressed_no_signal(bool(_draft.get("aircraft_lighting_reduced_flashes", false)))
 	_select_metadata(_camera_view_picker, _draft.get("camera_view", CameraSettings.DEFAULTS.camera_view))
+	_sync_fpv_mount_picker()
 	_select_metadata(_camera_fov_picker, _draft.get("camera_fov", CameraSettings.DEFAULTS.camera_fov))
 	_select_metadata(_camera_chase_picker, _draft.get("camera_chase_distance", CameraSettings.DEFAULTS.camera_chase_distance))
 	_select_metadata(_camera_sensitivity_picker, _draft.get("camera_sensitivity", CameraSettings.DEFAULTS.camera_sensitivity))
@@ -1846,7 +1882,7 @@ func _refresh_translated_text() -> void:
 			[_shadow_quality_picker, "shadow_quality"], [_shadow_technique_picker, "shadow_technique"],
 			[_shadow_cue_picker, "shadow_aircraft_cue"], [_shadow_distance_picker, "shadow_distance"], [_shadow_softness_picker, "shadow_softness"], [_shadow_cloud_picker, "shadow_cloud"],
 			[_lighting_quality_picker, "aircraft_lighting_quality"],
-			[_camera_view_picker, "camera_view"], [_camera_fov_picker, "camera_fov"], [_camera_zoom_picker, "camera_zoom"], [_camera_magnifier_picker, "camera_magnifier"], [_camera_aids_picker, "camera_aids"], [_camera_chase_picker, "camera_chase_distance"], [_camera_sensitivity_picker, "camera_sensitivity"]]:
+			[_camera_view_picker, "camera_view"], [_fpv_mount_picker, "fpv_mount"], [_camera_fov_picker, "camera_fov"], [_camera_zoom_picker, "camera_zoom"], [_camera_magnifier_picker, "camera_magnifier"], [_camera_aids_picker, "camera_aids"], [_camera_chase_picker, "camera_chase_distance"], [_camera_sensitivity_picker, "camera_sensitivity"]]:
 		var picker: OptionButton = entry[0]
 		for index: int in picker.item_count:
 			picker.set_item_text(index, _choice_caption(entry[1], picker.get_item_metadata(index)))

@@ -203,6 +203,20 @@ func _settings_page() -> void:
 		and not screen._camera_invert_toggle.button_pressed
 		and screen._camera_aids_picker.get_item_metadata(screen._camera_aids_picker.selected) == "off"
 		and screen._camera_magnifier_picker.get_item_metadata(screen._camera_magnifier_picker.selected) == "off")
+	var mount_picker := screen._fpv_mount_picker
+	_check("global Settings shows no unbound mount selector", not mount_picker.is_visible_in_tree())
+	var revision := "a".repeat(64)
+	screen.set_fpv_mount_context({aircraft = "extra", revision = revision, mounts = ["front", "tail"], selected = "front"})
+	_check("Pause only offers the admitted FPV positions", mount_picker.is_visible_in_tree() and mount_picker.item_count == 2)
+	mount_picker.select(1)
+	mount_picker.item_selected.emit(1)
+	_check("tail preview is bound to the active aircraft and revision", CameraSettings.saved_fpv_mount(previews.back(), "extra", revision) == "tail"
+		and CameraSettings.saved_fpv_mount(previews.back(), "extra", "b".repeat(64)) == "front"
+		and CameraSettings.saved_fpv_mount(previews.back(), "other", revision) == "front")
+	screen._revert()
+	_check("reverting the preview selects the default nose", mount_picker.selected == 0 and previews.back().camera_fpv_mounts.is_empty())
+	mount_picker.select(1)
+	mount_picker.item_selected.emit(1)
 	var both := screen.CAMERA_AIDS.find("both")
 	screen._camera_aids_picker.select(both)
 	screen._camera_aids_picker.item_selected.emit(both)
@@ -229,7 +243,7 @@ func _settings_page() -> void:
 	screen.keep_changes()
 	var saved := DisplayPreferences.load_from(path)
 	_check("Keep stores the camera choices", saved.camera_fov == 35 and saved.camera_invert_y and saved.camera_zoom_law == "partial"
-		and saved.camera_horizon_bias and not saved.camera_overhead_smoothing)
+		and saved.camera_horizon_bias and not saved.camera_overhead_smoothing and CameraSettings.saved_fpv_mount(saved, "extra", revision) == "tail")
 	screen.queue_free()
 	viewport.queue_free()
 	await process_frame

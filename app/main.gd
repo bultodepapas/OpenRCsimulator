@@ -406,6 +406,9 @@ var _camera_obstacles: Dictionary = {}
 var _rc_track: Dictionary = {}
 ## The view a flight starts in: --view=<pilot|chase|flyby|orbit|closeup|fpv>, or closeup with --inspect.
 var _initial_view := "pilot"
+var _fpv_mounts: Dictionary = {}
+var _fpv_mount_id := ""
+var _fpv_model_revision := ""
 var _camera_dt := 0.0
 var _panel: Label
 ## The historical close-up switch, kept for fixtures that set it: true selects the close-up view, false the pilot view.
@@ -1043,8 +1046,10 @@ func _prepare_flight() -> void:
 		return
 	_rig.fpv_look_active_changed.connect(_set_fpv_tick_observer)
 	_refresh_fpv_mount()
-	if not _rig.set_view(_initial_view) and _initial_view == "fpv":
-		startup_error = "No FPV mount is available for this aircraft, visual and field."
+	var refused_mount := args.has("fpv-mount") and not select_fpv_mount(str(args["fpv-mount"]))
+	if refused_mount or (not _rig.set_view(_initial_view) and _initial_view == "fpv"):
+		startup_error = "Unavailable FPV mount '%s' for %s." % [args["fpv-mount"], aircraft_id] if refused_mount \
+			else "No FPV mount is available for this aircraft, visual and field."
 		printerr(startup_error)
 		session.free()
 		session = null
@@ -1656,13 +1661,46 @@ func _sync_accepted_installation_geometry(force_refresh := false) -> bool:
 
 ## Resolve once on installation or reload. The visual root supplies its drawn datum each frame.
 func _refresh_fpv_mount() -> void:
+	var previous_id := _fpv_mount_id
+	var previous_revision := _fpv_model_revision
+	_fpv_mounts.clear()
+	_fpv_mount_id = ""
+	_fpv_model_revision = ""
 	if _airplane.get("aircraft_id", "") == aircraft_id and session.aircraft.get("ok", false) and workshop_trial.is_empty() \
 			and donor_visual.is_empty() and _electric_demo.is_empty() and _experimental_aircraft_path.is_empty() \
 			and not _scripted and _visual_pose.is_empty() and not _rig.fixed_pilot_eye and is_nan(_look.x):
-		var front := FpvStockMounts.front(_airplane)
-		if not front.is_empty() and _rig.set_fpv_mount(front.mount, front.hfov_deg, front.near_m, front.look_limits_deg):
-			return
+		for mount: Dictionary in [FpvStockMounts.front(_airplane), FpvStockMounts.tail(_airplane)]:
+			if not mount.is_empty():
+				_fpv_mounts[mount.id] = mount
+		if not _fpv_mounts.is_empty():
+			_fpv_model_revision = str(_airplane.model_manifest_sha256)
+			var preferred := CameraSettings.saved_fpv_mount(camera_preferences, aircraft_id, _fpv_model_revision)
+			if previous_revision == _fpv_model_revision and select_fpv_mount(previous_id):
+				return
+			if select_fpv_mount(preferred) or select_fpv_mount("front"):
+				return
+	_clear_fpv_installation()
+
+
+func _clear_fpv_installation() -> void:
+	_fpv_mounts.clear()
+	_fpv_mount_id = ""
+	_fpv_model_revision = ""
 	_rig.clear_fpv_mount()
+
+
+## The Settings screen receives only the admitted IDs and installation identity.
+func fpv_mount_context() -> Dictionary:
+	return {aircraft = aircraft_id, revision = _fpv_model_revision,
+		mounts = _fpv_mounts.keys(), selected = _fpv_mount_id}
+
+
+func select_fpv_mount(id: String) -> bool:
+	var mount: Dictionary = _fpv_mounts.get(id, {})
+	if mount.is_empty() or not _rig.set_fpv_mount(mount.mount, mount.hfov_deg, mount.near_m, mount.look_limits_deg):
+		return false
+	_fpv_mount_id = id
+	return true
 
 
 ## Only the active steerable lens subscribes to the installed simulation's committed steps.
@@ -2431,7 +2469,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if not _sync_accepted_installation_geometry():
 					# The physical reload already committed. Keep it accepted and pause
 					# explicitly instead of presenting a stale collision/visual pairing.
-					_rig.clear_fpv_mount()
+					_clear_fpv_installation()
 					session.hold(INSTALLATION_GEOMETRY_HOLD)
 					session.pause_reason = INSTALLATION_GEOMETRY_HOLD
 					_note += "; " + session.pause_reason + "; simulation paused"
@@ -2504,6 +2542,10 @@ func _apply_rgb_lighting_mode(force: bool) -> void:
 func apply_camera_preferences(config: Dictionary) -> void:
 	if camera_preferences.is_empty() or _rig == null:
 		return
+	var before := CameraSettings.saved_fpv_mount(camera_preferences, aircraft_id, _fpv_model_revision)
+	var after := CameraSettings.saved_fpv_mount(config, aircraft_id, _fpv_model_revision)
+	if before != after:
+		select_fpv_mount(after)
 	CameraSettings.apply_changes(_rig, camera_preferences, config)
 	camera_preferences = CameraSettings.normalized(config)
 
@@ -3532,6 +3574,8 @@ func _validate_experimental_aircraft_data(path: Variant, selected_aircraft_id: S
 func _view_name() -> String:
 	if not _visual_pose.is_empty():
 		return "fixed inspection"
+	if _rig.view == "fpv" and _fpv_mount_id == "tail":
+		return tr("FPV (tail)")
 	return _rig.view_name()
 
 

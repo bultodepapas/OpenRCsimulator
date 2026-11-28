@@ -236,7 +236,7 @@ model; **Smooth overhead passes** stops the picture flipping when the model pass
 aids** picker); **Magnifier** adds a small window at the top that shows the model up close in the pilot view (Auto shows it
 when the model gets small). [Camera plan](plans/camera-views.md).
 
-In every stock airplane, press **3** for the nose camera. Hold the right mouse button and drag to look up, down or sideways. Press **Backspace** to recenter the gimbal or **1** to return to pilot view.
+In every stock airplane, press **3** for the nose camera. Hold the right mouse button and drag to look up, down or sideways. Press **Backspace** to recenter the gimbal or **1** to return to pilot view. The Extra 300S, Mustang, Corsair, Vantage Jet and Turbo Lumber also have a fixed tail camera. From a flight, open **Pause → Settings → Camera → FPV camera position**. Select **Tail** and keep the setting to use it on future flights with that aircraft and model revision. A direct launch can select it with `--view=fpv --fpv-mount=tail`.
 
 From Home, **Graphics → Try High (restart)** starts a temporary experimental
 Forward+ mode with ambient occlusion, soft sun shadows and sky reflections. Keep

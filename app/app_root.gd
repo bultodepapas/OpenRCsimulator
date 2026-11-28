@@ -2159,6 +2159,8 @@ func open_settings(from: Control = null) -> void:
 		return
 	_automatic_window_size = get_window().size if _display_window_mode == "windowed" else _windowed_size
 	var settings := SettingsScreen.new(display_preferences, preferences.get("language", "en"))
+	if screens.is_top("pause") and is_instance_valid(flight) and flight.has_method("fpv_mount_context"):
+		settings.set_fpv_mount_context(flight.fpv_mount_context())
 	settings.window_close_managed = true
 	settings.presentation_changed.connect(_apply_presentation)
 	settings.calibration_reset.connect(_apply_calibration_reset)

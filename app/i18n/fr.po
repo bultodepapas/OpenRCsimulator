@@ -14969,3 +14969,12 @@ msgstr "Ciel"
 
 msgid "Ground"
 msgstr "Sol"
+
+msgid "FPV camera position"
+msgstr "Position de la caméra FPV"
+
+msgid "Nose"
+msgstr "Nez"
+
+msgid "FPV (tail)"
+msgstr "FPV (queue)"

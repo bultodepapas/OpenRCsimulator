@@ -85,6 +85,7 @@ const DEFAULTS := {
 	"aircraft_lighting_show_vfx": true,
 	# CAM-17: camera preferences ([camera] section), validated by render/camera/camera_settings.gd.
 	"camera_view": CameraSettings.DEFAULTS.camera_view,
+	"camera_fpv_mounts": {},
 	"camera_fov": CameraSettings.DEFAULTS.camera_fov,
 	"camera_auto_zoom": CameraSettings.DEFAULTS.camera_auto_zoom,
 	"camera_zoom_law": CameraSettings.DEFAULTS.camera_zoom_law,
@@ -105,7 +106,7 @@ const DEFAULTS := {
 }
 const OPTIONAL_KEYS: Array[String] = [
 	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "runway_meadow", "rc_track", "reconstruction", "render_scale",
-	"camera_view", "camera_fov", "camera_auto_zoom", "camera_chase_distance", "camera_sensitivity", "camera_invert_y",
+	"camera_fpv_mounts", "camera_view", "camera_fov", "camera_auto_zoom", "camera_chase_distance", "camera_sensitivity", "camera_invert_y",
 	"fsr2_sharpness", "nvidia_reflex", "dynamic_resolution_fps",
 	"camera_zoom_law", "camera_horizon_bias", "camera_overhead_smoothing", "camera_magnifier",
 	"aircraft_lighting_quality", "aircraft_lighting_reduced_flashes", "aircraft_lighting_show_vfx",
@@ -114,7 +115,7 @@ const OPTIONAL_KEYS: Array[String] = [
 ] # schema-1 extensions; older files and callers keep defaults
 ## CAM-17: display.cfg [camera] key for each preference.
 const CAMERA_FILE_KEYS := {
-	"camera_view": "view", "camera_fov": "fov", "camera_auto_zoom": "auto_zoom",
+	"camera_fpv_mounts": "fpv_mounts", "camera_view": "view", "camera_fov": "fov", "camera_auto_zoom": "auto_zoom",
 	"camera_chase_distance": "chase_distance", "camera_sensitivity": "sensitivity", "camera_invert_y": "invert_y",
 	"camera_zoom_law": "zoom_law", "camera_horizon_bias": "horizon_bias", "camera_overhead_smoothing": "overhead_smoothing",
 	"camera_magnifier": "magnifier",

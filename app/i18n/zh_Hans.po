@@ -13997,3 +13997,12 @@ msgstr "天空"
 
 msgid "Ground"
 msgstr "地面"
+
+msgid "FPV camera position"
+msgstr "FPV 相机位置"
+
+msgid "Nose"
+msgstr "机头"
+
+msgid "FPV (tail)"
+msgstr "FPV（机尾）"

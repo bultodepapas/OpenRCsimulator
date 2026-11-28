@@ -18,6 +18,7 @@ const MAGNIFIER_MODES: Array[String] = ["off", "auto", "on"]
 ## CAM-06/06b/28 pilot aids: off (today's picture) until the pilot chooses them in CAM-22.
 const DEFAULTS := {
 	"camera_view": "pilot",
+	"camera_fpv_mounts": {},
 	"camera_fov": 50,
 	"camera_auto_zoom": true,
 	"camera_zoom_law": "constant",
@@ -33,6 +34,8 @@ const DEFAULTS := {
 ## Errors for the camera keys present in `raw` (absent keys take their defaults).
 static func errors(raw: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
+	if not _valid_saved_mounts(raw.get("camera_fpv_mounts", {})):
+		out.append("camera_fpv_mounts contains an invalid aircraft, model revision or mount")
 	if typeof(raw.get("camera_view", DEFAULTS.camera_view)) != TYPE_STRING or raw.get("camera_view", DEFAULTS.camera_view) not in VIEWS:
 		out.append("camera_view must be one of %s" % ", ".join(VIEWS))
 	if typeof(raw.get("camera_fov", DEFAULTS.camera_fov)) != TYPE_INT or raw.get("camera_fov", DEFAULTS.camera_fov) not in FOVS:
@@ -55,6 +58,7 @@ static func errors(raw: Dictionary) -> PackedStringArray:
 static func normalized(raw: Dictionary) -> Dictionary:
 	return {
 		"camera_view": str(raw.get("camera_view", DEFAULTS.camera_view)),
+		"camera_fpv_mounts": (raw.get("camera_fpv_mounts", {}) as Dictionary).duplicate(true),
 		"camera_fov": int(raw.get("camera_fov", DEFAULTS.camera_fov)),
 		"camera_auto_zoom": bool(raw.get("camera_auto_zoom", DEFAULTS.camera_auto_zoom)),
 		"camera_zoom_law": str(raw.get("camera_zoom_law", DEFAULTS.camera_zoom_law)),
@@ -65,6 +69,30 @@ static func normalized(raw: Dictionary) -> Dictionary:
 		"camera_sensitivity": float(raw.get("camera_sensitivity", DEFAULTS.camera_sensitivity)),
 		"camera_invert_y": bool(raw.get("camera_invert_y", DEFAULTS.camera_invert_y)),
 	}
+
+
+## A changed model revision must be admitted again before a saved position is reused.
+static func saved_fpv_mount(config: Dictionary, aircraft: String, revision: String) -> String:
+	var entry: Dictionary = config.get("camera_fpv_mounts", {}).get(aircraft, {})
+	return str(entry.mount) if entry.get("revision", "") == revision and entry.has("mount") else "front"
+
+
+static func _valid_saved_mounts(value: Variant) -> bool:
+	if typeof(value) != TYPE_DICTIONARY:
+		return false
+	for aircraft: Variant in value:
+		if typeof(aircraft) != TYPE_STRING or aircraft.is_empty():
+			return false
+		var entry: Variant = value[aircraft]
+		if typeof(entry) != TYPE_DICTIONARY or entry.size() != 2 or entry.get("mount") not in ["front", "tail"]:
+			return false
+		var revision: Variant = entry.get("revision")
+		if typeof(revision) != TYPE_STRING or revision.length() != 64:
+			return false
+		for digit: String in revision:
+			if digit not in "0123456789abcdef":
+				return false
+	return true
 
 
 ## A flight's start: every preference, including the first view and the chase boom.

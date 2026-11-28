@@ -14048,3 +14048,12 @@ msgstr "空"
 
 msgid "Ground"
 msgstr "地面"
+
+msgid "FPV camera position"
+msgstr "FPVカメラの位置"
+
+msgid "Nose"
+msgstr "機首"
+
+msgid "FPV (tail)"
+msgstr "FPV（尾部）"

@@ -61,6 +61,24 @@ func _fly(id: String, home: bool) -> void:
 	_check(sim.tick == 1 and camera.global_transform.is_equal_approx(body.global_transform * local_lens),
 		id, "accepted airborne tick carries the same structural lens")
 	var checkpoint: Dictionary = sim.checkpoint()
+	var context := flight.fpv_mount_context()
+	var has_tail := id in ["gp-extra-300s-60", "p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution"]
+	_check(context.mounts.has("tail") == has_tail, id, "only airplanes with an admitted fixed fin offer the tail")
+	if has_tail:
+		flight.apply_camera_preferences({"camera_view": "fpv", "camera_fpv_mounts": {id: {"mount": "tail", "revision": context.revision}}})
+		flight._render_pose(flight._pose_of(sim.state), flight.session.surfaces(), 0.0)
+		var tail := body.global_transform.affine_inverse() * camera.global_transform
+		_check(flight.fpv_mount_context().selected == "tail" and tail.origin.z > 0.0 and tail.origin.y > local_lens.origin.y,
+			id, "changing the saved position moves the actual eye to the fin")
+		var pose_before_refusal := camera.global_transform
+		_check(not flight.select_fpv_mount("missing") and flight.fpv_mount_context().selected == "tail"
+			and camera.global_transform == pose_before_refusal, id, "invalid selection preserves the active tail")
+		flight.apply_camera_preferences({"camera_view": "fpv", "camera_fpv_mounts": {id: {"mount": "tail", "revision": "0".repeat(64)}}})
+		flight._render_pose(flight._pose_of(sim.state), flight.session.surfaces(), 0.0)
+		_check(flight.fpv_mount_context().selected == "front" and camera.global_transform.is_equal_approx(body.global_transform * local_lens),
+			id, "stale model binding restores the admitted nose")
+	else:
+		_check(not flight.select_fpv_mount("tail") and flight.fpv_mount_context().selected == "front", id, "refused tail preserves the nose")
 	for key: Key in [KEY_1, KEY_3]:
 		var event := InputEventKey.new()
 		event.physical_keycode = key
