@@ -183,7 +183,12 @@ scheduled task on DEVIL, windowless through `pythonw`, with `--loop --interval 6
 - starts `testctl serve` after a failed probe if the authority's worker lock is
   available. A held or inaccessible lock is recorded in the watchdog report
   along with the probe error. The machine-wide singleton still guards startup;
-- runs the keeper heartbeat (TQ-07-B3), described below.
+- runs the keeper heartbeat (TQ-07-B3), described below;
+- runs coordinator retention (TQ-07-G4) every 6 hours, or every hour while the
+  pool volume has less than 25 GB free, with the same checks as
+  `retention.py --execute` at its defaults (24 h age floor, requests idle for
+  72 h). A pass with nothing to remove writes no journal; the last run is in
+  `watchdog.json` under `retention`.
 
 The last pass is in `<pool root>/watchdog.json`. A running watchdog keeps the
 code it started with, so restart the task after updating it:
