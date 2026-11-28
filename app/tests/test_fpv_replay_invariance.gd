@@ -211,8 +211,9 @@ func _car(configured: bool) -> PackedByteArray:
 		scene.free()
 		return PackedByteArray()
 	var session: Node = scene.session
-	_check(session.tick_once(DRIVE_NEUTRAL) and session.resume(), "driver arms and resumes")
-	scene.dashboard.set_menu(false)
+	session.tick_once(DRIVE_NEUTRAL)
+	scene.handle_action("resume")
+	_check(not session.paused and not scene.dashboard.menu_visible, "driver leaves the garage")
 	for i in STEPS:
 		if configured and i == 3:
 			_profile(scene, "openrc")
