@@ -29,7 +29,9 @@ void vertex() {
 		height += wave.x * sin(TAU * dot(heading, ne) / wave.y
 			- TAU * sim_clock / wave.z + wave_phase_rad[i]);
 	}
-	VERTEX.y += height * fade;
+	// LakePlants supplies upright, positive-scale instances. The wave is in world
+	// metres; convert its vertical displacement back to the scaled mesh's units.
+	VERTEX.y += height * fade / MODEL_MATRIX[1].y;
 	leaf_color = COLOR.rgb;
 	leaf_uv = UV;
 }

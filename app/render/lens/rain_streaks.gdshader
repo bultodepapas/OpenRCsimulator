@@ -57,7 +57,7 @@ void vertex() {
 	}
 	side = normalize(side);
 	// Keep far streaks at least about a pixel wide without fattening near ones.
-	float metres_per_pixel = 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
+	float metres_per_pixel = 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float width = max(width_m, distance_m * metres_per_pixel * 1.6);
 	vec3 world = p + side * VERTEX.x * width + axis * VERTEX.y * len;
 	fade = smoothstep(near_fade_m, near_fade_m * 4.0, distance_m) * (1.0 - smoothstep(far_fade_m * 0.65, far_fade_m, distance_m));

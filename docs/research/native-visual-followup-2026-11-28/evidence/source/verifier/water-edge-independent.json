@@ -1,0 +1,93 @@
+{
+  "asset_sha256": "01439b7061455d1f8a83bb7c710b4402afb34395890c88ab569822ac7295a384",
+  "raw_length": 3019985,
+  "corner_count": 57024,
+  "triangle_count": 19008,
+  "coarse_edges": 264,
+  "distinct_hanging_vertices": 296,
+  "unmatched_oriented_edges": 1144,
+  "coarse_fine_vertex_occurrences": 296,
+  "temporal_samples": 960,
+  "max_sample_vertical_separation_m": 0.006856471131191732,
+  "sample_tick": 61,
+  "tick_hz": 240,
+  "point_xz_m": [
+    133.171875,
+    -88.71875
+  ],
+  "coarse_endpoints_xz_m": [
+    [
+      132.53125,
+      -88.3125
+    ],
+    [
+      133.8125,
+      -89.125
+    ]
+  ],
+  "shore_distances_m": [
+    4.734047889709473,
+    4.9970502853393555,
+    5.1150054931640625
+  ],
+  "heights_m": [
+    -0.04549441462662585,
+    -0.048591650456658406,
+    -0.037975944024307505
+  ],
+  "coarse_lerp_m": -0.04173517932546668,
+  "adjacent_triangles": {
+    "2664": {
+      "edge": [
+        [
+          132.53125,
+          -88.3125
+        ],
+        [
+          133.8125,
+          -89.125
+        ]
+      ],
+      "other_xz": [
+        133.34375,
+        -88.59375
+      ],
+      "side_cross": -0.2998046875
+    },
+    "7569": {
+      "edge": [
+        [
+          132.53125,
+          -88.3125
+        ],
+        [
+          133.171875,
+          -88.71875
+        ]
+      ],
+      "other_xz": [
+        131.890625,
+        -88.796875
+      ],
+      "side_cross": 1.14111328125
+    },
+    "7568": {
+      "edge": [
+        [
+          133.171875,
+          -88.71875
+        ],
+        [
+          133.8125,
+          -89.125
+        ]
+      ],
+      "other_xz": [
+        132.53125,
+        -89.203125
+      ],
+      "side_cross": 1.14111328125
+    }
+  },
+  "scope": "CPU source reconstruction of the baked mesh. No raster, visibility, collision or timing measurement."
+}

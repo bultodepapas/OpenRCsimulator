@@ -1,0 +1,19 @@
+{
+  "geometric_solar_incidence_cosine": -0.39281099071228404,
+  "utc": "2026-02-11T05:48",
+  "local_utc_plus_two": "2026-02-11T07:48",
+  "row_zero_based": 136,
+  "catalogue": [
+    248971,
+    -28216,
+    282,
+    -25
+  ],
+  "separation_deg": 0.13342637668736207,
+  "radius_deg": 0.24727637335300154,
+  "moon_azimuth_deg": 157.42654033090096,
+  "moon_elevation_deg": 18.22310712054546,
+  "sun_elevation_deg": -16.731671822500257,
+  "phase_deg": 108.74189524206827,
+  "illuminated": 0.3393472428200472
+}

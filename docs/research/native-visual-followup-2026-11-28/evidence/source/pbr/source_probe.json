@@ -1,0 +1,103 @@
+{
+  "type": "Source-only analysis of shipped geometry, textures and sidecars. No frame or native-import observation.",
+  "inputs_sha256": {
+    "app/assets/landscape/airfield_detail/flower_empodium/flower_empodium_1k.gltf": "3f39d6b7dba6de81014f5ce41e43ac1204a45bfe146cbb425515103c4c5e9798",
+    "app/assets/landscape/airfield_detail/flower_empodium/flower_empodium.bin": "32256fa72adcf06602f5d80d1b98d2042c546bb3c65aa81a871ffbe22c834a5c",
+    "app/assets/landscape/airfield_detail/flower_empodium/textures/flower_empodium_alpha_1k.jpg": "8e77376395c535c2ec2088ea733d35427f9f98079d0624f53f68f3055d326508",
+    "app/assets/landscape/airfield_detail/flower_empodium/textures/flower_empodium_diff_1k.jpg": "eca8de7f24d5612d918ddd02339698f9c44b00ad5a9d2fb61d6acda267786129",
+    "app/assets/landscape/vegetation/models/realistic_understory_2026/textures/flower_empodium_a_base_color_alpha_1k.png": "117109515f0642efae69a7b04fffa021e1ed3c187abbb16954fc1351579f4515",
+    "app/assets/landscape/flightline/Metal038_1K-JPG_NormalGL.jpg": "0f49cbf317e84b7e0f058fa692b13c97b66daa75a77b3215bc21772cc931514e",
+    "app/render/flightline_barrier.gdshader": "1b4cc342fe37d1823aae5d14d1c06befdfcbe00e974aa60f0fbf566daad17eb3",
+    "app/render/flightline_barrier_detail.gd": "881da6550eab19ddba53d71dff6ae7aff789f55b9c4cd1e7544eb5ba98eea64a",
+    "app/scenery/airfield_detail.gd": "07e4dadab0066c41f3e7cd298416101b97a99812da449a4f9bb947a8b7a5ac48",
+    "app/scenery/airfield_flower.gdshader": "5ff70f166d47176ccdf6d3fb27d24b653bdb20da82b5dfd28c9c366c38f33085",
+    "app/assets/landscape/airfield_detail/flower_empodium/textures/flower_empodium_alpha_1k.jpg.import": "4cd9b8fbe222258b57a5b1365c36942211645eef6aa44c3dbd9403cf8922b4f6",
+    "app/assets/landscape/airfield_detail/flower_empodium/textures/flower_empodium_diff_1k.jpg.import": "15996ad4021e26123500e796f4c6e1a5f435fc7317542c4741b36bc78eea7292"
+  },
+  "flightline": {
+    "dot_raw_axis_vs_bevel_normal": 0.7071067811865475,
+    "dot_reframed_axis_vs_bevel_normal": -2.2371143170757382e-17,
+    "stock_metal038_normal_jpeg_channel_extrema": [
+      [
+        43,
+        219
+      ],
+      [
+        37,
+        215
+      ],
+      [
+        185,
+        255
+      ]
+    ]
+  },
+  "airfield_flower": {
+    "maximal_scale_upper_bound": 1.78,
+    "vertical_fov_deg": 50,
+    "height_px": 1080,
+    "density_assumptions": "Largest singular value of 1024px UV derivative with respect to local 3D metres for each original triangle, scaled to face-on orthographic sample at the named depth (no occlusion/LOD or actual rasterization).",
+    "density": [
+      {
+        "mesh": 0,
+        "depth_m": 2,
+        "triangles": 758,
+        "triangle_count_rho_above_one": 758,
+        "min_median_max_texels_per_px": [
+          1.504740946795706,
+          3.2614299043479313,
+          44.40950197973312
+        ]
+      },
+      {
+        "mesh": 0,
+        "depth_m": 15,
+        "triangles": 758,
+        "triangle_count_rho_above_one": 758,
+        "min_median_max_texels_per_px": [
+          11.285557100967795,
+          24.460724282609483,
+          333.07126484799846
+        ]
+      },
+      {
+        "mesh": 1,
+        "depth_m": 2,
+        "triangles": 758,
+        "triangle_count_rho_above_one": 758,
+        "min_median_max_texels_per_px": [
+          2.198475788268194,
+          5.471228409853381,
+          57.598977134600695
+        ]
+      },
+      {
+        "mesh": 1,
+        "depth_m": 15,
+        "triangles": 758,
+        "triangle_count_rho_above_one": 758,
+        "min_median_max_texels_per_px": [
+          16.488568412011457,
+          41.03421307390036,
+          431.9923285095052
+        ]
+      }
+    ],
+    "whole_level_box_average_coverage_cutoff_0p38": {
+      "0": 0.12326908111572266,
+      "1": 0.12431716918945312,
+      "2": 0.1267242431640625,
+      "3": 0.131591796875,
+      "4": 0.136474609375,
+      "5": 0.1298828125,
+      "6": 0.12890625,
+      "7": 0.078125,
+      "8": 0.0,
+      "9": 0.0,
+      "10": 0.0
+    },
+    "packed_alternative_mip0_source_rgb_differences": 0,
+    "packed_alternative_mip0_texels_with_different_cutoff": 9,
+    "limits": "Ordinary box filtering gives discrete whole-atlas cell coverage; it does not model native coverage preservation, bilinear sampling, screen geometry, or rendered temporal loss."
+  }
+}
