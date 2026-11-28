@@ -24,6 +24,7 @@ from native_visual_audit import (DRIVERS, FIXED_ENV, ORDER, SIZE, dump, git, met
                                 names, renderer_line, runtime_hashes, sha, shader_variant)
 
 BASE = "a46dc92c99e9ac8d7780548cb2d06139e6e3ce92"
+WIDTH_ONLY = "7e7645d89dde8ca754f24911e101b7eaafe82252"
 SHADERS = (
     "app/render/lake/lily_pad.gdshader",
     "app/render/lens/rain_streaks.gdshader",
@@ -47,11 +48,12 @@ SAMPLES = 31
 BASELINE_ROTOR_DROPOUTS = {"rotor_shallow_p0", "rotor_offaxis", "rotor_backside"}
 
 
-def source_changes(plan=False):
-    revisions = [BASE] if plan else [BASE, "HEAD"]
+def source_changes(plan=False, base=BASE):
+    revisions = [base] if plan else [base, "HEAD"]
     changed = names(git("diff", "--no-renames", "--name-only", "-z", *revisions, "--", "app", "assets"))
-    if set(changed) != set(SHADERS):
-        raise ValueError(f"Expected exactly the three reviewed shader changes, got {changed}")
+    expected = set(SHADERS) if base == BASE else {"app/render/lens/rain_streaks.gdshader"}
+    if set(changed) != expected:
+        raise ValueError(f"Expected exactly the reviewed shader changes {sorted(expected)}, got {changed}")
     if not plan:
         if git("status", "--porcelain=v1", "-z", "--untracked-files=all", "--", "app", "assets"):
             raise ValueError("Runtime must be clean before switching variants")
@@ -238,13 +240,17 @@ def main():
     parser.add_argument("--godot", default="Godot")
     parser.add_argument("--renderer", choices=DRIVERS, required=True)
     parser.add_argument("--workload", choices=WORKLOADS, required=True)
+    parser.add_argument("--base", choices=(BASE, WIDTH_ONLY), default=BASE,
+                        help="Original audit baseline, or width-only rain candidate to isolate clipping cost")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--plan", action="store_true")
     parser.add_argument("--disposable-checkout", action="store_true")
     args = parser.parse_args()
-    paths = source_changes(args.plan)
+    if args.base == WIDTH_ONLY and args.workload != "rain":
+        raise ValueError("The width-only baseline is only a rain optimization comparison")
+    paths = source_changes(args.plan, args.base)
     output = args.out.resolve()
-    plan = {"base_commit": BASE, "candidate_head": git("rev-parse", "HEAD").decode().strip(),
+    plan = {"base_commit": args.base, "candidate_head": git("rev-parse", "HEAD").decode().strip(),
             "runtime_input_mode": "working_tree_plan" if args.plan else "clean_committed_checkout",
             "changed_runtime_paths": paths, "workload": args.workload, "renderer": args.renderer,
             "order": list(ORDER), "viewport": list(SIZE), "environment": FIXED_ENV,
@@ -270,7 +276,7 @@ def main():
     dump(output / "plan.json", plan)
     dump(output / "host.json", host_identity())
     originals = {name: (ROOT / name).read_bytes() for name in SHADERS}
-    before = {name: git("show", f"{BASE}:{name}") for name in SHADERS}
+    before = {name: git("show", f"{args.base}:{name}") for name in SHADERS}
     actual = runtime_hashes(ROOT)
     dump(output / "candidate-runtime-sha256.json", actual)
     dump(output / "source-identity.json", {"base": {p: sha(b) for p, b in before.items()},
@@ -310,6 +316,10 @@ def main():
                for side, indices in (("baseline", (0, 3)), ("candidate", (1, 2)))}
     if args.workload == "rotor" and not all(same for views in repeats.values() for same in views.values()):
         raise ValueError("Rotor dropout/control evidence did not repeat exactly within its variant")
+    if args.base == WIDTH_ONLY and any(
+            observation["images"][view]["rgb_sha256"] != observations[0]["images"][view]["rgb_sha256"]
+            for observation in observations[1:] for view in VIEWS["rain"]):
+        raise ValueError("Exact-zero clipping changed visible rain pixels or failed to repeat")
     dump(output / "summary.json", {"complete": True, "plan": plan, "observations": observations,
                                   "paired_order_comparisons": pairs, "repeat_rgb_identity": repeats})
     print("Native follow-up ABBA complete:", args.renderer, args.workload)

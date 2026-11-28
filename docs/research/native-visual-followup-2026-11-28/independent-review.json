@@ -223,7 +223,7 @@
         "app/render/lens/lens_stamp.gdshader:28,110,176-177",
         "app/render/lens/lens_stack.gd:275-329,952-958,999-1004,1058-1062"
       ],
-      "trigger": "Weather lens runners on, two different screen origins at held equal length and orientation.",
+      "trigger": "Impact-splatter runners on, two different screen origins at held equal length and orientation; these stamps come from strike_person, not rain.",
       "independent_evidence": "Pinned native canvas layout puts (0,0,1,0) in column 2 and translation in column 3 on both renderers. Two sample centers (100,100) and (320,180) receive zero/zero phase; translation dot returns 2.08/5.578.",
       "discriminating_check": "Render simultaneous equal-length equal-angle runners, register each local mask, replay twice and include resize/other-stamp controls.",
       "limit": "Normalized geometric path verified; native pixels, variation preference and resize policy unmeasured.",
@@ -362,13 +362,41 @@
       "trigger": "Accepted motor n=.25 at exactly 30fps or .5 at exactly 60fps; steady speed, held camera and regular cadence.",
       "independent_evidence": "Both examples advance exactly one revolution per frame. Added disc alpha 0/.0875. Independently walked all four bound rotor subtrees in each of three actual GLBs: 68 primitive-to-material bindings (4 × [7 Tiburón + 5 Histórico + 5 Cromo]) all opaque. All four have three authored blades.",
       "discriminating_check": "Compare two starting phases in held fixed-cadence 30/60fps capture, rest/reverse and angular-mean reference. Preserve hub/paint and shaft axes.",
-      "limit": "Exact lock is a sampling counterexample, not a claim of observed typical strobing. Real cadence variation and exposure are open.",
+      "limit": "Exact lock is a presentation sampling counterexample, not physical shaft RPM telemetry or observed typical strobing. Accepted normalized n is mapped to visual speed by FULL_SPEED_REV_S=120. Real cadence variation and exposure are open.",
       "primary_sources": [
         "https://www.fluke.com/en-us/learn/blog/vibration/inspect-moving-machinery-by-putting-the-freeze-on"
       ],
       "receipts": [
         "aviation/receipt.json",
         "verifier/blimp-primitive-inventory.json"
+      ]
+    },
+    {
+      "id": "RAIN-ZERO-FADE",
+      "title": "Fully faded rain still has avoidable raster work",
+      "status": "supported source opportunity and vertex equivalence; native comparison pending",
+      "disposition": "implemented candidate in the existing rain shader",
+      "source": [
+        "app/render/lens/rain_streaks.gdshader",
+        "research/performance/native_visual_audit/rain_fade_probe.py"
+      ],
+      "trigger": "Retained medium 4032-instance rain volume, accepted held view and both native renderers.",
+      "independent_evidence": "Independent float32 ID/position/fade reconstruction found 1811 exactly inactive instances; independent viewport tests found 192 intersecting zero-fade quads and 227 positive-fade quads. Full source transform-feedback probe passes 76960 vertex comparisons across 48 scenario/projection combinations, including positive ±ULP boundary controls.",
+      "candidate_sha256": "15a0af4a4dd079cd8d2350422a540f2185cfc3858ef8323f2b594d1d641ff3b8",
+      "width_only_comparator": "7e7645d89dde8ca754f24911e101b7eaafe82252",
+      "discriminating_check": "Same-worker original-versus-final and width-only-versus-final ABBA on both renderers; all four width-only/final views and within-variant repeats must be RGB-identical.",
+      "limit": "Projected area does not establish fragment invocation counts. Clipping removes no submitted vertices/draws or screen-copy/mip work, and divergent branches can cost time. Hardware throughput and motion qualification remain open.",
+      "primary_sources": [
+        "https://docs.vulkan.org/spec/latest/chapters/vertexpostproc.html",
+        "https://docs.vulkan.org/spec/latest/chapters/framebuffer.html",
+        "https://registry.khronos.org/OpenGL/specs/gl/glspec46.core.pdf"
+      ],
+      "receipts": [
+        "performance/rain-fade-area.json",
+        "performance/rain-fade-probe-final.json",
+        "performance/rain-width-only-rejection.json",
+        "performance/rain-epsilon-rejection.json",
+        "verifier/rain-zero-fade-independent.json"
       ]
     }
   ],
@@ -462,8 +490,19 @@
     "verifier/star-moon-geometry.json": "cc5e6cb8a4ed5921f28cd4fa53b00cb3725d457174cc02f397b37ca3e14d4f1f",
     "verifier/water-edge-independent.json": "d79275d71fef33dea7ceb8aa6cc41dbaf5da0952fa0cad5b23b63e7b66d9d5f9",
     "water/notes.md": "8e05c6ed797340ac1913a4c0458623274275638318234bd1e365a7b44320b2da",
-    "water/water_edges.json": "b1ed80f14de60067b79a6babfae736e5b44f95937501c3632f442662aa531874"
+    "water/water_edges.json": "b1ed80f14de60067b79a6babfae736e5b44f95937501c3632f442662aa531874",
+    "performance/rain-fade-area.json": "4f4f9f54f1a6cbe2d0cfaf9e667e7692bd98987d99c4a1b8f55c3bc83498ef56",
+    "performance/rain-fade-probe-final.json": "5778ac876b1241018a775ddea6bdef4fddba2040777fecc413ece51746f1c2b0",
+    "performance/rain-width-only-rejection.json": "20654ee83bbd082c7f6330c8987a03e760ccfde70606958561a44471f4ffd4a2",
+    "performance/rain-epsilon-rejection.json": "e9183cf92a49e3da27cdbb472e478a6b0623547476eedbc913c5f374af6bed76",
+    "verifier/rain-zero-fade-independent.json": "5f5595574c58dc32851730da754f106014c95af30d684eeb50a6581208636640",
+    "verifier/rotor-lattice.json": "0fe4ed57a2957eb626d56b18526fbaa7eb897f5fda0eb2ca4f1930a010530308",
+    "verifier/rotor_lattice.py": "f6915e044d8c6e2b81a39fd32b1a3287ad9615d18472f6634fba669bed93bb19",
+    "performance/rotor-blank-diagnosis.json": "a8057b9886d806b6adf089aa96ebf0725c7cbf23c1353c7b949fab4eb7cc7932",
+    "performance/rotor_coverage.py": "1667ad968491f56201f63e5d949fa1a6a98bf462655a9017a14fac40ab4f66cc",
+    "displacement-width-rain-clip.json": "29b99e66f3d0542e1f52eb2bb6cf26027c38d3d76d4cff5a8f35dc2b04f84bf0"
   },
   "receipt_base": "evidence/source/",
-  "review_receipt_original_sha256": "66a5b2d881756302585dfba0f61d5128ce14f1c96a446df63261cc69df87cc8f"
+  "review_receipt_original_sha256": "66a5b2d881756302585dfba0f61d5128ce14f1c96a446df63261cc69df87cc8f",
+  "source_review_commit": "9ae0369d9029e4b82cf73ee765ecacee9a0a07a5"
 }

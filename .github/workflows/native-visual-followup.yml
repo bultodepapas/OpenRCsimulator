@@ -23,7 +23,9 @@ jobs:
       max-parallel: 6
       matrix:
         renderer: [gl_compatibility, forward_plus]
-        workload: [lily, rain, rotor]
+        # The all-component source is frozen in run 46191456008. Subsequent
+        # pushes qualify only the rain clipping change; manual runs replay all.
+        workload: ${{ fromJSON(github.event_name == 'push' && '["rain"]' || '["lily","rain","rotor"]') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -33,8 +35,10 @@ jobs:
             assets
             tools
             research/performance/native_visual_audit
-      - name: Fetch the frozen first-pass baseline
-        run: git fetch --no-tags --depth=1 --filter=blob:none origin a46dc92c99e9ac8d7780548cb2d06139e6e3ce92
+      - name: Fetch the frozen comparison baselines
+        run: |
+          git fetch --no-tags --depth=1 --filter=blob:none origin a46dc92c99e9ac8d7780548cb2d06139e6e3ce92
+          git fetch --no-tags --depth=1 --filter=blob:none origin 7e7645d89dde8ca754f24911e101b7eaafe82252
       - name: Install the virtual display and software renderers
         timeout-minutes: 10
         run: |
@@ -58,11 +62,24 @@ jobs:
           godot="$(app/get-godot.sh)"
           xvfb-run -a -s "-screen 0 1920x1080x24" "$audit_python" research/performance/native_visual_audit/followup_capture.py \
             --renderer "$RENDERER" --workload "$WORKLOAD" --godot "$godot" \
-            --out "$RUNNER_TEMP/native-visual-followup" --disposable-checkout
+            --out "$RUNNER_TEMP/native-visual-followup-original" --disposable-checkout
+          if [ "$WORKLOAD" = rain ]; then
+            xvfb-run -a -s "-screen 0 1920x1080x24" "$audit_python" research/performance/native_visual_audit/followup_capture.py \
+              --renderer "$RENDERER" --workload rain --godot "$godot" \
+              --base 7e7645d89dde8ca754f24911e101b7eaafe82252 \
+              --out "$RUNNER_TEMP/native-visual-followup-width-only" --disposable-checkout
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: native-followup-${{ matrix.renderer }}-${{ matrix.workload }}-${{ github.sha }}
-          path: ${{ runner.temp }}/native-visual-followup/
+          name: native-followup-original-${{ matrix.renderer }}-${{ matrix.workload }}-${{ github.sha }}
+          path: ${{ runner.temp }}/native-visual-followup-original/
+          if-no-files-found: warn
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && matrix.workload == 'rain'
+        with:
+          name: native-followup-width-only-${{ matrix.renderer }}-rain-${{ github.sha }}
+          path: ${{ runner.temp }}/native-visual-followup-width-only/
           if-no-files-found: warn
           retention-days: 14

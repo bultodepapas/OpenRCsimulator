@@ -40,29 +40,36 @@ void vertex() {
 	uint id = uint(INSTANCE_ID);
 	vec3 h = vec3(hash01(id * 4u), hash01(id * 4u + 1u), hash01(id * 4u + 2u));
 	float jitter = 0.75 + 0.5 * hash01(id * 4u + 3u);
-	vec3 velocity = fall_velocity * jitter;
 	vec3 origin = box_centre - box_size * 0.5;
 	vec3 travelled = h * box_size + travel * jitter;
 	vec3 p = origin + mod(travelled - origin, box_size);
-	vec3 relative = velocity - camera_velocity;
-	float rel_speed = length(relative);
-	vec3 axis = rel_speed > 1e-3 ? relative / rel_speed : vec3(0.0, -1.0, 0.0);
-	float len = clamp(rel_speed * exposure_s, 0.06, 2.5);
 	vec3 to_camera = CAMERA_POSITION_WORLD - p;
 	float distance_m = length(to_camera);
-	to_camera /= max(distance_m, 1e-4);
-	vec3 side = cross(axis, to_camera);
-	if (length(side) < 1e-3) {
-		side = INV_VIEW_MATRIX[0].xyz;
-	}
-	side = normalize(side);
-	// Keep far streaks at least about a pixel wide without fattening near ones.
-	float metres_per_pixel = 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
-	float width = max(width_m, distance_m * metres_per_pixel * 1.6);
-	vec3 world = p + side * VERTEX.x * width + axis * VERTEX.y * len;
 	fade = smoothstep(near_fade_m, near_fade_m * 4.0, distance_m) * (1.0 - smoothstep(far_fade_m * 0.65, far_fade_m, distance_m));
 	streak_uv = VERTEX.xy + vec2(0.5);
-	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(world, 1.0);
+	if (fade == 0.0) {
+		// Fade is identical at all four instance vertices. This transparent,
+		// depth-write-free quad contributes nothing; clip it before shading.
+		// x > w is outside both native renderers' clip volumes, with finite w.
+		POSITION = vec4(2.0, 0.0, 0.5, 1.0);
+	} else {
+		vec3 velocity = fall_velocity * jitter;
+		vec3 relative = velocity - camera_velocity;
+		float rel_speed = length(relative);
+		vec3 axis = rel_speed > 1e-3 ? relative / rel_speed : vec3(0.0, -1.0, 0.0);
+		float len = clamp(rel_speed * exposure_s, 0.06, 2.5);
+		to_camera /= max(distance_m, 1e-4);
+		vec3 side = cross(axis, to_camera);
+		if (length(side) < 1e-3) {
+			side = INV_VIEW_MATRIX[0].xyz;
+		}
+		side = normalize(side);
+		// Keep far streaks at least about a pixel wide without fattening near ones.
+		float metres_per_pixel = 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+		float width = max(width_m, distance_m * metres_per_pixel * 1.6);
+		vec3 world = p + side * VERTEX.x * width + axis * VERTEX.y * len;
+		POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(world, 1.0);
+	}
 }
 
 void fragment() {

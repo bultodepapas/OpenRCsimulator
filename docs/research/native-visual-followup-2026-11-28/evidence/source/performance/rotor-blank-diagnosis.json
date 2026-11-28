@@ -1,0 +1,209 @@
+{
+  "description": "Independent projected CPU triangle center coverage. Perspective-correct interpolation, held stationary phases, stock ring inner/outer radius, fit scale, both sides, two triangles per station. Counts represent angular support at pixel centers on face-visible triangle interiors; ignores MSAA partial cover, edge-quad helper execution and output quantization. Actual baseline PNG nonbackground counts are independent measurements. Candidate is a prediction only.",
+  "results": {
+    "forward_plus-rotor": {
+      "rotor_shallow_p0": {
+        "observed_nonbackground": 0,
+        "baseline": {
+          "supported_pixel_centers": 0,
+          "maximum_half_width_over_distance": 0.5586433713152255,
+          "pixel_index_bounds": null
+        },
+        "candidate": {
+          "supported_pixel_centers": 48,
+          "maximum_half_width_over_distance": 2.5478976074281148,
+          "pixel_index_bounds": [
+            901,
+            539,
+            1018,
+            540
+          ]
+        }
+      },
+      "rotor_shallow_p90": {
+        "observed_nonbackground": 186,
+        "baseline": {
+          "supported_pixel_centers": 175,
+          "maximum_half_width_over_distance": 13.484266495332596,
+          "pixel_index_bounds": [
+            954,
+            525,
+            965,
+            553
+          ]
+        },
+        "candidate": {
+          "supported_pixel_centers": 38,
+          "maximum_half_width_over_distance": 2.7265065506205235,
+          "pixel_index_bounds": [
+            959,
+            525,
+            960,
+            553
+          ]
+        }
+      },
+      "rotor_faceon_p0": {
+        "observed_nonbackground": 52,
+        "baseline": {
+          "supported_pixel_centers": 48,
+          "maximum_half_width_over_distance": 2.148853693702001,
+          "pixel_index_bounds": [
+            901,
+            539,
+            1018,
+            540
+          ]
+        },
+        "candidate": {
+          "supported_pixel_centers": 48,
+          "maximum_half_width_over_distance": 2.148853693702001,
+          "pixel_index_bounds": [
+            901,
+            539,
+            1018,
+            540
+          ]
+        }
+      },
+      "rotor_offaxis": {
+        "observed_nonbackground": 0,
+        "baseline": {
+          "supported_pixel_centers": 0,
+          "maximum_half_width_over_distance": 0.7296069826553332,
+          "pixel_index_bounds": null
+        },
+        "candidate": {
+          "supported_pixel_centers": 48,
+          "maximum_half_width_over_distance": 1.941503840258403,
+          "pixel_index_bounds": [
+            1128,
+            380,
+            1342,
+            381
+          ]
+        }
+      },
+      "rotor_backside": {
+        "observed_nonbackground": 0,
+        "baseline": {
+          "supported_pixel_centers": 0,
+          "maximum_half_width_over_distance": 0.5586433231321912,
+          "pixel_index_bounds": null
+        },
+        "candidate": {
+          "supported_pixel_centers": 48,
+          "maximum_half_width_over_distance": 2.547897549784514,
+          "pixel_index_bounds": [
+            901,
+            539,
+            1018,
+            540
+          ]
+        }
+      }
+    },
+    "gl_compatibility-rotor": {
+      "rotor_shallow_p0": {
+        "observed_nonbackground": 0,
+        "baseline": {
+          "supported_pixel_centers": 0,
+          "maximum_half_width_over_distance": 0.5586433713152255,
+          "pixel_index_bounds": null
+        },
+        "candidate": {
+          "supported_pixel_centers": 48,
+          "maximum_half_width_over_distance": 2.5478976074281148,
+          "pixel_index_bounds": [
+            901,
+            539,
+            1018,
+            540
+          ]
+        }
+      },
+      "rotor_shallow_p90": {
+        "observed_nonbackground": 168,
+        "baseline": {
+          "supported_pixel_centers": 175,
+          "maximum_half_width_over_distance": 13.484266495332596,
+          "pixel_index_bounds": [
+            954,
+            525,
+            965,
+            553
+          ]
+        },
+        "candidate": {
+          "supported_pixel_centers": 38,
+          "maximum_half_width_over_distance": 2.7265065506205235,
+          "pixel_index_bounds": [
+            959,
+            525,
+            960,
+            553
+          ]
+        }
+      },
+      "rotor_faceon_p0": {
+        "observed_nonbackground": 48,
+        "baseline": {
+          "supported_pixel_centers": 48,
+          "maximum_half_width_over_distance": 2.148853693702001,
+          "pixel_index_bounds": [
+            901,
+            539,
+            1018,
+            540
+          ]
+        },
+        "candidate": {
+          "supported_pixel_centers": 48,
+          "maximum_half_width_over_distance": 2.148853693702001,
+          "pixel_index_bounds": [
+            901,
+            539,
+            1018,
+            540
+          ]
+        }
+      },
+      "rotor_offaxis": {
+        "observed_nonbackground": 0,
+        "baseline": {
+          "supported_pixel_centers": 0,
+          "maximum_half_width_over_distance": 0.7296069826553332,
+          "pixel_index_bounds": null
+        },
+        "candidate": {
+          "supported_pixel_centers": 48,
+          "maximum_half_width_over_distance": 1.941503840258403,
+          "pixel_index_bounds": [
+            1128,
+            380,
+            1342,
+            381
+          ]
+        }
+      },
+      "rotor_backside": {
+        "observed_nonbackground": 0,
+        "baseline": {
+          "supported_pixel_centers": 0,
+          "maximum_half_width_over_distance": 0.5586433231321912,
+          "pixel_index_bounds": null
+        },
+        "candidate": {
+          "supported_pixel_centers": 48,
+          "maximum_half_width_over_distance": 2.547897549784514,
+          "pixel_index_bounds": [
+            901,
+            539,
+            1018,
+            540
+          ]
+        }
+      }
+    }
+  }
+}
