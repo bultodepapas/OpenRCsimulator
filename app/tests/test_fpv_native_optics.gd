@@ -74,7 +74,9 @@ func _joints(evaluator: RefCounted) -> void:
 	_check(next == PackedFloat64Array([2.75, -1.25]), "hold ignores residual demands")
 	next = evaluator.step_joints(0.0, 0.0, Gimbal.Command.ANGLE, Vector2(7, -8),
 		Vector2(6, 0), Vector2(3, 0), Vector2(1, 0), 20.0)
-	_check(next == PackedFloat64Array([6, 0]), "an axis may be physically fixed")
+	# A negative command can reach the fixed lower stop as IEEE negative zero.
+	_check(next.size() == 2 and next[0] == 6.0 and next[1] == 0.0,
+		"an axis may be physically fixed: %s" % [next])
 	var fine_rate := Vector2(0.00001, 0)
 	next = evaluator.step_joints(10.0, 0.0, Gimbal.Command.RATE, fine_rate, pos, neg, slew, 1.0 / 240.0)
 	_check(next.size() == 2 and next[0] > 10.0 and next[0] == 10.0 + fine_rate.x / 240.0,
