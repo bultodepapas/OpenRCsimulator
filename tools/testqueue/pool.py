@@ -2007,6 +2007,16 @@ class Pool:
     AUTO_GC_INTERVAL_SECONDS = 1200
     AUTO_GC_BUDGET_SECONDS = 120
     GC_REFUSAL_SECONDS = 24 * 3600
+    # A refusal caused by the host's moment, not by the job (the host lock held by a
+    # running job, a dropped connection), is asked again soon: on 28 November five
+    # collected jobs refused for BUSY were parked for a day while `linux` filled up.
+    GC_TRANSIENT_REFUSAL_SECONDS = 600
+    _GC_TRANSIENT = ('host pool is busy', 'busy', 'timed out', 'connection', 'ssh:', 'temporarily')
+
+    def _gc_hold_seconds(self, entry):
+        text = str((entry or {}).get('error') or '').lower()
+        return (self.GC_TRANSIENT_REFUSAL_SECONDS if any(token in text for token in self._GC_TRANSIENT)
+                else self.GC_REFUSAL_SECONDS)
 
     def _gc_memory_path(self, host_id):
         return self.root / 'retention' / f'gc-refusals-{host_id}.json'
@@ -2160,7 +2170,7 @@ class Pool:
         now = time.time()
         failures_refused = now < memory.get('failures_refused_until', 0)
         held = {identifier for identifier, entry in memory['jobs'].items()
-                if now - entry.get('at', 0) < self.GC_REFUSAL_SECONDS}
+                if now - entry.get('at', 0) < self._gc_hold_seconds(entry)}
         failures = [item for item in candidates if item[1]['last_status'].get('outcome') != 'PASSED']
         passes = [item for item in candidates if item[1]['last_status'].get('outcome') == 'PASSED']
         if failures_refused:
