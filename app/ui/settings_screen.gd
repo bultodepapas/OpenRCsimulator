@@ -576,7 +576,7 @@ func _build() -> void:
 	_glass_strength_picker = _camera_picker("GlassStrength", "camera_glass_strength", CameraSettings.GLASS_STRENGTHS)
 	_add_row(camera_page, "Glass intensity", _glass_strength_picker)
 	_onboard_fov_picker = _camera_picker("OnboardFov", "camera_onboard_hfov", CameraSettings.ONBOARD_FOVS)
-	_add_row(camera_page, "Airplane FPV horizontal FOV", _onboard_fov_picker)
+	_add_row(camera_page, "FPV horizontal FOV", _onboard_fov_picker)
 	_osd_profile_picker = _camera_picker("FpvOsdProfile", "camera_osd_profile", CameraSettings.OsdProfiles.PROFILES)
 	_add_row(camera_page, "FPV instruments", _osd_profile_picker)
 	_osd_screen_picker = _camera_picker("FpvOsdScreen", "camera_osd_screen", range(1, CameraSettings.OsdProfiles.SCREEN_COUNT + 1))
@@ -1065,7 +1065,7 @@ func _choice_caption(key: String, value: Variant) -> String:
 		"camera_zoom": return {off = tr("Off"), constant = tr("%s (default)") % tr("Constant size"), partial = tr("Keeps looming"),
 			gentle = tr("Gentle")}.get(value, str(value))
 		"camera_glass_strength": return "%d %%" % int(value)
-		"camera_onboard_hfov": return "%d°" % int(value)
+		"camera_onboard_hfov": return tr("Mount lens") if int(value) == 0 else "%d°" % int(value)
 		"camera_fov":
 			var degrees := "%d°" % int(value)
 			return tr("%s (default)") % degrees if int(value) == int(CameraSettings.DEFAULTS.camera_fov) else degrees
@@ -1558,6 +1558,12 @@ func _sync_fpv_rows() -> void:
 			if inherits:
 				control.remove_item(control.item_count - 1)
 			_select_metadata(control, _draft.get(key, CameraSettings.DEFAULTS[key]))
+	var minimum: float = _fpv_context.get("hfov_min", 0.0)
+	var maximum: float = _fpv_context.get("hfov_maxima", {}).get(mount, _fpv_context.get("hfov_max", 150.0 if _fpv_context.is_empty() else 90.0))
+	for i in _onboard_fov_picker.item_count:
+		var value: Variant = _onboard_fov_picker.get_item_metadata(i)
+		if value is int:
+			_onboard_fov_picker.set_item_disabled(i, value != 0 and (value < minimum or value > maximum))
 	var steerable: bool = _fpv_context.get("steerable", _fpv_context.is_empty()) if mount.is_empty() else CameraSettings.mount_supports_option(mount, "camera_gimbal_mode")
 	var values := _draft.duplicate()
 	values.merge(local, true)

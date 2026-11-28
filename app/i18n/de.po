@@ -15012,8 +15012,11 @@ msgstr "Instrumentenlayout bearbeiten"
 msgid "Glass intensity"
 msgstr "Glasintensität"
 
-msgid "Airplane FPV horizontal FOV"
-msgstr "Horizontales FPV-Sichtfeld des Flugzeugs"
+msgid "Mount lens"
+msgstr "Objektiv der Halterung"
+
+msgid "FPV horizontal FOV"
+msgstr "Horizontales FPV-Sichtfeld"
 
 msgid "Layout preview · sample readings"
 msgstr "Layoutvorschau mit Beispieldaten"

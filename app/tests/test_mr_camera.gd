@@ -6,6 +6,7 @@
 extends SceneTree
 
 const Cam := preload("res://vehicles/multirotor/multirotor_camera.gd")
+const Reconstruction := preload("res://render/reconstruction.gd")
 const Frames := preload("res://render/frames.gd")
 const FpvOptics := preload("res://render/camera/fpv_optics.gd")
 
@@ -221,6 +222,23 @@ func _run() -> void:
 	var aspect: float = view.aspect()
 	_check("FPV camera FOV follows the content aspect", absf(camera.fov - Cam.vertical_fov_deg(120.0, aspect)) < 1.0e-3,
 		"fov %.4f aspect %.4f" % [camera.fov, aspect])
+	var cuts: int = root.get_meta(Reconstruction.HISTORY_RESET_META, {}).get("notifications", 0)
+	view.install_onboard_hfov(120.0, 65)
+	view.update(pose, mount, 0.016, Callable())
+	_check("saved narrow lens reaches the actual quad projection at its limit and issues one cut",
+		is_equal_approx(camera.fov, Cam.vertical_fov_deg(90.0, aspect)) and root.get_meta(Reconstruction.HISTORY_RESET_META).notifications == cuts + 1)
+	view.set_onboard_hfov(75)
+	view.update(pose, mount, 0.016, Callable())
+	_check("two requested crops at the same limit preserve history", root.get_meta(Reconstruction.HISTORY_RESET_META).notifications == cuts + 1)
+	view.set_onboard_hfov(135)
+	view.adjust_fov(1)
+	view.set_onboard_hfov(135)
+	view.update(pose, mount, 0.016, Callable())
+	_check("unrelated live settings preserve the quad's local zoom", is_equal_approx(camera.fov, Cam.vertical_fov_deg(140.0, aspect)))
+	view.set_onboard_hfov(0)
+	view.update(pose, mount, 0.016, Callable())
+	_check("mount lens restores the authored 120 degrees", is_equal_approx(camera.fov, Cam.vertical_fov_deg(120.0, aspect))
+		and root.get_meta(Reconstruction.HISTORY_RESET_META).notifications == cuts + 3)
 	var direct := Cam.fpv_transform(PackedFloat64Array([0.0, 0.0, -2.0]), PackedFloat64Array([1.0, 0.0, 0.0, 0.0]), mount, deg_to_rad(40.0))
 	_check("FPV view places the camera exactly at the rigid mount (no smoothing)", camera.global_transform.is_equal_approx(direct))
 	var native_pose := camera.global_transform

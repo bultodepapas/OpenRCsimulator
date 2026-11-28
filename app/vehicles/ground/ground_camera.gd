@@ -3,6 +3,7 @@ extends RefCounted
 
 const Chase = preload("res://render/camera/chase_view.gd")
 const CameraMath = preload("res://render/camera/camera_math.gd")
+const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const FpvOptics := preload("res://render/camera/fpv_optics.gd")
 const MountControls := preload("res://render/camera/fpv_mount_controls.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
@@ -26,8 +27,14 @@ var track_center := Vector3(0.0, 0.0, -45.0)
 var _front_mount := Transform3D.IDENTITY
 var _has_front_mount := false
 var fpv := MountControls.new(LOOK_TRAVEL_DEG, true)
+var _hfov_deg := FPV_HFOV_DEG
+var _last_drawn_hfov := 0.0
 var _last_view := -1
 var _teleported := false
+
+func set_onboard_hfov(value: int) -> void:
+	_hfov_deg = CameraSettings.onboard_hfov(value, FPV_HFOV_DEG)
+
 
 func _init() -> void:
 	chase.distance = 2.0
@@ -101,7 +108,7 @@ func update(camera: Camera3D, target: Vector3, body: Basis, dt: float, menu: boo
 		camera.global_transform = optics
 		var size := camera.get_viewport().get_visible_rect().size
 		if size.x > 0.0 and size.y > 0.0:
-			camera.fov = CameraMath.vertical_fov(FPV_HFOV_DEG, size.x / size.y)
+			camera.fov = CameraMath.vertical_fov(_hfov_deg, size.x / size.y)
 	elif mode == OVERVIEW:
 		position = track_center + Vector3(-6.0, 27.0, 26.0)
 		camera.global_position = position
@@ -130,7 +137,10 @@ func update(camera: Camera3D, target: Vector3, body: Basis, dt: float, menu: boo
 		camera.fov = 46.0
 	# The garage shows an external inspection view even when Drive will start in FPV.
 	# Submit one cut after the final pose and optics have been applied.
-	if _last_view != view or _teleported or fpv.cut_pending:
+	var fov_cut := view == FPV and _last_drawn_hfov != _hfov_deg
+	if view == FPV:
+		_last_drawn_hfov = _hfov_deg
+	if _last_view != view or _teleported or fpv.cut_pending or fov_cut:
 		Reconstruction.request_history_reset(camera.get_viewport(), "ground_camera_cut", null, true)
 		_last_view = view
 		_teleported = false

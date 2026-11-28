@@ -14118,8 +14118,11 @@ msgstr "計器の配置を編集"
 msgid "Glass intensity"
 msgstr "ガラス効果の強さ"
 
-msgid "Airplane FPV horizontal FOV"
-msgstr "機上FPVカメラの水平画角"
+msgid "Mount lens"
+msgstr "マウントの標準レンズ"
+
+msgid "FPV horizontal FOV"
+msgstr "FPVカメラの水平画角"
 
 msgid "Layout preview · sample readings"
 msgstr "サンプル値によるプレビュー"

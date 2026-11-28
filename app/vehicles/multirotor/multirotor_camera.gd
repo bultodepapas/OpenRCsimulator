@@ -7,6 +7,7 @@ extends RefCounted
 
 const Frames = preload("res://render/frames.gd")
 const CameraMath = preload("res://render/camera/camera_math.gd")
+const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const FpvOptics := preload("res://render/camera/fpv_optics.gd")
 const MountControls := preload("res://render/camera/fpv_mount_controls.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
@@ -53,6 +54,9 @@ var _shake_time := 0.0
 var view := 0
 var tilt_deg := 40.0
 var hfov_deg := 120.0
+var _authored_hfov := 120.0
+var _preferred_hfov := 0
+var _drawn_hfov := 0.0
 ## The original scalar pose remains selectable for parity checks on the same flight.
 var use_engine_transform := true
 var pilot_eye := Vector3.ZERO
@@ -185,6 +189,17 @@ func adjust_tilt(steps: int) -> bool:
 	return changed
 
 
+func install_onboard_hfov(authored: float, preferred: int) -> void:
+	_authored_hfov = authored
+	_preferred_hfov = preferred
+	hfov_deg = CameraSettings.onboard_hfov(preferred, authored, HFOV_MIN_DEG, HFOV_MAX_DEG)
+
+
+func set_onboard_hfov(preferred: int) -> void:
+	if preferred != _preferred_hfov:
+		install_onboard_hfov(_authored_hfov, preferred)
+
+
 func adjust_fov(steps: int) -> bool:
 	var next := clampf(hfov_deg + HFOV_STEP_DEG * steps, HFOV_MIN_DEG, HFOV_MAX_DEG)
 	var changed := next != hfov_deg
@@ -221,7 +236,8 @@ func update(pose: PackedFloat64Array, mount_frd: PackedFloat64Array, delta: floa
 		return
 	var position := PackedFloat64Array([pose[0], pose[1], pose[2]])
 	var attitude := pose.slice(6, 10)
-	fpv.set_onboard(view_name() == "fpv")
+	var onboard := view_name() == "fpv"
+	fpv.set_onboard(onboard)
 	var target := Frames.ned_to_render([pose[0], pose[1], pose[2]])
 	match VIEWS[view]:
 		"fpv":
@@ -271,8 +287,11 @@ func update(pose: PackedFloat64Array, mount_frd: PackedFloat64Array, delta: floa
 		_shake *= exp(-SHAKE_DECAY_PER_S * maxf(delta, 0.0))
 	else:
 		_shake = 0.0
-	if fpv.cut_pending:
-		Reconstruction.request_history_reset(camera.get_viewport(), "quad_fpv_mount_mode", null, true)
+	var fov_cut := onboard and _drawn_hfov > 0.0 and _drawn_hfov != hfov_deg
+	_drawn_hfov = hfov_deg if onboard else 0.0
+	if fpv.cut_pending or fov_cut:
+		var reason := "quad_fpv_fov_changed" if fov_cut else "quad_fpv_mount_mode"
+		Reconstruction.request_history_reset(camera.get_viewport(), reason, null, true)
 		fpv.cut_pending = false
 
 

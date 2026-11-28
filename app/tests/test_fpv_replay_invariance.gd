@@ -9,6 +9,7 @@ const Car := preload("res://vehicles/ground/ground_scene.gd")
 const CarSession := preload("res://sim/ground_vehicle/session.gd")
 const WingLog := preload("res://sim/flight_log.gd")
 const WingReader := preload("res://tools/flight_log_cli.gd")
+const CameraMath := preload("res://render/camera/camera_math.gd")
 const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const BlimpLog := preload("res://sim/airship/flight_log.gd")
 const QuadLog := preload("res://sim/multirotor/flight_log.gd")
@@ -63,7 +64,14 @@ func _drag() -> InputEventMouseMotion:
 
 
 func _profile(activity: Node, profile: String) -> void:
-	activity.apply_camera_preferences({camera_osd_profile = profile, camera_osd_screen = 1})
+	var requested := 65 if profile == "openrc" else (135 if profile == "ardupilot" else 0)
+	activity.apply_camera_preferences({camera_osd_profile = profile, camera_osd_screen = 1, camera_onboard_hfov = requested})
+
+
+func _check_lens(camera: Camera3D, expected: float, family: String) -> void:
+	var aspect := camera.get_viewport().get_visible_rect().size.aspect()
+	var hfov := camera.fov if camera.keep_aspect == Camera3D.KEEP_WIDTH else CameraMath.horizontal_fov(camera.fov, aspect)
+	_check(absf(hfov - expected) < 0.01, "%s draws %.1f° horizontal, expected %.1f°" % [family, hfov, expected])
 
 
 func _aircraft(family: String, configured: bool, base: String) -> PackedByteArray:
@@ -72,13 +80,14 @@ func _aircraft(family: String, configured: bool, base: String) -> PackedByteArra
 	var args := PackedStringArray(["--view=pilot", "--physics-backend=gdscript_reference", "--soundscape=off"])
 	if wing:
 		args.append_array(PackedStringArray(["--aircraft=gp-extra-300s-60", "--start=airborne", "--smoke=off"]))
-		scene.camera_preferences = CameraSettings.normalized({camera_view = "pilot"})
+	scene.camera_preferences = CameraSettings.normalized({camera_view = "pilot", camera_onboard_hfov = 75 if configured else 0})
 	scene.set_user_args(args)
 	root.add_child(scene)
 	var result := PackedByteArray()
 	if not _check(scene.startup_error.is_empty() and is_instance_valid(scene.session) and scene.session.is_flyable(), family + " starts"):
 		scene.free()
 		return result
+	_check(scene._rig._fpv_hfov_deg == (75.0 if configured else 90.0), family + " honors startup lens")
 	var sim: Node = scene.session.sim
 	var log_path := base + ".orfl"
 	if wing:
@@ -110,6 +119,8 @@ func _aircraft(family: String, configured: bool, base: String) -> PackedByteArra
 		sim.step()
 		if wing: scene._process(1.0 / 60.0)
 		else: scene._present(0.0, 1.0)
+		if configured and i in [4, 13]:
+			_check_lens(scene._camera, 65.0 if i == 4 else 90.0, family)
 	_check(sim.tick == STEPS, family + " accepted every tick")
 	if wing:
 		_check(scene.flight_log.stop() == OK, "airplane closes .orfl")
@@ -149,11 +160,14 @@ func _electric(family: String, configured: bool, path: String) -> PackedByteArra
 	var scene: Node = Quad.new() if quad else Blimp.new()
 	scene.enable_audio = false
 	scene.enable_world = false
+	scene.camera_preferences = CameraSettings.normalized({camera_view = "chase", camera_onboard_hfov = 105 if configured else 0})
 	root.add_child(scene)
 	if not _check(scene.startup_error.is_empty() and is_instance_valid(scene.session) and scene.session.prepared, family + " starts"):
 		scene.free()
 		return PackedByteArray()
 	var session: Node = scene.session
+	var startup_hfov: float = scene.view.hfov_deg if quad else scene._rig._fpv_hfov_deg
+	_check(startup_hfov == ((105.0 if configured else 120.0) if quad else 90.0), family + " honors startup lens")
 	var format: Script = QuadLog if quad else BlimpLog
 	var recorder: RefCounted = format.new(session)
 	_check(recorder.start({field_path = scene.field_path}, path) == OK and session.resume(), family + " starts recording and resumes")
@@ -188,6 +202,9 @@ func _electric(family: String, configured: bool, path: String) -> PackedByteArra
 			PackedFloat64Array([0.1 * sin(i), -0.08, 0.03, 0.28])
 		_check(session.tick_once(cmd), family + " accepts tick " + str(i))
 		scene._process(0.0)
+		if configured and i in [4, 13]:
+			var expected := (90.0 if quad else 65.0) if i == 4 else (135.0 if quad else 90.0)
+			_check_lens(scene.camera, expected, family)
 	_check(recorder.stop() == OK, family + " closes recording")
 	scene.free()
 	var report: Dictionary = format.verify(path)
@@ -206,10 +223,12 @@ func _car(configured: bool) -> PackedByteArray:
 	scene.use_practice_fixture = true
 	scene.enable_audio = false
 	scene.enable_course_visual = false
+	scene.camera_preferences = CameraSettings.normalized({camera_onboard_hfov = 75 if configured else 0})
 	root.add_child(scene)
 	if not _check(scene.startup_error.is_empty() and is_instance_valid(scene.session), "driver starts"):
 		scene.free()
 		return PackedByteArray()
+	_check(scene.camera_rig._hfov_deg == (75.0 if configured else 90.0), "driver honors startup lens")
 	var session: Node = scene.session
 	session.tick_once(DRIVE_NEUTRAL)
 	scene.handle_action("resume")
@@ -235,6 +254,8 @@ func _car(configured: bool) -> PackedByteArray:
 			scene.handle_action("camera")
 		_check(session.tick_once({throttle = 0.3, steering = 0.12 * sin(i), brake = 0.0, reverse = false, armed = true}), "driver accepts " + str(i))
 		scene._process(0.0)
+		if configured and i in [4, 13]:
+			_check_lens(scene.camera, 65.0 if i == 4 else 90.0, "car")
 	session.pause()
 	var tape: PackedFloat64Array = session.control_tape_snapshot()
 	var actions: Array = session.recovery_actions_snapshot()

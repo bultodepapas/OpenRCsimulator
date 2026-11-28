@@ -9,7 +9,8 @@ const GIMBAL_MODES := ["manual", "fixed"]
 const AXIS_MODES := ["angle", "rate"]
 const AXIS_INVERSION := ["none", "yaw", "pitch", "both"]
 const GLASS_STRENGTHS := [0, 25, 50, 75, 100]
-const ONBOARD_FOVS := [65, 75, 90]
+## Zero selects the HFOV authored by the installed mount.
+const ONBOARD_FOVS := [0, 65, 75, 90, 105, 120, 135, 150]
 const GLASS_MODES := ["clear", "realistic"]
 const PilotCamera := preload("res://render/pilot_camera.gd")
 
@@ -41,7 +42,7 @@ const DEFAULTS := {
 	"camera_osd_units": "metric",
 	"camera_cockpit_glass": "clear",
 	"camera_glass_strength": 50,
-	"camera_onboard_hfov": 90,
+	"camera_onboard_hfov": 0,
 	"camera_gimbal_mode": "manual",
 	"camera_vehicle_gimbal_mode": "inherit",
 	"camera_gimbal_axis_mode": "angle",
@@ -58,6 +59,13 @@ const DEFAULTS := {
 	"camera_sensitivity": 1.0,
 	"camera_invert_y": false,
 }
+
+
+## Fixed lenses admit cropping up to their authored horizontal field. Variable lenses supply their travel.
+static func onboard_hfov(preference: int, authored: float, minimum := 0.0, maximum := 0.0) -> float:
+	if preference == 0 or preference not in ONBOARD_FOVS:
+		return authored
+	return clampf(float(preference), minimum, maximum if maximum > 0.0 else authored)
 
 
 ## Errors for the camera keys present in `raw` (absent keys take their defaults).

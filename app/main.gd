@@ -1743,12 +1743,12 @@ func fpv_mount_context() -> Dictionary:
 	var radio: RefCounted = session.radio
 	var available: Array = FpvControllerAxes.available(radio, controller_capabilities()) if radio.connected else []
 	var steerable := false
+	var hfov_maxima := {}
 	for mount: Dictionary in _fpv_mounts.values():
-		if mount.look_limits_deg != Vector2.ZERO:
-			steerable = true
-			break
+		hfov_maxima[mount.id] = mount.hfov_deg
+		steerable = steerable or mount.look_limits_deg != Vector2.ZERO
 	return {aircraft = aircraft_id, revision = _fpv_model_revision, mounts = _fpv_mounts.keys(),
-		selected = _fpv_mount_id, steerable = steerable, axes = available,
+		selected = _fpv_mount_id, steerable = steerable, hfov_maxima = hfov_maxima, axes = available,
 		device = radio.device_key if radio.connected else ""}
 
 
@@ -1768,12 +1768,13 @@ func select_fpv_mount(id: String) -> bool:
 			entered = _cockpit.enter(_airplane, _camera, controls.camera_cockpit_glass, controls.camera_glass_strength / 100.0)
 			if not entered:
 				return false
-	if not _rig.set_fpv_mount(mount.mount, minf(mount.hfov_deg, controls.camera_onboard_hfov), mount.near_m, mount.look_limits_deg):
+	if not _rig.set_fpv_mount(mount.mount, mount.hfov_deg, mount.near_m, mount.look_limits_deg):
 		if entered and _cockpit_active:
 			_cockpit.enter(_airplane, _camera, _cockpit_glass, _glass_strength / 100.0)
 		elif entered:
 			_cockpit.leave()
 		return false
+	_rig.set_fpv_hfov_preference(controls.camera_onboard_hfov)
 	_cockpit_active = _cockpit_active or entered
 	_fpv_mount_id = id
 	_cockpit_glass = controls.camera_cockpit_glass

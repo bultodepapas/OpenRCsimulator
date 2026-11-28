@@ -14868,8 +14868,11 @@ msgstr "Настроить расположение приборов"
 msgid "Glass intensity"
 msgstr "Интенсивность остекления"
 
-msgid "Airplane FPV horizontal FOV"
-msgstr "Горизонтальный угол обзора FPV самолёта"
+msgid "Mount lens"
+msgstr "Объектив крепления"
+
+msgid "FPV horizontal FOV"
+msgstr "Горизонтальный угол обзора FPV"
 
 msgid "Layout preview · sample readings"
 msgstr "Предпросмотр с примерами показаний"

@@ -14906,8 +14906,11 @@ msgstr "Editar disposição dos instrumentos"
 msgid "Glass intensity"
 msgstr "Intensidade do vidro"
 
-msgid "Airplane FPV horizontal FOV"
-msgstr "Campo de visão horizontal do avião em FPV"
+msgid "Mount lens"
+msgstr "Lente do suporte"
+
+msgid "FPV horizontal FOV"
+msgstr "Campo de visão horizontal FPV"
 
 msgid "Layout preview · sample readings"
 msgstr "Prévia com leituras de exemplo"

@@ -174,6 +174,7 @@ func prepare_activity() -> void:
 			_environment = World.build(self, field, _build_field, {}, _lighting, night_options).environment
 	camera = PilotCamera.create(self, field.pilot)
 	_rig = CameraRig.new(camera, float(session.data.envelope.length))
+	_rig.set_fpv_hfov_preference(camera_preferences.get("camera_onboard_hfov", 0))
 	if not FpvOpticsBackend.apply_options(_rig, fpv_optics_options):
 		startup_error = "Invalid FPV optics selection"
 		_disable()
@@ -891,6 +892,8 @@ func apply_camera_preferences(config: Dictionary) -> void:
 		CameraSettings.apply_changes(_rig, camera_preferences, config)
 		hud.select_choice("camera", _rig.available_views().find(_rig.view))
 	camera_preferences = CameraSettings.normalized(config)
+	if _rig != null:
+		_rig.set_fpv_hfov_preference(camera_preferences.camera_onboard_hfov)
 	_fpv_axes = FpvAxes.for_rig(_fpv_axes, _rig, camera_preferences)
 	CameraSettings.apply_gimbal(_rig, camera_preferences)
 	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, config, _read_fpv_osd, _rig.fpv_gimbal_status if _rig != null else Callable())

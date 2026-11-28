@@ -15039,8 +15039,11 @@ msgstr "Modifier la disposition des instruments"
 msgid "Glass intensity"
 msgstr "Intensité de la verrière"
 
-msgid "Airplane FPV horizontal FOV"
-msgstr "Champ horizontal de la caméra FPV de l’avion"
+msgid "Mount lens"
+msgstr "Objectif du support"
+
+msgid "FPV horizontal FOV"
+msgstr "Champ de vision horizontal FPV"
 
 msgid "Layout preview · sample readings"
 msgstr "Aperçu avec des valeurs d’exemple"

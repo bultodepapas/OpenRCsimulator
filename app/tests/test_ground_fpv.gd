@@ -87,6 +87,19 @@ func _vehicle(id: String, model: Script, expected_mount: Vector3) -> void:
 	_check(_notifications() == before + 1, id + " one garage cut")
 	rig.update(camera, chassis.global_position, next_rotation, 0.0, false, terrain, chassis)
 	_check(camera.global_transform.is_equal_approx(fpv_pose) and _notifications() == before + 2, id + " one cut back to final FPV pose")
+	var aspect := root.get_visible_rect().size.aspect()
+	rig.set_onboard_hfov(75)
+	rig.update(camera, chassis.global_position, next_rotation, 0.0, false, terrain, chassis)
+	_check(is_equal_approx(camera.fov, GroundCamera.CameraMath.vertical_fov(75.0, aspect)) and _notifications() == before + 3,
+		id + " applies the saved crop and cuts once")
+	rig.update(camera, chassis.global_position, next_rotation, 0.0, false, terrain, chassis)
+	_check(_notifications() == before + 3, id + " a continuous cropped view retains history")
+	rig.set_onboard_hfov(150)
+	rig.update(camera, chassis.global_position, next_rotation, 0.0, false, terrain, chassis)
+	rig.set_onboard_hfov(0)
+	rig.update(camera, chassis.global_position, next_rotation, 0.0, false, terrain, chassis)
+	_check(is_equal_approx(camera.fov, GroundCamera.CameraMath.vertical_fov(90.0, aspect)) and _notifications() == before + 4,
+		id + " a wide request and mount default resolve to the same admitted lens")
 	# The entire neutral forward half-space is clear. Every ray of the turned
 	# pinhole remains in it when all four screen corners still face forward.
 	for yaw: int in [-1, 1]:

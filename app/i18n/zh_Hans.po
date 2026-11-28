@@ -14067,8 +14067,11 @@ msgstr "编辑仪表布局"
 msgid "Glass intensity"
 msgstr "玻璃效果强度"
 
-msgid "Airplane FPV horizontal FOV"
-msgstr "飞机 FPV 水平视场角"
+msgid "Mount lens"
+msgstr "安装座默认镜头"
+
+msgid "FPV horizontal FOV"
+msgstr "FPV 水平视场角"
 
 msgid "Layout preview · sample readings"
 msgstr "使用示例读数预览布局"

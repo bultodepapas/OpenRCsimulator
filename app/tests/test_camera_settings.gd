@@ -60,6 +60,12 @@ func _file_round_trip() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	var store := DisplayPreferences.new(path)
 	_check("no file: camera defaults", CameraSettings.normalized(store.config) == CameraSettings.DEFAULTS)
+	var prior := ConfigFile.new()
+	prior.set_value("meta", "schema", DisplayPreferences.SCHEMA)
+	for saved_fov: int in [65, 75, 90]:
+		prior.set_value("camera", "onboard_hfov", saved_fov)
+		prior.save(path)
+		_check("a previously saved %d degree lens remains explicit" % saved_fov, DisplayPreferences.load_from(path).camera_onboard_hfov == saved_fov)
 	var draft := store.config.duplicate(true)
 	draft.merge({camera_view = "chase", camera_fov = 35, camera_auto_zoom = false, camera_chase_distance = 1.25,
 		camera_sensitivity = 0.5, camera_invert_y = true, camera_zoom_law = "gentle", camera_horizon_bias = true,
@@ -163,6 +169,24 @@ func _rig_application() -> void:
 	_check("far airplane: the law narrows below the setting", cam.fov < 30.0 - 5.0, "%.3f" % cam.fov)
 	rig.reset_view()
 	_check("Backspace keeps the setting (it resets zoom, not the FOV)", rig.base_fov == 30.0)
+	rig.set_fpv_hfov_preference(75)
+	_check("preference may arrive before the mount", rig.set_fpv_mount(Transform3D.IDENTITY, 90.0, 0.02) and rig.set_view("fpv"))
+	rig.update(target, airplane, Basis.IDENTITY, 0.0, false, Callable())
+	var cuts: int = root.get_meta(CameraRig.Reconstruction.HISTORY_RESET_META).notifications
+	var aspect := root.get_visible_rect().size.aspect()
+	_check("shared rig applies the startup projection", is_equal_approx(cam.fov, CameraRig.CameraMath.vertical_fov(75.0, aspect)))
+	rig.set_fpv_hfov_preference(135)
+	rig.update(target, airplane, Basis.IDENTITY, 0.0, false, Callable())
+	rig.set_fpv_hfov_preference(0)
+	rig.update(target, airplane, Basis.IDENTITY, 0.0, false, Callable())
+	_check("wide and default share the admitted lens with one cut", root.get_meta(CameraRig.Reconstruction.HISTORY_RESET_META).notifications == cuts + 1
+		and is_equal_approx(cam.fov, CameraRig.CameraMath.vertical_fov(90.0, aspect)))
+	rig.set_fpv_hfov_preference(75)
+	rig.clear_fpv_mount()
+	_check("a replacement revalidates the saved preference against its own ceiling",
+		rig.set_fpv_mount(Transform3D.IDENTITY, 68.0, 0.02) and rig.set_view("fpv"))
+	rig.update(target, airplane, Basis.IDENTITY, 0.0, false, Callable())
+	_check("replacement respects its narrower projection", is_equal_approx(cam.fov, CameraRig.CameraMath.vertical_fov(68.0, aspect)))
 	cam.free()
 
 
@@ -282,7 +306,11 @@ func _settings_page() -> void:
 	_check("moving a spare channel offers it while Settings stays open", screen._gimbal_axis_pickers.yaw.item_count == 2
 		and screen._gimbal_axis_pickers.yaw.get_item_metadata(1) == 7)
 	observed.three_axis = true
+	observed.hfov_min = 90.0
+	observed.hfov_max = 150.0
 	screen.set_fpv_mount_context(observed)
+	_check("quad only offers its admitted lens range", screen._onboard_fov_picker.is_item_disabled(CameraSettings.ONBOARD_FOVS.find(65))
+		and not screen._onboard_fov_picker.is_item_disabled(CameraSettings.ONBOARD_FOVS.find(150)))
 	screen._draft.camera_gimbal_mode = "fixed"
 	screen._draft.camera_vehicle_gimbal_mode = "stabilized_lock"
 	screen._sync_fpv_rows()
@@ -299,19 +327,22 @@ func _settings_page() -> void:
 	mount_picker.item_selected.emit(1)
 	var lens: OptionButton = screen._onboard_fov_picker
 	var fallback := lens.item_count - 1
+	_check("fixed lens offers crop and mount lens but refuses a wider field",
+		not lens.is_item_disabled(CameraSettings.ONBOARD_FOVS.find(0)) and not lens.is_item_disabled(CameraSettings.ONBOARD_FOVS.find(75))
+		and lens.is_item_disabled(CameraSettings.ONBOARD_FOVS.find(105)))
 	_check("tail starts with the global lens and has no gimbal or glass", lens.selected == fallback
 		and not screen._gimbal_mode_picker.get_parent().visible and not screen._glass_picker.get_parent().visible)
-	lens.select(0)
-	lens.item_selected.emit(0)
-	_check("tail FOV edit leaves the base and another revision untouched", previews.back().camera_onboard_hfov == 90
+	screen._select_metadata(lens, 65)
+	lens.item_selected.emit(lens.selected)
+	_check("tail FOV edit leaves the base and another revision untouched", previews.back().camera_onboard_hfov == 0
 		and CameraSettings.mount_controls(previews.back(), "extra", revision, "tail").camera_onboard_hfov == 65
-		and CameraSettings.mount_controls(previews.back(), "extra", "b".repeat(64), "tail").camera_onboard_hfov == 90)
+		and CameraSettings.mount_controls(previews.back(), "extra", "b".repeat(64), "tail").camera_onboard_hfov == 0)
 	mount_picker.select(0)
 	mount_picker.item_selected.emit(0)
 	_check("nose inherits even while the tail is customized", lens.selected == fallback)
 	mount_picker.select(1)
 	mount_picker.item_selected.emit(1)
-	_check("returning to the tail restores its own lens", lens.selected == 0)
+	_check("returning to the tail restores its own lens", lens.get_item_metadata(lens.selected) == 65)
 	lens.select(fallback)
 	lens.item_selected.emit(fallback)
 	_check("Default removes just this local override", previews.back().camera_fpv_mount_settings.is_empty())
@@ -351,15 +382,15 @@ func _settings_page() -> void:
 	screen._osd_units_picker.select(2)
 	screen._osd_units_picker.item_selected.emit(2)
 	screen._camera_invert_toggle.button_pressed = true
-	lens.select(1)
-	lens.item_selected.emit(1)
+	screen._select_metadata(lens, 75)
+	lens.item_selected.emit(lens.selected)
 	screen.keep_changes()
 	var saved := DisplayPreferences.load_from(path)
-	lens.select(0)
-	lens.item_selected.emit(0)
+	screen._select_metadata(lens, 65)
+	lens.item_selected.emit(lens.selected)
 	screen._revert()
-	_check("reverting a later preview restores the saved tail lens without changing the global base", lens.selected == 1
-		and CameraSettings.mount_controls(saved, "extra", revision, "tail").camera_onboard_hfov == 75 and saved.camera_onboard_hfov == 90
+	_check("reverting a later preview restores the saved tail lens without changing the global base", lens.get_item_metadata(lens.selected) == 75
+		and CameraSettings.mount_controls(saved, "extra", revision, "tail").camera_onboard_hfov == 75 and saved.camera_onboard_hfov == 0
 		and CameraSettings.mount_controls(previews.back(), "extra", revision, "tail").camera_onboard_hfov == 75)
 	_check("OSD profile, fourth screen and aviation units round-trip", saved.camera_osd_profile == "ardupilot"
 		and saved.camera_osd_screen == 4 and saved.camera_osd_units == "aviation")

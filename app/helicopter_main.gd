@@ -158,6 +158,7 @@ func _ready() -> void:
   shadow_cue.attach(self,_airplane.root,_lighting_snapshot,Callable(self,"_ground_height"),shadow_cue.helicopter_rotors(_airplane))
  _camera=PilotCamera.create(self,field.pilot)
  _rig=CameraRig.new(_camera,1.55)
+ _rig.set_fpv_hfov_preference(camera_preferences.get("camera_onboard_hfov",0))
  if not FpvOpticsBackend.apply_options(_rig,optics.options): _refuse("Invalid FPV optics selection"); return
  _fpv_axes=FpvAxes.for_rig(_fpv_axes,_rig,camera_preferences)
  _rig.fpv_look_active_changed.connect(func(active: bool) -> void:
@@ -307,6 +308,7 @@ func _exit_tree() -> void:
 func apply_camera_preferences(config: Dictionary) -> void:
  if _rig!=null and not camera_preferences.is_empty(): CameraSettings.apply_changes(_rig,camera_preferences,config)
  camera_preferences=CameraSettings.normalized(config)
+ if _rig!=null: _rig.set_fpv_hfov_preference(camera_preferences.camera_onboard_hfov)
  _fpv_axes=FpvAxes.for_rig(_fpv_axes,_rig,camera_preferences)
  if _rig!=null: CameraSettings.apply_gimbal(_rig,camera_preferences)
  _fpv_osd=VehicleOsd.configure(_fpv_osd,_hud_layer,config,_read_fpv_osd, _rig.fpv_gimbal_status if _rig != null else Callable())

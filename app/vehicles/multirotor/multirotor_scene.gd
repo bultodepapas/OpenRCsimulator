@@ -259,7 +259,7 @@ func _ready() -> void:
 		_environment = World.build(self, field, _build_field, {}, _lighting, night_options).environment
 	var camera_data: Dictionary = session.data.camera
 	view.tilt_deg = float(camera_data.tilt_deg)
-	view.hfov_deg = float(camera_data.hfov_deg)
+	view.install_onboard_hfov(float(camera_data.hfov_deg), camera_preferences.get("camera_onboard_hfov", 0))
 	view.fpv.configure(camera_preferences)
 	view.fpv.observer_changed.connect(_gimbal_observer)
 	view.fpv.set_onboard(view.view_name() == "fpv")
@@ -1237,11 +1237,14 @@ func _camera_axis_capabilities() -> Dictionary:
 func fpv_mount_context() -> Dictionary:
 	var context := FpvAxes.vehicle_context(input.radio, _camera_axis_capabilities(), true)
 	context.three_axis = true
+	context.hfov_min = ViewController.HFOV_MIN_DEG
+	context.hfov_max = ViewController.HFOV_MAX_DEG
 	return context
 
 
 func apply_camera_preferences(config: Dictionary) -> void:
 	camera_preferences = config
+	view.set_onboard_hfov(config.get("camera_onboard_hfov", 0))
 	view.fpv.configure(config)
 	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, config, _read_fpv_osd, view.fpv.fpv_gimbal_status)
 	if _fpv_osd == null and hud != null:

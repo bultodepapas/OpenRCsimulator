@@ -230,6 +230,7 @@ func _ready() -> void:
 		return
 	add_child(visual.root)
 	_fpv_mount_installed = camera_rig.bind_front(vehicle_id, visual)
+	camera_rig.set_onboard_hfov(camera_preferences.get("camera_onboard_hfov", 0))
 	camera_rig.fpv.configure(camera_preferences)
 	# SA-08: a Projected shadow selection also gives the car its planar shadow, on the drawn course surface.
 	preload("res://render/vehicle_shadow_cue.gd").attach(self, visual.root, _lighting,
@@ -747,6 +748,7 @@ func fpv_mount_context() -> Dictionary:
 
 func apply_camera_preferences(config: Dictionary) -> void:
 	camera_preferences = config
+	camera_rig.set_onboard_hfov(config.get("camera_onboard_hfov", 0))
 	camera_rig.fpv.configure(config)
 	_fpv_osd = VehicleOsd.configure(_fpv_osd, dashboard, config, _read_fpv_osd, camera_rig.fpv.fpv_gimbal_status if camera_rig.fpv != null else Callable())
 

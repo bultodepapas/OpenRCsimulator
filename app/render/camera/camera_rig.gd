@@ -13,6 +13,7 @@ signal fpv_look_active_changed(active: bool)
 const Spec := preload("res://spec.gd")
 const PilotCamera := preload("res://render/pilot_camera.gd")
 const CameraMath := preload("res://render/camera/camera_math.gd")
+const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const FpvOptics := preload("res://render/camera/fpv_optics.gd")
 const FpvNativeOptics := preload("res://render/camera/fpv_native_optics.gd")
 const FpvGimbal := preload("res://render/camera/fpv_gimbal.gd")
@@ -67,6 +68,8 @@ var fixed_pilot_eye := false:
 		if value and view != "pilot":
 			set_view("pilot")
 var _fpv_mount := Transform3D.IDENTITY
+var _fpv_authored_hfov := 0.0
+var _fpv_preferred_hfov := 0
 var _fpv_hfov_deg := 0.0 # Zero until a mount is admitted.
 var _fpv_near_m := 0.0
 var _fpv_gimbal: FpvGimbal
@@ -163,15 +166,27 @@ func set_fpv_mount(mount: Transform3D, hfov_deg: float, near_m: float, look_limi
 	if movable and _fpv_gimbal != null:
 		new_mount = new_mount or look_limits_deg != _fpv_gimbal.limits_deg \
 			or negative != _fpv_gimbal.negative_travel_deg or slew_deg_s != _fpv_gimbal.slew_deg_s
-	if view == "fpv" and (new_mount or hfov_deg != _fpv_hfov_deg or near_m != _fpv_near_m):
+	var effective_hfov := CameraSettings.onboard_hfov(_fpv_preferred_hfov, hfov_deg)
+	if view == "fpv" and (new_mount or effective_hfov != _fpv_hfov_deg or near_m != _fpv_near_m):
 		queue_history_reset("camera_fpv_mount_changed")
 	if new_mount:
 		_fpv_gimbal = FpvGimbal.new(look_limits_deg, negative, slew_deg_s) if movable else null
 	_fpv_mount = mount
-	_fpv_hfov_deg = hfov_deg
+	_fpv_authored_hfov = hfov_deg
+	_fpv_hfov_deg = effective_hfov
 	_fpv_near_m = near_m
 	_sync_fpv_look()
 	return true
+
+
+func set_fpv_hfov_preference(value: int) -> void:
+	_fpv_preferred_hfov = value
+	if _fpv_authored_hfov <= 0.0:
+		return
+	var effective := CameraSettings.onboard_hfov(value, _fpv_authored_hfov)
+	if view == "fpv" and effective != _fpv_hfov_deg:
+		queue_history_reset("camera_fpv_fov_changed")
+	_fpv_hfov_deg = effective
 
 
 ## Backend selection is independent of the aircraft physics session. A native request loads
@@ -191,6 +206,7 @@ func set_fpv_optics_backend(id: String, experimental_macos := false) -> bool:
 
 func clear_fpv_mount() -> void:
 	_fpv_gimbal = null
+	_fpv_authored_hfov = 0.0
 	_fpv_hfov_deg = 0.0
 	if view == "fpv":
 		set_view("pilot")
