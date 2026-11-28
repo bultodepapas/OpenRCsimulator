@@ -9,6 +9,7 @@
 extends RefCounted
 
 signal fpv_look_active_changed(active: bool)
+signal listener_relocated
 
 const Spec := preload("res://spec.gd")
 const PilotCamera := preload("res://render/pilot_camera.gd")
@@ -120,6 +121,7 @@ var _orbit_entry_eye := Vector3.INF
 var _placed := false # the camera has been placed by a view at least once (orbit can start from it)
 var _history_chase_zoom := NAN
 var pending_history_reset := ""
+var _pending_listener_cut := false
 
 
 func _init(rig_camera: Camera3D, span: float) -> void:
@@ -168,7 +170,7 @@ func set_fpv_mount(mount: Transform3D, hfov_deg: float, near_m: float, look_limi
 			or negative != _fpv_gimbal.negative_travel_deg or slew_deg_s != _fpv_gimbal.slew_deg_s
 	var effective_hfov := CameraSettings.onboard_hfov(_fpv_preferred_hfov, hfov_deg)
 	if view == "fpv" and (new_mount or effective_hfov != _fpv_hfov_deg or near_m != _fpv_near_m):
-		queue_history_reset("camera_fpv_mount_changed")
+		queue_history_reset("camera_fpv_mount_changed", _fpv_mount.origin != mount.origin)
 	if new_mount:
 		_fpv_gimbal = FpvGimbal.new(look_limits_deg, negative, slew_deg_s) if movable else null
 	_fpv_mount = mount
@@ -228,7 +230,7 @@ func set_view(id: String) -> bool:
 	_fpv_backend = "pending"
 	_sync_fpv_look()
 	_history_chase_zoom = NAN
-	queue_history_reset("camera_view_changed")
+	queue_history_reset("camera_view_changed", true)
 	_screen_up = Vector3.ZERO
 	if id == "chase":
 		chase.reset()
@@ -530,20 +532,25 @@ func update(target: Vector3, airplane: Transform3D, body: Basis, dt: float, paus
 		commit_history_reset()
 
 
-func queue_history_reset(reason: String) -> void:
+func queue_history_reset(reason: String, moves_listener := false) -> void:
 	if is_instance_valid(camera) and camera.is_inside_tree():
 		# The view or flight state changes here; the camera itself changes in
 		# update(). A startup stage may draw between those two events.
 		pending_history_reset = reason
+		_pending_listener_cut = _pending_listener_cut or moves_listener
 
 
 func commit_history_reset() -> void:
 	if pending_history_reset.is_empty():
 		return
 	var reason := pending_history_reset
+	var moves_listener := _pending_listener_cut
 	pending_history_reset = ""
+	_pending_listener_cut = false
 	if is_instance_valid(camera) and camera.is_inside_tree() and not camera.is_queued_for_deletion():
 		_submit_history_reset(camera.get_viewport(), reason)
+		if moves_listener and camera.is_current() and camera.get_viewport().get_audio_listener_3d() == null:
+			listener_relocated.emit()
 
 
 func _submit_history_reset(viewport: Viewport, reason: String) -> void:

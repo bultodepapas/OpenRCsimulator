@@ -110,6 +110,10 @@ func _scenario(field: Dictionary, scenario: Dictionary) -> void:
 		elif i % 173 == 0:
 			delta = 0.25
 		var snapshot := _snapshot(i, delta, rng, motion, scenario)
+		if i == 350:
+			snapshot.listener += Vector3(0.7, 0.1, -0.2)
+			for rig: Variant in rigs:
+				rig.listener_relocated()
 		if refusal and i == 400:
 			snapshot.humidity_molar_pct = "1.25" # GDScript converts a String; the core refuses and hands back
 		for rig: Variant in rigs:

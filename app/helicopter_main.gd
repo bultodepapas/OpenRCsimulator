@@ -230,6 +230,7 @@ func _ready() -> void:
   _soundscape_audio=HelicopterAudio.new()
   add_child(_soundscape_audio)
   _soundscape_audio.configure(self)
+  _rig.listener_relocated.connect(_soundscape_audio.soundscape.listener_relocated)
  if _rig.view=="fpv": _present(0.0,1.0)
  print("HELICOPTER READY: ",session.aircraft.qualification)
  if args.has("trace"):

@@ -86,6 +86,7 @@ var screened: float = 0.0
 var _screen_clock: float = 0.0
 var _screen_goal: float = 0.0
 var _previous_source: Vector3
+var _listener_cut_pending := false
 var _previous_listener: Vector3
 var _primed: bool = false
 ## AUD-07e: loops start on the first update, after positioning. A player started at the origin next to the
@@ -382,11 +383,18 @@ func reset_observer() -> void:
 		powertrain.reset_observer()
 
 
+## A camera cut moves the ear without changing the aircraft's motion, emissions or mix.
+func listener_relocated() -> void:
+	_listener_cut_pending = true
+
+
 func update_sound(snapshot: Dictionary, delta: float) -> void:
 	var started: int = Time.get_ticks_usec()
 	if voices.is_empty():
 		return
-	if (_core != null or (native_core_enabled and not _core_refused and _bind_core())) and _update_core(snapshot, delta):
+	var listener_cut := _listener_cut_pending
+	_listener_cut_pending = false
+	if (_core != null or (native_core_enabled and not _core_refused and _bind_core())) and _update_core(snapshot, delta, listener_cut):
 		last_update_usec = Time.get_ticks_usec() - started
 		peak_update_usec = maxi(peak_update_usec, last_update_usec)
 		return
@@ -402,10 +410,10 @@ func update_sound(snapshot: Dictionary, delta: float) -> void:
 	var source_velocity: Vector3 = Vector3.ZERO
 	var listener_velocity: Vector3 = Vector3.ZERO
 	if _primed and delta > 0.0 and delta < 0.2:
-		listener_velocity = (listener - _previous_listener) / delta
-		# AUD-07b: a camera cut (inspect toggle, reset framing) is a jump, not motion.
-		if listener_velocity.length() > MAX_LISTENER_SPEED:
-			listener_velocity = Vector3.ZERO
+		if not listener_cut:
+			listener_velocity = (listener - _previous_listener) / delta
+			if listener_velocity.length() > MAX_LISTENER_SPEED:
+				listener_velocity = Vector3.ZERO
 		if snapshot.has("source_velocity"):
 			source_velocity = snapshot.source_velocity # accepted simulation velocity, no frame differencing
 		elif source.distance_to(_previous_source) < 30.0:
@@ -694,7 +702,7 @@ func _mirror_bank(out: PackedFloat64Array) -> void:
 
 
 ## update_sound through the core; false (after a refusal) leaves the frame to the GDScript path.
-func _update_core(snapshot: Dictionary, delta: float) -> bool:
+func _update_core(snapshot: Dictionary, delta: float, listener_cut: bool) -> bool:
 	var glow_snapshot: Dictionary = snapshot.get("glow", {})
 	var use_glow_voice: bool = glow_player != null and str(glow_snapshot.get("family", glow_family)) == glow_family
 	var flags: int = (1 if propagation_delay else 0) | (2 if air_absorption else 0) | (4 if use_glow_voice else 0)
@@ -702,6 +710,8 @@ func _update_core(snapshot: Dictionary, delta: float) -> bool:
 		flags |= 8 | (16 if str(voice_profile.family) == "gasoline" else 0)
 	if not voice_profile.is_empty():
 		flags |= 32
+	if listener_cut:
+		flags |= 64 # nk::sound::kFlagListenerCut
 	var out: PackedFloat64Array = _core.sound_core_frame(snapshot, delta, flags)
 	if out.size() != _CORE_FRAME_SIZE:
 		_release_core()

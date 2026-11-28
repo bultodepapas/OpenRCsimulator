@@ -1355,6 +1355,7 @@ func _prepare_flight() -> void:
 		_soundscape_audio.name = "FlightAudio"
 		add_child(_soundscape_audio)
 		_soundscape_audio.configure(self)
+		_rig.listener_relocated.connect(_soundscape_audio.soundscape.listener_relocated)
 		if session.aircraft.model.propulsion.get("kind", "glow_prop") != "electric_prop":
 			_engine_audio = _soundscape_audio.soundscape.voices[0] # retain legacy combustion/turbine inspection interface
 	elif str(args.get("soundscape", "on")) == "off":

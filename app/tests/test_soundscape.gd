@@ -232,6 +232,17 @@ func _run() -> void:
 		rig.update_sound(cut, 1.0 / 60.0)
 		_check("a camera cut does not chirp the Doppler ratio", absf(float(rig.last_doppler) - 1.0) < 1e-6,
 			"ratio=%.5f" % float(rig.last_doppler))
+		var gain_before_cut: float = rig.gain
+		cut.source_velocity = Vector3(-40.0, 0.0, 0.0)
+		cut.listener.x += 0.5 # Two nearby mounts, well below the old teleport threshold.
+		rig.listener_relocated()
+		rig.update_sound(cut, 1.0 / 60.0)
+		_check("short mount cut preserves source Doppler and mix gain",
+			absf(float(rig.last_doppler) - 343.0 / 303.0) < 1e-4 and rig.gain >= gain_before_cut)
+		cut.listener.x += 0.25
+		rig.update_sound(cut, 1.0 / 60.0)
+		_check("the next frame follows ordinary listener motion",
+			absf(float(rig.last_doppler) - 358.0 / 303.0) < 1e-4)
 		# AUD-07c: aircraft voices run AIRCRAFT_TRIM_DB low into a bus raised by the same amount.
 		var trim_db: float = SoundscapeScript.AIRCRAFT_TRIM_DB
 		_check("aircraft bus carries the near-field trim",

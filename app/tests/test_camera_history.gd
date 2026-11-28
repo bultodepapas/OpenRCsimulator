@@ -126,6 +126,8 @@ func _run() -> void:
 	count = _count(viewport)
 	CameraSettings.apply_at_start(rig, config)
 	_check("reapplying the same view preference does not notify", _count(viewport) == count)
+	var heard_cuts: Array[Vector3] = []
+	rig.listener_relocated.connect(func(): heard_cuts.append(camera.global_position))
 	var mount := Transform3D(Basis.IDENTITY, Vector3(0.0, 0.1, -0.6))
 	var datum := Transform3D(Basis.IDENTITY, target)
 	rig.set_fpv_mount(mount, 90.0, 0.025)
@@ -142,6 +144,8 @@ func _run() -> void:
 	mount.origin.x += 0.2
 	rig.set_fpv_mount(mount, 95.0, 0.03)
 	rig.update(target, datum, Basis.IDENTITY, dt, false, flat, velocity)
+	_check("listener handoffs occur once, at each final lens position", heard_cuts.size() == 2
+		and heard_cuts[1].is_equal_approx(camera.global_position))
 	_check("an accepted live mount change submits a single cut", _count(viewport) == count + 1
 		and _reason(viewport) == "camera_fpv_mount_changed" and camera.position.is_equal_approx(target + mount.origin))
 	count = _count(viewport)
