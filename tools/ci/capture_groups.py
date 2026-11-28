@@ -344,6 +344,34 @@ def verify_fpv_nose(root: Path) -> None:
             fail(f"stock nose visible/{name}: RGB differs by more than one level")
 
 
+RESTORATION_FRAMES = {
+    "empty": "exterior_control_aircraft_fraction",
+    "repeat": "exterior_repeat_change_fraction",
+    "after": "exterior_change_fraction",
+    "post-travel": "exterior_post_travel_change_fraction",
+}
+
+
+def restoration_samples(path: Path) -> bytes:
+    try:
+        if png_dimensions(path) != (1920, 1080):
+            fail(f"{path}: restoration capture must be 1920x1080")
+        width, height, rgba = decode_png(path)
+    except EvidenceError as error:
+        fail(str(error))
+    return b"".join(rgba[offset:offset + 3]
+                    for y in range(0, height, 8)
+                    for offset in range(y * width * 4, (y + 1) * width * 4, 8 * 4))
+
+
+def restoration_difference(first: bytes, second: bytes) -> float:
+    if first == second:
+        return 0.0
+    changed = sum(any(abs(first[offset + c] - second[offset + c]) > 3 for c in range(3))
+                  for offset in range(0, len(first), 3))
+    return changed / (len(first) // 3)
+
+
 def verify_fpv_cockpit(root: Path) -> None:
     folder = root / "fpv-cockpit"
     report = read_json(local_file(folder, "metrics.json"))
@@ -362,6 +390,8 @@ def verify_fpv_cockpit(root: Path) -> None:
             fail(f"invalid cockpit capture fraction {key}")
         return value
 
+    sampled = {}
+    differences = {}
     for case in cases:
         aircraft, phase = case["aircraft"], case["lighting"]
         elevation = case.get("sun_elevation_deg")
@@ -373,8 +403,29 @@ def verify_fpv_cockpit(root: Path) -> None:
                 or not 0.001 < fraction(case, "tail_aircraft_fraction") < 0.88
                 or fraction(case, "exterior_before_fraction") <= 0.001
                 or fraction(case, "exterior_aircraft_fraction") <= 0.001
+                or fraction(case, "exterior_control_aircraft_fraction") <= 0.001
+                or fraction(case, "exterior_repeat_change_fraction") >= 0.001
                 or fraction(case, "exterior_change_fraction") >= 0.001):
             fail(f"{aircraft}/{phase}: cockpit, tail or exterior pixel check failed")
+        ticks = [case.get(key) for key in ("restoration_tick_before", "restoration_tick_after", "exterior_post_travel_tick")]
+        if (case.get("restoration_control") != "same_tick_aircraft_only" or any(type(t) is not int for t in ticks)
+                or not 0 <= ticks[0] == ticks[1] < ticks[2]):
+            fail(f"{aircraft}/{phase}: invalid restoration control or tick sequence")
+        fraction(case, "exterior_world_change_fraction")
+        controls = {}
+        for view in ("before", *RESTORATION_FRAMES):
+            path = local_file(root, f"fpv-cockpit-restoration/{aircraft}/{phase}/{view}.png")
+            key = digest(path)
+            if key not in sampled:
+                sampled[key] = restoration_samples(path)
+            controls[view] = key
+        for view, field in RESTORATION_FRAMES.items():
+            pair = (controls["before"], controls[view])
+            if pair not in differences:
+                differences[pair] = restoration_difference(sampled[pair[0]], sampled[pair[1]])
+            actual = differences[pair]
+            if not math.isclose(fraction(case, field), actual, rel_tol=0.0, abs_tol=1e-9):
+                fail(f"{aircraft}/{phase}: {field} disagrees with the restoration images")
         signal = fraction(case, "environment_signal_fraction")
         auxiliary = phase == "night" and signal < 0.05
         expected_light = "neutral_ambient_control" if auxiliary else "simulation"
