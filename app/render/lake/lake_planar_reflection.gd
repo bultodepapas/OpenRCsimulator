@@ -1,6 +1,7 @@
 ## VQ-07: optional native High planar lake capture. Rendering state only.
 extends "res://render/lake/vendor/smart_planar_reflector/planar_reflector.gd"
 
+const Cockpit := preload("res://render/camera/fpv_cockpit.gd")
 const HighGraphics := preload("res://render/high_graphics_profile.gd")
 const ENVIRONMENT_KEY := "OPENRC_LAKE_REFLECTIONS"
 const BASIN_LAYER := 4
@@ -88,7 +89,7 @@ func _process(_delta: float) -> void:
 	update_viewport()
 	# Exclude the lake receiver and the basin's dedicated layer, not the aircraft.
 	# Terrain retains layer 1; the basin must not re-enter through its decal receiver bit.
-	reflect_camera.cull_mask = camera.cull_mask & ~(2 | BASIN_LAYER | 8 | MARK_RECEIVER_LAYER)
+	reflect_camera.cull_mask = Cockpit.exterior_cull_mask(camera) & ~(2 | BASIN_LAYER | 8 | MARK_RECEIVER_LAYER)
 	_sync_environment(camera.environment if camera.environment != null else get_world_3d().environment)
 	reflect_camera.attributes = null # Do not expose the captured radiance a second time.
 	reflect_camera.keep_aspect = camera.keep_aspect
