@@ -5,6 +5,7 @@
 extends Node3D
 
 const Session = preload("res://sim/multirotor/session.gd")
+const FpvOpticsBackend := preload("res://render/camera/fpv_native_optics.gd")
 const MultirotorLog = preload("res://sim/multirotor/flight_log.gd")
 const FlightLogFormat = preload("res://sim/flight_log.gd")
 const FC = preload("res://physics/multirotor/flight_controller.gd")
@@ -107,6 +108,7 @@ var session: Node
 var flight_log: RefCounted
 var visual: RefCounted
 var view: RefCounted = ViewController.new()
+var fpv_optics_options := {}
 var hud: CanvasLayer
 var camera_preferences := {}
 var _fpv_osd: Control
@@ -206,6 +208,10 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	name = "MultirotorActivity"
+	if not FpvOpticsBackend.apply_options(view.fpv, fpv_optics_options):
+		startup_error = "Invalid FPV optics selection"
+		_disable()
+		return
 	if not Catalog.contains(vehicle_id):
 		startup_error = "Unknown multirotor: " + vehicle_id
 		_disable()
