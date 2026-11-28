@@ -427,7 +427,7 @@ func tick(delta: float) -> bool:
 
 
 ## The 10 Hz part. snap: snapshot() output ({} = no flight to describe).
-func refresh_numbers(snap: Dictionary) -> void:
+func refresh_numbers(snap: Dictionary, fpv_efficiency_requested := false) -> void:
 	_last_telemetry = snap.get("telemetry", {})
 	var sample_time := float(_last_telemetry.get("time_s", NAN))
 	var speed := float(_last_telemetry.get("airspeed", NAN))
@@ -453,7 +453,7 @@ func refresh_numbers(snap: Dictionary) -> void:
 	if visible and frames.controls.visible:
 		frames.controls.refresh(snap.get("control_guide", {}))
 	_warning_codes = snap.get("warnings", PackedStringArray())
-	_refresh_battery(snap.get("battery", {}), system)
+	_refresh_battery(snap.get("battery", {}), system, fpv_efficiency_requested)
 	_raw_warning_codes = _warning_codes.duplicate()
 	_raw_warning_codes.append_array(_alert_policy.update(snap, settings))
 	var cruise := {}
@@ -541,9 +541,14 @@ func _statistics_summary(aircraft_id: String, period: String) -> Dictionary:
 	return {}
 
 
+## Read-only, tick-sampled observation shared with the battery widget.
+func fpv_pack_reading() -> Dictionary:
+	return _battery_reading
+
+
 ## BAT-14/15: samples the pack (battery: electrical_state() or {}), shows O9 and the developer truth, and replaces a
 ## pack_ecm pack's warning codes with the sensors' alarms. Hidden without a dynamic battery.
-func _refresh_battery(battery: Dictionary, system: String) -> void:
+func _refresh_battery(battery: Dictionary, system: String, fpv_efficiency_requested: bool) -> void:
 	_has_battery = battery.get("ok", false)
 	var reading: Dictionary = BatterySensors.empty()
 	if _has_battery:
@@ -551,6 +556,13 @@ func _refresh_battery(battery: Dictionary, system: String) -> void:
 		reading = battery_sensors.update(float(battery.get("time_s", _last_telemetry.get("time_s", 0.0))), battery, needs_history)
 		if str(battery.get("battery_kind", "")) == "pack_ecm":
 			_warning_codes = Telemetry.with_battery_warnings(_warning_codes, Telemetry.battery_warnings(battery, reading.alarms))
+		if fpv_efficiency_requested and reading.valid:
+			# The battery meter can hold an older sample between updates. Keep the
+			# velocity observed at that sample, including while the aircraft accelerates.
+			if is_same(reading.time_s, _last_telemetry.get("time_s")):
+				reading.groundspeed_mps = _last_telemetry.get("ground_speed")
+			elif is_same(reading.time_s, _battery_reading.get("time_s")):
+				reading.groundspeed_mps = _battery_reading.get("groundspeed_mps")
 	_battery_reading = reading
 	frames.battery.visible = _has_battery and is_overlay_visible("battery")
 	if visible and frames.battery.visible:

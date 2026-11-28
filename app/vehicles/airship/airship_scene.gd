@@ -903,14 +903,17 @@ func apply_camera_preferences(config: Dictionary) -> void:
 
 func _read_fpv_osd() -> Dictionary:
 	var body: PackedFloat64Array = session.sim.state
-	var readings := VehicleOsd.body_readings(body)
+	var readings := VehicleOsd.body_readings(body, PackedFloat64Array(), _fpv_osd.instrument_fields if _fpv_osd != null else [])
 	readings.agl_m = -body[2] - session.environment.ground(body[0], body[1])[0]
 	readings.throttle_ratio = session.sim.inputs[3]
 	# Share the activity's tick-cached observation rather than evaluating the plant
 	# again or treating a missing airspeed/voltage as zero.
 	var info: Dictionary = session.telemetry_info()
 	readings.tas_mps = info.get("air_speed_mps")
-	readings.pack_voltage_v = info.get("battery", {}).get("volts")
+	var battery: Dictionary = info.get("battery", {})
+	readings.pack_voltage_v = battery.get("volts")
+	if _fpv_osd != null and _fpv_osd.wants_pack and not battery.is_empty():
+		VehicleOsd.add_pack_readings(readings, battery.get("current_a"), battery.get("power_w"), null, readings.groundspeed_mps, _fpv_osd.instrument_fields)
 	return readings
 
 

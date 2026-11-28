@@ -14,6 +14,8 @@ var _units := "metric"
 var _page := {}
 var gimbal_reader: Callable
 var _show_gimbal := false
+var instrument_fields: Array = []
+var wants_pack := false
 var quad_page := Profiles.QuadPage.LEGACY
 var _reader: Callable
 var _custom_rect := false
@@ -63,6 +65,8 @@ func _apply_page(profile: String, screen: int, units: String, page: Dictionary) 
 	_page = page.duplicate(true)
 	var fields := Profiles.Layout.visible_ids(profile, screen, page) if profile != "off" else []
 	_show_gimbal = "gimbal" in fields
+	instrument_fields = fields
+	wants_pack = "pack_current_a" in fields or "pack_power_w" in fields or "used_mah" in fields or "instant_mah_km" in fields
 	match profile:
 		"inav": quad_page = Profiles.QuadPage.INAV
 		"ardupilot": quad_page = Profiles.QuadPage.MANUAL_WITH_SUMMARY if "last_flight_s" in fields else Profiles.QuadPage.MANUAL
@@ -188,7 +192,7 @@ func _draw() -> void:
 		var font_px := maxi(1, floori(glyph.y * 0.52))
 		for row: Dictionary in _rows:
 			var at := area.position + Vector2(row.cell) * cell
-			var anchor: Vector2i = Profiles.POSITIONS.openrc[row.id]
+			var anchor: Vector2i = Profiles.Layout.anchor_for("openrc", row.id)
 			var align := -1
 			if anchor.x < 0 and not _page.get("items", {}).get(row.id, {}).has("x"):
 				at.x += cell.x * ceili(float(_page.get("scale", Profiles.Layout.DEFAULT_SCALE)) * 0.01 * str(row.text).length())

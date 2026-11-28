@@ -14989,3 +14989,21 @@ msgstr "Riarmato"
 
 msgid "The replacement skin has no valid camera mount."
 msgstr "La livrea selezionata non ha un supporto valido per la telecamera."
+
+msgid "Body heading"
+msgstr "Prua del veicolo"
+
+msgid "Ground track"
+msgstr "Rotta al suolo"
+
+msgid "Pack current"
+msgstr "Corrente della batteria"
+
+msgid "Pack power"
+msgstr "Potenza della batteria"
+
+msgid "Charge used"
+msgstr "Carica consumata"
+
+msgid "Instantaneous charge per distance"
+msgstr "Consumo istantaneo di carica per distanza"

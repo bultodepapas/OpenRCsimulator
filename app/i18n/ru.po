@@ -14963,3 +14963,21 @@ msgstr "Повторно взведён"
 
 msgid "The replacement skin has no valid camera mount."
 msgstr "У выбранной раскраски нет подходящего крепления камеры."
+
+msgid "Body heading"
+msgstr "Курс корпуса"
+
+msgid "Ground track"
+msgstr "Путевой угол"
+
+msgid "Pack current"
+msgstr "Ток аккумулятора"
+
+msgid "Pack power"
+msgstr "Мощность аккумулятора"
+
+msgid "Charge used"
+msgstr "Израсходованный заряд"
+
+msgid "Instantaneous charge per distance"
+msgstr "Мгновенный расход заряда на единицу пути"

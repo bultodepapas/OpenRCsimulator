@@ -14162,3 +14162,21 @@ msgstr "已重新解锁"
 
 msgid "The replacement skin has no valid camera mount."
 msgstr "所选涂装没有有效的相机安装位。"
+
+msgid "Body heading"
+msgstr "机体航向"
+
+msgid "Ground track"
+msgstr "地面航迹角"
+
+msgid "Pack current"
+msgstr "电池组电流"
+
+msgid "Pack power"
+msgstr "电池组功率"
+
+msgid "Charge used"
+msgstr "已用电量"
+
+msgid "Instantaneous charge per distance"
+msgstr "单位距离瞬时耗电量"

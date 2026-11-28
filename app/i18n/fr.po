@@ -15134,3 +15134,21 @@ msgstr "Réarmé"
 
 msgid "The replacement skin has no valid camera mount."
 msgstr "La livrée sélectionnée ne possède pas de fixation de caméra valide."
+
+msgid "Body heading"
+msgstr "Cap du véhicule"
+
+msgid "Ground track"
+msgstr "Route sol"
+
+msgid "Pack current"
+msgstr "Courant de la batterie"
+
+msgid "Pack power"
+msgstr "Puissance de la batterie"
+
+msgid "Charge used"
+msgstr "Charge consommée"
+
+msgid "Instantaneous charge per distance"
+msgstr "Consommation instantanée par distance"

@@ -36,6 +36,7 @@ func _read() -> Dictionary:
 
 func _run() -> void:
 	_semantics()
+	_optional_instruments()
 	_footprints()
 	await _demand()
 	_vehicle_boundary()
@@ -100,6 +101,54 @@ func _semantics() -> void:
 	_check(_text(panels, "tas_mps") == "TAS 22 MPH", "imperial speed uses miles per hour")
 	_check(_text(Profiles.compose("openrc", 1, "metric", fields, 0.0), "tas_mps") == "TAS 36 KM/H",
 		"metric speed uses km/h")
+
+
+func _optional_instruments() -> void:
+	var ids := Profiles.Layout.OPTIONAL_POSITIONS.keys()
+	var h := sqrt(0.5)
+	var vertical := PackedFloat64Array([0, 0, 0, 10, 0, 0, h, 0, h, 0])
+	var sample := VehicleOsd.body_readings(vertical, PackedFloat64Array(), ids)
+	_check(not sample.has("heading_deg") and not sample.has("course_deg") and is_equal_approx(sample.climb_mps, 10.0),
+		"a vertical nose and vertical travel have no horizontal direction")
+	var reverse := PackedFloat64Array([0, 0, 0, -2, 0, 1, 1, 0, 0, 0])
+	sample = VehicleOsd.body_readings(reverse, PackedFloat64Array(), ids)
+	VehicleOsd.add_pack_readings(sample, 7.2, 108.0, 0.0, sample.groundspeed_mps, ids)
+	var expected := {heading_deg = "HDG 000 DEG", course_deg = "TRK 180 DEG", climb_mps = "VSI -1.0 M/S",
+		pack_current_a = "CUR 7.2 A", pack_power_w = "PWR 108 W", used_mah = "USED 0 MAH", instant_mah_km = "EFF 1000 MAH/KM"}
+	for profile: String in Profiles.Layout.SCREENS:
+		for id: String in ids:
+			var items := {}
+			for other: String in Profiles.Layout.SCREENS[profile][0]:
+				items[other] = {visible = false}
+			items[id] = {visible = true, x = 0, y = 0}
+			var page := {items = items}
+			var rows := Profiles.compose(profile, 1, "metric", sample, 0.0, page)
+			_check(Profiles.Layout.valid(Profiles.Layout.with_page({}, profile, 1, page)) and rows.size() == 1
+				and _text(rows, id) == expected[id], "%s/%s works alone" % [profile, id])
+			var missing := _text(Profiles.compose(profile, 1, "metric", {}, 0.0, page), id)
+			_check(missing.contains("--"), "%s/%s marks absent sources" % [profile, id])
+			for glyph: String in str(expected[id]):
+				_check(glyph == " " or GridFont.MASKS.has(glyph), "optional readout glyph " + glyph)
+	_check(Profiles._field_text("heading_deg", {heading_deg = 359.9}, 0, "metric") == "HDG 000 DEG"
+		and Profiles._field_text("climb_mps", {climb_mps = 0.3048}, 0, "aviation") == "VSI +60 FT/MIN"
+		and Profiles._field_text("instant_mah_km", sample, 0, "aviation") == "EFF 1852 MAH/NM"
+		and Profiles._field_text("instant_mah_km", sample, 0, "imperial") == "EFF 1609 MAH/MI",
+		"wraparound, sign and all three distance references retain their units")
+	reverse[3] = 0.0
+	var hover := VehicleOsd.body_readings(reverse, PackedFloat64Array(), ["course_deg"])
+	_check(not hover.has("heading_deg") and not hover.has("course_deg") and not hover.has("climb_mps"),
+		"no horizontal motion, no course or unrequested navigation fields")
+	for speed: Variant in [0.0, 0.999, NAN, "1"]:
+		var stopped := {}
+		VehicleOsd.add_pack_readings(stopped, 7.2, 108.0, 0.0, speed, ["instant_mah_km"])
+		_check(stopped.is_empty(), "efficiency requires measured motion of at least 1 m/s")
+	var zero := {}
+	VehicleOsd.add_pack_readings(zero, 0.0, 0.0, 0.0, 1.0, ["instant_mah_km"])
+	_check(zero == {"instant_mah_km": 0.0}, "zero current on a moving vehicle gives zero charge per distance")
+	for amps: Variant in [null, NAN, INF, "0", false]:
+		var absent := {}
+		VehicleOsd.add_pack_readings(absent, amps, null, null, 2.0, ["instant_mah_km"])
+		_check(absent.is_empty(), "a missing current source cannot supply efficiency")
 
 
 func _footprints() -> void:

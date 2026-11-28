@@ -15001,3 +15001,21 @@ msgstr "Rearmado"
 
 msgid "The replacement skin has no valid camera mount."
 msgstr "A pintura selecionada não tem um suporte de câmera válido."
+
+msgid "Body heading"
+msgstr "Rumo do veículo"
+
+msgid "Ground track"
+msgstr "Curso sobre o solo"
+
+msgid "Pack current"
+msgstr "Corrente da bateria"
+
+msgid "Pack power"
+msgstr "Potência da bateria"
+
+msgid "Charge used"
+msgstr "Carga consumida"
+
+msgid "Instantaneous charge per distance"
+msgstr "Consumo instantâneo de carga por distância"

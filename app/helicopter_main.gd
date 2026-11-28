@@ -316,7 +316,7 @@ func apply_camera_preferences(config: Dictionary) -> void:
 
 func _read_fpv_osd() -> Dictionary:
  var body: PackedFloat64Array=session.sim.state
- var readings: Dictionary=VehicleOsd.body_readings(body,session.wind_at(session.sim.time(),body))
+ var readings: Dictionary=VehicleOsd.body_readings(body,session.wind_at(session.sim.time(),body),_fpv_osd.instrument_fields if _fpv_osd != null else [])
  readings.agl_m=-body[2]-session.environment.ground(body[0],body[1])[0]
  # The helicopter's fourth stick controls collective pitch. It is not a throttle command.
  return readings

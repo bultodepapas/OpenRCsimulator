@@ -37,7 +37,11 @@ func _schema_and_geometry() -> void:
 	var normal := Profiles.grid_rect(video)
 	var inset := Profiles.grid_rect(video, 8)
 	_check(normal.encloses(inset) and inset.get_center().is_equal_approx(video.get_center()), "margin follows the local video rectangle")
-	var bad := [{version = 2, pages = {}}, {version = 1, pages = {"inav/5": {}}},
+	var new_page := {items = {course_deg = {visible = false}}}
+	var extended := Layout.with_page(stored, "openrc", 3, new_page)
+	_check(stored.version == 1 and extended.version == 2 and Profiles.valid_layouts(extended)
+		and Layout.with_page(extended, "openrc", 3, {}) == stored, "only new instruments require version 2")
+	var bad := [{version = 1, pages = {"openrc/3": new_page}}, {version = 2.0, pages = {}}, {version = 3, pages = {}}, {version = 1, pages = {"inav/5": {}}},
 		{version = 1, pages = {"inav/1": {items = {"new_field": {visible = false}}}}},
 		{version = 1, pages = {"ardupilot/1": {scale = 126}}}, {version = 1, pages = {"openrc/2": {margin = -1}}},
 		{version = 1, pages = {"openrc/2": {items = {"source": {future = true}}}}}]
@@ -118,6 +122,17 @@ func _run() -> void:
 	editor.reset_screen()
 	editor.apply_layout()
 	_check(submitted.back() == previous, "reset restores only the current screen")
+	editor.configure("ardupilot", 1, "aviation", previous)
+	editor._elements.item_selected.emit(Layout.element_ids("ardupilot").find("instant_mah_km"))
+	editor._visible_item.button_pressed = true
+	editor.apply_layout()
+	var with_efficiency: Dictionary = submitted.back()
+	_check(with_efficiency.get("version") == 2 and live.configure("ardupilot", 1, "aviation", with_efficiency),
+		"selecting charge per distance saves a usable layout")
+	live.present(true, 0, Editor.PREVIEW_TIME_S)
+	_check(editor._preview._rows == live._rows and editor._preview._rows.any(
+		func(row: Dictionary) -> bool: return row.id == "instant_mah_km" and row.text == "EFF 257 MAH/NM"),
+		"the optional instrument uses the editor's observed sample on the live renderer")
 	_check(not editor.configure("inav", 1, "metric", {version = 8, pages = {}}) and editor._profile == "ardupilot",
 		"an unsupported store leaves the current draft intact")
 	editor.configure("off", 1, "metric", previous)

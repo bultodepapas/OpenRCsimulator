@@ -15107,3 +15107,21 @@ msgstr "Erneut scharfgeschaltet"
 
 msgid "The replacement skin has no valid camera mount."
 msgstr "Die gewählte Lackierung hat keine gültige Kamerahalterung."
+
+msgid "Body heading"
+msgstr "Fahrzeugkurs"
+
+msgid "Ground track"
+msgstr "Kurs über Grund"
+
+msgid "Pack current"
+msgstr "Akkustrom"
+
+msgid "Pack power"
+msgstr "Akkuleistung"
+
+msgid "Charge used"
+msgstr "Verbrauchte Ladung"
+
+msgid "Instantaneous charge per distance"
+msgstr "Momentaner Ladungsverbrauch pro Strecke"

@@ -1271,7 +1271,7 @@ func _read_fpv_osd() -> Dictionary:
 	var t := _current_telemetry()
 	var body: PackedFloat64Array = session.sim.state
 	var wind: PackedFloat64Array = session.environment.wind_world(body.slice(0, 3), session.sim.time())
-	var readings := VehicleOsd.body_readings(body, wind)
+	var readings := VehicleOsd.body_readings(body, wind, _fpv_osd.instrument_fields if _fpv_osd != null else [])
 	readings.last_flight_s = hud.last_flight_s
 	if hud.home_world.is_finite():
 		readings.home_world = hud.home_world
@@ -1281,6 +1281,8 @@ func _read_fpv_osd() -> Dictionary:
 	# a zero fallback from the legacy telemetry service instead of a pack reading.
 	if t.get("has_battery", false) and float(t.get("bus_voltage_v", 0.0)) > 0.0:
 		readings.pack_voltage_v = t.bus_voltage_v
+		if _fpv_osd != null and _fpv_osd.wants_pack:
+			VehicleOsd.add_bus_readings(readings, t, t.get("consumed_mah"), _fpv_osd.instrument_fields)
 	return readings
 
 

@@ -9,6 +9,8 @@ const Profiles := preload("res://render/fpv/osd/osd_profiles.gd")
 const Layout := Profiles.Layout
 const PREVIEW_TIME_S := 375.0
 const READINGS := {tas_mps = 25.0, eas_mps = 23.0, groundspeed_mps = 18.0,
+	heading_deg = 30.0, course_deg = 34.0, climb_mps = 1.5, pack_current_a = 9.0,
+	pack_power_w = 133.2, used_mah = 415.0, instant_mah_km = 138.9,
 	gimbal = {mode = "manual", achieved_deg = Vector2(12, -8)},
 	agl_m = 64.0, local_alt_m = -12.0, pack_voltage_v = 14.8, throttle_ratio = 0.61}
 
@@ -176,7 +178,7 @@ func _refresh() -> void:
 		return
 	_refreshing = true
 	var page := _page()
-	var ids: Array = Layout.POSITIONS[_profile].keys()
+	var ids: Array = Layout.element_ids(_profile)
 	if _selected not in ids:
 		_selected = Layout.SCREENS[_profile][_screen - 1][0]
 	_elements.clear()

@@ -1680,7 +1680,8 @@ func _process(delta: float) -> void:
 	_update_hud(diagnostics_visible or _hud.text.is_empty(), performance_visible)
 	if _overlays != null:
 		if _overlays.tick(dt):
-			_overlays.refresh_numbers(_overlay_snapshot())
+			var fpv_efficiency_requested: bool = _fpv_osd != null and _rig.view == "fpv" and "instant_mah_km" in _fpv_osd.instrument_fields
+			_overlays.refresh_numbers(_overlay_snapshot(), fpv_efficiency_requested)
 		_overlays.refresh_sticks(OverlayManager.sticks(session) if not _scripted and _visual_pose.is_empty() else {})
 	if _fpv_osd != null:
 		_fpv_osd.present(_rig.view == "fpv" and _failure_overlays_visible and not crash_camera_active
@@ -2729,6 +2730,13 @@ func _leave_cockpit() -> void:
 func _fpv_readings() -> Dictionary:
 	if _fpv_sample_tick != session.sim.tick:
 		_overlay_snapshot()
+	if _fpv_osd != null and _fpv_osd.wants_pack and _overlays != null:
+		var pack: Dictionary = _overlays.fpv_pack_reading()
+		if pack.get("valid", false) and _fpv_sample.get("has_pack", false):
+			var readings := _fpv_sample.duplicate()
+			VehicleOsd.add_pack_readings(readings, pack.current_a, pack.power_w, pack.used_mah if is_finite(pack.current_a) else null,
+				pack.get("groundspeed_mps"), _fpv_osd.instrument_fields)
+			return readings
 	return _fpv_sample
 
 
@@ -2802,6 +2810,18 @@ func _overlay_snapshot() -> Dictionary:
 		_fpv_sample = {tas_mps = t.get("airspeed"), groundspeed_mps = t.get("ground_speed"),
 			local_alt_m = t.get("height_datum"), agl_m = t.get("height_agl"), throttle_ratio = t.get("throttle"),
 			pack_voltage_v = snap.get("battery", {}).get("bus_voltage_v")}
+		if _fpv_osd.wants_pack:
+			var bus: Dictionary = snap.get("battery", {})
+			_fpv_sample.has_pack = bus.get("ok", false)
+			# Direct flight with the legacy HUD has bus telemetry and no radio charge counter.
+			if _fpv_sample.has_pack and _overlays == null:
+				VehicleOsd.add_bus_readings(_fpv_sample, bus, null, _fpv_osd.instrument_fields)
+		if "heading_deg" in _fpv_osd.instrument_fields and absf(cos(deg_to_rad(t.get("pitch_deg", NAN)))) > VehicleOsd.HEADING_MIN_HORIZONTAL:
+			_fpv_sample.heading_deg = t.get("heading_deg")
+		if "course_deg" in _fpv_osd.instrument_fields:
+			_fpv_sample.course_deg = t.get("ground_course_deg")
+		if "climb_mps" in _fpv_osd.instrument_fields:
+			_fpv_sample.climb_mps = t.get("vertical_speed")
 		_fpv_sample_tick = session.sim.tick
 	if snap.has("control_guide"):
 		snap.control_guide.capabilities = controller_capabilities()

@@ -144,7 +144,9 @@ func _test_readout(activity: Node) -> void:
 	activity.hud.update(session.telemetry, {}, "pilot", "", expires + 1)
 	_check("an expired flash clears on the next frame", activity.hud.message.text.is_empty())
 	_check("default airship has no shared OSD", activity._fpv_osd == null)
-	activity.apply_camera_preferences({"camera_view": "fpv", "camera_osd_profile": "inav", "camera_osd_screen": 4})
+	activity.apply_camera_preferences({"camera_view": "fpv", "camera_osd_profile": "inav", "camera_osd_screen": 4,
+		"camera_osd_layouts": {version = 2, pages = {"inav/4": {items = {
+			pack_current_a = {visible = true}, pack_power_w = {visible = true}, used_mah = {visible = true}}}}}})
 	var onboard := InputEventKey.new()
 	onboard.physical_keycode = KEY_3
 	onboard.pressed = true
@@ -157,6 +159,9 @@ func _test_readout(activity: Node) -> void:
 		and is_equal_approx(shared.tas_mps, accepted.air_speed_mps)
 		and is_equal_approx(shared.groundspeed_mps, accepted.ground_speed_mps)
 		and is_equal_approx(shared.pack_voltage_v, accepted.battery.volts))
+	_check("airship current and power come from the pack and charge used stays unavailable",
+		shared.get("pack_current_a") == accepted.battery.current_a and shared.get("pack_power_w") == accepted.battery.power_w
+		and shared.get("used_mah") == null)
 	var hidden_reads := [0]
 	var reader := func() -> Dictionary:
 		hidden_reads[0] += 1

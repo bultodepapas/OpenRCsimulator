@@ -238,7 +238,7 @@ func _run() -> void:
 	_check("future-schema file remains readable after rejected save", preserved.load(PREFS) == OK
 		and preserved.get_value("meta", "schema", -1) == DisplayPreferences.SCHEMA + 1)
 	future.set_value("meta", "schema", DisplayPreferences.SCHEMA)
-	future.set_value("camera", "osd_layouts", {version = 2, pages = {"new-profile/8": {"future": true}}})
+	future.set_value("camera", "osd_layouts", {version = 3, pages = {"new-profile/8": {"future": true}}})
 	_check("future layout fixture saves", future.save(PREFS) == OK)
 	var original_bytes := FileAccess.get_file_as_bytes(PREFS)
 	var previous := DisplayPreferences.new(PREFS)

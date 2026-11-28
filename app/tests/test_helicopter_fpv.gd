@@ -33,14 +33,17 @@ func _run() -> void:
 			_check("the lens follows the drawn heading", (-camera.global_basis.z).dot(-airframe.global_basis.z) > 0.9999)
 		var state: PackedFloat64Array = heli.session.sim.state.duplicate()
 		_check("direct flight keeps the shared OSD unallocated", heli._fpv_osd == null)
-		heli.apply_camera_preferences({"camera_osd_profile": "openrc", "camera_osd_screen": 4})
+		heli.apply_camera_preferences({"camera_osd_profile": "openrc", "camera_osd_screen": 4,
+			"camera_osd_layouts": {version = 2, pages = {"openrc/4": {items = {
+				heading_deg = {visible = true, y = 2}, pack_current_a = {visible = true, y = 3}}}}}})
 		heli._present(0.0, 1.0)
 		var readings: Dictionary = heli._read_fpv_osd()
 		_check("onboard OSD reads the accepted local datum and terrain height", heli._fpv_osd.visible
 			and is_equal_approx(readings.local_alt_m, -state[2])
 			and is_equal_approx(readings.agl_m, -state[2] - heli.session.environment.ground(state[0], state[1])[0]))
 		_check("no pack voltage or throttle is fabricated from rotor collective",
-			not readings.has("pack_voltage_v") and not readings.has("throttle_ratio"))
+			not readings.has("pack_voltage_v") and not readings.has("throttle_ratio")
+			and not readings.has("pack_current_a") and readings.has("heading_deg"))
 		var event := InputEventKey.new()
 		event.pressed = true
 		event.physical_keycode = KEY_1

@@ -343,7 +343,7 @@ static func _supported_mount_schema(value: Variant) -> bool:
 
 static func _unsupported_osd_layout(cfg: ConfigFile) -> bool:
 	var layout: Variant = cfg.get_value("camera", CAMERA_FILE_KEYS.camera_osd_layouts, {})
-	return layout is Dictionary and layout.has("version") and not is_same(layout.version, CameraSettings.OsdProfiles.Layout.SCHEMA)
+	return layout is Dictionary and layout.has("version") and not CameraSettings.OsdProfiles.Layout.supported_version(layout.version)
 
 
 static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defaults: Dictionary) -> Dictionary:

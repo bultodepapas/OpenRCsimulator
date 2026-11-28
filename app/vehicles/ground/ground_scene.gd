@@ -754,7 +754,7 @@ func apply_camera_preferences(config: Dictionary) -> void:
 
 
 func _read_fpv_osd() -> Dictionary:
-	var readings := VehicleOsd.body_readings(_snapshot)
+	var readings := VehicleOsd.body_readings(_snapshot, PackedFloat64Array(), _fpv_osd.instrument_fields if _fpv_osd != null else [])
 	var road: Dictionary = session.environment.road.call(_snapshot[0], _snapshot[1])
 	if road.has("height_m"):
 		readings.agl_m = -_snapshot[2] - float(road.height_m)

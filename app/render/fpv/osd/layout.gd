@@ -2,7 +2,7 @@
 ## the same 30 by 16 character grid as the live OSD.
 extends RefCounted
 
-const SCHEMA := 1
+const SCHEMA := 2
 const GRID := Vector2i(30, 16)
 const DEFAULT_MARGIN := 2
 const DEFAULT_SCALE := 100
@@ -41,6 +41,14 @@ const POSITIONS := {
 	},
 }
 
+## Positions for instruments added after the original layout schema. All are opt-in.
+const OPTIONAL_POSITIONS := {
+	"heading_deg": Vector2i(1, 3), "course_deg": Vector2i(-1, 3),
+	"climb_mps": Vector2i(1, 5), "pack_current_a": Vector2i(1, 7),
+	"pack_power_w": Vector2i(-1, 9), "used_mah": Vector2i(1, 10),
+	"instant_mah_km": Vector2i(1, 12),
+}
+
 ## Each profile keeps four independent page identities. The player selects pages;
 ## firmware modes, arming events and GPS status are never inferred from page selection.
 const SCREENS := {
@@ -66,6 +74,8 @@ const SCREENS := {
 
 ## Maximum number of cells emitted by each formatter across all three unit systems.
 const WIDTHS := {
+	"heading_deg": 11, "course_deg": 11, "climb_mps": 16, "pack_current_a": 12,
+	"pack_power_w": 10, "used_mah": 13, "instant_mah_km": 15,
 	"gimbal": 28, "last_flight_s": 12,
 	"source": 10, "sim_time": 11, "local_alt_m": 11, "agl_m": 11,
 	"tas_mps": 13, "eas_mps": 13, "groundspeed_mps": 12,
@@ -73,11 +83,34 @@ const WIDTHS := {
 }
 
 const LABELS := {
+	"heading_deg": "Body heading", "course_deg": "Ground track", "climb_mps": "Vertical speed",
+	"pack_current_a": "Pack current", "pack_power_w": "Pack power", "used_mah": "Charge used",
+	"instant_mah_km": "Instantaneous charge per distance",
 	"gimbal": "Gimbal angles", "last_flight_s": "Flight summary",
 	"source": "Source", "sim_time": "Simulation time", "local_alt_m": "Local altitude",
 	"agl_m": "Height above ground", "tas_mps": "True airspeed", "eas_mps": "Equivalent airspeed",
 	"groundspeed_mps": "Ground speed", "pack_voltage_v": "Pack voltage", "throttle_ratio": "Throttle command",
 }
+
+
+static func element_ids(profile: String) -> Array:
+	return POSITIONS[profile].keys() + OPTIONAL_POSITIONS.keys()
+
+
+static func anchor_for(profile: String, id: String) -> Vector2i:
+	return POSITIONS[profile].get(id, OPTIONAL_POSITIONS.get(id))
+
+
+static func supported_version(version: Variant) -> bool:
+	return version is int and version >= 1 and version <= SCHEMA
+
+
+static func _required_version(pages: Dictionary) -> int:
+	for config: Dictionary in pages.values():
+		for id: String in config.get("items", {}):
+			if OPTIONAL_POSITIONS.has(id):
+				return 2
+	return 1
 
 
 static func page_key(profile: String, screen: int) -> String:
@@ -99,7 +132,7 @@ static func with_page(layouts: Dictionary, profile: String, screen: int, replace
 		pages[key] = replacement.duplicate(true)
 	if pages.is_empty():
 		return {}
-	return {"version": SCHEMA, "pages": pages}
+	return {"version": _required_version(pages), "pages": pages}
 
 
 static func _integer(value: Variant, low: int, high: int) -> bool:
@@ -124,7 +157,7 @@ static func valid_page(profile: String, value: Variant) -> bool:
 			or not _integer(value.get("scale", DEFAULT_SCALE), MIN_SCALE, MAX_SCALE):
 		return false
 	var items: Variant = value.get("items", {})
-	if typeof(items) != TYPE_DICTIONARY or not _known_keys(items, POSITIONS[profile].keys()):
+	if typeof(items) != TYPE_DICTIONARY or not _known_keys(items, element_ids(profile)):
 		return false
 	for item: Variant in items.values():
 		if typeof(item) != TYPE_DICTIONARY or not _known_keys(item, ["x", "y", "visible"]):
@@ -141,7 +174,7 @@ static func valid(value: Variant) -> bool:
 		return false
 	if value.is_empty():
 		return true
-	if not _known_keys(value, ["version", "pages"]) or not is_same(value.get("version"), SCHEMA):
+	if not _known_keys(value, ["version", "pages"]) or not supported_version(value.get("version")):
 		return false
 	var pages: Variant = value.get("pages")
 	if typeof(pages) != TYPE_DICTIONARY or pages.size() > POSITIONS.size() * 4:
@@ -154,7 +187,7 @@ static func valid(value: Variant) -> bool:
 			return false
 		if not problems(parts[0], parts[1].to_int(), pages[key]).is_empty():
 			return false
-	return true
+	return value.version >= _required_version(pages)
 
 
 static func visible_ids(profile: String, screen: int, config: Dictionary) -> Array:
@@ -175,7 +208,7 @@ static func visible_ids(profile: String, screen: int, config: Dictionary) -> Arr
 static func footprint(profile: String, id: String, config: Dictionary, chars: int) -> Rect2i:
 	var scale := float(config.get("scale", DEFAULT_SCALE)) / 100.0
 	var extent := Vector2i(ceili(chars * scale), ceili(scale))
-	var anchor: Vector2i = POSITIONS[profile][id]
+	var anchor := anchor_for(profile, id)
 	var item: Dictionary = config.get("items", {}).get(id, {})
 	var x := int(item.get("x", GRID.x + anchor.x - extent.x if anchor.x < 0 else anchor.x))
 	return Rect2i(Vector2i(x, int(item.get("y", anchor.y))), extent)

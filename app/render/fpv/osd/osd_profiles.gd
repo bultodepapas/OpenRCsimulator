@@ -80,6 +80,31 @@ static func _field_text(id: String, readings: Dictionary, time_s: float, units: 
 		"agl_m", "local_alt_m":
 			var pair := Units.length(value, "imperial" if units == "aviation" else units)
 			return "%s %s %s" % ["AGL" if id == "agl_m" else "LOC", _number(float(pair[0])), str(pair[1]).to_upper()]
+		"heading_deg", "course_deg":
+			var degrees := "%03d" % (roundi(value) % 360) if value >= 0.0 and value < 360.0 else "--"
+			return "%s %s DEG" % ["HDG" if id == "heading_deg" else "TRK", degrees]
+		"climb_mps":
+			var pair := Units.vertical(value, "metric" if units == "metric" else "imperial")
+			var number := _number(float(pair[0]), 1 if units == "metric" else 0)
+			if number.is_valid_float() and number.to_float() > 0.0:
+				number = "+" + number
+			return "VSI %s %s" % [number, str(pair[1]).to_upper()]
+		"pack_current_a":
+			return "CUR %s A" % _number(value, 1)
+		"pack_power_w":
+			return "PWR %s W" % _number(value)
+		"used_mah":
+			return "USED %s MAH" % _number(value if value >= 0.0 else NAN)
+		"instant_mah_km":
+			var per_unit := value
+			var unit := "KM"
+			if units == "imperial":
+				per_unit *= 1.609344
+				unit = "MI"
+			elif units == "aviation":
+				per_unit *= 1.852
+				unit = "NM"
+			return "EFF %s MAH/%s" % [_number(per_unit), unit]
 		"pack_voltage_v":
 			return "PACK %s V" % _number(value if value >= 0.0 else NAN, 1)
 		"throttle_ratio":

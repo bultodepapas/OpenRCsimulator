@@ -14213,3 +14213,21 @@ msgstr "再アーム済み"
 
 msgid "The replacement skin has no valid camera mount."
 msgstr "選択したスキンには有効なカメラマウントがありません。"
+
+msgid "Body heading"
+msgstr "機体方位"
+
+msgid "Ground track"
+msgstr "対地進行方向"
+
+msgid "Pack current"
+msgstr "バッテリー電流"
+
+msgid "Pack power"
+msgstr "バッテリー電力"
+
+msgid "Charge used"
+msgstr "消費電荷量"
+
+msgid "Instantaneous charge per distance"
+msgstr "距離あたりの瞬間消費電荷量"

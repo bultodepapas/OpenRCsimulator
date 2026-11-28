@@ -386,12 +386,22 @@ func _flight(activity: Node) -> void:
 	var accepted_telemetry: Dictionary = activity._current_telemetry()
 	var legacy_timer: String = activity.hud.timer_label.text
 	_check("quad default uses its original OSD alone", activity._fpv_osd == null)
-	activity.apply_camera_preferences({"camera_osd_profile": "ardupilot", "camera_osd_screen": 4})
+	activity.apply_camera_preferences({"camera_osd_profile": "ardupilot", "camera_osd_screen": 4,
+		"camera_osd_layouts": {version = 2, pages = {"ardupilot/4": {items = {
+			pack_current_a = {visible = true, y = 2}, used_mah = {visible = true, y = 3},
+			pack_power_w = {visible = true, y = 4}}}}}})
 	activity._process(0.0)
 	var quad_osd: Dictionary = activity._read_fpv_osd()
 	_check("shared page uses the same accepted quad telemetry and electrical bus",
 		is_same(accepted_telemetry, activity._current_telemetry()) and quad_osd.agl_m == t.altitude_agl_m
 		and quad_osd.throttle_ratio == t.collective and quad_osd.get("pack_voltage_v") == t.get("bus_voltage_v"))
+	if t.get("has_battery", false) and float(t.get("bus_voltage_v", 0.0)) > 0.0:
+		_check("quad current, terminal power and charge belong to the accepted pack",
+			quad_osd.get("pack_current_a") == t.pack_current_a and quad_osd.get("used_mah") == t.consumed_mah
+			and is_equal_approx(quad_osd.get("pack_power_w", NAN), t.pack_current_a * t.bus_voltage_v))
+	else:
+		_check("an ideal or unavailable quad bus supplies no pack instruments", not quad_osd.has("pack_current_a")
+			and not quad_osd.has("pack_power_w") and not quad_osd.has("used_mah"))
 	_check("shared quad page suppresses duplicate instruments and preserves arm, warnings and race UI",
 		activity._fpv_osd.visible and not activity.hud.timer_label.visible and not activity.hud.battery_label.visible
 		and not activity.hud.osd_slow.visible and activity.hud.arm_label.visible and activity.hud.warning_label.visible

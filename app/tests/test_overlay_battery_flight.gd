@@ -4,6 +4,11 @@
 # Run: godot --headless --path . --script res://tests/test_overlay_battery_flight.gd
 extends SceneTree
 
+const FPV_PROFILE := {camera_view = "fpv", camera_osd_profile = "openrc",
+	camera_osd_layouts = {version = 2, pages = {"openrc/1": {items = {
+		pack_current_a = {visible = true}, pack_power_w = {visible = true}, used_mah = {visible = true},
+		instant_mah_km = {visible = true}, heading_deg = {visible = true}, climb_mps = {visible = true}}}}}}
+
 var _failures := 0
 var _count := 0
 
@@ -72,6 +77,7 @@ func _live_flight() -> void:
 func _live_pack_flight() -> void:
 	var flight: Node = load("res://main.tscn").instantiate()
 	flight.user_args = PackedStringArray(["--aircraft=turbo-lumber-evolution"])
+	flight.camera_preferences = FPV_PROFILE.duplicate(true)
 	flight.overlays_enabled = true
 	flight.overlay_settings = { preset = "full", units = "metric" }
 	root.add_child(flight)
@@ -87,10 +93,32 @@ func _live_pack_flight() -> void:
 	var state: Dictionary = session.electrical_state()
 	_check("pack telemetry reaches the overlay", state.get("battery_kind") == "pack_ecm" and panel.visible and panel.detailed,
 		"%s %s %s" % [state.get("battery_kind"), panel.visible, panel.detailed])
+	var pack: Dictionary = overlays.fpv_pack_reading()
+	var fpv: Dictionary = flight._fpv_readings()
+	_check("the live FPV instruments use the same observed pack as the battery widget",
+		flight._fpv_osd != null and flight._fpv_osd.wants_pack and fpv.has("heading_deg") and fpv.has("climb_mps")
+		and pack.get("valid", false) and fpv.get("used_mah") == pack.used_mah
+		and fpv.get("pack_power_w") == pack.power_w and fpv.get("pack_current_a") == pack.current_a)
+	_check("re-reading a paused observation cannot integrate extra charge",
+		flight._fpv_readings().get("used_mah") == fpv.get("used_mah") and is_same(overlays.fpv_pack_reading(), pack))
 	_check("pack: cell rows and temperature come from the sensors", panel.values.cell_avg.visible and panel.values.cell_avg.text.ends_with(" V/cell")
 		and panel.values.cell_min.visible and panel.values.temperature.visible,
 		"%s | %s | %s" % [panel.values.cell_avg.text, panel.values.cell_min.text, panel.values.temperature.text])
 	_check("pack: no true SOC in the Full preset", not _texts(overlays).contains("SOC"))
+	var snap: Dictionary = flight._overlay_snapshot().duplicate(true)
+	var at: float = pack.time_s + 1.0
+	snap.battery.time_s = at
+	snap.telemetry.time_s = at
+	snap.telemetry.ground_speed = 2.0
+	overlays.refresh_numbers(snap, true)
+	snap.battery.time_s = at + 0.01
+	snap.telemetry.time_s = at + 0.01
+	snap.telemetry.ground_speed = 20.0
+	overlays.refresh_numbers(snap, true)
+	_check("a held electrical sample keeps the matching horizontal speed on acceleration",
+		overlays.fpv_pack_reading().time_s == at and overlays.fpv_pack_reading().get("groundspeed_mps") == 2.0)
+	overlays.refresh_numbers(snap)
+	_check("leaving the efficiency page releases its optional velocity sample", not overlays.fpv_pack_reading().has("groundspeed_mps"))
 	flight.queue_free()
 	await process_frame
 
@@ -99,6 +127,7 @@ func _live_pack_flight() -> void:
 func _live_ideal_flight() -> void:
 	var flight: Node = load("res://main.tscn").instantiate()
 	flight.user_args = PackedStringArray(["--aircraft=turbo-lumber-evolution", "--battery=ideal"])
+	flight.camera_preferences = FPV_PROFILE.duplicate(true)
 	flight.overlays_enabled = true
 	flight.overlay_settings = { preset = "full", units = "metric" }
 	root.add_child(flight)
@@ -107,6 +136,10 @@ func _live_ideal_flight() -> void:
 	var overlays: CanvasLayer = flight.get("_overlays")
 	var session: Node = flight.get("session")
 	_check("--battery=ideal flies the fixed bus", session != null and session.is_flyable() and not session.battery_is_dynamic())
+	var fpv: Dictionary = flight._fpv_readings()
+	_check("optional instruments on an ideal supply cannot expose pack telemetry", flight._fpv_osd != null
+		and flight._fpv_osd.wants_pack and not fpv.has("pack_current_a") and not fpv.has("pack_power_w")
+		and not fpv.has("used_mah") and not fpv.has("instant_mah_km"))
 	_check("ideal: O9 stays hidden", overlays != null and not overlays.frames.battery.visible)
 	flight.queue_free()
 	await process_frame
