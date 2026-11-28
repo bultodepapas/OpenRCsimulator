@@ -998,6 +998,8 @@ func start_ground_vehicle(vehicle_id: String = "") -> void:
 			candidate.departure_managed = true
 		if _has_property(candidate, "vehicle_id"):
 			candidate.vehicle_id = vehicle_id
+		if departing_home != null and _has_property(candidate, "camera_preferences"):
+			candidate.camera_preferences = DisplayPreferences.CameraSettings.normalized(display_preferences.config)
 		if _has_property(candidate, "vehicle_skin"):
 			candidate.vehicle_skin = _activity_skin(vehicle_id)
 		if _has_property(candidate, "field_path"):
@@ -1197,6 +1199,8 @@ func start_multirotor(vehicle_id: String = "") -> void:
 		candidate = script.new()
 	var error := "FPV quad activity could not be loaded"
 	if candidate != null:
+		if departing_home != null:
+			candidate.camera_preferences = DisplayPreferences.CameraSettings.normalized(display_preferences.config)
 		candidate.departure_managed = true
 		candidate.vehicle_id = vehicle_id
 		candidate.field_path = field_path
@@ -2160,7 +2164,7 @@ func open_settings(from: Control = null) -> void:
 	_automatic_window_size = get_window().size if _display_window_mode == "windowed" else _windowed_size
 	var settings := SettingsScreen.new(display_preferences, preferences.get("language", "en"))
 	if screens.is_top("pause") and is_instance_valid(flight) and flight.has_method("fpv_mount_context"):
-		settings.set_fpv_mount_context(flight.fpv_mount_context())
+		settings.set_fpv_mount_context(flight.fpv_mount_context(), flight.fpv_mount_context)
 	settings.window_close_managed = true
 	settings.presentation_changed.connect(_apply_presentation)
 	settings.calibration_reset.connect(_apply_calibration_reset)
@@ -2322,6 +2326,8 @@ func _apply_presentation(config: Dictionary) -> void:
 	# CAM-17: a Home flight takes camera changes at once (the flight ignores them on direct routes).
 	if is_instance_valid(flight) and flight.has_method("apply_camera_preferences"):
 		flight.apply_camera_preferences(config)
+	if is_instance_valid(ground_vehicle) and ground_vehicle.has_method("apply_camera_preferences"):
+		ground_vehicle.apply_camera_preferences(config)
 	if DisplayServer.get_name() == "headless":
 		return
 	var requested_vsync := DisplayServer.VSYNC_ENABLED if config.get("vsync_mode", "enabled") == "enabled" else DisplayServer.VSYNC_DISABLED

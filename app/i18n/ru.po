@@ -14807,3 +14807,117 @@ msgstr "Нос"
 
 msgid "FPV (tail)"
 msgstr "FPV (хвост)"
+
+msgid "FPV instruments"
+msgstr "Приборы FPV"
+
+msgid "Instrument screen"
+msgstr "Экран приборов"
+
+msgid "Instrument units"
+msgstr "Единицы измерения приборов"
+
+msgid "Cockpit glass"
+msgstr "Остекление кабины"
+
+msgid "Realistic"
+msgstr "Реалистичное"
+
+msgid "Cockpit"
+msgstr "Кабина"
+
+msgid "FPV (cockpit)"
+msgstr "FPV (кабина)"
+
+msgid "INAV-style"
+msgstr "В стиле INAV"
+
+msgid "ArduPilot-style"
+msgstr "В стиле ArduPilot"
+
+msgid "Aviation"
+msgstr "Авиационные"
+
+msgid "Gimbal mode"
+msgstr "Режим подвеса"
+
+msgid "Gimbal sensitivity"
+msgstr "Чувствительность подвеса"
+
+msgid "Invert gimbal axes"
+msgstr "Инверсия осей подвеса"
+
+msgid "Controller gimbal input"
+msgstr "Управление подвесом с пульта"
+
+msgid "Gimbal yaw axis"
+msgstr "Ось рыскания подвеса"
+
+msgid "Gimbal pitch axis"
+msgstr "Ось тангажа подвеса"
+
+msgid "Fixed"
+msgstr "Фиксированный"
+
+msgid "Rate"
+msgstr "Угловая скорость"
+
+msgid "Edit instrument layout"
+msgstr "Настроить расположение приборов"
+
+msgid "Glass intensity"
+msgstr "Интенсивность остекления"
+
+msgid "Airplane FPV horizontal FOV"
+msgstr "Горизонтальный угол обзора FPV самолёта"
+
+msgid "Layout preview · sample readings"
+msgstr "Предпросмотр с примерами показаний"
+
+msgid "Show element"
+msgstr "Показать элемент"
+
+msgid "Column"
+msgstr "Столбец"
+
+msgid "Row"
+msgstr "Строка"
+
+msgid "Margin %"
+msgstr "Отступ %"
+
+msgid "Text %"
+msgstr "Текст %"
+
+msgid "Reset screen"
+msgstr "Сбросить экран"
+
+msgid "Apply layout"
+msgstr "Применить раскладку"
+
+msgid "Source"
+msgstr "Источник"
+
+msgid "Simulation time"
+msgstr "Время симуляции"
+
+msgid "Local altitude"
+msgstr "Местная высота"
+
+msgid "Height above ground"
+msgstr "Высота над землёй"
+
+msgid "Equivalent airspeed"
+msgstr "Эквивалентная воздушная скорость"
+
+msgid "Pack voltage"
+msgstr "Напряжение батареи"
+
+msgid "Throttle command"
+msgstr "Команда газа"
+
+msgid "Onboard view. Right-drag to look, Backspace to recenter."
+msgstr "Вид с борта. Удерживайте правую кнопку мыши для обзора. Backspace возвращает камеру в центр."
+
+msgid "Pan left, right, up or down while held."
+msgstr "Удерживайте клавишу для поворота влево, вправо, вверх или вниз."

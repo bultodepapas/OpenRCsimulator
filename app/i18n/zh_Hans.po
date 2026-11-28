@@ -14006,3 +14006,117 @@ msgstr "机头"
 
 msgid "FPV (tail)"
 msgstr "FPV（机尾）"
+
+msgid "FPV instruments"
+msgstr "FPV 仪表"
+
+msgid "Instrument screen"
+msgstr "仪表页面"
+
+msgid "Instrument units"
+msgstr "仪表单位"
+
+msgid "Cockpit glass"
+msgstr "座舱玻璃"
+
+msgid "Realistic"
+msgstr "真实"
+
+msgid "Cockpit"
+msgstr "座舱"
+
+msgid "FPV (cockpit)"
+msgstr "FPV（座舱）"
+
+msgid "INAV-style"
+msgstr "INAV 风格"
+
+msgid "ArduPilot-style"
+msgstr "ArduPilot 风格"
+
+msgid "Aviation"
+msgstr "航空"
+
+msgid "Gimbal mode"
+msgstr "云台模式"
+
+msgid "Gimbal sensitivity"
+msgstr "云台灵敏度"
+
+msgid "Invert gimbal axes"
+msgstr "反转云台轴"
+
+msgid "Controller gimbal input"
+msgstr "遥控器云台输入"
+
+msgid "Gimbal yaw axis"
+msgstr "云台偏航轴"
+
+msgid "Gimbal pitch axis"
+msgstr "云台俯仰轴"
+
+msgid "Fixed"
+msgstr "固定"
+
+msgid "Rate"
+msgstr "角速度"
+
+msgid "Edit instrument layout"
+msgstr "编辑仪表布局"
+
+msgid "Glass intensity"
+msgstr "玻璃效果强度"
+
+msgid "Airplane FPV horizontal FOV"
+msgstr "飞机 FPV 水平视场角"
+
+msgid "Layout preview · sample readings"
+msgstr "使用示例读数预览布局"
+
+msgid "Show element"
+msgstr "显示元素"
+
+msgid "Column"
+msgstr "列"
+
+msgid "Row"
+msgstr "行"
+
+msgid "Margin %"
+msgstr "边距 %"
+
+msgid "Text %"
+msgstr "文字 %"
+
+msgid "Reset screen"
+msgstr "重置当前屏幕"
+
+msgid "Apply layout"
+msgstr "应用布局"
+
+msgid "Source"
+msgstr "来源"
+
+msgid "Simulation time"
+msgstr "模拟时间"
+
+msgid "Local altitude"
+msgstr "本地高度"
+
+msgid "Height above ground"
+msgstr "离地高度"
+
+msgid "Equivalent airspeed"
+msgstr "当量空速"
+
+msgid "Pack voltage"
+msgstr "电池电压"
+
+msgid "Throttle command"
+msgstr "油门指令"
+
+msgid "Onboard view. Right-drag to look, Backspace to recenter."
+msgstr "机载视角。按住鼠标右键拖动以环顾四周，按退格键回中。"
+
+msgid "Pan left, right, up or down while held."
+msgstr "按住以向左、右、上或下转动视角。"

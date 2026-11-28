@@ -14057,3 +14057,117 @@ msgstr "機首"
 
 msgid "FPV (tail)"
 msgstr "FPV（尾部）"
+
+msgid "FPV instruments"
+msgstr "FPV計器"
+
+msgid "Instrument screen"
+msgstr "計器画面"
+
+msgid "Instrument units"
+msgstr "計器の単位"
+
+msgid "Cockpit glass"
+msgstr "キャノピーのガラス"
+
+msgid "Realistic"
+msgstr "リアル"
+
+msgid "Cockpit"
+msgstr "コックピット"
+
+msgid "FPV (cockpit)"
+msgstr "FPV（コックピット）"
+
+msgid "INAV-style"
+msgstr "INAV風"
+
+msgid "ArduPilot-style"
+msgstr "ArduPilot風"
+
+msgid "Aviation"
+msgstr "航空用"
+
+msgid "Gimbal mode"
+msgstr "ジンバルモード"
+
+msgid "Gimbal sensitivity"
+msgstr "ジンバル感度"
+
+msgid "Invert gimbal axes"
+msgstr "ジンバル軸の反転"
+
+msgid "Controller gimbal input"
+msgstr "コントローラーでのジンバル操作"
+
+msgid "Gimbal yaw axis"
+msgstr "ジンバルのヨー軸"
+
+msgid "Gimbal pitch axis"
+msgstr "ジンバルのピッチ軸"
+
+msgid "Fixed"
+msgstr "固定"
+
+msgid "Rate"
+msgstr "角速度"
+
+msgid "Edit instrument layout"
+msgstr "計器の配置を編集"
+
+msgid "Glass intensity"
+msgstr "ガラス効果の強さ"
+
+msgid "Airplane FPV horizontal FOV"
+msgstr "機上FPVカメラの水平画角"
+
+msgid "Layout preview · sample readings"
+msgstr "サンプル値によるプレビュー"
+
+msgid "Show element"
+msgstr "項目を表示"
+
+msgid "Column"
+msgstr "列"
+
+msgid "Row"
+msgstr "行"
+
+msgid "Margin %"
+msgstr "余白 %"
+
+msgid "Text %"
+msgstr "文字サイズ %"
+
+msgid "Reset screen"
+msgstr "画面をリセット"
+
+msgid "Apply layout"
+msgstr "配置を適用"
+
+msgid "Source"
+msgstr "情報源"
+
+msgid "Simulation time"
+msgstr "シミュレーション時間"
+
+msgid "Local altitude"
+msgstr "ローカル高度"
+
+msgid "Height above ground"
+msgstr "対地高度"
+
+msgid "Equivalent airspeed"
+msgstr "等価対気速度"
+
+msgid "Pack voltage"
+msgstr "バッテリー電圧"
+
+msgid "Throttle command"
+msgstr "スロットル指令"
+
+msgid "Onboard view. Right-drag to look, Backspace to recenter."
+msgstr "機上視点。右ドラッグで見回し、Backspaceで正面に戻ります。"
+
+msgid "Pan left, right, up or down while held."
+msgstr "押し続けて左、右、上、下を見ます。"

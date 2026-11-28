@@ -38,7 +38,8 @@ var _interior: Array[MeshInstance3D] = []
 ## Uses the same aircraft/family/manifest admission as the stock front/tail mounts.
 static func cockpit(airplane: Dictionary) -> Dictionary:
 	var record: Dictionary = CABINS.get(airplane.get("visual_family", ""), {})
-	if record.is_empty() or Mounts.front(airplane).is_empty():
+	var model := airplane.get("root") as Node3D
+	if record.is_empty() or not is_instance_valid(model) or Mounts.front(airplane).is_empty() or _bindings(model, record).is_empty():
 		return {}
 	return {id = "cockpit", mount = Transform3D(Basis.IDENTITY, record.eye), hfov_deg = 90.0,
 		near_m = 0.004, look_limits_deg = Vector2(55, 25), provenance = "derived"}

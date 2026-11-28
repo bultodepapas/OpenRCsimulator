@@ -3,6 +3,13 @@
 # `camera_preferences`; direct and automation routes never read them, so captures and traces keep their pictures.
 extends RefCounted
 
+const OsdProfiles := preload("res://render/fpv/osd/osd_profiles.gd")
+const GIMBAL_MODES := ["manual", "fixed"]
+const AXIS_MODES := ["angle", "rate"]
+const AXIS_INVERSION := ["none", "yaw", "pitch", "both"]
+const GLASS_STRENGTHS := [0, 25, 50, 75, 100]
+const ONBOARD_FOVS := [65, 75, 90]
+const GLASS_MODES := ["clear", "realistic"]
 const PilotCamera := preload("res://render/pilot_camera.gd")
 
 ## The view a Home flight starts in (D1: the pilot view stays the default).
@@ -19,6 +26,18 @@ const MAGNIFIER_MODES: Array[String] = ["off", "auto", "on"]
 const DEFAULTS := {
 	"camera_view": "pilot",
 	"camera_fpv_mounts": {},
+	"camera_osd_profile": "off",
+	"camera_osd_layouts": {},
+	"camera_osd_screen": 1,
+	"camera_osd_units": "metric",
+	"camera_cockpit_glass": "clear",
+	"camera_glass_strength": 50,
+	"camera_onboard_hfov": 90,
+	"camera_gimbal_mode": "manual",
+	"camera_gimbal_axis_mode": "angle",
+	"camera_gimbal_inversion": "none",
+	"camera_gimbal_sensitivity": 1.0,
+	"camera_gimbal_devices": {},
 	"camera_fov": 50,
 	"camera_auto_zoom": true,
 	"camera_zoom_law": "constant",
@@ -34,6 +53,23 @@ const DEFAULTS := {
 ## Errors for the camera keys present in `raw` (absent keys take their defaults).
 static func errors(raw: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
+	for spec: Array in [["camera_osd_profile", OsdProfiles.PROFILES], ["camera_osd_units", OsdProfiles.UNIT_SYSTEMS],
+			["camera_cockpit_glass", GLASS_MODES], ["camera_gimbal_mode", GIMBAL_MODES],
+			["camera_gimbal_axis_mode", AXIS_MODES], ["camera_gimbal_inversion", AXIS_INVERSION]]:
+		var choice: Variant = raw.get(spec[0], DEFAULTS[spec[0]])
+		if typeof(choice) != TYPE_STRING or choice not in spec[1]:
+			out.append("Invalid %s" % spec[0])
+	for spec: Array in [["camera_glass_strength", GLASS_STRENGTHS], ["camera_onboard_hfov", ONBOARD_FOVS]]:
+		var level: Variant = raw.get(spec[0], DEFAULTS[spec[0]])
+		if typeof(level) != TYPE_INT or level not in spec[1]:
+			out.append("Invalid %s" % spec[0])
+	if not OsdProfiles.valid_layouts(raw.get("camera_osd_layouts", {})):
+		out.append("Invalid FPV instrument layout")
+	var screen: Variant = raw.get("camera_osd_screen", DEFAULTS.camera_osd_screen)
+	if typeof(screen) != TYPE_INT or screen < 1 or screen > OsdProfiles.SCREEN_COUNT:
+		out.append("Invalid FPV OSD screen")
+	if not _valid_device_axes(raw.get("camera_gimbal_devices", {})):
+		out.append("Invalid device or conflicting FPV controller axes")
 	if not _valid_saved_mounts(raw.get("camera_fpv_mounts", {})):
 		out.append("camera_fpv_mounts contains an invalid aircraft, model revision or mount")
 	if typeof(raw.get("camera_view", DEFAULTS.camera_view)) != TYPE_STRING or raw.get("camera_view", DEFAULTS.camera_view) not in VIEWS:
@@ -47,7 +83,7 @@ static func errors(raw: Dictionary) -> PackedStringArray:
 	for key: String in ["camera_auto_zoom", "camera_invert_y", "camera_horizon_bias", "camera_overhead_smoothing"]:
 		if typeof(raw.get(key, DEFAULTS[key])) != TYPE_BOOL:
 			out.append("%s must be a boolean" % key)
-	for pair: Array in [["camera_chase_distance", CHASE_DISTANCES], ["camera_sensitivity", SENSITIVITIES]]:
+	for pair: Array in [["camera_chase_distance", CHASE_DISTANCES], ["camera_sensitivity", SENSITIVITIES], ["camera_gimbal_sensitivity", SENSITIVITIES]]:
 		var value: Variant = raw.get(pair[0], DEFAULTS[pair[0]])
 		if typeof(value) not in [TYPE_FLOAT, TYPE_INT] or not (pair[1] as Array).any(func(v: float) -> bool: return is_equal_approx(v, float(value))):
 			out.append("%s must be one of the offered values" % pair[0])
@@ -59,6 +95,18 @@ static func normalized(raw: Dictionary) -> Dictionary:
 	return {
 		"camera_view": str(raw.get("camera_view", DEFAULTS.camera_view)),
 		"camera_fpv_mounts": (raw.get("camera_fpv_mounts", {}) as Dictionary).duplicate(true),
+		"camera_glass_strength": int(raw.get("camera_glass_strength", DEFAULTS.camera_glass_strength)),
+		"camera_onboard_hfov": int(raw.get("camera_onboard_hfov", DEFAULTS.camera_onboard_hfov)),
+		"camera_osd_layouts": (raw.get("camera_osd_layouts", {}) as Dictionary).duplicate(true),
+		"camera_osd_profile": str(raw.get("camera_osd_profile", DEFAULTS.camera_osd_profile)),
+		"camera_osd_screen": int(raw.get("camera_osd_screen", DEFAULTS.camera_osd_screen)),
+		"camera_osd_units": str(raw.get("camera_osd_units", DEFAULTS.camera_osd_units)),
+		"camera_cockpit_glass": str(raw.get("camera_cockpit_glass", DEFAULTS.camera_cockpit_glass)),
+		"camera_gimbal_mode": str(raw.get("camera_gimbal_mode", DEFAULTS.camera_gimbal_mode)),
+		"camera_gimbal_axis_mode": str(raw.get("camera_gimbal_axis_mode", DEFAULTS.camera_gimbal_axis_mode)),
+		"camera_gimbal_inversion": str(raw.get("camera_gimbal_inversion", DEFAULTS.camera_gimbal_inversion)),
+		"camera_gimbal_sensitivity": float(raw.get("camera_gimbal_sensitivity", DEFAULTS.camera_gimbal_sensitivity)),
+		"camera_gimbal_devices": (raw.get("camera_gimbal_devices", {}) as Dictionary).duplicate(true),
 		"camera_fov": int(raw.get("camera_fov", DEFAULTS.camera_fov)),
 		"camera_auto_zoom": bool(raw.get("camera_auto_zoom", DEFAULTS.camera_auto_zoom)),
 		"camera_zoom_law": str(raw.get("camera_zoom_law", DEFAULTS.camera_zoom_law)),
@@ -77,6 +125,24 @@ static func saved_fpv_mount(config: Dictionary, aircraft: String, revision: Stri
 	return str(entry.mount) if entry.get("revision", "") == revision and entry.has("mount") else "front"
 
 
+static func _valid_device_axes(value: Variant) -> bool:
+	if typeof(value) != TYPE_DICTIONARY:
+		return false
+	for device: Variant in value:
+		if typeof(device) != TYPE_STRING or device.is_empty():
+			return false
+		var entry: Variant = value[device]
+		if typeof(entry) != TYPE_DICTIONARY or entry.size() != 2:
+			return false
+		for joint: String in ["yaw", "pitch"]:
+			var axis: Variant = entry.get(joint)
+			if typeof(axis) != TYPE_INT or axis < -1 or axis >= 10:
+				return false
+		if entry.yaw >= 0 and entry.yaw == entry.pitch:
+			return false
+	return true
+
+
 static func _valid_saved_mounts(value: Variant) -> bool:
 	if typeof(value) != TYPE_DICTIONARY:
 		return false
@@ -84,7 +150,7 @@ static func _valid_saved_mounts(value: Variant) -> bool:
 		if typeof(aircraft) != TYPE_STRING or aircraft.is_empty():
 			return false
 		var entry: Variant = value[aircraft]
-		if typeof(entry) != TYPE_DICTIONARY or entry.size() != 2 or entry.get("mount") not in ["front", "tail"]:
+		if typeof(entry) != TYPE_DICTIONARY or entry.size() != 2 or entry.get("mount") not in ["front", "cockpit", "tail"]:
 			return false
 		var revision: Variant = entry.get("revision")
 		if typeof(revision) != TYPE_STRING or revision.length() != 64:
@@ -114,6 +180,14 @@ static func apply_changes(rig: RefCounted, before: Dictionary, after: Dictionary
 	if not is_equal_approx(config.camera_chase_distance, old.camera_chase_distance):
 		rig.chase.zoom = config.camera_chase_distance
 	apply_live(rig, config)
+
+
+static func apply_gimbal(rig: RefCounted, preferences: Dictionary) -> void:
+	var inversion: String = preferences.get("camera_gimbal_inversion", DEFAULTS.camera_gimbal_inversion)
+	rig.set_fpv_gimbal_controls(preferences.get("camera_gimbal_mode", DEFAULTS.camera_gimbal_mode),
+		preferences.get("camera_gimbal_axis_mode", DEFAULTS.camera_gimbal_axis_mode),
+		preferences.get("camera_gimbal_sensitivity", DEFAULTS.camera_gimbal_sensitivity),
+		inversion in ["yaw", "both"], inversion in ["pitch", "both"])
 
 
 static func apply_live(rig: RefCounted, config: Dictionary) -> void:

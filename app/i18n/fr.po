@@ -14978,3 +14978,117 @@ msgstr "Nez"
 
 msgid "FPV (tail)"
 msgstr "FPV (queue)"
+
+msgid "FPV instruments"
+msgstr "Instruments FPV"
+
+msgid "Instrument screen"
+msgstr "Écran des instruments"
+
+msgid "Instrument units"
+msgstr "Unités des instruments"
+
+msgid "Cockpit glass"
+msgstr "Verrière du cockpit"
+
+msgid "Realistic"
+msgstr "Réaliste"
+
+msgid "Cockpit"
+msgstr "Cockpit"
+
+msgid "FPV (cockpit)"
+msgstr "FPV (cockpit)"
+
+msgid "INAV-style"
+msgstr "Style INAV"
+
+msgid "ArduPilot-style"
+msgstr "Style ArduPilot"
+
+msgid "Aviation"
+msgstr "Aviation"
+
+msgid "Gimbal mode"
+msgstr "Mode de la nacelle"
+
+msgid "Gimbal sensitivity"
+msgstr "Sensibilité de la nacelle"
+
+msgid "Invert gimbal axes"
+msgstr "Inverser les axes de la nacelle"
+
+msgid "Controller gimbal input"
+msgstr "Commande de nacelle à la manette"
+
+msgid "Gimbal yaw axis"
+msgstr "Axe de lacet de la nacelle"
+
+msgid "Gimbal pitch axis"
+msgstr "Axe de tangage de la nacelle"
+
+msgid "Fixed"
+msgstr "Fixe"
+
+msgid "Rate"
+msgstr "Vitesse angulaire"
+
+msgid "Edit instrument layout"
+msgstr "Modifier la disposition des instruments"
+
+msgid "Glass intensity"
+msgstr "Intensité de la verrière"
+
+msgid "Airplane FPV horizontal FOV"
+msgstr "Champ horizontal de la caméra FPV de l’avion"
+
+msgid "Layout preview · sample readings"
+msgstr "Aperçu avec des valeurs d’exemple"
+
+msgid "Show element"
+msgstr "Afficher l’élément"
+
+msgid "Column"
+msgstr "Colonne"
+
+msgid "Row"
+msgstr "Ligne"
+
+msgid "Margin %"
+msgstr "Marge %"
+
+msgid "Text %"
+msgstr "Texte %"
+
+msgid "Reset screen"
+msgstr "Réinitialiser l’écran"
+
+msgid "Apply layout"
+msgstr "Appliquer la disposition"
+
+msgid "Source"
+msgstr "Source"
+
+msgid "Simulation time"
+msgstr "Temps de simulation"
+
+msgid "Local altitude"
+msgstr "Altitude locale"
+
+msgid "Height above ground"
+msgstr "Hauteur au-dessus du sol"
+
+msgid "Equivalent airspeed"
+msgstr "Vitesse équivalente"
+
+msgid "Pack voltage"
+msgstr "Tension de batterie"
+
+msgid "Throttle command"
+msgstr "Commande des gaz"
+
+msgid "Onboard view. Right-drag to look, Backspace to recenter."
+msgstr "Vue embarquée. Glissez avec le bouton droit pour regarder, puis recentrez avec Retour arrière."
+
+msgid "Pan left, right, up or down while held."
+msgstr "Maintenez la touche pour regarder à gauche, à droite, en haut ou en bas."

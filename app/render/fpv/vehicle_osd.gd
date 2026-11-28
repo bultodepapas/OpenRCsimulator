@@ -16,14 +16,15 @@ static func configure(current: Control, parent: Node, preferences: Dictionary, s
 		return null
 	var screen: int = preferences.get("camera_osd_screen", 1)
 	var units: String = preferences.get("camera_osd_units", "metric")
-	if parent == null or not FlightOsd.Profiles.valid_config(profile, screen, units):
+	var layouts: Variant = preferences.get("camera_osd_layouts", {})
+	if parent == null or not FlightOsd.Profiles.valid_config(profile, screen, units) or not FlightOsd.Profiles.valid_layouts(layouts):
 		return current
 	var osd := current as FlightOsd
 	if osd == null:
 		osd = FlightOsd.new()
 		parent.add_child(osd)
 		parent.move_child(osd, 0)
-	osd.configure(profile, screen, units)
+	osd.configure(profile, screen, units, layouts)
 	if osd._reader != source:
 		osd.set_source(source)
 	return osd

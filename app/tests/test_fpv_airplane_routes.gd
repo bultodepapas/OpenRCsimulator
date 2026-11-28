@@ -64,7 +64,13 @@ func _fly(id: String, home: bool) -> void:
 	var context := flight.fpv_mount_context()
 	var has_tail := id in ["gp-extra-300s-60", "p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution"]
 	_check(context.mounts.has("tail") == has_tail, id, "only airplanes with an admitted fixed fin offer the tail")
+	_check(context.mounts.has("cockpit") == has_tail, id, "only prepared interiors offer the cockpit")
 	if has_tail:
+		_check(flight.select_fpv_mount("cockpit"), id, "choose the admitted eye station")
+		flight._render_pose(flight._pose_of(sim.state), flight.session.surfaces(), 0.0)
+		var cockpit: Transform3D = body.global_transform.affine_inverse() * camera.global_transform
+		_check(flight._cockpit_active and (cockpit.origin - local_lens.origin).length() > 0.15
+			and flight._rig.can_drag_fpv(), id, "inside view has a distinct steerable eye point")
 		flight.apply_camera_preferences({"camera_view": "fpv", "camera_fpv_mounts": {id: {"mount": "tail", "revision": context.revision}}})
 		flight._render_pose(flight._pose_of(sim.state), flight.session.surfaces(), 0.0)
 		var tail := body.global_transform.affine_inverse() * camera.global_transform

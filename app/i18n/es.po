@@ -13596,3 +13596,117 @@ msgstr "Nariz"
 
 msgid "FPV (tail)"
 msgstr "FPV (cola)"
+
+msgid "FPV instruments"
+msgstr "Instrumentos FPV"
+
+msgid "Instrument screen"
+msgstr "Pantalla de instrumentos"
+
+msgid "Instrument units"
+msgstr "Unidades de los instrumentos"
+
+msgid "Cockpit glass"
+msgstr "Cristal de cabina"
+
+msgid "Realistic"
+msgstr "Realista"
+
+msgid "Cockpit"
+msgstr "Cabina"
+
+msgid "FPV (cockpit)"
+msgstr "FPV (cabina)"
+
+msgid "INAV-style"
+msgstr "Estilo INAV"
+
+msgid "ArduPilot-style"
+msgstr "Estilo ArduPilot"
+
+msgid "Aviation"
+msgstr "Aviación"
+
+msgid "Gimbal mode"
+msgstr "Modo del gimbal"
+
+msgid "Gimbal sensitivity"
+msgstr "Sensibilidad del gimbal"
+
+msgid "Invert gimbal axes"
+msgstr "Invertir ejes del gimbal"
+
+msgid "Controller gimbal input"
+msgstr "Control del gimbal con el mando"
+
+msgid "Gimbal yaw axis"
+msgstr "Eje de guiñada del gimbal"
+
+msgid "Gimbal pitch axis"
+msgstr "Eje de cabeceo del gimbal"
+
+msgid "Fixed"
+msgstr "Fijo"
+
+msgid "Rate"
+msgstr "Velocidad angular"
+
+msgid "Edit instrument layout"
+msgstr "Editar la disposición de instrumentos"
+
+msgid "Glass intensity"
+msgstr "Intensidad del cristal"
+
+msgid "Airplane FPV horizontal FOV"
+msgstr "Campo visual horizontal del avión en FPV"
+
+msgid "Layout preview · sample readings"
+msgstr "Vista previa con lecturas de ejemplo"
+
+msgid "Show element"
+msgstr "Mostrar elemento"
+
+msgid "Column"
+msgstr "Columna"
+
+msgid "Row"
+msgstr "Fila"
+
+msgid "Margin %"
+msgstr "Margen %"
+
+msgid "Text %"
+msgstr "Texto %"
+
+msgid "Reset screen"
+msgstr "Restablecer pantalla"
+
+msgid "Apply layout"
+msgstr "Aplicar disposición"
+
+msgid "Source"
+msgstr "Fuente"
+
+msgid "Simulation time"
+msgstr "Tiempo de simulación"
+
+msgid "Local altitude"
+msgstr "Altitud local"
+
+msgid "Height above ground"
+msgstr "Altura sobre el terreno"
+
+msgid "Equivalent airspeed"
+msgstr "Velocidad aérea equivalente"
+
+msgid "Pack voltage"
+msgstr "Voltaje de la batería"
+
+msgid "Throttle command"
+msgstr "Mando de acelerador"
+
+msgid "Onboard view. Right-drag to look, Backspace to recenter."
+msgstr "Vista a bordo. Arrastra con el botón derecho para mirar y pulsa Retroceso para centrar."
+
+msgid "Pan left, right, up or down while held."
+msgstr "Mantén pulsado para mirar a izquierda, derecha, arriba o abajo."

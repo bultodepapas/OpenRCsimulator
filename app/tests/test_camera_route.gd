@@ -154,10 +154,13 @@ func _run() -> void:
 func _fpv_tape() -> void:
 	var baseline := []
 	var optical_baseline := []
-	for path: String in ["pilot", "gdscript_reference", "godot_transform_ops"]:
+	for path: String in ["pilot", "gdscript_reference", "godot_transform_ops", "native_gdextension"]:
 		var flight := TestFlight.new()
 		flight.options = {"view": "pilot" if path == "pilot" else "fpv", "physics-backend": "gdscript_reference",
 			"soundscape": "off", "crash-effects": "off", "smoke": "off"}
+		if path != "pilot":
+			flight.options["fpv-optics"] = path
+			flight.options["fpv-osd"] = "inav"
 		root.add_child(flight)
 		var rig: RefCounted = flight._rig
 		if not is_instance_valid(flight.session) or rig == null:
@@ -171,7 +174,7 @@ func _fpv_tape() -> void:
 		if path != "pilot":
 			check("FPV starts at the actual tick-zero nose", rig.view == "fpv" and sim.tick == 0
 				and (flight._airplane.root.transform.affine_inverse() * flight._camera.transform.origin).z < -0.44)
-			rig.use_engine_transform = path == "godot_transform_ops"
+			check("explicit OSD has a simulation source", flight._fpv_osd != null and is_finite(float(flight._fpv_readings().tas_mps)))
 		var matched := true
 		var poses_match := true
 		var aim: Array[Vector3] = []
@@ -219,12 +222,19 @@ func _fpv_tape() -> void:
 				aim[22].is_equal_approx(aim[15]) and aim[31].is_equal_approx(aim[15]))
 			check("Backspace slews the live lens back to the neutral body-frame pose",
 				aim[32].x < aim[31].x and aim[47].is_equal_approx(Vector3.FORWARD))
-			check("FPV reports the exercised optics path " + path, rig.evidence().fpv_optics_backend == path)
+			var optics: Dictionary = rig.evidence()
+			if path == "native_gdextension":
+				var native: Dictionary = optics.fpv_native
+				check("requested native optics report the exercised binding or the specific fallback",
+					(optics.fpv_optics_backend == path and native.native_calls > 0 and native.binary_sha256.length() == 64)
+					or (optics.fpv_optics_backend == "gdscript_reference" and native.native_calls == 0 and not native.fallback_reason.is_empty()))
+			else:
+				check("FPV reports the exercised optics path " + path, optics.fpv_optics_backend == path)
 			_key(flight, KEY_1)
 			_key(flight, KEY_3)
 			check("3 returns to the installed nose view", rig.view == "fpv")
-		if path == "godot_transform_ops":
-			check("engine transforms and reference optical poses match throughout the gimbal tape", poses_match)
+		if path in ["godot_transform_ops", "native_gdextension"]:
+			check(path + " and reference optical poses match throughout the gimbal tape", poses_match)
 		flight.free()
 		await process_frame
 

@@ -27,6 +27,11 @@ const Slipstream := preload("res://physics/slipstream.gd")
 const SmokeAssignment := preload("res://ui/smoke_aux_assignment.gd")
 const PilotCamera := preload("res://render/pilot_camera.gd")
 const CameraRig := preload("res://render/camera/camera_rig.gd")
+const FpvControllerAxes := preload("res://input/fpv_controller_axes.gd")
+const FPV_KEYS := {KEY_KP_4: Vector2.LEFT, KEY_KP_6: Vector2.RIGHT,
+	KEY_KP_8: Vector2(0.0, 1.0), KEY_KP_2: Vector2(0.0, -1.0)}
+const VehicleOsd := preload("res://render/fpv/vehicle_osd.gd")
+const FpvCockpit := preload("res://render/camera/fpv_cockpit.gd")
 const FpvStockMounts := preload("res://render/camera/fpv_stock_mounts.gd")
 const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const Magnifier := preload("res://render/camera/magnifier.gd")
@@ -406,6 +411,18 @@ var _camera_obstacles: Dictionary = {}
 var _rc_track: Dictionary = {}
 ## The view a flight starts in: --view=<pilot|chase|flyby|orbit|closeup|fpv>, or closeup with --inspect.
 var _initial_view := "pilot"
+var _cockpit := FpvCockpit.new()
+var _cockpit_active := false
+var _cockpit_glass := "clear"
+var _glass_strength := 50
+var _onboard_hfov := 90
+var _fpv_osd: Control
+var _fpv_keys: Dictionary = {}
+var _gimbal_preferences: Dictionary = {}
+var _gimbal_axes := FpvControllerAxes.new()
+var _gimbal_device := ""
+var _fpv_sample_tick := -1
+var _fpv_sample: Dictionary = {}
 var _fpv_mounts: Dictionary = {}
 var _fpv_mount_id := ""
 var _fpv_model_revision := ""
@@ -1046,10 +1063,33 @@ func _prepare_flight() -> void:
 		return
 	_rig.fpv_look_active_changed.connect(_set_fpv_tick_observer)
 	_refresh_fpv_mount()
+	var optics := str(args.get("fpv-optics", "godot_transform_ops"))
+	var experimental: Variant = args.get("experimental-fpv-macos", false)
+	var optics_ok := _rig.set_fpv_optics_backend(optics, experimental in [true, "true"])
+	var presentation := CameraSettings.normalized(camera_preferences)
+	for option: String in ["fpv-osd", "fpv-screen", "fpv-units", "fpv-glass"]:
+		if not args.has(option):
+			continue
+		match option:
+			"fpv-osd": presentation.camera_osd_profile = args[option]
+			"fpv-screen":
+				var screen := str(args[option])
+				presentation.camera_osd_screen = int(screen) if screen in ["1", "2", "3", "4"] else 0
+			"fpv-units": presentation.camera_osd_units = args[option]
+			"fpv-glass": presentation.camera_cockpit_glass = args[option]
+	var presentation_errors := CameraSettings.errors(presentation)
+	if experimental not in [true, false, "true", "false"]:
+		presentation_errors.append("--experimental-fpv-macos requires true or false")
 	var refused_mount := args.has("fpv-mount") and not select_fpv_mount(str(args["fpv-mount"]))
-	if refused_mount or (not _rig.set_view(_initial_view) and _initial_view == "fpv"):
-		startup_error = "Unavailable FPV mount '%s' for %s." % [args["fpv-mount"], aircraft_id] if refused_mount \
-			else "No FPV mount is available for this aircraft, visual and field."
+	if not presentation_errors.is_empty() or not optics_ok or refused_mount or (not _rig.set_view(_initial_view) and _initial_view == "fpv"):
+		if not presentation_errors.is_empty():
+			startup_error = ", ".join(presentation_errors)
+		elif not optics_ok:
+			startup_error = "Unknown FPV optics backend: " + optics
+		elif refused_mount:
+			startup_error = "Unavailable FPV mount '%s' for %s." % [args["fpv-mount"], aircraft_id]
+		else:
+			startup_error = "No FPV mount is available for this aircraft, visual and field."
 		printerr(startup_error)
 		session.free()
 		session = null
@@ -1060,6 +1100,7 @@ func _prepare_flight() -> void:
 		return
 	if not camera_preferences.is_empty():
 		CameraSettings.apply_at_start(_rig, camera_preferences)
+	_apply_fpv_presentation(presentation)
 	if session.aircraft.get("ok", false) and session.aircraft.model.propulsion.get("glow", {}).is_empty() and startup_checkpoint.is_valid():
 		_sync_shadow_preference()
 		_bind_aircraft_shadow()
@@ -1552,6 +1593,7 @@ func _process(delta: float) -> void:
 	# Godot runs the frame's outstanding physics callbacks before _process. Only
 	# the next committed tick may begin moving towards input received this frame.
 	if _fpv_input_available():
+		_poll_fpv_controller()
 		_rig.seal_fpv_input_after(sim.tick)
 	if _wheel_brake_key_held and (sim.paused or not session.crash.is_empty() or not session.wheel_brake_available()
 		or not Input.is_physical_key_pressed(KEY_B)):
@@ -1635,6 +1677,11 @@ func _process(delta: float) -> void:
 		if _overlays.tick(dt):
 			_overlays.refresh_numbers(_overlay_snapshot())
 		_overlays.refresh_sticks(OverlayManager.sticks(session) if not _scripted and _visual_pose.is_empty() else {})
+	if _fpv_osd != null:
+		_fpv_osd.present(_rig.view == "fpv" and _failure_overlays_visible and not crash_camera_active
+			and session.crash.is_empty(), sim.tick, sim.time())
+	if crash_camera_active:
+		_leave_cockpit()
 
 
 ## Read only the accepted installation after startup or F5. Absolute scaling also
@@ -1669,7 +1716,7 @@ func _refresh_fpv_mount() -> void:
 	if _airplane.get("aircraft_id", "") == aircraft_id and session.aircraft.get("ok", false) and workshop_trial.is_empty() \
 			and donor_visual.is_empty() and _electric_demo.is_empty() and _experimental_aircraft_path.is_empty() \
 			and not _scripted and _visual_pose.is_empty() and not _rig.fixed_pilot_eye and is_nan(_look.x):
-		for mount: Dictionary in [FpvStockMounts.front(_airplane), FpvStockMounts.tail(_airplane)]:
+		for mount: Dictionary in [FpvStockMounts.front(_airplane), FpvCockpit.cockpit(_airplane), FpvStockMounts.tail(_airplane)]:
 			if not mount.is_empty():
 				_fpv_mounts[mount.id] = mount
 		if not _fpv_mounts.is_empty():
@@ -1683,6 +1730,7 @@ func _refresh_fpv_mount() -> void:
 
 
 func _clear_fpv_installation() -> void:
+	_leave_cockpit()
 	_fpv_mounts.clear()
 	_fpv_mount_id = ""
 	_fpv_model_revision = ""
@@ -1691,15 +1739,38 @@ func _clear_fpv_installation() -> void:
 
 ## The Settings screen receives only the admitted IDs and installation identity.
 func fpv_mount_context() -> Dictionary:
-	return {aircraft = aircraft_id, revision = _fpv_model_revision,
-		mounts = _fpv_mounts.keys(), selected = _fpv_mount_id}
+	var radio: RefCounted = session.radio
+	var available: Array = FpvControllerAxes.available(radio, controller_capabilities()) if radio.connected else []
+	var steerable := false
+	for mount: Dictionary in _fpv_mounts.values():
+		if mount.look_limits_deg != Vector2.ZERO:
+			steerable = true
+			break
+	return {aircraft = aircraft_id, revision = _fpv_model_revision, mounts = _fpv_mounts.keys(),
+		selected = _fpv_mount_id, steerable = steerable, axes = available,
+		device = radio.device_key if radio.connected else ""}
 
 
 func select_fpv_mount(id: String) -> bool:
 	var mount: Dictionary = _fpv_mounts.get(id, {})
-	if mount.is_empty() or not _rig.set_fpv_mount(mount.mount, mount.hfov_deg, mount.near_m, mount.look_limits_deg):
+	if mount.is_empty():
 		return false
+	var entered := false
+	if id == "cockpit":
+		if FpvCockpit.cockpit(_airplane).is_empty():
+			return false
+		if _rig.view == "fpv" and not _cockpit_active:
+			entered = _cockpit.enter(_airplane, _camera, _cockpit_glass, _glass_strength / 100.0)
+			if not entered:
+				return false
+	if not _rig.set_fpv_mount(mount.mount, minf(mount.hfov_deg, _onboard_hfov), mount.near_m, mount.look_limits_deg):
+		if entered:
+			_cockpit.leave()
+		return false
+	_cockpit_active = _cockpit_active or entered
 	_fpv_mount_id = id
+	_apply_gimbal_controls()
+	_sync_cockpit()
 	return true
 
 
@@ -1709,9 +1780,11 @@ func _set_fpv_tick_observer(active: bool) -> void:
 	var paused: Signal = session.sim.paused_changed
 	var observe := _on_fpv_tick.unbind(4)
 	if active:
+		_bind_fpv_controller()
 		stepped.connect(observe)
 		paused.connect(_on_fpv_pause)
 	else:
+		_fpv_keys.clear()
 		stepped.disconnect(observe)
 		paused.disconnect(_on_fpv_pause)
 		CameraRig.hold_cursor(false)
@@ -1723,6 +1796,9 @@ func _on_fpv_tick(tick: int, time_s: float) -> void:
 
 func _on_fpv_pause(paused: bool) -> void:
 	if paused:
+		_fpv_keys.clear()
+		_gimbal_axes.clear()
+		_gimbal_device = ""
 		_rig.hold_fpv_gimbal()
 		CameraRig.hold_cursor(false)
 
@@ -2306,6 +2382,9 @@ func _input(event: InputEvent) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		_fpv_keys.clear()
+		_gimbal_axes.clear()
+		_gimbal_device = ""
 		if _rig != null and _rig.can_drag_fpv():
 			_rig.hold_fpv_gimbal()
 			CameraRig.hold_cursor(false)
@@ -2548,6 +2627,85 @@ func apply_camera_preferences(config: Dictionary) -> void:
 		select_fpv_mount(after)
 	CameraSettings.apply_changes(_rig, camera_preferences, config)
 	camera_preferences = CameraSettings.normalized(config)
+	_apply_fpv_presentation(camera_preferences)
+
+
+func _apply_fpv_presentation(config: Dictionary) -> void:
+	_gimbal_preferences = config
+	_apply_gimbal_controls()
+	_bind_fpv_controller()
+	if _onboard_hfov != config.camera_onboard_hfov:
+		_onboard_hfov = config.camera_onboard_hfov
+		select_fpv_mount(_fpv_mount_id)
+	if _cockpit_glass != config.camera_cockpit_glass or _glass_strength != config.camera_glass_strength:
+		_leave_cockpit()
+		_cockpit_glass = config.camera_cockpit_glass
+		_glass_strength = config.camera_glass_strength
+	_sync_cockpit()
+	var layer: Node = _hud
+	while layer != null and not layer is CanvasLayer:
+		layer = layer.get_parent()
+	if layer != null:
+		_fpv_osd = VehicleOsd.configure(_fpv_osd, layer, config, _fpv_readings)
+	_fpv_sample_tick = -1
+	_fpv_sample.clear()
+
+
+func _apply_gimbal_controls() -> void:
+	if _gimbal_preferences.is_empty():
+		return
+	CameraSettings.apply_gimbal(_rig, _gimbal_preferences)
+
+
+func _bind_fpv_controller() -> void:
+	if not _gimbal_device.is_empty():
+		_rig.release_fpv_axes(_gimbal_device)
+	_gimbal_axes.clear()
+	_gimbal_device = ""
+	if session == null or not session.radio.connected or _gimbal_preferences.is_empty():
+		return
+	var device: String = session.radio.device_key
+	var mapping: Dictionary = _gimbal_preferences.camera_gimbal_devices.get(device, {})
+	if not mapping.is_empty():
+		_gimbal_axes.bind(session.radio, controller_capabilities(), mapping)
+	_gimbal_device = device
+
+
+func _poll_fpv_controller() -> void:
+	if _gimbal_preferences.get("camera_gimbal_devices", {}).is_empty() and _gimbal_device.is_empty():
+		return
+	var device: String = session.radio.device_key if session.radio.connected else ""
+	if device != _gimbal_device:
+		_bind_fpv_controller()
+	if device.is_empty() or not _gimbal_preferences.get("camera_gimbal_devices", {}).has(device):
+		return
+	var sample := _gimbal_axes.poll(session.radio)
+	if sample.active and sample.changed:
+		_rig.submit_fpv_axes(sample.axes, device, "", sample.mask)
+	elif not sample.active:
+		_rig.release_fpv_axes(device)
+
+
+func _sync_cockpit() -> void:
+	var inside: bool = _rig.view == "fpv" and _fpv_mount_id == "cockpit" and session != null and session.crash.is_empty()
+	if inside and not _cockpit_active:
+		_cockpit_active = _cockpit.enter(_airplane, _camera, _cockpit_glass, _glass_strength / 100.0)
+		if not _cockpit_active:
+			select_fpv_mount("front")
+	elif not inside and _cockpit_active:
+		_leave_cockpit()
+
+
+func _leave_cockpit() -> void:
+	if _cockpit_active:
+		_cockpit.leave()
+		_cockpit_active = false
+
+
+func _fpv_readings() -> Dictionary:
+	if _fpv_sample_tick != session.sim.tick:
+		_overlay_snapshot()
+	return _fpv_sample
 
 
 func _fpv_input_available() -> bool:
@@ -2563,6 +2721,20 @@ func _reset_camera_input() -> void:
 func _camera_input(event: InputEvent) -> bool:
 	if _rig == null:
 		return false
+	if event is InputEventKey and FPV_KEYS.has(event.physical_keycode) and _fpv_input_available():
+		if not event.echo:
+			if not event.pressed and not _fpv_keys.has(event.physical_keycode):
+				return false
+			if event.pressed:
+				_fpv_keys[event.physical_keycode] = FPV_KEYS[event.physical_keycode]
+			else:
+				_fpv_keys.erase(event.physical_keycode)
+			var axes := Vector2.ZERO
+			for direction: Vector2 in _fpv_keys.values():
+				axes += direction
+			_rig.submit_fpv_axes(axes, "keyboard", "rate")
+		get_viewport().set_input_as_handled()
+		return true
 	if event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var notches: float = event.factor if event.factor > 0.0 else 1.0
 		_rig.zoom(notches if event.button_index == MOUSE_BUTTON_WHEEL_UP else -notches)
@@ -2601,6 +2773,12 @@ func _overlay_snapshot() -> Dictionary:
 	var forward: Vector3 = -_camera.global_transform.basis.z
 	var view_heading: float = OverlayManager.Telemetry.heading_of_render_forward(forward.x, forward.z)
 	var snap := OverlayManager.snapshot(session, field.pilot, _extent.x, not _experimental_aircraft_path.is_empty(), view_heading)
+	if _fpv_osd != null and _rig.view == "fpv":
+		var t: Dictionary = snap.get("telemetry", {})
+		_fpv_sample = {tas_mps = t.get("airspeed"), groundspeed_mps = t.get("ground_speed"),
+			local_alt_m = t.get("height_datum"), agl_m = t.get("height_agl"), throttle_ratio = t.get("throttle"),
+			pack_voltage_v = snap.get("battery", {}).get("bus_voltage_v")}
+		_fpv_sample_tick = session.sim.tick
 	if snap.has("control_guide"):
 		snap.control_guide.capabilities = controller_capabilities()
 		snap.control_guide.equipment_state = {
@@ -3251,6 +3429,7 @@ func _on_accident_purchase_package_requested(package_id: String) -> void:
 
 
 func _exit_tree() -> void:
+	_leave_cockpit()
 	if _frametimes_active and _frametime_samples != null:
 		_frametime_samples.abort("flight closed before collection completed")
 		var interrupted: Dictionary = _frametime_samples.report()
@@ -3301,11 +3480,17 @@ func close_recorders() -> void:
 
 ## One file never mixes two flights.
 func _on_resetting() -> void:
+	_fpv_keys.clear()
+	_bind_fpv_controller()
 	_history_crash_camera_active = false # rig.reset() below already invalidates this flight's history.
 	if _lens != null:
 		_lens.reset()
 	if _overlays != null:
 		_overlays.reset_flight()
+	if _fpv_osd != null:
+		_fpv_sample_tick = -1
+		_fpv_sample.clear()
+		_fpv_osd.set_source(_fpv_readings)
 	_queue_companion_transition()
 	_aircraft_lights.reset()
 	if is_instance_valid(_rgb_lighting):
@@ -3576,6 +3761,8 @@ func _view_name() -> String:
 		return "fixed inspection"
 	if _rig.view == "fpv" and _fpv_mount_id == "tail":
 		return tr("FPV (tail)")
+	if _rig.view == "fpv" and _fpv_mount_id == "cockpit":
+		return tr("FPV (cockpit)")
 	return _rig.view_name()
 
 
@@ -3810,6 +3997,7 @@ func _update_aircraft_shadow(pose: Dictionary, snapshot_lighting: bool) -> Vecto
 
 func _render_pose(pose: Dictionary, c: Dictionary, prop_angle: float, defer_camera_cut := false) -> void:
 	_last_render_pose = pose
+	_sync_cockpit()
 	_airplane.root.transform = Frames.root_transform(pose.basis, pose.pos, _cg_model)
 	# root_transform replaces the basis each frame; restore the presentation-only uniform scale.
 	_airplane.root.scale = Vector3.ONE * float(workshop_trial.get("scale", 1.0))

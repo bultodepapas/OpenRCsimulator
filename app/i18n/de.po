@@ -14951,3 +14951,117 @@ msgstr "Nase"
 
 msgid "FPV (tail)"
 msgstr "FPV (Heck)"
+
+msgid "FPV instruments"
+msgstr "FPV-Instrumente"
+
+msgid "Instrument screen"
+msgstr "Instrumentenseite"
+
+msgid "Instrument units"
+msgstr "Instrumenteneinheiten"
+
+msgid "Cockpit glass"
+msgstr "Cockpitverglasung"
+
+msgid "Realistic"
+msgstr "Realistisch"
+
+msgid "Cockpit"
+msgstr "Cockpit"
+
+msgid "FPV (cockpit)"
+msgstr "FPV (Cockpit)"
+
+msgid "INAV-style"
+msgstr "INAV-Stil"
+
+msgid "ArduPilot-style"
+msgstr "ArduPilot-Stil"
+
+msgid "Aviation"
+msgstr "Luftfahrt"
+
+msgid "Gimbal mode"
+msgstr "Gimbal-Modus"
+
+msgid "Gimbal sensitivity"
+msgstr "Gimbal-Empfindlichkeit"
+
+msgid "Invert gimbal axes"
+msgstr "Gimbal-Achsen umkehren"
+
+msgid "Controller gimbal input"
+msgstr "Gimbal-Steuerung am Controller"
+
+msgid "Gimbal yaw axis"
+msgstr "Gimbal-Gierachse"
+
+msgid "Gimbal pitch axis"
+msgstr "Gimbal-Nickachse"
+
+msgid "Fixed"
+msgstr "Starr"
+
+msgid "Rate"
+msgstr "Winkelgeschwindigkeit"
+
+msgid "Edit instrument layout"
+msgstr "Instrumentenlayout bearbeiten"
+
+msgid "Glass intensity"
+msgstr "Glasintensität"
+
+msgid "Airplane FPV horizontal FOV"
+msgstr "Horizontales FPV-Sichtfeld des Flugzeugs"
+
+msgid "Layout preview · sample readings"
+msgstr "Layoutvorschau mit Beispieldaten"
+
+msgid "Show element"
+msgstr "Element anzeigen"
+
+msgid "Column"
+msgstr "Spalte"
+
+msgid "Row"
+msgstr "Zeile"
+
+msgid "Margin %"
+msgstr "Rand %"
+
+msgid "Text %"
+msgstr "Text %"
+
+msgid "Reset screen"
+msgstr "Seite zurücksetzen"
+
+msgid "Apply layout"
+msgstr "Layout anwenden"
+
+msgid "Source"
+msgstr "Quelle"
+
+msgid "Simulation time"
+msgstr "Simulationszeit"
+
+msgid "Local altitude"
+msgstr "Lokale Höhe"
+
+msgid "Height above ground"
+msgstr "Höhe über Grund"
+
+msgid "Equivalent airspeed"
+msgstr "Äquivalente Fluggeschwindigkeit"
+
+msgid "Pack voltage"
+msgstr "Akkuspannung"
+
+msgid "Throttle command"
+msgstr "Gasvorgabe"
+
+msgid "Onboard view. Right-drag to look, Backspace to recenter."
+msgstr "Bordansicht. Mit der rechten Maustaste ziehen, mit Rücktaste zentrieren."
+
+msgid "Pan left, right, up or down while held."
+msgstr "Gedrückt halten, um nach links, rechts, oben oder unten zu schauen."

@@ -14845,3 +14845,117 @@ msgstr "Nariz"
 
 msgid "FPV (tail)"
 msgstr "FPV (cauda)"
+
+msgid "FPV instruments"
+msgstr "Instrumentos FPV"
+
+msgid "Instrument screen"
+msgstr "Tela de instrumentos"
+
+msgid "Instrument units"
+msgstr "Unidades dos instrumentos"
+
+msgid "Cockpit glass"
+msgstr "Vidro da cabine"
+
+msgid "Realistic"
+msgstr "Realista"
+
+msgid "Cockpit"
+msgstr "Cabine"
+
+msgid "FPV (cockpit)"
+msgstr "FPV (cabine)"
+
+msgid "INAV-style"
+msgstr "Estilo INAV"
+
+msgid "ArduPilot-style"
+msgstr "Estilo ArduPilot"
+
+msgid "Aviation"
+msgstr "Aviação"
+
+msgid "Gimbal mode"
+msgstr "Modo do gimbal"
+
+msgid "Gimbal sensitivity"
+msgstr "Sensibilidade do gimbal"
+
+msgid "Invert gimbal axes"
+msgstr "Inverter eixos do gimbal"
+
+msgid "Controller gimbal input"
+msgstr "Controle do gimbal pelo rádio"
+
+msgid "Gimbal yaw axis"
+msgstr "Eixo de guinada do gimbal"
+
+msgid "Gimbal pitch axis"
+msgstr "Eixo de arfagem do gimbal"
+
+msgid "Fixed"
+msgstr "Fixo"
+
+msgid "Rate"
+msgstr "Velocidade angular"
+
+msgid "Edit instrument layout"
+msgstr "Editar disposição dos instrumentos"
+
+msgid "Glass intensity"
+msgstr "Intensidade do vidro"
+
+msgid "Airplane FPV horizontal FOV"
+msgstr "Campo de visão horizontal do avião em FPV"
+
+msgid "Layout preview · sample readings"
+msgstr "Prévia com leituras de exemplo"
+
+msgid "Show element"
+msgstr "Mostrar elemento"
+
+msgid "Column"
+msgstr "Coluna"
+
+msgid "Row"
+msgstr "Linha"
+
+msgid "Margin %"
+msgstr "Margem %"
+
+msgid "Text %"
+msgstr "Texto %"
+
+msgid "Reset screen"
+msgstr "Restaurar tela"
+
+msgid "Apply layout"
+msgstr "Aplicar disposição"
+
+msgid "Source"
+msgstr "Fonte"
+
+msgid "Simulation time"
+msgstr "Tempo de simulação"
+
+msgid "Local altitude"
+msgstr "Altitude local"
+
+msgid "Height above ground"
+msgstr "Altura sobre o solo"
+
+msgid "Equivalent airspeed"
+msgstr "Velocidade aerodinâmica equivalente"
+
+msgid "Pack voltage"
+msgstr "Tensão da bateria"
+
+msgid "Throttle command"
+msgstr "Comando do acelerador"
+
+msgid "Onboard view. Right-drag to look, Backspace to recenter."
+msgstr "Visão a bordo. Arraste com o botão direito para olhar e use Backspace para centralizar."
+
+msgid "Pan left, right, up or down while held."
+msgstr "Mantenha pressionado para olhar à esquerda, à direita, para cima ou para baixo."

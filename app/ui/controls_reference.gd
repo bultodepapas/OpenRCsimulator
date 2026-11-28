@@ -18,7 +18,8 @@ const FLIGHT := [
 
 ## Shortcuts while flying: [keys, what they do] (main.gd _unhandled_input).
 const SHORTCUTS := [
-	[[KEY_3], "Nose FPV. Hold the right mouse button and drag to look around. Press Backspace to center the view."],
+	[[KEY_3], "Onboard view. Right-drag to look, Backspace to recenter."],
+	[[KEY_KP_4, KEY_KP_6, KEY_KP_8, KEY_KP_2], "Pan left, right, up or down while held."],
 	[[KEY_BRACKETLEFT, KEY_BRACKETRIGHT], "Aileron trim: left / right"],
 	[[KEY_PAGEUP, KEY_PAGEDOWN], "Elevator trim: nose down / up"],
 	[[KEY_COMMA, KEY_PERIOD], "Rudder trim: left / right"],

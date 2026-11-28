@@ -203,6 +203,14 @@ func _settings_page() -> void:
 		and not screen._camera_invert_toggle.button_pressed
 		and screen._camera_aids_picker.get_item_metadata(screen._camera_aids_picker.selected) == "off"
 		and screen._camera_magnifier_picker.get_item_metadata(screen._camera_magnifier_picker.selected) == "off")
+	var osd := screen._osd_profile_picker
+	_check("secondary instruments stay out of the Off profile", not screen._osd_units_picker.is_visible_in_tree())
+	osd.select(2)
+	osd.item_selected.emit(2)
+	_check("INAV-style enables screen and units without affecting the camera", previews.back().camera_osd_profile == "inav"
+		and screen._osd_units_picker.is_visible_in_tree() and previews.back().camera_view == "pilot")
+	screen._revert()
+	_check("revert releases instrument preview", osd.selected == 0 and not screen._osd_units_picker.is_visible_in_tree())
 	var mount_picker := screen._fpv_mount_picker
 	_check("global Settings shows no unbound mount selector", not mount_picker.is_visible_in_tree())
 	var revision := "a".repeat(64)
@@ -239,9 +247,17 @@ func _settings_page() -> void:
 	screen._camera_fov_picker.item_selected.emit(index)
 	_check("choosing 35° previews it live (no display trial)", not previews.is_empty() and previews.back().camera_fov == 35
 		and screen._trial_deadline_msec == 0)
+	osd.select(3)
+	osd.item_selected.emit(3)
+	screen._osd_screen_picker.select(3)
+	screen._osd_screen_picker.item_selected.emit(3)
+	screen._osd_units_picker.select(2)
+	screen._osd_units_picker.item_selected.emit(2)
 	screen._camera_invert_toggle.button_pressed = true
 	screen.keep_changes()
 	var saved := DisplayPreferences.load_from(path)
+	_check("OSD profile, fourth screen and aviation units round-trip", saved.camera_osd_profile == "ardupilot"
+		and saved.camera_osd_screen == 4 and saved.camera_osd_units == "aviation")
 	_check("Keep stores the camera choices", saved.camera_fov == 35 and saved.camera_invert_y and saved.camera_zoom_law == "partial"
 		and saved.camera_horizon_bias and not saved.camera_overhead_smoothing and CameraSettings.saved_fpv_mount(saved, "extra", revision) == "tail")
 	screen.queue_free()
