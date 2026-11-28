@@ -156,6 +156,8 @@ var _glass_strength_picker: OptionButton
 var _onboard_fov_picker: OptionButton
 var _glass_picker: OptionButton
 var _fpv_mount_picker: OptionButton
+const MOUNT_INHERIT := "inherit_mount_option"
+var _mount_option_pickers := {}
 var _fpv_context: Dictionary = {}
 var _fpv_context_source: Callable
 var _axis_refresh_s := 0.0
@@ -916,7 +918,15 @@ func set_fpv_mount_context(context: Dictionary, source: Callable = Callable()) -
 		_fpv_mount_picker.set_item_metadata(_fpv_mount_picker.item_count - 1, id)
 	_fpv_mount_picker.get_parent().visible = _fpv_mount_picker.item_count > 1
 	_sync_fpv_mount_picker()
+	if context.get("selected", "") in context.mounts:
+		_select_metadata(_fpv_mount_picker, context.selected)
 	_sync_fpv_rows()
+
+
+func _edited_fpv_mount() -> String:
+	if _fpv_context.get("aircraft", "").is_empty() or _fpv_context.get("revision", "").is_empty() or _fpv_mount_picker.selected < 0:
+		return ""
+	return str(_fpv_mount_picker.get_item_metadata(_fpv_mount_picker.selected))
 
 
 func _sync_fpv_mount_picker() -> void:
@@ -942,8 +952,17 @@ func _camera_picker(node_name: String, key: String, values: Array) -> OptionButt
 	for value: Variant in values:
 		picker.add_item(_choice_caption(key, value))
 		picker.set_item_metadata(picker.item_count - 1, value)
+	if CameraSettings.MOUNT_CHOICES.has(key):
+		_mount_option_pickers[key] = picker
 	picker.item_selected.connect(func(index: int) -> void:
-		_draft[key] = picker.get_item_metadata(index)
+		var value: Variant = picker.get_item_metadata(index)
+		var mount := _edited_fpv_mount()
+		if not mount.is_empty() and CameraSettings.MOUNT_CHOICES.has(key):
+			if not CameraSettings.set_mount_option(_draft, _fpv_context.aircraft, _fpv_context.revision, mount, key,
+					null if is_same(value, MOUNT_INHERIT) else value):
+				return
+		else:
+			_draft[key] = value
 		_on_presentation_option_changed())
 	return picker
 
@@ -978,6 +997,8 @@ func _camera_toggle(node_name: String, key: String, tooltip: String) -> CheckBut
 
 
 func _choice_caption(key: String, value: Variant) -> String:
+	if value is String and value == MOUNT_INHERIT:
+		return "%s (%s)" % [tr("Default"), _choice_caption(key, _draft.get(key, CameraSettings.DEFAULTS[key]))]
 	match key:
 		"window_resolution": return tr("Automatic") if value == "auto" else str(value).replace("x", " × ")
 		"max_fps": return tr("Unlimited") if value == 0 else "%d FPS" % int(value)
@@ -1516,8 +1537,29 @@ func _gimbal_axis_selected(index: int, joint: String, picker: OptionButton) -> v
 
 
 func _sync_fpv_rows() -> void:
-	var steerable: bool = _fpv_context.get("steerable", _fpv_context.is_empty())
-	var manual := steerable and CameraSettings.effective_gimbal_mode(_draft, _fpv_context.get("three_axis", false)) != "fixed"
+	var mount := _edited_fpv_mount()
+	var local := CameraSettings.mount_overrides(_draft, _fpv_context.get("aircraft", ""), _fpv_context.get("revision", ""), mount)
+	for key: String in _mount_option_pickers:
+		var control: OptionButton = _mount_option_pickers[key]
+		var scoped := CameraSettings.mount_supports_option(mount, key)
+		var inherits := is_same(control.get_item_metadata(control.item_count - 1), MOUNT_INHERIT)
+		if scoped:
+			if not inherits:
+				control.add_item("")
+				control.set_item_metadata(control.item_count - 1, MOUNT_INHERIT)
+			control.set_item_text(control.item_count - 1, _choice_caption(key, MOUNT_INHERIT))
+			if local.has(key):
+				_select_metadata(control, local[key])
+			else:
+				control.select(control.item_count - 1)
+		else:
+			if inherits:
+				control.remove_item(control.item_count - 1)
+			_select_metadata(control, _draft.get(key, CameraSettings.DEFAULTS[key]))
+	var steerable: bool = _fpv_context.get("steerable", _fpv_context.is_empty()) if mount.is_empty() else CameraSettings.mount_supports_option(mount, "camera_gimbal_mode")
+	var values := _draft.duplicate()
+	values.merge(local, true)
+	var manual := steerable and CameraSettings.effective_gimbal_mode(values, _fpv_context.get("three_axis", false)) != "fixed"
 	var device: String = _fpv_context.get("device", "")
 	_vehicle_gimbal_picker.get_parent().visible = _fpv_context.is_empty() or _fpv_context.get("three_axis", false)
 	_gimbal_mode_picker.get_parent().visible = steerable
@@ -1543,8 +1585,8 @@ func _sync_fpv_rows() -> void:
 	_guides_toggle.get_parent().visible = on
 	_layout_toggle.visible = on
 	_sync_fpv_editor()
-	_glass_picker.get_parent().visible = "cockpit" in _fpv_context.get("mounts", [])
-	_glass_strength_picker.get_parent().visible = _glass_picker.get_parent().visible and _draft.get("camera_cockpit_glass", "clear") == "realistic"
+	_glass_picker.get_parent().visible = mount == "cockpit" or _fpv_context.is_empty()
+	_glass_strength_picker.get_parent().visible = _glass_picker.get_parent().visible and values.get("camera_cockpit_glass", "clear") == "realistic"
 
 
 func _sync_fpv_editor() -> void:
@@ -1709,13 +1751,6 @@ func _sync_controls() -> void:
 	_sync_fpv_rows()
 	_guides_toggle.set_pressed_no_signal(_draft.get("camera_world_guides", false))
 	_select_metadata(_vehicle_gimbal_picker, _draft.get("camera_vehicle_gimbal_mode", "inherit"))
-	_select_metadata(_gimbal_mode_picker, _draft.get("camera_gimbal_mode", CameraSettings.DEFAULTS.camera_gimbal_mode))
-	_select_metadata(_gimbal_sensitivity_picker, _draft.get("camera_gimbal_sensitivity", CameraSettings.DEFAULTS.camera_gimbal_sensitivity))
-	_select_metadata(_gimbal_inversion_picker, _draft.get("camera_gimbal_inversion", CameraSettings.DEFAULTS.camera_gimbal_inversion))
-	_select_metadata(_gimbal_axis_mode_picker, _draft.get("camera_gimbal_axis_mode", CameraSettings.DEFAULTS.camera_gimbal_axis_mode))
-	_select_metadata(_glass_strength_picker, _draft.get("camera_glass_strength", 50))
-	_select_metadata(_onboard_fov_picker, _draft.get("camera_onboard_hfov", 90))
-	_select_metadata(_glass_picker, _draft.get("camera_cockpit_glass", "clear"))
 	_select_metadata(_osd_profile_picker, _draft.get("camera_osd_profile", CameraSettings.DEFAULTS.camera_osd_profile))
 	_select_metadata(_osd_screen_picker, _draft.get("camera_osd_screen", CameraSettings.DEFAULTS.camera_osd_screen))
 	_select_metadata(_osd_units_picker, _draft.get("camera_osd_units", CameraSettings.DEFAULTS.camera_osd_units))

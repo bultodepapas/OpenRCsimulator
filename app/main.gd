@@ -415,9 +415,9 @@ var _cockpit := FpvCockpit.new()
 var _cockpit_active := false
 var _cockpit_glass := "clear"
 var _glass_strength := 50
-var _onboard_hfov := 90
 var _fpv_osd: Control
 var _fpv_keys: Dictionary = {}
+var _fpv_base_preferences: Dictionary = {}
 var _gimbal_preferences: Dictionary = {}
 var _gimbal_axes := FpvControllerAxes.new()
 var _gimbal_device := ""
@@ -1061,6 +1061,7 @@ func _prepare_flight() -> void:
 		set_process_unhandled_input(false)
 		get_tree().quit(ERR_INVALID_DATA)
 		return
+	_fpv_base_preferences = camera_preferences
 	_rig.fpv_look_active_changed.connect(_set_fpv_tick_observer)
 	_refresh_fpv_mount()
 	var optics := str(args.get("fpv-optics", "godot_transform_ops"))
@@ -1755,21 +1756,33 @@ func select_fpv_mount(id: String) -> bool:
 	var mount: Dictionary = _fpv_mounts.get(id, {})
 	if mount.is_empty():
 		return false
+	var controls := CameraSettings.mount_controls(_fpv_base_preferences, aircraft_id, _fpv_model_revision, id)
+	controls.camera_gimbal_devices = _fpv_base_preferences.get("camera_gimbal_devices", {})
+	var rebind := _fpv_mount_id != id or controls.camera_gimbal_devices != _gimbal_preferences.get("camera_gimbal_devices", {})
+	var glass_changed := controls.camera_cockpit_glass != _cockpit_glass or controls.camera_glass_strength != _glass_strength
 	var entered := false
 	if id == "cockpit":
 		if FpvCockpit.cockpit(_airplane).is_empty():
 			return false
-		if _rig.view == "fpv" and not _cockpit_active:
-			entered = _cockpit.enter(_airplane, _camera, _cockpit_glass, _glass_strength / 100.0)
+		if _rig.view == "fpv" and (not _cockpit_active or glass_changed):
+			entered = _cockpit.enter(_airplane, _camera, controls.camera_cockpit_glass, controls.camera_glass_strength / 100.0)
 			if not entered:
 				return false
-	if not _rig.set_fpv_mount(mount.mount, minf(mount.hfov_deg, _onboard_hfov), mount.near_m, mount.look_limits_deg):
-		if entered:
+	if not _rig.set_fpv_mount(mount.mount, minf(mount.hfov_deg, controls.camera_onboard_hfov), mount.near_m, mount.look_limits_deg):
+		if entered and _cockpit_active:
+			_cockpit.enter(_airplane, _camera, _cockpit_glass, _glass_strength / 100.0)
+		elif entered:
 			_cockpit.leave()
 		return false
 	_cockpit_active = _cockpit_active or entered
 	_fpv_mount_id = id
+	_cockpit_glass = controls.camera_cockpit_glass
+	_glass_strength = controls.camera_glass_strength
+	_gimbal_preferences = controls
 	_apply_gimbal_controls()
+	if rebind:
+		_fpv_keys.clear()
+		_bind_fpv_controller()
 	_sync_cockpit()
 	return true
 
@@ -2623,30 +2636,21 @@ func apply_camera_preferences(config: Dictionary) -> void:
 		return
 	var before := CameraSettings.saved_fpv_mount(camera_preferences, aircraft_id, _fpv_model_revision)
 	var after := CameraSettings.saved_fpv_mount(config, aircraft_id, _fpv_model_revision)
-	if before != after:
-		select_fpv_mount(after)
 	CameraSettings.apply_changes(_rig, camera_preferences, config)
 	camera_preferences = CameraSettings.normalized(config)
-	_apply_fpv_presentation(camera_preferences)
+	_apply_fpv_presentation(camera_preferences, after if after != before else _fpv_mount_id)
 
 
-func _apply_fpv_presentation(config: Dictionary) -> void:
-	_gimbal_preferences = config
-	_apply_gimbal_controls()
-	_bind_fpv_controller()
-	if _onboard_hfov != config.camera_onboard_hfov:
-		_onboard_hfov = config.camera_onboard_hfov
-		select_fpv_mount(_fpv_mount_id)
-	if _cockpit_glass != config.camera_cockpit_glass or _glass_strength != config.camera_glass_strength:
-		_leave_cockpit()
-		_cockpit_glass = config.camera_cockpit_glass
-		_glass_strength = config.camera_glass_strength
-	_sync_cockpit()
+func _apply_fpv_presentation(config: Dictionary, selected_mount := "") -> void:
+	_fpv_base_preferences = config
+	var target := selected_mount if not selected_mount.is_empty() else _fpv_mount_id
+	if not target.is_empty():
+		select_fpv_mount(target)
 	var layer: Node = _hud
 	while layer != null and not layer is CanvasLayer:
 		layer = layer.get_parent()
 	if layer != null:
-		_fpv_osd = VehicleOsd.configure(_fpv_osd, layer, config, _fpv_readings)
+		_fpv_osd = VehicleOsd.configure(_fpv_osd, layer, config, _fpv_readings, _rig.fpv_gimbal_status)
 	_fpv_sample_tick = -1
 	_fpv_sample.clear()
 

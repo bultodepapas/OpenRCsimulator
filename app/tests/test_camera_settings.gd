@@ -65,6 +65,31 @@ func _file_round_trip() -> void:
 	_check("a camera draft saves", store.save(draft) == OK)
 	var loaded := DisplayPreferences.load_from(path)
 	_check("round trip keeps every camera value", CameraSettings.normalized(loaded) == CameraSettings.normalized(draft), str(CameraSettings.normalized(loaded)))
+	var revision := "a".repeat(64)
+	var optics := draft.duplicate(true)
+	_check("independent local optics accept only installed control kinds",
+		CameraSettings.set_mount_option(optics, "extra", revision, "front", "camera_gimbal_sensitivity", 1.5)
+		and CameraSettings.set_mount_option(optics, "extra", revision, "tail", "camera_onboard_hfov", 65)
+		and not CameraSettings.set_mount_option(optics, "extra", revision, "tail", "camera_gimbal_mode", "manual")
+		and not CameraSettings.set_mount_option(optics, "extra", revision, "front", "camera_glass_strength", 75))
+	_check("mount overrides survive a saved settings reload", store.save(optics) == OK
+		and DisplayPreferences.load_from(path).camera_fpv_mount_settings == optics.camera_fpv_mount_settings)
+	var stored := ConfigFile.new()
+	stored.load(path)
+	var mixed: Dictionary = stored.get_value("fpv_mounts", "settings")
+	mixed.extra[revision].front.camera_onboard_hfov = -1
+	stored.set_value("fpv_mounts", "settings", mixed)
+	stored.save(path)
+	var salvaged := DisplayPreferences.load_from(path)
+	_check("one corrupt field preserves the other aircraft optics", salvaged.camera_fpv_mount_settings == optics.camera_fpv_mount_settings
+		and "mount overrides" in salvaged.note and salvaged.camera_fov == draft.camera_fov)
+	stored.set_value("fpv_mounts", "schema", 2)
+	stored.save(path)
+	var protected_bytes := FileAccess.get_file_as_bytes(path)
+	_check("future mount schemas survive direct and managed save attempts", not DisplayPreferences.load_from(path).writable
+		and DisplayPreferences.save_to(path, draft) == ERR_FILE_NO_PERMISSION and protected_bytes == FileAccess.get_file_as_bytes(path))
+	stored.erase_section("fpv_mounts")
+	stored.save(path)
 	var fpv := draft.duplicate()
 	fpv.camera_view = "fpv"
 	_check("FPV first-view preference round trips", store.save(fpv) == OK and DisplayPreferences.load_from(path).camera_view == "fpv")
@@ -237,6 +262,24 @@ func _settings_page() -> void:
 	_check("Pause only offers the admitted FPV positions", mount_picker.is_visible_in_tree() and mount_picker.item_count == 2)
 	mount_picker.select(1)
 	mount_picker.item_selected.emit(1)
+	var lens: OptionButton = screen._onboard_fov_picker
+	var fallback := lens.item_count - 1
+	_check("tail starts with the global lens and has no gimbal or glass", lens.selected == fallback
+		and not screen._gimbal_mode_picker.get_parent().visible and not screen._glass_picker.get_parent().visible)
+	lens.select(0)
+	lens.item_selected.emit(0)
+	_check("tail FOV edit leaves the base and another revision untouched", previews.back().camera_onboard_hfov == 90
+		and CameraSettings.mount_controls(previews.back(), "extra", revision, "tail").camera_onboard_hfov == 65
+		and CameraSettings.mount_controls(previews.back(), "extra", "b".repeat(64), "tail").camera_onboard_hfov == 90)
+	mount_picker.select(0)
+	mount_picker.item_selected.emit(0)
+	_check("nose inherits even while the tail is customized", lens.selected == fallback)
+	mount_picker.select(1)
+	mount_picker.item_selected.emit(1)
+	_check("returning to the tail restores its own lens", lens.selected == 0)
+	lens.select(fallback)
+	lens.item_selected.emit(fallback)
+	_check("Default removes just this local override", previews.back().camera_fpv_mount_settings.is_empty())
 	_check("tail preview is bound to the active aircraft and revision", CameraSettings.saved_fpv_mount(previews.back(), "extra", revision) == "tail"
 		and CameraSettings.saved_fpv_mount(previews.back(), "extra", "b".repeat(64)) == "front"
 		and CameraSettings.saved_fpv_mount(previews.back(), "other", revision) == "front")

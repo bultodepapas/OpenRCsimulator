@@ -21,12 +21,19 @@ const FOVS: Array[int] = [30, 35, 40, 45, 50, 55, 60, 70]
 ## Multipliers of the orbit's mouse and stick turn rate, and of the chase boom.
 const SENSITIVITIES: Array[float] = [0.5, 0.75, 1.0, 1.5, 2.0]
 const CHASE_DISTANCES: Array[float] = [0.6, 0.8, 1.0, 1.25, 1.5]
+const MOUNT_CHOICES := {
+	"camera_onboard_hfov": ONBOARD_FOVS, "camera_gimbal_mode": GIMBAL_MODES,
+	"camera_gimbal_axis_mode": AXIS_MODES, "camera_gimbal_inversion": AXIS_INVERSION,
+	"camera_gimbal_sensitivity": SENSITIVITIES, "camera_cockpit_glass": GLASS_MODES,
+	"camera_glass_strength": GLASS_STRENGTHS,
+}
 ## CAM-18 magnifier inset modes (mirrors render/camera/magnifier.gd MODES).
 const MAGNIFIER_MODES: Array[String] = ["off", "auto", "on"]
 ## CAM-06/06b/28 pilot aids: off (today's picture) until the pilot chooses them in CAM-22.
 const DEFAULTS := {
 	"camera_view": "pilot",
 	"camera_fpv_mounts": {},
+	"camera_fpv_mount_settings": {},
 	"camera_osd_profile": "off",
 	"camera_osd_layouts": {},
 	"camera_world_guides": false,
@@ -73,6 +80,9 @@ static func errors(raw: Dictionary) -> PackedStringArray:
 		out.append("Invalid FPV OSD screen")
 	if not _valid_device_axes(raw.get("camera_gimbal_devices", {})):
 		out.append("Invalid device or conflicting FPV controller axes")
+	var mount_settings: Variant = raw.get("camera_fpv_mount_settings", {})
+	if not mount_settings is Dictionary or mount_settings != recover_mount_settings(mount_settings):
+		out.append("Invalid aircraft camera mount settings")
 	if not _valid_saved_mounts(raw.get("camera_fpv_mounts", {})):
 		out.append("camera_fpv_mounts contains an invalid aircraft, model revision or mount")
 	if typeof(raw.get("camera_view", DEFAULTS.camera_view)) != TYPE_STRING or raw.get("camera_view", DEFAULTS.camera_view) not in VIEWS:
@@ -97,6 +107,7 @@ static func errors(raw: Dictionary) -> PackedStringArray:
 static func normalized(raw: Dictionary) -> Dictionary:
 	return {
 		"camera_view": str(raw.get("camera_view", DEFAULTS.camera_view)),
+		"camera_fpv_mount_settings": (raw.get("camera_fpv_mount_settings", {}) as Dictionary).duplicate(true),
 		"camera_fpv_mounts": (raw.get("camera_fpv_mounts", {}) as Dictionary).duplicate(true),
 		"camera_glass_strength": int(raw.get("camera_glass_strength", DEFAULTS.camera_glass_strength)),
 		"camera_onboard_hfov": int(raw.get("camera_onboard_hfov", DEFAULTS.camera_onboard_hfov)),
@@ -130,6 +141,89 @@ static func saved_fpv_mount(config: Dictionary, aircraft: String, revision: Stri
 	return str(entry.mount) if entry.get("revision", "") == revision and entry.has("mount") else "front"
 
 
+## Mount overrides are sparse. Fields absent from a revision inherit the current global value.
+static func mount_overrides(config: Dictionary, aircraft: String, revision: String, mount: String) -> Dictionary:
+	return config.get("camera_fpv_mount_settings", {}).get(aircraft, {}).get(revision, {}).get(mount, {})
+
+
+static func mount_controls(config: Dictionary, aircraft: String, revision: String, mount: String) -> Dictionary:
+	var controls := mount_overrides(config, aircraft, revision, mount).duplicate()
+	for key: String in MOUNT_CHOICES:
+		if not controls.has(key):
+			controls[key] = config.get(key, DEFAULTS[key])
+	return controls
+
+
+## NULL restores inheritance, including after the player changes the Home defaults.
+static func set_mount_option(config: Dictionary, aircraft: String, revision: String, mount: String, key: String, value: Variant) -> bool:
+	if aircraft.is_empty() or not _valid_revision(revision) or not mount_supports_option(mount, key):
+		return false
+	if value != null and not _valid_mount_value(key, value):
+		return false
+	var saved: Dictionary = config.get("camera_fpv_mount_settings", {}).duplicate(true)
+	var revisions: Dictionary = saved.get(aircraft, {})
+	var positions: Dictionary = revisions.get(revision, {})
+	var settings: Dictionary = positions.get(mount, {})
+	if value == null:
+		settings.erase(key)
+	else:
+		settings[key] = value
+	if settings.is_empty(): positions.erase(mount)
+	else: positions[mount] = settings
+	if positions.is_empty(): revisions.erase(revision)
+	else: revisions[revision] = positions
+	if revisions.is_empty(): saved.erase(aircraft)
+	else: saved[aircraft] = revisions
+	config.camera_fpv_mount_settings = saved
+	return true
+
+
+static func mount_supports_option(mount: String, key: String) -> bool:
+	if mount not in ["front", "cockpit", "tail"] or not MOUNT_CHOICES.has(key):
+		return false
+	if key == "camera_onboard_hfov":
+		return true
+	if key in ["camera_cockpit_glass", "camera_glass_strength"]:
+		return mount == "cockpit"
+	return mount != "tail"
+
+
+static func _valid_mount_value(key: String, value: Variant) -> bool:
+	var choices: Array = MOUNT_CHOICES[key]
+	var correct_type := typeof(value) == typeof(choices[0]) or (key == "camera_gimbal_sensitivity" and typeof(value) == TYPE_INT)
+	return correct_type and (float(value) in choices if key == "camera_gimbal_sensitivity" else value in choices)
+
+
+## A bad field in an older file cannot erase the valid overrides in its sibling installations.
+static func recover_mount_settings(value: Variant) -> Dictionary:
+	var saved := {}
+	if not value is Dictionary:
+		return saved
+	for aircraft: Variant in value:
+		if not aircraft is String or aircraft.is_empty() or not value[aircraft] is Dictionary:
+			continue
+		var revisions := {}
+		for revision: Variant in value[aircraft]:
+			var stored: Variant = value[aircraft][revision]
+			if not _valid_revision(revision) or not stored is Dictionary:
+				continue
+			var positions := {}
+			for mount: Variant in stored:
+				if not mount is String or not stored[mount] is Dictionary:
+					continue
+				var settings := {}
+				for key: Variant in stored[mount]:
+					if key is String and mount_supports_option(mount, key) and _valid_mount_value(key, stored[mount][key]):
+						settings[key] = stored[mount][key]
+				if not settings.is_empty():
+					positions[mount] = settings
+			if not positions.is_empty():
+				revisions[revision] = positions
+		if not revisions.is_empty():
+			saved[aircraft] = revisions
+	return saved
+
+
 static func _valid_device_axes(value: Variant) -> bool:
 	if typeof(value) != TYPE_DICTIONARY:
 		return false
@@ -157,12 +251,17 @@ static func _valid_saved_mounts(value: Variant) -> bool:
 		var entry: Variant = value[aircraft]
 		if typeof(entry) != TYPE_DICTIONARY or entry.size() != 2 or entry.get("mount") not in ["front", "cockpit", "tail"]:
 			return false
-		var revision: Variant = entry.get("revision")
-		if typeof(revision) != TYPE_STRING or revision.length() != 64:
+		if not _valid_revision(entry.get("revision")):
 			return false
-		for digit: String in revision:
-			if digit not in "0123456789abcdef":
-				return false
+	return true
+
+
+static func _valid_revision(revision: Variant) -> bool:
+	if typeof(revision) != TYPE_STRING or revision.length() != 64:
+		return false
+	for digit: String in revision:
+		if digit not in "0123456789abcdef":
+			return false
 	return true
 
 

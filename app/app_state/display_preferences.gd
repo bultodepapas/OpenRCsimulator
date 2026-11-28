@@ -9,6 +9,7 @@ const LensSettings := preload("res://render/lens/lens_settings.gd")
 
 const DEFAULT_PATH := "user://display.cfg"
 const SCHEMA := 1
+const FPV_MOUNT_SCHEMA := 1
 ## DT-MAC-07b: every save writes this flag. Without it, "native" is the old only-possible default and is read as
 ## "auto" (behavior-identical except MetalFX Spatial on large Apple Silicon Metal outputs); with it, Native is kept.
 const RECONSTRUCTION_AUTO_KEY := "reconstruction_auto"
@@ -86,6 +87,7 @@ const DEFAULTS := {
 	# CAM-17: camera preferences ([camera] section), validated by render/camera/camera_settings.gd.
 	"camera_view": CameraSettings.DEFAULTS.camera_view,
 	"camera_fpv_mounts": {},
+	"camera_fpv_mount_settings": {},
 	"camera_osd_layouts": {},
 	"camera_world_guides": false,
 	"camera_vehicle_gimbal_mode": CameraSettings.DEFAULTS.camera_vehicle_gimbal_mode,
@@ -122,7 +124,7 @@ const OPTIONAL_KEYS: Array[String] = [
 	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "runway_meadow", "rc_track", "reconstruction", "render_scale",
 	"camera_osd_profile", "camera_osd_screen", "camera_osd_units", "camera_cockpit_glass",
 	"camera_world_guides", "camera_vehicle_gimbal_mode", "camera_glass_strength", "camera_onboard_hfov", "camera_osd_layouts", "camera_gimbal_mode", "camera_gimbal_axis_mode", "camera_gimbal_inversion", "camera_gimbal_sensitivity", "camera_gimbal_devices",
-	"camera_fpv_mounts", "camera_view", "camera_fov", "camera_auto_zoom", "camera_chase_distance", "camera_sensitivity", "camera_invert_y",
+	"camera_fpv_mount_settings", "camera_fpv_mounts", "camera_view", "camera_fov", "camera_auto_zoom", "camera_chase_distance", "camera_sensitivity", "camera_invert_y",
 	"fsr2_sharpness", "nvidia_reflex", "dynamic_resolution_fps",
 	"camera_zoom_law", "camera_horizon_bias", "camera_overhead_smoothing", "camera_magnifier",
 	"aircraft_lighting_quality", "aircraft_lighting_reduced_flashes", "aircraft_lighting_show_vfx",
@@ -349,6 +351,15 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 		result.note = "display settings use a newer version and will not be overwritten"
 
 	var raw := DEFAULTS.duplicate(true)
+	if cfg.has_section("fpv_mounts"):
+		if cfg.get_value("fpv_mounts", "schema", -1) != FPV_MOUNT_SCHEMA:
+			result.writable = false
+			result.note = _append_note(result.note, "unsupported FPV mount settings version; file protected")
+		else:
+			var stored: Variant = cfg.get_value("fpv_mounts", "settings", {})
+			raw.camera_fpv_mount_settings = CameraSettings.recover_mount_settings(stored)
+			if not stored is Dictionary or stored != raw.camera_fpv_mount_settings:
+				result.note = _append_note(result.note, "invalid FPV mount overrides ignored")
 	raw.window_mode = cfg.get_value("display", "window_mode", DEFAULTS.window_mode)
 	raw.window_resolution = cfg.get_value("display", "window_resolution", DEFAULTS.window_resolution)
 	raw.ui_scale = cfg.get_value("display", "ui_scale", DEFAULTS.ui_scale)
@@ -437,11 +448,16 @@ static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults
 			var current_schema: Variant = existing.get_value("meta", "schema", -1)
 			if typeof(current_schema) == TYPE_INT and current_schema > SCHEMA:
 				return ERR_FILE_NO_PERMISSION
+			if existing.has_section("fpv_mounts") and existing.get_value("fpv_mounts", "schema", -1) != FPV_MOUNT_SCHEMA:
+				return ERR_FILE_NO_PERMISSION
 			if owned_gpu_defaults == null:
 				owned_gpu_defaults = existing.get_value("meta", GPU_DEFAULTS_KEY, {})
 
 	var cfg := ConfigFile.new()
 	cfg.set_value("meta", "schema", SCHEMA)
+	if not checked.config.camera_fpv_mount_settings.is_empty():
+		cfg.set_value("fpv_mounts", "schema", FPV_MOUNT_SCHEMA)
+		cfg.set_value("fpv_mounts", "settings", checked.config.camera_fpv_mount_settings)
 	cfg.set_value("meta", RECONSTRUCTION_AUTO_KEY, true)
 	var owned := _matching_gpu_defaults(checked.config, owned_gpu_defaults)
 	if not owned.is_empty():
