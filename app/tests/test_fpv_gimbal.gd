@@ -194,6 +194,21 @@ func _continuous_axes() -> void:
 	gimbal.accept(25, 25 * DT, DT)
 	_check(gimbal.status().achieved_deg == Vector2(0, 3.75) and gimbal.status().source == "",
 		"a gap invalidates the active velocity without integrating across missing observations")
+	var partial := Gimbal.new(Vector2(10, 10))
+	partial.aim_by(Vector2(8, 8))
+	partial.seal_input_after(0)
+	for tick in range(1, 5):
+		partial.accept(tick, tick * DT, DT)
+	partial.submit_axes(Vector2(-1, -1), "yaw knob", false, Vector2i(1, 0))
+	partial.seal_input_after(4)
+	partial.accept(5, 5 * DT, DT)
+	_check(partial.status().target_deg == Vector2(-10, 1.5) and partial.status().achieved_deg == Vector2(1.125, 1.5),
+		"yaw knob retains attained mouse pitch while its old target was still ahead")
+	partial.submit_axes(Vector2.ONE, "pitch knob", true, Vector2i(0, 1))
+	partial.seal_input_after(5)
+	partial.accept(6, 6 * DT, DT)
+	_check(partial.status().commanded_rate_deg_s == Vector2(0, 90) and partial.status().achieved_deg == Vector2(1.125, 1.875),
+		"pitch rate leaves the other attained angle fixed")
 
 
 func _mode_and_input_owner() -> void:
@@ -214,6 +229,10 @@ func _mode_and_input_owner() -> void:
 	for tick in range(1, 49):
 		rig.accept_fpv_tick(tick, tick * DT, DT)
 	_check(rig.fpv_gimbal_status().achieved_deg == Vector2(-6, 4), "inversion and sensitivity precede angle calibration")
+	_check(rig.submit_fpv_axes(Vector2.ONE, "one-knob", "angle", Vector2i(1, 0))
+		and not rig.submit_fpv_axes(Vector2.ZERO, "bad-mask", "", Vector2i.ZERO)
+		and not rig.submit_fpv_axes(Vector2.ZERO, "bad-mask", "", Vector2i(2, 0)),
+		"partial axis mask accepted, malformed masks keep its pending source")
 	rig.submit_fpv_axes(Vector2(-0.5, -0.5), "keyboard", "rate")
 	rig.release_fpv_axes("radio:4")
 	rig.seal_fpv_input_after(48)

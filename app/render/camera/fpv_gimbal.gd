@@ -63,11 +63,12 @@ func aim_by(delta_deg: Vector2) -> void:
 
 ## A centered angle axis asks for neutral. A centered rate axis holds the
 ## attained angle. Each side of neutral maps to its own mechanical stop.
-func submit_axes(axes: Vector2, owner: String, rate: bool) -> bool:
-	if owner.is_empty() or not axes.is_finite() or axes.abs().x > 1.0 or axes.abs().y > 1.0:
+func submit_axes(axes: Vector2, owner: String, rate: bool, mask := Vector2i.ONE) -> bool:
+	if owner.is_empty() or not axes.is_finite() or axes.abs().x > 1.0 or axes.abs().y > 1.0 \
+			or mask == Vector2i.ZERO or mask != mask.clamp(Vector2i.ZERO, Vector2i.ONE):
 		return false
 	if rate:
-		var rates := axes * slew_deg_s
+		var rates := axes * slew_deg_s * Vector2(mask)
 		if limits_deg.x + negative_travel_deg.x == 0.0:
 			rates.x = 0.0
 		if limits_deg.y + negative_travel_deg.y == 0.0:
@@ -76,7 +77,14 @@ func submit_axes(axes: Vector2, owner: String, rate: bool) -> bool:
 	else:
 		var travel := Vector2(negative_travel_deg.x if axes.x < 0.0 else limits_deg.x,
 			negative_travel_deg.y if axes.y < 0.0 else limits_deg.y)
-		_request(axes * travel, Command.ANGLE, owner)
+		var target := axes * travel
+		# A single assigned knob takes over one joint. Hold the other at the
+		# achieved angle even if the prior source was still slewing toward its target.
+		if mask.x == 0:
+			target.x = _yaw_deg
+		if mask.y == 0:
+			target.y = _pitch_deg
+		_request(target, Command.ANGLE, owner)
 	return true
 
 

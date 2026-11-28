@@ -345,14 +345,14 @@ func set_fpv_gimbal_controls(mode: String, axis_mode: String, sensitivity := 1.0
 
 ## A flight input owner supplies only explicitly bound camera controls, with
 ## positive axes pointing right and up. A device identity owns both axes.
-func submit_fpv_axes(axes: Vector2, source: String, axis_mode_override := "") -> bool:
+func submit_fpv_axes(axes: Vector2, source: String, axis_mode_override := "", mask := Vector2i.ONE) -> bool:
 	if not can_drag_fpv() or source.is_empty() or source in ["mouse", "recenter"] \
 			or not axes.is_finite() or axes.abs().x > 1.0 or axes.abs().y > 1.0:
 		return false
 	var mode := _fpv_axis_mode if axis_mode_override.is_empty() else axis_mode_override
 	if mode not in ["angle", "rate"]:
 		return false
-	return _fpv_gimbal.submit_axes((axes * _fpv_axis_gain).clamp(-Vector2.ONE, Vector2.ONE), source, mode == "rate")
+	return _fpv_gimbal.submit_axes((axes * _fpv_axis_gain).clamp(-Vector2.ONE, Vector2.ONE), source, mode == "rate", mask)
 
 
 func release_fpv_axes(source: String) -> void:
