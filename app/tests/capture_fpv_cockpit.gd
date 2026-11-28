@@ -1,7 +1,7 @@
 ## CAM-FPV-02e. Render the actual flight camera against the same frozen airborne pose.
 ## --out=<absolute evidence directory> [--aircraft=<one of the five stock IDs>].
 ## The default runs all five at local noon and midnight. Pixel checks read uncompressed
-## GPU frames. The full-resolution WebP photographs are for visual inspection.
+## GPU frames. The full-resolution PNGs are for visual inspection.
 extends SceneTree
 
 const Flight := preload("res://main.gd")
@@ -193,7 +193,7 @@ func _frame(dir := "", stem := "") -> Image:
 	if not _require(image != null and image.get_size() == SIZE, "missing 1080p GPU readback"):
 		return null
 	if not stem.is_empty():
-		_require(image.save_webp(dir.path_join(stem + ".webp"), true, 0.94) == OK, "write " + stem)
+		_require(image.save_png(dir.path_join(stem + ".png")) == OK, "write " + stem)
 	return image
 
 

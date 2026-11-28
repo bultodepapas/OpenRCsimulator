@@ -31,7 +31,7 @@ EXPECTED_IMAGES += [f"ui-{screen}-{lang}.png" for lang in ("en", "es") for scree
 EXPECTED_CHECKERS = ["test_capture_runner.py", "check_landscape_captures.py", "compare_captures.py",
                      "check_trimmed_flight.py", "test_visual_quality_cases.py", "visual_quality_cases.py",
                      "test_field_failures.py", "run_checked.py", "run_checked.py", "summarize.py", "capture_groups.py",
-                     "run_checked.py", "fpv_profiles.py", "check_review.py", "check_horizon.py", "check_phase6.py",
+                     "run_checked.py", "run_checked.py", "fpv_profiles.py", "check_review.py", "check_horizon.py", "check_phase6.py",
                      "check_cloud_probe.py", "check_surfaces.py", "test_stripes.py", "check_stripes.py",
                      "check_windsock.py", "check_windsock.py", "check_windsock.py", "check_windsock.py",
                      "check_grass.py", "check_grass_seam.py", "check_wind.py", "test_treeline_readability.py",
@@ -97,6 +97,19 @@ elif args:
         if opt('--label') == 'fpv-nose':
             for name in ('visible.png', 'visible-repeat.png', 'hidden.png'):
                 (Path(opt('--out-dir')) / name).write_bytes((Path(root) / 'nose-fixture.png').read_bytes())
+        if opt('--label') == 'fpv-cockpit':
+            sys.path.insert(0, str(Path(root) / 'tools/ci'))
+            from capture_groups import COCKPIT_AIRCRAFT, COCKPIT_VIEWS
+            folder = Path(opt('--out-dir'))
+            cases = []
+            for aircraft in COCKPIT_AIRCRAFT:
+                for phase in ('day', 'night'):
+                    case = folder / aircraft / phase
+                    case.mkdir(parents=True, exist_ok=True)
+                    for view in COCKPIT_VIEWS:
+                        (case / (view + '.png')).write_bytes((Path(root) / 'nose-fixture.png').read_bytes())
+                    cases.append({'aircraft': aircraft, 'lighting': phase})
+            write(folder / 'metrics.json', json.dumps({'viewport': [1920, 1080], 'cases': cases}))
         if not env.get('FAKE_PIXEL_NO_METRICS') and ('segment_filter' in opt('--label') or 'skin_patterns' in opt('--label')):
             sys.path.insert(0, str(Path(root) / 'tools/ci'))
             from capture_groups import SEGMENT_METRIC_NAMES, SKIN_METRIC_NAMES
@@ -183,6 +196,34 @@ class FpvNoseReceiptTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, f'visible/{name}: {error}'):
                         receipts.verify_fpv_nose(root)
                     path.write_bytes(baseline)
+
+
+class FpvCockpitReceiptTests(unittest.TestCase):
+    def test_matrix_and_frame_dimensions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cases = []
+            png = nose_fixture_png()
+            for aircraft in receipts.COCKPIT_AIRCRAFT:
+                for phase in ("day", "night"):
+                    folder = root / "fpv-cockpit" / aircraft / phase
+                    folder.mkdir(parents=True)
+                    for view in receipts.COCKPIT_VIEWS:
+                        (folder / (view + ".png")).write_bytes(png)
+                    cases.append({"aircraft": aircraft, "lighting": phase})
+            report = root / "fpv-cockpit/metrics.json"
+            report.write_text(json.dumps({"viewport": [1920, 1080], "cases": cases}))
+            receipts.verify_fpv_cockpit(root)
+            image = folder / "tail.png"
+            image.write_bytes(b"lost GPU readback")
+            with self.assertRaisesRegex(ValueError, "PNG header"):
+                receipts.verify_fpv_cockpit(root)
+            image.unlink()
+            with self.assertRaises((ValueError, OSError)):
+                receipts.verify_fpv_cockpit(root)
+            report.write_text(json.dumps({"viewport": [1920, 1080], "cases": cases[:-1] + cases[:1]}))
+            with self.assertRaisesRegex(ValueError, "matrix"):
+                receipts.verify_fpv_cockpit(root)
 
 
 class InventoryVolatilityTests(unittest.TestCase):

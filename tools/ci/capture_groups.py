@@ -32,7 +32,7 @@ CHECKS = ".capture-checks"
 GROUP_CHECKS = {
     "core": ["sun-alignment", "shots", "landscape", "readability", "trace", "trace-check"],
     "ui": ["captures"],
-    "quality": ["tests", "cases", "aircraft-lights", "field-failures", "lighting-pixels", "fpv-nose"],
+    "quality": ["tests", "cases", "aircraft-lights", "field-failures", "lighting-pixels", "fpv-nose", "fpv-cockpit"],
     "terrain-atmosphere": ["tree-review", "horizon", "phase6", "cloud-probe"],
     "ground": ["surfaces", "stripe-tests", "stripes", "windsock", "pilot-station",
                "flightline-barrier", "contact-shadows"],
@@ -52,6 +52,7 @@ DIRECT_SOURCES = (
     "app/tests/check_landscape_captures.py", "app/tests/compare_captures.py",
     "app/tests/check_trimmed_flight.py", "app/tests/test_visual_quality_cases.py",
     "app/tests/visual_quality_cases.py", "app/tests/capture_aircraft_lights.gd", "app/tests/check_fpv_nose_pixels.gd",
+    "app/tests/capture_fpv_cockpit.gd",
     "app/tests/test_field_failures.py", "app/tests/test_treeline_readability.py",
     "app/tests/treeline_readability.py", "tools/ci/capture_groups.py",
     "app/tests/test_lighting_skin_patterns.gd", "app/tests/test_lighting_segment_filter.gd",
@@ -89,13 +90,17 @@ VQ_CASES += [f"ui-{screen}-{lang}" for screen in ("home", "flight") for lang in 
 TREELINE_CASES = [f"l6c-{view}-{background}-{case}" for view in ("game", "fixed")
                   for background in ("sky", "horizon", "trees", "ground")
                   for case in ("noplane", "notrees", *POSES)]
+COCKPIT_AIRCRAFT = ("gp-extra-300s-60", "p51d-mustang-120", "f4u-corsair-250",
+                   "sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution")
+COCKPIT_VIEWS = ("exterior-before", "cockpit-clear", "cockpit-realistic", "look-left-down",
+                 "look-left-up", "look-right-down", "look-right-up", "tail", "exterior-after")
 REQUIRED_OUTPUTS = {
     "core": ["trace-physics.csv", "landscape-counters.txt", "field/landscape-counters.txt",
              "sun-alignment/report.json", "sun-alignment/sun_alignment.png"],
     "ui": [],
     "quality": ["vq01b/visual-quality-run-manifest.json", "aircraft-lights/summary.json",
                 "lighting-pixels/segment_filter-metrics.json", "lighting-pixels/skin_patterns-metrics.json",
-                "fpv-nose/visible.png", "fpv-nose/visible-repeat.png", "fpv-nose/hidden.png"],
+                "fpv-nose/visible.png", "fpv-nose/visible-repeat.png", "fpv-nose/hidden.png", "fpv-cockpit/metrics.json"],
     "terrain-atmosphere": ["l6b/repeat-1/review.json", "l7/capture-summary.json",
                            "l4b/capture-summary.json", "l15d/summary.json"],
     "ground": ["l9c/summary.json", "l9c/stripes/summary.json", "l10a/summary.json",
@@ -339,6 +344,26 @@ def verify_fpv_nose(root: Path) -> None:
             fail(f"stock nose visible/{name}: RGB differs by more than one level")
 
 
+def verify_fpv_cockpit(root: Path) -> None:
+    folder = root / "fpv-cockpit"
+    report = read_json(local_file(folder, "metrics.json"))
+    expected = {(aircraft, phase) for aircraft in COCKPIT_AIRCRAFT for phase in ("day", "night")}
+    cases = report.get("cases") if isinstance(report, dict) else None
+    if (not isinstance(cases, list) or len(cases) != len(expected) or report.get("viewport") != [1920, 1080]
+            or not all(isinstance(case, dict) for case in cases)
+            or {(case.get("aircraft"), case.get("lighting")) for case in cases} != expected):
+        fail("incomplete 1080p cockpit/lighting matrix")
+    for aircraft, phase in expected:
+        for view in COCKPIT_VIEWS:
+            image = local_file(folder, f"{aircraft}/{phase}/{view}.png")
+            try:
+                dimensions = png_dimensions(image)
+            except EvidenceError as error:
+                fail(str(error))
+            if dimensions != (1920, 1080):
+                fail(f"cockpit capture must be 1920x1080: {image}")
+
+
 def verify_outputs(root: Path, group: str) -> dict[str, str]:
     if (root / "run-manifest.json").exists():
         fail("a partial group must never contain the legacy complete marker")
@@ -362,6 +387,7 @@ def verify_outputs(root: Path, group: str) -> dict[str, str]:
     if group == "quality":
         verify_lighting_metrics(root)
         verify_fpv_nose(root)
+        verify_fpv_cockpit(root)
         verify_matrix(root, "vq01b", VQ_CASES)
         light_summary = read_json(root / "aircraft-lights/summary.json")
         if not isinstance(light_summary, dict) or light_summary.get("ok") is not True:
