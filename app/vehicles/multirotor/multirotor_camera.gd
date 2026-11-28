@@ -8,6 +8,7 @@ extends RefCounted
 const Frames = preload("res://render/frames.gd")
 const CameraMath = preload("res://render/camera/camera_math.gd")
 const FpvOptics := preload("res://render/camera/fpv_optics.gd")
+const MountControls := preload("res://render/camera/fpv_mount_controls.gd")
 
 const VIEWS := ["fpv", "chase", "pilot"]
 const TILT_MIN_DEG := 0.0
@@ -43,6 +44,8 @@ const SHAKE_MAX_RAD := 0.035
 const SHAKE_DECAY_PER_S := 12.0
 
 var camera: Camera3D
+## Virtual manual joints follow the installed camera's configured uptilt.
+var fpv := MountControls.new(Vector2(12, 8))
 ## DR-19d impact shake: current peak angle (rad) and its phase clock (s).
 var _shake := 0.0
 var _shake_time := 0.0
@@ -119,9 +122,19 @@ static func horizon_line(attitude: PackedFloat64Array, tilt_rad: float, vfov_rad
 	var gx := d1
 	var gy := -s * d0 - c * d2
 	var gz := c * d0 - s * d2
+	return _horizon(gx, gy, gz, vfov_rad, aspect)
+
+
+## World down resolved in the drawn lens' right, up and forward axes. This
+## includes the mount tilt, both achieved joints and the final impact shake.
+static func optical_horizon(lens: Basis, vfov_rad: float, aspect: float) -> Dictionary:
+	return _horizon(-lens.x.y, -lens.y.y, lens.z.y, vfov_rad, aspect)
+
+
+static func _horizon(gx: float, gy: float, gz: float, vfov_rad: float, aspect: float) -> Dictionary:
 	var length := sqrt(gx * gx + gy * gy)
 	var t := tan(0.5 * vfov_rad)
-	if length < 1.0e-6 or not is_finite(t) or t <= 0.0:
+	if not is_finite(length) or length < 1.0e-6 or not is_finite(gz) or not is_finite(t) or t <= 0.0:
 		return {valid = false, point = Vector2.ZERO, angle = 0.0, visible = false}
 	var k := -gz / (t * length * length)
 	var point := Vector2(gx * k, gy * k)
@@ -158,6 +171,7 @@ func view_name() -> String:
 
 
 func cycle_view() -> void:
+	fpv.reset()
 	view = (view + 1) % VIEWS.size()
 	_snap = true
 
@@ -179,6 +193,7 @@ func adjust_fov(steps: int) -> bool:
 
 ## The next update() places the view without carrying any history (pad reset, view change, first frame).
 func snap() -> void:
+	fpv.reset()
 	_snap = true
 	_shake = 0.0
 
@@ -199,7 +214,8 @@ func shake(strength: float) -> void:
 	_shake = maxf(_shake, clampf(strength, 0.0, 1.0) * SHAKE_MAX_RAD)
 
 
-func update(pose: PackedFloat64Array, mount_frd: PackedFloat64Array, delta: float, ground: Callable) -> void:
+func update(pose: PackedFloat64Array, mount_frd: PackedFloat64Array, delta: float, ground: Callable,
+		fraction := 1.0) -> void:
 	if camera == null:
 		return
 	var position := PackedFloat64Array([pose[0], pose[1], pose[2]])
@@ -211,6 +227,8 @@ func update(pose: PackedFloat64Array, mount_frd: PackedFloat64Array, delta: floa
 				if use_engine_transform else fpv_transform(position, attitude, mount_frd, deg_to_rad(tilt_deg))
 			if not FpvOptics.is_valid_frame(pose_at_lens):
 				return
+			if fpv.joints != null:
+				pose_at_lens.basis *= fpv.joints.orientation(fraction)
 			camera.global_transform = pose_at_lens
 			camera.fov = vertical_fov_deg(hfov_deg, aspect())
 		"chase":

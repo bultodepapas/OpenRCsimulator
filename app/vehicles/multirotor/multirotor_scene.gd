@@ -251,6 +251,8 @@ func _ready() -> void:
 	var camera_data: Dictionary = session.data.camera
 	view.tilt_deg = float(camera_data.tilt_deg)
 	view.hfov_deg = float(camera_data.hfov_deg)
+	view.fpv.configure(camera_preferences)
+	view.fpv.observer_changed.connect(_gimbal_observer)
 	var pilot: Dictionary = field.pilot
 	view.pilot_eye = Frames.ned_to_render([pilot.north, pilot.east, pilot.down - pilot.eye_height])
 	camera = view.build(self, Spec.CAMERA.far)
@@ -275,6 +277,8 @@ func _ready() -> void:
 	# Capture the originating course before a restart can switch it. Disk I/O runs outside the finishing tick.
 	session.race_result.connect(func(record: Dictionary) -> void: _on_race_result.call_deferred(record, session.course))
 	session.resetting.connect(_invalidate_telemetry)
+	session.pause_changed.connect(func(paused: bool, _reason: String) -> void:
+		if paused: view.fpv.hold())
 	session.impact.connect(_on_impact)
 	_build_gates()
 	# Pay the solver fingerprint (about 70 ms of source hashing, once per process) while loading, not on F10.
@@ -738,6 +742,9 @@ func _route_restart(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if hud != null and view.view_name() == "fpv" and not hud.menu_visible and not session.paused and view.fpv.pointer(event):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_P, KEY_ESCAPE:
@@ -1188,9 +1195,21 @@ func _physics_process(_delta: float) -> void:
 
 func apply_camera_preferences(config: Dictionary) -> void:
 	camera_preferences = config
+	view.fpv.configure(config)
 	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, config, _read_fpv_osd)
 	if _fpv_osd == null and hud != null:
 		hud.set_shared_readout(false)
+
+
+func _gimbal_observer(active: bool) -> void:
+	if active and not session.tick_advanced.is_connected(_gimbal_tick):
+		session.tick_advanced.connect(_gimbal_tick)
+	elif not active and session.tick_advanced.is_connected(_gimbal_tick):
+		session.tick_advanced.disconnect(_gimbal_tick)
+
+
+func _gimbal_tick(tick: int, time_s: float) -> void:
+	view.fpv.joints.accept(tick, time_s, DT)
 
 
 func _read_fpv_osd() -> Dictionary:
@@ -1213,6 +1232,13 @@ func _process(delta: float) -> void:
 	var tick := int(session.sim.tick)
 	var held: bool = session.paused or tick <= _hold_pose_until_tick
 	var fraction := Engine.get_physics_interpolation_fraction() if not held else 1.0
+	if view.view_name() == "fpv" and not hud.menu_visible and not session.paused:
+		if not scripted_pilot.is_valid() and not camera_preferences.get("camera_gimbal_devices", {}).is_empty():
+			# Some radio profiles use the legacy gear channel for the arm switch.
+			var capabilities := {"multirotor": true, "gear": true} if input.arm_aux() == "gear" else ControllerActions.MULTIROTOR_CAPABILITIES
+			view.fpv.poll_radio(input.radio, capabilities)
+		if view.fpv.joints != null:
+			view.fpv.joints.seal_input_after(tick)
 	var drawn: PackedFloat64Array = session.interpolated(fraction)
 	var t: Dictionary = _current_telemetry()
 	if _fpv_osd != null:
@@ -1222,7 +1248,7 @@ func _process(delta: float) -> void:
 	var frame_dt := delta if not session.paused else 0.0
 	visual.set_rotor_health(t.get("rotor_health", PackedFloat64Array()))
 	visual.pose(drawn, t.get("rotor_speed_rad_s", PackedFloat64Array()), frame_dt)
-	view.update(drawn, visual.fpv_mount_frd, delta, _ground_height_render)
+	view.update(drawn, visual.fpv_mount_frd, delta, _ground_height_render, fraction)
 	if crash_fx != null:
 		crash_fx.update(delta, session.paused)
 	if _lens != null:
@@ -1235,6 +1261,7 @@ func _process(delta: float) -> void:
 	# Before the first accepted tick the controller still reports its start mode: show the pilot's selection.
 	var pilot_mode: int = input.flight_mode() if not scripted_pilot.is_valid() and int(session.sim.tick) == 0 else -1
 	hud.update(t, {camera = view.view_name(), tilt_deg = view.tilt_deg, hfov_deg = view.hfov_deg,
+		optical_basis = camera.global_basis,
 		vfov_deg = camera.fov if camera != null else 90.0, aspect = view.aspect(), attitude = drawn.slice(6, 10),
 		body = drawn, sticks = raw, stick_policy = str(_last_input.get("throttle_policy", "")),
 		accepted = session.sim.state, tick_dt = DT, gate = _osd_gate(_osd_gate_index(t)), gate_number = _osd_gate_index(t) + 1,
@@ -1286,6 +1313,7 @@ func _current_telemetry() -> Dictionary:
 
 
 func _invalidate_telemetry() -> void:
+	view.fpv.reset()
 	_telemetry = {}
 	if _fpv_osd != null:
 		_fpv_osd.set_source(_read_fpv_osd)

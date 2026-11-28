@@ -52,8 +52,27 @@ func _run() -> void:
 	activity.session.tick_once(NEUTRAL)
 	activity.handle_action("resume")
 	check(not activity.session.paused and not activity.dashboard.menu_visible, "explicit neutral resume starts driving")
+	var original_view: int = activity.camera_rig.mode
+	for i in 5:
+		if activity.camera_rig.mode == Activity.CameraRig.FPV: break
+		activity.handle_action("camera")
+	var drag := InputEventMouseMotion.new()
+	drag.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	drag.relative = Vector2(20, -10)
+	activity._unhandled_input(drag)
+	activity._process(0.0)
+	check(activity.camera_rig.fpv.joints != null and activity.camera_rig.fpv.joints.status().achieved_deg == Vector2.ZERO,
+		"driver's right drag waits for an accepted drive tick")
 	for i in 24:
 		activity.session.tick_once(NEUTRAL)
+	activity._process(0.0)
+	var turned: Basis = activity.visual.root.global_basis.orthonormalized() * Basis(Vector3.DOWN, deg_to_rad(6.0)) * Basis(Vector3.RIGHT, deg_to_rad(3.0))
+	check(activity.camera.global_basis.is_equal_approx(turned) and activity.camera_rig.fpv.joints.status().achieved_deg == Vector2(6, 3),
+		"accepted driving ticks move the installed optics independently of steering")
+	for i in 5:
+		if activity.camera_rig.mode == original_view: break
+		activity.handle_action("camera")
+	check(activity.camera_rig.fpv.joints == null, "leaving the driver's view drops its manual commands")
 	check(activity.session.tick == 24, "fixed-tick session advances")
 	check(activity._fpv_osd == null, "direct drive has no shared OSD by default")
 	var drive_camera: int = activity.camera_rig.mode

@@ -87,6 +87,25 @@ func _vehicle(id: String, model: Script, expected_mount: Vector3) -> void:
 	_check(_notifications() == before + 1, id + " one garage cut")
 	rig.update(camera, chassis.global_position, next_rotation, 0.0, false, terrain, chassis)
 	_check(camera.global_transform.is_equal_approx(fpv_pose) and _notifications() == before + 2, id + " one cut back to final FPV pose")
+	# The entire neutral forward half-space is clear. Every ray of the turned
+	# pinhole remains in it when all four screen corners still face forward.
+	for yaw: int in [-1, 1]:
+		for pitch: int in [-1, 1]:
+			rig.fpv.reset()
+			var drag := InputEventMouseMotion.new()
+			drag.button_mask = MOUSE_BUTTON_MASK_RIGHT
+			drag.relative = Vector2(yaw * 1000, -pitch * 1000)
+			_check(rig.fpv.pointer(drag), id + " admits manual right drag")
+			rig.fpv.joints.seal_input_after(0)
+			for tick in range(1, 41):
+				rig.fpv.joints.accept(tick, tick / 240.0, 1.0 / 240.0)
+			rig.update(camera, chassis.global_position, next_rotation, 0.0, false, terrain, chassis)
+			var expected := halfway * Basis(Vector3.DOWN, deg_to_rad(12.0 * yaw)) * Basis(Vector3.RIGHT, deg_to_rad(8.0 * pitch))
+			_check(camera.global_basis.is_equal_approx(expected) and camera.global_position.is_equal_approx(fpv_pose.origin),
+				id + " manual pan and tilt use the drawn chassis and fixed lever arm")
+			var size := root.get_visible_rect().size
+			for corner: Vector2 in [Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]:
+				_check(camera.project_ray_normal(corner).dot(-fpv_pose.basis.z) > 0.0, id + " look limits preserve the clear bumper view")
 	camera.free()
 	chassis.free()
 

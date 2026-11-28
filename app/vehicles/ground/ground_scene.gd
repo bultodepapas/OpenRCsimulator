@@ -220,6 +220,7 @@ func _ready() -> void:
 		return
 	add_child(visual.root)
 	camera_rig.bind_front(vehicle_id, visual)
+	camera_rig.fpv.configure(camera_preferences)
 	# SA-08: a Projected shadow selection also gives the car its planar shadow, on the drawn course surface.
 	preload("res://render/vehicle_shadow_cue.gd").attach(self, visual.root, _lighting,
 		func(x: float, z: float) -> float: return _render_road.call(-z, x).height_m)
@@ -302,6 +303,8 @@ func _ready() -> void:
 		open_garage()
 		dashboard.message("Simulation paused: " + reason, "Simulación en pausa: " + reason))
 	session.tick_advanced.connect(_accepted_tick)
+	session.pause_changed.connect(func(paused: bool) -> void:
+		if paused: camera_rig.fpv.hold())
 	session.recording_limit_reached.connect(_on_recording_limit)
 	session.recording_interrupted.connect(_on_recording_interrupted)
 	_snapshot = session.state_snapshot()
@@ -716,15 +719,18 @@ func _accept_driving_controller_button(device: int) -> bool:
 func _key(code: Key) -> bool:
 	return Input.is_physical_key_pressed(code)
 
-func _accepted_tick(_tick: int, _time: float, state: PackedFloat64Array, _telemetry: Dictionary) -> void:
+func _accepted_tick(tick: int, time: float, state: PackedFloat64Array, _telemetry: Dictionary) -> void:
 	_previous = _snapshot
 	_snapshot = state
+	if camera_rig.mode == CameraRig.FPV and camera_rig.fpv.joints != null:
+		camera_rig.fpv.joints.accept(tick, time, Session.DT)
 	if _vehicle_entry.get("nitro", false) and state.size() > 31:
 		# Cosmetic crank phase follows accepted simulation time, including idle.
 		visual["engine_phase_rad"] = fposmod(float(visual.get("engine_phase_rad", 0.0)) + state[31] * Session.DT, TAU)
 
 func apply_camera_preferences(config: Dictionary) -> void:
 	camera_preferences = config
+	camera_rig.fpv.configure(config)
 	_fpv_osd = VehicleOsd.configure(_fpv_osd, dashboard, config, _read_fpv_osd)
 
 
@@ -746,6 +752,8 @@ func _process(delta: float) -> void:
 	# Interpolation changes only the drawn pose. No callback can feed float32 render state back.
 	var drawn := _snapshot.duplicate()
 	var alpha := Engine.get_physics_interpolation_fraction() if not session.paused else 1.0
+	if camera_rig.fpv.joints != null and camera_rig.mode == CameraRig.FPV and not session.paused and not dashboard.menu_visible:
+		camera_rig.fpv.joints.seal_input_after(session.tick)
 	for i in [0, 1, 2, 13, 14, 15, 16, 25, 26, 27, 28, 29]:
 		drawn[i] = lerpf(_previous[i], _snapshot[i], alpha)
 	var qa := Quaternion(Frames.quat_to_render(_previous.slice(6, 10)))
@@ -758,7 +766,7 @@ func _process(delta: float) -> void:
 	var target := Frames.ned_to_render([drawn[0], drawn[1], drawn[2]])
 	visual.root.transform = Frames.root_transform(basis, target, visual_cg)
 	camera_rig.update(camera, target, basis, delta, dashboard.menu_visible,
-		func(x: float, z: float) -> float: return _render_road.call(-z, x).height_m, visual.root)
+		func(x: float, z: float) -> float: return _render_road.call(-z, x).height_m, visual.root, alpha)
 	if _fpv_osd != null:
 		_fpv_osd.present(camera_rig.mode == CameraRig.FPV and not dashboard.menu_visible, session.tick, session.time_s())
 	World.update(_environment, 37.0 + session.time_s(), Vector3.ZERO, target, camera)
@@ -1007,6 +1015,7 @@ func handle_action(action: String) -> void:
 		"track_view":
 			if _course.has("track"):
 				camera_rig.mode = 0 if camera_rig.mode == 3 else 3
+				camera_rig.fpv.reset()
 				camera_rig.reset()
 				_update_camera_status()
 		"body":
@@ -1302,6 +1311,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not _focused: return
 	if _departure_guard_active and not event is InputEventJoypadButton: return
+	if camera_rig.mode == CameraRig.FPV and not dashboard.menu_visible and not session.paused and camera_rig.fpv.pointer(event):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_ESCAPE:
@@ -1352,7 +1364,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if action.is_empty(): return
 		handle_action(action)
 		get_viewport().set_input_as_handled()
-	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+	elif event is InputEventMouseMotion and (camera_rig.mode != CameraRig.FPV or dashboard.menu_visible) and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		camera_rig.drag(event.relative)
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP: camera_rig.zoom(0.9)

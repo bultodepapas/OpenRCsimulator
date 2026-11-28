@@ -4,6 +4,7 @@ extends RefCounted
 const Chase = preload("res://render/camera/chase_view.gd")
 const CameraMath = preload("res://render/camera/camera_math.gd")
 const FpvOptics := preload("res://render/camera/fpv_optics.gd")
+const MountControls := preload("res://render/camera/fpv_mount_controls.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
 const VehicleCatalog := preload("res://vehicles/ground/vehicle_catalog.gd")
 
@@ -12,6 +13,8 @@ const FPV := 4
 const GARAGE := 5
 const GARAGE_OVERVIEW := 6
 const FPV_HFOV_DEG := 90.0
+## Virtual bumper bracket. Body bank always reaches the image.
+const LOOK_TRAVEL_DEG := Vector2(12, 8)
 
 var chase = Chase.new()
 var mode := 0
@@ -22,6 +25,7 @@ var pilot_position := Vector3(4.0, 1.6, 2.0)
 var track_center := Vector3(0.0, 0.0, -45.0)
 var _front_mount := Transform3D.IDENTITY
 var _has_front_mount := false
+var fpv := MountControls.new(LOOK_TRAVEL_DEG)
 var _last_view := -1
 var _teleported := false
 
@@ -49,10 +53,12 @@ func bind_front(vehicle_id: String, visual: Dictionary) -> bool:
 	var point := Vector3(bounds.get_center().x, bounds.end.y + 0.08, bounds.position.z - 0.03)
 	_front_mount = Transform3D(Basis.IDENTITY, point)
 	_has_front_mount = true
+	fpv.reset()
 	return true
 
 
 func cycle(has_overview: bool) -> void:
+	fpv.reset()
 	var count := FPV + 1 if _has_front_mount else OVERVIEW + 1
 	mode = (mode + 1) % count
 	if mode == OVERVIEW and not has_overview:
@@ -62,6 +68,8 @@ func cycle(has_overview: bool) -> void:
 
 func reset(teleported := false) -> void:
 	chase.reset()
+	if teleported:
+		fpv.reset()
 	_teleported = _teleported or teleported
 
 func drag(relative: Vector2) -> void:
@@ -74,7 +82,7 @@ func zoom(factor: float) -> void:
 	chase.height = distance * 0.4
 
 func update(camera: Camera3D, target: Vector3, body: Basis, dt: float, menu: bool, terrain: Callable,
-		chassis: Node3D = null) -> void:
+		chassis: Node3D = null, fraction := 1.0) -> void:
 	var position: Vector3
 	var view := mode
 	if menu:
@@ -85,7 +93,10 @@ func update(camera: Camera3D, target: Vector3, body: Basis, dt: float, menu: boo
 		var chassis_pose := chassis.global_transform
 		if not FpvOptics.is_valid_frame(chassis_pose):
 			return
-		camera.global_transform = FpvOptics.compose(chassis_pose, _front_mount)
+		var optics := FpvOptics.compose(chassis_pose, _front_mount)
+		if fpv.joints != null:
+			optics.basis *= fpv.joints.orientation(fraction)
+		camera.global_transform = optics
 		var size := camera.get_viewport().get_visible_rect().size
 		if size.x > 0.0 and size.y > 0.0:
 			camera.fov = CameraMath.vertical_fov(FPV_HFOV_DEG, size.x / size.y)

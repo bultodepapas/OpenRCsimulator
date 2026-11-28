@@ -1178,8 +1178,20 @@ func update(t: Dictionary, osd_state: Dictionary) -> void:
 	var vfov_deg := float(osd_state.get("vfov_deg", 90.0))
 	var fpv := str(osd_state.get("camera", "fpv")) == "fpv" and typeof(osd_state.get("attitude")) == TYPE_PACKED_FLOAT64_ARRAY
 	var tilt_rad := deg_to_rad(float(osd_state.get("tilt_deg", 0.0)))
+	var lens: Variant = osd_state.get("optical_basis")
 	if fpv and (shows("horizon") or shows("crosshair")):
-		horizon = Cam.horizon_line(osd_state.attitude, tilt_rad, deg_to_rad(vfov_deg), float(osd_state.get("aspect", 16.0 / 9.0)))
+		var aspect := float(osd_state.get("aspect", 16.0 / 9.0))
+		horizon = Cam.optical_horizon(lens, deg_to_rad(vfov_deg), aspect) if lens is Basis \
+			else Cam.horizon_line(osd_state.attitude, tilt_rad, deg_to_rad(vfov_deg), aspect)
+	var updown := ""
+	if fpv:
+		if lens is Basis:
+			# The indicator enters a 25 degree cone around straight up or down.
+			var forward_down: float = lens.z.y
+			if absf(forward_down) >= cos(deg_to_rad(25.0)):
+				updown = "D" if forward_down > 0.0 else "U"
+		else:
+			updown = Osd.updown(osd_state.attitude, tilt_rad)
 	# Only a sample that carries the four sticks is drawn (the scripted pilot reports none).
 	var has_sticks := typeof(sticks) == TYPE_DICTIONARY and (sticks as Dictionary).has_all(["roll", "pitch", "yaw", "throttle"])
 	var rotors: Variant = t.get("rotor_speed_rad_s")
@@ -1196,7 +1208,7 @@ func update(t: Dictionary, osd_state: Dictionary) -> void:
 		g = gforce.value if typeof(accepted) == TYPE_PACKED_FLOAT64_ARRAY else NAN, rotor_rad_s = rpm_mean,
 		on_s = float(t.get("time_s", 0.0)),
 		remaining_s = Osd.remaining_s(soc, capacity_mah, stats.used_mah, stats.flight_s) if armed else -1.0,
-		updown = Osd.updown(osd_state.attitude, tilt_rad) if fpv else "",
+		updown = updown,
 		gate = gate if typeof(gate) == TYPE_VECTOR3 else null, gate_number = int(osd_state.get("gate_number", 0)),
 		quad = Frames.ned_to_render([body[0], body[1], body[2]]) if typeof(body) == TYPE_PACKED_FLOAT64_ARRAY \
 			and (body as PackedFloat64Array).size() >= 3 else null,

@@ -254,10 +254,36 @@ func _frame_alignment(activity: Node) -> void:
 
 func _held_switch(activity: Node) -> void:
 	activity.scripted_pilot = func(_tick: int) -> PackedFloat64Array: return _frame(true, -1.0)
+	var drag := InputEventMouseMotion.new()
+	drag.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	drag.relative = Vector2(40, -20)
+	activity._unhandled_input(drag)
+	_check("quad pause menu ignores gimbal input", activity.view.fpv.joints == null)
 	activity.handle_action("resume")
 	var started: int = activity.session.sim.tick
+	activity._unhandled_input(drag)
+	activity._process(0.0)
 	_ticks(activity, 48)
 	activity._process(0.0)
+	_check("quad accepted ticks slew both joints without arming", activity.view.fpv.joints != null
+		and activity.view.fpv.joints.status().achieved_deg == Vector2(12, 6))
+	var h: Dictionary = activity.hud._draw_state.horizon
+	var lens: Basis = activity.camera.global_basis
+	var forward := -lens.z
+	var level := Vector3(forward.x, 0.0, forward.z).normalized()
+	var px: Vector2 = activity.camera.unproject_position(activity.camera.global_position + level * 20.0)
+	var viewport_size := root.get_visible_rect().size
+	var normalized := (px - viewport_size * 0.5) / (viewport_size.y * 0.5)
+	normalized.y = -normalized.y
+	_check("drawn OSD horizon crosses an independently projected level sightline after gimbal pan and tilt",
+		h.get("valid", false) and absf((normalized - Vector2(h.point)).cross(Vector2.from_angle(float(h.angle)))) < 0.001)
+	var recenter := InputEventKey.new()
+	recenter.physical_keycode = KEY_BACKSPACE
+	recenter.pressed = true
+	activity._unhandled_input(recenter)
+	activity._process(0.0)
+	_ticks(activity, 40)
+	_check("Backspace recenters the quad optics on accepted ticks", activity.view.fpv.joints.status().achieved_deg == Vector2.ZERO)
 	var t: Dictionary = activity.session.telemetry()
 	_check("resumed flight advances accepted ticks", activity.session.sim.tick >= started + 48 and not activity.session.paused)
 	_check("a held-high arm switch at start does not arm", not t.armed and int(t.arm_block) == FC.BLOCK_SWITCH, str(t.arm_block))
