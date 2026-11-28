@@ -58,7 +58,7 @@ except ValueError:
 GODOT = default_godot(PLATFORM_KEY) if PLATFORM_KEY else ROOT / ".tools/no-native-oracle-engine"
 HARNESS_OPTIONS = {
     "oracle.gd": set(), "stage_oracle.gd": set(),
-    "propeller_oracle.gd": set(),
+    "propeller_oracle.gd": set(), "fpv_optics_oracle.gd": set(),
     "weather_oracle.gd": set(), "electric_oracle.gd": set(),
     "wake_oracle.gd": set(), "weather_stage_oracle.gd": {"ticks", "include-spatial"}, "glow_oracle.gd": set(),
     "wake_spatial_oracle.gd": set(),
@@ -356,6 +356,8 @@ def main() -> int:
         "electric_stage_adapter.gd", "liquid_stage_adapter.gd", "glow_stage_adapter.gd", "helicopter_stage_adapter.gd",
         "prescribed_stage_adapter.gd")]
     harness_paths += [HERE / args.script] if HERE / args.script not in harness_paths else []
+    if args.script == "fpv_optics_oracle.gd":
+        harness_paths += [ROOT / "app/render/camera/fpv_optics.gd", ROOT / "app/render/camera/fpv_native_optics.gd"]
     if args.script == "wake_spatial_oracle.gd":
         harness_paths += [HERE / "weather_oracle.gd", HERE / "wake_oracle.gd"]
     if args.script == "helicopter_stage_oracle.gd":
@@ -373,7 +375,7 @@ def main() -> int:
             "wake_oracle.gd": "wake", "weather_stage_oracle.gd": "weather-stage",
             "glow_oracle.gd": "glow", "wake_spatial_oracle.gd": "wake-spatial",
             "glow_stage_oracle.gd": "glow-stage", "liquid_stage_oracle.gd": "liquid-stage", "liquid_oracle.gd": "liquid", "gear_oracle.gd": "gear", "helicopter_stage_oracle.gd": "helicopter-stage", "helicopter_oracle.gd": "helicopter", "electric_stage_oracle.gd": "electric-stage",
-            "prescribed_stage_oracle.gd": "prescribed-stage", "legacy_ground_oracle.gd": "legacy-ground"}[args.script]
+            "fpv_optics_oracle.gd": "fpv-optics", "prescribed_stage_oracle.gd": "prescribed-stage", "legacy_ground_oracle.gd": "legacy-ground"}[args.script]
     output = TOOL_ROOT / f"{stem}{variant}-{stamp}.json"
     marker = "NK3_ORACLE verdict=fail" if args.mutant else "NK3_ORACLE verdict=pass"
     checks = TOOL_ROOT / "checks"

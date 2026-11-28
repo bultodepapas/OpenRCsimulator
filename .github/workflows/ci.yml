@@ -409,12 +409,15 @@ jobs:
           PY
       - name: Install the verified library for production-path tests
         run: python3 research/native-kernel/build.py --install-app 2>&1 | tee tmp/nk3-ci/install-output.log
-      - name: Require installed native stage, session, replay and helicopter branches
+      - name: Require installed native stage, session, replay, helicopter and FPV optics paths
         run: |
           godot="$(app/get-godot.sh)"
           python3 tools/godot/run_checked.py --timeout 180 --out-dir tmp/nk3-ci/checks --label nk3-native-stage \
             --require-text 'NK3_NATIVE_STAGE_NATIVE verdict=pass' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_stage.gd
+          python3 tools/godot/run_checked.py --timeout 60 --out-dir tmp/nk3-ci/checks --label nk3-fpv-optics \
+            --require-text 'FPV_GDEXTENSION_OPTICS verdict=pass' -- \
+            "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_fpv_native_optics.gd -- --require-fpv-native
           python3 tools/godot/run_checked.py --timeout 240 --out-dir tmp/nk3-ci/checks --label nk3-native-session \
             --require-text 'NK3_NATIVE_SESSION_NATIVE verdict=pass' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_session.gd
@@ -607,12 +610,15 @@ jobs:
           PY
       - name: Install the verified library for production-path tests
         run: python research/native-kernel/build_windows.py --install-app 2>&1 | tee tmp/nk4-ci/install-output.log
-      - name: Require installed native stage, session, replay and helicopter branches
+      - name: Require installed native stage, session, replay, helicopter and FPV optics paths
         run: |
           godot="$(app/get-godot.sh)"
           python tools/godot/run_checked.py --timeout 180 --out-dir tmp/nk4-ci/checks --label nk4-native-stage \
             --require-text 'NK3_NATIVE_STAGE_NATIVE verdict=pass' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_stage.gd
+          python tools/godot/run_checked.py --timeout 60 --out-dir tmp/nk4-ci/checks --label nk4-fpv-optics \
+            --require-text 'FPV_GDEXTENSION_OPTICS verdict=pass' -- \
+            "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_fpv_native_optics.gd -- --require-fpv-native
           python tools/godot/run_checked.py --timeout 240 --out-dir tmp/nk4-ci/checks --label nk4-native-session \
             --require-text 'NK3_NATIVE_SESSION_NATIVE verdict=pass' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_session.gd

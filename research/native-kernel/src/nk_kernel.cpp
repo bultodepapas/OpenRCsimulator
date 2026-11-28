@@ -50,6 +50,7 @@
 #include "nk_audio_rows.hpp"
 #include "nk_glow_voice_render.hpp"
 #include "nk_shadow_parts.hpp"
+#include "nk_fpv_optics.hpp"
 #include "nk_substeps.hpp"
 #include "nk_stats_speed.hpp"
 #include "nk_stats_sample.hpp"
@@ -1216,6 +1217,7 @@ class OpenRCNativeKernel : public godot::RefCounted {
 protected:
 	static void _bind_methods() {
 		using godot::D_METHOD;
+		godot::ClassDB::bind_static_method("OpenRCNativeKernel", D_METHOD("make_fpv_optics_v1"), &OpenRCNativeKernel::make_fpv_optics_v1);
 		godot::ClassDB::bind_method(D_METHOD("prepare_configuration_guard", "session", "identity"), &OpenRCNativeKernel::prepare_configuration_guard);
 		godot::ClassDB::bind_method(D_METHOD("configuration_guard_matches", "session"), &OpenRCNativeKernel::configuration_guard_matches);
 		godot::ClassDB::bind_method(D_METHOD("configuration_guard_profile", "session", "iterations"), &OpenRCNativeKernel::configuration_guard_profile);
@@ -1508,6 +1510,13 @@ public:
 		out["rotor_inertia_kg_m2"] = rejection_.rotor_inertia_kg_m2;
 		if (rejection_.origin == nk::GlowRejectionOrigin::FeedEndpoint) out["feed_factor"] = rejection_.feed_factor;
 		return out;
+	}
+
+	// This presentation service can be acquired before any vehicle is installed.
+	static godot::Ref<OpenRCNativeFpvOptics> make_fpv_optics_v1() {
+		godot::Ref<OpenRCNativeFpvOptics> optics;
+		optics.instantiate();
+		return optics;
 	}
 
 	Dictionary backend_identity() const {
@@ -4358,6 +4367,7 @@ public:
 void initialize_openrc_native_kernel(godot::ModuleInitializationLevel level) {
 	if (level == godot::MODULE_INITIALIZATION_LEVEL_SCENE) {
 		godot::ClassDB::register_class<OpenRCNativePointSampler>();
+		godot::ClassDB::register_class<OpenRCNativeFpvOptics>();
 		godot::ClassDB::register_class<OpenRCNativeKernel>();
 	}
 }
