@@ -319,6 +319,25 @@ func _held_switch(activity: Node) -> void:
 	_check("the OSD says why: cycle the arm switch", "DISARMED" in activity.hud.arm_label.text
 		and "Cycle the arm switch" in activity.hud.arm_label.text, activity.hud.arm_label.text)
 	_check("the hint explains the refused arm request", "Arming refused" in activity.hud.hint_label.text, activity.hud.hint_label.text)
+	# Let the activity's accepted-tick observer see a complete arm/disarm
+	# without any render callback, and read the shared guide between frames.
+	var motor: int = FC.MODE_MOTOR
+	for i in 12:
+		activity.session.tick_once(_frame(false, -1.0))
+	for i in 12:
+		activity.session.tick_once(_frame(true, -1.0))
+		if activity.session.sim.modes[motor] == FC.MOTOR_ARMED:
+			break
+	var accepted: PackedFloat64Array = activity.session.sim.state
+	var expected := Vector3(accepted[1], -accepted[2], -accepted[0])
+	_check("the live scene publishes quad home on the accepted armed tick before a draw", activity.session.sim.modes[motor] == FC.MOTOR_ARMED
+		and activity.hud.home_world.is_equal_approx(expected) and activity._read_fpv_osd().get("home_world") == activity.hud.home_world)
+	for i in 12:
+		activity.session.tick_once(_frame(false, -1.0))
+		if activity.session.sim.modes[motor] == FC.MOTOR_DISARMED:
+			break
+	_check("disarming before rendering keeps the observed arm position for both guides", activity.session.sim.modes[motor] == FC.MOTOR_DISARMED
+		and activity.hud.home == Vector2(accepted[0], accepted[1]) and activity._read_fpv_osd().get("home_world") == expected)
 
 
 func _flight(activity: Node) -> void:

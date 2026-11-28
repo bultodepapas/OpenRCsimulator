@@ -264,7 +264,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.camera_settings_available = departure_managed and camera_settings_requested.has_connections()
 	add_child(hud)
-	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, camera_preferences, _read_fpv_osd)
+	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, camera_preferences, _read_fpv_osd, view.fpv.fpv_gimbal_status)
 	# DR-31b: the OSD layout and units persist only on the interactive route with the player's own settings file.
 	var app := get_parent()
 	if app != null and app.get("has_home") == true and str(app.get("preferences_path")) == "user://settings.cfg":
@@ -282,6 +282,8 @@ func _ready() -> void:
 	# Capture the originating course before a restart can switch it. Disk I/O runs outside the finishing tick.
 	session.race_result.connect(func(record: Dictionary) -> void: _on_race_result.call_deferred(record, session.course))
 	session.resetting.connect(_invalidate_telemetry)
+	session.tick_advanced.connect(_observe_motor)
+	_observe_motor(session.sim.tick, session.sim.time())
 	session.pause_changed.connect(func(paused: bool, _reason: String) -> void:
 		if paused: view.fpv.hold())
 	session.impact.connect(_on_impact)
@@ -997,6 +999,7 @@ func _after_pad_reset() -> void:
 	_terminal_text = ""
 	_crash_cause = ""
 	view.snap()
+	_observe_motor(session.sim.tick, session.sim.time())
 	if crash_fx != null:
 		crash_fx.reset()
 	hud.dismiss_stats()
@@ -1234,7 +1237,7 @@ func fpv_mount_context() -> Dictionary:
 func apply_camera_preferences(config: Dictionary) -> void:
 	camera_preferences = config
 	view.fpv.configure(config)
-	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, config, _read_fpv_osd)
+	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, config, _read_fpv_osd, view.fpv.fpv_gimbal_status)
 	if _fpv_osd == null and hud != null:
 		hud.set_shared_readout(false)
 
@@ -1248,6 +1251,11 @@ func _gimbal_observer(active: bool) -> void:
 
 func _gimbal_tick(tick: int, time_s: float) -> void:
 	view.fpv.accept(tick, time_s, DT, session.sim.state, Basis(Vector3.RIGHT, deg_to_rad(view.tilt_deg)))
+
+
+func _observe_motor(tick: int, time_s: float) -> void:
+	hud.observe_motor(tick, time_s, session.sim.modes[FC.MODE_MOTOR] == FC.MOTOR_ARMED,
+		session.sim.state, _last_input.get("raw"), str(_last_input.get("throttle_policy", "")))
 
 
 func _read_fpv_osd() -> Dictionary:
@@ -1354,7 +1362,7 @@ func _current_telemetry() -> Dictionary:
 func _invalidate_telemetry() -> void:
 	view.fpv.reset()
 	if hud != null:
-		hud.home_world = Vector3.INF
+		hud.reset_motor_observation()
 	_telemetry = {}
 	if _fpv_osd != null:
 		_fpv_osd.set_source(_read_fpv_osd)

@@ -167,9 +167,13 @@ var _course_name := ""
 var osd_config := Osd.DEFAULTS.duplicate()
 var prefs_path := ""
 var stats := Osd.Stats.new()
-## Where the quad was last armed (north, east m); INF until the first arm.
-var home := Vector2.INF
+## Both displays share the same accepted arm position. The legacy planar
+## readout uses north/east, while conformal projection uses the full 3D point.
 var home_world := Vector3.INF
+var home: Vector2:
+	get:
+		return Vector2(-home_world.z, home_world.x) if home_world.is_finite() else Vector2.INF
+var _motor_tick := -1
 var _was_armed := false
 var _arm_clock_s := 0.0
 var _armed_notice_until := -1.0
@@ -1099,11 +1103,9 @@ func update(t: Dictionary, osd_state: Dictionary) -> void:
 	var armed := bool(t.get("armed", false))
 	var flight_s := float(osd_state.get("flight_s", 0.0))
 	var body: Variant = osd_state.get("body")
-	# The Off layout draws no flight element: skip the derivations (home and statistics wait for a layout).
-	# Like a flight controller, home and the statistics follow the flight in every layout (Off included).
 	var flight := Osd.flight_values(body) if typeof(body) == TYPE_PACKED_FLOAT64_ARRAY else {}
 	var sticks: Variant = osd_state.get("sticks")
-	_track_flight(t, flight, armed, float(t.get("time_s", flight_s)), sticks, str(osd_state.get("stick_policy", "")), now)
+	_sample_stats(t, flight, armed, float(t.get("time_s", flight_s)), sticks, str(osd_state.get("stick_policy", "")))
 	# DR-37: the results card follows the race phase every frame (also between the analog OSD's refreshes); a new
 	# start forgets the last attempt.
 	var phase := race_phase(t.get("race", {}))
@@ -1257,12 +1259,51 @@ func dismiss_stats() -> void:
 	_stats_ready = false
 
 
-## Home, the armed notice and the statistics follow the arm state like a flight controller: arming sets home, resets
-## the statistics and shows ARMED; armed frames feed the statistics; the disarm after a real flight shows them until
-## a throttle-high or pitch-forward stick (after the sticks were seen low once) or STATS_TIMEOUT_S, as on Betaflight.
-## clock_s: the simulation clock (armed time = clock since the arm).
-func _track_flight(t: Dictionary, flight: Dictionary, armed: bool, clock_s: float, sticks: Variant, policy: String,
-		now: float) -> void:
+func reset_motor_observation() -> void:
+	_motor_tick = -1
+	_was_armed = false
+	_ever_armed = false
+	home_world = Vector3.INF
+	_arm_clock_s = 0.0
+	_armed_notice_until = -1.0
+	_stats_ready = false
+	stats.reset()
+	gforce.reset()
+
+
+## The first sample seeds the motor level. A restored, already-armed vehicle
+## has no known arm position until a subsequent observed disarm/arm pair.
+func observe_motor(tick: int, clock_s: float, armed: bool, state: PackedFloat64Array, sticks: Variant = null, policy := "") -> void:
+	if tick < 0 or tick <= _motor_tick or not is_finite(clock_s) or clock_s < 0.0:
+		return
+	if _motor_tick >= 0 and tick != _motor_tick + 1:
+		reset_motor_observation()
+	var edge := _motor_tick >= 0 and armed != _was_armed
+	_motor_tick = tick
+	_was_armed = armed
+	if not edge:
+		return
+	if armed:
+		home_world = Vector3.INF
+		if state.size() >= 3 and is_finite(state[0]) and is_finite(state[1]) and is_finite(state[2]):
+			var point := Frames.ned_to_render([state[0], state[1], state[2]])
+			if point.is_finite():
+				home_world = point
+		stats.reset()
+		_stats_ready = false
+		_ever_armed = true
+		_arm_clock_s = clock_s
+		_armed_notice_until = Time.get_ticks_msec() / 1000.0 + ARMED_NOTICE_S
+	elif stats.was_flight():
+		_stats_ready = true
+		_stats_since = clock_s
+		_stats_sticks_seen_low = not stats_stick_high(sticks, policy)
+		stats_label.text = stats_text()
+
+
+## Readout estimates retain their displayed sample cadence. The accepted motor
+## observer owns trip boundaries independently of these frames.
+func _sample_stats(t: Dictionary, flight: Dictionary, armed: bool, clock_s: float, sticks: Variant, policy: String) -> void:
 	if _stats_ready and not armed:
 		# The timeout counts simulation seconds (a pause does not use it up); a pad restart rewinds the clock.
 		if clock_s < _stats_since:
@@ -1275,26 +1316,9 @@ func _track_flight(t: Dictionary, flight: Dictionary, armed: bool, clock_s: floa
 		if clock_s - _stats_since > Osd.STATS_TIMEOUT_S:
 			_stats_ready = false
 	var position := Vector2(float(flight.north), float(flight.east)) if not flight.is_empty() else Vector2.INF
-	if armed and not _was_armed:
-		stats.reset()
-		_stats_ready = false
-		_ever_armed = true
-		_arm_clock_s = clock_s
-		_armed_notice_until = now + ARMED_NOTICE_S
-		home_world = Vector3.INF
-		if position.is_finite():
-			home = position
-			if is_finite(flight.down):
-				home_world = Frames.ned_to_render([flight.north, flight.east, flight.down])
-	if armed:
+	if armed and _ever_armed:
 		var home_m := position.distance_to(home) if position.is_finite() and home.is_finite() else INF
 		stats.sample(t, position, home_m, cells, maxf(0.0, clock_s - _arm_clock_s), gforce.value)
-	elif _was_armed and stats.was_flight():
-		_stats_ready = true
-		_stats_since = clock_s
-		_stats_sticks_seen_low = not stats_stick_high(sticks, policy)
-		stats_label.text = stats_text()
-	_was_armed = armed
 
 
 ## A throttle-high or pitch-forward stick (the sticks that leave Betaflight's statistics screen).
