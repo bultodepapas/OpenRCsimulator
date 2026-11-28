@@ -54,6 +54,8 @@ The [fixture](../../../research/performance/native_visual_audit/capture_followup
 
 The harness checks actual shader identities, geometry counts, expected view roster, camera/settings equality, process completion, logs, source restoration and PNG hashes. It records actual CPU model/core count, OS, renderer and checked process CPU/RSS samples. Viewport GPU-query age remains unverified. These are software component timings, not physical-GPU or whole-flight FPS results. Engine allocation totals are not measured physical VRAM residency.
 
+The [first hosted attempt](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46189189351) stopped both rotor jobs at the baseline image guard: `rotor_shallow_p0`, `rotor_offaxis` and `rotor_backside` contained only the background, while the four other rotor controls rendered. Two independent triangle/projection reconstructions predict that the old angular footprint misses the pixel centres in those exact states. The guard now retains only those named baseline dropouts, requires the same background as the positive controls, rejects every blank candidate, and requires exact within-variant repeatability. The fixture and all three production shaders are unchanged by this evidence-handling correction. Failed-attempt artifacts remain evidence; they do not qualify a completed A/B/B/A comparison.
+
 The local pinned-engine fixture parse completed naturally with zero errors or warnings. Surfaceless component probes and source review are available locally; this host does not supply a usable native drawing display or physical GPU. Native campaign results will be appended after the hosted artifacts have been validated.
 
 ## Review coverage

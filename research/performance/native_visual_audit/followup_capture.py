@@ -41,6 +41,10 @@ HARNESS_FILES = (FIXTURE, "research/performance/native_visual_audit/followup_cap
                  "tools/graphics/native_visual_audit.py", "tools/godot/run_checked.py",
                  "tools/godot/resource_samples.py")
 SAMPLES = 31
+# The first native attempt recorded these old-shader views as background-only,
+# while face-on, quarter-turn and both spinning controls drew the same meshes.
+# Keep that disappearance as evidence; a corrected-shader blank still fails.
+BASELINE_ROTOR_DROPOUTS = {"rotor_shallow_p0", "rotor_offaxis", "rotor_backside"}
 
 
 def source_changes(plan=False):
@@ -76,7 +80,7 @@ def commands(engine, renderer, workload, output):
     return result
 
 
-def pictures(directory, report):
+def pictures(directory, report, variant):
     from PIL import Image
     expected = {row["view"] for row in report["records"]}
     if len(expected) != len(report["records"]) or expected != VIEWS[report["workload"]]:
@@ -84,6 +88,7 @@ def pictures(directory, report):
     if {path.stem for path in directory.glob("*.png")} != expected:
         raise ValueError("PNG roster differs from native records")
     result = {}
+    backgrounds = {}
     for row in report["records"]:
         path = directory / (row["view"] + ".png")
         data = path.read_bytes()
@@ -95,10 +100,16 @@ def pictures(directory, report):
             if png.size != SIZE or png.format != "PNG":
                 raise ValueError("Native image does not meet the 1080p contract")
             rgb = png.convert("RGB")
-            if all(low == high for low, high in rgb.getextrema()):
+            uniform = all(low == high for low, high in rgb.getextrema())
+            allowed_dropout = (variant == "baseline" and report["workload"] == "rotor"
+                               and row["view"] in BASELINE_ROTOR_DROPOUTS)
+            if uniform and not allowed_dropout:
                 raise ValueError(f"Unexpected uniform image: {path}")
+            backgrounds[row["view"]] = rgb.getpixel((0, 0))
             result[row["view"]] = {"png_sha256": sha(data), "rgb_sha256": sha(rgb.tobytes()),
-                                   "rgb_extrema": rgb.getextrema()}
+                                   "rgb_extrema": rgb.getextrema(), "uniform_rgb": uniform}
+    if report["workload"] == "rotor" and len(set(backgrounds.values())) != 1:
+        raise ValueError("Rotor views do not share the positive controls' background")
     return result
 
 
@@ -204,7 +215,7 @@ def read_observation(block, output, renderer, workload):
                   "render_scale", "workload", "vsync", "benchmark_controls")}
     conditions["views"] = [{key: value for key, value in row.items() if key != "sha256"} for row in report["records"]]
     return {"block": block["block"], "variant": block["variant"], "conditions": conditions,
-            "device": renderer_line(log, renderer), "images": pictures(directory / "images", report),
+            "device": renderer_line(log, renderer), "images": pictures(directory / "images", report, block["variant"]),
             "metrics": metrics(report["benchmark"], SAMPLES),
             "process_including_startup_and_captures": {
                 "sampled_peak_rss_bytes": resource["peaks"]["rss_bytes"],
@@ -297,6 +308,8 @@ def main():
                           observations[indices[1]]["images"][view]["rgb_sha256"]
                       for view in observations[indices[0]]["images"]}
                for side, indices in (("baseline", (0, 3)), ("candidate", (1, 2)))}
+    if args.workload == "rotor" and not all(same for views in repeats.values() for same in views.values()):
+        raise ValueError("Rotor dropout/control evidence did not repeat exactly within its variant")
     dump(output / "summary.json", {"complete": True, "plan": plan, "observations": observations,
                                   "paired_order_comparisons": pairs, "repeat_rgb_identity": repeats})
     print("Native follow-up ABBA complete:", args.renderer, args.workload)
