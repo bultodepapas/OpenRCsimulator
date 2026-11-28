@@ -275,8 +275,12 @@ func _ready() -> void:
 	get_viewport().gui_focus_changed.connect(_on_focus_changed) # UI-40e; disconnected when Settings is freed
 	_update_layout()
 	_refresh_shadow_info()
-	# UI-35a (UI-30 AL-4): start on the first category, so a pad or keyboard moves straight into the settings.
-	(_category_picker if _category_picker.visible else _category_buttons[_category_picker.selected]).grab_focus.call_deferred()
+	# The shell may already have closed or covered Settings when the entrance settles.
+	_focus_initial_category.call_deferred()
+
+
+func _focus_initial_category() -> void:
+	_grab_settings_focus(_category_picker if _category_picker.visible else _category_buttons[_category_picker.selected])
 
 
 func _build() -> void:
@@ -792,9 +796,7 @@ func _show_category(index: int) -> void:
 
 func _grab_settings_focus(control: Control) -> void:
 	# A suspended Settings screen must never reclaim focus from its top-level child screen.
-	if not is_inside_tree() or not _surface.is_visible_in_tree() or not is_instance_valid(control):
-		return
-	if control.is_visible_in_tree() and control.focus_mode != Control.FOCUS_NONE:
+	if is_inside_tree() and not is_queued_for_deletion() and _surface.is_visible_in_tree() and Screen.can_focus(control):
 		control.grab_focus()
 
 

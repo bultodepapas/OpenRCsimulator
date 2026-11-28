@@ -13,6 +13,7 @@ const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const OrbitView := preload("res://render/camera/orbit_view.gd")
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
 const SettingsScreen := preload("res://ui/settings_screen.gd")
+const ScreenStack := preload("res://ui/screen_stack.gd")
 
 const SPAN := 1.524
 
@@ -38,6 +39,7 @@ func _run() -> void:
 	_file_round_trip()
 	_rig_application()
 	_orbit_controls()
+	await _settings_focus_lifetime()
 	await _settings_page()
 	print("all %d camera settings checks passed" % _count if _failures == 0 else "%d of %d failed" % [_failures, _count])
 	quit(1 if _failures > 0 else 0)
@@ -83,11 +85,14 @@ func _file_round_trip() -> void:
 	var salvaged := DisplayPreferences.load_from(path)
 	_check("one corrupt field preserves the other aircraft optics", salvaged.camera_fpv_mount_settings == optics.camera_fpv_mount_settings
 		and "mount overrides" in salvaged.note and salvaged.camera_fov == draft.camera_fov)
-	stored.set_value("fpv_mounts", "schema", 2)
-	stored.save(path)
-	var protected_bytes := FileAccess.get_file_as_bytes(path)
-	_check("future mount schemas survive direct and managed save attempts", not DisplayPreferences.load_from(path).writable
-		and DisplayPreferences.save_to(path, draft) == ERR_FILE_NO_PERMISSION and protected_bytes == FileAccess.get_file_as_bytes(path))
+	for unsupported: Variant in [2, 1.0, "1"]:
+		stored.set_value("fpv_mounts", "schema", unsupported)
+		stored.save(path)
+		var protected_bytes := FileAccess.get_file_as_bytes(path)
+		var guarded := DisplayPreferences.new(path)
+		_check("future or wrong-type mount schema %s survives both save paths" % var_to_str(unsupported),
+			not guarded.writable and guarded.save(draft) == ERR_FILE_NO_PERMISSION
+			and DisplayPreferences.save_to(path, draft) == ERR_FILE_NO_PERMISSION and protected_bytes == FileAccess.get_file_as_bytes(path))
 	stored.erase_section("fpv_mounts")
 	stored.save(path)
 	var fpv := draft.duplicate()
@@ -203,6 +208,36 @@ func _short_way() -> bool:
 	return absf(angle_difference(deg_to_rad(heading), deg_to_rad(170.0))) < deg_to_rad(20.0) and absf(heading) > 160.0
 
 
+## Exercise the same stack handoff as the quad, blimp and garage: Settings can close
+## before its deferred category focus runs, leaving its controls alive but detached.
+func _settings_focus_lifetime() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1920, 1080)
+	root.add_child(viewport)
+	var opener := Button.new()
+	viewport.add_child(opener)
+	opener.grab_focus()
+	var stack := ScreenStack.new(viewport)
+	var store := DisplayPreferences.new("user://test_camera_focus_lifetime.cfg")
+	var fast := SettingsScreen.new(store, "en")
+	fast.open_camera_category()
+	stack.push("settings", fast, opener)
+	stack.pop(false)
+	await process_frame
+	_check("rapid Settings close preserves the invoking control's focus", opener.has_focus() and not fast.is_inside_tree())
+	fast.free()
+	var screen := SettingsScreen.new(store, "en")
+	screen.open_camera_category()
+	stack.push("settings", screen, opener)
+	await process_frame
+	var category: Control = screen._category_picker if screen._category_picker.visible else screen._category_buttons[SettingsScreen.CATEGORIES.find("Camera")]
+	_check("normal Settings entry focuses the selected Camera category", category.has_focus())
+	stack.pop()
+	_check("closing the settled Camera page restores the same opener", opener.has_focus())
+	viewport.queue_free()
+	await process_frame
+
+
 func _settings_page() -> void:
 	var path := "user://test_camera_settings_page.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
@@ -316,8 +351,16 @@ func _settings_page() -> void:
 	screen._osd_units_picker.select(2)
 	screen._osd_units_picker.item_selected.emit(2)
 	screen._camera_invert_toggle.button_pressed = true
+	lens.select(1)
+	lens.item_selected.emit(1)
 	screen.keep_changes()
 	var saved := DisplayPreferences.load_from(path)
+	lens.select(0)
+	lens.item_selected.emit(0)
+	screen._revert()
+	_check("reverting a later preview restores the saved tail lens without changing the global base", lens.selected == 1
+		and CameraSettings.mount_controls(saved, "extra", revision, "tail").camera_onboard_hfov == 75 and saved.camera_onboard_hfov == 90
+		and CameraSettings.mount_controls(previews.back(), "extra", revision, "tail").camera_onboard_hfov == 75)
 	_check("OSD profile, fourth screen and aviation units round-trip", saved.camera_osd_profile == "ardupilot"
 		and saved.camera_osd_screen == 4 and saved.camera_osd_units == "aviation")
 	_check("Keep stores the camera choices", saved.camera_fov == 35 and saved.camera_invert_y and saved.camera_zoom_law == "partial"

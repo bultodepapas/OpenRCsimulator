@@ -352,7 +352,7 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 
 	var raw := DEFAULTS.duplicate(true)
 	if cfg.has_section("fpv_mounts"):
-		if cfg.get_value("fpv_mounts", "schema", -1) != FPV_MOUNT_SCHEMA:
+		if not is_same(cfg.get_value("fpv_mounts", "schema", -1), FPV_MOUNT_SCHEMA):
 			result.writable = false
 			result.note = _append_note(result.note, "unsupported FPV mount settings version; file protected")
 		else:
@@ -448,7 +448,7 @@ static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults
 			var current_schema: Variant = existing.get_value("meta", "schema", -1)
 			if typeof(current_schema) == TYPE_INT and current_schema > SCHEMA:
 				return ERR_FILE_NO_PERMISSION
-			if existing.has_section("fpv_mounts") and existing.get_value("fpv_mounts", "schema", -1) != FPV_MOUNT_SCHEMA:
+			if existing.has_section("fpv_mounts") and not is_same(existing.get_value("fpv_mounts", "schema", -1), FPV_MOUNT_SCHEMA):
 				return ERR_FILE_NO_PERMISSION
 			if owned_gpu_defaults == null:
 				owned_gpu_defaults = existing.get_value("meta", GPU_DEFAULTS_KEY, {})
