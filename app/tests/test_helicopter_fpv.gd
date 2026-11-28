@@ -30,11 +30,22 @@ func _run() -> void:
 				and absf(eye.y - 0.155) < 0.002 and absf(eye.z) < 0.002)
 			_check("the lens follows the drawn heading", (-camera.global_basis.z).dot(-airframe.global_basis.z) > 0.9999)
 		var state: PackedFloat64Array = heli.session.sim.state.duplicate()
+		_check("direct flight keeps the shared OSD unallocated", heli._fpv_osd == null)
+		heli.apply_camera_preferences({"camera_osd_profile": "openrc", "camera_osd_screen": 4})
+		heli._present(0.0, 1.0)
+		var readings: Dictionary = heli._read_fpv_osd()
+		_check("onboard OSD reads the accepted local datum and terrain height", heli._fpv_osd.visible
+			and is_equal_approx(readings.local_alt_m, -state[2])
+			and is_equal_approx(readings.agl_m, -state[2] - heli.session.environment.ground(state[0], state[1])[0]))
+		_check("no pack voltage or throttle is fabricated from rotor collective",
+			not readings.has("pack_voltage_v") and not readings.has("throttle_ratio"))
 		var event := InputEventKey.new()
 		event.pressed = true
 		event.physical_keycode = KEY_1
 		heli._unhandled_input(event)
 		_check("pilot view remains selectable", heli._rig.view == "pilot")
+		heli._present(0.0, 1.0)
+		_check("pilot camera hides the onboard readout", not heli._fpv_osd.visible)
 		event.physical_keycode = KEY_3
 		heli._unhandled_input(event)
 		_check("3 restores stock FPV without advancing the helicopter", heli._rig.view == "fpv" and heli.session.sim.state == state)

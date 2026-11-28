@@ -110,6 +110,7 @@ var _tape_state := {}
 var _slow_due := 0.0
 ## Elements of the active layout as a set (shows() runs dozens of times per frame).
 var _shown := {}
+var _shared_readout := false
 ## _tr() results by source string for the current locale (cleared when the language changes).
 var _tr_cache := {}
 ## The controls the help currently describes (set_controls_help; audit A18).
@@ -606,7 +607,18 @@ func set_prefs_path(path: String) -> void:
 
 
 func shows(element: String) -> bool:
-	return _shown.has(element)
+	return _shown.has(element) and (not _shared_readout or element in ["gate", "stats", "mode"])
+
+
+## Keep the quad's pilot, race and postflight UI on its owning HUD. The optional
+## onboard profile replaces the legacy instrument drawing without altering its config.
+func set_shared_readout(active: bool) -> void:
+	if active != _shared_readout:
+		_shared_readout = active
+		osd_compass.visible = not active
+		osd_slow.visible = not active
+		_next_refresh = 0.0
+		_redraw_layers(true)
 
 
 ## _tr() remembered per source string until the language changes (tr costs about 2 µs; the OSD asks every frame).
@@ -1282,6 +1294,8 @@ func _redraw_layers(force: bool) -> void:
 		_slow_due = 0.0
 	osd.queue_redraw()
 	_place_tapes()
+	if _shared_readout:
+		return
 	var flight: Dictionary = _draw_state.get("flight", {})
 	var key := -2
 	if shows("compass") and not flight.is_empty() and not menu_visible:

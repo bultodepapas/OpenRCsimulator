@@ -55,6 +55,22 @@ func _run() -> void:
 	for i in 24:
 		activity.session.tick_once(NEUTRAL)
 	check(activity.session.tick == 24, "fixed-tick session advances")
+	check(activity._fpv_osd == null, "direct drive has no shared OSD by default")
+	var drive_camera: int = activity.camera_rig.mode
+	activity.camera_rig.mode = Activity.CameraRig.FPV
+	activity.apply_camera_preferences({"camera_osd_profile": "ardupilot", "camera_osd_screen": 4})
+	activity._process(0.0)
+	var drive_osd: Dictionary = activity._read_fpv_osd()
+	check(activity._fpv_osd.visible and drive_osd.throttle_ratio == NEUTRAL.throttle
+		and drive_osd.local_alt_m == -activity._snapshot[2] and drive_osd.groundspeed_mps >= 0.0
+		and not drive_osd.has("pack_voltage_v") and not drive_osd.has("tas_mps"),
+		"driving FPV observes horizontal speed, throttle and height with no fictitious pack or airspeed")
+	activity.dashboard.set_menu(true)
+	activity._process(0.0)
+	check(not activity._fpv_osd.visible, "garage presentation suppresses the driver's OSD")
+	activity.dashboard.set_menu(false)
+	activity.apply_camera_preferences({"camera_osd_profile": "off"})
+	activity.camera_rig.mode = drive_camera
 	var state_before: PackedFloat64Array = activity.session.state_snapshot()
 	for i in 4:
 		activity._process(1.0 / 30.0)

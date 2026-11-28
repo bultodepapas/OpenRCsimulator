@@ -36,6 +36,7 @@ var vehicle_label := "RC BLIMP 5.0 m"
 var _message_until_usec := 0
 var _next_readout_usec := 0
 var _readout_camera := ""
+var _shared_readout := false
 
 
 func _ready() -> void:
@@ -238,11 +239,18 @@ func hide_menu() -> void:
 	menu_backdrop.hide()
 	menu_help.hide()
 	_readout_camera = ""
-	readout.get_parent().show()
+	readout.get_parent().visible = not _shared_readout
 	message.show()
 	var focus := root_control.get_viewport().gui_get_focus_owner()
 	if focus != null:
 		focus.release_focus()
+
+
+func set_shared_readout(active: bool) -> void:
+	if active != _shared_readout:
+		_shared_readout = active
+		readout.get_parent().visible = not active and not menu_visible
+		_readout_camera = ""
 
 
 func flash(text: String, seconds := 4.0) -> void:
@@ -259,6 +267,8 @@ func update(read_telemetry: Callable, input: Dictionary, camera_name: String, pa
 		return
 	if now_usec > _message_until_usec:
 		message.text = pause_reason
+	if _shared_readout:
+		return
 	if camera_name == _readout_camera and now_usec < _next_readout_usec:
 		return
 	_readout_camera = camera_name

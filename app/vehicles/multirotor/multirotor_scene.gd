@@ -13,6 +13,7 @@ const RcInput = preload("res://input/rc_input.gd")
 const Visual = preload("res://vehicles/multirotor/multirotor_visual.gd")
 const ViewController = preload("res://vehicles/multirotor/multirotor_camera.gd")
 const Hud = preload("res://vehicles/multirotor/multirotor_hud.gd")
+const VehicleOsd := preload("res://render/fpv/vehicle_osd.gd")
 const Catalog = preload("res://vehicles/multirotor/multirotor_catalog.gd")
 const FieldLoader = preload("res://data/field_loader.gd")
 const FieldBuilder = preload("res://render/field.gd")
@@ -104,6 +105,8 @@ var flight_log: RefCounted
 var visual: RefCounted
 var view: RefCounted = ViewController.new()
 var hud: CanvasLayer
+var camera_preferences := {}
+var _fpv_osd: Control
 var camera: Camera3D
 var input = PilotInput.new()
 var field := {}
@@ -254,6 +257,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	hud = Hud.new()
 	add_child(hud)
+	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, camera_preferences, _read_fpv_osd)
 	# DR-31b: the OSD layout and units persist only on the interactive route with the player's own settings file.
 	var app := get_parent()
 	if app != null and app.get("has_home") == true and str(app.get("preferences_path")) == "user://settings.cfg":
@@ -1182,6 +1186,27 @@ func _physics_process(_delta: float) -> void:
 		_open_menu(_terminal_text)
 
 
+func apply_camera_preferences(config: Dictionary) -> void:
+	camera_preferences = config
+	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, config, _read_fpv_osd)
+	if _fpv_osd == null and hud != null:
+		hud.set_shared_readout(false)
+
+
+func _read_fpv_osd() -> Dictionary:
+	var t := _current_telemetry()
+	var body: PackedFloat64Array = session.sim.state
+	var wind: PackedFloat64Array = session.environment.wind_world(body.slice(0, 3), session.sim.time())
+	var readings := VehicleOsd.body_readings(body, wind)
+	readings.agl_m = t.get("altitude_agl_m")
+	readings.throttle_ratio = t.get("collective")
+	# An ideal supply has no pack; an exhausted/disconnected electrical bus returns
+	# a zero fallback from the legacy telemetry service instead of a pack reading.
+	if t.get("has_battery", false) and float(t.get("bus_voltage_v", 0.0)) > 0.0:
+		readings.pack_voltage_v = t.bus_voltage_v
+	return readings
+
+
 func _process(delta: float) -> void:
 	if session == null or not session.prepared or visual == null:
 		return
@@ -1190,6 +1215,10 @@ func _process(delta: float) -> void:
 	var fraction := Engine.get_physics_interpolation_fraction() if not held else 1.0
 	var drawn: PackedFloat64Array = session.interpolated(fraction)
 	var t: Dictionary = _current_telemetry()
+	if _fpv_osd != null:
+		var onboard: bool = view.view_name() == "fpv" and not hud.menu_visible
+		_fpv_osd.present(onboard, tick, session.sim.time())
+		hud.set_shared_readout(onboard)
 	var frame_dt := delta if not session.paused else 0.0
 	visual.set_rotor_health(t.get("rotor_health", PackedFloat64Array()))
 	visual.pose(drawn, t.get("rotor_speed_rad_s", PackedFloat64Array()), frame_dt)
@@ -1258,6 +1287,8 @@ func _current_telemetry() -> Dictionary:
 
 func _invalidate_telemetry() -> void:
 	_telemetry = {}
+	if _fpv_osd != null:
+		_fpv_osd.set_source(_read_fpv_osd)
 	_hold_pose_until_tick = -1
 
 

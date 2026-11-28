@@ -140,6 +140,30 @@ func _test_readout(activity: Node) -> void:
 	_check("a flash stays visible through its deadline", activity.hud.message.text == "Recording saved.")
 	activity.hud.update(session.telemetry, {}, "pilot", "", expires + 1)
 	_check("an expired flash clears on the next frame", activity.hud.message.text.is_empty())
+	_check("default airship has no shared OSD", activity._fpv_osd == null)
+	activity.apply_camera_preferences({"camera_view": "fpv", "camera_osd_profile": "inav", "camera_osd_screen": 4})
+	activity._process(0.0)
+	var accepted: Dictionary = session.telemetry()
+	var shared: Dictionary = activity._read_fpv_osd()
+	_check("onboard readout reuses the accepted airship airspeed and pack",
+		activity._fpv_osd.visible and not activity.hud.readout.is_visible_in_tree()
+		and is_equal_approx(shared.tas_mps, accepted.air_speed_mps)
+		and is_equal_approx(shared.groundspeed_mps, accepted.ground_speed_mps)
+		and is_equal_approx(shared.pack_voltage_v, accepted.battery.volts))
+	var hidden_reads := [0]
+	var reader := func() -> Dictionary:
+		hidden_reads[0] += 1
+		return {}
+	activity.hud.update(reader, {}, "fpv", "", expires + 2)
+	_check("shared airship page suppresses the second numerical telemetry reader", hidden_reads[0] == 0)
+	activity.hud.show_menu("Paused", true)
+	activity._process(0.0)
+	_check("airship menu covers the onboard page", not activity._fpv_osd.visible)
+	activity.hud.hide_menu()
+	activity.apply_camera_preferences({"camera_view": "fpv", "camera_osd_profile": "off"})
+	activity._process(0.0)
+	_check("airship recovers the built-in readout in the same stopped frame",
+		activity._fpv_osd == null and activity.hud.readout.is_visible_in_tree())
 
 
 func _test_describe() -> void:

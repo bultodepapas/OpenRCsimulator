@@ -305,6 +305,27 @@ func _flight(activity: Node) -> void:
 		_check("no pack: the OSD shows no battery values", not activity.hud.battery_label.visible)
 	_check("no throttle limit line at full range", not "LIMIT" in activity.hud.throttle_label.text, activity.hud.throttle_label.text)
 	_check("the FPV view draws the artificial horizon", not (activity.hud._draw_state.horizon as Dictionary).is_empty())
+	var stored_layout: Dictionary = activity.hud.osd_config.duplicate(true)
+	var accepted: PackedFloat64Array = activity.session.sim.state.duplicate()
+	var accepted_telemetry: Dictionary = activity._current_telemetry()
+	var legacy_timer: String = activity.hud.timer_label.text
+	_check("quad default uses its original OSD alone", activity._fpv_osd == null)
+	activity.apply_camera_preferences({"camera_osd_profile": "ardupilot", "camera_osd_screen": 4})
+	activity._process(0.0)
+	var quad_osd: Dictionary = activity._read_fpv_osd()
+	_check("shared page uses the same accepted quad telemetry and electrical bus",
+		is_same(accepted_telemetry, activity._current_telemetry()) and quad_osd.agl_m == t.altitude_agl_m
+		and quad_osd.throttle_ratio == t.collective and quad_osd.get("pack_voltage_v") == t.get("bus_voltage_v"))
+	_check("shared quad page suppresses duplicate instruments and preserves arm, warnings and race UI",
+		activity._fpv_osd.visible and not activity.hud.timer_label.visible and not activity.hud.battery_label.visible
+		and not activity.hud.osd_slow.visible and activity.hud.arm_label.visible and activity.hud.warning_label.visible
+		and activity.hud.shows("gate") == ("gate" in activity.hud._elements))
+	activity.apply_camera_preferences({"camera_osd_profile": "off"})
+	activity._process(0.0)
+	_check("same-frame return restores legacy layout and image elements without advancing flight",
+		activity._fpv_osd == null and activity.hud.osd_config == stored_layout and activity.hud.timer_label.visible
+		and activity.hud.timer_label.text == legacy_timer and activity.hud.osd_slow.visible
+		and not activity.hud._draw_state.horizon.is_empty() and activity.session.sim.state == accepted)
 	activity.view.cycle_view()
 	activity._process(0.016)
 	_check("other views draw no artificial horizon", (activity.hud._draw_state.horizon as Dictionary).is_empty())

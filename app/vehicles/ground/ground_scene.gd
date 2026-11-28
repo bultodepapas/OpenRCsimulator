@@ -12,6 +12,7 @@ const VehicleCatalog = preload("res://vehicles/ground/vehicle_catalog.gd")
 const Dashboard = preload("res://vehicles/ground/ground_dashboard.gd")
 const CheckpointReview = preload("res://vehicles/ground/checkpoint_review.gd")
 const CameraRig = preload("res://vehicles/ground/ground_camera.gd")
+const VehicleOsd := preload("res://render/fpv/vehicle_osd.gd")
 const CourseView = preload("res://vehicles/ground/course_view.gd")
 const TrackView = preload("res://vehicles/ground/airfield_track_view.gd")
 const RcGroundMaterial = preload("res://render/rc_ground_material.gd")
@@ -102,6 +103,9 @@ var _vehicle_entry := {}
 var session: Node
 var visual := {}
 var dashboard: CanvasLayer
+var camera_preferences := {}
+var _fpv_osd: Control
+var _osd_reset_tick := 0
 var camera: Camera3D
 var camera_rig = CameraRig.new()
 var driver = Driver.new()
@@ -286,6 +290,7 @@ func _ready() -> void:
 	for spawn: Dictionary in _course.get("spawns", []):
 		if spawn.id == "lake_shore": dashboard.lake_available = true
 	add_child(dashboard)
+	_fpv_osd = VehicleOsd.configure(_fpv_osd, dashboard, camera_preferences, _read_fpv_osd)
 	dashboard.action_requested.connect(handle_action)
 	dashboard.controller_selected.connect(select_driving_device)
 	dashboard.mode_selected.connect(_select_mode)
@@ -718,6 +723,23 @@ func _accepted_tick(_tick: int, _time: float, state: PackedFloat64Array, _teleme
 		# Cosmetic crank phase follows accepted simulation time, including idle.
 		visual["engine_phase_rad"] = fposmod(float(visual.get("engine_phase_rad", 0.0)) + state[31] * Session.DT, TAU)
 
+func apply_camera_preferences(config: Dictionary) -> void:
+	camera_preferences = config
+	_fpv_osd = VehicleOsd.configure(_fpv_osd, dashboard, config, _read_fpv_osd)
+
+
+func _read_fpv_osd() -> Dictionary:
+	var readings := VehicleOsd.body_readings(_snapshot)
+	var road: Dictionary = session.environment.road.call(_snapshot[0], _snapshot[1])
+	if road.has("height_m"):
+		readings.agl_m = -_snapshot[2] - float(road.height_m)
+	# A restore replaces the accepted body, while kernel inputs describe the previous
+	# drive until the first new tick. Wait for that tick before exposing a command.
+	if session.tick > _osd_reset_tick and session.fault_reason.is_empty():
+		readings.throttle_ratio = session.sim.inputs[0]
+	return readings
+
+
 func _process(delta: float) -> void:
 	if dashboard == null or _snapshot.size() < 31:
 		return
@@ -737,6 +759,8 @@ func _process(delta: float) -> void:
 	visual.root.transform = Frames.root_transform(basis, target, visual_cg)
 	camera_rig.update(camera, target, basis, delta, dashboard.menu_visible,
 		func(x: float, z: float) -> float: return _render_road.call(-z, x).height_m, visual.root)
+	if _fpv_osd != null:
+		_fpv_osd.present(camera_rig.mode == CameraRig.FPV and not dashboard.menu_visible, session.tick, session.time_s())
 	World.update(_environment, 37.0 + session.time_s(), Vector3.ZERO, target, camera)
 	var telemetry: Dictionary = session.telemetry_snapshot()
 	telemetry.surface_id = _render_road.call(drawn[0], drawn[1]).surface_id
@@ -1174,6 +1198,9 @@ func _on_recording_interrupted(reason: String, _sample_count: int) -> void:
 	dashboard.message("Recording interrupted; data kept: " + reason, "Grabación interrumpida; datos conservados: " + reason)
 
 func _after_reset() -> void:
+	_osd_reset_tick = session.tick
+	if _fpv_osd != null:
+		_fpv_osd.set_source(_read_fpv_osd)
 	_clear_spawn_proposal()
 	_capture_initial_spawn()
 	_snapshot = session.state_snapshot()

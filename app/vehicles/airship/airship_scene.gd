@@ -19,6 +19,7 @@ const Atmosphere = preload("res://render/atmosphere.gd")
 const Frames = preload("res://render/frames.gd")
 const CameraRig = preload("res://render/camera/camera_rig.gd")
 const CameraSettings = preload("res://render/camera/camera_settings.gd")
+const VehicleOsd := preload("res://render/fpv/vehicle_osd.gd")
 const CameraCollision = preload("res://render/camera/camera_collision.gd")
 const PilotCamera = preload("res://render/pilot_camera.gd")
 const CollisionSetup = preload("res://scenery/collision_setup.gd")
@@ -82,6 +83,7 @@ var visual: RefCounted
 var hud: CanvasLayer
 var camera: Camera3D
 var camera_preferences := {}
+var _fpv_osd: Control
 var _rig: CameraRig
 var input = PilotInput.new()
 var field := {}
@@ -173,6 +175,7 @@ func prepare_activity() -> void:
 		CameraSettings.apply_at_start(_rig, camera_preferences)
 	hud = Hud.new()
 	add_child(hud)
+	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, camera_preferences, _read_fpv_osd)
 	var names: Array = []
 	var selected := 0
 	for i in skins.size():
@@ -197,6 +200,8 @@ func prepare_activity() -> void:
 	session.crashed.connect(_on_crash)
 	session.crashed.connect(_lens_crash)
 	session.resetting.connect(func() -> void:
+		if _fpv_osd != null:
+			_fpv_osd.set_source(_read_fpv_osd)
 		if _lens != null:
 			_lens.reset())
 	_start_lens()
@@ -785,6 +790,29 @@ func _physics_process(_delta: float) -> void:
 		_mechanical.observe_accepted(_servo_snapshot(false))
 
 
+func apply_camera_preferences(config: Dictionary) -> void:
+	if _rig != null and not camera_preferences.is_empty():
+		CameraSettings.apply_changes(_rig, camera_preferences, config)
+		hud.select_choice("camera", _rig.available_views().find(_rig.view))
+	camera_preferences = CameraSettings.normalized(config)
+	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, config, _read_fpv_osd)
+	if _fpv_osd == null and hud != null:
+		hud.set_shared_readout(false)
+
+
+func _read_fpv_osd() -> Dictionary:
+	var body: PackedFloat64Array = session.sim.state
+	var readings := VehicleOsd.body_readings(body)
+	readings.agl_m = -body[2] - session.environment.ground(body[0], body[1])[0]
+	readings.throttle_ratio = session.sim.inputs[3]
+	# Share the activity's tick-cached observation rather than evaluating the plant
+	# again or treating a missing airspeed/voltage as zero.
+	var info: Dictionary = session.telemetry_info()
+	readings.tas_mps = info.get("air_speed_mps")
+	readings.pack_voltage_v = info.get("battery", {}).get("volts")
+	return readings
+
+
 func _process(delta: float) -> void:
 	if session == null or not session.prepared or visual == null:
 		return
@@ -810,6 +838,10 @@ func _process(delta: float) -> void:
 	if _lens != null:
 		# A crash pauses the session; the lens keeps presenting its aftermath, and holds only for a real pause.
 		_lens.advance(delta, session.sim.time(), session.paused and session.crash.is_empty())
+	if _fpv_osd != null:
+		var onboard: bool = _rig.view == "fpv" and not hud.menu_visible
+		_fpv_osd.present(onboard, session.sim.tick, session.sim.time())
+		hud.set_shared_readout(onboard)
 	hud.update(session.telemetry, _last_input, _rig.view_name(), session.pause_reason if session.paused else "")
 	_update_audio(target, body_basis)
 

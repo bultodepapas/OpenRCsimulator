@@ -19,6 +19,7 @@ const Frames = preload("res://render/frames.gd")
 const PilotCamera = preload("res://render/pilot_camera.gd")
 const CameraRig = preload("res://render/camera/camera_rig.gd")
 const CameraSettings = preload("res://render/camera/camera_settings.gd")
+const VehicleOsd = preload("res://render/fpv/vehicle_osd.gd")
 const Magnifier = preload("res://render/camera/magnifier.gd")
 const CameraCollision = preload("res://render/camera/camera_collision.gd")
 const Terrain = preload("res://physics/ground_terrain.gd")
@@ -82,6 +83,7 @@ var _field_node: Node3D
 var _field_world_lighting: bool=false
 var _overlays: RefCounted
 var _hud_layer: CanvasLayer
+var _fpv_osd: Control
 var _hud: Label
 var _capture: bool=false
 var _rotor_state: Dictionary={}
@@ -208,6 +210,7 @@ func _ready() -> void:
   _night_kit.set_mode(str(args.get("heli-lights","auto")))
   _crash_presentation.set_night_kit(_night_kit)
  _build_hud()
+ _fpv_osd=VehicleOsd.configure(_fpv_osd,_hud_layer,camera_preferences,_read_fpv_osd)
  _lens_args=args
  _start_lens()
  if str(args.get("soundscape","on")) != "off" and not args.has("trace") and not args.has("capture"):
@@ -290,9 +293,16 @@ func _exit_tree() -> void:
 
 ## CAM-17: Settings changed during a Home flight; the rig applies what changed.
 func apply_camera_preferences(config: Dictionary) -> void:
- if camera_preferences.is_empty() or _rig==null: return
- CameraSettings.apply_changes(_rig,camera_preferences,config)
+ if _rig!=null and not camera_preferences.is_empty(): CameraSettings.apply_changes(_rig,camera_preferences,config)
  camera_preferences=CameraSettings.normalized(config)
+ _fpv_osd=VehicleOsd.configure(_fpv_osd,_hud_layer,config,_read_fpv_osd)
+
+func _read_fpv_osd() -> Dictionary:
+ var body: PackedFloat64Array=session.sim.state
+ var readings: Dictionary=VehicleOsd.body_readings(body,session.wind_at(session.sim.time(),body))
+ readings.agl_m=-body[2]-session.environment.ground(body[0],body[1])[0]
+ # The helicopter's fourth stick controls collective pitch. It is not a throttle command.
+ return readings
 
 func _process(dt: float) -> void:
  CameraRig.release_cursor_if_up()
@@ -381,6 +391,7 @@ func _present(dt: float, requested_fraction: float=-1.0) -> void:
  var velocity: Vector3=Vector3.INF if wreck_active else body*Frames.ned_to_render(s.slice(3,6))
  _rig.update(pos,Frames.root_transform(body,pos,_airplane.cg_model_m),body,dt,presentation_paused if wreck_active else session.sim.paused,_ground_height,velocity,
   _camera_clearance)
+ if _fpv_osd!=null: _fpv_osd.present(_rig.view=="fpv" and not wreck_active,session.sim.tick,session.sim.time())
  if _magnifier!=null:
   _magnifier.mode=_rig.magnifier
   _magnifier.update(_camera,pos,1.55,_airplane.root,_rig.view=="pilot" and not wreck_active)
@@ -433,6 +444,7 @@ func _bind_stock_fpv_mount() -> void:
 
 
 func _on_session_resetting() -> void:
+ if _fpv_osd!=null: _fpv_osd.set_source(_read_fpv_osd)
  _lens_crash_seen=false
  if _lens!=null: _lens.reset()
  if _night_kit!=null: _night_kit.set_mode("auto")
