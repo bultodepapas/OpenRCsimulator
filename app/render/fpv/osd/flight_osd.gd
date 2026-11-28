@@ -10,6 +10,7 @@ const SAMPLE_PERIOD_S := 0.1
 var _profile := "off"
 var _screen := 1
 var _units := "metric"
+var _page := {}
 var _reader: Callable
 var _custom_rect := false
 var _video_rect := Rect2()
@@ -35,14 +36,26 @@ func _ready() -> void:
 
 
 ## An invalid draft leaves the previous configuration and composed frame intact.
-func configure(profile: String, screen: int = 1, units: String = "metric") -> bool:
-	if not Profiles.valid_config(profile, screen, units):
+func configure(profile: String, screen: int = 1, units: String = "metric", layouts: Dictionary = {}) -> bool:
+	if not Profiles.valid_config(profile, screen, units) or not Profiles.valid_layouts(layouts):
 		return false
-	if profile == _profile and screen == _screen and units == _units:
+	return _apply_page(profile, screen, units, Profiles.Layout.page(layouts, profile, screen))
+
+
+## The isolated editor may show a draft with overlapping or out-of-grid footprints.
+func configure_preview(profile: String, screen: int, units: String, page: Dictionary) -> bool:
+	if not Profiles.valid_config(profile, screen, units) or not Profiles.Layout.valid_page(profile, page):
+		return false
+	return _apply_page(profile, screen, units, page)
+
+
+func _apply_page(profile: String, screen: int, units: String, page: Dictionary) -> bool:
+	if profile == _profile and screen == _screen and units == _units and page == _page:
 		return true
 	_profile = profile
 	_screen = screen
 	_units = units
+	_page = page.duplicate(true)
 	if profile == "off":
 		hide()
 	if profile in ["off", "openrc"]:
@@ -91,7 +104,7 @@ func present(onboard: bool, tick: int, time_s: float) -> void:
 	_next_sample = time_s + SAMPLE_PERIOD_S
 	var sample: Variant = _reader.call() if _reader.is_valid() else null
 	var readings: Dictionary = sample if typeof(sample) == TYPE_DICTIONARY else {}
-	var next := Profiles.compose(_profile, _screen, _units, readings, time_s)
+	var next := Profiles.compose(_profile, _screen, _units, readings, time_s, _page)
 	if next != _rows:
 		_rows = next
 		queue_redraw()
@@ -132,20 +145,21 @@ func _redraw_geometry() -> void:
 func _draw() -> void:
 	if _rows.is_empty():
 		return
-	var area := Profiles.grid_rect(_image_area())
+	var area := Profiles.grid_rect(_image_area(), _page.get("margin", Profiles.Layout.DEFAULT_MARGIN))
 	if not area.has_area():
 		return
 	var cell := area.size / Vector2(Profiles.GRID)
+	var glyph := cell * (float(_page.get("scale", Profiles.Layout.DEFAULT_SCALE)) / 100.0)
 	if _profile == "openrc":
-		var font_px := maxi(1, floori(cell.y * 0.52))
+		var font_px := maxi(1, floori(glyph.y * 0.52))
 		for row: Dictionary in _rows:
 			var at := area.position + Vector2(row.cell) * cell
 			var anchor: Vector2i = Profiles.POSITIONS.openrc[row.id]
 			var align := -1
-			if anchor.x < 0:
-				at.x += cell.x * str(row.text).length()
+			if anchor.x < 0 and not _page.get("items", {}).get(row.id, {}).has("x"):
+				at.x += cell.x * ceili(float(_page.get("scale", Profiles.Layout.DEFAULT_SCALE)) * 0.01 * str(row.text).length())
 				align = 1
-			Painter.text(self, at + Vector2(0.0, cell.y * 0.5), row.text, font_px, Painter.TEXT, align)
+			Painter.text(self, at + Vector2(0.0, glyph.y * 0.5), row.text, font_px, Painter.TEXT, align)
 		return
 	if _atlas == null:
 		_atlas = GridFont.create_atlas()
@@ -154,5 +168,5 @@ func _draw() -> void:
 		var line: String = row.text
 		for index: int in line.length():
 			if line.unicode_at(index) != 32:
-				draw_texture_rect_region(_atlas, Rect2(at, cell), GridFont.region(line.unicode_at(index)))
-			at.x += cell.x
+				draw_texture_rect_region(_atlas, Rect2(at, glyph), GridFont.region(line.unicode_at(index)))
+			at.x += glyph.x

@@ -3,83 +3,40 @@
 ## placeholder. The adapter supplies one observed pack and the accepted throttle command.
 extends RefCounted
 
+const Layout := preload("res://render/fpv/osd/layout.gd")
 const Units := preload("res://render/overlays/units.gd")
 const QuadOsd := preload("res://vehicles/multirotor/osd_model.gd")
 
 const PROFILES := ["off", "openrc", "inav", "ardupilot"]
 const UNIT_SYSTEMS := ["metric", "imperial", "aviation"]
 const SCREEN_COUNT := 4
-const GRID := Vector2i(30, 16)
+const GRID := Layout.GRID
 const GLYPH := Vector2i(12, 18)
 const MPS_PER_KNOT := 1852.0 / 3600.0
 
-## The INAV-style default places altitude and voltage at the top and throttle beneath.
-## The ArduPilot-style default places voltage at top right, height at mid right, and
-## speeds at lower left. ASCII labels preserve the real OpenRC datum and speed kinds.
-## A negative column is a right-aligned boundary measured from the grid's right edge.
-const POSITIONS := {
-	"openrc": {
-		"source": Vector2i(1, 1), "pack_voltage_v": Vector2i(-1, 1),
-		"local_alt_m": Vector2i(-1, 4), "eas_mps": Vector2i(1, 4),
-		"agl_m": Vector2i(-1, 11), "tas_mps": Vector2i(1, 11),
-		"throttle_ratio": Vector2i(-1, 13), "groundspeed_mps": Vector2i(1, 13),
-		"sim_time": Vector2i(1, 14)
-	},
-	"inav": {
-		"agl_m": Vector2i(1, 0), "pack_voltage_v": Vector2i(13, 0),
-		"groundspeed_mps": Vector2i(-1, 1), "throttle_ratio": Vector2i(1, 2),
-		"tas_mps": Vector2i(-1, 3), "local_alt_m": Vector2i(1, 4),
-		"sim_time": Vector2i(1, 14), "source": Vector2i(-1, 14)
-	},
-	"ardupilot": {
-		"pack_voltage_v": Vector2i(-1, 1), "source": Vector2i(1, 1),
-		"agl_m": Vector2i(-1, 7), "local_alt_m": Vector2i(-1, 8),
-		"throttle_ratio": Vector2i(-1, 11), "sim_time": Vector2i(-1, 14),
-		"tas_mps": Vector2i(2, 12), "eas_mps": Vector2i(2, 13),
-		"groundspeed_mps": Vector2i(2, 14)
-	},
-}
-
-## Each profile keeps four independent page identities. The player selects pages;
-## firmware modes, arming events and GPS status are never inferred from page selection.
-const SCREENS := {
-	"openrc": [
-		["source", "tas_mps", "agl_m", "groundspeed_mps", "sim_time"],
-		["source", "tas_mps", "eas_mps", "groundspeed_mps", "agl_m", "local_alt_m"],
-		["source", "pack_voltage_v", "throttle_ratio", "sim_time"],
-		["source", "agl_m", "local_alt_m", "pack_voltage_v", "tas_mps", "groundspeed_mps", "throttle_ratio", "sim_time"],
-	],
-	"inav": [
-		["agl_m", "pack_voltage_v", "throttle_ratio", "sim_time", "source"],
-		["agl_m", "tas_mps", "groundspeed_mps", "local_alt_m", "source"],
-		["pack_voltage_v", "throttle_ratio", "sim_time", "source"],
-		["agl_m", "pack_voltage_v", "tas_mps", "groundspeed_mps", "throttle_ratio", "local_alt_m", "sim_time", "source"],
-	],
-	"ardupilot": [
-		["source", "pack_voltage_v", "agl_m", "throttle_ratio", "groundspeed_mps"],
-		["source", "local_alt_m", "eas_mps", "groundspeed_mps", "sim_time"],
-		["source", "pack_voltage_v", "throttle_ratio", "sim_time"],
-		["source", "pack_voltage_v", "agl_m", "local_alt_m", "throttle_ratio", "tas_mps", "eas_mps", "groundspeed_mps", "sim_time"],
-	],
-}
+const POSITIONS := Layout.POSITIONS
+const SCREENS := Layout.SCREENS
 
 
 static func valid_config(profile: String, screen: int, units: String) -> bool:
 	return profile in PROFILES and screen >= 1 and screen <= SCREEN_COUNT and units in UNIT_SYSTEMS
 
 
+static func valid_layouts(value: Variant) -> bool:
+	return Layout.valid(value)
+
+
 ## Return grid cells in paint order. Every string occupies one row and fits its slot.
-static func compose(profile: String, screen: int, units: String, readings: Dictionary, time_s: float) -> Array[Dictionary]:
+static func compose(profile: String, screen: int, units: String, readings: Dictionary, time_s: float,
+		page: Dictionary = {}) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	if profile == "off" or not valid_config(profile, screen, units):
 		return rows
-	for id: String in SCREENS[profile][screen - 1]:
+	for id: String in Layout.visible_ids(profile, screen, page):
 		var text := _field_text(id, readings, time_s, units)
-		var cell: Vector2i = POSITIONS[profile][id]
-		if cell.x < 0:
-			cell.x = GRID.x + cell.x - text.length()
-		if fits(cell, text.length()):
-			rows.append({id = id, cell = cell, text = text})
+		var rect := Layout.footprint(profile, id, page, text.length())
+		if Rect2i(Vector2i.ZERO, GRID).encloses(rect):
+			rows.append({id = id, cell = rect.position, text = text})
 	return rows
 
 
@@ -89,11 +46,11 @@ static func fits(cell: Vector2i, width: int) -> bool:
 
 ## Fit the original display glyph aspect within the actual video rectangle and keep
 ## a small safe margin. Coordinates are local CanvasItem pixels, including the inset.
-static func grid_rect(video: Rect2) -> Rect2:
+static func grid_rect(video: Rect2, margin_percent := Layout.DEFAULT_MARGIN) -> Rect2:
 	if not video.is_finite() or not video.has_area():
 		return Rect2()
 	var design := Vector2(GRID * GLYPH)
-	var zoom := minf(video.size.x / design.x, video.size.y / design.y) * 0.96
+	var zoom := minf(video.size.x / design.x, video.size.y / design.y) * (1.0 - 0.02 * margin_percent)
 	var extent := design * zoom
 	return Rect2(video.get_center() - extent * 0.5, extent)
 
