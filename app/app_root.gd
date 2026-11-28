@@ -3869,6 +3869,7 @@ func open_workshop(from: Control = null) -> void:
 	var editor: CanvasLayer = load("res://ui/workshop.gd").new()
 	# Test/tool hosts use custom preference files and must not touch player recovery.
 	editor.set("recovery_enabled", preferences_path == Preferences.DEFAULT_PATH)
+	editor.set("creator_camera_store", display_preferences)
 	editor.initial_aircraft_id = flight.aircraft_id if flight != null else home.aircraft_id
 	if Catalog.is_rotorcraft(editor.initial_aircraft_id):
 		editor.initial_aircraft_id = Catalog.DEFAULT_ID # UI-34d: Workshop builds airplanes; start from the default one

@@ -1,6 +1,8 @@
 ## CAM-FPV-02b. Estimates a front camera for the verified Creator trial's static, placed model.
 extends RefCounted
 
+const CameraSettings := preload("res://render/camera/camera_settings.gd")
+const InspectedSource := preload("res://workshop/creator/inspected_source.gd")
 const Bytes := preload("res://workshop/creator/bytes.gd")
 const Definition := preload("res://workshop/creator/definition.gd")
 const Placement := preload("res://workshop/creator/placement.gd")
@@ -25,9 +27,21 @@ static func front(airplane: Dictionary, trial: Dictionary) -> Dictionary:
 	if not resolved.ok or resolved.value != identity.get("placement") or identity.get("bindings") != Visual.empty_bindings() \
 			or creator.get("bindings") != identity.bindings:
 		return {}
-	var root: Node3D = airplane.root
+	return _estimate(airplane.root, source_sha, resolved.value)
+
+
+## Only a successful preview of the original bindings may offer an installation.
+static func preview(value: Dictionary, source: InspectedSource, placement: Dictionary, bindings: Dictionary) -> Dictionary:
+	if source == null or not source.is_admitted() or not value.get("placed", false) or value.get("articulated", true) \
+			or (not bindings.is_empty() and bindings != Visual.empty_bindings()):
+		return {}
+	var resolved := Placement.resolve(placement)
+	return _estimate(value.root, source.sha256(), resolved.value) if resolved.ok else {}
+
+
+static func _estimate(root: Node3D, source_sha: String, placement: Dictionary) -> Dictionary:
 	var model := root.get_node_or_null(Visual.MODEL_NAME) as Node3D
-	if model == null or model.transform != Visual.model_transform(resolved.value):
+	if model == null or model.transform != Visual.model_transform(placement):
 		return {}
 	# Bounds of the delivered mesh nodes in the structural frame. The import transform is already on model.
 	var bounds := AABB()
@@ -62,9 +76,23 @@ static func front(airplane: Dictionary, trial: Dictionary) -> Dictionary:
 	# Keep the complete mesh behind the eye at every servo angle, independently of aspect and FOV.
 	var margin := x_extent * tan(yaw) + 0.5 * bounds.size.y * tan(pitch) / cos(yaw) + CLEARANCE_M
 	var eye := Vector3(0.0, y_center, bounds.position.z - margin)
-	var revision := Bytes.encode({format = FORMAT, source_sha256 = source_sha, placement = resolved.value, bindings = identity.bindings})
+	var revision := Bytes.encode({format = FORMAT, source_sha256 = source_sha, placement = placement, bindings = Visual.empty_bindings()})
 	if not revision.ok:
 		return {}
 	return {id = "front", mount = Transform3D(Basis.IDENTITY, eye), hfov_deg = 90.0,
 		near_m = clampf(span * 0.01, 0.005, 0.03), look_limits_deg = TRAVEL_DEG,
-		provenance = "estimated", revision = revision.value.sha256}
+		provenance = "estimated", revision = revision.value.sha256, aircraft = "creator:" + source_sha,
+		max_advance_mm = mini(CameraSettings.MAX_CREATOR_ADVANCE_MM, floori(100.0 * span))}
+
+
+## Forward travel is in integer millimetres. It strictly increases clearance at every admitted angle.
+static func with_advance(base: Dictionary, advance_mm: Variant) -> Dictionary:
+	if base.get("provenance", "") != "estimated" or not advance_mm is int or advance_mm <= 0 \
+			or advance_mm > base.get("max_advance_mm", 0):
+		return base
+	var adjusted := base.duplicate()
+	var lens: Transform3D = base.mount
+	lens.origin += Vector3.FORWARD * (float(advance_mm) / 1000.0)
+	adjusted.mount = lens
+	adjusted.provenance = "user_override"
+	return adjusted

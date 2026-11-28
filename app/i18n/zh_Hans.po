@@ -13998,6 +13998,9 @@ msgstr "天空"
 msgid "Ground"
 msgstr "地面"
 
+msgid "Camera advance"
+msgstr "摄像机前移距离"
+
 msgid "FPV camera position"
 msgstr "FPV 相机位置"
 

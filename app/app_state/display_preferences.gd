@@ -9,7 +9,7 @@ const LensSettings := preload("res://render/lens/lens_settings.gd")
 
 const DEFAULT_PATH := "user://display.cfg"
 const SCHEMA := 1
-const FPV_MOUNT_SCHEMA := 1
+const FPV_MOUNT_SCHEMA := 2
 ## DT-MAC-07b: every save writes this flag. Without it, "native" is the old only-possible default and is read as
 ## "auto" (behavior-identical except MetalFX Spatial on large Apple Silicon Metal outputs); with it, Native is kept.
 const RECONSTRUCTION_AUTO_KEY := "reconstruction_auto"
@@ -337,6 +337,10 @@ static func _with_first_run_defaults(result: Dictionary) -> Dictionary:
 	return result
 
 
+static func _supported_mount_schema(value: Variant) -> bool:
+	return value is int and value >= 1 and value <= FPV_MOUNT_SCHEMA
+
+
 static func _unsupported_osd_layout(cfg: ConfigFile) -> bool:
 	var layout: Variant = cfg.get_value("camera", CAMERA_FILE_KEYS.camera_osd_layouts, {})
 	return layout is Dictionary and layout.has("version") and not is_same(layout.version, CameraSettings.OsdProfiles.Layout.SCHEMA)
@@ -360,12 +364,13 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 		result.note = _append_note(result.note, "unsupported FPV instrument layout version; file protected")
 	var raw := DEFAULTS.duplicate(true)
 	if cfg.has_section("fpv_mounts"):
-		if not is_same(cfg.get_value("fpv_mounts", "schema", -1), FPV_MOUNT_SCHEMA):
+		var mount_schema: Variant = cfg.get_value("fpv_mounts", "schema", -1)
+		if not _supported_mount_schema(mount_schema):
 			result.writable = false
 			result.note = _append_note(result.note, "unsupported FPV mount settings version; file protected")
 		else:
 			var stored: Variant = cfg.get_value("fpv_mounts", "settings", {})
-			raw.camera_fpv_mount_settings = CameraSettings.recover_mount_settings(stored)
+			raw.camera_fpv_mount_settings = CameraSettings.recover_mount_settings(stored, mount_schema >= 2)
 			if not stored is Dictionary or stored != raw.camera_fpv_mount_settings:
 				result.note = _append_note(result.note, "invalid FPV mount overrides ignored")
 	raw.window_mode = cfg.get_value("display", "window_mode", DEFAULTS.window_mode)
@@ -458,7 +463,7 @@ static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults
 				return ERR_FILE_NO_PERMISSION
 			if _unsupported_osd_layout(existing):
 				return ERR_FILE_NO_PERMISSION
-			if existing.has_section("fpv_mounts") and not is_same(existing.get_value("fpv_mounts", "schema", -1), FPV_MOUNT_SCHEMA):
+			if existing.has_section("fpv_mounts") and not _supported_mount_schema(existing.get_value("fpv_mounts", "schema", -1)):
 				return ERR_FILE_NO_PERMISSION
 			if owned_gpu_defaults == null:
 				owned_gpu_defaults = existing.get_value("meta", GPU_DEFAULTS_KEY, {})
@@ -466,7 +471,7 @@ static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults
 	var cfg := ConfigFile.new()
 	cfg.set_value("meta", "schema", SCHEMA)
 	if not checked.config.camera_fpv_mount_settings.is_empty():
-		cfg.set_value("fpv_mounts", "schema", FPV_MOUNT_SCHEMA)
+		cfg.set_value("fpv_mounts", "schema", CameraSettings.mount_settings_schema(checked.config.camera_fpv_mount_settings))
 		cfg.set_value("fpv_mounts", "settings", checked.config.camera_fpv_mount_settings)
 	cfg.set_value("meta", RECONSTRUCTION_AUTO_KEY, true)
 	var owned := _matching_gpu_defaults(checked.config, owned_gpu_defaults)

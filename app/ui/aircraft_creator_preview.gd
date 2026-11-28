@@ -10,6 +10,8 @@ extends Control
 ## A click in pick mode hit the model. The point is in the local space of the `model` node, which
 ## is the source file's own coordinates before the placement transform.
 signal point_picked(source_point: Vector3)
+signal fpv_preview_changed
+signal fpv_apply_requested(advance_mm: int)
 
 const Widgets := preload("res://ui/widgets.gd")
 
@@ -33,6 +35,12 @@ const VIEW_BUTTONS: Array[Dictionary] = [
 
 var _layout: VBoxContainer
 var _toolbar: HFlowContainer
+var _fpv_toggle: Button
+var _fpv_editor: HFlowContainer
+var _fpv_save_error: Label
+var _fpv_advance: SpinBox
+var _fpv_revision := ""
+var _fpv_saved_mm := 0
 var _area: Control
 var _container: SubViewportContainer
 var _viewport: SubViewport
@@ -361,6 +369,72 @@ func _build_toolbar() -> void:
 	var reset := Widgets.button("Reset view", "", "ResetView")
 	reset.pressed.connect(reset_view)
 	_toolbar.add_child(reset)
+	_fpv_toggle = Widgets.button("FPV camera position", "", "EditFpvPosition")
+	_fpv_toggle.toggle_mode = true
+	_fpv_toggle.hide()
+	_fpv_toggle.toggled.connect(_toggle_fpv_editor)
+	_toolbar.add_child(_fpv_toggle)
+	_fpv_editor = HFlowContainer.new()
+	_fpv_editor.name = "FpvPositionEditor"
+	_fpv_editor.hide()
+	_layout.add_child(_fpv_editor)
+	_fpv_editor.add_child(Widgets.label("Camera advance", "SecondaryLabel"))
+	_fpv_advance = SpinBox.new()
+	_fpv_advance.name = "FpvAdvance"
+	_fpv_advance.min_value = 0.0
+	_fpv_advance.step = 0.1
+	_fpv_advance.suffix = "cm"
+	_fpv_advance.custom_minimum_size.x = 100
+	_fpv_advance.value_changed.connect(func(_cm: float) -> void: fpv_preview_changed.emit())
+	_fpv_editor.add_child(_fpv_advance)
+	var restore := Widgets.button("Reset", "", "ResetFpvAdvance")
+	restore.pressed.connect(func() -> void: _fpv_advance.value = 0.0)
+	_fpv_editor.add_child(restore)
+	var apply := Widgets.button("Apply", "", "ApplyFpvAdvance")
+	apply.pressed.connect(func() -> void:
+		_fpv_advance.apply()
+		fpv_apply_requested.emit(fpv_advance_mm()))
+	_fpv_editor.add_child(apply)
+	var cancel := Widgets.button("Cancel", "", "CancelFpvAdvance")
+	cancel.pressed.connect(func() -> void: _fpv_toggle.button_pressed = false)
+	_fpv_editor.add_child(cancel)
+	_fpv_save_error = Widgets.label("", "SecondaryLabel")
+	_fpv_save_error.hide()
+	_fpv_editor.add_child(_fpv_save_error)
+
+
+func set_fpv_editor(revision: String, maximum_mm: int, saved_mm: int) -> void:
+	if revision != _fpv_revision:
+		_fpv_toggle.set_pressed_no_signal(false)
+		_fpv_editor.hide()
+		_fpv_save_error.hide()
+		_fpv_revision = revision
+		_fpv_toggle.visible = not revision.is_empty()
+	elif saved_mm == _fpv_saved_mm:
+		return
+	_fpv_saved_mm = saved_mm
+	_fpv_advance.max_value = maximum_mm / 10.0
+	_fpv_advance.set_value_no_signal(saved_mm / 10.0)
+
+
+func set_fpv_save_error(err: Error) -> void:
+	_fpv_save_error.text = tr("Could not save settings (error %d).") % err if err != OK else ""
+	_fpv_save_error.visible = err != OK
+
+
+func _toggle_fpv_editor(open: bool) -> void:
+	_fpv_save_error.hide()
+	_fpv_advance.set_value_no_signal(_fpv_saved_mm / 10.0)
+	_fpv_editor.visible = open
+	fpv_preview_changed.emit()
+
+
+func editing_fpv_position() -> bool:
+	return _fpv_editor.visible
+
+
+func fpv_advance_mm() -> int:
+	return roundi(_fpv_advance.value * 10.0)
 
 
 func _build_world() -> void:
@@ -537,6 +611,8 @@ func _rebuild_markers() -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.position = position_value
 		node.set_meta("marker_name", str(marker.get("name", "")))
+		if marker.has("hfov_deg"):
+			node.set_meta("hfov_deg", marker.hfov_deg)
 		_marker_root.add_child(node)
 	_scale_markers()
 	if _surface != null:
@@ -570,6 +646,8 @@ func _draw_marker_names() -> void:
 			continue
 		var text := str(marker.get_meta("marker_name", ""))
 		var dot: Vector2 = _camera.unproject_position(marker.position) * to_surface
+		if marker.has_meta("hfov_deg"):
+			_draw_fpv_field(marker.position, dot, float(marker.get_meta("hfov_deg")), to_surface)
 		var at := dot + Vector2(10.0, -8.0)
 		var box := Rect2(at - Vector2(0.0, font.get_ascent(font_size)), Vector2(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x, line))
 		var moved := true
@@ -585,6 +663,24 @@ func _draw_marker_names() -> void:
 		_surface.draw_line(dot, Vector2(at.x - 2.0, box.get_center().y), Color(1.0, 1.0, 1.0, 0.7), 1.0, true)
 		_surface.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, 6, Color(0.0, 0.0, 0.0, 0.85))
 		_surface.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size, Color.WHITE)
+
+
+## Model-space camera faces -Z. Project the four corners of its horizontal field into the
+## external inspection view; the outlines follow orbit, zoom and preview aspect on demand.
+func _draw_fpv_field(eye: Vector3, origin: Vector2, hfov: float, to_surface: Vector2) -> void:
+	var depth := clampf(_bounds.size.x * 0.16, 0.06, 0.32)
+	var horizontal := depth * tan(deg_to_rad(hfov * 0.5))
+	var vertical := horizontal * _viewport.size.y / _viewport.size.x
+	var corners := PackedVector2Array()
+	for sign_xy: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var point := eye + Vector3(sign_xy.x * horizontal, sign_xy.y * vertical, -depth)
+		if _camera.is_position_behind(point):
+			return
+		corners.append(_camera.unproject_position(point) * to_surface)
+	for corner in corners:
+		_surface.draw_line(origin, corner, Color.AQUAMARINE, 1.5, true)
+	corners.append(corners[0])
+	_surface.draw_polyline(corners, Color.AQUAMARINE, 1.5, true)
 
 
 # --- Input ----------------------------------------------------------------------------------

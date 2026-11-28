@@ -14837,6 +14837,9 @@ msgstr "Céu"
 msgid "Ground"
 msgstr "Chão"
 
+msgid "Camera advance"
+msgstr "Avanço da câmera"
+
 msgid "FPV camera position"
 msgstr "Posição da câmera FPV"
 

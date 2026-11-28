@@ -22,6 +22,8 @@ const FOVS: Array[int] = [30, 35, 40, 45, 50, 55, 60, 70]
 ## Multipliers of the orbit's mouse and stick turn rate, and of the chase boom.
 const SENSITIVITIES: Array[float] = [0.5, 0.75, 1.0, 1.5, 2.0]
 const CHASE_DISTANCES: Array[float] = [0.6, 0.8, 1.0, 1.25, 1.5]
+const CREATOR_ADVANCE := "creator_front_advance_mm"
+const MAX_CREATOR_ADVANCE_MM := 100
 const MOUNT_CHOICES := {
 	"camera_onboard_hfov": ONBOARD_FOVS, "camera_gimbal_mode": GIMBAL_MODES,
 	"camera_gimbal_axis_mode": AXIS_MODES, "camera_gimbal_inversion": AXIS_INVERSION,
@@ -164,8 +166,10 @@ static func mount_controls(config: Dictionary, aircraft: String, revision: Strin
 
 ## NULL restores inheritance, including after the player changes the Home defaults.
 static func set_mount_option(config: Dictionary, aircraft: String, revision: String, mount: String, key: String, value: Variant) -> bool:
-	if aircraft.is_empty() or not _valid_revision(revision) or not mount_supports_option(mount, key):
+	if aircraft.is_empty() or not _valid_revision(revision) or not _supports_saved_option(aircraft, mount, key):
 		return false
+	if key == CREATOR_ADVANCE and is_same(value, 0):
+		value = null
 	if value != null and not _valid_mount_value(key, value):
 		return false
 	var saved: Dictionary = config.get("camera_fpv_mount_settings", {}).duplicate(true)
@@ -196,14 +200,22 @@ static func mount_supports_option(mount: String, key: String) -> bool:
 	return mount != "tail"
 
 
+static func _supports_saved_option(aircraft: String, mount: String, key: String) -> bool:
+	if key == CREATOR_ADVANCE:
+		return mount == "front" and aircraft.begins_with("creator:") and _valid_revision(aircraft.trim_prefix("creator:"))
+	return mount_supports_option(mount, key)
+
+
 static func _valid_mount_value(key: String, value: Variant) -> bool:
+	if key == CREATOR_ADVANCE:
+		return value is int and value > 0 and value <= MAX_CREATOR_ADVANCE_MM
 	var choices: Array = MOUNT_CHOICES[key]
 	var correct_type := typeof(value) == typeof(choices[0]) or (key == "camera_gimbal_sensitivity" and typeof(value) == TYPE_INT)
 	return correct_type and (float(value) in choices if key == "camera_gimbal_sensitivity" else value in choices)
 
 
 ## A bad field in an older file cannot erase the valid overrides in its sibling installations.
-static func recover_mount_settings(value: Variant) -> Dictionary:
+static func recover_mount_settings(value: Variant, allow_creator_advance := true) -> Dictionary:
 	var saved := {}
 	if not value is Dictionary:
 		return saved
@@ -221,7 +233,8 @@ static func recover_mount_settings(value: Variant) -> Dictionary:
 					continue
 				var settings := {}
 				for key: Variant in stored[mount]:
-					if key is String and mount_supports_option(mount, key) and _valid_mount_value(key, stored[mount][key]):
+					if key is String and (key != CREATOR_ADVANCE or allow_creator_advance) \
+							and _supports_saved_option(aircraft, mount, key) and _valid_mount_value(key, stored[mount][key]):
 						settings[key] = stored[mount][key]
 				if not settings.is_empty():
 					positions[mount] = settings
@@ -230,6 +243,17 @@ static func recover_mount_settings(value: Variant) -> Dictionary:
 		if not revisions.is_empty():
 			saved[aircraft] = revisions
 	return saved
+
+
+## The v1 reader discards unknown mount fields. Emit v2 only while a Creator advance is stored,
+## so older supported preferences remain writable by older builds and newer ones remain protected.
+static func mount_settings_schema(settings: Dictionary) -> int:
+	for aircraft: String in settings:
+		if aircraft.begins_with("creator:"):
+			for positions: Dictionary in settings[aircraft].values():
+				if positions.get("front", {}).has(CREATOR_ADVANCE):
+					return 2
+	return 1
 
 
 static func _valid_device_axes(value: Variant) -> bool:

@@ -27,6 +27,9 @@ const Definition := preload("res://workshop/creator/definition.gd")
 const CreatorBytes := preload("res://workshop/creator/bytes.gd")
 const Importer := preload("res://workshop/creator/source_importer.gd")
 const InspectedSource := preload("res://workshop/creator/inspected_source.gd")
+const CameraSettings := preload("res://render/camera/camera_settings.gd")
+const DisplayPreferences := preload("res://app_state/display_preferences.gd")
+const FpvMount := preload("res://workshop/creator/fpv_mount.gd")
 const VisualBuilder := preload("res://workshop/creator/visual_builder.gd")
 const CompiledPublication := preload("res://workshop/creator/compiled_publication.gd")
 const Store := preload("res://workshop/creator/store.gd")
@@ -268,6 +271,8 @@ var _swatches: Array[Button] = []
 # Library session.
 ## Store root for this wizard, set before it enters the tree. "" is `Store.DEFAULT_ROOT`.
 var store_root := ""
+var camera_store: DisplayPreferences
+var _fpv_estimate := {}
 var _store: Store
 var _store_reason := ""
 var _recovery_checked := false
@@ -822,6 +827,8 @@ func _build() -> void:
 	_build_rail(body)
 	_preview = PreviewScript.new()
 	_preview.point_picked.connect(_on_point_picked)
+	_preview.fpv_preview_changed.connect(_sync_markers)
+	_preview.fpv_apply_requested.connect(_save_fpv_advance)
 	body.add_child(_preview)
 	_build_inspector(body)
 
@@ -2269,6 +2276,7 @@ func _refresh() -> void:
 	_summary = _doc.summary()
 	_refresh_steps()
 	_sync_preview()
+	_sync_fpv_editor()
 	_sync_markers()
 	match _current:
 		"import": _refresh_import()
@@ -2787,6 +2795,7 @@ func _sync_preview() -> void:
 	if signature == _preview_signature:
 		return
 	_preview_signature = signature
+	_fpv_estimate = {}
 	_preview_placed = false
 	_preview_value = {}
 	if source == null:
@@ -2794,6 +2803,8 @@ func _sync_preview() -> void:
 		_update_animation()
 		return
 	var built: Dictionary = VisualBuilder.build_preview(source, placement, bound, look)
+	if built.ok and camera_store != null and not _shown_helicopter:
+		_fpv_estimate = FpvMount.preview(built.value, source, placement, bound)
 	if not built.ok and not bound.is_empty():
 		built = VisualBuilder.build_preview(source, placement, {}, look)
 	if not built.ok:
@@ -2804,6 +2815,35 @@ func _sync_preview() -> void:
 	_preview.show_root(built.value.root)
 	_preview_value = built.value
 	_update_animation()
+
+
+func _sync_fpv_editor() -> void:
+	if _fpv_estimate.is_empty() or not _issues.is_empty() or _opening or _import_state == "inspecting":
+		_preview.set_fpv_editor("", 0, 0)
+		return
+	var saved := CameraSettings.mount_overrides(camera_store.config, _fpv_estimate.aircraft, _fpv_estimate.revision, "front")
+	var advance_mm: int = saved.get(CameraSettings.CREATOR_ADVANCE, 0)
+	_preview.set_fpv_editor(_fpv_estimate.revision, _fpv_estimate.max_advance_mm,
+		advance_mm if advance_mm <= _fpv_estimate.max_advance_mm else 0)
+
+
+func _save_fpv_advance(advance_mm: int) -> void:
+	if camera_store == null or not _preview.editing_fpv_position() or _fpv_estimate.is_empty():
+		return
+	# The UI can still hold an old view during the deferred refresh after a source/placement edit.
+	_refresh()
+	if not _preview.editing_fpv_position() or advance_mm > _fpv_estimate.max_advance_mm:
+		return
+	var candidate := camera_store.config.duplicate(true)
+	if not CameraSettings.set_mount_option(candidate, _fpv_estimate.aircraft, _fpv_estimate.revision, "front",
+			CameraSettings.CREATOR_ADVANCE, advance_mm):
+		return
+	var err := camera_store.save(candidate)
+	_preview.set_fpv_save_error(err)
+	if err != OK:
+		return
+	_sync_fpv_editor()
+	_sync_markers()
 
 
 func _sync_markers() -> void:
@@ -2827,6 +2867,11 @@ func _sync_markers() -> void:
 		var datum: Array = placement.datum
 		markers.append({name = tr("Datum"), position = Vector3(float(datum[0]), float(datum[1]), float(datum[2])),
 			color = MARKER_COLORS.datum})
+	if not _fpv_estimate.is_empty() and _preview.editing_fpv_position():
+		var chosen := FpvMount.with_advance(_fpv_estimate, _preview.fpv_advance_mm())
+		var controls := CameraSettings.mount_controls(camera_store.config, chosen.aircraft, chosen.revision, "front")
+		markers.append({name = tr("FPV camera position"), position = chosen.mount.origin, color = Color.AQUAMARINE,
+			hfov_deg = CameraSettings.onboard_hfov(controls.camera_onboard_hfov, chosen.hfov_deg)})
 	_preview.set_markers(markers)
 
 

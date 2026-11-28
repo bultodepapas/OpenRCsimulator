@@ -82,7 +82,28 @@ func _file_round_trip() -> void:
 		and not CameraSettings.set_mount_option(optics, "extra", revision, "front", "camera_glass_strength", 75))
 	_check("mount overrides survive a saved settings reload", store.save(optics) == OK
 		and DisplayPreferences.load_from(path).camera_fpv_mount_settings == optics.camera_fpv_mount_settings)
+	var creator_key := "creator:" + "c".repeat(64)
+	var with_offset := optics.duplicate(true)
+	var option := CameraSettings.CREATOR_ADVANCE
+	_check("only a pinned Creator front accepts millimetres", not CameraSettings.set_mount_option(with_offset, "extra", revision, "front", option, 30)
+		and not CameraSettings.set_mount_option(with_offset, creator_key, revision, "tail", option, 30)
+		and not CameraSettings.set_mount_option(with_offset, creator_key, revision, "front", option, 101)
+		and not CameraSettings.set_mount_option(with_offset, creator_key, revision, "front", option, 2.5)
+		and CameraSettings.set_mount_option(with_offset, creator_key, revision, "front", option, 30))
 	var stored := ConfigFile.new()
+	stored.load(path)
+	_check("ordinary camera overrides retain the v1 file contract", is_same(stored.get_value("fpv_mounts", "schema"), 1))
+	_check("advanced Creator mount saves through the same store", store.save(with_offset) == OK)
+	stored.load(path)
+	_check("v2 pins the offset to its placement; older readers protect this section", is_same(stored.get_value("fpv_mounts", "schema"), 2)
+		and CameraSettings.mount_overrides(DisplayPreferences.load_from(path), creator_key, revision, "front").get(option) == 30
+		and CameraSettings.mount_overrides(DisplayPreferences.load_from(path), creator_key, "b".repeat(64), "front").is_empty())
+	stored.set_value("fpv_mounts", "schema", 1)
+	stored.save(path)
+	_check("a v1 section cannot inject a Creator offset", CameraSettings.mount_overrides(DisplayPreferences.load_from(path), creator_key, revision, "front").is_empty())
+	_check("zero erases only the offset and returns the saved section to v1",
+		CameraSettings.set_mount_option(with_offset, creator_key, revision, "front", option, 0) and store.save(with_offset) == OK
+		and DisplayPreferences.load_from(path).camera_fpv_mount_settings == optics.camera_fpv_mount_settings)
 	stored.load(path)
 	var mixed: Dictionary = stored.get_value("fpv_mounts", "settings")
 	mixed.extra[revision].front.camera_onboard_hfov = -1
@@ -91,7 +112,7 @@ func _file_round_trip() -> void:
 	var salvaged := DisplayPreferences.load_from(path)
 	_check("one corrupt field preserves the other aircraft optics", salvaged.camera_fpv_mount_settings == optics.camera_fpv_mount_settings
 		and "mount overrides" in salvaged.note and salvaged.camera_fov == draft.camera_fov)
-	for unsupported: Variant in [2, 1.0, "1"]:
+	for unsupported: Variant in [3, 1.0, 2.0, "1"]:
 		stored.set_value("fpv_mounts", "schema", unsupported)
 		stored.save(path)
 		var protected_bytes := FileAccess.get_file_as_bytes(path)

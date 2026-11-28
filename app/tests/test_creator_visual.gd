@@ -504,6 +504,21 @@ func _static_front(visual: Dictionary) -> void:
 				largest_depth = maxf(largest_depth, sight.dot(vertex - front.mount.origin))
 	check("all static GLB vertices are behind the eye throughout the commanded field", not points.is_empty()
 		and largest_depth < -0.02)
+	var adjusted := EstimatedMount.with_advance(front, 50)
+	check("override moves only the centre and leaves the estimate reusable", adjusted.provenance == "user_override"
+		and adjusted.mount.origin.is_equal_approx(front.mount.origin + Vector3.FORWARD * 0.050) and adjusted.mount.basis == front.mount.basis
+		and front.provenance == "estimated" and EstimatedMount.with_advance(front, 0) == front)
+	for invalid: Variant in [-1, 101, 0.5, "5"]:
+		check("an invalid persisted advance retains the estimate", EstimatedMount.with_advance(front, invalid) == front)
+	var small_placement := PLACEMENT.duplicate(true)
+	small_placement.unit_scale = 0.25
+	var smaller := Builder.build_preview(plane, small_placement)
+	var small := EstimatedMount.preview(smaller.value, plane, small_placement, {})
+	check("the span limit is rechecked on a smaller GLB", not small.is_empty() and small.max_advance_mm < 100
+		and EstimatedMount.with_advance(small, small.max_advance_mm + 1).provenance == "estimated"
+		and EstimatedMount.with_advance(small, small.max_advance_mm).provenance == "user_override"
+		and EstimatedMount.preview(smaller.value, plane, small_placement, _bindings()).is_empty())
+	(smaller.value.root as Node3D).free()
 	var other_source := trial.duplicate(true)
 	other_source.identity.source_sha256 = "a".repeat(64)
 	check("a different source hash cannot claim the installed GLB", EstimatedMount.front(visual, other_source).is_empty())

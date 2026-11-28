@@ -14799,6 +14799,9 @@ msgstr "Небо"
 msgid "Ground"
 msgstr "Земля"
 
+msgid "Camera advance"
+msgstr "Смещение камеры вперёд"
+
 msgid "FPV camera position"
 msgstr "Положение камеры FPV"
 

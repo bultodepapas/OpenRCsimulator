@@ -428,6 +428,7 @@ var _fpv_mounts: Dictionary = {}
 var _fpv_mount_id := ""
 var _fpv_model_revision := ""
 var _fpv_preferences_id := ""
+var _fpv_provenance := ""
 var _camera_dt := 0.0
 var _panel: Label
 ## The historical close-up switch, kept for fixtures that set it: true selects the close-up view, false the pilot view.
@@ -1727,7 +1728,7 @@ func _refresh_fpv_mount() -> void:
 		if not mount.is_empty():
 			_fpv_mounts[mount.id] = mount
 			_fpv_model_revision = mount.revision
-			_fpv_preferences_id = "creator:" + str(_airplane.creator_source_sha256)
+			_fpv_preferences_id = mount.aircraft
 	elif workshop_trial.is_empty() and _airplane.get("aircraft_id", "") == aircraft_id:
 		for mount: Dictionary in [FpvStockMounts.front(_airplane), FpvCockpit.cockpit(_airplane), FpvStockMounts.tail(_airplane)]:
 			if not mount.is_empty():
@@ -1748,6 +1749,7 @@ func _clear_fpv_installation() -> void:
 	_fpv_mount_id = ""
 	_fpv_model_revision = ""
 	_fpv_preferences_id = aircraft_id
+	_fpv_provenance = ""
 	_rig.clear_fpv_mount()
 
 
@@ -1761,7 +1763,7 @@ func fpv_mount_context() -> Dictionary:
 		hfov_maxima[mount.id] = mount.hfov_deg
 		steerable = steerable or mount.look_limits_deg != Vector2.ZERO
 	return {aircraft = _fpv_preferences_id, revision = _fpv_model_revision, mounts = _fpv_mounts.keys(),
-		selected = _fpv_mount_id, provenance = _fpv_mounts.get(_fpv_mount_id, {}).get("provenance", ""),
+		selected = _fpv_mount_id, provenance = _fpv_provenance,
 		steerable = steerable, hfov_maxima = hfov_maxima, axes = available,
 		device = radio.device_key if radio.connected else ""}
 
@@ -1771,6 +1773,8 @@ func select_fpv_mount(id: String) -> bool:
 	if mount.is_empty():
 		return false
 	var controls := CameraSettings.mount_controls(_fpv_base_preferences, _fpv_preferences_id, _fpv_model_revision, id)
+	if mount.provenance == "estimated":
+		mount = CreatorFpvMount.with_advance(mount, controls.get(CameraSettings.CREATOR_ADVANCE, 0))
 	controls.camera_gimbal_devices = _fpv_base_preferences.get("camera_gimbal_devices", {})
 	var rebind: bool = _fpv_mount_id != id or controls.camera_gimbal_devices != _gimbal_preferences.get("camera_gimbal_devices", {})
 	var glass_changed: bool = controls.camera_cockpit_glass != _cockpit_glass or controls.camera_glass_strength != _glass_strength
@@ -1791,6 +1795,7 @@ func select_fpv_mount(id: String) -> bool:
 	_rig.set_fpv_hfov_preference(controls.camera_onboard_hfov)
 	_cockpit_active = _cockpit_active or entered
 	_fpv_mount_id = id
+	_fpv_provenance = mount.provenance
 	_cockpit_glass = controls.camera_cockpit_glass
 	_glass_strength = controls.camera_glass_strength
 	_gimbal_preferences = controls

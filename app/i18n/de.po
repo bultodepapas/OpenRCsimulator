@@ -14943,6 +14943,9 @@ msgstr "Himmel"
 msgid "Ground"
 msgstr "Boden"
 
+msgid "Camera advance"
+msgstr "Kamera-Vorschub"
+
 msgid "FPV camera position"
 msgstr "FPV-Kameraposition"
 
