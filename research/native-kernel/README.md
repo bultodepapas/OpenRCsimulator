@@ -868,8 +868,11 @@ the final executable (including its embedded PCK) and manifest hashes. This is c
 cryptographic signature. Keep `native/kernel/` beside the executable when moving the package; a missing or
 altered sidecar selects reference. No runtime C++ build or source-tree access is needed.
 
-The package gate runs stage, lifecycle, exact-replay and helicopter tests through
-`--quick-flight --native-qualification=stage|lifecycle|replay|helicopter|helicopter-radio`. It also compares typed reference/native session
+The Windows and Linux package gates run fixed diagnostics through
+`--quick-flight --native-qualification=stage|lifecycle|replay|helicopter|helicopter-radio|fpv`.
+The FPV mode steers the P-51 cockpit on an accepted tick with reference physics, then with the
+default native solver. Both flights must report native joint and lens calls from the verified binary.
+The package gate also compares typed reference/native session
 fingerprints in the same executable and tests default selection, explicit reference, aircraft families and
 corrupted/missing sidecar fallback. Completed diagnostics must actually exercise native code; skipped or
 interrupted tests do not pass. The diagnostic route accepts fixed modes, never a script path.

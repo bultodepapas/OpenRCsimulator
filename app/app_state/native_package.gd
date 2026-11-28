@@ -9,7 +9,7 @@ const MANIFEST_FORMAT := "openrc-native-kernel-package v1"
 const ARTIFACT_FORMAT := "openrc-native-kernel-package-artifact v1"
 const RELATIVE_DIRECTORY := "native/kernel"
 const DIAGNOSTICS := ["session_probe.gd", "test_native_stage.gd", "test_native_session.gd", "test_native_replay.gd",
-	"test_native_helicopter_session.gd", "test_heli_restore_radio.gd"]
+	"test_native_helicopter_session.gd", "test_heli_restore_radio.gd", "probe_fpv_native_flight.gd"]
 static var _checked := false
 static var _result: Dictionary = {}
 

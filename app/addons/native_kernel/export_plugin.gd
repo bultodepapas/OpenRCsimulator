@@ -17,6 +17,7 @@ const SOURCES := {
 	"test_native_replay.gd": "tests/test_native_replay.gd",
 	"test_native_helicopter_session.gd": "tests/test_native_helicopter_session.gd",
 	"test_heli_restore_radio.gd": "tests/test_heli_restore_radio.gd",
+	"probe_fpv_native_flight.gd": "tests/probe_fpv_native_flight.gd",
 }
 const MAC_SOURCES := {"session_probe.gd": "../research/performance/session_probe.gd",
 	"test_native_stage.gd": "tests/test_native_stage.gd", "test_native_session.gd": "tests/test_native_session.gd",

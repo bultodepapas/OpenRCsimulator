@@ -427,8 +427,9 @@ class PolicyTests(unittest.TestCase):
         self.assertRegex(gate, r"(?m)^    needs: \[scope, export\]$")
         self.assertRegex(gate, r"(?m)^    if: needs\.scope\.outputs\.export == 'true'$")
         self.assertNotRegex(gate, r"(?m)^\s*continue-on-error:")
-        for mode in ("stage", "lifecycle", "replay", "helicopter", "helicopter-radio"):
+        for mode in ("stage", "lifecycle", "replay", "helicopter", "helicopter-radio", "fpv"):
             self.assertIn(mode, gate)
+        self.assertIn("FPV_PACKAGE_NATIVE verdict=pass", gate)
         self.assertIn("NK3_DEFAULT_ROUTE verdict=pass", gate)
         for name in ("required", "release"):
             needs = re.search(r"(?m)^    needs: \[([^\]]+)\]$", jobs[name])

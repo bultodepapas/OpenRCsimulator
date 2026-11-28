@@ -294,13 +294,13 @@ def check(engine: Path, project: Path | None, output: Path) -> None:
     print("PASS missing binary fallback in private project or package", flush=True)
 
     check_helicopter_routes(engine, project, missing_engine, private_project, output, common)
-    for mode in ("helicopter", "helicopter-radio"):
+    for mode in ("helicopter", "helicopter-radio", "fpv"):
         _, refusal_log = run_case(missing_engine, private_project, output, f"missing-{mode}-qualification",
                                   ["--quick-flight", f"--native-qualification={mode}"], success=False)
         if f"NATIVE_QUALIFICATION mode={mode} verdict=fail" not in refusal_log \
                 or "_NATIVE verdict=pass" in refusal_log:
             raise AssertionError(f"missing-library fallback passed {mode} native qualification")
-    print("PASS missing binary cannot qualify helicopter native execution", flush=True)
+    print("PASS missing binary cannot qualify helicopter or FPV native execution", flush=True)
 
     if project is None:
         corrupt_cases = {

@@ -357,6 +357,10 @@ jobs:
             "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --import
       - name: Build the locked native stage
         run: python3 research/native-kernel/build.py --jobs 2 2>&1 | tee tmp/nk3-ci/build-output.log
+      - name: Compare native FPV lens and joint steps against the reference
+        run: |
+          python3 research/native-kernel/run.py --godot "$(app/get-godot.sh)" --script fpv_optics_oracle.gd \
+            --states 512 --timing-rounds 5 --timeout 300 2>&1 | tee tmp/nk3-ci/fpv-optics-oracle.log
       - name: Build the separate mutation control
         run: python3 research/native-kernel/build.py --mutant --jobs 2 2>&1 | tee tmp/nk3-ci/build-mutant-output.log
       - name: Test guarded library loading in disposable projects
@@ -418,6 +422,10 @@ jobs:
           python3 tools/godot/run_checked.py --timeout 60 --out-dir tmp/nk3-ci/checks --label nk3-fpv-optics \
             --require-text 'FPV_GDEXTENSION_OPTICS verdict=pass' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_fpv_native_optics.gd -- --require-fpv-native
+          python3 tools/godot/run_checked.py --timeout 180 --out-dir tmp/nk3-ci/checks --label nk3-fpv-flight \
+            --require-text 'NATIVE_QUALIFICATION preloaded=false' --require-text 'FPV_PACKAGE_NATIVE verdict=pass' \
+            --require-text 'NATIVE_QUALIFICATION mode=fpv verdict=pass' -- \
+            "$godot" --headless --path app --audio-driver Dummy -- --quick-flight --native-qualification=fpv
           python3 tools/godot/run_checked.py --timeout 240 --out-dir tmp/nk3-ci/checks --label nk3-native-session \
             --require-text 'NK3_NATIVE_SESSION_NATIVE verdict=pass' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_session.gd
@@ -570,11 +578,16 @@ jobs:
             --timeout 1800 --resources --resource-disk-path app --out-dir tmp/nk4-ci/checks --label nk4-import \
             --require-text 'Godot Engine v4.8.beta2.official' -- \
             "$direct_godot" --verbose --headless --path app --audio-driver Dummy --import
-      - name: Build the pinned native stage and the separate mutation control
+      - name: Build the pinned native stage
         run: |
           mkdir -p tmp/nk4-ci
           python research/native-kernel/build_windows.py --jobs 2 2>&1 | tee tmp/nk4-ci/build-output.log
-          python research/native-kernel/build_windows.py --jobs 2 --mutant 2>&1 | tee tmp/nk4-ci/build-mutant-output.log
+      - name: Compare native FPV lens and joint steps against the reference
+        run: |
+          python research/native-kernel/run.py --godot "$(app/get-godot.sh)" --script fpv_optics_oracle.gd \
+            --states 512 --timing-rounds 5 --timeout 300 2>&1 | tee tmp/nk4-ci/fpv-optics-oracle.log
+      - name: Build the separate mutation control
+        run: python research/native-kernel/build_windows.py --jobs 2 --mutant 2>&1 | tee tmp/nk4-ci/build-mutant-output.log
       - name: Run every required native evidence gate
         run: |
           python - "$(app/get-godot.sh)" <<'PY'
@@ -619,6 +632,10 @@ jobs:
           python tools/godot/run_checked.py --timeout 60 --out-dir tmp/nk4-ci/checks --label nk4-fpv-optics \
             --require-text 'FPV_GDEXTENSION_OPTICS verdict=pass' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_fpv_native_optics.gd -- --require-fpv-native
+          python tools/godot/run_checked.py --timeout 180 --out-dir tmp/nk4-ci/checks --label nk4-fpv-flight \
+            --require-text 'NATIVE_QUALIFICATION preloaded=false' --require-text 'FPV_PACKAGE_NATIVE verdict=pass' \
+            --require-text 'NATIVE_QUALIFICATION mode=fpv verdict=pass' -- \
+            "$godot" --headless --path app --audio-driver Dummy -- --quick-flight --native-qualification=fpv
           python tools/godot/run_checked.py --timeout 240 --out-dir tmp/nk4-ci/checks --label nk4-native-session \
             --require-text 'NK3_NATIVE_SESSION_NATIVE verdict=pass' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_session.gd
@@ -1234,12 +1251,13 @@ jobs:
           exe="$(cygpath -w "$PWD/tmp/nk4-package/app/OpenRC Simulator.exe")"
           evidence="$PWD/tmp/nk4-package/evidence"
           mkdir -p "$evidence/appdata"
-          for mode in stage lifecycle replay helicopter helicopter-radio; do
+          for mode in stage lifecycle replay helicopter helicopter-radio fpv; do
             markers=(--require-text "NATIVE_QUALIFICATION preloaded=false"
                      --require-text "NATIVE_QUALIFICATION mode=$mode verdict=pass")
             case "$mode" in
               helicopter) markers+=(--require-text "NK3_NATIVE_HELICOPTER_NATIVE verdict=pass") ;;
               helicopter-radio) markers+=(--require-text "NK3_NATIVE_HELICOPTER_RADIO_NATIVE verdict=pass") ;;
+              fpv) markers+=(--require-text "FPV_PACKAGE_NATIVE verdict=pass") ;;
             esac
             APPDATA="$(cygpath -w "$evidence/appdata")" python tools/godot/run_checked.py --timeout 600 \
               --out-dir "$evidence/checks" --label "nk4-package-$mode" "${markers[@]}" -- \
