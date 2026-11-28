@@ -19,6 +19,7 @@ const UiTheme = preload("res://ui/ui_theme.gd")
 const FC = preload("res://physics/multirotor/flight_controller.gd")
 const Cam = preload("res://vehicles/multirotor/multirotor_camera.gd")
 const Osd = preload("res://vehicles/multirotor/osd_model.gd")
+const Profiles := preload("res://render/fpv/osd/osd_profiles.gd")
 const Paint = preload("res://vehicles/multirotor/osd_painter.gd")
 const SettingsPanel = preload("res://vehicles/multirotor/osd_settings_panel.gd")
 const Frames = preload("res://render/frames.gd")
@@ -111,7 +112,13 @@ var _slow_due := 0.0
 ## Elements of the active layout as a set (shows() runs dozens of times per frame).
 var _shown := {}
 var _shared_readout := false
-var _shared_altitude_units := "metric"
+var _quad_page := Profiles.QuadPage.LEGACY
+var _critical_active := false
+var _clock_s := -1.0
+var _rearmed := false
+var _arm_panel_cached := false
+var last_flight_s := NAN
+var _shared_units := "metric"
 ## _tr() results by source string for the current locale (cleared when the language changes).
 var _tr_cache := {}
 ## The controls the help currently describes (set_controls_help; audit A18).
@@ -491,7 +498,7 @@ func _refresh_race_card() -> void:
 ## The statistics screen text like a flight controller's: a "--- … ---" title, then label : value rows with the colons
 ## aligned (labels translated and upper case, values in OSD units) and how to leave it.
 func stats_text() -> String:
-	var rows: Array = stats.rows(str(osd_config.units), cells)
+	var rows: Array = stats.rows(str(osd_config.units) if _quad_page == Profiles.QuadPage.LEGACY else _shared_units, cells)
 	var width := 0
 	for row: Array in rows:
 		width = maxi(width, _tr(str(row[0])).to_upper().length())
@@ -628,8 +635,15 @@ func shows(element: String) -> bool:
 
 ## Keep the quad's pilot, race and postflight UI on its owning HUD. The optional
 ## onboard profile replaces the legacy instrument drawing without altering its config.
-func set_shared_readout(active: bool, units := "metric") -> void:
-	_shared_altitude_units = "imperial" if units in ["imperial", "aviation"] else "metric"
+func set_shared_readout(active: bool, units := "metric", page := Profiles.QuadPage.LEGACY) -> void:
+	var next_page := page if active else Profiles.QuadPage.LEGACY
+	var next_units := units if units in Profiles.UNIT_SYSTEMS else "metric"
+	if _quad_page != next_page or _shared_units != next_units:
+		_quad_page = next_page
+		_shared_units = next_units
+		if _stats_ready:
+			stats_label.text = stats_text()
+		_next_refresh = 0.0
 	if active != _shared_readout:
 		_shared_readout = active
 		osd_compass.visible = not active
@@ -733,6 +747,7 @@ func _notification(what: int) -> void:
 		_free_tapes()
 	if what == NOTIFICATION_TRANSLATION_CHANGED and help != null:
 		_tr_cache.clear()
+		_arm_panel_cached = false
 		_update_texts()
 
 
@@ -927,7 +942,14 @@ func _refresh_visibility(force := true) -> void:
 	hint_label.visible = not open or (not menu_rect.intersects(_text_rect(hint_label)) and hint_label.text != menu_reason.text)
 	message.visible = not open or not menu_rect.intersects(_text_rect(message))
 	warning_label.visible = not open
-	stats_panel.visible = _stats_visible()
+	var arm_screen := _arm_screen_visible()
+	if arm_screen and not _arm_panel_cached:
+		stats_label.text = "%s\n%s  %s" % [_tr("Rearmed") if _rearmed else _tr("Armed"),
+			_tr("Simulation time"), Osd.clock_text(_arm_clock_s)]
+		_arm_panel_cached = true
+		# The previous postflight table may have been much taller than this notice.
+		stats_panel.set_anchors_and_offsets_preset.call_deferred(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	stats_panel.visible = arm_screen or _stats_visible()
 	_redraw_layers(force)
 
 
@@ -1105,7 +1127,8 @@ func update(t: Dictionary, osd_state: Dictionary) -> void:
 	var body: Variant = osd_state.get("body")
 	var flight := Osd.flight_values(body) if typeof(body) == TYPE_PACKED_FLOAT64_ARRAY else {}
 	var sticks: Variant = osd_state.get("sticks")
-	_sample_stats(t, flight, armed, float(t.get("time_s", flight_s)), sticks, str(osd_state.get("stick_policy", "")))
+	_clock_s = float(t.get("time_s", flight_s))
+	_sample_stats(t, flight, armed, _clock_s, sticks, str(osd_state.get("stick_policy", "")))
 	# DR-37: the results card follows the race phase every frame (also between the analog OSD's refreshes); a new
 	# start forgets the last attempt.
 	var phase := race_phase(t.get("race", {}))
@@ -1119,7 +1142,7 @@ func update(t: Dictionary, osd_state: Dictionary) -> void:
 		race_card.visible = card
 		stats_panel.visible = _stats_visible()
 	# Analog style: a flight controller's character OSD refreshes at about 12 Hz; frames in between keep the picture.
-	if str(osd_config.style) == "analog":
+	if str(osd_config.style) == "analog" and _quad_page == Profiles.QuadPage.LEGACY:
 		if now < _next_refresh:
 			return
 		_next_refresh = now + ANALOG_REFRESH_S
@@ -1196,7 +1219,7 @@ func update(t: Dictionary, osd_state: Dictionary) -> void:
 	var crashed := bool(t.get("crashed", false)) or not str(osd_state.get("crash_reason", "")).is_empty()
 	_show_warning(Osd.warning({armed = armed, arm_requested = arm_requested, block = int(t.get("arm_block", FC.BLOCK_NONE)),
 		not_ready = controller_not_ready(bindings), crashed = crashed, depleted = bool(t.get("depleted", false)),
-		cell_v = cell_v, ever_armed = _ever_armed, armed_notice = now < _armed_notice_until, prop_health = prop_health(t)}), now,
+		cell_v = cell_v, ever_armed = _ever_armed, armed_notice = now < _armed_notice_until and _quad_page != Profiles.QuadPage.INAV, prop_health = prop_health(t)}), now,
 		gforce.value if typeof(accepted) == TYPE_PACKED_FLOAT64_ARRAY and accepted.size() >= 10 else NAN,
 		float(t.get("altitude_agl_m", NAN)) if armed else NAN)
 	if bool(osd_state.get("upside_down", false)) and str(osd_state.get("crash_reason", "")).is_empty():
@@ -1261,6 +1284,11 @@ func dismiss_stats() -> void:
 
 func reset_motor_observation() -> void:
 	_motor_tick = -1
+	_clock_s = -1.0
+	_rearmed = false
+	_arm_panel_cached = false
+	_critical_active = false
+	last_flight_s = NAN
 	_was_armed = false
 	_ever_armed = false
 	home_world = Vector3.INF
@@ -1291,10 +1319,13 @@ func observe_motor(tick: int, clock_s: float, armed: bool, state: PackedFloat64A
 				home_world = point
 		stats.reset()
 		_stats_ready = false
+		_rearmed = _ever_armed
+		_arm_panel_cached = false
 		_ever_armed = true
 		_arm_clock_s = clock_s
 		_armed_notice_until = Time.get_ticks_msec() / 1000.0 + ARMED_NOTICE_S
 	elif stats.was_flight():
+		last_flight_s = stats.flight_s
 		_stats_ready = true
 		_stats_since = clock_s
 		_stats_sticks_seen_low = not stats_stick_high(sticks, policy)
@@ -1334,13 +1365,14 @@ static func stats_stick_high(sticks: Variant, policy: String) -> bool:
 ## at 2 Hz when the warning blinks. The statistics own the centre after a flight.
 func _show_warning(warn: Dictionary, now: float, measured_g: float, armed_agl_m: float) -> void:
 	var text := str(warn.text)
+	var high_g := _shared_readout and is_finite(measured_g) and measured_g > Osd.GFORCE_ALARM
+	var high_agl := _shared_readout and is_finite(armed_agl_m) and armed_agl_m > Osd.ALTITUDE_ALARM_M
+	_critical_active = int(warn.severity) == Osd.CRITICAL or high_g or high_agl
 	if _stats_visible() and (not _shared_readout or int(warn.severity) < Osd.WARNING):
 		text = ""
 	text = _tr("Armed").to_upper() if text == "ARMED" else _tr(text) if not text.is_empty() else ""
 	var severity := int(warn.severity)
 	var blink := bool(warn.blink)
-	var high_g := _shared_readout and is_finite(measured_g) and measured_g > Osd.GFORCE_ALARM
-	var high_agl := _shared_readout and is_finite(armed_agl_m) and armed_agl_m > Osd.ALTITUDE_ALARM_M
 	if high_g or high_agl:
 		var alarms := PackedStringArray()
 		if not text.is_empty():
@@ -1348,7 +1380,7 @@ func _show_warning(warn: Dictionary, now: float, measured_g: float, armed_agl_m:
 		if high_g:
 			alarms.append("%.2f G" % measured_g)
 		if high_agl:
-			alarms.append("AGL " + Osd.altitude_text(armed_agl_m, _shared_altitude_units))
+			alarms.append("AGL " + Osd.altitude_text(armed_agl_m, _shared_units))
 		text = "  ·  ".join(alarms)
 		severity = Osd.CRITICAL
 		blink = false
@@ -1359,8 +1391,26 @@ func _show_warning(warn: Dictionary, now: float, measured_g: float, armed_agl_m:
 
 ## The statistics screen shows after a flight until the next arm, never over the menu, a start count or a race.
 func _stats_visible() -> bool:
-	return _stats_ready and not menu_visible and shows("stats") and not countdown_label.visible and not _racing \
-		and not (race_card != null and race_card.visible)
+	if not _stats_ready or not _centre_available():
+		return false
+	match _quad_page:
+		Profiles.QuadPage.INAV, Profiles.QuadPage.MANUAL_WITH_SUMMARY: return not _critical_active
+		Profiles.QuadPage.MANUAL: return false
+	return shows("stats")
+
+
+func _centre_available() -> bool:
+	return not menu_visible and not countdown_label.visible and not _racing and not race_card.visible
+
+
+func _arm_screen_visible() -> bool:
+	return _quad_page == Profiles.QuadPage.INAV and _was_armed and _ever_armed and not _critical_active \
+		and _clock_s >= _arm_clock_s and _clock_s < _arm_clock_s + ARMED_NOTICE_S and _centre_available()
+
+
+## The style's temporary page borrows the quad's own status/statistics panel.
+func profile_panel_visible() -> bool:
+	return _quad_page != Profiles.QuadPage.LEGACY and stats_panel.visible
 
 
 ## DR-31d: the OSD draws on three canvas items so each is re-recorded only as often as its content moves (a canvas

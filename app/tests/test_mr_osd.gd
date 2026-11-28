@@ -50,6 +50,7 @@ func _run() -> void:
 	_stats()
 	await _hud()
 	await _shared_alarms()
+	await _profile_pages()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -173,6 +174,10 @@ func _stats() -> void:
 	var labels := rows.map(func(r: Array) -> String: return str(r[0]))
 	_check("rows: time, speed, distances, battery and efficiency", "Flight time" in labels and "Min cell voltage" in labels
 		and "Efficiency" in labels and str(rows[0][1]) == "01:01", str(rows))
+	var aviation := stats.rows("aviation", 4)
+	_check("aviation statistics use knots, feet and consumption per nautical mile",
+		["Max speed", "39 KT"] in aviation and ["Total distance", "2953 FT"] in aviation
+		and ["Efficiency", "123 MAH/NM"] in aviation and Osd.distance_text(3704.0, "aviation") == "2.00 NM")
 	var no_pack := Osd.Stats.new()
 	no_pack.sample({speed_mps = 3.0}, Vector2.INF, INF, 0, 2.0)
 	_check("no pack: no battery rows (flight rows, average and full throttle)", no_pack.rows("metric", 0).size() == 7
@@ -243,7 +248,7 @@ func _shared_alarms() -> void:
 		var prefs := {camera_osd_profile = profile, camera_osd_units = "aviation"}
 		var osd := VehicleOsd.configure(null, hud, prefs, Callable())
 		osd.present(true, 0, 0.0)
-		hud.set_shared_readout(osd.visible, "aviation")
+		hud.set_shared_readout(osd.visible, "aviation", osd.quad_page)
 		var body := _body(0, 0, -100, 0, PackedFloat64Array([1, 0, 0, 0]))
 		var state := {body = body, accepted = body, tick_dt = 1.0 / 240.0}
 		var t := _telemetry(true)
@@ -279,6 +284,103 @@ func _shared_alarms() -> void:
 		_check(profile + " returning to the legacy HUD restores its warning and instruments", hud.warning_label.text == "LAND NOW"
 			and hud.shows("altitude") and hud.warning_label.anchor_top == 0.5)
 		hud.free()
+
+
+## A single quad, HUD and statistics owner outlive both profile and manual page changes.
+func _profile_pages() -> void:
+	var hud := Hud.new()
+	root.add_child(hud)
+	await process_frame
+	hud.cells = 4
+	hud.hide_menu()
+	hud._apply_config({layout = "off"}, false)
+	var osd := VehicleOsd.configure(null, hud, {camera_osd_profile = "inav"}, Callable())
+	osd.set_source(func() -> Dictionary: return {last_flight_s = hud.last_flight_s})
+	var state := {body = _body(1, 0, 0, 0, PackedFloat64Array([1, 0, 0, 0]))}
+	var t := _telemetry(true)
+	t.time_s = 2.0
+	t.altitude_agl_m = 0.0
+	hud.set_shared_readout(true, "metric", osd.quad_page)
+	_draw_sample(hud, t, state)
+	_check("INAV arm screen uses the accepted arm timestamp", hud.profile_panel_visible()
+		and hud.stats_label.text == "Armed\nSimulation time  00:02" and hud.warning_label.text.is_empty())
+	hud.update(t, state)
+	_check("the same paused clock holds the arm screen", hud.profile_panel_visible())
+	t.time_s = 2.5
+	t.bus_voltage_v = 13.2
+	_draw_sample(hud, t, state)
+	_check("a critical warning preempts the arm screen", not hud.profile_panel_visible() and hud.warning_label.text == "LAND NOW")
+	t.bus_voltage_v = 16.4
+	t.race = {phase = "COUNTDOWN", countdown_s_left = 2.0}
+	_draw_sample(hud, t, state)
+	_check("countdown preempts the arm screen", not hud.profile_panel_visible() and hud.countdown_label.visible)
+	t.race = {}
+	_draw_sample(hud, t, state)
+	_check("the remaining arm interval resumes", hud.profile_panel_visible())
+	t.time_s = 3.5
+	_draw_sample(hud, t, state)
+	_check("arm hold ends at its simulation deadline", not hud.profile_panel_visible())
+	t.armed = false
+	_draw_sample(hud, t, state)
+	_check("disarming on the pad never invents a flight", not hud.stats_panel.visible and is_nan(hud.last_flight_s))
+
+	t.armed = true
+	t.time_s = 4.0
+	_draw_sample(hud, t, state)
+	_check("a second accepted arm is identified as rearm", hud.profile_panel_visible() and hud.stats_label.text.begins_with("Rearmed"))
+	t.time_s = 6.0
+	t.altitude_agl_m = 3.0
+	_draw_sample(hud, t, state)
+	t.armed = false
+	_draw_sample(hud, t, state)
+	_check("real disarm opens the INAV summary independently of legacy layout", hud.profile_panel_visible()
+		and "FLIGHT STATISTICS" in hud.stats_label.text and "00:02" in hud.stats_label.text)
+	t.depleted = true
+	_draw_sample(hud, t, state)
+	_check("critical postflight warning displaces summary even during its blink", not hud.profile_panel_visible() and hud.warning_label.text == "BATT EMPTY")
+	t.depleted = false
+	t.race = {phase = "RACING"}
+	_draw_sample(hud, t, state)
+	_check("the active race preempts postflight", not hud.profile_panel_visible())
+	hud.show_race_result({finished = true, total_s = 2.0})
+	t.race = {phase = "FINISHED"}
+	_draw_sample(hud, t, state)
+	_check("the race result gets the centre before statistics", hud.race_card.visible and not hud.profile_panel_visible())
+	t.race = {}
+	_draw_sample(hud, t, state)
+	hud.show_menu("paused", true)
+	_check("the menu takes priority over summary", not hud.profile_panel_visible())
+	hud.hide_menu()
+	_check("closing the menu restores the same trip", hud.profile_panel_visible() and is_equal_approx(hud.last_flight_s, 2.0))
+
+	for screen: int in range(1, 5):
+		osd.configure("ardupilot", screen)
+		hud.set_shared_readout(true, "metric", osd.quad_page)
+		_draw_sample(hud, t, state)
+		_check("ArduPilot page %d keeps manual selection through disarm" % screen, not hud.profile_panel_visible() and osd._screen == screen)
+	var layout := VehicleOsd.FlightOsd.Profiles.Layout.with_page({}, "ardupilot", 2, {items = {"last_flight_s": {visible = true}}})
+	_check("ArduPilot summary opt-in is a valid layout", osd.configure("ardupilot", 2, "imperial", layout))
+	hud.set_shared_readout(true, "imperial", osd.quad_page)
+	_draw_sample(hud, t, state)
+	_check("enabling a summary on this page restores the same trip in selected units", hud.profile_panel_visible()
+		and "10 FT" in hud.stats_label.text and "22 MPH" in hud.stats_label.text and osd._screen == 2)
+	t.time_s += Osd.STATS_TIMEOUT_S + 0.1
+	_draw_sample(hud, t, state)
+	osd.present(not hud.profile_panel_visible(), hud._motor_tick, t.time_s)
+	var last := ""
+	for row: Dictionary in osd._rows:
+		if row.id == "last_flight_s":
+			last = row.text
+	_check("expiry restores the requested page with the last qualified flight duration", not hud.profile_panel_visible() and last == "LAST 00:02")
+	t.armed = true
+	_draw_sample(hud, t, state)
+	_check("ArduPilot opt-in does not change page on arm", not hud.profile_panel_visible() and osd._screen == 2)
+	hud.reset_motor_observation()
+	t.time_s = 0.0
+	t.armed = false
+	_draw_sample(hud, t, state)
+	_check("a new timeline clears the previous flight and transient", not hud.profile_panel_visible() and is_nan(hud.last_flight_s))
+	hud.free()
 
 
 ## DR-31c HUD behaviour: the settings panel, the analog style, arming warnings, the timer alarm, G and the mode name.

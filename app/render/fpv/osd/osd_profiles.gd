@@ -7,12 +7,14 @@ const Layout := preload("res://render/fpv/osd/layout.gd")
 const Units := preload("res://render/overlays/units.gd")
 const QuadOsd := preload("res://vehicles/multirotor/osd_model.gd")
 
+enum QuadPage { LEGACY, INAV, MANUAL, MANUAL_WITH_SUMMARY }
+
 const PROFILES := ["off", "openrc", "inav", "ardupilot"]
 const UNIT_SYSTEMS := ["metric", "imperial", "aviation"]
 const SCREEN_COUNT := 4
 const GRID := Layout.GRID
 const GLYPH := Vector2i(12, 18)
-const MPS_PER_KNOT := 1852.0 / 3600.0
+const MPS_PER_KNOT := QuadOsd.MPS_PER_KNOT
 
 const POSITIONS := Layout.POSITIONS
 const SCREENS := Layout.SCREENS
@@ -69,6 +71,8 @@ static func _field_text(id: String, readings: Dictionary, time_s: float, units: 
 	if typeof(raw) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(raw)):
 		value = float(raw)
 	match id:
+		"last_flight_s":
+			return "LAST OVR" if value >= 600000.0 else "LAST " + QuadOsd.clock_text(value)
 		"tas_mps", "eas_mps", "groundspeed_mps":
 			var kind: String = {"tas_mps": "TAS", "eas_mps": "EAS", "groundspeed_mps": "GS"}[id]
 			var pair := [value / MPS_PER_KNOT, "KT"] if units == "aviation" else Units.speed(value, units)

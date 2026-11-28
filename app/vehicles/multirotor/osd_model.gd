@@ -50,6 +50,8 @@ const DEFAULTS := {"layout": "freestyle", "units": "metric", "style": "hd", "cro
 	"custom": ["crosshair", "horizon", "sidebars", "compass", "updown", "altitude", "vario", "speed", "home", "gate",
 		"battery", "battery_detail", "throttle", "timer", "mode", "stats"]}
 const SECTION := "osd"
+const METRES_PER_NAUTICAL_MILE := 1852.0
+const MPS_PER_KNOT := METRES_PER_NAUTICAL_MILE / 3600.0
 const M_TO_FT := 3.28084
 const MPS_TO_KMH := 3.6
 const MPS_TO_MPH := 2.236936
@@ -451,8 +453,10 @@ class Stats extends RefCounted:
 			out.append(["Used", "%d MAH" % int(round(used_mah))])
 			if total_distance_m >= EFFICIENCY_MIN_M:
 				var per_km := used_mah / (total_distance_m / 1000.0)
-				out.append(["Efficiency", ("%d MAH/MI" % int(round(per_km * 1.609344))) if units == "imperial"
-					else ("%d MAH/KM" % int(round(per_km)))])
+				match units:
+					"aviation": out.append(["Efficiency", "%d MAH/NM" % roundi(per_km * METRES_PER_NAUTICAL_MILE / 1000.0)])
+					"imperial": out.append(["Efficiency", "%d MAH/MI" % roundi(per_km * 1.609344)])
+					_: out.append(["Efficiency", "%d MAH/KM" % roundi(per_km)])
 		if max_g > 0.0:
 			out.append(["Max G-force", "%.1f G" % max_g])
 		if max_rpm_rad_s > 0.0:
@@ -465,16 +469,20 @@ class Stats extends RefCounted:
 ## Static formatters reachable from the inner Stats class (inner classes cannot call the outer script's statics).
 class OsdText:
 	static func speed(mps: float, units: String) -> String:
+		if units == "aviation":
+			return "%d KT" % roundi(mps / MPS_PER_KNOT)
 		if units == "imperial":
 			return "%d MPH" % int(round(mps * MPS_TO_MPH))
 		return "%d KM/H" % int(round(mps * MPS_TO_KMH))
 
 	static func altitude(m: float, units: String) -> String:
-		if units == "imperial":
+		if units == "imperial" or units == "aviation":
 			return "%d FT" % int(round(m * M_TO_FT))
 		return ("%.1f M" % m) if absf(m) < 100.0 else ("%d M" % int(round(m)))
 
 	static func distance(m: float, units: String) -> String:
+		if units == "aviation":
+			return "%d FT" % roundi(m * M_TO_FT) if m < METRES_PER_NAUTICAL_MILE else "%.2f NM" % (m / METRES_PER_NAUTICAL_MILE)
 		if units == "imperial":
 			var ft := m * M_TO_FT
 			return ("%d FT" % int(round(ft))) if ft < 5280.0 else ("%.2f MI" % (ft / 5280.0))

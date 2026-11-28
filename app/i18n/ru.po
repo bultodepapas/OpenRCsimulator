@@ -14951,3 +14951,6 @@ msgstr "Показывает горизонт и положение пилота
 
 msgid "Gimbal angles"
 msgstr "Углы подвеса"
+
+msgid "Rearmed"
+msgstr "Повторно взведён"

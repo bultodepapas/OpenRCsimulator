@@ -15095,3 +15095,6 @@ msgstr "Zeigt den Horizont und die Position des Piloten oder des Startpunkts im 
 
 msgid "Gimbal angles"
 msgstr "Gimbalwinkel"
+
+msgid "Rearmed"
+msgstr "Erneut scharfgeschaltet"

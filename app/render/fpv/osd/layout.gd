@@ -30,6 +30,7 @@ const POSITIONS := {
 		"sim_time": Vector2i(1, 14), "source": Vector2i(-1, 14)
 	},
 	"ardupilot": {
+		"last_flight_s": Vector2i(1, 4),
 		"gimbal": Vector2i(1, 6),
 		"pack_voltage_v": Vector2i(-1, 1), "source": Vector2i(1, 1),
 		"agl_m": Vector2i(-1, 7), "local_alt_m": Vector2i(-1, 8),
@@ -64,14 +65,14 @@ const SCREENS := {
 
 ## Maximum number of cells emitted by each formatter across all three unit systems.
 const WIDTHS := {
-	"gimbal": 28,
+	"gimbal": 28, "last_flight_s": 12,
 	"source": 10, "sim_time": 11, "local_alt_m": 11, "agl_m": 11,
 	"tas_mps": 13, "eas_mps": 13, "groundspeed_mps": 12,
 	"pack_voltage_v": 13, "throttle_ratio": 12,
 }
 
 const LABELS := {
-	"gimbal": "Gimbal angles",
+	"gimbal": "Gimbal angles", "last_flight_s": "Flight summary",
 	"source": "Source", "sim_time": "Simulation time", "local_alt_m": "Local altitude",
 	"agl_m": "Height above ground", "tas_mps": "True airspeed", "eas_mps": "Equivalent airspeed",
 	"groundspeed_mps": "Ground speed", "pack_voltage_v": "Pack voltage", "throttle_ratio": "Throttle command",

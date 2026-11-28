@@ -14201,3 +14201,6 @@ msgstr "使用中のカメラに水平線とパイロットまたはホーム地
 
 msgid "Gimbal angles"
 msgstr "ジンバル角度"
+
+msgid "Rearmed"
+msgstr "再アーム済み"

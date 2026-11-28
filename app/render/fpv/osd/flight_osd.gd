@@ -14,6 +14,7 @@ var _units := "metric"
 var _page := {}
 var gimbal_reader: Callable
 var _show_gimbal := false
+var quad_page := Profiles.QuadPage.LEGACY
 var _reader: Callable
 var _custom_rect := false
 var _video_rect := Rect2()
@@ -60,7 +61,12 @@ func _apply_page(profile: String, screen: int, units: String, page: Dictionary) 
 	_screen = screen
 	_units = units
 	_page = page.duplicate(true)
-	_show_gimbal = profile != "off" and "gimbal" in Profiles.Layout.visible_ids(profile, screen, page)
+	var fields := Profiles.Layout.visible_ids(profile, screen, page) if profile != "off" else []
+	_show_gimbal = "gimbal" in fields
+	match profile:
+		"inav": quad_page = Profiles.QuadPage.INAV
+		"ardupilot": quad_page = Profiles.QuadPage.MANUAL_WITH_SUMMARY if "last_flight_s" in fields else Profiles.QuadPage.MANUAL
+		_: quad_page = Profiles.QuadPage.LEGACY
 	if profile == "off":
 		hide()
 	if profile in ["off", "openrc"]:

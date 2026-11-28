@@ -15122,3 +15122,6 @@ msgstr "Affiche l’horizon et la position du pilote ou du point de départ dans
 
 msgid "Gimbal angles"
 msgstr "Angles de la nacelle"
+
+msgid "Rearmed"
+msgstr "Réarmé"

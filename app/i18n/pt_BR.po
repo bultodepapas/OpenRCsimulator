@@ -14989,3 +14989,6 @@ msgstr "Mostra o horizonte e a posição do piloto ou do ponto de origem na câm
 
 msgid "Gimbal angles"
 msgstr "Ângulos do gimbal"
+
+msgid "Rearmed"
+msgstr "Rearmado"

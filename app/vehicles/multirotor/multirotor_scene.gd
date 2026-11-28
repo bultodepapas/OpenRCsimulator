@@ -1269,6 +1269,7 @@ func _read_fpv_osd() -> Dictionary:
 	var body: PackedFloat64Array = session.sim.state
 	var wind: PackedFloat64Array = session.environment.wind_world(body.slice(0, 3), session.sim.time())
 	var readings := VehicleOsd.body_readings(body, wind)
+	readings.last_flight_s = hud.last_flight_s
 	if hud.home_world.is_finite():
 		readings.home_world = hud.home_world
 	readings.agl_m = t.get("altitude_agl_m")
@@ -1295,7 +1296,7 @@ func _process(delta: float) -> void:
 	var t: Dictionary = _current_telemetry()
 	var onboard: bool = _fpv_osd != null and view.view_name() == "fpv" and not hud.menu_visible
 	if _fpv_osd != null:
-		hud.set_shared_readout(onboard, camera_preferences.get("camera_osd_units", "metric"))
+		hud.set_shared_readout(onboard, camera_preferences.get("camera_osd_units", "metric"), _fpv_osd.quad_page)
 	var frame_dt := delta if not session.paused else 0.0
 	visual.set_rotor_health(t.get("rotor_health", PackedFloat64Array()))
 	visual.pose(drawn, t.get("rotor_speed_rad_s", PackedFloat64Array()), frame_dt)
@@ -1319,7 +1320,7 @@ func _process(delta: float) -> void:
 		flight_s = flight_s, arm_requested = arm_requested, crash_reason = _crash_cause, pilot_mode = pilot_mode,
 		bindings = _osd_bindings(), throttle_limit = _session_limit(), race_on_pad = _on_race_pad(), upside_down = _upside_down()})
 	if _fpv_osd != null:
-		_fpv_osd.present(onboard, tick, session.sim.time())
+		_fpv_osd.present(onboard and not hud.profile_panel_visible(), tick, session.sim.time())
 	_update_gates(t.get("race", {}), delta)
 	_notice_unresolved(t.get("race", {}))
 	_update_audio(t, delta)
