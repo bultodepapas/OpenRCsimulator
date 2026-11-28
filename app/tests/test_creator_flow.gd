@@ -8,6 +8,7 @@ const Importer := preload("res://workshop/creator/source_importer.gd")
 const Authoring := preload("res://workshop/creator/authoring.gd")
 const R := preload("res://workshop/creator/result.gd")
 const Fixtures := preload("res://tests/creator_fixtures.gd")
+const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const CreatorTrial := preload("res://workshop/creator/trial.gd")
 const RB := preload("res://physics/rigid_body.gd")
 
@@ -111,6 +112,7 @@ func _run() -> void:
 	editor.trial_requested.emit(forged)
 	check("a forged candidate is refused", host.flight == null and host.screens.top() == editor)
 
+	var first_revision := ""
 	for start: String in ["airborne", "hand_launch"]:
 		payload.start_choice = start
 		editor.trial_requested.emit(payload)
@@ -140,6 +142,11 @@ func _run() -> void:
 			finite = finite and is_finite(state[index])
 		check(start + ": flight state stays finite", finite and str(session.sim.fault_reason).is_empty())
 		check(start + ": visual follows the simulated pose", visual.global_position.is_finite() and visual.global_position.length() > 0.0)
+		var revision := _check_static_fpv(flight, start)
+		if first_revision.is_empty():
+			first_revision = revision
+		else:
+			check("the same installed appearance keeps its optical revision across starts", revision == first_revision)
 		host.open_pause()
 		check(start + ": Pause opens over the trial", host.screens.is_top("pause"))
 		check(start + ": Pause names the unsaved aircraft under test", host.pause_menu.identity_label.text.contains("Flow test"),
@@ -151,6 +158,45 @@ func _run() -> void:
 	await _bound_flight(host, editor, ui, payload)
 	await _wizard_journey(host, editor, ui)
 	_finish(host)
+
+
+## Known geometry of the three imported STL triangles. +Y is the nose, +Z up,
+## units are mm and the leading-edge datum is (0, 200, 0) mm.
+func _check_static_fpv(flight: Node, start: String) -> String:
+	var context: Dictionary = flight.fpv_mount_context()
+	check(start + ": only the estimated nose is installed", context.mounts == ["front"] and context.selected == "front"
+		and context.provenance == "estimated" and context.aircraft == "creator:" + str(flight._airplane.creator_source_sha256)
+		and context.revision.length() == 64)
+	if not context.mounts.has("front"):
+		return ""
+	var descriptor: Dictionary = flight._fpv_mounts.front
+	check(start + ": estimated lens has two axes and a span-scaled near plane", descriptor.provenance == "estimated"
+		and descriptor.look_limits_deg == Vector2(12, 8) and is_equal_approx(descriptor.near_m, 0.015))
+	var original_view: String = flight._rig.view
+	check(start + ": FPV selects through the flight rig", flight._rig.set_view("fpv") and flight._rig.can_drag_fpv())
+	flight._render_pose(flight._pose_of(flight.session.sim.state), flight.session.surfaces(), 0.0)
+	var body: Node3D = flight._airplane.root
+	var camera: Camera3D = flight._camera
+	var local := body.global_transform.affine_inverse() * camera.global_transform
+	check(start + ": the rendered eye is centred and ahead of the measured nose", absf(local.origin.x) < 0.001
+		and absf(local.origin.y - 0.060) < 0.001 and local.origin.z < -0.33 and local.origin.z > -0.52
+		and local.basis.is_equal_approx(Basis.IDENTITY) and is_equal_approx(camera.near, 0.015))
+	var config: Dictionary = flight.camera_preferences.duplicate(true)
+	var original := config.duplicate(true)
+	CameraSettings.set_mount_option(config, flight.aircraft_id, context.revision, "front", "camera_onboard_hfov", 65)
+	CameraSettings.set_mount_option(config, context.aircraft, "a".repeat(64), "front", "camera_onboard_hfov", 65)
+	flight.apply_camera_preferences(config)
+	check(start + ": settings on the physical ID or another placement do not reach the imported model", flight._rig._fpv_hfov_deg == 90.0)
+	CameraSettings.set_mount_option(config, context.aircraft, context.revision, "front", "camera_onboard_hfov", 75)
+	flight.apply_camera_preferences(config)
+	check(start + ": the verified source and placement own their lens", flight._rig._fpv_hfov_deg == 75.0
+		and not flight.select_fpv_mount("cockpit") and not flight.select_fpv_mount("tail"))
+	flight._refresh_fpv_mount()
+	check(start + ": refreshing the installation preserves the source-bound lens", flight.fpv_mount_context().revision == context.revision
+		and flight._rig.view == "fpv" and flight._rig._fpv_hfov_deg == 75.0)
+	flight.apply_camera_preferences(original)
+	flight._rig.set_view(original_view)
+	return context.revision
 
 
 ## Main verifies a Creator trial itself: a frozen dictionary edited after freezing never flies.
@@ -197,6 +243,8 @@ func _bound_flight(host: Node, editor: Node, ui: RefCounted, stl_payload: Dictio
 		return
 	var flight: Node = host.flight
 	var airplane: Dictionary = flight.get("_airplane")
+	check("bound: moving surfaces and propeller have no static estimate", flight.fpv_mount_context().mounts.is_empty()
+		and not flight._rig.set_view("fpv") and not flight.select_fpv_mount("front"))
 	check("bound: the articulated runtime visual flies", bool(airplane.get("articulated", false)) and bool(airplane.get("has_propeller", false))
 		and (airplane.get("hinges", {}) as Dictionary).size() == 5
 		and str(airplane.model_manifest.builder.adapter) == "creator_articulated")

@@ -32,6 +32,7 @@ const FPV_KEYS := {KEY_KP_4: Vector2.LEFT, KEY_KP_6: Vector2.RIGHT,
 	KEY_KP_8: Vector2(0.0, 1.0), KEY_KP_2: Vector2(0.0, -1.0)}
 const VehicleOsd := preload("res://render/fpv/vehicle_osd.gd")
 const FpvCockpit := preload("res://render/camera/fpv_cockpit.gd")
+const CreatorFpvMount := preload("res://workshop/creator/fpv_mount.gd")
 const FpvStockMounts := preload("res://render/camera/fpv_stock_mounts.gd")
 const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const Magnifier := preload("res://render/camera/magnifier.gd")
@@ -426,6 +427,7 @@ var _fpv_sample: Dictionary = {}
 var _fpv_mounts: Dictionary = {}
 var _fpv_mount_id := ""
 var _fpv_model_revision := ""
+var _fpv_preferences_id := ""
 var _camera_dt := 0.0
 var _panel: Label
 ## The historical close-up switch, kept for fixtures that set it: true selects the close-up view, false the pilot view.
@@ -1714,19 +1716,28 @@ func _refresh_fpv_mount() -> void:
 	_fpv_mounts.clear()
 	_fpv_mount_id = ""
 	_fpv_model_revision = ""
-	if _airplane.get("aircraft_id", "") == aircraft_id and session.aircraft.get("ok", false) and workshop_trial.is_empty() \
-			and donor_visual.is_empty() and _electric_demo.is_empty() and _experimental_aircraft_path.is_empty() \
-			and not _scripted and _visual_pose.is_empty() and not _rig.fixed_pilot_eye and is_nan(_look.x):
+	_fpv_preferences_id = aircraft_id
+	if not session.aircraft.get("ok", false) or not donor_visual.is_empty() or not _electric_demo.is_empty() \
+			or not _experimental_aircraft_path.is_empty() or _scripted or not _visual_pose.is_empty() or _rig.fixed_pilot_eye or not is_nan(_look.x):
+		_clear_fpv_installation()
+		return
+	if _creator_trial():
+		var mount := CreatorFpvMount.front(_airplane, workshop_trial)
+		if not mount.is_empty():
+			_fpv_mounts[mount.id] = mount
+			_fpv_model_revision = mount.revision
+			_fpv_preferences_id = "creator:" + str(_airplane.creator_source_sha256)
+	elif workshop_trial.is_empty() and _airplane.get("aircraft_id", "") == aircraft_id:
 		for mount: Dictionary in [FpvStockMounts.front(_airplane), FpvCockpit.cockpit(_airplane), FpvStockMounts.tail(_airplane)]:
 			if not mount.is_empty():
 				_fpv_mounts[mount.id] = mount
-		if not _fpv_mounts.is_empty():
-			_fpv_model_revision = str(_airplane.model_manifest_sha256)
-			var preferred := CameraSettings.saved_fpv_mount(camera_preferences, aircraft_id, _fpv_model_revision)
-			if previous_revision == _fpv_model_revision and select_fpv_mount(previous_id):
-				return
-			if select_fpv_mount(preferred) or select_fpv_mount("front"):
-				return
+		_fpv_model_revision = str(_airplane.get("model_manifest_sha256", ""))
+	if not _fpv_mounts.is_empty():
+		var preferred := CameraSettings.saved_fpv_mount(camera_preferences, _fpv_preferences_id, _fpv_model_revision)
+		if previous_revision == _fpv_model_revision and select_fpv_mount(previous_id):
+			return
+		if select_fpv_mount(preferred) or select_fpv_mount("front"):
+			return
 	_clear_fpv_installation()
 
 
@@ -1735,6 +1746,7 @@ func _clear_fpv_installation() -> void:
 	_fpv_mounts.clear()
 	_fpv_mount_id = ""
 	_fpv_model_revision = ""
+	_fpv_preferences_id = aircraft_id
 	_rig.clear_fpv_mount()
 
 
@@ -1747,8 +1759,9 @@ func fpv_mount_context() -> Dictionary:
 	for mount: Dictionary in _fpv_mounts.values():
 		hfov_maxima[mount.id] = mount.hfov_deg
 		steerable = steerable or mount.look_limits_deg != Vector2.ZERO
-	return {aircraft = aircraft_id, revision = _fpv_model_revision, mounts = _fpv_mounts.keys(),
-		selected = _fpv_mount_id, steerable = steerable, hfov_maxima = hfov_maxima, axes = available,
+	return {aircraft = _fpv_preferences_id, revision = _fpv_model_revision, mounts = _fpv_mounts.keys(),
+		selected = _fpv_mount_id, provenance = _fpv_mounts.get(_fpv_mount_id, {}).get("provenance", ""),
+		steerable = steerable, hfov_maxima = hfov_maxima, axes = available,
 		device = radio.device_key if radio.connected else ""}
 
 
@@ -1756,7 +1769,7 @@ func select_fpv_mount(id: String) -> bool:
 	var mount: Dictionary = _fpv_mounts.get(id, {})
 	if mount.is_empty():
 		return false
-	var controls := CameraSettings.mount_controls(_fpv_base_preferences, aircraft_id, _fpv_model_revision, id)
+	var controls := CameraSettings.mount_controls(_fpv_base_preferences, _fpv_preferences_id, _fpv_model_revision, id)
 	controls.camera_gimbal_devices = _fpv_base_preferences.get("camera_gimbal_devices", {})
 	var rebind: bool = _fpv_mount_id != id or controls.camera_gimbal_devices != _gimbal_preferences.get("camera_gimbal_devices", {})
 	var glass_changed: bool = controls.camera_cockpit_glass != _cockpit_glass or controls.camera_glass_strength != _glass_strength
@@ -2635,8 +2648,8 @@ func _apply_rgb_lighting_mode(force: bool) -> void:
 func apply_camera_preferences(config: Dictionary) -> void:
 	if camera_preferences.is_empty() or _rig == null:
 		return
-	var before := CameraSettings.saved_fpv_mount(camera_preferences, aircraft_id, _fpv_model_revision)
-	var after := CameraSettings.saved_fpv_mount(config, aircraft_id, _fpv_model_revision)
+	var before := CameraSettings.saved_fpv_mount(camera_preferences, _fpv_preferences_id, _fpv_model_revision)
+	var after := CameraSettings.saved_fpv_mount(config, _fpv_preferences_id, _fpv_model_revision)
 	CameraSettings.apply_changes(_rig, camera_preferences, config)
 	camera_preferences = CameraSettings.normalized(config)
 	_apply_fpv_presentation(camera_preferences, after if after != before else _fpv_mount_id)
