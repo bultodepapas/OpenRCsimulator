@@ -91,7 +91,14 @@ func _case(id: String, phase: String) -> void:
 	var pose := flight._pose_of(flight.session.sim.state)
 	var surfaces: Dictionary = flight.session.surfaces()
 	flight._render_pose(pose, surfaces, 0.0)
+	# Sample the bare scene at this camera cut before retaining the visible frame.
+	# In particular, Metal can finish updating a distant water reflection here.
+	var background_before := await _environment_only(flight)
 	var before := await _frame(dir, "exterior-before")
+	var exterior_pose := flight._camera.global_transform
+	var exterior_projection := flight._camera.get_camera_projection()
+	var exterior_mask := flight._camera.cull_mask
+	var exterior_parts := _part_state(flight._airplane.root)
 	var row := {aircraft = id, lighting = phase, sun_elevation_deg = elevation,
 		manifest = flight._airplane.model_manifest_sha256, clear_stops = []}
 	if not _failed:
@@ -108,13 +115,21 @@ func _case(id: String, phase: String) -> void:
 			_require(row.tail_aircraft_fraction > 0.001 and row.tail_aircraft_fraction < 0.88, id + " wings and open world in tail view")
 	if not _failed and _require(flight._rig.set_view("closeup"), "return to exterior"):
 		flight._render_pose(pose, surfaces, 0.0)
+		var background_after := await _environment_only(flight)
 		var after := await _frame(dir, "exterior-after")
-		var background := await _environment_only(flight)
 		if not _failed:
-			row.exterior_aircraft_fraction = _different(after, background, FULL, 3.0 / 255.0)
-			row.exterior_change_fraction = _different(before, after, FULL, 3.0 / 255.0)
-			_require(row.exterior_aircraft_fraction > 0.001 and row.exterior_change_fraction < 0.001,
-				id + "/" + phase + " visible aircraft and restored exterior pixels")
+			var camera := flight._camera
+			_require(camera.global_transform.is_equal_approx(exterior_pose) and camera.get_camera_projection() == exterior_projection
+				and camera.cull_mask == exterior_mask and _part_state(flight._airplane.root) == exterior_parts
+				and not flight._cockpit_active, id + "/" + phase + " exterior camera, FOV and aircraft layers restored")
+			var pixels := _exterior_pixels(before, background_before, after, background_after)
+			row.merge(pixels)
+			_require(pixels.exterior_before_fraction > 0.001 and pixels.exterior_aircraft_fraction > 0.001
+				and pixels.exterior_change_fraction < 0.001,
+				"%s/%s visible aircraft and restored exterior pixels %s" % [id, phase, pixels])
+			if _failed:
+				background_before.save_png(dir.path_join("diagnostic-background-before.png"))
+				background_after.save_png(dir.path_join("diagnostic-background-after.png"))
 	_rows.append(row)
 	flight.free()
 
@@ -207,3 +222,40 @@ func _different(a: Image, b: Image, region: Rect2i, threshold: float) -> float:
 			changed += int(maxf(absf(d.r), maxf(absf(d.g), absf(d.b))) > threshold)
 			total += 1
 	return float(changed) / float(total)
+
+
+## A recreated part, a leaked cabin lining or a change in the exterior layer or material
+## is a regression even when the affected geometry covers very few sampled pixels.
+func _part_state(model: Node3D) -> Dictionary:
+	var parts := {}
+	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		parts[part.get_instance_id()] = [part.layers, part.visible, part.cast_shadow, part.material_override]
+	return parts
+
+
+static func _rgb_delta(a: Color, b: Color) -> float:
+	var d := a - b
+	return maxf(absf(d.r), maxf(absf(d.g), absf(d.b)))
+
+
+## A pixel belongs to the aircraft if hiding it changes the pixel in either exterior.
+## Using the union catches both a lost part and a new occluder. The denominator and
+## three-level threshold match the original full-frame restoration test.
+func _exterior_pixels(before: Image, background_before: Image, after: Image, background_after: Image) -> Dictionary:
+	const TOLERANCE := 3.0 / 255.0
+	var before_pixels := 0
+	var after_pixels := 0
+	var changed := 0
+	var total := 0
+	for y in range(0, SIZE.y, 8):
+		for x in range(0, SIZE.x, 8):
+			var a := before.get_pixel(x, y)
+			var b := after.get_pixel(x, y)
+			var start := _rgb_delta(a, background_before.get_pixel(x, y)) > TOLERANCE
+			var end := _rgb_delta(b, background_after.get_pixel(x, y)) > TOLERANCE
+			before_pixels += int(start)
+			after_pixels += int(end)
+			changed += int((start or end) and _rgb_delta(a, b) > TOLERANCE)
+			total += 1
+	return {exterior_before_fraction = float(before_pixels) / total,
+		exterior_aircraft_fraction = float(after_pixels) / total, exterior_change_fraction = float(changed) / total}
