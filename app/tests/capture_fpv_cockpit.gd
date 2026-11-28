@@ -148,8 +148,16 @@ func _case(id: String, phase: String) -> void:
 	var exterior_mask := flight._camera.cull_mask
 	var exterior_parts := _part_state(flight._airplane.root)
 	var exterior_bounds := _aircraft_bounds(flight)
+	var control_dir := (_out.trim_suffix("/") + "-restoration").path_join(id).path_join(phase)
+	if not _require(DirAccess.make_dir_recursive_absolute(control_dir) == OK, "create " + control_dir):
+		flight.free()
+		return
+	row.restoration_control = "same_tick_aircraft_only"
+	row.restoration_tick_before = flight.session.sim.tick
+	var reference := await _isolated_aircraft(flight, control_dir, "before", true)
+	var clear: Image
 	if not _failed:
-		await _cockpit_views(flight, pose, surfaces, dir, row)
+		clear = await _cockpit_glass(flight, pose, surfaces, dir, row)
 	if not _failed and _require(flight.select_fpv_mount("tail"), "select tail " + id):
 		flight._render_pose(pose, surfaces, 0.0)
 		var tail := Mounts.tail(flight._airplane)
@@ -165,54 +173,86 @@ func _case(id: String, phase: String) -> void:
 		var background_after := await _environment_only(flight)
 		var after := await _frame(dir, "exterior-after")
 		if not _failed:
-			var camera := flight._camera
-			_require(camera.global_transform.is_equal_approx(exterior_pose) and camera.get_camera_projection() == exterior_projection
-				and camera.cull_mask == exterior_mask and _part_state(flight._airplane.root) == exterior_parts
-				and not flight._cockpit_active, id + "/" + phase + " exterior camera, FOV and aircraft layers restored")
+			_check_exterior(flight, exterior_pose, exterior_projection, exterior_mask, exterior_parts)
 			var bounds := exterior_bounds.merge(_aircraft_bounds(flight))
 			row.exterior_projected_bounds = [bounds.position.x, bounds.position.y, bounds.size.x, bounds.size.y]
 			var pixels := _exterior_pixels(before, background_before, after, background_after, bounds)
 			row.merge(pixels)
-			_require(pixels.exterior_before_fraction > 0.001 and pixels.exterior_aircraft_fraction > 0.001
-				and pixels.exterior_change_fraction < 0.001,
-				"%s/%s visible aircraft and restored exterior pixels %s" % [id, phase, pixels])
-			if _failed:
-				background_before.save_png(dir.path_join("diagnostic-background-before.png"))
-				background_after.save_png(dir.path_join("diagnostic-background-after.png"))
+			_require(pixels.exterior_before_fraction > 0.001 and pixels.exterior_aircraft_fraction > 0.001,
+				"%s/%s visible aircraft in both field views %s" % [id, phase, pixels])
+			var restored := await _isolated_aircraft(flight, control_dir, "after")
+			row.restoration_tick_after = flight.session.sim.tick
+			if not _failed:
+				const TOLERANCE := 3.0 / 255.0
+				row.exterior_control_aircraft_fraction = _different(reference.before, reference.empty, FULL, TOLERANCE)
+				row.exterior_repeat_change_fraction = _different(reference.before, reference.repeat, FULL, TOLERANCE)
+				row.exterior_change_fraction = _different(reference.before, restored.after, FULL, TOLERANCE)
+				_require(row.restoration_tick_before == row.restoration_tick_after
+					and row.exterior_control_aircraft_fraction > 0.001 and row.exterior_repeat_change_fraction < 0.001
+					and row.exterior_change_fraction < 0.001, "%s/%s same-tick aircraft restoration %s" % [id, phase, row])
+	# Exercise accepted camera input separately from the same-tick image comparison.
+	# A real tick also advances the vehicle and its presentation clock.
+	var restoration_failed := _failed
+	_failed = false
+	if clear != null and _require(flight.select_fpv_mount("cockpit") and flight._rig.set_view("fpv"), "re-enter cockpit"):
+		flight._render_pose(pose, surfaces, 0.0)
+		await _cockpit_travel(flight, pose, surfaces, clear, dir, row)
+		if _require(flight._rig.set_view("closeup"), "return from gimbal travel"):
+			flight._render_pose(pose, surfaces, 0.0)
+			_check_exterior(flight, exterior_pose, exterior_projection, exterior_mask, exterior_parts)
+			if not _failed:
+				var moved := await _isolated_aircraft(flight, control_dir, "post-travel")
+				if not _failed:
+					row.exterior_post_travel_change_fraction = _different(reference.before, moved["post-travel"], FULL, 3.0 / 255.0)
+					row.exterior_post_travel_tick = flight.session.sim.tick
+	_failed = _failed or restoration_failed
 	_rows.append(row)
 	print("FPV cockpit pixels ", JSON.stringify(row))
 	_comparison_environment = null
 	flight.free()
 
 
-func _cockpit_views(flight: Flight, pose: Dictionary, surfaces: Dictionary, dir: String, row: Dictionary) -> void:
+func _check_exterior(flight: Flight, pose: Transform3D, projection: Projection, mask: int, parts: Dictionary) -> void:
+	var camera := flight._camera
+	_require(camera.global_transform.is_equal_approx(pose) and camera.get_camera_projection() == projection
+		and camera.cull_mask == mask and _part_state(flight._airplane.root) == parts
+		and not flight._cockpit_active, "exterior camera, FOV and aircraft layers restored")
+
+
+func _cockpit_glass(flight: Flight, pose: Dictionary, surfaces: Dictionary, dir: String, row: Dictionary) -> Image:
 	if not _require(flight.select_fpv_mount("cockpit") and flight._rig.set_view("fpv"), "select cockpit " + dir):
-		return
+		return null
 	flight._render_pose(pose, surfaces, 0.0)
 	var mount := Cockpit.cockpit(flight._airplane)
 	var neutral: Transform3D = flight._airplane.root.global_transform * mount.mount
 	if not _require(flight._camera.global_transform.is_equal_approx(neutral) and flight._cockpit_active, "installed eye " + dir):
-		return
+		return null
 	var clear := await _frame(dir, "cockpit-clear")
 	var background := await _environment_only(flight)
 	if _failed:
-		return
+		return null
 	row.cockpit_structure_fraction = _different(clear, background, FULL, 3.0 / 255.0)
 	row.windscreen_occluded_fraction = _different(clear, background, WINDSCREEN, 3.0 / 255.0)
 	if not _require(row.cockpit_structure_fraction > 0.001 and row.windscreen_occluded_fraction < 0.75,
 			"%s opaque cockpit structure and an open neutral windscreen %s" % [dir, row]):
-		return
+		return null
 	var settings: Dictionary = flight._gimbal_preferences.duplicate(true)
 	settings.camera_cockpit_glass = "realistic"
 	flight._apply_fpv_presentation(settings)
 	var realistic := await _frame(dir, "cockpit-realistic")
 	if _failed:
-		return
+		return null
 	row.realistic_glass_fraction = _different(clear, realistic, WINDSCREEN, 1.5 / 255.0)
 	if not _require(row.realistic_glass_fraction > 0.001, "realistic glass changes the window " + dir):
-		return
+		return null
 	settings.camera_cockpit_glass = "clear"
 	flight._apply_fpv_presentation(settings)
+	return clear
+
+
+func _cockpit_travel(flight: Flight, pose: Dictionary, surfaces: Dictionary, clear: Image, dir: String, row: Dictionary) -> void:
+	var mount := Cockpit.cockpit(flight._airplane)
+	var neutral: Transform3D = flight._airplane.root.global_transform * mount.mount
 	var sim: Node = flight.session.sim
 	sim.set_paused(false)
 	var travel: Vector2 = mount.look_limits_deg
@@ -242,14 +282,55 @@ func _environment_only(flight: Flight) -> Image:
 	var model: Node3D = flight._airplane.root
 	var blur := flight.get_node_or_null("PropellerBlur") as Node3D
 	var restore_blur := is_instance_valid(blur) and blur.visible
+	var restore_model := model.visible
 	model.hide()
 	if restore_blur:
 		blur.hide()
 	var image := await _frame()
-	model.show()
+	model.visible = restore_model
 	if restore_blur:
 		blur.show()
 	return image
+
+
+## Isolate the aircraft against a uniform backdrop while preserving its original geometry,
+## shaders, lights, camera projection and cull mask. Water and reflection updates in the
+## field can otherwise resemble added or missing pixels through transparent materials.
+func _isolated_aircraft(flight: Flight, dir: String, stem: String, baseline := false) -> Dictionary:
+	var model: Node3D = flight._airplane.root
+	var blur := flight.get_node_or_null("PropellerBlur") as Node3D
+	var world_parts: Array[GeometryInstance3D] = []
+	for node: GeometryInstance3D in flight.find_children("*", "GeometryInstance3D", true, false):
+		if node.is_visible_in_tree() and node != model and not model.is_ancestor_of(node) and (blur == null or (
+				node != blur and not blur.is_ancestor_of(node))):
+			world_parts.append(node)
+	# Collect before hiding anything, since some drawable field nodes parent other drawables.
+	for part in world_parts:
+		part.hide()
+	var camera := flight._camera
+	var previous := camera.environment
+	camera.environment = _neutral_environment()
+	var images := {}
+	images[stem] = await _readback()
+	if baseline:
+		images["repeat"] = await _readback()
+		var blur_visible := blur != null and blur.visible
+		var model_visible := model.visible
+		model.hide()
+		if blur_visible:
+			blur.hide()
+		images["empty"] = await _readback()
+		model.visible = model_visible
+		if blur_visible:
+			blur.show()
+	camera.environment = previous
+	for part in world_parts:
+		part.show()
+	for key: String in images:
+		var image := images[key] as Image
+		if image != null:
+			_require(image.save_png(dir.path_join(key + ".png")) == OK, "write exterior control " + key)
+	return images
 
 
 ## Delivered images always use the game's own environment. A naturally dark field may
@@ -315,8 +396,7 @@ func _different(a: Image, b: Image, region: Rect2i, threshold: float) -> float:
 	var total := 0
 	for y in range(region.position.y, region.end.y, 8):
 		for x in range(region.position.x, region.end.x, 8):
-			var d := a.get_pixel(x, y) - b.get_pixel(x, y)
-			changed += int(maxf(absf(d.r), maxf(absf(d.g), absf(d.b))) > threshold)
+			changed += int(_rgb_delta(a.get_pixel(x, y), b.get_pixel(x, y)) > threshold)
 			total += 1
 	return float(changed) / float(total)
 
@@ -326,7 +406,11 @@ func _different(a: Image, b: Image, region: Rect2i, threshold: float) -> float:
 func _part_state(model: Node3D) -> Dictionary:
 	var parts := {}
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		parts[part.get_instance_id()] = [part.layers, part.visible, part.cast_shadow, part.material_override]
+		var materials := []
+		for surface in part.get_surface_override_material_count():
+			materials.append(part.get_surface_override_material(surface))
+		parts[part.get_instance_id()] = [part.mesh, part.layers, part.visible, part.cast_shadow,
+			part.material_override, part.material_overlay, materials]
 	return parts
 
 
@@ -363,8 +447,8 @@ func _aircraft_bounds(flight: Flight) -> Rect2i:
 
 
 static func _rgb_delta(a: Color, b: Color) -> float:
-	var d := a - b
-	return maxf(absf(d.r), maxf(absf(d.g), absf(d.b)))
+	# Compare decoded 8-bit SDR samples exactly, including values three levels apart.
+	return maxi(absi(a.r8 - b.r8), maxi(absi(a.g8 - b.g8), absi(a.b8 - b.b8))) / 255.0
 
 
 ## A pixel belongs to the aircraft if hiding it changes the pixel in either exterior.
@@ -390,4 +474,4 @@ func _exterior_pixels(before: Image, background_before: Image, after: Image, bac
 			after_pixels += int(end)
 			changed += int((start or end) and _rgb_delta(a, b) > TOLERANCE)
 	return {exterior_before_fraction = float(before_pixels) / total,
-		exterior_aircraft_fraction = float(after_pixels) / total, exterior_change_fraction = float(changed) / total}
+		exterior_aircraft_fraction = float(after_pixels) / total, exterior_world_change_fraction = float(changed) / total}
