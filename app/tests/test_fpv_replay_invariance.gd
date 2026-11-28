@@ -41,6 +41,10 @@ func _run() -> void:
 		var baseline := _record(family, false)
 		var configured := _record(family, true)
 		_check(not baseline.is_empty() and baseline == configured, family + " recorded physics and controls are byte-identical")
+	var chase_contact := _quad_trunk_contact(false)
+	var fpv_contact := _quad_trunk_contact(true)
+	_check(not chase_contact.is_empty() and chase_contact == fpv_contact,
+		"quad race keeps the same trunk, course, accepted tape, frames and contact events in FPV and chase")
 	for file: String in DirAccess.get_files_at(_dir):
 		_check(DirAccess.remove_absolute(_dir.path_join(file)) == OK, "remove " + file)
 	_check(DirAccess.remove_absolute(_dir) == OK, "remove private directory")
@@ -216,6 +220,74 @@ func _electric(family: String, configured: bool, path: String) -> PackedByteArra
 	if quad: rows.append_array([read.pilot, read.aux, read.modes])
 	else: rows.append(read.sticks)
 	return var_to_bytes(rows)
+
+
+## CAM-FPV-06d. Strike the side of an installed vertical trunk capsule on the practice oval.
+## The frame starts clear of the bark, disarmed, travelling north at a non-terminal 4 m/s.
+func _quad_trunk_contact(onboard: bool) -> PackedByteArray:
+	var scene := Quad.new()
+	scene.enable_audio = false
+	scene.enable_world = false
+	var pilot := QuadPilot.pilot(0.0, 0.0, 0.0, 0.0, 0)
+	scene.scripted_pilot = func(_tick: int) -> PackedFloat64Array: return pilot
+	root.add_child(scene)
+	var session: Node = scene.session
+	if not _check(is_instance_valid(session) and session.prepared and session.race != null,
+			"trunk contact starts the stock race activity"):
+		scene.free()
+		return PackedByteArray()
+	var trunk := {}
+	for solid: Dictionary in session._obstacles.solids:
+		if solid.kind == "tree_trunk" and solid.part == "trunk" and solid.shape == "capsule" and solid.half_length >= 0.6:
+			trunk = solid
+			break
+	if not _check(not trunk.is_empty() and session.course.track_id == "openrc-practice-oval-1"
+			and not session.records_identity().is_empty() and not session.collision_identity().is_empty(),
+			"the stock course and its resolved tree inventory are installed"):
+		scene.free()
+		return PackedByteArray()
+	var frame: Dictionary = session.frame()
+	frame.body = PackedFloat64Array([trunk.north - trunk.radius - 0.40, trunk.east, trunk.down,
+		4.0, 0, 0, 1, 0, 0, 0, 0, 0, 0])
+	var candidate: Dictionary = session.sim.prepare_reset_frame(frame, session.sim.inputs)
+	if not _check(candidate.get("ok", false) and session.sim.commit_prepared_reset_frame(candidate) and session.resume(),
+			"the race model admits the moving frame before contact"):
+		scene.free()
+		return PackedByteArray()
+	scene.hud.hide_menu()
+	if onboard:
+		_profile(scene, "openrc")
+	else:
+		scene.view.cycle_view()
+	scene._process(0.0)
+	_check(scene.view.view_name() == ("fpv" if onboard else "chase")
+		and (not onboard or (scene._fpv_osd != null and scene._fpv_osd.visible)), "contact uses the selected live view")
+	var events: Array = []
+	session.sim.events_located.connect(func(tick: int, located: Array[Dictionary]) -> void:
+		if not located.is_empty(): events.append([tick, located.duplicate(true)]))
+	var impacts: Array[Dictionary] = []
+	session.impact.connect(func(event: Dictionary) -> void: impacts.append(event))
+	var frames := []
+	for _step in 40:
+		scene._physics_process(1.0 / 240.0)
+		scene._process(0.0)
+		frames.append(session.frame())
+	var bark_contact := false
+	for event: Dictionary in impacts:
+		if event.type != "impact" or event.surface != "hard_terminal" or event.part != "frame" or event.normal_speed_mps < 1.0:
+			continue
+		var at: PackedFloat64Array = event.point_ned
+		var radius := Vector2(at[0] - trunk.north, at[1] - trunk.east).length()
+		if absf(radius - trunk.radius) < 0.025 and absf(at[2] - trunk.down) < trunk.half_length:
+			bark_contact = true
+	var tape: PackedFloat64Array = session.tape()
+	_check(session.sim.tick == 40 and tape.size() == 40 * session.input_size() and not events.is_empty()
+		and bark_contact and session.crash.is_empty(),
+		"accepted impacts include a frame witness on the selected trunk's cylindrical side")
+	var result := var_to_bytes([session.course.identity, session.collision_identity(), session.records_identity(),
+		trunk.id, tape, frames, events, impacts])
+	scene.free()
+	return result
 
 
 func _car(configured: bool) -> PackedByteArray:
