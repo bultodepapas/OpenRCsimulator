@@ -39,6 +39,12 @@ func _require(condition: bool, reason: String) -> bool:
 
 
 func _run() -> void:
+	_check_material_snapshot()
+	if _failed or "--material-snapshot-only" in OS.get_cmdline_user_args():
+		if not _failed:
+			print("FPV exterior material snapshot controls passed")
+		quit(1 if _failed else 0)
+		return
 	var selected := ""
 	_out = ProjectSettings.globalize_path("user://fpv-cockpit")
 	for arg in OS.get_cmdline_user_args():
@@ -405,13 +411,67 @@ func _different(a: Image, b: Image, region: Rect2i, threshold: float) -> float:
 ## is a regression even when the affected geometry covers very few sampled pixels.
 func _part_state(model: Node3D) -> Dictionary:
 	var parts := {}
+	var finishes := {}
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		var materials := []
-		for surface in part.get_surface_override_material_count():
-			materials.append(part.get_surface_override_material(surface))
+		_snapshot_material(part.material_override, finishes)
+		_snapshot_material(part.material_overlay, finishes)
+		if part.mesh != null:
+			for surface in part.mesh.get_surface_count():
+				var imported := part.mesh.surface_get_material(surface)
+				var override := part.get_surface_override_material(surface)
+				materials.append([imported, override])
+				_snapshot_material(imported, finishes)
+				_snapshot_material(override, finishes)
 		parts[part.get_instance_id()] = [part.mesh, part.layers, part.visible, part.cast_shadow,
 			part.material_override, part.material_overlay, materials]
-	return parts
+	return {parts = parts, finishes = finishes}
+
+
+## Snapshot authored aircraft materials once per instance. A shader's global world clock
+## and the live rotor blur on the flight scene are separate from these exterior finishes.
+func _snapshot_material(material: Material, finishes: Dictionary) -> void:
+	if material == null or finishes.has(material):
+		return
+	var values := {}
+	finishes[material] = values
+	for entry: Dictionary in material.get_property_list():
+		var key: StringName = entry.name
+		if not (int(entry.usage) & PROPERTY_USAGE_STORAGE) or String(key).begins_with("metadata/"):
+			continue
+		var value: Variant = material.get(key)
+		if value is Array or value is Dictionary:
+			value = value.duplicate(true)
+		values[key] = value.get_instance_id() if value is Resource else value
+	if material is ShaderMaterial and material.shader != null:
+		values.shader_code = material.shader.code
+	_snapshot_material(material.next_pass, finishes)
+
+
+## Exercise a hidden imported paint and a visible surface override, mutating the same
+## resources in place. Restoring their authored properties must recover the original snapshot.
+func _check_material_snapshot() -> void:
+	var model := Node3D.new()
+	var part := MeshInstance3D.new()
+	model.add_child(part)
+	var mesh := BoxMesh.new()
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color.WHITE
+	mesh.material = paint
+	part.mesh = mesh
+	var glass := ShaderMaterial.new()
+	glass.shader = Cockpit.GlassShader
+	glass.set_shader_parameter("strength", 0.25)
+	part.set_surface_override_material(0, glass)
+	var original := _part_state(model)
+	paint.albedo_color = Color.RED
+	_require(_part_state(model) != original, "detect in-place imported paint mutation")
+	paint.albedo_color = Color.WHITE
+	glass.set_shader_parameter("strength", 0.75)
+	_require(_part_state(model) != original, "detect in-place glazing parameter mutation")
+	glass.set_shader_parameter("strength", 0.25)
+	_require(_part_state(model) == original, "recover restored material values")
+	model.free()
 
 
 ## A distant reflection probe can change between paired frames. Only the aircraft
