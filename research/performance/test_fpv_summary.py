@@ -43,7 +43,9 @@ class FpvSummaryTests(unittest.TestCase):
         write_json(checked / "report.json", dict(capture_id=path.name, ok=True, exit_code=0,
                    command=["godot", "--script", "fixture", "--"], resources={"sha256": resources}))
         case = dict(role=role, requested_optics=backend, tape_sha256="a" * 64, tape_ticks=7200, mount="front",
-                    consumed_ticks=6240, camera={}, native_optics_loaded=role != "exterior" and backend == BACKENDS[1])
+                    consumed_ticks=6240, camera={}, native_optics_loaded=role != "exterior" and backend == BACKENDS[1],
+                    main_window_surface_at_start=[2560, 1600], main_window_surface_at_seal=[2560, 1600],
+                    post_seal_color_texture_px=[1920, 1200], post_seal_color_texture_msaa=True)
         proof = dict(identity={"backend": "native"}, backend_unchanged=True, backend_domain_guard=True,
                      experimental_native_macos=False, native_coverage_checks=6240, initial_simulation_checkpoint_sha256="start")
         render = dict(start={}, stable=True, contiguous=True, seal_observed=True)
@@ -58,6 +60,8 @@ class FpvSummaryTests(unittest.TestCase):
         result = summarize(self.folder)
         self.assertEqual(result["matched_ticks"], 6000)
         self.assertEqual(len(result["runs"]), 8)
+        self.assertEqual(result["runs"][0]["post_seal_color_texture_px"], [1920, 1200])
+        self.assertIsNone(result["acquired_drawable_texture_pixels"])
         self.assertEqual(result["runs"][0]["viewport_positive_poll_ms"]["render_gpu_ms"],
                          {"p50": 3., "p95": 4., "p99": 4., "positive_polls": 3, "total_polls": 4})
 
@@ -75,6 +79,14 @@ class FpvSummaryTests(unittest.TestCase):
         health["fpv_case"]["tape_sha256"] = "b" * 64
         write_json(path, health)
         with self.assertRaisesRegex(ValueError, "tape.*differs"):
+            summarize(self.folder)
+
+    def test_refuses_changed_window_surface(self):
+        path = self.folder / "fixed-gdscript_reference" / "health.json"
+        health = json.loads(path.read_bytes())
+        health["fpv_case"]["main_window_surface_at_seal"] = [2880, 1800]
+        write_json(path, health)
+        with self.assertRaisesRegex(ValueError, "surface changed"):
             summarize(self.folder)
 
 

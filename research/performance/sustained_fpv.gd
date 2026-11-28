@@ -8,6 +8,25 @@ const BYTES_PER_TICK := 32
 const MAX_TICKS := 520000 # Covers the collector's 1800 s sample plus 300 s warm-up.
 const SOURCE := "benchmark-camera"
 
+## Attached only to the active flight camera after the timed frame stream is sealed.
+## Read texture metadata on the render thread without requesting a resolve or readback.
+class ColorSizeProbe extends CompositorEffect:
+	var deliver: Callable
+	var queried := false
+
+	func _render_callback(_callback_type: int, data: RenderData) -> void:
+		if queried: return
+		queried = true
+		var buffers := data.get_render_scene_buffers() as RenderSceneBuffersRD
+		var rd := RenderingServer.get_rendering_device()
+		if buffers == null or rd == null: return
+		var msaa := buffers.get_msaa_3d() != RenderingServer.VIEWPORT_MSAA_DISABLED
+		var color := buffers.get_color_texture(msaa)
+		if not color.is_valid() or not rd.texture_is_valid(color): return
+		var format := rd.texture_get_format(color)
+		if format != null and format.width > 0 and format.height > 0:
+			deliver.call_deferred([format.width, format.height], msaa)
+
 var role := ""
 var optics := ""
 var pilot: RefCounted
@@ -18,6 +37,9 @@ var _tape := PackedFloat64Array()
 var _offset := 0
 var _sealed := false
 var _moved := false
+var _camera: Camera3D
+var _previous_compositor: Compositor
+var _probe_compositor: Compositor
 
 
 func configure(options: Dictionary, health_path: String) -> String:
@@ -62,6 +84,42 @@ func preferences() -> Dictionary:
 		camera_osd_profile = "openrc" if role == "osd" else "off", camera_osd_screen = 4}
 
 
+func observe_surface(endpoint: String) -> void:
+	var deliver := _surface_delivered.bind(endpoint)
+	RenderingServer.call_on_render_thread(func() -> void:
+		var rd := RenderingServer.get_rendering_device()
+		if rd != null:
+			var size := Vector2i(rd.screen_get_width(DisplayServer.MAIN_WINDOW_ID), rd.screen_get_height(DisplayServer.MAIN_WINDOW_ID))
+			if size.x > 0 and size.y > 0: deliver.call_deferred([size.x, size.y]))
+
+
+func _surface_delivered(size: Array, endpoint: String) -> void:
+	receipt["main_window_surface_" + endpoint] = size
+
+
+func _color_delivered(size: Array, msaa: bool) -> void:
+	receipt["post_seal_color_texture_px"] = size
+	receipt["post_seal_color_texture_msaa"] = msaa
+
+
+func _observe_color_after_seal(scene: Node) -> void:
+	_camera = scene.get_viewport().get_camera_3d()
+	if _camera == null or _camera != scene._camera: return
+	_previous_compositor = _camera.compositor
+	var existing := _previous_compositor
+	if existing == null and is_instance_valid(scene._world_environment):
+		existing = scene._world_environment.compositor
+	_probe_compositor = Compositor.new()
+	var effects: Array[CompositorEffect] = []
+	if existing != null: effects.assign(existing.compositor_effects)
+	var probe := ColorSizeProbe.new()
+	probe.effect_callback_type = CompositorEffect.EFFECT_CALLBACK_TYPE_POST_TRANSPARENT
+	probe.deliver = _color_delivered
+	effects.append(probe)
+	_probe_compositor.compositor_effects = effects
+	_camera.compositor = _probe_compositor
+
+
 ## Keep pilot and health-observation costs identical in every measured role. Feed
 ## the frozen tape through normal keyboard conditioning and reject a diverging pilot.
 func read_raw() -> Dictionary:
@@ -99,6 +157,8 @@ func aim(rig: RefCounted, tick: int) -> void:
 
 func seal(scene: Node) -> void:
 	_sealed = true
+	observe_surface("at_seal")
+	_observe_color_after_seal(scene)
 	var rig: RefCounted = scene._rig
 	var osd: Control = scene._fpv_osd
 	receipt.merge({camera = rig.evidence(), mount = scene.fpv_mount_context().selected,
@@ -110,6 +170,8 @@ func seal(scene: Node) -> void:
 
 
 func finish(frame: Dictionary, ticks: int) -> String:
+	if is_instance_valid(_camera) and _probe_compositor != null and _camera.compositor == _probe_compositor:
+		_camera.compositor = _previous_compositor
 	var diagnostics: Dictionary = frame.get("frame_diagnostics", {})
 	if frame.get("render_progress", {}).get("status") != "observed" or not diagnostics.get("render_timing_available", false) \
 			or int(diagnostics.get("gpu_positive_polls", 0)) <= 0:

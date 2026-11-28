@@ -77,7 +77,15 @@ def summarize_run(folder, role, backend):
     result = dict(role=role, requested_optics=backend, camera=case["camera"], native_loaded=case["native_optics_loaded"],
                   frame_ms=timing["frame_ms"], simulation_wall_ratio=timing["simulation_wall_ratio"],
                   viewport_positive_poll_ms=metrics, resources=str(checks[0].with_name("resources.json")),
-                  output=render["start"], consumed_ticks=case["consumed_ticks"])
+                  output=render["start"], consumed_ticks=case["consumed_ticks"],
+                  main_window_surface_at_start=case.get("main_window_surface_at_start"),
+                  main_window_surface_at_seal=case.get("main_window_surface_at_seal"),
+                  post_seal_color_texture_px=case.get("post_seal_color_texture_px"),
+                  post_seal_color_texture_msaa=case.get("post_seal_color_texture_msaa"))
+    reference += (result["main_window_surface_at_start"], result["main_window_surface_at_seal"],
+                  result["post_seal_color_texture_px"])
+    require(result["main_window_surface_at_start"] == result["main_window_surface_at_seal"],
+            "main-window surface changed between startup and seal")
     return reference, windows, result
 
 
@@ -97,7 +105,7 @@ def summarize(folder):
                 raise ValueError(f"{run}: {error}") from error
     return dict(format="openrc-fpv-performance-block v1", runs=runs, source_sha256=matched[0],
                 tape_sha256=matched[1], physics=matched[3], matched_ticks=min(r["consumed_ticks"] // 6000 * 6000 for r in runs),
-                drawable_pixels=None, internal_3d_pixels=None, attributed_allocations=None)
+                acquired_drawable_texture_pixels=None, attributed_allocations=None)
 
 
 if __name__ == "__main__":

@@ -702,8 +702,12 @@ root-viewport GPU timers. The M1 guide specifies campaign retention, power and
 the Python with resource sampling. Record power source, low-power mode, display
 mode and refresh; keep them fixed across a block. The built-in M1 Air panel target
 is 2560×1600 at 60 Hz. For a 1× external display use 1920×1080 first. The fixture
-records viewport geometry and nominal 3D dimensions. Capture physical display,
-Metal drawable and internal render-target sizes independently for a Retina claim.
+records viewport geometry and nominal 3D dimensions. RenderingDevice reports the
+main window surface that sets the drawable size at startup and at seal. A
+camera-scoped compositor callback reads the actual internal color texture's
+width and height on a subsequent frame, outside the measured workload. An
+unavailable observation remains null. Record the physical panel and the
+acquired Metal drawable texture independently for a full Retina qualification.
 [M1 access and capture](../../docs/tools/macos-m1.md) · [Apple display criteria](../../docs/plans/apple-silicon-performance.md).
 
 Run in Bash from the frozen checkout using the checked runner's pinned Python

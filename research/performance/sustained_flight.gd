@@ -258,6 +258,8 @@ func _run() -> void:
 		_fail_start("Main did not finish a valid frame-collecting flight at tick zero: " + str(scene.startup_error))
 		return
 	var session: Node = scene.session
+	if fpv_case != null:
+		fpv_case.observe_surface("at_start")
 	if fpv_case != null and (not session.automatic_native_macos or session.experimental_native_macos):
 		_fail_start("FPV performance requires the automatic stock production physics route")
 		return
