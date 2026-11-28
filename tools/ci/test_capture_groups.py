@@ -101,14 +101,14 @@ elif args:
             sys.path.insert(0, str(Path(root) / 'tools/ci'))
             from capture_groups import COCKPIT_AIRCRAFT, COCKPIT_VIEWS
             folder = Path(opt('--out-dir'))
-            cases = []
+            cases = json.loads((Path(root) / 'cockpit-cases.json').read_text())
             for aircraft in COCKPIT_AIRCRAFT:
                 for phase in ('day', 'night'):
                     case = folder / aircraft / phase
                     case.mkdir(parents=True, exist_ok=True)
                     for view in COCKPIT_VIEWS:
-                        (case / (view + '.png')).write_bytes((Path(root) / 'nose-fixture.png').read_bytes())
-                    cases.append({'aircraft': aircraft, 'lighting': phase})
+                        source = 'cockpit-neutral.png' if view == 'cockpit-clear' else 'nose-fixture.png'
+                        (case / (view + '.png')).write_bytes((Path(root) / source).read_bytes())
             write(folder / 'metrics.json', json.dumps({'viewport': [1920, 1080], 'cases': cases}))
         if not env.get('FAKE_PIXEL_NO_METRICS') and ('segment_filter' in opt('--label') or 'skin_patterns' in opt('--label')):
             sys.path.insert(0, str(Path(root) / 'tools/ci'))
@@ -198,22 +198,56 @@ class FpvNoseReceiptTests(unittest.TestCase):
                     path.write_bytes(baseline)
 
 
+def cockpit_cases():
+    return [dict(aircraft=aircraft, lighting=phase, sun_elevation_deg=40 if phase == "day" else -35,
+                 comparison_lighting="simulation", environment_signal_fraction=0.25,
+                 moon_elevation_deg=37.0, moon_illuminated=0.98,
+                 cockpit_structure_fraction=0.2, windscreen_occluded_fraction=0.02, realistic_glass_fraction=0.6,
+                 tail_aircraft_fraction=0.3, exterior_before_fraction=0.1, exterior_aircraft_fraction=0.1,
+                 exterior_change_fraction=0.0,
+                 clear_stops=[dict(yaw=yaw, pitch=pitch, changed_fraction=0.22)
+                              for yaw in (-55, 55) for pitch in (-25, 25)])
+            for aircraft in receipts.COCKPIT_AIRCRAFT for phase in ("day", "night")]
+
+
 class FpvCockpitReceiptTests(unittest.TestCase):
     def test_matrix_and_frame_dimensions(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            cases = []
+            cases = cockpit_cases()
             png = nose_fixture_png()
+            neutral = nose_fixture_png(bytes((0, 0, 0, 255)))
             for aircraft in receipts.COCKPIT_AIRCRAFT:
                 for phase in ("day", "night"):
                     folder = root / "fpv-cockpit" / aircraft / phase
                     folder.mkdir(parents=True)
                     for view in receipts.COCKPIT_VIEWS:
-                        (folder / (view + ".png")).write_bytes(png)
-                    cases.append({"aircraft": aircraft, "lighting": phase})
+                        (folder / (view + ".png")).write_bytes(neutral if view == "cockpit-clear" else png)
             report = root / "fpv-cockpit/metrics.json"
             report.write_text(json.dumps({"viewport": [1920, 1080], "cases": cases}))
             receipts.verify_fpv_cockpit(root)
+            glass = folder / "cockpit-realistic.png"
+            glass.write_bytes(neutral)
+            with self.assertRaisesRegex(ValueError, "duplicates"):
+                receipts.verify_fpv_cockpit(root)
+            glass.write_bytes(png)
+            night = dict(cases[-1], comparison_lighting="neutral_ambient_control", environment_signal_fraction=0.01)
+            report.write_text(json.dumps({"viewport": [1920, 1080], "cases": [*cases[:-1], night]}))
+            with self.assertRaises((ValueError, OSError)):
+                receipts.verify_fpv_cockpit(root)
+            shutil.copytree(folder, root / "fpv-cockpit-controls" / night["aircraft"] / "night")
+            glass.write_bytes(neutral)  # The true field can be uniformly dark. The comparison control stays distinct.
+            receipts.verify_fpv_cockpit(root)
+            glass.write_bytes(png)
+            for key, invalid, reason in (("clear_stops", [], "travel"), ("exterior_change_fraction", 0.1, "pixel"),
+                                         ("tail_aircraft_fraction", -0.1, "fraction"),
+                                         ("sun_elevation_deg", -40, "solar")):
+                with self.subTest(metric=key):
+                    bad = [dict(cases[0], **{key: invalid}), *cases[1:]]
+                    report.write_text(json.dumps({"viewport": [1920, 1080], "cases": bad}))
+                    with self.assertRaisesRegex(ValueError, reason):
+                        receipts.verify_fpv_cockpit(root)
+            report.write_text(json.dumps({"viewport": [1920, 1080], "cases": cases}))
             image = folder / "tail.png"
             image.write_bytes(b"lost GPU readback")
             with self.assertRaisesRegex(ValueError, "PNG header"):
@@ -411,6 +445,8 @@ class CaptureGroupsTests(unittest.TestCase):
         (self.root / 'tools/grass').mkdir()
         shutil.copy2(ROOT / 'tools/grass/quality_compare.py', self.root / 'tools/grass/quality_compare.py')
         (self.root / 'nose-fixture.png').write_bytes(nose_fixture_png())
+        (self.root / 'cockpit-neutral.png').write_bytes(nose_fixture_png(bytes((0, 0, 0, 255))))
+        (self.root / 'cockpit-cases.json').write_text(json.dumps(cockpit_cases()))
         self.bin = self.root / "bin"
         self.bin.mkdir()
         stub = self.root / "fixture_stub.py"

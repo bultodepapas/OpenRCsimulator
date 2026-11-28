@@ -353,15 +353,60 @@ def verify_fpv_cockpit(root: Path) -> None:
             or not all(isinstance(case, dict) for case in cases)
             or {(case.get("aircraft"), case.get("lighting")) for case in cases} != expected):
         fail("incomplete 1080p cockpit/lighting matrix")
-    for aircraft, phase in expected:
-        for view in COCKPIT_VIEWS:
-            image = local_file(folder, f"{aircraft}/{phase}/{view}.png")
-            try:
-                dimensions = png_dimensions(image)
-            except EvidenceError as error:
-                fail(str(error))
-            if dimensions != (1920, 1080):
-                fail(f"cockpit capture must be 1920x1080: {image}")
+    def numeric(value):
+        return type(value) in (int, float) and math.isfinite(value)
+
+    def fraction(case, key):
+        value = case.get(key)
+        if not numeric(value) or not 0 <= value <= 1:
+            fail(f"invalid cockpit capture fraction {key}")
+        return value
+
+    for case in cases:
+        aircraft, phase = case["aircraft"], case["lighting"]
+        elevation = case.get("sun_elevation_deg")
+        if not numeric(elevation) or not (elevation > 5 if phase == "day" else elevation < -18):
+            fail(f"{aircraft}/{phase}: incorrect solar elevation")
+        if (fraction(case, "cockpit_structure_fraction") <= 0.001
+                or fraction(case, "windscreen_occluded_fraction") >= 0.75
+                or fraction(case, "realistic_glass_fraction") <= 0.001
+                or not 0.001 < fraction(case, "tail_aircraft_fraction") < 0.88
+                or fraction(case, "exterior_before_fraction") <= 0.001
+                or fraction(case, "exterior_aircraft_fraction") <= 0.001
+                or fraction(case, "exterior_change_fraction") >= 0.001):
+            fail(f"{aircraft}/{phase}: cockpit, tail or exterior pixel check failed")
+        signal = fraction(case, "environment_signal_fraction")
+        auxiliary = phase == "night" and signal < 0.05
+        expected_light = "neutral_ambient_control" if auxiliary else "simulation"
+        if case.get("comparison_lighting") != expected_light:
+            fail(f"{aircraft}/{phase}: incorrect comparison lighting")
+        if phase == "night":
+            moon_height = case.get("moon_elevation_deg")
+            if not numeric(moon_height) or not 0 < moon_height <= 90 or fraction(case, "moon_illuminated") <= 0.9:
+                fail(f"{aircraft}/{phase}: missing moon above the field")
+        stops = case.get("clear_stops")
+        if (not isinstance(stops, list) or len(stops) != 4
+                or any(not isinstance(stop, dict) or not numeric(stop.get("yaw"))
+                       or not numeric(stop.get("pitch")) or fraction(stop, "changed_fraction") <= 0.015
+                       for stop in stops)
+                or {(stop["yaw"], stop["pitch"]) for stop in stops} != {(-55, -25), (-55, 25), (55, -25), (55, 25)}):
+            fail(f"{aircraft}/{phase}: incomplete cockpit gimbal travel")
+        frames = ["fpv-cockpit", "fpv-cockpit-controls"] if auxiliary else ["fpv-cockpit"]
+        for batch in frames:
+            measured = batch == frames[-1]
+            clear = local_file(root, f"{batch}/{aircraft}/{phase}/cockpit-clear.png")
+            clear_hash = digest(clear) if measured else None
+            for view in COCKPIT_VIEWS:
+                image = local_file(root, f"{batch}/{aircraft}/{phase}/{view}.png")
+                try:
+                    dimensions = png_dimensions(image)
+                except EvidenceError as error:
+                    fail(str(error))
+                if dimensions != (1920, 1080):
+                    fail(f"cockpit capture must be 1920x1080: {image}")
+                changed_view = view == "cockpit-realistic" or view.startswith("look-")
+                if measured and changed_view and digest(image) == clear_hash:
+                    fail(f"{aircraft}/{phase}/{view}: duplicates the neutral clear frame")
 
 
 def verify_outputs(root: Path, group: str) -> dict[str, str]:
