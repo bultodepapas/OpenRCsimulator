@@ -1758,8 +1758,8 @@ func select_fpv_mount(id: String) -> bool:
 		return false
 	var controls := CameraSettings.mount_controls(_fpv_base_preferences, aircraft_id, _fpv_model_revision, id)
 	controls.camera_gimbal_devices = _fpv_base_preferences.get("camera_gimbal_devices", {})
-	var rebind := _fpv_mount_id != id or controls.camera_gimbal_devices != _gimbal_preferences.get("camera_gimbal_devices", {})
-	var glass_changed := controls.camera_cockpit_glass != _cockpit_glass or controls.camera_glass_strength != _glass_strength
+	var rebind: bool = _fpv_mount_id != id or controls.camera_gimbal_devices != _gimbal_preferences.get("camera_gimbal_devices", {})
+	var glass_changed: bool = controls.camera_cockpit_glass != _cockpit_glass or controls.camera_glass_strength != _glass_strength
 	var entered := false
 	if id == "cockpit":
 		if FpvCockpit.cockpit(_airplane).is_empty():
