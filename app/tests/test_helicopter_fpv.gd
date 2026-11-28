@@ -49,6 +49,19 @@ func _run() -> void:
 		event.physical_keycode = KEY_3
 		heli._unhandled_input(event)
 		_check("3 restores stock FPV without advancing the helicopter", heli._rig.view == "fpv" and heli.session.sim.state == state)
+		heli.session.sim.set_paused(false)
+		var drag := InputEventMouseMotion.new()
+		drag.button_mask = MOUSE_BUTTON_MASK_RIGHT
+		drag.relative = Vector2(30, -20)
+		heli._unhandled_input(drag)
+		heli._process(0.0)
+		for i in 12:
+			heli.session.sim.step()
+		var aim: Vector2 = heli._rig.fpv_gimbal_status().achieved_deg
+		_check("accepted helicopter ticks move both gimbal axes", aim.x > 0.0 and aim.y > 0.0)
+		heli.session.sim.set_paused(true)
+		heli._unhandled_input(drag)
+		_check("a stopped helicopter holds its achieved target", heli._rig.fpv_gimbal_status().achieved_deg == aim)
 		heli.creator_visual = {"name": "test replacement"}
 		heli._bind_stock_fpv_mount()
 		_check("an imported visual cannot inherit the HX-700 lens", not heli._rig.set_view("fpv") and heli._rig.view == "pilot")

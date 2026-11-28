@@ -142,6 +142,10 @@ func _test_readout(activity: Node) -> void:
 	_check("an expired flash clears on the next frame", activity.hud.message.text.is_empty())
 	_check("default airship has no shared OSD", activity._fpv_osd == null)
 	activity.apply_camera_preferences({"camera_view": "fpv", "camera_osd_profile": "inav", "camera_osd_screen": 4})
+	var onboard := InputEventKey.new()
+	onboard.physical_keycode = KEY_3
+	onboard.pressed = true
+	activity._unhandled_input(onboard)
 	activity._process(0.0)
 	var accepted: Dictionary = session.telemetry()
 	var shared: Dictionary = activity._read_fpv_osd()
@@ -156,6 +160,15 @@ func _test_readout(activity: Node) -> void:
 		return {}
 	activity.hud.update(reader, {}, "fpv", "", expires + 2)
 	_check("shared airship page suppresses the second numerical telemetry reader", hidden_reads[0] == 0)
+	var motion := InputEventMouseMotion.new()
+	motion.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	motion.relative = Vector2(30, -20)
+	activity._unhandled_input(motion)
+	activity._process(0.0)
+	for i in 12:
+		session.tick_once(zero)
+	_check("airship accepted ticks move yaw and pitch", activity._rig.fpv_gimbal_status().achieved_deg.x > 0.0
+		and activity._rig.fpv_gimbal_status().achieved_deg.y > 0.0)
 	activity.hud.show_menu("Paused", true)
 	activity._process(0.0)
 	_check("airship menu covers the onboard page", not activity._fpv_osd.visible)
