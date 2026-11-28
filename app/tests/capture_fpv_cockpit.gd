@@ -4,6 +4,7 @@
 ## GPU frames. The full-resolution PNGs are for visual inspection.
 extends SceneTree
 
+const Atmosphere := preload("res://render/atmosphere.gd")
 const Flight := preload("res://main.gd")
 const Cockpit := preload("res://render/camera/fpv_cockpit.gd")
 const Mounts := preload("res://render/camera/fpv_stock_mounts.gd")
@@ -16,6 +17,11 @@ const WINDSCREEN := Rect2i(672, 270, 576, 249)
 
 var _out := ""
 var _failed := false
+var _comparison_environment: Environment
+
+## The field-world ephemeris includes the Harvest Moon at local midnight at its reference field.
+const NIGHT_WORLD := {"OPENRC_DATE": "2026-09-27", "OPENRC_TIME": "00:00", "OPENRC_TIME_SCALE": "0",
+	"OPENRC_MOON": "real", "OPENRC_MOONLIGHT": "real", "OPENRC_NIGHT_LOOK": "eye"}
 var _rows: Array[Dictionary] = []
 
 
@@ -73,10 +79,24 @@ func _case(id: String, phase: String) -> void:
 	if not _require(DirAccess.make_dir_recursive_absolute(dir) == OK, "cannot create " + dir):
 		return
 	var flight := Flight.new()
-	flight.set_user_args(PackedStringArray(["--aircraft=" + id, "--start=airborne", "--alt=45", "--view=closeup",
-		"--physics-backend=gdscript_reference", "--engine_shadows=off", "--shadow=off", "--soundscape=off",
-		"--smoke=off", "--date=2026-03-20", "--time-of-day=" + ("12:00" if phase == "day" else "00:00")]))
+	var args := PackedStringArray(["--aircraft=" + id, "--start=airborne", "--alt=45", "--view=closeup",
+		"--physics-backend=gdscript_reference", "--engine_shadows=off", "--shadow=off", "--soundscape=off", "--smoke=off"])
+	var saved_environment := {}
+	if phase == "day":
+		args.append_array(PackedStringArray(["--date=2026-03-20", "--time-of-day=12:00"]))
+	else:
+		# World.build reads field-world controls at startup. Restore the process environment
+		# immediately after this activity has constructed its frozen solar/lunar sky.
+		for key: String in NIGHT_WORLD:
+			saved_environment[key] = OS.get_environment(key) if OS.has_environment(key) else null
+			OS.set_environment(key, NIGHT_WORLD[key])
+	flight.set_user_args(args)
 	root.add_child(flight)
+	for key: String in saved_environment:
+		if saved_environment[key] == null:
+			OS.unset_environment(key)
+		else:
+			OS.set_environment(key, saved_environment[key])
 	if not _require(flight.startup_complete and flight.startup_error.is_empty() and is_instance_valid(flight.session)
 			and flight.session.is_flyable() and root.get_camera_3d() == flight._camera, id + " flight startup"):
 		flight.free()
@@ -84,7 +104,16 @@ func _case(id: String, phase: String) -> void:
 	flight.process_mode = Node.PROCESS_MODE_DISABLED
 	flight.set_overlays_visible(false)
 	flight.session.input_enabled = false
-	var elevation := float(flight._lighting.disc_elevation_deg)
+	var sky: Dictionary = Atmosphere.state
+	var elevation := float(flight._lighting.disc_elevation_deg) if phase == "day" else float(sky.get("sun_elevation_deg", NAN))
+	var row := {aircraft = id, lighting = phase, sun_elevation_deg = elevation,
+		manifest = flight._airplane.model_manifest_sha256, clear_stops = []}
+	if phase == "night":
+		row.moon_elevation_deg = float(sky.get("moon_elevation_deg", NAN))
+		row.moon_illuminated = float(sky.get("moon_illuminated", NAN))
+		if not _require(row.moon_elevation_deg > 0.0 and row.moon_illuminated > 0.9, id + "/night full moon above the field"):
+			flight.free()
+			return
 	if not _require(elevation > 5.0 if phase == "day" else elevation < -18.0, id + "/" + phase + " solar elevation"):
 		flight.free()
 		return
@@ -93,14 +122,21 @@ func _case(id: String, phase: String) -> void:
 	flight._render_pose(pose, surfaces, 0.0)
 	# Sample the bare scene at this camera cut before retaining the visible frame.
 	# In particular, Metal can finish updating a distant water reflection here.
+	_comparison_environment = null
 	var background_before := await _environment_only(flight)
+	if _failed:
+		flight.free()
+		return
+	row.environment_signal_fraction = _signal_fraction(background_before)
+	if phase == "night" and row.environment_signal_fraction < 0.05:
+		_comparison_environment = _neutral_environment()
+		background_before = await _environment_only(flight)
+	row.comparison_lighting = "simulation" if _comparison_environment == null else "neutral_ambient_control"
 	var before := await _frame(dir, "exterior-before")
 	var exterior_pose := flight._camera.global_transform
 	var exterior_projection := flight._camera.get_camera_projection()
 	var exterior_mask := flight._camera.cull_mask
 	var exterior_parts := _part_state(flight._airplane.root)
-	var row := {aircraft = id, lighting = phase, sun_elevation_deg = elevation,
-		manifest = flight._airplane.model_manifest_sha256, clear_stops = []}
 	if not _failed:
 		await _cockpit_views(flight, pose, surfaces, dir, row)
 	if not _failed and _require(flight.select_fpv_mount("tail"), "select tail " + id):
@@ -131,6 +167,8 @@ func _case(id: String, phase: String) -> void:
 				background_before.save_png(dir.path_join("diagnostic-background-before.png"))
 				background_after.save_png(dir.path_join("diagnostic-background-after.png"))
 	_rows.append(row)
+	print("FPV cockpit pixels ", JSON.stringify(row))
+	_comparison_environment = null
 	flight.free()
 
 
@@ -149,7 +187,7 @@ func _cockpit_views(flight: Flight, pose: Dictionary, surfaces: Dictionary, dir:
 	row.cockpit_structure_fraction = _different(clear, background, FULL, 3.0 / 255.0)
 	row.windscreen_occluded_fraction = _different(clear, background, WINDSCREEN, 3.0 / 255.0)
 	if not _require(row.cockpit_structure_fraction > 0.001 and row.windscreen_occluded_fraction < 0.75,
-			"opaque cockpit structure and an open neutral windscreen " + dir):
+			"%s opaque cockpit structure and an open neutral windscreen %s" % [dir, row]):
 		return
 	var settings: Dictionary = flight._gimbal_preferences.duplicate(true)
 	settings.camera_cockpit_glass = "realistic"
@@ -201,15 +239,61 @@ func _environment_only(flight: Flight) -> Image:
 	return image
 
 
+## Delivered images always use the game's own environment. A naturally dark field may
+## need a separate illuminated measurement of the same materials and optical geometry.
 func _frame(dir := "", stem := "") -> Image:
+	if not stem.is_empty() or _comparison_environment == null:
+		var actual := await _readback()
+		if _failed:
+			return null
+		if not stem.is_empty():
+			_require(actual.save_png(dir.path_join(stem + ".png")) == OK, "write " + stem)
+		if _comparison_environment == null:
+			return actual
+	var camera := root.get_camera_3d()
+	var previous := camera.environment
+	camera.environment = _comparison_environment
+	var control := await _readback()
+	camera.environment = previous
+	if control != null and not stem.is_empty():
+		var control_root := _out.trim_suffix("/") + "-controls"
+		var control_dir := control_root.path_join(dir.get_base_dir().get_file()).path_join(dir.get_file())
+		if _require(DirAccess.make_dir_recursive_absolute(control_dir) == OK, "create " + control_dir):
+			_require(control.save_png(control_dir.path_join(stem + ".png")) == OK, "write control " + stem)
+	return control
+
+
+func _readback() -> Image:
 	await RenderingServer.frame_post_draw
 	await RenderingServer.frame_post_draw
 	var image := root.get_texture().get_image()
 	if not _require(image != null and image.get_size() == SIZE, "missing 1080p GPU readback"):
 		return null
-	if not stem.is_empty():
-		_require(image.save_png(dir.path_join(stem + ".png")) == OK, "write " + stem)
 	return image
+
+
+## Count background pixels with enough signal for a small glass transmittance change.
+## On the SDR midnight fixture all 2,304 windscreen samples were exactly black on M1.
+func _signal_fraction(image: Image) -> float:
+	var lit := 0
+	var total := 0
+	for y in range(0, SIZE.y, 8):
+		for x in range(0, SIZE.x, 8):
+			var c := image.get_pixel(x, y)
+			lit += int(maxf(c.r, maxf(c.g, c.b)) > 32.0 / 255.0)
+			total += 1
+	return float(lit) / total
+
+
+func _neutral_environment() -> Environment:
+	var environment := Environment.new()
+	environment.background_mode = Environment.BG_COLOR
+	environment.background_color = Color(0.34, 0.46, 0.62)
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color.WHITE
+	environment.ambient_light_energy = 1.0
+	environment.ambient_light_sky_contribution = 0.0
+	return environment
 
 
 ## Fraction of sampled readback pixels whose largest RGB channel change exceeds the tolerance.
