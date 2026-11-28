@@ -8,6 +8,7 @@ extends SceneTree
 
 const Osd := preload("res://vehicles/multirotor/osd_model.gd")
 const Hud := preload("res://vehicles/multirotor/multirotor_hud.gd")
+const VehicleOsd := preload("res://render/fpv/vehicle_osd.gd")
 const Paint := preload("res://vehicles/multirotor/osd_painter.gd")
 const FC := preload("res://physics/multirotor/flight_controller.gd")
 
@@ -47,6 +48,7 @@ func _run() -> void:
 	_firmware()
 	_stats()
 	await _hud()
+	await _shared_alarms()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -187,6 +189,54 @@ func _telemetry(armed: bool, volts := 16.4) -> Dictionary:
 	return {armed = armed, crashed = false, depleted = false, arm_block = 0, flight_mode = 0, collective = 0.4,
 		altitude_agl_m = 8.0, speed_mps = 10.0, has_battery = true, bus_voltage_v = volts, pack_current_a = 18.0,
 		consumed_mah = 220.0, soc = 0.7, commands = PackedFloat64Array([0.4, 0.5, 0.45, 0.42]), time_s = 0.0}
+
+
+func _shared_alarms() -> void:
+	for profile: String in ["openrc", "inav", "ardupilot"]:
+		var hud := Hud.new()
+		root.add_child(hud)
+		await process_frame
+		hud.cells = 4
+		hud.hide_menu()
+		var prefs := {camera_osd_profile = profile, camera_osd_units = "aviation"}
+		var osd := VehicleOsd.configure(null, hud, prefs, Callable())
+		osd.present(true, 0, 0.0)
+		hud.set_shared_readout(osd.visible, "aviation")
+		var body := _body(0, 0, -100, 0, PackedFloat64Array([1, 0, 0, 0]))
+		var state := {body = body, accepted = body, tick_dt = 1.0 / 240.0}
+		var t := _telemetry(true)
+		t.tick = 0
+		t.altitude_agl_m = 100.0
+		hud.update(t, state)
+		_check(profile + " altitude alarm begins above 100 metres", not "AGL " in hud.warning_label.text)
+		t.altitude_agl_m = 101.0
+		hud.update(t, state)
+		_check(profile + " shows high AGL independently in selected units", "AGL 331 FT" in hud.warning_label.text and not " G" in hud.warning_label.text)
+		body[3] = 100.0
+		state.accepted = body
+		t.tick = 60
+		t.altitude_agl_m = 80.0
+		hud.update(t, state)
+		_check(profile + " shows the accepted high-G reading independently", " G" in hud.warning_label.text and not "AGL " in hud.warning_label.text)
+		t.bus_voltage_v = 13.2
+		t.altitude_agl_m = 101.0
+		t.race = {phase = "COUNTDOWN", countdown_s_left = 2.0}
+		hud.update(t, state)
+		_check(profile + " pack warning leads simultaneous alarms and leaves race countdown visible", hud.warning_label.text.begins_with("LAND NOW")
+			and " G" in hud.warning_label.text and "AGL 331 FT" in hud.warning_label.text and hud.countdown_label.visible)
+		hud.show_menu("paused", true)
+		_check(profile + " menu owns warning visibility", not hud.warning_label.visible)
+		hud.hide_menu()
+		var refused := _telemetry(false)
+		refused.altitude_agl_m = 120.0
+		refused.arm_block = FC.BLOCK_THROTTLE
+		hud.update(refused, {arm_requested = true})
+		_check(profile + " missing G and disarmed AGL preserve the arming reason", hud.warning_label.text == "THROTTLE" and hud.arm_label.visible)
+		hud.set_shared_readout(false)
+		hud.update(t, state)
+		_check(profile + " returning to the legacy HUD restores its warning and instruments", hud.warning_label.text == "LAND NOW"
+			and hud.shows("altitude") and hud.warning_label.anchor_top == 0.5)
+		hud.free()
 
 
 ## DR-31c HUD behaviour: the settings panel, the analog style, arming warnings, the timer alarm, G and the mode name.

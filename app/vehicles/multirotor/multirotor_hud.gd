@@ -111,6 +111,7 @@ var _slow_due := 0.0
 ## Elements of the active layout as a set (shows() runs dozens of times per frame).
 var _shown := {}
 var _shared_readout := false
+var _shared_altitude_units := "metric"
 ## _tr() results by source string for the current locale (cleared when the language changes).
 var _tr_cache := {}
 ## The controls the help currently describes (set_controls_help; audit A18).
@@ -612,11 +613,22 @@ func shows(element: String) -> bool:
 
 ## Keep the quad's pilot, race and postflight UI on its owning HUD. The optional
 ## onboard profile replaces the legacy instrument drawing without altering its config.
-func set_shared_readout(active: bool) -> void:
+func set_shared_readout(active: bool, units := "metric") -> void:
+	_shared_altitude_units = "imperial" if units in ["imperial", "aviation"] else "metric"
 	if active != _shared_readout:
 		_shared_readout = active
 		osd_compass.visible = not active
 		osd_slow.visible = not active
+		# Use the vacated heading-tape band for the shared warning line. The
+		# centre stays available for countdown, results and postflight stats.
+		var s := UiTheme.text_scale
+		warning_label.set_anchors_preset(Control.PRESET_CENTER_TOP if active else Control.PRESET_CENTER)
+		warning_label.offset_left = -360.0
+		warning_label.offset_right = 360.0
+		warning_label.offset_top = top_band(s) if active else 64.0 * s
+		warning_label.offset_bottom = warning_label.offset_top + (40.0 if active else 56.0) * s
+		warning_label.add_theme_font_size_override("font_size", roundi((24.0 if active else 40.0) * s))
+		warning_label.add_theme_constant_override("outline_size", maxi(4, roundi((24.0 if active else 40.0) * s * 0.22)))
 		_next_refresh = 0.0
 		_redraw_layers(true)
 
@@ -1132,6 +1144,9 @@ func update(t: Dictionary, osd_state: Dictionary) -> void:
 	var units := str(osd_config.units)
 	var home_info := {}
 	if not flight.is_empty() and home.is_finite():
+		# Legacy HOME is bearing relative to vehicle heading. A pan of the
+		# optical axis affects the horizon and projected gate, while HOME
+		# continues to report steering direction relative to the nose.
 		home_info = Osd.home_vector(float(flight.north), float(flight.east), float(flight.heading_deg), home)
 	# Pack warnings are not layout: they follow the cells in every layout, Off included.
 	var has_pack := bool(t.get("has_battery", false))
@@ -1165,7 +1180,9 @@ func update(t: Dictionary, osd_state: Dictionary) -> void:
 	var crashed := bool(t.get("crashed", false)) or not str(osd_state.get("crash_reason", "")).is_empty()
 	_show_warning(Osd.warning({armed = armed, arm_requested = arm_requested, block = int(t.get("arm_block", FC.BLOCK_NONE)),
 		not_ready = controller_not_ready(bindings), crashed = crashed, depleted = bool(t.get("depleted", false)),
-		cell_v = cell_v, ever_armed = _ever_armed, armed_notice = now < _armed_notice_until, prop_health = prop_health(t)}), now)
+		cell_v = cell_v, ever_armed = _ever_armed, armed_notice = now < _armed_notice_until, prop_health = prop_health(t)}), now,
+		gforce.value if typeof(accepted) == TYPE_PACKED_FLOAT64_ARRAY and accepted.size() >= 10 else NAN,
+		float(t.get("altitude_agl_m", NAN)) if armed else NAN)
 	if bool(osd_state.get("upside_down", false)) and str(osd_state.get("crash_reason", "")).is_empty():
 		# DR-19c/19e: a graded crash can leave the quad upside down on the ground: the crash flip first; R (or the
 		# controller's restart) returns to the pad.
@@ -1274,13 +1291,29 @@ static func stats_stick_high(sticks: Variant, policy: String) -> bool:
 
 ## The warning slot: one text by priority (osd_model.gd warning()), coloured by severity in the HD style and blinking
 ## at 2 Hz when the warning blinks. The statistics own the centre after a flight.
-func _show_warning(warn: Dictionary, now: float) -> void:
+func _show_warning(warn: Dictionary, now: float, measured_g: float, armed_agl_m: float) -> void:
 	var text := str(warn.text)
-	if _stats_visible():
+	if _stats_visible() and (not _shared_readout or int(warn.severity) < Osd.WARNING):
 		text = ""
-	warning_label.text = _tr("Armed").to_upper() if text == "ARMED" else _tr(text) if not text.is_empty() else ""
-	_set_color(warning_label, _tone(int(warn.severity)))
-	warning_label.modulate.a = 0.0 if bool(warn.blink) and not Osd.blink_on(now) else 1.0
+	text = _tr("Armed").to_upper() if text == "ARMED" else _tr(text) if not text.is_empty() else ""
+	var severity := int(warn.severity)
+	var blink := bool(warn.blink)
+	var high_g := _shared_readout and is_finite(measured_g) and measured_g > Osd.GFORCE_ALARM
+	var high_agl := _shared_readout and is_finite(armed_agl_m) and armed_agl_m > Osd.ALTITUDE_ALARM_M
+	if high_g or high_agl:
+		var alarms := PackedStringArray()
+		if not text.is_empty():
+			alarms.append(text)
+		if high_g:
+			alarms.append("%.2f G" % measured_g)
+		if high_agl:
+			alarms.append("AGL " + Osd.altitude_text(armed_agl_m, _shared_altitude_units))
+		text = "  ·  ".join(alarms)
+		severity = Osd.CRITICAL
+		blink = false
+	warning_label.text = text
+	_set_color(warning_label, _tone(severity))
+	warning_label.modulate.a = 0.0 if blink and not Osd.blink_on(now) else 1.0
 
 
 ## The statistics screen shows after a flight until the next arm, never over the menu, a start count or a race.

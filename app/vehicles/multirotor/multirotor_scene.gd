@@ -1244,7 +1244,7 @@ func _process(delta: float) -> void:
 	if _fpv_osd != null:
 		var onboard: bool = view.view_name() == "fpv" and not hud.menu_visible
 		_fpv_osd.present(onboard, tick, session.sim.time())
-		hud.set_shared_readout(onboard)
+		hud.set_shared_readout(onboard, camera_preferences.get("camera_osd_units", "metric"))
 	var frame_dt := delta if not session.paused else 0.0
 	visual.set_rotor_health(t.get("rotor_health", PackedFloat64Array()))
 	visual.pose(drawn, t.get("rotor_speed_rad_s", PackedFloat64Array()), frame_dt)
