@@ -685,6 +685,95 @@ The receipt records hidden instance counts, the pre-override values and the
 read-back values. `native_summary.py` refuses both options and `--gpu-profile` for
 performance qualification; profile runs are diagnostic even without an override.
 
+### Matched FPV hardware block (CAM-FPV-07c)
+
+The same collector can exercise the Stik's front mount with a pilot exterior
+view, fixed FPV, moving manual pan/tilt and the same manual motion under OpenRC
+OSD page 4. A preparation flight records the four raw keyboard channels at every
+240 Hz tick. Each measured role reads the same frozen tape through ordinary flight
+input while the circuit pilot independently checks every value. Manual demands
+alternate once per simulated second. The reference and C++ exterior roles both
+require an unloaded FPV evaluator.
+
+Use a fresh, imported, frozen source campaign on the admitted Apple Silicon Mac
+with its receipt-checked FPV-capable library installed. The fixture requires the
+normal automatic native physics route, a drawable focused Aqua session and working
+root-viewport GPU timers. The M1 guide specifies campaign retention, power and
+the Python with resource sampling. Record power source, low-power mode, display
+mode and refresh; keep them fixed across a block. The built-in M1 Air panel target
+is 2560×1600 at 60 Hz. For a 1× external display use 1920×1080 first. The fixture
+records viewport geometry and nominal 3D dimensions. Capture physical display,
+Metal drawable and internal render-target sizes independently for a Retina claim.
+[M1 access and capture](../../docs/tools/macos-m1.md) · [Apple display criteria](../../docs/plans/apple-silicon-performance.md).
+
+Run in Bash from the frozen checkout using the checked runner's pinned Python
+and Godot ARM64 editor. The repeated runs use the same fullscreen Metal Mobile
+settings, native reconstruction, 4× MSAA, medium scenery and 60 FPS cap. Record
+the effective renderer, VSync and refresh from the receipt. Keep the checked
+launch under the owning host's normal admission.
+
+```bash
+set -euo pipefail
+: "${M1_PY:?Set the resource-enabled Python path from the M1 guide}"
+: "${GODOT:?Set the absolute path to the qualified ARM64 editor executable}"
+size=2560x1600
+mkdir -p "$PWD/tmp"
+campaign=$(mktemp -d "$PWD/tmp/fpv-campaign.XXXXXX")
+pmset -g batt > "$campaign/power-before.txt"
+pmset -g custom >> "$campaign/power-before.txt"
+system_profiler SPDisplaysDataType > "$campaign/display.txt"
+capture() {
+  local dir=$1 role=$2 optics=$3 duration=$4
+  shift 4
+  mkdir "$dir"
+  OPENRC_CLOUD_SHADOW_MAP=0 /usr/bin/caffeinate -dis "$M1_PY" tools/godot/run_checked.py \
+    --resources --resource-interval 1 --resource-max-samples 600 --out-dir "$dir/checked" \
+    --timeout 440 -- "$GODOT" --path app --resolution "$size" --fullscreen --max-fps 60 \
+    --rendering-method mobile --rendering-driver metal --script "$PWD/research/performance/sustained_flight.gd" -- \
+    --frametimes="$dir/frames.json" --sustained-receipt="$dir/health.json" --warmup=15 --t="$duration" \
+    --scene_detail=medium --sustained-hash --sustained-backend=native --frame-diagnostics \
+    --sustained-fpv="$role" --sustained-fpv-optics="$optics" "$@"
+}
+capture "$campaign/record" record gdscript_reference 210
+tape="$campaign/record/health.json.fpv-input.f64"
+digest=$(shasum -a 256 "$tape" | cut -c1-64)
+for block in 1 2 3; do
+  folder="$campaign/block-$block"
+  mkdir "$folder"
+  modes=(gdscript_reference native_gdextension)
+  if [[ $block == 2 ]]; then modes=(native_gdextension gdscript_reference); fi
+  for role in exterior fixed manual osd; do
+    for mode in "${modes[@]}"; do
+      capture "$folder/$role-$mode" "$role" "$mode" 60 \
+        --sustained-fpv-tape="$tape" --sustained-fpv-sha256="$digest"
+    done
+  done
+  "$M1_PY" research/performance/fpv_summary.py "$folder" > "$folder/summary.json"
+done
+pmset -g batt > "$campaign/power-after.txt"
+```
+
+The reducer checks all eight runs, bound frame streams and process-resource
+receipts, native stage coverage, unchanged render settings and common complete
+6,000-tick state/input windows. It reports wall-frame percentiles, simulated
+time divided by wall time, and p50/p95/p99 for positive viewport CPU/GPU polls
+alongside the observed poll counts. Timers can describe a prior render. Read
+the bound resources and optional host-state companion for CPU, RSS and thermal
+context. Record compositor-visible dimensions and separate allocation traces
+with Instruments on the same configurations; attribute allocations in a separate
+instrumented run to keep timing comparable. The summary leaves these fields
+unknown. For isolated per-call optical composition cost including the native
+call boundary, run the existing oracle against the same library and retain its
+identity and timing rounds with the campaign:
+
+```bash
+"$M1_PY" research/native-kernel/run.py --godot "$GODOT" --app-library \
+  --experimental-native-macos --script fpv_optics_oracle.gd --states 12000 --timing-rounds 30
+```
+
+The preparation flight is excluded from timing. Each block is short source-editor
+evidence; sustained, packaged and physical-pilot acceptance are separate campaigns.
+
 ### Long continuous captures (DT-MAC-02b)
 
 Add the bare `--frametimes-stream` flag to opt into `openrc-frametimes v3` and
