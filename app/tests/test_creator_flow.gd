@@ -374,6 +374,8 @@ func _wizard_journey(host: Node, editor: Node, ui: RefCounted) -> void:
 	var apply := wizard.find_child("ApplyFpvAdvance", true, false) as Button
 	var cancel := wizard.find_child("CancelFpvAdvance", true, false) as Button
 	var reset := wizard.find_child("ResetFpvAdvance", true, false) as Button
+	var preview_pane := wizard.find_child("TogglePreview", true, false) as Button
+	await _show_creator_pane(preview_pane, wizard._preview, ui)
 	check("wizard: only the admitted rigid model gets its editor", toggle != null and toggle.visible and advance != null)
 	if toggle == null or not toggle.visible or advance == null:
 		return
@@ -394,10 +396,17 @@ func _wizard_journey(host: Node, editor: Node, ui: RefCounted) -> void:
 	apply.pressed.emit()
 	check("wizard: failed Apply retains the draft and reports the failure", saved.call() == 0 and is_equal_approx(advance.value, 4.8)
 		and wizard._preview.editing_fpv_position() and wizard._preview._fpv_save_error.is_visible_in_tree()
-		and str(ERR_FILE_NO_PERMISSION) in wizard._preview._fpv_save_error.text)
+		and str(ERR_FILE_NO_PERMISSION) in wizard._preview._fpv_save_error.text,
+		"value %s, file %s, error %s" % [advance.value, saved.call(), wizard._preview._fpv_save_error.text])
 	host.display_preferences.writable = true
+	var numeric_input := advance.get_line_edit()
+	numeric_input.grab_focus()
+	numeric_input.edit()
+	numeric_input.text = "4.8"
 	apply.pressed.emit()
-	check("wizard: Apply commits 48 mm without changing the aircraft", saved.call() == 48 and document.revision == revision)
+	check("wizard: Apply commits typed millimetres without changing the aircraft", saved.call() == 48 and document.revision == revision,
+		"value %s, file %s, error %s" % [advance.value, saved.call(), wizard._preview._fpv_save_error.text])
+	await _show_creator_pane(preview_pane, test_fly, ui)
 	test_fly.grab_focus()
 	test_fly.pressed.emit()
 	check("wizard: the trial starts from the button", host.flight != null and host.flight.startup_error.is_empty())
@@ -417,11 +426,13 @@ func _wizard_journey(host: Node, editor: Node, ui: RefCounted) -> void:
 	check("wizard: the document survived the flight unchanged", wizard.document() == document and document.revision == revision
 		and document.source() != null and str(wizard.current_step()) == "review_test")
 
+	await _show_creator_pane(preview_pane, wizard._preview, ui)
 	toggle.button_pressed = true
 	reset.pressed.emit()
 	check("wizard: Reset is still a preview until Apply", advance.value == 0.0 and saved.call() == 48)
 	apply.pressed.emit()
 	check("wizard: applying zero restores the estimate on disk", saved.call() == 0)
+	await _show_creator_pane(preview_pane, test_fly, ui)
 	test_fly.pressed.emit()
 	check("wizard: relaunch restores the estimated position", host.flight != null and host.flight.fpv_mount_context().provenance == "estimated"
 		and host.flight._rig._fpv_mount.origin.is_equal_approx(base.mount.origin))
@@ -486,3 +497,10 @@ func _finish(host: Node) -> void:
 		or _default_library_existed)
 	print("Creator flow: %d failures" % failures)
 	quit(1 if failures else 0)
+
+
+## Narrow layouts alternate between the preview and the review form.
+func _show_creator_pane(switcher: Button, target: Control, ui: RefCounted) -> void:
+	if not target.is_visible_in_tree() and switcher.is_visible_in_tree():
+		switcher.pressed.emit()
+		await ui.settle()

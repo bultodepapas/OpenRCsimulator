@@ -392,7 +392,9 @@ func _build_toolbar() -> void:
 	_fpv_editor.add_child(restore)
 	var apply := Widgets.button("Apply", "", "ApplyFpvAdvance")
 	apply.pressed.connect(func() -> void:
-		_fpv_advance.apply()
+		# Arrows and Reset update the Range immediately. The formatted text refreshes on draw.
+		if _fpv_advance.get_line_edit().is_editing():
+			_fpv_advance.apply()
 		fpv_apply_requested.emit(fpv_advance_mm()))
 	_fpv_editor.add_child(apply)
 	var cancel := Widgets.button("Cancel", "", "CancelFpvAdvance")
