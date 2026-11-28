@@ -199,11 +199,11 @@ func _case(airplane: Dictionary, label: String, camera: Camera3D) -> void:
 		var hood := model.find_child("canopy_glass", true, false) as Node3D
 		var closed := hood.transform
 		for open: float in [0.5, 1.0]:
-			Imported.apply_mechanisms(airplane, {canopy: open})
+			Imported.apply_mechanisms(airplane, {canopy = open})
 			_check(hood.transform != closed and hood.get_node("FPVGlazing").transform == Transform3D.IDENTITY
 				and Cockpit.cockpit(airplane).mount == mount.mount, label + " moving hood leaves eye body-fixed")
 			_clear_lens(model, camera, mount, label)
-		Imported.apply_mechanisms(airplane, {canopy: 0.0})
+		Imported.apply_mechanisms(airplane, {canopy = 0.0})
 	view.leave()
 	view.leave()
 	_check(camera.cull_mask == mask and Cockpit.exterior_cull_mask(camera) == mask, label + " camera mask restored")
