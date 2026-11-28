@@ -161,6 +161,9 @@ func _case(id: String, phase: String) -> void:
 	row.restoration_control = "same_tick_aircraft_only"
 	row.restoration_tick_before = flight.session.sim.tick
 	var reference := await _isolated_aircraft(flight, control_dir, "before", true)
+	if reference.has("warmup_draws"):
+		row.exterior_reference_warmup_draws = reference.warmup_draws
+		row.exterior_reference_cold_change_fraction = reference.cold_change_fraction
 	var clear: Image
 	if not _failed:
 		clear = await _cockpit_glass(flight, pose, surfaces, dir, row)
@@ -317,18 +320,20 @@ func _isolated_aircraft(flight: Flight, dir: String, stem: String, baseline := f
 	var previous := camera.environment
 	camera.environment = _neutral_environment()
 	var images := {}
+	var cold: Image
+	var warmup_draws := 0
+	if baseline:
+		var mask := camera.cull_mask
+		camera.cull_mask = 0
+		images["empty"] = await _readback()
+		camera.cull_mask = mask
+		# On Metal a cold Avanti exterior changed 49 samples after four draws without
+		# moving the camera. Preserve that first draw and warm only the reference.
+		cold = await _readback()
+		warmup_draws = await _warm_reference()
 	images[stem] = await _readback()
 	if baseline:
 		images["repeat"] = await _readback()
-		var blur_visible := blur != null and blur.visible
-		var model_visible := model.visible
-		model.hide()
-		if blur_visible:
-			blur.hide()
-		images["empty"] = await _readback()
-		model.visible = model_visible
-		if blur_visible:
-			blur.show()
 	camera.environment = previous
 	for part in world_parts:
 		part.show()
@@ -336,7 +341,33 @@ func _isolated_aircraft(flight: Flight, dir: String, stem: String, baseline := f
 		var image := images[key] as Image
 		if image != null:
 			_require(image.save_png(dir.path_join(key + ".png")) == OK, "write exterior control " + key)
+	if cold != null and images[stem] != null:
+		var cold_dir := (_out.trim_suffix("/") + "-diagnostics").path_join(dir.get_base_dir().get_file()).path_join(dir.get_file())
+		if _require(DirAccess.make_dir_recursive_absolute(cold_dir) == OK, "create " + cold_dir):
+			_require(cold.save_png(cold_dir.path_join("exterior-cold.png")) == OK, "write first exterior control")
+		images.warmup_draws = warmup_draws
+		images.cold_change_fraction = _different(cold, images[stem], FULL, 3.0 / 255.0)
 	return images
+
+
+## A new material/light combination can trigger a native draw pipeline and specializations.
+## Observe eight quiet draws at the frozen pose; a perpetually compiling renderer fails the case.
+func _warm_reference() -> int:
+	var previous := _pipeline_compilations()
+	var quiet := 0
+	for draw in range(1, 121):
+		await RenderingServer.frame_post_draw
+		var current := _pipeline_compilations()
+		quiet = quiet + 1 if current == previous else 0
+		if quiet >= 8:
+			return draw
+		previous = current
+	_require(false, "renderer did not settle before the exterior reference")
+	return 120
+
+
+func _pipeline_compilations() -> int:
+	return int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)) + int(Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION))
 
 
 ## Delivered images always use the game's own environment. A naturally dark field may
