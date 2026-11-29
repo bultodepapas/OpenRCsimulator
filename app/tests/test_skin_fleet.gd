@@ -109,6 +109,7 @@ func _test_paint_identity_guards(ids: PackedStringArray) -> void:
 	for pair: Array in [
 		[ProceduralSkin.STIK, Skins.STIK_LEGACY_PAINT_IDENTITY, Skins.STIK_CURRENT_PAINT_IDENTITY],
 		[ProceduralSkin.EXTRA, Skins.EXTRA_LEGACY_PAINT_IDENTITY, Skins.EXTRA_CURRENT_PAINT_IDENTITY],
+		[ProceduralSkin.P51, Skins.P51_LEGACY_PAINT_IDENTITY, Skins.P51_CURRENT_PAINT_IDENTITY],
 	]:
 		var family: String = pair[0]
 		if not ids.has(family): continue

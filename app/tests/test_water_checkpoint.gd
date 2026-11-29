@@ -104,19 +104,30 @@ func _run() -> void:
 			and not flight._crash_director.water_effects._impact_voice.playing
 			and flight._crash_director.stats().water_event_count == 1)
 
+	# Listen at a real shoreline anchor. The field mixer supersedes the old lake loop.
+	var shoreline_listener := AudioListener3D.new()
+	flight.add_child(shoreline_listener)
+	var audio := flight._soundscape_audio
+	var shore: AudioStreamPlayer3D = await _start_shoreline_voice(flight, shoreline_listener)
+	_check("restored flight plays its localized shoreline recording on the environment bus",
+		shore != null and shore.playing and lake_ambience != null and not lake_ambience.playing
+		and shore.bus == lake_ambience.bus)
 	var elapsed_before_hold: float = flight._crash_director.water_effects._elapsed_s
 	flight.session.hold("water-checkpoint-test")
 	flight._process(0.1)
+	if audio != null: audio._process(0.1)
 	flight._crash_director.update(0.1)
 	_check("user holds pause the restored water effect and localized ambience",
 		flight._crash_director.water_effects._elapsed_s == elapsed_before_hold
-			and lake_ambience != null and lake_ambience.stream_paused)
+			and shore != null and shore.stream_paused and shore.volume_db <= -79.0)
 	flight.session.release("water-checkpoint-test")
+	flight.session.resume()
 	flight._process(0.1)
+	if audio != null: audio._process(0.1)
 	flight._crash_director.update(0.1)
 	_check("restored aftermath resumes without replaying the splash",
 		flight._crash_director.water_effects._elapsed_s > elapsed_before_hold
-			and lake_ambience != null and not lake_ambience.stream_paused
+			and shore != null and shore.playing and not shore.stream_paused
 			and flight._crash_director.water_effects._impact_audio_requests_this_event == 0)
 
 	_check("dry checkpoint restore clears water aftermath and restores ordinary paired identity",
@@ -144,6 +155,33 @@ func _run() -> void:
 	await process_frame
 	print("LU-27 water checkpoint: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures > 0 else 0)
+
+
+func _start_shoreline_voice(flight: Main, listener: AudioListener3D) -> AudioStreamPlayer3D:
+	var audio := flight._soundscape_audio
+	if audio == null or audio.site_audio == null:
+		return null
+	var site := audio.site_audio
+	var anchors: PackedVector3Array = site._anchors.get("shore", PackedVector3Array())
+	if anchors.is_empty():
+		return null
+	audio.set_process(false)
+	site.reset()
+	listener.global_position = anchors[0]
+	listener.make_current()
+	flight.session.resume()
+	audio._process(0.0)
+	if site._voices.size() != 2 or site._voices[1].kind != "shore":
+		return null
+	var bed := site._voices[1]
+	# The stream loads asynchronously and the spatial player starts on a physics frame.
+	var deadline := Time.get_ticks_msec() + 5000
+	while not bed.path.is_empty() and Time.get_ticks_msec() < deadline:
+		await create_timer(0.01).timeout
+		audio._process(0.0)
+	await physics_frame
+	await physics_frame
+	return bed.player
 
 
 func _water_impact(session: Node) -> ImpactSnapshot.Snapshot:

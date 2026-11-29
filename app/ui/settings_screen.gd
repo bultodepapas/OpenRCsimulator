@@ -144,6 +144,7 @@ var _osd_profile_picker: OptionButton
 var _osd_screen_picker: OptionButton
 var _osd_units_picker: OptionButton
 var _vehicle_gimbal_picker: OptionButton
+var _fpv_section: FoldableContainer
 var _gimbal_mode_picker: OptionButton
 var _gimbal_sensitivity_picker: OptionButton
 var _gimbal_inversion_picker: OptionButton
@@ -550,45 +551,55 @@ func _build() -> void:
 	# CAM-17: camera preferences; presentation only, applied to a Home flight at once.
 	_camera_view_picker = _camera_picker("CameraView", "camera_view", CameraSettings.VIEWS)
 	_add_row(camera_page, "First view", _camera_view_picker)
+	_fpv_section = FoldableContainer.new()
+	_fpv_section.name = "OnboardCameraSettings"
+	_fpv_section.title = tr("FPV")
+	_localized_controls.append({control = _fpv_section, source = "FPV", property = "title"})
+	_fpv_section.focus_entered.connect(func() -> void: _reveal_focused_control.call_deferred())
+	camera_page.add_child(_fpv_section)
+	var fpv_rows := VBoxContainer.new()
+	fpv_rows.add_theme_constant_override("separation", 10)
+	_fpv_section.add_child(fpv_rows)
+	_fpv_section.fold()
 	_fpv_mount_picker = OptionButton.new()
 	_fpv_mount_picker.name = "FpvMount"
 	_fpv_mount_picker.item_selected.connect(_on_fpv_mount_selected)
-	_add_row(camera_page, "FPV camera position", _fpv_mount_picker)
+	_add_row(fpv_rows, "FPV camera position", _fpv_mount_picker)
 	_fpv_mount_picker.get_parent().hide()
 	_gimbal_mode_picker = _camera_picker("GimbalMode", "camera_gimbal_mode", CameraSettings.GIMBAL_MODES)
-	_add_row(camera_page, "Gimbal mode", _gimbal_mode_picker)
+	_add_row(fpv_rows, "Gimbal mode", _gimbal_mode_picker)
 	_vehicle_gimbal_picker = _camera_picker("VehicleGimbal", "camera_vehicle_gimbal_mode", CameraSettings.VEHICLE_GIMBAL_MODES)
-	_add_row(camera_page, "Car and quad gimbal", _vehicle_gimbal_picker)
+	_add_row(fpv_rows, "Car and quad gimbal", _vehicle_gimbal_picker)
 	_gimbal_sensitivity_picker = _camera_picker("GimbalSensitivity", "camera_gimbal_sensitivity", CameraSettings.SENSITIVITIES)
-	_add_row(camera_page, "Gimbal sensitivity", _gimbal_sensitivity_picker)
+	_add_row(fpv_rows, "Gimbal sensitivity", _gimbal_sensitivity_picker)
 	_gimbal_inversion_picker = _camera_picker("GimbalInversion", "camera_gimbal_inversion", CameraSettings.AXIS_INVERSION)
-	_add_row(camera_page, "Invert gimbal axes", _gimbal_inversion_picker)
+	_add_row(fpv_rows, "Invert gimbal axes", _gimbal_inversion_picker)
 	_gimbal_axis_mode_picker = _camera_picker("GimbalAxisMode", "camera_gimbal_axis_mode", CameraSettings.AXIS_MODES)
-	_add_row(camera_page, "Controller gimbal input", _gimbal_axis_mode_picker)
+	_add_row(fpv_rows, "Controller gimbal input", _gimbal_axis_mode_picker)
 	for joint: String in ["yaw", "pitch"]:
 		var picker := OptionButton.new()
 		picker.name = "GimbalAxis" + joint.capitalize()
 		_gimbal_axis_pickers[joint] = picker
 		picker.item_selected.connect(_gimbal_axis_selected.bind(joint, picker))
-		_add_row(camera_page, "Gimbal yaw axis" if joint == "yaw" else "Gimbal pitch axis", picker)
+		_add_row(fpv_rows, "Gimbal yaw axis" if joint == "yaw" else "Gimbal pitch axis", picker)
 	_glass_picker = _camera_picker("CockpitGlass", "camera_cockpit_glass", CameraSettings.GLASS_MODES)
-	_add_row(camera_page, "Cockpit glass", _glass_picker)
+	_add_row(fpv_rows, "Cockpit glass", _glass_picker)
 	_glass_strength_picker = _camera_picker("GlassStrength", "camera_glass_strength", CameraSettings.GLASS_STRENGTHS)
-	_add_row(camera_page, "Glass intensity", _glass_strength_picker)
+	_add_row(fpv_rows, "Glass intensity", _glass_strength_picker)
 	_onboard_fov_picker = _camera_picker("OnboardFov", "camera_onboard_hfov", CameraSettings.ONBOARD_FOVS)
-	_add_row(camera_page, "FPV horizontal FOV", _onboard_fov_picker)
+	_add_row(fpv_rows, "FPV horizontal FOV", _onboard_fov_picker)
 	_osd_profile_picker = _camera_picker("FpvOsdProfile", "camera_osd_profile", CameraSettings.OsdProfiles.PROFILES)
-	_add_row(camera_page, "FPV instruments", _osd_profile_picker)
+	_add_row(fpv_rows, "FPV instruments", _osd_profile_picker)
 	_osd_screen_picker = _camera_picker("FpvOsdScreen", "camera_osd_screen", range(1, CameraSettings.OsdProfiles.SCREEN_COUNT + 1))
-	_add_row(camera_page, "Instrument screen", _osd_screen_picker)
+	_add_row(fpv_rows, "Instrument screen", _osd_screen_picker)
 	_osd_units_picker = _camera_picker("FpvOsdUnits", "camera_osd_units", CameraSettings.OsdProfiles.UNIT_SYSTEMS)
-	_add_row(camera_page, "Instrument units", _osd_units_picker)
+	_add_row(fpv_rows, "Instrument units", _osd_units_picker)
 	_guides_toggle = _camera_toggle("FpvWorldGuides", "camera_world_guides", "Show the world horizon and the pilot or home position through the active lens.")
-	_add_row(camera_page, "Optical guides", _guides_toggle)
+	_add_row(fpv_rows, "Optical guides", _guides_toggle)
 	_layout_toggle = _button("Edit instrument layout", "", "EditFpvLayout")
 	_layout_toggle.toggle_mode = true
 	_layout_toggle.toggled.connect(func(_open: bool) -> void: _sync_fpv_editor())
-	camera_page.add_child(_layout_toggle)
+	fpv_rows.add_child(_layout_toggle)
 	_set_localized_tooltip(_camera_view_picker, "The pilot view stays the reference for learning to fly; chase and orbit are aids. Right-drag turns the orbit; the wheel or +/− zooms.")
 	_camera_fov_picker = _camera_picker("CameraFov", "camera_fov", CameraSettings.FOVS)
 	_add_row(camera_page, "Pilot field of view", _camera_fov_picker)
@@ -783,6 +794,7 @@ func _build() -> void:
 
 
 func open_camera_category() -> void:
+	_fpv_section.expand()
 	_show_category(CATEGORIES.find("Camera"))
 
 
