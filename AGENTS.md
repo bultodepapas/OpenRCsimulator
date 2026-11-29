@@ -80,4 +80,4 @@ Write short, precise English. Give each topic one authoritative home and link to
 
 Reuse suitable free tools, assets and data; preserve licenses, provenance and redistribution rights. Keep unnecessary images, raw logs and temporary outputs out of Git; follow the [evidence conventions](docs/DOCUMENTATION.md#evidence-and-link-checks).
 
-Use the owning track's step IDs and include verification evidence in commit messages. Record decisions in [DECISIONS](docs/DECISIONS.md) and reusable lessons under [LEARNINGS criteria](docs/LEARNINGS.md#keeping-this-useful). Keep changing status and dated results out of these instructions.
+Use the owning track's step IDs and include verification evidence in commit messages. Record decisions in the subject file linked from the [decisions index](docs/DECISIONS.md) and reusable lessons under [LEARNINGS criteria](docs/LEARNINGS.md#keeping-this-useful). Keep changing status and dated results out of these instructions.

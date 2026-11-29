@@ -42,7 +42,7 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | --- | --- |
 | Renderer, quality presets and hardware selection | [Visual quality](VISUAL-QUALITY-PLAN.md) · [Automatic settings](plans/automatic-graphics.md) · [Graphics debugging](tools/debugging-graphics.md) |
 | Upscaling and frame pacing | [Dynamic resolution](plans/dynamic-resolution.md) · [AMD FSR](plans/amd-fsr-completion.md) · [Apple MetalFX](plans/apple-metalfx.md) |
-| Add a landscape or import a Phoenix flying site | [Landscape registration, import and validation](LANDSCAPES.md) |
+| Add a landscape or import a Phoenix flying site | [Landscape registration and validation](LANDSCAPES.md) · [Phoenix scenery player guide](PHOENIX-SCENERY.md) |
 | Terrain, scenery and lighting | [Landscape integration](LANDSCAPE-PLAN.md) · [Scenery](SCENERY-PLAN.md) · [Field world](FIELD-WORLD-PLAN.md) · [Time of day](TIME-OF-DAY-PLAN.md) |
 | Aircraft lighting and smoke | [Lighting](AIRCRAFT-LIGHTING.md) · [Smoke profiles and behavior](SMOKE.md) |
 
@@ -52,9 +52,10 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | --- | --- |
 | Identify an aircraft and its authoring owner | [Aircraft overview](../README.md#aircraft) · [Airframe guides and source owners](TRACKS.md#aircraft-and-other-vehicles) |
 | Add an aircraft or repaint a model | [Aircraft contract](AIRCRAFT_CONTRACT.md#add-an-aircraft-using-supported-laws) · [Blender delivery](BLENDER-AIRCRAFT-DELIVERY.md) · [Skins tutorial](AIRCRAFT-SKINS.md) · [Asset licensing](AIRCRAFT-LICENSING.md) |
-| Edit an aircraft or import a source model | [Workshop](AIRCRAFT-WORKSHOP.md) · [Creator](plans/aircraft-creator.md) · [ClearView player guide](../site/clearview-import-en.md) · [Phoenix aircraft](plans/phoenix-aircraft-import.md) |
+| Edit an aircraft or import a source model | [Workshop](AIRCRAFT-WORKSHOP.md) · [Creator](plans/aircraft-creator.md) · [ClearView player guide](../site/clearview-import-en.md) · [Phoenix aircraft](plans/phoenix-aircraft-import.md) · [Flight Simulator import design](plans/flight-simulator-aircraft-import.md) |
 | Set up a radio or check stick response | [Radio setup](FIRST-LAUNCH.md#radio-setup) · [Controller diagnostics](TOOLS.md#radio-diagnostics) |
 | Fly companions, review statistics or investigate an incident | [Companions](AI-FLIGHT-COMPANIONS.md) · [Flight statistics](FLIGHT-STATISTICS.md) · [Crash and damage](CRASH-DAMAGE-PLAN.md) |
+| Change aircraft or field sounds | [Flight audio](AUDIO-PLAN.md) · [Recording provenance and licenses](audio-asset-sources.md) |
 | Work on another vehicle family | [Helicopters](HELICOPTER.md) · [FPV racing](plans/drone-racing.md) · [Trucks](../research/rc-monster-truck/README.md) · [RC airship](plans/rc-airship.md) |
 
 ## Records and project services
@@ -62,6 +63,7 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Need | Home |
 | --- | --- |
 | Find a study, script, data file or provenance record | [Studies and verification](research/README.md) · [Research scripts and datasets](../research/README.md) · [Source deliveries](../assets/source-deliveries/README.md) · [Documentation media credits](media/README.md) |
+| Review telemetry consent or data collection | [Consent, disclosure and controls](plans/telemetry/consent.md) · [Data contract](plans/telemetry/data-contract.md) |
 | Operate a project service or prepare a trailer | [Telemetry receiver](../services/telemetry/README.md) · [Project website](../site/README.md) · [Website analytics](plans/website-analytics.md) · [Trailer production](../tools/trailer/README.md) |
 
 ## Agent instruction files

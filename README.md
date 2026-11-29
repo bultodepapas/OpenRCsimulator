@@ -179,7 +179,7 @@ To bring in your own model, open **Workshop → Create aircraft… → Import**.
 
 **Club field** has the runway, flightline, vegetation, lake, buildings and night fixtures. **Green paradise** offers an open, flat grass surface without scenery obstacles or a lake. Select the landscape on Home; to change it after flying, return to Home first.
 
-For a Phoenix panorama, open **Home → Flight → Import scenery**. The calibrated revisions of Airfield, Aircraft Carrier X98, Frönäs, Farmland and Aero Club Dolores offer a runway trial in calm conditions. Other site revisions open as previews. [Scenery import guide](docs/LANDSCAPES.md#import-phoenix-scenery)
+For a Phoenix panorama, open **Home → Flight → Import scenery**. The calibrated revisions of Airfield, Aircraft Carrier X98, Frönäs, Farmland and Aero Club Dolores offer a runway trial in calm conditions. Other site revisions open as previews. [Scenery import guide](docs/PHOENIX-SCENERY.md)
 
 | Club field | Green paradise |
 | --- | --- |

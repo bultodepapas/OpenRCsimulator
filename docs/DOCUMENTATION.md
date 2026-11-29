@@ -9,7 +9,7 @@ Give each subject one home. Start at the [documentation map](README.md) and upda
 | How a player or contributor does one task | The relevant guide. Give the entry point, steps, expected result and limits. Check claims against current code, accepted data and configuration. |
 | Project priority, dependency or release gate | The [roadmap](../ROADMAP.md). Name the next action, the proof it needs and the work it blocks. |
 | Detailed implementation or qualification work | A focused task specification under its [track](TRACKS.md). Identify owner, step IDs, affected interfaces, open work and acceptance. Link back to the roadmap for priority. |
-| A consequential design choice | [Decisions](DECISIONS.md). Record the selected alternative, the reason and the evidence or constraint that could justify revisiting it. |
+| A consequential design choice | Open the owning subject from the [decisions index](DECISIONS.md). Record the selected alternative, the reason and the evidence or constraint that could justify revisiting it. |
 | A repeatable lesson from an investigation | [Learnings](LEARNINGS.md#keeping-this-useful). Describe the symptom, cause and check that can catch it again. |
 | A result for a particular build, host or aircraft | A dated [research record](research/README.md). Link the source identity, test inputs, method, result, limits and reproducer. Research scripts and datasets belong under [root research](../research/README.md). |
 | Contents of a distributed package | Its [tagged release notes](releases/). Keep the published description tied to that package. |
@@ -27,7 +27,7 @@ Use relative links to committed paths. Commit new evidence with the link to it. 
 
 Keep a compact summary, the inputs required to reproduce it and appropriate primary evidence. Use JPEG at about quality 85 for ordinary views and lossless PNG for pixel-level comparisons, masks or measured color. Record rights and provenance. For large redistributable inputs, prefer a hash and acquisition recipe. The [large-file check](../tools/repo/check_large_files.py) checks tracked files against the project's 50 MiB allowance list and GitHub's 100 MiB limit.
 
-Verify links and anchors from a fresh checkout, instruction imports, source commands and `git diff --check`. Software correctness, physical measurements, pilot acceptance and performance on a particular device each require their own evidence.
+Verify relative and reference-style links, heading anchors and explicit instruction imports against a fresh checkout. Check command paths and arguments against their scripts or help, runtime/evidence consumers and `git diff --check`. A document used as capture provenance changes that capture's input identity; preserve historical receipts under their recorded source instead of rewriting hashes. Software correctness, physical measurements, pilot acceptance and performance on a particular device each require their own evidence.
 
 ## Agent instruction files
 

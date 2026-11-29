@@ -16,7 +16,7 @@ For handling feedback, describe the maneuver, speed if known, stick input, expec
 4. Record any new reusable lesson using [LEARNINGS.md's criteria](docs/LEARNINGS.md#keeping-this-useful), and include the applicable plan step and proof in the commit or pull request: test, capture, trace or measurement.
 5. In a commit or pull request, explain the problem, resulting behavior and validation. State any pending manual checks, especially real-radio, GPU or native-platform testing. Resolve a failed CI gate before considering software verification of a direct `main` change complete.
 
-Documentation-only changes need content, local-link/anchor and explicit import checks, plus `git diff --check`; they do not require rerunning the flight simulation locally. Check inbound references before removing paths or headings. Required hosted CI remains governed by the [verification scope](docs/tools/shared.md#verification-scope).
+For documentation-only changes, check content, local links and anchors, explicit instruction imports and `git diff --check`. If a runtime tool or evidence manifest consumes the document, check that dependency too. Check inbound references before removing paths or headings. Required hosted CI remains governed by the [verification scope](docs/tools/shared.md#verification-scope).
 
 ## Preserve the simulation contract
 
