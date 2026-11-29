@@ -2,6 +2,7 @@
 extends Node
 
 const Soundscape = preload("res://audio/soundscape.gd")
+const FieldSiteAudio = preload("res://audio/field_audio_scene.gd")
 const SoundscapeModel = preload("res://audio/soundscape_model.gd")
 const Frames = preload("res://render/frames.gd")
 const Atmosphere = preload("res://render/atmosphere.gd")
@@ -21,6 +22,7 @@ const GlowAudioState = preload("res://audio/glow_audio_state.gd")
 const TIMBER_ID := "turbo-lumber-evolution"
 var flight: Node3D
 var soundscape: Soundscape
+var site_audio: FieldSiteAudio
 var ground_audio: GroundAudio
 var mechanical_audio: Node3D
 var _mechanical_channels: Array[Dictionary] = []
@@ -47,7 +49,7 @@ func configure(scene: Node3D) -> void:
 	_disconnect_mechanical_observer()
 	# Reconfiguration replaces a rig, rather than leaving duplicate bus/player
 	# owners and accepted-tick connections attached to the previous session.
-	for previous: Node in [mechanical_audio, ground_audio, soundscape]:
+	for previous: Node in [mechanical_audio, ground_audio, site_audio, soundscape]:
 		if is_instance_valid(previous): previous.free()
 	mechanical_audio = null
 	ground_audio = null
@@ -55,6 +57,7 @@ func configure(scene: Node3D) -> void:
 	flight = scene
 	_last_tick = -1
 	_windsock = null
+	site_audio = null
 	process_priority = 100
 	soundscape = Soundscape.new()
 	add_child(soundscape)
@@ -82,8 +85,12 @@ func configure(scene: Node3D) -> void:
 	var field_node: Node3D = flight.get("_field_node") as Node3D
 	if field_node != null:
 		var cues: Array = field_node.get_meta("wind_cues", [])
-		if not cues.is_empty():
-			_windsock = weakref(cues[0])
+		for cue: Node3D in cues:
+			if cue.get_meta("wind_cue_kind", "") != "flag" and _windsock == null:
+				_windsock = weakref(cue)
+		site_audio = FieldSiteAudio.new()
+		add_child(site_audio)
+		site_audio.bind_field(field_node, soundscape, audio_seed)
 	_connect_mechanical_observer()
 	silence_legacy_ambience(flight)
 
@@ -392,6 +399,8 @@ func snapshot() -> Dictionary:
 		jet_velocity = jet_velocity, jet_velocity_max = jet_velocity_max, exhaust_direction = exhaust,
 		glow = glow_state,
 	}
+	if is_instance_valid(site_audio):
+		site_audio.observe(result, flight._camera, flight._lighting, flight.get("lighting_config"))
 	var sock: Node3D = _windsock.get_ref() as Node3D if _windsock != null else null
 	if is_instance_valid(sock):
 		var cloth: Node3D = sock.get_node_or_null("Fabric") as Node3D
@@ -456,6 +465,7 @@ static func propeller_blade_count(aircraft_id: String) -> int:
 
 func _on_resetting() -> void:
 	_last_tick = -1
+	if is_instance_valid(site_audio): site_audio.reset()
 	if soundscape != null: soundscape.reset_observer()
 	if ground_audio != null:
 		ground_audio.reset()
@@ -548,6 +558,8 @@ func _process(delta: float) -> void:
 	_last_tick = tick
 	var sound_snapshot: Dictionary = snapshot()
 	soundscape.update_sound(sound_snapshot, delta)
+	if is_instance_valid(site_audio):
+		site_audio.present(sound_snapshot, flight.get("_env") as Environment, soundscape.gain)
 	var paused: bool = bool(sound_snapshot.get("paused", false))
 	var ground_contacts: Array[Dictionary] = []
 	if not paused and not _accepted_ground_mode:

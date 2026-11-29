@@ -56,9 +56,10 @@ class RetentionTests(unittest.TestCase):
                                                       state, OLD))
         self.db.commit()
 
-    def attempt(self, attempt, job, state="FINISHED", outcome="TEST_FAILED", claimed=False, age=OLD):
+    def attempt(self, attempt, job, state="FINISHED", outcome="TEST_FAILED", claimed=False, age=OLD, finished=None):
+        data = {"outcome": outcome, **({"finished": finished} if finished is not None else {})}
         self.db.execute("INSERT INTO attempts(id, job, generation, state, data) VALUES (?,?,?,?,?)",
-                        (attempt, job, 1, state, json.dumps({"outcome": outcome})))
+                        (attempt, job, 1, state, json.dumps(data)))
         if claimed:
             self.db.execute("INSERT INTO claims(resource, attempt, amount) VALUES ('cpu', ?, 1)", (attempt,))
         self.db.commit()
@@ -82,6 +83,8 @@ class RetentionTests(unittest.TestCase):
         self.job("J4", state="RUNNING"); self.attempt("A-unknown", "J4", state="UNKNOWN", outcome=None)
         self.job("J5"); self.attempt("A-young", "J5", age=time.time())
         self.job("J6", preset="debug-session"); self.attempt("A-dbg", "J6", outcome="CANCELED")
+        # TQ-07-R1.4 review: copied long ago, but failed a minute ago; the floor counts from the finish.
+        self.job("J7"); self.attempt("A-longrun", "J7", finished=time.time() - 60)
         report = self.plan()
         self.assertEqual(self.kinds(report, "candidates"),
                          {("attempt-source", "A-fail"), ("attempt-source", "A-dbg")})
@@ -90,6 +93,7 @@ class RetentionTests(unittest.TestCase):
         self.assertIn("claim", held["A-claim"])
         self.assertIn("UNKNOWN", held["A-unknown"])
         self.assertIn("younger", held["A-young"])
+        self.assertIn("younger", held["A-longrun"])
 
     def test_snapshots_are_held_by_live_references(self):
         live = _tree(self.queue / "snapshots" / "live"); _age(live)
@@ -101,6 +105,30 @@ class RetentionTests(unittest.TestCase):
         self.assertIn(("local-snapshot", "free"), self.kinds(report, "candidates"))
         self.assertIn(("local-snapshot", "live"), self.kinds(report, "holds"))
         self.assertIn(("local-snapshot", "pending"), self.kinds(report, "holds"))
+
+    def test_a_stale_request_no_longer_pins_its_snapshot_but_a_live_receipt_still_does(self):
+        # TQ-07-G4: 28 November, 60 snapshots (38.8 GB) on C: were pinned by MCP
+        # requests idle for 5-13 days that the watchdog will never resume.
+        snaps = {name: _tree(self.pool / "snapshots" / name) for name in ("stale", "fresh", "dispatched")}
+        for path in snaps.values():
+            _age(path)
+        for name in ("stale", "fresh", "dispatched"):
+            directory = self.pool / "mcp" / name
+            _write(directory / "manifest.json", {"snapshot": str(snaps[name]), "jobs": []})
+            _write(directory / "batch.json", {"result": "INCOMPLETE", "jobs": []})
+            _write(directory / "supervisor.json", {"state": "NEEDS_OPERATOR"})
+            if name != "fresh":
+                for item in directory.iterdir():
+                    _age(item, time.time() - 5 * 24 * 3600)
+        _write(self.pool / "jobs" / "live.json", {"state": "SUBMITTED", "snapshot": str(snaps["dispatched"]),
+                                                   "last_status": {"state": "RUNNING"}})
+        report = self.plan(stale_request_hours=72)
+        self.assertIn(("pool-snapshot", "stale"), self.kinds(report, "candidates"))
+        self.assertIn(("pool-snapshot", "fresh"), self.kinds(report, "holds"))
+        self.assertIn(("pool-snapshot", "dispatched"), self.kinds(report, "holds"))  # its receipt still pins it
+        self.assertEqual(report["stale_requests"], 2)
+        # Without the threshold (the library default) every unfinished request still pins.
+        self.assertIn(("pool-snapshot", "stale"), self.kinds(self.plan(), "holds"))
 
     def test_pool_inputs_follow_receipts_batches_and_mcp_requests(self):
         snaps = {name: _tree(self.pool / "snapshots" / name) for name in ("done", "running", "batch", "mcp", "orphan")}

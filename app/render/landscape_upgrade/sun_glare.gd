@@ -171,14 +171,17 @@ func _process(_delta: float) -> void:
 	# LU-04: the visible solar disc and the glare share cloud attenuation and apparent position.
 	if not sky.get_shader_parameter("disc_cloud_occlusion"):
 		sky.set_shader_parameter("disc_cloud_occlusion", true)
-	var src := source(sky, Atmosphere.shadow_compensation(), maxf(environment.tonemap_exposure, 1e-6))
+	var exposure := maxf(environment.tonemap_exposure, 1e-6)
+	var src := source(sky, Atmosphere.shadow_compensation(), exposure)
 	var dir: Vector3 = src.dir
+	var radius := float(src.radius)
+	var kappa := float(src.kappa)
 	var clouds := _clouds(sky, dir)
 	var optics := str(camera.get_meta(OPTICS_META, "eye"))
 	var lens := optics == "lens"
 	var perspective := camera.projection == Camera3D.PROJECTION_PERSPECTIVE
 	var eye := perspective and not lens
-	var prior := _skyline_prior(camera, dir, float(src.radius), eye)
+	var prior := _skyline_prior(camera, dir, radius, eye)
 	var sun_view := camera.global_transform.basis.orthonormalized().inverse() * dir
 	var worn: Dictionary = SunOptics.eyewear_factors(eyewear, sun_view) if eye else {veil = 1.0, dose = 1.0}
 	var strength := intensity * float(src.e_over_b) * clouds * float(worn.veil)
@@ -187,7 +190,9 @@ func _process(_delta: float) -> void:
 	var veil := perspective and strength > 0.0 and dir.y > -0.02 and veil_reaches_view(camera, dir)
 	visible = veil
 	_secondary.visible = veil and lens
-	_after_layer.visible = eye and _show_afterimage(camera, sun_view, dose)
+	# F5b: a rested eye (no cells) hides the layer: _show_afterimage would return false (every cell's alpha is 0), and
+	# the uniforms it writes are not drawn while hidden. A frame with cells writes them before the layer shows again.
+	_after_layer.visible = eye and not (_afterimage.patches as Array).is_empty() and _show_afterimage(camera, sun_view, dose)
 	var background := float(src.e_over_b) * clouds
 	var coeff := SunOptics.aureole_background_coeff(rad_to_deg(asin(clampf(dir.y, -1.0, 1.0))), Atmosphere.aureole_aerosol_factor())
 	set_meta("strength", strength * prior)
@@ -196,21 +201,34 @@ func _process(_delta: float) -> void:
 	set_meta("afterimage", SunOptics.afterimage_dose(_afterimage))
 	set_meta("optics", optics)
 	set_meta("aureole_coeff", coeff)
-	set_meta("kappa", float(src.kappa))
+	set_meta("kappa", kappa)
 	set_meta("solar_uv", Vector2(-1.0, -1.0))
 	if not veil:
 		return
-	var values := {source_dir = dir, source_radius = float(src.radius), source_lin = src.get("veil_lin", src.disc_lin),
-		source_scale = strength, background_scale = background, horizon_prior = prior, far_distance = camera.far,
-		aureole_coeff = coeff, exposure = maxf(environment.tonemap_exposure, 1e-6), optics = 1 if lens else 0,
-		kappa = float(src.kappa)}
-	for key: String in values:
-		_material.set_shader_parameter(key, values[key])
-		if lens:
-			_secondary_material.set_shader_parameter(key, values[key])
+	# F5b: the former per-frame values Dictionary, written directly in its key order (each material independently).
+	var source_lin: Variant = src.get("veil_lin", src.disc_lin)
+	_write_veil(_material, dir, radius, source_lin, strength, background, prior, camera.far, coeff, exposure, lens, kappa)
+	if lens:
+		_write_veil(_secondary_material, dir, radius, source_lin, strength, background, prior, camera.far, coeff, exposure,
+			lens, kappa)
 	var size := get_viewport().get_visible_rect().size
 	if size.x > 0.0 and size.y > 0.0 and not camera.is_position_behind(camera.global_position + dir * 1000.0):
 		set_meta("solar_uv", camera.unproject_position(camera.global_position + dir * 1000.0) / size)
+
+
+static func _write_veil(material: ShaderMaterial, dir: Vector3, radius: float, source_lin: Variant, strength: float,
+		background: float, prior: float, far: float, coeff: float, exposure: float, lens: bool, kappa: float) -> void:
+	material.set_shader_parameter(&"source_dir", dir)
+	material.set_shader_parameter(&"source_radius", radius)
+	material.set_shader_parameter(&"source_lin", source_lin)
+	material.set_shader_parameter(&"source_scale", strength)
+	material.set_shader_parameter(&"background_scale", background)
+	material.set_shader_parameter(&"horizon_prior", prior)
+	material.set_shader_parameter(&"far_distance", far)
+	material.set_shader_parameter(&"aureole_coeff", coeff)
+	material.set_shader_parameter(&"exposure", exposure)
+	material.set_shader_parameter(&"optics", 1 if lens else 0)
+	material.set_shader_parameter(&"kappa", kappa)
 
 
 ## The disc's visibility where the depth buffer cannot tell (off screen) and for the bleaching dose. In an eye view: the
@@ -312,7 +330,13 @@ func _advance_afterimage(sun_view: Vector3, e: float) -> void:
 		_afterimage = SunOptics.afterimage_rest()
 		return
 	var gaze := acos(clampf(-sun_view.z, -1.0, 1.0))
-	_afterimage = SunOptics.afterimage_step(_afterimage, dt, e * SunOptics.field_weight(gaze), sun_view)
+	var weighted := e * SunOptics.field_weight(gaze)
+	# F5b: with no cells, afterimage_step returns {patches = []} unless the image exposes the eye (its own `exposing`
+	# test, repeated here), so a rested, unexposed eye keeps an equal state; an exposing step adds a cell and runs.
+	if (_afterimage.patches as Array).is_empty() and not (is_finite(weighted) and weighted > 0.0 \
+			and sun_view.is_finite() and sun_view.length_squared() > 0.0):
+		return
+	_afterimage = SunOptics.afterimage_step(_afterimage, dt, weighted, sun_view)
 
 
 ## Starts the eye rested (a restarted flight, a camera cut that should not carry the patch).

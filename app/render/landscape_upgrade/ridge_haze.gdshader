@@ -42,10 +42,10 @@ void fragment() {
 	vec3 stone = texture(rocks, rock_uv).rgb;
 	float grass_value = dot(grass, vec3(0.299, 0.587, 0.114));
 	float stone_value = dot(stone, vec3(0.299, 0.587, 0.114));
-	vec3 meadow = mix(vec3(0.17, 0.24, 0.095), vec3(0.245, 0.255, 0.14), biome.b);
-	vec3 vegetation = mix(meadow, vec3(0.065, 0.145, 0.065), biome.g * 0.8);
+	vec3 meadow = mix(vec3(0.17, 0.24, 0.095), vec3(0.29, 0.275, 0.15), biome.b);
+	vec3 vegetation = mix(meadow, vec3(0.065, 0.13, 0.075), biome.g * 0.8);
 	vegetation *= clamp(grass_value * 3.0, 0.55, 1.45);
-	vec3 outcrop = vec3(0.205, 0.20, 0.18) * clamp(stone_value * 2.6, 0.6, 1.4);
+	vec3 outcrop = vec3(0.24, 0.225, 0.20) * clamp(stone_value * 2.6, 0.6, 1.4);
 	float rock_cover = smoothstep(0.18, 0.8, biome.r + (stone_value - 0.3) * 0.3);
 	ALBEDO = mix(vegetation, outcrop, rock_cover) * detail.a;
 #if CURRENT_RENDERER != RENDERER_COMPATIBILITY

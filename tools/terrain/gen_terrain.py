@@ -45,6 +45,15 @@ CORRIDOR_CENTERS = (360, 1080)  # 90° east and 270° west, north-clockwise.
 CORRIDOR_CORE_HALF_WIDTH = 80  # 20° at four samples per degree.
 CORRIDOR_FEATHER = 60  # a further 15° with integer smoothstep.
 
+# [bearing and half-width in quarter-degrees, crest and back slope end in mm, added height in q].
+# Place the low, irregular shoulders beside the north view and across the south meadow.
+# All rises start beyond the flat central disk and share the existing horizon grid.
+FOOTHILLS = (
+    (321 * 4, 12 * 4, 1_875_000, 2_062_500, 33 * HEIGHT_SCALE),
+    (35 * 4, 6 * 4, 1_687_500, 1_950_000, 30 * HEIGHT_SCALE),
+    (183 * 4, 14 * 4, 1_875_000, 2_437_500, 34 * HEIGHT_SCALE),
+)
+
 
 def lowbias32(value: int) -> int:
     """lowbias32 by skeeto/hash-prospector; hash constants are Unlicense."""
@@ -130,6 +139,24 @@ def rounded_signed_product(value: int, factor_q: int) -> int:
     return (product + Q // 2) // Q
 
 
+def foothill_height_q(azimuth_index: int, radius_mm: int) -> int:
+    """Blend the low shoulders into the first rings of the visual horizon."""
+    height = 0
+    for bearing, width, crest, end, amplitude in FOOTHILLS:
+        if not RADIAL_START_MM < radius_mm < end:
+            continue
+        distance = min((azimuth_index - bearing) % AZIMUTH_SAMPLES,
+                       (bearing - azimuth_index) % AZIMUTH_SAMPLES)
+        if distance >= width:
+            continue
+        across = smoothstep_q(Q - distance * Q // width)
+        uphill = (radius_mm - RADIAL_START_MM) * Q // (crest - RADIAL_START_MM)
+        downhill = (end - radius_mm) * Q // (end - crest)
+        along = smoothstep_q(min(uphill, downhill))
+        height += rounded_signed_product(rounded_signed_product(amplitude, along), across)
+    return height
+
+
 def height_q(azimuth_index: int, radius_mm: int) -> int:
     """Height in 1/256 m; all calculations are integers."""
     if radius_mm == RADIAL_START_MM or radius_mm == 6_000_000:
@@ -152,6 +179,7 @@ def height_q(azimuth_index: int, radius_mm: int) -> int:
 
     relief_q = max(0, min(120 * HEIGHT_SCALE, relief_q))
     relief_q = rounded_signed_product(relief_q, radial_mask_q(radius_mm))
+    relief_q += foothill_height_q(azimuth_index, radius_mm)
     return max(0, rounded_signed_product(relief_q, corridor_mask_q(azimuth_index)))
 
 
@@ -236,6 +264,11 @@ def build_profile() -> dict[str, object]:
                 ],
                 "radial_fade_in_mm": [RADIAL_START_MM, RADIAL_INNER_FULL_MM],
                 "radial_fade_out_mm": [RADIAL_OUTER_FADE_START_MM, RADIAL_END_MM],
+                "foothills": [
+                    {"bearing_deg": bearing / 4, "half_width_deg": width / 4,
+                     "crest_radius_mm": crest, "end_radius_mm": end, "amplitude_q": amplitude}
+                    for bearing, width, crest, end, amplitude in FOOTHILLS
+                ],
                 "corridors": {
                     "axis": "azimuth_deg_from_north_clockwise",
                     "centers_deg": [90, 270],

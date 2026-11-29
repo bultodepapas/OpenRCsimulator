@@ -95,6 +95,8 @@ class _BuildContext:
 	func _init(field_input: Dictionary, lighting_input: Dictionary, extra_input: Array,
 			rc_track_input: Dictionary = {}) -> void:
 		var started := Time.get_ticks_usec()
+		# The ground, scenery gravel and lake bank materials below read the ground global.
+		FieldDetailPreferences.ensure_ground_global()
 		field = field_input.duplicate(true)
 		lighting = lighting_input.duplicate(true)
 		extra_grass_exclusions = extra_input.duplicate(true)
@@ -516,6 +518,7 @@ static func _observe_wind(field_node: Node3D, time_s: float, wind_ned: Array,
 		var local := _cue_wind(cue, time_s, wind_ned, sampler, samples)
 		if local.is_empty():
 			continue
+		cue.set_meta("field_audio_wind_mps", Vector2(float(local[0]), float(local[1])).length())
 		if is_flag:
 			if reset: cue.reset_wind(time_s, local)
 			else: cue.advance_wind(time_s, local)

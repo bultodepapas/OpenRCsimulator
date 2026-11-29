@@ -9,6 +9,11 @@ const MAX_EVENTS_PER_EMITTER := 32
 const MAX_INPUT_CHANGES := 25
 
 var entries: Array[Dictionary] = []
+## SM-26: each entry's constants for the 240 Hz loop (parsed colours, tick lengths), parallel to `entries`.
+var _plans: Array[Dictionary] = []
+## SM-26: a hold entry without palette timing skips the ticks on which no input changes; false evaluates every tick
+## (the parity test's reference).
+var skip_steady_ticks := true
 var _runtime: Dictionary = {}
 var _fault := ""
 var _last_tick := -1
@@ -16,6 +21,7 @@ var _last_tick := -1
 
 func configure(profile_entries: Array[Dictionary], slot_info: Dictionary) -> bool:
 	entries.clear()
+	_plans.clear()
 	_runtime.clear()
 	_fault = ""
 	_last_tick = -1
@@ -40,6 +46,7 @@ func configure(profile_entries: Array[Dictionary], slot_info: Dictionary) -> boo
 				return false
 			runtime_entry["source_kind"] = str(registration.source_kind)
 		entries.append(runtime_entry)
+		_plans.append(_plan(runtime_entry))
 		_runtime[slot] = {
 			"signal_level": 0.0,
 			"source_kind": "",
@@ -109,7 +116,10 @@ func advance(start_tick: int, end_tick: int, request: Variant, source_sample: Va
 	var next_runtime: Dictionary = _runtime.duplicate(true)
 	var all_events: Dictionary = {}
 	var event_log: Array[Dictionary] = []
-	for entry: Dictionary in entries:
+	for entry_index: int in entries.size():
+		var entry: Dictionary = entries[entry_index]
+		var plan: Dictionary = _plans[entry_index]
+		var steady: bool = skip_steady_ticks and bool(plan.steady)
 		var slot := str(entry.slot)
 		var current: Dictionary = next_runtime[slot]
 		var changes_result := _input_changes(entry, start_tick, end_tick, request, source_sample, current)
@@ -128,6 +138,7 @@ func advance(start_tick: int, end_tick: int, request: Variant, source_sample: Va
 		var per_slot: Array[Dictionary] = []
 		var input_index := 0
 		for tick in range(start_tick, end_tick + 1):
+			var input_changed := false
 			while input_index < changes.size() and int(changes[input_index].tick) == tick:
 				var change: Dictionary = changes[input_index]
 				current.signal_level = float(change.level)
@@ -136,7 +147,12 @@ func advance(start_tick: int, end_tick: int, request: Variant, source_sample: Va
 					current.source_running = bool(change.running)
 				current.wash_mps = change.get("wash_mps", Vector3.ZERO)
 				input_index += 1
-			var output := _evaluate(entry, current, tick)
+				input_changed = true
+			# A steady entry's evaluation depends only on its inputs: with none changed it returns the previous output
+			# and rewrites the same state, so the tick emits nothing and is skipped.
+			if steady and tick > start_tick and not input_changed:
+				continue
+			var output := _evaluate(entry, plan, current, tick)
 			var color: Color = output.color
 			var level := float(output.level)
 			var palette_segment := int(output.get("palette_segment", -1))
@@ -247,23 +263,54 @@ func _read_changes(entry: Dictionary, start_tick: int, end_tick: int, raw: Varia
 	return {"ok": true, "changes": [{"tick": start_tick, "level": scalar_level, "kind": "", "running": false, "wash_mps": Vector3.ZERO}]}
 
 
-func _evaluate(entry: Dictionary, state: Dictionary, tick: int) -> Dictionary:
+## SM-26: the entry's loop constants, read where _evaluate and _color_record read the entry: colours parsed once,
+## tick lengths converted once. Fields an entry's mode does not use are not read, as before.
+func _plan(entry: Dictionary) -> Dictionary:
+	var palette: Array = entry.get("palette", [])
+	var colors: Array[Color] = []
+	for value: Variant in palette:
+		colors.append(_parse_color(str(value)))
+	var mode := str(entry.mode)
+	var timed := colors.size() >= 2 and float(entry.step_s) > 0.0
+	var plan := {
+		"source": str(entry.kind) == "source",
+		"source_kind": str(entry.get("source_kind", "")),
+		"enabled": bool(entry.get("enabled", false)),
+		"gated": str(entry.get("activation_policy", "")) == "source_and_request",
+		"mode": mode,
+		"base": colors[0] if not colors.is_empty() else _parse_color(str(entry.color)),
+		"colors": colors,
+		"timed": timed,
+		"smooth": str(entry.get("palette_mode", "step")) == "smooth",
+		"step_ticks": _seconds_to_ticks(float(entry.step_s)) if timed else 0,
+		"phase_ticks": roundi(float(entry.get("phase_offset_s", 0.0)) * TICKS_PER_SECOND) if timed else 0,
+		"steady": mode == "hold" and not timed,
+	}
+	if mode == "burst":
+		plan.burst_ticks = _seconds_to_ticks(float(entry.burst_s))
+	elif mode == "pulse":
+		var period_ticks := _seconds_to_ticks(float(entry.pulse_period_s))
+		plan.period_ticks = period_ticks
+		plan.duty_ticks = clampi(roundi(period_ticks * float(entry.pulse_duty)), 1, period_ticks)
+	return plan
+
+
+func _evaluate(_entry: Dictionary, plan: Dictionary, state: Dictionary, tick: int) -> Dictionary:
 	var signal_level := float(state.signal_level)
-	if str(entry.kind) == "source":
-		var expected_kind := str(entry.get("source_kind", ""))
-		if not bool(state.source_running) or str(state.source_kind) != expected_kind:
+	if plan.source:
+		if not bool(state.source_running) or str(state.source_kind) != plan.source_kind:
 			signal_level = 0.0
-	if not bool(entry.get("enabled", false)):
+	if not plan.enabled:
 		signal_level = 0.0
 	var previous := float(state._previous_signal_level) if state.has("_previous_signal_level") else 0.0
+	var mode: String = plan.mode
 	if previous <= 0.0 and signal_level > 0.0:
 		state.activation_tick = tick
-		if str(entry.mode) == "burst":
-			state.burst_until = tick + _seconds_to_ticks(float(entry.burst_s))
+		if mode == "burst":
+			state.burst_until = tick + int(plan.burst_ticks)
 			state.burst_level = signal_level
-	if signal_level <= 0.0 and (str(entry.kind) == "source" or str(entry.get("activation_policy", "")) == "source_and_request"):
+	if signal_level <= 0.0 and (plan.source or plan.gated):
 		state.burst_until = -1
-	var mode := str(entry.mode)
 	var level := 0.0
 	match mode:
 		"hold":
@@ -272,30 +319,29 @@ func _evaluate(entry: Dictionary, state: Dictionary, tick: int) -> Dictionary:
 			level = float(state.burst_level) if tick < int(state.burst_until) else 0.0
 		"pulse":
 			if signal_level > 0.0 and int(state.activation_tick) >= 0:
-				var period_ticks := _seconds_to_ticks(float(entry.pulse_period_s))
-				var duty_ticks := clampi(roundi(period_ticks * float(entry.pulse_duty)), 1, period_ticks)
+				var period_ticks: int = plan.period_ticks
 				var phase := posmod(tick - int(state.activation_tick), period_ticks)
-				if phase < duty_ticks:
+				if phase < int(plan.duty_ticks):
 					level = signal_level
 	state._previous_signal_level = signal_level
-	var color_record := _color_record(entry, tick, int(state.activation_tick))
+	var color_record := _color_record(plan, tick, int(state.activation_tick))
 	color_record["level"] = level
 	return color_record
 
 
-func _color_record(entry: Dictionary, tick: int, activation_tick: int) -> Dictionary:
-	var palette: Array = entry.get("palette", [])
-	var base := _parse_color(str(entry.color)) if palette.is_empty() else _parse_color(str(palette[0]))
-	if palette.size() < 2 or float(entry.step_s) <= 0.0 or activation_tick < 0:
+func _color_record(plan: Dictionary, tick: int, activation_tick: int) -> Dictionary:
+	var base: Color = plan.base
+	if not plan.timed or activation_tick < 0:
 		return {"color": base, "next_color": base, "transition_s": 0.0, "palette_segment": -1}
-	var step_ticks := _seconds_to_ticks(float(entry.step_s))
-	var elapsed := maxi(0, tick - activation_tick) + roundi(float(entry.get("phase_offset_s", 0.0)) * TICKS_PER_SECOND)
+	var colors: Array[Color] = plan.colors
+	var step_ticks: int = plan.step_ticks
+	var elapsed := maxi(0, tick - activation_tick) + int(plan.phase_ticks)
 	var segment := floori(float(elapsed) / step_ticks)
-	var index := posmod(segment, palette.size())
-	var color := _parse_color(str(palette[index]))
-	if str(entry.get("palette_mode", "step")) != "smooth":
+	var index := posmod(segment, colors.size())
+	var color := colors[index]
+	if not plan.smooth:
 		return {"color": color, "next_color": color, "transition_s": 0.0, "palette_segment": segment}
-	var next := _parse_color(str(palette[(index + 1) % palette.size()]))
+	var next := colors[(index + 1) % colors.size()]
 	var remainder := posmod(elapsed, step_ticks)
 	# Particle COLOR is consumed by the stock material as sRGB vertex color.
 	# Interpolate in linear RGB, then convert once at the renderer boundary.

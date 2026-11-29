@@ -237,6 +237,10 @@ class WorkerFixture(unittest.TestCase):
         manifest = snapshots.capture(self.repo, self.snapshot, scope=("app", "tools"))
         for relative, attributes in expected.items():
             self.assertEqual(manifest["files"][relative]["windows_attributes"], attributes)
+        # Inspect the materialized copy after the run: keep it (TQ-07-R1.4 drops it at finish).
+        keep = mock.patch.object(self.worker, "_source_reclaimable", return_value=False)
+        keep.start()
+        self.addCleanup(keep.stop)
         result = self._finish(self._submit("metadata")['job'])
         self.assertEqual(result["outcome"], "PASSED", result)
         self.assertEqual(result["cleanup"], "CONFIRMED", result)
@@ -382,6 +386,47 @@ class WorkerFixture(unittest.TestCase):
         self.assertEqual(finished.get("outcome"), "CANCELED", finished)
         self.assertEqual(finished.get("cleanup"), "CONFIRMED", finished)
         self.assertEqual(finished["canceled"], 1)
+        # TQ-07-R1.4: a canceled session's 3 GB copy goes at once; its record stays.
+        directory = self._directory(running["job"])
+        self.assertFalse((directory / "source").exists())
+        self.assertTrue(directory.is_dir())
+
+    def test_source_reclaim_rule(self):
+        # TQ-07-R1.4: which finished attempts lose their writable source copy at once.
+        rule = self.worker._source_reclaimable
+        done = {"cleanup": "CONFIRMED", "evidence": "COMPLETE"}
+        self.assertTrue(rule("debug-session", {**done, "outcome": "CANCELED"}))
+        self.assertTrue(rule("debug-session", {**done, "outcome": "INFRA_FAILED"}))
+        self.assertTrue(rule("checked", {**done, "outcome": "PASSED"}))
+        self.assertTrue(rule("checked", {**done, "outcome": "CANCELED"}))
+        self.assertFalse(rule("checked", {**done, "outcome": "PASSED", "evidence": "INCOMPLETE"}))
+        self.assertFalse(rule("checked", {**done, "outcome": "TEST_FAILED"}))  # kept for diagnosis
+        self.assertFalse(rule("checked", {**done, "outcome": "INFRA_FAILED"}))
+        self.assertFalse(rule("debug-session", {**done, "outcome": "UNKNOWN"}))
+        self.assertFalse(rule("debug-session", {"cleanup": "UNCONFIRMED", "outcome": "CANCELED"}))
+        self.assertFalse(rule("godtest", {**done, "outcome": "PASSED"}))  # may keep evidence in source
+        # Review finding: only a durable terminal record releases the copy.
+        source = self.base / "reclaim-probe" / "source"
+        source.mkdir(parents=True)
+        with self.worker._journal_lock:
+            self.worker._pending_journal["A-pending"] = ("J", "FINISHED", {})
+        try:
+            self.worker._reclaim_finished_source("debug-session", "A-pending", {**done, "outcome": "CANCELED"},
+                                                 source.parent)
+            self.assertTrue(source.is_dir())
+        finally:
+            with self.worker._journal_lock:
+                self.worker._pending_journal.pop("A-pending", None)
+        self.worker._unresolved_attempts.add("A-fenced")
+        try:
+            self.worker._reclaim_finished_source("debug-session", "A-fenced", {**done, "outcome": "CANCELED"},
+                                                 source.parent)
+            self.assertTrue(source.is_dir())
+        finally:
+            self.worker._unresolved_attempts.discard("A-fenced")
+        self.worker._reclaim_finished_source("debug-session", "A-durable", {**done, "outcome": "CANCELED"},
+                                             source.parent)
+        self.assertFalse(source.exists())
 
     def test_checked_submit_uses_the_snapshot_after_its_disposable_worktree_is_gone(self):
         # 2026-11-25 audit: pool batches froze sparse worktrees that were deleted
@@ -1365,6 +1410,55 @@ class WorkerFixture(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "occupancy probe failed"):
                     self.worker._external_conflicts()
         self.assertEqual(len(calls), 1)
+
+    def test_checked_import_does_not_consume_the_test_budget(self):
+        # TQ-07-A8: a cold local import (4.5 min on 25 November) ran inside the
+        # 90 s timeout, so six checks in six days ended TIMED_OUT untested.
+        checked = {"preset": "checked", "options": {"timeout": 90}}
+        session = {"preset": "debug-session", "options": {"timeout": 90}}
+        self.assertEqual(self.worker._hard_budget(checked), 90)  # fixture workers run no import
+        self.worker.fixture = False
+        try:
+            self.assertEqual(self.worker._hard_budget(checked), 90 + worker_module.CHECKED_IMPORT_ALLOWANCE_SECONDS)
+            self.assertEqual(self.worker._hard_budget(session), 90)
+        finally:
+            self.worker.fixture = True
+        adapter = (Path(worker_module.__file__).parent / "adapter.py").read_text(encoding="utf-8")
+        self.assertIn('"--import"], directory / "imports", timeout=600)', adapter)  # the allowance covers this cap
+        self.assertGreater(worker_module.CHECKED_IMPORT_ALLOWANCE_SECONDS, 600)
+
+    def test_own_engine_processes_are_never_external_simulators(self):
+        # TQ-07-A7 (N8): the occupancy listing is cached up to 1 s. An engine of
+        # this attempt that exited meanwhile (import handing over to check), or
+        # one of an attempt that just finished, used to read as external.
+        class Owned:
+            def __init__(self, live, known):
+                self.live, self.known = set(live), set(known)
+
+            def pids(self):
+                return set(self.live)
+
+            def known_pids(self):
+                return set(self.known)
+
+        running = Owned(live={200}, known={100, 200})  # 100 was the import engine
+        with mock.patch.object(worker_module, "external_simulators", return_value=[100, 200, 300, 400]):
+            self.worker._occupancy_cache = None
+            with self.worker._process_lock:
+                self.worker.active["A-running"] = running
+            try:
+                self.assertEqual(self.worker._external_conflicts(), {300, 400})
+                with self.worker._process_lock:
+                    self.worker._remember_released(Owned(live=set(), known={300}))  # just finished
+                self.assertEqual(self.worker._external_conflicts(), {400})  # 400 is truly foreign
+                with mock.patch.object(worker_module.time, "monotonic",
+                                       return_value=time.monotonic() + Worker.RELEASED_PID_SECONDS + 1):
+                    self.worker._occupancy_cache = (time.monotonic() + Worker.RELEASED_PID_SECONDS + 1,
+                                                    {100, 200, 300, 400})
+                    self.assertEqual(self.worker._external_conflicts(), {300, 400})  # the grace ends
+            finally:
+                with self.worker._process_lock:
+                    self.worker.active.pop("A-running", None)
 
     def test_hard_deadline_and_teardown_do_not_wait_for_a_stalled_journal(self):
         # 6 s leaves slow CI room to reach started.json before the deadline.
