@@ -92,7 +92,9 @@ the session's publication checks (`_same_bits` on the state and aux) and the ren
 ## Scope
 
 - Windows x86_64 only. The local Linux installation was already stale before this batch (eight mirrored sources had
-  changed since its build), so it was not requalified here. CI builds and gates Linux and Windows from source. macOS
-  ships no native library and keeps the reference.
+  changed since its build), so it was not requalified here. CI builds and gates Linux and Windows from source.
+- macOS: the Apple Clang source route builds the same kernel source for flights inside the screened stock domain. The
+  M1 parity run is not done yet. Until a Mac library with `stage_endpoint_wash` is installed there, the reference
+  answers.
 - The legacy smoke backend (`--smoke-backend=legacy`) samples its wash at the interpolated presentation clock, not at
   a published endpoint, and keeps the reference.
