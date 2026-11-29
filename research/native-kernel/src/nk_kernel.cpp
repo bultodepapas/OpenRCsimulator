@@ -1402,6 +1402,8 @@ protected:
 			&OpenRCNativeKernel::stage_guard_collapsed);
 		godot::ClassDB::bind_method(D_METHOD("stage_endpoint_torques", "s", "aux", "time_s", "rpm"),
 			&OpenRCNativeKernel::stage_endpoint_torques);
+		godot::ClassDB::bind_method(D_METHOD("stage_endpoint_wash", "s", "aux", "time_s", "rpm"),
+			&OpenRCNativeKernel::stage_endpoint_wash);
 		godot::ClassDB::bind_method(D_METHOD("stage_endpoint_air", "s", "aux", "time_s"),
 			&OpenRCNativeKernel::stage_endpoint_air);
 		godot::ClassDB::bind_method(D_METHOD("stage_endpoint_facts", "s", "aux", "time_s"),
@@ -2645,6 +2647,49 @@ public:
 			out[0] = nk::prop_thrust_torque(air.v, speed, stage_.prop, rho)[1].v;
 			out[1] = nk::prop_torque(speed, 0.0, stage_.prop, rho).v;
 		}
+		return out;
+	}
+
+	// NK-8c: the exhaust smoke's propeller wash at the published endpoint (main.gd _profile_smoke_wash, per accepted
+	// tick): [Slipstream.wake(v_air, thrust, torque, prop, rho).w] with the endpoint's v_air and density as
+	// pre_step_air evaluates them (stage_endpoint_torques) and Propulsion.thrust_torque's thrust and torque: a glow
+	// stage's blade model at Propulsion.axis' axial speed, otherwise the Ct/Cp propeller. The caller clamps it and turns
+	// it into render axes. Empty: spatial weather, no slipstream, no propeller tables, any refusal.
+	PackedFloat64Array stage_endpoint_wash(const PackedFloat64Array &s, const PackedFloat64Array &aux, double time_s,
+			double rpm) {
+		if (heli_stage_ready_ || !stage_ready_ || !tick_.ready || !read_state(s) || !std::isfinite(time_s) ||
+				stage_.spatial_weather || !stage_.wake.enabled ||
+				aux.size() != static_cast<int64_t>(stage_.layout.aux_size)) {
+			return PackedFloat64Array();
+		}
+		const bool glow = stage_.glow.ready;
+		if (!glow && (stage_.prop.ct.empty() || stage_.prop.cp.empty())) return PackedFloat64Array();
+		facts_aux_.resize(static_cast<size_t>(aux.size()));
+		for (int64_t i = 0; i < aux.size(); ++i) facts_aux_[static_cast<size_t>(i)] = aux[i];
+		nk::R state[kStateSize];
+		load(s, state);
+		nk::Air air;
+		if (!nk::pre_step_air(state, nk::R(time_s), facts_aux_, stage_, air)) return PackedFloat64Array();
+		const nk::WeatherAir atmosphere = nk::weather_air(stage_.weather, state[2]);
+		const nk::R rho = stage_.has_weather ? atmosphere.density : stage_.density;
+		const nk::R speed = rpm;
+		nk::R thrust = 0.0;
+		nk::R torque = 0.0;
+		if (glow) {
+			const auto axis = nk::wake_axis(stage_.prop);
+			const nk::R axial = air.v[0] * axis[0] + air.v[1] * axis[1] + air.v[2] * axis[2];
+			const nk::GlowBladePoint point = nk::glow_blade_evaluate(stage_.glow.blade, speed, axial, rho);
+			thrust = point.ok ? point.thrust_n : nk::R(nk::kNan);
+			torque = point.ok ? point.torque_nm : nk::R(nk::kNan);
+		} else {
+			const auto loads = nk::prop_thrust_torque(air.v, speed, stage_.prop, rho);
+			thrust = loads[0];
+			torque = loads[1];
+		}
+		const nk::WakeState flow = nk::wake_state(air.v, thrust, torque, stage_.prop, stage_.wake, rho);
+		PackedFloat64Array out;
+		out.resize(1);
+		out[0] = flow.w.v;
 		return out;
 	}
 

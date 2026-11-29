@@ -3595,6 +3595,25 @@ func published_endpoint_torques(rpm: float) -> PackedFloat64Array:
 var native_endpoint_torques_enabled := true
 
 
+## NK-8c: the exhaust smoke's propeller wash w = Slipstream.wake(v_air, thrust, torque, propulsion, rho).w for the
+## accepted endpoint `s` now published at `time_s`, with Air.compute(s, wind_at(time_s, s), air_density(s))'s v_air
+## and Propulsion.thrust_torque(v_air, rpm, propulsion, rho), from the native stage: [w]. published_endpoint_air's
+## conditions, `s` carrying the published bits and `time_s` == sim.time(); empty otherwise (or without a slipstream),
+## and the caller evaluates the reference. For `stepped` observers after the session's handler (main.gd's smoke).
+func published_endpoint_wash(s: PackedFloat64Array, time_s: float, rpm: float) -> PackedFloat64Array:
+	if not native_endpoint_wash_enabled or not native_endpoint_air_enabled or _native_facts_tick <= 0 \
+			or _native_facts_tick != sim.tick or _native_stage == null or not cost_observations_enabled \
+			or _cost_support_tick != sim.tick or not _rc_track.is_empty() or _weather_pending_reset \
+			or get_script().resource_path != SELF_PATH or time_s != sim.time() \
+			or not _same_bits(s, _cost_support_state) or not _same_bits(sim.aux, _cost_support_aux):
+		return PackedFloat64Array()
+	return _native_stage.endpoint_wash(s, sim.aux, time_s, rpm)
+
+
+## NK-8c test hook: false always leaves the exhaust smoke's wash to the reference.
+var native_endpoint_wash_enabled := true
+
+
 func published_endpoint_facts(s: PackedFloat64Array) -> PackedFloat64Array:
 	if not native_endpoint_facts_enabled or _native_facts_tick <= 0 or _native_facts_tick != sim.tick \
 			or _native_stage == null or not cost_observations_enabled or _cost_support_tick != sim.tick \
