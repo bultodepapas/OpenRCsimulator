@@ -1,0 +1,25 @@
+2026-11-29 standalone snapshot_handoff.cpp; x86-64 AMD EPYC 9V74 Linux container, five visible CPUs, cgroup CPU quota four. GCC 14.2.0 Debian.
+Source SHA256 9a52e3cbef5413c0a72689f6a529eb54a24b92311e28f49408fba86cbe1e4518
+Git blob d2f4c89cb393c6df47690d01b283ce450ca314af
+These are stress-test counts, not performance timings. No positive sanitizer mutant or GenMC run.
+Optimized (-std=c++17 -O2 -Wall -Wextra -Werror -pthread), completed within timeout:
+round=1 events=200000 coherent_visual_reads=106194 superseded_visual_ticks=93806 full_retries=13918
+round=2 events=200000 coherent_visual_reads=97109 superseded_visual_ticks=102891 full_retries=38923
+round=3 events=200000 coherent_visual_reads=100652 superseded_visual_ticks=99348 full_retries=27690
+round=4 events=200000 coherent_visual_reads=96904 superseded_visual_ticks=103096 full_retries=23121
+round=5 events=200000 coherent_visual_reads=99959 superseded_visual_ticks=100041 full_retries=18673
+PASS: ordered events, coherent latest-value snapshots, final tick and explicit full handling
+ASan+UBSan (-std=c++17 -O1 -g -Wall -Wextra -Werror -pthread -fsanitize=address,undefined), status 0:
+round=1 events=200000 coherent_visual_reads=174012 superseded_visual_ticks=25988 full_retries=136866
+round=2 events=200000 coherent_visual_reads=152284 superseded_visual_ticks=47716 full_retries=89158
+round=3 events=200000 coherent_visual_reads=152051 superseded_visual_ticks=47949 full_retries=91499
+round=4 events=200000 coherent_visual_reads=145538 superseded_visual_ticks=54462 full_retries=70925
+round=5 events=200000 coherent_visual_reads=153270 superseded_visual_ticks=46730 full_retries=81163
+PASS: ordered events, coherent latest-value snapshots, final tick and explicit full handling
+TSan (-std=c++17 -O1 -g -pthread -fsanitize=thread), status 0:
+round=1 events=200000 coherent_visual_reads=187448 superseded_visual_ticks=12552 full_retries=529052
+round=2 events=200000 coherent_visual_reads=175284 superseded_visual_ticks=24716 full_retries=472289
+round=3 events=200000 coherent_visual_reads=184365 superseded_visual_ticks=15635 full_retries=506559
+round=4 events=200000 coherent_visual_reads=178938 superseded_visual_ticks=21062 full_retries=449616
+round=5 events=200000 coherent_visual_reads=187354 superseded_visual_ticks=12646 full_retries=532858
+PASS: ordered events, coherent latest-value snapshots, final tick and explicit full handling
