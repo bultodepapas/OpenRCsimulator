@@ -288,3 +288,15 @@ matched across the baseline, candidate and renewed reports. The
 [receipt](2026-11-28-release-v040-qualification.json) records the reports, logs
 and aggregate `ad4fc92685eff46a3d22de3ba8fbdde26e56881db0d73c44e6a734cba4443bbe`.
 This renewal ran on Windows only; the earlier hosted Linux check was not repeated.
+
+### 2026-11-28 v4.0.0 release renewal
+
+The pinned Godot 4.8 beta2 editor under WSL2 reproduced the qualified
+baseline with both guards. Of the 152 qualified inputs, only
+`app/project.godot` changed, from version `0.4.0` to `4.0.0`. The derivations
+agreed exactly on trim, unrounded and rounded derivatives, sensitivity
+rows and generated provenance. Both guards rejected the version change
+before renewal, passed after renewal, and rejected separate source and
+version mutations. The restored candidate passed both checks again.
+See the [qualification receipt](2026-11-28-release-v400-qualification.json)
+for the inventory, engine and checked-report hashes.
