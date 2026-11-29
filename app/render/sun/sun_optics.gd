@@ -162,11 +162,17 @@ static func illuminance_scale(sun_lin: Vector3) -> float:
 	return maxf(luminance(sun_lin) / day, 0.0)
 
 
+## F5b: day_illuminance() of the read-only constant Spec.ATMOSPHERE, computed on first use.
+static var _day_luminance := NAN
+
+
 ## luminance(sun_lin) of the calibrated day (≈ 2.25 scene units).
 static func day_illuminance() -> float:
-	var a: Dictionary = Spec.ATMOSPHERE
-	var c: Color = (a.sun_color as Color).srgb_to_linear()
-	return luminance(Vector3(c.r, c.g, c.b) * float(a.sun_energy) * PI)
+	if is_nan(_day_luminance):
+		var a: Dictionary = Spec.ATMOSPHERE
+		var c: Color = (a.sun_color as Color).srgb_to_linear()
+		_day_luminance = luminance(Vector3(c.r, c.g, c.b) * float(a.sun_energy) * PI)
+	return _day_luminance
 
 
 ## E/B for a sun of `sun_lin` (compensation removed) against a sky background of `background` (scene units).
