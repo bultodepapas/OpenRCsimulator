@@ -1,0 +1,280 @@
+{
+  "schema": "openrc-physics-mathematics-implementation-contracts-v1",
+  "source": {
+    "audit_head": "364367dfb0d39914e62ac26e5915c283d0d91d5b",
+    "main_merged_in_worktree_uncommitted": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+    "scope": "Four carried findings; source and PR review plus a small independent scalar calculation. No repository changes, applications, builds or flights.",
+    "production_sha256": {
+      "app/physics/airship/airship_data.gd": "91bdd61980a45e7da024a890bc2021374c541b1baba2f5f8f6b46110bdb14c24",
+      "app/physics/airship/airship_dynamics.gd": "bd7e41681caa293f3912ad2a5dcf9be17b6a40bfd4763ee768a70c6df02d55ef",
+      "app/sim/airship/session.gd": "ba279d387e8a18bda1f8617b8b86ed1fc2e5189de5e80e38b35db93a632e41db",
+      "research/native-kernel/src/nk_tick.hpp": "3574145846530c0495ee074dca3201837528c48faef9c62cfca8990b02715dfb"
+    }
+  },
+  "historical_evidence": {
+    "receipt": "research/native-physics-audit-2026-11-28/evidence/mathematics-actual.json",
+    "actual_reference_assertions": 28,
+    "scope": "Production data loader/derivation, airship joint stage and RK4 on specific configurations. Original 27-suite 6527 count and 48 later production-function assertions remain historical."
+  },
+  "existing_pr": {
+    "number": 17,
+    "url": "https://github.com/bultodepapas/OpenRCsimulator/pull/17",
+    "api_url": "https://api.github.com/repos/bultodepapas/OpenRCsimulator/pulls/17",
+    "head": "09d6fc6b716a714b85d4b04f5f40363cc49d140c",
+    "open": true,
+    "draft": true,
+    "merged": false,
+    "observed_head_law": "airship-kirchhoff-6dof-v3",
+    "observed_state_layout": "openrc-airship-body-actuator-battery-v2",
+    "soc_slot": 10,
+    "connected_slot": 11,
+    "continuous_size": 12,
+    "scope": "A36 F4 overlaps MATH-02 directly. A36 F3 corrects passive fin work separately. Later v3 GDScript implements non-braking ESC motoring/freewheel/reversal and terminal power/ceiling telemetry. No airship C++ owner, spheroid or contact-admission modification appeared in these patches. The initial v2 law description in the PR body describes its earlier milestone.",
+    "inspected": [
+      "app/physics/airship/airship_data.gd",
+      "app/physics/airship/airship_dynamics.gd",
+      "app/sim/airship/session.gd",
+      "app/sim/airship/flight_log.gd",
+      "app/tests/test_airship_energy_bounds.gd",
+      "docs/research/project-audit-2026-11-21/README.md"
+    ]
+  },
+  "contracts": {
+    "MATH-01": {
+      "verdict": "deliberate simplification",
+      "owner": "fixed-wing/SF/NK",
+      "effort_days": [
+        3,
+        5
+      ],
+      "source": [
+        "research/native-kernel/src/nk_pre_step.hpp:241-253",
+        "research/native-kernel/src/nk_stage.hpp:269-278,336-346,478",
+        "app/sim/flight_session.gd::_wheel_evaluate",
+        "app/sim/native_stage.gd::tick_context",
+        "research/native-kernel/src/nk_kernel.cpp::set_tick_context"
+      ],
+      "equation": "n(s)=target+(start-target)*exp(-s/tau); F=CT*rho*D^4*(n/60)^2 for static Jensen.",
+      "first_commit": "Capture original auxiliary RPM and target in immutable typed lag context with tick origin and finite positive tau, route nk::stage_evaluate through lag.sample(stage_time) for all RPM consumers. Keep existing endpoint publication and branch-specific shutoff. Mirror selected reference route.",
+      "acceptance": {
+        "baseline_endpoint_impulse_Ns": 3.08935377463,
+        "analytic_impulse_Ns": 3.04965681419,
+        "horizon_s": 0.25,
+        "abs_error_240_Ns": 1e-07,
+        "smooth_error_ratio_window": [
+          14,
+          18
+        ],
+        "plant_hz": [
+          120,
+          240,
+          480
+        ],
+        "held_pilot_hz": 240,
+        "controls": [
+          "split pieces and retried stages use same absolute time",
+          "two midpoint calls return identical RPM",
+          "throttle-down, steady, engine off, torque-balance, electric, turbine",
+          "old/new replay under matching identities; reference/native parity on production package"
+        ]
+      },
+      "dependencies_risk": "Share clock preparation with CTRL-03, measure RPM-only first. Preserve endpoint observation/reset and invalidate transient context after a rejected tick; changed trajectories and extra sample cost.",
+      "evidence_level": "Direct existing header-level static force experiment and analytic integration. Full-flight effect and new production path unmeasured."
+    },
+    "MATH-02": {
+      "verdict": "confirmed bug on main; covered in open PR 17 reference implementation",
+      "owner": "BL/SF/BAT",
+      "effort_days": [
+        3,
+        5
+      ],
+      "source": [
+        "app/physics/airship/airship_dynamics.gd:187-221",
+        "app/physics/airship/airship_data.gd:162-170",
+        "app/sim/airship/session.gd:161-175",
+        "research/native-kernel/src/nk_tick.hpp::tick_event_advance"
+      ],
+      "equation": "Q=3600*Ah*SOC, dQ/dt=-I_pack while connected; accepted SOC>0 iff connected, empty implies disconnected. Disconnected electric drive=0 and dn/dt=-n/tau.",
+      "first_commit": "Reconcile F4 plus final v3 ESC policy at PR 17 head, then add typed pure native pack bus/validated-state/depletion callbacks in proposed nk_airship_pack.hpp and test against those same revision-pinned reference states. Shared kernel still owns atomic commit.",
+      "acceptance": {
+        "custom_main_empty_current_A": 0.4657258457856161,
+        "custom_main_empty_terminal_power_W": 4.600925347923126,
+        "stock_empty_from_rest_current_A": 0,
+        "positive_to_zero_event_count": 1,
+        "empty_restored_event_count": 0,
+        "post_open_terminal_and_drive": 0,
+        "manufactured_time_s": 0.5,
+        "manufactured_time_max_error_s": 1e-10,
+        "near_edge_max_error_s": 2e-12,
+        "hz": [
+          240,
+          480,
+          960
+        ],
+        "phase_count": 32,
+        "physical_fixture": {
+          "Ah": 0.05,
+          "soc": 4e-05,
+          "start_charge_C": 0.0072,
+          "cutoff_V_per_cell": 3.2,
+          "max_charge_error_C": 1e-06,
+          "max_physical_root_error_s": 1e-05,
+          "reference_halving_max_fraction_of_allowance": 0.1
+        },
+        "controls": [
+          "stock 3.3 and custom 3.2 cutoff; stopped/spinning",
+          "independent positive current integral on moving-side phase, exact zero following exhaustion",
+          "early/late/exact-boundary/empty/noncrossing cases",
+          "refuse inconsistent latch on restore; fail transition before commit; preserve body, continuous, tick, recorder and event count",
+          "replay sub-tick event and committed state under matching identity"
+        ]
+      },
+      "dependencies_risk": "Open branch, cross-port only after pinning the reconciled reference semantics. Local root tolerance is 1e-12 s and generic dimensionless residual 1e-7 corresponds to 1.8e-5\u20130.018 C over 0.05\u201350 Ah. Neither specifies physical event-time or current integration accuracy.",
+      "evidence_level": "Historical actual loader/stage witness on main; PR code and tests inspected, no rerun or native airship package."
+    },
+    "MATH-03": {
+      "verdict": "confirmed bug",
+      "owner": "BL geometry/preparation",
+      "effort_days": [
+        1,
+        2
+      ],
+      "source": [
+        "app/physics/airship/airship_data.gd::spheroid_coefficients",
+        "app/physics/airship/airship_data.gd::added_mass_matrix",
+        "app/physics/airship/airship_data.gd::derive (300-339)"
+      ],
+      "equation": "d=(a-b)/a; x=d*(2-d); B=sum 6*x^j/((2j+3)*(2j+5)); u=xB; k1=.5-1.5*u/(2+u), k2=.5+1.5*u/(4-u), kr=x*x*B/((2-x)*(2-(2-x)*B)).",
+      "first_commit": "Pure native nk_airship_geometry.hpp with prepare-only binding to nk_kernel.cpp, mirrored reference. Compute once from production binary64 axes and supply to both total spatial mass assembly and afterbody term. Retain strict finite 0<b<a; no exact sphere domain widening.",
+      "acceptance": {
+        "series_max_x": 0.5,
+        "series_terms": 60,
+        "truncation_bound_B": 6.938893903907229e-19,
+        "translational_abs_error_formula": "8*ulp(reference coefficient)+1e-9*abs(reference coefficient-.5)",
+        "scaled_rotational_abs_error": 1e-10,
+        "scale_definition": "candidate kr divided by x_reference^2 from exact input axes, compare with oracle kr/x_reference^2",
+        "control_axis_1": 1.5,
+        "control_axis_2": "nextafter(1.5,0)",
+        "divide_first_leading_kr_error_fraction": -0.4375,
+        "shape_departures_1e_minus_10": [
+          -6.0000004964e-11,
+          3.0000002484e-11
+        ],
+        "controls": [
+          "actual loader+derive admit both repaired documents",
+          "actual transported Ma equals reference hull quadratic form plus fin dyads on unit axes and pairs; symmetric PSD with zero local hull roll",
+          "total m_rb+m_a symmetric SPD with actual Cholesky acceptance; positive energy and matched afterbody k2",
+          "elongated stock, logarithmic approach, both switch neighbors, invalid and exact-sphere domain checks"
+        ]
+      },
+      "dependencies_risk": "No native airship flight stage dependency. Share derived result across the two production consumers; version prepared physics identity where trajectories change.",
+      "evidence_level": "Historical actual accepted/rejected production configurations. New standalone proposal formula checked against 110-digit independent closed-log oracle."
+    },
+    "MATH-04": {
+      "verdict": "confirmed bug",
+      "owner": "BL/contact/SF/NK",
+      "effort_days": [
+        5,
+        8
+      ],
+      "source": [
+        "app/physics/airship/airship_data.gd:189-203,300-333",
+        "app/physics/airship/airship_dynamics.gd::_contacts",
+        "app/physics/airship/airship_dynamics.gd::_contact_point",
+        "app/physics/normal_contact_admission.gd:76-114",
+        "app/sim/simulation.gd:565-602",
+        "research/native-kernel/src/nk_tick.hpp::tick_locate_substeps"
+      ],
+      "equation": "Fn=max(0,k*delta-c*min(delta/.005,1)*vn); J=[n^T,(r cross n)^T]; W=J M_total^-1 J^T. omega^2 bounded by row sums of sqrt(K)Wsqrt(K); gamma bounded by row sums of sqrt(C)Wsqrt(C).",
+      "first_commit": "Implement scoped native airship contact admission using prepared live-datum total spatial factor, every force-bearing reachable row, and force-law derivative bounds. Bind to existing substeps_joint with refusal before any state or time commit. Reuse existing fixed-wing numerical thresholds as an explicitly conservative first policy only.",
+      "acceptance": {
+        "bounds": {
+          "max_h_omega": 0.1,
+          "max_h_gamma": 0.25,
+          "max_pieces": 16,
+          "kbar": "k+c*max_abs_vn/0.005",
+          "cbar": "c"
+        },
+        "fixture_mass_kg": 1.2828170002158323,
+        "piece_controls": {
+          "one_row_1e5": 12,
+          "two_colocated_rows_1e5_each": 17,
+          "one_row_1e6": 37
+        },
+        "source_and_refusal": [
+          "assert actual M_total identity and matching Cholesky factor about same body datum; only exclude force-bearing rows when whole-piece reach bound clears them",
+          "count 17/37 as specific budget refusals, not successful capped 16-piece steps",
+          "guard speed/depth, moving geometry, simultaneous rows, friction and terrain coverage; scope disputed combinations out of qualified domain; protect already installed flight",
+          "test installed off-center gear/hull contact as well as centered manufactured case"
+        ],
+        "phase_grid": [
+          16,
+          32
+        ],
+        "uniform_32_outer_unique_local_phases": 2,
+        "historical_512_scalar_max_energy_relative_error": 0.00587280190069,
+        "historical_512_scalar_max_duration_relative_error": 4.61888e-05,
+        "baseline_actual_240_energy_ratio": 12.32848704213087,
+        "undamped_1mps_1e6": {
+          "duration_s": 0.003558215,
+          "depth_m": 0.0011326151156574912,
+          "impulse_Ns": 2.5656340004316647,
+          "energy_relative_error": 0.01,
+          "depth_relative_error": 0.01,
+          "impulse_relative_error": 0.01,
+          "duration_relative_error": 0.005,
+          "near_zero_absolute_floors_proposed": {
+            "energy_J": 1e-08,
+            "depth_m": 1e-08,
+            "impulse_Ns": 1e-08
+          }
+        },
+        "controls": [
+          "stock soft/contact-free parity, 32 local phases per piece and neighboring tick edges",
+          "damped multi-contact: energy accounting includes spring energy, clipped damper/friction and known external work",
+          "deterministic replay and rollback on over-budget/unsupported domain",
+          "measure near-ground worst-tick native cost on target"
+        ]
+      },
+      "dependencies_risk": "Whole-piece reach/rates, coupled rows, nonlinear terrain/friction and near-ground tail cost. Frozen normal-rate admission and scalar oscillator alone cannot certify full installed flight.",
+      "evidence_level": "Historical production stage+shared RK4 at fixed centered inputs. R3 paired-row result is analytic; future installed variant has not been run."
+    }
+  },
+  "sources": [
+    {
+      "citation": "Shampine and Thompson, Event Location for Ordinary Differential Equations, \u00a73 Convergence, equations (4)\u2013(7)",
+      "url": "https://doi.org/10.1016/S0898-1221(00)00045-6",
+      "inspected_primary_copy": "https://citeseerx.ist.psu.edu/document?doi=6e31dc2ca8d701a8cd9bd0715f2d7982cb45f495&repid=rep1&type=pdf",
+      "scope": "Simple crossing physical timing follows the accuracy of its integrated state."
+    },
+    {
+      "citation": "Tadmor, On the stability of Runge\u2013Kutta methods for arbitrarily large systems of ODEs, definition 1.2, equation (1.13), figure 1",
+      "url": "https://doi.org/10.1002/cpa.22238",
+      "inspected_primary_copy": "https://math.umd.edu/~tadmor/pub/linear-stability/Tadmor%20RK%20are%20stable%20CPAM2025.pdf",
+      "scope": "Classical RK4's smooth linear imaginary-axis stability radius is 2 sqrt(2); unilateral contact accuracy requires separate evidence."
+    }
+  ],
+  "new_formula_check": {
+    "script_basename": "math_contract_check.py",
+    "standard_library_only": true,
+    "standalone": true,
+    "shape_fixture_count": 19,
+    "max_translation_ulp": 6.256217003353079,
+    "max_scaled_rotation_absolute_error": 5.335907989079969e-16,
+    "analytic_pieces_before_ceil": [
+      11.633393140545712,
+      16.45210235577788,
+      36.78801924030377
+    ],
+    "checked_behavior": "Python binary64 candidate vs Decimal closed-log on exact float inputs; source-derived manufactured centered mass. No native/installed execution."
+  },
+  "near_sphere_scope_correction": {
+    "geometry": "Finite 0<b<a is necessary, not sufficient numerical admission. Do not widen to an exact sphere.",
+    "independent_scalar_control": {
+      "a": 1.0,
+      "b": 3.725290298461914e-09,
+      "behavior": "The retained elongated branch rounds eccentricity to exactly one and has a singular logarithm. This is a prospective scalar-domain counterexample, not an accepted aircraft claim."
+    },
+    "acceptance": "Require finite returned coefficients and valid assembled total mass, or explicit refusal before state mutation. The near-sphere patch does not qualify every positive prolate aspect ratio."
+  }
+}

@@ -249,6 +249,26 @@ class RemoteStorageGcTests(PoolReconcileTests):
         dry = self.pool.gc("mac")
         self.assertEqual((dry["request_ids"], dry["held_after_refusal"]), ([], 1))
 
+    def test_a_busy_refusal_is_asked_again_soon_not_tomorrow(self):
+        # 28 November: five collected jobs refused for BUSY were held a day while linux filled.
+        self.finished("pass1", "PASSED")
+        self.finished("pass2", "PASSED")
+        complete = lambda identifier: {"pool_outcome": "PASSED", "diagnostic_only": False}
+
+        def busy(host, action, payload, timeout=45):
+            if action == "gc":
+                raise RuntimeError("host pool is busy" if payload["request_id"] == "pass1" else
+                                   "only a finished job with confirmed cleanup can be reclaimed")
+            return {"removed_files": 0, "logical_bytes_removed": 0}
+        with patch.object(self.pool, "collect", side_effect=complete), patch.object(self.pool, "remote", side_effect=busy):
+            self.pool.gc("mac", execute=True)
+        self.assertEqual(self.pool.gc("mac")["request_ids"], [])  # both held right after the refusal
+        memory = json.loads((self.pool.root / "retention/gc-refusals-mac.json").read_text())
+        for entry in memory["jobs"].values():
+            entry["at"] -= Pool.GC_TRANSIENT_REFUSAL_SECONDS + 1
+        (self.pool.root / "retention/gc-refusals-mac.json").write_text(json.dumps(memory))
+        self.assertEqual(self.pool.gc("mac")["request_ids"], ["pass1"])  # the busy one is asked again
+
     def test_refused_failures_no_longer_starve_reclaimable_passes(self):
         # 28 November: angela's 20-Nov agent refuses every failed job; each sweep
         # spent its budget on the same refused failures and reclaimed nothing.
@@ -303,13 +323,13 @@ class RemoteStorageGcTests(PoolReconcileTests):
             {"host": "windows", "reasons": ["INSUFFICIENT_DISK: 1 < 3 bytes"]},
             {"host": "elsewhere", "reasons": ["INSUFFICIENT_DISK: 1 < 3 bytes"]},
             {"host": "mac2", "reasons": ["OFFLINE"]}]}
-        with patch.object(self.pool, "gc", return_value={"candidates": 2, "reclaimed": 2,
-                                                         "logical_bytes_removed": 9, "skipped": []}) as gc:
+        start = 200.1
+        with patch.object(pool_module.time, "monotonic", return_value=start), patch.object(
+                self.pool, "gc", return_value={"candidates": 2, "reclaimed": 2,
+                                               "logical_bytes_removed": 9, "skipped": []}) as gc:
             self.assertEqual(list(self.pool.reclaim_for_space(decision)), ["mac"])
             self.assertEqual(self.pool.reclaim_for_space(decision), {})
-        gc.assert_called_once()
-        self.assertEqual((gc.call_args.args, gc.call_args.kwargs["execute"]), (("mac",), True))
-        self.assertLessEqual(gc.call_args.kwargs["deadline"] - time.monotonic(), Pool.AUTO_GC_BUDGET_SECONDS)
+        gc.assert_called_once_with("mac", execute=True, deadline=start + Pool.AUTO_GC_BUDGET_SECONDS)
         journal = json.loads((self.pool.root / "retention/auto-gc-mac.json").read_text())
         self.assertEqual((journal["state"], journal["reclaimed"], journal["logical_bytes_removed"]), ("DONE", 2, 9))
         journal["at"] -= Pool.AUTO_GC_INTERVAL_SECONDS + 1

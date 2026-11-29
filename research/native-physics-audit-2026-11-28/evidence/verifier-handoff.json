@@ -1,0 +1,22 @@
+{
+  "candidate_sha256": "e4f2e1a2ad9e6ffbc049eb1551ce71aa370885e777234f749d3ad521e81182a5",
+  "axes_tested": 19,
+  "reference_precision_decimal_digits": 119,
+  "max_translational_output_ulp_error": 6.256217003353079,
+  "max_oracle_scaled_rotational_abs_error": 5.335907989079969e-16,
+  "elongated_separate_control": {
+    "axes": [
+      1.0,
+      3.725290298461914e-09
+    ],
+    "rounded_e": 1.0,
+    "outcome": "ZeroDivisionError"
+  },
+  "engine_assertions": 0,
+  "provenance": {
+    "script": "research/native-physics-audit-2026-11-28/probes/verifier_handoff_oracle.py",
+    "sha256": "eceeef8e5b2636e37a1be66f8f17e8b5f989ef3622949564b22426e27367cf85",
+    "python": "3.12.14",
+    "engine_assertions": 0
+  }
+}

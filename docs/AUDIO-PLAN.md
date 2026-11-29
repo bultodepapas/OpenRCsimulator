@@ -8,6 +8,8 @@
 
 AUD-16 adds recorded servo and retract mechanisms, accepted-motion gating and Workshop sound profiles. [Implementation, checks and limits](servo-retract-audio-implementation.md) and [recording provenance](audio-asset-sources.md) own that contract. Exact high-torque/retract hardware matching and human listening acceptance remain unqualified.
 
+AUD-17 makes 129 recordings available to the fixed-wing and helicopter flight soundscapes. Regional birds share existing event slots. Two pooled spatial players handle recorded insects and wind or cloth, and two more handle club encounters and local rain or shoreline water. Godot loads selected streams in the background. The [listening index](../assets/audio/field-recordings/README.md) and [mix and acceptance plan](plans/field-ambience.md) cover the sources and their intended placement.
+
 ## Current implementation
 
 The soundscape reads simulation and view state without writing to the flight model, shared random state or trace. Aircraft audio remains the foreground cue; wind and wildlife sit behind it. Dynamic gains, filters, pause/restart and camera transitions are bounded. Legacy engine sound remains available with --soundscape=legacy.

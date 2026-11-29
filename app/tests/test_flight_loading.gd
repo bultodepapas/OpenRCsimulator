@@ -727,6 +727,7 @@ func _run() -> void:
 
 	# Retry after both cancellation and startup rejection; duplicate Fly calls still construct one candidate.
 	var creations_before_success := app.flight_creations
+	app.trace_flight_sound_preparation = true
 	app.scene_thread_unavailable = true # deterministic OS Thread.start failure seam
 	app._home_preview_resources.cancel_for(app) # evict the retained scene, so fallback must run
 	app.start_flight()
@@ -765,6 +766,17 @@ func _run() -> void:
 		stage_end_usec = stage_start_usec + wait_usec + work_usec
 	_check("stage timing separates checkpoint waits from work and ends at readiness",
 		stages_ordered and stage_end_usec == int(app.last_flight_loading.accepted_usec) + total_usec)
+	var sound_stamps: Dictionary = app.last_flight_loading.get("sound_preparation_stamps", {})
+	var sound_span_ordered := false
+	for stage: Dictionary in phases:
+		if stage.stage == "Preparing sound":
+			var previous: int = stage.started_usec + stage.checkpoint_wait_usec
+			sound_span_ordered = sound_stamps.has(&"flight_audio") and sound_stamps.has(&"sound_operations_end")
+			for stamp: int in sound_stamps.values():
+				sound_span_ordered = sound_span_ordered and stamp >= previous
+				previous = stamp
+			sound_span_ordered = sound_span_ordered and previous <= stage.started_usec + stage.checkpoint_wait_usec + stage.work_usec
+	_check("debug-only sound boundaries are ordered within the real startup stage", sound_span_ordered)
 
 	_check("successful scene preparation shares the broker's two-resource bound",
 		app._loading_scene_job == null and app._loading_scene_resource == null

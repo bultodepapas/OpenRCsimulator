@@ -1,5 +1,7 @@
 # Prioritized native implementation plan
 
+**29 November handoff:** [reviewable first commits and ownership](handoff/README.md) extend this roadmap against main `d57e8b44`. The [continuation review](continuation-verification.md) governs the additional scope qualifications. Historical numerical receipts below remain tied to their recorded execution source.
+
 This plan hands work to existing simulation, native-kernel, aircraft, helicopter, drone, propulsion, battery and ground owners. The audit-local finding IDs identify evidence; they are not new production tracks. The [independent verification ledger](verification.md) controls the final classification. Each domain report gives exact baseline file/line anchors, equations, source applicability and reproductions.
 
 The [refresh review](refresh.md) carries the audit forward to main `4bf5b399` and strengthens these acceptance gates. The original 39 classifications and run receipts remain pinned to their original sources. New equation controls are additional component evidence; they do not increase the historical production-engine assertion count.

@@ -47,6 +47,18 @@ const PREVIEW_MODEL_LIMIT := 3
 var _preview_models: Dictionary = {}
 var _preview_geometry: Dictionary = {}
 var _preview_order: Array[String] = []
+## UI-T2 (2026-11-28): the model on show outlives this scene. When the scene is freed (a flight, a rebuild) it parks
+## that model, without its night kit, on a hidden, disabled shelf under the tree root, and the next Home adopts it for
+## the same aircraft and livery instead of building it again. Returning Home spent 0.58–0.64 s of one frame on an M1
+## in the builder and mesh analysis. Models and paints are res:// and custom skins are content-addressed, so they
+## do not change while the app runs. One model is parked at most; any other is released. The parked model and its
+## GPU meshes stay in memory through the flight that replaced Home.
+const PREVIEW_SHELF := &"HomePreviewShelf"
+## Tests of cold, per-instance caches turn parking off.
+static var parking_enabled := true
+static var _parked: Dictionary = {} # {key, model, geometry}, or empty
+static var _live_homes := 0 # scenes alive; a rebuild builds its successor first and must not park a duplicate
+var _shown_key := ""
 
 signal preview_state_changed(id: String, state: String)
 # Await a Home-owned signal so removing or freeing this scene cannot leave a
@@ -83,6 +95,7 @@ var _staged_build: Dictionary = {}
 ## `staged` (UI-28-R5) validates only; the owner then awaits build_world_staged() and calls finish_construction().
 func _init(aircraft := AirplaneBuilder.STIK_ID, field_path: String = FieldLoader.DEFAULT_PATH, selected_lighting: Dictionary = {}, selected_night_options: Dictionary = {}, selected_sky: Dictionary = {}, landscape_id: String = Landscapes.DEFAULT_ID, livery := "", staged := false) -> void:
 	name = "HomeScene"
+	_live_homes += 1
 	_source_field_path = field_path
 	_source_landscape = landscape_id
 	if not Landscapes.has(landscape_id):
@@ -185,6 +198,7 @@ func _frame_aircraft() -> void:
 
 
 func _ready() -> void:
+	_ensure_shelf()
 	if not field_errors.is_empty():
 		FieldError.report(self, field_errors)
 		return
@@ -201,7 +215,7 @@ func _ready() -> void:
 ## A non-default `livery` (F4U-16) is its own cached model.
 func show_aircraft(id: String, livery := "") -> bool:
 	var key := _preview_key(id, livery)
-	var retained := _preview_models.has(key)
+	var retained := _has_preview(key)
 	var built: Dictionary = _preview_models[key] if retained else _build_model(id, livery)
 	if built.is_empty():
 		return false
@@ -210,6 +224,7 @@ func show_aircraft(id: String, livery := "") -> bool:
 		airplane.root.hide()
 		airplane.root.process_mode = Node.PROCESS_MODE_DISABLED
 	airplane = built
+	_shown_key = key
 	if not retained:
 		_preview_models[key] = built
 	if airplane.root.get_parent() == null:
@@ -330,7 +345,7 @@ func request_aircraft(id: String, livery := "") -> void:
 	_preview_failed = false
 	_discard_preview_candidate()
 	if is_instance_valid(preview_resources): preview_resources.cancel_for(self, false)
-	if _preview_models.has(_preview_key(id, livery)):
+	if _has_preview(_preview_key(id, livery)):
 		preview_pending = false
 		_preview_failed = not show_aircraft(id, livery)
 		_publish_preview_state()
@@ -342,6 +357,89 @@ func request_aircraft(id: String, livery := "") -> void:
 
 static func _preview_key(id: String, livery: String) -> String:
 	return id if livery.is_empty() else id + "#" + livery
+
+
+## Whether this scene holds a model for `key`, after adopting the one a freed Home parked for it.
+func _has_preview(key: String) -> bool:
+	if not _preview_models.has(key) and not _parked.is_empty():
+		var parked := _parked
+		_parked = {}
+		var raw: Variant = parked.model.get("root")
+		if is_instance_valid(raw) and parked.key == key:
+			var root := raw as Node
+			if root.get_parent() != null:
+				root.get_parent().remove_child(root)
+			_preview_models[key] = parked.model
+			_preview_geometry[key] = parked.geometry
+		elif is_instance_valid(raw):
+			_parked = parked # a different selection: keep it for a later return to that aircraft
+	return _preview_models.has(key)
+
+
+## The shelf exists before any Home is freed: adding a child to the root is not possible while the app tears the
+## tree down. It releases the parked references when it leaves the tree, so no mesh outlives the renderer.
+func _ensure_shelf() -> void:
+	var loop := Engine.get_main_loop() as SceneTree
+	if not parking_enabled or loop == null or loop.root == null or loop.root.has_node(NodePath(String(PREVIEW_SHELF))):
+		return
+	var shelf := Node3D.new()
+	shelf.name = PREVIEW_SHELF
+	shelf.visible = false
+	shelf.process_mode = Node.PROCESS_MODE_DISABLED
+	shelf.tree_exiting.connect(_release_parked)
+	loop.root.add_child.call_deferred(shelf)
+
+
+static func _release_parked() -> void:
+	_parked = {}
+
+
+## Parks the model on show for the next Home (see PREVIEW_SHELF), only into a shelf that is in the tree, and never
+## while another Home is alive (a rebuild built its successor first).
+func _park_shown_preview() -> void:
+	var loop := Engine.get_main_loop() as SceneTree
+	if not parking_enabled or _live_homes > 0 or _shown_key.is_empty() or not _preview_models.has(_shown_key) \
+			or not _preview_geometry.has(_shown_key) or loop == null or loop.root == null:
+		return
+	var shelf := loop.root.get_node_or_null(NodePath(String(PREVIEW_SHELF))) as Node3D
+	var raw: Variant = (_preview_models[_shown_key] as Dictionary).get("root")
+	if shelf == null or not shelf.is_inside_tree() or shelf.is_queued_for_deletion() or not is_instance_valid(raw):
+		return
+	var model: Dictionary = _preview_models[_shown_key]
+	var root := raw as Node3D
+	# A fresh build carries no fixed-wing night kit; the next Home dresses the model for its own hour. The kit's
+	# compact light layout stays with the geometry: it is model-local and equals a fresh trace, which costs about
+	# 450 ms on an M1 when the next Home's hour needs the kit.
+	var kit := root.get_node_or_null("NightKit")
+	if kit != null:
+		root.remove_child(kit)
+		kit.free()
+	var geometry: Dictionary = (_preview_geometry[_shown_key] as Dictionary).duplicate()
+	if root.get_parent() != null:
+		root.get_parent().remove_child(root)
+	shelf.add_child(root)
+	_preview_models.erase(_shown_key)
+	_preview_geometry.erase(_shown_key)
+	var previous := _parked
+	_parked = {key = _shown_key, model = model, geometry = geometry}
+	if not previous.is_empty():
+		var old: Variant = previous.model.get("root")
+		if is_instance_valid(old): (old as Node).queue_free()
+
+
+## Releases a parked preview (tests, and anything that needs every Home model freed now).
+static func discard_parked_preview() -> void:
+	var parked := _parked
+	_parked = {}
+	if not parked.is_empty():
+		var raw: Variant = parked.model.get("root")
+		if is_instance_valid(raw): (raw as Node).free()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_live_homes -= 1
+		_park_shown_preview()
 
 
 func _prepare_preview(id: String, livery: String, generation: int) -> void:

@@ -1,0 +1,13 @@
+{
+  "schema": "openrc-audit-document-checks-v1",
+  "reviewed_main": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+  "audit_parent": "364367dfb0d39914e62ac26e5915c283d0d91d5b",
+  "relative_destinations_checked": 310,
+  "missing_relative_destinations": [],
+  "json_documents_parsed": 30,
+  "python_files_ast_parsed": 20,
+  "independent_candidate_hashes_matched": 36,
+  "backlog_primary_ids": 39,
+  "backlog_queue_groups": 13,
+  "scope": "Documentation structure, referenced destinations, input identity and syntax. Not a runtime, installed-platform, performance or physical test."
+}

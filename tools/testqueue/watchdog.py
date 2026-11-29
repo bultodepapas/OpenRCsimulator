@@ -41,7 +41,55 @@ FINAL = {"PASSED", "FAILED"}
 SKIP_STATES = {"FINISHED", "ERROR"}
 MAX_RESUMES_PER_DAY = 6
 SETTLE_BUDGET_SECONDS = 45.0
+STALE_RECEIPT_BUDGET_SECONDS = 20.0
 BOOT_RECOVERY_INTERVAL_SECONDS = 600.0
+# TQ-07-G4: retention runs from the keeper, with its own reference checks and
+# age floor; more often while the pool volume is short of space. TQ-07-R1.4:
+# the queue wrote 87 GB in one day on 28 November, all of it younger than the
+# old 24 h floor, so a 111 GB bulk volume filled; execute re-checks every
+# reference, so the floor only protects a fresh failure kept for diagnosis.
+RETENTION_INTERVAL_SECONDS = 3600.0
+RETENTION_URGENT_INTERVAL_SECONDS = 900.0
+RETENTION_URGENT_FREE_BYTES = 25 * 10**9
+RETENTION_MIN_AGE_HOURS = 2.0
+RETENTION_STALE_REQUEST_HOURS = 72.0
+
+
+def scheduled_retention(pool, queue_root, previous: dict, now: float) -> tuple[dict | None, float | None]:
+    """Run coordinator retention when due; returns (report or None, time of the last run).
+
+    The plan skips sizes (a full walk of every snapshot is slow); ``execute``
+    reports the bytes it removed and journals only when there is something to remove.
+    """
+    import shutil
+    from tools.testqueue import retention
+    from tools.testqueue.common import bulk_root
+    last = previous.get("retention_at")
+    free = None
+    # The fullest of the durable and bulk volumes decides (TQ-07-D4 moved bulk to F:).
+    for path in dict.fromkeys((pool.root, getattr(pool, "bulk", pool.root), bulk_root(queue_root))):
+        try:
+            value = shutil.disk_usage(path).free
+        except OSError:
+            continue
+        free = value if free is None else min(free, value)
+    interval = (RETENTION_URGENT_INTERVAL_SECONDS if free is not None and free < RETENTION_URGENT_FREE_BYTES
+                else RETENTION_INTERVAL_SECONDS)
+    if type(last) in (int, float) and 0 <= now - last < interval:
+        return None, last
+    try:
+        bulk = getattr(pool, "bulk", pool.root)
+        planned = retention.plan(queue_root, pool.root, RETENTION_MIN_AGE_HOURS, sizes=False,
+                                 stale_request_hours=RETENTION_STALE_REQUEST_HOURS, pool_bulk=bulk)
+        report = {"candidates": len(planned["candidates"]), "free_gb_before": round(free / 1e9, 1) if free else None}
+        if planned["candidates"]:
+            result = retention.execute(planned, queue_root, pool.root, RETENTION_MIN_AGE_HOURS,
+                                       RETENTION_STALE_REQUEST_HOURS, pool_bulk=bulk)
+            report.update(logical_gb_removed=round(result["logical_bytes_removed"] / 1e9, 2),
+                          errors=len(result["errors"]), journal=result["journal"])
+    except Exception as error:  # retention is advisory; supervision continues
+        report = {"error": f"{type(error).__name__}: {error}"[:200]}
+    return report, now
 
 
 def _read(path):
@@ -201,6 +249,11 @@ def run_once(config=None, *, max_age_hours=6.0, dry_run=False, serve_engine=None
             report["receipts"] = pool.settle_reserving_receipts(SETTLE_BUDGET_SECONDS)
         except Exception as error:  # one bad pass must not stop supervision
             report["receipts"] = {"error": str(error)[:200]}
+        # TQ-07-R1.7: submitted receipts that no batch observes any more.
+        try:
+            report["stale_receipts"] = pool.refresh_stale_receipts(STALE_RECEIPT_BUDGET_SECONDS)
+        except Exception as error:
+            report["stale_receipts"] = {"error": str(error)[:200]}
         # TQ-07-A9f: a remote host that rebooted settles its quarantine without an operator.
         last = previous.get("boot_recovery_at")
         if type(last) not in (int, float) or now - last >= BOOT_RECOVERY_INTERVAL_SECONDS:
@@ -218,6 +271,12 @@ def run_once(config=None, *, max_age_hours=6.0, dry_run=False, serve_engine=None
             report["health"] = {host: (entry or {}).get("state") for host, entry in pool.heartbeat().items()}
         except Exception as error:
             report["health"] = {"error": str(error)[:200]}
+        from tools.testqueue.common import state_root
+        retention_report, report["retention_at"] = scheduled_retention(pool, state_root(), previous, now)
+        if retention_report is not None:
+            report["retention"] = retention_report
+        elif isinstance(previous.get("retention"), dict):
+            report["retention"] = previous["retention"]  # the last run stays visible between runs
     from tools.testqueue.common import state_root
     report["authority_root"] = str(state_root())
     if serve_engine:

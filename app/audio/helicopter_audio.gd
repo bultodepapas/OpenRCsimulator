@@ -8,6 +8,8 @@ const Skids = preload("res://physics/rotorcraft/skid_contact.gd")
 const Terrain = preload("res://physics/ground_terrain.gd")
 const GroundAudio = preload("res://audio/ground_audio.gd")
 const GroundAudioModel = preload("res://audio/ground_audio_model.gd")
+const Site = preload("res://audio/field_audio_scene.gd")
+var site: Site
 var flight: Node3D
 var soundscape: Node3D
 var ground_audio: Node3D
@@ -29,6 +31,11 @@ func configure(scene: Node3D) -> void:
 		elif argument == "--audio-absorption=off":
 			soundscape.air_absorption = false
 	soundscape.configure(scene.field, "electric_prop", audio_seed, "", profile)
+	var field_node := scene.get("_field_node") as Node3D
+	if field_node != null:
+		site = Site.new()
+		add_child(site)
+		site.bind_field(field_node, soundscape, audio_seed)
 	ground_audio = GroundAudio.new()
 	ground_audio.configure(self, soundscape.output_bus())
 	ground_audio.bind_soundscape(soundscape)
@@ -64,7 +71,11 @@ func _process(delta: float) -> void:
 	if flight == null or soundscape == null or flight.session.sim.state.is_empty():
 		return
 	var accepted: Dictionary = snapshot()
+	if site != null:
+		site.observe(accepted, flight._camera, flight._lighting_snapshot, flight.get("lighting_config"))
 	soundscape.update_sound(accepted, delta)
+	if site != null:
+		site.present(accepted, flight.get("_environment") as Environment, soundscape.gain)
 	var paused: bool = bool(accepted.paused)
 	var contacts: Array = [] if paused else contact_snapshot()
 	ground_audio.update_contacts(int(flight.session.sim.tick), paused, contacts,
@@ -72,6 +83,7 @@ func _process(delta: float) -> void:
 
 
 func _on_resetting() -> void:
+	if site != null: site.reset()
 	soundscape.reset_observer()
 	ground_audio.reset()
 

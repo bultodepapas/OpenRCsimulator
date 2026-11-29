@@ -381,6 +381,9 @@ var startup_cancel_requested := Callable()
 ## UI-34c: owned privately until world construction and final setup validation finish.
 var _preparing_session: Node
 var startup_preparation_metrics: Dictionary = {}
+## Opt-in debug stamps on the main thread. Fixed keys, in execution order.
+var trace_sound_preparation := false
+var sound_preparation_stamps: Dictionary[StringName, int] = {}
 var startup_complete := false
 signal startup_finished
 signal frame_time_report_written(exit_code: int)
@@ -513,6 +516,7 @@ var _note := ""
 var _wheel_brake_key_held := false
 var _visual_pose: Dictionary = {}
 const ProfileSmoke := preload("res://render/smoke/smoke_system.gd")
+const SmokeWash := preload("res://render/smoke/smoke_wash.gd")
 const StockSmoke := preload("res://render/smoke/stock_profile.gd")
 const ControllerProfile := preload("res://input/controller_profile.gd")
 const AircraftCustomization := preload("res://render/aircraft_customization.gd")
@@ -616,6 +620,11 @@ func _startup_stage(label: String) -> bool:
 
 func _startup_cancel_requested() -> bool:
 	return not is_inside_tree() or (startup_cancel_requested.is_valid() and bool(startup_cancel_requested.call()))
+
+
+func _mark_sound_preparation(boundary: StringName) -> void:
+	if trace_sound_preparation:
+		sound_preparation_stamps[boundary] = Time.get_ticks_usec()
 
 
 ## Freeze the same foreground setup as the historical path; selected weather/fuel still apply later.
@@ -1301,6 +1310,7 @@ func _prepare_flight() -> void:
 		return
 	if not await _startup_stage("Preparing sound"):
 		return
+	_mark_sound_preparation(&"flight_audio")
 	if not _scripted and not args.has("capture") and str(args.get("soundscape", "on")) == "on":
 		_soundscape_audio = FlightAudio.new()
 		_soundscape_audio.name = "FlightAudio"
@@ -1310,19 +1320,24 @@ func _prepare_flight() -> void:
 			_engine_audio = _soundscape_audio.soundscape.voices[0] # retain legacy combustion/turbine inspection interface
 	elif str(args.get("soundscape", "on")) == "off":
 		FlightAudio.silence_legacy_ambience(self)
+	_mark_sound_preparation(&"lake_ambience")
 	_lake_ambience = LakeWorld.ambience_player(_field_node)
 	if _lake_ambience != null:
 		if _soundscape_audio != null:
+			# The field soundscape now supplies shoreline recordings at the active listener.
+			_lake_ambience.stop()
 			_soundscape_audio.soundscape.buses_releasing.connect(_lake_ambience.stop)
 			var soundscape_buses: Variant = _soundscape_audio.soundscape.get("_bus_names")
 			if soundscape_buses is Array and soundscape_buses.size() >= 3:
 				LakeWorld.set_ambience_bus(_field_node, StringName(soundscape_buses[2]))
 		_lake_ambience.stream_paused = not session.holds.is_empty()
+	_mark_sound_preparation(&"scenery_damage")
 	if not _scripted and _field_node != null and _capture_scene_id() == "field":
 		_scenery_damage_director = SceneryDamageDirector.new()
 		_scenery_damage_director.name = "SceneryDamageDirector"
 		add_child(_scenery_damage_director)
 		_scenery_damage_director.configure(self)
+	_mark_sound_preparation(&"crash_director")
 	if crash_effects_enabled and not _scripted and not args.has("capture") and str(args.get("crash-effects", "on")) != "off":
 		_crash_director = CrashDirector.new()
 		_crash_director.name = "CrashDirector"
@@ -1352,7 +1367,9 @@ func _prepare_flight() -> void:
 			push_error("Main: crash presentation context was refused; crash effects are unavailable.")
 			_crash_director.queue_free()
 			_crash_director = null
+	_mark_sound_preparation(&"lens_effects")
 	_start_lens_effects(args)
+	_mark_sound_preparation(&"accident_ledger")
 	if accident_reports_enabled and not _scripted and not args.has("capture") and not args.has("trace") \
 		and str(args.get("accident-report", "on")) != "off":
 		_accident_incident = AccidentIncident.new()
@@ -1361,6 +1378,7 @@ func _prepare_flight() -> void:
 		_accident_incident.async_archive = true # CR-22e: encode/validate/write off the frame.
 		_accident_incident.async_valuation = true # CR-22e: value revisions off the frame.
 		_begin_accident_ledger()
+		_mark_sound_preparation(&"accident_report")
 		_accident_report = AccidentReport.new()
 		_accident_report.name = "AccidentReport"
 		add_child(_accident_report)
@@ -1370,6 +1388,7 @@ func _prepare_flight() -> void:
 		_accident_report.costing_mode_requested.connect(_on_accident_costing_mode_requested)
 		_accident_report.purchase_package_requested.connect(_on_accident_purchase_package_requested)
 		session.contact_events_changed.connect(_on_accident_contacts)
+		_mark_sound_preparation(&"accident_archive")
 		var archived: Dictionary = _accident_incident.load_archive()
 		if not archived.is_empty():
 			_accident_report.show_archived(archived)
@@ -1377,6 +1396,7 @@ func _prepare_flight() -> void:
 			_note = tr("The saved accident report could not be opened. A new flight can still begin.")
 			_accident_report.show_archive_unavailable()
 		session.crash_auto_restart = false
+	_mark_sound_preparation(&"sound_operations_end")
 	if companion_config.enabled and not await _startup_stage("Preparing companions"):
 		return
 	var companion_launch: Dictionary = _start_companions()
@@ -1656,7 +1676,7 @@ func _sync_accepted_installation_geometry(force_refresh := false) -> bool:
 
 ## Resolve once on installation or reload. The visual root supplies its drawn datum each frame.
 func _refresh_fpv_mount() -> void:
-	if aircraft_id == Catalog.DEFAULT_ID and session.aircraft.get("ok", false) and workshop_trial.is_empty() \
+	if _airplane.get("aircraft_id", "") == aircraft_id and session.aircraft.get("ok", false) and workshop_trial.is_empty() \
 			and donor_visual.is_empty() and _electric_demo.is_empty() and _experimental_aircraft_path.is_empty() \
 			and not _scripted and _visual_pose.is_empty() and not _rig.fixed_pilot_eye and is_nan(_look.x):
 		var front := FpvStockMounts.front(_airplane)
@@ -4373,10 +4393,5 @@ func _profile_smoke_wash(prop: Dictionary, accepted_state: PackedFloat64Array,
 	if not prop.has("slipstream") or not accepted_running or accepted_state.size() < RB.SIZE \
 			or not is_finite(accepted_rpm) or not is_finite(accepted_time_s):
 		return Vector3.ZERO
-	var air: Dictionary = _observer_air(accepted_state, accepted_time_s)
-	var rho: float = session.air_density(accepted_state)
-	var output: PackedFloat64Array = Propulsion.thrust_torque(air.v_air, accepted_rpm, prop, rho)
-	var flow: Dictionary = Slipstream.wake(air.v_air, output[0], output[1], prop, rho)
-	var axis: PackedFloat64Array = Propulsion.axis(prop)
-	var rotation := Frames.quat_to_render(accepted_state.slice(RB.ATT, RB.ATT + 4))
-	return rotation * Vector3(-axis[1], axis[2], axis[0]) * clampf(float(flow.w), 0.0, 30.0)
+	# NK-8c: the native stage's answer for the endpoint it just published, else SmokeWash's reference (datum air).
+	return SmokeWash.vector(prop, accepted_state, SmokeWash.speed(session, prop, accepted_state, accepted_rpm, accepted_time_s))

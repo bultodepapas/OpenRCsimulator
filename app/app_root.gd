@@ -204,6 +204,8 @@ var _home_rebuild_after_build := false
 var _debug_bridge_deferred := false
 ## UI-34c: rendered interactive launches are staged; headless callers retain their synchronous contract.
 var flight_loading_enabled := DisplayServer.get_name() != "headless"
+## Debug bridge opt-in for fixed-wing loading receipts until explicitly reset.
+var trace_flight_sound_preparation := false
 var last_flight_loading: Dictionary = {}
 var _loading_active := false
 var _loading_cancelled := false
@@ -1798,6 +1800,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "") -> void:
 			launch_preferences.get("companion_config", CompanionConfig.defaults())
 		)
 		flight.set("companion_config", checked_companions.config if checked_companions.get("ok", false) else CompanionConfig.defaults())
+	var trace_sound := staged and trace_flight_sound_preparation and _has_property(flight, "trace_sound_preparation")
 	if staged:
 		screens.push("loading", _loading_screen, null, false)
 		flight.process_mode = Node.PROCESS_MODE_DISABLED
@@ -1805,10 +1808,14 @@ func start_flight(request: Dictionary = {}, imported_landscape := "") -> void:
 			flight.startup_checkpoint = _flight_loading_checkpoint
 		if _has_property(flight, "startup_cancel_requested"):
 			flight.startup_cancel_requested = _flight_loading_is_cancelled
+		if trace_sound:
+			flight.trace_sound_preparation = true
 	add_child(flight)
 	_frame_generation_bind_flight()
 	if staged and _has_property(flight, "startup_complete") and not flight.startup_complete:
 		await flight.startup_finished
+	if trace_sound and not flight.sound_preparation_stamps.is_empty():
+		last_flight_loading.sound_preparation_stamps = flight.sound_preparation_stamps
 	if staged and not _loading_cancelled and flight.startup_error.is_empty() \
 			and (flight.session == null or not flight.session.is_flyable()):
 		flight.startup_error = "Flight preparation did not produce a valid session."

@@ -17,8 +17,8 @@ from tools.testqueue.pool import Pool, runtime_digest, runtime_files
 
 
 def committed_git(argv, **kwargs):
-    """Fake Git that knows every blob, so the deploy guard passes."""
-    if "hash-object" in argv:
+    """Fake Git whose main holds exactly these bytes, so the deploy guard passes."""
+    if "hash-object" in argv or "rev-parse" in argv:
         return subprocess.CompletedProcess(argv, 0, stdout=b"2" * 40 + b"\n")
     return subprocess.CompletedProcess(argv, 0)
 
@@ -84,13 +84,35 @@ class PoolViewTests(unittest.TestCase):
         with mock.patch.object(self.pool, "remote", return_value=self.probe_reply("0" * 64)):
             self.assertEqual(self.pool.probe_host(self.host)["runtime"], "behind")
 
+    def test_a_host_bound_to_another_coordinator_is_busy_for_placement(self):
+        # TQ-07-R1.5 (second review): otherwise every row placed there is deferred forever.
+        reply = self.probe_reply(self.pool.expected_runtime())
+        for bound, busy in ((None, False), (self.pool.coordinator_id(), False), ("b" * 32, True), ("DAMAGED", True)):
+            with self.subTest(bound=bound):
+                with mock.patch.object(self.pool, "remote", return_value={**reply, "coordinator": bound}):
+                    observed = self.pool.probe_host(self.host)
+                self.assertEqual(observed["busy"], busy)
+                self.assertEqual(observed.get("busy_code") == "FOREIGN_COORDINATOR", busy)
+
     def test_deploy_refuses_uncommitted_bytes_and_busy_hosts(self):
         def git(argv, **kwargs):
             if "hash-object" in argv:
                 return subprocess.CompletedProcess(argv, 0, stdout=b"1" * 40 + b"\n")
-            return subprocess.CompletedProcess(argv, 1)  # cat-file: not in the repository
+            return subprocess.CompletedProcess(argv, 1)  # not on main
         with mock.patch("tools.testqueue.pool.subprocess.run", side_effect=git), \
-                self.assertRaisesRegex(ValueError, "not committed"):
+                self.assertRaisesRegex(ValueError, "differs from main"):
+            self.pool.deploy_runtime("mac", execute=True)
+
+        def stored_but_not_on_main(argv, **kwargs):
+            # Review 28 Nov: `git add` into a temporary index stores the blob, and the
+            # old guard (`cat-file -e`) then deployed uncommitted bytes.
+            if "hash-object" in argv:
+                return subprocess.CompletedProcess(argv, 0, stdout=b"1" * 40 + b"\n")
+            if "rev-parse" in argv:
+                return subprocess.CompletedProcess(argv, 0, stdout=b"2" * 40 + b"\n")
+            return subprocess.CompletedProcess(argv, 0)  # cat-file -e would succeed
+        with mock.patch("tools.testqueue.pool.subprocess.run", side_effect=stored_but_not_on_main), \
+                self.assertRaisesRegex(ValueError, "differs from main"):
             self.pool.deploy_runtime("mac", execute=True)
         busy = self.probe_reply("0" * 64)
         busy["admission"]["busy"] = True
@@ -114,14 +136,50 @@ class PoolViewTests(unittest.TestCase):
                 return committed_git(argv)
             return subprocess.CompletedProcess(argv, 0, stdout=b"", stderr=b"")
 
-        probes = [self.probe_reply("0" * 64), self.probe_reply("9" * 64)]  # never reports the new runtime
+        probes = [self.probe_reply("0" * 64), self.probe_reply("9" * 64),  # never reports the new runtime
+                  self.probe_reply("0" * 64)]  # after the rollback: the restored agent's features are recorded
         with mock.patch("tools.testqueue.pool.subprocess.run", side_effect=run), \
-                mock.patch.object(self.pool, "remote", side_effect=probes):
+                mock.patch.object(self.pool, "remote", side_effect=probes) as remote:
             report = self.pool.deploy_runtime("mac", execute=True)
+        self.assertEqual([call.args[1] for call in remote.call_args_list], ["probe", "probe", "probe"])
         self.assertEqual(report["expected"], expected)
         self.assertFalse(report["up_to_date"])
         self.assertEqual(report["rollback"], {"ok": True, "restored": ["remote_agent.py"]})
         self.assertEqual([call for call in calls if call != "other"], ["install", "rollback"])
+
+    def test_an_up_to_date_deploy_binds_the_store_to_this_coordinator(self):
+        # TQ-07-R1.5: `pool deploy` is how a host learns its one coordinator.
+        mine = self.pool.coordinator_id()
+        for label, coordinator, features, bind_error, expected in (
+                ("unbound", None, ["describe", "coordinator"], None, {"coordinator_id": mine, "bound": "now"}),
+                ("already mine", mine, ["describe", "coordinator"], None, {"coordinator_id": mine, "bound": "already"}),
+                ("older agent", None, ["describe"], None, {"skipped": "agent predates the coordinator binding"}),
+                ("someone else's", "b" * 32, ["describe", "coordinator"], "bound to coordinator " + "b" * 32, None)):
+            with self.subTest(label=label):
+                reply = {**self.probe_reply(self.pool.expected_runtime()), "features": features,
+                         "coordinator": coordinator}
+                calls = []
+
+                def remote(host, action, payload, timeout=45):
+                    calls.append((action, payload))
+                    if action == "bind-coordinator":
+                        if bind_error:
+                            raise RuntimeError(bind_error)
+                        return {"coordinator_id": payload["coordinator_id"]}
+                    return reply
+                with mock.patch("tools.testqueue.pool.subprocess.run", side_effect=committed_git), \
+                        mock.patch.object(self.pool, "remote", side_effect=remote):
+                    report = self.pool.deploy_runtime("mac", execute=True)
+                if expected is None:
+                    self.assertIn("bound to coordinator", report["coordinator"]["error"])
+                else:
+                    self.assertEqual(report["coordinator"], expected)
+                binds = [payload for action, payload in calls if action == "bind-coordinator"]
+                self.assertEqual(binds, [{"coordinator_id": mine}] if label in {"unbound", "someone else's"} else [])
+        with mock.patch("tools.testqueue.pool.subprocess.run", side_effect=committed_git), \
+                mock.patch.object(self.pool, "remote", return_value=self.probe_reply(self.pool.expected_runtime())) as remote:
+            self.pool.deploy_runtime("mac")  # a dry run binds nothing
+        self.assertNotIn("bind-coordinator", [call.args[1] for call in remote.call_args_list])
 
 
 class FleetFactsTests(unittest.TestCase):

@@ -1,0 +1,278 @@
+{
+  "domain": "Electric propulsion, batteries and electric ducted fans",
+  "source_identity": {
+    "original": "8d4169f8febfd7d78a028eaa817414217a54f24b",
+    "audit_head": "364367dfb0d39914e62ac26e5915c283d0d91d5b",
+    "incoming_main": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+    "incoming_main_observer": "NK-8c adds an endpoint exhaust smoke/wash read. No launch, FPV or offline-fit correction.",
+    "original_and_audit_flight_session_blob": "7dba95cc061d44fa934fbba267d67c54c629b280",
+    "incoming_flight_session_blob": "feef412044f00886cda1855ea9df5242eade617f",
+    "scoped_blobs": {
+      "app/physics/propulsion.gd": "0a5b1ffc5a8b36bec60ab4092b6af3c7dc08adf5",
+      "app/sim/launch_trim_cache.gd": "4ec5738a62bddc77153296c78fa5f89ffdea3d2f",
+      "app/physics/multirotor/controlled_plant.gd": "9894bab8288666ac06652341ac1849b7c5ac4941",
+      "research/drone-racing/openrc-fpv5-x1/derive.py": "9a9cfe50a7926310d25533990d9bdf629fbf75c9",
+      "research/native-kernel/src/nk_stage.hpp": "df0ce19816d0541b13d25d88752773973b52f17e"
+    }
+  },
+  "carried_findings": [
+    {
+      "id": "ELEC-01a",
+      "verdict": "confirmed bug",
+      "scope": "Ground-relative hand launch uses ground-axis speed on uniform wind path."
+    },
+    {
+      "id": "ELEC-01b",
+      "verdict": "confirmed bug",
+      "scope": "Launch equilibrium temperatures, final pack initialization and trim identities differ."
+    },
+    {
+      "id": "ELEC-02",
+      "verdict": "confirmed bug",
+      "scope": "FPV battery and per-cell display reads the link. The bounded regenerative model is a separate simplification."
+    },
+    {
+      "id": "ELEC-03",
+      "verdict": "confirmed bug",
+      "scope": "Offline diagnostic applies measured source current as equivalent motor current."
+    },
+    {
+      "id": "ELEC-04",
+      "verdict": "implementation limitation",
+      "scope": "No qualified installed native EDF propulsion family."
+    }
+  ],
+  "patches": [
+    {
+      "title": "Prepare and publish one direct electric hand-launch operating point",
+      "finding_ids": [
+        "ELEC-01a",
+        "ELEC-01b"
+      ],
+      "new_api": "Proposed nk::solve_electric_launch, engine-independent float64; returns stable root, motor and load torques, both slopes, and identical prepared source block for commit.",
+      "new_files": [
+        "research/native-kernel/src/nk_electric_launch.hpp"
+      ],
+      "existing_apis": [
+        "nk::prop_stage_air_velocity",
+        "nk::prop_torque",
+        "nk::ElectricPreparedSource::evaluate",
+        "nk::pack_ecm_evaluate",
+        "nk::pack_ecm_block_valid",
+        "FlightSession._hand_launch_rpm",
+        "FlightSession._settled_continuous",
+        "FlightSession._reset_airborne_candidate",
+        "FlightSession._commit_start_candidate"
+      ],
+      "files": [
+        "research/native-kernel/src/nk_prop.hpp",
+        "research/native-kernel/src/nk_electric_stage.hpp",
+        "research/native-kernel/src/nk_pack_ecm.hpp",
+        "research/native-kernel/src/nk_electric_binding.hpp",
+        "app/physics/battery/pack_ecm.gd",
+        "app/physics/battery/esc_supervisor.gd",
+        "app/physics/propulsion.gd",
+        "app/sim/flight_session.gd",
+        "app/tests/test_hand_launch.gd"
+      ],
+      "connection_contract": "Decode launch-specific cell_detection + fixed_cells or detection_max_cell_v; stage ESC v1 has only kind and command_mapping. Evaluate auxiliary-loaded rest, initialize sensor and detector and zero RC, retain open limit, then validate the complete block. No new per-tick root.",
+      "dependencies": "Shared prepared model, stage-local datum/hub wind convention and launch transaction. The direct throw can land before six-axis worker integration.",
+      "benefit": "Restoring shaft balance at the physically intended release operating point within the existing model.",
+      "risk": "Release fingerprints change and reinitializing the pack after root solve can independently alter the accepted state.",
+      "acceptance": [
+        "Stable positive root with both one-sided slopes negative and abs(Qmotor-Qprop)<=1e-10*max(1 N*m,abs(Qmotor),abs(Qprop)).",
+        "Ground-relative 6.5 m/s throw, 3 m/s headwind and 5 deg attitude produces 9.488584 m/s and 11376.16 rpm. Calm gives 11380.93 rpm.",
+        "Compare oblique, fixed-voltage, finite-pack, and equivalent uniform/spatial fields; accept exact committed source-block equality including connection fields.",
+        "The two dry fields at rho=1.225 kg/m3, charge ratio 1 with 278.15 K/978.0860084 hPa and 308.15 K/1083.5779382 hPa yield 11293.2573 and 11504.0672 rpm. Rounded RPM examples are complemented by the dimensional residual tolerance."
+      ],
+      "mutations": [
+        "Substitute body ground speed on the uniform path.",
+        "Substitute 288.15 K to produce the common 11380.9289 rpm root and residuals -0.043139064/+0.069376734 N*m.",
+        "Double-apply rigid hub velocity on an explicit spatial sample or skip the rest-voltage sensor/detection initialization."
+      ],
+      "refusal_rollback": "Reject invalid state/weather/source block, stopped-only or nonrestoring root and search exhaustion. No reset publication, input activation, tick, cache success, launch-fingerprint or frame replacement."
+    },
+    {
+      "title": "Use the accepted native electric evaluation in six-axis trim, cache and reset",
+      "finding_ids": [
+        "ELEC-01a",
+        "ELEC-01b"
+      ],
+      "files": [
+        "app/physics/trim.gd",
+        "app/physics/cruise_trim.gd",
+        "app/sim/launch_trim_cache.gd",
+        "app/sim/launch_trim_job.gd",
+        "app/sim/flight_session.gd",
+        "app/tests/test_electric_trim_reuse.gd",
+        "app/tests/test_launch_trim_cache.gd",
+        "app/tests/test_launch_trim_async.gd",
+        "app/tests/test_trim_result_rpm.gd"
+      ],
+      "existing_apis": [
+        "Trim.solve",
+        "Trim._solve_electric_from",
+        "Trim._evaluate_electric",
+        "Trim._evaluate_electric_perturbation",
+        "Trim._same_electric_steady_point_inputs",
+        "Trim._result",
+        "FlightSession._selected_airborne_trim_request",
+        "FlightSession._refit_selected_trim",
+        "FlightSession._reset_impl",
+        "FlightSession._trim_at_start_candidate",
+        "LaunchTrimCache.solve_level_at_throttle",
+        "LaunchTrimCache.acquire_managed",
+        "LaunchTrimJob.solve"
+      ],
+      "dependency": "A project-owned native six-axis solve and detached exact argument serialization shared with trim/session owners. An engine-object callback from detached worker is unsuitable. Preserve applicable equipment and atmosphere identities on setup, reset and rollback.",
+      "effort": "3–5 engineering days combined launch adapter/component and wiring with compatible native trim interface. Shared general native trim port is separately scoped.",
+      "benefit": "Consistent startup for cached and uncached routes; correct final residual and published RPM.",
+      "risk": "A corrected Newton step can be overwritten during result construction. A zero-datum-wind reference trim and a ground-relative hand throw require different velocity preparation.",
+      "acceptance": [
+        "Both weather input orders A-B-A and B-A-B on fresh and warmed caches yield same result by input; exercise selected-throttle refit and ordinary reset independently.",
+        "A constant uniform wind translation of an air-relative trim leaves shaft speed unchanged once wind is added at placement, whereas throw inflow changes.",
+        "At a manufactured body y-offset of 0.1 m with w_N=2*D and aligned axes, roll from zero to 10 degrees changes axial hub inflow by -0.0347296355 m/s. Compare always-recomputed and reused bank perturbations.",
+        "Publish accepted body, thrust, RPM, six residuals and source block; compare installed release to that one evaluation."
+      ],
+      "mutations": [
+        "Reinstate Trim._result generic _evaluate -> _rpm -> Propulsion.steady_rpm re-solve; consumer gate must fail even if Newton residuals pass.",
+        "Reuse RPM based on x[0],x[2],x[3] when a spatial gradient changes the hub sample in an elevon bank perturbation.",
+        "Drop temperature from detached key or one reset invalidation independently; subtract uniform wind a second time from cruise trim."
+      ],
+      "refusal_rollback": "Superseded worker generation cannot publish/cache the wrong result. Failed refit discards candidate, including staged source block, and preserves last committed frame/tick/identity."
+    },
+    {
+      "title": "Publish typed FPV pack, link and drive ports for reporting",
+      "finding_ids": [
+        "ELEC-02"
+      ],
+      "new_api": "Proposed native FpvElectricalPorts observer of existing accepted bus solution: pack_terminal_v, dc_link_v, pack_current_a, equivalent motor currents; pack_terminal_v=Voc-Rp*Ipack.",
+      "files": [
+        "app/physics/multirotor/controlled_plant.gd",
+        "app/physics/multirotor/electric_bus.gd",
+        "app/vehicles/multirotor/multirotor_hud.gd",
+        "app/vehicles/multirotor/osd_model.gd",
+        "app/tests/test_mr_pack_charge.gd",
+        "app/tests/test_mr_session.gd"
+      ],
+      "existing_apis": [
+        "ControlledPlant._bus",
+        "ControlledPlant.telemetry",
+        "ControlledPlant.supply_voltage",
+        "C_CHARGE",
+        "C_TERMINAL_ENERGY",
+        "C_PACK_LOSS",
+        "multirotor_hud.gd::update",
+        "osd_model.gd::Stats.sample"
+      ],
+      "dependency": "Native FPV electrical framing and accepted-state adapter from the drone/session owners. A pure component can be reviewed independently. Preserve disarmed/laboratory no-battery distinctions and existing legacy bus_voltage_v meaning.",
+      "effort": "2–4 engineering days for reporting once the native FPV adapter exists; 5–9 more for an identified braking law plus data acquisition lead time.",
+      "benefit": "Correct displayed pack, average cell, warnings and debrief minimum/end values.",
+      "risk": "Using pack-tab voltage in the controller or moving auxiliary/energy ports changes dynamics and meaning.",
+      "acceptance": [
+        "Full pack: tabs 25.2 V, DC link 68.45177 V, six-cell average 4.20 V, Ipack >= -1e-9 A, SOC <=1 within solver roundoff; 0.01 C headroom: -0.05 A, tabs 25.20149 V and link 67.90248 V.",
+        "Disarmed equal ports; mixed sign, zero duty, reverse and depleted/absent telemetry controls.",
+        "Repeated observer read/restore leaves accepted state, held OCV sample, four shaft derivatives, integrated charge and cumulative energy fields unchanged.",
+        "Revised topology only: preserve discharge-positive sign, dQ/dt=-Ipack; allocate link 0.6 A at 41.07106206 W or pack 15.12 W explicitly; account for Rp*Ipack^2 and limiter dissipation and any d(CV^2/2)/dt in a consistent ledger. Bound stage residual by 1e-9*max(1 W,largest magnitude port power). Check split interval J and C."
+      ],
+      "mutations": [
+        "Swap link and tabs, yielding 11.40863 V/cell.",
+        "Replace historically held control OCV with reported tabs or silently move auxiliary current to tabs; 25.95106206 W difference in the limiting fixture."
+      ],
+      "refusal_rollback": "Unavailable port data does not advance or alter frame/counters. Reject unsupported physical topology for model promotion. Revise checkpoint versions if a physical state/accumulator meaning changes; old state cannot restore under incompatible semantics.",
+      "observation_needed": "Synchronized pack-tab voltage, link voltage, pack current, boundary-qualified motor current, shaft speed, firmware/brake/duty context at partial/near-full SOC; matched held-out decay and current trajectories."
+    },
+    {
+      "title": "Repair the offline F50 source-port duty inversion",
+      "finding_ids": [
+        "ELEC-03"
+      ],
+      "existing_apis": [
+        "fit(rows, kv_rpm, half_step)",
+        "build(sources_bytes)",
+        "render(doc)",
+        "MultirotorData.load_file",
+        "Session.restore_checkpoint"
+      ],
+      "files": [
+        "research/drone-racing/openrc-fpv5-x1/derive.py",
+        "research/drone-racing/openrc-fpv5-x1/sources.json",
+        "app/data/multirotors/openrc-fpv5-x1.json",
+        "app/physics/multirotor_data.gd",
+        "app/sim/multirotor/session.gd"
+      ],
+      "scope": "Change existing offline fitted diagnostic and its provenance; keep strict existing key fit_row50_implied_duty. Independent C++ bridge reconstruction gate. No runtime duty calibration.",
+      "dependency": "Named source port in generated provenance and normal recording data SHA rules. Data loader admits the existing key.",
+      "benefit": "Source-power-consistent diagnostic suitable for checking the stated ideal averaged-bridge assumption.",
+      "effort": "0.5–1 engineering day.",
+      "risk": "The JSON file hash changes although active plant coefficients do not.",
+      "acceptance": [
+        "For positive motoring solve V*d*d-E*d-R*Ibus=0; 23.88 V, 10.97 A, 22194 rpm yield d=0.54443845 and Im=20.14920 A. Source current residual <=1e-9 A; 261.9636 W. Regenerate deterministically and verify --check.",
+        "At full duty d=1 for the row used to determine R. At zero Ibus, d=0 and feasible E/V are distinct signed-bridge cases; avoid an unqualified unique inverse.",
+        "Active force/drive coefficients remain byte-identical and same-input flight derivatives match independently. Archive original bytes for old data SHA; cross-hash checkpoint refuses."
+      ],
+      "mutations": [
+        "Treat 10.97 A as motor current: d=0.49334231, implied source current 5.41197 A and power about 129.238 W."
+      ],
+      "refusal_rollback": "Reject unidentified or infeasible motoring-branch inputs. Replay prior identity only against its archived bytes; an incompatible restore leaves the current session untouched."
+    }
+  ],
+  "existing_edf_track": {
+    "id": "ELEC-04",
+    "pr": 18,
+    "url": "https://github.com/bultodepapas/OpenRCsimulator/pull/18",
+    "title": "EDF-00: research and audit native EDF propulsion for Vantage Jet",
+    "state": "open draft",
+    "merged": false,
+    "head": "aaa219960a47eb173a5358b770c3912d570a6647",
+    "source": "GitHub fetch_pr, changed-filenames and exact-head validation-matrix/plan; full PR includes documentation, offline calculations.py and JSON; last R3 change nine Markdown files.",
+    "scientific_studies": 14,
+    "planned_test_cases": 40,
+    "physical_cards": 6,
+    "implementation": "EDF-01…15 and product/physical gates pending. Current A200 Vantage is turbine powered.",
+    "first_work": "Continue EDF-01/02a/03/04 for 128 mm synthetic stand with distinct shaft-load and installed-net-wrench ports, zero/rest and finite flow-on locked limits; 152/195 mm are other configurations. EDF-05/06 whole-native admission is a separate integration gate.",
+    "benefit": "Controlled software stand and accepted energy accounting for one installation while recording map and measurement provenance.",
+    "effort": "10–18 engineering days for synthetic stand, 15–30 more for one installation's software gates, excluding experiment lead time and target qualification.",
+    "acceptance": [
+      "T38 accepted-state 48 V x 20 A x 60 s = 16 Wh and 1/3 Ah; splits, refusal, pause and checkpoint restore advance once. T39 applies each installed load once. T40 requires independent rise/decay data and delay.",
+      "Jetfan validation signs use the separately observed tare-corrected negative high-J measurements; Table 17 0.753% is the selected CT validation NRMSE.",
+      "Admission requires output-specific joint support, held-out runs and measured installation shaft/force/electrical ports. Unsupported native capabilities refuse launch before transaction; synthetic gates can proceed."
+    ],
+    "mutations": [
+      "Double-integrate rejected probes or duplicate one inlet/duct force.",
+      "Substitute DC input watts for shaft torque times speed or calibrate A200 using Jetfan-only observations."
+    ],
+    "risks": "Installed high-incidence and reverse/locked data, map support, and missing native whole-transaction/target evidence."
+  },
+  "evidence": {
+    "prior": "Original 39 primary findings, including 4 confirmed electric bugs and 1 electric implementation limitation. Existing 27 suite/6527 assertion, 48 actual-function assertion and six refresh groups keep their historical scopes.",
+    "new": "Source identity and call-chain review, a manufactured bank geometry derivation, GitHub PR metadata and changed-files check, and two original sources reopened.",
+    "prospective": "No new simulator assertions, installed product, hardware fit, measured latency or package qualification. All mutations, accepted-frame cache sequences and commits described here are proposals.",
+    "receipts": [
+      "research/native-physics-audit-2026-11-28/evidence/verification-ledger.json",
+      "research/native-physics-audit-2026-11-28/evidence/refresh-oracles-final.json",
+      "docs/research/native-physics-audit-2026-11-28/refresh-verification.md"
+    ],
+    "primary_sources": [
+      {
+        "title": "LiGPOWER F50 2150KV / TM-HOBBY F5146 original bench rows",
+        "url": "https://www.ligpower.com/product/f50-5inch-racing-drone-motor.html",
+        "section": "Rows 50% and 100%, lines 454–477",
+        "scope": "Static DC-input-compatible readings; neither ESC duty nor motor phase RMS current measured.",
+        "source_ref": "turn454542179view1"
+      },
+      {
+        "title": "Weinstein and Simmons, Experimental Characterization of an Electric Ducted Fan for the SUSAN 25% Scale Research Vehicle",
+        "url": "https://ntrs.nasa.gov/citations/20230017299",
+        "doi": "10.2514/6.2024-1524",
+        "section": "Sections VI.A–B, Fig. 5, Table 17; author-paper full text cross-checked",
+        "scope": "Jetfan 130 with inlet ring and bracket tare. Negative observations above J=1.24 and 0.753% selected CT validation NRMSE have separate domains.",
+        "source_refs": [
+          "turn262308359search0",
+          "turn915647733view0",
+          "turn915647733view1"
+        ]
+      }
+    ]
+  }
+}

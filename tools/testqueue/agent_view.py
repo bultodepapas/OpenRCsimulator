@@ -75,7 +75,8 @@ def _host_view(observation: dict, work: dict, unsettled: dict | None = None) -> 
 
 
 LIVE_STATES = {"RUNNING", "STARTING", "ACCEPTED", "QUEUED", "DISPATCHING", "CLEANING"}
-SETTLED_RECEIPTS = {"REJECTED", "OPERATOR_RECONCILED_ABSENT", "CANCELED_BEFORE_DISPATCH", "TRANSFER_DEFERRED"}
+SETTLED_RECEIPTS = {"REJECTED", "OPERATOR_RECONCILED_ABSENT", "CANCELED_BEFORE_DISPATCH", "TRANSFER_DEFERRED",
+                    "REBOOT_RECONCILED"}
 # A receipt last written longer ago than this is not evidence of work running now.
 WORK_FRESH_SECONDS = 2 * 3600
 
@@ -106,6 +107,11 @@ def _pool_work(pool_root: Path, now: float | None = None) -> tuple[dict, dict]:
         if (last.get("state") in LIVE_STATES or starting) and age < WORK_FRESH_SECONDS:
             active[host] = active.get(host, 0) + 1
         else:
+            # The age of a wedge counts from the receipt's creation: the watchdog
+            # rewrites an open receipt on every pass, so its mtime says nothing (TQ-07-R1.7).
+            created = receipt.get("created")
+            if type(created) in (int, float) and 0 < created <= now:
+                age = max(age, now - created)
             entry = unsettled.setdefault(host, {"count": 0, "oldest_hours": 0.0})
             entry["count"] += 1
             entry["oldest_hours"] = max(entry["oldest_hours"], round(age / 3600, 1))
@@ -179,7 +185,11 @@ def fleet(pool, *, refresh: bool = False, queue_root: Path | None = None) -> dic
               "probe_seconds": data.get("probe_seconds"),
               "hosts": hosts}
     from tools.testqueue.common import state_root
-    result["godot_processes"] = godot_processes((queue_root or state_root(), pool.root, "OpenRC-testpool"))
+    from tools.testqueue.common import bulk_root
+    local = queue_root or state_root()
+    # Attempts and snapshots may live on the bulk volume (TQ-07-D4).
+    roots = (local, bulk_root(local), pool.root, getattr(pool, "bulk", pool.root), "OpenRC-testpool")
+    result["godot_processes"] = godot_processes(tuple(dict.fromkeys(roots)))
     free = [host["id"] for host in hosts if host.get("online") and not host.get("busy")]
     hints = []
     if not free:

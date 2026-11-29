@@ -9,6 +9,8 @@ const GrassMask := preload("res://render/landscape_upgrade/scenery_grass_mask.gd
 const Clock := preload("res://render/shader_clock.gd")
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
 const Scenery := preload("res://scenery/scenery.gd")
+const Frames := preload("res://render/frames.gd")
+const PlantLibrary := preload("res://scenery/imported_vegetation.gd")
 
 var failures := 0
 var checks := 0
@@ -23,8 +25,9 @@ func _initialize() -> void:
 		return
 	var field: Dictionary = loaded.field
 	_test_grass_height_transition()
+	Meadow.clear_layout_cache()
 	var high := Meadow.layout(field, "high")
-	var repeat := Meadow.layout(field, "high")
+	var repeat := Meadow._compute_layout(field, "high", [])
 	var balanced := Meadow.layout(field, "balanced")
 	var low := Meadow.layout(field, "low")
 	_check("layout is non-empty", high.size() > 1000, str(high.size()))
@@ -81,6 +84,7 @@ func _initialize() -> void:
 			inside += 1
 	_check("exclusion masks are honoured", inside == 0 and masked.size() < high.size(), str(inside))
 
+	_test_layout_cache(field)
 	var root := Meadow.build(field, "low")
 	_check("build creates bounded batches", root.get_child_count() > 0 and root.get_child_count() <= 24,
 		str(root.get_child_count()))
@@ -109,11 +113,87 @@ func _initialize() -> void:
 	_check("unknown level is rejected", not bool(DisplayPreferences.validate(off_config).ok))
 	Meadow.set_preference("off")
 	_check("scenery options follow the off preference", not bool(Scenery.options().runway_meadow))
+	_check("the off preference releases retained layouts", Meadow._layout_cache.is_empty())
 	Meadow.set_preference("bogus")
 	_check("unknown preference falls back to on", Meadow.preference() == "on" and bool(Scenery.options().runway_meadow))
 	print("runway meadow checks: %d checks, %d failures; high plants=%d triangles=%d" % [
 		checks, failures, high.size(), triangles])
 	quit(1 if failures > 0 else 0)
+
+
+## UI-T3: retained layouts are exact, independent copies, bounded, keyed on every input, and reused by build.
+func _test_layout_cache(field: Dictionary) -> void:
+	for quality: String in ["high", "low"]:
+		Meadow.clear_layout_cache()
+		var computed := var_to_bytes(Meadow._compute_layout(field, quality, []))
+		var cold := var_to_bytes(Meadow.layout(field, quality))
+		var warm := var_to_bytes(Meadow.layout(field, quality))
+		_check("%s: a retained layout equals a fresh computation byte for byte" % quality,
+			cold == computed and warm == computed)
+	var first := Meadow.layout(field, "low")
+	first[0]["north"] = 9999.0
+	_check("a returned layout is an independent copy", float(Meadow.layout(field, "low")[0].north) != 9999.0)
+	var moved := field.duplicate(true)
+	moved.pilot.north = float(moved.pilot.north) + 1.0
+	_check("a changed field is laid out afresh",
+		var_to_bytes(Meadow.layout(moved, "low")) == var_to_bytes(Meadow._compute_layout(moved, "low", [])))
+	Meadow.layout(field, "balanced")
+	Meadow.layout(field, "high")
+	_check("retained layouts stay bounded", Meadow._layout_cache.size() == Meadow.LAYOUT_CACHE_SIZE)
+	# Headless MultiMesh buffers are empty, so compare the planned instances: cells, transforms, seeds, tints.
+	Meadow.clear_layout_cache()
+	var cold_plan := Meadow._plan(field, "high", [])
+	var warm_plan := Meadow._plan(field, "high", [])
+	_check("the first plan lays out and the next reuses it",
+		not bool(cold_plan.layout_reused) and bool(warm_plan.layout_reused))
+	cold_plan.erase("layout_reused")
+	warm_plan.erase("layout_reused")
+	_check("a reused layout plans the same instances byte for byte", var_to_bytes(cold_plan) == var_to_bytes(warm_plan))
+	var root := Meadow.build(field, "high")
+	_check("build reports the reused layout", bool(root.get_meta("layout_reused")))
+	root.free()
+	# The packed plan must reproduce the plain-record loop it replaced, column for column.
+	var probe_mask := GrassMask._record("probe", "building", PackedVector2Array([
+		Vector2(24.0, -10.0), Vector2(24.0, 10.0), Vector2(34.0, 10.0), Vector2(34.0, -10.0)]))
+	for scenario: Array in [["high", []], ["low", [probe_mask]]]:
+		var reference := var_to_bytes(_reference_plan(field, scenario[0], scenario[1]))
+		var plan := Meadow._plan(field, scenario[0], scenario[1])
+		plan.erase("layout_reused")
+		_check("%s: the packed plan equals the plain-record loop byte for byte" % scenario[0],
+			var_to_bytes(plan) == reference)
+
+
+## build()'s loop before UI-T3, over _compute_layout's plain records.
+func _reference_plan(field: Dictionary, quality: String, exclusions: Array) -> Dictionary:
+	var plants := Meadow._compute_layout(field, quality, exclusions)
+	var area := Meadow._area(field)
+	var cell_batches: Dictionary = {"": {}}
+	var groups: Dictionary = {}
+	var colonies: Dictionary = {}
+	var triangles := 0
+	for plant: Dictionary in plants:
+		var cell := ""
+		if str(plant.asset_id).begins_with("grass_lolipop_"):
+			cell = "_Cell_%d_%d" % [floori((float(plant.north) - float(area.rn)) / Meadow.CULL_CELL_M),
+				floori((float(plant.east) - float(area.re)) / Meadow.CULL_CELL_M)]
+		if not cell_batches.has(cell):
+			cell_batches[cell] = {}
+		var batches: Dictionary = cell_batches[cell]
+		var asset_id := str(plant.asset_id)
+		var origin := Frames.ned_to_render([float(plant.north), float(plant.east), -float(plant.ground_up_m)])
+		var placement := Transform3D(Basis(Vector3.UP, float(plant.yaw_rad)), origin)
+		placement = PlantLibrary.fit_to_height(asset_id, float(plant.height_m), placement)
+		var queued_id := PlantLibrary.queue(batches, asset_id, placement, int(plant.seed), "", plant.tint as Color)
+		if queued_id.is_empty():
+			continue
+		triangles += int(plant.source_triangles)
+		var record: Dictionary = groups.get(queued_id, {"plants": 0, "triangles": 0})
+		record["plants"] = int(record.plants) + 1
+		record["triangles"] = int(record.triangles) + int(plant.source_triangles)
+		groups[queued_id] = record
+		colonies[str(plant.colony)] = int(colonies.get(str(plant.colony), 0)) + 1
+	return {cell_batches = cell_batches, groups = groups, colonies = colonies, triangles = triangles,
+		plants = plants.size()}
 
 
 func _test_grass_height_transition() -> void:

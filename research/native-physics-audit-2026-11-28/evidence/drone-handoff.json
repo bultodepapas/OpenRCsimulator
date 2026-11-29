@@ -1,0 +1,36 @@
+{
+  "cg_angular_impulse_N_m_s": [
+    "1/1250",
+    "0",
+    "3/2500"
+  ],
+  "datum_angular_impulse_N_m_s": [
+    "1/2500",
+    "0",
+    "1/500"
+  ],
+  "delta_K_J": [
+    "-10447/29652500"
+  ],
+  "delta_omega_rad_s": [
+    "4580/11861",
+    "-76/11861",
+    "3440/11861"
+  ],
+  "normal_before_after_m_s": [
+    "-10447/237220",
+    "10447/1186100"
+  ],
+  "shafts_after_rad_s": [
+    "22539/118610",
+    "9485360/11861",
+    "-7120040/11861",
+    "3440/11861"
+  ],
+  "provenance": {
+    "script": "research/native-physics-audit-2026-11-28/probes/drone_handoff_oracle.py",
+    "script_sha256": "c9d6690768685fb429e5fd2c5e7c100db3b14cc4be9591e7896d078062ea288f",
+    "python": "3.12.14",
+    "engine_assertions": 0
+  }
+}

@@ -2,7 +2,35 @@
 
 This directory belongs to the [28 November 2026 physics audit](../../docs/research/native-physics-audit-2026-11-28/README.md). The audited production source is `8d4169f8febfd7d78a028eaa817414217a54f24b`. It contains audit runners, counterexamples and compact receipts, with no production physics repair.
 
-The [refresh review](../../docs/research/native-physics-audit-2026-11-28/refresh.md) reconciles later main `4bf5b399`, preserves all original receipts and adds independent acceptance oracles. New plan wording is verified in the [refresh ledger](evidence/refresh-verification.json); the original ledger's document hashes refer to publication `d65b7334`.
+The [refresh review](../../docs/research/native-physics-audit-2026-11-28/refresh.md) reconciles later main `4bf5b399`, preserves all original receipts and adds independent acceptance oracles. Its wording is verified in the [refresh ledger](evidence/refresh-verification.json); the original ledger's document hashes refer to publication `d65b7334`.
+
+The [29 November continuation](../../docs/research/native-physics-audit-2026-11-28/continuation-2026-11-29.md) reviews main `d57e8b44` and supplies the [39-ID implementation backlog](evidence/implementation-backlog.json), nine [structured specialist contracts](evidence/handoff) and [independent continuation review](evidence/continuation-verification.json). No production physics fix or fresh engine run is represented by these handoffs.
+
+## Reproduce the 29 November source and algebra checks
+
+Run from this audit checkout with Python 3.12+ and both pinned main input objects already available locally. These commands read source/data and use only the Python standard library. The source reconciler distinguishes Git-object hashes from exact materialized-byte hashes and never rewrites the original receipts. No native package, engine import or compiler is involved.
+
+```bash
+audit_handoff_out="$(mktemp -d)"
+GIT_NO_LAZY_FETCH=1 python3 research/native-physics-audit-2026-11-28/run_continuation_checks.py \
+  --out "$audit_handoff_out/source-reconciliation.json"
+python3 research/native-physics-audit-2026-11-28/probes/handoff_oracles.py \
+  --out "$audit_handoff_out/handoff-oracles.json"
+python3 research/native-physics-audit-2026-11-28/probes/math_handoff_oracle.py \
+  > "$audit_handoff_out/math-handoff.json"
+python3 research/native-physics-audit-2026-11-28/probes/drone_handoff_oracle.py \
+  > "$audit_handoff_out/drone-handoff.json"
+python3 research/native-physics-audit-2026-11-28/probes/verifier_handoff_oracle.py \
+  > "$audit_handoff_out/verifier-handoff.json"
+```
+
+Expected source checks are 269/272 unchanged inventory files, 56/60 unchanged cited files, all 27 original suite scripts unchanged, nine changed data paths and preserved original/refresh receipts. These counts belong to the pinned comparison; they are not a new passing suite.
+
+The [four-group algebra receipt](evidence/handoff-oracles.json) covers the measured-height/OGE sentinel, two propeller wake contexts, the manufactured stopped-drive threshold and capped idle reference. Its assertions demonstrate the source-level baseline or discriminate a prospective formula. The [mathematics receipt](evidence/math-handoff.json) records 19 near-sphere/switch inputs against an independent high-precision expression, plus analytic contact budgets of 12, 17 and 37 pieces. The [multirotor receipt](evidence/drone-handoff.json) records an exact rational 10×10 coupled impulse with a translated datum and signed shaft crossing. The latter two receipts add provenance around the scripts' stdout; compare their numerical fields, not that wrapper.
+
+All new numerical controls are component equations or source predicates. The [verifier's separately written 119-digit integral-series oracle](evidence/verifier-handoff.json) reproduces the 19 comparisons and adds a scalar ultra-slender refusal control; a positive prolate geometry alone does not guarantee the retained elongated formula is finite. Independent decisions and candidate hashes are retained with the [continuation verdicts](evidence/continuation-verification.json). Installed routing, native platform/package execution, physical measurements and target CPU timings remain separate acceptance work.
+
+The [CI 1332 record](evidence/ci-1332.json) contains the observed job conclusions and decisive visual-failure/checkout log lines. The [related-work record](evidence/related-work.json) pins open PR #16/#17/#18/#27. Neither substitutes for the final branch's own CI result.
 
 ## Environment and evidence levels
 

@@ -437,6 +437,31 @@ class CoordinatorTransferTests(unittest.TestCase):
                                               request_id="cs3")["state"], "SUBMITTED")
         self.assertEqual(transfer.call_count, 2)
 
+    def test_a_replay_refused_by_a_bound_host_defers_instead_of_wedging(self):
+        # TQ-07-R1.5 (second review): the recover replay of run must treat
+        # FOREIGN_COORDINATOR like STORE_MISSING, a refusal before any job exists.
+        from tools.testqueue.pool import RemoteRefusal
+        observation, manifest, options, job = self.submit_fixture()
+        sent = {"files_total": 3, "files_sent": 1, "bytes_sent": 10, "manifest_sha256": "c" * 64}
+        script = [OSError("ssh: connection reset"),
+                  RemoteRefusal("no such job", "NOT_FOUND"),
+                  RemoteRefusal("this host takes run only from coordinator b", "FOREIGN_COORDINATOR")]
+
+        def remote(host, action, payload, timeout=45):
+            raise script.pop(0)
+
+        with mock.patch.object(self.pool, "_preflight", return_value=(manifest, options, job)), \
+                mock.patch.object(self.pool, "probe", return_value=[observation]), \
+                mock.patch.object(self.pool, "_transfer_content", return_value=sent), \
+                mock.patch.object(self.pool, "remote", side_effect=remote):
+            self.assertEqual(self.pool.submit(self.snapshot, "res://tests/test_sample.gd", platform="linux",
+                                              request_id="cs4")["state"], "SUBMISSION_UNCONFIRMED")
+            recovered = self.pool.recover("cs4")
+        self.assertEqual(recovered.get("reason_code"), "TRANSFER_DEFERRED")
+        receipt = json.loads((self.pool.root / "jobs/cs4.json").read_text())
+        self.assertEqual((receipt["state"], receipt["transfer"]["code"]), ("TRANSFER_DEFERRED", "FOREIGN_COORDINATOR"))
+        self.assertFalse(self.pool._reserve([{"id": observation["id"], "busy": False}])[0]["busy"])
+
     @unittest.skipUnless(sys.platform != "win32", "runs the agent through sh in place of ssh")
     def test_real_streaming_to_a_local_agent(self):
         # The real Popen/communicate path, with ssh replaced by a local shell.

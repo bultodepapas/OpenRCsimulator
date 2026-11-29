@@ -1,0 +1,261 @@
+{
+  "domain": "helicopter",
+  "role": "rotor dynamics specialist",
+  "audit_parent": "364367dfb0d39914e62ac26e5915c283d0d91d5b",
+  "reviewed_main": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+  "comparison": "4bf5b399",
+  "evidence_scope": [
+    "current source and historical immutable receipts",
+    "independent binary64 arithmetic for the clearance alias, ray/plane and flap projections",
+    "no fresh engine, native binary, physical flight or timing"
+  ],
+  "classifications": {
+    "HELI-01": "documented thrust/work simplification, physical error unmeasured",
+    "HELI-02": "confirmed wake-clearance input-contract defect, including scalar sentinel alias",
+    "HELI-03": "implemented sign seam at normal head speed, separate off-design pole",
+    "HELI-04": "documented one-speed proxy and unsigned startup torque",
+    "HELI-05": "documented baseline splice and disabled stock Johnson increment"
+  },
+  "native_route": [
+    "app/sim/native_stage.gd:353,442",
+    "research/native-kernel/src/nk_kernel.cpp:3067,3551",
+    "research/native-kernel/src/nk_helicopter_binding.hpp:383-401"
+  ],
+  "analytic_witness": {
+    "type": "current-source guard, no claim that a session accepted a tick",
+    "data_file": "app/data/aircraft/xcell_60_research.json",
+    "inputs": {
+      "R_m": 0.775,
+      "hub_z_FRD_m": -0.235,
+      "attitude": "level",
+      "H_m": 0,
+      "cg_D_m": [
+        1.0099999999999998,
+        1.01,
+        1.0100000000000002
+      ]
+    },
+    "h_over_R": [
+      -0.9999999999999997,
+      -1,
+      -1.0000000000000002
+    ],
+    "current_guard_refuses": [
+      true,
+      false,
+      true
+    ],
+    "new_measured_guard_refuses": [
+      true,
+      true,
+      true
+    ],
+    "explicit_component_OGE_control": "accepted, correction exactly 1",
+    "anchors": [
+      "research/native-kernel/src/nk_helicopter_stage.hpp:220-231",
+      "research/native-kernel/src/nk_helicopter_inflow.hpp:177-185",
+      "app/physics/rotorcraft/flight_dynamics.gd:140-141"
+    ]
+  },
+  "packages": [
+    {
+      "id": "HELI-02 / plane input",
+      "owners": [
+        "HELI",
+        "native kernel"
+      ],
+      "engineering_days": [
+        1,
+        1
+      ],
+      "depends_on": "existing dry surface sample, legacy API inventory",
+      "implementation": [
+        "research/native-kernel/src/nk_terrain.hpp::terrain_sample_validated",
+        "research/native-kernel/src/nk_helicopter_stage.hpp::heli_stage",
+        "research/native-kernel/src/nk_helicopter_aero.hpp::heli_aero_stage",
+        "research/native-kernel/src/nk_helicopter_main_rotor.hpp::heli_main_stage",
+        "app/sim/helicopter_flight_session.gd::_ground_under_hub,_height_over_radius,_stage,_checkpoint_flight_state_is_valid,trace_meta",
+        "app/physics/rotorcraft/trim.gd::solve_hover,_evaluate",
+        "app/physics/rotorcraft/flight_dynamics.gd::evaluate",
+        "app/physics/rotorcraft/aerodynamic_stage.gd::_evaluate_models",
+        "app/physics/rotorcraft/main_rotor_stage.gd::_evaluate_prepared_parts"
+      ],
+      "contract": "distinct measured dry plane, explicit OGE and invalid input; H in NED, P=(H_N,H_E,-terrain_height), upward n=normalize(-sN,-sE,-1); normal clearance h=n·(H-P). Sample once at trial hub, including trim Jacobian and saved-state evaluation. Validate geometry before thrust eligibility.",
+      "risks": "sentinel reuse, wrong terrain-gradient sign, CG sampled in place of the stage hub, leaked speculative diagnostics",
+      "negative_controls": [
+        "measured h/R=-1 and immediate representable neighbors all refuse, explicit OGE accepts",
+        "repeat finite above-plane legacy controls under legacy law; malformed/nonfinite plane refuses",
+        "dry flat hover and pitched/displaced hub on a known planar gradient; compare trim and first runnable stage"
+      ]
+    },
+    {
+      "id": "HELI-02 / wake ray and finite range",
+      "owners": [
+        "HELI",
+        "native kernel"
+      ],
+      "engineering_days": [
+        1,
+        3
+      ],
+      "depends_on": "typed plane, explicit direction convention; choose/identify taper onset before changed finite-support profile is promoted",
+      "implementation": [
+        "research/native-kernel/src/nk_helicopter_inflow.hpp::heli_inflow_target,heli_inflow_ground_factor,heli_dynamic_inflow",
+        "research/native-kernel/src/nk_helicopter_main_rotor.hpp::heli_main_stage",
+        "research/native-kernel/src/nk_helicopter_aero.hpp::heli_aero_stage",
+        "app/physics/rotorcraft/inflow.gd::ground_factor",
+        "app/physics/rotorcraft/dynamic_inflow.gd",
+        "app/physics/rotorcraft/aerodynamic_stage.gd::_evaluate_models"
+      ],
+      "proposal": "Dry planar powered flow. Construct W_NED=R_BN(-U_hub,air - vi_OGE t_B), using signed OGE disk induction, normalized tip-path-plane axis and same-stage wind. Use h/(-n·unit(W)) for a forward hit. Skip directional scaling for zero thrust or a ray without direction or forward intersection. Validate below-plane separately. Distinguish hit from correction active (far hits may return unity). Reuse the OGE solve and the existing bounded inner curve. For a candidate H0<3, attenuate the correction deficit by 1-smoothstep((L/R-H0)/(3-H0)) between H0 and 3, unity outside 3R. Fit H0 against physical independent data. Curved edges, partial-disks, lake recirculation, VRS geometry are outside this planar qualification.",
+      "risks": "wrong wind or induced sign, double counting body-rate transport, repeated momentum solve, finite jump at artificial cutoff, inaccurate tangent-plane extension",
+      "geometry_oracle": {
+        "vertical_h_over_R": 1.1,
+        "V_over_vh": 3,
+        "normal_wake_cos": 0.1097722286,
+        "incline_degrees_rising_along_wake": [
+          0,
+          15,
+          -15
+        ],
+        "L_over_R": [
+          10.020749451511088,
+          2.9247373967521977,
+          null
+        ],
+        "old_factor": 0.8878183568,
+        "new_flat_factor_if_finite_support": 1,
+        "current_factor_at_3R": 0.9832958363
+      },
+      "negative_controls": [
+        "T=0 and zero-length direction",
+        "positive thrust level and inverted negative thrust have downward wakes in still air; reverse thrust separately and require no hit in still air",
+        "approach grazing from both sides at positive clearance; both sides of computed taper onset and 3R join; flat hover small-height floor",
+        "rotate terrain and airframe together in yaw, pure crosswind, nonzero omega × r and exactly one hub transport",
+        "geometry slopes qualify intersection; held-out measured installed torque/power at matched thrust, RPM, h/R and velocity qualifies correction"
+      ]
+    },
+    {
+      "id": "HELI-03 / longitudinal projection",
+      "owners": [
+        "HELI",
+        "native kernel"
+      ],
+      "engineering_days": [
+        2,
+        4
+      ],
+      "depends_on": "independent of HELI-02; shared identity/transaction integration",
+      "implementation": [
+        "research/native-kernel/src/nk_helicopter_main_rotor.hpp::heli_main_rotor",
+        "app/physics/rotorcraft/main_rotor.gd::_evaluate_prepared,domain_diagnostics",
+        "research/native-kernel/src/nk_helicopter_binding.hpp::heli_decode_main",
+        "app/tests/test_heli_main_rotor.gd",
+        "app/tests/test_heli_rotor_domain.gd"
+      ],
+      "proposal": "Replace only sign dependence inside df_a1/dmu_z by 16 K mu mu_x/[(1-mu²/2)(8mu+a sigma)]. Preserve quoted lateral equation, thrust, torque, rotor loading, speed-branch selector and legacy law. A new lateral harmonic needs its own phase/sign model and held-out cross-axis observations. Do not introduce a discontinuous switch at the mu=0.15 source indicator. Qualification focuses on mu<0.15 and small flap.",
+      "fixture": {
+        "omega_rad_s": 167,
+        "vi_m_s": 1,
+        "theta_rad": 0.07,
+        "flap_cyclic_body_rates": 0,
+        "U_yz_m_s": [
+          14,
+          5
+        ],
+        "U_x_m_s": [
+          -1e-8,
+          -5e-9,
+          0,
+          5e-9,
+          1e-8
+        ],
+        "candidate_adot_rad_s": [
+          -2.9789552392028404e-11,
+          -1.4894776196014202e-11,
+          0,
+          1.4894776196014202e-11,
+          2.9789552392028404e-11
+        ],
+        "old_at_plusminus_1e_minus8_rad_s": [
+          -0.0107764466,
+          0.0107764466
+        ],
+        "pure_14_forward_backward_adot_magnitude_rad_s": 0.04170537334883976
+      },
+      "negative_controls": [
+        "isolate axial term by paired +w/-w and use w=0 as zero-effect control",
+        "both sideflow directions, pure +/-forward, mu=0 and half successive heading perturbations",
+        "retain nonzero fore/aft anchors so deleting the term cannot pass continuity",
+        "existing 20 m/s crossflow at 16.700000, 16.700001 and 18.24793518 rad/s separates startup-only acceptance, refusal and accepted near-pole output; high-mu continuation requires separate physical data"
+      ],
+      "risk": "unsupported sign/phase extrapolation, accidental change to lateral response or low-head admission"
+    }
+  ],
+  "identity_transaction": {
+    "locations": [
+      "app/physics/rotorcraft/main_rotor.gd::LAW",
+      "app/physics/rotorcraft/performance_context.gd::LAW",
+      "app/physics/rotorcraft/flight_dynamics.gd::prepare",
+      "app/sim/native/helicopter_stage_adapter.gd::snapshot",
+      "app/sim/native/native_configuration.gd::prepare_helicopter",
+      "research/native-kernel/src/nk_helicopter_binding.hpp::heli_decode_main,heli_decode_context,prepare_helicopter",
+      "app/sim/helicopter_flight_session.gd::trace_meta,checkpoint,_restore_checkpoint_impl",
+      "app/physics/rotorcraft/simulation_step_adapter.gd::step"
+    ],
+    "owner": "native C++ stage returns detached derivatives, simulation/heli step policy accepts or refuses the entire tick. Keep stage-time wind, float64 and fixed 240-Hz commands/publication. No new continuous states for HELI-02/03.",
+    "tests": [
+      "actual installed backend, reference/candidate parity and existing primitive fixtures",
+      "one 240 Hz tape with 1,2,4 internal pieces; compare projected rates/geometry and trajectory convergence",
+      "matching-law checkpoint restore and continuation; previous law on historical backend only, otherwise reject before mutation",
+      "malformed plane or mismatched law and late failing stage/restore: state, tick, command/lifecycle, phase and accepted events unchanged, no accepted-frame observer notification",
+      "paired target-machine tick p95 and stage/terrain/momentum-call counts; actual installed acceptance, hardware validation and timing are separate"
+    ]
+  },
+  "acquisition": {
+    "common": "Record hardware/firmware/installation, axes, units, measurement station, environment, load and sensor calibration. Synchronize raw streams to one clock, report lag/uncertainty, choose anti-aliasing and bandwidth that resolve measured events. Freeze candidate, uncertainty-based equivalence limits, operating envelope and entire held-out runs/days before evaluating. Retain failures and out-of-envelope labels.",
+    "ground_effect": "Independently record h/R, inclination, in-plane relative speed, air density, plane footprint, actual collective, RPM, thrust and shaft torque (power QΩ), paired OGE/IGE at matching T and Ω. Hold out separate repeats, speeds and heights and at least independently measured slope if asserting slope physics.",
+    "freewheel": {
+      "data": [
+        "installed freewheel orientation and constant-tail-drive variant, ratios, inertias and axes",
+        "synchronized engine/main/tail RPM, signed shaft torque, main/tail pitch, body rates/attitude, local relative flow and vertical speed, density and commanded hold/governor",
+        "bench coast-down with driver coupled/open; tare/open bearings and transducer inertia; static/breakaway with measured torque and aerodynamic map with signed loads and positive/negative axial velocity across proposed head-speed range"
+      ],
+      "fit": "Fixed-carrier overrun/engagement, engine/governor convention and map separately. Resolve rotary work QΩ in its own shaft coordinate; match aerodynamic torque by correcting for independently measured inertia and loss.",
+      "holdout": "whole independent runs of hold, descent to equilibrium where observed, flare, bailout and restart; compare event time, three RPM histories, vertical and yaw histories at matched pitch/air/supply; no universal sink speed",
+      "engineering_checks": "fixed carrier, driver inertia n²Jengine and speed Ωengine/n. Ideal overrun transfers zero clutch torque, zero slip loses zero energy, positive driving-slip synchronization dissipates 1/2 Jred·slip². Freely rotating carrier/misaligned axes use full impulse/angular momentum and energy with any external reactions; retain actual tail topology.",
+      "effort": "10–20 engineering days after data; signed low-speed/high-crossflow branch overlaps HELI-03 off-design work"
+    },
+    "VRS": {
+      "ports": "disk-area/time-averaged induced velocity with declared spatial sampling and freestream subtraction, thrust, shaft torque, RPM, actual blade pitch, density, oriented relative descent and crossflow; distinguish modeled mean from unsteady load spectra",
+      "holdout": "OGE hover/climb controls, axial/oblique descending entries and opposite-direction recovery, sweep direction and thrust loading held in separate runs. Only claim envelope with measurements.",
+      "numerics": "zero-gain C=0.75, enabled M=0.95; both directions, no-cross grazing, repeated sign reversals, coincident stop, atomic refusal on work exhaustion. <=0.001 m/s scalar at published ticks on dense one-sided reference; count all search/RHS calls. No inference from known crossing times to detector cost.",
+      "effort": "4–8 engineering days for numerical change; acquisition separate"
+    },
+    "actuators": {
+      "ports": "synchronized receiver/controller output (timed commands), actual three horn angles, tail horn/pitch, collective at 75% radius and cyclic azimuthal pitch amplitudes, supply voltage, linkage load; optional optical TPP for separate head response",
+      "holdout": "independent signed small/large/combined moves and reversals from installed trim at declared supply/load states. Score dead time, slew, pitch reconstruction and phase for entire withheld runs. Report load measurement station for tail yaw moment and distinguish net body response.",
+      "controls": "stuck servo fails nonzero achieved travel; zero-time achieved angle/load continuity alone insufficient; verify both directions, endpoint trim and stopped shaft. No transfer from the lab-only HX-700.",
+      "effort": "8–15 engineering days after data, coordinated with CTRL-04"
+    }
+  },
+  "primary_sources": [
+    {
+      "work": "Johnson, NDARC Theory (NASA TP 20250010468), §12-4.1.2 pp.124–125",
+      "url": "https://ntrs.nasa.gov/api/citations/20250010468/downloads/Johnson%20TP-202510468.pdf",
+      "applies": "horizontal-plane projection and 1.5D reach, slope extension and taper need identification"
+    },
+    {
+      "work": "Gavrilets, Mettler and Feron, Dynamic Model for a Miniature Aerobatic Helicopter, §§4.1.1–4.1.3",
+      "url": "https://users.encs.concordia.ca/~bwgordon/mit_heli_report.pdf",
+      "applies": "instrumented X-Cell, 50 Hz state/servo commands, low-μ thrust/torque and first-harmonic cyclic response; no identified sideways axial correction, low-head polar or actuator horn trace"
+    }
+  ],
+  "related_native_coverage": {
+    "url": "https://github.com/bultodepapas/OpenRCsimulator/pull/16",
+    "observed_state": "open",
+    "base": "main",
+    "head": "ef87c8b1cbfbc05a82df54e92ccac46b0baea71d",
+    "scope": "Separate lake-stage PR adds a v2 helicopter snapshot carrying the lake and a reference water-contact gate. Reviewed main retains dry-only native admission. Coordinate snapshot/version changes with this track; no inference about surface-dependent rotor ground-effect physics or its package promotion."
+  }
+}

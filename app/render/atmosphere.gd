@@ -613,6 +613,40 @@ static func _set_haze_uniforms(mat: ShaderMaterial, lighting: Dictionary = {}) -
 	mat.set_shader_parameter("lobe_height", state.lobe_height if _uses_flow_state(lighting) else lighting.get("lobe_height", 1.5708))
 
 
+## _set_haze_uniforms on each of `materials`, with its values and shadow-lighting source evaluated once: the same
+## writes, and each material its own registry entry (a copy of the source) in the same order. Time flow's step and
+## frame sky call it every frame of twilight.
+static func _set_haze_uniforms_all(materials: Array, lighting: Dictionary = {}) -> void:
+	if materials.is_empty():
+		return
+	var flow := _uses_flow_state(lighting)
+	var haze := visual_haze_linear(lighting)
+	var dir := sun_direction(lighting)
+	var solar := sun_linear(lighting)
+	var scatter := sun_scatter(lighting)
+	var lobe_lin: Variant = state.lobe_lin if flow else lighting.get("lobe_lin", Vector3.ZERO)
+	var lobe_dir: Variant = state.lobe_dir if flow else lighting.get("lobe_dir", Vector3(1.0, 0.0, 0.0))
+	var lobe_k: Variant = state.lobe_k if flow else lighting.get("lobe_k", 8.0)
+	var lobe_height: Variant = state.lobe_height if flow else lighting.get("lobe_height", 1.5708)
+	var tracked := RenderingServer.get_current_rendering_method() == "gl_compatibility"
+	var source := _shadow_material_source(lighting) if tracked else {}
+	for mat: ShaderMaterial in materials:
+		mat.set_shader_parameter(&"haze_lin", haze)
+		mat.set_shader_parameter(&"sun_dir", dir)
+		mat.set_shader_parameter(&"sun_lin", solar)
+		mat.set_shader_parameter(&"sun_scatter", scatter)
+		if tracked:
+			var previous: Dictionary = _shadow_lighting_resources.get(mat.get_instance_id(), {})
+			var entry := {"kind": "material", "source": source.duplicate()}
+			if not previous.is_empty() and previous.reference.get_ref() == mat and previous.has("aureole"):
+				entry["aureole"] = previous.aureole
+			_remember_shadow_lighting(mat, entry)
+		mat.set_shader_parameter(&"lobe_lin", lobe_lin)
+		mat.set_shader_parameter(&"lobe_dir", lobe_dir)
+		mat.set_shader_parameter(&"lobe_k", lobe_k)
+		mat.set_shader_parameter(&"lobe_height", lobe_height)
+
+
 ## SUN-01: the disc's limb darkening, refraction flattening and aerosol aureole (sky.gdshader, render/sun/sun_optics.gd).
 ## Written with the other solar uniforms (build, sky steps, FW-MOON-06d frames), never per frame from a renderer, so
 ## the calibrated day and the snapshots render their radiance once. In flow the light may be the moon: sun_disc = 0

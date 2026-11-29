@@ -1,0 +1,236 @@
+{
+  "scope": {
+    "role": "combustion, gas-turbine and jet propulsion; source reconciliation",
+    "workspace_audit_parent": "364367dfb0d39914e62ac26e5915c283d0d91d5b",
+    "previous_main": "4bf5b399e5cafcb5fd101ddcfadecfcd236337cf",
+    "reviewed_main": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+    "source_change": "git diff previous_main reviewed_main -- app/physics research/native-kernel/src shows only the new stage_endpoint_wash binding/method in nk_kernel.cpp. Source evidence and Python scalar calculations only in this pass.",
+    "classification_carry_forward": {
+      "PROP-01": "confirmed bug",
+      "PROP-02": "confirmed bug",
+      "PROP-03": "documented simplification",
+      "PROP-04": "documented simplification"
+    }
+  },
+  "provenance": {
+    "sha256": {
+      "app/data/aircraft/p51d_mustang_120.json": "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c",
+      "app/data/aircraft/f4u_corsair_250.json": "52ec066763aa05baca356737bedb1150c18562b9618b611bfbb6ce305e517f10",
+      "app/data/aircraft/sebart_avanti_s_a200.json": "77674df18312f6235352a28a797c497013ef18451a41eb0141e3f16dffd220b9",
+      "research/native-kernel/src/nk_kernel.cpp": "a008bf66b1e15c460e17266774b274d10f119c5149705c9211d8892190cea22d",
+      "research/native-kernel/src/nk_stage.hpp": "3afc1a6060e1f108852d57735828293b445f7ddc156f89b1cf917173056b91a0",
+      "research/native-kernel/src/nk_liquid_propulsion.hpp": "1b6b4a65a7503cbf6cd3763e3428383fa66e31a67a6f66ec1104c4706a0bac62",
+      "research/native-physics-audit-2026-11-28/evidence/components.json": "00e5eb2af92aff8640c20148c1cefcc5b03d63be65cd3a01e79f272ce25be954",
+      "research/native-physics-audit-2026-11-28/evidence/refresh-oracles-final.json": "ea653b6af62127e3e530aa9e5a847cb0a10ef3c6d6254d28d811c6b22fb90a83",
+      "research/native-physics-audit-2026-11-28/evidence/refresh-verification.json": "0977f98d322d2a4a2dc26e9c36edf033853c719fcdac335a5d5565b536b78277",
+      "docs/research/native-kernel/NK-8c/README.md": "fb585eddab5933c3c88f021e4516979153a64bf7a51882bdfb45dac614eb4778"
+    },
+    "receipts": {
+      "original_components": "research/native-physics-audit-2026-11-28/evidence/components.json",
+      "prior_analytic_oracles": "research/native-physics-audit-2026-11-28/evidence/refresh-oracles-final.json",
+      "independent_prior_verification": "research/native-physics-audit-2026-11-28/evidence/refresh-verification.json",
+      "prior_windows_observer": "docs/research/native-kernel/NK-8c/README.md"
+    },
+    "observer_recorded_scope": "Prior Windows x86_64 pinned Godot 4.8-beta2, 13 wash checks; 480 sampled frames of four ticks on each of P-51, F4U, GP Extra in calm, gusty, turbulent and spatial cases. Native serves the three nonspatial cases, spatial falls back. Source is the only evidence for the main.gd argument wiring. The test can return success as a skip when the library method is absent."
+  },
+  "new_scalar_oracles": {
+    "execution": "Python 3.12.14 standard library; independent scalar laws evaluated from raw stock knots. These values are component expectations, not installed runs.",
+    "wake_fixture": {
+      "datum_FRD_m_s": [
+        25,
+        0,
+        0
+      ],
+      "rates_FRD_rad_s": [
+        0,
+        2,
+        0
+      ],
+      "rho_kg_m3": 1.225,
+      "rpm": 4500,
+      "definition": "Unit axis a=[cos(down)*cos(yaw),cos(down)*sin(yaw),sin(down)]. r=[-aft,right,-up]. u0=a dot vdatum; uh=a dot (vdatum+omega cross r); J=u/(nD); interpolate Ct/Cp at interior J. T=Ct*rho*n²D⁴, Q=Cp*rho*n²D⁵/(2*pi), w(T,u)=(sqrt(u²+2T/(rho*pi*(D/2)²))-u)/2. The three columns use (T0,u0), (Th,u0), (Th,uh), respectively.",
+      "results": {
+        "p51d_mustang_120": {
+          "datum_axial_m_s": 24.984533925736972,
+          "hub_axial_m_s": 24.79904609139885,
+          "datum_T_N": 89.55650089074733,
+          "hub_T_N": 90.65302237504795,
+          "datum_Q_Nm": 6.528856549657747,
+          "hub_Q_Nm": 6.584263654029323,
+          "existing_smoke_w_m_s": 3.7179802743336534,
+          "physical_w_m_s_with_hub_thrust_ambient_convection": 3.7582323746436668,
+          "negative_control_w_m_s_using_hub_in_convection": 3.7797898756745454
+        },
+        "f4u_corsair_250": {
+          "datum_axial_m_s": 24.97525452217087,
+          "hub_axial_m_s": 24.861013941408434,
+          "datum_T_N": 240.59235261546056,
+          "hub_T_N": 241.23692565217374,
+          "datum_Q_Nm": 19.855260544208573,
+          "hub_Q_Nm": 19.870128857316487,
+          "existing_smoke_w_m_s": 6.780908546031075,
+          "physical_w_m_s_with_hub_thrust_ambient_convection": 6.7958729322073275,
+          "negative_control_w_m_s_using_hub_in_convection": 6.816052426799638
+        }
+      }
+    },
+    "stopped_drive": {
+      "rpm": 1.0,
+      "datum_FRD_m_s": [
+        0,
+        0,
+        0
+      ],
+      "rates_FRD_rad_s": [
+        0,
+        -0.05,
+        0
+      ],
+      "density_kg_m3": 1.225,
+      "hub_axial_m_s": 0.0046371958584530215,
+      "friction_Nm": 0.5,
+      "required_body_torque_Nm": -0.5000004005571566,
+      "datum_drive_minus_required_Nm": 0.499999971095068,
+      "hub_drive_minus_required_Nm": 0.500000028904932,
+      "geometry": "P-51 production propeller. Set the pre-reaction external moment so Jrot * axis dot free_body_angular_acceleration = required_body_torque_Nm, including gyro and live inertia. The case discriminates the stopped-drive port at exactly STOPPED_RPM. Below 1 rpm the table returns zero. Above 1 rpm exercise preview-substep selection separately.",
+      "expected": "Legacy locks. Corrected hub torque is above positive breakaway. Reverse branch remains a refusal."
+    },
+    "binding_cap": {
+      "idle_rpm": 1200,
+      "reference_charge_ratio": 1,
+      "throttle": 0,
+      "brake_curve_at_idle_W": 100,
+      "indicated_idle_admission_W": 240,
+      "friction_Nm": 0.3,
+      "correct_brake_idle_W": 100,
+      "uncapped_subtraction_W": 202.3008881569225,
+      "construction": "Use an admitted increasing-RPM brake map with a 100 W interior idle knot and peak indicated power above 240 W; the smaller bound is full-brake torque plus friction."
+    }
+  },
+  "packages": {
+    "PROP-01": {
+      "effort_engineer_days": [
+        2,
+        4
+      ],
+      "owner": "fixed-wing propulsion, native kernel and wake adapters",
+      "dependency": "Existing local point resolver, stage-owned spatial receipt, native/reference wake parity and law-identity admission. Independent of PROP-02; use old fuel convention while accepting this slice.",
+      "first_commit": "One opt-in finite-gasoline inflow identity binding the corrected propeller wrench, shaft, stopped/friction and cached/recomputed source-off response plus source thrust/torque for physical wake/load/transport. Provide reference and native fixtures in this commit. Keep v2 datum smoke and endpoint audio under their existing presentation contracts. Stock admission follows its own parity/transaction gates.",
+      "interfaces": {
+        "research/native-kernel/src/nk_prop.hpp": "prop_stage_air_velocity, prop_loads, prop_thrust_torque, prop_torque; preserve the separate arithmetic orders at a common physical input.",
+        "research/native-kernel/src/nk_stage.hpp": "stage_evaluate selects only the new prepared gas law, reuses the hub vector for physical loads and the torque used in wake_loads and wake_transport_target.",
+        "research/native-kernel/src/nk_wake_spatial_flow.hpp": "spatial_flow_sample supplies complete propulsion_air and ambient-only wake_source_delta.",
+        "research/native-kernel/src/nk_liquid_stage.hpp": "liquid_stage_finish supplies identical point and pre-reaction load for primary and source-off liquid_gas_coupled_stage. Exactly one fixed-datum-to-live-CG moment transfer.",
+        "research/native-kernel/src/nk_liquid_propulsion.hpp": "liquid_gas_coupled_stage, liquid_gas_shaft_rate; replace the new law’s stopped-drive explicit_air ? prop_air : datum_air fork with resolved hub flow. Existing source-off boundary keeps the carrier torque required to stay locked.",
+        "research/native-kernel/src/nk_substeps.hpp": "substep_count consumes a finite initial-state source-off rate above STOPPED_RPM; fresh equivalent remains available and over-cap refinement can refuse the tick.",
+        "app/physics/propulsion.gd": "stage_air_velocity, hub_air_velocity, prop_torque",
+        "app/physics/dynamics.gd": "loads_from_air, _components_from_air",
+        "app/physics/slipstream.gd": "stage_loads, source_air, wake",
+        "app/physics/wash_transport.gd": "stage_target, stage_settled, stage_derivative; bypass legacy datum-only fast paths for the selected physical law.",
+        "app/sim/flight_session.gd": "_coupled_response, _substeps_with_context, trace_meta, _configuration_for_weather; compare valid cached and rebuilt source-off previews. Reset/trim on their actual zero-rate/stopped initialization policies.",
+        "app/sim/liquid_fuel_flight.gd": "evaluate captures the equivalent forced-off response; no new store, latch or instantaneous force."
+      },
+      "observer_contract": {
+        "new": [
+          "app/main.gd::_sample_profile_smoke_at and _profile_smoke_wash",
+          "app/render/smoke/smoke_wash.gd::speed, reference_speed, vector",
+          "app/sim/flight_session.gd::published_endpoint_wash",
+          "app/sim/native_stage.gd::endpoint_wash",
+          "research/native-kernel/src/nk_kernel.cpp::stage_endpoint_wash"
+        ],
+        "guards": "Published state/aux bits and time, current native context, costs enabled, matching session, no track overlay or pending reset. Native refuses spatial weather and unavailable slipstream/coefficient route. Caller supplies RPM (_aux[0] in main) and checks it is finite. No RPM-equality gate is claimed. Renderer clamps w into 0..30 m/s after evaluation.",
+        "other": "Legacy main.gd::_update_smoke uses an interpolated presentation clock. Audio stage_endpoint_torques/GlowAudioState.shaft_torques give a datum moving-torque and zero-inflow reference. None drives an RK trial.",
+        "regression": "The smoke on/off hooks must agree on the same accepted state even if its physical wake differs. Stock Extra is a glow-blade control. Check actual native admission and a positive native answer count; a green skip does not exercise the path. Adding physically matched smoke would require an explicit separate observer contract with a spatial fallback and its own exact parity."
+      },
+      "acceptance": [
+        "± body rates about all three axes; match uniform and constant-spatial vhub within 1e-12 m/s and isolated wrench components within 1e-9 N or N·m. Controls at zero rate and zero offset, nonuniform spatial inflow with ambient-only source delta, rejected or malformed explicit input. Compare source T, Q, shaft derivative, instantaneous/settled/transported wake.",
+        "Exercise manufactured exactly-one-rpm stopped-drive case above, >1-rpm powered and forced-off preview rates against fresh trial/selected subdivision, off-source event during tick, reverse refusal and independent zero-rate reset/trim.",
+        "Run installed native and reference checks including test_spatial_wash.gd, test_wash_transport.gd, test_native_substep_preview.gd, test_native_endpoint_wash.gd, test_native_replay.gd. Require genuine native execution and an unchanged accepted-state stream across smoke hook toggles."
+      ]
+    },
+    "PROP-02": {
+      "effort_engineer_days": [
+        1,
+        2
+      ],
+      "owner": "fixed-wing propulsion and finite-liquid adapter, native preparation guard",
+      "dependency": "Normalized idle RPM, valid shaft power curve and friction plus immutable prepared installation, cooperating trace/checkpoint readers. Can be tested with legacy inflow on a restrained zero-rate fixture.",
+      "first_commit": "Prepare one explicitly named brake reference at authored Nidle, zero throttle, reference charge ratio 1. Use the complete existing torque function once in native preparation; mirror the reference. Separate shaft idle_power from brake_idle_power_w in the versioned detached snapshot, cross-check committed fields and native derivation, then enable the named effective reference convention. No additional RK state or repeated stage torque evaluation is needed for the threshold.",
+      "physical_port": "At operating point Pb=max(0,Omega*Q_engine), Q_engine=c*min(Q_full_brake+Qf,P_admitted/max(Omega,1))-Qf. Qf=F0+F1*N/1000. The full-brake torque comes from the actual curve and includes the below-first-knot constant-torque policy. Pref=max(0,Omega_idle*Q_engine(Nidle,0,c=1)). Running m_dot=m_idle+max(Pb-Pref,0)*BSFC/3600000 kg/s; off m_dot=0. Negative windmilling brake power does not imply fuel recovery.",
+      "interfaces": {
+        "app/physics/aircraft_data.gd": "_liquid_fuel normalizes shaft and fuel separately",
+        "app/physics/propulsion.gd": "engine_torque is the reference preparation oracle",
+        "app/physics/liquid_fuel.gd": "flow_rate_kg_s",
+        "app/sim/native/liquid_stage_adapter.gd": "snapshot currently includes only indicated idle_power; include idle_rpm and effective convention/reference and guard against owner data.",
+        "research/native-kernel/src/nk_stage_snapshot.hpp": "stage_snapshot_liquid currently demands source.idle_power equal adapter.idle_power_w. Bind indicated and brake quantities to the corresponding owners and reject a swapped/tampered reference.",
+        "research/native-kernel/src/nk_liquid_binding.hpp": "LiquidBinding::prepare_liquid currently aliases the threshold to shaft.idle_power; verify the new derived threshold once.",
+        "research/native-kernel/src/nk_liquid_propulsion.hpp": "LiquidGasConsumption, liquid_gas_engine_torque, liquid_gas_fuel_flow, liquid_gas_coupled_stage",
+        "app/sim/liquid_fuel_flight.gd": "evaluate, properties, project_exhaustion",
+        "app/sim/flight_session.gd": "trace_meta and _configuration_for_weather",
+        "app/sim/trace.gd": "_prepare_liquid_metadata, _liquid_sample"
+      },
+      "model_version_decision": "Propose retaining raw gasoline_bsfc_v1 as the authored BSFC/idle-flow contract. Add a separate named, versioned effective fuel-power reference to normalized model, preparation snapshot, trace and recording/checkpoint identity; legacy recordings select legacy identity with a matching backend, or exact replay refuses. If owners elect to rename the raw law, extend schema generator, aircraft contract/loader, native strict allowlists, trace/offline validators, SmokeSystem.emissions_family and PowertrainAudio.profile_for so the F4U stays gasoline; use source generators for any authored migration.",
+      "acceptance": [
+        "P-51/F4U prepared brake intercepts 123.4063636114/58.1949877380 W. For estimated 0.5 kg/kWh and 0.288 kg/h idle: 0.288 at reference, 0.313 at +50 W, 0.538 at +500 W; source off gives zero. Check binding-cap fixture, zero friction, negative shaft power and finite malformed/swapped preparation refusal.",
+        "At same RPM, throttle, air and fixed mass confirm identical engine torque/rotor dynamics between fuel identities. At live tank mass check expected integrated burn, CG and tensor, one exhaustion latch, unusable residue, no later running fuel, safe coast/restart policy and no publication on late failure. Compare internal 240/480 Hz evaluations driven by same held 240 Hz controls against independent integral.",
+        "Qualify test_liquid_fuel.gd, test_liquid_fuel_session.gd, test_fuel_event_boundaries.gd, test_fuel_live_mass.gd, trace/replay and native strict snapshot, including original family and older recordings. Physical BSFC and idle-flow accuracy remain unmeasured."
+      ]
+    }
+  },
+  "measurements": {
+    "PROP-03": {
+      "status": "hold product law pending installation-specific evidence",
+      "effort_post_data_days": [
+        4,
+        8
+      ],
+      "installations": [
+        "P-51 DA-120-class 26x12 four-blade",
+        "F4U Moki S250 30x18 three-blade"
+      ],
+      "ports": "Document actual propeller make/geometry, engine/gear/spinner/cowl, source state, temperature and azimuth. Calibrate signed disk thrust [N], torque [N·m], RPM, airspeed/direction and density. Measure support/spinner-only tare, isolated and installed drag, static breakaway versus azimuth and running friction/coastdown independently on each installed engine.",
+      "split": "Reserve whole locked/release/coast runs and an interior signed axial-speed condition outside the fit. Include both aerodynamic drive directions, zero speed/flow, free releases from below/above roots, repeated installation/tare, near-threshold onsets and instrument uncertainty in N, N·m, m/s and rpm. No RC coefficients from NACA.",
+      "implementation_if_go": "Bounded dimensional force/torque continuation avoiding division by shaft speed, joined to current forward table, using one shared native map for wrench, shaft and stopped-drive tests. Reverse shaft rotation has no admitted physical policy; retain atomic refusal unless separately identified.",
+      "go": "Require held-out baseline discrepancy resolved against measurement uncertainty, preregister absolute tolerances per load/threshold and require |error|+U95 below each, discriminate signed locked torque against measured static friction, check continuity/passivity QΩ−TU ≥ −1e−8 W on an isolated axial synthetic grid (this cannot test locked torque). Preserve forward knots to 1e−9 relative scale with a defined absolute floor at zero. Quantify installed tare/drag overlap.",
+      "branch_gate": "At +30 m/s and 1.225 kg/m³ the v1 restrained positive-RPM torque residual has roots 988.085403/3243.443661 (P-51), 867.154176/2186.761366 (F4U). Partition by map breakpoints and locate extrema/roots on each interval, including tangent zeros. Check independent residual, one-sided signs and trajectories on both sides; lower repels, upper restores. Preserve baselines as v1 software regressions; measured v2 root locations can change.",
+      "stop": "Missing matched torque/tare, unresolved friction threshold, unknown installed drag overlap or unresolved held-out improvement → retain current law. No measured breakaway speed or real dead-stick handling claim."
+    },
+    "PROP-04": {
+      "status": "hold physical transient upgrade pending matched, synchronized independent fuel measurement",
+      "effort_post_data_days": [
+        5,
+        10
+      ],
+      "installation": "Stock historical non-BL P100-RX (44,000–154,000 rpm); record engine serial, firmware, ECU setup, fuel/blend, installation and reference conditions. Keep bare static data separate from the 0.92 installation factor. Different P100 variants and ECUs cannot identify this installation.",
+      "ports": "Record calibrated command times, independently resolved tachometer, axial load-cell thrust, fuel mass-flow with sufficient short-window bandwidth and known lag, independent gravimetric mass check, inlet pressure/temperature, ambient density. Preserve raw timestamps, bracketing sync events/common clock and offset/drift residual. Include sampling, filter delay, calibration, repeatability and clock uncertainties in propagated U95.",
+      "split": "Fit one set of steps and reversals, reserve entire separate runs with the same matched-RPM up/down crossings plus a different command history; reserve a different measured inlet condition before claiming environmental dependence. A run-end balance alone cannot identify short-window fuel dynamics.",
+      "go_metering": "Compare a small rate-dependent map with at most one metering state. For each held-out six-second direction require |mass error|+U95_mass ≤0.05 times independently measured mass (grams or kg), with direction-dependent short-window integrals and matched-RPM residuals discriminating candidate from existing law. A new state needs layout, checkpoint and cutoff semantics. Hold restrained prescribed inlet and governor fixed; thrust/RPM trajectories before depletion are invariants on that stand.",
+      "go_thrust": "Only a separately identified governor/thrust model can claim timing gains. Require t10 and t90 crossing time error + U95_time ≤0.2 s in both held-out directions while maintaining matched static anchors and explicit installation factor. No validated change to nozzle/casing torque follows.",
+      "current_controls": "Six-second up from idle: 20.972182814 g, t10/t90 1.417253625/3.322105882 s. Down from full: 8.465751123 g, t10/t90 0.057492612/1.143102531 s. These are prior independent model controls, not measured thrust or fuel.",
+      "stop": "No synchronized independent mass, inadequate time resolution, uncertainty wider than target, mismatched ECU/version or indistinguishable held-out candidates → retain baseline. No off-design environment extension outside qualified data."
+    }
+  },
+  "shared_release_contract": {
+    "precision": "Production numerical changes are native float64 C++ (nk::R), with matched reference, NED world/FRD body, fixed 240 Hz held pilot commands and trial-local stage inputs. No render data enters physics.",
+    "state": "Simulation owns the atomic tick, time, publications and restore. Existing continuous RPM, usable fuel, source latch, optional wash/wheels and current body state remain with existing owners for PROP-01/02. Weather/installation are read-only within a trial; the only published preview is the matching owner context.",
+    "identity": "Independently selectable effective hub and fuel-reference identities for stock gasoline; record backend, binary/solver, aircraft/data, source, weather, state layout and law in checkpoint/trace and ORFL identity. Retain matching original native/reference replay route. Reject unsupported/mismatched identities without partial mutation. Candidates on a shared command tape remain solver_changed comparisons.",
+    "rollback": "Before admission retain original same-backend ORFL/checkpoint and old laws. Force rejection after trial evaluation or located exhaustion before commit and compare body, RPM, fuel, latch, wash, aux, tick, time and publication count. Restore and replay on matching identity; roll back either candidate selection independently.",
+    "unverified": [
+      "No newly built/installed native candidate, engine run, runtime benchmark, platform qualification, live aircraft tape or bench measurements in this pass.",
+      "Post-change cross-backend parity, production refusal/replay, event/mass closure and physical holdout results remain pending.",
+      "Flight-handling magnitude and performance impact require their own evidence."
+    ]
+  },
+  "references_reopened": [
+    {
+      "source": "Hartman and Biermann, NACA Report 641 (1938), Tests and Friction Torque of Engines",
+      "url": "https://ntrs.nasa.gov/api/citations/19930091716/downloads/19930091716.pdf?attachment=true",
+      "supports": "Wind-tunnel negative-thrust/torque and shutdown-engine friction are separate inputs. The authors caution that the friction fit through zero fails at low engine speeds. Their full-scale metal blades and engine curves cannot calibrate either RC installation."
+    },
+    {
+      "source": "Many et al., DLRK 2021, sections 3.1–3.2, DOI 10.25967/550281",
+      "url": "https://www.dglr.de/publikationen/2022/550281.pdf",
+      "supports": "P100-RX on a ground test installation. About 5 Hz distinct ECU updates in a 20 Hz recording and 100 Hz external load-cell thrust with about 500 ms clock drift over eight minutes. They report 120 Hz resampling and four multisine offsets of 46–85% with idle command at 33%. Their use of ECU fuel estimates does not independently calibrate transient fuel mass or the simulated ECU endpoints."
+    }
+  ]
+}

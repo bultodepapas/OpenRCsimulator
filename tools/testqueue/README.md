@@ -183,7 +183,18 @@ scheduled task on DEVIL, windowless through `pythonw`, with `--loop --interval 6
 - starts `testctl serve` after a failed probe if the authority's worker lock is
   available. A held or inaccessible lock is recorded in the watchdog report
   along with the probe error. The machine-wide singleton still guards startup;
-- runs the keeper heartbeat (TQ-07-B3), described below.
+- observes, read-only, submitted receipts that no batch has observed for an hour
+  (TQ-07-R1.7), on the local authority and on remote hosts the heartbeat holds
+  `ONLINE`. A finished job then stops pinning its snapshot; an inconclusive
+  answer leaves the receipt untouched, so it never starts reserving its host;
+- runs the keeper heartbeat (TQ-07-B3), described below;
+- runs coordinator retention (TQ-07-G4) every hour, or every 15 minutes while
+  the pool volume or a bulk volume (TQ-07-D4) has less than 25 GB free, with the
+  same checks as `retention.py --execute` but a **2 h** age floor (TQ-07-R1.4:
+  on 28 November the queue wrote 87 GB in a day, all younger than the old 24 h
+  floor) and requests idle for 72 h. An attempt's copy is aged from when the
+  attempt finished. A pass with nothing to remove writes no journal; the last
+  run is in `watchdog.json` under `retention`.
 
 The last pass is in `<pool root>/watchdog.json`. A running watchdog keeps the
 code it started with, so restart the task after updating it:
@@ -327,6 +338,16 @@ Receipts that reserve a host are settled only with proof:
   error, a `KNOWN` reply, another store or an agent without `fence` settles
   nothing. `pool reconcile` uses the same proof without `--operator-confirm`; an
   operator release still leaves a tombstone where the agent supports it.
+- An **accepted** remote job whose agent answers `NOT_FOUND` (its record is
+  gone) settles without an operator only when its host has rebooted since
+  (TQ-07-R1.6): the probe names the bound machine; its boot token differs from
+  the one recorded at acceptance; its uptime is shorter, by 10 minutes, than the
+  time since submission on the coordinator's clock; on the host's own clock its
+  boot came 10 minutes after `accepted_at`; and the agent fences the ID. The
+  receipt becomes `REBOOT_RECONCILED` (`INFRA_FAILED`,
+  `HOST_REBOOTED_FORGOTTEN`, evidence incomplete) and its batch row ends
+  `REJECTED` without a collection. Without every proof it stays an operator
+  release. Receipt `41c57b93…` held `angel` this way for 302 h.
 - The watchdog sweeps overdue reserving receipts every pass (45 s budget), so a
   receipt with no live batch still reaches these proofs; hosts whose observation
   is slow are skipped for that pass.
@@ -393,6 +414,25 @@ python tools/testqueue/testctl.py pool deploy --host linux --execute  # install,
 then swaps them under the host lock with no unfinished job, keeping
 `<file>.prev-<timestamp>`. If the host does not then report the expected digest,
 it restores the previous files.
+
+**One coordinator per host (TQ-07-R1.5).** On 28 November a second coordinator,
+with its own configuration and state root, drove `angela`, `linux` and `primis`;
+the main pool could not see its jobs, reservations or disk use. Each pool now
+has an ID in `<pool root>/coordinator.json`, and `deploy --execute` binds the
+host's store to it (`<root>/coordinator.json` on the host). A bound agent takes
+`run`, `fence` and `gc` only with that ID and refuses anything else with
+`FOREIGN_COORDINATOR`, before the action runs. Everything else stays open:
+reads (`probe`, `status`), proof-based settlement (`recover-boot`,
+`reconcile`), `gc-incoming`, `store-put` and the operator's `reclaim-input`. An
+unbound host, or one whose agent predates the binding, still takes work from any
+coordinator. The pool sends the ID only to agents whose probe in the last minute,
+or recorded under `<pool root>/host-features/`, declared the `coordinator`
+feature. It treats a refused `run` as proved nondispatched (`TRANSFER_DEFERRED`,
+same ID), and placement treats a host bound elsewhere as busy
+(`FOREIGN_COORDINATOR`). Use the shared pool through the MCP: a private
+configuration cannot run jobs on a bound host. To move a host to another
+coordinator, remove its `coordinator.json` only after the old coordinator has no
+open work there.
 
 #### Send only missing files (TQ-07-E4a)
 
@@ -993,6 +1033,36 @@ independently verified. For a bounded read-only size inventory, use
 [`storage_audit.py`](../godot/README.md#process-ram-io-and-storage-pt1h-r4);
 its logical sizes and partial-scan indicators do not authorize deletion.
 
+### Bulk storage off C: (TQ-07-D4)
+
+The authority's database, submissions, logs and locks, and the pool's
+receipts, batches and collected evidence are small and stay in their state
+roots on `C:`. The reproducible bulk, gigabytes per run, can live on another
+local volume:
+
+| Bulk | Setting | Read by |
+| --- | --- | --- |
+| Local attempt workspaces and snapshots | `<authority root>/bulk-root.json`: `{"path": "F:/OpenRC/testqueue-bulk"}` | The authority at startup; clients, `local_gc` and retention on each use |
+| Pool snapshots and archives | `"bulk_root": "F:/OpenRC/testpool-bulk"` in the pool configuration | Each pool process when it starts |
+
+- Work created before a change stays where it was and is still found there;
+  retention scans both places. A change takes effect for the authority on its
+  next restart and for pool processes when they start, so restart them after
+  editing either setting.
+- A network share, a path inside a checkout, or a volume that is absent keeps
+  bulk in the state root, so testing continues (on `C:`).
+- A shell preset (`suite`, `capture`, `landscape`, `ci`) whose snapshot
+  predates this change keeps its workspace in the state root: its own
+  `entry.py` writes the shell completion receipt there. Newer snapshots read the
+  attempt directory from `OPENRC_TESTQUEUE_ATTEMPT_DIR`, which the authority
+  sets. Every other preset receives its directory as an argument, so it uses the
+  bulk volume whatever its tree (TQ-07-R1.2: on 28 November an older worktree's
+  checked runs and sessions put 3.2 GB per attempt on `C:`).
+- An attempt's own logs and artifacts are on the bulk volume until collection
+  copies them; losing that volume before collection loses that evidence.
+- After a restart with the bulk volume absent, a dispatched attempt whose
+  workspace was on it stays quarantined until an operator reconciles it.
+
 ### Operator storage and reconciliation tools
 
 Measured on 17 November 2026, retention filled every queue disk. Each local
@@ -1051,8 +1121,11 @@ a later test result closes it. A local worker that sees an unmanaged simulator
 reports `occupancy.external_simulators: true`, and placement treats it as busy
 instead of queueing work behind the user's session. `hosts` also reports
 `queued` local jobs (they hold no claim yet), so placement spreads work to other
-hosts instead of stacking it behind a busy desktop. A passed local checked
-attempt removes its own writable source copy as soon as its verdict is durable.
+hosts instead of stacking it behind a busy desktop. A local attempt removes its
+own writable source copy as soon as its terminal record is durable when nothing
+is left to inspect in it: a passed checked attempt with complete evidence, a
+canceled checked attempt, or any finished interactive session (TQ-07-R1.4).
+A failed checked attempt keeps its copy for diagnosis until retention.
 
 Snapshots bind actual dirty/untracked bytes, deletions, relevant metadata, launcher
 digests, referenced aircraft authoring files, installed native inputs and optional

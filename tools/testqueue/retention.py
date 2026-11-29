@@ -45,7 +45,7 @@ import time
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
-from tools.testqueue.common import state_root, write_json
+from tools.testqueue.common import attempt_dir, bulk_root, state_root, write_json
 from tools.testqueue.local_gc import _is_link, safe_remove_tree
 
 SOURCE_PRESETS = {"checked", "debug-session"}
@@ -154,7 +154,7 @@ class References:
                 self.hold(payloads.get(job, {}).get("snapshot"), f"local attempt {attempt} is {state}")
             self.attempts.append({"attempt": attempt, "job": job, "state": state, "job_state": job_state.get(job),
                                   "preset": preset, "outcome": record.get("outcome"),
-                                  "claimed": attempt in claimed})
+                                  "finished": record.get("finished"), "claimed": attempt in claimed})
         for path in sorted((self.queue_root / "submissions").glob("*.json")):
             receipt = _read(path) or {}
             request_id = receipt.get("request_id")
@@ -219,21 +219,25 @@ class References:
 
 
 def plan(queue_root: Path, pool_root: Path | None, min_age_hours: float, now: float | None = None,
-         sizes: bool = True, stale_request_hours: float | None = None) -> dict:
+         sizes: bool = True, stale_request_hours: float | None = None, pool_bulk: Path | None = None) -> dict:
     now = time.time() if now is None else now
     refs = References(queue_root, pool_root, stale_request_hours, now)
+    local_bulk = bulk_root(queue_root)  # read once per pass, not per attempt
     candidates, holds = [], []
 
-    def consider(kind, path: Path, reason: str | None):
+    def consider(kind, path: Path, reason: str | None, since: float | None = None):
         entry = {"kind": kind, "path": str(path)}
-        if reason is None and _age_hours(path, now) < min_age_hours:
+        # An attempt's copy is aged from when the attempt finished, not from when
+        # it was copied: a long run must not lose its copy the moment it fails.
+        age = (now - since) / 3600 if type(since) in (int, float) and since <= now else _age_hours(path, now)
+        if reason is None and age < min_age_hours:
             reason = f"younger than {min_age_hours:g} h"
         if sizes:
             entry["bytes"] = _size(path)
         (holds if reason else candidates).append({**entry, **({"reason": reason} if reason else {})})
 
     for attempt in refs.attempts:
-        source = queue_root / "attempts" / attempt["attempt"] / "source"
+        source = attempt_dir(queue_root, attempt["attempt"], local_bulk) / "source"
         if not (source.exists() or source.is_symlink()):
             continue
         reason = None
@@ -245,7 +249,7 @@ def plan(queue_root: Path, pool_root: Path | None, min_age_hours: float, now: fl
             reason = "attempt still holds a claim"
         elif attempt["outcome"] in (None, "UNKNOWN"):
             reason = "outcome is not final"
-        consider("attempt-source", source, reason)
+        consider("attempt-source", source, reason, attempt.get("finished"))
 
     def snapshot_dirs(parent: Path, kind: str):
         if not parent.is_dir():
@@ -255,14 +259,18 @@ def plan(queue_root: Path, pool_root: Path | None, min_age_hours: float, now: fl
                 reason = refs.hold_all if kind == "pool-snapshot" and refs.hold_all else refs.held.get(_key(entry))
                 consider(kind, entry, reason)
 
-    snapshot_dirs(queue_root / "snapshots", "local-snapshot")
+    # Bulk may live on another volume (TQ-07-D4); inputs created before the
+    # move stay where they are, so both places are scanned.
+    for root in dict.fromkeys((queue_root, local_bulk)):
+        snapshot_dirs(root / "snapshots", "local-snapshot")
     if pool_root is not None:
-        snapshot_dirs(pool_root / "snapshots", "pool-snapshot")
-        archives = pool_root / "archives"
-        if archives.is_dir():
-            for entry in sorted(archives.glob("*.tar")):
-                reason = refs.hold_all or refs.held_digests.get(entry.stem)
-                consider("pool-archive", entry, reason)
+        for root in dict.fromkeys((pool_root, pool_bulk or pool_root)):
+            snapshot_dirs(root / "snapshots", "pool-snapshot")
+            archives = root / "archives"
+            if archives.is_dir():
+                for entry in sorted(archives.glob("*.tar")):
+                    reason = refs.hold_all or refs.held_digests.get(entry.stem)
+                    consider("pool-archive", entry, reason)
 
     summary = {}
     for group, rows in (("reclaim", candidates), ("hold", holds)):
@@ -285,7 +293,7 @@ def plan(queue_root: Path, pool_root: Path | None, min_age_hours: float, now: fl
 
 
 def execute(report: dict, queue_root: Path, pool_root: Path | None, min_age_hours: float,
-            stale_request_hours: float | None = None) -> dict:
+            stale_request_hours: float | None = None, pool_bulk: Path | None = None) -> dict:
     journal_dir = (pool_root or queue_root) / "retention"
     journal_dir.mkdir(exist_ok=True)
     journal = journal_dir / time.strftime("retention-%Y%m%d-%H%M%S.json")
@@ -293,7 +301,7 @@ def execute(report: dict, queue_root: Path, pool_root: Path | None, min_age_hour
     # Recompute immediately before removal: work submitted since the dry run
     # can only add references, never remove the need for a held input.
     fresh = {row["path"] for row in plan(queue_root, pool_root, min_age_hours, sizes=False,
-                                         stale_request_hours=stale_request_hours)["candidates"]}
+                                         stale_request_hours=stale_request_hours, pool_bulk=pool_bulk)["candidates"]}
     removed, skipped, errors = 0, [], []
     for row in report["candidates"]:
         path = Path(row["path"])
@@ -317,11 +325,15 @@ def execute(report: dict, queue_root: Path, pool_root: Path | None, min_age_hour
     return result
 
 
-def _pool_root(config: Path | None) -> Path | None:
+def _pool_roots(config: Path | None) -> tuple[Path | None, Path | None]:
+    """The pool's durable root and its bulk root (``bulk_root`` in the config, TQ-07-D4)."""
     config = config or (Path(os.environ["OPENRC_TESTPOOL_CONFIG"]) if os.environ.get("OPENRC_TESTPOOL_CONFIG")
                         else DEFAULT_POOL_CONFIG)
     data = _read(config) if config.exists() else None
-    return Path(data["state_root"]).resolve() if data and data.get("state_root") else None
+    if not data or not data.get("state_root"):
+        return None, None
+    root = Path(data["state_root"]).resolve()
+    return root, Path(data["bulk_root"]).resolve() if data.get("bulk_root") else root
 
 
 def main(argv=None):
@@ -341,13 +353,15 @@ def main(argv=None):
     if args.stale_request_hours and args.stale_request_hours < 24:
         parser.error("--stale-request-hours must be 0 or at least 24")
     queue_root = (args.queue_root or state_root()).resolve()
-    pool_root = None if args.no_pool else _pool_root(args.pool_config)
-    report = plan(queue_root, pool_root, args.min_age_hours, stale_request_hours=args.stale_request_hours)
+    pool_root, pool_bulk = (None, None) if args.no_pool else _pool_roots(args.pool_config)
+    report = plan(queue_root, pool_root, args.min_age_hours, stale_request_hours=args.stale_request_hours,
+                  pool_bulk=pool_bulk)
     output = {key: value for key, value in report.items() if args.details or key not in {"candidates", "holds"}}
     output["reclaim_gb"] = round(sum(row.get("bytes", 0) for row in report["candidates"]) / 1e9, 2)
     output["execute"] = args.execute
     if args.execute:
-        output["result"] = execute(report, queue_root, pool_root, args.min_age_hours, args.stale_request_hours)
+        output["result"] = execute(report, queue_root, pool_root, args.min_age_hours, args.stale_request_hours,
+                                   pool_bulk=pool_bulk)
     print(json.dumps(output, indent=2))
     return 0 if not output.get("result", {}).get("errors") else 1
 

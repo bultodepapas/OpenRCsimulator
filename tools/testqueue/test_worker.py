@@ -237,6 +237,10 @@ class WorkerFixture(unittest.TestCase):
         manifest = snapshots.capture(self.repo, self.snapshot, scope=("app", "tools"))
         for relative, attributes in expected.items():
             self.assertEqual(manifest["files"][relative]["windows_attributes"], attributes)
+        # Inspect the materialized copy after the run: keep it (TQ-07-R1.4 drops it at finish).
+        keep = mock.patch.object(self.worker, "_source_reclaimable", return_value=False)
+        keep.start()
+        self.addCleanup(keep.stop)
         result = self._finish(self._submit("metadata")['job'])
         self.assertEqual(result["outcome"], "PASSED", result)
         self.assertEqual(result["cleanup"], "CONFIRMED", result)
@@ -382,6 +386,47 @@ class WorkerFixture(unittest.TestCase):
         self.assertEqual(finished.get("outcome"), "CANCELED", finished)
         self.assertEqual(finished.get("cleanup"), "CONFIRMED", finished)
         self.assertEqual(finished["canceled"], 1)
+        # TQ-07-R1.4: a canceled session's 3 GB copy goes at once; its record stays.
+        directory = self._directory(running["job"])
+        self.assertFalse((directory / "source").exists())
+        self.assertTrue(directory.is_dir())
+
+    def test_source_reclaim_rule(self):
+        # TQ-07-R1.4: which finished attempts lose their writable source copy at once.
+        rule = self.worker._source_reclaimable
+        done = {"cleanup": "CONFIRMED", "evidence": "COMPLETE"}
+        self.assertTrue(rule("debug-session", {**done, "outcome": "CANCELED"}))
+        self.assertTrue(rule("debug-session", {**done, "outcome": "INFRA_FAILED"}))
+        self.assertTrue(rule("checked", {**done, "outcome": "PASSED"}))
+        self.assertTrue(rule("checked", {**done, "outcome": "CANCELED"}))
+        self.assertFalse(rule("checked", {**done, "outcome": "PASSED", "evidence": "INCOMPLETE"}))
+        self.assertFalse(rule("checked", {**done, "outcome": "TEST_FAILED"}))  # kept for diagnosis
+        self.assertFalse(rule("checked", {**done, "outcome": "INFRA_FAILED"}))
+        self.assertFalse(rule("debug-session", {**done, "outcome": "UNKNOWN"}))
+        self.assertFalse(rule("debug-session", {"cleanup": "UNCONFIRMED", "outcome": "CANCELED"}))
+        self.assertFalse(rule("godtest", {**done, "outcome": "PASSED"}))  # may keep evidence in source
+        # Review finding: only a durable terminal record releases the copy.
+        source = self.base / "reclaim-probe" / "source"
+        source.mkdir(parents=True)
+        with self.worker._journal_lock:
+            self.worker._pending_journal["A-pending"] = ("J", "FINISHED", {})
+        try:
+            self.worker._reclaim_finished_source("debug-session", "A-pending", {**done, "outcome": "CANCELED"},
+                                                 source.parent)
+            self.assertTrue(source.is_dir())
+        finally:
+            with self.worker._journal_lock:
+                self.worker._pending_journal.pop("A-pending", None)
+        self.worker._unresolved_attempts.add("A-fenced")
+        try:
+            self.worker._reclaim_finished_source("debug-session", "A-fenced", {**done, "outcome": "CANCELED"},
+                                                 source.parent)
+            self.assertTrue(source.is_dir())
+        finally:
+            self.worker._unresolved_attempts.discard("A-fenced")
+        self.worker._reclaim_finished_source("debug-session", "A-durable", {**done, "outcome": "CANCELED"},
+                                             source.parent)
+        self.assertFalse(source.exists())
 
     def test_checked_submit_uses_the_snapshot_after_its_disposable_worktree_is_gone(self):
         # 2026-11-25 audit: pool batches froze sparse worktrees that were deleted

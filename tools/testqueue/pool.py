@@ -253,7 +253,25 @@ class Pool:
         self._config_lock = threading.Lock()
         self.root = Path(self.config['state_root']).resolve()
         self.root.mkdir(parents=True, exist_ok=True)
+        self.bulk = self._bulk_root()
+        self._takes_coordinator = {}
         self._retain_config(self._snapshot)
+
+    def _bulk_root(self):
+        """Snapshots and archives on the configured bulk volume (``bulk_root``, TQ-07-D4).
+
+        Read when this process starts; receipts, batches and evidence stay in
+        ``state_root``. An absent volume or an unusable path keeps bulk there.
+        """
+        value = self.config.get('bulk_root')
+        if not isinstance(value, str) or not Path(value).is_absolute() or not Path(Path(value).anchor).exists():
+            return self.root
+        try:
+            bulk = Path(value).resolve()
+            bulk.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            return self.root
+        return bulk
 
     # Each attribute reads the current snapshot. A caller that needs two of them
     # to agree reads ``self._snapshot`` once (batch lanes run in threads).
@@ -355,7 +373,91 @@ class Pool:
         raise ValueError(f"pool configuration changed for host {host['id']}: {field} differs from the "
                          'bound destination; restore it before recovery')
 
+    # Agent actions that create, settle or delete jobs (remote_agent.COORDINATED_ACTIONS).
+    COORDINATED_ACTIONS = frozenset({'run', 'fence', 'gc'})
+
+    def coordinator_id(self):
+        """This pool's identity toward the hosts it binds, created once (TQ-07-R1.5).
+
+        A pool with another state root has another ID, so a bound agent refuses
+        its job changes: one coordinator per host.
+        """
+        path = self.root / 'coordinator.json'
+        for attempt in range(3):
+            try:
+                value = json.loads(path.read_text(encoding='utf-8'))
+            except FileNotFoundError:
+                # Publish a complete file atomically: link fails if another creator won.
+                temporary = path.with_name(f'coordinator.{uuid.uuid4().hex}.pending')
+                with temporary.open('x', encoding='utf-8') as stream:
+                    json.dump({'coordinator_id': uuid.uuid4().hex, 'created_at': time.time()}, stream)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                try:
+                    os.link(temporary, path)
+                except FileExistsError:
+                    pass  # a concurrent creator won; read its value
+                finally:
+                    temporary.unlink(missing_ok=True)
+                continue
+            except ValueError:
+                if attempt < 2:
+                    time.sleep(0.2)
+                    continue
+                break
+            identifier = value.get('coordinator_id') if isinstance(value, dict) else None
+            if isinstance(identifier, str) and re.fullmatch(r'[0-9a-f]{32}', identifier):
+                return identifier
+            break
+        raise ValueError(f'{path} is damaged; inspect it before dispatching remote work')
+
+    def _features_path(self, host):
+        return self.root / 'host-features' / (str(host['id']) + '.json')
+
+    def _remember_features(self, host, result):
+        """Record whether the agent takes ``coordinator_id``, from any successful probe."""
+        if not isinstance(result, dict):
+            return
+        features = result.get('features')
+        value = {'coordinator': isinstance(features, list) and 'coordinator' in features,
+                 'bound': result.get('coordinator') if isinstance(result.get('coordinator'), str) else None}
+        self._write_features(host, value)
+
+    FEATURES_MEMORY_SECONDS = 60
+
+    def _write_features(self, host, value):
+        self._takes_coordinator[host['id']] = (value['coordinator'], time.monotonic())
+        path = self._features_path(host)
+        try:
+            if json.loads(path.read_text(encoding='utf-8')) == value:
+                return
+        except (OSError, ValueError):
+            pass
+        try:
+            write_json(path, value)
+        except OSError:
+            pass  # advisory: the next probe records it again
+
+    def _sends_coordinator(self, host):
+        """Whether the host's newest recorded probe declared the ``coordinator`` feature.
+
+        An older agent refuses an unknown request field, and a refused ``run``
+        would leave a receipt in doubt, so the ID goes only to agents that take it.
+        """
+        # Re-read after a minute: another process may have probed or rolled back the agent.
+        cached = self._takes_coordinator.get(host['id'])
+        if cached is not None and time.monotonic() - cached[1] < self.FEATURES_MEMORY_SECONDS:
+            return cached[0]
+        try:
+            known = json.loads(self._features_path(host).read_text(encoding='utf-8')).get('coordinator') is True
+        except (OSError, ValueError, AttributeError):
+            known = False
+        self._takes_coordinator[host['id']] = (known, time.monotonic())
+        return known
+
     def remote(self, host, action, payload, timeout=45):
+        if action in self.COORDINATED_ACTIONS and isinstance(payload, dict) and self._sends_coordinator(host):
+            payload = {**payload, 'coordinator_id': self.coordinator_id()}
         command = shlex.join([host['python'], host['agent'], action, '--root', host['root']])
         result = subprocess.run(ssh_command(host, command),
                                 input=json.dumps(payload), capture_output=True, text=True, timeout=timeout, creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
@@ -373,6 +475,8 @@ class Pool:
                     and isinstance(response.get('code'), str)):
                 raise RemoteRefusal(message, response['code'])
             raise RuntimeError(message)
+        if action == 'probe':
+            self._remember_features(host, response['result'])
         return response['result']
 
     @staticmethod
@@ -458,6 +562,13 @@ class Pool:
                                        'ENROLLED_HOST' if admission['enrolled'] else None)}
                 if value['busy_code'] in {'EXTERNAL_SIMULATOR', 'OCCUPANCY_UNKNOWN'}:
                     value['busy_reason'] = f"{busy_code}: " + str(admission.get('busy_reason') or busy_code)[:200]
+                # TQ-07-R1.5 (second review): a store bound to another coordinator
+                # refuses every run from here; placement must not keep choosing it.
+                bound = remote.get('coordinator')
+                if isinstance(bound, str) and bound != self.coordinator_id():
+                    value.update(busy=True, busy_code='FOREIGN_COORDINATOR',
+                                 busy_reason=(f'FOREIGN_COORDINATOR: this host takes jobs only from coordinator '
+                                              f'{bound[:40]}; see "One coordinator per host" in the queue guide'))
             if not host.get('local') and value['engine'].get('sha256') != host.get('engine_sha256'):
                 raise ValueError('Remote engine differs from the configured verified pin')
             value.update(id=host['id'], local=host.get('local', False))
@@ -497,7 +608,8 @@ class Pool:
     def _archive_digests(self):
         """Source digest -> archive SHA-256, from sidecars written when archives were prepared."""
         found = {}
-        for path in (self.root / 'archives').glob('*.tar.sha256'):
+        for path in [*(self.bulk / 'archives').glob('*.tar.sha256'),
+                     *((self.root / 'archives').glob('*.tar.sha256') if self.bulk != self.root else [])]:
             try:
                 value = path.read_text(encoding='ascii').strip()
             except OSError:
@@ -508,7 +620,8 @@ class Pool:
 
     def _remember_archive_digest(self, source_digest, archive_digest):
         try:
-            path = self.root / 'archives' / (source_digest + '.tar.sha256')
+            path = self.bulk / 'archives' / (source_digest + '.tar.sha256')
+            path.parent.mkdir(parents=True, exist_ok=True)
             if not path.exists():
                 path.write_text(archive_digest + '\n', encoding='ascii')
         except OSError:
@@ -843,8 +956,8 @@ class Pool:
         incomplete destination is removed; other failures keep theirs for
         inspection and are raised at once.
         """
-        parent = self.root / 'snapshots'
-        parent.mkdir(exist_ok=True)
+        parent = self.bulk / 'snapshots'
+        parent.mkdir(parents=True, exist_ok=True)
         for attempt in range(1, self.SNAPSHOT_ATTEMPTS + 1):
             target = parent / uuid.uuid4().hex
             try:
@@ -861,8 +974,8 @@ class Pool:
 
     def _prepare_archive(self, snapshot, manifest):
         """Publish a verified archive; discard only this call's failed build."""
-        archive = self.root / 'archives' / (manifest['source_digest'] + '.tar')
-        archive.parent.mkdir(exist_ok=True)
+        archive = self.bulk / 'archives' / (manifest['source_digest'] + '.tar')
+        archive.parent.mkdir(parents=True, exist_ok=True)
         parent_info = archive.parent.lstat()
         if (not stat.S_ISDIR(parent_info.st_mode)
                 or getattr(parent_info, 'st_file_attributes', 0) & getattr(stat, 'FILE_ATTRIBUTE_REPARSE_POINT', 0x400)):
@@ -1038,9 +1151,11 @@ class Pool:
     def deploy_runtime(self, host_id, *, execute=False):
         """Install this coordinator's agent runtime on one idle remote host (TQ-07-B4).
 
-        Only bytes that Git already stores are installed. The swap happens under
-        the host lock with no unfinished job, keeps the previous files, and is
-        rolled back if the host does not then report the expected runtime.
+        Only the bytes ``main`` holds are installed: versions move forward from
+        main, never from a working tree or an unpushed branch (an object that Git
+        merely stores, for example after ``git add``, is not enough). The swap
+        happens under the host lock with no unfinished job, keeps the previous
+        files, and is rolled back if the host does not then report the expected runtime.
         """
         host = self._remote_host(host_id)
         files = runtime_files()
@@ -1048,13 +1163,23 @@ class Pool:
         for name, data in files.items():
             oid = subprocess.run(['git', '-C', str(REPO), 'hash-object', '--stdin'], input=data,
                                  capture_output=True, check=True).stdout.decode().strip()
-            if subprocess.run(['git', '-C', str(REPO), 'cat-file', '-e', oid], capture_output=True).returncode != 0:
-                raise ValueError(f'{name} is not committed; only committed agent bytes are deployed')
+            on_main = None
+            for ref in ('origin/main', 'main'):
+                found = subprocess.run(['git', '-C', str(REPO), 'rev-parse', '--verify', '--quiet',
+                                        f'{ref}:tools/testqueue/{name}'], capture_output=True)
+                if found.returncode == 0 and found.stdout:
+                    on_main = found.stdout.decode().strip()
+                    break
+            if oid != on_main:
+                raise ValueError(f'{name} differs from main; only the agent bytes on main are deployed')
         probe = self.remote(host, 'probe', {'engine_path': None}, timeout=60)
         reported = ((probe.get('description') or {}).get('runtime') or {}).get('digest')
         report = {'host': host_id, 'expected': expected_digest, 'reported': reported,
-                  'up_to_date': reported == expected_digest, 'execute': execute}
+                  'up_to_date': reported == expected_digest, 'execute': execute,
+                  'coordinator': probe.get('coordinator')}
         if reported == expected_digest or not execute:
+            if execute:
+                self._bind_coordinator(host, probe, report)
             return report
         admission = probe.get('admission') or {}
         if admission.get('busy') or admission.get('quarantined'):
@@ -1097,7 +1222,37 @@ class Pool:
         report['up_to_date'] = report['reported_after'] == expected_digest
         if not report['up_to_date']:
             report['rollback'] = install(True)
+            try:  # record the restored agent's features, so no field it lacks is sent
+                self.remote(host, 'probe', {'engine_path': None}, timeout=60)
+            except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+                self._write_features(host, {'coordinator': False, 'bound': None})
+        else:
+            self._bind_coordinator(host, after, report)
         return report
+
+    def _bind_coordinator(self, host, probe, report):
+        """Bind a deployed host's store to this pool (TQ-07-R1.5); advisory for the deploy itself.
+
+        A store already bound to another coordinator stays bound: the report names
+        it, and only an operator who knows that coordinator has no open work there
+        may remove the binding on the host.
+        """
+        if 'coordinator' not in (probe.get('features') or []):
+            report['coordinator'] = {'skipped': 'agent predates the coordinator binding'}
+            return
+        mine = self.coordinator_id()
+        if probe.get('coordinator') == mine:
+            report['coordinator'] = {'coordinator_id': mine, 'bound': 'already'}
+            return
+        try:
+            result = self.remote(host, 'bind-coordinator', {'coordinator_id': mine}, timeout=60)
+            report['coordinator'] = {'coordinator_id': result.get('coordinator_id'), 'bound': 'now'}
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+            report['coordinator'] = {'error': str(error)[:300]}
+        try:
+            self.remote(host, 'probe', {'engine_path': None}, timeout=60)  # records the binding
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+            pass
 
     def recover_quarantined_hosts(self):
         """Ask each quarantined remote host to settle jobs its reboot proves ended (TQ-07-A9f).
@@ -1174,6 +1329,86 @@ class Pool:
                                           'reason_code': result.get('reason_code') or result.get('outcome')})
             elif time.monotonic() - started >= self.SETTLE_SLOW_SECONDS:
                 slow.add(host)
+        report['skipped_hosts'] = sorted(item for item in slow if isinstance(item, str))
+        return report
+
+    STALE_OBSERVATION_SECONDS = 3600
+
+    def refresh_stale_receipts(self, budget_seconds=30.0, stale_seconds=None):
+        """Observe submitted receipts that nothing has observed for an hour (TQ-07-R1.7).
+
+        A batch observes its own receipts; once it stops, a ``SUBMITTED`` receipt
+        keeps its last observation forever. On 28 November five Windows receipts
+        still read ``RUNNING`` or ``QUEUED`` 9-13 days after their attempts had
+        finished, and pinned their snapshots in retention. This only runs the
+        ordinary ``status`` observation; it releases nothing by itself. A host
+        whose observation is slow is skipped for the rest of the pass.
+        """
+        stale_seconds = self.STALE_OBSERVATION_SECONDS if stale_seconds is None else stale_seconds
+        deadline = time.monotonic() + budget_seconds
+        now = time.time()
+        report = {'observed': 0, 'finished': [], 'skipped_hosts': []}
+        # When an inconclusive receipt was last tried. Kept apart from the receipt:
+        # touching it would make an old RUNNING receipt look like live work in
+        # the fleet view (second review finding).
+        tried_path = self.root / 'stale-observed.json'
+        try:
+            tried = json.loads(tried_path.read_text(encoding='utf-8'))
+            tried = {key: value for key, value in tried.items()
+                     if isinstance(key, str) and type(value) in (int, float) and now - value < stale_seconds}
+        except (OSError, ValueError, AttributeError):
+            tried = {}
+        changed = False
+        # Observation only: an inconclusive answer never demotes the receipt to a
+        # host-reserving state (review finding). Remote hosts are observed only
+        # while the heartbeat holds them ONLINE, so an offline host costs nothing.
+        health = self.health()
+        slow = {host['id'] for host in self.hosts
+                if not host.get('local') and (health.get(host['id']) or {}).get('state') != 'ONLINE'}
+        for path in sorted((self.root / 'jobs').glob('*.json')):
+            if time.monotonic() >= deadline:
+                report['deferred'] = True
+                break
+            if path.stem in tried:
+                continue  # tried within the hour; the answer was inconclusive
+            try:
+                if now - path.stat().st_mtime < stale_seconds:
+                    continue  # observed recently, by a batch or an earlier pass
+                receipt = json.loads(path.read_text(encoding='utf-8'))
+            except (OSError, ValueError):
+                continue
+            if not isinstance(receipt, dict) or not path.stem.isalnum():
+                continue
+            host = receipt.get('host')
+            if (receipt.get('state') != 'SUBMITTED' or host in slow
+                    or (receipt.get('last_status') or {}).get('state') == 'FINISHED'
+                    or (receipt.get('terminal_observation') or {}).get('cleanup') == 'CONFIRMED'):
+                continue
+            try:
+                guard = acquire_lock(self.root / (path.stem + '.lock'), timeout=1)
+            except PoolLockTimeout:
+                continue  # its owner is observing it right now
+            started = time.monotonic()
+            try:
+                result = self._status_locked(path.stem, observe_only=True)
+            except Exception as error:  # advisory: the receipt keeps its last observation
+                result = {'state': 'UNKNOWN', 'error': str(error)[:200]}
+            finally:
+                guard.close()
+            if result.get('state') not in self._LIVE_OR_FINISHED:
+                tried[path.stem] = time.time()
+                changed = True
+            report['observed'] += 1
+            if result.get('state') == 'FINISHED':
+                report['finished'].append({'job': path.stem, 'host': host, 'outcome': result.get('outcome'),
+                                           'reason_code': result.get('reason_code')})
+            elif time.monotonic() - started >= self.SETTLE_SLOW_SECONDS:
+                slow.add(host)
+        if changed:
+            try:
+                write_json(tried_path, tried)
+            except OSError:
+                pass  # advisory: at worst the receipt is tried again next pass
         report['skipped_hosts'] = sorted(item for item in slow if isinstance(item, str))
         return report
 
@@ -1309,6 +1544,94 @@ class Pool:
                 and not receipt.get('terminal_observation')
                 and isinstance(destination, dict) and isinstance(destination.get('identity'), dict)
                 and self._local_fence_due(receipt))
+
+    REBOOT_MARGIN_SECONDS = 600
+
+    def _forgotten_after_reboot_due(self, receipt):
+        """An accepted remote job, past its grace, with no terminal observation (TQ-07-R1.6)."""
+        accepted = receipt.get('accepted')
+        return (isinstance(accepted, dict) and type(accepted.get('accepted_at')) in (int, float)
+                and receipt.get('state') in {'SUBMITTED', 'SUBMISSION_UNCONFIRMED'}
+                and not receipt.get('terminal_observation') and self._local_fence_due(receipt))
+
+    @staticmethod
+    def _machine_digests(raw):
+        """The digests ``remote_agent.machine_id`` can report for a machine ID recorded raw.
+
+        A receipt's ``accepted.process.host`` is ``processes.host_identity()``'s
+        normalized UUID; the agent hashes the operating system's own spelling
+        (upper case on macOS, no dashes on Linux). A match proves the same ID.
+        """
+        if not isinstance(raw, str) or not raw.strip():
+            return set()
+        raw = raw.strip()
+        forms = {form for value in (raw, raw.upper(), raw.lower()) for form in (value, value.replace('-', ''))}
+        return {hashlib.sha256(('openrc-machine-v1:' + form).encode('utf-8')).hexdigest()[:32] for form in forms}
+
+    def _settle_forgotten_after_reboot(self, receipt, path, host):
+        """Settle an accepted remote job its agent no longer knows, after a reboot (TQ-07-R1.6).
+
+        The caller holds the job lock and has just observed ``NOT_FOUND``. Absence
+        alone proves nothing (A2 keeps it for an operator), but no process of the
+        job can outlive a boot that came after the job was accepted. Every proof is
+        required, so no single clock can fake a reboot (independent review: a
+        stepped wall clock moves macOS ``kern.boottime``):
+
+        * the probe names the bound machine;
+        * its boot token differs from the one recorded when the job was accepted;
+        * the host's uptime, which a wall-clock step does not change, is shorter
+          by ``REBOOT_MARGIN_SECONDS`` than the time since submission measured on
+          this coordinator's clock;
+        * on the host's own clock, its boot came that margin after ``accepted_at``;
+        * the agent fences the ID, so it can never run later.
+
+        The job's evidence is lost; the receipt says so. On 28 November receipt
+        41c57b93 (accepted 16 November) reserved ``angel`` for 302 h after it rebooted.
+        """
+        identifier = receipt['request_id']
+        accepted = receipt['accepted']
+        submitted = receipt.get('submitted_at', receipt.get('created'))
+        recorded_boot = (accepted.get('process') or {}).get('boot') if isinstance(accepted.get('process'), dict) else None
+        if type(submitted) not in (int, float) or not isinstance(recorded_boot, str) or not recorded_boot:
+            return None
+        try:
+            probe = self.remote(host, 'probe', {'engine_path': host['engine']})
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+            return None
+        volatile = ((probe.get('description') or {}).get('volatile') or {}) if isinstance(probe, dict) else {}
+        clock, uptime, boot = volatile.get('clock'), volatile.get('uptime_seconds'), volatile.get('boot')
+        if (type(clock) not in (int, float) or type(uptime) not in (int, float) or uptime < 0
+                or not isinstance(boot, str) or not boot or boot == recorded_boot):
+            return None
+        if uptime > time.time() - submitted - self.REBOOT_MARGIN_SECONDS:
+            return None  # up since before the submission, by this coordinator's clock
+        booted_at = clock - uptime
+        if booted_at < accepted['accepted_at'] + self.REBOOT_MARGIN_SECONDS:
+            return None
+        reported = (probe.get('identity') or {}).get('machine_id') if isinstance(probe.get('identity'), dict) else None
+        bound = ((receipt.get('destination') or {}).get('identity') or {}).get('machine_id')
+        expected = {bound} if isinstance(bound, str) else self._machine_digests((accepted.get('process') or {}).get('host'))
+        if not isinstance(reported, str) or reported not in expected:
+            return None
+        fence = self._try_fence(host, identifier)
+        if (fence is None or fence.get('state') != 'FENCED'
+                or (fence.get('identity') or {}).get('machine_id') != reported):
+            return None
+        previous = receipt.get('state')
+        receipt.update(state='REBOOT_RECONCILED',
+                       reconciliation={'reconciled_at': time.time(), 'previous_state': previous, 'automatic': True,
+                                       'proof': 'host booted after acceptance + agent has no record + fence tombstone',
+                                       'accepted_at': accepted['accepted_at'], 'booted_at': booted_at,
+                                       'recorded_boot': recorded_boot, 'current_boot': boot, 'uptime_seconds': uptime,
+                                       'machine_id': reported,
+                                       'fence': {key: fence.get(key) for key in ('state', 'identity', 'fenced_at')}},
+                       last_status={'state': 'FINISHED', 'outcome': 'INFRA_FAILED', 'cleanup': 'CONFIRMED',
+                                    'evidence': 'INCOMPLETE', 'reason_code': 'HOST_REBOOTED_FORGOTTEN',
+                                    'proof': 'host rebooted after accepting the job; its record is gone',
+                                    'error': 'the host rebooted after accepting this job and no longer has it; '
+                                             'nothing of it can still run and its evidence is lost; run it again'})
+        write_json(path, receipt)
+        return receipt['last_status']
 
     def _try_fence(self, host, identifier):
         """Ask the remote agent for a durable never-run tombstone; None when it cannot say."""
@@ -1757,7 +2080,9 @@ class Pool:
                         # raises BUSY only from the host lock, and STORE_MISSING under it,
                         # both before writing a job. This is the only run call for this
                         # ID, so nothing was accepted.
-                        busy = error if error.code in ('BUSY', 'STORE_MISSING') else None
+                        # FOREIGN_COORDINATOR (TQ-07-R1.5) is checked before the action
+                        # runs too, for example before this pool learned the host's binding.
+                        busy = error if error.code in ('BUSY', 'STORE_MISSING', 'FOREIGN_COORDINATOR') else None
                         raise
                     self._verify_remote_status(receipt, accepted)
                 receipt['accepted'] = accepted
@@ -1772,7 +2097,7 @@ class Pool:
                 # For example a storage sweep holding the host lock (2026-11-25 review),
                 # or store files pruned before the run (TQ-07-G3): proved nondispatched,
                 # so the same ID retries on the same host and the retry re-sends files.
-                code = 'HOST_BUSY' if busy.code == 'BUSY' else 'STORE_MISSING'
+                code = {'BUSY': 'HOST_BUSY'}.get(busy.code, busy.code)
                 self._defer_transfer(receipt, receipt_path, TransferFailure('run', code, str(busy)))
             if refused:
                 fenced = self._fence_local_refusal(receipt, receipt_path, local)
@@ -1841,13 +2166,14 @@ class Pool:
                         try:
                             result = self.remote(host, 'run', receipt['request'])
                         except RemoteRefusal as refusal:
-                            if refusal.code != 'STORE_MISSING':
+                            if refusal.code not in ('STORE_MISSING', 'FOREIGN_COORDINATOR'):
                                 raise
                             # TQ-07-G3: the host pruned this source's files before the
                             # replay. Refused before any job was written; only a submit,
                             # which holds the snapshot, can re-send them. The same ID stays
                             # bound to the same host, so a late original cannot run twice.
-                            self._record_deferral(receipt, path, 'run', 'STORE_MISSING', str(refusal))
+                            # TQ-07-R1.5: a coordinator refusal is also checked first.
+                            self._record_deferral(receipt, path, 'run', refusal.code, str(refusal))
                             return self._status_locked(identifier)
                     self._verify_remote_status(receipt, result)
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
@@ -1867,7 +2193,7 @@ class Pool:
             guard.close()
 
     _RECONCILABLE = {'NOT_DISPATCHED', 'SUBMISSION_UNCONFIRMED', 'PREPARING'}
-    _RECONCILED = {'CANCELED_BEFORE_DISPATCH', 'OPERATOR_RECONCILED_ABSENT'}
+    _RECONCILED = {'CANCELED_BEFORE_DISPATCH', 'OPERATOR_RECONCILED_ABSENT', 'REBOOT_RECONCILED'}
 
     def reconcile(self, identifier, *, operator_confirm=False):
         """Release a host held by a receipt that never reached execution.
@@ -1979,6 +2305,16 @@ class Pool:
     AUTO_GC_INTERVAL_SECONDS = 1200
     AUTO_GC_BUDGET_SECONDS = 120
     GC_REFUSAL_SECONDS = 24 * 3600
+    # A refusal caused by the host's moment, not by the job (the host lock held by a
+    # running job, a dropped connection), is asked again soon: on 28 November five
+    # collected jobs refused for BUSY were parked for a day while `linux` filled up.
+    GC_TRANSIENT_REFUSAL_SECONDS = 600
+    _GC_TRANSIENT = ('host pool is busy', 'busy', 'timed out', 'connection', 'ssh:', 'temporarily')
+
+    def _gc_hold_seconds(self, entry):
+        text = str((entry or {}).get('error') or '').lower()
+        return (self.GC_TRANSIENT_REFUSAL_SECONDS if any(token in text for token in self._GC_TRANSIENT)
+                else self.GC_REFUSAL_SECONDS)
 
     def _gc_memory_path(self, host_id):
         return self.root / 'retention' / f'gc-refusals-{host_id}.json'
@@ -2132,7 +2468,7 @@ class Pool:
         now = time.time()
         failures_refused = now < memory.get('failures_refused_until', 0)
         held = {identifier for identifier, entry in memory['jobs'].items()
-                if now - entry.get('at', 0) < self.GC_REFUSAL_SECONDS}
+                if now - entry.get('at', 0) < self._gc_hold_seconds(entry)}
         failures = [item for item in candidates if item[1]['last_status'].get('outcome') != 'PASSED']
         passes = [item for item in candidates if item[1]['last_status'].get('outcome') == 'PASSED']
         if failures_refused:
@@ -2194,8 +2530,15 @@ class Pool:
         finally:
             guard.close()
 
-    def _status_locked(self, identifier):
-        """Observe and update a receipt while holding its per-job lock."""
+    _LIVE_OR_FINISHED = frozenset({'RUNNING', 'STARTING', 'FINISHED', 'ACCEPTED', 'QUEUED', 'DISPATCHING', 'CLEANING'})
+
+    def _status_locked(self, identifier, *, observe_only=False):
+        """Observe and update a receipt while holding its per-job lock.
+
+        ``observe_only`` (TQ-07-R1.7): an answer that is neither live nor final
+        leaves the receipt untouched instead of demoting it to a host-reserving
+        ``SUBMISSION_UNCONFIRMED``; proof-based settlements still apply.
+        """
         path = self.root / 'jobs' / (identifier + '.json')
         receipt = self._read_receipt_locked(path, allow_missing=True)
         if receipt is None:
@@ -2243,10 +2586,16 @@ class Pool:
                         fenced = self._fence_remote(receipt, path, host)
                         if fenced is not None:
                             return self._public_status(receipt, identifier, fenced)
+                    if error.code == 'NOT_FOUND' and self._forgotten_after_reboot_due(receipt):
+                        settled = self._settle_forgotten_after_reboot(receipt, path, host)
+                        if settled is not None:
+                            return self._public_status(receipt, identifier, settled)
                     raise
                 result = self._verify_remote_status(receipt, observed)
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
             result = {'state': 'UNKNOWN', 'cleanup': 'UNCONFIRMED', 'error': str(error)}
+        if observe_only and result.get('state') not in self._LIVE_OR_FINISHED:
+            return self._public_status(receipt, identifier, result)
         if result.get('state') == 'FINISHED':
             previous = receipt.get('last_status') or {}
             outcome = result.get('outcome')

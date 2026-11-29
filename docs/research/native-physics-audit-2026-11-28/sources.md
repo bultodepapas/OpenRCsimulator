@@ -27,7 +27,7 @@ For the precise claim supported, original table/section where recorded, hardware
 | [Original paper](https://doi.org/10.1016/S0898-1221(00)00045-6) | [mathematics](domains/mathematics.md) |
 | [Ground-effect experiments](https://doi.org/10.1155/2017/1823056) | [multirotor](domains/multirotor.md) |
 | [Original study](https://doi.org/10.3390/en14144074) | [mathematics](domains/mathematics.md) |
-| [Rotor interaction experiments](https://doi.org/10.4050/F-0078-2022-1182) | [multirotor](domains/multirotor.md) |
+| [Rotor interaction experiments](https://proceedings.vtol.org/78/aerodynamics/experimental-evaluation-of-multi-rotor-aerodynamic-interactions) | [multirotor](domains/multirotor.md) |
 | [Moulton, University of Maryland, 2007](https://drum.lib.umd.edu/items/64e1f066-f9d5-4247-8eab-5c59dac3b498) | [combustion turbine](domains/combustion-turbine.md) |
 | [Original experiment](https://dspace-erf.nlr.nl/server/api/core/bitstreams/bb3ec185-4a96-4066-9fcf-ba9ee7194e69/content) | [helicopter](domains/helicopter.md) |
 | [Dorobantu et al.](https://experts.umn.edu/en/publications/frequency-domain-system-identification-for-a-small-low-cost-fixed/) | [fixed wing](domains/fixed-wing.md) |
@@ -91,3 +91,7 @@ The [refresh review](refresh.md) revisits the original sources and adds precise 
 | [JetCat September 2019 catalog](https://www.jetcat.de/jetcat/Kataloge/190905%20JetCat%20ENGINES%202019.pdf) and [RX manual](https://www.jetcat.de/jetcat/Bedienungsanleitung/Strahlturbinen_DE_JetCat_RX_%20120218.pdf) | Engine/ECU version identity; differing idle specifications must not be averaged |
 | [Weinstein and Simmons, NASA report record](https://ntrs.nasa.gov/citations/20230017299) | Bracket-tare correction, high-J exclusion from DOE, and validation split; installed thrust and shaft-load maps need separate evidence |
 | [Eberly capsule intersection implementation](https://www.geometrictools.com/GTE/Mathematics/IntrLine3Capsule3.h) | Explicit exposed-hemisphere conditions; geometric reference rather than OpenRC response policy |
+
+## 29 November citation reconciliation
+
+The rotor-interaction link above and in the multirotor report now use the canonical Vertical Flight Society publisher record for Atte, Wylie and Rauleder. That record links DOI `10.4050/F-0078-2022-17467` and identifies the reported maximum 24% aft thrust-coefficient deficit as a tandem case at 2.1R, with matched rotational frequency and wind speed. This repairs the citation destination and preserves its restricted transfer scope; it does not establish a stock X1 deficit or assert why the earlier DOI could not be retrieved. The [handoff packages](handoff/README.md) record the additional primary references and the exact claim each supports.

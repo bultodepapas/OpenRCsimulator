@@ -1,0 +1,54 @@
+{
+  "schema": "openrc-audit-related-work-v1",
+  "observed_date": "2026-11-29",
+  "current_main_input": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+  "basis": "GitHub PR metadata, with separately reviewed source scope in linked specialist records",
+  "pull_requests": [
+    {
+      "number": 16,
+      "title": "HELI/NK: native helicopter stage over lakes",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/pull/16",
+      "head": "ef87c8b1cbfbc05a82df54e92ccac46b0baea71d",
+      "base": "a27c44fcaec0401de852c9a2f791041e34e3974d",
+      "observed_status": "open",
+      "draft": true,
+      "api_updated_at": "2026-11-20T17:22:01Z"
+    },
+    {
+      "number": 17,
+      "title": "A36: fix Phoenix propulsion invariants and blimp energy boundaries",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/pull/17",
+      "head": "09d6fc6b716a714b85d4b04f5f40363cc49d140c",
+      "base": "1f24cb067ca73cc20963f65ad613e7deb4c3899b",
+      "observed_status": "open",
+      "draft": true,
+      "api_updated_at": "2026-11-22T14:32:21Z"
+    },
+    {
+      "number": 18,
+      "title": "EDF-00: research and audit native EDF propulsion for Vantage Jet",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/pull/18",
+      "head": "aaa219960a47eb173a5358b770c3912d570a6647",
+      "base": "57abea025f62b20233ca281d58d2acbee4ab8b8e",
+      "observed_status": "open",
+      "draft": true,
+      "api_updated_at": "2026-11-21T17:35:35Z"
+    },
+    {
+      "number": 27,
+      "title": "VRC: consolidate native control encoding and ORFL transport",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/pull/27",
+      "head": "40c6d61a573ae232ff7370b8c3bab00535879824",
+      "base": "c84c2f8b987617a619f7e77397f025daee28a262",
+      "observed_status": "open",
+      "draft": true,
+      "api_updated_at": "2026-11-28T16:03:20Z"
+    }
+  ],
+  "limits": [
+    "All observed open and unmerged; their implementation is not assumed present on main.",
+    "PR17 body describes an earlier v2 milestone; inspected source at its recorded head has airship law v3, state layout v2.",
+    "PR18 contains research documents and offline arithmetic, without runtime EDF implementation.",
+    "PR27 shares fixed-wing control packet/recording boundaries; it does not implement the FPV control corrections."
+  ]
+}

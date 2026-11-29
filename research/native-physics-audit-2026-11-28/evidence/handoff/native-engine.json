@@ -1,0 +1,323 @@
+{
+  "schema": "openrc-native-engine-review-r3-v1",
+  "review": {
+    "role": "Senior native engine developer",
+    "date_utc": "2026-11-29",
+    "audit_head": "364367dfb0d39914e62ac26e5915c283d0d91d5b",
+    "reviewed_main": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+    "prior_main": "4bf5b399e5cafcb5fd101ddcfadecfcd236337cf",
+    "source": "No-commit merge, staged worktree. Scoped engine files match reviewed_main.",
+    "method": "Source diff, symbol tracing, checked-in receipts, GitHub Actions job summaries and raw visual log. No engine, build, install or benchmark run.",
+    "classification_delta": "None among the four prior ENG findings.",
+    "unchanged_git_blobs": {
+      "app/sim/simulation.gd": "f47f5a07c3b435684c7eb11b4963ee7a2514e043",
+      "research/native-kernel/src/nk_tick.hpp": "e4d1d4346a3511d335573ba7e1c68d60378d5386",
+      "research/native-kernel/src/nk_stage.hpp": "df0ce19816d0541b13d25d88752773973b52f17e",
+      "research/native-kernel/src/nk_prop.hpp": "fcd0abb725bd811e219aa2b9209d714c38819e36",
+      "research/rc-monster-truck/native/src/ground_vehicle_native.cpp": "e3bd95cccd595df431be779412bd7f6716819906",
+      "research/rc-monster-truck/native/src/ground_vehicle_kernel.hpp": "d8f89285f0928fdaae9be86963bf38e98666894e"
+    },
+    "binding_delta": {
+      "file": "research/native-kernel/src/nk_kernel.cpp",
+      "old_blob": "7c5d7c83ff3108f067d264e8372937e633774f8a",
+      "new_blob": "b1e33aa43a0aa47a430183cd56087e7bc72a2417",
+      "insertions": 45,
+      "deletions": 0,
+      "changed": "One Godot method binding and one published endpoint observer."
+    }
+  },
+  "observer": {
+    "domain": "Accepted profile-v2 smoke sample, current FlightSession, eligible non-spatial prepared fixed-wing stage with a matching state and aux publication, valid propulsion and running source. The normal caller supplies the installed propeller and accepted RPM.",
+    "source_chain": [
+      "app/main.gd:_sample_profile_smoke/_flush_presentation_observers/_sample_profile_smoke_at/_profile_smoke_wash",
+      "app/render/smoke/smoke_wash.gd:speed/reference_speed/vector",
+      "app/sim/flight_session.gd:published_endpoint_wash",
+      "app/sim/native_stage.gd:endpoint_wash",
+      "research/native-kernel/src/nk_kernel.cpp:OpenRCNativeKernel::stage_endpoint_wash"
+    ],
+    "ownership": "After host commit. No change to a force, stage derivative, checkpoint or command. The current stage context can serve an accepted tick integrated by the host. An event before stepped can clear eligibility. Empty response selects the GDScript reference.",
+    "allocation": "Detached accepted snapshots pre-exist NK-8c. Two _same_bits checks convert both operands to byte arrays. Per-instance facts_aux_ resizes and copies current aux; no fresh std::vector allocation implied when capacity suffices. One-element packed output is detached. Allocation totals for NK-8c are unmeasured.",
+    "finite_alias": "read_state checks size only, and the binding checks finite time but neither finite RPM nor final w. The normal sampled endpoint has checked finite body/aux and the render caller gates RPM/time. A failed glow blade calculation follows reference NaN/wake arithmetic; it does not cause an empty response. A detached prop can change the reference result while native uses the installed prop. No supported alternate-prop production path established.",
+    "stale_lifecycle": "Full-byte snapshots reject unequal proposed state and live aux, including signed-zero differences. Reset/accepted restore invalidate snapshots and native facts; a rejected attempt publishes no candidate. The previous accepted endpoint may remain valid. Packed configuration leaves stay mutable after container freeze; the preparation guard checks them before the next tick.",
+    "controls": [
+      "Use an admitted library and assert non-skip plus native answer count",
+      "Compare actual callback/cadence routes, including four accepted ticks before one render and cadence zero",
+      "No answer for spatial/wrong time or changed state/aux; exact duplicate accepted bytes allowed",
+      "Mutate a detached prop and a packed model leaf after publication to exercise the installed-model precondition",
+      "NaN/Inf/invalid glow direct input versus normal finite caller contract",
+      "Mutate returned array, interleave sessions, restore/seek and inject a rejected attempt; compare accepted checkpoints with hook on/off"
+    ]
+  },
+  "receipts": {
+    "NK8c": {
+      "record": "docs/research/native-kernel/NK-8c/README.md",
+      "implementation": "5f367747b",
+      "binary_sha256": "3bb76aeaf922a50c539070584a72cbfd6562b38dc965e935a5ee385fed5f9903",
+      "scope": "Checked-in Windows x86_64 report. Raw local installer receipts were not reopened. Test can skip with return code zero where method/library is missing.",
+      "checks": 13,
+      "aircraft": 3,
+      "weather_conditions": [
+        "calm",
+        "gusty",
+        "turbulent",
+        "spatial"
+      ],
+      "frames_per_aircraft_weather": 480,
+      "ticks_per_frame": 4,
+      "reported_installer_gates": 19,
+      "mutant": {
+        "identical": 112456,
+        "comparisons": 140771
+      },
+      "measurement": {
+        "method": "headless, shared host, production field, cost observations on; helper plus render-vector calculation, alternating by accepted tick",
+        "warmup_ticks": 400,
+        "measured_ticks": 2000,
+        "native_answers_per_arm": 1000,
+        "median_us_columns": [
+          "calm_reference",
+          "calm_native",
+          "gusty_reference",
+          "gusty_native"
+        ],
+        "by_aircraft": {
+          "Corsair": [
+            39,
+            23,
+            40,
+            24
+          ],
+          "P-51": [
+            39,
+            24,
+            40,
+            23
+          ],
+          "GP Extra 300S": [
+            70,
+            26,
+            74,
+            27
+          ]
+        }
+      },
+      "production_multiplier": "Default cadence observes an eligible consecutive run at most once per normal rendered frame, with immediate discontinuity or maximum-gap handling. Cadence zero samples every accepted tick. No production FPS or per-frame saving verified."
+    },
+    "native_tour": {
+      "record": "docs/research/god-test/2026-11-28-m1-native-tour.md",
+      "source": "c84c2f8b9",
+      "actual_backend": "native",
+      "m1": {
+        "drawable": [
+          2880,
+          1800
+        ],
+        "panel": [
+          2560,
+          1600
+        ],
+        "reported_tick_with_observers_ms": [
+          0.53,
+          0.66
+        ],
+        "circuit_fps": [
+          40,
+          55
+        ],
+        "source_oracles": 17,
+        "skip": "GDScript parity probe sessions were not admitted.",
+        "limit": "GPU tracked circuit frame times; concurrent photo analysis and different historic host."
+      },
+      "windows": {
+        "requested_pixels": [
+          3840,
+          2160
+        ],
+        "actual_pixel_dimensions": [
+          [
+            2880,
+            1618
+          ],
+          [
+            1920,
+            1078
+          ]
+        ],
+        "reported_circuit_tick_ms": [
+          0.35,
+          0.42
+        ],
+        "limit": "Shared desktop; 4K request not achieved. Activity counters concern specific answers. No NK-8c attribution or target 500 µs distribution."
+      }
+    },
+    "hosted_ci": {
+      "run": 46182937514,
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46182937514",
+      "status": "completed",
+      "conclusion": "failure",
+      "actual_checkout": "d5b4451767e8abd72a2657b8d7aa7befe18ac9a6",
+      "checkout_parents": [
+        "4bf5b399e5cafcb5fd101ddcfadecfcd236337cf",
+        "364367dfb0d39914e62ac26e5915c283d0d91d5b"
+      ],
+      "visual": {
+        "job": 141099537247,
+        "failed_step": "Run app/capture.sh",
+        "failure": "FPV nose startup aircraft/propeller image visibility; reference backend on hosted Linux, 1920x1080 software rendering."
+      },
+      "required_failure": 141125424597,
+      "successes": {
+        "integration0": 141099537370,
+        "units7": 141099537385,
+        "aircraft_linux_x64": 141099537265,
+        "aircraft_windows_x64": 141099537227,
+        "experimental_fixedwing_macos_arm64": 141099537366,
+        "ground_linux_build": 141099537235,
+        "ground_windows_build": 141099537249,
+        "ground_linux_editor": 141109254008,
+        "ground_windows_editor": 141109253913
+      },
+      "skipped": {
+        "release_builds": 141109255686,
+        "windows_package": 141109255957,
+        "release": 141129307420
+      },
+      "boundary": "Prior checkout before NK-8c and newer camera checks. No current merged-head result or cause of the visual failure inferred here."
+    }
+  },
+  "shared_contract": "Project-owned float64 native C++ (nk::R on the aircraft side), NED positions/FRD body, 240 Hz, pinned floating point and actual receipt. Simulation retains the atomic commit, publication, rollback, checkpoint identity and replay. Keep diagnostic work outside authority. Ground uses its separate native ABI and qualification.",
+  "packages": [
+    {
+      "id": "ENG-01",
+      "classification": "implementation limitation",
+      "priority": "first enabling work",
+      "owners": [
+        "native kernel",
+        "simulation foundation"
+      ],
+      "effort_days": [
+        2,
+        4
+      ],
+      "depends_on": [
+        "receipt-qualified native target and existing stage/driver/fleet harness"
+      ],
+      "symbols": [
+        "research/native-kernel/src/nk_kernel.cpp:integrate_tick/tick_fault/tick_stats and delegated callbacks",
+        "app/sim/simulation.gd:_native_integrator/step/_commit_step",
+        "app/sim/native_stage.gd:stage_stats",
+        "research/native-kernel/fleet.gd",
+        "research/native-kernel/fleet_campaign.py",
+        "app/tests/test_native_tick_driver.gd"
+      ],
+      "deliver": "Native fixed-width counters classify pre-dispatch and in-driver decline reasons, faulted attempts, RHS and delegated hooks, accepted native replies, native stage-only and observer activity. Finalize attribution on host commit. Qualify attempt identity by session generation, attempt sequence and proposed ordinal, and reset/rebase after restore.",
+      "risk": "Counting an answer before host commit, double counting a retried ordinal, or losing the difference between host-dispatch exclusion and driver refusal.",
+      "accept": [
+        "Driver disabled on qualified native-stage tape gives zero integrated commits, while stage counts continue",
+        "An empty native decline may be followed by a normal reference commit; a faulted attempt advances no ordinal",
+        "Dry heli native stages and zero integrated answers; ground evaluator in own ledger",
+        "No change to checkpoint/state/event/restore bytes; counters off/on overhead bounded"
+      ]
+    },
+    {
+      "id": "ENG-02",
+      "classification": "performance opportunity",
+      "owners": [
+        "native tick integrator"
+      ],
+      "effort_days": [
+        3,
+        6
+      ],
+      "depends_on": [
+        "ENG-01 route counts for production attribution",
+        "prepared dimension and nesting limits"
+      ],
+      "symbols": [
+        "research/native-kernel/src/nk_tick.hpp:TickRk4Scratch/tick_rk4_substeps/tick_event_trial/tick_event_locate_crossing/tick_locate_substeps/resource_trial/resource_locate",
+        "research/native-kernel/src/nk_kernel.cpp:tick_rk4_/integrate_tick",
+        "research/native-physics-audit-2026-11-28/probes/native_engine_probe.cpp"
+      ],
+      "deliver": "Start with reusable, disjoint per-instance outer current/first, event probe and root high/low copies. Size at prepare/reprepare, preserve inputs on abort. Extend to resource paths only after first slice passes and retained bytes are understood.",
+      "baseline": "Archived 32-double, eight-piece plain 2 allocations/512 bytes and clear declared event 25/6400; each 31 extra RHS after supplied k1.",
+      "risk": "Nested or simultaneous trials alias a saved state; high-water memory rises per kernel.",
+      "accept": [
+        "Zero scoped scratch allocations after prepare for one/eight clear pieces; count boundary allocations separately",
+        "Preserve RHS counts, states, simultaneous event order and crossing timestamps; crossing allocation bytes no higher",
+        "Two interleaved instances, abort/retry, checkpoint/restore, equal replay and mutation control"
+      ]
+    },
+    {
+      "id": "ENG-03",
+      "classification": "performance opportunity",
+      "owners": [
+        "native fixed-wing stage"
+      ],
+      "effort_days": [
+        1,
+        2
+      ],
+      "depends_on": [
+        "ENG-01 route counts for production attribution",
+        "qualified spatial wake corpus"
+      ],
+      "symbols": [
+        "research/native-kernel/src/nk_stage.hpp:stage_evaluate/local_tq",
+        "research/native-kernel/src/nk_prop.hpp:prop_thrust_torque/prop_torque",
+        "research/native-kernel/wake_spatial_oracle.gd",
+        "research/native-kernel/stage_oracle.gd"
+      ],
+      "deliver": "Reuse identical local_tq for eligible spatial blade loads, wake and optional transport, one tuple scoped to that call only. Preserve source operations and branch/refusal order.",
+      "risk": "Unlike datum/local/spatial inflows or separately grouped shaft torque accidentally share a result. Archived torque expressions differ at 1813/4096 fixture pairs.",
+      "accept": [
+        "Count one shared helper evaluation on the eligible path; keep independently rounded shaft derivative",
+        "Byte-equal loads, derivatives, momentum, previews, refusals across spatial and uniform controls, reverse/stopped RPM, signed zero and nonfinite cases",
+        "Qualified stage and full trajectory comparisons; paired target data before speed claim"
+      ]
+    },
+    {
+      "id": "ENG-04",
+      "classification": "performance opportunity",
+      "owners": [
+        "ground vehicle native evaluator",
+        "ground session"
+      ],
+      "effort_days": [
+        4,
+        7
+      ],
+      "depends_on": [
+        "separate qualified ground sidecar",
+        "geometry-only equivalence before per-session ABI change; ENG-01-style accounting for timing"
+      ],
+      "symbols": [
+        "research/rc-monster-truck/native/src/ground_vehicle_native.cpp:read_model/evaluate",
+        "research/rc-monster-truck/native/src/ground_vehicle_kernel.hpp:corner_geometry/evaluate",
+        "app/physics/ground_vehicle/vehicle_dynamics.gd:backend_identity/_load_native_backend and native evaluate caller",
+        "app/physics/ground_vehicle/nitro_dynamics.gd:_body_model_with_drive_torque",
+        "research/rc-monster-truck/native/parity_harness.gd"
+      ],
+      "deliver": "Carry the computed geometry across the unchanged road callback into the native solve. For the second slice, prepare validated immutable static model/hull arrays per session+epoch; publish a replacement only at accepted reset and invalidate stale handles. Keep the stateless ABI usable. Pass Nitro's live midpoint wheel drive torque, fade and reverse overrides per evaluation.",
+      "risk": "Shared process-level evaluator mixes two static models, live Nitro torque is cached, or callback/road order changes.",
+      "accept": [
+        "One geometry solve per evaluation and one static decode per epoch; identical query coordinate/order and failure behavior",
+        "Fresh/stale handles, model replacement, simultaneous electric/Nitro sessions, legacy optional brake split, malformed road answers, wet and wall cases",
+        "Existing cross-backend forces 2e-8 absolute + 2e-10 relative, same-backend exact replay and both ground editor/sidecar OS gates"
+      ]
+    }
+  ],
+  "measurement": {
+    "target": "Use owner-confirmed budget host; historical Gate P record is Linux KVM/i5-10500. Record host/OS/arch, engine/source/binary/compiler/flags, actual backend, power/thermal/affinity/load, aircraft/field/weather/config hash and actual display/cadence where observers are present.",
+    "workload": "Identical warm starts/seeds and accepted command tapes across steady trim, stall, ground, high substep, event/crossing, configured fallback and fault/retry cases. Park other agent/test workloads. Warm until stable; alternate order in independent pairs. Record uninstrumented repeats and empty-probe cost.",
+    "per_attempt": "Fixed-size/preallocated records keyed by session epoch, attempt number and candidate/accepted ordinal. Log whether native driver was eligible/answered, delegated callbacks, stages, roots/RHS, allocations/bytes. Preserve reference or stage-only completion after legitimate native decline and preserve faults as a separate population.",
+    "clock": "Record unsmoothed thread CPU time and monotonic elapsed time at step entry, after authoritative state and rollback snapshot are retained before synchronous events, and after synchronous observers. Attribute deferred _flush_presentation_observers separately to frame and sampled tick. Report clock source and resolution; use scheduled-running intervals if per-thread CPU delta resolution is inadequate.",
+    "statistics": "Per-aircraft/regime individual-tick p50/p95/p99/max, over-500-us fraction, number of samples, worst event/fault/RHS and paired repeat spread. Retain legacy 120-tick batch p95 only with that label. No arithmetic inference of rendered FPS. Hardware-budget conclusion is conditional on the target, metric scope and measured coverage.",
+    "trace_reference": "https://perfetto.dev/docs/getting-started/cpu-profiling",
+    "decision": "Use a separate targeted counter/callstack trace with scheduler context to distinguish descheduling from solver work. Keep profiling overhead out of acceptance runs."
+  },
+  "unresolved": [
+    "No new runtime, hardware, physical-fidelity, pilot or export/package result for the merged source.",
+    "Direct malformed/nonfinite, detached-prop and alias-after-publication cases are proposed controls, without evidence of a stock flight trajectory defect.",
+    "Current end-to-end 500 µs/tick distributions and ENG-02/03/04 speedups remain unmeasured. Installer/tour raw captures referenced by the checked-in receipts remain outside Git."
+  ]
+}
