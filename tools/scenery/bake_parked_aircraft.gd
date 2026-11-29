@@ -13,6 +13,8 @@ const TARGET_NEAR_TRIS := 22000
 const GENERATE_LOD_NEAR_DISTANCE := 25.0
 const GENERATE_LOD_FAR_DISTANCE := 60.0
 const OUTPUT_DIR := "res://assets/scenery/aircraft"
+# The Extra's accepted scenery collision boxes are independent of its cockpit and visual mesh LODs.
+const EXTRA_COLLISION := "res://../tools/scenery/extra_assembled_collision.json"
 
 var _failures := 0
 var _portable_texture_cache: Dictionary = {}
@@ -68,6 +70,8 @@ func _check_assets() -> void:
 				var index_count := mesh.surface_get_array_index_len(surface)
 				tris += int((index_count if index_count > 0 else mesh.surface_get_array_len(surface)) / 3)
 			var valid := mesh.get_surface_count() > 0 and size.size() == 3 and not collision_parts.is_empty()
+			if aircraft == "gp-extra-300s-60":
+				valid = valid and collision_parts == _extra_collision_parts(collision_parts)
 			valid = _validate_mesh_textures(mesh, path) and valid
 			var source_identity: Dictionary = info.get("source_identity", {})
 			valid = source_identity == _source_identity(aircraft) and _identity_matches_pins(source_identity) and valid
@@ -107,6 +111,13 @@ func _bake_one(aircraft: String, basename: String, configuration: String) -> voi
 	if not _validate_mesh_textures(baked.mesh as ArrayMesh, "%s baked output" % aircraft):
 		_failures += 1
 		return
+	var collision_parts := _plain_collision_parts(snapshot.collision_parts, baked.correction)
+	if aircraft == "gp-extra-300s-60":
+		collision_parts = _extra_collision_parts(collision_parts)
+		if collision_parts.is_empty():
+			printerr("FAIL Extra parked collision source has invalid or reordered parts: " + EXTRA_COLLISION)
+			_failures += 1
+			return
 	var stem := "%s_%s" % [basename, configuration]
 	var mesh_path := "%s/%s.res" % [OUTPUT_DIR, stem]
 	var mesh_error := ResourceSaver.save(baked.mesh, ProjectSettings.globalize_path(mesh_path), ResourceSaver.FLAG_COMPRESS)
@@ -119,7 +130,7 @@ func _bake_one(aircraft: String, basename: String, configuration: String) -> voi
 		"aircraft": aircraft,
 		"configuration": configuration,
 		"size": [snappedf(snapshot.size.x, 0.001), snappedf(snapshot.size.y, 0.001), snappedf(snapshot.size.z, 0.001)],
-		"collision_parts": _plain_collision_parts(snapshot.collision_parts, baked.correction),
+		"collision_parts": collision_parts,
 		"source_triangles": int(snapshot.source_triangles),
 		"triangles": baked.near_triangles,
 		"lod_triangles": [baked.lod1_triangles, baked.lod2_triangles],
@@ -384,6 +395,8 @@ func _source_identity(aircraft: String) -> Dictionary:
 		"airplane_snapshot_builder": _file_identity("res://render/airplane.gd"),
 		"baker": _file_identity("res://../tools/scenery/bake_parked_aircraft.gd"),
 	}
+	if aircraft == "gp-extra-300s-60":
+		identity["parked_collision"] = _file_identity(EXTRA_COLLISION, "", "", "lf_text")
 	var geometry: Dictionary = manifest.get("geometry", {})
 	var geometry_source: Dictionary = geometry.get("source", {})
 	var geometry_path := str(geometry_source.get("path", ""))
@@ -511,6 +524,26 @@ func _compact_attribute(attribute: Variant, vertex_indices: Array[int], source_v
 		return result
 	push_error("parked aircraft: cannot compact mesh vertex channel of type %s" % type_string(typeof(attribute)))
 	return attribute
+
+
+## Read the published boxes in parked coordinates. Recentring these with the
+## visual mesh would change the field collision identity in recorded flights.
+func _extra_collision_parts(measured: Array) -> Array:
+	var accepted: Variant = JSON.parse_string(FileAccess.get_file_as_string(EXTRA_COLLISION))
+	if not accepted is Array or accepted.size() != measured.size():
+		return []
+	for i in measured.size():
+		var part: Variant = accepted[i]
+		if not part is Dictionary or part.get("part") != measured[i].get("part"):
+			return []
+		for key: String in ["center", "size"]:
+			var vector: Variant = part.get(key)
+			if not vector is Array or vector.size() != 3:
+				return []
+			for component: Variant in vector:
+				if not (component is float or component is int) or not is_finite(component) or (key == "size" and component <= 0.0):
+					return []
+	return accepted
 
 
 func _plain_collision_parts(parts: Array, correction: Vector3) -> Array:
