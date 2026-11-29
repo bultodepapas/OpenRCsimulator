@@ -13214,8 +13214,8 @@ msgstr "Тип контроллера: %s"
 msgid "Keyboard keys cannot be remapped yet."
 msgstr "Клавиши клавиатуры пока нельзя переназначить."
 
-msgid "The keyboard uses the fixed layout shown in the picture. To edit a controller profile, select a gamepad or radio in the device list."
-msgstr "Клавиатура использует фиксированную раскладку с рисунка. Чтобы изменить профиль контроллера, выберите геймпад или аппаратуру в списке устройств."
+msgid "To edit a controller profile, select a gamepad or radio in the device list."
+msgstr "Чтобы изменить профиль контроллера, выберите геймпад или аппаратуру в списке устройств."
 
 msgid "Move a stick or press a button: it lights up here and on its action."
 msgstr "Подвигайте стик или нажмите кнопку: он подсветится здесь и у своего действия."

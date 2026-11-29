@@ -13358,8 +13358,8 @@ msgstr "Controllertyp: %s"
 msgid "Keyboard keys cannot be remapped yet."
 msgstr "Tastaturtasten können noch nicht neu zugeordnet werden."
 
-msgid "The keyboard uses the fixed layout shown in the picture. To edit a controller profile, select a gamepad or radio in the device list."
-msgstr "Die Tastatur nutzt die feste Belegung im Bild. Um ein Controller-Profil zu bearbeiten, wähle in der Geräteliste ein Gamepad oder einen Sender."
+msgid "To edit a controller profile, select a gamepad or radio in the device list."
+msgstr "Um ein Controller-Profil zu bearbeiten, wähle in der Geräteliste ein Gamepad oder einen Sender."
 
 msgid "Move a stick or press a button: it lights up here and on its action."
 msgstr "Bewege einen Knüppel oder drücke eine Taste: Er leuchtet hier und bei seiner Aktion auf."

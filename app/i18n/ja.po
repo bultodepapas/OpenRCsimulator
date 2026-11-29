@@ -12464,8 +12464,8 @@ msgstr "コントローラーの種類：%s"
 msgid "Keyboard keys cannot be remapped yet."
 msgstr "キーボードのキーはまだ再割り当てできません。"
 
-msgid "The keyboard uses the fixed layout shown in the picture. To edit a controller profile, select a gamepad or radio in the device list."
-msgstr "キーボードは図の固定配置を使います。コントローラーのプロファイルを編集するには、デバイス一覧でゲームパッドか送信機を選んでください。"
+msgid "To edit a controller profile, select a gamepad or radio in the device list."
+msgstr "コントローラーのプロファイルを編集するには、デバイス一覧でゲームパッドか送信機を選んでください。"
 
 msgid "Move a stick or press a button: it lights up here and on its action."
 msgstr "スティックを動かすかボタンを押すと、ここと対応する操作が光ります。"

@@ -13385,8 +13385,8 @@ msgstr "Type de manette : %s"
 msgid "Keyboard keys cannot be remapped yet."
 msgstr "Les touches du clavier ne peuvent pas encore être réassociées."
 
-msgid "The keyboard uses the fixed layout shown in the picture. To edit a controller profile, select a gamepad or radio in the device list."
-msgstr "Le clavier utilise la disposition fixe montrée sur l’image. Pour modifier un profil de manette, choisis une manette ou une radio dans la liste des appareils."
+msgid "To edit a controller profile, select a gamepad or radio in the device list."
+msgstr "Pour modifier un profil de manette, choisis une manette ou une radio dans la liste des appareils."
 
 msgid "Move a stick or press a button: it lights up here and on its action."
 msgstr "Bouge un manche ou appuie sur un bouton : il s’allume ici et sur son action."

@@ -13240,8 +13240,8 @@ msgstr "Tipo di controller: %s"
 msgid "Keyboard keys cannot be remapped yet."
 msgstr "I tasti della tastiera non si possono ancora rimappare."
 
-msgid "The keyboard uses the fixed layout shown in the picture. To edit a controller profile, select a gamepad or radio in the device list."
-msgstr "La tastiera usa la disposizione fissa mostrata nell’immagine. Per modificare un profilo controller, scegli un gamepad o un radiocomando nell’elenco dei dispositivi."
+msgid "To edit a controller profile, select a gamepad or radio in the device list."
+msgstr "Per modificare un profilo controller, scegli un gamepad o un radiocomando nell’elenco dei dispositivi."
 
 msgid "Move a stick or press a button: it lights up here and on its action."
 msgstr "Muovi uno stick o premi un pulsante: si illumina qui e sulla sua azione."

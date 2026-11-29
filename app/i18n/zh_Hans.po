@@ -12413,8 +12413,8 @@ msgstr "控制器类型：%s"
 msgid "Keyboard keys cannot be remapped yet."
 msgstr "键盘按键暂时无法重新绑定。"
 
-msgid "The keyboard uses the fixed layout shown in the picture. To edit a controller profile, select a gamepad or radio in the device list."
-msgstr "键盘使用图中所示的固定布局。要编辑控制器配置，请在设备列表中选择手柄或遥控器。"
+msgid "To edit a controller profile, select a gamepad or radio in the device list."
+msgstr "要编辑控制器配置，请在设备列表中选择手柄或遥控器。"
 
 msgid "Move a stick or press a button: it lights up here and on its action."
 msgstr "移动摇杆或按下按钮：它会在这里及对应操作处亮起。"

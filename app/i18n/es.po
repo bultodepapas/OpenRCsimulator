@@ -12005,8 +12005,8 @@ msgstr "Tipo de mando: %s"
 msgid "Keyboard keys cannot be remapped yet."
 msgstr "Las teclas del teclado aún no se pueden reasignar."
 
-msgid "The keyboard uses the fixed layout shown in the picture. To edit a controller profile, select a gamepad or radio in the device list."
-msgstr "El teclado usa la distribución fija que muestra la imagen. Para editar un perfil de mando, selecciona un mando o una emisora en la lista de dispositivos."
+msgid "To edit a controller profile, select a gamepad or radio in the device list."
+msgstr "Para editar un perfil de mando, selecciona un mando o una emisora en la lista de dispositivos."
 
 msgid "Move a stick or press a button: it lights up here and on its action."
 msgstr "Mueve un stick o pulsa un botón: se ilumina aquí y en su acción."
