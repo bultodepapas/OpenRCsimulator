@@ -87,13 +87,13 @@
 			]
 		}
 	],
-	"source_triangles": 52325,
-	"triangles": 29683,
+	"source_triangles": 53775,
+	"triangles": 30365,
 	"lod_triangles": [
-		7607,
-		2957
+		7717,
+		3067
 	],
-	"surfaces": 29,
+	"surfaces": 30,
 	"ground_pitch_deg": 12.23,
 	"ground_wheel_level_error_m": 0.0,
 	"ground_support_wheels": 3,
@@ -118,14 +118,14 @@
 	"source_identity": {
 		"manifest": {
 			"path": "res://data/aircraft_models/p51d-mustang-120.json",
-			"sha256": "99736e94bd9b655c2a25d78fff0bba972015430a8f237f1430fb200d56c3738e",
-			"pinned_sha256": "99736e94bd9b655c2a25d78fff0bba972015430a8f237f1430fb200d56c3738e",
+			"sha256": "9c5d17200c027c4281d66c9fd74d7dfbb3ab21070a67e0d664dad4128c671a63",
+			"pinned_sha256": "9c5d17200c027c4281d66c9fd74d7dfbb3ab21070a67e0d664dad4128c671a63",
 			"matches_pin": true
 		},
 		"builder": {
 			"path": "res://aircraft/p51d_model.gd",
-			"sha256": "ae8f157afbacba7034d69cc07210061cc6d7daa52b103f6c08377d2c695d3b50",
-			"pinned_sha256": "ae8f157afbacba7034d69cc07210061cc6d7daa52b103f6c08377d2c695d3b50",
+			"sha256": "733ba1000ba3d9a3871feea4be866f35bebaf2d383ea1557ff055777f4ff6efb",
+			"pinned_sha256": "733ba1000ba3d9a3871feea4be866f35bebaf2d383ea1557ff055777f4ff6efb",
 			"matches_pin": true
 		},
 		"geometry_script": {

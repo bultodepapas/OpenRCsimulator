@@ -12,46 +12,46 @@
 			"part": "body",
 			"center": [
 				0.0,
-				0.208841145038605,
-				-0.056753545999527
+				0.208672434091568,
+				-0.0567531883716583
 			],
 			"size": [
 				0.291898220777512,
 				0.444573521614075,
-				1.26042139530182
+				1.26042056083679
 			]
 		},
 		{
 			"part": "left_wing",
 			"center": [
 				-0.405900001525879,
-				0.179702594876289,
+				0.179533883929253,
 				-0.170155331492424
 			],
 			"size": [
 				0.811800003051758,
-				0.122998036444187,
-				0.391092240810394
+				0.123042434453964,
+				0.391100764274597
 			]
 		},
 		{
 			"part": "right_wing",
 			"center": [
 				0.405900001525879,
-				0.179702594876289,
+				0.179533883929253,
 				-0.170155331492424
 			],
 			"size": [
 				0.811800003051758,
-				0.122998036444187,
-				0.391092240810394
+				0.123042434453964,
+				0.391100764274597
 			]
 		},
 		{
 			"part": "tail",
 			"center": [
 				0.0,
-				0.198727503418922,
+				0.198558792471886,
 				0.574697017669678
 			],
 			"size": [
@@ -64,7 +64,7 @@
 			"part": "gear",
 			"center": [
 				0.0,
-				0.0426177680492401,
+				0.0424490571022034,
 				0.0645569264888763
 			],
 			"size": [
@@ -77,40 +77,40 @@
 			"part": "propeller",
 			"center": [
 				0.0000609308481216431,
-				0.317537993192673,
+				0.317369282245636,
 				-0.609955191612244
 			],
 			"size": [
-				0.30514395236969,
-				0.0364026501774788,
-				0.0283393859863281
+				0.305148482322693,
+				0.0342401936650276,
+				0.0310145616531372
 			]
 		}
 	],
-	"source_triangles": 19470,
-	"triangles": 19470,
+	"source_triangles": 30549,
+	"triangles": 15837,
 	"lod_triangles": [
-		4890,
-		1604
+		4682,
+		2538
 	],
-	"surfaces": 15,
+	"surfaces": 25,
 	"ground_pitch_deg": 10.86,
 	"ground_wheel_level_error_m": 0.0,
 	"ground_support_wheels": 3,
 	"ground_wheel_contacts": [
 		[
-			-0.170999988913536,
-			0.000355124473571777,
+			-0.159999996423721,
+			0.000186413526535034,
 			-0.383424907922745
 		],
 		[
-			0.149000003933907,
-			0.000355124473571777,
+			0.159999996423721,
+			0.000186413526535034,
 			-0.383424907922745
 		],
 		[
-			-0.00499999942258,
-			0.000355109572410583,
+			0.0,
+			0.00018639862537384,
 			0.567615389823914
 		]
 	],
@@ -118,20 +118,20 @@
 	"source_identity": {
 		"manifest": {
 			"path": "res://data/aircraft_models/gp-extra-300s-60.json",
-			"sha256": "2a2f1cc898cb8ac3a9f96e8d6331cd80db8f8f95ecdb0956aa9caffa75f25371",
-			"pinned_sha256": "2a2f1cc898cb8ac3a9f96e8d6331cd80db8f8f95ecdb0956aa9caffa75f25371",
+			"sha256": "8f39105f73b15de7612a033c080df8537cf1e38f955a64760d1a00dd81a471d8",
+			"pinned_sha256": "8f39105f73b15de7612a033c080df8537cf1e38f955a64760d1a00dd81a471d8",
 			"matches_pin": true
 		},
 		"builder": {
 			"path": "res://aircraft/extra_300s_model.gd",
-			"sha256": "b4a6d5b4784985b042c3ac59bdaf422d0c8ab5007b70b39a113124f6e82d6c51",
-			"pinned_sha256": "b4a6d5b4784985b042c3ac59bdaf422d0c8ab5007b70b39a113124f6e82d6c51",
+			"sha256": "d83ab24c36aa028e687f4faf3d3529277d69ac1f825d40ab6ebdf462281dcdf4",
+			"pinned_sha256": "d83ab24c36aa028e687f4faf3d3529277d69ac1f825d40ab6ebdf462281dcdf4",
 			"matches_pin": true
 		},
 		"geometry_script": {
 			"path": "res://aircraft/extra_300s_geometry.gd",
-			"sha256": "4ea01c5ba8f546224faeb4f1a3a3ad5b6e3cf7848acf7a19b06a0587275c6f42",
-			"pinned_sha256": "4ea01c5ba8f546224faeb4f1a3a3ad5b6e3cf7848acf7a19b06a0587275c6f42",
+			"sha256": "1dd2f17e043ca11929d37af1226c60b3246564cd3f3344ad868d7c63209ea555",
+			"pinned_sha256": "1dd2f17e043ca11929d37af1226c60b3246564cd3f3344ad868d7c63209ea555",
 			"matches_pin": true
 		},
 		"fleet_collector": {
@@ -142,8 +142,8 @@
 		},
 		"airplane_snapshot_builder": {
 			"path": "res://render/airplane.gd",
-			"sha256": "b395edee0199f290accef2a1da93a4364ce418e8ff8ae90e1be43b89a68ae04d",
-			"pinned_sha256": "b395edee0199f290accef2a1da93a4364ce418e8ff8ae90e1be43b89a68ae04d",
+			"sha256": "3b5daad28aee7e745da9f300e18787db1c8619f843eb83e5ba2f0d0a1d7df9ad",
+			"pinned_sha256": "3b5daad28aee7e745da9f300e18787db1c8619f843eb83e5ba2f0d0a1d7df9ad",
 			"matches_pin": true
 		},
 		"baker": {
@@ -154,8 +154,8 @@
 		},
 		"geometry_source": {
 			"path": "assets/aircraft/extra-300s-60/geometry.json",
-			"sha256": "71d8a095c0fc6b8d3cf63b4abed6aab3af15604b9e81f116d1cff60fdcecc79c",
-			"pinned_sha256": "71d8a095c0fc6b8d3cf63b4abed6aab3af15604b9e81f116d1cff60fdcecc79c",
+			"sha256": "be54601e12f1e774b7e2d06853d139fa465fee36fcadc7313993ece48ee26954",
+			"pinned_sha256": "be54601e12f1e774b7e2d06853d139fa465fee36fcadc7313993ece48ee26954",
 			"matches_pin": true
 		},
 		"asset": {
