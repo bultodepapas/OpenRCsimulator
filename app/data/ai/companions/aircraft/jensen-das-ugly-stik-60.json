@@ -65,6 +65,6 @@
     "path": "res://data/ai/companions/behavior-manifest.json",
     "format": "openrc-ai-behavior-manifest v1",
     "normalization": "utf8-lf",
-    "sha256": "6990f29773731226e79120dc689e60b91aa06d73799c2a87312f39e8ee75762b"
+    "sha256": "7552ed34ba935ca4a2ecb4b99bc1e22f3e51e4a6376cbe1aa8409ce7787e59c4"
   }
 }

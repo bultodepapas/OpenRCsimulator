@@ -516,6 +516,7 @@ var _note := ""
 var _wheel_brake_key_held := false
 var _visual_pose: Dictionary = {}
 const ProfileSmoke := preload("res://render/smoke/smoke_system.gd")
+const SmokeWash := preload("res://render/smoke/smoke_wash.gd")
 const StockSmoke := preload("res://render/smoke/stock_profile.gd")
 const ControllerProfile := preload("res://input/controller_profile.gd")
 const AircraftCustomization := preload("res://render/aircraft_customization.gd")
@@ -4392,10 +4393,5 @@ func _profile_smoke_wash(prop: Dictionary, accepted_state: PackedFloat64Array,
 	if not prop.has("slipstream") or not accepted_running or accepted_state.size() < RB.SIZE \
 			or not is_finite(accepted_rpm) or not is_finite(accepted_time_s):
 		return Vector3.ZERO
-	var air: Dictionary = _observer_air(accepted_state, accepted_time_s)
-	var rho: float = session.air_density(accepted_state)
-	var output: PackedFloat64Array = Propulsion.thrust_torque(air.v_air, accepted_rpm, prop, rho)
-	var flow: Dictionary = Slipstream.wake(air.v_air, output[0], output[1], prop, rho)
-	var axis: PackedFloat64Array = Propulsion.axis(prop)
-	var rotation := Frames.quat_to_render(accepted_state.slice(RB.ATT, RB.ATT + 4))
-	return rotation * Vector3(-axis[1], axis[2], axis[0]) * clampf(float(flow.w), 0.0, 30.0)
+	# NK-8c: the native stage's answer for the endpoint it just published, else SmokeWash's reference (datum air).
+	return SmokeWash.vector(prop, accepted_state, SmokeWash.speed(session, prop, accepted_state, accepted_rpm, accepted_time_s))

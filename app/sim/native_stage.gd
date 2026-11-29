@@ -656,6 +656,15 @@ func endpoint_torques(s: PackedFloat64Array, aux: PackedFloat64Array, time_s: fl
 	return _native.stage_endpoint_torques(s, aux, time_s, rpm)
 
 
+## NK-8c: [Slipstream.wake(v_air, thrust, torque, prop, rho).w] at the published endpoint `s` for the exhaust smoke's
+## wash (stage_endpoint_wash); empty means "use the reference". The session owns the publication checks
+## (FlightSession.published_endpoint_wash).
+func endpoint_wash(s: PackedFloat64Array, aux: PackedFloat64Array, time_s: float, rpm: float) -> PackedFloat64Array:
+	if not _installed or not _facts_bound or _native == null or not _native.has_method(&"stage_endpoint_wash"):
+		return PackedFloat64Array()
+	return _native.stage_endpoint_wash(s, aux, time_s, rpm)
+
+
 func endpoint_facts(s: PackedFloat64Array, aux: PackedFloat64Array, time_s: float) -> PackedFloat64Array:
 	if not _installed or not _facts_bound or _native == null: return PackedFloat64Array()
 	return _native.stage_endpoint_facts(s, aux, time_s)
