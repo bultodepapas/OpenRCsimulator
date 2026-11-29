@@ -75,7 +75,8 @@ def _host_view(observation: dict, work: dict, unsettled: dict | None = None) -> 
 
 
 LIVE_STATES = {"RUNNING", "STARTING", "ACCEPTED", "QUEUED", "DISPATCHING", "CLEANING"}
-SETTLED_RECEIPTS = {"REJECTED", "OPERATOR_RECONCILED_ABSENT", "CANCELED_BEFORE_DISPATCH", "TRANSFER_DEFERRED"}
+SETTLED_RECEIPTS = {"REJECTED", "OPERATOR_RECONCILED_ABSENT", "CANCELED_BEFORE_DISPATCH", "TRANSFER_DEFERRED",
+                    "REBOOT_RECONCILED"}
 # A receipt last written longer ago than this is not evidence of work running now.
 WORK_FRESH_SECONDS = 2 * 3600
 
@@ -106,6 +107,11 @@ def _pool_work(pool_root: Path, now: float | None = None) -> tuple[dict, dict]:
         if (last.get("state") in LIVE_STATES or starting) and age < WORK_FRESH_SECONDS:
             active[host] = active.get(host, 0) + 1
         else:
+            # The age of a wedge counts from the receipt's creation: the watchdog
+            # rewrites an open receipt on every pass, so its mtime says nothing (TQ-07-R1.7).
+            created = receipt.get("created")
+            if type(created) in (int, float) and 0 < created <= now:
+                age = max(age, now - created)
             entry = unsettled.setdefault(host, {"count": 0, "oldest_hours": 0.0})
             entry["count"] += 1
             entry["oldest_hours"] = max(entry["oldest_hours"], round(age / 3600, 1))

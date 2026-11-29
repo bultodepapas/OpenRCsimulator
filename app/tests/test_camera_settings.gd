@@ -277,6 +277,7 @@ func _settings_focus_lifetime() -> void:
 	await process_frame
 	var category: Control = screen._category_picker if screen._category_picker.visible else screen._category_buttons[SettingsScreen.CATEGORIES.find("Camera")]
 	_check("normal Settings entry focuses the selected Camera category", category.has_focus())
+	_check("activity Camera shortcut opens onboard settings", not screen._fpv_section.folded)
 	stack.pop()
 	_check("closing the settled Camera page restores the same opener", opener.has_focus())
 	viewport.queue_free()
@@ -297,6 +298,10 @@ func _settings_page() -> void:
 	await process_frame
 	screen._show_category(SettingsScreen.CATEGORIES.find("Camera"))
 	await process_frame
+	_check("general Camera page starts with the FPV section folded", screen._fpv_section.folded
+		and screen._fpv_section.is_visible_in_tree() and not screen._osd_profile_picker.is_visible_in_tree())
+	screen._fpv_section.expand()
+	_check("expanded FPV section exposes the instrument profile", screen._osd_profile_picker.is_visible_in_tree())
 	var pickers := {"camera_view": screen._camera_view_picker, "camera_fov": screen._camera_fov_picker,
 		"camera_chase_distance": screen._camera_chase_picker, "camera_sensitivity": screen._camera_sensitivity_picker}
 	var complete := true

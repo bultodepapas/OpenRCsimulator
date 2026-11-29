@@ -29,7 +29,7 @@ import time
 PROTOCOL = 1
 # Optional capabilities a coordinator may rely on; an older agent lacks the list.
 FEATURES = ("identity", "fence", "unjournaled-resume", "import-budget", "launch-order", "recover-boot", "describe",
-            "content-store")
+            "content-store", "coordinator")
 # A checked job's project import runs under this budget, before and apart from
 # the job's own timeout, which bounds the check (TQ-07-A8).
 IMPORT_BUDGET_SECONDS = 900
@@ -320,6 +320,85 @@ def store_id(root):
 
 def host_identity(root):
     return {"machine_id": machine_id(), "store_id": store_id(root)}
+
+
+COORDINATOR_FILE = "coordinator.json"
+# Actions that create, settle or delete jobs; reads stay open to anyone (TQ-07-R1.5).
+# ``reclaim-input`` stays an operator tool on the host (queue guide): it only
+# frees a passed job's input whose digest the caller already knows.
+COORDINATED_ACTIONS = frozenset({"run", "fence", "gc"})
+
+
+def bound_coordinator(root):
+    """The coordinator this store accepts work from, or None while unbound (TQ-07-R1.5)."""
+    path = Path(root) / COORDINATOR_FILE
+    try:
+        value = read_json(path)
+    except FileNotFoundError:
+        return None
+    except (OSError, ValueError):
+        raise Refused(f"{COORDINATOR_FILE} is unreadable; inspect it before using this store", "CONFLICT")
+    identifier = value.get("coordinator_id") if isinstance(value, dict) else None
+    if not isinstance(identifier, str) or not re.fullmatch(r"[0-9a-f]{32}", identifier):
+        raise Refused(f"{COORDINATOR_FILE} is damaged; inspect it before using this store", "CONFLICT")
+    return identifier
+
+
+def bind_coordinator(root, request):
+    """Bind this store to one coordinator, once; ``pool deploy`` calls it (TQ-07-R1.5).
+
+    On 28 November a second coordinator with its own state root drove `angela`,
+    `linux` and `primis`; the main pool could not see its jobs, reservations or
+    disk. A bound store refuses job changes from any other coordinator.
+    """
+    if not isinstance(request, dict) or set(request) != {"coordinator_id"}:
+        raise Refused("bind-coordinator requires coordinator_id")
+    identifier = request["coordinator_id"]
+    if not isinstance(identifier, str) or not re.fullmatch(r"[0-9a-f]{32}", identifier):
+        raise Refused("coordinator_id must be 32 lowercase hexadecimal characters")
+    path = Path(root) / COORDINATOR_FILE
+    # Publish a complete file atomically: a reader never sees it half written,
+    # and link fails if another binder won.
+    temporary = path.with_name(f"{COORDINATOR_FILE}.{secrets.token_hex(8)}.pending")
+    with temporary.open("xb") as stream:
+        stream.write(encode({"coordinator_id": identifier, "bound_at": time.time()}) + b"\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    try:
+        os.link(temporary, path)
+    except FileExistsError:
+        pass
+    finally:
+        temporary.unlink(missing_ok=True)
+    try:
+        _sync_directory(path.parent)
+    except OSError:
+        pass
+    current = bound_coordinator(root)
+    if current != identifier:
+        raise Refused(f"this store is bound to coordinator {current}; remove {COORDINATOR_FILE} on the host "
+                      "only after that coordinator has no open work here", "FOREIGN_COORDINATOR")
+    return {"coordinator_id": current}
+
+
+def admit_coordinator(root, action, request):
+    """Strip and check ``coordinator_id`` on a job-changing action (TQ-07-R1.5).
+
+    An unbound store accepts any caller, as before. A bound one refuses a missing
+    or different ID with ``FOREIGN_COORDINATOR`` before the action runs, so the
+    refusal proves nothing was accepted.
+    """
+    if action not in COORDINATED_ACTIONS or not isinstance(request, dict):
+        return request
+    caller = request.get("coordinator_id")
+    request = {key: value for key, value in request.items() if key != "coordinator_id"}
+    bound = bound_coordinator(root)
+    if bound is not None and caller != bound:
+        raise Refused(f"this host takes {action} only from coordinator {bound}; "
+                      f"{'this request names ' + str(caller)[:40] if caller else 'this request names none (older pool code)'}. "
+                      "Use the shared pool through the MCP (sim_test_run) instead of a private configuration",
+                      "FOREIGN_COORDINATOR")
+    return request
 
 
 def _discard_unjournaled_job(directory):
@@ -1150,8 +1229,12 @@ def probe(root, request):
                 admission.update(busy=True, busy_code="EXTERNAL_SIMULATOR", busy_reason="External Godot is running")
         except (OSError, subprocess.SubprocessError) as error:
             admission.update(busy=True, busy_code="OCCUPANCY_UNKNOWN", busy_reason=f"Godot process probe failed: {error}")
+    try:
+        coordinator = bound_coordinator(root)
+    except Refused:
+        coordinator = "DAMAGED"
     return {"protocol": PROTOCOL, "features": list(FEATURES), "identity": host_identity(root),
-            "description": description,
+            "coordinator": coordinator, "description": description,
             "host": {"hostname": platform.node(), "system": system, "release": platform.release(),
                      "machine": machine, "python": platform.python_version()},
             "capabilities": capabilities,
@@ -2568,7 +2651,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("probe", "run", "status", "fence", "recover-boot", "store-have",
                                            "store-put", "reclaim-input", "reconcile", "gc", "gc-incoming",
-                                           "_supervise", "_invoke"))
+                                           "bind-coordinator", "_supervise", "_invoke"))
     parser.add_argument("--root", required=True)
     parser.add_argument("--request-id")
     parser.add_argument("--stage")
@@ -2591,7 +2674,10 @@ def main():
         if len(raw) > LIMIT:
             raise Refused("request too large")
         request = json.loads(raw or b"{}")
-        if args.action == "probe":
+        request = admit_coordinator(root, args.action, request)
+        if args.action == "bind-coordinator":
+            result = bind_coordinator(root, request)
+        elif args.action == "probe":
             result = probe(root, request)
         elif args.action == "run":
             result = launch(root, request)
