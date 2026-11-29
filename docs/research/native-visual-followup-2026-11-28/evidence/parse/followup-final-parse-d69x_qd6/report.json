@@ -1,0 +1,39 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "0d368ad4-5bd4-46ad-97b0-7dff22473131",
+  "command": [
+    ".tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "tmp/native-visual-audit/phase2/performance/parser",
+    "--audio-driver",
+    "Dummy",
+    "--check-only",
+    "--script",
+    "/workspace/scratch/3bc8c1d30b0a/OpenRCsimulator/research/performance/native_visual_audit/capture_followup.gd"
+  ],
+  "cwd": "/workspace/scratch/3bc8c1d30b0a/OpenRCsimulator",
+  "started_utc": "2026-11-28T20:56:21.470827+00:00",
+  "label": "followup-final-parse",
+  "log": "/workspace/scratch/3bc8c1d30b0a/OpenRCsimulator/tmp/native-visual-audit/phase2/parser-final/followup-final-parse-d69x_qd6/engine.log",
+  "report": "/workspace/scratch/3bc8c1d30b0a/OpenRCsimulator/tmp/native-visual-audit/phase2/parser-final/followup-final-parse-d69x_qd6/report.json",
+  "timeout_seconds": 60.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 0.302582,
+  "log_bytes": 70,
+  "log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d"
+}

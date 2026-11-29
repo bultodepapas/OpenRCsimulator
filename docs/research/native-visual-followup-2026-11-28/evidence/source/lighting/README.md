@@ -1,0 +1,12 @@
+# Phase two lighting review
+
+The catalogue emitter and the lunar sky disc overlap on the production custom-time flight path. Conditions accept date, civil time and UTC offset in app/render/world/conditions.gd. For the default reference location (40° N, 3.7° W), use 2026-02-11 at 07:48 UTC+2, a clear sky and a real-size real Moon. The sky draws the lunar disc in app/render/sky.gdshader:206. The star MultiMesh is attached in app/render/world/world.gd:523–529. Its shader at app/render/world/stars.gdshader:70–101 accounts for extinction, scintillation, clouds and horizon. None of those operations uses the lunar disc; the sky pass supplies no foreground lunar depth. Production catalogue row 136 (zero-based) lies inside the geometric dark hemisphere. See witness.json. The default pilot's 1.7 m elevation at the field origin could displace the 19 km star-shell direction by at most 0.0052°, below the 0.11385° clearance to the limb. These are source and geometry findings. A native lit/bare pixel capture is pending. This is an overlap in the simulator's own catalogue and ephemeris; its unprecessed stellar coordinates do not predict a real-world occultation at the recorded minute.
+
+A future targeted renderer check could freeze this pose, expose the dark limb against clear sky and toggle the catalogue field at identical exposure. A control outside the lunar limb should stay unchanged. Test the Moon-off setting, its real and large modes, the refracted low-altitude disc, and the flow path before adopting a mask.
+
+Independent review verified the orthographic error in both aircraft strip shaders. Face=(sqrt(0.99),0,0.10) and centers=(±2,0,−10) give baseline gate alpha 0 and 1; the parallel-ray angle gives 0.74074 at either location. Both production shaders run in explicit orthographic fixture harnesses, though neither set of captures currently combines a grazing angle with an off-axis offset. Flight, Home and Workshop use perspective, while the shadow mask and bare-model inspectors use separate materials. Defer a production change pending player impact or a specific fixture requirement.
+
+Geometry probe (from the checkout root):
+`OPENBLAS_NUM_THREADS=1 python3 tmp/native-visual-audit/phase2/lighting/occultation.py 2026-02-11T05:48`
+
+Primary references: [NAOJ lunar occultation](https://eco.mtk.nao.ac.jp/koyomi/faq/occultation.html.en) and [Godot Camera3D orthographic ray direction](https://github.com/godotengine/godot/blob/master/scene/3d/camera_3d.cpp).

@@ -1,0 +1,199 @@
+{
+  "baseline": "a46dc92c99e9ac8d7780548cb2d06139e6e3ce92",
+  "engine": "cafc17a19",
+  "evidence_scope": "Independent source and geometric arithmetic. No application or rendering test was run by this verifier.",
+  "sources": [
+    {
+      "url": "https://github.com/godotengine/godot/blob/cafc17a19/servers/rendering/renderer_rd/storage_rd/render_scene_data_rd.cpp",
+      "blob": "8945147e625bce2c345d836bac791de5aaa5efe9",
+      "lines": [
+        84,
+        91
+      ]
+    },
+    {
+      "url": "https://github.com/godotengine/godot/blob/cafc17a19/core/math/projection.cpp",
+      "blob": "bc4b4cb8e934f6c81b52ae7dd95ff2fbb9534a3b",
+      "lines": [
+        364,
+        383,
+        899,
+        908
+      ]
+    },
+    {
+      "url": "https://github.com/godotengine/godot/blob/cafc17a19/servers/rendering/renderer_rd/renderer_scene_render_rd.cpp",
+      "blob": "38540f43961a6cbde86715c9ffa454f8183987f3",
+      "lines": [
+        1381,
+        1387
+      ]
+    },
+    {
+      "url": "https://github.com/godotengine/godot/blob/cafc17a19/drivers/gles3/rasterizer_scene_gles3.cpp",
+      "blob": "a3843b58abef6ed7a382edf9df47f1d429d75ec1",
+      "lines": [
+        1575,
+        1582,
+        2596,
+        2612
+      ]
+    },
+    {
+      "url": "https://github.com/godotengine/godot/blob/cafc17a19/servers/rendering/renderer_rd/forward_clustered/scene_shader_forward_clustered.cpp",
+      "blob": "ab3a4a9f4b94821f809b8e8a6d2fca53fe8e0311",
+      "lines": [
+        713
+      ]
+    },
+    {
+      "url": "https://github.com/godotengine/godot/blob/cafc17a19/drivers/gles3/storage/material_storage.cpp",
+      "blob": "ec4cfe450e47b4f3632fe57106dac77ecc7afe30",
+      "lines": [
+        1273
+      ]
+    },
+    {
+      "url": "https://github.com/godotengine/godot/blob/cafc17a19/drivers/gles3/shaders/scene.glsl",
+      "blob": "b885f33b20f9b5a5a01889ef33a17d968b8e600f",
+      "lines": [
+        697,
+        711,
+        717,
+        745,
+        751,
+        762,
+        766
+      ]
+    },
+    {
+      "url": "https://github.com/godotengine/godot/blob/cafc17a19/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl",
+      "blob": "de1cb92e51ee49af0d37cad43e141666439599c6",
+      "lines": [
+        387,
+        393,
+        399,
+        458,
+        464,
+        475,
+        479
+      ]
+    },
+    {
+      "url": "https://github.com/godotengine/godot/blob/cafc17a19/servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp",
+      "blob": "8577ffb718e485128d8b5c7bfdade07d8ee2a6a0",
+      "lines": [
+        1860,
+        1902
+      ]
+    },
+    {
+      "url": "https://github.com/godotengine/godot/blob/cafc17a19/drivers/gles3/storage/mesh_storage.cpp",
+      "blob": "e61e4215002a7b05947f4a40534a4c41bdb8b38d",
+      "lines": [
+        1756,
+        1798
+      ]
+    },
+    {
+      "url": "https://github.com/godotengine/godot/blob/cafc17a19/scene/resources/3d/primitive_meshes.cpp",
+      "blob": "37e424e4e294432c097eb4733cea41f558759c3d",
+      "lines": [
+        1457,
+        1478
+      ]
+    },
+    {
+      "url": "https://github.com/godotengine/godot/blob/cafc17a19/scene/3d/visual_instance_3d.h",
+      "blob": "2cd5546c3434bdaadca111b06bdc3279131094d9",
+      "lines": [
+        141
+      ]
+    },
+    {
+      "url": "https://github.com/godotengine/godot/blob/cafc17a19/servers/rendering/renderer_scene_cull.cpp",
+      "blob": "1b887997a6b6b551646fddcb1a6a5cb214ab8dbc",
+      "lines": [
+        2086,
+        2090
+      ]
+    }
+  ],
+  "findings": {
+    "lily": {
+      "status": "supported",
+      "rms_wave_m": 0.027613402542968152,
+      "minimum_full_fade_pad_error_m": 0.014635103347773121,
+      "maximum_full_fade_pad_error_m": 0.019881649830937067,
+      "full_fade_blossom_error_m": 0.006903350635742038,
+      "limits": "Measure analytic plant displacement, not exact tessellated water-surface contact. Uses stock wave amplitudes/periods, upright positive scale, center-based shore fade."
+    },
+    "rain": {
+      "status": "supported",
+      "p11_base": 2.1445069205095586,
+      "distance_m": 12,
+      "source_width_m": 0.009,
+      "old_flipped_width_px": 0.8685253028063711,
+      "target_width_px": 1.6,
+      "full_width_candidate_m": 0.016579827845511062,
+      "opacity_distance_fade": 0.8829681188671635,
+      "limits": "Normal main RD + GLES camera, central side-on ribbon, base 50 degree FOV 1080px. Off-axis Euclidean-distance approximation and exact fragment cost remain open."
+    },
+    "rotor": {
+      "status": "supported",
+      "draft_sha256": "b748ff73bfcc2f51f512a4ed5da580ba3303afb4b1c11e48b178f4f47474252c",
+      "radius_m": 0.5115,
+      "depth_m": 14.808356412848633,
+      "major_radius_px": 40,
+      "fov_y_degrees": 50,
+      "screen_height_px": 1080,
+      "inclination_cosine": 0.2,
+      "phase_rad": [
+        0,
+        1.5707963267948966
+      ],
+      "baseline_speed_px_per_rad": [
+        40,
+        8.280231448913913
+      ],
+      "analytic_speed_px_per_rad": [
+        8.113729389697763,
+        41.40115724456957
+      ],
+      "symmetric_difference_speed_px_per_rad": [
+        8.113729389506057,
+        41.40115724407825
+      ],
+      "difference_step_rad": 0.00001,
+      "old_local_width": [
+        0.4056864694848882,
+        10
+      ],
+      "limits": "Stopped local angular widths before interpolation, soft mask, MSAA and radiometric controls. No actual image measurement."
+    },
+    "hedge": {
+      "status": "supported geometric envelope gap, conditional on visible culling",
+      "group": "hedge-north-e",
+      "qualities": [
+        "low",
+        "balanced",
+        "high"
+      ],
+      "counts": [
+        64,
+        116,
+        168
+      ],
+      "instance_index_in_layout": 2,
+      "view_camera_xz_m": [
+        1000,
+        -240
+      ],
+      "upper_nominal_z_m": -241.56821051653597,
+      "upper_alpha_threshold_texel_z_m": -240.37828473669384,
+      "gap_m": 1.1899257798421274,
+      "limits": "Finite eye calculation; Godot native runtime frustum / visible pixels not observed. Default runtime scene-builder ownership is outside selected native-only change scope."
+    }
+  }
+}
+

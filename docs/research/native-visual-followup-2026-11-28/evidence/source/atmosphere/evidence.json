@@ -1,0 +1,137 @@
+{
+  "baseline": "a46dc92c99e9ac8d7780548cb2d06139e6e3ce92",
+  "engine_pin": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+  "evidence_scope": "Production source tracing and scalar counterexamples. These are calculated inputs to material shading and local shape evaluation, without a rendered or performance claim.",
+  "findings": [
+    {
+      "id": "ATM-P2-SMOKE",
+      "title": "Authored smoke midtones enter Forward+ as linear reflectance",
+      "source_route": [
+        "app/main.gd:1217-1235",
+        "app/render/smoke/profile_smoke_schedule.gd:287-304",
+        "app/render/smoke/profile_smoke.gd:370-425,469-478",
+        "app/render/smoke/profile_process.gdshader:77-82,97-98,125-127"
+      ],
+      "engine_sources": [
+        {
+          "source": "https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/scene/resources/material.h#L606-L606",
+          "git_blob": "130332c1cb8f358b1175eb3a6aba4141578496c4"
+        },
+        {
+          "source": "https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/scene/resources/material.cpp#L1197-L1206",
+          "git_blob": "6e95cbf5bc2e34848ef9925a85286fd4bc80007f"
+        },
+        {
+          "source": "https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/scene/resources/material.cpp#L1653-L1660",
+          "git_blob": "6e95cbf5bc2e34848ef9925a85286fd4bc80007f"
+        },
+        {
+          "source": "https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/servers/rendering/renderer_rd/shaders/particles_copy.glsl#L344-L350",
+          "git_blob": "a7dcd7bec3f27f6184a446a1ba4ae445fdb7f720"
+        },
+        {
+          "source": "https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl#L323-L328",
+          "git_blob": "de1cb92e51ee49af0d37cad43e141666439599c6"
+        },
+        {
+          "source": "https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl#L449-L449",
+          "git_blob": "de1cb92e51ee49af0d37cad43e141666439599c6"
+        }
+      ],
+      "official_documentation": "https://docs.godotengine.org/en/stable/classes/class_basematerial3d.html#class-basematerial3d-property-vertex-color-is-srgb",
+      "formula": "For nonlinear swatch c>0.04045, target reflectance is ((c+0.055)/1.055)^2.4. For darker values, use c/12.92. The current particle path uses c in the Forward+ material.",
+      "calculated": [
+        {
+          "encoded_8bit": 0,
+          "current_linear_albedo_factor": 0,
+          "authored_linear_albedo_factor": 0
+        },
+        {
+          "encoded_8bit": 16,
+          "current_linear_albedo_factor": 0.06274509803921569,
+          "authored_linear_albedo_factor": 0.005181516702338386
+        },
+        {
+          "encoded_8bit": 64,
+          "current_linear_albedo_factor": 0.25098039215686274,
+          "authored_linear_albedo_factor": 0.05126945837404324
+        },
+        {
+          "encoded_8bit": 128,
+          "current_linear_albedo_factor": 0.5019607843137255,
+          "authored_linear_albedo_factor": 0.21586050011389926
+        },
+        {
+          "encoded_8bit": 188,
+          "current_linear_albedo_factor": 0.7372549019607844,
+          "authored_linear_albedo_factor": 0.5028864580325687
+        },
+        {
+          "encoded_8bit": 255,
+          "current_linear_albedo_factor": 1,
+          "authored_linear_albedo_factor": 1
+        }
+      ],
+      "acceptance": "Use the production profile in fixed lighting with identical particle pose, opacity and mask. Compare neutral and colored midtones against an identically lit reference using a source_color material or vertex_color_is_srgb. Test the smooth red-blue midpoint and black/white controls. Replay on Forward+ and Compatibility, inspect translucent composites against a neutral plate, and check frozen presentation proof compatibility. Existing test_smoke_renderer_v2.gd:73 checks the scheduler's nonlinear output."
+    },
+    {
+      "id": "ATM-P2-DRIP",
+      "title": "Lens runner meander reads the zero z-axis components",
+      "source_route": [
+        "app/main.gd:318-344",
+        "app/render/lens/lens_stack.gd:262-279,318-329,952-958,999-1004,1054-1062",
+        "app/render/lens/lens_stamp.gdshader:28,106-111,168-177"
+      ],
+      "engine_sources": [
+        {
+          "source": "https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp#L1979-L1986",
+          "git_blob": "8577ffb718e485128d8b5c7bfdade07d8ee2a6a0"
+        },
+        {
+          "source": "https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/drivers/gles3/storage/mesh_storage.cpp#L1844-L1851",
+          "git_blob": "e61e4215002a7b05947f4a40534a4c41bdb8b38d"
+        },
+        {
+          "source": "https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/servers/rendering/renderer_rd/shaders/canvas.glsl#L204-L204",
+          "git_blob": "20453071f8a6c0e8fedf10deeb3ae47cf6ad9b56"
+        },
+        {
+          "source": "https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/servers/rendering/renderer_rd/shaders/canvas.glsl#L246-L274",
+          "git_blob": "20453071f8a6c0e8fedf10deeb3ae47cf6ad9b56"
+        },
+        {
+          "source": "https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/drivers/gles3/shaders/canvas.glsl#L239-L255",
+          "git_blob": "6674874b9ba5ba3ed2bf3b76403d9eedde91f1ac"
+        }
+      ],
+      "formula": "Each 2D instance matrix has z column (0,0,1,0). Existing phase uses z-column xy, always zero; the desired position dot uses the translation column xy. The wander function is evaluated at normalized arc parameter 0.6 for two equal 160 px runners.",
+      "calculated": [
+        {
+          "center_canvas_px": [
+            100,
+            100
+          ],
+          "reach_canvas_px": 160,
+          "distance_along_runner_fraction": 0.6,
+          "current_phase": 0,
+          "position_derived_phase": 2.08,
+          "current_wander_canvas_px": -0.9504513900968514,
+          "position_derived_wander_canvas_px": 0.13068570318749329
+        },
+        {
+          "center_canvas_px": [
+            320,
+            180
+          ],
+          "reach_canvas_px": 160,
+          "distance_along_runner_fraction": 0.6,
+          "current_phase": 0,
+          "position_derived_phase": 5.578,
+          "current_wander_canvas_px": -0.9504513900968514,
+          "position_derived_wander_canvas_px": 0.6373748856677682
+        }
+      ],
+      "acceptance": "Render and locally register two equal-length/angle/growth runner silhouettes at separate positions with fixed clock/seed, and repeat at identical positions. Compare meander with scalar oracle, require reproducible output, and verify non-runner and effect-off controls in native Compatibility and Forward+. Using raw position coefficients makes phase dependent on canvas layout, which can be tested on resize."
+    }
+  ]
+}
