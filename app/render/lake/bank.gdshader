@@ -6,6 +6,7 @@ render_mode cull_back, diffuse_burley;
 #include "res://render/grass_surface.gdshaderinc"
 #include "res://render/turf_detail.gdshaderinc"
 #include "res://render/rc_ground_detail.gdshaderinc"
+#include "res://scenery/vertex_color_linear.gdshaderinc"
 uniform vec3 haze_lin = vec3(0.584, 0.768, 0.846);
 uniform vec3 sun_dir = vec3(0.0, 0.707, 0.707);
 uniform vec3 sun_lin = vec3(3.14159);
@@ -41,7 +42,10 @@ void fragment() {
  float boundary_noise = (filtered_vnoise(world_pos.xz / 2.8 + 43.0) - 0.5) * 1.2;
  float earth = smoothstep(-5.0, -0.7, UV.x + boundary_noise);
  float wet = smoothstep(-1.8, 0.6, UV.x + boundary_noise * 0.28);
- vec3 soil = mix(vec3(0.40,0.36,0.29), vec3(0.27,0.29,0.25), wet);
+ // Preserve the accepted Compatibility soil pigments on every renderer.
+ // Convert the constant endpoints before blending in the material's domain.
+ vec3 soil = mix(vertex_color_to_linear(vec3(0.40,0.36,0.29)),
+  vertex_color_to_linear(vec3(0.27,0.29,0.25)), wet);
  float sediment = 0.55 * filtered_vnoise(world_pos.xz / 3.8 + 71.0)
   + 0.45 * filtered_vnoise(world_pos.xz / 12.0 + 9.0);
  soil *= (0.85 + 0.25 * clamp(turf.g * 3.0, 0.0, 1.0)) * mix(0.82, 1.16, sediment);
@@ -107,10 +111,15 @@ void fragment() {
  }
  vec3 ray = world_pos - CAMERA_POSITION_WORLD;
  vec3 v = ray / max(d, 1e-3);
- float h = max(length(v.xz), 1e-4);
- float az = max(dot(v.xz / h, normalize(lobe_dir.xz + vec2(1e-6,0.0))), 0.0);
+ vec3 lobe = vec3(0.0);
+ // Match the ground's exact-zero guard; retain even very faint twilight.
+ if (any(notEqual(lobe_lin, vec3(0.0)))) {
+  float h = max(length(v.xz), 1e-4);
+  float az = max(dot(v.xz / h, normalize(lobe_dir.xz + vec2(1e-6,0.0))), 0.0);
+  lobe = lobe_lin*pow(az,lobe_k)*exp(-max(asin(clamp(v.y,-1.0,1.0)),0.0)/lobe_height);
+ }
  vec3 haze = haze_lin + sun_lin * pow(max(dot(v,sun_dir),0.0),8.0)*sun_scatter
-  + lobe_lin*pow(az,lobe_k)*exp(-max(asin(clamp(v.y,-1.0,1.0)),0.0)/lobe_height);
+  + lobe;
  FOG = vec4(haze, 1.0-exp(-beta*d));
  if (!inside_bank(world_pos.xz)) discard;
 }

@@ -71,12 +71,19 @@ func run() -> void:
 		fail("invalid production binding, held state, or capture for " + workload)
 		return
 	var bench: Dictionary = await benchmark()
+	# Retain the workload shader bytes seen by this drawing process. Source swaps
+	# are checked by the outer harness; this receipt binds each launch independently.
+	var active_shader_sha256 := FileAccess.get_sha256(str(bench_controls["controls"]["shader"]))
+	if active_shader_sha256.length() != 64:
+		fail("cannot hash the active workload shader")
+		return
 	var report := {"complete": true, "workload": workload, "adapter": RenderingServer.get_video_adapter_name(),
 		"method": RenderingServer.get_current_rendering_method(), "driver": RenderingServer.get_current_rendering_driver_name(),
 		"engine": Engine.get_version_info(), "viewport": [viewport.size.x, viewport.size.y],
 		"msaa": 1 << int(viewport.msaa_3d), "render_scale": viewport.scaling_3d_scale,
 		"vsync": int(DisplayServer.window_get_vsync_mode()), "records": records,
-		"benchmark_controls": bench_controls, "benchmark": bench}
+		"benchmark_controls": bench_controls, "benchmark": bench,
+		"active_shader_sha256": active_shader_sha256}
 	var file := FileAccess.open(output.path_join("capture.json"), FileAccess.WRITE)
 	if file == null:
 		fail("cannot create capture.json")

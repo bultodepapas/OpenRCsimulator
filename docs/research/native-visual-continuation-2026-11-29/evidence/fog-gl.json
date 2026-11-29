@@ -1,0 +1,115 @@
+{
+  "host": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "api": "4.5 (Core Profile) Mesa 25.0.7-2+deb13u1",
+  "rev": "1d93f9075",
+  "rays_per_case": 40,
+  "cases": [
+    "day",
+    "signed_zero",
+    "tiny_lut",
+    "tiny_one_channel",
+    "dusk",
+    "white_moon"
+  ],
+  "materials": {
+    "app/render/landscape_upgrade/ridge_haze.gdshader": {
+      "original": {
+        "file_sha256": "cdcb95370c15d676d1cb35f8353d39ccb1a6df93e34f86f6f3627d07dff88ad4",
+        "extracted_sha256": "f3653a9c95fcda4d3aac4ce3bdd81721714783b5e54e881d0a2d6711be658482",
+        "glsl_sha256": "cad761e53d1ba01d1be82403fd0601cc2a478d2668c3368012eb6c919d0a6e0c",
+        "outputs_sha256": "cdc5de4e6c80f8141fc71d12cf545855f6e16929c52cf4ed563d6e42d823a111"
+      },
+      "candidate": {
+        "file_sha256": "4ca20e2cdef481cd70efc2d8584a3bd2c92465520d092c289865e4ac4ee5bca4",
+        "extracted_sha256": "28a62f32e6729a1e5b1108026e6544302c625a5d0b7fabb051837964adbe3815",
+        "glsl_sha256": "ed60c91826f8096266475a65f00a3924f642557f0a2bc7993e69f29362435b65",
+        "outputs_sha256": "cdc5de4e6c80f8141fc71d12cf545855f6e16929c52cf4ed563d6e42d823a111"
+      },
+      "all_rgba_bit_identical": true,
+      "nonfinite_rgb_components_on_invalid_supplemental_inputs": {
+        "original": {
+          "zero_rgb_zero_height": 69,
+          "zero_rgb_cancelling_direction": 0,
+          "nan_in_rgb": 40
+        },
+        "candidate": {
+          "zero_rgb_zero_height": 0,
+          "zero_rgb_cancelling_direction": 0,
+          "nan_in_rgb": 40
+        }
+      },
+      "tiny_lut_on_axis": [
+        1.0909400146490514e-13,
+        1.3251400167056324e-14,
+        9.910590414736326e-16
+      ],
+      "tiny_one_channel_on_axis": 1.1754943508222875e-38
+    },
+    "app/render/landscape_upgrade/countryside_surface.gdshader": {
+      "original": {
+        "file_sha256": "9dc794c13360241358ba1e8505550dccbe967de8f76d0b39e4d24f984196797b",
+        "extracted_sha256": "f3653a9c95fcda4d3aac4ce3bdd81721714783b5e54e881d0a2d6711be658482",
+        "glsl_sha256": "cad761e53d1ba01d1be82403fd0601cc2a478d2668c3368012eb6c919d0a6e0c",
+        "outputs_sha256": "cdc5de4e6c80f8141fc71d12cf545855f6e16929c52cf4ed563d6e42d823a111"
+      },
+      "candidate": {
+        "file_sha256": "e16e180b9d83d50b35829a3adfbd5e5f20ede3f44335d26caad0c7170d964425",
+        "extracted_sha256": "28a62f32e6729a1e5b1108026e6544302c625a5d0b7fabb051837964adbe3815",
+        "glsl_sha256": "ed60c91826f8096266475a65f00a3924f642557f0a2bc7993e69f29362435b65",
+        "outputs_sha256": "cdc5de4e6c80f8141fc71d12cf545855f6e16929c52cf4ed563d6e42d823a111"
+      },
+      "all_rgba_bit_identical": true,
+      "nonfinite_rgb_components_on_invalid_supplemental_inputs": {
+        "original": {
+          "zero_rgb_zero_height": 69,
+          "zero_rgb_cancelling_direction": 0,
+          "nan_in_rgb": 40
+        },
+        "candidate": {
+          "zero_rgb_zero_height": 0,
+          "zero_rgb_cancelling_direction": 0,
+          "nan_in_rgb": 40
+        }
+      },
+      "tiny_lut_on_axis": [
+        1.0909400146490514e-13,
+        1.3251400167056324e-14,
+        9.910590414736326e-16
+      ],
+      "tiny_one_channel_on_axis": 1.1754943508222875e-38
+    },
+    "app/render/lake/bank.gdshader": {
+      "original": {
+        "file_sha256": "4695deb64a07893acd27d36e1df2583e86399d4ceccb21e5b27de46a3285a0b4",
+        "extracted_sha256": "ccec715fdd9d54d8d121f7151e65355d63fe3c1266a0b2bc2bdf544551d6ccef",
+        "glsl_sha256": "4166064e38eff6f8e17f52ce0782061fb981aedba9a0df4e270a835abf7b2c9e",
+        "outputs_sha256": "cdc5de4e6c80f8141fc71d12cf545855f6e16929c52cf4ed563d6e42d823a111"
+      },
+      "candidate": {
+        "file_sha256": "a692ef1128687b7140da3cfc170b650972e0f6c6e619c6c0607871bc95a480f4",
+        "extracted_sha256": "15882f69bca3241f66425302a2d7b77985cbb8ee4878108e0cb86872cd1a68b5",
+        "glsl_sha256": "b253c3f7c612c29b80eac0aac3e0d8f3cb757e522abf4e22aade8d23802efc02",
+        "outputs_sha256": "cdc5de4e6c80f8141fc71d12cf545855f6e16929c52cf4ed563d6e42d823a111"
+      },
+      "all_rgba_bit_identical": true,
+      "nonfinite_rgb_components_on_invalid_supplemental_inputs": {
+        "original": {
+          "zero_rgb_zero_height": 69,
+          "zero_rgb_cancelling_direction": 0,
+          "nan_in_rgb": 40
+        },
+        "candidate": {
+          "zero_rgb_zero_height": 0,
+          "zero_rgb_cancelling_direction": 0,
+          "nan_in_rgb": 40
+        }
+      },
+      "tiny_lut_on_axis": [
+        1.0909400146490514e-13,
+        1.3251400167056324e-14,
+        9.910590414736326e-16
+      ],
+      "tiny_one_channel_on_axis": 1.1754943508222875e-38
+    }
+  }
+}

@@ -22,6 +22,8 @@ import threading
 import time
 
 BASE = "71306784a250d634854f0c8bab3a927cc46a61b8"
+CURRENT_MAIN = "d57e8b44cd7a8179788e84397de333a93c9ceab6"
+BEFORE_PALETTE = "1d93f907547cc25ddaa114412895e1876ebe77bd"
 ROOT = Path(__file__).resolve().parents[2]
 SHADERS = {
     "app/render/lake/water.gdshader",
@@ -36,6 +38,14 @@ SHADERS = {
     "app/assets/vehicle-paints/turbo-lumber-evolution/aserradero.gdshader",
 }
 FIELD = "app/tests/capture_landscape_upgrade.gd"
+# Keep the historical scope separate from the reviewed current-main shaders.
+CONTINUATION_SHADERS = SHADERS | {
+    "app/render/lake/lily_pad.gdshader",
+    "app/render/lens/rain_streaks.gdshader",
+    "app/render/rotor/heli_night_rotor.gdshader",
+    "app/render/lake/bank.gdshader",
+    "app/render/landscape_upgrade/ridge_haze.gdshader",
+}
 CASES = ("lake_shore", "lake_overview", "pilot_north", "plain_highway", "plain_field_entry", "postcard_pavilion")
 CONTROL_IDS = ("dirt_light_off", "dirt_specular_000", "dirt_specular_035", "dirt_specular_050",
                "lens_disabled", "lens_curtain_partial", "lens_curtain_held")
@@ -104,7 +114,8 @@ def names(raw):
 def source_changes(base, plan=False, root=ROOT):
     revisions = [base] if plan else [base, "HEAD"]
     paths = names(git("diff", "--no-renames", "--name-only", "-z", *revisions, "--", "app", "assets", root=root))
-    unexpected = set(paths) - SHADERS
+    allowed = CONTINUATION_SHADERS if base in (CURRENT_MAIN, BEFORE_PALETTE) else SHADERS
+    unexpected = set(paths) - allowed
     if unexpected:
         raise ValueError(f"Unreviewed app/assets changes: {sorted(unexpected)}")
     if not plan:
@@ -581,7 +592,7 @@ def execute(args, plan):
     root, out = ROOT, args.out
     if out.exists() or out.is_relative_to(root / "app") or out.is_relative_to(root / "assets"):
         raise ValueError("Choose a new output directory outside app and assets")
-    paths = source_changes(BASE)
+    paths = source_changes(args.base)
     ignored = names(git("ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z", "--", "app", "assets"))
     if ignored:
         raise ValueError(f"Use a pristine disposable checkout, found pre-existing generated runtime files: {ignored[:5]}")
@@ -589,7 +600,7 @@ def execute(args, plan):
     for name, original in originals.items():
         if original != git("show", "HEAD:" + name):
             raise ValueError(f"Expected exact candidate bytes for {name}")
-    previous = {name: git("show", BASE + ":" + name) for name in paths}
+    previous = {name: git("show", args.base + ":" + name) for name in paths}
     engine = Path(args.godot)
     if not engine.is_file():
         raise ValueError("Supply the pinned Godot executable")
@@ -609,12 +620,12 @@ def execute(args, plan):
                          "adaptation": {"controls": "original native 1080p fixture",
                                         "paint": "1600x1000 -> 1920x1080 and read-only camera/material telemetry"}
                          .get(kind, "Vector2i(1280, 720) -> Vector2i(1920, 1080)")}
-    receipt = {"base": BASE, "candidate": git("rev-parse", "HEAD").decode().strip(),
+    receipt = {"base": args.base, "candidate": git("rev-parse", "HEAD").decode().strip(),
                "host": platform.uname()._asdict(), "engine_sha256": sha(engine.read_bytes()),
                "candidate_runtime_inputs": len(runtime),
                "candidate_runtime_manifest_sha256": sha((out / "runtime-input-sha256.json").read_bytes()),
                "root_tree_ids": {rev: git("ls-tree", rev, "--", "app", "assets").decode().splitlines()
-                                 for rev in (BASE, "HEAD")},
+                                 for rev in (args.base, "HEAD")},
                "shader_sha256": {name: {"baseline": sha(previous[name]), "candidate": sha(originals[name])} for name in paths},
                "harnesses": sources, "software_renderer": True, "hardware_performance_qualified": False,
                "baseline_assembly": "baseline shader bytes on candidate checkout; app and assets differ only at listed paths"}
@@ -650,6 +661,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workload", choices=["all", *WORKLOADS], default="all")
     parser.add_argument("--renderer", choices=DRIVERS, default="gl_compatibility")
+    parser.add_argument("--base", choices=(BASE, CURRENT_MAIN, BEFORE_PALETTE), default=BASE,
+                        help="Pinned original baseline, current-main cumulative comparison, or focused cohesion trial")
     parser.add_argument("--godot", default="PINNED_GODOT")
     parser.add_argument("--out", type=Path, default=ROOT / "tmp/native-visual-audit")
     parser.add_argument("--plan", action="store_true", help="print source scope and commands without writing or starting Godot")
@@ -658,8 +671,8 @@ def main():
     args.out = args.out.resolve()
     if args.godot != "PINNED_GODOT":
         args.godot = str(Path(args.godot).resolve())
-    plan = {"workload": args.workload, "base": BASE, "candidate_head": git("rev-parse", "HEAD").decode().strip(),
-            "app_asset_changes_including_worktree": source_changes(BASE, plan=True),
+    plan = {"workload": args.workload, "base": args.base, "candidate_head": git("rev-parse", "HEAD").decode().strip(),
+            "app_asset_changes_including_worktree": source_changes(args.base, plan=True),
             "env": FIXED_ENV, "warmup_frames_per_case": 60, "first_interval_excluded": True, "coverage_limits": COVERAGE_LIMITS,
             "display": "1920x1080x24 Xvfb", "blocks": commands(args.godot, args.renderer, args.out, args.workload)}
     if args.plan:

@@ -20,7 +20,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools/graphics"))
-from native_visual_audit import (DRIVERS, FIXED_ENV, ORDER, SIZE, dump, git, metrics,
+from native_visual_audit import (CONTINUATION_SHADERS, CURRENT_MAIN, DRIVERS, FIXED_ENV, ORDER, SIZE, dump, git, metrics,
                                 names, renderer_line, runtime_hashes, sha, shader_variant)
 
 BASE = "a46dc92c99e9ac8d7780548cb2d06139e6e3ce92"
@@ -51,7 +51,8 @@ BASELINE_ROTOR_DROPOUTS = {"rotor_shallow_p0", "rotor_offaxis", "rotor_backside"
 def source_changes(plan=False, base=BASE):
     revisions = [base] if plan else [base, "HEAD"]
     changed = names(git("diff", "--no-renames", "--name-only", "-z", *revisions, "--", "app", "assets"))
-    expected = set(SHADERS) if base == BASE else {"app/render/lens/rain_streaks.gdshader"}
+    expected = (CONTINUATION_SHADERS if base == CURRENT_MAIN else
+                set(SHADERS) if base == BASE else {"app/render/lens/rain_streaks.gdshader"})
     if set(changed) != expected:
         raise ValueError(f"Expected exactly the reviewed shader changes {sorted(expected)}, got {changed}")
     if not plan:
@@ -240,8 +241,8 @@ def main():
     parser.add_argument("--godot", default="Godot")
     parser.add_argument("--renderer", choices=DRIVERS, required=True)
     parser.add_argument("--workload", choices=WORKLOADS, required=True)
-    parser.add_argument("--base", choices=(BASE, WIDTH_ONLY), default=BASE,
-                        help="Original audit baseline, or width-only rain candidate to isolate clipping cost")
+    parser.add_argument("--base", choices=(BASE, WIDTH_ONLY, CURRENT_MAIN), default=BASE,
+                        help="Original baseline, width-only rain, or three-shader ablation on the current candidate runtime")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--plan", action="store_true")
     parser.add_argument("--disposable-checkout", action="store_true")
@@ -252,7 +253,11 @@ def main():
     output = args.out.resolve()
     plan = {"base_commit": args.base, "candidate_head": git("rev-parse", "HEAD").decode().strip(),
             "runtime_input_mode": "working_tree_plan" if args.plan else "clean_committed_checkout",
-            "changed_runtime_paths": paths, "workload": args.workload, "renderer": args.renderer,
+            "changed_runtime_paths": paths, "variant_shader_paths": list(SHADERS),
+            "held_candidate_changes": sorted(set(paths) - set(SHADERS)),
+            "baseline_assembly": ("Three baseline shader blobs on the complete candidate runtime; other audited changes held identical"
+                                  if args.base == CURRENT_MAIN else "Baseline runtime differs only at the reviewed shader paths"),
+            "workload": args.workload, "renderer": args.renderer,
             "order": list(ORDER), "viewport": list(SIZE), "environment": FIXED_ENV,
             "xdg_profile": "Fresh cache/data/config directories per process block; project import cache retained",
             "blocks": commands(args.godot, args.renderer, args.workload, output),

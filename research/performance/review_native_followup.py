@@ -20,6 +20,9 @@ from PIL import Image
 
 BASE = "a46dc92c99e9ac8d7780548cb2d06139e6e3ce92"
 WIDTH_ONLY = "7e7645d89dde8ca754f24911e101b7eaafe82252"
+CURRENT_MAIN = "d57e8b44cd7a8179788e84397de333a93c9ceab6"
+COMPONENT_FIXTURE = "research/performance/native_visual_audit/capture_followup.gd"
+COMPONENT_FIXTURE_SHA256 = "40f09fbfba5ca814f3a41b513e8705b1e9c87ad55564e5a349e755764f252581"
 ENGINE = "v4.8.beta2.official.cafc17a19"
 SIZE = (1920, 1080)
 BLOCKS = ("1-baseline", "2-candidate", "3-candidate", "4-baseline")
@@ -28,9 +31,28 @@ SHADERS = {
     "app/render/lens/rain_streaks.gdshader",
     "app/render/rotor/heli_night_rotor.gdshader",
 }
+# The independent reader owns this roster. Twelve candidate shaders stay active
+# in both arms when only the three component shaders are replaced by main.
+CURRENT_CHANGES = {
+    "app/assets/vehicle-paints/turbo-lumber-evolution/aserradero.gdshader",
+    "app/render/ground.gdshader",
+    "app/render/lake/bank.gdshader",
+    "app/render/lake/lily_pad.gdshader",
+    "app/render/lake/water.gdshader",
+    "app/render/landscape_upgrade/countryside_surface.gdshader",
+    "app/render/landscape_upgrade/ridge_haze.gdshader",
+    "app/render/lens/lens_film.gdshader",
+    "app/render/lens/rain_streaks.gdshader",
+    "app/render/rotor/heli_night_rotor.gdshader",
+    "app/render/weather/rain_curtain.gdshader",
+    "app/render/windsock_deformation.gdshaderinc",
+    "app/render/world/moon_disc.gdshaderinc",
+    "app/scenery/building_roofs.gdshader",
+    "app/scenery/pit_shelter_roof.gdshader",
+}
 HARNESSES = {
     "research/performance/native_visual_audit/followup_capture.py",
-    "research/performance/native_visual_audit/capture_followup.gd",
+    COMPONENT_FIXTURE,
     "tools/graphics/native_visual_audit.py",
     "tools/godot/run_checked.py",
     "tools/godot/resource_samples.py",
@@ -64,9 +86,64 @@ def near(a, b):
     return math.isclose(a, b, rel_tol=1.e-10, abs_tol=1.e-9)
 
 
+def verify_runtime_manifest(raw, candidate):
+    """Verify checkout-byte hashes, including files with explicit CRLF attributes."""
+    manifest = json.loads(raw)
+    tree = subprocess.check_output(["git", "ls-tree", "-r", "-z", candidate, "--", "app", "assets"])
+    blobs = {}
+    for entry in tree.split(b"\0"):
+        if entry:
+            header, path = entry.split(b"\t", 1)
+            mode, kind, oid = header.split()
+            require(kind == b"blob" and mode in (b"100644", b"100755"), "Nonregular runtime path")
+            blobs[path.decode()] = oid.decode()
+    require(isinstance(manifest, dict) and set(manifest) == set(blobs), "Runtime manifest roster differs from Git")
+    # cat-file --filters resolves checkout contents, including nested attributes.
+    # One blob at a time bounds reader memory even for a multi-gigabyte tree.
+    git = ["git", "--attr-source=" + candidate, "-c", "core.autocrlf=false", "-c", "core.eol=lf",
+           "cat-file", "--filters"]
+    for path, oid in blobs.items():
+        with subprocess.Popen([*git, "--path=" + path, oid], stdout=subprocess.PIPE) as proc:
+            actual = hashlib.file_digest(proc.stdout, "sha256").hexdigest()
+            require(proc.wait() == 0 and actual == manifest[path], "Runtime checkout bytes differ: " + path)
+    return {"files": len(blobs), "sha256": digest(raw)}
+
+
+def verify_ablation(read, plan, source):
+    require(json.loads(read("plan.json")) == plan, "Stored plan disagrees with the completed summary")
+    require(plan["runtime_input_mode"] == "clean_committed_checkout", "Expected captured committed runtime")
+    require(plan["viewport"] == list(SIZE) and plan["environment"] == {
+        "OPENRC_SCENERY": "on", "OPENRC_SCENERY_AUDIO": "off", "OPENRC_SCENERY_BIRDS": "off",
+        "OPENRC_SCENE_DETAIL": "medium", "LP_NUM_THREADS": "2", "LIBGL_ALWAYS_SOFTWARE": "1",
+    }, "Ablation viewport or environment changed")
+    sides = ["baseline", "candidate", "candidate", "baseline"]
+    require(plan["order"] == sides and [b["block"] for b in plan["blocks"]] == list(BLOCKS)
+            and [b["variant"] for b in plan["blocks"]] == sides, "Incorrect ablation launch order")
+    for field, expected in (("changed_runtime_paths", CURRENT_CHANGES), ("variant_shader_paths", SHADERS),
+                            ("held_candidate_changes", CURRENT_CHANGES - SHADERS)):
+        require(sorted(plan[field]) == sorted(expected), "Incorrect ablation roster: " + field)
+    require(source["harness"][COMPONENT_FIXTURE] == COMPONENT_FIXTURE_SHA256, "Unexpected component fixture")
+    checked = verify_runtime_manifest(read("candidate-runtime-sha256.json"), plan["candidate_head"])
+    return {"baseline_shader_commit": CURRENT_MAIN, "held_runtime_commit": plan["candidate_head"],
+            "replaced_in_baseline": sorted(SHADERS), "held_candidate_changes": sorted(CURRENT_CHANGES - SHADERS),
+            "candidate_runtime_manifest": checked}
+
+
+def verify_bound_shader(block, workload, report, source):
+    path = {"lily": "app/render/lake/lily_pad.gdshader", "rain": "app/render/lens/rain_streaks.gdshader",
+            "rotor": "app/render/rotor/heli_night_rotor.gdshader"}[workload]
+    resource_path = "res://" + path.removeprefix("app/")
+    require(all(row["controls"]["shader"] == resource_path for row in report["records"]),
+            "Unexpected bound component shader in " + block)
+    side = "base" if block.endswith("-baseline") else "candidate"
+    require(report["active_shader_sha256"] == source[side][path], "Bound shader file digest differs in " + block)
+    return {"path": resource_path, "sha256": report["active_shader_sha256"]}
+
+
 def identity(read, baseline, candidate):
     recorded = json.loads(read("source-identity.json"))
-    expected_changes = SHADERS if baseline == BASE else {"app/render/lens/rain_streaks.gdshader"}
+    expected_changes = {BASE: SHADERS, WIDTH_ONLY: {"app/render/lens/rain_streaks.gdshader"},
+                        CURRENT_MAIN: CURRENT_CHANGES}[baseline]
     changed = subprocess.check_output(["git", "diff", "--no-renames", "--name-only", "-z",
                                        baseline, candidate, "--", "app", "assets"])
     require({p.decode() for p in changed.split(b"\0") if p} == expected_changes,
@@ -320,7 +397,7 @@ def inspect(archive, candidate):
         baseline = plan["base_commit"]
         workload, renderer = plan["workload"], plan["renderer"]
         require(summary["complete"] and plan["candidate_head"] == candidate and
-                (baseline == BASE or (baseline == WIDTH_ONLY and workload == "rain")),
+                (baseline in (BASE, CURRENT_MAIN) or (baseline == WIDTH_ONLY and workload == "rain")),
                 "Source pair or capture status mismatch")
         require([row["block"] for row in summary["observations"]] == list(BLOCKS), "Invalid A/B/B/A order")
         source = identity(read, baseline, candidate)
@@ -328,10 +405,19 @@ def inspect(archive, candidate):
         result = {"workload": workload, "renderer": renderer, "baseline": baseline, "candidate": candidate,
                   "order": BLOCKS, "archive": archive.name, "summary_sha256": digest(read("summary.json")),
                   "git_verified_source_hashes": source, "blocks": {}, "pairs": []}
+        if baseline == CURRENT_MAIN:
+            result["component_ablation"] = verify_ablation(read, plan, source)
         hashes, inputs = {}, {}
         read_image = lambda block, name: decode(read(f"{block}/images/{name}.png")).astype(np.int16)
         for block, observation in zip(BLOCKS, summary["observations"]):
             report = json.loads(read(block + "/images/capture.json"))
+            if baseline == CURRENT_MAIN:
+                require(observation["variant"] == block.split("-", 1)[1] and
+                        observation == json.loads(read(block + "/observation.json")),
+                        "Completed summary and per-block observation disagree")
+                first = summary["observations"][0]
+                require(report["vsync"] == 0 and observation["conditions"] == first["conditions"]
+                        and observation["device"] == first["device"], "Ablation device or settings changed")
             require(report["complete"] and report["workload"] == workload and report["viewport"] == list(SIZE)
                     and report["msaa"] == 4 and report["render_scale"] == 1, "Invalid viewport/fixture readback")
             rows = report["records"]
@@ -350,6 +436,8 @@ def inspect(archive, candidate):
             result["blocks"][block] = {"process": verify_process(read, block, observation, report, renderer,
                                                                  workload, source),
                                        "metrics": verify_metrics(report["benchmark"], observation["metrics"])}
+            if baseline == CURRENT_MAIN:
+                result["blocks"][block]["active_shader"] = verify_bound_shader(block, workload, report, source)
             hashes[block] = {}
             corners, uniform_views = {}, {}
             for row in rows:

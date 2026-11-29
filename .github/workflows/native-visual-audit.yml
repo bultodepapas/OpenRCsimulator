@@ -1,4 +1,4 @@
-name: Native visual audit
+name: Native visual audit - current main
 
 on:
   push:
@@ -8,6 +8,7 @@ on:
       - 'app/**'
       - 'assets/**'
       - 'tools/**'
+      - 'research/performance/native_visual_audit/**'
   workflow_dispatch:
 
 permissions:
@@ -15,56 +16,46 @@ permissions:
 
 jobs:
   select-workloads:
-    name: Select the verified capture scope
+    name: Pin current-main and focused comparisons
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
-      workloads: ${{ steps.scope.outputs.workloads }}
+      cases: ${{ steps.scope.outputs.cases }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          ref: ${{ github.sha }}
-          sparse-checkout: |
-            .github/workflows
-      - name: Fetch the reviewed first candidate
-        run: git fetch --no-tags --depth=1 --filter=blob:none origin 9d4569310ef223fc129472a20e21aada8ea624f0
       - id: scope
-        name: Keep final-source field timings and the corrected Moon views
-        env:
-          AUDIT_EVENT: ${{ github.event_name }}
+        name: Preserve the full roster and independent comparison controls
         run: |
-          python3 - <<'PY'
-          import json, os, subprocess
+          python3 - <<'PYCASE'
+          import json, os
+          main = "d57e8b44cd7a8179788e84397de333a93c9ceab6"
+          before = "1d93f907547cc25ddaa114412895e1876ebe77bd"
           workloads = ["field:lake_shore", "field:lake_overview", "field:pilot_north",
                        "field:plain_highway", "field:plain_field_entry", "field:postcard_pavilion",
                        "detail:controls", "detail:moon", "detail:roofs", "detail:windsock",
                        "detail:storm", "detail:paint"]
-          changed = subprocess.check_output([
-              "git", "diff", "--name-only", "9d4569310ef223fc129472a20e21aada8ea624f0", "HEAD",
-              "--", "app", "assets", "tools"], text=True).splitlines()
-          # Only this source-isolated follow-up can reuse first-candidate detail evidence.
-          # Its field performance still runs on the final shader bytes. Manual runs stay full.
-          lunar_only = (os.environ["AUDIT_EVENT"] == "push" and
-                        changed == ["app/render/world/moon_disc.gdshaderinc"])
-          if lunar_only:
-              workloads = [w for w in workloads if w.startswith("field:") or w == "detail:moon"]
-          print(json.dumps({"lunar_followup": lunar_only, "changed_runtime_and_tools": changed,
-                            "workloads": workloads}, indent=2))
+          cases = []
+          for renderer in ("gl_compatibility", "forward_plus"):
+              for workload in workloads:
+                  cases.append(dict(renderer=renderer, workload=workload, base=main, mode="cumulative"))
+              for workload in ("field:lake_shore", "field:plain_highway"):
+                  cases.append(dict(renderer=renderer, workload=workload, base=before, mode="cohesion"))
+              for workload in ("lily", "rain", "rotor"):
+                  cases.append(dict(renderer=renderer, workload=workload, base=main, mode="component"))
+          print(json.dumps(cases, indent=2))
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-              output.write("workloads=" + json.dumps(workloads) + "\n")
-          PY
+              output.write("cases=" + json.dumps(cases) + "\n")
+          PYCASE
 
   paired-captures:
-    name: Paired 1080p images and software render timing (${{ matrix.renderer }}, ${{ matrix.workload }})
+    name: Native 1080p (${{ matrix.mode }}, ${{ matrix.renderer }}, ${{ matrix.workload }})
     needs: select-workloads
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       max-parallel: 12
       matrix:
-        renderer: [gl_compatibility, forward_plus]
-        workload: ${{ fromJSON(needs.select-workloads.outputs.workloads) }}
+        include: ${{ fromJSON(needs.select-workloads.outputs.cases) }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -73,8 +64,11 @@ jobs:
             app
             assets
             tools
-      - name: Fetch the pinned baseline
-        run: git fetch --no-tags --depth=1 --filter=blob:none origin 71306784a250d634854f0c8bab3a927cc46a61b8
+            research/performance/native_visual_audit
+      - name: Fetch the exact comparison baseline
+        env:
+          AUDIT_BASE: ${{ matrix.base }}
+        run: git fetch --no-tags --depth=1 --filter=blob:none origin "$AUDIT_BASE"
       - name: Install the virtual display and software renderers
         timeout-minutes: 10
         run: |
@@ -95,6 +89,8 @@ jobs:
         env:
           RENDERER: ${{ matrix.renderer }}
           WORKLOAD: ${{ matrix.workload }}
+          AUDIT_BASE: ${{ matrix.base }}
+          AUDIT_MODE: ${{ matrix.mode }}
           PYTHONDONTWRITEBYTECODE: "1"
         run: |
           audit_python="$(app/tests/visual-env.sh)"
@@ -102,12 +98,17 @@ jobs:
           godot="$(app/get-godot.sh)"
           out="$RUNNER_TEMP/native-visual-audit"
           echo "AUDIT_SHARD=${WORKLOAD/:/-}" >> "$GITHUB_ENV"
-          xvfb-run -a -s "-screen 0 1920x1080x24" "$audit_python" tools/graphics/native_visual_audit.py \
-            --renderer "$RENDERER" --workload "$WORKLOAD" --godot "$godot" --out "$out" --disposable-checkout
+          if [ "$AUDIT_MODE" = component ]; then
+            xvfb-run -a -s "-screen 0 1920x1080x24" "$audit_python" research/performance/native_visual_audit/followup_capture.py \
+              --base "$AUDIT_BASE" --renderer "$RENDERER" --workload "$WORKLOAD" --godot "$godot" --out "$out" --disposable-checkout
+          else
+            xvfb-run -a -s "-screen 0 1920x1080x24" "$audit_python" tools/graphics/native_visual_audit.py \
+              --base "$AUDIT_BASE" --renderer "$RENDERER" --workload "$WORKLOAD" --godot "$godot" --out "$out" --disposable-checkout
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
-          name: native-visual-audit-${{ matrix.renderer }}-${{ env.AUDIT_SHARD }}-${{ github.sha }}
+          name: native-visual-current-${{ matrix.mode }}-${{ matrix.renderer }}-${{ env.AUDIT_SHARD }}-${{ github.sha }}
           path: ${{ runner.temp }}/native-visual-audit/
           if-no-files-found: warn
           retention-days: 14

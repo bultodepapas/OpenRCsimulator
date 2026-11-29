@@ -1,0 +1,7 @@
+translated finite cases with identical RGB binary32 encodings 16320
+LUT rows 221 shape ranges [(1.0, 39.8631), (1.01335, 90.0)]
+dim raw LUT RGB preserved on axis (1.0909400146490514e-13, 1.3251400167056324e-14, 9.910590414736326e-16)
+-6 degree sun; 0 degree bearing offset: old=1, canonical=1
+-6 degree sun; 30 degree bearing offset: old=0.31640637, canonical=0.68583518
+-6 degree sun; 45 degree bearing offset: old=0.062500037, canonical=0.40307364
+-6 degree sun; 90 degree bearing offset: old=0, canonical=3.1108826e-43

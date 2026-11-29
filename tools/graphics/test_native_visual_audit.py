@@ -6,11 +6,40 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 import native_visual_audit as audit
 
 
 class NativeVisualAuditTests(unittest.TestCase):
+    def test_current_main_scope_does_not_widen_the_historical_baseline(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            def git(*args):
+                subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+            git("init", "-q")
+            git("config", "user.email", "fixture@example.invalid")
+            git("config", "user.name", "Audit Fixture")
+            ridge = root / "app/render/landscape_upgrade/ridge_haze.gdshader"
+            ridge.parent.mkdir(parents=True)
+            ridge.write_text("old")
+            git("add", ".")
+            git("commit", "-qm", "baseline")
+            base = audit.git("rev-parse", "HEAD", root=root).decode().strip()
+            ridge.write_text("candidate")
+            git("add", ".")
+            git("commit", "-qm", "candidate")
+            with self.assertRaisesRegex(ValueError, "Unreviewed"):
+                audit.source_changes(base, root=root)
+            with mock.patch.object(audit, "CURRENT_MAIN", base):
+                self.assertEqual(audit.source_changes(base, root=root),
+                                 ["app/render/landscape_upgrade/ridge_haze.gdshader"])
+                (root / "app/unreviewed.gd").write_text("extends Node\n")
+                git("add", ".")
+                git("commit", "-qm", "unreviewed script")
+                with self.assertRaisesRegex(ValueError, "Unreviewed"):
+                    audit.source_changes(base, root=root)
+
     def test_swaps_restore_after_exception_and_reject_concurrent_edit(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
