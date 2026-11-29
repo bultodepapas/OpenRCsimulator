@@ -105,3 +105,70 @@ All completed flights retained identical numerical final states/body blocks and 
 The original controls cohort and C01–C40 remain open. Full required CI, actual installed native parity/selection, platform packages, live target performance and physical/pilot validation remain separate gates. This host has GCC 14.2.0, whereas native qualification pins GCC 13.3.0, SCons 4.10.1 and an unavailable pinned godot-cpp checkout. The lock was preserved. No C++ translation units or source-discovery rules moved. Native refusal checks and recording-receiver tests do not qualify native execution.
 
 Whole capsule clearance consolidation was rejected with a concrete geometry counterexample. Native late-freeze behavior and diagnostic catalog consolidation remain unproven or platform-dependent work under the existing plan. No known-live facade or independent numerical oracle was removed as supposedly unused code. Agent 10 approved this scoped consolidation for draft-PR and required-CI review after the reporting corrections above; no implementation or companion-migration blocker remained. This is not approval for release, installed native execution or physical promotion. The separately reported CI outcome remains required; this report does not assert a full CI pass.
+
+## Current-main continuation — 2026-11-29
+
+The [current plan](../../plans/vehicle-runtime-consolidation.md#62-current-main-continuation--2026-11-29) resumes the same branch and draft [PR 27](https://github.com/bultodepapas/OpenRCsimulator/pull/27). This cohort integrates main's progress and completes three bounded consolidation items. It leaves the original controls cases and broader native qualification gates open.
+
+### Source and implemented changes
+
+Main `d57e8b44c` contributed 62 commits beyond the previous common baseline. Merge `ba0d53fb75ed623bdc910fd42280fc74e9e52ba1` preserves it and branch tip `40c6d61a5`. Main's NK-8c endpoint wash, smoke scheduler, field audio, Home reuse, sky/glare, terrain and test-queue work survive. The only conflicts were the two companion solver bindings. The resolution retained main's updated behavior manifest and its accepted solver as the comparison baseline, then qualified the combined solver through the official workflow.
+
+Main subsequently added `9b6f436d6d725513e27f94d2494082436d16ed0a`. Its two documentation changes record F1 touching-tick measurements and correct NK-8c's Mac scope. Their merge changes no application, tooling or native source. Those measurements remain upstream evidence. Mac source builds can serve screened stock flights; M1 endpoint-wash parity remains unqualified.
+
+| Commit | Reviewable change |
+| --- | --- |
+| `110f2649a7c09809690e02d9a63122b781a7ed43` | Preserve the final documentation-only main update, with `ba0d53fb7` and `9b6f436d` as parents. |
+| `8ed3ef3fc1abb177e76bf905e923a797ca574dac` | Record the continuation plan and acceptance gates. |
+| `b195b38c077d6056698a0665d5efba0854ebc1d3` | Rebind companion qualification to the tested merged solver `ba0d53fb7`. |
+| `be5ee6d6105513456f7aa973269b4ebb9ad06046` | Require Windows source helicopter-radio coverage and endpoint-wash completion on both x86_64 source jobs. |
+| `97f347cb5dddb484854c5b0dd865aab16bc008e2` | Share statistics display labels while preserving picker, history and mutation identities. |
+| `eb60b8d97c48b909d908e94b9c554beefe68e268` | Remove the descriptor generator's redundant physical-ID validation. |
+
+The [label helper](../../../app/statistics/aircraft_label.gd) owns presentation only. The picker still chooses the installed alias, deduplicates in first-seen order and preserves ordinary/Workshop recorded names. Historical rows pass their original IDs; bare and stock namespaces remain distinct. Store and reducer retain catalog-free identity dependencies. The descriptor generator still calls the authoritative physical-identity validator before projecting inventory IDs in order; version handling, wrapped errors and legacy bindings remain intact.
+
+No solver arithmetic, clock, event ordering, endpoint-wash implementation or C++ source changed after the reviewed merge. The final product changes are outside the companion behavior manifest, normalized solver roots, native mirrored source roster and publication bridge pins. The architecture guide now identifies the label owner and its consumers.
+
+### Verification and adversarial review
+
+Pinned Linux Godot remains `4.8.beta2.official.cafc17a19`, SHA-256 `34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564`. The host had no configured pool and was unenrolled; checked script runs used the supported local route. Their backend was `gdscript_reference`, including explicit native-unavailable/refusal cases. Native execution is not inferred from a native-named test.
+
+| Evidence | Observed result |
+| --- | --- |
+| Source fixture | 2,160 canonical replay inputs and 6,458 tracked application paths compared with the committed merge; all 16 declared behavior source hashes match. |
+| Official companion rebind | Nine unchanged tapes, each with 2,881 rows, yield identical CSV bytes. Both sides use candidate mode with the current non-solver application and differing accepted/current solver directories. The lead independently checked all 18 CSV files and stored/decompressed tape hashes before the host restart. |
+| Affected reference checks | 21 reference/boundary scripts pass, including the 95-check post-pin companion profile and four unchanged golden flights. The initially interrupted fixed-wing recorder check passes on its serial retry with 4,421 checks. |
+| Parsing | All 17 changed GDScripts pass individual checked parses with zero errors or warnings. This includes the four statistics scripts; the final service was parsed again after its ordinary-picker fast path was retained. |
+| Statistics consumers | Final source: 87 reset and 73 real UI checks. Additional existing lifecycle/writer/layout checks pass 74/18/61 assertions. Independent final source comparison matches 9,604 ordered histories across four catalog states; this is supplementary source equivalence, not engine execution. |
+| Descriptor consumers | All 11 current descriptors plus frozen Skywalker remain byte-identical across four before/after LF/CRLF checkouts. Eight generator and seven offline identity tests pass per checkout. Independent comparison covers 166 accepted/rejected cases; real Workshop descriptor/compiler checks pass 126/392 assertions. |
+| CI guard | All 35 policy tests pass. The Good Enemy independently rejects all 31 omission, substitution, comment, duplicate, wrong-installer and failure-masking mutations. |
+| Retained recording bodies | 24 ORFL body blocks from eight fixed-wing flyable/power variants match the prior accepted recordings. Header identity and chain metadata are separate. |
+| Narrow upstream integration | Soundscape passes 180 checks; the smoke scheduler passes four cases covering 6,208 events. Field recordings, field site audio, variation and recorded wildlife checks pass. These checks do not qualify the complete rendered/audio flight. |
+
+The [official receipt](../ai-companions/AFC-02/rebinds/2026-11-29-7a45bfc7-to-1ebfcd51.json) preserves the transition from accepted solver `5f367747ba676fea8231713429e40372a1bc4850` / `7a45bfc7…` to tested merged source `ba0d53fb7` / `1ebfcd515cbae361ffe1209cd5de4edf462a1344f25327ba8866a8f85330c197`. The 206-source normalized identity remains distinct from ORFL's raw-byte identity. No tape or golden was regenerated. This establishes parity on the retained tapes, not physical validation or exact replay across changed sources.
+
+All ten specialties were assigned again in batches with requested model `gpt-6.2-astra`: branch history, native architecture, physics integration, dependencies, readability, duplication, performance/memory, build/platform, regression/migration and independent adversarial review. The tool accepted those requests; no separate effective-model telemetry is available. Agent 10 reviewed the merge, each design, the implementation, restored artifacts and reporting limits.
+
+| Objection | Resolution or remaining gate |
+| --- | --- |
+| Either parent's solver pin could be copied without qualifying the combination. | Preserve current behavior pins, independently hash the combined sources, then run the official nine-tape rebind. Final accepted revision continues to identify the source actually tested. |
+| Windows package coverage cannot substitute for a source PR gate; ordinary endpoint tests can exit zero on `NK8C_SKIP`. | Add the Windows radio invocation and exact native marker. Require endpoint-wash's complete `13 checks, 0 failed` marker after installation on Linux and Windows. |
+| The first CI guard accepted `|| true` and a Linux installer substituted into Windows. | Require the exact child argument tail and the platform-specific installer. Both counterexamples, plus the other 29 mutations, are rejected. |
+| An endpoint-wash pass could be overstated as 23,040 independently advancing native ticks. | State its actual assertions: three aircraft × four weather cases plus a perturbation, majority native answers and positive wash in each nonspatial case, spatial refusal, and byte-identical hook-on/off results. Unique accepted ticks and full-scene wiring are not separately asserted. |
+| Picker canonicalization could rewrite historical suffixes or reset/delete the wrong scope. | The real old-stock history row retains `stock:skywalker-x8`; its picker scope can be `stock:moonrunner-x99`. Existing exact-scope checks and final 87/73 consumer checks pass. |
+| Sharing labels added unnecessary identity arrays for ordinary picker choices. | Reuse the service's existing alias decision; ordinary choices retain their direct fallback. The catalog remains in-memory and this path does not run per simulation tick. |
+| Removing the second validator could change malformed-input behavior or generated bytes. | Retain the shared validator and contextual exception wrapping; compare accepted outputs, exact error behavior, all descriptors and both checkout newline forms. |
+| Old CI, upstream benchmarks and native skips could be presented as current qualification. | Keep each result tied to its source/backend/platform. No new frame-rate, memory-saving or native performance claim is made. |
+| The execution-host restart lost detailed local evidence. | Restore source and generated artifacts only when their reviewed hashes match. Retain the official receipt and this observation summary; disclose the unavailable raw logs and child CSVs below. |
+
+### Open results and next gates
+
+Historical [PR run 46163077392](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46163077392) failed its woodland recipe section on an older synthetic merge. That failure was reproduced on both the old baseline and branch; main's `228a9bb9c` fixes it and passes the generator plus six tests. The historical Linux/Windows source-native jobs and experimental Mac source step passed on that older source. They do not qualify this cohort; package/export jobs were skipped.
+
+Current required CI and actual installed Linux/Windows results remain pending at this report's publication. The new endpoint gate requires a qualified matching library and the 13-check marker; its local attempt reported `NK8C_SKIP` and correctly remained unqualified. Its provisional 600-second budget and first current Linux result must be checked on the hosted run. Mac parity, exported packages and release qualification retain their existing gates.
+
+The complete field-audio flight smoke ended with SIGKILL (`-9`) before its completion marker, including after repository authoring sources were supplied. A final bounded run sampled 704.8 MiB peak process RSS and 1,002.5 MiB minimum available system RAM across 59 observations. The cause is undetermined; those samples do not establish an out-of-memory diagnosis. Exploratory parses of seven unchanged-from-main presentation scripts were also interrupted; two research scripts lacked external source inputs in that sparse fixture. These attempts are excluded from passing results. All 17 changed-script parses and narrower affected consumers completed.
+
+After local code commits and validation, the execution host disconnected and restarted, clearing its temporary checkout, raw checked logs and child CSVs before they could be archived. The integrated merge already existed on GitHub. All eleven changed code/qualification files were reconstructed with exact reviewed Git/SHA-256 identities, and the generated official receipt matches its original SHA-256 `f41dd91eafab6510f45eb6eb02561e51493875438d3aeffa331fc63eeaf3504e`. The commits above preserve the existing branch and merge parents without rewriting published history. [Continuation evidence](continuation-2026-11-29.json) retains source identities and the observations delivered before the restart; it is not an archive of the lost logs. The nine reported CSV digest pairs remain in the official receipt, while the independently inspected CSV files are no longer retained.
+
+Next work follows the existing owners: qualify the newly required source-native probes, characterize VRC-01's real Pause/Continue origins before any shared wrapper, and measure smoke emitter preparation/upload on an admitted target host before proposing a native implementation. Main's revised F1 measurements do not authorize changing persistent hull-event frequency. The November 28 microbenchmarks above remain historical evidence; this cohort makes no new throughput or memory-improvement claim.

@@ -53,6 +53,8 @@ Creator's non-flight [source resolver](../app/workshop/creator/source_resolver.g
 
 Finite-fuel mass, CG and inertia updates use [MassInventory](../app/physics/mass_inventory.gd) and [FixedDatumBody](../app/physics/fixed_datum_body.gd). Fuel and electric-pack design details live in the [fuel standard](FUEL-SYSTEM.md) and [battery specification](research/battery/BAT-04/specification.md).
 
+Statistics keep persisted identity separate from display text. [AircraftIdentity](../app/statistics/aircraft_identity.gd) owns the explicit legacy/current ID pairs; the reducer and store use it without a catalog dependency. [AircraftLabel](../app/statistics/aircraft_label.gd) owns their shared display-name projection and preserves the exact supplied stock suffix. The [service](../app/statistics/service.gd) selects the installed alias for each picker scope, while the [history screen](../app/ui/statistics_screen.gd) supplies each record's original ID. Bare and `stock:` scopes remain distinct; other aircraft and Workshop variants retain their recorded fallback names. Labels never rewrite records or determine reset/deletion scope.
+
 ### Native backend policy
 
 Follow the [native development preference](../AGENTS.md#native-development). Native work can be chosen before the reference exceeds the 500 µs target-host budget; that budget remains a performance acceptance gate. Owner-directed native promotion superseded SF-08's blanket fixed-wing deferral, while its numerical, identity and target-host evidence requirements remain applicable ([decision](DECISIONS.md#native-acceleration-keeps-the-reference-as-its-specification); [historical policy](research/simulation-foundation/README.md#6-backend-policy-sf-08)).
@@ -92,6 +94,7 @@ For input, retain the [separate menu-focus and flight-input paths](learnings/run
 | --- | --- |
 | `app/app_root.*`, `app/ui/`, `app/app_state/`, `app/i18n/` | Product shell, catalog, preferences, localization and build identity |
 | `app/sim/`, `app/physics/`, `app/input/` | Sessions, shared kernel, vehicle laws, float64 state/replay and control devices |
+| `app/statistics/` | Recorded flight history, identity groups, counters and presentation labels |
 | `app/workshop/`, `app/scenarios/`, `app/failures/` | Aircraft variants, resolved flight scenarios and fixed-wing failure practice |
 | `app/landscapes/` | Ordered landscape registry, renderers, obstacle inventories and custom field definitions |
 | `app/data/` | Aircraft, schemas, ground-vehicle, field, scenery and sky data |
