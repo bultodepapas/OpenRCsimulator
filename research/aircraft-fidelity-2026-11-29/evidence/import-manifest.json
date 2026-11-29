@@ -1,0 +1,154 @@
+{
+  "schema": "openrc-aircraft-import-probe-v1",
+  "source_commit": "259165077f0dce8a392601b1240e541b93119d9d",
+  "engine_version": "4.8.beta2.official.cafc17a19",
+  "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "probe_sha256": "2e32bc55474775a3aba929c0ebde41f17959ae8250124e6839b5109a4ea5dd9d",
+  "runner_sha256": "064863160770a0ffdf7e06ea2af9ade33e5fb7a3426e30ea6025b8f9bbfa8888",
+  "inputs": [
+    {
+      "case": "corsair",
+      "source": "app/assets/aircraft/f4u-corsair-250/f4u_corsair.glb",
+      "source_sha256": "9fa3b86a9b33cdc16eefde328b347bb8af2c4191684f4c7db922acf7ba2c0851",
+      "source_sidecar_sha256": "8d8d349d06e9e8ca114e7b1bf4411fac1c3fa3d1ce39e739c33a0a3ad70f01a2",
+      "probe_sidecar_sha256": "20f87ea610a292e24e0b23b2c8dcc9dd20abfd79f0966e53b641d0693378d737"
+    },
+    {
+      "case": "corsair_no_lods",
+      "source": "app/assets/aircraft/f4u-corsair-250/f4u_corsair.glb",
+      "source_sha256": "9fa3b86a9b33cdc16eefde328b347bb8af2c4191684f4c7db922acf7ba2c0851",
+      "source_sidecar_sha256": "8d8d349d06e9e8ca114e7b1bf4411fac1c3fa3d1ce39e739c33a0a3ad70f01a2",
+      "probe_sidecar_sha256": "5664eea78b13abddf2051fc877c59c74722df1d98aaf40ffc39b8320dbde02ff"
+    },
+    {
+      "case": "corsair_allow_compression",
+      "source": "app/assets/aircraft/f4u-corsair-250/f4u_corsair.glb",
+      "source_sha256": "9fa3b86a9b33cdc16eefde328b347bb8af2c4191684f4c7db922acf7ba2c0851",
+      "source_sidecar_sha256": "8d8d349d06e9e8ca114e7b1bf4411fac1c3fa3d1ce39e739c33a0a3ad70f01a2",
+      "probe_sidecar_sha256": "d14ea80557448a4270da130661e557c4b91ea8d396827db3164acbb3d6a7cdd8"
+    },
+    {
+      "case": "corsair_no_shadow_mesh",
+      "source": "app/assets/aircraft/f4u-corsair-250/f4u_corsair.glb",
+      "source_sha256": "9fa3b86a9b33cdc16eefde328b347bb8af2c4191684f4c7db922acf7ba2c0851",
+      "source_sidecar_sha256": "8d8d349d06e9e8ca114e7b1bf4411fac1c3fa3d1ce39e739c33a0a3ad70f01a2",
+      "probe_sidecar_sha256": "8686c6b5b451e9dcfa05d7f0b439064dba1a9fcfde5312f91bd4370cc7fbddd9"
+    },
+    {
+      "case": "avanti",
+      "source": "app/assets/aircraft/avanti-s-a200/avanti_s.glb",
+      "source_sha256": "803d293d597d88d94cebe1c191e6453e5d108aca4d6e5d5eaabfa0a387cf0f36",
+      "source_sidecar_sha256": "129656a31199c912571b0e4ed61084c718f1faca96aee7a36621dec29b28a56e",
+      "probe_sidecar_sha256": "20f87ea610a292e24e0b23b2c8dcc9dd20abfd79f0966e53b641d0693378d737"
+    },
+    {
+      "case": "timber",
+      "source": "app/assets/aircraft/turbo-lumber-evolution/timber.glb",
+      "source_sha256": "d75ae605aa3afdf3f417a0ec535c3bd3126c2a5a4eb7827393727152245c6722",
+      "source_sidecar_sha256": "a25822325cc792e13f94f20348af900084df347a5bc04f87a7e98e1cc7bef5f1",
+      "probe_sidecar_sha256": "4b7b5afc2e1277d5370293e682ed60c9c77ffceaa84605c9fdbf0589ba2ed7b6"
+    },
+    {
+      "case": "moonrunner",
+      "source": "app/assets/aircraft/moonrunner-x99/moonrunner_x99.glb",
+      "source_sha256": "54d67d9bbfe4ce4abdc4bafa523c3bf812422d6336ba1d0f151a2970e087b0f0",
+      "source_sidecar_sha256": "032426682ad0e92f20ff9e6376041008cbda68409035f3383780c746a3bd6254",
+      "probe_sidecar_sha256": "20f87ea610a292e24e0b23b2c8dcc9dd20abfd79f0966e53b641d0693378d737"
+    },
+    {
+      "case": "x8",
+      "source": "app/assets/aircraft/skywalker-x8/skywalker_x8.glb",
+      "source_sha256": "3e14a512fac3048e45cdeb46cbad7cc16f20fe41e5b6957b7df516c80a9b17ac",
+      "source_sidecar_sha256": "7c97b4488989f70921d4635c15408c3937ab06f7a312af0c66cafac966341aca",
+      "probe_sidecar_sha256": "20f87ea610a292e24e0b23b2c8dcc9dd20abfd79f0966e53b641d0693378d737"
+    },
+    {
+      "case": "hx700",
+      "source": "app/assets/aircraft/hx-700/hx-700.glb",
+      "source_sha256": "88424432c8cbfbc7c7278aa9c72e2188e138aa3551c2c1cf815494db281ce764",
+      "source_sidecar_sha256": "3f8527cf1535123b5e89b0f957fcfc90edc8eb5a8b17ad1bf4ab0b19580cc7f9",
+      "probe_sidecar_sha256": "af7a4ac0bbbaa2096755b0ecfcba37ca12ee1b84eab458a97c4c6a357f367fe1"
+    },
+    {
+      "case": "hx700_articulated",
+      "source": "app/assets/aircraft/hx-700/articulated/hx-700.glb",
+      "source_sha256": "f5f7de25a586b65b0f77ab17497665cc5f47cc409de6c531cadf490676159e47",
+      "source_sidecar_sha256": "ad531d9cd47712d3c2c0a0952e7bd932819e023b2434565f2a478a825b5d3138",
+      "probe_sidecar_sha256": "af7a4ac0bbbaa2096755b0ecfcba37ca12ee1b84eab458a97c4c6a357f367fe1"
+    }
+  ],
+  "cases": [
+    {
+      "id": "corsair",
+      "source": "app/assets/aircraft/f4u-corsair-250/f4u_corsair.glb",
+      "route": "editor_import",
+      "resource": "res://models/corsair.glb"
+    },
+    {
+      "id": "corsair_no_lods",
+      "source": "app/assets/aircraft/f4u-corsair-250/f4u_corsair.glb",
+      "route": "editor_import",
+      "resource": "res://models/corsair_no_lods.glb"
+    },
+    {
+      "id": "corsair_allow_compression",
+      "source": "app/assets/aircraft/f4u-corsair-250/f4u_corsair.glb",
+      "route": "editor_import",
+      "resource": "res://models/corsair_allow_compression.glb"
+    },
+    {
+      "id": "corsair_no_shadow_mesh",
+      "source": "app/assets/aircraft/f4u-corsair-250/f4u_corsair.glb",
+      "route": "editor_import",
+      "resource": "res://models/corsair_no_shadow_mesh.glb"
+    },
+    {
+      "id": "avanti",
+      "source": "app/assets/aircraft/avanti-s-a200/avanti_s.glb",
+      "route": "editor_import",
+      "resource": "res://models/avanti.glb"
+    },
+    {
+      "id": "timber",
+      "source": "app/assets/aircraft/turbo-lumber-evolution/timber.glb",
+      "route": "editor_import",
+      "resource": "res://models/timber.glb"
+    },
+    {
+      "id": "moonrunner",
+      "source": "app/assets/aircraft/moonrunner-x99/moonrunner_x99.glb",
+      "route": "editor_import",
+      "resource": "res://models/moonrunner.glb"
+    },
+    {
+      "id": "x8",
+      "source": "app/assets/aircraft/skywalker-x8/skywalker_x8.glb",
+      "route": "editor_import",
+      "resource": "res://models/x8.glb"
+    },
+    {
+      "id": "hx700",
+      "source": "app/assets/aircraft/hx-700/hx-700.glb",
+      "route": "editor_import",
+      "resource": "res://models/hx700.glb"
+    },
+    {
+      "id": "hx700_articulated",
+      "source": "app/assets/aircraft/hx-700/articulated/hx-700.glb",
+      "route": "editor_import",
+      "resource": "res://models/hx700_articulated.glb"
+    },
+    {
+      "id": "corsair_runtime_default",
+      "source": "app/assets/aircraft/f4u-corsair-250/f4u_corsair.glb",
+      "route": "runtime_default",
+      "resource": "res://models/corsair.glb"
+    },
+    {
+      "id": "corsair_runtime_explicit_lods",
+      "source": "app/assets/aircraft/f4u-corsair-250/f4u_corsair.glb",
+      "route": "runtime_explicit_lods",
+      "resource": "res://models/corsair.glb"
+    }
+  ]
+}

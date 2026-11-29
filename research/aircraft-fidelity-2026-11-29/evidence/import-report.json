@@ -1,0 +1,37 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "e5f9ada4-89eb-4ec4-ad86-df092b3bd23a",
+  "command": [
+    "/workspace/scratch/3eca0a332323/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "/workspace/scratch/3eca0a332323/aircraft-import-probe-r2/project",
+    "--audio-driver",
+    "Dummy",
+    "--import"
+  ],
+  "cwd": "/workspace/scratch/3eca0a332323/OpenRCsimulator",
+  "started_utc": "2026-11-29T20:29:26.846561+00:00",
+  "label": "asset-import",
+  "log": "/workspace/scratch/3eca0a332323/aircraft-import-probe-r2/checks/asset-import-b7oxlt7p/engine.log",
+  "report": "/workspace/scratch/3eca0a332323/aircraft-import-probe-r2/checks/asset-import-b7oxlt7p/report.json",
+  "timeout_seconds": 600.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 173.943188,
+  "log_bytes": 6603,
+  "log_sha256": "857e6c5bccb06781aa8cef2b5662dd0302c84a65abca4cbeac7a6b69302f6a7d"
+}

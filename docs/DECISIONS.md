@@ -297,6 +297,10 @@ Suitable supplied or freely obtainable assets take precedence over recreating eq
 
 ## Presentation
 
+### Richer aircraft keep scalable visuals and the accepted simulation
+
+**AS-VF-00, owner request, 2026-11-29.** Investigate substantially richer aircraft, with optional native C++ and lower detail/resolution for smaller machines, retaining the research and experiments on a dedicated branch. The [visual-fidelity plan](plans/aircraft-visual-fidelity.md) proposes separate geometry, texture and effects choices, existing native LOD first, and additional native batches where a measured CPU task justifies them. Preserve physical identity, accepted controls and the Corsair's fold/throttle interlock at every visual tier. This records the research scope and proposed direction, not an adopted representation schema, new default, raised Creator limit or qualified hardware budget. The [dated evidence](research/aircraft-fidelity-2026-11-29/README.md) and [device campaign](research/aircraft-fidelity-2026-11-29/hardware-campaign.md) own the observations and remaining gates.
+
 ### Graphics calibration is evidence; Restore is a transaction
 
 **VQ-07h A1-R2 / A5-R1 (2026-11-21).** Only complete GPU timing measurements may replace a stored calibration or modify Automatic Scene detail. An insufficient completed attempt delays the same adapter/renderer/pixel/MSAA workload for the current process; a later launch or successfully kept Restore can retry. A failed write remains retryable. This bounded policy avoids repeated unmeasurable flights without storing absence of evidence as permanent success; broader workload identity and tier validation remain in the [automatic graphics plan](plans/automatic-graphics.md).

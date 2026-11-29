@@ -1,0 +1,43 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "e2cc0836-ef8b-453f-9e9b-1d7aa5d41f7c",
+  "command": [
+    "/workspace/scratch/3eca0a332323/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "/workspace/scratch/3eca0a332323/aircraft-import-probe-r2/project",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "res://inspect_import.gd",
+    "--",
+    "--manifest=/workspace/scratch/3eca0a332323/aircraft-import-probe-r2/manifest.json",
+    "--out=/workspace/scratch/3eca0a332323/aircraft-import-probe-r2/import-census.json"
+  ],
+  "cwd": "/workspace/scratch/3eca0a332323/OpenRCsimulator",
+  "started_utc": "2026-11-29T20:32:20.904231+00:00",
+  "label": "asset-census",
+  "log": "/workspace/scratch/3eca0a332323/aircraft-import-probe-r2/checks/asset-census-r0sgj63e/engine.log",
+  "report": "/workspace/scratch/3eca0a332323/aircraft-import-probe-r2/checks/asset-census-r0sgj63e/report.json",
+  "timeout_seconds": 300.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [
+    "Aircraft import census: 12 cases, 0 failed"
+  ],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 15.006204,
+  "log_bytes": 113,
+  "log_sha256": "c280af4fb9e4dcab09486e59a98e8527df189e4d5cac46ff368e1b877b8777eb"
+}

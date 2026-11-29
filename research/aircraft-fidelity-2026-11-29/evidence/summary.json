@@ -1,0 +1,1057 @@
+{
+  "schema": "openrc-aircraft-fidelity-summary-v1",
+  "source_commit": "259165077f0dce8a392601b1240e541b93119d9d",
+  "input_sha256": {
+    "inventory": "8f1393b11af2b1cc10fbe431b9a1f9cbd86ff93f34fd0a4a0e191da7d22e8eb8",
+    "imports": "33a67c8bb95d34bca89f86954ccbc45a21f673c1860891d6d3c3f6d46e367a1d",
+    "manifest": "57281c2e6737b5d6baeae25430cd2dad69eb939125a1da76df307ac59f9e7c65",
+    "summarizer": "4cd3051617ed83f57a429ea3199260d704b3a465a70e9409afbadce494d9ad3f"
+  },
+  "checks": [
+    {
+      "check": "raw inventory complete",
+      "passed": true
+    },
+    {
+      "check": "import probe has no failures",
+      "passed": true
+    },
+    {
+      "check": "same source baseline",
+      "passed": true
+    },
+    {
+      "check": "headless scope explicit",
+      "passed": true
+    },
+    {
+      "check": "import manifest schema",
+      "passed": true
+    },
+    {
+      "check": "manifest source baseline matches when present",
+      "passed": true
+    },
+    {
+      "check": "manifest contains all ten expected imported inputs",
+      "passed": true
+    },
+    {
+      "check": "census and manifest case rosters match",
+      "passed": true
+    },
+    {
+      "check": "manifest editor cases match input roster",
+      "passed": true
+    },
+    {
+      "check": "corsair manifest input source matches editor case",
+      "passed": true
+    },
+    {
+      "check": "corsair raw/manifest GLB SHA256",
+      "passed": true
+    },
+    {
+      "check": "corsair_no_lods manifest input source matches editor case",
+      "passed": true
+    },
+    {
+      "check": "corsair_no_lods raw/manifest GLB SHA256",
+      "passed": true
+    },
+    {
+      "check": "corsair_allow_compression manifest input source matches editor case",
+      "passed": true
+    },
+    {
+      "check": "corsair_allow_compression raw/manifest GLB SHA256",
+      "passed": true
+    },
+    {
+      "check": "corsair_no_shadow_mesh manifest input source matches editor case",
+      "passed": true
+    },
+    {
+      "check": "corsair_no_shadow_mesh raw/manifest GLB SHA256",
+      "passed": true
+    },
+    {
+      "check": "avanti manifest input source matches editor case",
+      "passed": true
+    },
+    {
+      "check": "avanti raw/manifest GLB SHA256",
+      "passed": true
+    },
+    {
+      "check": "timber manifest input source matches editor case",
+      "passed": true
+    },
+    {
+      "check": "timber raw/manifest GLB SHA256",
+      "passed": true
+    },
+    {
+      "check": "moonrunner manifest input source matches editor case",
+      "passed": true
+    },
+    {
+      "check": "moonrunner raw/manifest GLB SHA256",
+      "passed": true
+    },
+    {
+      "check": "x8 manifest input source matches editor case",
+      "passed": true
+    },
+    {
+      "check": "x8 raw/manifest GLB SHA256",
+      "passed": true
+    },
+    {
+      "check": "hx700 manifest input source matches editor case",
+      "passed": true
+    },
+    {
+      "check": "hx700 raw/manifest GLB SHA256",
+      "passed": true
+    },
+    {
+      "check": "hx700_articulated manifest input source matches editor case",
+      "passed": true
+    },
+    {
+      "check": "hx700_articulated raw/manifest GLB SHA256",
+      "passed": true
+    },
+    {
+      "check": "corsair census/manifest case source and route",
+      "passed": true
+    },
+    {
+      "check": "corsair manifest resource resolves to hashed census source",
+      "passed": true
+    },
+    {
+      "check": "corsair raw/import triangles",
+      "passed": true
+    },
+    {
+      "check": "corsair raw/import mesh instances",
+      "passed": true
+    },
+    {
+      "check": "corsair raw/import surfaces",
+      "passed": true
+    },
+    {
+      "check": "corsair stored LOD floor bounded",
+      "passed": true
+    },
+    {
+      "check": "corsair_no_lods census/manifest case source and route",
+      "passed": true
+    },
+    {
+      "check": "corsair_no_lods manifest resource resolves to hashed census source",
+      "passed": true
+    },
+    {
+      "check": "corsair_no_lods raw/import triangles",
+      "passed": true
+    },
+    {
+      "check": "corsair_no_lods raw/import mesh instances",
+      "passed": true
+    },
+    {
+      "check": "corsair_no_lods raw/import surfaces",
+      "passed": true
+    },
+    {
+      "check": "corsair_no_lods stored LOD floor bounded",
+      "passed": true
+    },
+    {
+      "check": "corsair_allow_compression census/manifest case source and route",
+      "passed": true
+    },
+    {
+      "check": "corsair_allow_compression manifest resource resolves to hashed census source",
+      "passed": true
+    },
+    {
+      "check": "corsair_allow_compression raw/import triangles",
+      "passed": true
+    },
+    {
+      "check": "corsair_allow_compression raw/import mesh instances",
+      "passed": true
+    },
+    {
+      "check": "corsair_allow_compression raw/import surfaces",
+      "passed": true
+    },
+    {
+      "check": "corsair_allow_compression stored LOD floor bounded",
+      "passed": true
+    },
+    {
+      "check": "corsair_no_shadow_mesh census/manifest case source and route",
+      "passed": true
+    },
+    {
+      "check": "corsair_no_shadow_mesh manifest resource resolves to hashed census source",
+      "passed": true
+    },
+    {
+      "check": "corsair_no_shadow_mesh raw/import triangles",
+      "passed": true
+    },
+    {
+      "check": "corsair_no_shadow_mesh raw/import mesh instances",
+      "passed": true
+    },
+    {
+      "check": "corsair_no_shadow_mesh raw/import surfaces",
+      "passed": true
+    },
+    {
+      "check": "corsair_no_shadow_mesh stored LOD floor bounded",
+      "passed": true
+    },
+    {
+      "check": "avanti census/manifest case source and route",
+      "passed": true
+    },
+    {
+      "check": "avanti manifest resource resolves to hashed census source",
+      "passed": true
+    },
+    {
+      "check": "avanti raw/import triangles",
+      "passed": true
+    },
+    {
+      "check": "avanti raw/import mesh instances",
+      "passed": true
+    },
+    {
+      "check": "avanti raw/import surfaces",
+      "passed": true
+    },
+    {
+      "check": "avanti stored LOD floor bounded",
+      "passed": true
+    },
+    {
+      "check": "timber census/manifest case source and route",
+      "passed": true
+    },
+    {
+      "check": "timber manifest resource resolves to hashed census source",
+      "passed": true
+    },
+    {
+      "check": "timber raw/import triangles",
+      "passed": true
+    },
+    {
+      "check": "timber raw/import mesh instances",
+      "passed": true
+    },
+    {
+      "check": "timber raw/import surfaces",
+      "passed": true
+    },
+    {
+      "check": "timber stored LOD floor bounded",
+      "passed": true
+    },
+    {
+      "check": "moonrunner census/manifest case source and route",
+      "passed": true
+    },
+    {
+      "check": "moonrunner manifest resource resolves to hashed census source",
+      "passed": true
+    },
+    {
+      "check": "moonrunner raw/import triangles",
+      "passed": true
+    },
+    {
+      "check": "moonrunner raw/import mesh instances",
+      "passed": true
+    },
+    {
+      "check": "moonrunner raw/import surfaces",
+      "passed": true
+    },
+    {
+      "check": "moonrunner stored LOD floor bounded",
+      "passed": true
+    },
+    {
+      "check": "x8 census/manifest case source and route",
+      "passed": true
+    },
+    {
+      "check": "x8 manifest resource resolves to hashed census source",
+      "passed": true
+    },
+    {
+      "check": "x8 raw/import triangles",
+      "passed": true
+    },
+    {
+      "check": "x8 raw/import mesh instances",
+      "passed": true
+    },
+    {
+      "check": "x8 raw/import surfaces",
+      "passed": true
+    },
+    {
+      "check": "x8 stored LOD floor bounded",
+      "passed": true
+    },
+    {
+      "check": "hx700 census/manifest case source and route",
+      "passed": true
+    },
+    {
+      "check": "hx700 manifest resource resolves to hashed census source",
+      "passed": true
+    },
+    {
+      "check": "hx700 raw/import triangles",
+      "passed": true
+    },
+    {
+      "check": "hx700 raw/import mesh instances",
+      "passed": true
+    },
+    {
+      "check": "hx700 raw/import surfaces",
+      "passed": true
+    },
+    {
+      "check": "hx700 stored LOD floor bounded",
+      "passed": true
+    },
+    {
+      "check": "hx700_articulated census/manifest case source and route",
+      "passed": true
+    },
+    {
+      "check": "hx700_articulated manifest resource resolves to hashed census source",
+      "passed": true
+    },
+    {
+      "check": "hx700_articulated raw/import triangles",
+      "passed": true
+    },
+    {
+      "check": "hx700_articulated raw/import mesh instances",
+      "passed": true
+    },
+    {
+      "check": "hx700_articulated raw/import surfaces",
+      "passed": true
+    },
+    {
+      "check": "hx700_articulated stored LOD floor bounded",
+      "passed": true
+    },
+    {
+      "check": "corsair_runtime_default census/manifest case source and route",
+      "passed": true
+    },
+    {
+      "check": "corsair_runtime_default manifest resource resolves to hashed census source",
+      "passed": true
+    },
+    {
+      "check": "corsair_runtime_default raw/import triangles",
+      "passed": true
+    },
+    {
+      "check": "corsair_runtime_default raw/import mesh instances",
+      "passed": true
+    },
+    {
+      "check": "corsair_runtime_default raw/import surfaces",
+      "passed": true
+    },
+    {
+      "check": "corsair_runtime_default stored LOD floor bounded",
+      "passed": true
+    },
+    {
+      "check": "corsair_runtime_explicit_lods census/manifest case source and route",
+      "passed": true
+    },
+    {
+      "check": "corsair_runtime_explicit_lods manifest resource resolves to hashed census source",
+      "passed": true
+    },
+    {
+      "check": "corsair_runtime_explicit_lods raw/import triangles",
+      "passed": true
+    },
+    {
+      "check": "corsair_runtime_explicit_lods raw/import mesh instances",
+      "passed": true
+    },
+    {
+      "check": "corsair_runtime_explicit_lods raw/import surfaces",
+      "passed": true
+    },
+    {
+      "check": "corsair_runtime_explicit_lods stored LOD floor bounded",
+      "passed": true
+    },
+    {
+      "check": "existing independent Corsair preflight counts",
+      "passed": true
+    },
+    {
+      "check": "editor LOD generation present",
+      "passed": true
+    },
+    {
+      "check": "LOD negative control",
+      "passed": true
+    },
+    {
+      "check": "LOD retains vertex attributes",
+      "passed": true
+    },
+    {
+      "check": "LOD extra bytes explained",
+      "passed": true
+    },
+    {
+      "check": "shadow negative control",
+      "passed": true
+    },
+    {
+      "check": "shadow control leaves main geometry",
+      "passed": true
+    },
+    {
+      "check": "runtime default lacks generated LOD",
+      "passed": true
+    },
+    {
+      "check": "explicit runtime native LOD generated",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "raw_glb_count": 22,
+  "raw_glb_total_bytes": 344764736,
+  "cases": [
+    {
+      "case": "corsair",
+      "mesh_instances": 46,
+      "minimum_lod_triangles": 15312,
+      "shadow_mesh_instances": 46,
+      "surfaces": 57,
+      "surfaces_with_lods": 57,
+      "triangles": 337664,
+      "unique_lod_index_bytes": 1914330,
+      "unique_mesh_resources": 46,
+      "unique_packed_geometry_bytes": 11542522,
+      "unique_shadow_mesh_resources": 46,
+      "unique_shadow_packed_bytes": 5976222,
+      "unique_vertex_attribute_skin_bytes": 7602208,
+      "vertices": 267368
+    },
+    {
+      "case": "corsair_no_lods",
+      "mesh_instances": 46,
+      "minimum_lod_triangles": 337664,
+      "shadow_mesh_instances": 46,
+      "surfaces": 57,
+      "surfaces_with_lods": 0,
+      "triangles": 337664,
+      "unique_lod_index_bytes": 0,
+      "unique_mesh_resources": 46,
+      "unique_packed_geometry_bytes": 9628192,
+      "unique_shadow_mesh_resources": 46,
+      "unique_shadow_packed_bytes": 4061892,
+      "unique_vertex_attribute_skin_bytes": 7602208,
+      "vertices": 267368
+    },
+    {
+      "case": "corsair_allow_compression",
+      "mesh_instances": 46,
+      "minimum_lod_triangles": 15312,
+      "shadow_mesh_instances": 46,
+      "surfaces": 57,
+      "surfaces_with_lods": 57,
+      "triangles": 337664,
+      "unique_lod_index_bytes": 1914330,
+      "unique_mesh_resources": 46,
+      "unique_packed_geometry_bytes": 11504002,
+      "unique_shadow_mesh_resources": 46,
+      "unique_shadow_packed_bytes": 5969534,
+      "unique_vertex_attribute_skin_bytes": 7563688,
+      "vertices": 267368
+    },
+    {
+      "case": "corsair_no_shadow_mesh",
+      "mesh_instances": 46,
+      "minimum_lod_triangles": 15312,
+      "shadow_mesh_instances": 0,
+      "surfaces": 57,
+      "surfaces_with_lods": 57,
+      "triangles": 337664,
+      "unique_lod_index_bytes": 1914330,
+      "unique_mesh_resources": 46,
+      "unique_packed_geometry_bytes": 11542522,
+      "unique_shadow_mesh_resources": 0,
+      "unique_shadow_packed_bytes": 0,
+      "unique_vertex_attribute_skin_bytes": 7602208,
+      "vertices": 267368
+    },
+    {
+      "case": "avanti",
+      "mesh_instances": 38,
+      "minimum_lod_triangles": 17624,
+      "shadow_mesh_instances": 38,
+      "surfaces": 105,
+      "surfaces_with_lods": 92,
+      "triangles": 146652,
+      "unique_lod_index_bytes": 763254,
+      "unique_mesh_resources": 38,
+      "unique_packed_geometry_bytes": 4675086,
+      "unique_shadow_mesh_resources": 38,
+      "unique_shadow_packed_bytes": 2576634,
+      "unique_vertex_attribute_skin_bytes": 3031920,
+      "vertices": 112046
+    },
+    {
+      "case": "timber",
+      "mesh_instances": 21,
+      "minimum_lod_triangles": 10140,
+      "shadow_mesh_instances": 21,
+      "surfaces": 49,
+      "surfaces_with_lods": 44,
+      "triangles": 42519,
+      "unique_lod_index_bytes": 195162,
+      "unique_mesh_resources": 21,
+      "unique_packed_geometry_bytes": 1254832,
+      "unique_shadow_mesh_resources": 21,
+      "unique_shadow_packed_bytes": 731148,
+      "unique_vertex_attribute_skin_bytes": 804556,
+      "vertices": 40151
+    },
+    {
+      "case": "moonrunner",
+      "mesh_instances": 11,
+      "minimum_lod_triangles": 6396,
+      "shadow_mesh_instances": 11,
+      "surfaces": 24,
+      "surfaces_with_lods": 16,
+      "triangles": 38504,
+      "unique_lod_index_bytes": 192240,
+      "unique_mesh_resources": 11,
+      "unique_packed_geometry_bytes": 1327044,
+      "unique_shadow_mesh_resources": 11,
+      "unique_shadow_packed_bytes": 678132,
+      "unique_vertex_attribute_skin_bytes": 903780,
+      "vertices": 32559
+    },
+    {
+      "case": "x8",
+      "mesh_instances": 11,
+      "minimum_lod_triangles": 6396,
+      "shadow_mesh_instances": 11,
+      "surfaces": 24,
+      "surfaces_with_lods": 16,
+      "triangles": 38504,
+      "unique_lod_index_bytes": 192240,
+      "unique_mesh_resources": 11,
+      "unique_packed_geometry_bytes": 1327044,
+      "unique_shadow_mesh_resources": 11,
+      "unique_shadow_packed_bytes": 678132,
+      "unique_vertex_attribute_skin_bytes": 903780,
+      "vertices": 32559
+    },
+    {
+      "case": "hx700",
+      "mesh_instances": 22,
+      "minimum_lod_triangles": 3294,
+      "shadow_mesh_instances": 22,
+      "surfaces": 62,
+      "surfaces_with_lods": 53,
+      "triangles": 103348,
+      "unique_lod_index_bytes": 590268,
+      "unique_mesh_resources": 22,
+      "unique_packed_geometry_bytes": 2985008,
+      "unique_shadow_mesh_resources": 22,
+      "unique_shadow_packed_bytes": 1762700,
+      "unique_vertex_attribute_skin_bytes": 1774652,
+      "vertices": 71729
+    },
+    {
+      "case": "hx700_articulated",
+      "mesh_instances": 78,
+      "minimum_lod_triangles": 27074,
+      "shadow_mesh_instances": 78,
+      "surfaces": 208,
+      "surfaces_with_lods": 180,
+      "triangles": 345236,
+      "unique_lod_index_bytes": 1896972,
+      "unique_mesh_resources": 78,
+      "unique_packed_geometry_bytes": 10615200,
+      "unique_shadow_mesh_resources": 78,
+      "unique_shadow_packed_bytes": 5864940,
+      "unique_vertex_attribute_skin_bytes": 6646812,
+      "vertices": 255237
+    },
+    {
+      "case": "corsair_runtime_default",
+      "mesh_instances": 46,
+      "minimum_lod_triangles": 337664,
+      "shadow_mesh_instances": 0,
+      "surfaces": 57,
+      "surfaces_with_lods": 0,
+      "triangles": 337664,
+      "unique_lod_index_bytes": 0,
+      "unique_mesh_resources": 46,
+      "unique_packed_geometry_bytes": 9457916,
+      "unique_shadow_mesh_resources": 0,
+      "unique_shadow_packed_bytes": 0,
+      "unique_vertex_attribute_skin_bytes": 7431932,
+      "vertices": 266598
+    },
+    {
+      "case": "corsair_runtime_explicit_lods",
+      "mesh_instances": 46,
+      "minimum_lod_triangles": 15282,
+      "shadow_mesh_instances": 0,
+      "surfaces": 57,
+      "surfaces_with_lods": 57,
+      "triangles": 337664,
+      "unique_lod_index_bytes": 1915194,
+      "unique_mesh_resources": 46,
+      "unique_packed_geometry_bytes": 11373110,
+      "unique_shadow_mesh_resources": 0,
+      "unique_shadow_packed_bytes": 0,
+      "unique_vertex_attribute_skin_bytes": 7431932,
+      "vertices": 266598
+    }
+  ],
+  "corsair": {
+    "livery_files": 13,
+    "raw_livery_bytes": 275507084,
+    "common_accessor_content_groups": 269,
+    "common_accessor_logical_bytes": 11888162,
+    "stored_minimum_lod_ratio": 0.04534685367702805,
+    "allow_compression_main_byte_saving": 38520,
+    "allow_compression_main_saving_fraction": 0.003337225608060379
+  },
+  "texture_estimates_per_file": {
+    "app/assets/aircraft/avanti-s-a200/avanti_s.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 275688092,
+        "hypothetical_4x4_16byte_block_bytes": 68922832
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 74361500,
+        "hypothetical_4x4_16byte_block_bytes": 18591184
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 275688092,
+        "hypothetical_4x4_16byte_block_bytes": 68922832
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 275688092,
+        "hypothetical_4x4_16byte_block_bytes": 68922832
+      }
+    },
+    "app/assets/aircraft/f4u-corsair-250/f4u_corsair.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 29360128,
+        "hypothetical_4x4_16byte_block_bytes": 7340224
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      }
+    },
+    "app/assets/aircraft/f4u-corsair-250/f4u_corsair_blueangels.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 29360128,
+        "hypothetical_4x4_16byte_block_bytes": 7340224
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      }
+    },
+    "app/assets/aircraft/f4u-corsair-250/f4u_corsair_carbon.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 180355068,
+        "hypothetical_4x4_16byte_block_bytes": 45089040
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 46137340,
+        "hypothetical_4x4_16byte_block_bytes": 11534608
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 180355068,
+        "hypothetical_4x4_16byte_block_bytes": 45089040
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 180355068,
+        "hypothetical_4x4_16byte_block_bytes": 45089040
+      }
+    },
+    "app/assets/aircraft/f4u-corsair-250/f4u_corsair_chrome.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 134217720,
+        "hypothetical_4x4_16byte_block_bytes": 33554592
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 33554424,
+        "hypothetical_4x4_16byte_block_bytes": 8388768
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 134217720,
+        "hypothetical_4x4_16byte_block_bytes": 33554592
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 134217720,
+        "hypothetical_4x4_16byte_block_bytes": 33554592
+      }
+    },
+    "app/assets/aircraft/f4u-corsair-250/f4u_corsair_italy.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 135615828,
+        "hypothetical_4x4_16byte_block_bytes": 33904176
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 34952532,
+        "hypothetical_4x4_16byte_block_bytes": 8738352
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 135615828,
+        "hypothetical_4x4_16byte_block_bytes": 33904176
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 135615828,
+        "hypothetical_4x4_16byte_block_bytes": 33904176
+      }
+    },
+    "app/assets/aircraft/f4u-corsair-250/f4u_corsair_japan.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 135615828,
+        "hypothetical_4x4_16byte_block_bytes": 33904176
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 34952532,
+        "hypothetical_4x4_16byte_block_bytes": 8738352
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 135615828,
+        "hypothetical_4x4_16byte_block_bytes": 33904176
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 135615828,
+        "hypothetical_4x4_16byte_block_bytes": 33904176
+      }
+    },
+    "app/assets/aircraft/f4u-corsair-250/f4u_corsair_luftwaffe.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 135615828,
+        "hypothetical_4x4_16byte_block_bytes": 33904176
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 34952532,
+        "hypothetical_4x4_16byte_block_bytes": 8738352
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 135615828,
+        "hypothetical_4x4_16byte_block_bytes": 33904176
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 135615828,
+        "hypothetical_4x4_16byte_block_bytes": 33904176
+      }
+    },
+    "app/assets/aircraft/f4u-corsair-250/f4u_corsair_p40.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 135615828,
+        "hypothetical_4x4_16byte_block_bytes": 33904176
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 34952532,
+        "hypothetical_4x4_16byte_block_bytes": 8738352
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 135615828,
+        "hypothetical_4x4_16byte_block_bytes": 33904176
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 135615828,
+        "hypothetical_4x4_16byte_block_bytes": 33904176
+      }
+    },
+    "app/assets/aircraft/f4u-corsair-250/f4u_corsair_scarlet.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 29360128,
+        "hypothetical_4x4_16byte_block_bytes": 7340224
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      }
+    },
+    "app/assets/aircraft/f4u-corsair-250/f4u_corsair_spectrum.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 29360128,
+        "hypothetical_4x4_16byte_block_bytes": 7340224
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      }
+    },
+    "app/assets/aircraft/f4u-corsair-250/f4u_corsair_splash.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 29360128,
+        "hypothetical_4x4_16byte_block_bytes": 7340224
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      }
+    },
+    "app/assets/aircraft/f4u-corsair-250/f4u_corsair_three_tone.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 29360128,
+        "hypothetical_4x4_16byte_block_bytes": 7340224
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      }
+    },
+    "app/assets/aircraft/f4u-corsair-250/f4u_corsair_thunderbirds.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 29360128,
+        "hypothetical_4x4_16byte_block_bytes": 7340224
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 113246208,
+        "hypothetical_4x4_16byte_block_bytes": 28311744
+      }
+    },
+    "app/assets/aircraft/hx-700/articulated/hx-700.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 127925076,
+        "hypothetical_4x4_16byte_block_bytes": 31984816
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 6191956,
+        "hypothetical_4x4_16byte_block_bytes": 1551536
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 24771412,
+        "hypothetical_4x4_16byte_block_bytes": 6196400
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 99089236,
+        "hypothetical_4x4_16byte_block_bytes": 24775856
+      }
+    },
+    "app/assets/aircraft/hx-700/hx-700.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 60816212,
+        "hypothetical_4x4_16byte_block_bytes": 15207600
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 6191956,
+        "hypothetical_4x4_16byte_block_bytes": 1551536
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 24771412,
+        "hypothetical_4x4_16byte_block_bytes": 6196400
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 31980372,
+        "hypothetical_4x4_16byte_block_bytes": 7998640
+      }
+    },
+    "app/assets/aircraft/moonrunner-x99/moonrunner_x99.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 89478480,
+        "hypothetical_4x4_16byte_block_bytes": 22369728
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 22369616,
+        "hypothetical_4x4_16byte_block_bytes": 5592512
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 89478480,
+        "hypothetical_4x4_16byte_block_bytes": 22369728
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 89478480,
+        "hypothetical_4x4_16byte_block_bytes": 22369728
+      }
+    },
+    "app/assets/aircraft/moonrunner-x99/moonrunner_x99_bolido.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 89478480,
+        "hypothetical_4x4_16byte_block_bytes": 22369728
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 22369616,
+        "hypothetical_4x4_16byte_block_bytes": 5592512
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 89478480,
+        "hypothetical_4x4_16byte_block_bytes": 22369728
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 89478480,
+        "hypothetical_4x4_16byte_block_bytes": 22369728
+      }
+    },
+    "app/assets/aircraft/skywalker-x8/skywalker_x8.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 89478480,
+        "hypothetical_4x4_16byte_block_bytes": 22369728
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 22369616,
+        "hypothetical_4x4_16byte_block_bytes": 5592512
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 89478480,
+        "hypothetical_4x4_16byte_block_bytes": 22369728
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 89478480,
+        "hypothetical_4x4_16byte_block_bytes": 22369728
+      }
+    },
+    "app/assets/aircraft/skywalker-x8/skywalker_x8_bolido.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 89478480,
+        "hypothetical_4x4_16byte_block_bytes": 22369728
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 22369616,
+        "hypothetical_4x4_16byte_block_bytes": 5592512
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 89478480,
+        "hypothetical_4x4_16byte_block_bytes": 22369728
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 89478480,
+        "hypothetical_4x4_16byte_block_bytes": 22369728
+      }
+    },
+    "app/assets/aircraft/turbo-lumber-evolution/timber.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 0,
+        "hypothetical_4x4_16byte_block_bytes": 0
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 0,
+        "hypothetical_4x4_16byte_block_bytes": 0
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 0,
+        "hypothetical_4x4_16byte_block_bytes": 0
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 0,
+        "hypothetical_4x4_16byte_block_bytes": 0
+      }
+    },
+    "app/assets/aircraft/ugly-stik-60/os61_engine.glb": {
+      "original": {
+        "hypothetical_rgba8_bytes": 71303148,
+        "hypothetical_4x4_16byte_block_bytes": 17826192
+      },
+      "1024": {
+        "hypothetical_rgba8_bytes": 71303148,
+        "hypothetical_4x4_16byte_block_bytes": 17826192
+      },
+      "2048": {
+        "hypothetical_rgba8_bytes": 71303148,
+        "hypothetical_4x4_16byte_block_bytes": 17826192
+      },
+      "4096": {
+        "hypothetical_rgba8_bytes": 71303148,
+        "hypothetical_4x4_16byte_block_bytes": 17826192
+      }
+    }
+  },
+  "scope": "Stored geometry and hypothetical image costs only; no drawn LOD, FPS, GPU residency, visual or target-hardware acceptance."
+}

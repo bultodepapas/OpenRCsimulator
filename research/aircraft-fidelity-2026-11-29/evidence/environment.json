@@ -1,0 +1,16 @@
+{
+  "date_utc": "2026-11-29",
+  "source_commit": "259165077f0dce8a392601b1240e541b93119d9d",
+  "os": "Linux",
+  "architecture": "x86_64",
+  "python": "3.12.14",
+  "cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "gpu_device_nodes": [],
+  "nvidia_smi_available": false,
+  "ssh_config_present": false,
+  "fleet_mcp_exposed": false,
+  "pool_hosts_exit_code": 2,
+  "pool_hosts_output": "testctl: [Errno 2] No such file or directory: '/tmp/OpenRC/testpool/config.json'",
+  "target_gpu_runs_performed": false,
+  "scope": "Linux headless resource census; no RTX 3090, Apple M1, frame-time, visual-quality or device qualification."
+}

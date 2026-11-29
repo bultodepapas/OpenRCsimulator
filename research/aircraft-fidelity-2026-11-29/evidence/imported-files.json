@@ -1,0 +1,162 @@
+[
+  {
+    "path": ".godot/imported/avanti.glb-384274409260542296f0035767a11857.md5",
+    "bytes": 91,
+    "sha256": "7aec78e3fed9b6f0d25f2d00298e2f3a12922cebb09e4c7099e268e49f05a78f"
+  },
+  {
+    "path": ".godot/imported/avanti.glb-384274409260542296f0035767a11857.scn",
+    "bytes": 8753163,
+    "sha256": "7761ede772cde6b3ee983af7f9ebc00e1f78ae0590c9c99b0b5918fa91d6675c"
+  },
+  {
+    "path": ".godot/imported/corsair.glb-4cdfafce25f70e817056ea6b995a8bf8.md5",
+    "bytes": 91,
+    "sha256": "0a99fff00ab74dd3e095d1f814a142eb271d263d4ace368daf47c288b0cdbb40"
+  },
+  {
+    "path": ".godot/imported/corsair.glb-4cdfafce25f70e817056ea6b995a8bf8.scn",
+    "bytes": 52714149,
+    "sha256": "164c2b539fa7dbb79351e750fd102bfd6bdc07f1a18168d565964b7a83863f6f"
+  },
+  {
+    "path": ".godot/imported/corsair_allow_compression.glb-1ec597a0beabe5d2c9fa0c24c91104aa.md5",
+    "bytes": 91,
+    "sha256": "9bf4f2be88cead107e69d479c7d0e3601149ae740d03a210c2a8f040819f94e7"
+  },
+  {
+    "path": ".godot/imported/corsair_allow_compression.glb-1ec597a0beabe5d2c9fa0c24c91104aa.scn",
+    "bytes": 52699813,
+    "sha256": "0ee9a41f547b465c81eb9099805660f04ddc8d19548d1599ffa184ad491a0ea2"
+  },
+  {
+    "path": ".godot/imported/corsair_no_lods.glb-27f2bd8547d54e329b4cc8a8874516aa.md5",
+    "bytes": 91,
+    "sha256": "9c30e3d3c7211aa09173d04fa61ea460e1ce72359f84e0bc9e918eafd346b4c7"
+  },
+  {
+    "path": ".godot/imported/corsair_no_lods.glb-27f2bd8547d54e329b4cc8a8874516aa.scn",
+    "bytes": 49510610,
+    "sha256": "7589432938a1a312ce254dfd7c7d22dc2d39b55b68cf65db84c13674dcb8dbad"
+  },
+  {
+    "path": ".godot/imported/corsair_no_shadow_mesh.glb-a89fc06b4158fce05c5904f8b1f08b1c.md5",
+    "bytes": 91,
+    "sha256": "6d0eab89b75f41397f24572d9a960262fe54557d369000f120a513987bcdbc16"
+  },
+  {
+    "path": ".godot/imported/corsair_no_shadow_mesh.glb-a89fc06b4158fce05c5904f8b1f08b1c.scn",
+    "bytes": 48331286,
+    "sha256": "505e02dd9bc77843c1636f79b3aa458f1d6f8921a54c1abb17ed7f54f0c2602b"
+  },
+  {
+    "path": ".godot/imported/hx700.glb-28f0e2f44703a698fd2b23cd101a4164.md5",
+    "bytes": 91,
+    "sha256": "ba787af2286585171b22ec9f438888815355648789b086bc6a660fbf74e9f0d3"
+  },
+  {
+    "path": ".godot/imported/hx700.glb-28f0e2f44703a698fd2b23cd101a4164.scn",
+    "bytes": 2757563,
+    "sha256": "997f42aad39ceb379e05a9fab73a0a2e4995dc40aaabedd1b5885c3a93f80686"
+  },
+  {
+    "path": ".godot/imported/hx700_articulated.glb-5f46eeafde5688dd41e3cf206f460934.md5",
+    "bytes": 91,
+    "sha256": "9788d9e5a23731de15771b25313002ae17c8fbe6e8da0e8a1d95f321f1da82cd"
+  },
+  {
+    "path": ".godot/imported/hx700_articulated.glb-5f46eeafde5688dd41e3cf206f460934.scn",
+    "bytes": 9794624,
+    "sha256": "05348ba131a49754a8d9fca2dcc937226458a2caca9edee045cd05fae42101a0"
+  },
+  {
+    "path": ".godot/imported/hx700_articulated_hx700_botalon_mascaras.png-abdb7e61da61d172a62efe38ac5980ad.ctex",
+    "bytes": 39108,
+    "sha256": "51350bd6ee4850c90635c366c2cebfa67804e45501de958bd63b49acfee1326e"
+  },
+  {
+    "path": ".godot/imported/hx700_articulated_hx700_botalon_mascaras.png-abdb7e61da61d172a62efe38ac5980ad.md5",
+    "bytes": 91,
+    "sha256": "5b176da886a2ed1c45d6bebc62d634175f95551e5114a2820a6326030970f1e3"
+  },
+  {
+    "path": ".godot/imported/hx700_articulated_hx700_carenado_v7_A.png-59383e8ddd62f74d180bc7cc9cc34154.ctex",
+    "bytes": 446726,
+    "sha256": "ec9979e11f4540f834fe10ffb59e5a4dcecf5b87e48eebca105bb2590fab81b7"
+  },
+  {
+    "path": ".godot/imported/hx700_articulated_hx700_carenado_v7_A.png-59383e8ddd62f74d180bc7cc9cc34154.md5",
+    "bytes": 91,
+    "sha256": "7121d23b148c8fffdc2294c064624585b155e317dfe543cfcc72553e68669e7d"
+  },
+  {
+    "path": ".godot/imported/hx700_articulated_hx700_carenado_v7_A_2.png-d63f3227b432d7ae680a6c6922ebedae.ctex",
+    "bytes": 81166,
+    "sha256": "1b7bb3062e61e50d133d1e9312beaa6bd8f03525847954415b80befb2259d88b"
+  },
+  {
+    "path": ".godot/imported/hx700_articulated_hx700_carenado_v7_A_2.png-d63f3227b432d7ae680a6c6922ebedae.md5",
+    "bytes": 91,
+    "sha256": "8bfae01939c6e01b062a734970421bb433139fbc7ee292d35d222b8e5cf97612"
+  },
+  {
+    "path": ".godot/imported/hx700_hx700_botalon_mascaras.png-56492010621cc3e38b3806eb02153147.ctex",
+    "bytes": 39108,
+    "sha256": "51350bd6ee4850c90635c366c2cebfa67804e45501de958bd63b49acfee1326e"
+  },
+  {
+    "path": ".godot/imported/hx700_hx700_botalon_mascaras.png-56492010621cc3e38b3806eb02153147.md5",
+    "bytes": 91,
+    "sha256": "5b176da886a2ed1c45d6bebc62d634175f95551e5114a2820a6326030970f1e3"
+  },
+  {
+    "path": ".godot/imported/hx700_hx700_carenado_mascaras.png-4a160b31372dfa353106e6da88c4b855.ctex",
+    "bytes": 44546,
+    "sha256": "7ec5de3297ff91c5c09e9f4e1b8d406e9b0a483856cc6b75d27c3ce9b48ca3c6"
+  },
+  {
+    "path": ".godot/imported/hx700_hx700_carenado_mascaras.png-4a160b31372dfa353106e6da88c4b855.md5",
+    "bytes": 91,
+    "sha256": "747af70d6b89e00dd8d0cd3665bf5f7ff669e93b2690753cf4d32cab877a130a"
+  },
+  {
+    "path": ".godot/imported/hx700_hx700_carenado_mascaras_2.png-d4688f5973fd5e2b04fbfbc0f632bab5.ctex",
+    "bytes": 9974,
+    "sha256": "fc75e4ab3d3559b592be42ec7128a88054cf4915c89b7719e365de0512608205"
+  },
+  {
+    "path": ".godot/imported/hx700_hx700_carenado_mascaras_2.png-d4688f5973fd5e2b04fbfbc0f632bab5.md5",
+    "bytes": 91,
+    "sha256": "a6f861ecb6e4221edb3925cd12ac6a505be311656a8cbb4c7ed96c303e42361c"
+  },
+  {
+    "path": ".godot/imported/moonrunner.glb-f97d13957b3aeea8978ba2ae34c28720.md5",
+    "bytes": 91,
+    "sha256": "f52e874c87065927670e86663480164ff3333902eabbce8debcb210a8783d68b"
+  },
+  {
+    "path": ".godot/imported/moonrunner.glb-f97d13957b3aeea8978ba2ae34c28720.scn",
+    "bytes": 13377153,
+    "sha256": "8a470498de50362a8b33e400ecc44b628150f676aa566afc0f105d2bf4446cfa"
+  },
+  {
+    "path": ".godot/imported/timber.glb-6ef0ec67ba11fab5df9caed908f3c08d.md5",
+    "bytes": 91,
+    "sha256": "5a6d836ef84287a5fab671c28a30b8b8a1b695b46d6d14ec62f0b02bae6b9ec2"
+  },
+  {
+    "path": ".godot/imported/timber.glb-6ef0ec67ba11fab5df9caed908f3c08d.scn",
+    "bytes": 1338747,
+    "sha256": "07fbd6d497735d06476bb9a2b5285f06f4c40a9419b123f33023d2b7c7129e5a"
+  },
+  {
+    "path": ".godot/imported/x8.glb-5ef95c6c65210a99fc70258bb9e75c98.md5",
+    "bytes": 91,
+    "sha256": "0e1d82835f6ce761e79dca205041e3b520d9d32a1a35b350210c09a892baa640"
+  },
+  {
+    "path": ".godot/imported/x8.glb-5ef95c6c65210a99fc70258bb9e75c98.scn",
+    "bytes": 13374863,
+    "sha256": "4f3a4b3ebb3a337acb576983c6203cfe696b0fe79966c717f2dfb6e1810df7be"
+  }
+]
