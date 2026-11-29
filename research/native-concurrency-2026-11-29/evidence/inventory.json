@@ -1,7 +1,7 @@
 {
   "format": "openrc-concurrency-publication-inventory v1",
   "runtime_revision": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
-  "publication_parent": "9b6f436d6d725513e27f94d2494082436d16ed0a",
+  "publication_parent": "4c912a10e15d71fc9be29789080eb3b0727b8656",
   "files": [
     {
       "path": "docs/README.md",
@@ -10,8 +10,8 @@
     },
     {
       "path": "docs/plans/native-concurrency.md",
-      "bytes": 18557,
-      "sha256": "bfe5b6b0b7e18ef83f91a8b2df731504ce9a065f8492bb03f1699119c9d61cfa"
+      "bytes": 22898,
+      "sha256": "ff1787ad28d76a5d6ffb48a17eabf8660eb41437ea9cf589fed09de99c16ea20"
     },
     {
       "path": "docs/plans/optimization-priorities.md",
@@ -25,13 +25,18 @@
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/README.md",
-      "bytes": 22408,
-      "sha256": "d9f9dbacc52a0ecc3a41190cafdeaad042ad86fddd37e1d27c29f9a042f076ca"
+      "bytes": 23265,
+      "sha256": "5eeee4ccdd49df8a15d018fea4372546698f3a43e01efba7bf0ac297ed9c72c3"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/benchmark-matrix.md",
-      "bytes": 16376,
-      "sha256": "0adf223b3ec1e1767fbd0300ea63010b1eb90135a7c315f69cadaca3d4a481bb"
+      "bytes": 24519,
+      "sha256": "6b4b40a1ebc925969a3c286dd09659f2c055d30d1a9fc0489e155a6b8c3d3679"
+    },
+    {
+      "path": "docs/research/native-concurrency-2026-11-29/experiments.md",
+      "bytes": 43444,
+      "sha256": "bd495bbcdde73b2d464919a7ccbef786619655065a3f23664847e69a07ff99de"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/platforms.md",
@@ -40,13 +45,13 @@
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/sources.md",
-      "bytes": 14315,
-      "sha256": "cd388b611d7dfa4c551204eb5524fe4382acc78752519549da3c563f67c54fc5"
+      "bytes": 19755,
+      "sha256": "d6bd131895ee00556c4d108a886e5cf049cb63c3a4bcfd2ee4bb36f053c4d21d"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/verification.md",
-      "bytes": 9655,
-      "sha256": "7f3425f4687cdbb3615cef5cfcffa5a042c423bb37807cc097885ce10dcf433a"
+      "bytes": 15502,
+      "sha256": "7ae73231da739f093ea3e0cbeb9010d07f30b48b3d15861e07f57aa98e458a8a"
     },
     {
       "path": "research/native-concurrency-2026-11-29/README.md",
@@ -133,5 +138,8 @@
       "bytes": 11619,
       "sha256": "959734088f7906d5da8c03430ed8ba46a971c82c8e37b981e9def92254d2a0c4"
     }
-  ]
+  ],
+  "previous_publication_commit": "4c912a10e15d71fc9be29789080eb3b0727b8656",
+  "experiment_source_revision": "259165077f0dce8a392601b1240e541b93119d9d",
+  "change_scope": "Experiment designs, benchmark extension, source and adversarial review; prior measurement artifacts and provenance unchanged."
 }

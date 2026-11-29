@@ -2,13 +2,14 @@
 
 **Recommendation:** preserve the current authoritative simulation owner and shipped worker settings. Measure complete native workloads on the target machines, remove attributed serial work, and then test coarse independent jobs. Independent offline trials are the clearest process-parallel opportunity. A dedicated simulation thread remains behind the existing F6 gate.
 
-This investigation inspected main, relevant audit branches, current application and pinned engine source; revalidated historical claims; researched native engines, platform/CPU documentation and papers; and ran two reproducible Linux diagnostics. It delivers **one [prioritized phased improvement plan](../../plans/native-concurrency.md)** and a [standard benchmark matrix](benchmark-matrix.md). It does not deliver a production optimization or a newly qualified macOS/Linux/Windows frame-rate improvement.
+This investigation inspected main, relevant audit branches, current application and pinned engine source; revalidated historical claims; researched native engines, platform/CPU documentation and papers; and ran two reproducible Linux diagnostics. It delivers **one [prioritized phased improvement plan](../../plans/native-concurrency.md)**, a [standard benchmark matrix](benchmark-matrix.md) and a source-grounded [portfolio of ten ambitious experiments](experiments.md). It does not deliver a production optimization or a newly qualified macOS/Linux/Windows frame-rate improvement.
 
 ## Branch and deliverables
 
 - Repository: [bultodepapas/OpenRCsimulator](https://github.com/bultodepapas/OpenRCsimulator).
 - Working branch: `research/native-concurrency-2026-11-29`, created through GitHub from inspected main `d57e8b44cd7a8179788e84397de333a93c9ceab6`.
-- During review, main advanced one documentation-only commit to [9b6f436](https://github.com/bultodepapas/OpenRCsimulator/commit/9b6f436d6d725513e27f94d2494082436d16ed0a). Its two-file delta was inspected and incorporated below. Publication uses that documentation refresh as parent; runtime code and diagnostic headers remain identical to the inspected pin.
+- During the original review, main advanced one documentation-only commit to [9b6f436](https://github.com/bultodepapas/OpenRCsimulator/commit/9b6f436d6d725513e27f94d2494082436d16ed0a). Its two-file delta was inspected and incorporated below. The first publication, `4c912a10e15d71fc9be29789080eb3b0727b8656`, uses that refresh as parent; runtime code and diagnostic headers remain identical to the inspected pin.
+- The experimental follow-up re-inspected main [2591650](https://github.com/bultodepapas/OpenRCsimulator/commit/259165077f0dce8a392601b1240e541b93119d9d). Its four commits beyond `9b6f436` affect tests, CI and documentation, with no runtime delta in the experiment paths. Designs cite that source. No experiment X01–X10 or new hardware campaign was executed; original evidence pins remain unchanged.
 - Godot pin: `4.8.beta2.official.cafc17a19`, full engine commit `cafc17a192acf67903910a68aeb3c076c0907a4b`.
 - Scope: research, measurements, diagnostic/reproduction code and planning. No production runtime edits or merge to main.
 
@@ -16,6 +17,7 @@ This investigation inspected main, relevant audit branches, current application 
 | --- | --- |
 | [Phased plan](../../plans/native-concurrency.md) | PT-MC-00…06, priorities, exact code seams, dependencies, synchronization, estimates, risks and acceptance. |
 | [Benchmark matrix](benchmark-matrix.md) | Host/build lanes, representative workloads, worker versus core scaling, sample lengths, metrics, receipts and stop rules. |
+| [Ten experiment cards](experiments.md) | Native capsule, exact contact batch, SIMD cases, parallel root searches, CPU restraint, compiled meadow, GPU horizon, persistent checkpoint workers, exact next-tick speculation and delayed duplication. Hypotheses, controls, expected outcomes, effort and falsification; all unrun. |
 | [Platform procedures](platforms.md) | macOS, Linux and Windows scheduling, profiling, GPU/presentation and I/O adaptations. |
 | [Sources](sources.md) | Primary implementation/documentation/paper examples, each with applicability and limits. |
 | [Independent adversarial review](verification.md) | Disproof attempts, statistical recomputation, malformed-data controls and promotion vetoes. |
