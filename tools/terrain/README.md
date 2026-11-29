@@ -28,7 +28,15 @@ The `openrc-horizon-profile v1` file stores 25 radial-major rows and 1,440 uniqu
 
 The generator uses only Python's standard library and integer arithmetic. `lowbias32` periodic value noise is interpolated with Q16 integer smoothstep. The SHA-256 covers the radial-major height values encoded as signed int16 little-endian; JSON provenance records the seed, scales, masks, quantization, and source. No NumPy or noise package is needed. Runtime may use trigonometry to place polar vertices; generation does not. The [terrain generation investigation](../../docs/research/landscape-investigations/08-terrain-generation-tools.md) records the evidence and license; `lowbias32` comes from [hash-prospector](https://github.com/skeeto/hash-prospector) (Unlicense), and this generator is repository-authored MIT code.
 
-The 72 m relief bias plus 24 m, 11 m, and 4 m noise amplitudes bounds the unmasked relief to 33–111 m. The radial envelope fades from zero at 1.5 km to full height at 3 km and fades to zero from 5–6 km. East and west lanes have a 20° half-width flat core and a 15° smooth feather on each side. These lane widths and hill shapes are design estimates. They leave room for optional scenery landmarks around the east wind-turbine location (about N 690 m, E 3,980 m) and the west village (about 2,100 m west); those locations came from the parallel scenery layout, not a terrain survey.
+The 72 m relief bias plus 24 m, 11 m, and 4 m noise amplitudes bounds the unmasked relief to 33–111 m. The radial envelope fades from zero at 1.5 km to full height at 3 km and fades to zero from 5–6 km. East and west lanes have a 20° half-width flat core and a 15° smooth feather on each side. These lane widths and hill shapes are design estimates. They leave room for optional scenery landmarks around the east wind-turbine location (about N 690 m, E 3,980 m) and the west village (about 2,100 m west).
+
+Three broad foothills at bearings 321°, 35° and 183° give Club a nearer layer of
+rolling grass terrain. They rise from 1.5 km in the existing inner rings, add up
+to 34 m of height and fade back into the older terrain by 2.44 km. The same
+indexed mesh and material draw the entire profile. Keep the central disk and
+the east and west corridors flat. After regenerating the profile, run
+`python tools/scenery/bake_countryside.py` to update the dependent countryside
+asset. The foothills are visual relief outside the central field.
 
 To prove that `--check` catches a mutation without touching the committed file, copy to a temporary path, alter one sample, and check that copy:
 
