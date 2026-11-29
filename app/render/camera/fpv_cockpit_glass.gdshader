@@ -15,5 +15,7 @@ void fragment() {
 	ROUGHNESS = 0.16;
 	SPECULAR = 0.7;
 	METALLIC = 0.12;
-	ALPHA = strength * (0.045 + 0.12 * grazing);
+	// Each canopy mesh represents a whole pane. Both air/plastic interfaces contribute
+	// at normal incidence. Limit the grazing tint so the pilot can still see through it.
+	ALPHA = strength * mix(0.075, 0.165, grazing);
 }
