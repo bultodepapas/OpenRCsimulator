@@ -172,6 +172,15 @@ func cell_spec() -> Dictionary:
 	return _spec.duplicate(true)
 
 
+## Presentation intensity inside this cell's rain shaft, with a soft edge at ground level.
+func rain_at(listener: Vector3) -> float:
+	if _spec.is_empty() or not visible:
+		return 0.0
+	var offset := listener - global_position
+	var radius := Vector2(offset.x / (0.36 * float(_spec.width_m)), offset.z / (0.36 * float(_spec.depth_m)))
+	return float(_spec.rain_opacity) * (1.0 - smoothstep(0.55, 1.0, radius.length()))
+
+
 ## Scene-linear addition inside the existing cloud mask. Exposure is applied once by GLES3.
 ## The inverse cap bounds the added display radiance only; base sky lighting is never changed.
 func apply_flash(event: Dictionary, level: float, exposure: float) -> void:

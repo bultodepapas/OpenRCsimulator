@@ -164,24 +164,24 @@ func _run() -> void:
 		bird_snapshot.sun_elevation = 45.0
 		bird_snapshot.wind_speed = 0.0
 		bird_snapshot.source = Vector3(500.0, 50.0, 500.0) # no flyby disturbance at the test perches
-		var phrases: Array[int] = []
+		var phrases: Array[String] = []
 		var all_phrases_known: bool = true
 		for step: int in range(1200):
 			var serial_before: int = rig.wildlife.serial
 			rig.update_sound(bird_snapshot, 0.1)
 			if rig.wildlife.serial > serial_before and rig.wildlife.last_event.species == "bird":
 				var slot: int = rig.wildlife.last_event.slot
-				var phrase: int = rig.birds.find(rig.voices[9 + slot].stream)
-				all_phrases_known = all_phrases_known and phrase >= 0
-				if phrase >= 0:
-					phrases.append(phrase)
+				var played: AudioStream = rig.voices[9 + slot].stream
+				var known: bool = (played is AudioStreamWAV and played in rig.birds) or played.resource_path in rig.recordings.sources.values()
+				all_phrases_known = all_phrases_known and known
+				phrases.append(played.resource_path)
 		_check("bird scheduling emits several decoded phrases via update_sound", phrases.size() >= 5,
 			"scheduled=%d" % phrases.size())
 		var no_adjacent_repeat: bool = true
 		for phrase_index: int in range(1, phrases.size()):
 			no_adjacent_repeat = no_adjacent_repeat and phrases[phrase_index] != phrases[phrase_index - 1]
 		_check("successive bird calls use different phrases", no_adjacent_repeat, str(phrases))
-		_check("every scheduled songbird uses one of the ten loaded phrases", all_phrases_known)
+		_check("every scheduled songbird uses a registered regional or fallback phrase", all_phrases_known)
 
 		# Pause and resume must ramp the scene mix while retaining player state.
 		var active: Dictionary = _flight_snapshot()

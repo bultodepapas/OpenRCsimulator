@@ -2,6 +2,7 @@
 extends Node3D
 
 const Model = preload("res://audio/soundscape_model.gd")
+const RecordedWildlife = preload("res://audio/recorded_wildlife.gd")
 const Wildlife = preload("res://audio/wildlife.gd")
 const GlowVoice = preload("res://audio/glow_voice.gd")
 const GlowAudioPump = preload("res://audio/glow_audio_pump.gd")
@@ -75,6 +76,7 @@ var _glow_pending_start: bool = false
 var _glow_level: float = 0.0
 var gain: float = 0.0
 var clock_s: float = 0.0
+var recordings := RecordedWildlife.new()
 var wildlife := Wildlife.new()
 var wildlife_clips: Dictionary = {}
 var wildlife_presence: Dictionary = {bird = 0.0, crow = 0.0, owl = 0.0, dog = 0.0, cricket = 0.0}
@@ -128,6 +130,7 @@ func _enter_tree() -> void:
 		_glow_level = 0.0
 	if fabric_audio != null:
 		fabric_audio.rebind(_bus_names[2])
+	recordings.rebind(_bus_names[2])
 	if powertrain != null:
 		powertrain.rebind(_bus_names[1])
 
@@ -141,6 +144,7 @@ func configure(field: Dictionary, propulsion_kind: String, seed_value: int = 410
 	rng.seed = seed_value
 	_setup_buses()
 	_find_trees(field)
+	recordings.configure(self, _bus_names[2], field, seed_value)
 	# Derived PCM loops are immutable and can be shared by voices that use the same source.
 	# Keep this cache local to one soundscape so temporary sessions do not retain old streams.
 	var loop_cache: Dictionary = {}
@@ -377,6 +381,7 @@ func reset_observer() -> void:
 		_glow_pending_start = true
 		_glow_level = 0.0
 	wildlife.reset()
+	recordings.reset()
 	if fabric_audio != null:
 		fabric_audio.reset()
 	if powertrain != null:
@@ -476,6 +481,7 @@ func update_sound(snapshot: Dictionary, delta: float) -> void:
 	_level(4, float(t.wind_high) * duck, dt)
 	if fabric_audio != null:
 		fabric_audio.update(snapshot, dt, gain * duck)
+	recordings.update(snapshot, dt, gain * duck, cricket_anchors, trees)
 	for i: int in 4:
 		if trees.is_empty():
 			_level(5 + i, 0.0, dt)
@@ -494,7 +500,7 @@ func update_sound(snapshot: Dictionary, delta: float) -> void:
 				break
 	var event: Dictionary = wildlife.advance(snapshot, dt, trees.size(), disturbed)
 	if not event.is_empty():
-		_play_wildlife(event)
+		_play_wildlife(event, bool(snapshot.get("morning", false)) and absf(float(snapshot.get("sun_elevation", 45.0))) < 14.0)
 	for i: int in EVENT_COUNT:
 		var species: String = event_species[i]
 		var base: float = {bird = 0.26, crow = 0.21, owl = 0.30, dog = 0.26}[species]
@@ -502,6 +508,7 @@ func update_sound(snapshot: Dictionary, delta: float) -> void:
 	for i: int in 2:
 		var breathing: float = 0.78 + 0.22 * sin(clock_s * (0.11 + 0.03 * i) + 2.2 * i)
 		_level(CRICKET_FIRST + i, 0.11 * float(wildlife_presence.cricket) * breathing * duck, dt)
+	recordings.apply_bird_fades(voices, EVENT_FIRST, dt, paused)
 	if not paused and not _start_offsets.is_empty():
 		for index: int in _start_offsets:
 			if use_glow_voice and int(index) < 2:
@@ -739,11 +746,12 @@ func _update_core(snapshot: Dictionary, delta: float, listener_cut: bool) -> boo
 	# The windsock and the wildlife read no delayed key, so the snapshot itself equals the heard one for them.
 	if fabric_audio != null:
 		fabric_audio.update(snapshot, dt, gain * duck)
+	recordings.update(snapshot, dt, gain * duck, cricket_anchors, trees)
 	for i: int in _CORE_PRESENCE_KEYS.size():
 		wildlife_presence[_CORE_PRESENCE_KEYS[i]] = out[_CORE_PRESENCE + i]
 	var event: Dictionary = wildlife.advance(snapshot, dt, trees.size(), out[_CORE_DISTURBED] != 0.0)
 	if not event.is_empty():
-		_play_wildlife(event)
+		_play_wildlife(event, bool(snapshot.get("morning", false)) and absf(float(snapshot.get("sun_elevation", 45.0))) < 14.0)
 	var levels: PackedFloat64Array = _core.sound_core_events(PackedFloat64Array([
 		_CORE_SPECIES.find(event_species[0]), _CORE_SPECIES.find(event_species[1]), _CORE_SPECIES.find(event_species[2]),
 		event_levels[0], event_levels[1], event_levels[2]]))
@@ -754,6 +762,7 @@ func _update_core(snapshot: Dictionary, delta: float, listener_cut: bool) -> boo
 		last_delay_s = delay # this frame's answer; the GDScript history restarts on the next one
 		return true
 	_levels = levels
+	recordings.apply_bird_fades(voices, EVENT_FIRST, dt, paused)
 	if not paused and not _start_offsets.is_empty():
 		for index: int in _start_offsets:
 			if use_glow_voice and int(index) < 2:
@@ -854,7 +863,7 @@ func _pitch(index: int, target: float, dt: float) -> void:
 	voices[index].pitch_scale = lerpf(voices[index].pitch_scale, clampf(target, 0.1, 4.0), 1.0 - exp(-dt / 0.04))
 
 
-func _play_wildlife(event: Dictionary) -> void:
+func _play_wildlife(event: Dictionary, dawn: bool) -> void:
 	var slot: int = int(event.slot)
 	var species: String = str(event.species)
 	var voice: AudioStreamPlayer3D = voices[EVENT_FIRST + slot]
@@ -862,9 +871,12 @@ func _play_wildlife(event: Dictionary) -> void:
 	event_levels[slot] = float(event.level)
 	voice.global_position = dog_anchors[int(event.perch)] if species == "dog" else trees[int(event.perch)]
 	voice.unit_size = 95.0 if species == "dog" else (85.0 if species == "owl" else 70.0)
-	voice.stream = wildlife_clips[species][int(event.variant)]
+	var recording := recordings.bird(slot, species, dawn)
+	voice.stream = recording if recording != null else wildlife_clips[species][int(event.variant)]
+	if recordings.bird_max[slot] > 0.0:
+		wildlife.remaining[slot] = recordings.bird_max[slot] + 0.3
 	voice.pitch_scale = float(event.pitch)
-	voice.play()
+	voice.play(recordings.selected_offset if recording != null else 0.0)
 
 
 func output_bus() -> StringName:
@@ -878,6 +890,7 @@ func environment_bus() -> StringName:
 func _exit_tree() -> void:
 	# External ambience players must stop before their destination bus disappears.
 	buses_releasing.emit()
+	recordings.detach()
 	for voice: AudioStreamPlayer3D in voices:
 		voice.stop()
 	if glow_player != null:
