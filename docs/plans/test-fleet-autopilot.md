@@ -12,7 +12,9 @@ below); the agent is deployed to `linux` and `angela`, while `angel` and `primis
 unreachable. Also done: B1, the drift and deploy parts of B4, D1–D3 (platform sets and the
 routing registry), E4a (send only missing files), the reachability part of B3, reclaim on
 collection (part of G2), the store and import-cache part of G3, and the stale-request and
-scheduled parts of G4. This plan
+scheduled parts of G4. **The 22:00 re-audit (§11) found two disk wedges and a
+second coordinator, and replaces the order of §7 with three phases: fix, improve,
+optimize (§11.4).** This plan
 does not restate the earlier plans. It records what a fresh audit found still
 broken after four repair rounds, names the structural causes, and orders the work
 that removes them. Where an open TQ-04 or TQ-05 step is the same work, this plan
@@ -572,7 +574,8 @@ flowchart LR
 - **F needs B1 and C3.** A lane is a capability the probe reports and a slot the
   queue reserves.
 
-The first changes to make, in order: A0, A1, A2, A9a–A9b, A11 (deploy), A3, A4,
+**Superseded on 28 November at 22:00 by §11.4.** The original order was:
+A0, A1, A2, A9a–A9b, A11 (deploy), A3, A4,
 A8, then E4a. The first eight address the causes behind the stalled requests in
 the last week's records, except the snapshot errors, which E3 addresses. E4a
 removes the gigabyte upload that makes up most of the nineteen-minute placement.
@@ -620,3 +623,156 @@ under competing transfers, and the uplink capacity of DEVIL's site was not
 measured. N8 and the findings marked (R) are not
 reproduced. The §3 and §4.3 numbers are proposals until measured with matched
 inputs. Nothing here qualifies physics, performance or a platform.
+
+## 11. Re-audit, 28 November, 22:00 Bogotá
+
+Read-only, after the day's TQ-07 changes had been live for 2–10 hours. Sources:
+`sim_fleet` (refreshed), `testctl hosts`, the pool and authority roots, the
+retention plan without `--execute`, `fleet_report.py` (a scratch copy patched
+for M7), the DEVIL process table and `tailscale status`, and read-only SSH to
+`angela` and `linux`. Nothing was settled, deployed, reclaimed or cancelled.
+Other agents used the fleet throughout.
+
+### 11.1 What the day's work changed
+
+| Measure | §2.3 (7 days to 10:45) | Last 24 h |
+| --- | --- | --- |
+| Requests needing a person | 37 % | 7 % (2 of 27; both freeze errors before dispatch) |
+| Infrastructure share of executed attempts | 17 % | 3.8 % (4 of 105, all typed) |
+| Coordinator placement per row | p50 1,142 s, p90 6,148 s | p50 132 s, p90 2,365 s |
+| Warm remote input transfer | p50 149 s (`linux`) | 1–6 s per job after E4a |
+| Receipts reserving a host | 7, up to 264 h | 1 (`angel`, 302 h) |
+| Phantom active jobs in `sim_fleet` | 29 | 0 |
+| `NEEDS_OPERATOR` | 24 in a week | 0 |
+
+The placement tail is now Windows. Every row that waited more than 25 minutes
+ran on `windows`; those with a wait history list every other host as
+`PLATFORM_MISMATCH` and `windows` as `BUSY` or `INSUFFICIENT_DISK`. Snapshot time is unchanged (p50 101 s, n = 27).
+
+Usage in the same 24 h: 27 requests and 105 executed attempts, median one job
+per request (p90 eight). All 75 MCP jobs were unpinned; 23 named `windows`, 27
+`linux`, 14 `any` and 11 an OS list. Iteration loops dominate: one agent sent
+13 single-script requests in 95 minutes and paid a 100 s snapshot for each.
+Work also reached the hosts outside the MCP (M2, M4).
+
+### 11.2 Findings
+
+| ID | Sev | Finding | Evidence |
+| --- | --- | --- | --- |
+| M1 | S1 | **`C:` is full, and the queue holds 84 GB of it.** The authority root holds 40 GB of attempts and 32 GB of snapshots; the pool root holds 11.6 GB. D4 is bypassed: the worker keeps an attempt in the state root whenever the *snapshot's own* `entry.py` predates D4, so an older branch forces its attempt onto `C:`. Today's 10 local snapshots came from `F:/OpenRC-work/nk` (commit `fb7b1a86b`), and each run cost 3.2 GB of snapshot plus 3.2 GB of attempt source on `C:`. | `worker.py:1088-1110`; `df`: `C:` 1.2 GB free. Snapshot manifests name `fb7b1a86b`; attempts 0.1–0.2 days old hold 3.18 GB of `source` each. `windows` refused `INSUFFICIENT_DISK`; `club-foothills-l7-20261128-a` failed to freeze for space |
+| M2 | S1 | **Queue clients and MCP servers run at each worktree's version.** `.mcp.json` starts `tools/debug/mcp_server.py` by relative path, so a session in a worktree runs that worktree's server and pool client. Nothing compares client and authority versions. The client-side form of N4. | `F:/OpenRC-work/nk` and `F:/OpenRC-work/fpv-implementation-20261128` differ from `main` in 14 files under `tools/testqueue/`; three MCP servers were started by relative path |
+| M3 | S1 | **The bulk volume fills within a day.** `F:` is a 111 GB SATA SSD with 20 GB free. Retention holds 43 items (87 GB) because each is younger than its 24 h floor. Local attempts are not reclaimed at collection: G2 covers remote jobs only. Each local snapshot copies `app/.godot`, which is 2.2 GB of its 3.2 GB. | Retention plan: `younger` 43 items, 86.9 GB; `candidates: 0` in `watchdog.json` at 1.5 GB free |
+| M4 | S1 | **A second coordinator drives the shared hosts.** An agent runs `pool_batch.py` with its own config (`D:/OpenRC-fpv-verify-20261128/remote-config.json`, state root `F:\OpenRC-work\fpv-native-admin\pool`) against `angela`, `linux` and `primis`. The main pool cannot see its receipts, reservations or disk use; its remote jobs are reclaimed only if that coordinator does it. §4.1 refuses two coordinators; nothing enforces this yet. | Process table, 22:04; batch files in that directory from 18:34 onwards |
+| M5 | S1 | **`angel` is wedged by an accepted job that its agent forgot.** Receipt `41c57b93…` (16 November, `test_extra_visual_details.gd`) was accepted, then the job directory disappeared; `status` answers `request not found`. `_remote_fence_due` excludes accepted receipts by design, so A3 never settles it. The receipt records the process boot, and `angel` has rebooted since (uptime 11 h). That proof is not used. | `pool.py:1328-1340`; `sim_fleet`: `RESERVED_BY_RECEIPT` on every pass since `angel` returned at 17:28 |
+| M6 | S2 | **`sim_fleet` hides the age of a wedge.** The age of an unsettled receipt is measured from the file's mtime, and the watchdog rewrites the file on each pass. The 302 h receipt shows `oldest_hours: 0.0`. | `agent_view.py:102` |
+| M7 | S2 | **The A0 measurement tool crashes since D1.** A list `platform` is unhashable. `test_fleet_report` has no list fixture. | `fleet_report.py:115`, `TypeError: unhashable type: 'list'` |
+| M8 | S2 | **Callers guess completion markers.** Two of seven rows in `club-ridges-lu16-20261128-a` failed only because the caller required `0 failed` while the scripts print `0 failures` and `checks passed`. The registry covers 19 of 1,218 scripts, and nothing checks a marker against its script before the snapshot. Both were charged as `TEST_FAILED`. | Request and logs of that request; `routing.json` |
+| M9 | S2 | **Caller errors surface after a full cycle, as infrastructure.** `snapshot is missing the checked runner or requested script` (`linux`, 17:53) and `project name cannot be isolated unambiguously` (`linux`, 19:58) were refused by the host after snapshot and placement. Both are detectable at validation. | Receipts `fe38bbc63d84`, `3c3d08d45210` |
+| M10 | S2 | **`angel`'s link flaps.** Four `OFFLINE` transitions today (SSH connect timeout). It sits behind the same router as `angela` but answers in 78 ms against 6 ms, with 2.9 GB of memory free. Sleep or Wi-Fi power saving is suspected (unproved). | `fleet-events.jsonl`; `tailscale ping` |
+| M11 | S2 | **`angela`'s disk is full of owner work, not pool work.** It has 4.6 GB free of 228 GB; the pool uses 9.7 GB and `~/OpenRC-m1-work` 152 GB. `linux` has 11 GB free; the pool uses 16 GB in 228 job directories. | `df`/`du` over SSH |
+| M12 | S2 | **One Windows slot serves every Windows-only row and every rendered session.** At 22:06 a rendered 1920×1080 attempt held it while two submissions queued behind. The authority reports `DEGRADED` (`worker lock unavailable`) and `external_simulators: true`, while the only engine processes belong to its own attempt. This may be N8 again (unproved). | `testctl hosts`; authority `queue.sqlite3` (read-only): 1 `RUNNING`, 2 `QUEUED` |
+| M13 | S3 | **Old records keep pinning storage.** Five `windows` receipts from 15–19 November stay unsettled and appear as retention holds; the watchdog lists 60 stale requests; the pool root has 1,409 lock files. | `jobs/*.json`, `watchdog.json`, retention holds |
+| M14 | S3 | `primis` was offline all day (no route through its jump host), so the Linux GPU lane is absent. `linux` reports `runtime: behind`. | `sim_fleet` |
+
+### 11.3 Why only one Mac looked busy
+
+`angel` ran nothing today. It appears busy only because of M5, and the second
+coordinator (M4) does not list it. `angela` ran the main pool's Mac rows and the
+second coordinator's jobs. `angel` returns to work once M5 is settled and its link
+holds (M10).
+
+### 11.4 Plan: fix, then improve, then optimize
+
+The rules of §6 apply: a failing fixture first, proof in the row, and an
+independent challenge for every step that touches receipts, process ownership or
+evidence. Each row names the earlier step it completes, where one exists.
+
+#### Phase R1: fix (now)
+
+Goal: both disks stop filling, every reachable host is schedulable, and one
+version of the queue tools drives one coordinator.
+
+| ID | Work | Proof |
+| --- | --- | --- |
+| TQ-07-R1.1 | **Free `C:` with the tools, never by hand (M1, M13; operator).** Settle the five `windows` receipts with operator-confirmed `reconcile`, then run `retention --min-age-hours 2 --execute`. Ask the `nk` agent to merge `main` or run from it. | `C:` ≥ 50 GB free; retention journal filed; no live attempt touched |
+| TQ-07-R1.2 | **The harness never comes from the snapshot (M1).** Shell presets run the authority's own `entry.py`, with the attempt directory passed in, so an older tree no longer pins its attempt to the state root. Remove the `_snapshot_knows_bulk` fallback. | Fixture: a snapshot with a pre-D4 `entry.py` runs in the bulk root and its completion receipt is found |
+| TQ-07-R1.3 | **One tools version (M2).** The MCP launcher always runs the server from `main` (or a keeper-maintained runtime copy) and passes the session's checkout as the source to freeze. Client and authority exchange protocol and tools digest; a client below the minimum gets `CLIENT_OUTDATED` before any snapshot, naming the fix. | Fixtures: an old client is refused in under a second; a worktree session freezes its own tree with current tools |
+| TQ-07-R1.4 | **Reclaim local work at collection (M3; local half of G2).** A local attempt's `source` goes as soon as its collection is verified. A local or pool snapshot goes one hour after its request settles and no attempt references it. Failures keep their residue, as today. | A passed local attempt keeps ≤ 300 MB; `F:` stays ≥ 30 GB free through a day of real use |
+| TQ-07-R1.5 | **One coordinator (M4; §4.1).** The pool root has a coordinator ID that `run`, `fence` and `gc` carry. Each agent store records its first coordinator and refuses others with `FOREIGN_COORDINATOR`; reads stay open. Drain the second coordinator's open jobs before enabling the check. | Fixture; the private configuration is refused on `angela` with the reason |
+| TQ-07-R1.6 | **Boot proof for a forgotten accepted job (M5; completes A3).** An accepted remote receipt whose agent answers `NOT_FOUND`, from the same machine identity, with a current boot that differs from the receipt's recorded process boot, settles as `HOST_REBOOTED`: cleanup confirmed by the reboot, evidence incomplete. Until this lands, settle `41c57b93…` with one operator-confirmed `reconcile`. | Fixtures for the proof and each refusal (same boot, different identity, transport error); `angel` schedulable |
+| TQ-07-R1.7 | **Truthful numbers (M6, M7).** Age is measured from receipt creation. `fleet_report.py` accepts OS lists. | Fixtures; the `angel` receipt shows 302 h; the report runs on today's records |
+| TQ-07-R1.8 | **Hosts (M10, M14; operator).** `pool deploy` to `linux`. `angel`: no sleep on mains power, Wi-Fi power saving off, check its link. `primis`: restore the jump route, or drain it with the reason. | `runtime: current` on every reachable host; `angel` has no flap in 24 h |
+
+**Exit gate R1.** After a day of real use, `C:` ≥ 50 GB and `F:` ≥ 30 GB free;
+no reserving receipt older than 15 minutes; every client that reaches the
+authority runs its version; one coordinator.
+
+**R1 status, night of 28 November.**
+
+- **R1.1:** done. The owner freed space on `C:`. `41c57b93…` was released
+  operator-confirmed: `angel` had rebooted since. The five `windows` receipts were
+  observed and had all finished 9–13 days earlier. `retention --min-age-hours 2
+  --execute` then removed 86.5 GB with no errors
+  (`retention-20261128-224339.json`). After that, `C:` had 124 GB free and `F:`
+  36 GB.
+- **R1.8:** `linux` was deployed. `angel`'s power settings and `primis`'s route
+  are still open.
+- **Code:** R1.2, R1.4, R1.5, R1.6 and R1.7 are done, together with a read-only
+  refresh of submitted receipts that no batch observes (M13).
+  - Each step starts from a fixture that fails on the previous source; this was
+    mutation-checked on a copy.
+  - The first independent challenge led to four fixes: R1.6 now needs a changed
+    boot token and an uptime check on the coordinator's clock; the refresh only
+    observes; an attempt's copy is aged from its finish; and local reclaim waits
+    for a durable record.
+  - The second challenge led to six more: refresh back-off kept outside the
+    receipt; a host bound elsewhere counts as busy for placement; the recover
+    replay defers on `FOREIGN_COORDINATOR`; the cached feature record expires
+    after a minute; identity files are created atomically; and `reclaim-input`
+    stays an operator tool.
+  - Windows fixtures: the full queue suite (646 tests, 36 skipped) and the MCP
+    suites (36) pass. The live deployment, binding and canary come next.
+- **R1.3:** not done as written. Refusing older clients at the local authority
+  would also refuse reproducible runs of older trees (A/B baselines, frozen
+  campaigns). R1.2 and R1.4 bound the disk such clients use, and R1.5 keeps them
+  off remote hosts. The launcher and a visible client version move to R2 (R2.10).
+
+#### Phase R2: improve (this week)
+
+Goal: the first answer to every request is right, and Windows stops being the
+queue's bottleneck.
+
+| ID | Work | Proof |
+| --- | --- | --- |
+| TQ-07-R2.1 | **Pre-flight validation (M8, M9).** Before the snapshot: the script and runner exist in the source, tracked or not; `project.godot` can be isolated; each `require` string matches a literal or a format string in the script or its preloads. A mismatch is refused, with the script's own summary lines as suggestions. | Fixtures for each refusal, answered in ≤ 1 s; the two M8 rows are refused before freezing, naming `0 failures` and `checks passed` |
+| TQ-07-R2.2 | **Markers from the registry (M8; extends D2).** `routing.py --suggest-markers` proposes each script's final summary line; seeded by review for the most-run scripts. When the caller omits `require`, the registry supplies it. | Registry covers the scripts behind 80 % of the last month's jobs |
+| TQ-07-R2.3 | **Windows capacity (M12; E1, A6, E7).** Declared functional work reaches the authority. Restart it with two headless slots, which A6 now persists, and canary a third. A rendered session takes the rendered slot only. Reproduce or dismiss M12's external-simulator reading under a rendered attempt. | Windows-only rows: placement p90 ≤ 10 min over a week |
+| TQ-07-R2.4 | **Every wait ends (C6).** The watchdog resumes an `ERROR` caused by disk or snapshot reserve once space returns. The six-hour stop goes for causes the keeper can act on. | Replay of this week's `ERROR` and `NEEDS_OPERATOR` requests ends without an operator |
+| TQ-07-R2.5 | **Cancel and dry run (C7, D5).** `sim_test_cancel` and `sim_test_plan`. | Fixtures of §6 |
+| TQ-07-R2.6 | **Watermarks (G1, M11).** The keeper reclaims below a low mark. On `angela`, the owner decides where the 152 GB of M1 campaigns go (for example DEVIL's 6.4 TB `E:` archive) and the pool gets a quota. | No host below its low mark for 30 min over a week |
+| TQ-07-R2.7 | **Automatic rollout (B4).** The keeper deploys to idle hosts, runs a canary and rolls back on failure. | `runtime: behind` lasts ≤ 1 h |
+| TQ-07-R2.8 | **Link quality (M10; part of E4d).** `sim_fleet` shows round-trip time and flaps per day; a flapping host is `DEGRADED: FLAPPING` for long jobs. | Fixture; `angel`'s history reproduces the state |
+| TQ-07-R2.9 | **Old records (A3, G5).** Settle or retire the 60 stale requests; compact terminal receipts and their lock files. | Lock files only for open work |
+| TQ-07-R2.10 | **One tools version, visibly (M2; rest of R1.3).** The MCP launcher runs the server and queue client from `main` and freezes the session's own checkout; `debugctl` takes the same source for sessions. The authority records each submission's client protocol, and `sim_fleet` names older clients by owner. Refusal stays opt-in per authority, so older trees can still be reproduced. | A worktree session freezes its own tree with current tools; an older client appears in `sim_fleet` within one pass |
+
+**Exit gate R2.** Over seven days: no request needs a person for an actionable
+cause; at most 1 % of rows fail on a caller error that validation can detect;
+Windows-only rows meet R2.3.
+
+#### Phase R3: optimize (after R1 holds)
+
+Goal: the queue is the fastest correct way to run a check (§1, point 6).
+
+| ID | Work | Proof |
+| --- | --- | --- |
+| TQ-07-R3.1 | **Snapshots into a local content store (E3).** Capture through a private index into a content-addressed store in the remote store's format from E4a. A snapshot becomes a manifest, and consecutive snapshots share their files. The stable-pass re-read replaces "source changed during snapshot". | Warm snapshot ≤ 5 s (101 s today); new bytes per snapshot of one commit ≤ 50 MB (3.2 GB today) |
+| TQ-07-R3.2 | **Local import cache (E2).** One `.godot` per engine, seeded into each attempt, instead of a 2.2 GB copy inside every snapshot. | Cold and warm import timed on DEVIL |
+| TQ-07-R3.3 | **One prepared workspace per request and host (E5).** Import once per request, not once per script (15–20 s per job on the remotes today). | Ten-check request ≤ the sum of its checks plus one warm setup |
+| TQ-07-R3.4 | **Remote slots (E6, E7).** `linux` goes from one to up to four headless slots, by canary. | E7 report |
+| TQ-07-R3.5 | **Ledger and queue (C1–C3)**, only if the measurement after R2 still shows rows waiting while a compatible slot is free (the entry check of Phase C). | Phase C proofs |
+| TQ-07-R3.6 | **Copy-on-write bulk on Windows.** Measure a Dev Drive (ReFS block cloning) in a VHDX on `F:` for snapshot and attempt clones; move only if it wins. | Clone time and bytes against NTFS copies |
+| TQ-07-R3.7 | Path-aware transfer (E4d) and single-stream collection (E10). | Their §6 proofs |
+
+**Exit gate R3.** One warm short check: p50 ≤ 60 s end to end, against about
+4–5 minutes today (snapshot 100 s, placement, import 15–20 s, check, collection
+5 s). Then the E gate of §6.

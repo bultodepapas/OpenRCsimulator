@@ -94,6 +94,20 @@ class PoolBatchTests(unittest.TestCase):
         # so this only absorbs slow fsync/antivirus stalls on loaded hosts.
         return run_batch(self.pool, self.config, self.manifest, self.state, timeout=15, poll_interval=0)
 
+    def test_a_job_lost_with_its_rebooted_host_ends_without_collection(self):
+        # TQ-07-R1.6: its evidence is gone, so a collection would block forever.
+        script = "res://tests/test_a.gd"
+        self.inputs([{"script": script}])
+        lost = {"state": "FINISHED", "outcome": "INFRA_FAILED", "cleanup": "CONFIRMED", "evidence": "INCOMPLETE",
+                "reason_code": "HOST_REBOOTED_FORGOTTEN", "error": "the host rebooted after accepting this job"}
+        original = self.pool.status
+        self.pool.status = lambda request_id: (original(request_id), lost)[1]
+        result = self.run_case()
+        self.assertEqual(result["jobs"][0]["phase"], "REJECTED")
+        self.assertEqual(self.pool.collect_calls, [])
+        self.assertIn("rebooted", result["jobs"][0]["first_error"])
+        self.assertNotEqual(result["result"], "PASSED")
+
     def test_each_collected_row_is_reclaimed_at_once_and_a_reclaim_error_changes_nothing(self):
         # TQ-07-G2: collect, then reclaim, in the same pass.
         a, b = "res://tests/test_a.gd", "res://tests/test_b.gd"

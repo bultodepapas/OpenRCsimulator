@@ -154,7 +154,7 @@ class References:
                 self.hold(payloads.get(job, {}).get("snapshot"), f"local attempt {attempt} is {state}")
             self.attempts.append({"attempt": attempt, "job": job, "state": state, "job_state": job_state.get(job),
                                   "preset": preset, "outcome": record.get("outcome"),
-                                  "claimed": attempt in claimed})
+                                  "finished": record.get("finished"), "claimed": attempt in claimed})
         for path in sorted((self.queue_root / "submissions").glob("*.json")):
             receipt = _read(path) or {}
             request_id = receipt.get("request_id")
@@ -225,9 +225,12 @@ def plan(queue_root: Path, pool_root: Path | None, min_age_hours: float, now: fl
     local_bulk = bulk_root(queue_root)  # read once per pass, not per attempt
     candidates, holds = [], []
 
-    def consider(kind, path: Path, reason: str | None):
+    def consider(kind, path: Path, reason: str | None, since: float | None = None):
         entry = {"kind": kind, "path": str(path)}
-        if reason is None and _age_hours(path, now) < min_age_hours:
+        # An attempt's copy is aged from when the attempt finished, not from when
+        # it was copied: a long run must not lose its copy the moment it fails.
+        age = (now - since) / 3600 if type(since) in (int, float) and since <= now else _age_hours(path, now)
+        if reason is None and age < min_age_hours:
             reason = f"younger than {min_age_hours:g} h"
         if sizes:
             entry["bytes"] = _size(path)
@@ -246,7 +249,7 @@ def plan(queue_root: Path, pool_root: Path | None, min_age_hours: float, now: fl
             reason = "attempt still holds a claim"
         elif attempt["outcome"] in (None, "UNKNOWN"):
             reason = "outcome is not final"
-        consider("attempt-source", source, reason)
+        consider("attempt-source", source, reason, attempt.get("finished"))
 
     def snapshot_dirs(parent: Path, kind: str):
         if not parent.is_dir():

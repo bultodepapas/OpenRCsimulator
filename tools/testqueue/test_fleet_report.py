@@ -46,6 +46,9 @@ class FleetReportTests(unittest.TestCase):
         self.request("live", supervisor={"state": "RUNNING"}, batch={"result": "INCOMPLETE", "jobs": []},
                      jobs=[{"script": "res://tests/test_b.gd", "platform": "windows", "host": "windows"}])
         self.request("old", supervisor={"state": "FINISHED"}, batch={"result": "FAILED", "jobs": []}, age_hours=24 * 30)
+        # TQ-07-D1 lets a job name a list of operating systems (TQ-07-R1.7, M7).
+        self.request("listed", supervisor={"state": "FINISHED"}, batch={"result": "PASSED", "jobs": []},
+                     jobs=[{"script": "res://tests/test_c.gd", "platform": ["linux", "darwin"]}])
         archive = self.root / "archives" / ("d" * 64 + ".tar")
         archive.parent.mkdir(parents=True)
         archive.write_bytes(b"x" * 2_000_000)
@@ -64,7 +67,8 @@ class FleetReportTests(unittest.TestCase):
         value = fleet_report.report(self.root, days=7, now=self.now)
         self.assertEqual(tree(self.root), before)  # read-only
         requests = value["requests"]
-        self.assertEqual(requests["total"], 5)  # "old" is outside the window
+        self.assertEqual(requests["total"], 6)  # "old" is outside the window
+        self.assertEqual(value["routing"]["platform"]["darwin+linux"], 1)
         self.assertEqual(requests["needs_person"], 3)  # operator, frozen and stale
         self.assertEqual(requests["in_flight"], 1)
         self.assertEqual(value["executed_attempts"], {"total": 2, "infra_failed": 1, "infra_share": 0.5,
@@ -74,7 +78,7 @@ class FleetReportTests(unittest.TestCase):
         self.assertEqual(value["transfers"]["linux"]["upload_mb_per_s"]["p50"], 0.0)  # 2 MB in 100 s, rounded
         self.assertEqual([item["job"] for item in value["reserving_receipts"]], ["c"])
         self.assertEqual(value["waiting_refusals"], {"linux:INSUFFICIENT_DISK": 1})
-        self.assertEqual(value["routing"]["pinning"], {"unpinned": 4, "pinned": 1})
+        self.assertEqual(value["routing"]["pinning"], {"unpinned": 5, "pinned": 1})
         self.assertIn("needs a person 3", fleet_report.text(value))
 
     def test_cli_refuses_to_write_under_the_pool_root(self):
