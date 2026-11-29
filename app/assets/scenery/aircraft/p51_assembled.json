@@ -148,8 +148,8 @@
 		},
 		"baker": {
 			"path": "res://../tools/scenery/bake_parked_aircraft.gd",
-			"sha256": "b22021d353a86cc7e6b3371ccd3ae155f7e2dd48aabf06579f9ffafbf6790821",
-			"pinned_sha256": "b22021d353a86cc7e6b3371ccd3ae155f7e2dd48aabf06579f9ffafbf6790821",
+			"sha256": "0de0f8a02fd30602871c0fbacb1ddef074461d28c2936d2258214ea81a940834",
+			"pinned_sha256": "0de0f8a02fd30602871c0fbacb1ddef074461d28c2936d2258214ea81a940834",
 			"matches_pin": true
 		},
 		"geometry_source": {

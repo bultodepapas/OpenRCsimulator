@@ -88,12 +88,12 @@
 		}
 	],
 	"source_triangles": 176364,
-	"triangles": 21178,
+	"triangles": 21066,
 	"lod_triangles": [
-		19362,
-		19228
+		19632,
+		19430
 	],
-	"surfaces": 39,
+	"surfaces": 40,
 	"ground_pitch_deg": -0.52,
 	"ground_wheel_level_error_m": 0.0,
 	"ground_support_wheels": 3,
@@ -118,8 +118,8 @@
 	"source_identity": {
 		"manifest": {
 			"path": "res://data/aircraft_models/jensen-das-ugly-stik-60.json",
-			"sha256": "912bee8177251ecf7ed58cb50ee05439d2806ca181c41f86b397b40555b40e55",
-			"pinned_sha256": "912bee8177251ecf7ed58cb50ee05439d2806ca181c41f86b397b40555b40e55",
+			"sha256": "70946d0e1f02eab493645a7dd31b124c10f2d890407bc2c36e446061fdabd51f",
+			"pinned_sha256": "70946d0e1f02eab493645a7dd31b124c10f2d890407bc2c36e446061fdabd51f",
 			"matches_pin": true
 		},
 		"builder": {
@@ -142,14 +142,14 @@
 		},
 		"airplane_snapshot_builder": {
 			"path": "res://render/airplane.gd",
-			"sha256": "b395edee0199f290accef2a1da93a4364ce418e8ff8ae90e1be43b89a68ae04d",
-			"pinned_sha256": "b395edee0199f290accef2a1da93a4364ce418e8ff8ae90e1be43b89a68ae04d",
+			"sha256": "3b5daad28aee7e745da9f300e18787db1c8619f843eb83e5ba2f0d0a1d7df9ad",
+			"pinned_sha256": "3b5daad28aee7e745da9f300e18787db1c8619f843eb83e5ba2f0d0a1d7df9ad",
 			"matches_pin": true
 		},
 		"baker": {
 			"path": "res://../tools/scenery/bake_parked_aircraft.gd",
-			"sha256": "b22021d353a86cc7e6b3371ccd3ae155f7e2dd48aabf06579f9ffafbf6790821",
-			"pinned_sha256": "b22021d353a86cc7e6b3371ccd3ae155f7e2dd48aabf06579f9ffafbf6790821",
+			"sha256": "0de0f8a02fd30602871c0fbacb1ddef074461d28c2936d2258214ea81a940834",
+			"pinned_sha256": "0de0f8a02fd30602871c0fbacb1ddef074461d28c2936d2258214ea81a940834",
 			"matches_pin": true
 		},
 		"geometry_source": {
