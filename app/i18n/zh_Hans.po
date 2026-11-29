@@ -12413,8 +12413,8 @@ msgstr "控制器类型：%s"
 msgid "Keyboard keys cannot be remapped yet."
 msgstr "键盘按键暂时无法重新绑定。"
 
-msgid "The keyboard uses the fixed layout shown in the picture. To edit a controller profile, select a gamepad or radio in the device list."
-msgstr "键盘使用图中所示的固定布局。要编辑控制器配置，请在设备列表中选择手柄或遥控器。"
+msgid "To edit a controller profile, select a gamepad or radio in the device list."
+msgstr "要编辑控制器配置，请在设备列表中选择手柄或遥控器。"
 
 msgid "Move a stick or press a button: it lights up here and on its action."
 msgstr "移动摇杆或按下按钮：它会在这里及对应操作处亮起。"
@@ -13997,3 +13997,186 @@ msgstr "天空"
 
 msgid "Ground"
 msgstr "地面"
+
+msgid "Camera advance"
+msgstr "摄像机前移距离"
+
+msgid "FPV camera position"
+msgstr "FPV 相机位置"
+
+msgid "Nose"
+msgstr "机头"
+
+msgid "FPV (tail)"
+msgstr "FPV（机尾）"
+
+msgid "FPV instruments"
+msgstr "FPV 仪表"
+
+msgid "Instrument screen"
+msgstr "仪表页面"
+
+msgid "Instrument units"
+msgstr "仪表单位"
+
+msgid "Cockpit glass"
+msgstr "座舱玻璃"
+
+msgid "Realistic"
+msgstr "真实"
+
+msgid "Cockpit"
+msgstr "座舱"
+
+msgid "FPV (cockpit)"
+msgstr "FPV（座舱）"
+
+msgid "INAV-style"
+msgstr "INAV 风格"
+
+msgid "ArduPilot-style"
+msgstr "ArduPilot 风格"
+
+msgid "Aviation"
+msgstr "航空"
+
+msgid "Gimbal mode"
+msgstr "云台模式"
+
+msgid "Gimbal sensitivity"
+msgstr "云台灵敏度"
+
+msgid "Invert gimbal axes"
+msgstr "反转云台轴"
+
+msgid "Controller gimbal input"
+msgstr "遥控器云台输入"
+
+msgid "Gimbal yaw axis"
+msgstr "云台偏航轴"
+
+msgid "Gimbal pitch axis"
+msgstr "云台俯仰轴"
+
+msgid "Fixed"
+msgstr "固定"
+
+msgid "Rate"
+msgstr "角速度"
+
+msgid "Edit instrument layout"
+msgstr "编辑仪表布局"
+
+msgid "Glass intensity"
+msgstr "玻璃效果强度"
+
+msgid "Mount lens"
+msgstr "安装座默认镜头"
+
+msgid "FPV horizontal FOV"
+msgstr "FPV 水平视场角"
+
+msgid "Layout preview · sample readings"
+msgstr "使用示例读数预览布局"
+
+msgid "Show element"
+msgstr "显示元素"
+
+msgid "Column"
+msgstr "列"
+
+msgid "Row"
+msgstr "行"
+
+msgid "Margin %"
+msgstr "边距 %"
+
+msgid "Text %"
+msgstr "文字 %"
+
+msgid "Reset screen"
+msgstr "重置当前屏幕"
+
+msgid "Apply layout"
+msgstr "应用布局"
+
+msgid "Source"
+msgstr "来源"
+
+msgid "Simulation time"
+msgstr "模拟时间"
+
+msgid "Local altitude"
+msgstr "本地高度"
+
+msgid "Height above ground"
+msgstr "离地高度"
+
+msgid "Equivalent airspeed"
+msgstr "当量空速"
+
+msgid "Pack voltage"
+msgstr "电池电压"
+
+msgid "Throttle command"
+msgstr "油门指令"
+
+msgid "Onboard view. Right-drag to look, Backspace to recenter."
+msgstr "机载视角。按住鼠标右键拖动以环顾四周，按退格键回中。"
+
+msgid "Pan left, right, up or down while held."
+msgstr "按住以向左、右、上或下转动视角。"
+
+msgid "Car and quad gimbal"
+msgstr "赛车和四旋翼云台"
+
+msgid "Use gimbal mode"
+msgstr "使用云台模式"
+
+msgid "Level · follow heading"
+msgstr "水平 · 跟随航向"
+
+msgid "Level · hold heading"
+msgstr "水平 · 锁定航向"
+
+msgid "Camera settings"
+msgstr "相机设置"
+
+msgid "%s exceeds grid"
+msgstr "%s 超出网格"
+
+msgid "%s overlaps %s"
+msgstr "%s 与 %s 重叠"
+
+msgid "Optical guides"
+msgstr "相机引导标记"
+
+msgid "Show the world horizon and the pilot or home position through the active lens."
+msgstr "在当前相机画面中显示地平线以及飞手或返航点的位置。"
+
+msgid "Gimbal angles"
+msgstr "云台角度"
+
+msgid "Rearmed"
+msgstr "已重新解锁"
+
+msgid "The replacement skin has no valid camera mount."
+msgstr "所选涂装没有有效的相机安装位。"
+
+msgid "Body heading"
+msgstr "机体航向"
+
+msgid "Ground track"
+msgstr "地面航迹角"
+
+msgid "Pack current"
+msgstr "电池组电流"
+
+msgid "Pack power"
+msgstr "电池组功率"
+
+msgid "Charge used"
+msgstr "已用电量"
+
+msgid "Instantaneous charge per distance"
+msgstr "单位距离瞬时耗电量"

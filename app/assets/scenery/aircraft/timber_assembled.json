@@ -118,8 +118,8 @@
 	"source_identity": {
 		"manifest": {
 			"path": "res://data/aircraft_models/turbo-lumber-evolution.json",
-			"sha256": "6b815eef6d54214b29d61b4338bf65168f1384f7beaa09074e1c5f517f120a40",
-			"pinned_sha256": "6b815eef6d54214b29d61b4338bf65168f1384f7beaa09074e1c5f517f120a40",
+			"sha256": "446d9d66373519a5a79e46fb1d799c3373ae7da1d5d0ddb9647cdfac2bfc46c8",
+			"pinned_sha256": "446d9d66373519a5a79e46fb1d799c3373ae7da1d5d0ddb9647cdfac2bfc46c8",
 			"matches_pin": true
 		},
 		"builder": {
@@ -130,8 +130,8 @@
 		},
 		"geometry_script": {
 			"path": "res://aircraft/timber_geometry.gd",
-			"sha256": "9779239e822912963fe18c70d09b3cc111e44ef4821be07db94fa51e18838b73",
-			"pinned_sha256": "9779239e822912963fe18c70d09b3cc111e44ef4821be07db94fa51e18838b73",
+			"sha256": "dea629373946a741fb18f938a70a16a47237805d56c0ce8a74fd5ca808d68cf8",
+			"pinned_sha256": "dea629373946a741fb18f938a70a16a47237805d56c0ce8a74fd5ca808d68cf8",
 			"matches_pin": true
 		},
 		"fleet_collector": {
@@ -142,20 +142,20 @@
 		},
 		"airplane_snapshot_builder": {
 			"path": "res://render/airplane.gd",
-			"sha256": "b395edee0199f290accef2a1da93a4364ce418e8ff8ae90e1be43b89a68ae04d",
-			"pinned_sha256": "b395edee0199f290accef2a1da93a4364ce418e8ff8ae90e1be43b89a68ae04d",
+			"sha256": "3b5daad28aee7e745da9f300e18787db1c8619f843eb83e5ba2f0d0a1d7df9ad",
+			"pinned_sha256": "3b5daad28aee7e745da9f300e18787db1c8619f843eb83e5ba2f0d0a1d7df9ad",
 			"matches_pin": true
 		},
 		"baker": {
 			"path": "res://../tools/scenery/bake_parked_aircraft.gd",
-			"sha256": "b22021d353a86cc7e6b3371ccd3ae155f7e2dd48aabf06579f9ffafbf6790821",
-			"pinned_sha256": "b22021d353a86cc7e6b3371ccd3ae155f7e2dd48aabf06579f9ffafbf6790821",
+			"sha256": "0de0f8a02fd30602871c0fbacb1ddef074461d28c2936d2258214ea81a940834",
+			"pinned_sha256": "0de0f8a02fd30602871c0fbacb1ddef074461d28c2936d2258214ea81a940834",
 			"matches_pin": true
 		},
 		"geometry_source": {
 			"path": "assets/aircraft/turbo-lumber-evolution/geometry.json",
-			"sha256": "ba392cfc37a3a8b8489c781bd15d35f96b68091a5a128ac3818f20723683af58",
-			"pinned_sha256": "ba392cfc37a3a8b8489c781bd15d35f96b68091a5a128ac3818f20723683af58",
+			"sha256": "869abdc54402d8e806a52d6a8099a19a0bc0cf08437a1351cd312235cf581e1e",
+			"pinned_sha256": "869abdc54402d8e806a52d6a8099a19a0bc0cf08437a1351cd312235cf581e1e",
 			"matches_pin": true
 		},
 		"asset": {

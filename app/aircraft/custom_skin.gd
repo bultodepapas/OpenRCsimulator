@@ -22,7 +22,12 @@ const EXTRA_LEGACY_PAINT_IDENTITY := "7140c5cd31758a880f955bb13016a300847aee448e
 # neutral six-view template projects from the paint-surface bounds, which are byte-identical before and after
 # (same-engine Linux and Windows), so the distributed kit still maps exactly. The previous reviewed live identity
 # was 2be252a5f0be9b31ef647a497b779537062e30f2f62b0dba4e003df8a5ea7d4c.
-const EXTRA_CURRENT_PAINT_IDENTITY := "5e268846aa447ce3cad7301f8e1d03edde622b9e105efac5a4346b3f4271ba2c"
+# The FPV dial mesh uses a solid vertex-colour material outside the projected paint surfaces.
+const EXTRA_CURRENT_PAINT_IDENTITY := "38302b51fa89f10c78357886cada2a23607df9e347cbeb9dff26969dd6800dc3"
+# The Mustang frame and fittings are unpainted. The fixed-wing lacquer changes shading on
+# the original mesh, preserving its projected paint coordinates and material assignment.
+const P51_LEGACY_PAINT_IDENTITY := "8919ba9af951f0028d0ae124f701384775f16450cacda37e14316696e587c696"
+const P51_CURRENT_PAINT_IDENTITY := "5953591feae156abb1ecae50b5ea98880a332447b5d4b2d2b99b7d492b55e819"
 const ROOT := "user://skins/"
 const ARCHIVE_LIMIT := 32 * 1024 * 1024
 const MANIFEST_LIMIT := 64 * 1024
@@ -313,6 +318,8 @@ static func _compatible_paint_template(visual_family: String, template_identity:
 		return template_identity == STIK_LEGACY_PAINT_IDENTITY and actual_identity == STIK_CURRENT_PAINT_IDENTITY
 	if visual_family == "gp-extra-300s-60":
 		return template_identity == EXTRA_LEGACY_PAINT_IDENTITY and actual_identity == EXTRA_CURRENT_PAINT_IDENTITY
+	if visual_family == "p51d-mustang-120":
+		return template_identity == P51_LEGACY_PAINT_IDENTITY and actual_identity == P51_CURRENT_PAINT_IDENTITY
 	return false
 
 

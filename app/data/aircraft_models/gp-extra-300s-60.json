@@ -130,6 +130,12 @@
   ],
   "dependencies": [
     {
+      "path": "res://aircraft/cockpit_fittings.gd",
+      "sha256": "338f65c0f6c4fc01bad77d62d050df05079896f1514637d670214cbbeb5407c2",
+      "hash_mode": "lf_text",
+      "role": "script_dependency"
+    },
+    {
       "path": "res://aircraft/extra_300s_appearance.gd",
       "sha256": "f22a6499d9537d3718bd638dc154644d5ce65963787a44e68084f3b9d9acead2",
       "hash_mode": "lf_text",
@@ -149,7 +155,7 @@
     },
     {
       "path": "res://aircraft/extra_300s_model.gd",
-      "sha256": "02ad1ffe65c59157a1b91cdeb8a32f96d9fedeba1faeea8479893a95383384af",
+      "sha256": "d83ab24c36aa028e687f4faf3d3529277d69ac1f825d40ab6ebdf462281dcdf4",
       "hash_mode": "lf_text",
       "role": "builder"
     }

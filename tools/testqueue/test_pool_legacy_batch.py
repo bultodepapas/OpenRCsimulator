@@ -89,8 +89,8 @@ class LegacyBatchTests(unittest.TestCase):
             return result
         self.fail(f"unexpected RPC: {operation}")
 
-    def run_batch(self):
-        return run_batch(self.pool, self.config, self.manifest, self.state_path, timeout=0.2, poll_interval=0.01)
+    def run_batch(self, timeout=5.0):
+        return run_batch(self.pool, self.config, self.manifest, self.state_path, timeout=timeout, poll_interval=0.01)
 
     def test_legacy_terminal_and_collection_phases_reobserve_and_preserve_failure(self):
         for phase in ("DONE", "COLLECTING", "COLLECTION_BLOCKED"):
@@ -108,7 +108,7 @@ class LegacyBatchTests(unittest.TestCase):
                 with patch("tools.testqueue.pool.rpc", side_effect=self.rpc), \
                      patch.object(self.pool, "submit") as submit, \
                      patch.object(self.pool, "collect", wraps=self.pool.collect) as collect:
-                    first = self.run_batch()
+                    first = self.run_batch(timeout=0.2)
                     current = first["jobs"][0]
                     self.assertEqual(first["result"], "INCOMPLETE")
                     self.assertEqual(current["request_id"], self.identifier)
@@ -155,7 +155,7 @@ class LegacyBatchTests(unittest.TestCase):
         self.write_receipt("liveid", legacy=False)
         original = self.write_batch([missing, live], result="INCOMPLETE")
         with patch("tools.testqueue.pool.rpc", side_effect=self.rpc), patch.object(self.pool, "submit") as submit:
-            result = self.run_batch()
+            result = self.run_batch(timeout=0.2)
         submit.assert_not_called()
         self.assertEqual(result["result"], "INCOMPLETE")
         self.assertEqual(result["jobs"][0]["phase"], "BLOCKED")

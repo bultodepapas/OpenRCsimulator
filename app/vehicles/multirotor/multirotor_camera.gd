@@ -7,7 +7,10 @@ extends RefCounted
 
 const Frames = preload("res://render/frames.gd")
 const CameraMath = preload("res://render/camera/camera_math.gd")
+const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const FpvOptics := preload("res://render/camera/fpv_optics.gd")
+const MountControls := preload("res://render/camera/fpv_mount_controls.gd")
+const Reconstruction := preload("res://render/reconstruction.gd")
 
 const VIEWS := ["fpv", "chase", "pilot"]
 const TILT_MIN_DEG := 0.0
@@ -43,12 +46,17 @@ const SHAKE_MAX_RAD := 0.035
 const SHAKE_DECAY_PER_S := 12.0
 
 var camera: Camera3D
+## Virtual manual joints follow the installed camera's configured uptilt.
+var fpv := MountControls.new(Vector2(12, 8), true)
 ## DR-19d impact shake: current peak angle (rad) and its phase clock (s).
 var _shake := 0.0
 var _shake_time := 0.0
 var view := 0
 var tilt_deg := 40.0
 var hfov_deg := 120.0
+var _authored_hfov := 120.0
+var _preferred_hfov := 0
+var _drawn_hfov := 0.0
 ## The original scalar pose remains selectable for parity checks on the same flight.
 var use_engine_transform := true
 var pilot_eye := Vector3.ZERO
@@ -119,9 +127,19 @@ static func horizon_line(attitude: PackedFloat64Array, tilt_rad: float, vfov_rad
 	var gx := d1
 	var gy := -s * d0 - c * d2
 	var gz := c * d0 - s * d2
+	return _horizon(gx, gy, gz, vfov_rad, aspect)
+
+
+## World down resolved in the drawn lens' right, up and forward axes. This
+## includes the mount tilt, both achieved joints and the final impact shake.
+static func optical_horizon(lens: Basis, vfov_rad: float, aspect: float) -> Dictionary:
+	return _horizon(-lens.x.y, -lens.y.y, lens.z.y, vfov_rad, aspect)
+
+
+static func _horizon(gx: float, gy: float, gz: float, vfov_rad: float, aspect: float) -> Dictionary:
 	var length := sqrt(gx * gx + gy * gy)
 	var t := tan(0.5 * vfov_rad)
-	if length < 1.0e-6 or not is_finite(t) or t <= 0.0:
+	if not is_finite(length) or length < 1.0e-6 or not is_finite(gz) or not is_finite(t) or t <= 0.0:
 		return {valid = false, point = Vector2.ZERO, angle = 0.0, visible = false}
 	var k := -gz / (t * length * length)
 	var point := Vector2(gx * k, gy * k)
@@ -159,6 +177,7 @@ func view_name() -> String:
 
 func cycle_view() -> void:
 	view = (view + 1) % VIEWS.size()
+	fpv.set_onboard(view_name() == "fpv")
 	_snap = true
 
 
@@ -170,6 +189,17 @@ func adjust_tilt(steps: int) -> bool:
 	return changed
 
 
+func install_onboard_hfov(authored: float, preferred: int) -> void:
+	_authored_hfov = authored
+	_preferred_hfov = preferred
+	hfov_deg = CameraSettings.onboard_hfov(preferred, authored, HFOV_MIN_DEG, HFOV_MAX_DEG)
+
+
+func set_onboard_hfov(preferred: int) -> void:
+	if preferred != _preferred_hfov:
+		install_onboard_hfov(_authored_hfov, preferred)
+
+
 func adjust_fov(steps: int) -> bool:
 	var next := clampf(hfov_deg + HFOV_STEP_DEG * steps, HFOV_MIN_DEG, HFOV_MAX_DEG)
 	var changed := next != hfov_deg
@@ -179,6 +209,7 @@ func adjust_fov(steps: int) -> bool:
 
 ## The next update() places the view without carrying any history (pad reset, view change, first frame).
 func snap() -> void:
+	fpv.reset()
 	_snap = true
 	_shake = 0.0
 
@@ -199,18 +230,31 @@ func shake(strength: float) -> void:
 	_shake = maxf(_shake, clampf(strength, 0.0, 1.0) * SHAKE_MAX_RAD)
 
 
-func update(pose: PackedFloat64Array, mount_frd: PackedFloat64Array, delta: float, ground: Callable) -> void:
+func update(pose: PackedFloat64Array, mount_frd: PackedFloat64Array, delta: float, ground: Callable,
+		fraction := 1.0) -> void:
 	if camera == null:
 		return
 	var position := PackedFloat64Array([pose[0], pose[1], pose[2]])
 	var attitude := pose.slice(6, 10)
+	var onboard := view_name() == "fpv"
+	fpv.set_onboard(onboard)
 	var target := Frames.ned_to_render([pose[0], pose[1], pose[2]])
 	match VIEWS[view]:
 		"fpv":
-			var pose_at_lens := FpvOptics.from_ned(position, attitude, mount_frd, deg_to_rad(tilt_deg)) \
-				if use_engine_transform else fpv_transform(position, attitude, mount_frd, deg_to_rad(tilt_deg))
+			var pose_at_lens: Transform3D
+			var angles := fpv.orientation(fraction) if fpv.joints != null else Basis.IDENTITY
+			var scalar := fpv.optics_backend == MountControls.Evaluator.REFERENCE \
+				or (not use_engine_transform and fpv.optics_backend == MountControls.Evaluator.ENGINE)
+			if scalar:
+				pose_at_lens = fpv_transform(position, attitude, mount_frd, deg_to_rad(tilt_deg))
+				if fpv.joints != null:
+					pose_at_lens.basis *= angles
+			else:
+				pose_at_lens = FpvOptics.from_ned(position, attitude, mount_frd, deg_to_rad(tilt_deg), fpv, angles)
 			if not FpvOptics.is_valid_frame(pose_at_lens):
 				return
+			if scalar:
+				fpv.note_reference_pose()
 			camera.global_transform = pose_at_lens
 			camera.fov = vertical_fov_deg(hfov_deg, aspect())
 		"chase":
@@ -243,6 +287,12 @@ func update(pose: PackedFloat64Array, mount_frd: PackedFloat64Array, delta: floa
 		_shake *= exp(-SHAKE_DECAY_PER_S * maxf(delta, 0.0))
 	else:
 		_shake = 0.0
+	var fov_cut := onboard and _drawn_hfov > 0.0 and _drawn_hfov != hfov_deg
+	_drawn_hfov = hfov_deg if onboard else 0.0
+	if fpv.cut_pending or fov_cut:
+		var reason := "quad_fpv_fov_changed" if fov_cut else "quad_fpv_mount_mode"
+		Reconstruction.request_history_reset(camera.get_viewport(), reason, null, true)
+		fpv.cut_pending = false
 
 
 ## Chase eye and aim point for a CG at `target` (render) and a heading (rad, render yaw of the nose): the eye sits

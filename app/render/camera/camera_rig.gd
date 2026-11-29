@@ -9,11 +9,14 @@
 extends RefCounted
 
 signal fpv_look_active_changed(active: bool)
+signal listener_relocated
 
 const Spec := preload("res://spec.gd")
 const PilotCamera := preload("res://render/pilot_camera.gd")
 const CameraMath := preload("res://render/camera/camera_math.gd")
+const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const FpvOptics := preload("res://render/camera/fpv_optics.gd")
+const FpvNativeOptics := preload("res://render/camera/fpv_native_optics.gd")
 const FpvGimbal := preload("res://render/camera/fpv_gimbal.gd")
 const ChaseView := preload("res://render/camera/chase_view.gd")
 const OrbitView := preload("res://render/camera/orbit_view.gd")
@@ -66,10 +69,19 @@ var fixed_pilot_eye := false:
 		if value and view != "pilot":
 			set_view("pilot")
 var _fpv_mount := Transform3D.IDENTITY
+var _fpv_authored_hfov := 0.0
+var _fpv_preferred_hfov := 0
 var _fpv_hfov_deg := 0.0 # Zero until a mount is admitted.
 var _fpv_near_m := 0.0
 var _fpv_gimbal: FpvGimbal
+var _fpv_control_mode := "manual"
+var _fpv_axis_mode := "angle"
+var _fpv_axis_gain := Vector2.ONE
+var _fpv_controls_configured := false
 var use_engine_transform := true
+var _native_optics_requested := false
+var _allow_macos_optics := false
+var _native_optics: FpvNativeOptics
 var _fpv_backend := "pending"
 var _fpv_look_active := false
 var auto_zoom := true
@@ -109,6 +121,7 @@ var _orbit_entry_eye := Vector3.INF
 var _placed := false # the camera has been placed by a view at least once (orbit can start from it)
 var _history_chase_zoom := NAN
 var pending_history_reset := ""
+var _pending_listener_cut := false
 
 
 func _init(rig_camera: Camera3D, span: float) -> void:
@@ -136,8 +149,12 @@ func available_views() -> Array:
 
 ## Lens relative to the visual model datum. Its basis must be a proper rotation.
 ## A refused replacement preserves the admitted lens, optics and current view.
-func set_fpv_mount(mount: Transform3D, hfov_deg: float, near_m: float, look_limits_deg := Vector2.ZERO) -> bool:
-	if not FpvGimbal.valid_limits(look_limits_deg):
+func set_fpv_mount(mount: Transform3D, hfov_deg: float, near_m: float, look_limits_deg := Vector2.ZERO,
+		negative_travel_deg: Variant = null, slew_deg_s := FpvGimbal.DEFAULT_SLEW) -> bool:
+	if negative_travel_deg != null and not negative_travel_deg is Vector2:
+		return false
+	var negative: Vector2 = look_limits_deg if negative_travel_deg == null else negative_travel_deg
+	if not FpvGimbal.valid_servos(look_limits_deg, negative, slew_deg_s):
 		return false
 	if not FpvOptics.is_valid_frame(mount) or not (mount.basis.transposed() * mount.basis).is_equal_approx(Basis.IDENTITY):
 		return false
@@ -146,21 +163,52 @@ func set_fpv_mount(mount: Transform3D, hfov_deg: float, near_m: float, look_limi
 	if not is_finite(projection_hfov) or projection_hfov <= 0.0 or projection_hfov >= 180.0 \
 			or not is_instance_valid(camera) or not is_finite(projection_near) or projection_near <= 0.0 or projection_near >= camera.far:
 		return false
-	var previous_limits := _fpv_gimbal.limits_deg if _fpv_gimbal != null else Vector2.ZERO
-	var new_mount := mount != _fpv_mount or look_limits_deg != previous_limits
-	if view == "fpv" and (new_mount or hfov_deg != _fpv_hfov_deg or near_m != _fpv_near_m):
-		queue_history_reset("camera_fpv_mount_changed")
+	var movable := look_limits_deg != Vector2.ZERO or negative != Vector2.ZERO
+	var new_mount := mount != _fpv_mount or movable != (_fpv_gimbal != null)
+	if movable and _fpv_gimbal != null:
+		new_mount = new_mount or look_limits_deg != _fpv_gimbal.limits_deg \
+			or negative != _fpv_gimbal.negative_travel_deg or slew_deg_s != _fpv_gimbal.slew_deg_s
+	var effective_hfov := CameraSettings.onboard_hfov(_fpv_preferred_hfov, hfov_deg)
+	if view == "fpv" and (new_mount or effective_hfov != _fpv_hfov_deg or near_m != _fpv_near_m):
+		queue_history_reset("camera_fpv_mount_changed", _fpv_mount.origin != mount.origin)
 	if new_mount:
-		_fpv_gimbal = FpvGimbal.new(look_limits_deg) if look_limits_deg != Vector2.ZERO else null
+		_fpv_gimbal = FpvGimbal.new(look_limits_deg, negative, slew_deg_s) if movable else null
 	_fpv_mount = mount
-	_fpv_hfov_deg = hfov_deg
+	_fpv_authored_hfov = hfov_deg
+	_fpv_hfov_deg = effective_hfov
 	_fpv_near_m = near_m
 	_sync_fpv_look()
 	return true
 
 
+func set_fpv_hfov_preference(value: int) -> void:
+	_fpv_preferred_hfov = value
+	if _fpv_authored_hfov <= 0.0:
+		return
+	var effective := CameraSettings.onboard_hfov(value, _fpv_authored_hfov)
+	if view == "fpv" and effective != _fpv_hfov_deg:
+		queue_history_reset("camera_fpv_fov_changed")
+	_fpv_hfov_deg = effective
+
+
+## Backend selection is independent of the aircraft physics session. A native request loads
+## the receipt-checked extension on the first active FPV composition or manual joint step.
+func set_fpv_optics_backend(id: String, experimental_macos := false) -> bool:
+	if id not in ["godot_transform_ops", "gdscript_reference", "native_gdextension"]:
+		return false
+	var wants_native := id == "native_gdextension"
+	if wants_native != _native_optics_requested or experimental_macos != _allow_macos_optics:
+		_native_optics = null
+	_native_optics_requested = wants_native
+	_allow_macos_optics = experimental_macos
+	use_engine_transform = id == "godot_transform_ops"
+	_fpv_backend = "pending"
+	return true
+
+
 func clear_fpv_mount() -> void:
 	_fpv_gimbal = null
+	_fpv_authored_hfov = 0.0
 	_fpv_hfov_deg = 0.0
 	if view == "fpv":
 		set_view("pilot")
@@ -182,7 +230,7 @@ func set_view(id: String) -> bool:
 	_fpv_backend = "pending"
 	_sync_fpv_look()
 	_history_chase_zoom = NAN
-	queue_history_reset("camera_view_changed")
+	queue_history_reset("camera_view_changed", true)
 	_screen_up = Vector3.ZERO
 	if id == "chase":
 		chase.reset()
@@ -255,7 +303,7 @@ func zoom(steps: float) -> void:
 func reset_view() -> void:
 	match view:
 		"fpv":
-			if _fpv_gimbal != null:
+			if can_drag_fpv():
 				_fpv_gimbal.recenter()
 		"pilot":
 			if pilot_zoom != default_pilot_zoom:
@@ -287,7 +335,54 @@ static func release_cursor_if_up() -> void:
 
 
 func can_drag_fpv() -> bool:
-	return view == "fpv" and _fpv_gimbal != null and is_nan(look.x)
+	return view == "fpv" and _fpv_gimbal != null and _fpv_control_mode == "manual" and is_nan(look.x)
+
+
+## The mount owner restores its chosen controls when admitting an installation.
+## A rigid installation always remains fixed.
+func set_fpv_gimbal_controls(mode: String, axis_mode: String, sensitivity := 1.0,
+		invert_yaw := false, invert_pitch := false) -> bool:
+	if mode not in ["fixed", "manual"] or axis_mode not in ["angle", "rate"] \
+			or not is_finite(sensitivity) or sensitivity < 0.1 or sensitivity > 4.0:
+		return false
+	var gain := Vector2(-sensitivity if invert_yaw else sensitivity, -sensitivity if invert_pitch else sensitivity)
+	if mode != _fpv_control_mode:
+		if _fpv_gimbal != null:
+			_fpv_gimbal.reset()
+			if view == "fpv":
+				queue_history_reset("camera_fpv_mode_changed")
+	elif axis_mode != _fpv_axis_mode or gain != _fpv_axis_gain:
+		hold_fpv_gimbal()
+	_fpv_control_mode = mode
+	_fpv_axis_mode = axis_mode
+	_fpv_axis_gain = gain
+	_fpv_controls_configured = true
+	_sync_fpv_look()
+	return true
+
+
+## A flight input owner supplies only explicitly bound camera controls, with
+## positive axes pointing right and up. A device identity owns both axes.
+func submit_fpv_axes(axes: Vector2, source: String, axis_mode_override := "", mask := Vector2i.ONE) -> bool:
+	if not can_drag_fpv() or source.is_empty() or source in ["mouse", "recenter"] \
+			or not axes.is_finite() or axes.abs().x > 1.0 or axes.abs().y > 1.0:
+		return false
+	var mode := _fpv_axis_mode if axis_mode_override.is_empty() else axis_mode_override
+	if mode not in ["angle", "rate"]:
+		return false
+	return _fpv_gimbal.submit_axes((axes * _fpv_axis_gain).clamp(-Vector2.ONE, Vector2.ONE), source, mode == "rate", mask)
+
+
+func release_fpv_axes(source: String) -> void:
+	if _fpv_gimbal != null and not source.is_empty() and _fpv_gimbal.source == source:
+		hold_fpv_gimbal()
+
+
+func fpv_gimbal_status() -> Dictionary:
+	var state := _fpv_gimbal.status() if _fpv_gimbal != null else {}
+	state.mode = _fpv_control_mode if _fpv_gimbal != null else "fixed"
+	state.axis_mode = _fpv_axis_mode
+	return state
 
 
 func _sync_fpv_look() -> void:
@@ -304,9 +399,18 @@ func seal_fpv_input_after(accepted_tick: int) -> void:
 		_fpv_gimbal.seal_input_after(accepted_tick)
 
 
+## Optical composition and joint integration share the same receipt-checked instance.
+## Called only by a selected native FPV render or an active manual FPV tick.
+func _native_fpv() -> FpvNativeOptics:
+	if _native_optics == null:
+		_native_optics = FpvNativeOptics.new()
+		_native_optics.select_native(_allow_macos_optics)
+	return _native_optics
+
+
 func accept_fpv_tick(tick: int, time_s: float, step_s: float) -> void:
 	if can_drag_fpv():
-		_fpv_gimbal.accept(tick, time_s, step_s)
+		_fpv_gimbal.accept(tick, time_s, step_s, _native_fpv() if _native_optics_requested else null)
 
 
 func hold_fpv_gimbal() -> void:
@@ -320,8 +424,10 @@ func drag(relative: Vector2) -> void:
 	if view == "orbit":
 		orbit.rotate(relative)
 	elif can_drag_fpv():
-		var pixels := Vector2(relative.x, relative.y if orbit.invert_y else -relative.y)
-		_fpv_gimbal.aim_by(pixels * OrbitView.DEGREES_PER_PIXEL * orbit.sensitivity)
+		var pixels := Vector2(relative.x, -relative.y)
+		var gain := _fpv_axis_gain if _fpv_controls_configured else Vector2(
+			orbit.sensitivity, -orbit.sensitivity if orbit.invert_y else orbit.sensitivity)
+		_fpv_gimbal.aim_by(pixels * OrbitView.DEGREES_PER_PIXEL * gain)
 
 
 ## A restarted flight: views with memory start settled again.
@@ -371,12 +477,19 @@ func update(target: Vector3, airplane: Transform3D, body: Basis, dt: float, paus
 		"fpv":
 			if not FpvOptics.is_valid_frame(airplane):
 				return
-			var optical := FpvOptics.compose(airplane, _fpv_mount) if use_engine_transform \
-				else FpvOptics.compose_reference(airplane, _fpv_mount)
-			if _fpv_gimbal != null:
-				optical.basis *= _fpv_gimbal.orientation(1.0 if paused else fpv_fraction)
+			var joints := _fpv_gimbal.orientation(1.0 if paused else fpv_fraction) if _fpv_look_active else Basis.IDENTITY
+			var optical: Transform3D
+			if _native_optics_requested:
+				optical = _native_fpv().compose(airplane, _fpv_mount, joints)
+				if not optical.is_finite():
+					return
+				_fpv_backend = _native_optics.actual_backend()
+			else:
+				optical = FpvOptics.compose(airplane, _fpv_mount) if use_engine_transform else FpvOptics.compose_reference(airplane, _fpv_mount)
+				if _fpv_look_active:
+					optical.basis *= joints
+				_fpv_backend = "godot_transform_ops" if use_engine_transform else "gdscript_reference"
 			camera.transform = optical
-			_fpv_backend = "godot_transform_ops" if use_engine_transform else "gdscript_reference"
 			var extent := camera.get_viewport().get_visible_rect().size
 			if extent.x > 0.0 and extent.y > 0.0:
 				var fov := _fpv_hfov_deg if camera.keep_aspect == Camera3D.KEEP_WIDTH else CameraMath.vertical_fov(_fpv_hfov_deg, extent.aspect())
@@ -419,20 +532,25 @@ func update(target: Vector3, airplane: Transform3D, body: Basis, dt: float, paus
 		commit_history_reset()
 
 
-func queue_history_reset(reason: String) -> void:
+func queue_history_reset(reason: String, moves_listener := false) -> void:
 	if is_instance_valid(camera) and camera.is_inside_tree():
 		# The view or flight state changes here; the camera itself changes in
 		# update(). A startup stage may draw between those two events.
 		pending_history_reset = reason
+		_pending_listener_cut = _pending_listener_cut or moves_listener
 
 
 func commit_history_reset() -> void:
 	if pending_history_reset.is_empty():
 		return
 	var reason := pending_history_reset
+	var moves_listener := _pending_listener_cut
 	pending_history_reset = ""
+	_pending_listener_cut = false
 	if is_instance_valid(camera) and camera.is_inside_tree() and not camera.is_queued_for_deletion():
 		_submit_history_reset(camera.get_viewport(), reason)
+		if moves_listener and camera.is_current() and camera.get_viewport().get_audio_listener_3d() == null:
+			listener_relocated.emit()
 
 
 func _submit_history_reset(viewport: Viewport, reason: String) -> void:
@@ -489,6 +607,12 @@ func evidence() -> Dictionary:
 		orbit = [orbit.azimuth_deg, orbit.elevation_deg, orbit.distance] }
 	if view == "fpv" and is_nan(look.x):
 		state.fpv_optics_backend = _fpv_backend
+		if _fpv_gimbal != null:
+			var count := _fpv_gimbal.reference_steps
+			state.fpv_joints = _native_optics.joint_evidence() if _native_optics != null else {
+				backend = "gdscript_reference" if count > 0 else "pending", native_calls = 0, reference_calls = count}
+		if _native_optics != null:
+			state.fpv_native = _native_optics.evidence()
 	return state
 
 

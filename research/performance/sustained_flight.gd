@@ -79,6 +79,9 @@ class FocusReadiness extends Node:
 
 var scene: Node
 var adapter: RefCounted
+var input_reader: Callable
+var fpv_case: RefCounted
+var route_name := ROUTE
 var observer: Observer
 var contact_observer: RefCounted
 var frame_path := ""
@@ -170,6 +173,18 @@ func _run() -> void:
 	render_override = parsed.render_override
 	hide_shaders = parsed.hide_shaders
 	shader_params = parsed.shader_params
+	if not parsed.fpv.is_empty():
+		var script_path: String = get_script().resource_path.get_base_dir().path_join("sustained_fpv.gd")
+		var fixture: Script = load(script_path)
+		if fixture == null:
+			_fail_start("cannot load sustained_fpv.gd")
+			return
+		fpv_case = fixture.new()
+		var reason: String = fpv_case.configure(parsed.fpv, receipt_path)
+		if not reason.is_empty():
+			_fail_start(reason)
+			return
+		route_name = "benchmark-fpv-" + str(fpv_case.role)
 	if Engine.physics_ticks_per_second != PHYSICS_HZ or Engine.time_scale != 1.0:
 		_fail_start("requires the normal 240 Hz and time_scale=1")
 		return
@@ -209,7 +224,7 @@ func _run() -> void:
 			return
 	source_digest = _source_digest(source_hashes)
 	var scene_args: PackedStringArray = parsed.scene_args
-	scene_args.append("--case=" + ROUTE + "-" + source_digest)
+	scene_args.append("--case=" + route_name + "-" + source_digest)
 	TranslationServer.set_locale("en")
 	var msaa: int = Viewport.MSAA_4X
 	if render_override is Dictionary and render_override.has("msaa_3d"): msaa = int(render_override.msaa_3d)
@@ -229,8 +244,10 @@ func _run() -> void:
 	if backend_proof_enabled:
 		scene.trim_throttle = 0.5 # Match Home's selected operating point in the new v2 route.
 	scene.frametimes_auto_quit = false
-	scene.frametimes_route = ROUTE
+	scene.frametimes_route = route_name
 	scene.accident_archive_path = receipt_path + ".accident.json"
+	if fpv_case != null:
+		scene.camera_preferences = fpv_case.preferences()
 	scene.set_user_args(scene_args)
 	# Starts before Main configures FrameSamples; the adapter and observers are
 	# bound synchronously before the first automatic physics callback.
@@ -241,6 +258,11 @@ func _run() -> void:
 		_fail_start("Main did not finish a valid frame-collecting flight at tick zero: " + str(scene.startup_error))
 		return
 	var session: Node = scene.session
+	if fpv_case != null:
+		fpv_case.observe_surface("at_start")
+	if fpv_case != null and (not session.automatic_native_macos or session.experimental_native_macos):
+		_fail_start("FPV performance requires the automatic stock production physics route")
+		return
 	contact_observer = FixedWingContactObserver.new()
 	contact_observer.session = session
 	# This route selects no device; keep even a later accidental profile access
@@ -277,7 +299,12 @@ func _run() -> void:
 		_fail_start("input adapter refused launch: " + adapter.failure)
 		return
 	adapter.failed.connect(_on_input_failure)
-	session.read_raw = adapter.read_raw
+	input_reader = adapter.read_raw
+	if fpv_case != null:
+		fpv_case.pilot = adapter
+		fpv_case.failed.connect(func(reason: String) -> void: _mark_failure("fpv", reason))
+		input_reader = fpv_case.read_raw
+	session.read_raw = input_reader
 	# Prevent desktop shortcuts from changing the route, while retaining normal
 	# session input processing and the production keyboard sample callback.
 	_disable_live_events(scene)
@@ -380,7 +407,7 @@ func _run() -> void:
 			_fail_start("native window lost focus or visibility during flight startup")
 			return
 		focus_readiness.free()
-	print("SUSTAINED_FLIGHT_READY capture_id=", capture_id, " route=", ROUTE,
+	print("SUSTAINED_FLIGHT_READY capture_id=", capture_id, " route=", route_name,
 		" start=", initial_state.slice(0, 3), " seed=", SEED)
 
 
@@ -400,6 +427,7 @@ func _options(arguments: PackedStringArray) -> Dictionary:
 	var override := {}
 	var hide := PackedStringArray()
 	var params: Array[Dictionary] = []
+	var fpv := {}
 	for arg: String in arguments:
 		if not arg.begins_with("--"): return {ok = false, reason = "unexpected positional argument"}
 		var pair := arg.trim_prefix("--").split("=", true, 1)
@@ -412,6 +440,8 @@ func _options(arguments: PackedStringArray) -> Dictionary:
 			if value != str(FORCED_OPTIONS[key]): return {ok = false, reason = "conflicting workload option --" + key}
 			continue
 		match key:
+			"sustained-fpv", "sustained-fpv-optics", "sustained-fpv-tape", "sustained-fpv-sha256":
+				fpv[key.trim_prefix("sustained-")] = value
 			"sustained-backend":
 				if value not in ["gdscript_reference", "native"]:
 					return {ok = false, reason = "sustained backend must be gdscript_reference or native"}
@@ -476,19 +506,30 @@ func _options(arguments: PackedStringArray) -> Dictionary:
 					return {ok = false, reason = "--sustained-msaa requires an integer 0..3"}
 				override.msaa_3d = value.to_int()
 			_: forwarded.append(arg)
-	if not _safe_output_paths(path, receipt):
+	if not _safe_output_paths(path, receipt, fpv.get("fpv") == "record"):
 		return {ok = false, reason = "new, distinct output paths outside the application tree and link-free existing directories are required"}
 	if not is_finite(duration) or duration <= 0.0 or duration > 1800.0 \
 			or not is_finite(warmup) or warmup < 0.0 or warmup > 300.0:
 		return {ok = false, reason = "duration must be (0,1800] and warmup [0,300] seconds"}
 	if not use_observation and (use_hash or requested_ticks > 0):
 		return {ok = false, reason = "observer-off control cannot request hashes or diagnostic tick stopping"}
-	if proof_enabled and (not use_hash or not use_observation or not mac_opt_in \
+	if proof_enabled and (not use_hash or not use_observation or (not mac_opt_in and fpv.is_empty()) \
 			or OS.get_name() != "macOS" or Engine.get_architecture_name() != "arm64" \
 			or OS.has_feature("template_release")):
 		return {ok = false, reason = "backend proof requires source Mac ARM64, explicit opt-in, hashing and observation"}
 	if proof_enabled and backend != "gdscript_reference" and seen.has("physics-backend"):
 		return {ok = false, reason = "conflicting workload option --physics-backend"}
+	if not fpv.is_empty():
+		if not proof_enabled or backend != "native" or not seen.has("frame-diagnostics") or requested_ticks > 0 \
+				or not hide.is_empty() or not params.is_empty():
+			return {ok = false, reason = "FPV requires verified native physics, --frame-diagnostics and normal timed rendering"}
+		for key: String in ["experimental-native-macos", "view", "fpv-optics", "experimental-fpv-macos", "fpv-mount", "fpv-osd", "fpv-screen", "fpv-units", "fpv-glass"]:
+			if seen.has(key): return {ok = false, reason = "the FPV fixture owns --" + key}
+		forwarded.append("--fpv-mount=front")
+		forwarded.append("--fpv-optics=" + str(fpv.get("fpv-optics", "gdscript_reference")))
+		forwarded.append("--experimental-fpv-macos=true")
+		if seen.has("autozoom"): return {ok = false, reason = "the FPV fixture owns --autozoom"}
+		forwarded.append("--autozoom=0")
 	for key: String in FORCED_OPTIONS:
 		forwarded.append("--%s=%s" % [key, backend if key == "physics-backend" and proof_enabled else FORCED_OPTIONS[key]])
 	forwarded.append("--frametimes=" + path)
@@ -499,17 +540,19 @@ func _options(arguments: PackedStringArray) -> Dictionary:
 		diagnostic_ticks = requested_ticks, hashes_enabled = use_hash, observation_enabled = use_observation,
 		backend_proof_enabled = proof_enabled, requested_backend = backend, requested_macos_opt_in = mac_opt_in,
 		render_override = override if not override.is_empty() else null, hide_shaders = hide,
-		shader_params = params}
+		shader_params = params, fpv = fpv}
 
 
 ## No output may enter the visible source inventory or alias a source through a
 ## directory link. Refuse link-bearing roots rather than guessing real paths.
-func _safe_output_paths(frame: String, receipt: String) -> bool:
+func _safe_output_paths(frame: String, receipt: String, record_fpv := false) -> bool:
 	if not frame.is_absolute_path() or not receipt.is_absolute_path(): return false
 	var app := ProjectSettings.globalize_path("res://").replace("\\", "/").simplify_path().trim_suffix("/")
 	if not _unlinked_directory(app): return false
 	var unique := {}
-	for target: String in [frame, frame + ".frames.jsonl", receipt, receipt + ".accident.json", receipt + ".controls.cfg"]:
+	var outputs := [frame, frame + ".frames.jsonl", receipt, receipt + ".accident.json", receipt + ".controls.cfg"]
+	if record_fpv: outputs.append(receipt + ".fpv-input.f64")
+	for target: String in outputs:
 		var raw := target.replace("\\", "/")
 		# Reject dot components before resolving: a link followed by '..' can
 		# refer to a different location than a lexically simplified path.
@@ -634,6 +677,8 @@ func _on_stepped(tick: int, _time: float, state: PackedFloat64Array, _loads: Pac
 		inputs: PackedFloat64Array, aux: PackedFloat64Array) -> void:
 	if sealed: return
 	var began := Time.get_ticks_usec()
+	if fpv_case != null and tick % PHYSICS_HZ == 1:
+		fpv_case.aim(scene._rig, tick)
 	observer_calls += 1
 	if tick != last_tick + 1:
 		_mark_failure("tick_discontinuity", "accepted tick discontinuity: %d after %d" % [tick, last_tick])
@@ -649,7 +694,7 @@ func _on_stepped(tick: int, _time: float, state: PackedFloat64Array, _loads: Pac
 	automatic_callbacks_throughout = automatic_callbacks_throughout \
 		and session.is_physics_processing() and session.sim.is_physics_processing()
 	if not physics_enabled_throughout or not input_enabled_throughout or not external_driver_disabled_throughout \
-			or not automatic_callbacks_throughout or session.radio.connected or session.read_raw != adapter.read_raw:
+			or not automatic_callbacks_throughout or session.radio.connected or session.read_raw != input_reader:
 		_mark_failure("input_ownership", "automatic keyboard input ownership changed")
 	if not session.crash.is_empty(): _mark_failure("crash", "flight crashed")
 	if not session.sim.fault_reason.is_empty(): _mark_failure("fault", "simulation fault")
@@ -791,7 +836,7 @@ func _observe_frame() -> void:
 			automatic_callbacks_throughout = automatic_callbacks_throughout and session.is_physics_processing() \
 				and session.sim.is_physics_processing() and session.can_process() and session.sim.can_process()
 			if not physics_enabled_throughout or not input_enabled_throughout or not external_driver_disabled_throughout \
-					or not automatic_callbacks_throughout or session.radio.connected or session.read_raw != adapter.read_raw \
+					or not automatic_callbacks_throughout or session.radio.connected or session.read_raw != input_reader \
 					or Engine.physics_ticks_per_second != PHYSICS_HZ or Engine.time_scale != 1.0:
 				_mark_failure("input_ownership", "automatic physics or keyboard input ownership changed")
 	elif Time.get_ticks_usec() - seal_usec >= DWELL_USEC:
@@ -840,6 +885,8 @@ func _finish_diagnostic() -> void:
 
 func _on_sealed(exit_code: int) -> void:
 	if sealed: return
+	if fpv_case != null:
+		fpv_case.seal(scene)
 	if backend_proof_enabled:
 		backend_sealed_domain_guard = _backend_domain_guard_active(scene.session)
 		backend_sealed_stable = scene.session.stage_backend_identity() == backend_identity \
@@ -1072,6 +1119,8 @@ func _source_hashes(input_path: String) -> Dictionary:
 		if out.has("source-limit-exceeded"): break
 	out["research/performance/sustained_input.gd"] = FileAccess.get_sha256(input_path)
 	out["research/performance/sustained_flight.gd"] = FileAccess.get_sha256(get_script().resource_path)
+	if fpv_case != null:
+		out["research/performance/sustained_fpv.gd"] = FileAccess.get_sha256(fpv_case.get_script().resource_path)
 	return out
 
 
@@ -1094,7 +1143,7 @@ func _source_digest(hashes: Dictionary) -> String:
 func _write_receipt_and_exit() -> void:
 	var frame: Variant = JSON.parse_string(FileAccess.get_file_as_string(frame_path)) if FileAccess.file_exists(frame_path) else null
 	var report_valid: bool = frame is Dictionary and frame.get("capture_id") == capture_id \
-		and frame.get("route") == ROUTE and frame.get("case_id") == ROUTE + "-" + source_digest
+		and frame.get("route") == route_name and frame.get("case_id") == route_name + "-" + source_digest
 	var frame_collection_complete: bool = report_valid and bool(frame.get("complete", false)) and seal_exit_code == 0 and diagnostic_ticks == 0
 	var timing_complete: bool = frame_collection_complete and observation_enabled
 	var diagnostic_complete: bool = diagnostic_ticks > 0 and diagnostic_reached and sealed_tick >= diagnostic_ticks \
@@ -1113,10 +1162,13 @@ func _write_receipt_and_exit() -> void:
 		if requested_backend == "native":
 			backend_ok = backend_ok and backend_coverage_checks == sealed_tick
 	var valid: bool = failure.is_empty() and coverage_ok and source_unchanged and backend_ok and (timing_complete or diagnostic_complete)
+	if fpv_case != null and valid:
+		failure = fpv_case.finish(frame, sealed_tick)
+		valid = failure.is_empty()
 	var control_complete: bool = not observation_enabled and frame_collection_complete and input_coverage_ok \
 		and source_unchanged and failure.is_empty()
 	var report := {format = "openrc-benchmark-health v2" if backend_proof_enabled else "openrc-benchmark-health v1",
-		capture_id = capture_id, route = ROUTE,
+		capture_id = capture_id, route = route_name,
 		complete = valid, timing_complete = timing_complete, diagnostic_complete = diagnostic_complete,
 		frame_collection_complete = frame_collection_complete, observer_off_control_complete = control_complete,
 		timing_eligible = valid and timing_complete and DisplayServer.get_name() != "headless",
@@ -1160,6 +1212,9 @@ func _write_receipt_and_exit() -> void:
 			initial_simulation_checkpoint_sha256 = backend_initial_simulation_sha256,
 			backend_domain_guard = backend_sealed_domain_guard,
 			backend_unchanged = backend_ok}
+	if fpv_case != null:
+		report["fpv_case"] = fpv_case.receipt
+		if fpv_case.role == "record": report.timing_eligible = false
 	if FileAccess.file_exists(receipt_path):
 		printerr("Sustained receipt appeared during capture; refusing overwrite")
 		quit(1)

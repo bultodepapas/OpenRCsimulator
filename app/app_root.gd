@@ -381,28 +381,40 @@ func _ready() -> void:
 	screens.surface_closed.connect(func(id: String, _restore: bool) -> void:
 		_radio_menu_epoch += 1
 		if id in ["pause", "home", "loading"]: _frame_generation_boundary("surface_close:" + id))
-	if user_args.has("--vehicle=mt8-bisonte") or user_args.has("--vehicle=monster-car-2"):
+	var optics := preload("res://render/camera/fpv_native_optics.gd").launch_options(user_args, true)
+	if not optics.ok:
+		printerr(optics.error)
+		get_tree().quit(ERR_INVALID_PARAMETER)
+		return
+	var route_args: PackedStringArray = optics.route_args
+	if route_args.has("--vehicle=mt8-bisonte") or route_args.has("--vehicle=monster-car-2"):
 		TranslationServer.set_locale("en")
-		if user_args.size() != 1:
+		if route_args.size() != 1:
 			printerr("The RC route accepts exactly one --vehicle=<id> option")
 			get_tree().quit(ERR_INVALID_PARAMETER)
 			return
-		start_ground_vehicle(user_args[0].trim_prefix("--vehicle="))
+		start_ground_vehicle(route_args[0].trim_prefix("--vehicle="), optics.options)
 		return
 	# BL-10: the experimental RC blimp has its own activity route and data contract.
-	if user_args.size() == 1 and user_args[0].begins_with("--airship="):
+	for arg: String in route_args:
+		if not arg.begins_with("--airship="):
+			continue
 		TranslationServer.set_locale("en")
-		start_airship(user_args[0].trim_prefix("--airship="))
+		if route_args.size() != 1:
+			printerr("The RC blimp route accepts exactly one --airship=<skin> option")
+			get_tree().quit(ERR_INVALID_PARAMETER)
+			return
+		start_airship(arg.trim_prefix("--airship="), optics.options)
 		return
 	# DR-36a: the experimental FPV quad has its own activity route; it never reaches the airplane parser.
-	var multirotor_route: Dictionary = preload("res://vehicles/multirotor/multirotor_catalog.gd").route_from_args(user_args)
+	var multirotor_route: Dictionary = preload("res://vehicles/multirotor/multirotor_catalog.gd").route_from_args(route_args)
 	if multirotor_route.requested:
 		TranslationServer.set_locale("en")
 		if not multirotor_route.ok:
 			printerr(multirotor_route.error)
 			get_tree().quit(ERR_INVALID_PARAMETER)
 			return
-		start_multirotor(multirotor_route.id)
+		start_multirotor(multirotor_route.id, optics.options)
 		return
 	for arg in user_args:
 		if arg.begins_with("--vehicle"):
@@ -964,7 +976,7 @@ func _install_home(setup: Dictionary) -> void:
 
 
 ## Ground vehicles have their own data/session contract; aircraft catalog and preferences stay aircraft-only.
-func start_ground_vehicle(vehicle_id: String = "") -> void:
+func start_ground_vehicle(vehicle_id: String = "", fpv_optics_options: Dictionary = {}) -> void:
 	if _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
 		return
 	if _home_scene_preparation_busy() or (is_instance_valid(_home_flight_preparation) and not _home_flight_preparation.is_drained()):
@@ -996,10 +1008,16 @@ func start_ground_vehicle(vehicle_id: String = "") -> void:
 			candidate = script.new()
 	var error := "Ground vehicle activity could not be loaded"
 	if candidate != null:
+		if not fpv_optics_options.is_empty():
+			candidate.fpv_optics_options = fpv_optics_options.duplicate()
 		if _has_property(candidate, "departure_managed"):
 			candidate.departure_managed = true
 		if _has_property(candidate, "vehicle_id"):
 			candidate.vehicle_id = vehicle_id
+		if departing_home != null and candidate.has_signal("camera_settings_requested"):
+			candidate.connect("camera_settings_requested", open_settings.bind(true))
+		if departing_home != null and _has_property(candidate, "camera_preferences"):
+			candidate.camera_preferences = DisplayPreferences.CameraSettings.normalized(display_preferences.config)
 		if _has_property(candidate, "vehicle_skin"):
 			candidate.vehicle_skin = _activity_skin(vehicle_id)
 		if _has_property(candidate, "field_path"):
@@ -1036,7 +1054,7 @@ func start_ground_vehicle(vehicle_id: String = "") -> void:
 
 ## BL-10: the RC blimp activity occupies the same exclusive activity slot as ground vehicles, so every existing
 ## "no activity running" guard, controller hook and exit request also covers it. Its physics/data are its own.
-func start_airship(skin_id: String = "") -> void:
+func start_airship(skin_id: String = "", fpv_optics_options: Dictionary = {}) -> void:
 	if _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
 		return
 	if ground_vehicle != null or flight != null:
@@ -1086,7 +1104,11 @@ func start_airship(skin_id: String = "") -> void:
 		candidate = script.new()
 	var error := "RC blimp activity could not be loaded"
 	if candidate != null:
+		if not fpv_optics_options.is_empty():
+			candidate.fpv_optics_options = fpv_optics_options.duplicate()
 		candidate.departure_managed = true
+		if departing_home != null:
+			candidate.camera_settings_requested.connect(open_settings.bind(true))
 		candidate.skin_id = skin_id
 		if departing_home != null:
 			candidate.camera_preferences = DisplayPreferences.CameraSettings.normalized(display_preferences.config)
@@ -1169,7 +1191,7 @@ func _save_activity_airship_skin(skin: String) -> void:
 
 ## DR-36a: the experimental FPV quad occupies the same exclusive activity slot as the ground vehicles and the blimp,
 ## so every "no activity running" guard, controller hook and exit request also covers it. Its physics/data are its own.
-func start_multirotor(vehicle_id: String = "") -> void:
+func start_multirotor(vehicle_id: String = "", fpv_optics_options: Dictionary = {}) -> void:
 	const MultirotorCatalog := preload("res://vehicles/multirotor/multirotor_catalog.gd")
 	if _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
 		return
@@ -1199,7 +1221,13 @@ func start_multirotor(vehicle_id: String = "") -> void:
 		candidate = script.new()
 	var error := "FPV quad activity could not be loaded"
 	if candidate != null:
+		if not fpv_optics_options.is_empty():
+			candidate.fpv_optics_options = fpv_optics_options.duplicate()
+		if departing_home != null:
+			candidate.camera_preferences = DisplayPreferences.CameraSettings.normalized(display_preferences.config)
 		candidate.departure_managed = true
+		if departing_home != null:
+			candidate.camera_settings_requested.connect(open_settings.bind(true))
 		candidate.vehicle_id = vehicle_id
 		candidate.field_path = field_path
 		candidate.lighting_config = preferences.get("lighting_config", TimeOfDay.defaults()).duplicate(true)
@@ -2161,11 +2189,23 @@ func _cancel_loading_before_candidate(departing_home: Control, error := "", rest
 	_finish_flight_loading("cancelled" if error.is_empty() else "failed")
 
 
-func open_settings(from: Control = null) -> void:
-	if not has_home or not (screens.is_top("home") or screens.is_top("pause")):
+func open_settings(from: Control = null, activity_camera := false) -> void:
+	var owner: Node = ground_vehicle if activity_camera else flight
+	if activity_camera and (not is_instance_valid(owner) or not owner.has_method("set_camera_settings_open")
+			or screens.top() != null or not is_instance_valid(from) or not owner.is_ancestor_of(from)):
+		return
+	if not has_home or not (activity_camera or screens.is_top("home") or screens.is_top("pause")):
 		return
 	_automatic_window_size = get_window().size if _display_window_mode == "windowed" else _windowed_size
 	var settings := SettingsScreen.new(display_preferences, preferences.get("language", "en"))
+	if (activity_camera or screens.is_top("pause")) and is_instance_valid(owner) and owner.has_method("fpv_mount_context"):
+		settings.set_fpv_mount_context(owner.fpv_mount_context(), owner.fpv_mount_context)
+	if activity_camera:
+		owner.set_camera_settings_open(true)
+		settings.tree_exiting.connect(func() -> void:
+			if is_instance_valid(owner):
+				owner.set_camera_settings_open(false), CONNECT_ONE_SHOT)
+		settings.open_camera_category()
 	settings.window_close_managed = true
 	settings.presentation_changed.connect(_apply_presentation)
 	settings.calibration_reset.connect(_apply_calibration_reset)
@@ -2327,6 +2367,8 @@ func _apply_presentation(config: Dictionary) -> void:
 	# CAM-17: a Home flight takes camera changes at once (the flight ignores them on direct routes).
 	if is_instance_valid(flight) and flight.has_method("apply_camera_preferences"):
 		flight.apply_camera_preferences(config)
+	if is_instance_valid(ground_vehicle) and ground_vehicle.has_method("apply_camera_preferences"):
+		ground_vehicle.apply_camera_preferences(config)
 	if DisplayServer.get_name() == "headless":
 		return
 	var requested_vsync := DisplayServer.VSYNC_ENABLED if config.get("vsync_mode", "enabled") == "enabled" else DisplayServer.VSYNC_DISABLED
@@ -3834,6 +3876,7 @@ func open_workshop(from: Control = null) -> void:
 	var editor: CanvasLayer = load("res://ui/workshop.gd").new()
 	# Test/tool hosts use custom preference files and must not touch player recovery.
 	editor.set("recovery_enabled", preferences_path == Preferences.DEFAULT_PATH)
+	editor.set("creator_camera_store", display_preferences)
 	editor.initial_aircraft_id = flight.aircraft_id if flight != null else home.aircraft_id
 	if Catalog.is_rotorcraft(editor.initial_aircraft_id):
 		editor.initial_aircraft_id = Catalog.DEFAULT_ID # UI-34d: Workshop builds airplanes; start from the default one

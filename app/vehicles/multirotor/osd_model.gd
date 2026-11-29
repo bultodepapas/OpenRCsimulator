@@ -50,6 +50,8 @@ const DEFAULTS := {"layout": "freestyle", "units": "metric", "style": "hd", "cro
 	"custom": ["crosshair", "horizon", "sidebars", "compass", "updown", "altitude", "vario", "speed", "home", "gate",
 		"battery", "battery_detail", "throttle", "timer", "mode", "stats"]}
 const SECTION := "osd"
+const METRES_PER_NAUTICAL_MILE := 1852.0
+const MPS_PER_KNOT := METRES_PER_NAUTICAL_MILE / 3600.0
 const M_TO_FT := 3.28084
 const MPS_TO_KMH := 3.6
 const MPS_TO_MPH := 2.236936
@@ -82,6 +84,50 @@ const CELL_LAND_V := 3.4
 enum {NORMAL, INFO, WARNING, CRITICAL}
 ## The 2 Hz, 50 % blink of a flight controller (250 ms on, 250 ms off).
 const BLINK_PERIOD_S := 0.5
+
+## Declaration order is the priority of the original one-slot quad HUD.
+enum Notice {CRASH, RXLOSS, THROTTLE, ARM_SWITCH, EMPTY, BROKEN, LAND, LOW, DAMAGE, UNDERFULL, ARMED, NONE}
+const NOTICES := [
+	{text = "CRASH", severity = CRITICAL, blink = true},
+	{text = "RXLOSS", severity = WARNING, blink = false},
+	{text = "THROTTLE", severity = WARNING, blink = false},
+	{text = "ARM SWITCH", severity = WARNING, blink = false},
+	{text = "BATT EMPTY", severity = CRITICAL, blink = true},
+	{text = "PROP BROKEN", severity = CRITICAL, blink = true},
+	{text = "LAND NOW", severity = CRITICAL, blink = true},
+	{text = "LOW BATTERY", severity = WARNING, blink = true},
+	{text = "PROP DAMAGE", severity = WARNING, blink = false},
+	{text = "BATT < FULL", severity = WARNING, blink = false},
+	{text = "ARMED", severity = INFO, blink = false},
+	{text = "", severity = NORMAL, blink = false},
+]
+## The active HUD owns the dwell time. A new condition may appear at any tick.
+## Keep a visible peer for its reading interval and drop cleared conditions immediately.
+class WarningCycle:
+	const HOLD_S := 2.0
+	var _selected := -1
+	var _shown_since := 0.0
+	var _previous_time := -INF
+
+	func show_one(notice: int, clock_s: float) -> int:
+		if notice != _selected or clock_s < _previous_time:
+			_selected = notice
+			_shown_since = clock_s
+		_previous_time = clock_s
+		return _selected
+
+	## Start a newly selected blinking warning in its visible phase.
+	func time_shown() -> float:
+		return _previous_time - _shown_since
+
+	func choose(peers: Array[int], clock_s: float) -> int:
+		var index := peers.find(_selected)
+		var next := peers[0]
+		if index >= 0 and clock_s >= _previous_time:
+			next = _selected
+			if clock_s >= _shown_since + HOLD_S:
+				next = peers[(index + 1) % peers.size()]
+		return show_one(next, clock_s)
 
 
 ## Validated configuration; anything unknown falls back to the default.
@@ -184,7 +230,7 @@ static func flight_values(body: PackedFloat64Array) -> Dictionary:
 	var v := Cam.rotate(q, body.slice(3, 6))
 	var angles := euler_deg(q)
 	return {pitch_deg = angles.x, roll_deg = angles.y, heading_deg = heading_deg(q), climb_mps = -v[2],
-		ground_mps = sqrt(v[0] * v[0] + v[1] * v[1]), north = body[0], east = body[1]}
+		ground_mps = sqrt(v[0] * v[0] + v[1] * v[1]), north = body[0], east = body[1], down = body[2]}
 
 
 ## Betaflight's up/down reference: "U" when the zenith, "D" when the nadir lies within 25° of the camera axis, "" else.
@@ -237,41 +283,64 @@ static func rpm_text(rad_s: float) -> String:
 	return "%.1fK" % (rad_s * 60.0 / TAU / 1000.0)
 
 
-## The warning slot of a flight controller: {text (English source), severity, blink}, most urgent first. s: {armed,
-## arm_requested, block (FC.BLOCK_*), not_ready, crashed, depleted, cell_v (INF without a pack), ever_armed,
-## armed_notice}. Arming refusals show only while the arm switch is on, as on Betaflight.
-static func warning(s: Dictionary) -> Dictionary:
-	var armed := bool(s.get("armed", false))
-	var cell := float(s.get("cell_v", INF))
-	if not armed and bool(s.get("arm_requested", false)):
-		var block := int(s.get("block", FC.BLOCK_NONE))
-		if bool(s.get("crashed", false)) or block == FC.BLOCK_TERMINAL:
-			return {text = "CRASH", severity = CRITICAL, blink = true}
-		if bool(s.get("not_ready", false)) or block == FC.BLOCK_SOURCE:
-			return {text = "RXLOSS", severity = WARNING, blink = false}
-		if block == FC.BLOCK_THROTTLE:
-			return {text = "THROTTLE", severity = WARNING, blink = false}
-		if block == FC.BLOCK_SWITCH:
-			return {text = "ARM SWITCH", severity = WARNING, blink = false}
+static func _flight_notice(s: Dictionary, armed: bool, empty_pack_terminal: bool) -> Notice:
 	if bool(s.get("crashed", false)):
-		return {text = "CRASH", severity = CRITICAL, blink = true}
+		return Notice.CRASH
+	if armed or not bool(s.get("arm_requested", false)):
+		return Notice.NONE
+	var block := int(s.get("block", FC.BLOCK_NONE))
+	if block == FC.BLOCK_TERMINAL:
+		return Notice.NONE if empty_pack_terminal else Notice.CRASH
+	if bool(s.get("not_ready", false)) or block == FC.BLOCK_SOURCE:
+		return Notice.RXLOSS
+	if block == FC.BLOCK_THROTTLE:
+		return Notice.THROTTLE
+	if block == FC.BLOCK_SWITCH:
+		return Notice.ARM_SWITCH
+	return Notice.NONE
+
+
+static func _pack_notice(s: Dictionary) -> Notice:
 	if bool(s.get("depleted", false)):
-		return {text = "BATT EMPTY", severity = CRITICAL, blink = true}
-	# DR-19c graded crashes: the weakest prop's health (1 intact, 0 broken).
-	var prop := float(s.get("prop_health", 1.0))
-	if prop <= 0.0:
-		return {text = "PROP BROKEN", severity = CRITICAL, blink = true}
+		return Notice.EMPTY
+	var cell := float(s.get("cell_v", INF))
 	if cell < CELL_LAND_V:
-		return {text = "LAND NOW", severity = CRITICAL, blink = true}
+		return Notice.LAND
 	if cell < CELL_CAUTION_V:
-		return {text = "LOW BATTERY", severity = WARNING, blink = true}
-	if prop < 1.0:
-		return {text = "PROP DAMAGE", severity = WARNING, blink = false}
+		return Notice.LOW
 	if not bool(s.get("ever_armed", false)) and cell < CELL_FULL_V:
-		return {text = "BATT < FULL", severity = WARNING, blink = false}
-	if armed and bool(s.get("armed_notice", false)):
-		return {text = "ARMED", severity = INFO, blink = false}
-	return {text = "", severity = NORMAL, blink = false}
+		return Notice.UNDERFULL
+	return Notice.NONE
+
+
+## Each independent source contributes its current condition. The shared profiles rotate
+## only peers at the highest active severity. The legacy HUD always takes its first priority.
+static func warning(s: Dictionary, cycle: WarningCycle = null, clock_s := 0.0) -> Dictionary:
+	var armed := bool(s.get("armed", false))
+	var pack := _pack_notice(s)
+	var flight := _flight_notice(s, armed, cycle != null and pack == Notice.EMPTY)
+	var health := float(s.get("prop_health", 1.0))
+	var prop := Notice.NONE
+	if health <= 0.0:
+		prop = Notice.BROKEN
+	elif health < 1.0:
+		prop = Notice.DAMAGE
+	var first := mini(flight, mini(pack, prop))
+	if first == Notice.NONE and armed and bool(s.get("armed_notice", false)):
+		first = Notice.ARMED
+	if cycle != null:
+		var elapsed := clock_s if is_finite(clock_s) and clock_s >= 0.0 else 0.0
+		if int(flight != Notice.NONE) + int(pack != Notice.NONE) + int(prop != Notice.NONE) > 1:
+			var severity := int(max(NOTICES[flight].severity, NOTICES[pack].severity, NOTICES[prop].severity))
+			var peers: Array[int] = []
+			for notice: int in [flight, pack, prop]:
+				if NOTICES[notice].severity == severity:
+					peers.append(notice)
+			peers.sort()
+			first = cycle.choose(peers, elapsed)
+		else:
+			cycle.show_one(first, elapsed)
+	return NOTICES[first].duplicate()
 
 
 ## The visible half of the 2 Hz blink at `now` seconds.
@@ -451,8 +520,10 @@ class Stats extends RefCounted:
 			out.append(["Used", "%d MAH" % int(round(used_mah))])
 			if total_distance_m >= EFFICIENCY_MIN_M:
 				var per_km := used_mah / (total_distance_m / 1000.0)
-				out.append(["Efficiency", ("%d MAH/MI" % int(round(per_km * 1.609344))) if units == "imperial"
-					else ("%d MAH/KM" % int(round(per_km)))])
+				match units:
+					"aviation": out.append(["Efficiency", "%d MAH/NM" % roundi(per_km * METRES_PER_NAUTICAL_MILE / 1000.0)])
+					"imperial": out.append(["Efficiency", "%d MAH/MI" % roundi(per_km * 1.609344)])
+					_: out.append(["Efficiency", "%d MAH/KM" % roundi(per_km)])
 		if max_g > 0.0:
 			out.append(["Max G-force", "%.1f G" % max_g])
 		if max_rpm_rad_s > 0.0:
@@ -465,16 +536,20 @@ class Stats extends RefCounted:
 ## Static formatters reachable from the inner Stats class (inner classes cannot call the outer script's statics).
 class OsdText:
 	static func speed(mps: float, units: String) -> String:
+		if units == "aviation":
+			return "%d KT" % roundi(mps / MPS_PER_KNOT)
 		if units == "imperial":
 			return "%d MPH" % int(round(mps * MPS_TO_MPH))
 		return "%d KM/H" % int(round(mps * MPS_TO_KMH))
 
 	static func altitude(m: float, units: String) -> String:
-		if units == "imperial":
+		if units == "imperial" or units == "aviation":
 			return "%d FT" % int(round(m * M_TO_FT))
 		return ("%.1f M" % m) if absf(m) < 100.0 else ("%d M" % int(round(m)))
 
 	static func distance(m: float, units: String) -> String:
+		if units == "aviation":
+			return "%d FT" % roundi(m * M_TO_FT) if m < METRES_PER_NAUTICAL_MILE else "%.2f NM" % (m / METRES_PER_NAUTICAL_MILE)
 		if units == "imperial":
 			var ft := m * M_TO_FT
 			return ("%d FT" % int(round(ft))) if ft < 5280.0 else ("%.2f MI" % (ft / 5280.0))

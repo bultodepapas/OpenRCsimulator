@@ -8,12 +8,17 @@ const Importer := preload("res://workshop/creator/source_importer.gd")
 const Authoring := preload("res://workshop/creator/authoring.gd")
 const R := preload("res://workshop/creator/result.gd")
 const Fixtures := preload("res://tests/creator_fixtures.gd")
+const DisplayPreferences := preload("res://app_state/display_preferences.gd")
+const CreatorVisual := preload("res://workshop/creator/visual_builder.gd")
+const CreatorMount := preload("res://workshop/creator/fpv_mount.gd")
+const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const CreatorTrial := preload("res://workshop/creator/trial.gd")
 const RB := preload("res://physics/rigid_body.gd")
 
 var failures := 0
 ## The Creator library of this run: a temporary folder, never the player's own.
 var _store_root := ""
+var _prefs_root := ""
 var _default_library_existed := false
 
 
@@ -79,9 +84,12 @@ func _payload(start: String) -> Dictionary:
 func _run() -> void:
 	var host := AppRoot.new()
 	host.user_args = PackedStringArray()
-	host.preferences_path = "user://test_creator_flow.cfg"
-	if FileAccess.file_exists(host.preferences_path):
-		DirAccess.remove_absolute(host.preferences_path)
+	_prefs_root = "user://creator_flow_settings_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	if DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_prefs_root)) != OK:
+		host.free()
+		quit(1)
+		return
+	host.preferences_path = _prefs_root.path_join("player.cfg")
 	root.add_child(host)
 	var ui := Driver.new(self)
 	await ui.settle()
@@ -111,6 +119,7 @@ func _run() -> void:
 	editor.trial_requested.emit(forged)
 	check("a forged candidate is refused", host.flight == null and host.screens.top() == editor)
 
+	var first_revision := ""
 	for start: String in ["airborne", "hand_launch"]:
 		payload.start_choice = start
 		editor.trial_requested.emit(payload)
@@ -140,6 +149,11 @@ func _run() -> void:
 			finite = finite and is_finite(state[index])
 		check(start + ": flight state stays finite", finite and str(session.sim.fault_reason).is_empty())
 		check(start + ": visual follows the simulated pose", visual.global_position.is_finite() and visual.global_position.length() > 0.0)
+		var revision := _check_static_fpv(flight, start)
+		if first_revision.is_empty():
+			first_revision = revision
+		else:
+			check("the same installed appearance keeps its optical revision across starts", revision == first_revision)
 		host.open_pause()
 		check(start + ": Pause opens over the trial", host.screens.is_top("pause"))
 		check(start + ": Pause names the unsaved aircraft under test", host.pause_menu.identity_label.text.contains("Flow test"),
@@ -151,6 +165,45 @@ func _run() -> void:
 	await _bound_flight(host, editor, ui, payload)
 	await _wizard_journey(host, editor, ui)
 	_finish(host)
+
+
+## Known geometry of the three imported STL triangles. +Y is the nose, +Z up,
+## units are mm and the leading-edge datum is (0, 200, 0) mm.
+func _check_static_fpv(flight: Node, start: String) -> String:
+	var context: Dictionary = flight.fpv_mount_context()
+	check(start + ": only the estimated nose is installed", context.mounts == ["front"] and context.selected == "front"
+		and context.provenance == "estimated" and context.aircraft == "creator:" + str(flight._airplane.creator_source_sha256)
+		and context.revision.length() == 64)
+	if not context.mounts.has("front"):
+		return ""
+	var descriptor: Dictionary = flight._fpv_mounts.front
+	check(start + ": estimated lens has two axes and a span-scaled near plane", descriptor.provenance == "estimated"
+		and descriptor.look_limits_deg == Vector2(12, 8) and is_equal_approx(descriptor.near_m, 0.015))
+	var original_view: String = flight._rig.view
+	check(start + ": FPV selects through the flight rig", flight._rig.set_view("fpv") and flight._rig.can_drag_fpv())
+	flight._render_pose(flight._pose_of(flight.session.sim.state), flight.session.surfaces(), 0.0)
+	var body: Node3D = flight._airplane.root
+	var camera: Camera3D = flight._camera
+	var local := body.global_transform.affine_inverse() * camera.global_transform
+	check(start + ": the rendered eye is centred and ahead of the measured nose", absf(local.origin.x) < 0.001
+		and absf(local.origin.y - 0.060) < 0.001 and local.origin.z < -0.33 and local.origin.z > -0.52
+		and local.basis.is_equal_approx(Basis.IDENTITY) and is_equal_approx(camera.near, 0.015))
+	var config: Dictionary = flight.camera_preferences.duplicate(true)
+	var original := config.duplicate(true)
+	CameraSettings.set_mount_option(config, flight.aircraft_id, context.revision, "front", "camera_onboard_hfov", 65)
+	CameraSettings.set_mount_option(config, context.aircraft, "a".repeat(64), "front", "camera_onboard_hfov", 65)
+	flight.apply_camera_preferences(config)
+	check(start + ": settings on the physical ID or another placement do not reach the imported model", flight._rig._fpv_hfov_deg == 90.0)
+	CameraSettings.set_mount_option(config, context.aircraft, context.revision, "front", "camera_onboard_hfov", 75)
+	flight.apply_camera_preferences(config)
+	check(start + ": the verified source and placement own their lens", flight._rig._fpv_hfov_deg == 75.0
+		and not flight.select_fpv_mount("cockpit") and not flight.select_fpv_mount("tail"))
+	flight._refresh_fpv_mount()
+	check(start + ": refreshing the installation preserves the source-bound lens", flight.fpv_mount_context().revision == context.revision
+		and flight._rig.view == "fpv" and flight._rig._fpv_hfov_deg == 75.0)
+	flight.apply_camera_preferences(original)
+	flight._rig.set_view(original_view)
+	return context.revision
 
 
 ## Main verifies a Creator trial itself: a frozen dictionary edited after freezing never flies.
@@ -185,6 +238,7 @@ func _bound_flight(host: Node, editor: Node, ui: RefCounted, stl_payload: Dictio
 		creator_placement = Fixtures.AIRPLANE_PLACEMENT.duplicate(true), creator_name = "Bound parts",
 		creator_bindings = Fixtures.airplane_bindings(), creator_appearance = {"mode": "solid", "color": "#2a6fdb"},
 		start_choice = "airborne"}
+	await _static_glb_flight(host, editor, ui, payload)
 	var broken: Dictionary = payload.duplicate()
 	broken.creator_bindings = Fixtures.airplane_bindings()
 	broken.creator_bindings.controls.rudder[0].node = 99
@@ -197,6 +251,8 @@ func _bound_flight(host: Node, editor: Node, ui: RefCounted, stl_payload: Dictio
 		return
 	var flight: Node = host.flight
 	var airplane: Dictionary = flight.get("_airplane")
+	check("bound: moving surfaces and propeller have no static estimate", flight.fpv_mount_context().mounts.is_empty()
+		and not flight._rig.set_view("fpv") and not flight.select_fpv_mount("front"))
 	check("bound: the articulated runtime visual flies", bool(airplane.get("articulated", false)) and bool(airplane.get("has_propeller", false))
 		and (airplane.get("hinges", {}) as Dictionary).size() == 5
 		and str(airplane.model_manifest.builder.adapter) == "creator_articulated")
@@ -241,6 +297,36 @@ func _bound_flight(host: Node, editor: Node, ui: RefCounted, stl_payload: Dictio
 	check("bound: returns to the same Workshop screen", host.flight == null and host.screens.top() == editor)
 
 
+## A GLB containing named hinges and blades remains static when there are no actual bindings.
+func _static_glb_flight(host: Node, editor: Node, ui: RefCounted, articulated: Dictionary) -> void:
+	var payload := articulated.duplicate()
+	payload.erase("creator_bindings")
+	var source: RefCounted = payload.creator_source
+	var built := CreatorVisual.build_preview(source, payload.creator_placement, {}, payload.creator_appearance)
+	if not built.ok:
+		check("GLB camera preview builds", false)
+		return
+	var base := CreatorMount.preview(built.value, source, payload.creator_placement, {})
+	(built.value.root as Node3D).free()
+	check("GLB workshop preview offers the estimated front", not base.is_empty())
+	if base.is_empty():
+		return
+	var config: Dictionary = host.display_preferences.config.duplicate(true)
+	var before := config.duplicate(true)
+	check("GLB advance saves by source and placement", CameraSettings.set_mount_option(config, base.aircraft, base.revision, "front",
+		CameraSettings.CREATOR_ADVANCE, 48) and host.display_preferences.save(config) == OK)
+	editor.trial_requested.emit(payload)
+	var flight: Node = host.flight
+	check("static GLB enters the real flight with its saved advance", flight != null and flight.fpv_mount_context().provenance == "user_override"
+		and flight.fpv_mount_context().revision == base.revision)
+	if flight != null:
+		var offset: Vector3 = flight._rig._fpv_mount.origin - base.mount.origin
+		check("GLB applies 48 mm once in the placed model frame", offset.is_equal_approx(Vector3.FORWARD * 0.048))
+		host.end_flight()
+		await ui.settle()
+	check("restore the test's original settings", host.display_preferences.save(before) == OK)
+
+
 ## The player's own route: Workshop -> Create aircraft -> import a file -> place it -> starting
 ## values -> Test fly -> Pause -> back in the same wizard with the same document.
 func _wizard_journey(host: Node, editor: Node, ui: RefCounted) -> void:
@@ -283,12 +369,53 @@ func _wizard_journey(host: Node, editor: Node, ui: RefCounted) -> void:
 	if test_fly == null or test_fly.disabled:
 		return
 	var revision: int = document.revision
+	var toggle := wizard.find_child("EditFpvPosition", true, false) as Button
+	var advance := wizard.find_child("FpvAdvance", true, false) as SpinBox
+	var apply := wizard.find_child("ApplyFpvAdvance", true, false) as Button
+	var cancel := wizard.find_child("CancelFpvAdvance", true, false) as Button
+	var reset := wizard.find_child("ResetFpvAdvance", true, false) as Button
+	var preview_pane := wizard.find_child("TogglePreview", true, false) as Button
+	await _show_creator_pane(preview_pane, wizard._preview, ui)
+	check("wizard: only the admitted rigid model gets its editor", toggle != null and toggle.visible and advance != null)
+	if toggle == null or not toggle.visible or advance == null:
+		return
+	toggle.button_pressed = true
+	var base: Dictionary = wizard._fpv_estimate
+	var saved := func() -> int:
+		var settings := DisplayPreferences.load_from(host.display_preferences.path)
+		return CameraSettings.mount_overrides(settings, base.aircraft, base.revision, "front").get(CameraSettings.CREATOR_ADVANCE, 0)
+	advance.value = 3.2
+	check("wizard: pending edit updates the preview marker", wizard._preview._markers.any(func(item: Dictionary) -> bool:
+		return item.has("hfov_deg") and item.position.is_equal_approx(base.mount.origin + Vector3.FORWARD * 0.032)))
+	cancel.pressed.emit()
+	toggle.button_pressed = true
+	check("wizard: Cancel restores the saved position", advance.value == 0.0 and saved.call() == 0)
+	advance.value = 4.8
+	await ui.settle()
+	host.display_preferences.writable = false
+	apply.pressed.emit()
+	check("wizard: failed Apply retains the draft and reports the failure", saved.call() == 0 and is_equal_approx(advance.value, 4.8)
+		and wizard._preview.editing_fpv_position() and wizard._preview._fpv_save_error.is_visible_in_tree()
+		and str(ERR_FILE_NO_PERMISSION) in wizard._preview._fpv_save_error.text,
+		"value %s, file %s, error %s" % [advance.value, saved.call(), wizard._preview._fpv_save_error.text])
+	host.display_preferences.writable = true
+	var numeric_input := advance.get_line_edit()
+	numeric_input.grab_focus()
+	numeric_input.edit()
+	numeric_input.text = "4.8"
+	apply.pressed.emit()
+	check("wizard: Apply commits typed millimetres without changing the aircraft", saved.call() == 48 and document.revision == revision,
+		"value %s, file %s, error %s" % [advance.value, saved.call(), wizard._preview._fpv_save_error.text])
+	await _show_creator_pane(preview_pane, test_fly, ui)
 	test_fly.grab_focus()
 	test_fly.pressed.emit()
 	check("wizard: the trial starts from the button", host.flight != null and host.flight.startup_error.is_empty())
 	if host.flight == null:
 		return
-	check("wizard: the imported aircraft is flying", str(host.flight.aircraft_id).begins_with("user-aircraft-"))
+	check("wizard: the imported aircraft is flying with the previewed installation",
+		str(host.flight.aircraft_id).begins_with("user-aircraft-") and host.flight.fpv_mount_context().provenance == "user_override"
+		and host.flight.fpv_mount_context().revision == base.revision
+		and host.flight._rig._fpv_mount.origin.is_equal_approx(base.mount.origin + Vector3.FORWARD * 0.048))
 	for _frame: int in 10:
 		await process_frame
 	host.open_pause()
@@ -298,6 +425,20 @@ func _wizard_journey(host: Node, editor: Node, ui: RefCounted) -> void:
 		and editor.find_child("AircraftCreator", true, false) == wizard)
 	check("wizard: the document survived the flight unchanged", wizard.document() == document and document.revision == revision
 		and document.source() != null and str(wizard.current_step()) == "review_test")
+
+	await _show_creator_pane(preview_pane, wizard._preview, ui)
+	toggle.button_pressed = true
+	reset.pressed.emit()
+	check("wizard: Reset is still a preview until Apply", advance.value == 0.0 and saved.call() == 48)
+	apply.pressed.emit()
+	check("wizard: applying zero restores the estimate on disk", saved.call() == 0)
+	await _show_creator_pane(preview_pane, test_fly, ui)
+	test_fly.pressed.emit()
+	check("wizard: relaunch restores the estimated position", host.flight != null and host.flight.fpv_mount_context().provenance == "estimated"
+		and host.flight._rig._fpv_mount.origin.is_equal_approx(base.mount.origin))
+	if host.flight != null:
+		host.end_flight()
+		await ui.settle()
 
 	# Escape walks back one step at a time; it never drops the aircraft from a later step.
 	editor.call("_request_close")
@@ -347,6 +488,8 @@ func _finish(host: Node) -> void:
 	host.queue_free()
 	await process_frame
 	await process_frame
+	if not _prefs_root.is_empty():
+		_remove_tree(ProjectSettings.globalize_path(_prefs_root))
 	if not _store_root.is_empty():
 		_remove_tree(ProjectSettings.globalize_path(_store_root))
 		check("the temporary library is removed", not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(_store_root)))
@@ -354,3 +497,10 @@ func _finish(host: Node) -> void:
 		or _default_library_existed)
 	print("Creator flow: %d failures" % failures)
 	quit(1 if failures else 0)
+
+
+## Narrow layouts alternate between the preview and the review form.
+func _show_creator_pane(switcher: Button, target: Control, ui: RefCounted) -> void:
+	if not target.is_visible_in_tree() and switcher.is_visible_in_tree():
+		switcher.pressed.emit()
+		await ui.settle()

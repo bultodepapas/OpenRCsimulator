@@ -13252,8 +13252,8 @@ msgstr "Tipo de controle: %s"
 msgid "Keyboard keys cannot be remapped yet."
 msgstr "As teclas do teclado ainda não podem ser remapeadas."
 
-msgid "The keyboard uses the fixed layout shown in the picture. To edit a controller profile, select a gamepad or radio in the device list."
-msgstr "O teclado usa o layout fixo mostrado na imagem. Para editar um perfil de controle, selecione um controle ou rádio na lista de dispositivos."
+msgid "To edit a controller profile, select a gamepad or radio in the device list."
+msgstr "Para editar um perfil de controle, selecione um controle ou rádio na lista de dispositivos."
 
 msgid "Move a stick or press a button: it lights up here and on its action."
 msgstr "Mova um manche ou pressione um botão: ele acende aqui e na sua ação."
@@ -14836,3 +14836,186 @@ msgstr "Céu"
 
 msgid "Ground"
 msgstr "Chão"
+
+msgid "Camera advance"
+msgstr "Avanço da câmera"
+
+msgid "FPV camera position"
+msgstr "Posição da câmera FPV"
+
+msgid "Nose"
+msgstr "Nariz"
+
+msgid "FPV (tail)"
+msgstr "FPV (cauda)"
+
+msgid "FPV instruments"
+msgstr "Instrumentos FPV"
+
+msgid "Instrument screen"
+msgstr "Tela de instrumentos"
+
+msgid "Instrument units"
+msgstr "Unidades dos instrumentos"
+
+msgid "Cockpit glass"
+msgstr "Vidro da cabine"
+
+msgid "Realistic"
+msgstr "Realista"
+
+msgid "Cockpit"
+msgstr "Cabine"
+
+msgid "FPV (cockpit)"
+msgstr "FPV (cabine)"
+
+msgid "INAV-style"
+msgstr "Estilo INAV"
+
+msgid "ArduPilot-style"
+msgstr "Estilo ArduPilot"
+
+msgid "Aviation"
+msgstr "Aviação"
+
+msgid "Gimbal mode"
+msgstr "Modo do gimbal"
+
+msgid "Gimbal sensitivity"
+msgstr "Sensibilidade do gimbal"
+
+msgid "Invert gimbal axes"
+msgstr "Inverter eixos do gimbal"
+
+msgid "Controller gimbal input"
+msgstr "Controle do gimbal pelo rádio"
+
+msgid "Gimbal yaw axis"
+msgstr "Eixo de guinada do gimbal"
+
+msgid "Gimbal pitch axis"
+msgstr "Eixo de arfagem do gimbal"
+
+msgid "Fixed"
+msgstr "Fixo"
+
+msgid "Rate"
+msgstr "Velocidade angular"
+
+msgid "Edit instrument layout"
+msgstr "Editar disposição dos instrumentos"
+
+msgid "Glass intensity"
+msgstr "Intensidade do vidro"
+
+msgid "Mount lens"
+msgstr "Lente do suporte"
+
+msgid "FPV horizontal FOV"
+msgstr "Campo de visão horizontal FPV"
+
+msgid "Layout preview · sample readings"
+msgstr "Prévia com leituras de exemplo"
+
+msgid "Show element"
+msgstr "Mostrar elemento"
+
+msgid "Column"
+msgstr "Coluna"
+
+msgid "Row"
+msgstr "Linha"
+
+msgid "Margin %"
+msgstr "Margem %"
+
+msgid "Text %"
+msgstr "Texto %"
+
+msgid "Reset screen"
+msgstr "Restaurar tela"
+
+msgid "Apply layout"
+msgstr "Aplicar disposição"
+
+msgid "Source"
+msgstr "Fonte"
+
+msgid "Simulation time"
+msgstr "Tempo de simulação"
+
+msgid "Local altitude"
+msgstr "Altitude local"
+
+msgid "Height above ground"
+msgstr "Altura sobre o solo"
+
+msgid "Equivalent airspeed"
+msgstr "Velocidade aerodinâmica equivalente"
+
+msgid "Pack voltage"
+msgstr "Tensão da bateria"
+
+msgid "Throttle command"
+msgstr "Comando do acelerador"
+
+msgid "Onboard view. Right-drag to look, Backspace to recenter."
+msgstr "Visão a bordo. Arraste com o botão direito para olhar e use Backspace para centralizar."
+
+msgid "Pan left, right, up or down while held."
+msgstr "Mantenha pressionado para olhar à esquerda, à direita, para cima ou para baixo."
+
+msgid "Car and quad gimbal"
+msgstr "Gimbal de carros e quadricópteros"
+
+msgid "Use gimbal mode"
+msgstr "Usar modo do gimbal"
+
+msgid "Level · follow heading"
+msgstr "Nivelado · seguir proa"
+
+msgid "Level · hold heading"
+msgstr "Nivelado · manter proa"
+
+msgid "Camera settings"
+msgstr "Configurações da câmera"
+
+msgid "%s exceeds grid"
+msgstr "%s ultrapassa a grade"
+
+msgid "%s overlaps %s"
+msgstr "%s se sobrepõe a %s"
+
+msgid "Optical guides"
+msgstr "Guias ópticas"
+
+msgid "Show the world horizon and the pilot or home position through the active lens."
+msgstr "Mostra o horizonte e a posição do piloto ou do ponto de origem na câmera ativa."
+
+msgid "Gimbal angles"
+msgstr "Ângulos do gimbal"
+
+msgid "Rearmed"
+msgstr "Rearmado"
+
+msgid "The replacement skin has no valid camera mount."
+msgstr "A pintura selecionada não tem um suporte de câmera válido."
+
+msgid "Body heading"
+msgstr "Rumo do veículo"
+
+msgid "Ground track"
+msgstr "Curso sobre o solo"
+
+msgid "Pack current"
+msgstr "Corrente da bateria"
+
+msgid "Pack power"
+msgstr "Potência da bateria"
+
+msgid "Charge used"
+msgstr "Carga consumida"
+
+msgid "Instantaneous charge per distance"
+msgstr "Consumo instantâneo de carga por distância"

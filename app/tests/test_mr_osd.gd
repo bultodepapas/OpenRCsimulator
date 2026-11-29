@@ -8,6 +8,7 @@ extends SceneTree
 
 const Osd := preload("res://vehicles/multirotor/osd_model.gd")
 const Hud := preload("res://vehicles/multirotor/multirotor_hud.gd")
+const VehicleOsd := preload("res://render/fpv/vehicle_osd.gd")
 const Paint := preload("res://vehicles/multirotor/osd_painter.gd")
 const FC := preload("res://physics/multirotor/flight_controller.gd")
 
@@ -43,10 +44,13 @@ static func _body(north: float, east: float, down: float, w_body: float, q: Pack
 
 func _run() -> void:
 	_model()
+	_accepted_home()
 	_config()
 	_firmware()
 	_stats()
 	await _hud()
+	await _shared_alarms()
+	await _profile_pages()
 	print("%d checks, %d failed" % [_count, _failures])
 	quit(1 if _failures > 0 else 0)
 
@@ -170,6 +174,10 @@ func _stats() -> void:
 	var labels := rows.map(func(r: Array) -> String: return str(r[0]))
 	_check("rows: time, speed, distances, battery and efficiency", "Flight time" in labels and "Min cell voltage" in labels
 		and "Efficiency" in labels and str(rows[0][1]) == "01:01", str(rows))
+	var aviation := stats.rows("aviation", 4)
+	_check("aviation statistics use knots, feet and consumption per nautical mile",
+		["Max speed", "39 KT"] in aviation and ["Total distance", "2953 FT"] in aviation
+		and ["Efficiency", "123 MAH/NM"] in aviation and Osd.distance_text(3704.0, "aviation") == "2.00 NM")
 	var no_pack := Osd.Stats.new()
 	no_pack.sample({speed_mps = 3.0}, Vector2.INF, INF, 0, 2.0)
 	_check("no pack: no battery rows (flight rows, average and full throttle)", no_pack.rows("metric", 0).size() == 7
@@ -187,6 +195,277 @@ func _telemetry(armed: bool, volts := 16.4) -> Dictionary:
 	return {armed = armed, crashed = false, depleted = false, arm_block = 0, flight_mode = 0, collective = 0.4,
 		altitude_agl_m = 8.0, speed_mps = 10.0, has_battery = true, bus_voltage_v = volts, pack_current_a = 18.0,
 		consumed_mah = 220.0, soc = 0.7, commands = PackedFloat64Array([0.4, 0.5, 0.45, 0.42]), time_s = 0.0}
+
+
+## These HUD fixtures supply one synthetic accepted sample before each draw.
+## The activity samples every accepted tick, including those between draws.
+func _draw_sample(hud: CanvasLayer, t: Dictionary, displayed: Dictionary) -> void:
+	if hud._motor_tick < 0:
+		hud.observe_motor(0, 0.0, false, PackedFloat64Array())
+	var accepted: PackedFloat64Array = displayed.get("accepted", displayed.get("body", PackedFloat64Array()))
+	hud.observe_motor(hud._motor_tick + 1, float(t.get("time_s", 0.0)), bool(t.get("armed", false)), accepted,
+		displayed.get("sticks"), str(displayed.get("stick_policy", "")))
+	hud.update(t, displayed)
+
+
+func _accepted_home() -> void:
+	var hud := Hud.new()
+	root.add_child(hud)
+	var q := PackedFloat64Array([1, 0, 0, 0])
+	var at_arm := _body(4, -7, -11, 0, q)
+	var at_draw := _body(44, 23, -28, 0, q)
+	hud.observe_motor(0, 0, false, at_arm)
+	hud.observe_motor(1, 0.01, true, at_arm)
+	_check("home exists on the accepted arm before any render", hud.home == Vector2(4, -7) and hud.home_world == Vector3(-7, 11, -4))
+	hud.observe_motor(2, 0.02, true, at_draw)
+	hud.update(_telemetry(true), {body = at_draw})
+	_check("render at B computes relative to accepted A and cannot replace it", hud.home_world == Vector3(-7, 11, -4)
+		and is_equal_approx(float(hud._draw_state.home.distance_m), 50.0))
+	hud.observe_motor(3, 0.03, false, at_draw)
+	hud.observe_motor(4, 0.04, true, at_draw)
+	hud.observe_motor(5, 0.05, false, at_arm)
+	hud.observe_motor(4, 0.04, true, at_arm)
+	hud.update(_telemetry(false), {body = at_arm})
+	_check("a full arm/disarm between draws records B once and ignores stale ticks", hud.home_world == Vector3(23, 28, -44)
+		and hud.home == Vector2(44, 23))
+	hud.reset_motor_observation()
+	hud.observe_motor(5, 0.05, true, at_arm)
+	hud.update(_telemetry(true), {body = at_arm})
+	_check("restoring already armed leaves the unknown home absent in both displays", not hud.home.is_finite() and not hud.home_world.is_finite())
+	hud.observe_motor(6, 0.06, false, at_arm)
+	hud.observe_motor(7, 0.07, true, PackedFloat64Array([2.0, 1.0, NAN]))
+	_check("an incomplete arm position leaves all home coordinates unknown", not hud.home.is_finite() and not hud.home_world.is_finite())
+	hud.free()
+
+
+func _shared_alarms() -> void:
+	for profile: String in ["openrc", "inav", "ardupilot"]:
+		var hud := Hud.new()
+		root.add_child(hud)
+		await process_frame
+		hud.cells = 4
+		hud.hide_menu()
+		var prefs := {camera_osd_profile = profile, camera_osd_units = "aviation"}
+		var osd := VehicleOsd.configure(null, hud, prefs, Callable())
+		osd.present(true, 0, 0.0)
+		hud.set_shared_readout(osd.visible, "aviation", osd.quad_page)
+		var body := _body(0, 0, -100, 0, PackedFloat64Array([1, 0, 0, 0]))
+		var state := {body = body, accepted = body, tick_dt = 1.0 / 240.0}
+		var t := _telemetry(true)
+		t.tick = 0
+		t.altitude_agl_m = 100.0
+		_draw_sample(hud, t, state)
+		_check(profile + " altitude alarm begins above 100 metres", not "AGL " in hud.warning_label.text)
+		t.altitude_agl_m = 101.0
+		_draw_sample(hud, t, state)
+		_check(profile + " shows high AGL independently in selected units", "AGL 331 FT" in hud.warning_label.text and not " G" in hud.warning_label.text)
+		body[3] = 100.0
+		state.accepted = body
+		t.tick = 60
+		t.altitude_agl_m = 80.0
+		_draw_sample(hud, t, state)
+		_check(profile + " shows the accepted high-G reading independently", " G" in hud.warning_label.text and not "AGL " in hud.warning_label.text)
+		t.bus_voltage_v = 13.2
+		t.altitude_agl_m = 101.0
+		t.race = {phase = "COUNTDOWN", countdown_s_left = 2.0}
+		_draw_sample(hud, t, state)
+		_check(profile + " pack warning leads simultaneous alarms and leaves race countdown visible", hud.warning_label.text.begins_with("LAND NOW")
+			and " G" in hud.warning_label.text and "AGL 331 FT" in hud.warning_label.text and hud.countdown_label.visible)
+		hud.show_menu("paused", true)
+		_check(profile + " menu owns warning visibility", not hud.warning_label.visible)
+		hud.hide_menu()
+		var refused := _telemetry(false)
+		refused.altitude_agl_m = 120.0
+		refused.arm_block = FC.BLOCK_THROTTLE
+		_draw_sample(hud, refused, {arm_requested = true})
+		_check(profile + " missing G and disarmed AGL preserve the arming reason", hud.warning_label.text == "THROTTLE" and hud.arm_label.visible)
+		await _paired_warnings(hud, profile, true)
+		hud.set_shared_readout(false)
+		_draw_sample(hud, t, state)
+		_check(profile + " returning to the legacy HUD restores its warning and instruments", hud.warning_label.text == "LAND NOW"
+			and hud.shows("altitude") and hud.warning_label.anchor_top == 0.5)
+		hud.free()
+
+
+## The quad's warning slot shares only the highest active severity. Legacy keeps its original single slot.
+func _paired_warnings(hud: CanvasLayer, style: String, shared: bool) -> void:
+	var t := _telemetry(true)
+	var analog: bool = not shared and hud.osd_config.style == "analog"
+	t.time_s = 8.0
+	_draw_sample(hud, t, {})
+	if shared:
+		var armed_notice: bool = hud.profile_panel_visible() if style == "inav" else hud.warning_label.text == "ARMED"
+		_check(style + " accepted arm starts the notice", armed_notice)
+	for broken: bool in [false, true]:
+		var first := "PROP BROKEN" if broken else "LOW BATTERY"
+		var second := "LAND NOW" if broken else "PROP DAMAGE"
+		var start := 18.01 if broken else 10.01
+		t.rotor_health = PackedFloat64Array([0.0 if broken else 0.65, 1, 1, 1])
+		t.bus_voltage_v = 13.2 if broken else 14.0
+		var shown := PackedStringArray()
+		# A late draw first presents the peer at +2.25; its own two-second hold starts there.
+		for elapsed: float in [0.0, 1.99, 2.25, 4.20, 4.26]:
+			if analog:
+				await create_timer(Hud.ANALOG_REFRESH_S + 0.05).timeout
+			t.time_s = start + elapsed
+			_draw_sample(hud, t, {})
+			shown.append(hud.warning_label.text)
+			if shared and elapsed in [0.0, 2.25, 4.26]:
+				_check("%s selection at %.2f s is immediately visible" % [style, t.time_s],
+					hud.warning_label.visible and hud.warning_label.modulate.a == 1.0)
+			if shared and broken and elapsed == 2.25:
+				t.time_s += 0.26 # The new warning's dark phase, with the absolute clock back in its bright phase.
+				_draw_sample(hud, t, {})
+				var flight_dark: bool = hud.warning_label.text == second and hud.warning_label.modulate.a == 0.0
+				var paused_visible := true
+				for _draw in 2:
+					hud.update(t, {paused = true})
+					paused_visible = paused_visible and hud.warning_label.visible and hud.warning_label.text == second \
+						and hud.warning_label.modulate.a == 1.0
+				hud.update(t, {paused = false})
+				_check(style + " critical stays selected and visible while paused in its dark phase",
+					flight_dark and paused_visible and hud.warning_label.text == second and hud.warning_label.modulate.a == 0.0)
+				t.time_s += 0.25
+				_draw_sample(hud, t, {})
+				_check(style + " the same critical lights again after half a simulated second",
+					hud.warning_label.text == second and hud.warning_label.modulate.a == 1.0)
+		var alternate := second if shared else first
+		_check("%s warning slots for %s and %s" % [style, first, second],
+			shown == PackedStringArray([first, first, alternate, alternate, first]), str(shown))
+	# A critical pack preempts a damaged prop even during the second slot.
+	t.time_s = 24.0
+	t.rotor_health = PackedFloat64Array([0.65, 1, 1, 1])
+	t.bus_voltage_v = 13.2
+	if analog:
+		await create_timer(Hud.ANALOG_REFRESH_S + 0.05).timeout
+	_draw_sample(hud, t, {})
+	_check(style + " critical pack preempts prop caution", hud.warning_label.text == "LAND NOW", hud.warning_label.text)
+	if shared:
+		t.rotor_health = PackedFloat64Array([1, 1, 1, 1])
+		t.bus_voltage_v = 16.4
+		_draw_sample(hud, t, {})
+		_check(style + " clearing both conditions cannot revive the expired arm notice", hud.warning_label.text.is_empty()
+			and not hud.profile_panel_visible(), hud.warning_label.text)
+	await _terminal_warnings(hud, style, shared, analog)
+
+
+func _terminal_warnings(hud: CanvasLayer, style: String, shared: bool, analog: bool) -> void:
+	hud.reset_motor_observation()
+	var t := _telemetry(false, 13.2)
+	t.depleted = true
+	t.arm_block = FC.BLOCK_TERMINAL
+	for crashed: bool in [false, true]:
+		t.crashed = crashed
+		var start := 34.07 if crashed else 26.07
+		var shown := PackedStringArray()
+		for elapsed: float in [0.0, 2.05, 4.10]:
+			if analog:
+				await create_timer(Hud.ANALOG_REFRESH_S + 0.05).timeout
+			t.time_s = start + elapsed
+			_draw_sample(hud, t, {arm_requested = true})
+			shown.append(hud.warning_label.text)
+		var only := "BATT EMPTY" if shared else "CRASH"
+		var expected := PackedStringArray([only, only, only])
+		if shared and crashed:
+			expected = PackedStringArray(["CRASH", "BATT EMPTY", "CRASH"])
+		_check("%s depleted pack with terminal arming block, confirmed crash=%s" % [style, crashed], shown == expected, str(shown))
+
+
+## A single quad, HUD and statistics owner outlive both profile and manual page changes.
+func _profile_pages() -> void:
+	var hud := Hud.new()
+	root.add_child(hud)
+	await process_frame
+	hud.cells = 4
+	hud.hide_menu()
+	hud._apply_config({layout = "off"}, false)
+	var osd := VehicleOsd.configure(null, hud, {camera_osd_profile = "inav"}, Callable())
+	osd.set_source(func() -> Dictionary: return {last_flight_s = hud.last_flight_s})
+	var state := {body = _body(1, 0, 0, 0, PackedFloat64Array([1, 0, 0, 0]))}
+	var t := _telemetry(true)
+	t.time_s = 2.0
+	t.altitude_agl_m = 0.0
+	hud.set_shared_readout(true, "metric", osd.quad_page)
+	_draw_sample(hud, t, state)
+	_check("INAV arm screen uses the accepted arm timestamp", hud.profile_panel_visible()
+		and hud.stats_label.text == "Armed\nSimulation time  00:02" and hud.warning_label.text.is_empty())
+	hud.update(t, state)
+	_check("the same paused clock holds the arm screen", hud.profile_panel_visible())
+	t.time_s = 2.5
+	t.bus_voltage_v = 13.2
+	_draw_sample(hud, t, state)
+	_check("a critical warning preempts the arm screen", not hud.profile_panel_visible() and hud.warning_label.text == "LAND NOW")
+	t.bus_voltage_v = 16.4
+	t.race = {phase = "COUNTDOWN", countdown_s_left = 2.0}
+	_draw_sample(hud, t, state)
+	_check("countdown preempts the arm screen", not hud.profile_panel_visible() and hud.countdown_label.visible)
+	t.race = {}
+	_draw_sample(hud, t, state)
+	_check("the remaining arm interval resumes", hud.profile_panel_visible())
+	t.time_s = 3.5
+	_draw_sample(hud, t, state)
+	_check("arm hold ends at its simulation deadline", not hud.profile_panel_visible())
+	t.armed = false
+	_draw_sample(hud, t, state)
+	_check("disarming on the pad never invents a flight", not hud.stats_panel.visible and is_nan(hud.last_flight_s))
+
+	t.armed = true
+	t.time_s = 4.0
+	_draw_sample(hud, t, state)
+	_check("a second accepted arm is identified as rearm", hud.profile_panel_visible() and hud.stats_label.text.begins_with("Rearmed"))
+	t.time_s = 6.0
+	t.altitude_agl_m = 3.0
+	_draw_sample(hud, t, state)
+	t.armed = false
+	_draw_sample(hud, t, state)
+	_check("real disarm opens the INAV summary independently of legacy layout", hud.profile_panel_visible()
+		and "FLIGHT STATISTICS" in hud.stats_label.text and "00:02" in hud.stats_label.text)
+	t.depleted = true
+	_draw_sample(hud, t, state)
+	_check("critical postflight warning displaces summary even during its blink", not hud.profile_panel_visible() and hud.warning_label.text == "BATT EMPTY")
+	t.depleted = false
+	t.race = {phase = "RACING"}
+	_draw_sample(hud, t, state)
+	_check("the active race preempts postflight", not hud.profile_panel_visible())
+	hud.show_race_result({finished = true, total_s = 2.0})
+	t.race = {phase = "FINISHED"}
+	_draw_sample(hud, t, state)
+	_check("the race result gets the centre before statistics", hud.race_card.visible and not hud.profile_panel_visible())
+	t.race = {}
+	_draw_sample(hud, t, state)
+	hud.show_menu("paused", true)
+	_check("the menu takes priority over summary", not hud.profile_panel_visible())
+	hud.hide_menu()
+	_check("closing the menu restores the same trip", hud.profile_panel_visible() and is_equal_approx(hud.last_flight_s, 2.0))
+
+	for screen: int in range(1, 5):
+		osd.configure("ardupilot", screen)
+		hud.set_shared_readout(true, "metric", osd.quad_page)
+		_draw_sample(hud, t, state)
+		_check("ArduPilot page %d keeps manual selection through disarm" % screen, not hud.profile_panel_visible() and osd._screen == screen)
+	var layout := VehicleOsd.FlightOsd.Profiles.Layout.with_page({}, "ardupilot", 2, {items = {"last_flight_s": {visible = true}}})
+	_check("ArduPilot summary opt-in is a valid layout", osd.configure("ardupilot", 2, "imperial", layout))
+	hud.set_shared_readout(true, "imperial", osd.quad_page)
+	_draw_sample(hud, t, state)
+	_check("enabling a summary on this page restores the same trip in selected units", hud.profile_panel_visible()
+		and "10 FT" in hud.stats_label.text and "22 MPH" in hud.stats_label.text and osd._screen == 2)
+	t.time_s += Osd.STATS_TIMEOUT_S + 0.1
+	_draw_sample(hud, t, state)
+	osd.present(not hud.profile_panel_visible(), hud._motor_tick, t.time_s)
+	var last := ""
+	for row: Dictionary in osd._rows:
+		if row.id == "last_flight_s":
+			last = row.text
+	_check("expiry restores the requested page with the last qualified flight duration", not hud.profile_panel_visible() and last == "LAST 00:02")
+	t.armed = true
+	_draw_sample(hud, t, state)
+	_check("ArduPilot opt-in does not change page on arm", not hud.profile_panel_visible() and osd._screen == 2)
+	hud.reset_motor_observation()
+	t.time_s = 0.0
+	t.armed = false
+	_draw_sample(hud, t, state)
+	_check("a new timeline clears the previous flight and transient", not hud.profile_panel_visible() and is_nan(hud.last_flight_s))
+	hud.free()
 
 
 ## DR-31c HUD behaviour: the settings panel, the analog style, arming warnings, the timer alarm, G and the mode name.
@@ -218,14 +497,16 @@ func _hud_c(hud: CanvasLayer, state: Dictionary) -> void:
 	_check("closing the menu closes the settings", not panel.visible)
 	var t := _telemetry(true)
 	t.time_s = 50.0
-	hud.update(t, state)
+	_draw_sample(hud, t, state)
 	_check("analog style: every value white", hud.arm_label.get_theme_color("font_color") == Paint.TEXT)
+	await _paired_warnings(hud, "legacy analog", false)
 	panel.style_button.pressed.emit()
+	await _paired_warnings(hud, "legacy HD", false)
 	var refused := _telemetry(false)
 	refused.arm_block = FC.BLOCK_THROTTLE
 	var arming := state.duplicate()
 	arming.arm_requested = true
-	hud.update(refused, arming)
+	_draw_sample(hud, refused, arming)
 	_check("an arm request at high throttle shows THROTTLE in amber", hud.warning_label.text == "THROTTLE"
 		and hud.warning_label.get_theme_color("font_color") == Paint.CAUTION, hud.warning_label.text)
 	var late := state.duplicate()
@@ -233,7 +514,7 @@ func _hud_c(hud: CanvasLayer, state: Dictionary) -> void:
 	late.pilot_mode = FC.FLIGHT_ANGLE
 	late.accepted = _body(0, 0, -5, 0, PackedFloat64Array([1, 0, 0, 0]))
 	t.tick = 7
-	hud.update(t, late)
+	_draw_sample(hud, t, late)
 	_check("past 10 min the flight timer turns red", hud.timer_label.get_theme_color("font_color") == Paint.DANGER)
 	_check("the mode reads ANGL and G reads 1.00 at rest", hud.mode_label.text == "ANGL" and float(hud._draw_state.g) == 1.0,
 		"%s %s" % [hud.mode_label.text, hud._draw_state.g])
@@ -253,11 +534,11 @@ func _hud() -> void:
 		attitude = PackedFloat64Array([1, 0, 0, 0]), body = _body(0.0, 0.0, -8.0, 0.0, PackedFloat64Array([1, 0, 0, 0])),
 		sticks = {roll = 0.2, pitch = -0.3, yaw = 0.0, throttle = 0.4}, stick_policy = "absolute"}
 	var t := _telemetry(false)
-	hud.update(t, state)
-	_check("no home before the first arm", not hud.home.is_finite() and (hud._draw_state.home as Dictionary).is_empty())
+	_draw_sample(hud, t, state)
+	_check("no home before the first arm", not hud.home.is_finite() and not hud.home_world.is_finite() and (hud._draw_state.home as Dictionary).is_empty())
 	t = _telemetry(true)
-	hud.update(t, state)
-	_check("arming sets home where the quad is and shows ARMED", hud.home == Vector2(0, 0) and hud.warning_label.text == "ARMED",
+	_draw_sample(hud, t, state)
+	_check("arming sets home where the quad is and shows ARMED", hud.home == Vector2(0, 0) and hud.home_world == Vector3(0, 8, 0) and hud.warning_label.text == "ARMED",
 		"%s %s" % [hud.home, hud.warning_label.text])
 	_check("battery line: charge, pack and cell voltage, current and used charge", "70%" in hud.battery_label.text
 		and "4.10 V/cell" in hud.battery_label.text and "mAh" in hud.battery_label.text, hud.battery_label.text)
@@ -265,23 +546,23 @@ func _hud() -> void:
 	for i in 30:
 		t.time_s = 0.1 * float(i + 1)
 		state.body = _body(float(i), 0.0, -8.0, 0.0, PackedFloat64Array([1, 0, 0, 0]))
-		hud.update(t, state)
+		_draw_sample(hud, t, state)
 	var home_info: Dictionary = hud._draw_state.home
 	_check("the home vector follows the flight", absf(float(home_info.distance_m) - 29.0) < 1.0e-6
 		and absf(absf(float(home_info.relative_deg)) - 180.0) < 1.0e-6, str(home_info))
 	t = _telemetry(true, 13.2)
 	t.time_s = 3.1
-	hud.update(t, state)
+	_draw_sample(hud, t, state)
 	_check("a cell below 3.4 V warns LAND NOW", hud.warning_label.text == "LAND NOW", hud.warning_label.text)
 	_check("no statistics while armed", not hud.stats_panel.visible)
 	t = _telemetry(false, 15.0)
-	hud.update(t, state)
+	_draw_sample(hud, t, state)
 	_check("the disarm after a flight shows the statistics", hud.stats_panel.visible and "FLIGHT STATISTICS" in hud.stats_label.text
 		and "MAX DISTANCE" in hud.stats_label.text and "29 M" in hud.stats_label.text, hud.stats_label.text)
-	hud.update(_telemetry(false, 13.2), state)
+	_draw_sample(hud, _telemetry(false, 13.2), state)
 	_check("the statistics own the centre: no warning over them", hud.stats_panel.visible and hud.warning_label.text.is_empty(),
 		hud.warning_label.text)
-	hud.update(t, state)
+	_draw_sample(hud, t, state)
 	hud.show_menu("paused", true)
 	_check("the menu hides the statistics", not hud.stats_panel.visible)
 	hud.hide_menu()
@@ -291,31 +572,31 @@ func _hud() -> void:
 	hud.cycle_layout()
 	_check("Freestyle -> Full shows angles, motors and sticks", hud.osd_config.layout == "full" and hud.shows("motors")
 		and hud.shows("sticks") and hud.shows("ladder") and "Full" in hud.layout_button.text)
-	hud.update(t, state)
+	_draw_sample(hud, t, state)
 	_check("Full adds the power and efficiency line (imperial: per mile)", " W  " in hud.battery_label.text and "MAH/MI" in hud.battery_label.text,
 		hud.battery_label.text)
 	await process_frame # the draw callback runs every element without engine errors
 	hud.cycle_layout()
 	_check("Full -> Custom (the saved custom set)", hud.osd_config.layout == "custom" and hud._elements == Osd.DEFAULTS.custom)
 	hud.cycle_layout()
-	hud.update(t, state)
+	_draw_sample(hud, t, state)
 	_check("Off hides the layout but keeps the arm state", hud.osd_config.layout == "off" and not hud.mode_label.visible
 		and not hud.timer_label.visible and not hud.battery_label.visible and not hud.throttle_label.visible
 		and hud.arm_label.text.begins_with("MOTORS DISARMED") and not hud.stats_panel.visible)
 	var low_cell := _telemetry(true, 13.2)
 	low_cell.time_s = 9.0
-	hud.update(low_cell, state)
+	_draw_sample(hud, low_cell, state)
 	_check("Off still warns LAND NOW on a low cell", hud.warning_label.text == "LAND NOW", hud.warning_label.text)
-	_check("Off still sets home at the arm", hud.home == Vector2(29.0, 0.0), str(hud.home))
-	hud.update(t, state)
+	_check("Off still sets home at the arm", hud.home == Vector2(29.0, 0.0) and hud.home_world == Vector3(0, 8, -29), str(hud.home))
+	_draw_sample(hud, t, state)
 	await process_frame
 	hud.cycle_layout()
-	hud.update(t, state)
+	_draw_sample(hud, t, state)
 	_check("Race keeps mode, timer, pack and throttle", hud.mode_label.visible and hud.timer_label.visible and hud.battery_label.visible
 		and not "mAh" in hud.battery_label.text and not hud.shows("horizon"))
 	t = _telemetry(true)
 	t.time_s = 10.0
-	hud.update(t, state)
+	_draw_sample(hud, t, state)
 	_check("arming again resets the statistics and hides them", not hud.stats_panel.visible and hud.stats.flight_s == 0.0)
 	# Armed on the ground for 3 s (no height, no path): not a flight, so no statistics.
 	var pad := _telemetry(true)
@@ -325,35 +606,35 @@ func _hud() -> void:
 	hud.stats.reset()
 	for i in 4:
 		pad.time_s = 20.0 + float(i)
-		hud.update(pad, pad_state)
+		_draw_sample(hud, pad, pad_state)
 	pad.armed = false
-	hud.update(pad, pad_state)
+	_draw_sample(hud, pad, pad_state)
 	_check("an arm-and-wait on the pad shows no statistics", not hud._stats_ready and not hud.stats_panel.visible,
 		"flight_s %s" % hud.stats.flight_s)
 	# A real flight, then (as on Betaflight) a disarmed roll stick keeps the statistics and pitch forward closes them.
 	var hop := _telemetry(true)
 	for i in 4:
 		hop.time_s = 30.0 + float(i)
-		hud.update(hop, state)
+		_draw_sample(hud, hop, state)
 	hop.armed = false
-	hud.update(hop, state)
+	_draw_sample(hud, hop, state)
 	var shown: bool = hud.stats_panel.visible
 	var moved := state.duplicate()
 	moved.sticks = {roll = 0.9, pitch = 0.0, yaw = 0.0, throttle = 0.0}
-	hud.update(hop, moved)
+	_draw_sample(hud, hop, moved)
 	var kept: bool = hud.stats_panel.visible
 	moved.sticks = {roll = 0.0, pitch = -0.8, yaw = 0.0, throttle = 0.0}
-	hud.update(hop, moved)
+	_draw_sample(hud, hop, moved)
 	_check("roll keeps the statistics; pitch forward closes them", shown and kept and not hud.stats_panel.visible)
 	_check("a high throttle closes them too (after the sticks were low)", hud.stats_stick_high({throttle = 0.9, pitch = 0.0}, "absolute")
 		and not hud.stats_stick_high({throttle = 0.6, pitch = 0.0}, "absolute") and hud.stats_stick_high({throttle = 0.6}, "rate"))
 	var scripted := state.duplicate()
 	scripted.sticks = {arm = true}
-	hud.update(hop, scripted)
+	_draw_sample(hud, hop, scripted)
 	_check("a sample without sticks draws no stick overlay", (hud._draw_state.sticks as Dictionary).is_empty())
 	await _hud_c(hud, state)
 	_check("nothing was saved without a path", not FileAccess.file_exists(CONFIG))
-	hud.update(t, {}) # no optional keys: still updates
+	_draw_sample(hud, t, {}) # no optional keys: still updates
 	await process_frame
 	_check("a state without body or attitude draws no flight elements", (hud._draw_state.flight as Dictionary).is_empty())
 	hud.queue_free()

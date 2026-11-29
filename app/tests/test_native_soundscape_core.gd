@@ -34,6 +34,18 @@ func _run() -> void:
 		_check("default field decodes", false)
 		quit(1)
 		return
+	if not ClassDB.class_has_method(&"OpenRCNativeKernel", &"sound_core_frame_v2"):
+		var legacy := Soundscape.new()
+		root.add_child(legacy)
+		legacy.configure(field, "electric_prop", 5150, "", {})
+		legacy.listener_relocated()
+		legacy.update_sound({source = Vector3.RIGHT, listener = Vector3.ZERO}, 1.0 / 60.0)
+		_check("an older sound payload keeps the reference mixer active", legacy._core == null and legacy._core_refused
+			and legacy.gain > 0.0 and is_equal_approx(legacy.last_doppler, 1.0))
+		legacy.free()
+		print("native soundscape legacy fallback: %d checks, %d failed" % [_checks, _failures])
+		quit(1 if _failures else 0)
+		return
 	var gasoline := {id = "parity-gasoline", family = "gasoline", max_rpm = 12000.0, blades = 2, trim_db = 0.0}
 	var turbine := {id = "parity-turbine", family = "turbine", max_rpm = 120000.0, blades = 2, trim_db = -2.0}
 	var electric := {id = "parity-electric", family = "electric", max_rpm = 9000.0, blades = 2, trim_db = 6.0}
@@ -110,6 +122,10 @@ func _scenario(field: Dictionary, scenario: Dictionary) -> void:
 		elif i % 173 == 0:
 			delta = 0.25
 		var snapshot := _snapshot(i, delta, rng, motion, scenario)
+		if i == 350:
+			snapshot.listener += Vector3(0.7, 0.1, -0.2)
+			for rig: Variant in rigs:
+				rig.listener_relocated()
 		if refusal and i == 400:
 			snapshot.humidity_molar_pct = "1.25" # GDScript converts a String; the core refuses and hands back
 		for rig: Variant in rigs:

@@ -26,6 +26,8 @@ var menu_backdrop: ColorRect
 var menu_scroll: ScrollContainer
 var menu_help: Label
 var menu_reason: Label
+var camera_settings_available := false
+var camera_settings_button: Button
 var resume_button: Button
 var home_button: Button
 var title_label: Label
@@ -36,6 +38,7 @@ var vehicle_label := "RC BLIMP 5.0 m"
 var _message_until_usec := 0
 var _next_readout_usec := 0
 var _readout_camera := ""
+var _shared_readout := false
 
 
 func _ready() -> void:
@@ -133,6 +136,8 @@ func _build_menu(ui_scale: float) -> void:
 	choices.ballast = _choice(box, "Ballast weigh-off", "ballast", BALLAST_LABELS)
 	choices.wind = _choice(box, "Steady wind", "wind", WIND_LABELS)
 	choices.camera = _choice(box, "Camera", "camera", [])
+	if camera_settings_available:
+		camera_settings_button = _button(box, "Camera settings", "camera_settings")
 	_button(box, "Controls help", "help")
 	menu_help = Label.new()
 	menu_help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -231,18 +236,26 @@ func show_menu(reason: String, can_resume: bool) -> void:
 	message.hide()
 	menu_reason.text = reason
 	resume_button.disabled = not can_resume
-	(resume_button if can_resume else menu.find_child("Restart", true, false)).grab_focus()
+	if visible:
+		(resume_button if can_resume else menu.find_child("Restart", true, false)).grab_focus()
 
 
 func hide_menu() -> void:
 	menu_backdrop.hide()
 	menu_help.hide()
 	_readout_camera = ""
-	readout.get_parent().show()
+	readout.get_parent().visible = not _shared_readout
 	message.show()
 	var focus := root_control.get_viewport().gui_get_focus_owner()
 	if focus != null:
 		focus.release_focus()
+
+
+func set_shared_readout(active: bool) -> void:
+	if active != _shared_readout:
+		_shared_readout = active
+		readout.get_parent().visible = not active and not menu_visible
+		_readout_camera = ""
 
 
 func flash(text: String, seconds := 4.0) -> void:
@@ -259,6 +272,8 @@ func update(read_telemetry: Callable, input: Dictionary, camera_name: String, pa
 		return
 	if now_usec > _message_until_usec:
 		message.text = pause_reason
+	if _shared_readout:
+		return
 	if camera_name == _readout_camera and now_usec < _next_readout_usec:
 		return
 	_readout_camera = camera_name

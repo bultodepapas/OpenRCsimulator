@@ -32,7 +32,7 @@ CHECKS = ".capture-checks"
 GROUP_CHECKS = {
     "core": ["sun-alignment", "shots", "landscape", "readability", "trace", "trace-check"],
     "ui": ["captures"],
-    "quality": ["tests", "cases", "aircraft-lights", "field-failures", "lighting-pixels", "fpv-nose"],
+    "quality": ["tests", "cases", "aircraft-lights", "field-failures", "lighting-pixels", "fpv-nose", "fpv-cockpit"],
     "terrain-atmosphere": ["tree-review", "horizon", "phase6", "cloud-probe"],
     "ground": ["surfaces", "stripe-tests", "stripes", "windsock", "pilot-station",
                "flightline-barrier", "contact-shadows"],
@@ -52,6 +52,7 @@ DIRECT_SOURCES = (
     "app/tests/check_landscape_captures.py", "app/tests/compare_captures.py",
     "app/tests/check_trimmed_flight.py", "app/tests/test_visual_quality_cases.py",
     "app/tests/visual_quality_cases.py", "app/tests/capture_aircraft_lights.gd", "app/tests/check_fpv_nose_pixels.gd",
+    "app/tests/capture_fpv_cockpit.gd",
     "app/tests/test_field_failures.py", "app/tests/test_treeline_readability.py",
     "app/tests/treeline_readability.py", "tools/ci/capture_groups.py",
     "app/tests/test_lighting_skin_patterns.gd", "app/tests/test_lighting_segment_filter.gd",
@@ -89,13 +90,17 @@ VQ_CASES += [f"ui-{screen}-{lang}" for screen in ("home", "flight") for lang in 
 TREELINE_CASES = [f"l6c-{view}-{background}-{case}" for view in ("game", "fixed")
                   for background in ("sky", "horizon", "trees", "ground")
                   for case in ("noplane", "notrees", *POSES)]
+COCKPIT_AIRCRAFT = ("gp-extra-300s-60", "p51d-mustang-120", "f4u-corsair-250",
+                   "sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution")
+COCKPIT_VIEWS = ("exterior-before", "cockpit-clear", "cockpit-realistic", "look-left-down",
+                 "look-left-up", "look-right-down", "look-right-up", "tail", "exterior-after")
 REQUIRED_OUTPUTS = {
     "core": ["trace-physics.csv", "landscape-counters.txt", "field/landscape-counters.txt",
              "sun-alignment/report.json", "sun-alignment/sun_alignment.png"],
     "ui": [],
     "quality": ["vq01b/visual-quality-run-manifest.json", "aircraft-lights/summary.json",
                 "lighting-pixels/segment_filter-metrics.json", "lighting-pixels/skin_patterns-metrics.json",
-                "fpv-nose/visible.png", "fpv-nose/visible-repeat.png", "fpv-nose/hidden.png"],
+                "fpv-nose/visible.png", "fpv-nose/visible-repeat.png", "fpv-nose/hidden.png", "fpv-cockpit/metrics.json"],
     "terrain-atmosphere": ["l6b/repeat-1/review.json", "l7/capture-summary.json",
                            "l4b/capture-summary.json", "l15d/summary.json"],
     "ground": ["l9c/summary.json", "l9c/stripes/summary.json", "l10a/summary.json",
@@ -339,6 +344,124 @@ def verify_fpv_nose(root: Path) -> None:
             fail(f"stock nose visible/{name}: RGB differs by more than one level")
 
 
+RESTORATION_FRAMES = {
+    "empty": "exterior_control_aircraft_fraction",
+    "repeat": "exterior_repeat_change_fraction",
+    "after": "exterior_change_fraction",
+    "post-travel": "exterior_post_travel_change_fraction",
+}
+
+
+def restoration_samples(path: Path) -> bytes:
+    try:
+        if png_dimensions(path) != (1920, 1080):
+            fail(f"{path}: restoration capture must be 1920x1080")
+        width, height, rgba = decode_png(path)
+    except EvidenceError as error:
+        fail(str(error))
+    return b"".join(rgba[offset:offset + 3]
+                    for y in range(0, height, 8)
+                    for offset in range(y * width * 4, (y + 1) * width * 4, 8 * 4))
+
+
+def restoration_difference(first: bytes, second: bytes) -> float:
+    if first == second:
+        return 0.0
+    changed = sum(any(abs(first[offset + c] - second[offset + c]) > 3 for c in range(3))
+                  for offset in range(0, len(first), 3))
+    return changed / (len(first) // 3)
+
+
+def verify_fpv_cockpit(root: Path) -> None:
+    folder = root / "fpv-cockpit"
+    report = read_json(local_file(folder, "metrics.json"))
+    expected = {(aircraft, phase) for aircraft in COCKPIT_AIRCRAFT for phase in ("day", "night")}
+    cases = report.get("cases") if isinstance(report, dict) else None
+    if (not isinstance(cases, list) or len(cases) != len(expected) or report.get("viewport") != [1920, 1080]
+            or not all(isinstance(case, dict) for case in cases)
+            or {(case.get("aircraft"), case.get("lighting")) for case in cases} != expected):
+        fail("incomplete 1080p cockpit/lighting matrix")
+    def numeric(value):
+        return type(value) in (int, float) and math.isfinite(value)
+
+    def fraction(case, key):
+        value = case.get(key)
+        if not numeric(value) or not 0 <= value <= 1:
+            fail(f"invalid cockpit capture fraction {key}")
+        return value
+
+    sampled = {}
+    differences = {}
+    for case in cases:
+        aircraft, phase = case["aircraft"], case["lighting"]
+        elevation = case.get("sun_elevation_deg")
+        if not numeric(elevation) or not (elevation > 5 if phase == "day" else elevation < -18):
+            fail(f"{aircraft}/{phase}: incorrect solar elevation")
+        if (fraction(case, "cockpit_structure_fraction") <= 0.001
+                or fraction(case, "windscreen_occluded_fraction") >= 0.75
+                or fraction(case, "realistic_glass_fraction") <= 0.001
+                or not 0.001 < fraction(case, "tail_aircraft_fraction") < 0.88
+                or fraction(case, "exterior_before_fraction") <= 0.001
+                or fraction(case, "exterior_aircraft_fraction") <= 0.001
+                or fraction(case, "exterior_control_aircraft_fraction") <= 0.001
+                or fraction(case, "exterior_repeat_change_fraction") >= 0.001
+                or fraction(case, "exterior_change_fraction") >= 0.001):
+            fail(f"{aircraft}/{phase}: cockpit, tail or exterior pixel check failed")
+        ticks = [case.get(key) for key in ("restoration_tick_before", "restoration_tick_after", "exterior_post_travel_tick")]
+        if (case.get("restoration_control") != "same_tick_aircraft_only" or any(type(t) is not int for t in ticks)
+                or not 0 <= ticks[0] == ticks[1] < ticks[2]):
+            fail(f"{aircraft}/{phase}: invalid restoration control or tick sequence")
+        fraction(case, "exterior_world_change_fraction")
+        controls = {}
+        for view in ("before", *RESTORATION_FRAMES):
+            path = local_file(root, f"fpv-cockpit-restoration/{aircraft}/{phase}/{view}.png")
+            key = digest(path)
+            if key not in sampled:
+                sampled[key] = restoration_samples(path)
+            controls[view] = key
+        for view, field in RESTORATION_FRAMES.items():
+            pair = (controls["before"], controls[view])
+            if pair not in differences:
+                differences[pair] = restoration_difference(sampled[pair[0]], sampled[pair[1]])
+            actual = differences[pair]
+            if not math.isclose(fraction(case, field), actual, rel_tol=0.0, abs_tol=1e-9):
+                fail(f"{aircraft}/{phase}: {field} disagrees with the restoration images")
+        signal = fraction(case, "environment_signal_fraction")
+        auxiliary = phase == "night" and signal < 0.05
+        expected_light = "neutral_ambient_control" if auxiliary else "simulation"
+        if case.get("comparison_lighting") != expected_light:
+            fail(f"{aircraft}/{phase}: incorrect comparison lighting")
+        if phase == "night":
+            moon_height = case.get("moon_elevation_deg")
+            if not numeric(moon_height) or not 0 < moon_height <= 90 or fraction(case, "moon_illuminated") <= 0.9:
+                fail(f"{aircraft}/{phase}: missing moon above the field")
+        pitch_limit = 45 if aircraft == "sebart-avanti-s-a200-p100rx" else 25
+        expected_stops = {(yaw, pitch) for yaw in (-55, 55) for pitch in (-pitch_limit, pitch_limit)}
+        stops = case.get("clear_stops")
+        if (not isinstance(stops, list) or len(stops) != 4
+                or any(not isinstance(stop, dict) or not numeric(stop.get("yaw"))
+                       or not numeric(stop.get("pitch")) or fraction(stop, "changed_fraction") <= 0.015
+                       for stop in stops)
+                or {(stop["yaw"], stop["pitch"]) for stop in stops} != expected_stops):
+            fail(f"{aircraft}/{phase}: incomplete cockpit gimbal travel")
+        frames = ["fpv-cockpit", "fpv-cockpit-controls"] if auxiliary else ["fpv-cockpit"]
+        for batch in frames:
+            measured = batch == frames[-1]
+            clear = local_file(root, f"{batch}/{aircraft}/{phase}/cockpit-clear.png")
+            clear_hash = digest(clear) if measured else None
+            for view in COCKPIT_VIEWS:
+                image = local_file(root, f"{batch}/{aircraft}/{phase}/{view}.png")
+                try:
+                    dimensions = png_dimensions(image)
+                except EvidenceError as error:
+                    fail(str(error))
+                if dimensions != (1920, 1080):
+                    fail(f"cockpit capture must be 1920x1080: {image}")
+                changed_view = view == "cockpit-realistic" or view.startswith("look-")
+                if measured and changed_view and digest(image) == clear_hash:
+                    fail(f"{aircraft}/{phase}/{view}: duplicates the neutral clear frame")
+
+
 def verify_outputs(root: Path, group: str) -> dict[str, str]:
     if (root / "run-manifest.json").exists():
         fail("a partial group must never contain the legacy complete marker")
@@ -362,6 +485,7 @@ def verify_outputs(root: Path, group: str) -> dict[str, str]:
     if group == "quality":
         verify_lighting_metrics(root)
         verify_fpv_nose(root)
+        verify_fpv_cockpit(root)
         verify_matrix(root, "vq01b", VQ_CASES)
         light_summary = read_json(root / "aircraft-lights/summary.json")
         if not isinstance(light_summary, dict) or light_summary.get("ok") is not True:

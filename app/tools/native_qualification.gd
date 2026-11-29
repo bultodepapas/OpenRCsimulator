@@ -11,6 +11,7 @@ const SCRIPTS := {
 	"replay": "test_native_replay.gd",
 	"helicopter": "test_native_helicopter_session.gd",
 	"helicopter-radio": "test_heli_restore_radio.gd",
+	"fpv": "probe_fpv_native_flight.gd",
 }
 const SESSION_OPTIONS := ["output", "aircraft", "case", "warmup-ticks", "sample-ticks", "observer", "physics-backend", "battery", "trim-profile"]
 const FIXED_WING_MODES := ["session", "stage", "lifecycle", "replay"]
@@ -76,9 +77,11 @@ static func _parse_options(args: PackedStringArray, os_name: String) -> Dictiona
 		options[pair[0]] = pair[1]
 	var mode := str(options.get("native-qualification", ""))
 	if not SCRIPTS.has(mode):
-		return {ok = false, error = "native-qualification must be session, stage, lifecycle, replay, helicopter or helicopter-radio"}
+		return {ok = false, error = "unknown native qualification mode: " + mode}
 	if os_name == "macOS" and mode not in FIXED_WING_MODES:
-		return {ok = false, error = "Mac native qualification does not support helicopter modes"}
+		return {ok = false, error = "Mac native qualification does not support " + mode}
+	if mode == "fpv" and os_name not in ["Windows", "Linux"]:
+		return {ok = false, error = "FPV native qualification requires Windows or Linux"}
 	for key: String in options:
 		if key in ["quick-flight", "native-qualification"]: continue
 		if key == "experimental-native-macos" and mode in FIXED_WING_MODES: continue

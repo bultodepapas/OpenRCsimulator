@@ -52,9 +52,53 @@ func _run() -> void:
 	activity.session.tick_once(NEUTRAL)
 	activity.handle_action("resume")
 	check(not activity.session.paused and not activity.dashboard.menu_visible, "explicit neutral resume starts driving")
-	for i in 24:
+	var original_view: int = activity.camera_rig.mode
+	for i in 5:
+		if activity.camera_rig.mode == Activity.CameraRig.FPV: break
+		activity.handle_action("camera")
+	var drag := InputEventMouseMotion.new()
+	drag.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	drag.relative = Vector2(20, -10)
+	activity._unhandled_input(drag)
+	activity._process(0.0)
+	check(activity.camera_rig.fpv.joints != null and activity.camera_rig.fpv.joints.status().achieved_deg == Vector2.ZERO,
+		"driver's right drag waits for an accepted drive tick")
+	for i in 18:
 		activity.session.tick_once(NEUTRAL)
+	activity._process(0.0)
+	var turned: Basis = activity.visual.root.global_basis.orthonormalized() * Basis(Vector3.DOWN, deg_to_rad(6.0)) * Basis(Vector3.RIGHT, deg_to_rad(3.0))
+	check(activity.camera.global_basis.is_equal_approx(turned) and activity.camera_rig.fpv.joints.status().achieved_deg == Vector2(6, 3),
+		"accepted driving ticks move the installed optics independently of steering")
+	activity.apply_camera_preferences({camera_vehicle_gimbal_mode = "stabilized_lock"})
+	for i in 6:
+		activity.session.tick_once(NEUTRAL)
+	var stabilized: Dictionary = activity.camera_rig.fpv.stabilization_status()
+	check(stabilized.mode == "stabilized_lock" and stabilized.accepted_tick == activity.session.tick and is_finite(stabilized.heading_rad),
+		"three-axis bumper mount acquires its heading from accepted driving state")
+	for i in 5:
+		if activity.camera_rig.mode == original_view: break
+		activity.handle_action("camera")
+	check(activity.camera_rig.fpv.joints == null, "leaving the driver's view drops its manual commands")
 	check(activity.session.tick == 24, "fixed-tick session advances")
+	check(activity._fpv_osd == null, "direct drive has no shared OSD by default")
+	var drive_camera: int = activity.camera_rig.mode
+	activity.camera_rig.mode = Activity.CameraRig.FPV
+	activity.apply_camera_preferences({"camera_osd_profile": "ardupilot", "camera_osd_screen": 4,
+		"camera_osd_layouts": {version = 2, pages = {"ardupilot/4": {items = {
+			heading_deg = {visible = true, y = 2}, pack_current_a = {visible = true, y = 3}}}}}})
+	activity._process(0.0)
+	var drive_osd: Dictionary = activity._read_fpv_osd()
+	check(activity._fpv_osd.visible and drive_osd.throttle_ratio == NEUTRAL.throttle
+		and drive_osd.local_alt_m == -activity._snapshot[2] and drive_osd.groundspeed_mps >= 0.0
+		and drive_osd.has("heading_deg") and not drive_osd.has("pack_current_a")
+		and not drive_osd.has("pack_voltage_v") and not drive_osd.has("tas_mps"),
+		"driving FPV observes horizontal speed, throttle and height with no fictitious pack or airspeed")
+	activity.dashboard.set_menu(true)
+	activity._process(0.0)
+	check(not activity._fpv_osd.visible, "garage presentation suppresses the driver's OSD")
+	activity.dashboard.set_menu(false)
+	activity.apply_camera_preferences({"camera_osd_profile": "off"})
+	activity.camera_rig.mode = drive_camera
 	var state_before: PackedFloat64Array = activity.session.state_snapshot()
 	for i in 4:
 		activity._process(1.0 / 30.0)

@@ -13,6 +13,7 @@ const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const OrbitView := preload("res://render/camera/orbit_view.gd")
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
 const SettingsScreen := preload("res://ui/settings_screen.gd")
+const ScreenStack := preload("res://ui/screen_stack.gd")
 
 const SPAN := 1.524
 
@@ -38,6 +39,7 @@ func _run() -> void:
 	_file_round_trip()
 	_rig_application()
 	_orbit_controls()
+	await _settings_focus_lifetime()
 	await _settings_page()
 	print("all %d camera settings checks passed" % _count if _failures == 0 else "%d of %d failed" % [_failures, _count])
 	quit(1 if _failures > 0 else 0)
@@ -58,6 +60,12 @@ func _file_round_trip() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	var store := DisplayPreferences.new(path)
 	_check("no file: camera defaults", CameraSettings.normalized(store.config) == CameraSettings.DEFAULTS)
+	var prior := ConfigFile.new()
+	prior.set_value("meta", "schema", DisplayPreferences.SCHEMA)
+	for saved_fov: int in [65, 75, 90]:
+		prior.set_value("camera", "onboard_hfov", saved_fov)
+		prior.save(path)
+		_check("a previously saved %d degree lens remains explicit" % saved_fov, DisplayPreferences.load_from(path).camera_onboard_hfov == saved_fov)
 	var draft := store.config.duplicate(true)
 	draft.merge({camera_view = "chase", camera_fov = 35, camera_auto_zoom = false, camera_chase_distance = 1.25,
 		camera_sensitivity = 0.5, camera_invert_y = true, camera_zoom_law = "gentle", camera_horizon_bias = true,
@@ -65,6 +73,55 @@ func _file_round_trip() -> void:
 	_check("a camera draft saves", store.save(draft) == OK)
 	var loaded := DisplayPreferences.load_from(path)
 	_check("round trip keeps every camera value", CameraSettings.normalized(loaded) == CameraSettings.normalized(draft), str(CameraSettings.normalized(loaded)))
+	var revision := "a".repeat(64)
+	var optics := draft.duplicate(true)
+	_check("independent local optics accept only installed control kinds",
+		CameraSettings.set_mount_option(optics, "extra", revision, "front", "camera_gimbal_sensitivity", 1.5)
+		and CameraSettings.set_mount_option(optics, "extra", revision, "tail", "camera_onboard_hfov", 65)
+		and not CameraSettings.set_mount_option(optics, "extra", revision, "tail", "camera_gimbal_mode", "manual")
+		and not CameraSettings.set_mount_option(optics, "extra", revision, "front", "camera_glass_strength", 75))
+	_check("mount overrides survive a saved settings reload", store.save(optics) == OK
+		and DisplayPreferences.load_from(path).camera_fpv_mount_settings == optics.camera_fpv_mount_settings)
+	var creator_key := "creator:" + "c".repeat(64)
+	var with_offset := optics.duplicate(true)
+	var option := CameraSettings.CREATOR_ADVANCE
+	_check("only a pinned Creator front accepts millimetres", not CameraSettings.set_mount_option(with_offset, "extra", revision, "front", option, 30)
+		and not CameraSettings.set_mount_option(with_offset, creator_key, revision, "tail", option, 30)
+		and not CameraSettings.set_mount_option(with_offset, creator_key, revision, "front", option, 101)
+		and not CameraSettings.set_mount_option(with_offset, creator_key, revision, "front", option, 2.5)
+		and CameraSettings.set_mount_option(with_offset, creator_key, revision, "front", option, 30))
+	var stored := ConfigFile.new()
+	stored.load(path)
+	_check("ordinary camera overrides retain the v1 file contract", is_same(stored.get_value("fpv_mounts", "schema"), 1))
+	_check("advanced Creator mount saves through the same store", store.save(with_offset) == OK)
+	stored.load(path)
+	_check("v2 pins the offset to its placement; older readers protect this section", is_same(stored.get_value("fpv_mounts", "schema"), 2)
+		and CameraSettings.mount_overrides(DisplayPreferences.load_from(path), creator_key, revision, "front").get(option) == 30
+		and CameraSettings.mount_overrides(DisplayPreferences.load_from(path), creator_key, "b".repeat(64), "front").is_empty())
+	stored.set_value("fpv_mounts", "schema", 1)
+	stored.save(path)
+	_check("a v1 section cannot inject a Creator offset", CameraSettings.mount_overrides(DisplayPreferences.load_from(path), creator_key, revision, "front").is_empty())
+	_check("zero erases only the offset and returns the saved section to v1",
+		CameraSettings.set_mount_option(with_offset, creator_key, revision, "front", option, 0) and store.save(with_offset) == OK
+		and DisplayPreferences.load_from(path).camera_fpv_mount_settings == optics.camera_fpv_mount_settings)
+	stored.load(path)
+	var mixed: Dictionary = stored.get_value("fpv_mounts", "settings")
+	mixed.extra[revision].front.camera_onboard_hfov = -1
+	stored.set_value("fpv_mounts", "settings", mixed)
+	stored.save(path)
+	var salvaged := DisplayPreferences.load_from(path)
+	_check("one corrupt field preserves the other aircraft optics", salvaged.camera_fpv_mount_settings == optics.camera_fpv_mount_settings
+		and "mount overrides" in salvaged.note and salvaged.camera_fov == draft.camera_fov)
+	for unsupported: Variant in [3, 1.0, 2.0, "1"]:
+		stored.set_value("fpv_mounts", "schema", unsupported)
+		stored.save(path)
+		var protected_bytes := FileAccess.get_file_as_bytes(path)
+		var guarded := DisplayPreferences.new(path)
+		_check("future or wrong-type mount schema %s survives both save paths" % var_to_str(unsupported),
+			not guarded.writable and guarded.save(draft) == ERR_FILE_NO_PERMISSION
+			and DisplayPreferences.save_to(path, draft) == ERR_FILE_NO_PERMISSION and protected_bytes == FileAccess.get_file_as_bytes(path))
+	stored.erase_section("fpv_mounts")
+	stored.save(path)
 	var fpv := draft.duplicate()
 	fpv.camera_view = "fpv"
 	_check("FPV first-view preference round trips", store.save(fpv) == OK and DisplayPreferences.load_from(path).camera_view == "fpv")
@@ -133,6 +190,24 @@ func _rig_application() -> void:
 	_check("far airplane: the law narrows below the setting", cam.fov < 30.0 - 5.0, "%.3f" % cam.fov)
 	rig.reset_view()
 	_check("Backspace keeps the setting (it resets zoom, not the FOV)", rig.base_fov == 30.0)
+	rig.set_fpv_hfov_preference(75)
+	_check("preference may arrive before the mount", rig.set_fpv_mount(Transform3D.IDENTITY, 90.0, 0.02) and rig.set_view("fpv"))
+	rig.update(target, airplane, Basis.IDENTITY, 0.0, false, Callable())
+	var cuts: int = root.get_meta(CameraRig.Reconstruction.HISTORY_RESET_META).notifications
+	var aspect := root.get_visible_rect().size.aspect()
+	_check("shared rig applies the startup projection", is_equal_approx(cam.fov, CameraRig.CameraMath.vertical_fov(75.0, aspect)))
+	rig.set_fpv_hfov_preference(135)
+	rig.update(target, airplane, Basis.IDENTITY, 0.0, false, Callable())
+	rig.set_fpv_hfov_preference(0)
+	rig.update(target, airplane, Basis.IDENTITY, 0.0, false, Callable())
+	_check("wide and default share the admitted lens with one cut", root.get_meta(CameraRig.Reconstruction.HISTORY_RESET_META).notifications == cuts + 1
+		and is_equal_approx(cam.fov, CameraRig.CameraMath.vertical_fov(90.0, aspect)))
+	rig.set_fpv_hfov_preference(75)
+	rig.clear_fpv_mount()
+	_check("a replacement revalidates the saved preference against its own ceiling",
+		rig.set_fpv_mount(Transform3D.IDENTITY, 68.0, 0.02) and rig.set_view("fpv"))
+	rig.update(target, airplane, Basis.IDENTITY, 0.0, false, Callable())
+	_check("replacement respects its narrower projection", is_equal_approx(cam.fov, CameraRig.CameraMath.vertical_fov(68.0, aspect)))
 	cam.free()
 
 
@@ -178,6 +253,37 @@ func _short_way() -> bool:
 	return absf(angle_difference(deg_to_rad(heading), deg_to_rad(170.0))) < deg_to_rad(20.0) and absf(heading) > 160.0
 
 
+## Exercise the same stack handoff as the quad, blimp and garage: Settings can close
+## before its deferred category focus runs, leaving its controls alive but detached.
+func _settings_focus_lifetime() -> void:
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(1920, 1080)
+	root.add_child(viewport)
+	var opener := Button.new()
+	viewport.add_child(opener)
+	opener.grab_focus()
+	var stack := ScreenStack.new(viewport)
+	var store := DisplayPreferences.new("user://test_camera_focus_lifetime.cfg")
+	var fast := SettingsScreen.new(store, "en")
+	fast.open_camera_category()
+	stack.push("settings", fast, opener)
+	stack.pop(false)
+	await process_frame
+	_check("rapid Settings close preserves the invoking control's focus", opener.has_focus() and not fast.is_inside_tree())
+	fast.free()
+	var screen := SettingsScreen.new(store, "en")
+	screen.open_camera_category()
+	stack.push("settings", screen, opener)
+	await process_frame
+	var category: Control = screen._category_picker if screen._category_picker.visible else screen._category_buttons[SettingsScreen.CATEGORIES.find("Camera")]
+	_check("normal Settings entry focuses the selected Camera category", category.has_focus())
+	_check("activity Camera shortcut opens onboard settings", not screen._fpv_section.folded)
+	stack.pop()
+	_check("closing the settled Camera page restores the same opener", opener.has_focus())
+	viewport.queue_free()
+	await process_frame
+
+
 func _settings_page() -> void:
 	var path := "user://test_camera_settings_page.cfg"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
@@ -192,6 +298,11 @@ func _settings_page() -> void:
 	await process_frame
 	screen._show_category(SettingsScreen.CATEGORIES.find("Camera"))
 	await process_frame
+	_check("general Camera page starts with the FPV section folded", screen._fpv_section.folded
+		and screen._fpv_section.is_visible_in_tree() and not screen._osd_profile_picker.is_visible_in_tree())
+	screen._fpv_section.expand()
+	await screen._fpv_section.sort_children # Godot updates child visibility in its queued layout pass.
+	_check("expanded FPV section exposes the instrument profile", screen._osd_profile_picker.is_visible_in_tree())
 	var pickers := {"camera_view": screen._camera_view_picker, "camera_fov": screen._camera_fov_picker,
 		"camera_chase_distance": screen._camera_chase_picker, "camera_sensitivity": screen._camera_sensitivity_picker}
 	var complete := true
@@ -203,6 +314,72 @@ func _settings_page() -> void:
 		and not screen._camera_invert_toggle.button_pressed
 		and screen._camera_aids_picker.get_item_metadata(screen._camera_aids_picker.selected) == "off"
 		and screen._camera_magnifier_picker.get_item_metadata(screen._camera_magnifier_picker.selected) == "off")
+	var osd := screen._osd_profile_picker
+	_check("secondary instruments stay out of the Off profile", not screen._osd_units_picker.is_visible_in_tree())
+	osd.select(2)
+	osd.item_selected.emit(2)
+	_check("INAV-style enables screen and units without affecting the camera", previews.back().camera_osd_profile == "inav"
+		and screen._osd_units_picker.is_visible_in_tree() and previews.back().camera_view == "pilot")
+	screen._revert()
+	_check("revert releases instrument preview", osd.selected == 0 and not screen._osd_units_picker.is_visible_in_tree())
+	var mount_picker := screen._fpv_mount_picker
+	_check("global Settings shows no unbound mount selector", not mount_picker.is_visible_in_tree())
+	var observed := {aircraft = "", revision = "", mounts = [], selected = "", steerable = true,
+		device = "radio-a", axes = []}
+	screen.set_fpv_mount_context(observed, func() -> Dictionary: return observed)
+	_check("unobserved radio axis is unavailable", screen._gimbal_axis_pickers.yaw.item_count == 1)
+	observed.axes = [7]
+	screen._process(0.5)
+	_check("moving a spare channel offers it while Settings stays open", screen._gimbal_axis_pickers.yaw.item_count == 2
+		and screen._gimbal_axis_pickers.yaw.get_item_metadata(1) == 7)
+	observed.three_axis = true
+	observed.hfov_min = 90.0
+	observed.hfov_max = 150.0
+	screen.set_fpv_mount_context(observed)
+	_check("quad only offers its admitted lens range", screen._onboard_fov_picker.is_item_disabled(CameraSettings.ONBOARD_FOVS.find(65))
+		and not screen._onboard_fov_picker.is_item_disabled(CameraSettings.ONBOARD_FOVS.find(150)))
+	screen._draft.camera_gimbal_mode = "fixed"
+	screen._draft.camera_vehicle_gimbal_mode = "stabilized_lock"
+	screen._sync_fpv_rows()
+	_check("three-axis stabilized override exposes the live controls", screen._gimbal_axis_pickers.yaw.get_parent().visible and screen._gimbal_sensitivity_picker.get_parent().visible)
+	screen._draft.camera_gimbal_mode = "manual"
+	screen._draft.camera_vehicle_gimbal_mode = "fixed"
+	screen._sync_fpv_rows()
+	_check("three-axis fixed override hides ineffective controls", not screen._gimbal_axis_pickers.yaw.get_parent().visible and not screen._gimbal_sensitivity_picker.get_parent().visible)
+	screen._draft.camera_vehicle_gimbal_mode = "inherit"
+	var revision := "a".repeat(64)
+	screen.set_fpv_mount_context({aircraft = "extra", revision = revision, mounts = ["front", "tail"], selected = "front"})
+	_check("Pause only offers the admitted FPV positions", mount_picker.is_visible_in_tree() and mount_picker.item_count == 2)
+	mount_picker.select(1)
+	mount_picker.item_selected.emit(1)
+	var lens: OptionButton = screen._onboard_fov_picker
+	var fallback := lens.item_count - 1
+	_check("fixed lens offers crop and mount lens but refuses a wider field",
+		not lens.is_item_disabled(CameraSettings.ONBOARD_FOVS.find(0)) and not lens.is_item_disabled(CameraSettings.ONBOARD_FOVS.find(75))
+		and lens.is_item_disabled(CameraSettings.ONBOARD_FOVS.find(105)))
+	_check("tail starts with the global lens and has no gimbal or glass", lens.selected == fallback
+		and not screen._gimbal_mode_picker.get_parent().visible and not screen._glass_picker.get_parent().visible)
+	screen._select_metadata(lens, 65)
+	lens.item_selected.emit(lens.selected)
+	_check("tail FOV edit leaves the base and another revision untouched", previews.back().camera_onboard_hfov == 0
+		and CameraSettings.mount_controls(previews.back(), "extra", revision, "tail").camera_onboard_hfov == 65
+		and CameraSettings.mount_controls(previews.back(), "extra", "b".repeat(64), "tail").camera_onboard_hfov == 0)
+	mount_picker.select(0)
+	mount_picker.item_selected.emit(0)
+	_check("nose inherits even while the tail is customized", lens.selected == fallback)
+	mount_picker.select(1)
+	mount_picker.item_selected.emit(1)
+	_check("returning to the tail restores its own lens", lens.get_item_metadata(lens.selected) == 65)
+	lens.select(fallback)
+	lens.item_selected.emit(fallback)
+	_check("Default removes just this local override", previews.back().camera_fpv_mount_settings.is_empty())
+	_check("tail preview is bound to the active aircraft and revision", CameraSettings.saved_fpv_mount(previews.back(), "extra", revision) == "tail"
+		and CameraSettings.saved_fpv_mount(previews.back(), "extra", "b".repeat(64)) == "front"
+		and CameraSettings.saved_fpv_mount(previews.back(), "other", revision) == "front")
+	screen._revert()
+	_check("reverting the preview selects the default nose", mount_picker.selected == 0 and previews.back().camera_fpv_mounts.is_empty())
+	mount_picker.select(1)
+	mount_picker.item_selected.emit(1)
 	var both := screen.CAMERA_AIDS.find("both")
 	screen._camera_aids_picker.select(both)
 	screen._camera_aids_picker.item_selected.emit(both)
@@ -225,11 +402,27 @@ func _settings_page() -> void:
 	screen._camera_fov_picker.item_selected.emit(index)
 	_check("choosing 35° previews it live (no display trial)", not previews.is_empty() and previews.back().camera_fov == 35
 		and screen._trial_deadline_msec == 0)
+	osd.select(3)
+	osd.item_selected.emit(3)
+	screen._osd_screen_picker.select(3)
+	screen._osd_screen_picker.item_selected.emit(3)
+	screen._osd_units_picker.select(2)
+	screen._osd_units_picker.item_selected.emit(2)
 	screen._camera_invert_toggle.button_pressed = true
+	screen._select_metadata(lens, 75)
+	lens.item_selected.emit(lens.selected)
 	screen.keep_changes()
 	var saved := DisplayPreferences.load_from(path)
+	screen._select_metadata(lens, 65)
+	lens.item_selected.emit(lens.selected)
+	screen._revert()
+	_check("reverting a later preview restores the saved tail lens without changing the global base", lens.get_item_metadata(lens.selected) == 75
+		and CameraSettings.mount_controls(saved, "extra", revision, "tail").camera_onboard_hfov == 75 and saved.camera_onboard_hfov == 0
+		and CameraSettings.mount_controls(previews.back(), "extra", revision, "tail").camera_onboard_hfov == 75)
+	_check("OSD profile, fourth screen and aviation units round-trip", saved.camera_osd_profile == "ardupilot"
+		and saved.camera_osd_screen == 4 and saved.camera_osd_units == "aviation")
 	_check("Keep stores the camera choices", saved.camera_fov == 35 and saved.camera_invert_y and saved.camera_zoom_law == "partial"
-		and saved.camera_horizon_bias and not saved.camera_overhead_smoothing)
+		and saved.camera_horizon_bias and not saved.camera_overhead_smoothing and CameraSettings.saved_fpv_mount(saved, "extra", revision) == "tail")
 	screen.queue_free()
 	viewport.queue_free()
 	await process_frame

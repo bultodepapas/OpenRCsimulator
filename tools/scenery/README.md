@@ -69,7 +69,7 @@ SC-09-R1 parked placements use the existing `fleet` group with optional unit-tag
 `scale` (`1`, 0.25–1.5) and `elevation` (`m`, 0–1.5), plus `configuration`
 (`assembled`, or `service` for the Ugly Stik). Heights are receiver tops above field
 datum: grass 0, shelter slab 0.10, worktable 0.90, foam supports 1.12 m.
-The same normalized placements drive the visible mesh and float64 collision inventory.
+The same normalized placements drive the visible mesh and float64 collision inventory. The parked Extra batches opaque solids that share Godot's default dielectric response. Each vertex carries its original colour and roughness, so both shelters can draw these pieces within the field's material budget. The Extra uses its [accepted parked collision boxes](extra_assembled_collision.json) in the final parked frame. Its visual mesh can be regenerated while recordings retain the same field collision identity.
 The legacy `collides: false` field keeps rendering nodes passive; it does not disable
 the simulator contacts built separately by `collision_world.gd`.
 Each generated mesh is static, shared between copies, and has no aircraft controller.

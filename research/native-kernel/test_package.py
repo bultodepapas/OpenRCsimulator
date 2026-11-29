@@ -161,8 +161,8 @@ class PackageAdmissionTests(unittest.TestCase):
         self.assertEqual((destination / "openrc_native_kernel.gdextension").read_text(), package.DESCRIPTOR)
         self.assertEqual(self.install_bytes(), self.original_install)
 
-    def test_helicopter_diagnostics_are_bound_and_cannot_change_during_export(self):
-        names = ("test_native_helicopter_session.gd", "test_heli_restore_radio.gd")
+    def test_vehicle_diagnostics_are_bound_and_cannot_change_during_export(self):
+        names = ("test_native_helicopter_session.gd", "test_heli_restore_radio.gd", "probe_fpv_native_flight.gd")
         self.assertTrue(set(names).issubset(package.QUALIFICATION))
         package.prepare()
         manifest = json.loads(self.manifest.read_text())

@@ -12464,8 +12464,8 @@ msgstr "コントローラーの種類：%s"
 msgid "Keyboard keys cannot be remapped yet."
 msgstr "キーボードのキーはまだ再割り当てできません。"
 
-msgid "The keyboard uses the fixed layout shown in the picture. To edit a controller profile, select a gamepad or radio in the device list."
-msgstr "キーボードは図の固定配置を使います。コントローラーのプロファイルを編集するには、デバイス一覧でゲームパッドか送信機を選んでください。"
+msgid "To edit a controller profile, select a gamepad or radio in the device list."
+msgstr "コントローラーのプロファイルを編集するには、デバイス一覧でゲームパッドか送信機を選んでください。"
 
 msgid "Move a stick or press a button: it lights up here and on its action."
 msgstr "スティックを動かすかボタンを押すと、ここと対応する操作が光ります。"
@@ -14048,3 +14048,186 @@ msgstr "空"
 
 msgid "Ground"
 msgstr "地面"
+
+msgid "Camera advance"
+msgstr "カメラの前方オフセット"
+
+msgid "FPV camera position"
+msgstr "FPVカメラの位置"
+
+msgid "Nose"
+msgstr "機首"
+
+msgid "FPV (tail)"
+msgstr "FPV（尾部）"
+
+msgid "FPV instruments"
+msgstr "FPV計器"
+
+msgid "Instrument screen"
+msgstr "計器画面"
+
+msgid "Instrument units"
+msgstr "計器の単位"
+
+msgid "Cockpit glass"
+msgstr "キャノピーのガラス"
+
+msgid "Realistic"
+msgstr "リアル"
+
+msgid "Cockpit"
+msgstr "コックピット"
+
+msgid "FPV (cockpit)"
+msgstr "FPV（コックピット）"
+
+msgid "INAV-style"
+msgstr "INAV風"
+
+msgid "ArduPilot-style"
+msgstr "ArduPilot風"
+
+msgid "Aviation"
+msgstr "航空用"
+
+msgid "Gimbal mode"
+msgstr "ジンバルモード"
+
+msgid "Gimbal sensitivity"
+msgstr "ジンバル感度"
+
+msgid "Invert gimbal axes"
+msgstr "ジンバル軸の反転"
+
+msgid "Controller gimbal input"
+msgstr "コントローラーでのジンバル操作"
+
+msgid "Gimbal yaw axis"
+msgstr "ジンバルのヨー軸"
+
+msgid "Gimbal pitch axis"
+msgstr "ジンバルのピッチ軸"
+
+msgid "Fixed"
+msgstr "固定"
+
+msgid "Rate"
+msgstr "角速度"
+
+msgid "Edit instrument layout"
+msgstr "計器の配置を編集"
+
+msgid "Glass intensity"
+msgstr "ガラス効果の強さ"
+
+msgid "Mount lens"
+msgstr "マウントの標準レンズ"
+
+msgid "FPV horizontal FOV"
+msgstr "FPVカメラの水平画角"
+
+msgid "Layout preview · sample readings"
+msgstr "サンプル値によるプレビュー"
+
+msgid "Show element"
+msgstr "項目を表示"
+
+msgid "Column"
+msgstr "列"
+
+msgid "Row"
+msgstr "行"
+
+msgid "Margin %"
+msgstr "余白 %"
+
+msgid "Text %"
+msgstr "文字サイズ %"
+
+msgid "Reset screen"
+msgstr "画面をリセット"
+
+msgid "Apply layout"
+msgstr "配置を適用"
+
+msgid "Source"
+msgstr "情報源"
+
+msgid "Simulation time"
+msgstr "シミュレーション時間"
+
+msgid "Local altitude"
+msgstr "ローカル高度"
+
+msgid "Height above ground"
+msgstr "対地高度"
+
+msgid "Equivalent airspeed"
+msgstr "等価対気速度"
+
+msgid "Pack voltage"
+msgstr "バッテリー電圧"
+
+msgid "Throttle command"
+msgstr "スロットル指令"
+
+msgid "Onboard view. Right-drag to look, Backspace to recenter."
+msgstr "機上視点。右ドラッグで見回し、Backspaceで正面に戻ります。"
+
+msgid "Pan left, right, up or down while held."
+msgstr "押し続けて左、右、上、下を見ます。"
+
+msgid "Car and quad gimbal"
+msgstr "車・クアッド用ジンバル"
+
+msgid "Use gimbal mode"
+msgstr "ジンバルモードを使用"
+
+msgid "Level · follow heading"
+msgstr "水平・機首方位に追従"
+
+msgid "Level · hold heading"
+msgstr "水平・方位を保持"
+
+msgid "Camera settings"
+msgstr "カメラ設定"
+
+msgid "%s exceeds grid"
+msgstr "%s はグリッドの範囲外です"
+
+msgid "%s overlaps %s"
+msgstr "%s が %s と重なっています"
+
+msgid "Optical guides"
+msgstr "カメラのガイド"
+
+msgid "Show the world horizon and the pilot or home position through the active lens."
+msgstr "使用中のカメラに水平線とパイロットまたはホーム地点の位置を表示します。"
+
+msgid "Gimbal angles"
+msgstr "ジンバル角度"
+
+msgid "Rearmed"
+msgstr "再アーム済み"
+
+msgid "The replacement skin has no valid camera mount."
+msgstr "選択したスキンには有効なカメラマウントがありません。"
+
+msgid "Body heading"
+msgstr "機体方位"
+
+msgid "Ground track"
+msgstr "対地進行方向"
+
+msgid "Pack current"
+msgstr "バッテリー電流"
+
+msgid "Pack power"
+msgstr "バッテリー電力"
+
+msgid "Charge used"
+msgstr "消費電荷量"
+
+msgid "Instantaneous charge per distance"
+msgstr "距離あたりの瞬間消費電荷量"

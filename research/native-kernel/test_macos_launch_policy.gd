@@ -76,7 +76,7 @@ func test_qualification_options() -> void:
 		var extra := args.duplicate()
 		extra.append("--script=other.gd")
 		check(mode + " rejects arbitrary script", not Qualification._parse_options(extra, "macOS").ok)
-	for mode: String in ["helicopter", "helicopter-radio"]:
+	for mode: String in ["helicopter", "helicopter-radio", "fpv"]:
 		var args := PackedStringArray(["--native-qualification=" + mode])
 		check(mode + " explicitly refused on Mac", not Qualification._parse_options(args, "macOS").ok)
 		check(mode + " still permitted on Linux", Qualification._parse_options(args, "Linux").ok)

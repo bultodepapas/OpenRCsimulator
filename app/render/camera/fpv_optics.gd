@@ -38,7 +38,7 @@ static func _in_axes(axes: Basis, v: Vector3) -> Vector3:
 ## offset to the position in float64 before rounding once into render space.
 ## An invalid pose has a nonfinite origin, so a camera can retain its last view.
 static func from_ned(position: PackedFloat64Array, attitude: PackedFloat64Array,
-		mount_frd: PackedFloat64Array, tilt_rad: float) -> Transform3D:
+		mount_frd: PackedFloat64Array, tilt_rad: float, evaluator: RefCounted = null, joints := Basis.IDENTITY) -> Transform3D:
 	if position.size() != 3 or attitude.size() != 4 or mount_frd.size() != 3 or not is_finite(tilt_rad):
 		return Transform3D(Basis.IDENTITY, Vector3.INF)
 	var norm_squared := attitude[0] * attitude[0] + attitude[1] * attitude[1] \
@@ -52,4 +52,11 @@ static func from_ned(position: PackedFloat64Array, attitude: PackedFloat64Array,
 	# uses the same frame conversion as a direction. Its scalar part is unchanged.
 	var axis := Frames.ned_to_render([q[1], q[2], q[3]])
 	var body := Basis(Quaternion(axis.x, axis.y, axis.z, q[0]).normalized())
-	return compose(Transform3D(body, lens), Transform3D(Basis(Vector3.RIGHT, tilt_rad), Vector3.ZERO))
+	var datum := Transform3D(body, lens)
+	var mount := Transform3D(Basis(Vector3.RIGHT, tilt_rad), Vector3.ZERO)
+	if evaluator != null:
+		return evaluator.compose(datum, mount, joints)
+	var pose := compose(datum, mount)
+	if joints != Basis.IDENTITY:
+		pose.basis *= joints
+	return pose

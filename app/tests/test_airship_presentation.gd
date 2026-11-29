@@ -1,6 +1,8 @@
 ## BL-19c: the RC blimp as a Workshop presentation family (paint, markings, lighting, preview).
 extends SceneTree
 
+const ControllerProfile := preload("res://input/controller_profile.gd")
+
 const Catalog := preload("res://vehicles/airship/airship_catalog.gd")
 const AirshipPresentation := preload("res://vehicles/airship/airship_presentation.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
@@ -53,6 +55,7 @@ func _test_activity_views_and_skin() -> void:
 	if activity.camera == null:
 		activity.free()
 		return
+	_check("direct blimp has no shell Camera settings button", activity.hud.camera_settings_button == null)
 	var before: PackedFloat64Array = activity.session.sim.state.duplicate()
 	var choices: OptionButton = activity.hud.choices.camera
 	var views := ["pilot", "chase", "flyby", "orbit", "closeup"]
@@ -140,6 +143,97 @@ func _test_readout(activity: Node) -> void:
 	_check("a flash stays visible through its deadline", activity.hud.message.text == "Recording saved.")
 	activity.hud.update(session.telemetry, {}, "pilot", "", expires + 1)
 	_check("an expired flash clears on the next frame", activity.hud.message.text.is_empty())
+	_check("default airship has no shared OSD", activity._fpv_osd == null)
+	activity.apply_camera_preferences({"camera_view": "fpv", "camera_osd_profile": "inav", "camera_osd_screen": 4,
+		"camera_osd_layouts": {version = 2, pages = {"inav/4": {items = {
+			pack_current_a = {visible = true}, pack_power_w = {visible = true}, used_mah = {visible = true}}}}}})
+	var onboard := InputEventKey.new()
+	onboard.physical_keycode = KEY_3
+	onboard.pressed = true
+	activity._unhandled_input(onboard)
+	activity._process(0.0)
+	var accepted: Dictionary = session.telemetry()
+	var shared: Dictionary = activity._read_fpv_osd()
+	_check("onboard readout reuses the accepted airship airspeed and pack",
+		activity._fpv_osd.visible and not activity.hud.readout.is_visible_in_tree()
+		and is_equal_approx(shared.tas_mps, accepted.air_speed_mps)
+		and is_equal_approx(shared.groundspeed_mps, accepted.ground_speed_mps)
+		and is_equal_approx(shared.pack_voltage_v, accepted.battery.volts))
+	_check("airship current and power come from the pack and charge used stays unavailable",
+		shared.get("pack_current_a") == accepted.battery.current_a and shared.get("pack_power_w") == accepted.battery.volts * accepted.battery.current_a
+		and shared.get("used_mah") == null)
+	_check_limited_pack(activity)
+	var hidden_reads := [0]
+	var reader := func() -> Dictionary:
+		hidden_reads[0] += 1
+		return {}
+	activity.hud.update(reader, {}, "fpv", "", expires + 2)
+	_check("shared airship page suppresses the second numerical telemetry reader", hidden_reads[0] == 0)
+	var motion := InputEventMouseMotion.new()
+	motion.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	motion.relative = Vector2(30, -20)
+	activity._unhandled_input(motion)
+	activity._process(0.0)
+	for i in 12:
+		session.tick_once(zero)
+	_check("airship accepted ticks move yaw and pitch", activity._rig.fpv_gimbal_status().achieved_deg.x > 0.0
+		and activity._rig.fpv_gimbal_status().achieved_deg.y > 0.0)
+	var radio: RefCounted = activity.input.radio
+	radio.connect_device(7, {name = "FPV test", kind = "radio", guid = "fpv-fixture"}, ControllerProfile.defaults("radio", "radio_custom"))
+	radio.on_motion(7, 0, 0.0)
+	radio.on_motion(7, 8, 0.5)
+	var context: Dictionary = activity.fpv_mount_context()
+	_check("airship exposes only the observed spare axis", context.steerable and context.axes == [8]
+		and context.aircraft.is_empty() and context.mounts.is_empty() and context.device == radio.device_key)
+	var prefs: Dictionary = activity.camera_preferences.duplicate(true)
+	prefs.camera_gimbal_devices = {}
+	prefs.camera_gimbal_devices[radio.device_key] = {yaw = 8, pitch = -1}
+	activity.apply_camera_preferences(prefs)
+	activity._process(0.0)
+	_check("parking the airship camera knob keeps mouse ownership", activity._rig.fpv_gimbal_status().requested_source == "mouse")
+	var pitch: float = activity._rig.fpv_gimbal_status().achieved_deg.y
+	radio.on_motion(7, 8, -0.9)
+	activity._process(0.0)
+	for tick in 45:
+		session.tick_once(zero)
+	var moved: Dictionary = activity._rig.fpv_gimbal_status()
+	_check("accepted airship ticks drive only the selected joint", moved.source == radio.device_key
+		and moved.achieved_deg.x < -1.0 and is_equal_approx(moved.achieved_deg.y, pitch))
+	radio.disconnect_device()
+	activity._process(0.0)
+	_check("disconnect holds the airship gimbal", activity._rig.fpv_gimbal_status().requested_source.is_empty())
+	activity.hud.show_menu("Paused", true)
+	activity._process(0.0)
+	_check("airship menu covers the onboard page", not activity._fpv_osd.visible)
+	activity.hud.hide_menu()
+	activity.apply_camera_preferences({"camera_view": "fpv", "camera_osd_profile": "off"})
+	activity._process(0.0)
+	_check("airship recovers the built-in readout in the same stopped frame",
+		activity._fpv_osd == null and activity.hud.readout.is_visible_in_tree())
+
+
+## A high-resistance Workshop pack reaches its maximum output before the motors' requested load.
+func _check_limited_pack(activity: Node) -> void:
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Catalog.DATA_PATH))
+	raw.battery.internal_resistance.value = 1.0
+	raw.battery.internal_resistance.source = "Analytical power-limit fixture"
+	var limited := Activity.Session.new()
+	root.add_child(limited)
+	if not limited.prepare({}, {data = raw}):
+		_check("Workshop pack admitted for power-limit test", false, limited.load_error)
+		limited.free()
+		return
+	for i in 4:
+		limited.sim.continuous[Activity.Session.Data.MOTOR + i] = 1.0
+	var pack: Dictionary = limited.telemetry_info().battery
+	var original: Node = activity.session
+	activity.session = limited
+	var osd: Dictionary = activity._read_fpv_osd()
+	activity.session = original
+	var maximum: float = pack.ocv * pack.ocv / 4.0 # R = 1 ohm.
+	_check("FPV reports delivered terminal power when motor demand exceeds the bus limit",
+		pack.power_w > maximum and is_equal_approx(osd.get("pack_power_w", NAN), maximum))
+	limited.free()
 
 
 func _test_describe() -> void:

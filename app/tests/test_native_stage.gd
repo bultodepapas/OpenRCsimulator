@@ -99,6 +99,7 @@ func test_complete_manifest() -> void:
 			"session_probe.gd": digest, "test_native_stage.gd": digest,
 			"test_native_session.gd": digest, "test_native_replay.gd": digest,
 			"test_native_helicopter_session.gd": digest, "test_heli_restore_radio.gd": digest,
+			"probe_fpv_native_flight.gd": digest,
 		},
 	}
 	check("complete native package manifest is accepted", NativePackage._complete_manifest(manifest))

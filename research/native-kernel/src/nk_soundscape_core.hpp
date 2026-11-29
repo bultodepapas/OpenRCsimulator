@@ -82,6 +82,7 @@ enum FrameFlag : int64_t {
 	kFlagPowertrain = 8,
 	kFlagGasoline = 16,
 	kFlagVoiceProfile = 32,
+	kFlagListenerCut = 64,
 };
 
 // sound_core_frame answer.
@@ -435,9 +436,10 @@ public:
 		godot::Vector3 source_velocity;
 		godot::Vector3 listener_velocity;
 		if (primed_ && delta > 0.0 && delta < 0.2) {
-			listener_velocity = (listener - previous_listener_) / static_cast<float>(delta);
-			// AUD-07b: a camera cut is a jump, not motion.
-			if (double(length(listener_velocity)) > 150.0) listener_velocity = godot::Vector3();
+			if (!(flags & kFlagListenerCut)) {
+				listener_velocity = (listener - previous_listener_) / static_cast<float>(delta);
+				if (double(length(listener_velocity)) > 150.0) listener_velocity = godot::Vector3();
+			}
 			if (heard_.has(kKeySourceVelocity)) {
 				source_velocity = heard_.vector[kKeySourceVelocity];
 			} else if (double(distance(source, previous_source_)) < 30.0) {

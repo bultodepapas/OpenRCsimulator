@@ -13,6 +13,7 @@ extends RefCounted
 const Geometry := preload("res://aircraft/p51d_geometry.gd")
 const D: Dictionary = Geometry.DATA
 const Finish := preload("res://aircraft/p51d_finish.gd")
+const Fittings := preload("res://aircraft/cockpit_fittings.gd")
 const VISUAL_REVISION := "p51d-mustang-120-v1"
 const ALUMINIUM := Color("c9ccd1")
 const OLIVE := Color("3f4a2a")
@@ -545,7 +546,10 @@ static func _canopy(root: Node3D) -> void:
 			var z := lerpf(z0, zf, float(k) / 8.0)
 			var ring := _windscreen_ring(z, monotone(c.top, z), _canopy_half(z, z0, z1), 0.0015)
 			var idx: int = 8 * int(joint) # ring point on the joint (25 points over 3 panels)
-			strip.append([ring[maxi(idx - 2, 0)], ring[idx], ring[mini(idx + 2, 24)]])
+			var seam := ring[idx]
+			# Measure half the authored width on each flat pane, up to its edge at the nose.
+			strip.append([seam.move_toward(ring[idx - 8], fw * 0.5), seam,
+				seam.move_toward(ring[idx + 8], fw * 0.5)])
 		_instance("windscreen_frame_%d" % joint, _strip(strip, material(DARK, 0.6)), root)
 	var front := []
 	for dz in [0.0, fw]:
@@ -588,6 +592,7 @@ static func _canopy(root: Node3D) -> void:
 			row.append(Vector3(x, skin_y(z, x) + 0.0015, z))
 		tub.append(row)
 	_instance("cockpit_tub", _strip(tub, material(COCKPIT, 0.9)), root)
+	_cockpit_fittings(root, c)
 	# Gunsight (V04): a small dark box on the coaming just behind the windscreen frame.
 	var gs: Dictionary = c.gunsight
 	var sight := BoxMesh.new()
@@ -602,6 +607,78 @@ static func _canopy(root: Node3D) -> void:
 	plate.size = Vector3(0.075, plate_top - deck + 0.02, 0.008)
 	plate.material = material(OLIVE, 0.8)
 	_instance("armour_plate", plate, root, Vector3(0, (plate_top + deck - 0.02) / 2.0, plate_z))
+
+
+# Estimated scale-model fascia at the rear of the windscreen. The lower edges seat
+# in the curved deck. A rolled lip catches the light above the recessed instrument faces.
+static func _fascia_section(x: float, half_width: float, z: float) -> PackedVector3Array:
+	var deck := skin_y(z, x)
+	var u := x / half_width
+	var crown := deck + 0.024 - 0.010 * u * u
+	return PackedVector3Array([
+		Vector3(x, deck + 0.0004, z),
+		Vector3(x, crown - 0.0030, z),
+		Vector3(x, crown - 0.0017, z - 0.0002),
+		Vector3(x, crown - 0.0005, z - 0.0009),
+		Vector3(x, crown, z - 0.0020),
+		Vector3(x, crown - 0.0009, z - 0.0034),
+		Vector3(x, skin_y(z - 0.006, x) + 0.0004, z - 0.006),
+	])
+
+
+static func _cockpit_fittings(root: Node3D, canopy: Dictionary) -> void:
+	var surface := _surface(Fittings.material())
+	var z: float = canopy.frame_z + 0.006
+	var half_width := 0.060
+	var painted := Color("42483c")
+	var leather := Color("3d342e")
+	var hood := Color("292b28")
+	var colors := [painted, leather, leather, leather, leather, hood]
+	var section := _fascia_section(-half_width, half_width, z)
+	for i in 16:
+		var x := lerpf(-half_width, half_width, float(i + 1) / 16.0)
+		var next := _fascia_section(x, half_width, z)
+		for k in colors.size():
+			Fittings.quad(surface, section[k], next[k], next[k + 1], section[k + 1], colors[k])
+		section = next
+	for side: float in [-1.0, 1.0]:
+		var end_section := _fascia_section(half_width * side, half_width, z)
+		if side > 0.0:
+			end_section.reverse()
+		for k in range(1, end_section.size() - 1):
+			Fittings.triangle(surface, end_section[0], end_section[k], end_section[k + 1], hood)
+	# Two large flight dials and two smaller auxiliary dials. Keep each pair clear
+	# of the centreline and of the lower deck at its inboard rim.
+	for side: float in [-1.0, 1.0]:
+		var x := side * 0.022
+		Fittings.dial(surface, Vector3(x, skin_y(z, x) + 0.013, z + 0.0001), 0.0075, 2.1 + side * 0.65)
+		x = side * 0.042
+		Fittings.dial(surface, Vector3(x, skin_y(z, x) + 0.0115, z + 0.0001), 0.0051, 1.65 - side * 0.95)
+		x = side * 0.055
+		Fittings.fastener(surface, Vector3(x, skin_y(z, x) + 0.008, z + 0.0002), 0.0013)
+		_sill_channel(surface, canopy, side, painted)
+	surface.index()
+	var panel := _instance("cockpit_fittings", surface.commit(), root)
+	panel.set_meta("crash_no_bounds", true)
+	panel.visibility_range_end = 10.0
+
+
+# Folded painted channels along the inner canopy sills. Each end tapers into the tub.
+static func _sill_channel(surface: SurfaceTool, canopy: Dictionary, side: float, painted: Color) -> void:
+	var row := PackedVector3Array()
+	var start: float = canopy.frame_z + 0.014
+	for i in 9:
+		var z := start + 0.018 * i
+		var x := side * 0.77 * _canopy_half(z, canopy.top[0][0], canopy.top[-1][0])
+		var lift := 0.0016 if i == 0 or i == 8 else 0.0045
+		var next := PackedVector3Array()
+		for offset: float in [-0.0065, -0.0045, 0.0045, 0.0065]:
+			var ridge := lift if absf(offset) < 0.005 else 0.0012
+			next.append(Vector3(x + offset, skin_y(z, x + offset) + ridge, z))
+		if not row.is_empty():
+			for k in 3:
+				Fittings.quad(surface, row[k], next[k], next[k + 1], row[k + 1], painted)
+		row = next
 
 
 # Closed ellipsoid (or its part above y_cut) as a latitude-longitude loft, node at the centre.

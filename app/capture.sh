@@ -278,6 +278,12 @@ xvfb-run -a -s "-screen 0 1920x1080x24" python3 "$HERE/../tools/godot/run_checke
   "$GODOT" --path "$HERE" "${RENDER_ARGS[@]}" --audio-driver Dummy --resolution 1920x1080 \
   --script res://tests/check_fpv_nose_pixels.gd -- --out="$CAPTURES/fpv-nose"
 record_check quality:fpv-nose
+# Ten lighting/airframe cases share one renderer. Allow two minutes per case on software OpenGL.
+xvfb-run -a -s "-screen 0 1920x1080x24" python3 "$HERE/../tools/godot/run_checked.py" --timeout "$((1200 + EXTRA_TIMEOUT))" \
+  --out-dir "$CAPTURES/fpv-cockpit" --label fpv-cockpit --require-text "FPV cockpit and tail pixels passed at 1920x1080: 10 lighting cases" -- \
+  "$GODOT" --path "$HERE" "${RENDER_ARGS[@]}" --audio-driver Dummy --resolution 1920x1080 \
+  --script res://tests/capture_fpv_cockpit.gd -- --out="$CAPTURES/fpv-cockpit"
+record_check quality:fpv-cockpit
 finish_phase
 fi
 if includes terrain-atmosphere; then

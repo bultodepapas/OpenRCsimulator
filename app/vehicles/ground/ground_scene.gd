@@ -5,6 +5,7 @@ extends Node3D
 signal activity_reset
 
 const Session = preload("res://sim/ground_vehicle/session.gd")
+const FpvOpticsBackend := preload("res://render/camera/fpv_native_optics.gd")
 const Driver = preload("res://input/ground_vehicle_input.gd")
 const Registry = preload("res://input/controller_registry.gd")
 const UiInput = preload("res://ui/ui_input.gd")
@@ -12,6 +13,7 @@ const VehicleCatalog = preload("res://vehicles/ground/vehicle_catalog.gd")
 const Dashboard = preload("res://vehicles/ground/ground_dashboard.gd")
 const CheckpointReview = preload("res://vehicles/ground/checkpoint_review.gd")
 const CameraRig = preload("res://vehicles/ground/ground_camera.gd")
+const VehicleOsd := preload("res://render/fpv/vehicle_osd.gd")
 const CourseView = preload("res://vehicles/ground/course_view.gd")
 const TrackView = preload("res://vehicles/ground/airfield_track_view.gd")
 const RcGroundMaterial = preload("res://render/rc_ground_material.gd")
@@ -89,6 +91,7 @@ class DepartureRecorder extends RefCounted:
 		return is_instance_valid(owner) and bool(owner.call("_discard_departure_recording", expected_generation))
 
 
+signal camera_settings_requested(from: Control)
 signal home_requested
 var startup_error := ""
 var vehicle_id := VehicleCatalog.DEFAULT_ID
@@ -96,14 +99,20 @@ var vehicle_id := VehicleCatalog.DEFAULT_ID
 var vehicle_skin := ""
 ## Set before entering the tree when AppRoot owns window-close and departure decisions.
 var departure_managed := false
+var _camera_settings_open := false
+var _fpv_mount_installed := false
 var _departure_guard_active := false
 var _visual_adapter: Script
 var _vehicle_entry := {}
 var session: Node
 var visual := {}
 var dashboard: CanvasLayer
+var camera_preferences := {}
+var _fpv_osd: Control
+var _osd_reset_tick := 0
 var camera: Camera3D
 var camera_rig = CameraRig.new()
+var fpv_optics_options := {}
 var driver = Driver.new()
 var user_args := PackedStringArray()
 var scripted_controls := Callable() # deterministic test seam, sampled only on physics ticks
@@ -174,6 +183,11 @@ var _initial_spawn_events: Array = []
 
 func _ready() -> void:
 	name = "GroundVehicleActivity"
+	if not FpvOpticsBackend.apply_options(camera_rig.fpv, fpv_optics_options):
+		startup_error = "Invalid FPV optics selection"
+		set_physics_process(false)
+		set_process(false)
+		return
 	_vehicle_entry = VehicleCatalog.entry(vehicle_id)
 	if _vehicle_entry.is_empty():
 		startup_error = "Unknown ground vehicle: " + vehicle_id
@@ -215,7 +229,9 @@ func _ready() -> void:
 		set_process(false)
 		return
 	add_child(visual.root)
-	camera_rig.bind_front(vehicle_id, visual)
+	_fpv_mount_installed = camera_rig.bind_front(vehicle_id, visual)
+	camera_rig.set_onboard_hfov(camera_preferences.get("camera_onboard_hfov", 0))
+	camera_rig.fpv.configure(camera_preferences)
 	# SA-08: a Projected shadow selection also gives the car its planar shadow, on the drawn course surface.
 	preload("res://render/vehicle_shadow_cue.gd").attach(self, visual.root, _lighting,
 		func(x: float, z: float) -> float: return _render_road.call(-z, x).height_m)
@@ -279,6 +295,7 @@ func _ready() -> void:
 	add_child(camera)
 	camera.make_current()
 	dashboard = Dashboard.new()
+	dashboard.camera_settings_available = departure_managed and camera_settings_requested.has_connections()
 	dashboard.vehicle_name = _vehicle_entry.name
 	dashboard.nitro = _vehicle_entry.nitro
 	dashboard.airfield = not use_practice_fixture
@@ -286,6 +303,7 @@ func _ready() -> void:
 	for spawn: Dictionary in _course.get("spawns", []):
 		if spawn.id == "lake_shore": dashboard.lake_available = true
 	add_child(dashboard)
+	_fpv_osd = VehicleOsd.configure(_fpv_osd, dashboard, camera_preferences, _read_fpv_osd, camera_rig.fpv.fpv_gimbal_status if camera_rig.fpv != null else Callable())
 	dashboard.action_requested.connect(handle_action)
 	dashboard.controller_selected.connect(select_driving_device)
 	dashboard.mode_selected.connect(_select_mode)
@@ -297,6 +315,8 @@ func _ready() -> void:
 		open_garage()
 		dashboard.message("Simulation paused: " + reason, "Simulación en pausa: " + reason))
 	session.tick_advanced.connect(_accepted_tick)
+	session.pause_changed.connect(func(paused: bool) -> void:
+		if paused: camera_rig.fpv.hold())
 	session.recording_limit_reached.connect(_on_recording_limit)
 	session.recording_interrupted.connect(_on_recording_interrupted)
 	_snapshot = session.state_snapshot()
@@ -328,7 +348,7 @@ func _can_choose_initial_spawn() -> bool:
 
 
 func _select_spawn(id: String) -> void:
-	if _departure_guard_active or not dashboard.menu_visible or not session.paused or not dashboard.spawn_ids.has(id):
+	if _departure_guard_active or _camera_settings_open or not dashboard.menu_visible or not session.paused or not dashboard.spawn_ids.has(id):
 		return
 	if id == session.spawn_id:
 		_clear_spawn_proposal()
@@ -407,6 +427,7 @@ func _refresh_driving_devices() -> void:
 
 
 func select_driving_device(device: int) -> void:
+	if _camera_settings_open: return
 	if device >= 0 and not _is_flight_gamepad(_registry_device_for_id(device)):
 		return
 	if controller_registry.select_device("flight", device):
@@ -506,7 +527,7 @@ func _build_audio() -> void:
 	_sound.stream_paused = true
 
 func _physics_process(_delta: float) -> void:
-	if not startup_error.is_empty() or session == null or not session.prepared:
+	if _camera_settings_open or not startup_error.is_empty() or session == null or not session.prepared:
 		return
 	var controls := _read_controls()
 	if scripted_controls.is_valid():
@@ -711,12 +732,38 @@ func _accept_driving_controller_button(device: int) -> bool:
 func _key(code: Key) -> bool:
 	return Input.is_physical_key_pressed(code)
 
-func _accepted_tick(_tick: int, _time: float, state: PackedFloat64Array, _telemetry: Dictionary) -> void:
+func _accepted_tick(tick: int, time: float, state: PackedFloat64Array, _telemetry: Dictionary) -> void:
 	_previous = _snapshot
 	_snapshot = state
+	if camera_rig.mode == CameraRig.FPV and camera_rig.fpv.joints != null:
+		camera_rig.fpv.accept(tick, time, Session.DT, state)
 	if _vehicle_entry.get("nitro", false) and state.size() > 31:
 		# Cosmetic crank phase follows accepted simulation time, including idle.
 		visual["engine_phase_rad"] = fposmod(float(visual.get("engine_phase_rad", 0.0)) + state[31] * Session.DT, TAU)
+
+## The driving input owner uses its fixed gamepad layout and has no calibrated spare axes.
+func fpv_mount_context() -> Dictionary:
+	return {aircraft = "", revision = "", mounts = [], selected = "", device = "", axes = [],
+		steerable = _fpv_mount_installed, three_axis = _fpv_mount_installed}
+
+func apply_camera_preferences(config: Dictionary) -> void:
+	camera_preferences = config
+	camera_rig.set_onboard_hfov(config.get("camera_onboard_hfov", 0))
+	camera_rig.fpv.configure(config)
+	_fpv_osd = VehicleOsd.configure(_fpv_osd, dashboard, config, _read_fpv_osd, camera_rig.fpv.fpv_gimbal_status if camera_rig.fpv != null else Callable())
+
+
+func _read_fpv_osd() -> Dictionary:
+	var readings := VehicleOsd.body_readings(_snapshot, PackedFloat64Array(), _fpv_osd.instrument_fields if _fpv_osd != null else [])
+	var road: Dictionary = session.environment.road.call(_snapshot[0], _snapshot[1])
+	if road.has("height_m"):
+		readings.agl_m = -_snapshot[2] - float(road.height_m)
+	# A restore replaces the accepted body, while kernel inputs describe the previous
+	# drive until the first new tick. Wait for that tick before exposing a command.
+	if session.tick > _osd_reset_tick and session.fault_reason.is_empty():
+		readings.throttle_ratio = session.sim.inputs[0]
+	return readings
+
 
 func _process(delta: float) -> void:
 	if dashboard == null or _snapshot.size() < 31:
@@ -724,6 +771,8 @@ func _process(delta: float) -> void:
 	# Interpolation changes only the drawn pose. No callback can feed float32 render state back.
 	var drawn := _snapshot.duplicate()
 	var alpha := Engine.get_physics_interpolation_fraction() if not session.paused else 1.0
+	if camera_rig.fpv.joints != null and camera_rig.mode == CameraRig.FPV and not session.paused and not dashboard.menu_visible:
+		camera_rig.fpv.joints.seal_input_after(session.tick)
 	for i in [0, 1, 2, 13, 14, 15, 16, 25, 26, 27, 28, 29]:
 		drawn[i] = lerpf(_previous[i], _snapshot[i], alpha)
 	var qa := Quaternion(Frames.quat_to_render(_previous.slice(6, 10)))
@@ -736,7 +785,9 @@ func _process(delta: float) -> void:
 	var target := Frames.ned_to_render([drawn[0], drawn[1], drawn[2]])
 	visual.root.transform = Frames.root_transform(basis, target, visual_cg)
 	camera_rig.update(camera, target, basis, delta, dashboard.menu_visible,
-		func(x: float, z: float) -> float: return _render_road.call(-z, x).height_m, visual.root)
+		func(x: float, z: float) -> float: return _render_road.call(-z, x).height_m, visual.root, alpha)
+	if _fpv_osd != null:
+		_fpv_osd.present(camera_rig.mode == CameraRig.FPV and not dashboard.menu_visible, session.tick, session.time_s())
 	World.update(_environment, 37.0 + session.time_s(), Vector3.ZERO, target, camera)
 	var telemetry: Dictionary = session.telemetry_snapshot()
 	telemetry.surface_id = _render_road.call(drawn[0], drawn[1]).surface_id
@@ -918,9 +969,22 @@ func _controls_ready(controls: Dictionary) -> bool:
 		and controls.get("brake", -1.0) == 0.0 and controls.get("steering", -1.0) == 0.0 \
 		and controls.get("reverse", true) == false
 
+func set_camera_settings_open(open: bool) -> void:
+	if dashboard == null or dashboard.camera_settings_button == null or not dashboard.menu_visible or open == _camera_settings_open:
+		return
+	_camera_settings_open = open
+	dashboard.visible = not open
+	if not open:
+		_reconcile_departure_buttons()
+		if dashboard.camera_settings_button.is_visible_in_tree():
+			dashboard.camera_settings_button.grab_focus()
+
 func handle_action(action: String) -> void:
-	if _departure_guard_active: return
+	if _departure_guard_active or _camera_settings_open: return
 	match action:
+		"camera_settings":
+			if dashboard.menu_visible and dashboard.camera_settings_button != null:
+				camera_settings_requested.emit(dashboard.camera_settings_button)
 		"menu": open_garage()
 		"resume":
 			if not session.paused or not _focused:
@@ -983,6 +1047,7 @@ func handle_action(action: String) -> void:
 		"track_view":
 			if _course.has("track"):
 				camera_rig.mode = 0 if camera_rig.mode == 3 else 3
+				camera_rig.fpv.reset()
 				camera_rig.reset()
 				_update_camera_status()
 		"body":
@@ -1174,6 +1239,9 @@ func _on_recording_interrupted(reason: String, _sample_count: int) -> void:
 	dashboard.message("Recording interrupted; data kept: " + reason, "Grabación interrumpida; datos conservados: " + reason)
 
 func _after_reset() -> void:
+	_osd_reset_tick = session.tick
+	if _fpv_osd != null:
+		_fpv_osd.set_source(_read_fpv_osd)
 	_clear_spawn_proposal()
 	_capture_initial_spawn()
 	_snapshot = session.state_snapshot()
@@ -1199,6 +1267,7 @@ func _after_reset() -> void:
 	activity_reset.emit()
 
 func _select_mode(index: int) -> void:
+	if _camera_settings_open: return
 	mode = index
 	dashboard.lab.visible = mode == 2
 	if mode == 1:
@@ -1207,7 +1276,7 @@ func _select_mode(index: int) -> void:
 		dashboard.message("Record the same route before and after changing one parameter.", "Graba la misma ruta antes y después de cambiar un parámetro.")
 
 func _experiment(knobs: Dictionary) -> void:
-	if _departure_guard_active: return
+	if _departure_guard_active or _camera_settings_open: return
 	dashboard.show_lab_result()
 	if not _finish_recording(): return
 	if session.set_experiment(knobs):
@@ -1269,12 +1338,15 @@ func _exit_tree() -> void:
 		_owns_auto_quit = false
 
 func _unhandled_input(event: InputEvent) -> void:
-	if dashboard == null: return
+	if dashboard == null or _camera_settings_open: return
 	if event is InputEventJoypadButton and not event.pressed:
 		_shortcut_buttons.erase("%d:%d" % [event.device, event.button_index])
 		return
 	if not _focused: return
 	if _departure_guard_active and not event is InputEventJoypadButton: return
+	if camera_rig.mode == CameraRig.FPV and not dashboard.menu_visible and not session.paused and camera_rig.fpv.pointer(event):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_ESCAPE:
@@ -1325,7 +1397,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if action.is_empty(): return
 		handle_action(action)
 		get_viewport().set_input_as_handled()
-	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+	elif event is InputEventMouseMotion and (camera_rig.mode != CameraRig.FPV or dashboard.menu_visible) and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		camera_rig.drag(event.relative)
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP: camera_rig.zoom(0.9)

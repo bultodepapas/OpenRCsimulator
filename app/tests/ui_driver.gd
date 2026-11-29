@@ -92,6 +92,12 @@ func _release_audio_players(node: Node) -> void:
 func close_app(app: Node) -> void:
 	app.set_process(false)
 	app.set_physics_process(false)
+	# The exclusive vehicle activity drives its own audio refill from _process.
+	# Stop its producer before draining the stopped players.
+	var activity: Node = app.get("ground_vehicle")
+	if activity != null:
+		activity.set_process(false)
+		activity.set_physics_process(false)
 	var flight: Node = app.get("flight")
 	if flight != null:
 		flight.set_process(false)

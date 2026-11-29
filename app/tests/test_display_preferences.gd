@@ -237,6 +237,23 @@ func _run() -> void:
 	var preserved := ConfigFile.new()
 	_check("future-schema file remains readable after rejected save", preserved.load(PREFS) == OK
 		and preserved.get_value("meta", "schema", -1) == DisplayPreferences.SCHEMA + 1)
+	future.set_value("meta", "schema", DisplayPreferences.SCHEMA)
+	for unsupported: Dictionary in [
+		{version = 3, pages = {"new-profile/8": {"future": true}}},
+		{version = 2, pages = {"openrc/1": {items = {"future_field": {visible = true}}}}},
+		{version = 2, pages = {"openrc/1": {items = {heading_deg = {x = 0, y = 4, visible = true},
+			course_deg = {x = 0, y = 4, visible = true}}}}},
+	]:
+		future.set_value("camera", "osd_layouts", unsupported)
+		_check("unsupported layout fixture saves", future.save(PREFS) == OK)
+		var original_bytes := FileAccess.get_file_as_bytes(PREFS)
+		var previous := DisplayPreferences.new(PREFS)
+		var unrelated: Dictionary = previous.config.duplicate(true)
+		unrelated.ui_scale = 1.25
+		_check("an unsupported layout survives an unrelated save byte for byte",
+			not previous.writable and previous.save(unrelated) == ERR_FILE_NO_PERMISSION
+			and DisplayPreferences.save_to(PREFS, unrelated) == ERR_FILE_NO_PERMISSION
+			and FileAccess.get_file_as_bytes(PREFS) == original_bytes)
 	_bad_file_preservation()
 	_exhausted_backup_slots()
 	_relative_backup_symlink()

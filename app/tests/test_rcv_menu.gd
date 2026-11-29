@@ -77,6 +77,28 @@ func _run() -> void:
 	check(app.ground_vehicle.field == home_field, "truck uses the exact field accepted by Home")
 	check(app.ground_vehicle.lighting_config == home_lighting and app.ground_vehicle.sky_config == home_sky, "Home lighting and sky carry into the truck")
 	var dashboard: CanvasLayer = app.ground_vehicle.dashboard
+	var settings_button: Button = dashboard.camera_settings_button
+	var context: Dictionary = app.ground_vehicle.fpv_mount_context()
+	check(context.three_axis and context.steerable and context.axes.is_empty() and context.device.is_empty(),
+		"stock bumper mount permits stabilization with the driving input layout")
+	check(settings_button != null, "the managed garage exposes Camera settings")
+	if settings_button != null:
+		settings_button.pressed.emit()
+		var settings: Node = app.screens.get_screen("settings")
+		check(settings != null and not dashboard.visible, "Camera settings owns the garage screen")
+		if settings != null:
+			var mode_before: int = app.ground_vehicle.camera_rig.mode
+			var garage_tick: int = app.ground_vehicle.session.tick
+			var key := InputEventKey.new()
+			key.pressed = true
+			key.physical_keycode = KEY_C
+			app.ground_vehicle._unhandled_input(key)
+			app.ground_vehicle.handle_action("resume")
+			check(app.ground_vehicle.session.paused and app.ground_vehicle.session.tick == garage_tick
+				and app.ground_vehicle.camera_rig.mode == mode_before, "garage controls remain held by Settings")
+			settings.close()
+			await process_frame
+			check(dashboard.visible and dashboard.menu_visible and settings_button.has_focus(), "closing Settings restores garage button focus")
 	check(dashboard.airfield and dashboard.modes.item_count == 2 and dashboard.modes.get_item_id(1) == 2, "shared airfield exposes free drive and laboratory")
 	check(dashboard.locations.item_count == 6 and dashboard.track_available and dashboard.lake_available, "garage offers runway, obstacle circuit and shallow lake entries")
 	dashboard.modes.item_selected.emit(1)
@@ -134,6 +156,7 @@ func _run() -> void:
 	check(direct.ground_vehicle != null and direct.home == null and direct.flight == null, "explicit vehicle CLI selects ground activity")
 	if direct.ground_vehicle != null:
 		var truck: Node3D = direct.ground_vehicle
+		check(truck.dashboard.camera_settings_button == null, "direct garage omits shell Camera settings")
 		check(truck.field.id == custom.id, "direct route honors the selected aircraft field path")
 		check(not truck.dashboard.track_available and truck.dashboard.locations.item_count == 2, "custom fields do not receive misplaced default circuit entries")
 		var pose: PackedFloat64Array = truck.session.state_snapshot()

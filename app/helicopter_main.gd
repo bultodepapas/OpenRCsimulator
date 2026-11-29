@@ -18,7 +18,10 @@ const Landscapes = preload("res://landscapes/catalog.gd")
 const Frames = preload("res://render/frames.gd")
 const PilotCamera = preload("res://render/pilot_camera.gd")
 const CameraRig = preload("res://render/camera/camera_rig.gd")
+const FpvOpticsBackend = preload("res://render/camera/fpv_native_optics.gd")
 const CameraSettings = preload("res://render/camera/camera_settings.gd")
+const FpvAxes = preload("res://input/fpv_controller_axes.gd")
+const VehicleOsd = preload("res://render/fpv/vehicle_osd.gd")
 const Magnifier = preload("res://render/camera/magnifier.gd")
 const CameraCollision = preload("res://render/camera/camera_collision.gd")
 const Terrain = preload("res://physics/ground_terrain.gd")
@@ -82,6 +85,9 @@ var _field_node: Node3D
 var _field_world_lighting: bool=false
 var _overlays: RefCounted
 var _hud_layer: CanvasLayer
+var _fpv_focused := true
+var _fpv_axes: FpvAxes
+var _fpv_osd: Control
 var _hud: Label
 var _capture: bool=false
 var _rotor_state: Dictionary={}
@@ -109,6 +115,9 @@ func smoke_capabilities() -> Dictionary:
 
 func _ready() -> void:
  var args: Dictionary=_user_args()
+ var raw_args: PackedStringArray=OS.get_cmdline_user_args() if _injected_user_args==null else _injected_user_args
+ var optics:=FpvOpticsBackend.launch_options(raw_args)
+ if not optics.ok: _refuse(optics.error); return
  var requested_backend: String=str(args.get("physics-backend","native"))
  if requested_backend not in ["native","gdscript_reference"]:
   _refuse("--physics-backend must be native or gdscript_reference"); return
@@ -149,6 +158,11 @@ func _ready() -> void:
   shadow_cue.attach(self,_airplane.root,_lighting_snapshot,Callable(self,"_ground_height"),shadow_cue.helicopter_rotors(_airplane))
  _camera=PilotCamera.create(self,field.pilot)
  _rig=CameraRig.new(_camera,1.55)
+ _rig.set_fpv_hfov_preference(camera_preferences.get("camera_onboard_hfov",0))
+ if not FpvOpticsBackend.apply_options(_rig,optics.options): _refuse("Invalid FPV optics selection"); return
+ _fpv_axes=FpvAxes.for_rig(_fpv_axes,_rig,camera_preferences)
+ _rig.fpv_look_active_changed.connect(func(active: bool) -> void:
+  if not active and _fpv_axes!=null: _fpv_axes.release_rig(_rig))
  _bind_stock_fpv_mount()
  # Rotorcraft orientation needs more screen coverage than the shared 30-pixel airplane minimum (Backspace keeps it).
  _rig.default_pilot_zoom=.35
@@ -183,6 +197,7 @@ func _ready() -> void:
  recorder=Recorder.new(session.sim,session.trace_controls)
  session.resetting.connect(_on_session_resetting)
  session.sim.stepped.connect(_on_sim_stepped)
+ session.sim.paused_changed.connect(_fpv_pause)
  if not session.reset(): _refuse(session.start_error); return
  print("physics backend: ",JSON.stringify(session.stage_backend_status()))
  var fallback_warning: String=NativeFallback.warning(session.stage_backend_status(),OS.get_name(),Engine.get_architecture_name(),
@@ -208,12 +223,14 @@ func _ready() -> void:
   _night_kit.set_mode(str(args.get("heli-lights","auto")))
   _crash_presentation.set_night_kit(_night_kit)
  _build_hud()
+ _fpv_osd=VehicleOsd.configure(_fpv_osd,_hud_layer,camera_preferences,_read_fpv_osd, _rig.fpv_gimbal_status if _rig != null else Callable())
  _lens_args=args
  _start_lens()
  if str(args.get("soundscape","on")) != "off" and not args.has("trace") and not args.has("capture"):
   _soundscape_audio=HelicopterAudio.new()
   add_child(_soundscape_audio)
   _soundscape_audio.configure(self)
+  _rig.listener_relocated.connect(_soundscape_audio.soundscape.listener_relocated)
  if _rig.view=="fpv": _present(0.0,1.0)
  print("HELICOPTER READY: ",session.aircraft.qualification)
  if args.has("trace"):
@@ -290,11 +307,46 @@ func _exit_tree() -> void:
 
 ## CAM-17: Settings changed during a Home flight; the rig applies what changed.
 func apply_camera_preferences(config: Dictionary) -> void:
- if camera_preferences.is_empty() or _rig==null: return
- CameraSettings.apply_changes(_rig,camera_preferences,config)
+ if _rig!=null and not camera_preferences.is_empty(): CameraSettings.apply_changes(_rig,camera_preferences,config)
  camera_preferences=CameraSettings.normalized(config)
+ if _rig!=null: _rig.set_fpv_hfov_preference(camera_preferences.camera_onboard_hfov)
+ _fpv_axes=FpvAxes.for_rig(_fpv_axes,_rig,camera_preferences)
+ if _rig!=null: CameraSettings.apply_gimbal(_rig,camera_preferences)
+ _fpv_osd=VehicleOsd.configure(_fpv_osd,_hud_layer,config,_read_fpv_osd, _rig.fpv_gimbal_status if _rig != null else Callable())
+
+func _read_fpv_osd() -> Dictionary:
+ var body: PackedFloat64Array=session.sim.state
+ var readings: Dictionary=VehicleOsd.body_readings(body,session.wind_at(session.sim.time(),body),_fpv_osd.instrument_fields if _fpv_osd != null else [])
+ readings.agl_m=-body[2]-session.environment.ground(body[0],body[1])[0]
+ # The helicopter's fourth stick controls collective pitch. It is not a throttle command.
+ return readings
+
+func fpv_mount_context() -> Dictionary:
+ return FpvAxes.vehicle_context(session.radio if session!=null else null,ControllerActions.HELICOPTER_CAPABILITIES,
+  _rig!=null and "fpv" in _rig.available_views())
+
+func _fpv_can_move() -> bool:
+ return _rig!=null and _rig.can_drag_fpv() and _fpv_focused and session!=null and not session.sim.paused and session.is_flyable()
+
+func _fpv_pause(paused: bool) -> void:
+ if paused and _rig!=null and _rig.can_drag_fpv():
+  if _fpv_axes!=null: _fpv_axes.release_rig(_rig)
+  _rig.hold_fpv_gimbal()
+  CameraRig.hold_cursor(false)
+
+func _notification(what: int) -> void:
+ if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+  _fpv_focused=false
+  _fpv_pause(true)
+ elif what==NOTIFICATION_APPLICATION_FOCUS_IN:
+  _fpv_focused=true
 
 func _process(dt: float) -> void:
+ if _fpv_can_move():
+  if _fpv_axes!=null:
+   _fpv_axes.update_rig(_rig,session.radio,ControllerActions.HELICOPTER_CAPABILITIES,camera_preferences.camera_gimbal_devices)
+  _rig.seal_fpv_input_after(session.sim.tick)
+ elif _fpv_axes!=null: _fpv_axes.release_rig(_rig)
  CameraRig.release_cursor_if_up()
  if not _capture: _present(minf(dt,.1))
  if _lens!=null and session!=null:
@@ -380,7 +432,8 @@ func _present(dt: float, requested_fraction: float=-1.0) -> void:
  # CAM-24: the chase settles its look-ahead from the state velocity (body FRD → render); a wreck focus has none.
  var velocity: Vector3=Vector3.INF if wreck_active else body*Frames.ned_to_render(s.slice(3,6))
  _rig.update(pos,Frames.root_transform(body,pos,_airplane.cg_model_m),body,dt,presentation_paused if wreck_active else session.sim.paused,_ground_height,velocity,
-  _camera_clearance)
+  _camera_clearance,false,fraction)
+ if _fpv_osd!=null: _fpv_osd.present(_rig.view=="fpv" and not wreck_active,session.sim.tick,session.sim.time())
  if _magnifier!=null:
   _magnifier.mode=_rig.magnifier
   _magnifier.update(_camera,pos,1.55,_airplane.root,_rig.view=="pilot" and not wreck_active)
@@ -428,11 +481,14 @@ func _ground_height(x: float,z: float) -> float:
 func _bind_stock_fpv_mount() -> void:
  var root: Node3D=_airplane.get("root")
  if creator_visual.is_empty() and root!=null and root.get_meta("visual_revision","")=="hx-700-static-glb-hel25b":
-  _rig.set_fpv_mount(Transform3D(Basis.IDENTITY,Vector3(0.0,0.155,-0.402)),90.0,0.015)
+  _rig.set_fpv_mount(Transform3D(Basis.IDENTITY,Vector3(0.0,0.155,-0.402)),90.0,0.015,Vector2(15.0,10.0))
+  CameraSettings.apply_gimbal(_rig,camera_preferences)
  else: _rig.clear_fpv_mount()
 
 
 func _on_session_resetting() -> void:
+ if _fpv_axes!=null: _fpv_axes.release_rig(_rig)
+ if _fpv_osd!=null: _fpv_osd.set_source(_read_fpv_osd)
  _lens_crash_seen=false
  if _lens!=null: _lens.reset()
  if _night_kit!=null: _night_kit.set_mode("auto")
@@ -449,6 +505,7 @@ func _on_session_resetting() -> void:
  if _rotors!=null: _rotors.visible=true
 
 func _on_sim_stepped(tick: int,t: float,body: PackedFloat64Array,_loads: PackedFloat64Array,inputs: PackedFloat64Array,_aux: PackedFloat64Array) -> void:
+ if _fpv_can_move(): _rig.accept_fpv_tick(tick,t,session.sim.dt())
  if session==null or session.sim.continuous.size() not in [6,14] or body.size()!=13 or inputs.size()!=4:
   _collective_telemetry_valid=false
   return
@@ -626,8 +683,9 @@ func _unhandled_input(event: InputEvent) -> void:
   _rig.zoom(notches if event.button_index==MOUSE_BUTTON_WHEEL_UP else -notches)
   get_viewport().set_input_as_handled()
  elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_RIGHT:
-  CameraRig.hold_cursor(event.pressed and _rig.view=="orbit") # CAM-29, as on the airplane route
+  CameraRig.hold_cursor(event.pressed and (_rig.view=="orbit" or _fpv_can_move())) # CAM-29, as on the airplane route
  elif event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_RIGHT:
+  if _rig.view=="fpv" and not _fpv_can_move(): return
   _rig.drag(event.relative)
   get_viewport().set_input_as_handled()
  elif event is InputEventKey and event.pressed and not event.echo:
@@ -648,7 +706,8 @@ func _unhandled_input(event: InputEvent) -> void:
    KEY_5: _rig.set_view("orbit")
    KEY_EQUAL: _rig.zoom(1)
    KEY_MINUS: _rig.zoom(-1)
-   KEY_BACKSPACE: _rig.reset_view()
+   KEY_BACKSPACE:
+    if _rig.view!="fpv" or _fpv_can_move(): _rig.reset_view()
    KEY_Z: _rig.toggle_auto_zoom()
    KEY_G: controller_action("helicopter_trainer")
    KEY_H: session.set_drive_hold(not session.zero_drive_hold)

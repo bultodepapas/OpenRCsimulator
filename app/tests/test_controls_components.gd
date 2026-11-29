@@ -196,6 +196,27 @@ func _picture_tests(host: Control) -> void:
 				shortcut_missing.append(key)
 	_check("shortcut keys are on the map (Enter excepted)", picture.has_control("key:%d" % KEY_F2)
 		and shortcut_missing.is_empty(), str(shortcut_missing))
+	# The diagram prints keypad faces as physical digits, separate from the top row.
+	for key: Key in [KEY_KP_4, KEY_KP_6, KEY_KP_8, KEY_KP_2]:
+		var digit := key - KEY_KP_0
+		var id := "key:%d" % key
+		var cap: Control = picture.get_node_or_null("Key%d" % key)
+		var rect := picture.control_rect(id)
+		_check("keypad %d has a distinct, reachable shortcut cap" % digit, cap != null
+			and (cap.get_child(0) as Label).text == str(digit) and cap.accessibility_name == OS.get_keycode_string(key)
+			and rect.position.x > picture.control_rect("key:%d" % KEY_RIGHT).end.x
+			and picture.control_at(rect.get_center()) == id and picture.cap_state(key) == "normal")
+		picture.highlight(id)
+		_check("keypad %d highlights independently" % digit, picture.cap_state(key) == "highlight")
+		picture.set_pressed_keys([key])
+		_check("keypad %d press leaves the top row untouched" % digit, picture.cap_state(key) == "pressed"
+			and not picture.is_key_pressed(KEY_0 + digit))
+		picture.set_pressed_keys([])
+		picture.highlight("")
+	_check("keypad directions match the physical rows and columns",
+		picture.control_rect("key:%d" % KEY_KP_4).end.x < picture.control_rect("key:%d" % KEY_KP_6).position.x
+		and picture.control_rect("key:%d" % KEY_KP_8).end.y < picture.control_rect("key:%d" % KEY_KP_4).position.y
+		and picture.control_rect("key:%d" % KEY_KP_4).end.y < picture.control_rect("key:%d" % KEY_KP_2).position.y)
 	_check("an unused key is dimmed", picture.cap_state(KEY_Q) == "unused")
 	picture.set_pressed_keys([KEY_W])
 	_check("a held key lights its cap", picture.cap_state(KEY_W) == "pressed" and picture.is_key_pressed(KEY_W))
@@ -209,11 +230,37 @@ func _picture_tests(host: Control) -> void:
 	var w_cap: Control = picture.get_node_or_null("Key%d" % KEY_W)
 	_check("keyboard caps are KeyCaps named in the layout", w_cap != null and w_cap.get_child(0) is Label
 		and (w_cap.get_child(0) as Label).text == "W")
-	_check("keyboard cap sits on its rect", w_cap != null and Rect2(w_cap.position, w_cap.size).is_equal_approx(picture.control_rect("key:%d" % KEY_W)),
-		str(picture.control_rect("key:%d" % KEY_W)))
+	# ControlsWorkspace uses a smaller minimum than the standalone picture.
+	picture.custom_minimum_size = Vector2(300, 180)
+	for extent: Vector2 in [Vector2(300, 180), Vector2(400, 245), Vector2(620, 380)]:
+		picture.size = extent
+		await process_frame
+		_check_keyboard_rects(picture)
+	var original_locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("es")
+	picture.set_device("gamepad")
 	picture.set_vehicle_type(ControlsReference.ROTORCRAFT)
+	picture.set_device("keyboard")
+	await process_frame
+	_check_keyboard_rects(picture)
+	var rebuilt := picture.get_node("Key%d" % KEY_KP_4) as Control
+	_check("keypad faces retain their physical identity after rebuilding in another locale",
+		(rebuilt.get_child(0) as Label).text == "4" and rebuilt.accessibility_name == OS.get_keycode_string(KEY_KP_4))
+	TranslationServer.set_locale(original_locale)
 	_check("rotorcraft marks its own flight keys", picture.cap_state(KEY_W) == "flight" and picture.cap_state(KEY_B) == "normal")
 	picture.queue_free()
+
+
+func _check_keyboard_rects(picture: DevicePicture) -> void:
+	var misplaced := []
+	for id: String in picture.control_ids():
+		var cap := picture.get_node("Key%s" % id.get_slice(":", 1)) as Control
+		var expected: Rect2 = picture.control_rect(id)
+		var actual := Rect2(cap.position, cap.size)
+		if not actual.is_equal_approx(expected):
+			misplaced.append("%s: %s vs %s" % [id, actual, expected])
+	_check("each physical cap fits its registered rectangle at %s" % picture.size, misplaced.is_empty(),
+		"%d misplaced: %s" % [misplaced.size(), misplaced.slice(0, 3)])
 
 
 func _card_tests(host: Control) -> void:

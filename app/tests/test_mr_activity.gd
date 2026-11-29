@@ -204,6 +204,28 @@ func _launch(app: Node) -> Node:
 	var covered: bool = activity.hud.menu.get_global_rect().grow(8.0).intersects(Activity.Hud._text_rect(activity.hud.hint_label))
 	_check("the open menu never covers a visible hint", activity.hud.hint_label.visible != covered and not activity.hud.warning_label.visible,
 		"covered %s visible %s" % [covered, activity.hud.hint_label.visible])
+	var settings_button: Button = activity.hud.camera_settings_button
+	_check("Home adds Camera settings to the quad menu", settings_button != null)
+	if settings_button != null:
+		settings_button.pressed.emit()
+		var settings: Node = app.screens.get_screen("settings")
+		_check("Camera settings owns the screen", app.screens.is_top("settings") and not activity.hud.visible)
+		if settings != null:
+			var held_tick: int = activity.session.sim.tick
+			var before_layout: String = activity.hud.osd_config.layout
+			var key := InputEventKey.new()
+			key.pressed = true
+			key.physical_keycode = KEY_O
+			activity.hud._unhandled_input(key)
+			key.physical_keycode = KEY_R
+			activity._unhandled_input(key)
+			activity.handle_action("resume")
+			_check("covered quad actions and legacy OSD shortcuts stay suspended",
+				activity.session.paused and activity.session.sim.tick == held_tick and activity.hud.osd_config.layout == before_layout)
+			settings.close()
+			await process_frame
+			_check("closing Settings restores focus on the paused quad control", activity.hud.visible
+				and activity.hud.menu_visible and settings_button.has_focus() and app.screens.top() == null)
 	return activity
 
 
@@ -254,16 +276,68 @@ func _frame_alignment(activity: Node) -> void:
 
 func _held_switch(activity: Node) -> void:
 	activity.scripted_pilot = func(_tick: int) -> PackedFloat64Array: return _frame(true, -1.0)
+	var drag := InputEventMouseMotion.new()
+	drag.button_mask = MOUSE_BUTTON_MASK_RIGHT
+	drag.relative = Vector2(40, -20)
+	activity._unhandled_input(drag)
+	_check("quad pause menu ignores gimbal input", activity.view.fpv.joints == null)
 	activity.handle_action("resume")
 	var started: int = activity.session.sim.tick
+	activity._unhandled_input(drag)
+	activity._process(0.0)
 	_ticks(activity, 48)
 	activity._process(0.0)
+	_check("quad accepted ticks slew both joints without arming", activity.view.fpv.joints != null
+		and activity.view.fpv.joints.status().achieved_deg == Vector2(12, 6))
+	var h: Dictionary = activity.hud._draw_state.horizon
+	var lens: Basis = activity.camera.global_basis
+	var forward := -lens.z
+	var level := Vector3(forward.x, 0.0, forward.z).normalized()
+	var px: Vector2 = activity.camera.unproject_position(activity.camera.global_position + level * 20.0)
+	var viewport_size := root.get_visible_rect().size
+	var normalized := (px - viewport_size * 0.5) / (viewport_size.y * 0.5)
+	normalized.y = -normalized.y
+	_check("drawn OSD horizon crosses an independently projected level sightline after gimbal pan and tilt",
+		h.get("valid", false) and absf((normalized - Vector2(h.point)).cross(Vector2.from_angle(float(h.angle)))) < 0.001)
+	var recenter := InputEventKey.new()
+	recenter.physical_keycode = KEY_BACKSPACE
+	recenter.pressed = true
+	activity._unhandled_input(recenter)
+	activity._process(0.0)
+	_ticks(activity, 40)
+	_check("Backspace recenters the quad optics on accepted ticks", activity.view.fpv.joints.status().achieved_deg == Vector2.ZERO)
+	activity.apply_camera_preferences({camera_vehicle_gimbal_mode = "stabilized_follow"})
+	_ticks(activity, 180)
+	activity._process(0.0)
+	var stabilized: Dictionary = activity.view.fpv.stabilization_status()
+	_check("optional quad mount levels the tilted lens within its physical pitch range", stabilized.mode == "stabilized_follow"
+		and stabilized.accepted_tick == activity.session.sim.tick and stabilized.error_deg < 0.1 and absf(activity.camera.global_basis.z.y) < 0.002)
+	activity.apply_camera_preferences({})
 	var t: Dictionary = activity.session.telemetry()
 	_check("resumed flight advances accepted ticks", activity.session.sim.tick >= started + 48 and not activity.session.paused)
 	_check("a held-high arm switch at start does not arm", not t.armed and int(t.arm_block) == FC.BLOCK_SWITCH, str(t.arm_block))
 	_check("the OSD says why: cycle the arm switch", "DISARMED" in activity.hud.arm_label.text
 		and "Cycle the arm switch" in activity.hud.arm_label.text, activity.hud.arm_label.text)
 	_check("the hint explains the refused arm request", "Arming refused" in activity.hud.hint_label.text, activity.hud.hint_label.text)
+	# Let the activity's accepted-tick observer see a complete arm/disarm
+	# without any render callback, and read the shared guide between frames.
+	var motor: int = FC.MODE_MOTOR
+	for i in 12:
+		activity.session.tick_once(_frame(false, -1.0))
+	for i in 12:
+		activity.session.tick_once(_frame(true, -1.0))
+		if activity.session.sim.modes[motor] == FC.MOTOR_ARMED:
+			break
+	var accepted: PackedFloat64Array = activity.session.sim.state
+	var expected := Vector3(accepted[1], -accepted[2], -accepted[0])
+	_check("the live scene publishes quad home on the accepted armed tick before a draw", activity.session.sim.modes[motor] == FC.MOTOR_ARMED
+		and activity.hud.home_world.is_equal_approx(expected) and activity._read_fpv_osd().get("home_world") == activity.hud.home_world)
+	for i in 12:
+		activity.session.tick_once(_frame(false, -1.0))
+		if activity.session.sim.modes[motor] == FC.MOTOR_DISARMED:
+			break
+	_check("disarming before rendering keeps the observed arm position for both guides", activity.session.sim.modes[motor] == FC.MOTOR_DISARMED
+		and activity.hud.home == Vector2(accepted[0], accepted[1]) and activity._read_fpv_osd().get("home_world") == expected)
 
 
 func _flight(activity: Node) -> void:
@@ -293,6 +367,8 @@ func _flight(activity: Node) -> void:
 	activity._process(0.016)
 	var t: Dictionary = activity.session.telemetry()
 	_check("OFF then ON at low throttle arms", t.armed, str(t.arm_block))
+	_check("shared quad guides reuse the legacy arm observation", activity.hud.home_world.is_finite()
+		and activity._read_fpv_osd().get("home_world") == activity.hud.home_world)
 	# The scripted frames request Acro (IN_MODE 0).
 	_check("OSD shows ARMED, the mode and the timer", activity.hud.arm_label.text == "MOTORS ARMED" and activity.hud.mode_label.text == "ACRO"
 		and activity.hud.timer_label.text == Activity.Hud.format_timer(activity._armed_ticks * DT), "%s | %s | %s" % [activity.hud.arm_label.text, activity.hud.mode_label.text,
@@ -305,6 +381,37 @@ func _flight(activity: Node) -> void:
 		_check("no pack: the OSD shows no battery values", not activity.hud.battery_label.visible)
 	_check("no throttle limit line at full range", not "LIMIT" in activity.hud.throttle_label.text, activity.hud.throttle_label.text)
 	_check("the FPV view draws the artificial horizon", not (activity.hud._draw_state.horizon as Dictionary).is_empty())
+	var stored_layout: Dictionary = activity.hud.osd_config.duplicate(true)
+	var accepted: PackedFloat64Array = activity.session.sim.state.duplicate()
+	var accepted_telemetry: Dictionary = activity._current_telemetry()
+	var legacy_timer: String = activity.hud.timer_label.text
+	_check("quad default uses its original OSD alone", activity._fpv_osd == null)
+	activity.apply_camera_preferences({"camera_osd_profile": "ardupilot", "camera_osd_screen": 4,
+		"camera_osd_layouts": {version = 2, pages = {"ardupilot/4": {items = {
+			pack_current_a = {visible = true, y = 2}, used_mah = {visible = true, y = 3},
+			pack_power_w = {visible = true, y = 4}}}}}})
+	activity._process(0.0)
+	var quad_osd: Dictionary = activity._read_fpv_osd()
+	_check("shared page uses the same accepted quad telemetry and electrical bus",
+		is_same(accepted_telemetry, activity._current_telemetry()) and quad_osd.agl_m == t.altitude_agl_m
+		and quad_osd.throttle_ratio == t.collective and quad_osd.get("pack_voltage_v") == t.get("bus_voltage_v"))
+	if t.get("has_battery", false) and float(t.get("bus_voltage_v", 0.0)) > 0.0:
+		_check("quad current, terminal power and charge belong to the accepted pack",
+			quad_osd.get("pack_current_a") == t.pack_current_a and quad_osd.get("used_mah") == t.consumed_mah
+			and is_equal_approx(quad_osd.get("pack_power_w", NAN), t.pack_current_a * t.bus_voltage_v))
+	else:
+		_check("an ideal or unavailable quad bus supplies no pack instruments", not quad_osd.has("pack_current_a")
+			and not quad_osd.has("pack_power_w") and not quad_osd.has("used_mah"))
+	_check("shared quad page suppresses duplicate instruments and preserves arm, warnings and race UI",
+		activity._fpv_osd.visible and not activity.hud.timer_label.visible and not activity.hud.battery_label.visible
+		and not activity.hud.osd_slow.visible and activity.hud.arm_label.visible and activity.hud.warning_label.visible
+		and activity.hud.shows("gate") == ("gate" in activity.hud._elements))
+	activity.apply_camera_preferences({"camera_osd_profile": "off"})
+	activity._process(0.0)
+	_check("same-frame return restores legacy layout and image elements without advancing flight",
+		activity._fpv_osd == null and activity.hud.osd_config == stored_layout and activity.hud.timer_label.visible
+		and activity.hud.timer_label.text == legacy_timer and activity.hud.osd_slow.visible
+		and not activity.hud._draw_state.horizon.is_empty() and activity.session.sim.state == accepted)
 	activity.view.cycle_view()
 	activity._process(0.016)
 	_check("other views draw no artificial horizon", (activity.hud._draw_state.horizon as Dictionary).is_empty())
@@ -469,6 +576,7 @@ func _direct_route(ui: RefCounted) -> void:
 	_check("--multirotor= starts the activity directly, without Home or a fixed-wing flight", activity != null
 		and activity.name == "MultirotorActivity" and app.home == null and app.flight == null
 		and str(activity.startup_error).is_empty())
+	_check("direct flights omit shell Camera settings", activity != null and activity.hud.camera_settings_button == null)
 	_check("a direct launch disables input accumulation itself", not Input.use_accumulated_input)
 	await ui.close_app(app)
 	_check("leaving the direct route restores input accumulation", Input.use_accumulated_input == accumulated_before)
@@ -679,5 +787,15 @@ func _radio_source() -> void:
 	_check("an uncalibrated radio is reported as not ready, not as missing", not bool(activity._last_input.get("ready", true))
 		and "not ready" in activity.hud.hint_label.text and "Controller not ready" in activity.hud.arm_label.text,
 		"%s | %s" % [activity.hud.hint_label.text, activity.hud.arm_label.text])
+	var radio: RefCounted = activity.input.radio
+	var profile := ControllerProfile.defaults("radio", "radio_custom")
+	profile.aux.gear = {type = "axis", axis = 6, off = -1.0, on = 1.0, invert = false}
+	_check("quad accepts the radio with legacy gear ARM", radio.use_profile(profile, "calibrated") and activity.input.arm_aux() == "gear")
+	radio.on_motion(8, 0, 0.0)
+	radio.on_motion(8, 6, -1.0)
+	radio.on_motion(8, 8, 0.45)
+	var context: Dictionary = activity.fpv_mount_context()
+	_check("quad offers only the observed spare axis and its three-axis mount", context.aircraft.is_empty()
+		and context.mounts.is_empty() and context.steerable and context.three_axis and context.device == radio.device_key and context.axes == [8])
 	root.remove_child(activity)
 	activity.free()

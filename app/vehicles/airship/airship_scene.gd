@@ -18,7 +18,11 @@ const SkyAppearance = preload("res://environment/sky_appearance_config.gd")
 const Atmosphere = preload("res://render/atmosphere.gd")
 const Frames = preload("res://render/frames.gd")
 const CameraRig = preload("res://render/camera/camera_rig.gd")
+const FpvOpticsBackend := preload("res://render/camera/fpv_native_optics.gd")
 const CameraSettings = preload("res://render/camera/camera_settings.gd")
+const CAMERA_AXIS_CAPABILITIES := {} # The blimp has no equipment AUX channels.
+const FpvAxes = preload("res://input/fpv_controller_axes.gd")
+const VehicleOsd := preload("res://render/fpv/vehicle_osd.gd")
 const CameraCollision = preload("res://render/camera/camera_collision.gd")
 const PilotCamera = preload("res://render/pilot_camera.gd")
 const CollisionSetup = preload("res://scenery/collision_setup.gd")
@@ -44,12 +48,14 @@ const FULL_SPEED_RPM := 7800.0
 const BLADES := 3.0
 const VIEW_KEYS := {KEY_1: "pilot", KEY_2: "chase", KEY_3: "fpv", KEY_4: "flyby", KEY_5: "orbit"}
 
+signal camera_settings_requested(from: Control)
 signal home_requested
 signal skin_changed(id: String)
 
 var startup_error := ""
 var skin_id := "tiburon-blanco"
 var departure_managed := false
+var _camera_settings_open := false
 var controller_registry: RefCounted
 var controller_profile_for := Callable()
 var controller_confirmation := Callable()
@@ -82,6 +88,9 @@ var visual: RefCounted
 var hud: CanvasLayer
 var camera: Camera3D
 var camera_preferences := {}
+var fpv_optics_options := {}
+var _fpv_axes: FpvAxes
+var _fpv_osd: Control
 var _rig: CameraRig
 var input = PilotInput.new()
 var field := {}
@@ -165,14 +174,24 @@ func prepare_activity() -> void:
 			_environment = World.build(self, field, _build_field, {}, _lighting, night_options).environment
 	camera = PilotCamera.create(self, field.pilot)
 	_rig = CameraRig.new(camera, float(session.data.envelope.length))
+	_rig.set_fpv_hfov_preference(camera_preferences.get("camera_onboard_hfov", 0))
+	if not FpvOpticsBackend.apply_options(_rig, fpv_optics_options):
+		startup_error = "Invalid FPV optics selection"
+		_disable()
+		return
 	_rig.light_direction = Atmosphere.shadow_direction(_lighting)
+	_fpv_axes = FpvAxes.for_rig(_fpv_axes, _rig, camera_preferences)
+	_rig.fpv_look_active_changed.connect(_fpv_look_changed)
+	session.pause_changed.connect(_fpv_pause)
 	_bind_fpv_mount()
 	if camera_preferences.is_empty():
 		_rig.set_view("chase")
 	else:
 		CameraSettings.apply_at_start(_rig, camera_preferences)
 	hud = Hud.new()
+	hud.camera_settings_available = departure_managed and camera_settings_requested.has_connections()
 	add_child(hud)
+	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, camera_preferences, _read_fpv_osd, _rig.fpv_gimbal_status if _rig != null else Callable())
 	var names: Array = []
 	var selected := 0
 	for i in skins.size():
@@ -197,6 +216,10 @@ func prepare_activity() -> void:
 	session.crashed.connect(_on_crash)
 	session.crashed.connect(_lens_crash)
 	session.resetting.connect(func() -> void:
+		if _fpv_axes != null:
+			_fpv_axes.release_rig(_rig)
+		if _fpv_osd != null:
+			_fpv_osd.set_source(_read_fpv_osd)
 		if _lens != null:
 			_lens.reset())
 	_start_lens()
@@ -215,20 +238,61 @@ func prepare_activity() -> void:
 
 ## All three catalog skins carry the same fixed shell name and forward (-Z) datum.
 ## Resolve its actual foremost fitting once per accepted skin/scale, outside the draw loop.
+func _stock_nose(shape: RefCounted) -> Vector3:
+	var shell := shape.model.find_child("airship_mesh", true, false) as MeshInstance3D
+	if shell != null and shell.mesh != null:
+		var bounds: AABB = CreatorVisual.relative(shape.root, shell) * shell.get_aabb()
+		if bounds.is_finite() and bounds.has_volume():
+			return Vector3(0.0, 0.0, bounds.position.z - 0.025 * _size)
+	return Vector3.INF
+
+
+func _install_fpv_nose(lens: Vector3) -> bool:
+	if not lens.is_finite() or not _rig.set_fpv_mount(Transform3D(Basis.IDENTITY, lens), 90.0, 0.025 * _size, Vector2(15.0, 10.0)):
+		return false
+	CameraSettings.apply_gimbal(_rig, camera_preferences)
+	return true
+
+
 func _bind_fpv_mount() -> void:
-	if creator_visual.is_empty() and session.crash.is_empty():
-		var shell := visual.model.find_child("airship_mesh", true, false) as MeshInstance3D
-		if shell != null and shell.mesh != null:
-			var bounds: AABB = CreatorVisual.relative(visual.root, shell) * shell.get_aabb()
-			if bounds.has_volume():
-				var lens := Vector3(0.0, 0.0, bounds.position.z - 0.025 * _size)
-				if _rig.set_fpv_mount(Transform3D(Basis.IDENTITY, lens), 90.0, 0.025 * _size):
-					return
+	if creator_visual.is_empty() and session.crash.is_empty() and _install_fpv_nose(_stock_nose(visual)):
+		return
 	_rig.clear_fpv_mount()
+
+
+func fpv_mount_context() -> Dictionary:
+	return FpvAxes.vehicle_context(input.radio, CAMERA_AXIS_CAPABILITIES, _rig != null and "fpv" in _rig.available_views())
+
+
+func _fpv_look_changed(active: bool) -> void:
+	if active:
+		session.tick_advanced.connect(_accepted_fpv_tick)
+	else:
+		if _fpv_axes != null:
+			_fpv_axes.release_rig(_rig)
+		session.tick_advanced.disconnect(_accepted_fpv_tick)
+		CameraRig.hold_cursor(false)
+
+
+func _accepted_fpv_tick(tick: int, time_s: float) -> void:
+	if not session.paused and session.crash.is_empty():
+		_rig.accept_fpv_tick(tick, time_s, session.sim.dt())
+
+
+func _fpv_pause(paused: bool, _reason: String) -> void:
+	if paused and _rig.can_drag_fpv():
+		if _fpv_axes != null:
+			_fpv_axes.release_rig(_rig)
+		_rig.hold_fpv_gimbal()
+		CameraRig.hold_cursor(false)
 
 
 func _refresh_fpv_mount() -> void:
 	_bind_fpv_mount()
+	_sync_fpv_choices()
+
+
+func _sync_fpv_choices() -> void:
 	hud.set_camera_views(_rig.available_views())
 	hud.select_choice("camera", _rig.available_views().find(_rig.view))
 
@@ -609,12 +673,17 @@ func _route_controller_pause(event: InputEvent) -> bool:
 
 
 func _input(event: InputEvent) -> void:
+	# Raw observations keep the paused input owner's neutral/held-switch checks current.
 	input.on_event(event)
+	if _camera_settings_open:
+		return
 	if hud != null and _route_controller_pause(event):
 		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _camera_settings_open:
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_P, KEY_ESCAPE:
@@ -636,7 +705,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_rig.zoom(1.0 if event.physical_keycode == KEY_EQUAL else -1.0)
 				get_viewport().set_input_as_handled()
 			KEY_BACKSPACE:
-				_rig.reset_view()
+				if _rig.view != "fpv" or (not session.paused and not hud.menu_visible):
+					_rig.reset_view()
 				get_viewport().set_input_as_handled()
 			KEY_Z:
 				_rig.toggle_auto_zoom()
@@ -654,9 +724,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 	elif not hud.menu_visible:
 		if event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:
-			_rig.drag(event.relative)
+			if _rig.view != "fpv" or (not session.paused and session.crash.is_empty()):
+				_rig.drag(event.relative)
 		elif event is InputEventMouseButton:
-			if event.button_index == MOUSE_BUTTON_RIGHT and _rig.view == "orbit":
+			if event.button_index == MOUSE_BUTTON_RIGHT and (_rig.view == "orbit" or (_rig.can_drag_fpv() and not session.paused)):
 				CameraRig.hold_cursor(event.pressed)
 			elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 				var notches: float = event.factor if event.factor > 0.0 else 1.0
@@ -671,8 +742,25 @@ func _open_menu(reason: String) -> void:
 	hud.show_menu(reason + "\nVirtual throttle and keyboard sticks reset. Lower throttle and centre yaw to resume.", can_resume)
 
 
+## Home owns the settings screen while this activity keeps its pause reason and input hold.
+func set_camera_settings_open(open: bool) -> void:
+	if hud == null or hud.camera_settings_button == null or not hud.menu_visible or open == _camera_settings_open:
+		return
+	_camera_settings_open = open
+	hud.visible = not open
+	_pause_held.clear()
+	_pause_off_seen.clear()
+	if not open and hud.camera_settings_button.is_visible_in_tree():
+		hud.camera_settings_button.grab_focus()
+
+
 func handle_action(action: String) -> void:
+	if _camera_settings_open:
+		return
 	match action:
+		"camera_settings":
+			if hud.menu_visible and hud.camera_settings_button != null:
+				camera_settings_requested.emit(hud.camera_settings_button)
 		"resume":
 			if not session.crash.is_empty():
 				hud.flash("Restart to fly again.")
@@ -699,6 +787,8 @@ func handle_action(action: String) -> void:
 
 
 func _option_selected(option: String, index: int) -> void:
+	if _camera_settings_open:
+		return
 	match option:
 		"skin":
 			var skins := Visual.skins(presentation)
@@ -751,6 +841,18 @@ func _swap_skin(next_skin: String) -> void:
 		hud.select_choice("skin", Catalog.SKIN_IDS.find(skin_id))
 		hud.flash(str(candidate.error))
 		return
+	if not _accept_skin(candidate, next_skin):
+		candidate.root.free()
+		hud.select_choice("skin", Catalog.SKIN_IDS.find(skin_id))
+		hud.flash(tr("The replacement skin has no valid camera mount."))
+
+
+## Validate the detached replacement before touching the current skin, view or saved selection.
+func _accept_skin(candidate: Visual, next_skin: String) -> bool:
+	candidate.model.scale = Vector3.ONE * _size
+	var lens := _stock_nose(candidate)
+	if not lens.is_finite() or (session.crash.is_empty() and not _install_fpv_nose(lens)):
+		return false
 	if visual.has_method("dispose_lighting"):
 		visual.dispose_lighting()
 	remove_child(visual.root)
@@ -758,14 +860,14 @@ func _swap_skin(next_skin: String) -> void:
 	visual = candidate
 	skin_id = next_skin
 	add_child(visual.root)
-	visual.model.scale = Vector3.ONE * _size
 	var shadow_cue := get_node_or_null("VehicleShadowCue")
 	if shadow_cue != null:
 		shadow_cue.set_vehicle(visual.root) # rebinds the new skin's silhouette on its next frame
 	_configure_lights()
-	_refresh_fpv_mount()
+	_sync_fpv_choices()
 	_process(0.0)
 	skin_changed.emit(skin_id)
+	return true
 
 
 func _physics_process(_delta: float) -> void:
@@ -785,9 +887,47 @@ func _physics_process(_delta: float) -> void:
 		_mechanical.observe_accepted(_servo_snapshot(false))
 
 
+func apply_camera_preferences(config: Dictionary) -> void:
+	if _rig != null and not camera_preferences.is_empty():
+		CameraSettings.apply_changes(_rig, camera_preferences, config)
+		hud.select_choice("camera", _rig.available_views().find(_rig.view))
+	camera_preferences = CameraSettings.normalized(config)
+	if _rig != null:
+		_rig.set_fpv_hfov_preference(camera_preferences.camera_onboard_hfov)
+	_fpv_axes = FpvAxes.for_rig(_fpv_axes, _rig, camera_preferences)
+	CameraSettings.apply_gimbal(_rig, camera_preferences)
+	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, config, _read_fpv_osd, _rig.fpv_gimbal_status if _rig != null else Callable())
+	if _fpv_osd == null and hud != null:
+		hud.set_shared_readout(false)
+
+
+func _read_fpv_osd() -> Dictionary:
+	var body: PackedFloat64Array = session.sim.state
+	var readings := VehicleOsd.body_readings(body, PackedFloat64Array(), _fpv_osd.instrument_fields if _fpv_osd != null else [])
+	readings.agl_m = -body[2] - session.environment.ground(body[0], body[1])[0]
+	readings.throttle_ratio = session.sim.inputs[3]
+	# Share the activity's tick-cached observation rather than evaluating the plant
+	# again or treating a missing airspeed/voltage as zero.
+	var info: Dictionary = session.telemetry_info()
+	readings.tas_mps = info.get("air_speed_mps")
+	var battery: Dictionary = info.get("battery", {})
+	readings.pack_voltage_v = battery.get("volts")
+	if _fpv_osd != null and _fpv_osd.wants_pack and not battery.is_empty():
+		var bus := {pack_current_a = battery.get("current_a"), bus_voltage_v = battery.get("volts")}
+		VehicleOsd.add_bus_readings(readings, bus, null, _fpv_osd.instrument_fields)
+	return readings
+
+
 func _process(delta: float) -> void:
 	if session == null or not session.prepared or visual == null:
 		return
+	if _rig.can_drag_fpv() and not session.paused and not hud.menu_visible:
+		if _fpv_axes != null:
+			if scripted_sticks.is_valid():
+				_fpv_axes.release_rig(_rig)
+			else:
+				_fpv_axes.update_rig(_rig, input.radio, CAMERA_AXIS_CAPABILITIES, camera_preferences.camera_gimbal_devices)
+		_rig.seal_fpv_input_after(session.sim.tick)
 	var fraction := Engine.get_physics_interpolation_fraction() if not session.paused else 1.0
 	var drawn: PackedFloat64Array = session.interpolated(fraction)
 	visual.pose(drawn, session.sim.continuous, delta if not session.paused else 0.0)
@@ -804,12 +944,16 @@ func _process(delta: float) -> void:
 		CameraRig.release_cursor_if_up()
 	# The inspection boom has its own scale. FPV already binds the scaled shell in the visual root's frame.
 	_rig.update(target, pose if _rig.view == "fpv" else inspection, body_basis, delta, session.paused,
-		_ground_height_render, velocity, _camera_clearance)
+		_ground_height_render, velocity, _camera_clearance, false, fraction)
 	if _environment != null:
 		World.update(_environment, 37.0 + session.sim.time(), Vector3.ZERO, target, camera)
 	if _lens != null:
 		# A crash pauses the session; the lens keeps presenting its aftermath, and holds only for a real pause.
 		_lens.advance(delta, session.sim.time(), session.paused and session.crash.is_empty())
+	if _fpv_osd != null:
+		var onboard: bool = _rig.view == "fpv" and not hud.menu_visible
+		_fpv_osd.present(onboard, session.sim.tick, session.sim.time())
+		hud.set_shared_readout(onboard)
 	hud.update(session.telemetry, _last_input, _rig.view_name(), session.pause_reason if session.paused else "")
 	_update_audio(target, body_basis)
 

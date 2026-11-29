@@ -116,7 +116,7 @@
   ],
   "presentation": {
     "visual_family": "p51d-mustang-120",
-    "model_manifest_sha256": "6665f7160b277923d48c16ae345ae269fd5a5b9ad9f8c4a68a034cce367fce83",
+    "model_manifest_sha256": "9c5d17200c027c4281d66c9fd74d7dfbb3ab21070a67e0d664dad4128c671a63",
     "scale_root": "airplane"
   }
 }

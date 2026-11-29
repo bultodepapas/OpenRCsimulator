@@ -31,7 +31,7 @@ EXPECTED_IMAGES += [f"ui-{screen}-{lang}.png" for lang in ("en", "es") for scree
 EXPECTED_CHECKERS = ["test_capture_runner.py", "check_landscape_captures.py", "compare_captures.py",
                      "check_trimmed_flight.py", "test_visual_quality_cases.py", "visual_quality_cases.py",
                      "test_field_failures.py", "run_checked.py", "run_checked.py", "summarize.py", "capture_groups.py",
-                     "run_checked.py", "fpv_profiles.py", "check_review.py", "check_horizon.py", "check_phase6.py",
+                     "run_checked.py", "run_checked.py", "fpv_profiles.py", "check_review.py", "check_horizon.py", "check_phase6.py",
                      "check_cloud_probe.py", "check_surfaces.py", "test_stripes.py", "check_stripes.py",
                      "check_windsock.py", "check_windsock.py", "check_windsock.py", "check_windsock.py",
                      "check_grass.py", "check_grass_seam.py", "check_wind.py", "test_treeline_readability.py",
@@ -97,6 +97,24 @@ elif args:
         if opt('--label') == 'fpv-nose':
             for name in ('visible.png', 'visible-repeat.png', 'hidden.png'):
                 (Path(opt('--out-dir')) / name).write_bytes((Path(root) / 'nose-fixture.png').read_bytes())
+        if opt('--label') == 'fpv-cockpit':
+            sys.path.insert(0, str(Path(root) / 'tools/ci'))
+            from capture_groups import COCKPIT_AIRCRAFT, COCKPIT_VIEWS, RESTORATION_FRAMES
+            folder = Path(opt('--out-dir'))
+            cases = json.loads((Path(root) / 'cockpit-cases.json').read_text())
+            for aircraft in COCKPIT_AIRCRAFT:
+                for phase in ('day', 'night'):
+                    case = folder / aircraft / phase
+                    case.mkdir(parents=True, exist_ok=True)
+                    for view in COCKPIT_VIEWS:
+                        source = 'cockpit-neutral.png' if view == 'cockpit-clear' else 'nose-fixture.png'
+                        (case / (view + '.png')).write_bytes((Path(root) / source).read_bytes())
+                    controls = folder.parent / 'fpv-cockpit-restoration' / aircraft / phase
+                    controls.mkdir(parents=True)
+                    for view in ('before', *RESTORATION_FRAMES):
+                        source = 'cockpit-empty.png' if view == 'empty' else 'nose-fixture.png'
+                        (controls / (view + '.png')).write_bytes((Path(root) / source).read_bytes())
+            write(folder / 'metrics.json', json.dumps({'viewport': [1920, 1080], 'cases': cases}))
         if not env.get('FAKE_PIXEL_NO_METRICS') and ('segment_filter' in opt('--label') or 'skin_patterns' in opt('--label')):
             sys.path.insert(0, str(Path(root) / 'tools/ci'))
             from capture_groups import SEGMENT_METRIC_NAMES, SKIN_METRIC_NAMES
@@ -150,13 +168,14 @@ elif args:
 '''
 
 
-def nose_fixture_png(last_pixel=bytes((64, 96, 128, 255))):
+def nose_fixture_png(last_pixel=bytes((64, 96, 128, 255)), *, right_half=None):
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
     size = (1920, 1080)
     header = struct.pack(">IIBBBBB", *size, 8, 6, 0, 0, 0)
-    row = b"\x00" + bytes((64, 96, 128, 255)) * size[0]
+    pixel = bytes((64, 96, 128, 255))
+    row = b"\x00" + (pixel * (size[0] // 2)) + ((right_half or pixel) * (size[0] // 2))
     rows = row * (size[1] - 1) + row[:-4] + last_pixel
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(rows, 1)) + chunk(b"IEND", b"")
 
@@ -183,6 +202,84 @@ class FpvNoseReceiptTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, f'visible/{name}: {error}'):
                         receipts.verify_fpv_nose(root)
                     path.write_bytes(baseline)
+
+
+def cockpit_cases():
+    return [dict(aircraft=aircraft, lighting=phase, sun_elevation_deg=40 if phase == "day" else -35,
+                 comparison_lighting="simulation", environment_signal_fraction=0.25,
+                 moon_elevation_deg=37.0, moon_illuminated=0.98,
+                 cockpit_structure_fraction=0.2, windscreen_occluded_fraction=0.02, realistic_glass_fraction=0.6,
+                 tail_aircraft_fraction=0.3, exterior_before_fraction=0.1, exterior_aircraft_fraction=0.1,
+                 restoration_control="same_tick_aircraft_only", restoration_tick_before=5, restoration_tick_after=5,
+                 exterior_post_travel_tick=245, exterior_control_aircraft_fraction=0.5, exterior_change_fraction=0.0,
+                 exterior_repeat_change_fraction=0.0, exterior_post_travel_change_fraction=0.0, exterior_world_change_fraction=0.02,
+                 clear_stops=[dict(yaw=yaw, pitch=pitch, changed_fraction=0.22)
+                              for yaw in (-55, 55) for pitch in ((-45, 45) if aircraft == "sebart-avanti-s-a200-p100rx" else (-25, 25))])
+            for aircraft in receipts.COCKPIT_AIRCRAFT for phase in ("day", "night")]
+
+
+class FpvCockpitReceiptTests(unittest.TestCase):
+    def test_matrix_and_frame_dimensions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            cases = cockpit_cases()
+            png = nose_fixture_png()
+            neutral = nose_fixture_png(bytes((0, 0, 0, 255)))
+            empty = nose_fixture_png(right_half=bytes((0, 0, 0, 255)))
+            for aircraft in receipts.COCKPIT_AIRCRAFT:
+                for phase in ("day", "night"):
+                    folder = root / "fpv-cockpit" / aircraft / phase
+                    folder.mkdir(parents=True)
+                    for view in receipts.COCKPIT_VIEWS:
+                        (folder / (view + ".png")).write_bytes(neutral if view == "cockpit-clear" else png)
+                    controls = root / "fpv-cockpit-restoration" / aircraft / phase
+                    controls.mkdir(parents=True)
+                    for view in ("before", *receipts.RESTORATION_FRAMES):
+                        (controls / (view + ".png")).write_bytes(empty if view == "empty" else png)
+            report = root / "fpv-cockpit/metrics.json"
+            report.write_text(json.dumps({"viewport": [1920, 1080], "cases": cases}))
+            receipts.verify_fpv_cockpit(root)
+            for frame in ("empty", "after"):
+                path = controls / (frame + ".png")
+                original = path.read_bytes()
+                path.write_bytes(png if frame == "empty" else empty)
+                with self.subTest(frame=frame), self.assertRaisesRegex(ValueError, "disagrees"):
+                    receipts.verify_fpv_cockpit(root)
+                path.write_bytes(original)
+            glass = folder / "cockpit-realistic.png"
+            glass.write_bytes(neutral)
+            with self.assertRaisesRegex(ValueError, "duplicates"):
+                receipts.verify_fpv_cockpit(root)
+            glass.write_bytes(png)
+            night = dict(cases[-1], comparison_lighting="neutral_ambient_control", environment_signal_fraction=0.01)
+            report.write_text(json.dumps({"viewport": [1920, 1080], "cases": [*cases[:-1], night]}))
+            with self.assertRaises((ValueError, OSError)):
+                receipts.verify_fpv_cockpit(root)
+            shutil.copytree(folder, root / "fpv-cockpit-controls" / night["aircraft"] / "night")
+            glass.write_bytes(neutral)  # The true field can be uniformly dark. The comparison control stays distinct.
+            receipts.verify_fpv_cockpit(root)
+            glass.write_bytes(png)
+            for key, invalid, reason in (("clear_stops", [], "travel"), ("exterior_change_fraction", 0.1, "pixel"),
+                                         ("tail_aircraft_fraction", -0.1, "fraction"),
+                                         ("restoration_tick_after", 6, "tick"), ("restoration_tick_before", True, "tick"),
+                                         ("exterior_post_travel_tick", 5, "tick"),
+                                         ("sun_elevation_deg", -40, "solar")):
+                with self.subTest(metric=key):
+                    bad = [dict(cases[0], **{key: invalid}), *cases[1:]]
+                    report.write_text(json.dumps({"viewport": [1920, 1080], "cases": bad}))
+                    with self.assertRaisesRegex(ValueError, reason):
+                        receipts.verify_fpv_cockpit(root)
+            report.write_text(json.dumps({"viewport": [1920, 1080], "cases": cases}))
+            image = folder / "tail.png"
+            image.write_bytes(b"lost GPU readback")
+            with self.assertRaisesRegex(ValueError, "PNG header"):
+                receipts.verify_fpv_cockpit(root)
+            image.unlink()
+            with self.assertRaises((ValueError, OSError)):
+                receipts.verify_fpv_cockpit(root)
+            report.write_text(json.dumps({"viewport": [1920, 1080], "cases": cases[:-1] + cases[:1]}))
+            with self.assertRaisesRegex(ValueError, "matrix"):
+                receipts.verify_fpv_cockpit(root)
 
 
 class InventoryVolatilityTests(unittest.TestCase):
@@ -370,6 +467,9 @@ class CaptureGroupsTests(unittest.TestCase):
         (self.root / 'tools/grass').mkdir()
         shutil.copy2(ROOT / 'tools/grass/quality_compare.py', self.root / 'tools/grass/quality_compare.py')
         (self.root / 'nose-fixture.png').write_bytes(nose_fixture_png())
+        (self.root / 'cockpit-neutral.png').write_bytes(nose_fixture_png(bytes((0, 0, 0, 255))))
+        (self.root / 'cockpit-empty.png').write_bytes(nose_fixture_png(right_half=bytes((0, 0, 0, 255))))
+        (self.root / 'cockpit-cases.json').write_text(json.dumps(cockpit_cases()))
         self.bin = self.root / "bin"
         self.bin.mkdir()
         stub = self.root / "fixture_stub.py"

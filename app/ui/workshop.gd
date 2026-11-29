@@ -57,6 +57,7 @@ var initial_page := "setup"
 var variants_root := VARIANT_ROOT
 ## Folder of the Aircraft Creator library; "" is the store's default. Tests point it at a temporary folder.
 var creator_store_root := ""
+var creator_camera_store: RefCounted
 ## Only the interactive application opts into recovery; tests/captures use isolated roots.
 var recovery_enabled := false
 var recovery_root := "user://workshop_recovery"
@@ -2284,6 +2285,7 @@ func open_creator() -> void:
 	_creator = creator_script.new()
 	_creator.name = "AircraftCreator"
 	_creator.set("store_root", creator_store_root)
+	_creator.set("camera_store", creator_camera_store)
 	_creator.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_creator.close_requested.connect(_request_creator_close)
 	_creator.test_fly_requested.connect(func(payload: Dictionary) -> void: trial_requested.emit(payload))

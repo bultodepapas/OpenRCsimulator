@@ -5,7 +5,7 @@ extends RefCounted
 const DATA := {
 	"id": "p51d-mustang-120-natural-metal-v1",
 	"kind": "estimated",
-	"source": "V08 2026-10-06. Natural-metal P-51D finish read from ground photos of restored airframes and the AN 01-60-3 three-view: bare aluminium with per-panel tone and roughness variation, dark panel lines at the frame stations and ribs, rivet rows along them, olive anti-glare panel, yellow tips and rudder, red spinner (placeholder scheme until V09). Artistic estimate: no photo pixels are copied.",
+	"source": "V08 ground photos and AN 01-60-3 three-view for the original generic natural-metal scheme. The fixed wing uses an estimated silver lacquer, following the distinction between painted wing and natural-metal surfaces in Tamiya's 1/72 P-51D Mustang instructions, item 60749. Metallic response and seam contrast are model-scale artistic estimates.",
 	"purpose": "V08: the skin should read as riveted aluminium panels, not grey plastic, in the inspector and in flight, with no textures and no TIME in the shader.",
 	"colors": {
 		"aluminium": "#c9ccd1",
@@ -49,6 +49,11 @@ const DATA := {
 		]
 	},
 	"wing": {
+		"silver_lacquer": {
+			"metallic": 0.54,
+			"roughness": 0.43,
+			"marking_contrast": 0.48
+		},
 		"rib_pitch_m": 0.095,
 		"spar_chord_fractions": [
 			0.25,

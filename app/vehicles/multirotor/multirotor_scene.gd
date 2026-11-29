@@ -5,6 +5,7 @@
 extends Node3D
 
 const Session = preload("res://sim/multirotor/session.gd")
+const FpvOpticsBackend := preload("res://render/camera/fpv_native_optics.gd")
 const MultirotorLog = preload("res://sim/multirotor/flight_log.gd")
 const FlightLogFormat = preload("res://sim/flight_log.gd")
 const FC = preload("res://physics/multirotor/flight_controller.gd")
@@ -13,6 +14,8 @@ const RcInput = preload("res://input/rc_input.gd")
 const Visual = preload("res://vehicles/multirotor/multirotor_visual.gd")
 const ViewController = preload("res://vehicles/multirotor/multirotor_camera.gd")
 const Hud = preload("res://vehicles/multirotor/multirotor_hud.gd")
+const FpvAxes = preload("res://input/fpv_controller_axes.gd")
+const VehicleOsd := preload("res://render/fpv/vehicle_osd.gd")
 const Catalog = preload("res://vehicles/multirotor/multirotor_catalog.gd")
 const FieldLoader = preload("res://data/field_loader.gd")
 const FieldBuilder = preload("res://render/field.gd")
@@ -66,10 +69,12 @@ const DISCARD_CONFIRM_MS := 8000
 ## DR-19c: prop names in the data's rotor order (multirotor_data.gd: 1 rear right, 2 front right, 3 rear left, 4 front left).
 const ROTOR_NAMES := ["rear right", "front right", "rear left", "front left"]
 
+signal camera_settings_requested(from: Control)
 signal home_requested
 
 var startup_error := ""
 var departure_managed := false
+var _camera_settings_open := false
 ## AppRoot's controller registry: the device selected for the "flight" role flies the quad (none = keyboard). Without
 ## a registry (direct test routes) the first connected joypad is used.
 var controller_registry: RefCounted
@@ -103,7 +108,10 @@ var session: Node
 var flight_log: RefCounted
 var visual: RefCounted
 var view: RefCounted = ViewController.new()
+var fpv_optics_options := {}
 var hud: CanvasLayer
+var camera_preferences := {}
+var _fpv_osd: Control
 var camera: Camera3D
 var input = PilotInput.new()
 var field := {}
@@ -200,6 +208,10 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	name = "MultirotorActivity"
+	if not FpvOpticsBackend.apply_options(view.fpv, fpv_optics_options):
+		startup_error = "Invalid FPV optics selection"
+		_disable()
+		return
 	if not Catalog.contains(vehicle_id):
 		startup_error = "Unknown multirotor: " + vehicle_id
 		_disable()
@@ -247,13 +259,18 @@ func _ready() -> void:
 		_environment = World.build(self, field, _build_field, {}, _lighting, night_options).environment
 	var camera_data: Dictionary = session.data.camera
 	view.tilt_deg = float(camera_data.tilt_deg)
-	view.hfov_deg = float(camera_data.hfov_deg)
+	view.install_onboard_hfov(float(camera_data.hfov_deg), camera_preferences.get("camera_onboard_hfov", 0))
+	view.fpv.configure(camera_preferences)
+	view.fpv.observer_changed.connect(_gimbal_observer)
+	view.fpv.set_onboard(view.view_name() == "fpv")
 	var pilot: Dictionary = field.pilot
 	view.pilot_eye = Frames.ned_to_render([pilot.north, pilot.east, pilot.down - pilot.eye_height])
 	camera = view.build(self, Spec.CAMERA.far)
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	hud = Hud.new()
+	hud.camera_settings_available = departure_managed and camera_settings_requested.has_connections()
 	add_child(hud)
+	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, camera_preferences, _read_fpv_osd, view.fpv.fpv_gimbal_status)
 	# DR-31b: the OSD layout and units persist only on the interactive route with the player's own settings file.
 	var app := get_parent()
 	if app != null and app.get("has_home") == true and str(app.get("preferences_path")) == "user://settings.cfg":
@@ -271,6 +288,10 @@ func _ready() -> void:
 	# Capture the originating course before a restart can switch it. Disk I/O runs outside the finishing tick.
 	session.race_result.connect(func(record: Dictionary) -> void: _on_race_result.call_deferred(record, session.course))
 	session.resetting.connect(_invalidate_telemetry)
+	session.tick_advanced.connect(_observe_motor)
+	_observe_motor(session.sim.tick, session.sim.time())
+	session.pause_changed.connect(func(paused: bool, _reason: String) -> void:
+		if paused: view.fpv.hold())
 	session.impact.connect(_on_impact)
 	_build_gates()
 	# Pay the solver fingerprint (about 70 ms of source hashing, once per process) while loading, not on F10.
@@ -695,7 +716,10 @@ func _hold(reason: String) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# Raw observations keep the paused input owner's neutral/held-switch checks current.
 	input.on_event(event)
+	if _camera_settings_open:
+		return
 	_route_restart(event)
 
 
@@ -734,6 +758,11 @@ func _route_restart(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _camera_settings_open:
+		return
+	if hud != null and view.view_name() == "fpv" and not hud.menu_visible and not session.paused and view.fpv.pointer(event):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.physical_keycode:
 			KEY_P, KEY_ESCAPE:
@@ -846,8 +875,25 @@ func _rate_reset_needed() -> bool:
 		and input.source_generation != _flight_generation
 
 
+## Home owns the settings screen while this activity keeps its pause reason and input hold.
+func set_camera_settings_open(open: bool) -> void:
+	if hud == null or hud.camera_settings_button == null or not hud.menu_visible or open == _camera_settings_open:
+		return
+	_camera_settings_open = open
+	hud.visible = not open
+	_restart_active = false
+	_restart_off_seen = false
+	if not open and hud.camera_settings_button.is_visible_in_tree():
+		hud.camera_settings_button.grab_focus()
+
+
 func handle_action(action: String) -> void:
+	if _camera_settings_open:
+		return
 	match action:
+		"camera_settings":
+			if hud.menu_visible and hud.camera_settings_button != null:
+				camera_settings_requested.emit(hud.camera_settings_button)
 		"resume":
 			if not session.crash.is_empty():
 				hud.flash(tr("Restart on the pad to fly again."))
@@ -959,6 +1005,7 @@ func _after_pad_reset() -> void:
 	_terminal_text = ""
 	_crash_cause = ""
 	view.snap()
+	_observe_motor(session.sim.tick, session.sim.time())
 	if crash_fx != null:
 		crash_fx.reset()
 	hud.dismiss_stats()
@@ -1182,18 +1229,83 @@ func _physics_process(_delta: float) -> void:
 		_open_menu(_terminal_text)
 
 
+func _camera_axis_capabilities() -> Dictionary:
+	# Some radio profiles use the legacy gear channel for the arm switch.
+	return {"multirotor": true, "gear": true} if input.arm_aux() == "gear" else ControllerActions.MULTIROTOR_CAPABILITIES
+
+
+func fpv_mount_context() -> Dictionary:
+	var context := FpvAxes.vehicle_context(input.radio, _camera_axis_capabilities(), true)
+	context.three_axis = true
+	context.hfov_min = ViewController.HFOV_MIN_DEG
+	context.hfov_max = ViewController.HFOV_MAX_DEG
+	return context
+
+
+func apply_camera_preferences(config: Dictionary) -> void:
+	camera_preferences = config
+	view.set_onboard_hfov(config.get("camera_onboard_hfov", 0))
+	view.fpv.configure(config)
+	_fpv_osd = VehicleOsd.configure(_fpv_osd, hud, config, _read_fpv_osd, view.fpv.fpv_gimbal_status)
+	if _fpv_osd == null and hud != null:
+		hud.set_shared_readout(false)
+
+
+func _gimbal_observer(active: bool) -> void:
+	if active and not session.tick_advanced.is_connected(_gimbal_tick):
+		session.tick_advanced.connect(_gimbal_tick)
+	elif not active and session.tick_advanced.is_connected(_gimbal_tick):
+		session.tick_advanced.disconnect(_gimbal_tick)
+
+
+func _gimbal_tick(tick: int, time_s: float) -> void:
+	view.fpv.accept(tick, time_s, DT, session.sim.state, Basis(Vector3.RIGHT, deg_to_rad(view.tilt_deg)))
+
+
+func _observe_motor(tick: int, time_s: float) -> void:
+	hud.observe_motor(tick, time_s, session.sim.modes[FC.MODE_MOTOR] == FC.MOTOR_ARMED,
+		session.sim.state, _last_input.get("raw"), str(_last_input.get("throttle_policy", "")))
+
+
+func _read_fpv_osd() -> Dictionary:
+	var t := _current_telemetry()
+	var body: PackedFloat64Array = session.sim.state
+	var wind: PackedFloat64Array = session.environment.wind_world(body.slice(0, 3), session.sim.time())
+	var readings := VehicleOsd.body_readings(body, wind, _fpv_osd.instrument_fields if _fpv_osd != null else [])
+	readings.last_flight_s = hud.last_flight_s
+	if hud.home_world.is_finite():
+		readings.home_world = hud.home_world
+	readings.agl_m = t.get("altitude_agl_m")
+	readings.throttle_ratio = t.get("collective")
+	# An ideal supply has no pack; an exhausted/disconnected electrical bus returns
+	# a zero fallback from the legacy telemetry service instead of a pack reading.
+	if t.get("has_battery", false) and float(t.get("bus_voltage_v", 0.0)) > 0.0:
+		readings.pack_voltage_v = t.bus_voltage_v
+		if _fpv_osd != null and _fpv_osd.wants_pack:
+			VehicleOsd.add_bus_readings(readings, t, t.get("consumed_mah"), _fpv_osd.instrument_fields)
+	return readings
+
+
 func _process(delta: float) -> void:
 	if session == null or not session.prepared or visual == null:
 		return
 	var tick := int(session.sim.tick)
 	var held: bool = session.paused or tick <= _hold_pose_until_tick
 	var fraction := Engine.get_physics_interpolation_fraction() if not held else 1.0
+	if view.view_name() == "fpv" and not hud.menu_visible and not session.paused:
+		if not scripted_pilot.is_valid() and not camera_preferences.get("camera_gimbal_devices", {}).is_empty():
+			view.fpv.poll_radio(input.radio, _camera_axis_capabilities())
+		if view.fpv.joints != null:
+			view.fpv.joints.seal_input_after(tick)
 	var drawn: PackedFloat64Array = session.interpolated(fraction)
 	var t: Dictionary = _current_telemetry()
+	var onboard: bool = _fpv_osd != null and view.view_name() == "fpv" and not hud.menu_visible
+	if _fpv_osd != null:
+		hud.set_shared_readout(onboard, camera_preferences.get("camera_osd_units", "metric"), _fpv_osd.quad_page)
 	var frame_dt := delta if not session.paused else 0.0
 	visual.set_rotor_health(t.get("rotor_health", PackedFloat64Array()))
 	visual.pose(drawn, t.get("rotor_speed_rad_s", PackedFloat64Array()), frame_dt)
-	view.update(drawn, visual.fpv_mount_frd, delta, _ground_height_render)
+	view.update(drawn, visual.fpv_mount_frd, delta, _ground_height_render, fraction)
 	if crash_fx != null:
 		crash_fx.update(delta, session.paused)
 	if _lens != null:
@@ -1206,11 +1318,14 @@ func _process(delta: float) -> void:
 	# Before the first accepted tick the controller still reports its start mode: show the pilot's selection.
 	var pilot_mode: int = input.flight_mode() if not scripted_pilot.is_valid() and int(session.sim.tick) == 0 else -1
 	hud.update(t, {camera = view.view_name(), tilt_deg = view.tilt_deg, hfov_deg = view.hfov_deg,
+		optical_basis = camera.global_basis,
 		vfov_deg = camera.fov if camera != null else 90.0, aspect = view.aspect(), attitude = drawn.slice(6, 10),
 		body = drawn, sticks = raw, stick_policy = str(_last_input.get("throttle_policy", "")),
 		accepted = session.sim.state, tick_dt = DT, gate = _osd_gate(_osd_gate_index(t)), gate_number = _osd_gate_index(t) + 1,
-		flight_s = flight_s, arm_requested = arm_requested, crash_reason = _crash_cause, pilot_mode = pilot_mode,
+		flight_s = flight_s, paused = session.paused, arm_requested = arm_requested, crash_reason = _crash_cause, pilot_mode = pilot_mode,
 		bindings = _osd_bindings(), throttle_limit = _session_limit(), race_on_pad = _on_race_pad(), upside_down = _upside_down()})
+	if _fpv_osd != null:
+		_fpv_osd.present(onboard and not hud.profile_panel_visible(), tick, session.sim.time())
 	_update_gates(t.get("race", {}), delta)
 	_notice_unresolved(t.get("race", {}))
 	_update_audio(t, delta)
@@ -1257,7 +1372,12 @@ func _current_telemetry() -> Dictionary:
 
 
 func _invalidate_telemetry() -> void:
+	view.fpv.reset()
+	if hud != null:
+		hud.reset_motor_observation()
 	_telemetry = {}
+	if _fpv_osd != null:
+		_fpv_osd.set_source(_read_fpv_osd)
 	_hold_pose_until_tick = -1
 
 

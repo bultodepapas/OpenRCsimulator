@@ -4963,7 +4963,7 @@ func _build_keyboard_views() -> void:
 		var note := _label(KEYBOARD_READ_ONLY_NOTE, "CardTitle", true)
 		note.name = "KeyboardReadOnlyNote_%s" % section
 		block.add_child(note)
-		block.add_child(_label("The keyboard uses the fixed layout shown in the picture. To edit a controller profile, select a gamepad or radio in the device list.", "SecondaryLabel", true))
+		block.add_child(_label("To edit a controller profile, select a gamepad or radio in the device list.", "SecondaryLabel", true))
 		var keys := VBoxContainer.new()
 		keys.name = "KeyboardKeys_%s" % section
 		keys.add_theme_constant_override("separation", 8)

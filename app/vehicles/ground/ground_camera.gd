@@ -3,7 +3,9 @@ extends RefCounted
 
 const Chase = preload("res://render/camera/chase_view.gd")
 const CameraMath = preload("res://render/camera/camera_math.gd")
+const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const FpvOptics := preload("res://render/camera/fpv_optics.gd")
+const MountControls := preload("res://render/camera/fpv_mount_controls.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
 const VehicleCatalog := preload("res://vehicles/ground/vehicle_catalog.gd")
 
@@ -12,6 +14,8 @@ const FPV := 4
 const GARAGE := 5
 const GARAGE_OVERVIEW := 6
 const FPV_HFOV_DEG := 90.0
+## Virtual bumper bracket. Body bank always reaches the image.
+const LOOK_TRAVEL_DEG := Vector2(12, 8)
 
 var chase = Chase.new()
 var mode := 0
@@ -22,8 +26,15 @@ var pilot_position := Vector3(4.0, 1.6, 2.0)
 var track_center := Vector3(0.0, 0.0, -45.0)
 var _front_mount := Transform3D.IDENTITY
 var _has_front_mount := false
+var fpv := MountControls.new(LOOK_TRAVEL_DEG, true)
+var _hfov_deg := FPV_HFOV_DEG
+var _last_drawn_hfov := 0.0
 var _last_view := -1
 var _teleported := false
+
+func set_onboard_hfov(value: int) -> void:
+	_hfov_deg = CameraSettings.onboard_hfov(value, FPV_HFOV_DEG)
+
 
 func _init() -> void:
 	chase.distance = 2.0
@@ -49,6 +60,7 @@ func bind_front(vehicle_id: String, visual: Dictionary) -> bool:
 	var point := Vector3(bounds.get_center().x, bounds.end.y + 0.08, bounds.position.z - 0.03)
 	_front_mount = Transform3D(Basis.IDENTITY, point)
 	_has_front_mount = true
+	fpv.reset()
 	return true
 
 
@@ -57,11 +69,14 @@ func cycle(has_overview: bool) -> void:
 	mode = (mode + 1) % count
 	if mode == OVERVIEW and not has_overview:
 		mode = (mode + 1) % count
+	fpv.set_onboard(mode == FPV)
 	reset()
 
 
 func reset(teleported := false) -> void:
 	chase.reset()
+	if teleported:
+		fpv.reset()
 	_teleported = _teleported or teleported
 
 func drag(relative: Vector2) -> void:
@@ -74,9 +89,10 @@ func zoom(factor: float) -> void:
 	chase.height = distance * 0.4
 
 func update(camera: Camera3D, target: Vector3, body: Basis, dt: float, menu: bool, terrain: Callable,
-		chassis: Node3D = null) -> void:
+		chassis: Node3D = null, fraction := 1.0) -> void:
 	var position: Vector3
 	var view := mode
+	fpv.set_onboard(mode == FPV and _has_front_mount)
 	if menu:
 		view = GARAGE_OVERVIEW if mode == OVERVIEW else GARAGE
 	if view == FPV:
@@ -85,10 +101,14 @@ func update(camera: Camera3D, target: Vector3, body: Basis, dt: float, menu: boo
 		var chassis_pose := chassis.global_transform
 		if not FpvOptics.is_valid_frame(chassis_pose):
 			return
-		camera.global_transform = FpvOptics.compose(chassis_pose, _front_mount)
+		var angles := fpv.orientation(fraction) if fpv.joints != null else Basis.IDENTITY
+		var optics := fpv.compose(chassis_pose, _front_mount, angles)
+		if not optics.is_finite():
+			return
+		camera.global_transform = optics
 		var size := camera.get_viewport().get_visible_rect().size
 		if size.x > 0.0 and size.y > 0.0:
-			camera.fov = CameraMath.vertical_fov(FPV_HFOV_DEG, size.x / size.y)
+			camera.fov = CameraMath.vertical_fov(_hfov_deg, size.x / size.y)
 	elif mode == OVERVIEW:
 		position = track_center + Vector3(-6.0, 27.0, 26.0)
 		camera.global_position = position
@@ -117,7 +137,11 @@ func update(camera: Camera3D, target: Vector3, body: Basis, dt: float, menu: boo
 		camera.fov = 46.0
 	# The garage shows an external inspection view even when Drive will start in FPV.
 	# Submit one cut after the final pose and optics have been applied.
-	if _last_view != view or _teleported:
+	var fov_cut := view == FPV and _last_drawn_hfov != _hfov_deg
+	if view == FPV:
+		_last_drawn_hfov = _hfov_deg
+	if _last_view != view or _teleported or fpv.cut_pending or fov_cut:
 		Reconstruction.request_history_reset(camera.get_viewport(), "ground_camera_cut", null, true)
 		_last_view = view
 		_teleported = false
+		fpv.cut_pending = false

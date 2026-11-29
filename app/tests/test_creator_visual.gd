@@ -12,6 +12,7 @@ extends SceneTree
 const R := preload("res://workshop/creator/result.gd")
 const Importer := preload("res://workshop/creator/source_importer.gd")
 const InspectedSource := preload("res://workshop/creator/inspected_source.gd")
+const EstimatedMount := preload("res://workshop/creator/fpv_mount.gd")
 const Builder := preload("res://workshop/creator/visual_builder.gd")
 const SurfaceContract := preload("res://physics/control_surfaces.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
@@ -477,12 +478,77 @@ func _propeller() -> void:
 
 # --- what Main, the renderer adapter, the blur and the audio read --------------------------------
 
+## Exercise the placed GLB, including its nested non-identity rig transform. Compare every actual
+## triangle vertex against the eye plane, independently of the estimator's aggregate mesh boxes.
+func _static_front(visual: Dictionary) -> void:
+	var bindings := Builder.empty_bindings()
+	var pins := Builder.Placement.resolve(PLACEMENT).value as Dictionary
+	var trial := {scale = 1.0, creator = {placement = PLACEMENT, bindings = bindings},
+		identity = {source_sha256 = plane.sha256(), placement = pins, bindings = bindings}}
+	var front := EstimatedMount.front(visual, trial)
+	check("static GLB has a source-bound estimated nose", not front.is_empty() and front.provenance == "estimated"
+		and front.revision.length() == 64 and front.revision != plane.sha256())
+	if front.is_empty():
+		return
+	var body: Node3D = visual.root
+	var points := PackedVector3Array()
+	for node: Node in body.find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		points.append_array(Builder.relative(body, part) * part.mesh.get_faces())
+	var largest_depth := -INF
+	for yaw: float in [-12.0, -6.0, 0.0, 6.0, 12.0]:
+		for pitch: float in [-8.0, 0.0, 8.0]:
+			var sight := Vector3(-sin(deg_to_rad(yaw)) * cos(deg_to_rad(pitch)), sin(deg_to_rad(pitch)),
+				-cos(deg_to_rad(yaw)) * cos(deg_to_rad(pitch)))
+			for vertex: Vector3 in points:
+				largest_depth = maxf(largest_depth, sight.dot(vertex - front.mount.origin))
+	check("all static GLB vertices are behind the eye throughout the commanded field", not points.is_empty()
+		and largest_depth < -0.02)
+	var adjusted := EstimatedMount.with_advance(front, 50)
+	check("override moves only the centre and leaves the estimate reusable", adjusted.provenance == "user_override"
+		and adjusted.mount.origin.is_equal_approx(front.mount.origin + Vector3.FORWARD * 0.050) and adjusted.mount.basis == front.mount.basis
+		and front.provenance == "estimated" and EstimatedMount.with_advance(front, 0) == front)
+	for invalid: Variant in [-1, 101, 0.5, "5"]:
+		check("an invalid persisted advance retains the estimate", EstimatedMount.with_advance(front, invalid) == front)
+	var small_placement := PLACEMENT.duplicate(true)
+	small_placement.unit_scale = 0.25
+	var smaller := Builder.build_preview(plane, small_placement)
+	var small := EstimatedMount.preview(smaller.value, plane, small_placement, {})
+	check("the span limit is rechecked on a smaller GLB", not small.is_empty() and small.max_advance_mm < 100
+		and EstimatedMount.with_advance(small, small.max_advance_mm + 1).provenance == "estimated"
+		and EstimatedMount.with_advance(small, small.max_advance_mm).provenance == "user_override"
+		and EstimatedMount.preview(smaller.value, plane, small_placement, _bindings()).is_empty())
+	(smaller.value.root as Node3D).free()
+	var other_source := trial.duplicate(true)
+	other_source.identity.source_sha256 = "a".repeat(64)
+	check("a different source hash cannot claim the installed GLB", EstimatedMount.front(visual, other_source).is_empty())
+	var moved := PLACEMENT.duplicate(true)
+	moved.datum[0] += 0.04
+	var replacement := Builder.build_flight(plane, moved)
+	var changed := trial.duplicate(true)
+	changed.creator.placement = moved
+	changed.identity.placement = Builder.Placement.resolve(moved).value
+	var relocated := EstimatedMount.front(replacement, changed)
+	check("moving the same source's datum changes its optical revision", not relocated.is_empty() and relocated.revision != front.revision)
+	check("a visual from the old placement cannot wear the new pins", EstimatedMount.front(visual, changed).is_empty())
+	(replacement.root as Node3D).free()
+	for scale_value: float in [0.001, 80.0]:
+		var resized := PLACEMENT.duplicate(true)
+		resized.unit_scale = scale_value
+		var resized_visual := Builder.build_flight(plane, resized)
+		changed.creator.placement = resized
+		changed.identity.placement = Builder.Placement.resolve(resized).value
+		check("a placed source outside the Creator span domain has no front lens", EstimatedMount.front(resized_visual, changed).is_empty())
+		(resized_visual.root as Node3D).free()
+
+
 func _flight_contract() -> void:
 	var visual: Dictionary = Builder.build_flight(plane, PLACEMENT, _bindings())
 	var static_visual: Dictionary = Builder.build_flight(plane, PLACEMENT)
 	check("flight visuals build", not visual.is_empty() and not static_visual.is_empty())
 	if visual.is_empty() or static_visual.is_empty():
 		return
+	_static_front(static_visual)
 	var top: Node3D = visual.root
 	check("root is the node named airplane", top.name == "airplane" and top != static_visual.root)
 	check("propeller pivot for Main", visual.propeller is Node3D and visual.propeller.name == "propeller" and visual.has_propeller == true
