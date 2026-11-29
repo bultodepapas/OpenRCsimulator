@@ -156,7 +156,7 @@
         },
         {
           "path": "res://render/smoke/profile_smoke_schedule.gd",
-          "sha256": "0bfdab40bdc5e97c6e83fa9c6641d9521ebfd83ddd946e88e2919ea5ca7e1d8a"
+          "sha256": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
         },
         {
           "path": "res://render/smoke/smoke_system.gd",
@@ -195,7 +195,7 @@
           "sha256": "657e9161f3bc5599437f91dbe53a70c82ec9848ab01954d2bf84f221111f9f91"
         }
       ],
-      "slots_sha256": "18f3721eb8b8aff23e8b6eed409d7bb622690fa3a4fe1dd6658115e940bfa8a3"
+      "slots_sha256": "b51509bb6834120ee3f30a9fd8e04bbc8ad3d478dde6b36078887772a2314894"
     }
   ]
 }
