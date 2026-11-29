@@ -26,6 +26,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import debugctl  # noqa: E402
+from tools.testqueue import observability  # noqa: E402
 
 SERVER = {"name": "openrc-sim", "version": "1.2.0"}
 PROTOCOLS = ("2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05")
@@ -235,11 +236,26 @@ def _check_arguments(tool: dict, args: dict) -> None:
 
 
 def _bridge(command: str, args: dict | None = None, timeout: float = 600.0):
+    started = time.monotonic()
+    route = {"component": "bridge", "source": "mcp-server", "target": "owned-simulator-session",
+             "transport": "queue-rpc" if os.environ.get("OPENRC_TESTQUEUE_HANDLE") else "loopback-tcp"}
+    known = {"look", "state", "close", "resume", "press", "choose", "open", "catalog", "setup",
+             "fly", "home", "frames", "sticks", "key", "screenshot", "help", "ping", "logs", "pause"}
+    observability.emit("bridge.send", **route,
+                       detail={"command": command if command in known else "[custom command]",
+                               "arguments": observability.argument_summary(args or {})})
     try:
-        return debugctl.result_of(command, args or {}, timeout=timeout)
+        result = debugctl.result_of(command, args or {}, timeout=timeout)
+        observability.emit("bridge.reply", **route, status="ACKNOWLEDGED",
+                           duration_ms=round((time.monotonic() - started) * 1000, 3))
+        return result
     except debugctl.Refused as error:
+        observability.emit("bridge.error", **route, level="error", status="REFUSED",
+                           detail={"error_type": type(error).__name__})
         raise ToolError(f"{command} refused: {error}") from None
     except OSError as error:
+        observability.emit("bridge.error", **route, level="error", status="UNCONFIRMED",
+                           detail={"error_type": type(error).__name__})
         raise ToolError(f"{command} has no confirmed reply ({error}). Inspect the existing session with sim_state.") from None
 
 
@@ -464,12 +480,42 @@ def _prepare(message: object) -> tuple[dict | None, tuple[str, dict] | None]:
 
 
 def _invoke(reply: dict, invocation: tuple[str, dict]) -> dict:
-    try:
-        reply["result"] = {"content": call_tool(*invocation), "isError": False}
-    except ToolError as error:
-        reply["result"] = {"content": [_text(str(error))], "isError": True}
-    except Exception as error:  # a tool bug must not end the server
-        reply["result"] = {"content": [_text(f"{type(error).__name__}: {error}")], "isError": True}
+    name, arguments = invocation
+    started = time.monotonic()
+    with observability.context(correlation_id=uuid.uuid4().hex, rpc_id=reply.get("id"), tool=name,
+                               request_id=arguments.get("request_id")):
+        observability.emit("mcp.call.started", component="mcp", source="agent", target="mcp-server",
+                           transport="stdio", detail=observability.argument_summary(arguments))
+        error_type = None
+        try:
+            reply["result"] = {"content": call_tool(*invocation), "isError": False}
+        except ToolError as error:
+            error_type = type(error).__name__
+            reply["result"] = {"content": [_text(str(error))], "isError": True}
+        except Exception as error:  # a tool bug must not end the server
+            error_type = type(error).__name__
+            reply["result"] = {"content": [_text(f"{type(error).__name__}: {error}")], "isError": True}
+        finally:
+            # A generated pool request ID becomes available only in the response.
+            identity = {}
+            blocks = reply.get("result", {}).get("content", [])
+            for block in blocks if isinstance(blocks, (list, tuple)) else []:
+                if (not isinstance(block, dict) or block.get("type") != "text"
+                        or not isinstance(block.get("text"), str) or len(block["text"]) > MAX_INPUT_CHARS):
+                    continue
+                try:
+                    value = json.loads(block["text"])
+                except (ValueError, TypeError, RecursionError):
+                    continue
+                if isinstance(value, dict) and isinstance(value.get("request_id"), str):
+                    identity["request_id"] = value["request_id"]
+                    break
+            failed = reply.get("result", {}).get("isError", True)
+            observability.emit("mcp.call.finished", component="mcp", source="mcp-server", target="agent",
+                               transport="stdio", level="error" if failed else "info",
+                               status="ERROR" if failed else "RETURNED", **identity,
+                               duration_ms=round((time.monotonic() - started) * 1000, 3),
+                               detail={"error_type": error_type, "is_error": failed})
     return reply
 
 
@@ -536,6 +582,8 @@ def serve(stdin=sys.stdin, stdout=sys.stdout) -> None:
         # Atomic with the final admission decision; never held across I/O.
         with id_lock:
             disconnected.set()
+        observability.emit("mcp.transport.disconnected", component="mcp", level="warning",
+                           source="mcp-server", target="agent", transport="stdio", status="DELIVERY_UNCONFIRMED")
 
     def publish(reply, tracked_id):
         if disconnected.is_set():
@@ -598,13 +646,14 @@ def serve(stdin=sys.stdin, stdout=sys.stdout) -> None:
             item = work.get()
             if item is finished:
                 return
-            reply, invocation, tracked_id, token = item
+            reply, invocation, tracked_id, token, admitted_ns = item
             if token is not None:
                 # Admission publishes the queued notification under this lock.
                 with id_lock:
                     progress(token, 1, f"Executing {invocation[0]}")
             try:
-                response = _invoke(reply, invocation)
+                with observability.context(queue_wait_ms=round((time.monotonic_ns() - admitted_ns) / 1e6, 3)):
+                    response = _invoke(reply, invocation)
             except BaseException:
                 # Even a tool raising SystemExit must not strand later accepted work.
                 response = _rpc_error(reply["id"], -32603, "tool execution interrupted")
@@ -622,6 +671,7 @@ def serve(stdin=sys.stdin, stdout=sys.stdout) -> None:
             if disconnected.is_set():
                 break
             if line is None:
+                observability.emit("mcp.request.rejected", component="mcp", level="warning", status="INPUT_LIMIT")
                 publish(_rpc_error(None, -32600, "request exceeds input limit"), None)
                 continue
             line = line.strip()
@@ -630,6 +680,7 @@ def serve(stdin=sys.stdin, stdout=sys.stdout) -> None:
             try:
                 message = json.loads(line)
             except (ValueError, RecursionError):
+                observability.emit("mcp.request.rejected", component="mcp", level="warning", status="PARSE_ERROR")
                 publish(_rpc_error(None, -32700, "parse error"), None)
                 continue
             reply, invocation = _prepare(message)
@@ -656,7 +707,7 @@ def serve(stdin=sys.stdin, stdout=sys.stdout) -> None:
                     if type(token) not in (int, str) or token in in_flight.values():
                         token = None
                     try:
-                        work.put_nowait((reply, invocation, tracked_id, token))
+                        work.put_nowait((reply, invocation, tracked_id, token, time.monotonic_ns()))
                     except queue.Full:
                         busy = True
                     else:
@@ -664,14 +715,24 @@ def serve(stdin=sys.stdin, stdout=sys.stdout) -> None:
                             in_flight[tracked_id] = token
                             progress(token, 0, f"Queued {invocation[0]}")
             if duplicate:
+                observability.emit("mcp.request.rejected", component="mcp", rpc_id=tracked_id,
+                                   level="warning", status="DUPLICATE_ID")
                 error = _rpc_error(None, -32600, "request id is already in flight; duplicate not accepted")
                 error["error"]["data"] = {"requestId": tracked_id}
                 publish(error, None)
                 continue
             if invocation is None:
+                observability.emit("mcp.protocol.reply", component="mcp", rpc_id=tracked_id,
+                                   status="REJECTED" if "error" in reply else "RETURNED",
+                                   detail={"method": message.get("method") if isinstance(message, dict)
+                                           and isinstance(message.get("method"), str)
+                                           and message.get("method") in {"initialize", "ping", "tools/list", "tools/call"}
+                                           else "[unknown method]"})
                 publish(reply, tracked_id)
                 continue
             if busy:
+                observability.emit("mcp.request.rejected", component="mcp", rpc_id=tracked_id,
+                                   tool=invocation[0], level="warning", status="BUSY")
                 publish(_rpc_error(tracked_id, -32000, "server busy; request not accepted, retry"), tracked_id)
     finally:
         # Waiting is deliberate: EOF or an abandoned observer is not permission

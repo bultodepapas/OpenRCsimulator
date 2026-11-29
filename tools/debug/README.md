@@ -15,6 +15,12 @@ Retry the same launch to recover it, inspect it with `sim_session_status`, or ca
 it with `sim_stop`. Status never creates a replacement session; stop also blocks a
 delayed original submit. Different launch inputs are refused while unresolved.
 
+The [local MCP console and JSONL event logs](../testqueue/README.md#mcp-console-and-event-logs-tq-08)
+show observed calls, message destinations and cached test/fleet state without
+controlling sessions. Start with `python tools/testqueue/console_server.py` and
+open the printed loopback URL. The [DevOps master plan](../../docs/plans/mcp-devops-master.md)
+tracks the consolidated audit and remaining qualification work.
+
 Drive a **running** app from the shell, with no mouse and no editor. You can read its state and live log, use every
 menu, setting, shortcut and controller action, fly with stick values or drive the RC truck, pause and step exact
 physics ticks, sample telemetry, take screenshots, record flight logs and evaluate expressions. For independent

@@ -8,6 +8,11 @@ records the tested repair candidate, evidence and remaining gates. The
 implementation from proposed guardian/resource work. This guide describes the
 source on this branch; deployed hosts may still run the older audited version.
 
+The [MCP DevOps master plan](../../docs/plans/mcp-devops-master.md) consolidates
+the TQ-04/05/06/07 dependencies and the [29 November audit](../../docs/research/testqueue/2026-11-29-devops-audit.md).
+For the graphical observer and ordinary diagnostic files, see
+[MCP console and event logs](#mcp-console-and-event-logs-tq-08).
+
 ## Automatic multi-host checked tests
 
 `testctl.py pool` coordinates independent GDScript checks across the Windows
@@ -165,7 +170,142 @@ Tests with performance, interactive or composite-suite requirements retain their
 existing dedicated entry points and acceptance gates. Functional checks that need
 real Linux GPU rendering use the GPU lane below.
 
-### Watchdog
+## MCP console and event logs (TQ-08)
+
+The console reads existing pool metadata and recent MCP diagnostic events. It
+does not probe hosts, submit or retry jobs, cancel sessions, reclaim storage or
+change admission. The Python standard library is sufficient; there is no npm
+build, hosted service or external font/CDN dependency.
+
+### Start the console
+
+From this checkout, on the same machine as the MCP coordinator:
+
+```sh
+python tools/testqueue/console_server.py
+```
+
+Open `http://127.0.0.1:8765/`. The default pool configuration is the same one used
+by the MCP server (`OPENRC_TESTPOOL_CONFIG`, otherwise the platform default).
+Choose an explicit configuration, log directory or port when needed:
+
+```sh
+python tools/testqueue/console_server.py --config /path/to/config.json --log-dir /path/to/mcp-logs --port 8765
+```
+
+On DEVIL, the usual explicit configuration is
+`C:\ProgramData\OpenRC\testpool\config.json`. `--port 0` chooses an available
+port and prints it. The server binds only to `127.0.0.1`; there is no external
+bind option. Stop this observer with Ctrl+C. Stopping it has no effect on accepted
+tests or their diagnostic writers.
+
+The dark dashboard shows the observed message routes, recent MCP call durations,
+cached fleet cards, request/job states, event filters and a JSON detail inspector.
+Search a request ID to follow its recorded activity and select an event for its
+details; pause freezes display
+refresh, not execution. **Export JSONL** exports the bounded redacted event window
+currently available through the API. The original rotated files remain on disk.
+`http://127.0.0.1:8765/?demo=1` selects a clearly labelled, fixed **DEMO** dataset
+for inspecting the interface without a fleet. Live mode never falls back to it.
+
+The browser polls every three seconds. A slow read runs in one background scanner;
+the server retains its last readable snapshot and labels it stale after six
+seconds. Fleet freshness separately uses the timestamp of `fleet-cache.json`
+(older than 30 seconds is stale). No cache means no observed fleet, not an empty
+or healthy fleet. Request and job states are `CACHED_METADATA`; this observer
+does not rehash artifacts or perform authority reconciliation. Missing original
+receipts, incomplete/legacy collection and conflicting terminal observations
+cannot qualify a pass. An ordinary `COLLECTING` row stays evidence-pending.
+
+Read limits are deliberate: at most 100 requests, 64 rows per request and 1,000
+recent events; 8 MiB for pool metadata and 2 MiB of log tails per refresh. A
+truncated or malformed input produces a visible warning. Counters and the MCP
+duration p95 describe that observed window, not fleet throughput or a benchmark.
+Host/transport arrows show recorded destinations; they are not packet capture or
+proof that every hop of an action was observed.
+
+The fixed HTTP routes serve only the bundled interface, `/api/snapshot` and
+`/api/events.jsonl`. Requests with foreign Host/Origin or cross-site fetch metadata
+are refused; mutation methods are rejected. Receipt reads reject symlinks and
+nonregular files. This is a local diagnostic observer, not a network management
+service or an authenticated multi-user dashboard.
+
+### Persistent files and configuration
+
+An instrumented MCP server and coordinator write diagnostics by default. Reconnect
+an idle MCP client to load updated server code; already-running processes retain
+the version they started with. Deployment/restarts of authority workers remain
+subject to the existing ownership and host rollout procedure.
+
+| Setting | Behavior |
+| --- | --- |
+| `OPENRC_MCP_LOG_DIR` | Common output directory for instrumented processes; set the same environment for the console, or pass its `--log-dir`. |
+| Default directory | `logs/mcp` beside the pool configuration file. With the platform default, `C:\ProgramData\OpenRC\testpool\logs\mcp` on Windows or `/var/tmp/OpenRC/testpool/logs/mcp` elsewhere. |
+| `OPENRC_MCP_LOGGING=0` | Disables new diagnostic events without changing MCP or queue execution. `false` and `off` also disable them. Existing files remain readable. |
+| File format | UTF-8 JSON Lines, `schema_version: 1`, one event per line; usable with an ordinary editor or JSONL tools. |
+| Rotation | Shared `mcp-events.jsonl` plus `.1`, `.2`, `.3`, each capped at approximately 4 MiB, about 16 MiB total per directory across process restarts. |
+
+Set logging environment variables in the process that launches the MCP server.
+Changing only the console's `--log-dir` does not redirect writers. Each process
+has one daemon writer and a queue of 512 events; a short cross-process append and
+rotation lock is acquired only by that daemon. New files request mode `0600` and
+new directories `0700` on POSIX; Windows protection follows the directory's ACLs.
+Keep the directory on local storage with the same access scope as coordinator
+metadata. Retention of diagnostic files is separate from required failure evidence.
+
+### What the initial instrumentation records
+
+| Boundary | Events and meaning |
+| --- | --- |
+| MCP tools | `mcp.call.started` and `mcp.call.finished`, tool name, correlation ID, queue wait and elapsed duration, safe argument summary, `RETURNED` or typed error. A returned tool call is not a passing test. |
+| MCP protocol | Rejected intake, protocol replies and disconnected output. An undelivered reply does not prove an action failed or never ran. |
+| Interactive bridge | `bridge.send`, `bridge.reply`, `bridge.error`, owned-session target and local TCP/queue-RPC transport. Arbitrary custom command names and raw UI arguments are omitted. |
+| Pool transport | `pool.rpc.send`, `pool.rpc.reply`, `pool.rpc.error`, configured host/SSH destination, action, latency and a shared span ID. A transport error remains `UNCONFIRMED`; a typed authority refusal remains `REFUSED`. |
+| Request lifecycle | `pool.request.accepted`, `pool.supervisor.state`, `pool.placement.observed` and changed `pool.job.transition` records after the corresponding authority data is written or observed. |
+
+Events include a random process-instance/sequence identity, UTC timestamp and
+monotonic timestamp. Request/job IDs are included when bound; string JSON-RPC IDs
+are hashed, and arbitrary raw arguments, session capabilities and response bodies
+are excluded. Common credential-shaped fields and values are redacted before
+writing and again before export. Operational host IDs and SSH targets remain
+visible to answer where the MCP sends work. Independent probes may have no parent
+MCP call; clocks and neighboring lines do not establish a causal link.
+
+These are **best-effort diagnostics**, separate from durable receipts. Producers
+never wait for log-file I/O. Saturation drops events; write errors produce a
+rate-limited stderr warning, never text on MCP stdout. The next successful write
+emits `observability.loss` with cumulative loss counts. A partial last line is
+separated before the next record so later JSONL remains readable. Shutdown waits
+up to 0.5 seconds for queued records. Abrupt process termination can lose a queued
+tail without a later loss marker; a completely unavailable disk cannot retain its
+own warning. Files are closed after append but not fsynced, and a successful flush
+does not certify survival of power loss. Do not use them to release claims or
+replace checked evidence.
+
+Coverage starts when updated processes run. It does not backfill earlier calls,
+instrument every remote-agent internal step or replace `engine.log`, session
+`log.jsonl`, supervisor/watchdog records and verified collected artifacts. For a
+missing or uncertain result, retain the original request/session identity and use
+the existing status/recovery contract; the console intentionally supplies no
+execution controls.
+
+### Fixture verification
+
+Run from the repository root without a simulator or real fleet:
+
+```sh
+python -m unittest discover -s tools/testqueue -p 'test_observability.py'
+python -m unittest discover -s tools/testqueue -p 'test_console_server.py'
+python -m unittest discover -s tools/debug -p 'test_mcp_observability.py'
+node --check tools/testqueue/console/app.js
+```
+
+The tests include concurrent process rotation, stalled/full/unwritable log paths,
+partial records, bounded redaction, missing and contradictory evidence, stale
+snapshot fallback, HTTP isolation and a real stdio MCP subprocess. They do not
+qualify a deployed fleet or replace a browser check of the graphical layout.
+
+## Watchdog
 
 `tools/testqueue/watchdog.py` runs from the `\OpenRC\TestWatchdog` logon
 scheduled task on DEVIL, windowless through `pythonw`, with `--loop --interval 60

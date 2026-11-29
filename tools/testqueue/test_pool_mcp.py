@@ -1,5 +1,6 @@
 """MCP pool durability and nonblocking boundary tests; no real host needed."""
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -129,6 +130,38 @@ class PoolMcpTests(unittest.TestCase):
         self.assertEqual(api._read(self.directory / "manifest.json")["snapshot"], str(snapshot))
         self.assertEqual(api._read(self.directory / "supervisor.json")["result"], "PASSED")
 
+    def test_supervisor_events_follow_request_config_instead_of_environment(self):
+        write_json(self.directory / "request.json", {
+            "config": str(self.config), "source": str(self.source), "jobs": self.jobs})
+        write_json(self.directory / "supervisor.json", {"state": "ACCEPTED"})
+        alternate = self.root / "alternate" / "config.json"
+        writer = api.observability.EventWriter(self.root / "writer-default")
+
+        def record(event, **fields):
+            config = fields.pop("config", None)
+            return writer.emit(event, directory=api.observability.default_log_dir(config), **fields)
+
+        with patch.dict(os.environ, {"OPENRC_TESTPOOL_CONFIG": str(alternate), "OPENRC_MCP_LOG_DIR": ""}), \
+                patch.object(api.observability, "emit", side_effect=record), \
+                patch.object(api.Pool, "snapshot", return_value=self.root / "frozen"), \
+                patch.object(api, "run_batch", return_value={"result": "PASSED"}):
+            api.supervise(self.directory)
+            self.assertTrue(writer.flush(5))
+
+        path = self.config.parent / "logs" / "mcp" / "mcp-events.jsonl"
+        events = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([event["status"] for event in events if event["event"] == "pool.supervisor.state"],
+                         ["SNAPSHOTTING", "RUNNING", "FINISHED"])
+        self.assertFalse((alternate.parent / "logs" / "mcp" / "mcp-events.jsonl").exists())
+
+    def test_unreadable_request_can_log_supervisor_error_without_config(self):
+        with patch.object(api.observability, "emit") as emit:
+            api.supervise(self.directory)
+        emit.assert_called_once()
+        self.assertEqual(emit.call_args.args, ("pool.supervisor.state",))
+        self.assertEqual(emit.call_args.kwargs["status"], "ERROR")
+        self.assertIsNone(emit.call_args.kwargs["config"])
+
     def test_interrupted_freeze_does_not_capture_different_source(self):
         with patch.object(api, "_start"):
             self.launch()
@@ -247,6 +280,28 @@ class PoolMcpTests(unittest.TestCase):
             freeze.assert_not_called()
         finally:
             lock.close()
+
+    def test_waiting_supervisor_refreshes_hosts_between_rounds_without_refreezing(self):
+        with patch.object(api, "_start"):
+            self.launch()
+        seen, manifests = [], []
+
+        def batch(pool, config, manifest, state, **kwargs):
+            seen.append([host["id"] for host in pool.hosts])
+            manifests.append(Path(manifest).read_bytes())
+            if len(seen) == 1:
+                write_json(self.config, {"state_root": str(self.root / "pool"),
+                                         "hosts": [{"id": "added-worker", "local": True}]})
+                return {"result": "INCOMPLETE", "jobs": []}
+            return {"result": "PASSED", "jobs": []}
+
+        with patch.object(api.Pool, "snapshot", return_value=self.root / "frozen") as freeze, \
+                patch.object(api, "run_batch", side_effect=batch), \
+                patch.object(api.Progress, "observe", return_value=None), patch.object(api.time, "sleep"):
+            api.supervise(self.directory)
+        self.assertEqual(seen, [[], ["added-worker"]])
+        self.assertEqual(manifests[0], manifests[1])
+        freeze.assert_called_once_with(self.source)
 
 
 if __name__ == "__main__":
