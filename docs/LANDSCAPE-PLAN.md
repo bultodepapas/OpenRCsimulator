@@ -27,6 +27,8 @@ L9d-01…04 delivered the source audit and reproducible 2K CC0 dirt and short-gr
 
 **L9d-06 qualification.** Compare Bisonte and MONSTER CAR 2 in chase and low orbit, stationary and driving over straights, banks and shoulders in daylight, low sun and headlights. Include Home and pilot/flight views for shared assets. Match camera, input tape, lighting and effective material, then compare mesh/contact and vehicle state identities. Across at least five alternating warmed native pairs, record whole-frame median/p95/p99, available GPU time, draws, resident memory, and cold/warm load. The proposed median/p95 regression limit is the tighter of 5% and 1 ms. Retained paused render-loop timings were inconclusive. Lower-end hardware, independent owner playtest and packaged shared-view checks remain open. Run L9d-05 vegetation work only if playtest shows a remaining silhouette deficit, with L11's placement and exclusion rules.
 
+The L9d-06 shot matrix includes 1920×1080 and 1280×720, following the [display priority and Retina exception](../AGENTS.md#display-resolution-priorities). Cover the runway/access boundary, roller or ramp, rough grass and lake margin. Add low observer views at 0.15, 0.35 and 0.8 m, and moving clips that expose texture crawl, seams and popping; still images alone cannot close those temporal checks.
+
 ## Open steps
 
 | IDs | Qualification or trigger |

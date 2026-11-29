@@ -19,7 +19,7 @@ Exemplo testado na importação: [MC Extra 330 Red](https://time2rc.s3.amazonaws
 
 1. Baixe o `.zip` do modelo e mantenha-o compactado.
 2. Abra **Oficina → Criar aeronave… → Importação → Escolher modelo…**. Selecione o ZIP; se for um pacote, escolha uma aeronave.
-3. Para um avião convencional, escolha **Configurar para voo automaticamente**, confira as estimativas e selecione **Fazer voo de teste**. Para um helicóptero, escolha **Voar como helicóptero** e confirme para iniciar o teste. Selecione **Salvar rascunho**. Para continuar editando ou fazer outro voo de teste, selecione **Abrir…** no criador de aeronaves e abra o rascunho.
+3. Selecione **Salvar rascunho**. Para um avião convencional, escolha **Configurar para voo automaticamente**, confira as estimativas e selecione **Fazer voo de teste**. Para um helicóptero, escolha **Voar como helicóptero** e confirme para iniciar o teste. Para continuar editando ou fazer outro voo de teste, selecione **Abrir…** no criador de aeronaves e abra o rascunho.
 
 ## Quais arquivos funcionam?
 

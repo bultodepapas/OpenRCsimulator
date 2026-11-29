@@ -249,7 +249,7 @@
     "clearviewStatus": "<strong>実験的機能です。</strong>モデルは ClearView の外観を保ちますが、ClearView の飛行モデルではなく OpenRC の物理で飛行します。飛行機はモデルに合わせて推定した構成、全翼機は標準の Skywalker X8 (MoonRunner X99) の物理、ヘリコプターは X-Cell .60 の基準物理を使います。保存した機体はまだホームから起動できません。",
     "clearviewStep1": "モデルの<code>.zip</code>をダウンロードし、解凍せずに残します。",
     "clearviewStep2": "<strong>工房 → 機体を作成… → インポート → モデルを選択…</strong>を開きます。ZIPを選び、パックの場合は機体を1つ選びます。",
-    "clearviewStep3": "通常の飛行機では<strong>飛行用に自動設定</strong>を選び、推定値を確認して<strong>試験飛行</strong>を開始します。ヘリの場合は<strong>ヘリコプターとして飛行</strong>を選び、確認すると試験飛行が始まります。<strong>下書きを保存</strong>を選びます。編集を再開したり、もう一度試験飛行したりするには、機体作成画面で<strong>開く…</strong>を選び、下書きを開いてください。",
+    "clearviewStep3": "<strong>下書きを保存</strong>を選びます。通常の飛行機では<strong>飛行用に自動設定</strong>を選び、推定値を確認して<strong>試験飛行</strong>を開始します。ヘリの場合は<strong>ヘリコプターとして飛行</strong>を選び、確認すると試験飛行が始まります。編集を再開したり、もう一度試験飛行したりするには、機体作成画面で<strong>開く…</strong>を選び、下書きを開いてください。",
     "clearviewStepsTitle": "3つの手順",
     "clearviewExample": "インポートテスト済みの例：<a href=\"https://time2rc.s3.amazonaws.com/mc-models/RP17/MC_3D_Hobby_Shops_Extra_330_Red.zip\">MC Extra 330 Red</a>。",
     "moonrunnerCopy": "翼幅2.12 mの無尾翼機を Club field で手投げ発進。左右のエレボンでピッチとロールを操り、後部のプロペラで推力を得ます。",

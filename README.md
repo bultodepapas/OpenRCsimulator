@@ -191,7 +191,9 @@ For a Phoenix panorama, open **Home → Flight → Import scenery**. The calibra
 
 ### Display targets
 
-**1920×1080 is the primary development target** for clarity, visual quality and performance. Higher resolutions, including 1440p and 4K, come next; 720p is the fallback priority. These are targets, not a hardware-performance guarantee. [Resolution policy](AGENTS.md#display-resolution-priorities).
+Apple Silicon with a Retina display has a separate target: native panel pixels for full-screen output and the internal 3D result after MetalFX where available. Record output, drawable and internal dimensions separately; macOS display scaling can make them differ. See the [display policy](AGENTS.md#display-resolution-priorities).
+
+For other displays, **1920×1080 is the primary development target** for clarity, visual quality and performance. Higher resolutions, including 1440p and 4K, come next; 720p is the fallback priority. These are targets, not a hardware-performance guarantee. [Resolution policy](AGENTS.md#display-resolution-priorities).
 
 ### Help shape the flight model
 

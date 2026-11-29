@@ -249,7 +249,7 @@
     "clearviewStatus": "<strong>تجريبي.</strong> يحتفظ النموذج بمظهر ClearView لكنه يطير بفيزياء OpenRC وليس بنموذج طيران ClearView: الطائرات بإعداد تقديري مضبوط على حجم النموذج، والأجنحة الطائرة بفيزياء Skywalker X8 (MoonRunner X99) القياسية، والمروحيات بفيزياء X-Cell .60 المرجعية. لا يمكن تشغيل الطائرات المحفوظة من الشاشة الرئيسية بعد.",
     "clearviewStep1": "نزّل ملف <code>.zip</code> الخاص بالنموذج واتركه مضغوطًا.",
     "clearviewStep2": "افتح <strong><bdi dir=\"ltr\">Workshop → Create aircraft… → Import → Choose model…</bdi></strong>. اختر ملف ZIP؛ وإذا كان حزمة، فاختر طائرة واحدة.",
-    "clearviewStep3": "للطائرة التقليدية، اختر <strong>Set up for flight automatically</strong> وراجع التقديرات ثم اختر <strong>Test fly</strong>. للمروحية، اختر <strong>Fly as a helicopter</strong> وأكّد لبدء التجربة. اختر <strong>Save draft</strong> لحفظ المسودة. لمتابعة التحرير أو إجراء رحلة تجريبية أخرى، اختر <strong>Open…</strong> في أداة إنشاء الطائرات وافتح المسودة.",
+    "clearviewStep3": "اختر <strong>Save draft</strong> لحفظ المسودة. للطائرة التقليدية، اختر <strong>Set up for flight automatically</strong> وراجع التقديرات ثم اختر <strong>Test fly</strong>. للمروحية، اختر <strong>Fly as a helicopter</strong> وأكّد لبدء التجربة. لمتابعة التحرير أو إجراء رحلة تجريبية أخرى، اختر <strong>Open…</strong> في أداة إنشاء الطائرات وافتح المسودة.",
     "clearviewStepsTitle": "ثلاث خطوات",
     "clearviewExample": "مثال تم اختبار استيراده: <a href=\"https://time2rc.s3.amazonaws.com/mc-models/RP17/MC_3D_Hobby_Shops_Extra_330_Red.zip\">MC Extra 330 Red</a>.",
     "moonrunnerCopy": "أطلق هذا الجناح الطائر يدوياً في Club field. يبلغ باع الجناح 2.12 م، ويتحكم سطحان مدمجان للرفع والجنيحات في الميل الطولي والتدحرج، فيما توفر المروحة الخلفية الدفع.",

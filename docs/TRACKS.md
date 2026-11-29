@@ -53,6 +53,7 @@ Airframe owners maintain their source pipeline, geometry, declared bindings and 
 | AFC | [AI companions](AI-FLIGHT-COMPANIONS.md), `app/ai/companions/` and companion controls | Aircraft/SF own vehicle sessions. Scenery, collision, audio and UI own their consumers. |
 | CR | [Crash handling](CRASH-DAMAGE-PLAN.md), `app/render/crash/`; [repair estimates](plans/crash-damage-economics.md), `app/economy/`, `app/data/economy/` | Contact owns physical outcomes. AS/AE own bindings and saved builds. UI and audio consume incident data. |
 | CAM, HUD, LENS | [Cameras](plans/camera-views.md), [overlays](plans/flight-overlays.md) and [lens effects](plans/lens-screen-effects.md) in their respective `app/render/` subtrees | Coordinate session/main hooks, crash events, audio listener, menus and HUD settings. |
+| CAM-FPV | [Universal FPV, gimbals and OSD](plans/universal-fpv.md), `app/render/camera/fpv_*.gd`, activity adapters and focused FPV tests | CAM/DR own camera writers; AS owns mounts and cockpit geometry; HUD/UI/input own interaction and instruments; NK/DT own optional native packaging. |
 
 ## Graphics, world and sound
 
@@ -71,7 +72,7 @@ Airframe owners maintain their source pipeline, geometry, declared bindings and 
 | Step family | Scope and source ownership | Shared interfaces |
 | --- | --- | --- |
 | GOD, PT1h-R15 | [Session benchmarks](../tools/godtest/README.md) in `tools/godtest/` and [stutter capture](../tools/debug/README.md) in `app/debug/` and `tools/debug/` | PT/VQ/DT own timing definitions and device evidence. Flight, UI and scenery retain their behaviors. |
-| DX, TQ, TQ-05-F, TQ-06-P | [Tool guidance](tools/README.md) in `docs/tools/` and repository skill folders; [shared-host admission](../tools/testqueue/README.md) in `tools/testqueue/` | Individual tools own commands. Test queue owns admission, session recovery and fleet evidence. CI owns workflow policy. |
+| DX, TQ, TQ-05-F, TQ-06-P, TQ-07-A…H | [Tool guidance](tools/README.md) in `docs/tools/` and repository skill folders; [shared-host admission](../tools/testqueue/README.md) and [fleet automation](plans/test-fleet-autopilot.md) in `tools/testqueue/` | Individual tools own commands. Test queue owns admission, session recovery and fleet evidence. CI owns workflow policy. |
 | DT, DT-UPD, DT-LNX, DT-MAC | [Desktop delivery](DESKTOP-DELIVERY-PLAN.md), [GitHub updates](plans/github-updates.md), [Linux distribution](plans/linux-support-distribution.md), [Apple qualification](plans/apple-silicon-performance.md) and `tools/release/` | Export/CI owns packages, UI owns presentation, NK/SF/FL own backend and replay identity, VQ owns renderer behavior. |
 | GDU | [Engine upgrades](plans/godot-4.8-upgrade.md), engine/template pin scripts, CI engine pins and engine-upgrade research | DT/PT own release qualification and performance measurement. |
 | PT1, PT1-CI, v* tags | [Releases](releases/), build identities, `.github/workflows/`, `tools/ci/`, `app/test.sh`, `app/capture.sh` | DT owns promotion/provenance. Native, numerical and visual owners define their checks. |

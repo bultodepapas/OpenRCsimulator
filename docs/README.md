@@ -9,6 +9,7 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Download a build and fly | [Downloads](../README.md#download-and-fly) · [First launch, controls and troubleshooting](FIRST-LAUNCH.md) · [Release notes by tag](releases/) |
 | Build, run or export the simulator | [Developer setup and commands](TOOLS.md) · [Contribution workflow](../CONTRIBUTING.md) |
 | Find a test, recorder, profiler or debugging procedure | [Tool index](tools/README.md) · [Choose the scope of verification](tools/shared.md#verification-scope) |
+| Change Home, menus or flight loading | [Product shell](MENU-PLAN.md) · [Home-to-flight loading contract](plans/home-to-flight-loading.md) |
 | Trace a tick from controls to the displayed aircraft | [Engine architecture and data flow](STACK.md#boundaries-and-data-flow) |
 | Investigate handling with repeatable controls | [Record, replay and compare flights](FLIGHT-LOGGING.md) · [Fly a test card](../research/flight-test/README.md) |
 | Change an aircraft, landscape or flight feature | [Aircraft and flight features](#aircraft-and-flight-features) · [Graphics and landscapes](#graphics-and-landscapes) |
@@ -45,6 +46,7 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Add a landscape or import a Phoenix flying site | [Landscape registration and validation](LANDSCAPES.md) · [Phoenix scenery player guide](PHOENIX-SCENERY.md) |
 | Terrain, scenery and lighting | [Landscape integration](LANDSCAPE-PLAN.md) · [Scenery](SCENERY-PLAN.md) · [Field world](FIELD-WORLD-PLAN.md) · [Time of day](TIME-OF-DAY-PLAN.md) |
 | Aircraft lighting and smoke | [Lighting](AIRCRAFT-LIGHTING.md) · [Smoke profiles and behavior](SMOKE.md) |
+| Camera views, FPV mounts and instruments | [Camera controls and ownership](plans/camera-views.md) · [Universal FPV implementation and remaining work](plans/universal-fpv.md) · [Flight overlays](plans/flight-overlays.md) |
 
 ## Aircraft and flight features
 
@@ -65,6 +67,7 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Find a study, script, data file or provenance record | [Studies and verification](research/README.md) · [Research scripts and datasets](../research/README.md) · [Source deliveries](../assets/source-deliveries/README.md) · [Documentation media credits](media/README.md) |
 | Review telemetry consent or data collection | [Consent, disclosure and controls](plans/telemetry/consent.md) · [Data contract](plans/telemetry/data-contract.md) |
 | Operate a project service or prepare a trailer | [Telemetry receiver](../services/telemetry/README.md) · [Project website](../site/README.md) · [Website analytics](plans/website-analytics.md) · [Trailer production](../tools/trailer/README.md) |
+| Review unmerged proposals and competing approaches | [Dated branch comparison](../BRANCH-REVIEW.md); recheck each candidate against current source before adoption. [The roadmap](../ROADMAP.md#unresolved-proposals) owns project priority. |
 
 ## Agent instruction files
 

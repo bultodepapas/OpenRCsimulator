@@ -22,6 +22,8 @@ The [source-default ledger](../../docs/research/native-kernel/DT-MAC-04n4/README
 records the November 14 adoption on the qualified M1, its actual installed
 identities and remaining product gates. It exercised headless/Dummy audio-off Home checks. The later [R10 development bundle](../../docs/research/desktop-delivery-investigations/DT-MAC-11a/README.md#2026-11-16-owner-directed-native-default) exercised normal native Home/restart/reentry and audio-enabled shutdown on the recorded M1.
 
+The [November 28 source run on angela](../../docs/research/god-test/2026-11-28-m1-native-tour.md) built and installed source `c84c2f8b9`, passed 17 oracle gates with a detected mutation and the domain/default-route guards, then observed native Stik, Vantage Jet and Corsair tours. This is current-source evidence for that recorded build and host. Additional batch probes, sustained display acceptance and each final package still need their own qualification; the tour does not qualify the generic universal ZIP.
+
 Omit `--experimental-native-macos` to use automatic source-editor admission.
 An explicit `false` disables that route; `true` selects the separate research
 route. Companion-enabled automatic sessions retain reference. These choices

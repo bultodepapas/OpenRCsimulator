@@ -17,6 +17,7 @@ Scope: consequential architecture and product choices, their rationale and alter
 | Damage and repair assessment | [Damage and repair assessment](decisions/damage.md) |
 | Graphics selection and recovery | [Graphics selection and recovery](decisions/graphics-policy.md) |
 | World presentation and accepted observations | [World presentation and accepted observations](decisions/presentation.md) |
+| FPV camera, gimbal and OSD boundaries | [FPV presentation](decisions/fpv.md) |
 | Runtime preparation and lifecycle | [Runtime preparation and lifecycle](decisions/runtime-lifecycle.md) |
 | Debugging and shared-host admission | [Debugging and shared-host admission](decisions/debugging-and-admission.md) |
 | Release and repository artifacts | [Release and repository artifacts](decisions/delivery.md) |
@@ -134,6 +135,8 @@ The headings below preserve incoming links. Each opens its authoritative subject
 
 ### [One read-only camera rig, with a ground-pilot reference](decisions/presentation.md#one-read-only-camera-rig-with-a-ground-pilot-reference)
 
+### [Universal FPV separates camera pose, vehicle telemetry and OSD style](decisions/fpv.md#universal-fpv-separates-camera-pose-vehicle-telemetry-and-osd-style)
+
 ### [Effects consume accepted observations and per-instance state](decisions/presentation.md#effects-consume-accepted-observations-and-per-instance-state)
 
 ### [Audio follows the installed source, with explicit fallbacks](decisions/presentation.md#audio-follows-the-installed-source-with-explicit-fallbacks)
@@ -180,10 +183,6 @@ The headings below preserve incoming links. Each opens its authoritative subject
 
 ### [One owner and one strength for direct shadows](decisions/graphics-policy.md#one-owner-and-one-strength-for-direct-shadows)
 
-## Maintaining this record
-
-Follow the [decision-record conventions](DOCUMENTATION.md#decision-records). Historical dates and measurements do not establish present-day implementation.
-
 ### [Default to native physics on supported Apple Silicon flights](decisions/native-execution.md#default-to-native-physics-on-supported-apple-silicon-flights)
 
 ### [Transparent telemetry as a separate product data boundary](decisions/telemetry.md#transparent-telemetry-as-a-separate-product-data-boundary)
@@ -197,3 +196,7 @@ Follow the [decision-record conventions](DOCUMENTATION.md#decision-records). His
 ### [The accident ledger samples gear support once per frame](decisions/damage.md#the-accident-ledger-samples-gear-support-once-per-frame)
 
 ### [A native flight freezes its guarded configuration](decisions/native-execution.md#a-native-flight-freezes-its-guarded-configuration)
+
+## Maintaining this record
+
+Follow the [decision-record conventions](DOCUMENTATION.md#decision-records). Historical dates and measurements do not establish present-day implementation.

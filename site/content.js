@@ -153,7 +153,7 @@ Object.assign(translations, {
   "clearviewStepsTitle": "Three steps",
   "clearviewStep1": "Download the model’s <code>.zip</code> and keep it zipped.",
   "clearviewStep2": "Open <strong>Workshop → Create aircraft… → Import → Choose model…</strong>. Select the ZIP; for a pack, choose one aircraft.",
-  "clearviewStep3": "For a conventional airplane, choose <strong>Set up for flight automatically</strong>, review the estimates and select <strong>Test fly</strong>. For a helicopter, choose <strong>Fly as a helicopter</strong> and confirm to start the trial. Choose <strong>Save draft</strong>. To continue editing or test-fly again, select <strong>Open…</strong> in the Aircraft Creator and reopen the draft.",
+  "clearviewStep3": "Choose <strong>Save draft</strong>. For a conventional airplane, choose <strong>Set up for flight automatically</strong>, review the estimates and select <strong>Test fly</strong>. For a helicopter, choose <strong>Fly as a helicopter</strong> and confirm to start the trial. To continue editing or test-fly again, select <strong>Open…</strong> in the Aircraft Creator and reopen the draft.",
   "clearviewFilesTitle": "Which files work?",
   "clearviewFiles": "Complete <strong>ClearView airplane, VTOL and helicopter ZIPs</strong>, up to <strong>64 MiB</strong>: <code>params.txt</code>, its <code>.ac</code> model and textures in their original folders. Repaints need the complete model.",
   "clearviewLimitsTitle": "Limits",

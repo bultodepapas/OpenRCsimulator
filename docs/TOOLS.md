@@ -32,7 +32,15 @@ Node's version is pinned in [`.nvmrc`](../.nvmrc) for tree authoring and the fro
 
 ## Scratch and caches
 
-On the owner's Windows workstation, use available `F:` or `U:` storage for disposable caches and temporary outputs; fall back to `D:` when those volumes are unavailable and the tool supports choosing a location. On other hosts, use available local scratch storage; ignored `tmp/` or `output/` are the repository defaults. Use a unique output directory for each run, retain accepted evidence with its owning track, and remove your disposable outputs after use under the preservation rules below.
+On the owner's Windows workstation, `C:` is kept free. It holds the system, installed tools, the checkout and small durable records such as the test queue's database, receipts and collected evidence. Everything bulky or disposable goes elsewhere:
+
+| What | Where |
+| --- | --- |
+| Temporary files, copies, caches, scratch worktrees, exports, captures in progress | `F:`; `U:` when it is mounted; `D:` if neither has room |
+| Test-queue bulk: local attempt workspaces and snapshots, pool snapshots and archives | `F:\OpenRC\` through the queue's bulk roots ([test queue storage](../tools/testqueue/README.md#bulk-storage-off-c-tq-07-d4)) |
+| Durable test-queue records | `C:\ProgramData\OpenRC\` (small; never move them to a disposable volume) |
+
+Set `TEMP`/`TMP` (and tool output options) to a directory on `F:` for long or large jobs, delete what you created when you finish, and never leave a cache on `C:` "for later". Use `C:` only when a tool cannot be pointed elsewhere, and say so. On other hosts, use available local scratch storage; ignored `tmp/` or `output/` are the repository defaults. Use a unique output directory for each run and retain accepted evidence with its owning track.
 
 Honor each tool's cache/output contract. `app/get-godot.sh` keeps its verified binaries in `.tools/`; changing generic temporary-directory variables does not relocate that cache. The [test queue](../tools/testqueue/README.md) owns its enrolled-host storage, and the [CI guide](../tools/ci/README.md) explains temporary space for artifact downloads. Do not relocate those paths as a side effect of setup.
 

@@ -35,6 +35,8 @@ static var _preference := DEFAULT_PREFERENCE
 
 static func set_preference(level: String) -> void:
 	_preference = level if level in PREFERENCES else DEFAULT_PREFERENCE
+	if _preference == "off":
+		clear_layout_cache()
 
 
 static func preference() -> String:
@@ -90,8 +92,106 @@ const COLONIES := {
 }
 
 
+## UI-T3: a layout is a pure function of its inputs and the pinned plant catalog and surface table,
+## and Home and flight rebuild the same field. The latest layouts stay in packed columns, keyed by
+## the exact bytes of their inputs, so a repeated build skips the scan (about 300 ms on Windows).
+const LAYOUT_CACHE_SIZE := 2 # Home and a flight with the RC circuit's extra masks
+const LAYOUT_NUMBERS := 5 # north, east, ground_up_m, height_m, yaw_rad per plant
+static var _layout_cache: Array[Dictionary] = [] # {key: PackedByteArray, columns: Dictionary}, newest first
+
+
 ## Pure deterministic layout; masks are the same footprints the imported near grass uses.
 static func layout(field: Dictionary, quality: String = "high", exclusions: Array = []) -> Array[Dictionary]:
+	return _unpack(_cached_columns(field, quality, exclusions).columns)
+
+
+## Drops retained layouts, as the meadow setting turning off does.
+static func clear_layout_cache() -> void:
+	_layout_cache.clear()
+
+
+## {columns, reused}: a retained layout when the inputs match byte for byte, otherwise a fresh one.
+static func _cached_columns(field: Dictionary, quality: String, exclusions: Array) -> Dictionary:
+	var key := var_to_bytes([field, quality, exclusions])
+	for index: int in range(_layout_cache.size()):
+		var entry: Dictionary = _layout_cache[index]
+		if entry.key == key:
+			if index > 0:
+				_layout_cache.remove_at(index)
+				_layout_cache.push_front(entry)
+			return {columns = entry.columns, reused = true}
+	var columns := _pack(_compute_layout(field, quality, exclusions))
+	# An empty result is either trivial or a reported budget error; neither is retained.
+	if not (columns.asset_index as PackedInt32Array).is_empty():
+		_layout_cache.push_front({key = key, columns = columns})
+		if _layout_cache.size() > LAYOUT_CACHE_SIZE:
+			_layout_cache.resize(LAYOUT_CACHE_SIZE)
+	return {columns = columns, reused = false}
+
+
+## Compact columns: about 0.3 MB for the high layout instead of 4.6 MB of dictionaries.
+static func _pack(plants: Array[Dictionary]) -> Dictionary:
+	var assets := PackedStringArray()
+	var colonies := PackedStringArray()
+	var asset_index := PackedInt32Array()
+	var colony_index := PackedInt32Array()
+	var numbers := PackedFloat64Array()
+	var tints := PackedColorArray()
+	var seeds := PackedInt64Array()
+	var triangles := PackedInt32Array()
+	for plant: Dictionary in plants:
+		var asset_id := str(plant.asset_id)
+		var asset := assets.find(asset_id)
+		if asset < 0:
+			asset = assets.size()
+			assets.append(asset_id)
+		var colony_id := str(plant.colony)
+		var colony := colonies.find(colony_id)
+		if colony < 0:
+			colony = colonies.size()
+			colonies.append(colony_id)
+		asset_index.append(asset)
+		colony_index.append(colony)
+		numbers.append_array([float(plant.north), float(plant.east), float(plant.ground_up_m),
+			float(plant.height_m), float(plant.yaw_rad)])
+		tints.append(plant.tint as Color)
+		seeds.append(int(plant.seed))
+		triangles.append(int(plant.source_triangles))
+	return {
+		assets = assets, colonies = colonies, asset_index = asset_index, colony_index = colony_index,
+		numbers = numbers, tints = tints, seeds = seeds, triangles = triangles,
+	}
+
+
+## The same records, in the same key order, that _compute_layout returned.
+static func _unpack(columns: Dictionary) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var assets: PackedStringArray = columns.assets
+	var colonies: PackedStringArray = columns.colonies
+	var asset_index: PackedInt32Array = columns.asset_index
+	var colony_index: PackedInt32Array = columns.colony_index
+	var numbers: PackedFloat64Array = columns.numbers
+	var tints: PackedColorArray = columns.tints
+	var seeds: PackedInt64Array = columns.seeds
+	var triangles: PackedInt32Array = columns.triangles
+	for index: int in range(asset_index.size()):
+		var base := index * LAYOUT_NUMBERS
+		result.append({
+			"asset_id": assets[asset_index[index]],
+			"colony": colonies[colony_index[index]],
+			"north": numbers[base],
+			"east": numbers[base + 1],
+			"ground_up_m": numbers[base + 2],
+			"height_m": numbers[base + 3],
+			"yaw_rad": numbers[base + 4],
+			"tint": tints[index],
+			"seed": seeds[index],
+			"source_triangles": triangles[index],
+		})
+	return result
+
+
+static func _compute_layout(field: Dictionary, quality: String, exclusions: Array) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var area := _area(field)
 	if area.is_empty():
@@ -146,37 +246,8 @@ static func layout(field: Dictionary, quality: String = "high", exclusions: Arra
 
 
 static func build(field: Dictionary, quality: String = "high", exclusions: Array = []) -> Node3D:
-	var plants := layout(field, quality, exclusions)
-	var area := _area(field)
-	# Bulk photographic cards are split into world cells so frustum culling skips unseen strips;
-	# the few costly accents stay in one batch per species to bound draw calls.
-	var cell_batches: Dictionary = {"": {}}
-	var groups: Dictionary = {}
-	var colonies: Dictionary = {}
-	var triangles := 0
-	for plant: Dictionary in plants:
-		var cell := ""
-		if str(plant.asset_id).begins_with("grass_lolipop_"):
-			# Split at the runway centreline: two side strips, four lengthwise sections.
-			cell = "_Cell_%d_%d" % [floori((float(plant.north) - float(area.rn)) / CULL_CELL_M),
-				floori((float(plant.east) - float(area.re)) / CULL_CELL_M)]
-		if not cell_batches.has(cell):
-			cell_batches[cell] = {}
-		var batches: Dictionary = cell_batches[cell]
-		var asset_id := str(plant.asset_id)
-		var origin := Frames.ned_to_render([float(plant.north), float(plant.east), -float(plant.ground_up_m)])
-		var placement := Transform3D(Basis(Vector3.UP, float(plant.yaw_rad)), origin)
-		placement = PlantLibrary.fit_to_height(asset_id, float(plant.height_m), placement)
-		var queued_id := PlantLibrary.queue(batches, asset_id, placement, int(plant.seed), "",
-			plant.tint as Color)
-		if queued_id.is_empty():
-			continue
-		triangles += int(plant.source_triangles)
-		var record: Dictionary = groups.get(queued_id, {"plants": 0, "triangles": 0})
-		record["plants"] = int(record.plants) + 1
-		record["triangles"] = int(record.triangles) + int(plant.source_triangles)
-		groups[queued_id] = record
-		colonies[str(plant.colony)] = int(colonies.get(str(plant.colony), 0)) + 1
+	var plan := _plan(field, quality, exclusions)
+	var cell_batches: Dictionary = plan.cell_batches
 	var root := Node3D.new()
 	root.name = "RunwayMeadow"
 	root.add_to_group(GROUP, true)
@@ -194,14 +265,67 @@ static func build(field: Dictionary, quality: String = "high", exclusions: Array
 			batch.name = str(batch.name) + cell
 			root.add_child(batch)
 		cell_root.free()
-	root.set_meta("plants", plants.size())
-	root.set_meta("source_triangles", triangles)
+	root.set_meta("plants", plan.plants)
+	root.set_meta("layout_reused", plan.layout_reused)
+	root.set_meta("source_triangles", plan.triangles)
 	root.set_meta("triangle_budget", MAX_SOURCE_TRIANGLES)
 	root.set_meta("batches", root.get_child_count())
-	root.set_meta("groups", groups)
-	root.set_meta("colonies", colonies)
+	root.set_meta("groups", plan.groups)
+	root.set_meta("colonies", plan.colonies)
 	root.set_meta("quality", quality)
 	return root
+
+
+## The CPU half of build(): every plant queued into its culling cell, before any node or mesh exists.
+static func _plan(field: Dictionary, quality: String, exclusions: Array) -> Dictionary:
+	var cached := _cached_columns(field, quality, exclusions)
+	var columns: Dictionary = cached.columns
+	var assets: PackedStringArray = columns.assets
+	var colony_names: PackedStringArray = columns.colonies
+	var asset_index: PackedInt32Array = columns.asset_index
+	var colony_index: PackedInt32Array = columns.colony_index
+	var numbers: PackedFloat64Array = columns.numbers
+	var tints: PackedColorArray = columns.tints
+	var seeds: PackedInt64Array = columns.seeds
+	var plant_triangles: PackedInt32Array = columns.triangles
+	var area := _area(field)
+	# Bulk photographic cards are split into world cells so frustum culling skips unseen strips;
+	# the few costly accents stay in one batch per species to bound draw calls.
+	var cell_batches: Dictionary = {"": {}}
+	var groups: Dictionary = {}
+	var colonies: Dictionary = {}
+	var triangles := 0
+	for index: int in range(asset_index.size()):
+		var asset_id := assets[asset_index[index]]
+		var base := index * LAYOUT_NUMBERS
+		var north := numbers[base]
+		var east := numbers[base + 1]
+		var cell := ""
+		if asset_id.begins_with("grass_lolipop_"):
+			# Split at the runway centreline: two side strips, four lengthwise sections.
+			cell = "_Cell_%d_%d" % [floori((north - float(area.rn)) / CULL_CELL_M),
+				floori((east - float(area.re)) / CULL_CELL_M)]
+		if not cell_batches.has(cell):
+			cell_batches[cell] = {}
+		var batches: Dictionary = cell_batches[cell]
+		var origin := Frames.ned_to_render([north, east, -numbers[base + 2]])
+		var placement := Transform3D(Basis(Vector3.UP, numbers[base + 4]), origin)
+		placement = PlantLibrary.fit_to_height(asset_id, numbers[base + 3], placement)
+		var queued_id := PlantLibrary.queue(batches, asset_id, placement, seeds[index], "", tints[index])
+		if queued_id.is_empty():
+			continue
+		var source_triangles := plant_triangles[index]
+		triangles += source_triangles
+		var record: Dictionary = groups.get(queued_id, {"plants": 0, "triangles": 0})
+		record["plants"] = int(record.plants) + 1
+		record["triangles"] = int(record.triangles) + source_triangles
+		groups[queued_id] = record
+		var colony := colony_names[colony_index[index]]
+		colonies[colony] = int(colonies.get(colony, 0)) + 1
+	return {
+		cell_batches = cell_batches, groups = groups, colonies = colonies, triangles = triangles,
+		plants = asset_index.size(), layout_reused = bool(cached.reused),
+	}
 
 
 static func _area(field: Dictionary) -> Dictionary:
