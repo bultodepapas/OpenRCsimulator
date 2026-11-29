@@ -1,5 +1,8 @@
 # Agent-first test fleet: audit and phased plan
 
+Cross-track order and current audit: [MCP DevOps master plan](mcp-devops-master.md).
+This plan retains its detailed steps and dated acceptance evidence.
+
 Owner: **TQ shared-host test admission**, steps **TQ-05-F0…F5**. Parents:
 [agent test orchestrator](agent-test-orchestrator.md) and the safety-focused
 [resilience subplan](mcp-queue-resilience.md) (TQ-04-R1…R9). Operating contract:

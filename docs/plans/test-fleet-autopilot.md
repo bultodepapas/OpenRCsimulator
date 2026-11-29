@@ -1,5 +1,9 @@
 # Test fleet autopilot: a pool that routes itself and never waits for a human
 
+Cross-track order and current audit: [MCP DevOps master plan](mcp-devops-master.md).
+The master reconciles the automation goal with proof-based quarantine and the
+later R1→R2→R3 order. This plan retains its original decisions and dated evidence.
+
 Owner: **TQ shared-host test admission**, steps **TQ-07-A…H**. Parents:
 [agent test orchestrator](agent-test-orchestrator.md),
 [resilience subplan](mcp-queue-resilience.md) (TQ-04-R1…R9),

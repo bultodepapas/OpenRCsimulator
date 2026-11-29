@@ -1,5 +1,8 @@
 # Shared-host test orchestration
 
+Cross-track order and current audit: [MCP DevOps master plan](mcp-devops-master.md).
+This plan retains its detailed steps and dated acceptance evidence.
+
 Owner: shared-host test admission, prefix **TQ**. Operating contract:
 [tools/testqueue](../../tools/testqueue/README.md). This implements the local safety
 foundation from the supplied OpenRC Test Orchestration Plan v0.2 (2026-11-12),
@@ -13,8 +16,10 @@ Physics, hosted CI policy and other tracks' acceptance gates remain with their o
 | TQ-02 | Linux distribution | Source-bound independent checked jobs now run through the [configured Linux SSH host](../tools/linux-ssh.md), with idempotent transport, isolated imports and retained evidence. Composite adapters, software-capture qualification and coordinated host/storage budgets remain open; see the distributed checked-test evidence below. |
 | TQ-03 | Mac qualification | [Both M1 SSH routes and current tools](../tools/macos-m1.md#two-m1-windows-workflow) have native headless checked-job evidence with pinned engines. Broader profile/preferences and calibration preservation, a logged-in GUI adapter and graphical qualification remain open. GOD TEST's Darwin refusal remains. |
 | TQ-04 | Operational refinement | Basic FIFO, manual reserve/release and drain implemented; the checked pool collects verified artifacts. The [resilience subplan](mcp-queue-resilience.md) defines TQ-04-R1…R9 from the [15 November audit](../research/testqueue/2026-11-15-resilience/README.md). A [tested review candidate](../research/testqueue/2026-11-15-resilience/implementation.md) adds nonlaunch/recovery repairs, scheduler health, partial MCP responsiveness/deadlines and Windows dependency coverage. Native rollout, guardians, physical resource accounting, measured concurrency, per-owner quotas, bounded aging, explicit execution retry history, backup/restore and retention remain open. |
-| TQ-05 | Agent-first fleet | Proposed. The [20 November audit and plan](mcp-agent-fleet.md) defines F0…F5: emergency disk and transfer/cause fixes, agent-facing MCP tools, a supervisor watchdog, content-addressed inputs, an owned dev lane and measured parallel placement. Decisions D1–D5 pending. |
-| TQ-07 | Fleet autopilot | Proposed. The [28 November audit and plan](test-fleet-autopilot.md) defines A…H: settle wedged hosts and close the wedge paths, host lifecycle and one-command enrollment, a fleet ledger and queue, requirement-based routing, throughput, GPU and performance lanes, storage and proof. Decisions D1–D10 pending. |
+| TQ-05 | Agent-first fleet | Partial implementation. The [20 November audit and plan](mcp-agent-fleet.md) defines F0…F5; repairs, agent-facing MCP, supervisor and remote-input slices have evidence. Remaining owned-lane, concurrency and native gates stay with those rows. See the master for overlapping dependencies and decision conflicts. |
+| TQ-06 | PRIMIS Intel host | Partial qualification. The [host plan](primis-intel-test-host.md) retains dated headless and bounded GPU evidence; current reachability, sustained load and broader native/desktop qualification must be re-observed. |
+| TQ-07 | Fleet autopilot | Partial implementation. The [28 November audit and plan](test-fleet-autopilot.md) defines A…H and a later R1→R2→R3 order. Several recovery, lifecycle, routing and storage slices exist; resource concurrency, remaining decisions, native faults and sustained acceptance are still gated. |
+| TQ-08 | DevOps consolidation and observability | The [master plan](mcp-devops-master.md) orders existing work once, with a [29 November audit](../research/testqueue/2026-11-29-devops-audit.md). An initial branch candidate adds deadline/configuration/status fixes, bounded correlated files and a read-only console. Visual, native and deployment gates remain explicit. |
 
 ## Scheduling review candidate, 14 November 2026
 
