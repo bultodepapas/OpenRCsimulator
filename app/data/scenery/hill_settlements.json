@@ -2,7 +2,7 @@
   "format": "openrc-hill-settlements v1",
   "generator": "tools/scenery/bake_hill_settlements.py",
   "profile": "res://data/fields/mountains.json",
-  "profile_sha256": "6021d86d9e87e136455ff7e4253f190a129ace187185fb7b71c66aec16f2efb8",
+  "profile_sha256": "464b20c12af76893d3b0af79c0c22a44306af14c81c05229003579233080d497",
   "profile_source_crop_sha256": "d639fc35d79a5117cd8a9474941278fe8b306dc1463dc1e1938092eb607d2222",
   "columns": 192,
   "rows": 72,

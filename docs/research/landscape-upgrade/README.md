@@ -17,6 +17,7 @@ The installed target is Godot **4.7.2**, Compatibility/OpenGL. This index points
 | LU-15 | [Review of 14 native images and selection of the next upgrades](LU-15/README.md); followed by the implementation below |
 | LU-16–20 | [Image-led horizon, vegetation, ground and lighting refinements](LU-16/README.md) |
 | LU-16-R1 | [Closer SRTM mountain relief, fixed winding, native captures and bounded rendering cost](LU-16-R1/README.md) |
+| LU-16-R3 | [Club mountain crests and surface detail, two investigation rounds and verification](LU-16-R3/README.md) |
 | LU-16-R2 | [Finer crests, downloaded surface detail, rejected automatic LOD and repeated native measurements](LU-16-R2/README.md) |
 | LU-21 | [Replacement cars/people, native images, performance, collisions, regression and licenses](LU-21/README.md) |
 | LU-22–27 | [Downloaded vegetation, finite lake, water contacts/audio, native captures, performance and export proof](LU-22/README.md) |

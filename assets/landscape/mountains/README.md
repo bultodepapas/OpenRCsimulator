@@ -1,4 +1,4 @@
-# Club mountain sources (LU-16-R1/R2)
+# Club mountain sources (LU-16)
 
 2026-10-20. Downloaded elevation data, not a surveyed simulator field.
 
@@ -25,8 +25,12 @@ resizes this crop into a 13 × 7 km visual backdrop north of Club field. It subt
 1,850 m, scales positive relief by 0.70, tapers the borders, applies a 5 × 5 source
 sample filter and reduces the mesh to 193 × 73 vertices. These are artistic
 transforms, not preservation of geographic position, scale or flight terrain.
+On higher terrain, the generator compares that filter with a 13 × 7 sample
+window sized to cover the rotated mesh spacing. It tapers the correction by relief and
+sample excess, lowering affected vertices by at most 24 m. The correction is
+smoothly interpolated for the fine texture bakes.
 The same crop supplies a 513 × 193 object-space normal/local-cavity texture.
-`bake_mountain_habitat.py` uses slope, broad concavity and relative altitude to
+`bake_mountain_habitat.py` uses slope, exposure, concavity and relative altitude to
 bake a matching RGB rock/sheltered-vegetation/upland mask. This is an artistic
 classification, not surveyed vegetation or hydrology.
 
@@ -45,10 +49,12 @@ python tools/terrain/import_mountains.py
 python tools/terrain/import_mountains.py --check
 python tools/terrain/bake_mountain_habitat.py
 python tools/terrain/bake_mountain_habitat.py --check
+python tools/scenery/bake_hill_settlements.py
+python tools/scenery/bake_hill_settlements.py --check
 ```
 
 `--download-source` recreates the retained crop from the pinned tile; it refuses
-changed upstream bytes. The 93,377-byte profile, 306,313-byte relief PNG,
-181,840-byte habitat PNG and two photographs enter the app. Original elevation
-data stays outside `app/`. Packaged attribution lives in
+changed upstream bytes. The profile, two baked textures and two photographs
+enter the app. Original elevation data stays outside `app/`. Packaged attribution lives in
 [`UPGRADE_CREDITS.md`](../../../app/assets/landscape/UPGRADE_CREDITS.md).
+[Crest and surface refinement](../../../docs/research/landscape-upgrade/LU-16-R3/README.md).
