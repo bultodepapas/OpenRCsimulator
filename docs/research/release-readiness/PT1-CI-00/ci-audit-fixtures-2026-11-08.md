@@ -174,3 +174,29 @@ The native batches from NK-5e to NK-9b changed the pinned `sim/flight_session.gd
 
 The renewed fixture is `5a8192c8be94d40bf5464de53ac67c330504eda0d10d49bd9235581a12da3ef1`. Only the two source pins,
 the session overlay, the candidate commit and the fixture identity changed.
+
+## 2026-11-29 NK-8c publication source renewal
+
+NK-8c added the exhaust-smoke wash getter to `sim/flight_session.gd`. The receipt binds the previously
+qualified source `8d4169f8` and main `9b6f00d0` to the two platform manifests below. The strict packer
+accepted all eight shaft and weather captures for these sources. Each of the six cases reproduced its 25
+typed checkpoints and 25 event frames on each host. [Qualification receipt](publication-rebind-2026-11-29.json)
+
+| Native collection | Job | Artifact ID | ZIP SHA-256 |
+| --- | --- | --- | --- |
+| Linux attempt 1, accepted | [141256191420](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46234108875/job/141256191420) | 15300605957 | `a0b8b2327036bb930bd21105cd28afe5be79e5f2a85c997f3658f8f25bf4f938` |
+| Windows attempt 1, rejected | [141256191188](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46234108875/job/141256191188) | 15300146244 | `b01f08bff7af0185515ba49ebdc1599b2221c4b2b9c825682d0d43c58ca55e72` |
+| Windows attempt 2, accepted | [141278374014](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46234108875/job/141278374014) | 15303125934 | `4b2e1ded3dfeb48e3cf272e851f9ef4a20a7d60339241f06ade472a3733f9cb3` |
+
+On Windows attempt 1, both source revisions produced the same turbulent trajectory. Its state differed from
+the retained record at ticks 9–24, beginning with body roll and pitch rates. All event frames matched. The
+cause of the difference between Windows attempts remains unresolved. One same-source repeat was declared before
+the second Windows job. [Repeat decision](https://github.com/bultodepapas/OpenRCsimulator/pull/25#issuecomment-7252923536)
+
+The renewed fixture is `7f31ef5c966c5c3c5d7f9f9f3fb9b89e7efc21f0a35fe62d592e16b90d916b8a`. Its only
+changed fields are the candidate commit, Session pin and Session overlay. The capture jobs exercised the
+pre-promotion source. Ordinary shaft and weather tests through the updated loader and integrated CI remain pending.
+
+The [retained original archives](publication-rebind-2026-11-29-evidence/README.md) preserve both accepted cohorts and the rejected first Windows attempt beyond hosted artifact expiration. Collector reconstruction tests passed 3/3 and packer tests passed 8/8 after promotion; all 19 on-disk source pins match, including the exact CRLF data files. The separate [water-checkpoint test correction](water-checkpoint-2026-11-29.md) passed its 16 checks and both existing field-audio suites in the pinned engine. These focused results do not replace integrated CI.
+
+[Independent implementation and native-result review](main-repair-independent-2026-11-29.md) approves this narrow repair for publication with its ordinary CI gates intact.

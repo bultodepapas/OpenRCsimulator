@@ -48,6 +48,8 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Proposed player-guided graphics tuning | [In-game benchmark design and dependencies](plans/in-game-graphics-benchmark.md); distinct from passive calibration in Automatic settings and the developer GOD TEST tour |
 | Add a landscape or import a Phoenix flying site | [Landscape registration and validation](LANDSCAPES.md) · [Phoenix scenery player guide](PHOENIX-SCENERY.md) |
 | Terrain, scenery and lighting | [Landscape integration](LANDSCAPE-PLAN.md) · [Scenery](SCENERY-PLAN.md) · [Field world](FIELD-WORLD-PLAN.md) · [Time of day](TIME-OF-DAY-PLAN.md) |
+| Sun, Moon and night appearance | [Solar disc, glare and acceptance](plans/sun.md) · [Moon routes, rendering and open gates](plans/moon.md) |
+| Sky, clouds and visual storms | [Player controls](FIELD-WORLD-PLAN.md#sky-and-cloud-controls) · [Transport, storm contracts and qualification](plans/sky-clouds-weather.md) · [Physical weather](WIND-ATMOSPHERE-REFERENCE.md) |
 | Vegetation and wildlife | [Trees, forests and collision boundaries](plans/tree-forest-quality.md) · [Grass layers and qualification](plans/grass-quality.md) · [Bird behavior and proposals](plans/birds-sky-life.md) |
 | Direct, contact and cloud shadows | [Settings, caster/receiver boundaries and qualification](plans/shadows.md) · [Shadow policy decisions](decisions/graphics-policy.md#one-owner-and-one-strength-for-direct-shadows) |
 | Aircraft lighting | [Lighting controls and authoring contract](AIRCRAFT-LIGHTING.md) · [Night-lighting qualification and remaining work](plans/night-flight-lighting.md) |

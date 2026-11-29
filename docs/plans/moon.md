@@ -1,318 +1,89 @@
-# Moon: realistic, configurable night sky
+# Moon rendering and night acceptance
 
-2026-10-19 · Revision 1 · **Implementation plan** · Step prefix: **FW-MOON** (Field world)
+Home’s **Night, full moon** draws the Moon in the pilot’s view. An explicit astronomical time-of-day (TOD) snapshot still shows a moonless sky. Field World owns FW-MOON (M-D1), with TOD, UI and Visual Quality/Landscape responsible for their interfaces. The render path (M-D2) and ephemeris (M-D9) are settled. The other M-D choices are working defaults pending owner review. [Field World](../FIELD-WORLD-PLAN.md) · [Time of day](../TIME-OF-DAY-PLAN.md) · [Roadmap](../../ROADMAP.md)
 
-**Status:** 2026-10-19: FW-MOON-00…05 and -12 delivered, FW-MOON-13 partly; FW-MOON-01 chose the sky-shader disc (M-D2), FW-MOON-03b moves the moon every frame and FW-MOON-06 makes the twilight hand-off continuous; FW-MOON-08a adds the aureole and 08c the moon's glare; FW-MOON-10 adds lunar eclipses; FW-MOON-11's presets are in place. The textured, oriented, photometric moon renders on the field-world path (Home time choices); astronomical time in the Conditions dialog still has no moon (decision M-D7). The owner decisions in §9 are pending; the stated defaults apply until they are answered.
+## 1. Where the Moon appears
 
-**Owner:** Field world. Coordinated with TOD (time paths and visual context), UI (dialogs, preferences, i18n), VQ/Landscape (shared `sky.gdshader`, `atmosphere.gd`, `sun_glare.gd`), LU (lake), CAM (close-up), HUD and NR/HELI (routes).
+| Route | Current behavior |
+| --- | --- |
+| Home and direct Field World time | A preset or `--time=HH:MM --date=YYYY-MM-DD` builds the lunar sky. Direct field time defaults to frozen, including `--time_of_day=moonrise`. Home’s Evening and Moonrise choices advance at 20×. Day keeps its calibrated fixed sun. |
+| Conditions and pause | **Conditions → Time of day** and **Pause → Time & sky** share the controls. An astronomical snapshot overrides Field World even when its editor shows a lunar summary. **View at night** requests the TOD Night draft where the time is editable. A paused Field World flight can change Moon settings while its clock is held and that action is disabled. [Sky controls](sky-clouds-weather.md) |
+| Other flights | Natural Random generates a TOD snapshot. Helicopter can inherit a Field World night through the shared world builder. Its pause menu has no sky editor. |
 
-**Owns (proposed):**
-- `app/render/world/lunar.gd`, `app/render/world/moon_*` (shader include, disc, halo)
-- `app/environment/moon_config.gd`
-- `assets/sky/moon/`, `app/assets/sky/moon/`
-- `tools/world/moon_texture.py`, `tools/world/moon_fixtures.py`
-- `app/tests/test_world_moon_*.gd`
-- evidence in `docs/research/field-world/FW-MOON-*`, scripts in `research/field-world/`
+## 2. Lunar state
 
-Shared files stay with their owners, and this plan states each hook.
+`Lunar` derives apparent position, angular size, phase, limb angle, parallactic angle, libration, IAU orientation, airmass and eclipse geometry in float64 from local date/time, UTC offset and observer position. Rise/set use the refracted upper limb. A local day can lack an event. Schlyter met the eclipse timing requirement, so M-D9 retained it. The tested errors are in §7. [Lunar implementation](../../app/render/world/lunar.gd) · [Astronomical fixtures](../../app/tests/fixtures/moon_reference_v1.json)
 
-## 1. Goal
+## 3. Flight time and saved state
 
-When the pilot flies at night, the moon must be **right**, **beautiful** and **under the pilot's control**:
+Flight supplies the accepted 240 Hz simulation clock. Field World samples every 30 sky seconds (1.5 simulated seconds at 20×) and interpolates between samples. Pause holds the sky still. Shaders never read `TIME`. Lunar settings stay outside physical weather identity, aircraft state and flight traces. Compare calibrated Day pixels across Moon-only changes on the same render pipeline. SUN-D2 separately changed the solar region of that baseline. [World](../../app/render/world/world.gd) · [Rendering rules](../../app/render/AGENTS.md)
 
-- **Right.** Phase, position, size, orientation, libration, rise/set time and eclipses are correct for any date and place. Moonlight strength follows phase, distance, altitude and cloud.
-- **Beautiful.**
-  - A textured disc that looks flat at full moon, with a crisp terminator, real maria and faint bluish earthshine.
-  - An orange, slightly squashed moonrise.
-  - Moonlit cloud edges, a 22° halo in cirrostratus, a corona in thin cloud, stars fading near a bright moon, and a moon road on the lake.
-- **Configurable without breaking realism.**
-  - Real sky, a chosen phase, or no moon.
-  - A night look.
-  - Clearly labelled non-physical assists (larger disc, brighter moonlight).
-  - Quick jumps to moonrise, moon high and moonset.
-
-**The default** is the realistic, dynamic moon of the chosen date and place, which moves and changes while time passes. The night presets put that moon where the pilot actually looks: a Harvest-Moon rise over the field at dusk.
-
-## 2. Starting point
-
-The [FW-MOON-00 audit](../research/field-world/FW-MOON-00/README.md) has the details. In short:
-
-- The FW path already computes the moon well. Against the hourly NASA SVS 2026 table, the illuminated fraction is within 0.17 percentage points and the position within 1.6′ median (6.7′ max).
-- **Only the FW path has a moon.** The TOD astronomical time (Conditions → Time of day, pause → Sky and lighting) and "View at night" render a moonless night.
-- **The current full-moon preset hides the moon behind the pilot.** It sits at azimuth 165°, elevation 20°; the pilot faces north toward the east–west runway. It is also near apogee.
-- **The disc:**
-  - It is a flat-coloured analytic disc of fixed size.
-  - Its pixels use disc-integrated flux, so a crescent is about 15× too dim per pixel.
-  - Earthshine is a constant 2 %, wrong in both level and phase dependence.
-  - There is no horizon reddening or flattening.
-- **Moonlight and clouds:**
-  - Moonlight can flip direction at twilight (one light carries the brighter of sun and moon).
-  - Shadows have full strength at any phase.
-- **Missing entirely:** halo, corona, glare, star washout, eclipses and moon options.
-
-## 3. Principles
-
-1. **One lunar truth.** A float64 `Lunar` state computes from the same `when` on every route. Rendering converts at the boundary. The moon is visual only: `sim/` and `physics/` never read it, and it stays outside physical weather hashes and aircraft checkpoints. It is recorded in the visual context.
-2. **Physics, then perception, then art.**
-   - Layer (a), radiometry: phase law, distance, extinction, earthshine, eclipse.
-   - Layer (b), the eye: exposure and night look.
-   - Layer (c), labelled assists.
-   - Defaults use (a) and (b) only.
-3. **Options never break geometry.** Choosing a phase moves the calendar to the nearest night with that phase; the terminator is never faked. "No moon" removes the moon completely.
-4. **Download, don't create.** Use the NASA SVS CGI Moon Kit for albedo and LOLA elevation, and NASA SVS / JPL Horizons tables for validation. No painted moon.
-5. **Compatibility-first and bounded.** The moon's total cost is at most 0.15 ms p95 at 1080p on the target GPU, inside the shared +0.5 ms visual budget. llvmpipe numbers are relative only.
-6. **Deterministic.** No `TIME` in shaders; motion follows simulation time. "Tonight" resolves the system clock once and records the resolved date.
-7. **Byte-identical day.** The calibrated Day scene, golden flights and physics traces never change. Night visuals change only in steps that declare it and carry before/after captures.
+Home preferences and retained scenes carry Moon choices. Paired technical checkpoint save/restore rejects Field World time, even a frozen Night preset. The TOD visual context reports `moon = "not-modelled"`. Durable lunar restore remains open under FW-MOON-09/12 and TOD-09c2. [Flight checkpoints](../../app/main.gd) · [TOD context](../../app/render/time_of_day_lighting.gd)
 
 ## 4. Architecture
 
-```
-when (date, local time, UTC offset, lat, lon) ─► Ephemeris (sun, moon; existing)
-                                                  │
-moon config (openrc-moon-config v1) ────────────►├─► Lunar.state(when, config)    float64, no Vector3
-                                                  │     apparent az/el, topocentric distance and radius, phase angle,
-                                                  │     fraction, waxing, bright-limb χ, parallactic q, libration,
-                                                  │     Moon-fixed→horizon rotation (9 floats), airmass, RGB extinction,
-                                                  │     KS91 illuminance ×(d̄/d)², earthshine ratio, eclipse geometry,
-                                                  │     next rise/transit/set
-                                                  ▼
-                                   SkyState.state()  moonlight, moonlit sky/lobe/clouds, exposure, night look
-                                                  │
-                     ─ ─ ─ ─ ─ ─ ─ ─ render boundary (float32) ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─ ─
-         ┌──────────────┬───────────────┬─────────┴──────┬────────────────┬──────────────────┐
-     moon disc     halo/corona/     DirectionalLight   stars washout   glare sprite      UI preview
-   (FW-MOON-01     aureole (sky     (colour, energy,   (moon_dir,      (sun_glare        (same disc
-    picks path)    shader, cloud-   shadow opacity      sky B(ρ))       reused)          include)
-                   driven)          by phase)
-```
+### Render-path choice
 
-### Shared pieces
+The sky shader draws disc and aureole before clouds, excluding both from `AT_CUBEMAP_PASS`. A mesh would duplicate cloud occlusion (FW-MOON-01, M-D2). Per-frame writes require unused sky radiance or High’s explicitly configured 256-pixel realtime sky filter. High trades reflection-filter quality for smooth Moon and star motion. Twilight and low light also interpolate sky, haze, ambient and direct light. Lake reflections keep the slower step cadence. [Sky shader](../../app/render/sky.gdshader) · [High sky continuity and measured cost](../research/visual-quality-implementation/VQ-07/sky-continuity-2026-10-21/README.md)
 
-- **`Lunar`** (`app/render/world/lunar.gd`): pure static functions next to `ephemeris.gd`.
-  - `Ephemeris.sky()` keeps its output. Existing tests and captures do not move until a step says so.
-  - An optional Meeus ch. 47 (ELP-2000/82 truncated, ~10″) moon is added only if eclipses need it (§9 M-D9).
-- **`moon_disc.gdshaderinc`:** the one disc implementation. Used by the sky shader or disc mesh, and by a `canvas_item` preview in the menu, so the menu shows exactly the moon you will fly under.
-- **`moon_config.gd`:** validation, defaults, CLI and environment parsing, digest. It sits in `app/environment/` like `sky_appearance_config.gd`.
-- **Assets** (FW-MOON-04):
-  - SVS `lroc_color_2k.jpg` (2048×1024, 0.45 MB) becomes the albedo.
-  - A 1k normal map is built from LOLA `ldem_4`/`ldem_16`.
-  - Immutable downloads live in `assets/sky/moon/source/` with `PROVENANCE.json`.
-  - `tools/world/moon_texture.py --check` writes `app/assets/sky/moon/` and a credit file ("NASA's Scientific Visualization Studio").
+### Disc, field lighting and eclipses
 
-### Disc rendering (both render paths)
+- McEwen lunar-Lambert surface shading, normalized to the Krisciunas–Schaefer (KS91) disc-integrated phase law, preserves crescent brightness. Earthshine follows Earth’s phase and distance. The sky table’s direct beam reddens a low Moon, differential refraction flattens it and topocentric distance sets its size. Explicit texture mip levels avoid seams and shimmer. The extra night display mapping (peak 0.7, gamma 0.55) preserves limb and bluish earthshine detail. Day uses physical contrast. [Disc shader](../../app/render/world/moon_disc.gdshaderinc) · [Photometry](../research/field-world/FW-MOON-03/README.md)
+- One directional light follows the brighter source in fixed and flowing Field World scenes. Shadows fade as the direct share falls. At handover ambient dominates, so a second engine light across five ground shaders offered little gain. The sky keeps both horizon lobes and weights cloud shading by source. The beam attenuates with elevation, sky profile and eclipse. Field moonlight retains the cool `#b4c8ff` tint. [Sky state](../../app/render/world/sky_state.gd) · [Handover investigation](../research/field-world/FW-MOON-06/README.md)
+- Penumbral pixels use the visible fraction of the Sun. The umbra uses Ugolnikov’s 677/503 nm measurements from one eclipse’s atmosphere. Disc-averaged transmission dims field light, sky and aureole, and changes eye adaptation. [Eclipse model and captures](../research/field-world/FW-MOON-10/README.md)
 
-1. **Sphere normal.** Compute the sphere normal under the pixel and rotate it into Moon-fixed coordinates with the libration/axis/parallactic rotation. Equirectangular UV; albedo is the texture (sRGB→linear); the LOLA normal map perturbs the normal.
-2. **Brightness.** Lunar-Lambert (McEwen): r = A·[2L(α)·μ₀/(μ₀+μ) + (1−L)·μ₀], with L clamped ≥ 0.
-   - A per-phase normalisation K(α) makes the disc-integrated flux equal KS91 × (d̄/d)². A table is built offline and tested.
-   - The full moon is flat, and the terminator comes from μ₀ and relief.
-3. **Earthshine.** Albedo × E_earth/E_sun(β) (Palle 2016), with a blue tint of ΔB−V = −0.15. It fades toward full moon as the Earth wanes.
-4. **Atmosphere.**
-   - Per-channel extinction T = 10^(−0.4·k_rgb·X), using Kasten–Young airmass with labelled site estimates.
-   - Refraction flattening maps each pixel's elevation through Bennett.
-   - The size comes from the topocentric distance: the moon is ~1.5 % larger high in the sky than at the horizon.
-5. **Eclipse.** Compute each pixel's distance from the Earth's shadow axis. The umbra gets a Danjon-tinted transmission; the penumbra is smooth.
-6. **Sampling.** Use `textureGrad` or an explicit LOD from the angular size: no seam at ±180° longitude, and no shimmer on a 9 px disc.
+### Assets
 
-### Render-path choice (FW-MOON-01, measured, not assumed)
+The CGI Moon Kit 4720 supplies the 2048×1024 LROC colour mosaic, copied byte-for-byte, and LOLA elevation for the 1k normal map. Its colour is optimized for appearance. Credit **NASA’s Scientific Visualization Studio** and avoid implying endorsement under the recorded NASA media terms. The manifest gives source URLs and SHA-256 hashes. `moon_texture.py --check` verifies outputs. M-D6 reserves 4k and a Display selector for a telescope-class camera. [Provenance](../../assets/sky/moon/PROVENANCE.json) · [Distributed notice](../../app/assets/sky/moon/LICENSE.md) · [Generation and verification](../../tools/world/README.md#moon-textures-fw-moon-04)
 
-Any sky-material uniform change invalidates the radiance cubemap. Today the sky updates once per 30 s of sky time, so at 20× the moon steps 0.125° (about 2 px at 60° FOV; tens of px in a close-up).
+### In the atmosphere
 
-**Candidate A: sky-shader disc, main pass only.**
-- Skip the disc and halo when `AT_CUBEMAP_PASS`.
-- Simplest, and clouds hide the moon automatically.
-- Viable only if per-frame uniform changes do not re-render radiance while the ambient source is COLOR and reflections are disabled, or if that cost is negligible.
-
-**Candidate B: `MoonDisc` mesh.**
-- A camera-centred quad at a fixed angular size on a far sphere.
-- Unshaded, fog disabled, depth-tested, no depth writes, drawn after the sky.
-- Updated every frame from float64 interpolation between flow steps.
-- Clouds hide it through the shared `cloud_field.gdshaderinc` and the same uniforms. Terrain, treeline and storm bank hide it by depth.
-- The sky shader keeps only the slow, wide terms (aureole/halo).
-
-**Decision rule:** pick A only if measurement shows no radiance re-render, or a cost below 0.05 ms. Otherwise pick B. Record the decision in DECISIONS.
-
-**Result (FW-MOON-01, 2026-10-19):** A. Field-world mode never rebuilds the radiance, so the disc stays in the sky shader and moves every frame ([evidence](../research/field-world/FW-MOON-01/README.md)).
-
-### Moonlight
-
-- **Strength and colour.** Illuminance = KS91 × (d̄/d)² × T_V(X) × eclipse × cloud transmission. The physical colour is the solar spectrum × the lunar reddening ramp × atmospheric extinction. The night look (below) then maps it for display.
-- **Moonrise.** The light fades in through the airmass, with no −1° pop.
-- **Sun↔moon hand-off.** No direction flip. While both lights matter, the moon is a second, shadowless DirectionalLight; shadows hand over when the moon dominates. FW-MOON-01 checks Compatibility's directional-shadow limits; the fallback is a short crossfade with shadow opacity at zero.
-- **Shadows.** Opacity = direct/(direct + ambient). Shadows switch off below a threshold, so a thin crescent casts none. The planar pilot shadow uses the same ratio.
-
-### Night look (FW-MOON-07)
-
-| Look | What it shows | Basis |
-| --- | --- | --- |
-| **Eye** | What a dark-adapted eye sees: moonlit things desaturate and shift blue, while lamps, the campfire and nav lights keep their colour. Applied on the CPU to moonlit quantities (moonlight, moonlit sky/lobe/cloud, ambient) with the Krawczyk σ(Y_adapt), so no post pass is needed in Compatibility. | Krawczyk 2005/2007; Jensen 2000 |
-| **Cinematic** | Today's look: fixed cool moonlight `#b4c8ff` and sky tint. | FW-23 |
-| **Camera** | Physical colour, like a long photographic exposure: warm moonlight, blue sky. | Jensen 2000 (moonlight redder than sunlight) |
-
-### In the atmosphere (FW-MOON-08)
-
-- **Aureole.** The KS91 Mie term around the moon, scaled by haze and humidity.
-- **Thin cloud.** The disc shows through with exp(−τ). Thick cloud gives a diffuse bright patch.
-- **Corona.** Rings from (J₁(x)/x)², with droplet radius set by the sky profile.
-- **22° halo.** A ring at 21.84°, only with cirrostratus (High Cirrus and similar profiles), red inner edge, sky slightly darker inside.
-- **Moonlit clouds.** Decks, relief and the silver edge already use the active light (the moon at night). The storm bank has no light direction at all; giving it one is a separate FW-84 item.
-- **Stars.** A per-star threshold rises with the KS91 sky brightness near the moon.
-- **Glare.** `sun_glare.gd` is generalised to the moon with its occlusion logic (LU owner).
-- **Lake.** Check the moon road at low elevations; tune only the existing water parameters.
+The KS91 aerosol aureole follows moonlit zenith brightness, visual haze and the eclipsed disc. FW-MOON-08b retained FW-24’s global stellar calibration because the model predicts ≤0.12 magnitude of extra local loss in its valid scotopic range. Revisit if a new night look alters that calibration. With the Sun’s disc off, its single-source overlay can use the drawn Moon. Disc illuminance and the live background set the grey CIE veil. The overlay applies SUN’s occlusion and excludes the visible source disc. The recorded lunar glare test produced no bleaching afterimage. [Atmospheric analysis](../research/field-world/FW-MOON-08/README.md) · [Glare source](../../app/render/world/moon_glare.gd) · [Sun optics](sun.md)
 
 ## 5. Options and menu
 
-### Configuration: `openrc-moon-config v1`
+`openrc-moon-config v1` uses an additive `[moon] config` preference, separate from the sky-appearance digest. CLI `--name=value` takes precedence over environment, then interactive preferences, then defaults. Direct launches skip preferences. Invalid overrides warn and keep the preceding value. A missing or malformed saved section uses defaults. [Configuration](../../app/environment/moon_config.gd) · [Preferences](../../app/app_state/preferences.gd)
 
-Stored in preferences `[moon] config`. It is a new section with no schema bump, following the `[hud]` precedent, and is separate from `SkyConfig` so existing sky digests stay valid.
+| CLI / environment | Choices and effect |
+| --- | --- |
+| `--moon` / `OPENRC_MOON` | `real` (default), `off` or `phase:<name>`. Off removes disc, moonlight and lunar sky contributions. Phase searches ±15 days at the same local time for the closest lunar age angle. The default phase is `full`. |
+| Phase names | `new`, `waxing_crescent`, `first_quarter`, `waxing_gibbous`, `full`, `waning_gibbous`, `last_quarter`, `waning_crescent`. |
+| `--moon-size` / `OPENRC_MOON_SIZE` | `real` (default) or `large`, a labelled cinematic 2× diameter (M-D5). |
+| `--moonlight` / `OPENRC_MOONLIGHT` | `real` (default) or `bright`, a labelled 3× moonlight assist (M-D5). |
+| `--moon-halo` / `OPENRC_MOON_HALO` | `auto` (default) or `off` controls the implemented aureole and glare. |
+| `--night-look` / `OPENRC_NIGHT_LOOK` | `eye` (stored default), `cinematic` or `camera`. All currently render the same look. |
 
-```json
-{
-  "format": "openrc-moon-config v1",
-  "moon": "real",
-  "phase": "full",
-  "night_look": "eye",
-  "size": "real",
-  "moonlight": "real",
-  "halo": "auto"
-}
-```
+The four English/Spanish pickers edit mode, phase, size and moonlight. The summary gives phase, illuminated fraction, rise/set, any moved date and horizon visibility for astronomical drafts. Phase takes focus only in **Choose a phase**. Halo and night look retain their saved values. [Time controls](../../app/ui/time_of_day_controls.gd) · [Configuration and UI checks](../research/field-world/FW-MOON-12-13/README.md)
 
-| Key | Values | Meaning |
-| --- | --- | --- |
-| `moon` | `real` · `phase` · `off` | Real sky from date/time/place. `phase`: nearest night (±15 days, same clock time) with the chosen phase; the resolved date is shown. `off`: no disc, moonlight, moonlit sky or halo. |
-| `phase` | `new` `waxing_crescent` `first_quarter` `waxing_gibbous` `full` `waning_gibbous` `last_quarter` `waning_crescent` | Used when `moon = phase`. |
-| `night_look` | `eye` · `cinematic` · `camera` | §4 night look. The default depends on decision M-D4. |
-| `size` | `real` · `large` | `large` = 2× diameter, labelled "cinematic, not real". |
-| `moonlight` | `real` · `bright` | `bright` = 3× moonlight, labelled "assist". |
-| `halo` | `auto` · `off` | Aureole, corona, halo and glare follow the clouds, or are removed. |
+## 6. Night presets
 
-**Precedence:** CLI, then environment, then preferences, then defaults. Direct `--` routes never read preferences.
-
-**CLI:** `--moon=real|off|phase:<name>`, `--night-look=`, `--moon-size=`, `--moonlight=`, `--moon-halo=`, plus `OPENRC_MOON*` twins. Invalid values warn and fall back to defaults; invalid data never reaches the renderer.
-
-### Where it appears
-
-**1. Conditions → Time of day tab.** A **Moon** group below time and location (`app/ui/moon_controls.gd`). The same control appears in the pause **Sky and lighting** dialog, respecting its `night_only` rules.
-
-```
-┌ Moon ───────────────────────────────────────────────────────────┐
-│ (●) Real sky   ( ) Choose phase [ Full moon      ▾]   ( ) No moon │
-│  ╭───╮  Waxing gibbous · 87 % · 0.52° · 371,000 km                 │
-│  │ ◐ │  Rises 18:42 · highest 00:31 (52°) · sets 06:10             │
-│  ╰───╯  Below the horizon at 17:30   [Moonrise] [Moon high] [Moonset] │
-│ Night look  [ Eye (realistic)  ▾]   Halo & glare  [ Auto ▾]       │
-│ Moon size   [ Real ▾]               Moonlight     [ Real ▾]       │
-│             cinematic options are marked and are not realistic   │
-└───────────────────────────────────────────────────────────────────┘
-```
-
-- The preview is the real disc include (phase, libration, earthshine, eclipse).
-- Jump buttons move the time draft to the next event computed by `Lunar` (±2 min against Horizons). A button is disabled with a reason when the event does not occur that day.
-
-**2. Home time choice.**
-- Add **"Moonrise, time passing"** (flowing ×20, §6).
-- "Night, full moon" shows a phase icon and "Full moon 99 %".
-- The Home brief names the moon state.
-
-**3. Sky & clouds → "View at night".** It becomes the moonlit night, with a moonless alternative. It is no longer the moonless TOD preset.
-
-**4. "Tonight".** A time-controls button (TOD/UI) that takes the system date, time and the configured place. It is resolved once and saved as an explicit date and time.
-
-**5. Settings → Display.** "Moon texture: Standard / High" appears only if a 4k texture ships (M-D6).
-
-All controls are navigable with keyboard and gamepad and translated in `app/i18n/es.po`. Non-physical choices carry their label in both languages.
-
-## 6. The spectacular default
-
-**Default moon: Real sky** (`moon = real`, `halo = auto`, `size = real`, `moonlight = real`). The moon changes with the chosen date and with time passing.
-
-**Showcase solver.** A new Conditions event `moon_view` searches forward from a reference date for the first moment that meets constraints:
-- illuminated fraction
-- sun elevation
-- moon elevation band
-- azimuth within the pilot's forward cone, taken from field data
-
-Presets therefore stay valid when the place changes, like today's sun-event presets. The search is deterministic and tested at the reference place.
-
-**Moonrise, time passing (new).**
-- The flow starts at golden hour on the first full-moon dusk with the moonrise in front of the pilot. At the reference place this is the **Harvest Moon, 2026-09-26**: the moon rises at azimuth 86° while the sun sets at 268°.
-- Four minutes of flight bring the sunset glow on the left and an orange, squashed moon lifting through the Earth-shadow band on the right. The moon turns silver as it climbs, moonlight takes over the field, and stars appear around it.
-
-**Night, full moon (retargeted, M-D3).**
-- The first full moon 18–30° high in the forward cone with the sun ≤ −18°. Survey candidates: 2026-10-25 21:00 (azimuth 92.5°, elevation 25°, 99.7 %) and 2026-12-23 19:40 CET (azimuth 74°, elevation 24°, 99.7 %, near the largest full moon of 2026).
-- The current date stays available through the CLI date arguments for evidence continuity.
-
-**Night, no moon.** Unchanged (new moon).
-
-**Event (FW-MOON-10/11).** Proposed: "Total lunar eclipse, 18 Oct 2032", 19:00 UT, the copper moon 17° up in the east in full darkness (45 min of totality inside the pilot's view). The first candidate, 31 Dec 2028, rises in totality but in civil twilight at 3.5°, and the moon barely shows ([FW-MOON-10 §3](../research/field-world/FW-MOON-10/README.md#3-at-the-reference-field-the-eclipse-event)); 2026–2033 has no other total eclipse in front of the pilot in darkness.
+`moon_view` searches up to 400 days for a ≥97%-lit Moon in the default field’s north-facing ±100° cone. Other runway orientations need a field-specific heading. At 40° N, 3.7° W, UTC+2, **Moonrise, time passing** starts at 19:30 local on 26 September 2026 (Sun +6°). At 20:20 the Moon is at azimuth 89°, elevation 5°. **Night, full moon** resolves at 22:00 on 27 September, azimuth 92°, elevation 19°, 98% lit. **Night, no moon** uses a new-moon date. For the former near-apogee view, specify 30 June 2026 at 01:15 local. [Preset solver](../../app/render/world/conditions.gd) · [Preset criteria and captures](../research/field-world/FW-MOON-11/README.md) · [Former preset](../research/field-world/FW-MOON-03b/README.md#verification)
 
 ## 7. Steps
 
-| ID | Work | Proof / status |
-| --- | --- | --- |
-| FW-MOON-00 | Audit, accuracy vs NASA SVS, pilot-view survey, sources and plan. | Delivered 2026-10-19: [evidence](../research/field-world/FW-MOON-00/README.md), [sources](../research/field-world/FW-MOON-00/sources.json). |
-| FW-MOON-01 | Render-path spike on pinned 4.7.2: radiance re-render on per-frame sky uniform changes with ambient COLOR; stepping at ×1/×20 in the pilot and close-up cameras; cloud-occlusion parity across the nine sky profiles; directional-light/shadow limits for a second moon light; cost. | Delivered 2026-10-19 ([evidence](../research/field-world/FW-MOON-01/README.md), DECISIONS row): candidate A. No radiance rebuild in field-world mode (engine source + cost amplifier); per-frame moon −1.9 ms paired (noise); zoomed pilot sees 8–21 px steps; a second shadowless light is free in draw calls. |
-| FW-MOON-02 | `Lunar` float64 state: size, orientation (IAU pole/W, χ, q, libration), airmass, extinction, KS91, earthshine, eclipse geometry, rise/transit/set. `tools/world/moon_fixtures.py` writes Horizons (Madrid, Buenos Aires, Tromsø) and SVS-2026 subset fixtures with queries and credit. | Delivered 2026-10-19: 1102/1102 checks ([evidence](../research/field-world/FW-MOON-02/README.md)); worst position 4.0′, rise/set 1.2 min, libration 0.09°, eclipse magnitude 0.031. Not yet wired to rendering. |
-| FW-MOON-03 | Correctness fixes, no new assets: per-pixel lit brightness from surface brightness, physical earthshine, disc out of the cubemap pass, distance-based size, horizon colour from the sky table's direct beam, shadow opacity by phase, planar shadow fade. (Night clouds already follow the moon: the sky shader's `sun_dir` is the active light.) | Delivered 2026-10-19 ([evidence](../research/field-world/FW-MOON-03/README.md)): lunar-Lambert disc normalised to KS91 (±1 %), physical earthshine, sky-table horizon colour, eye adaptation of the disc, moon shadows by phase (full 1.0, crescent 0.11); `test_world_moon_sky` 62/62. Cubemap-pass removal moved to FW-MOON-03b |
-| FW-MOON-03b | FW-MOON-01 outcome: the moon disc and the stars move every frame, interpolated between flow steps as a pure function of the simulation clock; per-frame writes only while the radiance is unused; the disc skips `AT_CUBEMAP_PASS`. | Delivered 2026-10-19 ([evidence](../research/field-world/FW-MOON-03b/README.md)): `test_world_moon_flow` 23/23; rendered 6° track: max per-frame motion 0.21 px (stepped: three 14.1 px jumps), identical at the steps. |
-| FW-MOON-04 | Texture intake: SVS 2k colour plus LOLA-derived normal map, provenance, credit, reproducible `--check`. | Delivered 2026-10-19 ([evidence](../research/field-world/FW-MOON-04/README.md)): SVS 2k colour + LOLA 1k normal map, provenance, reproducible `--check`, `test_world_moon_assets` 21/21 |
-| FW-MOON-05 | Textured, oriented, photometric disc with flattening and extinction colour; daytime moon at physical contrast. | Delivered 2026-10-19 ([evidence](../research/field-world/FW-MOON-05/README.md)): eight SVS overlays, orientation ±0.5°, albedo detail r 0.53–0.81, lit IoU 0.79–0.97; refraction squash 0.86 on the horizon; AgX-tuned display levels |
-| FW-MOON-06 | Moonlight: physical colour and extinction, continuous rise/set, sun↔moon hand-off without flip, cloud and eclipse dimming. | Light-energy curve test across moonrise; no frame-to-frame jump above a bound; twilight capture strip. Delivered 2026-10-19 for continuity and hand-off ([evidence](../research/field-world/FW-MOON-06/README.md), DECISIONS row): 06a continuous refraction (removes a 0.65° sun/moon drop and a 26 % twilight jump), 06b sun shadows fade with the setting disc and flow steps drive engine shadow opacity, 06c the sky keeps both lobes and weights cloud shading by source; `test_world_moon_light` 33/33, four mutations caught; rendered Moonrise evening: worst sky jump 11.2× → 2.8× its neighbours, renders identical to the bit with the sun up. Extinction and cloud dimming already applied (sky table, profile `sun_intensity`). 06d (2026-10-19) the slow sky terms follow per frame between steps in twilight and under a low light, so no frame jumps (zenith ≤ 0.15 % per frame where a step was 13.8 %). Moved: physical colour to FW-MOON-07 (it is the look mapping), eclipse dimming to FW-MOON-10. |
-| FW-MOON-07 | Night look Eye / Cinematic / Camera. | Captures of all three; test that lamp colours are unchanged; blinded comparison feeds M-D4. |
-| FW-MOON-08 | Aureole, thin-cloud transmission, corona, 22° halo by profile, star washout, moon glare, lake moon road check. | Gallery of nine profiles × moon; halo radius 21.8 ± 0.3° measured on capture; star count vs angle test; cost table. Partly delivered 2026-10-19 ([evidence](../research/field-world/FW-MOON-08/README.md)): 08a aureole (KS91 aerosol peak anchored to the moonlit zenith, scaled by aerosols, eye-adapted; rendered/predicted 1.01, nine-profile gallery; `test_world_moon_aureole` 23/23); 08b star washout analysed with KS91 + Crumey 2014: the peak lowers the limit ≤ 0.12 mag, so no per-star threshold (FW-24's calibration already carries the global drop). A derived knee (0.005^γ of the disc as shown) keeps close-up limbs clean. 08c moon glare (2026-10-19): SUN's CIE veil with the moon as source while the sun's disc is off (E from the drawn disc, E/B from the live sky, grey veil at the limb's share of the disc, display-space kappa; `halo` off removes glare and aureole); fixes the shared overlay's colour encoding and covers the source's own disc; a model 1° / 5° / 20° from the Night preset moon keeps 0.33 / 0.64 / 0.95 of its contrast (model 0.29 / 0.61 / 0.95); `test_world_moon_glare` 20/20, nine mutations caught. Open: thin cloud and corona, 22° halo, lake road. |
-| FW-MOON-09 | One moon on every route: TOD astronomical time, pause editor, "View at night", Natural Random, helicopter; `moon` block in the visual context (replaces `"not-modelled"` with TOD). | Route-matrix test; TOD tests updated with the owner. |
-| FW-MOON-10 | Eclipses: umbra/penumbra shading, Danjon colour, light/sky/star response. | Espenak contact times within the tolerance M-D9 sets; 2028-12-31 moonrise capture. Delivered 2026-10-19 ([evidence](../research/field-world/FW-MOON-10/README.md), DECISIONS row): penumbra by the solar disc's visible fraction, umbra from Ugolnikov et al. 2011's measured 677/503 nm curves, per pixel on the disc; the disc average dims the moonlight, its sky and aureole, and opens the eye; the aureole's knee follows the eclipsed disc. Contacts within 2.9 min of Espenak for total eclipses (shallow 2028-01-12: 8.9 min); 2022-05-16 totality V −1.67 vs measured −0.8 ± 0.3 (one eclipse's air); `test_world_moon_eclipse` 27/27, three mutations caught; captures of the 2028-12-31 phases, its moonrise and 2032-10-18. |
-| FW-MOON-11 | `moon_view` solver, Moonrise flowing preset, retargeted full-moon night, eclipse event. | Solver tests at the reference place; pilot-view captures show the moon; owner choice. Partly delivered 2026-10-19 ([evidence](../research/field-world/FW-MOON-11/README.md)): `moonrise` 2026-09-26 20:20 (az 89°, el 5°), Home "Moonrise, time passing" from golden hour at ×20, `night` retargeted to 2026-09-27 22:00 (az 92°, el 19°, 98 %); `test_world_moon_presets` 23/23. Open: eclipse event (FW-MOON-10 proposes 2032-10-18 19:00 UT; `moon_capture.gd` case `eclipse_field_2032`), owner choice (M-D3). |
-| FW-MOON-12 | `openrc-moon-config v1`, CLI/env, `[moon]` preferences, visual checkpoints. | Delivered 2026-10-19 ([evidence](../research/field-world/FW-MOON-12-13/README.md)): `moon_config.gd`, CLI/env, `[moon]` preferences, phase choice moves the date (±15 days), off/large/bright in SkyState; `test_world_moon_config` 53/53 (preference round trip added) |
-| FW-MOON-13 | Moon group in Conditions and pause dialogs, live preview, rise/set readout and jumps, Home label and brief, "Tonight", es.po. | Partly delivered 2026-10-19 ([evidence](../research/field-world/FW-MOON-12-13/README.md)): Moon, phase, size and moonlight choices with a live summary in Conditions → Time of day and pause → Sky and lighting, applied in place, saved, es.po; `test_ui_moon_controls` 13/13. Open: preview disc, rise/set jump buttons, Home label, "Tonight" |
-| FW-MOON-14 | Acceptance: target-GPU cost, FW-36 blinded readability across phases and looks, owner night review. | Cost table; review record; Gate FW-N input. |
+### Recorded checks
 
-**Order, in reviewable milestones:**
-1. **Right moon, everywhere:** 01 → 02 → 03 → 03b → 09.
-2. **Options in the menu:** 12 → 13, usable with the corrected disc.
-3. **Beautiful moon:** 04 → 05 → 06 → 11.
-4. **Atmosphere and events:** 07 → 08 → 10.
-5. **Acceptance:** 14.
+The 19 October 2026 records cover the cited fixtures and software-rendered views. GDU-05c separately checked the radiance path on hardware.
 
-Each step is one small change with its own proof. Run `app/test.sh`, the relevant captures and the golden-flight check after each one.
+| Step | Result and evidence |
+| --- | --- |
+| FW-MOON-00 / FW-MOON-02 | The initial hourly SVS 2026 audit found a maximum phase error of 0.17 percentage points and a position error of 1.6′ median / 6.7′ maximum. The float64 model passed 1,102/1,102. Worst differences were 4.0′ across 34 Horizons epochs (Madrid, Buenos Aires, Tromsø), 1.23 min across 17 rise/transit/set events, 0.090° SVS libration, and 0.031 magnitude / 3.75 min at greatest eclipse against Espenak. [Audit and sources](../research/field-world/FW-MOON-00/README.md) · [Fixture generator](../../tools/world/moon_fixtures.py) · [Reference comparison](../research/field-world/FW-MOON-02/README.md) |
+| FW-MOON-01 / FW-MOON-03b | A cubemap-only amplifier distinguished COLOR/disabled reflections from SKY ambient. The −1.9 ms paired result was within timing noise. At 6° FOV, three 14.1 px jumps became ≤0.21 px/frame with matching endpoints (23/23). GDU-05c reproduced the path on Windows/RTX 3090 at native 1080p, Godot 4.7.2 and 4.8-beta1. [Spike](../research/field-world/FW-MOON-01/README.md) · [Motion](../research/field-world/FW-MOON-03b/README.md) · [Hardware path check](../research/engine-upgrade/GDU-03/rendering/moon/README.md) |
+| FW-MOON-03 / FW-MOON-04 / FW-MOON-05 | Disc flux tracked KS91 within 1%. Shadow strength was 1.0 at full Moon, 0.11 at 19% illumination (62/62). Assets passed 21/21. Across eight SVS overlays rotation agreed within ±0.5°, detail correlation was 0.53–0.81 and lit-area overlap 0.79–0.97. Horizon height/width was 0.86. [Disc checks](../research/field-world/FW-MOON-03/README.md) · [Asset receipt](../research/field-world/FW-MOON-04/README.md) · [Overlays](../research/field-world/FW-MOON-05/README.md) |
+| FW-MOON-06 (06a–d) | Continuous refraction removed a 0.65° drop. With shadow handover and two sky lobes, the worst sky jump fell from 11.2× to 2.8× its neighbors (33/33 checks, four mutations caught). Disabling interpolation gave a 13.8% zenith jump in the control. In rendered nautical twilight, the largest west-sky frame change fell from 5.05% to 0.07%. [Twilight series](../research/field-world/FW-MOON-06/README.md) |
+| FW-MOON-08a–c / SUN-07 | The nine-profile gallery accompanies a measured/predicted aureole brightening ratio of 1.01 (23/23). At 1°/5°/20° from the Night Moon a rendered Stik retained 0.33/0.64/0.95 contrast against predicted 0.29/0.61/0.95 (20/20, nine mutations caught). [Aureole, stars and glare](../research/field-world/FW-MOON-08/README.md) |
+| FW-MOON-10 | Totality durations agreed with Espenak within 2.9 min. The shallow 12 January 2028 partial phase was 8.9 min short. At 16 May 2022 mid-totality, modeled V magnitude was −1.67 against observed −0.8 ± 0.3 (27/27, three mutations caught). [Contacts and brightness](../research/field-world/FW-MOON-10/README.md) |
+| FW-MOON-11 / FW-MOON-12 / FW-MOON-13 | Presets passed 23/23, configuration/preferences 53/53, implemented controls 13/13. [Preset evidence](../research/field-world/FW-MOON-11/README.md) · [Preference and UI evidence](../research/field-world/FW-MOON-12-13/README.md) |
 
-## 8. Validation sources
+Primary references include NASA SVS 5587, JPL Horizons DE441, Espenak, KS91, Pallé/Montañés-Rodríguez on earthshine, and Kyba on measured illuminance. GPL materials are research references only. [Sources, licenses and hashes](../research/field-world/FW-MOON-00/sources.json)
 
-- **NASA SVS 5587, "Moon Phase and Libration, 2026".** Hourly phase, diameter, distance, sub-Earth and subsolar points and axis angle for all of 2026. North-up frames for overlays.
-- **JPL Horizons API (DE441).** Topocentric az/el, rise/transit/set, observer sub-longitude/latitude, north-pole position angle.
-- **Espenak.** Eclipse contacts and phase catalogue.
-- **KS91** for flux and sky brightness; Palle 2016 and Montañés-Rodríguez 2007 for earthshine; Kyba 2017 for measured lux.
+### Open work and owner decisions
 
-Software checks prove consistency with these sources. They do not close pilot readability or target-GPU acceptance.
-
-## 9. Owner decisions
-
-| ID | Question | Default if unanswered |
-| --- | --- | --- |
-| M-D1 | Ownership and prefix: FW-MOON under Field world; the parked TOD-10 moon reservation points here. | Yes. |
-| M-D2 | Render path. | **Resolved by FW-MOON-01:** sky-shader disc (candidate A), moved every frame. |
-| M-D3 | Night presets: add "Moonrise, time passing"; retarget "Night, full moon" to an in-view date (re-records FW-23/FW-84 night captures, visual only). | Add Moonrise; retarget with captures. |
-| M-D4 | Default night look. | Eye if the FW-MOON-07 blinded comparison does not reject it; otherwise Cinematic (today's look). |
-| M-D5 | Offer non-physical options (large disc, bright moonlight), off by default and labelled. | Yes. |
-| M-D6 | Texture resolution. | SVS 2k colour and 1k normal map; 4k only when a telescope-class camera needs it. |
-| M-D7 | Astronomical TOD time renders night through the FW world renderer (one calibrated night), keeping TOD clock and checkpoint contracts, instead of adding a moon to the TOD curves. | Route through FW. |
-| M-D8 | "Tonight" live sky from the system clock, resolved once and recorded. | Yes. |
-| M-D9 | Upgrade to the Meeus ch. 47 moon for eclipses. | **Resolved by FW-MOON-02:** not needed (Schlyter: eclipse magnitude ±0.031, greatest eclipse ±3.75 min against Espenak). |
-
-## 10. Risks and non-goals
-
-**Risks:**
-- Radiance churn or stepping (FW-MOON-01).
-- Compatibility limits on two directional lights.
-- 8-bit banding in halos (keep `use_debanding`).
-- ACES, the day tonemapper, renders linear values below ~0.002 black. Night uses AgX, but earthshine at twilight needs a check.
-- Texture LOD on a tiny disc.
-- TOD/FW dual-path complexity (M-D7).
-- llvmpipe is not a performance reference.
-
-**Non-goals:**
-- Enlarging the real disc near the horizon (the moon illusion is perceptual).
-- Tides or any effect on flight physics.
-- Planets.
-- A volumetric atmosphere.
-- A full-screen scotopic blur.
+| Step and owner | What closes it |
+| --- | --- |
+| FW-MOON-07 · Field World / owner (M-D4) | Implement Eye (Krawczyk dark adaptation applied to moonlit quantities on the CPU), Cinematic (current cool tint) and Camera (warm moonlight, blue sky). Capture all three and verify lamp, campfire and navigation-light colours. Prefer Eye if accepted in a blinded comparison, otherwise Cinematic. |
+| FW-MOON-08 · Field World / Landscape | Add thin-cloud transmission exp(−τ), a droplet-size diffraction corona, and a cirrostratus-only ice halo with a red inner edge. Measure halo radius against 21.8° ± 0.3°. Compare nine sky profiles, check twilight earthshine and banding, and inspect the low-angle lake reflection using existing water parameters. Storm-bank directional lighting belongs to FW-84. |
+| FW-MOON-09 / FW-MOON-12 · TOD / Field World (M-D7) | Route astronomical nights through Field World under the proposed M-D7 design. Preserve TOD’s clock and checkpoint validation. Test Home, astronomical time, pause, **View at night** with a moonless option, Natural Random and helicopter. Record and restore the resolved Moon/date and edits in visual checkpoints. |
+| FW-MOON-11 · Field World / owner (M-D3) | Review the in-view presets with new FW-23/FW-84 night comparisons. Decide whether to expose the 18 October 2032, 19:00 UT capture case as a player preset. The Moon is 17° high with 45 minutes of totality in view. The 31 December 2028 Moon rises in civil twilight. [Field survey and capture](../research/field-world/FW-MOON-10/README.md#3-at-the-reference-field-the-eclipse-event) |
+| FW-MOON-13 · UI / TOD (M-D8) | Share the disc shader with the preview. Add Moonrise / Moon high / Moonset jumps (±2 min target against Horizons), disabling absent events with a reason. Add halo/night-look controls and actual phase/illumination to Home’s label and brief. **Tonight** should resolve the system clock once at the configured place and store explicit date/time. Check English/Spanish and keyboard/gamepad navigation. |
+| FW-MOON-14 · Visual Quality / pilot / owner | Measure the Moon’s incremental cost on the target GPU against a ≤0.15 ms p95 target at 1920×1080 within the shared +0.5 ms visual budget. Check higher resolutions next, 720p last. On Apple Silicon Retina target native display pixels and record output, drawable and internal 3D/MetalFX pixels separately. Run FW-36 blinded flights at dusk, moonlight and dark night across phases/looks with kit on/off. Record aircraft readability and the owner’s night-display assessment for Gate FW-N. [Field World acceptance](../FIELD-WORLD-PLAN.md#acceptance-and-research) · [Apple display acceptance](apple-silicon-performance.md#display-graphics-and-physics-routes) |

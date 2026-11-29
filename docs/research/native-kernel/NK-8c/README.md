@@ -94,8 +94,12 @@ state and aux) and the render-axes turn.
 
 ## Scope
 
-- Windows x86_64 only. The local Linux installation was already stale before this batch (eight mirrored sources had
-  changed since its build), so it was not requalified here. CI builds and gates Linux and Windows from source.
+- Windows x86_64 and Linux x86_64. The local Linux installation had gone stale before this batch: eight mirrored
+  sources had changed since its build. It was rebuilt on 29 November from the same bytes in WSL Ubuntu (g++ 13.3.0,
+  pinned Linux editor), and all nineteen installer gates pass with Windows’ comparison counts; the mutant fails
+  (112,466 of 140,771 identical). Binary: `5ff42505c11d3296b96d378f03c8a4be2c06ad3fca74d60dad703bf4a497c531`. The pool’s Linux hosts ran the installed library natively:
+  `test_native_endpoint_wash` 13 checks, `test_native_endpoint_torques` 21 and `test_native_stage` 104, 0 failed.
+  These are Linux build/parity results; the timing table above remains Windows evidence.
 - macOS: the Apple Clang source route builds the same kernel for flights in the screened stock domain. The M1
   parity run for this batch remains open. An absent method or refused published endpoint keeps the reference.
   The ordinary universal Mac export keeps reference flight physics;
