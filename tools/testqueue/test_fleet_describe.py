@@ -17,8 +17,8 @@ from tools.testqueue.pool import Pool, runtime_digest, runtime_files
 
 
 def committed_git(argv, **kwargs):
-    """Fake Git that knows every blob, so the deploy guard passes."""
-    if "hash-object" in argv:
+    """Fake Git whose main holds exactly these bytes, so the deploy guard passes."""
+    if "hash-object" in argv or "rev-parse" in argv:
         return subprocess.CompletedProcess(argv, 0, stdout=b"2" * 40 + b"\n")
     return subprocess.CompletedProcess(argv, 0)
 
@@ -88,9 +88,21 @@ class PoolViewTests(unittest.TestCase):
         def git(argv, **kwargs):
             if "hash-object" in argv:
                 return subprocess.CompletedProcess(argv, 0, stdout=b"1" * 40 + b"\n")
-            return subprocess.CompletedProcess(argv, 1)  # cat-file: not in the repository
+            return subprocess.CompletedProcess(argv, 1)  # not on main
         with mock.patch("tools.testqueue.pool.subprocess.run", side_effect=git), \
-                self.assertRaisesRegex(ValueError, "not committed"):
+                self.assertRaisesRegex(ValueError, "differs from main"):
+            self.pool.deploy_runtime("mac", execute=True)
+
+        def stored_but_not_on_main(argv, **kwargs):
+            # Review 28 Nov: `git add` into a temporary index stores the blob, and the
+            # old guard (`cat-file -e`) then deployed uncommitted bytes.
+            if "hash-object" in argv:
+                return subprocess.CompletedProcess(argv, 0, stdout=b"1" * 40 + b"\n")
+            if "rev-parse" in argv:
+                return subprocess.CompletedProcess(argv, 0, stdout=b"2" * 40 + b"\n")
+            return subprocess.CompletedProcess(argv, 0)  # cat-file -e would succeed
+        with mock.patch("tools.testqueue.pool.subprocess.run", side_effect=stored_but_not_on_main), \
+                self.assertRaisesRegex(ValueError, "differs from main"):
             self.pool.deploy_runtime("mac", execute=True)
         busy = self.probe_reply("0" * 64)
         busy["admission"]["busy"] = True

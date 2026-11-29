@@ -19,7 +19,7 @@ import threading
 import time
 import uuid
 
-from .common import LIMIT, VERSION, Singleton, HostSingleton, write_json
+from .common import LIMIT, VERSION, Singleton, HostSingleton, attempt_dir, bulk_root, write_json
 from .presets import scheduling, validate
 from .store import StaleTransition, Store
 
@@ -143,6 +143,32 @@ def desktop_ready() -> bool:
 
 
 class Worker:
+    def _bulk_root(self) -> Path:
+        """Attempt workspaces and snapshots on the configured bulk volume (TQ-07-D4).
+
+        Read once at startup. A bulk root on a network drive, inside a checkout or
+        that cannot be created falls back to the state root, so the authority
+        still starts; ``storage_capacity`` reports which volume admission measures.
+        """
+        bulk = bulk_root(self.root)
+        if bulk == self.root:
+            return self.root
+        try:
+            bulk = bulk.resolve()
+            if bulk == self.repo or self.repo in bulk.parents:
+                return self.root
+            if os.name == "nt":
+                import ctypes
+                kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+                kernel.GetDriveTypeW.argtypes = [ctypes.c_wchar_p]
+                kernel.GetDriveTypeW.restype = ctypes.c_uint
+                if bulk.drive.startswith("\\\\") or kernel.GetDriveTypeW(bulk.anchor) == 4:
+                    return self.root
+            (bulk / "attempts").mkdir(parents=True, exist_ok=True)
+        except OSError:
+            return self.root
+        return bulk
+
     def __init__(self, root: Path, repo: Path, engine: Path, *, slots: int = 1, capture_slots: int = 1, fixture=False):
         if type(slots) is not int or not 1 <= slots <= 8 or type(capture_slots) is not int or not 1 <= capture_slots <= 4:
             raise ValueError("headless slots must be in 1..8 and capture slots in 1..4")
@@ -157,6 +183,7 @@ class Worker:
         if self.root == self.repo or self.repo in self.root.parents:
             raise ValueError("worker state must be outside developer checkouts")
         self.root.mkdir(parents=True, exist_ok=True)
+        self.bulk = self._bulk_root()
         self.singleton = Singleton(self.root / "worker.lock")
         from .processes import host_identity
         self.host_guard = None if fixture else HostSingleton(host_identity()["host"])
@@ -343,17 +370,17 @@ class Worker:
         thread.join(_CAPACITY_SECONDS)
         if "value" in box:
             return box["value"]
-        return {"available": False, "path": str(self.root / "attempts"), "free_bytes": None,
+        return {"available": False, "path": str(self.bulk / "attempts"), "free_bytes": None,
                 "total_bytes": None, "observed_at": time.time(),
                 "error": f"filesystem capacity observation still pending after {_CAPACITY_SECONDS:g} s",
                 "scope": "attempt filesystem volume; not reserved capacity"}
 
     def _observe_storage_capacity(self):
         """Observe the materialization volume; unknown is never empty/free."""
-        path = self.root / "attempts"
+        path = self.bulk / "attempts"
         try:
             if not path.exists():
-                path = self.root
+                path = self.bulk
             usage = shutil.disk_usage(path)
             if (any(type(value) is not int or value < 0 for value in (usage.total, usage.used, usage.free))
                     or usage.free > usage.total):
@@ -692,7 +719,7 @@ class Worker:
             return False
         from .processes import host_identity
         from .snapshots import _check_no_links
-        directory = self.root / "attempts" / attempt["id"]
+        directory = attempt_dir(self.root, attempt["id"], self.bulk)
         try:
             if data.get("process") != host_identity():
                 return False
@@ -1057,9 +1084,30 @@ class Worker:
         finally:
             self._closing.discard(attempt)
 
+    @staticmethod
+    def _snapshot_knows_bulk(payload) -> bool:
+        """Whether the attempt's own copy of the queue tools finds a bulk-root attempt (TQ-07-D4).
+
+        Shell presets write their completion receipt with the snapshot's
+        ``tools/testqueue/entry.py``. One from before D4 writes it under the state
+        root, so its attempt must stay there or the receipt would be missing.
+        """
+        try:
+            entry = (Path(payload["snapshot"]) / "source/tools/testqueue/entry.py").read_bytes()
+        except (OSError, KeyError, TypeError):
+            return False
+        return b"OPENRC_TESTQUEUE_ATTEMPT_DIR" in entry
+
     def execute(self, job: str, attempt: str):
         from .processes import OwnedProcess, ProcessNotStartedError, host_identity
-        directory = self.root / "attempts" / attempt
+        directory = attempt_dir(self.root, attempt, self.bulk)
+        try:
+            with self.lock:
+                queued = self.store.get(job)["payload"]
+        except Exception:  # the attempt's own handling below reports a store failure
+            queued = None
+        if self.bulk != self.root and not self._snapshot_knows_bulk(queued):
+            directory = attempt_dir(self.root, attempt, self.root)
         process = None
         start_attempted = False
         start_completed = False
@@ -1136,6 +1184,7 @@ class Worker:
                    if not key.startswith(("OPENRC_DEBUG_", "OPENRC_TESTQUEUE_")) and key != "OPENRC_IMPORT_TIMEOUT"}
             env.update(payload["environment"])
             env.update(OPENRC_TESTQUEUE_CONTEXT=context, OPENRC_TESTQUEUE_ROOT=str(self.root),
+                       OPENRC_TESTQUEUE_ATTEMPT_DIR=str(directory),
                        OPENRC_GODOT=str(self.engine), APPDATA=str(profile), XDG_DATA_HOME=str(profile),
                        XDG_CONFIG_HOME=str(profile / "config"), XDG_CACHE_HOME=str(profile / "cache"),
                        TEMP=str(temporary), TMP=str(temporary), TMPDIR=str(temporary),
@@ -1338,7 +1387,7 @@ class Worker:
             status = self.store.get(job)
             if status["state"] != "RUNNING" or not status.get("session"):
                 raise ValueError("owning session is not running")
-            session = json.loads((self.root / "attempts" / status["attempt"] / "ready.json").read_text())
+            session = json.loads((attempt_dir(self.root, status["attempt"], self.bulk) / "ready.json").read_text())
             if request.get("port") not in (None, session["port"]):
                 raise ValueError("session handle does not own this port")
         timeout = min(float(request.get("bridge_timeout", 30)), 600)

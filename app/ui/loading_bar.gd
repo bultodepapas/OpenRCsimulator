@@ -26,7 +26,11 @@ var reduced_motion := false:
 			shown = value
 		queue_redraw()
 ## False stops the sweep (for example after completion or while cancelling).
-var active := true
+var active := true:
+	set(enabled):
+		if active != enabled:
+			active = enabled
+			queue_redraw()
 var accent := FILL_END
 var _clock := 0.0
 
@@ -37,7 +41,7 @@ func _init() -> void:
 
 
 func _process(delta: float) -> void:
-	if reduced_motion or not is_visible_in_tree():
+	if reduced_motion or not is_visible_in_tree() or (not active and shown == value):
 		return
 	delta = minf(delta, 0.1) # A blocked frame must not jump the sweep or easing.
 	_clock += delta
@@ -68,7 +72,7 @@ func _draw() -> void:
 		if right > left:
 			draw_polygon(PackedVector2Array([Vector2(left, fill.position.y), Vector2(right, fill.position.y),
 				Vector2(right, fill.end.y), Vector2(left, fill.end.y)]), PackedColorArray([start, accent, accent, start]))
-		if not reduced_motion:
+		if not reduced_motion and active:
 			# Soft head glow: the leading edge reads as the place where work is happening.
 			var pulse := 0.55 + 0.45 * sin(_clock * 4.2)
 			var head := Vector2(fill.end.x, bar.get_center().y)
@@ -77,24 +81,32 @@ func _draw() -> void:
 				draw_circle(head, extent, Color(accent, (0.10 - ring * 0.022) * pulse))
 			draw_circle(head, bar.size.y * 0.62, Color(SHEEN, 0.85))
 	if not reduced_motion and active:
-		# One sweep every ~1.8 s across the whole track: activity, independent of the value.
-		var travel := fmod(_clock / 1.8, 1.0)
-		var band := maxf(bar.size.x * 0.16, bar.size.y * 6.0)
-		var center := lerpf(-band, bar.size.x + band, travel)
-		var lit := 0.30 if center > width else 0.55
-		var left := clampf(center - band, 0.0, bar.size.x)
-		var mid := clampf(center, 0.0, bar.size.x)
-		var right := clampf(center + band, 0.0, bar.size.x)
-		var top := bar.position.y + bar.size.y * 0.18
-		var bottom := bar.end.y - bar.size.y * 0.18
-		var clear := Color(SHEEN, 0.0)
-		var bright := Color(SHEEN, lit)
+		_draw_sweep(bar.size)
+
+
+func _draw_sweep(track: Vector2) -> void:
+	# Wrap the band itself so there is always a visible cue, even before the first milestone.
+	var center := fposmod(_clock / 1.8, 1.0) * track.x
+	var band := minf(maxf(track.x * 0.16, track.y * 6.0), track.x * 0.5)
+	var top := track.y * 0.18
+	var bottom := track.y * 0.82
+	for offset: int in range(-1, 2):
+		var peak: float = center + offset * track.x
+		var left := maxf(peak - band, 0.0)
+		var mid := clampf(peak, 0.0, track.x)
+		var right := minf(peak + band, track.x)
 		if mid > left:
-			draw_polygon(PackedVector2Array([Vector2(left, top), Vector2(mid, top), Vector2(mid, bottom), Vector2(left, bottom)]),
-				PackedColorArray([clear, bright, bright, clear]))
+			_draw_sweep_span(left, mid, peak, band, top, bottom)
 		if right > mid:
-			draw_polygon(PackedVector2Array([Vector2(mid, top), Vector2(right, top), Vector2(right, bottom), Vector2(mid, bottom)]),
-				PackedColorArray([bright, clear, clear, bright]))
+			_draw_sweep_span(mid, right, peak, band, top, bottom)
+
+
+func _draw_sweep_span(left: float, right: float, peak: float, band: float, top: float, bottom: float) -> void:
+	# Evaluate the gradient at the clipped edges so the wrap never introduces a flash.
+	var start := Color(SHEEN, 0.38 * clampf(1.0 - absf(left - peak) / band, 0.0, 1.0))
+	var finish := Color(SHEEN, 0.38 * clampf(1.0 - absf(right - peak) / band, 0.0, 1.0))
+	draw_polygon(PackedVector2Array([Vector2(left, top), Vector2(right, top), Vector2(right, bottom), Vector2(left, bottom)]),
+		PackedColorArray([start, finish, finish, start]))
 
 
 func _capsule(rect: Rect2, color: Color, radius: float) -> void:

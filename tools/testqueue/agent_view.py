@@ -179,7 +179,11 @@ def fleet(pool, *, refresh: bool = False, queue_root: Path | None = None) -> dic
               "probe_seconds": data.get("probe_seconds"),
               "hosts": hosts}
     from tools.testqueue.common import state_root
-    result["godot_processes"] = godot_processes((queue_root or state_root(), pool.root, "OpenRC-testpool"))
+    from tools.testqueue.common import bulk_root
+    local = queue_root or state_root()
+    # Attempts and snapshots may live on the bulk volume (TQ-07-D4).
+    roots = (local, bulk_root(local), pool.root, getattr(pool, "bulk", pool.root), "OpenRC-testpool")
+    result["godot_processes"] = godot_processes(tuple(dict.fromkeys(roots)))
     free = [host["id"] for host in hosts if host.get("online") and not host.get("busy")]
     hints = []
     if not free:
