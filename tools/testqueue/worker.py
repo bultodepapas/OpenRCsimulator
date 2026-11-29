@@ -19,7 +19,7 @@ import threading
 import time
 import uuid
 
-from .common import LIMIT, VERSION, Singleton, HostSingleton, write_json
+from .common import LIMIT, VERSION, Singleton, HostSingleton, attempt_dir, bulk_root, write_json
 from .presets import scheduling, validate
 from .store import StaleTransition, Store
 
@@ -40,6 +40,9 @@ _PROCESS_LOCK_SECONDS = 0.2
 _HOSTS_LOCK_SECONDS = 1.0
 _CAPACITY_SECONDS = 1.0
 _RPC_LOCK_SECONDS = 25.0
+# The checked adapter's own project import is bounded at 600 s (adapter.py),
+# separately from the test's timeout; the hard deadline allows for both.
+CHECKED_IMPORT_ALLOWANCE_SECONDS = 660
 
 
 def _exists(path):
@@ -140,6 +143,32 @@ def desktop_ready() -> bool:
 
 
 class Worker:
+    def _bulk_root(self) -> Path:
+        """Attempt workspaces and snapshots on the configured bulk volume (TQ-07-D4).
+
+        Read once at startup. A bulk root on a network drive, inside a checkout or
+        that cannot be created falls back to the state root, so the authority
+        still starts; ``storage_capacity`` reports which volume admission measures.
+        """
+        bulk = bulk_root(self.root)
+        if bulk == self.root:
+            return self.root
+        try:
+            bulk = bulk.resolve()
+            if bulk == self.repo or self.repo in bulk.parents:
+                return self.root
+            if os.name == "nt":
+                import ctypes
+                kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+                kernel.GetDriveTypeW.argtypes = [ctypes.c_wchar_p]
+                kernel.GetDriveTypeW.restype = ctypes.c_uint
+                if bulk.drive.startswith("\\\\") or kernel.GetDriveTypeW(bulk.anchor) == 4:
+                    return self.root
+            (bulk / "attempts").mkdir(parents=True, exist_ok=True)
+        except OSError:
+            return self.root
+        return bulk
+
     def __init__(self, root: Path, repo: Path, engine: Path, *, slots: int = 1, capture_slots: int = 1, fixture=False):
         if type(slots) is not int or not 1 <= slots <= 8 or type(capture_slots) is not int or not 1 <= capture_slots <= 4:
             raise ValueError("headless slots must be in 1..8 and capture slots in 1..4")
@@ -154,6 +183,7 @@ class Worker:
         if self.root == self.repo or self.repo in self.root.parents:
             raise ValueError("worker state must be outside developer checkouts")
         self.root.mkdir(parents=True, exist_ok=True)
+        self.bulk = self._bulk_root()
         self.singleton = Singleton(self.root / "worker.lock")
         from .processes import host_identity
         self.host_guard = None if fixture else HostSingleton(host_identity()["host"])
@@ -234,18 +264,59 @@ class Worker:
                 self._occupancy_cache = (now, error)
         if isinstance(self._occupancy_cache[1], BaseException):
             raise RuntimeError(f"occupancy probe failed: {self._occupancy_cache[1]}")
-        managed = set()
         # Callers hold ``lock``; never let them wait out another attempt's
         # teardown. Busy ownership is unknown occupancy, which fails closed.
         if not self._process_lock.acquire(timeout=_PROCESS_LOCK_SECONDS):
             raise _OwnershipBusy("managed process ownership is busy (teardown in progress)")
         try:
-            for process in self.active.values():
-                if process is not None:
-                    managed.update(process.pids())
+            managed = self._managed_pids_locked(now)
         finally:
             self._process_lock.release()
         return self._occupancy_cache[1] - managed
+
+    def _hard_budget(self, payload):
+        """Seconds from process creation to the enforced stop (TQ-07-A8).
+
+        The job's ``timeout`` bounds its check. A checked attempt may first
+        import the project, which the adapter bounds separately, so the hard
+        stop allows for both. Fixture workers run no real import.
+        """
+        allowance = 0 if self.fixture else CHECKED_IMPORT_ALLOWANCE_SECONDS
+        return payload["options"]["timeout"] + (allowance if payload["preset"] == "checked" else 0)
+
+    # The occupancy listing is cached for up to 1 s; IDs of a finished attempt
+    # stay "ours" a little longer than that (TQ-07-A7).
+    RELEASED_PID_SECONDS = 2.5
+
+    def _managed_pids_locked(self, now):
+        """Owned process IDs, current and recent. The caller holds ``_process_lock``."""
+        managed = set()
+        for process in self.active.values():
+            if process is not None:
+                known = getattr(process, "known_pids", None)
+                managed.update(known() if callable(known) else process.pids())
+        recent = getattr(self, "_released_pids", {})
+        for pid, expiry in list(recent.items()):
+            if expiry <= now:
+                del recent[pid]
+            else:
+                managed.add(pid)
+        return managed
+
+    def _remember_released(self, process):
+        """Keep a finished attempt's IDs managed while a cached listing may still show them.
+        The caller holds ``_process_lock``."""
+        if process is None:
+            return
+        try:
+            known = getattr(process, "known_pids", None)
+            pids = known() if callable(known) else process.pids()
+        except Exception:  # observation only: a closed process reports nothing new
+            return
+        expiry = time.monotonic() + self.RELEASED_PID_SECONDS
+        recent = self.__dict__.setdefault("_released_pids", {})
+        for pid in pids:
+            recent[pid] = expiry
 
     def _engine_identity(self):
         if not self.engine.is_file():
@@ -299,17 +370,17 @@ class Worker:
         thread.join(_CAPACITY_SECONDS)
         if "value" in box:
             return box["value"]
-        return {"available": False, "path": str(self.root / "attempts"), "free_bytes": None,
+        return {"available": False, "path": str(self.bulk / "attempts"), "free_bytes": None,
                 "total_bytes": None, "observed_at": time.time(),
                 "error": f"filesystem capacity observation still pending after {_CAPACITY_SECONDS:g} s",
                 "scope": "attempt filesystem volume; not reserved capacity"}
 
     def _observe_storage_capacity(self):
         """Observe the materialization volume; unknown is never empty/free."""
-        path = self.root / "attempts"
+        path = self.bulk / "attempts"
         try:
             if not path.exists():
-                path = self.root
+                path = self.bulk
             usage = shutil.disk_usage(path)
             if (any(type(value) is not int or value < 0 for value in (usage.total, usage.used, usage.free))
                     or usage.free > usage.total):
@@ -432,6 +503,7 @@ class Worker:
             scheduler = self._scheduler_health()
             inventory_error = None
             queued = None
+            quarantined = None
             if not locked:
                 # Do not wait behind a hung journal or scheduler pass. Unknown
                 # inventory is never presented as an empty claim set.
@@ -442,6 +514,8 @@ class Worker:
                     claims = [dict(row) for row in self.store.db.execute("SELECT * FROM claims")]
                     # Queued work holds no claim yet; placement must still see it.
                     queued = self.store.db.execute("SELECT COUNT(*) FROM jobs WHERE state='QUEUED'").fetchone()[0]
+                    # A durable UNKNOWN stops every admission; say so instead of READY (TQ-07-A10).
+                    quarantined = self.quarantined_attempts()
                 except Exception as error:
                     claims, inventory_error = None, str(error)
                     with self._scheduler_lock:
@@ -453,14 +527,14 @@ class Worker:
             with self._journal_lock:
                 pending_journals = len(self._pending_journal)
                 journal_errors = dict(self._journal_errors)
-            condition = ("DRAINING" if self.draining else "READY"
+            condition = ("DRAINING" if self.draining else "QUARANTINED" if quarantined else "READY"
                          if scheduler["state"] == "READY" and inventory_error is None
                          and not self._unresolved_attempts and not pending_journals else "DEGRADED")
             reservation = self.reservation
             return {"id": self.host_id, "platform": platform.system().lower(), "architecture": platform.machine(),
                     "engine": self.engine_identity, "worker_version": VERSION, "observed_at": time.time(),
                     "condition": condition, "scheduler": scheduler, "inventory_error": inventory_error,
-                    "storage": storage,
+                    "storage": storage, "quarantined_attempts": quarantined,
                     "pending_quarantines": len(self._unresolved_attempts),
                     "pending_journals": pending_journals, "journal_errors": journal_errors,
                     "reservation": ({key: value for key, value in reservation.items() if key != "secret"} if reservation else None),
@@ -579,6 +653,54 @@ class Worker:
         self.store.update(job, status["attempts"][-1]["id"], "FINISHED", data)
         return self.store.get(job)
 
+    def recover_after_restart(self):
+        """Settle UNKNOWN attempts that already carry an accepted proof (TQ-07-A10).
+
+        Runs before the scheduler and the RPC server start, while this process
+        holds the authority singleton, so no attempt of the previous worker can
+        still be preparing or launching. Two proofs only:
+
+        * the machine rebooted since the recorded process identity, or
+        * the attempt never durably recorded its launch fence (RUNNING), which
+          the worker writes in one transaction before any OS process creation.
+
+        A worker restart used to quarantine the whole host until a person
+        reconciled or rebooted it. Everything else stays quarantined, including
+        an attempt whose Job Object and gate are merely absent (decision D9).
+        """
+        from .processes import confirm_stopped
+        settled = []
+        with self.lock:
+            rows = list(self.store.db.execute("SELECT id, job, data FROM attempts WHERE state='UNKNOWN'"))
+            for row in rows:
+                attempt, job = row["id"], row["job"]
+                try:
+                    data = json.loads(row["data"])
+                except ValueError:
+                    continue
+                if not isinstance(data, dict):
+                    continue
+                identity = data.get("process") if isinstance(data.get("process"), dict) else None
+                if identity is not None and identity.get("pid") and confirm_stopped(identity):
+                    proof = "the host rebooted since the recorded process identity"
+                elif data.get("launch") is None and not self.store.reached_launch_fence(job, attempt):
+                    proof = "the launch fence (RUNNING) was never written, so no process was created"
+                else:
+                    continue
+                update = {**data, "cleanup": "CONFIRMED", "outcome": "INFRA_FAILED", "evidence": "INCOMPLETE",
+                          "finished": time.time(), "reconciled": True, "reconciliation": proof,
+                          "reason_code": "WORKER_RESTART",
+                          "error": "the queue worker restarted before this attempt finished; " + proof}
+                if "launch fence" in proof:
+                    update.update(launch="NOT_CREATED", nonlaunch="CONFIRMED")
+                self.store.update(job, attempt, "FINISHED", update)
+                settled.append({"job": job, "attempt": attempt, "proof": proof})
+        return settled
+
+    def quarantined_attempts(self):
+        """Durable UNKNOWN attempts; any one of them stops all admission. Caller holds ``lock``."""
+        return [row["id"] for row in self.store.db.execute("SELECT id FROM attempts WHERE state='UNKNOWN' LIMIT 20")]
+
     def _restarted_before_launch(self, status: dict) -> bool:
         """Recover only a Windows preparation interrupted before the launch fence."""
         if (platform.system() != "Windows" or not self.draining or status["reason"] != "SUPERVISOR_RESTART: reconcile required"
@@ -597,7 +719,7 @@ class Worker:
             return False
         from .processes import host_identity
         from .snapshots import _check_no_links
-        directory = self.root / "attempts" / attempt["id"]
+        directory = attempt_dir(self.root, attempt["id"], self.bulk)
         try:
             if data.get("process") != host_identity():
                 return False
@@ -727,8 +849,38 @@ class Worker:
         finally:
             self.lock.release()
 
+    @staticmethod
+    def _source_reclaimable(preset, data) -> bool:
+        """Whether a finished attempt's writable source copy can go at once (TQ-07-R1.4).
+
+        Only a terminal record with confirmed cleanup qualifies. A passed checked
+        attempt with complete evidence and a canceled one have nothing left to
+        inspect in ``source``; an interactive session keeps its profile and logs
+        outside it. A failed checked attempt keeps its copy for diagnosis until
+        retention's age floor. On 28 November eleven canceled sessions held 35 GB.
+        """
+        if data.get("cleanup") != "CONFIRMED" or data.get("outcome") in (None, "UNKNOWN"):
+            return False
+        if preset == "debug-session":
+            return True
+        if preset == "checked":
+            return data["outcome"] == "CANCELED" or (data["outcome"] == "PASSED" and data.get("evidence") == "COMPLETE")
+        return False
+
+    def _reclaim_finished_source(self, preset, attempt, data, directory):
+        """Drop the source copy only once the terminal record is durable (review finding).
+
+        ``_finalize`` can leave the record pending in the journal or turn it into
+        ``UNKNOWN`` for a fenced attempt; then the copy stays for recovery.
+        """
+        with self._journal_lock:
+            pending = attempt in self._pending_journal
+        if pending or attempt in self._unresolved_attempts or not self._source_reclaimable(preset, data):
+            return
+        self._reclaim_passed_source(directory)
+
     def _reclaim_passed_source(self, directory):
-        """Drop a passed checked attempt's writable source copy (about 3 GB).
+        """Drop a finished attempt's writable source copy (about 3 GB).
 
         Evidence (verdict, checks, logs, manifest) lives outside ``source`` and
         is already hashed into the record. Failure only leaves the copy for
@@ -942,6 +1094,9 @@ class Worker:
         self._closing.add(attempt)
         try:
             with self._process_lock:
+                # A cached occupancy listing may still show these IDs after the
+                # handles close; keep them ours briefly (TQ-07-A7).
+                self._remember_released(process)
                 try:
                     process.close()
                 except BaseException as error:
@@ -959,9 +1114,48 @@ class Worker:
         finally:
             self._closing.discard(attempt)
 
+    @staticmethod
+    def _snapshot_knows_bulk(payload) -> bool:
+        """Whether the attempt's own copy of the queue tools finds a bulk-root attempt (TQ-07-D4).
+
+        Shell presets write their completion receipt with the snapshot's
+        ``tools/testqueue/entry.py``. One from before D4 writes it under the state
+        root, so its attempt must stay there or the receipt would be missing.
+        """
+        try:
+            entry = (Path(payload["snapshot"]) / "source/tools/testqueue/entry.py").read_bytes()
+        except (OSError, KeyError, TypeError):
+            return False
+        return b"OPENRC_TESTQUEUE_ATTEMPT_DIR" in entry
+
+    # Presets whose shell script writes its completion receipt with the
+    # snapshot's own ``tools/testqueue/entry.py`` (``adapter.validate_evidence``).
+    SHELL_RECEIPT_PRESETS = frozenset({"suite", "capture", "landscape", "ci"})
+
+    def _attempt_needs_state_root(self, payload) -> bool:
+        """Whether an attempt must stay in the state root although bulk is elsewhere (TQ-07-R1.2).
+
+        Only a shell preset from a tree older than D4 needs it: every other preset
+        receives its attempt directory from the adapter's argument. On 28 November
+        an older worktree's checked runs and sessions put 3.2 GB per attempt on C:.
+        """
+        if self.bulk == self.root:
+            return False
+        preset = payload.get("preset") if isinstance(payload, dict) else None
+        if isinstance(preset, str) and preset not in self.SHELL_RECEIPT_PRESETS:
+            return False
+        return not self._snapshot_knows_bulk(payload)
+
     def execute(self, job: str, attempt: str):
         from .processes import OwnedProcess, ProcessNotStartedError, host_identity
-        directory = self.root / "attempts" / attempt
+        directory = attempt_dir(self.root, attempt, self.bulk)
+        try:
+            with self.lock:
+                queued = self.store.get(job)["payload"]
+        except Exception:  # the attempt's own handling below reports a store failure
+            queued = None
+        if self._attempt_needs_state_root(queued):
+            directory = attempt_dir(self.root, attempt, self.root)
         process = None
         start_attempted = False
         start_completed = False
@@ -1038,6 +1232,7 @@ class Worker:
                    if not key.startswith(("OPENRC_DEBUG_", "OPENRC_TESTQUEUE_")) and key != "OPENRC_IMPORT_TIMEOUT"}
             env.update(payload["environment"])
             env.update(OPENRC_TESTQUEUE_CONTEXT=context, OPENRC_TESTQUEUE_ROOT=str(self.root),
+                       OPENRC_TESTQUEUE_ATTEMPT_DIR=str(directory),
                        OPENRC_GODOT=str(self.engine), APPDATA=str(profile), XDG_DATA_HOME=str(profile),
                        XDG_CONFIG_HOME=str(profile / "config"), XDG_CACHE_HOME=str(profile / "cache"),
                        TEMP=str(temporary), TMP=str(temporary), TMPDIR=str(temporary),
@@ -1110,7 +1305,9 @@ class Worker:
                             raise
                         # Arm the admitted hard budget from the creation boundary,
                         # before any journal I/O that could block, hang or fail.
-                        deadline = time.monotonic() + payload["options"]["timeout"]
+                        # A checked attempt's own import (the adapter bounds it at
+                        # 600 s) no longer consumes the test's budget (TQ-07-A8).
+                        deadline = time.monotonic() + self._hard_budget(payload)
                         start_completed = True
                         with self._process_lock:
                             self.active[attempt] = process
@@ -1204,9 +1401,7 @@ class Worker:
             # A failed terminal write keeps the verdict and claims pending; it
             # can no longer be rewritten as an infrastructure failure below.
             self._finalize(job, attempt, "FINISHED", data)
-            if (payload["preset"] == "checked" and data.get("outcome") == "PASSED"
-                    and data.get("evidence") == "COMPLETE" and data.get("cleanup") == "CONFIRMED"):
-                self._reclaim_passed_source(directory)
+            self._reclaim_finished_source(payload["preset"], attempt, data, directory)
         except Exception as error:
             data["error"] = str(error)
             try:
@@ -1225,6 +1420,8 @@ class Worker:
                 data["cleanup_error"] = str(cleanup_error)
                 state = "UNKNOWN"
             self._finalize(job, attempt, state, data)
+            if state == "FINISHED" and isinstance(queued, dict):
+                self._reclaim_finished_source(queued.get("preset"), attempt, data, directory)
         finally:
             finished.set()
             # Revoke the inherited capability without waiting on a stalled journal.
@@ -1238,7 +1435,7 @@ class Worker:
             status = self.store.get(job)
             if status["state"] != "RUNNING" or not status.get("session"):
                 raise ValueError("owning session is not running")
-            session = json.loads((self.root / "attempts" / status["attempt"] / "ready.json").read_text())
+            session = json.loads((attempt_dir(self.root, status["attempt"], self.bulk) / "ready.json").read_text())
             if request.get("port") not in (None, session["port"]):
                 raise ValueError("session handle does not own this port")
         timeout = min(float(request.get("bridge_timeout", 30)), 600)
@@ -1292,6 +1489,11 @@ class Worker:
         if policy.exists():
             saved = json.loads(policy.read_text())
             self.draining, self.reservation = saved["draining"], saved["reservation"]
+        # Before any client or the scheduler can act (TQ-07-A10).
+        settled = self.recover_after_restart()
+        if settled:
+            with self.store.db:
+                self.store.event(None, "RESTART_RECOVERY", {"settled": settled})
         with Server(("127.0.0.1", port), Handler) as server:
             write_json(self.root / "endpoint.json", {"version": VERSION, "port": server.server_address[1], "auth": self.auth,
                                                       "pid": os.getpid(), "host": self.host_id})

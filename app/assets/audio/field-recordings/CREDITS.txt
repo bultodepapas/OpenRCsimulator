@@ -1,0 +1,775 @@
+OpenRC field ambience recordings
+
+Eastern Meadowlark (birds/colombia/eastern-meadowlark-inat-497150.mp3)
+(c) ajott, some rights reserved (CC BY)
+https://www.inaturalist.org/observations/125857788
+CC-BY-4.0 - https://creativecommons.org/licenses/by/4.0/
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Grassland Yellow-Finch (birds/colombia/grassland-yellow-finch-inat-722717.ogg)
+(c) Nicolás Baresch Uribe, some rights reserved (CC BY)
+https://www.inaturalist.org/observations/165127645
+CC-BY-4.0 - https://creativecommons.org/licenses/by/4.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Great Kiskadee (birds/colombia/great-kiskadee-inat-1842923.ogg)
+(c) GERMAN LEONEL SARMIENTO CRUZ, some rights reserved (CC BY)
+https://www.inaturalist.org/observations/347695472
+CC-BY-4.0 - https://creativecommons.org/licenses/by/4.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Great Thrush (birds/colombia/great-thrush-inat-1211282.ogg)
+jpeg_gt
+https://www.inaturalist.org/observations/244030336
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Rufous-collared Sparrow (birds/colombia/rufous-collared-sparrow-inat-1900028.ogg)
+(c) GERMAN LEONEL SARMIENTO CRUZ, some rights reserved (CC BY)
+https://www.inaturalist.org/observations/354936759
+CC-BY-4.0 - https://creativecommons.org/licenses/by/4.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Southern House Wren (birds/colombia/southern-house-wren-inat-1347175.ogg)
+(c) Juan Carlos Caicedo Hernández, some rights reserved (CC BY)
+https://www.inaturalist.org/observations/266750547
+CC-BY-4.0 - https://creativecommons.org/licenses/by/4.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Southern Lapwing (birds/colombia/southern-lapwing-inat-1638566.ogg)
+(c) Camilo Segura, some rights reserved (CC BY)
+https://www.inaturalist.org/observations/314352480
+CC-BY-4.0 - https://creativecommons.org/licenses/by/4.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Tropical Kingbird (birds/colombia/tropical-kingbird-inat-1842935.ogg)
+(c) GERMAN LEONEL SARMIENTO CRUZ, some rights reserved (CC BY)
+https://www.inaturalist.org/observations/347696222
+CC-BY-4.0 - https://creativecommons.org/licenses/by/4.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Barn Swallow (birds/europe/barn-swallow-inat-1579949.ogg)
+dixgab
+https://www.inaturalist.org/observations/300630836
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Common Chaffinch (birds/europe/common-chaffinch-inat-180591.ogg)
+radoslawpuchalka
+https://www.inaturalist.org/observations/72679719
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Common Chiffchaff (birds/europe/common-chiffchaff-inat-1602157.ogg)
+brampton2
+https://www.inaturalist.org/observations/305812159
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Common Cuckoo (birds/europe/common-cuckoo-inat-1092714.ogg)
+plucian
+https://www.inaturalist.org/observations/222592454
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Eurasian Blackbird (birds/europe/eurasian-blackbird-inat-43059.ogg)
+kpmcfarland
+https://www.inaturalist.org/observations/28407810
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Eurasian Linnet (birds/europe/eurasian-linnet-inat-1136677.ogg)
+ellyne
+https://www.inaturalist.org/observations/230250078
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Eurasian Skylark (birds/europe/eurasian-skylark-inat-1393511.ogg)
+kirstyshannon
+https://www.inaturalist.org/observations/272755792
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Eurasian Skylark (birds/europe/eurasian-skylark-inat-1906657.ogg)
+paulround1985
+https://www.inaturalist.org/observations/355746520
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Eurasian Skylark (birds/europe/eurasian-skylark-inat-954988.ogg)
+mangoblatt
+https://www.inaturalist.org/observations/205649478
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+European Goldfinch (birds/europe/european-goldfinch-inat-355958.ogg)
+llreletll
+https://www.inaturalist.org/observations/106541473
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+European Robin (birds/europe/european-robin-inat-1324448.ogg)
+richardashwell
+https://www.inaturalist.org/observations/264082883
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+European Robin (birds/europe/european-robin-inat-1999370.ogg)
+luckilucki
+https://www.inaturalist.org/observations/368041421
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+European Robin (birds/europe/european-robin-inat-988918.ogg)
+lindanorbury
+https://www.inaturalist.org/observations/210033902
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+European Starling (birds/europe/european-starling-inat-222817.ogg)
+paul_luap
+https://www.inaturalist.org/observations/78972498
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Meadow Pipit (birds/europe/meadow-pipit-inat-1316559.mp3)
+twig777
+https://www.inaturalist.org/observations/263050447
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Meadow Pipit (birds/europe/meadow-pipit-inat-1427762.ogg)
+ben_deed
+https://www.inaturalist.org/observations/276932603
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Meadow Pipit (birds/europe/meadow-pipit-inat-1464235.ogg)
+eth
+https://www.inaturalist.org/observations/281326912
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Northern Lapwing (birds/europe/northern-lapwing-inat-96699.ogg)
+konstahapponen
+https://www.inaturalist.org/observations/47404479
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Song Thrush (birds/europe/song-thrush-inat-366274.ogg)
+jeremybarker
+https://www.inaturalist.org/observations/108016659
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Western Yellow Wagtail (birds/europe/western-yellow-wagtail-inat-2090800.ogg)
+concannonjm
+https://www.inaturalist.org/observations/385609313
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Yellowhammer (birds/europe/yellowhammer-inat-1095311.ogg)
+sauciepepper
+https://www.inaturalist.org/observations/222926022
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Yellowhammer (birds/europe/yellowhammer-inat-2004560.ogg)
+hedaja
+https://www.inaturalist.org/observations/368863866
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Yellowhammer (birds/europe/yellowhammer-inat-487793.ogg)
+judybaxter
+https://www.inaturalist.org/observations/124276709
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Alder Flycatcher (birds/north-america/alder-flycatcher.mp3)
+NPS
+https://www.nps.gov/subjects/sound/sounds-alder-flycatcher.htm
+Public domain (NPS Sound Gallery) - https://www.nps.gov/subjects/sound/gallery.htm
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+American Robin (birds/north-america/american-robin.mp3)
+NPS
+https://www.nps.gov/subjects/sound/sounds-american-robin.htm
+Public domain (NPS Sound Gallery) - https://www.nps.gov/subjects/sound/gallery.htm
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Clark's Nutcracker (birds/north-america/clark-s-nutcracker.mp3)
+NPS
+https://www.nps.gov/subjects/sound/sounds-clarks-nutcracker.htm
+Public domain (NPS Sound Gallery) - https://www.nps.gov/subjects/sound/gallery.htm
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Common Poorwill (birds/north-america/common-poorwill.mp3)
+NPS
+https://www.nps.gov/subjects/sound/sounds-common-poorwill.htm
+Public domain (NPS Sound Gallery) - https://www.nps.gov/subjects/sound/gallery.htm
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Common Raven (birds/north-america/common-raven.mp3)
+NPS
+https://www.nps.gov/subjects/sound/sounds-common-raven.htm
+Public domain (NPS Sound Gallery) - https://www.nps.gov/subjects/sound/gallery.htm
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Dawn Chorus (birds/north-america/dawn-chorus.mp3)
+Courtesy of Bryce Canyon NP
+https://www.nps.gov/subjects/sound/sounds-dawnchorus_bryce.htm
+Public domain (NPS Sound Gallery) - https://www.nps.gov/subjects/sound/gallery.htm
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Hermit Thrush (birds/north-america/hermit-thrush.mp3)
+NPS
+https://www.nps.gov/subjects/sound/sounds-hermit-thrush.htm
+Public domain (NPS Sound Gallery) - https://www.nps.gov/subjects/sound/gallery.htm
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Killdeer (birds/north-america/killdeer.mp3)
+NPS
+https://www.nps.gov/subjects/sound/sounds-killdeer.htm
+Public domain (NPS Sound Gallery) - https://www.nps.gov/subjects/sound/gallery.htm
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Northern Flicker (birds/north-america/northern-flicker.mp3)
+NPS
+https://www.nps.gov/subjects/sound/sounds-northern-flicker.htm
+Public domain (NPS Sound Gallery) - https://www.nps.gov/subjects/sound/gallery.htm
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Olive-sided Flycatcher (birds/north-america/olive-sided-flycatcher.mp3)
+Bryce Canyon National Park
+https://www.nps.gov/subjects/sound/sounds-olivesidedflycatcher.htm
+Public domain (NPS Sound Gallery) - https://www.nps.gov/subjects/sound/gallery.htm
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Red-breasted Nuthatch (birds/north-america/red-breasted-nuthatch.mp3)
+NPS
+https://www.nps.gov/subjects/sound/sounds-nuthatch.htm
+Public domain (NPS Sound Gallery) - https://www.nps.gov/subjects/sound/gallery.htm
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Spotted Owl (birds/north-america/spotted-owl.mp3)
+NPS
+https://www.nps.gov/subjects/sound/sounds-spotted-owl.htm
+Public domain (NPS Sound Gallery) - https://www.nps.gov/subjects/sound/gallery.htm
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Stellar's Jay (birds/north-america/stellers-jay.mp3)
+NPS
+https://www.nps.gov/subjects/sound/sounds-stellers-jay.htm
+Public domain (NPS Sound Gallery) - https://www.nps.gov/subjects/sound/gallery.htm
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+White-crowned Sparrow (birds/north-america/white-crowned-sparrow.mp3)
+NPS
+https://www.nps.gov/subjects/sound/sounds-white-crowned-sparrow.htm
+Public domain (NPS Sound Gallery) - https://www.nps.gov/subjects/sound/gallery.htm
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Yellow-rumped Warbler (birds/north-america/yellow-rumped-warbler.mp3)
+NPS
+https://www.nps.gov/subjects/sound/sounds-yellow-rumped-warbler.htm
+Public domain (NPS Sound Gallery) - https://www.nps.gov/subjects/sound/gallery.htm
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Flag in the wind#1 (fabric/cloth-outdoors-1-bsb-1632.ogg)
+Joseph Sardin
+https://bigsoundbank.com/flag-in-the-wind-1-s1632.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Flag in the Wind#2 (fabric/cloth-outdoors-2-bsb-1633.ogg)
+Joseph Sardin
+https://bigsoundbank.com/flag-in-the-wind-2-s1633.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Flag#2 (fabric/nylon-flag-2-bsb-1788.ogg)
+Joseph Sardin
+https://bigsoundbank.com/flag-2-s1788.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Flag#5 (fabric/nylon-flag-5-bsb-1791.ogg)
+Joseph Sardin
+https://bigsoundbank.com/flag-5-s1791.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Flag#7 (fabric/nylon-flag-7-bsb-1793.ogg)
+Joseph Sardin
+https://bigsoundbank.com/flag-7-s1793.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Cloth Flapping On A Clothesline Gently (fabric/soft-cloth-fs-330639.mp3)
+leonelmail
+https://freesound.org/people/leonelmail/sounds/330639/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Allard's Ground Cricket (insects/allard-s-ground-cricket-inat-1156062.mp3)
+kirill_levchenko
+https://www.inaturalist.org/observations/234519653
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Bee (insects/bee.mp3)
+NPS
+https://www.nps.gov/subjects/sound/sounds-bee.htm
+Public domain (NPS Sound Gallery) - https://www.nps.gov/subjects/sound/gallery.htm
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Random Sounds Samples (cricket ambience) (insects/cricket-chorus.ogg)
+Augmentality (Brandon Morris)
+https://opengameart.org/content/random-sounds-samples
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Crickets (insects/crickets.mp3)
+NPS
+https://www.nps.gov/subjects/sound/sounds-crickets.htm
+Public domain (NPS Sound Gallery) - https://www.nps.gov/subjects/sound/gallery.htm
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Fall Field Cricket (insects/fall-field-cricket-inat-1650956.ogg)
+kirill_levchenko
+https://www.inaturalist.org/observations/317174507
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Field cricket (insects/field-cricket-bsb-1020.ogg)
+Joseph Sardin
+https://bigsoundbank.com/field-cricket-s1020.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Fly buzzing OWI.wav (insects/fly-blind-fs-656042.mp3)
+nayahnaidoo
+https://freesound.org/people/nayahnaidoo/sounds/656042/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Fly.wav (insects/fly-room-fs-395593.mp3)
+BeeProductive
+https://freesound.org/people/BeeProductive/sounds/395593/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Grasshopper (insects/grasshopper.mp3)
+NPS
+https://www.nps.gov/subjects/sound/sounds-grasshopper.htm
+Public domain (NPS Sound Gallery) - https://www.nps.gov/subjects/sound/gallery.htm
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+180724 House fly, close buzzing event.flac (insects/housefly-fs-571077.mp3)
+TRP
+https://freesound.org/people/TRP/sounds/571077/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Mosquito 1 Edit.wav (insects/mosquito-fs-662970.mp3)
+IanFSA
+https://freesound.org/people/IanFSA/sounds/662970/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+230827 Mosquito, buzzing around bathroom, flitered, EM272s para, Toronto (insects/mosquito-parabolic-fs-717891.mp3)
+TRP
+https://freesound.org/people/TRP/sounds/717891/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Narrow-winged Tree Cricket (insects/narrow-winged-tree-cricket-inat-273583.ogg)
+kenkneidel
+https://www.inaturalist.org/observations/86776341
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Northern Dog-day Cicada (insects/northern-dog-day-cicada-inat-23810.ogg)
+zoology123
+https://www.inaturalist.org/observations/14017127
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Roesel's Bush-cricket (insects/roesel-s-bush-cricket-inat-474332.ogg)
+elodie8162
+https://www.inaturalist.org/observations/122138467
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Snowy Tree Cricket (insects/snowy-tree-cricket-inat-1210136.ogg)
+anna22
+https://www.inaturalist.org/observations/243767214
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Spring Field Cricket (insects/spring-field-cricket-inat-972242.ogg)
+joshuagsmith
+https://www.inaturalist.org/observations/207880063
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Sword-bearing Conehead (insects/sword-bearing-conehead-inat-25344.mp3)
+taitsougstad
+https://www.inaturalist.org/observations/15900536
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Solitary Bees or Flies (insects/wingbuzz-bsb-0101.ogg)
+Joseph Sardin
+https://bigsoundbank.com/solitary-bees-or-flies-s0101.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: publisher/download bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Wind in the Trees (wind/canopy-wind-bsb-0904.ogg)
+Joseph Sardin
+https://bigsoundbank.com/forest-wind-in-the-trees-s0904.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Strong wind and trees#1 (wind/storm-canopy-bsb-1450.ogg)
+Joseph Sardin
+https://bigsoundbank.com/strong-wind-and-trees-1-s1450.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Wind in Tall Grass (wind/tall-grass-wind-bsb-0908.ogg)
+Joseph Sardin
+https://bigsoundbank.com/wind-in-tall-grass-s0908.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Car honking at 90 km/h #2 (horns/car-honking-at-90-km-h-2-bsb-3437.ogg)
+Joseph SARDIN & Axeline T.
+https://bigsoundbank.com/car-honking-at-90-km-h-2-s3437.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Distant Car Horn (horns/distant-car-horn-fs-553150.mp3)
+Brett+Butter
+https://freesound.org/people/Brett%2BButter/sounds/553150/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: mirror MP3 bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Recent car horn #1 (horns/recent-car-horn-1-bsb-0257.ogg)
+DenisChardonnet
+https://bigsoundbank.com/recent-car-horn-1-s0257.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Car horn #4 (horns/car-horn-4-bsb-0260.ogg)
+DenisChardonnet
+https://bigsoundbank.com/car-horn-4-s0260.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Recent car horn #5 (horns/recent-car-horn-5-bsb-0850.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/recent-car-horn-5-s0850.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Recent car horn #6 (horns/recent-car-horn-6-bsb-0968.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/recent-car-horn-6-s0968.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Recent Car Horn #7 (horns/recent-car-horn-7-bsb-0969.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/recent-car-horn-7-s0969.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Double Car Horn (horns/double-car-horn-fs-705723.mp3)
+mudflea2
+https://freesound.org/people/mudflea2/sounds/705723/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: mirror MP3 bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Car (Arrival, Stop, Departure) (parking/car-arrival-stop-departure-bsb-0187.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/car-arrival-stop-departure-s0187.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Car (reverse and stop) (parking/car-reverse-and-stop-bsb-0188.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/car-reverse-and-stop--s0188.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Car, Starting and Departure (parking/car-starting-and-departure-bsb-0189.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/car-starting-and-departure-s0189.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+AC Cobra Engine (parking/ac-cobra-engine-bsb-0534.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/ac-cobra-engine-s0534.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Car in reverse #1 (parking/car-in-reverse-1-bsb-0847.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/car-in-reverse-1-s0847.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Car door #3 (parking/car-door-3-bsb-1524.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/car-door-3-s1524.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Car Door #4 (parking/car-door-4-bsb-1526.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/car-door-4-s1526.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Diesel Car Engine Shutoff (parking/diesel-car-engine-shutoff-fs-401557.mp3)
+GiocoSound
+https://freesound.org/people/GiocoSound/sounds/401557/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: mirror MP3 bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Diesel Car Engine Ignition (parking/diesel-car-engine-ignition-fs-401558.mp3)
+GiocoSound
+https://freesound.org/people/GiocoSound/sounds/401558/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: mirror MP3 bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Car passing 50km/h #3 (road/car-passing-50km-h-3-bsb-2987.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/car-passing-50km-h-3-s2987.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Car Passing 50km/h #12 (road/car-passing-50km-h-12-bsb-2996.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/car-passing-50km-h-12-s2996.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Bell Bike #5 (road/bell-bike-5-bsb-1102.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/bell-bike-5-s1102.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Bike on Path (MTB) (road/bike-on-path-mtb-bsb-1283.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/bike-on-path-mtb-s1283.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Country town #1 (road/country-town-1-bsb-0869.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/country-town-1-s0869.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Velcro tape (pits/velcro-tape-bsb-0629.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/velcro-tape-s0629.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Plastic suitcase (pits/plastic-suitcase-bsb-0801.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/plastic-suitcase-s0801.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Zip #7 (pits/zip-7-bsb-1862.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/zip-7-s1862.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Microphone, switch #1 (pits/microphone-switch-1-bsb-2026.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/microphone-switch-1-s2026.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Metal Belt Buckle Jingle (pits/metal-belt-buckle-jingle-fs-331719.mp3)
+IndigoRay
+https://freesound.org/people/IndigoRay/sounds/331719/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: mirror MP3 bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Metal Toolbox Handling (pits/metal-toolbox-handling-fs-432429.mp3)
+WilliamJMeyer
+https://freesound.org/people/WilliamJMeyer/sounds/432429/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: mirror MP3 bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Rummaging Through Rusty Tools (pits/rummaging-through-rusty-tools-fs-761066.mp3)
+DannWillis
+https://freesound.org/people/DannWillis/sounds/761066/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: mirror MP3 bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Outdoor Gate Latch Opening (footpaths/outdoor-gate-latch-opening-fs-126041.mp3)
+mhtaylor67
+https://freesound.org/people/mhtaylor67/sounds/126041/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: mirror MP3 bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Ranch Gate Metal Latch (footpaths/ranch-gate-metal-latch-fs-710870.mp3)
+NapierFreesound
+https://freesound.org/people/NapierFreesound/sounds/710870/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: mirror MP3 bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Steps in the short grass (footpaths/steps-in-the-short-grass-bsb-0854.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/steps-in-the-short-grass-s0854.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Steps in the Grass, Slow (footpaths/steps-in-the-grass-slow-bsb-1253.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/steps-in-the-grass-slow-s1253.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Footsteps on gravels #1 (footpaths/steps-on-gravels-bsb-0510.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/steps-on-gravels-s0510.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Footsteps on Gravels #4 (footpaths/footsteps-on-gravels-4-bsb-3216.ogg)
+Joseph SARDIN & Axeline T.
+https://bigsoundbank.com/footsteps-on-gravels-4-s3216.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Gravel footstep (gravel) (footpaths/oga-step-gravel.ogg)
+TinyWorlds (edits of pdsounds.org recordings)
+https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: unchanged Ogg member from publisher ZIP. Playback may be excerpted, positioned, faded and mixed.
+
+Leaves footstep (leaves01) (footpaths/oga-step-leaves01.ogg)
+TinyWorlds (edits of pdsounds.org recordings)
+https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: unchanged Ogg member from publisher ZIP. Playback may be excerpted, positioned, faded and mixed.
+
+Leaves footstep (leaves02) (footpaths/oga-step-leaves02.ogg)
+TinyWorlds (edits of pdsounds.org recordings)
+https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: unchanged Ogg member from publisher ZIP. Playback may be excerpted, positioned, faded and mixed.
+
+Mud footstep (mud02) (footpaths/oga-step-mud02.ogg)
+TinyWorlds (edits of pdsounds.org recordings)
+https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: unchanged Ogg member from publisher ZIP. Playback may be excerpted, positioned, faded and mixed.
+
+Stone footstep (stone01) (footpaths/oga-step-stone01.ogg)
+TinyWorlds (edits of pdsounds.org recordings)
+https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: unchanged Ogg member from publisher ZIP. Playback may be excerpted, positioned, faded and mixed.
+
+Muddy Puddle Squelch Steps (footpaths/muddy-puddle-squelch-steps-fs-376809.mp3)
+Alex_hears_things
+https://freesound.org/people/Alex_hears_things/sounds/376809/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: mirror MP3 bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Wood footstep (wood01) (footpaths/oga-step-wood01.ogg)
+TinyWorlds (edits of pdsounds.org recordings)
+https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: unchanged Ogg member from publisher ZIP. Playback may be excerpted, positioned, faded and mixed.
+
+Wood footstep (wood02) (footpaths/oga-step-wood02.ogg)
+TinyWorlds (edits of pdsounds.org recordings)
+https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: unchanged Ogg member from publisher ZIP. Playback may be excerpted, positioned, faded and mixed.
+
+Wood footstep (wood03) (footpaths/oga-step-wood03.ogg)
+TinyWorlds (edits of pdsounds.org recordings)
+https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: unchanged Ogg member from publisher ZIP. Playback may be excerpted, positioned, faded and mixed.
+
+Cow Moos #1 (pasture/cow-moos-bsb-0546.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/cow-moos-s0546.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Sheep #1 (pasture/sheep-1-bsb-2343.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/sheep-1-s2343.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Flock of Sheep and Cows (pasture/flock-sheep-and-cows-bsb-3220.ogg)
+Joseph SARDIN & Axeline T.
+https://bigsoundbank.com/flock-sheep-and-cows-s3220.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Tractor #1 (pasture/tractor-1-bsb-0132.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/tractor-1-s0132.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Small Tractor (pasture/small-tractor-bsb-0499.ogg)
+Joseph SARDIN
+https://bigsoundbank.com/small-tractor-s0499.html
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: full-length Vorbis q6. Playback may be excerpted, positioned, faded and mixed.
+
+Rain Popping on Leaves (shelter/rain-popping-on-leaves-fs-577303.mp3)
+TRP
+https://freesound.org/people/TRP/sounds/577303/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: mirror MP3 bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Rain Water Gutter Drops (shelter/rain-water-gutter-drops-fs-180948.mp3)
+jc144940
+https://freesound.org/people/jc144940/sounds/180948/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: mirror MP3 bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Rain on Metal Roof (shelter/rain-on-metal-roof-fs-277453.mp3)
+Mafon2
+https://freesound.org/people/Mafon2/sounds/277453/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: mirror MP3 bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Gentle Metal Roof Rain (shelter/gentle-metal-roof-rain-fs-509113.mp3)
+wlabarron
+https://freesound.org/people/wlabarron/sounds/509113/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: mirror MP3 bytes. Playback may be excerpted, positioned, faded and mixed.
+
+Gentle Lake Waves Lapping (shore/gentle-lake-waves-lapping-fs-573191.mp3)
+TRP
+https://freesound.org/people/TRP/sounds/573191/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: mirror MP3 bytes. Playback may be excerpted, positioned, faded and mixed.
+
+McClintock Bay Shore Water (shore/mcclintock-bay-shore-water-fs-758708.mp3)
+SoundsLikeYukon
+https://freesound.org/people/SoundsLikeYukon/sounds/758708/
+CC0-1.0 - https://creativecommons.org/publicdomain/zero/1.0/
+Preparation: mirror MP3 bytes. Playback may be excerpted, positioned, faded and mixed.

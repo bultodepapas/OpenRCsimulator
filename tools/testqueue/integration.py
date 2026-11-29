@@ -9,7 +9,7 @@ import sys
 import uuid
 import getpass
 
-from .common import (ObservationTimeout, enabled, inherited, rpc, state_root, wait,
+from .common import (ObservationTimeout, bulk_root, enabled, inherited, rpc, state_root, wait,
                      submission_receipt, validate_wait_timeout)
 
 
@@ -20,7 +20,7 @@ def submit(preset: str, options: dict, source: Path, *, retain_session: bool = F
     # Fail before copying when the enrolled authority is unavailable.
     rpc("hosts")
     identifier, submission_secret = uuid.uuid4().hex, secrets.token_hex(32)
-    snapshot = state_root() / "snapshots" / identifier
+    snapshot = bulk_root() / "snapshots" / identifier  # bulk volume (TQ-07-D4)
     snapshot.parent.mkdir(parents=True, exist_ok=True)
     scopes = None
     if preset in {"suite", "ci", "capture"}:

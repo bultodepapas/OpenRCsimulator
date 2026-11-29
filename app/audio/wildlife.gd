@@ -62,7 +62,10 @@ func advance(snapshot: Dictionary, delta: float, perch_count: int, disturbed: bo
 	for species: String in GROUPS:
 		if species != "dog" and (perch_count == 0 or fright > 0.0):
 			continue
-		timers[species] = maxf(0.0, float(timers[species]) - dt * float(a[species]))
+		var rate := float(a[species])
+		if species == "bird" and bool(snapshot.get("morning", false)):
+			rate *= 1.0 + 0.65 * (1.0 - smoothstep(3.0, 25.0, absf(float(snapshot.get("sun_elevation", 45.0)))))
+		timers[species] = maxf(0.0, float(timers[species]) - dt * rate)
 	if not reply.is_empty():
 		if float(a[reply.species]) < 0.05 or fright > 0.0 or perch_count < 2:
 			reply.clear()

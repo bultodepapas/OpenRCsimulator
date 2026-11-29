@@ -501,12 +501,14 @@ for t in "${unit_tests[@]}"; do
     test_race_session.gd|test_race_session_replay.gd) test_timeout=240 ;; # DR-25/26: a complete three-lap race at 240 Hz (and its exact replay); measured 34 s / 40 s on the Windows dev PC.
     test_mr_activity.gd|test_mr_sample_rate.gd|test_mr_flight_log.gd) test_timeout=180 ;; # DR-17/21/36a: activity journey, 240/960/1920 Hz closed loops, record and replay; measured 25 s / 28 s / 16 s on the Windows dev PC.
     test_pilot_trim.gd) test_timeout=300 ;; # Fleet controls plus frozen/live inventory comparisons; measured 117 s natively.
+    test_fpv_airplane_routes.gd) test_timeout=180 ;; # CAM-FPV-02b: 12 complete flight scenes took 54 s on the shared Linux runner.
     test_accident_integration.gd) test_timeout=180 ;; # Multiple complete aircraft/effects rebuilds; native 77-check gate, WSL mounted source exceeds 60 s.
     test_damage_flight_events.gd) test_timeout=120 ;; # Measured 63.8 s on the shared Windows host; retain every assertion.
     test_scenery_trace.gd) test_timeout=180 ;; # Six full child launches: 68.9 s on Windows and exceeded 60 s on hosted Linux; assertions remain unchanged.
     test_p51_envelope.gd) test_timeout=180 ;; # Segmented slipstream full-flight checks measured 61 s on the native editor.
     test_rcv_powertrain.gd) test_timeout=180 ;; # Nine complete powertrain checks; measured 64 s at 240/480 Hz.
     test_rcv_passivity.gd) test_timeout=300 ;; # RK-stage drive/reversal and 240/480 Hz checks took 52 s on a shared Windows host.
+    test_session_reach_bounds.gd) test_timeout=180 ;; # NK-6e fleet reach sweeps (propeller, probe, takeoff pairs): 58.3 s on hosted Linux at 8d4169f8, over 60 s at c84c2f8b.
     # Full scene transitions and subprocess startup can exceed 60 s; benchmark tools own timing gates.
     test_flight_loading.gd|test_ui_pause.gd|test_ui_screen_stack.gd|test_ui_time_of_day.gd|test_landing_variations.gd|test_input_report_cli.gd|test_latency_patch_cli.gd) test_timeout=180 ;;
     test_ui_home_preview_cache.gd) test_timeout=180 ;; # F4U-20-R2: all 13 imported paints, fresh/cached light parity and eviction; 46 s natively.

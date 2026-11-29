@@ -487,6 +487,8 @@ Additional gates, on top of §10:
 
 ### Intended experience and transaction
 
+For intermittent stalls in the intro, loading animation or stage text, follow the [loading-screen responsiveness plan](loading-screen-responsiveness.md). It covers frame measurements, visual treatments, native optimization experiments and per-route acceptance.
+
 Accept one immutable launch request containing aircraft/livery, field, start, fuel/battery, weather/lighting, scenario and Workshop identity where applicable. Disable duplicate launch input immediately. Present a lightweight opaque loading surface above Home, with aircraft/field/setup summary and the current stage: **Preparing resources → Building landscape → Preparing aircraft → Checking flight → Ready**. Reuse the existing theme, translations and widgets; no new image assets or loading framework.
 
 Keep that surface owned by AppRoot/ScreenStack, so detaching Home cannot remove it. Confirm its first `frame_post_draw` before expensive work on the rendered route. A button-text change or `process_frame` alone is not the acceptance measurement. Headless/direct trace and capture routes must retain their existing synchronous deterministic behavior; do not await a rendering signal there.

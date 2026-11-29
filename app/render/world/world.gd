@@ -1176,8 +1176,7 @@ static func flow_to(clock_s: float) -> bool:
 	Atmosphere.apply_state_to_sky(env.sky.sky_material)
 	Atmosphere.apply_state_to_environment(env)
 	Atmosphere.apply_light(_flow.sun)
-	for m: ShaderMaterial in _flow.materials:
-		Atmosphere._set_haze_uniforms(m)
+	Atmosphere._set_haze_uniforms_all(_flow.materials)
 	if _flow.lights_node != null and not _flow.get("upgraded_lights", false):
 		_set_legacy_lights_active(_flow.lights_node as Node3D, _legacy_lights_enabled(float(state.sun_elevation_deg)))
 	_turn_stars(float(state.lst_deg))
@@ -1210,8 +1209,10 @@ static func flow_frame(clock_s: float) -> bool:
 	var now: Dictionary = Atmosphere.state
 	var next := _flow_state(step + 1, true)
 	var moved := false
+	# The frame sky writes the same moon_dir and moon_render_to_body (frame_state's), so only one path writes them.
+	var frame_sky := f > 0.0 and frame_sky_needed(now, next)
 	var mat := env.sky.sky_material as ShaderMaterial
-	if mat != null and (now.moon_lin != Vector3.ZERO or next.moon_lin != Vector3.ZERO):
+	if mat != null and not frame_sky and (now.moon_lin != Vector3.ZERO or next.moon_lin != Vector3.ZERO):
 		var a := _ned(float(now.moon_azimuth_deg), float(now.moon_elevation_deg))
 		var b := _ned(float(next.moon_azimuth_deg), float(next.moon_elevation_deg))
 		var v := [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]
@@ -1224,7 +1225,7 @@ static func flow_frame(clock_s: float) -> bool:
 	moved = _turn_stars(lst_now + (fposmod(float(next.lst_deg) - lst_now + 180.0, 360.0) - 180.0) * f) or moved
 	# FW-MOON-06d: the slow sky terms between the steps too (sky, haze, ambient, light, exposure), so twilight falls
 	# smoothly instead of ~10 % per step at ×20 and the ground's cloud shadows follow the sun instead of hopping.
-	if f > 0.0 and frame_sky_needed(now, next):
+	if frame_sky:
 		_apply_frame_sky(frame_state(now, next, f))
 		moved = true
 	elif _flow.has("frame_state"):
@@ -1252,12 +1253,25 @@ static func frame_sky_needed(now: Dictionary, next: Dictionary) -> bool:
 ## Discrete and signature-read terms (shadow strength, light source, tonemapper) keep the step's value.
 static func frame_state(now: Dictionary, next: Dictionary, f: float) -> Dictionary:
 	var out := now.duplicate()
+	# _geometric3 and _geometric written out (the same float64 expressions): these loops run every twilight frame.
 	for key: String in FRAME_COLOUR_KEYS:
 		if now.has(key) and next.has(key):
-			out[key] = _geometric3(now[key], next[key], f)
+			var c0: Vector3 = now[key]
+			var c1: Vector3 = next[key]
+			var x0 := c0.x
+			var x1 := c1.x
+			var y0 := c0.y
+			var y1 := c1.y
+			var z0 := c0.z
+			var z1 := c1.z
+			out[key] = Vector3(x0 * pow(x1 / x0, f) if x0 > 0.0 and x1 > 0.0 else lerpf(x0, x1, f),
+				y0 * pow(y1 / y0, f) if y0 > 0.0 and y1 > 0.0 else lerpf(y0, y1, f),
+				z0 * pow(z1 / z0, f) if z0 > 0.0 and z1 > 0.0 else lerpf(z0, z1, f))
 	for key: String in FRAME_SCALAR_KEYS:
 		if now.has(key) and next.has(key):
-			out[key] = _geometric(float(now[key]), float(next[key]), f)
+			var s0 := float(now[key])
+			var s1 := float(next[key])
+			out[key] = s0 * pow(s1 / s0, f) if s0 > 0.0 and s1 > 0.0 else lerpf(s0, s1, f)
 	for key: String in FRAME_LINEAR_KEYS:
 		if now.has(key) and next.has(key):
 			out[key] = lerpf(float(now[key]), float(next[key]), f)
@@ -1308,8 +1322,7 @@ static func _apply_frame_sky(vis: Dictionary) -> void:
 	Atmosphere.apply_state_to_sky(env.sky.sky_material)
 	Atmosphere.apply_state_to_environment(env)
 	Atmosphere.apply_light(_flow.sun)
-	for m: ShaderMaterial in _frame_materials():
-		Atmosphere._set_haze_uniforms(m)
+	Atmosphere._set_haze_uniforms_all(_frame_materials())
 	Atmosphere.state = stepped
 	if _adapt_clock < 0.0 and not is_equal_approx(env.tonemap_exposure, float(vis.exposure)):
 		env.tonemap_exposure = float(vis.exposure) # no view target adapts it (e.g. evidence views)
@@ -1433,8 +1446,7 @@ static func set_moon_config(config: Dictionary) -> bool:
 	Atmosphere.apply_state_to_sky(env.sky.sky_material)
 	Atmosphere.apply_state_to_environment(env)
 	Atmosphere.update_sun(sun)
-	for m: ShaderMaterial in haze_materials(parent):
-		Atmosphere._set_haze_uniforms(m)
+	Atmosphere._set_haze_uniforms_all(haze_materials(parent))
 	if _adapt_clock < 0.0:
 		env.tonemap_exposure = state.exposure # no view target adapts it (Home, evidence views)
 		Exposure.set_value(state.exposure)
