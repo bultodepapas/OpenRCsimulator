@@ -353,6 +353,7 @@ func _rebuild() -> void:
 	_left_gimbal = null
 	_right_gimbal = null
 	_caps.clear()
+	_cap_font_size = 0
 	match _kind:
 		"gamepad":
 			_layout_gamepad()
@@ -510,12 +511,16 @@ func _layout_keyboard() -> void:
 			cap = KeyCap.for_key(key as Key, key_mapper)
 		cap.name = "Key%d" % key
 		cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cap.clip_contents = true
 		cap.custom_minimum_size = Vector2.ZERO
 		if cap.get_child_count() > 0 and cap.get_child(0) is Label:
 			var label := cap.get_child(0) as Label
 			label.clip_text = true
 			label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		elif cap.get_child_count() > 0:
+			# The diagram scales its vector arrows with the surrounding key faces.
+			(cap.get_child(0) as Control).custom_minimum_size = Vector2.ZERO
 		add_child(cap)
 		_caps[key] = cap
 	# Legend: one entry per flight row, drawn under the keys.
@@ -602,17 +607,19 @@ func _place_children() -> void:
 			gimbal.position = rect.position
 			gimbal.size = rect.size
 	elif _kind == "keyboard":
-		var font_size := maxi(11, roundi(15.0 * _scale))
+		var font_size := maxi(9, roundi(15.0 * _scale))
 		for key: Variant in _caps:
 			var cap: Control = _caps[key]
 			var rect := control_rect("key:%d" % int(key))
-			cap.position = rect.position
-			cap.size = rect.size
 			if cap.get_child_count() > 0 and cap.get_child(0) is Label and font_size != _cap_font_size:
 				var label := cap.get_child(0) as Label
 				var named := int(key) in [KEY_ESCAPE, KEY_BACKSPACE, KEY_PAGEUP, KEY_PAGEDOWN, KEY_SPACE] \
 					or (int(key) >= KEY_F1 and int(key) <= KEY_F12)
 				label.add_theme_font_size_override("font_size", maxi(9, roundi(font_size * (0.72 if named else 1.0))))
+			# The diagram owns the hit target while Godot reshapes and resizes its label.
+			cap.custom_maximum_size = rect.size
+			cap.position = rect.position
+			cap.size = rect.size
 		_cap_font_size = font_size
 
 

@@ -230,11 +230,37 @@ func _picture_tests(host: Control) -> void:
 	var w_cap: Control = picture.get_node_or_null("Key%d" % KEY_W)
 	_check("keyboard caps are KeyCaps named in the layout", w_cap != null and w_cap.get_child(0) is Label
 		and (w_cap.get_child(0) as Label).text == "W")
-	_check("keyboard cap sits on its rect", w_cap != null and Rect2(w_cap.position, w_cap.size).is_equal_approx(picture.control_rect("key:%d" % KEY_W)),
-		str(picture.control_rect("key:%d" % KEY_W)))
+	# ControlsWorkspace uses a smaller minimum than the standalone picture.
+	picture.custom_minimum_size = Vector2(300, 180)
+	for extent: Vector2 in [Vector2(300, 180), Vector2(400, 245), Vector2(620, 380)]:
+		picture.size = extent
+		await process_frame
+		_check_keyboard_rects(picture)
+	var original_locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("es")
+	picture.set_device("gamepad")
 	picture.set_vehicle_type(ControlsReference.ROTORCRAFT)
+	picture.set_device("keyboard")
+	await process_frame
+	_check_keyboard_rects(picture)
+	var rebuilt := picture.get_node("Key%d" % KEY_KP_4) as Control
+	_check("keypad faces retain their physical identity after rebuilding in another locale",
+		(rebuilt.get_child(0) as Label).text == "4" and rebuilt.accessibility_name == OS.get_keycode_string(KEY_KP_4))
+	TranslationServer.set_locale(original_locale)
 	_check("rotorcraft marks its own flight keys", picture.cap_state(KEY_W) == "flight" and picture.cap_state(KEY_B) == "normal")
 	picture.queue_free()
+
+
+func _check_keyboard_rects(picture: DevicePicture) -> void:
+	var misplaced := []
+	for id: String in picture.control_ids():
+		var cap := picture.get_node("Key%s" % id.get_slice(":", 1)) as Control
+		var expected: Rect2 = picture.control_rect(id)
+		var actual := Rect2(cap.position, cap.size)
+		if not actual.is_equal_approx(expected):
+			misplaced.append("%s: %s vs %s" % [id, actual, expected])
+	_check("each physical cap fits its registered rectangle at %s" % picture.size, misplaced.is_empty(),
+		"%d misplaced: %s" % [misplaced.size(), misplaced.slice(0, 3)])
 
 
 func _card_tests(host: Control) -> void:
