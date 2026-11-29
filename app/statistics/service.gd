@@ -2,6 +2,7 @@
 extends Node
 
 const AircraftIdentity := preload("res://statistics/aircraft_identity.gd")
+const AircraftLabel := preload("res://statistics/aircraft_label.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Rules := preload("res://statistics/rules.gd")
 const StoreSchema := preload("res://statistics/schema.gd")
@@ -689,19 +690,14 @@ func aircraft_choices() -> Array:
 		if str(record.get("kind", "")) == "gap":
 			continue
 		var id: String = str(record.get("aircraft_id", ""))
+		var fallback := str(record.get("aircraft_name", id))
 		var related: PackedStringArray = AircraftIdentity.related(id)
-		var display_name: String = str(record.get("aircraft_name", id))
 		if related.size() == 2:
 			# Follow the installed catalog during the staged transition; records keep their IDs.
 			id = related[1] if Catalog.has("moonrunner-x99") else related[0]
-			var catalog_id: String = "moonrunner-x99" if Catalog.has("moonrunner-x99") else "skywalker-x8"
-			display_name = str(Catalog.entry(catalog_id).get("name", display_name))
-			# Bare catalog IDs and stock:-prefixed IDs have no proven shared origin.
-			# Keep their scopes separate and expose the selected namespace in the label.
-			if id.begins_with("stock:"):
-				display_name += " · " + id
 		if not id.is_empty() and not seen.has(id):
 			seen[id] = true
+			var display_name := AircraftLabel.display_name(id, fallback) if related.size() == 2 else fallback
 			choices.append({id = id, name = display_name})
 	return choices
 
