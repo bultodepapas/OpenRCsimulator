@@ -253,7 +253,7 @@ func _controls() -> void:
 	var bad: Dictionary = row.duplicate(true)
 	bad.events[0].event_id = "malformed"
 	var invalid_status: Dictionary = _ledger().observe(bad, bindings, false)
-	var invalid_ok := _texts(bad).is_empty() and invalid_status.get("status") == "invalid_events"
+	var invalid_ok: bool = _texts(bad).is_empty() and invalid_status.get("status") == "invalid_events"
 	# An intentionally wrong digest must be observable on an exact repeat.
 	var wrong := _texts(row)
 	wrong.digests[0] = "0".repeat(64)
@@ -263,7 +263,7 @@ func _controls() -> void:
 	var normal := _ledger()
 	normal.observe(row, bindings, false)
 	var duplicate: Dictionary = normal.observe(row, bindings, false)
-	var mutation_ok := rejected.get("status") == "conflicting_duplicate" and duplicate.get("status") == "duplicate"
+	var mutation_ok: bool = rejected.get("status") == "conflicting_duplicate" and duplicate.get("status") == "duplicate"
 	result.controls.invalid = {ok = invalid_ok, status = invalid_status}
 	result.controls.digest_mutation = {ok = mutation_ok, corrupted_repeat = rejected, ordinary_repeat = duplicate}
 	if not gear_ok or not invalid_ok or not mutation_ok:
