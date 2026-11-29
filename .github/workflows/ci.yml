@@ -427,6 +427,9 @@ jobs:
           python3 tools/godot/run_checked.py --timeout 240 --out-dir tmp/nk3-ci/checks --label nk3-native-helicopter-radio \
             --require-text 'NK3_NATIVE_HELICOPTER_RADIO_NATIVE verdict=pass' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_heli_restore_radio.gd
+          python3 tools/godot/run_checked.py --timeout 600 --out-dir tmp/nk3-ci/checks --label nk3-native-endpoint-wash \
+            --require-text 'native endpoint wash: 13 checks, 0 failed' -- \
+            "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_endpoint_wash.gd
       - name: Verify native glow rejection provenance and stale-state guards
         run: |
           g++-13 -std=c++17 -fexceptions -fno-fast-math -ffp-contract=off -fPIC -m64 -march=x86-64 \
@@ -622,6 +625,12 @@ jobs:
           python tools/godot/run_checked.py --timeout 240 --out-dir tmp/nk4-ci/checks --label nk4-native-helicopter \
             --require-text 'NK3_NATIVE_HELICOPTER_NATIVE verdict=pass' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_helicopter_session.gd
+          python tools/godot/run_checked.py --timeout 240 --out-dir tmp/nk4-ci/checks --label nk4-native-helicopter-radio \
+            --require-text 'NK3_NATIVE_HELICOPTER_RADIO_NATIVE verdict=pass' -- \
+            "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_heli_restore_radio.gd
+          python tools/godot/run_checked.py --timeout 600 --out-dir tmp/nk4-ci/checks --label nk4-native-endpoint-wash \
+            --require-text 'native endpoint wash: 13 checks, 0 failed' -- \
+            "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_endpoint_wash.gd
       # The release export (Linux) revalidates this exact DLL against its receipt and the oracle evidence it cites.
       # Paths keep their repository layout (the artifact root is the workspace, their common ancestor).
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
