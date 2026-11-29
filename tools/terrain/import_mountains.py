@@ -1,4 +1,4 @@
-"""LU-16-R2: reduce downloaded SRTM relief to a bounded four-chunk backdrop.
+"""LU-16: reduce downloaded SRTM relief to a bounded four-chunk backdrop.
 
 No dependencies. Source crop is retained for offline regeneration; --download-source
 recreates it from the SHA-256-pinned public terrain tile. This is an art-directed
@@ -56,21 +56,43 @@ def source_sampler():
     if min(data) <= -32768:
         raise ValueError("Source contains void elevations")
 
-    def sample(x, y):
-        # Small area filter before reduction: retain drainage without aliasing
-        # isolated 30 m peaks onto the reduced render grid.
-        cx, cy = round(x), round(y)
+    def average(cx, cy, x_radius, y_radius):
         return sum(data[min(HEIGHT - 1, max(0, cy + dy)) * WIDTH
                         + min(WIDTH - 1, max(0, cx + dx))]
-                   for dy in range(-2, 3) for dx in range(-2, 3)) / 25
+                   for dy in range(-y_radius, y_radius + 1)
+                   for dx in range(-x_radius, x_radius + 1)) / ((2 * x_radius + 1) * (2 * y_radius + 1))
 
-    def terrain(u, v):
-        elevation = sample(v * (WIDTH - 1), (1.0 - u) * (HEIGHT - 1))
+    def terrain(u, v, x_radius=2, y_radius=2):
+        cx = round(v * (WIDTH - 1))
+        cy = round((1.0 - u) * (HEIGHT - 1))
+        elevation = average(cx, cy, x_radius, y_radius)
         edge = smooth(u / 0.12) * smooth((1 - u) / 0.12)
         edge *= smooth(v / 0.20) * smooth((1 - v) / 0.18)
         return max(0.0, elevation - 1850.0) * 0.70 * edge
 
-    return terrain
+    def crest_drop(u, v):
+        height = terrain(u, v)
+        if height <= 400.0:
+            return 0.0
+        # The rotated mesh steps over 13 by 5.625 source posts per cell.
+        # Compare with that footprint to find narrow high points underfiltered by 5x5.
+        excess = max(0.0, height - terrain(u, v, x_radius=6, y_radius=3))
+        return min(24.0, excess) * smooth((excess - 2.0) / 8.0) * smooth((height - 400.0) / 350.0)
+
+    drops = [[crest_drop(x / COLUMNS, y / ROWS)
+              for x in range(COLUMNS + 1)] for y in range(ROWS + 1)]
+
+    def corrected(u, v):
+        # Apply the same crest correction to the mesh and fine textures while
+        # retaining the original 5x5 samples for fine gullies and ridges.
+        x, y = u * COLUMNS, v * ROWS
+        col, row = min(int(x), COLUMNS - 1), min(int(y), ROWS - 1)
+        tx, ty = smooth(x - col), smooth(y - row)
+        south = drops[row][col] * (1 - tx) + drops[row][col + 1] * tx
+        north = drops[row + 1][col] * (1 - tx) + drops[row + 1][col + 1] * tx
+        return terrain(u, v) - (south * (1 - ty) + north * ty)
+
+    return corrected
 
 
 def generate():
