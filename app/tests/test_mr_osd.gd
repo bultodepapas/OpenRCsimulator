@@ -299,24 +299,34 @@ func _paired_warnings(hud: CanvasLayer, style: String, shared: bool) -> void:
 	for broken: bool in [false, true]:
 		var first := "PROP BROKEN" if broken else "LOW BATTERY"
 		var second := "LAND NOW" if broken else "PROP DAMAGE"
-		var start := 16.0 if broken else 8.0
+		var start := 18.01 if broken else 10.01
 		t.rotor_health = PackedFloat64Array([0.0 if broken else 0.65, 1, 1, 1])
 		t.bus_voltage_v = 13.2 if broken else 14.0
 		var shown := PackedStringArray()
-		for elapsed: float in [0.0, 1.99, 2.0, 4.0]:
+		# A late draw first presents the peer at +2.25; its own two-second hold starts there.
+		for elapsed: float in [0.0, 1.99, 2.25, 4.20, 4.26]:
 			if analog:
 				await create_timer(Hud.ANALOG_REFRESH_S + 0.05).timeout
 			t.time_s = start + elapsed
 			_draw_sample(hud, t, {})
 			shown.append(hud.warning_label.text)
-			if elapsed == 2.0:
-				hud.update(t, {}) # A paused draw without an accepted tick holds its text.
-				shown.append(hud.warning_label.text)
+			if shared and broken and elapsed == 0.0:
+				_check(style + " critical blink is on at 18.01 flight seconds", hud.warning_label.modulate.a == 1.0)
+			if shared and broken and elapsed == 2.25:
+				var flight_dark: bool = hud.warning_label.modulate.a == 0.0
+				var paused_visible := true
+				for _draw in 2:
+					hud.update(t, {paused = true})
+					paused_visible = paused_visible and hud.warning_label.visible and hud.warning_label.text == second \
+						and hud.warning_label.modulate.a == 1.0
+				hud.update(t, {paused = false})
+				_check(style + " critical stays selected and visible while paused in its dark phase",
+					flight_dark and paused_visible and hud.warning_label.text == second and hud.warning_label.modulate.a == 0.0)
 		var alternate := second if shared else first
 		_check("%s warning slots for %s and %s" % [style, first, second],
 			shown == PackedStringArray([first, first, alternate, alternate, first]), str(shown))
 	# A critical pack preempts a damaged prop even during the second slot.
-	t.time_s = 22.0
+	t.time_s = 24.0
 	t.rotor_health = PackedFloat64Array([0.65, 1, 1, 1])
 	t.bus_voltage_v = 13.2
 	if analog:
@@ -329,6 +339,29 @@ func _paired_warnings(hud: CanvasLayer, style: String, shared: bool) -> void:
 		_draw_sample(hud, t, {})
 		_check(style + " clearing both conditions cannot revive the expired arm notice", hud.warning_label.text.is_empty()
 			and not hud.profile_panel_visible(), hud.warning_label.text)
+	await _terminal_warnings(hud, style, shared, analog)
+
+
+func _terminal_warnings(hud: CanvasLayer, style: String, shared: bool, analog: bool) -> void:
+	hud.reset_motor_observation()
+	var t := _telemetry(false, 13.2)
+	t.depleted = true
+	t.arm_block = FC.BLOCK_TERMINAL
+	for crashed: bool in [false, true]:
+		t.crashed = crashed
+		var start := 34.07 if crashed else 26.07
+		var shown := PackedStringArray()
+		for elapsed: float in [0.0, 2.05, 4.10]:
+			if analog:
+				await create_timer(Hud.ANALOG_REFRESH_S + 0.05).timeout
+			t.time_s = start + elapsed
+			_draw_sample(hud, t, {arm_requested = true})
+			shown.append(hud.warning_label.text)
+		var only := "BATT EMPTY" if shared else "CRASH"
+		var expected := PackedStringArray([only, only, only])
+		if shared and crashed:
+			expected = PackedStringArray(["CRASH", "BATT EMPTY", "CRASH"])
+		_check("%s depleted pack with terminal arming block, confirmed crash=%s" % [style, crashed], shown == expected, str(shown))
 
 
 ## A single quad, HUD and statistics owner outlive both profile and manual page changes.
