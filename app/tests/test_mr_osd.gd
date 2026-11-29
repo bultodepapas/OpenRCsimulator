@@ -310,10 +310,13 @@ func _paired_warnings(hud: CanvasLayer, style: String, shared: bool) -> void:
 			t.time_s = start + elapsed
 			_draw_sample(hud, t, {})
 			shown.append(hud.warning_label.text)
-			if shared and broken and elapsed == 0.0:
-				_check(style + " critical blink is on at 18.01 flight seconds", hud.warning_label.modulate.a == 1.0)
+			if shared and elapsed in [0.0, 2.25, 4.26]:
+				_check("%s selection at %.2f s is immediately visible" % [style, t.time_s],
+					hud.warning_label.visible and hud.warning_label.modulate.a == 1.0)
 			if shared and broken and elapsed == 2.25:
-				var flight_dark: bool = hud.warning_label.modulate.a == 0.0
+				t.time_s += 0.26 # The new warning's dark phase, with the absolute clock back in its bright phase.
+				_draw_sample(hud, t, {})
+				var flight_dark: bool = hud.warning_label.text == second and hud.warning_label.modulate.a == 0.0
 				var paused_visible := true
 				for _draw in 2:
 					hud.update(t, {paused = true})
@@ -322,6 +325,10 @@ func _paired_warnings(hud: CanvasLayer, style: String, shared: bool) -> void:
 				hud.update(t, {paused = false})
 				_check(style + " critical stays selected and visible while paused in its dark phase",
 					flight_dark and paused_visible and hud.warning_label.text == second and hud.warning_label.modulate.a == 0.0)
+				t.time_s += 0.25
+				_draw_sample(hud, t, {})
+				_check(style + " the same critical lights again after half a simulated second",
+					hud.warning_label.text == second and hud.warning_label.modulate.a == 1.0)
 		var alternate := second if shared else first
 		_check("%s warning slots for %s and %s" % [style, first, second],
 			shown == PackedStringArray([first, first, alternate, alternate, first]), str(shown))

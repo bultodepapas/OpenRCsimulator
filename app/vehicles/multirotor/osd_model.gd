@@ -116,6 +116,10 @@ class WarningCycle:
 		_previous_time = clock_s
 		return _selected
 
+	## Start a newly selected blinking warning in its visible phase.
+	func time_shown() -> float:
+		return _previous_time - _shown_since
+
 	func choose(peers: Array[int], clock_s: float) -> int:
 		var index := peers.find(_selected)
 		var next := peers[0]

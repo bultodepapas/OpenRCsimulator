@@ -1218,15 +1218,17 @@ func update(t: Dictionary, osd_state: Dictionary) -> void:
 		battery_label.visible = false
 	var crashed := bool(t.get("crashed", false)) or not str(osd_state.get("crash_reason", "")).is_empty()
 	var armed_notice := now < _armed_notice_until
-	var blink_clock := now
 	if _shared_readout:
-		# Hold critical text solid when a crash pauses the flight with the HUD visible.
-		blink_clock = 0.0 if bool(osd_state.get("paused", false)) else _clock_s
 		armed_notice = _ever_armed and _was_armed and _clock_s >= _arm_clock_s and _clock_s < _arm_clock_s + ARMED_NOTICE_S
-	_show_warning(Osd.warning({armed = armed, arm_requested = arm_requested, block = int(t.get("arm_block", FC.BLOCK_NONE)),
+	var notice := Osd.warning({armed = armed, arm_requested = arm_requested, block = int(t.get("arm_block", FC.BLOCK_NONE)),
 		not_ready = controller_not_ready(bindings), crashed = crashed, depleted = bool(t.get("depleted", false)),
 		cell_v = cell_v, ever_armed = _ever_armed, armed_notice = armed_notice and _quad_page != Profiles.QuadPage.INAV, prop_health = prop_health(t)},
-		_warning_cycle, _clock_s), blink_clock,
+		_warning_cycle, _clock_s)
+	var blink_clock := now
+	if _warning_cycle != null:
+		# A crash can pause the session while its HUD stays visible.
+		blink_clock = 0.0 if bool(osd_state.get("paused", false)) else _warning_cycle.time_shown()
+	_show_warning(notice, blink_clock,
 		gforce.value if typeof(accepted) == TYPE_PACKED_FLOAT64_ARRAY and accepted.size() >= 10 else NAN,
 		float(t.get("altitude_agl_m", NAN)) if armed else NAN)
 	if bool(osd_state.get("upside_down", false)) and str(osd_state.get("crash_reason", "")).is_empty():
