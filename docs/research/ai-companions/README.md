@@ -4,12 +4,12 @@ Use the [player and developer guide](../../AI-FLIGHT-COMPANIONS.md) for controls
 
 ## Source admission
 
-On main `c6d50cc51`, the normalized solver digest matches the [November 28 solver renewal](AFC-02/rebinds/2026-11-28-cd34e615-to-bd5a8878.json). Two of the sixteen [behavior manifest](../../../app/data/ai/companions/behavior-manifest.json) entries differ. Apply the loader’s UTF-8 newline normalization, then SHA-256 the individual Git blobs to reproduce these prefixes.
+On main `d8f2b37db`, the normalized solver digest matches the [November 28 solver renewal](AFC-02/rebinds/2026-11-28-cd34e615-to-bd5a8878.json). Two of the sixteen [behavior manifest](../../../app/data/ai/companions/behavior-manifest.json) entries differ. Apply the loader’s UTF-8 newline normalization, then SHA-256 the individual Git blobs to reproduce these prefixes.
 
 | Source | Manifest | Main at the recorded revision |
 | --- | --- | --- |
 | `app/app_root.gd` | `d2085c00` | `7ef14a95` |
-| `app/main.gd` | `09e9bcab` | `f026e324` |
+| `app/main.gd` | `09e9bcab` | `993dfcab` |
 
 The [loader](../../../app/ai/companions/profile_loader.gd) rejects either mismatch before a roster is admitted. This comparison used committed bytes and did not launch the simulator. See the [solver and behavior renewals](AFC-02/rebinds/) for their separate source identities. The [aircraft profile](../../../app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json) also declares a macOS arm64 MetalFX runtime identity with the same aircraft restrictions. That declaration is a metadata check, independent of source and session clearance.
 

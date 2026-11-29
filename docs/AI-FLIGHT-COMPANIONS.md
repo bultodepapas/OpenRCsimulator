@@ -2,7 +2,7 @@
 
 ## Current admission
 
-**Keep companions off to fly on the current source revision.** On main `c6d50cc51`, two source files differ from the qualified profile, so an enabled roster fails the launch check. The controls below describe flights on a matching build. The [source comparison and qualification records](research/ai-companions/README.md#source-admission) identify the mismatch.
+**Keep companions off to fly on the current source revision.** On main `d8f2b37db`, two source files differ from the qualified profile, so an enabled roster fails the launch check. The controls below describe flights on a matching build. The [source comparison and qualification records](research/ai-companions/README.md#source-admission) identify the mismatch.
 
 ## Use
 

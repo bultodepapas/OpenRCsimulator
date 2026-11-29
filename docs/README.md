@@ -54,11 +54,14 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Task | Guide |
 | --- | --- |
 | Identify an aircraft and its authoring owner | [Aircraft overview](../README.md#aircraft) · [Airframe guides and source owners](TRACKS.md#aircraft-and-other-vehicles) |
-| Add an aircraft or repaint a model | [Aircraft contract](AIRCRAFT_CONTRACT.md#add-an-aircraft-using-supported-laws) · [Blender delivery](BLENDER-AIRCRAFT-DELIVERY.md) · [Skins tutorial](AIRCRAFT-SKINS.md) · [Asset licensing](AIRCRAFT-LICENSING.md) |
+| Author a physical aircraft configuration | [Aircraft contract](AIRCRAFT_CONTRACT.md#add-an-aircraft-using-supported-laws) |
+| Bind and package an aircraft model | [Model packages](aircraft/model-packages.md) · [Blender delivery](BLENDER-AIRCRAFT-DELIVERY.md) |
+| Repaint a model | [Skins tutorial](AIRCRAFT-SKINS.md) · [Asset licensing](AIRCRAFT-LICENSING.md) |
+| Author damage and repair costs | [Damage and cost dossiers](aircraft/damage-cost-dossiers.md) |
 | Edit an aircraft or import a source model | [Workshop](AIRCRAFT-WORKSHOP.md) · [Creator](plans/aircraft-creator.md) · [ClearView player guide](../site/clearview-import-en.md) · [Phoenix aircraft](plans/phoenix-aircraft-import.md) · [Flight Simulator import design](plans/flight-simulator-aircraft-import.md) |
 | Set up a radio or check stick response | [Radio setup](FIRST-LAUNCH.md#radio-setup) · [Controller diagnostics](TOOLS.md#radio-diagnostics) |
 | Fly companions, review statistics or investigate an incident | [Companions](AI-FLIGHT-COMPANIONS.md) · [Flight statistics](FLIGHT-STATISTICS.md) · [Crash and damage](CRASH-DAMAGE-PLAN.md) |
-| Change aircraft or field sounds | [Flight audio](AUDIO-PLAN.md) · [Field ambience](plans/field-ambience.md) · [Recording provenance and licenses](audio-asset-sources.md) |
+| Change aircraft or field sounds | [Flight audio](AUDIO-PLAN.md) · [Engine/mix qualification](plans/audio-realism.md) · [Field ambience](plans/field-ambience.md) · [Mechanism recording provenance](audio-asset-sources.md) |
 | Work on another vehicle family | [Helicopters](HELICOPTER.md) · [FPV racing](plans/drone-racing.md) · [Trucks](../research/rc-monster-truck/README.md) · [RC airship](plans/rc-airship.md) |
 
 ## Records and project services

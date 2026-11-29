@@ -34,7 +34,7 @@ The two pilots hold the owner's **draft** Radiolink T12D, with thumbs on the gim
 | --- | --- |
 | Gate SC | Fly the Gate 2 maneuvers with default scenery. The owner judges aircraft readability and records frame p95, draw count and memory on the intended machine. The 800 ms cold-build target remains open. The automated scenery timing check covers warm builds. [View harness](research/scenery-implementation/SC-03/README.md) · [Runway scenario](research/scenery-implementation/SC-25/README.md) |
 | SC-18 | Extend shared wind motion to the wind pump, shelter canopy and grazing heads. Rotors and the club flag already use simulation time and wind. |
-| SC-19b / AUD-17 | A [catalogued source library](../assets/audio/field-recordings/README.md) and auditions exist. The [field ambience task](plans/field-ambience.md) owns sample selection, gameplay integration, first-use cost and listening acceptance; collection alone does not deliver those steps. |
+| SC-19b / AUD-17 | Recorded ambience is integrated with scenery anchors, local cue wind and rain/shore observations. The [field-audio task](plans/field-ambience.md) owns the exact runtime scope and open habitat, action-synchronization, package, cost and listening gates; implied activity does not animate scenery actors. |
 | SC-21 | Complete the [field people review](#field-people) before committing to body animation. Generalize the crash flag into a shared field event if a second consumer needs it. |
 | SC-22 | Five postcard compositions exist. Home presentation is UI-06 work. |
 | SC-23 | Landscape owns any ground tint accompanying the implemented field palettes. |

@@ -1,24 +1,28 @@
 # Immersive audio: current implementation and limits
 
-2026-10-20 · Revision 6 · Step prefix: **AUD-**
+Scope: installed flight audio, observation boundaries and evidence limits. Step prefix: **AUD-**. [Documentation index](README.md) · [Qualification task](plans/audio-realism.md).
 
-**Status:** AUD-01–05 passed software qualification and stereo-speaker acceptance. AUD-15 adds fleet engine profiles and ground-contact audio; its source matching and listening qualification remain incomplete. Dedicated mixer-thread timing and target-platform qualification remain open limits. **Active plan:** [audio realism](plans/audio-realism.md).
+The production soundscape includes installed powertrain profiles, accepted-contact cues, mechanisms and recorded field ambience. Source matching, current-fleet listening and target-platform timing remain incomplete. Earlier speaker acceptance qualifies the AUD-04/05 versions recorded in the [audio evidence index](research/README.md#immersive-audio), not every later addition.
 
 **Owns:** app/audio, its soundscape/powertrain/landing-gear assets, tools/audio and the associated tests. Simulation, aircraft data, UI, scenery and world rendering remain with their owners.
 
 AUD-16 adds recorded servo and retract mechanisms, accepted-motion gating and Workshop sound profiles. [Implementation, checks and limits](servo-retract-audio-implementation.md) and [recording provenance](audio-asset-sources.md) own that contract. Exact high-torque/retract hardware matching and human listening acceptance remain unqualified.
 
-AUD-17 adds an authoring library of wildlife, wind, cloth and club-field recordings. The [field ambience plan](plans/field-ambience.md) covers regional and time-aware wildlife, spatial flag and windsock cues, vehicle arrivals and horns, pit activity, rain on shelters and freshwater shores.
+AUD-17 connects recorded wildlife, wind/cloth, implied club activity, local rain and shoreline ambience to fixed-wing and helicopter flights. The [field-audio task](plans/field-ambience.md#runtime-coverage) owns exact integration scope, bounded players and remaining ecology/listening work; the [listening index](../assets/audio/field-recordings/README.md) owns the recording inventory and provenance.
 
 ## Current implementation
 
-The soundscape reads simulation and view state without writing to the flight model, shared random state or trace. Aircraft audio remains the foreground cue; wind and wildlife sit behind it. Dynamic gains, filters, pause/restart and camera transitions are bounded. Legacy engine sound remains available with --soundscape=legacy.
+The [fixed-wing adapter](../app/audio/flight_audio.gd) and [helicopter adapter](../app/audio/helicopter_audio.gd) read accepted simulation and view state without writing to the flight model, shared random state or trace. Aircraft audio remains the foreground cue. The [soundscape](../app/audio/soundscape.gd) bounds gains, filters, pause/restart and camera transitions; the native sound core and reference route share its presentation contract. Legacy engine sound remains available with `--soundscape=legacy`.
+
+Retarded-time propagation is on by default, using a bounded accepted-clock history for source position, Doppler and the supported engine snapshot. Explicit glow-cycle audio delays its position, not a complete firing-state tape. Atmospheric absorption and canopy screening live on the aircraft bus. Use `--audio-delay=off` and `--audio-absorption=off` for documented comparisons, and `--audio-seed=<integer>` for repeatable ambience inputs. [Propagation/filter evidence](research/audio/AUD-11/README.md) and [capture tools](../tools/audio/README.md) define the measured scope.
+
+The generated [bus layout](../app/default_bus_layout.tres) puts a safety limiter on Master, and saved **Settings → Sound → Game volume** scales Master. CrashFX retains its own limiter; its recovery and three legacy crash assets need the [crash-owner retests](plans/audio-realism.md#crash-owner-coordination). Installed banks and glow use a bounded custom distance law with Godot spatial panning; unprofiled legacy voices retain Godot attenuation. The −12 dB voice / +12 dB aircraft-bus trim remains in both routes.
 
 The source library contains 30 original generated PCM sources and three edited CC0 recording loops with per-asset provenance. Since AUD-14, the wind layers use a real wind-in-trees recording, and fields with a windsock add one quiet spatial fabric source. Wind level and direction read the accepted weather sample; fabric position and inflation read the rendered sock. The fabric envelope fades with the scene mix, responds to wind above 1.2 m/s, and has a 55 m hearing limit. The 14 existing voices remain; a field can add at most one fabric player. The procedural wildlife layer varies birds and adds distant dogs, nocturnal owls and crickets.
 
 AUD-15 adds installed powertrain profiles and licensed recording banks in `app/assets/audio/powertrains/`. Gasoline has two RPM bands, electric has a brushless recording, and the helicopter route now follows accepted rotor speed, including coast with the drive held. The turbine bank is a downloaded CC0 designed sound. Glow engines retain their separate phase-aware two-stroke/four-stroke voices with revised power-dependent levels. The bank uses adjacent equal-power crossfades, smooth pitch/gain changes, guarded PCM loops, and a bounded inverse-distance law. Engine emitters follow the installed thrust line; the helicopter emitter follows its main hub. Only the selected bank is loaded.
 
-Family trims compensate for the different recording and procedural source levels: glow −8 dB, gasoline/electric/rotor +6 dB, and turbine +9 dB, followed by the small installation trims below. The turbine's level rises strongly with accepted spool speed so idle remains quieter than its full-power exhaust; amplitude saturates at rated speed while pitch can continue tracking overspeed. These are authored mix settings; the native balance and headroom measurements belong in the [validation record](research/audio/AUD-15/validation.md).
+Family and installation trims in [PowertrainAudio.profile_for](../app/audio/powertrain_audio.gd) compensate for the different recording and procedural source levels. The turbine's level rises strongly with accepted spool speed so idle remains quieter than its full-power exhaust; amplitude saturates at rated speed while pitch can continue tracking overspeed. These are authored mix settings; the native balance and headroom measurements belong in the [validation record](research/audio/AUD-15/validation.md).
 
 Glow PCM is produced by one dedicated worker from detached, accepted telemetry. It keeps at most 50 ms queued and renders bounded 256-frame blocks; repeated telemetry advances the oscillator without replaying a stale phase anchor. Synthesis happens outside the audio-server lock, with only playback queue access protected by that lock. Scene teardown joins the worker before releasing playback. The native 600 ms main-thread stall check and a [125-second near/far stress test](research/audio/AUD-15/pump-stress.json) pass without source starvation; longer fleet captures still require timing qualification. Headless CI with the Dummy driver checks worker liveness and nonzero PCM; skip-free playback and elapsed capture duration require a native driver. The worker does not predict new physical RPM while the main thread is stalled. Platforms that cannot create a thread use a bounded synchronous fallback and still require separate timing qualification.
 
@@ -46,31 +50,22 @@ capture has no lost frames. This is one source-pinned reset-fixture tape, separa
 from Soundscape and Master, with 18 installed scene checks and 41 checker tests.
 Human listening, combined headroom, fleet coverage and target-hardware budgets remain open.
 
-| Aircraft | Installed audio profile |
-| --- | --- |
-| Jensen Das Ugly Stik .60 | Phase-aware two-stroke fallback; accepted legacy shaft RPM |
-| Stik O.S. .61FX | Two-stroke firing telemetry |
-| Stik O.S. .55AX | Two-stroke firing telemetry, −1 dB installation trim |
-| Stik O.S. FS-64V | Four-stroke firing telemetry |
-| Great Planes Extra 300S .60 | Two-stroke fallback, +0.7 dB installation trim |
-| P-51D Mustang 120 | Two-band gasoline surrogate; separate propeller coast after cutoff |
-| SebArt Avanti S / P100RX | Designed turbine surrogate with exhaust directivity |
-| Turbo Lumber Evolution | Electric propeller surrogate; no combustion idle |
-| X-Cell .60 research | Two-band rotor surrogate; accepted rotor inertia/autorotation; skid impacts |
+## Installed family selection
 
-| Step | Result and evidence |
+[`PowertrainAudio.profile_for`](../app/audio/powertrain_audio.gd) resolves the accepted propulsion kind, glow profile, gasoline fuel law and special rotor identity. It does not infer engine identity from the visual mesh. [`BANKS.json`](../app/assets/audio/powertrains/BANKS.json) owns recording layers and reference RPM; the [fleet catalog](../app/app_state/aircraft_catalog.gd) owns selectable installations.
+
+| Family | Runtime route and limitation |
 | --- | --- |
-| AUD-01 | Source, license, API and integration audit: [sources](research/audio/AUD-01/sources.md), [integration audit](research/audio/AUD-01/integration-audit.md). |
-| AUD-02 | Fourteen original PCM assets, generator and export checks: [asset record](research/audio/AUD-02/assets.md). |
-| AUD-03 | Read-only dynamic mix, spatial environment and aircraft audio; 76 focused checks and five exact simulation pairs: [implementation](research/audio/AUD-03/README.md). |
-| AUD-04 | Native gameplay captures and stereo-speaker review: [evidence](research/audio/AUD-04/README.md). Dedicated mixer timing was not qualified. |
-| AUD-05 | Wildlife variation and export qualification: [evidence](research/audio/AUD-05/README.md). Speaker feedback and the frozen regression suite are recorded there. |
-| AUD-06/07/10a | Linux Movie Maker bench; loop-wrap clicks, start pop, stuck limiter, Doppler camera-cut chirp and near-field clamp fixed; two-layer directional turbine voice: [evidence](research/audio/AUD-06/README.md), [plan](plans/audio-realism.md). Owner listening pending. |
-| AUD-14 | Downloaded CC0 wind and light fabric recordings, reproducible editing pipeline, long PCM loops, weather-driven wind and spatial windsock sound: [sources, changes and verification](research/audio/AUD-14/README.md). Speaker listening and acoustic calibration remain open. |
-| AUD-15 | Six powertrain loops, three rolling loops and one touchdown clip; installed profiles, spatial contact emitters, smooth mixing and restart/pause handling. [Sources](research/audio/AUD-15/sources.md), [ground audio](research/audio/AUD-15/landing-gear.md), [verification and remaining gates](research/audio/AUD-15/validation.md). |
+| Glow two-/four-stroke | Phase-aware procedural voice. Detailed glow installations, including the current Extra, supply accepted firing telemetry; legacy configurations use a bounded telemetry fallback. No identified real glow recording has been admitted. |
+| Gasoline | Two recorded RPM layers. P-51 and Corsair use the broad gasoline surrogate; it does not establish radial-engine source fit. The gasoline route retains a propeller-only coast cue after source cutoff, including both installations. |
+| Electric | Recorded brushless surrogate selected by electric propulsion, including Turbo Lumber Evolution, electric Stik and MoonRunner; no combustion idle. The source is a quadcopter. |
+| Turbine | Designed recorded bank with accepted spool-dependent level and exhaust directivity. The earlier two-layer generated voice remains a fallback, with separate dated evidence. |
+| Rotor | X-Cell's two-layer toy-helicopter surrogate follows accepted rotor speed, including drive-off coast. Skid impacts use the ground layer. |
+
+Physical-glow observations supply their installed blade count and firing geometry. Other routes still contain aircraft-ID/default blade maps; their generalization is [AUD-09/F13](plans/audio-realism.md#remaining-work-and-acceptance), not a completed fleet-wide metadata contract.
 
 ## Remaining qualification
 
 The host-side update p95 and dedicated mixer-thread budget are not established for target hardware. Windows listening and WASAPI captures do not qualify Linux/macOS devices or the owner's full radio setup. Keep those statements separate from the passed software and stereo-speaker checks.
 
-Useful contracts and source details are in the AUD-01–05 evidence. The older G3b research remains historical evidence; it does not replace the current AUD qualification.
+The [qualification task](plans/audio-realism.md#remaining-work-and-acceptance) owns AUD-08/09/10b/12c/13 and the crash-owner retests. [AUD-16](servo-retract-audio-implementation.md) and [AUD-17](plans/field-ambience.md#delivery-order-and-evidence) retain their own gates. Dated AUD and G3b results remain discoverable through the [audio evidence index](research/README.md#immersive-audio).

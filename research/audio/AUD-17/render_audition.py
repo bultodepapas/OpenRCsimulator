@@ -7,7 +7,7 @@ import subprocess
 import miniaudio
 import numpy as np
 
-LIBRARY = Path(__file__).resolve().parents[3] / "assets/audio/field-recordings"
+LIBRARY = Path(__file__).resolve().parents[3] / "app/assets/audio/field-recordings"
 RATE = 48000
 
 # Timeline start, source ID, source start, length, RMS dBFS, fade in/out,
