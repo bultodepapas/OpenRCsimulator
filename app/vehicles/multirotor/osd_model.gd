@@ -101,7 +101,29 @@ const NOTICES := [
 	{text = "ARMED", severity = INFO, blink = false},
 	{text = "", severity = NORMAL, blink = false},
 ]
-const NOTICE_HOLD_S := 2.0
+## The active HUD owns the dwell time. A new condition may appear at any tick.
+## Keep a visible peer for its reading interval and drop cleared conditions immediately.
+class WarningCycle:
+	const HOLD_S := 2.0
+	var _selected := -1
+	var _shown_since := 0.0
+	var _previous_time := -INF
+
+	func show_one(notice: int, clock_s: float) -> int:
+		if notice != _selected or clock_s < _previous_time:
+			_selected = notice
+			_shown_since = clock_s
+		_previous_time = clock_s
+		return _selected
+
+	func choose(peers: Array[int], clock_s: float) -> int:
+		var index := peers.find(_selected)
+		var next := peers[0]
+		if index >= 0 and clock_s >= _previous_time:
+			next = _selected
+			if clock_s >= _shown_since + HOLD_S:
+				next = peers[(index + 1) % peers.size()]
+		return show_one(next, clock_s)
 
 
 ## Validated configuration; anything unknown falls back to the default.
@@ -257,14 +279,14 @@ static func rpm_text(rad_s: float) -> String:
 	return "%.1fK" % (rad_s * 60.0 / TAU / 1000.0)
 
 
-static func _flight_notice(s: Dictionary, armed: bool) -> Notice:
+static func _flight_notice(s: Dictionary, armed: bool, empty_pack_terminal: bool) -> Notice:
 	if bool(s.get("crashed", false)):
 		return Notice.CRASH
 	if armed or not bool(s.get("arm_requested", false)):
 		return Notice.NONE
 	var block := int(s.get("block", FC.BLOCK_NONE))
 	if block == FC.BLOCK_TERMINAL:
-		return Notice.CRASH
+		return Notice.NONE if empty_pack_terminal else Notice.CRASH
 	if bool(s.get("not_ready", false)) or block == FC.BLOCK_SOURCE:
 		return Notice.RXLOSS
 	if block == FC.BLOCK_THROTTLE:
@@ -289,10 +311,10 @@ static func _pack_notice(s: Dictionary) -> Notice:
 
 ## Each independent source contributes its current condition. The shared profiles rotate
 ## only peers at the highest active severity. The legacy HUD always takes its first priority.
-static func warning(s: Dictionary, shared := false, clock_s := 0.0) -> Dictionary:
+static func warning(s: Dictionary, cycle: WarningCycle = null, clock_s := 0.0) -> Dictionary:
 	var armed := bool(s.get("armed", false))
-	var flight := _flight_notice(s, armed)
 	var pack := _pack_notice(s)
+	var flight := _flight_notice(s, armed, cycle != null and pack == Notice.EMPTY)
 	var health := float(s.get("prop_health", 1.0))
 	var prop := Notice.NONE
 	if health <= 0.0:
@@ -300,18 +322,20 @@ static func warning(s: Dictionary, shared := false, clock_s := 0.0) -> Dictionar
 	elif health < 1.0:
 		prop = Notice.DAMAGE
 	var first := mini(flight, mini(pack, prop))
-	if first == Notice.NONE:
-		if armed and bool(s.get("armed_notice", false)):
-			first = Notice.ARMED
-	elif shared and int(flight != Notice.NONE) + int(pack != Notice.NONE) + int(prop != Notice.NONE) > 1:
-		var severity := int(max(NOTICES[flight].severity, NOTICES[pack].severity, NOTICES[prop].severity))
-		var peers: Array[int] = []
-		for notice: int in [flight, pack, prop]:
-			if NOTICES[notice].severity == severity:
-				peers.append(notice)
-		peers.sort()
-		var elapsed := maxf(clock_s, 0.0) if is_finite(clock_s) else 0.0
-		first = peers[floori(elapsed / NOTICE_HOLD_S) % peers.size()]
+	if first == Notice.NONE and armed and bool(s.get("armed_notice", false)):
+		first = Notice.ARMED
+	if cycle != null:
+		var elapsed := clock_s if is_finite(clock_s) and clock_s >= 0.0 else 0.0
+		if int(flight != Notice.NONE) + int(pack != Notice.NONE) + int(prop != Notice.NONE) > 1:
+			var severity := int(max(NOTICES[flight].severity, NOTICES[pack].severity, NOTICES[prop].severity))
+			var peers: Array[int] = []
+			for notice: int in [flight, pack, prop]:
+				if NOTICES[notice].severity == severity:
+					peers.append(notice)
+			peers.sort()
+			first = cycle.choose(peers, elapsed)
+		else:
+			cycle.show_one(first, elapsed)
 	return NOTICES[first].duplicate()
 
 

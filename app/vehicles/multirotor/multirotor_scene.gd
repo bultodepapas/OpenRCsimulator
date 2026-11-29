@@ -1322,7 +1322,7 @@ func _process(delta: float) -> void:
 		vfov_deg = camera.fov if camera != null else 90.0, aspect = view.aspect(), attitude = drawn.slice(6, 10),
 		body = drawn, sticks = raw, stick_policy = str(_last_input.get("throttle_policy", "")),
 		accepted = session.sim.state, tick_dt = DT, gate = _osd_gate(_osd_gate_index(t)), gate_number = _osd_gate_index(t) + 1,
-		flight_s = flight_s, arm_requested = arm_requested, crash_reason = _crash_cause, pilot_mode = pilot_mode,
+		flight_s = flight_s, paused = session.paused, arm_requested = arm_requested, crash_reason = _crash_cause, pilot_mode = pilot_mode,
 		bindings = _osd_bindings(), throttle_limit = _session_limit(), race_on_pad = _on_race_pad(), upside_down = _upside_down()})
 	if _fpv_osd != null:
 		_fpv_osd.present(onboard and not hud.profile_panel_visible(), tick, session.sim.time())

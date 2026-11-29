@@ -112,6 +112,7 @@ var _slow_due := 0.0
 ## Elements of the active layout as a set (shows() runs dozens of times per frame).
 var _shown := {}
 var _shared_readout := false
+var _warning_cycle: Osd.WarningCycle
 var _quad_page := Profiles.QuadPage.LEGACY
 var _critical_active := false
 var _clock_s := -1.0
@@ -646,6 +647,7 @@ func set_shared_readout(active: bool, units := "metric", page := Profiles.QuadPa
 		_next_refresh = 0.0
 	if active != _shared_readout:
 		_shared_readout = active
+		_warning_cycle = Osd.WarningCycle.new() if active else null
 		osd_compass.visible = not active
 		osd_slow.visible = not active
 		# Use the vacated heading-tape band for the shared warning line. The
@@ -1216,12 +1218,15 @@ func update(t: Dictionary, osd_state: Dictionary) -> void:
 		battery_label.visible = false
 	var crashed := bool(t.get("crashed", false)) or not str(osd_state.get("crash_reason", "")).is_empty()
 	var armed_notice := now < _armed_notice_until
+	var blink_clock := now
 	if _shared_readout:
+		# Hold critical text solid when a crash pauses the flight with the HUD visible.
+		blink_clock = 0.0 if bool(osd_state.get("paused", false)) else _clock_s
 		armed_notice = _ever_armed and _was_armed and _clock_s >= _arm_clock_s and _clock_s < _arm_clock_s + ARMED_NOTICE_S
 	_show_warning(Osd.warning({armed = armed, arm_requested = arm_requested, block = int(t.get("arm_block", FC.BLOCK_NONE)),
 		not_ready = controller_not_ready(bindings), crashed = crashed, depleted = bool(t.get("depleted", false)),
 		cell_v = cell_v, ever_armed = _ever_armed, armed_notice = armed_notice and _quad_page != Profiles.QuadPage.INAV, prop_health = prop_health(t)},
-		_shared_readout, _clock_s), now,
+		_warning_cycle, _clock_s), blink_clock,
 		gforce.value if typeof(accepted) == TYPE_PACKED_FLOAT64_ARRAY and accepted.size() >= 10 else NAN,
 		float(t.get("altitude_agl_m", NAN)) if armed else NAN)
 	if bool(osd_state.get("upside_down", false)) and str(osd_state.get("crash_reason", "")).is_empty():
@@ -1285,6 +1290,8 @@ func dismiss_stats() -> void:
 
 
 func reset_motor_observation() -> void:
+	if _shared_readout:
+		_warning_cycle = Osd.WarningCycle.new()
 	_motor_tick = -1
 	_clock_s = -1.0
 	_rearmed = false
