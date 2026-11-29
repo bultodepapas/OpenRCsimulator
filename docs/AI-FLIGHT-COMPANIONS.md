@@ -2,7 +2,7 @@
 
 ## Current admission
 
-**Current source pins match the renewed qualification.** Main `3ff0f0837` includes the November 28 renewal for the two previously changed behavior files. The [source comparison and qualification records](research/ai-companions/README.md#source-admission) distinguish matching current inputs from the bounded headless production probe. Aircraft, field, backend and session admission still apply; rendered journeys, audio, long-duration use and packages retain their own gates.
+**Current source pins include the November 29 NK-8c renewal at `d57e8b44c`.** The [source comparison and qualification records](research/ai-companions/README.md#source-admission) distinguish the latest retained-tape candidate equality from the earlier November 28 bounded headless production probe. Aircraft, field, backend and session admission still apply; rendered journeys, audio, long-duration use and packages retain their own gates.
 
 ## Use
 

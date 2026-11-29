@@ -671,6 +671,9 @@ ground effect, downwash lag, twist, `wing_cm_ac`, body terms, E0a2 or legacy tai
 - `stage_terrain_sample` (NK-8b) samples the installed stage's prepared ground for render callers when they pass the
   same surface table, so `main.gd` `_ground_height` reads `FlightSession.render_terrain_sample`
   ([evidence](../../docs/research/native-kernel/NK-8b/README.md)).
+- `stage_endpoint_wash` (NK-8c) answers the exhaust smoke's propeller wash `w` at the published endpoint, from the
+  glow blade model or the Ct/Cp propeller and `wake_state`, with `pre_step_air`'s air data
+  ([evidence](../../docs/research/native-kernel/NK-8c/README.md)).
 - `stats_speed_*` (NK-9a, `nk_stats_speed.hpp`) hold and advance one statistics detector's speed window, exactly as
   `detector.gd`'s speed functions do ([evidence](../../docs/research/native-kernel/NK-9a/README.md)).
 - `stats_sample_*` (NK-9b, `nk_stats_sample.hpp`) build the statistics adapter's published sample in one call, as

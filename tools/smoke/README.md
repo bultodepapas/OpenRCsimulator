@@ -1,92 +1,71 @@
 # Smoke checks and native comparison tools
 
-Checked 2026-10-20. [SMOKE](../../docs/SMOKE.md) owns the runtime/authoring contract; [SM-16–25](../../docs/plans/smoke-system-overhaul.md) owns execution and remaining acceptance. Keep overhaul receipts in [SM-16–23 evidence](../../docs/research/smoke-investigations/SM-16-23/README.md); earlier campaigns remain [historical evidence](../../docs/research/smoke-investigations/SM-00-09/README.md).
+Run these checks from the repository root. Use the pinned Godot 4.8-beta2 executable and import resources on a fresh checkout. The examples use PowerShell and the `$GodotWindows` variable from developer setup. On Linux the resolver is `app/get-godot.sh`. Send compatible headless checks through the configured test pool. Without a pool, the checked runner on an enrolled host requires local admission. Use the rendered and performance commands on a private runner or through the qualified shared-host route. Record the actual display, renderer and adapter. [Developer setup](../../docs/TOOLS.md#developer-setup) · [Running a focused check](../../docs/tools/shared.md#one-godot-script) · [Shared-host admission](../testqueue/README.md)
 
-Use pinned official Godot 4.8-beta1 and [developer setup](../../docs/TOOLS.md#developer-setup). Import resources on fresh checkouts. Use fresh output directories outside `app/`. Native captures require OpenGL and a display or Xvfb. Headless checks establish software behavior, not native plume quality or measured emissions.
+On Windows, set both `TEMP` and `TMP` to an approved scratch location off `C:` before running this block. Each command below uses its own output label and file or subdirectory. Start a new run directory when repeating an example. [Scratch locations](../../docs/TOOLS.md#scratch-and-caches)
+
+```powershell
+$SmokeRun = Join-Path $env:TEMP ("openrc-smoke-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $SmokeRun | Out-Null
+$Checks = Join-Path $SmokeRun "checks"
+$Compat = @('--rendering-method', 'gl_compatibility', '--rendering-driver', 'opengl3', '--audio-driver', 'Dummy')
+```
 
 ## Contracts and focused checks
 
-Regenerate customization outputs after changing authored bindings or a proved presentation source:
+The customization generator emits v4 companions and their registered overlays. Presentation proof v3 covers 28 ordered text paths. Record the app and native backend identities separately. Updating generated pins leaves saved immutable revisions on their original pins. Follow the generation order when changing authored inputs, then check the output and fixtures. [Generation order](../../docs/aircraft/model-packages.md#regenerate-and-verify) · [Outlet authoring and migration](../../docs/SMOKE.md#authoring-outlets-and-sources)
 
 ```sh
-python research/aircraft-standardization/build_customization.py
-python research/aircraft-standardization/build_customization.py --check
-python -m unittest discover -s research/aircraft-standardization -p test_customization.py
+python3 research/aircraft-standardization/build_customization.py --check
+python3 -m unittest discover -s research/aircraft-standardization -p test_customization.py
 ```
-
-The generator emits companion v3 with proof v2's ten closed text paths. Do not hand-edit its registry. Saved profiles with old pins remain readable but unavailable until explicitly migrated with their original companion; running the generator does not migrate saves.
-
-On Windows, use the bounded runner so exit code zero cannot conceal engine errors:
 
 ```powershell
-python tools/godot/run_checked.py --label smoke-bindings --timeout 60 -- .tools/Godot_v4.8-beta1_win64_console.exe --headless --path app --audio-driver Dummy --script tests/test_smoke_bindings.gd
+python tools/godot/run_checked.py --out-dir $Checks --label smoke-bindings --timeout 60 --require-text '0 failed' -- $GodotWindows --headless --path app --audio-driver Dummy --script res://tests/test_smoke_bindings.gd
 ```
 
-Use the same invocation for the relevant suites:
+Use the appropriate script and completion marker. The checked runner's `report.json` records the verdict in `ok`. The common app test runner also discovers the focused suites. [Checked runner](../godot/README.md) · [App suite](../../docs/tools/shared.md#full-app-suite)
 
 | Scope | Scripts under `app/tests/` |
 | --- | --- |
 | Profile schema, migration and authored transforms | `test_workshop_presentation.gd`, `test_aircraft_customization.gd`, `test_smoke_bindings.gd` |
-| Source boundary, renderer and schedules | `test_smoke_system.gd`, `test_smoke_renderer_v2.gd`, `test_smoke_profiles.gd` |
-| Package proof inventory and byte integrity | `test_presentation_sources.gd` |
+| Source, renderer and scheduling | `test_smoke_system.gd`, `test_smoke_renderer_v2.gd`, `test_smoke_profiles.gd`, `test_smoke_schedule_steady.gd` |
+| Native propeller wash | `test_native_endpoint_wash.gd`. Require `native endpoint wash: 13 checks, 0 failed` with the verified library. A successful process can report `NK8C_SKIP`. |
+| Presentation proof and package fixtures | `test_presentation_sources.gd` |
 | Workshop controls, preview and history | `test_workshop_smoke_controls.gd`, `test_workshop_customization.gd`, `test_workshop_smoke.gd`, `test_workshop_smoke_preview.gd` |
-| Immutable storage, bundle and reviewed copy | `test_workshop_store.gd`, `test_workshop_bundle.gd`, `test_workshop_profile_transfer.gd` |
-| AUX/controller and stock activity integration | `test_smoke_aux.gd`, `test_controller_aux_runtime.gd`, `test_controller_aux_setup.gd`, `test_engine_smoke.gd`, `test_avanti_smoke.gd` |
-
-Linux LF checkouts use `GODOT="$(app/get-godot.sh)"` and `"$GODOT" --headless --path app --audio-driver Dummy --script res://tests/<script>.gd`. The repository runner is `app/test.sh`; use focused checks while editing, then required full/package gates. Fixture names do not establish physical validation. Fractional presented-time/source alignment is integrated and covered by focused scheduling and native projection checks; complete flight-camera qualification remains separate.
+| Immutable storage, bundles and reviewed copies | `test_workshop_store.gd`, `test_workshop_bundle.gd`, `test_workshop_profile_transfer.gd` |
+| AUX, controller and stock flight | `test_smoke_aux.gd`, `test_controller_aux_runtime.gd`, `test_controller_aux_setup.gd`, `test_engine_smoke.gd`, `test_avanti_smoke.gd` |
 
 ## Native stock/profile comparison
 
-Use identical aircraft, flight/input/weather/camera and settings for smoke OFF, profile service ON and the retained legacy backend. Run uncaptured timing separately from screenshots/readbacks. Explicit examples for the default aircraft:
-
-```sh
-"$(app/get-godot.sh)" --path app --rendering-driver opengl3 --audio-driver Dummy -- --frametimes=/absolute/fresh/off.json --warmup=2 --t=4 --smoke=off --soundscape=off --scenery=off --birds=off --crash-effects=off
-"$(app/get-godot.sh)" --path app --rendering-driver opengl3 --audio-driver Dummy -- --frametimes=/absolute/fresh/profile.json --warmup=2 --t=4 --smoke=on --smoke-pump=on --soundscape=off --scenery=off --birds=off --crash-effects=off
-"$(app/get-godot.sh)" --path app --rendering-driver opengl3 --audio-driver Dummy -- --frametimes=/absolute/fresh/legacy.json --warmup=2 --t=4 --smoke-backend=legacy --smoke=on --smoke-pump=on --soundscape=off --scenery=off --birds=off --crash-effects=off
-```
-
-These short commands are diagnostic examples, not the master plan's longer acceptance workload. Alternate repeated conditions on an idle host; reject focus-paused/nonadvancing runs. Retain frame intervals, nodes/objects, draw calls, adapter/API, allocation/resolved rates and source/config identities. Frame caps and observer overhead limit inferred effect cost. Four emitters and at most 768 particles do not alone establish acceptable fill/sorting cost or scene pacing.
-
-For unattended matched measurements, `benchmark_flight.gd` hosts the production flight activity with controller/key input disabled. It explicitly resumes bare focus-loss pauses while retaining crash/fault/hold guards; this behavior belongs only to the measurement tool. Its sidecar records actual emitter activity and those resumes. For example:
+`benchmark_flight.gd` runs the production activity without live pilot input. It resumes bare focus-loss pauses and preserves crash, fault and hold guards. This example selects Vantage Jet at half power in chase view. Use the same settings and a new filename for each OFF and ON arm. Select a single-source stock `glow_prop` installation such as the standard Stik for a matched legacy arm (`--smoke=on --smoke-pump=on --smoke-backend=legacy`). Keep timing separate from capture and readback. The smoke qualification plan owns the workload, repetition, platform and adoption gates. [Benchmark harness](benchmark_flight.gd) · [Qualification](../../docs/SMOKE-PLAN.md#performance-rollout-and-removal)
 
 ```powershell
-python tools/godot/run_checked.py --label smoke-timing --timeout 115 -- .tools/Godot_v4.8-beta1_win64_console.exe --path app --rendering-driver opengl3 --audio-driver Dummy --script "$PWD/tools/smoke/benchmark_flight.gd" -- --aircraft=sebart-avanti-s-a200-p100rx --start=airborne_half_power --alt=200 --view=chase --frametimes="$PWD/tmp/fresh-on.json" --warmup=10 --t=60 --smoke=on --smoke-pump=on --soundscape=off --scenery=off --birds=off --crash-effects=off --companions=0
+$Bench = (Resolve-Path tools/smoke/benchmark_flight.gd).Path
+$Flight = @('--aircraft=sebart-avanti-s-a200-p100rx', '--start=airborne_half_power', '--alt=200', '--view=chase', '--warmup=10', '--t=60', '--soundscape=off', '--scenery=off', '--birds=off', '--crash-effects=off', '--companions=0')
+python tools/godot/run_checked.py --out-dir $Checks --label smoke-off --timeout 115 -- $GodotWindows --path app @Compat --script $Bench -- @Flight --smoke=off "--frametimes=$SmokeRun/off.json"
+python tools/godot/run_checked.py --out-dir $Checks --label smoke-on --timeout 115 -- $GodotWindows --path app @Compat --script $Bench -- @Flight --smoke=on --smoke-pump=on "--frametimes=$SmokeRun/on.json"
 ```
 
-Use fresh paths and repeat OFF/ON in balanced order. Require `complete=true`, no pause/fault/crash, simulation elapsed/wall elapsed within 0.99–1.01, and ON emission during at least 95% of observed frames. Keep the `.json.smoke.json` sidecar. A capped desktop result cannot isolate GPU milliseconds or qualify another device; worst-case four-emitter overlap and full scenery require separate runs.
-
-The native lifecycle extension exercises repeated configure/reset/play/stop/pause/expire/free with warm-baseline object/node/resource comparisons:
+Keep the frametimes JSON and its `.json.smoke.json` sidecar. Read sample completion and sim/wall time from the frametimes report. Inspect crash, hold and pause state and any unattended resumes. The harness counts emitting frames and peak capacity only on the profile renderer, and includes warmup in the observed-frame count. For legacy, inspect its own activity and captures. Retain source/configuration, allocation, frame intervals, draw calls and observer settings. Capped desktop frame intervals cannot isolate GPU cost. [Historical matched runs and final-source retry](../../docs/research/smoke-investigations/SM-16-23/README.md#captures-performance-and-remaining-qualification)
 
 ```powershell
-python tools/godot/run_checked.py --label smoke-lifecycle --timeout 180 -- .tools/Godot_v4.8-beta1_win64_console.exe --path app --rendering-driver opengl3 --audio-driver Dummy --script res://tests/test_smoke_renderer_v2.gd -- --native --lifecycle-cycles=50 --lifecycle-out="$PWD/tmp/fresh-smoke-cycles"
+python tools/godot/run_checked.py --out-dir $Checks --label smoke-lifecycle --timeout 180 -- $GodotWindows --path app @Compat --script res://tests/test_smoke_renderer_v2.gd -- --native "--out=$SmokeRun/native" --lifecycle-cycles=50 "--lifecycle-out=$SmokeRun/lifecycle"
+$StockCapture = (Resolve-Path tools/smoke/capture_avanti.gd).Path
+python tools/godot/run_checked.py --out-dir $Checks --label smoke-stock --timeout 150 -- $GodotWindows --path app @Compat --script $StockCapture -- "--out=$SmokeRun/stock" --presentation-cadence=0
 ```
 
-This reports actual measured duration and allocator/video counters, with representative reset/residual/pause/expiry images. Fifty accelerated cycles do not substitute for a 30-minute wall-time soak or OS process-memory measurement.
+The renderer fixture writes `native.json`, images and `lifecycle.json`. Three warmup cycles precede 50 isolated configure, play, reset, stop, pause, expire and free cycles. The reports cover Godot allocator and renderer counters. Full Home/flight transitions, OS process memory and the 30-minute soak need their own measurements. [Renderer fixture](../../app/tests/test_smoke_renderer_v2.gd)
 
-For Vantage Jet tailpipe views:
-
-```powershell
-& '.tools/Godot_v4.8-beta1_win64_console.exe' --path app --rendering-driver opengl3 --audio-driver Dummy --script "$PWD/tools/smoke/capture_avanti.gd" -- --out="$PWD/tmp/avanti-smoke-review" --soundscape=off --scenery=off --birds=off
-```
-
-The harness captures the outlet, a trimmed flight trail and residuals after OFF. Add `--aircraft=<catalog-id>` for another stock installation; default is Vantage Jet. The final frame is nine seconds after show OFF, so admitted show puffs have expired; ordinary exhaust may continue from its running engine. Record which profile/source revision it uses; historical Vantage Jet captures do not qualify the new v2 allocation, motion or fractional timing. Explicit empty/all-disabled Workshop profiles must remain empty in Test fly. Source-bound show smoke additionally needs accepted source operation; independent show mounts have their own request policy.
+The stock capture accepts `--aircraft=<catalog-id>` for a stock profile and defaults to Vantage Jet. It manually advances eight 240 Hz ticks per 30 Hz frame. Its manual loop omits the flight activity's normal observer flush. The example explicitly requests per-tick observation for this diagnostic. The tool writes two-draw and eight-additional-draw stills of the outlet, trail and OFF residuals. Nine seconds after OFF all admitted show puffs have expired. Ordinary exhaust can continue. Use the renderer fixture for same-draw outlet attachment. [Stock capture](capture_avanti.gd) · [Flight observation cadence](../../docs/SMOKE.md#flight-observations-and-lifecycle)
 
 ## Retained legacy probes
 
-The standalone Compatibility project remains a legacy comparison tool:
-
-```sh
-"$(app/get-godot.sh)" --path tools/smoke --rendering-driver opengl3 --audio-driver Dummy -- --out-dir=/absolute/fresh/probe
+```powershell
+python tools/godot/run_checked.py --out-dir $Checks --label smoke-spacing --timeout 120 -- $GodotWindows --path tools/smoke @Compat -- "--out-dir=$SmokeRun/spacing"
+python tools/godot/run_checked.py --out-dir $Checks --label smoke-legacy-stik --timeout 240 -- $GodotWindows --path app @Compat --script res://tests/capture_engine_smoke.gd -- --aircraft=jensen-das-ugly-stik-60 "--out=$SmokeRun/legacy" --soundscape=off --scenery=off --birds=off --crash-effects=off
 ```
 
-It compares point/swept births at 40 m/s and 30 FPS, seeded replay, pause, off-camera residuals and alpha ordering. Hard quads diagnose spacing, not appearance. JSON image hashes cover decoded pixels, not PNG file bytes. Windows uses the same arguments; unattended `Start-Process` calls use `-WindowStyle Hidden` and redirected logs.
+The standalone Compatibility scene uses hard quads at 40 m/s and 30 FPS to compare point and swept births, seeded replay, pause, off-camera aging and alpha order. Inspect the checks and measurements in `result.json` because the scene exits normally after writing it. Image hashes cover decoded pixels. The Stik harness forces the historical backend (96 exhaust and 768 pump slots), isolates smoke/aircraft/background layers, and records real flight separately from its synthetic RPM, fast-pass and attitude cases. Its `--parse-only` mode exits before rendering. Accepted cut, depletion and restart need a flight source test. [Spacing probe](probe.gd) · [Stik capture](../../app/tests/capture_engine_smoke.gd) · [Original campaign](../../docs/research/smoke-investigations/SM-00-09/README.md)
 
-The retained production legacy harness is:
-
-```sh
-"$(app/get-godot.sh)" --path app --rendering-driver opengl3 --audio-driver Dummy --script res://tests/capture_engine_smoke.gd -- --out=/absolute/fresh/legacy-flight --soundscape=off --scenery=off --birds=off --crash-effects=off
-```
-
-It presents eight real 240 Hz ticks per 30 Hz frame and separates actual flight from synthetic RPM/fast-pass/attitude fixtures. Layers isolate smoke/background/airplane. Synthetic RPM ramps cannot prove accepted cut/depletion/source-latch behavior. `--parse-only` checks harness arguments without GPU review. Original legacy allocation is 96 exhaust + 768 pump slots; it is not the new service's shared 768 limit.
-
-Export/package reruns must retain source proofs and resolve runtime resources from the pack. Use an externally supplied harness with `--main-pack=/absolute/smoke.pck` where supported, and record the exact package/platform/backend. One backend's image repeatability is not cross-vendor equivalence. The generated mask remains existing MIT project code; no new texture asset is currently admitted. Any future downloaded asset needs license, byte digest and import settings in the closed presentation proof contract.
+For an exported build, use the target executable and an external harness from an isolated working directory, with `--main-pack <absolute.pck>` where supported. Retain package proofs and actual renderer/platform identity. The focused proof suite mounts positive and negative export fixtures. The full package and GPU still require their own run. The generated mask uses the project's MIT license. Future artwork needs its own license, source bytes, digest and import settings. [Package verification](../../docs/aircraft/model-packages.md#regenerate-and-verify) · [Project license](../../LICENSE)
