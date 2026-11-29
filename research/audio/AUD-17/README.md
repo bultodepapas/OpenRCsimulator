@@ -50,6 +50,10 @@ On 28 November 2026, the [import check](check_import.gd) passed for the initial 
 
 The expanded library passed the same Linux import check for **129/129 streams**, request `aud17_club_library_129_20261128`. The 55 additions occupy 24,246,461 bytes and total 19 min 44 s, with 31 stereo and 24 mono files. All 129 local hashes, channel counts, sample rates and decoded durations matched the catalog. Every channel contained signal. A second download verified the 48 distinct upstream hashes for this expansion, including the ZIP and its eight individual Ogg members. The club audition decoded to 55 seconds in stereo at 48 kHz with a sample peak of −4.67 dBFS. Left-minus-right energy was +1.49 dB during the double horn (9.5–10.5 s), −6.20 dB during the departure (20.5–23 s) and +3.92 dB at the bench (34.5–38 s). Both auditions reproduced byte-for-byte with the documented commands. Headphone and speaker acceptance in flight remain part of AUD-17.
 
+## Flight integration verification
+
+The subsequent flight integration loads the same catalog from `res://assets/audio/field-recordings/`. The Linux production-flight check in `aud17_flight_final_r2` verified the 129 streams and the parking, shelter, shoreline and environment bus connections. The corrected club pause and mixer retirement checks passed in `aud17_site_retirement_04_linux_20261128` and `aud17_wildlife_mixer_retirement_r4`. The corrected full soundscape regression passed on macOS in `aud17_soundscape_stream_types_r3`. These headless checks used the Dummy audio driver. The listening sketches above are offline examples.
+
 ## Sources for further auditions
 
 Seven searches covered car horns, vehicle maneuvers, passing traffic, pit tools, footpaths, shelter rain and freshwater shorelines. Additional candidates worth comparing with the imported bank are listed below. The linked items in this table are listening leads outside the current library.

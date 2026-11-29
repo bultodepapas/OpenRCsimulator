@@ -518,6 +518,7 @@ static func _observe_wind(field_node: Node3D, time_s: float, wind_ned: Array,
 		var local := _cue_wind(cue, time_s, wind_ned, sampler, samples)
 		if local.is_empty():
 			continue
+		cue.set_meta("field_audio_wind_mps", Vector2(float(local[0]), float(local[1])).length())
 		if is_flag:
 			if reset: cue.reset_wind(time_s, local)
 			else: cue.advance_wind(time_s, local)
