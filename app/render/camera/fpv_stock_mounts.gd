@@ -18,7 +18,7 @@ const INSTALLATIONS := {
 	# Procedural spinner.tip_z, transformed about spinner.back_z by the builder's right/down thrust.
 	"gp-extra-300s-60": {sha = "476e4a0a077cdb7e63723ea5f6b63d2db5b259fb0e417ad4f5c2fede472bc5aa",
 		nose = Vector3(0.002548, -0.000637, -0.443653), fin_cap = Vector3(0.0, 0.239400, 0.744000)},
-	"p51d-mustang-120": {sha = "6665f7160b277923d48c16ae345ae269fd5a5b9ad9f8c4a68a034cce367fce83",
+	"p51d-mustang-120": {sha = "99736e94bd9b655c2a25d78fff0bba972015430a8f237f1430fb200d56c3738e",
 		nose = Vector3(0.0, -0.005188, -0.668521), fin_cap = Vector3(0.0, 0.436500, 1.548605)},
 	# Corsair shaft centre at the foremost propeller_rotor vertex station of its stock GLBs.
 	"f4u-corsair-250": {sha = "37456deee3c57870fed47ea623701e35aebc4ee0f38ac6fe6cc03519429c3fa0",

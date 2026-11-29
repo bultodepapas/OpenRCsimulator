@@ -155,7 +155,7 @@
     },
     {
       "path": "res://aircraft/p51d_model.gd",
-      "sha256": "f327dc87cdf6ef77342fda85e064d988698a71ea7e199d9ba42043914ec96e5e",
+      "sha256": "ae8f157afbacba7034d69cc07210061cc6d7daa52b103f6c08377d2c695d3b50",
       "hash_mode": "lf_text",
       "role": "builder"
     }
