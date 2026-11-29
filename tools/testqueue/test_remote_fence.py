@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -63,6 +64,43 @@ class AgentFenceTests(unittest.TestCase):
         spawn.assert_not_called()
         self.assertFalse(agent.job_path(self.root, "late1").exists())
         self.assertEqual(agent.fence(self.root, {"request_id": "late1"})["state"], "FENCED")  # idempotent
+
+    def test_a_bound_store_takes_job_changes_only_from_its_coordinator(self):
+        # TQ-07-R1.5 (M4): a second coordinator with its own state root drove three hosts.
+        mine, other = "a" * 32, "b" * 32
+        unbound = agent.admit_coordinator(self.root, "run", {"request_id": "x1", "coordinator_id": other})
+        self.assertEqual(unbound, {"request_id": "x1"})  # unbound: accepted as before, field stripped
+        self.assertEqual(agent.bind_coordinator(self.root, {"coordinator_id": mine}), {"coordinator_id": mine})
+        self.assertEqual(agent.bind_coordinator(self.root, {"coordinator_id": mine}), {"coordinator_id": mine})
+        with self.assertRaises(agent.Refused) as rebind:
+            agent.bind_coordinator(self.root, {"coordinator_id": other})
+        self.assertEqual(rebind.exception.code, "FOREIGN_COORDINATOR")
+        for action in ("run", "fence", "gc"):
+            for caller in (other, None):
+                with self.subTest(action=action, caller=caller):
+                    request = {"request_id": "x2", **({"coordinator_id": caller} if caller else {})}
+                    with self.assertRaises(agent.Refused) as refused:
+                        agent.admit_coordinator(self.root, action, request)
+                    self.assertEqual(refused.exception.code, "FOREIGN_COORDINATOR")
+            self.assertEqual(agent.admit_coordinator(self.root, action, {"request_id": "x3", "coordinator_id": mine}),
+                             {"request_id": "x3"})
+        for action in ("probe", "status", "recover-boot", "gc-incoming", "reconcile", "reclaim-input"):
+            # reads, proofs and the operator's input reclaim stay open
+            self.assertEqual(agent.admit_coordinator(self.root, action, {"request_id": "x4"}), {"request_id": "x4"})
+        self.assertFalse(agent.job_path(self.root, "x2").exists())
+        (self.root / agent.COORDINATOR_FILE).write_text("{not json", encoding="utf-8")
+        with self.assertRaises(agent.Refused) as damaged:
+            agent.admit_coordinator(self.root, "run", {"request_id": "x5", "coordinator_id": mine})
+        self.assertEqual(damaged.exception.code, "CONFLICT")
+
+    def test_a_foreign_run_is_refused_before_any_job_exists(self):
+        agent.bind_coordinator(self.root, {"coordinator_id": "a" * 32})
+        command = [sys.executable, str(Path(agent.__file__)), "run", "--root", str(self.root)]
+        request = {**self.request("foreign1"), "coordinator_id": "b" * 32}
+        result = subprocess.run(command, input=json.dumps(request), capture_output=True, text=True, timeout=60)
+        reply = json.loads(result.stdout)
+        self.assertEqual((reply["ok"], reply["code"], reply["request_id"]), (False, "FOREIGN_COORDINATOR", "foreign1"))
+        self.assertFalse(agent.job_path(self.root, "foreign1").exists())
 
     def test_launched_request_is_known_and_never_fenced(self):
         accepted, spawn = self.launch("ran1")
@@ -306,6 +344,196 @@ class PoolFenceTests(unittest.TestCase):
         self.assertEqual(settled, {"orph1": "REMOTE_FENCED", "prep1": "TRANSFER_DEFERRED"})
         self.assertEqual(self.stored("young1")["state"], "SUBMISSION_UNCONFIRMED")  # inside its grace period
         self.assertTrue(self.reserved())  # young1 still holds the host, truthfully
+
+    def test_stale_submitted_receipts_are_observed_only_on_a_reachable_host(self):
+        # TQ-07-R1.7: five Windows receipts read RUNNING/QUEUED 9-13 days after
+        # their attempts finished, because no batch observed them any more.
+        old = time.time() - 2 * 3600
+        receipts = {"stale1": {"last_status": {"state": "RUNNING"}},
+                    "fresh1": {"last_status": {"state": "RUNNING"}},
+                    "done1": {"last_status": {"state": "FINISHED", "outcome": "PASSED"}}}
+        for name, extra in receipts.items():
+            path = self.pool.root / "jobs" / (name + ".json")
+            write_json(path, {"request_id": name, "host": "mac", "state": "SUBMITTED", "created": old, **extra})
+            if name != "fresh1":
+                os.utime(path, (old, old))
+        observed = []
+
+        def status_locked(identifier, *, observe_only=False):
+            self.assertTrue(observe_only)
+            observed.append(identifier)
+            return {"state": "FINISHED", "outcome": "PASSED"}
+
+        for state, expected in (("OFFLINE", []), ("ONLINE", ["stale1"])):
+            with self.subTest(health=state):
+                observed.clear()
+                write_json(self.pool.root / "fleet-health.json", {"mac": {"state": state}})
+                with mock.patch.object(self.pool, "_status_locked", side_effect=status_locked):
+                    report = self.pool.refresh_stale_receipts(budget_seconds=30)
+                self.assertEqual(observed, expected)
+                self.assertEqual([item["job"] for item in report["finished"]], expected)
+
+    def test_a_stale_refresh_never_turns_a_receipt_into_a_reservation(self):
+        # Review finding: an inconclusive observation demoted SUBMITTED to the
+        # host-reserving SUBMISSION_UNCONFIRMED, the state that wedged `angel`.
+        write_json(self.pool.root / "fleet-health.json", {"mac": {"state": "ONLINE"}})
+        old = time.time() - 2 * 3600
+        for label, error in (("forgotten", RemoteRefusal("request not found", "NOT_FOUND")),
+                             ("transport", RuntimeError("ssh: connection reset"))):
+            with self.subTest(label=label):
+                identifier = "stale" + label
+                self.unconfirmed(identifier, age=2 * 3600, accepted={"accepted_at": old, "state": "STARTING"},
+                                 state="SUBMITTED", last_status={"state": "RUNNING"})
+                path = self.pool.root / "jobs" / (identifier + ".json")
+                os.utime(path, (old, old))
+                before = path.read_bytes()
+                self.assertFalse(self.reserved())
+
+                def remote(host, action, payload, timeout=45):
+                    if action == "status":
+                        raise error
+                    raise RuntimeError("no reboot proof available")  # probe fails: R1.6 proves nothing
+
+                with mock.patch.object(self.pool, "remote", side_effect=remote):
+                    report = self.pool.refresh_stale_receipts(budget_seconds=30)
+                self.assertEqual(report["observed"], 1)
+                self.assertEqual(path.read_bytes(), before)  # content untouched
+                # Second review: a touched mtime made an old RUNNING receipt count as live work.
+                self.assertAlmostEqual(path.stat().st_mtime, old, delta=1)
+                from tools.testqueue import agent_view
+                active, unsettled = agent_view._pool_work(self.pool.root)
+                self.assertNotIn("mac", active)
+                self.assertEqual(unsettled["mac"]["count"], 1)
+                self.assertFalse(self.reserved())
+                with mock.patch.object(self.pool, "remote", side_effect=AssertionError("observed again")):
+                    self.assertEqual(self.pool.refresh_stale_receipts(budget_seconds=30)["observed"], 0)
+                os.remove(path)  # the next subtest starts with one receipt
+
+    def test_the_coordinator_id_goes_only_to_agents_that_take_it(self):
+        # TQ-07-R1.5: an older agent refuses an unknown field, and a refused run
+        # would leave its receipt in doubt; so the ID follows the recorded probe.
+        sent = []
+        features = {"value": ["fence"], "coordinator": None}
+
+        def run(argv, input=None, **kwargs):
+            # argv[-1] is the remote command: "<python> <agent> <action> --root <root>".
+            action = next(word for word in ("probe", "run", "fence", "status", "gc") if f" {word} " in f" {argv[-1]} ")
+            sent.append((action, json.loads(input)))
+            result = ({"features": features["value"], "coordinator": features["coordinator"]} if action == "probe"
+                      else {"request_id": "c1", "state": "FENCED"})
+            return subprocess.CompletedProcess(argv, 0, json.dumps({"ok": True, "result": result}), "")
+
+        with mock.patch("tools.testqueue.pool.subprocess.run", side_effect=run):
+            self.pool.remote(self.host, "probe", {"engine_path": None})
+            self.pool.remote(self.host, "fence", {"request_id": "c1"})
+            features["value"], features["coordinator"] = ["fence", "coordinator"], None
+            self.pool.remote(self.host, "probe", {"engine_path": None})
+            self.pool.remote(self.host, "fence", {"request_id": "c1"})
+            self.pool.remote(self.host, "status", {"request_id": "c1"})
+        self.assertNotIn("coordinator_id", sent[1][1])  # older agent: never sent
+        mine = self.pool.coordinator_id()
+        self.assertEqual(sent[3][1], {"request_id": "c1", "coordinator_id": mine})
+        self.assertNotIn("coordinator_id", sent[4][1])  # reads carry nothing
+        self.assertEqual(self.pool.coordinator_id(), mine)  # stable
+        again = Pool(self.config)  # another process: the recorded probe and ID persist
+        self.assertTrue(again._sends_coordinator(self.host))
+        self.assertEqual(again.coordinator_id(), mine)
+        (self.pool.root / "coordinator.json").write_text("{damaged", encoding="utf-8")
+        with self.assertRaises(ValueError):
+            Pool(self.config).coordinator_id()
+
+    RAW_MAC_UUID = "43218F42-36E8-5DEA-8C29-97EC6C06D249"
+
+    def forgotten(self, identifier, *, accepted_age=12 * 86400, bound=True):
+        # An accepted job the agent no longer knows (TQ-07-R1.6). On 28 November
+        # receipt 41c57b93, accepted on 16 November, reserved `angel` for 302 h.
+        accepted = {"accepted_at": time.time() - accepted_age, "state": "STARTING",
+                    "process": {"host": self.RAW_MAC_UUID.lower(), "boot": "1794153908:661504", "pid": 75356}}
+        self.unconfirmed(identifier, age=accepted_age, identity=self.IDENTITY if bound else None, accepted=accepted)
+
+    def reboot_transport(self, *, uptime, machine_id, fence_state="FENCED", volatile=True, boot="1795880000:120000",
+                         clock_step=0):
+        calls = []
+
+        def remote(host, action, payload, timeout=45):
+            calls.append(action)
+            if action == "status":
+                raise RemoteRefusal("request not found", "NOT_FOUND")
+            if action == "probe":
+                facts = {"clock": time.time() + clock_step, "uptime_seconds": uptime, "boot": boot} if volatile else {}
+                return {"identity": {"machine_id": machine_id, "store_id": "s" * 32},
+                        "features": ["fence", "describe"], "description": {"volatile": facts}}
+            if action == "fence":
+                return {"request_id": payload["request_id"], "state": fence_state,
+                        "identity": {"machine_id": machine_id, "store_id": "s" * 32}}
+            raise AssertionError("unexpected remote action " + action)
+        return remote, calls
+
+    def test_a_job_forgotten_across_a_reboot_is_settled_with_every_proof(self):
+        mac = sorted(Pool._machine_digests(self.RAW_MAC_UUID))  # what the agent hashes: IOPlatformUUID as printed
+        agent_digest = __import__("hashlib").sha256(("openrc-machine-v1:" + self.RAW_MAC_UUID).encode()).hexdigest()[:32]
+        self.assertIn(agent_digest, mac)
+        for bound in (False, True):  # legacy receipt (raw process ID) and one that binds its destination
+            with self.subTest(bound=bound):
+                identifier = "rebooted" + str(int(bound))
+                self.forgotten(identifier, bound=bound)
+                self.assertTrue(self.reserved())
+                machine = agent_digest if not bound else self.IDENTITY["machine_id"]
+                remote, calls = self.reboot_transport(uptime=11 * 3600, machine_id=machine)
+                with mock.patch.object(self.pool, "remote", side_effect=remote):
+                    result = self.pool.status(identifier)
+                self.assertEqual(calls, ["status", "probe", "fence"])
+                self.assertEqual((result["state"], result["outcome"], result["reason_code"], result["cleanup"]),
+                                 ("FINISHED", "INFRA_FAILED", "HOST_REBOOTED_FORGOTTEN", "CONFIRMED"))
+                stored = self.stored(identifier)
+                self.assertEqual(stored["state"], "REBOOT_RECONCILED")
+                self.assertTrue(stored["reconciliation"]["automatic"])
+                self.assertFalse(self.reserved())
+                with mock.patch.object(self.pool, "remote", side_effect=AssertionError("no further call")):
+                    self.assertEqual(self.pool.recover(identifier)["reason_code"], "HOST_REBOOTED_FORGOTTEN")
+
+    def test_a_forgotten_job_without_every_proof_keeps_its_host(self):
+        agent_digest = __import__("hashlib").sha256(("openrc-machine-v1:" + self.RAW_MAC_UUID).encode()).hexdigest()[:32]
+        recorded = "1794153908:661504"
+        cases = {
+            # The host booted before the job was accepted: its processes may still run.
+            "no reboot since acceptance": dict(uptime=13 * 86400, machine_id=agent_digest),
+            "boot inside the margin": dict(uptime=12 * 86400 - 300, machine_id=agent_digest),
+            "another machine": dict(uptime=3600, machine_id="0" * 32),
+            "agent without uptime": dict(uptime=3600, machine_id=agent_digest, volatile=False),
+            "fence refused": dict(uptime=3600, machine_id=agent_digest, fence_state="KNOWN"),
+            # Review finding: a wall-clock step forward moves macOS kern.boottime
+            # (and the boot token with it) but not the uptime; nothing rebooted.
+            "host clock stepped, no reboot": dict(uptime=12 * 86400 + 1200, machine_id=agent_digest,
+                                                  clock_step=10 * 86400, boot="1795017908:661504"),
+            "same boot token": dict(uptime=3600, machine_id=agent_digest, boot=recorded),
+            "no boot token": dict(uptime=3600, machine_id=agent_digest, boot=None),
+        }
+        for label, transport in cases.items():
+            with self.subTest(label=label):
+                identifier = "keep" + str(abs(hash(label)) % 10**8)
+                self.forgotten(identifier, bound=False)
+                remote, _ = self.reboot_transport(**transport)
+                with mock.patch.object(self.pool, "remote", side_effect=remote):
+                    result = self.pool.status(identifier)
+                self.assertNotEqual(result.get("reason_code"), "HOST_REBOOTED_FORGOTTEN")
+                self.assertEqual(self.stored(identifier)["state"], "SUBMISSION_UNCONFIRMED")
+                self.assertTrue(self.reserved())
+        self.forgotten("young", accepted_age=60, bound=False)  # inside the grace period: not even probed
+        remote, calls = self.reboot_transport(uptime=1, machine_id=agent_digest)
+        with mock.patch.object(self.pool, "remote", side_effect=remote):
+            self.pool.status("young")
+        self.assertEqual(calls, ["status"])
+
+    def test_watchdog_sweep_settles_a_job_forgotten_across_a_reboot(self):
+        agent_digest = __import__("hashlib").sha256(("openrc-machine-v1:" + self.RAW_MAC_UUID).encode()).hexdigest()[:32]
+        self.forgotten("sweep1", bound=False)
+        remote, _ = self.reboot_transport(uptime=11 * 3600, machine_id=agent_digest)
+        with mock.patch.object(self.pool, "remote", side_effect=remote):
+            report = self.pool.settle_reserving_receipts(budget_seconds=30)
+        self.assertEqual([(item["job"], item["reason_code"]) for item in report["settled"]],
+                         [("sweep1", "HOST_REBOOTED_FORGOTTEN")])
+        self.assertFalse(self.reserved())
 
     def test_reconcile_settles_with_the_tombstone_and_needs_no_operator(self):
         self.unconfirmed("rec1", age=30)  # reconcile is an explicit request; no grace period

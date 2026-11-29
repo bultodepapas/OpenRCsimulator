@@ -312,9 +312,11 @@ def _drive_rows(pool, snapshot, manifest_sha256, rows, failed_verifications, dea
                     delay = _backoff(row.get("submission_attempts", 1))
                     retry_ready[row["request_id"]] = time.monotonic() + delay
                     row.update(phase="RETRY_WAIT", retry_after=time.time() + delay, status=status)
-                elif status["state"] == "FINISHED" and status.get("outcome") == "NOT_DISPATCHED":
+                elif status["state"] == "FINISHED" and (status.get("outcome") == "NOT_DISPATCHED"
+                                                        or status.get("reason_code") == "HOST_REBOOTED_FORGOTTEN"):
                     # Proved never to have run (local tombstone or operator
-                    # reconciliation). There is no evidence to collect.
+                    # reconciliation), or proved gone with its host's reboot
+                    # (TQ-07-R1.6). There is no evidence to collect.
                     row.update(phase="REJECTED", status=status)
                     row.setdefault("first_error", status.get("error") or "not dispatched")
                 else:

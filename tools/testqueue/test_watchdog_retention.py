@@ -26,34 +26,35 @@ class ScheduledRetentionTests(unittest.TestCase):
             report, at = watchdog.scheduled_retention(FakePool(), Path("queue-root"), previous, now)
         return report, at, plan, execute
 
-    def test_runs_every_six_hours_with_the_safe_defaults(self):
+    def test_runs_every_hour_with_the_safe_defaults(self):
+        # TQ-07-R1.4: hourly with a 2 h floor (was six-hourly with 24 h).
         report, at, plan, execute = self.run_at({}, 10_000.0)
         self.assertEqual((report["candidates"], at), (0, 10_000.0))
-        self.assertEqual(plan.call_args.args[2], 24.0)  # the age floor
+        self.assertEqual(plan.call_args.args[2], 2.0)  # the age floor
         self.assertEqual(plan.call_args.kwargs, {"sizes": False, "stale_request_hours": 72.0,
                                                  "pool_bulk": Path("pool-root")})  # no bulk volume: the root
         execute.assert_not_called()  # nothing to remove: no journal
-        report, at, plan, _ = self.run_at({"retention_at": 10_000.0}, 10_000.0 + 5 * 3600)
+        report, at, plan, _ = self.run_at({"retention_at": 10_000.0}, 10_000.0 + 50 * 60)
         self.assertEqual((report, at), (None, 10_000.0))
         plan.assert_not_called()
-        report, at, plan, _ = self.run_at({"retention_at": 10_000.0}, 10_000.0 + 6 * 3600)
+        report, at, plan, _ = self.run_at({"retention_at": 10_000.0}, 10_000.0 + 3600)
         self.assertIsNotNone(report)
 
-    def test_hourly_while_the_volume_is_short_of_space(self):
-        report, _, plan, _ = self.run_at({"retention_at": 0.0}, 3600.0, free_gb=12)
+    def test_every_fifteen_minutes_while_the_volume_is_short_of_space(self):
+        report, _, plan, _ = self.run_at({"retention_at": 0.0}, 900.0, free_gb=12)
         self.assertIsNotNone(report)
         self.assertEqual(report["free_gb_before"], 12.0)
-        report, _, plan, _ = self.run_at({"retention_at": 0.0}, 1800.0, free_gb=12)
+        report, _, plan, _ = self.run_at({"retention_at": 0.0}, 600.0, free_gb=12)
         self.assertIsNone(report)
 
-    def test_a_full_bulk_volume_makes_it_hourly_too(self):
+    def test_a_full_bulk_volume_makes_it_urgent_too(self):
         pool = FakePool()
         pool.bulk = Path("bulk-volume")
         usage = lambda path: Usage(0, 0, (10 if Path(path) == pool.bulk else 100) * GB)
         with mock.patch("shutil.disk_usage", side_effect=usage), \
                 mock.patch.object(retention, "plan", return_value={"candidates": []}) as plan:
-            report, _ = watchdog.scheduled_retention(pool, Path("queue-root"), {"retention_at": 0.0}, 3600.0)
-        plan.assert_called_once()
+            report, _ = watchdog.scheduled_retention(pool, Path("queue-root"), {"retention_at": 0.0}, 1800.0)
+        plan.assert_called_once()  # inside the normal hour: only the short bulk volume makes it due
         self.assertEqual(report["free_gb_before"], 10.0)
 
     def test_removes_candidates_and_reports_what_went(self):

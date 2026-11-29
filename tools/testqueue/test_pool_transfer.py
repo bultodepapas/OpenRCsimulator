@@ -211,6 +211,15 @@ class TransferDeferralTests(unittest.TestCase):
             self.assertEqual(self.submit()['state'], 'SUBMITTED')
             self.assertEqual([(call.args[0]['id'], call.args[1]) for call in remote.call_args_list],
                              [('remote', 'run'), ('remote', 'run')])
+        # TQ-07-R1.5: a bound agent refuses another coordinator before the action runs.
+        run, _ = self.transport()
+        with self.fleet(run) as remote:
+            remote.side_effect = pool_module.RemoteRefusal('another coordinator', 'FOREIGN_COORDINATOR')
+            with self.assertRaises(pool_module.SubmissionDeferred):
+                self.submit('foreign')
+            receipt = self.receipt('foreign')
+            self.assertEqual((receipt['state'], receipt['transfer']['code']), ('TRANSFER_DEFERRED', 'FOREIGN_COORDINATOR'))
+            self.assertFalse(self.pool._reserve([{'id': 'remote', 'busy': False}])[0]['busy'])
         for code in ('QUARANTINED', 'CONFLICT'):  # any other refusal of run stays uncertain
             with self.subTest(code=code):
                 run, _ = self.transport()

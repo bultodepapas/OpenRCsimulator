@@ -849,8 +849,38 @@ class Worker:
         finally:
             self.lock.release()
 
+    @staticmethod
+    def _source_reclaimable(preset, data) -> bool:
+        """Whether a finished attempt's writable source copy can go at once (TQ-07-R1.4).
+
+        Only a terminal record with confirmed cleanup qualifies. A passed checked
+        attempt with complete evidence and a canceled one have nothing left to
+        inspect in ``source``; an interactive session keeps its profile and logs
+        outside it. A failed checked attempt keeps its copy for diagnosis until
+        retention's age floor. On 28 November eleven canceled sessions held 35 GB.
+        """
+        if data.get("cleanup") != "CONFIRMED" or data.get("outcome") in (None, "UNKNOWN"):
+            return False
+        if preset == "debug-session":
+            return True
+        if preset == "checked":
+            return data["outcome"] == "CANCELED" or (data["outcome"] == "PASSED" and data.get("evidence") == "COMPLETE")
+        return False
+
+    def _reclaim_finished_source(self, preset, attempt, data, directory):
+        """Drop the source copy only once the terminal record is durable (review finding).
+
+        ``_finalize`` can leave the record pending in the journal or turn it into
+        ``UNKNOWN`` for a fenced attempt; then the copy stays for recovery.
+        """
+        with self._journal_lock:
+            pending = attempt in self._pending_journal
+        if pending or attempt in self._unresolved_attempts or not self._source_reclaimable(preset, data):
+            return
+        self._reclaim_passed_source(directory)
+
     def _reclaim_passed_source(self, directory):
-        """Drop a passed checked attempt's writable source copy (about 3 GB).
+        """Drop a finished attempt's writable source copy (about 3 GB).
 
         Evidence (verdict, checks, logs, manifest) lives outside ``source`` and
         is already hashed into the record. Failure only leaves the copy for
@@ -1098,6 +1128,24 @@ class Worker:
             return False
         return b"OPENRC_TESTQUEUE_ATTEMPT_DIR" in entry
 
+    # Presets whose shell script writes its completion receipt with the
+    # snapshot's own ``tools/testqueue/entry.py`` (``adapter.validate_evidence``).
+    SHELL_RECEIPT_PRESETS = frozenset({"suite", "capture", "landscape", "ci"})
+
+    def _attempt_needs_state_root(self, payload) -> bool:
+        """Whether an attempt must stay in the state root although bulk is elsewhere (TQ-07-R1.2).
+
+        Only a shell preset from a tree older than D4 needs it: every other preset
+        receives its attempt directory from the adapter's argument. On 28 November
+        an older worktree's checked runs and sessions put 3.2 GB per attempt on C:.
+        """
+        if self.bulk == self.root:
+            return False
+        preset = payload.get("preset") if isinstance(payload, dict) else None
+        if isinstance(preset, str) and preset not in self.SHELL_RECEIPT_PRESETS:
+            return False
+        return not self._snapshot_knows_bulk(payload)
+
     def execute(self, job: str, attempt: str):
         from .processes import OwnedProcess, ProcessNotStartedError, host_identity
         directory = attempt_dir(self.root, attempt, self.bulk)
@@ -1106,7 +1154,7 @@ class Worker:
                 queued = self.store.get(job)["payload"]
         except Exception:  # the attempt's own handling below reports a store failure
             queued = None
-        if self.bulk != self.root and not self._snapshot_knows_bulk(queued):
+        if self._attempt_needs_state_root(queued):
             directory = attempt_dir(self.root, attempt, self.root)
         process = None
         start_attempted = False
@@ -1353,9 +1401,7 @@ class Worker:
             # A failed terminal write keeps the verdict and claims pending; it
             # can no longer be rewritten as an infrastructure failure below.
             self._finalize(job, attempt, "FINISHED", data)
-            if (payload["preset"] == "checked" and data.get("outcome") == "PASSED"
-                    and data.get("evidence") == "COMPLETE" and data.get("cleanup") == "CONFIRMED"):
-                self._reclaim_passed_source(directory)
+            self._reclaim_finished_source(payload["preset"], attempt, data, directory)
         except Exception as error:
             data["error"] = str(error)
             try:
@@ -1374,6 +1420,8 @@ class Worker:
                 data["cleanup_error"] = str(cleanup_error)
                 state = "UNKNOWN"
             self._finalize(job, attempt, state, data)
+            if state == "FINISHED" and isinstance(queued, dict):
+                self._reclaim_finished_source(queued.get("preset"), attempt, data, directory)
         finally:
             finished.set()
             # Revoke the inherited capability without waiting on a stalled journal.

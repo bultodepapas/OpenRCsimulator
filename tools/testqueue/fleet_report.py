@@ -112,7 +112,10 @@ def report(root, *, days=7.0, now=None):
         jobs = request.get("jobs") or []
         jobs_per_request.append(len(jobs))
         for job in jobs:
-            platforms[job.get("platform") or "unset"] += 1
+            platform = job.get("platform") or "unset"
+            if isinstance(platform, list):  # TQ-07-D1: a list of operating systems
+                platform = "+".join(sorted(str(item) for item in platform)) or "unset"
+            platforms[platform] += 1
             pins["pinned" if job.get("host") else "unpinned"] += 1
         if isinstance(supervisor.get("snapshot_seconds"), (int, float)):
             stages["snapshot"].append(supervisor["snapshot_seconds"])
