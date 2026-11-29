@@ -388,6 +388,8 @@ class WorkerFixture(unittest.TestCase):
         self.assertEqual(finished["canceled"], 1)
         # TQ-07-R1.4: a canceled session's 3 GB copy goes at once; its record stays.
         directory = self._directory(running["job"])
+        # The attempt context is revoked after the worker reclaims the source copy.
+        wait_until(lambda: directory.name not in self.worker.contexts)
         self.assertFalse((directory / "source").exists())
         self.assertTrue(directory.is_dir())
 
