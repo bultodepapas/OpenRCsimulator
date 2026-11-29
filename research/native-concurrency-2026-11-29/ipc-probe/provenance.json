@@ -1,0 +1,33 @@
+{
+  "kernel": "6.18.57",
+  "architecture": "x86_64",
+  "system": "Linux",
+  "libc": [
+    "glibc",
+    "2.41"
+  ],
+  "affinity": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+  "python": "3.12.14",
+  "flags": "-std=c++17 -O2 -Wall -Wextra -Werror -pedantic",
+  "investigated_application_commit": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+  "timestamp_utc": "2026-11-29T06:09:31Z",
+  "sha256": {
+    "raw.json": "767d9fff0cc943352e9e2aec1807a7b65d621756426341a3bf44a94e4d3f5871",
+    "summary.json": "210119fcc99a6a6488ce97c6c5d8e703fda32336338f945fad288afaedb0137a",
+    "ipc_probe.cpp": "d263f6c1f60268b725ee6ae3b02a77c9622acfdbb5ad0c87a3e4a08d000878a0",
+    "summarize.py": "bb3e0721c06804379483be7435ed75c4e905806e0848cb4ace89ae1cc9db373d"
+  },
+  "binary_sha256": "e3cce90e8077525f37ed526774de347cf74d13364f366e44f25a3b1fd8b49574",
+  "scope": "Independent research executable. Recorded after ephemeral executor replacement. No prior samples pooled."
+}

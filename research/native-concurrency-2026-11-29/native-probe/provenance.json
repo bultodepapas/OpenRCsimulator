@@ -1,0 +1,41 @@
+{
+  "experiment": "Independent replacement run after ephemeral filesystem reset; first run raw was lost. Do not pool.",
+  "date": "2026-11-29",
+  "source_revision": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+  "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+  "compile": "g++ -std=c++17 -O2 -fno-fast-math -ffp-contract=off -pthread -Wall -Wextra -I ../reference-headers probe.cpp -o probe",
+  "run": "timeout 85s ./probe > raw.json",
+  "summarize": "python3 summarize.py",
+  "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+  "cpu_allowed": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "mems_allowed": "0",
+  "cpu_topology_sysfs": false,
+  "node_topology_sysfs": false,
+  "cgroup_cpu_max_visible": false,
+  "hashes": {
+    "probe.cpp": "bc612d93f810bffc4739526517c3390755c481a06a600e46417fe1f0882bbaf2",
+    "summarize.py": "047c91c9f40fb58c1d82f815e0a14f8555bcb93dcd29d6d0e74e2bf2924e35af",
+    "../reference-headers/nk_helicopter_inflow.hpp": "37008b61b2410ced2c53c152f61f7f5f3c443100cc80566b81bc90ed087e3849",
+    "../reference-headers/nk_math.hpp": "39b5e61910199f2084a908c56ba4e08ab67ade2223f895e43ec4738462bf2aba",
+    "raw.json": "21732db4de8065a37746625aa6a5269b942b43842d801c52c859f454b538f9c7",
+    "summary.json": "e9c7e0e33485c12373e20dce9c56f6f9378ee8b5b0b1a5c70ace02c174f9e1f6",
+    "negative-control.json": "4216c809a6dd0fae99195c04ec7c027c2872f6489fed16d952b45d5dc7eba8d6",
+    "probe": "33e7b93550f045962cbe942359a69499ab222822c75d3c19c6d7f57cae4009e9",
+    "mutation.cpp": "aac84385a12a70650c5aeef4043598199928320142ae1732df427e4ddafd5052",
+    "mutation": "2953a2208c8b2b4043e952eb29ccea07e533c7dc1b17db14d151fd802151d0fd"
+  },
+  "notes": [
+    "Source, summarizer, native headers, mutation source and compiled primary probe match their original hashes.",
+    "Standalone x86_64 numerical component. No GDExtension, Godot path, physical core/NUMA topology, target hardware, or package qualification."
+  ]
+}

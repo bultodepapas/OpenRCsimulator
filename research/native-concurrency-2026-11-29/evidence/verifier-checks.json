@@ -1,0 +1,97 @@
+{
+  "format": "openrc-native-concurrency-independent-check-v1",
+  "ipc-probe": {
+    "all_summary_fields_reproduced": true,
+    "helpers": 5,
+    "timed_plus_warmup_roundtrips": 4500,
+    "timed_roundtrips": 4000
+  },
+  "mutation_checks": {
+    "ipc_invalid_rotation": {
+      "formatter_rejected": false,
+      "strict_rejection": "IPC size rotation"
+    },
+    "ipc_invalid_startup": {
+      "formatter_rejected": false,
+      "strict_rejection": "nonpositive IPC lifecycle time"
+    },
+    "ipc_missing_sample": {
+      "formatter_rejected": true,
+      "strict_rejection": "missing or invalid IPC sample"
+    },
+    "native_incorrect_work_count": {
+      "formatter_rejected": false,
+      "strict_rejection": "native verified-row count"
+    },
+    "native_invalid_participation": {
+      "formatter_rejected": false,
+      "strict_rejection": "impossible native participation"
+    },
+    "native_missing_sample": {
+      "formatter_rejected": true,
+      "strict_rejection": "missing native block/cell"
+    }
+  },
+  "native-probe": {
+    "all_summary_fields_reproduced": true,
+    "cells": 45,
+    "lower_p99_than_inline_at_512_workers_chunk": [
+      [
+        2,
+        1
+      ],
+      [
+        2,
+        8
+      ],
+      [
+        2,
+        32
+      ],
+      [
+        4,
+        1
+      ],
+      [
+        4,
+        8
+      ],
+      [
+        4,
+        32
+      ]
+    ],
+    "original_mutation_signal_as_recorded": "SIGABRT",
+    "reported_checked_item_rows": 1513000,
+    "reported_ok_input_templates_of_512": 490,
+    "timings": 9000
+  },
+  "retained_header_git_blob_ids": {
+    "nk_helicopter_inflow.hpp": "1921129d10d899ed8cf1f92b7f512dee7056a0d2",
+    "nk_math.hpp": "44e3ae81b659fd2570c1f05565a329d3965e181e"
+  },
+  "scope": "Retained files and synthetic data only. Executable hashes and runtime output comparisons are original provenance. This check does not rebuild or rerun timed experiments.",
+  "source_revision": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+  "verified_manifests": {
+    "ipc-probe": {
+      "checked_files": [
+        "ipc_probe.cpp",
+        "raw.json",
+        "summarize.py",
+        "summary.json"
+      ],
+      "raw_sha256": "767d9fff0cc943352e9e2aec1807a7b65d621756426341a3bf44a94e4d3f5871"
+    },
+    "native-probe": {
+      "checked_files": [
+        "mutation.cpp",
+        "negative-control.json",
+        "probe.cpp",
+        "raw.json",
+        "summarize.py",
+        "summary.json"
+      ],
+      "raw_sha256": "21732db4de8065a37746625aa6a5269b942b43842d801c52c859f454b538f9c7"
+    }
+  }
+}

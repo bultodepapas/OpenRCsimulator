@@ -1,5 +1,7 @@
 # Optimization priorities by return on effort
 
+Concurrency detail: the [native concurrency plan](native-concurrency.md) and its [29 November evidence/matrix](../research/native-concurrency-2026-11-29/README.md) refine the existing F0–F6 sequence. They retain the conditional F6 gate and add no production scheduler change or target-platform speedup claim.
+
 Reviewed **2026-10-28**, source `f1e877d54`. Planning only: this review ran no new benchmarks.
 
 **Frame investigation, 24 November 2026.** Six retained Windows and M1 recordings localize the shared menu freezes to opening the screen. The M1 circuits also show a half-second pattern. The Intel first-flight freeze responds to shader-cache state. The [experiment order](#frame-stalls-and-sustained-fps) below starts from those findings and the [dated measurements](../research/god-test/2026-11-24-frame-attribution.md). A second analysis the same day measured the per-tick main-thread cost and located where slow flight frames start; flight repairs now lead that order ([slow flight frames](../research/god-test/2026-11-24-flight-tick-cost.md)).

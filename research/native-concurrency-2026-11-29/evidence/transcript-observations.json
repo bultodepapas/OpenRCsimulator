@@ -1,0 +1,86 @@
+{
+  "format": "openrc-concurrency-transcript-observations v1",
+  "source_revision": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+  "evidence_class": "Surviving tool transcript observations; original files lost in executor reset before publication; not original run receipts",
+  "date": "2026-11-29",
+  "engine": {
+    "version": "4.8.beta2.official.cafc17a19",
+    "acquisition": "Repository get-godot.sh verified pinned download before checks; exact executable file was lost"
+  },
+  "observations": [
+    {
+      "name": "isolated source import",
+      "scope": "Seven exact source scripts in minimal no-artwork project",
+      "exit": 0,
+      "engine_errors": 0,
+      "engine_warnings": 0,
+      "observed_seconds": 3.847602
+    },
+    {
+      "name": "trace store first checked invocation",
+      "engine_exit": 0,
+      "reported_checks": 82,
+      "reported_failures": 0,
+      "wrapper_pass": false,
+      "reason": "Expected text '0 failed' differs from actual '0 failures'"
+    },
+    {
+      "name": "trace store corrected checked invocation",
+      "engine_exit": 0,
+      "wrapper_exit": 0,
+      "completion": "trace chunk store: 82 checks, 0 failures",
+      "engine_errors_observed": 0
+    },
+    {
+      "name": "statistics writer",
+      "engine_exit": 0,
+      "wrapper_pass": true,
+      "completion": "Flight statistics writer: 18 checks, 0 failed",
+      "observed_seconds": 0.28652,
+      "engine_errors": 0,
+      "engine_warnings": 0,
+      "original_log_sha256": "9374a1c967212ccb91aa4119841cb93d2d81f00e6288cde1068877adf93ddeab"
+    },
+    {
+      "name": "existing reducer tests",
+      "reported_by": "profiling specialist",
+      "counts": {
+        "research/performance/test_frame_diagnose.py": 35,
+        "tools/godot/test_perfetto_export.py": 31,
+        "research/performance/test_sustained_resources.py": 17
+      },
+      "scope": "Python fixture checks, no simulator workload"
+    },
+    {
+      "name": "source-only full import",
+      "passed": false,
+      "engine_exit": -9,
+      "engine_errors": 16,
+      "reason": "Missing translations in initial sparse source; process-kill cause unknown",
+      "original_log_sha256": "9161c5577b270078ab46adea2c8769ae9b329d24e0efd63495f1c84b532c5937"
+    },
+    {
+      "name": "session baseline readiness smoke",
+      "passed": false,
+      "requested": "Reference Stik trim identical A/A, 24 warmup/240 sample ticks, 1 pair",
+      "runner_exit": 1,
+      "runner_issues": 7,
+      "accepted_flight_baseline": false,
+      "reason": "Missing landscape preloads and font imports; both arms failed before flight",
+      "selected_missing": [
+        "res://assets/landscape/flightline/Wood049_1K-JPG_Color.jpg",
+        "res://assets/landscape/windsock/Fabric001_1K-JPG_Color.jpg",
+        "res://assets/landscape/power-lines/transmission-tower-3tier-ipoly3d.glb"
+      ]
+    }
+  ],
+  "isolated_sources_sha256": {
+    "sim/trace_chunk_store.gd": "f5747fd6c6d9903958cebaac673a1c4a4fa9a654496fc063222ba929e7265b28",
+    "statistics/aircraft_identity.gd": "e2d8fae30d8434cf630170a82965bf8abe5645b00d913a505062735de9bc6b07",
+    "statistics/schema.gd": "4f22b76db0119dcd9dc7dbdf45c761d7b52b7d418d67061626aea2b35b92886f",
+    "statistics/store.gd": "fda64e3713162452afc8a7f4eaf3587c49b1aae5135e4f50d4843a53d9dd2d69",
+    "statistics/writer.gd": "ebd46d2cb8729004f46d14fdc8efac156605c3c5c2eaaed2ad03b88dd8e0db08",
+    "tests/test_flight_statistics_writer.gd": "a3e9c935513ebe2118ea3e328d0fe60723f6623ed5a79a9a359b5734851b0295",
+    "tests/test_trace_chunk_store.gd": "ee86b325aad3363d8e4139daf73b3cd802d908eb7e1ab635cf33c8550c841384"
+  }
+}

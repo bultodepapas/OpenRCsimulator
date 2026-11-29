@@ -1,0 +1,8 @@
+{
+  "description": "Diagnostic-only worker mutation toggled one bit in last numeric field of row zero.",
+  "returncode": -6,
+  "signal": "SIGABRT",
+  "stdout_bytes": 0,
+  "stderr_bytes": 0,
+  "source_sha256": "aac84385a12a70650c5aeef4043598199928320142ae1732df427e4ddafd5052"
+}

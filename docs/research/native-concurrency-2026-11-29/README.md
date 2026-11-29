@@ -1,0 +1,143 @@
+# Native concurrency investigation — 29 November 2026
+
+**Recommendation:** preserve the current authoritative simulation owner and shipped worker settings. Measure complete native workloads on the target machines, remove attributed serial work, and then test coarse independent jobs. Independent offline trials are the clearest process-parallel opportunity. A dedicated simulation thread remains behind the existing F6 gate.
+
+This investigation inspected main, relevant audit branches, current application and pinned engine source; revalidated historical claims; researched native engines, platform/CPU documentation and papers; and ran two reproducible Linux diagnostics. It delivers **one [prioritized phased improvement plan](../../plans/native-concurrency.md)** and a [standard benchmark matrix](benchmark-matrix.md). It does not deliver a production optimization or a newly qualified macOS/Linux/Windows frame-rate improvement.
+
+## Branch and deliverables
+
+- Repository: [bultodepapas/OpenRCsimulator](https://github.com/bultodepapas/OpenRCsimulator).
+- Working branch: `research/native-concurrency-2026-11-29`, created through GitHub from inspected main `d57e8b44cd7a8179788e84397de333a93c9ceab6`.
+- During review, main advanced one documentation-only commit to [9b6f436](https://github.com/bultodepapas/OpenRCsimulator/commit/9b6f436d6d725513e27f94d2494082436d16ed0a). Its two-file delta was inspected and incorporated below. Publication uses that documentation refresh as parent; runtime code and diagnostic headers remain identical to the inspected pin.
+- Godot pin: `4.8.beta2.official.cafc17a19`, full engine commit `cafc17a192acf67903910a68aeb3c076c0907a4b`.
+- Scope: research, measurements, diagnostic/reproduction code and planning. No production runtime edits or merge to main.
+
+| Deliverable | Purpose |
+| --- | --- |
+| [Phased plan](../../plans/native-concurrency.md) | PT-MC-00…06, priorities, exact code seams, dependencies, synchronization, estimates, risks and acceptance. |
+| [Benchmark matrix](benchmark-matrix.md) | Host/build lanes, representative workloads, worker versus core scaling, sample lengths, metrics, receipts and stop rules. |
+| [Platform procedures](platforms.md) | macOS, Linux and Windows scheduling, profiling, GPU/presentation and I/O adaptations. |
+| [Sources](sources.md) | Primary implementation/documentation/paper examples, each with applicability and limits. |
+| [Independent adversarial review](verification.md) | Disproof attempts, statistical recomputation, malformed-data controls and promotion vetoes. |
+| [Reproduction and raw data](../../../research/native-concurrency-2026-11-29/README.md) | Exact C++ harnesses, raw arrays, formatters, provenance, bit-mutation receipt and independent validator. |
+
+## Evidence classes and current limits
+
+| Class | What was established | What remains open |
+| --- | --- | --- |
+| Current source inspection | Serial input/tick/event/observer contracts, live native callbacks, default reference companions, existing workers, actual pinned Godot pool/culling and lifecycle boundaries. | A source hotspot is not a timing result. |
+| Retained new measurement | Native inflow scheduling diagnostic and Linux pipe echo diagnostic, complete raw arrays and source hashes, independently reduced. | Flight distributions, Godot dispatch, GPU/audio load, target power/thermal state and release qualification. |
+| Executed checks with surviving transcript only | 82 trace-store + 18 statistics-writer checks in an exact seven-source minimal project with pinned Godot; 83 existing Python reducer tests reported by profiling specialist. | Original files/logs were lost in an executor reset before publication. They are transparently recorded as transcript observations, not retained qualification receipts. |
+| Historical application measurement | Dated M1, Linux and Windows records tied to their original source, hardware and renderer. | Fresh repetitions at the inspected runtime on each target. |
+| New upstream documentation | 9b6f436's Windows touching-tick profile and corrected Mac NK-8c scope. | This team did not rerun that campaign or independently recover its full timing stream. |
+| Proposal/estimate | Worker envelopes, task DAGs, phase sequence and effort ranges. | No estimated benefit is counted as measured improvement. |
+
+The initial VM had nine eligible logical CPU IDs (0–8), no visible CPU/NUMA topology or cgroup quota, no perf and no qualified native package. GCC was Debian 14.2; the Linux package pin is 13.3. The default Godot was 4.7.2, so the repository getter obtained and verified the required 4.8-beta2 for the isolated checks.
+
+A full source import failed with missing translations and process exit −9; the cause of that signal was not established. A subsequent existing session-harness preflight, after additional source materialization, failed on missing landscape resources and font imports. Neither produced an accepted flight baseline. Shared test-pool configuration/remote targets were unavailable. No admission or native-package check was weakened.
+
+The executor then reset and its temporary checkout/raw files disappeared. The native and IPC diagnostics were reconstructed and **rerun**, with complete replacement raw data retained here. The native harness, headers, formatter and executable matched the first run's hashes. The original and replacement observations are not pooled. This loss is material because the original screen's tail direction differed.
+
+## Current architecture and critical boundaries
+
+The application uses GDScript orchestration with C++ GDExtensions. Eligible paths already integrate whole native ticks; suggesting that RK4 first be moved to C++ would duplicate existing work. A native stage callback count is not the same as an accepted native-integrated tick. Capture installed backend, stage calls, integrated/declined ticks and script callback work for each actual session.
+
+At 240 Hz, input/session preparation precedes a guarded Simulation transaction. RK stages, substeps, event searches and later accepted ticks have serial dependencies. Common commit writes accepted state, auxiliary/continuous values, modes, loads and event order; synchronous observers can execute at that boundary. The current native wrapper still calls live Godot/GDScript model functions and owns reusable mutable scratch. Its existing entry is not a detached task.
+
+| Actual code | Existing owner/behavior | Consequence |
+| --- | --- | --- |
+| [Simulation](../../../app/sim/simulation.gd), [FlightSession](../../../app/sim/flight_session.gd), [native wrapper](../../../research/native-kernel/src/nk_kernel.cpp) | One vehicle owner; serial step/commit, input cutoffs, rollback and live callbacks. | Preserve order. Isolate a callback-free inline numerical boundary before any worker prototype. |
+| [Companion manager](../../../app/ai/companions/manager.gd), [agent](../../../app/ai/companions/agent.gd), [pilot](../../../app/ai/companions/pilot.gd) | Frozen observation frame when needed, prepare all slot inputs, ordered advances/publications with reentrant removal/failure. Companion sessions default to reference. | Candidate encounter scoring can be investigated only after attribution. Parallel vehicle integration needs separate backend admission and per-slot transactional equivalence. |
+| [Launch trim](../../../app/sim/launch_trim_job.gd), [Home preparation](../../../app/ui/home_flight_preparation.gd) | Detached numeric request, explicit Thread and adoption/abandon/drain, speculative low priority. | Existing concurrency is the baseline; another pool may duplicate work or change lifecycle. |
+| [Flight scene loader](../../../app/ui/flight_scene_load.gd) | Dedicated ResourceLoader thread; main polls and joins after it stops. Loading may depend on deferred main work. | Joining the live loader from main can deadlock; moving it into a saturated compute pool is not automatically safer. |
+| [Glow audio pump](../../../app/audio/glow_audio_pump.gd) | Dedicated voice/PCM owner, detached telemetry, bounded queue and join before teardown. | Preserve refill deadlines; include underruns and competing work in every worker experiment. |
+| [Trace store](../../../app/sim/trace_chunk_store.gd), [statistics writer](../../../app/statistics/writer.gd) | Ordered trace worker with two chunks including in-flight work, ≤1 MiB each; exclusive statistics writer with lifecycle fencing. | Bound bytes and preserve trace order/backpressure. Statistics can coalesce covered complete snapshots under its existing contract; arbitrary trace/event dropping is invalid. |
+| [Skyline](../../../app/render/sun/skyline.gd), [sun glare](../../../app/render/landscape_upgrade/sun_glare.gd) | Main captures scene/mesh data; one high-priority task computes bins. Normal polling is nonblocking, but eye relocation and exit can join. | Measure source capture, readback, >2 m relocation joins and retained bytes. A 600-sample consumer budget does not bound all preparation. |
+| [Runway meadow](../../../app/scenery/runway_meadow.gd), [Main](../../../app/main.gd) | Warm layout/cache reuse already exists; cold misses read metadata and later construct/install scene resources. Player/camera work is immediately consumed. | Cold detached planning is a conditional candidate with cache ownership and main-thread installation. Keep the small latency-sensitive player/camera path inline. |
+| [Frame phases](../../../app/render/frame_phases.gd), [pipeline gate](../../../app/render/pipeline_cache_gate.gd) | Existing phase capture and deferral of RD pipeline-cache writes during flight. | Separate rendering invalidates current phase splits; a thread-model toggle changes measurement and ownership together. |
+| [Offline flight tests](../../../research/flight-test/run.py) | Existing subprocess-per-aircraft orchestration with bounded Python executor. | The orchestration language does not change the native simulation implementation. Compare process count, all child pools and total memory under shared-host admission. |
+
+The pinned Godot worker system has a mutex-protected ready list and atomic group indexing, not a per-worker stealing deque. Its native API is available. Group defaults can submit more proxies than useful chunks, and group waits block. The engine's culling jobs also use that pool and join on the render path. A new app job can finish sooner while delaying the frame. [Exact pool](https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/core/object/worker_thread_pool.cpp) · [culler](https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/servers/rendering/renderer_scene_cull.cpp#L3466-L3482).
+
+For an offline batch the useful independent width lies across trials, with private state and serial time inside each trial:
+
+```mermaid
+flowchart TD
+    M["Frozen manifest, tapes and case IDs"] --> A["Trial A: private model and state"]
+    M --> B["Trial B: private model and state"]
+    M --> C["Trial C: private model and state"]
+    A --> AV["Serial ticks, events and replay checks"]
+    B --> BV["Serial ticks, events and replay checks"]
+    C --> CV["Serial ticks, events and replay checks"]
+    AV --> R["Validate and merge by stable case ID"]
+    BV --> R
+    CV --> R
+```
+
+This graph can use bounded native tasks for genuinely detached code or separate engine processes for owner-bound harnesses. It supplies no solo-flight frame gain.
+
+## Historical evidence revalidated
+
+Branch comparisons below are relative to inspected d57e8b4, before the one documentation-only main advance. They establish provenance, not an instruction to merge old runtime changes.
+
+| Investigation | Branch relation / evidence | Revalidated disposition |
+| --- | --- | --- |
+| [Systems audit](https://github.com/bultodepapas/OpenRCsimulator/tree/cf8b1242cd5aa4cb0cdc47f0c774e4edc55a9172/docs/research/swarm-systems-audit-2026-11-28) | 1 ahead / 62 behind; runtime base 8d4169f8. Expired-splash/Birds Off work counts, propeller reuse and ground-context copy counts. | Preserve as candidates and bounded component witnesses. No current frame-time or multicore improvement was measured by those counts. |
+| [Physics audit](https://github.com/bultodepapas/OpenRCsimulator/tree/f104b39a37377d0864b54a41766bba3f14979d3a/docs/research/swarm-audit-2026-11-28) | 1 ahead / 68 behind; runtime base 71306784. Native polar work and one derivative allocation avoided in component fixtures. | Recheck affected source and full native path before using as benefit. Reference-only strip work does not become a native saving. |
+| Native physics audit | `audit/native-physics-10-specialists-2026-11-28`, 2 ahead / 35 behind, merge base 4bf5b399. | Retain the coverage warning: stage participation alone cannot prove the complete tick stayed native. |
+| CPU/GPU audit and graphics research | `audit/cpu-gpu-optimization-2026-11-19`: 3 / 437; `audit/graphics-performance-technologies-2026-11-15`: 8 / 627. | Reuse source-method lessons and existing gates; their older workload/revision results do not rank today's hotspots automatically. |
+| [November consolidation](https://github.com/bultodepapas/OpenRCsimulator/blob/2961387f105b0c362776d2afdb8236eed1593c6e/docs/research/performance-report-2026-11-09.md) | 1 ahead / 628 behind, base ad210707. Consolidation itself added no timing run. | Older Windows reference-only statements are superseded by actual current native admission. |
+| [Merged stutter work](https://github.com/bultodepapas/OpenRCsimulator/commit/44a81f61b48e0ecb46210e46fa3f59f9f721261a) | Named perf branch no longer resolves. The retained [headless watch record](https://github.com/bultodepapas/OpenRCsimulator/commit/4d3807cdd4a353b2761eda47620088324efdcb55) measured 51–79 ms for 7,200-row full fetch versus 0.33–0.56 ms for 30 lean rows. | Instrumentation can manufacture the hitch. Require capture/trace controls and bounded retrieval. |
+| [Apple native/reference pairs](https://github.com/bultodepapas/OpenRCsimulator/pull/12) | Three alternating pairs, identical 16,800-tick fingerprints, 1.505245× median callback ratio and 12.17–14.28% lower complete headless-window time on that source/package. | Native algorithm evidence, not a new threading comparison, displayed FPS or complete event/checkpoint oracle. |
+| [M1 tour, November 28](../god-test/2026-11-28-m1-native-tour.md) | M1 Air/8 GB, source c84c2f8b9, Mobile/Metal, actual native; circuit frame medians 18.2–24.7 ms, GPU 17.9–24.6 ms, render CPU 0.6–1.6 ms, physics+observers 0.53–0.66 ms/tick. | Supports GPU-limited historical circuits. Not physical-native-pixel qualification: 2880×1800 backing was downsampled to a 2560×1600 panel. Recent Home reconstruction fixes already belong in the baseline. |
+| [Direct tick attribution, November 24](../god-test/2026-11-24-flight-tick-cost.md) | Older PRIMIS UHD 630 circuit tick costs 1.35–1.83 ms; a long render-phase interval preceded 12 catch-up ticks. Windows estimates in that record use a different method. | Distinguish initiating stalls from catch-up symptoms. Renderer-phase wall includes waits; shared/container output is a separate qualification lane. |
+| [New main documentation, 9b6f436](https://github.com/bultodepapas/OpenRCsimulator/commit/9b6f436d6d725513e27f94d2494082436d16ed0a) | Windows headless native Corsair nosed-over/soft hull: touching tick 669 µs median, p90 899, versus 268 otherwise; ledger observe 300 versus 13; ~3.2 hull events/tick; contact_events 6 µs/call. NK-8c Mac source support clarified, M1 parity pending. | Prioritize reproducing the incident-ledger regime before new physics threading. Holding persistent hull events changes an existing semantic decision and needs its owner. These are the upstream author's measurements, not this team's rerun. |
+
+## Retained measurement 1: native task granularity
+
+The unmodified `nk::heli_dynamic_inflow` header evaluates 512 deterministic synthetic input templates. Each result includes status plus six float64 fields, compared by bit pattern to the identical inline function. There are 490 accepted and 22 refused templates. Repeated comparisons total **1,513,000 requested items**; this is not 1.5 million unique test states.
+
+One process compares inline with persistent std::thread pools of 1/2/4/8 workers, chunk sizes 1/8/32, and batches 0/1/8/64/512. Eight warmup blocks precede 200 shuffled complete blocks, 45 cells each. The measured interval includes dispatch, wakeup, useful calculation, output writes and join. It excludes input construction, allocation, worker creation, oracle checking and shutdown. Other pools remain sleeping; the joining owner contributes no calculation to pool arms.
+
+| Rows | Path | Items per claim | p50 µs | p95 µs | p99 µs | Faster than paired inline |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 64 | Inline | — | 20.446 | 22.975 | 40.210 | — |
+| 64 | 2 workers | 8 | 36.505 | 68.574 | 101.463 | 4/200 |
+| 512 | Inline | — | 162.710 | 195.725 | 252.411 | — |
+| 512 | 2 workers | 32 | 113.006 | 157.327 | 197.999 | 192/200 |
+| 512 | 4 workers | 8 | 92.835 | 126.260 | 167.172 | 196/200 |
+| 512 | 4 workers | 32 | 91.969 | 142.395 | 232.592 | 196/200 |
+| 512 | 8 workers | 8 | 104.989 | 173.482 | 489.559 | 185/200 |
+
+All tested pool medians lost at 1/8/64 rows. At 512, four workers/eight-row claims reduced observed median elapsed time by about 42.9% (1.75× ratio of medians). This is a component scheduling result, not a simulator gain. Empty-dispatch medians for 1/2/4/8 workers were 17.84/28.17/45.55/87.98 µs. Requested workers were not always useful: all four claimed work in 163/200 four-worker/eight-row batches; all eight did so in 131/200 corresponding eight-worker batches.
+
+The eight-worker/eight-row maximum was **2,169.800 µs**, beyond its reported p99. Its first/second 100-block p99 values were 345.642/1,686.551 µs. At 200 samples nearest-rank p99 is only the third-largest observation. This is weak evidence about population tails.
+
+The lost first run had reported four-worker/eight-row p99 1,364.84 µs against inline 323.37 µs, the opposite direction from the retained run. Only its tool summary survives; it is excluded from retained statistics. This disagreement is a reason to require repeated target sessions, not to select the more attractive run.
+
+A one-bit output mutation caused SIGABRT with no successful receipt. Same-source bit agreement tests schedule transport/corruption on these inputs; it does not validate flight events, numerical laws, Godot callbacks, ARM64 behavior or package parity. The process-reported 1,920 KiB maximum RSS and ~1.054 s aggregate CPU cover the whole diagnostic including all pools and checking; they are not per-configuration memory/CPU savings. [Raw, source and provenance](../../../research/native-concurrency-2026-11-29/native-probe/).
+
+## Retained measurement 2: separate-process transport
+
+A native C++ parent starts five independent fork+exec echo helpers. The parent verifies each helper's ready byte, then exchanges synthetic 64 B/1 KiB/16 KiB/64 KiB payloads over framed pipes, with 200 timed exchanges per size after warmups. All **4,000 measured payload exchanges** compare byte-for-byte; 500 additional warmup exchanges are outside the timing table. Size order rotates between helper lifetimes.
+
+| Payload each direction | Median of run medians, µs | Median of run p95, µs | Median of run p99, µs | Largest observed exchange, µs |
+| ---: | ---: | ---: | ---: | ---: |
+| 64 B | 12.850 | 14.873 | 59.370 | 516.489 |
+| 1 KiB | 12.949 | 14.522 | 27.151 | 292.782 |
+| 16 KiB | 14.612 | 19.489 | 68.874 | 699.926 |
+| 64 KiB | 23.470 | 75.685 | 106.236 | 2,383.748 |
+
+Fork+exec through protocol readiness took a median **1.797 ms**, range 1.540–2.796 ms. Stop sentinel through reap took median **0.172 ms**, range 0.144–0.254 ms. These are observed costs of a minimal warmed transport path. Payload generation/comparison, application serialization, useful simulation, queued work, engine startup and rendered contention are outside these RTT windows. Sizes are synthetic, not measured OpenRC snapshots. This supports measuring full-batch amortization before a process choice; it does not establish an application latency bound. [Source, protocol, raw and provenance](../../../research/native-concurrency-2026-11-29/ipc-probe/).
+
+## What the independent review changed
+
+Agent 10 rederived all native and IPC statistics, verified source/header identities and challenged every claimed promotion. It exposed that the summary formatters accepted impossible participation/metadata even though the retained originals are valid. A separate strict validator now rejects six deliberate corruptions and retains its actual receipt. The review also corrected universal tail-loss wording, intentional reference-lane preflight, Mac package admission wording, worker-versus-core scaling and Linux presentation observability. See the complete [adversarial review](verification.md).
+
+The source inspection found no basis to recommend lock-free queues, cache padding or NUMA placement immediately: there were no cache/coherence/lock-counter measurements. First use single-owner state, disjoint contiguous outputs, owner-local scratch, short locks and bounded queues. Only an attributed sharing or remote-memory hotspot justifies a layout/placement experiment, with memory traffic and retained capacity included.
+
+## Team and final status
+
+All ten requested specialist roles were assigned explicitly to GPT-6.2 Astra: task systems; macOS; Linux; Windows; physics/determinism; rendering/GPU; assets/I/O/processes; synchronization/cache/NUMA; profiling/research; and independent verification. The concurrency limit allowed three specialists at once, so work ran in waves. A separately configured GPT-6.2 Astra technical lead integrated priorities and checked the pinned scheduler; the coordinating session handled source, artifacts and GitHub publication. The verifier reviewed both the initial assumptions and final retained evidence.
+
+The exact d57e8b4 [CI run 46230300600](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46230300600) was still queued at the final check, with no conclusion. No full green CI, target FPS, new package parity or hardware validation is claimed. The next action is PT-MC-00 on enrolled target hosts, followed by the smallest measured seam selected by its critical path.

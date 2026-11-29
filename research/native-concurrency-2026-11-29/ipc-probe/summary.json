@@ -1,0 +1,86 @@
+{
+  "fork_exec_ready_us": {
+    "min": 1540.254,
+    "median": 1797.473,
+    "max": 2795.82
+  },
+  "stop_reap_us": {
+    "min": 144.488,
+    "median": 171.619,
+    "max": 253.913
+  },
+  "roundtrip_us": {
+    "64": {
+      "run_medians": {
+        "min": 12.779,
+        "median": 12.849499999999999,
+        "max": 12.8795
+      },
+      "run_p95": {
+        "min": 13.19,
+        "median": 14.873,
+        "max": 27.441
+      },
+      "run_p99": {
+        "min": 23.946,
+        "median": 59.37,
+        "max": 71.728
+      },
+      "worst_observed": 516.489
+    },
+    "1024": {
+      "run_medians": {
+        "min": 12.9,
+        "median": 12.949,
+        "max": 13.059
+      },
+      "run_p95": {
+        "min": 13.51,
+        "median": 14.522,
+        "max": 27.982
+      },
+      "run_p99": {
+        "min": 23.765,
+        "median": 27.151,
+        "max": 90.106
+      },
+      "worst_observed": 292.782
+    },
+    "16384": {
+      "run_medians": {
+        "min": 14.582,
+        "median": 14.612,
+        "max": 14.813
+      },
+      "run_p95": {
+        "min": 16.205,
+        "median": 19.489,
+        "max": 44.468
+      },
+      "run_p99": {
+        "min": 56.806,
+        "median": 68.874,
+        "max": 105.97
+      },
+      "worst_observed": 699.926
+    },
+    "65536": {
+      "run_medians": {
+        "min": 21.092,
+        "median": 23.47,
+        "max": 24.082
+      },
+      "run_p95": {
+        "min": 46.11,
+        "median": 75.685,
+        "max": 86.971
+      },
+      "run_p99": {
+        "min": 98.058,
+        "median": 106.236,
+        "max": 128.715
+      },
+      "worst_observed": 2383.748
+    }
+  }
+}

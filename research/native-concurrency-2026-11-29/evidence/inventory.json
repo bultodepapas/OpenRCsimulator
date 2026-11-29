@@ -1,0 +1,137 @@
+{
+  "format": "openrc-concurrency-publication-inventory v1",
+  "runtime_revision": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+  "publication_parent": "9b6f436d6d725513e27f94d2494082436d16ed0a",
+  "files": [
+    {
+      "path": "docs/README.md",
+      "bytes": 58522,
+      "sha256": "d014ab655515d0207b4a72f0b31d89647f8c80ce41621fbce9a63cf2293788d7"
+    },
+    {
+      "path": "docs/plans/native-concurrency.md",
+      "bytes": 18557,
+      "sha256": "bfe5b6b0b7e18ef83f91a8b2df731504ce9a065f8492bb03f1699119c9d61cfa"
+    },
+    {
+      "path": "docs/plans/optimization-priorities.md",
+      "bytes": 57492,
+      "sha256": "33ae281b599bca33a5a1cc24eff2c82bccea0c8ca8164ded4abb77369e598f40"
+    },
+    {
+      "path": "docs/research/README.md",
+      "bytes": 69254,
+      "sha256": "a0b13113f59f652cdb9b99960190494caa1ac5f66e5698f3ecc411c400b5ffdc"
+    },
+    {
+      "path": "docs/research/native-concurrency-2026-11-29/README.md",
+      "bytes": 22408,
+      "sha256": "d9f9dbacc52a0ecc3a41190cafdeaad042ad86fddd37e1d27c29f9a042f076ca"
+    },
+    {
+      "path": "docs/research/native-concurrency-2026-11-29/benchmark-matrix.md",
+      "bytes": 16376,
+      "sha256": "0adf223b3ec1e1767fbd0300ea63010b1eb90135a7c315f69cadaca3d4a481bb"
+    },
+    {
+      "path": "docs/research/native-concurrency-2026-11-29/platforms.md",
+      "bytes": 13667,
+      "sha256": "ad4c0ee5c94f5e3fa3a5455b2523cdbaa121470e6c1f7aa80d305899fa4f77ba"
+    },
+    {
+      "path": "docs/research/native-concurrency-2026-11-29/sources.md",
+      "bytes": 14315,
+      "sha256": "cd388b611d7dfa4c551204eb5524fe4382acc78752519549da3c563f67c54fc5"
+    },
+    {
+      "path": "docs/research/native-concurrency-2026-11-29/verification.md",
+      "bytes": 9655,
+      "sha256": "7f3425f4687cdbb3615cef5cfcffa5a042c423bb37807cc097885ce10dcf433a"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/README.md",
+      "bytes": 8050,
+      "sha256": "25939fcc0d5693f835b71132fcea75a4aa7f00a477fcca4d4e93d84109f4d3fb"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/evidence/transcript-observations.json",
+      "bytes": 3617,
+      "sha256": "8e041db44a5377e5a88b6e3f8350b404131d61e75a58571ddff5e953dc06f4e6"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/evidence/verifier-checks.json",
+      "bytes": 2550,
+      "sha256": "443741ff177858b4953915b197779e90cea8933081e6481d864d40d5af76541b"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/ipc-probe/README.md",
+      "bytes": 3720,
+      "sha256": "b30ac1d61350d5dd522c2a017c782a837cb89fb3a75f19e8dd5a1096ca73129a"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/ipc-probe/ipc_probe.cpp",
+      "bytes": 6585,
+      "sha256": "d263f6c1f60268b725ee6ae3b02a77c9622acfdbb5ad0c87a3e4a08d000878a0"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/ipc-probe/provenance.json",
+      "bytes": 1027,
+      "sha256": "f05bf6fed1db9362474e26984750f2d215e710e8ed1288097f0ba87ea7ab8826"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/ipc-probe/raw.json",
+      "bytes": 25286,
+      "sha256": "767d9fff0cc943352e9e2aec1807a7b65d621756426341a3bf44a94e4d3f5871"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/ipc-probe/summarize.py",
+      "bytes": 1109,
+      "sha256": "bb3e0721c06804379483be7435ed75c4e905806e0848cb4ace89ae1cc9db373d"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/ipc-probe/summary.json",
+      "bytes": 1634,
+      "sha256": "210119fcc99a6a6488ce97c6c5d8e703fda32336338f945fad288afaedb0137a"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/native-probe/mutation.cpp",
+      "bytes": 6486,
+      "sha256": "aac84385a12a70650c5aeef4043598199928320142ae1732df427e4ddafd5052"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/native-probe/negative-control.json",
+      "bytes": 278,
+      "sha256": "4216c809a6dd0fae99195c04ec7c027c2872f6489fed16d952b45d5dc7eba8d6"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/native-probe/probe.cpp",
+      "bytes": 6429,
+      "sha256": "bc612d93f810bffc4739526517c3390755c481a06a600e46417fe1f0882bbaf2"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/native-probe/provenance.json",
+      "bytes": 1953,
+      "sha256": "96e79313d8038cf702c6fb86b5be30fd1ddd91f9eee065f57760b9a4a3b7dbf2"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/native-probe/raw.json",
+      "bytes": 148042,
+      "sha256": "21732db4de8065a37746625aa6a5269b942b43842d801c52c859f454b538f9c7"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/native-probe/summarize.py",
+      "bytes": 1365,
+      "sha256": "047c91c9f40fb58c1d82f815e0a14f8555bcb93dcd29d6d0e74e2bf2924e35af"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/native-probe/summary.json",
+      "bytes": 6405,
+      "sha256": "e9c7e0e33485c12373e20dce9c56f6f9378ee8b5b0b1a5c70ace02c174f9e1f6"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/validate_evidence.py",
+      "bytes": 11619,
+      "sha256": "959734088f7906d5da8c03430ed8ba46a971c82c8e37b981e9def92254d2a0c4"
+    }
+  ]
+}
