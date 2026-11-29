@@ -46,12 +46,14 @@ func _run() -> void:
 		and dry_checkpoint.size() == 5)
 
 	var lake_ambience: AudioStreamPlayer3D = LakeWorld.ambience_player(flight._field_node)
-	_check("field exposes its single water ambience player", lake_ambience != null)
+	_check("field exposes its legacy lake ambience player", lake_ambience != null)
 	if lake_ambience != null and flight._soundscape_audio != null:
+		var site := flight._soundscape_audio.site_audio
 		var buses: Variant = flight._soundscape_audio.soundscape.get("_bus_names")
-		_check("water ambience uses the scene-local OpenRC Environment mixer bus",
-			buses is Array and buses.size() >= 3 and lake_ambience.bus == StringName(buses[2])
-				and AudioServer.get_bus_index(lake_ambience.bus) >= 0)
+		_check("field soundscape has shoreline ambience on the lake's Environment bus",
+			site != null and site._anchors.has("shore")
+				and buses is Array and buses.size() >= 3 and lake_ambience.bus == StringName(buses[2])
+				and site._bus == lake_ambience.bus and AudioServer.get_bus_index(lake_ambience.bus) >= 0)
 	else:
 		_check("soundscape provides an environment bus for the water ambience", false)
 
@@ -108,15 +110,15 @@ func _run() -> void:
 	flight.session.hold("water-checkpoint-test")
 	flight._process(0.1)
 	flight._crash_director.update(0.1)
-	_check("user holds pause the restored water effect and localized ambience",
+	_check("user holds freeze the restored water effect and leave the legacy lake loop stopped",
 		flight._crash_director.water_effects._elapsed_s == elapsed_before_hold
-			and lake_ambience != null and lake_ambience.stream_paused)
+			and lake_ambience != null and not lake_ambience.playing and not lake_ambience.has_stream_playback())
 	flight.session.release("water-checkpoint-test")
 	flight._process(0.1)
 	flight._crash_director.update(0.1)
-	_check("restored aftermath resumes without replaying the splash",
+	_check("restored aftermath resumes without restarting the legacy loop or replaying the splash",
 		flight._crash_director.water_effects._elapsed_s > elapsed_before_hold
-			and lake_ambience != null and not lake_ambience.stream_paused
+			and lake_ambience != null and not lake_ambience.playing and not lake_ambience.has_stream_playback()
 			and flight._crash_director.water_effects._impact_audio_requests_this_event == 0)
 
 	_check("dry checkpoint restore clears water aftermath and restores ordinary paired identity",

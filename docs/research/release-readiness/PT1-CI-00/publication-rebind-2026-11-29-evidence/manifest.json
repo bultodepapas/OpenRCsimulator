@@ -1,0 +1,45 @@
+{
+  "format": "OpenRC retained original publication archives v1",
+  "scope": "Exact original hosted ZIP bytes, including the rejected Windows cohort. The qualification uses complete Linux attempt1 and complete Windows attempt2 only.",
+  "artifacts": [
+    {
+      "key": "linux-1",
+      "zip_sha256": "a0b8b2327036bb930bd21105cd28afe5be79e5f2a85c997f3658f8f25bf4f938",
+      "external_sha256_verified": true,
+      "run_id": 46234108875,
+      "job_id": 141256191420,
+      "artifact_id": 15300605957,
+      "candidate": "9b6f00d0a3f425a933d96b8423a724c33ec2311f",
+      "baseline": "8d4169f8febfd7d78a028eaa817414217a54f24b",
+      "qualification": "accepted",
+      "path": "15300605957.zip",
+      "bytes": 3868820
+    },
+    {
+      "key": "windows-1",
+      "zip_sha256": "b01f08bff7af0185515ba49ebdc1599b2221c4b2b9c825682d0d43c58ca55e72",
+      "external_sha256_verified": true,
+      "run_id": 46234108875,
+      "job_id": 141256191188,
+      "artifact_id": 15300146244,
+      "candidate": "9b6f00d0a3f425a933d96b8423a724c33ec2311f",
+      "baseline": "8d4169f8febfd7d78a028eaa817414217a54f24b",
+      "qualification": "rejected: turbulent typed frames differ from historical Windows capture",
+      "path": "15300146244.zip",
+      "bytes": 3869090
+    },
+    {
+      "key": "windows-2",
+      "zip_sha256": "4b2e1ded3dfeb48e3cf272e851f9ef4a20a7d60339241f06ade472a3733f9cb3",
+      "external_sha256_verified": true,
+      "run_id": 46234108875,
+      "job_id": 141278374014,
+      "artifact_id": 15303125934,
+      "candidate": "9b6f00d0a3f425a933d96b8423a724c33ec2311f",
+      "baseline": "8d4169f8febfd7d78a028eaa817414217a54f24b",
+      "qualification": "accepted",
+      "path": "15303125934.zip",
+      "bytes": 3869085
+    }
+  ]
+}
