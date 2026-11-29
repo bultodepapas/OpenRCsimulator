@@ -4,6 +4,7 @@
 # Run: godot --headless --path . --script res://tests/test_controls_reference.gd
 extends SceneTree
 
+const Flight := preload("res://main.gd")
 const Reference := preload("res://ui/controls_reference.gd")
 
 var _failures := 0
@@ -48,7 +49,7 @@ func _initialize() -> void:
 	_check("found the stick keys in keyboard.gd (%d)" % stick_keys.size(), stick_keys.size() == 8)
 	_check("found the shortcuts in main.gd (%d)" % shortcut_keys.size(), shortcut_keys.size() >= 10)
 	_check("found the helicopter shortcuts (%d)" % helicopter_shortcut_keys.size(), helicopter_shortcut_keys.size() >= 10)
-	var handled := stick_keys + shortcut_keys
+	var handled := stick_keys + shortcut_keys + Flight.FPV_KEYS.keys()
 	# Shortcuts implemented through Input Map must also have their default physical keys listed.
 	var shortcut_source := _function_body(FileAccess.get_file_as_string("res://main.gd"), "func _unhandled_input")
 	for action_match in RegEx.create_from_string("is_action_pressed\\(\"([^\"]+)\"\\)").search_all(shortcut_source):

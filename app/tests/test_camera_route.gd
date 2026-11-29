@@ -45,11 +45,11 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-func _key(flight: Node, key: Key, shift := false) -> void:
+func _key(flight: Node, key: Key, shift := false, pressed := true) -> void:
 	var event := InputEventKey.new()
 	event.physical_keycode = key
 	event.keycode = key
-	event.pressed = true
+	event.pressed = pressed
 	event.shift_pressed = shift
 	flight._unhandled_input(event)
 
@@ -233,10 +233,30 @@ func _fpv_tape() -> void:
 			_key(flight, KEY_1)
 			_key(flight, KEY_3)
 			check("3 returns to the installed nose view", rig.view == "fpv")
+		if path == "gdscript_reference":
+			_check_fpv_keypad(flight)
 		if path in ["godot_transform_ops", "native_gdextension"]:
 			check(path + " and reference optical poses match throughout the gimbal tape", poses_match)
 		flight.free()
 		await process_frame
+
+
+func _check_fpv_keypad(flight: TestFlight) -> void:
+	var directions := {KEY_KP_4: Vector2.LEFT, KEY_KP_6: Vector2.RIGHT,
+		KEY_KP_8: Vector2(0, 1), KEY_KP_2: Vector2(0, -1)}
+	for code: Key in directions:
+		var before: Vector2 = flight._rig.fpv_gimbal_status().achieved_deg
+		_key(flight, code)
+		flight._process(0.0)
+		flight.session.sim.step()
+		var moved: Vector2 = flight._rig.fpv_gimbal_status().achieved_deg
+		var name := OS.get_keycode_string(code)
+		check(name + " pans the installed nose in the documented direction",
+			(moved - before).normalized().is_equal_approx(directions[code]))
+		_key(flight, code, false, false)
+		flight._process(0.0)
+		flight.session.sim.step()
+		check(name + " release holds the achieved angle", flight._rig.fpv_gimbal_status().achieved_deg == moved)
 
 
 func _helicopter() -> void:
