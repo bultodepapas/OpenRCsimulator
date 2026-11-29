@@ -482,6 +482,11 @@ func _layout_keyboard() -> void:
 	rows.append([KEY_LEFT, 14.5, 5.25, 1.0])
 	rows.append([KEY_DOWN, 15.5, 5.25, 1.0])
 	rows.append([KEY_RIGHT, 16.5, 5.25, 1.0])
+	# Physical keypad, with 7–9 on top. The airplane gimbal uses the four cardinal digits.
+	for digit in range(1, 10):
+		var column := (digit - 1) % 3
+		var row := 2 - floori((digit - 1) / 3.0)
+		rows.append([KEY_KP_0 + digit, 18.0 + column, 2.25 + row, 1.0])
 	_flight_keys.clear()
 	_shortcut_keys.clear()
 	for row: Array in ControlsReference.flight_table(_vehicle_type):
@@ -497,7 +502,12 @@ func _layout_keyboard() -> void:
 			float(entry[3]) * KEY_UNIT - KEY_GAP, KEY_UNIT - KEY_GAP)
 		right_edge = maxf(right_edge, rect.end.x)
 		_add("key:%d" % key, rect)
-		var cap := KeyCap.for_key(key as Key, key_mapper)
+		var cap: PanelContainer
+		if key >= KEY_KP_1 and key <= KEY_KP_9:
+			cap = KeyCap.make(str(key - KEY_KP_0))
+			cap.accessibility_name = OS.get_keycode_string(key as Key)
+		else:
+			cap = KeyCap.for_key(key as Key, key_mapper)
 		cap.name = "Key%d" % key
 		cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cap.custom_minimum_size = Vector2.ZERO

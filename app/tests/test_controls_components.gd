@@ -196,6 +196,27 @@ func _picture_tests(host: Control) -> void:
 				shortcut_missing.append(key)
 	_check("shortcut keys are on the map (Enter excepted)", picture.has_control("key:%d" % KEY_F2)
 		and shortcut_missing.is_empty(), str(shortcut_missing))
+	# The diagram prints keypad faces as physical digits, separate from the top row.
+	for key: Key in [KEY_KP_4, KEY_KP_6, KEY_KP_8, KEY_KP_2]:
+		var digit := key - KEY_KP_0
+		var id := "key:%d" % key
+		var cap: Control = picture.get_node_or_null("Key%d" % key)
+		var rect := picture.control_rect(id)
+		_check("keypad %d has a distinct, reachable shortcut cap" % digit, cap != null
+			and (cap.get_child(0) as Label).text == str(digit) and cap.accessibility_name == OS.get_keycode_string(key)
+			and rect.position.x > picture.control_rect("key:%d" % KEY_RIGHT).end.x
+			and picture.control_at(rect.get_center()) == id and picture.cap_state(key) == "normal")
+		picture.highlight(id)
+		_check("keypad %d highlights independently" % digit, picture.cap_state(key) == "highlight")
+		picture.set_pressed_keys([key])
+		_check("keypad %d press leaves the top row untouched" % digit, picture.cap_state(key) == "pressed"
+			and not picture.is_key_pressed(KEY_0 + digit))
+		picture.set_pressed_keys([])
+		picture.highlight("")
+	_check("keypad directions match the physical rows and columns",
+		picture.control_rect("key:%d" % KEY_KP_4).end.x < picture.control_rect("key:%d" % KEY_KP_6).position.x
+		and picture.control_rect("key:%d" % KEY_KP_8).end.y < picture.control_rect("key:%d" % KEY_KP_4).position.y
+		and picture.control_rect("key:%d" % KEY_KP_4).end.y < picture.control_rect("key:%d" % KEY_KP_2).position.y)
 	_check("an unused key is dimmed", picture.cap_state(KEY_Q) == "unused")
 	picture.set_pressed_keys([KEY_W])
 	_check("a held key lights its cap", picture.cap_state(KEY_W) == "pressed" and picture.is_key_pressed(KEY_W))
