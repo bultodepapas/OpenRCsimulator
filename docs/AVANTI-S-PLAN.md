@@ -1,6 +1,6 @@
 # Vantage Jet: current scope and remaining work
 
-Checked 2026-11-10 · Aircraft/model owner · Prefix **AV-00…31** and repair steps AV-17-R1/R2/R3/R4/R5. Code, accepted configuration and generated data define implemented behavior. Implementation, passing software checks and physical validation are separate claims.
+Checked 2026-11-28 against main `5fa466653` · Aircraft/model owner · Prefix **AV-00…31** and repair steps AV-17-R1/R2/R3/R4/R5. Code, accepted configuration and generated data define implemented behavior. Implementation, passing software checks and physical validation are separate claims.
 
 ## 1. Identity and scope
 
@@ -26,6 +26,7 @@ Full ECU startup, EGT/core thermal history, pump/supply-battery dynamics, coolin
 | Source identity, Blender build, model bindings and check commands | [Asset guide](../assets/aircraft/avanti-s-a200/README.md) |
 | Aircraft assumptions, estimates and generated output | [AV-06 inputs](../research/avanti-s/av06/inputs.json), [derivation](../research/avanti-s/av06/derivation.md); never hand-edit aircraft JSON |
 | Turbine mechanisms, AV-05b/AV-10 and AV-18…30 status | [Turbine plan](plans/turbine-realism.md#13-incremental-implementation-sequence) |
+| Engine measurements, numerical fixtures and physical acceptance | [Turbine qualification](turbines/qualification.md) |
 | Shared fuel law, datum, fill/reset and remaining FUEL work | [Fuel standard](FUEL-SYSTEM.md), [remaining FUEL gates](plans/fuel-mass-balance.md) |
 | Physical/model authoring and extensions | [Aircraft contract](AIRCRAFT_CONTRACT.md), [Blender handoff](BLENDER-AIRCRAFT-HANDOFF.md) |
 | Player controls and replay comparisons | [First launch](FIRST-LAUNCH.md), [flight logging](FLIGHT-LOGGING.md) |
@@ -42,7 +43,7 @@ Delivered foundations are recorded in the linked evidence, not an instruction to
 | AV-01 | Provisional metrology | Calibrate A200 planform, tail, root-LE/chord, component and engine locations; retain discrepancies. |
 | AV-02 | Physical surrogate retained | The old visual blockout is superseded; its estimated physical geometry remains in AV-06. Mesh agreement alone cannot calibrate it. |
 | AV-04 | Rig implemented | [AV-31](research/avanti-blender/AV-31/README.md) records rest/sign/pose checks. Installed servo response, loaded clearance and physical travel remain unmeasured. |
-| AV-07/16 | Flight/probe infrastructure implemented; current verification pending | Dated trim/envelope/lifecycle evidence exists. Recheck the real current session, refinement and replay; resolve native handling/recording failures before claiming a green current suite. Pilot evaluation remains open. |
+| AV-07/16 | Flight/probe infrastructure implemented; current verification pending | Dated trim/envelope/lifecycle evidence exists. AV-17-R4 later records complete handling traces and passing handling/liquid-session checks; the older failures are not an undated current verdict. Recheck the candidate session, refinement and replay before claiming a green current suite. Pilot evaluation remains open. |
 | AV-08 | Finish/audio integrated | Acoustic identification for the installed P100 and independent visual/pilot reading remain open. |
 | AV-09 / AV-09-F | Gear and flaps implemented | [Gear](research/avanti-gear/AV-09/README.md) and [flap](research/avanti-flaps/AV-09/README.md) evidence covers software integration. The 2026-10-19 recheck recorded gear trace/ground failures; the November brake characterization does not requalify that whole suite. Physical contact/flap identification and matched approach/landing/braking acceptance remain pending. |
 | AV-11 | Physical validation pending | Matched-build metrology, bench/flight observations and uncertainty-qualified comparisons. No simulator-only trace closes this gate. |

@@ -1,0 +1,75 @@
+{
+  "format": "openrc-d11g-source-renewal-v1",
+  "date_local": "2026-11-28",
+  "baseline_commit": "052fbc552ebcbf4506cd85ce1ad5905e0bd8900f",
+  "candidate_commit": "052fbc552ebcbf4506cd85ce1ad5905e0bd8900f",
+  "candidate_overlay": "Project version 4.0.0 and the two D11g guard renewals",
+  "platform": "Linux x86_64 under WSL2, pinned Godot 4.8 beta2 editor, sequential checked runs",
+  "engine": {
+    "version": "4.8.beta2.official.cafc17a19",
+    "executable_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564"
+  },
+  "inventory": {
+    "qualified_inputs": 152,
+    "unchanged": 151,
+    "qualified_sha256_before": "ad4fc92685eff46a3d22de3ba8fbdde26e56881db0d73c44e6a734cba4443bbe",
+    "qualified_sha256_after": "899f83fe4a2d75860338609e00a967b6b49bdb35d2d8a3acb28d82238454a999",
+    "added": [],
+    "removed": [],
+    "changed": {
+      "app/project.godot": "config/version 0.4.0 -> 4.0.0"
+    }
+  },
+  "numerical_and_provenance_result": "Exact equality of normalized aircraft input, trim, unrounded and rounded derivatives, sensitivity rows, law and generated provenance across this host's baseline, candidate, renewed and restored reports.",
+  "checks": {
+    "baseline": {
+      "generator_exit": 0,
+      "updater_exit": 0,
+      "report_sha256": "d749ebe5e9550977e75409e921abe41f984ac1e5ec02aa20c7d2473f823e23f8",
+      "generator_log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d",
+      "updater_log_sha256": "d20d0e4e15251e715aad36752a4182e87ac2d65bba6f9a3d4be347a452fb5b48"
+    },
+    "candidate-before": {
+      "generator_exit": 1,
+      "updater_exit": 1,
+      "report_sha256": "68883135fe6eda47d70d3e3e6ed5dd6b117e37cffe1d0e1b3364d97d3ddb476d",
+      "generator_log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d",
+      "updater_log_sha256": "b9007db122fa2c07e03de79e2564e7328a55b6a1f1b275e62d11497ff74acd22"
+    },
+    "renewed": {
+      "generator_exit": 0,
+      "updater_exit": 0,
+      "report_sha256": "3a5cf2f81c2c59185cad88d591ddb79bedeefa19c22672bd07f325e58ae181b0",
+      "generator_log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d",
+      "updater_log_sha256": "d20d0e4e15251e715aad36752a4182e87ac2d65bba6f9a3d4be347a452fb5b48"
+    },
+    "physics-mutation": {
+      "generator_exit": 1,
+      "updater_exit": 1,
+      "report_sha256": "24ac00652553018759379a842167bbb413cca63b42704941ee5d5c58c98b1d30",
+      "generator_log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d",
+      "updater_log_sha256": "b9007db122fa2c07e03de79e2564e7328a55b6a1f1b275e62d11497ff74acd22"
+    },
+    "version-mutation": {
+      "generator_exit": 1,
+      "updater_exit": 1,
+      "report_sha256": "b97d6a88b2f59ea9eb6534ef1ca80f98e3d77a99b2ea8657ec20942ea323a9af",
+      "generator_log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d",
+      "updater_log_sha256": "b9007db122fa2c07e03de79e2564e7328a55b6a1f1b275e62d11497ff74acd22"
+    },
+    "restored": {
+      "generator_exit": 0,
+      "updater_exit": 0,
+      "report_sha256": "3a5cf2f81c2c59185cad88d591ddb79bedeefa19c22672bd07f325e58ae181b0",
+      "generator_log_sha256": "aa4f54f08a5917c8498811494f7840994652b0a922b3719618e39be87447d49d",
+      "updater_log_sha256": "d20d0e4e15251e715aad36752a4182e87ac2d65bba6f9a3d4be347a452fb5b48"
+    }
+  },
+  "limits": "Local WSL2 Linux reconstruction. The baseline reproduced the prior qualified aggregate and passed both guards.",
+  "import": {
+    "checked": true,
+    "report_sha256": "29a87c5e66d420f66e9ef5ba9ac79ed3b1e0a03eb74acf979efbe726baf32aa3",
+    "cache": "Private WSL2 cache resumed after a local cold-import timeout",
+    "source_drift": "No tracked import changes after committing 30 canonical audio UIDs"
+  }
+}

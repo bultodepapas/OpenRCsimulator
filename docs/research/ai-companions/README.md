@@ -4,7 +4,7 @@ Use the [player and developer guide](../../AI-FLIGHT-COMPANIONS.md) for controls
 
 ## Source admission
 
-On main `d8f2b37db`, the normalized solver digest matches the [November 28 solver renewal](AFC-02/rebinds/2026-11-28-cd34e615-to-bd5a8878.json). Two of the sixteen [behavior manifest](../../../app/data/ai/companions/behavior-manifest.json) entries differ. Apply the loader’s UTF-8 newline normalization, then SHA-256 the individual Git blobs to reproduce these prefixes.
+On main `5fa466653`, the normalized solver digest matches the [November 28 solver renewal](AFC-02/rebinds/2026-11-28-cd34e615-to-bd5a8878.json). Two of the sixteen [behavior manifest](../../../app/data/ai/companions/behavior-manifest.json) entries differ. Apply the loader’s UTF-8 newline normalization, then SHA-256 the individual Git blobs to reproduce these prefixes.
 
 | Source | Manifest | Main at the recorded revision |
 | --- | --- | --- |

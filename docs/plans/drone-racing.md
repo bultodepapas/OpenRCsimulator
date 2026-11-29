@@ -35,7 +35,7 @@ Inspected at `22396c6e` on 2026-10-21. The checked native Godot runner reproduce
 | [Shared inflow](../../app/physics/rotorcraft/inflow.gd) | HELI owns the law. DR needs a qualified small-prop consumer; helicopter source agreement is not racing-propwash validation. |
 | [Input](../../app/input/rc_input.gd), [commands](../../app/input/commands.gd) | Reuse device ownership/calibration/holds. Add drone action semantics; airplane servo shaping is not a rate controller. |
 | [Catalog](../../app/app_state/aircraft_catalog.gd), [shell](../../app/app_root.gd), [landscapes](../../app/landscapes/catalog.gd) | Explicit multirotor route, capability-based availability and selected field geometry. Do not classify the quad as a helicopter. |
-| [Camera rig](../../app/render/camera/camera_rig.gd) / [CAM plan](camera-views.md) | Pilot/chase/orbit/close-up exist. FPV mount/view remains CAM-11…13 work. |
+| [Camera rig](../../app/render/camera/camera_rig.gd) / [CAM plan](camera-views.md) | At this baseline, pilot/chase/orbit/close-up existed and FPV was planned. The quad now has its own FPV camera/OSD; [Universal FPV](universal-fpv.md) owns current stock mounts across families. |
 | [Flight logging](../FLIGHT-LOGGING.md) | `.orfl` currently serves fixed-wing sessions. A multirotor adapter/envelope is a DR-17 gate, not an existing capability. |
 
 DR owns `app/physics/multirotor/`, proposed `app/physics/multirotor_data.gd`, `app/sim/multirotor_flight_session.gd`, `app/multirotor_main.gd`, multirotor schema/generated data, its model adapter/assets, `app/sim/race/`, track data/visuals, focused drone/race tests, `research/drone-racing/` and evidence. Retain existing `test_dr_*` names; use established `test_mr_*`/`test_race_*` patterns for their steps.

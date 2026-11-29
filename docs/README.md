@@ -26,7 +26,7 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Aircraft laws, inputs, units and model identity | [Aircraft contract](AIRCRAFT_CONTRACT.md) · [Numerical change checks](tools/physics.md#numerical-change-checks) |
 | Wind, atmosphere and contact | [Wind and atmosphere reference](WIND-ATMOSPHERE-REFERENCE.md) · [Ground contact work and evidence](plans/advanced-ground-flight-physics.md) |
 | Engines, batteries and mass | [Shaft coupling](PROPULSION-CORE-PLAN.md) · [Electric propulsion](ELECTRIC-PROPULSION-PLAN.md) · [Glow engines](GLOW-ENGINES.md) · [Turbines](plans/turbine-realism.md) · [Fuel system](FUEL-SYSTEM.md) |
-| Physical measurements | [Field measurement reducers](TOOLS.md#aircraft-measurement-reducers) · [Validation dashboard](../research/validation/dashboard.md) |
+| Physical measurements | [Field measurement reducers](TOOLS.md#aircraft-measurement-reducers) · [Turbine measurement and qualification](turbines/qualification.md) · [Validation dashboard](../research/validation/dashboard.md) |
 
 ## Performance and delivery
 
@@ -60,6 +60,7 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Author damage and repair costs | [Damage and cost dossiers](aircraft/damage-cost-dossiers.md) |
 | Edit an aircraft or import a source model | [Workshop](AIRCRAFT-WORKSHOP.md) · [Creator](plans/aircraft-creator.md) · [ClearView player guide](../site/clearview-import-en.md) · [Phoenix aircraft](plans/phoenix-aircraft-import.md) · [Flight Simulator import design](plans/flight-simulator-aircraft-import.md) |
 | Set up a radio or check stick response | [Radio setup](FIRST-LAUNCH.md#radio-setup) · [Controller diagnostics](TOOLS.md#radio-diagnostics) |
+| Configure or extend emergency practice | [Failure behavior, eligibility and remaining mechanisms](plans/failure-mode.md) · [Natural Random scenarios](plans/natural-random-flight.md) |
 | Fly companions, review statistics or investigate an incident | [Companions](AI-FLIGHT-COMPANIONS.md) · [Flight statistics](FLIGHT-STATISTICS.md) · [Crash and damage](CRASH-DAMAGE-PLAN.md) |
 | Change aircraft or field sounds | [Flight audio](AUDIO-PLAN.md) · [Engine/mix qualification](plans/audio-realism.md) · [Field ambience](plans/field-ambience.md) · [Mechanism recording provenance](audio-asset-sources.md) |
 | Work on another vehicle family | [Helicopters](HELICOPTER.md) · [FPV racing](plans/drone-racing.md) · [Trucks](../research/rc-monster-truck/README.md) · [RC airship](plans/rc-airship.md) |
