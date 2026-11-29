@@ -23,7 +23,9 @@ const CABINS := {
 	# Imported cockpit seats and crown at the eye station. The F4U hood moves on its own mechanism.
 	"f4u-corsair-250": {eye = Vector3(0, 0.252, 0.600), glass = ["windshield_glass", "canopy_glass"],
 		structure = ["cockpit_interior", "canopy_frame"]},
-	"sebart-avanti-s-a200-p100rx": {eye = Vector3(0, 0.215, -0.250), glass = ["canopy_glass"],
+	# The front seat cushion reaches Z -0.289. The eye sits ahead of the headrest
+	# so the pan-down stops see the consoles over the pilot's shoulders.
+	"sebart-avanti-s-a200-p100rx": {eye = Vector3(0, 0.215, -0.295), glass = ["canopy_glass"],
 		structure = ["cockpit", "canopy_frame"]},
 	"turbo-lumber-evolution": {eye = Vector3(0, 0.047, 0.064), glass = ["canopy_glass"],
 		structure = ["fuselage_core"]},

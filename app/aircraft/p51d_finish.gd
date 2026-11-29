@@ -4,7 +4,7 @@
 # dihedral frames (x along the panel, z chord from the root leading edge), the stab in the tail frame (x span) and
 # the fin in the fin frame (y height). No textures, never reads TIME.
 #   FUSELAGE (0): panel lines at the major stations and every pitch aft of the cowl, two longerons, rivets.
-#   WING (1):     rib lines every rib_pitch outboard of rib_from_span, two spar lines at chord fractions.
+#   WING (1):     silver lacquer over the fixed skin; restrained rib, spar and rivet detail.
 #   TAIL_H (2):   rib lines every pitch along the span, one spar line.
 #   TAIL_V (3):   rib lines every pitch up the fin, one spar line.
 #   PLAIN (4):    the same metal, no lines (moving surfaces, doors, fairings).
@@ -34,6 +34,7 @@ uniform float line_darkening;
 uniform float rivet_pitch;
 uniform float rivet_radius;
 uniform float rivet_darkening;
+uniform float marking_contrast = 1.0;
 uniform float major_z[8];
 uniform int major_count;
 uniform float fus_pitch;
@@ -119,7 +120,6 @@ void fragment() {
 		row_along = f * c;
 		float ds = min(abs(f - spars.x), abs(f - spars.y)) * c;
 		if (ds < line_d) { line_d = ds; row_along = span; }
-		cell = vec2(floor((span - rib_from) / rib_pitch), floor(f * 3.0));
 	} else if (part == 2) {
 		float span = abs(p.x);
 		float t = clamp(span / stab_half_span, 0.0, 1.0);
@@ -140,16 +140,17 @@ void fragment() {
 	} else {
 		cell = floor(p.xz / hash_scale) + floor(p.y / hash_scale);
 	}
-	// Plain parts (moving surfaces, doors) are small: one tone, mid roughness, so no blocks show on them.
-	float h = part == 4 ? 0.5 : hash12(cell + 17.0);
-	float hr = part == 4 ? 0.5 : hash12(cell + 3.7);
+	// The continuous wing coating and small plain parts have one finish across their panels.
+	bool panel_variation = part != 1 && part != 4;
+	float h = panel_variation ? hash12(cell + 17.0) : 0.5;
+	float hr = panel_variation ? hash12(cell + 3.7) : 0.5;
 	vec3 base = mix(aluminium, aluminium_dark, tone_variation * (h * 2.0 - 1.0) + 0.5 * tone_variation);
 	float rough = mix(roughness_range.x, roughness_range.y, hr);
 	vec3 c = base;
 	if (part != 4) {
-		float lines = line_cov(line_d, line_width * 0.5);
+		float lines = line_cov(line_d, line_width * 0.5) * marking_contrast;
 		c = mix(c, mix(c, panel_line, line_darkening), lines);
-		float r = rivets(row_along, line_d - line_width * 0.5 - rivet_radius * 2.5);
+		float r = rivets(row_along, line_d - line_width * 0.5 - rivet_radius * 2.5) * marking_contrast;
 		c = mix(c, mix(c, rivet, rivet_darkening), r * (1.0 - lines));
 		rough = mix(rough, 0.6, max(lines, r) * 0.5);
 	}
@@ -179,8 +180,14 @@ static func material(part: int, geometry: Dictionary) -> ShaderMaterial:
 	m.set_shader_parameter("aluminium_dark", Color(colors.aluminium_dark))
 	m.set_shader_parameter("panel_line", Color(colors.panel_line))
 	m.set_shader_parameter("rivet", Color(colors.rivet))
-	m.set_shader_parameter("metallic_value", A.metal.metallic)
-	m.set_shader_parameter("roughness_range", Vector2(A.metal.roughness_range[0], A.metal.roughness_range[1]))
+	if part == WING:
+		var lacquer: Dictionary = A.wing.silver_lacquer
+		m.set_shader_parameter("metallic_value", lacquer.metallic)
+		m.set_shader_parameter("roughness_range", Vector2.ONE * float(lacquer.roughness))
+		m.set_shader_parameter("marking_contrast", lacquer.marking_contrast)
+	else:
+		m.set_shader_parameter("metallic_value", A.metal.metallic)
+		m.set_shader_parameter("roughness_range", Vector2(A.metal.roughness_range[0], A.metal.roughness_range[1]))
 	m.set_shader_parameter("tone_variation", A.metal.tone_variation)
 	m.set_shader_parameter("hash_scale", A.metal.panel_hash_scale_m)
 	m.set_shader_parameter("line_width", A.panel_lines.width_m)

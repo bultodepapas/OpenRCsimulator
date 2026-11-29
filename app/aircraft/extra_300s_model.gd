@@ -5,9 +5,10 @@
 extends RefCounted
 
 const Geometry := preload("res://aircraft/extra_300s_geometry.gd")
+const Fittings := preload("res://aircraft/cockpit_fittings.gd")
 const Finish := preload("res://aircraft/extra_300s_finish.gd")
 const D: Dictionary = Geometry.DATA
-const VISUAL_REVISION := "gp-extra-300s-60-e300-13-fittings"
+const VISUAL_REVISION := "gp-extra-300s-60-fpv-panel-r1"
 const RED := Color("c4182a") # = appearance.json colors.red (verify_extra checks it)
 const WHITE := Color("f1efe8")
 const COCKPIT := Color("1a1d22")
@@ -713,18 +714,26 @@ static func _cockpit(root: Node3D) -> void:
 			ring.append(Vector3(width * cos(angle), base + (0.076 - base) * sin(angle), z))
 		hood.append(ring)
 	_instance("instrument_panel", _loft(hood, material(COCKPIT, 0.9)), cockpit)
-	var dials := _surface(material(Color(colors.instruments), 0.65))
+	var dials := _surface(Fittings.material())
+	var markings := Color(colors.instruments)
 	for gauge in [[-0.024, 0.006, 0.9], [0.0, 0.008, 2.4], [0.024, 0.006, 1.7]]:
 		var center := Vector3(gauge[0], 0.056, 0.1848)
-		var radius: float = gauge[1]
-		for k in 24:
-			var a := Vector3(cos(TAU * k / 24.0), sin(TAU * k / 24.0), 0)
-			var b := Vector3(cos(TAU * (k + 1) / 24.0), sin(TAU * (k + 1) / 24.0), 0)
-			_tri(dials, center + a * radius, center + b * radius, center + b * radius * 0.83, Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK)
-			_tri(dials, center + a * radius, center + b * radius * 0.83, center + a * radius * 0.83, Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK)
-		var needle := Vector3(cos(gauge[2]), sin(gauge[2]), 0) * radius * 0.67
-		_tri(dials, center + Vector3(-0.0005, 0, 0), center + needle, center + Vector3(0.0005, 0, 0), Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK)
-	_instance("instrument_dials", dials.commit(), cockpit)
+		Fittings.dial(dials, center, gauge[1], gauge[2], Color.TRANSPARENT, markings)
+	for x: float in [-0.013, 0.013]:
+		Fittings.fastener(dials, Vector3(x, 0.066, 0.18455), 0.00085)
+	# Rolled glare-shield edge follows the same final arch as the panel cap.
+	var rim: Array = hood.back()
+	for j in rim.size() - 1:
+		var a: Vector3 = rim[j]
+		var b: Vector3 = rim[j + 1]
+		var roll := Vector3(0.0, -0.0004, 0.0016)
+		var hem := Vector3(0.0, -0.0020, 0.0011)
+		Fittings.quad(dials, b + roll, a + roll, a, b, Color("46464a"))
+		Fittings.quad(dials, b + hem, a + hem, a + roll, b + roll, Color("323337"))
+	dials.index()
+	var instruments := _instance("instrument_dials", dials.commit(), cockpit)
+	instruments.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instruments.visibility_range_end = 10.0
 
 
 # Symmetric section: half-thickness/chord at chord fraction x, linearly interpolated from the traced table.

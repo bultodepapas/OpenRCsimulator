@@ -16,9 +16,9 @@ const INSTALLATIONS := {
 	BASIC_STIK: {sha = BASIC_STIK_MANIFEST, nose = STIK_HUB},
 	"stik-electric-6s": {sha = "27523d28e1fa9ec026d8e2c2655a7d237ee4d70d8a18babd6d51332d0651209d", nose = STIK_HUB},
 	# Procedural spinner.tip_z, transformed about spinner.back_z by the builder's right/down thrust.
-	"gp-extra-300s-60": {sha = "476e4a0a077cdb7e63723ea5f6b63d2db5b259fb0e417ad4f5c2fede472bc5aa",
+	"gp-extra-300s-60": {sha = "8f39105f73b15de7612a033c080df8537cf1e38f955a64760d1a00dd81a471d8",
 		nose = Vector3(0.002548, -0.000637, -0.443653), fin_cap = Vector3(0.0, 0.239400, 0.744000)},
-	"p51d-mustang-120": {sha = "99736e94bd9b655c2a25d78fff0bba972015430a8f237f1430fb200d56c3738e",
+	"p51d-mustang-120": {sha = "9c5d17200c027c4281d66c9fd74d7dfbb3ab21070a67e0d664dad4128c671a63",
 		nose = Vector3(0.0, -0.005188, -0.668521), fin_cap = Vector3(0.0, 0.436500, 1.548605)},
 	# Corsair shaft centre at the foremost propeller_rotor vertex station of its stock GLBs.
 	"f4u-corsair-250": {sha = "37456deee3c57870fed47ea623701e35aebc4ee0f38ac6fe6cc03519429c3fa0",

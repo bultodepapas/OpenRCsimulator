@@ -23,6 +23,9 @@ def validate(d):
     f = d['fuselage']
     assert f['major_z_m'] == sorted(f['major_z_m']) and 0.05 < f['pitch_m'] < 0.5 and len(f['longeron_y_m']) <= 4
     w = d['wing']
+    lacquer = w['silver_lacquer']
+    assert 0 <= lacquer['metallic'] < m['metallic'] and hi <= lacquer['roughness'] <= 1
+    assert 0 <= lacquer['marking_contrast'] <= 1
     assert 0.03 < w['rib_pitch_m'] < 0.3 and all(0 < c < 0.79 for c in w['spar_chord_fractions']), 'spars stay ahead of the aileron hinge (0.79 chord)'
     assert 0.03 < d['tail']['pitch_m'] < 0.3 and 0 < d['tail']['spar_fraction'] < 0.65
 

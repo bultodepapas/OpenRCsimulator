@@ -456,7 +456,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "gp-extra-300s-60",
-      "model_manifest_sha256": "476e4a0a077cdb7e63723ea5f6b63d2db5b259fb0e417ad4f5c2fede472bc5aa",
+      "model_manifest_sha256": "8f39105f73b15de7612a033c080df8537cf1e38f955a64760d1a00dd81a471d8",
       "paint_slots": [
         {
           "id": "body",
@@ -848,7 +848,7 @@
           "sha256": "657e9161f3bc5599437f91dbe53a70c82ec9848ab01954d2bf84f221111f9f91"
         }
       ],
-      "slots_sha256": "d1680fe1c6c322285e4699dc990e068a87f4f43aa62717a84838902c593ffe4b"
+      "slots_sha256": "bad023f2eb3149d6eafa710ecad14b68bcd4d92b076d162b2fc7f612a8adcebf"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
@@ -1373,7 +1373,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "p51d-mustang-120",
-      "model_manifest_sha256": "99736e94bd9b655c2a25d78fff0bba972015430a8f237f1430fb200d56c3738e",
+      "model_manifest_sha256": "9c5d17200c027c4281d66c9fd74d7dfbb3ab21070a67e0d664dad4128c671a63",
       "paint_slots": [
         {
           "id": "body",
@@ -1760,7 +1760,7 @@
           "sha256": "657e9161f3bc5599437f91dbe53a70c82ec9848ab01954d2bf84f221111f9f91"
         }
       ],
-      "slots_sha256": "ed328cd8cdcd0a3084cba20d55760b4d4c5873001c33b6405656777d8b409f72"
+      "slots_sha256": "96b173e01fd99f80f6aef1e043076c1ba1585dd4ff4630ca1ec6512e54fd50f1"
     },
     {
       "format": "openrc-aircraft-customization-bindings",

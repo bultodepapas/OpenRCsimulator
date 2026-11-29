@@ -129,21 +129,27 @@
     },
     {
       "path": "assets/aircraft/p51d-mustang-120/appearance.json",
-      "sha256": "604ddc69780cb8009fe5f0bb59cf2031d3d5f6fe517f1a940234d607f92299a3",
+      "sha256": "f87f0e5852e24467f6446f762836d22791e2824f18105446bf5d077110063cf8",
       "hash_mode": "lf_text",
       "role": "appearance"
     }
   ],
   "dependencies": [
     {
+      "path": "res://aircraft/cockpit_fittings.gd",
+      "sha256": "338f65c0f6c4fc01bad77d62d050df05079896f1514637d670214cbbeb5407c2",
+      "hash_mode": "lf_text",
+      "role": "script_dependency"
+    },
+    {
       "path": "res://aircraft/p51d_appearance.gd",
-      "sha256": "9dad3008e70cb8e1f04f24da6a10f0a76a843f31f47bb15b45b47a235590812b",
+      "sha256": "800b8bd9b9aff1d68ef0ee6a75a3b215d4f51dab5205472ff0d89bf31ae6d20b",
       "hash_mode": "lf_text",
       "role": "script_dependency"
     },
     {
       "path": "res://aircraft/p51d_finish.gd",
-      "sha256": "4e536c5061fbea389fad0265c50a4859515b7af494f95dbb86c25a477720a51c",
+      "sha256": "f413e76f81fed9585118ce711c75acd9ad05771f4597783145a2731c880fb454",
       "hash_mode": "lf_text",
       "role": "script_dependency"
     },
@@ -155,7 +161,7 @@
     },
     {
       "path": "res://aircraft/p51d_model.gd",
-      "sha256": "ae8f157afbacba7034d69cc07210061cc6d7daa52b103f6c08377d2c695d3b50",
+      "sha256": "733ba1000ba3d9a3871feea4be866f35bebaf2d383ea1557ff055777f4ff6efb",
       "hash_mode": "lf_text",
       "role": "builder"
     }

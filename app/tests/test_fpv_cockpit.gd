@@ -9,11 +9,11 @@ const Catalog := preload("res://app_state/aircraft_catalog.gd")
 
 # These parts independently distinguish opaque interior structure, face and glazing.
 const EXPECTED := {
-	"gp-extra-300s-60": {windows = ["canopy"], opaque = "instrument_panel", face = "pilot_eyewear"},
-	"p51d-mustang-120": {windows = ["windscreen", "canopy"], opaque = "cockpit_tub", face = "pilot_goggles"},
+	"gp-extra-300s-60": {windows = ["canopy"], opaque = "instrument_panel", face = "pilot_eyewear", fittings = "instrument_dials"},
+	"p51d-mustang-120": {windows = ["windscreen", "canopy"], opaque = "cockpit_tub", face = "pilot_goggles", fittings = "cockpit_fittings"},
 	"f4u-corsair-250": {windows = ["windshield_glass", "canopy_glass"], opaque = "canopy_frame"},
 	"sebart-avanti-s-a200-p100rx": {windows = ["canopy_glass"], opaque = "cockpit"},
-	"turbo-lumber-evolution": {windows = ["canopy_glass"], opaque = "fuselage_core"},
+	"turbo-lumber-evolution": {windows = ["canopy_glass"], opaque = "fuselage_core", fittings = "FPVCabinLiner"},
 }
 
 var failures := 0
@@ -85,7 +85,7 @@ func _enclosure(model: Node3D, camera: Camera3D, expected: Dictionary, mount: Di
 				distance = minf(distance, eye.distance_to(relative * (hit.position as Vector3)))
 		_check(distance > mount.near_m and distance < 0.5, "%s eye enclosed along %s" % [label, direction])
 		if direction == Vector3.FORWARD and is_finite(distance):
-			_check(_open_horizon(model, camera, eye, eye + direction * (distance + 0.001)),
+			_check(_open_segment(model, camera, eye, eye + direction * (distance + 0.001)),
 				label + " neutral line of sight passes the windshield")
 	if liner != null:
 		var bvh := liner.mesh.generate_triangle_mesh()
@@ -100,7 +100,7 @@ func _enclosure(model: Node3D, camera: Camera3D, expected: Dictionary, mount: Di
 
 ## The Lumber glazing lies against a closed foam hull. Inspect its actual facing and
 ## active skin culling, so a double-sided repaint cannot silently seal the windscreen.
-func _open_horizon(model: Node3D, camera: Camera3D, eye: Vector3, end: Vector3) -> bool:
+func _open_segment(model: Node3D, camera: Camera3D, eye: Vector3, end: Vector3) -> bool:
 	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if not part.is_visible_in_tree() or not (part.layers & camera.cull_mask) or part.mesh == null:
 			continue
@@ -134,6 +134,25 @@ func _back_faces_culled(part: MeshInstance3D) -> bool:
 		if material is ShaderMaterial and ("cull_front" in material.shader.code or "cull_disabled" in material.shader.code):
 			return false
 	return true
+
+
+## The scale dials must retain both their printed marks and dark faces in a single draw.
+func _check_fittings(model: Node3D, part_name: String, camera: Camera3D, label: String) -> void:
+	var node := model.find_child(part_name, true, false) as MeshInstance3D
+	var batched := node != null and node.mesh != null and node.mesh.get_surface_count() == 1
+	_check(batched, label + " single fittings surface")
+	if not batched:
+		return
+	var arrays := node.mesh.surface_get_arrays(0)
+	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+	var dark := false
+	var light := false
+	for color: Color in colors:
+		dark = dark or color.v < 0.12
+		light = light or color.v > 0.7
+	_check(dark and light and bool(node.layers & camera.cull_mask), label + " printed instrument contrast in cabin")
+	_check(node.mesh.surface_get_array_index_len(0) > 0 and node.mesh.get_faces().size() <= 1800 * 3,
+		label + " indexed cockpit fittings within triangle budget")
 
 
 func _snapshot(model: Node3D, record: Dictionary) -> Array[Dictionary]:
@@ -176,7 +195,15 @@ func _case(airplane: Dictionary, label: String, camera: Camera3D) -> void:
 		_check(bool(part.layers & camera.cull_mask) != outer_only, label + " camera role of " + str(part.name))
 		_check(bool(part.layers & reflection_mask), label + " exterior reflection sees " + str(part.name))
 	_check(model.find_children("FPVGlazing*", "MeshInstance3D", true, false).is_empty(), label + " clear inner surface omitted")
+	if record.has("fittings"):
+		_check_fittings(model, record.fittings, camera, label)
 	_enclosure(model, camera, record, mount, label)
+	if airplane.visual_family == "sebart-avanti-s-a200-p100rx":
+		# Rays toward the panel at both lower look stops used to intersect the tan headrest at 36 mm.
+		var eye: Vector3 = mount.mount.origin
+		for side: float in [-1.0, 1.0]:
+			var ray := Vector3(side * 0.48, -0.74, -0.47).normalized()
+			_check(_open_segment(model, camera, eye, eye + ray * 0.06), label + " looks past front headrest")
 	_clear_lens(model, camera, mount, label)
 	_check(view.enter(airplane, camera, "realistic", 0.6), label + " select realistic glazing")
 	var inner_glass := model.find_children("FPVGlazing*", "MeshInstance3D", true, false)
