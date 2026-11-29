@@ -29,7 +29,6 @@ FAMILY_RE = re.compile(r'\bvisual_family\s*=\s*"(?P<family>[^\"]+)"')
 DATA_RE = re.compile(r"\bdata\s*=\s*\"(?P<path>[^\"]*)\"")
 VEHICLE_RE = re.compile(r'\bvehicle\s*=\s*"(?P<vehicle>[^"]+)"')
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,127}$")
-INVENTORY_ID_RE = re.compile(r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$")
 LEGACY_FORMAT = "openrc-aircraft-workshop v2"
 STABLE_FORMAT = "openrc-aircraft-workshop v3"
 
@@ -124,13 +123,7 @@ def inventory_binding_contract(base_id: str, base: dict[str, Any]) -> tuple[str,
     except ValueError as exc:
         raise ValueError(f"{base_id}: invalid physical identities: {exc}") from exc
 
-    bindings = []
-    for index, item in enumerate(inventory):
-        identity = item.get("id")
-        if not isinstance(identity, str) or len(identity) > 80 or not INVENTORY_ID_RE.fullmatch(identity):
-            raise ValueError(f"{base_id}: inventory item {index} has an invalid stable ID")
-        bindings.append({"key": identity})
-    return STABLE_FORMAT, bindings
+    return STABLE_FORMAT, [{"key": item["id"]} for item in inventory]
 
 
 def _has_physical_identity_metadata(base: dict[str, Any]) -> bool:
