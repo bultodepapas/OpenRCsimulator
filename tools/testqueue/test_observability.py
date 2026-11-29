@@ -12,6 +12,9 @@ import unittest
 from unittest import mock
 
 from tools.testqueue import observability, pool
+from tools.testqueue._test_support import (
+    drain_observability_after_test, drain_writer_after_test, draining_writer,
+)
 
 
 # Separate interpreters exercise the directory lock and writer instance identity.
@@ -134,12 +137,13 @@ class RedactionTests(unittest.TestCase):
         self.assertNotEqual(observability.rpc_identity(True), True)
         with tempfile.TemporaryDirectory(prefix='openrc-observe-', dir='/tmp' if os.name != 'nt' else None) as tmp:
             writer = observability.EventWriter(tmp)
-            self.assertTrue(writer.emit('test.rpc', rpc_id=secret_id))
-            self.assertTrue(writer.emit('test.rpc', rpc_id=17))
-            self.assertTrue(writer.flush(5))
-            path = Path(tmp) / 'mcp-events.jsonl'
-            self.assertNotIn(secret_id, path.read_text(encoding='utf-8'))
-            self.assertEqual([item['rpc_id'] for item in records(path)], [expected, 17])
+            with draining_writer(self, writer):
+                self.assertTrue(writer.emit('test.rpc', rpc_id=secret_id))
+                self.assertTrue(writer.emit('test.rpc', rpc_id=17))
+                self.assertTrue(writer.flush(5))
+                path = Path(tmp) / 'mcp-events.jsonl'
+                self.assertNotIn(secret_id, path.read_text(encoding='utf-8'))
+                self.assertEqual([item['rpc_id'] for item in records(path)], [expected, 17])
 
 
 class EventWriterTests(unittest.TestCase):
@@ -150,6 +154,7 @@ class EventWriterTests(unittest.TestCase):
 
     def test_jsonl_records_are_bounded_even_with_many_large_scalar_fields(self):
         writer = observability.EventWriter(self.root, max_bytes=1024 * 1024)
+        drain_writer_after_test(self, writer)
         self.assertTrue(writer.emit('test.large-detail', detail={'items': ['x' * 512 for _ in range(64)]}))
         self.assertTrue(writer.emit('test.large-envelope', **{f'field_{i}': 'y' * 600 for i in range(40)}))
         self.assertTrue(writer.flush(5))
@@ -217,8 +222,10 @@ class EventWriterTests(unittest.TestCase):
 
     def test_blocked_disk_writer_does_not_block_emitter(self):
         writer = observability.EventWriter(self.root, capacity=4)
+        drain_writer_after_test(self, writer)
         entered = threading.Event()
         release = threading.Event()
+        self.addCleanup(release.set)
         emitted = threading.Event()
         original_write = writer._write
         result = []
@@ -249,8 +256,10 @@ class EventWriterTests(unittest.TestCase):
 
     def test_saturated_queue_reports_loss_in_the_recovered_stream(self):
         writer = observability.EventWriter(self.root, capacity=1)
+        drain_writer_after_test(self, writer)
         entered = threading.Event()
         release = threading.Event()
+        self.addCleanup(release.set)
         original_write = writer._write
 
         def gated_write(data, directory=None):
@@ -279,6 +288,7 @@ class EventWriterTests(unittest.TestCase):
 
     def test_disk_error_makes_flush_false_and_next_event_reports_loss(self):
         writer = observability.EventWriter(self.root)
+        drain_writer_after_test(self, writer)
         original_write = writer._write
         failed = []
 
@@ -303,6 +313,7 @@ class EventWriterTests(unittest.TestCase):
         path = self.root / 'mcp-events.jsonl'
         path.write_bytes(b'{"event":"interrupted"')
         writer = observability.EventWriter(self.root)
+        drain_writer_after_test(self, writer)
         self.assertTrue(writer.emit('test.after-partial'))
         self.assertTrue(writer.flush(5))
         lines = path.read_bytes().splitlines(keepends=True)
@@ -310,6 +321,97 @@ class EventWriterTests(unittest.TestCase):
         self.assertEqual(len(lines), 2)
         self.assertTrue(lines[1].endswith(b'\n'))
         self.assertEqual(json.loads(lines[1])['event'], 'test.after-partial')
+
+
+class ObservabilityFixtureCleanupTests(unittest.TestCase):
+    def test_private_writer_is_drained_after_a_fixture_failure(self):
+        entered, release = threading.Event(), threading.Event()
+        roots, written = [], []
+
+        class FailingFixture(unittest.TestCase):
+            def runTest(self):
+                temporary = tempfile.TemporaryDirectory(prefix='openrc-private-cleanup-',
+                                                         dir='/tmp' if os.name != 'nt' else None)
+                root = Path(temporary.name)
+                roots.append(root)
+                self.addCleanup(temporary.cleanup)
+                self.addCleanup(lambda: written.extend(records(root / 'logs/mcp-events.jsonl')))
+                writer = observability.EventWriter(root / 'logs')
+                drain_writer_after_test(self, writer)
+                self.addCleanup(release.set)  # release the owned writer before its drain
+                original_write = writer._write
+
+                def gated_write(data, directory=None):
+                    entered.set()
+                    if not release.wait(10):
+                        raise OSError('test gate timed out')
+                    return original_write(data, directory)
+
+                writer._write = gated_write
+                self.assertTrue(writer.emit('test.before-failure'))
+                self.assertTrue(entered.wait(5), 'writer never reached the gate')
+                self.fail('injected fixture failure')
+
+        result = unittest.TestResult()
+        FailingFixture().run(result)
+        self.assertEqual(len(result.failures), 1)
+        self.assertIn('injected fixture failure', result.failures[0][1])
+        self.assertEqual(result.errors, [])
+        self.assertEqual([item['event'] for item in written], ['test.before-failure'])
+        self.assertEqual(len(roots), 1)
+        self.assertFalse(roots[0].exists())
+
+    def test_fixture_waits_for_writes_before_removing_its_directory(self):
+        temporary = tempfile.TemporaryDirectory(prefix='openrc-observe-cleanup-',
+                                                 dir='/tmp' if os.name != 'nt' else None)
+        root = Path(temporary.name)
+        fixture = unittest.TestCase()
+        fixture.addCleanup(temporary.cleanup)
+        written = []
+        fixture.addCleanup(lambda: written.extend(records(root / 'logs/mcp/mcp-events.jsonl')))
+        drain_observability_after_test(fixture)
+
+        writer = observability.EventWriter(root / 'logs/mcp', capacity=1)
+        entered, release, draining = threading.Event(), threading.Event(), threading.Event()
+        original_write, original_flush = writer._write, writer.flush
+
+        def gated_write(data, directory=None):
+            entered.set()
+            if not release.wait(10):
+                raise OSError('test gate timed out')
+            return original_write(data, directory)
+
+        def observed_flush(timeout=1):
+            draining.set()
+            return original_flush(timeout)
+
+        writer._write, writer.flush = gated_write, observed_flush
+        result = []
+        cleanup_thread = None
+        with mock.patch.object(observability, '_WRITERS', {os.getpid(): writer}):
+            try:
+                self.assertTrue(writer.emit('test.first'))
+                self.assertTrue(entered.wait(5), 'writer never reached the gate')
+                self.assertTrue(writer.emit('test.queued'))
+                self.assertFalse(writer.emit('test.dropped'))
+                cleanup_thread = threading.Thread(target=lambda: result.append(fixture.doCleanups()), daemon=True)
+                cleanup_thread.start()
+                self.assertTrue(draining.wait(5), 'fixture cleanup did not wait for the writer')
+                self.assertTrue(root.exists(), 'fixture directory was removed before writes completed')
+                self.assertTrue(cleanup_thread.is_alive())
+            finally:
+                release.set()
+                if cleanup_thread is not None:
+                    cleanup_thread.join(10)
+                else:
+                    writer.flush(5)
+                    fixture.doCleanups()
+        self.assertFalse(cleanup_thread.is_alive(), 'fixture cleanup did not finish')
+        self.assertEqual(result, [True])  # prior logging loss must not prevent cleanup
+        self.assertEqual([event['event'] for event in written],
+                         ['test.first', 'observability.loss', 'test.queued'])
+        self.assertEqual(writer.dropped, 1)
+        self.assertFalse(root.exists())
 
 
 class DisabledLoggingIntegrationTests(unittest.TestCase):

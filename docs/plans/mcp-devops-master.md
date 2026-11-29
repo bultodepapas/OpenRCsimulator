@@ -14,14 +14,21 @@ Current source and configuration establish implemented behavior. The
 The master does not turn historical measurements, proposed features or fixture
 results into claims about today's deployed fleet.
 
-**Status:** the branch `audit/mcp-observability-master-2026-11-29` contains an
-integrated, fixture-tested first slice of M1–M3. It adds targeted queue fixes,
-correlated best-effort file events and a local read-only console; the broader
-milestones and qualification gates remain open. Deployment, host configuration,
-native campaigns and sustained measurements are separate. The event stream does
-not cover every process or reconstruct past requests. A browser visual review has
-not been completed: the connected extension was unavailable and the cloud browser
-refused the local address.
+**Status after adversarial review, 29 November:** an implemented candidate, not a
+qualified deployment. The first local runs passed with an explicit, long-lived log
+directory; hosted Linux and Windows CI then exposed asynchronous fixture-cleanup
+races and Windows byte-translation behavior. That falsifies the earlier assumption
+that local success adequately covered the default logging configuration. The
+[initial audit](../research/testqueue/2026-11-29-devops-audit.md) retains those results;
+the [critical review](../research/testqueue/2026-11-29-master-plan-review.md) records
+the counterevidence, corrections and remaining experiments. Check the exact
+candidate's CI before claiming automated qualification. Browser visual review,
+real-host fault campaigns and sustained performance acceptance remain open.
+
+This revision preserves the original TQ-08-M0…M6 IDs but separates a small observer
+release from changes to execution authority and from optional fleet expansion.
+A failed or inconclusive gate stays visible; elapsed time and a long test list do
+not convert it to a pass.
 
 ## Outcome and boundaries
 
@@ -121,226 +128,319 @@ Automation may resolve proved nondispatch and transient conditions. It cannot
 promise that every uncertain request is resolvable without a person. Similarly, an
 old reserving receipt is an escalation signal, not permission to release a claim.
 
-## Milestones and gates
+## Delivery order and evidence rules
 
-Each milestone is independently reviewable. The corresponding existing step IDs
-keep detailed task status; this plan orders them and adds observability acceptance.
+The next useful deliverable is a trustworthy local observer: explain a request,
+its destination, what is known about its outcome and where the authoritative
+evidence is. More concurrency, a central ledger, new hardware lanes and automatic
+rollout are separate, conditional programs. They are not prerequisites for using
+an independently qualified read-only viewer.
 
-### TQ-08-M0 — Establish the baseline and contracts
+```mermaid
+flowchart TD
+    A["Exact candidate and default-config CI"] --> B["Observer experiments and operator walkthroughs"]
+    A --> C["One isolated ownership or recovery change"]
+    B --> D["Limited local observer release"]
+    C --> E["Drained host canary and rollback proof"]
+    E --> F["Expand only the qualified capability"]
+    D --> G["Comparable measurements"]
+    F --> G
+    G --> H["Conditional optimization or closeout"]
+```
 
-| Work | Acceptance |
+Every gate records candidate commit/tree, Python/OS/runtime versions, command and
+configuration, named workload and host/capability, expected result, actual counts,
+skips, missing evidence and responsible owner role. When the CI merge candidate
+includes a newer `main`, record that base too. Three claims stay separate:
+implementation exists; fixtures/CI verify a stated behavior; native/operational
+use qualifies a stated capability. One cannot stand in for another.
+
+Use **PASS**, **FAIL**, **BLOCKED** (required environment unavailable),
+**INCONCLUSIVE** (insufficient or ambiguous evidence), or **PARTIAL** (a named
+subset passed). Only PASS closes that gate. A missing Mac, an unreachable PRIMIS,
+a skipped Windows primitive or no organic traffic is not a zero-incident pass.
+The lead owns integration; TQ owns queue evidence; PT1h-R11 owns MCP/console
+semantics; CI owns required-check policy; each host owner owns native qualification.
+These are role assignments, not claims that a person has accepted a schedule.
+
+### TQ-08-M0 — Freeze the claim, baseline and decisions
+
+1. Record the exact candidate and distinguish repository code from deployed code.
+   Inventory coordinator identity, clients, host/physical-parent identities,
+   engine/runtime digests, state/bulk locations and unresolved claims through
+   read-only observations. Unknown hosts remain unknown; do not restart active
+   work to complete the inventory.
+2. Reconcile TQ-07 D1/D2/D9 with the safety rules above. Preserve the six-plan
+   crosswalk and historical evidence. A changed status label is not a policy grant.
+3. Before each experiment, freeze its workload, comparison, sample rule, numeric
+   budget where applicable and stop condition. A preliminary calibration may
+   change a proposed budget only before the acceptance run, with the reason filed.
+
+**Gate:** the next change has one bounded claim, an owner role, independently
+checkable evidence and an explicit outcome if the environment or samples are
+missing. No broad claim about fleet readiness is permitted from source review.
+
+### TQ-08-M1 — Repair and qualify one correctness boundary at a time
+
+The branch already contains a hard-deadline watchdog change, configuration refresh
+between supervisor rounds, conservative cached-evidence/pass counting and explicit
+local `bulk_root(state_root())` binding. Their focused fixtures are useful; they
+do not qualify unrelated recovery, storage or deployment behavior.
+
+Split remaining TQ-04-R1/R2/R8 and late TQ-07-R1 work into independent candidates:
+
+| Boundary | Required proof before changing it |
 | --- | --- |
-| Inventory the configured coordinator, clients, host identities/physical parents, deployed runtime digests, engine pins, state and bulk volumes, active/unknown claims and existing logs. Record read-only observations with source and timestamp. | A fresh report distinguishes repository source from deployed code, fresh observations from stale records, fixture evidence from native results and unknown hosts from idle hosts. Do not restart or disturb active work to gather it. |
-| Reconcile the decision and status discrepancies above and preserve original evidence links. Establish a repeatable report and workload definition. | The existing TQ-04/05/06/07 rows remain traceable. D1, D2 and D9 have explicit recorded status; no policy is silently changed to improve a metric. |
+| Default logging and fixture lifetime | Linux and Windows suites with normal logging enabled, default per-config destinations and bounded drain before temporary roots disappear. Preserve exact byte assertions and protocol stdout. See R0 below. |
+| Deadline and ownership | Block the attempt filesystem; lose the client; race cancel/dispatch. The owned deadline path must still act without a foreign kill or premature claim release. Qualify the changed primitive on its native host. |
+| Supervisor/configuration recovery | Change eligible hosts while all rows wait; recover the original accepted ID and frozen inputs; reject incompatible coordinator binding. No orphaned or duplicated attempt. |
+| Collection, legacy snapshots and reclaim | Establish preset-specific artifact inventory, reader lifetime and verified collection before broad deletion. Preserve old receipts and the shell fallback until replacement compatibility is proved. |
 
-### TQ-08-M1 — Correctness, disk and recovery first
+The current local worker can reclaim some finished sources after a terminal
+record, before independently verified pool collection. The broader TQ-07-G2
+collect-then-reclaim gate therefore remains open. Real disk headroom must be
+measured; the `C:`/`F:` split does not authorize deletion of uncertain work.
 
-Implement or qualify the applicable TQ-04-R1/R2/R8 and latest TQ-07-R1 work before
-raising capacity. Address hard-deadline enforcement independent of a stalled
-attempt filesystem; all-waiting supervisors discovering a newly eligible host;
-legacy shell-snapshot use of the state root; source/evidence ownership before
-reclaim; and one-coordinator binding without orphaning old work. Preserve older
-worktree inputs and opt-in client-version enforcement for reproducible baselines.
+**Gate:** focused private fault proof first; exact integrated CI second; then a
+private canary on one drained affected host. Limited deployment follows that
+host's pass, and expansion follows separate host/capability passes. Do not require
+an already deployed whole fleet to prove the first canary, or make a console-only
+change wait for unrelated hardware programs.
 
-**Branch slice:** the hard-deadline watchdog no longer reads the attempt directory
-before terminating its owned process; the supervisor refreshes pool configuration
-at each round so an all-waiting batch can consider a newly added host without
-refreezing. Focused fixtures exercise these paths. Passing-count and status views
-now require qualifying cached completion/collection metadata, mark missing or
-legacy evidence for recovery, and label observation as cached. They do not rehash
-all artifacts during a status call. Local submission also passes its selected
-authority root explicitly to `bulk_root`, keeping an isolated authority's
-snapshot and receipt in the same selected storage domain. The original test
-failure exposed a fixture-isolation mismatch; it is not proof that normally
-configured production roots differed. The [audit](../research/testqueue/2026-11-29-devops-audit.md)
-records scope and remaining checks.
+### TQ-08-M2 — Honest event coverage and bounded logging cost
 
-**Gate:** private fault fixtures cover lost replies, cancel/dispatch races, stale
-actors, observer disconnect, filesystem stall/ENOSPC, reboot and unchanged boot,
-foreign coordinator, old source trees, held readers and interrupted collection.
-The original request and its claims survive ambiguity; a proved nondispatch
-recovers once; no test falsely passes. Verify the exact integrated candidate and
-separately qualify each host before deployment. A fresh measurement must show
-real disk headroom; a dated `C:`/`F:` target is not a universal license to delete.
+The existing implementation writes best-effort JSONL from instrumented MCP, debug
+bridge, pool RPC, placement, supervisor and batch boundaries. Durable requests,
+receipts, collections and owned-process proofs remain authoritative.
 
-The current local worker can reclaim some finished sources after a durable terminal
-record, before independently verified pool collection. Until preset-specific
-artifact inventory and failure cases establish that this is safe, do not call the
-broader TQ-07-G2 collect-then-reclaim gate complete. Retain the legacy shell
-fallback until its completion-receipt compatibility is proved by a replacement.
-
-### TQ-08-M2 — Persistent, correlated operational events
-
-Build on the existing session `engine.log`/`log.jsonl`, queue receipts, immutable
-collections, watchdog state and fleet transition log. A first branch implementation
-adds a versioned, bounded local event stream at the instrumented MCP and queue
-boundaries. It records MCP calls and protocol/rejection events, debug-bridge
-messages, pool SSH RPCs, placement and supervisor/batch transitions; it does not
-instrument every process or all historical work. Record
-the server/process instance and event sequence; RPC and durable request IDs where
-known; job, attempt, host and session references when they are actually bound;
-phase, timestamps, duration, result or failure stage, cleanup/evidence state and
-the safe next action. Treat a client disconnect, an acknowledged action followed
-by a failed observation, and an incomplete log as distinct events. Sequence and
-correlation must not depend on clocks being synchronized across hosts.
-
-Each process uses one daemon writer and a bounded 512-record queue. Writers that
-share a log directory coordinate a fixed `mcp-events.jsonl` spool: up to 4 MiB
-per file plus three rotated backups, across process restarts. Writes are best effort:
-they do not fsync or certify power-loss durability. Dropped or failed writes are
-counted; a loss marker can appear when a later write succeeds, but persistent disk
-failure or no later event can prevent that marker from being written. An optional
-logging failure must not alter the underlying tool result.
-
-Default to useful metadata, not raw request bodies or credentials. Redact tokens,
-owner capabilities, private paths and sensitive content before persistence or
-export; protect local files with platform-appropriate access controls. Keep the
-retention policy bounded and inspectable, with rotation and explicit handling of
-disk full, permission errors, partial lines, dropped events and writer shutdown.
-Preserve required failure artifacts separately from expendable operational logs.
-Asynchronous logging and a slow viewer must never block process ownership, extend
-an admitted hard deadline or change the authoritative result. An event-stream
-failure must be visible as a coverage gap, not silently reported as complete.
-
-**Status and gate:** focused writer and MCP fixtures cover redaction, bounded
-rotation across restarts, concurrent writers, saturated queues, failed storage,
-partial lines and real stdio behavior. Broader coverage remains open. Exercise
-concurrent calls, reused RPC IDs in different server instances,
-same-ID recovery, server and viewer restart, truncated/rotated files, lost client,
-slow or unwritable storage, full queues and shutdown. Compare events with original
-receipts and test secret redaction. MCP `stdout` must remain exclusively valid
-protocol messages; best-effort progress notifications are not a durable audit log.
-Document exactly which processes and operations the initial instrumentation covers.
-
-### TQ-08-M3 — Local graphical MCP console
-
-The branch's [local console](../../tools/testqueue/console_server.py) provides a
-read-only view of available receipts, cached fleet state and bounded event-log
-tails. It binds to loopback, serves a fixed asset/API allowlist, checks host and
-browser-origin headers, and refuses mutating HTTP methods. A single background
-reader refreshes its bounded snapshot; a slow read leaves the last observation
-available and marked stale. Its demonstration data is explicitly labelled.
-It does not probe hosts, submit work or acquire execution authority. The intended
-view should show:
-
-- MCP server instances and freshness, calls queued/running/completed, and clear
-  distinction between a failed action and an acknowledged action whose later
-  observation failed.
-- Recent test requests and rows, their attempt, host/OS, current phase, waiting
-  reason, timing, outcome, cleanup/evidence state and useful next action.
-- Host availability, last observation, storage/headroom and uncertainty as
-  reported by the authority, plus links to the relevant local logs or collected
-  artifacts when available.
-- A filterable event timeline and failure detail that remain readable after the
-  console restarts, with explicit gaps for uninstrumented or unavailable history.
-
-The console must not infer a passed test from a green log line or display a stale
-observation as a live fact. It must never hold an execution lock, cause a remote
-probe on every refresh or create a second coordinator. If implemented as a local
-HTTP service, bind to loopback, restrict accepted browser origins and protect
-against local cross-origin requests; do not expose an unauthenticated network
-service. Preserve the current simulator UI and MCP stdio transport.
-
-**Status and gate:** HTTP fixtures exercise local access, traversal refusal,
-redaction, bounded reads, missing/corrupt records, stale refresh and conservative
-pass display. Visual review is unverified because the connected browser extension
-was unavailable and the cloud browser refused localhost. Demonstrate at the
-project's 1920×1080 priority with multiple server
-instances, concurrent calls, long work, unavailable authority, stale fleet data,
-missing/rotated logs and console restart. Verify read-only operation with a private
-fixture and that the console remains responsive while a host or logger is slow.
-The console cannot grant ownership, retry a test, stop a session or delete evidence.
-
-### TQ-08-M4 — Explainable agent workflow and host lifecycle
-
-Continue TQ-05-F1/F2 and TQ-07-B/D plus the late R2 work: typed waiting and failure
-causes, exact destination and runtime identity, host freshness, a reviewed routing
-registry, safe preflight validation, and documented recovery. Expand the registry
-only where OS and workload evidence supports it. `sim_test_plan`, `sim_test_cancel`,
-full `needs`, enrollment and automatic rollout are separate planned capabilities;
-do not describe them as existing solely because their names appear in a plan.
-
-**Gate:** every claimed state has a source and freshness, all meaningful waits
-have a reason and action, existing clients/receipts remain compatible, and a host
-added while every batch row waits can be considered without replacing an accepted
-attempt. Validate failure and unsupported-requirement paths before snapshot work.
-Drift deployment requires an idle/drained host, committed runtime bytes, identity
-verification, a canary and rollback; do not replace a runtime under a live owner.
-
-### TQ-08-M5 — Qualified throughput and hardware lanes
-
-Only after M1 and the relevant TQ-04-R4/R5 gates, qualify TQ-04-R6 and TQ-07-C/E/F:
-atomic resource admission, physical-parent accounting, fairness, verified cache
-reuse, bounded parallel preparation and per-class capacity. A new fleet ledger is
-conditional on measured need; it must not become a second authority or weaken
-receipt ownership. Portable, OS-specific, rendered and performance jobs retain
-different eligibility and evidence. The PRIMIS Intel lane and Mac GUI/native
-lanes follow their own plans and limitations.
-
-**Gate:** fault tests and one-host-at-a-time native canaries show no over-admission,
-foreign kill, false pass or duplicate accepted execution. Benchmarks use a fixed
-reserved physical host, pinned engine/driver, comparable source and cache state,
-and no competing preparation, collection or user workload. Report distributions,
-sample count and foreground impact; do not infer speedup from slot counts.
-
-### TQ-08-M6 — Sustained proof and closeout
-
-Run TQ-04-R7/R9 and TQ-07-H against the integrated, deployed candidate. Record the
-actual Windows, Linux, ANGEL and ANGELA_AIR coverage separately, plus PRIMIS when
-its route is available. Reserve real desktop/GPU sessions for rendered checks;
-headless or container evidence is not native desktop, physical or performance
-qualification. Keep CI policy and required-check rollout with the CI owner.
-
-**Gate:** zero duplicate/foreign execution, premature release or unverified pass
-in applicable adversarial and native campaigns. Observe the TQ-07 target cohort
-for seven consecutive days and the storage gate for two weeks, with counts,
-sample sizes, excluded/unreachable hosts and competing load. Unprovable teardown
-may remain quarantined beyond a time target and must carry an escalation reason.
-Once qualified, fold only completed operating instructions into the existing
-guides; retain useful dated research, source references and unresolved steps.
-
-## Targets and measurement
-
-The following are targets, not measured results of this branch. Use the same
-workload definition, verified result and eligible-host conditions throughout.
-Record request counts and cold/warm state; small samples do not justify tail claims.
-
-| Measure | Staged target | Evidence and interpretation |
+| Available observation | What it can establish | What it cannot establish |
 | --- | --- | --- |
-| Warm short checked job, free eligible slot | First ≤60 s p50; later ≤30 s p50 and ≤90 s p90 | TQ-07 late R3 gives the first stage; TQ-07 §3 gives the later target over seven days. Time snapshot, placement, import, execution and collection separately. |
-| Placement when a compatible slot is free | ≤5 s p50, ≤30 s p90 | Measure from actual eligible-capacity observations, not reconstructed assumptions. |
-| Unresolved safety state | Bounded diagnosis and a named missing proof/action | A claim may remain quarantined indefinitely; no age-based release or forced host reuse. |
-| Storage pressure | No avoidable `ENOSPC`; two-week TQ-07-G observation | Admission can truthfully refuse for insufficient capacity. Keep evidence and unknown work even if a watermark is missed. |
-| Agent errors | Typed causes, including incomplete evidence and host loss | Distinguish test assertion, caller input, import, transfer, disk and infrastructure. Do not relabel a test failure as infrastructure to improve a metric. |
-| Local console/log stream | Timely updates with displayed freshness and coverage | Compare with authoritative receipts; unavailable, dropped or uninstrumented data remains visible. |
+| `mcp.call.started` inside `_invoke` | Invocation began after queue admission, with measured queue-wait metadata | Every accepted/queued request; an admission event is not currently emitted |
+| `mcp.call.finished` | Handler completion and its local duration/result | Client received the reply; emission occurs before reply publication |
+| RPC ID plus server instance and custom `span_id` | Local correlation where context is propagated | W3C/OTel trace conformance or an unbroken subprocess/remote trace |
+| Pool RPC and durable request/job references | Known destination and supported causal links | Arbitrary network traffic, payload contents or every destination in the system |
+| Retained event file and optional loss marker | Some history and some detected loss | Writer liveness, complete history, or absence of loss after abrupt death |
+| Wall-clock timestamps and local sequence | Display order and per-emitter metadata | A total causal order across processes or unsynchronized hosts |
 
-Earlier 20–28 November cohorts used different windows and code revisions; they are
-historical baselines, not interchangeable before/after trials. The
-[audit](../research/testqueue/2026-11-29-devops-audit.md) identifies the limits.
+Current `span_id` is a custom 32-hex identifier; do not export it as a standard
+16-hex span ID. Prefer a documented mapping or a versioned future schema when
+actual interoperability is needed. Explicit parent/request links matter more than
+inventing a total order. Keep source-event time distinct from observation time.
+
+Each process has a bounded 512-record queue. Writers sharing a directory serialize
+a spool of four files of up to 4 MiB each. The viewer reads at most 512 KiB from
+each file and retains at most 1,000 events, so visible history can be much shorter
+than stored history. These are byte/count bounds, **not a minimum retention time**.
+Measure the oldest available record and bytes/events per second for a named
+workload before promising a horizon; a long call's start may have rotated away.
+
+A final dropped write or abrupt exit may leave no marker. Default completeness is
+**unknown**, with known gaps shown when evidence exists. Current dropped/error
+counters are process-wide even when one writer routes to multiple directories;
+per-directory attribution needs R1. File readability is not a health heartbeat.
+Avoid a second durable authority merely to certify optional diagnostic logs.
+
+Pattern redaction reduces exposure but does not guarantee that paths, internal
+host names or unrecognized secrets are removed. Classify fields before persistence
+or export: allowed operational identity/destination; transformed sensitive values;
+forbidden credentials, owner capabilities and raw payloads. Verify representative
+secrets and benign values. POSIX modes do not prove Windows ACL isolation.
+
+**Gate:** R1 and R2 below pass for the claimed configuration, MCP stdout remains
+protocol-only, and disk/queue/shutdown failure cannot change the authoritative
+result. A daemon writer avoids synchronous disk I/O; redaction, hashing,
+serialization and locks still cost foreground time. In the current MCP path,
+argument summarization and response parsing also run with logging disabled:
+on/off timing alone measures only the marginal enabled cost. R2 must measure
+total instrumentation cost with an equivalent uninstrumented control as well.
+Do not claim logging is free or never blocks. Shutdown may use an explicit bounded
+drain outside execution-critical paths. Preserve required failure evidence
+separately; this stream has no fsync/power-loss durability guarantee.
+
+### TQ-08-M3 — Qualify the graphical console as an operator tool
+
+The current viewer is read-only and loopback-only, with fixed routes, host/origin
+checks, bounded background snapshots and clearly labelled demonstration data.
+It makes no fleet probes and owns no execution locks. Its metrics and traffic view
+are a view of the supported observations, not a packet capture or scheduler.
+
+The intended first release must let an operator find the original request,
+identify its actual or unresolved destination, explain waiting/failure, locate
+receipts/logs and follow the existing safe recovery path. Verify three private
+walkthroughs against the CLI/status baseline: a waiting request, a lost reply
+with an accepted original ID, and incomplete/rotated evidence. Record time,
+incorrect conclusions and calls needed. A pretty graph alone does not close this
+gate. No console action may retry, cancel or delete work in this release.
+
+Two source findings remain open: future-dated fleet observations are currently
+clamped to age zero, and the p95 card covers retained completed MCP handlers,
+without a full cohort explanation. R3 must prove conservative clock-skew/freshness
+handling and explicit sample/window labels before those displays are trusted.
+A future timestamp must not imply fresh idle capacity. Handler p95 cannot serve
+as end-to-end test latency or omit unfinished calls from a fleet SLI silently.
+
+**Trust boundary:** this release assumes a trusted local OS account and local
+processes. Loopback and browser-origin controls do not authenticate another local
+user/process that can connect without an Origin header. If local-user isolation
+is required, add and test explicit authentication/OS isolation before release to
+that environment. Network exposure, proxying and multi-user hosting are outside
+the first release. Python's HTTP server is used only within this bounded local
+scope; no production-hosting or full security qualification is claimed.
+
+**Gate:** R3 and the three operator walkthroughs pass; visually inspect 1920×1080
+first, keyboard navigation, error/empty states, long work and multiple instances.
+Confirm no mutation/probe occurs while reading, stale snapshots remain visibly
+stale, and the CLI still works when the viewer stops. Browser visual review was
+blocked in the initial work; HTTP fixtures do not close it.
+
+### TQ-08-M4 — Explainable agent and host workflow
+
+Continue TQ-05-F1/F2, TQ-07-B/D and late R2 only as separate bounded changes:
+typed waits/failures, requirement validation before snapshot work, identity and
+freshness, reviewed routing and original-ID recovery. Expand routing only with
+OS/workload evidence. Proposed `sim_test_plan`, `sim_test_cancel`, full `needs`,
+enrollment and automatic deployment are not existing APIs merely because a plan
+names them. Drift rollout needs a drained host, committed bytes, identity check,
+a passing canary and a compatible rollback; never replace a live owner's runtime.
+
+**Gate:** each claimed state has a source, age and action; unsupported requirements
+fail before expensive preparation; existing clients/receipts remain compatible;
+newly eligible hosts can serve waiting work without replacing an accepted attempt.
+
+### TQ-08-M5 — Optimize only a demonstrated bottleneck
+
+Capacity changes require relevant TQ-04-R4/R5 ownership and physical-resource
+proofs. TQ-04-R6 and TQ-07-C/E/F then address measured contention, fair admission,
+verified source-cache reuse, preparation and per-class capacity. A new ledger is
+conditional: first show the receipts/observations cannot meet correctness or
+measured load requirements. TQ-07-H3 may report from those existing sources;
+ledger-specific gates apply only if a ledger is introduced.
+
+**Gate:** use R4/R5 and one reserved physical host with pinned source, engine,
+driver and explicit source/import-cache states. Report failures, unresolved work,
+counts and distributions as well as successes. No competing preparation,
+collection or user workload may contaminate a claimed performance comparison.
+Use a separate control or matched alternating runs where safe. PRIMIS GPU, Mac
+GUI/native and Windows Job Object claims retain their respective native gates.
+Do not infer throughput gains from more configured slots.
+
+### TQ-08-M6 — Close only the demonstrated scope
+
+Run TQ-04-R7/R9 and applicable TQ-07-H gates for each changed capability. Record
+Windows, Linux, ANGEL, ANGELA_AIR and PRIMIS outcomes separately when in scope;
+headless/container evidence does not qualify desktop/GPU behavior. Stop expansion
+on a failed safety invariant. Missing hosts are BLOCKED, not passed by exclusion.
+
+TQ-07's seven consecutive days of organic use and two-week storage observation are
+minimum windows, not sufficient sample sizes. Predeclare sample rules; if traffic
+is insufficient at the campaign's deadline, report INCONCLUSIVE and retain the
+open gate. Synthetic tests remain a separate cohort. Legitimate quarantines may
+outlive any service objective; diagnose/escalate them without releasing capacity.
+Fold only completed operating instructions into the existing guide and retain
+useful dated evidence and unresolved original step IDs.
+
+## Measurement contract
+
+An SLI is defined before its query. Every report states its authority, candidate,
+cohort, start/end events, denominator, observation window, missing/censored cases,
+clock basis and sample count. The following changes to reporting are planned;
+the current `fleet_report.py` is historical analysis, not a qualified acceptance
+oracle. In particular, it classifies transfers shorter than 60 seconds as reuse:
+a faster cold upload therefore changes category without becoming a cache hit.
+
+| Measure | Definition and treatment of unknowns | Initial target or decision |
+| --- | --- | --- |
+| End-to-end checked request | Accepted original request to its verified checked result/collection being available at the authority; include preparation, admission, import, execution and collection. A valid assertion failure is completed checked work, with its FAILED verdict preserved. Infrastructure rejection/expiry, missing evidence and unresolved work are not completed checks. Count all eligible accepted requests; rejected inputs are separate. Apply the threshold/unknown rule below. | Preserve TQ-07's staged warm short-check targets (first p50 ≤60 s; later p50 ≤30 s, p90 ≤90 s) as hypotheses until the full eligible cohort can support them. |
+| Placement with available capacity | First recorded eligible-capacity observation after acceptance to dispatch decision, using one clock/defined observation uncertainty. Eligibility includes physical reservations and workload/OS rules. | TQ-07 p50 ≤5 s, p90 ≤30 s remains a target. Missing eligibility timestamps make this metric unknown, not retrospectively reconstructed. |
+| Source transfer and cache | Use actual transfer kind, verified manifest/cache identity and bytes sent. Record source-cache state separately from Godot import/engine-cache state. | Never infer warm/cold from duration; zero bytes alone does not prove warm import. Old untyped records remain UNKNOWN. |
+| Terminal reliability | Typed verified outcomes over all accepted original requests, plus pending-age distribution, missing evidence and unresolved ownership counts. Preserve assertion failures as test failures. | No silent exclusion of failures/timeouts; report counts with rates. No target permits a false pass or release of an uncertain claim. |
+| Quarantine response | Time from detecting missing ownership proof to recorded diagnosis, missing proof, safe next action and escalation. Track unresolved age separately. | A proposed 15-minute diagnosis/escalation objective; never a 15-minute expiry. Weekly uncertainty incidence triggers investigation, not forced resolution. |
+| Console handler duration | Completed retained `mcp.call.finished` durations, labelled by method/outcome with sample count and retained window; queue wait separate. | Diagnostic sample only. No fleet latency or delivered-reply claim. Current card needs R3. |
+| Logging/observer cost | Equivalent uninstrumented control versus full instrumentation measures total cost; logging on/off measures marginal enabled cost separately. Include external call timing, producer work, critical sections, p95/p99/max, memory/queue pressure and disk faults. | Proposed R2 p95 budget below, fixed before acceptance. It is not a bound on all tail stalls; any ownership/deadline disturbance fails independently. |
+
+Freeze eligibility, source/import-cache state and outcome policy before a
+campaign. For each time target `t`, retain **all N eligible accepted original
+requests** in the declared cohort. Count `S` with verified checked results
+available within `t`, `F` known not to meet it (including infrastructure failures
+and work observed past `t` without a valid result), and `U` with genuinely
+insufficient follow-up or observation proof. A legitimate assertion failure with
+valid checked evidence may count in S; preserve its FAILED verdict. Missing
+observations are not successes, and an open request observed beyond the deadline
+is a known miss, not conveniently censored away.
+
+The observed fraction meeting the target is bounded by `S/N` and `(S+U)/N`.
+For the proposed p50 target require the lower bound to reach 50%; for p90 require
+90%. If the upper bound is below the threshold, FAIL; if the threshold lies
+between bounds, INCONCLUSIVE. A fast completed subset or quick infrastructure
+failure cannot make the full-cohort latency gate pass. Report N/S/F/U, typed
+outcomes, follow-up counts and sample uncertainty. This rule qualifies the
+observed cohort; it does not by itself prove a population-level service guarantee.
+
+As initial sampling floors, propose 30 eligible observations for the p50
+comparison and 100 for p90 per declared cohort, in addition to the bounds above.
+Completed-only percentiles may be shown descriptively with their subset count,
+but never close the gate. These are engineering starting points, not statistical
+proof or values prescribed by SRE. Start with one named lane; do not pool
+heterogeneous hosts to manufacture sample size. Set a 21-day maximum observation
+campaign; insufficient organic traffic/follow-up then yields INCONCLUSIVE rather
+than extending forever or changing the cohort.
+
+## Research experiments and stop conditions
+
+These are bounded work packages with outcomes that can disprove the proposal.
+R0 is the immediate repair/verification task; the others remain open unless the
+[dated review](../research/testqueue/2026-11-29-master-plan-review.md) supplies results.
+Numeric budgets below are proposed for initial qualification, not measured limits.
+
+| ID / owner | Smallest useful experiment and recorded evidence | Pass, failure and stop rule |
+| --- | --- | --- |
+| R0 / TQ + CI | Reproduce cleanup before a queued writer finishes; verify bounded drain and exact bytes. Run exact-candidate Linux/Windows discovery with logging on and normal per-config destinations. Keep original assertions and identify skips. | No cleanup race, no protocol/byte regression. Any failing required suite blocks this gate; a blocked platform remains BLOCKED. Do not disable logs, ignore cleanup errors or rerun until a lucky pass. |
+| R1 / TQ observability | Two independent config/log directories in one process; fail only A, write B, saturate queue, terminate after a last dropped event, rotate during a long call and restart reader/writer. Record retained ranges, instance/sequence and receipts. | No cross-directory certainty claim; known loss attributed correctly and otherwise coverage unknown. No promise that every loss has a final marker. Retention horizon either measured for this workload or explicitly unqualified. |
+| R2 / TQ + PT1h-R11 | 1,000 calls per condition with three equivalent controls: full instrumentation, logging disabled, and an otherwise equivalent instrumentation-bypassed candidate in a disposable harness. Check output/exception/protocol equivalence. Use external timing, 1 and 4 producers, typical/max accepted metadata and healthy/slow/unwritable disk. Record producer/tool p95, p99/max, critical-section time, queue high-water/drop counts. | Proposed total extra tool p95 ≤max(2 ms, 5% of uninstrumented control), bounded memory, unchanged authority results. Report enabled-versus-disabled cost separately; if total cost cannot be isolated, it is unknown. Freeze hardware/workload/budget; any ownership/deadline disturbance fails independently. A p95 pass is not a universal stall bound. |
+| R3 / PT1h-R11 | Private observer fixtures with future/stale clocks, missing starts/finishes, incomplete receipts, rotation and unreachable authority; local-origin and no-Origin requests; then three operator walkthroughs and 1080p visual review. | No false freshness/pass/delivery claim; explicit diagnostic cohort/window; trusted-local-user scope is stated. Each walkthrough reaches the correct original ID, destination/unknown reason, safe next action and evidence without a duplicate submission. Record timing/errors against CLI; no adoption/speed claim without improvement. |
+| R4 / TQ reporting | Hand-labelled receipts covering a fast cold upload, slow verified reuse, zero-byte transfer with cold import, valid assertion failure, quick infrastructure failure, 100 timely results plus 900 open requests, missing eligibility time and insufficient follow-up. Reconcile generated measures against independent enumeration. | Correct typed cohorts, N/S/F/U bounds and all accepted requests accounted for. The fast subset and quick infrastructure failures cannot pass the whole-cohort gate. Unknowns remain unknown; current duration-based reporting cannot accept performance work. |
+| R5 / TQ + affected host owner | One drained host and one changed ownership/resource capability; run its private candidate fault matrix and rollback; compare a matched workload/control before expanding. | Zero duplicate execution, foreign kill, premature release, stale launch, over-admission or false pass in the applicable cases. Any such observation stops new admissions/expansion immediately; missing coverage is PARTIAL/BLOCKED. |
+| R6 / TQ + affected host owner | Limited organic cohort with predeclared counts/window and daily provenance; two-week storage observation only for changes that claim it. Record host availability, competing load and retained evidence. | Meet the applicable target, full-cohort bounds and sample rules without hidden exclusions. Deadline without sufficient samples/follow-up is INCONCLUSIVE. Close only named qualified steps, not all six plans. |
+
+A new logging framework, collector, metrics database or central ledger requires a
+separate measured need and comparison with the existing bounded design. Python's
+queue/listener primitives are candidates for reuse; an unlocked rotating file
+handler is not a safe substitute for a multi-process spool. OTel-compatible field
+mapping can precede any SDK/collector. Do not turn this review into an automatic
+platform migration.
 
 ## Rollout and rollback
 
-1. Establish a private fixture authority and record the exact candidate, available
-   host versions and outstanding claims. Back up consistent local authority state
-   and receipt references through supported procedures.
-2. Canary logging and the read-only console without changing admission. Verify
-   load, failure reporting, secret redaction and protocol behavior. Disable either
-   observer independently if it harms the authority; retain evidence of gaps.
-3. For ownership, recovery, storage or deployment changes, drain one eligible
-   boundary, preserve its existing runtime for its in-flight attempts, then run
-   its native fault and operational canaries. Expand only after the prior host passes.
-4. Stop new admissions or disable the affected feature on duplicate execution,
-   foreign stop, premature release, stale launch, false pass, evidence loss,
-   unexpected overcommit or unacceptable foreground impact. Let healthy original
-   owners finish; keep uncertain claims quarantined. Do not roll back a newer live
-   database by loading an incompatible old binary or overwrite it with an old backup.
-5. Keep the existing CLI/MCP and guide as the recovery path if the console or
-   event stream is unavailable. Roll back UI/logging independently from host
-   ownership, and record the exact version, evidence and residual unknowns.
+1. Freeze candidate and private fixture authority; run R0 and the relevant smaller
+   tests. Preserve a consistent supported backup of authority records and their
+   references. Do not copy a live database casually.
+2. Qualify observer semantics/cost separately through R1–R3. Enable only on a
+   trusted local account within the verified scope. The console may be disabled
+   independently; `OPENRC_MCP_LOGGING=0` is an operational rollback, never a way to
+   pass logging tests. Record that coverage stopped.
+3. For ownership/storage/runtime changes, drain **one** affected host, preserve
+   runtimes needed by existing attempts, run R5, then allow limited ordinary work.
+   Expand only after that host/capability passes. Observers need no full-fleet
+   rollout to be useful, and canary deployment is part of qualification.
+4. The TQ lead and affected host owner stop expansion/new admissions on any safety
+   violation above or a predeclared R2/performance-budget failure. Healthy original
+   owners may finish; uncertain claims stay quarantined. Disable only the affected
+   optional observer when that is sufficient. Preserve incident evidence.
+5. Keep CLI/MCP recovery available. Never roll a live authority back by loading an
+   incompatible binary or overwriting it with an old database. Record exact
+   versions, proof, missing evidence and whether rollback is safe; otherwise stop
+   and retain ownership rather than improvising a destructive rollback.
 
 ## Primary references
 
-- [MCP stdio transport, 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports): stdout is protocol-only; stderr may be ignored by the client.
-- [MCP progress notifications, 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/progress): progress is optional and token-scoped, not a durable receipt.
-- [SQLite write-ahead logging](https://www.sqlite.org/wal.html): WAL participants must be on the same host; use structured remote transport rather than a shared network database.
-- [Python logging handlers](https://docs.python.org/3/library/logging.handlers.html): standard-library queue and rotation primitives are available, subject to this project's own failure, isolation and retention gates.
+External references inform these choices; none verifies OpenRC's implementation.
+The [critical review](../research/testqueue/2026-11-29-master-plan-review.md) maps
+individual sources to the criticism and resulting decision.
+
+- [MCP stdio transport, 2025-11-25](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports): protocol-only stdout. Its HTTP rules do not make this separate console an MCP HTTP endpoint.
+- [OpenTelemetry log data model](https://opentelemetry.io/docs/specs/otel/logs/data-model/) and [W3C Trace Context](https://www.w3.org/TR/trace-context/): timestamp/correlation semantics; no unearned conformance claim.
+- [OpenTelemetry performance and blocking](https://opentelemetry.io/docs/specs/otel/performance/): bounded resource use, loss/blocking tradeoffs and explicit flush behavior.
+- [Google SRE: implementing SLOs](https://sre.google/workbook/implementing-slos/), [alerting with low traffic](https://sre.google/workbook/alerting-on-slos/) and [canarying releases](https://sre.google/workbook/canarying-releases/): define the measured user outcome and comparable cohorts before targets.
+- [Python 3.12 logging cookbook](https://docs.python.org/3.12/howto/logging-cookbook.html), [file descriptors](https://docs.python.org/3.12/library/os.html) and [HTTP server](https://docs.python.org/3.12/library/http.server.html): concurrency, binary I/O and bounded server scope.
+- [OWASP logging guidance](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html): field handling, access boundaries and failure-path verification.
+- [SQLite WAL](https://www.sqlite.org/wal.html): preserve the single-host database boundary and supported backup procedures.

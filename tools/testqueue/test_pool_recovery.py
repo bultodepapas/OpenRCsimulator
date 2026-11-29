@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from tools.testqueue._test_support import drain_observability_after_test
 from tools.testqueue.test_pool import verified_fixture
 
 from tools.testqueue.common import write_json
@@ -15,6 +16,7 @@ class PoolRecoveryTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="openrc-pool-recovery-")
         self.addCleanup(temporary.cleanup)
+        drain_observability_after_test(self)
         self.root = Path(temporary.name)
         self.config = self.root / "config.json"
         write_json(self.config, {"state_root": str(self.root / "pool"),

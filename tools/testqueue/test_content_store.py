@@ -15,6 +15,7 @@ import unittest
 from unittest import mock
 
 from tools.testqueue import remote_agent as agent
+from tools.testqueue._test_support import drain_observability_after_test
 from tools.testqueue.common import write_json
 from tools.testqueue.pool import Pool, TransferFailure
 from tools.testqueue.test_remote_agent import FAKE_RUNNER
@@ -288,6 +289,7 @@ class CoordinatorTransferTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="openrc-content-transfer-")
         self.addCleanup(temporary.cleanup)
+        drain_observability_after_test(self)
         root = Path(temporary.name)
         self.host = {"id": "linux", "ssh": "linux", "python": "python3", "root": "/r", "agent": "/r/agent.py",
                      "engine": "/e", "engine_sha256": "f" * 64}

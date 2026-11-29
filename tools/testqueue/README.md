@@ -219,8 +219,11 @@ cannot qualify a pass. An ordinary `COLLECTING` row stays evidence-pending.
 
 Read limits are deliberate: at most 100 requests, 64 rows per request and 1,000
 recent events; 8 MiB for pool metadata and 2 MiB of log tails per refresh. A
-truncated or malformed input produces a visible warning. Counters and the MCP
-duration p95 describe that observed window, not fleet throughput or a benchmark.
+truncated or malformed input produces a visible warning. The MCP duration p95
+uses only retained completed handler events, mixes methods/outcomes and excludes
+queue time and unfinished calls. It is a diagnostic sample, not end-to-end test
+latency. Its sample/window labels and future-clock freshness handling remain
+open in [TQ-08-M3](../../docs/plans/mcp-devops-master.md#tq-08-m3--qualify-the-graphical-console-as-an-operator-tool).
 Host/transport arrows show recorded destinations; they are not packet capture or
 proof that every hop of an action was observed.
 
@@ -228,7 +231,11 @@ The fixed HTTP routes serve only the bundled interface, `/api/snapshot` and
 `/api/events.jsonl`. Requests with foreign Host/Origin or cross-site fetch metadata
 are refused; mutation methods are rejected. Receipt reads reject symlinks and
 nonregular files. This is a local diagnostic observer, not a network management
-service or an authenticated multi-user dashboard.
+service or an authenticated multi-user dashboard. Host/Origin checks do not
+authenticate another local process or user; a client without Origin can connect.
+Use it only within a trusted local account/process boundary. A future-dated fleet
+cache is currently clamped to age zero, so the displayed freshness alone must not
+be used to infer available execution capacity.
 
 ### Persistent files and configuration
 
@@ -252,6 +259,9 @@ rotation lock is acquired only by that daemon. New files request mode `0600` and
 new directories `0700` on POSIX; Windows protection follows the directory's ACLs.
 Keep the directory on local storage with the same access scope as coordinator
 metadata. Retention of diagnostic files is separate from required failure evidence.
+The byte cap promises no minimum number of minutes or days of history, and the
+console reads a smaller tail than the complete spool. A long call can outlive its
+retained start event.
 
 ### What the initial instrumentation records
 
@@ -270,6 +280,10 @@ are excluded. Common credential-shaped fields and values are redacted before
 writing and again before export. Operational host IDs and SSH targets remain
 visible to answer where the MCP sends work. Independent probes may have no parent
 MCP call; clocks and neighboring lines do not establish a causal link.
+The custom 32-hex `span_id` is not a W3C/OTel span ID. MCP invocation starts are
+recorded after queue admission, and handler completion is recorded before reply
+publication; those records do not prove client delivery. Redaction is pattern
+based: operational paths/targets and unrecognized sensitive strings may remain.
 
 These are **best-effort diagnostics**, separate from durable receipts. Producers
 never wait for log-file I/O. Saturation drops events; write errors produce a
@@ -281,6 +295,12 @@ tail without a later loss marker; a completely unavailable disk cannot retain it
 own warning. Files are closed after append but not fsynced, and a successful flush
 does not certify survival of power loss. Do not use them to release claims or
 replace checked evidence.
+Completeness is unknown when no independent proof exists. Loss counters are
+currently process-wide even when that writer uses several log directories;
+a marker must not be read as a precise loss count for its directory. File
+readability does not establish that a writer is alive. Producers still perform
+redaction, hashing and serialization synchronously; their foreground cost remains
+to be measured under [R1–R3](../../docs/plans/mcp-devops-master.md#research-experiments-and-stop-conditions).
 
 Coverage starts when updated processes run. It does not backfill earlier calls,
 instrument every remote-agent internal step or replace `engine.log`, session

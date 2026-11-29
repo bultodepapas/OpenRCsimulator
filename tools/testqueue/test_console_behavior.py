@@ -16,6 +16,7 @@ from unittest import mock
 from tools.debug import debugctl
 from tools.godot import run_checked as runner
 from tools.testqueue import common, processes, pool, snapshots, collection
+from tools.testqueue._test_support import draining_observability
 
 NO_WINDOW = 0x08000000
 
@@ -87,19 +88,21 @@ class ConsolePolicyTests(unittest.TestCase):
         process.wait.assert_called_once()
 
     def test_pool_probe_options_on_windows_and_posix(self):
-        authority = pool.Pool.__new__(pool.Pool)
-        host = {'python': 'python', 'agent': '/runtime/agent.py', 'root': '/private/jobs', 'ssh': 'host'}
-        response = SimpleNamespace(returncode=0, stdout='{"ok":true,"result":{"state":"RUNNING"}}', stderr='')
-        for name, flags in (('nt', NO_WINDOW), ('posix', 0)):
-            with self.subTest(platform=name), mock.patch.object(pool, 'os', PlatformProxy(os, name)), \
-                 mock.patch.object(subprocess, 'CREATE_NO_WINDOW', NO_WINDOW, create=True), \
-                 mock.patch.object(subprocess, 'run', return_value=response) as call:
-                result = authority.remote(host, 'status', {'request_id': 'id1'})
-            self.assertEqual(result, {'state': 'RUNNING'})
-            self.assertEqual(call.call_args.kwargs['creationflags'], flags)
-            self.assertTrue(call.call_args.kwargs['capture_output'])
-            self.assertEqual(json.loads(call.call_args.kwargs['input']), {'request_id': 'id1'})
-            self.assertIn('StrictHostKeyChecking=yes', call.call_args.args[0])
+        with tempfile.TemporaryDirectory(prefix='console-pool-') as directory, draining_observability(self):
+            authority = pool.Pool.__new__(pool.Pool)
+            authority.config_path = Path(directory) / 'config.json'
+            host = {'python': 'python', 'agent': '/runtime/agent.py', 'root': '/private/jobs', 'ssh': 'host'}
+            response = SimpleNamespace(returncode=0, stdout='{"ok":true,"result":{"state":"RUNNING"}}', stderr='')
+            for name, flags in (('nt', NO_WINDOW), ('posix', 0)):
+                with self.subTest(platform=name), mock.patch.object(pool, 'os', PlatformProxy(os, name)), \
+                     mock.patch.object(subprocess, 'CREATE_NO_WINDOW', NO_WINDOW, create=True), \
+                     mock.patch.object(subprocess, 'run', return_value=response) as call:
+                    result = authority.remote(host, 'status', {'request_id': 'id1'})
+                self.assertEqual(result, {'state': 'RUNNING'})
+                self.assertEqual(call.call_args.kwargs['creationflags'], flags)
+                self.assertTrue(call.call_args.kwargs['capture_output'])
+                self.assertEqual(json.loads(call.call_args.kwargs['input']), {'request_id': 'id1'})
+                self.assertIn('StrictHostKeyChecking=yes', call.call_args.args[0])
 
     def test_snapshot_git_probe_retains_stderr_and_timeout(self):
         with mock.patch.object(snapshots, 'os', PlatformProxy(os, 'nt')), \

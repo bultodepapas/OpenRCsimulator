@@ -14,6 +14,7 @@ import time
 import unittest
 from unittest import mock
 
+from tools.testqueue._test_support import draining_observability
 from tools.testqueue.common import write_json
 from tools.testqueue.pool import Pool, RemoteRefusal, destination_of, identity_matches, request_digest
 from tools.testqueue.pool_batch import run_batch
@@ -179,7 +180,7 @@ class DestinationTests(unittest.TestCase):
 
 class BatchConfigEditTests(unittest.TestCase):
     def test_batch_resumes_after_a_configuration_edit(self):
-        with tempfile.TemporaryDirectory(prefix="openrc-batch-edit-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="openrc-batch-edit-") as temporary, draining_observability(self):
             root = Path(temporary)
             config = root / "config.json"
             write_json(config, {"state_root": str(root / "pool"), "hosts": [dict(MAC)]})

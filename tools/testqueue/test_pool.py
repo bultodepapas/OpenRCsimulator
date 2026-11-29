@@ -10,6 +10,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+from tools.testqueue._test_support import drain_observability_after_test
 from tools.testqueue.pool import Pool, SubmissionRejected
 from tools.testqueue.pool_batch import run_batch
 from tools.testqueue.pool_checked import checked
@@ -34,6 +35,7 @@ class PoolTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
+        drain_observability_after_test(self)
         root = Path(self.temp.name)
         config = root / 'config.json'
         config.write_text(json.dumps({'state_root': str(root / 'state'), 'hosts': [

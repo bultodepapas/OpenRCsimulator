@@ -19,7 +19,9 @@ class ConsoleServerTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="openrc-console-test-",
                                                  dir=None if os.name == "nt" else "/tmp")
         self.addCleanup(self.temp.cleanup)
-        self.base = Path(self.temp.name)
+        # Production readers receive canonical roots. Windows temporary paths
+        # may contain an 8.3 alias that differs from Reader.root.resolve().
+        self.base = Path(self.temp.name).resolve()
         self.root = self.base / "pool"
         self.logs = self.base / "logs"
         self.config = self.base / "config.json"

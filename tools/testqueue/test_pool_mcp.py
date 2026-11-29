@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from tools.testqueue import pool_mcp as api
+from tools.testqueue._test_support import drain_observability_after_test, drain_writer_after_test
 from tools.testqueue.collection import FORMAT as COLLECTION_FORMAT
 from tools.testqueue.common import Singleton, write_json
 
@@ -15,6 +16,7 @@ class PoolMcpTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
+        drain_observability_after_test(self)
         self.root = Path(self.temp.name).resolve()
         self.source = self.root / "source"
         (self.source / "app").mkdir(parents=True)
@@ -136,6 +138,7 @@ class PoolMcpTests(unittest.TestCase):
         write_json(self.directory / "supervisor.json", {"state": "ACCEPTED"})
         alternate = self.root / "alternate" / "config.json"
         writer = api.observability.EventWriter(self.root / "writer-default")
+        drain_writer_after_test(self, writer)
 
         def record(event, **fields):
             config = fields.pop("config", None)

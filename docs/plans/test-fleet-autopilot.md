@@ -1,4 +1,4 @@
-# Test fleet autopilot: a pool that routes itself and never waits for a human
+# Test fleet autopilot: proof-based routing and recovery
 
 Cross-track order and current audit: [MCP DevOps master plan](mcp-devops-master.md).
 The master reconciles the automation goal with proof-based quarantine and the
@@ -34,11 +34,13 @@ fleet does the rest.
 2. **The MCP places the work.** A check that may run on Windows or Linux goes to
    whichever has a free slot. A check that needs the RTX 3090 goes to DEVIL. A
    performance measurement on Apple Silicon reserves a Mac exclusively.
-3. **Hosts come and go.** An offline host costs nothing. Work that had not
-   started there moves at once. A host that returns rejoins without an operator.
-4. **Every request ends.** It ends in `PASSED`, `FAILED` with a typed cause, or a
-   typed infrastructure outcome that says what happens next. A request never
-   stops in a state that only a human can leave.
+3. **Hosts come and go.** Work proved not dispatched can move after its old
+   dispatcher is stopped or fenced. A returning host reconciles its original
+   work before rejoining; unavailable evidence may require an operator.
+4. **Every request has an explained outcome or unresolved state.** Return a
+   verified `PASSED`/`FAILED` or a typed infrastructure/uncertainty state with
+   its safe next action. Automate only proved safe transitions. Missing ownership
+   or teardown proof may require indefinite quarantine and human investigation.
 5. **A new machine is one command.** A new computer or virtual machine is
    enrolled, verified by a canary and scheduled within fifteen minutes, without
    touching work in flight.
@@ -216,17 +218,31 @@ What this shows:
 
 ## 3. Targets
 
-Every target is measured from the retained records with the script that produced
-§2.3, reporting sample counts, cache state and competing load. A target is met
-on seven consecutive days of real agent use, not in a fixture. At about ninety
-requests a week a percentage is one or two events, so each report gives counts.
-"Compatible slot free" is read from the keeper's fleet snapshots (B3) and, later,
-ledger events (C1); it cannot be reconstructed from today's records.
+**Measurement clarification, 29 November:** the §2.3 values remain a historical
+baseline. Its report infers transfer reuse from duration; that heuristic cannot
+accept a new performance claim. Apply the master's
+[measurement contract](mcp-devops-master.md#measurement-contract): verified source
+transfer/cache state is separate from import/engine-cache state, every accepted
+request is accounted for, and missing eligibility times remain unknown. A report
+may use authoritative receipts plus independently checked observations; a new
+ledger is conditional on demonstrated need, not required to produce the report.
+
+Seven consecutive days of real agent use is a minimum observation window, not
+proof of adequate traffic or a tail percentile. Report counts, unresolved/censored
+work, cohort definitions, cache state, competing load and uncertainty; apply the
+predeclared sample and campaign-deadline rules. Insufficient evidence is
+INCONCLUSIVE. Synthetic fixtures and inaccessible hosts cannot close native gates.
+"Compatible slot free" needs a recorded eligible-capacity observation (B3 or a
+qualified future C1); it cannot be reconstructed from today's records.
+
+Safety invariants are not service objectives. A missing ownership/teardown proof
+may require indefinite quarantine. Age and weekly incidence targets below govern
+diagnosis and investigation, never expiry, forced failover or release of capacity.
 
 | Measure | 28 November | Target | Phase |
 | --- | --- | --- | --- |
-| Requests ending in a state only a human can leave | 37 % (7 days) | **0** for every cause the fleet can act on (offline, busy, disk, drift, stopped supervisor, changed config). Unproved teardown is counted separately: at most one request in a week, each naming the missing proof | A, C |
-| Receipts reserving a host without a live owner | 7, up to 264 h | 0 older than 15 min | A |
+| Requests ending in a state only a human can leave | 37 % (7 days) | **0 avoidable waits** where the recorded contract permits a proved safe automatic transition. Count unproved teardown separately, name each missing proof/action and investigate recurring incidents; more than one in a week triggers investigation, never forced release | A, C |
+| Receipts reserving a host without a live owner | 7, up to 264 h | Every detected case has a diagnosis, missing proof and safe escalation within the proposed 15-minute response objective. Track unresolved age separately; no age-based claim expiry | A |
 | Time to first placement when a compatible slot is free | p50 1,142 s | p50 ≤ 5 s, p90 ≤ 30 s | C |
 | One short check, warm inputs, free slot, end to end | not met (target 30 s) | p50 ≤ 30 s, p90 ≤ 90 s | E |
 | Pre-dispatch `ERROR` from the shared checkout changing | 6 in two weeks | 0 | E |
@@ -234,7 +250,7 @@ ledger events (C1); it cannot be reconstructed from today's records.
 | Input transfer, warm | p50 149 s (`linux`), 970 s (`primis`) | p50 ≤ 5 s, ≤ 15 s | E |
 | Placement's transfer estimate against the real transfer | constant, off by up to 10× | within 25 % for 20 consecutive jobs | E |
 | Infrastructure share of executed attempts | 17 % | ≤ 3 %, none untyped | A, B, E |
-| Rows waiting on an offline or wedged host while a compatible host has a free slot | routine | 0 | C, D |
+| Rows waiting on an offline or wedged host while a compatible host has a free slot | routine | 0 avoidable waits for work proved not dispatched. Bound or unconfirmed attempts retain their claim and follow decision D1; count those separately | C, D |
 | Offline detection / rejoin after reachability returns | per-row SSH timeout / manual | ≤ 60 s / ≤ 60 s, no operator | B |
 | Agent runtime behind the coordinator on a reachable idle host | 8 days (`angela`) | ≤ 1 h | B |
 | New host: SSH reachable to first passing canary | hours, hand-edited config, in-flight work at risk | ≤ 15 min, one command, no effect on work in flight | B |
@@ -253,12 +269,14 @@ Keep Python, the standard library, SQLite and SSH. No new framework.
 | --- | --- | --- |
 | MCP and CLI | Validate, start a per-batch supervisor, read files | Unchanged role; requirements instead of platform strings (D) |
 | **Fleet keeper** | A watchdog loop that restarts dead supervisors | The one long-lived fleet process: host health, agent rollout, receipt settling, scheduled reclaim, the queue (B, C). It grows out of `watchdog.py` and its existing logon task; it is not a second daemon |
-| **Fleet ledger** | Receipt files globbed under a global lock | One SQLite database with the durable records (D4): hosts, slots, leases, queue, events. Receipts stay as files; the ledger indexes them (C) |
+| **Fleet ledger, conditional** | Receipt files globbed under a global lock | Only if Phase C demonstrates need: a local SQLite index of hosts, slots, leases, queue and events. Receipts retain their authority role; qualified reports may use receipts/observations without C1 |
 | Host authority | `worker.py` on Windows; `remote_agent.py` over SSH | Same two authorities, versioned, self-describing, multi-slot, with a tombstone and a cancel action on the remote (A, B, E) |
 | Collector | Per-job verified generations | Unchanged contract; one stream per job (E) |
 
-The host authority still decides admission (invariant 2). The ledger is the
-coordinator's plan and its record; a lease in the ledger never launches anything.
+The host authority still decides admission (invariant 2). If a ledger is
+introduced, it records the coordinator's plan; a lease never launches anything.
+This table describes conditional design options, not mandatory dependencies for
+independent observer, reporting or native-capability qualification.
 
 There is one coordinator, on DEVIL. Two coordinators over one fleet are refused:
 each host file names its coordinator, and the agent refuses a `run` from another.
@@ -287,7 +305,7 @@ stateDiagram-v2
 ```
 
 - One heartbeat per host every 15 s, from the keeper only. Offline hosts back
-  off to 5 min. Placement reads the ledger and makes one fresh probe of the host
+  off to 5 min. Placement reads the qualified fleet snapshot (or conditional ledger) and makes one fresh probe of the host
   it selected.
 - `DEGRADED` narrows what a host may take (for example no new work below the
   disk watermark, no performance work on battery or under thermal pressure); it
@@ -343,7 +361,7 @@ it ran on, and a pass on Linux never claims Windows.
 
 | Situation | Behaviour |
 | --- | --- |
-| Row not yet dispatched to the lost host | Its lease is released and it is placed again at once. No operator, no wait. |
+| Row proved not dispatched to the lost host | After durable nonlaunch proof and stopping/fencing every old launch-capable actor, release its lease and place it again. Missing receipts or age alone are not proof. |
 | Row dispatched, host unreachable, workload `functional` | After the grace period the attempt is marked `HOST_LOST` (infrastructure, evidence incomplete). It stays tracked and its slot on that host stays held. If the request allows it, a **new attempt with a new ID** runs on another host. The row's verdict is the first attempt to finish with verified evidence, it names that attempt and host, and it is never rewritten. A later result from the lost host is collected as evidence; if it differs, the request gains a `DIVERGENT_ATTEMPT` record that `sim_test_status`, `sim_test_list` and the fleet report show. |
 | Row dispatched, host unreachable, any other workload | Ends `HOST_LOST` with the reason. No second attempt: exclusive, rendered and performance work is never moved. |
 | The lost host returns | `REJOINING` observes its open jobs under their original IDs, records what they did, and releases only what is proved. |
@@ -358,8 +376,8 @@ Initial budgets, to be tuned from the stage timings and shown at acceptance:
 | --- | --- | --- |
 | Heartbeat interval / `OFFLINE` after | 15 s / three misses | Host state change, no kill |
 | `HOST_LOST` grace after `OFFLINE` | 120 s | Attempt marked `HOST_LOST`; slot stays held |
-| Lease without a receipt | 60 s | Lease released (nothing was dispatched) |
-| Transfer | 30 min, and no stall over 60 s | `TRANSFER_DEFERRED`; binding released after three |
+| Lease without a receipt | 60 s | Reconcile; retain the claim until durable non-dispatch proof and all launch-capable actors are stopped/fenced. Absence of a receipt alone proves nothing |
+| Transfer | 30 min, and no stall over 60 s | `TRANSFER_DEFERRED`; after three deferrals reconsider placement only with proved non-dispatch and a stopped/fenced old dispatcher |
 | Admission wait on the host | 600 s | `ADMISSION_EXPIRED`, nonlaunch recorded |
 | Import | 900 s | `IMPORT_TIMEOUT` |
 | Check | the job's `timeout` | `TIMED_OUT`, owned teardown |
@@ -393,10 +411,10 @@ wedged it cannot recur. No architecture change. Run this phase first and alone.
 
 | ID | Work | Proof |
 | --- | --- | --- |
-| TQ-07-A0 | **Commit the measurement.** The audit probe behind §2.3 becomes `tools/testqueue/fleet_report.py`: read-only, one JSON and one text summary, the same definitions every time. Every later step reports with it. | Its output on the 28 November records reproduces §2.3. **Done 28 Nov:** `fleet_report.py` (read-only; refuses `--json` under the pool root) reproduced 92 requests, 37 % needing a person, placement p50 1,134 s, snapshot p50 122 s, collection p50 5.5 s and 8 reserving receipts. `test_fleet_report` (2). |
+| TQ-07-A0 | **Commit the measurement.** The audit probe behind §2.3 becomes `tools/testqueue/fleet_report.py`: read-only, one JSON and one text summary, the same historical definitions for reproduction. Later acceptance reports must first satisfy the corrected §3 measurement contract and the master's R4 reporting experiment. | Its output on the 28 November records reproduces §2.3. **Done 28 Nov:** `fleet_report.py` (read-only; refuses `--json` under the pool root) reproduced 92 requests, 37 % needing a person, placement p50 1,134 s, snapshot p50 122 s, collection p50 5.5 s and 8 reserving receipts. `test_fleet_report` (2). |
 | TQ-07-A1 | **Destination binding (N1, D3).** New receipts and MCP requests bind the destination of D3, and the agent's `probe` and `run` replies carry the machine identity. `_destination` compares that binding and ignores unrelated config edits. A failed destination check **leaves the receipt untouched**: today the refusal lands inside the status handler and demotes a submitted receipt to one that reserves its host. A legacy receipt has no destination of its own, so it is resolved from a retained config file whose bytes hash to the digest it bound (the two backups in the pool root match 9 of the open ones); with no such file it stays observation-only and its settlement stays an operator act. | Fixture: add a host, change another host's bandwidth, remove an unused host; an in-flight receipt on an untouched host still observes, recovers and collects. A host ID re-pointed to another machine is refused with the field that differs, and the receipt is byte-identical afterwards. **Done 28 Nov:** `destination` in new receipts; `_destination` compares it and reloads an edited config as one validated snapshot; refusals return `DESTINATION_CHANGED` without writing; `config-history/` plus `config.json*` backups resolve legacy digests; an SSH alias change needs the bound store identity even to observe; MCP request and batch state follow config edits (`config_history`). `test_pool_destination` (9); updated recovery/MCP/collection fixtures keep their refusal half. |
 | TQ-07-A2 | **Remote tombstone (N2, D2).** Agent action `fence` for one request ID. It must work while another job runs, so it does not take the host lock that a supervisor holds for a whole job: `fence` creates the tombstone with an exclusive create, then checks for the job directory; `run` creates the job directory, then checks for the tombstone. Whichever way they interleave, the request is either fenced and never launched, or accepted and reported, never both. A later `run` of a fenced ID is refused `FENCED`. The pool settles an overdue unconfirmed remote receipt with `status` → `NOT_FOUND` → `fence`. Only a typed `FENCED` reply that names the request and the machine identity settles anything: a transport error, a non-JSON reply or an agent too old to know `fence` settles nothing. | Fixtures: both interleavings; fence during a running job of another ID; fence on an accepted ID returns the job; old agent and transport failure settle nothing. Native run on `linux`. **Done 28 Nov (not deployed):** agent `fence` and `store-id.json`/machine digest in `probe`; tombstones are never withdrawn (review finding: two fencers); `run` re-checks after `mkdir`. Pool settles on `FENCED` with a matching identity (`REMOTE_FENCED`) from `status`, `reconcile` and the watchdog sweep; `recover` never replays a settled receipt. A `PREPARING` receipt under its job lock becomes `TRANSFER_DEFERRED` (legacy ones after 1 h). `test_remote_fence` (14, including both interleavings and a mutation-checked race), `test_pool` PREPARING fixtures. |
-| TQ-07-A3 | **Settle today's orphans.** On each host, after A11 has put a fence-capable agent there, settle the reserving receipts and the open `request not found` receipts through A1 and A2. Unbound legacy receipts are settled in one operator-confirmed pass. An unreachable host is drained with its reason and its receipts stay listed until it returns. One dated record of each ID, its proof and its outcome. | On every reachable host, `sim_fleet` shows no `RESERVED_BY_RECEIPT` older than 15 min. No receipt is deleted or edited by hand. **Partly done 28 Nov:** the first sweep with A1 settled all three `angela` receipts: they were jobs that had finished (`INFRA_FAILED`) 8–11 days earlier, hidden by the config-digest wedge. The five `angel` receipts wait for that host to return; the watchdog now observes them every pass. |
+| TQ-07-A3 | **Settle today's orphans.** On each host, after A11 has put a fence-capable agent there, settle the reserving receipts and the open `request not found` receipts through A1 and A2. Unbound legacy receipts are settled in one operator-confirmed pass. An unreachable host is drained with its reason and its receipts stay listed until it returns. One dated record of each ID, its proof and its outcome. | Each detected old `RESERVED_BY_RECEIPT` has diagnosis, missing proof and safe escalation within the proposed 15-minute response objective. Settle only with the required proof; retain and age unresolved claims. No receipt is deleted or edited by hand. **Partly done 28 Nov:** the first sweep with A1 settled all three `angela` receipts: they were jobs that had finished (`INFRA_FAILED`) 8–11 days earlier, hidden by the config-digest wedge. The five `angel` receipts wait for that host to return; the watchdog now observes them every pass. |
 | TQ-07-A4 | **Fair, remembered reclaim (N3).** Persist each candidate's last refusal and skip it for 24 h. Order by reclaimable bytes within outcome class. Give each sweep a floor of passes as well as failures. An agent that refuses a class (older runtime) is recorded once per host, not rediscovered per job. | Fixture: three permanently refused failures ahead of twenty passes; the passes are reclaimed in the first sweep. Live: `angela` rises above its watermark. **Done 28 Nov:** refusals are remembered per job for 24 h (`retention/gc-refusals-<host>.json`); an agent that refuses failures as a class is asked once per day; failures and passes alternate. `test_pool_reconcile` fixture with three refused failures ahead of four passes: all passes reclaimed in the first sweep. |
 | TQ-07-A5 | **Truthful activity counts (N7).** `pool_jobs_active` counts only receipts whose last observation is a live state younger than its freshness limit. Stale open receipts appear separately as `unsettled`, with their age. | Fixture; live counts equal each host's own `probe`. **Done 28 Nov:** only fresh live receipts count; others appear as `unsettled_receipts` with their age. `test_agent_view` fixture. |
 | TQ-07-A6 | **The authority restarts as configured (N9).** `serve` persists its slot settings in `policy.json`; a start without flags reuses them; the keeper never passes capacity. | Fixture: start with two slots, kill, keeper restarts, `hosts` reports two. **Done 28 Nov:** flags are remembered in `capacity.json` (not `policy.json`, which the worker rewrites); a bare `serve` reuses them. `test_serve_capacity` (2). The live authority still runs with one slot until it is restarted with a qualified count. |
@@ -406,10 +424,14 @@ wedged it cannot recur. No architecture change. Run this phase first and alone.
 | TQ-07-A10 | **Authority self-recovery (N6).** At startup, close automatically what the invariants already accept as proof: a recorded boot that differs; an attempt whose journal shows a single dispatch and never `RUNNING` (nonlaunch), without today's directory-shape rule. Journal the Job name before `Popen`, so an operator's `abandon` works for an attempt interrupted before launch. `hosts` reports `QUARANTINED` with the attempt IDs whenever a durable `UNKNOWN` exists. Closing on an absent Job and gate is **not** automatic unless D9 is approved. | Fixtures for each proof and each refusal (same boot, live Job, missing name). Kill-and-restart of the real worker: during source copy the host is `READY` within 60 s; during import or a check it is truthfully `QUARANTINED` with the attempt and the missing proof named. **Done 28 Nov:** `serve` settles, before accepting clients, UNKNOWN attempts with a reboot proof or without a durable launch-fence event (every worker version since the first wrote RUNNING before creating a process; checked in history); `hosts` reports `QUARANTINED` with the attempt IDs. Journalling the Job name before creation is deferred: `abandon`'s proof also needs the gate PID, which does not exist yet; it belongs with D9. `test_restart_recovery` (2). |
 | TQ-07-A11 | **Bring the reachable fleet to `main`.** Deploy the current runtime to `angela`; reclaim its disk; restore `angel` and `primis` reachability or mark them drained with the reason. Operator work, recorded. | Each reachable host: agent digest equals the committed bytes; one canary passes. **Partly done 28 Nov:** `linux` and `angela` run the committed agent (SHA-256 verified, previous kept as `remote_agent.py.prev-20261128`); both report identity and `fence`. `angel` (SSH timeout) and `primis` (jump host refused) remain. |
 
-**Exit gate A.** Every reachable host takes a canary. No reachable host is
-reserved by a record older than 15 minutes; an unreachable one is drained with
-its reason. A config edit leaves the fleet schedulable, and a worker restart
-leaves it schedulable or truthfully quarantined with the proof it lacks. The seven-day share of requests needing a human is below 10 %.
+**Exit gate A.** Each affected reachable host/capability passes its canary;
+unavailable coverage is BLOCKED. Every detected old reserving receipt has a
+recorded diagnosis, missing proof and safe escalation within the proposed
+15-minute response objective; unresolved claims remain reserved and aged.
+A config edit preserves work, and a worker restart leaves it schedulable or
+truthfully quarantined. Report avoidable operator waits and legitimate uncertainty
+separately; the historical below-10% seven-day goal never permits releasing a
+claim to improve the rate. Apply §3's evidence and sample rules.
 
 ### Phase B: hosts as observed, versioned, self-enrolling things
 
@@ -436,28 +458,34 @@ file that in-flight work depends on.
 Goal: placement is a transaction over known slots, work moves when its host
 cannot take it, and every wait ends.
 
-**Entry check.** After A and B3, measure placement again with A0. The ledger's
-leases (C1, C2) are needed in any case: more than one slot per host and reserved
-bytes cannot be made correct by reading receipt files under one lock. The central
-queue (C3) is built only if the new measurement still shows rows waiting while a
-compatible slot is free, or two requests competing unfairly; otherwise it is
-deferred and the supervisors keep placing through the ledger.
+**Entry check, clarified 29 November.** After the relevant A/B3 repairs,
+qualify the report under the master's R4 and measure placement/contention again.
+C1 (ledger) and C3 (central queue) are each conditional on demonstrated unmet
+correctness, capacity, latency or fairness needs; compare a bounded improvement
+to existing authority/receipt coordination first. Do not infer that correctness
+requires a particular database. Atomic physical-resource reservations and C2's
+proof rules remain mandatory for increased concurrency regardless of storage.
+If C1 is deferred, supervisors retain the existing authority/receipt path and H3
+can still report. If C1 is introduced, preserve all C1/C2 crash/rebuild/race gates;
+C3 additionally needs measured queue/fairness need. R3.5 uses this same entry rule.
 
 | ID | Work | Proof |
 | --- | --- | --- |
 | TQ-07-C1 | **Fleet ledger.** SQLite (WAL, full sync, local volume) with hosts, slots, leases, queue entries and events. A lease is taken in one transaction and names its request, host, slot class, disk and memory bytes and expiry. Receipts remain the per-job evidence files; the ledger indexes them and is rebuilt from them if lost. `dispatch.lock` and the receipt glob leave the hot path. | Fixtures: two processes cannot lease one slot; a crash between lease and receipt is repaired on the next pass; rebuild from receipts reproduces the leases. Placement decision ≤ 50 ms with 5,000 receipts |
-| TQ-07-C2 | **Leases expire by proof, not by age.** A lease without a receipt expires after its grace. A lease with a receipt is released only by a terminal observation, a tombstone, or a host-side proof. Disk and memory are reserved in the lease, so concurrent placements cannot all pass the same free-space reading. | Fixtures for each release path and for each refusal. Two simultaneous large jobs on a nearly full host: one waits |
+| TQ-07-C2 | **Claims release by proof, not by age.** Grace expiry triggers reconciliation, never proves non-dispatch. Release or move only after a durable nonlaunch/fence or verified teardown proof, with every launch-capable actor stopped/fenced. Missing receipts or a terminal label alone are insufficient. Disk/memory reservations prevent concurrent placements from spending the same capacity. | Crash/race fixtures across lease → receipt → dispatch, including a delayed dispatcher resuming after expiry; each valid release and refusal. Two simultaneous large jobs on a nearly full host: one waits. Apply the same proof rules if C1 is deferred |
 | TQ-07-C3 | **One queue.** Batches enqueue rows; the keeper places them. Order: priority class, then age, with per-owner fair share and bounded aging. Longest expected check first inside one request. A waiting exclusive or pinned job reserves its scarce host ahead of younger movable work. Batch supervisors become observers of their own rows. | Fixtures: two owners share fairly; a pinned Mac job is not starved by portable work; an exclusive job drains its host and runs. Time to first placement p50 ≤ 5 s on the live fleet |
-| TQ-07-C4 | **Move undispatched work.** A row whose selected host goes `OFFLINE`, `DEGRADED` for its class or `DRAINING` before dispatch is placed again immediately. A transfer that is deferred three times releases the binding and competes again. | Fixture: host drops during upload; the row finishes on another host with no operator and one execution |
+| TQ-07-C4 | **Move proved undispatched work.** If the host becomes unavailable before dispatch, release/re-place only with C2's durable nonlaunch and actor-fencing proof. Three transfer deferrals trigger that reconciliation, not unconditional release. | Fixture: host drops during upload and an old dispatcher resumes late; exactly one accepted execution, or an explicit uncertain claim with no retry |
 | TQ-07-C5 | **`HOST_LOST` and the second attempt (N5, D1).** Implements §4.5. `on_host_lost` is `retry_elsewhere` (default for `functional`) or `fail`. Each attempt has its own ID, receipt and evidence; the request's row lists all attempts and which one is the verdict. Without D1 the default is `fail`. | Fixtures: host lost before and after dispatch; a late result from the lost host agrees, and disagrees (verdict unchanged, `DIVERGENT_ATTEMPT` recorded and shown); non-functional work is never retried; the lost host's slot is released only by its own proof or by retirement |
 | TQ-07-C6 | **Every wait has a deadline and an exit.** Queue wait, placement, transfer, admission, import, check and collection each have a budget and a typed outcome on expiry. The six-hour idle stop and `NEEDS_OPERATOR` are removed for causes the keeper can act on: an offline host, a full disk, a busy host, a stopped supervisor. `NEEDS_OPERATOR` remains only for unproved teardown, and names the proof that is missing. A queued request takes an optional `deadline_s`. | Replay of the 28 `NEEDS_OPERATOR` requests against fixtures: each ends in a verdict or a typed outcome without an operator. `ERROR` from a transient cause is retried within its budget |
 | TQ-07-C7 | **Cancel** (TQ-05-F5.6). `sim_test_cancel` for queued rows, leased rows and running rows. Queued and leased rows first. For a running remote job the agent's `cancel` only writes a durable request that the job's own supervisor reads; the supervisor, which holds the process handles, performs the owned stop and verified teardown and writes outcome `CANCELED`. This is the "owned remote cancel" slice of TQ-04-R4 done inside the existing supervisor; it gets that step's challenge, and the separate guardian stays open. A cancel that cannot be proved leaves the truth: `CANCEL_REQUESTED`, slot held. | Fixtures: cancel in each phase and racing dispatch; native cancel of a running check on `linux`, a Mac and Windows |
-| TQ-07-C8 | **Leases for people and sessions** (TQ-05-F5.5). Interactive sessions renew while their MCP server lives and end after an idle timeout. Reservations and drains carry an owner and an expiry. | Dead-client fixture: no orphan exclusive claim after the timeout |
+| TQ-07-C8 | **Leases for people and sessions** (TQ-05-F5.5). Reservations/drains carry owner and expiry. Idle expiry or dead client triggers owned shutdown/reconciliation, not proof that execution stopped. Release physical claims only under C2; uncertainty remains reserved. | Dead-client and delayed-owner fixtures: owned teardown/nonlaunch is proved before release, otherwise the missing proof is visible |
 
-**Exit gate C.** With all hosts online and one free compatible slot, first
-placement p50 ≤ 5 s over a day of real use. Zero requests end needing a human
-for a cause in C6's list. A host removed mid-batch costs the batch at most its
-grace period.
+**Exit gate C.** For the selected C scope, measure eligible placement under
+§3's cohort/sample rules; retain the proposed p50 ≤5 s target. No avoidable human
+wait remains where the contract permits a proved automatic transition. Host loss
+produces an explained observation within its budget; original uncertain claims
+remain held and cross-host retry still depends on D1. Do not close this gate from
+a quiet day or make independent H3/observer proof depend on C1/C3.
 
 ### Phase D: the agent-facing surface
 
@@ -471,8 +499,8 @@ holds.
 | TQ-07-D2 | **Routing registry.** The reviewed file of §4.4 plus a checker: every entry matches at least one script; a `portable` entry has a pass on record for each OS it claims; a `functional` entry has no timing assertion, fixed port or shared device (TQ-05-F5.1). Seed it from scripts with passes on three operating systems, reviewed in groups. | Checker in CI. First seed covers the scripts behind 80 % of the last month's jobs. **Done 28 Nov (seed):** `tools/testqueue/routing.json` with 19 entries, each claiming only OSes with a recorded pool pass (four candidates dropped: three scripts no longer exist, one failed only on macOS); `routing.py --check/--suggest`; the CI discovery runs `test_routing`. Coverage of the scripts behind 80 % of the last month's jobs is not reached yet. |
 | TQ-07-D3 | **Spill.** A job whose registry entry allows several operating systems runs on the first free one. The reply says which, and why the preferred one was skipped. A job without an entry keeps today's behaviour and its status says how to make it movable. | Fixture: Windows busy, Linux free, portable check runs on Linux within the placement target. **Done 28 Nov:** without `platform`, a registry script gets its OS list (or `any`) and its markers and timeout; placement picks a free listed OS (fixture: Windows busy, Linux free, Linux chosen). Unregistered scripts keep the caller OS. |
 | TQ-07-D4 | **Selection.** `select` accepts script lists, patterns and `changed` (scripts touched or referenced by the working change). The MCP expands it, orders by expected duration and shards across free slots. The 64-job limit becomes a per-request row limit that the queue enforces fairly. | Fixture and one live run of 100 short checks across the fleet; makespan ≤ 1.5 × the longest-first lower bound from history |
-| TQ-07-D5 | **`sim_test_plan`.** A dry run: for these jobs, which hosts are eligible, which is chosen, expected start and finish, and for each excluded host the reason. Read-only, from the ledger. | Fixture; the plan's chosen host equals the real placement when nothing changes between them |
-| TQ-07-D6 | **`sim_fleet` v2.** Per host: lifecycle state and cause, since when, slots free and total per class, queue depth, expected wait, runtime digest and drift, disk against its watermark, GPU and display facts, and the action that clears any block. Fleet line: what can run right now, per requirement class. | Size ≤ 3 KB for five hosts; every number traces to a ledger row or a probe fact |
+| TQ-07-D5 | **`sim_test_plan`.** A dry run: for these jobs, which hosts are eligible, which is chosen, expected start and finish, and for each excluded host the reason. Read-only, from qualified authority/receipt observations or C1 if introduced. | Fixture; the plan's chosen host equals the real placement when nothing changes between them |
+| TQ-07-D6 | **`sim_fleet` v2.** Per host: lifecycle state and cause, since when, slots free and total per class, queue depth, expected wait, runtime digest and drift, disk against its watermark, GPU and display facts, and the action that clears any block. Fleet line: what can run right now, per requirement class. | Size ≤ 3 KB for five hosts; every number traces to an authority receipt, qualified observation or ledger row if introduced |
 | TQ-07-D7 | **Status that explains itself.** Per row: phase, attempt list, host and why it was chosen, stage timings, expected finish, and for a wait its code, the limiting host and the alternative. `next_action` is never "poll" alone. Typed causes on every non-pass (TQ-05-F0.4): `TEST`, `INCOMPLETE_EVIDENCE`, `IMPORT`, `HOST_LOST`, `HOST_TRANSIENT`, `TRANSFER`, `DISK`, `CANCELED`, `UNKNOWN`. | Fixture table of every phase and cause. Zero untyped non-pass rows in a week of real use. **Started 28 Nov:** each batch row keeps `wait_history` (up to ten entries of per-host refusal causes, with count and first/last time) after it is placed, so a long wait can be explained afterwards |
 | TQ-07-D8 | **`sim_test_retry`.** A new attempt of named rows of an earlier request on the same frozen snapshot, allowed only for infrastructure causes. A failed test is never retried by this tool. | Fixtures: retry of `HOST_LOST` runs; retry of `TEST` is refused with the reason |
 | TQ-07-D9 | **Admin tools, CLI first.** `testctl pool host add/remove/drain/undrain/show`, `fleet events`, `fleet doctor` (one read-only report of every wedge class in §2.4, with the command that clears each). MCP exposes `drain`/`undrain` only. | `fleet doctor` on the 28 November state names N1, N2, N3, N4 and N7 without help |
@@ -536,7 +564,7 @@ disk fills.
 | TQ-07-G2 | **Collect, then reclaim, on finish.** As soon as a job's evidence is collected and verified, its reproducible inputs go: source, archive copies, `.godot`, bytecode, and the `profile` and `temp` directories once their declared artifacts are inventoried. Evidence stays. Failures keep their residue, as today. | Per-job retained bytes after a pass ≤ 10 MB; after a failure, evidence plus residue only. **Partly done 28 Nov:** a batch asks the job's remote host to reclaim it (the same checks and agent call as one `gc` job) as soon as it has collected and verified that job, and records `storage_reclaim` on the row; a refusal (for example `BUSY` behind the next job) leaves the job to the sweep. A placement sweep that ran out of budget with jobs left no longer waits out the 20-minute interval. Not yet: `profile` and `temp` once their artifacts are inventoried, and local attempts |
 | TQ-07-G3 | **Bounded caches.** Import caches for engines no longer pinned are removed; incoming archives and base trees are least-recently-used within a byte budget; leaked compositor directories are swept. | Fixture; cache bytes stay under budget across an engine change. **Partly done 28 Nov (content store and import caches):** after every remote job and on `gc-incoming`, under the host lock, the store is least-recently-used above 4 GiB down to 3 GiB, keeping files an unfinished job's manifest names and anything used in the last hour (`store-have` marks what it reports present); an import cache goes after 14 days without a seed or publication (the plan's "engines no longer pinned", read without a pin list on the host), keeping the newest and those of unfinished jobs. A `run` that still finds a file missing is refused `STORE_MISSING` before any job exists and becomes `TRANSFER_DEFERRED`, in submission and in `recover`'s replay. An independent challenge's four findings are fixed. Not yet: incoming archives by byte budget (still by age), and the compositor sweep |
 | TQ-07-G4 | **Coordinator retention on a schedule.** `retention.py` runs from the keeper with its existing reference checks; snapshots and archives of settled requests go after their age floor. The bulk directories move per D4. | `C:` queue data stays under a stated budget for two weeks. **Partly done 28 Nov:** a batch or MCP request without a final result and unchanged for 72 h no longer pins its snapshot (`--stale-request-hours`); live receipts still pin theirs. Run once: 45 snapshots, 30.2 GB freed on `C:` (journal `retention-20261128-123509.json`); `pool gc --host linux` then freed 24.8 GB on `linux`. Later the same day the watchdog pass runs retention every 6 h, hourly while the pool volume has less than 25 GB free (`test_watchdog_retention`). Not yet: the bulk/durable split of D4 and the two-week budget measurement. |
-| TQ-07-G5 | **Receipts and locks.** Terminal receipts are compacted into the ledger and their per-job lock files removed once collection is verified and reclaim is recorded. | Lock files in the pool root fall from 1,195 to those of open work |
+| TQ-07-G5 | **Receipts and locks.** If C1 is introduced, design terminal-receipt compaction into it only after collection, reclaim and reader lifetime are verified. Otherwise retain receipts and design bounded retention through the existing authority; no mandatory ledger or loss of sole evidence. | Preserve replay/recovery and held-reader proof. The historical 1,195-lock count is a baseline, not permission to remove locks from uncertain work |
 
 **Exit gate G.** Two weeks of real use with zero `INSUFFICIENT_DISK` refusals on
 a host that held reclaimable bytes, and zero `ENOSPC`.
@@ -547,36 +575,42 @@ a host that held reclaimable bytes, and zero `ENOSPC`.
 | --- | --- | --- |
 | TQ-07-H1 | **Fault suite** (TQ-05-F5.7). Scripted agents against a private authority: host offline before and after dispatch, flapping host, sleeping Mac, full disk, agent drift, config edit, worker kill, keeper kill, reboot, cancel race, lost reply, late result. Runs on every queue or MCP change. | In `tools/testqueue/`, in the Windows workflow |
 | TQ-07-H2 | **Native campaign** (TQ-04-R9). The same faults on the real hosts, one host at a time, with the dated results filed under `docs/research/testqueue/`. | Separate results per host; no fixture-to-hardware inference |
-| TQ-07-H3 | **Daily fleet report.** The §2.3 measures computed each day from the ledger and kept outside Git, with a seven-day view in `sim_fleet`. | The targets of §3 are read from it |
-| TQ-07-H4 | **Close-out.** When §3 holds for seven days, fold the still-true parts of TQ-04, TQ-05 and this plan into the queue guide and retire what is done. | One guide, no plan describing finished work |
+| TQ-07-H3 | **Daily fleet report.** Compute the corrected §3 measures from authoritative receipts and independently checked observations, kept outside Git, with a seven-day view in `sim_fleet`. A ledger is optional until measured need justifies C1; apply ledger gates only if it is introduced. | Independently reconcile counts, typed cache cohorts, missing/censored work and observation windows. The current duration-based reuse heuristic is not an acceptance oracle |
+| TQ-07-H4 | **Close-out.** After the applicable §3 targets meet their minimum windows and predeclared sample rules, and each affected host/capability passes its native gates, fold only completed operating instructions into the queue guide. Keep blocked/inconclusive work and useful dated evidence. | Separate PASS/FAIL/PARTIAL/BLOCKED/INCONCLUSIVE per capability. Legitimate quarantine never becomes failure to be erased by releasing a claim; no whole-plan closure from a quiet seven-day interval |
 
 ## 7. Order of work
 
+The earlier whole-program dependency graph below is clarified by the later
+§11.4 sequence and TQ-08's capability-specific gates. Optional C/F scope is not a
+prerequisite for independently qualified observer/reporting work or H3.
+
 ```mermaid
-flowchart LR
-  A["A unwedge + close wedges"] --> B["B host lifecycle"]
-  A --> E["E throughput"]
-  A --> G["G storage"]
-  B --> C["C ledger + queue"]
-  C --> D["D agent surface"]
-  B --> F["F hardware lanes"]
-  C --> F
-  E --> H["H proof"]
-  D --> H
+flowchart TD
+  A["A relevant correctness repairs"] --> B["B host observations"]
+  A --> E["E or G selected input/storage change"]
+  B --> D["D agent explanations"]
+  B --> C["Measured need for C1 or C3"]
+  C --> R["Qualified reservations and scheduling"]
+  B --> F["F selected hardware lane"]
+  R -.-> F
+  D --> H["H proof for the selected capability"]
+  E --> H
   F --> H
-  G --> H
 ```
 
-- **A is first and alone.** It is small, it restores three hosts, and every
-  later measurement is meaningless while they are wedged.
-- **B before C.** A scheduler over hosts it cannot observe repeats today's
-  defect with more machinery.
-- **E2, E3, G2 and the registry (D2) may run beside B.** They touch different
-  files and each moves a §3 number on its own. E1 follows D2; G1 follows B3.
-- **E6 and E7 need C2.** More than one slot per host needs reserved disk and
-  memory.
-- **F needs B1 and C3.** A lane is a capability the probe reports and a slot the
-  queue reserves.
+- Correctness/ownership gates precede the particular change that depends on them;
+  the private observer release does not wait for every host repair.
+- B observations and a qualified measurement precede a decision to add C1/C3.
+  Existing authority/receipt coordination remains when that decision is deferred.
+- E2, E3, G2 and D2 can proceed independently with their own ownership/reader and
+  platform proofs. G1 uses fresh B3 observations.
+- E6/E7 require atomic physical-resource reservations and C2's release/fencing
+  proofs, whichever storage implements them. More slots do not justify a ledger
+  without a demonstrated need or bypass those invariants.
+- F requires observed capabilities and qualified exclusive/resource admission;
+  a new central C3 queue is required only if that chosen lane design depends on it.
+- H closes only the changed and evidenced capability. H3 can report without C1,
+  and missing hardware evidence leaves the corresponding lane open.
 
 **Superseded on 28 November at 22:00 by §11.4.** The original order was:
 A0, A1, A2, A9a–A9b, A11 (deploy), A3, A4,
@@ -608,7 +642,7 @@ TQ-07 row adds the acceptance in §6.
 
 | Risk | Control |
 | --- | --- |
-| The keeper becomes a single point of failure | It holds no execution. If it stops, running work continues under its host authority and receipts; the ledger is rebuilt from receipts; the existing logon task restarts it. H1 kills it mid-batch |
+| The keeper becomes a single point of failure | It holds no execution. If it stops, running work continues under its host authority and receipts; a ledger, if introduced, is rebuilt conservatively from receipts, with unproved claims retained; the existing logon task restarts it. H1 kills it mid-batch |
 | A second attempt (D1) hides a flaky test or a platform difference | Only `functional` work, only after `HOST_LOST`; every result names its host and OS; both are kept, and a disagreement is recorded and reported, never dropped |
 | More slots disturb the owner's desktop | E7 measures foreground pacing; slots fall automatically while a rendered session runs |
 | Automatic rollout breaks a host | One idle host at a time, committed bytes only, canary, automatic rollback, previous runtime kept |
@@ -707,9 +741,12 @@ version of the queue tools drives one coordinator.
 | TQ-07-R1.7 | **Truthful numbers (M6, M7).** Age is measured from receipt creation. `fleet_report.py` accepts OS lists. | Fixtures; the `angel` receipt shows 302 h; the report runs on today's records |
 | TQ-07-R1.8 | **Hosts (M10, M14; operator).** `pool deploy` to `linux`. `angel`: no sleep on mains power, Wi-Fi power saving off, check its link. `primis`: restore the jump route, or drain it with the reason. | `runtime: current` on every reachable host; `angel` has no flap in 24 h |
 
-**Exit gate R1.** After a day of real use, `C:` ≥ 50 GB and `F:` ≥ 30 GB free;
-no reserving receipt older than 15 minutes; every client that reaches the
-authority runs its version; one coordinator.
+**Exit gate R1.** After a day of real use, measure the proposed `C:` ≥ 50 GB
+and `F:` ≥ 30 GB headroom without deleting required or uncertain evidence.
+Every detected old reserving receipt has diagnosis, missing proof and escalation
+within the proposed 15-minute response objective; age does not expire its claim.
+One coordinator; client identity is visible and version refusal remains opt-in
+as clarified by R2.10 so reproducible older source trees remain supported.
 
 **R1 status, night of 28 November.**
 
@@ -773,7 +810,7 @@ Goal: the queue is the fastest correct way to run a check (§1, point 6).
 | TQ-07-R3.2 | **Local import cache (E2).** One `.godot` per engine, seeded into each attempt, instead of a 2.2 GB copy inside every snapshot. | Cold and warm import timed on DEVIL |
 | TQ-07-R3.3 | **One prepared workspace per request and host (E5).** Import once per request, not once per script (15–20 s per job on the remotes today). | Ten-check request ≤ the sum of its checks plus one warm setup |
 | TQ-07-R3.4 | **Remote slots (E6, E7).** `linux` goes from one to up to four headless slots, by canary. | E7 report |
-| TQ-07-R3.5 | **Ledger and queue (C1–C3)**, only if the measurement after R2 still shows rows waiting while a compatible slot is free (the entry check of Phase C). | Phase C proofs |
+| TQ-07-R3.5 | **Conditional ledger and queue (C1–C3).** Apply Phase C's measured-need entry separately to C1 and C3 after R2/R4 reporting qualification. Atomic reservation/fencing proof remains required for capacity changes even if a ledger/queue is deferred. | Applicable Phase C proofs; independent H3/capability evidence may proceed without C1/C3 |
 | TQ-07-R3.6 | **Copy-on-write bulk on Windows.** Measure a Dev Drive (ReFS block cloning) in a VHDX on `F:` for snapshot and attempt clones; move only if it wins. | Clone time and bytes against NTFS copies |
 | TQ-07-R3.7 | Path-aware transfer (E4d) and single-stream collection (E10). | Their §6 proofs |
 

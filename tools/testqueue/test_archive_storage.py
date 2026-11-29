@@ -12,6 +12,7 @@ import unittest
 from unittest.mock import patch
 
 from tools.testqueue import pool as pool_module
+from tools.testqueue._test_support import drain_observability_after_test
 from tools.testqueue.pool_batch import run_batch
 
 
@@ -19,6 +20,7 @@ class ArchiveStorageTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="openrc-archive-retention-")
         self.addCleanup(temporary.cleanup)
+        drain_observability_after_test(self)
         self.root = Path(temporary.name).resolve()
         config = self.root / "config.json"
         config.write_text(json.dumps({"state_root": str(self.root / "pool"), "hosts": []}))

@@ -151,6 +151,21 @@ sleep/GUI handling, Linux containment, real GPU rendering, cross-host failover,
 live rollout, seven-day latency or two-week retention has been qualified on this
 branch. Those remain explicit gates in the master plan.
 
+## Subsequent CI counterevidence and critical review
+
+Later on 29 November, the published candidate's hosted checks contradicted any
+inference of CI parity from the local table above. The local runs explicitly
+redirected diagnostics to a long-lived directory. With default destinations,
+Linux queue CI reported three temporary-cleanup errors; Windows queue CI reported
+33 cleanup errors and two failures involving byte translation and a canonical
+path fixture. Subsequent debug/runner steps skipped by those failures did not pass.
+
+The [critical review](2026-11-29-master-plan-review.md#ci-counterevidence-and-repair)
+retains job URLs, exact counts, commit/base identities, the causal reproduction,
+repairs and newer verification. It also challenges the measurement and inherited
+plan gates. Preserve the earlier results as scoped historical evidence; they do
+not close default-configuration, native, visual or operational acceptance.
+
 ## References
 
 Repository evidence is linked at each finding. Primary external contracts used by

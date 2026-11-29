@@ -209,7 +209,10 @@ class EventWriter:
                     target = Path(str(path) + f".{index}")
                     if source.exists():
                         source.replace(target)
-            flags = os.O_RDWR | os.O_CREAT | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0)
+            # os.write must append the encoded bytes unchanged on Windows too;
+            # text-mode LF expansion breaks byte limits and partial-line recovery.
+            flags = (os.O_RDWR | os.O_CREAT | os.O_APPEND | getattr(os, "O_NOFOLLOW", 0)
+                     | getattr(os, "O_BINARY", 0))
             descriptor = os.open(path, flags, 0o600)
             try:
                 size = os.fstat(descriptor).st_size
