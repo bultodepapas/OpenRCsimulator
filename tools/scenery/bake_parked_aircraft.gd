@@ -16,6 +16,21 @@ const OUTPUT_DIR := "res://assets/scenery/aircraft"
 # The Extra's accepted scenery collision boxes are independent of its cockpit and visual mesh LODs.
 const EXTRA_COLLISION := "res://../tools/scenery/extra_assembled_collision.json"
 
+# These parked surfaces have the default opaque dielectric response. Their two unused
+# UV sets retain the authored sRGB colour and scalar roughness in the joined draw.
+const SOLID_FINISH_SHADER := """
+shader_type spatial;
+varying vec3 finish_color;
+void vertex() {
+	vec3 c = vec3(UV, UV2.x);
+	finish_color = OUTPUT_IS_SRGB ? c : mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), c));
+}
+void fragment() {
+	ALBEDO = finish_color;
+	ROUGHNESS = UV2.y;
+}
+"""
+
 var _failures := 0
 var _portable_texture_cache: Dictionary = {}
 
@@ -102,7 +117,10 @@ func _bake_one(aircraft: String, basename: String, configuration: String) -> voi
 	if not _validate_mesh_textures(snapshot.mesh as ArrayMesh, "%s source" % aircraft):
 		_failures += 1
 		return
-	var baked := _bake_mesh(snapshot.mesh as ArrayMesh, int(snapshot.source_triangles),
+	var source_mesh := snapshot.mesh as ArrayMesh
+	if aircraft == "gp-extra-300s-60":
+		source_mesh = _batch_extra_solid_finishes(source_mesh)
+	var baked := _bake_mesh(source_mesh, int(snapshot.source_triangles),
 		Array(snapshot.get("surface_roles", [])), aircraft == "p51d-mustang-120")
 	if baked.is_empty():
 		printerr("FAIL %s %s: mesh reduction returned no surfaces" % [aircraft, configuration])
@@ -160,6 +178,67 @@ func _bake_one(aircraft: String, basename: String, configuration: String) -> voi
 		stem, baked.near_triangles, baked.lod1_triangles, baked.lod2_triangles,
 		baked.mesh.get_surface_count(), float(snapshot.get("ground_pitch_deg", 0.0)),
 		float(snapshot.get("ground_wheel_level_error_m", 0.0)), snapshot.size.x, snapshot.size.y, snapshot.size.z])
+
+
+## Bind only untextured, opaque materials whose full stored rendering state
+## matches Godot's standard dielectric, apart from albedo and roughness. The
+## flyable model, its wheel measurements and the stock paint shaders stay separate.
+func _batch_extra_solid_finishes(source: ArrayMesh) -> ArrayMesh:
+	var baseline := Fleet._material_key(StandardMaterial3D.new())
+	var solids: Array[int] = []
+	for surface in source.get_surface_count():
+		var material := source.surface_get_material(surface) as StandardMaterial3D
+		if material == null or material.albedo_color.a != 1.0:
+			continue
+		var normalized := material.duplicate() as StandardMaterial3D
+		normalized.albedo_color = Color.WHITE
+		normalized.roughness = 1.0
+		if Fleet._material_key(normalized) == baseline:
+			solids.append(surface)
+	if solids.size() < 2:
+		return source
+	var mesh := ArrayMesh.new()
+	var positions := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var red_green := PackedVector2Array()
+	var blue_roughness := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for surface in source.get_surface_count():
+		var arrays := source.surface_get_arrays(surface)
+		if surface not in solids:
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			mesh.surface_set_material(mesh.get_surface_count() - 1, source.surface_get_material(surface))
+			continue
+		var material := source.surface_get_material(surface) as StandardMaterial3D
+		var color := material.albedo_color
+		var offset := positions.size()
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		positions.append_array(vertices)
+		normals.append_array(arrays[Mesh.ARRAY_NORMAL])
+		for i in vertices.size():
+			red_green.append(Vector2(color.r, color.g))
+			blue_roughness.append(Vector2(color.b, material.roughness))
+		if arrays[Mesh.ARRAY_INDEX] == null:
+			for i in vertices.size():
+				indices.append(offset + i)
+		else:
+			for i: int in arrays[Mesh.ARRAY_INDEX]:
+				indices.append(offset + i)
+	var joined := []
+	joined.resize(Mesh.ARRAY_MAX)
+	joined[Mesh.ARRAY_VERTEX] = positions
+	joined[Mesh.ARRAY_NORMAL] = normals
+	joined[Mesh.ARRAY_TEX_UV] = red_green
+	joined[Mesh.ARRAY_TEX_UV2] = blue_roughness
+	joined[Mesh.ARRAY_INDEX] = indices
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, joined)
+	var shader := Shader.new()
+	shader.code = SOLID_FINISH_SHADER
+	var finish := ShaderMaterial.new()
+	finish.shader = shader
+	finish.resource_name = "Extra solid finishes"
+	mesh.surface_set_material(mesh.get_surface_count() - 1, finish)
+	return mesh
 
 
 func _bake_mesh(source: ArrayMesh, source_triangles: int, surface_roles: Array,
