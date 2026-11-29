@@ -1,0 +1,92 @@
+name: Native audit - main checkpoint checks
+
+on:
+  push:
+    branches: [audit/main-checkpoint-2026-11-29]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checkpoint:
+    name: Corrected water checkpoint and current field audio
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Install native editor dependencies
+        timeout-minutes: 10
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y libgl1-mesa-dri libxcursor1 libxinerama1 libxrandr2 libxi6 libxkbcommon0 libfontconfig1
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            .tools/Godot_v*_linux.x86_64
+            .tools/Godot_v*_linux.x86_64.sha512
+            .tools/Godot_v*_linux.x86_64.zip
+          key: godot-editor-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/get-godot.sh') }}
+      - name: Bind the checked source and pinned engine
+        run: |
+          godot="$(app/get-godot.sh)"
+          printf 'AUDIT_ENGINE=%s\n' "$godot" >> "$GITHUB_ENV"
+          python3 - "$godot" <<'PY'
+          import hashlib, json, pathlib, subprocess, sys
+          root = pathlib.Path.cwd()
+          out = root / 'tmp/main-checkpoint-audit'
+          out.mkdir(parents=True, exist_ok=False)
+          def git(*args):
+              return subprocess.check_output(['git', *args], text=True).strip()
+          if git('status', '--porcelain=v1', '--untracked-files=all', '--', 'app', 'assets'):
+              raise SystemExit('Runtime checkout must be clean')
+          paths = ('app/tests/test_water_checkpoint.gd', 'app/tests/test_field_site_audio.gd',
+                   'app/tests/test_field_audio_flight.gd', 'app/main.gd', 'app/audio/flight_audio.gd',
+                   'app/audio/field_site_audio.gd', 'app/render/crash/director.gd',
+                   'app/render/lake/water_effects.gd', 'tools/godot/run_checked.py')
+          receipt = dict(commit=git('rev-parse', 'HEAD'), app_tree=git('rev-parse', 'HEAD:app'),
+                         assets_tree=git('rev-parse', 'HEAD:assets'),
+                         engine_sha256=hashlib.sha256(pathlib.Path(sys.argv[1]).read_bytes()).hexdigest(),
+                         engine_version=subprocess.check_output([sys.argv[1], '--version'], text=True).strip(),
+                         files={p: hashlib.sha256((root/p).read_bytes()).hexdigest() for p in paths})
+          if receipt['files']['app/tests/test_water_checkpoint.gd'] != 'eb41f061437a12ac7269b271ae7af6afc3307d14b75a4b3c647d5eb171528bef':
+              raise SystemExit('Water checkpoint test differs from independent review')
+          (out/'source.json').write_text(json.dumps(receipt, indent=2)+'\n')
+          PY
+      - name: Import the native project
+        id: import
+        run: |
+          python3 tools/godot/run_checked.py --timeout 1800 --out-dir tmp/main-checkpoint-audit --label import -- \
+            "$AUDIT_ENGINE" --headless --path app --audio-driver Dummy --import
+      - name: Verify the corrected water checkpoint
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: |
+          python3 tools/godot/run_checked.py --timeout 300 --out-dir tmp/main-checkpoint-audit --label water-checkpoint \
+            --require-text 'LU-27 water checkpoint: 16 checks, 0 failed' -- \
+            "$AUDIT_ENGINE" --headless --path app --audio-driver Dummy --script res://tests/test_water_checkpoint.gd
+      - name: Verify recorded field voice pause
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: |
+          python3 tools/godot/run_checked.py --timeout 120 --out-dir tmp/main-checkpoint-audit --label field-site-audio \
+            --require-text 'Field site audio checks passed' -- \
+            "$AUDIT_ENGINE" --headless --path app --audio-driver Dummy --script res://tests/test_field_site_audio.gd
+      - name: Verify current flight audio ownership and recordings
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: |
+          python3 tools/godot/run_checked.py --timeout 300 --out-dir tmp/main-checkpoint-audit --label field-audio-flight \
+            --require-text 'Flight field ambience and 129 streams verified' -- \
+            "$AUDIT_ENGINE" --headless --path app --audio-driver Dummy --script res://tests/test_field_audio_flight.gd
+      - name: Confirm source stability and checked outcomes
+        if: ${{ !cancelled() && steps.import.outcome == 'success' }}
+        run: |
+          test -z "$(git status --porcelain=v1 --untracked-files=all -- app assets tools/godot/run_checked.py)"
+          python3 tools/godot/summarize.py tmp/main-checkpoint-audit --junit tmp/main-checkpoint-audit/results.xml
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: main-checkpoint-audit-${{ github.sha }}
+          path: tmp/main-checkpoint-audit/
+          if-no-files-found: error
+          retention-days: 14
