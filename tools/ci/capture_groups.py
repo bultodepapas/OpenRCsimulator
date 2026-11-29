@@ -435,12 +435,14 @@ def verify_fpv_cockpit(root: Path) -> None:
             moon_height = case.get("moon_elevation_deg")
             if not numeric(moon_height) or not 0 < moon_height <= 90 or fraction(case, "moon_illuminated") <= 0.9:
                 fail(f"{aircraft}/{phase}: missing moon above the field")
+        pitch_limit = 45 if aircraft == "sebart-avanti-s-a200-p100rx" else 25
+        expected_stops = {(yaw, pitch) for yaw in (-55, 55) for pitch in (-pitch_limit, pitch_limit)}
         stops = case.get("clear_stops")
         if (not isinstance(stops, list) or len(stops) != 4
                 or any(not isinstance(stop, dict) or not numeric(stop.get("yaw"))
                        or not numeric(stop.get("pitch")) or fraction(stop, "changed_fraction") <= 0.015
                        for stop in stops)
-                or {(stop["yaw"], stop["pitch"]) for stop in stops} != {(-55, -25), (-55, 25), (55, -25), (55, 25)}):
+                or {(stop["yaw"], stop["pitch"]) for stop in stops} != expected_stops):
             fail(f"{aircraft}/{phase}: incomplete cockpit gimbal travel")
         frames = ["fpv-cockpit", "fpv-cockpit-controls"] if auxiliary else ["fpv-cockpit"]
         for batch in frames:

@@ -214,7 +214,7 @@ def cockpit_cases():
                  exterior_post_travel_tick=245, exterior_control_aircraft_fraction=0.5, exterior_change_fraction=0.0,
                  exterior_repeat_change_fraction=0.0, exterior_post_travel_change_fraction=0.0, exterior_world_change_fraction=0.02,
                  clear_stops=[dict(yaw=yaw, pitch=pitch, changed_fraction=0.22)
-                              for yaw in (-55, 55) for pitch in (-25, 25)])
+                              for yaw in (-55, 55) for pitch in ((-45, 45) if aircraft == "sebart-avanti-s-a200-p100rx" else (-25, 25))])
             for aircraft in receipts.COCKPIT_AIRCRAFT for phase in ("day", "night")]
 
 

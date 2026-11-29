@@ -11,7 +11,7 @@ const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const EXPECTED := {
 	"gp-extra-300s-60": {windows = ["canopy"], opaque = "instrument_panel", face = "pilot_eyewear", fittings = "instrument_dials"},
 	"p51d-mustang-120": {windows = ["windscreen", "canopy"], opaque = "cockpit_tub", face = "pilot_goggles", fittings = "cockpit_fittings"},
-	"f4u-corsair-250": {windows = ["windshield_glass", "canopy_glass"], opaque = "canopy_frame"},
+	"f4u-corsair-250": {windows = ["windshield_glass", "canopy_glass"], opaque = "canopy_frame", fittings = "FPVCorsairInstruments"},
 	"sebart-avanti-s-a200-p100rx": {windows = ["canopy_glass"], opaque = "cockpit"},
 	"turbo-lumber-evolution": {windows = ["canopy_glass"], opaque = "fuselage_core", fittings = "FPVCabinLiner"},
 }
@@ -201,6 +201,14 @@ func _case(airplane: Dictionary, label: String, camera: Camera3D) -> void:
 	if airplane.visual_family == "sebart-avanti-s-a200-p100rx":
 		# Rays toward the panel at both lower look stops used to intersect the tan headrest at 36 mm.
 		var eye: Vector3 = mount.mount.origin
+		# At the lower stop the 16:9 image includes the middle of the imported front panel.
+		var panel_face := Vector3(0.0, 0.130, -0.3416)
+		var sightline := panel_face - eye
+		var down_deg := rad_to_deg(atan2(-sightline.y, -sightline.z))
+		var half_vertical := rad_to_deg(atan(tan(deg_to_rad(mount.hfov_deg * 0.5)) * 9.0 / 16.0))
+		_check(absf(down_deg - mount.look_limits_deg.y) < half_vertical and
+			_open_segment(model, camera, eye, panel_face - sightline.normalized() * 0.001),
+			label + " sees its original instrument panel beneath the glare shield")
 		for side: float in [-1.0, 1.0]:
 			var ray := Vector3(side * 0.48, -0.74, -0.47).normalized()
 			_check(_open_segment(model, camera, eye, eye + ray * 0.06), label + " looks past front headrest")
