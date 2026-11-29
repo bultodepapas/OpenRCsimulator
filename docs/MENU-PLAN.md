@@ -54,7 +54,7 @@ Airplane R, mapped controller, Pause and accident-report restarts share the shel
 
 The build-info plugin writes `build_info.json` into exports without changing the source tree. The full identity uses Git description/commit/dirty state; platform version fields use numeric `config/version`. The plugin itself is excluded from packs. [Build/export contract](TOOLS.md#release-sequence).
 
-The update notice (UI-16) reads that identity. On the interactive route of an exported build, `app_state/update_checker.gd` asks GitHub's list-releases endpoint at most once a day (cache `user://update_check.cfg`, ETag reused), `app_state/update_check.gd` orders the tags by SemVer and never offers a prerelease to a release build, and Home shows `ui/update_notice.gd` at its top right without moving the column or the focus. Download opens the release page in the browser; updating stays manual. Development runs check only when `OPENRC_UPDATE_URL` names a source; `[updates] check=false` in the settings turns the check off. [UI-16 evidence](research/menu-investigations/UI-16/README.md). DT-UPD-04a extends this with stable/preview channels, exact per-platform package sizes, Later/Skip and Settings rows; the [update system plan](plans/github-updates.md) owns that work.
+The shell presents the update card without changing layout or focus and routes Download to the release page in the browser. [Current discovery and notice policy](plans/github-updates.md#current-discovery-and-notice) owns DT-UPD-04a channel selection, caching, manual checks and Later/Skip behavior. [UI-16](research/menu-investigations/UI-16/README.md) retains the original exported Linux/Xvfb discovery and 1080p capture evidence; its browser handoff used a test seam, and it predates the revised notice UI.
 
 ## Delivery evidence
 
@@ -72,7 +72,7 @@ The update notice (UI-16) reads that identity. On the interactive route of an ex
 | UI-06d | Current interactive defaults, existing options enabled without physics tuning | [Default profile evidence](research/menu-investigations/UI-06d/README.md) |
 | UI-20/21 | Shell audit and shared-screen refactor with unchanged visual/flight results | [Audit](research/menu-investigations/UI-20/README.md), [implementation](research/menu-investigations/UI-21/README.md) |
 | UI-06d-R1 | Home's column stays inside its 440 px panel (wrapped/clipped button texts) and scrolls instead of pushing the legend off a 720p window; the first-run Home fits 720p in EN/ES | [Layout test](../app/tests/test_ui_home_layout.gd), [evidence](research/menu-investigations/UI-06d-R1/README.md) |
-| UI-16, UI-16-R1 | Update notice: once-a-day GitHub release check in exported builds, top-right card with Download/Hide, `[updates] check` opt-out; manual download; R1 repairs from the independent review (unthreaded request, per-build cache) | [Rules and checker](../app/tests/test_update_check.gd), [card and route](../app/tests/test_ui_update_notice.gd), [evidence](research/menu-investigations/UI-16/README.md) |
+| UI-16, UI-16-R1 | Original notice and browser handoff; R1 established unthreaded requests and per-build caching. Current notice policy is owned by DT-UPD-04a above. | [Rules and checker](../app/tests/test_update_check.gd), [card and route](../app/tests/test_ui_update_notice.gd), [evidence](research/menu-investigations/UI-16/README.md) |
 
 Original research and executed engine probes: [menu investigations](research/menu-investigations/README.md). They are dated evidence; current code supersedes their older catalog, pause and layout descriptions.
 

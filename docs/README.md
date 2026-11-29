@@ -21,6 +21,7 @@ Use this index to find instructions, implementation contracts and evidence. For 
 
 | Subject | Guide |
 | --- | --- |
+| Upgrade Godot or assess an engine-dependent feature | [Engine pin, adoption evidence and remaining qualification](plans/godot-4.8-upgrade.md) |
 | Fixed clock, numerical state, model boundaries and native backend selection | [Architecture](STACK.md) · [Native backend coverage and verification](../research/native-kernel/README.md) |
 | Companion admission, lifecycle and tick ownership | [Companion architecture](COMPANION-ARCHITECTURE.md) |
 | Aircraft laws, inputs, units and model identity | [Aircraft contract](AIRCRAFT_CONTRACT.md) · [Numerical change checks](tools/physics.md#numerical-change-checks) |
@@ -38,6 +39,8 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Qualify a graphics change on hardware | [Display targets](../AGENTS.md#display-resolution-priorities) · [Intel integrated GPU investigation](plans/low-end-gpu-performance.md) · [Apple Silicon qualification](plans/apple-silicon-performance.md) |
 | Run a shared-host test | [Test queue](../tools/testqueue/README.md) · [PRIMIS Linux GPU](tools/primis-testlab.md) · [Apple M1](tools/macos-m1.md) |
 | Package and qualify a release | [Release commands](TOOLS.md#release-sequence) · [Desktop qualification](DESKTOP-DELIVERY-PLAN.md) · [Linux packaging](plans/linux-support-distribution.md) |
+| Change CI selection or release promotion | [Current CI contract and remaining efficiency work](plans/release-ci-efficiency.md) |
+| Change update notices or investigate automatic installation | [Current discovery, proposed updater and recovery gates](plans/github-updates.md) |
 
 ## Graphics and landscapes
 
