@@ -387,6 +387,9 @@ var startup_cancel_requested := Callable()
 ## UI-34c: owned privately until world construction and final setup validation finish.
 var _preparing_session: Node
 var startup_preparation_metrics: Dictionary = {}
+## Opt-in debug stamps on the main thread. Fixed keys, in execution order.
+var trace_sound_preparation := false
+var sound_preparation_stamps: Dictionary[StringName, int] = {}
 var startup_complete := false
 signal startup_finished
 signal frame_time_report_written(exit_code: int)
@@ -639,6 +642,11 @@ func _startup_stage(label: String) -> bool:
 
 func _startup_cancel_requested() -> bool:
 	return not is_inside_tree() or (startup_cancel_requested.is_valid() and bool(startup_cancel_requested.call()))
+
+
+func _mark_sound_preparation(boundary: StringName) -> void:
+	if trace_sound_preparation:
+		sound_preparation_stamps[boundary] = Time.get_ticks_usec()
 
 
 ## Freeze the same foreground setup as the historical path; selected weather/fuel still apply later.
@@ -1351,6 +1359,7 @@ func _prepare_flight() -> void:
 		return
 	if not await _startup_stage("Preparing sound"):
 		return
+	_mark_sound_preparation(&"flight_audio")
 	if not _scripted and not args.has("capture") and str(args.get("soundscape", "on")) == "on":
 		_soundscape_audio = FlightAudio.new()
 		_soundscape_audio.name = "FlightAudio"
@@ -1361,6 +1370,7 @@ func _prepare_flight() -> void:
 			_engine_audio = _soundscape_audio.soundscape.voices[0] # retain legacy combustion/turbine inspection interface
 	elif str(args.get("soundscape", "on")) == "off":
 		FlightAudio.silence_legacy_ambience(self)
+	_mark_sound_preparation(&"lake_ambience")
 	_lake_ambience = LakeWorld.ambience_player(_field_node)
 	if _lake_ambience != null:
 		if _soundscape_audio != null:
@@ -1369,11 +1379,13 @@ func _prepare_flight() -> void:
 			if soundscape_buses is Array and soundscape_buses.size() >= 3:
 				LakeWorld.set_ambience_bus(_field_node, StringName(soundscape_buses[2]))
 		_lake_ambience.stream_paused = not session.holds.is_empty()
+	_mark_sound_preparation(&"scenery_damage")
 	if not _scripted and _field_node != null and _capture_scene_id() == "field":
 		_scenery_damage_director = SceneryDamageDirector.new()
 		_scenery_damage_director.name = "SceneryDamageDirector"
 		add_child(_scenery_damage_director)
 		_scenery_damage_director.configure(self)
+	_mark_sound_preparation(&"crash_director")
 	if crash_effects_enabled and not _scripted and not args.has("capture") and str(args.get("crash-effects", "on")) != "off":
 		_crash_director = CrashDirector.new()
 		_crash_director.name = "CrashDirector"
@@ -1403,7 +1415,9 @@ func _prepare_flight() -> void:
 			push_error("Main: crash presentation context was refused; crash effects are unavailable.")
 			_crash_director.queue_free()
 			_crash_director = null
+	_mark_sound_preparation(&"lens_effects")
 	_start_lens_effects(args)
+	_mark_sound_preparation(&"accident_ledger")
 	if accident_reports_enabled and not _scripted and not args.has("capture") and not args.has("trace") \
 		and str(args.get("accident-report", "on")) != "off":
 		_accident_incident = AccidentIncident.new()
@@ -1412,6 +1426,7 @@ func _prepare_flight() -> void:
 		_accident_incident.async_archive = true # CR-22e: encode/validate/write off the frame.
 		_accident_incident.async_valuation = true # CR-22e: value revisions off the frame.
 		_begin_accident_ledger()
+		_mark_sound_preparation(&"accident_report")
 		_accident_report = AccidentReport.new()
 		_accident_report.name = "AccidentReport"
 		add_child(_accident_report)
@@ -1421,6 +1436,7 @@ func _prepare_flight() -> void:
 		_accident_report.costing_mode_requested.connect(_on_accident_costing_mode_requested)
 		_accident_report.purchase_package_requested.connect(_on_accident_purchase_package_requested)
 		session.contact_events_changed.connect(_on_accident_contacts)
+		_mark_sound_preparation(&"accident_archive")
 		var archived: Dictionary = _accident_incident.load_archive()
 		if not archived.is_empty():
 			_accident_report.show_archived(archived)
@@ -1428,6 +1444,7 @@ func _prepare_flight() -> void:
 			_note = tr("The saved accident report could not be opened. A new flight can still begin.")
 			_accident_report.show_archive_unavailable()
 		session.crash_auto_restart = false
+	_mark_sound_preparation(&"sound_operations_end")
 	if companion_config.enabled and not await _startup_stage("Preparing companions"):
 		return
 	var companion_launch: Dictionary = _start_companions()

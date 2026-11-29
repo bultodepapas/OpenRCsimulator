@@ -27,7 +27,7 @@ const HOME_STAGES := ["Preparing world", "Building landscape", "Preparing sky", 
 	"Finalizing world", "Preparing aircraft"]
 const HOME_TITLE_TEXT := "Preparing home…"
 const SEE_THROUGH_OPACITY := 0.8
-## The brand atmosphere's one-time ignition has passed by this clock; dust and motes keep drifting.
+## The brand atmosphere's one-time ignition has passed. The bar is the loading surface's activity cue.
 const ATMOSPHERE_CLOCK := 6.0
 
 var surface: Control
@@ -53,7 +53,6 @@ var _stage_index := -1
 var _stages: Array = STAGES
 var _title_source := TITLE_TEXT
 var _atmosphere: ShaderMaterial
-var _clock := ATMOSPHERE_CLOCK
 
 
 ## ScreenStack calls open() after adding its wrapper. Skip the standard entrance tween so the opaque
@@ -84,7 +83,7 @@ func _init(existing_theme: Theme = null) -> void:
 	# UI-28-R5: the opaque brand atmosphere (the same shader as the startup intro) instead of a flat fill.
 	_atmosphere = ShaderMaterial.new()
 	_atmosphere.shader = ATMOSPHERE
-	_atmosphere.set_shader_parameter("clock", _clock)
+	_atmosphere.set_shader_parameter("clock", ATMOSPHERE_CLOCK)
 	_atmosphere.set_shader_parameter("live", 0.0 if UiTheme.reduced_motion else 1.0)
 	backdrop.material = _atmosphere
 	screen.add_child(backdrop)
@@ -165,13 +164,6 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_resize_panel()
-
-
-func _process(delta: float) -> void:
-	if UiTheme.reduced_motion or not surface.is_visible_in_tree():
-		return
-	_clock += minf(delta, 0.1)
-	_atmosphere.set_shader_parameter("clock", _clock)
 
 
 func _focus_cancel() -> void:
