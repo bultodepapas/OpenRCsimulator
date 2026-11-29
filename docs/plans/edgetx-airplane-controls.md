@@ -1,144 +1,101 @@
 # EdgeTX airplane controls plan
 
-Status: phase 1 software implemented 2026-11-17 ([implementation evidence](../research/radio-input/D6-ETX-01/README.md); captures, F1 in the quad scene, the banner and hardware gates open); phases 2 and 3 implemented the same day after the owner's decisions. Goal: when an EdgeTX/OpenTX radio is plugged in over USB, one short guided setup leaves **every stick and switch working for airplanes**: sticks, retractable gear, flaps with real detents, smoke, restart and dual rates — applied natively by the radio, or simulated by OpenRC from each aircraft's manual. An in-flight help panel names the radio's own switches ("CH5 · SD → Landing gear") and says who applies rates and the flap mix. [Audit, EdgeTX sources and evidence](../research/radio-input/D6-ETX-00/README.md); no radio was connected for this audit.
-
-Phase 1 extends existing contracts only. Phases 2 and 3 change two of them by owner decision (see [Decisions](#decisions)). Related homes: [controller support](controller-support.md) (sampling, arming, hardware gates), [controls setup UX](controls-setup-ux.md) (workspace, capture overlay, Setup assistant), [JETI support](jeti-support.md) (maintained-switch groups), [drone racing §17.1](drone-racing.md#171-dr-14d-preconfigured-controls) (quad arm/mode), [flight overlays](flight-overlays.md) (control guide, HUD-11-R2).
+OpenRC pairs measured stick calibration with a switch check for EdgeTX/OpenTX airplane profiles. It supports aircraft flap detents, one profile for airplane and quad, and a choice of rate owner. The November 17 software checks used synthetic devices. Physical USB mappings, exported builds and pilot acceptance remain open. [Player setup](../FIRST-LAUNCH.md#radio-setup) · [Implementation evidence](../research/radio-input/D6-ETX-01/README.md) · [Roadmap priorities](../../ROADMAP.md)
 
 ## Ownership and step IDs
 
-| Prefix | Owner | Paths |
-| --- | --- | --- |
-| D6-ETX-* | Input (physics track, D6) | `app/input/`, `app/tests/test_edgetx_*` and the existing AUX/profile tests named per step |
-| D6-ETX-08 | Physics/session, owner-approved | `app/sim/flight_session.gd` (rate selection only) |
-| UI-15-ETX-* | UI | `app/ui/controls/`, `app/ui/controller_setup.gd`, `app/ui/help_screen.gd`, `app/i18n/` |
-| HUD-ETX-* | Flight overlays | `app/render/overlays/controls_guide.gd`, overlay snapshot, `app/ui/controls_reference.gd` |
-| F1-ETX-*, F4-ETX-* | Controller hardware gates | Evidence under `docs/research/radio-input/` |
-
-`app/main.gd` and `app/vehicles/multirotor/` are shared: coordinate with their owners. One writer per path.
+Input owns D6-ETX in `app/input/` and the controller tests. Physics/session owns D6-ETX-08 rate selection in `app/sim/flight_session.gd`. UI owns UI-15-ETX in Controls, Help and translations. HUD owns HUD-ETX in the guide, snapshot and keyboard reference. Coordinate shared changes in `app/main.gd` and the quad activity with their owners. F1-ETX and F4-ETX retain device evidence under `docs/research/radio-input/`. [Track registry](../TRACKS.md) · [Controls workspace](controls-setup-ux.md) · [Flight overlays](flight-overlays.md)
 
 ## Target experience
 
-1. Plug in the radio (model set to **USB Joystick (Classic)**, RF off). OpenRC recognizes it and shows a non-blocking offer: *"EdgeTX radio detected — set up airplane controls (about 1 minute)"*. Nothing changes until the pilot accepts and saves; a saved profile always wins.
-2. The Setup assistant shows the layout card below, calibrates the sticks (existing wizard, with every radio rate switch at 100 %) and runs a **switch check**: "Flip SD (landing gear) to DOWN… now UP". Each function binds to whatever control actually moved; any function can be skipped.
-3. Save. In flight the control guide (open by default in the Pilot overlay preset; **F1** toggles it) lists each function by channel and switch with live state ("Gear: Up", "Flaps: take-off 33 %", "Dual rates: on your radio") and says when a switch must be cycled to take control.
+1. Set the radio model to **USB Joystick (Classic)**, turn RF off and program the mixer channels. In Controls, an uncalibrated radio gets the generic one-time setup hint. The pilot opens **Set up this device**. A matching saved profile takes precedence over a new draft.
+2. Calibrate at 100% radio rates. Confirm stick order, direction, endpoints and the final full-to-low throttle sweep. On **Switches**, assign or skip the functions the airplane supports. The draft preview cannot fly or arm the aircraft. Save activates a validated mapping. Cancel restores the previous draft.
+3. In a fixed-wing flight launched from Home, the default **Pilot** overlay includes the control guide. **F1** toggles it (Fn+F1 on keyboards configured for media keys). **Pause → Session options → Flight overlays** also opens its settings.
 
 ## OpenRC EdgeTX layout v1
 
-Channels are a recommendation for the radio's mixer: OpenRC binds by observed movement, so another layout also works. Switch letters follow the EdgeTX Plane wizard where it has a default. The transport column is **expected** until F1-ETX-01 records hardware.
+The layout recommends mixer channels and switch letters. The firmware revision inspected for D6-ETX-00 sends the radio model's channel outputs over Classic USB. CH1–CH8 are eight 11-bit axes (0–2047). CH9–CH32 are 24 buttons, pressed above zero. A three-position switch on one Classic button channel therefore exposes two states. The expected raw Classic indices below use Godot's zero-based numbering. [Firmware, Plane wizard and mapping sources, D6-ETX-00](../research/radio-input/D6-ETX-00/README.md#1-edgetx-facts-primary-sources)
 
-| CH | Airplane | FPV quad (phase 2, same profile) | Suggested source | Expected Classic transport | Why |
-| --- | --- | --- | --- | --- | --- |
-| 1–4 | Aileron, elevator, throttle, rudder (AETR) | Roll, pitch, throttle, yaw | Sticks | Axes | Calibration establishes order and direction |
-| 5 | **Landing gear** (OFF = down) | Arm (high end only) | SD (wizard gear) | Axis | Kept off CH7/CH8 |
-| 6 | **Flaps**: up / take-off / landing | Flight mode | SA (wizard flaps), 3-position if available | Axis | Kept off CH7/CH8 |
-| 7 | Dual-rate switch, **phase 3 and only when OpenRC applies rates** | — | SC (wizard D/R) | Axis | Optional |
-| 8 | Free | Free | — | Axis | CH7/CH8 order may differ on Windows; absent on Linux Classic |
-| 9 | Restart (momentary) | Restart on the pad | SH | Button 1 | Same as DR-14d |
-| 10 | **Smoke** (2-position) | — | SE or SB | Button 2 (pressed when channel > 0) | Buttons avoid the CH7/CH8 problems |
-| — | Throttle cut | Throttle cut | SF, radio Special Function "Override CH3 −100" (wizard default) | — | Stays on the radio; OpenRC sees idle |
+| Channel | Airplane | FPV quad | Suggested source / raw Classic control |
+| --- | --- | --- | --- |
+| CH1–4 | Aileron, elevator, throttle, rudder (AETR) | Roll, pitch, throttle, yaw | Sticks / axes 0–3 before calibration |
+| CH5 | Gear, OFF = down | Arm at the high end | SD / axis 4 |
+| CH6 | Flaps, OFF = up | Flight mode | SA / axis 5, preferably three positions |
+| CH7 | Optional simulator rate selection | — | SC / axis 6 |
+| CH8 | Free | Free | Axis 7 |
+| CH9 | Restart | Restart on pad | SH, momentary / button 0 |
+| CH10 | Smoke, OFF = off | — | SE (or SB) / button 1 |
+| On the radio | Throttle cut | Throttle cut | SF, Special Function overriding the motor channel to −100 (CH3 for AETR) |
 
-Until phase 3, dual rates and expo stay in the radio's Inputs (wizard style: SC, 100/75/50 %, expo 30). Expected Linux Classic behaviour (inference, [E5](../research/radio-input/D6-ETX-00/README.md#1-edgetx-facts-primary-sources)): six axes as a gamepad, no CH7/CH8. OpenRC-owned rates there would need Advanced mode (interface Joystick; a 3-position switch as three "Normal" buttons) or radio-owned rates.
+Gear and flaps use CH5/CH6 because the Plane wizard's CH7/CH8 can be unreliable through a host mapping. Windows DirectInput may reverse the two sliders. Linux Classic may expose six mapped gamepad axes, including two triggers, and omit CH7/CH8. Where supported, Advanced with the **Joystick** interface and three **Normal** position buttons is a candidate for simulator rates. Radio-owned rates need no extra channel. F1-ETX-01 must establish what each radio, firmware, mode and OS actually exposes.
 
 ## Design
 
 ### Recognition (D6-ETX-01)
 
-Classify a device as `radio` from the USB pair `1209:4F54` when SDL does not report it as a known gamepad. The broad family-name list in `edgetx_radio.gd` (it includes "pocket", "boxer", "zorro") only selects the offer and draft for devices that are not `known`; it never reclassifies a device. A known gamepad with the EdgeTX pair (expected on Linux Classic) is reclassified only after F1-ETX-01 evidence and an owner decision, as [the controls contract](controls-setup-ux.md#contracts-the-redesign-must-keep) requires. Existing name-token promotion (`RcInput.RADIO_NAMES`) is unchanged.
+The full USB pair `1209:4F54` accepts integer, decimal-string and hexadecimal-string IDs. This classifier excludes SDL-known gamepads and devices claiming JETI identity. A separate legacy `RcInput.RADIO_NAMES` check can already recognize a radio by name. The broader EdgeTX family matcher (including “Pocket” and “Boxer”) chooses the preset for a device classified as a radio. Changing classification from the USB pair alone for known gamepads requires F1-ETX-01 and an owner decision. [USB matcher and layout](../../app/input/edgetx_radio.gd) · [Device enumeration](../../app/input/controller_service.gd)
 
 ### Airplane preset and switch check (D6-ETX-02…04, UI-15-ETX-01)
 
-Preset `edgetx_airplane` ("EdgeTX airplane", revision 1) is an **intent table** — function, suggested channel and switch, safe OFF position — plus AETR on axes 0–3 as every radio preset. Its AUX bindings are created only by the switch check; skipping a function leaves it unbound. After F1-ETX-01 confirms an OS's mapping, the preset may carry that OS's defaults, as DR-14d does for the quad.
+**D6-ETX-02 / UI-15-ETX-01.** The revision-1 `edgetx_airplane` starter has AETR on axes 0–3 and restart on button 0. Its AUX list starts empty. The assistant offers gear, flaps, smoke, simulator rates when selected, restart and Pause according to capability. For an unbound AUX, confirm OFF, then move one axis to ON and back to OFF, or press the desired level button. Axis capture rejects ambiguous motion and measures reversed or reduced endpoints. Swap/Replace validates the draft. Advanced one-button-per-position switches use the existing [maintained-group editor and arming rules](jeti-support.md#implemented-contract). [Preset defaults](../../app/input/controller_profile.gd) · [Diagnostics](../../app/input/controller_diagnostics.gd) · [Switch-check tests](../../app/tests/test_edgetx_switch_check.gd)
 
-For each function the switch check asks for the OFF position, then each other position, and binds the control that moved: an axis (largest delta; endpoints and 2 or 3 resting positions learned), a button (level), or a maintained-switch group (Advanced "Normal" buttons). It reuses `ActionAxisCapture`, the capture overlay and the existing rejection rules. OFF is learned, not assumed: gear OFF = down, flaps OFF = up, smoke OFF = off.
+**D6-ETX-03.** Optional AUX `channel` (integer 1–32) and `label` (nonblank, at most 24 characters) affect presentation only. The assistant adds the suggested channel and letter when the captured index matches the layout's raw Classic position. Off-layout controls still bind. The letter in “CH5 · SD” comes from the suggested layout. Godot supplies the observed index. Restart still displays its numeric binding.
 
-The starting draft follows the activity that opened Controls: airplane → `edgetx_airplane`, quad → `edgetx_fpv` (unchanged for FPV pilots).
-
-Binding changes, each with known-answer tests and bit-identical amounts when the new fields are absent (`test_jeti_runtime.gd:163` and `test_controller_aux_runtime.gd:54` assert 0.5 for a centred flap axis):
-
-- **Presentation metadata (D6-ETX-03):** optional `channel` (1–32) and `label` (≤ 24 characters) on axis and button AUX bindings and on the restart action. `SmokeAux.valid_binding` validates `label` only for switch groups today; extend validation, never values.
-- **Positions and flap detents (D6-ETX-04):** axis bindings gain optional learned `positions` (resting values of a 2- or 3-position switch), and `aux.flaps` an optional `detents: "aircraft"`. With both, positions map to the aircraft's detents: up / take-off fraction / full (P-51 1/3, Vantage 0.4), or up / full. The airplane activity supplies the detents when an aircraft loads (`main.gd` already computes them). This is new semantics in `SmokeAux` and `RcInput.auxiliary_amount`, outside the solver identity; flight logs already record the requested flap fraction.
-
-Preset touchpoints: `ControllerProfile.defaults()` allowlist and name (`controller_profile.gd:38, 62-66`); diagnostics preset enum (`controller_diagnostics.gd:96`); Controls preset picker, help text and apply path (`controller_setup.gd:2645-2652, 2683`, modelled on `_apply_edgetx_fpv_preset`) and its key-copy lists (`controller_setup.gd:2715, 2754, 2793`).
-
-### Rates in phase 1
-
-The radio applies rates and expo, as today. The guide says "Dual rates and expo: on your radio"; the card shows the wizard-style setup and the calibration note.
+**D6-ETX-04.** A learned flap binding gets `detents: "aircraft"`. Equal bands select up, take-off and full (P-51D 0 / ⅓ / 1, Vantage 0 / 0.4 / 1). Two aircraft detents select up/full. Without the field or with fewer than two detents, a centred linear axis still requests 0.5. The activity supplies the aircraft's detents. Capture stores endpoints, with no table of learned middle positions. [Detent and metadata tests](../../app/tests/test_edgetx_airplane.gd) · [Linear AUX](../../app/tests/test_controller_aux_runtime.gd) · [JETI groups](../../app/tests/test_jeti_runtime.gd)
 
 ### In-flight help (HUD-ETX-01…04)
 
-- **Control guide, radio rows:** "Landing gear · CH5 · SD — Up", "Flaps · CH6 · SA — take-off 33 %", "Smoke · CH10 · SE — off", "Dual rates — on your radio", "Flap → elevator mix — OpenRC/radio" (existing owner field), "Throttle cut — on your radio", "Restart · CH9 · SH". Without metadata: "Axis N" / "Button N", as today.
-- **Sync cue:** while a bound AUX has no fresh OFF evidence (`auxiliary_request_valid() == false`), its row says "Flip SD to DOWN to take control", and the warnings bar shows it once.
-- **F1** toggles the guide in the airplane flight (`main.gd`) and the quad scene (`multirotor_scene.gd` has its own key handler); a bindable `controls_help` action and the existing Esc → Flight overlays path remain (macOS laptops send F1 only with Fn). Helicopter, airship and ground scenes are out of scope here. `controls_reference.gd` gains the row, which `test_controls_reference` enforces.
-- **Flight-start banner,** once per profile revision: "EdgeTX · gear SD · flaps SA · smoke SE · F1 help", auto-hiding after 8 s outside the 1080p instrument areas.
-- **Help screen:** replace the contradictory "select Advanced Joystick" text (audit A10) with the Classic checklist and the card.
+The guide shows gear state, requested flap percentage and actual angle, smoke, throttle cut and the flap-mix owner. For rates it identifies the transmitter as owner or shows the active simulator profile. Unnamed controls show their axis/button indices. A bound switch waiting for fresh OFF gets a cue in its row, including an active simulator rate switch. The quad currently opens its own help with **H** or its menu. [Airplane guide](../../app/render/overlays/controls_guide.gd) · [Quad key handler](../../app/vehicles/multirotor/multirotor_scene.gd)
 
-### Phase 2: one profile for airplane and quad (D6-ETX-05, D6-ETX-06)
+<a id="phase-2-one-profile-for-airplane-and-quad-d6-etx-05-d6-etx-06"></a>
 
-Owner decision 2026-11-17 ([DECISIONS D6-ETX](../DECISIONS.md)). CH5/CH6 mean gear/flaps on the airplane and arm/mode on the quad, as each EdgeTX model gives a channel its own meaning. Rule (`ControllerActions.aux_channels_share_vehicle`): an AUX control may carry one quad channel (`arm`, `flight_mode`) and one airplane channel (`gear`, `flaps`, `smoke`, `rates`); two channels of one vehicle, AETR overlaps and action/AUX conflicts stay errors. The shared validator drives the Controls conflict codes and capture, so they agree.
+### One profile for airplane and quad
 
-The switch check derives the quad's binding from a learned gear/flaps **axis** only when that quad channel is unbound, with the quad's own DR-14d endpoints (arm only at the high end; flight mode low Angle / middle and high Acro); values are never copied between vehicles, and an existing arm or mode binding is never moved. Either EdgeTX preset, flown as an airplane, gets the airplane switch check, so a saved `edgetx_fpv` profile adds the airplane switches through the same assistant (UI-15-ETX-03). This narrows the [per-vehicle-profile exclusion](controls-setup-ux.md#explicitly-out-of-scope) without adding a profile vehicle field.
+**D6-ETX-05, D6-ETX-06, UI-15-ETX-03.** Each activity gives a switch its own meaning. The validator allows one airplane AUX (gear, flaps, smoke or rates) and one quad AUX (arm or flight mode) to share a source. It rejects same-vehicle overlaps, primary-axis collisions and conflicting flight actions, including two ways to command the same equipment. Controls proposes `edgetx_airplane` for a newly recognized radio in an airplane and `edgetx_fpv` in the quad. A saved FPV profile gets the airplane switch check when flown as an airplane.
 
-### Phase 3: dual rates simulated by OpenRC or native on the radio (D6-ETX-07, D6-ETX-08)
+A learned gear/flaps **axis** can supply an unbound quad arm/mode axis. A previously derived binding follows a relearned axis when its old axis and quad endpoints match. Other quad assignments stay in place. The quad uses its own endpoints. Only high can arm, after OFF then ON at low throttle. Low mode selects Angle, middle/high Acro. [Conflict validator](../../app/input/controller_actions.gd) · [Quad preset and restart](drone-racing.md#171-dr-14d-preconfigured-controls) · [Arm/mode regressions](../../app/tests/test_multirotor_arm_mode_aux.gd)
 
-Owner decision 2026-11-17: dual rates are either **simulated by OpenRC** or **off in OpenRC and done natively by EdgeTX**. Profile field `rates_owner`, modelled on `flap_elevator_mix_owner`, chosen in Controls → Auxiliary channels → *Dual rates and expo*:
+<a id="rates-in-phase-1"></a>
+<a id="phase-3-dual-rates-simulated-by-openrc-or-native-on-the-radio-d6-etx-07-d6-etx-08"></a>
 
-- `transmitter` (default for every radio, new or saved): OpenRC passes the sticks through; EdgeTX Inputs do D/R and expo natively (the Plane wizard writes SC 100/75/50 %, expo 30). The rate switch is not read. Research supports this default: EdgeTX pilots usually already have D/R and expo, and silent double expo is the worst failure and hard to detect ([evidence](../research/radio-input/D6-ETX-01/README.md#dual-rates-research)).
-- `simulator` (opt-in): the radio sends linear sticks (Inputs weight 100 %, expo 0, no D/R or flight-mode lines, Outputs ±100 %); OpenRC applies the flown aircraft's manual rates and expo (`controls.rates`), so one radio model fits every aircraft. A `rates` AUX switch, suggested CH7 = SC, selects by position: low normal, middle sport, high full (raw sticks). A bound switch owns the choice: the Dual rates action and N are refused with a note. Without a switch the action toggles as for joysticks. Joystick and gamepad profiles keep today's simulator rates.
+### Rates and flap compensation
 
-The session reads the switch at the radio input boundary beside flaps and gear, only while not paused and only with fresh OFF evidence; each change emits `rate_profile_changed`, which the flight log records with the post-rate inputs. The change to `flight_session.gd` changes the solver identity; the Windows/Linux native kernel receipts were already stale before it (10 mirrored sources changed by other tracks), so native requalification remains a separate NK task.
+**D6-ETX-07, D6-ETX-08.** In **Controls → Extra channels → Dual rates and expo**, `rates_owner` determines who shapes the sticks. Radios, including saved profiles without the field, default to `transmitter`. Joysticks and gamepads default to `simulator`. A radio or joystick may explicitly select an owner. Unknown owners are invalid.
 
-Applying rates in `app/input/` instead was rejected: it duplicates `shape_sticks`, hides the active profile from flight logs and splits the HUD label from the session.
+| Radio rate owner | Transmitter setup | Fixed-wing result |
+| --- | --- | --- |
+| Transmitter | Use the radio's Inputs. The Plane wizard uses SC with 100/75/50% weights and 30% expo on aileron/elevator. | OpenRC adds no aircraft rate/expo shaping and ignores the rate switch. This avoids silently applying an existing radio curve twice. |
+| Simulator | Send linear sticks with Inputs at 100%, expo 0, no D/R or flight-mode lines and Outputs ±100%. Optionally mix SC to CH7 at 100%. | For aircraft with `controls.rates`, low/middle/high select normal/sport/full. A two-position switch selects normal/full. Full bypasses aircraft rate shaping. A bound switch owns selection, so the **Dual rates** action and **N** are refused. Without the switch, they toggle normal and the selected high profile. |
+
+The session reads a valid rate request while unpaused and emits `rate_profile_changed` once per change. Keeping shaping in the session reuses `shape_sticks` and gives the guide and recorder the same active profile. [Rate research](../research/radio-input/D6-ETX-01/README.md#dual-rates-research) · [Ownership and session tests](../../app/tests/test_edgetx_rates.gd)
+
+Flap-to-elevator compensation has an independent owner. `flap_elevator_mix_owner` defaults to `simulator` so existing flights follow actual flap travel. Select `transmitter` for a radio/joystick whose elevator channel already includes the mix. OpenRC then skips its own compensation and retains trim, failures and servo travel. Flap-equipped recordings retain the owner per accepted interval. [AV-17-R5 evidence](../research/avanti-realism/AV-17-R5/README.md)
 
 ## Decisions
 
-1. Phase 2 and phase 3 decided by the owner on 2026-11-17 (above; [DECISIONS D6-ETX](../DECISIONS.md)). F1 is the in-flight help key.
-2. Open: whether a shipped EdgeTX model template or own Lua setup tool is worth researching (UI-15-ETX-04).
+On November 17, 2026 the owner approved vehicle-scoped sharing and the two rate owners. F1 is the airplane guide key. A shipped model template or original Lua setup tool still needs research and owner approval under UI-15-ETX-04. [Flight-control decision record](../decisions/flight-sessions.md#distinguish-device-ownership-input-shaping-and-aircraft-mechanics)
 
 ## Steps
 
-| ID | Priority | Work | Acceptance evidence |
-| --- | --- | --- | --- |
-| D6-ETX-00 | done | Audit and sources. | [Evidence](../research/radio-input/D6-ETX-00/README.md) |
-| F1-ETX-01 | P0 | Capture one physical EdgeTX radio with `--input-report` ([format](../research/radio-input/F1/README.md)) on native Windows, then Linux and macOS if available: Classic and Advanced (Joystick interface, 3-position Normal buttons), a test model with one switch per channel CH5–CH10. Record Godot `name` and `raw_name`, VID/PID, `known`, GUID, per-channel axis and button indices and ranges. | Annotated report per OS/firmware/mode; confirms or corrects E5/E6, A2/A3 and the card's transport column. |
-| **Phase 1** | | | |
-| D6-ETX-01 | P0, software done | Recognition by USB pair for non-known devices; names select only the offer/draft. | `test_edgetx_airplane`: every maker by `1209:4F54` (decimal, hex, int IDs), name-only, JETI claim, a known gamepad with the pair stays a gamepad. |
-| D6-ETX-02 | P0, software done | `edgetx_airplane` intent-table preset (`EdgeTxRadio.AIRPLANE_LAYOUT`) and its touchpoints; draft follows the opening activity; `edgetx_fpv` unchanged. | Preset validates; diagnostics enum; `test_edgetx_switch_check` (airplane draft for a recognized radio); `test_mr_controls_presets` unchanged. |
-| D6-ETX-03 | P1, AUX done | `channel`/`label` metadata on axis/button AUX bindings. Restart-action metadata is open (the guide shows "Button N"). | Validation tests; amounts identical with and without metadata. |
-| D6-ETX-04 | P1, software done | Aircraft flap detents (`detents: "aircraft"`): equal position bands map to up / take-off / full, so no learned-position field was needed. | Known-answer tests: P-51 → 0 / 1/3 / 1, Vantage → 0 / 0.4 / 1, two detents → 0 / 1, linear without the field or detents; `test_jeti_runtime` and `test_controller_aux_runtime` unchanged. |
-| UI-15-ETX-01 | P0, software done; captures open | Switch check: on the EdgeTX airplane preset the assistant's Switches step lists gear, flaps, smoke and restart with "CH5 · SD · start at DOWN"; an unbound AUX learns an axis switch (OFF→ON→OFF) or a button pressed after OFF, with conflict Swap/Replace; layout channels get their names; flaps opt in to detents. The existing one-time "New controller detected" offer and calibration steps are reused. | `test_edgetx_switch_check` (axis, button, off-layout axis, other presets unchanged). Open: EN/ES captures at 1080p, then 1440p/4K, 720p last; Linux-order and Advanced-button journeys need F1-ETX-01. |
-| UI-15-ETX-02 | P1, partly done | Help text fixed (A10) and gives the layout; preset help text in Controls; player guide paragraph in [First launch](../FIRST-LAUNCH.md). Open: a test tying the guide text to the layout constants. | EN plus seven catalogs. |
-| HUD-ETX-01 | P0, software done; captures open | Control guide radio rows: "CH5 · SD" from metadata, throttle cut and flap-mix owner rows for radios, rates row unchanged ("The radio sets its own rates"). | `test_edgetx_airplane` (text); `test_overlay_manager`. Open: 1080p EN/ES captures, 200 % text. |
-| HUD-ETX-02 | P0, airplane done | F1 toggles the guide in the airplane flight; keyboard reference row. Open: the quad scene (its file was under concurrent edit) and a bindable `controls_help` action. | `test_controls_reference`, `test_edgetx_airplane`. |
-| HUD-ETX-03 | P1, guide done | The guide row says "Move SD to OFF to take control" while a bound gear/flaps/smoke switch awaits OFF. Open: the one-time warnings-bar entry. | Covered by source review; runtime test with a live session open. |
-| HUD-ETX-04 | P1, open | Flight-start banner once per profile revision. The overlays have no transient-message API yet; the guide is shown by default in the Pilot preset. | — |
-| **Phase 2** (owner decision 2026-11-17) | | | |
-| D6-ETX-05 | P1, software done | Vehicle-scoped AUX sharing in the shared validator (Controls conflict and capture paths use it). | `test_edgetx_rates` (allowed and rejected pairs, action conflicts); `test_multirotor_arm_mode_aux` updated deliberately for the new rule. |
-| D6-ETX-06 | P1, software done | Quad bindings derived from a learned gear/flaps axis when unbound, with the quad's own endpoints. | `test_edgetx_switch_check` (arm high-end endpoints, mode endpoints, an existing arm never moved). Linux-order fixture waits for F1-ETX-01. |
-| UI-15-ETX-03 | P2, software done | A saved `edgetx_fpv` profile flown as an airplane gets the same switch check. | `test_edgetx_airplane`, `test_edgetx_switch_check`. |
-| **Phase 3** (owner decision 2026-11-17) | | | |
-| D6-ETX-07 | P1, software done | `rates_owner` (default transmitter for radios) and the `rates` AUX in the input layer and Controls (picker with checklists, AUX row, assistant row when simulated). | `test_edgetx_rates` (defaults, validation, bands, fresh-OFF); AUX-list test updated deliberately. |
-| D6-ETX-08 | P1, software done; replay campaign open | Session rate selection for `simulator`-owned radios, signal emission, guide and note consumers. | `test_edgetx_rates` (pass-through vs shaped sticks, switch bands, one signal per change, paused ignored, refused toggle); flight-log and rates suites. Open: a recorded radio flight with a mid-flight rate switch replayed exactly; native requalification (NK). |
-| **Later** | | | |
-| D6-ETX-09 | P2 | Optional bindable actions for keyboard-only equipment: wheel brake (hold), wing fold, canopy, tailhook. | Capability-scoped action tests; unavailable equipment explained. |
-| UI-15-ETX-04 | P2, research | EdgeTX model template or own Lua setup tool: YAML schema per radio family, switch availability, licence (EdgeTX wizard code is GPLv2: write our own). | Research note only; nothing shipped without a tested radio and owner approval. |
-| F4-ETX-01 | P1 | Physical qualification on native Windows source and an exported package: detection, assistant, calibration, switch check; P-51 (gear, flap detents, smoke), Vantage (flap mix both owners), a fixed-gear aircraft (functions explained as unavailable); restart; phases 2–3 when delivered. | Per build/OS/firmware/radio report; Linux and macOS are separate rows. |
+D6-ETX-00 retains the firmware and wizard revisions, OS hypotheses and original source audit. D6-ETX-01 records 89 passing Windows headless suites on its November 17 tree, including simulated radio inputs. The remaining gates apply to their respective configurations.
+
+| Step | Acceptance still needed |
+| --- | --- |
+| F1-ETX-01 | On native Windows first, then Linux and macOS where available, run `"$(app/get-godot.sh)" --path app -- --input-report=input-report.json --t=20`. Use a test model with one switch per channel CH5–CH10. Repeat Classic and supported Advanced/Joystick/three-position Normal. Annotate build, OS, radio, firmware, mode, Godot `name`/`raw_name`, VID/PID, GUID, `is_joy_known`, axis indices/ranges, button transitions and any observations omitted by the bounded report. Resolve E5/E6 and A2/A3 before adding OS defaults or Linux-order fixtures. [Diagnostic route](../TOOLS.md#radio-diagnostics) · [F1 format](../research/radio-input/F1/README.md) |
+| UI-15-ETX-01, UI-15-ETX-02, HUD-ETX-01 | Capture English/Spanish setup and guide at 1080p, including 200% text, then 1440p/4K and 720p last. Check Linux-order and Advanced-button journeys against F1. Help, preset text and the player guide describe Classic. The Help and preset text still describe transmitter rates unconditionally. Check owner wording and tie the layout text to the constants in the English source and all eight [configured translation catalogs](../../app/project.godot). |
+| D6-ETX-03, HUD-ETX-02, HUD-ETX-03, HUD-ETX-04 | Add restart channel/label display, F1 for the quad's existing help and a bindable `controls_help` action. Exercise the guide's fresh-OFF cue in a live session and add its one-time warnings-bar entry. The proposed startup banner names switches and F1, appears once per profile revision, and clears after eight seconds outside the 1080p instruments. |
+| D6-ETX-08 | Record a real radio flight with an in-flight rate change. Check live input, rate events and response, then complete exact replay on the matching engine/solver/backend. Replay consumes post-conditioning commands. Device mapping, calibration, rates/expo processing and pilot adaptation require live checks. NK owns backend requalification for the actual source or package. [Replay contract](../FLIGHT-LOGGING.md#compare-a-physics-change) · [Native qualification](../../research/native-kernel/README.md#normal-flight-backend-selection) |
+| F4-ETX-01 | Qualify native Windows source and an actual exported build. Exercise detection through Save/restart, both activities, rate owners, P-51D gear/flap detents and supported smoke, Vantage with both flap-mix owners, and fixed-gear/unavailable equipment. Check focus loss, unplug/reconnect, stale switches, safe hold and deliberate recovery. Record each build/OS/firmware/radio/mode and pilot outcome separately. Linux and macOS require their own rows. [Hardware procedure and filmed F6 latency](controller-support.md#physical-acceptance-procedure) |
+| D6-ETX-09, UI-15-ETX-04 | Optional bindings for wheel brake (hold), wing fold, canopy and tailhook need capability tests and unavailable-equipment feedback. For a template/Lua tool, investigate family-specific YAML, switch availability and licensing. The EdgeTX wizard is GPLv2. Ship original setup code only after hardware testing and owner approval. |
 
 ## Contracts kept
 
-- Draft, Save and Cancel as in the controls plan; previews never reach the aircraft. Saved profiles are never rewritten; new fields default to today's behaviour.
-- Radio arming (fresh low throttle), fresh-OFF AUX arming, disconnect protection and Back/Pause recovery are unchanged.
-- A recognized family name proposes a draft; only calibration and the switch check establish channel order. Known gamepads are not reclassified without F1 evidence and an owner decision.
-- One source per function: a bound AUX owns gear, flaps, smoke or rates; the matching press actions explain the refusal.
-- Rates, expo and the flap mix are applied exactly once, by the side the profile names, and recorded for replay.
-- Help and graphics changes do not alter input values or physics; display work follows the 1080p-first priorities.
+Selection, reconnect and focus recovery require fresh low throttle. A bound AUX needs fresh OFF evidence after a hold. Gear and flaps retain their last accepted targets, smoke stays off and a rate switch retains the current choice until rearmed. Weight on the wheels blocks gear retraction. Optional radio menus require separate verification of calibrated roll/pitch and distinct Accept, Back and Pause controls. Throttle never navigates. An invalid active mapping blocks flight commands. A nonfinite sample neutralizes outputs and revokes readiness. Preserve keyboard recovery and the last valid saved mapping on failure. [Input and recovery rules](controller-support.md#input-and-recovery-rules) · [Draft and capture contracts](controls-setup-ux.md#contracts-the-redesign-must-keep)
 
 ## Out of scope
 
-Radio firmware changes, EdgeTX mixer features inside OpenRC (curves, custom mixes, channel reorder, failsafe), per-vehicle profile storage, branded radio art, telemetry to the radio, trainer/buddy-box links, F1 help in helicopter, airship and ground scenes.
+Firmware changes, general mixer curves/reorder/failsafe, per-vehicle profile storage, branded radio art, telemetry, trainer links and F1 support in helicopter, airship or ground scenes.
 
 ## Risks
 
-- **OS mapping:** CH7/CH8 order and Linux gamepad remapping are inferred. Mitigation: bind by movement; intent-only preset until F1-ETX-01.
-- **Double rates or expo:** both radio and OpenRC shaping. Mitigation: radio default, explicit opt-in owner, checklist, guide row.
-- **Shared CH5 (phase 2):** a radio model built for the quad sends arm on CH5 while an airplane flies. On the ground the gear cannot retract with weight on the wheels (`flight_session.gd:4423, 5497`); the guide names each function per vehicle.
-- **Solver identity (phase 3):** older logs lose exact-replay identity and the native stage may need rebuilding; isolated in D6-ETX-08 behind approval.
+Treat physical switch labels, channel order and end-to-end latency as properties of a measured configuration. F1 observes Godot callbacks. Physical latency needs filming. Changes to session code can change exact-replay identity. The stale native receipts described in the [November implementation record](../research/radio-input/D6-ETX-01/README.md) apply to that recorded tree.

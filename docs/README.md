@@ -71,6 +71,7 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Author damage and repair costs | [Damage and cost dossiers](aircraft/damage-cost-dossiers.md) |
 | Edit an aircraft or import a source model | [Workshop](AIRCRAFT-WORKSHOP.md) · [Creator](plans/aircraft-creator.md) · [ClearView player guide](../site/clearview-import-en.md) · [Phoenix aircraft](plans/phoenix-aircraft-import.md) · [Flight Simulator import design](plans/flight-simulator-aircraft-import.md) |
 | Set up a radio or check stick response | [Radio setup](FIRST-LAUNCH.md#radio-setup) · [Controller diagnostics](TOOLS.md#radio-diagnostics) |
+| Change or qualify controller support | [Shared input and recovery contract](plans/controller-support.md) · [EdgeTX layout, rate ownership and remaining checks](plans/edgetx-airplane-controls.md) · [JETI identity, maintained switches and device evidence](plans/jeti-support.md) |
 | Configure or extend emergency practice | [Failure behavior, eligibility and remaining mechanisms](plans/failure-mode.md) · [Natural Random scenarios](plans/natural-random-flight.md) |
 | Fly companions, review statistics or investigate an incident | [Companions](AI-FLIGHT-COMPANIONS.md) · [Flight statistics](FLIGHT-STATISTICS.md) · [Crash and damage](CRASH-DAMAGE-PLAN.md) |
 | Change aircraft or field sounds | [Flight audio](AUDIO-PLAN.md) · [Engine/mix qualification](plans/audio-realism.md) · [Field ambience](plans/field-ambience.md) · [Mechanism recording provenance](audio-asset-sources.md) |
