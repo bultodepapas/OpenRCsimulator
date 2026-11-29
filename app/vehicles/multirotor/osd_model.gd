@@ -85,6 +85,24 @@ enum {NORMAL, INFO, WARNING, CRITICAL}
 ## The 2 Hz, 50 % blink of a flight controller (250 ms on, 250 ms off).
 const BLINK_PERIOD_S := 0.5
 
+## Declaration order is the priority of the original one-slot quad HUD.
+enum Notice {CRASH, RXLOSS, THROTTLE, ARM_SWITCH, EMPTY, BROKEN, LAND, LOW, DAMAGE, UNDERFULL, ARMED, NONE}
+const NOTICES := [
+	{text = "CRASH", severity = CRITICAL, blink = true},
+	{text = "RXLOSS", severity = WARNING, blink = false},
+	{text = "THROTTLE", severity = WARNING, blink = false},
+	{text = "ARM SWITCH", severity = WARNING, blink = false},
+	{text = "BATT EMPTY", severity = CRITICAL, blink = true},
+	{text = "PROP BROKEN", severity = CRITICAL, blink = true},
+	{text = "LAND NOW", severity = CRITICAL, blink = true},
+	{text = "LOW BATTERY", severity = WARNING, blink = true},
+	{text = "PROP DAMAGE", severity = WARNING, blink = false},
+	{text = "BATT < FULL", severity = WARNING, blink = false},
+	{text = "ARMED", severity = INFO, blink = false},
+	{text = "", severity = NORMAL, blink = false},
+]
+const NOTICE_HOLD_S := 2.0
+
 
 ## Validated configuration; anything unknown falls back to the default.
 static func sanitize(config: Variant) -> Dictionary:
@@ -239,41 +257,62 @@ static func rpm_text(rad_s: float) -> String:
 	return "%.1fK" % (rad_s * 60.0 / TAU / 1000.0)
 
 
-## The warning slot of a flight controller: {text (English source), severity, blink}, most urgent first. s: {armed,
-## arm_requested, block (FC.BLOCK_*), not_ready, crashed, depleted, cell_v (INF without a pack), ever_armed,
-## armed_notice}. Arming refusals show only while the arm switch is on, as on Betaflight.
-static func warning(s: Dictionary) -> Dictionary:
-	var armed := bool(s.get("armed", false))
-	var cell := float(s.get("cell_v", INF))
-	if not armed and bool(s.get("arm_requested", false)):
-		var block := int(s.get("block", FC.BLOCK_NONE))
-		if bool(s.get("crashed", false)) or block == FC.BLOCK_TERMINAL:
-			return {text = "CRASH", severity = CRITICAL, blink = true}
-		if bool(s.get("not_ready", false)) or block == FC.BLOCK_SOURCE:
-			return {text = "RXLOSS", severity = WARNING, blink = false}
-		if block == FC.BLOCK_THROTTLE:
-			return {text = "THROTTLE", severity = WARNING, blink = false}
-		if block == FC.BLOCK_SWITCH:
-			return {text = "ARM SWITCH", severity = WARNING, blink = false}
+static func _flight_notice(s: Dictionary, armed: bool) -> Notice:
 	if bool(s.get("crashed", false)):
-		return {text = "CRASH", severity = CRITICAL, blink = true}
+		return Notice.CRASH
+	if armed or not bool(s.get("arm_requested", false)):
+		return Notice.NONE
+	var block := int(s.get("block", FC.BLOCK_NONE))
+	if block == FC.BLOCK_TERMINAL:
+		return Notice.CRASH
+	if bool(s.get("not_ready", false)) or block == FC.BLOCK_SOURCE:
+		return Notice.RXLOSS
+	if block == FC.BLOCK_THROTTLE:
+		return Notice.THROTTLE
+	if block == FC.BLOCK_SWITCH:
+		return Notice.ARM_SWITCH
+	return Notice.NONE
+
+
+static func _pack_notice(s: Dictionary) -> Notice:
 	if bool(s.get("depleted", false)):
-		return {text = "BATT EMPTY", severity = CRITICAL, blink = true}
-	# DR-19c graded crashes: the weakest prop's health (1 intact, 0 broken).
-	var prop := float(s.get("prop_health", 1.0))
-	if prop <= 0.0:
-		return {text = "PROP BROKEN", severity = CRITICAL, blink = true}
+		return Notice.EMPTY
+	var cell := float(s.get("cell_v", INF))
 	if cell < CELL_LAND_V:
-		return {text = "LAND NOW", severity = CRITICAL, blink = true}
+		return Notice.LAND
 	if cell < CELL_CAUTION_V:
-		return {text = "LOW BATTERY", severity = WARNING, blink = true}
-	if prop < 1.0:
-		return {text = "PROP DAMAGE", severity = WARNING, blink = false}
+		return Notice.LOW
 	if not bool(s.get("ever_armed", false)) and cell < CELL_FULL_V:
-		return {text = "BATT < FULL", severity = WARNING, blink = false}
-	if armed and bool(s.get("armed_notice", false)):
-		return {text = "ARMED", severity = INFO, blink = false}
-	return {text = "", severity = NORMAL, blink = false}
+		return Notice.UNDERFULL
+	return Notice.NONE
+
+
+## Each independent source contributes its current condition. The shared profiles rotate
+## only peers at the highest active severity. The legacy HUD always takes its first priority.
+static func warning(s: Dictionary, shared := false, clock_s := 0.0) -> Dictionary:
+	var armed := bool(s.get("armed", false))
+	var flight := _flight_notice(s, armed)
+	var pack := _pack_notice(s)
+	var health := float(s.get("prop_health", 1.0))
+	var prop := Notice.NONE
+	if health <= 0.0:
+		prop = Notice.BROKEN
+	elif health < 1.0:
+		prop = Notice.DAMAGE
+	var first := mini(flight, mini(pack, prop))
+	if first == Notice.NONE:
+		if armed and bool(s.get("armed_notice", false)):
+			first = Notice.ARMED
+	elif shared and int(flight != Notice.NONE) + int(pack != Notice.NONE) + int(prop != Notice.NONE) > 1:
+		var severity := int(max(NOTICES[flight].severity, NOTICES[pack].severity, NOTICES[prop].severity))
+		var peers: Array[int] = []
+		for notice: int in [flight, pack, prop]:
+			if NOTICES[notice].severity == severity:
+				peers.append(notice)
+		peers.sort()
+		var elapsed := maxf(clock_s, 0.0) if is_finite(clock_s) else 0.0
+		first = peers[floori(elapsed / NOTICE_HOLD_S) % peers.size()]
+	return NOTICES[first].duplicate()
 
 
 ## The visible half of the 2 Hz blink at `now` seconds.

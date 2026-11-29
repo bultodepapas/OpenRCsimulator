@@ -694,8 +694,7 @@ func cycle_layout() -> void:
 	next.layout = Osd.next_in(Osd.LAYOUTS, str(osd_config.layout))
 	_apply_config(next, true)
 	var shown := _tr("OSD layout: %s") % _tr(str(Osd.LAYOUT_NAMES[osd_config.layout]))
-	flash(shown + "
-" + _tr(OSD_UNSAVED_TEXT) if osd_unsaved else shown, 4.0 if osd_unsaved else 1.5)
+	flash(shown + "\n" + _tr(OSD_UNSAVED_TEXT) if osd_unsaved else shown, 4.0 if osd_unsaved else 1.5)
 
 
 func cycle_units() -> void:
@@ -842,8 +841,7 @@ func _update_texts() -> void:
 	if crash_button != null:
 		crash_button.text = _tr("Crashes: graded (impacts can damage props)") if str(_crash_model.pending) == "graded" 			else _tr("Crashes: every crash ends the flight")
 		if str(_crash_model.pending) != str(_crash_model.active):
-			limit_note.text = (limit_note.text + "
-" if limit_note.visible else "") + _tr("The crash setting applies after Restart on pad.")
+			limit_note.text = (limit_note.text + "\n" if limit_note.visible else "") + _tr("The crash setting applies after Restart on pad.")
 			limit_note.visible = true
 	osd_button.text = _tr("OSD settings")
 	course_button.text = _tr("Course: %s") % _tr(_course_name)
@@ -1142,7 +1140,7 @@ func update(t: Dictionary, osd_state: Dictionary) -> void:
 		race_card.visible = card
 		stats_panel.visible = _stats_visible()
 	# Analog style: a flight controller's character OSD refreshes at about 12 Hz; frames in between keep the picture.
-	if str(osd_config.style) == "analog" and _quad_page == Profiles.QuadPage.LEGACY:
+	if not _shared_readout and str(osd_config.style) == "analog" and _quad_page == Profiles.QuadPage.LEGACY:
 		if now < _next_refresh:
 			return
 		_next_refresh = now + ANALOG_REFRESH_S
@@ -1217,9 +1215,13 @@ func update(t: Dictionary, osd_state: Dictionary) -> void:
 		battery_label.text = ""
 		battery_label.visible = false
 	var crashed := bool(t.get("crashed", false)) or not str(osd_state.get("crash_reason", "")).is_empty()
+	var armed_notice := now < _armed_notice_until
+	if _shared_readout:
+		armed_notice = _ever_armed and _was_armed and _clock_s >= _arm_clock_s and _clock_s < _arm_clock_s + ARMED_NOTICE_S
 	_show_warning(Osd.warning({armed = armed, arm_requested = arm_requested, block = int(t.get("arm_block", FC.BLOCK_NONE)),
 		not_ready = controller_not_ready(bindings), crashed = crashed, depleted = bool(t.get("depleted", false)),
-		cell_v = cell_v, ever_armed = _ever_armed, armed_notice = now < _armed_notice_until and _quad_page != Profiles.QuadPage.INAV, prop_health = prop_health(t)}), now,
+		cell_v = cell_v, ever_armed = _ever_armed, armed_notice = armed_notice and _quad_page != Profiles.QuadPage.INAV, prop_health = prop_health(t)},
+		_shared_readout, _clock_s), now,
 		gforce.value if typeof(accepted) == TYPE_PACKED_FLOAT64_ARRAY and accepted.size() >= 10 else NAN,
 		float(t.get("altitude_agl_m", NAN)) if armed else NAN)
 	if bool(osd_state.get("upside_down", false)) and str(osd_state.get("crash_reason", "")).is_empty():
