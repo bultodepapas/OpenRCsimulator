@@ -279,11 +279,56 @@ func _shared_alarms() -> void:
 		refused.arm_block = FC.BLOCK_THROTTLE
 		_draw_sample(hud, refused, {arm_requested = true})
 		_check(profile + " missing G and disarmed AGL preserve the arming reason", hud.warning_label.text == "THROTTLE" and hud.arm_label.visible)
+		await _paired_warnings(hud, profile, true)
 		hud.set_shared_readout(false)
 		_draw_sample(hud, t, state)
 		_check(profile + " returning to the legacy HUD restores its warning and instruments", hud.warning_label.text == "LAND NOW"
 			and hud.shows("altitude") and hud.warning_label.anchor_top == 0.5)
 		hud.free()
+
+
+## The quad's warning slot shares only the highest active severity. Legacy keeps its original single slot.
+func _paired_warnings(hud: CanvasLayer, style: String, shared: bool) -> void:
+	var t := _telemetry(true)
+	var analog: bool = not shared and hud.osd_config.style == "analog"
+	t.time_s = 8.0
+	_draw_sample(hud, t, {})
+	if shared:
+		var armed_notice: bool = hud.profile_panel_visible() if style == "inav" else hud.warning_label.text == "ARMED"
+		_check(style + " accepted arm starts the notice", armed_notice)
+	for broken: bool in [false, true]:
+		var first := "PROP BROKEN" if broken else "LOW BATTERY"
+		var second := "LAND NOW" if broken else "PROP DAMAGE"
+		var start := 16.0 if broken else 8.0
+		t.rotor_health = PackedFloat64Array([0.0 if broken else 0.65, 1, 1, 1])
+		t.bus_voltage_v = 13.2 if broken else 14.0
+		var shown := PackedStringArray()
+		for elapsed: float in [0.0, 1.99, 2.0, 4.0]:
+			if analog:
+				await create_timer(Hud.ANALOG_REFRESH_S + 0.05).timeout
+			t.time_s = start + elapsed
+			_draw_sample(hud, t, {})
+			shown.append(hud.warning_label.text)
+			if elapsed == 2.0:
+				hud.update(t, {}) # A paused draw without an accepted tick holds its text.
+				shown.append(hud.warning_label.text)
+		var alternate := second if shared else first
+		_check("%s warning slots for %s and %s" % [style, first, second],
+			shown == PackedStringArray([first, first, alternate, alternate, first]), str(shown))
+	# A critical pack preempts a damaged prop even during the second slot.
+	t.time_s = 22.0
+	t.rotor_health = PackedFloat64Array([0.65, 1, 1, 1])
+	t.bus_voltage_v = 13.2
+	if analog:
+		await create_timer(Hud.ANALOG_REFRESH_S + 0.05).timeout
+	_draw_sample(hud, t, {})
+	_check(style + " critical pack preempts prop caution", hud.warning_label.text == "LAND NOW", hud.warning_label.text)
+	if shared:
+		t.rotor_health = PackedFloat64Array([1, 1, 1, 1])
+		t.bus_voltage_v = 16.4
+		_draw_sample(hud, t, {})
+		_check(style + " clearing both conditions cannot revive the expired arm notice", hud.warning_label.text.is_empty()
+			and not hud.profile_panel_visible(), hud.warning_label.text)
 
 
 ## A single quad, HUD and statistics owner outlive both profile and manual page changes.
@@ -414,7 +459,9 @@ func _hud_c(hud: CanvasLayer, state: Dictionary) -> void:
 	t.time_s = 50.0
 	_draw_sample(hud, t, state)
 	_check("analog style: every value white", hud.arm_label.get_theme_color("font_color") == Paint.TEXT)
+	await _paired_warnings(hud, "legacy analog", false)
 	panel.style_button.pressed.emit()
+	await _paired_warnings(hud, "legacy HD", false)
 	var refused := _telemetry(false)
 	refused.arm_block = FC.BLOCK_THROTTLE
 	var arming := state.duplicate()
