@@ -1,14 +1,16 @@
 # Downloaded vegetation asset pipeline
 
-`build_library.py` extracts a pinned selection of source geometry without creating plant geometry. It retains source archives and license evidence under `assets/landscape/vegetation/source/`, preserves original dependencies and records reviewed conversions, and writes `catalog.json` with hashes, bounds and geometry counts. The default output is `app/assets/landscape/vegetation/` and contains 28 assets, including 11 reviewed tree forms.
+Use fresh staging folders under the [scratch policy](../../../docs/TOOLS.md#scratch-and-caches). PowerShell examples use `F:` on the owner’s workstation. The woodland-shrub converter requires outputs inside its repository; run a disposable conversion from a checkout on an allowed bulk-data volume. Its atlas baker and the library builder accept external staging folders.
 
-The runtime library contains 11 trees, 3 shrubs, 7 grass/herb assets, 4 flowering assets, 2 crops and 1 reed clump. Quaternius's Stylized Nature MegaKit Standard supplies seven trees, shrubs, grass, herbs and flowers under CC0-1.0. The separately licensed OpenGameArt oak, LOLIPOP maple and grass, dasy444 shrub, LandscapeLab trees and Poly Haven understory additions are described below. A second Quaternius CC0 pack supplies mature corn and wheat; Aredon's CC0 low-poly reed supplies the reed clump. Source pages, hashes and license evidence are recorded in the catalog and source notices.
+`build_library.py` extracts a pinned selection of source geometry without creating plant geometry. It retains source archives and license evidence under `assets/landscape/vegetation/source/`, preserves original dependencies and records reviewed conversions, and writes `catalog.json` with hashes, bounds and geometry counts. The default output is `app/assets/landscape/vegetation/`; the [generated catalog](../../../app/assets/landscape/vegetation/catalog.json) owns the current asset inventory and counts.
+
+The library includes trees, shrubs, grass/herbs, flowers, crops and reeds. Quaternius's Stylized Nature MegaKit Standard supplies seven trees, shrubs, grass, herbs and flowers under CC0-1.0. The separately licensed OpenGameArt oak, LOLIPOP maple and grass, dasy444 shrub, LandscapeLab trees and Poly Haven understory additions are described below. A second Quaternius CC0 pack supplies mature corn and wheat; Aredon's CC0 low-poly reed supplies the reed clump. Source pages, hashes and license evidence are recorded in the catalog and source notices.
 
 ```powershell
 python tools/landscape/vegetation/build_library.py
 python tools/landscape/vegetation/build_library.py --check
-python tools/landscape/vegetation/build_library.py --output-root tmp/tree-retained-intake
-python tools/landscape/vegetation/build_library.py --output-root tmp/tree-retained-intake --check
+python tools/landscape/vegetation/build_library.py --output-root F:/OpenRC/tree-retained-intake-new
+python tools/landscape/vegetation/build_library.py --output-root F:/OpenRC/tree-retained-intake-new --check
 python tools/landscape/vegetation/test_build_library.py
 ```
 
@@ -51,7 +53,7 @@ The retained Quaternius bark maps use the [qualified bark-only mip policy](../..
 
 ## Club maple intake (L6c)
 
-`maple_tree` uses LOLIPOP's supplied `Acer_large_3_LOD1` under CC BY 4.0: 5,541 triangles, two PBR surfaces and six 2K maps. The club tree remains 14 m; three additional placements at the farm and southwest forest vary from 10.01 to 11.52 m. The previous oak remains available in the library. `convert_maple.py` preserves supplied topology and records original/derived hashes; `build_library.py` validates its manifest. Six tracked texture settings enable VRAM compression. Five maps use mipmaps; the leaf color/alpha atlas stays unmipped to retain canopy coverage at distance. Both normals use normal-map mode. Export presets include `LICENSE_MAPLE.txt`.
+`maple_tree` uses LOLIPOP's supplied `Acer_large_3_LOD1` under CC BY 4.0: 5,541 triangles, two PBR surfaces and six 2K maps. The club tree remains 14 m; three additional placements at the farm and southwest forest vary from 10.01 to 11.52 m. The previous oak remains available in the library. `convert_maple.py` preserves supplied topology and records original/derived hashes; `build_library.py` validates its manifest. Six tracked texture settings enable VRAM compression and mipmaps. The leaf color/alpha atlas now uses Godot 4.8 coverage-preserving mips at the unchanged 0.5 cutoff, replacing its unmipped workaround; the [GDU-11a procedure](../../trees/README.md#maple-alpha-coverage-filtering-gdu-11a--l6) owns the comparison and limits. Both normals use normal-map mode. Export presets include `LICENSE_MAPLE.txt`.
 
 See [source intake, conversion commands, native views, checks and the remaining cold-build limitation](../../../docs/research/visual-quality-implementation/L6c/house-tree/README.md).
 
@@ -94,8 +96,8 @@ CC0 notice and every external buffer/image; it does not inherit Quaternius's not
 Stage two independent bakes before promotion, using the pinned Blender 5.2.2:
 
 ```powershell
-& $Blender --background --python-exit-code 1 --python tools/landscape/vegetation/bake_hedge_impostor.py -- --source-asset-id polyhaven_fern_02_a --frame-size 256 --output-dir tmp/fern-bake-a
-& $Blender --background --python-exit-code 1 --python tools/landscape/vegetation/bake_hedge_impostor.py -- --source-asset-id polyhaven_fern_02_a --frame-size 256 --output-dir tmp/fern-bake-b
+& $Blender --background --python-exit-code 1 --python tools/landscape/vegetation/bake_hedge_impostor.py -- --source-asset-id polyhaven_fern_02_a --frame-size 256 --output-dir F:/OpenRC/fern-bake-a-new
+& $Blender --background --python-exit-code 1 --python tools/landscape/vegetation/bake_hedge_impostor.py -- --source-asset-id polyhaven_fern_02_a --frame-size 256 --output-dir F:/OpenRC/fern-bake-b-new
 & $Blender --background --python-exit-code 1 --python tools/landscape/vegetation/bake_hedge_impostor.py -- --source-asset-id polyhaven_fern_02_a --check
 ```
 
@@ -124,7 +126,7 @@ into the original diffuse RGB. The supplied double-sided MASK/0.5 remains in use
 
 ```powershell
 python tools/landscape/vegetation/convert_woodland_shrubs.py --check
-& $Blender --background --python-exit-code 1 --python tools/landscape/vegetation/bake_hedge_impostor.py -- --catalog assets/landscape/vegetation/derived/woodland_shrubs_2026/external_catalog.json --source-asset-id polyhaven_shrub_03_a --output-dir tmp/shrub-bake-a
+& $Blender --background --python-exit-code 1 --python tools/landscape/vegetation/bake_hedge_impostor.py -- --catalog assets/landscape/vegetation/derived/woodland_shrubs_2026/external_catalog.json --source-asset-id polyhaven_shrub_03_a --output-dir F:/OpenRC/shrub-bake-a-new
 ```
 
 Repeat for `polyhaven_shrub_03_b` and a second fresh output folder. Compare both
@@ -132,8 +134,8 @@ PNGs/manifests byte for byte before promoting reviewed atlases. The baker's
 `--catalog` accepts the external catalog; `--check` uses the same catalog and
 asset ID. `--output-dir` also stages the converter's outputs inside the repository.
 Derived meshes and PBR maps stay outside `app/`; only the four-view atlas,
-manifest and import configuration enter the game. The runtime library/catalog
-and its 28 mesh assets remain unchanged. This prevents an atlas source's unused
+manifest and import configuration enter the game. The runtime mesh library/catalog
+is unchanged by this atlas intake. This prevents an atlas source's unused
 mesh bundle from entering an all-resources export.
 
 Shrub 01 was rejected for this role: its single supplied node contains widely

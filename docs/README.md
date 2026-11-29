@@ -47,6 +47,7 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Upscaling and frame pacing | [Dynamic resolution](plans/dynamic-resolution.md) · [AMD FSR](plans/amd-fsr-completion.md) · [Apple MetalFX](plans/apple-metalfx.md) |
 | Add a landscape or import a Phoenix flying site | [Landscape registration and validation](LANDSCAPES.md) · [Phoenix scenery player guide](PHOENIX-SCENERY.md) |
 | Terrain, scenery and lighting | [Landscape integration](LANDSCAPE-PLAN.md) · [Scenery](SCENERY-PLAN.md) · [Field world](FIELD-WORLD-PLAN.md) · [Time of day](TIME-OF-DAY-PLAN.md) |
+| Vegetation and wildlife | [Trees, forests and collision boundaries](plans/tree-forest-quality.md) · [Grass layers and qualification](plans/grass-quality.md) · [Bird behavior and proposals](plans/birds-sky-life.md) |
 | Aircraft lighting and smoke | [Lighting controls and authoring contract](AIRCRAFT-LIGHTING.md) · [Night-lighting qualification and remaining work](plans/night-flight-lighting.md) · [Smoke profiles and behavior](SMOKE.md) |
 | Camera views, FPV mounts and instruments | [Camera controls and ownership](plans/camera-views.md) · [Universal FPV implementation and remaining work](plans/universal-fpv.md) · [Flight overlays](plans/flight-overlays.md) |
 

@@ -196,16 +196,17 @@ the active GPU. On basic graphics, Home shows where to raise the quality. Kept m
 choices survive a GPU change. Restore graphics defaults reapplies the recommendation.
 VSync's effective state is displayed because the driver/compositor may override it.
 **Scene detail** (Automatic, Low, Medium, High, Extreme) sets trees, props and model detail
-from the next flight: Low and Medium draw all field trees as cards with fewer props and simpler
+from the next flight. With **Tree detail Full** in ordinary Club field views, Low and Medium draw field trees as cards with fewer props and simpler
 parked-model engines, High
 draws the trees in front of the pilot in 3D, and Extreme every nearby field tree. Automatic
 (default) picks Low through Extreme from your GPU at each launch; its tooltip names the GPU. Tree
-and scenery collision are the same at every level; collidable props remain visible.
+and scenery collision are the same at every level; collidable props remain visible. In multirotor flight,
+nearby trees gain detail as you approach. The separate **Tree detail Off** choice hides trees without removing their obstacles.
 High and Extreme also add field-textured walking-path edges. This ground effect can be
 disabled independently with the [launch override](../tools/ground/README.md#l9b-r3-field-textured-path-shoulders).
 [Presets and measured cost](research/visual-quality-implementation/VQ-06b-scene-detail/README.md).
-**Birds** (Off, Few, Normal, Many) sets how many birds fly over the field: vultures and storks circling in
-thermals, kites, swallows and evening swifts, chosen by time of day and weather. Normal follows Scene detail, Few
+**Birds** (Off, Few, Normal, Many) sets how many birds fly over the field: vultures and storks circling together,
+kites, swallows and evening swifts, chosen by sunlight and cloud cover. Normal follows Scene detail, Few
 halves it, Many keeps full flocks at every level and Off sends them all away. The change applies at once, also from
 the Pause menu: in flight the birds fly off or arrive over a minute or two. [Birds plan](plans/birds-sky-life.md).
 **Settings → Display → RC circuit** selects a physical dirt circuit for the next airplane flight.
