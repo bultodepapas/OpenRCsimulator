@@ -56,9 +56,10 @@ class RetentionTests(unittest.TestCase):
                                                       state, OLD))
         self.db.commit()
 
-    def attempt(self, attempt, job, state="FINISHED", outcome="TEST_FAILED", claimed=False, age=OLD):
+    def attempt(self, attempt, job, state="FINISHED", outcome="TEST_FAILED", claimed=False, age=OLD, finished=None):
+        data = {"outcome": outcome, **({"finished": finished} if finished is not None else {})}
         self.db.execute("INSERT INTO attempts(id, job, generation, state, data) VALUES (?,?,?,?,?)",
-                        (attempt, job, 1, state, json.dumps({"outcome": outcome})))
+                        (attempt, job, 1, state, json.dumps(data)))
         if claimed:
             self.db.execute("INSERT INTO claims(resource, attempt, amount) VALUES ('cpu', ?, 1)", (attempt,))
         self.db.commit()
@@ -82,6 +83,8 @@ class RetentionTests(unittest.TestCase):
         self.job("J4", state="RUNNING"); self.attempt("A-unknown", "J4", state="UNKNOWN", outcome=None)
         self.job("J5"); self.attempt("A-young", "J5", age=time.time())
         self.job("J6", preset="debug-session"); self.attempt("A-dbg", "J6", outcome="CANCELED")
+        # TQ-07-R1.4 review: copied long ago, but failed a minute ago; the floor counts from the finish.
+        self.job("J7"); self.attempt("A-longrun", "J7", finished=time.time() - 60)
         report = self.plan()
         self.assertEqual(self.kinds(report, "candidates"),
                          {("attempt-source", "A-fail"), ("attempt-source", "A-dbg")})
@@ -90,6 +93,7 @@ class RetentionTests(unittest.TestCase):
         self.assertIn("claim", held["A-claim"])
         self.assertIn("UNKNOWN", held["A-unknown"])
         self.assertIn("younger", held["A-young"])
+        self.assertIn("younger", held["A-longrun"])
 
     def test_snapshots_are_held_by_live_references(self):
         live = _tree(self.queue / "snapshots" / "live"); _age(live)

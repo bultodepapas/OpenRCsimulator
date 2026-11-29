@@ -41,13 +41,17 @@ FINAL = {"PASSED", "FAILED"}
 SKIP_STATES = {"FINISHED", "ERROR"}
 MAX_RESUMES_PER_DAY = 6
 SETTLE_BUDGET_SECONDS = 45.0
+STALE_RECEIPT_BUDGET_SECONDS = 20.0
 BOOT_RECOVERY_INTERVAL_SECONDS = 600.0
 # TQ-07-G4: retention runs from the keeper, with its own reference checks and
-# age floor; hourly while the pool volume is short of space.
-RETENTION_INTERVAL_SECONDS = 6 * 3600.0
-RETENTION_URGENT_INTERVAL_SECONDS = 3600.0
+# age floor; more often while the pool volume is short of space. TQ-07-R1.4:
+# the queue wrote 87 GB in one day on 28 November, all of it younger than the
+# old 24 h floor, so a 111 GB bulk volume filled; execute re-checks every
+# reference, so the floor only protects a fresh failure kept for diagnosis.
+RETENTION_INTERVAL_SECONDS = 3600.0
+RETENTION_URGENT_INTERVAL_SECONDS = 900.0
 RETENTION_URGENT_FREE_BYTES = 25 * 10**9
-RETENTION_MIN_AGE_HOURS = 24.0
+RETENTION_MIN_AGE_HOURS = 2.0
 RETENTION_STALE_REQUEST_HOURS = 72.0
 
 
@@ -245,6 +249,11 @@ def run_once(config=None, *, max_age_hours=6.0, dry_run=False, serve_engine=None
             report["receipts"] = pool.settle_reserving_receipts(SETTLE_BUDGET_SECONDS)
         except Exception as error:  # one bad pass must not stop supervision
             report["receipts"] = {"error": str(error)[:200]}
+        # TQ-07-R1.7: submitted receipts that no batch observes any more.
+        try:
+            report["stale_receipts"] = pool.refresh_stale_receipts(STALE_RECEIPT_BUDGET_SECONDS)
+        except Exception as error:
+            report["stale_receipts"] = {"error": str(error)[:200]}
         # TQ-07-A9f: a remote host that rebooted settles its quarantine without an operator.
         last = previous.get("boot_recovery_at")
         if type(last) not in (int, float) or now - last >= BOOT_RECOVERY_INTERVAL_SECONDS:

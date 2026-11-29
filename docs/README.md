@@ -45,6 +45,7 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | --- | --- |
 | Renderer, quality presets and hardware selection | [Visual quality](VISUAL-QUALITY-PLAN.md) · [Automatic settings](plans/automatic-graphics.md) · [Graphics debugging](tools/debugging-graphics.md) |
 | Upscaling and frame pacing | [Dynamic resolution](plans/dynamic-resolution.md) · [AMD FSR](plans/amd-fsr-completion.md) · [Apple MetalFX](plans/apple-metalfx.md) |
+| Proposed player-guided graphics tuning | [In-game benchmark design and dependencies](plans/in-game-graphics-benchmark.md); distinct from passive calibration in Automatic settings and the developer GOD TEST tour |
 | Add a landscape or import a Phoenix flying site | [Landscape registration and validation](LANDSCAPES.md) · [Phoenix scenery player guide](PHOENIX-SCENERY.md) |
 | Terrain, scenery and lighting | [Landscape integration](LANDSCAPE-PLAN.md) · [Scenery](SCENERY-PLAN.md) · [Field world](FIELD-WORLD-PLAN.md) · [Time of day](TIME-OF-DAY-PLAN.md) |
 | Vegetation and wildlife | [Trees, forests and collision boundaries](plans/tree-forest-quality.md) · [Grass layers and qualification](plans/grass-quality.md) · [Bird behavior and proposals](plans/birds-sky-life.md) |

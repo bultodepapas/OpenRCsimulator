@@ -230,6 +230,10 @@ class FleetTests(unittest.TestCase):
                 "orphan": {"host": "angela", "state": "SUBMISSION_UNCONFIRMED",
                            "last_status": {"state": "UNKNOWN", "error": "request not found"}},
                 "deferred": {"host": "linux", "state": "TRANSFER_DEFERRED"},
+                # TQ-07-R1.7 (M6): the watchdog rewrites this receipt every pass, so
+                # its mtime is fresh; on 28 November a 302 h wedge showed as 0.0 h.
+                "rewritten": {"host": "angel", "state": "SUBMISSION_UNCONFIRMED", "created": time.time() - 302 * 3600,
+                              "last_status": {"state": "UNKNOWN", "error": "request not found"}},
             }
             old = time.time() - 30 * 3600
             for name, value in receipts.items():
@@ -242,7 +246,8 @@ class FleetTests(unittest.TestCase):
         self.assertEqual(unsettled["linux"]["count"], 1)
         self.assertEqual(unsettled["angela"]["count"], 1)
         self.assertGreaterEqual(unsettled["angela"]["oldest_hours"], 29.9)
-        self.assertNotIn("angel", unsettled)
+        self.assertEqual(unsettled["angel"]["count"], 1)  # "forgotten" is settled; "rewritten" is not
+        self.assertGreaterEqual(unsettled["angel"]["oldest_hours"], 301.9)
         view = agent_view._host_view({"id": "angela", "online": True, "busy": False}, active, unsettled)
         self.assertEqual((view["pool_jobs_active"], view["unsettled_receipts"]["count"]), (0, 1))
 

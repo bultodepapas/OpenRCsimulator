@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 import sqlite3
 import sys
@@ -98,6 +99,42 @@ class BulkRootTests(unittest.TestCase):
         entry.write_bytes((Path(__file__).parent / "entry.py").read_bytes())  # this change's entry.py
         self.assertTrue(Worker._snapshot_knows_bulk({"snapshot": str(snapshot)}))
         self.assertFalse(Worker._snapshot_knows_bulk({"snapshot": str(self.base / "missing")}))
+
+    def test_only_shell_presets_of_an_older_tree_keep_the_state_root(self):
+        # TQ-07-R1.2 (M1): on 28 November an older worktree's checked runs and
+        # sessions put 3.2 GB attempts on C:. Only the four shell presets write a
+        # receipt with the snapshot's entry.py; every other preset is handed its
+        # attempt directory, so it goes to the bulk volume whatever its tree.
+        repo = self.base / "repo"
+        (repo / "app").mkdir(parents=True)
+        self.configure(self.bulk)
+        worker = self.worker(repo)
+        snapshot = self.base / "old-snapshot"
+        entry = snapshot / "source/tools/testqueue/entry.py"
+        entry.parent.mkdir(parents=True)
+        entry.write_text('write_json(state_root() / "attempts" / attempt / "shell-receipt.json")\n')
+        for preset in ("checked", "debug-session", "debug-smoke", "godtest", "aircraft-screenshot"):
+            with self.subTest(preset=preset):
+                self.assertFalse(worker._attempt_needs_state_root({"preset": preset, "snapshot": str(snapshot)}))
+        for preset in ("suite", "capture", "landscape", "ci"):
+            with self.subTest(preset=preset):
+                self.assertTrue(worker._attempt_needs_state_root({"preset": preset, "snapshot": str(snapshot)}))
+        self.assertTrue(worker._attempt_needs_state_root(None))  # unreadable payload: stay conservative
+        entry.write_bytes((Path(__file__).parent / "entry.py").read_bytes())
+        self.assertFalse(worker._attempt_needs_state_root({"preset": "suite", "snapshot": str(snapshot)}))
+
+    def test_every_preset_is_classified_for_its_receipt(self):
+        # Review finding: a new shell preset missing from SHELL_RECEIPT_PRESETS would
+        # look for its receipt in the wrong root. Adding a preset must classify it.
+        from tools.testqueue.presets import PRESETS
+        handed_directory = {"checked", "debug-session", "debug-smoke", "godtest", "aircraft-screenshot"}
+        self.assertEqual(set(PRESETS), set(Worker.SHELL_RECEIPT_PRESETS) | handed_directory)
+        adapter = (Path(__file__).parent / "adapter.py").read_text(encoding="utf-8")
+        for preset in Worker.SHELL_RECEIPT_PRESETS:
+            self.assertRegex(adapter, rf'"{preset}": \["bash"')
+        for preset in handed_directory:  # none of these may be a shell script
+            self.assertNotRegex(adapter, rf'"{preset}": \["bash"')
+        self.assertEqual(len(re.findall(r'": \["bash"', adapter)), len(Worker.SHELL_RECEIPT_PRESETS))
 
     def test_the_receipt_goes_where_the_authority_put_the_attempt(self):
         import runpy
