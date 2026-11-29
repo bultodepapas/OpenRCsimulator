@@ -151,8 +151,8 @@ func _run() -> void:
 		lake_ambience.stop()
 		lake_ambience.stream = null
 	flight.free()
-	await process_frame
-	await process_frame
+	# The audio mixer retires stopped spatial playbacks on its own clock.
+	await create_timer(0.2, true, false, true).timeout
 	print("LU-27 water checkpoint: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures > 0 else 0)
 
@@ -170,7 +170,8 @@ func _start_shoreline_voice(flight: Main, listener: AudioListener3D) -> AudioStr
 	listener.global_position = anchors[0]
 	listener.make_current()
 	flight.session.resume()
-	audio._process(0.0)
+	# Advance the mixer fade from silence so the localized bed can start.
+	audio._process(0.1)
 	if site._voices.size() != 2 or site._voices[1].kind != "shore":
 		return null
 	var bed := site._voices[1]
