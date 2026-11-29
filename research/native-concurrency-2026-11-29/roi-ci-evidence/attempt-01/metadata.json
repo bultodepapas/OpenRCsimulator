@@ -1,0 +1,20 @@
+{
+  "format": "openrc-roi-ci-attempt-v1",
+  "attempt_number_in_investigation": 1,
+  "github_run_attempt": 1,
+  "run_id": 46299108834,
+  "job_id": 141459687443,
+  "run_url": "https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46299108834",
+  "commit": "4b2223c44d890e0e18e16fdce3d07d3f03c9b75c",
+  "conclusion": "failure",
+  "failure_class": "harness_parse_error",
+  "probe_measured": false,
+  "regression_checks": 59,
+  "regression_failures": 0,
+  "artifact_id": 15325468396,
+  "zip_bytes": 47631,
+  "zip_sha256": "cd20a124ae0a5b5e70183d533aea9a24326708ddf11d28d9d51c3e47406f5b34",
+  "retention": "Complete original ZIP plus selected readable members. Import log and generated candidate remain inside ZIP. No raw timing JSON was produced.",
+  "correction_commit": "e01fbf7623004029f9d78d79817583d66b8c67ab",
+  "correction": "Declare two control predicates explicitly bool; no design, thresholds, fixtures, production source or workflow changes."
+}

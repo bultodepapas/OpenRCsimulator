@@ -1,0 +1,73 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "3604610d-ebd6-4f3f-95f9-50ffbe8bbbc1",
+  "command": [
+    "/home/runner/work/OpenRCsimulator/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "/home/runner/work/OpenRCsimulator/OpenRCsimulator/research/native-concurrency-2026-11-29/roi-probe/incident_probe.gd",
+    "--",
+    "--candidate=/home/runner/work/OpenRCsimulator/OpenRCsimulator/tmp/concurrency-roi/candidate.gd",
+    "--out=/home/runner/work/OpenRCsimulator/OpenRCsimulator/tmp/concurrency-roi/raw.json"
+  ],
+  "cwd": "/home/runner/work/OpenRCsimulator/OpenRCsimulator",
+  "started_utc": "2026-11-29T19:19:08.206910+00:00",
+  "label": "incident-probe",
+  "log": "/home/runner/work/OpenRCsimulator/OpenRCsimulator/tmp/concurrency-roi/incident-probe-eocykt_5/engine.log",
+  "report": "/home/runner/work/OpenRCsimulator/OpenRCsimulator/tmp/concurrency-roi/incident-probe-eocykt_5/report.json",
+  "timeout_seconds": 300.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [
+    "X02 component screen completed with exact controls"
+  ],
+  "process_exit": 1,
+  "complete": true,
+  "counts": {
+    "error": 3,
+    "warning": 0
+  },
+  "diagnostics": [
+    {
+      "severity": "error",
+      "kind": "SCRIPT ERROR",
+      "line": 3,
+      "message": "Parse Error: Cannot infer the type of \"invalid_ok\" variable because the value doesn't have a set type.",
+      "context": [
+        "          at: GDScript::reload (/home/runner/work/OpenRCsimulator/OpenRCsimulator/research/native-concurrency-2026-11-29/roi-probe/incident_probe.gd:256)"
+      ]
+    },
+    {
+      "severity": "error",
+      "kind": "SCRIPT ERROR",
+      "line": 5,
+      "message": "Parse Error: Cannot infer the type of \"mutation_ok\" variable because the value doesn't have a set type.",
+      "context": [
+        "          at: GDScript::reload (/home/runner/work/OpenRCsimulator/OpenRCsimulator/research/native-concurrency-2026-11-29/roi-probe/incident_probe.gd:266)"
+      ]
+    },
+    {
+      "severity": "error",
+      "kind": "ERROR",
+      "line": 7,
+      "message": "Failed to load script \"/home/runner/work/OpenRCsimulator/OpenRCsimulator/research/native-concurrency-2026-11-29/roi-probe/incident_probe.gd\" with error \"Parse error\".",
+      "context": [
+        "   at: load (modules/gdscript/gdscript_resource_format.cpp:50)"
+      ]
+    }
+  ],
+  "missing_required_text": [
+    "X02 component screen completed with exact controls"
+  ],
+  "reason": "process_exit",
+  "detail": "",
+  "exit_code": 1,
+  "ok": false,
+  "elapsed_seconds": 0.462837,
+  "log_bytes": 850,
+  "log_sha256": "2e9f49daa31475a75ccbadb35808af6c6751b477eaae0069235e8b3d3a71621e"
+}

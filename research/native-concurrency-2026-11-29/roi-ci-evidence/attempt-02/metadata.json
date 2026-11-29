@@ -1,0 +1,21 @@
+{
+  "format": "openrc-roi-ci-attempt-v1",
+  "attempt_number_in_investigation": 2,
+  "github_run_attempt": 1,
+  "run_id": 46300417783,
+  "job_id": 141463791099,
+  "run_url": "https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46300417783",
+  "commit": "e01fbf7623004029f9d78d79817583d66b8c67ab",
+  "conclusion": "success",
+  "artifact_id": 15326027260,
+  "zip_bytes": 51540,
+  "zip_sha256": "2e3d61c866228c5fb81aac658e9d316f1e6fe5c638083b0cf8b4fc90990e5a69",
+  "regression_checks": 59,
+  "regression_failures": 0,
+  "source_stability_step": "passed; tracked and untracked app/assets status empty",
+  "retention": "Complete original ZIP plus selected readable members. Import log and generated candidate remain inside ZIP.",
+  "root_reduction_matches_artifact_byte_for_byte": true,
+  "root_candidate_reconstruction_sha256_matches": true,
+  "root_five_experiment_files_match_remote_commit": true,
+  "decision": "Do not advance copy-on-mutation from this screen; measured effect does not clear preregistered threshold. Prepaid text result is diagnostic; fully charged preparation does not retain its saving."
+}

@@ -1,0 +1,79 @@
+{
+  "format": "openrc-main-ci-review-v1",
+  "run_url": "https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46246716129",
+  "source_commit": "259165077f0dce8a392601b1240e541b93119d9d",
+  "artifact_id": 15305292047,
+  "artifact_name": "nk3-native-linux-diagnostics",
+  "artifact_zip_sha256": "73373e7505a1316df21f842d203b92e359aa4e19695737c387514f78c5b2f189",
+  "member_path": "tmp/nk3-ci/production-probe/session_baseline.json",
+  "member_sha256": "97c0c7da55a509beab67ccf5c05679d367932628bc47d9ac12139598cc19a276",
+  "status": "complete",
+  "complete": true,
+  "failure": "",
+  "configuration": {
+    "aircraft": [
+      "jensen-das-ugly-stik-60"
+    ],
+    "cases": [
+      "trim",
+      "runway"
+    ],
+    "experimental_native_macos": false,
+    "meaning": "simulation ticks; default warmup is 10 simulated seconds and default sample is 60 simulated seconds, not real-time qualification",
+    "pair_type": "backends",
+    "physics_backend": "gdscript_reference",
+    "release_executable": false,
+    "repeats": 1,
+    "sample_ticks": 240,
+    "tick_hz": 240,
+    "timeout_seconds_per_probe": 300.0,
+    "warmup_ticks": 24
+  },
+  "selected_native_pairs": [
+    {
+      "case": "trim",
+      "accepted": true,
+      "final_tick": 264,
+      "fingerprint_boundaries": 265,
+      "fingerprint_matches_reference": true,
+      "requested_backend": "native",
+      "actual_identity": {
+        "abi_version": 2,
+        "backend": "native",
+        "backend_version": "openrc-native-kernel-stage-v2",
+        "binary_sha256": "f5e8a94f0e04409a0a63641fbd2c3906691e29162a62d4c478c54c4fefacd136",
+        "lock_sha256": "9a3eb33b5aae340e9403c6f7bd5a8bf4a39b4e5a5477a9c91bea6f8a593339db",
+        "source_sha256": "b9877ae98194690d0e83b6bcbd68c508c846fb958c92dd7b0a2f11db983549f8"
+      },
+      "native_stats": {
+        "context_calls": 264,
+        "stage_calls": 1056,
+        "stage_ns": 0.0,
+        "timing": false
+      }
+    },
+    {
+      "case": "runway",
+      "accepted": true,
+      "final_tick": 264,
+      "fingerprint_boundaries": 265,
+      "fingerprint_matches_reference": true,
+      "requested_backend": "native",
+      "actual_identity": {
+        "abi_version": 2,
+        "backend": "native",
+        "backend_version": "openrc-native-kernel-stage-v2",
+        "binary_sha256": "f5e8a94f0e04409a0a63641fbd2c3906691e29162a62d4c478c54c4fefacd136",
+        "lock_sha256": "9a3eb33b5aae340e9403c6f7bd5a8bf4a39b4e5a5477a9c91bea6f8a593339db",
+        "source_sha256": "b9877ae98194690d0e83b6bcbd68c508c846fb958c92dd7b0a2f11db983549f8"
+      },
+      "native_stats": {
+        "context_calls": 264,
+        "stage_calls": 1056,
+        "stage_ns": 0.0,
+        "timing": false
+      }
+    }
+  ],
+  "interpretation": "Existing main CI smoke, not rerun by this investigation. Selected native stage coverage is recorded; no integrated-tick counter. Observer flag enables clocks only and does not attach incident ledger. Not X02, whole-flight performance, or release qualification."
+}

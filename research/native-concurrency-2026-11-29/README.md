@@ -4,6 +4,12 @@ Evidence home: [investigation and limits](../../docs/research/native-concurrency
 
 The retained datasets were measured on the replacement Linux x86_64 executor on 29 November 2026. The original executor reset before its raw files could be preserved. No original samples were pooled with the replacement runs. The native source/compiler/header/executable hashes matched the first run; its surviving tail summary nevertheless differs materially. Hardware topology, sustainable CPU quota, GPU and macOS/Windows execution remain unverified.
 
+## Latest bounded CI experiment
+
+The incident-ledger screen is documented in [roi-ci.md](../../docs/research/native-concurrency-2026-11-29/roi-ci.md). Its workflow and harness live on the isolated experiment branch at the immutable commits recorded there. Retained raw outputs, source hashes, exact candidate diff, checked-runner logs/reports and reduction are archived under [roi-ci-evidence](roi-ci-evidence/). Use the recorded harness version to reproduce the reduction; do not relabel the older C++ diagnostics below as the new component experiment.
+
+The existing main CI smoke review is a separately labelled archive-derived observation. It provides selected native stage coverage, not a ledger workload or a measured native-integrated-tick counter. No research branch workflow runs automatically for this evidence publication.
+
 ## Contents and exact scope
 
 | Files | What they establish |

@@ -1,0 +1,41 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "c18b93bc-3ca6-46a7-a806-4d7fd367e37a",
+  "command": [
+    "/home/runner/work/OpenRCsimulator/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "res://tests/test_crash_cost_incident.gd"
+  ],
+  "cwd": "/home/runner/work/OpenRCsimulator/OpenRCsimulator",
+  "started_utc": "2026-11-29T19:19:06.089568+00:00",
+  "label": "production-regression",
+  "log": "/home/runner/work/OpenRCsimulator/OpenRCsimulator/tmp/concurrency-roi/production-regression-7wxkpcsd/engine.log",
+  "report": "/home/runner/work/OpenRCsimulator/OpenRCsimulator/tmp/concurrency-roi/production-regression-7wxkpcsd/report.json",
+  "timeout_seconds": 180.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [
+    "crash incident evidence:",
+    "0 failed"
+  ],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 2.049738,
+  "log_bytes": 115,
+  "log_sha256": "c76cac3c9e8ef2508f18a4c7492378ca8d75a2da5680338198a5e7b170c395e5"
+}

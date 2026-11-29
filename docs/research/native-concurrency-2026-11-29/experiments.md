@@ -1,10 +1,10 @@
 # Native concurrency experiments
 
-Status: proposed experiments, 29 November 2026. **None of X01–X10 has been implemented, run or shown to improve OpenRC.** Efforts and expected outcomes below are engineering estimates and hypotheses. This is the experimental appendix to the [single prioritized plan](../../plans/native-concurrency.md), not a second production roadmap. The [standard matrix](benchmark-matrix.md#experimental-extension) specifies the common campaign.
+Status: experimental portfolio, 29 November 2026. **None of the ten architectural proposals is qualified for production.** X02 now has an isolated [CI component screen and small inline-copy candidate](roi-ci.md); the compiled native evidence batch remains unimplemented. Other cards remain unrun designs. Efforts and expected outcomes below are engineering estimates and hypotheses. This is the experimental appendix to the [single prioritized plan](../../plans/native-concurrency.md), not a second production roadmap. The [standard matrix](benchmark-matrix.md#experimental-extension) specifies the common campaign.
 
 ## Source, branch and scope
 
-Keep the research on `research/native-concurrency-2026-11-29`. Its preceding publication is `4c912a10e15d71fc9be29789080eb3b0727b8656`. Reinspection of `main` at `259165077f0dce8a392601b1240e541b93119d9d` found four commits beyond publication parent `9b6f436d6d725513e27f94d2494082436d16ed0a`, affecting tests, CI and documentation, with no runtime changes in the paths below. Source links pin that inspected main. Previous measurements retain their original revisions and hardware; this reinspection does not rerun or promote them.
+Keep the research on `research/native-concurrency-2026-11-29`. The preceding portfolio publication is `06729ae688ae79c3bd4dfe5efff587ab1194f545`; the original investigation is `4c912a10e15d71fc9be29789080eb3b0727b8656`. Reinspection of `main` at `259165077f0dce8a392601b1240e541b93119d9d` found four commits beyond publication parent `9b6f436d6d725513e27f94d2494082436d16ed0a`, affecting tests, CI and documentation, with no runtime changes in the paths below. Source links pin that inspected main. Previous measurements retain their original revisions and hardware; this reinspection does not rerun or promote them.
 
 The user has explicitly requested ambitious experiments. Isolated laboratory prototypes may challenge the current design before a production migration is justified. A private shadow calculation does not own the flight. Production changes still need the owning numerical, observer, input, renderer and platform contracts and the parent performance gates. Keep native C++/GDExtension, existing Godot services and native GPU shaders as the execution routes. Development harnesses may use the repository's existing tooling.
 
@@ -12,38 +12,38 @@ Start each chosen experiment from an explicitly recorded source, build, assets a
 
 ## Portfolio and order
 
-The first allocation should buy information, not ten simultaneous implementations. Run the X02/X04 cost censuses, X05 scheduling trace and X06 load decomposition first. Then choose one practical prototype and the X01 native-boundary prototype if the profile supports them. X03/X08 serve offline throughput. X07/X09/X10 are higher-risk bets with cheap rejection steps. These are alternatives; their effort estimates are not an additive delivery commitment.
+The [plan](../../plans/native-concurrency.md#immediate-execution-order) orders work by the actual limiting workload. The bounded X02 screen is complete: its 1.517% three-hull copy result did not clear its 5% threshold, and the prepaid-text saving disappeared when preparation was charged. Next reproduce the named target frame/load/contact failure. Select one small candidate from that evidence. X06 is conditional on a measured meadow contribution or named hitch offering useful return; X05 requires real optional-work overlap. X01 requires a measured consumer, X04 natural costly dual roots, and X03 a dominant independent leaf. X08 first tests warm sequential reuse on a real slow campaign. X07 needs a named relocation hitch. X09 and X10 are parked until their motivating opportunity is observed. These are alternatives, not an additive delivery commitment or parallel foundation program.
 
 | Experiment | Question and useful outcome | First discriminator / prototype estimate | Dependence and expected scope |
 | --- | --- | --- | --- |
-| X01 | Can one native solve become an owned value-in/value-out operation? | 1–2 days callback census; 5–10 days numeric slice; 10–20 more for one complete policy/effect closure | Foundation for X09 and some X04/X08 variants. Inline improvement may be the entire useful result. |
-| X02 | Can a compiled native contact-evidence batch shorten expensive touching ticks? | 1 day attribution; 3–6 days one event/profile family | Best practical CPU bet if the historical incident cost reproduces. No assumed FPS gain. |
+| X01 | Conditional on a measured consumer: can one native solve become an owned value-in/value-out operation? | 1–2 days callback census; 5–10 days numeric slice; 10–20 more for one complete policy/effect closure | Foundation for X09 and some X04/X08 variants. Inline improvement may be the entire useful result. |
+| X02 | Does a tiny inline copy change help before compiling native contact evidence? | Copy screen completed without promotion; 0.5–2 days a different attributed narrow candidate and evidence; 3–6 days native family only if justified | Contact-regime CPU question. Prove ledger attachment and natural event incidence before whole-workload claims. |
 | X03 | Can one core evaluate several independent cases using binary64 SIMD? | 1–2 days branch/packing census; 4–8 days first kernel/ISA; 5–10 more for another target or trajectories | Offline only initially. Does not require whole-tick detachment for a pure leaf pilot. |
 | X04 | Can two independent event root searches shorten a rare expensive tick? | 1–2 days natural-crossing census; 4–8 days after pure evaluation exists | Likely a narrow or negative result; a naturally occurring hitch is a sufficient motivation. |
-| X05 | Do fewer optional CPU jobs produce better displayed frames? | 2–3 days trace and fixed-policy pilot, plus target soak | First Mac experiment if real background work overlaps the slow frames. Dynamic control comes later. |
-| X06 | Can compiled meadow instance records remove more load time than extra threads? | 1 day load decomposition; 3–5 days bulk/compiled pilot | Practical first-use experiment. Compare already-shipped cold/warm caching and a simpler inline path. |
+| X05 | Do fewer optional CPU jobs produce better displayed frames? | 2–3 days trace and fixed-policy pilot, plus target soak | Conditional on real background work overlapping misses or predictable opposing phase effects. A pixel-sensitive circuit goes first to its graphics owner. |
+| X06 | Can compiled meadow instance records remove more load time than extra threads? | 1 day load decomposition; 3–5 days bulk/compiled pilot | Only with measured meadow contribution or a named hitch. Compare expected removable time per effort against general scenery and first Home aircraft construction. |
 | X07 | Can GPU-resident geometry remove skyline relocation hitches? | 1–2 days CPU cache/lifetime control; 4–6 days GPU pilot | High graphics/lifetime risk. More likely to fix a relocation hitch than steady GPU-limited FPS. |
 | X08 | Can persistent native checkpoint workers amortize repeated short cases? | 1–2 days launch/restore census; 4–7 days persistent engine worker; pure worker requires X01 closure | Offline campaign throughput and memory. Long existing cases may gain almost nothing. |
-| X09 | Can an exact next-tick guess finish before the real input cutoff? | 2–4 days read-set/hit/slack census; 6–12 days after a sealed X01 route | Highest-risk interactive experiment; expect many misses during radio motion and catch-up. |
-| X10 | Can a delayed duplicate reduce the tail of a coarse pure job? | 1–2 days real straggler census; 2–4 days harness pilot | Low prior confidence on a shared laptop. Retain only if independently variable delays exist. |
+| X09 | Can an exact next-tick guess finish before the real input cutoff? | 2–4 days read-set/hit/slack census; 6–12 days after a sealed X01 route | Parked until an independently justified X01 route and input/slack census support a shadow trial. Ready-and-exact at the cutoff gates consumption later. |
+| X10 | Can a delayed duplicate reduce the tail of a coarse pure job? | 1–2 days real straggler census; 2–4 days harness pilot | Parked until real coarse-job stragglers with independently avoidable delay exist at the same total budget. |
 
 All durations are person-days before full release qualification; hardware availability, assets and repair work are additional. Benefits are conditional expectations, not measured percentages.
 
 ```mermaid
 flowchart TD
-    A["Pinned workloads and cost census"] --> B["Practical pilots: X02, X05, X06"]
-    A --> C["Native boundary: X01"]
-    A --> D["Offline leaves: X03, X08 engine route"]
-    C --> E["X04 roots; X08 pure route; X09 prediction"]
-    A --> F["Tail and geometry census: X07, X10"]
-    B --> G["Independent falsification and complete-workload test"]
-    D --> G
-    E --> G
-    F --> G
-    G --> H{"Evidence warrants adoption?"}
-    H -->|Yes| I["Existing owning track and platform gates"]
-    H -->|No| J["Record negative result and stop"]
+    A["One measured bottleneck"] --> B["Small inline candidate and cheaper rival"]
+    B --> C{"Residual need"}
+    C -->|CPU overlap| D["X01 owned boundary; bounded native tasks"]
+    C -->|Offline campaign| E["X08 reuse; X03 measured SIMD leaf"]
+    C -->|Loading or geometry| F["Conditional X06 or X07"]
+    A --> G["X04 natural dual-root census"]
+    B --> H["Independent complete-workload decision"]
+    D --> H
+    E --> H
+    F --> H
+    G --> H
 ```
+
 
 ## Common experimental contract
 
@@ -53,7 +53,7 @@ The timing boundary includes capture, packing, initialization, queueing, validat
 
 Correctness and performance use distinct arms. The former compares every required tick/state/event/refusal against the admitted serial oracle and deliberately perturbs schedules and inputs. The latter includes the validation a shipping design would actually require, but does not silently include or exclude a full duplicate oracle. Golden flight samples alone do not establish per-tick equivalence. Same-build exactness and existing cross-platform tolerances remain separate. A deliberately approximate visual arm gets a different result label and explicit visual/error criteria; it cannot qualify exact physics or event behavior.
 
-Initial screens use the matrix's minimum three matched run pairs; decision evidence uses sufficient independent runs and the stricter owning protocol. Select on one preregistered primary endpoint, retain adjacent frame/input/audio/memory gates, report all tested cells and failed attempts. Promotion requires at least 5% improvement in the complete affected workload beyond paired variation, or removal of a named reproducible hitch/memory defect, with existing correctness gates intact. A local speedup, synthetic fault delay or low CPU percentage is not a promotion result.
+An explicitly labelled component diagnostic may use one process to decide whether a hypothesis deserves workload testing; its dependent blocks provide no independent-run confidence. Whole-workload initial screens use the matrix's minimum three matched run pairs; decision evidence uses sufficient independent runs and the stricter owning protocol. Select on one preregistered primary endpoint, retain adjacent frame/input/audio/memory gates, report all tested cells and failed attempts. Promotion requires at least 5% improvement in the complete affected workload beyond paired variation, or removal of a named reproducible hitch/memory defect, with existing correctness gates intact. A local speedup, synthetic fault delay or low CPU percentage is not a promotion result.
 
 Every receipt records the hypothesis; source/patch/build/backend and input hashes; host and renderer identity; arm, randomization and repetitions; raw per-run measurements; coverage and refusals; correctness/mutation results; unavailable counters; observed limitations; and keep/reject/inconclusive disposition. Primary sources and real implementations inform the design in [sources](sources.md#experimental-design-sources); they supply no OpenRC speedup claim.
 
@@ -68,6 +68,10 @@ Every receipt records the hypothesis; source/patch/build/backend and input hashe
 **Measurement and expectation.** Record packet construction, copied bytes, callback counts, allocation, solve, runnable delay, owner wait and post-commit cost across W2/W3 and one rendered flight. I expect inline detachment to be a more plausible early benefit than offloading one small tick. If D cannot beat B after all costs, keep B as the candidate and reject the scheduler. If no safe pure interval is large enough, the experiment has identified the actual boundary. No whole-tick or worker speedup is presumed. MuJoCo's immutable-model/private-data organization is a precedent, not proof that OpenRC's callbacks are pure.
 
 ## X02. Compile a native contact-evidence batch
+
+**First discriminator — completed.** The [CI screen](roi-ci.md) precedes this native proposal. Its copy candidate does not advance: 1.517% paired saving in the three-hull fixture is below its 5% threshold and 3.993% A/A p90. Exact controls passed. The prepaid diagnostic showed 62.563% saving, while the fully charged arm showed −0.129%; merely moving preparation does not supply a useful optimization. It compares the original public ledger with a generated copy that duplicates a component action only immediately before the existing `scope_clear` write. Source review found no other write to that local action. A real Avanti mixed-action contact explicitly exercises the mutation branch. A separate precomputed-text arm removes validation, batch-size formatting and event digest work from the measured consumer; it is an optimistic diagnostic, not a shipping alternative or a formal speedup bound. A fully charged arm includes preparing those texts inside one timing boundary. Keep a null/noisy tiny-copy result even if the optimistic arm is attractive; it does not automatically justify a native serializer.
+
+**Coverage prerequisite.** At the inspected main, `main.gd` bypasses ledger attachment for `--scripted`, `--capture` and `--trace` even when accident reports are on. `session_probe.gd --observer` toggles measurement clocks, not ledger construction. A later real-flight trial must prove attachment, nonzero persistent hull observations, actual native-integrated ticks and equal crash/restart policy. Retain the same input/tick/held-release tape for exactness. Empty batches remain semantic work: cursor advancement, held releases and duplicate/refusal history prohibit an unqualified early return.
 
 **Hypothesis and seam.** A small immutable native plan for a qualified contact-event/profile family may remove repeated interpretation, formatting and bridge overhead while retaining same-tick ledger decisions. Historical Windows touching ticks attributed substantial cost to [incident observation][incident]; reproduce that on the chosen build before porting. The current code already coalesces persistent gear support, caches support templates and damage-zone lookup, and runs valuation/archive work asynchronously. Those are controls, not new inventions.
 
@@ -93,7 +97,7 @@ Every receipt records the hypothesis; source/patch/build/backend and input hashe
 
 **Hypothesis and seam.** Within a glow resource segment, [the kernel][roots] identifies crossings before locating each root from the same accepted starting state. The RK stages and each root's bracket refinement remain serial, but distinct roots may be calculated privately. Main tank and feed line are enabled in different source modes: the stock opportunity is at most two concurrent roots, rotor stop plus the active fuel surface, subject to the actual manifest. An invented many-root case is not representative fleet evidence.
 
-**Cheap disproof first.** Count natural zero-, one- and two-crossing segments in W3; time each locator. For a real two-root segment with serial durations t1 and t2, the ideal saving before overhead is at most min(t1,t2); all other segments contribute zero. Apply those paired bounds to the actual tick/hitch trace. If they cannot explain a material part of a named problem, stop without building a scheduler.
+**Cheap disproof first.** Count natural zero-, one- and two-crossing segments in W3 before earliest/tie selection; time each locator. Published winning events cannot reconstruct attempted dual searches. For a real two-root segment with serial durations t1 and t2, the ideal saving before overhead is at most min(t1,t2); all other segments contribute zero. Apply those paired bounds to the actual tick/hitch trace. If they cannot explain a material part of a named problem, stop without building a scheduler.
 
 **Prototype and synchronization.** A is current traversal; B extracted inline searches; C two private searches from the identical segment start, with independent derivative/stage/RK scratch. Reconcile outcomes in original candidate order. There is one original 200,000-surface-evaluation budget and an original first-fault/refusal order: do not divide the budget evenly, race an atomic counter or choose the earliest finishing answer. Record per-search outcomes, evaluation counts and relevant failure prefixes. If budget or refusal equivalence cannot be established, rerun the original serial segment from its untouched prestate and charge both attempts. Keep internal-crossing subdivision, root ordering and state-changing transitions serial.
 
@@ -115,13 +119,15 @@ If a fixed policy wins, or fixed controls reveal reproducible opposing busy/slac
 
 **Hypothesis and seam.** Removing runtime interpretation and expensive owner-side instance calls may outperform parallel generation. [Meadow planning][meadow] already caches two compact layouts, then reconstructs placements and per-cell batches. [Vegetation construction][vegetation] sets transform, wind phase and tint per instance. [Field loading][field] calls the complete meadow build within its near-grass phase. The temporary plant root also builds metadata that a meadow-only route may discard; investigate that simpler rival before inventing a worker system.
 
+**Attribution prerequisite.** The historical warm cache already reduced the labelled meadow stage to about 32–35 ms while general scenery still had an 86–88 ms gap. Split the combined near-grass/meadow field phase before selecting this card. Use the existing rendered loading probe with zero Home dwell and cold first Home separately. The headless meadow oracle verifies layout data but its dummy renderer returns empty MultiMesh buffers; it cannot qualify installation or first draw.
+
 **Prototype and controls.** A is current cold and warm behavior. B keeps runtime generation but packs native bulk MultiMesh buffers inline, preserving each cell/part. Compare a narrowly justified omission of metadata that the meadow discards, without changing shared damage consumers. C uses the same packer on detached owned records with a bounded task. D loads offline-compiled records for a fixed qualified field/quality/mask configuration and uses the same installer. Cross whole installation with an owner-side cursor over complete existing cell/part buffers. The pinned [MultiMesh setter][multimesh] requires the full stride × instance-count buffer; it cannot upload an arbitrary smaller slice through this API. Check budget before a unit and report the largest indivisible upload. If that unit exceeds the desired owner budget, the bounded-installation claim fails; splitting a MultiMesh changes draw/culling behavior and needs a separately qualified arm.
 
 The compiled key binds field, complete masks/exclusions including lake/lights/RC circuit, quality, catalog, part/import geometry and transforms, generator version and buffer ABI. Validate it before installation; unknown/custom/missing inputs follow the existing generator. Preserve global population ranking and original order. Pin the build/target numeric profile where compiled render bytes depend on it. Complete and validate a detached field generation before its ordinary ready publication; cancellation never attaches a partial generation. The meadow-off arm allocates and installs nothing.
 
 **Oracle and measurement.** Verify per-part composition, cell names, transforms, colors, wind phase, LOD/cull bounds, materials, shadow policy, instance/triangle counts and first drawn image. Compare emitted buffer values at the existing render precision on each target; this does not change float64 physics. Use Club Field balanced/high, Home and flight masks, immediate Fly, warm return, changed exclusions and cancellation. Run five fresh-process and five warm repetitions, explicitly distinguishing process-cold from storage/import-cold. Record generator/packer/install spans, longest owner stall, first draw/input, package size, read/decode/upload bytes and transient/retained memory.
 
-**Expected decision.** I expect bulk inline preparation to be the strongest first candidate. Compiled assets may help genuine cold construction but lose through package/I/O costs or invalidation complexity. Reject D if B achieves the same complete result. Reject workers if their packing/copy/install handoff costs exceed B. Godot's documented bulk-buffer interface supports the mechanism; target layout, renderer and culling behavior require pinned-engine checks.
+**Expected decision.** If this stage is limiting, test the narrower omission of demonstrably discarded metadata before bulk inline preparation. Compiled assets may help genuine cold construction but lose through package/I/O costs or invalidation complexity. Reject D if B achieves the same complete result. Reject workers if their packing/copy/install handoff costs exceed B. Godot's documented bulk-buffer interface supports the mechanism; target layout, renderer and culling behavior require pinned-engine checks.
 
 ## X07. GPU-resident horizon generation
 

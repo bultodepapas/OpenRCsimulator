@@ -1,0 +1,1964 @@
+{
+	"aircraft": "f4u-corsair-250",
+	"aircraft_sha256": "52ec066763aa05baca356737bedb1150c18562b9618b611bfbb6ce305e517f10",
+	"backend": "production GDScript incident ledger; no simulation solver",
+	"bindings_sha256": "43bde10293c219aab3d60fc35f42054ff9614a1b001f33283e0eb21715f9e445",
+	"candidate_sha256": "7c2357680ab740d41f7368f555f1d08ae86ad30a131cbdcb2f170ddba65da40d",
+	"catalog_sha256": "b6d1ad3d82c295c2c49b68995112557015ef24abb472519d0c49a3ed042b4a0c",
+	"cells": {
+		"0": {
+			"blocks": [
+				{
+					"elapsed_us": {
+						"charged": 143,
+						"copy_on_mutation": 159,
+						"current": 110,
+						"precomputed": 84,
+						"public_current": 149,
+						"repeat": 109
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": -2,
+					"order": [
+						"public_current",
+						"copy_on_mutation",
+						"charged",
+						"current",
+						"precomputed",
+						"repeat"
+					],
+					"preparation_us": 64
+				},
+				{
+					"elapsed_us": {
+						"charged": 133,
+						"copy_on_mutation": 154,
+						"current": 109,
+						"precomputed": 91,
+						"public_current": 148,
+						"repeat": 110
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": -1,
+					"order": [
+						"copy_on_mutation",
+						"current",
+						"public_current",
+						"repeat",
+						"charged",
+						"precomputed"
+					],
+					"preparation_us": 68
+				},
+				{
+					"elapsed_us": {
+						"charged": 130,
+						"copy_on_mutation": 148,
+						"current": 109,
+						"precomputed": 79,
+						"public_current": 148,
+						"repeat": 106
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 0,
+					"order": [
+						"current",
+						"repeat",
+						"copy_on_mutation",
+						"precomputed",
+						"public_current",
+						"charged"
+					],
+					"preparation_us": 70
+				},
+				{
+					"elapsed_us": {
+						"charged": 139,
+						"copy_on_mutation": 150,
+						"current": 117,
+						"precomputed": 80,
+						"public_current": 145,
+						"repeat": 109
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 1,
+					"order": [
+						"repeat",
+						"precomputed",
+						"current",
+						"charged",
+						"copy_on_mutation",
+						"public_current"
+					],
+					"preparation_us": 69
+				},
+				{
+					"elapsed_us": {
+						"charged": 132,
+						"copy_on_mutation": 150,
+						"current": 108,
+						"precomputed": 78,
+						"public_current": 146,
+						"repeat": 107
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 2,
+					"order": [
+						"precomputed",
+						"charged",
+						"repeat",
+						"public_current",
+						"current",
+						"copy_on_mutation"
+					],
+					"preparation_us": 70
+				},
+				{
+					"elapsed_us": {
+						"charged": 132,
+						"copy_on_mutation": 151,
+						"current": 107,
+						"precomputed": 78,
+						"public_current": 145,
+						"repeat": 106
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 3,
+					"order": [
+						"charged",
+						"public_current",
+						"precomputed",
+						"copy_on_mutation",
+						"repeat",
+						"current"
+					],
+					"preparation_us": 69
+				},
+				{
+					"elapsed_us": {
+						"charged": 141,
+						"copy_on_mutation": 151,
+						"current": 117,
+						"precomputed": 81,
+						"public_current": 144,
+						"repeat": 108
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 4,
+					"order": [
+						"public_current",
+						"copy_on_mutation",
+						"charged",
+						"current",
+						"precomputed",
+						"repeat"
+					],
+					"preparation_us": 73
+				},
+				{
+					"elapsed_us": {
+						"charged": 132,
+						"copy_on_mutation": 147,
+						"current": 108,
+						"precomputed": 82,
+						"public_current": 145,
+						"repeat": 109
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 5,
+					"order": [
+						"copy_on_mutation",
+						"current",
+						"public_current",
+						"repeat",
+						"charged",
+						"precomputed"
+					],
+					"preparation_us": 90
+				},
+				{
+					"elapsed_us": {
+						"charged": 136,
+						"copy_on_mutation": 153,
+						"current": 109,
+						"precomputed": 80,
+						"public_current": 146,
+						"repeat": 116
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 6,
+					"order": [
+						"current",
+						"repeat",
+						"copy_on_mutation",
+						"precomputed",
+						"public_current",
+						"charged"
+					],
+					"preparation_us": 70
+				},
+				{
+					"elapsed_us": {
+						"charged": 143,
+						"copy_on_mutation": 155,
+						"current": 110,
+						"precomputed": 80,
+						"public_current": 147,
+						"repeat": 108
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 7,
+					"order": [
+						"repeat",
+						"precomputed",
+						"current",
+						"charged",
+						"copy_on_mutation",
+						"public_current"
+					],
+					"preparation_us": 69
+				},
+				{
+					"elapsed_us": {
+						"charged": 135,
+						"copy_on_mutation": 153,
+						"current": 117,
+						"precomputed": 80,
+						"public_current": 149,
+						"repeat": 109
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 8,
+					"order": [
+						"precomputed",
+						"charged",
+						"repeat",
+						"public_current",
+						"current",
+						"copy_on_mutation"
+					],
+					"preparation_us": 72
+				},
+				{
+					"elapsed_us": {
+						"charged": 132,
+						"copy_on_mutation": 149,
+						"current": 107,
+						"precomputed": 82,
+						"public_current": 145,
+						"repeat": 128
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 9,
+					"order": [
+						"charged",
+						"public_current",
+						"precomputed",
+						"copy_on_mutation",
+						"repeat",
+						"current"
+					],
+					"preparation_us": 72
+				},
+				{
+					"elapsed_us": {
+						"charged": 132,
+						"copy_on_mutation": 149,
+						"current": 109,
+						"precomputed": 82,
+						"public_current": 145,
+						"repeat": 109
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 10,
+					"order": [
+						"public_current",
+						"copy_on_mutation",
+						"charged",
+						"current",
+						"precomputed",
+						"repeat"
+					],
+					"preparation_us": 78
+				},
+				{
+					"elapsed_us": {
+						"charged": 135,
+						"copy_on_mutation": 155,
+						"current": 108,
+						"precomputed": 80,
+						"public_current": 145,
+						"repeat": 108
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 11,
+					"order": [
+						"copy_on_mutation",
+						"current",
+						"public_current",
+						"repeat",
+						"charged",
+						"precomputed"
+					],
+					"preparation_us": 67
+				}
+			],
+			"checkpoint_sha256": "21919fbc881ac351651298e7634ac98a7a3dafc6374156d8a69ee9f71c988050",
+			"matched_components": {},
+			"probe_ids": [],
+			"report_sha256": "4d159113222bfeb85fbe717cc2393ee8a6a85b7ce5ac1791c4eade5e3dd6de41",
+			"statuses": [
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				},
+				{
+					"ok": true,
+					"status": "duplicate"
+				}
+			],
+			"tape_sha256": "ced46eb40d8bc00aa8b7b7b3ae7f31fcdff903004e3e7e8c5418b6317eb7a972",
+			"work": {
+				"batch_json_utf8_bytes": 96,
+				"digest_json_utf8_bytes": 0,
+				"ended_events": 0,
+				"events": 0,
+				"frame_releases": 12,
+				"new_events": 0,
+				"persistent_events": 0,
+				"ticks": 48
+			}
+		},
+		"1": {
+			"blocks": [
+				{
+					"elapsed_us": {
+						"charged": 2853,
+						"copy_on_mutation": 2839,
+						"current": 2742,
+						"precomputed": 1094,
+						"public_current": 2877,
+						"repeat": 2786
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": -2,
+					"order": [
+						"public_current",
+						"copy_on_mutation",
+						"charged",
+						"current",
+						"precomputed",
+						"repeat"
+					],
+					"preparation_us": 1517
+				},
+				{
+					"elapsed_us": {
+						"charged": 2848,
+						"copy_on_mutation": 2815,
+						"current": 2696,
+						"precomputed": 1119,
+						"public_current": 2823,
+						"repeat": 2716
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": -1,
+					"order": [
+						"copy_on_mutation",
+						"current",
+						"public_current",
+						"repeat",
+						"charged",
+						"precomputed"
+					],
+					"preparation_us": 1621
+				},
+				{
+					"elapsed_us": {
+						"charged": 2784,
+						"copy_on_mutation": 2765,
+						"current": 2721,
+						"precomputed": 1075,
+						"public_current": 2792,
+						"repeat": 2750
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 0,
+					"order": [
+						"current",
+						"repeat",
+						"copy_on_mutation",
+						"precomputed",
+						"public_current",
+						"charged"
+					],
+					"preparation_us": 1649
+				},
+				{
+					"elapsed_us": {
+						"charged": 2809,
+						"copy_on_mutation": 2867,
+						"current": 2732,
+						"precomputed": 1087,
+						"public_current": 2875,
+						"repeat": 2704
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 1,
+					"order": [
+						"repeat",
+						"precomputed",
+						"current",
+						"charged",
+						"copy_on_mutation",
+						"public_current"
+					],
+					"preparation_us": 1587
+				},
+				{
+					"elapsed_us": {
+						"charged": 2813,
+						"copy_on_mutation": 2881,
+						"current": 2786,
+						"precomputed": 1074,
+						"public_current": 2844,
+						"repeat": 2714
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 2,
+					"order": [
+						"precomputed",
+						"charged",
+						"repeat",
+						"public_current",
+						"current",
+						"copy_on_mutation"
+					],
+					"preparation_us": 1632
+				},
+				{
+					"elapsed_us": {
+						"charged": 2817,
+						"copy_on_mutation": 2795,
+						"current": 2731,
+						"precomputed": 1043,
+						"public_current": 2829,
+						"repeat": 2679
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 3,
+					"order": [
+						"charged",
+						"public_current",
+						"precomputed",
+						"copy_on_mutation",
+						"repeat",
+						"current"
+					],
+					"preparation_us": 1542
+				},
+				{
+					"elapsed_us": {
+						"charged": 2759,
+						"copy_on_mutation": 2785,
+						"current": 2779,
+						"precomputed": 1098,
+						"public_current": 2816,
+						"repeat": 2799
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 4,
+					"order": [
+						"public_current",
+						"copy_on_mutation",
+						"charged",
+						"current",
+						"precomputed",
+						"repeat"
+					],
+					"preparation_us": 1533
+				},
+				{
+					"elapsed_us": {
+						"charged": 2891,
+						"copy_on_mutation": 2854,
+						"current": 2758,
+						"precomputed": 1125,
+						"public_current": 2843,
+						"repeat": 2785
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 5,
+					"order": [
+						"copy_on_mutation",
+						"current",
+						"public_current",
+						"repeat",
+						"charged",
+						"precomputed"
+					],
+					"preparation_us": 1612
+				},
+				{
+					"elapsed_us": {
+						"charged": 2810,
+						"copy_on_mutation": 2849,
+						"current": 2862,
+						"precomputed": 1096,
+						"public_current": 2812,
+						"repeat": 2758
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 6,
+					"order": [
+						"current",
+						"repeat",
+						"copy_on_mutation",
+						"precomputed",
+						"public_current",
+						"charged"
+					],
+					"preparation_us": 1648
+				},
+				{
+					"elapsed_us": {
+						"charged": 2848,
+						"copy_on_mutation": 2814,
+						"current": 2719,
+						"precomputed": 1086,
+						"public_current": 2844,
+						"repeat": 2723
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 7,
+					"order": [
+						"repeat",
+						"precomputed",
+						"current",
+						"charged",
+						"copy_on_mutation",
+						"public_current"
+					],
+					"preparation_us": 1604
+				},
+				{
+					"elapsed_us": {
+						"charged": 2783,
+						"copy_on_mutation": 2843,
+						"current": 2706,
+						"precomputed": 1071,
+						"public_current": 2812,
+						"repeat": 2738
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 8,
+					"order": [
+						"precomputed",
+						"charged",
+						"repeat",
+						"public_current",
+						"current",
+						"copy_on_mutation"
+					],
+					"preparation_us": 1574
+				},
+				{
+					"elapsed_us": {
+						"charged": 2817,
+						"copy_on_mutation": 2831,
+						"current": 2779,
+						"precomputed": 1093,
+						"public_current": 2853,
+						"repeat": 2709
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 9,
+					"order": [
+						"charged",
+						"public_current",
+						"precomputed",
+						"copy_on_mutation",
+						"repeat",
+						"current"
+					],
+					"preparation_us": 1543
+				},
+				{
+					"elapsed_us": {
+						"charged": 2775,
+						"copy_on_mutation": 2816,
+						"current": 2714,
+						"precomputed": 1045,
+						"public_current": 2819,
+						"repeat": 2805
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 10,
+					"order": [
+						"public_current",
+						"copy_on_mutation",
+						"charged",
+						"current",
+						"precomputed",
+						"repeat"
+					],
+					"preparation_us": 1577
+				},
+				{
+					"elapsed_us": {
+						"charged": 2746,
+						"copy_on_mutation": 2732,
+						"current": 2719,
+						"precomputed": 1105,
+						"public_current": 2799,
+						"repeat": 2691
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 11,
+					"order": [
+						"copy_on_mutation",
+						"current",
+						"public_current",
+						"repeat",
+						"charged",
+						"precomputed"
+					],
+					"preparation_us": 1488
+				}
+			],
+			"checkpoint_sha256": "8e30c93abd19157a5cbe6533e1fe8e8492247f88ce5b5d80d4febb33ebfd216e",
+			"matched_components": {
+				"probe_spinner_tip": [
+					"spinner_main"
+				]
+			},
+			"probe_ids": [
+				"probe_spinner_tip"
+			],
+			"report_sha256": "9f32edac5519fa978877e0d9afe40874d9b1cd16661b7619bcb3a642d3331a9e",
+			"statuses": [
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				}
+			],
+			"tape_sha256": "a063ae37ce8100ae1f287f08121ef8145a12759ae42a538a09510af91b53b9e1",
+			"work": {
+				"batch_json_utf8_bytes": 28228,
+				"digest_json_utf8_bytes": 28314,
+				"ended_events": 1,
+				"events": 48,
+				"frame_releases": 12,
+				"new_events": 1,
+				"persistent_events": 46,
+				"ticks": 48
+			}
+		},
+		"3": {
+			"blocks": [
+				{
+					"elapsed_us": {
+						"charged": 7503,
+						"copy_on_mutation": 7451,
+						"current": 7426,
+						"precomputed": 2811,
+						"public_current": 8160,
+						"repeat": 7584
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": -2,
+					"order": [
+						"public_current",
+						"copy_on_mutation",
+						"charged",
+						"current",
+						"precomputed",
+						"repeat"
+					],
+					"preparation_us": 4446
+				},
+				{
+					"elapsed_us": {
+						"charged": 7622,
+						"copy_on_mutation": 7560,
+						"current": 7500,
+						"precomputed": 2861,
+						"public_current": 7614,
+						"repeat": 7496
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": -1,
+					"order": [
+						"copy_on_mutation",
+						"current",
+						"public_current",
+						"repeat",
+						"charged",
+						"precomputed"
+					],
+					"preparation_us": 4486
+				},
+				{
+					"elapsed_us": {
+						"charged": 7587,
+						"copy_on_mutation": 7571,
+						"current": 7549,
+						"precomputed": 2852,
+						"public_current": 7730,
+						"repeat": 7478
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 0,
+					"order": [
+						"current",
+						"repeat",
+						"copy_on_mutation",
+						"precomputed",
+						"public_current",
+						"charged"
+					],
+					"preparation_us": 4350
+				},
+				{
+					"elapsed_us": {
+						"charged": 7540,
+						"copy_on_mutation": 7427,
+						"current": 7444,
+						"precomputed": 2802,
+						"public_current": 7572,
+						"repeat": 7393
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 1,
+					"order": [
+						"repeat",
+						"precomputed",
+						"current",
+						"charged",
+						"copy_on_mutation",
+						"public_current"
+					],
+					"preparation_us": 4378
+				},
+				{
+					"elapsed_us": {
+						"charged": 7518,
+						"copy_on_mutation": 7542,
+						"current": 7345,
+						"precomputed": 2757,
+						"public_current": 7515,
+						"repeat": 7501
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 2,
+					"order": [
+						"precomputed",
+						"charged",
+						"repeat",
+						"public_current",
+						"current",
+						"copy_on_mutation"
+					],
+					"preparation_us": 4171
+				},
+				{
+					"elapsed_us": {
+						"charged": 7579,
+						"copy_on_mutation": 7641,
+						"current": 7457,
+						"precomputed": 2864,
+						"public_current": 7631,
+						"repeat": 7462
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 3,
+					"order": [
+						"charged",
+						"public_current",
+						"precomputed",
+						"copy_on_mutation",
+						"repeat",
+						"current"
+					],
+					"preparation_us": 4320
+				},
+				{
+					"elapsed_us": {
+						"charged": 7564,
+						"copy_on_mutation": 7559,
+						"current": 7597,
+						"precomputed": 2780,
+						"public_current": 7692,
+						"repeat": 7461
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 4,
+					"order": [
+						"public_current",
+						"copy_on_mutation",
+						"charged",
+						"current",
+						"precomputed",
+						"repeat"
+					],
+					"preparation_us": 4346
+				},
+				{
+					"elapsed_us": {
+						"charged": 7486,
+						"copy_on_mutation": 7591,
+						"current": 7420,
+						"precomputed": 2774,
+						"public_current": 7601,
+						"repeat": 7445
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 5,
+					"order": [
+						"copy_on_mutation",
+						"current",
+						"public_current",
+						"repeat",
+						"charged",
+						"precomputed"
+					],
+					"preparation_us": 4300
+				},
+				{
+					"elapsed_us": {
+						"charged": 7638,
+						"copy_on_mutation": 7637,
+						"current": 7813,
+						"precomputed": 2755,
+						"public_current": 7571,
+						"repeat": 7501
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 6,
+					"order": [
+						"current",
+						"repeat",
+						"copy_on_mutation",
+						"precomputed",
+						"public_current",
+						"charged"
+					],
+					"preparation_us": 4587
+				},
+				{
+					"elapsed_us": {
+						"charged": 7490,
+						"copy_on_mutation": 7370,
+						"current": 12401,
+						"precomputed": 2786,
+						"public_current": 7468,
+						"repeat": 7399
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 7,
+					"order": [
+						"repeat",
+						"precomputed",
+						"current",
+						"charged",
+						"copy_on_mutation",
+						"public_current"
+					],
+					"preparation_us": 4181
+				},
+				{
+					"elapsed_us": {
+						"charged": 7392,
+						"copy_on_mutation": 7479,
+						"current": 7556,
+						"precomputed": 2727,
+						"public_current": 7610,
+						"repeat": 7417
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 8,
+					"order": [
+						"precomputed",
+						"charged",
+						"repeat",
+						"public_current",
+						"current",
+						"copy_on_mutation"
+					],
+					"preparation_us": 4132
+				},
+				{
+					"elapsed_us": {
+						"charged": 7559,
+						"copy_on_mutation": 7456,
+						"current": 7589,
+						"precomputed": 2845,
+						"public_current": 8055,
+						"repeat": 7506
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 9,
+					"order": [
+						"charged",
+						"public_current",
+						"precomputed",
+						"copy_on_mutation",
+						"repeat",
+						"current"
+					],
+					"preparation_us": 4222
+				},
+				{
+					"elapsed_us": {
+						"charged": 7674,
+						"copy_on_mutation": 7531,
+						"current": 7560,
+						"precomputed": 2859,
+						"public_current": 7604,
+						"repeat": 7532
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 10,
+					"order": [
+						"public_current",
+						"copy_on_mutation",
+						"charged",
+						"current",
+						"precomputed",
+						"repeat"
+					],
+					"preparation_us": 4304
+				},
+				{
+					"elapsed_us": {
+						"charged": 7699,
+						"copy_on_mutation": 7555,
+						"current": 7718,
+						"precomputed": 2849,
+						"public_current": 7752,
+						"repeat": 7538
+					},
+					"exact_status_checkpoint_report": {
+						"charged": true,
+						"copy_on_mutation": true,
+						"current": true,
+						"precomputed": true,
+						"public_current": true,
+						"repeat": true
+					},
+					"index": 11,
+					"order": [
+						"copy_on_mutation",
+						"current",
+						"public_current",
+						"repeat",
+						"charged",
+						"precomputed"
+					],
+					"preparation_us": 4209
+				}
+			],
+			"checkpoint_sha256": "bef837222284b181584b1217fc757db319c71b9cbfa36cbb29d1443854099502",
+			"matched_components": {
+				"probe_cowl_bottom": [
+					"fuselage_front"
+				],
+				"probe_propeller_bottom": [
+					"propeller"
+				],
+				"probe_spinner_tip": [
+					"spinner_main"
+				]
+			},
+			"probe_ids": [
+				"probe_spinner_tip",
+				"probe_propeller_bottom",
+				"probe_cowl_bottom"
+			],
+			"report_sha256": "7fe2eae5bc547c793360d5b470874938c9ccce48a83602d3ad6eb21898bfbaba",
+			"statuses": [
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				}
+			],
+			"tape_sha256": "85f171430e7f131af2f27023f499e7e4b30dc5c9ee4e112358424a286b187355",
+			"work": {
+				"batch_json_utf8_bytes": 85114,
+				"digest_json_utf8_bytes": 85468,
+				"ended_events": 3,
+				"events": 144,
+				"frame_releases": 12,
+				"new_events": 3,
+				"persistent_events": 138,
+				"ticks": 48
+			}
+		}
+	},
+	"controls": {
+		"digest_mutation": {
+			"corrupted_repeat": {
+				"ok": false,
+				"status": "conflicting_duplicate"
+			},
+			"ok": true,
+			"ordinary_repeat": {
+				"ok": true,
+				"status": "duplicate"
+			}
+		},
+		"gear": {
+			"checkpoint_sha256": "2bc0a5a8853a388fe7db21205a5f6f16c6dccd4901aabb2062ad788035567290",
+			"committed_event_ticks": [
+				1,
+				4,
+				8,
+				12,
+				13
+			],
+			"events": 39,
+			"held_ticks": 11,
+			"ok": true,
+			"scheduled_releases": 3,
+			"statuses": [
+				{
+					"ok": true,
+					"status": "accepted"
+				},
+				{
+					"ok": true,
+					"status": "held"
+				},
+				{
+					"ok": true,
+					"status": "held"
+				},
+				{
+					"ok": true,
+					"status": "held"
+				},
+				{
+					"ok": true,
+					"status": "held"
+				},
+				{
+					"ok": true,
+					"status": "held"
+				},
+				{
+					"ok": true,
+					"status": "held"
+				},
+				{
+					"ok": true,
+					"status": "held"
+				},
+				{
+					"ok": true,
+					"status": "held"
+				},
+				{
+					"ok": true,
+					"status": "held"
+				},
+				{
+					"ok": true,
+					"status": "held"
+				},
+				{
+					"ok": true,
+					"status": "held"
+				},
+				{
+					"ok": true,
+					"status": "accepted"
+				}
+			],
+			"tape_sha256": "070cb14f9253287e8c5afba41fd9c78b5c1d177e2b5ad4f143cd77b827bfd252",
+			"ticks": 13
+		},
+		"invalid": {
+			"ok": true,
+			"status": {
+				"ok": false,
+				"status": "invalid_events"
+			}
+		},
+		"scope_clear": {
+			"after": {
+				"airframe_fuselage": "repair",
+				"engine_main": "scope_clear",
+				"turbine_accessories": "scope_clear"
+			},
+			"before": {
+				"airframe_fuselage": "repair",
+				"engine_main": "clear",
+				"turbine_accessories": "clear"
+			},
+			"checkpoint_sha256": "11471399cf3c199d89d2b58dfdcd180a6ae2d44d8ac560b7e29ac2e20645d706",
+			"ok": true,
+			"profile_sha256": "f5912a8053ee79123ef9b15c0e53a90f666d4436f76a4ac1a47e5bbeabe18e3a"
+		}
+	},
+	"cpu": "AMD EPYC 9V45 96-Core Processor",
+	"damage_profile_sha256": "cb49d0e2871fd918329bdbd31f2437195b50b44e9e1cd16d0a6b1e65984f0446",
+	"display": "headless",
+	"engine": "4.8-beta2 (official)",
+	"errors": [],
+	"fixture": "constructed contact tape",
+	"format": "openrc-x02-component-v1",
+	"measured_blocks": 12,
+	"os": "Linux",
+	"processor_count": 4,
+	"release_period_ticks": 4,
+	"seed_checkpoint_sha256": "e6649525c6a97e1348b63cdd32214bed2a3dc40fe9b2151863026f016aa0f88d",
+	"ticks": 48,
+	"warmup_blocks": 2
+}

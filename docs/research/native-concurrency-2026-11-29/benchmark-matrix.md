@@ -1,6 +1,12 @@
 # Standard benchmark matrix
 
-Owner: PT-MC-00, supporting the [single phased plan](../../plans/native-concurrency.md). Baseline source: `d57e8b44cd7a8179788e84397de333a93c9ceab6`. Protocol defined 29 November 2026. This is an executable campaign specification, not a table of passed platforms. Existing owning tracks retain stricter requirements.
+Owner: PT-MC-00, supporting the [single phased plan](../../plans/native-concurrency.md). Original diagnostic source: `d57e8b44cd7a8179788e84397de333a93c9ceab6`; current application review: `259165077f0dce8a392601b1240e541b93119d9d`. Protocol defined 29 November 2026. This is an executable campaign specification, not a table of passed platforms. Existing owning tracks retain stricter requirements.
+
+## First campaign and evidence levels
+
+Choose one representative failed workload on one admitted target before widening coverage. Use the existing loading probe for transition stalls, a verified rendered circuit for frame pacing, or a real contact tape for the ledger. W0–W7 specifies the eventual evidence needed for a claimed change; it is not a mandatory Cartesian product before a bounded learning experiment.
+
+The [X02 CI component screen](roi-ci.md) is a separate lane: official pinned editor, full source checkout, synthetic 0/1/3 hull tapes through the production ledger, two warmup plus twelve measured same-process blocks, A/A and zero-hull controls, and exact status/checkpoint/report checks. Its clock is elapsed wall time, not process CPU. One hosted Linux VM can close or motivate that candidate for the next allocation on this fixture, but supplies no independent-run confidence, native solver timing, platform qualification or FPS evidence. Whole-workload screening and adoption retain the independent-run requirements below.
 
 ## Host and build lanes
 
@@ -15,9 +21,10 @@ Every case identifies actual hardware, OS, executable and backend. A hostname is
 | H-LNX-D | Physical Linux desktop with discrete GPU and known SMT topology | Native release and source/debug lanes separate; 1080p first, actual High/Forward+ where selected. | Untested. |
 | H-WIN-D | Existing physical Windows reference desktop | Foreground native x86_64, 1080p, actual High/Forward+/driver selection and native package admission. Record HAGS, VRR and refresh. | Historical data reviewed; no new target run. |
 | H-WIN-H | Windows hybrid laptop with known P/E cores and SMT | AC foreground initially; battery, unfocused and minimized cases separate. | Untested. Required before CPU Set/QoS policy claims. |
+| H-CI | GitHub-hosted Ubuntu 24.04 x86_64 runner | Full pinned source import and official 4.8-beta2 editor, headless production-ledger component. Source/binary/fixture hashes, logical CPU/affinity metadata and dependent block samples are recorded. | X02 observation/release screen only. No solver, renderer, physical-core entitlement or native release claim. Exact attempts and disposition in [roi-ci.md](roi-ci.md). |
 | H-DIAG | This x86_64 Linux research VM | Standalone native component/pipe diagnostics, GCC 14.2, no Godot/render/audio path. Logical affinity eligibility only; topology and effective quota unknown. | Diagnostic measurements only. Does not substitute for H-LNX-L/D or a package gate. |
 
-Do not require the full Cartesian product before screening. Run W0–W2 and relevant lifecycle/correctness controls on the three primary OS targets first. Expand a promising candidate to its worst regime, H-MAC-H/H-WIN-H, low-core/SMT conditions and the remaining supported routes before promotion. NUMA and >64-logical-CPU machines are special lanes only when the change touches topology or affinity. Their absence must not become a silent claim of coverage.
+Do not require the full Cartesian product before screening. After a promising one-host trial, expand the applicable W0–W2 and lifecycle/correctness cases to the three primary OS targets before claiming cross-platform promotion. Expand a promising candidate to its worst regime, H-MAC-H/H-WIN-H, low-core/SMT conditions and the remaining supported routes before promotion. NUMA and >64-logical-CPU machines are special lanes only when the change touches topology or affinity. Their absence must not become a silent claim of coverage.
 
 ## Workloads
 
@@ -32,6 +39,12 @@ Do not require the full Cartesian product before screening. Run W0–W2 and rele
 | W6 | Sustained mixed flight: real audio, recording/logging/statistics, supported companions, rapid selections, forced slow I/O/consumer, save/retry/cancel/reset/rewind/shutdown. | Existing AFC soak; Apple sustained qualification uses its owning three 30-minute runs per arm. Compare first/last windows. Short pilot before committing to long campaigns. | Audio continuity, oldest queue age, bounded bytes, complete event/trace order, stale publications, thermal state, memory creep and post-teardown retained memory. No timeout-based correctness success. |
 | W7 | Fixed batch of independent trials/replays/import tasks; private state and outputs. Inline/same-process native tasks vs native helper processes where appropriate. | 1/2/4 processes and worker sweep within one total CPU/memory budget. Include startup, readiness, payload creation, transport, decode, useful work, validation and reap. | Complete-batch wall throughput, per-job latency, aggregate parent+child CPU, private/shared memory, failures/retries and stable merged outputs. No live-flight performance inference. |
 | D1/D2 | Retained inflow component scheduling and framed pipe echo diagnostics. Synthetic inputs/payloads, original source pin, exact status/word/byte comparisons. | Protocol and raw arrays in [research artifacts](../../../research/native-concurrency-2026-11-29/README.md). | Observed diagnostic dispatch and transport costs for experiment design only. These are not representative flight distributions or target platform qualification. |
+
+## Workload coverage traps
+
+- **Contact ledger:** [main.gd at the inspected source](https://github.com/bultodepapas/OpenRCsimulator/blob/259165077f0dce8a392601b1240e541b93119d9d/app/main.gd#L1372-L1398) skips ledger attachment for scripted, capture and trace sessions. The session probe's `--observer` flag only toggles instrumentation. A current-main CI session-baseline artifact uses 24 warmup/240 sampled ticks and one pair per Stik trim/runway case; it is a smoke comparison, not X02 coverage. Require an attached ledger, actual hull/support counts, matching crash/restart policy and native-integrated-tick counters for a native contact campaign. Do not use silent absence of observations as a performance win.
+- **Loading:** `field.gd`'s near-grass stage includes both imported near grass and runway meadow. Split those calls and the general scenery/aircraft stages. The [existing loading probe](https://github.com/bultodepapas/OpenRCsimulator/blob/259165077f0dce8a392601b1240e541b93119d9d/research/performance/README.md#L113-L162) uses real Fly/End flight, supports `--dwell-ms=0`, separates ready/first draw/post-draw/focus/preparation, and rejects headless. The meadow's headless test covers cold/warm plan bytes and an earlier generator oracle; empty dummy-renderer buffers cannot validate actual installation or visuals.
+- **Root searches and background work:** count attempted native crossings before winner selection and measure actual optional-job overlap. Published event winners and an imagined pool size do not establish either opportunity.
 
 ## Core, worker and task-granularity controls
 
@@ -89,7 +102,7 @@ The tour is a source/debug route. A release claim requires the supported exporte
 
 ## Experimental extension
 
-The [ten experiment cards](experiments.md) extend W0–W7; they do not add ten proven implementations or runnable command flags. All cells below are **unrun**. Source was re-inspected at `259165077f0dce8a392601b1240e541b93119d9d`, with no runtime delta from the earlier inspected baseline in these paths. Every later run must record its actual source, patch, assets, executable and backend. Execute discriminators before widening the matrix; this is not a mandatory Cartesian product of every row, target and arm.
+The [ten experiment cards](experiments.md) extend W0–W7; they do not add ten proven implementations or runnable command flags. The full architectural cells below are **unrun**; X02's narrower inline-copy component screen is recorded separately with its exact evidence class in [roi-ci.md](roi-ci.md). Source was re-inspected at `259165077f0dce8a392601b1240e541b93119d9d`, with no runtime delta from the earlier inspected baseline in these paths. Every later run must record its actual source, patch, assets, executable and backend. Execute discriminators before widening the matrix; this is not a mandatory Cartesian product of every row, target and arm.
 
 | ID / existing workload | Required controls and sweep | Primary endpoint and explicit disproof |
 | --- | --- | --- |
@@ -110,7 +123,7 @@ The [ten experiment cards](experiments.md) extend W0–W7; they do not add ten p
 - **Linux:** physical release lane for product claims; VM microkernels remain diagnostics. Observe effective affinity, cgroup entitlement, SMT and aggregate workers/processes. SIMD dispatch requires verified CPU and OS vector-state support. Use actual renderer/presentation evidence; missing perf/power counters remain null.
 - **Windows:** preserve the qualified toolchain and platform-specific scalar FP/sqrt behavior; verify SIMD CPU/OS support. Measure foreground/background and actual topology with the existing profiling procedures. Process reuse must cover cancellation/child teardown and per-attempt output ownership. GPU horizon capability is established per actual renderer/driver, not OS name.
 
-Every claimed platform needs its own relevant release runs. All three platforms remain untested for these new experiments. A platform-inapplicable arm is marked not applicable, not passed.
+Every claimed platform needs its own relevant release runs. The X02 component screen uses hosted Linux only. All three physical native release platforms remain untested for the architectural proposals; macOS and Windows have no new component-screen measurement. A platform-inapplicable arm is marked not applicable, not passed.
 
 ### Experimental receipt additions
 

@@ -1,7 +1,7 @@
 {
   "format": "openrc-concurrency-publication-inventory v1",
   "runtime_revision": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
-  "publication_parent": "4c912a10e15d71fc9be29789080eb3b0727b8656",
+  "publication_parent": "06729ae688ae79c3bd4dfe5efff587ab1194f545",
   "files": [
     {
       "path": "docs/README.md",
@@ -10,8 +10,8 @@
     },
     {
       "path": "docs/plans/native-concurrency.md",
-      "bytes": 22898,
-      "sha256": "ff1787ad28d76a5d6ffb48a17eabf8660eb41437ea9cf589fed09de99c16ea20"
+      "bytes": 26218,
+      "sha256": "6c4ee8134061b9a0acf95a48c4b3759681746588316facb6ca6be7f566d14b92"
     },
     {
       "path": "docs/plans/optimization-priorities.md",
@@ -25,23 +25,28 @@
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/README.md",
-      "bytes": 23265,
-      "sha256": "5eeee4ccdd49df8a15d018fea4372546698f3a43e01efba7bf0ac297ed9c72c3"
+      "bytes": 27058,
+      "sha256": "afb93fdfccae829101975fc51e5b7bc0851e342d7809395b289d500c516313ef"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/benchmark-matrix.md",
-      "bytes": 24519,
-      "sha256": "6b4b40a1ebc925969a3c286dd09659f2c055d30d1a9fc0489e155a6b8c3d3679"
+      "bytes": 27982,
+      "sha256": "42ac435426e433b31073702adfd77ac733a6a3e412e4cfe5d023dc223e32e5f4"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/experiments.md",
-      "bytes": 43444,
-      "sha256": "bd495bbcdde73b2d464919a7ccbef786619655065a3f23664847e69a07ff99de"
+      "bytes": 46959,
+      "sha256": "0802537ea95d7b4e49fff74391d0d9625f85a776ed47a7774b764df4483afaca"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/platforms.md",
       "bytes": 13667,
       "sha256": "ad4c0ee5c94f5e3fa3a5455b2523cdbaa121470e6c1f7aa80d305899fa4f77ba"
+    },
+    {
+      "path": "docs/research/native-concurrency-2026-11-29/roi-ci.md",
+      "bytes": 14293,
+      "sha256": "7a7e92afe4ad0926c7361313492d0858389cee0c3ef32fb7fd47ce0e6aace648"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/sources.md",
@@ -50,13 +55,13 @@
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/verification.md",
-      "bytes": 15502,
-      "sha256": "7ae73231da739f093ea3e0cbeb9010d07f30b48b3d15861e07f57aa98e458a8a"
+      "bytes": 23172,
+      "sha256": "d38fdb067b551341860dd72545765fc262675a7e52c4d46160ad8db9ae5534b8"
     },
     {
       "path": "research/native-concurrency-2026-11-29/README.md",
-      "bytes": 8050,
-      "sha256": "25939fcc0d5693f835b71132fcea75a4aa7f00a477fcca4d4e93d84109f4d3fb"
+      "bytes": 8884,
+      "sha256": "e926ca76bb4e34dbb6dfbbd46e187b0ff01c10e0ab91deb4ba4fc8dbecb1e513"
     },
     {
       "path": "research/native-concurrency-2026-11-29/evidence/transcript-observations.json",
@@ -134,12 +139,154 @@
       "sha256": "e9c7e0e33485c12373e20dce9c56f6f9378ee8b5b0b1a5c70ace02c174f9e1f6"
     },
     {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-01.zip",
+      "bytes": 47631,
+      "sha256": "cd20a124ae0a5b5e70183d533aea9a24326708ddf11d28d9d51c3e47406f5b34"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-01/candidate.diff",
+      "bytes": 1090,
+      "sha256": "e98da6f1127fbe0be8e95389234a7c5505444055c09e8366cd81854dc4b3e2de"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-01/commit.txt",
+      "bytes": 41,
+      "sha256": "e9708008ffc47773f964cf0b04fd2f632ddefa5aa23b226cc19852c08bf3af77"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-01/import-report.json",
+      "bytes": 3627,
+      "sha256": "3c383d9754cd8a6a6bd4aac62704e89b6782b39573a77f6554b4334a0df148e2"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-01/incident-probe-report.json",
+      "bytes": 2780,
+      "sha256": "863f0607163018939840f24585926eb27dc14249bf134b8ae676ce1d529949eb"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-01/incident-probe.log",
+      "bytes": 850,
+      "sha256": "2e9f49daa31475a75ccbadb35808af6c6751b477eaae0069235e8b3d3a71621e"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-01/metadata.json",
+      "bytes": 958,
+      "sha256": "bdd75044d7528a843b2b421f7fdf3b3469141efb5bbc0932580436ac3a73f5d9"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-01/production-regression-report.json",
+      "bytes": 1263,
+      "sha256": "6c70c750e2f028f169395e297a2be536354dc7e79460662024e71f95fa4e4564"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-01/production-regression.log",
+      "bytes": 115,
+      "sha256": "c76cac3c9e8ef2508f18a4c7492378ca8d75a2da5680338198a5e7b170c395e5"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-01/source.json",
+      "bytes": 2476,
+      "sha256": "e6204bbde4cdd92b0c280490f786326f4cc70b04cb0eb6f4a895f1728f9c2f0b"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-02.zip",
+      "bytes": 51540,
+      "sha256": "2e3d61c866228c5fb81aac658e9d316f1e6fe5c638083b0cf8b4fc90990e5a69"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-02/candidate.diff",
+      "bytes": 1090,
+      "sha256": "e98da6f1127fbe0be8e95389234a7c5505444055c09e8366cd81854dc4b3e2de"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-02/commit.txt",
+      "bytes": 41,
+      "sha256": "f76b45848a6dbdfa4894a26654bd08cd2e0280213ad665a82a0e53bb3a9fbbce"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-02/import-report.json",
+      "bytes": 3627,
+      "sha256": "eff328f704eb5201602c013e47421aeff192ee67f06c5fa7e674e92d28fd2c58"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-02/incident-probe-report.json",
+      "bytes": 1533,
+      "sha256": "b4a0274de186a6c1b9d4e2f0acc68e2ed9dd1c893899eae9973712ab65793d01"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-02/incident-probe.log",
+      "bytes": 121,
+      "sha256": "ff0f37ba37b4bfb13bd9634f0bbf3bcf012487bcf8802daee60848a7ebe46c94"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-02/metadata.json",
+      "bytes": 1117,
+      "sha256": "03e64bd0492c153a996b7924e3cfe5c44674acd977884304a8db47c25d0828a6"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-02/production-regression-report.json",
+      "bytes": 1263,
+      "sha256": "dafd357a785d82ce9c110cc61364f8d7e1ca91effaa38d0684b5dffda9667e27"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-02/production-regression.log",
+      "bytes": 115,
+      "sha256": "c76cac3c9e8ef2508f18a4c7492378ca8d75a2da5680338198a5e7b170c395e5"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-02/raw.json",
+      "bytes": 37821,
+      "sha256": "4294b12cb14c12366a17209605945ff75d87c45a8dbf808b099748094330fdc3"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-02/source.json",
+      "bytes": 2476,
+      "sha256": "4a8b744d5be337c574b0137f24e4da02a34a5248a187b6a762d4abd5ae6608db"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/attempt-02/summary.json",
+      "bytes": 3844,
+      "sha256": "1ec168be95f786f97647cf3b3c0934dee2165891f742d991f9e01b1d2c6fe511"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/independent-review.json",
+      "bytes": 6629,
+      "sha256": "ada4172342f7f5d9fd5e49e2bb42d31127faaefe88c1be194d69c1cee93bafa6"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/local-review.json",
+      "bytes": 798,
+      "sha256": "736eec6890aed4802c2c9174862bf1fc7f83975a7f6926dedbe413c0c800c663"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/roi-ci-evidence/main-ci-review.json",
+      "bytes": 3000,
+      "sha256": "f9512acf562f62bc626c72c1e83e86b3e874e114f3f4fcf79db9ef0ee1597ed6"
+    },
+    {
       "path": "research/native-concurrency-2026-11-29/validate_evidence.py",
       "bytes": 11619,
       "sha256": "959734088f7906d5da8c03430ed8ba46a971c82c8e37b981e9def92254d2a0c4"
     }
   ],
-  "previous_publication_commit": "4c912a10e15d71fc9be29789080eb3b0727b8656",
+  "previous_publication_commit": "06729ae688ae79c3bd4dfe5efff587ab1194f545",
   "experiment_source_revision": "259165077f0dce8a392601b1240e541b93119d9d",
-  "change_scope": "Experiment designs, benchmark extension, source and adversarial review; prior measurement artifacts and provenance unchanged."
+  "change_scope": "Reprioritized existing plan from current source and a bounded CI component experiment; all attempts retained. Earlier native and IPC measurement artifacts and provenance remain unchanged.",
+  "experiment_branch": "experiment/concurrency-roi-2026-11-29",
+  "experiment_commits": [
+    "4b2223c44d890e0e18e16fdce3d07d3f03c9b75c",
+    "e01fbf7623004029f9d78d79817583d66b8c67ab"
+  ],
+  "experiment_runs": [
+    {
+      "id": 46299108834,
+      "conclusion": "failure",
+      "scope": "harness parse; no measurement"
+    },
+    {
+      "id": 46300417783,
+      "conclusion": "success",
+      "scope": "hosted component screen; candidate did not clear threshold"
+    }
+  ]
 }

@@ -1,0 +1,14 @@
+{
+  "format": "openrc-roi-local-review-v1",
+  "scope": "Static source/Python structure and negative reducer fixtures only; no local Godot/performance execution",
+  "checks": "syntax reduce.py OK\nsyntax prepare_probe.py OK\nincident_sha256 ac2ca88f7df523df115c56cd6ae50ee0c3a13c39a9a2cf9c3f7a8a7c32796de1\nrejects missing_block\nrejects nonfinite_duration\nrejects state_mismatch\nrejects wrong_roster\nReducer structural negative controls passed; no timing experiment executed\n",
+  "candidateFirstCommit": "4b2223c44d890e0e18e16fdce3d07d3f03c9b75c",
+  "parseFixCommit": "e01fbf7623004029f9d78d79817583d66b8c67ab",
+  "reviewers": [
+    "source/ROI priorities",
+    "CI design",
+    "independent skeptical verifier"
+  ],
+  "configuredModel": "gpt-6.2-astra",
+  "configuredReasoningEffort": "max"
+}

@@ -1,0 +1,138 @@
+{
+  "format": "openrc-x02-independent-review-v1",
+  "evidence_date_utc": "2026-11-29",
+  "attempts": [
+    {
+      "run_id": 46299108834,
+      "job_id": 141459687443,
+      "artifact_id": 15325468396,
+      "archive_bytes": 47631,
+      "archive_sha256": "cd20a124ae0a5b5e70183d533aea9a24326708ddf11d28d9d51c3e47406f5b34",
+      "commit": "4b2223c44d890e0e18e16fdce3d07d3f03c9b75c",
+      "conclusion": "failure",
+      "measurement_available": false
+    },
+    {
+      "run_id": 46300417783,
+      "job_id": 141463791099,
+      "artifact_id": 15326027260,
+      "archive_bytes": 51540,
+      "archive_sha256": "2e3d61c866228c5fb81aac658e9d316f1e6fe5c638083b0cf8b4fc90990e5a69",
+      "commit": "e01fbf7623004029f9d78d79817583d66b8c67ab",
+      "conclusion": "success",
+      "measurement_available": true
+    }
+  ],
+  "source_verification": {
+    "base_commit": "259165077f0dce8a392601b1240e541b93119d9d",
+    "app_tree": "6734d99931ac576dad7f115d4ba026cbcdd17f2c",
+    "assets_tree": "7cf388f18270d9d18f589b165ed1d07fc1c43c5c",
+    "checkout_files_matched_per_attempt": 14,
+    "checkout_method": "SHA-256 of immutable GitHub file bytes, applying the repository-mandated CRLF checkout rule to both aircraft JSON files.",
+    "production_incident_sha256": "ac2ca88f7df523df115c56cd6ae50ee0c3a13c39a9a2cf9c3f7a8a7c32796de1",
+    "candidate_sha256": "7c2357680ab740d41f7368f555f1d08ae86ad30a131cbdcb2f170ddba65da40d",
+    "candidate_check": "Reconstructed the isolated two-line change independently. Candidate and unified diff match both archives byte for byte.",
+    "editor_receipt_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+    "editor_verification": "Both run receipts identify the same pinned version and executable digest. The executable was not independently obtained."
+  },
+  "raw_sha256": "4294b12cb14c12366a17209605945ff75d87c45a8dbf808b099748094330fdc3",
+  "summary_sha256": "1ec168be95f786f97647cf3b3c0934dee2165891f742d991f9e01b1d2c6fe511",
+  "numeric_verification": {
+    "cells": 3,
+    "arms": 6,
+    "warmup_blocks_per_cell": 2,
+    "measured_blocks_per_cell": 12,
+    "complete_logged_arm_durations": 252,
+    "method": "Cross-checked every raw arm duration against the job log. Recomputed all duration medians, within-block median savings, signed percent savings, win counts, nearest-rank A/A variation and screening decisions without importing the project reducer.",
+    "by_hull_count": {
+      "0": {
+        "aa_absolute_p90_percent": 7.692308,
+        "candidate_exceeds_screen": false,
+        "paired_comparisons": {
+          "repeat": {
+            "paired_median_us_saved_per_tick": 0.020833,
+            "paired_median_percent_saved": 0.930253,
+            "faster_blocks": 7
+          },
+          "precomputed": {
+            "paired_median_us_saved_per_tick": 0.614583,
+            "paired_median_percent_saved": 27.187766,
+            "faster_blocks": 12
+          },
+          "charged": {
+            "paired_median_us_saved_per_tick": -0.5,
+            "paired_median_percent_saved": -22.222222,
+            "faster_blocks": 0
+          },
+          "copy_on_mutation": {
+            "paired_median_us_saved_per_tick": -0.09375,
+            "paired_median_percent_saved": -3.103448,
+            "faster_blocks": 0
+          }
+        }
+      },
+      "1": {
+        "aa_absolute_p90_percent": 3.352985,
+        "candidate_exceeds_screen": false,
+        "paired_comparisons": {
+          "repeat": {
+            "paired_median_us_saved_per_tick": 0.25,
+            "paired_median_percent_saved": 0.438889,
+            "faster_blocks": 6
+          },
+          "precomputed": {
+            "paired_median_us_saved_per_tick": 34.53125,
+            "paired_median_percent_saved": 60.490925,
+            "faster_blocks": 12
+          },
+          "charged": {
+            "paired_median_us_saved_per_tick": -1.291667,
+            "paired_median_percent_saved": -2.281465,
+            "faster_blocks": 2
+          },
+          "copy_on_mutation": {
+            "paired_median_us_saved_per_tick": 0.3125,
+            "paired_median_percent_saved": 0.524689,
+            "faster_blocks": 8
+          }
+        }
+      },
+      "3": {
+        "aa_absolute_p90_percent": 3.993344,
+        "candidate_exceeds_screen": false,
+        "paired_comparisons": {
+          "repeat": {
+            "paired_median_us_saved_per_tick": 1.604167,
+            "paired_median_percent_saved": 1.017105,
+            "faster_blocks": 9
+          },
+          "precomputed": {
+            "paired_median_us_saved_per_tick": 98.385417,
+            "paired_median_percent_saved": 62.563043,
+            "faster_blocks": 12
+          },
+          "charged": {
+            "paired_median_us_saved_per_tick": -0.197917,
+            "paired_median_percent_saved": -0.1286,
+            "faster_blocks": 6
+          },
+          "copy_on_mutation": {
+            "paired_median_us_saved_per_tick": 2.385417,
+            "paired_median_percent_saved": 1.516842,
+            "faster_blocks": 9
+          }
+        }
+      }
+    }
+  },
+  "coverage": {
+    "checked_log_hashes": "All six engine logs match their checked reports. The failed first run produced no measurement. Both regressions report 59 checks and zero failures.",
+    "fixture_work": "All three tapes contain 48 accepted-or-duplicate status observations at 0, 1 or 3 events per tick. New, persistent and ended counts, release-call counts and the three named component mappings match source.",
+    "typed_outputs": "All 252 recorded status-stream/final-checkpoint/final-report comparisons passed in the executing harness. The retained raw file carries the flags and reference fingerprints.",
+    "gear": "Eleven held statuses, commitment ticks [1, 4, 8, 12, 13], identical outputs across stock, template-off and conditional-copy controls.",
+    "negative_controls": "An invalid event is refused. An ordinary repeat is duplicate. The corrupted digest makes that repeat a conflicting duplicate.",
+    "mixed_actions": "Avanti fuselage repair and initial engine/accessories clear actions become repair and two scope_clear outcomes at the public observer boundary."
+  },
+  "disposition": "Close the conditional-copy candidate for the next allocation on this fixture. Prepaid evidence moves work outside the consumer clock. The fully charged three-hull comparison supplies no demonstrated gain.",
+  "scope": "One hosted Linux process, synthetic tapes, observe/status/release elapsed wall time. No benchmark rerun, independent-process confidence, accepted native solver/presentation timing, field incidence, or platform qualification."
+}

@@ -1,0 +1,19 @@
+--- app/economy/incident.gd
++++ generated/candidate.gd
+@@ -893,7 +893,7 @@
+ 		if action.get("recommendation") != "clear":
+ 			event_has_action = true
+ 	for id: String in targets:
+-		var local: Dictionary = resolved.get("actions", {}).get(id, resolved).duplicate(true)
++		var local: Dictionary = resolved.get("actions", {}).get(id, resolved)
+ 		var recommendation: String = local.get("recommendation", "inspect")
+ 		if _damage_profile.get("format") == DamageAssessment.FORMAT_V2 and recommendation == "clear" \
+ 			and event_has_action and (event.lifecycle == "new" or event.event_type == "impact") \
+@@ -901,6 +901,7 @@
+ 			# Record a no-action scoped assumption only when an incident already
+ 			# exists; an ordinary clear contact by itself remains quiet.
+ 			recommendation = "scope_clear"
++			local = local.duplicate(true)
+ 			local.recommendation = recommendation
+ 		var component_relevant := _record_summary(id, event, recommendation, str(local.get("reason", "accepted contact requires inspection")),
+ 			str(local.get("channel", "")), local.get("value"), local.get("service_minor"))

@@ -1,0 +1,43 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "0ade29fe-74f2-410c-a12f-dad2681c0764",
+  "command": [
+    "/home/runner/work/OpenRCsimulator/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "/home/runner/work/OpenRCsimulator/OpenRCsimulator/research/native-concurrency-2026-11-29/roi-probe/incident_probe.gd",
+    "--",
+    "--candidate=/home/runner/work/OpenRCsimulator/OpenRCsimulator/tmp/concurrency-roi/candidate.gd",
+    "--out=/home/runner/work/OpenRCsimulator/OpenRCsimulator/tmp/concurrency-roi/raw.json"
+  ],
+  "cwd": "/home/runner/work/OpenRCsimulator/OpenRCsimulator",
+  "started_utc": "2026-11-29T19:29:26.788569+00:00",
+  "label": "incident-probe",
+  "log": "/home/runner/work/OpenRCsimulator/OpenRCsimulator/tmp/concurrency-roi/incident-probe-ld8fp2f2/engine.log",
+  "report": "/home/runner/work/OpenRCsimulator/OpenRCsimulator/tmp/concurrency-roi/incident-probe-ld8fp2f2/report.json",
+  "timeout_seconds": 300.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [
+    "X02 component screen completed with exact controls"
+  ],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 5.585016,
+  "log_bytes": 121,
+  "log_sha256": "ff0f37ba37b4bfb13bd9634f0bbf3bcf012487bcf8802daee60848a7ebe46c94"
+}

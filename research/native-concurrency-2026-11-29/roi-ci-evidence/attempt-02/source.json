@@ -1,0 +1,42 @@
+{
+  "base_commit": "259165077f0dce8a392601b1240e541b93119d9d",
+  "experiment_commit": "e01fbf7623004029f9d78d79817583d66b8c67ab",
+  "app_tree": "6734d99931ac576dad7f115d4ba026cbcdd17f2c",
+  "assets_tree": "7cf388f18270d9d18f589b165ed1d07fc1c43c5c",
+  "engine_version": "4.8.beta2.official.cafc17a19",
+  "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "candidate_sha256": "7c2357680ab740d41f7368f555f1d08ae86ad30a131cbdcb2f170ddba65da40d",
+  "source_sha256": {
+    "app/economy/incident.gd": "ac2ca88f7df523df115c56cd6ae50ee0c3a13c39a9a2cf9c3f7a8a7c32796de1",
+    "app/economy/damage_assessment.gd": "96dbd34b49a3b79560a13c9a8826ab9477d9ce74726efd881fa3e373a5321865",
+    "app/economy/checkpoint.gd": "0e2be23dbc7c8d7dd5397aa99377ab49ea96c1d1979890c371b88bf8af43a766",
+    "app/sim/aircraft_contact_events.gd": "6c0f47ccb9861d73655e96459042de31386eded5b2eeabf9f43059aa23e0856c",
+    "app/data/economy/cost-profiles.json": "af17475f43cd34ed5176cc97c02d7ecb9e7a36b242d7a7b6ab9ffc61a6eccf51",
+    "app/data/aircraft/f4u_corsair_250.json": "52ec066763aa05baca356737bedb1150c18562b9618b611bfbb6ce305e517f10",
+    "app/data/aircraft/sebart_avanti_s_a200.json": "77674df18312f6235352a28a797c497013ef18451a41eb0141e3f16dffd220b9",
+    "tools/godot/run_checked.py": "69de29252150e7815e3e44b2d887bd69ed2b76d948460572491baa17e5af2888",
+    "app/get-godot.sh": "cfd400f5e9220c77f70759f6ee15298bff77af47dcb655f35cb416f87a24c439",
+    ".github/workflows/concurrency-roi.yml": "2b0e92a4a5655a7e1e5c3b2dbdccce41b397d8a54e79697c0e7b8c65e67909a0",
+    "research/native-concurrency-2026-11-29/roi-probe/incident_probe.gd": "f11eec0b41b13d59516ce1174f740050f2cdc77166b7481efe075da7f9510cc8",
+    "research/native-concurrency-2026-11-29/roi-probe/prepare_probe.py": "016ae2b5bab65635ed1b770b24a916ead940497a6c6df89abe9455a385460580",
+    "research/native-concurrency-2026-11-29/roi-probe/reduce.py": "46f2d3f75b28c8122e1a3ec75bed387575577c304f87807849f91d264e2128ba",
+    "research/native-concurrency-2026-11-29/roi-probe/README.md": "e0662c986877ac69de015fbc3fa302206f0ae02963d8b6d94c5661c2a2305dd1"
+  },
+  "kernel": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.39",
+  "architecture": "x86_64",
+  "cpu_count": 4,
+  "affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "run": {
+    "GITHUB_RUN_ID": "46300417783",
+    "GITHUB_RUN_ATTEMPT": "1",
+    "RUNNER_OS": "Linux",
+    "RUNNER_ARCH": "X64",
+    "ImageOS": "ubuntu24",
+    "ImageVersion": "20261122.23.1"
+  }
+}
