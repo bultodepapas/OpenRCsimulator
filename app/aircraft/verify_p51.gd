@@ -89,9 +89,14 @@ func _vertices(root: Node3D, m: MeshInstance3D) -> PackedVector3Array:
 ## Measure the front posts where the windscreen meets the sliding hood, across both glass faces.
 func _windscreen_post_width(root: Node3D, post: MeshInstance3D) -> void:
 	var section: Array[Vector3] = []
-	for vertex in _vertices(root, post):
-		if absf(vertex.z - float(D.canopy.frame_z)) < 0.00001 and vertex not in section:
-			section.append(vertex)
+	var to_airframe := root.global_transform.affine_inverse() * post.global_transform
+	# get_faces() snaps positions for triangle queries. Measure the actual rendered vertex buffer.
+	for surface in post.mesh.get_surface_count():
+		var vertices: PackedVector3Array = post.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]
+		for local_vertex in vertices:
+			var vertex := to_airframe * local_vertex
+			if absf(vertex.z - float(D.canopy.frame_z)) < 0.00001 and vertex not in section:
+				section.append(vertex)
 	if section.size() != 3:
 		_check("%s has two faces meeting at the windscreen seam" % post.name, false, str(section))
 		return
