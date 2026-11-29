@@ -9,7 +9,7 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Download a build and fly | [Downloads](../README.md#download-and-fly) · [First launch, controls and troubleshooting](FIRST-LAUNCH.md) · [Release notes by tag](releases/) |
 | Build, run or export the simulator | [Developer setup and commands](TOOLS.md) · [Contribution workflow](../CONTRIBUTING.md) |
 | Find a test, recorder, profiler or debugging procedure | [Tool index](tools/README.md) · [Choose the scope of verification](tools/shared.md#verification-scope) |
-| Change Home, menus or flight loading | [Product shell](MENU-PLAN.md) · [Home-to-flight loading contract](plans/home-to-flight-loading.md) |
+| Change Home, menus or flight loading | [Product shell](MENU-PLAN.md) · [Home-to-flight loading contract](plans/home-to-flight-loading.md) · [Loading responsiveness](plans/loading-screen-responsiveness.md) |
 | Trace a tick from controls to the displayed aircraft | [Engine architecture and data flow](STACK.md#boundaries-and-data-flow) |
 | Investigate handling with repeatable controls | [Record, replay and compare flights](FLIGHT-LOGGING.md) · [Fly a test card](../research/flight-test/README.md) |
 | Change an aircraft, landscape or flight feature | [Aircraft and flight features](#aircraft-and-flight-features) · [Graphics and landscapes](#graphics-and-landscapes) |
@@ -22,6 +22,7 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Subject | Guide |
 | --- | --- |
 | Fixed clock, numerical state, model boundaries and native backend selection | [Architecture](STACK.md) · [Native backend coverage and verification](../research/native-kernel/README.md) |
+| Companion admission, lifecycle and tick ownership | [Companion architecture](COMPANION-ARCHITECTURE.md) |
 | Aircraft laws, inputs, units and model identity | [Aircraft contract](AIRCRAFT_CONTRACT.md) · [Numerical change checks](tools/physics.md#numerical-change-checks) |
 | Wind, atmosphere and contact | [Wind and atmosphere reference](WIND-ATMOSPHERE-REFERENCE.md) · [Ground contact work and evidence](plans/advanced-ground-flight-physics.md) |
 | Engines, batteries and mass | [Shaft coupling](PROPULSION-CORE-PLAN.md) · [Electric propulsion](ELECTRIC-PROPULSION-PLAN.md) · [Glow engines](GLOW-ENGINES.md) · [Turbines](plans/turbine-realism.md) · [Fuel system](FUEL-SYSTEM.md) |
@@ -57,7 +58,7 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Edit an aircraft or import a source model | [Workshop](AIRCRAFT-WORKSHOP.md) · [Creator](plans/aircraft-creator.md) · [ClearView player guide](../site/clearview-import-en.md) · [Phoenix aircraft](plans/phoenix-aircraft-import.md) · [Flight Simulator import design](plans/flight-simulator-aircraft-import.md) |
 | Set up a radio or check stick response | [Radio setup](FIRST-LAUNCH.md#radio-setup) · [Controller diagnostics](TOOLS.md#radio-diagnostics) |
 | Fly companions, review statistics or investigate an incident | [Companions](AI-FLIGHT-COMPANIONS.md) · [Flight statistics](FLIGHT-STATISTICS.md) · [Crash and damage](CRASH-DAMAGE-PLAN.md) |
-| Change aircraft or field sounds | [Flight audio](AUDIO-PLAN.md) · [Recording provenance and licenses](audio-asset-sources.md) |
+| Change aircraft or field sounds | [Flight audio](AUDIO-PLAN.md) · [Field ambience](plans/field-ambience.md) · [Recording provenance and licenses](audio-asset-sources.md) |
 | Work on another vehicle family | [Helicopters](HELICOPTER.md) · [FPV racing](plans/drone-racing.md) · [Trucks](../research/rc-monster-truck/README.md) · [RC airship](plans/rc-airship.md) |
 
 ## Records and project services

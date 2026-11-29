@@ -38,6 +38,7 @@ Use the existing library generator for its CSV/BibTeX outputs rather than editin
 
 - [Development-practice selection, 2026-11-19](development-practices-2026-11-19.md) evaluates 34 Godot, simulation and agent-instruction practices against the current source, with explicit apply/retain/reject/defer decisions and primary references. The selected guidance lives in existing architecture, verification and instruction documents; no runtime optimization is claimed.
 - [CPU/GPU optimization audit, 2026-11-19](performance-audit-2026-11-19/README.md) records 35 findings and review items at `894357de`: four reproduced defects, two source-supported defects, measurement gaps and qualified optimization/policy candidates. Includes pinned-engine counterexamples, calibration checks, native/math recommendations, source identities and implementation verification plans; no new rendered performance claim.
+- [MCP reliability audit, 23–25 November 2026](testqueue/2026-11-23-mcp-reliability.md) preserves the 119-request cohort, protocol reproductions, repair witnesses and deployment follow-up. The [current fleet task](../plans/test-fleet-autopilot.md) owns subsequent implementation and rollout.
 - [MCP queue and resource-pool resilience, 2026-11-15](testqueue/2026-11-15-resilience/README.md) records 14 prioritized findings and baseline reproductions. The [implementation handoff](testqueue/2026-11-15-resilience/implementation.md) adds a tested review candidate, migration rules and remaining limits. The [TQ-04-R1…R9 subplan](../plans/mcp-queue-resilience.md) separates these repairs from open guardian continuity, physical-host budgets, measured concurrency and native fleet qualification.
 - [Agent orchestration investigation, 2026-11-15](agent-orchestration-2026-11-15.md) challenges the Codex/Claude guidance through 21 distinct questions: configuration, model routing, permissions, handoffs, verification, skills, inspected GitHub examples, firsthand Reddit reports and empirical counterevidence. Records adopted and rejected changes plus validation limits; its [19 November instruction-file refresh](agent-orchestration-2026-11-15.md#instruction-file-audit--2026-11-19) adds current official/GitHub guidance and repository findings. [SUBAGENTS](../SUBAGENTS.md) owns current operating policy.
 - [Two-round project audit, 2026-11-09](project-audit-2026-11-09/README.md) retains the original reports and evidence at `45d86d2`, a separate 2026-11-15 source and CI snapshot, and the A35 F06–F08 remediation evidence. The [consolidated audit queue](../../external%20Audits/CONSOLIDATED-AUDITS.md) owns remaining qualification work.
@@ -256,6 +257,14 @@ Use [family research](p51-family-research.md), the [P-51 flight-realism brief](p
 ### Menus and product shell
 
 [Menu investigations](menu-investigations/README.md) is the index for UI- and input-focused probes. Start with [UI-06d](menu-investigations/UI-06d/README.md) for the current interactive launch profile and [UI-20](menu-investigations/UI-20/README.md) for the shell audit. The [menu plan](../MENU-PLAN.md) and [redesign plan](../plans/menu-redesign.md) own follow-up work.
+
+### Loading responsiveness
+
+[28 November Windows measurements](loading-screen-responsiveness/2026-11-28-windows-loading.md) retain normal-audio and reduced-motion trials, source identities, reductions and foreground/exit limits. The [27 pinned implementation studies](loading-screen-responsiveness/2026-11-28-source-studies.md) supply experiment rationale. The [active task](../plans/loading-screen-responsiveness.md) owns current experiments and acceptance.
+
+### AI flight companions
+
+The [companion evidence index](ai-companions/README.md) separates dated behavior, source/solver identity, lifecycle, traffic and performance receipts. Use the [current admission guide](../AI-FLIGHT-COMPANIONS.md#current-admission) before planning a live companion check.
 
 ### Flight overlays
 

@@ -1002,6 +1002,8 @@ Decision: [DECISIONS](../../docs/DECISIONS.md).
 
 ## Verification
 
+For MCP reply changes, preserve the [23 November incident regressions](../../docs/research/testqueue/2026-11-23-mcp-reliability.md#interactive-failures-reproduced-on-the-audited-revision): one acknowledged action survives a failed follow-up `look`, and `sim_fly(ready=true)` reports an unconfirmed or refused resume. Retain `ready=false`, ordered mutations and visible queued-stop progress. Run the protocol fixtures, then exercise paused and resumed cases in an owned simulator session on the affected platform; fixture success alone does not qualify the live bridge.
+
 ```sh
 python3 tools/godot/run_checked.py --timeout 90 --require-text 'all debug bridge checks passed' -- \
   "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --script res://tests/test_debug_bridge.gd

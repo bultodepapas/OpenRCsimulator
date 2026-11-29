@@ -157,7 +157,7 @@ In v0.3.3, open **Home → Vehicles**, select **ION R5** or **RC blimp**, then c
 | **Manage the model** | Aircraft-specific flaps, retracts, brakes, glow-engine controls, fuel and electric batteries. Source/configuration determines which equipment is available. |
 | **Change the conditions** | Wind, gusts, turbulence and atmosphere settings; separate day, dusk and night lighting. Restart repeats the selected conditions. |
 | **Practice and review** | Optional trim and emergency practice, local flight statistics, flight overlays, and fixed-wing logs: **F10** records, **F11** marks a maneuver. [Flight logging](docs/FLIGHT-LOGGING.md) |
-| **Share a circuit** | During normal fixed-wing flights at Club field in calm or light weather, enable one to three experimental AI companions. Each flies its own Ugly Stik circuit. [Companion setup and limits](docs/AI-FLIGHT-COMPANIONS.md#use) |
+| **Companion circuits** | Experimental settings support one to three Ugly Stik companions at Club field. This source checkout refuses enabled rosters until behavior qualification is renewed; keep companions off to fly it. Qualified builds have a separate bounded operating envelope. [Current admission and setup](docs/AI-FLIGHT-COMPANIONS.md#current-admission) |
 | **Hear and see the aircraft** | Positional engine/propeller sounds, field ambience, aircraft lights and supported exhaust/show-smoke effects. |
 | **Choose the graphics** | Automatic graphics recommends settings and shows how much confidence to place in the estimate. Standard and High/Forward+ modes are available. Developers can also build a separate [Windows NVIDIA edition](tools/graphics/native/README.md) with DLSS, DLAA and Reflex. |
 

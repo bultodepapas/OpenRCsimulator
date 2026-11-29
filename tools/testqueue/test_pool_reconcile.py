@@ -323,13 +323,13 @@ class RemoteStorageGcTests(PoolReconcileTests):
             {"host": "windows", "reasons": ["INSUFFICIENT_DISK: 1 < 3 bytes"]},
             {"host": "elsewhere", "reasons": ["INSUFFICIENT_DISK: 1 < 3 bytes"]},
             {"host": "mac2", "reasons": ["OFFLINE"]}]}
-        with patch.object(self.pool, "gc", return_value={"candidates": 2, "reclaimed": 2,
-                                                         "logical_bytes_removed": 9, "skipped": []}) as gc:
+        start = 200.1
+        with patch.object(pool_module.time, "monotonic", return_value=start), patch.object(
+                self.pool, "gc", return_value={"candidates": 2, "reclaimed": 2,
+                                               "logical_bytes_removed": 9, "skipped": []}) as gc:
             self.assertEqual(list(self.pool.reclaim_for_space(decision)), ["mac"])
             self.assertEqual(self.pool.reclaim_for_space(decision), {})
-        gc.assert_called_once()
-        self.assertEqual((gc.call_args.args, gc.call_args.kwargs["execute"]), (("mac",), True))
-        self.assertLessEqual(gc.call_args.kwargs["deadline"] - time.monotonic(), Pool.AUTO_GC_BUDGET_SECONDS)
+        gc.assert_called_once_with("mac", execute=True, deadline=start + Pool.AUTO_GC_BUDGET_SECONDS)
         journal = json.loads((self.pool.root / "retention/auto-gc-mac.json").read_text())
         self.assertEqual((journal["state"], journal["reclaimed"], journal["logical_bytes_removed"]), ("DONE", 2, 9))
         journal["at"] -= Pool.AUTO_GC_INTERVAL_SECONDS + 1

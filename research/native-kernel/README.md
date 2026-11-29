@@ -54,9 +54,9 @@ for the source editor. The marker is an artifact-consistency receipt, not
 a signature or proof of physical realism. No current marker or campaign pass is
 assumed by this guide.
 
-Default adoption also requires successful CI for the qualified source, including
-the native Mac job, and actual private-marker installation/fallback, Main,
-backend-pinned exact replay and Home/restart/reload/re-entry checks. Validate
+The historical marker-based adoption procedure also required successful CI for the
+qualified source, including the native Mac job, and actual private-marker installation/fallback, Main,
+backend-pinned exact replay and Home/restart/reload/re-entry checks. For an optional marker campaign, validate
 the original checked resource attachments after each measured process exits;
 retain failed attempts and explicitly identify any replacement pair. Recheck
 the complete corpus and source/tool identities before publishing the canonical
@@ -677,8 +677,10 @@ ground effect, downwash lag, twist, `wing_cm_ac`, body terms, E0a2 or legacy tai
   `fixed_wing_adapter.gd` `sample(true)` does ([evidence](../../docs/research/native-kernel/NK-9b/README.md)).
 - Production adapters in `app/sim/native/` install the prepared family evaluator through `VehicleModel.stage`.
   A model without continuous state uses `loads` and `rotor_momentum`; detachment restores both callbacks before
-  replacing its owner. The pre-step, commit and publication, discrete supervision, collision, step policies,
-  the helicopter tick and observers remain in GDScript.
+  replacing its owner. GDScript orchestrates the pre-step and owns commit, publication and rollback. On eligible
+  fixed-wing ticks, C++ can integrate the joint stage and evaluate supported step policies. Qualified native hooks
+  also compute pre-step, contact and observer results, with GDScript reference paths. The helicopter keeps its
+  GDScript tick integration around its native stage.
 - D6: preparation rejects malformed data, unsupported laws, pending configuration changes and exceeded resource
   budgets. Family adapters admit the capabilities listed above. Rejection preserves the reference callbacks;
   a later configuration mutation faults before the next native evaluation rather than using stale coefficients.
