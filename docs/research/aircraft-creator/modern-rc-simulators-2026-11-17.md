@@ -2,7 +2,7 @@
 
 Date: 2026-11-17. Status: dated source research and laboratory conversion evidence. No new OpenRC runtime importer or flight qualification is delivered. This is the authoritative modern-ecosystem follow-up to the [earlier RC survey](rc-simulator-sources-2026-11-17.md); that survey retains the older/open-format comparison. The [machine-readable inventory](modern-rc-source-inventory-2026-11-17.json) records exact sample identities, results and limitations.
 
-The [Aircraft Creator plan](../../plans/aircraft-creator.md), [ClearView subplan](../../plans/clearview-aircraft-import.md) and proposed [Flight Simulator import plan](../../plans/flight-simulator-aircraft-import.md) retain implementation ownership and gates. Research base: `6d4678c6d284789de5a5f90720970870156e702a`; previously inspected runtime: `a986b99ca453db90f0a05399483c11cc55d17afd`. No new accepted step IDs, dependencies or aircraft are introduced here.
+The [Aircraft Creator plan](../../plans/aircraft-creator.md), [ClearView import section](../../plans/aircraft-creator.md#clearview-import) and proposed [Flight Simulator import plan](../../plans/flight-simulator-aircraft-import.md) retain implementation ownership and gates. Research base: `6d4678c6d284789de5a5f90720970870156e702a`; previously inspected runtime: `a986b99ca453db90f0a05399483c11cc55d17afd`. No new accepted step IDs, dependencies or aircraft are introduced here.
 
 ## Decision
 

@@ -1,0 +1,46 @@
+# Native execution and qualification
+
+Scope: consequential choices and trade-offs for native execution and qualification. [Decision index](../DECISIONS.md) · [Current roadmap](../../ROADMAP.md). Dated evidence retains its original scope; the linked guides own current operation.
+
+## Native acceleration keeps the reference as its specification
+
+**SF-08 / NK-3…6; owner directions through 2026-11-26.** Prefer the qualified native backend for supported production flight, performance and flight-feel work, while retaining GDScript as the specification, verification oracle, explicit reference choice, unsupported-case path and recorded-backend replay implementation. Verify the actual backend and refusal reason; requesting native is not native coverage. The [current native guide](../../research/native-kernel/README.md#normal-flight-backend-selection) owns platform/domain/package admission. This avoids separate, competing inventories of supported aircraft and operating systems.
+
+The initial SF-08 evaluator-only and blanket-port deferrals were superseded by staged promotion. On 26 November the owner selected a native core: for an eligible stage it owns, C++ may integrate the whole tick, including RK4, substeps and declared events, calling any remaining callbacks in reference order. `Simulation` retains the commit, publication, checkpoint and rollback transaction and handles ticks unanswered by native. Preserve float64, exact arithmetic, byte parity, reference selection and backend/replay identities. [NK-6a rationale and proof](../research/native-kernel/NK-6a/README.md) · [Current dispatch boundary](../STACK.md#native-backend-policy).
+
+The 20 November development preference does not require first exceeding the 500 µs budget. Native is preferred where correctness, maintainability and supported-platform qualification justify it; GDScript remains appropriate for the reference, transaction, orchestration and UI. A microbenchmark does not establish complete-session or product benefit, and qualified native development does not close Gate P. [Shared rules](../../AGENTS.md#native-development).
+
+Platform exactness remains deliberate. The Windows port retained engine-matching math: no fused `sincos`, the engine's lerp order and SSE2 square-root behavior. Its retained byte-identical result did not use the proposed NaN-class tolerance tier. Keep source/data/toolchain/library receipts and platform-specific artifacts; do not silently weaken parity to admit a new build. [Windows qualification](../research/native-kernel/NK-4/README.md) · [Original SF-08 rationale](../research/simulation-foundation/README.md#6-backend-policy-sf-08).
+
+The Apple port uses a screened domain rather than relabeling failed fleet rows as qualified. The [later default decision](native-execution.md#default-to-native-physics-on-supported-apple-silicon-flights) removes the initial performance marker requirement while retaining identity and runtime guards. A changed on-disk receipt cannot qualify a different library already loaded in the process. A separately prepared native Mac bundle binds the signed dylib, qualification manifest and final bundle receipt under a distinct identity; reusing a reference-only identity would make replay ambiguous. Generic universal Mac exports remain reference-only. Public native Developer ID distribution, current target-host performance and physical acceptance are separate gates. The original [source-default evidence](../research/native-kernel/DT-MAC-04n4/README.md) and [later normal-route/R10 evidence](../research/desktop-delivery-investigations/DT-MAC-11a/README.md#2026-11-16-owner-directed-native-default) retain their actual audio, packaging and live-test scope.
+
+## Default to native physics on supported Apple Silicon flights
+
+**DT-MAC-11a, 2026-11-16; explicit owner decision.** Normal macOS ARM64
+Home and Quick Flight sessions request the native evaluator without requiring a
+performance-promotion marker. Keep the stock production-trim domain, immutable
+live configuration, exact engine/OS/library/source identities, package receipts,
+applicable engine-pair binding and runtime guards. Unsupported or unavailable
+native configurations retain reference fallback; explicit reference selection
+remains authoritative. Low-level technical tools keep their reference default.
+
+This is a product-default policy, not a claim of higher FPS or a passed performance
+campaign. Preserve the failed performance screen and the separate qualification
+tools. Public Developer ID distribution remains deferred. Measurement and package
+limits belong in [DT-MAC-11a](../research/desktop-delivery-investigations/DT-MAC-11a/README.md).
+
+## A native flight freezes its guarded configuration
+
+**F1 / NK-6p, 2026-11-27; explicit owner decision.** Once the kernel accepts a fixed-wing native stage, the
+session's guarded containers become read-only all the way down: the aircraft dictionary, the hull contact and the lake
+(`NativeConfiguration.freeze_guarded`). Godot cannot make a container writable again. The configuration guard
+therefore proves each frozen root's shape by its identity and drops its deep comparison per tick (16–42 → 6–8 µs).
+A later container write fails where it is made, as an engine read-only error, instead of faulting the next native
+tick. Packed arrays are the exception: the engine shares a packed array's buffer with every alias, so an element
+write changes it in place even under a read-only parent. Each packed leaf therefore keeps a bitwise watch, and such
+a write still faults the next native tick. Replacing a root with another instance still refuses the tick. Writable
+containers keep the guard's comparison.
+
+No production code writes these containers after setup. The guard's own tests turn the freeze off to keep covering
+that comparison ([test](../../app/tests/test_native_frozen_configuration.gd)). Revisit if a feature must edit the
+aircraft during a native flight: it should replace the dictionary at an accepted boundary instead.

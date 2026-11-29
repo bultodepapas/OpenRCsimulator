@@ -19,7 +19,7 @@ Importgetestetes Beispiel: [MC Extra 330 Red](https://time2rc.s3.amazonaws.com/m
 
 1. Lade die `.zip`-Datei des Modells herunter und entpacke sie nicht.
 2. Öffne **Werkstatt → Flugzeug erstellen… → Import → Modell wählen…**. Wähle die ZIP-Datei; wähle bei einem Paket ein Flugzeug.
-3. Wähle bei einem konventionellen Flugzeug **Automatisch für den Flug einrichten**, prüfe die Schätzwerte und starte den **Probeflug**. Wähle bei einem Hubschrauber **Als Hubschrauber fliegen** und bestätige den Start. Speichere einen Entwurf, um später weiterzuarbeiten. **Flugzeug speichern** ist für Flugzeuge verfügbar, die mit eigener Konfiguration die Prüfung bestehen.
+3. Wähle bei einem konventionellen Flugzeug **Automatisch für den Flug einrichten**, prüfe die Schätzwerte und starte den **Probeflug**. Wähle bei einem Hubschrauber **Als Hubschrauber fliegen** und bestätige den Start. Wähle **Entwurf speichern**. Wenn du weiterarbeiten oder einen weiteren Probeflug starten möchtest, öffne den Entwurf im Flugzeugeditor über **Öffnen…**.
 
 ## Welche Dateien funktionieren?
 

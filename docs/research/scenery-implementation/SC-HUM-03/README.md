@@ -1,6 +1,6 @@
 # SC-HUM-03 — Field people follow the aircraft with their heads
 
-Status: **implemented, software-verified, 2026-10-24.** Owner: Scenery and field life. Plan: [field people plan](../../../plans/field-people.md).
+Status: **implemented, software-verified, 2026-10-24.** Owner: Scenery and field life. Plan: [field people plan](../../../SCENERY-PLAN.md#field-people).
 
 ## What changed
 

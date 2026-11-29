@@ -1,0 +1,21 @@
+# Ground contact and terrain
+
+Scope: consequential choices and trade-offs for ground contact and terrain. [Decision index](../DECISIONS.md) · [Current roadmap](../../ROADMAP.md). Dated evidence retains its original scope; the linked guides own current operation.
+
+## Ground support follows authored geometry and actual surfaces
+
+**GP-06/07 / E3.** Gear and hull contacts use explicit datums and are checked against the built model; GP-07 derives the Stik hull from that model. Aircraft tyre coefficients receive field scaling, while airframe sliding friction is specified separately per surface. This replaces hand-placed contacts that drifted from the drawing and avoids treating every ground touch as a crash. Contact constants remain sourced values or labeled estimates, not validated material properties. [GP-06](../research/ground-physics/GP-06/README.md), [GP-07](../research/ground-physics/GP-07/README.md), [ground surface contract](../research/ground-surfaces-e3a.md).
+
+## Helicopter terrain follows the accepted scene context
+
+**HELI-33 / A15 H03/H05.** Adopt the successfully published lake context for contact and its presentation consumers, rather than loading a second terrain selection. Keep the composed solid bank/bed input to the existing inflow law; over-water ground effect remains unqualified. Unsupported water contact and unresolved mixed-event order refuse before tick publication. Native helicopter lake sessions use the reference evaluator until their native terrain path supports that context. Bind checkpoints to the changed contact law and terrain identity so an older collision policy cannot claim exact continuation. [Contract and evidence](../research/helicopter/HELI-33/README.md), [helicopter guide](../HELICOPTER.md).
+
+## The RC circuit is terrain under aircraft, never decoration
+
+**RCV-43.** When the club field shows the RC car circuit, the aircraft wheels roll on the car course's own float64 surface. The hull meets raised dirt (≥ 5 cm) through an exact-surface sweep, and the circuit's walls, tyres and hardware are collision boxes. Hundreds of terraced boxes would cost every runway tick in the shared 32 m bin; a visual-only circuit would let aircraft pass through ramps and barriers. One per-flight decision feeds render, wheels and obstacles. It is part of the configuration hash, checkpoints and flight logs, and only menu-launched flights read the saved setting, so traces and goldens stay unchanged. The thin pad stays with the flat-datum hull laws (≤ 3.5 cm). Revisit if aircraft need sliding hull contact over relief or a general terrain-feature provider. [Evidence](../research/rc-monster-truck/RCV-43/README.md).
+
+**RC-TRACK / DR-32 (2026-11-12).** The FPV quad follows the same setting. When the circuit is shown, its relief is the quad's ground (the same overlay in the session environment), its dressing is in the quad's obstacle inventory, and it is part of the session identity and the flight log options, so a recorded flight replays exactly. The club field is laid out as three areas: the runway for airplanes, the car circuit north of the runway's middle, and the drone race area north of the runway's east end, beside the circuit, with its own painted pad (grass kept off it), away from the rotorcraft pad. The pilot's line-of-sight view now sees the gates 45–100 m away (13–45 m before); FPV is the race view. A test keeps every shipped course's gates and pad 5 m clear of the runway and of the circuit's bounds. Earlier courses stood on the runway, with the finish gate 1.6 m from the circuit's access lane.
+
+## Advanced contact and structural failure remain gated foundations
+
+**GP-09/11/12/16/17/20.** The newer foundation couples body, wheels and shaft under one authority; it does not silently layer a new response over legacy contact. Damage state and event evidence commit only on accepted paths, never from rejected integrator trials, and absent strength data remains unknown. A parsed resource or numerical bench does not admit stock-aircraft collapse, moving-hub handling or calibrated fracture. [Ground-physics masterplan](../plans/advanced-ground-flight-physics.md), [coupled foundation](../research/ground-physics/GP-11/README.md), [accepted damage contract](../research/ground-physics/GP-16/README.md).

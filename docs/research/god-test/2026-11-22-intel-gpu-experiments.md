@@ -194,7 +194,7 @@ changes through the separate collision builder; a visual object's
 `collides: false` is not evidence of no physical proxy. Preserve the actual
 world identity within Club tests. No source change establishes its own cost.
 
-For a current run, include the fifth painted parcel, enclosed infield and current hedge materials in the frozen workload. Check the material bound to both turf and enabled worn shoulders. [Current field binder](../../../app/render/field.gd) · [Infield shader](../../../app/render/club_infield.gdshaderinc)
+For a reproduction of the later five-parcel workload, freeze the enclosed infield and hedge materials and check the material bound to both turf and enabled worn shoulders. The 23 November Club restoration removed that infield shader. [Five-parcel field binder](https://github.com/bultodepapas/OpenRCsimulator/blob/85fc06ff3ed0074586691c1a7fce70687ea1558a/app/render/field.gd#L383-L418) · [Infield shader](https://github.com/bultodepapas/OpenRCsimulator/blob/85fc06ff3ed0074586691c1a7fce70687ea1558a/app/render/club_infield.gdshaderinc) · [Restoration commit](https://github.com/bultodepapas/OpenRCsimulator/commit/2014cafbb13e2d91324ce451c712f548dc534d12)
 
 #### Cases and order
 

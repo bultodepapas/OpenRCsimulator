@@ -1,6 +1,6 @@
 # SC-HUM-00 — Baseline: authoring toolchain and sources
 
-Status: **done except the reference photo board, 2026-10-24.** Toolchain, source intake, camera census and the scene-budget re-baseline (after SC-HUM-02…08) are complete. Plan: [field people plan](../../../plans/field-people.md).
+Status: **done except the reference photo board, 2026-10-24.** Toolchain, source intake, camera census and the scene-budget re-baseline (after SC-HUM-02…08) are complete. Plan: [field people plan](../../../SCENERY-PLAN.md#field-people).
 
 ## Toolchain (local, untracked under `.tools/`)
 

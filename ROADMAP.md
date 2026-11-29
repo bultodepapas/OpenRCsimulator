@@ -1,119 +1,129 @@
-# Roadmap
+# Project roadmap
 
-2026-10-19 · **Status: working early alpha. Gate 2, PT2, readability, physical calibration and target-machine performance acceptance remain open.** This document owns main-line step/gate status. Track guides own their detailed work; [documentation and ownership map](docs/README.md), [current architecture](docs/STACK.md), [commands](docs/TOOLS.md).
+<a id="roadmap"></a>
 
-## Rules for every step
+**Working early alpha · reviewed against source `c84c2f8b9` on 2026-11-28.** Next, record the owner's manual Ugly Stik runway circuit with a real controller. In parallel, measure the current native paths in ordinary flight. Use those results to choose the next handling and performance repairs.
 
-Follow [AGENTS](AGENTS.md) and [CONTRIBUTING](CONTRIBUTING.md): one small working change, labeled evidence, reproducible proof and preserved parallel work. Test known-answer mathematics before unknown aircraft behavior. Verification establishes implementation; independent measurements and pilots establish physical validity. Measure before tuning. The physics budget is 500 µs per 240 Hz tick on the accepted target machine; measure representative aircraft/regimes before claiming it is met.
+<a id="research-tracks"></a>
+
+This roadmap sets cross-project priorities, dependencies and gate status. The order is an engineering assessment. For procedures and step ownership, use the [documentation index](docs/README.md) and [track registry](docs/TRACKS.md). The [research index](docs/research/README.md) links the dated investigations.
 
 ## Where we are
 
-- **Simulation:** float64 240 Hz RK4, local aerodynamics, trim, propulsion, ground contact and complete-state replay are implemented. The shared kernel serves fixed-wing, helicopter and ground-vehicle sessions; [STACK](docs/STACK.md#boundaries-and-data-flow) owns its boundaries and [SF evidence](docs/research/simulation-foundation/README.md) records the delivered foundation.
-- **Aircraft and vehicles:** five fixed-wing airframes, three additional Stik glow installations, the historical helicopter trainer and two RC trucks are playable. Runway/airborne airplane starts and Turbo Lumber Evolution's finite-pack/ideal options are source features. Models remain experimental or under evaluation. The [aircraft overview](README.md#aircraft), [helicopter guide](docs/HELICOPTER.md) and [truck guide](research/rc-monster-truck/README.md) own configuration limits. An experimental FPV quad and local gate-racing route are implemented on estimated data; the [drone plan](docs/plans/drone-racing.md#16-audit-remediation-programme-2026-11-16) owns open software repairs, controller acceptance, performance and physical-validation gates.
-- **Controls and product shell:** Home, Settings, controller profiles/calibration/remapping, Workshop trials, Natural Random and optional fixed-wing failures have runtime implementations. Use the [player guide](docs/FIRST-LAUNCH.md) and [track registry](docs/README.md#tracks-plans-and-step-ids) for scope and remaining acceptance.
-- **Field and presentation:** wind/atmosphere, time of day, landscape/scenery, audio, smoke, overlays and crash presentation are integrated. Their owning guides and gates are in the [track registry](docs/README.md#tracks-plans-and-step-ids); rendering and incident-cost estimates do not establish physical accuracy.
-- **Validation tools:** scripted approaches/circuits, the [flight-test card](research/flight-test/README.md), [flight logging and exact/candidate replay](docs/FLIGHT-LOGGING.md), measurement reducers and the [validation dashboard](research/validation/dashboard.md) support investigations. Manual Stik circuit, independent physical measurements, radio compatibility and target-host performance remain open.
-- **Delivery:** unsigned Windows/Linux/macOS ZIPs are published; [downloads](README.md#download-and-fly) and [release notes](docs/releases/) describe package contents. Windowed/borderless Settings are implemented. [Desktop qualification and installers](docs/DESKTOP-DELIVERY-PLAN.md) remain separate work.
+| Area | Implemented in the reviewed source |
+| --- | --- |
+| Engine | Godot 4.8-beta2 runs five vehicle families on one 240 Hz float64 simulation contract. Each session installs one model. Simulation owns tick commit, events, checkpoints and rollback. The fixed-wing recorder supports exact and candidate replay. [Architecture](docs/STACK.md) · [Flight logs](docs/FLIGHT-LOGGING.md) |
+| Fleet | Home's 13 stock choices comprise eight airplane configurations across seven airframes, one historical helicopter, an FPV quad, a blimp and two trucks. Only the basic Ugly Stik carries the catalog's `FLYABLE` status. Three additional detailed Stik glow installations remain outside the Home selector. [Aircraft catalog](app/app_state/aircraft_catalog.gd) · [Home roster](app/app_state/vehicle_roster.gd) |
+| Flying and authoring | Home offers controls/calibration, scenario weather, optional failures and limited companions. Flight statistics, Workshop trials and Creator imports are implemented within their supported configurations. [First flight](docs/FIRST-LAUNCH.md) · [Workshop](docs/AIRCRAFT-WORKSHOP.md) · [Creator](docs/plans/aircraft-creator.md) |
+| Fields | Stock landscapes include scenery, time of day, audio and wind cues. Five revision-locked Phoenix sites offer calibrated runway trials. Full-site terrain, contacts and airflow remain unqualified. [Landscape selection and import](docs/LANDSCAPES.md) · [Wind domains](docs/WIND-ATMOSPHERE-REFERENCE.md) |
+| Delivery | Windows/Linux x86-64 and universal macOS export as ZIPs. The tree includes v0.4.0 release preparation. Use the releases page to identify published tags/assets. [Downloads](README.md#download-and-fly) · [Version notes](docs/releases/) · [Desktop delivery](docs/DESKTOP-DELIVERY-PLAN.md) |
+
+<a id="rules-for-every-step"></a>
 
 ## Execution order and release gates
 
-| Gate / outcome | Current state | Required evidence |
-| --- | --- | --- |
-| Gate 1: platform | Decided: Godot, 2026-10-05 | [Bake-off comparison](prototypes/stage0/COMPARISON.md), [decision](docs/DECISIONS.md) |
-| Gate F: aero architecture | Decided: component buildup grown from the corrected linear oracle | [Flight repair](docs/research/flight-repair-implementation.md); aircraft calibration is separate |
-| Gate 2: first owner flight | Open | Named build/radio/OS; circuits, roll/loop/stall/spin recovery; per-axis −2…+2 handling ratings against a real RC model, 100 m readability and setup time |
-| PT2 / M2 circuit | Software tools delivered; physical acceptance open | Manual runway–circuit–landing trace and [flight card](docs/research/menu-investigations/UI-06c/FLIGHT-CARD.md), independent ground/flight comparison |
-| Gate P: physics headroom | Open | Per-aircraft/regime p50/p95 on an idle target host; include ground, active wake and electric event costs; profile before deciding on GDExtension |
-| Physical calibration | Open | Identified aircraft mass/CG/inertia/throws, installed propulsion and rollout/flight observations, uncertainty and held-out cases |
-| Native delivery/readability | Open where the owning track says so | Actual downloaded Windows/macOS/Linux launch, physical radios, target GPU/display and pilot evidence; package structure/headless checks are separate |
+1. **Fly the Stik.** Record build, installation, field, weather, radio, calibration, backend and owner observations. Collect independent measurements of the real installation. [Flight card](docs/research/menu-investigations/UI-06c/FLIGHT-CARD.md) · [Owner's field kit](#owners-field-kit)
+2. **Measure current workloads.** Start with NK-9c and the distinct Windows, M1 and PRIMIS cases. Find the work in a live flight, menu or loading trace before selecting a change. [Performance priorities](#performance-and-desktop-delivery)
+3. **Repair one demonstrated issue.** Exact-replay the original flight on its recorded engine/backend, compare the candidate on the same compatible command tape, then fly it. For a graphics or input issue, repeat the interaction on the named device. [Flight investigation workflow](docs/FLIGHT-LOGGING.md) · [Numerical change checks](docs/tools/physics.md#numerical-change-checks)
+4. **Qualify the advertised configuration and package.** Expand aircraft, field or backend support as its gate passes. Track work can proceed while a pilot or measurement is unavailable. [Track owners](docs/TRACKS.md) · [Verification scope](docs/tools/shared.md#verification-scope)
 
-The next main-line outcome is the manual Stik circuit. Use existing measurement, trace, capture and replay tools to identify the next bounded repair. Keep automated verification and external validation distinct. Active track work proceeds within its documented ownership and acceptance boundaries.
+| Gate | Status and evidence required to close |
+| --- | --- |
+| Gate 1 / Gate F | Decided. Godot is the production platform. Component aerodynamics use the corrected linear reference. [Platform comparison](prototypes/stage0/COMPARISON.md) · [Aero decision and evidence](docs/research/flight-repair-implementation.md) |
+| <a id="m1--first-flight-owner-flies-the-ugly-stik-with-keyboard-or-radio"></a>D6d / Gate 2, owner handling | **Open.** Record device, OS, setup time, circuits, roll/loop/stall/spin recovery, 100 m attitude readability and the owner's −2…+2 per-axis ratings against a real RC model. [Owner flight card](docs/research/menu-investigations/UI-06c/FLIGHT-CARD.md) |
+| E3c/E4 / PT2, M2 circuit | **Open.** Record a manual takeoff, circuit, approach, touchdown and rollout. Mark the largest reproducible blocker. Compare to matched independent ground/flight observations. [Flight-test tools](research/flight-test/README.md) · [Landing studies](research/landing/) |
+| VAL-5…8, physical calibration | **Open.** Identify the installation, calibration, uncertainty and held-out observations for each physical claim. [Validation dashboard](research/validation/dashboard.md) · [Measurement workflow](#owners-field-kit) |
+| <a id="phase-h--state-contract-and-measured-headroom"></a>Gate P, physics CPU | **Open.** Target ≤500 µs per complete tick at the p95 of **120-tick batch averages** on the accepted host, evaluated per aircraft and regime. Report p50 and individual-tick tails separately. Cover powered ground, active wake and electrical events alongside airborne cases. Record the observed backend. [Gate P method](docs/research/simulation-state/Gate-P/README.md) · [Current workload protocol](docs/plans/global-performance-visual-quality.md) |
+| Gate L / Gate SC | **Open.** Score moving-aircraft attitude against ground, trees and horizon. Fly Gate 2 maneuvers with default scenery and record target-hardware pacing, draws and memory. [Visibility kit](docs/research/visual-quality-implementation/L6c/README.md) · [Scenery gate](docs/SCENERY-PLAN.md) |
+| Desktop and input | **Open per candidate, device and OS.** Retain CI for the exact candidate, then launch the actual downloaded package and check Home → Fly → pause/return, effective backend/renderer, real controls and target display. F4 compatibility and F6 measured end-to-end latency need a physical device. [Desktop gates](docs/DESKTOP-DELIVERY-PLAN.md) · [Radio diagnostics](docs/TOOLS.md#radio-diagnostics) |
 
-## Completed foundations
+## Engine, physics and measurements
 
-| IDs | Delivered foundation | Durable proof |
-| --- | --- | --- |
-| A1…A4 | MIT license, repository conventions, exact pins and CI | [License](LICENSE), [CI](.github/workflows/ci.yml), [tool workflows](docs/TOOLS.md) |
-| B1…B7 / Gate 1 | Shared platform bake-off, input/render seams and Godot promotion | [Specification](prototypes/stage0/SPEC.md), [comparison](prototypes/stage0/COMPARISON.md) |
-| C1…C7 | Float64 math, rigid body/RK4, known-answer/refinement tests, fixed ticks and traces | [Tests](app/tests/), [state research](docs/research/README.md#flight-model-and-simulation) |
+<a id="milestones-from-here-each-one-ends-in-a-build-the-owner-flies"></a>
 
-## Milestones from here: each one ends in a build the owner flies
+<a id="completed-foundations"></a>
 
-Completed IDs below retain navigation to their tests/evidence. Reports record the exact source snapshot and original results; those results are not a claim that today's complete working tree has passed the same run.
+**Delivered foundations.** A–C established the platform and known-answer math/rigid-body tests. D/H/SF delivered model, input, rollback and replay contracts. VAL-3/4 and DATA/AS support verification and v2 fixed-wing data. D11/E fixtures cover local loads, trim, wake and contact. See the [flight-model evidence index](docs/research/README.md#flight-model-and-simulation), [shared-kernel record](docs/research/simulation-foundation/README.md) and [aircraft contract](docs/AIRCRAFT_CONTRACT.md).
 
-### M1 — First flight (owner flies the Ugly Stik with keyboard or radio)
+| Track | Next work and dependency |
+| --- | --- |
+| <a id="m1-follow-up--flight-model-consistency-d11"></a>M1 / D8–D11, aero and handling | Use the pilot report to select the first handling error. D11e needs measured inertia and D11h qualified cross-rate derivatives. Select a production Stik pull-up law only after a matched maneuver, numerical refinement and pilot review. [Stik pull-up](docs/plans/ugly-stik-pullup.md) · [Aero consistency](docs/research/aero-consistency/) |
+| <a id="m2--takeoff-and-landing"></a>M2 / GP, wheels and ground | GP-09/10 cover rotation/geometry foundations. GP-12 has two synthetic drops and motor-off shaft capture. Resolve moving axle/steering/retract geometry and inertia, then powered startup and source events. Check work, conservation, refinement and replay. GP-22 needs measured sag/drop/rollout and complete cost before GP-23 stock rollout. [Ground task and receipts](docs/plans/advanced-ground-flight-physics.md) · [Powered-start refusal](docs/research/ground-physics/GP-12/evidence/shaft-capacity/README.md) |
+| <a id="m3--radio-breadth-and-measured-latency"></a>M3 / F4/F6, controls | Exercise discovery, mapping, arming, disconnect/reconnect and resume on an actual radio. Record firmware, USB mode, axes and filmed input-to-display latency. Candidate replay consumes already-conditioned commands. [Controller support](docs/plans/controller-support.md) · [Radio evidence](docs/research/radio-input/) |
+| <a id="m4--propulsion-response-operating-range-and-sound"></a>M4 / G2, NITRO, EL and BAT | Electric, finite glow and P-51 finite gasoline use coupled integration. Identify each installed powertrain and prop, then measure operating points and throttle transients. Two- and four-stroke glow need separate bench/flight holdouts. Qualify stopped/windmilling drag and wake before broadening the domain. [Coupled shaft](docs/PROPULSION-CORE-PLAN.md) · [Glow qualification](docs/plans/RC_NITRO_ENGINE_REALISM_PLAN.md) · [Electric and battery field targets](#owners-field-kit) |
+| <a id="m5--atmosphere-and-advanced-flight-envelopes"></a>M5 / wind and atmosphere | Home helicopter preflight is delivered. Check direct helicopter weather application/refusal, hand-launch RPM and heading against wind-relative inflow, then field identity, stage times and event-interval consistency. Compare the same analytic field at 240/480/960 Hz, measure whole-flight cost and collect independent site measurements before field-specific promotion. [Weather work and evidence](docs/WIND-ATMOSPHERE-ROADMAP.md) |
 
-| IDs | Implemented result | Evidence / remaining work |
-| --- | --- | --- |
-| D1…D5, D5.9 | Validated aircraft, air/load model, trim/propulsion and session separation | [Aircraft contract](docs/AIRCRAFT_CONTRACT.md), [physics research](docs/research/README.md#flight-model-and-simulation) |
-| D6a/b/c | Raw radio reader, saved calibration/arming and physical servos | [Radio research](docs/research/radio-input/), [controls](docs/FIRST-LAUNCH.md#3-fly) |
-| D6d / Gate 2 | Owner radio/handling session | Open; real hardware/pilot evidence required |
-| D7, D8a | Camera/zoom/shadow aids, regression flights and modal verification | [Tests](app/tests/), [validation boundary](docs/research/validation/VAL-3/README.md) |
-| D8b, D10, D11a | Independent-reference comparison and sensitivity tools | [Current sensitivity](research/sensitivity/results.md); actual Stik mass/inertia/handling calibration remains open |
-| D9a…d, D9-R/D10-R repairs, D10-R2, D10-R5 | Full-envelope/local loads, gyro, crash detection and rudder/robustness fixes; D10-R2 (2026-10-18) adds the Stik's fin-efficiency/fuselage Cnβ and reference-based recovery criteria; D10-R5 (2026-10-19) gives the local law the Stik's wing-body roll due to sideslip | [Delivered repair](docs/research/flight-repair-implementation.md), [diagnosis](docs/research/ugly-stik-rudder-audit.md), [D10-R2](docs/research/flight-dynamics/stik-lateral-directional-2026-10-18/README.md), [D10-R5](docs/research/flight-dynamics/stik-roll-sideslip-2026-10-19/README.md); full-rudder sideslip (rudder throw), the side-force level and its consistency between the oracle and the local law (no sustained knife-edge) and R02 remain pending |
-| D8b-R2a…i | Experimental polar diagnostics and high-speed pull-up qualification | [Active pull-up guide](docs/plans/ugly-stik-pullup.md); production selection and RC validation open |
-| C7-R1/R2, D1-R1…R5, D4-R1/R2 | Trace/loader/trim integrity and transactional aircraft acceptance | [Trace evidence](docs/research/trace-integrity/), [aircraft integrity](docs/research/aircraft-validation/), [trim integrity](docs/research/trim-integrity/D4-R2/README.md) |
-| D6b-R1/R2 | Strict calibration profiles and fresh low-throttle rearming | [Profile integrity](docs/research/radio-input/D6b-R1/README.md), [arming](docs/research/radio-input/D6b-R2/README.md) |
-| PT1a…h | Verified templates, exports, smoke checks, tagged publication and integration | [Release evidence](docs/research/release-readiness/), [commands](docs/TOOLS.md#release-sequence); native/pilot gates remain separate |
+**M5-GE-1 ground effect.** The opt-in wing/tail law uses fitted generic constants. Current aircraft data installs it in the Stik variants, Extra, P-51 and Corsair. The original Stik software proof still needs matched physical flare/liftoff observations; each other installation needs its own qualification. [Original model and limits](docs/research/ground-effect/M5-GE-1/README.md) · [Current aircraft data](app/data/aircraft/)
 
-### M1 follow-up — flight-model consistency (D11)
-
-D11a comparison is regenerated; D11b characterization, D11d strip consistency and D11f/g fin/oracle follow-ups have implementation evidence in [aero-consistency](docs/research/aero-consistency/). D11e needs measured inertia (VAL-6), D11h needs qualified cross-rate derivatives, and D11c remains conditional offline-tool research. Current local/oracle consistency does not validate borrowed coefficients for the real Stik.
-
-2026-10-13: the [elevator investigation](docs/research/flight-dynamics/elevator-repair-2026-10-13.md) found the generated aircraft (Extra, P-51, Vantage Jet) without the Stik's free tail law: half the pitch damping and no Cmα̇ in the local regime, an inflated elevator τ that stalled the tail from half stick, and a P-51 static step between regimes. D11i (regime-consistency test, `test_regime_consistency.gd`), E0a2c (generators emit `downwash_gradient`), D11j (`wing_section_cm_ac` on the strips) and D8a-R2 (overdamped short period in `flight_modes.gd`) are implemented with [evidence](docs/research/aero-consistency/E0a2c/README.md). D6e input rates/expo and the D6e-R2 in-flight rate switch (N) are also implemented ([evidence](docs/research/radio-input/D6e/README.md)). The investigation closed on 2026-10-18; its open items continue under D8b-R2 (post-stall lateral gain), AV-01 (Vantage Jet neutral point), P-51 realism (CG/neutral point) and VAL-5…8.
-
-### Phase H — State contract and measured headroom
-
-H1…H9, H8a/R1, H9-R1 and H11…H17 delivered profiling, float64/transcendental guards, bounded state ownership, atomic RK updates, replay/refinement policy and measured allocation reductions. H10 found no justified contributor-interface extraction. [State evidence](docs/research/README.md#flight-model-and-simulation) retains exact refactor/parity records.
-
-H15's shipped benchmark fixtures met the median budget on the measured host. [H16](docs/research/simulation-state/H16/README.md) later removed repeated ground-stage layout queries: three airborne repeats measured median paired CPU reductions of 5.20% Stik, 5.06% Turbo Lumber Evolution and 2.34% P-51; the runway result was flat. [H17](docs/research/simulation-state/H17/README.md) reuses segmented-slipstream geometry and interval values locally: three P-51 trim repeats measured 0.90–1.66% lower paired CPU cost with exact trajectories; the Stik control was flat. [H18](docs/research/simulation-state/H18/README.md) evaluates the ground-effect wing wake once per oracle call and hoists strip-loop invariants: electric Stik runway tick −9.6% in three pairs, bit-identical. Active smooth-wake, ground and electric-event workloads have separate cost limits. [Prepared-wake evidence](docs/research/propwash/E0b6p/prepared-model/README.md) is research, not an adopted runtime native backend. Gate P remains open.
-
-### M2 — Takeoff and landing
-
-E0a local tail, E0a2a/b downwash split/lag, E0b P-51 slipstream and wake experiments, E1/E1b contact, E2 steering, E3a/b friction/rest/takeoff, E3c1a/E3c2a/b approach/circuit review and E4a/b replay/sensitivity have software evidence. [Ground-contact evidence](docs/research/ground-contact/), [landing experiments](research/landing/), [propwash evidence](docs/research/propwash/) and [GP-05](docs/research/ground-physics/GP-05/README.md) identify their actual regimes and assumptions.
-
-E3c/E4/PT2 external circuit acceptance remains open. E5a/b taildragger/nose-over checks are software fixtures, with aircraft-specific physical calibration pending. E0b promotion and low-speed authority require matched propulsion/wake data and cost qualification.
-
-### M3 — Radio breadth and measured latency
-
-F1 controller reporting, F3b1 event-cost characterization, F6a marker and F6b video reduction are delivered. [Radio evidence](docs/research/radio-input/) and [diagnostic commands](docs/TOOLS.md#radio-diagnostics) own their contracts. F4 compatibility rows and F6 physical latency measurements remain open. Controller selection, calibration, profiles, remapping and AUX setup are implemented; the [controller track](docs/plans/controller-support.md) owns their remaining qualification. F2 linkage-trim policy, F3 reconnection breadth and further servo/control work retain their own acceptance requirements.
-
-### M4 — Propulsion response, operating range and sound
-
-G1a1 importer and G1b1 range auditor, G2-R1 equilibrium guards, experimental G2a/G2b coupling and G3b/AUD audio have implementation evidence in [propulsion research](docs/research/propulsion/) and [audio](docs/AUDIO-PLAN.md). The experimental Stik glow installations now run finite-fuel two-stroke and four-stroke models; their estimates and qualification limits are documented in the [glow guide](docs/GLOW-ENGINES.md). Matched G1a/VAL-7 powerplant data, online G1b range coverage, G1d stopped/windmilling drag, G2 promotion, and physical and pilot qualification of the glow installations remain open.
-
-The [RC glow engine realism plan](docs/plans/RC_NITRO_ENGINE_REALISM_PLAN.md) owns mandatory, separate two-stroke and true four-stroke research, implementation, calibration and validation milestones; both family gates must close before that feature is complete.
-
-#### M4b — Electric propulsion
-
-EL1b…e and EL2a provide synthetic fixed-bus and OCV/resistance/SOC fixtures, stop/depletion events, replay and telemetry; their optimization/maneuver proof remains dated evidence. Turbo Lumber Evolution also offers a finite `pack_ecm` battery by default and an ideal supply option. The [electric guide](docs/ELECTRIC-PROPULSION-PLAN.md) and [battery plan](docs/plans/battery-realism.md) own implemented laws, remaining steps and qualification. Synthetic fixtures do not validate the installed aircraft or battery.
-
-### M5 — Atmosphere and advanced flight envelopes
-
-The [wind/atmosphere technical reference](docs/WIND-ATMOSPHERE-REFERENCE.md) owns implemented uniform/OU and opt-in spatial/thermal airflow, atmosphere and source-grounded findings. The [engineering roadmap](docs/WIND-ATMOSPHERE-ROADMAP.md) owns remediation, numerical/performance/physical qualification and remaining extensions. M5-GE-1 wing/tail ground effect is implemented as the opt-in `aero.ground_effect` module, declared by the Stik only ([evidence](docs/research/ground-effect/M5-GE-1/README.md); fitted generic constants, flare/liftoff validation open). Other advanced-envelope and receiver-assistance ideas are research inputs, not implemented features or prerequisites for the current circuit.
-
-## Validation and aircraft-data work
-
-| IDs | Current state | Evidence / next proof |
-| --- | --- | --- |
-| VAL-3/4 | Dashboard and metamorphic software checks delivered | [Validation evidence](docs/research/validation/) |
-| VAL-5a, VAL-6a, VAL-7a…c, VAL-8a/b | Measurement reducers delivered | [Field measurement workflows](docs/TOOLS.md#aircraft-measurement-reducers); synthetic examples remain labeled |
-| VAL-5…8 | Physical mass/CG, swing-test inertia, static/transient propulsion and video flight measurements | Open; retain raw inputs, calibration, uncertainty, configuration and independent references |
-| VAL-9…15 | Physical logging/identification and further validation breadth | Remains open; simulator flight logs are delivered separately under [FL-01…04](docs/FLIGHT-LOGGING.md) and do not close physical-data gates |
-| DATA-1/2a/2b/3/4a/4b | Generator freshness, load-cost reductions, exact hashes and historical-v1 schema/loader coverage | [Aircraft-validation evidence](docs/research/aircraft-validation/); strict load-time bound remains open |
-| DATA-8 / AS-00…05 | V2 contract, explicit capabilities, migration and authoring template delivered | [Contract](docs/AIRCRAFT_CONTRACT.md), [AS-05](docs/research/aircraft-standardization/AS-05/README.md); supersedes the old conditional-v2 proposal |
-| Other DATA / PERC work | Broader authoring and pilot-perception research | Unimplemented options remain in the [phase knowledge base](docs/research/roadmap-investigations/README.md); new runtime capabilities need contract/ownership review |
+<a id="validation-and-aircraft-data-work"></a>
 
 ### Owner's field kit
 
-1. Weigh one identified assembly, locate CG and record fuel/battery/gear state (VAL-5).
-2. Measure inertia with a validated swing rig and uncertainty budget (VAL-6).
-3. Measure installed propeller thrust/RPM and throttle steps with matched diameter and density (VAL-7).
-4. Record the manual runway circuit, roll/stall/glide and takeoff/landing video against surveyed or calibrated observations (VAL-8/PT2).
-5. Capture radio firmware/USB mode, axes, calibration, platform and filmed latency (D6d/F4/F6).
+- **VAL-5/6.** Weigh the identified assembly, record CG, geometry, control throws and fuel/pack/gear state. Measure inertia with a calibrated swing rig and record uncertainty. [Measurement reducers](docs/TOOLS.md#aircraft-measurement-reducers)
+- **VAL-7.** Record propeller identity, RPM, thrust, power input and response to throttle steps with environment, time alignment and raw observations. Preserve a fit/holdout split. [Propulsion evidence](docs/research/propulsion/)
 
-Use the [existing reducers](docs/TOOLS.md) and record what remains unknown. Estimates and virtual mass inventories must not become measurements through repeated use.
+<a id="m4b--electric-propulsion"></a>
 
-## Research tracks
+- **M4b / EL5/6 / BAT-27/28.** Turbo Lumber Evolution, electric Stik and MoonRunner default to finite packs and offer ideal supplies. For identified electric installations, project targets are ±10% for current/thrust and ±15% for endurance. Pass when absolute error plus uncertainty fits the limit. Treat an overlapping bound as inconclusive. Fix loaded-voltage and cutoff-time tolerances before testing. [Electric installations](docs/ELECTRIC-PROPULSION-PLAN.md) · [Battery qualification](docs/plans/battery-realism.md)
+- **VAL-8 / D6d / PT2.** Film takeoff, rollout and the specified maneuvers against calibrated distances or surveyed features. Pair the owner's observations with the simulator flight record and measured radio setup. Log unknowns such as stabilization, mass or weather with the comparison. [Field card](docs/research/menu-investigations/UI-06c/FLIGHT-CARD.md) · [Flight logging](docs/FLIGHT-LOGGING.md)
 
-Start at [docs/research/README](docs/research/README.md). The [initial notebook](docs/research/initial-notebook.md), [phase investigations](docs/research/roadmap-investigations/README.md), [DECISIONS](docs/DECISIONS.md) and dated reports preserve the evidence/rationale behind prior reviews. Completed review checklists and superseded implementation proposals are removed from the active queue.
+## Performance and desktop delivery
+
+**NK-9c / F0–F2 comes first.** Run the standard phase-timed Stik, Vantage Jet and Corsair tour at 1920×1080 on the owner's Windows workstation. Add separate P-51 and detailed glow flights with low approach and sustained contact; the standard tour fixes its aircraft and does not land. Mute output while preserving audio processing. For detailed glow, enter the live flight activity with `-- --quick-flight --aircraft=stik-glow-61fx-2t`; this selects the finite-fuel MAX-61FX technical configuration. Home's basic Stik uses prescribed fuel. Record aircraft ID, engine build, actual backend, frame times and counter deltas for the exercised ground-audio rows, approach speeds and glow-render blocks. Match inputs, camera, observers, cache and renderer. Headless results leave current live cost open. [Standard tour](tools/godtest/PERFORMANCE_TOUR.md) · [Glow launch route](docs/GLOW-ENGINES.md#fly-and-configure) · [Native counters and qualification](docs/plans/native-kernel-roadmap.md)
+
+| Separate bottleneck leads | Next discriminating measurement |
+| --- | --- |
+| Windows first reveal and menu opening | A November capture saw 105 cold shader pipeline specializations after reveal. A separate Controls trace found work inserting hidden tabs after earlier menu repairs. Compare cold/warm first flight through first impact, and time Controls insertion/first use, focus and reopen independently. [Frame attribution](docs/research/god-test/2026-11-24-frame-attribution.md) · [Measurements and follow-ups](docs/plans/global-performance-visual-quality.md) |
+| M1 half-second disturbance | The 500 ms periodic disturbance on ANGEL persisted in paused flight and menus. Its onset lay between engine iterations. Identify the work and shift/remove its period under a controlled change, then repeat a live Retina circuit. The cause remains open. [Clock evidence](docs/research/god-test/2026-11-24-flight-tick-cost.md#the-m1-half-second-disturbance) |
+| PRIMIS first use and sustained flight | The Intel route recorded a 6.7 s cold opening flight frame, 1.25 s with Mesa cache warm and 276 ms with both caches warm. Reproduce with fresh/warm private caches. Separately compare terrain, trees and clouds in steady flight at fixed scale, then verify the lightweight Automatic profile and moving-aircraft cues. [Intel study](docs/plans/low-end-gpu-performance.md) |
+
+The [November 28 cost/effort ranking](https://github.com/bultodepapas/OpenRCsimulator/blob/0ef7ba848fee39497cc8cfa8d0c25a8ccd05d3ec/docs/plans/native-kernel-roadmap.md#remaining-work-ranked-by-return-against-effort) is a historical proposal. Its headless probe retained no raw logs, projected savings are estimates, and the first-flight hint write is already deferred. Use the current baseline to choose among the remaining work below; a recurring stall or expensive contact regime can outweigh a small native batch.
+
+| Work after attribution | Dependency and next decision |
+| --- | --- |
+| F1 / CR, persistent hull contact | Re-measure touching ticks after NK-6f–6l. Only if they still dominate, consider batching persistent hull events and reusing accepted-endpoint mass properties. Existing per-tick hull semantics remain until the ledger, audio and replay gates pass. [Contact experiment](docs/plans/global-performance-visual-quality.md#frame-stalls-and-sustained-fps) |
+| F2 / F4, Windows tail and M1 period | Isolate an intervention that removes the attributed delay. On M1, system `sample` permits investigation before full Xcode is available for Instruments. [Host experiments](docs/plans/global-performance-visual-quality.md#frame-stalls-and-sustained-fps) |
+| VQ / C3 / L2, sustained GPU work | Compare one ground-detail term at fixed scale on the affected host, then obtain owner acceptance of runway and height cues. Compare the shipped Simple and Full settings on Intel separately from the Retina shader experiment. [Apple render candidates](docs/plans/apple-silicon-performance.md#remaining-dt-mac-work) · [Intel plan](docs/plans/low-end-gpu-performance.md) |
+| UI / F5 / F5b / AFC, remaining script work | Price hidden Controls tabs, intermittent copies/writes, 0–3 companions, unchanged render inputs and chase-camera springs. Defer a tab or skip a render update only with its focus, input, ownership and restore checks. [Measurement contracts](docs/plans/global-performance-visual-quality.md#frame-stalls-and-sustained-fps) |
+| F3 / VQ / CR, first-use pipelines | If the current cold-cache burst persists, test a shared loading-screen warmup registry at the live MSAA and viewport format. Price loading as well as flight and first impact. The existing crash warmup covers a narrower Compatibility path. [First-use experiment](docs/plans/global-performance-visual-quality.md#frame-stalls-and-sustained-fps) |
+| F6, simulation thread | Reopen only if measured F1/F2 repairs leave a PRIMIS-class host below real time. Require an owner-reviewed atomic handoff and complete-product evidence. [Simulation transaction](docs/STACK.md#boundaries-and-data-flow) |
+
+Compare ordinary sessions by frame p50/p95/p99, missed deadlines and sim-time/wall-time ratio. Record CPU, GPU, inter-iteration waits, RAM/VRAM, missing channels and observer cost. Faster catch-up ticks can coexist with the original stall. The host findings above are dated leads. [Tour protocol](tools/godtest/PERFORMANCE_TOUR.md) · [Tick and frame attribution](docs/research/god-test/2026-11-24-flight-tick-cost.md)
+
+**After the live baseline**, rank NK-6x/6y (contact and propulsion), NK-7n/7o (mechanical state and glow-audio handoff) and NK-5h-R2 (additional immutable configuration roots) by measured cost against qualification effort. Require reference parity, mutation/refusal, actual calls and rollback/replay. NK-P qualifies each batch on Windows, Linux and the supported ARM64 route; platform checks can proceed alongside attribution. [Native batch contracts](docs/plans/native-kernel-roadmap.md)
+
+**Package scope.** Verify each Linux/Windows native library with its actual executable. Screened macOS ARM64 source runs and the private R10 development bundle have narrower admission. The generic universal Mac ZIP uses reference flight physics. Developer ID distribution and current hardware qualification remain open. The truck evaluator has a separate ABI. [Platform matrix](docs/STACK.md#native-backend-policy) · [Desktop release gates](docs/DESKTOP-DELIVERY-PLAN.md)
+
+## Graphics, landscape and readability
+
+- **VQ / Automatic.** Test the lightweight Compatibility path on PRIMIS, eligible Forward+ on Windows/Linux, and Mobile/Metal on Apple Silicon. Preserve saved manual overrides and keep unknown or insufficient timing from promoting a quality tier. Use 1080p first on ordinary displays. On Apple Silicon Retina, qualify full-screen native panel pixels and native-size 3D output after MetalFX where available. Record output, drawable and internal pixels separately. [Display policy](AGENTS.md#display-resolution-priorities) · [Renderer selection](docs/VISUAL-QUALITY-PLAN.md) · [Apple qualification](docs/plans/apple-silicon-performance.md)
+- **Reconstruction and extensions.** Confirm which provider actually executed, moving-aircraft readability, history reset/recovery and sustained pacing on the target device. Spatial, temporal, interpolation and denoising have different dependencies and receipts. A driver witness or private engine build qualifies only its observed path. [MetalFX contracts](docs/plans/apple-metalfx.md) · [Dynamic resolution](docs/plans/dynamic-resolution.md)
+- **L/SC / landscape.** L21–24 selection is delivered. A later October Linux full-fleet check and all three packed-field exports passed on the recorded candidate. Native Mac gameplay and current target-host acceptance remain open. For Phoenix, each additional field or expansion from runway to full terrain needs identified geometry and independent calibration. [Field checks](docs/LANDSCAPES.md#selection-and-release-checks) · [Scenery import](docs/plans/phoenix-scenery-import.md)
+- **Field cues.** Close Gate L/SC with the pilot and hardware evidence above. L15c-F09/F10 still need moving flag/windsock and lifecycle/cost qualification. L9d-06 needs both trucks in matched low/chase views, contact identity, owner review and frame tails. Reopen L9d-05 vegetation only if playtest finds a silhouette problem. [Landscape qualifications](docs/LANDSCAPE-PLAN.md) · [Visual acceptance](docs/VISUAL-QUALITY-PLAN.md#evidence-and-acceptance)
+
+## Aircraft and vehicle priorities
+
+Aircraft qualify by installation and maneuver. The reference Stik has first priority.
+
+| Aircraft or family | Next evidence or dependency |
+| --- | --- |
+| Ugly Stik / US | Gate 2, PT2 and VAL-5…8 anchor the basic airframe. Qualify the 6S installation and each detailed glow installation against its own hardware. [Stik configurations](docs/UGLY-STIK-PLAN.md) |
+| Extra 300S / EX | Repeat the hands-off stall, spin and recovery on matched controls and measured propulsion. The controlled stall and snap software comparisons leave a late hands-off wing drop and spiral entries unresolved. [EX-14 evidence](docs/EXTRA-300-PLAN.md#current-model-limits) |
+| P-51 / P51 and Corsair / F4U | Match the P-51's mass/CG, rigging and stability before retuning low-speed authority or wake. For the Corsair, log takeoff tail lift and power-on lateral response against a documented RC build. Use both aircraft in the live native comparison. [P-51](docs/P51-PLAN.md) · [Corsair](docs/F4U-PLAN.md) |
+| Vantage Jet / AV | Match turbine/airframe installation, mass properties and rollout. Compare flap mixing with the real radio and verify the resulting surface response and flight energy. [Vantage Jet qualification](docs/AVANTI-S-PLAN.md) |
+| Turbo Lumber / TT and MoonRunner / X8 | Match the Turbo Lumber pack, drive and flap geometry/forces before enabling physical flaps. Record measured mass/CG/throws and wind-relative hand launches for the MoonRunner pusher. [Turbo Lumber](docs/TIMBER-INTEGRATION-PLAN.md) · [MoonRunner](docs/X8-PLAN.md) |
+| Helicopter / HELI | Home flies X-Cell reference physics with older HX-700 visuals. The advanced articulated HX-700 has an inspector and a separate laboratory candidate. Resolve achieved actuators, head/drive/freewheel, ground start and signed maneuver envelope against identified hardware before an independent flight admission. [Helicopter model and limits](docs/HELICOPTER.md) |
+| Multirotor / DR, airship / BL, trucks / RCV | The quad has local racing and forest contact. Qualify transmitter behavior, contact and flight pacing on hardware. The blimp needs identified buoyancy/handling, contact costs and both starts on a physical radio. Each truck needs measured suspension, tires and drive response plus rendered driving checks. [FPV qualification](docs/plans/drone-racing.md) · [Blimp](docs/plans/rc-airship.md) · [Trucks](research/rc-monster-truck/README.md) |
+
+## Features, authoring and longer-term decisions
+
+| Work | Current boundary and next action |
+| --- | --- |
+| Creator / AC, AC-CV, AC-PX | GLB/STL support draft, trial and checked version saving. Supported Phoenix/ClearView models can reach draft and trial. A retained proposal disables **Save aircraft** after confirmation. Resolve the product gap through confirm → actual Save button → reopen; direct handler and corpus checks cover narrower paths. The checked-in player guides describe the working draft flow. [Creator qualification](docs/plans/aircraft-creator.md) · [Public guide](site/clearview-import-en.md) · [Save action](app/ui/aircraft_creator.gd) |
+| Creator publication / AC-12/18/19/20 | All published Creator revisions currently refuse live starts. Qualify the estimated numerical domain (AC-12), Home/restart admission (AC-18), portable bundles (AC-19) and clean packaged journeys (AC-20). Microsoft Flight Simulator import remains proposed. [Saved-start gate](app/workshop/creator/published_trial.gd) · [Creator gates](docs/plans/aircraft-creator.md) |
+| Flight shell and scenarios / UI, D6, EM | Verify device selection, calibration, pause/rearm, activity switch and return Home with real input. Exercise repeat/restart and changed settings for Natural Random and optional failures. New independent surface failures require authored actuator topology and accepted surface state. [Controls](docs/plans/controls-setup-ux.md) · [Natural Random](docs/plans/natural-random-flight.md) · [Failure mechanisms](docs/plans/failure-mode.md) |
+| Companions / AFC | Limited Club-field airborne circuits use source-bound profiles. Qualify long-duration containment and encounter behavior, restore/restart, 0–3 companion cost and packaged admission before widening aircraft, ground traffic or aerobatic activities. [Current operating envelope](docs/AI-FLIGHT-COMPANIONS.md) · [Companion qualifications](docs/plans/ai-flight-companions.md) |
+| Release telemetry / TELEM | Opt-in telemetry shipped. Qualify the exact packages, consent, off-state network behavior, receiver outages and observation overhead. Gameplay must work when telemetry is unavailable. [Telemetry delivery and remaining gates](docs/plans/telemetry.md) |
+| Practice / FL, UI | FL-05 already produces an offline exact-replay debrief of marked windows. A player-facing debrief and retry need a shell flow, comprehensible feedback and observed pilot use. Compatible checkpoint branching and instructor-reviewed tasks depend on that work. [FL-05 delivery](docs/research/flight-logging/FL-05/README.md) · [Practice sequence](MOONSHOT.md#replay-backed-practice-sequence) |
+
+**Conditional decisions.** MOONSHOT's T1–T8 are proposals. Godot and its qualified native/reference paths remain the production direction. Reopen engine migration or simulation threading for a demonstrated complete-product bottleneck. Learned assistance, connected clubs and XR each need a user case and evidence on their own target. [Vision and alternatives](MOONSHOT.md) · [Decisions](docs/DECISIONS.md)

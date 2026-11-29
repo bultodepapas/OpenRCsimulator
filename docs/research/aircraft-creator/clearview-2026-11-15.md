@@ -1,6 +1,6 @@
 # ClearView aircraft import research
 
-**Date:** 2026-11-15. **Scope:** primary-source documentation, seven downloaded archives and the current OpenRC source. **Repository baseline:** `c930dcdbfe16d0f94f25d36c64e4384069730714`, including inspection of the working-tree Creator implementation. **Result:** a staged compatibility adapter is technically plausible; automatic faithful flight-physics conversion is not established. The [implementation plan](../../plans/clearview-aircraft-import.md) owns proposed steps and acceptance.
+**Date:** 2026-11-15. **Scope:** primary-source documentation, seven downloaded archives and the current OpenRC source. **Repository baseline:** `c930dcdbfe16d0f94f25d36c64e4384069730714`, including inspection of the working-tree Creator implementation. **Result:** a staged compatibility adapter is technically plausible; automatic faithful flight-physics conversion is not established. The [implementation plan](../../plans/aircraft-creator.md#clearview-import) owns proposed steps and acceptance.
 
 ## 1. What was actually inspected
 

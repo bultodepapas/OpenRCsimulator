@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-13 UTC. **Status:** experimental implementation and bounded M1 assessment completed; automatic admission and production delivery deferred.
 **Starting source:** `e2fbce921c01b061d5c93102c35adabd45b39ad1`, initially clean.
-**Owners:** SF/NK with DT/PT/FL. The [implementation plan](../../../../APPLE_SILICON_NATIVE_KERNEL_IMPLEMENTATION_PLAN.md) owns the remaining gates.
+**Owners:** SF/NK with DT/PT/FL. The [implementation plan](https://github.com/bultodepapas/OpenRCsimulator/blob/8d4169f8febfd7d78a028eaa817414217a54f24b/APPLE_SILICON_NATIVE_KERNEL_IMPLEMENTATION_PLAN.md) owns the remaining gates.
 
 ## Host and implementation
 

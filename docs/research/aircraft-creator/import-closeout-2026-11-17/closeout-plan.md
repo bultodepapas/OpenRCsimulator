@@ -1,13 +1,13 @@
 # Aircraft import closeout
 
-**Historical, superseded 2026-11-20.** This was the active plan from 2026-11-17 until its packets were merged into main on 2026-11-20. The [ClearView importer plan](../../../plans/clearview-aircraft-import.md) now owns status and remaining work; this file keeps the audit-era contract and the packet log as dated evidence.
+**Historical, superseded 2026-11-20.** This was the active plan from 2026-11-17 until its packets were merged into main on 2026-11-20. The [ClearView import section](../../../plans/aircraft-creator.md#clearview-import) now owns status and remaining work; this file keeps the audit-era contract and the packet log as dated evidence.
 
 **Date:** 2026-11-17. **Original audited source:** `2a3cf04dbbdaf486b9c9c8e983463d828f90c64a`.
 **Follow-up production source:** `08f948265d40d83fbb4726a302b9e1c9490ccfce`, incorporated into the same audit branch.
 **Status:** audit and implementation guidance delivered; packet 1 repairs integrated ([§6](#6-implementation-status)); usable source-aircraft import is not complete.
 **Owners:** Aircraft Creator / ClearView, with the existing physics, AS, UI, FL, GP and energy owners at their shared boundaries.
 
-This is the execution order for finishing **download → import → fly → save → restart → fly**. The [Creator plan](../../../plans/aircraft-creator.md) continues to own AC-00…25 and G01…G10; the [ClearView subplan](../../../plans/clearview-aircraft-import.md) owns AC-CV-00…14 and format contracts. Phase numbers below sequence those existing steps; they are not another step registry. This document owns the import closeout order and acceptance. Existing plans retain broader Creator features and later aircraft families. Current code and checked results determine implemented status.
+This is the execution order for finishing **download → import → fly → save → restart → fly**. The [Creator plan](../../../plans/aircraft-creator.md) continues to own AC-00…25 and G01…G10; the [ClearView import section](../../../plans/aircraft-creator.md#clearview-import) owns AC-CV-00…14 and format contracts. Phase numbers below sequence those existing steps; they are not another step registry. This document owns the import closeout order and acceptance. Existing plans retain broader Creator features and later aircraft families. Current code and checked results determine implemented status.
 
 Read the [dated audit](README.md), [follow-up evidence](followup-02/README.md) and [verification record](verification.md) for actual findings/runs. Use the [implementation guide](implementation-guide.md) for exact seams, pseudocode and regression recipes, and the [agent handoff](agent-handoff.md) before starting a packet. Do not repeat the audit as the next development task.
 

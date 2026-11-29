@@ -1,0 +1,41 @@
+# World presentation and accepted observations
+
+Scope: consequential choices and trade-offs for world presentation and accepted observations. [Decision index](../DECISIONS.md) · [Current roadmap](../../ROADMAP.md). Dated evidence retains its original scope; the linked guides own current operation.
+
+## Scene detail and birds
+
+**VQ-06b-R1 / SC-BIRD D2 / SC-09-R2.** Interactive scene-detail preferences default to an automatic GPU-name heuristic, with explicit saved selection taking precedence; this supersedes the former unconditional High preference. Technical routes without preferences retain High, and CLI/environment overrides take priority. It is a presentation choice, not hardware qualification, and does not change field-tree collision geometry. Birds have a separate saved live control. The runway meadow (L11a-R3) is a saved On/Off graphics setting, default On, whose density follows the scene tier; it replaces raising the already-exceeded view-class totals, so players on slower GPUs can remove its cost. Turning it off is live; turning it on applies at the next field build. Revisit when the owner allocates class headroom or a matching reduction ([meadow research and measurements](../research/grass-meadow-techniques-2026-11-03.md)). Parked-engine detail follows the scene tier without requiring a second baked fleet. The [scene-detail record](../research/visual-quality-implementation/VQ-06b-scene-detail/README.md#vq-06b-r1-automatic-level), [bird plan](../plans/birds-sky-life.md) and [parked-engine decision](../research/scenery-implementation/SC-09-R1/README.md#revision-sc-09-r2-parked-engine-detail-follows-scene-detail) own settings and budgets.
+
+## Share landscape identity and reuse static scenery
+
+**L-PX-01/02 (2026-11-20).** A Phoenix photo preview has a local identity based on its descriptor, six ordered source faces and conversion version. Installation publishes the resulting directory after its face files and manifest are complete. The browser reads previews independently from the flight catalog. A landscape enters the latter when its pilot and spawn poses, ground and obstacle semantics have evidence in OpenRC's field coordinates. [Import guide](../LANDSCAPES.md#import-phoenix-scenery) · [Compatibility plan](../plans/phoenix-scenery-import.md)
+
+**L21…24 / SC-02a / SC-09.** Explicit catalog registration selects matching visual and collision adapters between sessions; it does not add landscape branches to the kernel. Normal interactive scenery is enabled, while reference captures select their intended state explicitly. Parked aircraft reuse material-preserving static bakes rather than spawning flight sessions. Drawn-cost budgets count actual instances, LODs, submissions and textures instead of one source-triangle total. [Landscape contract](../LANDSCAPES.md), [scenery guide](../SCENERY-PLAN.md), [LU-34](../research/landscape-upgrade/LU-34/README.md).
+
+**SC-24-R1 (2026-11-09).** A selected landscape uses the same physical obstacle inventory across scene-detail presets and GPU recommendations. Every collidable placement keeps a visible representation; Low may substitute simpler batched people and tractors. Only noncollidable ornaments may disappear through graphics policy. RC circuit Automatic selects the circuit-free scenario on every machine; explicit On remains a terrain/scenario choice. This replaces the earlier GPU-dependent physical selection. [Current scenery contract](../SCENERY-PLAN.md).
+
+## One read-only camera rig, with a ground-pilot reference
+
+**CAM.** Cameras share the presented aircraft pose and query the existing collision world for clearance; they do not alter simulation or require a duplicate obstacle scene. Ground-pilot view remains the reference. Auto-zoom and FAR use one size target relative to 1080p, so higher-resolution displays preserve screen-relative readability. Optional aids and magnification retain their own pilot/performance gates. [Camera principles](../plans/camera-views.md#3-principles), [clearance](../research/camera-views/CAM-09/README.md), [reference-height correction](../research/camera-views/CAM-23-27/README.md).
+
+## Effects consume accepted observations and per-instance state
+
+**FW / TOD / SM / FW-RGB.** Sky appearance and time, installed lights, smoke and show effects use explicit presentation state and accepted physical observations. They do not advance physics RNG, inject weather forces or silently alter other instances during preview. Authored anchors/outlets separate installation from emitter profiles, and saved appearance upgrades are explicit. This preserves reference flight and prevents preview work from mutating live global state. [Field-world guide](../FIELD-WORLD-PLAN.md), [smoke contract](../SMOKE.md), [lighting implementation](../research/night-flight-lighting/implementation.md).
+
+## Audio follows the installed source, with explicit fallbacks
+
+**AUD-15.** Use licensed recordings where their source fit is identified, superseding the early generated-only choice; retain the phase-aware glow fallback and bounded playback. Accepted physical RPM, source state and contact observations drive sound rather than cosmetic animation or a separate simulated engine. Source fit, listening and target-driver latency remain separate acceptance questions. [Audio guide](../AUDIO-PLAN.md), [recorded-source decisions](../research/audio/AUD-15/sources.md).
+
+**GP-19-N05 (2026-11-07).** Retain deferred endpoint sampling with conservative touchdown eligibility: a clock-continuity receipt cannot establish the wheel's unobserved liftoff time. This accepts bounded missed threshold-near cues while avoiding fabricated airborne age and keeping observation outside integration. A qualified immutable per-tick contact receipt is the condition for revisiting exact transition timing. The [current audio contract](../AUDIO-PLAN.md) owns the uncertainty bound; [correction evidence](../research/audio/AUD-15/validation.md#accepted-contact-corrections-gp-19-n0405-2026-11-07) distinguishes classification from listening and performance qualification.
+
+## Keep landscape fabric in the presentation layer
+
+**L15c.** Use a bounded two-dimensional modal flag surface with finite-length
+segments and mast guards, sharing accepted wind observations with the windsocks.
+The proposed XPBD prototype failed the reversal/contact comparison and is not
+shipped. Country artwork and quality controls belong to presentation and must not
+alter simulation state or weather RNG. Reconsider a particle solver only when it
+demonstrates better native motion within the measured budgets. The
+[implementation record](../research/landscape-flag-windsocks-2026-11-10.md#implementation-record)
+owns software evidence and open hardware/visual qualification; procedural motion
+is not physical cloth calibration.

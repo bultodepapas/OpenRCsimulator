@@ -19,7 +19,7 @@ Exemple testé à l’importation : [MC Extra 330 Red](https://time2rc.s3.amazon
 
 1. Téléchargez le `.zip` du modèle et ne le décompressez pas.
 2. Ouvrez **Atelier → Créer un avion… → Importation → Choisir un modèle…**. Sélectionnez le ZIP ; pour un pack, choisissez un avion.
-3. Pour un avion classique, choisissez **Configurer automatiquement pour le vol**, vérifiez les estimations puis lancez le **Vol d’essai**. Pour un hélicoptère, sélectionnez **Voler comme hélicoptère** et confirmez pour décoller. Enregistrez un brouillon pour reprendre la configuration. **Enregistrer l’avion** est disponible pour les avions dont la configuration propre a passé les contrôles.
+3. Pour un avion classique, choisissez **Configurer automatiquement pour le vol**, vérifiez les estimations puis lancez le **Vol d’essai**. Pour un hélicoptère, sélectionnez **Voler comme hélicoptère** et confirmez pour décoller. Choisissez **Enregistrer le brouillon**. Pour reprendre les modifications ou effectuer un autre vol d’essai, sélectionnez **Ouvrir…** dans le créateur d’avions et ouvrez le brouillon.
 
 ## Quels fichiers fonctionnent ?
 

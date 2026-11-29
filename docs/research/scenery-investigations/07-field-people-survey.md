@@ -1,6 +1,6 @@
 # 07 · Field people: web survey (SC-HUM)
 
-2026-10-24 · Research snapshot for [the field people plan](../../plans/field-people.md). It extends [01 §SC-10](01-prop-asset-sources.md#sc-10--people-static), the [animation source review](../asset-audio-animation-sources-2026-10-06.md) and the [LU-21 people research](../landscape-upgrade/LU-21/people-research.md). It replaces none of them.
+2026-10-24 · Research snapshot for [the field people plan](../../SCENERY-PLAN.md#field-people). It extends [01 §SC-10](01-prop-asset-sources.md#sc-10--people-static), the [animation source review](../asset-audio-animation-sources-2026-10-06.md) and the [LU-21 people research](../landscape-upgrade/LU-21/people-research.md). It replaces none of them.
 
 **Question:** what human-factors data, engine techniques, free assets and RC-field practice should shape more realistic, efficient people at the club field in Godot 4.7 Compatibility with deterministic captures?
 

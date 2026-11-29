@@ -39,7 +39,7 @@ Reports, previews and editable drafts can be delivered as partial milestones. Th
 
 ## 2. Existing foundations and dependencies
 
-The [Creator plan](aircraft-creator.md) and [ClearView subplan](clearview-aircraft-import.md) remain authoritative. At the inspected baseline:
+The [Creator plan](aircraft-creator.md) and [ClearView import section](aircraft-creator.md#clearview-import) remain authoritative. At the inspected baseline:
 
 | Existing seam | Reuse | Constraint on this feature |
 | --- | --- | --- |

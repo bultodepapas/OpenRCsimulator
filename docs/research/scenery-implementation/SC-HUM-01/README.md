@@ -1,6 +1,6 @@
 # SC-HUM-01 — Pilots hold the owner's transmitter
 
-Status: **implemented with the owner's draft Radiolink T12D, 2026-10-24.** Owner: Scenery and field life. Plan: [field people plan](../../../plans/field-people.md). The final model replaces the draft in place and needs only a regeneration.
+Status: **implemented with the owner's draft Radiolink T12D, 2026-10-24.** Owner: Scenery and field life. Plan: [field people plan](../../../SCENERY-PLAN.md#field-people). The final model replaces the draft in place and needs only a regeneration.
 
 ## What changed
 

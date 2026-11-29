@@ -1879,7 +1879,7 @@ or a native graphics result.
 
 ## 2026-11-16 native CPU closeout on ANGEL
 
-The [bounded closeout plan](../../../plans/apple-silicon-closeout.md) reached its
+The [bounded closeout plan](https://github.com/bultodepapas/OpenRCsimulator/blob/8d4169f8febfd7d78a028eaa817414217a54f24b/docs/plans/apple-silicon-closeout.md) reached its
 screen stop condition. **Reference remains the default.** The native backend
 remains an explicit experimental option; no default-admission marker was created.
 This CPU comparison does not qualify the four MetalFX technologies above.

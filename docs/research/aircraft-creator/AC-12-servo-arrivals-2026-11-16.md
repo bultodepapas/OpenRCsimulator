@@ -151,7 +151,7 @@ failures and do not stop measurement of the remaining registered cells.
 G05 numerical closure is only one dependency of the ClearView first-flight
 milestone. Source appearance, confirmed moving parts, provenance/rights,
 persistence, Home/restart, lifecycle and packaged desktop/1080p evidence retain
-their independent gates in the [import plan](../../plans/clearview-aircraft-import.md).
+their independent gates in the [import plan](../../plans/aircraft-creator.md#clearview-import).
 
 ## Absolute-clock result and local-clock follow-up
 

@@ -1,6 +1,6 @@
 # SC-HUM-08 — Shirts move in the wind; faces read better
 
-Status: **implemented and software-verified, 2026-10-24.** Owner: Scenery and field life. Plan: [field people plan](../../../plans/field-people.md). This also closes the face and skin part of [SC-HUM-07](../SC-HUM-07/README.md).
+Status: **implemented and software-verified, 2026-10-24.** Owner: Scenery and field life. Plan: [field people plan](../../../SCENERY-PLAN.md#field-people). This also closes the face and skin part of [SC-HUM-07](../SC-HUM-07/README.md).
 
 All changes are in [population_person.gdshader](../../../../app/scenery/population_person.gdshader). There are no new draws, assets or CPU work.
 

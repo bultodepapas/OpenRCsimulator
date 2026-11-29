@@ -26,7 +26,7 @@ The unilateral rebound clamp matters to the energy ledger. If the unclipped damp
 
 ## Geometry and rotation dependencies
 
-[GP-10](../GP-10/README.md#gp-10c-round-wheel-geometry) owns the zero-width ring envelope and local terrain support certificate. [GP-09](../GP-09/README.md#gp-09b-c-prescribed-carriers-and-a-common-rotor-system) owns the simultaneous body/wheel/shaft equations. The common system uses relative angular speeds in rad/s; rim-speed and RPM conversion belong only at existing aircraft interfaces.
+[GP-10](../GP-10/README.md#gp-10c-round-wheel-geometry) owns the zero-width ring envelope and local terrain support certificate. [GP-09](../GP-09/README.md#gp-09bc-prescribed-carriers-and-a-common-rotor-system) owns the simultaneous body/wheel/shaft equations. The common system uses relative angular speeds in rad/s; rim-speed and RPM conversion belong only at existing aircraft interfaces.
 
 The new fixed-datum composition in [FixedDatumBody](../../../../app/physics/fixed_datum_body.gd) receives the **final** coupled angular acceleration before applying `alpha x c + omega x (omega x c)`. It does not correct translation with the old single-shaft acceleration and patch rotation afterward. External moments transfer from the authored datum to live CG once, outside that helper. Fuel efflux remains co-moving; no unowned `I_dot` torque is introduced.
 

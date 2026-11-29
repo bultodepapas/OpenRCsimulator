@@ -38,7 +38,7 @@ now completes producer → MetalFX denoiser → consumer GPU work for bounded op
 ground/pilot geometry, with rejection and restoration controls. The product RT
 gate remains closed. Full-flight image quality, sustained pacing and physical
 latency remain open. Native physics packaging and the owner-directed default are
-now delivered separately in the [native closeout](apple-silicon-closeout.md);
+now delivered separately in the [native closeout](../research/desktop-delivery-investigations/DT-MAC-11a/README.md#2026-11-16-owner-directed-native-default);
 this does not qualify the four MetalFX features. The old R3 ZIP is unchanged.
 
 ## 1. Scope and completion
@@ -138,7 +138,7 @@ These are headless/Dummy checks; actual rendered flight remains separate. Option
 0025 supplies ordinary drawable acquisition observation behind an explicit flag;
 its fresh matched pair and native controls were pending at that checkpoint.
 The later fresh-pair follow-up above records acquired 1080p textures; the
-[native closeout](apple-silicon-closeout.md) records the R10 package and normal
+[native closeout](../research/desktop-delivery-investigations/DT-MAC-11a/README.md#2026-11-16-owner-directed-native-default) records the R10 package and normal
 Home/native-default checks. Sustained pacing, full fleet/campaign performance
 promotion and physical latency remain open. The older R3 ZIP still uses
 clean19/reference physics. The linked evidence retains each source and package

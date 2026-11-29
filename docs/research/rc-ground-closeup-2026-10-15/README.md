@@ -1,6 +1,6 @@
 # RC ground close-view audit
 
-2026-10-15. Scope: read-only production-material audit, primary-source research and two fresh native static captures. No production shader, texture, physics or camera changes. Implementation is owned by the [L9d improvement plan](../../plans/rc-ground-closeup.md).
+2026-10-15. Scope: read-only production-material audit, primary-source research and two fresh native static captures. No production shader, texture, physics or camera changes. Implementation is owned by the [L9d improvement plan](../../LANDSCAPE-PLAN.md#rc-ground-close-views).
 
 ## Evidence and findings
 

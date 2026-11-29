@@ -54,7 +54,7 @@ Maintain the currently supported upstream distro series selected for the matrix;
 
 ### Pinning and build roots
 
-The current engine is `4.8.beta1.official.4d10419ca`. Do not silently downgrade or replace the owner-authorized development pin. Before calling a Linux channel production-qualified, GDU/DT must either approve that exact beta's residual risks with evidence or qualify a chosen stable engine as a separate upgrade. Version numbers in application releases and engine stability are different facts.
+The exact current engine and platform hashes are pinned in [get-godot.sh](../../app/get-godot.sh); [architecture](../STACK.md) explains the active runtime. Do not silently downgrade or replace the owner-authorized development pin. Before calling a Linux channel production-qualified, GDU/DT must either approve that exact beta's residual risks with evidence or qualify a chosen stable engine as a separate upgrade. Version numbers in application releases and engine stability are different facts.
 
 Release builds use an immutable source commit/tag, clean fresh checkout, exact engine/editor and export-template digests, pinned godot-cpp/toolchain inputs and build images by digest. Reject unexpected source files, stale generated artifacts, cache mismatches and dirty release inputs. Verify cached unpacked tools/templates, not only the archive when initially downloaded. Build assets through their owners; no generated geometry/data edits.
 

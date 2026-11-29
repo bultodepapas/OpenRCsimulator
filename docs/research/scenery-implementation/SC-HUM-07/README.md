@@ -1,6 +1,6 @@
 # SC-HUM-07 — Six different club members
 
-Status: **delivered except baseball caps (D9), software-verified, 2026-10-24.** People variety, faces and clothing are delivered; the skin, brow and eye shading followed in [SC-HUM-08](../SC-HUM-08/README.md). Owner: Scenery and field life. Plan: [field people plan](../../../plans/field-people.md). Builds on [SC-HUM-02](../SC-HUM-02/README.md) (one draw per pose) and [SC-HUM-00](../SC-HUM-00/README.md) (toolchain).
+Status: **delivered except baseball caps (D9), software-verified, 2026-10-24.** People variety, faces and clothing are delivered; the skin, brow and eye shading followed in [SC-HUM-08](../SC-HUM-08/README.md). Owner: Scenery and field life. Plan: [field people plan](../../../SCENERY-PLAN.md#field-people). Builds on [SC-HUM-02](../SC-HUM-02/README.md) (one draw per pose) and [SC-HUM-00](../SC-HUM-00/README.md) (toolchain).
 
 ## What changed
 

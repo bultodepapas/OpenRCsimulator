@@ -1,6 +1,6 @@
 # SC-HUM-05 — Crash glance
 
-Status: **implemented, software-verified, 2026-10-24.** Owner: Scenery and field life. Plan: [field people plan](../../../plans/field-people.md). The step-and-hold head behaviour of SC-HUM-05 shipped with [SC-HUM-03](../SC-HUM-03/README.md); this adds the crash reaction.
+Status: **implemented, software-verified, 2026-10-24.** Owner: Scenery and field life. Plan: [field people plan](../../../SCENERY-PLAN.md#field-people). The step-and-hold head behaviour of SC-HUM-05 shipped with [SC-HUM-03](../SC-HUM-03/README.md); this adds the crash reaction.
 
 ## What changed
 

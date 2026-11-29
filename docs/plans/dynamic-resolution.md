@@ -1,6 +1,8 @@
 # Dynamic resolution in flight
 
-**VQ-07d / PT / UI · implementation plan · 2026-11-22.** Start independent flight trials on Windows, macOS and Linux. Each starts with a fixed-scale comparison. Enable adaptation on a configuration once it shows a pixel-sensitive workload, reliable GPU feedback and a safe change between two readable scales. The feature would adjust the flight viewport's internal 3D pixels. Keep the HUD at output resolution and the simulation on its fixed 240 Hz clock.
+**VQ-07d / PT / UI · flight qualification contract.** Two controllers exist: the experimental [completed-GPU-frame route](../../app/render/flight_dynamic_resolution.gd) and the stock eligible [Compatibility cadence route](../../app/render/flight_compatibility_resolution.gd), described in Phase 3 below. Both adjust internal 3D pixels; the HUD stays at output resolution and simulation retains 240 Hz. Completed GPU feedback and frame cadence have different meanings and must not be reported interchangeably.
+
+The platform matrix and phases below specify remaining matched fixed/adaptive, readability, lifecycle and package qualification. They are not a claim that implementation is absent or that every device is accepted. The [master roadmap](../../ROADMAP.md) owns priority. Start each device with a fixed-scale comparison; admit adaptation only on its supported controller route, with demonstrated pixel sensitivity, valid feedback and safe transitions between readable scales.
 
 ## What the branch contributes
 

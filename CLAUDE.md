@@ -2,7 +2,7 @@
 
 @AGENTS.md
 
-Keep shared project policy in [AGENTS.md](AGENTS.md). This explicit import supports sessions that do not load `AGENTS.md` natively; do not copy its rules here. Before editing, read the applicable nested `AGENTS.md` files as the shared rules require.
+Start at the [master documentation index](docs/README.md) for task-specific reading and the [current roadmap](ROADMAP.md) for priorities. Keep shared project policy in [AGENTS.md](AGENTS.md). This explicit import supports sessions that do not load `AGENTS.md` natively; do not copy its rules here. Before editing, read the applicable nested `AGENTS.md` files as the shared rules require.
 
 For delegation, use the ordinary named profiles in [`.claude/agents/`](.claude/agents/):
 

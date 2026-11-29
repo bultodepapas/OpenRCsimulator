@@ -21,7 +21,7 @@ Contract/schema, aircraft generators, session/logging, HUD, UI, audio, Workshop,
 
 ## 2. Current delivery
 
-Turbo Lumber Evolution is the only catalog aircraft with `battery_data`. Its finite `pack_ecm` variant is the default; Home's **More flight details → Battery** or `--battery=ideal|pack` selects the mode. `pack` is refused without pack data. The ideal Turbo Lumber Evolution variant uses fixed voltage. Selection and default rules live in [AircraftCatalog](../../app/app_state/aircraft_catalog.gd).
+Three electric aircraft have a separate `battery_data` configuration: Turbo Lumber Evolution (4S), Ugly Stick · Electric 6S and MoonRunner X99 (6S). Their ordinary catalog flights default to a finite `pack_ecm` pack. Choosing ideal selects the principal aircraft configuration with a fixed-voltage supply. Home remembers the pilot’s choice under **More flight details → Battery**. Direct flights accept `--battery=ideal` or `--battery=pack`; requesting pack mode requires catalog pack data. [Catalog selection](../../app/app_state/aircraft_catalog.gd) · [Player controls](../FIRST-LAUNCH.md#4-settings-and-flight-options)
 
 The [pack law](../../app/physics/battery/pack_ecm.gd) implements 0–2 Thevenin RC branches, an average cell plus one weakest cell, charge/energy/loss accounting, a lumped pack temperature and a closed-form single-motor bus solve. SOC/temperature table lookups are bilinear and clamped. Capacity is temperature-independent; resistance and cutoff produce reduced usable charge under load. Interconnect loss contributes to electrical loss, but not pack heating.
 

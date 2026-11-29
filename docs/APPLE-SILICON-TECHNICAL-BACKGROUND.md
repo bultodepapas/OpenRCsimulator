@@ -1,8 +1,10 @@
 # Apple Silicon optimization — technical background
 
-Audited 2026-11-02 against clean source **`46b004c7b469448c29ef96168da4f03cee2c6d23`**. Owner: DT/PT, with VQ/GDU for rendering/engine and SF/FL for simulation. This document and the [master implementation plan](plans/apple-silicon-performance.md) are the two authoritative Apple optimization documents. The background owns implementation facts, limitations and research; the plan owns work, status and acceptance. Dated investigations remain evidence, not competing instructions.
+**Dated research baseline:** audited 2026-11-02 against clean source `46b004c7b469448c29ef96168da4f03cee2c6d23`, with explicitly dated follow-ups below. Statements about the then-current engine, Linux-only native admission and missing Mac identity describe that snapshot; they do not describe current source.
 
-**Conclusion:** first close the native measurement gaps, then attribute the actual workload on the available M1's built-in display. The product's 1080p priority still needs a separate actual-output check. The repository already contains meaningful CPU/loading/rendering optimizations and most Mac experiment preparation. Native Metal is a strong experiment, not a proven faster default. NK-3 is a Linux x86_64 evaluator with architecture-specific exactness requirements, not a ready-made Apple Silicon acceleration path. iOS has no delivery implementation to optimize yet.
+For current behavior use [architecture](STACK.md) and [native admission](../research/native-kernel/README.md#normal-flight-backend-selection). [Apple qualification](plans/apple-silicon-performance.md) owns remaining platform work, and the [master roadmap](../ROADMAP.md) owns cross-project priority. This document preserves the original evidence, source assessment and rejected alternatives.
+
+**Conclusion at the audited baseline (later admission and renderer policy supersede it):** first close the native measurement gaps, then attribute the actual workload on the available M1's built-in display. The product's 1080p priority still needs a separate actual-output check. The repository already contains meaningful CPU/loading/rendering optimizations and most Mac experiment preparation. Native Metal is a strong experiment, not a proven faster default. NK-3 is a Linux x86_64 evaluator with architecture-specific exactness requirements, not a ready-made Apple Silicon acceleration path. iOS has no delivery implementation to optimize yet.
 
 This audit used three independent Terra 6.1 Max specialists: Godot/Metal rendering research, Apple diagnostics/platform research, and NK-3/source/evidence review. The lead checked decisive code paths and primary references, challenged scope and reconciled the findings. No optimization, engine upgrade, native helper, hardware benchmark, package publication or performance qualification was performed. The current environment is Linux; the available M1 is a subsequent test host. The shared tree later advanced through unrelated documentation/asset-cleanup commits; audited runtime/tool source was rechecked against this baseline. The user confirms an M1; retained DT-MAC evidence identifies it as an Air with 8 GB, which native inventory must verify before using it as the fanless/low-memory floor.
 
@@ -39,7 +41,7 @@ Historical evidence and raw source identities are preserved. New implementation 
 
 ## 2. Actual runtime and package architecture
 
-| Boundary | Current source and implication |
+| Boundary | Source at the audited snapshot and implication |
 | --- | --- |
 | Engine | [get-godot.sh](../app/get-godot.sh) pins official `4.8.beta1.official.4d10419ca`; editor SHA-512 varies by platform. Match templates and any engine patch separately. Mutable `stable` documentation cannot override this pin. |
 | Default graphics | [project.godot](../app/project.godot): `gl_compatibility` (Mobile/Metal on Apple Silicon since DT-MAC-05b, 2026-11-05), 1280×720 configured viewport, 4× MSAA, reflection atlas count 2. These defaults do not establish 1080p qualification. A comment claiming the app imports no textures is obsolete; runtime assets/imports exist. |
@@ -174,7 +176,7 @@ The retained [Apple technology investigation](research/desktop-delivery-investig
 
 ## 5. NK-3, CPU scheduling and numerical constraints
 
-NK-3 replaces vehicle evaluators through existing `VehicleModel` callbacks. It does **not** replace the kernel's validation, discrete supervision, integration transaction, collision or observer publication. [Native adapters](../app/native/), [native guide](../research/native-kernel/README.md).
+NK-3 replaces vehicle evaluators through existing `VehicleModel` callbacks. It does **not** replace the kernel's validation, discrete supervision, integration transaction, collision or observer publication. [Native adapters](../app/sim/native/), [native guide](../research/native-kernel/README.md).
 
 The current build/receipt/loader/install path is Linux x86_64. `nk::R` uses left-first SSE2 inline assembly to preserve malformed-input NaN behavior; transcendental behavior follows the Linux engine/glibc relationship. macOS ARM64 cannot compile and qualify this by changing a target flag. It needs a platform math strategy, same-host native/reference probes, compiler/SDK pins, dylib/dependency/signature handling and admission receipts. A successful finite-state test does not cover NaNs, signed zero, literals or libm behavior.
 

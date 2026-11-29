@@ -1,6 +1,6 @@
 # SC-HUM-06 — Club members preparing models at the pit tables
 
-Status: **implemented and software-verified, 2026-10-24.** Owner: Scenery and field life. Plan: [field people plan](../../../plans/field-people.md). Uses the [SC-HUM-07](../SC-HUM-07/README.md) outfits and atlas.
+Status: **implemented and software-verified, 2026-10-24.** Owner: Scenery and field life. Plan: [field people plan](../../../SCENERY-PLAN.md#field-people). Uses the [SC-HUM-07](../SC-HUM-07/README.md) outfits and atlas.
 
 ## What changed
 

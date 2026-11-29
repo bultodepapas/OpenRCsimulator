@@ -1,6 +1,6 @@
 # Where the three-aircraft tour lost frames
 
-On 24 November 2026 we reanalysed the six completed Windows and ANGEL recordings from 21 November. The strongest shared lead is the opening of Controls. On the M1, slow circuit frames also cluster at half-second intervals. On PRIMIS, a separate experiment localized a multi-second freeze to the first rendered flight with cold shader caches. Each finding points to a different experiment in the [investigation plan](../../plans/optimization-priorities.md#frame-stalls-and-sustained-fps).
+On 24 November 2026 we reanalysed the six completed Windows and ANGEL recordings from 21 November. The strongest shared lead is the opening of Controls. On the M1, slow circuit frames also cluster at half-second intervals. On PRIMIS, a separate experiment localized a multi-second freeze to the first rendered flight with cold shader caches. Each finding points to a different experiment in the [investigation plan](../../plans/global-performance-visual-quality.md#frame-stalls-and-sustained-fps).
 
 ## Loading and menu transitions
 

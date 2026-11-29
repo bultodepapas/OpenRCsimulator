@@ -168,7 +168,7 @@ consequence; do not change 240 Hz or interpolation to improve a diagnostic score
 | Unexplained supported GPU pass? | Nsight, RGP, RenderDoc | Verify vendor/API/version; capture overhead separate |
 
 Comparisons (S4) extend the [GOD TEST contract](god-test.md#10-comparisons-and-observer-cost)
-and the [optimization protocol](optimization-priorities.md#6-acceptance-and-stop-rules):
+and the [optimization protocol](global-performance-visual-quality.md#gates-to-freeze-in-vq-01c):
 match workload, renderer, engine, hardware/driver, display, detector policy and
 metric formulas; retain every per-run report and failure; compare tails, maxima,
 incident frequency/duration and budget excess with paired absolute and relative
