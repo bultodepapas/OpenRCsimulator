@@ -23,7 +23,7 @@ const CABINS := {
 		structure = ["cockpit_tub", "hood_rail_left", "hood_rail_right", "pilot_torso"]},
 	# Imported cockpit seats and crown at the eye station. The F4U hood moves on its own mechanism.
 	"f4u-corsair-250": {eye = Vector3(0, 0.252, 0.600), glass = ["windshield_glass", "canopy_glass"],
-		structure = ["cockpit_interior", "canopy_frame"]},
+		dial_panel = ["cockpit_interior"], structure = ["canopy_frame"]},
 	# The front seat cushion reaches Z -0.289. The eye sits ahead of the headrest
 	# so the pan-down stops see the consoles over the pilot's shoulders.
 	"sebart-avanti-s-a200-p100rx": {eye = Vector3(0, 0.215, -0.295), pitch_deg = 45, glass = ["canopy_glass"],
@@ -59,7 +59,7 @@ static func exterior_cull_mask(camera: Camera3D) -> int:
 
 static func _bindings(root: Node3D, record: Dictionary) -> Dictionary:
 	var found := {}
-	for role: String in ["glass", "head", "trim", "structure"]:
+	for role: String in ["glass", "head", "trim", "structure", "dial_panel"]:
 		var parts: Array[MeshInstance3D] = []
 		for node_name: String in record.get(role, []):
 			var part := root.find_child(node_name, true, false) as MeshInstance3D
@@ -158,11 +158,12 @@ func enter(airplane: Dictionary, camera: Camera3D, glass := "clear", strength :=
 		for part: MeshInstance3D in bindings.trim:
 			if part.layers & saved_mask:
 				_add_interior(part, "FPVFrameLining", part.mesh, inner_trim)
-	if airplane.visual_family == "f4u-corsair-250":
-		if _corsair_dials == null:
-			_corsair_dials = _corsair_instruments()
-		_add_interior(model, "FPVCorsairInstruments", _corsair_dials, _material(TrimShader))
-	elif airplane.visual_family == "turbo-lumber-evolution":
+	for panel: MeshInstance3D in bindings.dial_panel:
+		if panel.layers & saved_mask:
+			if _corsair_dials == null:
+				_corsair_dials = _corsair_instruments()
+			_add_interior(panel, "FPVCorsairInstruments", _corsair_dials, _material(TrimShader))
+	if airplane.visual_family == "turbo-lumber-evolution":
 		_add_interior(model, "FPVCabinLiner", TimberCabin.build(), _material(TrimShader))
 	camera.cull_mask = (saved_mask & ~MANAGED_CAMERA_LAYERS) | INTERIOR_LAYER
 	return true

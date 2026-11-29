@@ -249,6 +249,19 @@ func _case(airplane: Dictionary, label: String, camera: Camera3D) -> void:
 		for s in part.mesh.get_surface_count():
 			_check(part.get_surface_override_material(s) == data.overrides[s], label + " exact painted surface resource")
 	_check(model.find_children("FPV*", "MeshInstance3D", true, false).is_empty(), label + " removed cabin-only surfaces")
+	if airplane.visual_family == "f4u-corsair-250":
+		var panel := model.find_child("cockpit_interior", true, false) as MeshInstance3D
+		_check(view.enter(airplane, camera), "enter Corsair cockpit with panel visible")
+		var dials := panel.get_node_or_null("FPVCorsairInstruments") as MeshInstance3D
+		panel.hide()
+		_check(dials != null and not dials.is_visible_in_tree(), "hiding the panel also hides its dials")
+		panel.show()
+		view.leave()
+		camera.cull_mask = mask & ~panel.layers
+		_check(view.enter(airplane, camera) and model.find_child("FPVCorsairInstruments", true, false) == null,
+			"a camera excluding the panel also excludes its dials")
+		view.leave()
+		camera.cull_mask = mask
 	if airplane.visual_family == "turbo-lumber-evolution" and label.ends_with("/default"):
 		var pane := model.find_child("canopy_glass", true, false) as MeshInstance3D
 		_check(view.enter(airplane, camera), "active paint change")
