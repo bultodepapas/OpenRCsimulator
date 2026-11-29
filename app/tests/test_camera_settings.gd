@@ -301,6 +301,7 @@ func _settings_page() -> void:
 	_check("general Camera page starts with the FPV section folded", screen._fpv_section.folded
 		and screen._fpv_section.is_visible_in_tree() and not screen._osd_profile_picker.is_visible_in_tree())
 	screen._fpv_section.expand()
+	await screen._fpv_section.sort_children # Godot updates child visibility in its queued layout pass.
 	_check("expanded FPV section exposes the instrument profile", screen._osd_profile_picker.is_visible_in_tree())
 	var pickers := {"camera_view": screen._camera_view_picker, "camera_fov": screen._camera_fov_picker,
 		"camera_chase_distance": screen._camera_chase_picker, "camera_sensitivity": screen._camera_sensitivity_picker}
