@@ -24,6 +24,7 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Fixed clock, numerical state, model boundaries and native backend selection | [Architecture](STACK.md) · [Native backend coverage and verification](../research/native-kernel/README.md) |
 | Companion admission, lifecycle and tick ownership | [Companion architecture](COMPANION-ARCHITECTURE.md) |
 | Aircraft laws, inputs, units and model identity | [Aircraft contract](AIRCRAFT_CONTRACT.md) · [Numerical change checks](tools/physics.md#numerical-change-checks) |
+| Servo hardware, loaded response and receiver power | [Catalog/installation prerequisites](plans/savox-servos.md) · [Current actuator boundary and proposed loaded model](plans/servo-dynamics.md) |
 | Wind, atmosphere and contact | [Wind and atmosphere reference](WIND-ATMOSPHERE-REFERENCE.md) · [Ground contact work and evidence](plans/advanced-ground-flight-physics.md) |
 | Engines, batteries and mass | [Shaft coupling](PROPULSION-CORE-PLAN.md) · [Electric propulsion](ELECTRIC-PROPULSION-PLAN.md) · [Glow engines](GLOW-ENGINES.md) · [Turbines](plans/turbine-realism.md) · [Fuel system](FUEL-SYSTEM.md) |
 | Physical measurements | [Field measurement reducers](TOOLS.md#aircraft-measurement-reducers) · [Turbine measurement and qualification](turbines/qualification.md) · [Validation dashboard](../research/validation/dashboard.md) |
@@ -46,7 +47,7 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Upscaling and frame pacing | [Dynamic resolution](plans/dynamic-resolution.md) · [AMD FSR](plans/amd-fsr-completion.md) · [Apple MetalFX](plans/apple-metalfx.md) |
 | Add a landscape or import a Phoenix flying site | [Landscape registration and validation](LANDSCAPES.md) · [Phoenix scenery player guide](PHOENIX-SCENERY.md) |
 | Terrain, scenery and lighting | [Landscape integration](LANDSCAPE-PLAN.md) · [Scenery](SCENERY-PLAN.md) · [Field world](FIELD-WORLD-PLAN.md) · [Time of day](TIME-OF-DAY-PLAN.md) |
-| Aircraft lighting and smoke | [Lighting](AIRCRAFT-LIGHTING.md) · [Smoke profiles and behavior](SMOKE.md) |
+| Aircraft lighting and smoke | [Lighting controls and authoring contract](AIRCRAFT-LIGHTING.md) · [Night-lighting qualification and remaining work](plans/night-flight-lighting.md) · [Smoke profiles and behavior](SMOKE.md) |
 | Camera views, FPV mounts and instruments | [Camera controls and ownership](plans/camera-views.md) · [Universal FPV implementation and remaining work](plans/universal-fpv.md) · [Flight overlays](plans/flight-overlays.md) |
 
 ## Aircraft and flight features

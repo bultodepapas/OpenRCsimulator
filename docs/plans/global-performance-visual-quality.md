@@ -41,6 +41,25 @@ The November 24 tours distinguish the onset of a long frame from the extra physi
 | Glow / simulation, pause callbacks | The November 28 M1 tour measured 1.43–1.45 ms of paused physics callbacks per frame on the glow Stik versus 0.36–0.45 ms on the jet/Corsair. This identifies a difference, not its cause. [Recorded pause](../research/god-test/2026-11-28-m1-native-tour.md#mini-god-test-at-full-screen) | Attribute callbacks while paused and muted, including audio observers. Remove only unnecessary work; verify resume, accepted time, recorder, exact replay and audio continuity. Recheck against the same non-glow controls. |
 | F5b, aircraft and camera | The [render boundary](../../app/main.gd) derives effective hinge/throttle inputs each frame. The [aircraft builder](../../app/render/airplane.gd) is source-pinned. | After measuring, skip identical effective inputs only if exclusive node ownership holds across model changes and restore. Place the hook at the render boundary. Recheck chase-camera spring cost after the camera owner's rework, with matched motion and frame pacing. |
 
+### November 28 presentation and ground profile
+
+The [SM-26 source commit](https://github.com/bultodepapas/OpenRCsimulator/blob/2bc82aed584924c114f53b6df26b61034765a534/docs/plans/native-kernel-roadmap.md#where-the-time-is-after-v040) records real timers around flight callbacks in disposable source copies: Corsair in evening light, M1 full screen and Windows at 1080p. These are scoped reported observations, not a retained whole-product baseline or a new measurement by this documentation review. The commit's smoke-scheduler change precomputes entry constants and skips unchanged steady-entry ticks. Its [fixture](../../app/tests/test_smoke_schedule_steady.gd) compares every returned schedule and runtime state with the per-tick reference over 600 seeded intervals; that fixture does not establish rendered equivalence or an end-to-end FPS gain.
+
+| Observed component | Reported cost |
+| --- | --- |
+| All flight `_process` callbacks / `main.gd` portion | 2.6–3.2 ms / 1.5–2.2 ms per frame |
+| Smoke total | 0.45–0.6 ms per frame |
+| Smoke scheduler | 190–234 µs before, 141–174 µs after SM-26 on M1 |
+| Smoke emitter uploads / wash sampling | 128–155 µs / about 90 µs per frame |
+| Twilight sky interpolation, sun 0–20° up | 320–350 µs per frame |
+| Windsock/flag cues / overlays / aircraft shadow | 106–127 / 116–152 / 68–123 µs per frame |
+| `apply_controls` / idle crash director | 67–76 / 90–96 µs per frame |
+| `FlightAudio` / sun glare / ground gear | 300–400 / 190–240 / 85–170 µs per frame; sun glare 135 µs at Home |
+| Windows native taxi/takeoff-roll observers | 110–140 µs more per accepted tick than airborne |
+| Windows native touching hull (nose-over) | 800–1,000 µs per tick |
+
+The same report attributes repeated `contact_events()` deep copies to the accident ledger and statistics sampler. Inspect accepted-event ownership before sharing or batching them. Its GDScript uniform-write cache was slower (128–155 → 180–195 µs) and was dropped; do not revive it solely because writes repeat. The next proposed presentation work is a measured native smoke scheduler/emitter path, twilight state, windsock/flag motion and overlays, with byte-identical schedules/uniforms and unchanged matched captures as gates. Use the baseline protocol above and record current source, scene, viewport and observer identities before choosing a port. The [roadmap](../../ROADMAP.md#performance-and-desktop-delivery) owns its priority against other work.
+
 <a id="3-order-dependencies-and-reviewable-deliveries"></a>
 <a id="vq-02b--conditional-aircraft-repair"></a>
 

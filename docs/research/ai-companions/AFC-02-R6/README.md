@@ -190,3 +190,13 @@ tree (`0b4a3998b`) and on `065e21263` with the renewed pins produced byte-identi
 2026-11-23 renewal). Twelve focused companion, scenery, paint and livery suites passed. The
 [qualification receipt](2026-11-25-fpv-behavior-renewal.json) records the pins, report hash
 and suite results. This is bounded headless software evidence.
+
+### 2026-11-28 sound preparation renewal
+
+Fixed-wing loading diagnostics and recorded field ambience changed two
+qualified source files, `app_root.gd` and `main.gd`. After renewing their
+pins, eight checked companion suites passed. The 28,800-tick Club field
+production probe with three companions reproduced the November 25 report
+byte for byte, with 34.57 m minimum ground clearance and no crash or fault.
+The [receipt](2026-11-28-audio-behavior-renewal.json) identifies the checked
+source and headless Linux evidence.

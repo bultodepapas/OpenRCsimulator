@@ -1,237 +1,93 @@
 # Flight overlays plan
 
-**Date:** 2026-10-13. **Status:** HUD-00…10 implemented (b0b0347); HUD-11 done with 720p and 1080p rendered captures; HUD-05-R1/R2 add selectable JETI and Radiolink views; HUD-13 implements movable player instruments; HUD-12 waits for owner reading on target hardware. **Prefix:** HUD-00…HUD-13 ([registry](../README.md#tracks-plans-and-step-ids)). **Owner:** flight-overlays track, under the main line's acceptance. Supersedes [MENU-REDESIGN-PLAN](menu-redesign.md) UI-27 (D1).
-**Owns:** `app/render/overlays/`, `app/ui/overlays_dialog.gd`, `app/tests/test_overlay_*.gd`, `docs/research/flight-overlays/`.
-**Coordinated, not owned:** the seams in `app/main.gd` (main line), `app/app_root.gd`, `app/ui/pause_menu.gd`, `app/ui/controls_reference.gd`, `app/app_state/preferences.gd`, `app/i18n/es.po` (menu track). `render/hud.gd` and `render/panel.gd` are unchanged and still build the diagnostic text.
-**Evidence:** [HUD-01…10](../research/flight-overlays/HUD-01-10/README.md), [HUD-05-R1](../research/flight-overlays/HUD-05-R1/README.md), [HUD-05-R2](../research/flight-overlays/HUD-05-R2/README.md).
+Fixed-wing flights launched from Home offer nine fixed panels and 19 movable instruments on one canvas layer. HUD owns their presentation, settings contract and alerts. The flight session owns the observations. The statistics service owns session counters. **HUD-12 remains open** for the owner to read the Pilot preset in flight on target hardware at 1920×1080 and 1280×720. [Player controls](../FIRST-LAUNCH.md#4-settings-and-flight-options) · [Track ownership](../TRACKS.md) · [Roadmap](../../ROADMAP.md#features-authoring-and-longer-term-decisions)
 
 ## 1. What exists
 
-The proposed FPV OSD shares HUD calculations, units, battery observations, alerts and layout controls. HUD owns these services and DR owns quad/race behavior. Per-vehicle telemetry inputs and selectable INAV-style and ArduPilot-style screens are specified in the [Universal FPV plan](universal-fpv.md).
+| Fixed panel | What it shows |
+| --- | --- |
+| O1 Flight data | True airspeed, horizontal ground speed, height above ground (AGL), climb/sink, throttle, slant distance to the pilot's eye and elapsed simulation time. Valid finite fuel adds volume and fill. |
+| O2 Transmitter | Mode 1/2 gimbals, trim marks, simulated LCD, active device, radio state and rates. JETI DS-24 II and Radiolink T16D artwork can be selected independently of the actual radio, calibration and mapping. |
+| O3 Warnings | Prioritized alert cards with actions and overflow. See [warning triggers](#warning-triggers). |
+| O4 Wind | Horizontal speed, meteorological *from* bearing and vertical air. The arrow points downwind relative to the camera heading and disappears in calm air. |
+| O5 Telemetry | Angle of attack, sideslip, pitch, bank, true heading, signed body load and fixed-wing engine RPM. |
+| O6 Diagnostics | Developer input and flight labels, plus available battery model truth. Docks beside the control guide and below active warnings. |
+| O7 Performance | Frame rate, frame-time p95 and physics time per tick. |
+| O8 Control guide | Keyboard reference and selected controller axes, buttons and AUX bindings, including equipment availability, gear, flaps, smoke, rates and switches awaiting OFF. |
+| O9 Battery | Dynamic packs only. Compact by default in Pilot. Enabling O5 selects detail, including available cell, current, power, temperature, mAh, estimated charge, ESC state and 60-second voltage/current histories. [BAT-14/15](../plans/battery-realism.md#6-telemetry-hud-and-pilot-information) |
 
-Home flights provide nine legacy overlays and seven player instruments on one `CanvasLayer` (`render/overlays/overlay_manager.gd`). Each has a title and an × that closes only that overlay; the × never takes keyboard focus. Diagnostics docks beside the control guide and below active warning chips to keep their headers accessible.
+### Presets and settings
 
-| ID | Overlay | Anchor | Content |
-| --- | --- | --- | --- |
-| O1 | Flight data | bottom left | airspeed, ground speed, height above ground, vertical speed, throttle, slant distance from the pilot's eye, flight time |
-| O2 | Transmitter | bottom right | selectable JETI DS-24 II or Radiolink T16D official frontal photo, simulated LCD and live gimbals (Mode 1/2), trim marks, input device, radio state and rate profile |
-| O3 | Warnings | top centre | Prioritized glass alert rail with severity, short action text and overflow count; hidden when empty. Alerts include controller/radio loss, STALL, LOW, FAR, battery alarms, finite-fuel reserve/empty and optional training cues. |
-| O4 | Wind | top right | downwind arrow relative to the view; speed, "from" bearing and updraft on fixed lines |
-| O5 | Telemetry | right | α, β, pitch/bank angle, heading, load factor, engine rpm |
-| O6 | Diagnostics (developer) | top left | today's input panel and HUD text, unchanged |
-| O7 | Performance (developer) | bottom centre | fps, frame p95, physics µs/tick |
-| O8 | Control guide | top left | keyboard reference and active controller axes/buttons/AUX; aircraft equipment availability, accepted gear status and smoke output; scrollable, with device tabs and existing Kenney prompts |
-| O9 | Battery (BAT-15) | right | finite packs only: pack V, V/cell and lowest cell, A, W, temperature, used/rated mAh, radio-side %, ESC LVC chip, 60 s V/A sparklines; compact line in Pilot. Owned by the [battery plan](battery-realism.md); [evidence](../research/battery/BAT-15/README.md) |
+| F2 preset, in cycle order | Visible set |
+| --- | --- |
+| Off | None |
+| Pilot (default) | O1–O4, O8, O9 |
+| Full | Pilot plus O5 |
+| Developer | O1–O9 |
+| Player | O3 and four modern instruments for speed, height, energy and wind |
+| All instruments | O3 and all seven modern instruments |
+| Classic cockpit | O3 and the five classic dials |
+| RC navigation | O3 and the three navigation instruments |
+| Training | O3 and the three training instruments |
 
-Presets: Off, Pilot (O1–O4 + O8, default), Full (O1–O5 + O8), Developer (all legacy overlays), Player (four core HUD-13 instruments + warnings), All instruments (seven + warnings), Custom (any other set). **F2** cycles Off → Pilot → Full → Developer → Player → All instruments; **F3** toggles O6+O7; Pause → **Flight overlays** sets overlays, units and stick mode and previews them live above the paused flight. Settings live under `[hud]` in `settings.cfg` (additive; older builds ignore it). Legacy named presets include the guide; saved custom sets retain their explicit visibility choices.
+Named presets restore their defined panels. Custom preserves the saved recognized IDs, and its next F2 selects Off. F1 toggles the airplane control guide. F3 toggles Diagnostics and Performance together. Each × closes its panel without taking keyboard focus. **Pause → Session options → Flight overlays** previews changes over the paused flight. Its six tabs are Modern, Classic, Flight tools, Appearance, Other overlays and Alerts. Other overlays controls radio appearance and stick mode (defaults JETI and Mode 2). Alerts controls categories, detail, card limit, motion and sound. Home saves validated options under `[hud]` in `settings.cfg`. The optional latency marker has a separate `[flight]` preference and stops sampling while hidden. [Settings and preset definitions](../../app/render/overlays/overlay_settings.gd) · [Persistence](../../app/app_state/preferences.gd) · [Dialog](../../app/ui/overlays_dialog.gd) · [Latency camera protocol](../FIRST-LAUNCH.md#8-film-stick-to-screen-latency-f6a)
 
-Pause → **Flight overlays** → **Radio appearance** selects JETI DS-24 II or Radiolink T16D. The choice is saved in `[hud]` and changes O2 immediately. It affects the illustration only; the device profile and control mapping remain independent.
+### Telemetry and automation
 
-Rules the implementation keeps:
+The fixed-wing manager reads the accepted float64 state, air and wind at the session endpoint. Terrain clearance uses the composed environment under the aircraft, with the session surface table for older adapters. Invalid terrain leaves AGL unavailable. Signed load is −Fz/(mass × gravity) from the accepted non-gravitational body force and current mass when available. Level flight reads +1 g. The classic altimeter also shows datum height. SI enters the formatter. Auto selects imperial for English and metric otherwise. Imperial uses the exact conversions 0.44704 m/s per mph and 0.3048 m per foot, with climb in ft/min. Metric speed is km/h and SI speed is m/s. [Snapshot](../../app/render/overlays/overlay_manager.gd) · [Telemetry](../../app/render/overlays/telemetry.gd) · [Units](../../app/render/overlays/units.gd)
 
-- Overlays read the session; they never write to it. A 3 s trace with `--hud=overlays` equals the legacy trace except its creation time (Stik and Extra).
-- Automation keeps the legacy labels: `--hud=legacy` is the direct-route default; `--hud=overlays` opts in. `capture_ui` still reads `_hud.text`.
-- Numbers come from 64-bit state in `telemetry.gd` (pure): load factor = −F<sub>z,body</sub>/(m·g) from `sim.last_loads` (gravity excluded); height above ground from `GroundTerrain.sample` on the session's own surface table. No session accessor was added.
-- Units (`units.gd`): metric km/h·m·m/s, imperial mph·ft·ft/min, SI m/s·m; "auto" = imperial for English, metric otherwise (D3). Exact factors 0.44704 m/s and 0.3048 m.
-- Numbers refresh at 10 Hz; sticks every frame.
-- The first-flight hint sits bottom centre. The optional latency camera marker is off by default, has its own close button and saved switch in Flight overlays, and stops sampling while hidden. It sits beside the controls guide when enabled; see the [camera protocol and controls](../FIRST-LAUNCH.md#8-film-stick-to-screen-latency-f6a).
+Main refreshes numbers at about 10 Hz and visible transmitter sticks each frame. Hiding panels skips presentation work. Peak airspeed, bounded flight aggregates, fuel observations and dynamic-pack sensing/alarms continue. Closing Cruise efficiency discards its rolling window. Battery history is exported only to a visible detailed panel. Reset clears flight extrema and sensor histories. [Manager](../../app/render/overlays/overlay_manager.gd) · [Flight metrics](../../app/render/overlays/flight_metrics.gd) · [Battery sampler](../../app/render/overlays/battery_sensors.gd)
+
+Direct fixed-wing launches default to `--hud=legacy`. Pass `--hud=overlays` after the engine's `--` to select the manager. Other values are refused. The capture harness still obtains diagnostic text from the flight's `_hud` label. Scripted or synthetic poses produce an empty overlay snapshot. [Launch flags](../tools/shared.md#launch-flags) · [Main](../../app/main.gd) · [Capture harness](../../app/tests/capture_ui.gd)
+
+The quad uses its own OSD and race state. Helicopter, blimp and ground activities own their displays. The proposed shared FPV telemetry and INAV-style/ArduPilot-style screens require family adapters. Fixed-wing RPM (`sim.aux[0]`), terrain clearance and radio observations cannot be assumed for other vehicles. Check physical invariance against the appropriate family record on matching build, solver and backend identities. Fixed-wing, blimp and quad logs, ground control/action replay and helicopter recorder rows have distinct contracts. Reproducing the camera or widgets requires separate visual evidence. [Universal FPV interfaces](universal-fpv.md#33-telemetry-contract) · [Family replay and visual identity](universal-fpv.md#36-settings-lifecycle-and-replay) · [Flight logging](../FLIGHT-LOGGING.md)
 
 ### Warning triggers
 
-| Code | Trigger | Source |
-| --- | --- | --- |
-| failsafe | pause reason "radio disconnected" | session |
-| safe | radio connected, not armed | `radio.armed` |
-| stall | airborne (> 1 m), airspeed ≥ 3 m/s, α within 2° of the solved stall-blend start `envelope.a1`/`n1` (D5) | aircraft v2 envelope; none if absent |
-| low | airborne, sinking > 2 m/s, ground reached within 2 s | telemetry |
-| far | slant distance beyond where the 6° minimum auto-zoom FOV shows the span below 30 px of a 1080 px reference height, i.e. where the pilot view's auto-zoom reaches its floor at every resolution (Stik ≈ 523 m; ≈ 349 m before CAM-23) | `Spec.AUTO_ZOOM`, model span |
-| battery | `ocv_resistance` packs: modelled battery exhausted or SOC < 20 %. `pack_ecm` packs: observable alarms only (`battery`, `battery_critical`, `battery_lvc`, `battery_hot`, `battery_empty`), see [BAT-15](../research/battery/BAT-15/README.md) | `electrical_state()` |
-| experimental | experimental aircraft-data route | main |
+Controller, fuel, pack and model status come from the session or its sensor readings. The numerical stall, terrain, range and coaching thresholds below are display heuristics. Aircraft operating limits and physical energy cutoffs belong to their models. [Telemetry triggers](../../app/render/overlays/telemetry.gd) · [Alert selection and coaching](../../app/render/overlays/alert_policy.gd)
 
-The 1 m, 3 m/s, 2 m/s, 2 s and 20 % values are display thresholds, not physics, and await pilot review.
+| Condition | Observed trigger |
+| --- | --- |
+| Controller lost / radio lost / radio safe | A lost selected controller takes priority over a “radio disconnected” pause. Safe requires a connected, unarmed radio profile other than a gamepad. |
+| Stall | Above 1 m AGL at ≥3 m/s airspeed, angle of attack reaches the 2° margin inside either solved stall-blend onset (`envelope.a1` or `n1`) or passes it. Both angles must be finite. |
+| Low altitude | Above 1 m AGL, sink exceeds 2 m/s and the aircraft would reach the ground in **less than** 2 s at that rate. |
+| Far from pilot | Pilot-eye slant distance makes the face-on span smaller than 30 pixels at a 1080-pixel reference height and 6° minimum FOV. The reference gives about 523 m for the 1.524 m Stik fixture. [CAM-23](../research/camera-views/CAM-23-27/README.md) |
+| Battery | Legacy OCV/resistance warns on exhaustion or model charge below 20%. A finite `pack_ecm` uses sampled low/critical cell, used capacity, cutoff, hot and empty alarms. The radio-side percentage integrates sampled current. [Sensor thresholds and alarm mapping](../research/battery/BAT-15/README.md#alarms-and-warning-codes) |
+| Fuel | An accepted finite `mass_properties()` sample supplies the reserve flag and estimated qualifier. A finite usable mass of exactly zero raises No usable fuel even if unusable fuel remains. A scheduled failure alone cannot supply that reading. |
+| Training (off by default) | Above 10 m AGL at ≥3 m/s airspeed, descent faster than 6 m/s, absolute bank >75° or absolute body load >4 g. Onset requires 0.6 s and clearing requires 0.4 s of accepted simulation time. Reset, rewind or leaving the flight conditions clears the window. |
+| Experimental model | Main marks the experimental aircraft-data path. |
 
-Pause → **Flight overlays → Alerts** controls details, maximum visible alerts (1/3/5; default 3), range
-reminders, energy advisories, status notices and optional flight training cues. Closing Warnings still hides
-the whole rail. Critical conditions bypass advisory-category switches; stronger battery/fuel/terrain alerts
-replace redundant reminders. The overflow count reports further active alerts and always names any hidden
-critical conditions, including in compact mode.
+Danger alerts bypass advisory switches. Stronger battery, fuel and terrain alerts suppress redundant reminders. The rail shows 1, 3 (default) or 5 cards and names any hidden danger in the overflow summary, even with details off. Closing Warnings hides the whole rail. **Pause → Session options → Review active alerts** takes a frozen copy of the complete category-filtered selection, including overflow or a hidden rail. It distinguishes a clear sample from one that has yet to arrive. [Rail](../../app/render/overlays/warnings_bar.gd) · [Paused review](../../app/ui/active_alerts.gd)
 
-Alerts share the menus' crystal material: translucent red danger glass, yellow caution glass and green status
-glass, with pale text, soft colored halos and one 560 ms arrival reflection. Opaque panels and reduced motion
-remain supported; the reflection never fades the text or runs continuously.
-
-Alert motion offers Playful, Subtle and Off. Playful uses a 230 ms spring arrival, Subtle a smaller eased slide;
-cleared cards lose their copy immediately and leave a 160 ms fading glass silhouette. Surviving cards move
-into their new slots. Global reduced motion overrides both modes. Explicit close/reset removes all visuals at once.
-Sound alerts have their own volume, Test sound button and optional clear confirmation. Existing CC0 menu
-impacts distinguish danger, caution, status and a genuine sustained clear. One voice and per-code cooldowns
-bound chatter; new danger preempts lower-severity or lower-priority audio. Initial state, menus, hidden alerts,
-ordinary pause, reset and rewind establish silent baselines. Automatic controller/radio-loss pause still permits
-its new danger cue. Presentation reads accepted warnings without changing the session.
-
-Settled rails skip repeat cleanup, and immutable styles are reused without sharing mutable card materials.
-Selected-code caching preserves every accepted sensor/coaching observation and audio clock transition.
-
-No usable fuel comes only from an accepted finite-fuel sample with zero usable mass. Training cues are off
-by default: rapid descent below −6 m/s, absolute bank above 75°, or absolute body G above 4 g. They require
-more than 10 m AGL and at least 3 m/s airspeed, with a 0.6 s onset dwell and 0.4 s clear grace in accepted
-simulation time. Reset, rewind and landing clear their history. These are coaching thresholds, not aircraft
-limits; missing/nonfinite readings do not invent cues. Existing urgent source warnings remain immediate.
+The rail supports opaque glass. Global reduced motion overrides Playful and Subtle arrivals. One voice reuses the CC0 menu sounds, gives priority to new danger, limits repeats by code and can confirm a sustained clear. Volume, preview and clear confirmation are configurable. Initial samples, ordinary pauses, menus, hidden warnings, resets and rewinds establish a silent baseline. An automatic radio/controller-loss pause can still announce the danger. [Audio director](../../app/render/overlays/alert_audio.gd) · [Glass alert evidence](../research/flight-overlays/HUD-01-10/README.md#glass-flight-alerts-2026-11-06-hud-09-r1) · [Motion and audio evidence](../research/flight-overlays/HUD-01-10/README.md#alert-motion-and-sound-2026-11-06-hud-09-r3)
 
 ## 2. Steps
 
-| ID | Work | Proof / status |
-| --- | --- | --- |
-| HUD-00 | Decisions D1–D6 (owner accepted the defaults, 2026-10-13); registry row; F2 for presets (H remains the smoke pump) | [DECISIONS](../DECISIONS.md) row / done |
-| HUD-01 | `units.gd`, `telemetry.gd` | `test_overlay_units` 23, `test_overlay_telemetry` 36 checks / done |
-| HUD-02 | `overlay_frame.gd`, `overlay_manager.gd`, legacy route for automation | trace identity; `test_overlay_manager` / done |
-| HUD-03 | ×, presets, F2/F3 | real mouse click hides only its overlay, takes no focus, a flight key still arrives / done |
-| HUD-03-R1 | Visible close targets, separate guide/diagnostics, optional camera marker with close/save/reopen and hidden-sampling suspension | [Native review and focused checks, 2026-10-24](../research/flight-overlays/HUD-01-10/README.md#close-controls-and-camera-marker-2026-10-24-hud-03-r1) / done |
-| HUD-04 | O1 Flight data | unit-formatted values in a live flight scene / done |
-| HUD-05 | O2 Transmitter | Mode 1/2 stick and trim layout checks / done |
-| HUD-05-R1 | JETI DS-24 II Carbon Line Orange visual with live controls and LCD | [source, captures and layout verification](../research/flight-overlays/HUD-05-R1/README.md) / done |
-| HUD-05-R2 | Radiolink T16D visual and persisted JETI/Radiolink chooser | [source, captures and verification](../research/flight-overlays/HUD-05-R2/README.md) / done |
-| HUD-06 | `[hud]` preferences, Pause → Flight overlays dialog | round trip and per-key fallback / done; no UI-driver capture of the dialog yet |
-| HUD-07 | O4 Wind | arrow angle for view headings; calm hides the arrow / done |
-| HUD-08 | Height above ground and load factor | from existing public state; level n = 1, 60° turn n = 2, terrain AGL / done, no seam needed |
-| HUD-09 | O3 Warnings | one fixture per code, order, no STALL without a stall angle / done |
-| HUD-09-R1 | Glass alert rail, priority/noise controls, accepted fuel-empty warning and optional training cues | [356 focused checks, language checks and native 1080p/1440p review](../research/flight-overlays/HUD-01-10/README.md#glass-flight-alerts-2026-11-06-hud-09-r1) / implemented |
-| HUD-09-R2 | Translucent red/yellow/green crystal alerts, semantic halos and arrival reflections | [Rendered contrast/transmission, shared menu-material checks and native review](../research/flight-overlays/HUD-01-10/README.md#colored-translucent-alert-glass-2026-11-06-hud-09-r2) / implemented |
-| HUD-09-R3 | Spring arrivals, smooth reflow, glass exits and bounded semantic sound with player controls | [515 focused checks, native sound and 1080p/1440p review](../research/flight-overlays/HUD-01-10/README.md#alert-motion-and-sound-2026-11-06-hud-09-r3) / implemented |
-| HUD-09-R4 | Settled cleanup, style/survivor reuse, selection cache and bounded audio fast paths | [Native callback comparison, 24 identical image pairs and 554 focused checks](../research/flight-overlays/HUD-01-10/README.md#alert-callback-efficiency-2026-11-06-hud-09-r4) / implemented; no whole-flight FPS claim |
-| HUD-10 | O5 Telemetry | live flight scene / done |
-| HUD-11 | Spanish texts, contrast, layout | es entries; contrast ≥ 4.5:1 over any sky; no overlap at 1280×720 and 1920×1080 (Pilot, Full) and in Spanish; en/es rendered captures at 720p and 1080p / done |
-| HUD-11-R1 | Visual review repairs: "-0°", wind jitter, warning wrap, dialog preview, hint and latency-marker placement | [review](../research/flight-overlays/HUD-01-10/README.md#visual-review-and-repairs-2026-10-13-hud-11-r1) / done |
-| HUD-11-R2 | Default-open controls guide, profile-aware prompts, keyboard reference, close/reopen and Spanish copy | [verification](../research/flight-overlays/HUD-01-10/README.md#controls-guide-2026-10-15-hud-11-r2) / done |
-| HUD-12 | Cost and pilot acceptance | VM (no GPU): ≈ 60 µs mean per frame, ≈ 0.26 ms on the 10 Hz refresh frames / owner reads Pilot preset in flight at 720p and 1080p: pending |
-| HUD-13 | Player instruments, flight maximum, bounded dragging, persistent positions, lock/reset and independent switches/× | [Focused checks and native 1080p review](../research/flight-overlays/HUD-01-10/README.md#player-instruments-2026-10-24-hud-13) / implemented |
-| HUD-13-R1 | Fuel, trims, engine, size/background/compact settings, crisp scaled text and cached drawing | [Verification](../research/flight-overlays/HUD-01-10/README.md#expanded-instruments-2026-10-24-hud-13-r1) / implemented |
-| HUD-13-R2 | Instrument visual polish: icon headers, drag grips, clear close targets, inset readings and refined gauges | [Verification](../research/flight-overlays/HUD-01-10/README.md#instrument-visual-polish-2026-10-24-hud-13-r2) / implemented |
-| HUD-13-R14 | Motion-reactive liquid fuel tank for turbine, glow and gasoline, with accepted reserve/usable-fuel states | [Verification](../research/flight-overlays/HUD-01-10/README.md#liquid-fuel-tank-2026-11-06-hud-13-r14) / implemented |
+| Step or dependency | Evidence and remaining work |
+| --- | --- |
+| HUD-00–11 | The 2026-10-13 record ties the initial 3-second legacy/overlay comparisons on Stik and Extra to `b0b0347` (base `69a7b5e`). The merge review extended the comparison to all five then-catalog aircraft, excluding only the creation timestamp. English/Spanish Pilot captures at 720p/1080p and the later real Pause-to-dialog review are rendered evidence. The current CLI trace steps synchronously and does not exercise live rail drawing or audio. [Trace recipe](../research/flight-overlays/HUD-01-10/README.md#trace-identity) · [Merge review](../research/flight-overlays/HUD-01-10/README.md#hud-030611-merge-integration-2026-10-13) · [Visual repairs](../research/flight-overlays/HUD-01-10/README.md#visual-review-and-repairs-2026-10-13-hud-11-r1) |
+| **HUD-12** | **Open.** Read the default Pilot overlay while flying at both target sizes. The original no-GPU VM benchmark reported 63 µs/frame for Pilot and 60 µs/frame for Full. Later alert comparisons cover callbacks and matched images. The November 28 Corsair flight profile measured overlay callbacks on its M1 and Windows configurations. Whole-flight cost across presets and pilot readability require separate observations. [Corsair flight profile](global-performance-visual-quality.md#november-28-presentation-and-ground-profile) · [Benchmark and scope](../research/flight-overlays/HUD-01-10/README.md#cost) · [Native callback comparison](../research/flight-overlays/HUD-01-10/README.md#alert-callback-efficiency-2026-11-06-hud-09-r4) |
+| HUD-13, HUD-14 / UI-FS-05 | The movable instruments are implemented. The HUD-14 Session statistics view reads the statistics service. UI-FS owns collection, qualification and recovery. [HUD-13 record](../research/flight-overlays/HUD-01-10/README.md#player-instruments-2026-10-24-hud-13) · [Statistics qualification](flight-statistics.md) |
+| HUD-ETX-01–04 | HUD owns the guide changes. The EdgeTX plan tracks English/Spanish 1080p captures at 200% text, F1 for the quad’s existing help, a bindable help action, the one-time switch reminder and the profile-revision banner. [EdgeTX step register](edgetx-airplane-controls.md#steps) |
 
 ## 3. Decisions
 
-| ID | Question | Chosen (2026-10-13) |
-| --- | --- | --- |
-| D1 | Replace UI-27? | Yes |
-| D2 | Default preset | Pilot |
-| D3 | Default units | By language (en imperial, es metric) |
-| D4 | Default stick mode | Mode 2 |
-| D5 | Stall source | Aircraft envelope `a1`/`n1`, 2° margin |
-| D6 | Height reference | Above the ground under the aircraft |
+HUD-00 D1–D6 established the UI-27 handoff, Pilot default, language-based units, Mode 2 depiction, aircraft-specific stall cue and local terrain reference. F2 keeps preset cycling independent of the H smoke control. [Presentation decision](../decisions/presentation.md#flight-overlays-read-accepted-state) · [Menu UI-27](menu-redesign.md) · [Integration evidence](../research/flight-overlays/HUD-01-10/README.md#hud-030611-merge-integration-2026-10-13)
 
 ## 4. Player instruments and remaining limits
 
 ### HUD-13 — Player instruments (2026-10-24)
 
-Visual thesis: neutral dark crystal surfaces with large white readings, fluorescent green interaction details and a separate amber data accent. Classic instruments retain graphite bezels, pale scale marks and needles, and meaningful horizon/navigation colors. Reuse the existing Godot theme, telemetry, unit conversions and battery sensors. HUD-13-R2 uses seven small, pinned Lucide SVG icons with their [license and provenance](../../app/assets/ui/instruments/LICENSE.txt); no replacement UI framework is needed.
+| Family and settings IDs | Measurement contract |
+| --- | --- |
+| Modern · `speed`, `height`, `power`, `weather`, `fuel`, `trims`, `engine` | Sampled TAS/flight maximum, AGL, radio-side charge or finite fuel, north-referenced wind, tank volume/mass/reserve, signed trim axes and propeller-shaft or turbine-spool RPM. Ground time counts toward elapsed simulation time. |
+| Classic · `airspeed_dial`, `attitude`, `altimeter`, `heading`, `variometer` | True airspeed, pitch/bank, datum height plus AGL, true heading and instantaneous climb/sink. An over-range mark preserves the numerical reading. Missing inputs suppress the indication. Pitot, pressure-setting, magnetic and gyroscopic behavior would need instrument models. [Classic reference and checks](../research/flight-overlays/HUD-01-10/README.md#classic-cockpit-2026-10-24-hud-13-r3) |
+| Navigation · `pilot_radar`, `wind_track`, `cruise_efficiency` | North-up horizontal offset from the pilot, ground course relative to nose heading and rolling electrical energy per ground distance. Efficiency needs ≥2 s at ≥3 m/s across a window of up to 10 s. Range prediction would require further inputs. [Navigation data](../../app/render/overlays/navigation_data.gd) |
+| Training · `maneuver`, `glide`, `flight_summary` | Signed load and extrema, instantaneous wind-dependent ground glide ratio in eligible flight, and since-reset flight maxima and distance. Distance is marked partial across missing intervals. [Training evidence](../research/flight-overlays/HUD-01-10/README.md#training-instruments-2026-10-24-hud-13-r7) |
+| Statistics · `session_stats` | Individually enabled outside the named presets. Shows session landings, crashes and restarts for all or the selected aircraft. Its airborne time comes from the local statistics service, which keeps recording eligible activity with the widget closed. [Statistics guide](../FLIGHT-STATISTICS.md) |
 
-Content: four core instruments — airspeed with sampled flight maximum and ground speed; height above terrain with climb, distance and flight time; estimated battery remaining or accepted finite-fuel level; wind speed and a north-referenced direction dial. HUD-13-R1 adds fuel percentage/volume/mass/reserve, three signed trim axes, and engine RPM/throttle command/flight load. Unknown/unavailable readings stay explicit. Existing diagnostic overlays remain separate.
+Movable instruments share a size (85/100/120%), background opacity (80/94/100%) and compact option. A drag saves a changed position on release as a finite normalized pair within 12 px viewport margins. Locking blocks drags. An unlocked header double-click resets that widget. Static faces reuse cached draws. The shared crystal surface is allocated on first display. Classic dials have exposed bezels with the title and controls below. Narrow Developer layouts can overlap on long diagnostic lines, as can custom instrument placements. [Player frame](../../app/render/overlays/player_instrument.gd) · [Layout and input checks](../research/flight-overlays/HUD-01-10/README.md#widget-runtime-audit-2026-10-24-hud-13-r9) · [Glass allocation](../research/flight-overlays/HUD-01-10/README.md#lazy-glass-allocation-2026-10-31-hud-13-r11) · [Classic design and verification](../research/flight-overlays/HUD-01-10/README.md#open-classic-dials-and-lower-titles-2026-10-31-hud-13-r13)
 
-Interaction: drag the header with bounded movement and save on release; hover and dragging highlight the handle; instrument arcs and bars update with accepted telemetry. No ornamental animation or continuous hidden redraws. A Player preset opts into these instruments; existing saved/custom layouts remain valid. Options provide individual switches, position locking and reset layout. Close buttons never take flight keyboard focus.
+The liquid fuel display derives apparent down from accepted body-right and vertical force, with bank as a fallback for older snapshots. A damped surface animates on the simulation clock and pauses with it. Quantity, reserve and usable-empty state come from the finite-fuel sample. The two-dimensional effect illustrates motion. Tank geometry, pickup and starvation belong to physical modeling. The dated full-scene review reported intermittent missing glyphs on its test build despite clear controlled fixtures. The shader comparison found no reliable speedup. [Force-driven tank and visual limits](../research/flight-overlays/HUD-01-10/README.md#g-driven-waves-bubbles-and-foam-2026-11-06-hud-13-r14-r2) · [Image and timing comparison](../research/flight-overlays/HUD-01-10/README.md#liquid-shader-efficiency-2026-11-06-hud-13-r14-r3)
 
-Implemented in `player_instrument.gd`: `speed`, `height`, `power`, `weather`, `fuel`, `trims` and `engine`. Coordinates use normalized available travel inside a 12 px viewport margin, accounting for the chosen widget scale. Settings accept only finite numeric pairs for these IDs. Saving occurs on drag release, not each motion. Existing 10 Hz snapshots feed visible instruments; battery readings share the existing sensor instance. The recent-speed graph is a 120-sample circular buffer. Each instrument skips unchanged relevant data, including paused snapshots; hidden instruments skip refresh. Session reset clears sampled extrema and sensor history; maximum speed continues sampling while its widget is closed. No per-frame widget polling is needed.
-
-HUD-13-R1 appearance options apply to player instruments only: sizes 85/100/120%, background opacity 80/94/100%, and compact density. The minimum opacity preserves secondary text contrast against bright sky; text itself stays opaque. A shared, flight-owned MSDF copy of the bundled font keeps scaled text sharp without changing other UI or retaining a static font resource after teardown. Compact mode retains numerical details, status and trim bars. The All instruments default leaves the centre clear and raises Trims above the bottom-centre notices. Fuel uses `fuel_remaining_kg`, never live aircraft mass or an inferred voltage percentage; no unsupported flow/endurance is invented. RPM is the existing fixed-wing engine value (propeller shaft or turbine spool), not a general cross-vehicle auxiliary-index contract.
-
-HUD-13-R2 adds a consistent icon/header strip, visible drag grip and rounded close target, a fine amber header rule, subtle static edge/shadow treatment and inset secondary readings. The whole header drags, except the close button. Gauges use ruled percentage rails, a finer compass rose, signed trim markers and a shaded recent-speed plot whose newest sample stays at the right edge. Units align with the main reading; compact mode keeps the same visual hierarchy. Cached shapes and ordinary Godot drawing keep the existing event-driven/10 Hz behavior; there are no new frame callbacks, blur shaders or ornamental animations.
-
-HUD-13-R3 adds the opt-in **Classic cockpit** preset and five individually selectable analog instruments: `airspeed_dial`, `attitude`, `altimeter`, `heading`, `variometer`. They subclass the existing player widget frame for dragging, closing, scaling, opacity and persistence. The modern seven-instrument preset and legacy defaults stay unchanged. Five dial panels fit at 1080p at all three sizes; the central horizon is raised above notices. Compact mode shrinks the dial and hides its supplementary footer, retaining its numerical readout.
-
-HUD-13-R4 refines both families with recessed secondary readings, icon surrounds, outlined close hover states and a visible locked-position symbol. Modern graphs gain faint time divisions and a restrained line halo; level rails gain finer subdivisions. Classic dials gain layered bevels, recessed fasteners, shaded/faceted needles, sharper hubs, 5° pitch-ladder subdivisions and a framed digital readout. Static details retain cached drawing, and lock feedback invalidates on changes only. Classic panels fit their current minimum content height after telemetry initialization so their dial rows stay aligned.
-
-HUD-13-R5 separates configuration into Modern, Classic, Appearance and Other overlays. Preset, Units, tabs and Done stay outside the scrolling page. Hidden pages cannot capture focus; tab changes preserve settings. Short labels and a clamped 900×800 dialog expose all seven modern switches at 1080p. Settings application skips identical validated values and updates only affected visibility, style, lock or layout work. Resize bursts and content-fit requests are coalesced; style/position changes preserve telemetry cadence. The attitude widget owns a reusable 96-point circle rather than rebuilding it during every draw. Focused checks measure saves, layout passes, static/foreground redraws and cache equivalence; these reductions do not establish a whole-game FPS improvement.
-
-HUD-13-R6 adds the opt-in **RC navigation** preset and Navigation settings page: `pilot_radar`, `wind_track` and
-`cruise_efficiency`. They reuse player frame placement, close, lock and appearance controls. Radar uses horizontal
-aircraft-minus-pilot offsets, a north-up automatic scale and a bounded recent trail. Drift compares ground course
-with true heading; wind components are relative to horizontal nose heading. Electrical efficiency integrates
-shared battery sensor power/current and ground speed over a rolling ten-second window, requiring two seconds at
-3 m/s or faster. Unknown sensors, slow flight, gaps and resets invalidate it; it never estimates remaining range
-or reads true SOC. Hidden efficiency stops sampling, histories are bounded, and static diagram faces remain
-cached. The original modern/classic presets remain unchanged. Other research concepts remain proposals.
-
-HUD-13-R7 adds the opt-in **Training** preset with `maneuver`, `glide`, and `flight_summary`. Its controls sit below
-Navigation on the same page; a clamped 900×860 dialog fits all six switches in Spanish at the 1080p/default-text
-target. The maneuver arc shows signed body-axis load and sampled extrema, with bank/AoA context. Glide shows
-vertical speed, bounded history and a guarded instantaneous ground glide ratio; it does not infer aerodynamic
-L/D, total-energy compensation or thermal centering. Constant-size flight aggregates keep distance and maxima
-while widgets are closed, with a partial-distance flag for missing intervals. No automatic landing detection or
-separate flight recorder is added. Existing presets and the flight kernel remain unchanged. See the
-[training evidence](../research/flight-overlays/HUD-01-10/README.md#training-instruments-2026-10-24-hud-13-r7).
-
-HUD-13-R8 separates modern graphic invalidation from text changes, including independent trim tracks and a
-whole-second flight clock. Hidden overlay layers skip legacy presentation while charge, alarms and flight
-aggregates continue sampling. Battery history remains bounded and is exported only for a visible detailed
-panel. Reopening the layer requests fresh readings immediately. All 18 player headers support unlocked
-double-click position reset without moving other widgets; clicks without movement do not save a layout.
-The Flight tools tab groups navigation/training, with measurement and usage tooltips for every player widget.
-Controlled draw, export and interaction checks are recorded in the existing evidence report.
-
-HUD-13-R9 extends change-driven drawing to legacy transmitter, wind and detailed battery graphs. Compact
-battery mode skips detail formatting; voltage/current histories invalidate independently and missing samples
-compare stably. All 18 player widgets disable global input in `_ready`, after Godot's automatic registration;
-only active drags enable it. Help text is shorter, legacy close buttons identify their panel, and tooltips supply
-their measured height before popup placement. Checked-runner draw counts, native script profiling and repeated
-preset-switch object censuses support the changes; see the R9 section of the existing evidence report.
-
-HUD-13-R10 shares the shell's existing crystal shader through a static, noninteractive underlay. The native
-frame keeps its border, shadow and layout; its center is drawn once by the shader at the selected 80/94/100%
-opacity. Decorative header and hover accents are green, while telemetry accents remain amber. Classic faces
-use neutral graphite and white without recoloring sky/earth or the heading reference. Caution chips and battery
-bars use a separate amber token instead of the green focus token. [Verification and limits](../research/flight-overlays/HUD-01-10/README.md#shared-glass-and-classic-faces-2026-10-31-hud-13-r10--ui-22-r12).
-
-HUD-13-R11 creates each crystal underlay only when first visible and retains it for reuse. Fresh Pilot, Player and
-Classic layouts allocate 0, 4 and 5 surfaces respectively, down from 19 each. First-draw and lifecycle checks pass,
-and the controlled rendered image is unchanged. This establishes fewer initial allocations, not faster frames;
-see the [measurement and stability limits](../research/flight-overlays/HUD-01-10/README.md#lazy-glass-allocation-2026-10-31-hud-13-r11).
-
-HUD-13-R12 refines classic faces with reference-led mounting plates, recessed fasteners, ivory scales and
-counterweighted hands. It also separates VSI units from the scale and preserves long compact readouts on two
-lines. The shared crystal shell and telemetry mappings remain intact; see the
-[references and verification](../research/flight-overlays/HUD-01-10/README.md#mechanical-classic-detailing-2026-10-31-hud-13-r12).
-
-HUD-13-R13 replaces the classic rectangular card and mounting plate with an exposed circular bezel. The larger
-dial retains the pale scales and counterweighted hands. Its single name/drag/close strip now sits below the
-circle, followed by the readouts; the existing green crystal surface belongs only to that strip. Readout opacity
-tracks the appearance setting with contrast floors. Reused materials and cached drawing retain the allocation
-and update behavior; see the [focused verification](../research/flight-overlays/HUD-01-10/README.md#open-classic-dials-and-lower-titles-2026-10-31-hud-13-r13).
-
-The presentation reads existing telemetry only: TAS, pitch/bank, height above datum plus AGL, true heading and instantaneous vertical speed. No pressure setting, magnetic correction, pitot system, calibrated airspeed arcs, gyro dynamics or slip-ball indication is implied. Fixed needle scales mark overflow without discarding the numeric reading; missing values suppress the indication. The horizon clips the ground half-plane to a disc and handles inverted/vertical attitudes without a shader. Static faces have their own cached draw commands; only visible, changed values redraw the foreground at the existing 10 Hz rate. Unit/language changes invalidate the face. Research, source applicability and verification live in the [HUD-13-R3 evidence](../research/flight-overlays/HUD-01-10/README.md#classic-cockpit-2026-10-24-hud-13-r3).
-
-HUD-13-R14 gives **Fuel tank** a glass chamber with a damped liquid surface, a fixed percentage scale and the
-accepted aggregate reserve marker. Amber identifies turbine/kerosene, violet glow/nitro and teal gasoline;
-unknown/mixed families retain a generic label. Low fuel uses the accepted warning flag, and depleted usable
-fuel has a separate message even when unusable fuel remains onboard. Missing/invalid readings remain explicit.
-Compact mode keeps a smaller tank. The existing frame, drag/close controls and appearance settings are reused.
-
-The fuel shader is an explicit exception to the original static instrument graphics. HUD-13-R14-R2 uses
-the body right/down projection of apparent gravity from accepted non-gravitational forces: negative-g inverted
-flight can move fuel to the roof, knife-edge side loads to a wall, and a positive-g roll can retain it at the
-bottom. Older snapshots without lateral force fall back to bank angle. An angular spring unwraps the ±180°
-boundary; near-zero projected g retains the last direction. Spring frequency and bubble rise speed scale with
-the square root of bounded projected g. Pitch, roll and load changes excite three damped surface modes and
-entrain a separately decaying air effect: broken surface foam and at most 16 round bubbles rising toward the
-free surface. Steady loads let both effects clear; a steady high-g turn does not continuously create foam.
-The full-circle surface preserves rectangular fill area at rest, including side-on and inverted views. Translucent
-tinted liquid reveals the tank's internal ribs; the numeric quantity remains authoritative. This is a 2D
-presentation approximation, not physical tank slosh, pickup or starvation prediction. It omits tank-specific
-geometry and longitudinal/angular acceleration effects. Accepted quantity and physics remain unchanged. Inputs arrive at 10 Hz;
-the existing simulation shader clock animates between samples and freezes on pause. No widget frame callback,
-screen texture, wall clock or hidden sampling is added. Reset, rewind and reopening discard old motion.
-Empty, full and unavailable tanks suppress aeration. Value noise and the foam approach reuse PWira's
-MIT-licensed [2D Liquid Wave](https://godotshaders.com/shader/2d-liquid-wave/); the
-[upstream notice](../../app/render/overlays/FUEL_LIQUID_LICENSE.txt) ships beside the shader.
-HUD-13-R14-R3 evaluates shared spring, surface and wave coefficients at the quad vertices using four flat
-varyings. Fragment work skips dry aeration, foam outside its possible band, and bubble distance calculations
-outside each bubble's conservative bounds. The 16 bubbles, antialiased wet edge and existing update lifecycle
-are retained. Matched native image comparisons and the optional shader profile are recorded in the evidence guide.
-
-See the [player instructions](../FIRST-LAUNCH.md#4-settings-and-flight-options) and [verification](../research/flight-overlays/HUD-01-10/README.md#player-instruments-2026-10-24-hud-13). Layout bounds are checked at 1080p, 1440p, 4K and the 720p fallback; native visual review is at 1080p. This does not qualify GPU performance or pilot readability on other hardware.
-
-References: [EdgeTX widgets](https://manual.edgetx.org/v2.10/color-radios/screen-settings/widgets), [flight extrema](https://manual.edgetx.org/v2.10/color-radios/model-settings/telemetry/common-telemetry-sensors), and [Godot Control input](https://docs.godotengine.org/en/stable/classes/class_control.html). The design adopts configurable sensor widgets and flight-scoped maxima; it retains this simulator's existing charge-estimation policy rather than inferring percentage from voltage.
-
-- Pilot reading at 720p and 1080p on target hardware (HUD-12).
-- The developer preset may overlap at 720p with long diagnostic lines; only "on screen" is checked there.
-- Legacy overlays retain fixed anchors. Player instruments support dragging and a common size setting; individual per-widget scale is not implemented. Compact mode is the dense-layout fallback at 720p; custom placement can overlap.
-- Warning thresholds and the transmitter view are presentation aids, not validated against a real flight.
+EdgeTX informed configurable widgets and flight extrema. The transmitter records identify the exact product images, reproduction steps and owner-stated permissions. The seven Lucide icons are pinned to release 1.61.0, and the fuel shader adapts PWira's MIT-licensed noise and foam. [EdgeTX widgets](https://manual.edgetx.org/v2.10/color-radios/screen-settings/widgets) · [Flight extrema](https://manual.edgetx.org/v2.10/color-radios/model-settings/telemetry/common-telemetry-sensors) · [Godot Control input](https://docs.godotengine.org/en/stable/classes/class_control.html) · [JETI source and captures](../research/flight-overlays/HUD-05-R1/README.md) · [Radiolink source and captures](../research/flight-overlays/HUD-05-R2/README.md) · [Lucide pin and license](../../app/assets/ui/instruments/LICENSE.txt) · [2D Liquid Wave](https://godotshaders.com/shader/2d-liquid-wave/) · [Shader notice](../../app/render/overlays/FUEL_LIQUID_LICENSE.txt)

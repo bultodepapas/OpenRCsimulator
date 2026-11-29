@@ -547,12 +547,13 @@ invalid metric, skipped observation index, reversed clock or tick invalidates th
 
 Run `prepare_runtime.ps1` after changing root application files such as `main.gd`: those files
 are copies, while the runtime's directories are junctions. For reproducible comparisons, prepare
-from an isolated source snapshot and retain its identities. Use a fresh output/profile for each run:
+from an isolated source snapshot and retain its identities. Complete the [native Windows setup](../../docs/TOOLS.md#developer-setup)
+to verify the pinned engine and set `$GodotWindows`. Use a fresh output/profile for each run:
 
 ```powershell
 $RgbRun = Join-Path $PWD 'tmp/rgb-performance-festival-new'
 $env:APPDATA = Join-Path $RgbRun 'profile'
-python tools/godot/run_checked.py --label rgb-performance-festival --warnings-as-errors --timeout 180 -- .tools/Godot_v4.8-beta1_win64_console.exe --path tmp/trailer/runtime/app --audio-driver Dummy --rendering-method gl_compatibility --fullscreen --disable-vsync --max-fps 0 --script "$PWD/tools/trailer/capture_flight.gd" -- "--out-dir=$RgbRun" "--frametimes=$RgbRun/frametimes.json" --lighting-preset=festival --lighting-quality=standard --time= --time_of_day=night --time_scale=0 --shot=lighting-pass --warmup=30 --t=60
+python tools/godot/run_checked.py --label rgb-performance-festival --warnings-as-errors --timeout 180 -- $GodotWindows --path tmp/trailer/runtime/app --audio-driver Dummy --rendering-method gl_compatibility --fullscreen --disable-vsync --max-fps 0 --script "$PWD/tools/trailer/capture_flight.gd" -- "--out-dir=$RgbRun" "--frametimes=$RgbRun/frametimes.json" --lighting-preset=festival --lighting-quality=standard --time= --time_of_day=night --time_scale=0 --shot=lighting-pass --warmup=30 --t=60
 ```
 
 This mode performs no image readback or movie encoding, and disables the director's full tick/frame

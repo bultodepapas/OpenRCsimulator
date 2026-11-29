@@ -2,7 +2,7 @@
 
 ## Current admission
 
-**Keep companions off to fly on the current source revision.** On main `5fa466653`, two source files differ from the qualified profile, so an enabled roster fails the launch check. The controls below describe flights on a matching build. The [source comparison and qualification records](research/ai-companions/README.md#source-admission) identify the mismatch.
+**Current source pins match the renewed qualification.** Main `3ff0f0837` includes the November 28 renewal for the two previously changed behavior files. The [source comparison and qualification records](research/ai-companions/README.md#source-admission) distinguish matching current inputs from the bounded headless production probe. Aircraft, field, backend and session admission still apply; rendered journeys, audio, long-duration use and packages retain their own gates.
 
 ## Use
 

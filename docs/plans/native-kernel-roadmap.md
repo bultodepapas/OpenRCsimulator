@@ -19,6 +19,8 @@ The [November 28 Windows profile](https://github.com/bultodepapas/OpenRCsimulato
 
 The [historical batch-return inventory](https://github.com/bultodepapas/OpenRCsimulator/blob/6bd7e8111a307266a3c59167bda1eaaa5abecff9/docs/plans/native-kernel-roadmap.md#what-is-native-measured-returns) collects NK-3 through NK-9b. Each linked batch receipt owns its measurement. Its 26-item cost/effort ranking mixed dated workloads, unretained headless probes and projected savings; the [current roadmap](../../ROADMAP.md#performance-and-desktop-delivery) reconciles those proposals. NK-6h/i are grounded-only quiet-hull gains; NK-6j also measured an airborne gain. Preserve per-regime evidence when choosing a batch.
 
+The later SM-26 smoke-scheduler change and its newly reported per-frame/ground costs are reconciled in the [November 28 presentation profile](global-performance-visual-quality.md#november-28-presentation-and-ground-profile). That guide preserves the rejected uniform-cache experiment and remaining parity/capture gates; the [roadmap](../../ROADMAP.md#performance-and-desktop-delivery) ranks this work alongside native batches.
+
 ## Qualification
 
 - Keep a switch back to the reference implementation for each new native answer. Compare the whole consumer output, include a mutation that the comparison detects, and check malformed inputs and refusal boundaries. The stage oracle covers at least 10,000 states. Check exact trajectories, accepted tick counts, actual native calls and checkpoint/fault/restore behavior. [Installer and trajectory gates](../../research/native-kernel/README.md#verification-and-local-installation)

@@ -66,7 +66,7 @@ Workshop preview separates Stop emission from Pause and Restart, and offers expl
 
 ## Authoring outlets and sources
 
-Edit [customization-bindings.json](../assets/aircraft/customization-bindings.json), then run its [generator](../research/aircraft-standardization/build_customization.py). Never hand-edit `app/data/aircraft_customization.json`. Authored source version 2 produces companion version 3. Preserve stable slot IDs where their purpose remains compatible.
+Edit the family's source [customization bindings](../assets/aircraft/customization-bindings.json), then follow the [model-package generation order](aircraft/model-packages.md#regenerate-and-verify), including registered family overlays. Never hand-edit `app/data/aircraft_customization.json`. The [generator](../research/aircraft-standardization/build_customization.py) owns current source/companion versions. Preserve stable slot IDs where their purpose remains compatible.
 
 Each outlet supplies `id`, `label`, `kind`, `pair`, `role`, `radius_m`, `emissions_preset`, `activation_policy` and `provenance`. Radius is authored in metres, bounded to 0.0001–0.1 m. Provenance is `authored`, `estimated` or `measured`, without implying validation. The closed preset set is `glow_two_stroke`, `glow_four_stroke`, `glow_installation`, `gasoline_two_stroke`, `turbine_show`, `independent_show`. This metadata describes presentation intent; coefficients and installation evidence still govern supported behavior.
 
@@ -104,7 +104,7 @@ Saved revisions remain immutable. `validate_stored()` preserves bounded future r
 
 `migrate_v1(profile, old_bindings, new_bindings)` returns a proposed v2 profile and review report with old/new pins, slots, presets, activation policies and new settings. It requires the original companion, unchanged physical model/family and compatible selected IDs. It preserves old data and claims no visual equivalence: v2 density/rate/motion differ from v1 amount. Workshop can create a reviewed draft when the old profile still matches its supplied companion. Stale originals require their original bindings and explicit migration. Cross-version copy is not a migration shortcut; physical recipe identity remains separate.
 
-Companion v3 declares `source_proof_version=2` and Godot 4.7.2. The closed v2 proof inventory contains ten LF-normalized text paths: customization adapter, proof reader, legacy exhaust/process shader, profile renderer/process shader/scheduler, shared service, stock presets and presentation schema. The seven-path proof v1 reader remains explicit. Unknown paths, altered bytes, mismatched versions and incomplete package proofs fail. No raw asset is currently admitted; a texture addition requires a deliberate closed byte-proof inventory and license/import receipt.
+Current companions use the closed presentation-source inventory shared with lighting; the [generator](../research/aircraft-standardization/build_customization.py) and [proof reader](../app/render/presentation_sources.gd) own versions, declared engine compatibility and admitted paths. Historical proof v1/v2 readers remain explicit; they do not make their old engine declaration the current executable pin. Unknown paths, altered bytes, mismatched versions and incomplete package proofs fail. No raw asset is currently admitted; a texture addition requires a deliberate closed byte-proof inventory and license/import receipt. [Current engine](TOOLS.md#developer-setup) · [Lighting identity and authoring](AIRCRAFT-LIGHTING.md#creator-authored-layouts-fw-rgb-04)
 
 To onboard an aircraft:
 

@@ -1,0 +1,74 @@
+{
+  "date": "2026-11-28",
+  "platform": "Linux x86_64 under WSL2, pinned Godot 4.8 beta2, headless GDScript reference",
+  "tested_commit": "2498d4b85af08c3bc49c8351b8d2913b64178b73",
+  "tested_tree": "v4.0.0 with the companion behavior-manifest and Stik profile pins below",
+  "cause": "Changes to fixed-wing sound preparation in 6350af4a1 and d8f2b37db invalidated two companion source pins.",
+  "first_failed_run": "https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46214215979",
+  "changed_behavior_manifest_sources": {
+    "res://app_root.gd": {
+      "before": "d2085c0016bbb9f536f05a637d34b62a71e806e3f439df6903e2074fd4abf304",
+      "after": "7ef14a95ceda18012e3d8d35b0ab80afec878186d02ee1c66ed5a158eec43a26"
+    },
+    "res://main.gd": {
+      "before": "09e9bcab1c8b0a9bb7fc6a74eb05b4699bb787b17b6b555545c3f685928ebee4",
+      "after": "993dfcab6cca6fbf840265526fb425d8e03fc33c5d6fab50ae4c05b6dd8ffe84"
+    }
+  },
+  "behavior_manifest_sha256": {
+    "before": "29fe5c97f303f74c3e1932ceafbe22f4531207fda6e79a1411c2f744d16e6b73",
+    "after": "6990f29773731226e79120dc689e60b91aa06d73799c2a87312f39e8ee75762b"
+  },
+  "production_report_sha256": {
+    "prior_qualified": "5d8548649d8046997e857eb7248f72e6708bff181519e761155f195df867bf75",
+    "candidate": "5d8548649d8046997e857eb7248f72e6708bff181519e761155f195df867bf75"
+  },
+  "production_result": {
+    "complete": true,
+    "count": 3,
+    "engine": "4.8-beta2 (official)",
+    "failure": "",
+    "format": "openrc-companions-production v1",
+    "min_clearance_m": 34.5677852280569,
+    "physics_hz": 240,
+    "requested_ticks": 28800,
+    "scope": "Full production manager/session callbacks, Club collision inventory and lake context. No rendering/audio or long-session resource-soak claim.",
+    "seed": 1,
+    "ticks": 28800,
+    "weather": "calm"
+  },
+  "checked_suites": {
+    "profiles": {
+      "exit": 0,
+      "log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26"
+    },
+    "behavior_manifest": {
+      "exit": 0,
+      "log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59"
+    },
+    "presentation": {
+      "exit": 0,
+      "log_sha256": "88cc369257146cd9ca9ef4a819218d8d1b10f8b07c5aab21c68a37f0ee2ff4f0"
+    },
+    "shell": {
+      "exit": 0,
+      "log_sha256": "ef96b8b318eb949c45bc5d4bfe8b1a076524810b984235f2c4cddb3c5d2013dc"
+    },
+    "airspace": {
+      "exit": 0,
+      "log_sha256": "003a59c5c4f8b89eb5bacdf422714fadf7a3f7f02dfc8ca2c8b576715d7129cc"
+    },
+    "manager": {
+      "exit": 0,
+      "log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d"
+    },
+    "observation": {
+      "exit": 0,
+      "log_sha256": "9caa104e527270a748988dc5cb6f574f3b88f276eb215ba633462203e8e2ac25"
+    },
+    "draft_refresh": {
+      "exit": 0,
+      "log_sha256": "b5861efa92c071e9b2ed95a3c836e81ac8a7e308c42eba6ac456a582e68166e1"
+    }
+  }
+}

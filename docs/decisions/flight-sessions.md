@@ -20,6 +20,20 @@ Scope: consequential choices and trade-offs for flight sessions and controls. [D
 
 **D6-TRIM-01 / D6-SRV-00.** Optional trim practice adds equivalent rigging angles at actual servo deflection, leaving input commands and the start trim solver distinct; the selected first-flight mode preserves its airframe and pilot trims. Loaded torque, heat and causal servo failure are a separate approved design that remains planned, with aircraft-by-aircraft admission and sourced limits. They must not be inferred from random-failure probability or presented as already installed. [Trim-practice decision](../research/radio-input/D6-TRIM-01/README.md), [servo plan](../plans/servo-dynamics.md).
 
+**D6-SRV-00, OD1–OD7 (2026-10-27).** The owner-approved boundaries remain in force:
+
+| Decision | Rationale and consequence |
+| --- | --- |
+| OD1 — per-aircraft adoption | Loaded response belongs to the installed aircraft physics, with explained golden changes after qualification, rather than a global ideal-servo switch. Inactive configurations retain their existing law and identity. The capability name in the plan remains proposed. |
+| OD2 — caused damage, sourced thresholds | A qualified load/power model causes failure independently of random-failure probability; `notify` controls notices only. Stall and load response belong to that capability. Gear, thermal or other damage needs manufacturer-supported thresholds; a stall rating does not establish a breakage limit. Missing damage data leaves that product's damage mode unavailable. |
+| OD3 — identical units | Units of the same product reference use the same data. Per-unit scatter is excluded, keeping comparisons reproducible. |
+| OD4 — no persistent wear | Servo health does not carry between flights. Wear and a maintenance economy are outside this model. |
+| OD5 — identified products and permissions | Use plain names, dated sources and objective comparisons. Logos, stylized lettering and likeness require written permission; the Savox permission is recorded in D6-SAV-00. Avoid endorsement or defect claims: an admitted failure describes an undersized installation. Stock hardware is source-identified where possible, otherwise a declared brand-neutral class. |
+| OD6 — manufacturer data and publication rights | Manufacturer data is primary; the owner bench is an optional cross-check. Publish only authorized material and keep confidential raw files in ignored `references/`. Parameter fitting and independent held-out validation remain distinct. |
+| OD7 — no flutter model or score | The available hinge/servo approximation cannot establish aeroelastic stability. Only sourced qualitative setup guidance is allowed; flutter simulation and numeric risk scores are excluded. |
+
+The [dated decision and source packet](../research/servos/D6-SRV-00/README.md#decisions) records authorization and missing measurements; [D6-SAV-00](../research/servos/D6-SAV-00/README.md) records the partner permission. The [servo plan](../plans/servo-dynamics.md) owns unresolved laws, implementation sequence and acceptance. These decisions approve the design boundaries, not the physical accuracy of an unimplemented model.
+
 ## Resolve random scenarios and failures before advancing physics
 
 **NR / EM.** Version and freeze the selected episode, seed, onset and severity so restart/replay preserves the same scenario. Stage physical effects through supported actuator/source capabilities, commit only after an accepted tick, and keep notices outside physical identity. New mechanisms do not redraw old versioned lists. Wing separation remains gated because an intact oracle can mask removed strips; hiding geometry cannot implement structural loss. [Failure contract](../plans/failure-mode.md#implementation-checkpoint--current-scope), [EM-29](../research/failure-mode/EM-29/README.md), [EM-31](../research/failure-mode/EM-31/README.md).

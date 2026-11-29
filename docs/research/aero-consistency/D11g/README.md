@@ -300,3 +300,12 @@ before renewal, passed after renewal, and rejected separate source and
 version mutations. The restored candidate passed both checks again.
 See the [qualification receipt](2026-11-28-release-v400-qualification.json)
 for the inventory, engine and checked-report hashes.
+
+### 2026-11-28 v4.0.1 release renewal
+
+The pinned Godot 4.8 beta2 editor under WSL2 reproduced the v4.0.0
+aggregate. The project version was the sole change among 152 qualified
+inputs. The baseline and candidate matched exactly on the numerical
+results and provenance. Both renewed guards passed, rejected separate
+source and version mutations, and passed again after restoration.
+The [receipt](2026-11-28-release-v401-qualification.json) records the proof.

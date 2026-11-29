@@ -4,14 +4,11 @@ Use the [player and developer guide](../../AI-FLIGHT-COMPANIONS.md) for controls
 
 ## Source admission
 
-On main `5fa466653`, the normalized solver digest matches the [November 28 solver renewal](AFC-02/rebinds/2026-11-28-cd34e615-to-bd5a8878.json). Two of the sixteen [behavior manifest](../../../app/data/ai/companions/behavior-manifest.json) entries differ. Apply the loader’s UTF-8 newline normalization, then SHA-256 the individual Git blobs to reproduce these prefixes.
+On main `3ff0f0837`, all 205 normalized solver sources match the [November 28 solver renewal](AFC-02/rebinds/2026-11-28-cd34e615-to-bd5a8878.json), all sixteen [behavior manifest](../../../app/data/ai/companions/behavior-manifest.json) entries match their current sources, and the [aircraft profile](../../../app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json) pins that manifest. The earlier `app_root.gd` and `main.gd` mismatch is resolved by the [sound-preparation renewal](AFC-02-R6/README.md#2026-11-28-sound-preparation-renewal). Apply the [loader's](../../../app/ai/companions/profile_loader.gd) separate solver and behavior normalization rules to reproduce the committed-byte comparison. This comparison did not launch the simulator.
 
-| Source | Manifest | Main at the recorded revision |
-| --- | --- | --- |
-| `app/app_root.gd` | `d2085c00` | `7ef14a95` |
-| `app/main.gd` | `09e9bcab` | `993dfcab` |
+The [qualification receipt](AFC-02-R6/2026-11-28-audio-behavior-renewal.json) tested `2498d4b85` plus the renewed pins on headless Linux x86_64 under WSL2, with the official 4.8-beta2 GDScript reference. Eight checked suites passed. Three companions completed 28,800 accepted ticks at 240 Hz in calm Club field with seed 1, reproducing the prior production report byte for byte and its 34.57 m minimum ground clearance. This is two simulated minutes of bounded manager/session evidence. It is not a new run of the complete `3ff0f0837` tree, a rendered Home/restart journey, audio, long-session soak or package acceptance.
 
-The [loader](../../../app/ai/companions/profile_loader.gd) rejects either mismatch before a roster is admitted. This comparison used committed bytes and did not launch the simulator. See the [solver and behavior renewals](AFC-02/rebinds/) for their separate source identities. The [aircraft profile](../../../app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json) also declares a macOS arm64 MetalFX runtime identity with the same aircraft restrictions. That declaration is a metadata check, independent of source and session clearance.
+See the [solver and behavior renewals](AFC-02/rebinds/) for their separate identities. The aircraft profile also declares a macOS arm64 MetalFX runtime identity with the same aircraft restrictions. That metadata declaration does not extend the Linux probe to Mac rendering or bypass aircraft, field and session admission.
 
 ## Qualification and integration history
 

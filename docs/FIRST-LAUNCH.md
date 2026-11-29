@@ -72,7 +72,7 @@ Current source records local fixed-wing flight statistics. Open **Home → Stati
 | T | Start / save a flight trace |
 | F10 / F11 | Start/stop flight log / mark a maneuver while recording |
 | F3 | Toggle developer overlays |
-| F2 | Cycle flight overlays: off / pilot / full / developer / player / all instruments / classic cockpit |
+| F2 | Cycle flight overlays. See the [current-source presets and order](plans/flight-overlays.md#presets-and-settings). |
 | F5 | Reload the aircraft data file |
 
 Gear, brake, flap, smoke and glow shortcuts are limited to aircraft with those systems. Keys refer to physical QWERTY positions; in-game Help shows your keyboard's labels. At startup and on Home, a connected controller is selected automatically; with no devices, flight uses the keyboard. Controller settings can override that choice.
@@ -180,10 +180,8 @@ On supported Stik, P-51D and stock Vantage Jet configurations, **J** opens a sep
 
 ## 4. Settings and flight options
 
-The **Flight overlays** dialog has five sections: **Modern**, **Classic**, **Flight tools**, **Appearance** and **Other overlays**.
-Preset and Units stay above the scrolling section, and Done stays below it. Use Appearance for widget size,
-background, compact density, position lock and layout reset. Tabs support mouse and keyboard navigation; changing
-a section does not change your flight layout. Developer overlays and transmitter options are under Other overlays.
+In current source, **Pause → Session options → Flight overlays** previews the layout over the held flight.
+The [overlay guide](plans/flight-overlays.md#presets-and-settings) owns the current presets, tabs, instruments and alert controls; these may differ from the v0.2.3 download described above.
 
 **Settings.** Home pins Fly and utility actions; scroll for Workshop, practice and RC cars. Settings (Home or Pause) covers windowed/borderless display, themed text size, opaque panels, reduced motion, language, sound, Controls and Help/About. Game and menu-cue volume preview live. Display previews revert after 15 seconds unless kept; Back discards unkept display changes, while language saves immediately. Preferences are separate from aircraft and controller profiles.
 

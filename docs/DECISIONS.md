@@ -139,6 +139,8 @@ The headings below preserve incoming links. Each opens its authoritative subject
 
 ### [Effects consume accepted observations and per-instance state](decisions/presentation.md#effects-consume-accepted-observations-and-per-instance-state)
 
+### [Flight overlays read accepted state](decisions/presentation.md#flight-overlays-read-accepted-state)
+
 ### [Audio follows the installed source, with explicit fallbacks](decisions/presentation.md#audio-follows-the-installed-source-with-explicit-fallbacks)
 
 ## Runtime and delivery
