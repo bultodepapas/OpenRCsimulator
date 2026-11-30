@@ -89,6 +89,80 @@ no-load current; the 0.144 Ω per-motor resistance used as a DC port proxy is an
 unverified interpretation of the [published phase resistance](https://innov8tivedesigns.com/badass-2814-600kv-brushless-motor.html).
 The installed reference start speed is 13.0 m/s, not a measured aircraft value.
 
+## Presentation efficiency — 30 November 2026
+
+GTP-06 reduces dictionary updates during polar coverage measurement and indexes
+the generated blur discs after normal generation. Each material band keeps its
+triangle order, positions, normals and vertex colors. The stock GLB, model
+manifest, customization slots, Workshop descriptor and physics inputs retain
+their previous identities. Lossless GLB compaction was rejected because a new
+manifest would invalidate existing saved Workshop variants; appearance rebind
+cannot migrate that model pin.
+
+The [optimization evidence](optimization-2026-11-30.json) retains source hashes,
+raw component samples, checked-run receipts and capture hashes. For each of the
+two Twin Porter rotors:
+
+| Generated disc | Before | Indexed |
+| --- | ---: | ---: |
+| Vertices | 12,528 | 2,190 |
+| Indices | 0 | 12,528 |
+| Triangles | 4,176 | 4,176 |
+| Logical position/normal/color/index array bytes | 501,120 | 137,712 |
+
+These are 82.5% fewer vertices and 72.5% fewer logical array bytes, including
+the new index buffer. They are not measurements of actual RAM, VRAM or frame
+rate. On Windows/Ryzen 9 5900X with pinned Godot 4.8-beta2, the median of six
+warm attachment samples was 182.933 ms before, 179.449 ms with span aggregation
+only and 179.402 ms with both changes. The first of seven samples was excluded
+from each warm median. The processes ran in that fixed order without drift
+control; this small observed difference does not establish a timing speedup.
+No simulation or rendered-frame timing was measured.
+
+Eleven focused scripts passed, including the 178-check propeller test, Twin
+Porter bindings, skin handling, model/package/Workshop identities, helicopter
+and multirotor visuals. A separate probe matched both Twin Porter discs'
+expanded triangle streams and compared material fields exactly, and matched
+nonempty main/tail helicopter profiles through the shared fallback. Generator
+freshness checks passed. These checks used the current worktree, including
+unrelated Extra 300 changes identified in the evidence; required CI remains
+pending.
+
+Close quarter captures at 1920×1080 on RTX 3090/Compatibility OpenGL compared
+0, 600 and 6,000 RPM. Stopped frames matched exactly; intermediate/full-speed
+frames differed in 570/507 pixels by at most one 8-bit channel value. Both
+baseline and candidate failed the unchanged strict repeated-frame assertion:
+633/469 pixels differed, also by at most one level. The other six capture
+checks passed in each run. This is partial visual evidence with the existing
+repeatability limitation; no assertion was relaxed.
+
+To reproduce, retain the baseline script outside the checkout, then use the
+checked runner below with the pinned engine and a new `F:` output directory.
+Run benchmark variants sequentially with no competing engine or Blender work.
+
+```powershell
+@'
+import pathlib, subprocess, sys
+pathlib.Path(sys.argv[1]).write_bytes(subprocess.check_output([
+    'git', 'show', '489a50f40641735515857819f5995066ac438134:app/render/propeller_blur.gd']))
+'@ | & $TwinPython - "$TwinOut/baseline_blur.gd"
+$TwinChecked = 'tools/godot/run_checked.py'
+$TwinBench = (Resolve-Path 'research/guaro3d-twin-porter/bench_presentation.gd').Path
+$TwinProbe = (Resolve-Path 'research/guaro3d-twin-porter/check_blur_mesh.gd').Path
+& $TwinPython $TwinChecked --out-dir "$TwinOut/checks" --label bench-before --timeout 120 --require-text GTP_PRESENTATION_BENCH_OK -- $GodotWindows --headless --path app --audio-driver Dummy --script $TwinBench -- "--out=$TwinOut/before.json" "--blur-script=$TwinOut/baseline_blur.gd"
+& $TwinPython $TwinChecked --out-dir "$TwinOut/checks" --label bench-after --timeout 120 --require-text GTP_PRESENTATION_BENCH_OK -- $GodotWindows --headless --path app --audio-driver Dummy --script $TwinBench -- "--out=$TwinOut/after.json"
+& $TwinPython $TwinChecked --out-dir "$TwinOut/checks" --label streams --timeout 120 --require-text GTP_BLUR_STREAM_OK -- $GodotWindows --headless --path app --audio-driver Dummy --script $TwinProbe -- "--legacy=$TwinOut/baseline_blur.gd"
+```
+
+For span-only timing, copy the candidate blur script into scratch and remove its
+single `st.index()` call, then supply that copy through `--blur-script`.
+The existing [propeller capture](../../app/tests/capture_propeller_blur.gd)
+reproduces the close views with `--aircraft=guaro3d-twin-porter`,
+`--rpm=0,600,6000`, `--view=quarter`, a fresh `--out` directory and a native
+1920×1080 renderer. For the baseline capture, copy that capture script into
+scratch and replace its blur preload with the retained baseline's absolute
+path. Original reports and images remain under the scratch root in the evidence.
+
 ## Earlier inspection evidence — 30 November 2026
 
 Two Windows Blender 5.2.2 LTS (`d13f752e3b9c`, glTF exporter 5.2.40) runs of

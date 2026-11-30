@@ -1,6 +1,6 @@
 # Guaro3d Twin Porter integration
 
-**Owner:** aircraft authoring, AS-VF / GTP-01…05. The owner requested an
+**Owner:** aircraft authoring, AS-VF / GTP-01…06. The owner requested an
 `EXPERIMENTAL` flyable RC adaptation of Luis Fernando Corado Granadillo's
 fictional PC-6 Twin Porter model. The original asset's terms remain unknown.
 [Source and credit](../../assets/aircraft/guaro3d-twin-porter/README.md) ·
@@ -125,3 +125,11 @@ package and measure target-hardware performance. Extend the selected
 [flight-test card](../../research/flight-test/README.md) where needed, then assess
 pilot and physical acceptance against independent measurements. Software,
 physical, pilot and hardware results are separate gates.
+
+## GTP-06 — Presentation efficiency
+
+Reduce coverage-measurement dictionary operations and share identical vertices
+within each generated propeller-blur material band. Preserve stock asset,
+Workshop and skin identities and all simulation inputs. The
+[dated efficiency record](../../research/guaro3d-twin-porter/README.md#presentation-efficiency--30-november-2026)
+owns measurements, compatibility tradeoffs, reproducers and remaining checks.

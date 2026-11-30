@@ -285,7 +285,9 @@ static func _mark_span(grid: PackedByteArray, hits: Array, surface: int, row: in
 	for column in range(first, last + 1):
 		var bin := posmod(column, ANGLE_BINS)
 		grid[row * ANGLE_BINS + bin] = 1
-		counts[surface] = int(counts.get(surface, 0)) + 1
+	# Weight every span hit, including overlaps, while touching the dictionary once.
+	if first <= last:
+		counts[surface] = int(counts.get(surface, 0)) + last - first + 1
 
 
 ## Fills angular holes of at most CLOSE_GAP_BINS bins between covered bins of one ring (circular).
@@ -455,6 +457,7 @@ func _build_disc() -> void:
 				continue
 			_annulus_band(st, r * ring_width, (r + 1) * ring_width, inner, outer)
 		st.generate_normals()
+		st.index()
 		var band := st.commit()
 		if band.get_surface_count() > 0:
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, band.surface_get_arrays(0))

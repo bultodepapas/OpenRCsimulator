@@ -1,0 +1,963 @@
+{
+  "format": "openrc-gtp-optimization-evidence-v1",
+  "date": "2026-11-30",
+  "step": "GTP-06",
+  "baseline_revision": "489a50f40641735515857819f5995066ac438134",
+  "scope": "Presentation preparation and generated propeller discs only; no simulation, vehicle data or stock model identity changes",
+  "sources": [
+    {
+      "path": "app/render/propeller_blur.gd",
+      "raw_sha256": "10d5514748b7cdfb68140c62062613b0af2639ac0371be29cd50fe2b45c18970",
+      "lf_sha256": "f4c10344f6d11e9f214ae0b642984d8c3268f1d7af806f83a6d2cf43a0349b44"
+    },
+    {
+      "path": "app/tests/test_propeller_blur.gd",
+      "raw_sha256": "30b14f180e9a0dd488415e8cd73d6cd86f87e43420686107339b5e05524dea4d",
+      "lf_sha256": "319285039397e04f2a79ed1129389a757b96226a766c0f090c44b67ed3246e8c"
+    },
+    {
+      "path": "research/guaro3d-twin-porter/bench_presentation.gd",
+      "raw_sha256": "0460ab06b7062e4c934d7620511c435f2ed67b201a6aef4360d68d74d9432f91",
+      "lf_sha256": "0460ab06b7062e4c934d7620511c435f2ed67b201a6aef4360d68d74d9432f91"
+    },
+    {
+      "path": "research/guaro3d-twin-porter/check_blur_mesh.gd",
+      "raw_sha256": "cca07cbbe0c0c85230b1cf2fe0dd183464b990f1932e4c74b06de14f25d3f641",
+      "lf_sha256": "cca07cbbe0c0c85230b1cf2fe0dd183464b990f1932e4c74b06de14f25d3f641"
+    },
+    {
+      "path": "app/render/airplane.gd",
+      "raw_sha256": "cae9f913f1990b366dfa664b6595fc53461c22ef9a77eb0bda6acf1f6859b2d7",
+      "lf_sha256": "33cbbe74d9419bc09ebec485e8bdc9d1c096be0786e8a380d053f3a0860afb51"
+    },
+    {
+      "path": "app/aircraft/synchronized_propeller.gd",
+      "raw_sha256": "534e7ed5938fb6e686259d588ed8ab516a98af041942cede17da12cb6d876ca1",
+      "lf_sha256": "534e7ed5938fb6e686259d588ed8ab516a98af041942cede17da12cb6d876ca1"
+    },
+    {
+      "path": "app/aircraft/extra_300_electric_linkage.gd",
+      "raw_sha256": "3d56edd59d23c8f2354bc263ea8d98d8835f4fb4fa0b7b4ccb57cf04af3c2ba4",
+      "lf_sha256": "3d56edd59d23c8f2354bc263ea8d98d8835f4fb4fa0b7b4ccb57cf04af3c2ba4"
+    },
+    {
+      "path": "app/render/camera/fpv_stock_mounts.gd",
+      "raw_sha256": "c5de77fa3bb62bb2cf2bd313ccf8e0c3dfe684ca331c9e2209fb919ba9cd405a",
+      "lf_sha256": "c5de77fa3bb62bb2cf2bd313ccf8e0c3dfe684ca331c9e2209fb919ba9cd405a"
+    }
+  ],
+  "frozen_inputs": [
+    {
+      "path": "app/assets/aircraft/guaro3d-twin-porter/guaro3d-twin-porter.glb",
+      "raw_sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61",
+      "lf_sha256": "7cd70918cc08b1397b58043fa653087956befe664b721d13c67767b92661d398"
+    },
+    {
+      "path": "app/data/aircraft_models/guaro3d-twin-porter.json",
+      "raw_sha256": "7c6f0b9ce5d41661df28f8381fa0c1a65b1a63c0cca317e7b6873d30822d59cf",
+      "lf_sha256": "7c6f0b9ce5d41661df28f8381fa0c1a65b1a63c0cca317e7b6873d30822d59cf"
+    },
+    {
+      "path": "app/data/workshop/guaro3d-twin-porter.json",
+      "raw_sha256": "6eef843ddf523381feac7f6cb64ab229ff01c81c2e152e5b38acfa2fbf146b14",
+      "lf_sha256": "6eef843ddf523381feac7f6cb64ab229ff01c81c2e152e5b38acfa2fbf146b14"
+    },
+    {
+      "path": "app/data/aircraft/guaro3d_twin_porter.json",
+      "raw_sha256": "a7ff5408fe16bea7344b0f5dded4ebb7314218aea839c97db5fd282d483b876f",
+      "lf_sha256": "b40e34c0a1f713e80cd7d77d223d620d4c8d4df79c8b9dac3a574b32bea4fbcc"
+    },
+    {
+      "path": "app/data/aircraft/battery/guaro3d_twin_porter_pack.json",
+      "raw_sha256": "532908dacedc6a6edc9c0dd3167d7f16cd8d98a9c230a56d0ffa40b1c043668d",
+      "lf_sha256": "f63de7442e81d8517ed12923ae774e8e366c7494690806503ee9251f76877b93"
+    }
+  ],
+  "customization_slots_sha256": "2ea0616fbf6180a074d26d3d8d3485fc4c910a21edc59b5d6d6eaca2df81e936",
+  "environment": {
+    "godot": {
+      "path": ".tools/Godot_v4.8-beta2_win64_console.exe",
+      "raw_sha256": "1a470886fc810b81a61e01bad7678e38989f1c94cf8e9733bfd1026224b3f42b",
+      "lf_sha256": "e6857ff701496f94dbef38e347b423a9422765faf7fcc5f87c8841fd12e229a1"
+    },
+    "os": "Windows",
+    "cpu": "AMD Ryzen 9 5900X 12-Core Processor",
+    "gpu_for_captures": "NVIDIA GeForce RTX 3090",
+    "driver_for_captures": "621.40",
+    "scratch_root": "F:\\OpenRC\\twin-porter-opt-20261130",
+    "test_route": "No configured pool; checked local runner, sequential engines"
+  },
+  "benchmarks": {
+    "baseline": {
+      "blur_attach_ms": [
+        185.107,
+        184.407,
+        183.411,
+        182.454,
+        181.591,
+        183.428,
+        181.904
+      ],
+      "blur_script": {
+        "path": "F:/OpenRC/twin-porter-opt-20261130/baseline_blur.gd",
+        "sha256": "2067c640dade9bbfc4554b9569da3f07a0c099c11376021968c37ad95c693cb8"
+      },
+      "blur_us_per_operation": [
+        2.04593333333333,
+        2.038,
+        2.00043333333333,
+        2.04193333333333,
+        2.03203333333333,
+        2.03966666666667,
+        2.0221
+      ],
+      "build_ms": [
+        261.524,
+        54.607,
+        54.457,
+        53.787,
+        53.654,
+        53.363,
+        53.906
+      ],
+      "disc_geometry": [
+        {
+          "indices": 0,
+          "logical_array_bytes": 501120,
+          "surfaces": 1,
+          "vertices": 12528
+        },
+        {
+          "indices": 0,
+          "logical_array_bytes": 501120,
+          "surfaces": 1,
+          "vertices": 12528
+        }
+      ],
+      "engine": "4.8-beta2 (official)",
+      "format": "openrc-gtp-presentation-bench-v1",
+      "glb_sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61",
+      "iterations": 30000,
+      "method": "Seven sequential instances; samples 2-7 are warm; no simulation or rendered frame timing",
+      "os": "Windows",
+      "processor": "AMD Ryzen 9 5900X 12-Core Processor",
+      "rendering_driver": "opengl3",
+      "sources": {
+        "C:/Development/OpenRCsimulator/research/guaro3d-twin-porter/bench_presentation.gd": "0460ab06b7062e4c934d7620511c435f2ed67b201a6aef4360d68d74d9432f91",
+        "res://aircraft/synchronized_propeller.gd": "534e7ed5938fb6e686259d588ed8ab516a98af041942cede17da12cb6d876ca1",
+        "res://render/airplane.gd": "cae9f913f1990b366dfa664b6595fc53461c22ef9a77eb0bda6acf1f6859b2d7",
+        "res://render/propeller_blur.gd": "10d5514748b7cdfb68140c62062613b0af2639ac0371be29cd50fe2b45c18970"
+      },
+      "spin_us_per_operation": [
+        1.20816666666667,
+        1.19346666666667,
+        1.19446666666667,
+        1.1987,
+        1.1905,
+        1.20626666666667,
+        1.21593333333333
+      ],
+      "receipt": {
+        "path": "F:\\OpenRC\\twin-porter-opt-20261130\\checks\\baseline-final-10ly79n0\\report.json",
+        "sha256": "bb0ee1f1df90214152f19fb47dc378afdf8d2bb3ea1cffec36530c6510084aa3",
+        "log_sha256": "fc020e5c40b76f8174e1c897f017ccf19f9a9d49593daee8bca563e58a7f81f3",
+        "ok": true,
+        "process_exit": 0,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "command": [
+          ".tools/Godot_v4.8-beta2_win64_console.exe",
+          "--headless",
+          "--path",
+          "app",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "C:\\Development\\OpenRCsimulator\\research\\guaro3d-twin-porter\\bench_presentation.gd",
+          "--",
+          "--out=F:\\OpenRC\\twin-porter-opt-20261130\\baseline-final.json",
+          "--blur-script=F:\\OpenRC\\twin-porter-opt-20261130\\baseline_blur.gd"
+        ]
+      },
+      "report_sha256": "707fa8fdd92095c935d5ea971c419db1ff3c3bd47ac04b51a1b368e23d9beb11",
+      "warm_attach_median_ms": 182.9325
+    },
+    "span": {
+      "blur_attach_ms": [
+        181.01,
+        177.922,
+        179.83,
+        180.139,
+        178.641,
+        179.897,
+        179.068
+      ],
+      "blur_script": {
+        "path": "F:/OpenRC/twin-porter-opt-20261130/span_only_blur.gd",
+        "sha256": "df35e0818c4019f4ced74048db1a6c586caed3150082263215cf4b51be55ea5c"
+      },
+      "blur_us_per_operation": [
+        2.01856666666667,
+        1.99343333333333,
+        1.99183333333333,
+        2.01963333333333,
+        1.99566666666667,
+        2.01916666666667,
+        2.0291
+      ],
+      "build_ms": [
+        262.707,
+        53.475,
+        53.622,
+        53.951,
+        54.053,
+        53.775,
+        53.774
+      ],
+      "disc_geometry": [
+        {
+          "indices": 0,
+          "logical_array_bytes": 501120,
+          "surfaces": 1,
+          "vertices": 12528
+        },
+        {
+          "indices": 0,
+          "logical_array_bytes": 501120,
+          "surfaces": 1,
+          "vertices": 12528
+        }
+      ],
+      "engine": "4.8-beta2 (official)",
+      "format": "openrc-gtp-presentation-bench-v1",
+      "glb_sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61",
+      "iterations": 30000,
+      "method": "Seven sequential instances; samples 2-7 are warm; no simulation or rendered frame timing",
+      "os": "Windows",
+      "processor": "AMD Ryzen 9 5900X 12-Core Processor",
+      "rendering_driver": "opengl3",
+      "sources": {
+        "C:/Development/OpenRCsimulator/research/guaro3d-twin-porter/bench_presentation.gd": "0460ab06b7062e4c934d7620511c435f2ed67b201a6aef4360d68d74d9432f91",
+        "res://aircraft/synchronized_propeller.gd": "534e7ed5938fb6e686259d588ed8ab516a98af041942cede17da12cb6d876ca1",
+        "res://render/airplane.gd": "cae9f913f1990b366dfa664b6595fc53461c22ef9a77eb0bda6acf1f6859b2d7",
+        "res://render/propeller_blur.gd": "10d5514748b7cdfb68140c62062613b0af2639ac0371be29cd50fe2b45c18970"
+      },
+      "spin_us_per_operation": [
+        1.19373333333333,
+        1.17086666666667,
+        1.21196666666667,
+        1.1666,
+        1.18266666666667,
+        1.18143333333333,
+        1.17576666666667
+      ],
+      "receipt": {
+        "path": "F:\\OpenRC\\twin-porter-opt-20261130\\checks\\span-final-o7o6n9jf\\report.json",
+        "sha256": "4fb675c030f1cb764217a8d759671bd3524228649a0ddf9338fa038a22b516e4",
+        "log_sha256": "ba3c4ab5f9d91f8885be86ecd929b12767583928cbf9c322c7b01700345e569d",
+        "ok": true,
+        "process_exit": 0,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "command": [
+          ".tools/Godot_v4.8-beta2_win64_console.exe",
+          "--headless",
+          "--path",
+          "app",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "C:\\Development\\OpenRCsimulator\\research\\guaro3d-twin-porter\\bench_presentation.gd",
+          "--",
+          "--out=F:\\OpenRC\\twin-porter-opt-20261130\\span-final.json",
+          "--blur-script=F:\\OpenRC\\twin-porter-opt-20261130\\span_only_blur.gd"
+        ]
+      },
+      "report_sha256": "7b0ea5af0117593f7cc9dd497cb8c95f238d696d1cf984688f1bcd5345f7e190",
+      "warm_attach_median_ms": 179.449
+    },
+    "indexed": {
+      "blur_attach_ms": [
+        179.697,
+        180.584,
+        178.334,
+        178.081,
+        179.91,
+        178.893,
+        182.757
+      ],
+      "blur_script": {
+        "path": "res://render/propeller_blur.gd",
+        "sha256": "10d5514748b7cdfb68140c62062613b0af2639ac0371be29cd50fe2b45c18970"
+      },
+      "blur_us_per_operation": [
+        2.02676666666667,
+        2.00766666666667,
+        2.011,
+        2.00306666666667,
+        2.0173,
+        2.03286666666667,
+        2.0041
+      ],
+      "build_ms": [
+        260.479,
+        53.86,
+        54.156,
+        53.771,
+        53.652,
+        54.102,
+        57.261
+      ],
+      "disc_geometry": [
+        {
+          "indices": 12528,
+          "logical_array_bytes": 137712,
+          "surfaces": 1,
+          "vertices": 2190
+        },
+        {
+          "indices": 12528,
+          "logical_array_bytes": 137712,
+          "surfaces": 1,
+          "vertices": 2190
+        }
+      ],
+      "engine": "4.8-beta2 (official)",
+      "format": "openrc-gtp-presentation-bench-v1",
+      "glb_sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61",
+      "iterations": 30000,
+      "method": "Seven sequential instances; samples 2-7 are warm; no simulation or rendered frame timing",
+      "os": "Windows",
+      "processor": "AMD Ryzen 9 5900X 12-Core Processor",
+      "rendering_driver": "opengl3",
+      "sources": {
+        "C:/Development/OpenRCsimulator/research/guaro3d-twin-porter/bench_presentation.gd": "0460ab06b7062e4c934d7620511c435f2ed67b201a6aef4360d68d74d9432f91",
+        "res://aircraft/synchronized_propeller.gd": "534e7ed5938fb6e686259d588ed8ab516a98af041942cede17da12cb6d876ca1",
+        "res://render/airplane.gd": "cae9f913f1990b366dfa664b6595fc53461c22ef9a77eb0bda6acf1f6859b2d7",
+        "res://render/propeller_blur.gd": "10d5514748b7cdfb68140c62062613b0af2639ac0371be29cd50fe2b45c18970"
+      },
+      "spin_us_per_operation": [
+        1.2076,
+        1.21373333333333,
+        1.1809,
+        1.20456666666667,
+        1.2003,
+        1.20413333333333,
+        1.20343333333333
+      ],
+      "receipt": {
+        "path": "F:\\OpenRC\\twin-porter-opt-20261130\\checks\\indexed-final-cmu1qele\\report.json",
+        "sha256": "4e68bdc91949a6f5b3d890332e6840858df58df52acc62ca8d56f32d5a9e57b2",
+        "log_sha256": "daca6f6f2e362adfeb161bb95dc05b569df9c7583033e25df1dc9bcfca09951c",
+        "ok": true,
+        "process_exit": 0,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "command": [
+          ".tools/Godot_v4.8-beta2_win64_console.exe",
+          "--headless",
+          "--path",
+          "app",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "C:\\Development\\OpenRCsimulator\\research\\guaro3d-twin-porter\\bench_presentation.gd",
+          "--",
+          "--out=F:\\OpenRC\\twin-porter-opt-20261130\\indexed-final.json"
+        ]
+      },
+      "report_sha256": "af8dc6a4494ad6d3ddf153b750b5bbd1f486ba374ebf6bee715437a0d1cd96f4",
+      "warm_attach_median_ms": 179.4015
+    }
+  },
+  "benchmark_limits": [
+    "Seven sequential model instances per process; discard first sample for warm medians",
+    "Fixed process order baseline, span-only, indexed; no interleaving or drift control, so small timing differences are observations, not an established speedup",
+    "No simulation, rendered-frame timing, FPS, actual RAM/VRAM or transient peak allocation measured",
+    "logical_array_bytes sums returned packed position/normal/color/index array bytes; includes the new index buffer"
+  ],
+  "checks": {
+    "propeller_blur": {
+      "path": "F:\\OpenRC\\twin-porter-opt-20261130\\checks\\final-propeller_blur-05on9na5\\report.json",
+      "sha256": "5a423c3a04bb84b81aef8412313c9670c0042e4b1ed1ca5021cbed2abf764ec6",
+      "log_sha256": "86a2cf6aa802427bdb8246fd5e27991f7abcfad5c889005f13742973dab49d71",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "command": [
+        ".tools/Godot_v4.8-beta2_win64_console.exe",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_propeller_blur.gd"
+      ]
+    },
+    "guaro3d_twin_porter_model": {
+      "path": "F:\\OpenRC\\twin-porter-opt-20261130\\checks\\final-guaro3d_twin_porter_model-jg7l2mb0\\report.json",
+      "sha256": "3115183e5d902c211c4711eb0b59145350b1b2ff59e5566dde21b3e65d18a13d",
+      "log_sha256": "ddc851bc74141ca8100ea36f9ba0077cba25d4092a3b82d94d92338c77c04512",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "command": [
+        ".tools/Godot_v4.8-beta2_win64_console.exe",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_guaro3d_twin_porter_model.gd"
+      ]
+    },
+    "custom_skin": {
+      "path": "F:\\OpenRC\\twin-porter-opt-20261130\\checks\\final-custom_skin-k30iwah4\\report.json",
+      "sha256": "9d4cc2ced7e862f4996b732f90a318ece3a88bfa5ec4cbd6102505da19e820fd",
+      "log_sha256": "ba89195b5dc918e1e7981c1ad4af80407a3a57853bf6bace019604b5066c884d",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "command": [
+        ".tools/Godot_v4.8-beta2_win64_console.exe",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_custom_skin.gd"
+      ]
+    },
+    "heli_visual": {
+      "path": "F:\\OpenRC\\twin-porter-opt-20261130\\checks\\final-heli_visual-yx0nzmq_\\report.json",
+      "sha256": "06c21b063b79eb5b9e131de79315eee1aa7065b58ec0c7ecefb3fa07b9256cf6",
+      "log_sha256": "14bbe67da1754b4db231c43fe97aaa891f8bc8816027cf01378b09f1567c605c",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "command": [
+        ".tools/Godot_v4.8-beta2_win64_console.exe",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_heli_visual.gd"
+      ]
+    },
+    "heli_crash_visual": {
+      "path": "F:\\OpenRC\\twin-porter-opt-20261130\\checks\\final-heli_crash_visual-81mwvqkf\\report.json",
+      "sha256": "55a0a91f65160e68b742c001e2365279c994e75d77796fd77f35f925b8a11549",
+      "log_sha256": "b884bcb3c60f2beb7ea35be9d3fa6fda09c1d169f487abc6fb9ec511ea9613c2",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "command": [
+        ".tools/Godot_v4.8-beta2_win64_console.exe",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_heli_crash_visual.gd"
+      ]
+    },
+    "fpv_stock_mounts": {
+      "path": "F:\\OpenRC\\twin-porter-opt-20261130\\checks\\final-fpv_stock_mounts-s87g618r\\report.json",
+      "sha256": "20b445e9247221f91fcdfeffe0dd03b8641a0d32a583e6825d461654dd8b8dd4",
+      "log_sha256": "05d318a455e8dd1b63ca9d28101cb3f6c955c6c1ca6077bd4c81f374d6ac1589",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "command": [
+        ".tools/Godot_v4.8-beta2_win64_console.exe",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_fpv_stock_mounts.gd"
+      ]
+    },
+    "aircraft_package_proofs": {
+      "path": "F:\\OpenRC\\twin-porter-opt-20261130\\checks\\final-aircraft_package_proofs-40fygzr6\\report.json",
+      "sha256": "b1d99c474bb4cccbc6e82416ab6150125926aa201e4b8d39953dbb3ba16f804a",
+      "log_sha256": "9aeee667c4c912cf7462429c87f0288af8e75bd99a5ec0ddd21b2e0553a5081c",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "command": [
+        ".tools/Godot_v4.8-beta2_win64_console.exe",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_aircraft_package_proofs.gd"
+      ]
+    },
+    "aircraft_model_manifest": {
+      "path": "F:\\OpenRC\\twin-porter-opt-20261130\\checks\\final-aircraft_model_manifest-oc118r4p\\report.json",
+      "sha256": "1bf6376f260e331133b81bee91301cdbbe1d05d2cac1077c6819ebe9a9c54962",
+      "log_sha256": "e57691eb6d0fbe68031067beeda26c66e01da8abdc8584dd792dbf6ca75301f7",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "command": [
+        ".tools/Godot_v4.8-beta2_win64_console.exe",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_aircraft_model_manifest.gd"
+      ]
+    },
+    "aircraft_customization": {
+      "path": "F:\\OpenRC\\twin-porter-opt-20261130\\checks\\final-aircraft_customization-nzzax0nm\\report.json",
+      "sha256": "7d946a25e692ae3484a9d40109bfac283b2162100768ba3035d95aa1d2a3d17a",
+      "log_sha256": "9bfc8528673824009085d7c1af4b241680141f0b16aabf4b63708a1331dee867",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "command": [
+        ".tools/Godot_v4.8-beta2_win64_console.exe",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_aircraft_customization.gd"
+      ]
+    },
+    "workshop_descriptor": {
+      "path": "F:\\OpenRC\\twin-porter-opt-20261130\\checks\\final-workshop_descriptor-3htriqg5\\report.json",
+      "sha256": "e8a76af13ea1e44e0f8932d4dcded8625f391f3c40de49446fda2d456a9cb6f5",
+      "log_sha256": "324df6e776944a62e1e404b41ca4eda32536f76afb6f6f9a74d7861d432d5786",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "command": [
+        ".tools/Godot_v4.8-beta2_win64_console.exe",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_workshop_descriptor.gd"
+      ]
+    },
+    "mr_visual": {
+      "path": "F:\\OpenRC\\twin-porter-opt-20261130\\checks\\final-mr_visual-er8x5lut\\report.json",
+      "sha256": "73f70441db13361d4a6a32a3f5ed5f9e7f3386b4684bd0648cb4f319b70b2695",
+      "log_sha256": "29023c53905cf9e5dd1d1a68a256a2c33c922c05939f159143be40d019336aca",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "command": [
+        ".tools/Godot_v4.8-beta2_win64_console.exe",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_mr_visual.gd"
+      ]
+    },
+    "stream-fallback": {
+      "path": "F:\\OpenRC\\twin-porter-opt-20261130\\checks\\final-stream-fallback-nonempty-7pxkyuqa\\report.json",
+      "sha256": "0a41e4017a2d7a244fb33b12ac317e325127ce3cbbb3002dded13569cee47a47",
+      "log_sha256": "bccce74290122c87e783ac2e506e5c55e304c46e2d16c7d37cae006f84c42edc",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "command": [
+        ".tools/Godot_v4.8-beta2_win64_console.exe",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "C:/Development/OpenRCsimulator/research/guaro3d-twin-porter/check_blur_mesh.gd",
+        "--",
+        "--legacy=F:/OpenRC/twin-porter-opt-20261130/baseline_blur.gd"
+      ]
+    }
+  },
+  "rendered_checks": {
+    "baseline": {
+      "receipt": {
+        "path": "F:\\OpenRC\\twin-porter-opt-20261130\\checks\\render-baseline-8wkqfje_\\report.json",
+        "sha256": "84d2a4828a12ba3065f506f01a39a1e3ee0b92604269ec0f71e0854cf1e8b6b7",
+        "log_sha256": "dc8bcb1b75f6d9c0295df3e2df762e56895d458f914c2376d257b8fc018189f8",
+        "ok": false,
+        "process_exit": 1,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "command": [
+          ".tools/Godot_v4.8-beta2_win64_console.exe",
+          "--path",
+          "app",
+          "--audio-driver",
+          "Dummy",
+          "--resolution",
+          "1920x1080",
+          "--rendering-method",
+          "gl_compatibility",
+          "--rendering-driver",
+          "opengl3",
+          "--script",
+          "F:\\OpenRC\\twin-porter-opt-20261130\\capture_baseline.gd",
+          "--",
+          "--aircraft=guaro3d-twin-porter",
+          "--rpm=0,600,6000",
+          "--view=quarter",
+          "--out=F:\\OpenRC\\twin-porter-opt-20261130\\render-baseline"
+        ]
+      },
+      "summary_sha256": "27f8124b7edf0e6dc76dd58df7c713fd41635f29052e989fe7c9328cfcae1c7e",
+      "renderer": {
+        "adapter": "NVIDIA GeForce RTX 3090",
+        "api": "3.3.0 NVIDIA 621.40",
+        "driver": "opengl3",
+        "godot": "4.8-beta2 (official)",
+        "method": "gl_compatibility"
+      },
+      "viewport": [
+        1920,
+        1080
+      ],
+      "checks": [
+        {
+          "check": "attached at 0 rpm is byte-identical",
+          "detail": "pristine vs attached+update(0)",
+          "ok": true
+        },
+        {
+          "check": "hidden propeller hides every disc",
+          "detail": "blur=0.00",
+          "ok": true
+        },
+        {
+          "check": "blade change falls with speed",
+          "detail": "0.6419 at 0 rpm -> 0.2073 at 6000 rpm",
+          "ok": true
+        },
+        {
+          "check": "disc changes pixels outside the blade silhouette",
+          "detail": "266178 pixels at 6000 rpm",
+          "ok": true
+        },
+        {
+          "check": "reattachment reapplies blade visibility",
+          "detail": "same RPM after detach/reattach",
+          "ok": true
+        },
+        {
+          "check": "repeated frame is byte-identical",
+          "detail": "two frames at 6000 rpm; retained repeat-a/b PNGs",
+          "ok": false
+        },
+        {
+          "check": "destroyed source leaves no propeller ghost",
+          "detail": "retired observer vs explicitly hidden observer",
+          "ok": true
+        }
+      ],
+      "images": [
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-baseline\\guaro3d-twin-porter-quarter-after-reattach.png",
+          "sha256": "bc0cd51bef50529f25554d84624fb96ffa66e2e2bfa6022f22894db6dfc4458c"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-baseline\\guaro3d-twin-porter-quarter-before-reattach.png",
+          "sha256": "3f6d6a053bb54f76e6b6dcea95ddb529cca5101a5e11285c90a8d08cf2265129"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-baseline\\guaro3d-twin-porter-quarter-empty-reference.png",
+          "sha256": "48570ddbe278b95f65b277f7bb68d42c4aadeb219dff8166c5cf8c204786a366"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-baseline\\guaro3d-twin-porter-quarter-noprop.png",
+          "sha256": "06d60e91076b5e2f77dcbaa57b7506d6ccd9676b969f0571dbc0333df2dc0aa2"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-baseline\\guaro3d-twin-porter-quarter-pristine.png",
+          "sha256": "75895b72babe31d0425c2dcd805857add38470df6f92f3359140c8b193aaa740"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-baseline\\guaro3d-twin-porter-quarter-repeat-a.png",
+          "sha256": "65e8e97561b956b04dbcb2f7e52f2ead7bba84462f9ffb51d75c0f4f69f525d7"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-baseline\\guaro3d-twin-porter-quarter-repeat-b.png",
+          "sha256": "620a6ff1ad05349baa71ca5ccb8ca7985cd2ced8f692b2178c8ab1b7ff444dd7"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-baseline\\guaro3d-twin-porter-quarter-rpm0-attached.png",
+          "sha256": "75895b72babe31d0425c2dcd805857add38470df6f92f3359140c8b193aaa740"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-baseline\\guaro3d-twin-porter-quarter-rpm0.png",
+          "sha256": "75895b72babe31d0425c2dcd805857add38470df6f92f3359140c8b193aaa740"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-baseline\\guaro3d-twin-porter-quarter-rpm600.png",
+          "sha256": "7c0d4f12309a5719832ed3635d59a3f94d51adebfe43f4cafbb73967a998f0ec"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-baseline\\guaro3d-twin-porter-quarter-rpm6000.png",
+          "sha256": "12901644317a3ef202b2e0f548f28107f3a5103629da0c11ebdc40b33d1f91f8"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-baseline\\guaro3d-twin-porter-quarter-source-retired.png",
+          "sha256": "48570ddbe278b95f65b277f7bb68d42c4aadeb219dff8166c5cf8c204786a366"
+        }
+      ]
+    },
+    "indexed": {
+      "receipt": {
+        "path": "F:\\OpenRC\\twin-porter-opt-20261130\\checks\\render-indexed-o31_tuc9\\report.json",
+        "sha256": "987fb21e470cf34f749751aa171057341afa37fbfa06903e80ccc3ea2d571824",
+        "log_sha256": "d9108e287efec7959ceb03adccfa7c76c61975e658969d279ca8dc3323db007c",
+        "ok": false,
+        "process_exit": 1,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "command": [
+          ".tools/Godot_v4.8-beta2_win64_console.exe",
+          "--path",
+          "app",
+          "--audio-driver",
+          "Dummy",
+          "--resolution",
+          "1920x1080",
+          "--rendering-method",
+          "gl_compatibility",
+          "--rendering-driver",
+          "opengl3",
+          "--script",
+          "res://tests/capture_propeller_blur.gd",
+          "--",
+          "--aircraft=guaro3d-twin-porter",
+          "--rpm=0,600,6000",
+          "--view=quarter",
+          "--out=F:\\OpenRC\\twin-porter-opt-20261130\\render-indexed"
+        ]
+      },
+      "summary_sha256": "4bff2ed3ae40bef86475df09d53dd4f23884e4d71895f77b0ffafee4f883909f",
+      "renderer": {
+        "adapter": "NVIDIA GeForce RTX 3090",
+        "api": "3.3.0 NVIDIA 621.40",
+        "driver": "opengl3",
+        "godot": "4.8-beta2 (official)",
+        "method": "gl_compatibility"
+      },
+      "viewport": [
+        1920,
+        1080
+      ],
+      "checks": [
+        {
+          "check": "attached at 0 rpm is byte-identical",
+          "detail": "pristine vs attached+update(0)",
+          "ok": true
+        },
+        {
+          "check": "hidden propeller hides every disc",
+          "detail": "blur=0.00",
+          "ok": true
+        },
+        {
+          "check": "blade change falls with speed",
+          "detail": "0.6419 at 0 rpm -> 0.2073 at 6000 rpm",
+          "ok": true
+        },
+        {
+          "check": "disc changes pixels outside the blade silhouette",
+          "detail": "266178 pixels at 6000 rpm",
+          "ok": true
+        },
+        {
+          "check": "reattachment reapplies blade visibility",
+          "detail": "same RPM after detach/reattach",
+          "ok": true
+        },
+        {
+          "check": "repeated frame is byte-identical",
+          "detail": "two frames at 6000 rpm; retained repeat-a/b PNGs",
+          "ok": false
+        },
+        {
+          "check": "destroyed source leaves no propeller ghost",
+          "detail": "retired observer vs explicitly hidden observer",
+          "ok": true
+        }
+      ],
+      "images": [
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-indexed\\guaro3d-twin-porter-quarter-after-reattach.png",
+          "sha256": "a019b511c76e578ca43c67c05dc67d0441586e7786e12d2f4de141f8323a2518"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-indexed\\guaro3d-twin-porter-quarter-before-reattach.png",
+          "sha256": "50424f17d2678089b9207f393d159800a8487facf1dd32bd4b3f388364f4c81d"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-indexed\\guaro3d-twin-porter-quarter-empty-reference.png",
+          "sha256": "48570ddbe278b95f65b277f7bb68d42c4aadeb219dff8166c5cf8c204786a366"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-indexed\\guaro3d-twin-porter-quarter-noprop.png",
+          "sha256": "06d60e91076b5e2f77dcbaa57b7506d6ccd9676b969f0571dbc0333df2dc0aa2"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-indexed\\guaro3d-twin-porter-quarter-pristine.png",
+          "sha256": "75895b72babe31d0425c2dcd805857add38470df6f92f3359140c8b193aaa740"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-indexed\\guaro3d-twin-porter-quarter-repeat-a.png",
+          "sha256": "73f9c0595e8c3374c93ec420af443149d83c4dc2a30e7ffe1976d0beb3b74368"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-indexed\\guaro3d-twin-porter-quarter-repeat-b.png",
+          "sha256": "9fce0401405f861ae42f7770fd4bfbae87d8072f8fd14417f8d3ff1ad8f8e3b8"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-indexed\\guaro3d-twin-porter-quarter-rpm0-attached.png",
+          "sha256": "75895b72babe31d0425c2dcd805857add38470df6f92f3359140c8b193aaa740"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-indexed\\guaro3d-twin-porter-quarter-rpm0.png",
+          "sha256": "75895b72babe31d0425c2dcd805857add38470df6f92f3359140c8b193aaa740"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-indexed\\guaro3d-twin-porter-quarter-rpm600.png",
+          "sha256": "10bd7cf07926815b8335b1ea26d6f496e18ddcbd156e24c6c60c96c1522fbdb6"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-indexed\\guaro3d-twin-porter-quarter-rpm6000.png",
+          "sha256": "9fc38b2a08f7750396db8638cc0942000ad15ec9806568441b46f75ced6997ec"
+        },
+        {
+          "path": "F:\\OpenRC\\twin-porter-opt-20261130\\render-indexed\\guaro3d-twin-porter-quarter-source-retired.png",
+          "sha256": "48570ddbe278b95f65b277f7bb68d42c4aadeb219dff8166c5cf8c204786a366"
+        }
+      ]
+    }
+  },
+  "pixel_comparison": {
+    "rpm0": {
+      "size": [
+        1920,
+        1080
+      ],
+      "changed_pixels": 0,
+      "max_channel_delta": 0
+    },
+    "rpm600": {
+      "size": [
+        1920,
+        1080
+      ],
+      "changed_pixels": 570,
+      "max_channel_delta": 1
+    },
+    "rpm6000": {
+      "size": [
+        1920,
+        1080
+      ],
+      "changed_pixels": 507,
+      "max_channel_delta": 1
+    },
+    "baseline_repeat": {
+      "changed_pixels": 633,
+      "max_channel_delta": 1
+    },
+    "indexed_repeat": {
+      "changed_pixels": 469,
+      "max_channel_delta": 1
+    }
+  },
+  "visual_limits": [
+    "Both baseline and candidate fail the unchanged strict repeated-frame equality assertion; each pair differs by at most one 8-bit channel value",
+    "Stopped frames match exactly; intermediate/full-RPM comparisons have only one-level channel differences; exact expanded mesh streams and compared material properties match",
+    "Close quarter captures inspect the primary rotor; exact mesh comparison separately covers both Twin Porter rotors"
+  ],
+  "generator_checks": {
+    "game_visual": "current; stock GLB e8125021... retained",
+    "models": "9 families current",
+    "customization": "9 families and 2 overlays current",
+    "workshop": "14 descriptors current"
+  },
+  "concurrent_work": "Unrelated legal, Extra 300 linkage and derived manifest/FPV changes existed in the tested worktree and are excluded from this change; relevant Extra/FPV source identities are retained above",
+  "rejected_experiment": {
+    "proposal": "Remove unreachable GLB accessors/views and compact BIN bytes",
+    "reason": "Even lossless compaction changes the stock model manifest; saved Workshop variants pin its exact bytes and cannot use appearance rebind to recover. Preserve identities until a separately designed migration exists",
+    "shipped": false
+  },
+  "pending": [
+    "Required CI/full suite",
+    "Target-hardware frame performance and actual memory measurements",
+    "Existing visual repeated-frame equality limitation; no tolerance was weakened"
+  ]
+}

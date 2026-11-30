@@ -59,6 +59,7 @@ func _snapshot(root: Node3D) -> Array:
 func _run() -> void:
 	await process_frame
 	_blur_fraction()
+	_span_weights()
 	_check("a remote plane crossing outside the circular disc cannot erase it", not Blur._plane_crosses_disc(
 		Vector3(.12,.12,-1), Vector3(.3,.12,1), Vector3(.12,.3,1), 0, .155))
 	_check("an obstruction crossing the disc is retained", Blur._plane_crosses_disc(
@@ -71,6 +72,27 @@ func _run() -> void:
 	_no_propeller()
 	print("propeller blur: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _span_weights() -> void:
+	var grid := PackedByteArray()
+	grid.resize(Blur.RINGS * Blur.ANGLE_BINS)
+	var hits: Array = []
+	for row in Blur.RINGS: hits.append({})
+	Blur._mark_span(grid, hits, 7, 2, -2.2, 2.0)
+	_check("angular seam covers six bins", grid.slice(2 * Blur.ANGLE_BINS, 3 * Blur.ANGLE_BINS).count(1) == 6 and hits[2] == {7: 6})
+	var before := grid.duplicate()
+	Blur._mark_span(grid, hits, 7, 2, -1.9, 1.9)
+	_check("overlapping spans add hit weight without adding coverage", grid == before and hits[2] == {7: 10})
+	Blur._mark_span(grid, hits, 3, 2, 1.1, 1.9)
+	_check("one-bin span retains its surface weight", hits[2] == {7: 10, 3: 1})
+	Blur._mark_span(grid, hits, 8, 3, 500.0, 10000.0)
+	_check("a wide span visits exactly one revolution", hits[3] == {8: Blur.ANGLE_BINS}
+		and grid.slice(3 * Blur.ANGLE_BINS, 4 * Blur.ANGLE_BINS).count(1) == Blur.ANGLE_BINS)
+	Blur._mark_span(grid, hits, 9, 2, 2.0, 1.0)
+	_check("empty span does not insert a material candidate", not hits[2].has(9))
+	Blur._mark_span(grid, hits, 2, 2, -2.2, 6.0)
+	_check("equal material weights preserve first insertion order", hits[2][7] == hits[2][2] and hits[2].keys() == [7, 3, 2])
 
 
 func _blur_fraction() -> void:
@@ -138,6 +160,17 @@ func _aircraft(id: String) -> void:
 	root.add_child(holder)
 	var node: Node3D = Blur.attach(airplane, null, holder)
 	_check(id + " attaches", node != null and node.get_parent() == holder and node.name == "PropellerBlur")
+	var indexed := true
+	var reuses_vertices := true
+	for surface in node._disc.mesh.get_surface_count():
+		var arrays: Array = node._disc.mesh.surface_get_arrays(surface)
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		indexed = indexed and not indices.is_empty() and indices.size() % 3 == 0
+		for index in indices:
+			indexed = indexed and index >= 0 and index < arrays[Mesh.ARRAY_VERTEX].size()
+		reuses_vertices = reuses_vertices and arrays[Mesh.ARRAY_VERTEX].size() < indices.size()
+	_check(id + " disc has valid indexed triangles", indexed)
+	_check(id + " disc shares vertices between triangles", reuses_vertices)
 	await process_frame
 	_check(id + " manually driven blur schedules no automatic callback", not node.is_processing())
 	_check(id + " attach leaves the model untouched", _snapshot(airplane.root) == before)
