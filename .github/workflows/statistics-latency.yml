@@ -1,0 +1,64 @@
+name: Statistics latency discriminator
+
+on:
+  push:
+    branches: ['experiment/latency-deadlines-2026-11-30']
+    paths:
+      - '.github/workflows/statistics-latency.yml'
+      - 'research/native-concurrency-2026-11-30/latency-probe/**'
+
+permissions:
+  contents: read
+
+jobs:
+  statistics-component:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PROBE: research/native-concurrency-2026-11-30/latency-probe
+      OUT: tmp/statistics-latency
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /app/get-godot.sh
+            /app/statistics/**
+            /app/ui/statistics_screen.gd
+            /app/ui/home.gd
+            /research/native-concurrency-2026-11-30/latency-probe/**
+            /tools/godot/**
+            /tools/testqueue/**
+            /.github/workflows/statistics-latency.yml
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            .tools/Godot_v*_linux.x86_64
+            .tools/Godot_v*_linux.x86_64.sha512
+            .tools/Godot_v*_linux.x86_64.zip
+          key: godot-editor-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/get-godot.sh') }}
+      - name: Bind source and pinned native engine
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          git rev-parse HEAD > "$OUT/experiment-commit.txt"
+          git rev-parse HEAD:app > "$OUT/app-tree.txt"
+          test "$(git rev-parse HEAD:app)" = "$(git rev-parse 6461011b7dee6e0f3fa19c01600baea4a7f312db:app)"
+          app/get-godot.sh > "$OUT/engine-path.txt"
+      - name: Compare complete statistics data paths
+        run: |
+          set -euo pipefail
+          python3 "$PROBE/run_campaign.py" --repo "$PWD" --out "$OUT/campaign" --engine .tools/Godot_v4.8-beta2_linux.x86_64
+          python3 "$PROBE/reduce.py" "$OUT/campaign"
+      - name: Retain exact source, raw timings and checks
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: statistics-latency-linux-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            tmp/statistics-latency/
+            !tmp/statistics-latency/campaign/fixture/.godot/**
+          if-no-files-found: error
+          retention-days: 14
