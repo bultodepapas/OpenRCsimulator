@@ -31,6 +31,7 @@ ASSET_RIGHTS = {
     "turbo-lumber-evolution": ROOT / "app/assets/aircraft/turbo-lumber-evolution",
 }
 ASSET_NOTICES = ROOT / "app/assets/aircraft-notices"
+EXTRA_EP_NOTICE = ROOT / "tools/skins/licenses/extra-300-electric.txt"
 RIGHTS_WARNING = ("This kit is technically editable. Its beta distribution notice does not "
                   "establish permission to modify the asset or distribute modifications. "
                   "See BETA-DISTRIBUTION.txt and ASSET-LICENSE.txt.\n")
@@ -57,6 +58,27 @@ def local_path(path):
     if not result.is_relative_to((ROOT / "app").resolve()):
         raise ValueError("Registry path escapes app/")
     return result
+
+
+def validate_paint_sizes(paints):
+    """Bound all editable images and require explicitly proportional reductions."""
+    if not isinstance(paints, list) or not paints:
+        raise ValueError("The kit needs paint image groups")
+    total = 0
+    for group in paints:
+        width, height = group.get("width"), group.get("height")
+        if type(width) is not int or type(height) is not int or not (1 <= width <= 4096 and 1 <= height <= 4096):
+            raise ValueError("Paint image dimensions must be integers from 1 to 4096")
+        total += width * height
+        sw, sh = group.get("source_width"), group.get("source_height")
+        if (sw is None) != (sh is None):
+            raise ValueError("Reduced paint requires both source dimensions")
+        if sw is not None:
+            if (type(sw) is not int or type(sh) is not int or sw < width or sh < height or
+                    (sw == width and sh == height) or sw * height != sh * width):
+                raise ValueError("Reduced paint must retain its declared source aspect ratio")
+    if total > 16_777_216:
+        raise ValueError("Combined paint images exceed the player skin pixel limit")
 
 
 def add_zip_file(archive, name, data):
@@ -94,6 +116,21 @@ def blender_glb(data, scratch, paint_names):
             material["name"] = name
             changed = True
         names.append(name)
+    # glTF permits primitives without a material. Give the Blender-only
+    # preview the equivalent glTF default so its editable starter has no empty
+    # slots; the shipped aircraft and paint whitelist stay untouched.
+    implicit = [primitive for mesh in document.get("meshes", [])
+                for primitive in mesh.get("primitives", []) if "material" not in primitive]
+    if implicit:
+        name = "__openrc_kit_default_material"
+        if name in assigned:
+            raise ValueError("Generated default material name collides with a source material")
+        index = len(materials)
+        materials.append({"name": name})
+        for primitive in implicit:
+            primitive["material"] = index
+        names.append(name)
+        changed = True
     extension = "KHR_node_visibility"
     hidden = []
     if extension in document.get("extensionsUsed", []):
@@ -245,6 +282,7 @@ def clear_file_browser_paths(workspaces):
 def build(family, model, output=None, source_override=None):
     if not family or any(c not in "abcdefghijklmnopqrstuvwxyz0123456789-" for c in family):
         raise ValueError("Unsafe aircraft family identity")
+    validate_paint_sizes(model["paints"])
     if source_override:
         source = Path(source_override).resolve()
     elif model.get("adapter") == "procedural_skin":
@@ -324,7 +362,7 @@ def build(family, model, output=None, source_override=None):
         if tuple(image.size) != target:
             original = tuple(image.size)
             if (original != (group.get("source_width"), group.get("source_height")) or
-                    not (original[0] > 4096 or original[1] > 4096) or
+                    original[0] < target[0] or original[1] < target[1] or
                     original[0] * target[1] != original[1] * target[0]):
                 raise ValueError(f"{family}: unexpected paint image size {original}")
             image.scale(*target)
@@ -403,6 +441,8 @@ def build(family, model, output=None, source_override=None):
                     rights = ASSET_RIGHTS[family]
                     add_zip_file(archive, "ASSET-LICENSE.txt", (rights / "LICENSE.txt").read_bytes())
                     add_zip_file(archive, "BETA-DISTRIBUTION.txt", (ASSET_NOTICES / f"{family}.txt").read_bytes())
+                if family == "extra-300-electric":
+                    add_zip_file(archive, "ASSET-LICENSE.txt", EXTRA_EP_NOTICE.read_bytes())
                 add_zip_file(archive, "README.txt", readme.encode("utf-8"))
                 add_zip_file(archive, "guide.html", guide)
             os.replace(temporary, output)

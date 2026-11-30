@@ -27,7 +27,7 @@
     "script": "res://aircraft/extra_300_electric_geometry.gd",
     "source": {
       "path": "assets/aircraft/extra-300-electric/geometry.json",
-      "sha256": "695a9a647f55f4a320bcd197c05f8f091631128a15b08d9cdbea30dc0be4f919",
+      "sha256": "bc9895525c2b671950ff589e86f9cc293f29b74b387557af7e0e7affbc72e98c",
       "hash_mode": "lf_text"
     },
     "revision": "visual-v1-037fb6628014",
@@ -118,7 +118,7 @@
   "authoring_sources": [
     {
       "path": "assets/aircraft/extra-300-electric/geometry.json",
-      "sha256": "695a9a647f55f4a320bcd197c05f8f091631128a15b08d9cdbea30dc0be4f919",
+      "sha256": "bc9895525c2b671950ff589e86f9cc293f29b74b387557af7e0e7affbc72e98c",
       "hash_mode": "lf_text",
       "role": "geometry"
     }
@@ -126,7 +126,7 @@
   "dependencies": [
     {
       "path": "res://aircraft/extra_300_electric_geometry.gd",
-      "sha256": "15c018ba8af0739cd938f65595331abacd00aa4ec4926dba241072aa448cc1b5",
+      "sha256": "970c3b94ff01ca4b3991630fcdb7656e0315da59953d1118b8b30037c4445357",
       "hash_mode": "lf_text",
       "role": "generated_geometry"
     },

@@ -7,7 +7,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "extra-300-electric",
-      "model_manifest_sha256": "76f930c91d8fcfdac62b15783f18038eadd94d0508a54c291619244e4c95608b",
+      "model_manifest_sha256": "1cb634257e1b52d323addcf7f1d6a029b01315b4c53d147e43036bf0dcc0a793",
       "paint_slots": [
         {
           "id": "body",
@@ -226,7 +226,7 @@
           "sha256": "657e9161f3bc5599437f91dbe53a70c82ec9848ab01954d2bf84f221111f9f91"
         }
       ],
-      "slots_sha256": "aff9c176d0c36c0de62304fb695fd0528e91d00c06ee8ad8f195b6b6939a1383"
+      "slots_sha256": "13e49bef9e990d9e6a03d2fd67f05dbcdd1ad461271551704cc7b16265aa00bf"
     },
     {
       "format": "openrc-aircraft-customization-bindings",

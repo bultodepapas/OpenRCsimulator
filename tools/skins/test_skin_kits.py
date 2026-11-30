@@ -7,6 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 import runpy
+import struct
 import subprocess
 import sys
 import tempfile
@@ -97,12 +98,59 @@ class SkinKits(unittest.TestCase):
             self.assertEqual(space.params.directory, b"//")
             self.assertEqual(space.params.filename, "")
 
+    def test_declared_reductions_preserve_aspect_and_total_budget(self):
+        with mock.patch.dict(sys.modules, {"bpy": types.ModuleType("bpy")}):
+            generator = runpy.run_path(str(ROOT / "tools/skins/build_skin_kits.py"))
+        validate = generator["validate_paint_sizes"]
+        groups = [
+            {"width": 3072, "height": 1536, "source_width": 4096, "source_height": 2048},
+            {"width": 3072, "height": 1536, "source_width": 4096, "source_height": 2048},
+            {"width": 2048, "height": 2048},
+            {"width": 2048, "height": 1024},
+        ]
+        validate(groups)
+        validate([{"width": 4096, "height": 440, "source_width": 8192, "source_height": 880}])
+        for bad in (
+            [{"width": 3072, "height": 1535, "source_width": 4096, "source_height": 2048}],
+            [{"width": 3072, "height": 1536, "source_width": 4096}],
+            [{"width": 4096, "height": 4096}, {"width": 1, "height": 1}],
+            [{"width": 2048, "height": 1024, "source_width": 1024, "source_height": 512}],
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                validate(bad)
+
+    def test_blender_preview_resolves_implicit_gltf_material(self):
+        with mock.patch.dict(sys.modules, {"bpy": types.ModuleType("bpy")}):
+            generator = runpy.run_path(str(ROOT / "tools/skins/build_skin_kits.py"))
+        document = {"asset": {"version": "2.0"}, "materials": [{"name": "paint"}],
+                    "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "material": 0},
+                                                {"attributes": {"POSITION": 1}}]}]}
+        encoded = json.dumps(document, separators=(",", ":")).encode("utf-8")
+        encoded += b" " * (-len(encoded) % 4)
+        tail = struct.pack("<II", 4, 0x004E4942) + b"data"
+        source = (b"glTF" + struct.pack("<II", 2, 20 + len(encoded) + len(tail)) +
+                  struct.pack("<II", len(encoded), 0x4E4F534A) + encoded + tail)
+        with tempfile.TemporaryDirectory(prefix="openrc-preview-test-") as scratch:
+            path, hidden, names = generator["blender_glb"](source, scratch, ["paint"])
+            translated = path.read_bytes()
+        length = struct.unpack_from("<I", translated, 12)[0]
+        preview = json.loads(translated[20:20 + length])
+        self.assertEqual(hidden, [])
+        self.assertEqual(names, ["paint", "__openrc_kit_default_material"])
+        self.assertEqual(preview["materials"][1], {"name": "__openrc_kit_default_material"})
+        self.assertEqual(preview["meshes"][0]["primitives"][0], document["meshes"][0]["primitives"][0])
+        self.assertEqual(preview["meshes"][0]["primitives"][1],
+                         {"attributes": {"POSITION": 1}, "material": 1})
+        self.assertEqual(translated[20 + length:], tail)
+        self.assertNotIn("material", document["meshes"][0]["primitives"][1])
+
     def test_kits_and_roundtrip_image_packages(self):
         for family, model in self.models.items():
             with self.subTest(family=family), tempfile.TemporaryDirectory(prefix="openrc-kit-test-") as scratch:
                 if model.get("adapter") != "procedural_skin":
                     self.assertEqual(hashlib.sha256(local_path(model["source_path"]).read_bytes()).hexdigest(), model["stock_sha256"])
                 archive_path = local_path(model["kit"])
+                self.assertLessEqual(archive_path.stat().st_size, 100 * 1024 * 1024)
                 with zipfile.ZipFile(archive_path) as archive:
                     self.assertIsNone(archive.testzip())
                     kit = json.loads(archive.read("kit.json"))
@@ -118,6 +166,9 @@ class SkinKits(unittest.TestCase):
                         self.assertEqual(archive.read("ASSET-LICENSE.txt"), (rights / "LICENSE.txt").read_bytes())
                         self.assertEqual(archive.read("BETA-DISTRIBUTION.txt"), (APP / "assets/aircraft-notices" / f"{family}.txt").read_bytes())
                         self.assertIn(b"does not establish permission to modify the asset or distribute modifications", archive.read("README.txt"))
+                    if family == "extra-300-electric":
+                        self.assertEqual(archive.read("ASSET-LICENSE.txt"),
+                                         (ROOT / "tools/skins/licenses/extra-300-electric.txt").read_bytes())
                     guide = (APP / "assets/skin-kit/guide.html").read_bytes()
                     stamped = guide.replace(b'data-aircraft-id=""', f'data-aircraft-id="{family}"'.encode("ascii"), 1)
                     self.assertEqual(archive.read("guide.html"), stamped)

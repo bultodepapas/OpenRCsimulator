@@ -345,7 +345,7 @@ const DATA := {
 				],
 				"samples": [
 					{
-						"angle_deg": -30.000000076088057,
+						"angle_deg": -30.000000076088,
 						"poses": [
 							{
 								"rotation": [
@@ -389,7 +389,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -29.564996452347458,
+						"angle_deg": -29.564996452347,
 						"poses": [
 							{
 								"rotation": [
@@ -433,7 +433,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -28.320009712583314,
+						"angle_deg": -28.320009712583,
 						"poses": [
 							{
 								"rotation": [
@@ -477,7 +477,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -26.35500916358052,
+						"angle_deg": -26.355009163581,
 						"poses": [
 							{
 								"rotation": [
@@ -521,7 +521,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -23.76000038379161,
+						"angle_deg": -23.760000383792,
 						"poses": [
 							{
 								"rotation": [
@@ -565,7 +565,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -20.62500668197882,
+						"angle_deg": -20.625006681979,
 						"poses": [
 							{
 								"rotation": [
@@ -609,7 +609,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -17.04000692405153,
+						"angle_deg": -17.040006924052,
 						"poses": [
 							{
 								"rotation": [
@@ -653,7 +653,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -13.095009856962278,
+						"angle_deg": -13.095009856962,
 						"poses": [
 							{
 								"rotation": [
@@ -697,7 +697,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -8.879999982783726,
+						"angle_deg": -8.879999982784,
 						"poses": [
 							{
 								"rotation": [
@@ -741,7 +741,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -4.485003339061904,
+						"angle_deg": -4.485003339062,
 						"poses": [
 							{
 								"rotation": [
@@ -829,7 +829,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 4.4850007658860545,
+						"angle_deg": 4.485000765886,
 						"poses": [
 							{
 								"rotation": [
@@ -873,7 +873,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 8.879999982783726,
+						"angle_deg": 8.879999982784,
 						"poses": [
 							{
 								"rotation": [
@@ -917,7 +917,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 13.095009856962278,
+						"angle_deg": 13.095009856962,
 						"poses": [
 							{
 								"rotation": [
@@ -961,7 +961,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 17.039998423876902,
+						"angle_deg": 17.039998423877,
 						"poses": [
 							{
 								"rotation": [
@@ -1005,7 +1005,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 20.625006702701402,
+						"angle_deg": 20.625006702701,
 						"poses": [
 							{
 								"rotation": [
@@ -1049,7 +1049,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 23.759997016933685,
+						"angle_deg": 23.759997016934,
 						"poses": [
 							{
 								"rotation": [
@@ -1093,7 +1093,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 26.355012572458623,
+						"angle_deg": 26.355012572459,
 						"poses": [
 							{
 								"rotation": [
@@ -1137,7 +1137,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 28.320006459010077,
+						"angle_deg": 28.32000645901,
 						"poses": [
 							{
 								"rotation": [
@@ -1181,7 +1181,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 29.56499643198176,
+						"angle_deg": 29.564996431982,
 						"poses": [
 							{
 								"rotation": [
@@ -1225,7 +1225,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 30.000000076088057,
+						"angle_deg": 30.000000076088,
 						"poses": [
 							{
 								"rotation": [
@@ -1284,7 +1284,7 @@ const DATA := {
 				],
 				"samples": [
 					{
-						"angle_deg": -30.000000076088057,
+						"angle_deg": -30.000000076088,
 						"poses": [
 							{
 								"rotation": [
@@ -1328,7 +1328,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -29.56499643198176,
+						"angle_deg": -29.564996431982,
 						"poses": [
 							{
 								"rotation": [
@@ -1372,7 +1372,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -28.320006459010077,
+						"angle_deg": -28.32000645901,
 						"poses": [
 							{
 								"rotation": [
@@ -1416,7 +1416,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -26.355012572458623,
+						"angle_deg": -26.355012572459,
 						"poses": [
 							{
 								"rotation": [
@@ -1460,7 +1460,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -23.759997016933685,
+						"angle_deg": -23.759997016934,
 						"poses": [
 							{
 								"rotation": [
@@ -1504,7 +1504,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -20.625006702701402,
+						"angle_deg": -20.625006702701,
 						"poses": [
 							{
 								"rotation": [
@@ -1548,7 +1548,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -17.040001795213627,
+						"angle_deg": -17.040001795214,
 						"poses": [
 							{
 								"rotation": [
@@ -1592,7 +1592,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -13.095009856962278,
+						"angle_deg": -13.095009856962,
 						"poses": [
 							{
 								"rotation": [
@@ -1636,7 +1636,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -8.879999982783726,
+						"angle_deg": -8.879999982784,
 						"poses": [
 							{
 								"rotation": [
@@ -1680,7 +1680,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -4.4850007658860545,
+						"angle_deg": -4.485000765886,
 						"poses": [
 							{
 								"rotation": [
@@ -1768,7 +1768,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 4.485003339061904,
+						"angle_deg": 4.485003339062,
 						"poses": [
 							{
 								"rotation": [
@@ -1812,7 +1812,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 8.879999982783726,
+						"angle_deg": 8.879999982784,
 						"poses": [
 							{
 								"rotation": [
@@ -1856,7 +1856,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 13.095009856962278,
+						"angle_deg": 13.095009856962,
 						"poses": [
 							{
 								"rotation": [
@@ -1900,7 +1900,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 17.040005222760392,
+						"angle_deg": 17.04000522276,
 						"poses": [
 							{
 								"rotation": [
@@ -1944,7 +1944,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 20.62500668197882,
+						"angle_deg": 20.625006681979,
 						"poses": [
 							{
 								"rotation": [
@@ -1988,7 +1988,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 23.76000038379161,
+						"angle_deg": 23.760000383792,
 						"poses": [
 							{
 								"rotation": [
@@ -2032,7 +2032,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 26.35500916358052,
+						"angle_deg": 26.355009163581,
 						"poses": [
 							{
 								"rotation": [
@@ -2076,7 +2076,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 28.320009712583314,
+						"angle_deg": 28.320009712583,
 						"poses": [
 							{
 								"rotation": [
@@ -2120,7 +2120,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 29.564996452347458,
+						"angle_deg": 29.564996452347,
 						"poses": [
 							{
 								"rotation": [
@@ -2164,7 +2164,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 30.000000076088057,
+						"angle_deg": 30.000000076088,
 						"poses": [
 							{
 								"rotation": [
@@ -2223,7 +2223,7 @@ const DATA := {
 				],
 				"samples": [
 					{
-						"angle_deg": -34.99999755073315,
+						"angle_deg": -34.999997550733,
 						"poses": [
 							{
 								"rotation": [
@@ -2311,7 +2311,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -33.0399978814299,
+						"angle_deg": -33.03999788143,
 						"poses": [
 							{
 								"rotation": [
@@ -2355,7 +2355,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -30.747504605903433,
+						"angle_deg": -30.747504605903,
 						"poses": [
 							{
 								"rotation": [
@@ -2399,7 +2399,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -27.720010944312566,
+						"angle_deg": -27.720010944313,
 						"poses": [
 							{
 								"rotation": [
@@ -2443,7 +2443,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -24.062513142721905,
+						"angle_deg": -24.062513142722,
 						"poses": [
 							{
 								"rotation": [
@@ -2487,7 +2487,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -19.880005278761235,
+						"angle_deg": -19.880005278761,
 						"poses": [
 							{
 								"rotation": [
@@ -2531,7 +2531,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -15.277502964056428,
+						"angle_deg": -15.277502964056,
 						"poses": [
 							{
 								"rotation": [
@@ -2575,7 +2575,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -10.360006000948406,
+						"angle_deg": -10.360006000948,
 						"poses": [
 							{
 								"rotation": [
@@ -2619,7 +2619,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -5.232501068351905,
+						"angle_deg": -5.232501068352,
 						"poses": [
 							{
 								"rotation": [
@@ -2663,7 +2663,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -5.722046057667929e-06,
+						"angle_deg": -5.722046e-06,
 						"poses": [
 							{
 								"rotation": [
@@ -2707,7 +2707,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 5.2324946717241305,
+						"angle_deg": 5.232494671724,
 						"poses": [
 							{
 								"rotation": [
@@ -2751,7 +2751,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 10.359994330556624,
+						"angle_deg": 10.359994330557,
 						"poses": [
 							{
 								"rotation": [
@@ -2795,7 +2795,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 15.277496194479365,
+						"angle_deg": 15.277496194479,
 						"poses": [
 							{
 								"rotation": [
@@ -2839,7 +2839,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 19.880000233015036,
+						"angle_deg": 19.880000233015,
 						"poses": [
 							{
 								"rotation": [
@@ -2883,7 +2883,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 24.062503122485385,
+						"angle_deg": 24.062503122485,
 						"poses": [
 							{
 								"rotation": [
@@ -2927,7 +2927,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 27.719999339501047,
+						"angle_deg": 27.719999339501,
 						"poses": [
 							{
 								"rotation": [
@@ -2971,7 +2971,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 30.747496209337786,
+						"angle_deg": 30.747496209338,
 						"poses": [
 							{
 								"rotation": [
@@ -3015,7 +3015,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 33.04000115555112,
+						"angle_deg": 33.040001155551,
 						"poses": [
 							{
 								"rotation": [
@@ -3103,7 +3103,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 34.99999755073315,
+						"angle_deg": 34.999997550733,
 						"poses": [
 							{
 								"rotation": [
@@ -3162,7 +3162,7 @@ const DATA := {
 				],
 				"samples": [
 					{
-						"angle_deg": -34.99999755073315,
+						"angle_deg": -34.999997550733,
 						"poses": [
 							{
 								"rotation": [
@@ -3250,7 +3250,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -33.04000964595827,
+						"angle_deg": -33.040009645958,
 						"poses": [
 							{
 								"rotation": [
@@ -3294,7 +3294,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -30.747496209337786,
+						"angle_deg": -30.747496209338,
 						"poses": [
 							{
 								"rotation": [
@@ -3338,7 +3338,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -27.71999436601022,
+						"angle_deg": -27.71999436601,
 						"poses": [
 							{
 								"rotation": [
@@ -3382,7 +3382,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -24.062503122485385,
+						"angle_deg": -24.062503122485,
 						"poses": [
 							{
 								"rotation": [
@@ -3426,7 +3426,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -19.880000233015036,
+						"angle_deg": -19.880000233015,
 						"poses": [
 							{
 								"rotation": [
@@ -3470,7 +3470,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -15.27749450208508,
+						"angle_deg": -15.277494502085,
 						"poses": [
 							{
 								"rotation": [
@@ -3514,7 +3514,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -10.359994330556624,
+						"angle_deg": -10.359994330557,
 						"poses": [
 							{
 								"rotation": [
@@ -3558,7 +3558,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": -5.232501068351905,
+						"angle_deg": -5.232501068352,
 						"poses": [
 							{
 								"rotation": [
@@ -3646,7 +3646,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 5.232501068351905,
+						"angle_deg": 5.232501068352,
 						"poses": [
 							{
 								"rotation": [
@@ -3690,7 +3690,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 10.359996031130205,
+						"angle_deg": 10.35999603113,
 						"poses": [
 							{
 								"rotation": [
@@ -3734,7 +3734,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 15.277496194479365,
+						"angle_deg": 15.277496194479,
 						"poses": [
 							{
 								"rotation": [
@@ -3778,7 +3778,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 19.880001914930443,
+						"angle_deg": 19.88000191493,
 						"poses": [
 							{
 								"rotation": [
@@ -3822,7 +3822,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 24.062503122485385,
+						"angle_deg": 24.062503122485,
 						"poses": [
 							{
 								"rotation": [
@@ -3866,7 +3866,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 27.719999339501047,
+						"angle_deg": 27.719999339501,
 						"poses": [
 							{
 								"rotation": [
@@ -3910,7 +3910,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 30.747496209337786,
+						"angle_deg": 30.747496209338,
 						"poses": [
 							{
 								"rotation": [
@@ -3954,7 +3954,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 33.04000115555112,
+						"angle_deg": 33.040001155551,
 						"poses": [
 							{
 								"rotation": [
@@ -4042,7 +4042,7 @@ const DATA := {
 						]
 					},
 					{
-						"angle_deg": 34.99999755073315,
+						"angle_deg": 34.999997550733,
 						"poses": [
 							{
 								"rotation": [
