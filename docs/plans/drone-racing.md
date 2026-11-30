@@ -40,7 +40,7 @@ Inspected at `22396c6e` on 2026-10-21. The checked native Godot runner reproduce
 
 DR owns `app/physics/multirotor/`, proposed `app/physics/multirotor_data.gd`, `app/sim/multirotor_flight_session.gd`, `app/multirotor_main.gd`, multirotor schema/generated data, its model adapter/assets, `app/sim/race/`, track data/visuals, focused drone/race tests, `research/drone-racing/` and evidence. Retain existing `test_dr_*` names; use established `test_mr_*`/`test_race_*` patterns for their steps.
 
-SF/main physics owns contracts/kernel review; EL/BAT owns energy; HELI owns inflow; AS owns shared authoring helpers; GP/CR owns contact/crash; UI/input owns catalog/profiles/actions; CAM/HUD/AUD owns presentation; LU/SC owns field collision. Check [ownership](../README.md#tracks-plans-and-step-ids) and `git status` before editing. Serialize shared-file integration and preserve airplane, helicopter and truck regression gates.
+SF/main physics owns contracts/kernel review; EL/BAT owns energy; HELI owns inflow; AS owns shared authoring helpers; GP/CR owns contact/crash; UI/input owns catalog/profiles/actions; CAM/HUD/AUD owns presentation; LU/SC owns field collision. Check [ownership](../TRACKS.md) and `git status` before editing. Serialize shared-file integration and preserve airplane, helicopter and truck regression gates.
 
 ## 3. Reference build, assets and provenance
 

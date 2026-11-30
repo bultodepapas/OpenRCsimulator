@@ -10,7 +10,7 @@ Build an aircraft-led RC club experience: a believable field, a well-lit model, 
 
 The first screen must immediately communicate **which aircraft is selected, where the session takes place and how to start**. It must work at native 1080p and fullscreen 4K without a page scrollbar at normal text size. Aircraft, runway and club must share a convincing space; the menu must not consume a third of the image simply because the screen is large.
 
-UI owns `app/app_root.*`, `app/ui/`, shell preferences/localization, UI tests and proposed UI assets. Coordinate field/scenery/material work with [SC](../SCENERY-PLAN.md), [L/LU](../LANDSCAPE-PLAN.md), [FW](../FIELD-WORLD-PLAN.md), [TOD](../TIME-OF-DAY-PLAN.md) and [VQ](global-performance-visual-quality.md); controllers with [D6-GP](controller-support.md), Workshop with AE, failures with EM, garage with RCV, overlays with HUD and display/export with DT. [Ownership registry](../README.md#tracks-plans-and-step-ids).
+UI owns `app/app_root.*`, `app/ui/`, shell preferences/localization, UI tests and proposed UI assets. Coordinate field/scenery/material work with [SC](../SCENERY-PLAN.md), [L/LU](../LANDSCAPE-PLAN.md), [FW](../FIELD-WORLD-PLAN.md), [TOD](../TIME-OF-DAY-PLAN.md) and [VQ](global-performance-visual-quality.md); controllers with [D6-GP](controller-support.md), Workshop with AE, failures with EM, garage with RCV, overlays with HUD and display/export with DT. [Ownership registry](../TRACKS.md).
 
 Preserve these implemented foundations:
 
@@ -316,7 +316,7 @@ Run relevant [TOOLS](../TOOLS.md) checks, inspect engine errors and exit status,
 
 Formative tasks: select aircraft, edit conditions, find Controls, change language, return from Pause. Record assistance/wrong turns/failures with at least three first-time users; target ≥90% unassisted completion across recorded tasks and zero critical loss/resume errors. This is formative evidence, not population validation.
 
-Completion requires both native visual acceptance and behavior gates. Consolidate operating instructions into [MENU-PLAN](../MENU-PLAN.md), retain dated evidence/provenance, and remove this active plan when complete under the [documentation conventions](../README.md#conventions-for-documents).
+Completion requires both native visual acceptance and behavior gates. Consolidate operating instructions into [MENU-PLAN](../MENU-PLAN.md), retain dated evidence/provenance, and remove this active plan when complete under the [documentation conventions](../DOCUMENTATION.md#retire-a-plan).
 
 ## 11. UI-30 audit repairs
 

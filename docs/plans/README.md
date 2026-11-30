@@ -1,0 +1,58 @@
+# Task specifications and design notes
+
+This index covers the task specifications and supporting design notes under `docs/plans/`. Choose the subject you need, then follow its own scope and evidence. The [documentation map](../README.md) routes to operating guides and plans maintained elsewhere, including the [airframe guides](../TRACKS.md#aircraft-and-other-vehicles). The [track registry](../TRACKS.md) identifies source owners and step IDs; the [project roadmap](../../ROADMAP.md) owns cross-project priority. A filename containing “plan” does not establish whether its work is proposed, implemented or qualified.
+
+## Physical models and vehicles
+
+| Work on | Open the relevant plan |
+| --- | --- |
+| Propulsion and stored energy | [Glow engines](RC_NITRO_ENGINE_REALISM_PLAN.md) · [Jet turbines](turbine-realism.md) · [Battery behavior](battery-realism.md) · [Fuel mass and balance](fuel-mass-balance.md) |
+| Control actuators | [Servo load, power and failure](servo-dynamics.md) · [Savox hardware and installations](savox-servos.md) |
+| Ground contact and accidents | [Ground, takeoff and landing physics](advanced-ground-flight-physics.md) · [Recoverable contacts and crash presentation](crash-realism.md) · [Damage assessment and repair costs](crash-damage-economics.md) |
+| Ugly Stik handling or installations | [High-speed pull-up and aerodynamic polars](ugly-stik-pullup.md) · [Glow and electric stock variants](ugly-stik-two-variants.md) |
+| Other vehicle families | [Helicopter](helicopter.md) · [FPV racing quad](drone-racing.md) · [RC truck and courses](rc-monster-truck.md) · [RC blimp](rc-airship.md) |
+
+## Aircraft authoring and import
+
+| Work on | Open the relevant plan |
+| --- | --- |
+| Aircraft data and Workshop builds | [Aircraft standardization and bindings](aircraft-standardization.md) · [Workshop editing and trial flights](aircraft-editor.md) |
+| Source-model import | [Creator and ClearView](aircraft-creator.md) · [Phoenix aircraft and format-specific contracts](phoenix-aircraft-import.md) · [Quality across import formats](imported-aircraft-quality.md) |
+| Proposed Flight Simulator import | [Conversion architecture and work packages](flight-simulator-aircraft-import.md) · [Player wizard and editing](flight-simulator-import-wizard.md) · [Qualification milestones, budgets and contingencies](flight-simulator-import-milestones.md) |
+
+## Controls, activities and menus
+
+| Work on | Open the relevant plan |
+| --- | --- |
+| Controller behavior and setup | [Shared input and device qualification](controller-support.md) · [Setup and calibration interface](controls-setup-ux.md) · [EdgeTX](edgetx-airplane-controls.md) · [JETI](jeti-support.md) |
+| Practice and flight records | [Natural Random scenarios](natural-random-flight.md) · [Emergency practice](failure-mode.md) · [AI companions](ai-flight-companions.md) · [Flight statistics](flight-statistics.md) |
+| Views and instruments | [Camera views](camera-views.md) · [FPV mounts, gimbals and OSD](universal-fpv.md) · [Flight overlays](flight-overlays.md) · [Rain, impact and grime on the lens](lens-screen-effects.md) |
+| Menus and transitions | [Menu redesign](menu-redesign.md) · [Home-to-flight loading and cancellation](home-to-flight-loading.md) · [Loading feedback and timing](loading-screen-responsiveness.md) |
+
+## Graphics, landscapes and sound
+
+| Work on | Open the relevant plan |
+| --- | --- |
+| Renderer and quality settings | [Advanced graphics](advanced-graphics.md) · [Automatic settings](automatic-graphics.md) · [Proposed player-guided benchmark](in-game-graphics-benchmark.md) · [Shadows](shadows.md) |
+| Resolution and reconstruction | [Dynamic resolution](dynamic-resolution.md) · [AMD FSR](amd-fsr-completion.md) · [Apple MetalFX](apple-metalfx.md) |
+| Sky and night lighting | [Clouds and storms](sky-clouds-weather.md) · [Sun and glare](sun.md) · [Moon](moon.md) · [Aircraft lighting at night](night-flight-lighting.md) |
+| Vegetation, wildlife and imported fields | [Trees and forests](tree-forest-quality.md) · [Grass](grass-quality.md) · [Birds](birds-sky-life.md) · [Phoenix flying sites](phoenix-scenery-import.md) |
+| Smoke rendering | [Smoke qualification](../SMOKE-PLAN.md) · [October 2026 renderer design study](smoke-system-overhaul.md) |
+| Sound | [Engine audio and mix qualification](audio-realism.md) · [Field ambience](field-ambience.md) |
+
+## Performance and desktop delivery
+
+| Work on | Open the relevant plan |
+| --- | --- |
+| Session cost and frame pacing | [Full-workload and visibility measurements](global-performance-visual-quality.md) · [GOD TEST benchmark](god-test.md) · [Stutter diagnostics](stutter-diagnostics.md) |
+| Hardware qualification | [Intel UHD 630](low-end-gpu-performance.md) · [Apple Silicon performance](apple-silicon-performance.md) |
+| Engine and simulation backend | [Godot upgrade](godot-4.8-upgrade.md) · [Native kernel qualification](native-kernel-roadmap.md) |
+| CI, packaging and updates | [Release and CI efficiency](release-ci-efficiency.md) · [Linux distribution](linux-support-distribution.md) · [GitHub update discovery and updater design](github-updates.md) |
+
+## Shared tests and project services
+
+| Work on | Open the relevant plan |
+| --- | --- |
+| Shared-host test execution | [Host admission and orchestration](agent-test-orchestrator.md) · [Queue resilience](mcp-queue-resilience.md) |
+| Multi-host test routing | [Fleet execution](mcp-agent-fleet.md) · [PRIMIS Intel/Linux host](primis-intel-test-host.md) · [Fleet automation](test-fleet-autopilot.md) |
+| Telemetry and website measurement | [Product telemetry, consent, data and verification](telemetry.md#task-navigation) · [Website analytics](website-analytics.md) |

@@ -85,7 +85,7 @@ The profiles omit shell, writes, MCP, `Skill` and `Agent`; drafts are text. Supp
 
 Invoke the named ordinary profile. A conversation fork inherits the parent's model/tools instead; a task label is not a profile selector. Check discovery at first use or after configuration changes, using a named invocation and exposed transcript/session metadata. Restart if newly added profiles have not loaded; check for shadowed definitions.
 
-For startup `CLAUDE.md` files, inspect `/context all` → Memory files. `/memory` opens instruction files and, on supported versions, can show a directly loaded `AGENTS.md`; it is not a complete record of scoped instructions. Read applicable nested `AGENTS.md` files explicitly. On-demand Claude instruction files have separate loading evidence; a missing startup entry alone does not establish their absence. Loading does not prove compliance. Current [Anthropic diagnostics](https://code.claude.com/docs/en/memory#troubleshoot-memory-issues) and the [instruction-file conventions](README.md#agent-instruction-files) own further detail.
+For startup `CLAUDE.md` files, inspect `/context all` → Memory files. `/memory` opens instruction files and, on supported versions, can show a directly loaded `AGENTS.md`; it is not a complete record of scoped instructions. Read applicable nested `AGENTS.md` files explicitly. On-demand Claude instruction files have separate loading evidence; a missing startup entry alone does not establish their absence. Loading does not prove compliance. Current [Anthropic diagnostics](https://code.claude.com/docs/en/memory#troubleshoot-memory-issues) and the [instruction-file conventions](DOCUMENTATION.md#agent-instruction-files) own further detail.
 
 Preserve the selected main model for planning and coding. `opusplan` or a peer-agent team is not a substitute for the lead/helper hierarchy. Match tools to the actual assignment and read only the relevant specialty.
 
@@ -97,7 +97,7 @@ If a route is unavailable, choose a suitable permitted substitute, state the sub
 
 ## Shared OpenRC contract
 
-[AGENTS](../AGENTS.md) owns shared operating rules, the [ownership registry](README.md#tracks-plans-and-step-ids) owns interfaces/tracks, and [verification scope](tools/shared.md#verification-scope) owns test selection. Pass task-relevant rules rather than this entire catalog. Preserve the kernel, generated-data, display, provenance and evidence contracts; software, physical, pilot and hardware acceptance remain separate.
+[AGENTS](../AGENTS.md) owns shared operating rules, the [ownership registry](TRACKS.md) owns interfaces/tracks, and [verification scope](tools/shared.md#verification-scope) owns test selection. Pass task-relevant rules rather than this entire catalog. Preserve the kernel, generated-data, display, provenance and evidence contracts; software, physical, pilot and hardware acceptance remain separate.
 
 ## Dispatch and return templates
 
@@ -138,7 +138,7 @@ Resolve one external knowledge gap that changes a decision. Search retained rese
 
 ### 4. Repo Cartographer — `repo_cartographer`
 
-Find the smallest implementation boundary and its owners. Trace entry point → session/model → evaluator → consumer, or source → generator → loader. Return affected symbols/paths, callers, ownership and relevant checks after verifying the graph against current files. Read-only mapping does not authorize edits or redesign. Start with [STACK](STACK.md) and the [ownership registry](README.md#tracks-plans-and-step-ids).
+Find the smallest implementation boundary and its owners. Trace entry point → session/model → evaluator → consumer, or source → generator → loader. Return affected symbols/paths, callers, ownership and relevant checks after verifying the graph against current files. Read-only mapping does not authorize edits or redesign. Start with [STACK](STACK.md) and the [ownership registry](TRACKS.md).
 
 ### 5. Regression Guardian — `regression_guardian`
 
@@ -154,7 +154,7 @@ Inspect fresh production-path captures/video for silhouette, attitude readabilit
 
 ### 8. Disk Steward — `disk_steward`
 
-Measure storage within assigned roots and distinguish source, evidence, generated outputs, caches, worktrees and external deliveries. Return exact candidate paths, sizes, retention reasons and recovery recipes without double-counting. Inventory is read-only; cleanup requires an already authorized exact scope. Resolve paths/junctions first, and never infer disposability from age, size or ignore status. Start with the [evidence conventions](README.md#conventions-for-documents).
+Measure storage within assigned roots and distinguish source, evidence, generated outputs, caches, worktrees and external deliveries. Return exact candidate paths, sizes, retention reasons and recovery recipes without double-counting. Inventory is read-only; cleanup requires an already authorized exact scope. Resolve paths/junctions first, and never infer disposability from age, size or ignore status. Start with the [evidence conventions](DOCUMENTATION.md#evidence-and-link-checks).
 
 ## Simulation, vehicle and data specialists
 
@@ -232,7 +232,7 @@ Verify source → imports/generated resources → package using exact pins, buil
 
 ### 26. Documentation Curator — `documentation_curator`
 
-Reconcile current instructions and feature claims with code/configuration/data and named releases. Return concise edits in the authoritative home, corrected links and unsupported claims; retain valuable sources and rationale before consolidating completed plans. Do not duplicate track status, create cleanup archives or turn routine results into lessons. Use the [document conventions](README.md#conventions-for-documents), [LEARNINGS criteria](LEARNINGS.md#keeping-this-useful) and [DECISIONS](DECISIONS.md).
+Reconcile current instructions and feature claims with code/configuration/data and named releases. Return concise edits in the authoritative home, corrected links and unsupported claims; retain valuable sources and rationale before consolidating completed plans. Do not duplicate track status, create cleanup archives or turn routine results into lessons. Use the [document conventions](DOCUMENTATION.md), [LEARNINGS criteria](LEARNINGS.md#keeping-this-useful) and [DECISIONS](DECISIONS.md).
 
 ## Suggested task compositions
 

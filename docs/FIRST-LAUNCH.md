@@ -1,10 +1,10 @@
 # OpenRC Simulator: first launch
 
-Status: player guide for [v0.2.3](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.2.3), with release guidance updated 2026-11-10. Last full guide review: 2026-10-20; controller guidance updated 2026-11-09. Aircraft models and experimental activities still require independent physical and pilot validation; automated checks do not establish flight accuracy. See the [release notes](releases/v0.2.3.md). Current-source features may differ from the release package. Start with the [Ugly Stik](UGLY-STIK-PLAN.md).
+Use [Download and fly](../README.md#download-and-fly) for the published build, checksums and release notes. This guide covers first launch and flight controls. Versioned examples identify the package they describe; current-source controls can differ from a published package. Aircraft models and experimental activities still require independent physical and pilot validation; automated checks do not establish flight accuracy. Start with the [Ugly Stik](UGLY-STIK-PLAN.md).
 
 ## 1. Download and check
 
-Download [v0.2.3](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.2.3). Download a platform ZIP and `SHA256SUMS` from that release. Extract the ZIP before launching. Compare the archive's SHA-256 with its matching entry:
+Download the ZIP for your platform and `SHA256SUMS` from the same [release](../README.md#download-and-fly). Compare the ZIP’s SHA-256 with the matching checksum entry, then extract it before launching.
 
 - Linux: `sha256sum -c SHA256SUMS --ignore-missing`
 - macOS: `shasum -a 256 openrc-simulator-*.zip`
@@ -15,13 +15,10 @@ Download [v0.2.3](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v
 | Platform | Launch |
 | --- | --- |
 | Windows x86_64 | Run `OpenRC Simulator.exe` from the extracted folder |
-| macOS Apple Silicon / Intel | Move `OpenRC Simulator.app` to Applications and open it |
+| macOS Apple Silicon / Intel | Move `OpenRC Simulator.app` and any supplied reference receipt together to Applications, then open the app |
 | Linux x86_64 | Run `chmod +x openrc-simulator.x86_64`, then `./openrc-simulator.x86_64`; requires OpenGL 3.3 graphics |
 
-The v0.2.3 Mac ZIP also contains `OpenRC Simulator.app.openrc-reference-receipt`.
-Move that file together with the app and keep it beside the app for flight-log
-recording and exact replay. Downloaded/quarantined launch with the receipt
-still awaits native verification.
+When the Mac ZIP supplies `OpenRC Simulator.app.openrc-reference-receipt`, move it with the app and keep it beside the app for flight-log recording and exact replay. The [v0.3.3 package](releases/v0.3.3.md#downloads) requires this receipt. The earlier v0.2.3 package also included it; downloaded/quarantined launch was still awaiting native verification in that guide’s recorded review.
 
 These test builds have no trusted developer signing/notarization. If macOS refuses an unidentified developer, Apple's [opening-app guidance](https://support.apple.com/en-us/102445) explains the Privacy & Security override. Windows may show a reputation warning; platform policy can prevent launch. Native-platform and graphics acceptance remain separate from package checks.
 
@@ -39,7 +36,7 @@ An aircraft delivered with several paint schemes shows a **Paint** row at the to
 
 **Landscape** cycles between **Club field**, with its runway and scenery, and **Green paradise**, a flat grass surface without scenery objects or a lake. The backdrop updates immediately and the choice is remembered. To switch during a session, use **Pause → End flight → Home**, select the other landscape, then Fly. At Green, geared airplanes start airborne, the X8 offers hand launch or airborne starts, and the helicopter starts at hover. Natural Random requires Club field. RC-car courses are separate. [Landscape details and authoring](LANDSCAPES.md).
 
-Home also offers two separate experimental activities, each with its own controls: [RC Helicopter Research Trainer](HELICOPTER.md) and [RC cars · Bisonte MT8 and MONSTER CAR 2](../research/rc-monster-truck/README.md).
+Other experimental activities have their own controls. See [helicopter start and controls](HELICOPTER.md#historical-playable-reference-start-and-controls), [truck garage and driving](../research/rc-monster-truck/README.md#drive-and-experiment), and [FPV racing and the RC blimp](../README.md#fpv-racing-and-rc-blimp).
 
 **Esc** opens Pause; losing window focus also pauses. Continue resumes explicitly. Pause can restart, return to Home or quit. The direct CLI route has no Home to return to.
 
@@ -298,7 +295,7 @@ Flight includes per-wheel spin/contact and approximate tree/prop collision proxi
 
 **Updates.** Exported builds check GitHub once a day while Home is open, sending the app version and OS name. A newer release shows a card with this system's download size; **Download** opens the release page, **Later** hides it until the next launch and **Skip this version** silences that version. Updates are manual: replace the extracted app folder; user settings and calibration remain. **Settings → Interface** turns automatic checks off, picks **Stable releases** or **Preview releases** (test versions; the default follows the installed build) and offers **Check now** with the last result. The same choices are `check` and `channel` under `[updates]` in `settings.cfg` (`%APPDATA%\Godot\app_userdata\OpenRC Simulator\` on Windows, `~/Library/Application Support/Godot/app_userdata/OpenRC Simulator/` on macOS, or `~/.local/share/godot/app_userdata/OpenRC Simulator/` on Linux). Source-tree builds do not check.
 
-**Network use, telemetry and local data.** The update check is the only network request current releases make; like any web request, GitHub also sees your IP address. A release that offers **telemetry** asks once, after the intro, whether to share technical telemetry (performance summaries, broad hardware categories and the built-in aircraft you fly). Nothing is collected or sent unless you choose **Enable telemetry and continue**; **Continue without telemetry** or Esc is remembered. **Settings → Interface → Share technical telemetry** shows the state, **See exactly what we send** shows the exact data waiting in memory, **Privacy notice** names the operator, contact and retention, and the switch turns it off at any time. No published release offers telemetry yet ([plan](plans/telemetry.md)). Everything else stays in the user-data folder above and is never uploaded: settings, controller profiles (device name and identifier), a graphics calibration (GPU name), flight statistics, optional flight logs and the engine log (`logs/godot.log`).
+**Network use, telemetry and local data.** Update checks contact GitHub. An eligible release can also ask after the intro to share technical telemetry: performance summaries, broad hardware categories and built-in vehicle use. **Enable telemetry and continue** grants permission. **Continue without telemetry** or Esc keeps it off. In **Settings → Interface**, use **Share technical telemetry** to change the choice, **See exactly what we send** to inspect pending data, and **Privacy notice** to find the operator, contact and retention terms. Automatic telemetry excludes saved flight history, control inputs, files, raw logs and graphics calibration reports. [Consent and player controls](plans/telemetry/consent.md) · [Data and retention](plans/telemetry/data-contract.md)
 
 The Extra, P-51, Vantage Jet and Turbo Lumber Evolution remain experimental. Vantage Jet starts with gear down on the runway; its optional airborne start uses gear and flaps up. Turbo Lumber Evolution uses fixed landing gear, flaps up and assists off. Its motor losses and borrowed propeller map still need matched hardware measurements. Synthetic electric development fixtures remain separate from the catalog.
 

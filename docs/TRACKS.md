@@ -1,6 +1,6 @@
 # Track ownership
 
-Use the step family to find the code owner and the interface to coordinate before editing. The [roadmap](../ROADMAP.md) orders work across tracks. A shared file can contain hooks owned by several tracks.
+Use the step family to find the source owner and the interface to coordinate before editing. The [task-specification index](plans/README.md) routes to contracts under `docs/plans/`. The [roadmap](../ROADMAP.md) sets priorities across tracks. A shared file can contain hooks owned by several tracks.
 
 ## Step-ID namespaces
 
@@ -72,7 +72,7 @@ Airframe owners maintain their source pipeline, geometry, declared bindings and 
 | Step family | Scope and source ownership | Shared interfaces |
 | --- | --- | --- |
 | GOD, PT1h-R15 | [Session benchmark task](plans/god-test.md) and [commands](../tools/godtest/README.md) in `tools/godtest/` and [stutter capture](../tools/debug/README.md) in `app/debug/` and `tools/debug/` | PT/VQ/DT own timing definitions and device evidence. Flight, UI and scenery retain their behaviors. |
-| DX, TQ, TQ-05-F, TQ-06-P, TQ-07-A…H | [Tool guidance](tools/README.md) in `docs/tools/` and repository skill folders; [shared-host admission](../tools/testqueue/README.md), [resilience (TQ-04)](plans/mcp-queue-resilience.md), [fleet execution (TQ-05)](plans/mcp-agent-fleet.md), [PRIMIS (TQ-06)](plans/primis-intel-test-host.md) and [fleet automation (TQ-07)](plans/test-fleet-autopilot.md) in `tools/testqueue/` | Individual tools own commands. Test queue owns admission, session recovery and fleet evidence. CI owns workflow policy. |
+| DX, TQ, TQ-05-F, TQ-06-P, TQ-07-A…H | [Tool guidance](tools/README.md) in `docs/tools/` and repository skill folders; [queue operation and admission](../tools/testqueue/README.md), [base orchestration (TQ-01…04)](plans/agent-test-orchestrator.md), [resilience (TQ-04)](plans/mcp-queue-resilience.md), [fleet execution (TQ-05)](plans/mcp-agent-fleet.md), [PRIMIS (TQ-06)](plans/primis-intel-test-host.md) and [fleet automation (TQ-07)](plans/test-fleet-autopilot.md) in `tools/testqueue/` | Individual tools own commands. Test queue owns admission, session recovery and fleet evidence. CI owns workflow policy. |
 | DT, DT-UPD, DT-LNX, DT-MAC | [Desktop delivery](DESKTOP-DELIVERY-PLAN.md), [GitHub updates](plans/github-updates.md), [Linux distribution](plans/linux-support-distribution.md), [Apple qualification](plans/apple-silicon-performance.md) and `tools/release/` | Export/CI owns packages, UI owns presentation, NK/SF/FL own backend and replay identity, VQ owns renderer behavior. |
 | GDU | [Engine upgrades](plans/godot-4.8-upgrade.md), engine/template pin scripts, CI engine pins and engine-upgrade research | DT/PT own release qualification and performance measurement. |
 | PT1, PT1-CI, v* tags | [Releases](releases/), build identities, `.github/workflows/`, `tools/ci/`, `app/test.sh`, `app/capture.sh` | DT owns promotion/provenance. Native, numerical and visual owners define their checks. |

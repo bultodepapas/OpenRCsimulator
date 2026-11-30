@@ -1,6 +1,6 @@
 # Natural Random flight mode
 
-**Date:** 2026-10-13. **Status:** initial runtime implementation; software evidence and remaining acceptance are tracked [here](../research/natural-random/README.md). Pilot handling, full readability and target-hardware acceptance remain open. **Owner:** Natural Random track, coordinated with UI, M5-W/M5-ATM, TOD/FW and the simulation/aircraft owners. **Step IDs:** NR-00…09 ([registry](../README.md#tracks-plans-and-step-ids)).
+**Date:** 2026-10-13. **Status:** initial runtime implementation; software evidence and remaining acceptance are tracked [here](../research/natural-random/README.md). Pilot handling, full readability and target-hardware acceptance remain open. **Owner:** Natural Random track, coordinated with UI, M5-W/M5-ATM, TOD/FW and the simulation/aircraft owners. **Step IDs:** NR-00…09 ([registry](../TRACKS.md)).
 
 **Outcome:** choose **Natural Random / Aleatorio natural** from Home, see a short briefing, and fly a stock airplane in a believable, varied day. Some flights are calm; others have substantial wind. The aircraft remains readable in the qualified flying area. Restart repeats the same conditions; another draw creates another flight.
 

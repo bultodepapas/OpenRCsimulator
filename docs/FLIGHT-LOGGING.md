@@ -1,35 +1,8 @@
 # Flight logging and replay
 
-Current fixed-wing workflow; marker debrief added 2026-10-28. Owner: physics/simulation, FL-01…05.
-Records fixed-wing flights for handling investigations. The existing **T** CSV trace,
-helicopter recorder and truck recorder retain their own contracts.
-
-CSV export validates declared input roles, and replay checks those roles against the
-restored aircraft. Historical logs without named layouts retain their original
-4/5/6/7-channel interpretation. A malformed or conflicting declaration is refused
-before export; matching channel counts alone cannot authorize replay. The versioned
-fixed-brake branch now connects to Session/Main for explicitly admitted brake
-hardware, with its own law/index metadata and optional flap channel. Legacy fixed
-and retractable roles remain unchanged. [Reader guard](research/ground-physics/GP-12/evidence/input-role-replay/README.md)
-and [control integration](research/ground-physics/GP-12/evidence/fixed-brake-input/README.md)
-have separate source identities. Legacy Trace v17 carries the added role; its generic
-inspector does not establish physical validation, and older physics validators refuse it.
+Use this workflow to record fixed-wing `.orfl` files for handling investigations. [Physics/simulation](TRACKS.md#simulation-measurement-and-input) owns FL-01…05. **T** records a separate CSV trace. The [helicopter recorder](HELICOPTER.md#data-recording-and-replay), [truck garage recorder](../research/rc-monster-truck/README.md#drive-and-experiment) and [RC blimp logs](#rc-blimp-logs) have their own formats.
 
 ## Quick start
-
-Current flap-equipped recordings declare `flap-elevator-mix-owner-v1`. Each accepted
-interval retains `flap_mix_owner` so replay does not consult a connected controller.
-The initial controller profile UUID/hash and subsequent `control_profile` events
-identify changes without embedding device associations. Existing `raw_*` / `stick_*`
-columns are the session's mapped/conditioned channels, not raw HID samples.
-`cmd_pitch` is post-rates/trim and before flap compensation, failures and servos.
-New CSV columns append the owner, normalized added pitch, saturated target before
-failures and actual trailing-edge elevator degrees. These diagnostics use the
-accepted endpoint; the initial row describes the saved checkpoint, not an elapsed
-interval. `srv_pitch` remains actual normalized servo travel. Historical logs omit
-the extension and retain simulator ownership. Unknown or stripped declarations are
-refused. Changing source still requires explicit candidate replay or the original
-solver for exact replay. [Implementation evidence](research/avanti-realism/AV-17-R5/README.md).
 
 1. Launch the simulator normally and fly any fixed-wing aircraft.
 2. Press **F10** to start. A `REC` badge shows elapsed simulation time.
@@ -304,6 +277,31 @@ their own `loads_t_s`, not the endpoint timestamp.
 | `mass_kg`, `cg_offset_*_m` | Accepted endpoint mass and live CG vector from the fixed body datum O in FRD. New logs declare four mass values in `layout.mass`; historical logs without this block remain exportable. |
 | Events/interventions | Markers, pause/resume, stop/fault/reset reason; sparse changes outside integration, such as starter, mixture or cut, retain exact affected arrays before the next tick. |
 | Initial context | Accepted model, physical ground/collision/lake setup, weather, checkpoint, engine/build/source identity. Captured once, not repeated per tick. |
+
+CSV export validates declared input roles, and replay checks those roles against the
+restored aircraft. Historical logs without named layouts retain their original
+4/5/6/7-channel interpretation. A malformed or conflicting declaration is refused
+before export; matching channel counts alone cannot authorize replay. The versioned
+fixed-brake branch now connects to Session/Main for explicitly admitted brake
+hardware, with its own law/index metadata and optional flap channel. Legacy fixed
+and retractable roles remain unchanged. [Reader guard](research/ground-physics/GP-12/evidence/input-role-replay/README.md)
+and [control integration](research/ground-physics/GP-12/evidence/fixed-brake-input/README.md)
+have separate source identities. Legacy Trace v17 carries the added role; its generic
+inspector does not establish physical validation, and older physics validators refuse it.
+
+Current flap-equipped recordings declare `flap-elevator-mix-owner-v1`. Each accepted
+interval retains `flap_mix_owner` so replay does not consult a connected controller.
+The initial controller profile UUID/hash and subsequent `control_profile` events
+identify changes without embedding device associations. Existing `raw_*` / `stick_*`
+columns are the session's mapped/conditioned channels, not raw HID samples.
+`cmd_pitch` is post-rates/trim and before flap compensation, failures and servos.
+New CSV columns append the owner, normalized added pitch, saturated target before
+failures and actual trailing-edge elevator degrees. These diagnostics use the
+accepted endpoint; the initial row describes the saved checkpoint, not an elapsed
+interval. `srv_pitch` remains actual normalized servo travel. Historical logs omit
+the extension and retain simulator ownership. Unknown or stripped declarations are
+refused. Changing source still requires explicit candidate replay or the original
+solver for exact replay. [Implementation evidence](research/avanti-realism/AV-17-R5/README.md).
 
 Body velocity is not air-relative velocity. Positive `down_m` points down; altitude
 above the NED datum is `-down_m`, which is not terrain clearance. Servo values are

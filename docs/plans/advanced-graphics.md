@@ -22,7 +22,7 @@ The [October research](../research/advanced-graphics-2026-10-21/README.md) recor
 | Sky, time, smoke and incidents | FW/TOD/SUN and SM/CR; consume existing resolved state and lifecycle contracts |
 | Profiles, startup and delivery | VQ-06 with UI-23/24 and DT; existing preferences, launcher and export paths |
 
-Read [ownership](../README.md#tracks-plans-and-step-ids) and Git status before each implementation slice. Shared integration files have one integrator at a time. Draft scripts remain outside `app/` until they parse.
+Read [ownership](../TRACKS.md) and Git status before each implementation slice. Shared integration files have one integrator at a time. Draft scripts remain outside `app/` until they parse.
 
 ## 2. Starting point and visible target
 

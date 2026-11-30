@@ -14,6 +14,14 @@ Give each subject one home. Start at the [documentation map](README.md) and upda
 | A result for a particular build, host or aircraft | A dated [research record](research/README.md). Link the source identity, test inputs, method, result, limits and reproducer. Research scripts and datasets belong under [root research](../research/README.md). |
 | Contents of a distributed package | Its [tagged release notes](releases/). Keep the published description tied to that package. |
 
+## Keep navigation focused
+
+The [master map](README.md) is the entry point. Use the [plans index](plans/README.md) for specifications in that directory, the [tool index](tools/README.md) for execution procedures, and the two research indexes for [reports](research/README.md) and [reproducible inputs](../research/README.md). Indexes route readers; they do not repeat a guide's implementation status or the roadmap's priorities.
+
+Keep a guide focused on one task or contract. Put operating steps before format details, and link each related subject to its authoritative section. Use a label that explains why the reader needs that destination. Link directly to an owner instead of through a master-index compatibility anchor. Preserve those old anchors for existing callers.
+
+Before adding an index, check whether a useful parent map already exists. When joining or splitting documents, preserve unique requirements, decisions and evidence, update active inbound links, and leave frozen records tied to their original source.
+
 ## Retire a plan
 
 1. Check each step against current source and evidence. Move unresolved work, including external acceptance, to the owning task or roadmap gate.
@@ -41,4 +49,4 @@ Put a new rule at the narrowest scope where it applies. Explain the triggering c
 - Update the existing topic when a decision changes. Keep a short supersession note only when it prevents a likely mistake; dated reports and Git history retain the full reasoning. Do not append another chronological table or archive.
 - Keep parameters, commands, feature inventories, benchmarks, pass counts and next actions in their authoritative homes. A local optimization or bug fix usually belongs in evidence or [LEARNINGS](LEARNINGS.md), not here.
 - Label approved-but-unimplemented designs and experimental admissions explicitly. Check current contracts and consumers before turning an old status into a present-tense claim.
-- Preserve valuable source/evidence records, verify links and heading targets, and update incoming links when consolidating an entry. New proposals and unresolved choices belong with their owner in the [track registry](README.md#tracks-plans-and-step-ids).
+- Preserve valuable source/evidence records, verify links and heading targets, and update incoming links when consolidating an entry. Find the owner in the [track registry](TRACKS.md), then keep the proposal or unresolved choice in its subject specification. The [roadmap](../ROADMAP.md) owns cross-project priority.

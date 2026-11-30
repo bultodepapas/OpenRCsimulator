@@ -4,7 +4,7 @@ The fixed ground-pilot view is the reference for learning RC control reversals a
 
 ## 1. Scope and ownership
 
-CAM-00…31 owns the [camera rig and view laws](../../app/render/camera/), the [pilot aim and zoom law](../../app/render/pilot_camera.gd), camera tests and [camera evidence](../research/camera-views/). Main and the vehicle activities own when a pose is drawn. CR owns wrecks and replay, AUD the listener, HUD the instruments, UI the controls and preferences, and field/scenery the stations and collision world. CAM-FPV and the aircraft/vehicle owners qualify the structural mounts. Scenery's [runway capture views](../../app/scenery/runway_scenario.gd) have their own framing. [Track registry](../README.md#tracks-plans-and-step-ids) · [FPV delivery](universal-fpv.md)
+CAM-00…31 owns the [camera rig and view laws](../../app/render/camera/), the [pilot aim and zoom law](../../app/render/pilot_camera.gd), camera tests and [camera evidence](../research/camera-views/). Main and the vehicle activities own when a pose is drawn. CR owns wrecks and replay, AUD the listener, HUD the instruments, UI the controls and preferences, and field/scenery the stations and collision world. CAM-FPV and the aircraft/vehicle owners qualify the structural mounts. Scenery's [runway capture views](../../app/scenery/runway_scenario.gd) have their own framing. [Track registry](../TRACKS.md) · [FPV delivery](universal-fpv.md)
 
 ## 2. Controls and saved choices
 

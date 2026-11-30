@@ -1,6 +1,6 @@
 # Savox servo catalog and replacement plan
 
-Updated: 2026-10-14. Status: product-representation permission confirmed; catalog selection and replacement are not implemented. Owner: physics/input track, using D6-SAV-00…08 under D6. Workshop integration belongs to AE; shared aircraft contracts and topology belong to AS, coordinated with EM. [Ownership map](../README.md#tracks-plans-and-step-ids).
+Updated: 2026-10-14. Status: product-representation permission confirmed; catalog selection and replacement are not implemented. Owner: physics/input track, using D6-SAV-00…08 under D6. Workshop integration belongs to AE; shared aircraft contracts and topology belong to AS, coordinated with EM. [Ownership map](../TRACKS.md).
 
 ## Outcome and support
 

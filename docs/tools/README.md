@@ -4,6 +4,8 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 
 ## Route by task
 
+### Test hosts and runners
+
 | Task | Entry point / contract |
 | --- | --- |
 | Connect to the configured Linux test host over SSH | [Linux SSH connection](linux-ssh.md): pinned identity, bounded connection checks and worker qualification boundary. |
@@ -14,14 +16,25 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 | Full app checks or a CI partition | `app/test.sh`; [suite and snapshot rules](shared.md#full-app-suite). |
 | Local quick/full/release preflight | [CI tools](../../tools/ci/README.md); Linux/WSL, no branch creation or publication. |
 | One Godot test, probe or parse check | [Checked runner](shared.md#one-godot-script); catches errors even when Godot exits zero. |
+
+### Flight checks and recording
+
+| Task | Entry point / contract |
+| --- | --- |
 | Direct flight, weather or headless trace | [Launch flags](shared.md#launch-flags) and [trace validation](physics.md#headless-trace-checks). |
 | Aircraft handling comparison | [Flight-test battery](physics.md#flight-test-battery); match baseline/candidate aircraft and case sets. |
 | Aircraft data or generated assets | [Source pipelines](physics.md#aircraft-data-and-generators); edit the owner, regenerate, then `--check`. |
 | Flight feel, exact replay or candidate replay | [Flight logs](../FLIGHT-LOGGING.md); preserve a baseline and the same input tape. |
 | RC blimp flight log replay or CSV | [Blimp logs](../FLIGHT-LOGGING.md#rc-blimp-logs): `res://tools/airship_flight_log_cli.gd`. |
-| See project statistics: players (telemetry), downloads, GitHub visits, clones, stars, receiver health | [Statistics dashboard](../../tools/telemetry/README.md): `dashboard.py fetch`; local operator-only HTML. |
 | Recover an interrupted manual T recording | [Telemetry chunk recovery](../../tools/trace/README.md); only verified published prefixes, always marked incomplete. |
 | Native flight backend development | [NK-3 C++ tools](../../research/native-kernel/README.md#c-development-tools-nk-3): sanitizers, symbols, exactness and timing. |
+| Helicopter or ground vehicle | [Helicopter guide](../HELICOPTER.md), [ground-vehicle tools](../../research/rc-monster-truck/README.md). |
+| Physical measurements | [Mass, inertia, thrust and video reducers](../TOOLS.md#aircraft-measurement-reducers). |
+
+### Rendering and performance
+
+| Task | Entry point / contract |
+| --- | --- |
 | Rendering, materials, lighting or scenery | [Area checkers](graphics.md#area-capture-checkers); full suite: `app/capture.sh`. |
 | Frame time or GPU cost | [Frame diagnosis](graphics.md#frame-diagnosis); use the target display/GPU and record actual pixels. |
 | Shadow cost per technique, renderer and view | [Shadow cost matrix](../../tools/shadows/README.md#shadow-cost-matrix): root GPU, delta against Off and offscreen-pass attribution. |
@@ -29,6 +42,11 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 | Automated startup, real-flight phases, pause and lifecycle benchmark | [GOD TEST](../../tools/godtest/README.md); `all --dry-run` lists the versioned battery; experimental pilot and hardware limits remain explicit. |
 | Repeatable Ugly Stik, jet and Corsair runway/menu FPS and stutter campaign on MacBook, Linux GPU and Windows | [Three-aircraft performance tour](../../tools/godtest/PERFORMANCE_TOUR.md); `performance-tour --dry-run`, continuous frame watch, CPU/GPU capability evidence and independently rebuilt reports. |
 | High profile or Windows NVIDIA package | [Graphics modes](../../tools/graphics/README.md); [NVIDIA build/launch](../../tools/graphics/native/README.md). |
+
+### Running-app diagnostics
+
+| Task | Entry point / contract |
+| --- | --- |
 | An agent driving the app: menus, options, flights | `debugctl.py look` / `choose` / `catalog` / `setup`, or the MCP server `tools/debug/mcp_server.py`; [agents and MCP](../../tools/debug/README.md#agents-and-mcp-pt1h-r11). |
 | Running-app UI, keys, sticks, state, logs or screenshots | `python3 tools/debug/debugctl.py launch`; [debug bridge](../../tools/debug/README.md#quick-start). Add `--headless` when rendering is unnecessary. |
 | Running-app regression pass | `python3 tools/debug/debugctl.py smoke`; [scenarios and limits](../../tools/debug/README.md#hunting-stutter-leaks-and-bugs-pt1h-r8). |
@@ -40,15 +58,24 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 | GDScript compiler warnings | `python3 tools/debug/gdscript_warnings.py --files 'area/*.gd'`; [warning baseline](../../tools/debug/README.md#hunting-stutter-leaks-and-bugs-pt1h-r8). |
 | Crash, exit leaks, process RAM or disk use | [Incident bundles](../../tools/godot/README.md#incident-bundles-and-perfetto-timelines-pt1h-r5), [resource tools](../../tools/godot/README.md#process-ram-io-and-storage-pt1h-r4). |
 | Bug investigation | [General playbook](debugging.md), [physics](debugging-physics.md), [graphics](debugging-graphics.md). |
-| CI failure or evidence summary | [CI](shared.md#ci); [checked-log summary/JUnit](shared.md#evidence-summary). |
+
+### Authoring and devices
+
+| Task | Entry point / contract |
+| --- | --- |
 | Aircraft Workshop | [Generation, tests, captures and analysis](../TOOLS.md#aircraft-workshop). |
 | Player skin template and texture-only export | [Skin toolkit](../../tools/skins/README.md); [player tutorial](../AIRCRAFT-SKINS.md). |
 | Radio/controller diagnostics | [Device report, calibration and latency](../TOOLS.md#radio-diagnostics). |
-| Helicopter or ground vehicle | [Helicopter guide](../HELICOPTER.md), [ground-vehicle tools](../../research/rc-monster-truck/README.md). |
-| Physical measurements | [Mass, inertia, thrust and video reducers](../TOOLS.md#aircraft-measurement-reducers). |
 | Audio | [Audio tool contracts and dependencies](../../tools/audio/README.md). |
 | Blender scene inspection or authoring | [Blender bridge and setup](../../tools/blender/README.md); apply `openrc-blender` first. |
 | Vehicle skins, liveries, decals or material finishes | [Stock vehicle paints](../../tools/skins/README.md#stock-vehicle-paints-hx-700-and-rc-cars) (`glb_inspect.py`, `paint_audit.py`, `paint_preview.gd`, `build_vehicle_paints.py`); apply `openrc-skins` first. |
+
+### Services, CI and releases
+
+| Task | Entry point / contract |
+| --- | --- |
+| See project statistics: players (telemetry), downloads, GitHub visits, clones, stars, receiver health | [Statistics dashboard](../../tools/telemetry/README.md): `dashboard.py fetch`; local operator-only HTML. |
+| CI failure or evidence summary | [CI](shared.md#ci); [checked-log summary/JUnit](shared.md#evidence-summary). |
 | Startup or public logos | [Startup source](../../app/assets/branding/README.md), [public identity](../../site/BRANDS.md#openrc-identity); use their generator `--check` first. |
 | Website languages and metadata | [Website workflow](../../site/README.md#search-metadata-and-static-languages-web-0811). |
 | GitHub visits and release download history | [Local analytics collector and daily task](../../tools/analytics/README.md); country attribution is limited to website requests. |

@@ -22,7 +22,7 @@ TT owns `assets/aircraft/turbo-lumber-evolution/`, its runtime asset, Turbo Lumb
 | Motor/ESC and physical powertrain evidence | [Electric guide](ELECTRIC-PROPULSION-PLAN.md); EL |
 | Energy, pack telemetry and endurance | [Battery guide](plans/battery-realism.md); BAT |
 | Launch, state, replay and ground behavior | Physics/GP; [flight logging workflow](FLIGHT-LOGGING.md) |
-| Product, audio, night/shadows, crash and exports | UI/AUD/FW/VQ/CR/export owners in the [registry](README.md#tracks-plans-and-step-ids) |
+| Product, audio, night/shadows, crash and exports | UI/AUD/FW/VQ/CR/export owners in the [registry](TRACKS.md) |
 
 Inspect shared work before editing these seams. Keep aircraft node names stable and retain baseline replay evidence for any intentional physics change.
 

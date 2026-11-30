@@ -2,9 +2,9 @@
 
 Scope: selectable lighting, its clock and saved visual context. Step prefix: **TOD**. The [roadmap](../ROADMAP.md) owns project priority.
 
-**Status:** fixed selectable lighting, paused editing and paired visual checkpoints exist on supported TOD routes. Home Evening flows through the separate Field World path at 20×; Field World time refuses paired technical save/restore even when frozen. Full tick-anchored progression, target-GPU cost and owner readability remain open. Field World Moon rendering, aircraft night lights and SUN glare are implemented; their separate qualification and TOD integration gates remain with those subjects.
+**Status:** fixed selectable lighting, paused editing and paired visual checkpoints exist on supported TOD routes. Home Evening flows through the [Field World time controls](FIELD-WORLD-PLAN.md#try-the-current-time-controls) at 20×; Field World time refuses paired technical save/restore even when frozen. Full tick-anchored progression, target-GPU cost and owner readability remain open. Field World Moon rendering, aircraft night lights and SUN glare are implemented; their separate qualification and TOD integration gates remain with those subjects.
 
-**Owns:** time-of-day research, config and timeline modules, and tests listed in the [track registry](README.md#step-id-namespaces). Field rendering and the Home menu remain shared through the FIELD-WORLD and UI owners.
+**Owns:** time-of-day research, config and timeline modules, and tests listed in the [track registry](TRACKS.md#graphics-world-and-sound). Field rendering and the Home menu remain shared through the FIELD-WORLD and UI owners.
 
 ## Current behavior
 

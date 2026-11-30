@@ -17,7 +17,7 @@ BAT owns `app/physics/battery/`, generated `app/data/batteries/`, `research/batt
 | Decisions and original rationale | [DECISIONS](../DECISIONS.md), including BAT-13's default-mode override |
 | Dated sources and delivery proof | [BAT-00](../research/battery/BAT-00/README.md), [BAT-05](../research/battery/BAT-05/README.md), [BAT-10](../research/battery/BAT-10/README.md), [BAT-15](../research/battery/BAT-15/README.md) |
 
-Contract/schema, aircraft generators, session/logging, HUD, UI, audio, Workshop, failures and crash/economy retain their [registered owners](../README.md#tracks-plans-and-step-ids). Other vehicles use the shared kernel and keep their own acceptance gates.
+Contract/schema, aircraft generators, session/logging, HUD, UI, audio, Workshop, failures and crash/economy retain their [registered owners](../TRACKS.md). Other vehicles use the shared kernel and keep their own acceptance gates.
 
 ## 2. Current delivery
 

@@ -146,7 +146,7 @@ Recommended order for the next sprint: **IAQ-00 → IAQ-01 → IAQ-02 → IAQ-03
 
 - **Fidelity expectations.** Players may expect "the Phoenix aircraft". The UI must say estimated or donor, never imply equivalence to Phoenix behaviour.
 - **Domain pressure.** Widening limits without numerical campaigns would hide bad flight; widen only through new packages with evidence.
-- **Shared-file contention.** Guards, bindings and `main.gd` effects seams are shared; coordinate through the [ownership registry](../README.md#tracks-plans-and-step-ids).
+- **Shared-file contention.** Guards, bindings and `main.gd` effects seams are shared; coordinate through the [ownership registry](../TRACKS.md).
 - **Native kernel staleness.** Physics-side work can silently disable the native backend; requalify after any physics change.
 - **Rights.** Stock content stays on the player's machine; only code and metadata are committed.
 

@@ -1,6 +1,6 @@
 # Documentation map
 
-Use this index to find instructions, implementation contracts and evidence. For current priorities, dependencies and the proof required to close each project gate, start with the [project roadmap](../ROADMAP.md).
+Start here and open the guide for your task. Follow its linked contract, source or evidence only when that context is needed. The [project roadmap](../ROADMAP.md) owns cross-project priorities and gates; the [track registry](TRACKS.md) identifies owners. The [task-specification index](plans/README.md) groups the contracts and design notes under `docs/plans/`. Dated research records qualify their recorded inputs.
 
 ## Start here
 
@@ -8,12 +8,13 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | --- | --- |
 | Download a build and fly | [Downloads](../README.md#download-and-fly) · [First launch, controls and troubleshooting](FIRST-LAUNCH.md) · [Release notes by tag](releases/) |
 | Build, run or export the simulator | [Developer setup and commands](TOOLS.md) · [Contribution workflow](../CONTRIBUTING.md) |
-| Find a test, recorder, profiler or debugging procedure | [Tool index](tools/README.md) · [Choose the scope of verification](tools/shared.md#verification-scope) |
+| Find a test, recorder, profiler or debugging procedure | [Tool index by task family](tools/README.md#route-by-task) · [Choose the scope of verification](tools/shared.md#verification-scope) |
 | Change Home, menus or flight loading | [Product shell](MENU-PLAN.md) · [Home-to-flight loading contract](plans/home-to-flight-loading.md) · [Loading responsiveness](plans/loading-screen-responsiveness.md) |
 | Trace a tick from controls to the displayed aircraft | [Engine architecture and data flow](STACK.md#boundaries-and-data-flow) |
 | Investigate handling with repeatable controls | [Record, replay and compare flights](FLIGHT-LOGGING.md) · [Fly a test card](../research/flight-test/README.md) |
 | Change an aircraft, landscape or flight feature | [Aircraft and flight features](#aircraft-and-flight-features) · [Graphics and landscapes](#graphics-and-landscapes) |
 | Find the owner of a file, subsystem or step ID | [Track ownership](TRACKS.md) |
+| Find a detailed task contract or supporting design note | [Specifications by subject](plans/README.md); airframe-specific guides also appear in the track registry |
 | Explore longer-term product ideas | [Product vision and conditional proposals](../MOONSHOT.md) |
 | Find out why a design was chosen or what a result proves | [Decisions](DECISIONS.md) · [Reusable lessons](LEARNINGS.md) · [Research and verification records](research/README.md) |
 
@@ -27,7 +28,7 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Aircraft laws, inputs, units and model identity | [Aircraft contract](AIRCRAFT_CONTRACT.md) · [Numerical change checks](tools/physics.md#numerical-change-checks) |
 | Servo hardware, loaded response and receiver power | [Catalog/installation prerequisites](plans/savox-servos.md) · [Current actuator boundary and proposed loaded model](plans/servo-dynamics.md) |
 | Wind, atmosphere and contact | [Wind and atmosphere reference](WIND-ATMOSPHERE-REFERENCE.md) · [Ground contact work and evidence](plans/advanced-ground-flight-physics.md) |
-| Engines, batteries and mass | [Shaft coupling](PROPULSION-CORE-PLAN.md) · [Electric propulsion](ELECTRIC-PROPULSION-PLAN.md) · [Glow engines](GLOW-ENGINES.md) · [Turbines](plans/turbine-realism.md) · [Fuel system](FUEL-SYSTEM.md) |
+| Propulsion, batteries and mass | [Shaft coupling](PROPULSION-CORE-PLAN.md) · [Electric installation](ELECTRIC-PROPULSION-PLAN.md) · [Battery pack behavior](plans/battery-realism.md) · [Glow engines](GLOW-ENGINES.md) · [Turbines](plans/turbine-realism.md) · [Fuel system](FUEL-SYSTEM.md) |
 | Physical measurements | [Field measurement reducers](TOOLS.md#aircraft-measurement-reducers) · [Turbine measurement and qualification](turbines/qualification.md) · [Validation dashboard](../research/validation/dashboard.md) |
 
 ## Performance and delivery
@@ -77,7 +78,7 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Configure or extend emergency practice | [Failure behavior, eligibility and remaining mechanisms](plans/failure-mode.md) · [Natural Random scenarios](plans/natural-random-flight.md) |
 | Fly companions or review statistics | [Companions](AI-FLIGHT-COMPANIONS.md) · [Flight statistics](FLIGHT-STATISTICS.md) |
 | Change aircraft or field sounds | [Flight audio](AUDIO-PLAN.md) · [Engine/mix qualification](plans/audio-realism.md) · [Field ambience](plans/field-ambience.md) · [Mechanism recording provenance](audio-asset-sources.md) |
-| Work on another vehicle family | [Helicopters](HELICOPTER.md) · [FPV racing](plans/drone-racing.md) · [Trucks](../research/rc-monster-truck/README.md) · [RC airship](plans/rc-airship.md) |
+| Work on another vehicle family | [Helicopters](HELICOPTER.md) · [FPV racing](plans/drone-racing.md) · [Truck integration and qualification](plans/rc-monster-truck.md) · [Truck garage and driving](../research/rc-monster-truck/README.md#drive-and-experiment) · [RC airship](plans/rc-airship.md) |
 
 ## Records and project services
 
@@ -95,7 +96,7 @@ For shared and directory-specific rules, read the [repository instructions](../A
 
 ## Tracks, plans and step IDs
 
-The [track registry](TRACKS.md) identifies each subsystem's source paths, interfaces and work IDs.
+The [track registry](TRACKS.md) identifies source paths, interfaces and work IDs. The [task-specification index](plans/README.md) groups the plans in its directory. Read the owning specification for its detailed work and the [roadmap](../ROADMAP.md) for cross-project priority.
 
 ## Step-ID namespaces
 

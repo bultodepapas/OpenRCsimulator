@@ -2,6 +2,15 @@
 
 `docs/research/` contains investigation reports and step evidence. This index points to the best starting document for each topic; detailed test records remain beside their step. Write new research in English. Older Spanish reports are translated when revised. See the [documentation map](../README.md) for document roles and the [initial research notebook](initial-notebook.md) for pre-Gate 1 background.
 
+| Evidence needed | Start with |
+| --- | --- |
+| A publication, dataset or model reference | [Sources, data and conversions](#sources-data-and-conversions) · [Aircraft source index](aircraft-reference-index.md) · [Earlier model snapshots](#earlier-source-and-model-snapshots) |
+| A physical law or handling result | [Flight model and simulation](#flight-model-and-simulation) · [Ground physics](#ground-physics) · [Flight-test battery](#flight-test-battery) · [Wind and atmosphere](#wind-and-atmosphere) |
+| A vehicle family | [Fixed-wing sources](aircraft-reference-index.md) · [Helicopter](#helicopter-and-shared-rotor-foundations) · [Quad](#drone-racing-shared-foundation-review) · [Truck](#rc-monster-truck) · [Airship](#rc-airship) |
+| A flight feature | [Workshop](#aircraft-workshop) · [Flight logging](#flight-logging) · [Controller support](#controller-support) · [Emergency practice](#random-failures-and-emergency-practice) |
+| A visual change or platform measurement | [Visual quality and landscape](#visual-quality-and-landscape) · [Intel UHD 630](#intel-uhd-630) · [Desktop delivery](#desktop-delivery) |
+| A project investigation or product-data result | [Whole-project audits](#whole-project-audit) · [Product telemetry](#product-telemetry) · [Roadmap studies](#roadmap-knowledge-base-all-phases) |
+
 ## Two folders, one rule
 
 | Location | Purpose | Example |
@@ -183,7 +192,7 @@ Start with [DT-00](desktop-delivery-investigations/DT-00/README.md), then see [D
 
 [DT-LNX-02c/03a](desktop-delivery-investigations/DT-LNX-02/manifest-abi.md) extends that foundation with actual input hashes, strict release-manifest/transfer checks, a static final-ZIP ELF inventory and current-tag verification. Source/SBOM/signed provenance and provisioned/native acceptance remain open.
 
-The [consolidated Apple technical background, 2026-11-02](../APPLE-SILICON-TECHNICAL-BACKGROUND.md) and [master implementation plan](../plans/apple-silicon-performance.md) are the two current Apple optimization homes. The [Apple/Godot audit, 2026-10-28](desktop-delivery-investigations/DT-MAC-00-R2/README.md), [twenty investigations, 2026-10-24](desktop-delivery-investigations/DT-MAC-00-R1/README.md) and [initial review](apple-silicon-performance-2026-10-24.md) retain dated source evidence. [DT-MAC-02](desktop-delivery-investigations/DT-MAC-02/README.md) records implemented Windows preparation and incomplete native qualification; no Mac performance result is inferred from those fixtures.
+The [November 2 technical background](../APPLE-SILICON-TECHNICAL-BACKGROUND.md) preserves the source audit and rejected alternatives. The [Apple Silicon qualification plan](../plans/apple-silicon-performance.md) owns current work and acceptance. The [Apple/Godot audit, 2026-10-28](desktop-delivery-investigations/DT-MAC-00-R2/README.md), [twenty investigations, 2026-10-24](desktop-delivery-investigations/DT-MAC-00-R1/README.md) and [initial review](apple-silicon-performance-2026-10-24.md) retain dated source evidence. [DT-MAC-02](desktop-delivery-investigations/DT-MAC-02/README.md) records implemented Windows preparation and incomplete native qualification; no Mac performance result is inferred from those fixtures.
 
 [MetalFX and frame-generation research, 2026-11-14](desktop-delivery-investigations/metalfx-frame-generation-2026-11-14.md) distinguishes Apple API/M1 eligibility from the pinned engine's Mobile/Forward+ integration, preserves the existing short Retina Spatial result, and separates generated cadence, control latency and shader/presentation stutter. This is desk research, with no new hardware result or default change.
 

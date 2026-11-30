@@ -28,11 +28,11 @@ Full ECU startup, EGT/core thermal history, pump/supply-battery dynamics, coolin
 | Turbine mechanisms, AV-05b/AV-10 and AV-18…30 status | [Turbine plan](plans/turbine-realism.md#13-incremental-implementation-sequence) |
 | Engine measurements, numerical fixtures and physical acceptance | [Turbine qualification](turbines/qualification.md) |
 | Shared fuel law, datum, fill/reset and remaining FUEL work | [Fuel standard](FUEL-SYSTEM.md), [remaining FUEL gates](plans/fuel-mass-balance.md) |
-| Physical/model authoring and extensions | [Aircraft contract](AIRCRAFT_CONTRACT.md), [Blender handoff](BLENDER-AIRCRAFT-HANDOFF.md) |
+| Physical/model authoring and extensions | [Aircraft contract](AIRCRAFT_CONTRACT.md), [Blender delivery requirements](BLENDER-AIRCRAFT-DELIVERY.md) |
 | Player controls and replay comparisons | [First launch](FIRST-LAUNCH.md), [flight logging](FLIGHT-LOGGING.md) |
 | Dated source/verification records | [Vantage Jet research index](research/README.md#ventage-jet), [AV-14…17 investigation](research/avanti-realism/README.md) |
 
-AV owns the aircraft sources, generated data pipeline, model tools/tests and research. Physics, AS, input/UI, fuel, audio, HUD, crash and export retain their [registered shared boundaries](README.md#tracks-plans-and-step-ids). Preserve unrelated work and exact source identities.
+AV owns the aircraft sources, generated data pipeline, model tools/tests and research. Physics, AS, input/UI, fuel, audio, HUD, crash and export retain their [registered shared boundaries](TRACKS.md). Preserve unrelated work and exact source identities.
 
 ## 3. Steps
 

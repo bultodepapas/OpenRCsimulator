@@ -1,6 +1,6 @@
 # Research tools and inputs
 
-This directory holds reproducible experiments, measurement reducers, source data and aircraft generators. Reports and accepted evidence live in the [research index](../docs/research/README.md). The [ownership registry](../docs/README.md#tracks-plans-and-step-ids) assigns tracks and step IDs; [TOOLS](../docs/TOOLS.md) owns setup and commands.
+This directory holds reproducible experiments, measurement reducers, source data and aircraft generators. Reports and accepted evidence live in the [research index](../docs/research/README.md). The [ownership registry](../docs/TRACKS.md) assigns tracks and step IDs; [TOOLS](../docs/TOOLS.md) owns setup and commands.
 
 ## Find the right collection
 
@@ -32,6 +32,9 @@ Folder names can differ between tools and reports. Use this map rather than rena
 | [native-slipstream](native-slipstream/) | Isolated native slipstream comparison | [Gate P evidence and limits](../docs/research/simulation-state/Gate-P/README.md) |
 | [native-math-spike](native-math-spike/README.md) | NK-1: native vs GDScript elementary-math identity and call cost (Linux) | [Native kernel scoping](../docs/research/native-kernel-scoping-2026-10-27.md) |
 | [physics-audit-2026-10-14](physics-audit-2026-10-14/) | Audit probes and bounded remediation experiments | [Dated physics audit](../docs/research/physics-audit-2026-10-14/README.md) |
+| [engine-upgrade](engine-upgrade/) | Engine trials, exposure checks and MetalFX probes | [Engine qualification](../docs/plans/godot-4.8-upgrade.md), [GDU evidence](../docs/research/engine-upgrade/) |
+| [native-kernel](native-kernel/README.md) | Native builds, backend admission, parity and packaging | [Backend policy](../docs/STACK.md#native-backend-policy), [qualification work](../docs/plans/native-kernel-roadmap.md) |
+| [physics-audit-2026-10-23](physics-audit-2026-10-23/) | Audit probes, reference pulses and baseline patch | [October 23 physics audit](../docs/research/physics-audit-2026-10-23/README.md) |
 
 ### Aircraft and other vehicles
 
@@ -45,12 +48,15 @@ Folder names can differ between tools and reports. Use this map rather than rena
 | [helicopter](helicopter/) | [HELI evidence](../docs/research/helicopter/), [experimental session guide](../docs/HELICOPTER.md) |
 | [drone-racing](drone-racing/) | [DR evidence](../docs/research/drone-racing/), [remaining plan](../docs/plans/drone-racing.md) |
 | [rc-monster-truck](rc-monster-truck/README.md) | [RCV evidence](../docs/research/rc-monster-truck/README.md), [remaining plan](../docs/plans/rc-monster-truck.md) |
+| [f4u-corsair](f4u-corsair/) | [Corsair evidence](../docs/research/f4u-corsair/), [current aircraft guide](../docs/F4U-PLAN.md) |
+| [skywalker-x8](skywalker-x8/) | [Historical X8 sources and derivation](../docs/research/README.md#x8-flying-wing), [current MoonRunner guide](../docs/X8-PLAN.md) |
+| [rc-airship](rc-airship/) | [Blimp design inputs and data generator](rc-airship/build_data.py), [airship integration](../docs/plans/rc-airship.md) |
 
 ### Input, product and incident analysis
 
 | Tools and inputs | Evidence / authoritative home |
 | --- | --- |
-| [telemetry](telemetry/README.md) | Proposed schemas, synthetic fixtures, generated consent tests and offline delivery/publication models; [adaptive TELEM evidence](../docs/research/telemetry/TELEM-00-R1/README.md), [implementation plan](../docs/plans/telemetry.md) |
+| [telemetry](telemetry/README.md) | Schema generators, synthetic fixtures, generated consent tests and offline delivery/publication models; [adaptive TELEM evidence](../docs/research/telemetry/TELEM-00-R1/README.md), [implementation plan](../docs/plans/telemetry.md) |
 | [input](input/) | [Radio/input evidence](../docs/research/radio-input/) |
 | [testqueue/resilience](testqueue/resilience/README.md) | [MCP queue resilience audit and recorded probes, 2026-11-15](../docs/research/testqueue/2026-11-15-resilience/README.md); assertions reproduce baseline limitations, not desired production behavior |
 | [radio-latency](radio-latency/README.md) | [F6b latency reduction](../docs/research/radio-input/F6b/README.md) |
@@ -59,6 +65,11 @@ Folder names can differ between tools and reports. Use this map rather than rena
 | [natural-random](natural-random/) | [NR evidence](../docs/research/natural-random/README.md) |
 | [crash-damage](crash-damage/) | [Crash/damage evidence](../docs/research/crash-damage-investigations/README.md) |
 | [crash-economics](crash-economics/) | [Replacement-cost evidence](../docs/research/crash-damage-investigations/README.md), [aircraft cost contract](../docs/AIRCRAFT_CONTRACT.md) |
+| [ai-companions](ai-companions/) | [Companion lifecycle, flight and performance evidence](../docs/research/ai-companions/README.md) |
+| [aircraft-creator](aircraft-creator/) | [Handling and numerical campaigns](aircraft-creator/ac12/README.md), [Phoenix package and definition probes](aircraft-creator/phoenix/README.md) |
+| [failure-mode](failure-mode/) | [Wing-loss and knife-edge feasibility](../docs/research/failure-mode/EM-31/README.md), [emergency practice](../docs/plans/failure-mode.md) |
+| [github-updates](github-updates/README.md) | [Offline update-protocol comparison](../docs/research/desktop-delivery-investigations/DT-UPD-00/design.md), [updater plan](../docs/plans/github-updates.md) |
+| [reddit-launch-feedback](reddit-launch-feedback/README.md) | [Dated feedback, annotations and analysis](../docs/research/reddit-launch-feedback-2026-10-26/README.md) |
 
 ### Presentation, environment and literature
 

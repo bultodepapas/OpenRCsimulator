@@ -4,7 +4,7 @@ Scope: shared world composition and player-facing field controls. Step prefix: *
 
 **Status:** FW-01/02 deliver the shared world composer and byte-stable parity. The conditions resolver, Home time choice, dusk flow, night sky, sky profiles and FW-66–74 field-lighting runtime are present. FW-75 owner acceptance, target-hardware cost and flight readability remain open.
 
-**Owns:** app/render/world, sky data, field-light data, world tools and world tests listed in the [track registry](README.md#step-id-namespaces). It coordinates shared shader, field, scenery, UI and aircraft-light hooks with their owners.
+**Owns:** app/render/world, sky data, field-light data, world tools and world tests listed in the [track registry](TRACKS.md#graphics-world-and-sound). It coordinates shared shader, field, scenery, UI and aircraft-light hooks with their owners.
 
 ## Try the current time controls
 
@@ -50,7 +50,7 @@ Technical launches ignore Home preferences, for example:
 "$(app/get-godot.sh)" --path app -- --quick-flight --sky=electrical_storm --time_of_day=night --storm-flashes=reduced --thunder-volume=0.5
 ```
 
-`--cloud-seed` accepts 0–2147483647; `--cloud-motion` accepts `legacy`, `still`, `follow_wind`, or `aloft`; flash values are `full`, `reduced`, `off`; thunder volume is 0–1. Invalid explicit sky options refuse startup. Missing sky data in old preferences/checkpoints resolves to classic. Eligible fixed-time technical checkpoints freeze profile, transport and edit history; incompatible catalog retunes are rejected. Every Field World time selection, even a frozen Night preset, refuses paired checkpoint save/restore. Retained scene state is a separate in-memory mechanism. [Checkpoint boundaries](plans/sky-clouds-weather.md#cloud-transport-and-restore).
+`--cloud-seed` accepts 0–2147483647; `--cloud-motion` accepts `legacy`, `still`, `follow_wind`, or `aloft`; flash values are `full`, `reduced`, `off`; thunder volume is 0–1. Invalid explicit sky options refuse startup. Missing sky data in old preferences/checkpoints resolves to classic. Eligible fixed-time technical checkpoints freeze profile, transport and edit history; incompatible catalog retunes are rejected. Every Field World time selection, even a frozen Night preset, refuses paired checkpoint save/restore. Retained scene state is a separate in-memory mechanism. [Sky checkpoint boundaries](plans/sky-clouds-weather.md#cloud-transport-and-restore) · [Time-of-day progression and checkpoint work](TIME-OF-DAY-PLAN.md#open-steps-and-acceptance).
 
 Ordinary airplane flights remember accepted sky choices. Natural Random launches classic but allows a session-only paused sky edit. Helicopter resets cloud appearance to classic and has no sky editor or storm consumer; its shared world can still inherit a Field World Moon. Tropical bands, tornadoes, storm-specific physical airflow, precipitation forces and volumetric traversal remain proposed. [Lens rain](plans/lens-screen-effects.md) and local rain audio already exist as presentation. The separate opt-in physical wind v5 already provides bounded spatial airflow; see the [wind reference](WIND-ATMOSPHERE-REFERENCE.md). [Implementation evidence](research/field-world/FW-78/README.md), [native gallery](research/field-world/FW-79/README.md), [distant bank and rain captures](research/field-world/FW-83/README.md), [electrical effects and licenses](research/field-world/FW-84/README.md).
 
