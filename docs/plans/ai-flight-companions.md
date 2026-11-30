@@ -1,8 +1,8 @@
 # AI flight companions implementation plan
 
-**Status: experimental airborne slice implemented; release gates and later phases remain open.**
+**Status: experimental airborne slice implemented; current source pins match the [renewed behavior qualification](../AI-FLIGHT-COMPANIONS.md#current-admission).** The bounded headless renewal does not close rendered, audio, long-session or package acceptance. Session admission, release gates and later phases remain open.
 Original inspection: 2026-10-20, baseline `e1e8cd66`. Track **AFC-00…32** is registered
-in [docs/README.md](../README.md#tracks-plans-and-step-ids).
+in the [track registry](../TRACKS.md).
 The [current guide](../AI-FLIGHT-COMPANIONS.md) describes implemented controls and
 limits; [dated evidence](../research/ai-companions/AFC-00-06/README.md) records tests
 and costs. Numeric targets below remain acceptance gates, not performance claims.

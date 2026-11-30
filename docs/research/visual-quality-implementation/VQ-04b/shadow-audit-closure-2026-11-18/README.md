@@ -2,7 +2,7 @@
 
 2026-11-18 · VQ-04b, [shadow audit](https://github.com/bultodepapas/OpenRCsimulator/blob/audit/shadows-2026-11-17/docs/research/shadow-audit-2026-11-17/findings.md) SA-02 … SA-26 · Windows 11, NVIDIA GeForce RTX 3090, official Godot 4.8-beta2 (`cafc17a19`), High = Forward+/Vulkan, Standard = Compatibility/OpenGL.
 
-The [shadow plan](../../../../plans/shadows.md) owns what changed and why; this page keeps the measurements. Images were inspected during the work and are not retained in the repository. Everything below is static-fixture or single-pose evidence on one machine; it does not qualify moving flights, other GPUs, Mobile or macOS.
+The [shadow guide](../../../../plans/shadows.md) owns current behavior, decisions and remaining qualification; this page keeps the measurements. Images were inspected during the work and are not retained in the repository. The Windows fixtures below are supplemented by a separate [M1 Mobile/Metal and Forward+/Metal screen](#apple-m1-angel-19201080). These static-scene and rotating-aircraft fixtures do not qualify active flight, native Retina output or other devices.
 
 ## Shadow cost matrix (SA-25, SA-26)
 
@@ -112,6 +112,6 @@ Compatibility's mask cost is a fixed per-viewport overhead: 94% fewer triangles,
 
 ## Limits
 
-- One GPU (RTX 3090), Windows, 1080p first; Mobile/Metal, integrated GPUs and Macs are unmeasured.
+- The Windows RTX 3090 series covers 1080p, 1440p and 4K; the separate M1 series covers 1080p Mobile/Metal and Forward+/Metal. Integrated Windows GPUs and native Retina output are unmeasured.
 - Static fixtures and single poses: no moving-flight frame-time tails, no camera motion beyond the spinning aircraft, no cloud-bake or reflection cold costs.
 - The managed launcher on this host refuses the junctioned import cache, so running-app captures used the app's own `--capture` mode.

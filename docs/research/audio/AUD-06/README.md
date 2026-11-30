@@ -94,6 +94,10 @@ Listen: [flyby before](before-avanti-flyby.wav), [flyby after](after-avanti-flyb
 
 Checks: `test_soundscape.gd` 106/106 with new turbine contracts (true ×3.5 whine pitch, V_j-driven roar, 12 dB aft/ahead roar ratio, 6 dB ahead/aft whine ratio, silent when stopped); `generate.py --check` passes; parity 5/5 including the Avanti (identical checkpoint hashes with audio on and off). `check_pack.gd` now expects 30 sources; the export pack was not rebuilt on this VM.
 
+## Physical reference scope
+
+The generated directivity shape uses general jet evidence: [Morris, Richarz and Ribner (1973)](https://pure.psu.edu/en/publications/reduction-of-peak-jet-noise-using-jet-refraction/) reports a subsonic-jet peak 15–45° from the downstream axis and an on-axis minimum. [Papamoschou, AIAA 2017-0001](https://supersonic.eng.uci.edu/download/AIAA-2017-0001.pdf) develops a low-order **RANS-based** acoustic analogy for multistream-jet noise changes; the old plan's “LES” label was incorrect. Neither measures the installed P100-RX. They motivate an authored shape, not the aircraft's absolute level or full operating envelope.
+
 ## Limits
 
 These are mixer samples from Movie Maker's software mix on llvmpipe, not speaker listening, device output or calibrated acoustics. K level is ungated and relative. The click detector is relative to the local level; loud broadband beds (the turbine hiss) can mask a click. One seed and one VM. The turbine laws follow published trends (Lighthill V⁸, Strouhal peak, 15–45° directivity peak), but the levels are authored to D4, not measured from a P100-RX. `generate_wildlife.py --check` reports only the recorded Python version (3.11.9 in its manifest, 3.12.3 here); its WAV bytes match. The owner's listening review (AUD-13) is still pending.

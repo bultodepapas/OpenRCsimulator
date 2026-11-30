@@ -59,7 +59,7 @@ Cleanup must preserve source deliveries, `references/`, tool environments and re
 | Club scenery | `app/run-landscape.sh` | Forces Club scenery on; `--scenery=off` opts out on direct launches. [Landscape checks](tools/graphics.md#landscape-checks). |
 | Running app | `python3 tools/debug/debugctl.py launch` | [Debug bridge](../tools/debug/README.md): UI, controls, telemetry, logs, captures and bug hunting; `smoke` is the regression pass. |
 | Companion solver pin | `python3 tools/companions/rebind.py` | Read-only comparison; `--accept` changes the pin only after identical tapes. [Rebind contract](../tools/companions/README.md). |
-| Repository size | `python3 tools/repo/check_large_files.py` | [Evidence-size policy](README.md#conventions-for-documents). |
+| Repository size | `python3 tools/repo/check_large_files.py` | [Evidence-size policy](DOCUMENTATION.md#evidence-and-link-checks). |
 | Crash-cost data | `python3 research/crash-economics/build_runtime.py --check` | Verification only; omit `--check` to regenerate intentionally. |
 | Process RAM and disk | Checked runner `--resources`; `python tools/godot/storage_audit.py . --out <new.json>` | [Options and limits](../tools/godot/README.md#process-ram-io-and-storage-pt1h-r4). |
 | Packages | `app/export.sh [--output-dir NEW_DIRECTORY]` | Creates one new `dist/export-XXXXXXXX/` directory by default; preserves previous/failed outputs. Three OS archives, ABI report, release manifest and checksums; [metadata verification](../tools/release/README.md) and [release preparation](#release-sequence). |

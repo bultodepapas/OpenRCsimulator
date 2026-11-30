@@ -1,14 +1,14 @@
 # Telemetry verification and release gates
 
-Status: offline contract checks ([TELEM-00 evidence](../../research/telemetry/TELEM-00/verification.md)) and the client/receiver implementation tests ([TELEM-02 evidence](../../research/telemetry/TELEM-02/README.md)) have run; native, network, hardware and operations checks below remain pending.
+Use this matrix for package, network, hardware and operations qualification. The [current evidence register](../telemetry.md#implemented-work-and-evidence-limits) distinguishes the implemented checks from open acceptance. The [offline](../../research/telemetry/TELEM-00/verification.md) and [client/receiver receipts](../../research/telemetry/TELEM-02/README.md) identify the original runs.
 The [follow-up evidence](../../research/telemetry/TELEM-00-R1/verification.md) records added generative/publication checks and their independent review.
-Production UI, packets, exported Godot behavior, database, provider retention, GitHub publishing and hardware performance remain unqualified.
+Record the exact package, operator configuration and environment for each result; the [activation and release checklist](../telemetry.md#activation-and-release-checklist) owns remaining acceptance.
 
 ## Test layers
 
 | Layer | Cases | Required proof |
 | --- | --- | --- |
-| Contract | Closed nested objects, bounds, enum values, exact string endings, UTF-8, duplicate keys, depth, NaN/Infinity, schema/notice versions | Python reference passes; port same fixtures to GDScript/client and actual ingress |
+| Contract | Closed nested objects, bounds, enum values, exact string endings, UTF-8, duplicate keys, depth, NaN/Infinity, schema/notice versions | Run the shared fixtures against the Python reference, GDScript/client and actual ingress; retain evidence for each layer |
 | Consent | Pending/declined/unknown; current grant; no re-prompt after saved denial; changed notice; save failure; corrupt/future files; unreviewed locale with a saved grant | No telemetry-specific probe, queue, request, DNS or SDK auto-init before admission; an unreviewed locale cannot silently reactivate the grant |
 | Lifecycle | Disable while collecting/in flight/retrying; re-enable; old callback; old attempt within same generation; restart; day/four-hour rotation with queued or in-flight bytes | No resurrection; fresh active epoch, old sealed bytes expire at their original ten-minute deadline; atomically saved denial or honest persistence error |
 | Measurement | Known frame tape; 10+50 ms; histogram bounds; 29,999,999/30,000,000 microsecond normal completion; early/context/size closure; 60,000,000 hard bound; observed zero versus unavailable; foreground >5-second stall and known resume; warmup/pause/context | Correct units, completion, weighting and coverage. Zero observed draws may qualify; missing/reset draw coverage cannot. Real >5-second freezes are censored, not called resume or complete freeze coverage |
@@ -43,19 +43,21 @@ The follow-up adds Hypothesis 6.170.15 with bounded deterministic generated exam
 
 The [validation laboratory](validation-lab.md) specifies later Toxiproxy/mitmproxy/Schemathesis, error-canary, visibility, PresentMon/MangoHud/Perfetto and paired-hardware experiments. Those tools are research selections; their compatibility and experiment results remain pending. The [publication protocol](publication-protocol.md) owns the detailed provider-recovery and whole-history review cases.
 
-## Focused Godot integration tests to add
+<a id="focused-godot-integration-tests-to-add"></a>
+
+## Godot integration coverage
 
 Use the repository's [checked runner](../../tools/shared.md#one-godot-script) and shared-host admission when applicable. Read app/tests/AGENTS.md before adding runtime tests. Do not run the full physics/graphics suites for a docs-only prototype.
 
-Proposed cases:
+Use the [implemented fixtures](../telemetry.md#implementation-telem-0211) and the [original results](../../research/telemetry/TELEM-02/README.md) to find which of these cases need additional coverage.
 
-- test_telemetry_policy.gd: exported/dev/debug/direct/headless classification, local forced-off, current notice.
-- test_telemetry_consent_store.gd: atomic write, disk full, protected/newer file, damaged primary, stale grant backup, deny persistence error.
-- test_telemetry_projection.gd: all published catalog IDs, custom data/paths, classifier unavailable, no historical store access.
-- test_telemetry_frames.gd: monotonic intervals, histogram edges, completion just below/at 30 seconds, context/size boundaries and the 60-second bound; known zero vs unavailable draws; genuine >5-second freeze vs known resume; no physics/input mutation and bounded allocations.
-- test_telemetry_queue.gd: byte/count/age caps, unknown consent purge, generation and per-attempt token fences, midnight/four-hour active-token rotation with old sealed bytes expiring at their original TTL, and fixed budget carry-over on disable/re-enable.
-- test_telemetry_sender.gd: injected local transport outcomes and silent-peer cancellation without worker join.
-- test_telemetry_ui.gd: equal actions, generic Continue/Escape/back/held input cannot grant, preview without pre-grant telemetry probes, saved state and offline/suspended copy; all offered locales either have a reviewed notice/layout or remain off.
+- **Release and route admission.** Exported/dev/debug/direct/headless classification, local forced-off, current notice.
+- **Consent storage.** Atomic write, disk full, protected/newer file, damaged primary, stale grant backup, deny persistence error.
+- **Projection.** All published catalog IDs, custom data/paths, classifier unavailable, no historical store access.
+- **Frame timing.** Monotonic intervals, histogram edges, completion just below/at 30 seconds, context/size boundaries and the 60-second bound; known zero vs unavailable draws; genuine >5-second freeze vs known resume; no physics/input mutation and bounded allocations.
+- **Queue limits and identity.** Byte/count/age caps, unknown consent purge, generation and per-attempt token fences, midnight/four-hour active-token rotation with old sealed bytes expiring at their original TTL, and fixed budget carry-over on disable/re-enable.
+- **Sender.** Injected local transport outcomes and silent-peer cancellation without worker join.
+- **Player interface.** Equal actions, generic Continue/Escape/back/held input cannot grant, preview without pre-grant telemetry probes, saved state and offline/suspended copy; all offered locales either have a reviewed notice/layout or remain off.
 
 Use local synthetic fixtures. Test collector ports and processes need explicit ownership and cleanup. No production endpoint or real telemetry is needed for these checks.
 

@@ -1,5 +1,7 @@
 # L6a tree authoring pipeline
 
+Use fresh output directories under the [scratch policy](../../docs/TOOLS.md#scratch-and-caches). The PowerShell examples use `F:` for disposable data on the owner’s Windows workstation; installed tools can remain on `C:`. Linux examples use local `/tmp`.
+
 The [L8a-R3 evidence](../../docs/research/visual-quality-implementation/L8a-R3/README.md) records the current field-tree recipe and its atlas/collision proof. This guide owns the bake procedure; source choices retain the three-slot card runtime contract.
 
 Use `--recipe field` for the runtime source set. It keeps the catalog slot IDs stable and records a distinct `source_asset_id` for each asset:
@@ -10,7 +12,7 @@ Use `--recipe field` for the runtime source set. It keeps the catalog slot IDs s
 | `CommonTree_3` | `landscapelab:fagus` | LandscapeLab Fagus (beech) |
 | `Pine_1` | `landscapelab:pine` | LandscapeLab joined pine |
 
-The adapter normalizes each scene to 1 m height and grounds its bottom-center pivot. The wrapper preserves supplied geometry, node transforms and material identities. The field runtime uses three crossed atlas quads per card tree (six triangles, one lit alpha-scissor surface); High/Extreme use the same downloaded source models for selected detailed field trees. Selection remains fixed relative to the pilot, with no camera-driven mesh/card transition. Close scenery uses the separate [vegetation library](../landscape/vegetation/README.md). L6b/L7 own distribution and L6c owns flight readability.
+The adapter normalizes each scene to 1 m height and grounds its bottom-center pivot. The wrapper preserves supplied geometry, node transforms and material identities. The field runtime uses three crossed atlas quads per card tree (six triangles, one lit alpha-scissor surface); with Tree detail Full, High/Extreme use the same downloaded source models for selected detailed field trees. Ordinary field selection stays fixed relative to the pilot. The multirotor's Club field explicitly enables camera-local mesh/card promotion and source-profiled contacts; the [tree guide](../../docs/plans/tree-forest-quality.md) owns that separate route. Close scenery uses the [vegetation library](../landscape/vegetation/README.md). L6b/L7 own distribution and L6c owns flight readability.
 
 `--recipe realistic` reproduces the previous oak/maple/pine source set ([vegetation-renewal evidence](../../docs/research/visual-quality-implementation/L6c/vegetation-renewal/README.md)); its maple slot does not match the current beech atlas. The protected scenery maples and their textures are independent of this field recipe.
 
@@ -73,13 +75,15 @@ Seed `620101`. Species and height stay the renderer's position hash; the generat
 Verify the canonical field and, when comparing the historical control, generate it in a copy of the production field:
 
 ```powershell
-New-Item -ItemType Directory -Force tmp/tree-quality-implementation | Out-Null
+New-Item -ItemType Directory F:/OpenRC/tree-quality-implementation-new | Out-Null
 python3 tools/trees/place.py --check
-python3 tools/trees/place.py --recipe habitat-v1 --check
-Copy-Item app/data/fields/default.json tmp/tree-quality-implementation/historical-field.json
-python3 tools/trees/place.py --recipe existing --field tmp/tree-quality-implementation/historical-field.json
-python3 tools/trees/place.py --recipe existing --field tmp/tree-quality-implementation/historical-field.json --check
+Copy-Item app/data/fields/default.json F:/OpenRC/tree-quality-implementation-new/historical-field.json
+python3 tools/trees/place.py --recipe existing --field F:/OpenRC/tree-quality-implementation-new/historical-field.json
+python3 tools/trees/place.py --recipe existing --field F:/OpenRC/tree-quality-implementation-new/historical-field.json --check
 ```
+
+For the intermediate control, substitute `habitat-v1` for `existing` in both commands on another field copy. Checking a historical recipe directly against the current `groves-v2` field correctly fails.
+
 
 The CPU and shader keep the original +2400 identity hash coordinates for every L6b position. They use +8192 only when a south/west coordinate falls below that original unsigned range. Packed transforms use four exact bytes with +8192, which covers the full L7 radius through Compatibility's float16 instance-data path. Near instances form a prefix in each sector; `near_instance_count` and `far_instance_count` metadata let captures show only the near ring through `MultiMesh.visible_instance_count`.
 
@@ -109,9 +113,9 @@ Use a fresh output directory. The baseline is optional for later regression runs
 Use `--ids=common_tree_1,common_tree_2,common_tree_3,common_tree_4,pine_1,pine_2,pine_3` to cover all seven mature forms. Native script example (substitute a matching Godot executable and an imported frozen project):
 
 ```powershell
-& $GodotWindows --path C:/captures/tree-candidate/app --audio-driver Dummy --script "$PWD/tools/trees/quality_capture.gd" -- --mode=gallery --wind=on --ids=common_tree_1,common_tree_2,common_tree_3,common_tree_4,pine_1,pine_2,pine_3 --out=C:/captures/tree-gallery-wind
-python tools/trees/check_quality_capture.py --source C:/captures/tree-gallery-static --wind C:/captures/tree-gallery-wind
-python tools/trees/profile_compare.py --godot C:/Tools/Godot_v4.8-beta2_win64.exe --baseline C:/captures/tree-baseline/app --candidate C:/captures/tree-candidate/app --out C:/captures/tree-paired --pairs 5 --warmup 10 --seconds 60 --view car_park
+& $GodotWindows --path F:/OpenRC/captures/tree-candidate/app --audio-driver Dummy --script "$PWD/tools/trees/quality_capture.gd" -- --mode=gallery --wind=on --ids=common_tree_1,common_tree_2,common_tree_3,common_tree_4,pine_1,pine_2,pine_3 --out=F:/OpenRC/captures/tree-gallery-wind
+python tools/trees/check_quality_capture.py --source F:/OpenRC/captures/tree-gallery-static --wind F:/OpenRC/captures/tree-gallery-wind
+python tools/trees/profile_compare.py --godot C:/Tools/Godot_v4.8-beta2_win64.exe --baseline F:/OpenRC/captures/tree-baseline/app --candidate F:/OpenRC/captures/tree-candidate/app --out F:/OpenRC/captures/tree-paired --pairs 5 --warmup 10 --seconds 60 --view car_park
 ```
 
 Produce the source gallery with the same command and IDs, `--wind=off` and a different output. Wind states animate only the first ID, so repeat with each qualified tree first (`landscapelab_quercus`, `landscapelab_pine`, `landscapelab_fagus`, `landscapelab_quercus2`). Exact calm parity is a native-GPU check: under Xvfb/llvmpipe even the accepted L15b-R1 shader differs by tens of pixels ([L15b-R2](../../docs/research/visual-quality-implementation/L15b-R2/README.md#native-captures-llvmpipe)). The checker verifies source/calm pixel equality, an unchanged wind-off clock control, movement/reversal, repeated time and the 1024-second wrap. The profile runner alternates AB/BA order, launches one native process at a time, rejects engine errors or changed identities, retains every sample/log and reports paired p95 differences. Keep GPU work and other benchmarks out of the measurement interval. CPU static-memory counters are not GPU residency; imported and OS file caches are not reset.
@@ -122,7 +126,7 @@ Produce the source gallery with the same command and IDs, `--wind=off` and a dif
 
 ```powershell
 npm ci --prefix tools/trees --ignore-scripts
-node tools/trees/validate_sources.mjs --out tmp/tree-source-validation.json
+node tools/trees/validate_sources.mjs --out F:/OpenRC/tree-source-validation-new.json
 ```
 
 The validator defaults to all seven runtime trees and the retained Poly Haven comparison; optional explicit glTF paths replace that selection. It resolves local external buffers/images, records hashes, preserves warnings, refuses missing resources and exits nonzero on validator errors. See the vegetation pipeline for the reviewed precision-only color repair.

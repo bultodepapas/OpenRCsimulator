@@ -27,7 +27,7 @@ for Compatibility). Any host advertising `graphics` qualifies; today only `primi
 does.
 
 ```text
-sim_test_run: {"jobs":[{"script":"res://tests/test_x.gd","platform":"linux","rendering_driver":"vulkan","require":["0 failed"],"timeout":600}]}
+sim_test_run: {"jobs":[{"script":"res://tests/test_flag_render.gd","platform":"linux","rendering_driver":"vulkan","require":["0 failed"],"timeout":600}]}
 ```
 
 - `sim_fleet` shows the host as `primis` with `"gpu": "intel-uhd630"`. Every host

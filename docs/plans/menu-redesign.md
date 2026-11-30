@@ -1,6 +1,6 @@
 # OpenRC Simulator — cinematic menu and experience redesign
 
-**Revision 18 · 2026-10-24 · Owner: product shell · UI-20…29; audit repairs UI-31…38 in [§11](#11-ui-30-audit-repairs).**
+Product shell owns UI-20…29 and the [UI-30…40 audit repairs](#11-ui-30-audit-repairs).
 
 **Status: core redesign implemented; extended acceptance remains open.** The grounded Home composition, bounded navigation, 1920×1080 reference scaling, lime/graphite theme, compact Pause, Settings and Conditions refinements are now in source. [UI-22–26-R2 evidence](../research/menu-investigations/UI-25-R2/README.md) records the native EN/ES 720p–4K matrix and behavior checks for the earlier palette. This revision retains the wider design targets below; thumbnails, optional effects, release packages and human visual acceptance are not implicitly complete.
 
@@ -10,7 +10,7 @@ Build an aircraft-led RC club experience: a believable field, a well-lit model, 
 
 The first screen must immediately communicate **which aircraft is selected, where the session takes place and how to start**. It must work at native 1080p and fullscreen 4K without a page scrollbar at normal text size. Aircraft, runway and club must share a convincing space; the menu must not consume a third of the image simply because the screen is large.
 
-UI owns `app/app_root.*`, `app/ui/`, shell preferences/localization, UI tests and proposed UI assets. Coordinate field/scenery/material work with [SC](../SCENERY-PLAN.md), [L/LU](../LANDSCAPE-PLAN.md), [FW](../FIELD-WORLD-PLAN.md), [TOD](../TIME-OF-DAY-PLAN.md) and [VQ](global-performance-visual-quality.md); controllers with [D6-GP](controller-support.md), Workshop with AE, failures with EM, garage with RCV, overlays with HUD and display/export with DT. [Ownership registry](../README.md#tracks-plans-and-step-ids).
+UI owns `app/app_root.*`, `app/ui/`, shell preferences/localization, UI tests and proposed UI assets. Coordinate field/scenery/material work with [SC](../SCENERY-PLAN.md), [L/LU](../LANDSCAPE-PLAN.md), [FW](../FIELD-WORLD-PLAN.md), [TOD](../TIME-OF-DAY-PLAN.md) and [VQ](global-performance-visual-quality.md); controllers with [D6-GP](controller-support.md), Workshop with AE, failures with EM, garage with RCV, overlays with HUD and display/export with DT. [Ownership registry](../TRACKS.md).
 
 Preserve these implemented foundations:
 
@@ -131,7 +131,7 @@ Inventory existing close-up assets first. Improve only surfaces proven weak in t
 
 ### Renderer policy
 
-Keep Compatibility as baseline. Godot 4.7 documents support for reflection probes, fog, SSAO, glow and tonemapping; DOF, volumetric fog, SSR and CompositorEffects have different support. [Renderer comparison](https://docs.godotengine.org/en/4.7/tutorials/rendering/renderers.html).
+Use the [current renderer and quality policy](../VISUAL-QUALITY-PLAN.md) on the pinned engine. Compatibility remains the supported fallback; features and optional effects require their actual renderer path and target-device evidence. The original [Godot 4.7 renderer comparison](https://docs.godotengine.org/en/4.7/tutorials/rendering/renderers.html) explains the design investigation, not present feature qualification.
 
 A bounded reflection-probe experiment must account for the existing lake and two-slot atlas. Measure update cost and memory before changing atlas capacity. Do not add another full-resolution world viewport solely for glass. Any Forward+ comparison is an isolated VQ/FW experiment with flight-material, sky, water, shadow and export regressions; it cannot silently change production rendering.
 
@@ -274,51 +274,9 @@ Download only identified missing free assets. Pin exact version/commit/hash, ret
 
 ## 9. Phased implementation
 
-### Delivered review · UI-29-R3 · visual and navigation checks
+The [menu investigation index](../research/menu-investigations/README.md) records the scene studies and native checks. [UI-23-R4](../research/menu-investigations/UI-23-R4/README.md) covers live reflow, [UI-23-R5](../research/menu-investigations/UI-23-R5/README.md) measures theme and layout cost, [UI-28-R3](../research/menu-investigations/UI-28-R3/README.md) covers feedback, mute and focus, and [UI-29-R3](../research/menu-investigations/UI-29-R3/README.md) records the navigation and visual review. Menu sounds use the licensed subset recorded with UI-28-R3. Keep automatic focus silent, debounce repeats and limit simultaneous voices. Whole-game volume belongs to [AUD-12b](audio-realism.md), and overlays to [UI-27](flight-overlays.md).
 
-The final source-tree review corrects clipped keyboard focus, logical-Escape handling and Spanish menu copy. Eight native resolution/language/text cases, 158 captures, fourteen functional scripts and warmed 1080p/4K navigation frame intervals are retained in [UI-29-R3](../research/menu-investigations/UI-29-R3/README.md). That dated review found Workshop inspection too small and rejected its attempted 6% camera gain. The later [AE-08b/09 delivery](../research/aircraft-editor/AE-08b-09/README.md) replaces the inspection layout; UI-29's original evidence remains unchanged. Export, mixed-monitor and human acceptance gates remain open.
-
-### Delivered refinement · UI-23-R5 · measured menu cost
-
-Volume preview no longer rebuilds screen themes, and unchanged Home layout passes reuse their font overrides and gradients. Five alternating reference/candidate runs, functional regressions and native 720p/540p/4K captures are retained in [UI-23-R5](../research/menu-investigations/UI-23-R5/README.md). These are CPU handler measurements; no general flight-FPS improvement is claimed.
-
-### Delivered refinement · UI-23-R4 · resolution and reflow
-
-1. **Measure:** exercise EN/ES at 100% and 200% text, from 960×540 through 4K, including 4:3, 16:10 and ultrawide canvases. Resize the same open screen from wide to narrow and back; distinguish physical pixels from the logical canvas.
-2. **Repair:** bound panels to available space; reflow navigation and form fields; keep primary actions and exits reachable. Scroll dense reference/editor bodies when needed, while normal Home and Pause remain free of unnecessary scrolling at 720p and above. Preserve typography and preferences.
-3. **Verify:** check real Control bounds, scroll content width, focus, popups and retained drafts. Run existing route/controller/Workshop tests and inspect native Windows captures. Record the monitor mode actually reported by the host, rather than inferring fullscreen 4K from a requested size.
-
-Evidence is retained in [UI-23-R4](../research/menu-investigations/UI-23-R4/README.md). This slice does not claim mixed-monitor DPI acceptance, release export or physical flight validation.
-
-### Delivered refinement · UI-28-R3
-
-**Implemented and verified:** [UI-28-R3 evidence](../research/menu-investigations/UI-28-R3/README.md). This closes the feedback/flow slice below, while the wider release and visual-acceptance gates remain open.
-
-This slice improves feedback and decisions inside the delivered compact shell:
-
-1. **Home flow:** give the garage its own primary drive action; shorten catalog rows; explain Practice choices and retain selected-entry keyboard focus. Keep Flight free of scrolling at default text size.
-2. **Settings:** separate Display, Interface and Sound into compact categories with pinned Close/Keep/Revert. Preview and persist menu volume, including mute; explicitly explain the existing immediate-save language behavior.
-3. **Feedback:** use a small, pinned CC0 Kenney sound subset for navigation, selection and back. Observe only active menu controls, silence automatic focus, debounce repeats and limit simultaneous voices. Reduced motion keeps immediate input and the same final layout.
-4. **Verification:** test route cues, mute/preview/revert/persistence, garage intent, nested focus and paused ticks. Capture EN/ES at 720p, 1080p and native fullscreen 4K, plus the densest Settings page at 200%. Retain audio provenance and distinguish native rendering from headless behavioral checks.
-
-Optional blur, moving cameras and catalog thumbnails stay outside this slice. Native results and any remaining limits belong in the existing menu evidence track.
-
-Each phase leaves a working, reviewable app. Do not style all screens before Home's scene and density are convincing. Visual review means assessing a concrete native result; it is not an extra permission requirement to prepare that result.
-
-| Phase / step | Delivery | Exit evidence | Status |
-| --- | --- | --- | --- |
-| 0 · UI-20-R2 | Diagnosis, references/resources, revised plan | Dated report, real baseline, source-linked choices and limits | Delivered; runtime evidence linked above |
-| 1 · UI-25-R2a | Three scene studies: runway/club, pits, overview | Same jet/trainer/helicopter at 1080p/4K; UI-off captures plus overlay masks; grounding/landmarks visible | Implemented chosen shot; nine 1080p studies, final scene at 4K; complete study matrix not repeated |
-| 2 · UI-22-R2 / UI-23-R2 | One complete slice: selected scene + Home + tokens + scale | Native EN/ES 720/1080/1440/4K; old/new comparison; no default scroll; panel/type/model bounds and click alignment | Implemented and native matrix verified; owner aesthetic acceptance remains open |
-| 3 · UI-25-R2b | Catalog, prepared-flight summary, Practice/garage entry | All catalog capabilities; rapid selection/loading/error; mouse/keyboard/pad route to flight | Implemented destinations/summary and selected-entry navigation; native thumbnails remain open |
-| 4 · UI-26-R2a | Pause and nested session navigation | Frozen tick/camera, Resume/Restart/Home/Quit, trial return, device loss and recording/save failure | Implemented compact/disclosure layout; session/lifecycle regressions pass |
-| 5 · UI-24-R2 / UI-26-R2b | Settings/Controls/Conditions/Help/dense screens | Every tab EN/ES 100/200%; display recovery, drafts/focus/persistence, long labels | Implemented bounded Settings/Conditions and shared theme; all dense tabs/200% matrix still open |
-| 6 · UI-28-R2 | Optional glass, settled camera transitions, loading/sound polish | Reduced-motion/opaque parity; same-host GPU/CPU/memory evidence; immediate input/holds | Optional blur/camera travel and performance study pending; opaque/reduced-motion paths retained |
-| 7 · UI-29-R2 | Acceptance matrix, fresh exports, operating docs | Native Windows 4K package flows/captures; explicit other-platform status; user tasks and visual review | Native core matrix delivered; fresh exports, DPI/monitor matrix and human acceptance pending |
-
-**Next gates:** inspect the delivered native result, then complete the remaining dense-tab/accessibility, lighting, performance and export evidence. Catalog thumbnails and optional motion/blur remain separate follow-ups; they are not required to preserve the corrected compact layout.
-
-Prior work remains in [UI-20-R1](../research/menu-investigations/UI-20-R1/README.md), [UI-21](../research/menu-investigations/UI-21/README.md) and [UI-22–26-R1](../research/menu-investigations/UI-22-26-R1/README.md). UI-27 functionality belongs to [HUD](flight-overlays.md). Safe-margin settings, paused-weather staging and loading performance remain explicit open tasks. Menu volume and feedback are delivered in UI-28-R3; the whole-game volume on the same Sound page is owned by the [audio plan](audio-realism.md) (AUD-12b).
+The chosen Home shot has native captures. The full alternative-shot matrix was not repeated. Remaining qualification includes dense tabs at 200% text, day/night readability, live resizing and mixed-monitor DPI, native performance, fresh exports and first-time user tasks. Review the actual fullscreen mode, accessibility and composition on the test display. Catalog thumbnails and safe-margin controls remain follow-ups. Optional blur and camera travel require matched GPU, CPU and memory measurements with opaque and reduced-motion controls.
 
 ## 10. Acceptance and completion
 
@@ -358,11 +316,11 @@ Run relevant [TOOLS](../TOOLS.md) checks, inspect engine errors and exit status,
 
 Formative tasks: select aircraft, edit conditions, find Controls, change language, return from Pause. Record assistance/wrong turns/failures with at least three first-time users; target ≥90% unassisted completion across recorded tasks and zero critical loss/resume errors. This is formative evidence, not population validation.
 
-Completion requires both native visual acceptance and behavior gates. Consolidate operating instructions into [MENU-PLAN](../MENU-PLAN.md), retain dated evidence/provenance, and remove this active plan when complete under the [documentation conventions](../README.md#conventions-for-documents).
+Completion requires both native visual acceptance and behavior gates. Consolidate operating instructions into [MENU-PLAN](../MENU-PLAN.md), retain dated evidence/provenance, and remove this active plan when complete under the [documentation conventions](../DOCUMENTATION.md#retire-a-plan).
 
 ## 11. UI-30 audit repairs
 
-**Status: proposed 2026-10-20 · UI-31…38.** The [UI-30 audit](../research/menu-investigations/UI-30/README.md) owns the findings, evidence and severity. This section owns the repair order and the proof for each step. The repairs fix flows, state and consistency inside the delivered shell: the visual direction, canvas policy and screen stack stay. No physics, aircraft data or golden recording changes.
+The [UI-30 audit](../research/menu-investigations/UI-30/README.md) records the original findings. The [UI-40 implementation matrix](../research/menu-investigations/UI-40/README.md#91-estado-de-implementación) tracks later repairs and remaining work by step, including paused weather, Help, controls, shared surfaces and the Hangar. Use its [design specification](../research/menu-investigations/UI-40/redesign.md) for UI-40a…r and the outstanding owner decisions.
 
 Rules for every step:
 
@@ -372,107 +330,15 @@ Rules for every step:
 4. **Use the space where the user compares content.** At logical ≥1500×850, give that content width and keep the scene visible. Compact layout keeps the current rail behavior.
 5. **Every visible surface joins the shell's stack, theme, text scale and translation.**
 
-| Step | Priority | Work | Fixes | Proof | Status |
-| --- | --- | --- | --- | --- | --- |
-| UI-31 | P0 | **Recovery dead ends.** See the list below this table. | PS-1–4, PS-7, PS-10–12 | Reproduce each dead end in `test_controller_pause_recovery.gd`, `test_ui_pause.gd` or `test_controller_menu.gd` first: fail before, pass after. Native calibration-card capture. | Delivered 2026-10-20: [evidence](../research/menu-investigations/UI-31/README.md). Smoke AUX is cancelled rather than stacked; Stay after a failed window-close save still resumes (owner decision) |
-| UI-31-R1 | P1 | **Successful controller recovery retains focus.** Restore a valid opener or Pause fallback without stealing newer focus or resuming. | External audit A11 F02 | Real recovery route, both hide/close timings, separate menu pad, Keyboard/replacement controller, standalone-dialog and stack edges. | Delivered 2026-11-06: [72 new and 2,275 existing checks](../research/menu-investigations/UI-31/README.md#successful-controller-recovery-focus-ui-31-r1-2026-11-06); native device/visual qualification remains open. |
-| UI-32 | P0 | **Preserve choices.** Rotorcraft weather does not overwrite saved airplane turbulence. Battery mode and fuel fill persist per aircraft (additive preference keys; legacy files stay readable). The start is stored per vehicle class and resolved at launch. Selection keeps the Home note. | AS-3, AS-4, AS-7 | Preference round-trip tests. `test_ui_home.gd`: Stik → helicopter → Stik keeps turbulence and start; End flight keeps fuel and battery. | Delivered 2026-10-20: [evidence](../research/menu-investigations/UI-32/README.md) |
-| UI-33 | P1 | **Interaction and words.** See the list below this table. | HN-1–6, VC-4, VC-8, PS-5, SC-3, AL-1, AL-5 | A glossary check: no retired label left in source or `es.po`. Focus-order tests. EN/ES 1080p and 4K captures. Formative task "find Controls / change conditions". | Delivered 2026-10-20: [evidence](../research/menu-investigations/UI-33/README.md). HN-3 and HN-4 move to UI-34b; the garage backdrop stays with RCV |
-| UI-34 | P1 | **Aircraft flow.** See the list below this table. | SP-1, SP-2, SP-7, SP-8, HN-7, AS-1, AS-2, AS-5, AS-6, AS-8–11 | A UI test asserts ≤3 activations from Pause for a mid-flight switch, with the trace transaction preserved. At 1080p default text all catalog entries are visible without scrolling. Native 1080p/4K/21:9 captures. Re-run the UI-05 selection timing protocol. | UI-34a and UI-34b–d delivered 2026-10-20: [UI-34a](../research/menu-investigations/UI-34a/README.md), [UI-34b–d](../research/menu-investigations/UI-34b-d/README.md). HN-3 (FLY caption) delivered with [UI-35c](../research/menu-investigations/UI-35c/README.md). Open: favourite builds in the catalog, a blocked-FLY reason, the large-text scene card, separated Quit, keeping the preview broker across Home rebuilds |
-| UI-35 | P1 | **Shared modal shell.** See the list below this table. | VC-1–3, VC-5, VC-9, VC-10, SP-3, SP-5, SC-5, AL-3, AL-4 | Extend the modal matrix and run `check_contrast.py` on the new states. Capture every dialog in EN/ES at 1080p and 4K. Conditions needs no scroll at 1080p default text. | First slice delivered 2026-10-20: [evidence](../research/menu-investigations/UI-35/README.md) (theme states, error colour, Conditions height and primary Apply, two-step Escape, Settings focus). UI-35c delivered 2026-10-20: [evidence](../research/menu-investigations/UI-35c/README.md) (SP-5 wide-canvas span, AL-3 opaque fades). The shared modal frame, VC-2/VC-9/VC-10 and dirty-draft confirmation remain |
-| UI-36 | P2 | **Settings and content.** See the list below this table. | SC-1, SC-2, SC-4, SC-6–9, PS-6 | Settings preview/revert/persistence tests. A staging test: the current flight and active failures are unchanged until Restart. EN/ES captures. | First slice delivered 2026-10-20: [evidence](../research/menu-investigations/UI-36/README.md) (SC-1, SC-4, SC-6, SC-8). Renderer options, units, onboarding and paused weather still need the DT, VQ, CAM, HUD and M5-W owners |
-| UI-37 | P2 | **Join the shell.** See the list below this table. | SP-4, SP-6, VC-6, VC-7, PS-8, PS-9, AL-2 | In-flight captures at 150% and 200% text, 1080p and 4K. Overlay layout tests at the new sizes. ES garage capture. Accident regression suites. | Proposed; coordinate with HUD, CR and RCV |
-| UI-39 | P1 | **Every vehicle in the catalog.** Remove the RC garage page. List the FPV quad, the RC blimp (skins as paints) and the RC cars after the aircraft. Select them like an aircraft: card, arrows, backdrop model. FLY, or DRIVE for a car, starts their activity. [Decision](../DECISIONS.md#home-lists-every-vehicle-the-aircraft-catalog-stays-aircraft-only) | Owner request 2026-11-12 | `test_home_vehicle_roster.gd`, migrated Home/garage suites, native 1080p review | Implemented 2026-11-12; native 4K/720p captures and the car/quad/blimp backdrop framing review remain |
-| UI-40 | P0–P2 | **Player-flow audit and menu restructure.** Useful Pause, crash recovery, player-facing copy and short help texts first; then one glass system, a destinations main menu, a full-screen Hangar for large catalogs, top-level Radio & controls, a Field & weather hub, Settings/Graphics regrouping and Help by task. Steps UI-40a…r absorb the open UI-33/35/36/37 items listed there. | [UI-40 audit 2026-11-26](../research/menu-investigations/UI-40/README.md), [redesign specification](../research/menu-investigations/UI-40/redesign.md) | Per-step proof in the audit's [§9](../research/menu-investigations/UI-40/README.md#9-plan-de-mejora); owner decisions D-1…D-9 | First slices of UI-40a, b, c, n and p implemented 2026-11-26 ([status](../research/menu-investigations/UI-40/README.md#91-estado-de-implementación)); the rest proposed |
-| UI-38 | — | **Acceptance.** Re-run the UI-30 `audit.gd` matrix. Native Windows captures at 1440p, 4K and 21:9. Formative tasks with at least three first-time users: select an aircraft, switch aircraft mid-flight, change conditions, find Controls, return from Pause. Link each closed finding to its proof. | All | Updated `metrics.json`, task log, owner visual review | Proposed |
-
-**UI-31 — recovery dead ends**
-- Radio calibration becomes a modal step card (step, live axes, Esc to cancel). Pause reopens with the result when calibration ends, from any input. The controller track (D6-GP) owns the calibration logic; UI owns the card.
-- When the controller is lost or unarmed, Controls becomes a top-level, focused action under the status.
-- The Workshop trial runs the same controller launch step as Home flights.
-- Continue checks the other holds before it closes Pause.
-- Smoke AUX moves onto the screen stack.
-- The flight-log label is hidden with the overlays.
-- Helicopter R uses the shared restart path, with vehicle-neutral status text.
-- Restart runs the trace-save check.
-- Window focus-out pauses.
-
-**UI-33 — interaction and words**
-- Home rows: ‹ › for cyclers, › for dialogs. Landscape shows its consequence.
-- Workshop is separated from the page navigation.
-- The garage page shows a garage backdrop.
-- The pinned primary action is labeled with its object.
-- Pause:
-  - order: current session · next flight · application;
-  - indented groups with chevrons;
-  - an "Aircraft · field" header.
-- One EN/ES glossary.
-- Home Quit gets its own group.
-- Build identity moves to About.
-
-**UI-34 — aircraft flow** (four reviewable sub-steps)
-- **UI-34a — switch from Pause** (AS-1). Pause gets **Change aircraft**: the End-flight transaction, then the Aircraft page with the current entry focused. The Pause header shows the aircraft and field.
-- **UI-34b — catalog and summary layout** (SP-1, SP-2, SP-7, SP-8, AS-2, AS-9):
-  - wide catalog panel with a summary line and status chip per entry, plus a selected-aircraft card;
-  - flight details become a card in the scene area;
-  - at large text, details move to the scene-area card before the rail scrolls;
-  - catalog entries get `short_name`;
-  - a Home-fit test for every catalog entry.
-- **UI-34c — feedback and cost** (HN-7, AS-5, AS-8, AS-11):
-  - the Aircraft page shows the preview loading or failed state;
-  - the Natural Random briefing previews the drawn aircraft;
-  - Fly and End flight show a rendered "Preparing flight" state before the synchronous build;
-  - runway and fuel capability are cached;
-  - the preview broker survives Home rebuilds.
-  - The former button-only acknowledgement is replaced by an owned loading surface and shared preparation stages. [Implementation evidence](../research/menu-investigations/UI-34c-R2/README.md) and [remaining loading work](#12-home-to-flight-loading-ui-34c-and-dt-11a) distinguish delivered behavior from pending performance gates.
-- **UI-34d — catalog reach** (AS-6, AS-10):
-  - favourite saved builds are listed under their base aircraft and launch through the existing trial route;
-  - selecting the helicopter no longer disables Workshop and Natural Random;
-  - a blocked aircraft shows its reason under FLY.
-
-**UI-35 — shared modal shell** (three reviewable sub-steps)
-- **UI-35a — modal frame** (VC-1, SP-3, SC-5, AL-4). `Screen` gains:
-  - title;
-  - one dismiss control;
-  - scrolling body;
-  - action row with the primary last;
-  - two or three width classes;
-  - height up to 88% of the logical canvas.
-
-  Escape order is field → popup → confirm a dirty draft → close. Initial focus goes to the first editable control.
-- **UI-35b — theme states** (VC-2, VC-3, VC-5, VC-9, VC-10, AL-3):
-  - shared tab, title, panel and error variations;
-  - states for slider focus, check boxes, SpinBox, ScrollBar, native dialogs and disabled controls;
-  - opaque panels reaches every surface.
-- **UI-35c — wide canvases** (SP-5). An optional centred UI span for canvases wider than 21:9.
-
-**UI-36 — settings and content**
-- One Settings transaction model.
-- A Controls category.
-- Renderer options exposed only where DT, VQ and CAM already provide them.
-- Help split into First flight · Controls · Radio setup · Developer · About; aircraft-specific keys are contextual.
-- Conditions opens on the matching preset; the wind preset and intro live in the Wind tab.
-- One Units setting shared by menus and overlays.
-- Conditions in Pause, staged and labeled "applies on Restart".
-- One onboarding surface on the first flight: the hint with larger key caps; the Control guide opens on request (with HUD).
-
-**UI-37 — join the shell**
-- Overlays, HUD, input panel, hint and update notice take their font sizes from `UiTheme` with the full text scale.
-- The accident report becomes a Screen, with Return to Home and a quiet archived-report control.
-- The garage pause uses `PauseMenu` with `tr()`.
-- Theme refresh through a node group; overlays are re-translated.
-- The canvas policy applies on all routes.
-- Rotorcraft flights use the overlay framework, with an arming-steps panel (HELI and HUD own the content).
-
-Order:
-
-1. UI-31 and UI-32 first. They are independent, test-first and visually neutral.
-2. UI-34a next. It is the highest-value flow fix and does not depend on layout work.
-3. UI-33 settles the vocabulary that UI-34b–d and UI-35 use.
-4. UI-35a comes before UI-36, because those dialogs adopt the shell.
-5. UI-37 follows each owner's schedule.
-
-Each sub-step is one reviewable change. Each step leaves a working app and retains its evidence under `research/menu-investigations/UI-3x/`.
+| Repair | Evidence and remaining checks |
+| --- | --- |
+| UI-31 · Recovery | [Recovery evidence](../research/menu-investigations/UI-31/README.md) records cancellation of Smoke AUX and the owner's choice to resume after Stay on a failed window-close save. [Controller focus regression](../research/menu-investigations/UI-31/README.md#successful-controller-recovery-focus-ui-31-r1-2026-11-06) covers restoring the opener, or Pause fallback, without stealing newer focus or resuming. Native device and visual qualification remain open. |
+| UI-32 · Persistence | [Preference round trips](../research/menu-investigations/UI-32/README.md) cover per-aircraft fuel and battery, starts per vehicle class and retained airplane weather after a rotorcraft selection. Preserve legacy preference files. |
+| UI-33/34 · Flight selection | [Vocabulary and focus](../research/menu-investigations/UI-33/README.md), [Pause switch](../research/menu-investigations/UI-34a/README.md) and [catalog delivery](../research/menu-investigations/UI-34b-d/README.md) record the original slices. Keep the trace-save transaction on a switch. Verify the large-text details card, blocked-Fly explanation, favourite builds via the trial route and preview broker lifetime across Home rebuilds. The [loading contract](home-to-flight-loading.md) owns launch feedback and timing. |
+| UI-35 · Dialogs | [Modal repair](../research/menu-investigations/UI-35/README.md) and [wide-canvas span and opaque fades](../research/menu-investigations/UI-35c/README.md) cover partial delivery. Check VC-2/9/10, dirty-draft confirmation, composited contrast and focus in every dialog. The frame needs one dismiss action, a scrolling body, primary action last, two or three width classes and height ≤88% of the logical canvas. Escape releases the field, then popup, then confirms a dirty draft before closing. Focus the first editable control. |
+| UI-36/37 · Settings and overlays | [Settings evidence](../research/menu-investigations/UI-36/README.md) covers SC-1/4/6/8. Coordinate renderer controls, common units, onboarding and staged weather with DT, VQ, CAM, HUD and M5-W. A staged edit must preserve active weather and failures until restart. Coordinate HUD, crash-report and vehicle-pause shell changes with their owners. Exercise overlay text at 150/200%, translated vehicle Pause, rotorcraft arming and accident-report recovery. |
+| UI-39 · Vehicle catalog | The [roster decision](../decisions/aircraft-authoring.md#home-lists-every-vehicle-the-aircraft-catalog-stays-aircraft-only) covers quad, blimp and cars. Retain the native 4K/720p and car/quad/blimp framing checks. |
+| UI-38 · Acceptance | Re-run the original audit cases on native Windows at 1440p, 4K and 21:9. Retain metrics, captures, owner visual review and task logs from at least three first-time users, including a mid-flight aircraft switch. |
 
 Additional gates, on top of §10:
 
@@ -483,70 +349,12 @@ Additional gates, on top of §10:
 
 ## 12. Home-to-flight loading: UI-34c and DT-11a
 
-2026-10-24. **Loading transaction, shared construction stages, private cold-trim worker, bounded collision reuse and dedicated scene loading implemented in source; performance acceptance remains open.** [Initial implementation](../research/menu-investigations/UI-34c-R2/README.md), [cold trim](../research/menu-investigations/UI-34c-R3/README.md), [contact cache](../research/menu-investigations/UI-34c-R4/README.md), [scene loading and fused electric evaluation](../research/menu-investigations/UI-34c-R5/README.md). The [native 1080p audit](../research/menu-investigations/UI-34c-R1/README.md) reproduces seconds-long blocking construction after Fly. The current version owns an opaque loading surface through scene preparation, cancellation and the first complete flight draw. UI owns the transition, DT-11a owns measured construction/resource repairs, and session, world, aircraft and VQ owners retain their interfaces. This section is the execution plan; the evidence reports are dated observations.
-
-### Intended experience and transaction
-
-For intermittent stalls in the intro, loading animation or stage text, follow the [loading-screen responsiveness plan](loading-screen-responsiveness.md). It covers frame measurements, visual treatments, native optimization experiments and per-route acceptance.
-
-Accept one immutable launch request containing aircraft/livery, field, start, fuel/battery, weather/lighting, scenario and Workshop identity where applicable. Disable duplicate launch input immediately. Present a lightweight opaque loading surface above Home, with aircraft/field/setup summary and the current stage: **Preparing resources → Building landscape → Preparing aircraft → Checking flight → Ready**. Reuse the existing theme, translations and widgets; no new image assets or loading framework.
-
-Keep that surface owned by AppRoot/ScreenStack, so detaching Home cannot remove it. Confirm its first `frame_post_draw` before expensive work on the rendered route. A button-text change or `process_frame` alone is not the acceptance measurement. Headless/direct trace and capture routes must retain their existing synchronous deterministic behavior; do not await a rendering signal there.
-
-Keep simulation held while the candidate is incomplete. Commit only after validation, world/collision readiness, controller readiness and the first complete flight draw. Resume with the existing launch/input policy and a fresh wall-clock boundary, without integrating the loading delay. If controls/focus require Pause, show that recovery surface explicitly. Do not report a paused first draw as interactive readiness. Release obsolete Home resources at measured safe boundaries; do not move their destruction hitch onto the first active flight frame.
-
-Use a generation token and one transition owner. Changing route invalidates stale results. Failure restores the exact prior selection/setup, error and focus; save successful-launch preferences only after acceptance. Cancel/Back takes effect at safe checkpoints, drains pending resource work and disposes the candidate; a synchronous chunk cannot promise immediate cancellation. Loading must not expose an active flight or stale callbacks after cancellation/quit. No artificial minimum display time or fabricated overall percentage: resource progress covers only that resource, while construction uses truthful stage names.
-
-**UI-28-R5 (delivered 2026-11-12).** The loading surface and the startup intro share a bar that counts completed top-level stages. Sub-stages advance it only within their stage; a sweep shows activity. There is no number or time estimate. The intro builds the first Home through `World.build_staged` and keeps animating. UI-28-R5b applies the same staged build, under a "Preparing home…" surface, to End flight, End ground vehicle and landscape changes. The procedural aircraft build and Home's first draw remain indivisible blocks of about 1.5–2 s each on the reference host. [Evidence and limits](../research/menu-investigations/UI-28-R5/README.md).
-
-### Reviewable implementation order
-
-| Step | Work and owned seam | Proof / status |
-| --- | --- | --- |
-| UI-34c-R1 | Audit the current interaction with the debug bridge and existing loading probe. | **Completed audit only:** [measurements and limits](../research/menu-investigations/UI-34c-R1/README.md). |
-| UI-34c-R2 | AppRoot/Home/ScreenStack loading surface, immutable request, rendered acknowledgement, duplicate suppression and rollback. Keep it visible across synchronous construction as the first bounded improvement. | **Implemented in source.** EN/ES native 1080p inspection, draw timestamps, duplicate/cancel/quit/rejection tests; final native feedback and limits are in [R2 evidence](../research/menu-investigations/UI-34c-R2/README.md). A stage can still block inside an indivisible call. |
-| DT-11a + UI-34c-R3 | Add phase spans to the existing diagnostic path; separate resource load, instantiate, field validation, `World.build`/`field_build_ms`, scenery, aircraft/shadow/night preparation, session setup, attach, old-scene disposal and first draw. Then split the dominant builders into resumable stages shared with the synchronous route. | **Shared World/Field stages, Main checkpoints and private cold-trim worker implemented.** Validation and commit remain on main; synchronous setup shares the same validation. Cancellation stays responsive during numeric work and drains it before cleanup. Scene compilation and scenery/contact construction remain blocking; the 100 ms chunk and 33 ms cadence targets are open. |
-| DT-11a + UI-34c-R4 | Reuse measured immutable construction outputs and selected resource references across Home/flight. Extend existing cache/broker ownership rather than introducing a competing loader. | **Bounded selected-resource handoff and exact trim reuse implemented.** The two-resource broker retains the selected imported model and normally loaded flight scene. Launch trim retains two exact tuples under its aggregate 1 MiB key bound. Electric probes reuse unchanged RPM and prepare one rested pack block per equilibrium search; compact residual evaluation avoids telemetry construction. Complete pack-start bytes remain identical; isolated setup and native measurements are separate evidence. No live session or mutable aircraft is shared. [R4](../research/menu-investigations/UI-34c-R4/README.md) adds one exact collision-inventory entry under 8 MiB combined serialized input/output, including current parked-aircraft metadata. Repeated contacts fall from 228 to 121 ms median; first contacts increase from 230 to 268 ms. Broader geometry reuse remains conditional. |
-| DT-11a + UI-34c-R5 | Resolve scene resource lifetime before moving cold compilation off main; reduce duplicate electric-equilibrium work without changing solver arithmetic. | **Implemented; partial native evidence.** A dedicated `Thread` runs ordinary `ResourceLoader.load` after loading feedback and preview drain. Root-owned completion survives AppRoot removal; cancellation/controlled Quit drain before disposal. Warm hits use the existing bounded broker. A 27-case engine experiment reproduces nested threaded-loader leaks with `use_sub_threads=false`; dedicated loading avoids them in the sampled cases. Fused residual/tolerance evaluation removes about 23% of source/torque calls with identical full-start bytes, 257 numeric assertions and four unchanged goldens. Five completed 1080p pairs have cold readiness medians 14.666 → 12.971 s and median maximum cold handoff frames 3414 → 583 ms. Collection was interrupted across different host conditions; the final consecutive pair is 8.343 → 7.353 s. A separate merged-main native check passes two cycles. One separate unexplained refused attempt remains recorded. [R5 evidence and limits](../research/menu-investigations/UI-34c-R5/README.md). |
-| VQ / DT-11a + UI-34c-R6 | Texture/transcode changes or actual-render shader warmup only if phase evidence attributes the remaining stall there. | **Conditional.** Use existing authoring/import tools and VQ image gates. Compatibility warmup renders the actual needed features behind opaque UI; hidden nodes alone do not establish shader readiness. No renderer upgrade in this work. |
-| UI-34c-R7 / DT-12 | Integrated Home/Fly/return/recovery, source and exported package verification. | **Partial source verification.** R2 retains the wider route tests. [R3](../research/menu-investigations/UI-34c-R3/README.md) adds worker/raw-result parity, five alternating frozen native electric pairs, native worker cancel/quit, 20 Stik cycles and four unchanged goldens. Electric scene-ready median is 15.81 → 8.56 s; warm is 1.63 → 1.71 s. Paused draws are excluded from interactive claims. R4 adds exact collision-world byte parity, five native pairs and 20 stable Stik transitions; repeated readiness median is 1.692 → 1.592 s, with two of five pairs slower. No first-load improvement is established. Full matrix, full source suite, exported package and DT-12 qualification remain open. |
-
-For R3, start with a roughly 4 ms incremental-work budget per 60 Hz loading frame, then adjust from measurements; it is a scheduling target, not a guarantee for indivisible engine calls. Keep active-tree/render work on the main thread. A worker may prepare detached immutable CPU data only after its purity, cancellation and shared-resource ownership are established. Never run the whole `Main._ready`, world builder or live session on a worker.
-
-**Next optimization experiments:** prioritize selected preparation during Home using the ownership/adoption prerequisites below. Continue investigation of the retained native refusal alongside lifecycle checks. Then split measured scenery/sound/instrument chunks and cold contact construction, and investigate immutable electric-pack preparation plus default-atmosphere/full-fuel trim followed by selected-setup refitting. No idle preparation is accepted yet; do not re-adopt the [rejected pre-Home scene preload](../research/visual-quality-implementation/VQ-01c/loading/scene-warmup-2026-10-21/README.md). The two-second and 100 ms chunk targets remain open.
-
-### Cache and prefetch policy
-
-- Preserve current three-model preview and two-resource bounds. Initially retain only the selected flight's immutable preparation across the transition; measure resident RAM/VRAM peaks before selecting any additional byte budget. No fleet preload or persistent disk cache in the first candidate.
-- The existing launch-trim memo now retains at most two successful exact argument tuples under the unchanged aggregate 1 MiB serialized-key bound. Return deep copies; never cache failures or skip validation. A setup or model-content change must miss unless that complete tuple is already retained.
-- One cold numeric worker may hold a reservation. Only serialization-safe private arguments cross that boundary; cache publication follows final validation and is rejected after cancellation or cache invalidation. Oversized, unsafe, busy and thread-start-failure cases preserve synchronous behavior. Cancellation acknowledges immediately between frames but joins the running solve before disposal; solver interruption is not implemented.
-- Key resources by path/content/import identity and preparation by all relevant inputs: field content, geometry/generator version, aircraft/livery, detail tier and lighting where they alter output. Workshop/data edits invalidate by content, not just catalog ID. A hash hit never bypasses the aircraft validity/provenance contract.
-- Collision construction retains one exact entry capped at 8 MiB of serialized key and world together. The key includes normalized field/scenery/lights and freshly read parked-aircraft metadata snapshots. Only main-thread successful builds publish; hits decode independent proxies and bins. Unsafe/oversized/off-main requests build uncached. The normal input and session validation remain active; the bound does not describe temporary allocations or RSS.
-- Keep mesh/array/resource data only where ownership allows it. Return independent copies of mutable dictionaries/arrays; do not reparent the live preview airplane, retain an old simulation, or share damage, smoke, material, audio or light state between flights. A whole retained world is a separate, higher-risk experiment after simpler reuse is exhausted.
-- Poll threaded requests across frames and retrieve only completed resources; one outstanding request plus latest queued intent. Obsolete consumers are invalidated, while the owning broker drains engine work. Bounded strong references make retention explicit; merely loading and releasing is not persistent caching.
-- For cold `main.tscn` on pinned Godot 4.7.2, use ordinary loading on a dedicated Thread after the preview broker is idle. Only join after `is_alive()` is false while main continues pumping frames; engine resource callbacks may require the main queue. Instantiate only on main. The root-owned helper outlives a departing AppRoot and discards cancelled results. Forced external SceneTree termination during an active job is outside the controlled-Quit guarantee. Revisit after the engine's nested LoadToken fix is released and verified.
-- Fuel/runway capability caches already exist. Repeated full aircraft validation is a possible seam, not a default priority: the previous scene-load attribution measured it near 16 ms. Optimize the current dominant costs first.
-
-Engine contracts: [background loading](https://docs.godotengine.org/en/4.7/tutorials/io/background_loading.html), [resource lifetime](https://docs.godotengine.org/en/4.7/classes/class_resource.html), [thread safety](https://docs.godotengine.org/en/4.7/tutorials/performance/thread_safe_apis.html), [Compatibility shader warmup](https://docs.godotengine.org/en/4.7/tutorials/rendering/jitter_stutter.html). Checked 2026-10-24; these support the mechanism, not a predicted speedup.
+The [loading contract](home-to-flight-loading.md) owns transition stages, cache bounds and cancellation. The [responsiveness task](loading-screen-responsiveness.md) owns interruption measurements, feedback and per-route performance qualification.
 
 ### Selected preparation while Home is visible
 
-2026-10-25: **implemented and enabled for native Home; complete performance acceptance remains open.** [Implementation and evidence](../research/menu-investigations/UI-34c-R5/menu-preparation-2026-10-25/README.md), [primary-source research](../research/menu-investigations/UI-34c-R5/menu-prefetch-2026-10-25.md). Five matched 1080p pairs with 5 s Home dwell reduce median first click-to-ready from 7.482 to 1.698 s; warm remains 1.35 s. Immediate Fly still takes 7.357 s in one exploratory run. OS/driver caches and transient language-server work were uncontrolled; these results do not establish general cold-flight acceptance.
-
-1. **Implemented: common scene adoption.** Home's first real draw, settled preview and 350 ms stable intent gate the existing dedicated loader. Fly adopts it before requesting its selected asset. The bounded broker coalesces later preview requests, including cached/procedural construction, until the scene drains. Measure the resulting selection latency; compare 0/750 ms debounce without delaying the Fly acknowledgement.
-2. **Implemented: transferable numeric preparation.** A cache-owned job retains the exact byte key and pending reservation. Speculation skips unsafe/oversized/busy requests; managed foreground requests wait for conflicting work rather than duplicate it. Raw output stays private until final candidate validation. Cancellation and destroyed consumers drain without a live join; the two-result/1 MiB-key bound and deep-copy contract remain.
-3. **Implemented: setup notification and invalidation.** Battery/fuel/start/weather setters notify actual changes. Pending A survives A→B→A, completed A can yield to settled B, and generation invalidation prevents stale publication. The first request still uses the existing default-weather/full-fuel ordering; changing that is a separate parity-tested slice. Home already depended on FlightSession, so the numeric entry point adds no new initial script graph. Workshop, ground and Natural Random drain preparation before candidate construction.
-4. **Measured: native modes and lifecycle.** Exploratory scene-only/trim-only/combined, 0/2/5/10 s dwell and 0/350/750 ms debounce runs are retained. The 20-transition native soak has stable Home node counts and zero orphans; long-duration DT-12 remains open. Branded startup now uses the same dedicated loader, removing 57 pre-existing count-zero exit objects in the native control. The Windows backend ignores Thread priority; keep bounded concurrency rather than relying on LOW.
-5. **Implemented 2026-10-28: immediate Fly overlap.** `FlightSession.setup_staged()` retains its wrapper around begin/acquire and finish/poll/validate. Main keeps a detached `_preparing_session` during world construction, then publishes at Checking flight; controlled cancellation drains it and raw removal releases it to the existing abandoned-job owner. Main owns its frame waits so freeing the detached Session cannot suspend a retained Main forever. Selected weather/fuel and the later reset retain their order. Five alternating native 1080p zero-dwell pairs reduce median first readiness **3.789 → 3.531 s (6.8%)**; warm readiness is effectively unchanged. [Source identities, measurements, exact-checkpoint and lifecycle evidence](../research/menu-investigations/UI-34c-R5/immediate-fly-2026-10-28/README.md). Successful validated finalization may retain its trim even if the user cancels a later loading stage; cancellation before finalization cannot publish it. **Next:** split measured field/contact/sound and preview construction above 100 ms. The full native setup/route matrix, cold blocked-preview latency and loading targets remain open.
-
-Extend the existing loading probe rather than creating another harness. Measure the full elapsed route including dwell, post-click readiness, Home frame cadence, selection/input latency, blocked preview time, duplicate solver starts, useful/adopted/discarded work and RAM/VRAM. A matching pending request must start exactly one solve. Retain the native matrix and lifecycle gates below. Preparation does not justify delaying initial Home, skipping validation, keeping a live simulation behind the menu or moving a hitch to first use of sound/effects. Extra Compatibility warmup is conditional on a measured variant missing from the candidate draw already performed behind the opaque loading surface.
+See the [selected preparation policy](home-to-flight-loading.md#selected-preparation-while-home-is-visible).
 
 ### Acceptance and stop conditions
 
-Keep the [global loading/performance gates](global-performance-visual-quality.md#4-measurement-and-acceptance-contract): Fly ≤2 s, Home ≤5 s process-cold / ≤3 s warm; no flight before readiness. Add input-to-first-loading-draw ≤100 ms on the named 1080p host. After R3, aim for loading-frame p95 ≤33 ms and no unexplained main-thread slice above 100 ms; report maximums and counts over 33/50/100 ms, because percentiles hide rare stalls. These are pending targets, not achieved results. Measure first feedback, validated readiness, first draw and active control separately.
-
-Use the existing debug bridge (`frames`, `timeline`, `objects`, `soak`, scenarios) and `research/performance/loading_probe.gd`; do not build another benchmark framework. Freeze source/import/package identities before A/B acceptance. Run at least five fresh-process pairs and five warm repetitions, alternating baseline/candidate; use 20 transitions for cadence distributions. Declare OS/driver cache state and observer overhead. A new optimization must beat variation and the existing complete-workload gate without regressing Home, warm selection or first use of crash/smoke/audio/controls.
-
-At 1080p cover Stik, an imported heavy jet and another propulsion family; Club/Green; runway/airborne; day/night; fuel/battery/setup changes; immediate Fly during preview loading; rapid selection, double activation, cancellation/quit and injected invalid-resource/invalid-aircraft failures. Check ordinary, Natural Random, Workshop and helicopter routing when the shared shell changes, with their own validation gates. Verify keyboard/gamepad focus, EN/ES and reduced motion; then above-1080p, with 720p last. Headless tests cover state, not drawn feedback.
-
-Require no unexplained post-warmup growth over 20 transition cycles; DT-12's 50-cycle/30-minute gate remains separate. Check exact replay/trace contracts and existing goldens without re-recording them; no physics tuning is part of this repair. An unavailable native platform or a paused sample leaves that gate open.
+See the [loading acceptance criteria](home-to-flight-loading.md#acceptance-and-stop-conditions).

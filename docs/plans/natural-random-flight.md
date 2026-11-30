@@ -1,10 +1,10 @@
 # Natural Random flight mode
 
-**Date:** 2026-10-13. **Status:** initial runtime implementation; software evidence and remaining acceptance are tracked [here](../research/natural-random/README.md). Pilot handling, full readability and target-hardware acceptance remain open. **Owner:** Natural Random track, coordinated with UI, M5-W/M5-ATM, TOD/FW and the simulation/aircraft owners. **Step IDs:** NR-00…09 ([registry](../README.md#tracks-plans-and-step-ids)).
+**Date:** 2026-10-13. **Status:** initial runtime implementation; software evidence and remaining acceptance are tracked [here](../research/natural-random/README.md). Pilot handling, full readability and target-hardware acceptance remain open. **Owner:** Natural Random track, coordinated with UI, M5-W/M5-ATM, TOD/FW and the simulation/aircraft owners. **Step IDs:** NR-00…09 ([registry](../TRACKS.md)).
 
 **Outcome:** choose **Natural Random / Aleatorio natural** from Home, see a short briefing, and fly a stock airplane in a believable, varied day. Some flights are calm; others have substantial wind. The aircraft remains readable in the qualified flying area. Restart repeats the same conditions; another draw creates another flight.
 
-The current scenario contract requires the default field. Select **Club field** on Home; Green paradise disables Natural Random with an explanation. Landscape registration and selection are owned by [L21–L24](landscape-selection.md); this mode does not switch landscapes automatically.
+The current scenario contract requires the default field. Select **Club field** on Home; Green paradise disables Natural Random with an explanation. Landscape registration and selection are owned by [L21–L24](../LANDSCAPES.md#selection-and-release-checks); this mode does not switch landscapes automatically.
 
 This is recreational free flight. It adds no score, mandatory maneuver, aircraft modification, hidden failure or artificial control assistance. The randomizer composes existing simulator inputs; the flight solver remains authoritative.
 

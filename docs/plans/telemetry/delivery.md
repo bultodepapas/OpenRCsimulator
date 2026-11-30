@@ -1,6 +1,6 @@
 # Receiving telemetry and delivering it through GitHub
 
-Status: receiver, rollup, report and publisher **implemented and tested locally** ([services/telemetry](../../../services/telemetry/README.md)); no endpoint, hosting account, GitHub App, workflow schedule or issue exists yet.
+The [receiver guide](../../../services/telemetry/README.md) owns ingestion, rollup and publication commands. The [telemetry qualification guide](../telemetry.md#activation-and-release-checklist) covers deployment evidence and the checks due for each release.
 Sources: [15 GitHub investigations](../../research/telemetry/TELEM-00/github-delivery.md), [backend reuse](../../research/telemetry/TELEM-00/README.md#additional-implementation-references).
 
 ## Recommended route
@@ -13,9 +13,9 @@ The game never creates an issue or invokes repository_dispatch. GitHub's write A
 
 ## Receiver implementation
 
-**Implemented** in [services/telemetry](../../../services/telemetry/README.md): a Starlette/uvicorn ASGI service validated against the canonical JSON Schema 2020-12 contract plus the reference semantic rules (an equivalence test runs both over the same mutations), storing in SQLite. Commands: `serve`, `purge` (48 h raw, 180 days aggregates), `rollup` (closed UTC day), `report` (weekly Markdown and digest) and `publish` (frozen-digest GitHub issue, dry run by default). A Godot end-to-end test sends real client batches to it. Deployment, hosting, backups and the operator's notice remain TELEM-12…14.
+**Implemented** in [services/telemetry](../../../services/telemetry/README.md): a Starlette/uvicorn ASGI service validated against the canonical JSON Schema 2020-12 contract plus the reference semantic rules (an equivalence test runs both over the same mutations), storing in SQLite. Commands: `serve`, `purge` (48 h raw, 180 days aggregates), `rollup` (closed UTC day), `report` (weekly Markdown and digest) and `publish` (frozen-digest GitHub issue, dry run by default). A Godot end-to-end test sends real client batches to it. The [activation and release checklist](../telemetry.md#activation-and-release-checklist) covers the operator notice, hosting, retention and package checks.
 
-The pilot deliberately uses **SQLite instead of PostgreSQL**: one container, two database files. `raw.sqlite` (batches and session/sequence dedup keys, `secure_delete`, WAL truncated after each purge) must never be backed up; `aggregates.sqlite` holds only ID-free daily tables and publication intents. Uniqueness is enforced by primary keys inside one `BEGIN IMMEDIATE` transaction, and 202 is sent only after commit. This makes the 48-hour raw lifetime a property of one file the operator excludes from backups, which is simpler to qualify than PostgreSQL WAL, replica and backup chains. Revisit with PostgreSQL only when one node cannot carry the admitted volume. The PostgreSQL notes below remain the specification for that move.
+The pilot chose SQLite to keep deployment to one container and separate raw inputs from retained aggregates in two databases. `raw.sqlite` holds batches and deduplication keys. Purge uses `secure_delete` and requests a WAL checkpoint, which can be busy and retried. Exclude the raw store and its sidecars from backups. `aggregates.sqlite` holds ID-free daily tables and publication intents. The receiver checks uniqueness in one `BEGIN IMMEDIATE` transaction and issues 202 after commit. The [retention contract](data-contract.md#retention-and-aggregation-lifetimes) names the required lifetimes and the readable copies the operator must qualify. The PostgreSQL design below applies if one node can no longer carry the admitted volume.
 
 Original design (retained for a future PostgreSQL move): a small Python service with prepared statements/typed columns and separately restricted database roles. Avoid a generic "anything goes" event table.
 

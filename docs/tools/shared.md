@@ -126,7 +126,7 @@ Use codebase-memory-mcp for code discovery, following [AGENTS](../../AGENTS.md#d
 
 ## Known broken or stale tools
 
-These are operational caveats, not a saved inventory of one machine. Recheck against current source when relevant; report fixes to the [owning track](../README.md#tracks-plans-and-step-ids).
+These are operational caveats, not a saved inventory of one machine. Recheck against current source when relevant; report fixes to the [owning track](../TRACKS.md).
 
 | Tool | Required care |
 | --- | --- |

@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-12, America/Bogota; native runs on 2026-11-13 UTC. **Owners:** DT/PT with SF/NK. **Source:** `40751b55188226e69143881c7c58f16bc0a3cfff`; the local dirty files were planning documents, not experiment inputs.
 
-**Verdict:** SSH, the pinned ARM64 engine, the existing math test and a standalone C++/Accelerate build worked. A discriminating odd-tail control found byte differences in the disposable NEON and vDSP implementations. These are primitive/toolchain findings, not an implemented or qualified native evaluator, a solver speedup or physical validation. They refine [the implementation specification](../../../APPLE_SILICON_NATIVE_KERNEL_IMPLEMENTATION_PLAN.md) and [investigations I01–I12](apple-silicon-plan-reinforcement-2026-11-12.md).
+**Verdict:** SSH, the pinned ARM64 engine, the existing math test and a standalone C++/Accelerate build worked. A discriminating odd-tail control found byte differences in the disposable NEON and vDSP implementations. These are primitive/toolchain findings, not an implemented or qualified native evaluator, a solver speedup or physical validation. They refine [the implementation specification](https://github.com/bultodepapas/OpenRCsimulator/blob/8d4169f8febfd7d78a028eaa817414217a54f24b/APPLE_SILICON_NATIVE_KERNEL_IMPLEMENTATION_PLAN.md) and [investigations I01–I12](apple-silicon-plan-reinforcement-2026-11-12.md).
 
 ## Host, scope and retained identity
 

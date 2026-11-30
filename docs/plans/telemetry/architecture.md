@@ -1,7 +1,6 @@
 # Telemetry architecture and integration
 
-Status: **implemented** client and receiver; inactive until a release is configured (TELEM-14). The offline contract model in research/telemetry remains the executable reference.
-Baseline and phase status: [master plan](../telemetry.md).
+The client collects only on an admitted release and route after consent. The [telemetry guide](../telemetry.md#implemented-work-and-evidence-limits) owns release status. The [offline reference](../../../research/telemetry/README.md) models the contract.
 Sources: [tool evaluation](../../research/telemetry/TELEM-00/tools.md), [repository audit](../../research/telemetry/TELEM-00/repository-audit.md).
 
 ## Data flow and trust boundaries

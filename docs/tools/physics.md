@@ -30,7 +30,7 @@ The runner records its own checkout's Git identity and the selected aircraft-dat
 
 ## Aircraft data and generators
 
-Find the aircraft's owning source and generator in the [ownership registry](../README.md#tracks-plans-and-step-ids) and [aircraft authoring contract](../AIRCRAFT_CONTRACT.md#add-an-aircraft-using-supported-laws). Change source inputs and regenerate; never hand-edit generated aircraft geometry or physics data. Some files combine authored fields with generated sections: for example, [GP-07](../research/ground-physics/GP-07/README.md) owns the Stik's generated hull fields. Follow the owner for the field being changed rather than treating the entire JSON as hand-authored.
+Find the aircraft's owning source and generator in the [ownership registry](../TRACKS.md) and [aircraft authoring contract](../AIRCRAFT_CONTRACT.md#add-an-aircraft-using-supported-laws). Change source inputs and regenerate; never hand-edit generated aircraft geometry or physics data. Some files combine authored fields with generated sections: for example, [GP-07](../research/ground-physics/GP-07/README.md) owns the Stik's generated hull fields. Follow the owner for the field being changed rather than treating the entire JSON as hand-authored.
 
 Check baseline freshness before changing a generator, follow its dependency order, run its supported `--check`, then load the generated result through the production validator. Refresh affected variants, model manifests, Workshop descriptors and presentation bindings through their own generators. The [Workshop generation sequence](../TOOLS.md#aircraft-workshop) and each aircraft guide own the commands; preserve their byte and line-ending rules. A reproducible generator does not establish that its physical inputs are measured.
 

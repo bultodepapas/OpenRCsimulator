@@ -1,17 +1,17 @@
 # Time of day: selectable light and night
 
-2026-10-12 · Revision 9 · Step prefix: **TOD**
+Scope: selectable lighting, its clock and saved visual context. Step prefix: **TOD**. The [roadmap](../ROADMAP.md) owns project priority.
 
-**Status:** fixed selectable lighting, paused editing and saved visual checkpoints are implemented. The Home Evening preset can also flow through the FW world path at 20×. Full tick-anchored progression, target-GPU cost and owner readability remain open. The full-moon, richer aircraft lighting and glare studies are optional later slices.
+**Status:** fixed selectable lighting, paused editing and paired visual checkpoints exist on supported TOD routes. Home Evening flows through the [Field World time controls](FIELD-WORLD-PLAN.md#try-the-current-time-controls) at 20×; Field World time refuses paired technical save/restore even when frozen. Full tick-anchored progression, target-GPU cost and owner readability remain open. Field World Moon rendering, aircraft night lights and SUN glare are implemented; their separate qualification and TOD integration gates remain with those subjects.
 
-**Owns:** time-of-day research, config and timeline modules, and tests listed in the [track registry](README.md#step-id-namespaces). Field rendering and the Home menu remain shared through the FIELD-WORLD and UI owners.
+**Owns:** time-of-day research, config and timeline modules, and tests listed in the [track registry](TRACKS.md#graphics-world-and-sound). Field rendering and the Home menu remain shared through the FIELD-WORLD and UI owners.
 
 ## Current behavior
 
 Home stores the selected time. Day uses the legacy calibrated fixed sun; Evening starts at golden hour and advances at 20× through the field-world path. Direct technical launches do not read Home preferences. Use explicit arguments to select a frozen time or time scale:
 
-    $(app/get-godot.sh) --path app -- --quick-flight --time_of_day=night
-    $(app/get-godot.sh) --path app -- --quick-flight --time=18:30 --date=2026-06-21 --lat=40 --lon=-3.7 --utc_offset=2
+    "$(app/get-godot.sh)" --path app -- --quick-flight --time_of_day=night
+    "$(app/get-godot.sh)" --path app -- --quick-flight --time=18:30 --date=2026-06-21 --lat=40 --lon=-3.7 --utc_offset=2
 
 The independent lighting-config route accepts a validated fixed-time profile and preserves physics state. A missing time selection retains the calibrated legacy scene. CLI/environment values override the saved Home choice.
 
@@ -28,7 +28,7 @@ TOD-02a/b validate configuration and compute solar events from date and location
 | TOD-07 | Owner review of fixed selectable time, night readability and exported build. | Software/export checks are recorded; target GPU and pilot acceptance remain open. |
 | TOD-09c2 | Enable full tick-anchored progression through Home, pause, restart and saved checkpoints. | Partial: FW-61 supplies a deterministic Evening flow path at 20×. Exact fractional-clock restoration, edit lifecycle, midnight/year rollover and full controls remain open. |
 | TOD-09d | Select a supported accelerated rate beyond the named Evening preset. | Open; 30× remains a candidate until cost and transition behavior are measured. |
-| TOD-10/11/12 | Optional Moon/stars extension, broader night equipment and glare experiment. | Parked; none is a prerequisite for TOD-07. The moon part is proposed under [FW-MOON](plans/moon.md) (decision M-D1), including a moon on the astronomical TOD route (FW-MOON-09). |
+| TOD-10/11/12 | Optional astronomical-route Moon extension and broader night/glare integration. | These TOD slices remain parked and are not prerequisites for TOD-07. [Field World Moon rendering](plans/moon.md), [night equipment](AIRCRAFT-LIGHTING.md) and [SUN glare](plans/sun.md) already exist. FW-MOON-09 and M-D7 retain the proposed astronomical-route Moon and durable visual-state integration; the current explicit TOD snapshot remains moonless. |
 
 Do not claim the FW-61 visual flow proves the full TOD-09c2 checkpoint and UI contract. Keep celestial time outside physical weather hashes and aerodynamic state. Pauses freeze the world with simulation time; captures use equal simulation ticks for comparison. Calibration and hardware costs remain separate from pilot acceptance.
 

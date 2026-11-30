@@ -1,7 +1,7 @@
 # M1 native tour and Windows native check, 2026-11-28
 
 This record measures what the native push bought on an Apple M1 and confirms the native answers live on Windows. It
-also re-tests the M1 half-second disturbance (F4). Source: `c84c2f8b9` (v0.4.0 candidate), pinned Godot 4.8-beta2.
+also re-tests the M1 half-second disturbance (F4). Tour source: `c84c2f8b9` (v0.4.0 candidate), pinned Godot 4.8-beta2. The later transition repairs below are UI-T2 (`80be1d7fc`) and UI-T3 (`fb7b1a86b`); their before/after results are separate from the original tour.
 Raw captures stay outside Git.
 
 ## Hosts
@@ -21,9 +21,12 @@ Raw captures stay outside Git.
   140,771 of 140,771.
 - **Mutation control:** it failed as required, with 112,421 of 140,771 identical.
 - **Domain and route guards:** the domain guard passed 72 checks and the default-route guard 74.
-- **What remains unrun:** the GDScript parity tests (`app/tests/test_native_*.gd`) did not run on macOS. Their probe
-  sessions set neither `experimental_native_macos` nor `automatic_native_macos`, so
-  `NativeStage._macos_session_admission` refuses them and they print `SKIP`.
+- **Additional batch parity remains unqualified by this run.** Some session probes, such as
+  [`test_native_tick_driver.gd`](../../../app/tests/test_native_tick_driver.gd), omit Mac session admission. Direct-library
+  probes such as [`test_native_shadow_parts.gd`](../../../app/tests/test_native_shadow_parts.gd) call
+  `NativeStage.library_status()` without its Mac opt-in. These routes can report `SKIP`; a skip is not parity evidence.
+  This is distinct from the oracle roster above: [`ci_macos.py`](../../../research/native-kernel/ci_macos.py)
+  supplies `--experimental-native-macos` to its verification roster, and the session/replay tests support that route.
 
 ## The M1 half-second disturbance is absent on angela
 

@@ -4,6 +4,8 @@ Snapshot taken on **2026-11-28**, comparing 85 GitHub branches with [`main` at `
 
 ## Where to start
 
+The following order records the snapshot's branch-maintenance proposal. It is not live PR status or product priority; the [current roadmap](ROADMAP.md#unresolved-proposals) owns those integration questions. Later FPV nose/forward routes and UI-T2/T3 repairs are integrated in the reviewed main. Recompare refs before any branch retirement.
+
 1. **Review PR #20 first.** It is the only ready PR and a small, clean documentation change. Reconcile its automatic graphics steps with recent Intel and dynamic-resolution work before accepting it. Close draft #11 as already delivered once its empty merge delta is reconfirmed.
 2. **Start the correctness reviews with PRs #17 and #21.** Preserve both physics tips, split A36 into independently qualified changes, and finish CI gate qualification. In parallel, review the still-useful R13 changes in #10 and the latest telemetry findings. Use current-source evidence for each candidate.
 3. **Consolidate graphics and controls by topic.** Triage #22 into focused changes, retaining the run at its exact qualification commit. Use the vehicle-system unification branch as the VRC planning draft and the controls branch as its evidence source. Review the newest plan and the findings together.

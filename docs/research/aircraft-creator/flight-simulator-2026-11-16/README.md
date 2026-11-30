@@ -54,7 +54,7 @@ The tree was inspected at the exact baseline above, including the ClearView sour
 | Stock Workshop scaling | `workshop/compiler.gd` and capability classification | Estimated size/weight/virtual-power transforms apply to the admitted prescribed-RPM family; finite-energy/other-law imports cannot inherit this support |
 | Flight Simulator intake | No adapter found in the inspected Creator, Workshop, UI, tests and owning plans | New AC-FS subtrack; no present compatibility claim |
 
-Sources: [Creator guide](../../../AIRCRAFT-WORKSHOP.md#aircraft-creator-experimental), [Creator plan](../../../plans/aircraft-creator.md), [ClearView plan](../../../plans/clearview-aircraft-import.md), [skins guide](../../../AIRCRAFT-SKINS.md), and the source map below.
+Sources: [Creator guide](../../../AIRCRAFT-WORKSHOP.md#aircraft-creator-experimental), [Creator plan](../../../plans/aircraft-creator.md), [ClearView plan](../../../plans/aircraft-creator.md#clearview-import), [skins guide](../../../AIRCRAFT-SKINS.md), and the source map below.
 
 ### Source map and concrete constraints
 

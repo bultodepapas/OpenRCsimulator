@@ -505,6 +505,8 @@ leave the compatible guardian/broker running while disabling new scheduling
 features. Backups and their restore drills must include receipts and artifact
 references, with consistent database state and no credentials in Git.
 
+The [23–25 November reliability audit](../research/testqueue/2026-11-23-mcp-reliability.md) supplies the original cohort definitions and repair witnesses. After deployment, repeat its three-day inventory with source/deployed revisions and host availability recorded. Compare requests needing intervention, wait by cause, missing original receipts and stage-specific failures; inspect successful and failed batches against engine evidence. Keep zero duplicate execution and zero unverified passes as safety gates. Current host/deployment work belongs to [TQ-07](test-fleet-autopilot.md); old host observations do not establish today's fleet state.
+
 ### Reported measures and release gate
 
 | Measure | Release interpretation |

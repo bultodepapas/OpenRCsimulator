@@ -1,6 +1,6 @@
 # SC-HUM-07-R1…R8 — Natural hands and arms, natural eyes and brows, varied stances, a logo-free shirt
 
-Status: **implemented and software-verified, 2026-10-25.** Owner: Scenery and field life. Plan: [field people plan](../../../plans/field-people.md). Revises [SC-HUM-07](../SC-HUM-07/README.md) (outfits), [SC-HUM-06](../SC-HUM-06/README.md) (work pose) and the hand part of [SC-HUM-01](../SC-HUM-01/README.md).
+Status: **implemented and software-verified, 2026-10-25.** Owner: Scenery and field life. Plan: [field people plan](../../../SCENERY-PLAN.md#field-people). Revises [SC-HUM-07](../SC-HUM-07/README.md) (outfits), [SC-HUM-06](../SC-HUM-06/README.md) (work pose) and the hand part of [SC-HUM-01](../SC-HUM-01/README.md).
 
 Work was done through the [Blender MCP](../../../../tools/blender/README.md) with the `openrc-blender`, `qa-review` and `character-artist` skills. Changes went into the generator, never into the shipped files.
 

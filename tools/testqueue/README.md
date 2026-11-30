@@ -237,7 +237,7 @@ To render a check on a real GPU instead of headless, add `rendering_driver`
 manifest. The job is otherwise unchanged:
 
 ```text
-sim_test_run: {"jobs":[{"script":"res://tests/test_x.gd","platform":"linux","rendering_driver":"vulkan","require":["0 failed"]}]}
+sim_test_run: {"jobs":[{"script":"res://tests/test_flag_render.gd","platform":"linux","rendering_driver":"vulkan","require":["0 failed"]}]}
 ```
 
 - **Placement.** The job is `workload: graphics` and goes only to a remote host

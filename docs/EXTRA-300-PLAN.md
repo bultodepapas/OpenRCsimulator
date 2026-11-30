@@ -16,7 +16,7 @@ The [aircraft data](../app/data/aircraft/gp_extra_300s_60.json) selects `finite_
 | Reverse-flow strip continuity | [D8b-R2d-R1 continuation, same-tape comparison and limits](research/aero-consistency/reverse-flow-2026-11-09/README.md) |
 | Real-model flight targets, sources and the EX-14 pass | [EX-14 evidence](research/extra-300-realism/EX-14/README.md), [source manifest](research/extra-300-realism/EX-14/sources.json) |
 
-Use the [aircraft contract](AIRCRAFT_CONTRACT.md), [player controls](FIRST-LAUNCH.md) and [flight logging workflow](FLIGHT-LOGGING.md). EX owns its sources, builder, generator, tests and research; shared physics/NITRO/fuel/input/crash/export boundaries stay with their [registered owners](README.md#tracks-plans-and-step-ids). Regenerate dependent data and model/Workshop bindings; never edit generated output.
+Use the [aircraft contract](AIRCRAFT_CONTRACT.md), [player controls](FIRST-LAUNCH.md) and [flight logging workflow](FLIGHT-LOGGING.md). EX owns its sources, builder, generator, tests and research; shared physics/NITRO/fuel/input/crash/export boundaries stay with their [registered owners](TRACKS.md). Regenerate dependent data and model/Workshop bindings; never edit generated output.
 
 ## Steps and evidence
 

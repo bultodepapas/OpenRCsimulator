@@ -1,7 +1,7 @@
 # NK-5e — native wheel compressions for the accepted-tick contact observer
 
 2026-11-25. Windows 11 x86_64, pinned Godot 4.8-beta2, MinGW-w64 GCC 15.2.0, the [NK-4](../NK-4/README.md) build route
-and its nineteen installer gates. Plan: [F1 per-tick cost](../../../plans/optimization-priorities.md#frame-stalls-and-sustained-fps).
+and its nineteen installer gates. Plan: [F1 per-tick cost](https://github.com/bultodepapas/OpenRCsimulator/blob/8d4169f8febfd7d78a028eaa817414217a54f24b/docs/plans/optimization-priorities.md#frame-stalls-and-sustained-fps).
 Follows [NK-5d](../NK-5d/README.md).
 
 ## Why

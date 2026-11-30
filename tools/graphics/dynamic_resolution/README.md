@@ -1,5 +1,10 @@
 # Experimental flight dynamic resolution
 
+This guide owns the experimental completed-GPU-frame engine and its probes.
+Stock Compatibility has a separate eligible cadence-based controller; use the
+[flight contract](../../../docs/plans/dynamic-resolution.md) for that route,
+Settings behavior and remaining qualification. These probes do not certify it.
+
 Apply [the completed-frame patch](completed_viewport_gpu.patch) to a fresh Godot
 source tree at `cafc17a192acf67903910a68aeb3c076c0907a4b`. Verify the source
 archive using the checksum in the [engine intake guide](../metalfx/README.md).
@@ -15,11 +20,11 @@ The patch publishes a completed viewport draw with the configuration generation,
 internal and target texture sizes, recording time and GPU duration. The duration
 covers the viewport draw up to its render target. Screen presentation and other
 viewports have their own costs. The patch exposes Vulkan and Metal 3 timestamps
-only when the device supplies the required counters. OpenGL Compatibility and
-legacy Metal keep fixed resolution. The macOS test requires the Metal 3 driver,
+only when the device supplies the required counters. This GPU-completion route
+keeps fixed resolution on OpenGL Compatibility and legacy Metal. The macOS test requires the Metal 3 driver,
 counter support and a verified GPU receipt for the actual driver.
-The Linux adaptive candidate uses Mobile/Vulkan. Keep the product's
-Compatibility row for fixed-scale measurements and the unavailable-option test.
+The Linux completed-frame candidate uses Mobile/Vulkan. Keep Compatibility's
+fixed/cadence comparisons separate; the completed-frame source is unavailable there.
 
 Start the patched editor binary in game mode with a fresh test profile. Settings
 → Display shows the default chosen from the actual renderer and detected GPU.

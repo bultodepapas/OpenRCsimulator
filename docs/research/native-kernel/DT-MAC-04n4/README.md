@@ -1,6 +1,6 @@
 # DT-MAC-04n4: Apple Silicon source-default evidence
 
-**Date:** 2026-11-13–14 UTC. **Status:** guarded native physics adopted as the source-editor default on the qualified M1. The technical Home/replay checks passed headless with Dummy and scenery audio disabled. Audio-enabled shutdown, physical presentation and public distribution remain unqualified. The [implementation plan](../../../../APPLE_SILICON_NATIVE_KERNEL_IMPLEMENTATION_PLAN.md) owns those remaining product gates.
+**Date:** 2026-11-13–14 UTC. **Status:** guarded native physics adopted as the source-editor default on the qualified M1. The technical Home/replay checks passed headless with Dummy and scenery audio disabled. Audio-enabled shutdown, physical presentation and public distribution remain unqualified. The [implementation plan](https://github.com/bultodepapas/OpenRCsimulator/blob/8d4169f8febfd7d78a028eaa817414217a54f24b/APPLE_SILICON_NATIVE_KERNEL_IMPLEMENTATION_PLAN.md) owns those remaining product gates.
 
 The measurements below used the Apple M1 MacBookAir10,1 with macOS 27.0.1 build `26A434` and the official native ARM64 Godot `4.8.beta2.official.cafc17a19`, SHA-256 `2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80`. The task workspace is `/Users/gius/OpenRC-m1-work/macos-native-default-20261113T125500Z`; raw M1 evidence paths below are relative to it. The earlier B3 source snapshot was `ba95b2329a11dd7733b25dbcffd8db7bd0cfe04e`; the later B4 qualification below uses a separate source identity. Individual receipts bind their own collection inputs.
 

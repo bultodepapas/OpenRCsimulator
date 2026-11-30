@@ -1,394 +1,133 @@
-# Camera and views plan
+# Camera views and qualification
 
-**Date:** 2026-10-13. **Status:** CAM-00, 01, 02, 02b, 04, 05, 08, 09, 10, 14, 17, 18, 23–28 implemented, with 06/06b/28 as options off until CAM-22 (CAM-25 awaits the target A/B; CAM-26 and 29 partial); CAM-03 partial; the rest proposed ([evidence](../research/camera-views/CAM-01-10/README.md); [2026-10-24 audit](../research/camera-views/CAM-AUD-2026-10-24/README.md)). **Prefix:** CAM-00…CAM-31 ([registry](../README.md#tracks-plans-and-step-ids)). **Owner:** camera-views track, under the main line's acceptance (Gate 2 readability).
-**Owns:** `app/render/camera/`, `app/tests/test_camera_*.gd`, `docs/research/camera-views/`; `app/render/pilot_camera.gd` remains the pilot-view law the rig calls.
-**Coordinated, not owned:** `app/main.gd` seams (main line); `app/render/crash/director.gd` (crash track); `app/audio/flight_audio.gd` (audio); `app/render/overlays/` (HUD track); `app/ui/`, `app/app_state/preferences.gd`, `app/i18n/es.po` (menu track); `app/data/fields/` and `openrc-field` (field-world/scenery); aircraft camera mounts (aircraft contract and each model team); `app/scenery/runway_scenario.gd` capture views (scenery).
-**Builds on:** [research 10: audio, perception and presentation](../research/roadmap-investigations/10-audio-perception-presentation.md) (X-PERC-1…9), [DT-00-R1-05 DPI and readability](../research/desktop-delivery-investigations/DT-00-R1/05-dpi-camera-readability.md), [VISUAL-QUALITY-PLAN](../VISUAL-QUALITY-PLAN.md) VQ-03, [DECISIONS](../DECISIONS.md) 2026-10-05 "fixed ground pilot camera". External survey: [§10](#10-external-evidence).
+The fixed ground-pilot view is the reference for learning RC control reversals and judging aircraft attitude at 100–300 m. Chase and onboard views serve training and inspection. Fly-by serves spectators. Gate 2 stays with the pilot on the target display. [Pilot acceptance](../../ROADMAP.md#m1--first-flight-owner-flies-the-ugly-stik-with-keyboard-or-radio) · [Camera decision](../decisions/presentation.md#one-read-only-camera-rig-with-a-ground-pilot-reference)
 
-## 1. Purpose
+## 1. Scope and ownership
 
-Give the pilot more and better ways to see the aircraft without weakening the reason the simulator exists: learning to fly an RC model **from the ground**. The pilot view stays the default and the reference for every readability claim. Every other view is an aid, a training tool or a spectator tool, and must say so.
+CAM-00…31 owns the [camera rig and view laws](../../app/render/camera/), the [pilot aim and zoom law](../../app/render/pilot_camera.gd), camera tests and [camera evidence](../research/camera-views/). Main and the vehicle activities own when a pose is drawn. CR owns wrecks and replay, AUD the listener, HUD the instruments, UI the controls and preferences, and field/scenery the stations and collision world. CAM-FPV and the aircraft/vehicle owners qualify the structural mounts. Scenery's [runway capture views](../../app/scenery/runway_scenario.gd) have their own framing. [Track registry](../TRACKS.md) · [FPV delivery](universal-fpv.md)
 
-Success means:
+## 2. Controls and saved choices
 
-1. The pilot view reads an aircraft's attitude at 100–300 m better than today, measured with the blinded orientation kit, not by opinion.
-2. A chase, an onboard/FPV, an orbit and a fly-by view exist, are smooth at 30–144 fps, never jitter against the 240 Hz simulation, never enter the ground and never change a trace.
-3. Every view is selectable from keyboard, mouse and (optionally) a transmitter switch, and persists as a preference.
-4. Each view has a measured cost on the target machine and an automated capture.
+| Fixed-wing flight | What it does |
+| --- | --- |
+| **C / Shift+C** (D2/D6) | Cycle forward/back through pilot, chase, fly-by, orbit and rigid close-up, followed by FPV when a mount is available. A calibrated Phoenix photo field locks the rig to the pilot eye. |
+| **1 / 2 / 3 / 4 / 5** | Select pilot / chase / admitted nose FPV / fly-by / orbit. Press **2** again in chase for 3D follow. |
+| **Z**, **= / −** or wheel, **Backspace** | Toggle pilot auto-zoom. Adjust pilot FOV, chase distance, fly-by framing or orbit distance. Backspace restores the current view's framing or recentres a steerable nose camera. |
+| **Right-drag** | Rotate orbit, including while the simulation is paused. In a running stock airplane nose view, steer yaw/pitch within the mount limits. |
+| **Controller (D9)** | Assign press actions for cycling, pilot/chase/orbit selection, zoom and reset. A button or spare axis threshold can supply an action. The input owner rejects conflicts with flight axes and configured AUX controls. Qualify an assigned switch on the physical transmitter. Continuous orbit and held zoom remain open. |
 
-## 2. What exists (2026-10-13)
-
-| Item | Where | Behavior |
-| --- | --- | --- |
-| Pilot view | [pilot_camera.gd](../../app/render/pilot_camera.gd) `aim()` | Eye at the field's pilot station + `eye_height` 1.7 m; `look_at(airplane)` every frame; vertical FOV 50°, `KEEP_HEIGHT`; near 0.1 m, far 21 km ([spec.gd](../../app/spec.gd) `CAMERA`) |
-| Auto-zoom | `PilotCamera.auto_fov()`, `Spec.AUTO_ZOOM` | FOV chosen so the span covers 30 px of a 1080 px reference height, i.e. the same share at every resolution (CAM-23; until 2026-10-24, 30 px of the actual height), clamped 6°…50°; **Z** toggles; instantaneous (no smoothing); `--autozoom=0` |
-| Close-up ("inspect") | `aim(inspect=true)`, `Spec.INSPECT_OFFSET` | Camera rigidly fixed to the airplane frame at (−1.2, 0.9, 2.0) m; rolls with it; **C** toggles |
-| Landscape review | `PilotCamera.look()`; `--look_az/--look_el/--look_alt` | Fixed direction from above the station, for captures |
-| Crash view | [director.gd](../../app/render/crash/director.gd) `aim()` | Overrides the camera after an impact: pilot view keeps FOV ≥ 12° and looks at the impact; close-up jumps to impact + (5, 3.2, 6) m, FOV 58° |
-| Capture-only views | [runway_scenario.gd](../../app/scenery/runway_scenario.gd) `_render()` | `chase` (7 m behind on the horizontal heading, 2.2 m up, 45°), `side`, `wide`: a precedent, not a runtime view |
-| Frame order | [main.gd](../../app/main.gd) `_process` → `_render_pose()` | Camera aimed from the **interpolated** pose (`sim.interpolated(fraction)`), after the airplane transform: no lag-induced jitter today |
-
-Consumers of the camera that a new view changes:
-
-| Consumer | Reads | Consequence for new views |
-| --- | --- | --- |
-| [flight_audio.gd](../../app/audio/flight_audio.gd) (priority 100) | `flight._camera.global_position` as the **listener** | Chase/onboard move the ear with the camera; a cut makes propagation delay and Doppler jump (D3) |
-| [world.gd](../../app/render/world/world.gd) `ground_share(camera)` | Camera pitch and FOV | Eye adaptation; an onboard view pitching through the horizon pumps exposure |
-| [sun_glare.gd](../../app/render/landscape_upgrade/sun_glare.gd) | `get_viewport().get_camera_3d()` | Works for any active camera; PiP viewports need their own decision |
-| Overlays wind arrow ([overlay_manager.gd](../../app/render/overlays/overlay_manager.gd)) | Camera forward heading | Correct for any view |
-| Overlays FAR warning | `Spec.AUTO_ZOOM`, pilot distance | Must stay pilot-geometry based in every view |
-| [visual_evidence.gd](../../app/render/visual_evidence.gd), capture JSON | `_view_name()`, camera transform/FOV | Must record mode and parameters |
-| [population.gd](../../app/scenery/population.gd) | `visibility_range_end` 1200 m from the camera | A chase 1 km from the pilot shows/hides people differently than the pilot view |
-
-Gaps: no chase, onboard/FPV, orbit, fly-by, tower or multi-station view; no manual zoom; no camera smoothing or transitions; zoom law fixed at "constant 30 px"; FOV not related to the real display; nothing persisted; crash camera hard-coded; camera logic spread over `pilot_camera.gd`, `main.gd`, `director.gd` and `runway_scenario.gd`.
-
-Facts already established in research 10 that this plan relies on:
-
-- The display, not the eye, limits readability: the Stik at 100 m subtends 52 arcmin but projects 11.8 px at 720p/50°.
-- The 50° camera minifies (0.44–0.63× real angular size on common monitors); orthoscopic FOV on a 27″ monitor at 60 cm is ≈ 31°.
-- Constant-pixel auto-zoom removes looming between ≈ 39 m and 349 m at 720p, so approach/recede is unreadable from size; partial zoom (size ∝ d<sup>−k</sup>) and "keep ground in view" are the known alternatives.
-
-New facts from the 2026-10-13 survey ([§10](#10-external-evidence)) that change the design:
-
-- **Our base FOV is wide for an RC sim.** 50° vertical is ≈ 79° horizontal at 16:9. SeligSIM defaults to 30° ("approximately what you see in real life") and CRRCSim to 35° (roughly horizontal). The geometric FOV of a 24″ monitor at 60 cm is ≈ 28° vertical.
-- **Depth precision is poor at our range.** Compatibility uses a 24-bit depth buffer without reverse Z. With near 0.1 m the depth error is ≈ z²/(near·2²⁴): 6 mm at 100 m, 0.6 m at 1 km, 5 m at 3 km, 60 m at 10 km (derived). The pilot view does not need a 0.1 m near plane: the nearest geometry, the pilot-station barrier, is ≈ 1.1 m from the eye (0.75 m high, 0.6 m from the centre; derived from `default.json`). A 0.5 m near plane gives 5× better precision for free.
-- **Mature sims converge on the same pilot-view aids:** distance-driven zoom with a strength setting, a vertical shift or "keep ground in view" mode, a dead zone that imitates head tracking, a magnifier inset, hold-to-look snaps (horizon, windsock), several pilot positions, and RealFlight-like keys (C, Shift+C, +/−, Backspace, Z).
-- **A horizon-fixed view reduces visually induced motion sickness**; a fixation cross does not (Hemmerich et al. 2020). This supports a horizon-locked chase as the default.
+**Settings → Camera** offers a first view (pilot by default, D1), discrete 30–70° vertical pilot FOV presets, auto-zoom and its law, horizon/overhead aids, magnifier, chase distance, orbit sensitivity and inversion. The first view applies to the next eligible flight. A live settings change preserves in-flight choices for unrelated keys. Home/Workshop routes that receive these settings use optional keys in `display.cfg [camera]` with per-key fallback. Direct fixed-wing routes take `--view=pilot|chase|flyby|orbit|closeup|fpv` and `--autozoom=0`. Explicit FPV requires an admitted stock visual and field. `--inspect` selects close-up and `--look_az`/`--look_el`/`--look_alt` select a fixed landscape look. [Player guide](../FIRST-LAUNCH.md#4-settings-and-flight-options) · [Key map](../../app/ui/controls_reference.gd) · [Settings](../../app/render/camera/camera_settings.gd) · [Controller actions](../../app/input/controller_actions.gd)
 
 ## 3. Principles
 
-1. **Presentation only.** Cameras read the session and the interpolated render pose; they never write session state, input, random state or traces. Proof per step: `--trace` with every `--view` equals the default trace except creation time.
-2. **One pose source.** Every view derives from the same interpolated pose the airplane mesh is drawn with, in the same frame, after `_render_pose`. Never from `sim.state` directly (a 1-tick mismatch is 4.2 ms of motion, i.e. 12.5 cm at 30 m/s: visible shimmer in a chase view).
-3. **Frame-rate independent smoothing.** Filters use exact discretizations (exponential `1 − e^(−dt/τ)`, analytic critically damped spring). The same trajectory sampled at 30/60/144 fps yields the same camera pose at matched times within tolerance.
-4. **Deterministic captures.** In capture/automation routes the rig advances with the simulation clock, not wall time, and a view can be started "settled" (filters initialized to their steady state).
-5. **Pilot view is the reference.** It stays the default for Home and direct routes; changing its law needs owner evidence (Gate 2).
-6. **Render types at the boundary.** Camera math lives in `app/render/camera/` and may use `Vector3/Basis` (render space). It never moves into `app/sim/` or `app/physics/`. Scalar inputs from physics (terrain height, proxies) stay float64 until converted.
-7. **Small, measured steps.** Each view lands alone, with tests, captures and a frame-time measurement; a view that costs more than its budget or worsens readability is rejected, not tuned forever.
+- Draw the aircraft and aim the camera from the same presented pose. Live fixed-wing flight samples the 240 Hz simulation at its interpolation fraction. One tick of disagreement is 12.5 cm at 30 m/s. Convert to Y-up render metres at the boundary. Views only read vehicle, terrain and collision data. Fly-by has its own random generator.
+- Use elapsed time in dampers and springs. Settle filters on entry, restart and teleport. Use the recorded trajectory, clock and initial filter state for repeatable captures. A settled still and a continuous moving view exercise different behavior.
+- Preserve the physical trace and checkpoint on identical accepted inputs across views. Compare captures with mode, FOV axis, transform, viewport, engine, renderer and source identity. A software comparison establishes only the cases and configuration it exercised.
 
 ## 4. Architecture
 
-### 4.1 Components (all under `app/render/camera/`)
+[Fixed-wing Main](../../app/main.gd) places the aircraft root (including its CG offset and visual scale), then calls the shared `CameraRig.update` with the shown CG, drawn root transform, body basis, velocity, frame time, pause state and terrain/obstacle callbacks. The `RefCounted` rig drives one main `Camera3D`. The route can defer a reconstruction-history reset until **after** the crash director or rig places the final view. A view change, accepted active mount change or discontinuous reposition can then submit one cut. Smooth motion and refused mount changes preserve history. A valid staged/quick flight places its tick-zero picture before reporting ready. [History tests](../../app/tests/test_camera_history.gd) · [First-frame evidence](../research/menu-investigations/UI-34c-R5/menu-preparation-2026-10-25/README.md#first-view-investigation-runway-start)
 
-| File | Kind | Responsibility |
-| --- | --- | --- |
-| `camera_math.gd` | pure static | Damping, springs, angle/quaternion helpers, projection and FOV conversions, zoom laws, natural FOV |
-| `camera_context.gd` | value | Per-frame read-only snapshot: interpolated pose (render), velocity and angular rate (render), pilot station, aircraft extent and mounts, terrain sampler, collision proxy query, viewport size, paused/crash/ground flags, frame `dt`, clock mode |
-| `camera_pose.gd` | value | Output of a mode: position, orientation (basis), vertical FOV, near, far, `cut` flag |
-| `camera_mode.gd` | base | `enter(ctx, from_pose)`, `update(ctx) -> CameraPose`, `exit()`, `id`, `settings_schema`, `handles_input(event) -> bool` |
-| `modes/*.gd` | modes | One file per view (§5) |
-| `camera_rig.gd` | Node | Owns the `Camera3D`, the active mode, transitions, input routing, the settings and the crash/replay request API; applies the final pose; exposes `view_id()`, `listener_position()`, `evidence()` |
-| `camera_transition.gd` | pure | Blend between two poses (position, slerp, FOV in tan-space) or cut |
-| `camera_collision.gd` | pure | Terrain clearance from `GroundTerrain.sample`, proxy clearance from `CollisionWorld.nearby` |
-| `lens_distortion.gdshader` | shader | Optional FPV barrel distortion (CAM-12) |
-
-`main.gd` keeps one seam: it builds the rig next to `PilotCamera.create`, and `_render_pose` calls `rig.update(...)` instead of `PilotCamera.aim/look`. `_view_name()` delegates to the rig.
-
-As built (CAM-02): the rig is a `RefCounted` with explicit arguments (target, airplane transform, body basis, dt, paused, terrain callable) rather than a context object; views with state are `chase_view.gd` and `orbit_view.gd`; pilot, close-up and look call `PilotCamera` directly, which keeps their pictures byte-identical. Camera keys stay in `main.gd` `_unhandled_input`, because `test_controls_reference.gd` reads the handled keys from that function; they call rig methods. `_inspect` remains a property mapped to the close-up view for existing fixtures. `camera_context.gd`, `camera_pose.gd`, `camera_mode.gd`, `camera_transition.gd` and `camera_collision.gd` are introduced only when a later step needs them.
-
-### 4.2 Frame order
-
-```
-_physics_process (240 Hz)  → Simulation ticks
-_process (main.gd)         → pose = interpolated(fraction) → _render_pose(airplane, shadow)
-                           → rig.update(ctx(pose, dt))     → Camera3D transform/FOV
-                           → crash director requests (via rig, not direct writes)
-_process (priority 100)    → FlightAudio reads rig.listener_position()
-```
-
-### 4.3 Coordinates and precision
-
-Render units are metres, Y-up (`frames.gd`). Camera positions stay within the 21 km ground rim, where float32 resolution is ≤ 2 mm: no origin shifting is needed.
-
-Near/far are per mode, because Compatibility's 24-bit, non-reversed depth buffer makes the near plane the dominant precision term (§2):
-
-| Mode | Near | Far | Reason |
-| --- | --- | --- | --- |
-| Pilot, field cameras, fly-by | 0.5 m (CAM-02b) | 21 km | Nearest geometry ≈ 1.1 m; 5× better depth precision on the treeline, shadow and runway |
-| Chase, orbit | 0.25 m | 21 km | Camera ≥ 0.6 m from any surface (clearance rule) |
-| Onboard/FPV | 0.03 m | 6 km | Airframe within centimetres; shorter far plane recovers precision; distant terrain still within the fog/haze |
-| Magnifier inset | d − 50 m (≥ 1 m) | d + 50 m | CRRCSim's tight range around the model |
-
-Raising the pilot near plane changes pixels and is therefore its own step (CAM-02b) after the pixel-identical refactor (CAM-02). If the onboard view still z-fights on the 0.05 m ground shadow, it shortens `far` again rather than raising the shadow. A split-depth (far pass + near pass) renderer is out of scope unless CAM-11 shows it is required.
-
-Camera follow runs in `_process` on the interpolated float64 pose, as Godot recommends for cameras under physics interpolation (manual `top_level` camera, updated per frame, following the interpolated transform). The rig never smooths on physics ticks only.
-
-### 4.4 Input map (proposal, D2)
-
-| Input | Action | Note |
-| --- | --- | --- |
-| **C** | Next view in the enabled cycle | Today: pilot ↔ close-up. Crash text "[C] Change view" stays true. RealFlight: C changes camera mode |
-| **Shift+C** | Previous view | RealFlight uses Shift+C for its follow camera |
-| **1…7** (top row) | Direct view: 1 pilot, 2 chase, 3 onboard/FPV, 4 fly-by, 5 orbit, 6 field camera, 7 PiP on/off | Number keys are free today; aerofly RC 10 uses 1–4 for its camera modes |
-| **Z** | Pilot: zoom law on/off (today's auto-zoom); Shift+Z cycles the law (constant / partial / KGIV) | Unchanged meaning; RealFlight's Z changes zoom mode |
-| **= / −**, mouse wheel | Zoom (pilot: manual FOV factor; chase/orbit: distance) | `KEY_EQUAL/KEY_MINUS`; RealFlight uses +/−. Numpad keys are not bound: Help has no room for another key cap at 720p |
-| **Backspace** | Reset zoom and the current view's offsets | RealFlight's zoom reset |
-| **X / Shift+X** | Next / previous pilot station (CAM-15) | RealFlight's pit-position keys; X is free |
-| **G** (hold) | Look at the horizon/ground under the aircraft; release returns | SeligSIM G snap; G is free |
-| **Y** (hold) | Look at the windsock | SeligSIM Y snap; Y is free |
-| Right mouse drag | Orbit / look around (orbit, chase, onboard head-look) | Phoenix free-look; never captures the mouse while the pause menu or overlays need it |
-| Transmitter switch (optional) | Next view / pilot↔chase | Read from an unmapped aux axis, routed to the rig only (never to commands); D9. No surveyed sim documents this; CRRCSim maps joystick buttons to zoom |
-
-The keyboard table in [controls_reference.gd](../../app/ui/controls_reference.gd) and [FIRST-LAUNCH](../FIRST-LAUNCH.md) is updated in the same step that changes a key; its consistency test already enumerates every key.
-
-### 4.5 Settings
-
-Additive `[camera]` section in `settings.cfg`, validated per key like `[hud]` (older builds ignore it): `default_view`, `cycle` (enabled views), `fov_mode` (`fixed` / `natural` / `custom`), `fov_deg`, `screen_diag_in`, `view_distance_cm`, `zoom_law` (`off` / `constant` / `partial` / `gentle` (CRRCSim form) / `kgiv`), `zoom_k`, `zoom_half_life_s`, `vertical_shift`, `magnifier` (`off` / `auto` / `on`), `pilot_station`, `chase_distance_m`, `chase_height_m`, `chase_style` (`horizon` / `follow3d`), `chase_roll_follow`, `fpv_uptilt_deg`, `fpv_fov_deg`, `fpv_lens` (`rectilinear` / `barrel`), `comfort_reduce_motion`, `audio_listener` (`camera` / `pilot`). Direct (automation) routes ignore preferences and accept `--view=<id>` plus the existing `--autozoom`, `--look_*`, `--inspect` arguments.
+The fixed-wing main camera uses a 21 km far plane. Pilot, fixed landscape look and fly-by use a 0.5 m near plane (D12), chase and close-up 0.25 m. Orbit adapts from 0.05 to 0.25 m with distance to the model. An onboard mount supplies its own near plane. On the measured 24-bit Compatibility path, raising the pilot near plane from 0.1 to 0.5 m improved the estimated depth step at 1 km from 0.60 to 0.12 m. The nearest measured club-field barrier was 1.11 m from the pilot eye. Check a new installation's closest geometry and actual renderer. [Depth and airframe probes](../research/camera-views/CAM-02b-17-29/README.md)
 
 ## 5. Views
 
-Every view lists its law, defaults (all **estimated** unless a source is given) and its specific risks.
+<a id="51-pilot-v1-refactor-of-todays-view-then-improved"></a>
 
-### 5.1 Pilot (V1; refactor of today's view, then improved)
+### 5.1 Pilot (V1)
 
-The RC pilot standing at a station, turning the head to keep the airplane centred.
+The eye stays at the field station (default eye height 1.7 m). The reference looks directly at the model with a 50° vertical base FOV (D11). At a pole the aim preserves the previous screen-right direction where possible. A target coincident with the eye preserves orientation. [Pilot law](../../app/render/pilot_camera.gd) · [Pole tests and native stills](../research/camera-views/CAM-02-poles-2026-10-23/README.md)
 
-Improvements, each optional and measured:
-
-| Option | Law | Why |
-| --- | --- | --- |
-| Smoothed FOV | Filter the FOV in `ln(tan(fov/2))` space with an exact exponential damper, half-life ≈ 0.15 s; snap on view entry | Removes the jump when **Z** toggles and the "pumping" when distance changes quickly near the clamp |
-| Zoom law family (X-PERC-2) | (a) **constant** px (today); (b) **partial**: span `px(d) = max(px_fixed(d), P0·(d0/d)^k)` for d > d0, k = 0.5; (c) **CRRCSim form**: `fov = atan(S / (d0 + (d − d0)·a))`, `S = tan(fov0)·d0`, d0 = 21.5 m, a = 0.05 (35° → 26° at 200 m → 20° at 400 m). (b) and (c) keep part of the looming cue | Today's law removes looming between 39 and 349 m; Phoenix, aerofly and SeligSIM all expose zoom strength |
-| Vertical shift | Off-axis projection (`Camera3D.frustum_offset` / `set_frustum`) so the aircraft sits above or below centre in proportion to its elevation relative to the eye, without tilting the view | Phoenix "Normal", aerofly "height dependence", SeligSIM "Shifted": height relative to the observer becomes readable; the ground under the aircraft stays in frame more often |
-| Keep ground in view (KGIV) | Widen the FOV (never past the base) and shift, until the ground point under the aircraft stays inside the frame; manual zoom disabled in this law, as in Phoenix | Horizon/ground as attitude and height reference when the aircraft is high ([research 10, theory](../research/roadmap-investigations/10-audio-perception-presentation.md#theory-and-models)) |
-| Manual zoom | Multiplicative factor on the law's FOV (0.25×…2×), wheel or +/−; Backspace resets | Phoenix, RealFlight, SeligSIM, CRRCSim, aerofly all have it |
-| Base and natural FOV (X-PERC-1) | `fov_v = 2·atan(h_screen / (2·v))` from screen diagonal and viewing distance; settings label the axis (vertical) | Orthoscopic: on-screen angular size equals real angular size. SeligSIM 30° and CRRCSim 35° defaults are close to it; our 50° is not (D11) |
-| Head-like tracking (VQ-03) | Dead zone + soft zone around the centre (Cinemachine composer terms): no rotation while the aircraft is inside the dead zone (e.g. 10 % of the half-frame), critically damped rotation in the soft zone, hard limit at the frame edge | Phoenix "Shift-look" and "Camera Speed", CRRCSim "sloppy camera", SeligSIM "Lagged" cameras; reject if it delays tracking in CAM-22 |
-| Flying-area bias | Bias the look direction toward the running mean of the aircraft's bearing (window ≤ 60 s), up to 0.6 of the half-FOV | CRRCSim "smart camera": the pattern stays framed and the aircraft drifts less to the edge |
-| Hold-to-look snaps | G: horizon/ground under the aircraft; Y: windsock; release returns with a 0.2 s blend | SeligSIM V/G/Y/T snaps; RealFlight quick looks |
-| Pilot stations | Choose among stations from field data (CAM-15), X / Shift+X | RealFlight pit positions, aerofly observer positions |
-| Magnifier inset | PiP (§5.7): aircraft framed to fill the inset; appears automatically when its main-view span drops below a threshold, with hysteresis | CRRCSim auto model-view inset, RealFlight binocular/viewport gadgets, SeligSIM binocular inset. Keeps looming and background scale in the main view and attitude in the inset |
-
-Hard constraints: the eye never moves with the aircraft; the look direction is exact (no lag) unless the dead-zone option is on; `--autozoom=0` and today's captures remain reproducible bit-for-bit after the refactor (CAM-02).
+| Pilot option | Behavior and reason |
+| --- | --- |
+| Constant size (default, D4) | Auto-zoom aims for a face-on span of 30 px per 1080 px of viewport height, clamped between 6° and the base FOV. This is 20 px at 720p and 60 px at 2160p while the law is active. In the CAM-23 Stik fixture the model held size from about 59 to 523 m, removing the size change that signals approach. FAR uses the same reference and the distance to the pilot. [Resolution and FAR evidence](../research/camera-views/CAM-23-27/README.md) |
+| Keeps looming / Gentle | Keeps looming lets span decrease in proportion to `1/√distance` after zoom starts. Gentle uses CRRCSim's 21.5 m reference and 0.05 slope (35° base gives about 26° at 200 m and 20° at 400 m). Manual zoom scales `tan(FOV/2)` by 0.125–2×. A change in zoom eases in log-tangent space with a 0.15 s half-life while tracking a moving aircraft directly. [Law and framing checks](../research/camera-views/CAM-06-28/README.md) |
+| Keep the horizon in view / Smooth overhead passes | The first option lowers the aim within a 75% half-frame aircraft limit, targeting a 30% half-frame horizon margin above the lower edge when feasible, eased over a 0.25 s half-life. A shifted frustum broke ray/frustum queries in the tested engine. The second caps the roll correction about the sightline at 180°/s. Both default off. Full keep-ground-in-view, which also changes the FOV, remains a proposal. [Aids and limits](../research/camera-views/CAM-06-28/README.md) |
 
 ### 5.2 Chase (V2)
 
-A camera behind the aircraft, for familiarization, aerobatic learning and filming.
+Horizon-locked chase is the default (D5) and keeps world up. It follows horizontal track, blends from nose heading at 2–3 m/s, uses the nose in a tail slide and holds the last heading when neither direction is defined. Nominal boom = 3.5 spans, height = 0.35 boom, vertical FOV = 55°. The spring acts on the **offset from the aircraft**. A spring on world position would lag a steady 20 m/s flight by about 7 m. Boom and heading half-lives are 0.25 and 0.35 s. Look ahead 0.15 s, capped at 0.6 of the available boom. Fixed-wing Main caps frame time at 0.1 s. The chase interpolates target, attitude and velocity in substeps of at most 1/240 s over that interval. The 24-substep cap bounds work for callers that pass longer frames. [Chase law](../../app/render/camera/chase_view.gd) · [Cadence and entry tests](../research/camera-views/CAM-23-27/README.md)
 
-Two styles (D5). Horizon-locked is the norm elsewhere: FlightGear's fixed-angle chase does not inherit roll and pitch, aerofly's model camera ignores roll and pitch, and Cinemachine's "Lock To Target With World Up" is the same binding.
-
-As built (CAM-08), the position spring acts on the camera's **offset from the airplane**, not on its world position: a spring chasing a moving point lags by 2v/ω (≈ 7 m at 20 m/s), so straight flight would drag the camera to its lag cap. Wherever this section says "position follows p\*", read "the offset follows p\* − cg". CAM-24 runs these filters in sub-steps of at most 1/240 s, with the target, attitude and velocity interpolated inside the frame, and settles the look-ahead from the simulation's velocity: 30 and 144 fps then agree within 1 cm, and entering the view no longer slides the aircraft.
-
-- **Horizon-locked follow** (default). The camera's yaw follows an alignment heading; its up vector is world up. Alignments (SeligSIM offers all four): **track** (horizontal velocity heading; default), **heading** (body yaw), **air** (relative-wind heading; shows crab in wind), **north** (fixed). Position target: `p* = cg − D·ĥ + H·ŷ`. Below 3 m/s ground speed, track blends to heading over 1 m/s; on the ground it is heading. Position follows `p*` with a critically damped spring (half-life ≈ 0.25 s); yaw follows with half-life ≈ 0.35 s. A lag cap (Unreal `CameraLagMaxDistance`) keeps the boom within 1.5·D. Aim point: `cg + v·t_la` (look-ahead 0.15 s, clamped to 0.6·D; vertical look-ahead ignored, as Cinemachine's "Lookahead Ignore Y") so the aircraft sits slightly below centre.
-- **3D follow** (aerobatic). The camera rides a damped copy of the body attitude: `q_cam = slerp_damped(q_cam, q_body, half-life ≈ 0.2 s)`, offset `(−D, H, 0)` in that frame; up vector blended between world up and body up by `roll_follow ∈ [0, 1]` (0.3 default; Cinemachine "Lock To Target No Roll" is 0, "Lock To Target" is 1). Loops and rolls then look like an on-rails chase without the nausea of a rigid mount.
-
-Smoothing kernels (CAM-01), all exact for any dt: the damper `x += (g − x)·(1 − exp(−ln2·dt/h))` and the critically damped spring parameterized by half-life h (Holden, "Spring-It-On"), or Juckett's closed-form spring whose coefficients depend only on (dt, ω, ζ). The naive `k·dt` form is unstable when `k·dt > 1`; Unreal's `CriticallyDampedSmoothing` is accurate only for dt < half the smoothing time. A frame longer than 0.1 s is clamped as `main.gd` already does.
-
-Edge cases that must be designed, tested and captured:
-
-| Case | Rule |
-| --- | --- |
-| Vertical up/down line | ĥ is undefined; hold the last valid heading while the horizontal speed < 20 % of the speed; 3D follow has no singularity |
-| Tail slide, hover, knife edge | Use body heading when the velocity is opposite the nose (dot < 0) |
-| Ground roll and taxi | Body heading; height clamp ≥ terrain + 0.6 m |
-| Terrain | `y_cam ≥ GroundTerrain.sample(cam) + clearance`; move along the boom toward the aircraft, never through the ground |
-| Obstacles | Sphere (r = 0.3 m) against `CollisionWorld.nearby` boxes; foliage cards (tree crowns) are ignored, trunks/structures shorten the boom; hysteresis 0.3 s before lengthening again. As built (CAM-09): r = 0.4 m, the world's bins walked directly, crowns, bushes and hedges count, objects under 0.5 m do not ([why](../research/camera-views/CAM-09/README.md#deviations-from-the-plan)) |
-| Reset/restart | Snap to the settled pose; no blend from the old position |
-| Crash | Freeze position, keep looking at the wreck (§5.9) |
-| Large dt (stall, window drag) | Clamp dt to 0.1 s as main does; snap if the target jumped > 50 m |
-
-Defaults: D = 3.5 × span (Stik ≈ 5.3 m), H = 0.35 × D, vertical FOV 55°. FOV may widen with speed by ≤ 5° (off under comfort mode).
+3D follow damps the body attitude over a 0.2 s half-life and blends 30% body up into the view. Re-select chase with its key or controller action to toggle. Settings exposes chase distance. Saving a chase style or roll fraction remains open. Both styles keep the eye at least 0.6 m above terrain. Chase, orbit and fly-by reuse the collision world's bins and exact segment tests. The 0.4 m probe covers the near-plane corner. Crowns, bushes and hedges count because their leaf cards can fill the view, while proxies smaller than 0.5 m on every axis are skipped. The boom retracts immediately, dwells 0.3 s before extending and eases out with a 0.35 s half-life. [Clearance law](../../app/render/camera/camera_collision.gd) · [Club-field checks and cost](../research/camera-views/CAM-09/README.md)
 
 ### 5.3 Onboard / FPV (V3)
 
-CAM-11/13 delivery across the five vehicle families is specified in the [Universal FPV plan](universal-fpv.md). It covers mount eligibility, cockpit interiors and glass, gimbal controls, and the existing DR-31 quad view. CAM-12 owns the optional lens distortion described below.
+The first CAM-11/13 slice reaches all five vehicle families. Eight selectable airplanes and three technical Stiks have a nose mount bound to the stock model, 90° horizontal FOV, 0.03 m near plane and manual ±12° yaw / ±8° pitch. The historical X8 ID resolves to Moonrunner X99. Mouse deltas drive joints on committed flight ticks and the drawn root supplies the optical datum. The historical helicopter, blimp and both trucks have rigid forward views. The quad keeps its own FPV camera and OSD, with a 120° horizontal rectilinear default and adjustable tilt starting at 40°. [Quad data](../../app/data/multirotors/openrc-fpv5-x1.json) · [Stock mounts](../../app/render/camera/fpv_stock_mounts.gd) · [Family owners and November evidence](../research/universal-fpv/2026-11-28-main.md)
 
-A camera mounted on the airframe, as on a real FPV or "action camera" installation.
+The [Universal FPV plan](universal-fpv.md) owns mount eligibility (D7), cockpit and tail geometry, cockpit glass, stabilization, device controls, OSD and cold-export qualification. A fallback needs a validated visual datum and provenance. An invalid mount replacement preserves the admitted lens. Current shared optics use Godot transform operators or the selectable reference in comparison fixtures. A separately packaged C++ evaluator still needs actual calls on the installed target, including a cold start with reference physics. The Linux fixture exercised 12 airplane route IDs, including the alias, for one accepted airborne tick. Selected Windows runs checked Stik nose pixels at 1920×1080 and Corsair mouse travel/recentering at 1920×1061. The remaining fleet pictures, moving-flight, device and pilot gates are open.
 
-- Mounts use the airframe’s structural datum. Each selectable stock position and each fallback needs the [FPV mount admission and catalog checks](universal-fpv.md#32-mounts-frames-and-optical-geometry).
-- Wide rectilinear lenses stretch the edges. Preserve the drone’s existing 120° horizontal rectilinear view. The FPV plan qualifies the FOV and clipping per mount. CAM-12 can add a separately selectable calibrated warp.
-- **Warp method:** render the onboard camera into a `SubViewport` at 1.2–1.5× resolution with overscan, then warp its texture on a full-screen quad. Do **not** use `hint_screen_texture` in 3D: Godot copies the screen after opaque and before transparent geometry, so the transparent propeller-blur disc, smoke and glare would be missing. Liftoff's post-process fisheye shows the trade-off: cropping the black corners made 120° "almost unplayable" from pixelation, hence the supersampled viewport. A cubemap remap (up to 6 renders) is rejected for cost in Compatibility.
-- **Uptilt:** default 5° for airplanes, range −10…+30°. Fixed-wing practice is near 0° (community practice, unverified); quads use 20–35° freestyle and 40–60° racing because they fly nose-down. An OSD horizon, if added, compensates the uptilt (INAV `osd_camera_uptilt`).
-- **Head look:** right-drag or a head-tracking source rotates the view relative to the mount, recentred by Backspace.
-- **Rigid:** no smoothing (a real camera is bolted on); optional ≤ 2 Hz vibration from rpm is off by default and never shakes in comfort mode.
-- Qualify clipping per installation across the supported look envelope and FOV, including propeller blur, spinner, glazing and ground-shadow depth.
-- Eligible stock cockpits require a usable interior, visible structure and manual yaw/pitch. CAM and the model owner admit the position against the FPV plan.
-- **Analog FPV look** (noise, horizontal tearing, colour-sync loss, black frames as a toy SNR from range, antenna orientation and line-of-sight obstruction) is a later presentation option, never presented as a radio-link model. Analog degrades gradually into snow; digital systems freeze or drop frames instead.
-- **Padlock variants** (SeligSIM F9/F10): the onboard head locks onto a target (the pilot station or runway threshold). Optional, after head look works.
+CAM-12 proposes an optional calibrated barrel warp. Render with overscan in a 1.2–1.5× supersampled `SubViewport`. The warp must read only the completed texture so prop blur (D8) and smoke survive. A 3D screen-texture copy occurs before transparents, and a cubemap can require six scene draws. Qualify lens error within 1% of radius, the ground shadow at 1/5/50 m, clipping throughout the permitted look envelope and the GPU budget below. Label the FOV axis and projection. Two historical 2.1 mm lens listings gave **128°/91°/165°** and **115°/83°/150°** horizontal/vertical/diagonal. [DR-01 lens survey](../research/drone-racing/DR-01/README.md#10-fpv-camera-view-and-osd)
+
+A later padlock option could keep the pilot station or runway threshold in view after manual head look. The lens track defers analog video breakup until an RF-link model can supply the signal. [Lens effects and composition](lens-screen-effects.md#73-alternatives-considered-for-the-third-effect)
 
 ### 5.4 Fly-by / tracking (V4)
 
-A spectator or photographer by the flight path (SeligSIM FlyBy "jump ahead/behind" at 6 ft and 100 ft AGL). The camera is placed on the ground (or at altitude) ahead of the aircraft, at `cg + v̂·L + lateral·S` (L ≈ 60 m, S ≈ 15 m at 1.7 m eye height, both scaled by speed), looks at the aircraft with the pilot-view zoom law, and re-places itself after the aircraft passes and is farther than L. Placement rejects points inside obstacles or below terrain and prefers the side opposite the sun (no backlit aircraft). This is the cheapest "cinematic" view and the best aircraft beauty shot; it is not a piloting view.
+The spectator waits ahead of the flight path. With reference distance D = 25 m, draw a spot 0.8 × (3.5 s × speed) ahead along the course, 0.7–1.2 D off it, at least 2 m above terrain. Prefer the lit side. Retry blocked lines of sight, then pull in. Reposition after the aircraft passes by 1.7 D. Between placements the eye stays fixed and the 3–50° lens targets a 12% frame-height span. [FlightGear-derived law](../../app/render/camera/flyby_view.gd) · [Placement evidence](../research/camera-views/CAM-06-28/README.md#cam-14-fly-by-view)
 
 ### 5.5 Orbit / inspect (V5)
 
-Replaces today's rigid close-up. A camera on a sphere around the CG: azimuth/elevation by right-drag, distance by wheel (0.6…20 × span), no roll, world up, look at the CG. The "close-up" preset reproduces today's `INSPECT_OFFSET` framing (left, above, behind) in the airplane's yaw frame so existing inspection captures keep a comparable view. Works paused (the pause-backdrop alternative in [MENU-REDESIGN-PLAN §7](menu-redesign.md)).
+Orbit turns around the CG with world up, 0.6–20 spans of requested distance and at least 0.3 m terrain clearance. Rotation and dolly ease with a 0.05 s half-life. Entry keeps the previous eye direction when feasible. Close-up remains a separate rigid model offset (−1.2, 0.9, 2.0 m) for inspection and existing captures. [Orbit law](../../app/render/camera/orbit_view.gd) · [Settings and drag checks](../research/camera-views/CAM-02b-17-29/README.md)
 
 ### 5.6 Field cameras (V6)
 
-Fixed cameras defined by field data: tower, runway threshold, pits, spectator line. Each has position, look mode (`track` the aircraft with the pilot zoom law, or `fixed` direction) and FOV. The same data block declares alternative **pilot stations** used by V1 (D10). Both extend `openrc-field` additively with `{value, unit, kind, source}` quantities and are owned by the field-world/scenery tracks.
+CAM-15 proposes fixed/aircraft-tracking tower, runway or spectator cameras and alternative pilot stations in `openrc-field` (D10). The field owner supplies position, FOV, look mode and source-qualified quantities. Accept with schema checks and captures from each station. The existing fixed landscape look serves capture review.
 
 ### 5.7 Picture-in-picture (V7)
 
-A `SubViewport` sharing the main `World3D`, rendered small (≈ 15–25 % of the screen; CRRCSim uses 15 %) in a corner, showing a second view: the **magnifier** (from the pilot's eye, FOV framed so the aircraft fills the inset) or a chase inset. The magnifier appears automatically when the aircraft's main-view span falls below a threshold (CRRCSim: angular size × 1.3 < 15 % of the main FOV) and hides above it plus a hysteresis band (CRRCSim has none; we add it to avoid flicker). Compatibility has "low base cost, high scaling cost": every extra 3D viewport re-renders the scene. The inset therefore uses a tight depth range around the aircraft (§4.3), render layers that exclude far scenery where acceptable, lower MSAA, no sun-glare pass, its own audio listener disabled, update mode "when parent visible", and optionally a 30 Hz update. Kept only if its measured cost is within budget on the target GPU (§7) and the orientation kit shows a benefit.
+The optional magnifier shows the aircraft layer over sky in the intact pilot view. Its square side is 22% of viewport height and the model fills about 60% of the inset. Auto shows below 4% main-view span and hides above 5%. The camera moves along the pilot's sightline to frame a distant aircraft with a usable 10° lens, preserving its viewing direction. It uses a depth range of ±2 spans around the framed distance (0.05 m near minimum), has no audio listener and disables rendering while hidden. Off is the default. A full-scene second/chase view and its recurring GPU cost remain separate proposals. [Inset implementation](../../app/render/camera/magnifier.gd) · [Inset evidence](../research/camera-views/CAM-06-28/README.md#cam-18-magnifier-inset)
 
-### 5.8 Off-screen indicator
+## 6. Integration with flight systems
 
-When the aircraft leaves the frame (field cameras, orbit, onboard), an edge arrow points toward it, with distance. Implemented by the overlays track (HUD) from `rig.evidence()` and the aircraft position; this plan only provides the seam.
+- **Crash and visual replay (CAM-03/27).** In fixed-wing flight the director still aims the pilot from the station at the impact with FOV ≥12°. The rig targets the wreck core for orbit, holds chase/fly-by and frames the wreck to a quarter of image height where the 12–55° clamp allows, and lifts the 58° close-up above terrain. Losing the live FPV mount during an aftermath cuts to exterior orbit. The single focus-request interface, remaining obstacle/water clearance and safe blends are open with CR. Replay cameras need the recorded pose stream. [Director](../../app/render/crash/director.gd) · [Crash and replay scope](../CRASH-DAMAGE-PLAN.md#remaining-scope)
+- **Transitions and sound (CAM-16, D3).** Propose 0.4 s blends between ground spectator stations, with cuts on reset/restart, onboard transitions and paths through terrain/obstacles. The fixed-wing audio update runs at priority 100. It reads an explicit viewport listener if active, else the main camera. The proposed listener follows the pilot/stationary eye, onboard mount or chase camera. A pilot-station option would retain the ground pilot's acoustic distance during chase. A full soundscape reset clears propagation history **and** drops mix gain, which takes 0.35 s to recover. AUD should qualify a delay-history-only cut and listen for Doppler jumps and gain dips. [Audio listener](../../app/audio/flight_audio.gd) · [Reset behavior](../../app/audio/soundscape.gd) · [Cut finding](../research/camera-views/CAM-02b-17-29/README.md#cam-16-finding)
+- **Exposure, HUD and scenery.** In live Main, world adaptation reads the preceding presented target/camera before the new pose is placed. Assess exposure pumping through a roll with the world owner before adding the proposed 0.5 s ground-share filter. The HUD wind arrow uses the view heading, FAR uses pilot distance, and LOW uses vehicle AGL/sink. CAM-19 proposes a HUD edge arrow with distance. Test the arrow with targets around and behind the eye. CAM-20 needs scenery captures 300/800 m from the pilot for grass, people and impostor handoff. [World exposure](../../app/render/world/world.gd) · [HUD telemetry](../../app/render/overlays/telemetry.gd) · [Overlay owner](flight-overlays.md)
 
-### 5.9 Crash and replay
+## 7. Budgets and acceptance
 
-As built (CAM-27): the director still aims the pilot view (FOV ≥ 12°, at the impact). For the other views `main.gd` calls `rig.focus(director.focus_point())`, the wreck core once it is simulated: the orbit turns around it, the chase holds, turns to it and narrows its FOV so the wreck keeps a quarter of the frame height, the close-up keeps the former framing offset from it above the terrain. The `request_focus` API below remains the target design.
-
-The crash director stops writing the camera. It calls `rig.request_focus(point, duration_s, reason)`; each mode answers: pilot keeps the station and widens to FOV ≥ 12° (today's rule); chase freezes position and looks at the wreck; onboard cuts to an orbit around the wreck; orbit retargets. Replay cameras (CR-20…27) use the same rig with a recorded pose stream; their design stays in the crash plan.
-
-### 5.10 Head tracking and VR
-
-Remain spikes X-PERC-8 (opentrack UDP → head rotation offset on V1/V3 only) and X-PERC-9 (OpenXR at the pilot station) in research 10. opentrack's UDP output is a raw `double[6]` datagram (TX, TY, TZ, yaw, pitch, roll) to port 4242 by default; units by convention cm and degrees (unverified). A `PacketPeerUDP` reader in the rig can consume it; it is camera input only and never reaches the session. TrackIR is reported to work with RealFlight; RealFlight Evolution and aerofly RC 10 support VR, and aerofly offers "model magnification" in VR instead of zoom. The rig's "head offset" input is designed so either spike can feed it later without a new seam.
-
-## 6. Cross-cutting rules
-
-| Topic | Rule |
+| Gate | Measurement and target |
 | --- | --- |
-| Transitions | Pilot ↔ fly-by/field: blend 0.4 s (position lerp, attitude slerp, FOV in tan-space). Any change into or out of onboard, and any blend whose path would cross terrain/obstacles: cut. Reset and restart: cut |
-| Audio listener (D3) | Per view: pilot, field cameras and fly-by place the listener at the camera's eye (zoom changes FOV, never the eye, so the pilot hears from the station); onboard places it at the mount; chase places it at the camera by default, with an option to keep it at the pilot station. The rig exposes `listener_position()`; FlightAudio reads that instead of `_camera.global_position`. On a cut, the rig emits `cut` and FlightAudio calls `soundscape.reset_observer()` so Doppler and delay do not jump. PiP viewports never own a listener |
-| Exposure | Onboard and chase use the same `ground_share` input with a 0.5 s low-pass in the rig's context, so a roll through the horizon does not pump exposure; field-world owners review |
-| Overlays | Wind arrow uses the active camera heading (unchanged). FAR, LOW and distance values remain pilot-referenced in every view |
-| Scenery LOD | Captures from chase/fly-by at 300 m and 800 m from the pilot verify population ranges, grass fade and impostors; any pilot-centred assumption is reported to its owner, not patched here |
-| Comfort | `comfort_reduce_motion` = horizon lock, no FOV kick, no vibration, slower transitions, no automatic camera motion (dead zone and area bias off). No camera shake anywhere by default (crash plan keeps none). Xbox Accessibility Guideline 117 and the Game Accessibility Guidelines ask to avoid or allow disabling shake, bob and motion blur, to offer an adjustable FOV and to allow disabling automatic camera movement. Wider FOV raised simulator-sickness scores in Lin et al. (2002) |
-| Pause | All views freeze with the simulation except orbit, which may rotate while paused |
-| Accessibility | Every view reachable from the keyboard; mouse optional |
+| CPU (CAM-01/09/21) | Single-view rig update ≤50 µs mean and ≤150 µs p95 on the development VM. Scenery clearance ≤30 µs mean. Time the rig and query separately. Recheck actual host costs with the other consumers active. |
+| GPU (CAM-12/18/21) | At 1080p on the target GPU, magnifier on/off adds ≤25% GPU frame time and optional barrel warp ≤0.5 ms. Use matched routes and settings. Start at 1080p on standard displays, then higher resolutions, then 720p. Apple Silicon Retina targets native pixels, including the MetalFX result when available. Record output, drawable and internal 3D sizes separately. [Display priorities](../../AGENTS.md#display-resolution-priorities) |
+| Motion (CAM-21/24/25/31) | At 30/60/144 fps use projected aircraft position in a steady 60 m chase circle. Target second-difference RMS ≤0.5 px. On the same recorded tape target ≤1 cm and ≤0.2° at matched times across 30 and 144 fps. The synthetic CAM-24 bank test admits 1 cm and its loop test 2 cm. Check 0.2–0.4 Hz ringing and the first-switch frame hitch. Compare `physics_jitter_fix = 0` with 0.5 on the target at 60/144 Hz, V-Sync on/off. |
+| Pilot (CAM-22 / X-PERC-3) | Use blinded moving clips and a live target-display comparison. Control pose, FOV, exposure, projected span and actual background. Record orientation error, controlled response time, and owner −2…+2 ratings per view/zoom law and chase style. Cover aircraft, distance, background, day/night and overhead, loop and roll cases. Resolve the pilot reference before changing defaults. [Perception research](../research/roadmap-investigations/10-audio-perception-presentation.md) · [Visual qualification](../VISUAL-QUALITY-PLAN.md) |
+| Physics identity | Compare matched fixed-wing traces across supported `--view` values (ignore only creation time). Check identical physical checkpoints with the same accepted tape on each affected family/backend. Use device input and rendered review separately for camera-control latency and comfort. [First trace comparisons](../research/camera-views/CAM-01-10/README.md) · [FPV route checks](../research/universal-fpv/2026-11-28-main.md) |
 
-## 7. Budgets and evidence
-
-| Measure | Budget | Method |
-| --- | --- | --- |
-| Rig update (any single view) | ≤ 50 µs mean, ≤ 150 µs p95 per frame on the VM | `Time.get_ticks_usec` around `rig.update`, frametimes logger |
-| Chase collision query | ≤ 30 µs mean | Same, with the default scenery on |
-| PiP | ≤ 25 % added GPU frame time at 1080p on the target machine | VQ-01b frametimes on/off pairs; VM numbers are not acceptance |
-| FPV barrel shader | ≤ 0.5 ms at 1080p on the target machine | Same |
-| Jitter | Aircraft screen-position second difference ≤ 0.5 px RMS in a steady 60 m circle, chase view, at 30/60/144 fps | Capture harness with `unproject_position` per frame |
-| Frame-rate independence | Pose difference at matched times ≤ 1 cm and ≤ 0.2° between 30 and 144 fps | Headless replay of a recorded trajectory |
-| Trace identity | Byte-equal trace except creation time for every `--view` | Existing trace comparison |
-
-Software checks prove behavior and cost on the VM only. Readability and comfort need the owner on the target display (Gate 2, X-PERC-3).
+Four retained two-second native clips exercise the Stik at 100 m and 1280×720 on the **pre-CAM-23** zoom law. They provide matched inputs and a scoring worksheet. The current integration still needs a fresh moving matrix and pilot scores. Selected 1080p stills and October llvmpipe timings have their own source, engine and renderer identities. [Numbered motion clips and limits](../research/visual-quality-implementation/VQ-01d/README.md) · [Capture and packaging commands](../../research/performance/README.md#moving-visibility-reference-vq-01d--cam-22)
 
 ## 8. Steps
 
-| ID | Work | Proof / status |
-| --- | --- | --- |
-| CAM-00 | Register prefix and paths in the [registry](../README.md#tracks-plans-and-step-ids); owner decisions D1–D10; DECISIONS row; confirm keys | Registry row, DECISIONS row / done: registry row, DECISIONS row; D1–D12 defaults adopted provisionally ("proceed") |
-| CAM-01 | `camera_math.gd`: exponential damping, analytic critically damped spring, damped slerp, look basis with zenith handling, FOV conversions (vertical/horizontal/diagonal, focal length), `projected_px`, zoom laws (constant, partial k, KGIV), natural FOV | `test_camera_math.gd`: known values, step responses at 30/60/144 fps equal at matched times, no NaN at vertical look / done: 21 checks; spring frame-rate equality to float32 rounding |
-| CAM-02 | `camera_rig.gd`, context, pose, mode base; port pilot, close-up and landscape `look` as modes; `main.gd` seam; `PilotCamera` wrappers kept | Pixel-identical captures vs `main` for pilot (auto-zoom on/off), close-up and three `--look_*` cases; trace identity; `test_pilot_aids` unchanged / done: six byte-identical captures, trace identity, existing tests pass |
-| CAM-02b | Per-mode near plane (§4.3): pilot and look views 0.5 m, chase and close-up 0.25 m, orbit 0.05–0.25 m by distance; far stays 21 km | Nearest geometry to the pilot eye 1.11 m (barrier); airframe ≥ 1.08 m in chase/close-up, ≥ 0.16 m in the closest orbit for all 9 airplanes; captures change ≤ 0.02 % (distant foliage depth order) / done, [evidence](../research/camera-views/CAM-02b-17-29/README.md) |
-| CAM-03 | Crash director through `rig.request_focus`; remove its direct camera writes | `test_crash_pose` and crash captures unchanged for pilot and close-up / partial: `main.gd` passes "not pilot" to `director.aim`; the director (crash track) still writes the camera |
-| CAM-04 | View selection input (C, Shift+C, 1…7, Backspace), `--view=`; controls reference, FIRST-LAUNCH, es.po | Key consistency test; trace identity per view / done for 1, 2, 5, C, Shift+C, =, −, Backspace, wheel, right-drag, `--view`; G, Y, X with their views |
-| CAM-05 | Pilot: smoothed FOV, manual zoom (+/−, wheel) | Step test: Z toggle reaches 95 % in 3τ with no overshoot; capture series / done: no frame jumps > 3°, exact law FOV restored |
-| CAM-06 | Pilot: zoom law family — constant (today), keeps looming (span ∝ d^−0.5), gentle (CRRCSim form) — as a Settings option (Off/Constant/Keeps looming/Gentle; Z toggles); Shift+Z not added | Constant bit-identical; partial ∝ d^−0.5 within 5 % from 59–300 m; gentle reproduces 35/26/20° / done as an option (default constant until CAM-22), [evidence](../research/camera-views/CAM-06-28/README.md) |
-| CAM-06b | Pilot: keep the horizon in view by tilting the look (aircraft within 75 % of the half-frame, horizon 30 % above the lower edge), as a Settings option. KGIV and a frustum shift are not done: `frustum_offset` breaks Godot's ray and frustum queries | Horizon in frame, aircraft kept, level horizon, eases in; live picture shows ground under a high aircraft / done as an option (off until CAM-22), [evidence](../research/camera-views/CAM-06-28/README.md) |
-| CAM-06c | Pilot: hold-to-look snaps (G, Y), dead zone/soft zone and flying-area bias (VQ-03) | Release returns to the exact tracking pose; aircraft never leaves the frame in a recorded aerobatic sequence; options default off until CAM-22 / proposed |
-| CAM-07 | Natural FOV from screen size and distance (implements X-PERC-1) | Pure test vs research 10 table; rendered span within ±1 px of prediction / proposed |
-| CAM-08 | Chase, horizon-locked style, terrain clearance | Synthetic trajectories (circle, loop, vertical line, tail slide, ground roll, reset): continuity, clearance ≥ 0.6 m, jitter budget; captures / done: offset spring (see §5.2), 12 s circle, vertical, tail slide, terrain, teleport, paused |
-| CAM-09 | Chase, 3D follow style, roll-follow, look-ahead, obstacle shortening; fly-by spots clear of obstacles | Loop, axial-roll and vertical-line tests; boom, orbit and fly-by against the club field's real collision world; frame-rate independence / done, [evidence](../research/camera-views/CAM-09/README.md); loop and roll captures on the target display wait for CAM-22, `chase_style`/`chase_roll_follow` settings proposed |
-| CAM-10 | Orbit/inspect replacing the rigid close-up; works paused | Close-up preset capture comparable to CAM-02; mouse never steals focus from overlays/pause / done: orbit added beside the close-up (not replacing it yet); continuity and clamps tested |
-| CAM-11 | Onboard/FPV with admitted mounts and per-installation optics | CAM-FPV fleet and capture gates, including ground-shadow depth at 1, 5 and 50 m. Proposed. |
-| CAM-12 | FPV lens: supersampled `SubViewport` (1.2–1.5×) + barrel warp | Distortion matches the chosen lens model within 1 % of radius; propeller blur and smoke visible (no screen-texture copy); cost within budget, or rejected / proposed |
-| CAM-13 | Aircraft camera mounts in the contract (optional capability), then per-aircraft data by each model team | Contract tests: invalid mounts refuse; aircraft without mounts fly unchanged / proposed (AS owner) |
-| CAM-14 | Fly-by camera: FlightGear placement law plus the sun-behind rule, own fixed-seed draws, key 4, in the C cycle (plan D6 listed pilot, chase, onboard, orbit) and a Settings first view | Placement, re-placement, sides, terrain, pause, teleport and hover tests; live head-on shot / done, [evidence](../research/camera-views/CAM-06-28/README.md#cam-14-fly-by-view); obstacle rejection added in [CAM-09](../research/camera-views/CAM-09/README.md) |
-| CAM-15 | Field cameras and alternative pilot stations in `openrc-field` | Field schema test; captures from each camera / proposed (field owners) |
-| CAM-16 | Transitions and cut rules; audio listener policy and an observer cut on view changes | Blend continuity test; owner listens / proposed (audio track). Measured: `reset_observer()` zeroes the mix gain (0.35 s back), so a view cut needs a delay-history-only reset, [evidence](../research/camera-views/CAM-02b-17-29/README.md) |
-| CAM-17 | Settings Camera page: first view, pilot FOV (30–70°), auto zoom, chase distance, orbit sensitivity and invert; `display.cfg [camera]` with per-key fallback; Home/Workshop flights only, live where safe | `test_camera_settings` (35), settings UI and responsive suites, live Home flight / done, [evidence](../research/camera-views/CAM-02b-17-29/README.md) |
-| CAM-18 | Magnifier inset: aircraft-only render layer over the sky (PicaSim), camera on the pilot's line of sight (Godot FOV ≥ 1°), Off/Auto/On with hysteresis; chase inset not done | 21 magnifier checks; live inset in the pilot view, hidden in chase; GPU cost on the target machine pending (CAM-21) / done as an option (off), [evidence](../research/camera-views/CAM-06-28/README.md#cam-18-magnifier-inset) |
-| CAM-19 | Off-screen indicator seam (HUD track draws it) | Indicator angle test for points around and behind the camera / proposed |
-| CAM-20 | Scenery and LOD survey from far camera positions | Captures at 300/800 m from the pilot; issues filed to owners / proposed |
-| CAM-21 | Cost and smoothness on the target machine (30/60/144 Hz) | Frametimes per view; jitter metric; owner notes / proposed |
-| CAM-22 | Pilot acceptance: moving-clip orientation kit per view and zoom law (with X-PERC-3); comfort rating per chase style | [VQ-01d pilot-reference tooling](../research/visual-quality-implementation/VQ-01d/README.md) and four matched clips delivered. Full matrix, error rate/controlled response time per mode and owner −2…+2 ratings remain pending. |
-| CAM-23 | Resolution-independent auto-zoom: 30 px of a 1080 px reference height, the same share at every resolution; FAR uses the same reference | 1080p FOV bit-identical to the former law; ≥ 30/1080 of the height at 720p–2160p; FAR 523 m for the Stik / done, [evidence](../research/camera-views/CAM-23-27/README.md) |
-| CAM-24 | Chase smoothness: state velocity, fixed ≤ 1/240 s sub-steps; frame-order contract (heading feed-forward left as an owner option) | 30 vs 144 fps within 1 cm (bank) and 2 cm (loop), no entry slide; negative control fails on HEAD; ≤ 35 µs at 30 fps on the VM / done, [evidence](../research/camera-views/CAM-23-27/README.md) |
-| CAM-25 | `physics_jitter_fix = 0` with the custom interpolation (main line owns `project.godot`) | Applied; traces identical; VM probe favours 0 at 50 fps / done on the VM; owner A/B at 60/144 Hz with V-Sync on/off on the target pending, [evidence](../research/camera-views/CAM-23-27/README.md) |
-| CAM-26 | Helicopter camera input on par with the airplane (Shift+C, Backspace to its own zoom, wheel `factor`, reset on restart, state velocity); per-vehicle default zoom; truck near 0.05 m. Open: a shared airplane input router (keys must stay in `main.gd`) and camera data in the aircraft contract | `test_camera_route` helicopter checks; heli, controls and `test_rcv_*` suites / done (partial), [evidence](../research/camera-views/CAM-23-27/README.md) |
-| CAM-27 | First CAM-03 slice: orbit, chase and close-up look at the wreck core through `rig.focus`; the orbit stays controllable; close-up lifted above terrain; pilot keeps the director | Seven view checks; live run: wreck on screen in every view after "Inspect wreck" (12.8 m slide) / done, [evidence](../research/camera-views/CAM-23-27/README.md); obstacle clearance and a blend remain in CAM-03 |
-| CAM-28 | Pilot overhead option: screen-roll rate cap (180°/s), Settings "Smooth overhead passes" | > 1000°/s off, < 200°/s on with exact aim / done as an option (off until CAM-22), [evidence](../research/camera-views/CAM-06-28/README.md) |
-| CAM-29 | Orbit and controller polish: eased rotation/dolly, held cursor during right-drag, sensitivity/invert (CAM-17). Open: controller orbit look and hold-to-zoom (the controller layer only delivers presses) | Easing, inversion, short-way and cursor-release checks; live drag / done (partial), [evidence](../research/camera-views/CAM-02b-17-29/README.md) |
-| CAM-30 | Field-videographer view: tripod telephoto 2.3–10°, operator pan-tilt, re-placement, optional handheld jitter, shutter-aware prop disc | Placement, comfort-mode and cost checks; captures / proposed (audit survey) |
-| CAM-31 | Camera quality gates: `unproject_position` jitter metric, frame-rate independence on recorded tapes, 0.2–0.4 Hz ringing check, first-switch hitch per view | Test plus a `debugctl` smoke scenario / proposed (audit) |
+| CAM steps | Delivery or next decision |
+| --- | --- |
+| CAM-00, CAM-01, CAM-02, CAM-02b, CAM-04, CAM-05 | The October 13 D1–D12 choices were provisional. The implemented rig, math, keys, zoom and clipping planes are described above. Six initial capture pairs matched on their recorded refactor build. Later poles, tick-zero placement and near planes have their own evidence above. [First delivery](../research/camera-views/CAM-01-10/README.md) |
+| CAM-06, CAM-06b, CAM-18, CAM-23, CAM-28 | Zoom laws, horizon tilt, magnifier, reference-height correction and overhead smoothing are implemented. Keep constant size and keep the optional aids off by default pending CAM-22. |
+| CAM-06c, CAM-07 | Proposed ground/windsock snaps, dead/soft zone and flying-area bias need recentering and aircraft-in-frame tests. Proposed bounds are a ≤60 s bearing average, ≤0.6 half-FOV bias and a 0.2 s return. A 10% half-frame dead zone is a starting example. Choose bindings with UI because **G** and **Y** already operate gear and tailhook. Natural vertical FOV = `2·atan(screen height / (2·eye distance))`. A 27-inch 16:9 display at 60 cm gives about 31°. Presets exist. A display-geometry helper still needs the screen/eye inputs and a ±1 px projected-span check. [Display research](../research/desktop-delivery-investigations/DT-00-R1/05-dpi-camera-readability.md) |
+| CAM-08, CAM-09, CAM-10, CAM-14, CAM-17, CAM-24 | Horizon/3D chase and clearance, orbit beside close-up, fly-by, Settings and substepped chase run today. CAM-22 must judge framing and the 3D roll fraction before adopting new defaults. Air-relative/north chase alignment and speed FOV are unimplemented alternatives. |
+| CAM-03, CAM-16, CAM-27 | Wreck framing and the reconstruction-history handoff exist. Complete the director and audio contracts in §6 and qualify transitions by ear. The proposed reduce-motion setting keeps the horizon level and disables automatic camera moves, FOV kicks and vibration. |
+| CAM-11, CAM-12, CAM-13 | Continue the [FPV mount, device and export matrix](universal-fpv.md#5-acceptance-matrix) from the implemented forward mounts. Aircraft data/asset owners qualify mount geometry, cockpit structure and propeller visibility. CAM-12's calibrated warp has its own pixel and cost tests. |
+| CAM-15, CAM-19, CAM-20 | Field/scenery and HUD own the station data, off-screen indicator and distant scenery checks in §§5.6 and 6. |
+| CAM-21, CAM-22, CAM-25, CAM-31 | Measure target frame times, jitter, first use, V-Sync A/B and pilot performance under §7. The project sets `physics_jitter_fix = 0`. The VM evidence for this choice leaves the physical-display A/B open. [Audit and tools](../research/camera-views/CAM-AUD-2026-10-24/README.md) |
+| CAM-26, CAM-29 | Helicopter supports reverse cycle, fractional wheel zoom, restart and its own Backspace zoom (0.35). The truck uses a 0.05 m near plane. A shared input router, data-defined per-vehicle camera parameters, controller orbit and hold-to-zoom remain open with UI and vehicle owners. Retain the key-map consistency check at the actual handler. |
+| CAM-30 | Proposed field videographer uses a 2.3–10° vertical telephoto, operator pan/tilt, safe re-placement, optional handheld motion and a shutter-aware prop disc. Verify placement and cost and that comfort mode disables handheld motion. Head tracking (X-PERC-8, opentrack UDP) and pilot-station VR (X-PERC-9, OpenXR) remain separate perception research. |
 
-Order: CAM-00 → 01 → 02 → 02b → 03/04 → 05 → 06 → 07 → 08 → 10 → 06b → 09 → 16 → 11 → 17 → 18 → 06c → 14 → 13 → 12 → 15 → 19 → 20 → 21 → 22. The pilot-view improvements come early because they serve Gate 2; the magnifier (CAM-18) moves ahead of the cinematic views because three of the surveyed sims treat it as a readability aid. The [2026-10-24 audit](../research/camera-views/CAM-AUD-2026-10-24/README.md#proposed-steps) puts its fixes first: CAM-24, 23, 26, 25, 27, then 02b and 17 with 29, then the pilot aids with 28; CAM-30 joins the spectator views and CAM-31 accompanies each step.
+## 9. Reproducing the evidence
 
-## 9. Decisions for the owner
+From the repository root, this runs the current view suite on a configured Linux test-pool host.
 
-Status: the recommended defaults are adopted provisionally (2026-10-13, owner: "proceed with the implementation"); any of them can be overridden.
+```sh
+python3 tools/testqueue/testctl.py pool run --platform linux --script res://tests/test_camera_views.gd --require "camera view checks passed"
+```
 
-| ID | Question | Recommended default | Alternatives |
-| --- | --- | --- | --- |
-| D1 | Default view for Home flights | Pilot | Remember last view |
-| D2 | Key layout | §4.4 (C cycles, 1…7 direct) | Function keys; C keeps pilot ↔ close-up only |
-| D3 | Audio listener | Per view (§6): pilot station for pilot views, mount for onboard, camera for chase with a pilot-station option | Always pilot station (more "RC-true") |
-| D4 | Pilot zoom law default | Today's constant 30 px until CAM-22 picks a law | Partial k = 0.5; CRRCSim form; natural FOV + magnifier |
-| D5 | Default chase style | Horizon-locked | 3D follow |
-| D6 | Views enabled in the C cycle | Pilot, chase, onboard, orbit | All |
-| D7 | Camera mounts in the aircraft contract | Optional capability, derived default labelled `estimated` | Render-side table per aircraft |
-| D8 | FPV propeller | Keep the blur disc visible | Hide it in onboard view |
-| D9 | Transmitter switch for views | Off by default, assignable in calibration | Not offered |
-| D10 | Extra pilot stations | Data-defined per field, chosen in conditions or with X | Free placement; walking pilot (Heli-X, RealFlight) |
-| D11 | Base pilot FOV | Keep 50° vertical until CAM-22; offer natural FOV and 30–35° presets now | Switch default to ≈ 30° (SeligSIM/CRRCSim practice) before Gate 2 |
-| D12 | Pilot near plane | 0.5 m (CAM-02b) | Keep 0.1 m |
+Pair the [view suite](../../app/tests/test_camera_views.gd) with the affected [input/route](../../app/tests/test_camera_route.gd), [settings](../../app/tests/test_camera_settings.gd), [collision](../../app/tests/test_camera_collision.gd), [magnifier](../../app/tests/test_camera_magnifier.gd) or [history](../../app/tests/test_camera_history.gd) checks. The [checked-runner guide](../tools/shared.md#one-godot-script) covers a host without a configured pool. The first delivery compared three-second `--trace` runs in pilot/chase/orbit and `--capture --t=1.5` image pairs on its recorded source. Reproduce pictures with each record's engine, settings and camera inputs. The [live wreck](../../research/camera-views/CAM-23-27/wreck_scenario.txt), [fly-by](../../research/camera-views/CAM-06-28/flyby_scenario.txt) and [magnifier](../../research/camera-views/CAM-06-28/magnifier_scenario.txt) bridge scenarios exercise different boundaries. Record new source identities for new captures.
 
 ## 10. External evidence
 
-Web survey, 2026-10-13. Primary documentation was available for RealFlight Evolution, Phoenix R/C 3.0, aerofly RC 10, SeligSIM/FS One and CRRCSim (whose camera source was read). Primary docs for AccuRC 2, ClearView, PicaSim, Heli-X, neXt, Velocidrone, DRL and TRYP were thin or missing; their behaviour is not relied on. "Derived" marks our own arithmetic.
+The 2026-10-13 survey supplied design precedents. The [October 24 extension](../research/camera-views/CAM-AUD-2026-10-24/README.md#external-survey) adds PicaSim's aircraft-only inset and its noncommercial study-only license, FlightGear's placement law, real-camera optics, engine limits, comfort research and timing tools. OpenRC's pixel targets, transmitter mapping and pilot scores require their own evidence.
 
-### 10.1 RC simulators compared
-
-| Feature | RealFlight Evo | Phoenix 3.0 | aerofly RC 10 | SeligSIM / FS One | CRRCSim 0.9.13 | This plan |
-| --- | --- | --- | --- | --- | --- | --- |
-| Pilot auto-zoom | Zoom modes (Z) | Yes, plus extra zoom for small models | FOV regulated by distance | Autozoom-1/-2 | `fov = atan(S/(d0+(d−d0)·0.05))` | Law family, CAM-06 |
-| Manual zoom | +/−, Backspace reset | Wheel on top of autozoom | Z / Shift+Z | Z/X, D reset | ±5°, 5–65° | CAM-05 |
-| Vertical shift / ground in view | Older "keep ground in view" (unverified for current) | Normal (shift) and KGIV modes | Height-dependent shift | Shifted and KGIV cameras | — | CAM-06b |
-| Dead zone / head-like lag | — | Shift-look, Camera Speed | — | Lagged cameras | Sloppy and smart camera | CAM-06c |
-| Magnifier / inset | Binocular, viewport gadget (PiP) | — | Screen split | Inset window: binoculars, chase, top-down | Auto model-view inset, 15 % | CAM-18 |
-| Pilot positions | Pit positions X/Shift+X, walk | — | Observer positions V/B | — | — | CAM-15 |
-| Snaps | Look at windsock/ground/aircraft | — | — | V/G/Y/T hold-to-look | — | CAM-06c |
-| Chase | F3, follow Shift+C | — | "Elastic rope" follow | Track/heading/air/north aligned | — | CAM-08/09 |
-| Onboard | Nose F2, onboard F4–F10 | — | Model camera, cockpit | Onboard, padlock | — | CAM-11 |
-| Orbit / free | Pivot E, orbit Ctrl+E | Free-look right-drag | Fixed observer orbit | Mouseable chase | — | CAM-10 |
-| Fly-by | — | — | — | Jump ahead/behind | — | CAM-14 |
-| Default FOV | — | — | — | 30° | 35° (≈ horizontal) | 50° vertical today (D11) |
-| VR / head tracking | VR; TrackIR reported | — | VR, model magnification | — | — | Spikes X-PERC-8/9 |
-
-### 10.2 Engineering references
-
-- Smoothing: T. Lowe, "Critically Damped Ease-In/Ease-Out Smoothing", *Game Programming Gems 4* §1.10 (basis of Unity `SmoothDamp`); R. Juckett, damped springs (closed form); D. Holden, "Spring-It-On" (half-life damper and spring); Unreal `FMath::CriticallyDampedSmoothing` (dt < half the smoothing time).
-- Composition: Cinemachine Transposer binding modes and Composer dead/soft zones, lookahead and "ignore Y"; Unreal `USpringArmComponent` lag, lag cap, substepping and probe sphere; FlightGear fixed-angle chase (`from-model=false`).
-- Design literature: J. Nesky, "50 Game Camera Mistakes", GDC 2014; M. Haigh-Hutchinson, *Real-Time Cameras* (2009), ch. 9–10.
-- Godot: Camera3D (`keep_aspect` KEEP_HEIGHT, `frustum_offset`, `set_frustum`); physics interpolation and the manual camera approach (4.4+); renderer comparison (Compatibility: 24-bit depth, no reverse Z, no CompositorEffects); screen-reading shaders (copy before transparents); viewports (each 3D viewport re-renders; own audio-listener flag); `AudioListener3D.make_current()`.
-- FPV: Oscar Liang camera-angle and lens guides; RunCam/GetFPV lens listings; Liftoff developers on post-process fisheye; INAV `osd_camera_uptilt`, Betaflight `fpv_mix_degrees`; opentrack UDP protocol source (port 4242, `double[6]`).
-- Human factors: 1 arcmin acuity (Snellen); Lin et al., IEEE VR 2002 (FOV vs presence and sickness, n = 10); Hemmerich, Keshavarz & Hecht 2020 (earth-fixed horizon reduces VIMS); Xbox Accessibility Guideline 117; Game Accessibility Guidelines (FOV defaults, disable shake/tilt).
-
-### 10.3 Source links (accessed 2026-10-13)
-
-- RealFlight Evolution Help Guide: <https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1314820/manuals/RealFlight_Help_Guide.pdf>
-- Phoenix R/C 3.0 manual: <https://www.astramodel.cz/manualy/runtime/RTM3000-Manual_EN.pdf>
-- aerofly RC 10 manual: <https://www.ikarus.net/en/rc10-manual/>
-- SeligSIM cameras: <https://www.seligsim.com/manual/cameras.html>; FS One camera views: <https://michaelselig.substack.com/p/exploring-camera-views-in-fs-one>
-- CRRCSim 0.9.13 source (`src/zoom.cpp`, `src/mod_video/crrc_graphics.cpp`): <https://deb.debian.org/debian/pool/main/c/crrcsim/crrcsim_0.9.13.orig.tar.gz>
-- Heli-X eye height in photo sceneries: <https://forum.heli-x.info/viewtopic.php?p=5368>
-- TrackIR with RealFlight: <https://www.modelaviation.com/article/trackir-5>
-- Unity SmoothDamp: <https://docs.unity3d.com/ScriptReference/Mathf.SmoothDamp.html>; GPG4 entry: <https://www.gameenginegems.com/gemsdb/article.php?id=274>
-- Unreal CriticallyDampedSmoothing: <https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Core/FMath/CriticallyDampedSmoothing>; SpringArm: <https://docs.unrealengine.com/4.27/en-US/API/Runtime/Engine/GameFramework/USpringArmComponent/>
-- Juckett damped springs: <https://www.ryanjuckett.com/damped-springs/>; Holden: <https://theorangeduck.com/page/spring-roll-call>
-- Cinemachine Transposer: <https://docs.unity3d.com/Packages/com.unity.cinemachine@2.10/manual/CinemachineBodyTransposer.html>; Composer: <https://docs.unity3d.com/Packages/com.unity.cinemachine@2.10/manual/CinemachineAimComposer.html>
-- FlightGear views: <https://wiki.flightgear.org/Configuring_Views_in_FlightGear>
-- Nesky GDC 2014: <https://www.youtube.com/watch?v=C7307qRmlMI>; Haigh-Hutchinson: <https://www.routledge.com/Real-Time-Cameras-A-Guide-for-Game-Designers-and-Developers/Haigh-Hutchinson/p/book/9780429258190>
-- Godot Camera3D: <https://docs.godotengine.org/en/latest/classes/class_camera3d.html>; interpolation: <https://docs.godotengine.org/en/stable/tutorials/physics/interpolation/advanced_physics_interpolation.html>; renderers: <https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html>; reverse Z: <https://godotengine.org/article/introducing-reverse-z/>; screen-reading shaders: <https://docs.godotengine.org/en/stable/tutorials/shaders/screen-reading_shaders.html>; viewports: <https://docs.godotengine.org/en/stable/tutorials/rendering/viewports.html>; AudioListener3D: <https://docs.godotengine.org/en/stable/classes/class_audiolistener3d.html>
-- FPV: <https://oscarliang.com/camera-angle/>, <https://oscarliang.com/fpv-camera-lens>, <https://www.getfpv.com/runcam-rc21-fpv-short-lens-2-1mm-fov165-wide-angle.html>, <https://steamcommunity.com/app/410340/discussions/0/1496741765128458084>, <https://intofpv.com/archive/index.php/thread-25676.html>
-- opentrack UDP: <https://raw.githubusercontent.com/opentrack/opentrack/master/proto-udp/ftnoir_protocol_ftn.cpp>
-- Human factors: <https://research.polyu.edu.hk/en/publications/effects-of-field-of-view-on-presence-enjoyment-memory-and-simulat/>, <https://public-pages-files-2025.frontiersin.org/journals/virtual-reality/articles/10.3389/frvir.2020.582095/text>, <https://devdocs.xbox.com/gaming/accessibility/xbox-accessibility-guidelines/117>, <https://gameaccessibilityguidelines.com/if-the-game-uses-field-of-view-3d-engine-only-set-an-appropriate-default-for-the-expected-viewing-environment/>
-
-Gaps: no surveyed sim publishes pixel-size targets, zoom hysteresis or transmitter-switch camera mapping; no study of roll-coupled third-person cameras was found; fixed-wing FPV uptilt values are community practice. CAM-00 copies this survey into `docs/research/camera-views/` as dated evidence before implementation, so the plan can later shrink to a link.
-
-## 11. Risks
-
-CAM-02 correctness follow-up (2026-10-23): [explicit pilot-camera singularities](../research/camera-views/CAM-02-poles-2026-10-23/README.md) remove vertical-target warnings and coincident-target errors. Ordinary framing and FOV are retained; pole roll now follows the preceding screen-right axis. Focused checks and native 1080p stills support this narrow correction, not full overflight comfort or CAM-22 acceptance.
-
-CAM-02 / UI-34c first-view follow-up (2026-10-25): cameras enter at the pilot eye and valid staged or explicit quick-flight launches place their tick-zero render pose before reporting completion. The [runway investigation](../research/menu-investigations/UI-34c-R5/menu-preparation-2026-10-25/README.md#first-view-investigation-runway-start) reproduces the visible inside-aircraft flash in the older agent-launched native graphics snapshot: frame 0 was inside the fuselage, frame 1 at the pilot station. The corrected snapshot starts at the pilot view in both 1080p frames. Sixteen focused checks pass on each engine without advancing simulation state; the native preparer retains the fix across regeneration. Other camera-route and performance qualification remains scoped by the evidence.
-
-1. **The pilot view is quietly weakened.** Mitigation: CAM-02 pixel identity; any law change waits for CAM-22.
-2. **Chase views teach the wrong skill.** RC flying is control-reversal from the ground; a chase hides it. Mitigation: label views as aids; pilot view default; Gate 2 is judged in the pilot view only.
-3. **Jitter from mixing tick and frame poses.** Mitigation: one pose source (§3.2) and the jitter metric.
-4. **Gimbal problems** at vertical lines and inverted flight. Mitigation: quaternion state for 3D follow, heading hold for horizon style, explicit test cases.
-5. **Camera inside terrain or buildings.** Mitigation: clearance and proxies; cut instead of blend through obstacles.
-6. **Audio jumps on view change.** Mitigation: `cut` signal and observer reset; listener option.
-7. **Second-viewport cost in Compatibility.** Mitigation: PiP is optional, measured and rejectable.
-8. **Pilot-centred world assumptions** (population range, grass, impostors) look wrong from far cameras. Mitigation: CAM-20 survey, owners fix.
-9. **Motion sickness** with roll-coupled views and wide FOV. Mitigation: comfort mode, horizon lock default, no shake.
-10. **Shared-file conflicts** (`main.gd`, director, audio, preferences). Mitigation: single small seams per step, owners review.
+| Subject | Findings and original sources |
+| --- | --- |
+| Ground RC controls | RealFlight documents cycling, pit positions and zoom reset. Phoenix describes ground framing, camera speed and free look. Aerofly offers distance-regulated zoom and observer positions. [RealFlight Evolution help](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1314820/manuals/RealFlight_Help_Guide.pdf) · [Phoenix 3.0 manual](https://www.astramodel.cz/manualy/runtime/RTM3000-Manual_EN.pdf) · [aerofly RC 10 manual](https://www.ikarus.net/en/rc10-manual/) |
+| Camera laws | SeligSIM documents shifted/lagged pilot views, snaps, chase alignments, fly-by and inset. The survey reports a 30° SeligSIM default and about 35° in CRRCSim (approximately horizontal). OpenRC specifies its pilot FOV vertically. CRRCSim 0.9.13's `src/zoom.cpp` and `src/mod_video/crrc_graphics.cpp` supply the gentle law and automatic model inset. [SeligSIM manual](https://www.seligsim.com/manual/cameras.html) · [FS One walkthrough](https://michaelselig.substack.com/p/exploring-camera-views-in-fs-one) · [CRRCSim source](https://deb.debian.org/debian/pool/main/c/crrcsim/crrcsim_0.9.13.orig.tar.gz) |
+| Follow, damping and composition | Closed-form springs and half-life damping support stable chase filters. Binding modes, dead/soft zones and spring-arm clearance inform the proposed alternatives. [Juckett](https://www.ryanjuckett.com/damped-springs/) · [Holden](https://theorangeduck.com/page/spring-roll-call) · [Lowe, Game Programming Gems 4 §1.10](https://www.gameenginegems.com/gemsdb/article.php?id=274) · [Unity SmoothDamp](https://docs.unity3d.com/ScriptReference/Mathf.SmoothDamp.html) · [Unreal smoothing](https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Core/FMath/CriticallyDampedSmoothing) and [spring arm](https://docs.unrealengine.com/4.27/en-US/API/Runtime/Engine/GameFramework/USpringArmComponent/) · [Cinemachine Transposer](https://docs.unity3d.com/Packages/com.unity.cinemachine@2.10/manual/CinemachineBodyTransposer.html) and [Composer](https://docs.unity3d.com/Packages/com.unity.cinemachine@2.10/manual/CinemachineAimComposer.html) · [FlightGear view configuration](https://wiki.flightgear.org/Configuring_Views_in_FlightGear) |
+| Engine and design | View transforms, depth precision, transparency ordering and secondary viewports constrain implementation. [Godot Camera3D](https://docs.godotengine.org/en/latest/classes/class_camera3d.html) · [Interpolation](https://docs.godotengine.org/en/stable/tutorials/physics/interpolation/advanced_physics_interpolation.html) · [Renderer comparison](https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html) · [Reverse Z](https://godotengine.org/article/introducing-reverse-z/) · [Screen-reading shaders](https://docs.godotengine.org/en/stable/tutorials/shaders/screen-reading_shaders.html) · [Viewports](https://docs.godotengine.org/en/stable/tutorials/rendering/viewports.html) · [AudioListener3D](https://docs.godotengine.org/en/stable/classes/class_audiolistener3d.html) · [Nesky, GDC 2014](https://www.youtube.com/watch?v=C7307qRmlMI) · [Haigh-Hutchinson, ch. 9–10](https://www.routledge.com/Real-Time-Cameras-A-Guide-for-Game-Designers-and-Developers/Haigh-Hutchinson/p/book/9780429258190) |
+| FPV and tracking | Lens listings give axis-specific angles. The Liftoff discussion describes the resolution cost of cropping a warp. Fixed-wing uptilt and reported TrackIR/eye-height behavior were community observations. For X-PERC-8, check the receiver against opentrack's six-double UDP packet and the source's units/axis order (default port 4242 in the survey). [RunCam lens listing](https://www.getfpv.com/runcam-rc21-fpv-short-lens-2-1mm-fov165-wide-angle.html) · [Camera angle](https://oscarliang.com/camera-angle/) · [Lens guide](https://oscarliang.com/fpv-camera-lens) · [Liftoff discussion](https://steamcommunity.com/app/410340/discussions/0/1496741765128458084) · [Fixed-wing discussion](https://intofpv.com/archive/index.php/thread-25676.html) · [Heli-X forum](https://forum.heli-x.info/viewtopic.php?p=5368) · [TrackIR report](https://www.modelaviation.com/article/trackir-5) · [opentrack source](https://raw.githubusercontent.com/opentrack/opentrack/master/proto-udp/ftnoir_protocol_ftn.cpp) |
+| Comfort | An earth-fixed horizon reduced visually induced motion sickness in the cited study. Wider FOV increased sickness in the small Lin et al. study. These findings motivate a horizon-locked default, optional motion, adjustable FOV and direct pilot review. [Hemmerich et al.](https://public-pages-files-2025.frontiersin.org/journals/virtual-reality/articles/10.3389/frvir.2020.582095/text) · [Lin et al.](https://research.polyu.edu.hk/en/publications/effects-of-field-of-view-on-presence-enjoyment-memory-and-simulat/) · [Xbox Accessibility Guideline 117](https://devdocs.xbox.com/gaming/accessibility/xbox-accessibility-guidelines/117) · [Game Accessibility Guidelines](https://gameaccessibilityguidelines.com/if-the-game-uses-field-of-view-3d-engine-only-set-an-appropriate-default-for-the-expected-viewing-environment/) |

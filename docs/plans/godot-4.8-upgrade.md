@@ -1,142 +1,104 @@
 # Godot 4.8 upgrade plan
 
-**Status:** GDU-03 local development adoption verified on 2026-10-25: the owner explicitly requested 4.8 as the standard engine after the [GDU-02 parallel trial](../research/engine-upgrade/GDU-02/README.md), accepting beta risk. Current pin: official 4.8-beta2 (2026-10-29), requested on 2026-11-01; [GDU-12](../research/engine-upgrade/GDU-12/README.md) records its verification. [GDU-03](../research/engine-upgrade/GDU-03/README.md) retains complete logical Windows suite coverage, bounded numerical/native checks, frozen package checks and a separate late UI continuation. This supersedes the stable-only entry requirement; broader platform, performance and release gates below remain open. **Owner:** export/CI maintainer (DT/PT). The tracks listed per phase own their own acceptance. **Prefix:** `GDU-`. **Evidence:** `docs/research/engine-upgrade/`; audit in [GDU-00](../research/engine-upgrade/GDU-00/README.md).
+Official Godot **4.8-beta2** (`4.8.beta2.official.cafc17a19`) is the development pin. The export/CI maintainer (DT/PT) owns `GDU-`. Track owners accept their changes. GDU-10 remains open for owner comparisons and target hardware. [Project priorities](../../ROADMAP.md#execution-order-and-release-gates) · [Engine decision](../decisions/platform.md#native-desktop-godot-with-an-explicit-engine-pin)
 
 ## Goal and rules
 
-Use the owner-authorized official 4.8-beta2 as the development engine, preserving physics, replay, identities and packages through explicit checks. The [GDU-12 migration](../research/engine-upgrade/GDU-12/README.md) records the 2026-11-01 follow-up. Earlier phase evidence below retains its original engine and source scope. Platform and release acceptance still require the remaining gates below; development adoption does not close them.
-
-- **Upgrade one dependency at a time.** godot-cpp stays at 10.0.0-stable with `api_version=4.7`, and Python/Node pins stay unchanged.
-- **Owner-authorized beta adoption (2026-10-25).** Official 4.8-beta1 was the initial development adoption; the 2026-11-01 follow-up advances it to beta2. This replaces the earlier beta-only-in-disposable-worktrees restriction. Adopting the engine does not claim completed platform qualification or authorize publishing a release.
-- **Simulation must be byte-identical.** Golden flights, traces and fleet fingerprints are not re-recorded for the engine change. Any difference stops the upgrade until it is explained.
-- **Visual and audio baselines change only with a paired, explained diff.** Each owning track accepts its own diff.
-- **Upstream defects go upstream.** Report a regression with a minimal reproduction project. Use a local workaround only when it is scoped, tested and can be removed.
-- **Keep commits small and separate.** The switch lands as reviewable commits: pin, settings, reimport, identities, then docs.
+- Change one dependency at a time. The migration retained [godot-cpp 10.0.0-stable and extension API 4.7](../../research/rc-monster-truck/native/toolchain-lock.json), compiler, SCons, Python and Node pins. Standard builds use the official [editor](../../app/get-godot.sh) and [templates](../../app/get-templates.sh). The [Windows NVIDIA package](../../tools/graphics/native/README.md) and [patched Apple MetalFX builds](../../tools/graphics/metalfx/README.md) each require their own matched editor, template and receipts.
+- Preserve golden flights, traces and fleet fingerprints byte for byte. Stop on an unexplained difference. Visual/audio rebaselines need an explained pair and track-owner acceptance.
+- Separate pin, settings, reimport, identity and documentation commits. Roll back the matching engine, generated identities and resources together, preserving unrelated changes in shared commits. The companion branch contains only core and admission changes. [Source and ancestry](../research/engine-upgrade/GDU-03/companions/final-core/README.md)
 
 ## Qualification criteria retained after the authorized switch (GDU-03)
 
-1. The exact adopted build has verified official SHA-512 archives. Stable/RC availability is no longer an entry requirement following the owner's explicit beta adoption.
-2. [#124742](https://github.com/godotengine/godot/issues/124742) (Compatibility globals) and [#124744](https://github.com/godotengine/godot/issues/124744) (macOS universal template swap) are fixed in that build, or have an accepted local workaround with a test.
-3. The GDU-02 triage has no unexplained failure.
-
-Rollback must restore the matching engine, generated identities and resources together. Review the migration diff before reverting a shared commit so unrelated track changes are preserved. CI cache keys follow `get-godot.sh` and `get-templates.sh`. The earlier companion qualification branch contains only its core/admission commits, not the complete migration, so reverting that branch alone is not an engine rollback.
+Verify official archive SHA-512s and explain every GDU-02 failure. Compatibility shader globals and macOS universal templates need upstream fixes or accepted, tested, removable workarounds. Beta2 includes all three post-beta1 fixes. GDU-05a and GDU-08b still require target tests. [Compatibility globals #124742](https://github.com/godotengine/godot/compare/5d1cd20f9...cafc17a19) · [macOS templates #124744](https://github.com/godotengine/godot/compare/ff6882317...cafc17a19) · [X11-to-Wayland fallback #124731](https://github.com/godotengine/godot/compare/a7cb6c2e5...cafc17a19)
 
 ## Phases
 
 ### Phase 0: Audit (done)
 
-| ID | Work | Proof/status |
-| --- | --- | --- |
-| GDU-00 | Audit the 4.8 changelog (1,523 PRs), breaking changes and open regressions; scan `app/` exposure; register the track | Done 2026-10-21: [GDU-00](../research/engine-upgrade/GDU-00/README.md), [scanner](../../research/engine-upgrade/gdu00_exposure.py) |
+**GDU-00** audited 1,523 changelog PRs, breaking changes, regressions and `app/` exposure on 2026-10-21. [Audit and primary sources](../research/engine-upgrade/GDU-00/README.md) · [Exposure scanner](../../research/engine-upgrade/gdu00_exposure.py)
 
 ### Phase 1: Upstream watch and early reports
 
-| ID | Work | Proof/status |
-| --- | --- | --- |
-| GDU-01 | At each beta/RC, re-run the regression query and the scanner, and update the GDU-00 tables in a dated addendum | Rechecked beta1 on 2026-10-25: [addendum](../research/engine-upgrade/GDU-02/README.md#gdu-01-update-upstream-state). Three blockers fixed on master, still present in official beta1; watch remains active |
-| GDU-01a | Reduce any project failure found in GDU-02 to a minimal reproduction project and report it upstream with a link back here | Open; issue links |
+**GDU-01** repeats the regression query and scanner at each beta/RC in a dated addendum. **GDU-01a** reports reproduced regressions upstream with a minimal project and issue link. [Beta1 addendum and issue links](../research/engine-upgrade/GDU-02/README.md#gdu-01-update-upstream-state)
 
 ### Phase 2: Disposable trial on the current candidate
 
-All work runs in a worktree or tree copy with the candidate editor in `.tools/`. Nothing is committed to `app/`. Only evidence is kept.
+Use an isolated checkout, candidate editor/cache and profile. Retain only trial evidence. [Trial, triage and reproduction](../research/engine-upgrade/GDU-02/README.md)
 
-| ID | Work | Proof/status |
-| --- | --- | --- |
-| GDU-02a | Run `--import` and record the `.import`, `.tscn` and `.tres` churn by file type | Done for Windows beta1, 2026-10-25: 307 `.import` files, 767 additions; no scene/resource churn; [evidence](../research/engine-upgrade/GDU-02/README.md) |
-| GDU-02b | Run `app/test.sh` (all parts) and classify every failure as engine regression, required adaptation or intended behavior change | Trial superseded by [GDU-03 application coverage](../research/engine-upgrade/GDU-03/suite/README.md): all 709 unit scripts and complete logical Windows integration coverage, retaining explained failures and exact continuations. No single uninterrupted run or full remote CI claim |
-| GDU-02c | Run `app/capture.sh` and the field, landscape, sky, moon, lake, smoke and Workshop captures against the 4.7.2 set on the same host | Open; paired image report |
-| GDU-02d | Linux export plus `export.sh` package checks; size comparison against 4.7.2 | Superseded by [GDU-03 final exports](../research/engine-upgrade/GDU-03/exports/README.md): Linux release startup/package gates pass; paired package-size comparison remains open |
+- **GDU-02a** recorded 307 changed `.import` files (767 added lines) on Windows beta1. No `.tscn` or `.tres` changed.
+- **GDU-02b** classifies [suite](../../app/test.sh) failures as regressions, required adaptations or intended changes. Beta1 covered 709 Windows unit scripts and all integration steps through documented continuations. Four late UI edits have separate evidence from the packages. [Suite and failures](../research/engine-upgrade/GDU-03/suite/README.md) · [Late UI](../research/engine-upgrade/GDU-03/suite/late-ui/README.md)
+- **GDU-02c** needs same-host [captures](../../app/capture.sh) against 4.7.2 for field, landscape, sky, moon, lake, smoke and Workshop. Local beta2 recovery retained partial captures and mismatched UI inputs. [Capture limits](../research/engine-upgrade/GDU-12/visual/README.md)
+- **GDU-02d** verified Linux startup/package checks. The matched 4.7.2 size comparison remains open. [Frozen exports](../research/engine-upgrade/GDU-03/exports/README.md)
 
 ### Phase 3: Owner-authorized development switch
 
-| ID | Work | Proof/status |
-| --- | --- | --- |
-| GDU-03a | Pin the editor (`get-godot.sh`), templates (`get-templates.sh` version, SHA-512, `TEMPLATE_DIR_NAME`) and the CI Windows editor URL and path; set `config/features` to `"4.8"` | Implemented with verified official archives; native Windows/Git Bash and Linux CLI checks pass. Full CI remains open; [adoption evidence](../research/engine-upgrade/GDU-03/README.md) |
-| GDU-03b | Write the new defaults explicitly in `project.godot` so 4.7 behavior is kept on purpose: `gui/common/auto_focus_strategy=0`, `input_devices/joypads/ignore_joypad_on_unfocused_application=false` and `display/window/size/enable_toggle_fullscreen_shortcut` per decision D1 | Implemented; [native UI scenarios](../research/engine-upgrade/GDU-03/ui/README.md) pass. Physical-device focus behavior remains unqualified |
-| GDU-03c | One mechanical commit with the regenerated `.import` metadata, and no hand edits | [Official import audit](../research/engine-upgrade/GDU-03/imports/README.md) and [final 422-sidecar export audit](../research/engine-upgrade/GDU-03/exports/source-receipt.json) retained; separate migration commits remain pending while the existing root merge is preserved |
-| GDU-03d | Rebuild the native ground-vehicle evaluator receipts against the new editor (godot-cpp unchanged); run 10,000-state parity and load checks | Windows/Linux rebuild, load/float64, 733 evaluator checks and 2,676 exact lake scalars pass; [receipts](../research/engine-upgrade/GDU-03/native/). The broader 10,000-state gate remains open |
+- **GDU-03a** pinned the editor/templates, hashes, install directory and project feature level `4.8`. Windows CI now selects the editor through the getter. Editor/template cache keys follow their getters. [Adoption](../research/engine-upgrade/GDU-03/README.md) · [CI configuration](../../.github/workflows/ci.yml)
+- **GDU-03b** preserves legacy focus, permits unfocused joypad input and disables the fullscreen shortcut (D1). Physical-device focus remains open. [Project settings](../../app/project.godot) · [Windows UI checks](../research/engine-upgrade/GDU-03/ui/README.md)
+- **GDU-03c** requires a mechanical import-only commit. Beta1 audited the import and 422 final sidecars. The separate commit remains unverified. [Import audit](../research/engine-upgrade/GDU-03/imports/README.md) · [Export source receipt](../research/engine-upgrade/GDU-03/exports/source-receipt.json)
+- **GDU-03d** qualified Windows and WSL Linux ground-evaluator artifacts through the locked builders. Load/float64, 733 evaluator checks and 2,676 exact lake scalars passed per host. The 10,000-state gate remains open. [Beta1 receipts](../research/engine-upgrade/GDU-03/native/README.md) · [Beta2 receipts and separate aircraft evaluator](../research/engine-upgrade/GDU-12/native/README.md)
 
 ### Phase 4: Simulation and replay equivalence (physics/SF/FL owners)
 
-| ID | Work | Proof/status |
-| --- | --- | --- |
-| GDU-04a | Golden flights, SF fleet fingerprints and kernel trajectories: exact match with no re-record | [18 final-core trajectories](../research/engine-upgrade/GDU-03/numerical/final-core/README.md) match byte-for-byte across both engines and original/final core; [H6/H7 and existing integration contracts](../research/engine-upgrade/GDU-03/integration/final/README.md) pass. Bounded Windows comparison; no golden re-record |
-| GDU-04b | Wind PCG32: `tests/check_wind_trace.py` and a raw-word comparison with 4.7.2 | [Five PCG and five OU streams](../research/engine-upgrade/GDU-03/numerical/final-core/README.md) match byte-for-byte; PCG matches the independent Python recurrence. [Turbulence CLI and exact FPS checks](../research/engine-upgrade/GDU-03/integration/final/README.md) pass; Linux P-51 checks retain their explicit lifecycle-warning limit |
-| GDU-04c | Preserve strict `.orfl` engine/source identities; verify exact 4.8 replay and compare frozen numeric states across engines (see [FLIGHT-LOGGING](../FLIGHT-LOGGING.md)) | [Same-build replay passes; wrong-engine/source replay is rejected](../research/engine-upgrade/GDU-03/tooling/README.md). The original cross-engine `.orfl` acceptance criterion conflicts with the existing exact-engine contract and is not claimed. GDU-04a/b provide a separate bounded comparison without relabeling recordings |
-| GDU-04d | Physics tick cost p50/p95 against the 500 µs budget on the H4/H5 host, paired with 4.7.2 | Open; distributions |
+- **GDU-04a** requires exact goldens, SF fleet fingerprints and kernel trajectories. Windows fixtures produced byte-identical fixed-wing trajectories in 18 cases on 4.7.2/beta1 and 20 on beta1/beta2. H6/H7 passed. [Final core](../research/engine-upgrade/GDU-03/numerical/final-core/README.md) · [Integration](../research/engine-upgrade/GDU-03/integration/final/README.md) · [Beta2 comparison](../research/engine-upgrade/GDU-12/numerical-comparison.json)
+- **GDU-04b** matched five PCG32 and five OU streams, including raw words against the [independent recurrence](../../app/tests/check_wind_trace.py). Turbulence and fixed-FPS checks passed. One Linux P-51 run retained an unexplained lifecycle warning. [Wind and FPS checks](../research/engine-upgrade/GDU-03/integration/final/README.md)
+- **GDU-04c** requires complete exact `.orfl` replay with the recorded engine, timestep, backend and solver identity (raw source bytes or verified package). Exact replay refuses an engine/source mismatch. A changed solver requires explicit candidate replay. GDU-04a/b compare frozen states across engines. [Replay contract](../FLIGHT-LOGGING.md#export-inspect-and-replay) · [Rejection controls](../research/engine-upgrade/GDU-03/tooling/README.md)
+- **GDU-04d** needs paired 4.7.2/candidate tick p50/p95 on the H4/H5 host against 500 µs.
 
 ### Phase 5: Rendering (VQ/FW/LU/SC/SM owners)
 
-| ID | Work | Proof/status |
-| --- | --- | --- |
-| GDU-05a | Shader globals now in a texture: correctness in all 29 global-uniform shaders (ground and trees first), plus frame-time cost | [Bounded GPU oracles](../research/engine-upgrade/GDU-03/rendering/gpu-correctness/README.md) and production captures pass on RTX 3090. Full shader/cost qualification and affected 16-slot GPUs remain open |
-| GDU-05b | Sky/fog/brightness changes: paired day, dusk, night and fog captures; retune `sky_state.gd` only with an explained difference | [Fourteen native 1080p captures](../research/engine-upgrade/GDU-03/rendering/native/README.md) pass; full paired visual acceptance remains open. No sky retune |
-| GDU-05c | Re-verify the FW-MOON-01 radiance invariant behind `world.gd` with the cubemap cost-amplifier probe | Passed on both official engines at native 1080p, RTX 3090; [28 checked invocations and frozen sources](../research/engine-upgrade/GDU-03/rendering/moon/README.md). This is a path detector, not a performance qualification |
-| GDU-05d | Tangents and normal maps: repeat the US-V09b dP/du test and run glTF/GLB model captures | Open; test and captures |
-| GDU-05e | Lake probe ambient, MultiMesh scenery, flowers' per-instance colours, particle smoke and dust | Open; captures |
+- **GDU-05a**: the October GDU-00 scan found 29 shaders with non-sampler globals. Use the candidate's GDU-01 inventory to check correctness and frame cost, starting with ground and trees. RTX 3090 checks passed. Full coverage and affected 16-slot GPUs remain open. [GPU controls](../research/engine-upgrade/GDU-03/rendering/gpu-correctness/README.md)
+- **GDU-05b** needs accepted day/dusk/night/fog pairs before retuning `sky_state.gd`. Fourteen beta1 1080p captures and bounded beta1/beta2 RTX 3090 pairs are available. [Production captures](../research/engine-upgrade/GDU-03/rendering/native/README.md) · [Paired pixels](../research/engine-upgrade/GDU-12/paired-render-comparison.json)
+- **GDU-05c** confirmed the FW-MOON-01 cubemap radiance invariant on 4.7.2 and beta1. The 28 RTX 3090 invocations at native 1080p detect the rebuild path. [Amplified probe](../research/engine-upgrade/GDU-03/rendering/moon/README.md)
+- **GDU-05d** needs the US-V09b dP/du tangent test and normal-map captures on glTF/GLB models. **GDU-05e** needs lake-probe ambient, MultiMesh scenery, per-instance flower colour, smoke and dust captures.
 
 ### Phase 6: Audio (AUD owner)
 
-| ID | Work | Proof/status |
-| --- | --- | --- |
-| GDU-06a | `tools/audio/bench.sh` mixed-output comparison of engines, soundscape, crash and menu audio against 4.7.2 | [Native cues/worker stress and bounded paired wind checks](../research/engine-upgrade/GDU-03/audio/README.md) pass. Full mixed-output bench remains open |
-| GDU-06b | Check whether each 4.7.2 audio quirk still exists: the WAV loop padding (`Soundscape.seamless_loop`), the high-shelf squared gain, the limiter and hard-limiter release, and the 3D start-at-listener level; keep or remove each workaround with a test | Open; probe table |
+- **GDU-06a** needs the mixed engine/soundscape/crash/menu bench against 4.7.2. Beta1 Windows WASAPI checks covered menu cues, worker stress and paired wind. [Audio bench](../../tools/audio/bench.sh) · [Audio evidence](../research/engine-upgrade/GDU-03/audio/README.md)
+- **GDU-06b** needs isolated tests for WAV padding (`Soundscape.seamless_loop`), squared high-shelf gain, limiter/hard-limiter release and 3D start-at-listener level before retiring any workaround. [Source audit](../research/engine-upgrade/GDU-03/audio/README.md#version-scoped-workarounds)
 
 ### Phase 7: Input, UI and shell (UI/controller owners)
 
-| ID | Work | Proof/status |
-| --- | --- | --- |
-| GDU-07a | SDL 3.4.16: compare GUID, VID:PID and name strings for EdgeTX, JETI, Xbox and DualSense on Windows and Linux; check that existing calibrations still match | Open; device report |
-| GDU-07b | Alt+Enter and display mode per D1; keyboard bindings using Alt or Enter; Windows Shift raw-input change | Open; UI tests |
-| GDU-07c | Dialog titles and `es.po` coverage; focus navigation; the embedded-popup and focus-out workarounds (UI-31, TOD-08b) in editor and release builds | [Eight native editor scenarios and both menu crawls](../research/engine-upgrade/GDU-03/ui/README.md), [responsive geometry/focus](../research/engine-upgrade/GDU-03/integration/overlay-focus/README.md), and [compiled Windows UI/livery checks](../research/engine-upgrade/GDU-03/exports/README.md) pass; full packaged interaction and physical-input coverage remain open |
+- **GDU-07a** needs real EdgeTX, JETI, Xbox and DualSense GUID, VID:PID, name and saved-calibration matches on Windows and Linux with SDL 3.4.16.
+- **GDU-07b** needs D1 display-mode and Alt/Enter binding tests, plus Windows Shift raw input.
+- **GDU-07c** covers dialog titles and `es.po`, focus navigation, embedded popups and focus-out (UI-31/TOD-08b). Eight beta1 editor scenarios, both menu crawls, responsive focus and compiled Windows UI/livery checks passed. Full packaged interaction and physical inputs remain open. [UI](../research/engine-upgrade/GDU-03/ui/README.md) · [Focus](../research/engine-upgrade/GDU-03/integration/overlay-focus/README.md) · [Package checks](../research/engine-upgrade/GDU-03/exports/README.md)
 
 ### Phase 8: Export and delivery (DT/PT owners)
 
-| ID | Work | Proof/status |
-| --- | --- | --- |
-| GDU-08a | All three presets: the macOS release ZIP contains the release template (#124744), the embedded PCK loads, scripts never pass `-d` to release builds, and the Mach-O minimums are read back | [All three final release archives and canonical package gates pass](../research/engine-upgrade/GDU-03/exports/README.md); verified project-local macOS correction, CRC/SHA256, resource/native/identity checks. [Final Mach-O readback](../research/engine-upgrade/GDU-03/exports/macos-minimum-os.json): arm64 macOS 13.0, x86_64 11.0 (declared minimums, not native compatibility acceptance). Nonfatal UID fallbacks retained; no publication |
-| GDU-08b | Native launch on Windows and Linux (X11 and Wayland, #124731); macOS launch when DT-01a hardware is available | [Actual Windows release at 1080p and Windows/Linux headless trimmed flight pass](../research/engine-upgrade/GDU-03/exports/README.md). Linux X11/Wayland desktop and macOS execution remain open |
+- **GDU-08a** verifies release templates, resources, native receipts, package identities, checksums and Mach-O minimums. Run release builds without `-d`. Windows/Linux embed the PCK. The universal Mac ZIP carries an ad-hoc signed app with a separate PCK. Beta1 used a local template correction, retained nonfatal UID fallbacks and declared arm64 13.0/x86_64 11.0. Beta2 uses the unmodified official template. [Exporter](../../app/export.sh) · [Minimum OS readback](../research/engine-upgrade/GDU-03/exports/macos-minimum-os.json) · [Beta2 development archives](../research/engine-upgrade/GDU-12/exports/README.md)
+- **GDU-08b** recorded a beta1 Windows release at 1080p and Windows/WSL headless trim. M1 later ran a local [beta1 reference ZIP with 2,654-tick exact replay](../research/desktop-delivery-investigations/DT-MAC-02/README.md#native-candidate-zip-and-exact-replay-2026-11-02) and the distinct [R10 native development app](../research/desktop-delivery-investigations/DT-MAC-11a/README.md#2026-11-16-owner-directed-native-default). The [November 28 native source tour](../research/god-test/2026-11-28-m1-native-tour.md) used a 2880×1800 drawable on a 2560×1600 panel. The generic Mac ZIP uses reference physics. DT-01a records the Mac test host. Qualify downloaded packages, controllers, displays and sustained performance on the claimed targets, including Intel Mac and Linux Xorg, XWayland and native Wayland without X11. [Desktop acceptance](../DESKTOP-DELIVERY-PLAN.md) · [Apple qualification](apple-silicon-performance.md)
 
 ### Phase 9: Identities and documentation
 
-| ID | Work | Proof/status |
-| --- | --- | --- |
-| GDU-09a | Bump the presentation identity (AE-24), the presentation source pin, the companion qualification (AFC owner) and version-stamped tests; regenerate Turbo Lumber Evolution geometry provenance through its generator | Implemented; [final companion qualification/replay](../research/engine-upgrade/GDU-03/companions/final-core/README.md), generator checks and Turbo Lumber Evolution physical-data checks pass. Turbo Lumber Evolution/insulator geometry is unchanged; [application coverage](../research/engine-upgrade/GDU-03/suite/README.md) complete within its stated scope. Delivery must retain the qualification branch's source ancestry |
-| GDU-09b | Update STACK, TOOLS and the [desktop delivery plan](../DESKTOP-DELIVERY-PLAN.md); mark each version-scoped LEARNINGS or DECISIONS claim as re-verified or scoped to 4.7.2; add a DECISIONS entry for the switch | Active engine/setup/tool instructions and DECISIONS updated. Historical measurements retain their original engine scope; [GDU-03](../research/engine-upgrade/GDU-03/README.md) identifies the rechecked behavior and remaining gates |
+- **GDU-09a** updated AE-24 presentation/source pins, versioned tests and AFC qualification. Generators preserved Turbo Lumber Evolution and insulator geometry. Deliver the historical companion pins with their core/admission ancestry. The normalized admission hash differs from the raw `.orfl` source identity. [Companion evidence](../research/engine-upgrade/GDU-03/companions/final-core/README.md) · [Beta2 regeneration and requalification](../research/engine-upgrade/GDU-12/README.md)
+- **GDU-09b** updated stack, tooling, delivery guidance and the engine decision. Keep historical results bound to their engine/source unless reverified. [Stack](../STACK.md) · [Setup](../TOOLS.md#developer-setup) · [Engine decision](../decisions/platform.md#native-desktop-godot-with-an-explicit-engine-pin)
 
 ### Phase 10: Acceptance
 
-| ID | Work | Proof/status |
-| --- | --- | --- |
-| GDU-10 | Full CI, capture set and release gates on the merged switch; owner accepts the visual, audio and packaging diffs; release notes name the engine change | Open; CI run and owner sign-off |
+**GDU-10** requires CI, captures and package checks on the merged candidate. The [beta1 preview](../releases/v0.1.9-beta.1.md) and [v0.1.10 notes](../releases/v0.1.10.md) identify their engine changes. [v0.1.10 tag CI](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/41906314098) passed and published three-platform packages. [Main CI at 259165077](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46246716129) passed application, capture, export and selected native jobs. Owner sign-off on paired visual, audio and packaging differences and target-hardware acceptance remain open.
 
 ### Phase 11: Owner-authorized 4.8 improvements
 
-On 2026-10-25 the owner requested exploiting 4.8's improvements after development adoption. This authorizes bounded feature work before GDU-10; it does not close the broader release gates. Each change retains its owning track's limits and paired evidence.
+On 2026-10-25 the owner authorized bounded feature work before GDU-10. Each track retains paired evidence. Performance claims require comparative measurements. [Opportunities and upstream sources](../research/engine-upgrade/GDU-11/opportunities.md) · [Implementation evidence](../research/engine-upgrade/GDU-11/implementation.md)
 
-The [expanded opportunity review](../research/engine-upgrade/GDU-11/opportunities.md) separates opt-in features, automatic engine improvements and features that do not apply to this project. [Incremental implementation evidence](../research/engine-upgrade/GDU-11/implementation.md) covers search, bounded titles, terrain decals and individual High effects. Contact shadows remain explicitly experimental after a failed visual gate; no performance benefit is assumed from upstream benchmarks.
-
-| ID | Owner and work | Evidence / boundary |
-| --- | --- | --- |
-| GDU-11a | L6/VQ: alpha-test coverage import ([#104289](https://github.com/godotengine/godot/pull/104289)) for the existing maple leaf atlas | [Native comparison and adoption](../research/engine-upgrade/GDU-11/README.md). One texture, unchanged source pixels/material cutoff/geometry, primary 1080p and secondary 1440p. Other vegetation requires its own evidence |
-| GDU-11b | CR: Compatibility decals ([#118070](https://github.com/godotengine/godot/pull/118070)) for terrain-following marks | [Implemented and verified](../research/engine-upgrade/GDU-11/implementation.md#gdu-11b--terrain-crash-marks): bounded eight decals plus plane fallback, terrain-only receivers, 9/16 marks, slopes, reset and native fleet regression |
-| GDU-11c | SM: native `Trail3D` ([#117107](https://github.com/godotengine/godot/pull/117107)) | Deferred: ribbons do not supply existing smoke advection, buoyancy, residual or presentation-clock contracts. No demonstrated smoke replacement benefit |
-| GDU-11d | DT/VQ: texture streaming ([#113429](https://github.com/godotengine/godot/pull/113429)) | Deferred for Compatibility: unsupported by the pinned implementation. Evaluate only within a separately qualified Forward+/Mobile profile and measured memory need |
-| GDU-11e | UI: native fuzzy search for saved Workshop builds | [Implemented and verified](../research/engine-upgrade/GDU-11/implementation.md#gdu-11e--workshop-search): stable IDs, exact-first/fuzzy ranking, favorites/selection and libraries above 100 results |
-| GDU-11f | UI: bounded font fitting for long translated/build titles | [Implemented and verified](../research/engine-upgrade/GDU-11/implementation.md#gdu-11f--bounded-title-fitting): Workshop titles, scaled readable bounds and ellipsis fallback; native 1080p English/Spanish and 200% text |
-| GDU-11g | VQ-07e: screen-space contact shadows in High | [Integrated as an explicit High experiment, default off](../research/engine-upgrade/GDU-11/implementation.md#gdu-11g--high-contact-shadow-experiment). Functional controls pass; beta1 wall artifacts fail default visual adoption. Keep ordinary shadows unchanged |
-| GDU-11h | VQ-07b/e: multi-bounce AO with existing High SSAO | [Implemented at Forward+ startup](../research/engine-upgrade/GDU-11/implementation.md#gdu-11h--forward-multi-bounce-occlusion). Frozen six-view 1080p comparisons preserve Standard and show restrained High ambient brightening; SSAO/exposure unchanged, no full-GI claim |
-| GDU-11i | PT/DT/AS/LU/input: characterize inherited engine improvements | [Bounded integrated lifecycle regression passes](../research/engine-upgrade/GDU-11/implementation.md#gdu-11i--bounded-integrated-lifecycle-regression), including nine scenarios and stable fly/Home object counters on the frozen integration. Comparative timings, real high-poll mouse/radio tests, tangent/model construction, High cold/warm shader loading and probe blending remain open; no automatic FPS or memory claims |
-| GDU-11j | DT-MAC/VQ: ASTC 6×6/profile experiment | Conditional on an actual ASTC-capable target and measured memory need. Import profile does not improve existing S3TC/BC7 output; validate paint, normal maps and foliage before adoption |
+| Step and owner | Decision and remaining gate |
+| --- | --- |
+| GDU-11a · L6/VQ | Coverage-preserving mipmaps for the maple leaf atlas only. Source pixels, cutoff and geometry stayed fixed in the 1080p/1440p comparison. [Maple evidence](../research/engine-upgrade/GDU-11/README.md) |
+| [GDU-11b](../research/engine-upgrade/GDU-11/implementation.md#gdu-11b--terrain-crash-marks) · CR | Eight terrain-only Compatibility decals. The ninth mark falls back to a plane. Sixteen marks on a slope, reset and Windows fleet crash checks passed. |
+| [GDU-11c](https://github.com/godotengine/godot/pull/117107) · SM | Defer `Trail3D`. Ribbons lack the smoke model's advection, buoyancy, residual and presentation-clock behavior. |
+| [GDU-11d](https://github.com/godotengine/godot/pull/113429) · DT/VQ | Defer texture streaming. Compatibility lacks support. A Forward+/Mobile trial needs a qualified profile and measured memory pressure. |
+| [GDU-11e](../research/engine-upgrade/GDU-11/implementation.md#gdu-11e--workshop-search) · UI | Workshop build search keeps stable IDs, ranks exact matches before fuzzy matches, and covers favorites, selection and libraries above 100 results. |
+| [GDU-11f](../research/engine-upgrade/GDU-11/implementation.md#gdu-11f--bounded-title-fitting) · UI | Workshop titles fit bounded font sizes with an ellipsis fallback. Checks cover English/Spanish at 1080p and 200% text. |
+| [GDU-11g](../research/engine-upgrade/GDU-11/implementation.md#gdu-11g--high-contact-shadow-experiment) · VQ-07e | High contact shadows remain opt-in. Controls passed, but beta1 wall bands failed the default visual gate. Ordinary shadows retain their settings. |
+| [GDU-11h](../research/engine-upgrade/GDU-11/implementation.md#gdu-11h--forward-multi-bounce-occlusion) · VQ-07b/e | Forward+ consumes multi-bounce AO at startup with High SSAO. Six paired 1080p views preserved Standard and showed restrained High brightening. |
+| [GDU-11i](../research/engine-upgrade/GDU-11/implementation.md#gdu-11i--bounded-integrated-lifecycle-regression) · PT/DT/AS/LU/input | Nine lifecycle scenarios and stable fly/Home counters passed on frozen inputs. Comparative timings, high-poll mouse/radio, tangent/model construction, High cold/warm shader loading and probe blending remain open. |
+| GDU-11j · DT-MAC/VQ | Gate ASTC 6×6 on an ASTC-capable target and measured memory need. Compare paint, normals and foliage. The option leaves S3TC/BC7 output unchanged. |
 
 ## Owner decisions
 
+- **D1** disabled the engine fullscreen shortcut (Alt+Enter, Ctrl+Cmd+F on macOS) so Settings can keep display mode and preferences in sync.
+- **D2** accepted prerelease risk after the 2026-10-25 parallel trial. Official beta1 became the development engine without waiting for 4.8.0/4.8.1. **D3** puts any visual or audio rebaseline in a follow-up with its paired evidence.
+
 ### GDU-12: beta 2 follow-up
 
-The owner requested completion of the official 4.8-beta2 migration on 2026-11-01, including relevant fixes and completed local tests. This advances the development pin without changing godot-cpp, simulation laws or numerical goldens. Editor/template pins, active tool defaults, exact-engine companion admission and native build identities must agree. Historical brake evidence remains bound to beta1; its gate separately verifies the current engine against the same historical source. [Verification and remaining limits](../research/engine-upgrade/GDU-12/README.md).
-
-| ID | Question | Proposal |
-| --- | --- | --- |
-| D1 | Keep Godot's Alt+Enter (Ctrl+Cmd+F on macOS) fullscreen toggle? | Disable it. Display mode stays in Settings and stays in sync with preferences |
-| D2 | Adopt 4.8.0 directly or wait for 4.8.1? | Owner chose official 4.8-beta1 on 2026-10-25 after the parallel trial. Development adoption precedes full platform/release qualification |
-| D3 | Accept per-track visual and audio re-baselines inside the switch, or in follow-up commits? | Follow-ups, each with its paired evidence |
+The owner adopted the October 29 official beta2 on 2026-11-01. Editor/templates, tool defaults, companion admission and native build identities advanced together. Nine fresh beta2 companion tapes replayed exactly. The brake gate reproduces 16 historical goldens on beta1, then compares reconstructed historical and candidate sources on beta2. The local suite and capture attempts retain their frozen inputs and limits. [Migration](../research/engine-upgrade/GDU-12/README.md) · [Companion qualification](../research/ai-companions/AFC-02-R5/README.md) · [Brake verification](../research/engine-upgrade/GDU-12/verification/final-brake-post-fix/README.md) · [Local suite record](../research/engine-upgrade/GDU-12/verification/app-suite/README.md)

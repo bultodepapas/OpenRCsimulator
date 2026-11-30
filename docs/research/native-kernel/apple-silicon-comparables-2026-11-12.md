@@ -2,7 +2,7 @@
 
 **Reviewed:** 2026-11-12. **Owners:** DT/PT and SF/NK, supporting DT-MAC-04n1–04n4. **Method:** primary project documentation, author measurements and research papers; no local or remote benchmarks executed.
 
-This is a dated supplement to the [native implementation plan](../../../APPLE_SILICON_NATIVE_KERNEL_IMPLEMENTATION_PLAN.md#3-technical-research-and-references). The repository was clean at `e766561c7cebc6b0d69b650449ace66f8b225cc2` when this follow-up started. The supplement does not refresh the plan's earlier runtime/source audit or qualify a new backend. The [Apple master plan](../../plans/apple-silicon-performance.md) retains status and adoption ownership.
+This is a dated supplement to the [native implementation plan](https://github.com/bultodepapas/OpenRCsimulator/blob/8d4169f8febfd7d78a028eaa817414217a54f24b/APPLE_SILICON_NATIVE_KERNEL_IMPLEMENTATION_PLAN.md#3-technical-research-and-references). The repository was clean at `e766561c7cebc6b0d69b650449ace66f8b225cc2` when this follow-up started. The supplement does not refresh the plan's earlier runtime/source audit or qualify a new backend. The [Apple master plan](../../plans/apple-silicon-performance.md) retains status and adoption ownership.
 
 ## Findings that affect the decision
 

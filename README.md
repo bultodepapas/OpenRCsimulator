@@ -44,7 +44,7 @@
 
 ## Download and fly
 
-**Latest release: [v0.3.3](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.3.3).** Download your ZIP, extract it and launch. You do **not** need to install Godot or compile anything.
+**[Latest published release](https://github.com/bultodepapas/OpenRCsimulator/releases/latest).** The versioned download links below are for **v0.3.3**. Download your ZIP, extract it and launch. You do **not** need to install Godot or compile anything.
 
 | Platform | Download and launch |
 | --- | --- |
@@ -52,7 +52,7 @@
 | **Linux · x86_64** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=linux&release=v0.3.3&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_linux#download)<br>Run `openrc-simulator.x86_64`. |
 | **macOS · Apple Silicon / Intel** | [Download ZIP](https://bultodepapas.github.io/OpenRCsimulator/en.html?download=macos&release=v0.3.3&utm_source=github&utm_medium=referral&utm_campaign=readme&utm_content=download_macos#download)<br>Open `OpenRC Simulator.app`. |
 
-[Checksums](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.3.3/SHA256SUMS) · [Release manifest](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.3.3/release-manifest.json) · [Linux ABI report](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.3.3/linux-abi.json) · [Installation guide for this release](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.3.3/docs/FIRST-LAUNCH.md) · [Release notes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.3.3/docs/releases/v0.3.3.md). Archives are unsigned; the macOS app is ad-hoc signed, not notarized. The installation guide covers platform launch permissions. If a download does not start, use the [direct release assets](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.3.3).
+[Checksums](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.3.3/SHA256SUMS) · [Release manifest](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.3.3/release-manifest.json) · [Linux ABI report](https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.3.3/linux-abi.json) · [Download checks and first launch](docs/FIRST-LAUNCH.md#1-download-and-check) · [Release notes](https://github.com/bultodepapas/OpenRCsimulator/blob/v0.3.3/docs/releases/v0.3.3.md). Archives are unsigned; the macOS app is ad-hoc signed, not notarized. The launch instructions cover platform permissions. If a download does not start, use the [direct release assets](https://github.com/bultodepapas/OpenRCsimulator/releases/tag/v0.3.3).
 
 **New in the v0.3.3 download.** Automatic graphics setup uses the display and GPU selected at startup. You can restore automatic settings. The Avanti S A200 gains the REVOC Custom paint scheme.
 
@@ -152,7 +152,7 @@ In v0.3.3, open **Home → Vehicles**, select **ION R5** or **RC blimp**, then c
 | ![ION R5 with four propellers, a forward-facing camera and a battery strapped to the top](site/assets/ion-r5-studio.webp) | ![Tiburón Blanco blimp with a shark-mouth paint scheme and gondola below the envelope](site/assets/rc-blimp-studio.webp) |
 | Fly this 5-inch, 6S quad from its onboard camera in Acro or self-levelling Angle mode. At Club field, **T** selects a course, including Tower Sprint. Arm on the pad at low throttle, press **G** and wait for **GO**. Fly the gates in order for three laps to set a local time. | Start on the wheels or release the blimp at **6 m**. Use the pause menu to set ballast and steady wind, then tilt the electric rotors to climb or brake. Home offers three finishes: **Tiburón Blanco**, **Histórico** and **Cromo Carbono Azul**. |
 
-[ION R5 model](research/drone-racing/DR-29/ION_R5.md) · [Race courses and records](docs/plans/drone-racing.md) · [Blimp model and controls](docs/research/rc-airship/BL-12/README.md). Both images are studio views of the models included in the simulator.
+[ION R5 model](research/drone-racing/DR-29/ION_R5.md) · [Race courses and records](docs/plans/drone-racing.md) · [Current blimp launch and start behavior](docs/plans/rc-airship.md#15-bl-20-stock-blimp-launch-and-flight-audit). Both images are studio views of the models included in the simulator.
 
 ## Current features
 
@@ -163,7 +163,7 @@ In v0.3.3, open **Home → Vehicles**, select **ION R5** or **RC blimp**, then c
 | **Manage the model** | Aircraft-specific flaps, retracts, brakes, glow-engine controls, fuel and electric batteries. Source/configuration determines which equipment is available. |
 | **Change the conditions** | Wind, gusts, turbulence and atmosphere settings; separate day, dusk and night lighting. Restart repeats the selected conditions. |
 | **Practice and review** | Optional trim and emergency practice, local flight statistics, flight overlays, and fixed-wing logs: **F10** records, **F11** marks a maneuver. [Flight logging](docs/FLIGHT-LOGGING.md) |
-| **Share a circuit** | During normal fixed-wing flights at Club field in calm or light weather, enable one to three experimental AI companions. Each flies its own Ugly Stik circuit. [Companion setup and limits](docs/AI-FLIGHT-COMPANIONS.md#use) |
+| **Companion circuits** | Experimental settings support one to three Ugly Stik companions at Club field. Current source pins match the renewed qualification. Aircraft, field, backend and session checks retain a bounded operating envelope; rendered and package acceptance remain separate. [Current admission and setup](docs/AI-FLIGHT-COMPANIONS.md#current-admission) |
 | **Hear and see the aircraft** | Positional engine/propeller sounds, field ambience, aircraft lights and supported exhaust/show-smoke effects. |
 | **Choose the graphics** | Automatic graphics recommends settings and shows how much confidence to place in the estimate. Standard and High/Forward+ modes are available. Developers can also build a separate [Windows NVIDIA edition](tools/graphics/native/README.md) with DLSS, DLAA and Reflex. |
 
@@ -185,7 +185,7 @@ To bring in your own model, open **Workshop → Create aircraft… → Import**.
 
 **Club field** has the runway, flightline, vegetation, lake, buildings and night fixtures. **Green paradise** offers an open, flat grass surface without scenery obstacles or a lake. Select the landscape on Home; to change it after flying, return to Home first.
 
-For a Phoenix panorama, open **Home → Flight → Import scenery**. The calibrated revisions of Airfield, Aircraft Carrier X98, Frönäs, Farmland and Aero Club Dolores offer a runway trial in calm conditions. Other site revisions open as previews. [Scenery import guide](docs/LANDSCAPES.md#import-phoenix-scenery)
+For a Phoenix panorama, open **Home → Flight → Import scenery**. The calibrated revisions of Airfield, Aircraft Carrier X98, Frönäs, Farmland and Aero Club Dolores offer a runway trial in calm conditions. Other site revisions open as previews. [Scenery import guide](docs/PHOENIX-SCENERY.md)
 
 | Club field | Green paradise |
 | --- | --- |
@@ -197,7 +197,9 @@ For a Phoenix panorama, open **Home → Flight → Import scenery**. The calibra
 
 ### Display targets
 
-**1920×1080 is the primary development target** for clarity, visual quality and performance. Higher resolutions, including 1440p and 4K, come next; 720p is the fallback priority. These are targets, not a hardware-performance guarantee. [Resolution policy](AGENTS.md#display-resolution-priorities).
+Apple Silicon with a Retina display has a separate target: native panel pixels for full-screen output and the internal 3D result after MetalFX where available. Record output, drawable and internal dimensions separately; macOS display scaling can make them differ. See the [display policy](AGENTS.md#display-resolution-priorities).
+
+For other displays, **1920×1080 is the primary development target** for clarity, visual quality and performance. Higher resolutions, including 1440p and 4K, come next; 720p is the fallback priority. These are targets, not a hardware-performance guarantee. [Resolution policy](AGENTS.md#display-resolution-priorities).
 
 ### Help shape the flight model
 
@@ -233,7 +235,7 @@ The X-Cell .60 trainer above is the playable helicopter. The advanced HX-700 can
 
 ## Roadmap and donations
 
-**ArduPilot / Mission Planner SITL integration is on the roadmap.** The current priority is to make OpenRC Simulator more robust and efficient, and to improve controller and platform compatibility across Windows, Linux, macOS and ARM. SITL integration is planned, not available in the current download.
+The [current roadmap](ROADMAP.md) owns engineering priorities and acceptance gates. ArduPilot / Mission Planner SITL integration is a longer-term product proposal; it is not available in the current download.
 
 We also want to bring OpenRC Simulator to **Steam**. Steam could make updates and installation easier, help more pilots discover the project, grow the community and give the developer better usage analytics. Its services could also help with a future online multiplayer implementation; multiplayer is not available yet.
 
@@ -273,40 +275,16 @@ Pilot reports, real-world measurements, translations, licensed assets and develo
 
 ## Develop and contribute
 
-The production application is in **`app/`**. Start with [developer setup](docs/TOOLS.md#developer-setup), then choose the relevant [tool and verification workflow](docs/tools/README.md). The documentation map and source define what is implemented; plans describe remaining work.
+**Start at the [documentation index](docs/README.md).** It routes developers and AI agents to the current guide, source owner and evidence for each task. Read only the relevant subject and its scoped instructions.
 
-### Technologies
+The production application is in `app/`. Godot runs the application and rendering; the shared float64 simulation has a GDScript reference and qualified C++ backends. [Architecture](docs/STACK.md) owns the current engine, vehicle boundaries and platform/backend distinctions. The three.js experiment in `prototypes/stage0/three/` is frozen.
 
-| Layer | Current source |
-| --- | --- |
-| **Engine and application** | Pinned official **Godot 4.8-beta2** prerelease; **GDScript** for the application and reference simulation. See the release notes for the packaged engine version. |
-| **Flight dynamics** | Custom **float64**, six-degree-of-freedom rigid-body kernel, **RK4** and fixed **240 Hz** ticks. Vehicle-specific laws enter through `VehicleModel`. |
-| **Native evaluation** | In-house **C++ / GDExtension** backends with GDScript reference/fallback paths. [NK-3 selection and qualification](research/native-kernel/README.md#normal-flight-backend-selection) |
-| **Rendering** | Godot Compatibility/OpenGL and optional Forward+; [graphics modes](tools/graphics/README.md) own reconstruction options and platform limits. |
-| **Aircraft and assets** | Validated `openrc-aircraft v2` data with units, evidence and sources; **Python** source generators and **Blender / glTF** asset pipelines. |
-| **Verification and delivery** | Headless tests, golden flights, exact replay, schema/trace checks, rendered captures and **GitHub Actions** package checks for Windows, Linux and macOS. |
+- [Developer setup](docs/TOOLS.md#developer-setup) — pinned tools, imports and launch.
+- [Contributing](CONTRIBUTING.md) and [agent instructions](AGENTS.md) — change and verification workflow.
+- [Current roadmap](ROADMAP.md) — evidence-backed priorities, dependencies and remaining acceptance gates.
+- [Decisions](docs/DECISIONS.md) — consequential choices, rationale and trade-offs.
 
-```mermaid
-flowchart LR
-    Controls["Radio / gamepad / keyboard"] --> Session["Flight session"]
-    Data["Validated aircraft data"] --> Model["VehicleModel"]
-    Model --> Session
-    Session --> Kernel["Shared float64 kernel · 240 Hz"]
-    Kernel --> View["Rendering / audio / UI"]
-    Kernel --> Logs["Flight logs / replay"]
-```
-
-[Architecture and boundaries](docs/STACK.md) · [Aircraft authoring contract](docs/AIRCRAFT_CONTRACT.md). Simulation state stays separate from rendering, and generated data is rebuilt through its owning pipeline.
-
-| I want to… | Start here |
-| --- | --- |
-| Fix a bug or improve a feature | [Contributing](CONTRIBUTING.md) · [Repository guidance](AGENTS.md) |
-| Add or refine an aircraft | [Aircraft contract](docs/AIRCRAFT_CONTRACT.md) · [Asset sources](assets/source-deliveries/README.md) |
-| Create a landscape | [Landscape authoring](docs/LANDSCAPES.md) |
-| Run tests, captures or exports | [Tool index](docs/tools/README.md) · [Release workflow](docs/TOOLS.md#release-sequence) |
-| Find a track or understand a decision | [Documentation map](docs/README.md) · [Roadmap](ROADMAP.md) · [Decisions](docs/DECISIONS.md) · [Lessons](docs/LEARNINGS.md) |
-
-The three.js experiment in `prototypes/stage0/three/` is a frozen platform comparison; it is not the production simulator.
+Current source, configuration and accepted data establish implemented behavior. Dated investigations qualify only their recorded inputs; the release notes establish what a downloaded build contains.
 
 ## License
 

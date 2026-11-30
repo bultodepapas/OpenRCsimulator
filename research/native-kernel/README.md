@@ -1,21 +1,15 @@
 # NK-3 native stage evaluator
 
-Step NK-3 of the [native-kernel scoping](../../docs/research/native-kernel-scoping-2026-10-27.md#phases-r-research-i-implementation):
-a GDExtension (godot-cpp) port of continuous aircraft evaluation. ABI 2 is the qualified Linux x86_64
-default for the current aircraft catalog and admitted flight conditions. The original legacy prescribed-RPM
-Ugly Stik delivery remains the rollback baseline. Build outputs stay in the ignored `tmp/native-kernel/`;
-`--install-app` can stage a verified Linux library in ignored `app/native/kernel/`. The application requests native physics by default.
-Unsupported or unverified configurations report a reference fallback; `--physics-backend=gdscript_reference`
-selects the reference explicitly. The low-level `FlightSession` default remains reference for tools and replay.
-Evidence and timings: [docs/research/native-kernel/NK-3](../../docs/research/native-kernel/NK-3/README.md).
-The [promotion record](../../docs/research/native-kernel/NK-3/README.md#expanded-linux-qualification-2026-10-29)
-defines the supported Linux scope and separates backend qualification from display and hardware acceptance.
+OpenRC's C++ GDExtension provides the ABI 2 aircraft evaluator and can integrate an eligible tick for its installed stage. Ordinary aircraft flights request native on Linux and Windows x86_64 and on the screened macOS ARM64 fixed-wing route. Low-level sessions default to the GDScript reference. Select it explicitly with `--physics-backend=gdscript_reference`. Check the actual backend before measuring or replaying. [Selection, guards and replay](#normal-flight-backend-selection) · [Integration contract](../../docs/STACK.md#native-backend-policy)
+
+Source installations require the verified platform library and matching editor, source and data identities. Linux and Windows releases carry separately qualified native artifacts. Generic macOS exports use reference physics. The dedicated ARM64 development-package route has separate receipts and qualification. [Linux release](#linux-release-packages) · [Windows build and release](#windows-build-nk-4) · [Mac routes](#experimental-macos-arm64)
+
+The original prescribed-RPM Ugly Stik is the NK-3 rollback baseline. The [Linux promotion record](../../docs/research/native-kernel/NK-3/README.md#expanded-linux-qualification-2026-10-29) binds the historical fleet and its admitted conditions to that build.
 
 ## Experimental macOS ARM64
 
 The scalar Apple Clang port uses the existing evaluator ABI and float64 state.
-It is a fixed-wing source experiment, with separate source and package receipts;
-the Linux fleet qualification does not transfer to Mac. Since the
+Source-editor admission is limited to screened stock fixed-wing flights. The source installation and the separately prepared development package each use their own receipts. Since the
 [2026-11-16 decision](../../docs/DECISIONS.md#default-to-native-physics-on-supported-apple-silicon-flights)
 the automatic source-editor route needs no admission marker: an ordinary ARM64
 flight inside the screened stock domain (`app/sim/native_macos_domain.gd`) runs
@@ -26,8 +20,9 @@ The [dated DT-MAC evidence](../../docs/research/native-kernel/DT-MAC-04n1/README
 describes earlier candidates, not qualification of the current source.
 The [source-default ledger](../../docs/research/native-kernel/DT-MAC-04n4/README.md)
 records the November 14 adoption on the qualified M1, its actual installed
-identities and remaining product gates. Its headless/Dummy audio-off Home checks
-do not qualify normal audio-enabled shutdown.
+identities and remaining product gates. It exercised headless/Dummy audio-off Home checks. The later [R10 development bundle](../../docs/research/desktop-delivery-investigations/DT-MAC-11a/README.md#2026-11-16-owner-directed-native-default) exercised normal native Home/restart/reentry and audio-enabled shutdown on the recorded M1.
+
+The [November 28 source run on angela](../../docs/research/god-test/2026-11-28-m1-native-tour.md) built and installed source `c84c2f8b9`, passed 17 oracle gates with a detected mutation and the domain/default-route guards, then observed native Stik, Vantage Jet and Corsair tours. This is current-source evidence for that recorded build and host. Additional batch probes, sustained display acceptance and each final package still need their own qualification; the tour does not qualify the generic universal ZIP.
 
 Omit `--experimental-native-macos` to use automatic source-editor admission.
 An explicit `false` disables that route; `true` selects the separate research
@@ -59,9 +54,9 @@ for the source editor. The marker is an artifact-consistency receipt, not
 a signature or proof of physical realism. No current marker or campaign pass is
 assumed by this guide.
 
-Default adoption also requires successful CI for the qualified source, including
-the native Mac job, and actual private-marker installation/fallback, Main,
-backend-pinned exact replay and Home/restart/reload/re-entry checks. Validate
+The historical marker-based adoption procedure also required successful CI for the
+qualified source, including the native Mac job, and actual private-marker installation/fallback, Main,
+backend-pinned exact replay and Home/restart/reload/re-entry checks. For an optional marker campaign, validate
 the original checked resource attachments after each measured process exits;
 retain failed attempts and explicitly identify any replacement pair. Recheck
 the complete corpus and source/tool identities before publishing the canonical
@@ -203,8 +198,7 @@ The public six-file release contract has not adopted the experimental ZIP.
 
 ### Packaged CPU-default admission
 
-This separate workflow covers only the CPU native backend. It has not yet
-qualified a package or issued a marker. A candidate is scoped to the verified
+This workflow issues a performance-promotion marker for the CPU backend. No package has earned that marker through this workflow. The later [R10 functional qualification](../../docs/research/desktop-delivery-investigations/DT-MAC-11a/README.md#2026-11-16-owner-directed-native-default) used the owner-directed normal route with the optional marker absent or malformed. A candidate is scoped to the verified
 Ugly Stik, ideal battery, calm airborne start, soft-hull and production trim
 on the recorded M1 hardware, OS and signed package. MetalFX, GPU completion,
 physical radio/pilot behavior, scanout and latency remain unqualified.
@@ -686,8 +680,10 @@ ground effect, downwash lag, twist, `wing_cm_ac`, body terms, E0a2 or legacy tai
   `fixed_wing_adapter.gd` `sample(true)` does ([evidence](../../docs/research/native-kernel/NK-9b/README.md)).
 - Production adapters in `app/sim/native/` install the prepared family evaluator through `VehicleModel.stage`.
   A model without continuous state uses `loads` and `rotor_momentum`; detachment restores both callbacks before
-  replacing its owner. The pre-step, commit and publication, discrete supervision, collision, step policies,
-  the helicopter tick and observers remain in GDScript.
+  replacing its owner. GDScript orchestrates the pre-step and owns commit, publication and rollback. On eligible
+  fixed-wing ticks, C++ can integrate the joint stage and evaluate supported step policies. Qualified native hooks
+  also compute pre-step, contact and observer results, with GDScript reference paths. The helicopter keeps its
+  GDScript tick integration around its native stage.
 - D6: preparation rejects malformed data, unsupported laws, pending configuration changes and exceeded resource
   budgets. Family adapters admit the capabilities listed above. Rejection preserves the reference callbacks;
   a later configuration mutation faults before the next native evaluation rather than using stale coefficients.

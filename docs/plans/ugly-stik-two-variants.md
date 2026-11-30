@@ -2,7 +2,7 @@
 
 2026-11-08 · Revision 6 · **Status: software implementation complete with bounded verification. Two stock variants, compatibility/persistence, sourced estimated installation, model/Workshop/exported resources, final maneuver cards and scoped Linux native equivalence are implemented and checked. Required CI, broader native/performance, physical/pilot acceptance and the unrelated combined recorder draft retain their own gates.**
 
-Owner: fixed-wing physics/aircraft data with NITRO, EL/BAT, AS, AE, AFC, UI, US and native-backend owners. Steps: **EL1e-STIK-00…08**, under EL1e aircraft integration. [Ownership registry](../README.md#tracks-plans-and-step-ids).
+Owner: fixed-wing physics/aircraft data with NITRO, EL/BAT, AS, AE, AFC, UI, US and native-backend owners. Steps: **EL1e-STIK-00…08**, under EL1e aircraft integration. [Ownership registry](../TRACKS.md).
 
 ## Decision: preserve the basic aircraft
 

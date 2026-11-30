@@ -8,7 +8,7 @@ For the next work: [ideas and examples](#52-idea-catalogue), [accepted profile c
 
 **Owns:** `app/workshop/`, `app/ui/workshop.gd`, `app/ui/workshop_preview.gd`, `app/data/workshop/`, `app/tests/test_workshop_*.gd`, `research/aircraft-editor/`, this plan and [AE evidence](../research/aircraft-editor/AE-01-10/README.md). Existing implementation paths are `app/workshop/` and `research/aircraft-editor/`; do not create a parallel `aircraft_editor/` subsystem.
 
-**Coordinates:** physical schemas and generated bindings with aircraft-standardization/model owners; session and propulsion inputs with their owners; Workshop screens and preview with AE; the shared menu shell, preferences, routes and localization with UI. Check the [track registry](../README.md#tracks-plans-and-step-ids) before changing shared files. Do not edit generated aircraft geometry or physics data by hand.
+**Coordinates:** physical schemas and generated bindings with aircraft-standardization/model owners; session and propulsion inputs with their owners; Workshop screens and preview with AE; the shared menu shell, preferences, routes and localization with UI. Check the [track registry](../TRACKS.md) before changing shared files. Do not edit generated aircraft geometry or physics data by hand.
 
 ## 0. Implemented slice and remaining acceptance
 
@@ -500,5 +500,5 @@ Authoritative references:
 - [Aircraft Workshop guide](../AIRCRAFT-WORKSHOP.md) — current interface, supported operations and implementation details.
 - [Aircraft contract](../AIRCRAFT_CONTRACT.md#workshop-authoring-standard) — physical schema, generated descriptor and authoring rules.
 - [Kernel boundaries](../STACK.md#boundaries-and-data-flow) — shared simulation ownership.
-- [Track registry](../README.md#tracks-plans-and-step-ids) — file ownership and step IDs.
+- [Track registry](../TRACKS.md) — file ownership and step IDs.
 - [DECISIONS](../DECISIONS.md) and [LEARNINGS](../LEARNINGS.md#keeping-this-useful) — durable decisions and reusable lessons.

@@ -19,7 +19,7 @@ The [aircraft contract](../AIRCRAFT_CONTRACT.md) remains the current physical au
 | GP and CR | Tire/hull/scenery contact laws, event response, collision profiles, damage policy and wreck presentation |
 | UI, HUD, AUD and camera | Capability-driven availability and read-only presentation of accepted model/session state |
 
-Integrate shared loader/session/render files serially. Use the [ownership registry](../README.md#tracks-plans-and-step-ids), inspect the live diff and retain concurrent changes. No new parallel editor, tire solver, asset exporter or destruction framework is needed.
+Integrate shared loader/session/render files serially. Use the [ownership registry](../TRACKS.md), inspect the live diff and retain concurrent changes. No new parallel editor, tire solver, asset exporter or destruction framework is needed.
 
 ## Current foundation and remaining scope
 

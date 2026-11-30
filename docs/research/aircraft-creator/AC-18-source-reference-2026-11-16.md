@@ -3,7 +3,7 @@
 **Date:** 2026-11-16; updated 2026-11-17. **Status:** SourceRef and selection-state contracts implemented; Home, preference
 integration, published-flight admission and exported-target gates remain open.
 This is a dependency of [AC-18](../../plans/aircraft-creator.md), not completion of
-the [ClearView import journey](../../plans/clearview-aircraft-import.md).
+the [ClearView import journey](../../plans/aircraft-creator.md#clearview-import).
 
 ## Contract
 

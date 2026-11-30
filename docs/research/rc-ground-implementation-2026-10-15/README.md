@@ -1,6 +1,6 @@
 # L9d: RC ground material implementation
 
-2026-10-15. Godot 4.7.2 official, Windows, Compatibility, NVIDIA GeForce RTX 3090. The [audit](../rc-ground-closeup-2026-10-15/README.md) identified the procedural dirt lattice, mismatched shoulders and scratch-like turf. The [active plan](../../plans/rc-ground-closeup.md) retains remaining qualification gates.
+2026-10-15. Godot 4.7.2 official, Windows, Compatibility, NVIDIA GeForce RTX 3090. The [audit](../rc-ground-closeup-2026-10-15/README.md) identified the procedural dirt lattice, mismatched shoulders and scratch-like turf. The [active plan](../../LANDSCAPE-PLAN.md#rc-ground-close-views) retains remaining qualification gates.
 
 ## Implemented behavior
 

@@ -249,7 +249,7 @@
     "clearviewStatus": "<strong>实验性。</strong>模型保留 ClearView 外观，但使用 OpenRC 物理而不是 ClearView 的飞行模型飞行：固定翼飞机使用按模型尺寸估算的配置，飞翼使用标准 Skywalker X8 (MoonRunner X99) 物理，直升机使用 X-Cell .60 参考物理。已保存的飞机暂时无法从主页启动。",
     "clearviewStep1": "下载模型的 <code>.zip</code> 文件，保持压缩状态。",
     "clearviewStep2": "打开 <strong>工坊 → 创建飞机… → 导入 → 选择模型…</strong>。选择 ZIP；如果是模型包，请选择一架飞机。",
-    "clearviewStep3": "常规飞机请选择<strong>自动设置以便飞行</strong>，检查估算值后选择<strong>试飞</strong>。直升机请选择<strong>作为直升机飞行</strong>，确认后即可开始试飞。保存草稿可稍后继续编辑。使用自身配置并通过检查的飞机可选择<strong>保存飞机</strong>。",
+    "clearviewStep3": "选择<strong>保存草稿</strong>。常规飞机请选择<strong>自动设置以便飞行</strong>，检查估算值后选择<strong>试飞</strong>。直升机请选择<strong>作为直升机飞行</strong>，确认后即可开始试飞。要继续编辑或再次试飞，请在飞机创建界面选择<strong>打开…</strong>，然后打开草稿。",
     "clearviewStepsTitle": "三个步骤",
     "clearviewExample": "已通过导入测试的示例：<a href=\"https://time2rc.s3.amazonaws.com/mc-models/RP17/MC_3D_Hobby_Shops_Extra_330_Red.zip\">MC Extra 330 Red</a>。",
     "moonrunnerCopy": "在 Club field 用手抛飞这架翼展 2.12 米的飞翼。两个升降副翼控制俯仰和横滚，后置螺旋桨提供推力。",

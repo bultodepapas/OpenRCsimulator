@@ -1,118 +1,80 @@
-# Aircraft smoke: runtime and authoring contract
+# Aircraft smoke in flight and Workshop
 
-Checked 2026-10-20. This guide owns current smoke behavior and onboarding. [Aircraft Workshop](AIRCRAFT-WORKSHOP.md) owns the editor flow; [tools](../tools/smoke/README.md) owns commands. The [SM-16–25 execution plan](plans/smoke-system-overhaul.md) and [remaining qualification](SMOKE-PLAN.md) retain open gates. The [SM-16–23 evidence record](research/smoke-investigations/SM-16-23/README.md) records overhaul checks and limitations, not physical emissions or complete native/platform acceptance.
+In flight, ordinary exhaust follows the aircraft's accepted propulsion state. Show smoke requires a pilot request and an authored outlet. Both are visual effects. The smoke service reads flight and weather observations without consuming fluid or changing mass, forces, controls or physical replay identity. [Workshop controls](AIRCRAFT-WORKSHOP.md#supported-adjustments) · [Smoke qualification](SMOKE-PLAN.md) · [Tools and captures](../tools/smoke/README.md)
 
 <a id="avanti--ventage-jet-show-smoke-sm-11-r1"></a>
 
 ## Runtime selection and fleet coverage
 
-[smoke_system.gd](../app/render/smoke/smoke_system.gd) is the common presentation boundary over the bounded GPU profile renderer. Stock and Workshop effects use the same scheduler, motion shader, authored outlets and accepted source observations. They read flight state and weather without changing forces, fuel, mass, controls or solver identity. Smoke-fluid consumption and endurance are not implemented.
+Stock show smoke starts off. Press **H** in an unpaused flight with no radio connected. A connected controller uses its semantic smoke action or assigned AUX. **J** opens assignment on supported configurations. After assignment or reconnection, return the smoke control to OFF before rearming. [Flight controls](FIRST-LAUNCH.md) · [Smoke AUX](../app/input/smoke_aux.gd)
 
-| Configuration | Current capability |
+| Aircraft | Stock smoke and authored capability |
 | --- | --- |
-| Base Stik and finite-glow Stik variants | Faint ordinary exhaust and a requested show pump share the hollow muffler outlet. Observations identify the actual installed engine. |
-| P-51D | Ordinary exhaust and a requested pump share the estimated RC canister outlet at the radiator exit, rather than decorative full-size stacks. Gasoline appearance is separate from the historical `glow_prop` solver kind. [Installation evidence](research/p51-realism/P51-11a/README.md#engine-smoke-p51-v12). |
-| Vantage Jet | Requested white tailpipe show smoke, gated by accepted turbine operation. This is not ordinary visible turbine exhaust. |
-| Extra 300S | Authored show mounts; no verified physical exhaust outlet. Source-exhaust onboarding remains open. |
-| Electric Turbo Lumber Evolution and electric conversions | No ordinary combustion exhaust. Authored show devices remain separate capabilities. |
-| X-Cell research activity / HX-700 surrogate | Explicit empty capability. Engine/geometry pairing and outlets remain unverified; rotor RPM cannot authorize smoke or a borrowed fixed-wing mount. |
+| Ugly Stick, including the 61FX, 55AX and FS-64V glow variants | Ordinary exhaust and the requested show pump share the estimated muffler outlet. The configurations share the visual model and identify their own propulsion installation. |
+| P-51D Mustang | Faint gasoline exhaust and the show pump share the estimated RC canister opening at the radiator exit. The decorative stacks supply no source. [Installation evidence](research/p51-realism/P51-11a/README.md#engine-smoke-p51-v12) |
+| F4U Corsair | Gasoline appearance and a requested pump share the estimated left middle stack exit. Its direction and the smoke preset are presentation estimates. [Corsair outlet](research/f4u-corsair/F4U-10/README.md) |
+| Vantage Jet | Stock white tailpipe show smoke requires a request and a running turbine. The separately authored wingtip and tail show mounts can operate independently in Workshop. |
+| Extra 300S and electric Turbo Lumber Evolution | Workshop wingtip and tail show mounts. The Extra lacks a verified exhaust outlet. The electric installation has no combustion exhaust. Neither has a stock plume. |
+| Ugly Stick · Electric 6S | Its overlay authors wingtip and tail show mounts. Source inspection shows the editor resolves the overlay. Preview and smoke-enabled Test fly look up a nonempty smoke list in the base registry. Preview returns without a renderer and flight setup rejects the profile. [Overlay source](../assets/aircraft/stik-electric-6s/customization-bindings.json) · [Preview](../app/ui/workshop_preview.gd) · [Flight setup](../app/main.gd) |
+| MoonRunner X99 and historical Skywalker X8 | Both companions have empty smoke slot lists. [MoonRunner overlay](../assets/aircraft/moonrunner-x99-overlay/customization-bindings.json) · [Base bindings](../assets/aircraft/customization-bindings.json) |
+| X-Cell research activity with HX-700 surrogate | The helicopter activity explicitly reports unavailable smoke. HELI still needs to establish the propulsion/geometry pairing and an outlet. Rotor RPM alone supplies neither. [Activity](../app/helicopter_main.gd) |
 
-Stock ordinary exhaust follows accepted source operation. Stock show smoke starts OFF. **H**, semantic controller actions or assigned radio AUX request show smoke; source-bound devices additionally require accepted source operation. Cut, depletion, crash and fault suppress the corresponding births. A Workshop trial owns its full appearance selection: explicit empty smoke and all-disabled entries produce no smoke and do not fall through to stock or legacy effects. Invalid profiles cannot silently substitute another outlet.
-
-`--smoke=off` suppresses smoke. `--smoke-pump=on` supplies a keyboard-side technical show request. Stock effects are omitted from static capture, trace and scripted routes; explicit trial profiles can use their technical presentation route. `--smoke-backend=legacy` retains the old stock renderer for matched comparisons until native acceptance permits retirement. It does not add another pool alongside a selected profile.
+A Workshop trial owns its appearance, including an empty smoke selection or all-disabled entries. An invalid profile cannot substitute stock smoke. `--smoke=off` suppresses both runtimes. Stock selection skips scripted, capture, trace and donor-visual routes. An explicit trial profile can render in technical routes. `--smoke-pump=on` sets the keyboard-side request. `--smoke-backend=legacy` selects the old stock comparison for a matching single `glow_prop` exhaust. Legacy also checks the accepted running state. Its pump additionally uses RPM and throttle. Selecting one runtime allocates only its own pools. [Stock selection](../app/render/smoke/stock_profile.gd) · [Flight setup](../app/main.gd)
 
 ## Profiles and visual controls
 
-[presentation.gd](../app/workshop/presentation.gd) reads strict profile v1 and v2. V1 retains its schema, identity and amount/motion policy; new profiles use v2. Both retain registered IDs, sRGB hex colors, ribbon/cloud/fan shapes, hold/burst/pulse timing, puff lifetime and up to eight palette swatches. Profiles carry no executable code, resource paths or arbitrary mount coordinates.
+The [presentation validator](../app/workshop/presentation.gd) reads versions 1–4 and defaults new profiles to v4. V2 introduced the current smoke fields. V3 adds lighting and v4 adds mechanical audio. V1 retains its `amount` policy, historical motion and equal allocation, with up to three show entries and one source entry. Later versions admit eight registered entries with any four enabled. They retain `amount` for compatibility and use `density` and `emission_rate_hz` to control new puffs.
 
-V2 separates optical density from requested birth rate. `amount` remains a required historical field; v2 uses density and emission rate. Optional v2 fields receive finite defaults during canonical validation:
+| Optional smoke field in v2 and later | Allowed values | Default | Meaning |
+| --- | --- | --- | --- |
+| `density` | 0–2 | 1 | Optical fullness. Zero suppresses visible births. |
+| `emission_rate_hz` | 1–240 | 48 | Requested puffs per second before capacity limits. |
+| `jet_speed_mps` | 0–30 | 0.65 | Initial outward speed. |
+| `dispersion_m2_s` | 0–2 | 0.1 | Visual cross-section growth. |
+| `buoyancy_mps` | −2–3 | 0.27 | Vertical drift that decays with age. |
+| `turbulence_mps` | 0–5 | 0.22 | Amplitude of the shared visual curl field. |
+| `drag_s` | 0.05–3 | 0.4 | Time scale for relaxation toward ambient motion. |
+| `velocity_inheritance` | 0–1 | 1 | Fraction of outlet carrier velocity retained at birth. |
+| `palette_mode` | `step` or `smooth` | `step` | Smooth interpolates RGB in linear light and alpha linearly. |
+| `phase_offset_s` | 0–60 | 0 | Offset in the repeating emission palette. |
 
-| Field | Bounds | Default / meaning |
-| --- | --- | --- |
-| `density` | 0–2 | 1; optical fullness proxy, not aerosol mass. Zero suppresses visible births. |
-| `emission_rate_hz` | 1–240 | 48 requested puffs/s, limited by allocation. |
-| `jet_speed_mps` | 0–30 | 0.65 m/s; initial outward speed. |
-| `dispersion_m2_s` | 0–2 | 0.1 m²/s; visual cross-section growth coefficient. |
-| `buoyancy_mps` | −2–3 | 0.27 m/s; age-decaying visual drift. |
-| `turbulence_mps` | 0–5 | 0.22 m/s; bounded coherent detail. |
-| `drag_s` | 0.05–3 | 0.4 s; relaxation toward ambient motion. |
-| `velocity_inheritance` | 0–1 | 1; outlet carrier velocity fraction. |
-| `palette_mode` | `step`, `smooth` | `step`; smooth RGB interpolation is linear-light, alpha is linear. |
-| `phase_offset_s` | 0–60 | 0; emission-palette phase offset. |
+Choose a registered emitter, preset or individual color in **Workshop → Smoke**. The profile holds sRGB hex swatches, up to eight palette colors and ribbon, cloud or fan shapes. Puffs retain their birth RGB. `width_m` (0.01–2 m) sets plume width separately from the physical bore. `lifetime_s` (0.1–8 s) sets how long an existing puff lasts. Burst duration sets the window for new births. The schema accepts 0.05–8 s for a burst, pulse period or multicolor palette step. Pulse duty is 0.01–1. Visible trail length also depends on aircraft motion, wind and resolved spacing. [Smoke editor](../app/ui/workshop_customization.gd)
 
-`width_m` remains 0.01–2 m and `lifetime_s` 0.1–8 s. These are visual metre/second controls, not manufactured dimensions or identified fluid coefficients. Width does not move the mount. Admitted uniform model scale is retained in the outlet basis and scales the physical birth aperture independently of plume width. Puff lifetime controls residual persistence; burst duration controls new emission. Neither is fluid endurance or a guaranteed trail length. Scale/aperture clearance and narrow fast trails still require qualification.
+## Flight observations and lifecycle
 
-Palette color is sampled at birth and retained by each puff. Later edits do not recolor existing particles. Smooth transitions use bounded interval records rather than repeated unconsumed GPU requests. The schedule uses presentation time, never shader wall time. Flight supplies the fractional clock used for the displayed model pose and retains accepted source events until that clock reaches them. Focused schedule and native 30/60/144 FPS projection checks pass; complete flight-camera qualification remains open. Propwash is sampled from accepted state with source transitions and converted without model scale. A fractional clock rollback after pause retains puffs until the displayed clock catches up; an accepted-tick rewind clears them.
+The [flight activity](../app/main.gd) observes accepted requests, source kind/running state, estimated level and propeller wash. The default [presentation cadence](../app/render/presentation_cadence.gd) samples the latest accepted endpoint once per rendered frame. Discontinuities and the 0.1 s bound force an observation. `--presentation-cadence=0` samples every accepted tick. The bounded tapes retain **observed** changes until the displayed aircraft reaches their tick. A cut and restart between two observations can escape the default sampler. The [240 Hz scheduler](../app/render/smoke/profile_smoke_schedule.gd) preserves timing for the tape it receives.
 
-## Runtime API, budgets and lifecycle
+Ambient wind is one vector per presented interval. `_render_wind` converts `FlightSession.wind_at(time)` from NED at the current accepted aircraft position. The shared field can include spatial weather and committed turbulence. Puffs throughout the plume receive the same sample. Scripted flight supplies zero render wind. [Weather query](../app/sim/flight_session.gd)
 
-The renderer exposes `configure(profile, bindings)`, `play()`, `pause()`, `stop()`, `reset()`, `advance(dt, pose, wind, request, source_sample)`, `budget_info()` and `get_plume_bounds()`. Reset authorizes reconfiguration. [stock_profile.gd](../app/render/smoke/stock_profile.gd) selects stock appearance; the activity/session boundary supplies accepted source observations.
+For v2+ on a running installation with slipstream data, the wash observer can reuse native stage data when cost observations are enabled and the published state and time match. Spatial weather, a different endpoint or an unavailable publication use the reference calculation from datum air, density and propeller thrust and torque. Both paths rotate the wake along the propeller axis using the accepted attitude and clamp its speed to 0–30 m/s. Model scale applies only to geometry. V1 has zero wash. The legacy backend samples its reference wash at presented time. [Wash calculation](../app/render/smoke/smoke_wash.gd) · [Source observations](../app/render/smoke/smoke_system.gd)
 
-The v2 authored menu/profile permits eight outlets, with at most four enabled in any source/show combination. Their fixed allocations total **at most 768 particles**. V2 allocates from requested rate × lifetime, caps rates to available capacity and reports requested/resolved rates and saturation through `budget_info()`. Live residual pools are not resized or reassigned. V1 retains equal allocation. Birth thinning and distance LOD do not prove reduced allocated GPU work.
-
-V2 draws in plain lifetime order so fast puffs use the current Compatibility buffer. V1 retains view-depth ordering. The pinned backend's depth-sorting history caused visible outlet lag in the native moving test; settling a screenshot hid it. Lifetime order fixes that attachment delay, with camera-dependent alpha overlap still requiring qualification. See [native comparison evidence](research/smoke-investigations/SM-16-23/README.md).
-
-World-space puffs inherit outlet motion, outward velocity and qualified wash, then relax toward shared ambient wind. V2 adds coherent detail, diffusion-inspired growth and optical-depth opacity. Mutable materials/event buffers belong to individual emitters; immutable resources can be shared. This is a visual approximation, not fluid simulation, measured chemistry, obstacle coupling or validated rotor wash.
-
-| Action | Behavior |
+| Event | Presentation behavior |
 | --- | --- |
-| Show OFF / Stop emission | Stops requested births; residuals age while presentation time advances. Ordinary exhaust follows its own source gate. |
-| Pause | Freezes age, schedules and palette phase. Preview cannot advance retained flight smoke. |
-| Reset/reload/checkpoint/rewind | Clears requests, puffs and history, then primes outlets. A physical checkpoint carries no smoke replay. |
-| Missing mount / unsupported transform | Reports unavailable output; no fallback at the aircraft origin. |
-| Hidden/offscreen plume | Residual processing remains bounded through expiry; returning views must not resurrect frozen puffs. |
+| Show request released | Hold and pulse stop. A triggered independent burst can finish. A source or source-gated burst cancels when its effective signal falls to zero. Ordinary exhaust has its own running/load gate. |
+| Cut, depletion, crash or fault | A stopped source disables its exhaust and source-required show births. An independent show mount can still operate after a cut. Crash or fault suppresses all new births. |
+| Stop emission / offscreen | Stop cancels every burst. Existing puffs continue drifting while presentation time advances, including when birth LOD reaches zero, until their lifetime and the final update margin expire. |
+| Pause | Puff age, schedules and palette phase freeze. Flight waits through a fractional clock rollback after resume until displayed time catches up. Workshop preview has its own clock, illustrative running-source sample and wind. |
+| Reset / checkpoint restore / rewind / teleport | Reset clears history and primes the outlet pose. It recreates the bounded GPU pools because a simple particle restart could leave one old frame visible on Compatibility. An interval over 24 ticks or 0.1 s also resets. A physical checkpoint carries no smoke history. |
 
-Workshop preview separates Stop emission from Pause and Restart, and offers explicit plume fitting. Its source samples are illustrative and run no flight physics. Controller OFF/release and reconnect gates remain separate from AETR calibration; fake-device tests do not establish real-radio acceptance.
+The runtime exposes `configure`, `play`, `pause`, `stop`, `reset`, `advance`, `budget_info` and `get_plume_bounds`. Reset is required before reconfiguration. Each enabled outlet has one world-space GPU batch with a fixed particle allocation. V2+ demand is requested rate × lifetime, rounded up. All emitters together have at most 768 slots. `budget_info()` reports requested and resolved rates, allocations and saturation. Distance LOD thins births while the pool remains allocated. The process shader sweeps births across consecutive outlet poses, adds carrier, jet and source wash, then relaxes toward wind with visual curl and rise. V1 draws by view depth. Later profiles draw in lifetime order to keep the outlet attached on the measured Compatibility renderer. [Renderer](../app/render/smoke/profile_smoke.gd) · [Process shader](../app/render/smoke/profile_process.gdshader) · [Same-draw comparison](research/smoke-investigations/SM-16-23/README.md#live-outlet-attachment-and-draw-order-decision)
 
 ## Authoring outlets and sources
 
-Edit [customization-bindings.json](../assets/aircraft/customization-bindings.json), then run its [generator](../research/aircraft-standardization/build_customization.py). Never hand-edit `app/data/aircraft_customization.json`. Authored source version 2 produces companion version 3. Preserve stable slot IDs where their purpose remains compatible.
+1. Identify the physical installation and the supported effect. The accepted solver kind (`glow_prop`, `electric_prop` or `turbine`) is distinct from the appearance preset. For example, the P-51's solver uses `glow_prop` and its appearance follows its gasoline installation. Leave source capability empty where evidence is missing.
+2. Edit the [family bindings](../assets/aircraft/customization-bindings.json) or registered family overlay. Give each outlet a stable `id`, `label`, `kind`, `role`, `pair`, `radius_m` (0.0001–0.1 m), `emissions_preset`, `activation_policy` and `provenance` (`authored`, `estimated` or `measured`). The allowed presets are `glow_two_stroke`, `glow_four_stroke`, `glow_installation`, `gasoline_two_stroke`, `turbine_show` and `independent_show`. [Slot validator](../app/render/aircraft_customization.gd)
+3. Bind the outlet using the table below. Apply datum/CG conversion at the model root. Keep positive uniform scale for the bore radius and normalize direction when extracting it. Missing nodes, mismatched source kinds, nonuniform scale, reflection or shear suppress the affected outlet.
+4. Follow the [model-package regeneration order](aircraft/model-packages.md#regenerate-and-verify) and verify generated companions and proofs. Exercise a shared-engine/two-outlet fixture, missing mounts, scale, accepted cut/depletion and both preview and Test fly. The [qualification plan](SMOKE-PLAN.md) specifies placement tolerances, fleet coverage and the fresh-checkout test.
 
-Each outlet supplies `id`, `label`, `kind`, `pair`, `role`, `radius_m`, `emissions_preset`, `activation_policy` and `provenance`. Radius is authored in metres, bounded to 0.0001–0.1 m. Provenance is `authored`, `estimated` or `measured`, without implying validation. The closed preset set is `glow_two_stroke`, `glow_four_stroke`, `glow_installation`, `gasoline_two_stroke`, `turbine_show`, `independent_show`. This metadata describes presentation intent; coefficients and installation evidence still govern supported behavior.
-
-| Attachment / purpose | Required binding |
+| Outlet | Binding |
 | --- | --- |
-| Local show mount | `node_path`, local `position_m`, normalized `direction`; `independent_request`. A source-gated local device also supplies `source_id`, `source_kind` and `source_and_request`. |
-| Ordinary exhaust | `source_id`, `source_kind`, stable `anchor_id`; `source_running`, unpaired `exhaust` role. |
-| Show pump at a physical outlet | The same stable source/anchor fields, `kind=show`, `source_and_request`. Several slots may share an engine/anchor. |
+| Independent show mount | `node_path`, local `position_m`, normalized `direction`, `independent_request`. A locally mounted source-gated device also supplies `source_id`, `source_kind` and `source_and_request`. |
+| Ordinary exhaust | `source_id`, `source_kind`, stable `anchor_id`, unpaired `exhaust` role and `source_running`. |
+| Show pump sharing a physical outlet | Same source and anchor, `kind=show` and `source_and_request`. Several outlets can share one accepted source. |
 
-`source_kind` is the accepted solver kind (`glow_prop`, `electric_prop`, `turbine`), not chemistry. `$propulsion` is a stable installation-role alias for shared visual families: resolution obtains the actual `physical_propulsion_id` and verifies its kind. Other IDs name supplied installations. Aircraft names, RPM alone and decorative geometry cannot establish source capability.
-
-At configuration the adapter supplies a source map, for example:
-
-```gdscript
-airplane["smoke_sources"] = {
-    "engine_a": {
-        "kind": "glow_prop",
-        "anchors": {
-            "left_exit": {"position": authored_left_position, "direction": authored_left_direction},
-            "right_exit": {"position": authored_right_position, "direction": authored_right_direction},
-        },
-    },
-}
-```
-
-The owning model pipeline supplies those render-boundary `Vector3` values. Articulated anchors may include a `Node3D` handle as `node`. Two descriptors referencing `engine_a` and different anchors consume one accepted engine observation and stop on its accepted cut/depletion event; they do not create duplicate engine state.
-
-[aircraft_customization.gd](../app/render/aircraft_customization.gd) provides `resolve_smoke_bindings(airplane)` → `{ok, errors, handles}` and `update_smoke_transforms(handles)` → slot-ID/world-transform map. `smoke_transforms(airplane)` caches configuration; `invalidate_smoke_bindings(airplane)` discards that cache. Resolve at setup and update moving transforms without per-frame companion validation or source hashing. Missing/deleted handles, mismatched sources, nonuniform scale and shear fail closed. The returned basis retains uniform scale; normalize it when extracting a direction, and apply its scale once to authored bore radius. Datum/CG conversion remains in the model root.
-
-Only `legacy_source_anchors()` maps legacy `exhausts[0]` to stable `physical_exit`. New models publish stable anchors directly. Companion v1/v2 readers remain explicit historical paths; new bindings have no positional source selectors.
+The model adapter publishes `airplane["smoke_sources"][source_id]` with `kind` and an `anchors` map. Each anchor contains render-space `position` and `direction` vectors local to its attachment, with an optional `Node3D` for articulation. `$propulsion` resolves to the installed `physical_propulsion_id`. The legacy adapter maps `exhausts[0]` to `physical_exit`. `resolve_smoke_bindings` validates and caches handles through `smoke_transforms`. `update_smoke_transforms` uses the handles for moving parts. Invalidate the cache on binding replacement. Each additional independent engine requires its own accepted observation. [Resolver](../app/render/aircraft_customization.gd) · [Two-outlet fixture](../app/tests/test_smoke_bindings.gd)
 
 ## Migration, proofs and onboarding
 
-Saved revisions remain immutable. `validate_stored()` preserves bounded future records as unavailable; stale model/slot/renderer pins cannot silently fly or rebind. Historical absence remains v1, while an explicit new v2 empty selection disables smoke. Library browsing does not rewrite records.
+Stored revisions are immutable. Historical profile absence decodes as v1. `validate_stored` can retain a bounded future record as unavailable. Stale pins prevent launch. `migrate_v1(profile, old_bindings, new_bindings)` proposes a new v2 revision for review, preserving the family, model hash, selected IDs and outlet kinds. The report lists old/new pins, presets, policies, defaults and legacy amounts. Density and motion need visual review. The editor can propose this migration with the currently supplied companion when it matches the original. A stale customized smoke selection needs its original companion. Reviewed copy checks compatible slots and reports skips. Editing appearance preserves the physical recipe identity. [Migration](../app/workshop/presentation.gd) · [Reviewed copy](../app/workshop/profile_transfer.gd) · [Rebind restrictions](../app/workshop/presentation_rebind.gd)
 
-`migrate_v1(profile, old_bindings, new_bindings)` returns a proposed v2 profile and review report with old/new pins, slots, presets, activation policies and new settings. It requires the original companion, unchanged physical model/family and compatible selected IDs. It preserves old data and claims no visual equivalence: v2 density/rate/motion differ from v1 amount. Workshop can create a reviewed draft when the old profile still matches its supplied companion. Stale originals require their original bindings and explicit migration. Cross-version copy is not a migration shortcut; physical recipe identity remains separate.
-
-Companion v3 declares `source_proof_version=2` and Godot 4.7.2. The closed v2 proof inventory contains ten LF-normalized text paths: customization adapter, proof reader, legacy exhaust/process shader, profile renderer/process shader/scheduler, shared service, stock presets and presentation schema. The seven-path proof v1 reader remains explicit. Unknown paths, altered bytes, mismatched versions and incomplete package proofs fail. No raw asset is currently admitted; a texture addition requires a deliberate closed byte-proof inventory and license/import receipt.
-
-To onboard an aircraft:
-
-1. Establish accepted propulsion and fuel family. Declare no source exhaust when evidence is absent; show capability may qualify independently.
-2. Author stable node/anchor IDs, pose, direction, radius, binding, policy, preset and provenance through the owning pipeline. Distinct engines require distinct accepted observations.
-3. Regenerate model/customization outputs and proofs. Preserve asset licenses and inspect suitable freely downloadable assets before creating replacements.
-4. Test missing/invalid mounts, shared-engine outlets, cut/depletion/restart, scale/CG/rotation and unsupported transforms. Inspect an outlet overlay and plume from multiple native views.
-5. Exercise stock/custom/empty/disabled selections through preview, immutable save/load, migration, bundle copy/import and Test fly, including controller OFF/reconnect.
-6. Record resolved rates, allocation and scene cost with all intended emitters. Qualify overlap, fast trails, lifetime extremes, offscreen residuals, fractional timing and target platforms before claiming acceptance.
-
-Retain dated evidence with the owning smoke/aircraft track. Software conformance, native visual preference and measured emissions remain separate results.
+Generated v4 companions retain the v3 outlet descriptor. Presentation proof v3 covers 28 ordered text paths. The development validator checks their LF-normalized hashes. Record the flight activity and native backend identity separately when qualifying a build. Exports require the closed proof table. Earlier readers retain their own inventories. The proof declares engine compatibility `4.8.0`. The actual executable is the pinned prerelease in the [setup guide](TOOLS.md#developer-setup). Adding a texture requires a raw-byte proof path, source/license and import receipt. The current raw-asset list is empty. [Generator](../research/aircraft-standardization/build_customization.py) · [Proof reader](../app/render/presentation_sources.gd)

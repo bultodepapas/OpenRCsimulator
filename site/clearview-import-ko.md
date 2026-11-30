@@ -19,7 +19,7 @@
 
 1. 모델의 `.zip`을 다운로드하고 압축을 풀지 마세요.
 2. **Workshop → Create aircraft… → Import → Choose model…**을 여세요. ZIP을 선택하고, 팩이면 항공기 하나를 고르세요.
-3. 일반 비행기는 **Set up for flight automatically**을 선택하고 추정값을 검토한 뒤 **Test fly**을 시작하세요. 헬리콥터는 **Fly as a helicopter**을 선택하고 확인하면 시험 비행이 시작됩니다. 나중에 편집하려면 초안을 저장하세요. 자체 구성으로 검사를 통과한 비행기는 **Save aircraft**을 사용할 수 있습니다.
+3. **Save draft**를 선택해 초안을 저장하세요. 일반 비행기는 **Set up for flight automatically**을 선택하고 추정값을 검토한 뒤 **Test fly**을 시작하세요. 헬리콥터는 **Fly as a helicopter**을 선택하고 확인하면 시험 비행이 시작됩니다. 계속 편집하거나 다시 시험 비행하려면 기체 제작 화면에서 **Open…**을 선택해 초안을 여세요.
 
 ## 어떤 파일을 사용할 수 있나요?
 

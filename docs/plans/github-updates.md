@@ -1,187 +1,96 @@
 # GitHub-only game updates
 
-**Status:** proposed design and research draft, expanded 2026-11-17 with 27 additional repository studies. DT-UPD-04a (discovery and notice UX, below) is implemented; no download, verification or installation exists.
-**Owner/prefix:** desktop delivery, **DT-UPD-00…12**; subordinate to DT-08/08a/09/12/13.
-**Baseline:** main commit 2a3cf04dbbdaf486b9c9c8e983463d828f90c64a.
-**Constraints:** GitHub remains the distributor; no launcher, storefront, player account, paid infrastructure or mandatory update.
+**Scope:** current release discovery and the remaining **DT-UPD-00…12** download/install work under [desktop delivery](../DESKTOP-DELIVERY-PLAN.md) (DT-08/08a/09/12/13). [The roadmap](../../ROADMAP.md) owns project priority.
+
+**Implemented:** DT-UPD-04a notices, channel selection and manual checks. **Proposed:** authenticated download, installation and recovery. GitHub remains the distributor; the design requires no storefront, player account, paid backend, permanent launcher or mandatory update.
+
+## Current discovery and notice
+
+[Policy/cache](../../app/app_state/update_check.gd), [request lifecycle](../../app/app_state/update_checker.gd), [Home card](../../app/ui/update_notice.gd) and [application integration](../../app/app_root.gd) define delivered behavior:
+
+- Exported builds request one page of **30 releases**. Development runs need an explicit update source. Exact Windows/Linux x86_64 and macOS universal ZIP names are selected; ambiguous duplicate names are rejected. GitHub size/digest fields are observations, not downloaded-byte verification or publisher authentication.
+- An unset subscription follows the running build: prereleases use preview, other builds use stable. Settings can explicitly select either channel. Only newer eligible versions are offered; switching channels does not install a downgrade.
+- Automatic checks default on, with a one-day cache. Settings **Check now** has a **30 s cooldown** and works with automatic checking off. One checker serves the session; there is no daily timer for a session left open longer than a day.
+- Home does not take focus. **Download opens the release page in the browser**; Later dismisses the card for this session, including rebuilt Home, and Skip persists by tag. Settings distinguishes Not checked, Current, Available, No package and Failed; a valid cached offer can survive a later request failure. Unsupported architectures can report No package, not a separate implemented Unsupported state.
+- Cache format 2 binds results to build/channel. Older builds can discard the saved channel and return to following their build. Check now from paused flight can perform its small request. Development Settings reports Unavailable when no source is configured.
+
+The request is deliberately unthreaded, with bounded JSON and a processed-frame timeout, to preserve responsive startup and quit. Reassess transport separately before downloading large packages.
 
 ## Recommendation
 
-Extend the existing Home update notice into a verified download and restart flow.
-Keep complete platform ZIPs on GitHub Releases. Put small authenticated release
-descriptors and trust metadata on the existing GitHub Pages site. **Prefer a
-maintained TUF implementation for the trust layer**, subject to the native,
-persistent-state and maintenance spike; retain the previous custom envelope only
-as a comparison model. Use a bundled, short-lived native helper for installation
-after the game exits. Players continue opening the game directly;
-the helper is not a normal-startup stub, resident service or second product.
+Keep complete ZIPs on GitHub Releases and authenticated descriptors/trust metadata on existing GitHub Pages. Prefer maintained **TUF**, conditional on native integration, durable trust-state and maintenance proof; the custom envelope remains a comparison. A bundled, short-lived helper applies updates after graceful game exit. DT-UPD-01 chooses its implementation.
 
-Start production delivery with complete packages. In parallel, measure existing
-HDiffPatch and Butler/Wharf tools on actual OpenRC artifacts. Enable differential
-downloads only after proving exact target identity and the qualified full-package
-path: exact ZIP equality for archive deltas, or a new authenticated complete-tree
-inventory and full-install equivalence for file deltas. Keep a complete-package
-fallback permanently. Do not invent a new patch algorithm.
+Complete-package replacement is the correctness baseline. Compare HDiffPatch and Butler/Wharf only against real artifacts: archive deltas must recreate the exact ZIP; file deltas need an authenticated complete-tree inventory and full-install equivalence. Retain full-package fallback and avoid a new patch algorithm.
 
-**Automatic installation is conditional on each platform's recovery proof.**
-A two-rename directory replacement is not a portable atomic transaction. If a
-power failure can remove the ordinary launch path, in-game recovery cannot repair
-it. Prototype a stable, independently reachable recovery helper and an OS-specific
-commit strategy; change packaging to immutable release generations if necessary.
-Until that gate passes, the same UI should download, verify and explain installation.
-Do not label that assisted path an automatic updater.
-
-This is the selected research direction, not approval of an implementation or
-a claim that all three operating systems are already supported. The native helper
-implementation/library choice remains the DT-UPD-01 comparison outcome.
+Automatic installation requires per-platform recovery proof. Two directory renames are not a portable atomic transaction; a missing launch path makes in-game repair unreachable. Qualify independently reachable recovery and an OS-specific commit strategy, or change packaging to immutable generations. Until then, pursue **assisted verified download**, clearly identified as manual installation.
 
 ## Authoritative supporting documents
 
-- [Dated audit and findings](../research/desktop-delivery-investigations/DT-UPD-00/README.md).
-- [Alternatives and selection](../research/desktop-delivery-investigations/DT-UPD-00/options.md).
-- [Proposed architecture and protocol](../research/desktop-delivery-investigations/DT-UPD-00/design.md).
-- [Acceptance and fault-injection matrix](../research/desktop-delivery-investigations/DT-UPD-00/validation.md).
-- [Primary source ledger](../research/desktop-delivery-investigations/DT-UPD-00/sources.md).
-- [27 additional repository studies](../research/desktop-delivery-investigations/DT-UPD-00/game-update-survey.md).
-- [Pinned source ledger](../research/desktop-delivery-investigations/DT-UPD-00/survey-evidence.json).
-- [Reuse decisions and four investigation briefs](../research/desktop-delivery-investigations/DT-UPD-00/reuse-spikes.md).
-- [Player help and interface copy draft](../research/desktop-delivery-investigations/DT-UPD-00/player-help-draft.md).
-- [Executable envelope comparison model](../../research/github-updates/README.md).
+[DT-UPD-00](../research/desktop-delivery-investigations/DT-UPD-00/README.md) is a **dated audit of `2a3cf04`**, not today's discovery implementation. Its [options](../research/desktop-delivery-investigations/DT-UPD-00/options.md), [protocol](../research/desktop-delivery-investigations/DT-UPD-00/design.md), [acceptance matrix](../research/desktop-delivery-investigations/DT-UPD-00/validation.md) and [primary sources](../research/desktop-delivery-investigations/DT-UPD-00/sources.md) retain alternatives and failure cases.
 
-The existing [desktop plan](../DESKTOP-DELIVERY-PLAN.md), [release tools](../../tools/release/README.md),
-[Linux plan](linux-support-distribution.md), [Apple plan](apple-silicon-performance.md)
-and [website publisher](../../site/README.md#preview-and-maintain) retain ownership of
-their contracts. This plan does not supersede their platform qualification gates.
+The [27-repository follow-up](../research/desktop-delivery-investigations/DT-UPD-00/game-update-survey.md), [115-file pinned ledger](../research/desktop-delivery-investigations/DT-UPD-00/survey-evidence.json), [four reuse spikes](../research/desktop-delivery-investigations/DT-UPD-00/reuse-spikes.md) and [player-help draft](../research/desktop-delivery-investigations/DT-UPD-00/player-help-draft.md) support the proposed design. Its **82 product acceptance cases were unrun**; the [30 offline envelope checks](../../research/github-updates/README.md) are comparison evidence, not TUF or product qualification.
 
 ## Player experience
 
-The first manually installed update-capable build is the bootstrap. Existing
-versions cannot acquire this capability merely because a new GitHub asset appears.
+The proposed downloader needs a manually installed bootstrap build; older clients cannot gain it from a new release asset alone.
 
-| Situation | Proposed experience |
+| Stage | Required behavior for the proposed downloader |
 | --- | --- |
-| Open Home, online | A small update card appears after an asynchronous, cached check. No focus theft or startup block. |
-| New stable version | Show version, release notes, actual transfer size and required free space. Buttons: Download update, Later, Skip this version. |
-| Preview channel | Explicit opt-in in Settings; stable remains default. Channel switching never silently downgrades. |
-| Download | Progress, pause/cancel and honest retry status. Keep the current game usable. Pause heavy work during a flight by default. |
-| Download verified | Offer Restart and update or Install when I exit. No forced restart or mid-flight replacement. |
-| Unsaved Workshop or active recording | Reuse existing save/discard/recording exit guards. Cancelled or failed save cancels the apply request. |
-| Successful restart | One acknowledgement of the new version; keep the previous complete install until health and retention checks pass. |
-| Network failure / expired metadata | Keep playing; explain the update failure and offer the canonical GitHub page. No auth prompt. |
-| Install not writable or platform adapter unqualified | Verified download plus Open download folder and clear platform instructions. No automatic elevation. |
-| Update cannot start | Preserve the previous install and recovery route. Explain any user action needed without hiding it as success. |
+| Offer and download | Show version, notes, actual transfer bytes and free-space requirement; ask before downloading. Support progress, pause/cancel/retry; pause heavy work during flight. |
+| Channel preferences | Decide explicitly whether the proposed stable-default/preview-opt-in policy should replace today's build-following default. Keep checking and automatic-download preferences separate. |
+| Ready to apply | Offer Restart and update or Install when I exit. Reuse Workshop/recording exit guards; cancelled or failed saves cancel apply. Never force restart or replace during flight. |
+| Freshness | Refresh trust before apply and recheck authorization/expiry after exit guards. Offline/expired metadata leaves the candidate ready for later and the installed game playable; still-valid metadata cannot promise instant withdrawal. |
+| Recovery or fallback | Keep the previous complete install until health/retention checks pass. Unwritable or unqualified installations get verified download, folder access and instructions without automatic elevation. |
+| Larger fallback | If a delta fails, disclose the full-package transfer size and obtain the player's consent. Explain failure and recovery without reporting success. |
 
-Provide these states in the existing localization system and support keyboard,
-gamepad and mouse. Review at 1920×1080 first, then above 1080p, then 1280×720.
-A checking preference, manual Check now and an explicit automatic-download preference
-belong in Settings. Default to checking automatically, asking before downloading.
-No telemetry service is required; GitHub sees normal requests and their IP addresses.
-Keep Not checked, Failed, Current and Unsupported distinct. Require a successful
-trust refresh before granting apply; recheck its authorization/expiry after the
-normal exit flow. Offline or failed refresh leaves the candidate ready for later
-and the installed game playable. This bounds freshness; it cannot guarantee instant
-withdrawal against replay of still-valid metadata. If a failed delta needs a larger
-full download, show the new transfer size and request the player's consent.
+Use existing localization, keyboard/gamepad/mouse navigation and the [display policy](../../AGENTS.md#display-resolution-priorities). Updater rollout requires no telemetry service. Network failure must leave play available with a canonical GitHub link and no account prompt.
 
 ## Required product properties
 
-1. **Offline play survives update failures.** Never make the update feed a launch dependency.
-2. **The full release is the unit of compatibility.** Executable, PCK, native libraries,
-   package manifests and macOS sibling receipts must agree.
-3. **Player files are not installation files.** Preserve the complete existing user-data
-   directory and external files. Do not reset calibration, settings, Creator/Workshop
-   content, skins, recordings or recovery data.
-4. **Trust precedes extraction and execution.** Verify pinned-key metadata, signed length
-   and SHA-256, then constrained extraction and the complete staged package.
-5. **One installation transaction at a time.** Resolve real filesystem identity and use
-   an owner-checked lock. A PID or a path string alone is insufficient.
-6. **Recovery is explicit and durable.** Journal transitions, retain a complete previous
-   generation, test interrupted operations and provide a separately reachable repair path.
-7. **Rollback does not mean restoring an old whole profile.** Qualification includes old
-   readers/writers and concurrent installs; new data must not be silently erased.
-8. **Efficiency is measured.** Bound memory, CPU, disk and retry costs; do not promise a
-   delta percentage before real artifact measurements.
-9. **No permanent launch indirection is assumed.** Any framework requiring an always-used
-   launcher stub must be evaluated against the user's constraint before adoption.
-10. **Full packages remain available.** Repair, skipped releases, unsupported delta bases,
-    offline transfer and bootstrap all need them.
+- **Coherent release:** executable, PCK, native libraries, manifests and Mac sibling receipts agree. Verify authenticated metadata, signed length/SHA-256, constrained extraction and the complete stage before execution.
+- **Player-data preservation:** preserve the entire user-data directory and external files, including calibration, settings, Creator/Workshop content, skins, recordings and recovery. Test old readers and writers against newer data and concurrent installs; binary rollback must not restore an old whole profile over newer activity.
+- **Durable transaction:** use real filesystem identity, an owner-checked lock and durable journal; PID/path strings alone are insufficient. Retain a complete previous generation and separately reachable recovery through interruption/reboot.
+- **Bounded cost and independence:** measure CPU, memory, disk, retry and delta costs. Keep offline launch independent of the feed and complete packages available for bootstrap, repair, skipped releases, offline transfer and unsupported bases. Any permanent startup stub conflicts with the proposed direct-launch constraint and requires an explicit decision.
 
 ## Owned paths and integration boundaries
 
-| Scope | Ownership / proposed work |
+| Owner | Boundary |
 | --- | --- |
-| This branch | This plan; DT-UPD-00 research; research/github-updates/ draft only; navigation links. |
-| Future product UI | Coordinate app/ui/update_notice.gd, Settings and localization with UI. |
-| Future discovery | Extend or replace app/app_state/update_check.gd and update_checker.gd; preserve opt-out, cache, stable/preview and offline behavior. |
-| Future lifecycle | Coordinate app/app_root.gd, startup.gd and renderer_guard.gd; preserve graceful exit and route selection. |
-| Future helper | Proposed tools/updater/ build sources and packaged native binaries; not added by this research. |
-| Future release metadata | Version existing tools/release/manifest.py and publish.py contracts deliberately; preserve six-file releases until the schema is changed. |
-| Future website | Add a dedicated updates/ namespace and a serialized publisher preserving the whole existing site. |
-| Future identity | Coordinate native_package.gd, native-stage admission and flight-log replay before any layout/PCK changes. |
-| Future profile migration | Coordinate each data owner; no generic updater conversion of player content. |
+| UI / DT | Existing notice, Settings and localization; preserve cache, opt-out, channel and offline behavior when extending discovery. |
+| App lifecycle | [Root](../../app/app_root.gd), [startup](../../app/ui/startup.gd) and [renderer recovery](../../app/app_state/renderer_guard.gd) own exit guards, launch routing and intentional restarts. |
+| DT helper | `tools/updater/` is proposed, not an existing implementation. Coordinate [Linux](linux-support-distribution.md) and [Apple](apple-silicon-performance.md) qualification. |
+| Release / WEB | [Release tools](../../tools/release/README.md) own the six-file set: three ZIPs, `release-manifest.json`, `linux-abi.json`, `SHA256SUMS`. Change schemas/consumers together before adding assets. A proposed `updates/` namespace needs serialized [site publication](../../site/README.md#preview-and-maintain) preserving the whole site and root history. |
+| NK / FL / data owners | [Package admission](../../app/app_state/native_package.gd) and [replay identity](../FLIGHT-LOGGING.md) must cover layout/PCK changes. Each data owner retains migration authority; no generic updater conversion. |
 
 ## Implementation sequence and acceptance
 
-Estimates below are engineering judgement for one experienced developer, not
-measured delivery dates. They include implementation and review, not elapsed waiting
-for native hardware. Steps can overlap only where contracts are already stable.
+Only 00 and 04a below have delivered scope. The remaining rows are dependencies and exit gates, not delivery-date commitments.
 
-| ID | Work | Exit evidence / status |
-| --- | --- | --- |
-| DT-UPD-00 | Source audit, primary research, 27 additional repository studies, design/help drafts and negative protocol fixtures. | Research delivered; 115 pinned source files in the follow-up ledger; all 82 product acceptance cases remain unrun. |
-| DT-UPD-01 | Compare a minimal helper with pinned Velopack no-stub, macOS Sparkle and, if useful, a per-user Windows installer. Establish legacy-install ownership, recovery topology and license/dependency lock. | Real OpenRC export launches directly, completes a trial update, preserves receipts, and proves the chosen ordinary/recovery paths. Estimated 3–5 days. |
-| DT-UPD-02 | Qualify maintained TUF against the custom-envelope comparison; choose native/publisher libraries and descriptor format. | Native/reference interoperability, verified EOF before use, durable latest root/high-water state, corrupt-cache and role-rotation tests, offline key backup and renewal/recovery rehearsal. Initial spike estimated 3–5 days; persistence/integration fixes may extend it. |
-| DT-UPD-03 | Integrate authenticated Pages metadata/descriptors and publication orchestration. | Exact public assets verified; immutable/versioned objects available before timestamp promotion; website/concurrent-tag jobs preserve metadata/root history. Estimated 3–5 days after trust selection. |
-| DT-UPD-04a | Discovery and notice UX that the later download path reuses, with no trust or transfer claims: stable/preview subscription (default follows the running build), exact per-platform release ZIP (`openrc-simulator-<tag>-<os>-<arch>.zip`) with GitHub's size/digest observation, distinct Not checked / Current / Available / No package / Failed states, Later vs Skip this version, Settings → Interface rows (automatic checks, channel, Check now with a 30 s cooldown), one checker per session, cache format 2, 30 releases per list request. Known limits: no re-check during a session longer than a day; Check now from the pause menu may run its small request during a paused flight; an older build drops `[updates] channel` (the choice returns to following the build). | Done 2026-11-17: app/tests/test_update_check.gd (96 checks) and test_ui_update_notice.gd (46) pass, with test_ui_language, test_settings_ui, test_ui_settings_integration, test_ui_home, test_ui_home_rebuild, test_ui_preserved_choices and test_main_startup_cleanup; no native or 1080p visual review yet. |
-| DT-UPD-04 | Home/Settings download UX and transport. | Bounded streaming/resume, cancellation, rate limits, offline play, localization/accessibility and existing update tests. Estimated 4–7 days. |
-| DT-UPD-05 | Windows apply/recovery adapter. | Writable local install, locked DLLs, paths, process ownership, every fault boundary and real shortcut/reboot recovery. Estimated 5–10 days. |
-| DT-UPD-06 | Linux apply/recovery adapter. | Executable modes, native sidecars, local filesystems, launch path and fault/reboot matrix. Estimated 3–6 days. |
-| DT-UPD-07 | macOS apply/recovery adapter. | Universal .app plus receipts, quarantined download, translocation, permissions, process restart and failure matrix on native Mac. Estimated 5–10 days. |
-| DT-UPD-08 | Startup health and profile compatibility. | Rendered Home acknowledgement with bound transaction identity; renderer fallback restart; data/Workshop/recording upgrade and rollback witnesses. Estimated 3–6 days. |
-| DT-UPD-09 | Benchmark HDiffPatch and Butler/Wharf; librsync baseline, packaging churn, conditional chunk comparison. Research can run alongside the full-package implementation. | Real adjacent/skipped, code/asset/native/engine and same-source repeat exports; actual base availability, bytes, CPU, time, memory, disk and exact target identity. Estimated 3–5 days for the first matrix. |
-| DT-UPD-10 | Adopt the winning optional delta route. | Exact-base matching, bounded patcher, no long chains, full fallback and unchanged package/replay identity. Conditional, estimated 5–10 days. |
-| DT-UPD-11 | Rehearse downloaded releases and bootstrap migration. | Complete end-to-end native matrix; rollback, update withdrawal, stale channel, lost key and paused rollout rehearsal. Estimated 4–7 days. |
-| DT-UPD-12 | Enable by qualified platform and record acceptance. | Opt-in testers first, then stable; release notes state exact scope and recovery limits. No service-side telemetry required. |
-
-An assisted verified-download slice is approximately **1–3 developer weeks** after
-the essential trust/publication decisions. A carefully qualified automatic updater
-for all three systems is more plausibly **6–12+ developer weeks**; macOS receipt/layout
-changes or a custom transactional installer can extend this. These ranges overlap
-the step estimates and are not additive commitments. Delta optimization is a later
-investment, approximately **2–4 additional weeks** if justified.
+| ID | Work and required proof |
+| --- | --- |
+| **DT-UPD-00** | Research complete within the dated scope above; no native updater acceptance. |
+| **DT-UPD-01** | Compare a minimal helper, pinned Velopack no-stub, Mac Sparkle and optional per-user Windows installer. Freeze legacy ownership, licenses/dependencies and recovery topology. A real export must launch directly, update with receipts intact and recover after interruption. |
+| **DT-UPD-02** | Choose native/publisher libraries and the descriptor format; qualify maintained TUF against the envelope comparison: native/reference interoperability, verified EOF, durable latest-root/high-water storage, corrupt-cache rejection, role rotation, offline key backup and renewal/recovery. |
+| **DT-UPD-03** | After trust selection, verify exact public assets and publish immutable/versioned metadata before channel timestamp promotion. Prove concurrent-tag/site retries preserve metadata and root history. |
+| **DT-UPD-04a** | Discovery/notice implemented. The [original result](https://github.com/bultodepapas/OpenRCsimulator/blob/5a1891d771a49037d3d3dae4923daf50611e294b/docs/plans/github-updates.md#implementation-sequence-and-acceptance) records 96 policy checks, 46 notice checks and seven consumer tests. Native and 1080p review of this revised UI remain open; those results do not qualify download or trust. |
+| **DT-UPD-04** | Build bounded streaming/resume, cancellation, rate-limit/offline handling and localized accessible download UI on the qualified trust/publication contract. |
+| **DT-UPD-05** | Windows adapter: writable local install, locked DLLs, paths/process ownership, every fault boundary, real shortcuts and reboot recovery. |
+| **DT-UPD-06** | Linux adapter: executable modes, native sidecars, local filesystem and launch-path fault/reboot matrix. |
+| **DT-UPD-07** | Native Mac adapter: universal app plus receipts, quarantine/translocation, permissions, restart and failure matrix. |
+| **DT-UPD-08** | Bind rendered-Home health acknowledgement to the transaction, including renderer recovery restart; qualify profile/Workshop/recording upgrades and rollback. |
+| **DT-UPD-09** | In parallel, benchmark HDiffPatch/Butler-Wharf with librsync baseline and conditional chunk comparison. Cover adjacent/skipped, code/asset/native/engine and same-source repeat exports; record actual bases, transfer, CPU/time/RAM/disk and exact identity. |
+| **DT-UPD-10** | Only after the full-package path and measurements pass, adopt a winning optional delta: exact base, bounded patcher, no long chains, full fallback and unchanged package/replay identity. |
+| **DT-UPD-11** | Rehearse downloaded bootstrap and end-to-end native update, rollback, withdrawal, stale channel, lost key and paused rollout. |
+| **DT-UPD-12** | Admit qualified OS/filesystem/layout combinations with opt-in testers before stable rollout; publish exact acceptance and recovery limits. |
 
 ## Rollout, operation and stop conditions
 
-Ship a complete bootstrap ZIP and clear upgrade instructions once. Exercise stable
-and preview feeds without changing existing installed clients. Enable automatic
-apply only for tested OS/filesystem/layout combinations; unsupported installations
-retain assisted download.
+Promote authenticated channel metadata only after public assets pass downloaded-byte verification. Publish immutable targets/versioned metadata before `timestamp.json`; retain root history and test concurrent retries. Withdrawal is authenticated policy, not rewritten archives. Metadata ordering and game-version downgrade policy are separate.
 
-Promote authenticated channel metadata only after the release is public and its
-exact assets pass downloaded-byte verification. For the preferred TUF spike,
-publish immutable descriptor targets and versioned metadata before advancing
-timestamp.json; retain root history and revalidate concurrent publisher retries.
-Withdrawal is authenticated policy and never rewrites published archives.
-Metadata-version ordering and game-version downgrade policy are separate.
+[Trust-role lifetimes](../research/desktop-delivery-investigations/DT-UPD-00/reuse-spikes.md#spike-a--standard-trust-on-static-github-hosting) remain hypotheses. Online timestamp renewal cannot renew expired offline-signed targets. Lapsed trust disables installation, not play. Document bootstrap recovery across key rotation.
 
-Role lifetimes and renewal operations are hypotheses in the
-[trust spike](../research/desktop-delivery-investigations/DT-UPD-00/reuse-spikes.md#spike-a--standard-trust-on-static-github-hosting),
-not adopted production settings. Online timestamp renewal cannot renew expired
-offline-signed targets. A lapsed feed disables new automatic installation, not
-the simulator. No workflow, key, recurring job, repository policy or deployment
-is created in this branch.
-
-Stop promotion if signatures, target bytes, package receipts, data compatibility
-or recovery proof fail. Preserve the failed candidate and previous working build.
-A release-version fallback is separate from undoing player-data migrations.
-Document how to recover a bootstrap client that predates key rotation.
+Stop promotion on signature, target-byte, receipt, data-compatibility or recovery failure. Preserve the failed candidate and previous working build; an older release is not permission to undo player-data changes.
 
 ## Revisit conditions
 
-Prefer a maintained framework if the DT-UPD-01 spike proves compliance and reduces
-our security/lifecycle maintenance. Consider AppImageUpdate only if the Linux packaging
-track adopts AppImage. Prefer maintained TUF now, but record concrete native,
-persistence or maintenance blockers before selecting its production implementation.
-Consider external PCK/content partitioning
-only with composite build/replay identity and measured benefit. None of these choices
-requires leaving GitHub or charging players.
+Prefer a maintained framework when DT-UPD-01 proves the constraints with lower maintenance. Record concrete native/persistence/maintenance blockers before replacing the preferred TUF approach. Consider AppImageUpdate only after Linux adopts AppImage, and PCK/content partitioning only with composite build/replay identity and measured benefit.

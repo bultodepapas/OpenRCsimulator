@@ -17,8 +17,7 @@ prescribed-RPM baseline, not coupled electric or battery support.
 
 The expanded delivery is installed as the application default, with native library `d023a875…17fc1` and
 receipt `689f0d56…f74e`. An ordinary source-application flight, with no backend override, selected native.
-The [local default Linux ZIP](../../../../tmp/openrc-simulator-nk3-default-linux-x86_64.zip) is
-`02c5495f…ac91e7`; its executable is `f8cd0408…b29c`. The original rollback ZIP and previous local
+The local qualification output `tmp/openrc-simulator-nk3-default-linux-x86_64.zip` was outside Git. Its recorded hash was `02c5495f…ac91e7`, and its executable hash was `f8cd0408…b29c`. See the [Linux package build and verification procedure](../../../../research/native-kernel/README.md#linux-release-packages). The original rollback ZIP and previous local
 installation/cache remain preserved. No remote release has been published.
 
 | Verification | Completed evidence |

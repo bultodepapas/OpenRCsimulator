@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-12. **Owners:** DT/PT with SF/NK/FL and GDU/release owners. **Source reviewed:** `40751b55188226e69143881c7c58f16bc0a3cfff`, initially clean.
 
-**Status:** twelve desk investigations completed using current targeted source inspection and primary documentation. No production code, native compilation, Mac session or performance experiment was run. Proposed implementation tests and hardware observations remain pending. These findings strengthen the [native implementation plan](../../../APPLE_SILICON_NATIVE_KERNEL_IMPLEMENTATION_PLAN.md), under the existing DT-MAC-04n1–n4 workstream; I01–I12 are research labels, not new implementation track IDs.
+**Status:** twelve desk investigations completed using current targeted source inspection and primary documentation. No production code, native compilation, Mac session or performance experiment was run. Proposed implementation tests and hardware observations remain pending. These findings strengthen the [native implementation plan](https://github.com/bultodepapas/OpenRCsimulator/blob/8d4169f8febfd7d78a028eaa817414217a54f24b/APPLE_SILICON_NATIVE_KERNEL_IMPLEMENTATION_PLAN.md), under the existing DT-MAC-04n1–n4 workstream; I01–I12 are research labels, not new implementation track IDs.
 
 **Subsequent evidence:** the [isolated M1 follow-up](apple-silicon-m1-experiments-2026-11-12.md) records later native primitive experiments, including a NaN odd-tail counterexample. The status above describes this desk-research stage; it does not supersede the later observations or imply evaluator qualification.
 

@@ -1,6 +1,6 @@
 # Landscape flag and windsocks: technical investigation
 
-2026-11-10. Planning evidence for [L15c flag implementation](../plans/landscape-flag-windsocks.md), coordinated with SC-18, L15a, VQ-06 and UI localization. No runtime changes, downloaded asset imports, engine experiments or new hardware measurements were made in this investigation.
+2026-11-10. Planning evidence for [L15c flag implementation](../LANDSCAPE-PLAN.md#flag-and-windsock), coordinated with SC-18, L15a, VQ-06 and UI localization. No runtime changes, downloaded asset imports, engine experiments or new hardware measurements were made in this investigation.
 
 ## Identity and method
 

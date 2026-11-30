@@ -1,7 +1,7 @@
 # NK-9b — the statistics sample in one native call
 
 2026-11-28. Windows 11 x86_64, pinned Godot 4.8-beta2, MinGW-w64 GCC 15.2.0, the [NK-4](../NK-4/README.md) build route
-and its nineteen installer gates. Plan: [F1 per-tick main-thread cost](../../../plans/optimization-priorities.md).
+and its nineteen installer gates. Plan: [F1 per-tick main-thread cost](https://github.com/bultodepapas/OpenRCsimulator/blob/8d4169f8febfd7d78a028eaa817414217a54f24b/docs/plans/optimization-priorities.md#frame-stalls-and-sustained-fps).
 
 ## Why
 

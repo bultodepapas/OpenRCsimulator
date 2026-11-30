@@ -1,7 +1,7 @@
 # NK-8c — the exhaust smoke's propeller wash from the published endpoint
 
 2026-11-29. Windows 11 x86_64, pinned Godot 4.8-beta2, MinGW-w64 GCC 15.2.0, the [NK-4](../NK-4/README.md) build route
-and its nineteen installer gates. Plan: [F5b per-frame scripts](../../../plans/optimization-priorities.md#frame-stalls-and-sustained-fps).
+and its nineteen installer gates. Plan: [presentation work and qualification](../../../plans/global-performance-visual-quality.md#november-28-presentation-and-ground-profile).
 
 ## Why
 
@@ -85,19 +85,25 @@ values. Median per sampled tick:
 | P-51 (Ct/Cp) | 39 → 24 | 40 → 23 |
 | GP Extra 300S (glow blade model) | 70 → 26 | 74 → 27 |
 
-The native stage answered all 1,000 native-arm ticks in every row. At four accepted ticks per 60 Hz frame, this saves
-about 65 µs per frame on the Corsair and the P-51 and about 180 µs on the GP Extra 300S. What remains per tick is
-the session's publication checks (`_same_bits` on the state and aux) and the render-axes turn.
+The native stage answered all 1,000 native-arm ticks in every row. Multiplying the per-sample differences by four
+gives about 65 µs on the Corsair and P-51 and 180 µs on the GP Extra 300S. That arithmetic assumes four wash
+observations per rendered frame, as with per-tick sampling; the default [presentation cadence](../../../../app/render/presentation_cadence.gd)
+normally coalesces observations once per rendered frame. Measure actual sample counts and complete live frames
+before claiming a frame saving. What remains per sample is the session's publication checks (`_same_bits` on the
+state and aux) and the render-axes turn.
 
 ## Scope
 
 - Windows x86_64 and Linux x86_64. The local Linux installation had gone stale before this batch: eight mirrored
   sources had changed since its build. It was rebuilt on 29 November from the same bytes in WSL Ubuntu (g++ 13.3.0,
-  pinned Linux editor), and all nineteen installer gates pass with Windows' comparison counts; the mutant fails
-  (112,466 of 140,771 identical). Binary: `5ff42505c11d3296b96d378f03c8a4be2c06ad3fca74d60dad703bf4a497c531`. The pool's Linux hosts ran the installed library natively:
+  pinned Linux editor), and all nineteen installer gates pass with Windows’ comparison counts; the mutant fails
+  (112,466 of 140,771 identical). Binary: `5ff42505c11d3296b96d378f03c8a4be2c06ad3fca74d60dad703bf4a497c531`. The pool’s Linux hosts ran the installed library natively:
   `test_native_endpoint_wash` 13 checks, `test_native_endpoint_torques` 21 and `test_native_stage` 104, 0 failed.
-- macOS: the Apple Clang source route builds the same kernel source for flights inside the screened stock domain. The
-  M1 parity run is not done yet. Until a Mac library with `stage_endpoint_wash` is installed there, the reference
-  answers.
+  These are Linux build/parity results; the timing table above remains Windows evidence.
+- macOS: the Apple Clang source route builds the same kernel for flights in the screened stock domain. The M1
+  parity run for this batch remains open. An absent method or refused published endpoint keeps the reference.
+  The ordinary universal Mac export keeps reference flight physics;
+  the [November 28 native ARM64 source tour](../../god-test/2026-11-28-m1-native-tour.md#native-kernel-on-macos-arm64)
+  is separate evidence and does not qualify the new wash entry.
 - The legacy smoke backend (`--smoke-backend=legacy`) samples its wash at the interpolated presentation clock, not at
   a published endpoint, and keeps the reference.
