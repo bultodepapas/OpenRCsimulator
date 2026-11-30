@@ -44,10 +44,11 @@ def make_electric():
         for name in sorted(real | synthetic)]
     data["electric_coupled_cases"] = [dict(name=name, states=1000, accepted=900, rejected=100,
         locked=1, forward_breakaway=1, reverse_refused=1, negative_trial=1) for name in sorted(real)]
-    comparisons(data, ("electric_validity",), 7000)
-    comparisons(data, ("electric_values", "electric_rates"), 6300)
-    comparisons(data, ("electric_coupled_validity",), 4000)
-    comparisons(data, ("electric_coupled_values", "electric_coupled_battery_rates"), 3600)
+    cases = len(real) + len(synthetic)
+    comparisons(data, ("electric_validity",), 1000 * cases)
+    comparisons(data, ("electric_values", "electric_rates"), 900 * cases)
+    comparisons(data, ("electric_coupled_validity",), 1000 * len(real))
+    comparisons(data, ("electric_coupled_values", "electric_coupled_battery_rates"), 900 * len(real))
     comparisons(data, ("electric_coupled_guard_validity",), 72)
     comparisons(data, ("electric_coupled_guard_values", "electric_coupled_guard_rates"), 10)
     return finish(data)
@@ -79,7 +80,8 @@ def make_family_stage(family):
         comparisons(data, ("stage_bytes", "stage_loads", "stage_derivative", "stage_rotor_momentum"), len(rows) * 490)
         comparisons(data, ("electric_stage_snapshot_refusal",), 34)
         nominal = {"turbo-lumber-evolution/ideal/calm", "turbo-lumber-evolution/pack/turbulent",
-                   "moonrunner-x99/ideal/hot-high", "moonrunner-x99/pack/spatial-thermal-soaring-v2"}
+                   "moonrunner-x99/ideal/hot-high", "moonrunner-x99/pack/spatial-thermal-soaring-v2",
+                   "extra-300-electric/ideal/gusty", "extra-300-electric/pack/spatial-gusty-v1"}
         evidence["trajectories"] = [tape(name) for name in sorted(nominal)]
         events = ({name + "/" + battery + "/rotor-stop-restart" for name in ids for battery in ("ideal", "pack")}
                   | {name + "/pack/" + event for name in ids for event in ("battery-exhaustion", "esc-soft-cut")})

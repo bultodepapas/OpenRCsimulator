@@ -12,7 +12,7 @@ const DT := 1.0 / 240.0
 const REVIEWED_WHEEL_IDS := ["jensen-das-ugly-stik-60", "stik-glow-61fx-2t",
 	"stik-glow-55ax-2t", "stik-glow-fs64v-4t", "gp-extra-300s-60",
 	"p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx",
-	"turbo-lumber-evolution"]
+	"turbo-lumber-evolution", "extra-300-electric"]
 ## Physical wheel reuse does not itself review the statistics landing-support profile.
 const UNREVIEWED_WHEEL_IDS := ["stik-electric-6s"]
 ## Developer-only electric Stik routes (main.gd --electric-demo) also carry reviewed wheel metadata.
@@ -167,7 +167,7 @@ func _test_profiles_for_catalog_fleet() -> void:
 				var battery_bindings: Dictionary = ContactContract.describe(battery.model, true)
 				_check_reviewed_wheel_profile("%s finite pack" % aircraft_id, aircraft_id, battery.model, battery_bindings,
 					Profiles.resolve(aircraft_id, battery.model, battery_bindings))
-		if aircraft_id == "jensen-das-ugly-stik-60":
+		if aircraft_id in ["jensen-das-ugly-stik-60", "extra-300-electric"]:
 			var changed_model: Dictionary = model.duplicate(true)
 			var gear: Dictionary = changed_model.landing_gear
 			var contacts: Array = gear.contacts
@@ -178,7 +178,8 @@ func _test_profiles_for_catalog_fleet() -> void:
 			changed_model.landing_gear = gear
 			var changed_bindings: Dictionary = ContactContract.describe(changed_model, true)
 			var changed_profile: Dictionary = Profiles.resolve(aircraft_id, changed_model, changed_bindings)
-			_check("changed support geometry disables landing credit", not bool(changed_profile.landing_available))
+			_check("%s changed support geometry disables landing credit" % aircraft_id,
+				not bool(changed_profile.landing_available) and changed_profile.reason == "support_geometry_changed_or_unavailable")
 	for demo_id: String in ELECTRIC_DEMO_IDS:
 		var demo: Dictionary = AircraftData.load_file("res://data/aircraft/%s.json" % demo_id)
 		_check("%s data loads for the profile check" % demo_id, bool(demo.get("ok", false)), str(demo.get("errors", [])))

@@ -14798,3 +14798,9 @@ msgstr "Небо"
 
 msgid "Ground"
 msgstr "Земля"
+
+msgid "Balsa aerobat · 1.03 m · 3S electric"
+msgstr "Пилотажная модель из бальзы · 1,03 м · электропривод 3S"
+
+msgid "Experimental Roger Hardie design. Mass, balance and aerodynamic response are estimates pending flight validation."
+msgstr "Экспериментальная модель Роджера Харди. Масса, центровка и аэродинамические характеристики оценены расчётно и требуют лётных испытаний."

@@ -26,8 +26,8 @@ class CostProfileTests(unittest.TestCase):
     def test_generated_and_registered_modes(self):
         document = build_profiles.build()
         self.assertEqual(build_profiles.render(document), (build_profiles.ROOT / build_profiles.OUTPUT).read_bytes())
-        self.assertEqual(11, len(document["aircraft"]))
-        for aircraft_id in ("stik-electric-6s", "turbo-lumber-evolution", "moonrunner-x99"):
+        self.assertEqual(12, len(document["aircraft"]))
+        for aircraft_id in ("extra-300-electric", "stik-electric-6s", "turbo-lumber-evolution", "moonrunner-x99"):
             self.assertEqual(2, len(document["aircraft"][aircraft_id]["source_hashes"]))
 
     def mutate_source(self, mutate, message):
@@ -51,6 +51,19 @@ class CostProfileTests(unittest.TestCase):
             duplicate["id"] = "second_whole_wing"
             profile["components"].append(duplicate)
         self.mutate_source(mutate, "shared parent")
+
+    def test_electric_extra_allowances_are_not_vendor_prices(self):
+        profile = build_profiles.build()["aircraft"]["extra-300-electric"]
+        self.assertEqual(2, len(profile["source_hashes"]))
+        self.assertTrue(profile["components"])
+        for row in profile["components"]:
+            self.assertEqual("estimated", row["price_basis"])
+            self.assertIsNone(row["offer_id"])
+            self.assertIn("game allowance", row["notes"])
+        parts = {row["id"]: row for row in profile["components"]}
+        self.assertEqual(2, parts["servo_aileron"]["quantity"])
+        self.assertEqual(3, parts["servo_tail_aux"]["quantity"])
+        self.assertEqual(["item_servos_main"], parts["control_equipment"]["physical_inventory_ids"])
 
     def test_arbitrary_offer_not_a_vendor_price(self):
         def mutate(doc):

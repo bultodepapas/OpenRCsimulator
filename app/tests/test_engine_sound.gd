@@ -12,6 +12,7 @@ const EXPECTED_AIRCRAFT_BLADE_COUNTS := {
 	"stik-glow-55ax-2t": 2,
 	"stik-glow-fs64v-4t": 2,
 	"stik-electric-6s": 2,
+	"extra-300-electric": 2,
 	"gp-extra-300s-60": 2,
 	"p51d-mustang-120": 4,
 	"f4u-corsair-250": 3,

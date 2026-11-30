@@ -125,11 +125,12 @@ class PromotionEvidence(unittest.TestCase):
         data = evidence("stage_oracle")
         data["format"] = "openrc-nk3-propeller-oracle v1"
         ids = {"jensen-das-ugly-stik-60", "stik-electric-6s", "turbo-lumber-evolution",
-               "moonrunner-x99", "p51d-mustang-120", "f4u-corsair-250"}
+               "moonrunner-x99", "p51d-mustang-120", "f4u-corsair-250", "extra-300-electric"}
         data["coverage"] = {"propeller_" + name: {"states": 1000} for name in ids}
         names = ("propeller_velocity", "propeller_thrust_torque", "propeller_loads", "propeller_rotor",
                  "propeller_normal", "propeller_pfactor", "propeller_flow_validity")
-        data["components"] = {name: {"count": 6000, "identical": 6000} for name in names}
+        count = len(ids) * 1000
+        data["components"] = {name: {"count": count, "identical": count} for name in names}
         self.retotal(data)
         self.assertEqual(builder.verification_error("propeller", data), "")
 

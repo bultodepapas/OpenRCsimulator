@@ -112,6 +112,7 @@ REFERENCE_SOURCES = [
     "app/physics/swirl_loads.gd", "app/physics/wheel_profiles.gd", "app/app_state/aircraft_catalog.gd",
     "app/data/field_loader.gd", "app/data/lake_loader.gd",
     "app/data/fields/default.json", "app/data/fields/lake.json", "app/data/ground/wheel_profiles.json",
+    "app/data/ground/extra_300_electric/wheel_profiles.json",
     "app/data/fuels/openrc-fuel-registry.json",
     "app/data/aircraft/f4u_corsair_250.json", "app/data/aircraft/gp_extra_300s_60.json",
     "app/data/aircraft/hx700_electric_3d_experimental.json", "app/data/aircraft/p51d_mustang_120.json",
@@ -119,12 +120,14 @@ REFERENCE_SOURCES = [
     "app/data/aircraft/stik_glow_55ax_2t.json", "app/data/aircraft/stik_glow_61fx_2t.json",
     "app/data/aircraft/stik_glow_fs64v_4t.json", "app/data/aircraft/turbo_lumber_evolution.json",
     "app/data/aircraft/stik_electric_6s.json",
+    "app/data/aircraft/extra_300_electric.json", "app/data/aircraft/battery/extra_300_electric_pack.json",
     "app/data/aircraft/xcell_60_research.json",
     "app/data/aircraft/battery/moonrunner_x99_6s_pack.json",
     "app/data/aircraft/battery/turbo_lumber_evolution_4s_pack.json",
     "app/data/aircraft/battery/stik_electric_6s_pack.json",
     "app/data/batteries/cells/lipo-bak503562-galeotti-v1.json",
     "app/data/batteries/packs/lipo-4s1p-3200-30c-class.json",
+    "app/data/batteries/packs/lipo-3s1p-2200-25c-class.json",
     "app/data/batteries/packs/lipo-6s1p-5000-30c-class.json",
     "app/data/batteries/packs/lipo-6s1p-4000-gea406s60x9gt-est-v1.json",
     "app/data/glow/extra_61fx_2t.json", "app/data/glow/os_fs_64v_candidate.json",
@@ -196,7 +199,7 @@ WEATHER_PRESETS = {
 }
 FAMILY_WEATHER = {"calm", "gusty", "turbulent", "hot-high", "standard-column", "spatial-gusty-v1",
                   "spatial-thermal-soaring-v2"}
-ELECTRIC_IDS = {"turbo-lumber-evolution", "moonrunner-x99"}
+ELECTRIC_IDS = {"turbo-lumber-evolution", "moonrunner-x99", "extra-300-electric"}
 LIQUID_IDS = {"p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx"}
 GLOW_IDS = {"stik-glow-61fx-2t", "stik-glow-55ax-2t", "stik-glow-fs64v-4t", "gp-extra-300s-60"}
 PRESCRIBED_MODES = {"shaft-split", "shaft-coupled", "shaft-split-transport", "shaft-coupled-transport",
@@ -308,7 +311,8 @@ def _family_stage_verification(key: str, data: dict, components: dict) -> None:
         _counts(components, ("stage_loads", "stage_derivative", "stage_rotor_momentum"), shaped)
         _require(components["electric_stage_snapshot_refusal"]["count"] >= 34, "missing electric snapshot guards")
         trajectory_names = {"turbo-lumber-evolution/ideal/calm", "turbo-lumber-evolution/pack/turbulent",
-                            "moonrunner-x99/ideal/hot-high", "moonrunner-x99/pack/spatial-thermal-soaring-v2"}
+                            "moonrunner-x99/ideal/hot-high", "moonrunner-x99/pack/spatial-thermal-soaring-v2",
+                            "extra-300-electric/ideal/gusty", "extra-300-electric/pack/spatial-gusty-v1"}
         tapes = _named(evidence["trajectories"], trajectory_names)
         _complete_tapes(tapes, "electric_trajectory_tick", components)
         # Event tapes are required separately; nominal exactness cannot establish supervisor behavior.

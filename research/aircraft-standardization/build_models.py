@@ -15,6 +15,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY_PATH = Path("assets/aircraft/model-bindings.json")
+# Keep each new family's source hash independent of the frozen multi-family registry.
+MODEL_REGISTRIES = (REGISTRY_PATH, Path("assets/aircraft/extra-300-electric/model-bindings.json"))
 OUTPUT_DIR = Path("app/data/aircraft_models")
 FAMILY_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 HASH_RE = re.compile(r"^[0-9a-f]{64}$")
@@ -740,21 +742,29 @@ def validate_dependency_hashes(root: Path, manifest: dict[str, Any]) -> list[dic
     return diagnostics
 
 
-def generate(root: Path, check: bool) -> int:
-    registry_path = root / REGISTRY_PATH
-    if not registry_path.is_file():
-        print(f"missing registry: {REGISTRY_PATH}", file=sys.stderr)
-        return 1
-    try:
+def registered_models(root: Path) -> dict[str, tuple[Path, dict]]:
+    families = {}
+    for relative in MODEL_REGISTRIES:
+        registry_path = root / relative
         registry = json.loads(registry_path.read_text(encoding="utf-8"))
         diagnostics = validate_registry(registry)
         if diagnostics:
             raise ModelManifestError(diagnostics[0]["message"])
+        for family in registry["families"]:
+            family_id = family["family_id"]
+            if family_id in families or family_id in OVERLAY_SOURCES:
+                raise ModelManifestError(f"duplicate model family: {family_id}")
+            families[family_id] = (registry_path, family)
+    return families
+
+
+def generate(root: Path, check: bool) -> int:
+    try:
         manifests = {
-            family["family_id"]: build_manifest(root, registry_path, family)
-            for family in registry["families"]
+            family_id: build_manifest(root, registry_path, family)
+            for family_id, (registry_path, family) in registered_models(root).items()
         }
-    except (UnicodeError, json.JSONDecodeError, ModelManifestError) as exc:
+    except (OSError, UnicodeError, json.JSONDecodeError, ModelManifestError) as exc:
         print(f"model manifest generation failed: {exc}", file=sys.stderr)
         return 1
 

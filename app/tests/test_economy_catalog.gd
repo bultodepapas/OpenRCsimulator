@@ -43,8 +43,8 @@ func _raw_catalog() -> Dictionary:
 
 func _test_all_routes_and_baseline() -> void:
 	var routes: PackedStringArray = AircraftCatalog.ids()
-	_check("all twelve technical aircraft routes represented", routes.size() == 12
-		and routes.has("stik-electric-6s") and routes.has("stik-glow-61fx-2t")
+	_check("all thirteen technical aircraft routes represented", routes.size() == 13
+		and routes.has("extra-300-electric") and routes.has("stik-electric-6s") and routes.has("stik-glow-61fx-2t")
 		and routes.has("stik-glow-55ax-2t") and routes.has("stik-glow-fs64v-4t"))
 	var loaded_by_id: Dictionary = {}
 	var offer_sources_by_id: Dictionary = {}
@@ -132,7 +132,7 @@ func _test_missing_prices_do_not_gate_routes() -> void:
 					if component.unit_minor == null:
 						null_count += 1
 				_check("partial fleet dossier preserves unknown prices " + aircraft_id, null_count > 0)
-	_check("other eight fleet routes remain economically incomplete", incomplete_count == 8, str(incomplete_count))
+	_check("other nine fleet routes remain economically incomplete", incomplete_count == 9, str(incomplete_count))
 
 
 func _test_rejects_unknown_or_stale_sources() -> void:
@@ -183,6 +183,12 @@ func _test_registered_battery_variant() -> void:
 	_check("registered-variant signature rejects changed contact mappings", not Catalog._physical_signature_matches(signature, modified))
 	_check("arbitrary source hash cannot use the pack fallback", not Catalog.load_legacy_for("turbo-lumber-evolution", "1".repeat(64)).get("ok", false))
 	_check("another aircraft cannot borrow the registered pack hash", not Catalog.load_legacy_for("jensen-das-ugly-stik-60", pack_hash).get("ok", false))
+	var extra: Dictionary = AircraftCatalog.entry("extra-300-electric")
+	var extra_pack_hash := FileAccess.get_sha256(extra.battery_data)
+	var extra_pack: Dictionary = Catalog.load_legacy_for("extra-300-electric", extra_pack_hash)
+	_check("electric Extra pack binds its registered source", extra_pack.get("ok", false)
+		and extra_pack.get("binding") == "registered_variant" and extra_pack.dossier.source_sha256 == extra_pack_hash,
+		str(extra_pack.get("errors", [])))
 
 
 func _test_document_integrity_checks() -> void:

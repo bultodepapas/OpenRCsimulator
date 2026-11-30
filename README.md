@@ -86,6 +86,12 @@ Home offers **eight stock airplane configurations across seven airframes**. The 
 | --- | --- |
 | ![MoonRunner X99 in a simulator flight over Club field](docs/media/flight-moonrunner-x99.png) | ![MoonRunner X99 model with swept wings, winglets and rear propeller](docs/media/studio-moonrunner-x99.png) |
 
+### Extra 300 EP
+
+![The Extra 300 EP with its red-and-white covering and clear canopy](research/extra-300-electric/studio.webp)
+
+Roger Hardie's 1.03 m balsa aerobat flies on a 3S pack and an APC 9×6E propeller. The four control surfaces drive visible servo arms, rods and clevises. Its flight model is experimental. [Airframe and flight-test notes](research/extra-300-electric/README.md)
+
 ### Sport models, warbirds and jet
 
 <table>

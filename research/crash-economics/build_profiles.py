@@ -222,14 +222,15 @@ def main() -> int:
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     try:
-        payload = render(build())
+        document = build()
+        payload = render(document)
         target = ROOT / OUTPUT
         if args.check:
             if not target.exists() or target.read_bytes() != payload:
                 raise ValueError("stale game cost profiles; regenerate with build_profiles.py")
         else:
             target.write_bytes(payload)
-        print("Game cost profiles current: 11 fixed-wing routes; X-Cell unsupported")
+        print(f"Game cost profiles current: {len(document['aircraft'])} fixed-wing routes; X-Cell unsupported")
         return 0
     except (ValueError, OSError, build_runtime.ContractError) as exc:
         print(f"build_profiles: {exc}")

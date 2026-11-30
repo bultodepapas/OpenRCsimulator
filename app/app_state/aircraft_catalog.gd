@@ -88,6 +88,17 @@ const ENTRIES := [
 		data = "res://data/aircraft/gp_extra_300s_60.json",
 	},
 	{
+		id = "extra-300-electric",
+		visual_family = "extra-300-electric",
+		name = "Extra 300 EP",
+		short_name = "Extra 300 EP",
+		summary = "Balsa aerobat · 1.03 m · 3S electric",
+		status = EXPERIMENTAL,
+		status_note = "Experimental Roger Hardie design. Mass, balance and aerodynamic response are estimates pending flight validation.",
+		data = "res://data/aircraft/extra_300_electric.json",
+		battery_data = "res://data/aircraft/battery/extra_300_electric_pack.json",
+	},
+	{
 		id = "p51d-mustang-120",
 		visual_family = "p51d-mustang-120",
 		name = "P-51D Mustang 1/4",

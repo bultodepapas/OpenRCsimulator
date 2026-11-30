@@ -11,6 +11,18 @@ const _GEOMETRY_TOLERANCE_M := 0.000001
 # Each profile stores the accepted datum span and model-local support points from the
 # current aircraft JSON. A changed/missing support ID or geometry disables landing credit.
 const _PROFILES := {
+	# Estimated Extra 300 EP installation: support roles and datum-relative points
+	# reviewed against its authored main and tail contacts, not a landing test.
+	"extra-300-electric": {
+		"span_m": 1.029,
+		"main_ids": ["contact_main_left", "contact_main_right"],
+		"stop_ids": ["contact_main_left", "contact_main_right", "contact_tail"],
+		"points": {
+			"contact_main_left": [0.07114435996727576, -0.0983, 0.15497298881919824],
+			"contact_main_right": [0.07114435996727576, 0.0983, 0.15497298881919824],
+			"contact_tail": [-0.5532556400327242, 0.0, 0.04547298881919825],
+		},
+	},
 	"f4u-corsair-250": {
 		"span_m": 2.777778,
 		"main_ids": ["contact_main_left", "contact_main_right"],

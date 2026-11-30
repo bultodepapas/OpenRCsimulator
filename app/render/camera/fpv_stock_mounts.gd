@@ -15,6 +15,9 @@ const NOSES := {
 	# projects 22 mm beyond the hub. The electric uses its own adapter and blade geometry.
 	BASIC_STIK: {sha = BASIC_STIK_MANIFEST, station = STIK_HUB},
 	"stik-electric-6s": {sha = "27523d28e1fa9ec026d8e2c2655a7d237ee4d70d8a18babd6d51332d0651209d", station = STIK_HUB},
+	# Measured foremost spinner vertex of the owner's Extra 300 EP visual, in model coordinates.
+	"extra-300-electric": {sha = "76f930c91d8fcfdac62b15783f18038eadd94d0508a54c291619244e4c95608b",
+		station = Vector3(0.000000075, 0.034150, -0.176575273)},
 	# Procedural spinner.tip_z, transformed about spinner.back_z by the builder's right/down thrust.
 	"gp-extra-300s-60": {sha = "476e4a0a077cdb7e63723ea5f6b63d2db5b259fb0e417ad4f5c2fede472bc5aa",
 		station = Vector3(0.002548, -0.000637, -0.443653)},

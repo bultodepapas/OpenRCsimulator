@@ -108,6 +108,9 @@ func _check_station(airplane: Dictionary, mount: Transform3D) -> void:
 		"turbo-lumber-evolution", "moonrunner-x99", "skywalker-x8":
 			var vertex: Array = airplane.data.landmarks.nose_spinner_tip.measured if airplane.visual_family == "turbo-lumber-evolution" else airplane.data.landmarks.nose_tip.model_m
 			reference = Vector3(vertex[0], vertex[1], vertex[2])
+		"extra-300-electric":
+			var extra_tip: Array = airplane.data.landmarks.nose_spinner_tip.model_m
+			reference = Vector3(extra_tip[0], extra_tip[1], extra_tip[2])
 	_check(mount.origin.distance_to(reference + Vector3.FORWARD * 0.040) < 0.001,
 		str(airplane.aircraft_id) + ": virtual lens sits 40 mm forward of its structural landmark")
 
@@ -196,7 +199,7 @@ func _check_installation(id: String) -> void:
 
 func _run() -> void:
 	var ids := Catalog.airplane_flyable_ids()
-	_check(ids.size() == 11 and ids.has("moonrunner-x99") and not ids.has("skywalker-x8"), "11 distinct catalog airplane configurations")
+	_check(ids.size() == 12 and ids.has("extra-300-electric") and ids.has("moonrunner-x99") and not ids.has("skywalker-x8"), "12 distinct catalog airplane configurations")
 	for id: String in ids:
 		_check_installation(id)
 	_check(Catalog.canonical_id("skywalker-x8") == "moonrunner-x99" and Catalog.visual_family("skywalker-x8") == "skywalker-x8",

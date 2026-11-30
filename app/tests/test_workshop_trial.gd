@@ -8,6 +8,7 @@ const Descriptor := preload("res://workshop/descriptor.gd")
 const Dependencies := preload("res://workshop/dependencies.gd")
 const AircraftData := preload("res://physics/aircraft_data.gd")
 const PresentationProfile := preload("res://workshop/presentation.gd")
+const Workshop := preload("res://ui/workshop.gd")
 var checks := 0
 var failures := 0
 
@@ -28,6 +29,23 @@ func _initialize() -> void:
 	var explicit_ideal := Trial.freeze(electric_payload)
 	check("explicit ideal keeps the same physical trial identity", explicit_ideal.get("ok", false)
 		and explicit_ideal.identity == electric_trial.identity)
+	for id: String in ["stik-electric-6s", "extra-300-electric", "turbo-lumber-evolution", "moonrunner-x99"]:
+		var ideal: Variant = JSON.parse_string(FileAccess.get_file_as_string(Catalog.data_for(id, "ideal")))
+		var pack: Variant = JSON.parse_string(FileAccess.get_file_as_string(Catalog.data_for(id, "pack")))
+		check(id + " ideal trial discloses the available finite stock pack", ideal is Dictionary
+			and Workshop._fixed_voltage_trial_with_finite_stock(id, ideal))
+		check(id + " finite snapshot is not described as an ideal bus", pack is Dictionary
+			and not Workshop._fixed_voltage_trial_with_finite_stock(id, pack))
+	check("unknown or nonelectric sources get no battery-mode disclosure",
+		not Workshop._fixed_voltage_trial_with_finite_stock("unknown", {})
+		and not Workshop._fixed_voltage_trial_with_finite_stock(Catalog.DEFAULT_ID, base))
+	var extra_payload := {base_id = "extra-300-electric",
+		base_bytes = FileAccess.get_file_as_bytes(Catalog.data_for("extra-300-electric", "ideal")), recipe = {}}
+	var extra_trial := Trial.freeze(extra_payload)
+	check("electric Extra trial freezes the ideal source", extra_trial.get("ok", false)
+		and JSON.parse_string(extra_trial.raw_bytes.get_string_from_utf8()).capabilities.energy == "fixed_voltage")
+	extra_payload.battery_mode = "pack"
+	check("electric Extra finite-pack trial is refused without a silent downgrade", not Trial.freeze(extra_payload).get("ok", false))
 	if not first.get("ok", false):
 		printerr(first.get("errors", []))
 		quit(1)

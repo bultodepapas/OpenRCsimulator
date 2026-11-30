@@ -7,7 +7,7 @@ const PackEcm := preload("res://physics/battery/pack_ecm.gd")
 const ElectricDynamics := preload("res://physics/dynamics.gd")
 const RotorCoupling := preload("res://physics/rotor_coupling.gd")
 
-const ELECTRIC_IDS := ["turbo-lumber-evolution", "moonrunner-x99"]
+const ELECTRIC_IDS := ["turbo-lumber-evolution", "moonrunner-x99", "extra-300-electric"]
 const ECM_FIELDS := ["kind", "series", "branches", "group_capacity_c", "initial_soc", "weak_capacity_factor",
 	"weak_resistance_factor", "weak_soc_offset", "interconnect_ohm", "auxiliary_current_a",
 	"cooling_airflow_fraction", "thermal_capacity_j_per_k", "h_still_w_per_k",
@@ -23,6 +23,8 @@ func _source_hashes() -> Dictionary:
 			"res://data/aircraft/turbo_lumber_evolution.json", "res://data/aircraft/moonrunner_x99.json",
 			"res://data/aircraft/battery/turbo_lumber_evolution_4s_pack.json",
 			"res://data/aircraft/battery/moonrunner_x99_6s_pack.json",
+			"res://data/aircraft/extra_300_electric.json", "res://data/aircraft/battery/extra_300_electric_pack.json",
+			"res://data/batteries/packs/lipo-3s1p-2200-25c-class.json",
 			"res://data/batteries/packs/lipo-4s1p-3200-30c-class.json",
 			"res://data/batteries/packs/lipo-6s1p-5000-30c-class.json",
 			"res://data/batteries/cells/lipo-bak503562-galeotti-v1.json"]:
@@ -44,7 +46,8 @@ func _checks() -> void:
 				_failures.append("electric catalog model failed: " + id + "/" + mode)
 				continue
 			cases.append({name = id + "/" + mode, prop = loaded.model.propulsion.duplicate(true)})
-	if cases.size() != 4:
+	if cases.size() != ELECTRIC_IDS.size() * 2:
+		_failures.append("Incomplete ideal/finite electric configuration roster")
 		return
 	var ocv_prop: Dictionary = cases[0].prop.duplicate(true)
 	ocv_prop.battery = {kind = "ocv_resistance", capacity_ah = 2.0, resistance_ohm = 0.05,

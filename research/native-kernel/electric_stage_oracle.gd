@@ -7,7 +7,7 @@ const ElectricWeather := preload("res://physics/wind_config.gd")
 const PackEcm := preload("res://physics/battery/pack_ecm.gd")
 const EscSupervisor := preload("res://physics/battery/esc_supervisor.gd")
 
-const ELECTRIC_AIRCRAFT := ["turbo-lumber-evolution", "moonrunner-x99"]
+const ELECTRIC_AIRCRAFT := ["turbo-lumber-evolution", "moonrunner-x99", "extra-300-electric"]
 
 
 func _extra_option_names() -> PackedStringArray:
@@ -24,6 +24,8 @@ func _source_hashes() -> Dictionary:
 			"res://data/aircraft/turbo_lumber_evolution.json", "res://data/aircraft/moonrunner_x99.json",
 			"res://data/aircraft/battery/turbo_lumber_evolution_4s_pack.json",
 			"res://data/aircraft/battery/moonrunner_x99_6s_pack.json",
+			"res://data/aircraft/extra_300_electric.json", "res://data/aircraft/battery/extra_300_electric_pack.json",
+			"res://data/batteries/packs/lipo-3s1p-2200-25c-class.json",
 			"res://data/batteries/packs/lipo-4s1p-3200-30c-class.json",
 			"res://data/batteries/packs/lipo-6s1p-5000-30c-class.json",
 			"res://data/batteries/cells/lipo-bak503562-galeotti-v1.json"]:
@@ -59,8 +61,8 @@ func _checks() -> void:
 		for battery: String in ["ideal", "pack"]:
 			for scenario: Dictionary in scenarios:
 				_check_electric_stage(id, battery, scenario, _states)
-			# Four complementary short tapes; the larger fleet/weather matrix is a separate gate.
-			var trajectory_weather: Dictionary = scenarios[[0, 2, 3, 6][mode_index]]
+			# One complementary weather tape per installation and supply mode.
+			var trajectory_weather: Dictionary = scenarios[[0, 2, 3, 6, 1, 5][mode_index]]
 			_check_electric_trajectory(id, battery, trajectory_weather, ticks)
 			_check_electric_event(id, battery, "rotor-stop-restart", maxi(ticks, 8))
 			if battery == "pack":

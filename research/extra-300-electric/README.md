@@ -1,0 +1,41 @@
+# Extra 300 EP
+
+The experimental `extra-300-electric` is the 1.029 m Roger Hardie design from the [owner's delivery](../../EXTRA%20300%20Electric/). Select **Extra 300 EP** in the aircraft menu. The GP Extra 300S .60 has its own catalog entry, powerplant and geometry.
+
+![Extra 300 EP in the simulator's 1080p studio, showing the pilot, clear canopy and red and white covering](studio.webp)
+
+## Airframe and propulsion
+
+The [delivery audit](../../EXTRA%20300%20Electric/Auditoria_Extra300.md) documents the modeled airframe and installation. The flight model derives its 0.19053 m² wing area from the planform stations. The configured mass is 0.8022 kg with the simulator's 170.16 g, 3S 2,200 mAh pack. The delivery's mass estimate uses a 180 g battery. Each physical quantity in the [generated aircraft](../../app/data/aircraft/extra_300_electric.json) records its source.
+
+The normal stock flight offers a finite LiPo pack. The ideal configuration supplies a fixed 11.1 V for Workshop trials and controlled comparisons. The 2830-class outrunner drives a 9 × 6 in propeller. The propeller's thrust and power coefficients use UIUC measurements of the APC 9×6E. The generator identifies the RPMs, the interpolation between measured points and the extrapolation limits. [Physical generator](build_aircraft.py) · [UIUC Propeller Database](https://m-selig.ae.illinois.edu/props/volume-1/propDB-volume-1.html)
+
+Both reference configurations completed trim, stall, maximum speed, roll, inverted flight, slow roll, takeoff and landing on Windows. The predicted power-off stall was 8.07 m/s. Maximum level speed was 28.3 m/s on the ideal bus and 29.7 m/s on the initially charged pack. Full aileron at 14 m/s produced 767°/s. The 30° aileron throw comes from the delivered controls. Mass distribution, aerodynamic derivatives, motor performance, gear compliance and the resulting handling still need bench, pilot and flight measurements.
+
+Fixed-wing flight uses the existing native electric motor, battery and contact evaluators. The Windows production-session comparison covers six 96-tick runs across runway, touchdown and airborne starts on the two power supplies. It checks physical state and events at every tick, observes native substeps during contact, and replays all 97 samples of each complete flight log. The modeled reserve drop produced 21.7 mm maximum main-gear compression and 17.6 mm at the tail. The minimum propeller clearance across the level and three-point drop cases was 39.4 mm.
+
+## Presentation
+
+The [visual generator](build_visual.py) uses the complete GLB for the cockpit, pilot, covering, cowl and structure. It uses the separate animated GLB to sample the four servo arms, pushrods and clevises over 240 frames. Each control follows its own achieved hinge angle. The renderer restores the delivered rest transform at neutral.
+
+Following the [aircraft fidelity research and native import census](https://github.com/bultodepapas/OpenRCsimulator/tree/d1eb34b31e129a7eec8f3bd7d567bb9a4cf2de48/research/aircraft-fidelity-2026-11-29), the build joins compatible rigid primitives within each assembly and crash section. All 1,189,741 triangles remain at full detail. The 479 delivered surfaces become 313 surfaces across 293 mesh instances. On the pinned Godot importer, 272 surfaces acquire native mesh LODs. Counting the smallest available level for each surface gives 28,181 triangles. Actual rendered triangle counts depend on camera distance and viewport settings.
+
+All 20 delivered textures retain their decoded pixel values. The importer uses lossless PNGs because the pinned Windows engine rejected the embedded JPEGs. The canopy and instrument glass have explicit alpha-blend fallbacks for renderers that ignore glTF transmission. The studio image was captured at 1920 × 1080 on a GeForce RTX 3090 with the Compatibility renderer. It documents appearance on that configuration.
+
+## Regenerate and verify
+
+From the repository root, install the pinned visual dependency in a development Python environment and run:
+
+```sh
+python -m pip install -r research/extra-300-electric/requirements.txt
+python research/extra-300-electric/build_aircraft.py --check
+python research/extra-300-electric/build_wheel_profile.py --check
+python research/extra-300-electric/build_visual.py --check
+python research/extra-300-electric/test_visual.py
+python research/aircraft-standardization/build_models.py --check
+python research/aircraft-standardization/build_customization.py --check
+python research/aircraft-editor/build_descriptors.py --check
+python research/extra-300-electric/build_costing_entry.py --check
+```
+
+Omit `--check` on a generator to write its outputs. After a reviewed costing change, regenerate the runtime catalogs with `research/crash-economics/build_runtime.py`. The [wheel routing](../../app/tests/test_extra_300_wheel_profile.gd), [gear clearance](../../app/tests/test_extra_300_gear_envelope.gd), [control and rotor](../../app/tests/test_extra_300_electric_linkage.gd) and [native flight](../../app/tests/test_extra_300_native_flight.gd) checks cover the simulator entry points. Use the [checked runner](../../docs/tools/shared.md#one-godot-script) and the [native installation workflow](../native-kernel/README.md) for the production backend.

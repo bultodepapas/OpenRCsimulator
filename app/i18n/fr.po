@@ -14969,3 +14969,9 @@ msgstr "Ciel"
 
 msgid "Ground"
 msgstr "Sol"
+
+msgid "Balsa aerobat · 1.03 m · 3S electric"
+msgstr "Avion de voltige en balsa · 1,03 m · électrique 3S"
+
+msgid "Experimental Roger Hardie design. Mass, balance and aerodynamic response are estimates pending flight validation."
+msgstr "Modèle expérimental de Roger Hardie. La masse, le centrage et le comportement aérodynamique sont estimés et restent à vérifier en vol."

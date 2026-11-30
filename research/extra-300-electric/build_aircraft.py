@@ -176,13 +176,10 @@ def build():
     d["balance"] = {"plan_cg": q(cg, "m", "derived", EST + "; inventory CG after substituting the class pack; rounded delivered audit x and earlier z proxy"),
         "firewall": q(le(861.5, 0, -1.75), "m", "derived", SOURCE + "; motor plate"),
         "configuration": "estimated-delivery-and-class-pack-v1", "cg_tolerance": q(.001, "m")}
-    inertia = []
-    for i, (j, k) in enumerate(((1, 2), (0, 2), (0, 1))):
-        inertia.append(sum(x["mass"]["value"] * ((x["position"]["value"][j]-cg[j])**2 +
-            (x["position"]["value"][k]-cg[k])**2 + (x["size"]["value"][j]**2+x["size"]["value"][k]**2)/12)
-            for x in rows))
     d["plausibility"] = {"mass_range": q([.70, .95], "kg", "estimated", SOURCE + "; 750 g drawing and 812 g modeled build; deliberately broad range"),
-        "inertia_reference": q(inertia, "kg·m2", "derived", EST + "; same inventory boxes, not independent inertia evidence")}
+        # AircraftData scales this 1.959 kg, 1.27 m reference by mass and span.
+        # The simulated Extra inertia itself comes from the component inventory.
+        "inertia_reference": copy.deepcopy(donor["plausibility"]["inertia_reference"])}
     d["start"] = {"level_speed": q(14.0, "m/s", "estimated", EST + "; initial trim speed, not tested flight data")}
 
     ctrl = d["controls"]

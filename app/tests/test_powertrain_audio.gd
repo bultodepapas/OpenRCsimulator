@@ -2,6 +2,7 @@
 extends SceneTree
 
 const Catalog = preload("res://app_state/aircraft_catalog.gd")
+const AircraftData = preload("res://physics/aircraft_data.gd")
 const Powertrain = preload("res://audio/powertrain_audio.gd")
 const Soundscape = preload("res://audio/soundscape.gd")
 
@@ -32,6 +33,14 @@ func _run() -> void:
 	_check("P-51 maps to gasoline bank", Powertrain.profile_for("p51d-mustang-120", {}).family == "gasoline")
 	_check("Vantage Jet maps to turbine bank", Powertrain.profile_for("sebart-avanti-s-a200-p100rx", {"kind": "turbine"}).family == "turbine")
 	_check("Lumber maps to electric bank", Powertrain.profile_for("turbo-lumber-evolution", {"kind": "electric_prop"}).family == "electric")
+	var extra: Dictionary = Catalog.entry("extra-300-electric")
+	for path: String in [extra.data, extra.battery_data]:
+		var loaded: Dictionary = AircraftData.load_file(path)
+		_check("electric Extra audio source loads: " + path, loaded.get("ok", false), str(loaded.get("errors", [])))
+		if loaded.get("ok", false):
+			var installed: Dictionary = Powertrain.profile_for("extra-300-electric", loaded.model.propulsion)
+			_check("electric Extra installed powertrain uses a two-blade electric bank: " + path,
+				installed.family == "electric" and installed.blades == 2 and installed.max_rpm > 0.0, str(installed))
 	_check("X-Cell maps to rotor bank", Powertrain.profile_for("xcell-60-research", {}).family == "rotor")
 	_test_imported_banks()
 

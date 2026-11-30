@@ -14824,3 +14824,9 @@ msgstr "Cielo"
 
 msgid "Ground"
 msgstr "Terreno"
+
+msgid "Balsa aerobat · 1.03 m · 3S electric"
+msgstr "Acrobatico in balsa · 1,03 m · elettrico 3S"
+
+msgid "Experimental Roger Hardie design. Mass, balance and aerodynamic response are estimates pending flight validation."
+msgstr "Progetto sperimentale di Roger Hardie. Massa, centraggio e risposta aerodinamica sono stime da verificare in volo."

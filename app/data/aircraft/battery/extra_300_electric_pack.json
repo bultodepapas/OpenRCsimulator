@@ -594,13 +594,13 @@
     },
     "inertia_reference": {
       "value": [
-        0.015863899843205763,
-        0.03010263897095137,
-        0.04348903465986424
+        0.07151,
+        0.08636,
+        0.15364
       ],
       "unit": "kg·m2",
-      "kind": "derived",
-      "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; same inventory boxes, not independent inertia evidence"
+      "kind": "borrowed",
+      "source": "UltraStick25e Jxx Jyy Jzz (1.959 kg, 1.27 m span); compared after scaling by m·b²"
     }
   },
   "controls": {

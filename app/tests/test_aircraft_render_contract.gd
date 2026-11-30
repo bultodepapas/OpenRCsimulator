@@ -51,10 +51,13 @@ func _initialize() -> void:
 						if entry.id == Builder.AVANTI_ID and surface == "elevator" else [surface]
 					for hinge_name: String in hinges:
 						var hinge: Dictionary = airplane.hinges[hinge_name]
+						# Imported hinge-local +X can point either way; app_sign maps
+						# the public surface direction into that authored local basis.
+						var expected_angle: float = deg_to_rad(expected[surface]) * float(hinge.app_sign)
 						var relative: Basis = hinge.node.basis * hinge.rest.inverse()
 						var witness: Vector3 = Vector3.FORWARD.cross(hinge.axis).normalized()
 						var actual: float = witness.signed_angle_to(relative * witness, hinge.axis)
-						check(entry.id + " actual hinge " + hinge_name, absf(actual - angle) < 1e-6)
+						check(entry.id + " actual hinge " + hinge_name, absf(actual - expected_angle) < 1e-6)
 						if sign == 0.0:
 							check(entry.id + " neutral rest " + hinge_name, hinge.node.basis == hinge.rest)
 				else:

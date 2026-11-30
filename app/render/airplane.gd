@@ -12,6 +12,7 @@ const AircraftCustomization := preload("res://render/aircraft_customization.gd")
 const LightingSkins := preload("res://render/lighting/lighting_skins.gd")
 const TimberVisualLighting := preload("res://aircraft/timber_visual_lighting.gd")
 const TimberVisualDetails := preload("res://aircraft/timber_visual_details.gd")
+const ExtraElectricLinkage := preload("res://aircraft/extra_300_electric_linkage.gd")
 const CustomSkin := preload("res://aircraft/custom_skin.gd")
 const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
 const VehiclePaint := preload("res://render/vehicle_paint.gd")
@@ -131,7 +132,7 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 	# F4U-10: a gasoline shaft propeller is drawn at its physical diameter, as a finite glow propeller is, so the
 	# visual disc and the prop-strike geometry agree (the P-51's visual and physical propellers are both 26 in).
 	var shaft_diameter: float = float(model.get("propulsion", {}).get("diameter", NAN)) if model.get("propulsion", {}).has("shaft") else NAN
-	if family == "stik-electric-6s" and model.get("propulsion", {}).get("kind") == "electric_prop":
+	if family in ["stik-electric-6s", "extra-300-electric"] and model.get("propulsion", {}).get("kind") == "electric_prop":
 		shaft_diameter = float(model.propulsion.get("diameter", NAN))
 		if is_finite(propeller_diameter_m) and propeller_diameter_m > 0.0:
 			shaft_diameter = propeller_diameter_m
@@ -188,6 +189,10 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 			airplane.exhausts.append({position = Vector3(anchor.position[0], anchor.position[1], anchor.position[2]),
 				direction = Vector3(anchor.direction[0], anchor.direction[1], anchor.direction[2]),
 				radius_m = float(anchor.radius_m), kind = str(anchor.kind), pump = bool(anchor.get("pump", false))})
+	if family == "extra-300-electric" and not ExtraElectricLinkage.bind(airplane):
+		airplane.root.free()
+		push_error("Extra 300 EP linkage bindings do not match the imported model.")
+		return {}
 	if family == TIMBER_ID:
 		TimberVisualDetails.apply(airplane.root)
 		if not paint_skin.is_empty():
@@ -355,6 +360,8 @@ static func apply_surfaces(airplane: Dictionary, rotations: Dictionary, refresh_
 	if str(manifest.builder.adapter) != "euler_hinges":
 		var builder: Script = airplane._model_builder
 		builder.call(str(manifest.surface_method), airplane, surface_degrees(rotations))
+		if airplane.has(ExtraElectricLinkage.KEY):
+			ExtraElectricLinkage.apply(airplane)
 		return
 	for surface_name: String in rotations:
 		var r: Dictionary = rotations[surface_name]

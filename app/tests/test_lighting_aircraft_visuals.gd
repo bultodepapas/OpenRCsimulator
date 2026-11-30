@@ -6,7 +6,7 @@ extends SceneTree
 # Native 1920x1080 captures (PowerShell, output under ignored tmp/):
 # $capture = Join-Path (Resolve-Path .\tmp).Path ("lighting-aircraft-" + [guid]::NewGuid())
 # python tools/godot/run_checked.py --timeout 240 -- .tools/Godot_v4.8-beta1_win64_console.exe --path app --script res://tests/test_lighting_aircraft_visuals.gd -- "--capture-lighting-aircraft=$capture"
-# Optional seven-family × six-preset visual inspection (42 frames and manifest):
+# Optional catalog-family × preset visual inspection (frames and manifest):
 # $capture = Join-Path (Resolve-Path .\tmp).Path ("lighting-fleet-" + [guid]::NewGuid())
 # python tools/godot/run_checked.py --timeout 900 -- .tools/Godot_v4.8-beta1_win64_console.exe --path app --script res://tests/test_lighting_aircraft_visuals.gd -- "--capture-lighting-fleet=$capture"
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
@@ -34,6 +34,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	ShaderClock.register()
+	_test_fleet_roster_matching()
 	_capture_directory = _capture_directory_from_args()
 	_fleet_capture_directory = _capture_directory_from_args("--capture-lighting-fleet=")
 	for argument: String in OS.get_cmdline_user_args():
@@ -363,7 +364,7 @@ func _material_matches_snapshot(material: StandardMaterial3D, snapshot: Dictiona
 
 func _fleet_representatives() -> Array[Dictionary]:
 	var families: PackedStringArray = Catalog.airplane_visual_families()
-	_check("aircraft catalog exposes seven supported airplane visual families", families.size() == 7,
+	_check("aircraft catalog exposes airplane visual families", not families.is_empty(),
 		str(families))
 	var representatives_by_family: Dictionary = {}
 	for aircraft_id: String in Catalog.ids():
@@ -625,10 +626,10 @@ func _capture_fleet(preview: Control) -> void:
 				"source_identities": source_identities,
 			})
 
-	var expected_capture_count := representatives.size() * LightingProfile.PRESET_IDS.size()
-	_check("fleet preset capture covers all seven airplane families and six presets",
+	var expected_capture_count := family_ids.size() * LightingProfile.PRESET_IDS.size()
+	_check("fleet preset capture covers each airplane family and preset",
 		families_match(family_ids, representatives) and captures.size() == expected_capture_count
-		and expected_capture_count == 42,
+		and expected_capture_count > 0,
 		"families=%s representatives=%d captures=%d expected=%d" % [family_ids, representatives.size(), captures.size(), expected_capture_count])
 	var manifest := {
 		"format": "openrc-lighting-fleet-capture",
@@ -658,8 +659,12 @@ func _capture_fleet(preview: Control) -> void:
 
 
 func families_match(families: Array[String], representatives: Array[Dictionary]) -> bool:
-	if families.size() != 7 or representatives.size() != families.size():
+	var catalog_families := Catalog.airplane_visual_families()
+	if families.is_empty() or families.size() != catalog_families.size() or representatives.size() != families.size():
 		return false
+	for family: String in catalog_families:
+		if not families.has(family):
+			return false
 	var seen: Dictionary = {}
 	for representative: Dictionary in representatives:
 		var family := str(representative.get("visual_family", ""))
@@ -667,6 +672,22 @@ func families_match(families: Array[String], representatives: Array[Dictionary])
 			return false
 		seen[family] = true
 	return seen.size() == families.size()
+
+
+func _test_fleet_roster_matching() -> void:
+	var families: Array[String] = []
+	var representatives: Array[Dictionary] = []
+	for family: String in Catalog.airplane_visual_families():
+		families.append(family)
+		representatives.append({"visual_family": family})
+	_check("fleet capture accepts the complete current roster", families_match(families, representatives))
+	if families.size() > 1:
+		var missing: Array[Dictionary] = representatives.duplicate()
+		missing.pop_back()
+		_check("fleet capture rejects a missing family", not families_match(families, missing))
+		var duplicate: Array[Dictionary] = representatives.duplicate()
+		duplicate[-1] = duplicate[0]
+		_check("fleet capture rejects a duplicated family", not families_match(families, duplicate))
 
 
 func _lighting_rig_budget(preview: Control) -> Dictionary:

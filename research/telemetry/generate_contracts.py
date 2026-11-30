@@ -19,7 +19,7 @@ PHYSICS_BACKENDS = [
 # Match the inspected shipped catalog; do not accept an arbitrary slug from a player.
 FIXED_WING_VEHICLES = [
     "jensen-das-ugly-stik-60",
-    "stik-electric-6s", "gp-extra-300s-60", "p51d-mustang-120",
+    "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "p51d-mustang-120",
     "f4u-corsair-250", "sebart-avanti-s-a200-p100rx",
     "turbo-lumber-evolution", "moonrunner-x99",
 ]

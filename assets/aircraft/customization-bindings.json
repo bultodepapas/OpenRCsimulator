@@ -1748,6 +1748,81 @@
         ],
         "strips": []
       }
+    },
+    {
+      "visual_family": "extra-300-electric",
+      "paint_slots": [
+        {
+          "id": "cowl",
+          "label": "Cowling",
+          "targets": [
+            {
+              "node_path": "Extra300Electric/visual_frame/Capota",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "Extra300Electric/visual_frame/Capota_Aro_Spinner",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "Extra300Electric/visual_frame/Capota_Toma_L",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "Extra300Electric/visual_frame/Capota_Toma_R",
+              "surface": 0,
+              "kind": "standard_albedo"
+            }
+          ]
+        },
+        {
+          "id": "wing",
+          "label": "Wing covering",
+          "targets": [
+            {
+              "node_path": "Extra300Electric/visual_frame/Film_Ala_L",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "Extra300Electric/visual_frame/Film_Ala_R",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "Extra300Electric/visual_frame/aileron_left_hinge/Film_Aleron_L",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "Extra300Electric/visual_frame/aileron_right_hinge/Film_Aleron_R",
+              "surface": 0,
+              "kind": "standard_albedo"
+            }
+          ]
+        },
+        {
+          "id": "body",
+          "label": "Fuselage covering",
+          "targets": [
+            {
+              "node_path": "Extra300Electric/visual_frame/Film_Fuselaje",
+              "surface": 0,
+              "kind": "standard_albedo"
+            }
+          ]
+        }
+      ],
+      "marking_slots": [],
+      "smoke_slots": [],
+      "lighting_layout": {
+        "version": 1,
+        "anchors": [],
+        "strips": []
+      }
     }
   ]
 }

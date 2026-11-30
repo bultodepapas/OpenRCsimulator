@@ -12,10 +12,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from build_models import ModelManifestError, registered_models
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE_PATH = Path("assets/aircraft/customization-bindings.json")
-MODEL_SOURCE_PATH = Path("assets/aircraft/model-bindings.json")
 MODEL_OUTPUT_DIR = Path("app/data/aircraft_models")
 OUTPUT_PATH = Path("app/data/aircraft_customization.json")
 SOURCE_FORMAT = "openrc-aircraft-customization-source"
@@ -622,13 +622,7 @@ def build_companion(family_id: str, manifest_sha256: str, slots: dict[str, Any],
 def generate(root: Path, check: bool) -> int:
     try:
         source = json.loads((root / SOURCE_PATH).read_text(encoding="utf-8"))
-        model_source = json.loads((root / MODEL_SOURCE_PATH).read_text(encoding="utf-8"))
-        model_families = model_source.get("families") if isinstance(model_source, dict) else None
-        if not isinstance(model_families, list):
-            raise CustomizationError("model source registry families must be an array")
-        expected_ids = {str(item.get("family_id", "")) for item in model_families if isinstance(item, dict)}
-        if len(expected_ids) != len(model_families) or not all(FAMILY_RE.fullmatch(item) for item in expected_ids):
-            raise CustomizationError("model source registry contains missing or duplicate family IDs")
+        expected_ids = set(registered_models(root))
         slots_by_family = validate_source(source, expected_ids)
         source_records = presentation_sources(root)
         companions = []
@@ -641,7 +635,7 @@ def generate(root: Path, check: bool) -> int:
             companions.append(build_companion(family_id, hashlib.sha256(manifest_bytes).hexdigest(), slots_by_family[family_id], source_records))
         output = {"format": REGISTRY_FORMAT, "version": 1, "families": companions}
         rendered = json.dumps(output, ensure_ascii=False, indent=2) + "\n"
-    except (OSError, UnicodeError, json.JSONDecodeError, CustomizationError) as exc:
+    except (OSError, UnicodeError, json.JSONDecodeError, CustomizationError, ModelManifestError) as exc:
         print(f"aircraft customization generation failed: {exc}", file=sys.stderr)
         return 1
 

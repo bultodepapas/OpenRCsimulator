@@ -146,7 +146,7 @@ class RuntimeEconomicsTests(unittest.TestCase):
             self.assertFalse(dossier["complete"], aircraft_id)
             self.assertTrue(dossier["missing"], aircraft_id)
             if aircraft_id in {"gp-extra-300s-60", "turbo-lumber-evolution", "p51d-mustang-120", "sebart-avanti-s-a200-p100rx",
-                               "f4u-corsair-250", "moonrunner-x99", "stik-electric-6s"}:
+                               "f4u-corsair-250", "moonrunner-x99", "stik-electric-6s", "extra-300-electric"}:
                 continue
             self.assertEqual(dossier["components"], [], aircraft_id)
             self.assertEqual(dossier["propeller_component_id"], "", aircraft_id)
@@ -173,6 +173,26 @@ class RuntimeEconomicsTests(unittest.TestCase):
         self.assertEqual(dossier["contact_components"]["propeller/propulsion_main"], ["item_propeller_main"])
         self.assertEqual(dossier["propeller_inspection_ids"],
                          ["item_motor_main", "item_motor_mount", "item_prop_adapter", "item_fuselage_front"])
+
+    def test_electric_extra_has_unpriced_independent_inventory(self) -> None:
+        aircraft_id = "extra-300-electric"
+        dossier = self.dossiers[aircraft_id]
+        source = self.context["route_sources"][aircraft_id]["source"]
+        self.assertFalse(dossier["complete"])
+        self.assertTrue(dossier["missing"])
+        bound = [pid for row in dossier["components"] for pid in row["physical_inventory_ids"]]
+        self.assertEqual(set(bound), {row["id"] for row in source["inventory"]})
+        self.assertEqual(len(bound), len(set(bound)))
+        self.assertTrue({"item_motor_main", "item_battery_main", "item_esc_main", "item_propeller_main"} <= set(bound))
+        for row in dossier["components"]:
+            for field in ("unit_minor", "low_unit_minor", "high_unit_minor", "offer_id"):
+                self.assertIsNone(row[field], (row["id"], field))
+        assembly = next(row for row in dossier["components"] if row["id"] == "final_assembly_and_commissioning")
+        self.assertEqual([], assembly["physical_inventory_ids"])
+        self.assertEqual(1, assembly["quantity"])
+        self.assertEqual(set(dossier["contact_components"]), build_runtime._source_contact_ids(source))
+        self.assertEqual(dossier["propeller_component_id"], "item_propeller_main")
+        self.assertEqual(dossier["contact_components"]["propeller/propulsion_main"], ["item_propeller_main"])
 
     def test_fleet_part_subtotals_do_not_claim_full_aircraft_prices(self) -> None:
         cases = {"turbo-lumber-evolution": 46587, "p51d-mustang-120": 245671,

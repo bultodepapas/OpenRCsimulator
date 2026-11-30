@@ -127,7 +127,11 @@ func _run() -> void:
 	_check("Extra: Fly enabled, its status says experimental", not home.fly_button.disabled and home.aircraft_status_label.text.begins_with("Experimental"))
 	_check("choosing never starts a flight", app.flight == null)
 
-	# Next again: the P-51 (experimental, flyable); then the Vantage Jet (experimental since AV-07, flyable).
+	await ui.tap(KEY_ENTER)
+	await _preview(app)
+	_check("Extra 300 EP has its own flyable Home preview and defaults to a finite pack",
+		home.aircraft_id == "extra-300-electric" and app.home_scene.airplane.aircraft_id == home.aircraft_id
+		and not home.fly_button.disabled and Catalog.default_battery_mode(home.aircraft_id) == "pack")
 	await ui.tap(KEY_ENTER)
 	await _preview(app)
 	_check("P-51: shown, experimental, Fly enabled", home.aircraft_id == P51 and not home.fly_button.disabled

@@ -17,6 +17,7 @@ from build_models import (
     _validate_articulation,
     _validate_retraction_rig,
     build_manifest,
+    registered_models,
     validate_dependency_hashes,
     validate_registry,
 )
@@ -28,6 +29,7 @@ OUTPUT_DIR = ROOT / "app" / "data" / "aircraft_models"
 FAMILIES = {
     "jensen-das-ugly-stik-60",
     "gp-extra-300s-60",
+    "extra-300-electric",
     "p51d-mustang-120",
     "sebart-avanti-s-a200-p100rx",
     "turbo-lumber-evolution",
@@ -44,7 +46,7 @@ class AircraftModelManifestTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.registry = load_json(REGISTRY_PATH)
-        cls.by_family = {item["family_id"]: item for item in cls.registry["families"]}
+        cls.by_family = {key: family for key, (_, family) in registered_models(ROOT).items()}
         cls.manifests = {path.stem: load_json(path) for path in OUTPUT_DIR.glob("*.json")}
 
     def test_generated_manifests_are_current_and_cover_every_visual_family(self):
@@ -59,7 +61,7 @@ class AircraftModelManifestTests(unittest.TestCase):
         self.assertEqual(set(self.by_family), FAMILIES)
         self.assertEqual(set(self.manifests), FAMILIES)
         self.assertEqual(self.registry["version"], 2)
-        imported = {"turbo-lumber-evolution", "sebart-avanti-s-a200-p100rx", "f4u-corsair-250", "skywalker-x8"}
+        imported = {"turbo-lumber-evolution", "sebart-avanti-s-a200-p100rx", "f4u-corsair-250", "skywalker-x8", "extra-300-electric"}
         for family_id, manifest in self.manifests.items():
             self.assertEqual(manifest["version"], 2 if family_id in imported else 1)
         self.assertFalse(validate_registry(self.registry))

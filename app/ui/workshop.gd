@@ -1971,6 +1971,16 @@ func _sync_controls() -> void:
 	_sync_save_button()
 
 
+static func _fixed_voltage_trial_with_finite_stock(id: String, base: Dictionary) -> bool:
+	if not Catalog.has_battery_mode(id, "pack"):
+		return false
+	var propulsion: Variant = base.get("propulsion", {})
+	if not propulsion is Dictionary or propulsion.get("kind", "") != "electric_prop":
+		return false
+	var battery: Variant = propulsion.get("battery", {})
+	return battery is Dictionary and battery.get("kind", "") == "fixed_voltage"
+
+
 func _update_capabilities() -> void:
 	if not is_instance_valid(_capabilities_label):
 		return
@@ -1986,7 +1996,7 @@ func _update_capabilities() -> void:
 	if not bool(_capabilities.get("tank_capacity", false)):
 		unavailable.append(tr("tank capacity"))
 	var notes := PackedStringArray()
-	if _base_id == "stik-electric-6s":
+	if _fixed_voltage_trial_with_finite_stock(_base_id, _base):
 		notes.append(tr("Electric Workshop trials use ideal fixed voltage; the battery never runs flat. Normal stock flight offers the finite pack."))
 	if unavailable.is_empty():
 		notes.append(tr("Try different sizes, weights, tank capacities and power levels. Values are estimates for experimentation."))

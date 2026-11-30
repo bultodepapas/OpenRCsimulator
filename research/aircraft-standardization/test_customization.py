@@ -19,8 +19,7 @@ class CustomizationGeneratorTests(unittest.TestCase):
     def setUp(self) -> None:
         self.root = generator.ROOT
         self.source = json.loads((self.root / generator.SOURCE_PATH).read_text(encoding="utf-8"))
-        model_source = json.loads((self.root / generator.MODEL_SOURCE_PATH).read_text(encoding="utf-8"))
-        self.families = {item["family_id"] for item in model_source["families"]}
+        self.families = set(generator.registered_models(self.root))
 
     def _v3_source(self) -> dict[str, object]:
         source = copy.deepcopy(self.source)
