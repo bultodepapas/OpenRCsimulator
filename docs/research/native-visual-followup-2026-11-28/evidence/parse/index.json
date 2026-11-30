@@ -1,0 +1,18 @@
+{
+  "current_fixture_sha256": "bcec9be166c499ac0618c3f99702cc484ebbbf50a9ebd82ed8b3229b5d492f29",
+  "scope": "Pinned-engine GDScript parse only, minimal project, no imports or draw",
+  "attempts": [
+    {
+      "report": "followup-final-parse-d69x_qd6/report.json",
+      "reason": "passed",
+      "natural_exit": 0,
+      "sha256": "29f55a4586b8db914e699166c8e7be895b30924e44fc0053c6a7a981f6f22d58"
+    },
+    {
+      "report": "followup-final-parse-nhbcvgx9/report.json",
+      "reason": "process_exit",
+      "natural_exit": 1,
+      "sha256": "8b736dded8bcc38dc19715ba87350cd5b29c092a2908271834b9579cc66c48eb"
+    }
+  ]
+}

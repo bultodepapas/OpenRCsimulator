@@ -22,7 +22,7 @@ const float TWO_PI = 6.283185307179586;
 
 varying vec2 local_path_xy;
 varying float local_radius;
-varying float projected_radius_px;
+varying float angular_speed_px_per_rad;
 varying float screen_area_gain;
 varying float side_facing;
 
@@ -63,10 +63,15 @@ void vertex() {
 	NORMAL = vec3(0.0, 0.0, 1.0);
 	local_path_xy = path_position.xy;
 	local_radius = radius;
-	vec3 radial_offset_view = (MODELVIEW_MATRIX * vec4(path_position.xy, 0.0, 0.0)).xyz;
-	projected_radius_px = max(length(radial_offset_view.xy) / metres_per_pixel, 1.0);
+	// Differentiate the centerline's projected position with respect to rotor angle.
+	vec3 tangent_view = mat3(MODELVIEW_MATRIX) * vec3(-path_position.y, path_position.x, 0.0);
+	vec4 center_clip = PROJECTION_MATRIX * vec4(center, 1.0);
+	vec4 tangent_clip = PROJECTION_MATRIX * vec4(tangent_view, 0.0);
+	vec2 tangent_ndc = (tangent_clip.xy * center_clip.w - center_clip.xy * tangent_clip.w) /
+		max(center_clip.w * center_clip.w, 1e-6);
+	angular_speed_px_per_rad = max(length(0.5 * VIEWPORT_SIZE * tangent_ndc), 1.0);
 	float physical_half_angle = 0.5 * width_m / radius;
-	float minimum_half_angle = 0.5 * min_px / projected_radius_px;
+	float minimum_half_angle = 0.5 * min_px / angular_speed_px_per_rad;
 	screen_area_gain = (width_m / screen_width) * (physical_half_angle / max(physical_half_angle, minimum_half_angle));
 	vec3 axis_view = normalize(mat3(MODELVIEW_MATRIX) * vec3(0.0, 0.0, 1.0));
 	side_facing = dot(axis_view, normalize(-center));
@@ -76,7 +81,7 @@ void fragment() {
 	float angle = atan(local_path_xy.y, local_path_xy.x);
 	float span = abs(omega_rad_s) * shutter_s;
 	float physical_half_angle = 0.5 * width_m / max(local_radius, 0.0001);
-	float pixel_half_angle = 0.5 * min_px / projected_radius_px;
+	float pixel_half_angle = 0.5 * min_px / angular_speed_px_per_rad;
 	float edge = max(physical_half_angle, pixel_half_angle);
 	// Count both LEDs and every complete revolution in this exposure. Overlapping
 	// trails add energy; a fast tail rotor must not lose energy at the 2*pi seam.

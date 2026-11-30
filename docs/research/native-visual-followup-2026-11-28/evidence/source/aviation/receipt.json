@@ -1,0 +1,171 @@
+{
+  "role": "Aviation physicist",
+  "baseline": "a46dc92c99e9ac8d7780548cb2d06139e6e3ce92",
+  "scope": "Static production call chain and GLB JSON geometry/material metadata. Numerical witnesses evaluate supplied source formulas. No Godot launch, captures, or hardware measurements.",
+  "wind": {
+    "stock_path": "5 m blimp, standard field with flight_cues.windsock, select Steady wind 3 m/s. Session propagates a steady west wind to vehicle physics and HUD.",
+    "evidence": [
+      "app/vehicles/airship/airship_scene.gd:130,160,379,403,684,702,775",
+      "app/vehicles/airship/airship_hud.gd:13,14,267",
+      "app/sim/airship/session.gd:105,171,174,185,562",
+      "app/render/world/world.gd:503,1038,1045",
+      "app/render/field.gd:254,261,574",
+      "app/data/fields/default.json:8534",
+      "app/render/windsock_motion.gd:19,153,158"
+    ],
+    "present_render_wind_mps": [
+      0,
+      0,
+      0
+    ],
+    "expected_render_wind_mps": [
+      3,
+      0,
+      0
+    ],
+    "actual_calm_inflation": 0.0,
+    "expected_model_equilibrium_inflation": 0.3887687305534641,
+    "interpretation": "The stock calm sleeve initially points east, so speed and droop expose this case more reliably than heading. Partial inflation is the simulator model, not an FAA empirical calibration.",
+    "remedy": "Cache the converted detached steady wind when initial preparation or restart succeeds and send it to World.update. Both prepare the same law. Preserve lazy HUD telemetry evaluation.",
+    "acceptance": "Use the stock wind menu and the default field with world enabled. After 10 s of regular accepted ticks at 3 m/s check last_wind +X 3 m/s within 1e-5 and sleeve inflation 0.389 within 0.01. Restart at calm and verify zero inflation and zero vector after settling. Preserve pause and repeated setup. Compare 1080p crop from fixed camera showing sleeve at both settings. No new wind-arrow direction assertion from the reset orientation.",
+    "references": [
+      "https://www.faa.gov/Air_traffic/publications/atpubs/aim_html/chap4_section_3.html",
+      "https://www.faa.gov/documentLibrary/media/Advisory_Circular/150-5345-27F-Wind-Cone.pdf"
+    ]
+  },
+  "propeller": {
+    "stock_path": "The same industrial blimp activity builds all three stock skins through a shared visual adapter. All four rotors have three blades. All their original GLB surfaces are opaque.",
+    "evidence": [
+      "app/vehicles/airship/airship_scene.gd:136,138,761",
+      "app/vehicles/airship/airship_visual.gd:19,85,99,134,139,143",
+      "assets/aircraft/rc-blimp-5m/geometry.json:542,565,588,611",
+      "app/physics/airship/airship_dynamics.gd:39,42,210",
+      "app/data/airships/rc-blimp-5m.json:1987,2014"
+    ],
+    "witnesses": [
+      {
+        "achieved_motor": 0.0,
+        "fps": 30,
+        "revolutions_per_frame": 0.0,
+        "disc_alpha": 0,
+        "turns_modulo_one": 0.0
+      },
+      {
+        "achieved_motor": 0.25,
+        "fps": 30,
+        "revolutions_per_frame": 1.0,
+        "disc_alpha": 0,
+        "turns_modulo_one": 0.0
+      },
+      {
+        "achieved_motor": 0.5,
+        "fps": 60,
+        "revolutions_per_frame": 1.0,
+        "disc_alpha": 0.0875,
+        "turns_modulo_one": 0.0
+      },
+      {
+        "achieved_motor": -0.5,
+        "fps": 60,
+        "revolutions_per_frame": -1.0,
+        "disc_alpha": 0.0875,
+        "turns_modulo_one": 0.0
+      }
+    ],
+    "glb_json_inspection": {
+      "cromo-carbono-azul": {
+        "sha256": "85a0fc772a7d7febe78c68e37820426c0ea4b49f2aae0d27e0a3abd6757eb216",
+        "rotors": {
+          "rotor_stern_lateral_mesh": {
+            "surface_count": 5,
+            "alpha_modes": [
+              "OPAQUE"
+            ]
+          },
+          "rotor_port_mesh": {
+            "surface_count": 5,
+            "alpha_modes": [
+              "OPAQUE"
+            ]
+          },
+          "rotor_starboard_mesh": {
+            "surface_count": 5,
+            "alpha_modes": [
+              "OPAQUE"
+            ]
+          },
+          "rotor_stern_axial_mesh": {
+            "surface_count": 5,
+            "alpha_modes": [
+              "OPAQUE"
+            ]
+          }
+        }
+      },
+      "historico": {
+        "sha256": "525d17e8af1f311b49a065446b439fcc1bc1f475ae21f84cd453afa10f6de4e0",
+        "rotors": {
+          "rotor_stern_lateral_mesh": {
+            "surface_count": 5,
+            "alpha_modes": [
+              "OPAQUE"
+            ]
+          },
+          "rotor_port_mesh": {
+            "surface_count": 5,
+            "alpha_modes": [
+              "OPAQUE"
+            ]
+          },
+          "rotor_starboard_mesh": {
+            "surface_count": 5,
+            "alpha_modes": [
+              "OPAQUE"
+            ]
+          },
+          "rotor_stern_axial_mesh": {
+            "surface_count": 5,
+            "alpha_modes": [
+              "OPAQUE"
+            ]
+          }
+        }
+      },
+      "tiburon-blanco": {
+        "sha256": "aea18667642f9da6336f822b4280eec7c05e2c47c374b1cc07494db814322afd",
+        "rotors": {
+          "rotor_stern_lateral_mesh": {
+            "surface_count": 7,
+            "alpha_modes": [
+              "OPAQUE"
+            ]
+          },
+          "rotor_port_mesh": {
+            "surface_count": 7,
+            "alpha_modes": [
+              "OPAQUE"
+            ]
+          },
+          "rotor_starboard_mesh": {
+            "surface_count": 7,
+            "alpha_modes": [
+              "OPAQUE"
+            ]
+          },
+          "rotor_stern_axial_mesh": {
+            "surface_count": 7,
+            "alpha_modes": [
+              "OPAQUE"
+            ]
+          }
+        }
+      }
+    },
+    "interpretation": "At a commensurate achieved motor speed every displayed geometric pose repeats. Rotor speed is achieved state and not pilot throttle. Nearby speeds drift slowly. Pixel contrast, practical viewing distance and frequency of exact locking in unconstrained play have not been measured.",
+    "remedy": "Replace the extra cylinder-only overlay with existing blade-coverage crossfade logic and preserve the hub, axes, signed direction, material customization, vector hinges and all skins. Three axes are +Z, while the lateral stern rotor binds +X.",
+    "acceptance": "At a fixed camera and lighting large enough to resolve the stock rotor, submit two 30 fps 1080p sequences at n=0.25 and two 60 fps sequences at n=0.5, offsetting the initial phase by 60 degrees. Require hub to remain, rest geometry and slow signed motion to match, and fully blurred blade annulus to be phase-independent to 1 channel level in 8-bit matched renders; use the angular mean of 120 static shaft phases to check radial coverage outside hub. Include negative lateral thrust and vector hinges. No effect on flight state or speed law.",
+    "references": [
+      "https://www.fluke.com/en-us/learn/blog/vibration/inspect-moving-machinery-by-putting-the-freeze-on"
+    ]
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "replayed_capture_inputs": [
+    {
+      "archive": "forward_plus-rain.zip",
+      "member": "1-baseline/images/capture.json",
+      "sha256": "2bc212563c9ebd3612b178bbec8c246ce0abc8258b63f792e234b8845a2ffd51"
+    },
+    {
+      "archive": "forward_plus-rain.zip",
+      "member": "2-candidate/images/capture.json",
+      "sha256": "719b18da672df1203e116e9f3767131a65b4d7ec61a095933f56f1e2cc15ca56"
+    },
+    {
+      "archive": "forward_plus-rain.zip",
+      "member": "3-candidate/images/capture.json",
+      "sha256": "b5c276e096c3b060c1c026bcbec117fc9c256758404a677c8d76294b8a4cc377"
+    },
+    {
+      "archive": "forward_plus-rain.zip",
+      "member": "4-baseline/images/capture.json",
+      "sha256": "45d2bb0e46349b311c896e324f578dce41a6a690314d297f9f9f33c0c6e01b54"
+    },
+    {
+      "archive": "gl_compatibility-rain.zip",
+      "member": "1-baseline/images/capture.json",
+      "sha256": "565af4c4f9bc155b84258912dca65b1c9afcf933c00edbc0d53d5fc269ba91c3"
+    },
+    {
+      "archive": "gl_compatibility-rain.zip",
+      "member": "2-candidate/images/capture.json",
+      "sha256": "9a66d8b49163d1c82eceb16cd6659f7472c609aafd8fa940895cecbdcb5b2b36"
+    },
+    {
+      "archive": "gl_compatibility-rain.zip",
+      "member": "3-candidate/images/capture.json",
+      "sha256": "e6ecf6abb315b7edc1ed8c334812650bedba5ad492d8e559b195802a150a2178"
+    },
+    {
+      "archive": "gl_compatibility-rain.zip",
+      "member": "4-baseline/images/capture.json",
+      "sha256": "94fbe9c40864b5d13c6bba83e7696ebd8143d34631e95a1458f53e5f2ac01f15"
+    }
+  ],
+  "held_benchmark_controls": {
+    "at": [
+      0.0,
+      0.0,
+      -1.0
+    ],
+    "clock_s": 3.0,
+    "controls": {
+      "box_centre": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "box_size": [
+        36.0,
+        24.0,
+        36.0
+      ],
+      "camera_velocity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "capacity": 20000,
+      "fall_velocity": [
+        0.0,
+        -5.199999809265137,
+        0.0
+      ],
+      "far_fade_m": 16.560000000000002,
+      "glasses": false,
+      "near_fade_m": 1.2,
+      "opacity": 0.6000000238418579,
+      "quality": "medium",
+      "rate_mmph": 14.515501951693649,
+      "shader": "res://render/lens/rain_streaks.gdshader",
+      "travel": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "view": "pilot",
+      "visible": true,
+      "visible_instances": 4032,
+      "width_m": 0.008999999612569809
+    },
+    "eye": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "fov": 50.0,
+    "view": "rain_volume"
+  },
+  "inventory": {
+    "fade_zero_near": {
+      "count": 1,
+      "old_intersect": 0,
+      "corrected_intersect": 0,
+      "old_area_px2": 0.0,
+      "corrected_area_px2": 0.0
+    },
+    "fade_zero_far": {
+      "count": 1810,
+      "old_intersect": 192,
+      "corrected_intersect": 192,
+      "old_area_px2": 2415.9954162711965,
+      "corrected_area_px2": 7049.51258433009
+    },
+    "fade_positive": {
+      "count": 2221,
+      "old_intersect": 227,
+      "corrected_intersect": 227,
+      "old_area_px2": 8654.285505592217,
+      "corrected_area_px2": 13651.115695243458
+    }
+  },
+  "limits": "Projected polygon area after frustum clipping, no opaque depth rejection, MSAA, texture filtering, alpha weighting, overlapping-quad union or GPU measurements. Every in-view quad is well in front of opaque chart at Z=-25. Shader hash and arithmetic f32 for positions, near/far fade. Shader includes a fallback vector for nearly parallel axis. Default .05 s shutter verified in shader."
+}

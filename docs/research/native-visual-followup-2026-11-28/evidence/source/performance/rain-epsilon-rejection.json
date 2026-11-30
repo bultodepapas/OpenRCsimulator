@@ -1,0 +1,3753 @@
+{
+  "format": "openrc-rain-fade-vertex-probe v1",
+  "width_only_commit": "9ae0369d9029e4b82cf73ee765ecacee9a0a07a5",
+  "shader": "app/render/lens/rain_streaks.gdshader",
+  "width_only_sha256": "0bb41aad913de9902f27f92e02b17530ffda07191b2a094d7f3a1ab0c6e4ef31",
+  "candidate_sha256": "224bfee76545280c9d9dec761c9530de8e0e9832d685dcabb307659829c27a49",
+  "probe_sha256": "9c442a89da9b07d5df3b606e6699f5b7888687123339e4e79214a024e537aee8",
+  "opengl": {
+    "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "version": "4.5 (Core Profile) Mesa 25.0.7-2+deb13u1",
+    "vendor": "Mesa",
+    "egl": "1.5"
+  },
+  "checks": [
+    {
+      "case": {
+        "name": "held medium volume",
+        "count": 4032,
+        "box": [
+          36.0,
+          24.0,
+          36.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": null,
+        "expected_positive": null
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 16128,
+      "zero_fade_vertices": 7244,
+      "positive_fade_vertices": 8884,
+      "distinct_visible_clip_positions": 8861,
+      "width_only_feedback_sha256": "74ea950892fc5d0b7bf85b0790ba8274fe100aed26ce888bf699d909d86e93c7",
+      "candidate_feedback_sha256": "0d62c7f512b6ae7895a87cea26906517bdec7d7577e7953072c2b8c59af9af2b",
+      "failures": 24,
+      "examples": [
+        {
+          "index": 1060,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -14.114449501037598,
+            -4.184118747711182,
+            11.628304481506348,
+            -11.568270683288574,
+            3.5762786865234375e-06,
+            0.0,
+            0.0,
+            1061.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5762786865234375e-06,
+            0.0,
+            0.0,
+            1061.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ]
+        },
+        {
+          "index": 1061,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -14.095037460327148,
+            -4.184118747711182,
+            11.644556999206543,
+            -11.58452320098877,
+            3.5762786865234375e-06,
+            1.0,
+            0.0,
+            1062.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5762786865234375e-06,
+            1.0,
+            0.0,
+            1062.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ]
+        },
+        {
+          "index": 1062,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -14.114449501037598,
+            -3.594668388366699,
+            11.628304481506348,
+            -11.568270683288574,
+            3.5762786865234375e-06,
+            0.0,
+            1.0,
+            1063.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5762786865234375e-06,
+            0.0,
+            1.0,
+            1063.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ]
+        }
+      ],
+      "one_instance_fade": null
+    },
+    {
+      "case": {
+        "name": "held medium volume",
+        "count": 4032,
+        "box": [
+          36.0,
+          24.0,
+          36.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": null,
+        "expected_positive": null
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 16128,
+      "zero_fade_vertices": 7244,
+      "positive_fade_vertices": 8884,
+      "distinct_visible_clip_positions": 8861,
+      "width_only_feedback_sha256": "ddb97a3569be932b7fd6060e1d3e61601decf2268a44d61a166e0b8c480f9782",
+      "candidate_feedback_sha256": "1b861e7c48fbc91d4f2992384252dbd872857d42f42b21c455a08fc9666493ac",
+      "failures": 24,
+      "examples": [
+        {
+          "index": 1060,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -14.114449501037598,
+            -4.184118747711182,
+            0.030016567558050156,
+            -11.568270683288574,
+            3.5762786865234375e-06,
+            0.0,
+            0.0,
+            1061.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5762786865234375e-06,
+            0.0,
+            0.0,
+            1061.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ]
+        },
+        {
+          "index": 1061,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -14.095037460327148,
+            -4.184118747711182,
+            0.030016591772437096,
+            -11.58452320098877,
+            3.5762786865234375e-06,
+            1.0,
+            0.0,
+            1062.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5762786865234375e-06,
+            1.0,
+            0.0,
+            1062.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ]
+        },
+        {
+          "index": 1062,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -14.114449501037598,
+            -3.594668388366699,
+            0.030016567558050156,
+            -11.568270683288574,
+            3.5762786865234375e-06,
+            0.0,
+            1.0,
+            1063.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5762786865234375e-06,
+            0.0,
+            1.0,
+            1063.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ]
+        }
+      ],
+      "one_instance_fade": null
+    },
+    {
+      "case": {
+        "name": "held medium volume",
+        "count": 4032,
+        "box": [
+          36.0,
+          24.0,
+          36.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": null,
+        "expected_positive": null
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 16128,
+      "zero_fade_vertices": 7244,
+      "positive_fade_vertices": 8884,
+      "distinct_visible_clip_positions": 8861,
+      "width_only_feedback_sha256": "916112bea5a8be70b872d54ecd65005d9b14e7c4559875c380b4b2244321a580",
+      "candidate_feedback_sha256": "6a906d800ac6a84f8bb6e0720719884bdb5b07cdfe0929e645a74a2debfbc101",
+      "failures": 24,
+      "examples": [
+        {
+          "index": 1060,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -14.114449501037598,
+            4.184118747711182,
+            11.628304481506348,
+            -11.568270683288574,
+            3.5762786865234375e-06,
+            0.0,
+            0.0,
+            1061.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5762786865234375e-06,
+            0.0,
+            0.0,
+            1061.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ]
+        },
+        {
+          "index": 1061,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -14.095037460327148,
+            4.184118747711182,
+            11.644556999206543,
+            -11.58452320098877,
+            3.5762786865234375e-06,
+            1.0,
+            0.0,
+            1062.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5762786865234375e-06,
+            1.0,
+            0.0,
+            1062.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ]
+        },
+        {
+          "index": 1062,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -14.114449501037598,
+            3.594668388366699,
+            11.628304481506348,
+            -11.568270683288574,
+            3.5762786865234375e-06,
+            0.0,
+            1.0,
+            1063.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5762786865234375e-06,
+            0.0,
+            1.0,
+            1063.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ]
+        }
+      ],
+      "one_instance_fade": null
+    },
+    {
+      "case": {
+        "name": "held medium volume",
+        "count": 4032,
+        "box": [
+          36.0,
+          24.0,
+          36.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": null,
+        "expected_positive": null
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 16128,
+      "zero_fade_vertices": 7244,
+      "positive_fade_vertices": 8884,
+      "distinct_visible_clip_positions": 8861,
+      "width_only_feedback_sha256": "5abc6480d39adda669a7141c7da3ad7e374c77ae7c49fd986f784bf50f9dabd3",
+      "candidate_feedback_sha256": "9995f6e97a17e76d08a419f883e5748d41ae2f5d324345a015033f28fa76214d",
+      "failures": 24,
+      "examples": [
+        {
+          "index": 1060,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -14.114449501037598,
+            4.184118747711182,
+            0.030016567558050156,
+            -11.568270683288574,
+            3.5762786865234375e-06,
+            0.0,
+            0.0,
+            1061.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5762786865234375e-06,
+            0.0,
+            0.0,
+            1061.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ]
+        },
+        {
+          "index": 1061,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -14.095037460327148,
+            4.184118747711182,
+            0.030016591772437096,
+            -11.58452320098877,
+            3.5762786865234375e-06,
+            1.0,
+            0.0,
+            1062.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5762786865234375e-06,
+            1.0,
+            0.0,
+            1062.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ]
+        },
+        {
+          "index": 1062,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -14.114449501037598,
+            3.594668388366699,
+            0.030016567558050156,
+            -11.568270683288574,
+            3.5762786865234375e-06,
+            0.0,
+            1.0,
+            1063.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5762786865234375e-06,
+            0.0,
+            1.0,
+            1063.0,
+            -11.692710876464844,
+            1.8136539459228516,
+            11.576396942138672,
+            16.553604125976562
+          ]
+        }
+      ],
+      "one_instance_fade": null
+    },
+    {
+      "case": {
+        "name": "translated, wrapped volume",
+        "count": 768,
+        "box": [
+          72.0,
+          48.0,
+          72.0
+        ],
+        "center": [
+          39.0,
+          -4.0,
+          -61.0
+        ],
+        "travel": [
+          -298.0,
+          174.0,
+          299.0
+        ],
+        "eye": [
+          37.0,
+          2.0,
+          -55.0
+        ],
+        "fall": [
+          4.5,
+          -10.0,
+          -2.75
+        ],
+        "camera_velocity": [
+          -3.25,
+          1.75,
+          7.5
+        ],
+        "yaw": 0.48,
+        "near_fade": 2.4,
+        "far_fade": 61.2,
+        "expected_distance": null,
+        "expected_positive": null
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 3072,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 3068,
+      "distinct_visible_clip_positions": 3068,
+      "width_only_feedback_sha256": "0505e76cbc0d7f224aaba3b4bdef235a6b5176746a479dd9bfb9fbf78573e8c1",
+      "candidate_feedback_sha256": "9d9caeab31ea29fa783bee5bf2fb2342eddcab614572782038a43e03ee02a8f4",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": null
+    },
+    {
+      "case": {
+        "name": "translated, wrapped volume",
+        "count": 768,
+        "box": [
+          72.0,
+          48.0,
+          72.0
+        ],
+        "center": [
+          39.0,
+          -4.0,
+          -61.0
+        ],
+        "travel": [
+          -298.0,
+          174.0,
+          299.0
+        ],
+        "eye": [
+          37.0,
+          2.0,
+          -55.0
+        ],
+        "fall": [
+          4.5,
+          -10.0,
+          -2.75
+        ],
+        "camera_velocity": [
+          -3.25,
+          1.75,
+          7.5
+        ],
+        "yaw": 0.48,
+        "near_fade": 2.4,
+        "far_fade": 61.2,
+        "expected_distance": null,
+        "expected_positive": null
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 3072,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 3068,
+      "distinct_visible_clip_positions": 3068,
+      "width_only_feedback_sha256": "1933c96666cff1df16c44284280747c8de29cbaa3c1575dadce715a44faf065c",
+      "candidate_feedback_sha256": "e9aadc6435b73c77ee35a81e2e9f9ae95d6cb95345927795a13e6b0df67685fe",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": null
+    },
+    {
+      "case": {
+        "name": "translated, wrapped volume",
+        "count": 768,
+        "box": [
+          72.0,
+          48.0,
+          72.0
+        ],
+        "center": [
+          39.0,
+          -4.0,
+          -61.0
+        ],
+        "travel": [
+          -298.0,
+          174.0,
+          299.0
+        ],
+        "eye": [
+          37.0,
+          2.0,
+          -55.0
+        ],
+        "fall": [
+          4.5,
+          -10.0,
+          -2.75
+        ],
+        "camera_velocity": [
+          -3.25,
+          1.75,
+          7.5
+        ],
+        "yaw": 0.48,
+        "near_fade": 2.4,
+        "far_fade": 61.2,
+        "expected_distance": null,
+        "expected_positive": null
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 3072,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 3068,
+      "distinct_visible_clip_positions": 3068,
+      "width_only_feedback_sha256": "775a3f36db14badf2c2d1e7c1e3e50b9a92db29bb32f7e3abfbc8f513acf18f0",
+      "candidate_feedback_sha256": "1684a87af119dfa7b6c45cb3ea6a8909e368ba35974def45b3447bb2b79f5cf1",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": null
+    },
+    {
+      "case": {
+        "name": "translated, wrapped volume",
+        "count": 768,
+        "box": [
+          72.0,
+          48.0,
+          72.0
+        ],
+        "center": [
+          39.0,
+          -4.0,
+          -61.0
+        ],
+        "travel": [
+          -298.0,
+          174.0,
+          299.0
+        ],
+        "eye": [
+          37.0,
+          2.0,
+          -55.0
+        ],
+        "fall": [
+          4.5,
+          -10.0,
+          -2.75
+        ],
+        "camera_velocity": [
+          -3.25,
+          1.75,
+          7.5
+        ],
+        "yaw": 0.48,
+        "near_fade": 2.4,
+        "far_fade": 61.2,
+        "expected_distance": null,
+        "expected_positive": null
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 3072,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 3068,
+      "distinct_visible_clip_positions": 3068,
+      "width_only_feedback_sha256": "6e8a08a5f6c4a301a1b551403abb0a1b8aa45f6163aef41781660c375892ae69",
+      "candidate_feedback_sha256": "2a0defc359a1e4564ca2a4da118ef0254e203bb8fd5327950902d32ab757174f",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": null
+    },
+    {
+      "case": {
+        "name": "zero distance",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          0.0,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 0.0,
+        "expected_positive": false
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "7629a3f0aa3d9221d9e52df7ce90d20efad69ddb8f242a8447163be1d183a455",
+      "candidate_feedback_sha256": "1871af98cf5f46e254cf6556d4feee2a46bfde967cde3e663f3077c5364869f7",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "zero distance",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          0.0,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 0.0,
+        "expected_positive": false
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "302ebdaa83cde64baf19e2e36f46ef4f41416f5a3222ba37a54c112ade4d4e91",
+      "candidate_feedback_sha256": "1871af98cf5f46e254cf6556d4feee2a46bfde967cde3e663f3077c5364869f7",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "zero distance",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          0.0,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 0.0,
+        "expected_positive": false
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "0809f620f32fb337f8e7922e50283b7ff3730ae34ba94aed2bfc208a548fb14e",
+      "candidate_feedback_sha256": "1871af98cf5f46e254cf6556d4feee2a46bfde967cde3e663f3077c5364869f7",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "zero distance",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          0.0,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 0.0,
+        "expected_positive": false
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "8a2a124c47e9ca3705fc76316434dc184ca91819da79a48f215625186c6b47ec",
+      "candidate_feedback_sha256": "1871af98cf5f46e254cf6556d4feee2a46bfde967cde3e663f3077c5364869f7",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "near -1 ULP",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          1.1999999284744263,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 1.1999999284744263,
+        "expected_positive": false
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "5566bed191cad1325b437e0d68cf816eef255b7880a5cea422160b458f279878",
+      "candidate_feedback_sha256": "5965605808f0f3adf19de2dced641c9b8da52054452e3374d667854904c437ee",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "near -1 ULP",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          1.1999999284744263,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 1.1999999284744263,
+        "expected_positive": false
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "d59d4152f3a1f005cad7a5956ae368ec5e641610fa67c27cd2808388c037bbb3",
+      "candidate_feedback_sha256": "5965605808f0f3adf19de2dced641c9b8da52054452e3374d667854904c437ee",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "near -1 ULP",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          1.1999999284744263,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 1.1999999284744263,
+        "expected_positive": false
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "d49fa9173dee9fe27c47018b35fde7bee80e5f0d7052ec05a76f3705fb0d9157",
+      "candidate_feedback_sha256": "5965605808f0f3adf19de2dced641c9b8da52054452e3374d667854904c437ee",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "near -1 ULP",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          1.1999999284744263,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 1.1999999284744263,
+        "expected_positive": false
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "6e8b7f3f4125a7b81bb504c65c6ad77238d98381a05615a8a0a1454a259dc334",
+      "candidate_feedback_sha256": "5965605808f0f3adf19de2dced641c9b8da52054452e3374d667854904c437ee",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "near exact",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          1.2000000476837158,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 1.2000000476837158,
+        "expected_positive": false
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "2d7e72a2eefd4b5ed86b68c3e4d9f7d626623fa9d4a2da40c1fd793270d29be2",
+      "candidate_feedback_sha256": "8d30217a0bac051d8b52250f4e4e6506036ac8490239b951dd67d5e722a93b89",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "near exact",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          1.2000000476837158,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 1.2000000476837158,
+        "expected_positive": false
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "da25fbc561e4b6e8c3d3f2eadc50f766f58bca0901d606fbfa29d217427a76e2",
+      "candidate_feedback_sha256": "8d30217a0bac051d8b52250f4e4e6506036ac8490239b951dd67d5e722a93b89",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "near exact",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          1.2000000476837158,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 1.2000000476837158,
+        "expected_positive": false
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "8b940fa892d52b38ce010302143e0f86e38002ccf32e1bab7b091ac8c827dec4",
+      "candidate_feedback_sha256": "8d30217a0bac051d8b52250f4e4e6506036ac8490239b951dd67d5e722a93b89",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "near exact",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          1.2000000476837158,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 1.2000000476837158,
+        "expected_positive": false
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "8782b6914e2dfb161b1b41bf330c7272af3171feacfc853a1ae9f6d43a51b7a5",
+      "candidate_feedback_sha256": "8d30217a0bac051d8b52250f4e4e6506036ac8490239b951dd67d5e722a93b89",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "near +1 ULP",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          1.2000001668930054,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 1.2000001668930054,
+        "expected_positive": true
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 0,
+      "positive_fade_vertices": 4,
+      "distinct_visible_clip_positions": 1,
+      "width_only_feedback_sha256": "fb200f89f8992c80f436dc69bcbdeced0ea32ec7ab37c0330948c866cb713961",
+      "candidate_feedback_sha256": "7c03bf49ea583bf3d42a30a06413fdf4ed9a9052c2e18f23b56a16759fc36b9d",
+      "failures": 4,
+      "examples": [
+        {
+          "index": 0,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -1.4475423097610474,
+            -0.2547978162765503,
+            0.05550006777048111,
+            0.004500001668930054,
+            3.289549224176299e-15,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.289549224176299e-15,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ]
+        },
+        {
+          "index": 1,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -1.4475423097610474,
+            -0.2547978162765503,
+            0.0645001009106636,
+            -0.004500001668930054,
+            3.289549224176299e-15,
+            1.0,
+            0.0,
+            2.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.289549224176299e-15,
+            1.0,
+            0.0,
+            2.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ]
+        },
+        {
+          "index": 2,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -1.4475423097610474,
+            0.2547977566719055,
+            0.05550006777048111,
+            0.004500001668930054,
+            3.289549224176299e-15,
+            0.0,
+            1.0,
+            3.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.289549224176299e-15,
+            0.0,
+            1.0,
+            3.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ]
+        }
+      ],
+      "one_instance_fade": 3.289549224176299e-15
+    },
+    {
+      "case": {
+        "name": "near +1 ULP",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          1.2000001668930054,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 1.2000001668930054,
+        "expected_positive": true
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 0,
+      "positive_fade_vertices": 4,
+      "distinct_visible_clip_positions": 1,
+      "width_only_feedback_sha256": "11afe41efeeeaf1d059f1e3035baed080de6b483fe7e118b77c7663ba822bc4c",
+      "candidate_feedback_sha256": "7c03bf49ea583bf3d42a30a06413fdf4ed9a9052c2e18f23b56a16759fc36b9d",
+      "failures": 4,
+      "examples": [
+        {
+          "index": 0,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -1.4475423097610474,
+            -0.2547978162765503,
+            0.03000003658235073,
+            0.004500001668930054,
+            3.289549224176299e-15,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.289549224176299e-15,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ]
+        },
+        {
+          "index": 1,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -1.4475423097610474,
+            -0.2547978162765503,
+            0.030000047758221626,
+            -0.004500001668930054,
+            3.289549224176299e-15,
+            1.0,
+            0.0,
+            2.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.289549224176299e-15,
+            1.0,
+            0.0,
+            2.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ]
+        },
+        {
+          "index": 2,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -1.4475423097610474,
+            0.2547977566719055,
+            0.03000003658235073,
+            0.004500001668930054,
+            3.289549224176299e-15,
+            0.0,
+            1.0,
+            3.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.289549224176299e-15,
+            0.0,
+            1.0,
+            3.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ]
+        }
+      ],
+      "one_instance_fade": 3.289549224176299e-15
+    },
+    {
+      "case": {
+        "name": "near +1 ULP",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          1.2000001668930054,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 1.2000001668930054,
+        "expected_positive": true
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 0,
+      "positive_fade_vertices": 4,
+      "distinct_visible_clip_positions": 1,
+      "width_only_feedback_sha256": "9a3a5ec73c2efcd2f4d71b78b1ab3b01ae1912fed763523ee600e30fea6e58e8",
+      "candidate_feedback_sha256": "7c03bf49ea583bf3d42a30a06413fdf4ed9a9052c2e18f23b56a16759fc36b9d",
+      "failures": 4,
+      "examples": [
+        {
+          "index": 0,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -1.4475423097610474,
+            0.2547978162765503,
+            0.05550006777048111,
+            0.004500001668930054,
+            3.289549224176299e-15,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.289549224176299e-15,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ]
+        },
+        {
+          "index": 1,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -1.4475423097610474,
+            0.2547978162765503,
+            0.0645001009106636,
+            -0.004500001668930054,
+            3.289549224176299e-15,
+            1.0,
+            0.0,
+            2.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.289549224176299e-15,
+            1.0,
+            0.0,
+            2.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ]
+        },
+        {
+          "index": 2,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -1.4475423097610474,
+            -0.2547977566719055,
+            0.05550006777048111,
+            0.004500001668930054,
+            3.289549224176299e-15,
+            0.0,
+            1.0,
+            3.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.289549224176299e-15,
+            0.0,
+            1.0,
+            3.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ]
+        }
+      ],
+      "one_instance_fade": 3.289549224176299e-15
+    },
+    {
+      "case": {
+        "name": "near +1 ULP",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          1.2000001668930054,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 1.2000001668930054,
+        "expected_positive": true
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 0,
+      "positive_fade_vertices": 4,
+      "distinct_visible_clip_positions": 1,
+      "width_only_feedback_sha256": "33db7175f37cd5741bb886392de378b996666da1cc9f8a151b87b53b91312c8a",
+      "candidate_feedback_sha256": "7c03bf49ea583bf3d42a30a06413fdf4ed9a9052c2e18f23b56a16759fc36b9d",
+      "failures": 4,
+      "examples": [
+        {
+          "index": 0,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -1.4475423097610474,
+            0.2547978162765503,
+            0.03000003658235073,
+            0.004500001668930054,
+            3.289549224176299e-15,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.289549224176299e-15,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ]
+        },
+        {
+          "index": 1,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -1.4475423097610474,
+            0.2547978162765503,
+            0.030000047758221626,
+            -0.004500001668930054,
+            3.289549224176299e-15,
+            1.0,
+            0.0,
+            2.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.289549224176299e-15,
+            1.0,
+            0.0,
+            2.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ]
+        },
+        {
+          "index": 2,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -1.4475423097610474,
+            -0.2547977566719055,
+            0.03000003658235073,
+            0.004500001668930054,
+            3.289549224176299e-15,
+            0.0,
+            1.0,
+            3.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.289549224176299e-15,
+            0.0,
+            1.0,
+            3.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            1.2000001668930054
+          ]
+        }
+      ],
+      "one_instance_fade": 3.289549224176299e-15
+    },
+    {
+      "case": {
+        "name": "near interior",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          2.5,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 2.5,
+        "expected_positive": true
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 0,
+      "positive_fade_vertices": 4,
+      "distinct_visible_clip_positions": 4,
+      "width_only_feedback_sha256": "b60479a9f1691cd89c7953ec21aac6d6c1ee9a64dc6c290fc8ded64d84845125",
+      "candidate_feedback_sha256": "b60479a9f1691cd89c7953ec21aac6d6c1ee9a64dc6c290fc8ded64d84845125",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.29702499508857727
+    },
+    {
+      "case": {
+        "name": "near interior",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          2.5,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 2.5,
+        "expected_positive": true
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 0,
+      "positive_fade_vertices": 4,
+      "distinct_visible_clip_positions": 4,
+      "width_only_feedback_sha256": "a60975c0789450ae97d5229f5fc2cd232a3e8bd92575a1b8f178bbcfe9ce6b92",
+      "candidate_feedback_sha256": "a60975c0789450ae97d5229f5fc2cd232a3e8bd92575a1b8f178bbcfe9ce6b92",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.29702499508857727
+    },
+    {
+      "case": {
+        "name": "near interior",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          2.5,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 2.5,
+        "expected_positive": true
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 0,
+      "positive_fade_vertices": 4,
+      "distinct_visible_clip_positions": 4,
+      "width_only_feedback_sha256": "e4d7b5a167feaacbb204512202a814422b939da1136904bd4d9fd45322f9a30d",
+      "candidate_feedback_sha256": "e4d7b5a167feaacbb204512202a814422b939da1136904bd4d9fd45322f9a30d",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.29702499508857727
+    },
+    {
+      "case": {
+        "name": "near interior",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          2.5,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 2.5,
+        "expected_positive": true
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 0,
+      "positive_fade_vertices": 4,
+      "distinct_visible_clip_positions": 4,
+      "width_only_feedback_sha256": "d17476665b1f2c3d3210b91779710a01c2a35ac27afab0cad5e936b7277aaf1f",
+      "candidate_feedback_sha256": "d17476665b1f2c3d3210b91779710a01c2a35ac27afab0cad5e936b7277aaf1f",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.29702499508857727
+    },
+    {
+      "case": {
+        "name": "far interior",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          16.539999465942383,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 16.53999900817871,
+        "expected_positive": true
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 0,
+      "positive_fade_vertices": 4,
+      "distinct_visible_clip_positions": 1,
+      "width_only_feedback_sha256": "0f5effa8cbd2fc7f07d4a2f1a762423b31e7bbdc75c9bf40981bfef5aad23a61",
+      "candidate_feedback_sha256": "e3788586fb8fd8ecb0e0a48189af62124a5dbd833c4f429199d5f4aead2c71ce",
+      "failures": 4,
+      "examples": [
+        {
+          "index": 0,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -19.951953887939453,
+            -0.2547978162765503,
+            0.04857378080487251,
+            0.011426270008087158,
+            3.5643577575683594e-05,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5643577575683594e-05,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ]
+        },
+        {
+          "index": 1,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -19.951953887939453,
+            -0.2547978162765503,
+            0.0714263841509819,
+            -0.011426270008087158,
+            3.5643577575683594e-05,
+            1.0,
+            0.0,
+            2.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5643577575683594e-05,
+            1.0,
+            0.0,
+            2.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ]
+        },
+        {
+          "index": 2,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -19.951953887939453,
+            0.2547977566719055,
+            0.04857378080487251,
+            0.011426270008087158,
+            3.5643577575683594e-05,
+            0.0,
+            1.0,
+            3.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5643577575683594e-05,
+            0.0,
+            1.0,
+            3.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ]
+        }
+      ],
+      "one_instance_fade": 3.5643577575683594e-05
+    },
+    {
+      "case": {
+        "name": "far interior",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          16.539999465942383,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 16.53999900817871,
+        "expected_positive": true
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 0,
+      "positive_fade_vertices": 4,
+      "distinct_visible_clip_positions": 1,
+      "width_only_feedback_sha256": "6bff26568f8e03dadad4dbadd685ec5acc9148feaf4109a9f34e459234d4a3d0",
+      "candidate_feedback_sha256": "e3788586fb8fd8ecb0e0a48189af62124a5dbd833c4f429199d5f4aead2c71ce",
+      "failures": 4,
+      "examples": [
+        {
+          "index": 0,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -19.951953887939453,
+            -0.2547978162765503,
+            0.030000025406479836,
+            0.011426270008087158,
+            3.5643577575683594e-05,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5643577575683594e-05,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ]
+        },
+        {
+          "index": 1,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -19.951953887939453,
+            -0.2547978162765503,
+            0.03000005893409252,
+            -0.011426270008087158,
+            3.5643577575683594e-05,
+            1.0,
+            0.0,
+            2.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5643577575683594e-05,
+            1.0,
+            0.0,
+            2.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ]
+        },
+        {
+          "index": 2,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -19.951953887939453,
+            0.2547977566719055,
+            0.030000025406479836,
+            0.011426270008087158,
+            3.5643577575683594e-05,
+            0.0,
+            1.0,
+            3.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5643577575683594e-05,
+            0.0,
+            1.0,
+            3.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ]
+        }
+      ],
+      "one_instance_fade": 3.5643577575683594e-05
+    },
+    {
+      "case": {
+        "name": "far interior",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          16.539999465942383,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 16.53999900817871,
+        "expected_positive": true
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 0,
+      "positive_fade_vertices": 4,
+      "distinct_visible_clip_positions": 1,
+      "width_only_feedback_sha256": "00e140a42e316ee81bac494ce185c08532d744cb48f7257c544da1c4957d0b99",
+      "candidate_feedback_sha256": "e3788586fb8fd8ecb0e0a48189af62124a5dbd833c4f429199d5f4aead2c71ce",
+      "failures": 4,
+      "examples": [
+        {
+          "index": 0,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -19.951953887939453,
+            0.2547978162765503,
+            0.04857378080487251,
+            0.011426270008087158,
+            3.5643577575683594e-05,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5643577575683594e-05,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ]
+        },
+        {
+          "index": 1,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -19.951953887939453,
+            0.2547978162765503,
+            0.0714263841509819,
+            -0.011426270008087158,
+            3.5643577575683594e-05,
+            1.0,
+            0.0,
+            2.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5643577575683594e-05,
+            1.0,
+            0.0,
+            2.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ]
+        },
+        {
+          "index": 2,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -19.951953887939453,
+            -0.2547977566719055,
+            0.04857378080487251,
+            0.011426270008087158,
+            3.5643577575683594e-05,
+            0.0,
+            1.0,
+            3.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5643577575683594e-05,
+            0.0,
+            1.0,
+            3.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ]
+        }
+      ],
+      "one_instance_fade": 3.5643577575683594e-05
+    },
+    {
+      "case": {
+        "name": "far interior",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          16.539999465942383,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 16.53999900817871,
+        "expected_positive": true
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 0,
+      "positive_fade_vertices": 4,
+      "distinct_visible_clip_positions": 1,
+      "width_only_feedback_sha256": "fc647990db0fb0b09fd53216132dd9e312ef198d7d14dbe3a0be06310deffbc6",
+      "candidate_feedback_sha256": "e3788586fb8fd8ecb0e0a48189af62124a5dbd833c4f429199d5f4aead2c71ce",
+      "failures": 4,
+      "examples": [
+        {
+          "index": 0,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -19.951953887939453,
+            0.2547978162765503,
+            0.030000025406479836,
+            0.011426270008087158,
+            3.5643577575683594e-05,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5643577575683594e-05,
+            0.0,
+            0.0,
+            1.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ]
+        },
+        {
+          "index": 1,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -19.951953887939453,
+            0.2547978162765503,
+            0.03000005893409252,
+            -0.011426270008087158,
+            3.5643577575683594e-05,
+            1.0,
+            0.0,
+            2.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5643577575683594e-05,
+            1.0,
+            0.0,
+            2.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ]
+        },
+        {
+          "index": 2,
+          "reason": [
+            "positive-fade output differs"
+          ],
+          "old": [
+            -19.951953887939453,
+            -0.2547977566719055,
+            0.030000025406479836,
+            0.011426270008087158,
+            3.5643577575683594e-05,
+            0.0,
+            1.0,
+            3.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ],
+          "new": [
+            2.0,
+            0.0,
+            0.5,
+            1.0,
+            3.5643577575683594e-05,
+            0.0,
+            1.0,
+            3.0,
+            0.0,
+            0.40834903717041016,
+            -0.18330180644989014,
+            16.53999900817871
+          ]
+        }
+      ],
+      "one_instance_fade": 3.5643577575683594e-05
+    },
+    {
+      "case": {
+        "name": "far -1 ULP",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          16.55999755859375,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 16.55999755859375,
+        "expected_positive": null
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "92552194fac874250c28794eb3585931511d2d8cf89281d88e75f29c6e303ad9",
+      "candidate_feedback_sha256": "eca89c334f91a8cbf5cf66da8c59bf9976c50f65be61e8ebe3b68e08b32b6d50",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "far -1 ULP",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          16.55999755859375,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 16.55999755859375,
+        "expected_positive": null
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "d62f675e8573439e1d903913eeba54d001b1846b5edc608c7b8d55d510bc8ba8",
+      "candidate_feedback_sha256": "eca89c334f91a8cbf5cf66da8c59bf9976c50f65be61e8ebe3b68e08b32b6d50",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "far -1 ULP",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          16.55999755859375,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 16.55999755859375,
+        "expected_positive": null
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "a6418f3da0cba19678a1bbc258b341f4d2ec33cb244220abd61d3162ed2ec7d4",
+      "candidate_feedback_sha256": "eca89c334f91a8cbf5cf66da8c59bf9976c50f65be61e8ebe3b68e08b32b6d50",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "far -1 ULP",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          16.55999755859375,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 16.55999755859375,
+        "expected_positive": null
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "caa679743a63342129afafea695e34f2fe7ff6e988e982a041479284d2f2803b",
+      "candidate_feedback_sha256": "eca89c334f91a8cbf5cf66da8c59bf9976c50f65be61e8ebe3b68e08b32b6d50",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "far exact",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          16.559999465942383,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 16.559999465942383,
+        "expected_positive": false
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "c42cdab21a573b8aee5e70146445c053f3b4cd28dff8837da20c1d9a28c7aae1",
+      "candidate_feedback_sha256": "05268983b90249beab23b4ffa81bfa5ffa583b71790c97b7e597be4705e03c1a",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "far exact",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          16.559999465942383,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 16.559999465942383,
+        "expected_positive": false
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "3eb7074d51a4da38a937fbe3c1a2b5eeeb8162b22f1c5cf1a3d956c416c2fbef",
+      "candidate_feedback_sha256": "05268983b90249beab23b4ffa81bfa5ffa583b71790c97b7e597be4705e03c1a",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "far exact",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          16.559999465942383,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 16.559999465942383,
+        "expected_positive": false
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "3f3799d179433e6b75bf48d33f1dee7694776bcf5a10174da75c2f101e46291a",
+      "candidate_feedback_sha256": "05268983b90249beab23b4ffa81bfa5ffa583b71790c97b7e597be4705e03c1a",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "far exact",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          16.559999465942383,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 16.559999465942383,
+        "expected_positive": false
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "4c7bcd70a57c025c19a16b964d6393c900dfd0aca970ac4eacae1caec74cc6eb",
+      "candidate_feedback_sha256": "05268983b90249beab23b4ffa81bfa5ffa583b71790c97b7e597be4705e03c1a",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "far +1 ULP",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          16.560001373291016,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 16.560001373291016,
+        "expected_positive": false
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "09d0ea6ebdc8803d0fdb87ce2adbd3c110ffb789a9b1e9f0a6b504d39830d25c",
+      "candidate_feedback_sha256": "806d59c74ff5f52d4dd1810f26d5f38839b8f7e92ebdf72dc26ff1baeb85793c",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "far +1 ULP",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          16.560001373291016,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 16.560001373291016,
+        "expected_positive": false
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "d6c393c657f5d82ddb3290e8aad0a2aa2a29b00be9dba48d3729b95949fc081e",
+      "candidate_feedback_sha256": "806d59c74ff5f52d4dd1810f26d5f38839b8f7e92ebdf72dc26ff1baeb85793c",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "far +1 ULP",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          16.560001373291016,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 16.560001373291016,
+        "expected_positive": false
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "04980a0ce8b64e61c9abf6b4a5d6478626cb3fe284fe1ccca75e6e7e641f1ee9",
+      "candidate_feedback_sha256": "806d59c74ff5f52d4dd1810f26d5f38839b8f7e92ebdf72dc26ff1baeb85793c",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "far +1 ULP",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          16.560001373291016,
+          0.40834903717041016,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          -5.199999809265137,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": 16.560001373291016,
+        "expected_positive": false
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 4,
+      "positive_fade_vertices": 0,
+      "distinct_visible_clip_positions": 0,
+      "width_only_feedback_sha256": "79d8a8c9bba7eb87ce4a969c78eb3fe17d055e0cd0cd2a600c0fa217017d0922",
+      "candidate_feedback_sha256": "806d59c74ff5f52d4dd1810f26d5f38839b8f7e92ebdf72dc26ff1baeb85793c",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 0.0
+    },
+    {
+      "case": {
+        "name": "zero relative speed and parallel side fallback",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          0.0,
+          7.40834903717041,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": null,
+        "expected_positive": true
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 0,
+      "positive_fade_vertices": 4,
+      "distinct_visible_clip_positions": 4,
+      "width_only_feedback_sha256": "ee5db86bbcb6496b1a1790c1332572fb23435db6bc7e2ced3691e2355a1ff6a7",
+      "candidate_feedback_sha256": "ee5db86bbcb6496b1a1790c1332572fb23435db6bc7e2ced3691e2355a1ff6a7",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 1.0
+    },
+    {
+      "case": {
+        "name": "zero relative speed and parallel side fallback",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          0.0,
+          7.40834903717041,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": null,
+        "expected_positive": true
+      },
+      "projection_y_sign": -1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 0,
+      "positive_fade_vertices": 4,
+      "distinct_visible_clip_positions": 4,
+      "width_only_feedback_sha256": "e24af4364f3da46b9d1a93134164f959f5246f45b6dcd751719c1ad6026d1bec",
+      "candidate_feedback_sha256": "e24af4364f3da46b9d1a93134164f959f5246f45b6dcd751719c1ad6026d1bec",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 1.0
+    },
+    {
+      "case": {
+        "name": "zero relative speed and parallel side fallback",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          0.0,
+          7.40834903717041,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": null,
+        "expected_positive": true
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "-1..1",
+      "vertices": 4,
+      "zero_fade_vertices": 0,
+      "positive_fade_vertices": 4,
+      "distinct_visible_clip_positions": 4,
+      "width_only_feedback_sha256": "ce37d2a0aa6061912347479f7d795ecc9dfe6369a5dda7b687956d0c52d3ed30",
+      "candidate_feedback_sha256": "ce37d2a0aa6061912347479f7d795ecc9dfe6369a5dda7b687956d0c52d3ed30",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 1.0
+    },
+    {
+      "case": {
+        "name": "zero relative speed and parallel side fallback",
+        "count": 1,
+        "box": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "center": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "travel": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "eye": [
+          0.0,
+          7.40834903717041,
+          -0.18330180644989014
+        ],
+        "fall": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "camera_velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 0.0,
+        "near_fade": 1.2,
+        "far_fade": 16.56,
+        "expected_distance": null,
+        "expected_positive": true
+      },
+      "projection_y_sign": 1,
+      "reverse_z_depth_range": "0..1",
+      "vertices": 4,
+      "zero_fade_vertices": 0,
+      "positive_fade_vertices": 4,
+      "distinct_visible_clip_positions": 4,
+      "width_only_feedback_sha256": "e3c1c3b897705756c9ea2c713e48ae61199e69618288b35c77b7bc4b142daeab",
+      "candidate_feedback_sha256": "e3c1c3b897705756c9ea2c713e48ae61199e69618288b35c77b7bc4b142daeab",
+      "failures": 0,
+      "examples": [],
+      "one_instance_fade": 1.0
+    }
+  ],
+  "vertex_comparisons": 76960,
+  "positive_fade_vertices": 47872,
+  "zero_fade_vertices": 29088,
+  "failures": 128,
+  "scope": "Compiled complete production vertex function and hash helpers on native OpenGL with transform feedback and rasterization disabled. Positive-fade clip position, fade and UV compared bit-for-bit across all four quad corners. Zero-fade outputs must be finite and completely outside the x>w clip plane. Synthetic uniforms reproduce held input and controlled projections. No pixel, framebuffer blending, Godot scene, GPU timing, or hardware qualification."
+}

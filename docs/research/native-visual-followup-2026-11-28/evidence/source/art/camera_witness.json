@@ -1,0 +1,45 @@
+{
+  "evidence": "Source-guarded numerical geometry. No engine, images, or timings.",
+  "magnifier": [
+    {
+      "elevation_deg": 87,
+      "azimuth_deg": 0,
+      "main_inset_up_dot": 0.9999999999999999,
+      "disagreement_deg": 8.537736462515939e-07
+    },
+    {
+      "elevation_deg": 89,
+      "azimuth_deg": 0,
+      "main_inset_up_dot": -1.0,
+      "disagreement_deg": 180.0
+    },
+    {
+      "elevation_deg": 89,
+      "azimuth_deg": 90,
+      "main_inset_up_dot": -6.122301397540666e-17,
+      "disagreement_deg": 90.00000000000001
+    },
+    {
+      "elevation_deg": 89,
+      "azimuth_deg": 180,
+      "main_inset_up_dot": 1.0,
+      "disagreement_deg": 0.0
+    },
+    {
+      "elevation_deg": 89,
+      "azimuth_deg": 270,
+      "main_inset_up_dot": 1.836690419262199e-16,
+      "disagreement_deg": 89.99999999999999
+    }
+  ],
+  "multirotor": {
+    "cone_half_angle_deg": 2.562558733123139,
+    "slant_range_m": 30,
+    "pilot_vertical_fov_deg": 4.0,
+    "chase_elevation_deg": -8.530765609948133,
+    "switch_to_pilot_zenith_error_deg": 98.53076560994813,
+    "previous_pilot_elevation_deg": 87.4,
+    "new_target_elevation_deg": 89.9,
+    "center_offset_at_1080_px": 675.1543426374974
+  }
+}

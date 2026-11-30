@@ -1,0 +1,22 @@
+{
+  "inputs": {
+    "projected_arc_probe.py": "ad0c4ac5fa4534ddeba91c95b554173949681fc946034eda968dcee3d2363481",
+    "projected_arc_component.json": "187a88c78c04b327cf20c31aeccad9080663acc8fdcd68f41152e4dac0bcf322",
+    "heli_night_rotor.gdshader": "b748ff73bfcc2f51f512a4ed5da580ba3303afb4b1c11e48b178f4f47474252c"
+  },
+  "method": "Independent analytic projected conic tangent and old-source RADIAL expression evaluated from the checked fixture input definitions against stored per-case EGL observations. No new render launch. Separate low-angle perspective finite difference detailed in independent-source-receipt.json.",
+  "cases": 533,
+  "model_mismatches_candidate_baseline_weak": [
+    0,
+    0,
+    0
+  ],
+  "independently_recounted_baseline_rejections": 403,
+  "independently_recounted_weak_rejections": 348,
+  "largest_candidate_relative_error_speed_gain_edge": [
+    5.198054031857539e-07,
+    5.763478282370604e-07,
+    5.251361897200763e-07
+  ],
+  "scope": "Source-bound expressions invoked in fragment wrapper. Actual mesh interpolation, rendered alpha/brightness, simulation path, graphics timing and physical hardware remain separate. Fourth comparison channel used in author program is not retained per row; third-party numerical reinspection covers retained speed/gain/edge only."
+}
