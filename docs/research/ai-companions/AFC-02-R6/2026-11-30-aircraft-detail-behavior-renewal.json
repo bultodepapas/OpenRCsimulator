@@ -1,0 +1,77 @@
+{
+  "date": "2026-11-30",
+  "tested_commit": "ec30d9f60f8cbce747d4bcff509fabd5123a9163",
+  "tested_tree": "tested_commit plus the AppRoot behavior-manifest pin and the corresponding aircraft-profile manifest pin",
+  "platform": "Windows x86_64, official Godot 4.8.beta2.official.cafc17a19, headless",
+  "cause": "Aircraft detail presentation added one preload and one separate Apply call to AppRoot; the other 15 behavior sources retain their qualified normalized hashes.",
+  "changed_behavior_manifest_sources": {
+    "res://app_root.gd": {
+      "before": "7ef14a95ceda18012e3d8d35b0ab80afec878186d02ee1c66ed5a158eec43a26",
+      "after": "5e271b41a6440a0a7e1309b7bea099b1a089b6e90da3fea9a7a9d922ae18e2eb"
+    }
+  },
+  "behavior_manifest_sha256": {
+    "before": "7552ed34ba935ca4a2ecb4b99bc1e22f3e51e4a6376cbe1aa8409ce7787e59c4",
+    "after": "916ecb7b9c3e3352bdfb7a70879bdd0555a56c17623d7d3e0cf733901313aca4"
+  },
+  "production_report": {
+    "prior_qualified_receipt": "2026-11-28-audio-behavior-renewal.json",
+    "prior_report_reconstruction": "The prior receipt production_result is serialized with sorted keys and tab indentation; its SHA-256 matches the prior published report hash.",
+    "prior_qualified_sha256": "5d8548649d8046997e857eb7248f72e6708bff181519e761155f195df867bf75",
+    "candidate_sha256": "5d8548649d8046997e857eb7248f72e6708bff181519e761155f195df867bf75",
+    "byte_identical": true,
+    "result": {
+      "complete": true,
+      "count": 3,
+      "engine": "4.8-beta2 (official)",
+      "failure": "",
+      "format": "openrc-companions-production v1",
+      "min_clearance_m": 34.5677852280569,
+      "physics_hz": 240,
+      "requested_ticks": 28800,
+      "scope": "Full production manager/session callbacks, Club collision inventory and lake context. No rendering/audio or long-session resource-soak claim.",
+      "seed": 1,
+      "ticks": 28800,
+      "weather": "calm"
+    }
+  },
+  "checked_suites": {
+    "airspace": {
+      "result": "AFC-02 static airspace validation: 48 checks, 0 failed",
+      "log_sha256": "c94230fd1cef250911465ee0eb3f865ba94353362387affb98b4416f26cfe32a"
+    },
+    "behavior_manifest": {
+      "result": "companion behavior manifest: 39 checks, 0 failed",
+      "log_sha256": "454a8ca8c70b30a6b01eed3b75140866430f42c3cac545b893f8f0b8864f1e11"
+    },
+    "draft_refresh": {
+      "result": "companions draft refresh: 60 checks, 0 failed",
+      "log_sha256": "a45001e7e108a00ae5df38cf79c456b902a436cc0ef0ef9b29529ec1fcd08c65"
+    },
+    "manager": {
+      "result": "companions manager: 53 checks, 0 failed",
+      "log_sha256": "3f86c01dcf4acf52826d326d48fd52237c91a44edc862d44a0a87b50cec20dc9"
+    },
+    "observation": {
+      "result": "AFC COMPANION OBSERVATION CHECKS 21 FAILED 0",
+      "log_sha256": "f88f9c11f67c8c4062f70cc77f4ec58eda7e11bef8d9664f37097dd8e90db4af"
+    },
+    "presentation": {
+      "result": "companion presentation: 13 checks, 0 failed",
+      "log_sha256": "352470bca4e6e3b1412ec35b0666111af89e20874002612a93600f7844987f1f"
+    },
+    "production": {
+      "result": "COMPANION PRODUCTION CHECK COMPLETE",
+      "log_sha256": "dc15ebd1b892f0ccc178e061d439b28b1326b94f0e4c11b98f0fe03aae952889"
+    },
+    "profiles": {
+      "result": "AFC-02 companion profile validation: 95 checks, 0 failed",
+      "log_sha256": "45dd7c9d8583aa6c05a46665a510c353d6e288dff60e78be384fcafd69a859ec"
+    },
+    "shell": {
+      "result": "Companions shell: 0 failed",
+      "log_sha256": "64faa63e32020e029c061bfdd09d228a6790fd6a741519d5701a6f5acdf003d3"
+    }
+  },
+  "limits": "Bounded headless software checks; neither rendered Home, long-session soak, target-hardware performance nor package acceptance is established."
+}
