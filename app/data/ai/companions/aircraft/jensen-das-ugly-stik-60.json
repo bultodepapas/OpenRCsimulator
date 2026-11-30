@@ -15,7 +15,7 @@
     }
   },
   "solver": {
-    "sha256": "402067d24058bab86e0e58f930e0460bd30a8325cd7ef72f0e17509ad80bd25f",
+    "sha256": "927ce8f8c08766b176bfe23906807f76fd9fccccec5631f160060b24cf5db9c3",
     "normalization": "utf8-lf"
   },
   "engine_version": "4.8.beta2.official.cafc17a19",
