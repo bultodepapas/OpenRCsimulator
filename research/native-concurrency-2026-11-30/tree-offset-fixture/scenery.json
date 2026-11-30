@@ -1,0 +1,27 @@
+{
+  "format": "openrc-scenery v1",
+  "field": "offset-fixture",
+  "profile": {
+    "name": "synthetic",
+    "pits_min_behind_m": {"value": 13.7, "unit": "m", "kind": "estimated", "source": "Stock scenery test profile."},
+    "spectators_min_behind_m": {"value": 19.8, "unit": "m", "kind": "estimated", "source": "Stock scenery test profile."},
+    "parking_min_behind_m": {"value": 24.4, "unit": "m", "kind": "estimated", "source": "Stock scenery test profile."},
+    "pits_min_from_centreline_m": {"value": 30, "unit": "m", "kind": "estimated", "source": "Stock scenery test profile."},
+    "flight_box_depth_m": {"value": 229, "unit": "m", "kind": "estimated", "source": "Stock scenery test profile."},
+    "flight_box_half_width_m": {"value": 305, "unit": "m", "kind": "estimated", "source": "Stock scenery test profile."},
+    "flight_box_max_height_m": {"value": 1.5, "unit": "m", "kind": "estimated", "source": "Stock scenery test profile."},
+    "approach_slope": {"value": 0.05, "unit": "1", "kind": "estimated", "source": "Stock scenery test profile."},
+    "tree_clearance_m": {"value": 3, "unit": "m", "kind": "estimated", "source": "Stock scenery tree clearance."},
+    "runway_margin_m": {"value": 3, "unit": "m", "kind": "estimated", "source": "Stock scenery test profile."}
+  },
+  "groups": [
+    {
+      "id": "bales",
+      "type": "instances",
+      "zone": "countryside",
+      "collides": false,
+      "prefab": "round_bale",
+      "placements": {"value": [[310, 400, 0]], "unit": "m, m, deg", "kind": "estimated", "source": "World-space point at the translated tree."}
+    }
+  ]
+}

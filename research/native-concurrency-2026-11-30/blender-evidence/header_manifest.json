@@ -1,0 +1,56 @@
+{
+  "main": "d2203ae6201db9bfaed8649d77181bb6d54869f0",
+  "repository": "bultodepapas/OpenRCsimulator",
+  "format": "OpenRC Extra 300 EP GLB metadata evidence v1",
+  "source_identity": "File Git blob OIDs and lengths were read from the commit tree. HTTP 206 ranges verified the GLB header, declared length, asset version and first JSON length. No second chunk was read or hashed.",
+  "files": [
+    {
+      "variant": "completo",
+      "repository_path": "EXTRA 300 Electric/Extra300_completo.glb",
+      "commit": "d2203ae6201db9bfaed8649d77181bb6d54869f0",
+      "git_blob_oid_sha1_from_tree": "763e53e6c4e893692fadc3342728faceb2382c53",
+      "total_glb_bytes": 40474300,
+      "source_url": "https://raw.githubusercontent.com/bultodepapas/OpenRCsimulator/d2203ae6201db9bfaed8649d77181bb6d54869f0/EXTRA%20300%20Electric/Extra300_completo.glb",
+      "response_header_probe": "bytes 0-19/40474300",
+      "response_prefix": "bytes 0-435759/40474300",
+      "header_hex": "676c544602000000bc9669021ca606004a534f4e",
+      "prefix_sha256": "728a28b03c35ba803f5a6df74f45c8c2912458b0693c852d0e8f660cdcaa1a51",
+      "json_chunk_offset": 20,
+      "json_chunk_length": 435740,
+      "json_chunk_sha256": "d29ee1f9772f5b3f88465d6a762055f34773422079e8c142f90a90b7d43b5b9e",
+      "retained_json_file": "completo.json"
+    },
+    {
+      "variant": "exterior",
+      "repository_path": "EXTRA 300 Electric/Extra300_exterior.glb",
+      "commit": "d2203ae6201db9bfaed8649d77181bb6d54869f0",
+      "git_blob_oid_sha1_from_tree": "de123e58652464a4b682175f6d157add4d80054c",
+      "total_glb_bytes": 32813560,
+      "source_url": "https://raw.githubusercontent.com/bultodepapas/OpenRCsimulator/d2203ae6201db9bfaed8649d77181bb6d54869f0/EXTRA%20300%20Electric/Extra300_exterior.glb",
+      "response_header_probe": "bytes 0-19/32813560",
+      "response_prefix": "bytes 0-195183/32813560",
+      "header_hex": "676c544602000000f8b1f4015cfa02004a534f4e",
+      "prefix_sha256": "693f1254f73a9023adbc8bced5def3464194d7700d87cbc66f811b8a5e056aab",
+      "json_chunk_offset": 20,
+      "json_chunk_length": 195164,
+      "json_chunk_sha256": "b876a108292bdc73dc226cb718a2c2a2059b4f981c42b4ba5648f73970adfa13",
+      "retained_json_file": "exterior.json"
+    },
+    {
+      "variant": "mandos_animado",
+      "repository_path": "EXTRA 300 Electric/Extra300_mandos_animado.glb",
+      "commit": "d2203ae6201db9bfaed8649d77181bb6d54869f0",
+      "git_blob_oid_sha1_from_tree": "44fe75ca05014de4bb7f486a18b7344c67582fd9",
+      "total_glb_bytes": 33496404,
+      "source_url": "https://raw.githubusercontent.com/bultodepapas/OpenRCsimulator/d2203ae6201db9bfaed8649d77181bb6d54869f0/EXTRA%20300%20Electric/Extra300_mandos_animado.glb",
+      "response_header_probe": "bytes 0-19/33496404",
+      "response_prefix": "bytes 0-202255/33496404",
+      "header_hex": "676c544602000000541dff01fc1503004a534f4e",
+      "prefix_sha256": "9d44a0ef4127acbdfbd5bae48250029af8c2c1b6f4e1177c4e7aa19113461f65",
+      "json_chunk_offset": 20,
+      "json_chunk_length": 202236,
+      "json_chunk_sha256": "828cf9d509d7b380e022d052fc388b74edb39f6bc82d98eec8471820697d5a00",
+      "retained_json_file": "mandos_animado.json"
+    }
+  ]
+}

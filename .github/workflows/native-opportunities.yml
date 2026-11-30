@@ -1,0 +1,105 @@
+name: Native opportunity discriminators
+
+on:
+  push:
+    branches: ['experiment/native-opportunities-2026-11-30']
+    paths:
+      - '.github/workflows/native-opportunities.yml'
+      - 'research/native-concurrency-2026-11-30/**'
+
+permissions:
+  contents: read
+
+jobs:
+  components:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PROBE: research/native-concurrency-2026-11-30
+      OUT: tmp/native-opportunities
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /app/get-godot.sh
+            /app/scenery/**
+            /app/render/*.gd
+            /app/render/*.gdshader
+            /app/render/*.gdshaderinc
+            /app/render/lighting/**
+            /app/physics/math3d.gd
+            /app/physics/ground_vehicle/airfield_track.gd
+            /app/data/field_loader.gd
+            /app/data/fields/default.json
+            /app/data/scenery/default.json
+            /app/assets/scenery/aircraft/*.json
+            /app/assets/landscape/vegetation/catalog.json
+            /app/assets/landscape/flightline/*.jpg
+            /app/assets/landscape/windsock/Fabric001_1K-JPG_Color.jpg
+            /app/assets/landscape/power-lines/transmission-tower-3tier-ipoly3d.glb
+            /research/native-concurrency-2026-11-30/**
+            /tools/godot/**
+            /tools/testqueue/**
+            /.github/workflows/native-opportunities.yml
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            .tools/Godot_v*_linux.x86_64
+            .tools/Godot_v*_linux.x86_64.sha512
+            .tools/Godot_v*_linux.x86_64.zip
+          key: godot-editor-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/get-godot.sh') }}
+      - name: Bind source and pinned native engine
+        id: engine
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          git rev-parse HEAD > "$OUT/experiment-commit.txt"
+          git rev-parse HEAD:app > "$OUT/app-tree.txt"
+          test "$(git rev-parse HEAD:app)" = "$(git rev-parse d2203ae6201db9bfaed8649d77181bb6d54869f0:app)"
+          app/get-godot.sh > "$OUT/engine-path.txt"
+          .tools/Godot_v4.8-beta2_linux.x86_64 --version > "$OUT/engine-version.txt"
+          sha512sum .tools/Godot_v4.8-beta2_linux.x86_64 > "$OUT/engine-sha512.txt"
+      - name: Stage and measure isolated scenery component
+        run: |
+          set -euo pipefail
+          python3 "$PROBE/scenery-probe/prepare_probe.py" --repo "$PWD" --out "$OUT/scenery"
+          python3 "$PROBE/scenery-probe/run_probe.py" --out "$OUT/scenery" --engine .tools/Godot_v4.8-beta2_linux.x86_64
+          python3 "$PROBE/scenery-probe/reduce.py" "$OUT/scenery"
+      - name: Observe exact Extra EP glass material import
+        if: always() && steps.engine.outcome == 'success'
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT/glass"
+          python3 "$PROBE/blender-evidence/glass-probe/make_fixture.py" --check
+          python3 tools/godot/run_checked.py --timeout 60 --out-dir "$OUT/glass/checks" --label glass-import -- \
+            .tools/Godot_v4.8-beta2_linux.x86_64 --headless --path "$PROBE/blender-evidence/glass-probe" --audio-driver Dummy --import
+          python3 tools/godot/run_checked.py --timeout 60 --out-dir "$OUT/glass/checks" --label glass-state \
+            --require-text 'Extra EP material import verified:' -- \
+            .tools/Godot_v4.8-beta2_linux.x86_64 --headless --path "$PROBE/blender-evidence/glass-probe" --audio-driver Dummy \
+            --script "$PWD/$PROBE/blender-evidence/glass-probe/glass_probe.gd" -- \
+            --fixture="$PWD/$PROBE/blender-evidence/glass-probe/materials.gltf.json" --out="$PWD/$OUT/glass/result.json"
+      - name: Verify custom-field coordinate discrepancy through original code
+        if: always() && steps.engine.outcome == 'success'
+        run: |
+          set -euo pipefail
+          python3 "$PROBE/tree-offset-fixture/prepare.py" --repo "$PWD" --out "$OUT/tree-offset"
+          python3 tools/godot/run_checked.py --timeout 120 --out-dir "$OUT/tree-offset/checks" --label tree-offset-import -- \
+            .tools/Godot_v4.8-beta2_linux.x86_64 --headless --path "$OUT/tree-offset/fixture" --audio-driver Dummy --import
+          python3 tools/godot/run_checked.py --timeout 60 --out-dir "$OUT/tree-offset/checks" --label tree-offset-observation \
+            --require-text 'tree-offset fixture failures=0' -- \
+            .tools/Godot_v4.8-beta2_linux.x86_64 --headless --path "$OUT/tree-offset/fixture" --audio-driver Dummy \
+            --script res://verify.gd -- "$PWD/$OUT/tree-offset/fixture/field.json" "$PWD/$OUT/tree-offset/fixture/scenery.json"
+      - name: Retain raw results, source and diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: native-opportunities-linux-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            tmp/native-opportunities/
+            !tmp/native-opportunities/scenery/fixture/**
+            !tmp/native-opportunities/tree-offset/fixture/**
+          if-no-files-found: error
+          retention-days: 14

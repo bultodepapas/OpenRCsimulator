@@ -1,0 +1,38 @@
+{
+  "format": "openrc-field v1",
+  "id": "offset-fixture",
+  "runway": "strip",
+  "pilot": {
+    "id": "pilot",
+    "north": {"value": 10, "unit": "m", "kind": "estimated", "source": "Synthetic coordinate-frame fixture."},
+    "east": {"value": 0, "unit": "m", "kind": "estimated", "source": "Synthetic coordinate-frame fixture."},
+    "down": {"value": 0, "unit": "m", "kind": "estimated", "source": "Synthetic flat field."},
+    "eye_height": {"value": 1.7, "unit": "m", "kind": "estimated", "source": "Synthetic pilot height."}
+  },
+  "surfaces": [
+    {
+      "id": "rough",
+      "type": "rough",
+      "center_north": {"value": 0, "unit": "m", "kind": "estimated", "source": "Synthetic field extent."},
+      "center_east": {"value": 0, "unit": "m", "kind": "estimated", "source": "Synthetic field extent."},
+      "length_east_west": {"value": 2000, "unit": "m", "kind": "estimated", "source": "Synthetic field extent."},
+      "width_north_south": {"value": 2000, "unit": "m", "kind": "estimated", "source": "Synthetic field extent."}
+    },
+    {
+      "id": "strip",
+      "type": "runway",
+      "center_north": {"value": 40, "unit": "m", "kind": "estimated", "source": "Synthetic runway separated from the tree."},
+      "center_east": {"value": 0, "unit": "m", "kind": "estimated", "source": "Synthetic runway."},
+      "length_east_west": {"value": 100, "unit": "m", "kind": "estimated", "source": "Synthetic runway."},
+      "width_north_south": {"value": 12, "unit": "m", "kind": "estimated", "source": "Synthetic runway."}
+    }
+  ],
+  "objects": [
+    {
+      "id": "trees",
+      "type": "treeline",
+      "collides": false,
+      "positions": {"value": [[300, 400, 0]], "unit": "m", "kind": "derived", "source": "Pilot-relative test offset whose horizontal radius is 500 m."}
+    }
+  ]
+}

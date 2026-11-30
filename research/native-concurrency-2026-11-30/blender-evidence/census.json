@@ -1,0 +1,645 @@
+[
+  {
+    "file": "completo",
+    "generator": "Khronos glTF Blender I/O v5.3.43",
+    "sha256_json_with_padding": "d29ee1f9772f5b3f88465d6a762055f34773422079e8c142f90a90b7d43b5b9e",
+    "counts": {
+      "scenes": 1,
+      "nodes": 486,
+      "meshes": 459,
+      "materials": 81,
+      "images": 20,
+      "textures": 20,
+      "skins": 0,
+      "animations": 0,
+      "accessors": 1741,
+      "bufferViews": 1769
+    },
+    "reachable_nodes": 486,
+    "mesh_instances": 459,
+    "unique_meshes_reached": 459,
+    "primitive_instances": 479,
+    "triangles": 1189741,
+    "positions_per_primitive_total": 748793,
+    "without_explicit_material": 1,
+    "morphs": [
+      {
+        "name": "Film_Ala_L",
+        "weights": [
+          1,
+          1
+        ],
+        "extras": {
+          "targetNames": [
+            "Destemplado",
+            "Vuelo_72kmh"
+          ]
+        }
+      },
+      {
+        "name": "Film_Ala_R",
+        "weights": [
+          1,
+          1
+        ],
+        "extras": {
+          "targetNames": [
+            "Destemplado",
+            "Vuelo_72kmh"
+          ]
+        }
+      },
+      {
+        "name": "Film_Aleron_L",
+        "weights": [
+          1,
+          1
+        ],
+        "extras": {
+          "targetNames": [
+            "Destemplado",
+            "Vuelo_72kmh"
+          ]
+        }
+      },
+      {
+        "name": "Film_Aleron_R",
+        "weights": [
+          1,
+          1
+        ],
+        "extras": {
+          "targetNames": [
+            "Destemplado",
+            "Vuelo_72kmh"
+          ]
+        }
+      }
+    ],
+    "node_weights": [],
+    "pivots": {
+      "Pivote_Aleron_L": 18,
+      "Pivote_Aleron_R": 18,
+      "Pivote_Elevador": 13,
+      "Pivote_Helice": 18,
+      "Pivote_Servo_Aleron_L": 1,
+      "Pivote_Servo_Aleron_R": 1,
+      "Pivote_Servo_Elevador": 1,
+      "Pivote_Servo_Timon": 1,
+      "Pivote_Timon": 13
+    },
+    "canonical_names": [],
+    "node_extra_keys": {},
+    "mesh_extra_keys": {
+      "targetNames": 4
+    },
+    "used_material_extensions": [
+      "KHR_materials_clearcoat",
+      "KHR_materials_transmission",
+      "KHR_materials_ior",
+      "KHR_materials_sheen"
+    ],
+    "alpha_modes": {
+      "OPAQUE": 81
+    },
+    "source_buffer_bytes": 40038532,
+    "view_bytes_by_role": {
+      "ATTR_POSITION": 8985516,
+      "ATTR_NORMAL": 8985516,
+      "ATTR_TEXCOORD_0": 5990344,
+      "INDICES": 8013204,
+      "MORPH_POSITION": 2189656,
+      "MORPH_NORMAL": 3149112,
+      "IMAGES": 2725144
+    },
+    "largest_meshes": [
+      [
+        176489,
+        "Film_Fuselaje"
+      ],
+      [
+        131270,
+        "Capota"
+      ],
+      [
+        84192,
+        "Film_Ala_R"
+      ],
+      [
+        84192,
+        "Film_Ala_L"
+      ],
+      [
+        75996,
+        "Canopy"
+      ],
+      [
+        57600,
+        "Casco_Carcasa"
+      ],
+      [
+        45504,
+        "Adaptador_Helice"
+      ],
+      [
+        41510,
+        "Film_Aleron_R"
+      ],
+      [
+        41510,
+        "Film_Aleron_L"
+      ],
+      [
+        40496,
+        "Tina_Fondo"
+      ],
+      [
+        37004,
+        "Spinner"
+      ],
+      [
+        27374,
+        "Forro_Balsa_2mm_Laterales_Fondo"
+      ]
+    ],
+    "largest_prim": [
+      [
+        176489,
+        "Film_Fuselaje",
+        "Film_Fuselaje"
+      ],
+      [
+        84192,
+        "Film_Ala_R",
+        "Film_Ala"
+      ],
+      [
+        84192,
+        "Film_Ala_L",
+        "Film_Ala"
+      ],
+      [
+        67612,
+        "Capota",
+        "Pintura_Roja"
+      ],
+      [
+        63658,
+        "Capota",
+        "Capota_Interior"
+      ],
+      [
+        57600,
+        "Casco_Carcasa",
+        "Casco_Pintura_v8"
+      ],
+      [
+        46768,
+        "Canopy",
+        "Canopy_PETG_Claro"
+      ],
+      [
+        45504,
+        "Adaptador_Helice",
+        "Aluminio"
+      ]
+    ],
+    "animations": [],
+    "root_count": 1,
+    "single_root_name": "Extra300_root"
+  },
+  {
+    "file": "exterior",
+    "generator": "Khronos glTF Blender I/O v5.3.43",
+    "sha256_json_with_padding": "b876a108292bdc73dc226cb718a2c2a2059b4f981c42b4ba5648f73970adfa13",
+    "counts": {
+      "scenes": 1,
+      "nodes": 216,
+      "meshes": 189,
+      "materials": 55,
+      "images": 20,
+      "textures": 20,
+      "skins": 0,
+      "animations": 0,
+      "accessors": 778,
+      "bufferViews": 806
+    },
+    "reachable_nodes": 216,
+    "mesh_instances": 189,
+    "unique_meshes_reached": 189,
+    "primitive_instances": 205,
+    "triangles": 981655,
+    "positions_per_primitive_total": 550970,
+    "without_explicit_material": 0,
+    "morphs": [
+      {
+        "name": "Film_Ala_L",
+        "weights": [
+          1,
+          1
+        ],
+        "extras": {
+          "targetNames": [
+            "Destemplado",
+            "Vuelo_72kmh"
+          ]
+        }
+      },
+      {
+        "name": "Film_Ala_R",
+        "weights": [
+          1,
+          1
+        ],
+        "extras": {
+          "targetNames": [
+            "Destemplado",
+            "Vuelo_72kmh"
+          ]
+        }
+      },
+      {
+        "name": "Film_Aleron_L",
+        "weights": [
+          1,
+          1
+        ],
+        "extras": {
+          "targetNames": [
+            "Destemplado",
+            "Vuelo_72kmh"
+          ]
+        }
+      },
+      {
+        "name": "Film_Aleron_R",
+        "weights": [
+          1,
+          1
+        ],
+        "extras": {
+          "targetNames": [
+            "Destemplado",
+            "Vuelo_72kmh"
+          ]
+        }
+      }
+    ],
+    "node_weights": [],
+    "pivots": {
+      "Pivote_Aleron_L": 3,
+      "Pivote_Aleron_R": 3,
+      "Pivote_Elevador": 4,
+      "Pivote_Helice": 7,
+      "Pivote_Servo_Aleron_L": 1,
+      "Pivote_Servo_Aleron_R": 1,
+      "Pivote_Servo_Elevador": 1,
+      "Pivote_Servo_Timon": 1,
+      "Pivote_Timon": 8
+    },
+    "canonical_names": [],
+    "node_extra_keys": {},
+    "mesh_extra_keys": {
+      "targetNames": 4
+    },
+    "used_material_extensions": [
+      "KHR_materials_clearcoat",
+      "KHR_materials_transmission",
+      "KHR_materials_ior",
+      "KHR_materials_sheen"
+    ],
+    "alpha_modes": {
+      "OPAQUE": 55
+    },
+    "source_buffer_bytes": 32618368,
+    "view_bytes_by_role": {
+      "ATTR_POSITION": 6611640,
+      "ATTR_NORMAL": 6611640,
+      "ATTR_TEXCOORD_0": 4407760,
+      "INDICES": 6923376,
+      "MORPH_POSITION": 2189656,
+      "MORPH_NORMAL": 3149112,
+      "IMAGES": 2725144
+    },
+    "largest_meshes": [
+      [
+        176489,
+        "Film_Fuselaje"
+      ],
+      [
+        131270,
+        "Capota"
+      ],
+      [
+        84192,
+        "Film_Ala_R"
+      ],
+      [
+        84192,
+        "Film_Ala_L"
+      ],
+      [
+        75996,
+        "Canopy"
+      ],
+      [
+        57600,
+        "Casco_Carcasa"
+      ],
+      [
+        41510,
+        "Film_Aleron_R"
+      ],
+      [
+        41510,
+        "Film_Aleron_L"
+      ],
+      [
+        40496,
+        "Tina_Fondo"
+      ],
+      [
+        37004,
+        "Spinner"
+      ],
+      [
+        21600,
+        "Marco_Canopy"
+      ],
+      [
+        17956,
+        "Piloto"
+      ]
+    ],
+    "largest_prim": [
+      [
+        176489,
+        "Film_Fuselaje",
+        "Film_Fuselaje"
+      ],
+      [
+        84192,
+        "Film_Ala_R",
+        "Film_Ala"
+      ],
+      [
+        84192,
+        "Film_Ala_L",
+        "Film_Ala"
+      ],
+      [
+        67612,
+        "Capota",
+        "Pintura_Roja"
+      ],
+      [
+        63658,
+        "Capota",
+        "Capota_Interior"
+      ],
+      [
+        57600,
+        "Casco_Carcasa",
+        "Casco_Pintura_v8"
+      ],
+      [
+        46768,
+        "Canopy",
+        "Canopy_PETG_Claro"
+      ],
+      [
+        41510,
+        "Film_Aleron_R",
+        "Film_Ala"
+      ]
+    ],
+    "animations": [],
+    "root_count": 1,
+    "single_root_name": "Extra300_root"
+  },
+  {
+    "file": "mandos_animado",
+    "generator": "Khronos glTF Blender I/O v5.3.43",
+    "sha256_json_with_padding": "828cf9d509d7b380e022d052fc388b74edb39f6bc82d98eec8471820697d5a00",
+    "counts": {
+      "scenes": 1,
+      "nodes": 213,
+      "meshes": 189,
+      "materials": 55,
+      "images": 24,
+      "textures": 24,
+      "skins": 0,
+      "animations": 1,
+      "accessors": 803,
+      "bufferViews": 835
+    },
+    "reachable_nodes": 213,
+    "mesh_instances": 189,
+    "unique_meshes_reached": 189,
+    "primitive_instances": 204,
+    "triangles": 1020659,
+    "positions_per_primitive_total": 575743,
+    "without_explicit_material": 0,
+    "morphs": [
+      {
+        "name": "Film_Ala_L",
+        "weights": [
+          1,
+          1
+        ],
+        "extras": {
+          "targetNames": [
+            "Destemplado",
+            "Vuelo_72kmh"
+          ]
+        }
+      },
+      {
+        "name": "Film_Ala_R",
+        "weights": [
+          1,
+          1
+        ],
+        "extras": {
+          "targetNames": [
+            "Destemplado",
+            "Vuelo_72kmh"
+          ]
+        }
+      },
+      {
+        "name": "Film_Aleron_L",
+        "weights": [
+          1,
+          1
+        ],
+        "extras": {
+          "targetNames": [
+            "Destemplado",
+            "Vuelo_72kmh"
+          ]
+        }
+      },
+      {
+        "name": "Film_Aleron_R",
+        "weights": [
+          1,
+          1
+        ],
+        "extras": {
+          "targetNames": [
+            "Destemplado",
+            "Vuelo_72kmh"
+          ]
+        }
+      }
+    ],
+    "node_weights": [],
+    "pivots": {
+      "Pivote_Aleron_L": 3,
+      "Pivote_Aleron_R": 3,
+      "Pivote_Elevador": 4,
+      "Pivote_Helice": 12,
+      "Pivote_Servo_Aleron_L": 1,
+      "Pivote_Servo_Aleron_R": 1,
+      "Pivote_Servo_Elevador": 1,
+      "Pivote_Servo_Timon": 1,
+      "Pivote_Timon": 8
+    },
+    "canonical_names": [],
+    "node_extra_keys": {},
+    "mesh_extra_keys": {
+      "targetNames": 4
+    },
+    "used_material_extensions": [
+      "KHR_materials_clearcoat",
+      "KHR_materials_transmission",
+      "KHR_materials_ior",
+      "KHR_materials_sheen"
+    ],
+    "alpha_modes": {
+      "OPAQUE": 55
+    },
+    "source_buffer_bytes": 33294140,
+    "view_bytes_by_role": {
+      "ATTR_POSITION": 6908916,
+      "ATTR_NORMAL": 6908916,
+      "ATTR_TEXCOORD_0": 4605944,
+      "INDICES": 7157400,
+      "MORPH_POSITION": 2189656,
+      "MORPH_NORMAL": 3149112,
+      "ANIM": 91224,
+      "IMAGES": 2282930
+    },
+    "largest_meshes": [
+      [
+        176489,
+        "Film_Fuselaje"
+      ],
+      [
+        131270,
+        "Capota"
+      ],
+      [
+        84192,
+        "Film_Ala_R"
+      ],
+      [
+        84192,
+        "Film_Ala_L"
+      ],
+      [
+        75996,
+        "Canopy"
+      ],
+      [
+        57600,
+        "Casco_Carcasa"
+      ],
+      [
+        45504,
+        "Adaptador_Helice"
+      ],
+      [
+        41510,
+        "Film_Aleron_R"
+      ],
+      [
+        41510,
+        "Film_Aleron_L"
+      ],
+      [
+        40496,
+        "Tina_Fondo"
+      ],
+      [
+        37004,
+        "Spinner"
+      ],
+      [
+        21600,
+        "Marco_Canopy"
+      ]
+    ],
+    "largest_prim": [
+      [
+        176489,
+        "Film_Fuselaje",
+        "Film_Fuselaje"
+      ],
+      [
+        84192,
+        "Film_Ala_R",
+        "Film_Ala"
+      ],
+      [
+        84192,
+        "Film_Ala_L",
+        "Film_Ala"
+      ],
+      [
+        67612,
+        "Capota",
+        "Pintura_Roja"
+      ],
+      [
+        63658,
+        "Capota",
+        "Capota_Interior"
+      ],
+      [
+        57600,
+        "Casco_Carcasa",
+        "Casco_Pintura_v8"
+      ],
+      [
+        46768,
+        "Canopy",
+        "Canopy_PETG_Claro"
+      ],
+      [
+        45504,
+        "Adaptador_Helice",
+        "Aluminio"
+      ]
+    ],
+    "animations": [
+      {
+        "name": "recorrido_mandos",
+        "channels": 32,
+        "samplers": 32,
+        "unique_targets": 20,
+        "paths": {
+          "weights": 4,
+          "translation": 8,
+          "rotation": 16,
+          "scale": 4
+        },
+        "min": 0.041666666666666664,
+        "max": 10
+      }
+    ],
+    "root_count": 173,
+    "single_root_name": null
+  }
+]
