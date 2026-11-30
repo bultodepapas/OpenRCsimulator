@@ -1,0 +1,92 @@
+{
+  "format": "openrc-wheel-profiles v1",
+  "description": "Experimental Twin Porter dedicated wheel profile; shared registry unchanged.",
+  "profiles": {
+    "guaro3d-twin-porter": {
+      "description": "Estimated fixed taildragger; wheel inertia, slip and brakes unverified.",
+      "contacts": {
+        "main_left": {
+          "wheel_radius": {
+            "value": 0.03322336837008063,
+            "unit": "m",
+            "kind": "derived",
+            "source": "Guaro3d Twin Porter mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; unknown source units scaled to 1.6 m span; modeled geometry, not physical wheels; main tire outer radius 7.043861 source units"
+          },
+          "wheel_inertia": {
+            "value": 1.1037922058540739e-05,
+            "unit": "kg·m2",
+            "kind": "estimated",
+            "source": "Guaro3d Twin Porter mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; unknown source units scaled to 1.6 m span; modeled geometry, not physical wheels; uniform disk with assumed 0.02 kg wheel mass"
+          },
+          "spin_relaxation": {
+            "value": 0.03,
+            "unit": "s",
+            "kind": "borrowed",
+            "source": "GP-02 generic tire spin-slip relaxation; unmeasured for this aircraft"
+          },
+          "brake_torque": {
+            "value": 0.0,
+            "unit": "N·m",
+            "kind": "estimated",
+            "source": "No brake modeled; actual installation unknown"
+          },
+          "brake_availability": "unspecified"
+        },
+        "main_right": {
+          "wheel_radius": {
+            "value": 0.03322336837008063,
+            "unit": "m",
+            "kind": "derived",
+            "source": "Guaro3d Twin Porter mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; unknown source units scaled to 1.6 m span; modeled geometry, not physical wheels; main tire outer radius 7.043861 source units"
+          },
+          "wheel_inertia": {
+            "value": 1.1037922058540739e-05,
+            "unit": "kg·m2",
+            "kind": "estimated",
+            "source": "Guaro3d Twin Porter mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; unknown source units scaled to 1.6 m span; modeled geometry, not physical wheels; uniform disk with assumed 0.02 kg wheel mass"
+          },
+          "spin_relaxation": {
+            "value": 0.03,
+            "unit": "s",
+            "kind": "borrowed",
+            "source": "GP-02 generic tire spin-slip relaxation; unmeasured for this aircraft"
+          },
+          "brake_torque": {
+            "value": 0.0,
+            "unit": "N·m",
+            "kind": "estimated",
+            "source": "No brake modeled; actual installation unknown"
+          },
+          "brake_availability": "unspecified"
+        },
+        "tail": {
+          "wheel_radius": {
+            "value": 0.01579939406011853,
+            "unit": "m",
+            "kind": "derived",
+            "source": "Guaro3d Twin Porter mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; unknown source units scaled to 1.6 m span; modeled geometry, not physical wheels; tail tire fitted outer radius 3.3497126 source units"
+          },
+          "wheel_inertia": {
+            "value": 4.992417053338174e-07,
+            "unit": "kg·m2",
+            "kind": "estimated",
+            "source": "Guaro3d Twin Porter mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; unknown source units scaled to 1.6 m span; modeled geometry, not physical wheels; uniform disk with assumed 0.004 kg wheel mass"
+          },
+          "spin_relaxation": {
+            "value": 0.03,
+            "unit": "s",
+            "kind": "borrowed",
+            "source": "GP-02 generic tire spin-slip relaxation; unmeasured for this aircraft"
+          },
+          "brake_torque": {
+            "value": 0.0,
+            "unit": "N·m",
+            "kind": "estimated",
+            "source": "No brake modeled; actual installation unknown"
+          },
+          "brake_availability": "unspecified"
+        }
+      }
+    }
+  }
+}
