@@ -69,5 +69,15 @@ func _run() -> void:
 	effects.free()
 	wreck.free()
 	plane.free()
+	var jet := Builder.build("sebart-avanti-s-a200-p100rx")
+	var jet_root := jet.get("root") as Node3D
+	_expect(jet_root != null, "another imported aircraft builds")
+	if jet_root != null:
+		var jet_meshes := jet_root.find_children("*", "MeshInstance3D", true, false)
+		_expect(jet_meshes.any(func(n: Node) -> bool: return n.is_in_group(Detail.GROUP)),
+			"other imported airframes use the shared detail choice")
+		_expect(not jet_meshes.any(func(n: Node) -> bool: return n.has_meta(Detail.INTERIOR)),
+			"Extra-specific interior rules only apply to its reviewed assemblies")
+		jet_root.free()
 	print("AIRCRAFT_DETAIL %d checks, %d failed; %d enclosed meshes" % [checks, failures, enclosed_count])
 	quit(1 if failures else 0)

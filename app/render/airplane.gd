@@ -228,7 +228,7 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 			push_warning("Custom aircraft paint: " + str(paint.get("errors", [])))
 			return {}
 		airplane.custom_skin = {id = paint.id, label = paint.label, sha256 = paint.sha256}
-	if manifest.builder.script == "res://aircraft/imported_model.gd":
+	if manifest.asset.kind == "imported_glb":
 		AircraftDetail.bind(airplane.root, family)
 	_accepted_datums[id] = Vector2(float(manifest.datum.model_z_le), float(manifest.datum.model_y_thrust))
 	return airplane
