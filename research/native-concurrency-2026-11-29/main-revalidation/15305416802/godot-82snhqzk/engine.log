@@ -1,0 +1,5 @@
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+collision world bytes: 4993040, sha256=c3282b4421e44babf386dac651b6176d8be6ef01d1598acc366fb29967b89b00
+collision world cache: entry=5122600/8388608 bytes, cold=132.149 ms, hit=40.390 ms
+collision world cache: 30 checks, 0 failures

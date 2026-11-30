@@ -1,0 +1,1006 @@
+{
+  "format": "openrc-windows-startup-independent-review-v1",
+  "disposition": "The retained Windows source-editor diagnostic supports two follow-up traces: first native library admission and the warm set_field call. Neither is an implementation or measured product speedup.",
+  "independent_method": {
+    "evidence": "A second download of the completed GitHub ZIP was opened in memory, independently hashed, checked for duplicate names and CRC errors, and read directly. Control decisions and every component median were independently recomputed before loading the published reducer solely for corruption challenges.",
+    "variant_decode": "A separate read-only decoder followed the pinned core/io/marshalls.cpp Variant encoding. It decoded the single complete world and all nine state rows without trailing data. Eighteen complete checkpoint files compared byte-for-byte before semantic inspection of the common value. It verified tick, state, previous body, inputs, contact state, backend, world and lake identity. The decoder covers the encountered data types; it is not a replacement deserializer, a replay execution or an independent physics golden.",
+    "engine_marshal_source": "https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/core/io/marshalls.cpp",
+    "content_identification": "Each of eleven measured source/data paths and five harness/workflow paths was read separately at its immutable GitHub commit. SHA-256 was recomputed on Git blob contents and Windows checkout bytes. Root .gitattributes explicitly forces CRLF for the Stik aircraft and default field. Original upstream archive contents were checked independently from experiment manifest generation."
+  },
+  "execution": {
+    "repo": "bultodepapas/OpenRCsimulator",
+    "run_id": 46333699377,
+    "job_id": 141569079674,
+    "attempt": 1,
+    "artifact_id": 15339098695,
+    "github_archive_sha256": "2e1977d15fc38416291d96d5988a1efaf1c6c71b2140903c9935c887f3281dc3",
+    "actual_archive_sha256": "2e1977d15fc38416291d96d5988a1efaf1c6c71b2140903c9935c887f3281dc3",
+    "archive_bytes": 598447,
+    "archive_files": 59,
+    "source_commit": "259165077f0dce8a392601b1240e541b93119d9d",
+    "experiment_commit": "c7f553d230a6870220c7592e009f07e40feb0be1",
+    "experiment_tree": "45e1d04c31d62616b29126151c7de0ba1ee40cf9",
+    "source_trees": {
+      "app": "6734d99931ac576dad7f115d4ba026cbcdd17f2c",
+      "assets": "7cf388f18270d9d18f589b165ed1d07fc1c43c5c",
+      "research/native-kernel": "251e63837462450aedbd3eb83acc6d8fe829b548",
+      "research/native-slipstream": "bf221f4a57290982cfa7a29fb60457302238df89",
+      "tools/godot": "1cb937465ead8414246e10e55bff939e85101037"
+    },
+    "host": {
+      "cpu_count": 4,
+      "machine": "AMD64",
+      "platform": "Windows-2025Server-10.0.26100-SP0",
+      "processor": "AMD64 Family 25 Model 1 Stepping 1, AuthenticAMD",
+      "runner_image": "win25-vs2026",
+      "runner_image_version": "20261123.321.1"
+    },
+    "comparison": {
+      "delta_from_previous_head": {
+        "base": "e01fbf7623004029f9d78d79817583d66b8c67ab",
+        "head": "c7f553d230a6870220c7592e009f07e40feb0be1",
+        "ahead": 1,
+        "behind": 0,
+        "merge_base_commit": "e01fbf7623004029f9d78d79817583d66b8c67ab",
+        "files": [
+          ".github/workflows/native-startup-attribution.yml",
+          "research/native-concurrency-2026-11-29/startup-probe/README.md",
+          "research/native-concurrency-2026-11-29/startup-probe/prepare_probe.py",
+          "research/native-concurrency-2026-11-29/startup-probe/reduce.py",
+          "research/native-concurrency-2026-11-29/startup-probe/startup_probe.gd"
+        ]
+      },
+      "delta_from_exact_main": {
+        "base": "259165077f0dce8a392601b1240e541b93119d9d",
+        "head": "c7f553d230a6870220c7592e009f07e40feb0be1",
+        "ahead": 3,
+        "behind": 0,
+        "merge_base_commit": "259165077f0dce8a392601b1240e541b93119d9d",
+        "files": [
+          ".github/workflows/concurrency-roi.yml",
+          ".github/workflows/native-startup-attribution.yml",
+          "research/native-concurrency-2026-11-29/roi-probe/README.md",
+          "research/native-concurrency-2026-11-29/roi-probe/incident_probe.gd",
+          "research/native-concurrency-2026-11-29/roi-probe/prepare_probe.py",
+          "research/native-concurrency-2026-11-29/roi-probe/reduce.py",
+          "research/native-concurrency-2026-11-29/startup-probe/README.md",
+          "research/native-concurrency-2026-11-29/startup-probe/prepare_probe.py",
+          "research/native-concurrency-2026-11-29/startup-probe/reduce.py",
+          "research/native-concurrency-2026-11-29/startup-probe/startup_probe.gd"
+        ]
+      }
+    },
+    "production_changes": false,
+    "source_data_workflow_hashes": {
+      "app/app_root.gd": {
+        "git_blob": "8c034a0791f5e951b9f6a2289bdf5244bf0534be",
+        "git_blob_bytes": 275670,
+        "git_content_sha256": "7ef14a95ceda18012e3d8d35b0ab80afec878186d02ee1c66ed5a158eec43a26",
+        "checkout": "git blob",
+        "checkout_bytes": 275670,
+        "checkout_sha256": "7ef14a95ceda18012e3d8d35b0ab80afec878186d02ee1c66ed5a158eec43a26"
+      },
+      "app/data/aircraft/jensen_ugly_stik_60.json": {
+        "git_blob": "47b1c4686322cda7dac26cd70acfcc9714e43e77",
+        "git_blob_bytes": 62035,
+        "git_content_sha256": "46ece9af4381baaef9dfbdc5a1adc2427f4aaf60d250db99ed386e570bd9b4f2",
+        "checkout": "CRLF from .gitattributes",
+        "checkout_bytes": 63744,
+        "checkout_sha256": "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66"
+      },
+      "app/data/fields/default.json": {
+        "git_blob": "a631028d482bd77a300496652004fe915c7ae9e3",
+        "git_blob_bytes": 150364,
+        "git_content_sha256": "14a1f6c9f52b126de347be945ce9c734d6a05ac1ff0ea79a2a9cde8a8c39fedd",
+        "checkout": "CRLF from .gitattributes",
+        "checkout_bytes": 159198,
+        "checkout_sha256": "de142b1a71e0ad3f7cae79f25521fa392cfcf9eea5720126468e7692571cf47d"
+      },
+      "app/data/fields/lake.json": {
+        "git_blob": "264ba6fa63813a0af8d45e41b0c180a7d354cb2d",
+        "git_blob_bytes": 1570,
+        "git_content_sha256": "a05a4e0461774fca8a3fce908df73122af67a4c0b17c777d5366036f1794ad74",
+        "checkout": "git blob",
+        "checkout_bytes": 1570,
+        "checkout_sha256": "a05a4e0461774fca8a3fce908df73122af67a4c0b17c777d5366036f1794ad74"
+      },
+      "app/landscapes/catalog.gd": {
+        "git_blob": "ab0758b50ad8cd13fe4b3692df466f469542e6f8",
+        "git_blob_bytes": 3688,
+        "git_content_sha256": "74cd0f840c295ab4081e901363dfc773b16211a872c5008c0c7331f4456b3555",
+        "checkout": "git blob",
+        "checkout_bytes": 3688,
+        "checkout_sha256": "74cd0f840c295ab4081e901363dfc773b16211a872c5008c0c7331f4456b3555"
+      },
+      "app/main.gd": {
+        "git_blob": "6ab4cc9f0a2a77c029ecc8766c2bc19d413bae9e",
+        "git_blob_bytes": 222385,
+        "git_content_sha256": "9e47a8d22069d4bc88d974d94d9981262a70ab58ca19664844175d4c068e61c9",
+        "checkout": "git blob",
+        "checkout_bytes": 222385,
+        "checkout_sha256": "9e47a8d22069d4bc88d974d94d9981262a70ab58ca19664844175d4c068e61c9"
+      },
+      "app/scenery/collision_setup.gd": {
+        "git_blob": "e7e72e96c3af7ae5ffb891d21fd9be6ce830b67f",
+        "git_blob_bytes": 1280,
+        "git_content_sha256": "ede20eb77fa7b0e8301c08e8db82cc2b74a29a719d0bb60233fe0ad719727045",
+        "checkout": "git blob",
+        "checkout_bytes": 1280,
+        "checkout_sha256": "ede20eb77fa7b0e8301c08e8db82cc2b74a29a719d0bb60233fe0ad719727045"
+      },
+      "app/scenery/collision_world.gd": {
+        "git_blob": "de32a5c9b9a89efbfa0edbe9e2c4f2e0b046d6ef",
+        "git_blob_bytes": 53559,
+        "git_content_sha256": "3ec1512a8c181cf0e49cd22313b7d6dbacea4c9c2d60941eb66697e3d5a096cb",
+        "checkout": "git blob",
+        "checkout_bytes": 53559,
+        "checkout_sha256": "3ec1512a8c181cf0e49cd22313b7d6dbacea4c9c2d60941eb66697e3d5a096cb"
+      },
+      "app/scenery/rc_track_option.gd": {
+        "git_blob": "797afa24d5f69752329db4d1969500f0269408d6",
+        "git_blob_bytes": 2999,
+        "git_content_sha256": "0cb5883119c1f192af26d05b82145d8ce35e95bdf07eb91bc3397cab608098e6",
+        "checkout": "git blob",
+        "checkout_bytes": 2999,
+        "checkout_sha256": "0cb5883119c1f192af26d05b82145d8ce35e95bdf07eb91bc3397cab608098e6"
+      },
+      "app/sim/flight_session.gd": {
+        "git_blob": "feef412044f00886cda1855ea9df5242eade617f",
+        "git_blob_bytes": 400454,
+        "git_content_sha256": "6d80d48bb88a0dba8493a054af3c4210a7c4c1f6a41e4ca4cea9716d8c987b78",
+        "checkout": "git blob",
+        "checkout_bytes": 400454,
+        "checkout_sha256": "6d80d48bb88a0dba8493a054af3c4210a7c4c1f6a41e4ca4cea9716d8c987b78"
+      },
+      "app/sim/native_stage.gd": {
+        "git_blob": "290895b4773912e71b36c3cb06e012861d6f7f62",
+        "git_blob_bytes": 70659,
+        "git_content_sha256": "f7dea787c35b22be74ff88efac8985501b50780e37056941938c7e1de8a0d789",
+        "checkout": "git blob",
+        "checkout_bytes": 70659,
+        "checkout_sha256": "f7dea787c35b22be74ff88efac8985501b50780e37056941938c7e1de8a0d789"
+      },
+      ".gitattributes": {
+        "git_blob": "e8929ae0f5793402f65bdc255b77d136a44b6825",
+        "git_blob_bytes": 21282,
+        "git_content_sha256": "77469adfad4583e40c30185ad2192a01cc68db482982fcfd0d85e402360e3496",
+        "checkout": "git blob",
+        "checkout_bytes": 21282,
+        "checkout_sha256": "77469adfad4583e40c30185ad2192a01cc68db482982fcfd0d85e402360e3496"
+      },
+      ".github/workflows/native-startup-attribution.yml": {
+        "git_blob": "f6c3b59950666178f393d49c6e90ad6799cfcce3",
+        "git_blob_bytes": 3608,
+        "git_content_sha256": "87a482ddf765c741f337ddca2944ee705858c312b7c13f2234d23dba33bfb41e",
+        "checkout": "git blob",
+        "checkout_bytes": 3608,
+        "checkout_sha256": "87a482ddf765c741f337ddca2944ee705858c312b7c13f2234d23dba33bfb41e"
+      },
+      "research/native-concurrency-2026-11-29/startup-probe/README.md": {
+        "git_blob": "a99027f839ee9b41bc5bd58136b8696bedbff0a3",
+        "git_blob_bytes": 7378,
+        "git_content_sha256": "1dc86bad25001de05ea1f1a4ac2e102c777115c0b6f32ad257086778c5534090",
+        "checkout": "git blob",
+        "checkout_bytes": 7378,
+        "checkout_sha256": "1dc86bad25001de05ea1f1a4ac2e102c777115c0b6f32ad257086778c5534090"
+      },
+      "research/native-concurrency-2026-11-29/startup-probe/prepare_probe.py": {
+        "git_blob": "e9a530721201b6e816015610852fffa27b3f63bf",
+        "git_blob_bytes": 8083,
+        "git_content_sha256": "f199eb7a5ddd43894ed4bf30559f21098031353bde12f0efe22437f7c959ece9",
+        "checkout": "git blob",
+        "checkout_bytes": 8083,
+        "checkout_sha256": "f199eb7a5ddd43894ed4bf30559f21098031353bde12f0efe22437f7c959ece9"
+      },
+      "research/native-concurrency-2026-11-29/startup-probe/reduce.py": {
+        "git_blob": "be9b501d65dca8c21eecb5d8ba3bbcac2d2cf9bb",
+        "git_blob_bytes": 11454,
+        "git_content_sha256": "e93326f5c7430bb633166719314361255fb6315e5d84b8c83c959b9a9eaaf4cc",
+        "checkout": "git blob",
+        "checkout_bytes": 11454,
+        "checkout_sha256": "e93326f5c7430bb633166719314361255fb6315e5d84b8c83c959b9a9eaaf4cc"
+      },
+      "research/native-concurrency-2026-11-29/startup-probe/startup_probe.gd": {
+        "git_blob": "4f18dc70334788e801df8dcfeff1a932afcb925a",
+        "git_blob_bytes": 16813,
+        "git_content_sha256": "1daeb63742650be6e3c55d4310d94e407eeef66c29c8c1b4c68e981babf192f4",
+        "checkout": "git blob",
+        "checkout_bytes": 16813,
+        "checkout_sha256": "1daeb63742650be6e3c55d4310d94e407eeef66c29c8c1b4c68e981babf192f4"
+      }
+    },
+    "build_install": {
+      "dll_sha256": "e5ddb4416bf299990b243bfc607777fe9f60cdae7ced3d2ecca53e2669d04b33",
+      "editor_sha256": "9d735a72c1a06bf42379829257b0bf966a6cf0ea507c6d8efa051bcfc8faccf2",
+      "editor_version": "4.8.beta2.official.cafc17a19",
+      "extension_sha256": "59abebfcc3919030866c9eea02be147bc124b258d0ad2f27caf03a02443cfc6d",
+      "receipt_sha256": "861e3644d0c4ba47a55a90be2775867b9226750be42994cc024d52eb1ef672b7",
+      "wrapper_sha256": "1a470886fc810b81a61e01bad7678e38989f1c94cf8e9733bfd1026224b3f42b"
+    },
+    "manifest_sha256": "da591c0cb05c9319ef0036c7c1528e04f84846724e0c412c0989b9cafcb24328",
+    "upstream_meta_sha256": "5de05c3c8b92661f690ebbae80bdf85bdf7dcebda8939ffb760bd5166c770819",
+    "verified_install_json_sha256": "0b15e3c2de2a37ea8438d158d8fb33044b64a55d8345323324b449c84022ce5b",
+    "reduction_json_sha256": "e64fee510fd3b94fb7b6771249baef9203e876ab93a17b0778f5c3c38bbc51ff",
+    "upstream_qualified_input": {
+      "run_id": 46246716129,
+      "artifact_id": 15304254530,
+      "archive_sha256": "7930b3f26aed62f9807ddf4509723c6542df0b3414322fe28e6b00df197a773b",
+      "bytes": 2529442,
+      "all_members_sha256": {
+        "app/native/kernel/build-receipt-windows.json": "861e3644d0c4ba47a55a90be2775867b9226750be42994cc024d52eb1ef672b7",
+        "app/native/kernel/openrc_native_kernel.dll": "e5ddb4416bf299990b243bfc607777fe9f60cdae7ced3d2ecca53e2669d04b33",
+        "tmp/native-kernel-windows/build-receipt.json": "c888f7edbcddd8869914074f3d629dbd3585d7be02b80f4300151dea739f80c5",
+        "tmp/native-kernel-windows/build-receipt_mutant.json": "e0ac9311fb1a278b7342f6e34169ec33999fa2a0b8160a074e08515eb22b724d",
+        "tmp/native-kernel-windows/electric-20261129T094534317663Z.json": "d887fca93312dc73d58918b95a83bf90ad90c2b8c7663cf6de430f6e6873a3de",
+        "tmp/native-kernel-windows/electric-stage-20261129T094540524575Z.json": "d38531ce7607f7a41309b0b462dfe10922991a685248c56c1c4a395e8477d243",
+        "tmp/native-kernel-windows/gear-20261129T094804283406Z.json": "99a7ed252dce924233e7427069abe5ba87f717a46385cc9259ad36b50c303a52",
+        "tmp/native-kernel-windows/glow-20261129T094627249006Z.json": "db52ffb657c76a563674292a7a6f323be70508dd047ccf92ae282a965db1ae28",
+        "tmp/native-kernel-windows/glow-stage-20261129T094632905937Z.json": "483c6a4387de718e4dc46feac93258a579e4c6b3711a1111b7a05192fcc2062c",
+        "tmp/native-kernel-windows/helicopter-20261129T094708033135Z.json": "8b550fb3c95d52f31afa0db7655f98b3d95acac8b193b8b098dcff444687f51a",
+        "tmp/native-kernel-windows/helicopter-stage-20261129T094716533336Z.json": "379b761f41ffe1c279708dcdb57756436b20b8d5f0155fbe271552c499d0a55e",
+        "tmp/native-kernel-windows/legacy-ground-20261129T094846346004Z.json": "72740fdaf28df3a55f7ce07a00e7ebd8a2fb6d9bb16c38b0589e928e014da0c6",
+        "tmp/native-kernel-windows/lib/openrc_native_kernel_mutant.dll": "98fa75203b052ff79f0b14de8a4616c7f36d7627c46d03847b3bddc77f0b6630",
+        "tmp/native-kernel-windows/liquid-20261129T094600327084Z.json": "dfd767f27cc6fb9e765529afd0426278958e4fdcc1840d89723ad0713099b1b4",
+        "tmp/native-kernel-windows/liquid-stage-20261129T094606156846Z.json": "c66953a4f5346ae29c5af536f0aa35060485a3897330496e6c32a320b5b188c8",
+        "tmp/native-kernel-windows/prescribed-stage-20261129T094826195538Z.json": "8867c93888a8530ba018bdd2406309c3ecace897cfe7410925896fba364d0c43",
+        "tmp/native-kernel-windows/propeller-20261129T094528384180Z.json": "8e4608b889f00a1de6f8b7e9aa6c671148bff56d659967ef825b0a8bac1d4878",
+        "tmp/native-kernel-windows/stage-20261129T094427694693Z.json": "10fed97681ce66f27c752729bf85440d442f349d2d15554bb5e1e5023b02c8ab",
+        "tmp/native-kernel-windows/stage_mutant-20261129T094906966532Z.json": "e26f7b17a52d679ae352695f9b7fe5034ba8954ffd732d9daa508db6a0b15161",
+        "tmp/native-kernel-windows/trajectory-20261129T094455270182Z.json": "82803222831a66d5b471fffa13779ff64b9269e24d07c45b1fd411653e01bd32",
+        "tmp/native-kernel-windows/wake-20261129T094751242508Z.json": "36fa8e3b82e77764ed3922d90a4a7e738f0a8d841d013c45c3067cf54b61ac9b",
+        "tmp/native-kernel-windows/wake-spatial-20261129T094757616604Z.json": "4fe547f4f8971992066b3ec82cd174a90f18ada71d8d3f21a1318672fc50adac",
+        "tmp/native-kernel-windows/weather-20261129T094728007084Z.json": "b1b13e8584e70b9b6e7d006074cfb254b0f3dc93d356192f72f2622ca2c96712",
+        "tmp/native-kernel-windows/weather-stage-20261129T094733635244Z.json": "ff614aed9337b5f20dd1e4a99d290d1527591774b7e1b652b7187ccde33a1c46"
+      },
+      "validated_installer_gates": {
+        "electric": {
+          "file": "electric-20261129T094534317663Z.json",
+          "sha256": "d887fca93312dc73d58918b95a83bf90ad90c2b8c7663cf6de430f6e6873a3de",
+          "verdict": "pass"
+        },
+        "electric_stage": {
+          "file": "electric-stage-20261129T094540524575Z.json",
+          "sha256": "d38531ce7607f7a41309b0b462dfe10922991a685248c56c1c4a395e8477d243",
+          "verdict": "pass"
+        },
+        "gear": {
+          "file": "gear-20261129T094804283406Z.json",
+          "sha256": "99a7ed252dce924233e7427069abe5ba87f717a46385cc9259ad36b50c303a52",
+          "verdict": "pass"
+        },
+        "glow": {
+          "file": "glow-20261129T094627249006Z.json",
+          "sha256": "db52ffb657c76a563674292a7a6f323be70508dd047ccf92ae282a965db1ae28",
+          "verdict": "pass"
+        },
+        "glow_stage": {
+          "file": "glow-stage-20261129T094632905937Z.json",
+          "sha256": "483c6a4387de718e4dc46feac93258a579e4c6b3711a1111b7a05192fcc2062c",
+          "verdict": "pass"
+        },
+        "helicopter": {
+          "file": "helicopter-20261129T094708033135Z.json",
+          "sha256": "8b550fb3c95d52f31afa0db7655f98b3d95acac8b193b8b098dcff444687f51a",
+          "verdict": "pass"
+        },
+        "helicopter_stage": {
+          "file": "helicopter-stage-20261129T094716533336Z.json",
+          "sha256": "379b761f41ffe1c279708dcdb57756436b20b8d5f0155fbe271552c499d0a55e",
+          "verdict": "pass"
+        },
+        "legacy_ground": {
+          "file": "legacy-ground-20261129T094846346004Z.json",
+          "sha256": "72740fdaf28df3a55f7ce07a00e7ebd8a2fb6d9bb16c38b0589e928e014da0c6",
+          "verdict": "pass"
+        },
+        "liquid": {
+          "file": "liquid-20261129T094600327084Z.json",
+          "sha256": "dfd767f27cc6fb9e765529afd0426278958e4fdcc1840d89723ad0713099b1b4",
+          "verdict": "pass"
+        },
+        "liquid_stage": {
+          "file": "liquid-stage-20261129T094606156846Z.json",
+          "sha256": "c66953a4f5346ae29c5af536f0aa35060485a3897330496e6c32a320b5b188c8",
+          "verdict": "pass"
+        },
+        "negative_control": {
+          "file": "stage_mutant-20261129T094906966532Z.json",
+          "sha256": "e26f7b17a52d679ae352695f9b7fe5034ba8954ffd732d9daa508db6a0b15161",
+          "verdict": "fail"
+        },
+        "prescribed_stage": {
+          "file": "prescribed-stage-20261129T094826195538Z.json",
+          "sha256": "8867c93888a8530ba018bdd2406309c3ecace897cfe7410925896fba364d0c43",
+          "verdict": "pass"
+        },
+        "propeller": {
+          "file": "propeller-20261129T094528384180Z.json",
+          "sha256": "8e4608b889f00a1de6f8b7e9aa6c671148bff56d659967ef825b0a8bac1d4878",
+          "verdict": "pass"
+        },
+        "stage_oracle": {
+          "file": "stage-20261129T094427694693Z.json",
+          "sha256": "10fed97681ce66f27c752729bf85440d442f349d2d15554bb5e1e5023b02c8ab",
+          "verdict": "pass"
+        },
+        "trajectory": {
+          "file": "trajectory-20261129T094455270182Z.json",
+          "sha256": "82803222831a66d5b471fffa13779ff64b9269e24d07c45b1fd411653e01bd32",
+          "verdict": "pass"
+        },
+        "wake": {
+          "file": "wake-20261129T094751242508Z.json",
+          "sha256": "36fa8e3b82e77764ed3922d90a4a7e738f0a8d841d013c45c3067cf54b61ac9b",
+          "verdict": "pass"
+        },
+        "wake_spatial": {
+          "file": "wake-spatial-20261129T094757616604Z.json",
+          "sha256": "4fe547f4f8971992066b3ec82cd174a90f18ada71d8d3f21a1318672fc50adac",
+          "verdict": "pass"
+        },
+        "weather": {
+          "file": "weather-20261129T094728007084Z.json",
+          "sha256": "b1b13e8584e70b9b6e7d006074cfb254b0f3dc93d356192f72f2622ca2c96712",
+          "verdict": "pass"
+        },
+        "weather_stage": {
+          "file": "weather-stage-20261129T094733635244Z.json",
+          "sha256": "ff614aed9337b5f20dd1e4a99d290d1527591774b7e1b652b7187ccde33a1c46",
+          "verdict": "pass"
+        }
+      },
+      "qualified_build": {
+        "backend": "native",
+        "backend_version": "openrc-native-kernel-stage-v2",
+        "abi_version": 2,
+        "architecture": "x86_64",
+        "platform": "windows",
+        "repository_head": "259165077f0dce8a392601b1240e541b93119d9d",
+        "source_sha256": "b9877ae98194690d0e83b6bcbd68c508c846fb958c92dd7b0a2f11db983549f8",
+        "builder_sha256": "7099c527be78b53e5afcf28bbc261c54cc970934e0ae671d356d1003003236f7",
+        "engine_sha256": "9d735a72c1a06bf42379829257b0bf966a6cf0ea507c6d8efa051bcfc8faccf2",
+        "engine_wrapper_sha256": "1a470886fc810b81a61e01bad7678e38989f1c94cf8e9733bfd1026224b3f42b",
+        "binary_sha256": "e5ddb4416bf299990b243bfc607777fe9f60cdae7ced3d2ecca53e2669d04b33",
+        "lock_sha256": "9a3eb33b5aae340e9403c6f7bd5a8bf4a39b4e5a5477a9c91bea6f8a593339db",
+        "godot_cpp_commit": "507ed9d840c01a3c5b2a39af8bb4000bfac30bf5"
+      },
+      "original_install_receipt_sha256": "861e3644d0c4ba47a55a90be2775867b9226750be42994cc024d52eb1ef672b7"
+    },
+    "strict_check_reports_and_logs": {
+      "block-1-admit": {
+        "report": "checks/block-1-admit-xn01qcxo/report.json",
+        "report_sha256": "e92e704426d0aa535ae1be3e996dd2f16524fa8ecce047b3b52417dd30b2339d",
+        "engine_log": "checks/block-1-admit-xn01qcxo/engine.log",
+        "log_sha256": "5977b2269cb78b8d4e835dfb942e797b964e5c14fa48571c5fdd2e649a6fbac5",
+        "log_bytes": 297,
+        "ok": true,
+        "exit_code": 0,
+        "diagnostic_counts": {
+          "error": 0,
+          "warning": 0
+        }
+      },
+      "block-1-plain": {
+        "report": "checks/block-1-plain-lwbev2dp/report.json",
+        "report_sha256": "bcf434cc4c84a4d8770f4973109bc76cb67fb7fb8ae7fbd3b699932727f30378",
+        "engine_log": "checks/block-1-plain-lwbev2dp/engine.log",
+        "log_sha256": "5977b2269cb78b8d4e835dfb942e797b964e5c14fa48571c5fdd2e649a6fbac5",
+        "log_bytes": 297,
+        "ok": true,
+        "exit_code": 0,
+        "diagnostic_counts": {
+          "error": 0,
+          "warning": 0
+        }
+      },
+      "block-1-timed": {
+        "report": "checks/block-1-timed-_5s48czj/report.json",
+        "report_sha256": "cea2d96bde568f4c8a73acf4e386ba4ed275a268754eeb3e53e5e265b050e271",
+        "engine_log": "checks/block-1-timed-_5s48czj/engine.log",
+        "log_sha256": "5977b2269cb78b8d4e835dfb942e797b964e5c14fa48571c5fdd2e649a6fbac5",
+        "log_bytes": 297,
+        "ok": true,
+        "exit_code": 0,
+        "diagnostic_counts": {
+          "error": 0,
+          "warning": 0
+        }
+      },
+      "block-2-admit": {
+        "report": "checks/block-2-admit-3yyjh02x/report.json",
+        "report_sha256": "e0a58e78470572cb4a2e9085026110721ed1ba1d717f8e841d4863f818fcf588",
+        "engine_log": "checks/block-2-admit-3yyjh02x/engine.log",
+        "log_sha256": "5977b2269cb78b8d4e835dfb942e797b964e5c14fa48571c5fdd2e649a6fbac5",
+        "log_bytes": 297,
+        "ok": true,
+        "exit_code": 0,
+        "diagnostic_counts": {
+          "error": 0,
+          "warning": 0
+        }
+      },
+      "block-2-plain": {
+        "report": "checks/block-2-plain-h5haupnq/report.json",
+        "report_sha256": "4079aedbb192e52f7363179815b5396561d9a5358db218804cae8d9872e75341",
+        "engine_log": "checks/block-2-plain-h5haupnq/engine.log",
+        "log_sha256": "5977b2269cb78b8d4e835dfb942e797b964e5c14fa48571c5fdd2e649a6fbac5",
+        "log_bytes": 297,
+        "ok": true,
+        "exit_code": 0,
+        "diagnostic_counts": {
+          "error": 0,
+          "warning": 0
+        }
+      },
+      "block-2-timed": {
+        "report": "checks/block-2-timed-3nf2o3t7/report.json",
+        "report_sha256": "7e868dcf404582f48173f6b8e71e5cc169177b27193dffe795a68262e3304c3c",
+        "engine_log": "checks/block-2-timed-3nf2o3t7/engine.log",
+        "log_sha256": "5977b2269cb78b8d4e835dfb942e797b964e5c14fa48571c5fdd2e649a6fbac5",
+        "log_bytes": 297,
+        "ok": true,
+        "exit_code": 0,
+        "diagnostic_counts": {
+          "error": 0,
+          "warning": 0
+        }
+      },
+      "block-3-admit": {
+        "report": "checks/block-3-admit-o2iowahv/report.json",
+        "report_sha256": "135322971f9c698cddf9e3eae91b7f791a3e116f2a6af5e5763b761164f14c14",
+        "engine_log": "checks/block-3-admit-o2iowahv/engine.log",
+        "log_sha256": "5977b2269cb78b8d4e835dfb942e797b964e5c14fa48571c5fdd2e649a6fbac5",
+        "log_bytes": 297,
+        "ok": true,
+        "exit_code": 0,
+        "diagnostic_counts": {
+          "error": 0,
+          "warning": 0
+        }
+      },
+      "block-3-plain": {
+        "report": "checks/block-3-plain-s0i2fjuw/report.json",
+        "report_sha256": "ae8ecd0bf3b97465a8a6af1b4a4cdf1d3a884ee132318bace93f5e6fc72e41eb",
+        "engine_log": "checks/block-3-plain-s0i2fjuw/engine.log",
+        "log_sha256": "5977b2269cb78b8d4e835dfb942e797b964e5c14fa48571c5fdd2e649a6fbac5",
+        "log_bytes": 297,
+        "ok": true,
+        "exit_code": 0,
+        "diagnostic_counts": {
+          "error": 0,
+          "warning": 0
+        }
+      },
+      "block-3-timed": {
+        "report": "checks/block-3-timed-45shiqzj/report.json",
+        "report_sha256": "49914a2057bf3f7f38fac633cce5a52e5a1468f7320c6770dab1c51d00d21c95",
+        "engine_log": "checks/block-3-timed-45shiqzj/engine.log",
+        "log_sha256": "5977b2269cb78b8d4e835dfb942e797b964e5c14fa48571c5fdd2e649a6fbac5",
+        "log_bytes": 297,
+        "ok": true,
+        "exit_code": 0,
+        "diagnostic_counts": {
+          "error": 0,
+          "warning": 0
+        }
+      },
+      "import": {
+        "report": "checks/import-ccqtnji1/report.json",
+        "report_sha256": "860ced7e7c04a84b52eeb754691c566f06d028501bdfeefdea8324e2a7fdbbdb",
+        "engine_log": "checks/import-ccqtnji1/engine.log",
+        "log_sha256": "987554798701df03c628b3f5e3e839ecb9455578f3a2327cd6648fc92f6075be",
+        "log_bytes": 339488,
+        "ok": true,
+        "exit_code": 0,
+        "diagnostic_counts": {
+          "error": 0,
+          "warning": 8
+        }
+      },
+      "native-session": {
+        "report": "checks/native-session-d05smgn9/report.json",
+        "report_sha256": "34684ce23d44571071155f15ca1962ed04b586b7f681966ca07dba11c6b9ef3e",
+        "engine_log": "checks/native-session-d05smgn9/engine.log",
+        "log_sha256": "b36c4a0d26539bac6efdd26da85aac44221c2d1392a76a2309d4482999738bc8",
+        "log_bytes": 2974,
+        "ok": true,
+        "exit_code": 0,
+        "diagnostic_counts": {
+          "error": 0,
+          "warning": 0
+        }
+      },
+      "parse": {
+        "report": "checks/parse-lku1xrfj/report.json",
+        "report_sha256": "e93f201f486c7f392731acc7d1ca21697552e6a3eae272d2fb8e21114918eef2",
+        "engine_log": "checks/parse-lku1xrfj/engine.log",
+        "log_sha256": "85a9a395b33d3edaf4ecf388c3ad3c946ec46c9a56fffeadcb074949604e5582",
+        "log_bytes": 72,
+        "ok": true,
+        "exit_code": 0,
+        "diagnostic_counts": {
+          "error": 0,
+          "warning": 0
+        }
+      }
+    }
+  },
+  "workload": {
+    "processes": 9,
+    "cycles": 18,
+    "independent_hosts": 1,
+    "order_by_block": [
+      [
+        "timed",
+        "plain",
+        "admit"
+      ],
+      [
+        "plain",
+        "admit",
+        "timed"
+      ],
+      [
+        "admit",
+        "timed",
+        "plain"
+      ]
+    ],
+    "aircraft": "jensen-das-ugly-stik-60",
+    "field_id": "default",
+    "lake_identity": "bcc3774dc2ef339bac49aaec42b6a47b6b6d1104470d9fff35db242f6ab61efa",
+    "empty_auto_track": true,
+    "weather": {
+      "format": "openrc-weather v2",
+      "from_deg": 90.0,
+      "gust_delay_s": 3.0,
+      "gust_duration_s": 4.0,
+      "gust_mps": 0.6,
+      "gust_period_s": 14.0,
+      "gust_up_mps": 0.15,
+      "speed_mps": 1.5,
+      "turbulence_rms_mps": [
+        0.15,
+        0.15,
+        0.08
+      ],
+      "turbulence_seed": 20261011,
+      "turbulence_tau_s": 3.0
+    },
+    "engine": {
+      "build": "official",
+      "hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+      "hex": 264192,
+      "major": 4,
+      "minor": 8,
+      "patch": 0,
+      "status": "beta2",
+      "string": "4.8-beta2 (official)",
+      "timestamp": 0
+    },
+    "seed_value": 20261129,
+    "collision_and_trim_deltas_each_entry_by_regime": {
+      "cold": {
+        "collision": {
+          "hits": 0,
+          "misses": 1,
+          "bypasses": 0
+        },
+        "trim": {
+          "hits": 0,
+          "misses": 1,
+          "bypasses": 0,
+          "staged_workers_started": 1
+        }
+      },
+      "warm": {
+        "collision": {
+          "hits": 1,
+          "misses": 0,
+          "bypasses": 0
+        },
+        "trim": {
+          "hits": 1,
+          "misses": 0,
+          "bypasses": 0,
+          "staged_workers_started": 0
+        }
+      }
+    },
+    "charged_parent": "Includes the actual admission where enabled, staged begin/finish, setters, world build and installation, weather, final runway reset, later soft-hull selection and corresponding live ownership observations. Input loading, process/Node construction, state oracles and teardown were outside the stated interval."
+  },
+  "correctness": {
+    "every_entry_expected_status_owner_transitions": [
+      {
+        "backend": "gdscript_reference",
+        "helper_change": "absent",
+        "operation": "admission_control",
+        "reason": ""
+      },
+      {
+        "backend": "gdscript_reference",
+        "helper_change": "absent",
+        "operation": "begin_staged_setup",
+        "reason": ""
+      },
+      {
+        "backend": "native",
+        "helper_change": "installed",
+        "operation": "finish_staged_setup",
+        "reason": ""
+      },
+      {
+        "backend": "native",
+        "helper_change": "replaced",
+        "operation": "set_field",
+        "reason": ""
+      },
+      {
+        "backend": "native",
+        "helper_change": "replaced",
+        "operation": "set_lake_context",
+        "reason": ""
+      },
+      {
+        "backend": "native",
+        "helper_change": "replaced",
+        "operation": "set_rc_track",
+        "reason": ""
+      },
+      {
+        "backend": "native",
+        "helper_change": "same",
+        "operation": "build_collision_world",
+        "reason": ""
+      },
+      {
+        "backend": "native",
+        "helper_change": "same",
+        "operation": "set_collision_world",
+        "reason": ""
+      },
+      {
+        "backend": "native",
+        "helper_change": "same",
+        "operation": "setup_failures",
+        "reason": ""
+      },
+      {
+        "backend": "native",
+        "helper_change": "same",
+        "operation": "setup_out_of_trim",
+        "reason": ""
+      },
+      {
+        "backend": "gdscript_reference",
+        "helper_change": "removed",
+        "operation": "setup_weather",
+        "reason": "pending configuration requires reset"
+      },
+      {
+        "backend": "native",
+        "helper_change": "installed",
+        "operation": "final_reset",
+        "reason": ""
+      },
+      {
+        "backend": "native",
+        "helper_change": "replaced",
+        "operation": "set_soft_hull_contacts",
+        "reason": ""
+      }
+    ],
+    "runway_final_commit": {
+      "fallback": "none",
+      "generation_after": 2,
+      "generation_before": 1,
+      "ok": true,
+      "start_error": "",
+      "status": "converged"
+    },
+    "verified_18_final_commits": true,
+    "actual_backend": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "e5ddb4416bf299990b243bfc607777fe9f60cdae7ced3d2ecca53e2669d04b33",
+      "lock_sha256": "9a3eb33b5aae340e9403c6f7bd5a8bf4a39b4e5a5477a9c91bea6f8a593339db",
+      "source_sha256": "b9877ae98194690d0e83b6bcbd68c508c846fb958c92dd7b0a2f11db983549f8"
+    },
+    "typed_world": {
+      "bytes": 4987844,
+      "sha256": "ca6a0af1dc1603e0e99c46e1dd3dd12c1f9e079c63dfca2a4c97cfbae18a0e77",
+      "world_identity": "6a958e685bebc70b15aa9dae002f3ff6f21985313f45ffc362381d28ef6cd717",
+      "proxies": 6139,
+      "bins": 1078
+    },
+    "typed_checkpoint": {
+      "identical_files": 18,
+      "each_bytes": 30788,
+      "sha256": "19e39810d6ac0fbbd53cf64d3301caf83553d6256914acd17084e09e75143dde",
+      "boundary_ticks": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "format": "openrc-flight-checkpoint v14",
+      "state_lengths": {
+        "state": 13,
+        "aux": 21,
+        "continuous": 3,
+        "inputs": 4,
+        "modes": 2
+      },
+      "tick_zero_facts": {
+        "dt": 0.004166666666666667,
+        "mass": 2.8786621383897963,
+        "gravity": 9.80665
+      },
+      "previous_equals_prior_accepted_body_beyond_tick_zero": true,
+      "checkpoint_contact_state_matches_separate_copy": true,
+      "simulation_inputs_match_separate_copy": true,
+      "finite_state_aux_continuous": true
+    },
+    "native_counts_all_entries": {
+      "accepted_inputs": 144,
+      "accepted_ticks": 144,
+      "contexts": 144,
+      "stage_calls": 576,
+      "integrator_calls": 144,
+      "integrator_answers": 144,
+      "integrator_faults": 0
+    },
+    "every_cycle_session_simulation_helper_released_and_trim_drained": true,
+    "published_reducer_rejections_on_independent_private_copies": {
+      "cold_already_admitted": "unexpected first library admission",
+      "uncommitted_reset": "runway transaction did not commit",
+      "lost_field_refresh": "unexpected Windows native transition: set_field",
+      "unacknowledged_weather_reason": "unexpected Windows native transition: setup_weather",
+      "native_answer_lost": "native integrate_tick coverage",
+      "spurious_collision_hit": "wrong collision cache regime",
+      "retained_helper": "lifetime check",
+      "false_checkpoint_digest": "oracle integrity"
+    }
+  },
+  "measurement": {
+    "clock": "wall microseconds",
+    "medians_by_arm_and_entry": {
+      "plain": {
+        "cold": {
+          "total_usec": 2300633,
+          "through_reset_usec": 2256704,
+          "operation_median_us": {}
+        },
+        "warm": {
+          "total_usec": 572380,
+          "through_reset_usec": 519080,
+          "operation_median_us": {}
+        }
+      },
+      "timed": {
+        "cold": {
+          "total_usec": 2274540,
+          "through_reset_usec": 2230941,
+          "setup_owner_usec": 1553570,
+          "contacts_owner_usec": 569980,
+          "operation_median_us": {
+            "admission_control": 2,
+            "begin_staged_setup": 324252,
+            "finish_staged_setup": 1229205,
+            "set_field": 116287,
+            "set_lake_context": 42234,
+            "set_rc_track": 36699,
+            "build_collision_world": 340160,
+            "set_collision_world": 28044,
+            "setup_failures": 212,
+            "setup_out_of_trim": 18,
+            "setup_weather": 3300,
+            "final_reset": 106648,
+            "set_soft_hull_contacts": 44965
+          }
+        },
+        "warm": {
+          "total_usec": 567933,
+          "through_reset_usec": 519682,
+          "setup_owner_usec": 71111,
+          "contacts_owner_usec": 337294,
+          "operation_median_us": {
+            "admission_control": 3,
+            "begin_staged_setup": 25572,
+            "finish_staged_setup": 45438,
+            "set_field": 115885,
+            "set_lake_context": 42245,
+            "set_rc_track": 37111,
+            "build_collision_world": 96263,
+            "set_collision_world": 41810,
+            "setup_failures": 218,
+            "setup_out_of_trim": 17,
+            "setup_weather": 3300,
+            "final_reset": 109374,
+            "set_soft_hull_contacts": 47221
+          }
+        }
+      },
+      "admit": {
+        "cold": {
+          "total_usec": 2294942,
+          "through_reset_usec": 2252052,
+          "setup_owner_usec": 846621,
+          "contacts_owner_usec": 571858,
+          "operation_median_us": {
+            "admission_control": 713876,
+            "begin_staged_setup": 322180,
+            "finish_staged_setup": 525586,
+            "set_field": 116539,
+            "set_lake_context": 42084,
+            "set_rc_track": 36813,
+            "build_collision_world": 336898,
+            "set_collision_world": 28038,
+            "setup_failures": 248,
+            "setup_out_of_trim": 17,
+            "setup_weather": 3313,
+            "final_reset": 105564,
+            "set_soft_hull_contacts": 43583
+          }
+        },
+        "warm": {
+          "total_usec": 566020,
+          "through_reset_usec": 519472,
+          "setup_owner_usec": 70779,
+          "contacts_owner_usec": 341548,
+          "operation_median_us": {
+            "admission_control": 9,
+            "begin_staged_setup": 25622,
+            "finish_staged_setup": 45135,
+            "set_field": 115232,
+            "set_lake_context": 42168,
+            "set_rc_track": 36632,
+            "build_collision_world": 96802,
+            "set_collision_world": 42837,
+            "setup_failures": 220,
+            "setup_out_of_trim": 17,
+            "setup_weather": 3261,
+            "final_reset": 108736,
+            "set_soft_hull_contacts": 46543
+          }
+        }
+      }
+    },
+    "paired_blocks": [
+      {
+        "block": 1,
+        "cold": {
+          "timed_total_us": 2291764,
+          "plain_total_us": 2300633,
+          "precharged_total_us": 2304430,
+          "timed_minus_plain_us": -8869,
+          "aa_band_us": 345094.95,
+          "aa_inside_band": true,
+          "precharged_minus_timed_us": 12666,
+          "charged_band_us": 458352.80000000005,
+          "fully_charged_inside_band": true,
+          "prepaid_admission_us": 728741,
+          "setup_displaced_us": 726689,
+          "contact_owner_us": 564151,
+          "largest_timed_contact_operation": "build_collision_world",
+          "largest_us": 338712,
+          "largest_share_of_parent": 0.6003924481211591,
+          "preregistered_ownership_signal": true
+        },
+        "warm": {
+          "timed_total_us": 569983,
+          "plain_total_us": 560557,
+          "precharged_total_us": 569888,
+          "timed_minus_plain_us": 9426,
+          "aa_band_us": 84083.55,
+          "aa_inside_band": true,
+          "precharged_minus_timed_us": -95,
+          "charged_band_us": 113996.6,
+          "fully_charged_inside_band": true,
+          "prepaid_admission_us": 21,
+          "setup_displaced_us": 6319,
+          "contact_owner_us": 337294,
+          "largest_timed_contact_operation": "set_field",
+          "largest_us": 115885,
+          "largest_share_of_parent": 0.34357266954051957,
+          "same_leader_qualified": "set_field"
+        }
+      },
+      {
+        "block": 2,
+        "cold": {
+          "timed_total_us": 2274151,
+          "plain_total_us": 2314912,
+          "precharged_total_us": 2269712,
+          "timed_minus_plain_us": -40761,
+          "aa_band_us": 347236.8,
+          "aa_inside_band": true,
+          "precharged_minus_timed_us": -4439,
+          "charged_band_us": 454830.2,
+          "fully_charged_inside_band": true,
+          "prepaid_admission_us": 707755,
+          "setup_displaced_us": 692513,
+          "contact_owner_us": 583514,
+          "largest_timed_contact_operation": "build_collision_world",
+          "largest_us": 353357,
+          "largest_share_of_parent": 0.6055673042977546,
+          "preregistered_ownership_signal": true
+        },
+        "warm": {
+          "timed_total_us": 567933,
+          "plain_total_us": 577345,
+          "precharged_total_us": 566020,
+          "timed_minus_plain_us": -9412,
+          "aa_band_us": 86601.75,
+          "aa_inside_band": true,
+          "precharged_minus_timed_us": -1913,
+          "charged_band_us": 113586.6,
+          "fully_charged_inside_band": true,
+          "prepaid_admission_us": 9,
+          "setup_displaced_us": 983,
+          "contact_owner_us": 339143,
+          "largest_timed_contact_operation": "set_field",
+          "largest_us": 117239,
+          "largest_share_of_parent": 0.3456919352603474,
+          "same_leader_qualified": "set_field"
+        }
+      },
+      {
+        "block": 3,
+        "cold": {
+          "timed_total_us": 2274540,
+          "plain_total_us": 2293831,
+          "precharged_total_us": 2294942,
+          "timed_minus_plain_us": -19291,
+          "aa_band_us": 344074.64999999997,
+          "aa_inside_band": true,
+          "precharged_minus_timed_us": 20402,
+          "charged_band_us": 454908.0,
+          "fully_charged_inside_band": true,
+          "prepaid_admission_us": 713876,
+          "setup_displaced_us": 706949,
+          "contact_owner_us": 569980,
+          "largest_timed_contact_operation": "build_collision_world",
+          "largest_us": 340160,
+          "largest_share_of_parent": 0.5967928699252605,
+          "preregistered_ownership_signal": true
+        },
+        "warm": {
+          "timed_total_us": 565798,
+          "plain_total_us": 572380,
+          "precharged_total_us": 564710,
+          "timed_minus_plain_us": -6582,
+          "aa_band_us": 85857.0,
+          "aa_inside_band": true,
+          "precharged_minus_timed_us": -1088,
+          "charged_band_us": 113159.6,
+          "fully_charged_inside_band": true,
+          "prepaid_admission_us": 8,
+          "setup_displaced_us": -74,
+          "contact_owner_us": 334814,
+          "largest_timed_contact_operation": "set_field",
+          "largest_us": 115549,
+          "largest_share_of_parent": 0.34511400359602645,
+          "same_leader_qualified": "set_field"
+        }
+      }
+    ],
+    "same_work_aa_screen": true,
+    "cold_source_admission_merits_physical_source_editor_trace": true,
+    "warm_contact_operation_meriting_physical_trace": "set_field",
+    "all_reference_medians_match_published_reduction": true,
+    "interpretation": "Trace the original library admission in physical source-editor Checking flight, and the actual warm set_field parent including table/surface construction, registry and nested native preparation. The outer clock does not isolate the source scan, model packing or suboperations. The charged control demonstrates movement between intervals; it supplies no saved end-to-end time. A private empty-track omission requires separate earned attribution."
+  },
+  "limits": [
+    "Single hosted Windows runner. Three blocks use different fresh processes on the same host. Cold is a process-cache regime after project import/native smoke; OS, filesystem and driver caches were uncontrolled.",
+    "Both timing-control arms still sample status and helper identities. A/A estimates incremental inner-clock/recording sensitivity only.",
+    "Nine detached-state boundaries from an eight-tick idle runway tape are evidence for those numeric cases only. There was no real menu, primary graphics, physical presentation, normal audio, staged scene/trim overlap, long flight, reset/replay campaign, controller latency or package qualification.",
+    "The upstream NK4 qualified build and 19 receipts were reused and validated. The diagnostic did not rebuild the same DLL as an independent compiler reproducibility test."
+  ]
+}

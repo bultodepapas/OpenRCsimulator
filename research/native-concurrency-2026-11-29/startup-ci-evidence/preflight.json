@@ -1,0 +1,165 @@
+{
+  "schema": "openrc-startup-ci-preflight-v1",
+  "recorded_utc": "2026-11-30 01:21:02 UTC",
+  "candidate_sha256": {
+    ".github/workflows/native-startup-attribution.yml": "87a482ddf765c741f337ddca2944ee705858c312b7c13f2234d23dba33bfb41e",
+    "research/native-concurrency-2026-11-29/startup-probe/README.md": "1dc86bad25001de05ea1f1a4ac2e102c777115c0b6f32ad257086778c5534090",
+    "research/native-concurrency-2026-11-29/startup-probe/prepare_probe.py": "f199eb7a5ddd43894ed4bf30559f21098031353bde12f0efe22437f7c959ece9",
+    "research/native-concurrency-2026-11-29/startup-probe/reduce.py": "e93326f5c7430bb633166719314361255fb6315e5d84b8c83c959b9a9eaaf4cc",
+    "research/native-concurrency-2026-11-29/startup-probe/startup_probe.gd": "1daeb63742650be6e3c55d4310d94e407eeef66c29c8c1b4c68e981babf192f4"
+  },
+  "published_commit_as_reported_by_lead": "c7f553d230a6870220c7592e009f07e40feb0be1",
+  "source_main": "259165077f0dce8a392601b1240e541b93119d9d",
+  "checks_executed_for_this_receipt": {
+    "python_ast": {
+      "result": "pass",
+      "version": "3.12.14",
+      "files": [
+        "prepare_probe.py",
+        "reduce.py"
+      ]
+    },
+    "workflow_yaml": {
+      "result": "pass",
+      "parser": "PyYAML 6.0.3 BaseLoader",
+      "checked": [
+        "push branch and exact two path filters",
+        "windows-2025 job with 35 minute limit",
+        "read-only permissions",
+        "three full-SHA action refs"
+      ]
+    },
+    "files_and_whitespace": {
+      "result": "pass",
+      "count": 5,
+      "checked": [
+        "exact frozen path roster and SHA-256 for five files",
+        "LF-only",
+        "final newline",
+        "no trailing whitespace"
+      ]
+    },
+    "synthetic_reducer": {
+      "scope": "Fabricated receipts exercise the reducer only; no engine timing or production behavior is represented.",
+      "positive": {
+        "result": "pass",
+        "fresh_process_records": 9,
+        "numeric_entry_records": 18,
+        "same_work_aa_screen": true,
+        "cold_attribution_nomination": true,
+        "warm_nomination": "set_lake_context"
+      },
+      "single_field_negative_controls": [
+        {
+          "id": "integrator_answer_without_call",
+          "process": "block-2-timed",
+          "field": "cold.tape.per_tick_integrator_calls_answers_faults[0]",
+          "from": [
+            1,
+            1,
+            0
+          ],
+          "to": [
+            0,
+            1,
+            0
+          ],
+          "expected": "reject",
+          "observed": "rejected",
+          "exception": "ValueError",
+          "reason": "native integrate_tick coverage"
+        },
+        {
+          "id": "warm_cache_miss",
+          "process": "block-2-timed",
+          "field": "warm.collision_after.hits",
+          "from": 1,
+          "to": 0,
+          "expected": "reject",
+          "observed": "rejected",
+          "exception": "ValueError",
+          "reason": "wrong collision cache regime"
+        },
+        {
+          "id": "wrong_weather_backend",
+          "process": "block-2-timed",
+          "field": "cold.boundaries[setup_weather].backend",
+          "from": "gdscript_reference",
+          "to": "native",
+          "expected": "reject",
+          "observed": "rejected",
+          "exception": "ValueError",
+          "reason": "unexpected Windows native transition: setup_weather"
+        },
+        {
+          "id": "admission_before_cold_control",
+          "process": "block-2-timed",
+          "field": "cold.library_checked_before",
+          "from": false,
+          "to": true,
+          "expected": "reject",
+          "observed": "rejected",
+          "exception": "ValueError",
+          "reason": "unexpected first library admission"
+        },
+        {
+          "id": "false_oracle_digest",
+          "process": "block-2-timed",
+          "field": "cold.oracle.sha256",
+          "from": "cf52ca11ad0269e3cce4f0755ee82116a503efb64db091d7e100dac66cc7b280",
+          "to": "2222222222222222222222222222222222222222222222222222222222222222",
+          "expected": "reject",
+          "observed": "rejected",
+          "exception": "ValueError",
+          "reason": "oracle integrity"
+        },
+        {
+          "id": "uncommitted_runway_reset",
+          "process": "block-2-timed",
+          "field": "cold.runway_commit.generation_after",
+          "from": 2,
+          "to": 1,
+          "expected": "reject",
+          "observed": "rejected",
+          "exception": "ValueError",
+          "reason": "runway transaction did not commit"
+        },
+        {
+          "id": "missed_owner_replacement",
+          "process": "block-2-timed",
+          "field": "cold.boundaries[set_field].helper_change",
+          "from": "replaced",
+          "to": "same",
+          "expected": "reject",
+          "observed": "rejected",
+          "exception": "ValueError",
+          "reason": "unexpected Windows native transition: set_field"
+        }
+      ]
+    }
+  },
+  "earlier_transcript_observations": {
+    "linux_grammar": {
+      "result": "pass",
+      "scope": "The exact final probe bytes were parsed with the pinned Linux editor in a disposable project. Eleven production preload interfaces were represented by typed stubs. This verifies script syntax/local type inference only. The temporary project and full process log were not retained.",
+      "probe_sha256": "1daeb63742650be6e3c55d4310d94e407eeef66c29c8c1b4c68e981babf192f4",
+      "mode": "--headless --audio-driver Dummy --check-only",
+      "engine_stdout": "Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org",
+      "exit_code": 0,
+      "verified_archive_sha512": "77470f53a9039cd22837935380230220167e098324e82ec448ee4b1f943f00afc424885f7d6631f385123d7a630a9399b3cc1b0e1dad1a4ac45c6356b3a0aa45",
+      "verified_binary_sha512": "428dca05774fb1b163d13a362bb00d0eb82a447634bf717d24fca9944d9f10e75a8bca30222b648ec87da7125339895d8c6985de0a8767b4df5a44d00de35dc9"
+    },
+    "windows_qualification_zip": {
+      "result": "read and digest verified",
+      "upstream_run": 46246716129,
+      "artifact_id": 15304254530,
+      "zip_sha256": "7930b3f26aed62f9807ddf4509723c6542df0b3414322fe28e6b00df197a773b",
+      "zip_members": 24,
+      "mirrored_sources": 138,
+      "oracle_receipts": 19,
+      "dll_sha256": "e5ddb4416bf299990b243bfc607777fe9f60cdae7ced3d2ecca53e2669d04b33",
+      "editor_sha256": "9d735a72c1a06bf42379829257b0bf966a6cf0ea507c6d8efa051bcfc8faccf2"
+    }
+  },
+  "windows_runtime_status_at_preflight": "Pending the separately monitored Windows-2025 full imported project check, original installed native session, and real timing/byte receipts. Nothing in this preflight is a Windows timing result."
+}

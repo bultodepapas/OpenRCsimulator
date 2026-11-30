@@ -1,7 +1,7 @@
 {
   "format": "openrc-concurrency-publication-inventory v1",
   "runtime_revision": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
-  "publication_parent": "06729ae688ae79c3bd4dfe5efff587ab1194f545",
+  "publication_parent": "15aa8b0466b353cce8af74196382857ceb8490a9",
   "files": [
     {
       "path": "docs/README.md",
@@ -10,8 +10,8 @@
     },
     {
       "path": "docs/plans/native-concurrency.md",
-      "bytes": 26218,
-      "sha256": "6c4ee8134061b9a0acf95a48c4b3759681746588316facb6ca6be7f566d14b92"
+      "bytes": 28610,
+      "sha256": "6becbe25301c772f6e29e1fb5935ebf488183185820192550cb15aa8785018f9"
     },
     {
       "path": "docs/plans/optimization-priorities.md",
@@ -25,13 +25,13 @@
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/README.md",
-      "bytes": 27058,
-      "sha256": "afb93fdfccae829101975fc51e5b7bc0851e342d7809395b289d500c516313ef"
+      "bytes": 29687,
+      "sha256": "505184fc2ef0781c28da23401c5133d5efee4386bdece3c22d9fffb963392af4"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/benchmark-matrix.md",
-      "bytes": 27982,
-      "sha256": "42ac435426e433b31073702adfd77ac733a6a3e412e4cfe5d023dc223e32e5f4"
+      "bytes": 30729,
+      "sha256": "fdff6645132d9ee44142829b653f297c7d81bbeee7633947f42f91e3bacc1725"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/experiments.md",
@@ -50,18 +50,23 @@
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/sources.md",
-      "bytes": 19755,
-      "sha256": "d6bd131895ee00556c4d108a886e5cf049cb63c3a4bcfd2ee4bb36f053c4d21d"
+      "bytes": 22875,
+      "sha256": "eae2d262cf3a64bd991e02ef2370e73cfff6648e8baca219d92e02552bc3a423"
+    },
+    {
+      "path": "docs/research/native-concurrency-2026-11-29/startup-revalidation.md",
+      "bytes": 23695,
+      "sha256": "f14fecee671cb55dda09c47aae32fea9280d0ea941315aeb33ca8fd47928e407"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/verification.md",
-      "bytes": 23172,
-      "sha256": "d38fdb067b551341860dd72545765fc262675a7e52c4d46160ad8db9ae5534b8"
+      "bytes": 29896,
+      "sha256": "cdfeb796a67c94d2c833f51c3c5bf40924591c6d42a5da82ffd0f5629cd99389"
     },
     {
       "path": "research/native-concurrency-2026-11-29/README.md",
-      "bytes": 8884,
-      "sha256": "e926ca76bb4e34dbb6dfbbd46e187b0ff01c10e0ab91deb4ba4fc8dbecb1e513"
+      "bytes": 10317,
+      "sha256": "927c9c8f4b6938cbc36853b2eb2dd31b35088d07fe8afefd1fbc0cdf53405a2f"
     },
     {
       "path": "research/native-concurrency-2026-11-29/evidence/transcript-observations.json",
@@ -102,6 +107,61 @@
       "path": "research/native-concurrency-2026-11-29/ipc-probe/summary.json",
       "bytes": 1634,
       "sha256": "210119fcc99a6a6488ce97c6c5d8e703fda32336338f945fad288afaedb0137a"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/main-revalidation/15305292047/jensen-das-ugly-stik-60/runway/repeat-01-backend-native.json",
+      "bytes": 7174,
+      "sha256": "82270fcc4bce3d57fd74c516047e7bf9afd0619373be1f139ffb285d699f435a"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/main-revalidation/15305292047/jensen-das-ugly-stik-60/runway/repeat-01-backend-reference.json",
+      "bytes": 7726,
+      "sha256": "94f2ac1b5eb3b78670e4ebdc34e25f1d20ff7acc54f46956866299e062a63166"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/main-revalidation/15305292047/jensen-das-ugly-stik-60/trim/repeat-01-backend-native.json",
+      "bytes": 7088,
+      "sha256": "589c1b33d4dd0a0896d0a0702a2fbebaa1524ef7337e7147a401535e3e25d2fa"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/main-revalidation/15305292047/jensen-das-ugly-stik-60/trim/repeat-01-backend-reference.json",
+      "bytes": 7004,
+      "sha256": "3d60c4c99c39028b7c6627197770c870b7dd1380cc5d0284215a7c55830e5056"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/main-revalidation/15305416802/godot-82snhqzk/engine.log",
+      "bytes": 302,
+      "sha256": "a8fa76285892766b355a584f9bdfb7c3178203c85d75c57b5c9b5acf4487be8b"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/main-revalidation/15305416802/godot-82snhqzk/report.json",
+      "bytes": 1210,
+      "sha256": "74d43bfc7a53537df87646e5dca4573b22f3ced445ed4331dfbc6bbcd474516d"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/main-revalidation/15305416802/godot-nmh7wrn0/engine.log",
+      "bytes": 11212,
+      "sha256": "615de502b04d1a3073cdb96637f3ffb8b5ce365008168b29e4dc1f988d4d2a91"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/main-revalidation/15305416802/godot-nmh7wrn0/report.json",
+      "bytes": 1204,
+      "sha256": "8d35c3f5f7c731f12dfe74d982afd1ec888a0f9e56e3c0a0b5ce40e81423a481"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/main-revalidation/provenance.json",
+      "bytes": 3133,
+      "sha256": "c23ea51b65a0bb032f2baf65c11ba01098fa03dcbf70ed1c4c5b28b31f1b3683"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/main-revalidation/reduce.py",
+      "bytes": 3344,
+      "sha256": "81d73b2cbe5aca44239d70b04ad2b6ec4587413564ffd5092e55e4467e271be3"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/main-revalidation/reduction.json",
+      "bytes": 1716,
+      "sha256": "34acf6b324ec457b7b70ef35747225477005c4c692455fe65dd2ee5cc4e6e67b"
     },
     {
       "path": "research/native-concurrency-2026-11-29/native-probe/mutation.cpp",
@@ -264,18 +324,149 @@
       "sha256": "f9512acf562f62bc626c72c1e83e86b3e874e114f3f4fcf79db9ef0ee1597ed6"
     },
     {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/README.md",
+      "bytes": 2499,
+      "sha256": "abb2c296bc2cd4940f75f19d458269ac49ec9c63810a9352fd86671de07dc522"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/archive-members.json",
+      "bytes": 9925,
+      "sha256": "84a48bb3160e3cd1ac1f3e32d920bb999e44cf953019c8d66fa7762c3151a312"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/attempt-01.zip",
+      "bytes": 598447,
+      "sha256": "2e1977d15fc38416291d96d5988a1efaf1c6c71b2140903c9935c887f3281dc3"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/attempt-01/experiment-commit.txt",
+      "bytes": 41,
+      "sha256": "a44551565a07db58bd14825c36628c56487a62cee143ff65ba2fd489253239ec"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/attempt-01/manifest.json",
+      "bytes": 28246,
+      "sha256": "da591c0cb05c9319ef0036c7c1528e04f84846724e0c412c0989b9cafcb24328"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/attempt-01/reduction.json",
+      "bytes": 7542,
+      "sha256": "e64fee510fd3b94fb7b6771249baef9203e876ab93a17b0778f5c3c38bbc51ff"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/attempt-01/runs/block-1-admit.json",
+      "bytes": 13435,
+      "sha256": "42fc050c150a0e81471bc036b3f5b5500e276b6484c170e7b0f0a0c2c9b0e5f7"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/attempt-01/runs/block-1-plain.json",
+      "bytes": 12502,
+      "sha256": "3de7081b4a8fd42c0ccc8d42db5ea71eda6193e5a2bb61a21eee4aafbb8da5bf"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/attempt-01/runs/block-1-timed.json",
+      "bytes": 13432,
+      "sha256": "505eb85d9de92ef2ed66a9ecdfbf3b3ce3169fb7250f6e6825f2499b471d9f3e"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/attempt-01/runs/block-2-admit.json",
+      "bytes": 13435,
+      "sha256": "732065933408f61c523b73e1bf56b1d5661db277298ef977202a151b52208c7a"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/attempt-01/runs/block-2-plain.json",
+      "bytes": 12502,
+      "sha256": "bcce73a82a082ace06ebad78c38e5aec00c131d3220c777f0515a46c39a43cfc"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/attempt-01/runs/block-2-timed.json",
+      "bytes": 13432,
+      "sha256": "ca9a5f089a8bce839b9f91096e6127387717ba56524270a40a06486454eedf5d"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/attempt-01/runs/block-3-admit.json",
+      "bytes": 13434,
+      "sha256": "d17937272a5fca99653d8e4ec4fd0f1d0fbecaef5813a98c108785e8db413034"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/attempt-01/runs/block-3-plain.json",
+      "bytes": 12502,
+      "sha256": "2089dc19268affb87927dd8fb0e9ca7b40ad8eeec45ba71bdcb699282406f405"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/attempt-01/runs/block-3-timed.json",
+      "bytes": 13432,
+      "sha256": "e44c6688c270f2830a89591aa14d42a97bd61380b0fdc38155828375f3d5ba06"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/attempt-01/upstream-artifact.json",
+      "bytes": 709,
+      "sha256": "5de05c3c8b92661f690ebbae80bdf85bdf7dcebda8939ffb760bd5166c770819"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/attempt-01/upstream-install-receipt.json",
+      "bytes": 22216,
+      "sha256": "861e3644d0c4ba47a55a90be2775867b9226750be42994cc024d52eb1ef672b7"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/attempt-01/verified-install.json",
+      "bytes": 500,
+      "sha256": "0b15e3c2de2a37ea8438d158d8fb33044b64a55d8345323324b449c84022ce5b"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/execution.json",
+      "bytes": 3013,
+      "sha256": "2b4c1c2563541686d78977ab8eed0b1fcaf48a28c29a734cac9b8407312c4399"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/independent-review.json",
+      "bytes": 43593,
+      "sha256": "35bdda2311f2c07ef592e5328f7d38d85e97e3919f29949ff171065cea604cb1"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/job-log-provenance.json",
+      "bytes": 419,
+      "sha256": "26d122e55330d7d92435ec186014addf5dbe36ab6563062386cef73cd5333fd4"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/job-log.txt.gz",
+      "bytes": 52730,
+      "sha256": "0e34cbe9a8f3cae4308cb12b04d587997e45537b22de26f3ef9d3ffc07b424e6"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/preflight.json",
+      "bytes": 6694,
+      "sha256": "9ec123171f74dfa75fe2b41558e1f927ea11574beb45a032d3f835aed1e5e8c6"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/qualified-input.zip",
+      "bytes": 2529442,
+      "sha256": "7930b3f26aed62f9807ddf4509723c6542df0b3414322fe28e6b00df197a773b"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/source-manifest.json",
+      "bytes": 1556,
+      "sha256": "4a19adf6555389a0228edd189d58ceed3aaad2af1134b2a1061a369363affbd6"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-ci-evidence/source.zip",
+      "bytes": 18112,
+      "sha256": "fe0e9e6673e2a14858113c68db7e3ab741341f8cdc8640409c76ffe12989eb35"
+    },
+    {
       "path": "research/native-concurrency-2026-11-29/validate_evidence.py",
       "bytes": 11619,
       "sha256": "959734088f7906d5da8c03430ed8ba46a971c82c8e37b981e9def92254d2a0c4"
     }
   ],
-  "previous_publication_commit": "06729ae688ae79c3bd4dfe5efff587ab1194f545",
+  "previous_publication_commit": "15aa8b0466b353cce8af74196382857ceb8490a9",
   "experiment_source_revision": "259165077f0dce8a392601b1240e541b93119d9d",
-  "change_scope": "Reprioritized existing plan from current source and a bounded CI component experiment; all attempts retained. Earlier native and IPC measurement artifacts and provenance remain unchanged.",
+  "change_scope": "Revalidate unchanged main and existing evidence; prioritize Windows field/admission and physical M1 pixels independently; retain completed baseline-only Windows CI with exact source, qualified inputs, raw typed witnesses and adversarial review. Earlier diagnostics and X02 artifacts unchanged.",
   "experiment_branch": "experiment/concurrency-roi-2026-11-29",
   "experiment_commits": [
     "4b2223c44d890e0e18e16fdce3d07d3f03c9b75c",
-    "e01fbf7623004029f9d78d79817583d66b8c67ab"
+    "e01fbf7623004029f9d78d79817583d66b8c67ab",
+    "c7f553d230a6870220c7592e009f07e40feb0be1"
   ],
   "experiment_runs": [
     {
@@ -287,6 +478,12 @@
       "id": 46300417783,
       "conclusion": "success",
       "scope": "hosted component screen; candidate did not clear threshold"
+    },
+    {
+      "id": 46333699377,
+      "conclusion": "success",
+      "scope": "Hosted Windows native source-editor startup attribution; no optimization tested; first admission and warm field nominated for physical trace"
     }
-  ]
+  ],
+  "current_source_review": "259165077f0dce8a392601b1240e541b93119d9d"
 }

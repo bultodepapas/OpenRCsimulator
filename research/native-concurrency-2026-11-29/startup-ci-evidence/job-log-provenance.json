@@ -1,0 +1,8 @@
+{
+  "format": "openrc-decoded-job-log-v1",
+  "source_job": 141569079674,
+  "scope": "Tool-decoded complete job log, CRLF normalized to LF and one final newline; original engine logs remain exact bytes in attempt ZIP",
+  "decoded_bytes": 531909,
+  "decoded_sha256": "d7ac53a2797f0135a28d43ac7d42826da05d59e90e95f75afecf0b66e8cc386d",
+  "gzip_sha256": "0e34cbe9a8f3cae4308cb12b04d587997e45537b22de26f3ef9d3ffc07b424e6"
+}

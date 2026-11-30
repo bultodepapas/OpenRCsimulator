@@ -1,0 +1,38 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "e8684865-e6f8-4eb9-ac24-1dc8e55739f4",
+  "command": [
+    "/home/runner/work/OpenRCsimulator/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "/home/runner/work/OpenRCsimulator/OpenRCsimulator/app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "res://tests/test_scenery_build.gd"
+  ],
+  "cwd": "/home/runner/work/OpenRCsimulator/OpenRCsimulator",
+  "started_utc": "2026-11-29T09:50:14.412427+00:00",
+  "label": "godot",
+  "log": "/home/runner/work/OpenRCsimulator/OpenRCsimulator/tmp/godot-checks/godot-nmh7wrn0/engine.log",
+  "report": "/home/runner/work/OpenRCsimulator/OpenRCsimulator/tmp/godot-checks/godot-nmh7wrn0/report.json",
+  "timeout_seconds": 60.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 5.869737,
+  "log_bytes": 11212,
+  "log_sha256": "615de502b04d1a3073cdb96637f3ffb8b5ce365008168b29e4dc1f988d4d2a91"
+}

@@ -1,0 +1,102 @@
+{
+  "format": "openrc-native-startup-execution-v1",
+  "source_commit": "259165077f0dce8a392601b1240e541b93119d9d",
+  "experiment_commit": "c7f553d230a6870220c7592e009f07e40feb0be1",
+  "run_id": 46333699377,
+  "job_id": 141569079674,
+  "conclusion": "success",
+  "attempts": 1,
+  "artifact": {
+    "id": 15339098695,
+    "name": "native-startup-windows-c7f553d230a6870220c7592e009f07e40feb0be1-1",
+    "size_in_bytes": 598447,
+    "url": "https://api.github.com/repos/bultodepapas/OpenRCsimulator/actions/artifacts/15339098695",
+    "archive_download_url": "https://api.github.com/repos/bultodepapas/OpenRCsimulator/actions/artifacts/15339098695/zip",
+    "expired": false,
+    "created_at": "2026-11-30T01:30:36Z",
+    "expires_at": "2026-12-14T01:30:34Z",
+    "updated_at": "2026-11-30T01:30:36Z",
+    "digest": "sha256:2e1977d15fc38416291d96d5988a1efaf1c6c71b2140903c9935c887f3281dc3",
+    "workflow_run": {
+      "id": 46333699377,
+      "repository_id": 1405795841,
+      "head_repository_id": 1405795841,
+      "head_branch": "experiment/concurrency-roi-2026-11-29",
+      "head_sha": "c7f553d230a6870220c7592e009f07e40feb0be1"
+    }
+  },
+  "steps": [
+    {
+      "name": "Set up job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 1
+    },
+    {
+      "name": "Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 2
+    },
+    {
+      "name": "Bind upstream artifact and qualified source",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 3
+    },
+    {
+      "name": "Run actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 4
+    },
+    {
+      "name": "Import the whole pinned project",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 5
+    },
+    {
+      "name": "Install and verify original qualification",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 6
+    },
+    {
+      "name": "Measure fresh processes and repeated numeric entries",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 7
+    },
+    {
+      "name": "Verify all receipts and reduce observations",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 8
+    },
+    {
+      "name": "Retain raw reports, counters, hashes and checked diagnostics",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 9
+    },
+    {
+      "name": "Post Run actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 17
+    },
+    {
+      "name": "Post Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 18
+    },
+    {
+      "name": "Complete job",
+      "status": "completed",
+      "conclusion": "success",
+      "number": 19
+    }
+  ]
+}

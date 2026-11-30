@@ -90,3 +90,17 @@ These fixture checks cover bounded queue order/backpressure, storage faults/retr
 ## Interpretation rules
 
 An observed component crossover is not an application speedup. A worker sweep is not a controlled physical-core sweep. Same-binary output equality is not a full numerical oracle. A warmed echo helper's small median is not an IPC worst-case bound. The retained eight-worker maximum and first/second-half variation are part of the result. Current full-application, GPU, thermal, audio, package, target-platform and physical-display measurements remain open.
+
+## Current-main revalidation and Windows startup
+
+The [evidence record](../../docs/research/native-concurrency-2026-11-29/startup-revalidation.md) distinguishes historical physical observations, reanalysis of old exact-main CI and the new source-editor startup diagnostic. Existing native/IPC/X02 inputs remain unchanged.
+
+Verify the retained old CI extracts without running a benchmark:
+
+```sh
+python3 research/native-concurrency-2026-11-29/main-revalidation/reduce.py
+```
+
+The selected original setup JSON and checked scenery/collision logs are listed with archive/member hashes in [provenance.json](main-revalidation/provenance.json). The script validates the pairs, counters and log hashes before reproducing [reduction.json](main-revalidation/reduction.json).
+
+The Windows diagnostic lives on the isolated experiment branch. Its frozen harness, exact execution receipts and full result archive are linked from the [startup evidence record](../../docs/research/native-concurrency-2026-11-29/startup-revalidation.md#execution-and-result). The original qualified input ZIP is also preserved for byte-level audit after upstream artifact expiry. The original workflow still requires a live upstream download; any later execution must declare its input-acquisition route and retain the unchanged installer checks, or requalify through the normal pinned build/oracle pipeline. Never replace admission checks with copied declarations.

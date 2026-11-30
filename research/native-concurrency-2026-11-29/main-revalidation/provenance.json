@@ -1,0 +1,70 @@
+{
+  "format": "openrc-main-revalidation-v1",
+  "source_commit": "259165077f0dce8a392601b1240e541b93119d9d",
+  "workflow_run": 46246716129,
+  "classification": "Reanalysis of existing main CI, not new executions or qualified performance measurements",
+  "artifacts": [
+    {
+      "artifact_id": 15305292047,
+      "archive_sha256": "73373e7505a1316df21f842d203b92e359aa4e19695737c387514f78c5b2f189",
+      "archive_bytes": 424831,
+      "members": [
+        {
+          "archive_path": "tmp/nk3-ci/production-probe/runs/jensen-das-ugly-stik-60/runway/repeat-01-backend-native.json",
+          "retained_path": "15305292047/jensen-das-ugly-stik-60/runway/repeat-01-backend-native.json",
+          "bytes": 7174,
+          "sha256": "82270fcc4bce3d57fd74c516047e7bf9afd0619373be1f139ffb285d699f435a"
+        },
+        {
+          "archive_path": "tmp/nk3-ci/production-probe/runs/jensen-das-ugly-stik-60/runway/repeat-01-backend-reference.json",
+          "retained_path": "15305292047/jensen-das-ugly-stik-60/runway/repeat-01-backend-reference.json",
+          "bytes": 7726,
+          "sha256": "94f2ac1b5eb3b78670e4ebdc34e25f1d20ff7acc54f46956866299e062a63166"
+        },
+        {
+          "archive_path": "tmp/nk3-ci/production-probe/runs/jensen-das-ugly-stik-60/trim/repeat-01-backend-native.json",
+          "retained_path": "15305292047/jensen-das-ugly-stik-60/trim/repeat-01-backend-native.json",
+          "bytes": 7088,
+          "sha256": "589c1b33d4dd0a0896d0a0702a2fbebaa1524ef7337e7147a401535e3e25d2fa"
+        },
+        {
+          "archive_path": "tmp/nk3-ci/production-probe/runs/jensen-das-ugly-stik-60/trim/repeat-01-backend-reference.json",
+          "retained_path": "15305292047/jensen-das-ugly-stik-60/trim/repeat-01-backend-reference.json",
+          "bytes": 7004,
+          "sha256": "3d60c4c99c39028b7c6627197770c870b7dd1380cc5d0284215a7c55830e5056"
+        }
+      ]
+    },
+    {
+      "artifact_id": 15305416802,
+      "archive_sha256": "b6f36997e939b2095858e4edbfc23b6554b97a1e179756573254c7f896445435",
+      "archive_bytes": 247013,
+      "members": [
+        {
+          "archive_path": "godot-82snhqzk/engine.log",
+          "retained_path": "15305416802/godot-82snhqzk/engine.log",
+          "bytes": 302,
+          "sha256": "a8fa76285892766b355a584f9bdfb7c3178203c85d75c57b5c9b5acf4487be8b"
+        },
+        {
+          "archive_path": "godot-82snhqzk/report.json",
+          "retained_path": "15305416802/godot-82snhqzk/report.json",
+          "bytes": 1210,
+          "sha256": "74d43bfc7a53537df87646e5dca4573b22f3ced445ed4331dfbc6bbcd474516d"
+        },
+        {
+          "archive_path": "godot-nmh7wrn0/engine.log",
+          "retained_path": "15305416802/godot-nmh7wrn0/engine.log",
+          "bytes": 11212,
+          "sha256": "615de502b04d1a3073cdb96637f3ffb8b5ce365008168b29e4dc1f988d4d2a91"
+        },
+        {
+          "archive_path": "godot-nmh7wrn0/report.json",
+          "retained_path": "15305416802/godot-nmh7wrn0/report.json",
+          "bytes": 1204,
+          "sha256": "8d35c3f5f7c731f12dfe74d982afd1ec888a0f9e56e3c0a0b5ce40e81423a481"
+        }
+      ]
+    }
+  ]
+}

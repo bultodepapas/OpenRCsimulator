@@ -1,0 +1,12 @@
+# Windows startup diagnostic evidence
+
+This folder supports the [current-main revalidation record](../../../docs/research/native-concurrency-2026-11-29/startup-revalidation.md). Source-editor numeric startup is separate from rendered loading and exported-package startup.
+
+- `source.zip` retains all five exact files from experiment commit `c7f553d230a6870220c7592e009f07e40feb0be1`, using their original repository-relative paths. It does not activate a workflow on this research branch.
+- `source-manifest.json` binds the original paths, hashes, source main, isolated branch commit, job and adversarial fixes made before publication.
+- `preflight.json` records local structural checks and seven actual synthetic malformed-data rejections. Its grammar-only Linux parse used typed dependency stubs and is explicitly transcript-only; the Windows job supplies the full-project engine check.
+- `attempt-01.zip` is the complete original successful result artifact; `attempt-01/` exposes its manifest, raw timing JSON, installation identity and reduction without duplicating binary witnesses. `archive-members.json` hashes all 59 original members.
+- `qualified-input.zip` preserves the original 24-member Windows native qualification input (artifact 15304254530), including both DLLs and all original oracle receipts. Its SHA-256 is `7930b3f26aed62f9807ddf4509723c6542df0b3414322fe28e6b00df197a773b`. This preserves exact input bytes after the upstream Actions download expires; original `stage` freshness/identity checks and the official installer remain unchanged. A later execution must declare its input acquisition route.
+- `execution.json`, `independent-review.json` and `job-log.txt.gz` retain actual status, independent provenance/byte/arithmetic checks, and the decoded full job log. The log provenance describes newline normalization; original engine logs remain exact in the result ZIP. No failed attempt or partial output is a passing timing result.
+
+To reproduce reduction without running the simulator, extract `source.zip` into a temporary folder and extract the result ZIP separately, then run the archived `research/native-concurrency-2026-11-29/startup-probe/reduce.py` against the result directory. The strict reducer imports its adjacent `prepare_probe.py` constants but does not invoke installation. Restore the source layout into the pinned real repository only when deliberately rerunning the workflow; that path preserves native admission and upstream qualification requirements.

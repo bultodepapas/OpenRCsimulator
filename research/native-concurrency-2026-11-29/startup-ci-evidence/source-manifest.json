@@ -1,0 +1,37 @@
+{
+  "format": "openrc-startup-experiment-source-v1",
+  "source_commit": "259165077f0dce8a392601b1240e541b93119d9d",
+  "experiment_commit": "c7f553d230a6870220c7592e009f07e40feb0be1",
+  "parent_commit": "e01fbf7623004029f9d78d79817583d66b8c67ab",
+  "runtime_changes": false,
+  "run_id": 46333699377,
+  "workflow_job_id": 141569079674,
+  "files": [
+    {
+      "path": ".github/workflows/native-startup-attribution.yml",
+      "sha256": "87a482ddf765c741f337ddca2944ee705858c312b7c13f2234d23dba33bfb41e"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-probe/README.md",
+      "sha256": "1dc86bad25001de05ea1f1a4ac2e102c777115c0b6f32ad257086778c5534090"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-probe/prepare_probe.py",
+      "sha256": "f199eb7a5ddd43894ed4bf30559f21098031353bde12f0efe22437f7c959ece9"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-probe/reduce.py",
+      "sha256": "e93326f5c7430bb633166719314361255fb6315e5d84b8c83c959b9a9eaaf4cc"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-probe/startup_probe.gd",
+      "sha256": "1daeb63742650be6e3c55d4310d94e407eeef66c29c8c1b4c68e981babf192f4"
+    }
+  ],
+  "adversarial_prefreeze_fixes": [
+    "Charge post-reset soft hull setter and verify final native owner",
+    "Require committed runway reset generation and outcome",
+    "Check expected owner transitions independently of first record",
+    "Record bound native integrator answers separately from stage participation"
+  ]
+}

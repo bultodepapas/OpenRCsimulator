@@ -1,0 +1,62 @@
+{
+  "format": "openrc-main-revalidation-reduction-v1",
+  "source_commit": "259165077f0dce8a392601b1240e541b93119d9d",
+  "workflow_run": 46246716129,
+  "classification": "Reanalysis of old main CI; one observation per case/backend, no new measurements",
+  "session_setup": [
+    {
+      "case": "runway",
+      "backend": "native",
+      "setup_ms": {
+        "aircraft_setup": 713.353,
+        "collision_build": 210.732,
+        "data_load": 10.276,
+        "environment_and_reset": 143.124
+      }
+    },
+    {
+      "case": "runway",
+      "backend": "reference",
+      "setup_ms": {
+        "aircraft_setup": 22.907,
+        "collision_build": 207.768,
+        "data_load": 10.556,
+        "environment_and_reset": 53.683
+      }
+    },
+    {
+      "case": "trim",
+      "backend": "native",
+      "setup_ms": {
+        "aircraft_setup": 858.102,
+        "collision_build": 208.481,
+        "data_load": 9.919,
+        "environment_and_reset": 110.875
+      }
+    },
+    {
+      "case": "trim",
+      "backend": "reference",
+      "setup_ms": {
+        "aircraft_setup": 177.454,
+        "collision_build": 203.176,
+        "data_load": 9.567,
+        "environment_and_reset": 26.068
+      }
+    }
+  ],
+  "collision_cache": {
+    "entry_bytes": 5122600,
+    "budget_bytes": 8388608,
+    "cold_ms": 132.149,
+    "warm_ms": 40.39,
+    "checks": 30
+  },
+  "scenery": {
+    "first_high_build_ms": 565.943,
+    "aggregate_instances_ms": 135.155,
+    "aggregate_fleet_ms": 95.189,
+    "scope": "Synchronous headless test, audio/birds off; overlapping counters and uncontrolled warm state, not a physical frame"
+  },
+  "native_coverage": "Stage/context calls only; old artifact has no native-integrated-tick counter"
+}
