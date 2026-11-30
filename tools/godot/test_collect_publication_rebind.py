@@ -19,9 +19,10 @@ spec.loader.exec_module(collector)
 
 class ReconstructionTest(unittest.TestCase):
     def test_canonical_prior_is_exactly_the_qualified_fixture(self):
-        receipt = json.loads((ROOT / "docs/research/release-readiness/PT1-CI-00/publication-rebind-2026-11-29.json").read_text())
+        receipt = json.loads((ROOT / "docs/research/release-readiness/PT1-CI-00/publication-rebind-2026-11-30-extra300.json").read_text())
         self.assertEqual(collector.BASELINE, receipt["candidate_commit"])
         self.assertEqual(collector.PRIOR_FIXTURE_SHA256, receipt["candidate_fixture_sha256"])
+        self.assertEqual(collector.load_prior_fixture()["candidate_commit"], collector.BASELINE)
 
     def test_prior_rejects_changed_bytes_and_wrong_baseline(self):
         (ROOT / "tmp").mkdir(exist_ok=True)
