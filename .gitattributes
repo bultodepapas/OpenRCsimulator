@@ -290,6 +290,7 @@
 # Skin archives embed the LF-normalized packer byte-for-byte.
 /tools/skins/pack_image.py text eol=lf
 /tools/skins/export_openrc_skin.py text eol=lf
+/tools/skins/licenses/extra-300-electric.txt text eol=lf
 /app/assets/skin-kit/guide.html text eol=lf
 
 # The generated customization registry is checked byte-for-byte.
