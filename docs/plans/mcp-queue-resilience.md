@@ -1,5 +1,8 @@
 # MCP queue resilience and efficient fleet execution
 
+Cross-track order and current audit: [MCP DevOps master plan](mcp-devops-master.md).
+This plan retains its detailed steps, safety invariants and dated acceptance evidence.
+
 Owner: **TQ shared-host test admission**. Parent:
 [agent test orchestrator](agent-test-orchestrator.md). Evidence:
 [15 November 2026 audit](../research/testqueue/2026-11-15-resilience/README.md)

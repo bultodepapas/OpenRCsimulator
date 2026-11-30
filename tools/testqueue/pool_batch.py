@@ -28,6 +28,7 @@ from tools.testqueue.collection import FORMAT as COLLECTION_FORMAT
 from tools.testqueue.pool import Pool, SubmissionDeferred, SubmissionRejected
 from tools.testqueue.pool_policy import platform_set
 from tools.testqueue.presets import scheduling, validate
+from tools.testqueue import observability
 
 BATCH_VERSION = 2
 RETRY_INITIAL_SECONDS = 0.25
@@ -493,6 +494,7 @@ def run_batch(pool, config, manifest, state_path, *, timeout=600, poll_interval=
                 index = indices[row["request_id"]]
                 if rows[index] == row:
                     return
+                previous = rows[index]
                 try:
                     rows[index] = deepcopy(row)
                     state["result"] = _result(state)
@@ -501,6 +503,23 @@ def run_batch(pool, config, manifest, state_path, *, timeout=600, poll_interval=
                     journal_error = error
                     stopped.set()
                     raise
+                def observation(item):
+                    status = item.get("status") or {}
+                    return (item.get("phase"), status.get("state"), status.get("outcome"),
+                            status.get("cleanup"), status.get("reason_code"))
+                if observation(previous) != observation(row):
+                    status = row.get("status") or {}
+                    observability.emit("pool.job.transition", config=config,
+                                       component="batch", request_id=state_path.parent.name,
+                                       job_id=row["request_id"], source="pool-coordinator",
+                                       target=(status.get("decision") or {}).get("selected") or status.get("pool_host"),
+                                       status=row["phase"],
+                                       level="warning" if "BLOCKED" in row["phase"] else "info",
+                                       detail={"previous_phase": previous.get("phase"),
+                                               "script": row["input"].get("script"),
+                                               "state": status.get("state"), "outcome": status.get("outcome"),
+                                               "cleanup": status.get("cleanup"), "evidence": status.get("evidence"),
+                                               "reason_code": status.get("reason_code")})
 
         deadline = time.monotonic() + timeout
 

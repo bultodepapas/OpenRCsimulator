@@ -8,6 +8,7 @@ import time
 import unittest
 from unittest.mock import patch
 
+from tools.testqueue._test_support import drain_observability_after_test
 from tools.testqueue.test_pool import verified_fixture
 from tools.testqueue.test_collection import checked_fixture
 
@@ -76,6 +77,7 @@ class PoolBatchTests(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory(prefix="openrc-batch-")
         self.addCleanup(temp.cleanup)
+        drain_observability_after_test(self)
         self.root = Path(temp.name)
         self.config = self.root / "config.json"
         self.config.write_text('{"hosts": []}', encoding="utf-8")

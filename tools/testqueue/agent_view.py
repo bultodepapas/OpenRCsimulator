@@ -417,6 +417,8 @@ def compact_status(full: dict) -> dict:
             "supervisor": {key: supervisor.get(key) for key in ("state", "error", "detail") if supervisor.get(key)},
             "supervisor_active": full.get("supervisor_active"), "source_frozen": full.get("source_frozen"),
             "receipt": full.get("receipt")}
+    if "evidence_observation" in full:
+        view["evidence_observation"] = full["evidence_observation"]
     if full.get("recovery_required"):
         view["recovery_required"] = True
     view["detail_hint"] = "detail=full returns the authoritative rows, decisions and artifacts"
@@ -426,6 +428,9 @@ def compact_status(full: dict) -> dict:
 # ------------------------------------------------------------- list requests
 
 def list_requests(pool, limit: int = 20) -> list[dict]:
+    from tools.testqueue.pool_batch import _finished_success
+    from tools.testqueue.collection import FORMAT as COLLECTION_FORMAT
+
     directory = pool.root / "mcp"
     if not directory.is_dir():
         return []
@@ -437,12 +442,30 @@ def list_requests(pool, limit: int = 20) -> list[dict]:
         supervisor = _read(entry / "supervisor.json") or {}
         batch = _read(entry / "batch.json") or {}
         rows = batch.get("jobs") or []
+        reobserve = set()
+        for row in rows:
+            if (not isinstance(row, dict) or not isinstance(row.get("request_id"), str)
+                    or row.get("phase") not in {"DONE", "COLLECTING", "COLLECTION_BLOCKED"}):
+                continue
+            try:
+                status = row.get("status") if isinstance(row.get("status"), dict) else {}
+                collection = row.get("collection") if isinstance(row.get("collection"), dict) else {}
+                if (pool.needs_reobservation(row["request_id"], status)
+                        or row.get("phase") == "DONE" and collection.get("collection_format") != COLLECTION_FORMAT):
+                    reobserve.add(row["request_id"])
+            except (OSError, ValueError, TypeError):
+                reobserve.add(row["request_id"])
+        passed = sum(1 for row in rows if isinstance(row, dict) and isinstance(row.get("request_id"), str)
+                     and row["request_id"] not in reobserve and row.get("phase") == "DONE"
+                     and isinstance(row.get("status"), dict) and isinstance(row.get("collection"), dict)
+                     and _finished_success(row))
+        reported = batch.get("result") or supervisor.get("result") or "INCOMPLETE"
+        recovery = bool(reobserve) or reported == "PASSED" and (not rows or passed != len(rows))
         result.append({"request_id": entry.name,
                        "updated": time.strftime("%Y-%m-%d %H:%M", time.localtime(entry.stat().st_mtime)),
                        "tests": len(request.get("jobs") or []),
                        "scripts": [job.get("script") for job in (request.get("jobs") or [])[:3]],
-                       "result": batch.get("result") or supervisor.get("result") or "INCOMPLETE",
+                       "result": "INCOMPLETE" if recovery else reported,
                        "supervisor": supervisor.get("state"),
-                       "passed": sum(1 for row in rows if (row.get("status") or {}).get("outcome") == "PASSED"
-                                     and row.get("phase") == "DONE")})
+                       "evidence_observation": "CACHED_METADATA", "recovery_required": recovery, "passed": passed})
     return result

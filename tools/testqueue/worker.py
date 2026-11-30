@@ -759,7 +759,7 @@ class Worker:
         """Enforce one attempt's admitted hard budget without storage or ``lock``.
 
         The monitor thread can hang inside a journal call; this thread cannot,
-        because it touches only the bridge socket and the process lock. It never
+        because it does not read the attempt directory or the database. It never
         closes handles: the monitor owns close() and the cleanup verdict.
         """
         while not finished.wait(max(0.0, deadline - time.monotonic())):
@@ -774,11 +774,9 @@ class Worker:
             except Exception:
                 pass  # Uncertain liveness: enforce the budget anyway.
             expired.set()
-        if (directory / "ready.json").exists():
-            self._graceful_stop(directory)
-        with self._process_lock:
-            if self.active.get(attempt) is not process:
-                return
+            # At the hard deadline a graceful stop is only advisory. Reading
+            # ready.json here could stall on the same volume as the monitor and
+            # prevent termination indefinitely, so terminate the owned tree now.
             try:
                 process.terminate()
             except Exception:

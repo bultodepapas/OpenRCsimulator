@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.testqueue import agent_view, pool_mcp
+from tools.testqueue.collection import FORMAT as COLLECTION_FORMAT
 
 
 def _row(phase, platform="windows", candidates=None, **extra):
@@ -24,6 +25,13 @@ def _row(phase, platform="windows", candidates=None, **extra):
 
 def _cand(host, *reasons):
     return {"host": host, "eligible": not reasons, "reasons": list(reasons), "score": None}
+
+
+def _passed_row(identifier):
+    return {"phase": "DONE", "request_id": identifier,
+            "status": {"state": "FINISHED", "outcome": "PASSED", "evidence": "COMPLETE", "cleanup": "CONFIRMED"},
+            "collection": {"pool_job": identifier, "pool_outcome": "PASSED", "diagnostic_only": False,
+                           "collection_format": COLLECTION_FORMAT}}
 
 
 class WaitReasonTests(unittest.TestCase):
@@ -177,11 +185,31 @@ class CompactStatusTests(unittest.TestCase):
                                             "request_jobs": [{"script": "s", "platform": "linux"}]})
         self.assertEqual(frozen["tests"], [{"script": "s", "platform": "linux", "phase": "NOT_FROZEN"}])
 
+    def test_default_and_full_status_label_cached_evidence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config = root / "config.json"
+            config.write_text(json.dumps({"state_root": str(root / "pool"), "hosts": []}), encoding="utf-8")
+            request = root / "pool" / "mcp" / "ticket" / "request.json"
+            request.parent.mkdir(parents=True)
+            request.write_text(json.dumps({"source": str(root), "jobs": []}), encoding="utf-8")
+            with patch.object(pool_mcp.Pool, "probe") as probe, patch.object(pool_mcp.Pool, "status") as remote:
+                default = pool_mcp.status("ticket", config=config)
+                full = pool_mcp.status("ticket", detail="full", config=config)
+            probe.assert_not_called()
+            remote.assert_not_called()
+        self.assertEqual(default["evidence_observation"], "CACHED_METADATA")
+        self.assertEqual(full["evidence_observation"], "CACHED_METADATA")
+        self.assertNotIn("evidence_observation", agent_view.compact_status({}))
+
 
 class FakePool:
     def __init__(self, root):
         self.root, self.probes = Path(root), 0
         (self.root / "jobs").mkdir(parents=True)
+
+    def needs_reobservation(self, identifier, status):
+        return False  # Unit rows in this view fixture already carry qualified cached receipts.
 
     def probe(self, *, live=False):
         self.probes += 1
@@ -287,6 +315,25 @@ class RunTests(unittest.TestCase):
 
 
 class ListTests(unittest.TestCase):
+    def test_missing_original_receipt_cannot_certify_a_cached_pass(self):
+        from tools.testqueue.pool import Pool
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config = root / "config.json"
+            config.write_text(json.dumps({"state_root": str(root / "pool"), "hosts": []}))
+            pool = Pool(config)
+            directory = pool.root / "mcp" / "ticket"
+            directory.mkdir(parents=True)
+            (directory / "request.json").write_text(json.dumps({"jobs": [{"script": "s"}]}))
+            (directory / "batch.json").write_text(json.dumps({"result": "PASSED", "jobs": [_passed_row("missing")]}))
+            with patch.object(pool, "probe") as probe, patch.object(pool, "status") as remote:
+                listed = agent_view.list_requests(pool)[0]
+            probe.assert_not_called()
+            remote.assert_not_called()
+        self.assertEqual((listed["result"], listed["passed"]), ("INCOMPLETE", 0))
+        self.assertTrue(listed["recovery_required"])
+        self.assertEqual(listed["evidence_observation"], "CACHED_METADATA")
+
     def test_newest_first_with_results(self):
         with tempfile.TemporaryDirectory() as tmp:
             pool = FakePool(tmp)
@@ -295,13 +342,31 @@ class ListTests(unittest.TestCase):
                 directory.mkdir(parents=True)
                 (directory / "request.json").write_text(json.dumps({"jobs": [{"script": "s"}]}), encoding="utf-8")
                 (directory / "batch.json").write_text(json.dumps({"result": result, "jobs": [
-                    {"phase": "DONE", "status": {"outcome": "PASSED"}}]}), encoding="utf-8")
+                    _passed_row("job1")]}), encoding="utf-8")
                 stamp = time.time() - 100 + index * 50
                 import os
                 os.utime(directory, (stamp, stamp))
             listed = agent_view.list_requests(pool, 10)
         self.assertEqual([(item["request_id"], item["result"], item["passed"]) for item in listed],
                          [("new", "PASSED", 1), ("old", "FAILED", 1)])
+
+    def test_pass_count_requires_qualifying_cached_evidence(self):
+        rows = [_passed_row(name) for name in ("valid", "unclean", "incomplete", "diagnostic", "mismatch")]
+        rows[1]["status"]["cleanup"] = "UNCONFIRMED"
+        rows[2]["status"]["evidence"] = "INCOMPLETE"
+        rows[3]["collection"]["diagnostic_only"] = True
+        rows[4]["collection"]["pool_job"] = "other"
+        rows.extend([{"phase": "DONE", "status": {"outcome": "PASSED"}},
+                     {"phase": "DONE", "request_id": "damaged", "status": "invalid", "collection": {}}])
+        with tempfile.TemporaryDirectory() as tmp:
+            pool = FakePool(tmp)
+            directory = pool.root / "mcp" / "ticket"
+            directory.mkdir(parents=True)
+            (directory / "request.json").write_text(json.dumps({"jobs": [{"script": "s"} for _ in rows]}), encoding="utf-8")
+            (directory / "batch.json").write_text(json.dumps({"result": "FAILED", "jobs": rows}), encoding="utf-8")
+            listed = agent_view.list_requests(pool)
+        self.assertEqual((listed[0]["result"], listed[0]["passed"]), ("INCOMPLETE", 1))
+        self.assertTrue(listed[0]["recovery_required"])
 
 
 class SnapshotRetryTests(unittest.TestCase):

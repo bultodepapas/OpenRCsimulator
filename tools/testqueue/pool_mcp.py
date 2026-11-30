@@ -13,7 +13,7 @@ import time
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO))
-from tools.testqueue import agent_view, routing
+from tools.testqueue import agent_view, routing, observability
 from tools.testqueue.pool_policy import platform_set
 from tools.testqueue.common import Singleton, write_json
 from tools.testqueue.pool import Pool, default_config
@@ -142,6 +142,10 @@ def launch(request_id, jobs, source=None, *, config=None):
                 raise ValueError("request_id already binds different inputs; use the original request")
         else:
             write_json(path, request)
+            observability.emit("pool.request.accepted", config=pool.config_path,
+                               component="supervisor", request_id=request_id, source="mcp-server",
+                               target="pool-coordinator", status="ACCEPTED",
+                               detail=observability.argument_summary({"jobs": request["jobs"]}))
         if not (directory / "supervisor.json").exists():
             write_json(directory / "supervisor.json", {"state": "ACCEPTED", "updated_at": time.time()})
         # A lost reply or failed Popen may leave only the durable request. Safe
@@ -429,10 +433,15 @@ def supervise(directory):
             time.sleep(0.1)
     state_path = directory / "supervisor.json"
     timings = {}
+    request_config = None
     def update(state, **extra):
         write_json(state_path, {"state": state, "updated_at": time.time(), **timings, **extra})
+        observability.emit("pool.supervisor.state", config=request_config, component="supervisor", request_id=directory.name,
+                           status=state, level="error" if state == "ERROR" else "info",
+                           detail={"result": extra.get("result"), "reason_code": extra.get("reason_code")})
     try:
         request = _read(directory / "request.json")
+        request_config = request.get("config") if isinstance(request, dict) else None
         # Configuration edits are allowed: every dispatched row checks its own
         # bound destination, and rows not yet placed use the current hosts.
         pool = Pool(request["config"])
@@ -455,6 +464,9 @@ def supervise(directory):
         progress = Progress()
         recovered_at = {}
         while True:
+            # Refresh only at a round boundary, before any parallel lanes start.
+            # All-WAITING batches have no destination lookup to refresh this Pool.
+            pool.refresh_config()
             update("RUNNING")
             batch_path = directory / "batch.json"
             if batch_path.exists():

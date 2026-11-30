@@ -19,6 +19,7 @@ import unittest
 from unittest import mock
 
 from tools.testqueue import remote_agent as agent
+from tools.testqueue._test_support import drain_observability_after_test
 from tools.testqueue.common import write_json
 from tools.testqueue.pool import Pool, RemoteRefusal
 
@@ -230,6 +231,7 @@ class PoolFenceTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="openrc-pool-fence-")
         self.addCleanup(temporary.cleanup)
+        drain_observability_after_test(self)
         root = Path(temporary.name)
         self.config = root / "config.json"
         self.host = {"id": "mac", "ssh": "mac", "python": "python3", "root": "/r", "agent": "/a", "engine": "/e"}

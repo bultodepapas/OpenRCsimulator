@@ -6,6 +6,7 @@ import threading
 import unittest
 from unittest.mock import patch
 
+from tools.testqueue._test_support import drain_observability_after_test
 from tools.testqueue.test_pool import verified_fixture
 
 from tools.testqueue.pool import Pool
@@ -15,6 +16,10 @@ class PoolConcurrencyTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="openrc-pool-concurrency-")
         self.addCleanup(temporary.cleanup)
+        drain_observability_after_test(self)
+        self.client_threads = []
+        self.client_releases = []
+        self.addCleanup(self._stop_clients)
         self.root = Path(temporary.name)
         config = self.root / "config.json"
         config.write_text(json.dumps({"state_root": str(self.root / "state"),
@@ -24,6 +29,14 @@ class PoolConcurrencyTests(unittest.TestCase):
         self.snapshot.mkdir()
         (self.snapshot / "manifest.json").write_text(json.dumps({
             "source_root": str(self.root), "source_digest": "fixture", "files": {}}))
+
+    def _stop_clients(self):
+        for release in self.client_releases:
+            release.set()
+        for thread in self.client_threads:
+            thread.join(10)
+        self.assertFalse(any(thread.is_alive() for thread in self.client_threads),
+                         "pool client thread did not stop before cleanup")
 
     def _thread(self, function):
         result = {}
@@ -38,6 +51,7 @@ class PoolConcurrencyTests(unittest.TestCase):
 
         thread = threading.Thread(target=run, daemon=True)
         thread.start()
+        self.client_threads.append(thread)
         self.assertTrue(started.wait(5), "client thread did not start")
         return thread, result
 
@@ -51,6 +65,7 @@ class PoolConcurrencyTests(unittest.TestCase):
     def test_status_waits_for_submission_receipt_to_be_finalized(self):
         submitting = threading.Event()
         release = threading.Event()
+        self.client_releases.append(release)
         queried = threading.Event()
 
         def rpc(operation, **request):
@@ -94,6 +109,7 @@ class PoolConcurrencyTests(unittest.TestCase):
                                     "request": {"request_id": "samejob", "request_secret": "s" * 32}}))
         recovering = threading.Event()
         release = threading.Event()
+        self.client_releases.append(release)
         queried = threading.Event()
         identity_calls = []
 

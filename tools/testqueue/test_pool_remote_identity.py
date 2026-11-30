@@ -11,6 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from tools.testqueue import remote_agent
+from tools.testqueue._test_support import drain_observability_after_test
 from tools.testqueue.common import write_json
 from tools.testqueue.pool import Pool, request_digest
 
@@ -19,6 +20,7 @@ class RemoteIdentityTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="openrc-remote-identity-")
         self.addCleanup(temporary.cleanup)
+        drain_observability_after_test(self)
         self.root = Path(temporary.name)
         self.host = {"id": "remote", "ssh": "unused-fixture-host", "python": "/usr/bin/python3",
                      "agent": "/private/remote_agent.py", "root": "/private/worker"}

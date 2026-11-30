@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Read-only observability for OpenRC Simulator MCP">
+  <title>OpenRC · Operations Console</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="#overview" aria-label="OpenRC Console overview">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17L20 3Z" stroke="currentColor" stroke-width="2"/><path d="m12 23 8-12 8 12-8-4-8 4Z" fill="currentColor"/><path d="M20 20v9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+        <span><strong>OPEN<span>RC</span></strong><small>CONSOLE</small></span>
+      </a>
+      <div class="nav-label">MONITOR</div>
+      <nav class="navigation">
+        <a class="nav-link active" href="#overview" data-nav="overview"><span class="nav-icon">◫</span> Overview</a>
+        <a class="nav-link" href="#fleet" data-nav="fleet"><span class="nav-icon">◇</span> Fleet <span class="nav-count" id="nav-fleet">—</span></a>
+        <a class="nav-link" href="#requests" data-nav="requests"><span class="nav-icon">≡</span> Requests <span class="nav-count" id="nav-requests">—</span></a>
+        <a class="nav-link" href="#events" data-nav="events"><span class="nav-icon">⌁</span> Event stream</a>
+        <a class="nav-link" href="#events" data-nav="errors"><span class="nav-icon">△</span> Errors <span class="nav-count" id="nav-errors">—</span></a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="side-rule"></div>
+        <div class="side-status"><span class="status-dot" id="side-dot"></span><span id="side-status">Waiting for snapshot</span></div>
+        <p>Local, read-only telemetry<br>OpenRC Simulator MCP</p>
+      </div>
+    </aside>
+
+    <main class="main" id="overview">
+      <header class="topbar">
+        <div class="breadcrumb"><span>OPENRC SIMULATOR</span><span class="crumb-divider">/</span><strong>Observability</strong></div>
+        <div class="top-actions">
+          <span class="mode-pill connecting" id="mode-pill" role="status" aria-live="polite" title="Snapshot connection state; fleet and request states are cached metadata"><span class="status-dot"></span><span id="mode-label">CONNECTING</span></span>
+          <button class="icon-button" id="pause-button" type="button" aria-pressed="false" title="Pause automatic refresh"><span id="pause-icon" aria-hidden="true">Ⅱ</span><span id="pause-label">Pause</span></button>
+          <a class="button button-outline" id="download" href="/api/events.jsonl" download="openrc-events.jsonl"><span aria-hidden="true">↓</span> <span>Export JSONL</span></a>
+        </div>
+      </header>
+
+      <div class="content">
+        <div class="demo-banner" id="demo-banner" hidden><span class="demo-badge">DEMO</span> You are viewing sample data. This is not connected to a live system.</div>
+        <div class="notice error-notice" id="connection-notice" role="status" hidden></div>
+        <div class="notice warning-notice" id="warning-notice" role="status" hidden></div>
+
+        <section class="intro" aria-labelledby="page-title">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> CONTROL PLANE <span class="eyebrow-separator">/</span> OBSERVABILITY</div>
+            <h1 id="page-title">Operations overview<span class="title-dot">.</span></h1>
+            <p>One view of your test infrastructure, from request to worker.</p>
+          </div>
+          <div class="observed"><span class="observed-label">LAST OBSERVED</span><strong id="observed-time">Waiting for data</strong><span id="refresh-note">Refreshing every 3 seconds</span></div>
+        </section>
+
+        <section class="metrics" aria-label="Snapshot summary">
+          <article class="metric"><div class="metric-top"><span>Requests</span><span class="metric-icon cyan">↗</span></div><div class="metric-value" id="metric-requests">—</div><div class="metric-caption"><span class="caption-dot cyan-bg"></span> Cached request records</div></article>
+          <article class="metric"><div class="metric-top"><span>Active in cache</span><span class="metric-icon green">◌</span></div><div class="metric-value" id="metric-active">—</div><div class="metric-caption"><span class="caption-dot green-bg"></span> Cached active job phases</div></article>
+          <article class="metric"><div class="metric-top"><span>Error events</span><span class="metric-icon amber">!</span></div><div class="metric-value" id="metric-errors">—</div><div class="metric-caption"><span class="caption-dot amber-bg"></span> In observed window</div></article>
+          <article class="metric"><div class="metric-top"><span>MCP call duration</span><span class="metric-icon blue">⌁</span></div><div class="metric-value" id="metric-p95">—</div><div class="metric-caption"><span class="caption-dot blue-bg"></span> p95 · observed calls</div></article>
+        </section>
+
+        <section class="panel topology-panel" aria-labelledby="topology-title">
+          <div class="panel-heading topology-heading"><div><div class="section-kicker">SYSTEM MAP</div><h2 id="topology-title">Execution path</h2><p>How a test request moves through the control plane.</p></div><div class="source-indicators"><span><i class="source-dot unknown" id="logs-dot"></i> Logs <strong id="logs-status">Unknown</strong></span><span><i class="source-dot unknown" id="pool-dot"></i> Pool <strong id="pool-status">Unknown</strong></span></div></div>
+          <div class="topology" aria-label="Agent to MCP server to coordinator to fleet workers">
+            <div class="topology-node"><div class="node-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="6" width="16" height="13" rx="3"/><path d="M12 3v3M8 12h.01M16 12h.01M8 16h8"/></svg></div><div><strong>Agent</strong><span>Client</span></div></div>
+            <div class="connector" aria-hidden="true"><span></span><b>›</b></div>
+            <div class="topology-node"><div class="node-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="m8 10 3 2-3 2M13 15h3"/></svg></div><div><strong>MCP server</strong><span>Tool interface</span></div></div>
+            <div class="connector" aria-hidden="true"><span></span><b>›</b></div>
+            <div class="topology-node"><div class="node-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="4" r="1.5"/><circle cx="5" cy="19" r="1.5"/><circle cx="19" cy="19" r="1.5"/><path d="M12 5.5V9M10 14l-4 4M14 14l4 4"/></svg></div><div><strong>Coordinator</strong><span>Request routing</span></div></div>
+            <div class="connector" aria-hidden="true"><span></span><b>›</b></div>
+            <div class="topology-node"><div class="node-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/></svg></div><div><strong>Fleet workers</strong><span>Execution hosts</span></div></div>
+          </div>
+        </section>
+
+        <section class="section-block" id="fleet" aria-labelledby="fleet-title">
+          <div class="section-heading"><div><div class="section-kicker">INFRASTRUCTURE</div><h2 id="fleet-title">Worker fleet <span class="heading-count" id="fleet-count">—</span></h2><p>Cached host metadata and last recorded capacity.</p></div><span class="section-aside" id="fleet-aside">CACHED METADATA</span></div>
+          <div class="fleet-grid" id="fleet-grid"><div class="empty-state">Waiting for fleet data…</div></div>
+        </section>
+
+        <section class="panel requests-panel" id="requests" aria-labelledby="requests-title">
+          <div class="panel-heading"><div><div class="section-kicker">WORKLOAD</div><h2 id="requests-title">Recent requests <span class="heading-count" id="requests-count">—</span></h2><p>Cached jobs and their last recorded state.</p></div><span class="section-aside">CACHED METADATA</span></div>
+          <div class="table-wrap"><table><thead><tr><th>REQUEST / SCRIPT</th><th>HOST / PLATFORM</th><th>PHASE</th><th>OUTCOME</th><th>UPDATED</th></tr></thead><tbody id="requests-body"></tbody></table><div class="empty-state" id="requests-empty">Waiting for request data…</div></div>
+        </section>
+
+        <section class="events-section" id="events" aria-labelledby="events-title">
+          <div class="section-heading events-heading"><div><div class="section-kicker">TELEMETRY</div><h2 id="events-title">Event stream <span class="heading-count" id="events-count">—</span></h2><p>Inspect the bounded event window, newest first. Search also filters fleet and requests.</p></div><label class="search-box"><span aria-hidden="true">⌕</span><span class="sr-only">Search by request, tool, or host</span><input id="search" type="search" placeholder="Search request, tool, host…" autocomplete="off"><kbd>/</kbd></label></div>
+          <div class="event-layout">
+            <div class="panel stream-panel"><div class="stream-toolbar"><div class="filter-tabs" role="group" aria-label="Event filter"><button class="filter-tab selected" id="filter-all" type="button" aria-pressed="true">All events <span id="all-count">—</span></button><button class="filter-tab" id="filter-errors" type="button" aria-pressed="false">Errors <span id="error-count">—</span></button></div><span class="order-label"><span class="order-dot"></span> NEWEST FIRST</span></div><div id="event-list" class="event-list"><div class="empty-state">Waiting for events…</div></div></div>
+            <aside class="panel inspector" aria-labelledby="inspector-title"><div class="inspector-head"><div><div class="section-kicker">EVENT INSPECTOR</div><h3 id="inspector-title">Event details</h3></div><span class="inspector-symbol">{ }</span></div><div class="inspector-empty" id="inspector-empty"><div class="inspect-icon">⌁</div><strong>Select an event</strong><p>Choose an event in the stream to inspect its recorded fields.</p></div><div id="inspector-detail" hidden><div class="detail-title" id="detail-title"></div><div class="detail-meta" id="detail-meta"></div><div class="json-heading"><span>EVENT RECORD</span><span>JSON</span></div><pre id="detail-json"></pre></div></aside>
+          </div>
+        </section>
+        <footer><span>OPENRC <span class="footer-divider">/</span> OPERATIONS CONSOLE</span><span>READ-ONLY OBSERVABILITY</span></footer>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from tools.testqueue import pool as pool_module
+from tools.testqueue._test_support import drain_observability_after_test
 from tools.testqueue.pool import Pool, RemoteRefusal
 
 
@@ -17,6 +18,7 @@ class PoolReconcileTests(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory(prefix="openrc-reconcile-")
         self.addCleanup(temporary.cleanup)
+        drain_observability_after_test(self)
         root = Path(temporary.name)
         config = root / "config.json"
         config.write_text(json.dumps({"state_root": str(root / "pool"), "hosts": [

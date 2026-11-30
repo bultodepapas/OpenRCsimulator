@@ -5,6 +5,7 @@ import unittest
 from unittest import mock
 
 from tools.testqueue import snapshots, test_worker
+from tools.testqueue._test_support import drain_observability_after_test
 from tools.testqueue.pool import Pool
 
 
@@ -12,6 +13,7 @@ class PoolRecoveryProcessTests(unittest.TestCase):
     def test_lost_acceptance_recovers_live_attempt_after_manifest_disappears(self):
         fixture = test_worker.WorkerFixture(methodName="runTest")
         self.addCleanup(fixture.doCleanups)
+        drain_observability_after_test(self)
         fixture.setUp()
 
         # Only the private fixture adapter is changed; no simulator is launched.

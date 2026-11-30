@@ -456,6 +456,30 @@ class Pool:
         return known
 
     def remote(self, host, action, payload, timeout=45):
+        from tools.testqueue import observability
+        started = time.monotonic()
+        route = {'component': 'pool', 'source': 'pool-coordinator', 'target': host.get('id'),
+                  'transport': 'ssh', 'config': getattr(self, 'config_path', None)}
+        with observability.context(span_id=uuid.uuid4().hex,
+                                   job_id=payload.get('request_id') if isinstance(payload, dict) else None):
+            observability.emit('pool.rpc.send', **route,
+                               detail={'action': action, 'address': host.get('ssh'),
+                                       'payload': observability.argument_summary(payload)})
+            try:
+                result = self._remote(host, action, payload, timeout)
+            except Exception as error:
+                observability.emit('pool.rpc.error', **route, level='error',
+                                   status='REFUSED' if isinstance(error, RemoteRefusal) else 'UNCONFIRMED',
+                                   duration_ms=round((time.monotonic() - started) * 1000, 3),
+                                   detail={'action': action, 'error_type': type(error).__name__,
+                                           'reason_code': getattr(error, 'code', None)})
+                raise
+            observability.emit('pool.rpc.reply', **route, status='ACKNOWLEDGED',
+                               duration_ms=round((time.monotonic() - started) * 1000, 3),
+                               detail={'action': action, 'state': result.get('state') if isinstance(result, dict) else None})
+            return result
+
+    def _remote(self, host, action, payload, timeout=45):
         if action in self.COORDINATED_ACTIONS and isinstance(payload, dict) and self._sends_coordinator(host):
             payload = {**payload, 'coordinator_id': self.coordinator_id()}
         command = shlex.join([host['python'], host['agent'], action, '--root', host['root']])
@@ -1839,10 +1863,19 @@ class Pool:
         except PoolLockTimeout as error:
             raise SubmissionDeferred(str(error)) from error
         try:
-            return self._submit(snapshot, script, platform=platform, require=require, timeout=timeout,
+            result = self._submit(snapshot, script, platform=platform, require=require, timeout=timeout,
                                 host_id=host_id, request_id=identifier, settings=settings,
                                 expected_manifest_sha256=expected_manifest_sha256,
                                 rendering_driver=rendering_driver, before_dispatch=before_dispatch)
+            from tools.testqueue import observability
+            selected = (result.get('decision') or {}).get('selected')
+            target = next((host for host in self.hosts if host['id'] == selected), {})
+            observability.emit('pool.placement.observed', config=self.config_path,
+                               component='pool', job_id=identifier, source='pool-coordinator', target=selected,
+                               transport='local-rpc' if target.get('local') else 'ssh' if selected else None,
+                               status=result.get('state'), detail={'script': script, 'platform': platform,
+                               'decision': result.get('decision')})
+            return result
         finally:
             guard.close()
 

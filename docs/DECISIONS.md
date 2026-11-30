@@ -589,6 +589,25 @@ and `cancel_submission` is canceled, never duplicated; an atomic tombstone-if-ab
 operation would remove that window. Checked submissions no longer require the frozen
 worktree to exist; history presets still do.
 
+### Observe MCP activity without creating another authority
+
+**TQ-08-M2/M3, 2026-11-29; initial branch implementation.** Keep persistent
+operational events separate from execution receipts and checked evidence. Use one
+bounded asynchronous writer per process and a shared rotating JSONL spool, with
+allowlisted metadata, credential redaction and visible loss after recovery. Disk
+I/O stays outside producers; diagnostic failure must not change admission,
+ownership, deadlines or a tool result. Close appends without claiming fsync or
+power-loss durability. Preserve stdio stdout for MCP messages.
+
+The small standard-library web console binds only to loopback, rejects foreign
+browser origins and reads bounded cached metadata without remote probes or
+execution controls. Label freshness, truncation, missing evidence and demo data;
+cached state and log lines never establish a passing test or justify releasing a
+claim. This introduces no new fleet service, protocol version or host policy.
+The [operating guide](../tools/testqueue/README.md#mcp-console-and-event-logs-tq-08)
+owns settings and coverage; the [master plan](plans/mcp-devops-master.md) owns
+remaining visual, native, durability and rollout gates.
+
 ### Keep a senior lead with bounded, evidence-producing helpers
 
 **DX-06 agent-guidance follow-up, 2026-11-15; documentation and local profiles.**

@@ -1,5 +1,8 @@
 # OpenRC simulator MCP reliability plan
 
+Cross-track order and current audit: [MCP DevOps master plan](mcp-devops-master.md).
+This plan retains its incident cohorts, detailed repairs and dated acceptance evidence.
+
 **Priority for 23 November 2026.** Make stalled requests explain which resource or receipt they are waiting for, then fix two misleading replies from the interactive tools. Both problems can lead an operator to repeat work that may already have run.
 
 The debug tooling owner (PT1h-R11) owns the interactive contract in `tools/debug/` and `app/debug/`. Shared-host test admission (TQ) owns scheduling, receipts and recovery in `tools/testqueue/`. The findings below describe `openrc-sim` at audit revision `64b73545a`. The [fleet plan](mcp-agent-fleet.md) and [queue resilience plan](mcp-queue-resilience.md) own their respective implementation steps.

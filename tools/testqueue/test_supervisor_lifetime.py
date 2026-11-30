@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 from tools.testqueue import pool_mcp as api
 from tools.testqueue import watchdog
+from tools.testqueue._test_support import drain_observability_after_test
 from tools.testqueue.common import write_json
 
 
@@ -55,6 +56,7 @@ class SupervisorTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
+        drain_observability_after_test(self)
         self.root = Path(self.temp.name).resolve()
         source = self.root / "source"
         (source / "app").mkdir(parents=True)

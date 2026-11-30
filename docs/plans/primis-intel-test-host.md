@@ -1,5 +1,8 @@
 # PRIMIS Intel/Linux/iGPU test host
 
+Cross-track order and current audit: [MCP DevOps master plan](mcp-devops-master.md).
+This plan retains its host restrictions, detailed steps and dated acceptance evidence.
+
 Owner: **TQ shared-host test admission**, steps **TQ-06-P0…P5**. Parents:
 [agent-first fleet plan](mcp-agent-fleet.md) (TQ-05) and its
 [resilience invariants](mcp-queue-resilience.md). Consumers:
