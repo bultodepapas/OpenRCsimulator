@@ -131,6 +131,8 @@ The [22 November external investigation](god-test/2026-11-22-intel-gpu-investiga
 
 [Aircraft visual fidelity, 29 November 2026](aircraft-fidelity-2026-11-29/README.md) records the current 22-GLB inventory, 12 pinned-engine headless import/LOD controls, texture and livery duplication analysis, runtime integration review and scoped RTX 3090/M1 historical evidence. The [AS-VF plan](../plans/aircraft-visual-fidelity.md) proposes richer aircraft with independent geometry, texture and effects tiers; the [device campaign](aircraft-fidelity-2026-11-29/hardware-campaign.md) retains unperformed hardware, visual and sustained qualification gates.
 
+[Twenty C++ geometry investigations, AS-VF-00-R1](aircraft-fidelity-2026-11-29/cpp-geometry/README.md) extends that work in sequential batches of ten, with source-pinned implementation reviews, adoption decisions and a reproducible standalone Corsair CPU probe. It distinguishes existing native engine work from missing authored constraints and targeted update/preparation candidates; no new target-device performance is claimed.
+
 ### Extra 300S flight realism
 
 [EX-06/08/09 realism audit](extra-300-realism/README.md) links the manual/source audit, corrections, behavior matrix, regression results and remaining physical gaps. The [Extra guide/plan](../EXTRA-300-PLAN.md) owns current scope and pending work; the research retains dated results and physical gaps.

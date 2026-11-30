@@ -1,0 +1,90 @@
+{
+  "schema": "openrc-cpp-geometry-probe-manifest-v1",
+  "completed_at_utc": "2026-11-30T01:09:22.721684+00:00",
+  "code_baseline": "259165077f0dce8a392601b1240e541b93119d9d",
+  "research_branch_parent": "20a4a01ae025afba3391c65b07694b0ddcbc8ad7",
+  "system": {
+    "platform": "Linux-6.18.57-x86_64-with-glibc2.41",
+    "machine": "x86_64",
+    "compiler": "c++ (Debian 14.2.0-19) 14.2.0"
+  },
+  "source": {
+    "repository_path": "app/assets/aircraft/f4u-corsair-250/f4u_corsair.glb",
+    "sha256": "9fa3b86a9b33cdc16eefde328b347bb8af2c4191684f4c7db922acf7ba2c0851",
+    "bytes": 20026424
+  },
+  "library": {
+    "repository": "https://github.com/zeux/meshoptimizer",
+    "version": "1.2",
+    "commit": "9d9890c73011d75920af614485296d1e03e95448",
+    "working_tree_clean": true,
+    "compiled_source_sha256": {
+      "allocator.cpp": "d2cc48691fe2f4c6d097bf7a766389cfb7f83ca14a5f747e3944332656d02254",
+      "indexgenerator.cpp": "0e971dd8cc2ced68cd0374163461fc6c3e846267aee7b47203837164991a015e",
+      "indexanalyzer.cpp": "bff37aecb10cefa33f3f6a217413c6ac98899c23e6de5282420c60e6baf786ec",
+      "indexcodec.cpp": "8648e71f044e0a23622c199f250818a62d68fd05673e2e692167f257de27565f",
+      "vcacheoptimizer.cpp": "618429ef4db8ab9b16fde4e73dcf425d89452acbf103085478bc8b1761fa6689",
+      "vfetchoptimizer.cpp": "aa534bb8150ca27ae229c58a0dc51f85f9acccbc5d4214f4c82edd91fc08e478",
+      "simplifier.cpp": "dc40aadb307577ed3f7adb5102a506263de8b9fea1d5582a24c04bff2874a2cc"
+    }
+  },
+  "build": {
+    "argv": [
+      "c++",
+      "-std=c++17",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic",
+      "-I",
+      "/workspace/scratch/3eca0a332323/meshoptimizer-v1.2/src",
+      "/workspace/scratch/3eca0a332323/OpenRCsimulator/research/aircraft-fidelity-2026-11-29/cpp-geometry/native_probe.cpp",
+      "/workspace/scratch/3eca0a332323/meshoptimizer-v1.2/src/allocator.cpp",
+      "/workspace/scratch/3eca0a332323/meshoptimizer-v1.2/src/indexgenerator.cpp",
+      "/workspace/scratch/3eca0a332323/meshoptimizer-v1.2/src/indexanalyzer.cpp",
+      "/workspace/scratch/3eca0a332323/meshoptimizer-v1.2/src/indexcodec.cpp",
+      "/workspace/scratch/3eca0a332323/meshoptimizer-v1.2/src/vcacheoptimizer.cpp",
+      "/workspace/scratch/3eca0a332323/meshoptimizer-v1.2/src/vfetchoptimizer.cpp",
+      "/workspace/scratch/3eca0a332323/meshoptimizer-v1.2/src/simplifier.cpp",
+      "-o",
+      "/workspace/scratch/3eca0a332323/cpp-geometry-probe-inputs/native_probe-reviewed"
+    ],
+    "exit_code": 0,
+    "stderr": "",
+    "executable_sha256": "133288e22e77280492be18947e27c11f29e3dc0d0950ce5c0c99308f3ef57438"
+  },
+  "scripts_sha256": {
+    "export_probe.py": "39f3eb9d32d4f09de9480808a3c99966beda85e15f6e62e18be5fb51b695a475",
+    "native_probe.cpp": "401e347ca553c3f557fcd57ef6578db3874b04f70cdf690dec4d21fd20875aa5",
+    "summarize_probe.py": "6a95a61cdb321f882ca6581bdc0318884ead4d7a052d9da72f5861ea3ac66f31",
+    "preflight_glb.py": "d065170074c6bccb3357c136d1ce4891e1503775ec4494ee40e6c717a60203f0"
+  },
+  "interchange": {
+    "format": "ORCPRB01",
+    "sha256": "63e96c16bd7a87f337e4fbe337bdb6cd2c7547def099b2e287c43fff9e4da78c",
+    "bytes": 18982868
+  },
+  "outputs_sha256": {
+    "native-results.json": "c107946c7dbb75d10e6c275740f38e868e75af883135909520062795cc8099de",
+    "export.json": "be7334bdba229a15e78d70f0d6f2567893620f33456a8f89b07c9da91c2eb15a",
+    "summary.json": "0455d6bed782962ee6ca7bbfc3249f625dcf540e14bf4ecaea10f24305387f4f"
+  },
+  "verification": {
+    "fresh_compile_success": true,
+    "compiler_diagnostics_empty": true,
+    "fresh_binary_output_matches_initial_output": true,
+    "native_invariants": {
+      "indices_in_range": true,
+      "triangle_counts_valid": true,
+      "ordered_and_compacted_triangle_tuples_and_vertex_bytes_preserved": true,
+      "index_sequence_roundtrip_exact": true
+    },
+    "summary_recomputed": true
+  },
+  "limits": [
+    "No Godot build or imported-scene comparison in this probe.",
+    "No GPU, RTX 3090 or M1 execution.",
+    "No rendered output, independent distance validation, target-host timing or performance benchmark.",
+    "The interchange is a trusted-fixture research format, not a production asset or general untrusted GLB importer."
+  ]
+}

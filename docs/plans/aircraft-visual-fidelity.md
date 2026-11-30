@@ -107,6 +107,18 @@ Split paint from geometry only after proving equivalence. The current Corsair's 
 
 Require a comparison against the best simple implementation, actual whole-scene p95/p99 benefit beyond run variation, no new hitches, bounded allocation and target-platform package validation. Use small, coarse native calls rather than a script/native boundary for each vertex or bolt. Qualify Windows x86_64, Linux x86_64 and macOS arm64 independently against the exact engine ABI; keep supported fallbacks and actual-backend reporting. No physics backend rewrite is part of this visual project.
 
+### 6.1 Findings from the twenty C++ investigations
+
+The [AS-VF-00-R1 follow-up](../research/aircraft-fidelity-2026-11-29/cpp-geometry/README.md) completed two sequential batches of ten source investigations and a separate raw-Corsair C++17 probe. The pinned editor importer already performs attribute-aware simplification and cache/fetch ordering; Godot also supplies xatlas-based UV2 unwrapping, native BVHs and partial mesh-buffer updates. Compare proposals against those existing paths.
+
+Prioritize an authored constrained-LOD/semantic-consolidation prototype with independent shape, UV/tangent, pose and skin checks. Generic pruning can remove locked small components; automatic surface-name matching does not prove material compatibility; nonuniform/mirrored transforms need validated normal/tangent handling. Preserve authored paint UV0, and make the baking and runtime tangent bases agree rather than assuming generated tangents match MikkTSpace.
+
+For AS-VF-07, the most concrete update candidate is Timber's fixed-topology cable/coil surface rebuild. Compare a format-correct region update before moving calculations into a new extension. Scuff placement already caches native `TriangleMesh` BVHs; a new library must beat that baseline, including preparation and ownership. Keep jobs bounded through existing owner/generation/cancellation rules and bind prepared caches to trusted derivation, not only a declared source hash.
+
+The standalone probe's constrained 10% target produced 45,520 geometry-only or 66,390 normal/UV-weighted triangles from the same 337,664-triangle source. Its estimates and compact counts do not qualify appearance, native Godot LOD parity, residency or device performance. [Probe settings and evidence](../../research/aircraft-fidelity-2026-11-29/cpp-geometry/README.md) own those numbers.
+
+Defer mesh-shader/virtualized-geometry/Hi-Z renderer integration until the simpler representations and targeted updates fail a measured requirement. Metal capability, M1 versus M3 hardware and Godot exposure are separate questions; preserve an ordinary indexed path and qualify every proposed backend. Codec/quantized GLB routes also need explicit loader and complete-package verification.
+
 ## 7. Execution plan and acceptance
 
 | Step | Work | Evidence/status |

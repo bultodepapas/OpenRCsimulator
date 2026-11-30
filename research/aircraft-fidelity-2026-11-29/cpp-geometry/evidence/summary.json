@@ -1,0 +1,70 @@
+{
+  "schema": "openrc-cpp-geometry-probe-summary-v1",
+  "raw_result_sha256": "c107946c7dbb75d10e6c275740f38e868e75af883135909520062795cc8099de",
+  "source_sha256": "9fa3b86a9b33cdc16eefde328b347bb8af2c4191684f4c7db922acf7ba2c0851",
+  "source": {
+    "surfaces": 57,
+    "triangles": 337664,
+    "vertices": 266598,
+    "referenced_vertices": 266598
+  },
+  "analyzer_aggregate": {
+    "baseline": {
+      "transformed_vertices_model": 504180,
+      "fetched_bytes_model": 25778432,
+      "acmr": 1.4931411106899166,
+      "atvr": 1.8911619742083587,
+      "overfetch": 1.7266789055324603
+    },
+    "ordered": {
+      "transformed_vertices_model": 295583,
+      "fetched_bytes_model": 15203008,
+      "acmr": 0.8753761135329795,
+      "atvr": 1.1087217458495562,
+      "overfetch": 1.0183207890317472
+    }
+  },
+  "simplification_aggregate": {
+    "geometry_50": {
+      "target_triangles": 168822,
+      "actual_triangles": 168846,
+      "compact_vertices": 147576,
+      "compact_probe_vertex_bytes": 8264256,
+      "uint32_index_bytes": 2026152,
+      "surfaces_above_target": 2,
+      "fraction_of_source_triangles": 0.5000414613343442
+    },
+    "normal_uv0_50": {
+      "target_triangles": 168822,
+      "actual_triangles": 170272,
+      "compact_vertices": 147965,
+      "compact_probe_vertex_bytes": 8286040,
+      "uint32_index_bytes": 2043264,
+      "surfaces_above_target": 3,
+      "fraction_of_source_triangles": 0.5042645943896892
+    },
+    "geometry_10": {
+      "target_triangles": 33743,
+      "actual_triangles": 45520,
+      "compact_vertices": 54527,
+      "compact_probe_vertex_bytes": 3053512,
+      "uint32_index_bytes": 546240,
+      "surfaces_above_target": 44,
+      "fraction_of_source_triangles": 0.13480856709628505
+    },
+    "normal_uv0_10": {
+      "target_triangles": 33743,
+      "actual_triangles": 66390,
+      "compact_vertices": 69301,
+      "compact_probe_vertex_bytes": 3880856,
+      "uint32_index_bytes": 796680,
+      "surfaces_above_target": 52,
+      "fraction_of_source_triangles": 0.19661557050796058
+    }
+  },
+  "index_sequence_codec": {
+    "input_uint32_bytes": 4051968,
+    "encoded_bytes": 1023348
+  },
+  "scope": "Raw GLB CPU software models and independent simplified index sets; not GPU performance, Godot LOD parity, or visual acceptance."
+}

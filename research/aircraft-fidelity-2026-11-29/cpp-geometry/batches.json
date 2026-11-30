@@ -1,0 +1,46 @@
+{
+  "schema": "openrc-cpp-geometry-research-batches-v1",
+  "branch_baseline": "20a4a01ae025afba3391c65b07694b0ddcbc8ad7",
+  "code_baseline": "259165077f0dce8a392601b1240e541b93119d9d",
+  "batch_1": {
+    "ids": [
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10"
+    ],
+    "status": "source investigations complete",
+    "closed_at_utc": "2026-11-30 00:59:00 UTC"
+  },
+  "batch_2": {
+    "ids": [
+      "R11",
+      "R12",
+      "R13",
+      "R14",
+      "R15",
+      "R16",
+      "R17",
+      "R18",
+      "R19",
+      "R20"
+    ],
+    "status": "source investigations complete",
+    "selection_basis": [
+      "existing native optimization coverage",
+      "authored quality and semantic constraints",
+      "CPU geometry preparation and queries",
+      "moving-part and upload lifetime",
+      "independent error and cache validation"
+    ],
+    "closed_at_utc": "2026-11-30 01:07:02 UTC",
+    "started_after_batch": "R01\u2013R10"
+  },
+  "scope": "Source review and separately labelled CPU probe; no target-device GPU qualification."
+}

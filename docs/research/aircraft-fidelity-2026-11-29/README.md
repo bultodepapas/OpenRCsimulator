@@ -6,6 +6,8 @@ The recommendation is to support richer aircraft through reproducible authoring 
 
 The [implementation plan](../../plans/aircraft-visual-fidelity.md) defines AS-VF-01…09, the proposed representation contract, player controls and acceptance gates. The [hardware campaign](hardware-campaign.md) defines the RTX 3090, M1 and lower-tier experiments. This record contains the evidence behind that plan. [Primary engine sources](sources.md) and [reproduction instructions](../../../research/aircraft-fidelity-2026-11-29/README.md) are retained alongside it.
 
+**C++ follow-up, AS-VF-00-R1:** [Twenty investigations in two sequential batches](cpp-geometry/README.md) now compare primary GitHub implementations and official guidance against the existing native engine paths. They cover triangulation, constrained LOD, buffers/codecs, merging, meshlets/streaming, subdivision, UV/tangents/baking, BVHs, moving geometry, jobs, indirect culling, independent error and prepared caches. A separate [C++17 Corsair probe](../../../research/aircraft-fidelity-2026-11-29/cpp-geometry/README.md) retains exact raw-input preservation checks and constrained-simplification/analyzer results; those CPU models are not incremental Godot gains or GPU/device qualification.
+
 ## 1. Scope and evidence identity
 
 Repository: `bultodepapas/OpenRCsimulator`. Audited source: **`259165077f0dce8a392601b1240e541b93119d9d`**. Engine: **Godot `4.8.beta2.official.cafc17a19`**, downloaded through the pinned [engine helper](../../../app/get-godot.sh) and verified by that helper's checksum. The fresh probe also records the executable's SHA-256.
