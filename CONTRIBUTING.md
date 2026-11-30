@@ -31,6 +31,8 @@ For documentation-only changes, check content, local links and anchors, explicit
 
 Keep dated evidence and primary sources in `docs/research/`, and experiments, generators and measurement reducers in `research/`. Pin dependency versions. Reuse suitable free assets with redistribution rights; include their license, provenance and processing steps. Keep reference scans with unclear redistribution rights out of commits.
 
+Before adding a third-party asset or expanding its distribution, complete its [permission and release record](docs/AIRCRAFT-LICENSING.md#permission-request-and-release-record). For a partner model, agree the [public-source or optional-pack route](docs/AIRCRAFT-LICENSING.md#partner-delivery-routes) before committing supplied files.
+
 For a new landscape, follow the [landscape contributor guide](docs/LANDSCAPES.md). Green paradise demonstrates the folder, field data and adapter interface; add one explicit registry entry, keep Club field available, and verify loading, switching, lighting and exported resources.
 
 ## Documentation

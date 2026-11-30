@@ -121,6 +121,23 @@ Creative Commons licenses differ materially; a free download is not necessarily 
 The practical goal is an **MIT codebase with clearly documented asset terms**, preferably a fully reusable default asset set. A restrictive optional aircraft package may be possible if its license permits that packaging and delivery, but it must remain explicitly separate and must not be included in a source archive or download that lacks permission. Optional distribution does not cure infringement.
 
 
+## Partner delivery routes
+
+Agree the rights for the exact simplified game asset before choosing its delivery route. Keep the partner's manufacturing master separate from the requested exterior model. Neither route extends an existing beta grant or resolves the provenance cases recorded above.
+
+| Proposed route | Scope to agree before publication |
+| --- | --- |
+| Public simplified-source demo | Identify the reduced mesh, rig and textures. Request explicit permission for editable source, public Git history and source archives, modifications, forks and downstream redistribution. Discuss free and paid builds separately. Record the chosen license or exact grant; describe the asset according to those terms. |
+| Separately licensed optional pack | If public source is not authorized, keep the supplied files out of public commits, tags, LFS, caches and example bundles. Agree the permitted binary/pack delivery, free or paid use, updates, attribution and recipient rights. A private supply path, public-build replacement and optional packaging need engineering and qualification; this guide does not establish that they exist. |
+
+Do not promise that a reduced exterior shell cannot be reconstructed or extracted. Godot's PCK packaging does not supply a partner's permission; discuss the actual resource formats and access requirements before committing to a delivery method. [Official pack workflow](https://docs.godotengine.org/en/stable/tutorials/export/exporting_pcks.html)
+
+For a first request, describe a lightweight exterior, lawful paint, separate moving controls and applicable propeller/gear parts, usable hinges, scale and dimensions. Ask for author/rights-holder identity and the specific simplified GLB/FBX or Blender files they can authorize. Manufacturing CAD, printable parts and internal construction details are outside this request. The [Blender delivery contract](BLENDER-AIRCRAFT-DELIVERY.md) owns exact geometry and verification requirements.
+
+Suggested partner explanation:
+
+> OpenRC Simulator's software uses MIT; aircraft assets retain their documented terms. We request a simplified exterior game model with moving controls, not manufacturing CAD. For public inclusion, please specify permission for the exact editable asset, modifications, source archives, forks and intended free or paid builds. If you prefer a restricted pack, we can discuss its rights and technical requirements separately; that route still needs implementation and qualification.
+
 ## Permission request and release record
 
 A useful permission request should attach the exact proposed presentation and explain:
@@ -135,7 +152,9 @@ A vague “you may use it in your simulator” is not a dependable basis for pro
 
 For each aircraft maintain one concise rights record beside its existing asset provenance: exact asset/source hashes; authors and licenses; source-plan basis; mesh/texture/livery permissions; proposed display name; relevant trademark/design searches by territory and goods/services; written grants or counsel's independent-use assessment; permitted distribution modes; reviewer/date and unresolved items. Use official registers such as USPTO, EUIPO and Colombia's SIC as applicable. A web search or an empty register result alone is not complete clearance, especially for unregistered rights.
 
-Before release, review the actual archive and repository contents, including embedded textures, screenshots and bundled notices. Apply the decision to the delivered bytes, not just the catalog label. Renames or geometry changes must follow existing source pipelines and aircraft validation rules; do not hand-edit generated data or silently invalidate replay identities for a licensing change.
+Before adding a new third-party asset or expanding its distribution, resolve the rights record for the intended route. Keep private negotiations confidential and publish only an authorized, non-sensitive scope summary. Do not treat an earlier beta-inclusion decision as clearance for a new release or distribution mode.
+
+Before release, review the actual repository history, source archives, exported binaries, CI artifacts and optional packs, including embedded textures, screenshots and bundled notices. Apply the decision to the delivered bytes, not just the catalog label. Renames or geometry changes must follow existing source pipelines and aircraft validation rules; do not hand-edit generated data or silently invalidate replay identities for a licensing change.
 
 ## Current priorities
 

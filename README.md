@@ -76,7 +76,7 @@
 
 ## Aircraft
 
-Home offers **eight stock airplane configurations across seven airframes**. The basic Ugly Stick is the reference model. The other seven choices are experimental. Each guide covers the model's equipment and handling limits.
+Home offers stock airplane configurations with different installations and airframes. The basic Ugly Stick is the reference model; the other choices are experimental. Each guide covers the model's equipment and handling limits.
 
 ### MoonRunner X99
 
@@ -288,4 +288,4 @@ Current source, configuration and accepted data establish implemented behavior. 
 
 ## License
 
-Project code is [MIT](LICENSE). Models, recordings, brand marks and other assets keep their own terms: [aircraft permissions](docs/AIRCRAFT-LICENSING.md), [landscape provenance](assets/landscape/PROVENANCE.json), [scenery provenance](assets/scenery/PROVENANCE.json), [field credits](app/assets/landscape/UPGRADE_CREDITS.md), [tree license](app/assets/landscape/trees/LICENSE.txt) and [media provenance](docs/media/README.md). Reference scans with unclear redistribution rights are not bundled.
+Project code is [MIT](LICENSE). Models, recordings, brand marks and other assets keep their own terms: [aircraft permissions and partner delivery routes](docs/AIRCRAFT-LICENSING.md), [landscape provenance](assets/landscape/PROVENANCE.json), [scenery provenance](assets/scenery/PROVENANCE.json), [field credits](app/assets/landscape/UPGRADE_CREDITS.md), [tree license](app/assets/landscape/trees/LICENSE.txt) and [media provenance](docs/media/README.md). Reference scans with unclear redistribution rights are not bundled.

@@ -68,6 +68,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | Identify an aircraft and its authoring owner | [Aircraft overview](../README.md#aircraft) · [Airframe guides and source owners](TRACKS.md#aircraft-and-other-vehicles) |
 | Author a physical aircraft configuration | [Aircraft contract](AIRCRAFT_CONTRACT.md#add-an-aircraft-using-supported-laws) |
 | Bind and package an aircraft model | [Model packages](aircraft/model-packages.md) · [Blender delivery](BLENDER-AIRCRAFT-DELIVERY.md) |
+| Agree a partner model's distribution scope | [Public simplified-source and optional-pack routes](AIRCRAFT-LICENSING.md#partner-delivery-routes) · [Permission and release record](AIRCRAFT-LICENSING.md#permission-request-and-release-record) |
 | Repaint a model | [Skins tutorial](AIRCRAFT-SKINS.md) · [Asset licensing](AIRCRAFT-LICENSING.md) |
 | Change or qualify contact, crashes and repair estimates | [Current behavior and owners](CRASH-DAMAGE-PLAN.md) · [Contact/presentation work and gates](plans/crash-realism.md) · [Assessment, recovery and economic qualification](plans/crash-damage-economics.md) |
 | Author damage and repair costs | [Damage and cost dossiers](aircraft/damage-cost-dossiers.md) |
