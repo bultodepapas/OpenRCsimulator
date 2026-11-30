@@ -1,0 +1,59 @@
+extends RefCounted
+## Screen-space LOD stays in Godot's renderer. Only a model bind or a player
+## preference change writes instance settings; flight has no visibility polling.
+
+const GROUP := &"openrc_aircraft_detail"
+const ORIGINAL := &"openrc_aircraft_detail_original"
+const INTERIOR := &"openrc_aircraft_enclosed_part"
+const EXTRA := "extra-300-electric"
+# The Extra's wing covering and cowl hide these materials. Never cull a
+# mixed-material assembly if one of its surfaces is part of the silhouette.
+const ENCLOSED := [
+	"Balsa_veta_Y", "Balsa_veta_X", "Contrachapado_Abedul", "Cobre_Esmaltado",
+	"Estator_Epoxi", "Iman_Neodimio_Niquel", "LiPo_Termo", "LiPo_Etiqueta",
+	"ESC_Termo", "Receptor", "Cable_Rojo", "Cable_Negro", "Cable_Amarillo",
+	"Oro_Conector", "Goma_Pasacables_Servo", "Servo_Carcasa",
+]
+static var _level := "balanced"
+
+
+static func apply(tree: SceneTree, config: Dictionary) -> void:
+	var level := str(config.get("aircraft_detail", "balanced"))
+	if level not in ["low", "balanced", "full"]: level = "balanced"
+	if level == _level: return
+	_level = level
+	for node: Node in tree.get_nodes_in_group(GROUP):
+		_apply_mesh(node as MeshInstance3D)
+
+
+static func bind(root: Node3D, family: String) -> void:
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null: continue
+		mi.set_meta(ORIGINAL, Vector2(mi.lod_bias, mi.visibility_range_end))
+		if family == EXTRA:
+			if _enclosed(mi.mesh): mi.set_meta(INTERIOR, true)
+			# A scuff is a mark on covering or paint. Wires, the pilot, motor
+			# windings and ribs need neither a contact BVH nor stain geometry.
+			var part := String(mi.name)
+			if not (part.begins_with("Film_") or part == "Capota" or part.begins_with("Capota_")):
+				mi.set_meta(&"airframe_scuff_skip", true)
+		mi.add_to_group(GROUP, true)
+		_apply_mesh(mi)
+
+
+static func _enclosed(mesh: Mesh) -> bool:
+	for surface in mesh.get_surface_count():
+		var material := mesh.surface_get_material(surface)
+		if material == null or String(material.resource_name) not in ENCLOSED: return false
+	return mesh.get_surface_count() > 0
+
+
+static func _apply_mesh(mi: MeshInstance3D) -> void:
+	var original: Vector2 = mi.get_meta(ORIGINAL)
+	var factor := 0.4 if _level == "low" else (2.0 if _level == "full" else 1.0)
+	mi.lod_bias = clampf(original.x * factor, 0.001, 128.0)
+	if mi.has_meta(INTERIOR):
+		var distance := 4.0 if _level == "low" else (18.0 if _level == "balanced" else 0.0)
+		if original.y > 0.0:
+			distance = minf(original.y, distance) if distance > 0.0 else original.y
+		mi.visibility_range_end = distance

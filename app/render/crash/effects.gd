@@ -97,7 +97,7 @@ static func supports_decals() -> bool:
 	return true
 
 
-func prepare() -> void:
+func prepare(use_generic_splinters := true) -> void:
 	if not emitters.is_empty():
 		return
 	_rng.seed = 220031
@@ -196,7 +196,8 @@ func prepare() -> void:
 	light.visible = false
 	add_child(light)
 	_build_marks()
-	_build_splinters()
+	if use_generic_splinters:
+		_build_splinters()
 	reset()
 
 func _particles(count: int, lifetime_s: float, texture: Texture2D, hot: bool) -> CPUParticles3D:
@@ -341,9 +342,10 @@ func start(point: Vector3, velocity: Vector3, severity: Dictionary, kerosene_fue
 	light.visible = _fire_duration > 0
 	if level > 0 and _origin.y - _ground_y <= GROUND_MARK_MAX_HEIGHT_M:
 		mark(_origin, velocity, radius, _fire_duration > 0)
-	_fragment_count = splinter_count(level, power)
+	_fragment_count = splinter_count(level, power) if fragments != null else 0
 	_fragments_settled = _fragment_count == 0
-	fragments.multimesh.visible_instance_count = _fragment_count
+	if fragments != null:
+		fragments.multimesh.visible_instance_count = _fragment_count
 	for i in _fragment_count:
 		_positions[i] = _origin + Vector3(_rng.randf_range(-0.5,0.5),_rng.randf_range(0.15,0.7),_rng.randf_range(-0.5,0.5))
 		# CR-03b: chips trail the slide; only a small spread and lift, scaled by severity, separates them.

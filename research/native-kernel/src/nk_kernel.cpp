@@ -8,6 +8,8 @@
 #include <godot_cpp/core/defs.hpp>
 #include <godot_cpp/godot.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/aabb.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/packed_vector3_array.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
@@ -1216,6 +1218,7 @@ class OpenRCNativeKernel : public godot::RefCounted {
 protected:
 	static void _bind_methods() {
 		using godot::D_METHOD;
+		godot::ClassDB::bind_method(D_METHOD("wreck_cluster_labels", "boxes"), &OpenRCNativeKernel::wreck_cluster_labels);
 		godot::ClassDB::bind_method(D_METHOD("prepare_configuration_guard", "session", "identity"), &OpenRCNativeKernel::prepare_configuration_guard);
 		godot::ClassDB::bind_method(D_METHOD("configuration_guard_matches", "session"), &OpenRCNativeKernel::configuration_guard_matches);
 		godot::ClassDB::bind_method(D_METHOD("configuration_guard_profile", "session", "iterations"), &OpenRCNativeKernel::configuration_guard_profile);
@@ -1475,6 +1478,48 @@ protected:
 	}
 
 public:
+	// Connected components of caller-grown render AABBs. Null members have no
+	// box, while any unsupported member refuses the entire query.
+	godot::PackedInt32Array wreck_cluster_labels(const Array &boxes) const {
+		const int64_t count = boxes.size();
+		if (count > std::numeric_limits<int32_t>::max()) return {};
+		std::vector<godot::AABB> bounds(static_cast<size_t>(count));
+		std::vector<int32_t> parent(static_cast<size_t>(count), -1);
+		for (int64_t i = 0; i < count; ++i) {
+			const Variant value = boxes[i];
+			if (value.get_type() == Variant::NIL) continue;
+			if (value.get_type() != Variant::AABB) return {};
+			bounds[static_cast<size_t>(i)] = static_cast<godot::AABB>(value);
+			parent[static_cast<size_t>(i)] = static_cast<int32_t>(i);
+		}
+		const auto find_root = [&parent](int32_t index) {
+			int32_t root = index;
+			while (parent[root] != root) root = parent[root];
+			while (parent[index] != index) {
+				const int32_t next = parent[index];
+				parent[index] = root;
+				index = next;
+			}
+			return root;
+		};
+		for (int64_t i = 0; i < count; ++i) {
+			if (parent[static_cast<size_t>(i)] < 0) continue;
+			for (int64_t j = i + 1; j < count; ++j) {
+				if (parent[static_cast<size_t>(j)] < 0 || !bounds[static_cast<size_t>(i)].intersects(bounds[static_cast<size_t>(j)])) continue;
+				const int32_t left = find_root(static_cast<int32_t>(i));
+				const int32_t right = find_root(static_cast<int32_t>(j));
+				if (left != right) parent[std::max(left, right)] = std::min(left, right);
+			}
+		}
+		godot::PackedInt32Array result;
+		if (result.resize(count) != 0) return {};
+		int32_t *labels = result.ptrw();
+		for (int64_t i = 0; i < count; ++i) {
+			labels[i] = parent[static_cast<size_t>(i)] < 0 ? -1 : find_root(static_cast<int32_t>(i));
+		}
+		return result;
+	}
+
 	// Diagnostics are explicitly armed before a tick handoff. They do not
 	// alter the stage result, evaluator counters or source/solver policy.
 	void set_stage_rejection_diagnostics(bool enabled) {

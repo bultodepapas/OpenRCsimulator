@@ -13,6 +13,8 @@ const LightingSkins := preload("res://render/lighting/lighting_skins.gd")
 const TimberVisualLighting := preload("res://aircraft/timber_visual_lighting.gd")
 const TimberVisualDetails := preload("res://aircraft/timber_visual_details.gd")
 const ExtraElectricLinkage := preload("res://aircraft/extra_300_electric_linkage.gd")
+const ExtraPremiumSections := preload("res://aircraft/extra_300_electric_crash.gd")
+const AircraftDetail := preload("res://render/aircraft_detail.gd")
 const CustomSkin := preload("res://aircraft/custom_skin.gd")
 const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
 const VehiclePaint := preload("res://render/vehicle_paint.gd")
@@ -189,9 +191,9 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 			airplane.exhausts.append({position = Vector3(anchor.position[0], anchor.position[1], anchor.position[2]),
 				direction = Vector3(anchor.direction[0], anchor.direction[1], anchor.direction[2]),
 				radius_m = float(anchor.radius_m), kind = str(anchor.kind), pump = bool(anchor.get("pump", false))})
-	if family == "extra-300-electric" and not ExtraElectricLinkage.bind(airplane):
+	if family == "extra-300-electric" and (not ExtraElectricLinkage.bind(airplane) or not ExtraPremiumSections.bind(airplane)):
 		airplane.root.free()
-		push_error("Extra 300 EP linkage bindings do not match the imported model.")
+		push_error("Extra 300 EP linkage or crash sections do not match the imported model.")
 		return {}
 	if family == TIMBER_ID:
 		TimberVisualDetails.apply(airplane.root)
@@ -226,6 +228,8 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 			push_warning("Custom aircraft paint: " + str(paint.get("errors", [])))
 			return {}
 		airplane.custom_skin = {id = paint.id, label = paint.label, sha256 = paint.sha256}
+	if manifest.builder.script == "res://aircraft/imported_model.gd":
+		AircraftDetail.bind(airplane.root, family)
 	_accepted_datums[id] = Vector2(float(manifest.datum.model_z_le), float(manifest.datum.model_y_thrust))
 	return airplane
 

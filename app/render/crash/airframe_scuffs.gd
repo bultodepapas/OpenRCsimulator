@@ -252,8 +252,8 @@ static func _build_bvh(mesh: Mesh) -> TriangleMesh:
 	var faces := mesh.get_faces()
 	if faces.is_empty():
 		return null
-	for i in faces.size():
-		faces[i] = faces[i] * MM
+	# Transform the packed buffer in Godot's native implementation in one call.
+	faces = Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * MM), Vector3.ZERO) * faces
 	var bvh := TriangleMesh.new()
 	return bvh if bvh.create_from_faces(faces) else null
 
