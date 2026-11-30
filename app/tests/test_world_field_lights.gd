@@ -159,8 +159,8 @@ func _initialize() -> void:
 	_check("nav lights at the wing tips", left.position.x < -left_tip and right.position.x > right_tip
 		and absf(right.position.x - right_tip) < 0.05,
 		"left=%.4f right=%.4f station tips %.4f/%.4f" % [left.position.x, right.position.x, left_tip, right_tip])
-	_check("left red, right green", ((left as MeshInstance3D).mesh.material as ShaderMaterial).get_shader_parameter("light_color").r > 0.9
-		and ((right as MeshInstance3D).mesh.material as ShaderMaterial).get_shader_parameter("light_color").g > 0.9)
+	_check("left red, right green", ((left as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial).get_shader_parameter("light_color").r > 0.9
+		and ((right as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial).get_shader_parameter("light_color").g > 0.9)
 	var landing: SpotLight3D = kit.get_node("landing_light")
 	_check("landing light points forward (−z) and a little down", (-landing.transform.basis.z).z < -0.9 and (-landing.transform.basis.z).y < 0.0)
 	_check("kit names never collide with the model's hinges", kit.find_children("*_hinge", "", true, false).is_empty())
@@ -204,7 +204,13 @@ func _initialize() -> void:
 		_check("%s: smooth wing-top strips on both sides, every station" % id, top_ok, top_detail)
 		var nav_left := dressed.get_node("nav_left") as Node3D
 		var nav_right := dressed.get_node("nav_right") as Node3D
-		var tip_ok: bool = nav_right.position.x > half and nav_left.position.x < -half
+		# A physical lens is seated on the skin; its base can be just inboard of
+		# the extreme vertex while its dome projects outboard. Require a real host
+		# and proximity to the independently measured tip at this chord station.
+		var tip_ok: bool = nav_left.has_meta("lighting_surface_host") and nav_right.has_meta("lighting_surface_host") \
+			and nav_left.position.x < 0.0 and nav_right.position.x > 0.0 \
+			and absf(absf(nav_left.position.x) - _station_tip(pts, -1.0, nav_left.position.z)) <= AircraftLights.NAV_SIZE_M * 0.5 \
+			and absf(absf(nav_right.position.x) - _station_tip(pts, 1.0, nav_right.position.z)) <= AircraftLights.NAV_SIZE_M * 0.5
 		# Builder lenses and the companion's authored layout mounts (FW-RGB-12), merged as AircraftLights.attach does.
 		var anchors: Dictionary = (plane.root.get_meta("light_anchors", {}) as Dictionary).duplicate(true)
 		anchors.merge(AircraftLights.resolve_authored_layout(plane.root).anchors)

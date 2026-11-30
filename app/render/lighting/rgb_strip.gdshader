@@ -21,21 +21,35 @@ uniform float display_cap = 2.0;
 varying float width_gain;
 varying float underside;
 varying float arc_u;
+varying float physical_lens;
 
 void vertex() {
 	// Keep the source-frame projection before VERTEX becomes view-space for the width correction.
 	float projected = dot(VERTEX, axis_dir);
-	vec3 centre = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	vec3 side = normalize(mat3(MODELVIEW_MATRIX) * NORMAL);
+	physical_lens = UV2.x;
+	// TANGENT carries the local skin normal for physical-kit halos. NORMAL remains across the tape.
+	vec3 outward = UV2.y > 0.5 && physical_lens < 0.5 ? TANGENT : face_dir;
+	float halo_height = 0.0012 + min(width_m * 0.16, 0.0024) + 0.0001;
+	vec3 centre = (MODELVIEW_MATRIX * vec4(VERTEX + outward * halo_height * UV2.y * (1.0 - UV2.x), 1.0)).xyz;
+	vec3 side_vector = mat3(MODELVIEW_MATRIX) * NORMAL;
+	vec3 side = normalize(side_vector);
+	float physical_width = width_m * length(side_vector);
 	float depth_scale = PROJECTION_MATRIX[3][3] == 0.0 ? max(-centre.z, 0.001) : 1.0;
 	float metres_per_pixel = 2.0 * depth_scale / (VIEWPORT_SIZE.y * abs(PROJECTION_MATRIX[1][1]));
-	float width = max(width_m, min_px * metres_per_pixel);
-	VERTEX = centre + side * UV.x * width * 0.5;
-	NORMAL = vec3(0.0, 0.0, 1.0);
-	width_gain = width_m / width;
-	vec3 facing = normalize(mat3(MODELVIEW_MATRIX) * face_dir);
+	float width = max(physical_width, min_px * metres_per_pixel);
+	if (physical_lens > 0.5) {
+		VERTEX = centre;
+		NORMAL = normalize(MODELVIEW_NORMAL_MATRIX * NORMAL);
+		width_gain = 1.0;
+	} else {
+		VERTEX = centre + side * UV.x * width * 0.5;
+		NORMAL = vec3(0.0, 0.0, 1.0);
+		width_gain = physical_width / width;
+		width_gain *= mix(1.0, 1.0 - 0.85 * smoothstep(3.0, 10.0, physical_width / metres_per_pixel), UV2.y);
+	}
+	vec3 facing = normalize(MODELVIEW_NORMAL_MATRIX * outward);
 	underside = dot(facing, normalize(-centre));
-	arc_u = use_path_uv ? clamp(UV.y, 0.0, 1.0) : clamp((projected - axis_range.x) / max(axis_range.y, 0.00001), 0.0, 1.0);
+	arc_u = use_path_uv ? clamp(UV.y, 0.0, 1.0) : (physical_lens > 0.5 ? UV.x : clamp((projected - axis_range.x) / max(axis_range.y, 0.00001), 0.0, 1.0));
 }
 
 void fragment() {
@@ -43,10 +57,15 @@ void fragment() {
 	// Every camera (including orthographic previews and insets) supplies its own footprint.
 	float path_footprint = fwidth(arc_u);
 	vec4 sampled = lighting_pattern(arc_u, path_footprint);
-	float cap = max(display_cap, 0.0) / max(local_exposure, 0.001);
+	float cap = max(physical_lens > 0.5 ? min(display_cap, 0.9) : display_cap, 0.0) / max(local_exposure, 0.001);
 	// Adapt the emitter first: capping after modulation would flatten breathing and
 	// brightness controls under the world's large night exposure.
 	float emitted = min(max(radiance * width_gain, 0.0), cap) * max(effect_gain * sampled.a, 0.0);
-	ALBEDO = encode_for_engine(sampled.rgb * emitted);
-	ALPHA = exp(-4.0 * UV.x * UV.x) * smoothstep(0.0, 0.15, underside);
+	float shape = 1.0;
+	if (physical_lens > 0.5) {
+		if (!FRONT_FACING) { discard; }
+		shape = 0.4 + 0.6 * sqrt(max(dot(normalize(NORMAL), normalize(VIEW)), 0.0));
+	}
+	ALBEDO = encode_for_engine(sampled.rgb * emitted * shape);
+	ALPHA = physical_lens > 0.5 ? 1.0 : exp(-4.0 * UV.x * UV.x) * smoothstep(0.0, 0.15, underside);
 }

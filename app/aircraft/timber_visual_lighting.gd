@@ -7,7 +7,8 @@ static func apply(root: Node3D) -> void:
 	if root.has_meta("timber_factory_lights"):
 		return
 	root.set_meta("timber_factory_lights", true)
-	root.set_meta("light_groups", ["navigation", "strobe", "landing"])
+	# FW-RGB-17: the automatic external RC tape retrofit supplements these factory lenses.
+	root.set_meta("light_groups", ["navigation", "strobe", "landing", "orientation"])
 	var anchors := {nav_tail = {enabled = false}, strobe_left = {enabled = false}, strobe_right = {enabled = false}}
 	for side: String in ["left", "right"]:
 		var wing := root.find_child("wing_" + side + "_fixed", true, false) as MeshInstance3D

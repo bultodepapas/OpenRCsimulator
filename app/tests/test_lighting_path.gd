@@ -4,6 +4,7 @@ const Lights := preload("res://render/world/aircraft_lights.gd")
 const Rig := preload("res://render/lighting/aircraft_lighting_rig_3d.gd")
 const Profile := preload("res://render/lighting/lighting_profile.gd")
 const ShaderClock := preload("res://render/shader_clock.gd")
+const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 var checks := 0
 var failures := 0
 
@@ -12,13 +13,19 @@ func _initialize() -> void:
 
 func _run() -> void:
 	ShaderClock.register()
+	# Isolate emitter color from the real green midpoint spill on the passive tape.
+	# Spill placement/color has its own fixture; this probe verifies the shader's path coordinate.
+	LightingPolicy.quality = "low"
 	# Unequal segments double back in X; projection and station-index spacing are both wrong.
 	var line := PackedVector3Array([Vector3.ZERO, Vector3(0, 1, 0), Vector3(2, 1, 0), Vector3(1, 1, 0)])
 	var ribbon := Lights.strip("strip_left", line, Color.WHITE, Vector3.BACK, true)
 	var arrays := ribbon.mesh.surface_get_arrays(0)
 	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 	var expected := [0.0, 0.25, 0.75, 1.0]
-	var correct := uv.size() == 18
+	var ribbon_tags: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV2]
+	var correct := uv.size() >= 18 and ribbon_tags.size() == uv.size()
+	for i in 18:
+		correct = correct and ribbon_tags[i].x < 0.5
 	for segment in 3:
 		for corner in 6:
 			var end := corner in [1, 2, 4]
@@ -27,9 +34,14 @@ func _run() -> void:
 	check("authored ribbon declares path coordinates", ribbon.get_meta("lighting_path_uv", false))
 	ribbon.free()
 	var legacy := Lights.strip("strip_left", line)
-	var legacy_uv: PackedVector2Array = legacy.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
-	check("fitted ribbon retains legacy projection and zero UV.y", not legacy.has_meta("lighting_path_uv")
-		and Array(legacy_uv).all(func(p: Vector2) -> bool: return is_zero_approx(p.y)))
+	var legacy_arrays: Array = legacy.mesh.surface_get_arrays(0)
+	var legacy_uv: PackedVector2Array = legacy_arrays[Mesh.ARRAY_TEX_UV]
+	var legacy_tags: PackedVector2Array = legacy_arrays[Mesh.ARRAY_TEX_UV2]
+	var legacy_coordinates := not legacy.has_meta("lighting_path_uv")
+	for i in legacy_uv.size():
+		if legacy_tags[i].x < 0.5:
+			legacy_coordinates = legacy_coordinates and is_zero_approx(legacy_uv[i].y)
+	check("fitted ribbon retains legacy projection and zero halo UV.y", legacy_coordinates)
 	legacy.free()
 	var viewport := SubViewport.new()
 	viewport.size = Vector2i(1920, 1080)

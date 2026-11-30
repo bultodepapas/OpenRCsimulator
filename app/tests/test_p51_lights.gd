@@ -1,7 +1,7 @@
 # P51-V13: the FW-35 night kit on the P-51D shines from the model's own lenses. Wing-tip lights sit just outboard of
 # the red/green lenses, the tail light rides on the rudder, and the landing lamp lowers with the left gear leg and works
 # only with the gear down and locked (P-51D: the light is in the left wheel well). Driven from a real session through
-# the ground-gear observer. Aircraft without anchors keep the bounds-derived kit exactly.
+# the ground-gear observer. Automatic mounts follow hosts without acquiring gear gates.
 extends SceneTree
 
 const Builder := preload("res://render/airplane.gd")
@@ -132,7 +132,7 @@ func _run() -> void:
 	session.queue_free()
 	flight.root.queue_free()
 
-	# 5. Aircraft without anchors keep the bounds-derived kit: no dynamic lights, no gates.
+	# 5. Automatic physical installations follow their hosts without inventing gear gates.
 	var stik: Dictionary = Builder.build(Builder.STIK_ID)
 	# Stik now ships creator navigation mounts. Exercise absence on this disposable instance,
 	# without changing its geometry, source metadata or the shipped customization contract.
@@ -141,11 +141,16 @@ func _run() -> void:
 			stik.root.remove_meta(metadata_key)
 	root.add_child(stik.root)
 	var stik_kit := Kit.attach(stik.root)
-	var plain := not stik_kit.has_meta("dynamic")
+	var plain := bool(stik_kit.get_meta("dynamic", false))
+	var before := {}
 	for child in stik_kit.get_children():
-		plain = plain and not child.has_meta("follow") and not child.has_meta("gear_gated")
+		plain = plain and not child.has_meta("gear_gated")
+		before[child] = (child as Node3D).transform
 	Kit.update_dynamic(stik_kit, stik.root, 0.0)
-	_check("an aircraft without anchors has no following or gated lights, and gear state never changes its kit", plain and _lit(stik_kit, "landing_light"))
+	for child in stik_kit.get_children():
+		plain = plain and (child as Node3D).transform.is_equal_approx(before[child])
+	_check("automatic hosts follow without acquiring gear gates or changing a stationary pose", plain
+		and stik_kit.get_node("nav_left").has_meta("follow") and _lit(stik_kit, "landing_light"))
 	stik.root.queue_free()
 	_finish()
 

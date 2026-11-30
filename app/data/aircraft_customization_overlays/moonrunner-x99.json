@@ -92,7 +92,7 @@
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
-          "sha256": "4a41aace683b5dbca42706d7dbf1772f437904f5f5efcdbd37fd530b4f72ac33"
+          "sha256": "6a055f493fc863f1de68a5c18e9c98b282f91faea08d7f2d4fef4069372bf68c"
         },
         {
           "path": "res://render/lighting/lighting_patterns.gd",
@@ -116,11 +116,11 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "9fefdd4e416d2554abbd1f1ff1b59e9a8365b2bd82dd56aa64706353d2f1dfe2"
+          "sha256": "b5c804491864327d6bf3317055a9b50d58971dda48ca38674c46d5d726ee76bc"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
-          "sha256": "9df65a3e5cd9bb33af72700d914f10d04e9c4179a97895109e13c3fa05e9ba29"
+          "sha256": "6956047cfeeebd17c23ff8c0ffb07026f8537ca8b17cacf60ef0d7801c6a935a"
         },
         {
           "path": "res://render/lighting/rgb_patterns.gdshaderinc",
@@ -132,7 +132,7 @@
         },
         {
           "path": "res://render/lighting/rgb_strip.gdshader",
-          "sha256": "f25119078acdd2b626ee0c8689639b40e4d251cee97e79ec767d6c90be0a5282"
+          "sha256": "a7b7cd8282d495ba7a74c6148af2c1754cb29362c528e5bf5400806797b85adc"
         },
         {
           "path": "res://render/presentation_sources.gd",
@@ -172,7 +172,7 @@
         },
         {
           "path": "res://render/world/aircraft_lights.gd",
-          "sha256": "deddeed684377a97b419d29a211bbc27f1a54779f3fe8cd673a3961901d9ac3a"
+          "sha256": "86f4da07913bed476648938a12f76b65513d6402e9bab373fd48e8303e90d18f"
         },
         {
           "path": "res://render/world/engine_srgb.gdshaderinc",
@@ -184,18 +184,18 @@
         },
         {
           "path": "res://render/world/led_strip.gdshader",
-          "sha256": "d91e18eb224b8636897be40c83f3c2af781964f2d0ff031fca2bb3c2c73430dc"
+          "sha256": "87608961d623a096266523a7fb47412bf853d608f947815f14f1f453d8aa77ee"
         },
         {
           "path": "res://render/world/light_sprite.gdshader",
-          "sha256": "28b1a7fdd18009e9243e1a288700a16acaa945f47352b43df2b0ebd2dd33e3d9"
+          "sha256": "7e8b081d4d847aa3e23a26acd3b9e65047bc438173f345f186b27db5d2a9aa64"
         },
         {
           "path": "res://workshop/presentation.gd",
           "sha256": "657e9161f3bc5599437f91dbe53a70c82ec9848ab01954d2bf84f221111f9f91"
         }
       ],
-      "slots_sha256": "b51509bb6834120ee3f30a9fd8e04bbc8ad3d478dde6b36078887772a2314894"
+      "slots_sha256": "e39d56f708901aa5a1c89ff645cee6e2840ad9664cc7226c843f7f95e3252d64"
     }
   ]
 }

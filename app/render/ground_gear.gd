@@ -107,7 +107,20 @@ func _process(_dt: float) -> void:
 		return
 	if _cadence.take(_session.sim.tick):
 		_advance_wheels(_session.sim.tick)
-	if not _session.aircraft.get("ok", false) or _session.wheel_count() == 0:
+	if not _session.aircraft.get("ok", false):
+		return
+	if _session.wheel_count() == 0:
+		# Wheel-free aircraft still have moving light hosts. Zero wheel states also
+		# includes aircraft with legacy or retractable gear, so preserve a known
+		# gear extension and keep genuinely gearless gates closed.
+		var wheel_free_model: Node3D = _airplane.get("root")
+		if is_instance_valid(wheel_free_model) and wheel_free_model.has_node("NightKit"):
+			var light_extension := 0.0
+			if _session.gear_is_retractable():
+				light_extension = float(_session.gear_state().get("extension", 0.0))
+			elif not (_session.aircraft.get("model", {}).get("landing_gear", {}) as Dictionary).is_empty():
+				light_extension = 1.0
+			NightKit.update_dynamic(wheel_free_model.get_node("NightKit"), wheel_free_model, light_extension)
 		return
 	var contacts: Array = _session.current_landing_gear().contacts
 	var rig: Dictionary = _airplane.get("gear_retraction", {})
