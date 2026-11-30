@@ -3,6 +3,7 @@ import copy
 import json
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import tempfile
 import unittest
@@ -437,6 +438,47 @@ class PolicyTests(unittest.TestCase):
         required_needs = re.search(r"(?m)^    needs: \[([^\]]+)\]$", jobs["required"]).group(1)
         self.assertIn("native-kernel-windows", [item.strip() for item in required_needs.split(",")])
         self.assertIn("needs.native-kernel-windows-package.result == 'success'", jobs["release"])
+
+    def test_source_jobs_require_actual_native_radio_and_endpoint_wash(self):
+        workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        jobs = dict(re.findall(r"^  ([\w-]+):\n(.*?)(?=^  [\w-]+:|\Z)", workflow, re.M | re.S))
+        expected = (
+            ("heli_restore_radio", "NK3_NATIVE_HELICOPTER_RADIO_NATIVE verdict=pass", "240", "helicopter-radio"),
+            ("native_endpoint_wash", "native endpoint wash: 13 checks, 0 failed", "600", "endpoint-wash"),
+        )
+        for platform, interpreter, prefix in (("linux", "python3", "nk3"), ("windows", "python", "nk4")):
+            with self.subTest(platform=platform):
+                job = jobs["native-kernel-" + platform]
+                builder = "build_windows.py" if platform == "windows" else "build.py"
+                install = re.search(r"(?m)^        run: " + interpreter
+                                    + r" research/native-kernel/" + re.escape(builder) + r" --install-app\b", job)
+                probes = re.search(r"(?ms)^      - name: Require installed native[^\n]*\n"
+                                   r"        run: \|\n(.*?)(?=^      - |\Z)", job)
+                self.assertIsNotNone(install)
+                self.assertIsNotNone(probes)
+                self.assertLess(install.start(), probes.start())
+                # Keep an independent script/marker expectation: equal platform
+                # lists or package-only coverage can both omit the native route.
+                commands = []
+                for line in re.sub(r"\\\n\s*", " ", probes[1]).splitlines():
+                    args = shlex.split(line, comments=True)
+                    if args[:2] == [interpreter, "tools/godot/run_checked.py"]:
+                        commands.append(args)
+                for script, marker, timeout, label in expected:
+                    with self.subTest(script=script):
+                        matches = [args for args in commands
+                                   if "--script" in args and args[args.index("--script") + 1]
+                                   == f"res://tests/test_{script}.gd"]
+                        self.assertEqual(len(matches), 1, "one executable check must run after installation")
+                        args = matches[0]
+                        boundary = args.index("--")
+                        self.assertEqual(args[boundary + 1:], ["$godot", "--headless", "--path", "app",
+                                         "--audio-driver", "Dummy", "--script", f"res://tests/test_{script}.gd"])
+                        required = [args[i + 1] for i in range(boundary) if args[i] == "--require-text"]
+                        self.assertIn(marker, required)
+                        self.assertEqual(args[args.index("--timeout") + 1], timeout)
+                        self.assertEqual(args[args.index("--out-dir") + 1], f"tmp/{prefix}-ci/checks")
+                        self.assertEqual(args[args.index("--label") + 1], f"{prefix}-native-{label}")
 
     def test_intentional_site_skip_and_no_export_on_pr(self):
         receipt = self.receipt(self.commit("docs/TOOLS.md", "docs"))

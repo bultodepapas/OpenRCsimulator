@@ -1,0 +1,208 @@
+{
+  "format": "openrc-consolidation-continuation-v1",
+  "date": "2026-11-29",
+  "branch": "audit/vehicle-system-unification-2026-11-22",
+  "sources": {
+    "previous_tip": "40c6d61a573ae232ff7370b8c3bab00535879824",
+    "source_main": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+    "latest_main": "9b6f436d6d725513e27f94d2494082436d16ed0a",
+    "tested_solver_revision": "ba0d53fb75ed623bdc910fd42280fc74e9e52ba1",
+    "normalized_solver_sha256": "1ebfcd515cbae361ffe1209cd5de4edf462a1344f25327ba8866a8f85330c197",
+    "normalized_solver_sources": 206,
+    "current_behavior_sha256": "7552ed34ba935ca4a2ecb4b99bc1e22f3e51e4a6376cbe1aa8409ce7787e59c4",
+    "latest_main_delta": "Two documentation files only; application, tools, research and workflow subtrees unchanged.",
+    "tested_solver_commit_tree": "1b9178a777a7ea0e22c86547d64ec3ed44b89e46"
+  },
+  "commits": [
+    {
+      "scope": "main_docs",
+      "sha": "110f2649a7c09809690e02d9a63122b781a7ed43",
+      "tree": "324ea279f31e2b158a0cad07601e8c1679745798",
+      "parents": [
+        "ba0d53fb75ed623bdc910fd42280fc74e9e52ba1",
+        "9b6f436d6d725513e27f94d2494082436d16ed0a"
+      ]
+    },
+    {
+      "scope": "plan",
+      "sha": "8ed3ef3fc1abb177e76bf905e923a797ca574dac",
+      "tree": "85d88801008b87070ff0fcf61257964b9e9fc8c8",
+      "parents": [
+        "110f2649a7c09809690e02d9a63122b781a7ed43"
+      ]
+    },
+    {
+      "scope": "qualification",
+      "sha": "b195b38c077d6056698a0665d5efba0854ebc1d3",
+      "tree": "f0b17252a16acd28ddd0a42c30ceacf167867c6b",
+      "parents": [
+        "8ed3ef3fc1abb177e76bf905e923a797ca574dac"
+      ]
+    },
+    {
+      "scope": "ci",
+      "sha": "be5ee6d6105513456f7aa973269b4ebb9ad06046",
+      "tree": "7eef2a076a941c487314319a739b4da519c10f69",
+      "parents": [
+        "b195b38c077d6056698a0665d5efba0854ebc1d3"
+      ]
+    },
+    {
+      "scope": "statistics",
+      "sha": "97f347cb5dddb484854c5b0dd865aab16bc008e2",
+      "tree": "af8b5397093b238d05ede1922aca7ebc6c13ff95",
+      "parents": [
+        "be5ee6d6105513456f7aa973269b4ebb9ad06046"
+      ]
+    },
+    {
+      "scope": "descriptors",
+      "sha": "eb60b8d97c48b909d908e94b9c554beefe68e268",
+      "tree": "144a538200bfeb3fa9309230d81084e334fde349",
+      "parents": [
+        "97f347cb5dddb484854c5b0dd865aab16bc008e2"
+      ]
+    }
+  ],
+  "reviewed_and_restored_files_sha256": {
+    ".github/workflows/ci.yml": "9f457156cb74e3061ce94a56a708c422305ca7fdb58acd8e3bc08ad683f02403",
+    "tools/ci/test_policy.py": "f0bb38c5a5703b61e6b1c0865498bd409b8747a828df825e89485c29e55be211",
+    "research/aircraft-editor/build_descriptors.py": "0ae9ec2d5c6354228c06f04eba2ff432815dd066b0660165e21f931e8b6fab48",
+    "app/statistics/service.gd": "89577cd8724e670924d05fe557eb410c98fc2c85a4b4a901edf3622bfa53b5cb",
+    "app/ui/statistics_screen.gd": "fe493ec935b7fc82e6a945d7ed04b2c3e7b9ef4d269211912c2c54e5a2300237",
+    "app/tests/test_flight_statistics_resets.gd": "c28ccf74ce67df2904bd1a93cacbbea985dc47e668efd5399943a691ed870f30",
+    "app/statistics/aircraft_label.gd": "c033d5e334f1bdc6fb2fa23e2b6e4a082b4a64fdb05cf4c8de78fb4d20268952",
+    "app/statistics/aircraft_label.gd.uid": "bc0c043df6d80cd47896171a0c972aebf919f941ea45d4ccbea8b28e3a574670",
+    "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "b30c4dd628596c60aa391b4f83601b5dc8d6219a718cf0ffb960697d7f4eb788",
+    "tools/companions/qualification.json": "a921408b3ff1f62e1bc09fbec6a950ddd38b6129ec5c5ec7c4097a731c2f6aee",
+    "docs/research/ai-companions/AFC-02/rebinds/2026-11-29-7a45bfc7-to-1ebfcd51.json": "f41dd91eafab6510f45eb6eb02561e51493875438d3aeffa331fc63eeaf3504e"
+  },
+  "regression_observations": {
+    "backend": "gdscript_reference",
+    "linux_godot": "4.8.beta2.official.cafc17a19",
+    "godot_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+    "verified_app_inputs": 6458,
+    "canonical_replay_inputs": 2160,
+    "matching_tapes": 9,
+    "rows_per_side": 2881,
+    "matching_csv_pairs": 9,
+    "recorded_ticks": [
+      0,
+      2880
+    ],
+    "passing_reference_rosters": 21,
+    "changed_gdscript_parses": 17,
+    "reference_goldens": 4,
+    "identical_orfl_body_blocks": 24,
+    "fixed_wing_variants": 8,
+    "companion_profile_checks": 95,
+    "r14_final_service_sha256": "89577cd8724e670924d05fe557eb410c98fc2c85a4b4a901edf3622bfa53b5cb",
+    "r14_final_resets": 87,
+    "r14_final_ui": 73,
+    "statistics_lifecycle": 74,
+    "statistics_writer": 18,
+    "statistics_layout": 61,
+    "workshop_descriptor": 126,
+    "workshop_compiler": 392,
+    "soundscape": 180,
+    "smoke_schedule_checks": 4,
+    "smoke_schedule_events": 6208,
+    "imported_field_recordings": 129,
+    "imported_changed_textures": 2,
+    "passing_additional_suites": [
+      "recorded_wildlife",
+      "field_site_audio",
+      "field_variation"
+    ],
+    "nk8c": {
+      "qualified": false,
+      "observed": "NK8C_SKIP no native library with the endpoint wash",
+      "required_marker": "native endpoint wash: 13 checks, 0 failed"
+    },
+    "full_field_audio_flight": {
+      "qualified": false,
+      "exit": -9,
+      "rss_peak_mib": 704.8,
+      "min_system_available_mib": 1002.5,
+      "samples": 59,
+      "cause": "undetermined"
+    },
+    "exploratory_upstream_parses": {
+      "attempted": 86,
+      "passed": 77,
+      "seven_unrelated_presentation_exit": -9,
+      "two_external_research_sources_unavailable_in_sparse_checkout": 2
+    },
+    "all_17_changed_checked_parses_errors": 0,
+    "all_17_changed_checked_parses_warnings": 0,
+    "merged_solver_source": "ba0d53fb75ed623bdc910fd42280fc74e9e52ba1",
+    "merged_solver_commit_tree": "1b9178a777a7ea0e22c86547d64ec3ed44b89e46",
+    "source_scope": "Combines merged-solver reference qualification with final statistics/descriptor overlays and the updated profile; these observations do not all describe the pristine merged checkout. The reviewed_and_restored_files_sha256 map and commits identify the changed inputs."
+  },
+  "ci_policy": {
+    "tests_passed": 35,
+    "independent_mutations_rejected": 31,
+    "mutation_execution_errors": 0,
+    "per_platform_per_probe_cases": [
+      "omission",
+      "wrong_script",
+      "wrong_marker",
+      "commented_invocation",
+      "masked_failure",
+      "duplicate_invocation"
+    ],
+    "other_cases": [
+      "two wrong platform installers",
+      "both probes omitted per platform",
+      "each probe omitted from both platforms",
+      "all four probes omitted"
+    ],
+    "actual_source_native_results": "pending hosted CI at report creation",
+    "required_endpoint_marker": "native endpoint wash: 13 checks, 0 failed",
+    "required_radio_marker": "NK3_NATIVE_HELICOPTER_RADIO_NATIVE verdict=pass"
+  },
+  "descriptor_comparison": {
+    "checkouts": [
+      "baseline LF",
+      "candidate LF",
+      "baseline CRLF",
+      "candidate CRLF"
+    ],
+    "identical_descriptor_files_per_checkout": 12,
+    "generator_tests_per_checkout": 8,
+    "identity_tests_per_checkout": 7,
+    "independent_input_cases": 166,
+    "accepted_cases": 9,
+    "rejected_cases": 157
+  },
+  "statistics_comparison": {
+    "final_source_histories": 9604,
+    "catalog_states": 4,
+    "method": "Actual source fragments adapted to Python; supplementary equivalence only. Real Godot consumer checks are separately reported."
+  },
+  "evidence_retention": {
+    "host_restarted_after_local_validation": true,
+    "raw_checked_logs_retained": false,
+    "child_csv_files_retained": false,
+    "observations_reported_before_restart": true,
+    "all_eleven_restored_file_digests_match": true,
+    "official_receipt_path": "docs/research/ai-companions/AFC-02/rebinds/2026-11-29-7a45bfc7-to-1ebfcd51.json",
+    "official_receipt_sha256": "f41dd91eafab6510f45eb6eb02561e51493875438d3aeffa331fc63eeaf3504e",
+    "receipt_csv_digest_pairs": 9,
+    "lead_compared_raw_csv_pairs_before_restart": 9,
+    "source_checks_do_not_replace_new_native_qualification": true
+  },
+  "performance": {
+    "new_timing_benchmark": false,
+    "new_fps_or_memory_savings_claim": false,
+    "ordinary_picker_fast_path_preserved": true,
+    "prior_microbenchmarks": "Separate 2026-11-28 cohort only."
+  },
+  "remaining": [
+    "Current required CI and installed Linux/Windows native proof",
+    "Full field-audio flight SIGKILL cause undetermined",
+    "M1 endpoint-wash parity, exported package and release gates",
+    "VRC-01 controls characterization and C01-C40",
+    "Live target performance and physical/pilot acceptance"
+  ]
+}

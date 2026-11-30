@@ -88,18 +88,18 @@ func _test_service_alias(source: Dictionary) -> void:
 	_check("service query groups both histories", service.query("moonrunner-x99", "lifetime").history_count == 2)
 	_check("service summary groups both histories", service.summary("moonrunner-x99", "lifetime").history_count == 2)
 	# Bare and prefixed IDs are distinct entities, even when the display name matches.
-	var prefixed: Dictionary = _flight("prefixed-flight", 8, 9, "session-old", "stock:skywalker-x8", "MoonRunner X99", "completed", 13.0, 1)
-	service.data.records.append(prefixed)
-	service.data.sequence = 9
+	service.data.records.append(_flight("prefixed-flight", 8, 9, "session-old", "stock:skywalker-x8", "Old stock wing", "completed", 13.0, 1))
+	service.data.records.append(_event("prefixed-crash", 10, "session-old", "stock:moonrunner-x99", "Current stock wing", "crash"))
+	service.data.sequence = 10
 	service._query_cache.clear()
 	service._summary_cache.clear()
 	choices = service.aircraft_choices()
 	_check("coexisting namespaces get distinguishable choices", choices.size() == 4 and choices[0].name == "MoonRunner X99" and choices[-1].id == "stock:" + installed_id and choices[-1].name == "MoonRunner X99 · stock:" + installed_id)
-	_check("bare and prefixed groups query independently", service.query("moonrunner-x99", "lifetime").history_count == 2 and service.query("stock:moonrunner-x99", "lifetime").history_count == 1 and service.query("", "lifetime").history_count == 5)
+	_check("bare and prefixed groups query independently", service.query("moonrunner-x99", "lifetime").history_count == 2 and service.query("stock:moonrunner-x99", "lifetime").history_count == 2 and service.query("", "lifetime").history_count == 6)
 	var before_reset: Dictionary = service.data.duplicate(true)
 	var reducer: Script = load("res://statistics/reducer.gd")
 	var reset: Dictionary = reducer.reset(before_reset, "aircraft", "moonrunner-x99", "", "2026-10-25T15:00:00")
-	_check("reset of bare group preserves prefixed counter window", reducer.query(reset, "moonrunner-x99", "counters").history_count == 0 and reducer.query(reset, "stock:moonrunner-x99", "counters").history_count == 1 and reset.epochs.aircraft.get("stock:skywalker-x8", 0) == 0)
+	_check("reset of bare group preserves prefixed counter window", reducer.query(reset, "moonrunner-x99", "counters").history_count == 0 and reducer.query(reset, "stock:moonrunner-x99", "counters").history_count == 2 and reset.epochs.aircraft.get("stock:skywalker-x8", 0) == 0)
 	service._summary_cache.clear()
 	service._aircraft_id = "skywalker-x8"
 	service._active_record = service.data.records[0].duplicate(true)
@@ -111,6 +111,20 @@ func _test_service_alias(source: Dictionary) -> void:
 	var after: Dictionary = service.summary("moonrunner-x99", "lifetime")
 	_check("summary tracks active legacy observation under new ID", is_equal_approx(after.airborne_seconds, before.airborne_seconds + 2.0))
 	service.detector = null
+	service.data.records = [
+		{"kind": "gap", "aircraft_id": "gap-id"},
+		{"aircraft_id": "", "aircraft_name": "No ID"},
+		{"aircraft_id": "workshop:moonrunner-x99", "aircraft_name": "First custom name"},
+		{"aircraft_id": "removed-wing"},
+		{"aircraft_id": "workshop:moonrunner-x99", "aircraft_name": "Later custom name"},
+		{"aircraft_id": "unnamed-wing", "aircraft_name": ""},
+	]
+	_check("picker preserves recorded names and first-seen order, skipping gaps and empty IDs",
+		service.aircraft_choices() == [
+			{"id": "workshop:moonrunner-x99", "name": "First custom name"},
+			{"id": "removed-wing", "name": "removed-wing"},
+			{"id": "unnamed-wing", "name": ""},
+		])
 	service.free()
 
 

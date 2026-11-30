@@ -53,6 +53,8 @@ Creator's non-flight [source resolver](../app/workshop/creator/source_resolver.g
 
 Finite-fuel mass, CG and inertia updates use [MassInventory](../app/physics/mass_inventory.gd) and [FixedDatumBody](../app/physics/fixed_datum_body.gd). Fuel and electric-pack design details live in the [fuel standard](FUEL-SYSTEM.md) and [battery specification](research/battery/BAT-04/specification.md).
 
+Statistics keep persisted identity separate from display text. [AircraftIdentity](../app/statistics/aircraft_identity.gd) owns the explicit legacy/current ID pairs; the reducer and store use it without a catalog dependency. [AircraftLabel](../app/statistics/aircraft_label.gd) owns their shared display-name projection and preserves the exact supplied stock suffix. The [service](../app/statistics/service.gd) selects the installed alias for each picker scope, while the [history screen](../app/ui/statistics_screen.gd) supplies each record's original ID. Bare and `stock:` scopes remain distinct; other aircraft and Workshop variants retain their recorded fallback names. Labels never rewrite records or determine reset/deletion scope.
+
 ### Native backend policy
 
 Follow the [native development preference](../AGENTS.md#native-development). Native work can be chosen before the reference exceeds the 500 µs target-host budget; that budget remains a performance acceptance gate. Owner-directed native promotion superseded SF-08's blanket fixed-wing deferral, while its numerical, identity and target-host evidence requirements remain applicable ([decision](DECISIONS.md#native-acceleration-keeps-the-reference-as-its-specification); [historical policy](research/simulation-foundation/README.md#6-backend-policy-sf-08)).
@@ -60,6 +62,23 @@ Follow the [native development preference](../AGENTS.md#native-development). Nat
 A native backend replaces declared model evaluation callbacks. For a model whose stage it owns, it also integrates the tick: RK4, substeps, the declared-event locator and the reference's refusals, calling the model's remaining callbacks where the reference does ([NK-6](DECISIONS.md#native-acceleration-keeps-the-reference-as-its-specification)). `Simulation` keeps the pre-step, atomic state publication, checkpoints and fault recovery, and runs every tick the kernel does not answer. Missing, mismatched or unsupported native inputs preserve the reference during preparation; a failed live configuration/context guard refuses the tick before native evaluation. It does not silently change an accepted flight's backend. Keep the reference selectable and catalog models usable without a native artifact.
 
 Qualification follows the [native guide](../research/native-kernel/README.md#verification-and-local-installation): byte-identical reference comparisons on at least 10,000 states including malformed inputs, exact kernel trajectories, actual native-call coverage, fault/restore and refusal checks, and the applicable fleet and package gates. Receipts bind the toolchain, engine, ABI/backend version, source/data and library identities; packages additionally bind the executable and manifest. Preserve strict floating-point behavior and the required negative controls. Measure matched production workloads on the target host and report p50/p95 with their defined scope; reference fallback, historical receipts or a partial fleet cannot qualify a new native candidate.
+
+### Shared native and recording boundaries
+
+The shared architecture has one transaction owner and separate numerical backends. Family laws and admission remain with their sessions and installed models; extracting an identical mechanism does not transfer those responsibilities.
+
+| Owner | Responsibility and consumers |
+| --- | --- |
+| [Simulation](../app/sim/simulation.gd) and [VehicleModel](../app/sim/vehicle_model.gd) | Installed layout/callback contract, fixed clock, atomic accepted frame, checkpoint and rollback. Presentation never supplies numerical state. |
+| [NativeStage](../app/sim/native_stage.gd) | Qualified backend selection, guards, installation and context handoff. Family adapters retain their distinct power, preview, failure and helicopter contracts. |
+| [StageConfig](../app/sim/native/stage_config.gd) | Fixed-wing preparation projection and one five-lane control encoder: elevator, right aileron, left aileron, rudder, optional flap. Seven production callers use this encoder; they still choose when to sample servo state. It returns a fresh packet. |
+| [Native kernel](../research/native-kernel/README.md#what-is-ported) | C++ evaluation and supported integration under the qualified float64/ABI contract. Independent reference and research/oracle encoders remain available to detect shared mistakes. |
+| [ORFL packets](../app/sim/orfl_packet.gd) | Session-free binary framing, packet bound, checksum, chain advancement and bounded decoding. Fixed-wing, airship and multirotor recorders share this transport. |
+| Family recorders | File/row limits, headers, schemas, input meaning, observers, resets, finalization and replay policy. The existing [FlightLog](../app/sim/flight_log.gd) container constants/read/hash methods remain public compatibility facades. |
+
+Do not cache a single fixed-wing control packet for an entire tick: downwash can read incoming servo state before the tick context reads the updated state. The research decoder's four-lane format and the no-downwash empty packet are separate retained contracts. Likewise, identical packet framing does not make family reset or replay verdicts interchangeable.
+
+Source organization participates in identity. Native receipts bind mirrored script bytes separately from C++ source, binary and toolchain identities; ORFL solver fingerprints include all scripts under simulation, physics and failures. Moving code can invalidate a receipt or companion fingerprint without changing arithmetic. Preserve rejection and perform the documented qualification/rebinding workflow; never relabel old evidence as current. Priorities and current results live in the [single consolidation plan](plans/vehicle-runtime-consolidation.md#61-native-and-recording-consolidation-cohort--2026-11-28).
 
 ## Godot runtime boundaries
 
@@ -75,6 +94,7 @@ For input, retain the [separate menu-focus and flight-input paths](learnings/run
 | --- | --- |
 | `app/app_root.*`, `app/ui/`, `app/app_state/`, `app/i18n/` | Product shell, catalog, preferences, localization and build identity |
 | `app/sim/`, `app/physics/`, `app/input/` | Sessions, shared kernel, vehicle laws, float64 state/replay and control devices |
+| `app/statistics/` | Recorded flight history, identity groups, counters and presentation labels |
 | `app/workshop/`, `app/scenarios/`, `app/failures/` | Aircraft variants, resolved flight scenarios and fixed-wing failure practice |
 | `app/landscapes/` | Ordered landscape registry, renderers, obstacle inventories and custom field definitions |
 | `app/data/` | Aircraft, schemas, ground-vehicle, field, scenery and sky data |
