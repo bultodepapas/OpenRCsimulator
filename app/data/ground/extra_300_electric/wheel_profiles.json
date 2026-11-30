@@ -1,0 +1,92 @@
+{
+  "format": "openrc-wheel-profiles v1",
+  "description": "Extra 300 EP wheel profile; the shared legacy registry remains unchanged.",
+  "profiles": {
+    "extra-300-electric": {
+      "description": "Extra 300 EP modeled fixed taildragger; wheel inertia, slip relaxation and brakes unverified.",
+      "contacts": {
+        "main_left": {
+          "wheel_radius": {
+            "value": 0.0266,
+            "unit": "m",
+            "kind": "derived",
+            "source": "EXTRA 300 Electric/Extra300_scripts.zip ex_build.py and ex_audit.py; 53.2 mm main wheel diameter / 2; modeled, not measured hardware"
+          },
+          "wheel_inertia": {
+            "value": 2.83024e-06,
+            "unit": "kg·m2",
+            "kind": "estimated",
+            "source": "EXTRA 300 Electric/Extra300_scripts.zip ex_build.py and ex_audit.py; uniform disk from audit's assumed 0.008 kg wheel mass and modeled radius; not measured inertia"
+          },
+          "spin_relaxation": {
+            "value": 0.03,
+            "unit": "s",
+            "kind": "estimated",
+            "source": "GP-02 shared tire spin-slip relaxation; not measured for this model"
+          },
+          "brake_torque": {
+            "value": 0.0,
+            "unit": "N·m",
+            "kind": "estimated",
+            "source": "No brake installed in the modeled delivery; hardware and torque unverified"
+          },
+          "brake_availability": "unspecified"
+        },
+        "main_right": {
+          "wheel_radius": {
+            "value": 0.0266,
+            "unit": "m",
+            "kind": "derived",
+            "source": "EXTRA 300 Electric/Extra300_scripts.zip ex_build.py and ex_audit.py; 53.2 mm main wheel diameter / 2; modeled, not measured hardware"
+          },
+          "wheel_inertia": {
+            "value": 2.83024e-06,
+            "unit": "kg·m2",
+            "kind": "estimated",
+            "source": "EXTRA 300 Electric/Extra300_scripts.zip ex_build.py and ex_audit.py; uniform disk from audit's assumed 0.008 kg wheel mass and modeled radius; not measured inertia"
+          },
+          "spin_relaxation": {
+            "value": 0.03,
+            "unit": "s",
+            "kind": "estimated",
+            "source": "GP-02 shared tire spin-slip relaxation; not measured for this model"
+          },
+          "brake_torque": {
+            "value": 0.0,
+            "unit": "N·m",
+            "kind": "estimated",
+            "source": "No brake installed in the modeled delivery; hardware and torque unverified"
+          },
+          "brake_availability": "unspecified"
+        },
+        "tail": {
+          "wheel_radius": {
+            "value": 0.01,
+            "unit": "m",
+            "kind": "derived",
+            "source": "EXTRA 300 Electric/Extra300_scripts.zip ex_build.py and ex_audit.py; tail torus major radius 7 mm plus minor radius 3 mm; modeled, not measured hardware"
+          },
+          "wheel_inertia": {
+            "value": 1.5000000000000002e-07,
+            "unit": "kg·m2",
+            "kind": "estimated",
+            "source": "EXTRA 300 Electric/Extra300_scripts.zip ex_build.py and ex_audit.py; uniform disk from audit's assumed 0.003 kg wheel mass and modeled radius; not measured inertia"
+          },
+          "spin_relaxation": {
+            "value": 0.03,
+            "unit": "s",
+            "kind": "estimated",
+            "source": "GP-02 shared tire spin-slip relaxation; not measured for this model"
+          },
+          "brake_torque": {
+            "value": 0.0,
+            "unit": "N·m",
+            "kind": "estimated",
+            "source": "No brake installed in the modeled delivery; hardware and torque unverified"
+          },
+          "brake_availability": "unspecified"
+        }
+      }
+    }
+  }
+}

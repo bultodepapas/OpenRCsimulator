@@ -3,6 +3,7 @@ extends RefCounted
 
 const FORMAT: String = "openrc-aircraft-workshop-dependencies v1"
 const AirshipFamily := preload("res://workshop/airship_family.gd")
+const WheelProfiles := preload("res://physics/wheel_profiles.gd")
 const WHEEL_PROFILES_PATH: String = "res://data/ground/wheel_profiles.json"
 const GLOW_DIRECTORY: String = "res://data/glow/"
 const MANIFEST_KEYS: PackedStringArray = ["format", "files"]
@@ -84,10 +85,11 @@ static func validate_manifest(base: Dictionary, value: Variant) -> Dictionary:
 		return _result(false, errors)
 	var files: Dictionary = manifest["files"]
 	var bindings: Dictionary = source_result["bindings"]
+	var wheel_path: String = WheelProfiles.default_source_path(str(base.get("id", "")))
 	var expected_count: int = 1 + (2 if bindings.has("glow_installation") else 0)
-	if files.size() != expected_count or not files.has(WHEEL_PROFILES_PATH):
+	if files.size() != expected_count or not files.has(wheel_path):
 		errors.append("Pinned Workshop dependency files do not match the base aircraft's declared dependency families.")
-	if files.get(WHEEL_PROFILES_PATH, "") is not String or not _valid_sha256(str(files.get(WHEEL_PROFILES_PATH, ""))):
+	if files.get(wheel_path, "") is not String or not _valid_sha256(str(files.get(wheel_path, ""))):
 		errors.append("Pinned wheel-profile dependency SHA-256 is malformed.")
 	if bindings.has("glow_installation"):
 		var installation_path: String = str(bindings["glow_installation"])
@@ -98,7 +100,7 @@ static func validate_manifest(base: Dictionary, value: Variant) -> Dictionary:
 		var profile_paths: Array[String] = []
 		for path_variant: Variant in files.keys():
 			var path: String = str(path_variant)
-			if path != WHEEL_PROFILES_PATH and path != installation_path:
+			if path != wheel_path and path != installation_path:
 				if not _valid_glow_path(path):
 					errors.append("Pinned Workshop dependency path is outside bundled glow data.")
 				else:
@@ -112,7 +114,7 @@ static func validate_manifest(base: Dictionary, value: Variant) -> Dictionary:
 			errors.append("Pinned Workshop dependency paths must be strings.")
 			break
 		var path: String = str(path_variant)
-		if path != WHEEL_PROFILES_PATH and not _valid_glow_path(path):
+		if path != wheel_path and not _valid_glow_path(path):
 			errors.append("Pinned Workshop dependency path is not an allowed bundled resource.")
 			break
 		if typeof(files[path_variant]) != TYPE_STRING or not _valid_sha256(str(files[path_variant])):
@@ -127,7 +129,7 @@ static func _current_paths(base: Dictionary) -> Dictionary:
 	var bindings_result: Dictionary = _source_bindings(base)
 	if not bool(bindings_result["ok"]):
 		return bindings_result
-	var paths: Array[String] = [WHEEL_PROFILES_PATH]
+	var paths: Array[String] = [WheelProfiles.default_source_path(str(base.get("id", "")))]
 	if bindings_result["bindings"].has("glow_installation"):
 		var installation_path: String = str(bindings_result["bindings"]["glow_installation"])
 		var installation_result: Dictionary = _read_dependency(installation_path)

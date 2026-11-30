@@ -8,6 +8,11 @@ const DEFAULT_PATH := "res://data/ground/wheel_profiles.json"
 const PROFILE_ALIASES := {
 	"stik-electric-6s": "jensen-das-ugly-stik-60",
 }
+# New aircraft use separate bundled registries to retain legacy file identities.
+# Caller-supplied registry paths never pass through this mapping.
+const PROFILE_FILES := {
+	"extra-300-electric": "res://data/ground/extra_300_electric/wheel_profiles.json",
+}
 const KINDS := ["manual", "measured", "borrowed", "estimated", "derived"]
 const QUANTITIES := {
 	"wheel_radius": ["m", 0.005, 0.5],
@@ -15,6 +20,12 @@ const QUANTITIES := {
 	"spin_relaxation": ["s", 0.001, 1.0],
 	"brake_torque": ["N·m", 0.0, 10000.0],
 }
+
+
+## Exact bundled file used for the default lookup of a given profile ID. This
+## is also the file that Workshop must pin for that source aircraft.
+static func default_source_path(profile_id: String) -> String:
+	return str(PROFILE_FILES.get(profile_id, DEFAULT_PATH))
 
 
 ## Apply only at the file-loading boundary. In-memory AircraftData.validate_and_derive() stays legacy-compatible.
@@ -42,18 +53,20 @@ static func apply_selected_profile(model: Dictionary, profile_id: String,
 
 
 static func _apply(model: Dictionary, path: String, selected_profile: String) -> Dictionary:
-	var loaded := _read(path)
+	var aircraft_id := str(model.get("id", ""))
+	var profile_key: String = aircraft_id if selected_profile.is_empty() else selected_profile
+	var registered := path == DEFAULT_PATH and PROFILE_FILES.has(profile_key)
+	var source_path: String = default_source_path(profile_key) if path == DEFAULT_PATH else path
+	var loaded := _read(source_path)
 	if not loaded.ok:
 		return {ok = false, model = {}, errors = loaded.errors, identity = {}}
 	var profiles: Dictionary = loaded.profiles
-	var aircraft_id := str(model.get("id", ""))
 	var gear: Dictionary = model.get("landing_gear", {})
-	var profile_key: String = aircraft_id if selected_profile.is_empty() else selected_profile
 	var aliased := path == DEFAULT_PATH and PROFILE_ALIASES.has(profile_key)
 	if aliased:
 		profile_key = str(PROFILE_ALIASES[profile_key])
 	var has_profile: bool = profiles.has(profile_key)
-	if (aliased or not selected_profile.is_empty()) and not has_profile:
+	if (registered or aliased or not selected_profile.is_empty()) and not has_profile:
 		return _failure("explicit wheel profile '%s' is missing" % profile_key)
 	if gear.is_empty():
 		if has_profile:

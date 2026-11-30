@@ -1,0 +1,1431 @@
+{
+  "format": "openrc-aircraft v2",
+  "physical_identity_version": 1,
+  "id": "extra-300-electric",
+  "description": "EXPERIMENTAL Roger Hardie Extra 300 EP: owner's modeled 1.029 m aircraft, estimated inventory and 2830-class motor, UIUC APC 9x6E propeller map. 3S nominal ideal bus; not weighed or flight validated.",
+  "frames": {
+    "le_frame": "LE0 at plan X=727.82472 mm on thrust line Z=-1.75 mm: [(727.82472-X)/1000,-s/1000,(Z+1.75)/1000], aft/right/up; Blender [0,-0.05982472,0] m; source glTF [0,0,+0.05982472] m",
+    "body": "FRD about inventory CG; wing chord is z=-0.03415 m below thrust line"
+  },
+  "reference": {
+    "wing_area": {
+      "value": 0.19052770548000003,
+      "unit": "m2",
+      "kind": "derived",
+      "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; ex_shape.py linear LE/TE integral, not the audit's 0.204 m2 skin-area approximation"
+    },
+    "wing_span": {
+      "value": 1.029,
+      "unit": "m",
+      "kind": "derived",
+      "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; audit modeled span 1029 mm"
+    },
+    "mean_chord": {
+      "value": 0.18515812000000004,
+      "unit": "m",
+      "kind": "derived",
+      "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; ex_shape.py linear LE/TE integral, not the audit's 0.204 m2 skin-area approximation; S/span, not MAC"
+    },
+    "root_chord": {
+      "value": 0.24216471999999994,
+      "unit": "m",
+      "kind": "derived",
+      "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; ex_shape.py linear LE/TE integral, not the audit's 0.204 m2 skin-area approximation"
+    },
+    "tip_chord": {
+      "value": 0.12815152000000013,
+      "unit": "m",
+      "kind": "derived",
+      "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; ex_shape.py linear LE/TE integral, not the audit's 0.204 m2 skin-area approximation"
+    },
+    "aero_reference_point": {
+      "value": [
+        0.052774720000000004,
+        -0.0,
+        -0.03415
+      ],
+      "unit": "m",
+      "kind": "estimated",
+      "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; 25% of 191 mm MAC at X=722.8 mm; body correction omitted"
+    },
+    "planform": "tapered"
+  },
+  "start": {
+    "level_speed": {
+      "value": 14.0,
+      "unit": "m/s",
+      "kind": "estimated",
+      "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; initial trim speed, not tested flight data"
+    }
+  },
+  "balance": {
+    "plan_cg": {
+      "value": [
+        0.07356907996727574,
+        0.0,
+        -0.016677011180801747
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; inventory CG after substituting the class pack; rounded delivered audit x and earlier z proxy"
+    },
+    "firewall": {
+      "value": [
+        -0.13367528000000004,
+        0.0,
+        0.0
+      ],
+      "unit": "m",
+      "kind": "derived",
+      "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; motor plate"
+    },
+    "configuration": "estimated-delivery-and-class-pack-v1",
+    "cg_tolerance": {
+      "value": 0.001,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement"
+    }
+  },
+  "inventory": [
+    {
+      "id": "item_wing_main",
+      "name": "wing and ailerons",
+      "mass": {
+        "value": 0.15,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement"
+      },
+      "position": {
+        "value": [
+          0.09282471999999996,
+          0.0,
+          -0.03415
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; component centroid"
+      },
+      "size": {
+        "value": [
+          0.2,
+          1.029,
+          0.028
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_fuselage_main",
+      "name": "fuselage, covering, glue, pilot and remaining hardware",
+      "mass": {
+        "value": 0.22794000000000003,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; ex_audit.py estimated component masses, not a scale reading; residual 812 g audit after named partitions; not ballast"
+      },
+      "position": {
+        "value": [
+          0.11297804104939917,
+          -0.0004913573747477405,
+          -0.014611959287531817
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; component centroid; aggregate centroid closes rounded audit x and earlier audit z proxy"
+      },
+      "size": {
+        "value": [
+          0.68,
+          0.12,
+          0.14
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_horizontal_tail",
+      "name": "stabilizer and elevator",
+      "mass": {
+        "value": 0.025,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement"
+      },
+      "position": {
+        "value": [
+          0.59282472,
+          0.0,
+          0.027649999999999997
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; component centroid"
+      },
+      "size": {
+        "value": [
+          0.143,
+          0.424,
+          0.005
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_vertical_tail",
+      "name": "fin and rudder",
+      "mass": {
+        "value": 0.02,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement"
+      },
+      "position": {
+        "value": [
+          0.58782472,
+          0.0,
+          0.09175
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; component centroid"
+      },
+      "size": {
+        "value": [
+          0.2,
+          0.005,
+          0.2
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_motor_main",
+      "name": "2830 class outrunner",
+      "mass": {
+        "value": 0.058,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; ex_audit.py estimated component masses, not a scale reading"
+      },
+      "position": {
+        "value": [
+          -0.11717528000000005,
+          0.0,
+          0.0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; component centroid"
+      },
+      "size": {
+        "value": [
+          0.03,
+          0.028,
+          0.028
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_propeller_main",
+      "name": "APC 9x6E propeller",
+      "mass": {
+        "value": 0.01786,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; ex_audit.py estimated component masses, not a scale reading"
+      },
+      "position": {
+        "value": [
+          -0.15017528000000005,
+          0.0,
+          0.0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; component centroid"
+      },
+      "size": {
+        "value": [
+          0.0099,
+          0.2286,
+          0.02
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_spinner_main",
+      "name": "spinner and propeller adapter",
+      "mass": {
+        "value": 0.0132,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; ex_audit.py estimated component masses, not a scale reading"
+      },
+      "position": {
+        "value": [
+          -0.15817528000000006,
+          0.0,
+          0.0
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; component centroid"
+      },
+      "size": {
+        "value": [
+          0.035,
+          0.0386,
+          0.0386
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_esc_main",
+      "name": "30 A ESC",
+      "mass": {
+        "value": 0.028,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; ex_audit.py estimated component masses, not a scale reading"
+      },
+      "position": {
+        "value": [
+          -0.09117528000000004,
+          0.0,
+          -0.02975
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; component centroid"
+      },
+      "size": {
+        "value": [
+          0.042,
+          0.02,
+          0.009
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_receiver_main",
+      "name": "receiver",
+      "mass": {
+        "value": 0.008,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; ex_audit.py estimated component masses, not a scale reading"
+      },
+      "position": {
+        "value": [
+          0.10182471999999995,
+          0.014,
+          -0.01425
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; component centroid"
+      },
+      "size": {
+        "value": [
+          0.028,
+          0.02,
+          0.008
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_servos_main",
+      "name": "five servos and control equipment",
+      "mass": {
+        "value": 0.037,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; ex_audit.py estimated component masses, not a scale reading"
+      },
+      "position": {
+        "value": [
+          0.12482471999999996,
+          0.0,
+          -0.02025
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; component centroid"
+      },
+      "size": {
+        "value": [
+          0.15,
+          0.4,
+          0.025
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_gear_main",
+      "name": "main gear and wheels",
+      "mass": {
+        "value": 0.044,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; ex_audit.py estimated component masses, not a scale reading"
+      },
+      "position": {
+        "value": [
+          0.002424719999999979,
+          0.0,
+          -0.10325
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; component centroid"
+      },
+      "size": {
+        "value": [
+          0.065,
+          0.1966,
+          0.13
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_gear_tail",
+      "name": "tail wheel",
+      "mass": {
+        "value": 0.003,
+        "unit": "kg",
+        "kind": "estimated",
+        "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; ex_audit.py estimated component masses, not a scale reading"
+      },
+      "position": {
+        "value": [
+          0.62682472,
+          0.0,
+          -0.05215
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; component centroid"
+      },
+      "size": {
+        "value": [
+          0.02,
+          0.01,
+          0.02
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; aligned inertia envelope"
+      }
+    },
+    {
+      "id": "item_battery_main",
+      "name": "3S 2200 mAh LiPo (25C class)",
+      "mass": {
+        "value": 0.17015625,
+        "unit": "kg",
+        "kind": "derived",
+        "source": "EFL105250B manual (E-flite Turbo Timber Evolution): flying weight with 4S 3200 mAh battery 2190 g minus without battery 1860 g = 0.33 kg, scaled by series·capacity 3·2.2 Ah / (4·3.2 Ah) (same cell family and packaging)"
+      },
+      "position": {
+        "value": [
+          -0.0031752800000000433,
+          0.0,
+          -0.0062
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; component centroid; delivered 180 g 106 mm pack replaced by 123.6 mm class pack; bay fit unverified"
+      },
+      "size": {
+        "value": [
+          0.123562191736,
+          0.0379512446048,
+          0.021182090012
+        ],
+        "unit": "m",
+        "kind": "estimated",
+        "source": "TT-07 Timber inventory battery_main aligned box estimate, app/data/aircraft/turbo_lumber_evolution.json, scaled: cell length and width by (Q/3.2 Ah)^(1/3), stack height by (series/4)·(Q/3.2 Ah)^(1/3) (cell volume ∝ capacity, stacked cells)"
+      },
+      "energy_source": "lipo"
+    }
+  ],
+  "crash_hull": {
+    "value": [
+      [
+        0.011113219999999955,
+        -0.5145,
+        -0.03415
+      ],
+      [
+        0.011113219999999955,
+        0.5145,
+        -0.03415
+      ],
+      [
+        -0.17667528000000005,
+        0.0,
+        0.0
+      ],
+      [
+        0.68782472,
+        0.0,
+        -0.01075
+      ],
+      [
+        0.6398247199999999,
+        -0.212,
+        0.027649999999999997
+      ],
+      [
+        0.6398247199999999,
+        0.212,
+        0.027649999999999997
+      ],
+      [
+        0.6508247199999999,
+        0.0,
+        0.18025
+      ],
+      [
+        -0.15017528000000005,
+        0.0,
+        -0.1143
+      ],
+      [
+        -0.07107528000000002,
+        0.0,
+        -0.06625
+      ],
+      [
+        0.03782471999999996,
+        0.0,
+        -0.0723
+      ],
+      [
+        0.17782471999999996,
+        0.0,
+        -0.05935
+      ],
+      [
+        0.32782471999999996,
+        0.0,
+        -0.04547
+      ],
+      [
+        0.47782472,
+        0.0,
+        -0.03159
+      ]
+    ],
+    "unit": "m",
+    "kind": "derived",
+    "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; outer model points, wheel bottoms in landing_gear"
+  },
+  "crash_hull_ids": [
+    "probe_wing_left_tip",
+    "probe_wing_right_tip",
+    "probe_spinner_tip",
+    "probe_tail_rudder_edge",
+    "probe_stabilizer_left_tip",
+    "probe_stabilizer_right_tip",
+    "probe_fin_top",
+    "probe_propeller_bottom",
+    "probe_belly_cowl",
+    "probe_belly_wing",
+    "probe_belly_cabin",
+    "probe_belly_rear",
+    "probe_belly_tail"
+  ],
+  "crash_hull_components": [
+    "left_wing_tip",
+    "right_wing_tip",
+    "spinner",
+    "tail_end",
+    "left_stab_tip",
+    "right_stab_tip",
+    "fin_top",
+    "propeller",
+    "belly",
+    "belly",
+    "belly",
+    "belly",
+    "belly"
+  ],
+  "plausibility": {
+    "mass_range": {
+      "value": [
+        0.7,
+        0.95
+      ],
+      "unit": "kg",
+      "kind": "estimated",
+      "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; 750 g drawing and 812 g modeled build; deliberately broad range"
+    },
+    "inertia_reference": {
+      "value": [
+        0.015863899843205763,
+        0.03010263897095137,
+        0.04348903465986424
+      ],
+      "unit": "kg·m2",
+      "kind": "derived",
+      "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; same inventory boxes, not independent inertia evidence"
+    }
+  },
+  "controls": {
+    "surface_ids": {
+      "aileron_left": "surface_aileron_left",
+      "aileron_right": "surface_aileron_right",
+      "elevator": "surface_elevator",
+      "rudder": "surface_rudder"
+    },
+    "max_throw": {
+      "aileron": {
+        "value": 30.0,
+        "unit": "deg",
+        "kind": "derived",
+        "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; v11 linkage audit after elevator relief: ±30 aileron, ±35 elevator/rudder; no flight acceptance"
+      },
+      "elevator": {
+        "value": 35.0,
+        "unit": "deg",
+        "kind": "derived",
+        "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; v11 linkage audit after elevator relief: ±30 aileron, ±35 elevator/rudder; no flight acceptance"
+      },
+      "rudder": {
+        "value": 35.0,
+        "unit": "deg",
+        "kind": "derived",
+        "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; v11 linkage audit after elevator relief: ±30 aileron, ±35 elevator/rudder; no flight acceptance"
+      }
+    },
+    "servo_full_throw_time": {
+      "value": 0.14,
+      "unit": "s",
+      "kind": "estimated",
+      "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; assumed installed neutral-to-stop servo time"
+    }
+  },
+  "aero": {
+    "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; Helmbold, flap and tail-volume approximations, not flight identified",
+    "envelope": {
+      "CL_max": {
+        "value": 1.05,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement"
+      },
+      "CL_min": {
+        "value": -1.05,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement"
+      },
+      "stall_blend_width": {
+        "value": 6.0,
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "same blend as the Ugly Stik data (PicaSim/YASim class)"
+      },
+      "CD90": {
+        "value": 1.2100334200844123,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; Viterna aspect-ratio estimate"
+      },
+      "sideslip_blend": {
+        "value": [
+          15.0,
+          25.0
+        ],
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "Sideslip range where the linear beta terms (CYb, Clb, Cnb) give way to their sin(beta) form, finite and restoring up to knife edge"
+      }
+    },
+    "conventions": {
+      "alpha_beta": "rad",
+      "rates": "p_hat = p·b/(2V), q_hat = q·c/(2V), r_hat = r·b/(2V)",
+      "elevator": "per radian, positive = trailing edge DOWN (dCm/dElev < 0)",
+      "aileron": "per radian per surface, positive = trailing edge DOWN; right and left listed separately",
+      "rudder": "per radian, positive = trailing edge LEFT (dCn/dRud < 0)",
+      "drag": "CD = CD0 + k·(CL - CL_minD)² + sum |dCD/dδ·δ|",
+      "axes": "lift, drag, side force in wind axes; roll, pitch, yaw moments in body axes about the aero reference point"
+    },
+    "coefficients": {
+      "CL0": {
+        "value": 0.0,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "CLa": {
+        "value": 4.544624764244442,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "CLq": {
+        "value": 4.255806411292819,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "CLde": {
+        "value": 0.512959326177963,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "CLda_each": {
+        "value": 0.676290566350863,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "CD0": {
+        "value": 0.045,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "CL_minD": {
+        "value": 0.0,
+        "unit": "1",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "k_induced": {
+        "value": 0.07343158668262026,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "CDda_each": {
+        "value": 0.0151,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Borrowed generic UltraStick control-drag coefficient; no Extra EP measurement"
+      },
+      "CDdr": {
+        "value": 0.0303,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Borrowed generic UltraStick control-drag coefficient; no Extra EP measurement"
+      },
+      "CDde": {
+        "value": 0.0135,
+        "unit": "1/rad",
+        "kind": "borrowed",
+        "source": "Borrowed generic UltraStick control-drag coefficient; no Extra EP measurement"
+      },
+      "CYb": {
+        "value": -0.5015143210539755,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "CYp": {
+        "value": -0.06394742820761598,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "CYr": {
+        "value": 0.31672026863152253,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "CYdr": {
+        "value": 0.2540667715556136,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "Clb": {
+        "value": -0.04906869401873191,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "Clp": {
+        "value": -0.5799062787505128,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "Clr": {
+        "value": 0.08598037881588533,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "Clda_right": {
+        "value": -0.19581757908284023,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "Clda_left": {
+        "value": 0.19581757908284023,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "Cldr": {
+        "value": 0.029850993859158098,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "Cm0": {
+        "value": 0.0,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "Cma": {
+        "value": -1.1739702055827208,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "Cmq": {
+        "value": -11.084507904559569,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "Cmde": {
+        "value": -1.3936423043927224,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "Cmda_each": {
+        "value": -0.08115486796210357,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "Cnb": {
+        "value": 0.1647885606327808,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "Cnp": {
+        "value": -0.042990189407942664,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "Cnr": {
+        "value": -0.1876693332547881,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "Cnda_right": {
+        "value": 0.020203763554022623,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "Cnda_left": {
+        "value": -0.020203763554022623,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      },
+      "Cndr": {
+        "value": -0.13161350104734676,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simple wing/tail estimate"
+      }
+    },
+    "surfaces": {
+      "wing_body_cl_beta": {
+        "value": -0.011693331518960405,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; borrowed wing dihedral-effect estimate"
+      },
+      "wing_aileron_effectiveness": {
+        "value": 0.5356813600664524,
+        "unit": "1",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; six-strip induced-map calibration to strip-theory roll derivative"
+      },
+      "body_cy_beta": {
+        "value": -0.1834063970484761,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; assumed body cross-section, DATCOM"
+      },
+      "body_crossflow_area": {
+        "value": 0.068068,
+        "unit": "m2",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; assumed body side area, crossflow coefficient"
+      },
+      "attached_limit": {
+        "value": 8.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "Borrowed generic Extra 300S .60 local-model setting; no Extra EP measurement"
+      },
+      "tail_local_limit": {
+        "value": 12.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "Borrowed generic Extra 300S .60 local-model setting; no Extra EP measurement"
+      },
+      "tail_stall_end": {
+        "value": 24.0,
+        "unit": "deg",
+        "kind": "borrowed",
+        "source": "Borrowed generic Extra 300S .60 local-model setting; no Extra EP measurement"
+      },
+      "tail_CD0": {
+        "value": 0.012,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Borrowed generic Extra 300S .60 local-model setting; no Extra EP measurement"
+      },
+      "tail_k": {
+        "value": 0.08,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Borrowed generic Extra 300S .60 local-model setting; no Extra EP measurement"
+      },
+      "tail_CD90": {
+        "value": 1.2,
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "Borrowed generic Extra 300S .60 local-model setting; no Extra EP measurement"
+      },
+      "horizontal": {
+        "area": {
+          "value": 0.04913095,
+          "unit": "m2",
+          "kind": "derived",
+          "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; coarse stab/elevator plan polygon"
+        },
+        "position": {
+          "value": [
+            0.5558247199999999,
+            0.0,
+            0.027649999999999997
+          ],
+          "unit": "m",
+          "kind": "estimated",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement"
+        },
+        "lift_slope": {
+          "value": 1.6756822129359559,
+          "unit": "1/rad",
+          "kind": "derived",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; Helmbold times 0.9 and downwash"
+        },
+        "control_effectiveness": {
+          "value": 1.187118972666741,
+          "unit": "1",
+          "kind": "derived",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; estimated 45% elevator chord and flap effectiveness"
+        },
+        "incidence": {
+          "value": 0.0,
+          "unit": "rad",
+          "kind": "estimated",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement"
+        },
+        "downwash_gradient": {
+          "value": 0.4711026776583919,
+          "unit": "1",
+          "kind": "derived",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; 2 a_w/(pi AR)"
+        }
+      },
+      "vertical": {
+        "area": {
+          "value": 0.02404005,
+          "unit": "m2",
+          "kind": "derived",
+          "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; simplified fin/rudder polygons"
+        },
+        "position": {
+          "value": [
+            0.58582472,
+            0.0,
+            0.08675
+          ],
+          "unit": "m",
+          "kind": "estimated",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement"
+        },
+        "lift_slope": {
+          "value": 2.5211417137557546,
+          "unit": "1/rad",
+          "kind": "derived",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; end-plated Helmbold and assumed sidewash"
+        },
+        "control_effectiveness": {
+          "value": 0.7986810525072657,
+          "unit": "1",
+          "kind": "derived",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; assumed rudder fraction"
+        },
+        "incidence": {
+          "value": 0.0,
+          "unit": "rad",
+          "kind": "estimated",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement"
+        }
+      }
+    },
+    "reference_coefficients": {
+      "CLadot": {
+        "value": 2.091371931673263,
+        "unit": "1/rad",
+        "kind": "derived",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; tail slope, arm and downwash estimate"
+      }
+    }
+  },
+  "propulsion": {
+    "id": "propulsion_main",
+    "kind": "electric_prop",
+    "motor": {
+      "kv_rpm_per_volt": {
+        "value": 1250.0,
+        "unit": "rpm/V",
+        "kind": "borrowed",
+        "source": "Borrowed X2212-10 1250 Kv II class from app/data/creator/power-electric-3s-1250kv-9x6-estimated-v1.json; actual modeled 2830 motor Kv and resistance unknown"
+      },
+      "resistance_scope": "motor_winding_equivalent",
+      "resistance_ohm": {
+        "value": 0.079,
+        "unit": "ohm",
+        "kind": "borrowed",
+        "source": "Borrowed X2212-10 1250 Kv II class from app/data/creator/power-electric-3s-1250kv-9x6-estimated-v1.json; actual modeled 2830 motor Kv and resistance unknown"
+      },
+      "no_load_current_a": {
+        "value": 0.9,
+        "unit": "A",
+        "kind": "borrowed",
+        "source": "Borrowed X2212-10 1250 Kv II class from app/data/creator/power-electric-3s-1250kv-9x6-estimated-v1.json; actual modeled 2830 motor Kv and resistance unknown"
+      },
+      "no_load_context": {
+        "voltage_v": {
+          "value": 11.1,
+          "unit": "V",
+          "kind": "borrowed",
+          "source": "Borrowed X2212-10 1250 Kv II class from app/data/creator/power-electric-3s-1250kv-9x6-estimated-v1.json; actual modeled 2830 motor Kv and resistance unknown"
+        },
+        "rpm": {
+          "value": 13786.125,
+          "unit": "rpm",
+          "kind": "derived",
+          "source": "Borrowed X2212-10 1250 Kv II class from app/data/creator/power-electric-3s-1250kv-9x6-estimated-v1.json; actual modeled 2830 motor Kv and resistance unknown; model implied"
+        },
+        "temperature_c": {
+          "value": 25.0,
+          "unit": "°C",
+          "kind": "estimated",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement"
+        }
+      }
+    },
+    "battery": {
+      "kind": "fixed_voltage",
+      "voltage_v": {
+        "value": 11.1,
+        "unit": "V",
+        "kind": "derived",
+        "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; 3S nominal, fixed ideal bus"
+      }
+    },
+    "esc": {
+      "kind": "ideal_motoring",
+      "command_mapping": "identity"
+    },
+    "propeller": {
+      "name": "APC 9x6E (UIUC measured propeller coefficients)",
+      "diameter": {
+        "value": 0.2286,
+        "unit": "m",
+        "kind": "derived",
+        "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; 9 in propeller"
+      },
+      "ct_table": {
+        "value": [
+          [
+            0.0,
+            0.1169
+          ],
+          [
+            0.095,
+            0.1129
+          ],
+          [
+            0.146,
+            0.1101
+          ],
+          [
+            0.192,
+            0.1063
+          ],
+          [
+            0.242,
+            0.1022
+          ],
+          [
+            0.287,
+            0.0965
+          ],
+          [
+            0.335,
+            0.0922
+          ],
+          [
+            0.382,
+            0.0859
+          ],
+          [
+            0.428,
+            0.0771
+          ],
+          [
+            0.45,
+            0.0713
+          ],
+          [
+            0.477,
+            0.0607
+          ],
+          [
+            0.529,
+            0.0497
+          ],
+          [
+            0.583,
+            0.0395
+          ],
+          [
+            0.636,
+            0.0303
+          ],
+          [
+            0.689,
+            0.021
+          ],
+          [
+            0.745,
+            0.0105
+          ],
+          [
+            0.799,
+            0.0007
+          ],
+          [
+            0.825,
+            -0.0046
+          ]
+        ],
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "UIUC Propeller Database Volume 1 APC 9x6 Thin Electric: https://m-selig.web.engr.illinois.edu/props/volume-1/data/apce_9x6_static_rd0987.txt (6717 rpm); https://m-selig.web.engr.illinois.edu/props/volume-1/data/apce_9x6_rd0993_6701.txt (6701 rpm, J 0.095-0.450); https://m-selig.web.engr.illinois.edu/props/volume-1/data/apce_9x6_rd0992_6015.txt (6015 rpm, J 0.477-0.825). Selected knots, unmeasured interpolation to static and between runs; outside this J range saturated; RPM/Reynolds scaling to this installation not measured."
+      },
+      "cp_table": {
+        "value": [
+          [
+            0.0,
+            0.0516
+          ],
+          [
+            0.095,
+            0.0527
+          ],
+          [
+            0.146,
+            0.0535
+          ],
+          [
+            0.192,
+            0.0538
+          ],
+          [
+            0.242,
+            0.0541
+          ],
+          [
+            0.287,
+            0.0535
+          ],
+          [
+            0.335,
+            0.0539
+          ],
+          [
+            0.382,
+            0.0535
+          ],
+          [
+            0.428,
+            0.0511
+          ],
+          [
+            0.45,
+            0.0489
+          ],
+          [
+            0.477,
+            0.0442
+          ],
+          [
+            0.529,
+            0.039
+          ],
+          [
+            0.583,
+            0.0337
+          ],
+          [
+            0.636,
+            0.0289
+          ],
+          [
+            0.689,
+            0.0238
+          ],
+          [
+            0.745,
+            0.0173
+          ],
+          [
+            0.799,
+            0.0105
+          ],
+          [
+            0.825,
+            0.0069
+          ]
+        ],
+        "unit": "1",
+        "kind": "borrowed",
+        "source": "UIUC Propeller Database Volume 1 APC 9x6 Thin Electric: https://m-selig.web.engr.illinois.edu/props/volume-1/data/apce_9x6_static_rd0987.txt (6717 rpm); https://m-selig.web.engr.illinois.edu/props/volume-1/data/apce_9x6_rd0993_6701.txt (6701 rpm, J 0.095-0.450); https://m-selig.web.engr.illinois.edu/props/volume-1/data/apce_9x6_rd0992_6015.txt (6015 rpm, J 0.477-0.825). Selected knots, unmeasured interpolation to static and between runs; outside this J range saturated; RPM/Reynolds scaling to this installation not measured."
+      },
+      "rotating_inertia": {
+        "value": 8.577726380000001e-05,
+        "unit": "kg·m2",
+        "kind": "estimated",
+        "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; slender prop rod plus assumed motor rotor"
+      },
+      "thrust_angles": {
+        "value": [
+          0.0,
+          0.0
+        ],
+        "unit": "deg",
+        "kind": "estimated",
+        "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; modeled axis, no down/right thrust established"
+      },
+      "thrust_line_offset": {
+        "value": [
+          -0.2237443599672758,
+          0.0,
+          0.016677011180801747
+        ],
+        "unit": "m",
+        "kind": "derived",
+        "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; prop hub X=878, Z=-1.75; minus inventory CG"
+      }
+    }
+  },
+  "landing_gear": {
+    "description": "Modeled fixed wheels; estimated spring, tyre and steering behavior, no physical validation.",
+    "contacts": [
+      {
+        "id": "contact_main_left",
+        "name": "main_left",
+        "position": {
+          "value": [
+            0.002424719999999979,
+            -0.0983,
+            -0.17165
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; axle minus wheel radius"
+        },
+        "stiffness": {
+          "value": 2536.6407852981797,
+          "unit": "N/m",
+          "kind": "estimated",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; stiffer RC leg/tire surrogate, .36 per 240 Hz tick split by static load share and integrated in four substeps; not measured"
+        },
+        "damping": {
+          "value": 15.626063841921969,
+          "unit": "N·s/m",
+          "kind": "estimated",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; assumed 0.3 damping ratio"
+        },
+        "max_compression": {
+          "value": 0.025,
+          "unit": "m",
+          "kind": "estimated",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; lumped terminal-collapse allowance from GP-06c 2.56 m/s reserve drop: 21.7 mm main and 17.6 mm tail peaks, multiplied by 1.05 and rounded up to 5 mm. Borrowed full-size certification convention, not measured RC wheel or leg travel"
+        },
+        "max_steering": {
+          "value": 0.0,
+          "unit": "deg",
+          "kind": "estimated",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; rudder-linked tailwheel, unmeasured steering ratio"
+        }
+      },
+      {
+        "id": "contact_main_right",
+        "name": "main_right",
+        "position": {
+          "value": [
+            0.002424719999999979,
+            0.0983,
+            -0.17165
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; axle minus wheel radius"
+        },
+        "stiffness": {
+          "value": 2536.6407852981797,
+          "unit": "N/m",
+          "kind": "estimated",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; stiffer RC leg/tire surrogate, .36 per 240 Hz tick split by static load share and integrated in four substeps; not measured"
+        },
+        "damping": {
+          "value": 15.626063841921969,
+          "unit": "N·s/m",
+          "kind": "estimated",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; assumed 0.3 damping ratio"
+        },
+        "max_compression": {
+          "value": 0.025,
+          "unit": "m",
+          "kind": "estimated",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; lumped terminal-collapse allowance from GP-06c 2.56 m/s reserve drop: 21.7 mm main and 17.6 mm tail peaks, multiplied by 1.05 and rounded up to 5 mm. Borrowed full-size certification convention, not measured RC wheel or leg travel"
+        },
+        "max_steering": {
+          "value": 0.0,
+          "unit": "deg",
+          "kind": "estimated",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; rudder-linked tailwheel, unmeasured steering ratio"
+        }
+      },
+      {
+        "id": "contact_tail",
+        "name": "tail",
+        "position": {
+          "value": [
+            0.62682472,
+            0.0,
+            -0.06215
+          ],
+          "unit": "m",
+          "kind": "derived",
+          "source": "EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; axle minus wheel radius"
+        },
+        "stiffness": {
+          "value": 914.782749403639,
+          "unit": "N/m",
+          "kind": "estimated",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; stiffer RC leg/tire surrogate, .36 per 240 Hz tick split by static load share and integrated in four substeps; not measured"
+        },
+        "damping": {
+          "value": 9.383807541672917,
+          "unit": "N·s/m",
+          "kind": "estimated",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; assumed 0.3 damping ratio"
+        },
+        "max_compression": {
+          "value": 0.02,
+          "unit": "m",
+          "kind": "estimated",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; lumped terminal-collapse allowance from GP-06c 2.56 m/s reserve drop: 21.7 mm main and 17.6 mm tail peaks, multiplied by 1.05 and rounded up to 5 mm. Borrowed full-size certification convention, not measured RC wheel or leg travel"
+        },
+        "max_steering": {
+          "value": -35.0,
+          "unit": "deg",
+          "kind": "estimated",
+          "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement; rudder-linked tailwheel, unmeasured steering ratio"
+        }
+      }
+    ],
+    "rolling_resistance": {
+      "value": 0.04,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement"
+    },
+    "side_friction": {
+      "value": 0.8,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement"
+    },
+    "peak_slip_angle": {
+      "value": 6.0,
+      "unit": "deg",
+      "kind": "estimated",
+      "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement"
+    },
+    "breakaway_factor": {
+      "value": 1.25,
+      "unit": "1",
+      "kind": "estimated",
+      "source": "research/extra-300-electric/build_aircraft.py: unmeasured estimate based on EXTRA 300 Electric/Auditoria_Extra300.md and Extra300_scripts.zip: modeled Roger Hardie 1030 mm Extra 300 EP, not a physical measurement"
+    }
+  },
+  "convention_id": "openrc-le-frd-v1",
+  "capabilities": {
+    "controls": "conventional",
+    "gear": "fixed_taildragger",
+    "propulsion_layout": "single_tractor",
+    "energy": "fixed_voltage",
+    "damage": "terminal_hull",
+    "flaps": "not_simulated"
+  }
+}
