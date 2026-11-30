@@ -22,6 +22,8 @@ Following the [aircraft fidelity research and native import census](https://gith
 
 All 20 delivered textures retain their decoded pixel values. The importer uses lossless PNGs because the pinned Windows engine rejected the embedded JPEGs. The canopy and instrument glass have explicit alpha-blend fallbacks for renderers that ignore glTF transmission. The studio image was captured at 1920 × 1080 on a GeForce RTX 3090 with the Compatibility renderer. It documents appearance on that configuration.
 
+The exported Windows game also ran the scripted close-up at 1920 × 1080 on a Ryzen 9 5900X and GeForce RTX 3090. With the Compatibility renderer and a 60 FPS cap, the game drew 1,799 frames in 30.02 seconds. Median frame time was 16.66 ms, the 95th percentile was 22.29 ms and the 99th was 29.65 ms.
+
 ## Regenerate and verify
 
 From the repository root, install the pinned visual dependency in a development Python environment and run:
