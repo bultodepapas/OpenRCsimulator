@@ -1,0 +1,739 @@
+{
+	"aircraft": "jensen-das-ugly-stik-60",
+	"aircraft_path": "res://data/aircraft/jensen_ugly_stik_60.json",
+	"aircraft_sha256": "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66",
+	"architecture": "x86_64",
+	"arm": "timed",
+	"block": 3,
+	"complete": true,
+	"cycles": [
+		{
+			"boundaries": [
+				{
+					"backend": "gdscript_reference",
+					"helper_change": "absent",
+					"operation": "admission_control",
+					"reason": ""
+				},
+				{
+					"backend": "gdscript_reference",
+					"helper_change": "absent",
+					"operation": "begin_staged_setup",
+					"reason": ""
+				},
+				{
+					"backend": "native",
+					"helper_change": "installed",
+					"operation": "finish_staged_setup",
+					"reason": ""
+				},
+				{
+					"backend": "native",
+					"helper_change": "replaced",
+					"operation": "set_field",
+					"reason": ""
+				},
+				{
+					"backend": "native",
+					"helper_change": "replaced",
+					"operation": "set_lake_context",
+					"reason": ""
+				},
+				{
+					"backend": "native",
+					"helper_change": "replaced",
+					"operation": "set_rc_track",
+					"reason": ""
+				},
+				{
+					"backend": "native",
+					"helper_change": "same",
+					"operation": "build_collision_world",
+					"reason": ""
+				},
+				{
+					"backend": "native",
+					"helper_change": "same",
+					"operation": "set_collision_world",
+					"reason": ""
+				},
+				{
+					"backend": "native",
+					"helper_change": "same",
+					"operation": "setup_failures",
+					"reason": ""
+				},
+				{
+					"backend": "native",
+					"helper_change": "same",
+					"operation": "setup_out_of_trim",
+					"reason": ""
+				},
+				{
+					"backend": "gdscript_reference",
+					"helper_change": "removed",
+					"operation": "setup_weather",
+					"reason": "pending configuration requires reset"
+				},
+				{
+					"backend": "native",
+					"helper_change": "installed",
+					"operation": "final_reset",
+					"reason": ""
+				},
+				{
+					"backend": "native",
+					"helper_change": "replaced",
+					"operation": "set_soft_hull_contacts",
+					"reason": ""
+				}
+			],
+			"collision_after": {
+				"budget_bytes": 8388608,
+				"bypasses": 0,
+				"entry_bytes": 5117404,
+				"hits": 0,
+				"main_thread": true,
+				"misses": 1
+			},
+			"collision_before": {
+				"budget_bytes": 8388608,
+				"bypasses": 0,
+				"entry_bytes": 0,
+				"hits": 0,
+				"main_thread": true,
+				"misses": 0
+			},
+			"contacts_owner_usec": 513203,
+			"entry": "cold",
+			"field_measurement": {
+				"activation_us": 0,
+				"arm": "plain",
+				"capture": false,
+				"charged_window_us": 93600,
+				"deactivation_us": 0,
+				"debugger_available": false,
+				"ok": true,
+				"public_call_us": 93600,
+				"witness": {
+					"airframe_sha256": "c1aae85f154158c494e797fd70bffb73d0e7a156139de3dfd36789c986ca9458",
+					"bound_identity": {
+						"abi_version": 2,
+						"backend": "native",
+						"backend_version": "openrc-native-kernel-stage-v2",
+						"binary_sha256": "e5ddb4416bf299990b243bfc607777fe9f60cdae7ced3d2ecca53e2669d04b33",
+						"lock_sha256": "9a3eb33b5aae340e9403c6f7bd5a8bf4a39b4e5a5477a9c91bea6f8a593339db",
+						"source_sha256": "b9877ae98194690d0e83b6bcbd68c508c846fb958c92dd7b0a2f11db983549f8"
+					},
+					"bytes": 61096,
+					"detached_field": true,
+					"hull_points_sha256": "0f0b3f7acd5781738a4b96a0809dc2ca3c38f28684f329084294f59d6822135c",
+					"hull_points_values": 78,
+					"hull_surface_sha256": "c1aae85f154158c494e797fd70bffb73d0e7a156139de3dfd36789c986ca9458",
+					"materials": [
+						"maintained_turf",
+						"mown_grass",
+						"long_grass",
+						"long_grass"
+					],
+					"ok": true,
+					"region_ids": [
+						"field:runway",
+						"field:helicopter-pad-surface",
+						"field:rough",
+						"__outside__"
+					],
+					"registry_identity": "4813473b5fbc9502e7c97eb5fb028cdfa98d326088ec411b37b70d02d06e24fb",
+					"replaced_owner": true,
+					"sha256": "d888b4ea22d97f178da3fde02c026cff9a6aa479a2ea536fda1623fabde19689",
+					"tick": 0,
+					"wheel_sha256": "2b9c5d3ed71af81c29e92168d6953341459b0268e6f56ae6a65c32778857bcc0"
+				},
+				"worker_drained": true
+			},
+			"identity": {
+				"abi_version": 2,
+				"backend": "native",
+				"backend_version": "openrc-native-kernel-stage-v2",
+				"binary_sha256": "e5ddb4416bf299990b243bfc607777fe9f60cdae7ced3d2ecca53e2669d04b33",
+				"lock_sha256": "9a3eb33b5aae340e9403c6f7bd5a8bf4a39b4e5a5477a9c91bea6f8a593339db",
+				"source_sha256": "b9877ae98194690d0e83b6bcbd68c508c846fb958c92dd7b0a2f11db983549f8"
+			},
+			"library_checked_after_control": false,
+			"library_checked_after_finish": true,
+			"library_checked_before": false,
+			"oracle": {
+				"bytes": 30788,
+				"checkpoints": 9,
+				"file": "block-3-plain-cold.bin",
+				"sha256": "19e39810d6ac0fbbd53cf64d3301caf83553d6256914acd17084e09e75143dde"
+			},
+			"runway_commit": {
+				"fallback": "none",
+				"generation_after": 2,
+				"generation_before": 1,
+				"ok": true,
+				"start_error": "",
+				"status": "converged"
+			},
+			"setup_owner_usec": 1268096,
+			"spans_usec": {
+				"admission_control": 3,
+				"begin_staged_setup": 235210,
+				"build_collision_world": 318042,
+				"final_reset": 78665,
+				"finish_staged_setup": 1032833,
+				"set_collision_world": 31838,
+				"set_field": 95308,
+				"set_lake_context": 33859,
+				"set_rc_track": 30808,
+				"set_soft_hull_contacts": 38146,
+				"setup_failures": 223,
+				"setup_out_of_trim": 16,
+				"setup_weather": 2932
+			},
+			"tape": {
+				"accepted": 8,
+				"accepted_native_integrated_ticks": 8,
+				"input_reads": 8,
+				"per_tick_context_and_stage_calls": [
+					[
+						1,
+						4
+					],
+					[
+						1,
+						4
+					],
+					[
+						1,
+						4
+					],
+					[
+						1,
+						4
+					],
+					[
+						1,
+						4
+					],
+					[
+						1,
+						4
+					],
+					[
+						1,
+						4
+					],
+					[
+						1,
+						4
+					]
+				],
+				"per_tick_integrator_calls_answers_faults": [
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					]
+				]
+			},
+			"teardown": {
+				"clean": true,
+				"helper_gone": true,
+				"session_gone": true,
+				"sim_gone": true,
+				"trim": {
+					"bypasses": 0,
+					"entries": 1,
+					"entry_limit": 2,
+					"has_entry": true,
+					"hits": 0,
+					"managed_owner": "",
+					"managed_token": 0,
+					"menu_adoptions": 0,
+					"menu_completed": 0,
+					"menu_discarded": 0,
+					"menu_skipped": 0,
+					"menu_starts": 0,
+					"misses": 1,
+					"retained_key_bytes": 16380,
+					"retained_key_limit_bytes": 1048576,
+					"staged_worker_active": false,
+					"staged_workers_started": 1
+				}
+			},
+			"through_reset_usec": 1860026,
+			"total_usec": 1898205,
+			"trim_after": {
+				"bypasses": 0,
+				"entries": 1,
+				"entry_limit": 2,
+				"has_entry": true,
+				"hits": 0,
+				"managed_owner": "",
+				"managed_token": 0,
+				"menu_adoptions": 0,
+				"menu_completed": 0,
+				"menu_discarded": 0,
+				"menu_skipped": 0,
+				"menu_starts": 0,
+				"misses": 1,
+				"retained_key_bytes": 16380,
+				"retained_key_limit_bytes": 1048576,
+				"staged_worker_active": false,
+				"staged_workers_started": 1
+			},
+			"trim_before": {
+				"bypasses": 0,
+				"entries": 0,
+				"entry_limit": 2,
+				"has_entry": false,
+				"hits": 0,
+				"managed_owner": "",
+				"managed_token": 0,
+				"menu_adoptions": 0,
+				"menu_completed": 0,
+				"menu_discarded": 0,
+				"menu_skipped": 0,
+				"menu_starts": 0,
+				"misses": 0,
+				"retained_key_bytes": 0,
+				"retained_key_limit_bytes": 1048576,
+				"staged_worker_active": false,
+				"staged_workers_started": 0
+			},
+			"world": {
+				"bins": 1078,
+				"bytes": 4987844,
+				"identity": "6a958e685bebc70b15aa9dae002f3ff6f21985313f45ffc362381d28ef6cd717",
+				"proxies": 6139,
+				"sha256": "ca6a0af1dc1603e0e99c46e1dd3dd12c1f9e079c63dfca2a4c97cfbae18a0e77"
+			}
+		},
+		{
+			"boundaries": [
+				{
+					"backend": "gdscript_reference",
+					"helper_change": "absent",
+					"operation": "admission_control",
+					"reason": ""
+				},
+				{
+					"backend": "gdscript_reference",
+					"helper_change": "absent",
+					"operation": "begin_staged_setup",
+					"reason": ""
+				},
+				{
+					"backend": "native",
+					"helper_change": "installed",
+					"operation": "finish_staged_setup",
+					"reason": ""
+				},
+				{
+					"backend": "native",
+					"helper_change": "replaced",
+					"operation": "set_field",
+					"reason": ""
+				},
+				{
+					"backend": "native",
+					"helper_change": "replaced",
+					"operation": "set_lake_context",
+					"reason": ""
+				},
+				{
+					"backend": "native",
+					"helper_change": "replaced",
+					"operation": "set_rc_track",
+					"reason": ""
+				},
+				{
+					"backend": "native",
+					"helper_change": "same",
+					"operation": "build_collision_world",
+					"reason": ""
+				},
+				{
+					"backend": "native",
+					"helper_change": "same",
+					"operation": "set_collision_world",
+					"reason": ""
+				},
+				{
+					"backend": "native",
+					"helper_change": "same",
+					"operation": "setup_failures",
+					"reason": ""
+				},
+				{
+					"backend": "native",
+					"helper_change": "same",
+					"operation": "setup_out_of_trim",
+					"reason": ""
+				},
+				{
+					"backend": "gdscript_reference",
+					"helper_change": "removed",
+					"operation": "setup_weather",
+					"reason": "pending configuration requires reset"
+				},
+				{
+					"backend": "native",
+					"helper_change": "installed",
+					"operation": "final_reset",
+					"reason": ""
+				},
+				{
+					"backend": "native",
+					"helper_change": "replaced",
+					"operation": "set_soft_hull_contacts",
+					"reason": ""
+				}
+			],
+			"collision_after": {
+				"budget_bytes": 8388608,
+				"bypasses": 0,
+				"entry_bytes": 5117404,
+				"hits": 1,
+				"main_thread": true,
+				"misses": 1
+			},
+			"collision_before": {
+				"budget_bytes": 8388608,
+				"bypasses": 0,
+				"entry_bytes": 5117404,
+				"hits": 0,
+				"main_thread": true,
+				"misses": 1
+			},
+			"contacts_owner_usec": 282264,
+			"entry": "warm",
+			"field_measurement": {
+				"activation_us": 0,
+				"arm": "plain",
+				"capture": false,
+				"charged_window_us": 91037,
+				"deactivation_us": 0,
+				"debugger_available": false,
+				"ok": true,
+				"public_call_us": 91037,
+				"witness": {
+					"airframe_sha256": "c1aae85f154158c494e797fd70bffb73d0e7a156139de3dfd36789c986ca9458",
+					"bound_identity": {
+						"abi_version": 2,
+						"backend": "native",
+						"backend_version": "openrc-native-kernel-stage-v2",
+						"binary_sha256": "e5ddb4416bf299990b243bfc607777fe9f60cdae7ced3d2ecca53e2669d04b33",
+						"lock_sha256": "9a3eb33b5aae340e9403c6f7bd5a8bf4a39b4e5a5477a9c91bea6f8a593339db",
+						"source_sha256": "b9877ae98194690d0e83b6bcbd68c508c846fb958c92dd7b0a2f11db983549f8"
+					},
+					"bytes": 61096,
+					"detached_field": true,
+					"hull_points_sha256": "0f0b3f7acd5781738a4b96a0809dc2ca3c38f28684f329084294f59d6822135c",
+					"hull_points_values": 78,
+					"hull_surface_sha256": "c1aae85f154158c494e797fd70bffb73d0e7a156139de3dfd36789c986ca9458",
+					"materials": [
+						"maintained_turf",
+						"mown_grass",
+						"long_grass",
+						"long_grass"
+					],
+					"ok": true,
+					"region_ids": [
+						"field:runway",
+						"field:helicopter-pad-surface",
+						"field:rough",
+						"__outside__"
+					],
+					"registry_identity": "4813473b5fbc9502e7c97eb5fb028cdfa98d326088ec411b37b70d02d06e24fb",
+					"replaced_owner": true,
+					"sha256": "d888b4ea22d97f178da3fde02c026cff9a6aa479a2ea536fda1623fabde19689",
+					"tick": 0,
+					"wheel_sha256": "2b9c5d3ed71af81c29e92168d6953341459b0268e6f56ae6a65c32778857bcc0"
+				},
+				"worker_drained": true
+			},
+			"identity": {
+				"abi_version": 2,
+				"backend": "native",
+				"backend_version": "openrc-native-kernel-stage-v2",
+				"binary_sha256": "e5ddb4416bf299990b243bfc607777fe9f60cdae7ced3d2ecca53e2669d04b33",
+				"lock_sha256": "9a3eb33b5aae340e9403c6f7bd5a8bf4a39b4e5a5477a9c91bea6f8a593339db",
+				"source_sha256": "b9877ae98194690d0e83b6bcbd68c508c846fb958c92dd7b0a2f11db983549f8"
+			},
+			"library_checked_after_control": true,
+			"library_checked_after_finish": true,
+			"library_checked_before": true,
+			"oracle": {
+				"bytes": 30788,
+				"checkpoints": 9,
+				"file": "block-3-plain-warm.bin",
+				"sha256": "19e39810d6ac0fbbd53cf64d3301caf83553d6256914acd17084e09e75143dde"
+			},
+			"runway_commit": {
+				"fallback": "none",
+				"generation_after": 2,
+				"generation_before": 1,
+				"ok": true,
+				"start_error": "",
+				"status": "converged"
+			},
+			"setup_owner_usec": 55166,
+			"spans_usec": {
+				"admission_control": 4,
+				"begin_staged_setup": 20059,
+				"build_collision_world": 80150,
+				"final_reset": 81506,
+				"finish_staged_setup": 35080,
+				"set_collision_world": 43374,
+				"set_field": 92739,
+				"set_lake_context": 33342,
+				"set_rc_track": 29481,
+				"set_soft_hull_contacts": 41776,
+				"setup_failures": 217,
+				"setup_out_of_trim": 17,
+				"setup_weather": 2793
+			},
+			"tape": {
+				"accepted": 8,
+				"accepted_native_integrated_ticks": 8,
+				"input_reads": 8,
+				"per_tick_context_and_stage_calls": [
+					[
+						1,
+						4
+					],
+					[
+						1,
+						4
+					],
+					[
+						1,
+						4
+					],
+					[
+						1,
+						4
+					],
+					[
+						1,
+						4
+					],
+					[
+						1,
+						4
+					],
+					[
+						1,
+						4
+					],
+					[
+						1,
+						4
+					]
+				],
+				"per_tick_integrator_calls_answers_faults": [
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					],
+					[
+						1,
+						1,
+						0
+					]
+				]
+			},
+			"teardown": {
+				"clean": true,
+				"helper_gone": true,
+				"session_gone": true,
+				"sim_gone": true,
+				"trim": {
+					"bypasses": 0,
+					"entries": 1,
+					"entry_limit": 2,
+					"has_entry": true,
+					"hits": 1,
+					"managed_owner": "",
+					"managed_token": 0,
+					"menu_adoptions": 0,
+					"menu_completed": 0,
+					"menu_discarded": 0,
+					"menu_skipped": 0,
+					"menu_starts": 0,
+					"misses": 1,
+					"retained_key_bytes": 16380,
+					"retained_key_limit_bytes": 1048576,
+					"staged_worker_active": false,
+					"staged_workers_started": 1
+				}
+			},
+			"through_reset_usec": 419007,
+			"total_usec": 460815,
+			"trim_after": {
+				"bypasses": 0,
+				"entries": 1,
+				"entry_limit": 2,
+				"has_entry": true,
+				"hits": 1,
+				"managed_owner": "",
+				"managed_token": 0,
+				"menu_adoptions": 0,
+				"menu_completed": 0,
+				"menu_discarded": 0,
+				"menu_skipped": 0,
+				"menu_starts": 0,
+				"misses": 1,
+				"retained_key_bytes": 16380,
+				"retained_key_limit_bytes": 1048576,
+				"staged_worker_active": false,
+				"staged_workers_started": 1
+			},
+			"trim_before": {
+				"bypasses": 0,
+				"entries": 1,
+				"entry_limit": 2,
+				"has_entry": true,
+				"hits": 0,
+				"managed_owner": "",
+				"managed_token": 0,
+				"menu_adoptions": 0,
+				"menu_completed": 0,
+				"menu_discarded": 0,
+				"menu_skipped": 0,
+				"menu_starts": 0,
+				"misses": 1,
+				"retained_key_bytes": 16380,
+				"retained_key_limit_bytes": 1048576,
+				"staged_worker_active": false,
+				"staged_workers_started": 1
+			},
+			"world": {
+				"bins": 1078,
+				"bytes": 4987844,
+				"identity": "6a958e685bebc70b15aa9dae002f3ff6f21985313f45ffc362381d28ef6cd717",
+				"proxies": 6139,
+				"sha256": "ca6a0af1dc1603e0e99c46e1dd3dd12c1f9e079c63dfca2a4c97cfbae18a0e77"
+			}
+		}
+	],
+	"display": "headless",
+	"engine": {
+		"build": "official",
+		"hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+		"hex": 264192,
+		"major": 4,
+		"minor": 8,
+		"patch": 0,
+		"status": "beta2",
+		"string": "4.8-beta2 (official)",
+		"timestamp": 0
+	},
+	"failure": "",
+	"failure_config": {
+		"excluded_ids": [],
+		"include_catastrophic": false,
+		"notify": true,
+		"onset": "standard",
+		"probability_percent": 0,
+		"severity": "standard"
+	},
+	"field_id": "default",
+	"format": "openrc-native-startup-attribution-v1",
+	"lake_identity": "bcc3774dc2ef339bac49aaec42b6a47b6b6d1104470d9fff35db242f6ab61efa",
+	"os": "Windows",
+	"partial": {},
+	"seed_value": 20261129,
+	"track_empty": true,
+	"trim_practice": {
+		"enabled": false,
+		"intensity_percent": 50,
+		"mode": "first_flight"
+	},
+	"weather": {
+		"format": "openrc-weather v2",
+		"from_deg": 90.0,
+		"gust_delay_s": 3.0,
+		"gust_duration_s": 4.0,
+		"gust_mps": 0.6,
+		"gust_period_s": 14.0,
+		"gust_up_mps": 0.15,
+		"speed_mps": 1.5,
+		"turbulence_rms_mps": [
+			0.15,
+			0.15,
+			0.08
+		],
+		"turbulence_seed": 20261011,
+		"turbulence_tau_s": 3.0
+	}
+}

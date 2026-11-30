@@ -1,0 +1,11 @@
+{
+  "format": "openrc-decoded-actions-log-v1",
+  "run_id": 46416702156,
+  "job_id": 141841118482,
+  "source": "GitHub connector fetch_workflow_job_logs decoded content, encoded back to UTF-8 without newline normalization; BOM/CRLF retained. Original engine log bytes are also in the result ZIP.",
+  "utf8_bytes": 3427074,
+  "utf8_sha256": "0d86894d43a2ceff0601e9f62cd20c4acbe19892aab9d318ef3d1eacc0fdef48",
+  "gzip_bytes": 424739,
+  "gzip_sha256": "b59263636f612616f755fe3f4303844f922cfdb1661a3bb79f83d2f28ce428e3",
+  "gzip_mtime": 0
+}

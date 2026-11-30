@@ -1,0 +1,167 @@
+{
+  "format": "openrc-native-field-source-v1",
+  "experiment_commit": "40758c760bf5c861e9a5d47d42ac56b65739b105",
+  "runtime_commit": "259165077f0dce8a392601b1240e541b93119d9d",
+  "fixture_commit": "c7f553d230a6870220c7592e009f07e40feb0be1",
+  "files": [
+    {
+      "path": ".gitattributes",
+      "bytes": 21282,
+      "sha256": "77469adfad4583e40c30185ad2192a01cc68db482982fcfd0d85e402360e3496"
+    },
+    {
+      "path": ".github/workflows/native-field-attribution.yml",
+      "bytes": 3575,
+      "sha256": "3aa760eaa46a9b270b58322f525acad9adf1996140e7254dad2ac68d434bee67"
+    },
+    {
+      "path": ".github/workflows/native-startup-attribution.yml",
+      "bytes": 3608,
+      "sha256": "87a482ddf765c741f337ddca2944ee705858c312b7c13f2234d23dba33bfb41e"
+    },
+    {
+      "path": "app/app_root.gd",
+      "bytes": 275670,
+      "sha256": "7ef14a95ceda18012e3d8d35b0ab80afec878186d02ee1c66ed5a158eec43a26"
+    },
+    {
+      "path": "app/data/aircraft/jensen_ugly_stik_60.json",
+      "bytes": 63744,
+      "sha256": "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66"
+    },
+    {
+      "path": "app/data/fields/default.json",
+      "bytes": 159198,
+      "sha256": "de142b1a71e0ad3f7cae79f25521fa392cfcf9eea5720126468e7692571cf47d"
+    },
+    {
+      "path": "app/data/fields/lake.json",
+      "bytes": 1570,
+      "sha256": "a05a4e0461774fca8a3fce908df73122af67a4c0b17c777d5366036f1794ad74"
+    },
+    {
+      "path": "app/data/ground/surface_friction.json",
+      "bytes": 4943,
+      "sha256": "6eef216dc77e6e131388ba0646c6180a82b7ae2fe0b01aec604e4262c79180c1"
+    },
+    {
+      "path": "app/landscapes/catalog.gd",
+      "bytes": 3688,
+      "sha256": "74cd0f840c295ab4081e901363dfc773b16211a872c5008c0c7331f4456b3555"
+    },
+    {
+      "path": "app/main.gd",
+      "bytes": 222385,
+      "sha256": "9e47a8d22069d4bc88d974d94d9981262a70ab58ca19664844175d4c068e61c9"
+    },
+    {
+      "path": "app/physics/ground_support.gd",
+      "bytes": 7317,
+      "sha256": "c2e1b42f05f3cef25a7ed2a908acd672878c81557611393c005c4621a993dd9e"
+    },
+    {
+      "path": "app/physics/ground_surfaces.gd",
+      "bytes": 7963,
+      "sha256": "0bc7f3638920841a294690c81b5b19d90bfb14431bf6f7788e6f2ac708758128"
+    },
+    {
+      "path": "app/scenery/collision_setup.gd",
+      "bytes": 1280,
+      "sha256": "ede20eb77fa7b0e8301c08e8db82cc2b74a29a719d0bb60233fe0ad719727045"
+    },
+    {
+      "path": "app/scenery/collision_world.gd",
+      "bytes": 53559,
+      "sha256": "3ec1512a8c181cf0e49cd22313b7d6dbacea4c9c2d60941eb66697e3d5a096cb"
+    },
+    {
+      "path": "app/scenery/rc_track_option.gd",
+      "bytes": 2999,
+      "sha256": "0cb5883119c1f192af26d05b82145d8ce35e95bdf07eb91bc3397cab608098e6"
+    },
+    {
+      "path": "app/sim/environment.gd",
+      "bytes": 8822,
+      "sha256": "e1bea3c5e9bf78edb552c26f91f9ff5235313a2735e81a6d847fa778d0973fd1"
+    },
+    {
+      "path": "app/sim/flight_session.gd",
+      "bytes": 400454,
+      "sha256": "6d80d48bb88a0dba8493a054af3c4210a7c4c1f6a41e4ca4cea9716d8c987b78"
+    },
+    {
+      "path": "app/sim/native/native_configuration.gd",
+      "bytes": 10347,
+      "sha256": "7431ba2db0e7abd9d431ec9cd56137307f5be5f7281fc356a9d479d2f2ac1d19"
+    },
+    {
+      "path": "app/sim/native_stage.gd",
+      "bytes": 70659,
+      "sha256": "f7dea787c35b22be74ff88efac8985501b50780e37056941938c7e1de8a0d789"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-probe/README.md",
+      "bytes": 8019,
+      "sha256": "fdef223e8217f40254643124c863ffac3e7ebb35f9f795256c07adb8e1ee232d"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-probe/field_probe.gd",
+      "bytes": 7199,
+      "sha256": "d21e7c1c53f8d2b3be31459656c8d7a8c59de5ef210c9e2bad9b84e785a2a652"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-probe/prepare_probe.py",
+      "bytes": 5575,
+      "sha256": "07bb00cb3cbfc5993dfc63decbe90710463e8adb18a9776a2bb91c21ec022a99"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-probe/reduce.py",
+      "bytes": 17488,
+      "sha256": "70702b5d4d18a10520fb3ed5626ffe176f74ca095db9bd2f39428a9044f86016"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-probe/README.md",
+      "bytes": 7378,
+      "sha256": "1dc86bad25001de05ea1f1a4ac2e102c777115c0b6f32ad257086778c5534090"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-probe/prepare_probe.py",
+      "bytes": 8083,
+      "sha256": "f199eb7a5ddd43894ed4bf30559f21098031353bde12f0efe22437f7c959ece9"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-probe/reduce.py",
+      "bytes": 11454,
+      "sha256": "e93326f5c7430bb633166719314361255fb6315e5d84b8c83c959b9a9eaaf4cc"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/startup-probe/startup_probe.gd",
+      "bytes": 16813,
+      "sha256": "1daeb63742650be6e3c55d4310d94e407eeef66c29c8c1b4c68e981babf192f4"
+    }
+  ],
+  "archive_bytes": 344001,
+  "archive_sha256": "894ecae5550bb81a18c08c849858b87eb3b1d85f068d955178cb0a8dfa047532",
+  "working_tree_transforms": [
+    {
+      "path": "app/data/aircraft/jensen_ugly_stik_60.json",
+      "rule": "text eol=crlf in .gitattributes",
+      "git_blob_sha256": "46ece9af4381baaef9dfbdc5a1adc2427f4aaf60d250db99ed386e570bd9b4f2",
+      "working_tree_sha256": "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66"
+    },
+    {
+      "path": "app/data/fields/default.json",
+      "rule": "text eol=crlf in .gitattributes",
+      "git_blob_sha256": "14a1f6c9f52b126de347be945ce9c734d6a05ac1ff0ea79a2a9cde8a8c39fedd",
+      "working_tree_sha256": "de142b1a71e0ad3f7cae79f25521fa392cfcf9eea5720126468e7692571cf47d"
+    }
+  ],
+  "generation": {
+    "tool": "Python zipfile.ZipFile/writestr",
+    "compression": "ZIP_DEFLATED level 9",
+    "member_timestamp": "2026-11-30 00:00:00",
+    "member_mode": "100644",
+    "order": "sorted relative POSIX paths"
+  },
+  "scope": "Exact five field experiment files, five original fixture files, sixteen source/data inputs needed by the unchanged strict reducer, and their .gitattributes rule. Two JSON inputs preserve explicit CRLF checkout bytes. Not a full project or native qualification checkout."
+}

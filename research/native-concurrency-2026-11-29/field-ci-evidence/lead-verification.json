@@ -1,0 +1,63 @@
+{
+  "format": "openrc-field-lead-verification-v1",
+  "run_id": 46416702156,
+  "strict_reduction_semantically_equal_to_original": true,
+  "raw_archive_sha256": "617ecef4995860a79f05fcc1a4c6b5f94c5b761a5bd9d062868fa3ceead4bdca",
+  "archive_members": 61,
+  "source_members": 27,
+  "source_archive_sha256": "894ecae5550bb81a18c08c849858b87eb3b1d85f068d955178cb0a8dfa047532",
+  "input_hashes_verified": 16,
+  "old_fixture_hashes_verified": 3,
+  "field_harness_hashes_verified": 5,
+  "profile_parent_wall_tolerance_us": 14,
+  "mirrored_source_count": 138,
+  "inferred_successful_path_digest_comparisons": 414,
+  "comparison_scope": "The 414 path/digest comparisons follow from qualified three calls and source/receipt semantics. No physical disk-read count or pure SHA/CPU cost is inferred. Prior hosted runner timings are not a matched speedup comparison.",
+  "blocks": [
+    {
+      "block": 1,
+      "refresh_share_percent": 92.73211887172599,
+      "source_scan_share_percent": 83.04440899932841,
+      "data_load_build_registry_us": 612,
+      "residual_without_hull_us": 908,
+      "debug_vs_plain_percent": 2.450343419342871,
+      "profile_vs_debug_percent": 1.5848992251366933,
+      "public_wall_minus_profile_us": 14,
+      "parent_startup_us": {
+        "debug": 488930,
+        "plain": 459902,
+        "profile": 617253
+      }
+    },
+    {
+      "block": 2,
+      "refresh_share_percent": 92.5601494977809,
+      "source_scan_share_percent": 83.13478159308573,
+      "data_load_build_registry_us": 576,
+      "residual_without_hull_us": 960,
+      "debug_vs_plain_percent": 1.3049443130138005,
+      "profile_vs_debug_percent": 0.4446624510817898,
+      "public_wall_minus_profile_us": 14,
+      "parent_startup_us": {
+        "debug": 484693,
+        "plain": 474367,
+        "profile": 613427
+      }
+    },
+    {
+      "block": 3,
+      "refresh_share_percent": 92.90102389078498,
+      "source_scan_share_percent": 83.55259075395594,
+      "data_load_build_registry_us": 580,
+      "residual_without_hull_us": 905,
+      "debug_vs_plain_percent": 3.7918648461614524,
+      "profile_vs_debug_percent": 2.3441882123845126,
+      "public_wall_minus_profile_us": 14,
+      "parent_startup_us": {
+        "debug": 491896,
+        "plain": 460815,
+        "profile": 606940
+      }
+    }
+  ]
+}

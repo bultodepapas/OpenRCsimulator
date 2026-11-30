@@ -1,0 +1,37 @@
+{
+  "format": "openrc-native-field-execution-v1",
+  "research_parent": "a24bacf8c4118e0f526128e07a4204640490c3e6",
+  "main_revision": "259165077f0dce8a392601b1240e541b93119d9d",
+  "experiment_revision": "40758c760bf5c861e9a5d47d42ac56b65739b105",
+  "experiment_branch": "experiment/concurrency-roi-2026-11-29",
+  "run_id": 46416702156,
+  "run_attempt": 1,
+  "run_url": "https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46416702156",
+  "job_id": 141841118482,
+  "job_url": "https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46416702156/job/141841118482",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-11-30T12:14:29Z",
+  "updated_at": "2026-11-30T12:27:28Z",
+  "artifact": {
+    "id": 15378202146,
+    "name": "native-field-windows-40758c760bf5c861e9a5d47d42ac56b65739b105-1",
+    "size_in_bytes": 863759,
+    "url": "https://api.github.com/repos/bultodepapas/OpenRCsimulator/actions/artifacts/15378202146",
+    "archive_download_url": "https://api.github.com/repos/bultodepapas/OpenRCsimulator/actions/artifacts/15378202146/zip",
+    "expired": false,
+    "created_at": "2026-11-30T12:27:23Z",
+    "expires_at": "2026-12-14T12:27:23Z",
+    "updated_at": "2026-11-30T12:27:23Z",
+    "digest": "sha256:617ecef4995860a79f05fcc1a4c6b5f94c5b761a5bd9d062868fa3ceead4bdca",
+    "workflow_run": {
+      "id": 46416702156,
+      "repository_id": 1405795841,
+      "head_repository_id": 1405795841,
+      "head_branch": "experiment/concurrency-roi-2026-11-29",
+      "head_sha": "40758c760bf5c861e9a5d47d42ac56b65739b105"
+    }
+  },
+  "scope": "Baseline attribution only; no application/native source modification, no optimization, hosted Windows source editor/headless/Dummy audio.",
+  "publication_gate": "Run completed successfully; lead reproduced strict reduction exactly; independent raw audit recorded separately."
+}

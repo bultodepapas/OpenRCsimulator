@@ -1,0 +1,477 @@
+{
+  "format": "openrc-windows-field-independent-review-v1",
+  "date_utc": "2026-11-30",
+  "disposition": "All three prespecified warm blocks nominated the aggregate native refresh for a physical trace. In this qualified source-editor fixture, the recurring source check was its largest measured nested component. Three inclusive refresh calls and source validation per field are established. The experiment measures the existing code and contains no optimization treatment.",
+  "method": {
+    "archive": "Read original Actions ZIP bytes directly and independently checked the published GitHub digest, compressed file size, member uniqueness and CRC. Reparsed checked logs and raw process receipts. Recomputed counts and times before consulting the experiment reducer for artifact-corruption challenges.",
+    "variant": "Fresh read-only decoder of the pinned Godot Variant format. Decoded the complete field, world and common nine-row flight witness to end of input. Compared each of the 18 flight files byte-for-byte. Independently reconstructed stock wheel and airframe numeric rows, ordered registry inputs and 26 hull points around inventory CG.",
+    "profile": "Read the accumulated, fully bracketed warm section directly in each original engine log, checked ordinal continuity, sorting, nonnegative inclusive/self times, inactive rows, exact positive/negative named counts, scope and active signatures/counts. Compared seconds printed by the pinned VM to each external stopwatch and reconstructed the disjoint-group remainder and gate decisions.",
+    "source": "Compared all 27 retained executed source/input files to independently resolved Git blob SHA-1 at the exact experiment commit. For the two explicit CRLF paths, checked Windows bytes against the manifest and Git objects against LF normalization. All 16 executed input hashes and both five-file harness manifests matched the live artifact."
+  },
+  "execution": {
+    "repository": "bultodepapas/OpenRCsimulator",
+    "run_id": 46416702156,
+    "job_id": 141841118482,
+    "attempt": 1,
+    "job_conclusion": "success",
+    "workflow_path": ".github/workflows/native-field-attribution.yml",
+    "artifact_id": 15378202146,
+    "github_sha256": "617ecef4995860a79f05fcc1a4c6b5f94c5b761a5bd9d062868fa3ceead4bdca",
+    "archive_sha256": "617ecef4995860a79f05fcc1a4c6b5f94c5b761a5bd9d062868fa3ceead4bdca",
+    "archive_bytes": 863759,
+    "archive_members": 61,
+    "all_zip_member_names_unique": true,
+    "zip_crc_pass": true,
+    "source_main": "259165077f0dce8a392601b1240e541b93119d9d",
+    "experiment_commit": "40758c760bf5c861e9a5d47d42ac56b65739b105",
+    "experiment_tree": "5bf163950d3f20145bb5a33de92d8d59a550b387",
+    "parent_experiment": "c7f553d230a6870220c7592e009f07e40feb0be1",
+    "host": {
+      "cpu_count": 4,
+      "machine": "AMD64",
+      "platform": "Windows-2025Server-10.0.26100-SP0",
+      "processor": "AMD64 Family 25 Model 17 Stepping 1, AuthenticAMD",
+      "runner_image": "win25-vs2026",
+      "runner_image_version": "20261123.321.1"
+    },
+    "old_comparison_host_processor": "AMD64 Family 25 Model 1 Stepping 1, AuthenticAMD",
+    "prior_result_archive_sha256": "2e1977d15fc38416291d96d5988a1efaf1c6c71b2140903c9935c887f3281dc3",
+    "checked_logs": {
+      "block-1-debug": {
+        "elapsed_seconds": 8.078,
+        "log_bytes": 73536,
+        "started_utc": "2026-11-30T12:26:16.513872+00:00",
+        "warnings": 404
+      },
+      "block-1-plain": {
+        "elapsed_seconds": 7.782,
+        "log_bytes": 297,
+        "started_utc": "2026-11-30T12:26:08.652197+00:00",
+        "warnings": 0
+      },
+      "block-1-profile": {
+        "elapsed_seconds": 8.094,
+        "log_bytes": 558683,
+        "started_utc": "2026-11-30T12:26:24.672232+00:00",
+        "warnings": 404
+      },
+      "block-2-debug": {
+        "elapsed_seconds": 7.984,
+        "log_bytes": 73536,
+        "started_utc": "2026-11-30T12:26:32.843674+00:00",
+        "warnings": 404
+      },
+      "block-2-plain": {
+        "elapsed_seconds": 8.078,
+        "log_bytes": 297,
+        "started_utc": "2026-11-30T12:26:49.158765+00:00",
+        "warnings": 0
+      },
+      "block-2-profile": {
+        "elapsed_seconds": 8.187,
+        "log_bytes": 558680,
+        "started_utc": "2026-11-30T12:26:40.902211+00:00",
+        "warnings": 404
+      },
+      "block-3-debug": {
+        "elapsed_seconds": 8.079,
+        "log_bytes": 73536,
+        "started_utc": "2026-11-30T12:27:13.614323+00:00",
+        "warnings": 404
+      },
+      "block-3-plain": {
+        "elapsed_seconds": 7.968,
+        "log_bytes": 297,
+        "started_utc": "2026-11-30T12:27:05.563373+00:00",
+        "warnings": 0
+      },
+      "block-3-profile": {
+        "elapsed_seconds": 8.171,
+        "log_bytes": 558702,
+        "started_utc": "2026-11-30T12:26:57.311392+00:00",
+        "warnings": 404
+      },
+      "import": {
+        "elapsed_seconds": 531.422,
+        "log_bytes": 336818,
+        "started_utc": "2026-11-30T12:16:49.090974+00:00",
+        "warnings": 8
+      },
+      "native-session": {
+        "elapsed_seconds": 16.219,
+        "log_bytes": 2974,
+        "started_utc": "2026-11-30T12:25:51.786025+00:00",
+        "warnings": 0
+      },
+      "parse": {
+        "elapsed_seconds": 4.922,
+        "log_bytes": 72,
+        "started_utc": "2026-11-30T12:25:46.783239+00:00",
+        "warnings": 0
+      }
+    },
+    "observed_nonoverlapping_order": [
+      "block-1-plain",
+      "block-1-debug",
+      "block-1-profile",
+      "block-2-debug",
+      "block-2-profile",
+      "block-2-plain",
+      "block-3-profile",
+      "block-3-plain",
+      "block-3-debug"
+    ],
+    "warnings": {
+      "checked_errors": 0,
+      "total": 2432,
+      "debug_or_profile_per_process": 404,
+      "all_three_profiled_processes_before_the_window": true,
+      "identical_debugger_warning_multiset_on_six_processes": true,
+      "plain_or_parse_or_native_session": 0,
+      "full_import": 8
+    },
+    "source_archive": {
+      "sha256": "894ecae5550bb81a18c08c849858b87eb3b1d85f068d955178cb0a8dfa047532",
+      "bytes": 344001,
+      "paths": 27,
+      "remote_git_blob_matches": 27,
+      "live_input_hashes": 16,
+      "live_harness_hashes": 10,
+      "unchanged_outside_single_driver_hook_and_appended_observer": true,
+      "explicit_crlf": [
+        "app/data/aircraft/jensen_ugly_stik_60.json",
+        "app/data/fields/default.json"
+      ]
+    },
+    "qualification": {
+      "upstream_run": 46246716129,
+      "upstream_artifact_id": 15304254530,
+      "upstream_archive_sha256": "7930b3f26aed62f9807ddf4509723c6542df0b3414322fe28e6b00df197a773b",
+      "upstream_member_digests_matching_prior_archive_audit": 24,
+      "oracle_gates": 19,
+      "mirrored_source_or_data_paths": 138,
+      "fresh_source_editor_admission_calls_inside_window": 0,
+      "original_installer_identity_matches": true
+    },
+    "member_digests": {
+      "field_driver.gd": "db9614d0dbb58f9627fefa4e64e56c22ce2c755248801eaac8bd6d3c64117ce2",
+      "manifest.json": "7edc94a15231cfcea416387803838263450d65f5413c8e94dd2ee08f315c1efd",
+      "reduction.json": "dcc13a80931c8858d3f17a7905ae93e6d621d35709049ba5f959340350bcf837",
+      "upstream-install-receipt.json": "861e3644d0c4ba47a55a90be2775867b9226750be42994cc024d52eb1ef672b7",
+      "verified-install.json": "0b15e3c2de2a37ea8438d158d8fb33044b64a55d8345323324b449c84022ce5b"
+    }
+  },
+  "correctness": {
+    "source_field_fixture": "Club default, stock Stik, default empty automatic track, gentle practice weather, eight idle-input runway ticks",
+    "field_sha256": "d888b4ea22d97f178da3fde02c026cff9a6aa479a2ea536fda1623fabde19689",
+    "field_bytes": 61096,
+    "full_typed_postfield_coverage": [
+      "field id",
+      "normalized detached field",
+      "24 wheel float64 values",
+      "20 airframe float64 values",
+      "typed provenance registry",
+      "prepared hull",
+      "bound native identity"
+    ],
+    "wheel_raw_sha256": "2b9c5d3ed71af81c29e92168d6953341459b0268e6f56ae6a65c32778857bcc0",
+    "airframe_raw_sha256": "c1aae85f154158c494e797fd70bffb73d0e7a156139de3dfd36789c986ca9458",
+    "registry_sha256": "4813473b5fbc9502e7c97eb5fb028cdfa98d326088ec411b37b70d02d06e24fb",
+    "registry_recomputed_from_format_geometry_wheel_and_ordered_regions": true,
+    "hull_points": 26,
+    "hull_raw_sha256": "0f0b3f7acd5781738a4b96a0809dc2ca3c38f28684f329084294f59d6822135c",
+    "hull_max_abs_error_m_vs_independent_authored_inventory_derivation": 0,
+    "hull_surfaces_exactly_equal_to_airframe": true,
+    "world_bytes": 4987844,
+    "world_sha256": "ca6a0af1dc1603e0e99c46e1dd3dd12c1f9e079c63dfca2a4c97cfbae18a0e77",
+    "proxies": 6139,
+    "bins": 1078,
+    "matched_flight_witnesses": 18,
+    "each_flight_bytes": 30788,
+    "each_flight_sha256": "19e39810d6ac0fbbd53cf64d3301caf83553d6256914acd17084e09e75143dde",
+    "each_flight_boundary_ticks": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "previous_body_continuity": true,
+    "accepted_native_calls_and_answers": 144,
+    "native_faults": 0,
+    "stage_calls": 576,
+    "context_calls": 144,
+    "all_reset_generation_convergence_teardown_and_cache_regimes_confirmed": true
+  },
+  "measurement": {
+    "units": "Microseconds unless explicitly indicated. Nested component times overlap and cannot be added to a parent.",
+    "runtime_counts_each_profile": {
+      "res://physics/ground_support.gd::prepare_legacy": 2,
+      "res://physics/ground_surfaces.gd::build": 1,
+      "res://physics/ground_surfaces.gd::build_airframe": 1,
+      "res://physics/ground_surfaces.gd::load_table": 1,
+      "res://physics/ground_surfaces.gd::validate": 1,
+      "res://sim/environment.gd::install_ground_registry": 1,
+      "res://sim/flight_session.gd::@airframe_surfaces_setter": 1,
+      "res://sim/flight_session.gd::@ground_surfaces_setter": 1,
+      "res://sim/flight_session.gd::_physics_process": 0,
+      "res://sim/flight_session.gd::_prepare_hull_contact": 1,
+      "res://sim/flight_session.gd::_prepare_stage_backend": 3,
+      "res://sim/flight_session.gd::_refresh_stage_backend": 3,
+      "res://sim/flight_session.gd::begin_staged_setup": 0,
+      "res://sim/flight_session.gd::checkpoint": 0,
+      "res://sim/flight_session.gd::finish_staged_setup": 0,
+      "res://sim/flight_session.gd::reset": 0,
+      "res://sim/flight_session.gd::set_collision_world": 0,
+      "res://sim/flight_session.gd::set_field": 1,
+      "res://sim/flight_session.gd::set_lake_context": 0,
+      "res://sim/flight_session.gd::set_rc_track": 0,
+      "res://sim/native/native_configuration.gd::freeze_guarded": 3,
+      "res://sim/native/native_configuration.gd::prepare": 3,
+      "res://sim/native_stage.gd::_load_library": 0,
+      "res://sim/native_stage.gd::_mirrored_source_error": 3,
+      "res://sim/native_stage.gd::_source_error": 3,
+      "res://sim/native_stage.gd::install": 3,
+      "res://sim/native_stage.gd::is_installed": 3,
+      "res://sim/native_stage.gd::library_status": 3,
+      "res://sim/native_stage.gd::prepare": 3,
+      "res://sim/native_stage.gd::restore_reference_callback": 3,
+      "res://sim/native_stage.gd::tick_context": 3,
+      "res://sim/simulation.gd::_physics_process": 0
+    },
+    "all_active_function_counts_identical": true,
+    "active_script_paths": [
+      "res://physics/aircraft_data.gd",
+      "res://physics/atmosphere.gd",
+      "res://physics/effective_mass.gd",
+      "res://physics/ground_support.gd",
+      "res://physics/ground_surfaces.gd",
+      "res://physics/ground_terrain.gd",
+      "res://physics/hull_contact.gd",
+      "res://physics/math3d.gd",
+      "res://physics/propulsion.gd",
+      "res://physics/rigid_body.gd",
+      "res://physics/turbine.gd",
+      "res://physics/wind_config.gd",
+      "res://physics/wind_field.gd",
+      "res://sim/environment.gd",
+      "res://sim/flight_session.gd",
+      "res://sim/native/native_configuration.gd",
+      "res://sim/native/native_weather.gd",
+      "res://sim/native/prescribed_stage_adapter.gd",
+      "res://sim/native/stage_config.gd",
+      "res://sim/native/weather_adapter.gd",
+      "res://sim/native_stage.gd",
+      "res://sim/servo_interval_flight.gd",
+      "res://sim/simulation.gd"
+    ],
+    "blocks": [
+      {
+        "block": 1,
+        "rows": 4732,
+        "active_signatures": 130,
+        "arm_microseconds": {
+          "debug": {
+            "public_call": 93823,
+            "charged_window": 93823,
+            "numeric_startup_parent": 488930,
+            "activation": 0,
+            "deactivation_and_dump": 0
+          },
+          "plain": {
+            "public_call": 91579,
+            "charged_window": 91579,
+            "numeric_startup_parent": 459902,
+            "activation": 0,
+            "deactivation_and_dump": 0
+          },
+          "profile": {
+            "public_call": 95310,
+            "charged_window": 227335,
+            "numeric_startup_parent": 617253,
+            "activation": 1037,
+            "deactivation_and_dump": 130988
+          }
+        },
+        "pair_checks": {
+          "debug_minus_plain_us": 2244,
+          "debug_plain_limit_us": 15000,
+          "profile_minus_debug_us": 1487,
+          "profile_debug_limit_us": 15000,
+          "public_wall_minus_vm_us": 14,
+          "public_wall_limit_us": 1906.2,
+          "all_pass": true
+        },
+        "disjoint_microseconds": {
+          "set_field": 95296,
+          "load_table": 429,
+          "wheel_build": 96,
+          "airframe_build": 10,
+          "registry_installation": 77,
+          "refresh_all_three": 88370,
+          "remaining": 6314
+        },
+        "overlapping_nested_microseconds": {
+          "session_prepare": 88362,
+          "native_prepare": 87398,
+          "mirrored_source_check": 79160,
+          "source_check": 79138,
+          "configuration_prepare": 4942,
+          "native_install": 480,
+          "native_context": 44
+        },
+        "refresh_percent_of_field": 92.732,
+        "source_check_percent_of_field": 83.044,
+        "source_check_percent_of_refresh": 89.553,
+        "nominates_refresh": true
+      },
+      {
+        "block": 2,
+        "rows": 4732,
+        "active_signatures": 130,
+        "arm_microseconds": {
+          "debug": {
+            "public_call": 93779,
+            "charged_window": 93779,
+            "numeric_startup_parent": 484693,
+            "activation": 0,
+            "deactivation_and_dump": 0
+          },
+          "plain": {
+            "public_call": 92571,
+            "charged_window": 92571,
+            "numeric_startup_parent": 474367,
+            "activation": 0,
+            "deactivation_and_dump": 0
+          },
+          "profile": {
+            "public_call": 94196,
+            "charged_window": 214117,
+            "numeric_startup_parent": 613427,
+            "activation": 1009,
+            "deactivation_and_dump": 118912
+          }
+        },
+        "pair_checks": {
+          "debug_minus_plain_us": 1208,
+          "debug_plain_limit_us": 15000,
+          "profile_minus_debug_us": 417,
+          "profile_debug_limit_us": 15000,
+          "public_wall_minus_vm_us": 14,
+          "public_wall_limit_us": 1883.92,
+          "all_pass": true
+        },
+        "disjoint_microseconds": {
+          "set_field": 94182,
+          "load_table": 360,
+          "wheel_build": 125,
+          "airframe_build": 13,
+          "registry_installation": 78,
+          "refresh_all_three": 87175,
+          "remaining": 6431
+        },
+        "overlapping_nested_microseconds": {
+          "session_prepare": 87164,
+          "native_prepare": 86269,
+          "mirrored_source_check": 78319,
+          "source_check": 78298,
+          "configuration_prepare": 4764,
+          "native_install": 463,
+          "native_context": 45
+        },
+        "refresh_percent_of_field": 92.56,
+        "source_check_percent_of_field": 83.135,
+        "source_check_percent_of_refresh": 89.817,
+        "nominates_refresh": true
+      },
+      {
+        "block": 3,
+        "rows": 4732,
+        "active_signatures": 130,
+        "arm_microseconds": {
+          "debug": {
+            "public_call": 94489,
+            "charged_window": 94490,
+            "numeric_startup_parent": 491896,
+            "activation": 0,
+            "deactivation_and_dump": 1
+          },
+          "plain": {
+            "public_call": 91037,
+            "charged_window": 91037,
+            "numeric_startup_parent": 460815,
+            "activation": 0,
+            "deactivation_and_dump": 0
+          },
+          "profile": {
+            "public_call": 96704,
+            "charged_window": 217065,
+            "numeric_startup_parent": 606940,
+            "activation": 1016,
+            "deactivation_and_dump": 119345
+          }
+        },
+        "pair_checks": {
+          "debug_minus_plain_us": 3452,
+          "debug_plain_limit_us": 15000,
+          "profile_minus_debug_us": 2215,
+          "profile_debug_limit_us": 15000,
+          "public_wall_minus_vm_us": 14,
+          "public_wall_limit_us": 1934.08,
+          "all_pass": true
+        },
+        "disjoint_microseconds": {
+          "set_field": 96690,
+          "load_table": 384,
+          "wheel_build": 95,
+          "airframe_build": 11,
+          "registry_installation": 90,
+          "refresh_all_three": 89826,
+          "remaining": 6284
+        },
+        "overlapping_nested_microseconds": {
+          "session_prepare": 89818,
+          "native_prepare": 88900,
+          "mirrored_source_check": 80810,
+          "source_check": 80787,
+          "configuration_prepare": 4836,
+          "native_install": 441,
+          "native_context": 42
+        },
+        "refresh_percent_of_field": 92.901,
+        "source_check_percent_of_field": 83.553,
+        "source_check_percent_of_refresh": 89.937,
+        "nominates_refresh": true
+      }
+    ],
+    "structural_inference": "Three successful source-editor scans each walk all 138 mirrored source/data entries, yielding 414 per-path digest comparisons in this setter. The count follows from source and the original verified receipt. Filesystem physical reads, byte service time and CPU hashing are unmeasured.",
+    "qualification": "Raw full-process chronology verifies field_probe.process_order. The top-level process_order belongs to the inherited startup fixture."
+  },
+  "adversarial_checks": {
+    "before_commit": "On the initial candidate, 900 seconds for _source_error inside a 115 ms field was accepted. The revised code rejects the impossible nested totals and validates the exact source roster and hull surfaces/points. A coherent table passed along with four independent invalid-data rejections before publication.",
+    "real_log_mutations": {
+      "missing_end_marker": "missing, repeated or contaminated profile markers",
+      "missing_statistics_line": "truncated or saturated accumulated profiler table",
+      "profiled_harness_instead_of_source": "non-project script or research wrapper inside the setter: res://field_driver.gd::1300::_source_error",
+      "source_check_900s": "impossible nested profile: mirror_check",
+      "two_source_checks": "unexpected count or duplicate: source_check / 2",
+      "zero_call_source_load_with_elapsed": "invalid profile time: res://sim/native_stage.gd::997::_load_library"
+    }
+  },
+  "limits": [
+    "The source-editor diagnostic uses a detached numeric session on one hosted Windows VM with Dummy audio. It cannot establish latency on a physical Home-to-Fly route, visible frame/present delay, release-package admission cost, or gains on another platform.",
+    "The previous hosted sample came from a different reported CPU model. The earlier 115.885 ms warm observation and current roughly 91–97 ms wall times are different diagnostic runs, without an optimization treatment.",
+    "Each local-debugger report aggregates the three calls to each function. Per-refresh caller-specific durations, pure SHA-256 time, physical reads, CPU scheduling, false sharing and removable work were not separately measured. The dump is excluded from the public stopwatch and charged to the enclosing interval.",
+    "The production Main can already hold the session and attach FPV logic at tick zero. This study establishes neither exclusive ownership nor observation of the two intermediate helpers on the product route. Any future coalescing/caching change must justify its real-route observer and fail-closed contract.",
+    "The original qualification was reused. Current artifact input member hashes were matched to the prior independently audited archive; the reviewer did not rebuild the DLL or run the simulator."
+  ],
+  "sources": {
+    "godot_marshalls": "https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/core/io/marshalls.cpp",
+    "godot_local_profiler": "https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/core/debugger/local_debugger.cpp#L50-L111",
+    "godot_file_hash": "https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/core/io/file_access.cpp#L988-L1012"
+  }
+}

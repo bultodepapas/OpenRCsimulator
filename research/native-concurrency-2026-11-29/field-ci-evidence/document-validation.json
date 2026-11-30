@@ -1,0 +1,97 @@
+{
+  "format": "openrc-field-document-validation-v1",
+  "method": "Python stdlib compares added Markdown links against the retained publication inventory and local heading anchors; git diff --no-index --check compares changed/new Markdown with the exact parent documents; SHA-256 verifies locally materialized inventory bytes.",
+  "new_local_links_checked": 17,
+  "markdown_files_checked": 9,
+  "git_diff_no_index_check_output": "empty",
+  "locally_materialized_inventory_bytes_match": true,
+  "inherited_inventory_paths_preserved": 91,
+  "unfinished_markers": false,
+  "new_local_links": [
+    {
+      "source": "research/native-concurrency-2026-11-29/README.md",
+      "link": "../../docs/research/native-concurrency-2026-11-29/field-attribution.md",
+      "resolved": "docs/research/native-concurrency-2026-11-29/field-attribution.md"
+    },
+    {
+      "source": "research/native-concurrency-2026-11-29/README.md",
+      "link": "field-ci-evidence/",
+      "resolved": "research/native-concurrency-2026-11-29/field-ci-evidence"
+    },
+    {
+      "source": "research/native-concurrency-2026-11-29/field-ci-evidence/independent-review.md",
+      "link": "independent-review.json",
+      "resolved": "research/native-concurrency-2026-11-29/field-ci-evidence/independent-review.json"
+    },
+    {
+      "source": "research/native-concurrency-2026-11-29/field-ci-evidence/README.md",
+      "link": "../../../docs/plans/native-concurrency.md",
+      "resolved": "docs/plans/native-concurrency.md"
+    },
+    {
+      "source": "research/native-concurrency-2026-11-29/field-ci-evidence/README.md",
+      "link": "../../../docs/research/native-concurrency-2026-11-29/field-attribution.md",
+      "resolved": "docs/research/native-concurrency-2026-11-29/field-attribution.md"
+    },
+    {
+      "source": "research/native-concurrency-2026-11-29/field-ci-evidence/README.md",
+      "link": "../startup-ci-evidence/README.md",
+      "resolved": "research/native-concurrency-2026-11-29/startup-ci-evidence/README.md"
+    },
+    {
+      "source": "docs/plans/native-concurrency.md",
+      "link": "../research/native-concurrency-2026-11-29/field-attribution.md",
+      "resolved": "docs/research/native-concurrency-2026-11-29/field-attribution.md"
+    },
+    {
+      "source": "docs/plans/native-concurrency.md",
+      "link": "../research/native-concurrency-2026-11-29/field-attribution.md#conditional-next-experiment",
+      "resolved": "docs/research/native-concurrency-2026-11-29/field-attribution.md"
+    },
+    {
+      "source": "docs/research/native-concurrency-2026-11-29/field-attribution.md",
+      "link": "../../../research/native-concurrency-2026-11-29/field-ci-evidence/README.md",
+      "resolved": "research/native-concurrency-2026-11-29/field-ci-evidence/README.md"
+    },
+    {
+      "source": "docs/research/native-concurrency-2026-11-29/field-attribution.md",
+      "link": "../../../research/native-concurrency-2026-11-29/field-ci-evidence/independent-review.json",
+      "resolved": "research/native-concurrency-2026-11-29/field-ci-evidence/independent-review.json"
+    },
+    {
+      "source": "docs/research/native-concurrency-2026-11-29/field-attribution.md",
+      "link": "../../plans/native-concurrency.md",
+      "resolved": "docs/plans/native-concurrency.md"
+    },
+    {
+      "source": "docs/research/native-concurrency-2026-11-29/field-attribution.md",
+      "link": "startup-revalidation.md",
+      "resolved": "docs/research/native-concurrency-2026-11-29/startup-revalidation.md"
+    },
+    {
+      "source": "docs/research/native-concurrency-2026-11-29/benchmark-matrix.md",
+      "link": "field-attribution.md",
+      "resolved": "docs/research/native-concurrency-2026-11-29/field-attribution.md"
+    },
+    {
+      "source": "docs/research/native-concurrency-2026-11-29/verification.md",
+      "link": "../../../research/native-concurrency-2026-11-29/field-ci-evidence/independent-review.json",
+      "resolved": "research/native-concurrency-2026-11-29/field-ci-evidence/independent-review.json"
+    },
+    {
+      "source": "docs/research/native-concurrency-2026-11-29/verification.md",
+      "link": "../../plans/native-concurrency.md",
+      "resolved": "docs/plans/native-concurrency.md"
+    },
+    {
+      "source": "docs/research/native-concurrency-2026-11-29/verification.md",
+      "link": "field-attribution.md",
+      "resolved": "docs/research/native-concurrency-2026-11-29/field-attribution.md"
+    },
+    {
+      "source": "docs/research/native-concurrency-2026-11-29/README.md",
+      "link": "field-attribution.md",
+      "resolved": "docs/research/native-concurrency-2026-11-29/field-attribution.md"
+    }
+  ]
+}

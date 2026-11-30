@@ -1,0 +1,3034 @@
+{
+  "accepted_native_answers": 144,
+  "accepted_native_faults": 0,
+  "complete": true,
+  "entries": 18,
+  "experiment_commit": "40758c760bf5c861e9a5d47d42ac56b65739b105",
+  "field_sha256": "d888b4ea22d97f178da3fde02c026cff9a6aa479a2ea536fda1623fabde19689",
+  "format": "openrc-native-field-profile-v1",
+  "fresh_processes": 9,
+  "oracle_sha256": "19e39810d6ac0fbbd53cf64d3301caf83553d6256914acd17084e09e75143dde",
+  "owner_nominated_for_physical_trace": "refresh",
+  "post_field_witness": {
+    "airframe_sha256": "c1aae85f154158c494e797fd70bffb73d0e7a156139de3dfd36789c986ca9458",
+    "bound_identity": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "e5ddb4416bf299990b243bfc607777fe9f60cdae7ced3d2ecca53e2669d04b33",
+      "lock_sha256": "9a3eb33b5aae340e9403c6f7bd5a8bf4a39b4e5a5477a9c91bea6f8a593339db",
+      "source_sha256": "b9877ae98194690d0e83b6bcbd68c508c846fb958c92dd7b0a2f11db983549f8"
+    },
+    "bytes": 61096,
+    "detached_field": true,
+    "hull_points_sha256": "0f0b3f7acd5781738a4b96a0809dc2ca3c38f28684f329084294f59d6822135c",
+    "hull_points_values": 78,
+    "hull_surface_sha256": "c1aae85f154158c494e797fd70bffb73d0e7a156139de3dfd36789c986ca9458",
+    "materials": [
+      "maintained_turf",
+      "mown_grass",
+      "long_grass",
+      "long_grass"
+    ],
+    "ok": true,
+    "region_ids": [
+      "field:runway",
+      "field:helicopter-pad-surface",
+      "field:rough",
+      "__outside__"
+    ],
+    "registry_identity": "4813473b5fbc9502e7c97eb5fb028cdfa98d326088ec411b37b70d02d06e24fb",
+    "replaced_owner": true,
+    "sha256": "d888b4ea22d97f178da3fde02c026cff9a6aa479a2ea536fda1623fabde19689",
+    "tick": 0,
+    "wheel_sha256": "2b9c5d3ed71af81c29e92168d6953341459b0268e6f56ae6a65c32778857bcc0"
+  },
+  "profiled_blocks": [
+    {
+      "block": 1,
+      "debug_vs_plain_within_band": true,
+      "disjoint_accounting_valid": true,
+      "disjoint_us": {
+        "airframe_build": 10,
+        "load_table": 429,
+        "other_field_work": 6314,
+        "refresh": 88370,
+        "registry_install": 77,
+        "wheel_build": 96
+      },
+      "longest_group": "refresh",
+      "profile": {
+        "active_functions": [
+          {
+            "calls": 1,
+            "self_us": 871,
+            "signature": "res://sim/flight_session.gd::2063::set_field",
+            "total_us": 95296
+          },
+          {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::841::_refresh_stage_backend",
+            "total_us": 88370
+          },
+          {
+            "calls": 3,
+            "self_us": 364,
+            "signature": "res://sim/flight_session.gd::796::_prepare_stage_backend",
+            "total_us": 88362
+          },
+          {
+            "calls": 3,
+            "self_us": 250,
+            "signature": "res://sim/native_stage.gd::280::prepare",
+            "total_us": 87398
+          },
+          {
+            "calls": 3,
+            "self_us": 10,
+            "signature": "res://sim/native_stage.gd::1277::_mirrored_source_error",
+            "total_us": 79160
+          },
+          {
+            "calls": 3,
+            "self_us": 79135,
+            "signature": "res://sim/native_stage.gd::1300::_source_error",
+            "total_us": 79138
+          },
+          {
+            "calls": 1,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::1487::@airframe_surfaces_setter",
+            "total_us": 34959
+          },
+          {
+            "calls": 1,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::1470::@ground_surfaces_setter",
+            "total_us": 29486
+          },
+          {
+            "calls": 4095,
+            "self_us": 852,
+            "signature": "res://sim/native/native_weather.gd::234::_freeze_containers",
+            "total_us": 7036
+          },
+          {
+            "calls": 1,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::2194::_prepare_hull_contact",
+            "total_us": 5406
+          },
+          {
+            "calls": 1,
+            "self_us": 318,
+            "signature": "res://physics/hull_contact.gd::209::prepare",
+            "total_us": 5397
+          },
+          {
+            "calls": 3,
+            "self_us": 994,
+            "signature": "res://sim/native/native_configuration.gd::71::prepare",
+            "total_us": 4942
+          },
+          {
+            "calls": 676,
+            "self_us": 692,
+            "signature": "res://physics/effective_mass.gd::16::at_point",
+            "total_us": 4800
+          },
+          {
+            "calls": 3,
+            "self_us": 35,
+            "signature": "res://sim/native/native_weather.gd::69::prepare",
+            "total_us": 1169
+          },
+          {
+            "calls": 6,
+            "self_us": 217,
+            "signature": "res://sim/native/weather_adapter.gd::35::provider_identity",
+            "total_us": 1148
+          },
+          {
+            "calls": 676,
+            "self_us": 369,
+            "signature": "res://physics/effective_mass.gd::131::_inverse_or_empty",
+            "total_us": 1078
+          },
+          {
+            "calls": 3,
+            "self_us": 38,
+            "signature": "res://sim/native/native_configuration.gd::150::_capture_identity",
+            "total_us": 909
+          },
+          {
+            "calls": 3,
+            "self_us": 37,
+            "signature": "res://sim/native/weather_adapter.gd::191::config_for",
+            "total_us": 890
+          },
+          {
+            "calls": 12,
+            "self_us": 157,
+            "signature": "res://sim/native/native_configuration.gd::173::_capture",
+            "total_us": 863
+          },
+          {
+            "calls": 2728,
+            "self_us": 645,
+            "signature": "res://physics/math3d.gd::89::v3",
+            "total_us": 645
+          },
+          {
+            "calls": 676,
+            "self_us": 271,
+            "signature": "res://physics/math3d.gd::147::q_rotate",
+            "total_us": 589
+          },
+          {
+            "calls": 676,
+            "self_us": 513,
+            "signature": "res://physics/rigid_body.gd::53::inertia_inverse",
+            "total_us": 513
+          },
+          {
+            "calls": 3,
+            "self_us": 15,
+            "signature": "res://sim/native/native_configuration.gd::39::freeze_guarded",
+            "total_us": 491
+          },
+          {
+            "calls": 3,
+            "self_us": 51,
+            "signature": "res://sim/native_stage.gd::408::install",
+            "total_us": 480
+          },
+          {
+            "calls": 676,
+            "self_us": 166,
+            "signature": "res://physics/rigid_body.gd::44::inertia_mul",
+            "total_us": 462
+          },
+          {
+            "calls": 1,
+            "self_us": 347,
+            "signature": "res://physics/ground_surfaces.gd::25::load_table",
+            "total_us": 429
+          },
+          {
+            "calls": 3,
+            "self_us": 63,
+            "signature": "res://sim/native/stage_config.gd::13::config_for",
+            "total_us": 422
+          },
+          {
+            "calls": 676,
+            "self_us": 135,
+            "signature": "res://physics/math3d.gd::109::cross",
+            "total_us": 409
+          },
+          {
+            "calls": 6,
+            "self_us": 37,
+            "signature": "res://physics/wind_field.gd::36::WindField.build",
+            "total_us": 399
+          },
+          {
+            "calls": 676,
+            "self_us": 66,
+            "signature": "res://physics/math3d.gd::101::scale",
+            "total_us": 370
+          },
+          {
+            "calls": 3,
+            "self_us": 100,
+            "signature": "res://sim/native/native_weather.gd::95::_prepare_captured",
+            "total_us": 361
+          },
+          {
+            "calls": 3,
+            "self_us": 48,
+            "signature": "res://sim/native/native_weather.gd::179::_capture_values",
+            "total_us": 238
+          },
+          {
+            "calls": 12,
+            "self_us": 87,
+            "signature": "res://physics/wind_field.gd::112::WindField._apply_config",
+            "total_us": 218
+          },
+          {
+            "calls": 12,
+            "self_us": 104,
+            "signature": "res://physics/wind_config.gd::87::WindConfig.validate",
+            "total_us": 192
+          },
+          {
+            "calls": 6,
+            "self_us": 2,
+            "signature": "res://physics/wind_field.gd::31::WindField._init",
+            "total_us": 166
+          },
+          {
+            "calls": 18,
+            "self_us": 79,
+            "signature": "res://sim/native/weather_adapter.gd::139::snapshot",
+            "total_us": 165
+          },
+          {
+            "calls": 2,
+            "self_us": 1,
+            "signature": "res://physics/ground_support.gd::16::prepare_legacy",
+            "total_us": 136
+          },
+          {
+            "calls": 2,
+            "self_us": 95,
+            "signature": "res://physics/ground_support.gd::33::_prepare",
+            "total_us": 129
+          },
+          {
+            "calls": 18,
+            "self_us": 124,
+            "signature": "res://sim/native/weather_adapter.gd::14::_field_inputs",
+            "total_us": 124
+          },
+          {
+            "calls": 9,
+            "self_us": 23,
+            "signature": "res://sim/native/native_weather.gd::199::_capture_watches",
+            "total_us": 120
+          },
+          {
+            "calls": 702,
+            "self_us": 99,
+            "signature": "res://physics/math3d.gd::113::norm",
+            "total_us": 99
+          },
+          {
+            "calls": 1,
+            "self_us": 24,
+            "signature": "res://physics/ground_surfaces.gd::77::build",
+            "total_us": 96
+          },
+          {
+            "calls": 3,
+            "self_us": 28,
+            "signature": "res://sim/native/stage_config.gd::50::pre_step_config_for",
+            "total_us": 82
+          },
+          {
+            "calls": 1,
+            "self_us": 34,
+            "signature": "res://physics/ground_surfaces.gd::35::validate",
+            "total_us": 80
+          },
+          {
+            "calls": 54,
+            "self_us": 58,
+            "signature": "res://sim/native/native_weather.gd::208::_capture_watch",
+            "total_us": 79
+          },
+          {
+            "calls": 1,
+            "self_us": 1,
+            "signature": "res://sim/environment.gd::126::install_ground_registry",
+            "total_us": 77
+          },
+          {
+            "calls": 3,
+            "self_us": 28,
+            "signature": "res://sim/flight_session.gd::6333::native_substep_plan",
+            "total_us": 72
+          },
+          {
+            "calls": 12,
+            "self_us": 5,
+            "signature": "res://physics/wind_config.gd::314::WindConfig.atmosphere",
+            "total_us": 63
+          },
+          {
+            "calls": 676,
+            "self_us": 60,
+            "signature": "res://physics/math3d.gd::105::dot",
+            "total_us": 60
+          },
+          {
+            "calls": 3,
+            "self_us": 6,
+            "signature": "res://sim/native/prescribed_stage_adapter.gd::13::kind_for",
+            "total_us": 49
+          },
+          {
+            "calls": 3,
+            "self_us": 17,
+            "signature": "res://sim/native_stage.gd::532::tick_context",
+            "total_us": 44
+          },
+          {
+            "calls": 87,
+            "self_us": 27,
+            "signature": "res://sim/flight_session.gd::6467::_kept_fact",
+            "total_us": 43
+          },
+          {
+            "calls": 16,
+            "self_us": 11,
+            "signature": "res://sim/flight_session.gd::300::glow_is_active",
+            "total_us": 42
+          },
+          {
+            "calls": 24,
+            "self_us": 37,
+            "signature": "res://physics/wind_field.gd::48::WindField.configuration",
+            "total_us": 37
+          },
+          {
+            "calls": 12,
+            "self_us": 27,
+            "signature": "res://physics/aircraft_data.gd::128::_q",
+            "total_us": 35
+          },
+          {
+            "calls": 6,
+            "self_us": 0,
+            "signature": "res://physics/propulsion.gd::96::has_rotor_dynamics",
+            "total_us": 32
+          },
+          {
+            "calls": 6,
+            "self_us": 26,
+            "signature": "res://physics/wind_field.gd::0::WindField.@implicit_new",
+            "total_us": 26
+          },
+          {
+            "calls": 3,
+            "self_us": 12,
+            "signature": "res://sim/native_stage.gd::727::_prepare_prop_strike",
+            "total_us": 26
+          },
+          {
+            "calls": 12,
+            "self_us": 24,
+            "signature": "res://physics/atmosphere.gd::30::standard",
+            "total_us": 24
+          },
+          {
+            "calls": 84,
+            "self_us": 23,
+            "signature": "res://physics/wind_config.gd::259::WindConfig._number",
+            "total_us": 23
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://sim/flight_session.gd::6718::wheel_index",
+            "total_us": 22
+          },
+          {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::615::air_density",
+            "total_us": 22
+          },
+          {
+            "calls": 18,
+            "self_us": 8,
+            "signature": "res://sim/flight_session.gd::5254::gear_is_retractable",
+            "total_us": 22
+          },
+          {
+            "calls": 6,
+            "self_us": 4,
+            "signature": "res://sim/flight_session.gd::6706::wheel_count",
+            "total_us": 21
+          },
+          {
+            "calls": 12,
+            "self_us": 3,
+            "signature": "res://physics/propulsion.gd::91::is_electric",
+            "total_us": 21
+          },
+          {
+            "calls": 9,
+            "self_us": 4,
+            "signature": "res://physics/propulsion.gd::75::has_shaft",
+            "total_us": 20
+          },
+          {
+            "calls": 16,
+            "self_us": 9,
+            "signature": "res://sim/flight_session.gd::348::liquid_fuel_is_active",
+            "total_us": 20
+          },
+          {
+            "calls": 9,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::465::turbine_is_continuous",
+            "total_us": 19
+          },
+          {
+            "calls": 24,
+            "self_us": 2,
+            "signature": "res://physics/wind_field.gd::143::WindField._direction_ned",
+            "total_us": 19
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://sim/flight_session.gd::5389::current_landing_gear",
+            "total_us": 19
+          },
+          {
+            "calls": 3,
+            "self_us": 14,
+            "signature": "res://sim/native_stage.gd::0::@implicit_new",
+            "total_us": 14
+          },
+          {
+            "calls": 24,
+            "self_us": 9,
+            "signature": "res://physics/wind_config.gd::304::WindConfig.has_atmosphere",
+            "total_us": 14
+          },
+          {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/native_stage.gd::225::restore_reference_callback",
+            "total_us": 13
+          },
+          {
+            "calls": 24,
+            "self_us": 12,
+            "signature": "res://physics/wind_config.gd::309::WindConfig.has_vertical_atmosphere",
+            "total_us": 13
+          },
+          {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/native_stage.gd::178::library_status",
+            "total_us": 12
+          },
+          {
+            "calls": 3,
+            "self_us": 11,
+            "signature": "res://sim/native/native_weather.gd::0::Identity.@implicit_new",
+            "total_us": 11
+          },
+          {
+            "calls": 4,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::359::finite_fuel_is_active",
+            "total_us": 11
+          },
+          {
+            "calls": 3,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::5362::wheel_brake_input_index",
+            "total_us": 11
+          },
+          {
+            "calls": 3,
+            "self_us": 5,
+            "signature": "res://sim/flight_session.gd::6620::downwash_index",
+            "total_us": 11
+          },
+          {
+            "calls": 9,
+            "self_us": 6,
+            "signature": "res://physics/turbine.gd::37::is_continuous",
+            "total_us": 11
+          },
+          {
+            "calls": 3,
+            "self_us": 6,
+            "signature": "res://sim/native_stage.gd::859::_prepare_reach_world",
+            "total_us": 10
+          },
+          {
+            "calls": 12,
+            "self_us": 7,
+            "signature": "res://physics/propulsion.gd::84::source_kind",
+            "total_us": 10
+          },
+          {
+            "calls": 12,
+            "self_us": 7,
+            "signature": "res://sim/flight_session.gd::5183::flaps_available",
+            "total_us": 10
+          },
+          {
+            "calls": 1,
+            "self_us": 10,
+            "signature": "res://physics/ground_surfaces.gd::116::build_airframe",
+            "total_us": 10
+          },
+          {
+            "calls": 6,
+            "self_us": 9,
+            "signature": "res://physics/wind_config.gd::72::WindConfig.defaults",
+            "total_us": 9
+          },
+          {
+            "calls": 3,
+            "self_us": 9,
+            "signature": "res://sim/flight_session.gd::589::_atmosphere_down",
+            "total_us": 9
+          },
+          {
+            "calls": 3,
+            "self_us": 4,
+            "signature": "res://sim/flight_session.gd::6206::_deflections",
+            "total_us": 9
+          },
+          {
+            "calls": 1,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::6736::_model_wheel_count",
+            "total_us": 8
+          },
+          {
+            "calls": 3,
+            "self_us": 4,
+            "signature": "res://sim/flight_session.gd::5682::battery_is_dynamic",
+            "total_us": 8
+          },
+          {
+            "calls": 4,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::6693::anchor_count",
+            "total_us": 8
+          },
+          {
+            "calls": 10,
+            "self_us": 1,
+            "signature": "res://physics/propulsion.gd::79::is_glow",
+            "total_us": 7
+          },
+          {
+            "calls": 3,
+            "self_us": 7,
+            "signature": "res://sim/native_stage.gd::216::owns_stage",
+            "total_us": 7
+          },
+          {
+            "calls": 9,
+            "self_us": 7,
+            "signature": "res://sim/flight_session.gd::1468::@ground_surfaces_getter",
+            "total_us": 7
+          },
+          {
+            "calls": 12,
+            "self_us": 2,
+            "signature": "res://physics/wind_config.gd::272::WindConfig.has_turbulence",
+            "total_us": 7
+          },
+          {
+            "calls": 3,
+            "self_us": 6,
+            "signature": "res://sim/native_stage.gd::183::_library_status_for_os",
+            "total_us": 6
+          },
+          {
+            "calls": 2,
+            "self_us": 6,
+            "signature": "res://physics/ground_terrain.gd::220::is_valid_surface_table",
+            "total_us": 6
+          },
+          {
+            "calls": 24,
+            "self_us": 6,
+            "signature": "res://physics/turbine.gd::33::is_turbine",
+            "total_us": 6
+          },
+          {
+            "calls": 3,
+            "self_us": 4,
+            "signature": "res://sim/flight_session.gd::5202::flap_input_index",
+            "total_us": 6
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://sim/servo_interval_flight.gd::17::selected",
+            "total_us": 6
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://sim/simulation.gd::369::time",
+            "total_us": 5
+          },
+          {
+            "calls": 6,
+            "self_us": 5,
+            "signature": "res://sim/flight_session.gd::212::@_weather_getter",
+            "total_us": 5
+          },
+          {
+            "calls": 45,
+            "self_us": 5,
+            "signature": "res://physics/wind_field.gd::57::WindField.is_spatial",
+            "total_us": 5
+          },
+          {
+            "calls": 16,
+            "self_us": 5,
+            "signature": "res://sim/flight_session.gd::1511::@_lake_getter",
+            "total_us": 5
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://sim/flight_session.gd::5206::flap_aux_index",
+            "total_us": 4
+          },
+          {
+            "calls": 9,
+            "self_us": 4,
+            "signature": "res://sim/simulation.gd::365::dt",
+            "total_us": 4
+          },
+          {
+            "calls": 3,
+            "self_us": 4,
+            "signature": "res://sim/flight_session.gd::5316::wheel_brake_available",
+            "total_us": 4
+          },
+          {
+            "calls": 3,
+            "self_us": 4,
+            "signature": "res://sim/native/native_configuration.gd::0::Identity.@implicit_new",
+            "total_us": 4
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://sim/flight_session.gd::5265::gear_aux_index",
+            "total_us": 4
+          },
+          {
+            "calls": 2,
+            "self_us": 4,
+            "signature": "res://sim/flight_session.gd::849::_guarded_automatic_macos_live",
+            "total_us": 4
+          },
+          {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::1404::@engine_running_getter",
+            "total_us": 3
+          },
+          {
+            "calls": 3,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::5194::_input_count",
+            "total_us": 3
+          },
+          {
+            "calls": 3,
+            "self_us": 2,
+            "signature": "res://physics/hull_contact.gd::51::crash_depth",
+            "total_us": 3
+          },
+          {
+            "calls": 21,
+            "self_us": 3,
+            "signature": "res://sim/native/native_weather.gd::0::Watch.@implicit_new",
+            "total_us": 3
+          },
+          {
+            "calls": 18,
+            "self_us": 3,
+            "signature": "res://physics/math3d.gd::35::atan2_",
+            "total_us": 3
+          },
+          {
+            "calls": 18,
+            "self_us": 3,
+            "signature": "res://physics/wind_field.gd::204::WindField.engine_charge_ratio",
+            "total_us": 3
+          },
+          {
+            "calls": 3,
+            "self_us": 2,
+            "signature": "res://sim/environment.gd::98::air_density",
+            "total_us": 3
+          },
+          {
+            "calls": 9,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::5737::_rotor_index",
+            "total_us": 3
+          },
+          {
+            "calls": 48,
+            "self_us": 2,
+            "signature": "res://physics/wind_field.gd::159::WindField.has_turbulence",
+            "total_us": 2
+          },
+          {
+            "calls": 3,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::1283::_reject_reset_publication_reentry",
+            "total_us": 2
+          },
+          {
+            "calls": 21,
+            "self_us": 2,
+            "signature": "res://physics/wind_field.gd::195::WindField.air_density",
+            "total_us": 2
+          },
+          {
+            "calls": 4,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::6471::_keep_fact",
+            "total_us": 2
+          },
+          {
+            "calls": 3,
+            "self_us": 2,
+            "signature": "res://physics/ground_surfaces.gd::108::_region_id_for_surface",
+            "total_us": 2
+          },
+          {
+            "calls": 3,
+            "self_us": 2,
+            "signature": "res://physics/ground_terrain.gd::212::max_height_validated",
+            "total_us": 2
+          },
+          {
+            "calls": 12,
+            "self_us": 1,
+            "signature": "res://sim/flight_session.gd::296::shaft_is_coupled",
+            "total_us": 1
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://sim/flight_session.gd::1519::@_rc_track_getter",
+            "total_us": 1
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://physics/wind_field.gd::53::WindField.is_calm",
+            "total_us": 1
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://sim/native_stage.gd::212::is_installed",
+            "total_us": 1
+          },
+          {
+            "calls": 1,
+            "self_us": 0,
+            "signature": "res://physics/hull_contact.gd::55::_with_tolerance",
+            "total_us": 0
+          },
+          {
+            "calls": 1,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::1485::@airframe_surfaces_getter",
+            "total_us": 0
+          },
+          {
+            "calls": 21,
+            "self_us": 0,
+            "signature": "res://physics/wind_field.gd::179::WindField.has_vertical_atmosphere",
+            "total_us": 0
+          }
+        ],
+        "active_rows": 130,
+        "functions": {
+          "airframe_build": {
+            "calls": 1,
+            "self_us": 10,
+            "signature": "res://physics/ground_surfaces.gd::116::build_airframe",
+            "total_us": 10
+          },
+          "airframe_setter": {
+            "calls": 1,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::1487::@airframe_surfaces_setter",
+            "total_us": 34959
+          },
+          "checkpoint": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::7070::checkpoint",
+            "total_us": 0
+          },
+          "configuration_prepare": {
+            "calls": 3,
+            "self_us": 994,
+            "signature": "res://sim/native/native_configuration.gd::71::prepare",
+            "total_us": 4942
+          },
+          "field": {
+            "calls": 1,
+            "self_us": 871,
+            "signature": "res://sim/flight_session.gd::2063::set_field",
+            "total_us": 95296
+          },
+          "finish": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::1614::finish_staged_setup",
+            "total_us": 0
+          },
+          "flight_tick": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::3214::_physics_process",
+            "total_us": 0
+          },
+          "fresh_admission": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/native_stage.gd::997::_load_library",
+            "total_us": 0
+          },
+          "hull_rebuild": {
+            "calls": 1,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::2194::_prepare_hull_contact",
+            "total_us": 5406
+          },
+          "lake": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::2099::set_lake_context",
+            "total_us": 0
+          },
+          "load_table": {
+            "calls": 1,
+            "self_us": 347,
+            "signature": "res://physics/ground_surfaces.gd::25::load_table",
+            "total_us": 429
+          },
+          "mirror_check": {
+            "calls": 3,
+            "self_us": 10,
+            "signature": "res://sim/native_stage.gd::1277::_mirrored_source_error",
+            "total_us": 79160
+          },
+          "native_context": {
+            "calls": 3,
+            "self_us": 17,
+            "signature": "res://sim/native_stage.gd::532::tick_context",
+            "total_us": 44
+          },
+          "native_install": {
+            "calls": 3,
+            "self_us": 51,
+            "signature": "res://sim/native_stage.gd::408::install",
+            "total_us": 480
+          },
+          "native_prepare": {
+            "calls": 3,
+            "self_us": 250,
+            "signature": "res://sim/native_stage.gd::280::prepare",
+            "total_us": 87398
+          },
+          "refresh": {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::841::_refresh_stage_backend",
+            "total_us": 88370
+          },
+          "registry_install": {
+            "calls": 1,
+            "self_us": 1,
+            "signature": "res://sim/environment.gd::126::install_ground_registry",
+            "total_us": 77
+          },
+          "registry_prepare": {
+            "calls": 2,
+            "self_us": 1,
+            "signature": "res://physics/ground_support.gd::16::prepare_legacy",
+            "total_us": 136
+          },
+          "reset": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::4608::reset",
+            "total_us": 0
+          },
+          "session_prepare": {
+            "calls": 3,
+            "self_us": 364,
+            "signature": "res://sim/flight_session.gd::796::_prepare_stage_backend",
+            "total_us": 88362
+          },
+          "setup": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::1575::begin_staged_setup",
+            "total_us": 0
+          },
+          "source_check": {
+            "calls": 3,
+            "self_us": 79135,
+            "signature": "res://sim/native_stage.gd::1300::_source_error",
+            "total_us": 79138
+          },
+          "track": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::2132::set_rc_track",
+            "total_us": 0
+          },
+          "validate_table": {
+            "calls": 1,
+            "self_us": 34,
+            "signature": "res://physics/ground_surfaces.gd::35::validate",
+            "total_us": 80
+          },
+          "wheel_build": {
+            "calls": 1,
+            "self_us": 24,
+            "signature": "res://physics/ground_surfaces.gd::77::build",
+            "total_us": 96
+          },
+          "wheel_setter": {
+            "calls": 1,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::1470::@ground_surfaces_setter",
+            "total_us": 29486
+          },
+          "world": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::2202::set_collision_world",
+            "total_us": 0
+          }
+        },
+        "total_rows": 4732
+      },
+      "profile_parent_matches_public_wall": true,
+      "profile_vs_debug_within_band": true,
+      "timing_usable": true,
+      "unclamped_residual_us": 6314,
+      "warm_arms": {
+        "debug": {
+          "activation_us": 0,
+          "charged_window_us": 93823,
+          "deactivation_us": 0,
+          "field_with_checks_us": 95443,
+          "parent_startup_us": 488930,
+          "public_call_us": 93823
+        },
+        "plain": {
+          "activation_us": 0,
+          "charged_window_us": 91579,
+          "deactivation_us": 0,
+          "field_with_checks_us": 93203,
+          "parent_startup_us": 459902,
+          "public_call_us": 91579
+        },
+        "profile": {
+          "activation_us": 1037,
+          "charged_window_us": 227335,
+          "deactivation_us": 130988,
+          "field_with_checks_us": 229171,
+          "parent_startup_us": 617253,
+          "public_call_us": 95310
+        }
+      }
+    },
+    {
+      "block": 2,
+      "debug_vs_plain_within_band": true,
+      "disjoint_accounting_valid": true,
+      "disjoint_us": {
+        "airframe_build": 13,
+        "load_table": 360,
+        "other_field_work": 6431,
+        "refresh": 87175,
+        "registry_install": 78,
+        "wheel_build": 125
+      },
+      "longest_group": "refresh",
+      "profile": {
+        "active_functions": [
+          {
+            "calls": 1,
+            "self_us": 929,
+            "signature": "res://sim/flight_session.gd::2063::set_field",
+            "total_us": 94182
+          },
+          {
+            "calls": 3,
+            "self_us": 5,
+            "signature": "res://sim/flight_session.gd::841::_refresh_stage_backend",
+            "total_us": 87175
+          },
+          {
+            "calls": 3,
+            "self_us": 326,
+            "signature": "res://sim/flight_session.gd::796::_prepare_stage_backend",
+            "total_us": 87164
+          },
+          {
+            "calls": 3,
+            "self_us": 232,
+            "signature": "res://sim/native_stage.gd::280::prepare",
+            "total_us": 86269
+          },
+          {
+            "calls": 3,
+            "self_us": 12,
+            "signature": "res://sim/native_stage.gd::1277::_mirrored_source_error",
+            "total_us": 78319
+          },
+          {
+            "calls": 3,
+            "self_us": 78295,
+            "signature": "res://sim/native_stage.gd::1300::_source_error",
+            "total_us": 78298
+          },
+          {
+            "calls": 1,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::1487::@airframe_surfaces_setter",
+            "total_us": 34396
+          },
+          {
+            "calls": 1,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::1470::@ground_surfaces_setter",
+            "total_us": 28666
+          },
+          {
+            "calls": 4095,
+            "self_us": 921,
+            "signature": "res://sim/native/native_weather.gd::234::_freeze_containers",
+            "total_us": 7363
+          },
+          {
+            "calls": 1,
+            "self_us": 1,
+            "signature": "res://sim/flight_session.gd::2194::_prepare_hull_contact",
+            "total_us": 5471
+          },
+          {
+            "calls": 1,
+            "self_us": 338,
+            "signature": "res://physics/hull_contact.gd::209::prepare",
+            "total_us": 5464
+          },
+          {
+            "calls": 676,
+            "self_us": 684,
+            "signature": "res://physics/effective_mass.gd::16::at_point",
+            "total_us": 4863
+          },
+          {
+            "calls": 3,
+            "self_us": 990,
+            "signature": "res://sim/native/native_configuration.gd::71::prepare",
+            "total_us": 4764
+          },
+          {
+            "calls": 676,
+            "self_us": 396,
+            "signature": "res://physics/effective_mass.gd::131::_inverse_or_empty",
+            "total_us": 1110
+          },
+          {
+            "calls": 3,
+            "self_us": 35,
+            "signature": "res://sim/native/native_weather.gd::69::prepare",
+            "total_us": 1056
+          },
+          {
+            "calls": 6,
+            "self_us": 176,
+            "signature": "res://sim/native/weather_adapter.gd::35::provider_identity",
+            "total_us": 1043
+          },
+          {
+            "calls": 3,
+            "self_us": 35,
+            "signature": "res://sim/native/native_configuration.gd::150::_capture_identity",
+            "total_us": 926
+          },
+          {
+            "calls": 12,
+            "self_us": 183,
+            "signature": "res://sim/native/native_configuration.gd::173::_capture",
+            "total_us": 876
+          },
+          {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/native/weather_adapter.gd::191::config_for",
+            "total_us": 833
+          },
+          {
+            "calls": 2728,
+            "self_us": 629,
+            "signature": "res://physics/math3d.gd::89::v3",
+            "total_us": 629
+          },
+          {
+            "calls": 676,
+            "self_us": 278,
+            "signature": "res://physics/math3d.gd::147::q_rotate",
+            "total_us": 598
+          },
+          {
+            "calls": 676,
+            "self_us": 529,
+            "signature": "res://physics/rigid_body.gd::53::inertia_inverse",
+            "total_us": 529
+          },
+          {
+            "calls": 676,
+            "self_us": 189,
+            "signature": "res://physics/rigid_body.gd::44::inertia_mul",
+            "total_us": 513
+          },
+          {
+            "calls": 3,
+            "self_us": 14,
+            "signature": "res://sim/native/native_configuration.gd::39::freeze_guarded",
+            "total_us": 482
+          },
+          {
+            "calls": 3,
+            "self_us": 56,
+            "signature": "res://sim/native_stage.gd::408::install",
+            "total_us": 463
+          },
+          {
+            "calls": 676,
+            "self_us": 165,
+            "signature": "res://physics/math3d.gd::109::cross",
+            "total_us": 448
+          },
+          {
+            "calls": 3,
+            "self_us": 63,
+            "signature": "res://sim/native/stage_config.gd::13::config_for",
+            "total_us": 425
+          },
+          {
+            "calls": 676,
+            "self_us": 73,
+            "signature": "res://physics/math3d.gd::101::scale",
+            "total_us": 379
+          },
+          {
+            "calls": 6,
+            "self_us": 28,
+            "signature": "res://physics/wind_field.gd::36::WindField.build",
+            "total_us": 371
+          },
+          {
+            "calls": 1,
+            "self_us": 284,
+            "signature": "res://physics/ground_surfaces.gd::25::load_table",
+            "total_us": 360
+          },
+          {
+            "calls": 3,
+            "self_us": 58,
+            "signature": "res://sim/native/native_weather.gd::95::_prepare_captured",
+            "total_us": 329
+          },
+          {
+            "calls": 3,
+            "self_us": 49,
+            "signature": "res://sim/native/native_weather.gd::179::_capture_values",
+            "total_us": 231
+          },
+          {
+            "calls": 12,
+            "self_us": 69,
+            "signature": "res://physics/wind_field.gd::112::WindField._apply_config",
+            "total_us": 206
+          },
+          {
+            "calls": 12,
+            "self_us": 107,
+            "signature": "res://physics/wind_config.gd::87::WindConfig.validate",
+            "total_us": 191
+          },
+          {
+            "calls": 6,
+            "self_us": 4,
+            "signature": "res://physics/wind_field.gd::31::WindField._init",
+            "total_us": 155
+          },
+          {
+            "calls": 2,
+            "self_us": 2,
+            "signature": "res://physics/ground_support.gd::16::prepare_legacy",
+            "total_us": 149
+          },
+          {
+            "calls": 2,
+            "self_us": 106,
+            "signature": "res://physics/ground_support.gd::33::_prepare",
+            "total_us": 141
+          },
+          {
+            "calls": 18,
+            "self_us": 138,
+            "signature": "res://sim/native/weather_adapter.gd::14::_field_inputs",
+            "total_us": 138
+          },
+          {
+            "calls": 18,
+            "self_us": 69,
+            "signature": "res://sim/native/weather_adapter.gd::139::snapshot",
+            "total_us": 130
+          },
+          {
+            "calls": 1,
+            "self_us": 21,
+            "signature": "res://physics/ground_surfaces.gd::77::build",
+            "total_us": 125
+          },
+          {
+            "calls": 9,
+            "self_us": 22,
+            "signature": "res://sim/native/native_weather.gd::199::_capture_watches",
+            "total_us": 117
+          },
+          {
+            "calls": 3,
+            "self_us": 24,
+            "signature": "res://sim/native/stage_config.gd::50::pre_step_config_for",
+            "total_us": 81
+          },
+          {
+            "calls": 1,
+            "self_us": 2,
+            "signature": "res://sim/environment.gd::126::install_ground_registry",
+            "total_us": 78
+          },
+          {
+            "calls": 54,
+            "self_us": 54,
+            "signature": "res://sim/native/native_weather.gd::208::_capture_watch",
+            "total_us": 76
+          },
+          {
+            "calls": 702,
+            "self_us": 75,
+            "signature": "res://physics/math3d.gd::113::norm",
+            "total_us": 75
+          },
+          {
+            "calls": 676,
+            "self_us": 75,
+            "signature": "res://physics/math3d.gd::105::dot",
+            "total_us": 75
+          },
+          {
+            "calls": 1,
+            "self_us": 33,
+            "signature": "res://physics/ground_surfaces.gd::35::validate",
+            "total_us": 74
+          },
+          {
+            "calls": 3,
+            "self_us": 27,
+            "signature": "res://sim/flight_session.gd::6333::native_substep_plan",
+            "total_us": 74
+          },
+          {
+            "calls": 12,
+            "self_us": 4,
+            "signature": "res://physics/wind_config.gd::314::WindConfig.atmosphere",
+            "total_us": 57
+          },
+          {
+            "calls": 3,
+            "self_us": 5,
+            "signature": "res://sim/native/prescribed_stage_adapter.gd::13::kind_for",
+            "total_us": 47
+          },
+          {
+            "calls": 3,
+            "self_us": 18,
+            "signature": "res://sim/native_stage.gd::532::tick_context",
+            "total_us": 45
+          },
+          {
+            "calls": 87,
+            "self_us": 24,
+            "signature": "res://sim/flight_session.gd::6467::_kept_fact",
+            "total_us": 40
+          },
+          {
+            "calls": 16,
+            "self_us": 9,
+            "signature": "res://sim/flight_session.gd::300::glow_is_active",
+            "total_us": 37
+          },
+          {
+            "calls": 24,
+            "self_us": 37,
+            "signature": "res://physics/wind_field.gd::48::WindField.configuration",
+            "total_us": 37
+          },
+          {
+            "calls": 12,
+            "self_us": 28,
+            "signature": "res://physics/aircraft_data.gd::128::_q",
+            "total_us": 33
+          },
+          {
+            "calls": 6,
+            "self_us": 2,
+            "signature": "res://physics/propulsion.gd::96::has_rotor_dynamics",
+            "total_us": 31
+          },
+          {
+            "calls": 3,
+            "self_us": 12,
+            "signature": "res://sim/native_stage.gd::727::_prepare_prop_strike",
+            "total_us": 27
+          },
+          {
+            "calls": 24,
+            "self_us": 5,
+            "signature": "res://physics/wind_field.gd::143::WindField._direction_ned",
+            "total_us": 26
+          },
+          {
+            "calls": 3,
+            "self_us": 4,
+            "signature": "res://sim/flight_session.gd::6718::wheel_index",
+            "total_us": 23
+          },
+          {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::615::air_density",
+            "total_us": 22
+          },
+          {
+            "calls": 84,
+            "self_us": 22,
+            "signature": "res://physics/wind_config.gd::259::WindConfig._number",
+            "total_us": 22
+          },
+          {
+            "calls": 6,
+            "self_us": 21,
+            "signature": "res://physics/wind_field.gd::0::WindField.@implicit_new",
+            "total_us": 21
+          },
+          {
+            "calls": 18,
+            "self_us": 6,
+            "signature": "res://sim/flight_session.gd::5254::gear_is_retractable",
+            "total_us": 20
+          },
+          {
+            "calls": 12,
+            "self_us": 4,
+            "signature": "res://physics/propulsion.gd::91::is_electric",
+            "total_us": 20
+          },
+          {
+            "calls": 12,
+            "self_us": 20,
+            "signature": "res://physics/atmosphere.gd::30::standard",
+            "total_us": 20
+          },
+          {
+            "calls": 3,
+            "self_us": 6,
+            "signature": "res://sim/flight_session.gd::5389::current_landing_gear",
+            "total_us": 19
+          },
+          {
+            "calls": 9,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::465::turbine_is_continuous",
+            "total_us": 19
+          },
+          {
+            "calls": 9,
+            "self_us": 5,
+            "signature": "res://physics/propulsion.gd::75::has_shaft",
+            "total_us": 18
+          },
+          {
+            "calls": 16,
+            "self_us": 6,
+            "signature": "res://sim/flight_session.gd::348::liquid_fuel_is_active",
+            "total_us": 17
+          },
+          {
+            "calls": 6,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::6706::wheel_count",
+            "total_us": 15
+          },
+          {
+            "calls": 3,
+            "self_us": 14,
+            "signature": "res://sim/native_stage.gd::0::@implicit_new",
+            "total_us": 14
+          },
+          {
+            "calls": 12,
+            "self_us": 10,
+            "signature": "res://physics/propulsion.gd::84::source_kind",
+            "total_us": 13
+          },
+          {
+            "calls": 1,
+            "self_us": 12,
+            "signature": "res://physics/ground_surfaces.gd::116::build_airframe",
+            "total_us": 13
+          },
+          {
+            "calls": 24,
+            "self_us": 7,
+            "signature": "res://physics/wind_config.gd::309::WindConfig.has_vertical_atmosphere",
+            "total_us": 12
+          },
+          {
+            "calls": 12,
+            "self_us": 11,
+            "signature": "res://physics/wind_config.gd::272::WindConfig.has_turbulence",
+            "total_us": 11
+          },
+          {
+            "calls": 3,
+            "self_us": 8,
+            "signature": "res://sim/flight_session.gd::6206::_deflections",
+            "total_us": 11
+          },
+          {
+            "calls": 12,
+            "self_us": 4,
+            "signature": "res://sim/flight_session.gd::5183::flaps_available",
+            "total_us": 11
+          },
+          {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::5362::wheel_brake_input_index",
+            "total_us": 10
+          },
+          {
+            "calls": 24,
+            "self_us": 7,
+            "signature": "res://physics/wind_config.gd::304::WindConfig.has_atmosphere",
+            "total_us": 10
+          },
+          {
+            "calls": 3,
+            "self_us": 6,
+            "signature": "res://sim/flight_session.gd::6620::downwash_index",
+            "total_us": 10
+          },
+          {
+            "calls": 4,
+            "self_us": 5,
+            "signature": "res://sim/flight_session.gd::6693::anchor_count",
+            "total_us": 10
+          },
+          {
+            "calls": 3,
+            "self_us": 2,
+            "signature": "res://sim/native_stage.gd::225::restore_reference_callback",
+            "total_us": 10
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://sim/native_stage.gd::178::library_status",
+            "total_us": 10
+          },
+          {
+            "calls": 9,
+            "self_us": 4,
+            "signature": "res://physics/turbine.gd::37::is_continuous",
+            "total_us": 10
+          },
+          {
+            "calls": 3,
+            "self_us": 5,
+            "signature": "res://sim/native_stage.gd::859::_prepare_reach_world",
+            "total_us": 10
+          },
+          {
+            "calls": 3,
+            "self_us": 5,
+            "signature": "res://sim/flight_session.gd::5682::battery_is_dynamic",
+            "total_us": 9
+          },
+          {
+            "calls": 4,
+            "self_us": 1,
+            "signature": "res://sim/flight_session.gd::359::finite_fuel_is_active",
+            "total_us": 9
+          },
+          {
+            "calls": 24,
+            "self_us": 4,
+            "signature": "res://physics/turbine.gd::33::is_turbine",
+            "total_us": 9
+          },
+          {
+            "calls": 3,
+            "self_us": 9,
+            "signature": "res://sim/native/native_weather.gd::0::Identity.@implicit_new",
+            "total_us": 9
+          },
+          {
+            "calls": 16,
+            "self_us": 8,
+            "signature": "res://sim/flight_session.gd::1511::@_lake_getter",
+            "total_us": 8
+          },
+          {
+            "calls": 2,
+            "self_us": 8,
+            "signature": "res://physics/ground_terrain.gd::220::is_valid_surface_table",
+            "total_us": 8
+          },
+          {
+            "calls": 3,
+            "self_us": 7,
+            "signature": "res://sim/flight_session.gd::589::_atmosphere_down",
+            "total_us": 7
+          },
+          {
+            "calls": 6,
+            "self_us": 7,
+            "signature": "res://physics/wind_config.gd::72::WindConfig.defaults",
+            "total_us": 7
+          },
+          {
+            "calls": 3,
+            "self_us": 6,
+            "signature": "res://sim/native_stage.gd::183::_library_status_for_os",
+            "total_us": 6
+          },
+          {
+            "calls": 10,
+            "self_us": 1,
+            "signature": "res://physics/propulsion.gd::79::is_glow",
+            "total_us": 6
+          },
+          {
+            "calls": 3,
+            "self_us": 5,
+            "signature": "res://sim/flight_session.gd::5265::gear_aux_index",
+            "total_us": 6
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://sim/servo_interval_flight.gd::17::selected",
+            "total_us": 5
+          },
+          {
+            "calls": 3,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::5206::flap_aux_index",
+            "total_us": 5
+          },
+          {
+            "calls": 1,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::6736::_model_wheel_count",
+            "total_us": 5
+          },
+          {
+            "calls": 21,
+            "self_us": 4,
+            "signature": "res://sim/native/native_weather.gd::0::Watch.@implicit_new",
+            "total_us": 4
+          },
+          {
+            "calls": 3,
+            "self_us": 4,
+            "signature": "res://sim/native_stage.gd::216::owns_stage",
+            "total_us": 4
+          },
+          {
+            "calls": 21,
+            "self_us": 4,
+            "signature": "res://physics/wind_field.gd::195::WindField.air_density",
+            "total_us": 4
+          },
+          {
+            "calls": 3,
+            "self_us": 0,
+            "signature": "res://sim/simulation.gd::369::time",
+            "total_us": 4
+          },
+          {
+            "calls": 2,
+            "self_us": 4,
+            "signature": "res://sim/flight_session.gd::849::_guarded_automatic_macos_live",
+            "total_us": 4
+          },
+          {
+            "calls": 3,
+            "self_us": 4,
+            "signature": "res://sim/native/native_configuration.gd::0::Identity.@implicit_new",
+            "total_us": 4
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://sim/flight_session.gd::5202::flap_input_index",
+            "total_us": 4
+          },
+          {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::1404::@engine_running_getter",
+            "total_us": 3
+          },
+          {
+            "calls": 45,
+            "self_us": 3,
+            "signature": "res://physics/wind_field.gd::57::WindField.is_spatial",
+            "total_us": 3
+          },
+          {
+            "calls": 9,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::1468::@ground_surfaces_getter",
+            "total_us": 3
+          },
+          {
+            "calls": 48,
+            "self_us": 3,
+            "signature": "res://physics/wind_field.gd::159::WindField.has_turbulence",
+            "total_us": 3
+          },
+          {
+            "calls": 12,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::296::shaft_is_coupled",
+            "total_us": 3
+          },
+          {
+            "calls": 3,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::5194::_input_count",
+            "total_us": 3
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://physics/hull_contact.gd::51::crash_depth",
+            "total_us": 3
+          },
+          {
+            "calls": 18,
+            "self_us": 3,
+            "signature": "res://physics/wind_field.gd::204::WindField.engine_charge_ratio",
+            "total_us": 3
+          },
+          {
+            "calls": 9,
+            "self_us": 3,
+            "signature": "res://sim/simulation.gd::365::dt",
+            "total_us": 3
+          },
+          {
+            "calls": 18,
+            "self_us": 3,
+            "signature": "res://physics/math3d.gd::35::atan2_",
+            "total_us": 3
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://sim/environment.gd::98::air_density",
+            "total_us": 3
+          },
+          {
+            "calls": 9,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::5737::_rotor_index",
+            "total_us": 3
+          },
+          {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::5316::wheel_brake_available",
+            "total_us": 3
+          },
+          {
+            "calls": 3,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::1519::@_rc_track_getter",
+            "total_us": 2
+          },
+          {
+            "calls": 4,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::6471::_keep_fact",
+            "total_us": 2
+          },
+          {
+            "calls": 3,
+            "self_us": 2,
+            "signature": "res://physics/ground_surfaces.gd::108::_region_id_for_surface",
+            "total_us": 2
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://sim/native_stage.gd::212::is_installed",
+            "total_us": 1
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://physics/wind_field.gd::53::WindField.is_calm",
+            "total_us": 1
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://sim/flight_session.gd::1283::_reject_reset_publication_reentry",
+            "total_us": 1
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://physics/ground_terrain.gd::212::max_height_validated",
+            "total_us": 1
+          },
+          {
+            "calls": 1,
+            "self_us": 0,
+            "signature": "res://physics/hull_contact.gd::55::_with_tolerance",
+            "total_us": 0
+          },
+          {
+            "calls": 1,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::1485::@airframe_surfaces_getter",
+            "total_us": 0
+          },
+          {
+            "calls": 6,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::212::@_weather_getter",
+            "total_us": 0
+          },
+          {
+            "calls": 21,
+            "self_us": 0,
+            "signature": "res://physics/wind_field.gd::179::WindField.has_vertical_atmosphere",
+            "total_us": 0
+          }
+        ],
+        "active_rows": 130,
+        "functions": {
+          "airframe_build": {
+            "calls": 1,
+            "self_us": 12,
+            "signature": "res://physics/ground_surfaces.gd::116::build_airframe",
+            "total_us": 13
+          },
+          "airframe_setter": {
+            "calls": 1,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::1487::@airframe_surfaces_setter",
+            "total_us": 34396
+          },
+          "checkpoint": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::7070::checkpoint",
+            "total_us": 0
+          },
+          "configuration_prepare": {
+            "calls": 3,
+            "self_us": 990,
+            "signature": "res://sim/native/native_configuration.gd::71::prepare",
+            "total_us": 4764
+          },
+          "field": {
+            "calls": 1,
+            "self_us": 929,
+            "signature": "res://sim/flight_session.gd::2063::set_field",
+            "total_us": 94182
+          },
+          "finish": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::1614::finish_staged_setup",
+            "total_us": 0
+          },
+          "flight_tick": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::3214::_physics_process",
+            "total_us": 0
+          },
+          "fresh_admission": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/native_stage.gd::997::_load_library",
+            "total_us": 0
+          },
+          "hull_rebuild": {
+            "calls": 1,
+            "self_us": 1,
+            "signature": "res://sim/flight_session.gd::2194::_prepare_hull_contact",
+            "total_us": 5471
+          },
+          "lake": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::2099::set_lake_context",
+            "total_us": 0
+          },
+          "load_table": {
+            "calls": 1,
+            "self_us": 284,
+            "signature": "res://physics/ground_surfaces.gd::25::load_table",
+            "total_us": 360
+          },
+          "mirror_check": {
+            "calls": 3,
+            "self_us": 12,
+            "signature": "res://sim/native_stage.gd::1277::_mirrored_source_error",
+            "total_us": 78319
+          },
+          "native_context": {
+            "calls": 3,
+            "self_us": 18,
+            "signature": "res://sim/native_stage.gd::532::tick_context",
+            "total_us": 45
+          },
+          "native_install": {
+            "calls": 3,
+            "self_us": 56,
+            "signature": "res://sim/native_stage.gd::408::install",
+            "total_us": 463
+          },
+          "native_prepare": {
+            "calls": 3,
+            "self_us": 232,
+            "signature": "res://sim/native_stage.gd::280::prepare",
+            "total_us": 86269
+          },
+          "refresh": {
+            "calls": 3,
+            "self_us": 5,
+            "signature": "res://sim/flight_session.gd::841::_refresh_stage_backend",
+            "total_us": 87175
+          },
+          "registry_install": {
+            "calls": 1,
+            "self_us": 2,
+            "signature": "res://sim/environment.gd::126::install_ground_registry",
+            "total_us": 78
+          },
+          "registry_prepare": {
+            "calls": 2,
+            "self_us": 2,
+            "signature": "res://physics/ground_support.gd::16::prepare_legacy",
+            "total_us": 149
+          },
+          "reset": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::4608::reset",
+            "total_us": 0
+          },
+          "session_prepare": {
+            "calls": 3,
+            "self_us": 326,
+            "signature": "res://sim/flight_session.gd::796::_prepare_stage_backend",
+            "total_us": 87164
+          },
+          "setup": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::1575::begin_staged_setup",
+            "total_us": 0
+          },
+          "source_check": {
+            "calls": 3,
+            "self_us": 78295,
+            "signature": "res://sim/native_stage.gd::1300::_source_error",
+            "total_us": 78298
+          },
+          "track": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::2132::set_rc_track",
+            "total_us": 0
+          },
+          "validate_table": {
+            "calls": 1,
+            "self_us": 33,
+            "signature": "res://physics/ground_surfaces.gd::35::validate",
+            "total_us": 74
+          },
+          "wheel_build": {
+            "calls": 1,
+            "self_us": 21,
+            "signature": "res://physics/ground_surfaces.gd::77::build",
+            "total_us": 125
+          },
+          "wheel_setter": {
+            "calls": 1,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::1470::@ground_surfaces_setter",
+            "total_us": 28666
+          },
+          "world": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::2202::set_collision_world",
+            "total_us": 0
+          }
+        },
+        "total_rows": 4732
+      },
+      "profile_parent_matches_public_wall": true,
+      "profile_vs_debug_within_band": true,
+      "timing_usable": true,
+      "unclamped_residual_us": 6431,
+      "warm_arms": {
+        "debug": {
+          "activation_us": 0,
+          "charged_window_us": 93779,
+          "deactivation_us": 0,
+          "field_with_checks_us": 95426,
+          "parent_startup_us": 484693,
+          "public_call_us": 93779
+        },
+        "plain": {
+          "activation_us": 0,
+          "charged_window_us": 92571,
+          "deactivation_us": 0,
+          "field_with_checks_us": 94205,
+          "parent_startup_us": 474367,
+          "public_call_us": 92571
+        },
+        "profile": {
+          "activation_us": 1009,
+          "charged_window_us": 214117,
+          "deactivation_us": 118912,
+          "field_with_checks_us": 215931,
+          "parent_startup_us": 613427,
+          "public_call_us": 94196
+        }
+      }
+    },
+    {
+      "block": 3,
+      "debug_vs_plain_within_band": true,
+      "disjoint_accounting_valid": true,
+      "disjoint_us": {
+        "airframe_build": 11,
+        "load_table": 384,
+        "other_field_work": 6284,
+        "refresh": 89826,
+        "registry_install": 90,
+        "wheel_build": 95
+      },
+      "longest_group": "refresh",
+      "profile": {
+        "active_functions": [
+          {
+            "calls": 1,
+            "self_us": 858,
+            "signature": "res://sim/flight_session.gd::2063::set_field",
+            "total_us": 96690
+          },
+          {
+            "calls": 3,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::841::_refresh_stage_backend",
+            "total_us": 89826
+          },
+          {
+            "calls": 3,
+            "self_us": 348,
+            "signature": "res://sim/flight_session.gd::796::_prepare_stage_backend",
+            "total_us": 89818
+          },
+          {
+            "calls": 3,
+            "self_us": 251,
+            "signature": "res://sim/native_stage.gd::280::prepare",
+            "total_us": 88900
+          },
+          {
+            "calls": 3,
+            "self_us": 12,
+            "signature": "res://sim/native_stage.gd::1277::_mirrored_source_error",
+            "total_us": 80810
+          },
+          {
+            "calls": 3,
+            "self_us": 80784,
+            "signature": "res://sim/native_stage.gd::1300::_source_error",
+            "total_us": 80787
+          },
+          {
+            "calls": 1,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::1487::@airframe_surfaces_setter",
+            "total_us": 36276
+          },
+          {
+            "calls": 1,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::1470::@ground_surfaces_setter",
+            "total_us": 29299
+          },
+          {
+            "calls": 4095,
+            "self_us": 933,
+            "signature": "res://sim/native/native_weather.gd::234::_freeze_containers",
+            "total_us": 7094
+          },
+          {
+            "calls": 1,
+            "self_us": 1,
+            "signature": "res://sim/flight_session.gd::2194::_prepare_hull_contact",
+            "total_us": 5379
+          },
+          {
+            "calls": 1,
+            "self_us": 337,
+            "signature": "res://physics/hull_contact.gd::209::prepare",
+            "total_us": 5371
+          },
+          {
+            "calls": 3,
+            "self_us": 1030,
+            "signature": "res://sim/native/native_configuration.gd::71::prepare",
+            "total_us": 4836
+          },
+          {
+            "calls": 676,
+            "self_us": 668,
+            "signature": "res://physics/effective_mass.gd::16::at_point",
+            "total_us": 4764
+          },
+          {
+            "calls": 3,
+            "self_us": 37,
+            "signature": "res://sim/native/native_weather.gd::69::prepare",
+            "total_us": 1134
+          },
+          {
+            "calls": 676,
+            "self_us": 402,
+            "signature": "res://physics/effective_mass.gd::131::_inverse_or_empty",
+            "total_us": 1081
+          },
+          {
+            "calls": 6,
+            "self_us": 179,
+            "signature": "res://sim/native/weather_adapter.gd::35::provider_identity",
+            "total_us": 1054
+          },
+          {
+            "calls": 3,
+            "self_us": 34,
+            "signature": "res://sim/native/native_configuration.gd::150::_capture_identity",
+            "total_us": 917
+          },
+          {
+            "calls": 12,
+            "self_us": 166,
+            "signature": "res://sim/native/native_configuration.gd::173::_capture",
+            "total_us": 871
+          },
+          {
+            "calls": 3,
+            "self_us": 7,
+            "signature": "res://sim/native/weather_adapter.gd::191::config_for",
+            "total_us": 824
+          },
+          {
+            "calls": 2728,
+            "self_us": 591,
+            "signature": "res://physics/math3d.gd::89::v3",
+            "total_us": 591
+          },
+          {
+            "calls": 676,
+            "self_us": 275,
+            "signature": "res://physics/math3d.gd::147::q_rotate",
+            "total_us": 565
+          },
+          {
+            "calls": 676,
+            "self_us": 487,
+            "signature": "res://physics/rigid_body.gd::53::inertia_inverse",
+            "total_us": 487
+          },
+          {
+            "calls": 3,
+            "self_us": 16,
+            "signature": "res://sim/native/native_configuration.gd::39::freeze_guarded",
+            "total_us": 483
+          },
+          {
+            "calls": 676,
+            "self_us": 166,
+            "signature": "res://physics/rigid_body.gd::44::inertia_mul",
+            "total_us": 459
+          },
+          {
+            "calls": 3,
+            "self_us": 50,
+            "signature": "res://sim/native_stage.gd::408::install",
+            "total_us": 441
+          },
+          {
+            "calls": 676,
+            "self_us": 136,
+            "signature": "res://physics/math3d.gd::109::cross",
+            "total_us": 429
+          },
+          {
+            "calls": 3,
+            "self_us": 62,
+            "signature": "res://sim/native/stage_config.gd::13::config_for",
+            "total_us": 421
+          },
+          {
+            "calls": 6,
+            "self_us": 29,
+            "signature": "res://physics/wind_field.gd::36::WindField.build",
+            "total_us": 404
+          },
+          {
+            "calls": 1,
+            "self_us": 305,
+            "signature": "res://physics/ground_surfaces.gd::25::load_table",
+            "total_us": 384
+          },
+          {
+            "calls": 3,
+            "self_us": 65,
+            "signature": "res://sim/native/native_weather.gd::95::_prepare_captured",
+            "total_us": 379
+          },
+          {
+            "calls": 676,
+            "self_us": 69,
+            "signature": "res://physics/math3d.gd::101::scale",
+            "total_us": 360
+          },
+          {
+            "calls": 3,
+            "self_us": 51,
+            "signature": "res://sim/native/native_weather.gd::179::_capture_values",
+            "total_us": 293
+          },
+          {
+            "calls": 12,
+            "self_us": 102,
+            "signature": "res://physics/wind_config.gd::87::WindConfig.validate",
+            "total_us": 211
+          },
+          {
+            "calls": 12,
+            "self_us": 80,
+            "signature": "res://physics/wind_field.gd::112::WindField._apply_config",
+            "total_us": 210
+          },
+          {
+            "calls": 9,
+            "self_us": 25,
+            "signature": "res://sim/native/native_weather.gd::199::_capture_watches",
+            "total_us": 173
+          },
+          {
+            "calls": 6,
+            "self_us": 2,
+            "signature": "res://physics/wind_field.gd::31::WindField._init",
+            "total_us": 154
+          },
+          {
+            "calls": 2,
+            "self_us": 2,
+            "signature": "res://physics/ground_support.gd::16::prepare_legacy",
+            "total_us": 149
+          },
+          {
+            "calls": 2,
+            "self_us": 112,
+            "signature": "res://physics/ground_support.gd::33::_prepare",
+            "total_us": 141
+          },
+          {
+            "calls": 54,
+            "self_us": 66,
+            "signature": "res://sim/native/native_weather.gd::208::_capture_watch",
+            "total_us": 132
+          },
+          {
+            "calls": 18,
+            "self_us": 59,
+            "signature": "res://sim/native/weather_adapter.gd::139::snapshot",
+            "total_us": 127
+          },
+          {
+            "calls": 18,
+            "self_us": 108,
+            "signature": "res://sim/native/weather_adapter.gd::14::_field_inputs",
+            "total_us": 108
+          },
+          {
+            "calls": 1,
+            "self_us": 21,
+            "signature": "res://physics/ground_surfaces.gd::77::build",
+            "total_us": 95
+          },
+          {
+            "calls": 702,
+            "self_us": 91,
+            "signature": "res://physics/math3d.gd::113::norm",
+            "total_us": 91
+          },
+          {
+            "calls": 1,
+            "self_us": 1,
+            "signature": "res://sim/environment.gd::126::install_ground_registry",
+            "total_us": 90
+          },
+          {
+            "calls": 3,
+            "self_us": 28,
+            "signature": "res://sim/native/stage_config.gd::50::pre_step_config_for",
+            "total_us": 81
+          },
+          {
+            "calls": 1,
+            "self_us": 37,
+            "signature": "res://physics/ground_surfaces.gd::35::validate",
+            "total_us": 78
+          },
+          {
+            "calls": 3,
+            "self_us": 24,
+            "signature": "res://sim/flight_session.gd::6333::native_substep_plan",
+            "total_us": 70
+          },
+          {
+            "calls": 676,
+            "self_us": 68,
+            "signature": "res://physics/math3d.gd::105::dot",
+            "total_us": 68
+          },
+          {
+            "calls": 12,
+            "self_us": 2,
+            "signature": "res://physics/wind_config.gd::314::WindConfig.atmosphere",
+            "total_us": 58
+          },
+          {
+            "calls": 18,
+            "self_us": 49,
+            "signature": "res://physics/math3d.gd::35::atan2_",
+            "total_us": 49
+          },
+          {
+            "calls": 3,
+            "self_us": 5,
+            "signature": "res://sim/native/prescribed_stage_adapter.gd::13::kind_for",
+            "total_us": 49
+          },
+          {
+            "calls": 16,
+            "self_us": 10,
+            "signature": "res://sim/flight_session.gd::300::glow_is_active",
+            "total_us": 43
+          },
+          {
+            "calls": 3,
+            "self_us": 13,
+            "signature": "res://sim/native_stage.gd::532::tick_context",
+            "total_us": 42
+          },
+          {
+            "calls": 24,
+            "self_us": 38,
+            "signature": "res://physics/wind_field.gd::48::WindField.configuration",
+            "total_us": 38
+          },
+          {
+            "calls": 12,
+            "self_us": 32,
+            "signature": "res://physics/aircraft_data.gd::128::_q",
+            "total_us": 33
+          },
+          {
+            "calls": 87,
+            "self_us": 20,
+            "signature": "res://sim/flight_session.gd::6467::_kept_fact",
+            "total_us": 33
+          },
+          {
+            "calls": 6,
+            "self_us": 2,
+            "signature": "res://physics/propulsion.gd::96::has_rotor_dynamics",
+            "total_us": 32
+          },
+          {
+            "calls": 3,
+            "self_us": 11,
+            "signature": "res://sim/native_stage.gd::727::_prepare_prop_strike",
+            "total_us": 26
+          },
+          {
+            "calls": 84,
+            "self_us": 25,
+            "signature": "res://physics/wind_config.gd::259::WindConfig._number",
+            "total_us": 25
+          },
+          {
+            "calls": 6,
+            "self_us": 24,
+            "signature": "res://physics/wind_field.gd::0::WindField.@implicit_new",
+            "total_us": 24
+          },
+          {
+            "calls": 24,
+            "self_us": 3,
+            "signature": "res://physics/wind_field.gd::143::WindField._direction_ned",
+            "total_us": 23
+          },
+          {
+            "calls": 12,
+            "self_us": 22,
+            "signature": "res://physics/atmosphere.gd::30::standard",
+            "total_us": 22
+          },
+          {
+            "calls": 3,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::6718::wheel_index",
+            "total_us": 22
+          },
+          {
+            "calls": 12,
+            "self_us": 6,
+            "signature": "res://physics/propulsion.gd::91::is_electric",
+            "total_us": 21
+          },
+          {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::615::air_density",
+            "total_us": 21
+          },
+          {
+            "calls": 3,
+            "self_us": 4,
+            "signature": "res://sim/flight_session.gd::5389::current_landing_gear",
+            "total_us": 19
+          },
+          {
+            "calls": 18,
+            "self_us": 10,
+            "signature": "res://sim/flight_session.gd::5254::gear_is_retractable",
+            "total_us": 19
+          },
+          {
+            "calls": 6,
+            "self_us": 6,
+            "signature": "res://sim/flight_session.gd::6706::wheel_count",
+            "total_us": 19
+          },
+          {
+            "calls": 9,
+            "self_us": 3,
+            "signature": "res://physics/propulsion.gd::75::has_shaft",
+            "total_us": 19
+          },
+          {
+            "calls": 9,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::465::turbine_is_continuous",
+            "total_us": 18
+          },
+          {
+            "calls": 16,
+            "self_us": 6,
+            "signature": "res://sim/flight_session.gd::348::liquid_fuel_is_active",
+            "total_us": 15
+          },
+          {
+            "calls": 12,
+            "self_us": 6,
+            "signature": "res://sim/flight_session.gd::5183::flaps_available",
+            "total_us": 13
+          },
+          {
+            "calls": 24,
+            "self_us": 10,
+            "signature": "res://physics/wind_config.gd::304::WindConfig.has_atmosphere",
+            "total_us": 13
+          },
+          {
+            "calls": 3,
+            "self_us": 12,
+            "signature": "res://sim/native_stage.gd::0::@implicit_new",
+            "total_us": 12
+          },
+          {
+            "calls": 3,
+            "self_us": 4,
+            "signature": "res://sim/native_stage.gd::178::library_status",
+            "total_us": 12
+          },
+          {
+            "calls": 24,
+            "self_us": 4,
+            "signature": "res://physics/turbine.gd::33::is_turbine",
+            "total_us": 11
+          },
+          {
+            "calls": 1,
+            "self_us": 10,
+            "signature": "res://physics/ground_surfaces.gd::116::build_airframe",
+            "total_us": 11
+          },
+          {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::6620::downwash_index",
+            "total_us": 11
+          },
+          {
+            "calls": 3,
+            "self_us": 4,
+            "signature": "res://sim/native_stage.gd::859::_prepare_reach_world",
+            "total_us": 11
+          },
+          {
+            "calls": 3,
+            "self_us": 10,
+            "signature": "res://sim/native/native_weather.gd::0::Identity.@implicit_new",
+            "total_us": 10
+          },
+          {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/native_stage.gd::225::restore_reference_callback",
+            "total_us": 10
+          },
+          {
+            "calls": 4,
+            "self_us": 4,
+            "signature": "res://sim/flight_session.gd::6693::anchor_count",
+            "total_us": 10
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://sim/flight_session.gd::5362::wheel_brake_input_index",
+            "total_us": 10
+          },
+          {
+            "calls": 12,
+            "self_us": 6,
+            "signature": "res://physics/propulsion.gd::84::source_kind",
+            "total_us": 9
+          },
+          {
+            "calls": 3,
+            "self_us": 6,
+            "signature": "res://sim/flight_session.gd::6206::_deflections",
+            "total_us": 9
+          },
+          {
+            "calls": 4,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::359::finite_fuel_is_active",
+            "total_us": 9
+          },
+          {
+            "calls": 10,
+            "self_us": 2,
+            "signature": "res://physics/propulsion.gd::79::is_glow",
+            "total_us": 8
+          },
+          {
+            "calls": 9,
+            "self_us": 2,
+            "signature": "res://physics/turbine.gd::37::is_continuous",
+            "total_us": 8
+          },
+          {
+            "calls": 24,
+            "self_us": 6,
+            "signature": "res://physics/wind_config.gd::309::WindConfig.has_vertical_atmosphere",
+            "total_us": 8
+          },
+          {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::5682::battery_is_dynamic",
+            "total_us": 7
+          },
+          {
+            "calls": 1,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::6736::_model_wheel_count",
+            "total_us": 7
+          },
+          {
+            "calls": 6,
+            "self_us": 7,
+            "signature": "res://physics/wind_config.gd::72::WindConfig.defaults",
+            "total_us": 7
+          },
+          {
+            "calls": 2,
+            "self_us": 7,
+            "signature": "res://physics/ground_terrain.gd::220::is_valid_surface_table",
+            "total_us": 7
+          },
+          {
+            "calls": 12,
+            "self_us": 5,
+            "signature": "res://physics/wind_config.gd::272::WindConfig.has_turbulence",
+            "total_us": 7
+          },
+          {
+            "calls": 3,
+            "self_us": 7,
+            "signature": "res://sim/flight_session.gd::589::_atmosphere_down",
+            "total_us": 7
+          },
+          {
+            "calls": 3,
+            "self_us": 6,
+            "signature": "res://sim/native_stage.gd::183::_library_status_for_os",
+            "total_us": 6
+          },
+          {
+            "calls": 3,
+            "self_us": 6,
+            "signature": "res://sim/native/native_configuration.gd::0::Identity.@implicit_new",
+            "total_us": 6
+          },
+          {
+            "calls": 9,
+            "self_us": 6,
+            "signature": "res://sim/flight_session.gd::5737::_rotor_index",
+            "total_us": 6
+          },
+          {
+            "calls": 3,
+            "self_us": 2,
+            "signature": "res://sim/servo_interval_flight.gd::17::selected",
+            "total_us": 6
+          },
+          {
+            "calls": 9,
+            "self_us": 5,
+            "signature": "res://sim/simulation.gd::365::dt",
+            "total_us": 5
+          },
+          {
+            "calls": 16,
+            "self_us": 5,
+            "signature": "res://sim/flight_session.gd::1511::@_lake_getter",
+            "total_us": 5
+          },
+          {
+            "calls": 3,
+            "self_us": 5,
+            "signature": "res://sim/flight_session.gd::1404::@engine_running_getter",
+            "total_us": 5
+          },
+          {
+            "calls": 3,
+            "self_us": 4,
+            "signature": "res://sim/native_stage.gd::216::owns_stage",
+            "total_us": 4
+          },
+          {
+            "calls": 48,
+            "self_us": 4,
+            "signature": "res://physics/wind_field.gd::159::WindField.has_turbulence",
+            "total_us": 4
+          },
+          {
+            "calls": 45,
+            "self_us": 4,
+            "signature": "res://physics/wind_field.gd::57::WindField.is_spatial",
+            "total_us": 4
+          },
+          {
+            "calls": 3,
+            "self_us": 2,
+            "signature": "res://physics/hull_contact.gd::51::crash_depth",
+            "total_us": 4
+          },
+          {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/simulation.gd::369::time",
+            "total_us": 4
+          },
+          {
+            "calls": 21,
+            "self_us": 4,
+            "signature": "res://physics/wind_field.gd::195::WindField.air_density",
+            "total_us": 4
+          },
+          {
+            "calls": 12,
+            "self_us": 4,
+            "signature": "res://sim/flight_session.gd::296::shaft_is_coupled",
+            "total_us": 4
+          },
+          {
+            "calls": 2,
+            "self_us": 4,
+            "signature": "res://sim/flight_session.gd::849::_guarded_automatic_macos_live",
+            "total_us": 4
+          },
+          {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::5265::gear_aux_index",
+            "total_us": 4
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://sim/flight_session.gd::5202::flap_input_index",
+            "total_us": 4
+          },
+          {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::1519::@_rc_track_getter",
+            "total_us": 3
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://sim/environment.gd::98::air_density",
+            "total_us": 3
+          },
+          {
+            "calls": 4,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::6471::_keep_fact",
+            "total_us": 3
+          },
+          {
+            "calls": 18,
+            "self_us": 3,
+            "signature": "res://physics/wind_field.gd::204::WindField.engine_charge_ratio",
+            "total_us": 3
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://sim/flight_session.gd::5194::_input_count",
+            "total_us": 3
+          },
+          {
+            "calls": 3,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::5316::wheel_brake_available",
+            "total_us": 3
+          },
+          {
+            "calls": 9,
+            "self_us": 3,
+            "signature": "res://sim/flight_session.gd::1468::@ground_surfaces_getter",
+            "total_us": 3
+          },
+          {
+            "calls": 3,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::5206::flap_aux_index",
+            "total_us": 3
+          },
+          {
+            "calls": 21,
+            "self_us": 2,
+            "signature": "res://sim/native/native_weather.gd::0::Watch.@implicit_new",
+            "total_us": 2
+          },
+          {
+            "calls": 6,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::212::@_weather_getter",
+            "total_us": 2
+          },
+          {
+            "calls": 3,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::1283::_reject_reset_publication_reentry",
+            "total_us": 2
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://physics/wind_field.gd::53::WindField.is_calm",
+            "total_us": 1
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://physics/ground_terrain.gd::212::max_height_validated",
+            "total_us": 1
+          },
+          {
+            "calls": 21,
+            "self_us": 1,
+            "signature": "res://physics/wind_field.gd::179::WindField.has_vertical_atmosphere",
+            "total_us": 1
+          },
+          {
+            "calls": 1,
+            "self_us": 1,
+            "signature": "res://physics/hull_contact.gd::55::_with_tolerance",
+            "total_us": 1
+          },
+          {
+            "calls": 3,
+            "self_us": 1,
+            "signature": "res://physics/ground_surfaces.gd::108::_region_id_for_surface",
+            "total_us": 1
+          },
+          {
+            "calls": 3,
+            "self_us": 0,
+            "signature": "res://sim/native_stage.gd::212::is_installed",
+            "total_us": 0
+          },
+          {
+            "calls": 1,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::1485::@airframe_surfaces_getter",
+            "total_us": 0
+          }
+        ],
+        "active_rows": 130,
+        "functions": {
+          "airframe_build": {
+            "calls": 1,
+            "self_us": 10,
+            "signature": "res://physics/ground_surfaces.gd::116::build_airframe",
+            "total_us": 11
+          },
+          "airframe_setter": {
+            "calls": 1,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::1487::@airframe_surfaces_setter",
+            "total_us": 36276
+          },
+          "checkpoint": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::7070::checkpoint",
+            "total_us": 0
+          },
+          "configuration_prepare": {
+            "calls": 3,
+            "self_us": 1030,
+            "signature": "res://sim/native/native_configuration.gd::71::prepare",
+            "total_us": 4836
+          },
+          "field": {
+            "calls": 1,
+            "self_us": 858,
+            "signature": "res://sim/flight_session.gd::2063::set_field",
+            "total_us": 96690
+          },
+          "finish": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::1614::finish_staged_setup",
+            "total_us": 0
+          },
+          "flight_tick": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::3214::_physics_process",
+            "total_us": 0
+          },
+          "fresh_admission": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/native_stage.gd::997::_load_library",
+            "total_us": 0
+          },
+          "hull_rebuild": {
+            "calls": 1,
+            "self_us": 1,
+            "signature": "res://sim/flight_session.gd::2194::_prepare_hull_contact",
+            "total_us": 5379
+          },
+          "lake": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::2099::set_lake_context",
+            "total_us": 0
+          },
+          "load_table": {
+            "calls": 1,
+            "self_us": 305,
+            "signature": "res://physics/ground_surfaces.gd::25::load_table",
+            "total_us": 384
+          },
+          "mirror_check": {
+            "calls": 3,
+            "self_us": 12,
+            "signature": "res://sim/native_stage.gd::1277::_mirrored_source_error",
+            "total_us": 80810
+          },
+          "native_context": {
+            "calls": 3,
+            "self_us": 13,
+            "signature": "res://sim/native_stage.gd::532::tick_context",
+            "total_us": 42
+          },
+          "native_install": {
+            "calls": 3,
+            "self_us": 50,
+            "signature": "res://sim/native_stage.gd::408::install",
+            "total_us": 441
+          },
+          "native_prepare": {
+            "calls": 3,
+            "self_us": 251,
+            "signature": "res://sim/native_stage.gd::280::prepare",
+            "total_us": 88900
+          },
+          "refresh": {
+            "calls": 3,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::841::_refresh_stage_backend",
+            "total_us": 89826
+          },
+          "registry_install": {
+            "calls": 1,
+            "self_us": 1,
+            "signature": "res://sim/environment.gd::126::install_ground_registry",
+            "total_us": 90
+          },
+          "registry_prepare": {
+            "calls": 2,
+            "self_us": 2,
+            "signature": "res://physics/ground_support.gd::16::prepare_legacy",
+            "total_us": 149
+          },
+          "reset": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::4608::reset",
+            "total_us": 0
+          },
+          "session_prepare": {
+            "calls": 3,
+            "self_us": 348,
+            "signature": "res://sim/flight_session.gd::796::_prepare_stage_backend",
+            "total_us": 89818
+          },
+          "setup": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::1575::begin_staged_setup",
+            "total_us": 0
+          },
+          "source_check": {
+            "calls": 3,
+            "self_us": 80784,
+            "signature": "res://sim/native_stage.gd::1300::_source_error",
+            "total_us": 80787
+          },
+          "track": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::2132::set_rc_track",
+            "total_us": 0
+          },
+          "validate_table": {
+            "calls": 1,
+            "self_us": 37,
+            "signature": "res://physics/ground_surfaces.gd::35::validate",
+            "total_us": 78
+          },
+          "wheel_build": {
+            "calls": 1,
+            "self_us": 21,
+            "signature": "res://physics/ground_surfaces.gd::77::build",
+            "total_us": 95
+          },
+          "wheel_setter": {
+            "calls": 1,
+            "self_us": 2,
+            "signature": "res://sim/flight_session.gd::1470::@ground_surfaces_setter",
+            "total_us": 29299
+          },
+          "world": {
+            "calls": 0,
+            "self_us": 0,
+            "signature": "res://sim/flight_session.gd::2202::set_collision_world",
+            "total_us": 0
+          }
+        },
+        "total_rows": 4732
+      },
+      "profile_parent_matches_public_wall": true,
+      "profile_vs_debug_within_band": true,
+      "timing_usable": true,
+      "unclamped_residual_us": 6284,
+      "warm_arms": {
+        "debug": {
+          "activation_us": 0,
+          "charged_window_us": 94490,
+          "deactivation_us": 1,
+          "field_with_checks_us": 96123,
+          "parent_startup_us": 491896,
+          "public_call_us": 94489
+        },
+        "plain": {
+          "activation_us": 0,
+          "charged_window_us": 91037,
+          "deactivation_us": 0,
+          "field_with_checks_us": 92739,
+          "parent_startup_us": 460815,
+          "public_call_us": 91037
+        },
+        "profile": {
+          "activation_us": 1016,
+          "charged_window_us": 217065,
+          "deactivation_us": 119345,
+          "field_with_checks_us": 218886,
+          "parent_startup_us": 606940,
+          "public_call_us": 96704
+        }
+      }
+    }
+  ],
+  "run_id": "46416702156",
+  "scope": "Hosted Windows editor, headless Dummy audio, same public setter. Source-disjoint groups only. Nested function totals overlap. Trace nomination is conditional on matched overhead controls.",
+  "source_commit": "259165077f0dce8a392601b1240e541b93119d9d",
+  "world_sha256": "ca6a0af1dc1603e0e99c46e1dd3dd12c1f9e079c63dfca2a4c97cfbae18a0e77"
+}

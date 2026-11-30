@@ -4,7 +4,9 @@ Evidence home: [investigation and limits](../../docs/research/native-concurrency
 
 The retained datasets were measured on the replacement Linux x86_64 executor on 29 November 2026. The original executor reset before its raw files could be preserved. No original samples were pooled with the replacement runs. The native source/compiler/header/executable hashes matched the first run; its surviving tail summary nevertheless differs materially. Hardware topology, sustainable CPU quota, GPU and macOS/Windows execution remain unverified.
 
-## Latest bounded CI experiment
+## Bounded CI experiments
+
+The newest [nested field diagnostic](../../docs/research/native-concurrency-2026-11-29/field-attribution.md) reuses the qualified Windows [startup fixture](../../docs/research/native-concurrency-2026-11-29/startup-revalidation.md) and profiles one unchanged public call. Its [evidence directory](field-ci-evidence/) retains the exact source/dependencies, original result archive, raw reports, strict reduction and independent audit. It measures hosted source-editor work, not an implemented optimization or physical frame performance.
 
 The incident-ledger screen is documented in [roi-ci.md](../../docs/research/native-concurrency-2026-11-29/roi-ci.md). Its workflow and harness live on the isolated experiment branch at the immutable commits recorded there. Retained raw outputs, source hashes, exact candidate diff, checked-runner logs/reports and reduction are archived under [roi-ci-evidence](roi-ci-evidence/). Use the recorded harness version to reproduce the reduction; do not relabel the older C++ diagnostics below as the new component experiment.
 

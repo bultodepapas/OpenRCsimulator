@@ -1,7 +1,7 @@
 {
   "format": "openrc-concurrency-publication-inventory v1",
   "runtime_revision": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
-  "publication_parent": "15aa8b0466b353cce8af74196382857ceb8490a9",
+  "publication_parent": "a24bacf8c4118e0f526128e07a4204640490c3e6",
   "files": [
     {
       "path": "docs/README.md",
@@ -10,8 +10,8 @@
     },
     {
       "path": "docs/plans/native-concurrency.md",
-      "bytes": 28610,
-      "sha256": "6becbe25301c772f6e29e1fb5935ebf488183185820192550cb15aa8785018f9"
+      "bytes": 29745,
+      "sha256": "391a0a3a13446d375ca1b42c60aef5f976ff2bf84f0987211f04d84e5ab9cb42"
     },
     {
       "path": "docs/plans/optimization-priorities.md",
@@ -25,18 +25,23 @@
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/README.md",
-      "bytes": 29687,
-      "sha256": "505184fc2ef0781c28da23401c5133d5efee4386bdece3c22d9fffb963392af4"
+      "bytes": 32196,
+      "sha256": "360ebe35eaf14bd3fc97d0e0cb27a15893550520696cf9319dd14b6fdc1af415"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/benchmark-matrix.md",
-      "bytes": 30729,
-      "sha256": "fdff6645132d9ee44142829b653f297c7d81bbeee7633947f42f91e3bacc1725"
+      "bytes": 32623,
+      "sha256": "1babd08b2be7d8d1cf016cf287e6f9d9fd6f7f1278c67c7fb69ec50742873d03"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/experiments.md",
       "bytes": 46959,
       "sha256": "0802537ea95d7b4e49fff74391d0d9625f85a776ed47a7774b764df4483afaca"
+    },
+    {
+      "path": "docs/research/native-concurrency-2026-11-29/field-attribution.md",
+      "bytes": 21613,
+      "sha256": "ec9848f9f6e1c82aaeefde6fc89f4f2837213d53afd167a83a340dfc0b24cac5"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/platforms.md",
@@ -50,8 +55,8 @@
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/sources.md",
-      "bytes": 22875,
-      "sha256": "eae2d262cf3a64bd991e02ef2370e73cfff6648e8baca219d92e02552bc3a423"
+      "bytes": 27014,
+      "sha256": "3f62c5d0d977d28c6d06a4ea95490f163af6d35f0af10f9bea18909a4c4f7647"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/startup-revalidation.md",
@@ -60,13 +65,13 @@
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/verification.md",
-      "bytes": 29896,
-      "sha256": "cdfeb796a67c94d2c833f51c3c5bf40924591c6d42a5da82ffd0f5629cd99389"
+      "bytes": 34947,
+      "sha256": "66e4aeae75c70f77187930c09651c6d07df724f8174602d2cb8c9b5d5a0619b8"
     },
     {
       "path": "research/native-concurrency-2026-11-29/README.md",
-      "bytes": 10317,
-      "sha256": "927c9c8f4b6938cbc36853b2eb2dd31b35088d07fe8afefd1fbc0cdf53405a2f"
+      "bytes": 10847,
+      "sha256": "b013fdcfc6064300e11cf0a3c9883f7cc4c0dad9551dc52616db10dea9a98a52"
     },
     {
       "path": "research/native-concurrency-2026-11-29/evidence/transcript-observations.json",
@@ -77,6 +82,146 @@
       "path": "research/native-concurrency-2026-11-29/evidence/verifier-checks.json",
       "bytes": 2550,
       "sha256": "443741ff177858b4953915b197779e90cea8933081e6481d864d40d5af76541b"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/README.md",
+      "bytes": 4453,
+      "sha256": "1253aad4b3e7d74786627cb46a0ddc8478edd66acb29b972dc671912cc5f0a26"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/archive-members.json",
+      "bytes": 10267,
+      "sha256": "e38af06debef7988a0c84f263051da1e0ddf4c151f1333a9988873ac87884c18"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/attempt-01.zip",
+      "bytes": 863759,
+      "sha256": "617ecef4995860a79f05fcc1a4c6b5f94c5b761a5bd9d062868fa3ceead4bdca"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/attempt-01/experiment-commit.txt",
+      "bytes": 41,
+      "sha256": "da30e74ccce1b939e7489d4dd8104d168fb52d16b0ddd2a8b6c9620a187aadde"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/attempt-01/field_driver.gd",
+      "bytes": 24133,
+      "sha256": "db9614d0dbb58f9627fefa4e64e56c22ce2c755248801eaac8bd6d3c64117ce2"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/attempt-01/manifest.json",
+      "bytes": 30271,
+      "sha256": "7edc94a15231cfcea416387803838263450d65f5413c8e94dd2ee08f315c1efd"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/attempt-01/reduction.json",
+      "bytes": 96885,
+      "sha256": "dcc13a80931c8858d3f17a7905ae93e6d621d35709049ba5f959340350bcf837"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/attempt-01/runs/block-1-debug.json",
+      "bytes": 16686,
+      "sha256": "365c44f42404c8f758f70bb2110b5bbd35b175cef2d950e1a53b2519f76c9aa5"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/attempt-01/runs/block-1-plain.json",
+      "bytes": 16687,
+      "sha256": "26881bd15651f9ea54fc8ec1a7e337df4344fce37546b7059f183511f1e2621a"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/attempt-01/runs/block-1-profile.json",
+      "bytes": 16703,
+      "sha256": "75ecb33a951f02b4b19502224858586511098a49da439ec136653f75fc2551e6"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/attempt-01/runs/block-2-debug.json",
+      "bytes": 16686,
+      "sha256": "d7d175eac3b373bf5fabcb3df5f0b445c93de0f7855beb0a3eb3972c27b4a9c3"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/attempt-01/runs/block-2-plain.json",
+      "bytes": 16688,
+      "sha256": "b63acd1767d00725f9b07a6debc9c7edf42949e1748e32d4df8379efa3f61796"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/attempt-01/runs/block-2-profile.json",
+      "bytes": 16703,
+      "sha256": "bafcf4d53b23410120c3362cc387fbfffb944b7becfe68a4b754dfc8f07f03ff"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/attempt-01/runs/block-3-debug.json",
+      "bytes": 16686,
+      "sha256": "97229afd41aee85a645916f2945fb6a6943c450f80a9b7d21a103ceedc3ecef7"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/attempt-01/runs/block-3-plain.json",
+      "bytes": 16688,
+      "sha256": "4b10e6740a8e7a456c9e2efdd33bbd4254af55b0837b67da29d06057d93eb3c5"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/attempt-01/runs/block-3-profile.json",
+      "bytes": 16703,
+      "sha256": "46cba2bd462f40d71bbdc87dae17cd257480e831ec1b320f2d29dddddccdfb4f"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/attempt-01/upstream-artifact.json",
+      "bytes": 709,
+      "sha256": "5de05c3c8b92661f690ebbae80bdf85bdf7dcebda8939ffb760bd5166c770819"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/attempt-01/upstream-install-receipt.json",
+      "bytes": 22216,
+      "sha256": "861e3644d0c4ba47a55a90be2775867b9226750be42994cc024d52eb1ef672b7"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/attempt-01/verified-install.json",
+      "bytes": 500,
+      "sha256": "0b15e3c2de2a37ea8438d158d8fb33044b64a55d8345323324b449c84022ce5b"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/document-validation.json",
+      "bytes": 4656,
+      "sha256": "a3dde8c744df86eab1b7b74151f373bbd0484e039eef046960c4526f0988c78c"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/execution.json",
+      "bytes": 1865,
+      "sha256": "204bc21d0d50fc215fed5c76a76b7a684c532ba83fdbedf78c6e25227cab3d45"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/independent-review.json",
+      "bytes": 21098,
+      "sha256": "f2b27789a7f9d664e9d5644806a34fb1670df7759117b214b6f83fced7b0c104"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/independent-review.md",
+      "bytes": 13916,
+      "sha256": "b5de9655dbb57cfd7331e567223d4e5c35ff1b0d35c94330a055d7c116d3b49c"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/job-log-provenance.json",
+      "bytes": 536,
+      "sha256": "8e8707d6047f0c196183035b2d18865f3d4bf187ba0108b8b84843d7668a6e2b"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/job-log.txt.gz",
+      "bytes": 424739,
+      "sha256": "b59263636f612616f755fe3f4303844f922cfdb1661a3bb79f83d2f28ce428e3"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/lead-verification.json",
+      "bytes": 2301,
+      "sha256": "c19e1e38aca06eab59aef0f9691b08cf739b2955156f79691a55a78c1f540b55"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/source-manifest.json",
+      "bytes": 6257,
+      "sha256": "c8625e54f7c5c80649e18b31186153df85be6d1e3f5d09ddfe6e7cdf51d07db3"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-29/field-ci-evidence/source.zip",
+      "bytes": 344001,
+      "sha256": "894ecae5550bb81a18c08c849858b87eb3b1d85f068d955178cb0a8dfa047532"
     },
     {
       "path": "research/native-concurrency-2026-11-29/ipc-probe/README.md",
@@ -459,14 +604,15 @@
       "sha256": "959734088f7906d5da8c03430ed8ba46a971c82c8e37b981e9def92254d2a0c4"
     }
   ],
-  "previous_publication_commit": "15aa8b0466b353cce8af74196382857ceb8490a9",
+  "previous_publication_commit": "a24bacf8c4118e0f526128e07a4204640490c3e6",
   "experiment_source_revision": "259165077f0dce8a392601b1240e541b93119d9d",
-  "change_scope": "Revalidate unchanged main and existing evidence; prioritize Windows field/admission and physical M1 pixels independently; retain completed baseline-only Windows CI with exact source, qualified inputs, raw typed witnesses and adversarial review. Earlier diagnostics and X02 artifacts unchanged.",
+  "change_scope": "Continue the unchanged-main investigation with a scoped public-field profile and three GPT-6.2 Astra/max agents. Preserve all previous evidence; retain full original new source/dependencies, result and adversarial audit. Native preparation dominates; demote stock field-data/registry/copy work and specify physical trace plus conditional one-final-prepare experiment. No application/native mutation or new platform performance claim.",
   "experiment_branch": "experiment/concurrency-roi-2026-11-29",
   "experiment_commits": [
     "4b2223c44d890e0e18e16fdce3d07d3f03c9b75c",
     "e01fbf7623004029f9d78d79817583d66b8c67ab",
-    "c7f553d230a6870220c7592e009f07e40feb0be1"
+    "c7f553d230a6870220c7592e009f07e40feb0be1",
+    "40758c760bf5c861e9a5d47d42ac56b65739b105"
   ],
   "experiment_runs": [
     {
@@ -483,6 +629,11 @@
       "id": 46333699377,
       "conclusion": "success",
       "scope": "Hosted Windows native source-editor startup attribution; no optimization tested; first admission and warm field nominated for physical trace"
+    },
+    {
+      "id": 46416702156,
+      "conclusion": "success",
+      "scope": "Hosted qualified Windows source-editor field attribution: three native refreshes dominate all three matched profiles; no optimization or physical-platform promotion"
     }
   ],
   "current_source_review": "259165077f0dce8a392601b1240e541b93119d9d"
