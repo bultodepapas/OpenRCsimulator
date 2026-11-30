@@ -442,7 +442,9 @@ func _effects_are_clear(effects: Variant) -> bool:
 	for decal: Decal in effects.mark_decals:
 		if decal.visible:
 			return false
-	return effects.fragments.multimesh.visible_instance_count == 0 and not effects.light.visible
+	if effects.fragments != null and effects.fragments.multimesh.visible_instance_count != 0:
+		return false
+	return effects.stats().splinters == 0 and not effects.light.visible
 
 
 func _wreck_is_clear(wreck: Variant) -> bool:
