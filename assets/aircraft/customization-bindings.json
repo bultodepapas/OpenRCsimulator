@@ -1814,6 +1814,37 @@
               "kind": "standard_albedo"
             }
           ]
+        },
+        {
+          "id": "tail",
+          "label": "Tail covering",
+          "targets": [
+            {
+              "node_path": "Extra300Electric/visual_frame/Film_Deriva",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "Extra300Electric/visual_frame/Film_Estabilizador",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "Extra300Electric/visual_frame/elevator_hinge/Film_Elevador_L",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "Extra300Electric/visual_frame/elevator_hinge/Film_Elevador_R",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "Extra300Electric/visual_frame/rudder_hinge/rudder_content/Film_Timon",
+              "surface": 0,
+              "kind": "standard_albedo"
+            }
+          ]
         }
       ],
       "marking_slots": [],

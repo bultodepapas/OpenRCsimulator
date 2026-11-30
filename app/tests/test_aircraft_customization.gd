@@ -22,6 +22,7 @@ func _initialize() -> void:
 	_test_skin_binding_contract()
 	_test_material_isolation_and_reset("jensen-das-ugly-stik-60")
 	_test_material_isolation_and_reset("gp-extra-300s-60")
+	_test_extra_electric_paint()
 	_test_invalid_profile_is_atomic()
 	print("Aircraft customization: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
@@ -166,6 +167,79 @@ func _test_material_isolation_and_reset(id: String) -> void:
 		and _material_color(first_mesh.get_active_material(int(target.surface)), target).is_equal_approx(source_color))
 	if id == "jensen-das-ugly-stik-60":
 		_check("registration reset removes the owned nodes", _aircraft_marking_nodes(first).is_empty())
+	first.root.free()
+	second.root.free()
+
+
+## Exercise every real Extra EP target, including texture-backed film, in two
+## independently constructed production instances. No selected paint is stock.
+func _test_extra_electric_paint() -> void:
+	var id := "extra-300-electric"
+	var first: Dictionary = Airplane.build(id)
+	var second: Dictionary = Airplane.build(id)
+	_check("Extra EP builds two customization instances", not first.is_empty() and not second.is_empty())
+	if first.is_empty() or second.is_empty():
+		if not first.is_empty(): first.root.free()
+		if not second.is_empty(): second.root.free()
+		return
+	var colors := {"body": "#E6D144FF", "cowl": "#20B2AAFF", "wing": "#9845A1FF", "tail": "#33CC66FF"}
+	var slot_ids := _slot_ids(first.customization_bindings.paint_slots)
+	slot_ids.sort()
+	_check("Extra EP offers body, cowl, tail and wing paint", slot_ids == ["body", "cowl", "tail", "wing"])
+	var targets: Array[Dictionary] = []
+	var paint: Array[Dictionary] = []
+	var valid := true
+	for slot: Dictionary in first.customization_bindings.paint_slots:
+		var slot_id := str(slot.id)
+		_check("Extra EP paint slot has a test color " + slot_id, colors.has(slot_id))
+		if not colors.has(slot_id):
+			valid = false
+			continue
+		paint.append({"slot": slot_id, "color": colors[slot_id], "pattern": "solid", "accent": "none"})
+		for target: Dictionary in slot.targets:
+			var path := NodePath(str(target.node_path))
+			var left := first.root.get_node_or_null(path) as MeshInstance3D
+			var right := second.root.get_node_or_null(path) as MeshInstance3D
+			var surface := int(target.surface)
+			var found := left != null and right != null and left.mesh != null and right.mesh != null \
+				and surface >= 0 and surface < left.mesh.get_surface_count() and surface < right.mesh.get_surface_count()
+			_check("Extra EP target resolves " + str(path), found)
+			if not found:
+				valid = false
+				continue
+			var source := left.get_active_material(surface) as StandardMaterial3D
+			var other := right.get_active_material(surface) as StandardMaterial3D
+			_check("Extra EP target has standard material " + str(path), source != null and other != null)
+			if source == null or other == null:
+				valid = false
+				continue
+			targets.append({"path": str(path), "mesh": left, "other_mesh": right, "surface": surface,
+				"source": source, "other_source": other, "color": source.albedo_color,
+				"texture": source.albedo_texture, "selected": Color(colors[slot_id])})
+	_check("Extra EP has all fourteen authored paint targets", targets.size() == 14)
+	if valid:
+		var stock: Dictionary = Customization.apply(first, {})
+		_check("Extra EP empty profile preserves stock finish", stock.get("ok", false))
+		for record: Dictionary in targets:
+			var initial := (record.mesh as MeshInstance3D).get_active_material(record.surface) as StandardMaterial3D
+			_check("Extra EP unpainted material is unchanged " + record.path, initial == record.source \
+				and initial.albedo_color.is_equal_approx(record.color) and initial.albedo_texture == record.texture)
+		var applied: Dictionary = Customization.apply(first, {"paint": paint, "markings": []})
+		_check("Extra EP all paint slots apply together", applied.get("ok", false), str(applied.get("errors", [])))
+		if applied.get("ok", false):
+			for record: Dictionary in targets:
+				var changed := (record.mesh as MeshInstance3D).get_active_material(record.surface) as StandardMaterial3D
+				var untouched := (record.other_mesh as MeshInstance3D).get_active_material(record.surface) as StandardMaterial3D
+				_check("Extra EP per-instance paint " + record.path, changed != record.source and changed != record.other_source \
+					and changed.albedo_color.is_equal_approx(record.selected) and changed.albedo_texture == record.texture)
+				_check("Extra EP other instance remains stock " + record.path, untouched == record.other_source \
+					and untouched.albedo_color.is_equal_approx(record.color) and record.source.albedo_color.is_equal_approx(record.color))
+			var reset: Dictionary = Customization.apply(first, {})
+			_check("Extra EP stock paint reset succeeds", reset.get("ok", false), str(reset.get("errors", [])))
+			for record: Dictionary in targets:
+				var restored := (record.mesh as MeshInstance3D).get_active_material(record.surface) as StandardMaterial3D
+				_check("Extra EP stock finish restored " + record.path, restored.albedo_color.is_equal_approx(record.color) \
+					and restored.albedo_texture == record.texture)
 	first.root.free()
 	second.root.free()
 

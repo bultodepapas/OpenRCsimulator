@@ -47,6 +47,37 @@
           ]
         },
         {
+          "id": "tail",
+          "label": "Tail covering",
+          "targets": [
+            {
+              "node_path": "Extra300Electric/visual_frame/Film_Deriva",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "Extra300Electric/visual_frame/Film_Estabilizador",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "Extra300Electric/visual_frame/elevator_hinge/Film_Elevador_L",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "Extra300Electric/visual_frame/elevator_hinge/Film_Elevador_R",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "Extra300Electric/visual_frame/rudder_hinge/rudder_content/Film_Timon",
+              "surface": 0,
+              "kind": "standard_albedo"
+            }
+          ]
+        },
+        {
           "id": "wing",
           "label": "Wing covering",
           "targets": [
@@ -195,7 +226,7 @@
           "sha256": "657e9161f3bc5599437f91dbe53a70c82ec9848ab01954d2bf84f221111f9f91"
         }
       ],
-      "slots_sha256": "5ad4a7d6ee07a2d5224017064facf05dbb8420acec074fed0bbe1c1012144f5c"
+      "slots_sha256": "0a72d79f8fd83580e319bc98d9a72d34a9c4ba8168f89ca7918741ae3ff27c45"
     },
     {
       "format": "openrc-aircraft-customization-bindings",
