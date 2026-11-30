@@ -15,6 +15,7 @@ const CATALOG_AIRPLANE_TAGS := {
 	"stik-glow-fs64v-4t": "glow_fuel",
 	"stik-electric-6s": "lipo",
 	"gp-extra-300s-60": "glow_fuel",
+	"extra-300-electric": "lipo",
 	"p51d-mustang-120": "gasoline",
 	"f4u-corsair-250": "gasoline",
 	"sebart-avanti-s-a200-p100rx": "kerosene",
