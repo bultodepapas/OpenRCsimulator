@@ -125,8 +125,14 @@
   ],
   "dependencies": [
     {
+      "path": "res://aircraft/extra_300_electric_crash.gd",
+      "sha256": "aa8904a49d0615d0423fbdae3631628d70cdb4a9accb60be627b5ca44a901829",
+      "hash_mode": "lf_text",
+      "role": "script_dependency"
+    },
+    {
       "path": "res://aircraft/extra_300_electric_geometry.gd",
-      "sha256": "970c3b94ff01ca4b3991630fcdb7656e0315da59953d1118b8b30037c4445357",
+      "sha256": "41fe55028697342ac061b2d9503348eac092fd8ea1f8c699bdc87273c0e84be1",
       "hash_mode": "lf_text",
       "role": "generated_geometry"
     },
