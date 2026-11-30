@@ -84,8 +84,9 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Need | Home |
 | --- | --- |
 | Find a study, script, data file or provenance record | [Studies and verification](research/README.md) · [Research scripts and datasets](../research/README.md) · [Source deliveries](../assets/source-deliveries/README.md) · [Documentation media credits](media/README.md) |
+| Review telemetry implementation, rationale or remaining qualification | [Current status and gates](plans/telemetry.md) · [Decisions and trade-offs](decisions/telemetry.md) |
 | Review telemetry consent or data collection | [Consent, disclosure and controls](plans/telemetry/consent.md) · [Data contract](plans/telemetry/data-contract.md) |
-| Operate a project service or prepare a trailer | [Telemetry receiver](../services/telemetry/README.md) · [Project website](../site/README.md) · [Website analytics](plans/website-analytics.md) · [Trailer production](../tools/trailer/README.md) |
+| Operate a project service or prepare a trailer | [Telemetry receiver](../services/telemetry/README.md) · [Private dashboard and archive](../tools/telemetry/README.md) · [Project website](../site/README.md) · [Website analytics](plans/website-analytics.md) · [Trailer production](../tools/trailer/README.md) |
 | Review unmerged proposals and competing approaches | [Dated branch comparison](../BRANCH-REVIEW.md); recheck each candidate against current source before adoption. [The roadmap](../ROADMAP.md#unresolved-proposals) owns project priority. |
 
 ## Agent instruction files
