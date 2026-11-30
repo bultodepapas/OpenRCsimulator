@@ -309,3 +309,13 @@ inputs. The baseline and candidate matched exactly on the numerical
 results and provenance. Both renewed guards passed, rejected separate
 source and version mutations, and passed again after restoration.
 The [receipt](2026-11-28-release-v401-qualification.json) records the proof.
+
+### 2026-11-30 v4.0.2 release renewal
+
+The pinned Godot 4.8 beta2 editor on Windows x86_64 reproduced the v4.0.1
+aggregate. The project version was the sole change among 152 qualified
+inputs. All six derivations matched on the numerical results and
+provenance. Both guards rejected the unrenewed version, passed after
+renewal, rejected separate source and version mutations, and passed after
+restoration. Both checked imports preserved the application source.
+The [receipt](2026-11-30-release-v402-qualification.json) records the results.

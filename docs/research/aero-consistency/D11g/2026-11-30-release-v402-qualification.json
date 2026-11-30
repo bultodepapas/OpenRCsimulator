@@ -1,0 +1,88 @@
+{
+  "format": "openrc-d11g-source-renewal-v1",
+  "date_local": "2026-11-30",
+  "baseline_commit": "be6bd1c80ff055e59c12e1db5d8229eadaa76c8f",
+  "candidate_commit": "f8bdd9d4de721523a2407838d8e4717ef01c02f3",
+  "candidate_overlay": "Project version 4.0.2 and the two D11g guard renewals",
+  "platform": "Native Windows x86_64, pinned Godot 4.8 beta2 editor, sequential checked runs",
+  "engine": {
+    "version": "4.8.beta2.official.cafc17a19",
+    "executable_sha256": "1a470886fc810b81a61e01bad7678e38989f1c94cf8e9733bfd1026224b3f42b",
+    "gui_executable_sha256": "9d735a72c1a06bf42379829257b0bf966a6cf0ea507c6d8efa051bcfc8faccf2"
+  },
+  "inventory": {
+    "qualified_inputs": 152,
+    "unchanged": 151,
+    "qualified_sha256_before": "6a8f6989975899a0aaf01a3ea41e7c8038b517093f86af6222e7d4dd29aa46dd",
+    "qualified_sha256_after": "079640d0620a91130ff021160a655950915ee5653340576e2f53aa5b09b7d802",
+    "added": [],
+    "removed": [],
+    "changed": {
+      "app/project.godot": "config/version 4.0.1 -> 4.0.2"
+    }
+  },
+  "numerical_and_provenance_result": "Exact equality of normalized aircraft input, trim, unrounded and rounded derivatives, sensitivity rows, law and generated provenance in all six reports.",
+  "checks": {
+    "baseline": {
+      "generator_exit": 0,
+      "updater_exit": 0,
+      "report_sha256": "2124efdda1191710b58f5a95feff6158855371420fd17094db9d7d54a56962fe",
+      "generator_log_sha256": "85a9a395b33d3edaf4ecf388c3ad3c946ec46c9a56fffeadcb074949604e5582",
+      "generator_checked_report_sha256": "ad9e80b82a0acfa1e890a79072acbb9ea7e649797d36cc334ee9eccdfea16472",
+      "updater_log_sha256": "33b1f7766dab6645aca5486aae680931ef4f7f2d50c7371478f4b25236ad0dcf"
+    },
+    "candidate-before": {
+      "generator_exit": 1,
+      "updater_exit": 1,
+      "report_sha256": "1e13d7886cdf71fcaaa424cf2f61679e5a62cead286c947ff012cc7f02c6bfe7",
+      "generator_log_sha256": "85a9a395b33d3edaf4ecf388c3ad3c946ec46c9a56fffeadcb074949604e5582",
+      "generator_checked_report_sha256": "d219675efd5bc6222d2f8b404372bbcc8a4e35a13601fb5d391a199c113043e3",
+      "updater_log_sha256": "0fc8dd64068105a747f06aa0fd8e5c545e1e471f285bd3b8a345c64eb42fd3d5"
+    },
+    "renewed": {
+      "generator_exit": 0,
+      "updater_exit": 0,
+      "report_sha256": "6cd5ceda597306829e2079cd0e94be59276f8f94e5e0298b597e079e397a5d43",
+      "generator_log_sha256": "85a9a395b33d3edaf4ecf388c3ad3c946ec46c9a56fffeadcb074949604e5582",
+      "generator_checked_report_sha256": "d35df97d12bbfd44d93d76ffc3acf3e39bc2b482bd35d958136baca84797e06e",
+      "updater_log_sha256": "33b1f7766dab6645aca5486aae680931ef4f7f2d50c7371478f4b25236ad0dcf"
+    },
+    "physics-mutation": {
+      "generator_exit": 1,
+      "updater_exit": 1,
+      "report_sha256": "dcae8c2be8295486ffa44001fcd1f942d1ae5437e1e03d32366ba8b8c4425a29",
+      "generator_log_sha256": "85a9a395b33d3edaf4ecf388c3ad3c946ec46c9a56fffeadcb074949604e5582",
+      "generator_checked_report_sha256": "02f481b5241dc6fcccf7f326afa47280ec42e82ee2f5a221bfc9d6074992f961",
+      "updater_log_sha256": "0fc8dd64068105a747f06aa0fd8e5c545e1e471f285bd3b8a345c64eb42fd3d5"
+    },
+    "version-mutation": {
+      "generator_exit": 1,
+      "updater_exit": 1,
+      "report_sha256": "7d061135d558905a716ca3ecb45bf9a8aceb0947ade3fbc40db606e9cf64e6f6",
+      "generator_log_sha256": "85a9a395b33d3edaf4ecf388c3ad3c946ec46c9a56fffeadcb074949604e5582",
+      "generator_checked_report_sha256": "81c84fe065a4596a0dc347834bbf2f2867cec97cce846f32586173acbb66cfc9",
+      "updater_log_sha256": "0fc8dd64068105a747f06aa0fd8e5c545e1e471f285bd3b8a345c64eb42fd3d5"
+    },
+    "restored": {
+      "generator_exit": 0,
+      "updater_exit": 0,
+      "report_sha256": "6cd5ceda597306829e2079cd0e94be59276f8f94e5e0298b597e079e397a5d43",
+      "generator_log_sha256": "85a9a395b33d3edaf4ecf388c3ad3c946ec46c9a56fffeadcb074949604e5582",
+      "generator_checked_report_sha256": "87836fee2738d8d94154f638e7a35ac02bd27f32c95cbe155ede0e0e2bfa9b8d",
+      "updater_log_sha256": "33b1f7766dab6645aca5486aae680931ef4f7f2d50c7371478f4b25236ad0dcf"
+    }
+  },
+  "imports": {
+    "baseline-import": {
+      "log_sha256": "4f74d649ad7e30ad7b6a1f690f4128b1951fa88cc26ce92c7b04b15c2d38df38",
+      "report_sha256": "f3f952862ae7b9cc07201659398431d75ff8d523fe2c440bc4003173399a9e2f",
+      "tracked_and_untracked_source_unchanged": true
+    },
+    "candidate-import": {
+      "log_sha256": "4b79220ec74ad09d5fd71b1714b381f45ff5093c76bc68929f148a6b59d74a05",
+      "report_sha256": "9e5018258b58c80fca94cfe95e2ba8bb69cf9bc3f59cf5e9e188674756d27c6b",
+      "tracked_and_untracked_source_unchanged": true
+    }
+  },
+  "limits": "Sampled same-host Windows software reconstruction. Candidate import reused only the baseline imported-resource cache."
+}
