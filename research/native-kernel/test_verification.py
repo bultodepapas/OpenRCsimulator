@@ -125,7 +125,8 @@ class PromotionEvidence(unittest.TestCase):
         data = evidence("stage_oracle")
         data["format"] = "openrc-nk3-propeller-oracle v1"
         ids = {"jensen-das-ugly-stik-60", "stik-electric-6s", "turbo-lumber-evolution",
-               "moonrunner-x99", "p51d-mustang-120", "f4u-corsair-250", "extra-300-electric"}
+               "moonrunner-x99", "p51d-mustang-120", "f4u-corsair-250", "extra-300-electric",
+               "guaro3d-twin-porter"}
         data["coverage"] = {"propeller_" + name: {"states": 1000} for name in ids}
         names = ("propeller_velocity", "propeller_thrust_torque", "propeller_loads", "propeller_rotor",
                  "propeller_normal", "propeller_pfactor", "propeller_flow_validity")
@@ -134,9 +135,10 @@ class PromotionEvidence(unittest.TestCase):
         self.retotal(data)
         self.assertEqual(builder.verification_error("propeller", data), "")
 
-        missing = copy.deepcopy(data)
-        missing["coverage"].pop("propeller_stik-electric-6s")
-        self.assertEqual(builder.verification_error("propeller", missing), "incomplete propeller catalog")
+        for aircraft in ("stik-electric-6s", "guaro3d-twin-porter"):
+            missing = copy.deepcopy(data)
+            missing["coverage"].pop("propeller_" + aircraft)
+            self.assertEqual(builder.verification_error("propeller", missing), "incomplete propeller catalog")
         unexpected = copy.deepcopy(data)
         unexpected["coverage"]["propeller_unexpected"] = {"states": 1000}
         self.assertEqual(builder.verification_error("propeller", unexpected), "incomplete propeller catalog")

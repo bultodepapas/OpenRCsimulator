@@ -16,7 +16,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY_PATH = Path("assets/aircraft/model-bindings.json")
 # Keep each new family's source hash independent of the frozen multi-family registry.
-MODEL_REGISTRIES = (REGISTRY_PATH, Path("assets/aircraft/extra-300-electric/model-bindings.json"))
+MODEL_REGISTRIES = (REGISTRY_PATH, Path("assets/aircraft/extra-300-electric/model-bindings.json"),
+                    Path("assets/aircraft/guaro3d-twin-porter/model-bindings.json"))
 OUTPUT_DIR = Path("app/data/aircraft_models")
 FAMILY_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 HASH_RE = re.compile(r"^[0-9a-f]{64}$")

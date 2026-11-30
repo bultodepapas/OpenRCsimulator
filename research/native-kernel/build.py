@@ -113,6 +113,7 @@ REFERENCE_SOURCES = [
     "app/data/field_loader.gd", "app/data/lake_loader.gd",
     "app/data/fields/default.json", "app/data/fields/lake.json", "app/data/ground/wheel_profiles.json",
     "app/data/ground/extra_300_electric/wheel_profiles.json",
+    "app/data/ground/guaro3d_twin_porter/wheel_profiles.json",
     "app/data/fuels/openrc-fuel-registry.json",
     "app/data/aircraft/f4u_corsair_250.json", "app/data/aircraft/gp_extra_300s_60.json",
     "app/data/aircraft/hx700_electric_3d_experimental.json", "app/data/aircraft/p51d_mustang_120.json",
@@ -121,6 +122,7 @@ REFERENCE_SOURCES = [
     "app/data/aircraft/stik_glow_fs64v_4t.json", "app/data/aircraft/turbo_lumber_evolution.json",
     "app/data/aircraft/stik_electric_6s.json",
     "app/data/aircraft/extra_300_electric.json", "app/data/aircraft/battery/extra_300_electric_pack.json",
+    "app/data/aircraft/guaro3d_twin_porter.json", "app/data/aircraft/battery/guaro3d_twin_porter_pack.json",
     "app/data/aircraft/xcell_60_research.json",
     "app/data/aircraft/battery/moonrunner_x99_6s_pack.json",
     "app/data/aircraft/battery/turbo_lumber_evolution_4s_pack.json",
@@ -607,7 +609,7 @@ def _extended_verification(key: str, data: dict, components: dict) -> str:
         coverage = data["coverage"]
         if key == "propeller":
             ids = ELECTRIC_IDS | (LIQUID_IDS - {"sebart-avanti-s-a200-p100rx"}) | {
-                "jensen-das-ugly-stik-60", "stik-electric-6s"}
+                "jensen-das-ugly-stik-60", "stik-electric-6s", "guaro3d-twin-porter"}
             _require(set(coverage) == {"propeller_" + name for name in ids}, "incomplete propeller catalog")
             accepted = sum(row["states"] for row in coverage.values())
             _require(all(_positive(row["states"], MIN_COMPONENT_STATES) for row in coverage.values()),

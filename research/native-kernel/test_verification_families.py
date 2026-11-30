@@ -225,7 +225,7 @@ def make_other(key):
     coverage = data["coverage"]
     if key == "propeller":
         ids = builder.ELECTRIC_IDS | (builder.LIQUID_IDS - {"sebart-avanti-s-a200-p100rx"}) | {
-            "jensen-das-ugly-stik-60", "stik-electric-6s"}
+            "jensen-das-ugly-stik-60", "stik-electric-6s", "guaro3d-twin-porter"}
         coverage.update({"propeller_" + name: {"states": 1000} for name in ids})
         comparisons(data, ("propeller_velocity", "propeller_thrust_torque", "propeller_loads", "propeller_rotor",
                            "propeller_normal", "propeller_pfactor", "propeller_flow_validity"), len(ids) * 1000)

@@ -1,0 +1,1173 @@
+{
+  "format": "openrc-guaro3d-validation-v1",
+  "date": "2026-11-30",
+  "scope": "Experimental reference, short native parity/replay and isolated model checks, not physical validation, pilot acceptance, complete native-flight qualification or target performance.",
+  "workstation_evidence_root": "F:/OpenRC/twin-porter-20261130",
+  "availability": "Hashed reports, logs and images are workstation-local; the compressed baseline is retained in the repository. The checked-run reports do not bind every source file, and flight-card runs used dirty working trees.",
+  "headless_checks": {
+    "physics": {
+      "assertions": 71,
+      "capture_id": "9410776d-19e1-4180-a9f0-eef69390a2dc",
+      "errors": 0,
+      "warnings": 0,
+      "script": "res://tests/test_guaro3d_twin_porter_physics.gd",
+      "report": {
+        "workstation_relative_path": "checks/updated-power-physics-7mwdityq/report.json",
+        "sha256": "96d3ec61bc9d5635bf029c2f11e18823165a8ccc9417bdee976fdd12e529c56f"
+      },
+      "log": {
+        "workstation_relative_path": "checks/updated-power-physics-7mwdityq/engine.log",
+        "sha256": "8255acf8d086a5072d4ddac1d87a8b691487ec3b3824b0c57e5c01768e12724c"
+      }
+    },
+    "model": {
+      "assertions": 74,
+      "capture_id": "52bfa14e-b4d0-4268-860a-3630d1873930",
+      "errors": 0,
+      "warnings": 0,
+      "script": "res://tests/test_guaro3d_twin_porter_model.gd",
+      "visual_revision_at_run_sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61",
+      "report": {
+        "workstation_relative_path": "checks/gate-guaro3d_twin_porter_model-ujamx9xv/report.json",
+        "sha256": "97cb9b9971848741273015b0fb4c7c2748696df99015bfb01da8834e1d4f3857"
+      },
+      "log": {
+        "workstation_relative_path": "checks/gate-guaro3d_twin_porter_model-ujamx9xv/engine.log",
+        "sha256": "ddc851bc74141ca8100ea36f9ba0077cba25d4092a3b82d94d92338c77c04512"
+      }
+    },
+    "previous_model": {
+      "assertions": 74,
+      "capture_id": "5b1deb03-c300-489c-859a-119f3d01e931",
+      "errors": 0,
+      "warnings": 0,
+      "script": "res://tests/test_guaro3d_twin_porter_model.gd",
+      "report": {
+        "workstation_relative_path": "checks/gate-guaro3d_twin_porter_model-8y38ak42/report.json",
+        "sha256": "0ef343e96e549389661423aa35c1201f54cb3ec3c5f90931303c4ab9d98db3e9"
+      },
+      "log": {
+        "workstation_relative_path": "checks/gate-guaro3d_twin_porter_model-8y38ak42/engine.log",
+        "sha256": "ddc851bc74141ca8100ea36f9ba0077cba25d4092a3b82d94d92338c77c04512"
+      },
+      "visual_revision_at_run_sha256": "41230668bfd22756be1cc188dc7bb1476b7adf24ffcba6f3cdcdf98c556caef9",
+      "outdated_for_current_visual_revision": true
+    },
+    "previous_physics": {
+      "assertions": 71,
+      "capture_id": "ad868417-d564-4e5c-a082-3a48f3ed0885",
+      "errors": 0,
+      "warnings": 0,
+      "script": "res://tests/test_guaro3d_twin_porter_physics.gd",
+      "report": {
+        "workstation_relative_path": "checks/gate-guaro3d_twin_porter_physics-n04dq2tc/report.json",
+        "sha256": "8457fdfc31e3e588826cbcf7f7d2eb94e47bbea6db895e052288ca1c3d91811a"
+      },
+      "log": {
+        "workstation_relative_path": "checks/gate-guaro3d_twin_porter_physics-n04dq2tc/engine.log",
+        "sha256": "8255acf8d086a5072d4ddac1d87a8b691487ec3b3824b0c57e5c01768e12724c"
+      },
+      "superseded_by_motor_retune": true
+    },
+    "product_trim": {
+      "assertions": 16,
+      "capture_id": "12ee1a1e-b866-4cf6-8c48-7aa4e28de22c",
+      "errors": 0,
+      "warnings": 0,
+      "script": "res://tests/test_guaro3d_twin_porter_launch.gd",
+      "report": {
+        "workstation_relative_path": "checks/product-trim-field-bound-d1d6bz9k/report.json",
+        "sha256": "82cf34f820ba19daa4cb385f7035194dfe346e354d9cd42478cc166fa6155b32"
+      },
+      "log": {
+        "workstation_relative_path": "checks/product-trim-field-bound-d1d6bz9k/engine.log",
+        "sha256": "a43466744da7cba218f011e6656aba24b425df775d6762a4ac401ad7cbec64e1"
+      },
+      "scope": "Both ideal and pack sources, runway and airborne reset with stock field and requested throttle 0.5. Session setup check, not a complete flight.",
+      "half_throttle_trim_speed_mps": {
+        "ideal": 14.0087016815548,
+        "pack": 15.5471449204024
+      }
+    },
+    "half_throttle_fleet": {
+      "capture_id": "4b1daa46-3b44-4c48-839a-9448d1e4d42e",
+      "assertions": 92,
+      "errors": 0,
+      "engine_warnings": 0,
+      "guaro3d_result": {
+        "drift_10_s_m": 0.0,
+        "elevator_up_deg": 7.67,
+        "id": "guaro3d-twin-porter",
+        "slow_start_mps": 13.0,
+        "speed_mps": 14.01
+      },
+      "scope": "Fixed-wing session test; data plausibility notices are printed separately in the log.",
+      "report": {
+        "workstation_relative_path": "checks/halfpower-fleet-final-yz3vhvvj/report.json",
+        "sha256": "832d0a4553bdb51a89bf79a4d9f7ee72ad215383cc84248c2b5fd9512e566ee0"
+      },
+      "log": {
+        "workstation_relative_path": "checks/halfpower-fleet-final-yz3vhvvj/engine.log",
+        "sha256": "f79fbba51f0f74b076f98384f41f0a0a59407f4d9f5bb3418fe84a49df926213"
+      }
+    }
+  },
+  "hull_correction": {
+    "previous_ideal_input_sha256": "1facb20e86524e8af4fa1614bd1700651588d1e0e3e0ba50c2a03230d379e3f9",
+    "before": "A global minimum fuselage Y was reused at an unrelated tail station, causing a runway hull contact at rest.",
+    "after": "The generator selects lower source vertices in the relevant longitudinal regions, without a height offset.",
+    "previous_takeoff_notes": [
+      "no lift-off in 15 s CRASH at 0.0 m/s (sink 0.0 m/s, airframe contact (hull point 13), point speed 0.0 m/s at detected tick) - [R] restart"
+    ],
+    "previous_reports": [
+      {
+        "workstation_relative_path": "flight-card-v1/run.json",
+        "sha256": "ae526254c32aa153a9c8862d52caa9e2a4484b479dd95f309bd84de4e9d58e74"
+      },
+      {
+        "workstation_relative_path": "flight-card-v1/guaro3d-twin-porter/profile.json",
+        "sha256": "a1ffdc0cd52534ffc7f67f87d474b5d50ff074f797600818bbaffb0268979a5b"
+      },
+      {
+        "workstation_relative_path": "flight-card-v1/guaro3d-twin-porter/run.log",
+        "sha256": "211a4649f1e64e4fd95c77389971693925ec6c2b3fa39a4cd3f552c88b88d25b"
+      }
+    ]
+  },
+  "pre_fix_replay": {
+    "compressed_baseline_path": "research/guaro3d-twin-porter/evidence/reference-before-hull-fix.orfl.gz",
+    "compressed_baseline_sha256": "e26a4c8586854ab3604b4f9e16d455102147315aa73f3a6223801e5a82cb59d4",
+    "baseline_raw_sha256": "404f7b9dac8c2e918d1a30f2cc64c523c3b4042b2f710bb96a54750e2c83b983",
+    "baseline_aircraft_input_sha256": "7bdcaf254d5e23969d4e9b234b1d5e4f1eae5657e6381a4de95bc3c515128a34",
+    "candidate_aircraft_input_sha256": "6d19e7836fb2f78e4862bd2cce46748340350481afd59efe0693fc0f5678bd05",
+    "engine": "Godot 4.8-beta2 (official)",
+    "backend": "gdscript_reference",
+    "solver_identity_kind": "source-tree-v1",
+    "solver_sha256": "49fef4361a8755c6990009745c4d9f17c5d174d4613b5fd3b7585f3852cbfd75",
+    "first_tick": 0,
+    "final_tick": 240,
+    "rows": 241,
+    "exact_baseline_complete": true,
+    "candidate_complete": true,
+    "solver_changed": false,
+    "matched_tick_time_command_columns": [
+      "tick",
+      "t_s",
+      "cmd_roll",
+      "cmd_pitch",
+      "cmd_yaw",
+      "cmd_throttle"
+    ],
+    "candidate_scope": "Open-loop candidate, not exact replay; reuses baseline initial state and post-conditioning commands.",
+    "reports_and_logs": [
+      {
+        "workstation_relative_path": "reference-before-hull-exact-v2.json",
+        "sha256": "660a3c45cff2c9be0f5e2da769371e940205ed3d9ca3e10bcc5215d2565999bd"
+      },
+      {
+        "workstation_relative_path": "candidate-hull.json",
+        "sha256": "ea1dcbe4957dcfc8cf04b2109e50f7e9f94a2cb106a1cb4e8d948a47b61dc204"
+      },
+      {
+        "workstation_relative_path": "checks/replay-baseline-exact-v2-madtiyvt/report.json",
+        "sha256": "fdea99cd9ef1fbb8307627a251e17204cda7f3c4f9873c2ad0eddd7dae4f89c7"
+      },
+      {
+        "workstation_relative_path": "checks/replay-baseline-exact-v2-madtiyvt/engine.log",
+        "sha256": "504cd9172935989760a2e2100c90b47f68eca25aaeb1dbb4eddbb90f393cb48e"
+      },
+      {
+        "workstation_relative_path": "checks/candidate-hull-replay-g1zx18e3/report.json",
+        "sha256": "46e4f78c5d2903d74c7950d8a699bf46be6107bcde765d5fbceceb8040b0f9c7"
+      },
+      {
+        "workstation_relative_path": "checks/candidate-hull-replay-g1zx18e3/engine.log",
+        "sha256": "2f279a43916e917d685d14e15b7d57d18a02746eed3ca8550015a93e949121f0"
+      }
+    ],
+    "csv_exports": [
+      {
+        "workstation_relative_path": "reference-before-hull-exact-v2.csv",
+        "sha256": "bc9248d026409af3d3ff674a7ff2db7fe6911f649fa5438bd18807fdc112fa45"
+      },
+      {
+        "workstation_relative_path": "candidate-hull.csv",
+        "sha256": "bc9248d026409af3d3ff674a7ff2db7fe6911f649fa5438bd18807fdc112fa45"
+      }
+    ],
+    "candidate_superseded_by_motor_retune": true
+  },
+  "isolated_model_capture": {
+    "os": "Windows",
+    "renderer": "Compatibility / OpenGL 3.3",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "engine": "Godot 4.8.beta2.official.cafc17a19",
+    "viewport_pixels": [
+      1920,
+      1080
+    ],
+    "visual_revision_at_capture_sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61",
+    "views": [
+      "neutral",
+      "full-controls",
+      "spinning",
+      "top"
+    ],
+    "owner_reviewed": [
+      "full-controls",
+      "spinning"
+    ],
+    "capture_id": "c1a4985a-83c0-4dde-89dc-e75a9f3c3876",
+    "errors": 0,
+    "warnings": 0,
+    "report": {
+      "workstation_relative_path": "checks/rendered-final-e02kty9y/report.json",
+      "sha256": "9dbafa567774a0b9ff35bc972eda966886bdef527f3dea4275ad737fcf1137b8"
+    },
+    "log": {
+      "workstation_relative_path": "checks/rendered-final-e02kty9y/engine.log",
+      "sha256": "b44b1b5b2fe65e03766d2f4c62b4e652a42e4cdded8900b7376709439a394272"
+    },
+    "images": [
+      {
+        "workstation_relative_path": "rendered-v2/neutral.png",
+        "sha256": "32fbc4471e138367c86e78d84f69d89383f824ff883d737d82b4fe1c7e04b585"
+      },
+      {
+        "workstation_relative_path": "rendered-v2/full-controls.png",
+        "sha256": "a35991e241874b42c9e67cf5a854811bc4983ae8777147ed62759fa922f913ba"
+      },
+      {
+        "workstation_relative_path": "rendered-v2/spinning.png",
+        "sha256": "f0a60ab3f4d536be79bacec4af8b9be4ad320fcb01fb58a8d835b6e310356b92"
+      },
+      {
+        "workstation_relative_path": "rendered-v2/top.png",
+        "sha256": "8b57869572c4361770290bc20ec12317dc9847d10426fd73b336fe1f301505f1"
+      }
+    ]
+  },
+  "previous_isolated_model_capture": {
+    "os": "Windows",
+    "renderer": "Compatibility / OpenGL 3.3",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "engine": "Godot 4.8.beta2.official.cafc17a19",
+    "viewport_pixels": [
+      1920,
+      1080
+    ],
+    "views": [
+      "neutral",
+      "full-controls",
+      "spinning",
+      "top"
+    ],
+    "owner_reviewed": [
+      "neutral",
+      "full-controls",
+      "top"
+    ],
+    "capture_id": "eaaef4e3-b381-4d83-a588-af66d6389cc6",
+    "errors": 0,
+    "warnings": 0,
+    "report": {
+      "workstation_relative_path": "checks/rendered-model-jhw5214w/report.json",
+      "sha256": "bdee647fec6e43b48223f524b949ca675b0372276586188f1c36ca94478b9a5d"
+    },
+    "log": {
+      "workstation_relative_path": "checks/rendered-model-jhw5214w/engine.log",
+      "sha256": "b44b1b5b2fe65e03766d2f4c62b4e652a42e4cdded8900b7376709439a394272"
+    },
+    "images": [
+      {
+        "workstation_relative_path": "rendered-v1/neutral.png",
+        "sha256": "b3faf3f8ad3225b9f048acea59f0204365739162ac64599e73a6e75c4f85dac3"
+      },
+      {
+        "workstation_relative_path": "rendered-v1/full-controls.png",
+        "sha256": "71b27e1347122dcefa594e68db199e28cf74d1272398df7bcb0cbc19befa16e6"
+      },
+      {
+        "workstation_relative_path": "rendered-v1/spinning.png",
+        "sha256": "bd4fdc58393466cab6fb7c3458ff373d7a57f4d39f30d6e7c0123f2b6fa1dd05"
+      },
+      {
+        "workstation_relative_path": "rendered-v1/top.png",
+        "sha256": "21f758446e0945962b3682f14def999f2eb34dd9793ea3084e3ee6908030d230"
+      }
+    ],
+    "visual_revision_at_capture_sha256": "41230668bfd22756be1cc188dc7bb1476b7adf24ffcba6f3cdcdf98c556caef9",
+    "outdated_for_current_visual_revision": true
+  },
+  "propeller_blur_capture": {
+    "visual_revision_sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61",
+    "report_ok": false,
+    "checks_passed": 6,
+    "checks_failed": 1,
+    "failed_check": "repeated frame is byte-identical",
+    "viewport_pixels": [
+      1920,
+      1080
+    ],
+    "repeated_frame_differing_pixels": 527,
+    "maximum_absolute_8bit_channel_delta": [
+      1,
+      1,
+      1
+    ],
+    "mean_absolute_8bit_channel_delta": [
+      0.00011284722222222222,
+      6.36574074074074e-05,
+      0.00015239197530864197
+    ],
+    "scope": "The strict byte-identical render check failed. This is a visual pixel-repeatability observation, not evidence that simulation-state replay is nondeterministic.",
+    "report": {
+      "workstation_relative_path": "blur-pixels-v2/guaro3d-twin-porter-quarter.json",
+      "sha256": "985b31a10b28672783fa14c78dcb885b56d173c4cbd4439bdfeefe6b0ca7b1e9"
+    },
+    "repeat_images": [
+      {
+        "workstation_relative_path": "blur-pixels-v2/guaro3d-twin-porter-quarter-repeat-a.png",
+        "sha256": "ab0e9e6787ef99de75cdc94b6d8c2a3ab1f63c21edc475aa5e681e87228f58ac"
+      },
+      {
+        "workstation_relative_path": "blur-pixels-v2/guaro3d-twin-porter-quarter-repeat-b.png",
+        "sha256": "ea624c033ffe291a26174b3babd4e6461e735c8b00c0d6076553ed9ac71c5634"
+      }
+    ],
+    "capture_sources": {
+      "blur": "f03bfaad42a761f83e903ff3104dc13661f4ca68fae2393d9ef1d8246078ce19",
+      "capture": "24fa38200cb82144cfe7e478230e5d80b490afe77dd44cd21ec822d30fe274a5"
+    }
+  },
+  "normal_native_quick_flight_attempt": {
+    "capture_id": "71addff6-5d9f-48d9-8ebb-9a4df4ccf7ec",
+    "start": "airborne",
+    "energy": "pack",
+    "requested_duration_s": 2,
+    "completed": false,
+    "exit_code": 31,
+    "native_backend_confirmed": false,
+    "reason": "Reference-speed trim required more than the requested throttle; flight was refused before the required native marker.",
+    "warnings": [
+      "One ObjectDB instance leaked at process exit."
+    ],
+    "report": {
+      "workstation_relative_path": "checks/normal-native-porter-krr5xn0p/report.json",
+      "sha256": "cd4c204269c4e620d5bb030e2f6162e4ecbe8b3d9d6ec0a3c02936c983cb23fe"
+    },
+    "log": {
+      "workstation_relative_path": "checks/normal-native-porter-krr5xn0p/engine.log",
+      "sha256": "fbd96aa5068addbf1a1c09fcc831d2d14d3a1127086c241e480177918fd91235"
+    }
+  },
+  "source_files_at_previous_validation": [
+    {
+      "path": "app/data/aircraft/guaro3d_twin_porter.json",
+      "sha256": "0340b9622b2a9967848b5f78a033eec93314c0ce9a41a16a4b842a4ea3bbacfd"
+    },
+    {
+      "path": "app/data/aircraft/battery/guaro3d_twin_porter_pack.json",
+      "sha256": "6d19e7836fb2f78e4862bd2cce46748340350481afd59efe0693fc0f5678bd05"
+    },
+    {
+      "path": "app/data/ground/guaro3d_twin_porter/wheel_profiles.json",
+      "sha256": "b7a348adef7696721d09f13fcc556eae19d256ada4aec960ecf67520ee29b3a2"
+    },
+    {
+      "path": "app/assets/aircraft/guaro3d-twin-porter/guaro3d-twin-porter.glb",
+      "sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61"
+    },
+    {
+      "path": "research/guaro3d-twin-porter/build_aircraft.py",
+      "sha256": "317b80db2ecab0f71214a215102757b784b3431fe930a85d5a2212a2c51d59f3"
+    },
+    {
+      "path": "research/flight-test/flight_test.gd",
+      "sha256": "62b3663f106697859c9958d250510bbbf051a52f93c2a77b635e14397257b5a5"
+    },
+    {
+      "path": "research/guaro3d-twin-porter/capture_model.gd",
+      "sha256": "88263d1f574c976439aec31a6f58b207d818078dfc8ff20a24da666ad89e88f0"
+    },
+    {
+      "path": "research/guaro3d-twin-porter/build_game_visual.py",
+      "sha256": "261448b0342790de4135d30fc7437f0fe7c9d3518e6d70753845743fe3b7f0b6"
+    },
+    {
+      "path": "app/data/aircraft_models/guaro3d-twin-porter.json",
+      "sha256": "7c6f0b9ce5d41661df28f8381fa0c1a65b1a63c0cca317e7b6873d30822d59cf"
+    },
+    {
+      "path": "app/render/propeller_blur.gd",
+      "sha256": "f03bfaad42a761f83e903ff3104dc13661f4ca68fae2393d9ef1d8246078ce19"
+    },
+    {
+      "path": "app/tests/capture_propeller_blur.gd",
+      "sha256": "24fa38200cb82144cfe7e478230e5d80b490afe77dd44cd21ec822d30fe274a5"
+    }
+  ],
+  "current_source_files_at_summary": [
+    {
+      "path": "app/data/aircraft/guaro3d_twin_porter.json",
+      "sha256": "a7ff5408fe16bea7344b0f5dded4ebb7314218aea839c97db5fd282d483b876f"
+    },
+    {
+      "path": "app/data/aircraft/battery/guaro3d_twin_porter_pack.json",
+      "sha256": "532908dacedc6a6edc9c0dd3167d7f16cd8d98a9c230a56d0ffa40b1c043668d"
+    },
+    {
+      "path": "app/data/ground/guaro3d_twin_porter/wheel_profiles.json",
+      "sha256": "b7a348adef7696721d09f13fcc556eae19d256ada4aec960ecf67520ee29b3a2"
+    },
+    {
+      "path": "app/assets/aircraft/guaro3d-twin-porter/guaro3d-twin-porter.glb",
+      "sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61"
+    },
+    {
+      "path": "app/data/aircraft_models/guaro3d-twin-porter.json",
+      "sha256": "7c6f0b9ce5d41661df28f8381fa0c1a65b1a63c0cca317e7b6873d30822d59cf"
+    },
+    {
+      "path": "research/guaro3d-twin-porter/build_aircraft.py",
+      "sha256": "8ad8a6cbbc80b1207a17861ad9b34570771c2833c7f576a4bfeb33e0a90b0540"
+    },
+    {
+      "path": "research/guaro3d-twin-porter/build_game_visual.py",
+      "sha256": "261448b0342790de4135d30fc7437f0fe7c9d3518e6d70753845743fe3b7f0b6"
+    },
+    {
+      "path": "research/flight-test/flight_test.gd",
+      "sha256": "62b3663f106697859c9958d250510bbbf051a52f93c2a77b635e14397257b5a5"
+    },
+    {
+      "path": "research/guaro3d-twin-porter/capture_model.gd",
+      "sha256": "88263d1f574c976439aec31a6f58b207d818078dfc8ff20a24da666ad89e88f0"
+    },
+    {
+      "path": "app/render/propeller_blur.gd",
+      "sha256": "f03bfaad42a761f83e903ff3104dc13661f4ca68fae2393d9ef1d8246078ce19"
+    },
+    {
+      "path": "app/tests/capture_propeller_blur.gd",
+      "sha256": "24fa38200cb82144cfe7e478230e5d80b490afe77dd44cd21ec822d30fe274a5"
+    }
+  ],
+  "historical_flight_cards_before_retune": {
+    "backend": "gdscript_reference, selected by the stock flight-test session; card reports do not record runtime backend identity",
+    "ideal_bus": {
+      "input_sha256": "0340b9622b2a9967848b5f78a033eec93314c0ce9a41a16a4b842a4ea3bbacfd",
+      "card": "ft-card-v5",
+      "git_commit": "64a48b6fe777fd368d62a28a4dbbc2f2baaac7db",
+      "dirty_path_count": 731,
+      "engine": "4.8.beta2.official.cafc17a19",
+      "selected_cases": [
+        "trim_sweep",
+        "stall_power_off",
+        "vmax",
+        "roll_rate",
+        "takeoff",
+        "landing"
+      ],
+      "valid_cases": 6,
+      "exit_code": 0,
+      "script_errors": 0,
+      "metrics": {
+        "power_off_stall_mps": 9.59,
+        "maximum_level_mps": 20.37,
+        "takeoff": {
+          "liftoff_speed_mps": 12.75,
+          "liftoff_speed_vs": 1.33,
+          "ground_roll_m": 12.9,
+          "time_to_liftoff_s": 3.12,
+          "rotation_attitude_deg": 8.0,
+          "max_rudder_stick": 0.13,
+          "max_heading_error_deg": 1.8,
+          "rudder_free_heading_change_3_s_deg": 7.8
+        },
+        "landing": {
+          "approach_speed_mps": 12.47,
+          "touchdown_speed_mps": 11.47,
+          "touchdown_speed_vs": 1.2,
+          "touchdown_sink_mps": 0.61,
+          "touchdown_pitch_deg": 5.2,
+          "touchdown_past_threshold_m": 11.6,
+          "bounced": false,
+          "rollout_m": 43.3,
+          "rollout_time_s": 6.55,
+          "max_heading_error_deg": 2.2,
+          "flare_height_m": 0.872189181509241
+        }
+      },
+      "warning": "One printed Godot JSON.stringify NaN-to-null warning; time_plus_10_mps_s is null because +10 m/s from 14 m/s was not reached.",
+      "reports": [
+        {
+          "workstation_relative_path": "flight-card-v2/run.json",
+          "sha256": "8a5bf9b999314bf72c3997bdbb2520bd19fdb62e7cc903192d5d370c3cd6c24c"
+        },
+        {
+          "workstation_relative_path": "flight-card-v2/guaro3d-twin-porter/profile.json",
+          "sha256": "4bf3fe3e40f1c0c2ffe0a9c27312298c0efc4dd294202fd9ab8d4b2113f19528"
+        },
+        {
+          "workstation_relative_path": "flight-card-v2/guaro3d-twin-porter/run.log",
+          "sha256": "6e38a6f5dc00bdf8b5189c708dfae7ef741a30289e6a2f46d6204cb96c871993"
+        }
+      ]
+    },
+    "finite_pack": {
+      "input_sha256": "6d19e7836fb2f78e4862bd2cce46748340350481afd59efe0693fc0f5678bd05",
+      "card": "ft-card-v5",
+      "git_commit": "2c2934a946e55201baa82ce86528d70c4ace5359",
+      "dirty_path_count": 716,
+      "engine": "4.8.beta2.official.cafc17a19",
+      "selected_cases": [
+        "trim_sweep",
+        "stall_power_off",
+        "vmax",
+        "roll_rate",
+        "takeoff",
+        "landing"
+      ],
+      "valid_cases": 6,
+      "exit_code": 0,
+      "script_errors": 0,
+      "metrics": {
+        "power_off_stall_mps": 9.59,
+        "maximum_level_mps": 21.98,
+        "takeoff": {
+          "liftoff_speed_mps": 12.71,
+          "liftoff_speed_vs": 1.32,
+          "ground_roll_m": 11.3,
+          "time_to_liftoff_s": 2.85,
+          "rotation_attitude_deg": 8.0,
+          "max_rudder_stick": 0.16,
+          "max_heading_error_deg": 2.1,
+          "rudder_free_heading_change_3_s_deg": 5.0
+        },
+        "landing": {
+          "approach_speed_mps": 12.47,
+          "touchdown_speed_mps": 11.45,
+          "touchdown_speed_vs": 1.19,
+          "touchdown_sink_mps": 0.56,
+          "touchdown_pitch_deg": 5.3,
+          "touchdown_past_threshold_m": 11.7,
+          "bounced": false,
+          "rollout_m": 43.3,
+          "rollout_time_s": 6.54,
+          "max_heading_error_deg": 2.2,
+          "flare_height_m": 0.872189181509473
+        }
+      },
+      "warning": "One printed Godot JSON.stringify NaN-to-null warning; time_plus_10_mps_s is null because +10 m/s from 14 m/s was not reached.",
+      "reports": [
+        {
+          "workstation_relative_path": "flight-card-pack-v1/run.json",
+          "sha256": "3a5d002f8fd90200cf59f5e9d11919b3878ace2eb896a311274c306fce62c1e6"
+        },
+        {
+          "workstation_relative_path": "flight-card-pack-v1/guaro3d-twin-porter/profile.json",
+          "sha256": "85814c8b3f1f84ea2befa46ab54664c4b5b3eebc37b1e1ad4f154bc2ef602d9b"
+        },
+        {
+          "workstation_relative_path": "flight-card-pack-v1/guaro3d-twin-porter/run.log",
+          "sha256": "e34719bfae564a9b5058ba918d07687c3f201f551f2057e2292b74cf4dcb3d1a"
+        }
+      ]
+    },
+    "superseded_by_motor_retune": true
+  },
+  "flight_cards": {
+    "backend": "gdscript_reference, selected by the stock flight-test session; card reports do not record runtime backend identity",
+    "ideal_bus": {
+      "input_sha256": "a7ff5408fe16bea7344b0f5dded4ebb7314218aea839c97db5fd282d483b876f",
+      "card": "ft-card-v5",
+      "git_commit": "cf3f47c253f16e4b3e4a126cbe595003c7409dd5",
+      "dirty_path_count": 71,
+      "engine": "4.8.beta2.official.cafc17a19",
+      "selected_cases": [
+        "trim_sweep",
+        "stall_power_off",
+        "vmax",
+        "roll_rate",
+        "takeoff",
+        "landing"
+      ],
+      "valid_cases": 6,
+      "exit_code": 0,
+      "script_errors": 0,
+      "printed_warnings": 0,
+      "metrics": {
+        "power_off_stall_mps": 9.48,
+        "maximum_level_mps": 26.89,
+        "takeoff": {
+          "liftoff_speed_mps": 16.12,
+          "liftoff_speed_vs": 1.7,
+          "ground_roll_m": 12.8,
+          "time_to_liftoff_s": 2.63,
+          "rotation_attitude_deg": 8.0,
+          "max_rudder_stick": 0.29,
+          "max_heading_error_deg": 3.5,
+          "rudder_free_heading_change_3_s_deg": -4.3
+        },
+        "landing": {
+          "approach_speed_mps": 12.33,
+          "touchdown_speed_mps": 11.05,
+          "touchdown_speed_vs": 1.17,
+          "touchdown_sink_mps": 0.44,
+          "touchdown_pitch_deg": 5.5,
+          "touchdown_past_threshold_m": 11.6,
+          "bounced": false,
+          "rollout_m": 25.6,
+          "rollout_time_s": 4.01,
+          "max_heading_error_deg": 1.8,
+          "flare_height_m": 0.862099211863448
+        }
+      },
+      "reports": [
+        {
+          "workstation_relative_path": "flight-card-final-ideal/run.json",
+          "sha256": "83732b89dc6faf19f8c447bbad0ffaf01f8f87dfa9cbc1c3245aa4a32b397aae"
+        },
+        {
+          "workstation_relative_path": "flight-card-final-ideal/guaro3d-twin-porter/profile.json",
+          "sha256": "98f8a96fe02b6d95f5fe2cbcdd0414f0ab7c413d573f3bbed9f3ab8c4df87e40"
+        },
+        {
+          "workstation_relative_path": "flight-card-final-ideal/guaro3d-twin-porter/run.log",
+          "sha256": "e97a567909696e9bfa7180884ba2ddfa3006c34a827b98ee0e4a609c706fa1c3"
+        }
+      ]
+    },
+    "finite_pack": {
+      "input_sha256": "532908dacedc6a6edc9c0dd3167d7f16cd8d98a9c230a56d0ffa40b1c043668d",
+      "card": "ft-card-v5",
+      "git_commit": "cf3f47c253f16e4b3e4a126cbe595003c7409dd5",
+      "dirty_path_count": 71,
+      "engine": "4.8.beta2.official.cafc17a19",
+      "selected_cases": [
+        "trim_sweep",
+        "stall_power_off",
+        "vmax",
+        "roll_rate",
+        "takeoff",
+        "landing"
+      ],
+      "valid_cases": 6,
+      "exit_code": 0,
+      "script_errors": 0,
+      "printed_warnings": 0,
+      "metrics": {
+        "power_off_stall_mps": 9.48,
+        "maximum_level_mps": 27.99,
+        "takeoff": {
+          "liftoff_speed_mps": 16.26,
+          "liftoff_speed_vs": 1.71,
+          "ground_roll_m": 12.9,
+          "time_to_liftoff_s": 2.55,
+          "rotation_attitude_deg": 8.0,
+          "max_rudder_stick": 0.29,
+          "max_heading_error_deg": 3.5,
+          "rudder_free_heading_change_3_s_deg": -3.9
+        },
+        "landing": {
+          "approach_speed_mps": 12.33,
+          "touchdown_speed_mps": 11.05,
+          "touchdown_speed_vs": 1.17,
+          "touchdown_sink_mps": 0.44,
+          "touchdown_pitch_deg": 5.5,
+          "touchdown_past_threshold_m": 11.7,
+          "bounced": false,
+          "rollout_m": 25.8,
+          "rollout_time_s": 4.02,
+          "max_heading_error_deg": 1.8,
+          "flare_height_m": 0.862099211863448
+        }
+      },
+      "reports": [
+        {
+          "workstation_relative_path": "flight-card-final-pack/run.json",
+          "sha256": "f8b0eea924b2549ea81fbae01f6924d9362d9b2025214bba33719b2eb4b9a9ba"
+        },
+        {
+          "workstation_relative_path": "flight-card-final-pack/guaro3d-twin-porter/profile.json",
+          "sha256": "911dec7121c8ebbe04c679274aef8d32f12ec4d899fd08510ef4521232758ed3"
+        },
+        {
+          "workstation_relative_path": "flight-card-final-pack/guaro3d-twin-porter/run.log",
+          "sha256": "d5089f215cf09b8ec8b50b1a6a5fda4cad7562bc0c1b6b48bc571c2d172477f4"
+        }
+      ]
+    }
+  },
+  "combined_candidate_replay": {
+    "baseline_raw_sha256": "404f7b9dac8c2e918d1a30f2cc64c523c3b4042b2f710bb96a54750e2c83b983",
+    "baseline_aircraft_input_sha256": "7bdcaf254d5e23969d4e9b234b1d5e4f1eae5657e6381a4de95bc3c515128a34",
+    "candidate_aircraft_input_sha256": "532908dacedc6a6edc9c0dd3167d7f16cd8d98a9c230a56d0ffa40b1c043668d",
+    "backend": "gdscript_reference",
+    "solver_sha256": "49fef4361a8755c6990009745c4d9f17c5d174d4613b5fd3b7585f3852cbfd75",
+    "solver_changed": false,
+    "first_tick": 0,
+    "final_tick": 240,
+    "rows": 241,
+    "complete": true,
+    "matched_tick_time_command_columns": [
+      "tick",
+      "t_s",
+      "cmd_roll",
+      "cmd_pitch",
+      "cmd_yaw",
+      "cmd_throttle"
+    ],
+    "scope": "Open-loop candidate; includes combined hull, motor and reference-start changes. Not isolated motor evidence, exact candidate replay, a newly trimmed flight or pilot adaptation.",
+    "reports_and_logs": [
+      {
+        "workstation_relative_path": "candidate-finalpower.json",
+        "sha256": "a794538fe3c5bd8c51b2b6742cb7e4b88377af74319e06e77d750e9b893be505"
+      },
+      {
+        "workstation_relative_path": "candidate-finalpower.csv",
+        "sha256": "106a256afaeaf1c2fb2b97be237cd70eaabd8e876d0c2ad35d216f79626845f0"
+      },
+      {
+        "workstation_relative_path": "checks/candidate-finalpower-it1h2apz/report.json",
+        "sha256": "de914802fd16c938263133a1d22c5ed6e76e91c889b69d9c0d9136682f4e66ef"
+      },
+      {
+        "workstation_relative_path": "checks/candidate-finalpower-it1h2apz/engine.log",
+        "sha256": "2f279a43916e917d685d14e15b7d57d18a02746eed3ca8550015a93e949121f0"
+      }
+    ]
+  },
+  "historical_native_before_motor_retune": {
+    "capture_id": "61416f4b-07ce-4698-b712-22dbbbd31c6c",
+    "assertions": 101,
+    "errors": 0,
+    "warnings": 0,
+    "backend_identity": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "4dcfcb7d0cf1df81b9bcd7c16656d46cf5b9a98d22c638e6b0357a97de190cd9",
+      "lock_sha256": "4cf3c592b0161174f2521aad8d312d44706c18b73a154e5f10e853a6428e4687",
+      "source_sha256": "87d2dbc20f75069f19fbdfe8e6ba23b7cae7b326cecf0ffec8a00bc81187f5ec"
+    },
+    "route_cases": [
+      {
+        "mode": "ideal",
+        "route": "runway",
+        "ticks": 96,
+        "native_tick_answers": 96,
+        "ground_refined": 96,
+        "clear_wheels": false,
+        "touched": true,
+        "mismatch": ""
+      },
+      {
+        "mode": "ideal",
+        "route": "touchdown",
+        "ticks": 96,
+        "native_tick_answers": 96,
+        "ground_refined": 96,
+        "clear_wheels": true,
+        "touched": true,
+        "mismatch": ""
+      },
+      {
+        "mode": "ideal",
+        "route": "airborne",
+        "ticks": 96,
+        "native_tick_answers": 96,
+        "ground_refined": 0,
+        "clear_wheels": true,
+        "touched": false,
+        "mismatch": ""
+      },
+      {
+        "mode": "pack",
+        "route": "runway",
+        "ticks": 96,
+        "native_tick_answers": 96,
+        "ground_refined": 96,
+        "clear_wheels": false,
+        "touched": true,
+        "mismatch": ""
+      },
+      {
+        "mode": "pack",
+        "route": "touchdown",
+        "ticks": 96,
+        "native_tick_answers": 96,
+        "ground_refined": 96,
+        "clear_wheels": true,
+        "touched": true,
+        "mismatch": ""
+      },
+      {
+        "mode": "pack",
+        "route": "airborne",
+        "ticks": 96,
+        "native_tick_answers": 96,
+        "ground_refined": 0,
+        "clear_wheels": true,
+        "touched": false,
+        "mismatch": ""
+      }
+    ],
+    "exact_native_replays": [
+      {
+        "route": "ideal/runway",
+        "samples": 97,
+        "footer": true
+      },
+      {
+        "route": "ideal/touchdown",
+        "samples": 97,
+        "footer": true
+      },
+      {
+        "route": "ideal/airborne",
+        "samples": 97,
+        "footer": true
+      },
+      {
+        "route": "pack/runway",
+        "samples": 97,
+        "footer": true
+      },
+      {
+        "route": "pack/touchdown",
+        "samples": 97,
+        "footer": true
+      },
+      {
+        "route": "pack/airborne",
+        "samples": 97,
+        "footer": true
+      }
+    ],
+    "scope": "Each controlled 96-tick native/reference comparison checks state and contact-event bytes; each native replay has 97 samples. This is not a full flight, physical validation or a target-hardware performance measurement.",
+    "report": {
+      "workstation_relative_path": "checks/native-gtp-final-1egcr6de/report.json",
+      "sha256": "a6527c8f48dd4081d61c3f209d39f63584e8cc0887faead072f05397c40ca47b"
+    },
+    "log": {
+      "workstation_relative_path": "checks/native-gtp-final-1egcr6de/engine.log",
+      "sha256": "243ca3fe41d5a6c7130f8a9d1717af52f8c11dbd3a96f92690fc53c5677406e0"
+    },
+    "recordings": [
+      {
+        "workstation_relative_path": "native-orfl-final/ideal-runway.orfl",
+        "sha256": "a1c6a5b6b01e9463e2b1adea3e290553521457ffb3be42d538c839d0a1928d66"
+      },
+      {
+        "workstation_relative_path": "native-orfl-final/ideal-touchdown.orfl",
+        "sha256": "ac4ddb44ab7ed7a52bb15a12073d075ae78a6c820a862bf4e932fd18fa029fbb"
+      },
+      {
+        "workstation_relative_path": "native-orfl-final/ideal-airborne.orfl",
+        "sha256": "a20b1c63695455c99221300aaa23fc29f7021f1bd05c5c291ec3e5c9e548e1eb"
+      },
+      {
+        "workstation_relative_path": "native-orfl-final/pack-runway.orfl",
+        "sha256": "cc130c06aec6d7721a77f71a04585784cd053e335b9d4d29ebc0ae2ba1578d30"
+      },
+      {
+        "workstation_relative_path": "native-orfl-final/pack-touchdown.orfl",
+        "sha256": "e33c5c0bd87554463ee4e13e356a96559d2fe2384f09e298c11440d300c71b14"
+      },
+      {
+        "workstation_relative_path": "native-orfl-final/pack-airborne.orfl",
+        "sha256": "e5a35efb5c3354e2ed29bb6db739a71a7f187fba06ae44f2d19744ce7dd8b519"
+      }
+    ],
+    "superseded_by_motor_retune": true
+  },
+  "native_parity_and_replay": {
+    "capture_id": "29a855bc-3984-4eb7-b875-5660881cfba3",
+    "assertions": 101,
+    "errors": 0,
+    "warnings": 0,
+    "backend_identity": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "9f002a84ee0fe8d72c882b43e22056c7c6bed146bc498cff060097a291ccbeaa",
+      "lock_sha256": "4cf3c592b0161174f2521aad8d312d44706c18b73a154e5f10e853a6428e4687",
+      "source_sha256": "87d2dbc20f75069f19fbdfe8e6ba23b7cae7b326cecf0ffec8a00bc81187f5ec"
+    },
+    "route_cases": [
+      {
+        "mode": "ideal",
+        "route": "runway",
+        "ticks": 96,
+        "native_tick_answers": 96,
+        "ground_refined": 96,
+        "clear_wheels": false,
+        "touched": true,
+        "mismatch": ""
+      },
+      {
+        "mode": "ideal",
+        "route": "touchdown",
+        "ticks": 96,
+        "native_tick_answers": 96,
+        "ground_refined": 96,
+        "clear_wheels": true,
+        "touched": true,
+        "mismatch": ""
+      },
+      {
+        "mode": "ideal",
+        "route": "airborne",
+        "ticks": 96,
+        "native_tick_answers": 96,
+        "ground_refined": 0,
+        "clear_wheels": true,
+        "touched": false,
+        "mismatch": ""
+      },
+      {
+        "mode": "pack",
+        "route": "runway",
+        "ticks": 96,
+        "native_tick_answers": 96,
+        "ground_refined": 96,
+        "clear_wheels": false,
+        "touched": true,
+        "mismatch": ""
+      },
+      {
+        "mode": "pack",
+        "route": "touchdown",
+        "ticks": 96,
+        "native_tick_answers": 96,
+        "ground_refined": 96,
+        "clear_wheels": true,
+        "touched": true,
+        "mismatch": ""
+      },
+      {
+        "mode": "pack",
+        "route": "airborne",
+        "ticks": 96,
+        "native_tick_answers": 96,
+        "ground_refined": 0,
+        "clear_wheels": true,
+        "touched": false,
+        "mismatch": ""
+      }
+    ],
+    "exact_native_replays": [
+      {
+        "route": "ideal/runway",
+        "samples": 97,
+        "footer": true
+      },
+      {
+        "route": "ideal/touchdown",
+        "samples": 97,
+        "footer": true
+      },
+      {
+        "route": "ideal/airborne",
+        "samples": 97,
+        "footer": true
+      },
+      {
+        "route": "pack/runway",
+        "samples": 97,
+        "footer": true
+      },
+      {
+        "route": "pack/touchdown",
+        "samples": 97,
+        "footer": true
+      },
+      {
+        "route": "pack/airborne",
+        "samples": 97,
+        "footer": true
+      }
+    ],
+    "scope": "Each controlled 96-tick native/reference comparison checks state and contact-event bytes; each native replay has 97 samples. This is not a full flight, physical validation or a target-hardware performance measurement.",
+    "report": {
+      "workstation_relative_path": "checks/native-gtp-finalpower-1zlny9z5/report.json",
+      "sha256": "4277984e64167f41841ac1420295528d34c6a2f836f41ac813dc82df719f8873"
+    },
+    "log": {
+      "workstation_relative_path": "checks/native-gtp-finalpower-1zlny9z5/engine.log",
+      "sha256": "1aed4cad970b8037b37f36e83fb371585b3cc959f33da4cbc75f5b0ffb24ec05"
+    },
+    "recordings": [
+      {
+        "workstation_relative_path": "native-orfl-finalpower/ideal-runway.orfl",
+        "sha256": "59b229dbbdd64c616dfb9cf43a72ca75ab1671127bcf78bbba22a1abedfd7a36"
+      },
+      {
+        "workstation_relative_path": "native-orfl-finalpower/ideal-touchdown.orfl",
+        "sha256": "ad8cdc8d981a320ce65efdda6bc8f3f76a9abdba0174dbebf4e7586997d5dc5b"
+      },
+      {
+        "workstation_relative_path": "native-orfl-finalpower/ideal-airborne.orfl",
+        "sha256": "b26cfbae233fba03cefbdb316c286468a3edf82e6dad204966435218776c5841"
+      },
+      {
+        "workstation_relative_path": "native-orfl-finalpower/pack-runway.orfl",
+        "sha256": "2e52ca451f916ee8ae0b4548da50d52b7b3536f7865fe4e287e74b5f95914350"
+      },
+      {
+        "workstation_relative_path": "native-orfl-finalpower/pack-touchdown.orfl",
+        "sha256": "4deb09466677d3610299a96519b5986a554e960170bb66134093d397a3540386"
+      },
+      {
+        "workstation_relative_path": "native-orfl-finalpower/pack-airborne.orfl",
+        "sha256": "b379422ed0978a3c6c84de734ef82c418c6c8ecdb182627ec7721c61ac7af9fb"
+      }
+    ]
+  },
+  "normal_native_quick_flight_final": {
+    "capture_id": "15a78558-8063-44d2-95a8-9e894ae604fd",
+    "start": "airborne",
+    "energy": "pack",
+    "input_sha256": "532908dacedc6a6edc9c0dd3167d7f16cd8d98a9c230a56d0ffa40b1c043668d",
+    "duration_s": 2,
+    "trace_rows": 481,
+    "ticks": [
+      0,
+      480
+    ],
+    "backend_identity": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "9f002a84ee0fe8d72c882b43e22056c7c6bed146bc498cff060097a291ccbeaa",
+      "lock_sha256": "4cf3c592b0161174f2521aad8d312d44706c18b73a154e5f10e853a6428e4687",
+      "source_sha256": "87d2dbc20f75069f19fbdfe8e6ba23b7cae7b326cecf0ffec8a00bc81187f5ec"
+    },
+    "exit_code": 0,
+    "engine_errors": 0,
+    "engine_warnings": 1,
+    "warning": "At process shutdown, Godot reported one leaked RefCounted ObjectDB instance with reference count 0.",
+    "scope": "Headless normal application quick-flight for two seconds; not UI, rendered-pixel or performance evidence.",
+    "report": {
+      "workstation_relative_path": "checks/normal-native-finalpower-3ld0h_z4/report.json",
+      "sha256": "070699ad05a798c9f24a2679faf57c6c028d1ff8970a7cf6cb0981bbc0d0717c"
+    },
+    "log": {
+      "workstation_relative_path": "checks/normal-native-finalpower-3ld0h_z4/engine.log",
+      "sha256": "b1856edb167f39b7e966ab26324ffc73423407a924e0561bd6f42f92e6237eab"
+    },
+    "trace": {
+      "workstation_relative_path": "normal-native-finalpower.csv",
+      "sha256": "d8f2f68235ae16e1dc4832acb64054c17dcc274be9fa944e1d443eee1553280b"
+    }
+  },
+  "pre_retune_integration_gates": {
+    "scope": "Seven checks against current e812... visual revision before final motor-data retune; data-dependent paths require current-data reruns.",
+    "summary": {
+      "workstation_relative_path": "integration-gates-stable.json",
+      "sha256": "4f3e420ed0a38b28eaf40ea8a75484a197b52fdec2982f66993b03373563e462"
+    },
+    "checks": [
+      {
+        "label": "gate-guaro3d_twin_porter_model",
+        "capture_id": "52bfa14e-b4d0-4268-860a-3630d1873930",
+        "errors": 0,
+        "warnings": 0,
+        "report": {
+          "workstation_relative_path": "checks/gate-guaro3d_twin_porter_model-ujamx9xv/report.json",
+          "sha256": "97cb9b9971848741273015b0fb4c7c2748696df99015bfb01da8834e1d4f3857"
+        },
+        "log": {
+          "workstation_relative_path": "checks/gate-guaro3d_twin_porter_model-ujamx9xv/engine.log",
+          "sha256": "ddc851bc74141ca8100ea36f9ba0077cba25d4092a3b82d94d92338c77c04512"
+        }
+      },
+      {
+        "label": "gate-fpv_stock_mounts",
+        "capture_id": "826b3ddd-d12a-4358-97b2-50699542e459",
+        "errors": 0,
+        "warnings": 0,
+        "report": {
+          "workstation_relative_path": "checks/gate-fpv_stock_mounts-nlxj16rb/report.json",
+          "sha256": "67d1f70d6678fe1b8565222a816f87b31f1cb47756610db92c602a0c982b9c52"
+        },
+        "log": {
+          "workstation_relative_path": "checks/gate-fpv_stock_mounts-nlxj16rb/engine.log",
+          "sha256": "05d318a455e8dd1b63ca9d28101cb3f6c955c6c1ca6077bd4c81f374d6ac1589"
+        }
+      },
+      {
+        "label": "gate-workshop_descriptor",
+        "capture_id": "b858e726-609d-477a-bab8-f9276e089423",
+        "errors": 0,
+        "warnings": 0,
+        "report": {
+          "workstation_relative_path": "checks/gate-workshop_descriptor-mpb0l9u3/report.json",
+          "sha256": "25a59dad8e0fd1590efd25032049a7300f47275a26214aef04700fa2f529bca8"
+        },
+        "log": {
+          "workstation_relative_path": "checks/gate-workshop_descriptor-mpb0l9u3/engine.log",
+          "sha256": "324df6e776944a62e1e404b41ca4eda32536f76afb6f6f9a74d7861d432d5786"
+        }
+      },
+      {
+        "label": "gate-aircraft_package_proofs",
+        "capture_id": "13199984-3480-4184-9779-08c9f3fe427c",
+        "errors": 0,
+        "warnings": 0,
+        "report": {
+          "workstation_relative_path": "checks/gate-aircraft_package_proofs-ed6vpqdp/report.json",
+          "sha256": "ee9c93950f99eb80ea66f404a859a19c570697be0acdd6a8ec570ab1ffa757e1"
+        },
+        "log": {
+          "workstation_relative_path": "checks/gate-aircraft_package_proofs-ed6vpqdp/engine.log",
+          "sha256": "9aeee667c4c912cf7462429c87f0288af8e75bd99a5ec0ddd21b2e0553a5081c"
+        }
+      },
+      {
+        "label": "gate-aircraft_customization",
+        "capture_id": "3cbdea8f-8d95-41c1-91b1-f0fa50828ccd",
+        "errors": 0,
+        "warnings": 0,
+        "report": {
+          "workstation_relative_path": "checks/gate-aircraft_customization-69new1ae/report.json",
+          "sha256": "9c1469d43d697e15c23993c099406e15fa67ad4b73aef95c6ae7819aa7988761"
+        },
+        "log": {
+          "workstation_relative_path": "checks/gate-aircraft_customization-69new1ae/engine.log",
+          "sha256": "9bfc8528673824009085d7c1af4b241680141f0b16aabf4b63708a1331dee867"
+        }
+      },
+      {
+        "label": "gate-aircraft_model_manifest",
+        "capture_id": "8d4839be-765f-4c0c-aae7-45daf49ef31c",
+        "errors": 0,
+        "warnings": 0,
+        "report": {
+          "workstation_relative_path": "checks/gate-aircraft_model_manifest-vhzfnlbf/report.json",
+          "sha256": "f87abdb3fe90a0cce8f830eba0ef3f40d06d34f867e3912147d3807e57e5c275"
+        },
+        "log": {
+          "workstation_relative_path": "checks/gate-aircraft_model_manifest-vhzfnlbf/engine.log",
+          "sha256": "e57691eb6d0fbe68031067beeda26c66e01da8abdc8584dd792dbf6ca75301f7"
+        }
+      },
+      {
+        "label": "gate-ui_aircraft",
+        "capture_id": "123a890a-0fb4-4902-96c9-b904b7ae6a6a",
+        "errors": 0,
+        "warnings": 0,
+        "report": {
+          "workstation_relative_path": "checks/gate-ui_aircraft-04_3vt8c/report.json",
+          "sha256": "2e43174690bb4066ddfae08797498e37996ddadf07b0456932e6be89aeae4f54"
+        },
+        "log": {
+          "workstation_relative_path": "checks/gate-ui_aircraft-04_3vt8c/engine.log",
+          "sha256": "cbe28c8d994dbf1024e9c739f68b7b5961084d2d8a71b06189fb0e03d4fe03db"
+        }
+      }
+    ]
+  }
+}

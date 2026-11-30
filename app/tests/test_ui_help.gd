@@ -163,6 +163,7 @@ func _run() -> void:
 	var engine_label := "Godot %d.%d" % [engine_version.major, engine_version.minor]
 	_check("about: development build, Godot, licence", "development build" in help.about_label.text and engine_label in help.about_label.text
 		and "MIT" in help.about_label.text, help.about_label.text)
+	_check("about credits the Twin Porter artist", "PC-6 Twin Porter 3D model: Luis Fernando Corado Granadillo (guaro3d)" in help.about_label.text)
 	_check("Help documents gear AUX and the optional gear action",
 		help.radio_help_label.text.contains("gear AUX") and help.radio_help_label.text.contains("Toggle landing gear"), help.radio_help_label.text)
 	var scroll: ScrollContainer = help.find_children("*", "ScrollContainer", true, false)[0]
@@ -219,8 +220,11 @@ func _run() -> void:
 	app.help.show_page("about")
 	await ui.settle()
 	es_scroll.grab_focus()
+	await ui.tap(KEY_HOME)
+	_check("Spanish Help keyboard scrolling reaches the complete About credit", es_scroll.get_global_rect().grow(1).encloses(app.help.about_label.get_global_rect()))
 	await ui.tap(KEY_END)
-	_check("Spanish Help keyboard scrolling reaches About", es_scroll.get_global_rect().grow(1).encloses(app.help.about_label.get_global_rect()))
+	var es_bar := es_scroll.get_v_scroll_bar()
+	_check("Spanish Help keyboard scrolling reaches the end of About", absf(es_bar.value - (es_bar.max_value - es_bar.page)) < 1.0)
 	app.close_help()
 	TranslationServer.set_locale("en")
 	await ui.settle()

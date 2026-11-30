@@ -16,6 +16,10 @@ const Blur := preload("res://render/propeller_blur.gd")
 const Frames := preload("res://render/frames.gd")
 const Spec := preload("res://spec.gd")
 
+
+func _observers(node: Node3D) -> Array:
+	return node._rotor_observers if not node._rotor_observers.is_empty() else [node]
+
 ## Camera azimuth from the nose (deg, positive toward the right wing) and elevation above the propeller axis (deg).
 const VIEWS := {front = Vector2(8.0, 6.0), quarter = Vector2(40.0, 15.0), side = Vector2(90.0, 10.0), rear = Vector2(140.0, 20.0)}
 const DISTANCE_RADII := 4.5
@@ -122,7 +126,10 @@ func _run() -> void:
 	node.update(_rpms[-1])
 	var without := await _grab()
 	without.save_png(prefix + "-noprop.png")
-	_check("hidden propeller hides the disc", not node._disc.visible and node.blur == 0.0, "disc visible=%s blur=%.2f" % [node._disc.visible, node.blur])
+	var discs_hidden := true
+	for observer: Node3D in _observers(node):
+		discs_hidden = discs_hidden and not observer._disc.visible
+	_check("hidden propeller hides every disc", discs_hidden and node.blur == 0.0, "blur=%.2f" % node.blur)
 	airplane.propeller.visible = true
 	var mask: PackedByteArray = _changed(at_zero, without, rect)
 	var mask_count := 0
@@ -156,8 +163,9 @@ func _run() -> void:
 	node.update(_rpms[-1])
 	var after_reattach := await _grab()
 	var restored_visibility := true
-	for original: MeshInstance3D in node._originals:
-		restored_visibility = restored_visibility and original.visible == (node.blur <= 0.0)
+	for observer: Node3D in _observers(node):
+		for original: MeshInstance3D in observer._originals:
+			restored_visibility = restored_visibility and original.visible == (observer.blur <= 0.0)
 	_check("reattachment reapplies blade visibility", restored_visibility, "same RPM after detach/reattach")
 	if before_reattach.save_png(prefix + "-before-reattach.png") != OK or after_reattach.save_png(prefix + "-after-reattach.png") != OK:
 		printerr("could not retain reattachment evidence")

@@ -24,6 +24,11 @@ const ESSENTIAL = {
 	"extra-300-electric": {"wing": ["item_wing_main"], "body": ["item_fuselage_main"],
 		"tail": ["item_horizontal_tail", "item_vertical_tail"], "gear": ["item_gear_main", "item_gear_tail"],
 		"propulsion": ["item_motor_main", "item_propeller_main"]},
+	"guaro3d-twin-porter": {"wing": ["item_wing_main"], "body": ["item_fuselage_main"],
+		"tail": ["item_horizontal_tail", "item_vertical_tail"], "gear": ["item_main_gear", "item_tail_gear"],
+		"propulsion": ["motor_pair", "propeller_pair", "spinner_pair"],
+		"electrical": ["item_esc_left", "item_esc_right", "item_battery_main", "item_wiring_main"],
+		"controls": ["item_servo_aileron_left", "item_servo_aileron_right", "item_servo_elevator", "item_servo_rudder", "item_receiver_main"]},
 	"gp-extra-300s-60": {"wing": ["wing_main"], "body": ["fuselage_front", "fuselage_rear"], "tail": ["horizontal_tail", "vertical_tail"],
 		"gear": ["landing_gear_main", "landing_gear_tail"], "propulsion": ["engine_main", "engine_mount", "propeller"]},
 	"p51d-mustang-120": {"wing": ["wing_left", "wing_right", "wing_joiner"], "body": ["fuselage_front", "fuselage_rear"],
@@ -55,7 +60,7 @@ func _initialize() -> void:
 	route_ids.sort()
 	var expected_ids := ESSENTIAL.keys()
 	expected_ids.sort()
-	check("exactly twelve fixed-wing routes are independently listed", route_ids == expected_ids)
+	check("exactly thirteen fixed-wing routes are independently listed", route_ids == expected_ids)
 	for id: String in route_ids:
 		var loaded: Dictionary = Catalog.load_for(id)
 		var physical: Dictionary = Aircraft.load_file(Routes.entry(id).data)
@@ -249,19 +254,38 @@ func _test_zone(owner: RefCounted, loaded: Dictionary, id: String, bindings: Dic
 	var middle_ok: bool = response_ok and middle_report.get("complete", false) and middle_report.get("total_minor") == service
 	for component: String in zone.component_ids:
 		middle_ok = middle_ok and owner._assessment.components.get(component, {}).get("disposition") == "repair"
+		if int(_part(loaded.dossier, component).quantity) > 1:
+			middle_ok = middle_ok and str(middle_report.game_assessment.current_outcomes[component].quantity_scope).contains("count is unknown")
 	check(label + " middle scoped services sum independently", middle_ok, {"expected": service, "total": middle_report.get("total_minor"), "unresolved": middle_report.get("unresolved"), "decisions": owner._assessment.components})
 	var severe_report := _run(owner, loaded, id, bindings, severe)
 	record.archive_severe_ok = _archive_round_trip(label + " severe", severe_report) and record.archive_severe_ok
-	var expected := _expected_purchase(loaded, zone.component_ids)
-	var severe_ok: bool = severe_report.get("complete", false) and severe_report.get("total_minor") == expected
+	var definite := []
+	var grouped := []
 	for component: String in zone.component_ids:
+		if int(_part(loaded.dossier, component).quantity) > 1:
+			grouped.append(component)
+		else:
+			definite.append(component)
+	var expected := _expected_purchase(loaded, definite)
+	var severe_ok := true
+	for component: String in definite:
 		severe_ok = severe_ok and owner._assessment.components.get(component, {}).get("disposition") == "replace"
-	check(label + " severe scoped purchases sum independently", severe_ok, {"expected": expected, "total": severe_report.get("total_minor"), "unresolved": severe_report.get("unresolved"), "decisions": owner._assessment.components})
+	for component: String in grouped:
+		severe_ok = severe_ok and owner._assessment.components.get(component, {}).get("disposition") == "inspect"
+		for line: Dictionary in severe_report.get("lines", []):
+			for allocated: String in line.get("allocated_ids", []):
+				severe_ok = severe_ok and not allocated.begins_with(component + ":")
+	if grouped.is_empty():
+		severe_ok = severe_ok and severe_report.get("complete", false) and severe_report.get("total_minor") == expected
+	else:
+		severe_ok = severe_ok and not severe_report.get("complete", true) and severe_report.get("total_minor") == null \
+			and severe_report.get("known_subtotal_minor") == expected and str(severe_report.get("unresolved", [])).contains("quantity-specific")
+	check(label + " severe scoped purchases preserve known and grouped quantities", severe_ok, {"expected_known": expected, "grouped": grouped, "total": severe_report.get("total_minor"), "unresolved": severe_report.get("unresolved"), "decisions": owner._assessment.components})
 	record.middle_ok = record.middle_ok and middle_ok
 	record.severe_ok = record.severe_ok and severe_ok
 
 
-## At most three single-unit zone targets are current; enumerate declared package
+## Enumerate declared package
 ## covers independently and assign remaining units their authored individual prices.
 func _expected_purchase(loaded: Dictionary, ids: Array) -> int:
 	var n := ids.size()
@@ -294,14 +318,20 @@ func _test_propeller(owner: RefCounted, loaded: Dictionary, id: String, bindings
 		expected += int(follow.service_minor)
 	var middle_report := _run(owner, loaded, id, bindings, medium)
 	record.archive_middle_ok = _archive_round_trip(id + " prop middle", middle_report) and record.archive_middle_ok
-	var middle_ok: bool = middle_report.get("complete", false) and middle_report.get("total_minor") == expected \
-		and owner._assessment.components.get(prop, {}).get("disposition") == "replace"
+	var grouped_prop: bool = int(_part(loaded.dossier, prop).quantity) > 1
+	var middle_ok: bool = owner._assessment.components.get(prop, {}).get("disposition") == "replace"
+	if grouped_prop:
+		# A virtual twin strike does not identify which or how many real blades broke.
+		middle_ok = middle_ok and not middle_report.get("complete", true) and middle_report.get("total_minor") == null \
+			and str(middle_report.get("unresolved", [])).contains("quantity-specific")
+	else:
+		middle_ok = middle_ok and middle_report.get("complete", false) and middle_report.get("total_minor") == expected
 	for follow: Dictionary in loaded.damage_profile.propeller_followups:
 		var row: Dictionary = owner._assessment.components.get(follow.component_id, {})
 		middle_ok = middle_ok and row.get("disposition") == "repair" and row.get("repair_minor") == follow.service_minor
 		if int(_part(loaded.dossier, follow.component_id).quantity) > 1:
 			middle_ok = middle_ok and str(middle_report.game_assessment.current_outcomes[follow.component_id].quantity_scope).contains("count is unknown")
-	check(id + " prop strike sums priced blade plus each whole-group service", middle_ok, {"expected": expected, "total": middle_report.get("total_minor"), "unresolved": middle_report.get("unresolved"), "decisions": owner._assessment.components})
+	check(id + " prop strike preserves blade quantity and whole-group services", middle_ok, {"expected_if_identified": expected, "total": middle_report.get("total_minor"), "unresolved": middle_report.get("unresolved"), "decisions": owner._assessment.components})
 	var severe_report := _run(owner, loaded, id, bindings, severe)
 	record.archive_severe_ok = _archive_round_trip(id + " prop severe", severe_report) and record.archive_severe_ok
 	var uncertain := false

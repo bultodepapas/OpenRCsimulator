@@ -1,0 +1,104 @@
+{
+  "schema": "openrc-aircraft-model-bindings",
+  "version": 2,
+  "families": [
+    {
+      "family_id": "guaro3d-twin-porter",
+      "builder": {
+        "script": "res://aircraft/guaro3d_twin_porter_model.gd",
+        "adapter": "imported_glb"
+      },
+      "geometry": {
+        "script": "res://aircraft/guaro3d_twin_porter_geometry.gd",
+        "source": "assets/aircraft/guaro3d-twin-porter/geometry.json",
+        "revision_path": "revision",
+        "identity_path": "catalog_id",
+        "datum": {
+          "model_z_le": {
+            "value": 0
+          },
+          "model_y_thrust": {
+            "path": "datum.model_y_thrust"
+          }
+        }
+      },
+      "asset": {
+        "kind": "imported_glb",
+        "path": "res://assets/aircraft/guaro3d-twin-porter/guaro3d-twin-porter.glb",
+        "identity_path": "source_alias"
+      },
+      "bindings": {
+        "controls": {
+          "aileron_left": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "aileron_left",
+                "node": "aileron_left_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.aileron_left_hinge"
+              }
+            ]
+          },
+          "aileron_right": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "aileron_right",
+                "node": "aileron_right_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.aileron_right_hinge"
+              }
+            ]
+          },
+          "elevator": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "elevator",
+                "node": "elevator_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.elevator_hinge"
+              }
+            ]
+          },
+          "rudder": {
+            "visual_only": false,
+            "hinges": [
+              {
+                "key": "rudder",
+                "node": "rudder_hinge",
+                "source": "geometry_articulation",
+                "geometry_ref": "articulations.rudder_hinge"
+              }
+            ]
+          }
+        },
+        "rotor": {
+          "present": true,
+          "node": "propeller",
+          "spin_node": "propeller_left_spin",
+          "diameter": {
+            "path": "propeller_diameter_m"
+          },
+          "source": "geometry_articulation",
+          "geometry_ref": "articulations.propeller_left_spin"
+        },
+        "gear": {
+          "keys": {
+            "left": "left",
+            "right": "right",
+            "tail": "tail",
+            "steering": "steering"
+          }
+        },
+        "crash": {
+          "provider": "gltf_extras",
+          "metadata_script": "",
+          "asset_node": ""
+        }
+      },
+      "authoring_sources": []
+    }
+  ]
+}

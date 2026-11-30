@@ -2939,6 +2939,275 @@
           "item_fuselage_main"
         ]
       }
+    },
+    {
+      "aircraft_id": "guaro3d-twin-porter",
+      "status": "independent_partial_inventory_costing",
+      "price_observations": [],
+      "replacement_total_minor": null,
+      "missing": [
+        "No matched USD replacement offers or complete assembly cost have been reviewed; every component remains unpriced.",
+        "The estimated hardware, installation, construction and fit require physical verification."
+      ],
+      "notes": "Independent unpriced twin-electric inventory. Contact mappings are game inspection scopes, not confirmed damage. The centerline rotor is virtual and cannot identify either physical propeller.",
+      "dossier": {
+        "expected_source_sha256": "a7ff5408fe16bea7344b0f5dded4ebb7314218aea839c97db5fd282d483b876f",
+        "lines": [
+          {
+            "id": "item_fuselage_main",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_fuselage_main"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed component(s): fuselage, covering and structure. No matched current USD replacement offer is asserted."
+          },
+          {
+            "id": "item_wing_main",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_wing_main"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed component(s): wing and ailerons. No matched current USD replacement offer is asserted."
+          },
+          {
+            "id": "item_horizontal_tail",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_horizontal_tail"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed component(s): horizontal stabilizer and elevator. No matched current USD replacement offer is asserted."
+          },
+          {
+            "id": "item_vertical_tail",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_vertical_tail"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed component(s): fin and rudder. No matched current USD replacement offer is asserted."
+          },
+          {
+            "id": "motor_pair",
+            "quantity": 2,
+            "physical_inventory_ids": [
+              "item_motor_left",
+              "item_motor_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed component(s): left motor class estimate; right motor class estimate. No matched current USD replacement offer is asserted."
+          },
+          {
+            "id": "propeller_pair",
+            "quantity": 2,
+            "physical_inventory_ids": [
+              "item_propeller_left",
+              "item_propeller_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed component(s): left three-blade propeller; right three-blade propeller. No matched current USD replacement offer is asserted."
+          },
+          {
+            "id": "spinner_pair",
+            "quantity": 2,
+            "physical_inventory_ids": [
+              "item_spinner_left",
+              "item_spinner_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed component(s): left spinner and adapter; right spinner and adapter. No matched current USD replacement offer is asserted."
+          },
+          {
+            "id": "item_esc_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_esc_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed component(s): left ESC. No matched current USD replacement offer is asserted."
+          },
+          {
+            "id": "item_esc_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_esc_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed component(s): right ESC. No matched current USD replacement offer is asserted."
+          },
+          {
+            "id": "item_main_gear",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_main_gear"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed component(s): main wheels and fixed gear. No matched current USD replacement offer is asserted."
+          },
+          {
+            "id": "item_tail_gear",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_tail_gear"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed component(s): tail wheel and gear. No matched current USD replacement offer is asserted."
+          },
+          {
+            "id": "item_servo_aileron_left",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_servo_aileron_left"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed component(s): left aileron servo. No matched current USD replacement offer is asserted."
+          },
+          {
+            "id": "item_servo_aileron_right",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_servo_aileron_right"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed component(s): right aileron servo. No matched current USD replacement offer is asserted."
+          },
+          {
+            "id": "item_servo_elevator",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_servo_elevator"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed component(s): elevator servo. No matched current USD replacement offer is asserted."
+          },
+          {
+            "id": "item_servo_rudder",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_servo_rudder"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed component(s): rudder servo. No matched current USD replacement offer is asserted."
+          },
+          {
+            "id": "item_receiver_main",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_receiver_main"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed component(s): receiver. No matched current USD replacement offer is asserted."
+          },
+          {
+            "id": "item_wiring_main",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_wiring_main"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed component(s): wiring and connectors. No matched current USD replacement offer is asserted."
+          },
+          {
+            "id": "item_battery_main",
+            "quantity": 1,
+            "physical_inventory_ids": [
+              "item_battery_main"
+            ],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced installed component(s): 4S 3200 mAh LiPo (30C class). No matched current USD replacement offer is asserted."
+          },
+          {
+            "id": "final_assembly_and_commissioning",
+            "quantity": 1,
+            "physical_inventory_ids": [],
+            "evidence_kind": "estimated",
+            "notes": "Unpriced assembly and commissioning labor; not an onboard salvage item."
+          }
+        ],
+        "contact_components": {
+          "probe_wing_left_tip": [
+            "item_wing_main",
+            "item_servo_aileron_left"
+          ],
+          "probe_wing_right_tip": [
+            "item_wing_main",
+            "item_servo_aileron_right"
+          ],
+          "probe_nacelle_left_nose": [
+            "motor_pair",
+            "spinner_pair",
+            "item_esc_left",
+            "item_wing_main"
+          ],
+          "probe_nacelle_right_nose": [
+            "motor_pair",
+            "spinner_pair",
+            "item_esc_right",
+            "item_wing_main"
+          ],
+          "probe_propeller_left_bottom": [
+            "propeller_pair",
+            "spinner_pair"
+          ],
+          "probe_propeller_right_bottom": [
+            "propeller_pair",
+            "spinner_pair"
+          ],
+          "probe_tail_end": [
+            "item_fuselage_main",
+            "item_vertical_tail",
+            "item_servo_rudder"
+          ],
+          "probe_stabilizer_left_tip": [
+            "item_horizontal_tail",
+            "item_servo_elevator"
+          ],
+          "probe_stabilizer_right_tip": [
+            "item_horizontal_tail",
+            "item_servo_elevator"
+          ],
+          "probe_fin_top": [
+            "item_vertical_tail",
+            "item_servo_rudder"
+          ],
+          "probe_belly_front": [
+            "item_fuselage_main",
+            "item_battery_main"
+          ],
+          "probe_belly_mid": [
+            "item_fuselage_main",
+            "item_receiver_main",
+            "item_wiring_main"
+          ],
+          "probe_belly_tail": [
+            "item_fuselage_main",
+            "item_servo_elevator",
+            "item_servo_rudder"
+          ],
+          "contact_main_left": [
+            "item_main_gear",
+            "item_fuselage_main"
+          ],
+          "contact_main_right": [
+            "item_main_gear",
+            "item_fuselage_main"
+          ],
+          "contact_tail": [
+            "item_tail_gear",
+            "item_fuselage_main"
+          ],
+          "propeller/propulsion_main": [
+            "propeller_pair"
+          ]
+        },
+        "propeller_component_id": "propeller_pair",
+        "propeller_inspection_ids": [
+          "motor_pair",
+          "spinner_pair"
+        ]
+      }
     }
   ],
   "research_only_specimens": {

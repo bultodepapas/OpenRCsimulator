@@ -41,6 +41,14 @@ func _run() -> void:
 			var installed: Dictionary = Powertrain.profile_for("extra-300-electric", loaded.model.propulsion)
 			_check("electric Extra installed powertrain uses a two-blade electric bank: " + path,
 				installed.family == "electric" and installed.blades == 2 and installed.max_rpm > 0.0, str(installed))
+	var porter: Dictionary = Catalog.entry("guaro3d-twin-porter")
+	for path: String in [porter.data, porter.battery_data]:
+		var loaded: Dictionary = AircraftData.load_file(path)
+		_check("Twin Porter audio source loads: " + path, loaded.get("ok", false), str(loaded.get("errors", [])))
+		if loaded.get("ok", false):
+			var installed: Dictionary = Powertrain.profile_for("guaro3d-twin-porter", loaded.model.propulsion)
+			_check("Twin Porter uses the generic three-blade electric bank: " + path,
+				installed.family == "electric" and installed.blades == 3 and installed.max_rpm > 0.0, str(installed))
 	_check("X-Cell maps to rotor bank", Powertrain.profile_for("xcell-60-research", {}).family == "rotor")
 	_test_imported_banks()
 

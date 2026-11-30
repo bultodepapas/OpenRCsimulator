@@ -30,6 +30,7 @@ FAMILIES = {
     "jensen-das-ugly-stik-60",
     "gp-extra-300s-60",
     "extra-300-electric",
+    "guaro3d-twin-porter",
     "p51d-mustang-120",
     "sebart-avanti-s-a200-p100rx",
     "turbo-lumber-evolution",

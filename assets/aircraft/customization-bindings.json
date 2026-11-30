@@ -412,29 +412,29 @@
               "surface": 0,
               "kind": "shader_color",
               "parameter": "red"
-              },
-              {
-                  "node_path": "thrust_frame/spinner",
-                  "surface": 0,
-                  "kind": "standard_albedo"
-                },
-                {
-                  "node_path": "cowl_lips",
-                  "surface": 0,
-                  "kind": "shader_color",
-                  "parameter": "red"
-                },
-                {
-                "node_path": "cowl_face",
-                "surface": 0,
-                "kind": "shader_color",
-                "parameter": "red"
-              },
-              {
-                "node_path": "canopy_frame",
-                "surface": 0,
-                "kind": "shader_color",
-                "parameter": "red"
+            },
+            {
+              "node_path": "thrust_frame/spinner",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "cowl_lips",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "red"
+            },
+            {
+              "node_path": "cowl_face",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "red"
+            },
+            {
+              "node_path": "canopy_frame",
+              "surface": 0,
+              "kind": "shader_color",
+              "parameter": "red"
             }
           ]
         },
@@ -1842,6 +1842,286 @@
             {
               "node_path": "Extra300Electric/visual_frame/rudder_hinge/rudder_content/Film_Timon",
               "surface": 0,
+              "kind": "standard_albedo"
+            }
+          ]
+        }
+      ],
+      "marking_slots": [],
+      "smoke_slots": [],
+      "lighting_layout": {
+        "version": 1,
+        "anchors": [],
+        "strips": []
+      }
+    },
+    {
+      "visual_family": "guaro3d-twin-porter",
+      "paint_slots": [
+        {
+          "id": "ivory",
+          "label": "Ivory finish",
+          "targets": [
+            {
+              "node_path": "visual_frame/part_body1",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/aileron_left_hinge/part_body1_1",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_10",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_12",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_14",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/aileron_right_hinge/part_body1_15",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_2",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_20",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_21",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_22",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_25",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_28",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/elevator_hinge/part_body1_29",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_3",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_30",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_32",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_33",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_37",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_38",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_4",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_5",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_6",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_7",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/aileron_right_hinge/part_body673",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_1_fixed_aft_panel",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_15_fixed_aft_panel",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body673_fixed_aft_panel",
+              "surface": 0,
+              "kind": "standard_albedo"
+            }
+          ]
+        },
+        {
+          "id": "orange",
+          "label": "Orange finish",
+          "targets": [
+            {
+              "node_path": "visual_frame/aileron_left_hinge/part_body1_1",
+              "surface": 1,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_14",
+              "surface": 1,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/aileron_right_hinge/part_body1_15",
+              "surface": 1,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_16",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/rudder_hinge/part_body1_23",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_26",
+              "surface": 0,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_7",
+              "surface": 1,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/aileron_right_hinge/part_body673",
+              "surface": 1,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_1_fixed_aft_panel",
+              "surface": 1,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_15_fixed_aft_panel",
+              "surface": 1,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body673_fixed_aft_panel",
+              "surface": 1,
+              "kind": "standard_albedo"
+            }
+          ]
+        },
+        {
+          "id": "navy",
+          "label": "Navy finish",
+          "targets": [
+            {
+              "node_path": "visual_frame/aileron_left_hinge/part_body1_1",
+              "surface": 2,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_10",
+              "surface": 1,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_14",
+              "surface": 2,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/aileron_right_hinge/part_body1_15",
+              "surface": 2,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_30",
+              "surface": 1,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_33",
+              "surface": 1,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_5",
+              "surface": 1,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_7",
+              "surface": 2,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/aileron_right_hinge/part_body673",
+              "surface": 2,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_1_fixed_aft_panel",
+              "surface": 2,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body1_15_fixed_aft_panel",
+              "surface": 2,
+              "kind": "standard_albedo"
+            },
+            {
+              "node_path": "visual_frame/part_body673_fixed_aft_panel",
+              "surface": 2,
               "kind": "standard_albedo"
             }
           ]

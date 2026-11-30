@@ -100,6 +100,17 @@
         {"image": "Paint-04.png", "uv": "UV-04.png", "materials": ["Film_Deriva_Timon"], "base_colors": {"Film_Deriva_Timon": [1, 1, 1, 1]}, "width": 2048, "height": 1024}
       ]
     },
+    "guaro3d-twin-porter": {
+      "display_name": "Guaro3d Twin Porter RC",
+      "stock_sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61",
+      "source_path": "res://assets/aircraft/guaro3d-twin-porter/guaro3d-twin-porter.glb",
+      "kit": "res://assets/skin-kit/guaro3d-twin-porter.zip",
+      "paints": [
+        {"image": "Paint-01.png", "uv": "UV-01.png", "materials": ["OpenRC Ivory"], "base_colors": {"OpenRC Ivory": [1, 1, 1, 1]}, "width": 512, "height": 512},
+        {"image": "Paint-02.png", "uv": "UV-02.png", "materials": ["OpenRC Orange"], "base_colors": {"OpenRC Orange": [1, 1, 1, 1]}, "width": 512, "height": 512},
+        {"image": "Paint-03.png", "uv": "UV-03.png", "materials": ["OpenRC Navy"], "base_colors": {"OpenRC Navy": [1, 1, 1, 1]}, "width": 512, "height": 512}
+      ]
+    },
     "turbo-lumber-evolution": {
       "display_name": "Turbo Lumber Evolution",
       "adapter": "procedural_skin",

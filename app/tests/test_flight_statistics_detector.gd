@@ -13,8 +13,8 @@ const REVIEWED_WHEEL_IDS := ["jensen-das-ugly-stik-60", "stik-glow-61fx-2t",
 	"stik-glow-55ax-2t", "stik-glow-fs64v-4t", "gp-extra-300s-60",
 	"p51d-mustang-120", "f4u-corsair-250", "sebart-avanti-s-a200-p100rx",
 	"turbo-lumber-evolution", "extra-300-electric"]
-## Physical wheel reuse does not itself review the statistics landing-support profile.
-const UNREVIEWED_WHEEL_IDS := ["stik-electric-6s"]
+## Physical wheel metadata does not itself review the statistics landing-support profile.
+const UNREVIEWED_WHEEL_IDS := ["stik-electric-6s", "guaro3d-twin-porter"]
 ## Developer-only electric Stik routes (main.gd --electric-demo) also carry reviewed wheel metadata.
 const ELECTRIC_DEMO_IDS := ["synthetic_stik_electric_4s", "synthetic_stik_electric_4s_battery",
 	"synthetic_stik_electric_6s", "synthetic_stik_electric_6s_battery"]

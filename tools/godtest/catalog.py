@@ -36,7 +36,7 @@ SCENARIOS = {
     "soak": dict(start="airborne", timeout_s=2400, phase_timeout_s=1900, sample_s=1800, phases=["startup", "selection", "loading", "right_circuit", "home", "shutdown"]),
 }
 ALL_V1 = ["ugly-standard", "ugly-night", "jet-circuit", "transitions", "green-paradise", "memory"]
-AIRCRAFT = [STIK, "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "p51d-mustang-120", CORSAIR, JET, "turbo-lumber-evolution", "moonrunner-x99"]
+AIRCRAFT = [STIK, "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "guaro3d-twin-porter", "p51d-mustang-120", CORSAIR, JET, "turbo-lumber-evolution", "moonrunner-x99"]
 TIMES = {"day", "dawn", "golden_hour", "sunset", "blue_hour", "evening", "moonrise", "night", "night_dark"}
 WEATHER = {"calm", "steady", "crosswind", "gusty", "updraft", "turbulent", "hot-high", "cool-dense"}
 SKIES = {"classic", "clear", "cirrus", "fair_cumulus", "broken", "overcast", "prestorm", "distant_storm", "electrical_storm"}

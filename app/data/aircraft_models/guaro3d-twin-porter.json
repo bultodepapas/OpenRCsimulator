@@ -1,0 +1,159 @@
+{
+  "schema": "openrc-aircraft-model",
+  "version": 1,
+  "family_id": "guaro3d-twin-porter",
+  "builder": {
+    "script": "res://aircraft/guaro3d_twin_porter_model.gd",
+    "adapter": "imported_glb"
+  },
+  "surface_method": "apply_surfaces",
+  "datum": {
+    "model_z_le": 0.0,
+    "model_y_thrust": -0.004369411165137485
+  },
+  "coordinates": {
+    "units": "m",
+    "nose": "-Z",
+    "right": "+X",
+    "up": "+Y"
+  },
+  "root_node": "airplane",
+  "source_registry": {
+    "path": "assets/aircraft/guaro3d-twin-porter/model-bindings.json",
+    "sha256": "1d8c81578c2de8305ab17ecfbf89895ed4f49d9421c042a1a7540885aa08a31c",
+    "hash_mode": "lf_text"
+  },
+  "geometry": {
+    "script": "res://aircraft/guaro3d_twin_porter_geometry.gd",
+    "source": {
+      "path": "assets/aircraft/guaro3d-twin-porter/geometry.json",
+      "sha256": "a9a741d2e5f9308f0f034b1d2625a7c63805ba0c6351b35a04579f30051f56bf",
+      "hash_mode": "lf_text"
+    },
+    "revision": "gtp-v1-e81250213b99",
+    "datum_source": {
+      "model_z_le": {
+        "value": 0
+      },
+      "model_y_thrust": {
+        "path": "datum.model_y_thrust"
+      }
+    }
+  },
+  "asset": {
+    "kind": "imported_glb",
+    "identity": "guaro3d_twin_porter",
+    "revision": "gtp-v1-e81250213b99",
+    "path": "res://assets/aircraft/guaro3d-twin-porter/guaro3d-twin-porter.glb",
+    "sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61"
+  },
+  "bindings": {
+    "controls": {
+      "aileron_left": {
+        "visual_only": false,
+        "hinges": [
+          {
+            "key": "aileron_left",
+            "node": "aileron_left_hinge",
+            "source": "geometry_articulation",
+            "geometry_ref": "articulations.aileron_left_hinge"
+          }
+        ]
+      },
+      "aileron_right": {
+        "visual_only": false,
+        "hinges": [
+          {
+            "key": "aileron_right",
+            "node": "aileron_right_hinge",
+            "source": "geometry_articulation",
+            "geometry_ref": "articulations.aileron_right_hinge"
+          }
+        ]
+      },
+      "elevator": {
+        "visual_only": false,
+        "hinges": [
+          {
+            "key": "elevator",
+            "node": "elevator_hinge",
+            "source": "geometry_articulation",
+            "geometry_ref": "articulations.elevator_hinge"
+          }
+        ]
+      },
+      "rudder": {
+        "visual_only": false,
+        "hinges": [
+          {
+            "key": "rudder",
+            "node": "rudder_hinge",
+            "source": "geometry_articulation",
+            "geometry_ref": "articulations.rudder_hinge"
+          }
+        ]
+      }
+    },
+    "rotor": {
+      "present": true,
+      "node": "propeller",
+      "spin_node": "propeller_left_spin",
+      "authored_diameter_m": 0.308494,
+      "source": "geometry_articulation",
+      "geometry_ref": "articulations.propeller_left_spin"
+    },
+    "gear": {
+      "keys": {
+        "left": "left",
+        "right": "right",
+        "tail": "tail",
+        "steering": "steering"
+      }
+    },
+    "crash": {
+      "provider": "gltf_extras",
+      "metadata_script": "",
+      "asset_node": ""
+    }
+  },
+  "authoring_sources": [
+    {
+      "path": "assets/aircraft/guaro3d-twin-porter/geometry.json",
+      "sha256": "a9a741d2e5f9308f0f034b1d2625a7c63805ba0c6351b35a04579f30051f56bf",
+      "hash_mode": "lf_text",
+      "role": "geometry"
+    }
+  ],
+  "dependencies": [
+    {
+      "path": "res://aircraft/guaro3d_twin_porter_geometry.gd",
+      "sha256": "047df1cc64e21dc21c16e5711ae527531cc2f57d04220001f5a8a0f019240a5b",
+      "hash_mode": "lf_text",
+      "role": "generated_geometry"
+    },
+    {
+      "path": "res://aircraft/guaro3d_twin_porter_model.gd",
+      "sha256": "692d07b9bc75a09d1af74f7e7486898d882726936edaccaa75affd4b50e2342f",
+      "hash_mode": "lf_text",
+      "role": "builder"
+    },
+    {
+      "path": "res://aircraft/synchronized_propeller.gd",
+      "sha256": "534e7ed5938fb6e686259d588ed8ab516a98af041942cede17da12cb6d876ca1",
+      "hash_mode": "lf_text",
+      "role": "script_dependency"
+    },
+    {
+      "path": "res://assets/aircraft/guaro3d-twin-porter/guaro3d-twin-porter.glb",
+      "sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61",
+      "hash_mode": "raw",
+      "role": "imported_asset"
+    },
+    {
+      "path": "res://assets/aircraft/guaro3d-twin-porter/guaro3d-twin-porter.glb.import",
+      "sha256": "ec8da5aad6be0424983b32f9025050b9f31880fcdf4b8b934d8a2dfc15e267d2",
+      "hash_mode": "lf_text",
+      "role": "resource_dependency"
+    }
+  ]
+}

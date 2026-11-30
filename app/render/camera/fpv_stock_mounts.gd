@@ -11,6 +11,9 @@ const GLOW_CONFIGURATIONS := ["stik-glow-61fx-2t", "stik-glow-55ax-2t", "stik-gl
 ## Closed, revision-bound companion to the stock model manifests. Stations are in metres;
 ## each is a fixed point in the model, even where it was measured from a spinning part.
 const NOSES := {
+	# GTP-04: foremost retained source vertex; experimental rig revision is pinned.
+	"guaro3d-twin-porter": {sha = "7c6f0b9ce5d41661df28f8381fa0c1a65b1a63c0cca317e7b6873d30822d59cf",
+		station = Vector3(-0.000618081, -0.096450620, -0.299048544)},
 	# Both builders place the shaft at equipment.prop_z/shaft_y. The glow drive nut
 	# projects 22 mm beyond the hub. The electric uses its own adapter and blade geometry.
 	BASIC_STIK: {sha = BASIC_STIK_MANIFEST, station = STIK_HUB},

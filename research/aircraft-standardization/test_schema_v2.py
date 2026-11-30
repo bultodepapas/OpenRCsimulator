@@ -35,6 +35,7 @@ EXPECTED_FLEET = {
     "synthetic_stik_electric_6s",
     "stik_electric_6s",
     "extra_300_electric",
+    "guaro3d_twin_porter",
     "synthetic_stik_electric_4s_battery",
     "synthetic_stik_electric_6s_battery",
     "stik_glow_55ax_2t",

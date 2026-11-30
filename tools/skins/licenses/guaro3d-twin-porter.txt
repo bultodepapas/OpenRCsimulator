@@ -1,0 +1,17 @@
+PC-6 Twin Porter skin starter — provenance and limitations
+
+Original 3D model: Luis Fernando Corado Granadillo (guaro3d).
+The fictional model was supplied as PC-6 Twin Porter 1 48.obj. OpenRC uses a
+reduced derivative; the original OBJ is not included in this starter.
+
+Original OBJ SHA-256:
+d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135
+
+The project owner requested experimental inclusion. No asset-specific license
+or permission for modification or redistribution has been established. The
+repository's code license does not grant rights in the original model. This
+notice is provenance information, not an asset license or a grant of rights.
+
+The paint starter uses the model's source UVs. Surfaces overlap, and texture
+detail repeats or mirrors; independent markings and readable lettering may not
+be possible on the desired part. The three flat-color textures are OpenRC's.

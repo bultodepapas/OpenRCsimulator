@@ -59,6 +59,12 @@ func _snapshot(root: Node3D) -> Array:
 func _run() -> void:
 	await process_frame
 	_blur_fraction()
+	_check("a remote plane crossing outside the circular disc cannot erase it", not Blur._plane_crosses_disc(
+		Vector3(.12,.12,-1), Vector3(.3,.12,1), Vector3(.12,.3,1), 0, .155))
+	_check("an obstruction crossing the disc is retained", Blur._plane_crosses_disc(
+		Vector3(-1,0,-1), Vector3(1,0,1), Vector3(0,1,1), 0, .155))
+	_check("a coplanar obstruction enclosing the hub is retained", Blur._plane_crosses_disc(
+		Vector3(-1,-1,0), Vector3(1,-1,0), Vector3(0,1,0), 0, .155))
 	for id in BLADES:
 		await _aircraft(id)
 	await _automatic_session()

@@ -248,6 +248,15 @@ python3 "$extra/build_visual.py" --check
 python3 "$extra/test_visual.py"
 }; end_section
 
+section "GTP-04: experimental Twin Porter source outputs stay current"; section_body() {
+porter="$HERE/../research/guaro3d-twin-porter"
+python3 "$porter/build_aircraft.py" --check
+python3 "$porter/build_wheel_profile.py" --check
+python3 "$porter/build_costing_entry.py" --check
+python3 "$porter/build_game_visual.py" --check
+python3 "$porter/test_inspect_source.py"
+}; end_section
+
 section "CR-29: sourced economics catalog and aircraft coverage stay current"; section_body() {
 python3 "$HERE/../research/crash-economics/build_catalog.py" --check
 python3 "$HERE/../research/crash-economics/build_runtime.py" --check

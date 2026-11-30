@@ -103,6 +103,15 @@ class ManifestTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             plan(parser().parse_args(["all", "--start", "runway"]))
 
+    def test_twin_porter_is_selectable_for_the_experimental_fleet(self):
+        aircraft = "guaro3d-twin-porter"
+        selected = plan(parser().parse_args(["run", "jet-circuit", "--aircraft", aircraft, "--dry-run"]))
+        self.assertEqual(selected[0]["aircraft"], aircraft)
+        fleet = plan(parser().parse_args(["fleet", "--dry-run"]))
+        self.assertEqual(sum(case["aircraft"] == aircraft for case in fleet), 1)
+        with self.assertRaisesRegex(ValueError, "profile"):
+            catalog.scenario("ugly-standard", {"aircraft": aircraft})
+
     def test_environment_restored_after_exception(self):
         name = "OPENRC_GODTEST_UNIT_TEST"
         previous = os.environ.get(name)

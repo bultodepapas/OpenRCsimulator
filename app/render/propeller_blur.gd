@@ -55,12 +55,33 @@ var _originals: Array[MeshInstance3D] = []
 var _hub_copies: Array[MeshInstance3D] = []
 var _blade_copies: Array[MeshInstance3D] = []
 var _fade_materials: Array[BaseMaterial3D] = []
+var _rotor_observers: Array[Node3D] = []
 
 
 ## Attaches the blur beside `airplane` (render/airplane.gd build result) under `parent`, reading `session.sim.aux[0]`
 ## each frame; `session` may be null for callers that drive update() themselves (tests, captures). Returns null for
 ## an aircraft without a propeller (the Vantage Jet) and never touches the model until the first update() with speed.
 static func attach(airplane: Dictionary, session: Node, parent: Node) -> Node3D:
+	var rotors: Array = airplane.get("visual_propellers", [])
+	if rotors.size() > 1:
+		var bundle: Node3D = new()
+		bundle.name = "PropellerBlur"
+		bundle.set_meta(&"shadow_excluded", true)
+		bundle._session = session
+		for index in rotors.size():
+			var child := _attach_one({root = airplane.root, propeller = rotors[index], has_propeller = true}, null, bundle)
+			if child != null:
+				child.name = "RotorBlur" + str(index)
+				bundle._rotor_observers.append(child)
+		if bundle.get_child_count() == 0:
+			bundle.free()
+			return null
+		parent.add_child(bundle)
+		return bundle
+	return _attach_one(airplane, session, parent)
+
+
+static func _attach_one(airplane: Dictionary, session: Node, parent: Node) -> Node3D:
 	if airplane.is_empty() or not airplane.get("has_propeller", true) or airplane.get("propeller") == null:
 		return null
 	var measured := profile(airplane.propeller, airplane.root)
@@ -311,10 +332,38 @@ static func _cut_radius(propeller: Node3D, root: Node3D, blade_surfaces: Array, 
 				var c := t * verts[index[first + 2]]
 				var lo := minf(a.z, minf(b.z, c.z))
 				var hi := maxf(a.z, maxf(b.z, c.z))
-				if lo <= plane_z and hi >= plane_z:
+				if lo <= plane_z and hi >= plane_z and _plane_crosses_disc(a, b, c, plane_z, radius):
 					for p in [a, b, c]:
 						cut = maxf(cut, Vector2(p.x, p.y).length())
 	return minf(cut, radius)
+
+
+## The infinite shaft plane can cut a remote fuselage beside an outboard rotor.
+## Only an actual triangle/plane intersection inside its circular disc obstructs it.
+static func _plane_crosses_disc(a: Vector3, b: Vector3, c: Vector3, plane_z: float, radius: float) -> bool:
+	var vertices := [a, b, c]
+	var points: Array[Vector2] = []
+	var coplanar := true
+	for vertex: Vector3 in vertices:
+		coplanar = coplanar and absf(vertex.z - plane_z) <= 1e-8
+	if coplanar and _contains_origin(a, b, c):
+		return true
+	for i in 3:
+		var p: Vector3 = vertices[i]
+		var q: Vector3 = vertices[(i + 1) % 3]
+		if absf(p.z - plane_z) <= 1e-8:
+			points.append(Vector2(p.x, p.y))
+		if (p.z < plane_z and q.z > plane_z) or (p.z > plane_z and q.z < plane_z):
+			var cross_point := p.lerp(q, (plane_z - p.z) / (q.z - p.z))
+			points.append(Vector2(cross_point.x, cross_point.y))
+	for p: Vector2 in points:
+		if p.length_squared() <= radius * radius:
+			return true
+	for i in points.size():
+		for j in range(i + 1, points.size()):
+			if Geometry2D.get_closest_point_to_segment(Vector2.ZERO, points[i], points[j]).length_squared() <= radius * radius:
+				return true
+	return false
 
 
 func _build() -> void:
@@ -474,6 +523,12 @@ func _process(_dt: float) -> void:
 ## Applies the blur for a rotor speed (rev/min) and follows the propeller. Idempotent; cheap when nothing changed.
 func update(rotor_rpm: float) -> void:
 	rpm = rotor_rpm
+	if not _rotor_observers.is_empty():
+		blur = 0.0
+		for observer in _rotor_observers:
+			observer.update(rotor_rpm)
+			blur = maxf(blur, observer.blur)
+		return
 	var broken := is_instance_valid(_propeller) and _propeller.has_meta(PropBreak.BROKEN_META)
 	var shown := not broken and is_instance_valid(_propeller) and _propeller.is_inside_tree() and _propeller.is_visible_in_tree()
 	if shown:

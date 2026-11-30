@@ -52,6 +52,7 @@ func _run_parent() -> void:
 	_check("export includes current and historical MoonRunner families", families.has("moonrunner-x99") and families.has("skywalker-x8"))
 	_check("each export model family is unique", families.count("moonrunner-x99") == 1 and families.count("skywalker-x8") == 1)
 	_check("export includes the electric overlay exactly once", families.count("stik-electric-6s") == 1)
+	_check("export includes the Twin Porter family exactly once", families.count("guaro3d-twin-porter") == 1)
 	var scratch := OS.get_environment("OPENRC_MODEL_PROOF_SCRATCH")
 	var temp_dir := (scratch.path_join("aircraft-package-proof-tests") if not scratch.is_empty() else TEMP_ROOT) + "-" + str(Time.get_ticks_usec())
 	_created_dir = ProjectSettings.globalize_path(temp_dir)
@@ -67,6 +68,8 @@ func _run_parent() -> void:
 		_run_child(str(test_case.name), pack_path)
 	var lazy_pack := _build_pack(temp_dir, "deferred_glb", "", true)
 	_run_child("deferred_glb", lazy_pack)
+	var porter_pack := _build_pack(temp_dir, "deferred_porter_glb", "", true)
+	_run_child("deferred_porter_glb", porter_pack)
 	for case_name: String in ["electric_proofs", "electric_missing_proof", "electric_missing_skin_proof", "electric_missing_mapping_proof", "electric_changed_skin_proof"]:
 		var electric_pack := _build_pack(temp_dir, case_name, "", true)
 		_run_child(case_name, electric_pack)
@@ -108,8 +111,8 @@ func _run_case(case_name: String, pack_path: String) -> void:
 		_check("test PCKPacker overlay mounts: " + case_name, false, pack_path)
 		return
 	_check("export sentinel exists in overlay: " + case_name, FileAccess.file_exists("res://project.binary"))
-	if case_name == "deferred_glb":
-		_check_deferred_glb()
+	if case_name in ["deferred_glb", "deferred_porter_glb"]:
+		_check_deferred_glb("guaro3d-twin-porter" if case_name == "deferred_porter_glb" else "f4u-corsair-250")
 		return
 	if case_name in ["electric_proofs", "electric_missing_proof", "electric_missing_skin_proof", "electric_missing_mapping_proof", "electric_changed_skin_proof"]:
 		var electric: Dictionary = Registry.describe("stik-electric-6s")
@@ -160,10 +163,11 @@ func _build_pack(temp_dir: String, case_name: String, marker: String, include_se
 		_check("PCKPacker adds marker: " + case_name, error == OK, error_string(error))
 		if error != OK:
 			return ""
-	if case_name == "deferred_glb":
-		var asset: Dictionary = _corsair_asset()
+	if case_name in ["deferred_glb", "deferred_porter_glb"]:
+		var family := "guaro3d-twin-porter" if case_name == "deferred_porter_glb" else "f4u-corsair-250"
+		var asset: Dictionary = _model_asset(family)
 		error = packer.add_file(_expected_proof_path(asset.path), ProjectSettings.globalize_path(asset.path))
-		_check("PCKPacker adds actual Corsair GLB proof", error == OK, error_string(error))
+		_check("PCKPacker adds actual GLB proof: " + family, error == OK, error_string(error))
 		if error != OK: return ""
 	error = packer.flush()
 	_check("PCKPacker flushes " + case_name, error == OK, error_string(error))
@@ -216,16 +220,16 @@ func _add_electric_proofs(packer: PCKPacker, temp_dir: String, case_name: String
 	return {"ok": true, "marker": _marker(files)}
 
 
-func _corsair_asset() -> Dictionary:
-	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/aircraft_models/f4u-corsair-250.json"))
+func _model_asset(family: String) -> Dictionary:
+	var manifest: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/aircraft_models/" + family + ".json"))
 	return {path = manifest.asset.path, sha256 = manifest.asset.sha256, hash_mode = "raw"}
 
 
-func _check_deferred_glb() -> void:
-	var asset := _corsair_asset()
-	_check("default Corsair scene starts unloaded", not ResourceLoader.has_cached(asset.path))
+func _check_deferred_glb(family: String) -> void:
+	var asset := _model_asset(family)
+	_check("default scene starts unloaded: " + family, not ResourceLoader.has_cached(asset.path))
 	var sidecar := ConfigFile.new()
-	_check("Corsair import sidecar opens", sidecar.load(asset.path + ".import") == OK)
+	_check("import sidecar opens: " + family, sidecar.load(asset.path + ".import") == OK)
 	var spy := SceneLoadSpy.new()
 	spy.imported_path = str(sidecar.get_value("remap", "path", ""))
 	ResourceLoader.add_resource_format_loader(spy, true)

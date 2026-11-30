@@ -234,9 +234,10 @@ static func tag_articulation(airplane: Dictionary) -> void:
 	for node: Variant in moving:
 		if node is Node3D and is_instance_valid(node):
 			(node as Node3D).set_meta(ARTICULATED_META, true)
-	var propeller: Variant = airplane.get("propeller")
-	if propeller is Node3D:
-		tag_rotor(propeller)
+	var rotors: Array = airplane.get("visual_propellers", [airplane.get("propeller")])
+	for propeller: Variant in rotors:
+		if propeller is Node3D:
+			tag_rotor(propeller)
 
 
 ## SA-19: mark `rotor` as a rotor and its blade meshes as articulated parts. A blade reaches at least BLADE_SHARE of

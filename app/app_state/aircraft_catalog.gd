@@ -99,6 +99,17 @@ const ENTRIES := [
 		battery_data = "res://data/aircraft/battery/extra_300_electric_pack.json",
 	},
 	{
+		id = "guaro3d-twin-porter",
+		visual_family = "guaro3d-twin-porter",
+		name = "Guaro3d Twin Porter RC",
+		short_name = "Twin Porter RC",
+		summary = "High-wing experimental twin · 1.60 m · 4S electric",
+		status = EXPERIMENTAL,
+		status_note = "Experimental RC estimate with combined-power propulsion; no individual engine failures or separate propeller contacts. 3D model by Luis Fernando Corado Granadillo (guaro3d).",
+		data = "res://data/aircraft/guaro3d_twin_porter.json",
+		battery_data = "res://data/aircraft/battery/guaro3d_twin_porter_pack.json",
+	},
+	{
 		id = "p51d-mustang-120",
 		visual_family = "p51d-mustang-120",
 		name = "P-51D Mustang 1/4",

@@ -14,6 +14,7 @@ func _initialize() -> void:
 	_test_missing_prices_do_not_gate_routes()
 	_test_rejects_unknown_or_stale_sources()
 	_test_registered_battery_variant()
+	_test_twin_porter_inventory()
 	_test_document_integrity_checks()
 	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
@@ -43,8 +44,8 @@ func _raw_catalog() -> Dictionary:
 
 func _test_all_routes_and_baseline() -> void:
 	var routes: PackedStringArray = AircraftCatalog.ids()
-	_check("all thirteen technical aircraft routes represented", routes.size() == 13
-		and routes.has("extra-300-electric") and routes.has("stik-electric-6s") and routes.has("stik-glow-61fx-2t")
+	_check("all fourteen technical aircraft routes represented", routes.size() == 14
+		and routes.has("guaro3d-twin-porter") and routes.has("extra-300-electric") and routes.has("stik-electric-6s") and routes.has("stik-glow-61fx-2t")
 		and routes.has("stik-glow-55ax-2t") and routes.has("stik-glow-fs64v-4t"))
 	var loaded_by_id: Dictionary = {}
 	var offer_sources_by_id: Dictionary = {}
@@ -132,7 +133,7 @@ func _test_missing_prices_do_not_gate_routes() -> void:
 					if component.unit_minor == null:
 						null_count += 1
 				_check("partial fleet dossier preserves unknown prices " + aircraft_id, null_count > 0)
-	_check("other nine fleet routes remain economically incomplete", incomplete_count == 9, str(incomplete_count))
+	_check("other ten fleet routes remain economically incomplete", incomplete_count == 10, str(incomplete_count))
 
 
 func _test_rejects_unknown_or_stale_sources() -> void:
@@ -189,6 +190,41 @@ func _test_registered_battery_variant() -> void:
 	_check("electric Extra pack binds its registered source", extra_pack.get("ok", false)
 		and extra_pack.get("binding") == "registered_variant" and extra_pack.dossier.source_sha256 == extra_pack_hash,
 		str(extra_pack.get("errors", [])))
+	var twin: Dictionary = AircraftCatalog.entry("guaro3d-twin-porter")
+	var twin_pack_hash := FileAccess.get_sha256(twin.battery_data)
+	var twin_pack: Dictionary = Catalog.load_legacy_for("guaro3d-twin-porter", twin_pack_hash)
+	_check("Twin Porter shared pack binds its registered source", twin_pack.get("ok", false)
+		and twin_pack.get("binding") == "registered_variant" and twin_pack.dossier.source_sha256 == twin_pack_hash,
+		str(twin_pack.get("errors", [])))
+
+
+func _test_twin_porter_inventory() -> void:
+	var result: Dictionary = Catalog.load_legacy_for("guaro3d-twin-porter")
+	_check("Twin Porter has its own incomplete retail dossier", result.get("ok", false) and not result.get("dossier", {}).get("complete", true))
+	if not result.get("ok", false):
+		return
+	var dossier: Dictionary = result.dossier
+	var parts := {}
+	var covered := {}
+	var distinct := true
+	for component: Dictionary in dossier.components:
+		parts[component.id] = component
+		for physical: String in component.physical_inventory_ids:
+			distinct = distinct and not covered.has(physical)
+			covered[physical] = true
+		_check("Twin Porter retail component remains unpriced " + component.id, component.unit_minor == null and component.offer_id == null)
+	var source: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(AircraftCatalog.entry("guaro3d-twin-porter").data))
+	var inventory_ids := {}
+	for item: Dictionary in source.inventory:
+		inventory_ids[item.id] = true
+	_check("Twin Porter maps all physical inventory once", distinct and covered == inventory_ids)
+	_check("Twin Porter propellers are one anonymous two-unit group", parts.get("propeller_pair", {}).get("quantity") == 2
+		and parts.get("propeller_pair", {}).get("physical_inventory_ids") == ["item_propeller_left", "item_propeller_right"])
+	_check("Twin Porter motors are one two-unit inspection group", parts.get("motor_pair", {}).get("quantity") == 2
+		and parts.get("motor_pair", {}).get("physical_inventory_ids") == ["item_motor_left", "item_motor_right"])
+	_check("virtual strike does not name a physical propeller", dossier.propeller_component_id == "propeller_pair"
+		and dossier.contact_components.get("propeller/propulsion_main") == ["propeller_pair"]
+		and dossier.propeller_inspection_ids == ["motor_pair", "spinner_pair"])
 
 
 func _test_document_integrity_checks() -> void:

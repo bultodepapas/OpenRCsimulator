@@ -302,6 +302,7 @@ static func about_text(build: Dictionary) -> String:
 		lines.append(TranslationServer.translate("OpenRC Simulator %s, development build (run from the source tree)") % build.version)
 	lines.append("Godot %s · %s · %s · %s" % [build.godot, TranslationServer.translate("MIT licence"),
 		TranslationServer.translate("Ugly Stick designed by Phil Kraft · font Open Sans (SIL OFL)"), REPOSITORY])
+	lines.append("PC-6 Twin Porter 3D model: Luis Fernando Corado Granadillo (guaro3d)")
 	return "\n".join(lines)
 
 

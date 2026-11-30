@@ -1,0 +1,376 @@
+{
+  "schema": "openrc-guaro3d-twin-porter-geometry v1",
+  "catalog_id": "guaro3d-twin-porter",
+  "source_alias": "guaro3d_twin_porter",
+  "revision": "gtp-v1-e81250213b99",
+  "status": "Experimental RC adaptation; same-RPM aggregate propulsion, estimated physics",
+  "inputs": {
+    "source": "assets/aircraft/guaro3d-twin-porter/source/twin-porter-game-input-r2.glb",
+    "source_sha256": "98d7ba15cb10cbb9a83384addb36c5dff9b4976c892073f721c799247a583168",
+    "original_obj_sha256": "d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135",
+    "glb_sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61"
+  },
+  "units": "m",
+  "axes": {
+    "nose": "-Z",
+    "right": "+X",
+    "up": "+Y"
+  },
+  "generator": "research/guaro3d-twin-porter/build_game_visual.py",
+  "datum": {
+    "model_z_le": 0,
+    "model_y_thrust": -0.004369411165137485,
+    "definition": "wing-root LE, selected chord plane; structural height zero at the estimated centerline drive axis"
+  },
+  "scene": {
+    "triangles": 147490,
+    "source_groups": 40,
+    "material_policy": "Original OpenRC ivory/orange/navy finish; missing author MTL is not reconstructed",
+    "uv_policy": "Retained overlapping/repeating CAD UVs; 512px original flat-color paint bases, not a unique atlas",
+    "adaptations": "Exact source overlap removed before reduction; ailerons clipped to |x|>=0.36 m with inboard aft panels and wingtip caps fixed; connected printed tail tire clipped from fixed fork at interior clearance planes"
+  },
+  "articulations": {
+    "aileron_left_hinge": {
+      "node": "aileron_left_hinge",
+      "parent": "visual_frame",
+      "rest_translation": [
+        -0.09433283356977269,
+        0.2565703083892441,
+        -0.04834557720450851
+      ],
+      "rest_basis": {
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "y": [
+          0,
+          1,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      },
+      "source_groups": [
+        "Body1:1"
+      ],
+      "range_source": "GTP-04 source interfaces; mechanical travel is an OpenRC estimate",
+      "axis": [
+        0.9999902275227539,
+        -0.0044209567958780945,
+        0.0
+      ],
+      "app_sign": -1,
+      "range_deg": [
+        -25,
+        25
+      ],
+      "positive": "trailing edge up"
+    },
+    "aileron_right_hinge": {
+      "node": "aileron_right_hinge",
+      "parent": "visual_frame",
+      "rest_translation": [
+        0.09433283356977269,
+        0.2565703083892441,
+        -0.04834557720450851
+      ],
+      "rest_basis": {
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "y": [
+          0,
+          1,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      },
+      "source_groups": [
+        "Body1:15",
+        "Body673"
+      ],
+      "range_source": "GTP-04 source interfaces; mechanical travel is an OpenRC estimate",
+      "axis": [
+        0.9999902275227539,
+        0.0044209567958780945,
+        0.0
+      ],
+      "app_sign": -1,
+      "range_deg": [
+        -25,
+        25
+      ],
+      "positive": "trailing edge up"
+    },
+    "elevator_hinge": {
+      "node": "elevator_hinge",
+      "parent": "visual_frame",
+      "rest_translation": [
+        0.0,
+        0.2115734335770623,
+        0.5163428957465479
+      ],
+      "rest_basis": {
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "y": [
+          0,
+          1,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      },
+      "source_groups": [
+        "Body1:29"
+      ],
+      "range_source": "GTP-04 source interfaces; mechanical travel is an OpenRC estimate",
+      "axis": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "app_sign": -1,
+      "range_deg": [
+        -30,
+        30
+      ],
+      "positive": "trailing edge up"
+    },
+    "rudder_hinge": {
+      "node": "rudder_hinge",
+      "parent": "visual_frame",
+      "rest_translation": [
+        0.0,
+        0.3277594302381752,
+        0.4421602063238303
+      ],
+      "rest_basis": {
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "y": [
+          0,
+          1,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      },
+      "source_groups": [
+        "Body1:23"
+      ],
+      "range_source": "GTP-04 source interfaces; mechanical travel is an OpenRC estimate",
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "app_sign": 1,
+      "range_deg": [
+        -30,
+        30
+      ],
+      "positive": "trailing edge right"
+    },
+    "propeller_left_spin": {
+      "node": "propeller_left_spin",
+      "parent": "visual_frame",
+      "rest_translation": [
+        -0.24205333429835826,
+        0.2567692563352428,
+        -0.44897712137533313
+      ],
+      "rest_basis": {
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "y": [
+          0,
+          1,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      },
+      "source_groups": [
+        "Body1:9"
+      ],
+      "range_source": "GTP-04 source interfaces; mechanical travel is an OpenRC estimate",
+      "shaft_axis": [
+        -0.03423008904798098,
+        -0.06031015689406173,
+        -0.9975925951906324
+      ],
+      "positive": "OpenRC +Z shaft rotation; both shafts co-rotate under the equivalent-drive assumption"
+    },
+    "propeller_right_spin": {
+      "node": "propeller_right_spin",
+      "parent": "visual_frame",
+      "rest_translation": [
+        0.24205333429835826,
+        0.2567692563352428,
+        -0.44897712137533313
+      ],
+      "rest_basis": {
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "y": [
+          0,
+          1,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      },
+      "source_groups": [
+        "Body1:13"
+      ],
+      "range_source": "GTP-04 source interfaces; mechanical travel is an OpenRC estimate",
+      "shaft_axis": [
+        0.03423008904798098,
+        -0.06031015689406173,
+        -0.9975925951906324
+      ],
+      "positive": "OpenRC +Z shaft rotation; both shafts co-rotate under the equivalent-drive assumption"
+    },
+    "wheel_left_axle": {
+      "node": "wheel_left_axle",
+      "parent": "visual_frame",
+      "rest_translation": [
+        -0.15117894993948727,
+        0.03296609443308579,
+        -0.2431238280103497
+      ],
+      "rest_basis": {
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "y": [
+          0,
+          1,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      },
+      "source_groups": [
+        "Body1:18",
+        "Body1:31"
+      ],
+      "range_source": "GTP-04 source interfaces; mechanical travel is an OpenRC estimate"
+    },
+    "wheel_right_axle": {
+      "node": "wheel_right_axle",
+      "parent": "visual_frame",
+      "rest_translation": [
+        0.15117894993948727,
+        0.03296609443308579,
+        -0.2431238280103497
+      ],
+      "rest_basis": {
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "y": [
+          0,
+          1,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      },
+      "source_groups": [
+        "Body1:36",
+        "Body1:35"
+      ],
+      "range_source": "GTP-04 source interfaces; mechanical travel is an OpenRC estimate"
+    },
+    "tailwheel_axle": {
+      "node": "tailwheel_axle",
+      "parent": "visual_frame",
+      "rest_translation": [
+        0.0,
+        0.13753008931444477,
+        0.5574462484144568
+      ],
+      "rest_basis": {
+        "x": [
+          1,
+          0,
+          0
+        ],
+        "y": [
+          0,
+          1,
+          0
+        ],
+        "z": [
+          0,
+          0,
+          1
+        ]
+      },
+      "source_groups": [
+        "Body1:8",
+        "Body1:27"
+      ],
+      "range_source": "GTP-04 source interfaces; mechanical travel is an OpenRC estimate"
+    }
+  },
+  "propeller_diameter_m": 0.308494,
+  "landmarks": {
+    "nose_tip": {
+      "model_m": [
+        -0.0006180809577926993,
+        -0.09645062046667047,
+        -0.2990485439754583
+      ],
+      "source": "Foremost retained source vertex at neutral articulation"
+    }
+  },
+  "physical_limits": "Two visual co-rotating propellers follow one native equivalent drive; no independent thrust or strike positions"
+}

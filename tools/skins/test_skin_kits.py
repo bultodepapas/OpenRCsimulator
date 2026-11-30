@@ -122,7 +122,7 @@ class SkinKits(unittest.TestCase):
     def test_blender_preview_resolves_implicit_gltf_material(self):
         with mock.patch.dict(sys.modules, {"bpy": types.ModuleType("bpy")}):
             generator = runpy.run_path(str(ROOT / "tools/skins/build_skin_kits.py"))
-        document = {"asset": {"version": "2.0"}, "materials": [{"name": "paint"}],
+        document = {"asset": {"version": "2.0"}, "materials": [{"name": "paint"}, {"name": "unused"}],
                     "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "material": 0},
                                                 {"attributes": {"POSITION": 1}}]}]}
         encoded = json.dumps(document, separators=(",", ":")).encode("utf-8")
@@ -133,14 +133,16 @@ class SkinKits(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="openrc-preview-test-") as scratch:
             path, hidden, names = generator["blender_glb"](source, scratch, ["paint"])
             translated = path.read_bytes()
+            with self.assertRaisesRegex(ValueError, "must be used"):
+                generator["blender_glb"](source, scratch, ["unused"])
         length = struct.unpack_from("<I", translated, 12)[0]
         preview = json.loads(translated[20:20 + length])
         self.assertEqual(hidden, [])
         self.assertEqual(names, ["paint", "__openrc_kit_default_material"])
-        self.assertEqual(preview["materials"][1], {"name": "__openrc_kit_default_material"})
+        self.assertEqual(preview["materials"][2], {"name": "__openrc_kit_default_material"})
         self.assertEqual(preview["meshes"][0]["primitives"][0], document["meshes"][0]["primitives"][0])
         self.assertEqual(preview["meshes"][0]["primitives"][1],
-                         {"attributes": {"POSITION": 1}, "material": 1})
+                         {"attributes": {"POSITION": 1}, "material": 2})
         self.assertEqual(translated[20 + length:], tail)
         self.assertNotIn("material", document["meshes"][0]["primitives"][1])
 
@@ -169,6 +171,10 @@ class SkinKits(unittest.TestCase):
                     if family == "extra-300-electric":
                         self.assertEqual(archive.read("ASSET-LICENSE.txt"),
                                          (ROOT / "tools/skins/licenses/extra-300-electric.txt").read_bytes())
+                    if family == "guaro3d-twin-porter":
+                        self.assertEqual(archive.read("ASSET-LICENSE.txt"),
+                                         (ROOT / "tools/skins/licenses/guaro3d-twin-porter.txt").read_bytes())
+                        self.assertIn(b"asset-specific terms are unknown", archive.read("README.txt"))
                     guide = (APP / "assets/skin-kit/guide.html").read_bytes()
                     stamped = guide.replace(b'data-aircraft-id=""', f'data-aircraft-id="{family}"'.encode("ascii"), 1)
                     self.assertEqual(archive.read("guide.html"), stamped)

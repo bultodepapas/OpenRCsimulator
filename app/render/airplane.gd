@@ -134,7 +134,7 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 	# F4U-10: a gasoline shaft propeller is drawn at its physical diameter, as a finite glow propeller is, so the
 	# visual disc and the prop-strike geometry agree (the P-51's visual and physical propellers are both 26 in).
 	var shaft_diameter: float = float(model.get("propulsion", {}).get("diameter", NAN)) if model.get("propulsion", {}).has("shaft") else NAN
-	if family in ["stik-electric-6s", "extra-300-electric"] and model.get("propulsion", {}).get("kind") == "electric_prop":
+	if family in ["stik-electric-6s", "extra-300-electric", "guaro3d-twin-porter"] and model.get("propulsion", {}).get("kind") == "electric_prop":
 		shaft_diameter = float(model.propulsion.get("diameter", NAN))
 		if is_finite(propeller_diameter_m) and propeller_diameter_m > 0.0:
 			shaft_diameter = propeller_diameter_m

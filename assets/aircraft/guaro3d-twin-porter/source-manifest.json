@@ -1,0 +1,40 @@
+{
+  "record": "GTP-01 source intake",
+  "inspection_date": "2026-11-30",
+  "source": {
+    "filename": "PC-6 Twin Porter 1 48.obj",
+    "author": "Luis Fernando Corado Granadillo (guaro3d)",
+    "format": "Wavefront OBJ",
+    "bytes": 154828680,
+    "sha256": "d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135",
+    "header_generator": "Autodesk ATF",
+    "unit_declaration": "not found",
+    "asset_terms": "Unknown. The owner requested experimental inclusion; no modification or redistribution grant has been established."
+  },
+  "inspection": {
+    "vertex_positions": 642077,
+    "vertex_normals": 771149,
+    "texture_coordinates": 797588,
+    "triangles": 1284042,
+    "generic_body_groups": 40,
+    "referenced_material_library": "PC-6 Twin Porter 1 48.mtl",
+    "material_library_supplied": false,
+    "rc_physical_data_supplied": false
+  },
+  "derivatives": {
+    "neutral_reduction": {
+      "path": "assets/aircraft/guaro3d-twin-porter/source/twin-porter-reduced.glb",
+      "sha256": "9378c5e1b312b1032f8dc646d212a3a4ac10d6b2c984c6d8890688f728ae2da1"
+    },
+    "game_input": {
+      "path": "assets/aircraft/guaro3d-twin-porter/source/twin-porter-game-input-r2.glb",
+      "sha256": "98d7ba15cb10cbb9a83384addb36c5dff9b4976c892073f721c799247a583168",
+      "adaptation": "Exact duplicate Body673/Body1:15 faces removed before reduction."
+    },
+    "game_glb": {
+      "path": "app/assets/aircraft/guaro3d-twin-porter/guaro3d-twin-porter.glb",
+      "sha256": "e81250213b998ff82d6fb03e7d0868cadee4fc70af0fea4d4ea3738dd0909e61",
+      "generator": "research/guaro3d-twin-porter/build_game_visual.py"
+    }
+  }
+}

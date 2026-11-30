@@ -346,3 +346,9 @@
 # The filmmaking manifest pins upstream skill and license blobs.
 /tools/trailer/skills/*/SKILL.md text eol=lf
 /tools/trailer/skills/*/LICENSE text eol=lf
+
+# GTP-04 deterministic geometry records and imported settings.
+/assets/aircraft/guaro3d-twin-porter/*.json text eol=lf
+/app/aircraft/guaro3d_twin_porter_geometry.gd text eol=lf
+/app/assets/aircraft/guaro3d-twin-porter/*.import text eol=lf
+/app/data/ground/guaro3d_twin_porter/wheel_profiles.json text eol=lf

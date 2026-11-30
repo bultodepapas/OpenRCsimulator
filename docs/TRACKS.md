@@ -33,6 +33,7 @@ Airframe owners maintain their source pipeline, geometry, declared bindings and 
 | US, US-V | [Ugly Stik .60](UGLY-STIK-PLAN.md), `assets/aircraft/ugly-stik-60/`, `ugly_stik_*` model code and `app/render/airplane.gd` | D-series aero, NITRO and EL own their laws. |
 | EX | [Extra 300S .60](EXTRA-300-PLAN.md), `assets/aircraft/extra-300s-60/`, `extra_300s_*`, `research/extra-300/` | Propulsion, generated physics, catalog. |
 | AS-VF / Extra 300 EP | [Source and generators](../research/extra-300-electric/README.md), `assets/aircraft/extra-300-electric/`, `app/aircraft/extra_300_electric_*`, `research/extra-300-electric/` | Shared aircraft contract, electric propulsion, wheel profiles, catalog and Workshop. |
+| AS-VF / GTP | [Guaro3d Twin Porter integration](plans/guaro3d-twin-porter.md), `assets/aircraft/guaro3d-twin-porter/` | Experimental RC data, articulated model, equal-drive approximation, author credits and aircraft-specific verification; full repeated propulsors and physical validation remain separate. |
 | AV | [Vantage Jet](AVANTI-S-PLAN.md), `assets/aircraft/avanti-s-a200/` and `avanti_s_*` | Turbine, finite fuel, retracts and flight controls. |
 | P51, P51-V | [P-51D Mustang](P51-PLAN.md), `assets/aircraft/p51d-mustang-120/`, `p51d_*` and handling tests | Slipstream, fuel, contact and presentation. |
 | TT | [Turbo Lumber Evolution](TIMBER-INTEGRATION-PLAN.md), `assets/aircraft/turbo-lumber-evolution/` and `timber_*` | Electric power, battery, controls and source delivery. |

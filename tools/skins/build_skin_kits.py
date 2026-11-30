@@ -32,6 +32,7 @@ ASSET_RIGHTS = {
 }
 ASSET_NOTICES = ROOT / "app/assets/aircraft-notices"
 EXTRA_EP_NOTICE = ROOT / "tools/skins/licenses/extra-300-electric.txt"
+TWIN_PORTER_NOTICE = ROOT / "tools/skins/licenses/guaro3d-twin-porter.txt"
 RIGHTS_WARNING = ("This kit is technically editable. Its beta distribution notice does not "
                   "establish permission to modify the asset or distribute modifications. "
                   "See BETA-DISTRIBUTION.txt and ASSET-LICENSE.txt.\n")
@@ -131,6 +132,19 @@ def blender_glb(data, scratch, paint_names):
             primitive["material"] = index
         names.append(name)
         changed = True
+    # The importer creates only materials referenced by primitives by default.
+    # The starter baseline must likewise describe materials actually on meshes:
+    # an unused glTF declaration cannot be recovered from a material slot.
+    used = set()
+    for mesh in document.get("meshes", []):
+        for primitive in mesh.get("primitives", []):
+            index = primitive["material"]
+            if type(index) is not int or not 0 <= index < len(names):
+                raise ValueError("A primitive references an invalid material")
+            used.add(index)
+    names = [name for index, name in enumerate(names) if index in used]
+    if not set(paint_names).issubset(names):
+        raise ValueError("Every paint material must be used by a source primitive")
     extension = "KHR_node_visibility"
     hidden = []
     if extension in document.get("extensionsUsed", []):
@@ -443,6 +457,10 @@ def build(family, model, output=None, source_override=None):
                     add_zip_file(archive, "BETA-DISTRIBUTION.txt", (ASSET_NOTICES / f"{family}.txt").read_bytes())
                 if family == "extra-300-electric":
                     add_zip_file(archive, "ASSET-LICENSE.txt", EXTRA_EP_NOTICE.read_bytes())
+                if family == "guaro3d-twin-porter":
+                    readme += ("\nThe model's asset-specific terms are unknown. "
+                               "See ASSET-LICENSE.txt for credit, provenance and UV limitations.\n")
+                    add_zip_file(archive, "ASSET-LICENSE.txt", TWIN_PORTER_NOTICE.read_bytes())
                 add_zip_file(archive, "README.txt", readme.encode("utf-8"))
                 add_zip_file(archive, "guide.html", guide)
             os.replace(temporary, output)

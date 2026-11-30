@@ -146,7 +146,8 @@ class RuntimeEconomicsTests(unittest.TestCase):
             self.assertFalse(dossier["complete"], aircraft_id)
             self.assertTrue(dossier["missing"], aircraft_id)
             if aircraft_id in {"gp-extra-300s-60", "turbo-lumber-evolution", "p51d-mustang-120", "sebart-avanti-s-a200-p100rx",
-                               "f4u-corsair-250", "moonrunner-x99", "stik-electric-6s", "extra-300-electric"}:
+                               "f4u-corsair-250", "moonrunner-x99", "stik-electric-6s", "extra-300-electric",
+                               "guaro3d-twin-porter"}:
                 continue
             self.assertEqual(dossier["components"], [], aircraft_id)
             self.assertEqual(dossier["propeller_component_id"], "", aircraft_id)
@@ -193,6 +194,65 @@ class RuntimeEconomicsTests(unittest.TestCase):
         self.assertEqual(set(dossier["contact_components"]), build_runtime._source_contact_ids(source))
         self.assertEqual(dossier["propeller_component_id"], "item_propeller_main")
         self.assertEqual(dossier["contact_components"]["propeller/propulsion_main"], ["item_propeller_main"])
+
+    def test_twin_porter_has_independent_unpriced_inventory_and_provisional_game_groups(self) -> None:
+        aircraft_id = "guaro3d-twin-porter"
+        dossier = self.dossiers[aircraft_id]
+        source = self.context["route_sources"][aircraft_id]["source"]
+        costing = self.context["fleet"][aircraft_id]
+        self.assertNotIn("inherits", costing)
+        self.assertIsNone(costing["replacement_total_minor"])
+        self.assertEqual(costing["price_observations"], [])
+        parts = {row["id"]: row for row in dossier["components"]}
+        self.assertFalse(dossier["complete"])
+        self.assertTrue(dossier["missing"])
+        covered = [pid for row in parts.values() for pid in row["physical_inventory_ids"]]
+        self.assertEqual(set(covered), {row["id"] for row in source["inventory"]})
+        self.assertEqual(len(covered), len(set(covered)))
+        self.assertEqual(len(covered), 21)
+        for row in parts.values():
+            for field in ("unit_minor", "low_unit_minor", "high_unit_minor", "offer_id"):
+                self.assertIsNone(row[field], (row["id"], field))
+        self.assertEqual(parts["final_assembly_and_commissioning"]["physical_inventory_ids"], [])
+        self.assertEqual(parts["final_assembly_and_commissioning"]["quantity"], 1)
+        pairs = {"propeller_pair": ["item_propeller_left", "item_propeller_right"],
+                 "motor_pair": ["item_motor_left", "item_motor_right"],
+                 "spinner_pair": ["item_spinner_left", "item_spinner_right"]}
+        for name, ids in pairs.items():
+            self.assertEqual(parts[name]["quantity"], 2)
+            self.assertEqual(parts[name]["physical_inventory_ids"], ids)
+        self.assertEqual(set(dossier["contact_components"]), build_runtime._source_contact_ids(source))
+        self.assertEqual(dossier["propeller_component_id"], "propeller_pair")
+        self.assertEqual(dossier["contact_components"]["propeller/propulsion_main"], ["propeller_pair"])
+        self.assertEqual(dossier["propeller_inspection_ids"], ["motor_pair", "spinner_pair"])
+        self.assertIn("item_esc_left", dossier["contact_components"]["probe_nacelle_left_nose"])
+        self.assertNotIn("item_esc_right", dossier["contact_components"]["probe_nacelle_left_nose"])
+        self.assertIn("item_esc_right", dossier["contact_components"]["probe_nacelle_right_nose"])
+
+        profile_source = json.loads((build_runtime.ROOT / "research/crash-economics/cost-profiles.json").read_bytes())
+        profile = profile_source["aircraft"][aircraft_id]
+        game = {row["id"]: row for row in profile["components"]}
+        self.assertEqual(set(game), set(parts) - {"final_assembly_and_commissioning"})
+        for name, ids in pairs.items():
+            self.assertEqual(game[name]["quantity"], 2)
+            self.assertEqual(game[name]["physical_inventory_ids"], ids)
+        self.assertEqual(game["item_battery_main"]["quantity"], 1)
+        self.assertEqual(game["item_esc_left"]["quantity"], 1)
+        self.assertEqual(game["item_esc_right"]["quantity"], 1)
+        for row in game.values():
+            self.assertIs(type(row["unit_minor"]), int)
+            self.assertGreater(row["unit_minor"], 0)
+            self.assertEqual(row["price_basis"], "estimated")
+            self.assertIsNone(row["offer_id"])
+            self.assertIn("2026-11-30", row["notes"])
+            self.assertIn("not a market price", row["notes"])
+        pack_path = build_runtime.ROOT / "app/data/aircraft/battery/guaro3d_twin_porter_pack.json"
+        self.assertEqual(set(profile["source_hashes"]),
+                         {dossier["source_sha256"], hashlib.sha256(pack_path.read_bytes()).hexdigest()})
+        self.assertEqual(set(profile["propeller_inspection_ids"]), {"motor_pair", "spinner_pair"})
+        self.assertEqual({row["component_id"] for row in profile["propeller_followups"]}, {"motor_pair", "spinner_pair"})
+        self.assertTrue(any("unidentified propeller" in text and "cannot identify" in text
+                            for text in profile["assumptions"]))
 
     def test_fleet_part_subtotals_do_not_claim_full_aircraft_prices(self) -> None:
         cases = {"turbo-lumber-evolution": 46587, "p51d-mustang-120": 245671,

@@ -134,6 +134,12 @@ func _run() -> void:
 		and not home.fly_button.disabled and Catalog.default_battery_mode(home.aircraft_id) == "pack")
 	await ui.tap(KEY_ENTER)
 	await _preview(app)
+	_check("Twin Porter: experimental, flyable Home preview defaults to a finite pack",
+		home.aircraft_id == "guaro3d-twin-porter" and app.home_scene.airplane.aircraft_id == home.aircraft_id
+		and not home.fly_button.disabled and home.aircraft_status_label.text.begins_with("Experimental")
+		and Catalog.default_battery_mode(home.aircraft_id) == "pack", home.aircraft_id)
+	await ui.tap(KEY_ENTER)
+	await _preview(app)
 	_check("P-51: shown, experimental, Fly enabled", home.aircraft_id == P51 and not home.fly_button.disabled
 		and home.aircraft_status_label.text.begins_with("Experimental") and app.home_scene.airplane.aircraft_id == P51, home.aircraft_id)
 	# F4U-09: the F4U Corsair follows the P-51 (experimental, flyable).

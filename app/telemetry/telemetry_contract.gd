@@ -25,12 +25,12 @@ const ACTIVITY_MAX_COUNT := 1000
 const ERROR_MAX_COUNT := 1000
 
 const FIXED_WING_VEHICLES: Array[String] = [
-	"jensen-das-ugly-stik-60", "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "p51d-mustang-120",
+	"jensen-das-ugly-stik-60", "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "guaro3d-twin-porter", "p51d-mustang-120",
 	"f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution", "moonrunner-x99",
 ]
 ## Stock vehicles the receiver accepts. A new stock vehicle needs a schema change first; until then it is "unknown".
 const STOCK_VEHICLES: Array[String] = [
-	"jensen-das-ugly-stik-60", "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "p51d-mustang-120",
+	"jensen-das-ugly-stik-60", "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "guaro3d-twin-porter", "p51d-mustang-120",
 	"f4u-corsair-250", "sebart-avanti-s-a200-p100rx", "turbo-lumber-evolution", "moonrunner-x99",
 	"xcell-60-research", "openrc-fpv5-x1", "rc-blimp-5m", "mt8-bisonte", "monster-car-2",
 ]
