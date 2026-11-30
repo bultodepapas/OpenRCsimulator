@@ -203,12 +203,13 @@ jobs:
           "$RUNNER_TEMP/aircraft-schema-venv/bin/python" research/aircraft-data/schema/test_contract.py
           "$RUNNER_TEMP/aircraft-schema-venv/bin/python" research/helicopter/hx700/test_schema.py
           "$RUNNER_TEMP/aircraft-schema-venv/bin/python" research/aircraft-standardization/test_schema_v2.py --godot "$(app/get-godot.sh)"
-      - name: Generator Python dependencies (X8-06 derive_physics.py needs numpy)
+      - name: Aircraft generator Python dependencies
         id: generator_deps
         if: ${{ !cancelled() && matrix.part == 'integration' && steps.resource_import.outcome == 'success' }}
         run: |
           python3 -m venv --system-site-packages "$RUNNER_TEMP/generator-venv"
-          "$RUNNER_TEMP/generator-venv/bin/python" -m pip install -r research/skywalker-x8/X8-06/requirements.txt
+          "$RUNNER_TEMP/generator-venv/bin/python" -m pip install \
+            -r research/skywalker-x8/X8-06/requirements.txt -r research/extra-300-electric/requirements.txt
           echo "$RUNNER_TEMP/generator-venv/bin" >> "$GITHUB_PATH"
       - name: Release fixture inspection tools
         id: release_tools

@@ -239,6 +239,15 @@ python3 "$HERE/../tools/aircraft/moonrunner/test_lab.py"
 python3 "$HERE/../tools/skins/test_skin_kits.py"
 }; end_section
 
+section "AS-VF: Extra 300 EP source geometry, textures and aircraft data"; section_body() {
+extra="$HERE/../research/extra-300-electric"
+python3 "$extra/build_aircraft.py" --check
+python3 "$extra/build_wheel_profile.py" --check
+python3 "$extra/build_costing_entry.py" --check
+python3 "$extra/build_visual.py" --check
+python3 "$extra/test_visual.py"
+}; end_section
+
 section "CR-29: sourced economics catalog and aircraft coverage stay current"; section_body() {
 python3 "$HERE/../research/crash-economics/build_catalog.py" --check
 python3 "$HERE/../research/crash-economics/build_runtime.py" --check
