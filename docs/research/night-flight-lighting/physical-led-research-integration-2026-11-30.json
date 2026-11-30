@@ -1,0 +1,244 @@
+{
+  "format": "openrc-physical-led-research-integration-evidence",
+  "version": 1,
+  "date": "2026-11-30",
+  "research_commit": "b65df399b29a780334a26d675629cb145cd492a2",
+  "previous_main": "6461011b7dee6e0f3fa19c01600baea4a7f312db",
+  "merged_main": "ec30d9f60f8cbce747d4bcff509fabd5123a9163",
+  "merge_commit": "ccee3ddfa23fe3c926d3ce9f323aafdc056956e8",
+  "tested_tree": "644817b8b8998949d1f4138281773aae1e197f4b",
+  "engine": {
+    "version": "4.8-beta2",
+    "commit": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+    "platform": "Linux x86_64",
+    "mode": "headless"
+  },
+  "resolution": {
+    "upstream_changed_paths": 48,
+    "exact_upstream_text_blobs": 46,
+    "preserved_binary": {
+      "path": "research/extra-300-electric/breakup.webp",
+      "git_blob": "0f1d3a1241e0575d2477b2c648da247bf630355e"
+    },
+    "only_overlapping_path": "app/data/aircraft_customization.json",
+    "method": "Regenerate the customization companion from both parents; preserve upstream model/Workshop/FPV identities and feature lighting proofs.",
+    "model_manifest_sha256": "08539a25fa2c0eaeb35b05a2183d6cac85ff3a62f2eb768a18f4e1893df38382",
+    "slots_sha256": "6eb5755c8afe0d887a38d4081464339bac1e28675cd8afc914873effacf8b775",
+    "companion_sha256": "5f071ca820f60b4c9438435a202d101002a9c26150b258f0c75073ee96dfeda9"
+  },
+  "unchanged_lighting_source_sha256": {
+    "app/render/world/aircraft_lights.gd": "86f4da07913bed476648938a12f76b65513d6402e9bab373fd48e8303e90d18f",
+    "app/render/lighting/aircraft_lighting_rig_3d.gd": "6a055f493fc863f1de68a5c18e9c98b282f91faea08d7f2d4fef4069372bf68c",
+    "app/render/lighting/lighting_vfx.gd": "b5c804491864327d6bf3317055a9b50d58971dda48ca38674c46d5d726ee76bc",
+    "app/render/lighting/rgb_lamp.gdshader": "6956047cfeeebd17c23ff8c0ffb07026f8537ca8b17cacf60ef0d7801c6a935a",
+    "app/render/lighting/rgb_strip.gdshader": "a7b7cd8282d495ba7a74c6148af2c1754cb29362c528e5bf5400806797b85adc",
+    "app/render/world/led_strip.gdshader": "87608961d623a096266523a7fb47412bf853d608f947815f14f1f453d8aa77ee",
+    "app/render/world/light_sprite.gdshader": "7e8b081d4d847aa3e23a26acd3b9e65047bc438173f345f186b27db5d2a9aa64",
+    "app/render/ground_gear.gd": "dfe10495c365d664cf7e26c1b7d79699e3cde0c459d76869a66ee811a7d87b79",
+    "app/ui/home_preview_geometry.gd": "f240b67688a68f0a4efd40bedc85464a95082f73ad6ac49e1bdbc865518b8859"
+  },
+  "generator_checks": {
+    "models_check": true,
+    "customization_check": true,
+    "python_customization_tests": 18,
+    "python_model_tests": 19,
+    "python_failures": 0,
+    "commands": [
+      "python3 research/aircraft-standardization/build_models.py --check",
+      "python3 research/aircraft-standardization/build_customization.py --check",
+      "python3 -m unittest discover -s research/aircraft-standardization -p 'test_customization.py'",
+      "python3 -m unittest discover -s research/aircraft-standardization -p 'test_models.py'"
+    ]
+  },
+  "checked_runs": [
+    {
+      "label": "research-led-main-import",
+      "started_utc": "2026-11-30T19:42:51.287542+00:00",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 7.355272,
+      "log_sha256": "97a3b1e7e0555e9b42d68078839181183fb3d37684293f832ee129beb6244724",
+      "checks": null,
+      "scope": "checked editor import"
+    },
+    {
+      "label": "test_lighting_fleet_attachment",
+      "started_utc": "2026-11-30T19:43:25.225438+00:00",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 23.418738,
+      "log_sha256": "79943914eda69e7a708998808e04aa0d03b04e0f4984348f2e061c7ff07e4ff3",
+      "checks": 236,
+      "scope": "headless scene/data fixture",
+      "source": "app/tests/test_lighting_fleet_attachment.gd",
+      "source_sha256": "4b925e5a19e8ae563429d2d10b3bbd0faf39628551282a13732b8d00ee83c33e"
+    },
+    {
+      "label": "test_presentation_sources",
+      "started_utc": "2026-11-30T19:43:48.701795+00:00",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 6.695768,
+      "log_sha256": "c4ddbca056acce5c474293333ea65e5653cb922346f94aa678dc1eb9927eff3a",
+      "checks": 233,
+      "scope": "headless scene/data fixture",
+      "source": "app/tests/test_presentation_sources.gd",
+      "source_sha256": "072c4022afb02c6f6c17c7d8b53700d18ce4a88d9c6af240022e58c3df1dc45e"
+    },
+    {
+      "label": "test_workshop_trial",
+      "started_utc": "2026-11-30T19:43:55.441320+00:00",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 1
+      },
+      "elapsed_seconds": 10.243346,
+      "log_sha256": "1b3add908b8bdc1e69a091fef052e7ebc91e97b1ef54b3fc5992712603220fff",
+      "checks": 69,
+      "scope": "headless scene/data fixture",
+      "source": "app/tests/test_workshop_trial.gd",
+      "source_sha256": "a901a01b6ce0f53f944a9ddad39a7f85d4a58dc9f3916fd9b848f445b939877f"
+    },
+    {
+      "label": "test_aircraft_detail",
+      "started_utc": "2026-11-30T19:44:05.731271+00:00",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 3.83103,
+      "log_sha256": "a3b1e96d1dfdb5f5ba9d4ce9c68f187268282d36542d55a0a4369925754b2c6f",
+      "checks": 29,
+      "scope": "headless scene/data fixture",
+      "source": "app/tests/test_aircraft_detail.gd",
+      "source_sha256": "c27bac0f4f0c3bf42446e6e9cae725820c62c790a5da44d39c897fda4add896f"
+    },
+    {
+      "label": "test_aircraft_detail_settings",
+      "started_utc": "2026-11-30T19:44:09.610832+00:00",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 9.765999,
+      "log_sha256": "99b000e5c705b0d7b58ea62601f1409610e329f72e64c343f6b51e2dd5051506",
+      "checks": 45,
+      "scope": "headless scene/data fixture",
+      "source": "app/tests/test_aircraft_detail_settings.gd",
+      "source_sha256": "81d4417aa6c7f3fb34bbfd697e5f1f7e96ceacc08010c1d6c56bc7cae68698d3"
+    },
+    {
+      "label": "test_extra_300_premium_sections",
+      "started_utc": "2026-11-30T19:44:19.419217+00:00",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 3.726661,
+      "log_sha256": "a6bc2cd4ffd84d837141a7479c5e6dde2afaeff42018760dfd0ba6e1498c2b2b",
+      "checks": 319,
+      "scope": "headless scene/data fixture",
+      "source": "app/tests/test_extra_300_premium_sections.gd",
+      "source_sha256": "71fbd7fe6f3b6abde618eb1fba1514e14c34cacb9b8f1af8136f34e96e3ae8c7"
+    },
+    {
+      "label": "test_fpv_stock_mounts",
+      "started_utc": "2026-11-30T19:44:23.196314+00:00",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 32.28955,
+      "log_sha256": "f65b676c9cb21df18fb6dbfb1395c35b1aa6f9005df4f519e7babdabc8df482c",
+      "checks": null,
+      "scope": "headless scene/data fixture",
+      "source": "app/tests/test_fpv_stock_mounts.gd",
+      "source_sha256": "9cc2bb1a150484327131dde2d290514d6a30ddf75f69eda8d769d8788431a055"
+    },
+    {
+      "label": "research-extra-led-wreck",
+      "started_utc": "2026-11-30T19:48:26.013784+00:00",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 10.79461,
+      "log_sha256": "80371477cac9046c3f9e390459bab4142e4f4f6cc270905d4127d2f264c0c4e4",
+      "checks": 345,
+      "scope": "headless scene/data fixture"
+    }
+  ],
+  "checked_runner_reproduction": "Resolve the official pinned engine with app/get-godot.sh. Use python3 tools/godot/run_checked.py --label <name> --timeout 180 -- <pinned-engine> --headless --path app --audio-driver Dummy --script res://tests/<name>.gd; use --import instead of --script for the editor import.",
+  "combined_probe": {
+    "scope": "Attach actual generated nav_left and strip_left before Extra wreck preparation. Explicitly bind both fixture emitters to the authored elevator hinge; this is not a claim that automatic fitting selects that hinge. Check live articulation, copied host ownership, model/world transforms at posed impact and C4 separation, crash-bounds exclusion and reset. Retain the original premium mesh/paint/hierarchy/source-preservation assertions.",
+    "limitations": "No RGB spill Vfx instance, rendering, native clustering requirement, timed flight, or general SectionSplitter host-replacement qualification.",
+    "reproduction": "Read the base as UTF-8 and verify its SHA-256. Require each before string exactly once, apply ordered_replacements, then append append_utf8. Verify result_sha256 and write the temporary script outside app. Run the checked runner against that absolute script path with each required_stdout value passed as a separate --require-text argument; require ok, zero failures and 345 checks.",
+    "recipe": {
+      "base": "app/tests/test_extra_300_premium_sections.gd",
+      "base_sha256": "71fbd7fe6f3b6abde618eb1fba1514e14c34cacb9b8f1af8136f34e96e3ae8c7",
+      "ordered_replacements": [
+        {
+          "before": "const Builder :=",
+          "after": "const ProbeLights := preload(\"res://render/world/aircraft_lights.gd\")\nconst Builder :="
+        },
+        {
+          "before": "var failures := 0\n",
+          "after": "var failures := 0\nvar _led_kit: Node3D\nvar _led_host: Node3D\nvar _led_twin_host: Node3D\nvar _led_host_rest := Transform3D.IDENTITY\nvar _led_pairs: Array[Dictionary] = []\n"
+        },
+        {
+          "before": "\tvar before_prepare := _snapshot(plane)\n",
+          "after": "\t_probe_install_leds(model)\n\tvar before_prepare := _snapshot(plane)\n"
+        },
+        {
+          "before": "\tcheck(\"prepare builds a real-parts twin\", wreck.prepare(plane))\n",
+          "after": "\tcheck(\"prepare builds a real-parts twin\", wreck.prepare(plane))\n\t_probe_capture_led_copies(wreck, plane)\n"
+        },
+        {
+          "before": "\t_start(wreck, plane, 2, \"canopy\")\n",
+          "after": "\t_probe_start_posed_impact(model, wreck)\n"
+        },
+        {
+          "before": "\t_check_c4(wreck, plane, pose_pairs)\n\twreck.reset()\n",
+          "after": "\t_check_c4(wreck, plane, pose_pairs)\n\t_probe_finish_leds(wreck)\n"
+        }
+      ],
+      "append_utf8": "\n\nfunc _probe_install_leds(model: Dictionary) -> void:\n\tvar plane: Node3D = model.root\n\t_led_kit = ProbeLights.attach(plane)\n\t_led_host = model.hinges.elevator.node as Node3D\n\tcheck(\"LED probe has an actual kit and authored moving hinge\", _led_kit != null and _led_host != null)\n\tif _led_kit == null or _led_host == null: return\n\tProbeLights.set_mode(_led_kit, \"all\")\n\t_led_kit.set_meta(\"dynamic\", true)\n\t_led_host_rest = _led_host.transform\n\tvar host_path: NodePath = plane.get_path_to(_led_host)\n\tvar host_local: Transform3D = ProbeLights._root_local(_led_host, plane)\n\tfor emitter_name: String in [\"nav_left\", \"strip_left\"]:\n\t\tvar live := _led_kit.get_node_or_null(emitter_name) as MeshInstance3D\n\t\tcheck(\"LED probe uses real physical \" + emitter_name, live != null and live.mesh != null and bool(live.get_meta(\"lighting_physical\", false)))\n\t\tif live == null or live.mesh == null: continue\n\t\tvar rest_root: Transform3D = ProbeLights._root_local(live, plane)\n\t\tvar offset: Transform3D = host_local.affine_inverse() * rest_root\n\t\tlive.set_meta(\"follow\", host_path)\n\t\tlive.set_meta(\"crash_follow\", host_path)\n\t\tlive.set_meta(\"follow_transform\", true)\n\t\tlive.set_meta(\"follow_transform_offset\", offset)\n\t\tcheck(emitter_name + \" already excludes its geometry from crash bounds\", bool(live.get_meta(\"crash_no_bounds\", false)))\n\t\t_led_pairs.append({\"live\": live, \"offset\": offset, \"rest_root\": rest_root})\n\tcheck(\"LED probe installed both actual emitter types\", _led_pairs.size() == 2)\n\tProbeLights.update_dynamic(_led_kit, plane, 1.0)\n\n\nfunc _probe_capture_led_copies(wreck: Variant, plane: Node3D) -> void:\n\tif _led_host == null: return\n\t_led_twin_host = wreck._twin.get_node_or_null(plane.get_path_to(_led_host)) as Node3D\n\tcheck(\"LED probe copied the authored moving host\", _led_twin_host != null)\n\tif _led_twin_host == null: return\n\tfor pair: Dictionary in _led_pairs:\n\t\tvar live: MeshInstance3D = pair.live\n\t\tvar copy := _led_twin_host.get_node_or_null(NodePath(str(live.name))) as MeshInstance3D\n\t\tcheck(str(live.name) + \" copy is parented to its crash host\", copy != null and copy.get_parent() == _led_twin_host)\n\t\tif copy == null: continue\n\t\tpair[\"copy\"] = copy\n\t\tpair[\"copy_rest\"] = copy.transform\n\t\tcheck(str(live.name) + \" preparation preserves model-space placement\", ProbeLights._root_local(copy, wreck._twin).is_equal_approx(pair.rest_root))\n\t\tcheck(str(live.name) + \" copy retains the physical mesh resource\", copy.mesh == live.mesh and bool(copy.get_meta(\"lighting_physical\", false)))\n\t\tvar aggregate := {\"has\": false, \"bounds\": AABB()}\n\t\twreck._collect_mesh_bounds(copy, wreck._twin, [], aggregate)\n\t\tcheck(str(live.name) + \" copied subtree contributes no crash bounds\", not bool(aggregate[\"has\"]))\n\n\nfunc _probe_start_posed_impact(model: Dictionary, wreck: Variant) -> void:\n\tvar plane: Node3D = model.root\n\tif _led_host != null:\n\t\tcheck(\"LED probe actually articulates its authored host\", not _led_host.transform.is_equal_approx(_led_host_rest))\n\tProbeLights.update_dynamic(_led_kit, plane, 1.0)\n\tfor pair: Dictionary in _led_pairs:\n\t\tvar live: Node3D = pair.live\n\t\tvar offset: Transform3D = pair.offset\n\t\tcheck(str(live.name) + \" live emitter follows the articulated host\", live.global_transform.is_equal_approx(_led_host.global_transform * offset))\n\t_start(wreck, plane, 2, \"canopy\")\n\t_probe_check_led_world_pose(\"posed impact\")\n\n\nfunc _probe_check_led_world_pose(stage: String) -> void:\n\tfor pair: Dictionary in _led_pairs:\n\t\tvar live: Node3D = pair.live\n\t\tvar copy := pair.get(\"copy\") as Node3D\n\t\tcheck(stage + \" preserves \" + str(live.name) + \" on its copied host\", copy != null and copy.get_parent() == _led_twin_host and copy.global_transform.is_equal_approx(live.global_transform))\n\n\nfunc _probe_finish_leds(wreck: Variant) -> void:\n\t_probe_check_led_world_pose(\"C4 separated elevator\")\n\twreck.reset()\n\tfor pair: Dictionary in _led_pairs:\n\t\tvar live: Node3D = pair.live\n\t\tvar copy := pair.get(\"copy\") as Node3D\n\t\tcheck(str(live.name) + \" reset restores its prepared attachment\", copy != null and copy.get_parent() == _led_twin_host and copy.transform.is_equal_approx(pair.copy_rest))\n\t\tcheck(str(live.name) + \" leaves live ownership under NightKit\", live.get_parent() == _led_kit)\n\tprint(\"EXTRA_LED_WRECK_PROBE real_emitters=%d; posed-impact/C4/reset; RGB-spill-not-instantiated\" % _led_pairs.size())\n",
+      "result_sha256": "85c123a48cb87763b6f6508cadeb2579c3845908fd3a88af76a2c54a1353c40a"
+    },
+    "required_stdout": [
+      "EXTRA_LED_WRECK_PROBE real_emitters=2",
+      "EXTRA_PREMIUM_SECTIONS 345 checks 0 failures"
+    ]
+  },
+  "limits": [
+    "Research decisions and new numerical acceptance thresholds remain proposals.",
+    "The original lighting captures and receipts keep their original input identities.",
+    "The integration fixtures do not assert or qualify the new native wreck-clustering path or a production native flight backend.",
+    "No new rendered fleet captures, GPU performance, Mobile/Metal qualification, calibrated photometry or pilot acceptance are claimed.",
+    "Required CI for the final published head and package gates remain separate."
+  ]
+}
