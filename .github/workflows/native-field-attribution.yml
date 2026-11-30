@@ -1,0 +1,79 @@
+name: Native field attribution (Windows)
+
+on:
+  push:
+    branches: ['experiment/concurrency-roi-2026-11-29']
+    paths:
+      - '.github/workflows/native-field-attribution.yml'
+      - 'research/native-concurrency-2026-11-29/field-probe/**'
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  field:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    env:
+      PROBE: research/native-concurrency-2026-11-29/field-probe
+      OUT: tmp/native-field-attribution
+      PYTHONIOENCODING: utf-8
+      GIT_CONFIG_COUNT: '2'
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: 'false'
+      GIT_CONFIG_KEY_1: core.eol
+      GIT_CONFIG_VALUE_1: lf
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Bind upstream artifact and qualified source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          git rev-parse HEAD > "$OUT/experiment-commit.txt"
+          gh api repos/bultodepapas/OpenRCsimulator/actions/artifacts/15304254530 > "$OUT/upstream-artifact.json"
+          gh api repos/bultodepapas/OpenRCsimulator/actions/artifacts/15304254530/zip > "$RUNNER_TEMP/field-nk4.zip"
+          python "$PROBE/prepare_probe.py" stage "$OUT" "$RUNNER_TEMP/field-nk4.zip"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            .tools/Godot_v*_win64*.exe
+            .tools/Godot_v*_win64.exe.sha512
+            .tools/Godot_v*_win64.exe.zip
+          key: godot-editor-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/get-godot.sh') }}
+      - name: Import the whole pinned project
+        run: |
+          set -euo pipefail
+          app/get-godot.sh > "$OUT/engine-path.txt"
+          python tools/godot/run_checked.py --timeout 1050 --out-dir "$OUT/checks" --label import \
+            --require-text 'Godot Engine v4.8.beta2.official' -- \
+            .tools/Godot_v4.8-beta2_win64.exe --headless --path app --audio-driver Dummy --import
+      - name: Install and verify original qualification
+        run: |
+          set -euo pipefail
+          python research/native-kernel/build_windows.py --tool-root tmp/native-kernel-windows --install-app
+          python "$PROBE/prepare_probe.py" verify "$OUT"
+          python tools/godot/run_checked.py --timeout 120 --out-dir "$OUT/checks" --label parse -- \
+            .tools/Godot_v4.8-beta2_win64.exe --headless --path app --audio-driver Dummy --check-only --script "$PWD/$OUT/field_driver.gd"
+          python tools/godot/run_checked.py --timeout 240 --out-dir "$OUT/checks" --label native-session \
+            --require-text 'NK3_NATIVE_SESSION_NATIVE verdict=pass' -- \
+            .tools/Godot_v4.8-beta2_win64.exe --headless --path app --audio-driver Dummy --script res://tests/test_native_session.gd
+      - name: Profile matched public field installations
+        run: python "$PROBE/prepare_probe.py" run "$OUT"
+      - name: Verify scoped call profiles and exact state
+        run: python "$PROBE/reduce.py" "$OUT"
+      - name: Retain raw reports, counters, hashes and checked diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: native-field-windows-${{ github.sha }}-${{ github.run_attempt }}
+          path: tmp/native-field-attribution/
+          if-no-files-found: error
+          retention-days: 14
