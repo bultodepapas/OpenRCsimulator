@@ -9,6 +9,7 @@ const PropBreak = preload("res://render/crash/prop_break.gd")
 const Severity = preload("res://render/crash/severity.gd")
 const ShadowSettings = preload("res://render/shadow_settings.gd")
 const ShadowCue = preload("res://render/shadow.gd")
+const AircraftDetail = preload("res://render/aircraft_detail.gd")
 
 const MAX_BODIES := 24
 const DEBRIS_LAYER := 1 << 19
@@ -231,6 +232,8 @@ func prepare(airplane: Node3D) -> bool:
 	_premium_parts = airplane.get_meta(&"premium_crash_parts", false)
 	if _premium_parts:
 		for copy: Node3D in _twin.find_children("*", "Node3D", true, false):
+			if copy is MeshInstance3D:
+				AircraftDetail.expose_wreck_mesh(copy)
 			if copy.get_meta(&"crash_pose_source", false):
 				var live := airplane.get_node_or_null(_twin.get_path_to(copy)) as Node3D
 				if live != null:

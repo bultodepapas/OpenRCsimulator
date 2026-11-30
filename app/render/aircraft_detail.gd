@@ -48,6 +48,15 @@ static func _enclosed(mesh: Mesh) -> bool:
 	return mesh.get_surface_count() > 0
 
 
+## A separated wing exposes its ribs. The prepared copy keeps normal mesh LOD,
+## while its internal structure can draw at any distance the author allowed.
+static func expose_wreck_mesh(mi: MeshInstance3D) -> void:
+	if not mi.has_meta(INTERIOR): return
+	var original: Vector2 = mi.get_meta(ORIGINAL)
+	mi.visibility_range_end = original.y
+	mi.remove_meta(INTERIOR)
+
+
 static func _apply_mesh(mi: MeshInstance3D) -> void:
 	var original: Vector2 = mi.get_meta(ORIGINAL)
 	var factor := 0.4 if _level == "low" else (2.0 if _level == "full" else 1.0)
