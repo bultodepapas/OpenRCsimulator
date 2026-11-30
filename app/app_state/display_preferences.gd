@@ -14,7 +14,7 @@ const SCHEMA := 1
 const RECONSTRUCTION_AUTO_KEY := "reconstruction_auto"
 const GPU_DEFAULTS_KEY := "gpu_defaults"
 const GPU_MANAGED_KEYS: Array[String] = ["msaa_3d", "shadow_quality", "shadow_technique", "shadow_distance",
-	"shadow_cloud", "birds", "runway_meadow", "aircraft_lighting_quality", "max_fps", "render_scale"]
+	"shadow_cloud", "birds", "runway_meadow", "aircraft_detail", "aircraft_lighting_quality", "max_fps", "render_scale"]
 const WINDOW_MODES: Array[String] = ["windowed", "borderless"]
 const WINDOW_RESOLUTIONS: Array[String] = [
 	"auto", "1280x720", "1280x800", "1600x900", "1920x1080", "1920x1200",
@@ -39,6 +39,7 @@ const RECONSTRUCTION_MODES: Array[String] = [
 ]
 # VQ-06b: mirrors render/scene_detail.gd LEVELS (test_scene_detail.gd keeps them equal).
 const SCENE_DETAILS: Array[String] = ["auto", "low", "medium", "high", "extreme"]
+const AIRCRAFT_DETAILS: Array[String] = ["low", "balanced", "full"]
 # L15c-F07: mirrors render/flag_quality.gd PREFERENCES.
 const FLAG_ANIMATIONS: Array[String] = ["auto", "static", "basic", "detailed"]
 # SC-BIRD (birds-sky-life plan D2): mirrors scenery/birds/bird_director.gd PREFERENCES (test_birds.gd keeps them equal).
@@ -62,6 +63,7 @@ const DEFAULTS := {
 	"nvidia_reflex": "on",
 	"fsr2_sharpness": 0.9,
 	"scene_detail": "auto",
+	"aircraft_detail": "balanced",
 	"tree_detail": "full",
 	"ground_detail": "full",
 	"flag_animation": "auto",
@@ -104,7 +106,7 @@ const DEFAULTS := {
 	"lens_clear_centre": LensSettings.DEFAULTS.lens_clear_centre,
 }
 const OPTIONAL_KEYS: Array[String] = [
-	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "runway_meadow", "rc_track", "reconstruction", "render_scale",
+	"menu_volume", "master_volume", "window_resolution", "max_fps", "vsync_mode", "msaa_3d", "scene_detail", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds", "runway_meadow", "rc_track", "reconstruction", "render_scale",
 	"camera_view", "camera_fov", "camera_auto_zoom", "camera_chase_distance", "camera_sensitivity", "camera_invert_y",
 	"fsr2_sharpness", "nvidia_reflex", "dynamic_resolution_fps",
 	"camera_zoom_law", "camera_horizon_bias", "camera_overhead_smoothing", "camera_magnifier",
@@ -252,7 +254,7 @@ static func recommended_defaults() -> Dictionary:
 ## still equal recommended_defaults() (graphics_profile), so both use this one list. The physical RC circuit
 ## belongs to the flight scenario; restoring graphics must preserve its terrain and collision choice.
 static func graphics_default_keys() -> Array[String]:
-	var keys: Array[String] = ["max_fps", "vsync_mode", "msaa_3d", "scene_detail", "tree_detail", "ground_detail", "flag_animation", "birds",
+	var keys: Array[String] = ["max_fps", "vsync_mode", "msaa_3d", "scene_detail", "aircraft_detail", "tree_detail", "ground_detail", "flag_animation", "birds",
 		"runway_meadow", "reconstruction", "render_scale", "dynamic_resolution_fps", "fsr2_sharpness", "nvidia_reflex", "aircraft_lighting_quality"]
 	for key: String in SHADOW_FILE_KEYS:
 		keys.append(key)
@@ -288,6 +290,8 @@ static func _with_first_run_defaults(result: Dictionary) -> Dictionary:
 		elif key in SHADOW_FILE_KEYS and value in ShadowSettings.CHOICES[key]:
 			result[key] = value
 		elif key == "scene_detail" and value in SCENE_DETAILS:
+			result[key] = value
+		elif key == "aircraft_detail" and value in AIRCRAFT_DETAILS:
 			result[key] = value
 		elif key == "tree_detail" and value in TREE_DETAILS:
 			result[key] = value
@@ -342,6 +346,7 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 	raw.nvidia_reflex = cfg.get_value("graphics", "nvidia_reflex", DEFAULTS.nvidia_reflex)
 	raw.fsr2_sharpness = cfg.get_value("graphics", "fsr2_sharpness", DEFAULTS.fsr2_sharpness)
 	raw.scene_detail = cfg.get_value("graphics", "scene_detail", DEFAULTS.scene_detail)
+	raw.aircraft_detail = cfg.get_value("graphics", "aircraft_detail", DEFAULTS.aircraft_detail)
 	raw.tree_detail = cfg.get_value("graphics", "tree_detail", DEFAULTS.tree_detail)
 	raw.ground_detail = cfg.get_value("graphics", "ground_detail", DEFAULTS.ground_detail)
 	raw.flag_animation = cfg.get_value("graphics", "flag_animation", DEFAULTS.flag_animation)
@@ -437,6 +442,7 @@ static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults
 	cfg.set_value("graphics", "nvidia_reflex", checked.config.nvidia_reflex)
 	cfg.set_value("graphics", "fsr2_sharpness", checked.config.fsr2_sharpness)
 	cfg.set_value("graphics", "scene_detail", checked.config.scene_detail)
+	cfg.set_value("graphics", "aircraft_detail", checked.config.aircraft_detail)
 	cfg.set_value("graphics", "tree_detail", checked.config.tree_detail)
 	cfg.set_value("graphics", "ground_detail", checked.config.ground_detail)
 	cfg.set_value("graphics", "flag_animation", checked.config.flag_animation)
@@ -481,6 +487,7 @@ static func validate(raw: Variant) -> Dictionary:
 	if typeof(msaa_3d) != TYPE_INT or msaa_3d not in MSAA_3D_VALUES:
 		errors.append("msaa_3d must be an integer from 0 through 3")
 	var scene_detail: Variant = raw.get("scene_detail", DEFAULTS.scene_detail)
+	var aircraft_detail: Variant = raw.get("aircraft_detail", DEFAULTS.aircraft_detail)
 	var reconstruction: Variant = raw.get("reconstruction", DEFAULTS.reconstruction)
 	if typeof(reconstruction) != TYPE_STRING or reconstruction not in RECONSTRUCTION_MODES:
 		errors.append("reconstruction must be a supported reconstruction mode")
@@ -499,6 +506,8 @@ static func validate(raw: Variant) -> Dictionary:
 		errors.append("fsr2_sharpness must be finite and between 0 and 1")
 	if typeof(scene_detail) != TYPE_STRING or scene_detail not in SCENE_DETAILS:
 		errors.append("scene_detail must be auto, low, medium, high or extreme")
+	if typeof(aircraft_detail) != TYPE_STRING or aircraft_detail not in AIRCRAFT_DETAILS:
+		errors.append("aircraft_detail must be low, balanced or full")
 	var tree_detail: Variant = raw.get("tree_detail", DEFAULTS.tree_detail)
 	if typeof(tree_detail) != TYPE_STRING or tree_detail not in TREE_DETAILS:
 		errors.append("tree_detail must be off, simple or full")
@@ -554,6 +563,7 @@ static func validate(raw: Variant) -> Dictionary:
 		"nvidia_reflex": reflex,
 		"fsr2_sharpness": float(sharpness),
 		"scene_detail": scene_detail,
+		"aircraft_detail": aircraft_detail,
 		"tree_detail": tree_detail,
 		"ground_detail": ground_detail,
 		"flag_animation": flag_animation,

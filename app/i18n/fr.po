@@ -14975,3 +14975,9 @@ msgstr "Avion de voltige en balsa · 1,03 m · électrique 3S"
 
 msgid "Experimental Roger Hardie design. Mass, balance and aerodynamic response are estimates pending flight validation."
 msgstr "Modèle expérimental de Roger Hardie. La masse, le centrage et le comportement aérodynamique sont estimés et restent à vérifier en vol."
+
+msgid "Aircraft detail"
+msgstr "Détails de l’appareil"
+
+msgid "Controls visual detail for supported aircraft and crash effects. Low uses fewer resources; Full keeps finer detail."
+msgstr "Contrôle les détails visuels des appareils et des effets d’accident pris en charge. Faible utilise moins de ressources ; Complet conserve plus de détails."
