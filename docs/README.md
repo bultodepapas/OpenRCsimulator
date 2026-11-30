@@ -68,13 +68,14 @@ Use this index to find instructions, implementation contracts and evidence. For 
 | Author a physical aircraft configuration | [Aircraft contract](AIRCRAFT_CONTRACT.md#add-an-aircraft-using-supported-laws) |
 | Bind and package an aircraft model | [Model packages](aircraft/model-packages.md) · [Blender delivery](BLENDER-AIRCRAFT-DELIVERY.md) |
 | Repaint a model | [Skins tutorial](AIRCRAFT-SKINS.md) · [Asset licensing](AIRCRAFT-LICENSING.md) |
+| Change or qualify contact, crashes and repair estimates | [Current behavior and owners](CRASH-DAMAGE-PLAN.md) · [Contact/presentation work and gates](plans/crash-realism.md) · [Assessment, recovery and economic qualification](plans/crash-damage-economics.md) |
 | Author damage and repair costs | [Damage and cost dossiers](aircraft/damage-cost-dossiers.md) |
 | Edit an aircraft or import a source model | [Workshop](AIRCRAFT-WORKSHOP.md) · [Creator](plans/aircraft-creator.md) · [ClearView player guide](../site/clearview-import-en.md) · [Phoenix aircraft](plans/phoenix-aircraft-import.md) |
 | Design or qualify Flight Simulator import | [Proposed architecture and AC-FS work](plans/flight-simulator-aircraft-import.md) · [Automatic wizard and editing](plans/flight-simulator-import-wizard.md) · [Milestones, budgets and independent proof](plans/flight-simulator-import-milestones.md) |
 | Set up a radio or check stick response | [Radio setup](FIRST-LAUNCH.md#radio-setup) · [Controller diagnostics](TOOLS.md#radio-diagnostics) |
 | Change or qualify controller support | [Shared input and recovery contract](plans/controller-support.md) · [EdgeTX layout, rate ownership and remaining checks](plans/edgetx-airplane-controls.md) · [JETI identity, maintained switches and device evidence](plans/jeti-support.md) |
 | Configure or extend emergency practice | [Failure behavior, eligibility and remaining mechanisms](plans/failure-mode.md) · [Natural Random scenarios](plans/natural-random-flight.md) |
-| Fly companions, review statistics or investigate an incident | [Companions](AI-FLIGHT-COMPANIONS.md) · [Flight statistics](FLIGHT-STATISTICS.md) · [Crash and damage](CRASH-DAMAGE-PLAN.md) |
+| Fly companions or review statistics | [Companions](AI-FLIGHT-COMPANIONS.md) · [Flight statistics](FLIGHT-STATISTICS.md) |
 | Change aircraft or field sounds | [Flight audio](AUDIO-PLAN.md) · [Engine/mix qualification](plans/audio-realism.md) · [Field ambience](plans/field-ambience.md) · [Mechanism recording provenance](audio-asset-sources.md) |
 | Work on another vehicle family | [Helicopters](HELICOPTER.md) · [FPV racing](plans/drone-racing.md) · [Trucks](../research/rc-monster-truck/README.md) · [RC airship](plans/rc-airship.md) |
 
