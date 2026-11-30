@@ -26,9 +26,10 @@ from collections import defaultdict
 from pathlib import Path
 
 import PIL
-from PIL import Image
+from PIL import Image, PngImagePlugin
+from zlib_ng import zlib_ng
 
-if PIL.__version__ != "11.2.1":
+if PIL.__version__ != "11.2.1" or zlib_ng.ZLIBNG_RUNTIME_VERSION != "2.2.5":
     raise SystemExit("Install the pinned research/extra-300-electric/requirements.txt")
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -468,13 +469,33 @@ def linkage_samples(source: bytes, candidate: dict, candidate_binary: bytes) -> 
             poses = []
             for name in names:
                 poses.append({p: channels[name, p][frame] for p in props[name]})
-            samples.append({"angle_deg": degrees, "poses": poses})
+            # libm's atan2 can differ by one ulp across hosts.
+            samples.append({"angle_deg": round(degrees, 12), "poses": poses})
         tracks[role] = {"hinge": role, "nodes": names, "samples": samples,
                         "max_source_error": {k: round(v, 9) for k, v in error.items()}}
     return {"source": "EXTRA 300 Electric/Extra300_mandos_animado.glb", "sha256": ANIMATION_SHA,
             "method": "21 keyed poses per control; linear translation/scale and shortest quaternion slerp",
             "verification": "all 240 source frames, including combined inputs, compared with angle lookup",
             "tracks": tracks}
+
+
+def encode_texture(image: Image.Image) -> bytes:
+    """Preserve Pillow's scanline filters and ICC profile with a pinned deflater."""
+    chunks = PngImagePlugin.getchunks(image, compress_level=0)
+    rows = zlib_ng.decompress(b"".join(data for kind, data, _ in chunks if kind == b"IDAT"))
+    encoder = zlib_ng.compressobj(9, zlib_ng.DEFLATED, 15, 9, zlib_ng.Z_FILTERED)
+    compressed = encoder.compress(rows) + encoder.flush()
+    output = io.BytesIO()
+    output.write(b"\x89PNG\r\n\x1a\n")
+    for kind, data, _ in chunks:
+        if kind != b"IDAT":
+            PngImagePlugin.putchunk(output, kind, data)
+        elif compressed:
+            # Use the same 64 KiB IDAT layout as the reviewed stock textures.
+            for start in range(0, len(compressed), 65536):
+                PngImagePlugin.putchunk(output, kind, compressed[start:start + 65536])
+            compressed = b""
+    return output.getvalue()
 
 
 def output_scene(doc: dict, binary: bytes, root: int, state: dict) -> tuple[dict, bytes, dict]:
@@ -494,9 +515,8 @@ def output_scene(doc: dict, binary: bytes, root: int, state: dict) -> tuple[dict
             with Image.open(io.BytesIO(original)) as image:
                 image.load()
                 assert image.mode in ("RGB", "L")
-                encoded = io.BytesIO()
-                image.save(encoded, format="PNG", compress_level=9)
-            im["bufferView"] = builder.add_view(encoded.getvalue())
+                encoded = encode_texture(image)
+            im["bufferView"] = builder.add_view(encoded)
             im["mimeType"] = "image/png"
     merged_nodes = {}
     for number, group in enumerate(state["groups"]):
