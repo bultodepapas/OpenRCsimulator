@@ -1,8 +1,12 @@
 # Runtime, Blender and benchmark opportunities — 30 November 2026
 
-**Decision:** fix the custom-field coordinate contract before optimizing its tree test; reject the order-sensitive tree-block candidate as a general replacement; qualify the new Extra EP material/binding route before reducing its geometry. EP admission gates that new-aircraft work and does not block current-stock loading or M1 graphics investigations. For performance, first attribute the actual packaged collision/loading parent, and establish a fresh-process Timber model baseline for the independent offline-template experiment. The small Blender review-output experiment is the next inexpensive authoring-throughput discriminator. The [single authoritative plan](../../plans/native-concurrency.md) and [benchmark matrix](../native-concurrency-2026-11-29/benchmark-matrix.md) contain the order and promotion gates. This report supplies evidence, not a competing roadmap.
+**Current decision:** correct the custom-field coordinate contract; reject source-order chunks as a general replacement; measure the actual packaged collision/loading parent and a fresh Timber model baseline. Test validated template persistence and the small pinned Blender review-output experiment. Current main now implements Extra EP admission and glass fallback: [latest refresh](main-refresh.md). The [single plan](../../plans/native-concurrency.md) and [benchmark matrix](../native-concurrency-2026-11-29/benchmark-matrix.md) contain the current order. The dated experiment record below remains unchanged in scope.
 
 Three GPT-6.2 Astra agents at max reasoning examined runtime opportunities, Blender/assets and independent falsification. The lead inspected current source and branches, ran bounded isolated CI, checked the original artifact, and integrated the findings. No production code or authored asset is changed by this investigation.
+
+## Final current-main refresh
+
+Main advanced during publication to `966793df6077df97f228bcbe0820676eb6773c37`. The [final source review](main-refresh.md) supersedes the earlier EP allocation: its actual generated aircraft, glass fallback, binding, rigid assembly consolidation and specific Windows presentation evidence are now delivered. The raw d220 material result below remains historical input evidence, not a defect in the new generated model. All 25 scenery and 54 coordinate input blobs remain identical; old native qualification does not transfer unchanged. The [single plan](../../plans/native-concurrency.md) removes redundant EP admission work and parks optional lower LODs behind an actual integrated-asset bottleneck. All measurements below retain their original pin.
 
 ## Source, branch and evidence identity
 
@@ -85,11 +89,11 @@ The field itself passes its geometric admission rules. This is a demonstrated cu
 
 **First implementation ticket:** settle the world-coordinate contract in the scenery owner, then fix this one mismatch without changing collision geometry or numerical flight behavior. Require positive/negative shifts in both axes, unchanged zero-origin typed results, original refusal precedence, valid-invalid-valid reuse and agreement with installed world proxy positions. Keep this correctness patch separate from the search optimization; otherwise A/B equality would bless an old bug or confound a semantic change with performance.
 
-## 3. Extra EP: admission before geometry optimization
+## 3. Raw Extra EP delivery at d220: admission evidence
 
 ### What the new delivery contains
 
-This is the Roger Hardie 1.03 m electric Extra, approximately 812 g in the author's report. It is distinct from the current Great Planes Extra 300S .60 glow catalog entry `gp-extra-300s-60`. The root delivery is not already the live model for that aircraft. [Binding][bindings] · [author report][extra-audit].
+At the measured d220 pin, this raw delivery is the Roger Hardie 1.03 m electric Extra, approximately 812 g in the author's report. It is distinct from the current Great Planes Extra 300S .60 glow catalog entry `gp-extra-300s-60`. At d220 the root delivery was not a live catalog model. Latest main adds a separate EP entry and derived model as documented in the final refresh. [Binding][bindings] · [author report][extra-audit].
 
 An independently reproduced census of the three GLB first JSON chunks finds:
 
@@ -125,11 +129,11 @@ The runtime extension roster advertises neither transmission nor IOR. Original m
 
 [Khronos specifies transmission separately from alpha coverage](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_materials_transmission/README.md). Blindly replacing transmission with alpha 0.25 is not physical equivalence. Use the project's admitted glass treatment in a derived adapter and compare a real cockpit/checker view. Preserve the owner source. Complete the EP-specific axes, datum, rest/hinge, gear and section bindings before a runtime performance claim; the common adapter already supplies `airplane`/`propeller` wrappers, so absence of those raw source names is not itself a contract violation.
 
-### Geometry experiment after admission
+### Historical geometry nomination, superseded by current integration
 
 `Film_Fuselaje` has 176,489 triangles and `Capota` 131,270: together 307,759, or 31.35% of exterior source geometry. Start a derived-asset experiment on the fixed fuselage alone, with an unchanged round-trip control, then consider the cowling. Preserve all other meshes, pivots, morphs, UVs, normals, materials and rest transforms. Air intakes, spinner gaps, translucent film and close-up seams make blind interior stripping unsafe.
 
-The pinned editor importer enables LOD/shadow-mesh generation and index optimization for eligible meshes by default. Shadow-mesh generation skips blend-shaped meshes, including the four film targets when their morphs are preserved; actual EP imported levels/resources remain unmeasured. [Pinned shadow-mesh implementation](https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/scene/resources/3d/importer_mesh.cpp#L955-L972). Compare actual imported resources and selected LODs before assuming source triangle reduction improves frames. Measure authoring/export time, fresh import, resource bytes, first use and matched close/flight views separately. This is a potential **new-aircraft integration** experiment, not an improvement to today's production Extra. [X14](../native-concurrency-2026-11-29/experiments.md#x14-reduce-only-fixed-extra-ep-geometry-after-admission).
+The pinned editor importer enables LOD/shadow-mesh generation and index optimization for eligible meshes by default. Shadow-mesh generation skips blend-shaped meshes, including the four film targets when their morphs are preserved; actual EP imported levels/resources remain unmeasured. [Pinned shadow-mesh implementation](https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/scene/resources/3d/importer_mesh.cpp#L955-L972). Compare actual imported resources and selected LODs before assuming source triangle reduction improves frames. Measure authoring/export time, fresh import, resource bytes, first use and matched close/flight views separately. This is a potential **new-aircraft integration** experiment, not an improvement to today's production Extra. [X14](../native-concurrency-2026-11-29/experiments.md#x14-optional-extra-ep-lod-after-current-asset-attribution).
 
 ## 4. Reinterpreting the existing Windows evidence
 
@@ -157,6 +161,8 @@ These are distinct old hosted campaigns/CPU models, not six measurements of toda
 A collision cache hit still pays scenery loading, metadata, identity serialization/keying, world decoding and session duplication. The retained witness is 4,987,844 bytes, 6,139 proxies and 1,078 bins. Main retains the original camera world; removing the session copy without proving independent ownership changes aliasing. The next useful trace observes the actual package, real rendered Home → Fly route, normal audio, cold/hit cache states, first contact and camera, and current 8 MiB cache budget. Select a removable owner there before designing a native boundary or another pool.
 
 ## 5. Concrete unrun experiments and expected return
+
+The EP admission and X14 rows describe the initial d220 allocation. The [final refresh](main-refresh.md) retires the former and parks the latter behind a measured current-asset bottleneck, preserving current lossless LOD0. Other candidates retain their stated prerequisites.
 
 Efforts are engineering person-day estimates for a discriminator/prototype, excluding machine provisioning and full release qualification. Expected benefits below are hypotheses; only the tree experiment above has new timings.
 

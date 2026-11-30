@@ -1,0 +1,82 @@
+{
+  "commit": "966793df6077df97f228bcbe0820676eb6773c37",
+  "path": "app/assets/aircraft/extra-300-electric/extra-300-electric.glb",
+  "source_full_bytes": 47850976,
+  "source_prefix_range_http_206": [
+    0,
+    309179
+  ],
+  "prefix_sha256": "57d5f2cbee264eb812dc251e0bfb28328e46ca4f1407547ff2a818e6a7a7c27b",
+  "padded_json_bytes": 309160,
+  "padded_json_sha256": "fc95654f5e42cf479ed551b2e6674549806b44d5df5db5236bac883182a4badc",
+  "scope": "Source GLB default scene and declared accessor counts. No binary chunk fetched, no engine or rendered timing.",
+  "scene_roots": 1,
+  "reachable_nodes": 326,
+  "one_reference_per_mesh": true,
+  "reachable_mesh_instances": 293,
+  "primitive_instances": 313,
+  "source_triangles_from_indices": 1189741,
+  "material_count": 81,
+  "embedded_image_mime_counts": {
+    "image/png": 20
+  },
+  "animation_count": 0,
+  "glass": {
+    "Canopy_PETG_Claro": {
+      "alpha_mode": "BLEND",
+      "alpha": 0.12,
+      "transmission_factor": 1
+    },
+    "Instrumento_Vidrio": {
+      "alpha_mode": "BLEND",
+      "alpha": 0.06,
+      "transmission_factor": 1
+    }
+  },
+  "fixed_mesh_triangles": {
+    "Capota": 131270,
+    "Film_Fuselaje": 176489
+  },
+  "source_morphs": {
+    "Film_Ala_L": {
+      "weights": [
+        1,
+        1
+      ],
+      "names": [
+        "Destemplado",
+        "Vuelo_72kmh"
+      ]
+    },
+    "Film_Ala_R": {
+      "weights": [
+        1,
+        1
+      ],
+      "names": [
+        "Destemplado",
+        "Vuelo_72kmh"
+      ]
+    },
+    "Film_Aleron_L": {
+      "weights": [
+        1,
+        1
+      ],
+      "names": [
+        "Destemplado",
+        "Vuelo_72kmh"
+      ]
+    },
+    "Film_Aleron_R": {
+      "weights": [
+        1,
+        1
+      ],
+      "names": [
+        "Destemplado",
+        "Vuelo_72kmh"
+      ]
+    }
+  }
+}

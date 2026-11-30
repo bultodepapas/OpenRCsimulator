@@ -1,0 +1,160 @@
+{
+  "format": "openrc-independent-publication-source-refresh-v1",
+  "inspected_source": "966793df6077df97f228bcbe0820676eb6773c37",
+  "qualification_baseline": "9b6f00d0a3f425a933d96b8423a724c33ec2311f",
+  "qualification_candidate": "b302b701b5b0597b746f3da15b473978402135be",
+  "source_sha256": {
+    "app/tests/fixtures/publication_fixture_bridge.json": "f9cd2c8793e0661cfa7b6b5c2c3ff2ad353d80432e62d7baef388bffc4c3359a",
+    "app/physics/wheel_profiles.gd": "d46e2f0d7138e210050dfccb16dcbbc7dbc1f575b37875bc0e6b4898244e6e32",
+    "docs/research/release-readiness/PT1-CI-00/publication-rebind-2026-11-30-extra300.json": "ede95f38ca310911e81e99597c2044304c618851274d229ec3f5eaf7911a7f19",
+    "docs/research/release-readiness/PT1-CI-00/publication-rebind-2026-11-30-extra300-evidence.json": "4af8fd19d0b29f6bbf8c9bea0ec3557f5f5a6090156247333e04ce155ab9cd95",
+    "docs/research/ai-companions/AFC-02/rebinds/2026-11-30-7a45bfc7-to-402067d2.json": "0d2d3f66a9ae046b6d1019e545bcbe2d940ec6fa01d3608f244d34706677cc1a"
+  },
+  "variant_reader_sha256": "0b8d1f5ffc732c2e702264a9741e0a1c93ae2deb54a90166caa83e116084d997",
+  "verifier_sha256": "65bd13b9bcd4cb061e59cf455acc2d0c67430b56319f28785fabc125c706037d",
+  "archives": {
+    "15400866082": {
+      "bytes": 3967114,
+      "zip_sha256": "eb227f0dbce4bdbb18f5eccfbf8e952dd455674fafaf6d19b98caaba8244d023",
+      "crc_checked_members": 25
+    },
+    "15401561128": {
+      "bytes": 3967385,
+      "zip_sha256": "f2e9f397032cf6a5949b459889f64ceb76129605e5430b60beb0d81d9d0a4cc2",
+      "crc_checked_members": 25
+    },
+    "15303125934": {
+      "bytes": 3869085,
+      "zip_sha256": "4b2e1ded3dfeb48e3cf272e851f9ef4a20a7d60339241f06ade472a3733f9cb3",
+      "crc_checked_members": 25
+    },
+    "15300146244": {
+      "bytes": 3869090,
+      "zip_sha256": "b01f08bff7af0185515ba49ebdc1599b2221c4b2b9c825682d0d43c58ca55e72",
+      "crc_checked_members": 25
+    }
+  },
+  "within_archive_baseline_candidate_raw_equality": true,
+  "new_and_prior_rejected_windows_raw_equality": true,
+  "capture_receipt_checks": {
+    "linux_current_extracted_vs_accepted_receipt": {
+      "baseline-shaft": {
+        "capture": true,
+        "log": true,
+        "checked_report": true
+      },
+      "candidate-shaft": {
+        "capture": true,
+        "log": true,
+        "checked_report": true
+      },
+      "baseline-weather": {
+        "capture": true,
+        "log": true,
+        "checked_report": true
+      },
+      "candidate-weather": {
+        "capture": true,
+        "log": true,
+        "checked_report": true
+      }
+    },
+    "windows_prior_public_extracted_vs_new_local_receipt": {
+      "baseline-shaft": {
+        "capture": true,
+        "log": true,
+        "checked_report": false
+      },
+      "candidate-shaft": {
+        "capture": true,
+        "log": true,
+        "checked_report": false
+      },
+      "baseline-weather": {
+        "capture": true,
+        "log": true,
+        "checked_report": false
+      },
+      "candidate-weather": {
+        "capture": true,
+        "log": true,
+        "checked_report": false
+      }
+    }
+  },
+  "new_hosted_vs_prior_accepted_windows": {
+    "shaft/coupled-rk4": {
+      "events_equal": true,
+      "frames": 25,
+      "changed_ticks": [],
+      "different_typed_float_leaves": 0,
+      "leaf_counts_by_path_prefix": {}
+    },
+    "shaft/split": {
+      "events_equal": true,
+      "frames": 25,
+      "changed_ticks": [],
+      "different_typed_float_leaves": 0,
+      "leaf_counts_by_path_prefix": {}
+    },
+    "weather/calm": {
+      "events_equal": true,
+      "frames": 25,
+      "changed_ticks": [],
+      "different_typed_float_leaves": 0,
+      "leaf_counts_by_path_prefix": {}
+    },
+    "weather/cool-dense": {
+      "events_equal": true,
+      "frames": 25,
+      "changed_ticks": [],
+      "different_typed_float_leaves": 0,
+      "leaf_counts_by_path_prefix": {}
+    },
+    "weather/gusty": {
+      "events_equal": true,
+      "frames": 25,
+      "changed_ticks": [],
+      "different_typed_float_leaves": 0,
+      "leaf_counts_by_path_prefix": {}
+    },
+    "weather/turbulent": {
+      "events_equal": true,
+      "frames": 25,
+      "changed_ticks": [
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "different_typed_float_leaves": 52,
+      "leaf_counts_by_path_prefix": {
+        "simulation.last_loads.5": 3,
+        "simulation.previous.10": 9,
+        "simulation.previous.11": 15,
+        "simulation.state.10": 9,
+        "simulation.state.11": 16
+      }
+    }
+  },
+  "afc_receipt": {
+    "aircraft": "app/data/aircraft/jensen_ugly_stik_60.json",
+    "tapes": 9,
+    "rows_each": 2881,
+    "csv_pairs_identical_as_recorded": true,
+    "scope": "Parity on these tapes only; not exact replay, not a new qualification, not physical validation."
+  },
+  "scope": "Recomputed from four public hosted archives and five pinned source files. The new local Windows archive, its checked reports and the physical-host capture were not independently obtained."
+}

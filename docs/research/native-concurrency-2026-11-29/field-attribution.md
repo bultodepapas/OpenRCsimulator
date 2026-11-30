@@ -8,6 +8,8 @@ The [first and only CI attempt](https://github.com/bultodepapas/OpenRCsimulator/
 
 ## Current-main scope correction
 
+Final head `966793df` retains the same admission branch but changes two of the old 138 mirrored inputs and adds four, for 142 current sources. These timings/qualification remain historical. [Final source and qualification review](../native-opportunities-2026-11-30/main-refresh.md).
+
 The [later d220 source review](../native-opportunities-2026-11-30/README.md#4-reinterpreting-the-existing-windows-evidence) confirms that `NativeStage._mirrored_source_error` handles `template_release` before the loose-file `_source_error` loop. Windows/Linux exported runtime uses the memoized `NativePackage.identity` path; macOS has its separate live guard. The approximately 80 ms measured here is therefore **source-editor-only evidence**, absent from Windows/Linux release packages. Its three-refresh attribution remains valid for this fixture. Any coalescing experiment below is conditional on a demonstrated affected source-editor route or separately measured package owner; it is not the default packaged-player priority. Cold package inspection, repeated cached-result duplication and ordinary prepare/install work are separate unmeasured opportunities. Preserve every guard.
 
 ### Measured matched controls

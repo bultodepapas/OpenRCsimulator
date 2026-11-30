@@ -1,0 +1,977 @@
+{
+  "format": "openrc-current-main-review-snapshot-v1",
+  "inspected_main": "966793df6077df97f228bcbe0820676eb6773c37",
+  "tree": "8ad82bcf191be931c8673d3ee1b25955f88f7760",
+  "measured_source": "d2203ae6201db9bfaed8649d77181bb6d54869f0",
+  "comparison": {
+    "repository_full_name": "bultodepapas/OpenRCsimulator",
+    "base": "d2203ae6201db9bfaed8649d77181bb6d54869f0",
+    "head": "966793df6077df97f228bcbe0820676eb6773c37",
+    "status": "ahead",
+    "ahead_by": 7,
+    "behind_by": 0,
+    "total_commits": 7,
+    "too_large": null,
+    "base_commit": {
+      "sha": "d2203ae6201db9bfaed8649d77181bb6d54869f0",
+      "url": "https://api.github.com/repos/bultodepapas/OpenRCsimulator/commits/d2203ae6201db9bfaed8649d77181bb6d54869f0",
+      "html_url": "https://github.com/bultodepapas/OpenRCsimulator/commit/d2203ae6201db9bfaed8649d77181bb6d54869f0"
+    },
+    "merge_base_commit": {
+      "sha": "d2203ae6201db9bfaed8649d77181bb6d54869f0",
+      "url": "https://api.github.com/repos/bultodepapas/OpenRCsimulator/commits/d2203ae6201db9bfaed8649d77181bb6d54869f0",
+      "html_url": "https://github.com/bultodepapas/OpenRCsimulator/commit/d2203ae6201db9bfaed8649d77181bb6d54869f0"
+    },
+    "files": [
+      {
+        "filename": ".gitattributes",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 0,
+        "changes": 5,
+        "previous_filename": null
+      },
+      {
+        "filename": ".github/workflows/ci.yml",
+        "status": "modified",
+        "additions": 9,
+        "deletions": 2,
+        "changes": 11,
+        "previous_filename": null
+      },
+      {
+        "filename": ".github/workflows/publication-rebind.yml",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 3,
+        "changes": 6,
+        "previous_filename": null
+      },
+      {
+        "filename": "README.md",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "changes": 6,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/aircraft/extra_300_electric_geometry.gd",
+        "status": "added",
+        "additions": 4101,
+        "deletions": 0,
+        "changes": 4101,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/aircraft/extra_300_electric_geometry.gd.uid",
+        "status": "added",
+        "additions": 1,
+        "deletions": 0,
+        "changes": 1,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/aircraft/extra_300_electric_linkage.gd",
+        "status": "added",
+        "additions": 105,
+        "deletions": 0,
+        "changes": 105,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/aircraft/extra_300_electric_linkage.gd.uid",
+        "status": "added",
+        "additions": 1,
+        "deletions": 0,
+        "changes": 1,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/app_state/aircraft_catalog.gd",
+        "status": "modified",
+        "additions": 11,
+        "deletions": 0,
+        "changes": 11,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/assets/aircraft/extra-300-electric/extra-300-electric.glb",
+        "status": "added",
+        "additions": 0,
+        "deletions": 0,
+        "changes": 0,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/assets/aircraft/extra-300-electric/extra-300-electric.glb.import",
+        "status": "added",
+        "additions": 46,
+        "deletions": 0,
+        "changes": 46,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "changes": 2,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/data/aircraft/battery/extra_300_electric_pack.json",
+        "status": "added",
+        "additions": 1515,
+        "deletions": 0,
+        "changes": 1515,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/data/aircraft/extra_300_electric.json",
+        "status": "added",
+        "additions": 1431,
+        "deletions": 0,
+        "changes": 1431,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/data/aircraft_customization.json",
+        "status": "modified",
+        "additions": 226,
+        "deletions": 0,
+        "changes": 226,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/data/aircraft_models/extra-300-electric.json",
+        "status": "added",
+        "additions": 206,
+        "deletions": 0,
+        "changes": 206,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/data/economy/catalog.json",
+        "status": "modified",
+        "additions": 383,
+        "deletions": 2,
+        "changes": 385,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/data/economy/cost-profiles.json",
+        "status": "modified",
+        "additions": 746,
+        "deletions": 3,
+        "changes": 749,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/data/ground/extra_300_electric/wheel_profiles.json",
+        "status": "added",
+        "additions": 92,
+        "deletions": 0,
+        "changes": 92,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/data/workshop/extra-300-electric.json",
+        "status": "added",
+        "additions": 60,
+        "deletions": 0,
+        "changes": 60,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/i18n/de.po",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "changes": 6,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/i18n/es.po",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "changes": 6,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/i18n/fr.po",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "changes": 6,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/i18n/it.po",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "changes": 6,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/i18n/ja.po",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "changes": 6,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/i18n/pt_BR.po",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "changes": 6,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/i18n/ru.po",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "changes": 6,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/i18n/zh_Hans.po",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "changes": 6,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/physics/wheel_profiles.gd",
+        "status": "modified",
+        "additions": 17,
+        "deletions": 4,
+        "changes": 21,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/render/airplane.gd",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 1,
+        "changes": 9,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/render/camera/fpv_stock_mounts.gd",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 0,
+        "changes": 3,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/statistics/profiles.gd",
+        "status": "modified",
+        "additions": 12,
+        "deletions": 0,
+        "changes": 12,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/telemetry/telemetry_contract.gd",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "changes": 4,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/test.sh",
+        "status": "modified",
+        "additions": 9,
+        "deletions": 0,
+        "changes": 9,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/fixtures/publication_fixture_bridge.json",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "changes": 2,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/publication_fixture_bridge.gd",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "changes": 2,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_aircraft_catalog.gd",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 5,
+        "changes": 10,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_aircraft_customization.gd",
+        "status": "modified",
+        "additions": 74,
+        "deletions": 0,
+        "changes": 74,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_aircraft_render_contract.gd",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 1,
+        "changes": 5,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_crash_cost_common_coverage.gd",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 1,
+        "changes": 5,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_crash_cost_fleet.gd",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "changes": 2,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_crash_cost_game_flow.gd",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "changes": 2,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_economy_catalog.gd",
+        "status": "modified",
+        "additions": 9,
+        "deletions": 3,
+        "changes": 12,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_engine_sound.gd",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "changes": 1,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_extra_300_electric_linkage.gd",
+        "status": "added",
+        "additions": 160,
+        "deletions": 0,
+        "changes": 160,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_extra_300_electric_linkage.gd.uid",
+        "status": "added",
+        "additions": 1,
+        "deletions": 0,
+        "changes": 1,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_extra_300_gear_envelope.gd",
+        "status": "added",
+        "additions": 65,
+        "deletions": 0,
+        "changes": 65,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_extra_300_gear_envelope.gd.uid",
+        "status": "added",
+        "additions": 1,
+        "deletions": 0,
+        "changes": 1,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_extra_300_native_flight.gd",
+        "status": "added",
+        "additions": 276,
+        "deletions": 0,
+        "changes": 276,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_extra_300_native_flight.gd.uid",
+        "status": "added",
+        "additions": 1,
+        "deletions": 0,
+        "changes": 1,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_extra_300_wheel_profile.gd",
+        "status": "added",
+        "additions": 75,
+        "deletions": 0,
+        "changes": 75,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_extra_300_wheel_profile.gd.uid",
+        "status": "added",
+        "additions": 1,
+        "deletions": 0,
+        "changes": 1,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_flight_statistics_detector.gd",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 3,
+        "changes": 7,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_fpv_stock_mounts.gd",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 1,
+        "changes": 5,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_lighting_aircraft_visuals.gd",
+        "status": "modified",
+        "additions": 27,
+        "deletions": 6,
+        "changes": 33,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_powertrain_audio.gd",
+        "status": "modified",
+        "additions": 9,
+        "deletions": 0,
+        "changes": 9,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_ui_aircraft.gd",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 1,
+        "changes": 6,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_workshop_descriptor.gd",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "changes": 2,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/tests/test_workshop_trial.gd",
+        "status": "modified",
+        "additions": 18,
+        "deletions": 0,
+        "changes": 18,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/ui/workshop.gd",
+        "status": "modified",
+        "additions": 11,
+        "deletions": 1,
+        "changes": 12,
+        "previous_filename": null
+      },
+      {
+        "filename": "app/workshop/dependencies.gd",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 5,
+        "changes": 12,
+        "previous_filename": null
+      },
+      {
+        "filename": "assets/aircraft/customization-bindings.json",
+        "status": "modified",
+        "additions": 106,
+        "deletions": 0,
+        "changes": 106,
+        "previous_filename": null
+      },
+      {
+        "filename": "assets/aircraft/extra-300-electric/geometry.json",
+        "status": "added",
+        "additions": 4096,
+        "deletions": 0,
+        "changes": 4096,
+        "previous_filename": null
+      },
+      {
+        "filename": "assets/aircraft/extra-300-electric/model-bindings.json",
+        "status": "added",
+        "additions": 133,
+        "deletions": 0,
+        "changes": 133,
+        "previous_filename": null
+      },
+      {
+        "filename": "assets/source-deliveries/README.md",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "changes": 1,
+        "previous_filename": null
+      },
+      {
+        "filename": "docs/AIRCRAFT_CONTRACT.md",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 1,
+        "changes": 4,
+        "previous_filename": null
+      },
+      {
+        "filename": "docs/research/ai-companions/AFC-02/rebinds/2026-11-30-7a45bfc7-to-402067d2.json",
+        "status": "added",
+        "additions": 130,
+        "deletions": 0,
+        "changes": 130,
+        "previous_filename": null
+      },
+      {
+        "filename": "docs/research/release-readiness/PT1-CI-00/publication-rebind-2026-11-30-extra300-evidence.json",
+        "status": "added",
+        "additions": 86,
+        "deletions": 0,
+        "changes": 86,
+        "previous_filename": null
+      },
+      {
+        "filename": "docs/research/release-readiness/PT1-CI-00/publication-rebind-2026-11-30-extra300.json",
+        "status": "added",
+        "additions": 185,
+        "deletions": 0,
+        "changes": 185,
+        "previous_filename": null
+      },
+      {
+        "filename": "docs/research/release-readiness/PT1-CI-00/publication-rebind-2026-11-30-extra300.md",
+        "status": "added",
+        "additions": 24,
+        "deletions": 0,
+        "changes": 24,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/aircraft-standardization/build_customization.py",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 9,
+        "changes": 12,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/aircraft-standardization/build_models.py",
+        "status": "modified",
+        "additions": 19,
+        "deletions": 9,
+        "changes": 28,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/aircraft-standardization/test_customization.py",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 2,
+        "changes": 3,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/aircraft-standardization/test_models.py",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 2,
+        "changes": 6,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/aircraft-standardization/test_schema_v2.py",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "changes": 1,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/crash-economics/aircraft-costing.json",
+        "status": "modified",
+        "additions": 205,
+        "deletions": 0,
+        "changes": 205,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/crash-economics/build_profiles.py",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 2,
+        "changes": 5,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/crash-economics/cost-profiles.json",
+        "status": "modified",
+        "additions": 743,
+        "deletions": 0,
+        "changes": 743,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/crash-economics/test_cost_profiles.py",
+        "status": "modified",
+        "additions": 15,
+        "deletions": 2,
+        "changes": 17,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/crash-economics/test_runtime_data.py",
+        "status": "modified",
+        "additions": 21,
+        "deletions": 1,
+        "changes": 22,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/extra-300-electric/README.md",
+        "status": "added",
+        "additions": 43,
+        "deletions": 0,
+        "changes": 43,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/extra-300-electric/build_aircraft.py",
+        "status": "added",
+        "additions": 362,
+        "deletions": 0,
+        "changes": 362,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/extra-300-electric/build_costing_entry.py",
+        "status": "added",
+        "additions": 187,
+        "deletions": 0,
+        "changes": 187,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/extra-300-electric/build_visual.py",
+        "status": "added",
+        "additions": 646,
+        "deletions": 0,
+        "changes": 646,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/extra-300-electric/build_wheel_profile.py",
+        "status": "added",
+        "additions": 63,
+        "deletions": 0,
+        "changes": 63,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/extra-300-electric/requirements.txt",
+        "status": "added",
+        "additions": 1,
+        "deletions": 0,
+        "changes": 1,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/extra-300-electric/studio.webp",
+        "status": "added",
+        "additions": 0,
+        "deletions": 0,
+        "changes": 0,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/extra-300-electric/test_visual.py",
+        "status": "added",
+        "additions": 148,
+        "deletions": 0,
+        "changes": 148,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/native-kernel/build.py",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 2,
+        "changes": 8,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/native-kernel/electric_oracle.gd",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 2,
+        "changes": 7,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/native-kernel/electric_stage_oracle.gd",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 3,
+        "changes": 8,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/native-kernel/test_verification.py",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 2,
+        "changes": 5,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/native-kernel/test_verification_families.py",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 5,
+        "changes": 12,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/telemetry/contracts/batch.schema.json",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 0,
+        "changes": 3,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/telemetry/generate_contracts.py",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "changes": 2,
+        "previous_filename": null
+      },
+      {
+        "filename": "research/telemetry/test_reference.py",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "changes": 2,
+        "previous_filename": null
+      },
+      {
+        "filename": "tools/companions/qualification.json",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "changes": 4,
+        "previous_filename": null
+      },
+      {
+        "filename": "tools/godot/audit_fixture_pack.py",
+        "status": "modified",
+        "additions": 3,
+        "deletions": 3,
+        "changes": 6,
+        "previous_filename": null
+      },
+      {
+        "filename": "tools/godot/collect_publication_rebind.py",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "changes": 4,
+        "previous_filename": null
+      },
+      {
+        "filename": "tools/godot/test_collect_publication_rebind.py",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 1,
+        "changes": 3,
+        "previous_filename": null
+      },
+      {
+        "filename": "tools/godot/test_publication_rebind.py",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 1,
+        "changes": 5,
+        "previous_filename": null
+      },
+      {
+        "filename": "tools/godtest/catalog.py",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "changes": 2,
+        "previous_filename": null
+      }
+    ]
+  },
+  "integrated_ci": {
+    "run_id": 46472007555,
+    "url": "https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46472007555",
+    "scope": "Job status as observed during review; not a final workflow verdict",
+    "jobs": [
+      {
+        "id": 142036075080,
+        "name": "CI selection and release preflight",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 142036077892,
+        "name": "Publication source rebind evidence",
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 142039374430,
+        "name": "Website source and download checks",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 142039374503,
+        "name": "RC native Linux build",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 142039374519,
+        "name": "NK-3 native kernel qualification (Linux)",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 142039374578,
+        "name": "three.js prototype (archived bake-off build)",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 142039374599,
+        "name": "NK-4 native kernel qualification (Windows)",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 142039374656,
+        "name": "Godot visual captures",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 142039374660,
+        "name": "RC native Windows build",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 142039374682,
+        "name": "Godot app (integration 0)",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 142039374735,
+        "name": "Godot app (units 0)",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 142039374777,
+        "name": "Godot app (units 5)",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 142039374790,
+        "name": "Godot app (units 7)",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 142039374794,
+        "name": "Godot app (units 1)",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 142039374811,
+        "name": "Godot app (units 2)",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 142039374827,
+        "name": "Godot app (units 3)",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 142039374845,
+        "name": "Godot app (units 4)",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 142039374889,
+        "name": "Godot app (units 6)",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 142039374894,
+        "name": "NK-3 native kernel qualification (macOS ARM64) / Experimental fixed-wing source correctness",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 142039377464,
+        "name": "Visual group shadow (${{ matrix.group }})",
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "id": 142039377502,
+        "name": "Vulkan capture shadow (${{ matrix.renderer }})",
+        "status": "completed",
+        "conclusion": "skipped"
+      }
+    ]
+  }
+}

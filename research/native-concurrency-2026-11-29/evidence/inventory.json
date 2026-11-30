@@ -1,7 +1,7 @@
 {
   "format": "openrc-concurrency-publication-inventory v1",
   "runtime_revision": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
-  "publication_parent": "a8419553dd775ad85599db27e119168ee5a6ac35",
+  "publication_parent": "a411466230839d12788219ad6b57ce04ed7379ef",
   "files": [
     {
       "path": "docs/README.md",
@@ -10,8 +10,8 @@
     },
     {
       "path": "docs/plans/native-concurrency.md",
-      "bytes": 31021,
-      "sha256": "627cac5e0297483fd8f51256407b3a91ab98929f9a03b6d965e5a966ef35ee28"
+      "bytes": 31167,
+      "sha256": "b0c68cc0ec14d1b518416f47398c3d2c493627ca2f0c9c9799fa5661684a3248"
     },
     {
       "path": "docs/plans/optimization-priorities.md",
@@ -25,23 +25,23 @@
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/README.md",
-      "bytes": 33724,
-      "sha256": "88db628633b4d56078288424ced73976385f18c05cfe401a4d9f333c2905798e"
+      "bytes": 34019,
+      "sha256": "8398ad3651f8e1a7b90041ab5f940975c757ca545e5ed899408fd75a9136c929"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/benchmark-matrix.md",
-      "bytes": 41568,
-      "sha256": "1638680413ee3854a0125c184c408745c8d2e13d57fcfe8a3cc5d9f069f29331"
+      "bytes": 41992,
+      "sha256": "da4eacb804e3f3937eeb671a360b2960c442ed75a0977e34bd105da22291ffd7"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/experiments.md",
-      "bytes": 65720,
-      "sha256": "b48d33f043447abe1d30d2c83f523d495f10b887e2aa99376760306720e266d4"
+      "bytes": 66238,
+      "sha256": "b4b89950c8202212926131496f81c419e943d93241dbc3a2c42a0006c66b8d45"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/field-attribution.md",
-      "bytes": 22806,
-      "sha256": "51ae2d579076a5cea54dd429829ed9a3c15e308c2ebd40aebb9c87c25cdf6a81"
+      "bytes": 23090,
+      "sha256": "e02d37607112ea4063df120300082784b1155db789f42a5d2f33e5746605215c"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/platforms.md",
@@ -65,13 +65,13 @@
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/verification.md",
-      "bytes": 37315,
-      "sha256": "2ec4b9990becc1260642c1db591fbf236a0e6b3e60d3bb58ef31ee860bd21357"
+      "bytes": 38632,
+      "sha256": "266d8fa00a912b7a577a758911b6c51cfbac11fba7435ae454674bb4f869b92d"
     },
     {
       "path": "docs/research/native-opportunities-2026-11-30/README.md",
-      "bytes": 32042,
-      "sha256": "9c6e6372d791ec23fb0b543991b5d9425125c2b4bbf68d6db1a7b6dd57d49bc0"
+      "bytes": 32998,
+      "sha256": "6954c9444699d41439db843f4987e526ea69a8375d281420c58164bc20859a43"
     },
     {
       "path": "docs/research/native-opportunities-2026-11-30/asset-source-review.md",
@@ -79,9 +79,29 @@
       "sha256": "9a2a8a21531596d7f42bdb89a5cd36099d89dfb2607b9335a562367c51675810"
     },
     {
+      "path": "docs/research/native-opportunities-2026-11-30/current-asset-review.md",
+      "bytes": 5793,
+      "sha256": "5c558940172b2e843a32130475e6fafe857e2b925d8a461fb1b95c0b59c44c54"
+    },
+    {
+      "path": "docs/research/native-opportunities-2026-11-30/current-independent-review.md",
+      "bytes": 6286,
+      "sha256": "956a306a05693cdf7f8e20c98a3c9fe3ac75af28914b5b134d3e1073d7e482a9"
+    },
+    {
+      "path": "docs/research/native-opportunities-2026-11-30/current-runtime-review.md",
+      "bytes": 5426,
+      "sha256": "3fb7845c93c830ac5e2af75250f1670dfdca14487732483e1824733c9d6c008a"
+    },
+    {
       "path": "docs/research/native-opportunities-2026-11-30/independent-review.md",
       "bytes": 21797,
       "sha256": "f98cb51006152dc26503fe63ea499fa17794550f4b306c8e94fcc357218e0a74"
+    },
+    {
+      "path": "docs/research/native-opportunities-2026-11-30/main-refresh.md",
+      "bytes": 10424,
+      "sha256": "1e2bb2a644a4224c6d616ba2bf667dc1a0d250868568959aaad62178ffc0029a"
     },
     {
       "path": "docs/research/native-opportunities-2026-11-30/runtime-source-review.md",
@@ -625,8 +645,8 @@
     },
     {
       "path": "research/native-concurrency-2026-11-30/README.md",
-      "bytes": 9449,
-      "sha256": "6d6ac699b438372ebee9c0d0d7491ff42a35ca6bff6081d4ca6bc5efe7d9f7a6"
+      "bytes": 10781,
+      "sha256": "1be5e1702a3ed02dd8a948503bd4db34f4bf28ba55af73a58983f822c748f836"
     },
     {
       "path": "research/native-concurrency-2026-11-30/blender-evidence/census.json",
@@ -744,6 +764,56 @@
       "sha256": "1ee1069067b5e3bf28cf2be58ea87abc285b20ec6f8ac79d225d9d06bea4888a"
     },
     {
+      "path": "research/native-concurrency-2026-11-30/current-main/15400866082.zip",
+      "bytes": 3967114,
+      "sha256": "eb227f0dbce4bdbb18f5eccfbf8e952dd455674fafaf6d19b98caaba8244d023"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/current-main/15401561128.zip",
+      "bytes": 3967385,
+      "sha256": "f2e9f397032cf6a5949b459889f64ceb76129605e5430b60beb0d81d9d0a4cc2"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/current-main/check_extra_current.py",
+      "bytes": 5228,
+      "sha256": "e80574c66958c8176210dd49d61dd4341a32652cd663cec0084106c5c04be172"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/current-main/component-source-review.json",
+      "bytes": 14430,
+      "sha256": "76081fbaca1b530a1ecedcf084b0e701971b15b47d179f8ab03adf816c12f87b"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/current-main/current-main-independent.json",
+      "bytes": 5134,
+      "sha256": "c5a647998840059abbc3c927f5342bceae311bea3cbfc4a946ab87cf20ccde6e"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/current-main/extra-current-966793d-metadata.json",
+      "bytes": 1802,
+      "sha256": "a31c9927e4653c7d705d45b545eefa8fd2baee5b663a1081aef2fdfe69270326"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/current-main/extra-current-966793d.json",
+      "bytes": 309160,
+      "sha256": "fc95654f5e42cf479ed551b2e6674549806b44d5df5db5236bac883182a4badc"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/current-main/github-source-and-ci.json",
+      "bytes": 26699,
+      "sha256": "bf66d574d402e6b60fec3f197bc3d6924a02173870a795cc25bf793f153aa4cf"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/current-main/publication-doc-check.json",
+      "bytes": 1791,
+      "sha256": "cb73d924971c01c34e318df7b37c74c405037ada7d9345c029e57754256dfebf"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/current-main/verify_publication_archives.py",
+      "bytes": 10772,
+      "sha256": "65bd13b9bcd4cb061e59cf455acc2d0c67430b56319f28785fabc125c706037d"
+    },
+    {
       "path": "research/native-concurrency-2026-11-30/independent-review/challenge_scenery_evidence.py",
       "bytes": 5625,
       "sha256": "d7a42cce9af248bdae94c067577f206a57ce81ba84ea70bbd42eb6eb6697ffe2"
@@ -834,9 +904,9 @@
       "sha256": "ccb1cdf7d90f5a8afc5a6cf1c6b3c6fadc38210551946283abb0833813f829cb"
     }
   ],
-  "previous_publication_commit": "a8419553dd775ad85599db27e119168ee5a6ac35",
+  "previous_publication_commit": "a411466230839d12788219ad6b57ce04ed7379ef",
   "experiment_source_revision": "d2203ae6201db9bfaed8649d77181bb6d54869f0",
-  "change_scope": "Continue current-main runtime/Blender investigation with three GPT-6.2 Astra/max specialists and independent adversarial review. Preserve all previous evidence plus exact pinned Linux artifact and checker challenges. Confirm custom-field coordinate mismatch and opaque runtime glass resources; reject source-order tree chunks after same-tree shuffled regression. Correct source-editor/package priority and add X11\u2013X15 bounded experiment cards. No production runtime/asset/workflow mutation or physical-platform speedup claim.",
+  "change_scope": "Continue current-main runtime/Blender investigation with three GPT-6.2 Astra/max specialists and independent adversarial review. Preserve all previous evidence plus exact pinned Linux artifact and checker challenges. Confirm custom-field coordinate mismatch and opaque runtime glass resources; reject source-order tree chunks after same-tree shuffled regression. Correct source-editor/package priority and add X11\u2013X15 bounded experiment cards. No production runtime/asset/workflow mutation or physical-platform speedup claim. Final source-refresh amendment retires now-delivered EP admission, preserves lossless LOD0, and records exact current source/qualification scopes plus original accepted/rejected hosted archives and independent floating-point comparison.",
   "experiment_branch": "experiment/concurrency-roi-2026-11-29",
   "experiment_commits": [
     "4b2223c44d890e0e18e16fdce3d07d3f03c9b75c",
@@ -872,7 +942,7 @@
       "scope": "Pinned hosted Linux component observations only: stock loader improves, shuffled layout regresses; original off-origin validation defect and opaque imported glass resources confirmed; no package/render/native-flight/core-scaling qualification"
     }
   ],
-  "current_source_review": "d2203ae6201db9bfaed8649d77181bb6d54869f0",
+  "current_source_review": "966793df6077df97f228bcbe0820676eb6773c37",
   "previous_experiment_source_revision": "259165077f0dce8a392601b1240e541b93119d9d",
   "opportunity_experiment_branch": "experiment/native-opportunities-2026-11-30",
   "retained_opportunity_artifact": {
@@ -882,5 +952,20 @@
     "members": 101,
     "run": 46465818450,
     "job": 142014070183
+  },
+  "source_refresh": {
+    "previous_measured_main": "d2203ae6201db9bfaed8649d77181bb6d54869f0",
+    "inspected_main": "966793df6077df97f228bcbe0820676eb6773c37",
+    "commits": 7,
+    "changed_paths": 102,
+    "app_tree": "9e069d163735e5d3d8e126bc71155fc883634663",
+    "assets_tree": "3d31616071d4c8f6d86660a8d1aa8e4479f204ba",
+    "unchanged_scenery_inputs": 25,
+    "unchanged_coordinate_inputs": 54,
+    "unique_original_input_blobs": 62,
+    "old_mirrored_sources": 138,
+    "current_mirrored_sources": 142,
+    "old_mirrored_sources_changed": 2,
+    "scope": "No new engine run or relabelled timing. Current EP admission/fallback/consolidation implemented; old native qualification not transferred; independently retained hosted fixture discrepancy."
   }
 }

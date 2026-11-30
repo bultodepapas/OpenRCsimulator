@@ -96,3 +96,21 @@ A timing rerun is unnecessary to verify this existing artifact. If a new hypothe
 The source-order bounds protocol fixes process order, all four cells, full construction cost and the shuffled adverse control. A different grid/fallback, changed coordinate contract or different source is a **new** experiment with new receipts; old hashes/results must not be relabelled. Compare full typed public results, not only baseline/candidate agreement on equally corrupted output. Do not drop slow shuffled results, move index construction outside the primary interval or count repeated calls as independent hardware samples.
 
 The local Godot 4.7 development smoke is excluded from pinned measurements and the glass/collision conclusions. The first local offset attempt lacked a catalog dependency; it was fixed before the first, successful pinned CI attempt. No full Blender/MPFB authoring experiment was executed. All platform promotion remains subject to the [standard matrix](../../docs/research/native-concurrency-2026-11-29/benchmark-matrix.md).
+
+
+## Final main refresh (no new engine run)
+
+The [966793df review](../../docs/research/native-opportunities-2026-11-30/main-refresh.md) records current source/qualification and the now-integrated EP. `current-main/` retains its exact derived-GLB JSON chunk, range/hash receipt and independent offline counter. Run `python3 research/native-concurrency-2026-11-30/current-main/check_extra_current.py` from the checkout. This checks metadata, not BIN pixels, native LOD buffers or new physical frame timings. The original d220 CI ZIP and frozen sources above remain unchanged.
+
+
+For the independent historical-cohort check, the two new original hosted ZIPs are retained in `current-main/`; the two older ZIPs are already in the exact main checkout's PT1-CI evidence directory. This command launches no engine:
+
+```sh
+python3 research/native-concurrency-2026-11-30/current-main/verify_publication_archives.py \
+  /absolute/path/to/966793df-checkout \
+  research/native-concurrency-2026-11-30/current-main \
+  --variant-reader research/native-concurrency-2026-11-30/independent-review/verify_scenery_independently.py \
+  --report tmp/publication-independent.json
+```
+
+It reproduces the captured mismatch and validates the precise receipt scopes. It does not access the owner's local Windows archive or qualify a new current-head flight.

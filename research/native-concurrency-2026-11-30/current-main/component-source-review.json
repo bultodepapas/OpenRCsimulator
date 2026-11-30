@@ -1,0 +1,329 @@
+{
+  "format": "openrc-current-component-source-review-v1",
+  "measured_source": "d2203ae6201db9bfaed8649d77181bb6d54869f0",
+  "inspected_main": "966793df6077df97f228bcbe0820676eb6773c37",
+  "scope": "Complete 102-path net comparison has no intersection with either retained source manifest; independent runtime reviewer additionally matched every recorded Git blob ID to the new head tree. No new engine run.",
+  "manifests": {
+    "scenery-inputs.json": {
+      "count": 25,
+      "changed_paths": []
+    },
+    "tree-offset-inputs.json": {
+      "count": 54,
+      "changed_paths": []
+    }
+  },
+  "unique_paths": 62,
+  "files": {
+    "app/assets/scenery/aircraft/timber_assembled.json": {
+      "git_blob": "372100217f0aa3e28a311158543079bdb85ec33f",
+      "sha256": "24d9aa0cb26bf7f2c3c15355c5a016a2e010df23cc3efbbab568afebe4038a21",
+      "bytes": 4245
+    },
+    "app/assets/scenery/aircraft/stik_service.json": {
+      "git_blob": "60fe49f510edee0c38479896b281e28760f13816",
+      "sha256": "d038289cd2f0e04526ff6412082eb66a53edf5d6329a432580afa2eb10e3d65c",
+      "bytes": 3495
+    },
+    "app/assets/scenery/aircraft/stik_assembled.json": {
+      "git_blob": "fd6552a0587625111e10a86cef11a3932a4b4942",
+      "sha256": "c8481d7cd7dbf812e4d3c53579386f6f2f7bcb77a29b2ad48c0323c63328025b",
+      "bytes": 4055
+    },
+    "app/assets/scenery/aircraft/p51_assembled.json": {
+      "git_blob": "4e268cde225355bbdea304a7808a4b8c0aa2cc1f",
+      "sha256": "d49e5581d825ebe3bdceeed154cd0c82efa61fbe665eabaf5fa751d2a368e508",
+      "bytes": 4038
+    },
+    "app/assets/scenery/aircraft/extra_assembled.json": {
+      "git_blob": "7b7bbab2b7e1ced125a10ef7fd4e561f7521d92d",
+      "sha256": "b5ab9f34c1b158dd225a5e357b07c0b4d6b44aad26145a609426d40aca77660d",
+      "bytes": 4061
+    },
+    "app/assets/scenery/aircraft/avanti_assembled.json": {
+      "git_blob": "bbe96e01a3312f237709beb74a9eaa28537fb3ec",
+      "sha256": "5e68ec084597f2dd41b8e3f3221695715329bdee607394e27127c5a96c9ce114",
+      "bytes": 4124
+    },
+    "app/data/scenery/default.json": {
+      "git_blob": "26d169a73df3b823c1fc7c7dbf3c68b57e24da4b",
+      "sha256": "5825cafeddd095c2b6419468978c0cf409794df7cc25b889c4deef990c268bd8",
+      "bytes": 32772
+    },
+    "app/data/fields/default.json": {
+      "git_blob": "a631028d482bd77a300496652004fe915c7ae9e3",
+      "sha256": "14a1f6c9f52b126de347be945ce9c734d6a05ac1ff0ea79a2a9cde8a8c39fedd",
+      "bytes": 150364
+    },
+    "app/data/field_loader.gd": {
+      "git_blob": "9a37b7b5203fcf7efc3b5e4a375f84fb40f3e7d0",
+      "bytes": 60929,
+      "sha256": "3b6f797fa1a85f235a48eb1f3c5069d244ece212c6c1c2f21b3921ac749419e1"
+    },
+    "app/scenery/scenery_loader.gd": {
+      "git_blob": "772b11cfe548500ec9799996006fd502a164ed8c",
+      "bytes": 17805,
+      "sha256": "4010012be032943e7a7284524fb09fcc00a0e4f4d7fb1b7dc608616c8e6bc415"
+    },
+    "app/scenery/parked_aircraft.gd": {
+      "git_blob": "d33a67878134b4775e2a0d51fae9b179cda19246",
+      "bytes": 10666,
+      "sha256": "bf6e5a05db63969a964fbf035989c92f534bf9860370c9a270fa770e09edf581"
+    },
+    "app/scenery/models.gd": {
+      "git_blob": "1a14e2d76c41e40e23b05e251fde7ea42ddc0d63",
+      "bytes": 6610,
+      "sha256": "72daff888627ac0839246777fb2aec49ef33a0a4403cd1ae4fa6ba0c49f4f703"
+    },
+    "app/scenery/prefabs.gd": {
+      "git_blob": "e62ff5d84e18f8aa19093a829e9564974a53293b",
+      "bytes": 42619,
+      "sha256": "37d1ac3566c5efbaf41d860422bd61df8260e9f20de167152ca65ec22965476a"
+    },
+    "app/scenery/power_lines.gd": {
+      "git_blob": "6216d93005a82bb3b3b1cedd37db26b6b367e282",
+      "bytes": 6274,
+      "sha256": "1288bf35817353b596090e9ea9ca184513c89c7a7c00027aa919b11aaec722ed"
+    },
+    "app/assets/landscape/power-lines/transmission-tower-3tier-ipoly3d.glb": {
+      "git_blob": "99ef1121c2f68d759ebacb478f402d41995522fc",
+      "bytes": 403896,
+      "sha256": "b0ab9d357e5fb70714db6a4322d3b73c326e959954a5c8962acefc0d1db0494e"
+    },
+    "app/scenery/mesh_kit.gd": {
+      "git_blob": "86fdad7b41b35e4d55844e53d1055a7c68358296",
+      "bytes": 11594,
+      "sha256": "ca1d755d09fe8c3a1526339aeca4024e308d21fdc4e9c2e4a857b9051c7139dc"
+    },
+    "app/scenery/vegetation.gd": {
+      "git_blob": "5c3d9bf310cf59a3bf520d277be47abee74b09f8",
+      "bytes": 19347,
+      "sha256": "d77aeac7a27d07463c48e6e612e16b17a20019b6a0742d08ed7d4507da07b589"
+    },
+    "app/scenery/palette.gd": {
+      "git_blob": "10819dc7b297c653908b46db8cd44793b8aeca8e",
+      "bytes": 4688,
+      "sha256": "b29470d48c2258544df0a2c4c9b41acaa240e4591042199e1c2056f035efd0da"
+    },
+    "app/scenery/people.gd": {
+      "git_blob": "9b8ce5c0a3d3ef54accec4264243c865683f2e3a",
+      "bytes": 8571,
+      "sha256": "cfe60240888ca710b33356d7856b9bcac34f4fa8d160e4fa8382ac195f001d1b"
+    },
+    "app/scenery/pit_chair.gd": {
+      "git_blob": "50efb8e94a65456913cdc09c0aaae00742e1cb19",
+      "bytes": 5051,
+      "sha256": "00740de4e1b59ad0b1c68cd4d6e7e2d36e2525be4d4216d5d00d42dd7e695f25"
+    },
+    "app/assets/landscape/windsock/Fabric001_1K-JPG_Color.jpg": {
+      "git_blob": "c835d640ad70cdfbbb15a828c11fc06bca2d22ae",
+      "bytes": 1010706,
+      "sha256": "e4d03bf5210d01b4b21a846b0256b5d322104094688a7f2f7babb84e8140a20a"
+    },
+    "app/scenery/club_shed.gd": {
+      "git_blob": "29e7c77538573ab49a385a7de5688bba690cb6bd",
+      "bytes": 5068,
+      "sha256": "cef022a026dea1f51dd8b63fa16bf7fc30022205287e7af9ed2b307bee128856"
+    },
+    "app/scenery/club_furniture.gd": {
+      "git_blob": "f58e1178328b73bf4d90163e8450f4034827db9d",
+      "bytes": 6241,
+      "sha256": "861f01584f39487cddaeac4fbb04e8a3cba9de26ce20ec5b11c6624575b82591"
+    },
+    "app/assets/landscape/flightline/Wood049_1K-JPG_Color.jpg": {
+      "git_blob": "f8862a375965596a6422c498e5bcf5bbf186b249",
+      "bytes": 954756,
+      "sha256": "451ee4dd719628289b4969f75dc583b5f77f8471d5d885ba5015fd90e7e5ce61"
+    },
+    "app/scenery/club_sign.gd": {
+      "git_blob": "8dd4bdd0c54ad9cf912abc8f4d354c7d77e971c5",
+      "bytes": 6321,
+      "sha256": "e72f60207dadc07ba162cdff11a5e7f5d41f947f418aa0d7cc6d5eb475874361"
+    },
+    "app/assets/landscape/vegetation/catalog.json": {
+      "git_blob": "0a82080f7011ff6122db988de83b7b193b8d7da2",
+      "bytes": 125146,
+      "sha256": "a4c1e6b48db3f8458615d684629c6f70bfeac70ad59d9b899fcae2ff87ba0440"
+    },
+    "app/scenery/collision_world.gd": {
+      "git_blob": "de32a5c9b9a89efbfa0edbe9e2c4f2e0b046d6ef",
+      "bytes": 53559,
+      "sha256": "3ec1512a8c181cf0e49cd22313b7d6dbacea4c9c2d60941eb66697e3d5a096cb"
+    },
+    "app/physics/ground_vehicle/airfield_track.gd": {
+      "git_blob": "2dcf48c94b5fa54446841169dc3c559972740aa8",
+      "bytes": 20198,
+      "sha256": "8e7098ab347384eef95340f4e6a884930b8e4e5a3f6e48feff488e0c7061a0e2"
+    },
+    "app/physics/math3d.gd": {
+      "git_blob": "63300f4d4d181477626a6a9e80f52c32d7a4e59e",
+      "bytes": 5527,
+      "sha256": "4c2eee2f8ef4d38352014628ba9665fdd4f50d4b1edcf90ffc680c7763de8832"
+    },
+    "app/scenery/fence_parts.gd": {
+      "git_blob": "8387b7277dd4dcfc7b6992ab4a93fcb01768facc",
+      "bytes": 1828,
+      "sha256": "3ba56c15aaba2802143ebf71233db59f44cc518bf9532dba048c60261db59001"
+    },
+    "app/render/flightline_barrier.gd": {
+      "git_blob": "70ce342368a4c16e1bdc8d4a30a174199515b88e",
+      "bytes": 6506,
+      "sha256": "b12f06cda97698ec0b1c72ccd544112aef6b1cbd6c894fdb2fff5a32d59060c5"
+    },
+    "app/assets/landscape/flightline/Metal038_1K-JPG_Metalness.jpg": {
+      "git_blob": "50044bc3b0dc4a910b20a15af092b15a9122c9ba",
+      "bytes": 117148,
+      "sha256": "5f8ecd7ef3ac085d42b65f26c6ed099dbb8c25d687973e6bb60abd8b7e788e87"
+    },
+    "app/assets/landscape/flightline/Metal038_1K-JPG_Roughness.jpg": {
+      "git_blob": "a8805c64057a072ad89f247afccc92878be54abe",
+      "bytes": 333629,
+      "sha256": "d34b92bb2514c17cff0922371b63820cebfba749ecf309e6511f8c7060703a2f"
+    },
+    "app/assets/landscape/flightline/Metal038_1K-JPG_NormalGL.jpg": {
+      "git_blob": "0a83e48912afa239f2f21ca940ad45d9f1fed0db",
+      "bytes": 1242968,
+      "sha256": "0f49cbf317e84b7e0f058fa692b13c97b66daa75a77b3215bc21772cc931514e"
+    },
+    "app/assets/landscape/flightline/Metal038_1K-JPG_Color.jpg": {
+      "git_blob": "41a0e1bcb0a3e278d2377570714838bc27200478",
+      "bytes": 553305,
+      "sha256": "f89631556587042a5973806c822af39928098743c28effcbab531d3dc68d7421"
+    },
+    "app/assets/landscape/flightline/Metal026_1K-JPG_Metalness.jpg": {
+      "git_blob": "1a43c0df94d1e7a223c0a83fda1922547958be9d",
+      "bytes": 848180,
+      "sha256": "1eca99188667aebb5c7ca5144370720a92b8a4278fb05fb7c8dec32c6151df2e"
+    },
+    "app/assets/landscape/flightline/Metal026_1K-JPG_Roughness.jpg": {
+      "git_blob": "91654a9d1d1e1c41f275b968e15f28dc4307ab0d",
+      "bytes": 730427,
+      "sha256": "6a849e369a2a21ff44f87327b64753616224ca6992f2efef4d233bf319e3c1b1"
+    },
+    "app/assets/landscape/flightline/Metal026_1K-JPG_NormalGL.jpg": {
+      "git_blob": "63f874f9c5945e68063cde38d8433216ebcec578",
+      "bytes": 1386022,
+      "sha256": "76d6607368f37410047194498f8370850b866e7112358f5e3dcae6c2d92ce375"
+    },
+    "app/assets/landscape/flightline/Metal026_1K-JPG_Color.jpg": {
+      "git_blob": "f46314e3905aa2cf13b21ee118de0253c35bcd57",
+      "bytes": 1545999,
+      "sha256": "6f4edb2201ebf72832aa7cb44c883bd75edc3595dc8ad57ba25c0c02bb4c71c3"
+    },
+    "app/assets/landscape/flightline/Wood060_2K-JPG_Roughness.jpg": {
+      "git_blob": "76be62354aa7c44bfc97f833f44da15ee2c85594",
+      "bytes": 2724623,
+      "sha256": "57971f79d5c7d6c0cdb3fb296b13d84a553d75cc259d3642788836c9a5e0ef59"
+    },
+    "app/assets/landscape/flightline/Wood060_2K-JPG_NormalGL.jpg": {
+      "git_blob": "04834a2d1cc6e7b881688f8b32f7e88e56e11b06",
+      "bytes": 9984284,
+      "sha256": "e7bf6ad2192404b98a3d8878b5a0e43731b4ea3b6761dbe153531a79e168cb0f"
+    },
+    "app/assets/landscape/flightline/Wood060_2K-JPG_Color.jpg": {
+      "git_blob": "51292fface4bd105dfe40d633944d9d63ccdb787",
+      "bytes": 8015033,
+      "sha256": "0473543a25a05f4f10a0fd85c373abe1ce5ce34eb72a12266cb21395b435b478"
+    },
+    "app/render/flightline_barrier_planting.gd": {
+      "git_blob": "21cae9143e331d5201497a04726f42293713d420",
+      "bytes": 7237,
+      "sha256": "9ed3b4d711545624c900af76d2048e5e220cfe11bd749cfb504306424c630544"
+    },
+    "app/render/flightline_barrier_foliage.gdshader": {
+      "git_blob": "030393dfa96a30f2cd7c60beb719b15ef48e7d03",
+      "bytes": 929,
+      "sha256": "01e8725624361f950c4581d4fb901d1b451b7ff3938adecef70d2bfc8705c1b0"
+    },
+    "app/render/flightline_barrier_soil.gdshader": {
+      "git_blob": "c9407284f45196acf8ff85cdb9ab8c296faa8a69",
+      "bytes": 374,
+      "sha256": "8f65d6b3c954af669fcb6ff1a61b726a200ea0c5086330cae9a2be179b8345fa"
+    },
+    "app/scenery/imported_vegetation.gd": {
+      "git_blob": "8a73c0c12b4000666d2349ea0ac948d3a629fa86",
+      "bytes": 47277,
+      "sha256": "ecfe95c9dc7f3f18d75db75df8486eed2714a08ac5e58660766483a31422f9b4"
+    },
+    "app/render/field_detail_preferences.gd": {
+      "git_blob": "f74842ded1f9508d5801de27de603ef005c7aa5b",
+      "bytes": 2273,
+      "sha256": "191631fa6a3f721aba117a9bd86aff2c6283f8c0c0ad8d0e9775871d6e74194d"
+    },
+    "app/render/flightline_barrier.gdshader": {
+      "git_blob": "ac18f61ecde43f4c6f55aa147f48db5c8f6e29c9",
+      "bytes": 5507,
+      "sha256": "1b4cc342fe37d1823aae5d14d1c06befdfcbe00e974aa60f0fbf566daad17eb3"
+    },
+    "app/scenery/vertex_color_linear.gdshaderinc": {
+      "git_blob": "64f96903414a0f82ebb0fb8d8cbf84d3b01f36c3",
+      "bytes": 677,
+      "sha256": "61b97ddbb6278497e8f297ac7d6aaef67e258c15ce7d91ffd64dd04afea43ab2"
+    },
+    "app/render/flightline_barrier_detail.gd": {
+      "git_blob": "18dc93a4c1b55a5b79283cb5dbe74b7c71719185",
+      "bytes": 6451,
+      "sha256": "881da6550eab19ddba53d71dff6ae7aff789f55b9c4cd1e7544eb5ba98eea64a"
+    },
+    "app/scenery/damage_batches.gd": {
+      "git_blob": "ed95544bb4ef70a4c5b7efbfec7f9689d8883fcb",
+      "bytes": 2551,
+      "sha256": "58f0be70d5f6efba4db2cc5cf81e53d8450bab5446b124e86c7e7511707c57a1"
+    },
+    "app/render/frames.gd": {
+      "git_blob": "47c72e226cd6fe157f3209e6fcc2b169b93edf85",
+      "bytes": 2433,
+      "sha256": "668ca6ce8cf1ffedb75b60c3f9de8f164b19bcd93391578c51b993dcc799cdf8"
+    },
+    "app/scenery/support_surfaces.gd": {
+      "git_blob": "75ebd48fbc7064acf803aecb2cfe9758a9e4e8f2",
+      "bytes": 3972,
+      "sha256": "6899325c3ef7608dcac49cf50694a938295cee2accfe9890bb0e5607a89404b2"
+    },
+    "app/scenery/vegetation_placement.gd": {
+      "git_blob": "e4ca3e65d139482ea20891864872ac8d22e5fd69",
+      "bytes": 2629,
+      "sha256": "3c0ae8b78e3e573f44a4c9c731e7e7566d25d93d76472653b50d15b173aeae98"
+    },
+    "app/render/treeline.gd": {
+      "git_blob": "1e387d60e679701741d272f580ebab4fd6b9b343",
+      "bytes": 9605,
+      "sha256": "5a85d02384d65e684101d8f17ab605450605db4b5f4b061a2d564e3bff785a27"
+    },
+    "app/render/treeline.gdshader": {
+      "git_blob": "d0224f0df288d0a5769bf1ae0b941b5a180961d1",
+      "bytes": 5936,
+      "sha256": "ac1ee408a766edcbe9d8b63d3d5305715ed6415de0adb5da1dbd7a21f8335c13"
+    },
+    "app/render/tree_wind.gdshaderinc": {
+      "git_blob": "05a2ebd4f9889673f8ab6bead9f56b5d1e8820eb",
+      "bytes": 1302,
+      "sha256": "cd5a5ddec7306b45144cbffa1e32db9bf0ef085063731d5fddca0e2783a5bb85"
+    },
+    "app/render/tree_identity.gdshaderinc": {
+      "git_blob": "2bf16805fee597c69553852beaf6b4aa9e97911a",
+      "bytes": 2157,
+      "sha256": "be043ed3b729de5d5d43bd80619e91c48a1ff0bee02da3504adce4bc3a138b29"
+    },
+    "app/render/shader_clock.gd": {
+      "git_blob": "377776528a9a557f887bec775708a40b463627b5",
+      "bytes": 1831,
+      "sha256": "8e4e4feb72ebd071c0730d928fb1ea26a8be67d704bf3b7c3c71bbb4efad03da"
+    },
+    "app/render/lighting/lighting_policy.gd": {
+      "git_blob": "d40e9d3117c568bc87f8079aeba0e1c4c6ff7d9a",
+      "bytes": 2061,
+      "sha256": "8e1722281534a5ea5e288b57b2a67c892adb6ebc09f02e8ccdd7f6add8cf9d8b"
+    },
+    "app/render/lighting/lighting_patterns.gd": {
+      "git_blob": "3e77f821307ad2e51dd59fa43695b3ad9a5201da",
+      "bytes": 9757,
+      "sha256": "b85510348bcec11e0f730de03cf1ccb4725af4e9b000747da727ba49316fc468"
+    },
+    "app/render/tree_assets.gd": {
+      "git_blob": "6c603d36b4cf031431d86435b384574d2bc1d00c",
+      "bytes": 7594,
+      "sha256": "382644b4564257dbb4c5b5de3a16b889c1038a931304700e291f8ccc7dcd4f2a"
+    }
+  }
+}
