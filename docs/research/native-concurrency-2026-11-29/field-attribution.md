@@ -2,9 +2,13 @@
 
 This record continues the [startup diagnostic](startup-revalidation.md) and updates the single [native concurrency plan](../../plans/native-concurrency.md). It asks which work owns a real public `FlightSession.set_field` on the already-qualified Windows source editor. It does not introduce a scheduler or change the simulator.
 
-**Result:** all three matched blocks nominate repeated native preparation. Three actual refreshes take **87.175–89.826 ms, 92.6–92.9%** of the profiled public field call. Their nested mirrored-source scan takes **78.298–80.787 ms, 83.0–83.6%** of that same public parent. Field table loading, wheel/airframe construction and registry installation together take only **0.576–0.612 ms**. The plan therefore drops prepared-field caching from the immediate allocation and targets the repeated preparation on the rendered Windows route before any coalescing candidate.
+**Result:** all three matched blocks nominate repeated native preparation. Three actual refreshes take **87.175–89.826 ms, 92.6–92.9%** of the profiled public field call. Their nested mirrored-source scan takes **78.298–80.787 ms, 83.0–83.6%** of that same public parent. Field table loading, wheel/airframe construction and registry installation together take only **0.576–0.612 ms**. These measurements rule out a prepared-field cache for this fixture. Repeated preparation is a conditional source-editor target; the later scope correction below prevents applying its scan cost to exported packages.
 
 The [first and only CI attempt](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46416702156), job [141841118482](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46416702156/job/141841118482), passed on 30 November. It completed nine processes, 18 cold/warm entries and 144 actual native-integrated answers with zero faults. This is an accepted baseline attribution. **No runtime optimization or user-visible speedup was tested.**
+
+## Current-main scope correction
+
+The [later d220 source review](../native-opportunities-2026-11-30/README.md#4-reinterpreting-the-existing-windows-evidence) confirms that `NativeStage._mirrored_source_error` handles `template_release` before the loose-file `_source_error` loop. Windows/Linux exported runtime uses the memoized `NativePackage.identity` path; macOS has its separate live guard. The approximately 80 ms measured here is therefore **source-editor-only evidence**, absent from Windows/Linux release packages. Its three-refresh attribution remains valid for this fixture. Any coalescing experiment below is conditional on a demonstrated affected source-editor route or separately measured package owner; it is not the default packaged-player priority. Cold package inspection, repeated cached-result duplication and ordinary prepare/install work are separate unmeasured opportunities. Preserve every guard.
 
 ### Measured matched controls
 
@@ -100,6 +104,8 @@ The stock wheel table is 192 bytes, SHA-256 `2b9c5d3ed71af81c29e92168d6953341459
 The environment is hosted Windows 2025, imported source editor, headless display, Dummy audio and detached numeric sessions. The immediate field witness is 61,096 bytes, SHA-256 `d888b4ea22d97f178da3fde02c026cff9a6aa479a2ea536fda1623fabde19689`; all 18 entries match it. The independent verifier decoded the Variant payload and independently derived all 78 hull coordinates exactly, in addition to the field surfaces and support provenance. It has no rendered frame, input-to-photon, physical GPU, thermal, normal-audio or exported-package qualification. Cold means a new process after whole-project import and earlier checks, not cold storage. Three balanced blocks are a diagnostic screen, not an improvement confidence interval or a frame p99. No macOS or Linux performance result is implied.
 
 ## Conditional next experiment
+
+This design is retained for an actual affected source-editor route, or a separately attributed package preparation cost. It is no longer the unconditional next runtime allocation. See the scope correction above and the current plan.
 
 This experiment determines where to look; it does not prove two preparations removable. Refresh dominates this fixture. First test that the same owner contributes materially to the normal rendered Windows contact-stage spike, with `scene_trim`, a 350 ms prefetch delay, explicitly immediate Fly (`dwell=0`), normal audio and complete Home/Fly/reset/exit observations. A settled-dwell arm is a separate overlap diagnostic. A source-editor guard can have a different package path. Preserve the independent physical M1 pixel/GPU ticket.
 

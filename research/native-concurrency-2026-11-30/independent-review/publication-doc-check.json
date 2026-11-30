@@ -1,0 +1,26 @@
+{
+  "format": "openrc-opportunities-document-review-v1",
+  "parser_source": "d2203ae6201db9bfaed8649d77181bb6d54869f0:tools/ci/check_docs.py",
+  "base": "a8419553dd775ad85599db27e119168ee5a6ac35",
+  "scope": "Pinned Markdown link/anchor parser over staged files plus immutable base Git objects; not a GitHub event/CI-selection validation",
+  "documents": [
+    "docs/plans/native-concurrency.md",
+    "docs/research/native-concurrency-2026-11-29/README.md",
+    "docs/research/native-concurrency-2026-11-29/benchmark-matrix.md",
+    "docs/research/native-concurrency-2026-11-29/experiments.md",
+    "docs/research/native-concurrency-2026-11-29/field-attribution.md",
+    "docs/research/native-concurrency-2026-11-29/verification.md",
+    "docs/research/native-opportunities-2026-11-30/README.md",
+    "docs/research/native-opportunities-2026-11-30/asset-source-review.md",
+    "docs/research/native-opportunities-2026-11-30/independent-review.md",
+    "docs/research/native-opportunities-2026-11-30/runtime-source-review.md",
+    "research/native-concurrency-2026-11-30/README.md",
+    "research/native-concurrency-2026-11-30/blender-evidence/glass-probe/README.md",
+    "research/native-concurrency-2026-11-30/scenery-probe/README.md",
+    "research/native-concurrency-2026-11-30/tree-offset-fixture/README.md"
+  ],
+  "local_links_checked": 156,
+  "tables_checked": 43,
+  "errors": [],
+  "inherited_errors": []
+}

@@ -1,0 +1,529 @@
+﻿2026-11-30T16:46:58.0326227Z Current runner version: '2.338.2'
+2026-11-30T16:46:58.0364130Z ##[group]Runner Image Provisioner
+2026-11-30T16:46:58.0365564Z Hosted Compute Agent
+2026-11-30T16:46:58.0366748Z Version: 20261111.635
+2026-11-30T16:46:58.0367894Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-30T16:46:58.0369235Z Build Date: 2026-11-11T01:49:01Z
+2026-11-30T16:46:58.0370733Z Worker ID: {480966fc-934c-40d1-9f88-27a761f40a4e}
+2026-11-30T16:46:58.0371985Z Region: eastus2
+2026-11-30T16:46:58.0373733Z Cloud: Azure
+2026-11-30T16:46:58.0374809Z ##[endgroup]
+2026-11-30T16:46:58.0377298Z ##[group]Operating System
+2026-11-30T16:46:58.0378595Z Ubuntu
+2026-11-30T16:46:58.0379565Z 24.04.5
+2026-11-30T16:46:58.0380501Z LTS
+2026-11-30T16:46:58.0381584Z ##[endgroup]
+2026-11-30T16:46:58.0382603Z ##[group]Runner Image
+2026-11-30T16:46:58.0384106Z Image: ubuntu-24.04
+2026-11-30T16:46:58.0385110Z Version: 20261122.23.1
+2026-11-30T16:46:58.0387425Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-11-30T16:46:58.0390346Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-11-30T16:46:58.0392291Z ##[endgroup]
+2026-11-30T16:46:58.0394433Z ##[group]GITHUB_TOKEN Permissions
+2026-11-30T16:46:58.0397520Z Contents: read
+2026-11-30T16:46:58.0398502Z Metadata: read
+2026-11-30T16:46:58.0399427Z ##[endgroup]
+2026-11-30T16:46:58.0402369Z Secret source: Actions
+2026-11-30T16:46:58.0404280Z Cache mode: write
+2026-11-30T16:46:58.0405871Z Prepare workflow directory
+2026-11-30T16:46:58.0969532Z Prepare all required actions
+2026-11-30T16:46:58.1040563Z Getting action download info
+2026-11-30T16:46:58.3210099Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-11-30T16:46:58.4990704Z Download action repository 'actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830' (SHA:0057852bfaa89a56745cba8c7296529d2fc39830)
+2026-11-30T16:46:58.6579554Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-11-30T16:46:58.9482156Z Complete job name: components
+2026-11-30T16:46:59.0532799Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+2026-11-30T16:46:59.0534801Z with:
+2026-11-30T16:46:59.0535591Z   fetch-depth: 2
+2026-11-30T16:46:59.0536448Z   persist-credentials: false
+2026-11-30T16:46:59.0537446Z   sparse-checkout-cone-mode: false
+2026-11-30T16:46:59.0545146Z   sparse-checkout: /app/get-godot.sh
+/app/scenery/**
+/app/render/*.gd
+/app/render/*.gdshader
+/app/render/*.gdshaderinc
+/app/render/lighting/**
+/app/physics/math3d.gd
+/app/physics/ground_vehicle/airfield_track.gd
+/app/data/field_loader.gd
+/app/data/fields/default.json
+/app/data/scenery/default.json
+/app/assets/scenery/aircraft/*.json
+/app/assets/landscape/vegetation/catalog.json
+/app/assets/landscape/flightline/*.jpg
+/app/assets/landscape/windsock/Fabric001_1K-JPG_Color.jpg
+/app/assets/landscape/power-lines/transmission-tower-3tier-ipoly3d.glb
+/research/native-concurrency-2026-11-30/**
+/tools/godot/**
+/tools/testqueue/**
+/.github/workflows/native-opportunities.yml
+
+2026-11-30T16:46:59.0552781Z   repository: bultodepapas/OpenRCsimulator
+2026-11-30T16:46:59.0561756Z   token: ***
+2026-11-30T16:46:59.0562556Z   ssh-strict: true
+2026-11-30T16:46:59.0563478Z   ssh-user: git
+2026-11-30T16:46:59.0564270Z   clean: true
+2026-11-30T16:46:59.0565051Z   fetch-tags: false
+2026-11-30T16:46:59.0565884Z   show-progress: true
+2026-11-30T16:46:59.0566725Z   lfs: false
+2026-11-30T16:46:59.0567517Z   submodules: false
+2026-11-30T16:46:59.0568356Z   set-safe-directory: true
+2026-11-30T16:46:59.0569303Z   allow-unsafe-pr-checkout: false
+2026-11-30T16:46:59.0570563Z env:
+2026-11-30T16:46:59.0571436Z   PROBE: research/native-concurrency-2026-11-30
+2026-11-30T16:46:59.0572577Z   OUT: tmp/native-opportunities
+2026-11-30T16:46:59.0573632Z ##[endgroup]
+2026-11-30T16:46:59.3744339Z Syncing repository: bultodepapas/OpenRCsimulator
+2026-11-30T16:46:59.3747596Z ##[group]Getting Git version info
+2026-11-30T16:46:59.3749034Z Working directory is '/home/runner/work/OpenRCsimulator/OpenRCsimulator'
+2026-11-30T16:46:59.3751111Z [command]/usr/bin/git version
+2026-11-30T16:46:59.3868843Z git version 2.56.1
+2026-11-30T16:46:59.3891687Z ##[endgroup]
+2026-11-30T16:46:59.3909219Z Temporarily overriding HOME='/home/runner/work/_temp/98f2cf89-b5a7-4e94-ba5e-ce3b0892ad66' before making global git config changes
+2026-11-30T16:46:59.3914407Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T16:46:59.3917729Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/OpenRCsimulator/OpenRCsimulator
+2026-11-30T16:46:59.3977749Z Deleting the contents of '/home/runner/work/OpenRCsimulator/OpenRCsimulator'
+2026-11-30T16:46:59.3989683Z ##[group]Initializing the repository
+2026-11-30T16:46:59.3995993Z [command]/usr/bin/git init /home/runner/work/OpenRCsimulator/OpenRCsimulator
+2026-11-30T16:46:59.4124437Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-30T16:46:59.4126675Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-30T16:46:59.4128633Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-30T16:46:59.4130199Z hint: call:
+2026-11-30T16:46:59.4131104Z hint:
+2026-11-30T16:46:59.4132224Z hint: 	git config --global init.defaultBranch <name>
+2026-11-30T16:46:59.4133726Z hint:
+2026-11-30T16:46:59.4134951Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-30T16:46:59.4136772Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-30T16:46:59.4138254Z hint:
+2026-11-30T16:46:59.4139165Z hint: 	git branch -m <name>
+2026-11-30T16:46:59.4140192Z hint:
+2026-11-30T16:46:59.4141480Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-30T16:46:59.4176999Z Initialized empty Git repository in /home/runner/work/OpenRCsimulator/OpenRCsimulator/.git/
+2026-11-30T16:46:59.4192722Z [command]/usr/bin/git remote add origin https://github.com/bultodepapas/OpenRCsimulator
+2026-11-30T16:46:59.4263551Z ##[endgroup]
+2026-11-30T16:46:59.4266943Z ##[group]Disabling automatic garbage collection
+2026-11-30T16:46:59.4270544Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-30T16:46:59.4325408Z ##[endgroup]
+2026-11-30T16:46:59.4327939Z ##[group]Setting up auth
+2026-11-30T16:46:59.4333257Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T16:46:59.4378829Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T16:46:59.4858258Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T16:46:59.4917864Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T16:46:59.5183748Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T16:46:59.5234707Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T16:46:59.5492306Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-30T16:46:59.5546189Z ##[endgroup]
+2026-11-30T16:46:59.5547844Z ##[group]Fetching the repository
+2026-11-30T16:46:59.5560671Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --filter=blob:none --depth=2 origin +07dd54ff30661c23be2143609eeb2b51409053ee:refs/remotes/origin/experiment/native-opportunities-2026-11-30
+2026-11-30T16:46:59.9803010Z From https://github.com/bultodepapas/OpenRCsimulator
+2026-11-30T16:46:59.9805657Z  * [new ref]         07dd54ff30661c23be2143609eeb2b51409053ee -> origin/experiment/native-opportunities-2026-11-30
+2026-11-30T16:46:59.9811040Z ##[endgroup]
+2026-11-30T16:46:59.9812267Z ##[group]Determining the checkout info
+2026-11-30T16:46:59.9815764Z ##[endgroup]
+2026-11-30T16:46:59.9817020Z ##[group]Setting up sparse checkout
+2026-11-30T16:46:59.9822831Z [command]/usr/bin/git config core.sparseCheckout true
+2026-11-30T16:46:59.9873563Z [command]/usr/bin/git rev-parse --git-path info/sparse-checkout
+2026-11-30T16:46:59.9915061Z .git/info/sparse-checkout
+2026-11-30T16:46:59.9925358Z ##[endgroup]
+2026-11-30T16:46:59.9926721Z ##[group]Checking out the ref
+2026-11-30T16:46:59.9931513Z [command]/usr/bin/git checkout --progress --force -B experiment/native-opportunities-2026-11-30 refs/remotes/origin/experiment/native-opportunities-2026-11-30
+2026-11-30T16:47:01.3003625Z Updating files:   0% (1/443)
+2026-11-30T16:47:01.3081920Z Updating files:   1% (5/443)
+2026-11-30T16:47:01.3382455Z Updating files:   2% (9/443)
+2026-11-30T16:47:01.3438901Z Updating files:   3% (14/443)
+2026-11-30T16:47:01.3442123Z Updating files:   4% (18/443)
+2026-11-30T16:47:01.3453291Z Updating files:   5% (23/443)
+2026-11-30T16:47:01.3461347Z Updating files:   6% (27/443)
+2026-11-30T16:47:01.3468431Z Updating files:   7% (32/443)
+2026-11-30T16:47:01.3484641Z Updating files:   8% (36/443)
+2026-11-30T16:47:01.3485798Z Updating files:   9% (40/443)
+2026-11-30T16:47:01.3486672Z Updating files:  10% (45/443)
+2026-11-30T16:47:01.3487551Z Updating files:  11% (49/443)
+2026-11-30T16:47:01.3488361Z Updating files:  12% (54/443)
+2026-11-30T16:47:01.3493111Z Updating files:  13% (58/443)
+2026-11-30T16:47:01.3498632Z Updating files:  14% (63/443)
+2026-11-30T16:47:01.3503731Z Updating files:  15% (67/443)
+2026-11-30T16:47:01.3507887Z Updating files:  16% (71/443)
+2026-11-30T16:47:01.3512296Z Updating files:  17% (76/443)
+2026-11-30T16:47:01.3518441Z Updating files:  18% (80/443)
+2026-11-30T16:47:01.3520980Z Updating files:  19% (85/443)
+2026-11-30T16:47:01.3525529Z Updating files:  20% (89/443)
+2026-11-30T16:47:01.3530123Z Updating files:  21% (94/443)
+2026-11-30T16:47:01.3532843Z Updating files:  22% (98/443)
+2026-11-30T16:47:01.3536672Z Updating files:  23% (102/443)
+2026-11-30T16:47:01.3539970Z Updating files:  24% (107/443)
+2026-11-30T16:47:01.3544225Z Updating files:  25% (111/443)
+2026-11-30T16:47:01.3549033Z Updating files:  26% (116/443)
+2026-11-30T16:47:01.3553751Z Updating files:  27% (120/443)
+2026-11-30T16:47:01.3558229Z Updating files:  28% (125/443)
+2026-11-30T16:47:01.3563986Z Updating files:  29% (129/443)
+2026-11-30T16:47:01.3567755Z Updating files:  30% (133/443)
+2026-11-30T16:47:01.3571165Z Updating files:  31% (138/443)
+2026-11-30T16:47:01.3576356Z Updating files:  32% (142/443)
+2026-11-30T16:47:01.3580269Z Updating files:  33% (147/443)
+2026-11-30T16:47:01.3584330Z Updating files:  34% (151/443)
+2026-11-30T16:47:01.3586668Z Updating files:  35% (156/443)
+2026-11-30T16:47:01.3590036Z Updating files:  36% (160/443)
+2026-11-30T16:47:01.3594458Z Updating files:  37% (164/443)
+2026-11-30T16:47:01.3597357Z Updating files:  38% (169/443)
+2026-11-30T16:47:01.3601297Z Updating files:  39% (173/443)
+2026-11-30T16:47:01.3604020Z Updating files:  40% (178/443)
+2026-11-30T16:47:01.3607378Z Updating files:  41% (182/443)
+2026-11-30T16:47:01.3609895Z Updating files:  42% (187/443)
+2026-11-30T16:47:01.3614241Z Updating files:  43% (191/443)
+2026-11-30T16:47:01.3616994Z Updating files:  44% (195/443)
+2026-11-30T16:47:01.3620136Z Updating files:  45% (200/443)
+2026-11-30T16:47:01.3623690Z Updating files:  46% (204/443)
+2026-11-30T16:47:01.3627443Z Updating files:  47% (209/443)
+2026-11-30T16:47:01.3630694Z Updating files:  48% (213/443)
+2026-11-30T16:47:01.3634402Z Updating files:  49% (218/443)
+2026-11-30T16:47:01.3637431Z Updating files:  50% (222/443)
+2026-11-30T16:47:01.3640050Z Updating files:  51% (226/443)
+2026-11-30T16:47:01.3642519Z Updating files:  52% (231/443)
+2026-11-30T16:47:01.3647547Z Updating files:  53% (235/443)
+2026-11-30T16:47:01.3650692Z Updating files:  54% (240/443)
+2026-11-30T16:47:01.3654657Z Updating files:  55% (244/443)
+2026-11-30T16:47:01.3658196Z Updating files:  56% (249/443)
+2026-11-30T16:47:01.3661323Z Updating files:  57% (253/443)
+2026-11-30T16:47:01.3665781Z Updating files:  58% (257/443)
+2026-11-30T16:47:01.3668683Z Updating files:  59% (262/443)
+2026-11-30T16:47:01.3674413Z Updating files:  60% (266/443)
+2026-11-30T16:47:01.3679135Z Updating files:  61% (271/443)
+2026-11-30T16:47:01.3682821Z Updating files:  62% (275/443)
+2026-11-30T16:47:01.3686481Z Updating files:  63% (280/443)
+2026-11-30T16:47:01.3689512Z Updating files:  64% (284/443)
+2026-11-30T16:47:01.3694070Z Updating files:  65% (288/443)
+2026-11-30T16:47:01.3697574Z Updating files:  66% (293/443)
+2026-11-30T16:47:01.3727282Z Updating files:  67% (297/443)
+2026-11-30T16:47:01.3731206Z Updating files:  68% (302/443)
+2026-11-30T16:47:01.3736347Z Updating files:  69% (306/443)
+2026-11-30T16:47:01.3740475Z Updating files:  70% (311/443)
+2026-11-30T16:47:01.3744168Z Updating files:  71% (315/443)
+2026-11-30T16:47:01.3750223Z Updating files:  72% (319/443)
+2026-11-30T16:47:01.3755278Z Updating files:  73% (324/443)
+2026-11-30T16:47:01.3762101Z Updating files:  74% (328/443)
+2026-11-30T16:47:01.3767630Z Updating files:  75% (333/443)
+2026-11-30T16:47:01.3775119Z Updating files:  76% (337/443)
+2026-11-30T16:47:01.3780203Z Updating files:  77% (342/443)
+2026-11-30T16:47:01.3784897Z Updating files:  78% (346/443)
+2026-11-30T16:47:01.3791142Z Updating files:  79% (350/443)
+2026-11-30T16:47:01.3796780Z Updating files:  80% (355/443)
+2026-11-30T16:47:01.3806118Z Updating files:  81% (359/443)
+2026-11-30T16:47:01.3811625Z Updating files:  82% (364/443)
+2026-11-30T16:47:01.3817334Z Updating files:  83% (368/443)
+2026-11-30T16:47:01.3826418Z Updating files:  84% (373/443)
+2026-11-30T16:47:01.3832753Z Updating files:  85% (377/443)
+2026-11-30T16:47:01.3841998Z Updating files:  86% (381/443)
+2026-11-30T16:47:01.3846650Z Updating files:  87% (386/443)
+2026-11-30T16:47:01.3852296Z Updating files:  88% (390/443)
+2026-11-30T16:47:01.3857022Z Updating files:  89% (395/443)
+2026-11-30T16:47:01.3943704Z Updating files:  90% (399/443)
+2026-11-30T16:47:01.3944548Z Updating files:  91% (404/443)
+2026-11-30T16:47:01.3945682Z Updating files:  92% (408/443)
+2026-11-30T16:47:01.3946738Z Updating files:  93% (412/443)
+2026-11-30T16:47:01.3947370Z Updating files:  94% (417/443)
+2026-11-30T16:47:01.3948063Z Updating files:  95% (421/443)
+2026-11-30T16:47:01.3948523Z Updating files:  96% (426/443)
+2026-11-30T16:47:01.3948914Z Updating files:  97% (430/443)
+2026-11-30T16:47:01.3949188Z Updating files:  98% (435/443)
+2026-11-30T16:47:01.3949423Z Updating files:  99% (439/443)
+2026-11-30T16:47:01.3949664Z Updating files: 100% (443/443)
+2026-11-30T16:47:01.3949911Z Updating files: 100% (443/443), done.
+2026-11-30T16:47:01.4496147Z Switched to a new branch 'experiment/native-opportunities-2026-11-30'
+2026-11-30T16:47:01.4501363Z branch 'experiment/native-opportunities-2026-11-30' set up to track 'origin/experiment/native-opportunities-2026-11-30'.
+2026-11-30T16:47:01.4523879Z ##[endgroup]
+2026-11-30T16:47:01.4581834Z [command]/usr/bin/git log -1 --format=%H
+2026-11-30T16:47:01.4619060Z 07dd54ff30661c23be2143609eeb2b51409053ee
+2026-11-30T16:47:01.4630784Z ##[group]Removing auth
+2026-11-30T16:47:01.4635706Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T16:47:01.4693893Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T16:47:01.5040923Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T16:47:01.5078457Z http.https://github.com/.extraheader
+2026-11-30T16:47:01.5087583Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-11-30T16:47:01.5130452Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T16:47:01.5472104Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T16:47:01.5517743Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T16:47:01.5859002Z ##[endgroup]
+2026-11-30T16:47:01.6774807Z ##[group]Run actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830
+2026-11-30T16:47:01.6775266Z with:
+2026-11-30T16:47:01.6775707Z   path: .tools/Godot_v*_linux.x86_64
+.tools/Godot_v*_linux.x86_64.sha512
+.tools/Godot_v*_linux.x86_64.zip
+
+2026-11-30T16:47:01.6776406Z   key: godot-editor-v2-Linux-X64-f7a357afd643813935e8e830c06da8ac6ee1924ebbc59870608b37ab1d26ce1e
+2026-11-30T16:47:01.6776919Z   enableCrossOsArchive: false
+2026-11-30T16:47:01.6777172Z   fail-on-cache-miss: false
+2026-11-30T16:47:01.6777405Z   lookup-only: false
+2026-11-30T16:47:01.6777612Z   save-always: false
+2026-11-30T16:47:01.6777827Z env:
+2026-11-30T16:47:01.6778052Z   PROBE: research/native-concurrency-2026-11-30
+2026-11-30T16:47:01.6778376Z   OUT: tmp/native-opportunities
+2026-11-30T16:47:01.6778625Z ##[endgroup]
+2026-11-30T16:47:01.7865149Z (node:2610) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-30T16:47:01.7866423Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-30T16:47:01.8929851Z Cache hit for: godot-editor-v2-Linux-X64-f7a357afd643813935e8e830c06da8ac6ee1924ebbc59870608b37ab1d26ce1e
+2026-11-30T16:47:01.9046197Z (node:2610) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-11-30T16:47:02.3407670Z Received 60473434 of 60473434 (100.0%), 142.0 MBs/sec
+2026-11-30T16:47:02.3408512Z Cache Size: ~58 MB (60473434 B)
+2026-11-30T16:47:02.3463926Z [command]/usr/bin/tar -xf /home/runner/work/_temp/0f9787e0-9b6b-4230-8ffb-1309abae5c4f/cache.tzst -P -C /home/runner/work/OpenRCsimulator/OpenRCsimulator --use-compress-program unzstd
+2026-11-30T16:47:02.5834608Z Cache restored successfully
+2026-11-30T16:47:02.6032400Z Cache restored from key: godot-editor-v2-Linux-X64-f7a357afd643813935e8e830c06da8ac6ee1924ebbc59870608b37ab1d26ce1e
+2026-11-30T16:47:02.6279859Z ##[group]Run set -euo pipefail
+2026-11-30T16:47:02.6280239Z [36;1mset -euo pipefail[0m
+2026-11-30T16:47:02.6280505Z [36;1mmkdir -p "$OUT"[0m
+2026-11-30T16:47:02.6280822Z [36;1mgit rev-parse HEAD > "$OUT/experiment-commit.txt"[0m
+2026-11-30T16:47:02.6281224Z [36;1mgit rev-parse HEAD:app > "$OUT/app-tree.txt"[0m
+2026-11-30T16:47:02.6281731Z [36;1mtest "$(git rev-parse HEAD:app)" = "$(git rev-parse d2203ae6201db9bfaed8649d77181bb6d54869f0:app)"[0m
+2026-11-30T16:47:02.6282251Z [36;1mapp/get-godot.sh > "$OUT/engine-path.txt"[0m
+2026-11-30T16:47:02.6282684Z [36;1m.tools/Godot_v4.8-beta2_linux.x86_64 --version > "$OUT/engine-version.txt"[0m
+2026-11-30T16:47:02.6283229Z [36;1msha512sum .tools/Godot_v4.8-beta2_linux.x86_64 > "$OUT/engine-sha512.txt"[0m
+2026-11-30T16:47:02.6331039Z shell: /usr/bin/bash -e {0}
+2026-11-30T16:47:02.6331308Z env:
+2026-11-30T16:47:02.6331555Z   PROBE: research/native-concurrency-2026-11-30
+2026-11-30T16:47:02.6331934Z   OUT: tmp/native-opportunities
+2026-11-30T16:47:02.6332198Z ##[endgroup]
+2026-11-30T16:47:03.2817360Z ##[group]Run set -euo pipefail
+2026-11-30T16:47:03.2817703Z [36;1mset -euo pipefail[0m
+2026-11-30T16:47:03.2818141Z [36;1mpython3 "$PROBE/scenery-probe/prepare_probe.py" --repo "$PWD" --out "$OUT/scenery"[0m
+2026-11-30T16:47:03.2818866Z [36;1mpython3 "$PROBE/scenery-probe/run_probe.py" --out "$OUT/scenery" --engine .tools/Godot_v4.8-beta2_linux.x86_64[0m
+2026-11-30T16:47:03.2819497Z [36;1mpython3 "$PROBE/scenery-probe/reduce.py" "$OUT/scenery"[0m
+2026-11-30T16:47:03.2861107Z shell: /usr/bin/bash -e {0}
+2026-11-30T16:47:03.2861356Z env:
+2026-11-30T16:47:03.2861777Z   PROBE: research/native-concurrency-2026-11-30
+2026-11-30T16:47:03.2862102Z   OUT: tmp/native-opportunities
+2026-11-30T16:47:03.2862349Z ##[endgroup]
+2026-11-30T16:47:03.5227195Z {"source_files": 25, "source_bytes": 2788296, "out": "/home/runner/work/OpenRCsimulator/OpenRCsimulator/tmp/native-opportunities/scenery", "source_zip_sha256": "e7659afa34cdaec07d4cedca48f10dae18f9e97b55788644dff79a71048131c3"}
+2026-11-30T16:47:53.1041802Z {"label": "component-import", "ok": true, "directory": null}
+2026-11-30T16:47:53.1042424Z {"label": "correctness", "ok": true, "directory": null}
+2026-11-30T16:47:53.1043034Z {"label": "block-1-A1", "ok": true, "directory": null}
+2026-11-30T16:47:53.1043911Z {"label": "block-1-B", "ok": true, "directory": null}
+2026-11-30T16:47:53.1044560Z {"label": "block-1-A2", "ok": true, "directory": null}
+2026-11-30T16:47:53.1045213Z {"label": "block-2-B", "ok": true, "directory": null}
+2026-11-30T16:47:53.1045887Z {"label": "block-2-A2", "ok": true, "directory": null}
+2026-11-30T16:47:53.1046594Z {"label": "block-2-A1", "ok": true, "directory": null}
+2026-11-30T16:47:53.1047274Z {"label": "block-3-A2", "ok": true, "directory": null}
+2026-11-30T16:47:53.1047946Z {"label": "block-3-A1", "ok": true, "directory": null}
+2026-11-30T16:47:53.1048611Z {"label": "block-3-B", "ok": true, "directory": null}
+2026-11-30T16:47:53.1049184Z SCENERY_COMPONENT_PROTOCOL_COMPLETE
+2026-11-30T16:47:53.1521372Z {"cell": "stock/validate", "screen": true, "p50_saving": [0.568515, 0.569533, 0.569885], "p95_saving": [0.566886, 0.567769, 0.56773]}
+2026-11-30T16:47:53.1522937Z {"cell": "stock/load_from", "screen": true, "p50_saving": [0.534804, 0.541913, 0.536077], "p95_saving": [0.53631, 0.547891, 0.53373]}
+2026-11-30T16:47:53.1524734Z {"cell": "shuffled/validate", "screen": false, "p50_saving": [-0.273481, -0.270551, -0.310083], "p95_saving": [-0.239642, -0.274114, -0.34993]}
+2026-11-30T16:47:53.1526007Z {"cell": "shuffled/load_from", "screen": false, "p50_saving": [-0.243257, -0.271362, -0.301641], "p95_saving": [-0.265929, -0.28552, -0.289495]}
+2026-11-30T16:47:53.1627461Z ##[group]Run set -euo pipefail
+2026-11-30T16:47:53.1627801Z [36;1mset -euo pipefail[0m
+2026-11-30T16:47:53.1628051Z [36;1mmkdir -p "$OUT/glass"[0m
+2026-11-30T16:47:53.1628440Z [36;1mpython3 "$PROBE/blender-evidence/glass-probe/make_fixture.py" --check[0m
+2026-11-30T16:47:53.1629081Z [36;1mpython3 tools/godot/run_checked.py --timeout 60 --out-dir "$OUT/glass/checks" --label glass-import -- \[0m
+2026-11-30T16:47:53.1629895Z [36;1m  .tools/Godot_v4.8-beta2_linux.x86_64 --headless --path "$PROBE/blender-evidence/glass-probe" --audio-driver Dummy --import[0m
+2026-11-30T16:47:53.1630670Z [36;1mpython3 tools/godot/run_checked.py --timeout 60 --out-dir "$OUT/glass/checks" --label glass-state \[0m
+2026-11-30T16:47:53.1631441Z [36;1m  --require-text 'Extra EP material import verified:' -- \[0m
+2026-11-30T16:47:53.1632113Z [36;1m  .tools/Godot_v4.8-beta2_linux.x86_64 --headless --path "$PROBE/blender-evidence/glass-probe" --audio-driver Dummy \[0m
+2026-11-30T16:47:53.1632816Z [36;1m  --script "$PWD/$PROBE/blender-evidence/glass-probe/glass_probe.gd" -- \[0m
+2026-11-30T16:47:53.1633694Z [36;1m  --fixture="$PWD/$PROBE/blender-evidence/glass-probe/materials.gltf.json" --out="$PWD/$OUT/glass/result.json"[0m
+2026-11-30T16:47:53.1678897Z shell: /usr/bin/bash -e {0}
+2026-11-30T16:47:53.1679158Z env:
+2026-11-30T16:47:53.1679406Z   PROBE: research/native-concurrency-2026-11-30
+2026-11-30T16:47:53.1679732Z   OUT: tmp/native-opportunities
+2026-11-30T16:47:53.1679986Z ##[endgroup]
+2026-11-30T16:47:53.2103090Z 36b46d18b7cd5d1479018d4a773cd70ae6ed2a720b93ce881efc568444939ac2 materials.gltf.json
+2026-11-30T16:47:55.9940937Z Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+2026-11-30T16:47:55.9941683Z 
+2026-11-30T16:47:55.9942662Z [   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+2026-11-30T16:47:55.9944086Z [   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+2026-11-30T16:47:55.9945233Z [  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+2026-11-30T16:47:55.9946027Z [  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+2026-11-30T16:47:55.9946738Z [  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+2026-11-30T16:47:55.9947429Z [  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+2026-11-30T16:47:55.9948080Z [  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+2026-11-30T16:47:55.9948627Z [92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+2026-11-30T16:47:55.9948995Z [0m
+2026-11-30T16:47:55.9949472Z [   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+2026-11-30T16:47:55.9950174Z [   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+2026-11-30T16:47:55.9950806Z [  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+2026-11-30T16:47:55.9951350Z [92m[ DONE ][39m [1mloading_editor_layout[22m
+2026-11-30T16:47:55.9951727Z [0m
+2026-11-30T16:47:56.2277610Z Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+2026-11-30T16:47:56.2278152Z 
+2026-11-30T16:47:56.2278507Z Extra EP material import verified: both_source_glasses_have_opaque_signature
+2026-11-30T16:47:56.2386249Z ##[group]Run set -euo pipefail
+2026-11-30T16:47:56.2386584Z [36;1mset -euo pipefail[0m
+2026-11-30T16:47:56.2387034Z [36;1mpython3 "$PROBE/tree-offset-fixture/prepare.py" --repo "$PWD" --out "$OUT/tree-offset"[0m
+2026-11-30T16:47:56.2387798Z [36;1mpython3 tools/godot/run_checked.py --timeout 120 --out-dir "$OUT/tree-offset/checks" --label tree-offset-import -- \[0m
+2026-11-30T16:47:56.2388622Z [36;1m  .tools/Godot_v4.8-beta2_linux.x86_64 --headless --path "$OUT/tree-offset/fixture" --audio-driver Dummy --import[0m
+2026-11-30T16:47:56.2389429Z [36;1mpython3 tools/godot/run_checked.py --timeout 60 --out-dir "$OUT/tree-offset/checks" --label tree-offset-observation \[0m
+2026-11-30T16:47:56.2390069Z [36;1m  --require-text 'tree-offset fixture failures=0' -- \[0m
+2026-11-30T16:47:56.2390680Z [36;1m  .tools/Godot_v4.8-beta2_linux.x86_64 --headless --path "$OUT/tree-offset/fixture" --audio-driver Dummy \[0m
+2026-11-30T16:47:56.2391522Z [36;1m  --script res://verify.gd -- "$PWD/$OUT/tree-offset/fixture/field.json" "$PWD/$OUT/tree-offset/fixture/scenery.json"[0m
+2026-11-30T16:47:56.2432979Z shell: /usr/bin/bash -e {0}
+2026-11-30T16:47:56.2433227Z env:
+2026-11-30T16:47:56.2433745Z   PROBE: research/native-concurrency-2026-11-30
+2026-11-30T16:47:56.2434084Z   OUT: tmp/native-opportunities
+2026-11-30T16:47:56.2434330Z ##[endgroup]
+2026-11-30T16:47:56.5984370Z {"files": 54, "bytes": 30398077, "out": "/home/runner/work/OpenRCsimulator/OpenRCsimulator/tmp/native-opportunities/tree-offset"}
+2026-11-30T16:48:01.8013222Z Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+2026-11-30T16:48:01.8013952Z 
+2026-11-30T16:48:01.8014671Z [   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+2026-11-30T16:48:01.8015673Z [   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+2026-11-30T16:48:01.8016687Z [  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+2026-11-30T16:48:01.8017779Z [  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+2026-11-30T16:48:01.8018827Z [  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+2026-11-30T16:48:01.8019811Z [  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+2026-11-30T16:48:01.8046851Z [  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+2026-11-30T16:48:01.8047666Z [92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+2026-11-30T16:48:01.8048187Z [0m
+2026-11-30T16:48:01.8048980Z [   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (33 steps)[39m[0m
+2026-11-30T16:48:01.8050197Z [   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8050756Z [   2% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8051360Z [   5% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8051985Z [   8% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8052664Z [  11% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8053281Z [  14% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8054341Z [  17% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8054985Z [  20% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8055610Z [  23% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8056242Z [  26% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8056873Z [  29% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8057523Z [  32% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8058174Z [  35% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8058806Z [  38% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8059421Z [  41% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8060340Z [  44% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8060995Z [  47% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8061630Z [  50% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8062247Z [  52% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8062992Z [  55% ] [90m[1mupdate_scripts_classes[22m | ImportedVegetation[39m[0m
+2026-11-30T16:48:01.8063944Z [  58% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8064591Z [  61% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8065235Z [  64% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8065896Z [  67% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8066572Z [  70% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8067228Z [  73% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8067887Z [  76% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8068549Z [  79% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8069134Z [  82% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8069777Z [  85% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8070405Z [  88% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8071066Z [  91% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8071682Z [  94% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+2026-11-30T16:48:01.8072296Z [92m[ DONE ][39m [1mupdate_scripts_classes[22m
+2026-11-30T16:48:01.8072821Z [0m
+2026-11-30T16:48:01.8073683Z [   0% ] [90m[1m_update_scan_actions[22m | Started Scanning actions... (14 steps)[39m[0m
+2026-11-30T16:48:01.8074657Z [   0% ] [90m[1m_update_scan_actions[22m | Metal026_1K-JPG_Color.jpg[39m[0m
+2026-11-30T16:48:01.8075602Z [   6% ] [90m[1m_update_scan_actions[22m | Metal026_1K-JPG_Metalness.jpg[39m[0m
+2026-11-30T16:48:01.8076530Z [  13% ] [90m[1m_update_scan_actions[22m | Metal026_1K-JPG_NormalGL.jpg[39m[0m
+2026-11-30T16:48:01.8077485Z [  20% ] [90m[1m_update_scan_actions[22m | Metal026_1K-JPG_Roughness.jpg[39m[0m
+2026-11-30T16:48:01.8078399Z [  26% ] [90m[1m_update_scan_actions[22m | Metal038_1K-JPG_Color.jpg[39m[0m
+2026-11-30T16:48:01.8079263Z [  33% ] [90m[1m_update_scan_actions[22m | Metal038_1K-JPG_Metalness.jpg[39m[0m
+2026-11-30T16:48:01.8080113Z [  40% ] [90m[1m_update_scan_actions[22m | Metal038_1K-JPG_NormalGL.jpg[39m[0m
+2026-11-30T16:48:01.8080985Z [  46% ] [90m[1m_update_scan_actions[22m | Metal038_1K-JPG_Roughness.jpg[39m[0m
+2026-11-30T16:48:01.8081859Z [  53% ] [90m[1m_update_scan_actions[22m | Wood049_1K-JPG_Color.jpg[39m[0m
+2026-11-30T16:48:01.8083053Z [  60% ] [90m[1m_update_scan_actions[22m | Wood060_2K-JPG_Color.jpg[39m[0m
+2026-11-30T16:48:01.8084055Z [  66% ] [90m[1m_update_scan_actions[22m | Wood060_2K-JPG_NormalGL.jpg[39m[0m
+2026-11-30T16:48:01.8084916Z [  73% ] [90m[1m_update_scan_actions[22m | Wood060_2K-JPG_Roughness.jpg[39m[0m
+2026-11-30T16:48:01.8085890Z [  80% ] [90m[1m_update_scan_actions[22m | transmission-tower-3tier-ipoly3d.glb[39m[0m
+2026-11-30T16:48:01.8086849Z [  86% ] [90m[1m_update_scan_actions[22m | Fabric001_1K-JPG_Color.jpg[39m[0m
+2026-11-30T16:48:01.8087490Z [92m[ DONE ][39m [1m_update_scan_actions[22m
+2026-11-30T16:48:01.8087930Z [0m
+2026-11-30T16:48:01.8088491Z [   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (14 steps)[39m[0m
+2026-11-30T16:48:01.8089312Z [   0% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+2026-11-30T16:48:01.8090068Z [   6% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+2026-11-30T16:48:01.8090826Z [  13% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+2026-11-30T16:48:01.8091583Z [  20% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+2026-11-30T16:48:01.8092363Z [  26% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+2026-11-30T16:48:01.8093527Z [  33% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+2026-11-30T16:48:01.8094343Z [  40% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+2026-11-30T16:48:01.8095108Z [  46% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+2026-11-30T16:48:01.8095898Z [  53% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+2026-11-30T16:48:01.8096668Z [  60% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+2026-11-30T16:48:01.8097435Z [  66% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+2026-11-30T16:48:01.8098263Z [  73% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+2026-11-30T16:48:01.8099086Z [  80% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+2026-11-30T16:48:01.8099890Z [  86% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+2026-11-30T16:48:01.8100746Z [   0% ] [90m[1mreimport[22m | Executing pre-reimport operations...[39m[0m
+2026-11-30T16:48:01.8101586Z [   0% ] [90m[1mreimport[22m | Metal026_1K-JPG_Color.jpg[39m[0m
+2026-11-30T16:48:01.8102377Z [   6% ] [90m[1mreimport[22m | Metal026_1K-JPG_Metalness.jpg[39m[0m
+2026-11-30T16:48:01.8103102Z [  13% ] [90m[1mreimport[22m | Metal026_1K-JPG_NormalGL.jpg[39m[0m
+2026-11-30T16:48:01.8103965Z [  20% ] [90m[1mreimport[22m | Metal026_1K-JPG_Roughness.jpg[39m[0m
+2026-11-30T16:48:01.8104434Z [  26% ] [90m[1mreimport[22m | Metal038_1K-JPG_Color.jpg[39m[0m
+2026-11-30T16:48:01.8104901Z [  33% ] [90m[1mreimport[22m | Metal038_1K-JPG_Metalness.jpg[39m[0m
+2026-11-30T16:48:01.8105355Z [  40% ] [90m[1mreimport[22m | Metal038_1K-JPG_NormalGL.jpg[39m[0m
+2026-11-30T16:48:01.8105836Z [  46% ] [90m[1mreimport[22m | Metal038_1K-JPG_Roughness.jpg[39m[0m
+2026-11-30T16:48:01.8106360Z [  53% ] [90m[1mreimport[22m | Wood049_1K-JPG_Color.jpg[39m[0m
+2026-11-30T16:48:01.8106884Z [  60% ] [90m[1mreimport[22m | Wood060_2K-JPG_Color.jpg[39m[0m
+2026-11-30T16:48:01.8107416Z [  66% ] [90m[1mreimport[22m | Wood060_2K-JPG_NormalGL.jpg[39m[0m
+2026-11-30T16:48:01.8107867Z [  73% ] [90m[1mreimport[22m | Wood060_2K-JPG_Roughness.jpg[39m[0m
+2026-11-30T16:48:01.8108318Z [  80% ] [90m[1mreimport[22m | Fabric001_1K-JPG_Color.jpg[39m[0m
+2026-11-30T16:48:01.8108908Z [  86% ] [90m[1mreimport[22m | transmission-tower-3tier-ipoly3d.glb[39m[0m
+2026-11-30T16:48:01.8109435Z [   0% ] [90m[1mimport[22m | Started Import Scene (104 steps)[39m[0m
+2026-11-30T16:48:01.8109861Z [   0% ] [90m[1mimport[22m | Importing Scene...[39m[0m
+2026-11-30T16:48:01.8110272Z [   1% ] [90m[1mimport[22m | Running Custom Script...[39m[0m
+2026-11-30T16:48:01.8110653Z [  99% ] [90m[1mimport[22m | Saving...[39m[0m
+2026-11-30T16:48:01.8111157Z [92m[ DONE ][39m [1mimport[22m
+2026-11-30T16:48:01.8111411Z [0m
+2026-11-30T16:48:01.8111723Z [  93% ] [90m[1mreimport[22m | Finalizing Asset Import...[39m[0m
+2026-11-30T16:48:01.8112091Z [92m[ DONE ][39m [1mreimport[22m
+2026-11-30T16:48:01.8112354Z [0m
+2026-11-30T16:48:01.8112696Z [   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (14 steps)[39m[0m
+2026-11-30T16:48:01.8113237Z [   0% ] [90m[1mreimport[22m | Executing post-reimport operations...[39m[0m
+2026-11-30T16:48:01.8113911Z [92m[ DONE ][39m [1mreimport[22m
+2026-11-30T16:48:01.8114169Z [0m
+2026-11-30T16:48:01.8114534Z [   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+2026-11-30T16:48:01.8115088Z [   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+2026-11-30T16:48:01.8115579Z [  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+2026-11-30T16:48:01.8115987Z [92m[ DONE ][39m [1mloading_editor_layout[22m
+2026-11-30T16:48:01.8116286Z [0m
+2026-11-30T16:48:02.7793795Z Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+2026-11-30T16:48:02.7794383Z 
+2026-11-30T16:48:02.7795378Z {"bale_n":310.0,"field_ok":true,"pilot_n":10.0,"scenery_errors":[],"scenery_ok":true,"tree_n_raw":300.0,"world_centers_ne":{"equipment:bales:00:bale":[310.0,400.0],"tree:trees:0000:trunk":[310.0,400.0]}}
+2026-11-30T16:48:02.7796823Z {"bale_n":300.0,"field_ok":true,"pilot_n":10.0,"scenery_errors":["groups[0][0] round_bale at (300.0, 400.0): within 3.0 m of a treeline tree"],"scenery_ok":false,"tree_n_raw":300.0}
+2026-11-30T16:48:02.7798145Z {"bale_n":300.0,"field_ok":true,"pilot_n":0.0,"scenery_errors":["groups[0][0] round_bale at (300.0, 400.0): within 3.0 m of a treeline tree"],"scenery_ok":false,"tree_n_raw":300.0}
+2026-11-30T16:48:02.7799563Z {"bale_n":310.0,"field_ok":true,"pilot_n":0.0,"scenery_errors":[],"scenery_ok":true,"tree_n_raw":300.0,"world_centers_ne":{"equipment:bales:00:bale":[310.0,400.0],"tree:trees:0000:trunk":[300.0,400.0]}}
+2026-11-30T16:48:02.7800537Z tree-offset fixture failures=0
+2026-11-30T16:48:02.7930473Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-11-30T16:48:02.7930920Z with:
+2026-11-30T16:48:02.7931273Z   name: native-opportunities-linux-07dd54ff30661c23be2143609eeb2b51409053ee-1
+2026-11-30T16:48:02.7932020Z   path: tmp/native-opportunities/
+!tmp/native-opportunities/scenery/fixture/**
+!tmp/native-opportunities/tree-offset/fixture/**
+
+2026-11-30T16:48:02.7932622Z   if-no-files-found: error
+2026-11-30T16:48:02.7932866Z   retention-days: 14
+2026-11-30T16:48:02.7933082Z   compression-level: 6
+2026-11-30T16:48:02.7933297Z   overwrite: false
+2026-11-30T16:48:02.7933840Z   include-hidden-files: false
+2026-11-30T16:48:02.7934088Z env:
+2026-11-30T16:48:02.7934322Z   PROBE: research/native-concurrency-2026-11-30
+2026-11-30T16:48:02.7934648Z   OUT: tmp/native-opportunities
+2026-11-30T16:48:02.7934890Z ##[endgroup]
+2026-11-30T16:48:02.9617336Z (node:3062) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-30T16:48:02.9618574Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-30T16:48:03.0065920Z With the provided path, there will be 101 files uploaded
+2026-11-30T16:48:03.0089037Z Artifact name is valid!
+2026-11-30T16:48:03.0089855Z Root directory input is valid!
+2026-11-30T16:48:03.2561160Z Beginning upload of artifact content to blob storage
+2026-11-30T16:48:03.4424771Z (node:3062) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-11-30T16:48:03.6022529Z Uploaded bytes 2360837
+2026-11-30T16:48:03.6240830Z Finished uploading artifact content to blob storage!
+2026-11-30T16:48:03.6242007Z SHA256 digest of uploaded artifact zip is 1b2ebd1543f4c430e98bdc3b3351501a0ca5be6678349b856ae29fdc1b7a3857
+2026-11-30T16:48:03.6244022Z Finalizing artifact upload
+2026-11-30T16:48:03.9852730Z Artifact native-opportunities-linux-07dd54ff30661c23be2143609eeb2b51409053ee-1.zip successfully finalized. Artifact ID 15400543371
+2026-11-30T16:48:03.9854503Z Artifact native-opportunities-linux-07dd54ff30661c23be2143609eeb2b51409053ee-1 has been successfully uploaded! Final size is 2360837 bytes. Artifact ID is 15400543371
+2026-11-30T16:48:03.9860344Z Artifact download URL: https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46465818450/artifacts/15400543371
+2026-11-30T16:48:04.0663250Z Post job cleanup.
+2026-11-30T16:48:04.1782123Z Cache hit occurred on the primary key godot-editor-v2-Linux-X64-f7a357afd643813935e8e830c06da8ac6ee1924ebbc59870608b37ab1d26ce1e, not saving cache.
+2026-11-30T16:48:04.1784167Z (node:3086) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-11-30T16:48:04.1785203Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-11-30T16:48:04.1913626Z Post job cleanup.
+2026-11-30T16:48:04.2792810Z [command]/usr/bin/git version
+2026-11-30T16:48:04.2839941Z git version 2.56.1
+2026-11-30T16:48:04.2914164Z Temporarily overriding HOME='/home/runner/work/_temp/cfbdef7c-8ff4-40eb-b3dd-9c846e2e83ea' before making global git config changes
+2026-11-30T16:48:04.2915890Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-30T16:48:04.2920349Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/OpenRCsimulator/OpenRCsimulator
+2026-11-30T16:48:04.2965273Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-30T16:48:04.3006202Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-30T16:48:04.3578367Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-30T16:48:04.3637130Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-30T16:48:04.4066857Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-30T16:48:04.4124103Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-30T16:48:04.4704418Z Cleaning up orphan processes
+2026-11-30T16:48:04.5117394Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830, actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

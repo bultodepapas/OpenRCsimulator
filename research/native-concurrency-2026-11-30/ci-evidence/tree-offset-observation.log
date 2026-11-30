@@ -1,0 +1,7 @@
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+{"bale_n":310.0,"field_ok":true,"pilot_n":10.0,"scenery_errors":[],"scenery_ok":true,"tree_n_raw":300.0,"world_centers_ne":{"equipment:bales:00:bale":[310.0,400.0],"tree:trees:0000:trunk":[310.0,400.0]}}
+{"bale_n":300.0,"field_ok":true,"pilot_n":10.0,"scenery_errors":["groups[0][0] round_bale at (300.0, 400.0): within 3.0 m of a treeline tree"],"scenery_ok":false,"tree_n_raw":300.0}
+{"bale_n":300.0,"field_ok":true,"pilot_n":0.0,"scenery_errors":["groups[0][0] round_bale at (300.0, 400.0): within 3.0 m of a treeline tree"],"scenery_ok":false,"tree_n_raw":300.0}
+{"bale_n":310.0,"field_ok":true,"pilot_n":0.0,"scenery_errors":[],"scenery_ok":true,"tree_n_raw":300.0,"world_centers_ne":{"equipment:bales:00:bale":[310.0,400.0],"tree:trees:0000:trunk":[300.0,400.0]}}
+tree-offset fixture failures=0

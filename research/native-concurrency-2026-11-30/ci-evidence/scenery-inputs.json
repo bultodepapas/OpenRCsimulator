@@ -1,0 +1,259 @@
+{
+  "schema": "openrc-scenery-component-inputs-v1",
+  "source_commit": "d2203ae6201db9bfaed8649d77181bb6d54869f0",
+  "experiment_commit": "07dd54ff30661c23be2143609eeb2b51409053ee",
+  "scope": "Minimal imported component project; no app, native flight, audio, GPU or package qualification",
+  "pinned_engine": "4.8.beta2.official.cafc17a19",
+  "source_files": {
+    "app/assets/scenery/aircraft/timber_assembled.json": {
+      "git_blob": "372100217f0aa3e28a311158543079bdb85ec33f",
+      "sha256": "24d9aa0cb26bf7f2c3c15355c5a016a2e010df23cc3efbbab568afebe4038a21",
+      "bytes": 4245
+    },
+    "app/assets/scenery/aircraft/stik_service.json": {
+      "git_blob": "60fe49f510edee0c38479896b281e28760f13816",
+      "sha256": "d038289cd2f0e04526ff6412082eb66a53edf5d6329a432580afa2eb10e3d65c",
+      "bytes": 3495
+    },
+    "app/assets/scenery/aircraft/stik_assembled.json": {
+      "git_blob": "fd6552a0587625111e10a86cef11a3932a4b4942",
+      "sha256": "c8481d7cd7dbf812e4d3c53579386f6f2f7bcb77a29b2ad48c0323c63328025b",
+      "bytes": 4055
+    },
+    "app/assets/scenery/aircraft/p51_assembled.json": {
+      "git_blob": "4e268cde225355bbdea304a7808a4b8c0aa2cc1f",
+      "sha256": "d49e5581d825ebe3bdceeed154cd0c82efa61fbe665eabaf5fa751d2a368e508",
+      "bytes": 4038
+    },
+    "app/assets/scenery/aircraft/extra_assembled.json": {
+      "git_blob": "7b7bbab2b7e1ced125a10ef7fd4e561f7521d92d",
+      "sha256": "b5ab9f34c1b158dd225a5e357b07c0b4d6b44aad26145a609426d40aca77660d",
+      "bytes": 4061
+    },
+    "app/assets/scenery/aircraft/avanti_assembled.json": {
+      "git_blob": "bbe96e01a3312f237709beb74a9eaa28537fb3ec",
+      "sha256": "5e68ec084597f2dd41b8e3f3221695715329bdee607394e27127c5a96c9ce114",
+      "bytes": 4124
+    },
+    "app/data/scenery/default.json": {
+      "git_blob": "26d169a73df3b823c1fc7c7dbf3c68b57e24da4b",
+      "sha256": "5825cafeddd095c2b6419468978c0cf409794df7cc25b889c4deef990c268bd8",
+      "bytes": 32772
+    },
+    "app/data/fields/default.json": {
+      "git_blob": "a631028d482bd77a300496652004fe915c7ae9e3",
+      "sha256": "14a1f6c9f52b126de347be945ce9c734d6a05ac1ff0ea79a2a9cde8a8c39fedd",
+      "bytes": 150364
+    },
+    "app/data/field_loader.gd": {
+      "git_blob": "9a37b7b5203fcf7efc3b5e4a375f84fb40f3e7d0",
+      "sha256": "3b6f797fa1a85f235a48eb1f3c5069d244ece212c6c1c2f21b3921ac749419e1",
+      "bytes": 60929
+    },
+    "app/scenery/scenery_loader.gd": {
+      "git_blob": "772b11cfe548500ec9799996006fd502a164ed8c",
+      "sha256": "4010012be032943e7a7284524fb09fcc00a0e4f4d7fb1b7dc608616c8e6bc415",
+      "bytes": 17805
+    },
+    "app/scenery/parked_aircraft.gd": {
+      "git_blob": "d33a67878134b4775e2a0d51fae9b179cda19246",
+      "sha256": "bf6e5a05db63969a964fbf035989c92f534bf9860370c9a270fa770e09edf581",
+      "bytes": 10666
+    },
+    "app/scenery/models.gd": {
+      "git_blob": "1a14e2d76c41e40e23b05e251fde7ea42ddc0d63",
+      "sha256": "72daff888627ac0839246777fb2aec49ef33a0a4403cd1ae4fa6ba0c49f4f703",
+      "bytes": 6610
+    },
+    "app/scenery/prefabs.gd": {
+      "git_blob": "e62ff5d84e18f8aa19093a829e9564974a53293b",
+      "sha256": "37d1ac3566c5efbaf41d860422bd61df8260e9f20de167152ca65ec22965476a",
+      "bytes": 42619
+    },
+    "app/scenery/power_lines.gd": {
+      "git_blob": "6216d93005a82bb3b3b1cedd37db26b6b367e282",
+      "sha256": "1288bf35817353b596090e9ea9ca184513c89c7a7c00027aa919b11aaec722ed",
+      "bytes": 6274
+    },
+    "app/assets/landscape/power-lines/transmission-tower-3tier-ipoly3d.glb": {
+      "git_blob": "99ef1121c2f68d759ebacb478f402d41995522fc",
+      "sha256": "b0ab9d357e5fb70714db6a4322d3b73c326e959954a5c8962acefc0d1db0494e",
+      "bytes": 403896
+    },
+    "app/scenery/mesh_kit.gd": {
+      "git_blob": "86fdad7b41b35e4d55844e53d1055a7c68358296",
+      "sha256": "ca1d755d09fe8c3a1526339aeca4024e308d21fdc4e9c2e4a857b9051c7139dc",
+      "bytes": 11594
+    },
+    "app/scenery/vegetation.gd": {
+      "git_blob": "5c3d9bf310cf59a3bf520d277be47abee74b09f8",
+      "sha256": "d77aeac7a27d07463c48e6e612e16b17a20019b6a0742d08ed7d4507da07b589",
+      "bytes": 19347
+    },
+    "app/scenery/palette.gd": {
+      "git_blob": "10819dc7b297c653908b46db8cd44793b8aeca8e",
+      "sha256": "b29470d48c2258544df0a2c4c9b41acaa240e4591042199e1c2056f035efd0da",
+      "bytes": 4688
+    },
+    "app/scenery/people.gd": {
+      "git_blob": "9b8ce5c0a3d3ef54accec4264243c865683f2e3a",
+      "sha256": "cfe60240888ca710b33356d7856b9bcac34f4fa8d160e4fa8382ac195f001d1b",
+      "bytes": 8571
+    },
+    "app/scenery/pit_chair.gd": {
+      "git_blob": "50efb8e94a65456913cdc09c0aaae00742e1cb19",
+      "sha256": "00740de4e1b59ad0b1c68cd4d6e7e2d36e2525be4d4216d5d00d42dd7e695f25",
+      "bytes": 5051
+    },
+    "app/assets/landscape/windsock/Fabric001_1K-JPG_Color.jpg": {
+      "git_blob": "c835d640ad70cdfbbb15a828c11fc06bca2d22ae",
+      "sha256": "e4d03bf5210d01b4b21a846b0256b5d322104094688a7f2f7babb84e8140a20a",
+      "bytes": 1010706
+    },
+    "app/scenery/club_shed.gd": {
+      "git_blob": "29e7c77538573ab49a385a7de5688bba690cb6bd",
+      "sha256": "cef022a026dea1f51dd8b63fa16bf7fc30022205287e7af9ed2b307bee128856",
+      "bytes": 5068
+    },
+    "app/scenery/club_furniture.gd": {
+      "git_blob": "f58e1178328b73bf4d90163e8450f4034827db9d",
+      "sha256": "861f01584f39487cddaeac4fbb04e8a3cba9de26ce20ec5b11c6624575b82591",
+      "bytes": 6241
+    },
+    "app/assets/landscape/flightline/Wood049_1K-JPG_Color.jpg": {
+      "git_blob": "f8862a375965596a6422c498e5bcf5bbf186b249",
+      "sha256": "451ee4dd719628289b4969f75dc583b5f77f8471d5d885ba5015fd90e7e5ce61",
+      "bytes": 954756
+    },
+    "app/scenery/club_sign.gd": {
+      "git_blob": "8dd4bdd0c54ad9cf912abc8f4d354c7d77e971c5",
+      "sha256": "e72f60207dadc07ba162cdff11a5e7f5d41f947f418aa0d7cc6d5eb475874361",
+      "bytes": 6321
+    }
+  },
+  "fixture_files": {
+    "assets/landscape/flightline/Wood049_1K-JPG_Color.jpg": {
+      "sha256": "451ee4dd719628289b4969f75dc583b5f77f8471d5d885ba5015fd90e7e5ce61",
+      "bytes": 954756
+    },
+    "assets/landscape/power-lines/transmission-tower-3tier-ipoly3d.glb": {
+      "sha256": "b0ab9d357e5fb70714db6a4322d3b73c326e959954a5c8962acefc0d1db0494e",
+      "bytes": 403896
+    },
+    "assets/landscape/windsock/Fabric001_1K-JPG_Color.jpg": {
+      "sha256": "e4d03bf5210d01b4b21a846b0256b5d322104094688a7f2f7babb84e8140a20a",
+      "bytes": 1010706
+    },
+    "assets/scenery/aircraft/avanti_assembled.json": {
+      "sha256": "5e68ec084597f2dd41b8e3f3221695715329bdee607394e27127c5a96c9ce114",
+      "bytes": 4124
+    },
+    "assets/scenery/aircraft/extra_assembled.json": {
+      "sha256": "b5ab9f34c1b158dd225a5e357b07c0b4d6b44aad26145a609426d40aca77660d",
+      "bytes": 4061
+    },
+    "assets/scenery/aircraft/p51_assembled.json": {
+      "sha256": "d49e5581d825ebe3bdceeed154cd0c82efa61fbe665eabaf5fa751d2a368e508",
+      "bytes": 4038
+    },
+    "assets/scenery/aircraft/stik_assembled.json": {
+      "sha256": "c8481d7cd7dbf812e4d3c53579386f6f2f7bcb77a29b2ad48c0323c63328025b",
+      "bytes": 4055
+    },
+    "assets/scenery/aircraft/stik_service.json": {
+      "sha256": "d038289cd2f0e04526ff6412082eb66a53edf5d6329a432580afa2eb10e3d65c",
+      "bytes": 3495
+    },
+    "assets/scenery/aircraft/timber_assembled.json": {
+      "sha256": "24d9aa0cb26bf7f2c3c15355c5a016a2e010df23cc3efbbab568afebe4038a21",
+      "bytes": 4245
+    },
+    "data/field_loader.gd": {
+      "sha256": "3b6f797fa1a85f235a48eb1f3c5069d244ece212c6c1c2f21b3921ac749419e1",
+      "bytes": 60929
+    },
+    "data/fields/default.json": {
+      "sha256": "14a1f6c9f52b126de347be945ce9c734d6a05ac1ff0ea79a2a9cde8a8c39fedd",
+      "bytes": 150364
+    },
+    "data/scenery/default.json": {
+      "sha256": "5825cafeddd095c2b6419468978c0cf409794df7cc25b889c4deef990c268bd8",
+      "bytes": 32772
+    },
+    "probe/invalid.json": {
+      "sha256": "cbdf3b1f91ae32fe1ea292ac6cccf19222f97929f531523f0d15d885052c00c4",
+      "bytes": 10
+    },
+    "probe/probe.gd": {
+      "sha256": "d8b2cefd668804bb37f917a048cbb689613e49a3400f64a492033e7cd9d9c1dc",
+      "bytes": 14997
+    },
+    "probe/tree_chunks.gd": {
+      "sha256": "c8155b7821d71f858bb9cb74c667dc53b0271da7a6b4472180dc67d92786801b",
+      "bytes": 1997
+    },
+    "project.godot": {
+      "sha256": "f3a8976bece7d08c469f336145840f6c0656fc9f42b6b62f0e0873bf7a9b9216",
+      "bytes": 263
+    },
+    "scenery/club_furniture.gd": {
+      "sha256": "861f01584f39487cddaeac4fbb04e8a3cba9de26ce20ec5b11c6624575b82591",
+      "bytes": 6241
+    },
+    "scenery/club_shed.gd": {
+      "sha256": "cef022a026dea1f51dd8b63fa16bf7fc30022205287e7af9ed2b307bee128856",
+      "bytes": 5068
+    },
+    "scenery/club_sign.gd": {
+      "sha256": "e72f60207dadc07ba162cdff11a5e7f5d41f947f418aa0d7cc6d5eb475874361",
+      "bytes": 6321
+    },
+    "scenery/mesh_kit.gd": {
+      "sha256": "ca1d755d09fe8c3a1526339aeca4024e308d21fdc4e9c2e4a857b9051c7139dc",
+      "bytes": 11594
+    },
+    "scenery/models.gd": {
+      "sha256": "72daff888627ac0839246777fb2aec49ef33a0a4403cd1ae4fa6ba0c49f4f703",
+      "bytes": 6610
+    },
+    "scenery/palette.gd": {
+      "sha256": "b29470d48c2258544df0a2c4c9b41acaa240e4591042199e1c2056f035efd0da",
+      "bytes": 4688
+    },
+    "scenery/parked_aircraft.gd": {
+      "sha256": "bf6e5a05db63969a964fbf035989c92f534bf9860370c9a270fa770e09edf581",
+      "bytes": 10666
+    },
+    "scenery/people.gd": {
+      "sha256": "cfe60240888ca710b33356d7856b9bcac34f4fa8d160e4fa8382ac195f001d1b",
+      "bytes": 8571
+    },
+    "scenery/pit_chair.gd": {
+      "sha256": "00740de4e1b59ad0b1c68cd4d6e7e2d36e2525be4d4216d5d00d42dd7e695f25",
+      "bytes": 5051
+    },
+    "scenery/power_lines.gd": {
+      "sha256": "1288bf35817353b596090e9ea9ca184513c89c7a7c00027aa919b11aaec722ed",
+      "bytes": 6274
+    },
+    "scenery/prefabs.gd": {
+      "sha256": "37d1ac3566c5efbaf41d860422bd61df8260e9f20de167152ca65ec22965476a",
+      "bytes": 42619
+    },
+    "scenery/scenery_loader.gd": {
+      "sha256": "4010012be032943e7a7284524fb09fcc00a0e4f4d7fb1b7dc608616c8e6bc415",
+      "bytes": 17805
+    },
+    "scenery/scenery_loader_candidate.gd": {
+      "sha256": "347b396589394022ea97521b2ec98d519cc66be5a0644fbfbc8c3f801a7383af",
+      "bytes": 17900
+    },
+    "scenery/vegetation.gd": {
+      "sha256": "d77aeac7a27d07463c48e6e612e16b17a20019b6a0742d08ed7d4507da07b589",
+      "bytes": 19347
+    }
+  },
+  "candidate_sha256": "347b396589394022ea97521b2ec98d519cc66be5a0644fbfbc8c3f801a7383af",
+  "source_app_tree": "2094b1b095318a655315f7f50b429300d31d23d2",
+  "source_assets_tree": "7cf388f18270d9d18f589b165ed1d07fc1c43c5c"
+}

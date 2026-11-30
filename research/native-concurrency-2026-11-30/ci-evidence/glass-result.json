@@ -1,0 +1,102 @@
+{
+	"append_error": 0,
+	"controls_valid": true,
+	"display": "headless",
+	"engine": {
+		"build": "official",
+		"hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+		"hex": 264192,
+		"major": 4,
+		"minor": 8,
+		"patch": 0,
+		"status": "beta2",
+		"string": "4.8-beta2 (official)",
+		"timestamp": 0
+	},
+	"errors": [],
+	"fixture_sha256": "36b46d18b7cd5d1479018d4a773cd70ae6ed2a720b93ce881efc568444939ac2",
+	"format": "openrc-extra300-material-import-v1",
+	"materials": {
+		"Canopy_PETG_Claro": {
+			"albedo_rgba": [
+				0.968576610088348,
+				0.977691531181335,
+				0.986695230007172,
+				1.0
+			],
+			"class": "StandardMaterial3D",
+			"node": "ProbeSurfaces",
+			"refraction_enabled": false,
+			"roughness": 0.00999999977648258,
+			"source_material": 0,
+			"surface": 0,
+			"transparency": 0
+		},
+		"Instrumento_Vidrio": {
+			"albedo_rgba": [
+				0.977691531181335,
+				0.982207119464874,
+				0.986695230007172,
+				1.0
+			],
+			"class": "StandardMaterial3D",
+			"node": "ProbeSurfaces",
+			"refraction_enabled": false,
+			"roughness": 0.0199999995529652,
+			"source_material": 1,
+			"surface": 1,
+			"transparency": 0
+		},
+		"OpenRC_Blend_Control": {
+			"albedo_rgba": [
+				0.968576610088348,
+				0.977691531181335,
+				0.986695230007172,
+				0.25
+			],
+			"class": "StandardMaterial3D",
+			"node": "ProbeSurfaces",
+			"refraction_enabled": false,
+			"roughness": 0.00999999977648258,
+			"source_material": 3,
+			"surface": 3,
+			"transparency": 4
+		},
+		"OpenRC_Opaque_Control": {
+			"albedo_rgba": [
+				0.968576610088348,
+				0.977691531181335,
+				0.986695230007172,
+				1.0
+			],
+			"class": "StandardMaterial3D",
+			"node": "ProbeSurfaces",
+			"refraction_enabled": false,
+			"roughness": 0.00999999977648258,
+			"source_material": 2,
+			"surface": 2,
+			"transparency": 0
+		}
+	},
+	"mesh_instances": 1,
+	"os": "Linux",
+	"outcome": "both_source_glasses_have_opaque_signature",
+	"source_opaque_signatures": 2,
+	"supported_extensions": [
+		"EXT_texture_webp",
+		"GODOT_single_root",
+		"KHR_animation_pointer",
+		"KHR_lights_punctual",
+		"KHR_materials_emissive_strength",
+		"KHR_materials_pbrSpecularGlossiness",
+		"KHR_materials_unlit",
+		"KHR_node_visibility",
+		"KHR_texture_basisu",
+		"KHR_texture_transform",
+		"OMI_collider",
+		"OMI_physics_body",
+		"OMI_physics_shape"
+	],
+	"surfaces": 4,
+	"transmission_advertised": false
+}

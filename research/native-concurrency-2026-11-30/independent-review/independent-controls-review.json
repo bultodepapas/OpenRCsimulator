@@ -1,0 +1,168 @@
+{
+  "format": "openrc-independent-opportunity-control-review-v1",
+  "artifact_id": 15400543371,
+  "job_id": 142014070183,
+  "run_id": 46465818450,
+  "artifact_sha256": "1b2ebd1543f4c430e98bdc3b3351501a0ca5be6678349b856ae29fdc1b7a3857",
+  "artifact_members_matched_to_extraction": 101,
+  "experiment": "07dd54ff30661c23be2143609eeb2b51409053ee",
+  "source": "d2203ae6201db9bfaed8649d77181bb6d54869f0",
+  "glass": {
+    "result_sha256": "3fdef2dfd4b41ac8c76124028507fb3b308bb0402d0f1dcea325d5fd72f65601",
+    "display": "headless",
+    "platform": "Linux",
+    "materials": {
+      "Canopy_PETG_Claro": {
+        "albedo_rgba": [
+          0.968576610088348,
+          0.977691531181335,
+          0.986695230007172,
+          1.0
+        ],
+        "class": "StandardMaterial3D",
+        "node": "ProbeSurfaces",
+        "refraction_enabled": false,
+        "roughness": 0.00999999977648258,
+        "source_material": 0,
+        "surface": 0,
+        "transparency": 0
+      },
+      "Instrumento_Vidrio": {
+        "albedo_rgba": [
+          0.977691531181335,
+          0.982207119464874,
+          0.986695230007172,
+          1.0
+        ],
+        "class": "StandardMaterial3D",
+        "node": "ProbeSurfaces",
+        "refraction_enabled": false,
+        "roughness": 0.0199999995529652,
+        "source_material": 1,
+        "surface": 1,
+        "transparency": 0
+      },
+      "OpenRC_Blend_Control": {
+        "albedo_rgba": [
+          0.968576610088348,
+          0.977691531181335,
+          0.986695230007172,
+          0.25
+        ],
+        "class": "StandardMaterial3D",
+        "node": "ProbeSurfaces",
+        "refraction_enabled": false,
+        "roughness": 0.00999999977648258,
+        "source_material": 3,
+        "surface": 3,
+        "transparency": 4
+      },
+      "OpenRC_Opaque_Control": {
+        "albedo_rgba": [
+          0.968576610088348,
+          0.977691531181335,
+          0.986695230007172,
+          1.0
+        ],
+        "class": "StandardMaterial3D",
+        "node": "ProbeSurfaces",
+        "refraction_enabled": false,
+        "roughness": 0.00999999977648258,
+        "source_material": 2,
+        "surface": 2,
+        "transparency": 0
+      }
+    },
+    "advertised_extensions": [
+      "EXT_texture_webp",
+      "GODOT_single_root",
+      "KHR_animation_pointer",
+      "KHR_lights_punctual",
+      "KHR_materials_emissive_strength",
+      "KHR_materials_pbrSpecularGlossiness",
+      "KHR_materials_unlit",
+      "KHR_node_visibility",
+      "KHR_texture_basisu",
+      "KHR_texture_transform",
+      "OMI_collider",
+      "OMI_physics_body",
+      "OMI_physics_shape"
+    ],
+    "checked_logs": {
+      "glass-import": "06b79742ae49376b4989fb8368d7bde683c9358274a46b99dd46d44490753ad8",
+      "glass-state": "bdb6a273f429594b62a1dfb52cf18b0a3dcabcd5f12aee0be121b3c1349aaa0f"
+    },
+    "scope": "Runtime GLTFDocument emitted material resources only; no pixels or full-aircraft import."
+  },
+  "tree_offset": {
+    "source_files": 54,
+    "fixture_source_hashes": {
+      "field.json": "05c8c9adb5a5f28392b09ebd3d642f22508e5d0d7d7cbc76990f43ade7111d9c",
+      "scenery.json": "7878735eff208ff3c1ddbb909d2b8db3d2129489e99b1deab523efe3060057f2",
+      "verify.gd": "ccb1cdf7d90f5a8afc5a6cf1c6b3c6fadc38210551946283abb0833813f829cb"
+    },
+    "observations": [
+      {
+        "bale_n": 310.0,
+        "field_ok": true,
+        "pilot_n": 10.0,
+        "scenery_errors": [],
+        "scenery_ok": true,
+        "tree_n_raw": 300.0,
+        "world_centers_ne": {
+          "equipment:bales:00:bale": [
+            310.0,
+            400.0
+          ],
+          "tree:trees:0000:trunk": [
+            310.0,
+            400.0
+          ]
+        }
+      },
+      {
+        "bale_n": 300.0,
+        "field_ok": true,
+        "pilot_n": 10.0,
+        "scenery_errors": [
+          "groups[0][0] round_bale at (300.0, 400.0): within 3.0 m of a treeline tree"
+        ],
+        "scenery_ok": false,
+        "tree_n_raw": 300.0
+      },
+      {
+        "bale_n": 300.0,
+        "field_ok": true,
+        "pilot_n": 0.0,
+        "scenery_errors": [
+          "groups[0][0] round_bale at (300.0, 400.0): within 3.0 m of a treeline tree"
+        ],
+        "scenery_ok": false,
+        "tree_n_raw": 300.0
+      },
+      {
+        "bale_n": 310.0,
+        "field_ok": true,
+        "pilot_n": 0.0,
+        "scenery_errors": [],
+        "scenery_ok": true,
+        "tree_n_raw": 300.0,
+        "world_centers_ne": {
+          "equipment:bales:00:bale": [
+            310.0,
+            400.0
+          ],
+          "tree:trees:0000:trunk": [
+            300.0,
+            400.0
+          ]
+        }
+      }
+    ],
+    "checked_logs": {
+      "tree-offset-observation": "30bd891ebd751cea99a100de9283587f5c0db8fd39c920f58e4ad9968b4d5a77",
+      "tree-offset-import": "87407c8482803b48d49f82c41a39813356e32c721a8167a401e9c245c6bcb871"
+    },
+    "scope": "Original FieldLoader, SceneryLoader and produced collision proxies on a synthetic field."
+  }
+}

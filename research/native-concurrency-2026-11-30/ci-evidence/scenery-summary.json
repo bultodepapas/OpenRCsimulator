@@ -1,0 +1,1246 @@
+{
+  "schema": "openrc-scenery-component-summary-v1",
+  "ok": true,
+  "scope": "Three ordered A/A/B blocks in a Linux hosted component fixture; not frame, GPU, native simulation, exported app or target-host evidence",
+  "measured_processes": 9,
+  "checked_commands": 11,
+  "samples_per_cell_per_process": 60,
+  "correctness": {
+    "input_identities": {
+      "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95",
+      "shuffled_field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+      "stock_field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2"
+    },
+    "predicates": {
+      "equal": true,
+      "generated": 4160,
+      "hits": 1029,
+      "misses": 3131,
+      "named": [
+        {
+          "baseline": false,
+          "candidate": false,
+          "expected": false,
+          "label": "strict-equality"
+        },
+        {
+          "baseline": true,
+          "candidate": true,
+          "expected": true,
+          "label": "radius-double-above"
+        },
+        {
+          "baseline": false,
+          "candidate": false,
+          "expected": false,
+          "label": "radius-double-below"
+        },
+        {
+          "baseline": true,
+          "candidate": true,
+          "expected": true,
+          "label": "projected-query"
+        },
+        {
+          "baseline": true,
+          "candidate": true,
+          "expected": true,
+          "label": "rounded-subtraction"
+        },
+        {
+          "baseline": true,
+          "candidate": true,
+          "expected": true,
+          "label": "admitted-tree-double-bound-trap"
+        },
+        {
+          "baseline": false,
+          "candidate": false,
+          "expected": false,
+          "label": "zero-radius"
+        },
+        {
+          "baseline": true,
+          "candidate": true,
+          "expected": true,
+          "label": "negative-coordinate"
+        },
+        {
+          "baseline": true,
+          "candidate": true,
+          "expected": true,
+          "label": "huge-radius"
+        },
+        {
+          "baseline": false,
+          "candidate": false,
+          "expected": false,
+          "label": "infinite-query-fallback"
+        },
+        {
+          "baseline": false,
+          "candidate": false,
+          "expected": false,
+          "label": "nan-query-fallback"
+        },
+        {
+          "baseline": false,
+          "candidate": false,
+          "expected": false,
+          "label": "nan-radius-fallback"
+        },
+        {
+          "baseline": true,
+          "candidate": true,
+          "expected": true,
+          "label": "infinite-radius-fallback"
+        }
+      ],
+      "negative_controls": {
+        "inclusive_cutoff_caught": true,
+        "raw_double_bound_caught": true
+      },
+      "sha256": "5156dde5e62ef5ebd8a0a5b9902ec241157b4050902ebb03d89218250cf750eb"
+    },
+    "public_cases": [
+      {
+        "bytes": 42544,
+        "equal": true,
+        "errors": [],
+        "label": "stock-valid",
+        "ok": true,
+        "sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8"
+      },
+      {
+        "bytes": 42544,
+        "equal": true,
+        "errors": [],
+        "label": "shuffled-valid",
+        "ok": true,
+        "sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8"
+      },
+      {
+        "bytes": 164,
+        "equal": true,
+        "errors": [
+          "groups[28][12] round_bale at (103.0, 207.8): flight_box item outside the flight box"
+        ],
+        "label": "pilot-offset-baseline-semantics",
+        "ok": false,
+        "sha256": "761f7cfca77ed326c76ab51f860bbfddf4d4c958c4f8420f82a9f7aa25a0a1b0"
+      },
+      {
+        "bytes": 42544,
+        "equal": true,
+        "errors": [],
+        "label": "no-trees",
+        "ok": true,
+        "sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8"
+      },
+      {
+        "bytes": 108,
+        "equal": true,
+        "errors": [
+          "root: expected an object"
+        ],
+        "label": "wrong-root",
+        "ok": false,
+        "sha256": "129f4cdacaf4bd8d36bae887e8d554514698d4da7e624b0612b89b2f0320b3c7"
+      },
+      {
+        "bytes": 120,
+        "equal": true,
+        "errors": [
+          "format: expected 'openrc-scenery v1'"
+        ],
+        "label": "wrong-format",
+        "ok": false,
+        "sha256": "47cacdeedf5710b5a88101707551b665b76d226db468bb851eb1b44ac4ea10c4"
+      },
+      {
+        "bytes": 124,
+        "equal": true,
+        "errors": [
+          "profile.tree_clearance_m.source: required"
+        ],
+        "label": "missing-metadata",
+        "ok": false,
+        "sha256": "58432e3899edd9f894d7461c5ab5ea4f08c48b7f33664629fef86693821a7e61"
+      },
+      {
+        "bytes": 152,
+        "equal": true,
+        "errors": [
+          "profile.tree_clearance_m.value: expected a finite, non-negative number"
+        ],
+        "label": "negative-clearance",
+        "ok": false,
+        "sha256": "a60ac755857daf0cd10c28f841b982db4ffb5b7f62f02882ce8b656633793fd8"
+      },
+      {
+        "bytes": 156,
+        "equal": true,
+        "errors": [
+          "groups[0].id: missing or duplicate",
+          "groups[1].id: missing or duplicate"
+        ],
+        "label": "ordered-group-refusals",
+        "ok": false,
+        "sha256": "f497447978209ab39ff1614dc3e31e9a698cf82eb159a88b2f3d28212d07e835"
+      },
+      {
+        "bytes": 156,
+        "equal": true,
+        "errors": [
+          "groups[0][0] round_bale at (-525.8, 95.8): within 3.0 m of a treeline tree"
+        ],
+        "label": "actual-tree-refusal-first-placement",
+        "ok": false,
+        "sha256": "761a8283e404f5f830d6c56c60ded78ef196bad8278d5ebb38a949a41d62c508"
+      },
+      {
+        "bytes": 164,
+        "equal": true,
+        "errors": [
+          "groups[0][0] round_bale at (15.0, 0.0): on the runway or inside its 3.0 m margin"
+        ],
+        "label": "runway-before-tree-refusal",
+        "ok": false,
+        "sha256": "5186f70aab593cb58bfd08eff73bef4285fa1ce537260fcdb43991fbd2cd4edd"
+      },
+      {
+        "bytes": 132,
+        "equal": true,
+        "errors": [
+          "groups[0].placements.value[0]: expected 3 numbers"
+        ],
+        "label": "malformed-placement-width",
+        "ok": false,
+        "sha256": "598c455676c4fe8c4b2cbf4f66b94e75b1e7b16138170013d5aa8bdcd82ef153"
+      },
+      {
+        "bytes": 196,
+        "equal": true,
+        "errors": [
+          "groups[16].aircraft: 'not-an-admitted-snapshot' has no baked fleet model (tools/scenery/bake_parked_aircraft.gd)"
+        ],
+        "label": "unknown-fleet-metadata",
+        "ok": false,
+        "sha256": "359512388269b27c70201d7a6fd4931a7ef6f39d300adb2cbb4b1a51d3bd94f6"
+      },
+      {
+        "bytes": 42544,
+        "equal": true,
+        "errors": [],
+        "label": "valid-after-refusals",
+        "ok": true,
+        "sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8"
+      },
+      {
+        "equal": true,
+        "errors": [
+          "res://probe/missing.json: file not found"
+        ],
+        "label": "res://probe/missing.json",
+        "ok": false
+      },
+      {
+        "equal": true,
+        "errors": [
+          "res://probe/invalid.json: JSON line 0: Expected '}'"
+        ],
+        "label": "res://probe/invalid.json",
+        "ok": false
+      }
+    ],
+    "shuffled_counts": {
+      "blocks": 53,
+      "bounds_tests": 9010,
+      "chunk_hits": 0,
+      "exact_leaf_tests": 257648,
+      "linear_hits": 0,
+      "linear_tests": 285600,
+      "queries": 170,
+      "trees": 1680
+    },
+    "stock_counts": {
+      "blocks": 53,
+      "bounds_tests": 9010,
+      "chunk_hits": 0,
+      "exact_leaf_tests": 8128,
+      "linear_hits": 0,
+      "linear_tests": 285600,
+      "queries": 170,
+      "trees": 1680
+    }
+  },
+  "processes": [
+    {
+      "block": 1,
+      "arm": "A1",
+      "pid": 2775,
+      "cells": {
+        "stock/validate": {
+          "p50_us": 14508.5,
+          "p95_us": 14703,
+          "min_us": 14341,
+          "max_us": 14905,
+          "static_memory_before": 55463919.0,
+          "static_memory_after": 55681171.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "stock/load_from": {
+          "p50_us": 15101.0,
+          "p95_us": 15445,
+          "min_us": 14808,
+          "max_us": 16621,
+          "static_memory_before": 55467311.0,
+          "static_memory_after": 55710043.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "shuffled/validate": {
+          "p50_us": 14862.0,
+          "p95_us": 15976,
+          "min_us": 14440,
+          "max_us": 17368,
+          "static_memory_before": 55807299.0,
+          "static_memory_after": 56024467.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "shuffled/load_from": {
+          "p50_us": 15338.5,
+          "p95_us": 15661,
+          "min_us": 15099,
+          "max_us": 18464,
+          "static_memory_before": 55810439.0,
+          "static_memory_after": 56053283.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        }
+      },
+      "result_sha256": "077413a462800bba7365b58985359fcfd7b3a786528a9db79381dd09ce1cefdd"
+    },
+    {
+      "block": 1,
+      "arm": "A2",
+      "pid": 2800,
+      "cells": {
+        "stock/validate": {
+          "p50_us": 14204.0,
+          "p95_us": 14481,
+          "min_us": 14022,
+          "max_us": 14528,
+          "static_memory_before": 55463919.0,
+          "static_memory_after": 55681171.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "stock/load_from": {
+          "p50_us": 14759.5,
+          "p95_us": 15166,
+          "min_us": 14550,
+          "max_us": 15375,
+          "static_memory_before": 55467311.0,
+          "static_memory_after": 55710043.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "shuffled/validate": {
+          "p50_us": 14332.0,
+          "p95_us": 14820,
+          "min_us": 13990,
+          "max_us": 15462,
+          "static_memory_before": 55807299.0,
+          "static_memory_after": 56024467.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "shuffled/load_from": {
+          "p50_us": 14765.5,
+          "p95_us": 14990,
+          "min_us": 14510,
+          "max_us": 15244,
+          "static_memory_before": 55810439.0,
+          "static_memory_after": 56053283.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        }
+      },
+      "result_sha256": "cab9d452d0d0a33657b8f8f89bd5459bcc144a45836214d2e88e6cbdebc53d09"
+    },
+    {
+      "block": 1,
+      "arm": "B",
+      "pid": 2787,
+      "cells": {
+        "stock/validate": {
+          "p50_us": 6194.5,
+          "p95_us": 6320,
+          "min_us": 6087,
+          "max_us": 7048,
+          "static_memory_before": 55463903.0,
+          "static_memory_after": 55681179.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "stock/load_from": {
+          "p50_us": 6945.5,
+          "p95_us": 7097,
+          "min_us": 6859,
+          "max_us": 7268,
+          "static_memory_before": 55467319.0,
+          "static_memory_after": 55710051.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "shuffled/validate": {
+          "p50_us": 18589.0,
+          "p95_us": 19088,
+          "min_us": 17906,
+          "max_us": 19963,
+          "static_memory_before": 55807307.0,
+          "static_memory_after": 56024475.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "shuffled/load_from": {
+          "p50_us": 18713.5,
+          "p95_us": 19401,
+          "min_us": 18501,
+          "max_us": 20065,
+          "static_memory_before": 55810447.0,
+          "static_memory_after": 56053291.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        }
+      },
+      "result_sha256": "84f042909df00118e28a809a8b43dac4c8e2ed16645d696ed48788dcef40605d"
+    },
+    {
+      "block": 2,
+      "arm": "A1",
+      "pid": 2840,
+      "cells": {
+        "stock/validate": {
+          "p50_us": 13928.0,
+          "p95_us": 14208,
+          "min_us": 13720,
+          "max_us": 15430,
+          "static_memory_before": 55463919.0,
+          "static_memory_after": 55681171.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "stock/load_from": {
+          "p50_us": 14659.5,
+          "p95_us": 14852,
+          "min_us": 14410,
+          "max_us": 15413,
+          "static_memory_before": 55467311.0,
+          "static_memory_after": 55710043.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "shuffled/validate": {
+          "p50_us": 14103.5,
+          "p95_us": 14258,
+          "min_us": 13929,
+          "max_us": 14739,
+          "static_memory_before": 55807299.0,
+          "static_memory_after": 56024467.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "shuffled/load_from": {
+          "p50_us": 14733.0,
+          "p95_us": 15265,
+          "min_us": 14463,
+          "max_us": 20071,
+          "static_memory_before": 55810439.0,
+          "static_memory_after": 56053283.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        }
+      },
+      "result_sha256": "a17f36ce826aeb1e6ab4280a57e32f0da97c569c3d95ce0465237add89a17517"
+    },
+    {
+      "block": 2,
+      "arm": "A2",
+      "pid": 2828,
+      "cells": {
+        "stock/validate": {
+          "p50_us": 14062.5,
+          "p95_us": 14249,
+          "min_us": 13844,
+          "max_us": 14453,
+          "static_memory_before": 55463919.0,
+          "static_memory_after": 55681171.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "stock/load_from": {
+          "p50_us": 14758.5,
+          "p95_us": 15968,
+          "min_us": 14564,
+          "max_us": 17803,
+          "static_memory_before": 55467311.0,
+          "static_memory_after": 55710043.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "shuffled/validate": {
+          "p50_us": 14057.5,
+          "p95_us": 14201,
+          "min_us": 13860,
+          "max_us": 14265,
+          "static_memory_before": 55807299.0,
+          "static_memory_after": 56024467.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "shuffled/load_from": {
+          "p50_us": 14689.0,
+          "p95_us": 14838,
+          "min_us": 14447,
+          "max_us": 15396,
+          "static_memory_before": 55810439.0,
+          "static_memory_after": 56053283.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        }
+      },
+      "result_sha256": "b24caf281c7eef4d83b834eaf8111fd5c47022f55338b7269cc43a0988157a81"
+    },
+    {
+      "block": 2,
+      "arm": "B",
+      "pid": 2813,
+      "cells": {
+        "stock/validate": {
+          "p50_us": 6024.5,
+          "p95_us": 6150,
+          "min_us": 5948,
+          "max_us": 7386,
+          "static_memory_before": 55463903.0,
+          "static_memory_after": 55681179.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "stock/load_from": {
+          "p50_us": 6738.0,
+          "p95_us": 6967,
+          "min_us": 6681,
+          "max_us": 7907,
+          "static_memory_before": 55467319.0,
+          "static_memory_after": 55710051.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "shuffled/validate": {
+          "p50_us": 17890.0,
+          "p95_us": 18130,
+          "min_us": 17724,
+          "max_us": 21965,
+          "static_memory_before": 55807307.0,
+          "static_memory_after": 56024475.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "shuffled/load_from": {
+          "p50_us": 18703.0,
+          "p95_us": 19349,
+          "min_us": 18525,
+          "max_us": 20265,
+          "static_memory_before": 55810447.0,
+          "static_memory_after": 56053291.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        }
+      },
+      "result_sha256": "8582af29168b1cc14dd8da50f2768fdf62c2cc0bb5cfe501017c49f613260d50"
+    },
+    {
+      "block": 3,
+      "arm": "A1",
+      "pid": 2866,
+      "cells": {
+        "stock/validate": {
+          "p50_us": 13948.5,
+          "p95_us": 14237,
+          "min_us": 13758,
+          "max_us": 14799,
+          "static_memory_before": 55463919.0,
+          "static_memory_after": 55681171.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "stock/load_from": {
+          "p50_us": 14617.5,
+          "p95_us": 14832,
+          "min_us": 14383,
+          "max_us": 15273,
+          "static_memory_before": 55467311.0,
+          "static_memory_after": 55710043.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "shuffled/validate": {
+          "p50_us": 13707.5,
+          "p95_us": 13849,
+          "min_us": 13635,
+          "max_us": 14006,
+          "static_memory_before": 55807299.0,
+          "static_memory_after": 56024467.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "shuffled/load_from": {
+          "p50_us": 14416.0,
+          "p95_us": 14521,
+          "min_us": 14326,
+          "max_us": 14673,
+          "static_memory_before": 55810439.0,
+          "static_memory_after": 56053283.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        }
+      },
+      "result_sha256": "73c5a575d57085761e486dc53ca3668d87bae49bb0c09ef872e851e902abcf2b"
+    },
+    {
+      "block": 3,
+      "arm": "A2",
+      "pid": 2853,
+      "cells": {
+        "stock/validate": {
+          "p50_us": 14044.0,
+          "p95_us": 14421,
+          "min_us": 13834,
+          "max_us": 14655,
+          "static_memory_before": 55463919.0,
+          "static_memory_after": 55681171.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "stock/load_from": {
+          "p50_us": 14549.0,
+          "p95_us": 14949,
+          "min_us": 14382,
+          "max_us": 15615,
+          "static_memory_before": 55467311.0,
+          "static_memory_after": 55710043.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "shuffled/validate": {
+          "p50_us": 13819.0,
+          "p95_us": 14028,
+          "min_us": 13719,
+          "max_us": 15061,
+          "static_memory_before": 55807299.0,
+          "static_memory_after": 56024467.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "shuffled/load_from": {
+          "p50_us": 14582.0,
+          "p95_us": 15255,
+          "min_us": 14456,
+          "max_us": 15556,
+          "static_memory_before": 55810439.0,
+          "static_memory_after": 56053283.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        }
+      },
+      "result_sha256": "489ce2f6e31bf41211a847537af9dbbd294e24a0b085f5b9559a6c663b6a5e38"
+    },
+    {
+      "block": 3,
+      "arm": "B",
+      "pid": 2878,
+      "cells": {
+        "stock/validate": {
+          "p50_us": 6020.0,
+          "p95_us": 6194,
+          "min_us": 5919,
+          "max_us": 6544,
+          "static_memory_before": 55463903.0,
+          "static_memory_after": 55681179.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "stock/load_from": {
+          "p50_us": 6765.5,
+          "p95_us": 6943,
+          "min_us": 6682,
+          "max_us": 7020,
+          "static_memory_before": 55467319.0,
+          "static_memory_after": 55710051.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "shuffled/validate": {
+          "p50_us": 18031.0,
+          "p95_us": 18816,
+          "min_us": 17764,
+          "max_us": 30430,
+          "static_memory_before": 55807307.0,
+          "static_memory_after": 56024475.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        },
+        "shuffled/load_from": {
+          "p50_us": 18872.5,
+          "p95_us": 19198,
+          "min_us": 18547,
+          "max_us": 19385,
+          "static_memory_before": 55810447.0,
+          "static_memory_after": 56053291.0,
+          "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+          "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+          "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+        }
+      },
+      "result_sha256": "481030b6cd105f114169ddbbc708becba85ac4553e392715dc6cd5502e0f2b5c"
+    }
+  ],
+  "comparisons": [
+    {
+      "cell": "stock/validate",
+      "blocks": [
+        {
+          "block": 1,
+          "A1": {
+            "p50_us": 14508.5,
+            "p95_us": 14703,
+            "min_us": 14341,
+            "max_us": 14905,
+            "static_memory_before": 55463919.0,
+            "static_memory_after": 55681171.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "A2": {
+            "p50_us": 14204.0,
+            "p95_us": 14481,
+            "min_us": 14022,
+            "max_us": 14528,
+            "static_memory_before": 55463919.0,
+            "static_memory_after": 55681171.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "B": {
+            "p50_us": 6194.5,
+            "p95_us": 6320,
+            "min_us": 6087,
+            "max_us": 7048,
+            "static_memory_before": 55463903.0,
+            "static_memory_after": 55681179.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "aa_difference_fraction": 0.021210274270787983,
+          "p50_saving_fraction": 0.5685154549412277,
+          "p95_saving_fraction": 0.5668859649122807
+        },
+        {
+          "block": 2,
+          "A1": {
+            "p50_us": 13928.0,
+            "p95_us": 14208,
+            "min_us": 13720,
+            "max_us": 15430,
+            "static_memory_before": 55463919.0,
+            "static_memory_after": 55681171.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "A2": {
+            "p50_us": 14062.5,
+            "p95_us": 14249,
+            "min_us": 13844,
+            "max_us": 14453,
+            "static_memory_before": 55463919.0,
+            "static_memory_after": 55681171.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "B": {
+            "p50_us": 6024.5,
+            "p95_us": 6150,
+            "min_us": 5948,
+            "max_us": 7386,
+            "static_memory_before": 55463903.0,
+            "static_memory_after": 55681179.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "aa_difference_fraction": 0.009610403529769029,
+          "p50_saving_fraction": 0.56953251996213,
+          "p95_saving_fraction": 0.5677689145025828
+        },
+        {
+          "block": 3,
+          "A1": {
+            "p50_us": 13948.5,
+            "p95_us": 14237,
+            "min_us": 13758,
+            "max_us": 14799,
+            "static_memory_before": 55463919.0,
+            "static_memory_after": 55681171.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "A2": {
+            "p50_us": 14044.0,
+            "p95_us": 14421,
+            "min_us": 13834,
+            "max_us": 14655,
+            "static_memory_before": 55463919.0,
+            "static_memory_after": 55681171.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "B": {
+            "p50_us": 6020.0,
+            "p95_us": 6194,
+            "min_us": 5919,
+            "max_us": 6544,
+            "static_memory_before": 55463903.0,
+            "static_memory_after": 55681179.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "aa_difference_fraction": 0.006823256229347147,
+          "p50_saving_fraction": 0.5698847905689024,
+          "p95_saving_fraction": 0.5677297787703259
+        }
+      ],
+      "screening_hurdle_fraction": 0.05,
+      "passes_component_screen": true
+    },
+    {
+      "cell": "stock/load_from",
+      "blocks": [
+        {
+          "block": 1,
+          "A1": {
+            "p50_us": 15101.0,
+            "p95_us": 15445,
+            "min_us": 14808,
+            "max_us": 16621,
+            "static_memory_before": 55467311.0,
+            "static_memory_after": 55710043.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "A2": {
+            "p50_us": 14759.5,
+            "p95_us": 15166,
+            "min_us": 14550,
+            "max_us": 15375,
+            "static_memory_before": 55467311.0,
+            "static_memory_after": 55710043.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "B": {
+            "p50_us": 6945.5,
+            "p95_us": 7097,
+            "min_us": 6859,
+            "max_us": 7268,
+            "static_memory_before": 55467319.0,
+            "static_memory_after": 55710051.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "aa_difference_fraction": 0.022873026238676514,
+          "p50_saving_fraction": 0.5348035029554092,
+          "p95_saving_fraction": 0.5363104766260495
+        },
+        {
+          "block": 2,
+          "A1": {
+            "p50_us": 14659.5,
+            "p95_us": 14852,
+            "min_us": 14410,
+            "max_us": 15413,
+            "static_memory_before": 55467311.0,
+            "static_memory_after": 55710043.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "A2": {
+            "p50_us": 14758.5,
+            "p95_us": 15968,
+            "min_us": 14564,
+            "max_us": 17803,
+            "static_memory_before": 55467311.0,
+            "static_memory_after": 55710043.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "B": {
+            "p50_us": 6738.0,
+            "p95_us": 6967,
+            "min_us": 6681,
+            "max_us": 7907,
+            "static_memory_before": 55467319.0,
+            "static_memory_after": 55710051.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "aa_difference_fraction": 0.006730573118498878,
+          "p50_saving_fraction": 0.541913114419743,
+          "p95_saving_fraction": 0.5478909798831928
+        },
+        {
+          "block": 3,
+          "A1": {
+            "p50_us": 14617.5,
+            "p95_us": 14832,
+            "min_us": 14383,
+            "max_us": 15273,
+            "static_memory_before": 55467311.0,
+            "static_memory_after": 55710043.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "A2": {
+            "p50_us": 14549.0,
+            "p95_us": 14949,
+            "min_us": 14382,
+            "max_us": 15615,
+            "static_memory_before": 55467311.0,
+            "static_memory_after": 55710043.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "B": {
+            "p50_us": 6765.5,
+            "p95_us": 6943,
+            "min_us": 6682,
+            "max_us": 7020,
+            "static_memory_before": 55467319.0,
+            "static_memory_after": 55710051.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "5d10e990ec8bc756ce40514f3a7f5139cf37e0b8081591046f380de59fbb1be2",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "aa_difference_fraction": 0.004697169698112561,
+          "p50_saving_fraction": 0.536077349013423,
+          "p95_saving_fraction": 0.5337295591148719
+        }
+      ],
+      "screening_hurdle_fraction": 0.05,
+      "passes_component_screen": true
+    },
+    {
+      "cell": "shuffled/validate",
+      "blocks": [
+        {
+          "block": 1,
+          "A1": {
+            "p50_us": 14862.0,
+            "p95_us": 15976,
+            "min_us": 14440,
+            "max_us": 17368,
+            "static_memory_before": 55807299.0,
+            "static_memory_after": 56024467.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "A2": {
+            "p50_us": 14332.0,
+            "p95_us": 14820,
+            "min_us": 13990,
+            "max_us": 15462,
+            "static_memory_before": 55807299.0,
+            "static_memory_after": 56024467.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "B": {
+            "p50_us": 18589.0,
+            "p95_us": 19088,
+            "min_us": 17906,
+            "max_us": 19963,
+            "static_memory_before": 55807307.0,
+            "static_memory_after": 56024475.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "aa_difference_fraction": 0.03630883058162636,
+          "p50_saving_fraction": -0.27348085222991037,
+          "p95_saving_fraction": -0.23964151188466043
+        },
+        {
+          "block": 2,
+          "A1": {
+            "p50_us": 14103.5,
+            "p95_us": 14258,
+            "min_us": 13929,
+            "max_us": 14739,
+            "static_memory_before": 55807299.0,
+            "static_memory_after": 56024467.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "A2": {
+            "p50_us": 14057.5,
+            "p95_us": 14201,
+            "min_us": 13860,
+            "max_us": 14265,
+            "static_memory_before": 55807299.0,
+            "static_memory_after": 56024467.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "B": {
+            "p50_us": 17890.0,
+            "p95_us": 18130,
+            "min_us": 17724,
+            "max_us": 21965,
+            "static_memory_before": 55807307.0,
+            "static_memory_after": 56024475.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "aa_difference_fraction": 0.003266929441426086,
+          "p50_saving_fraction": -0.27055147189375384,
+          "p95_saving_fraction": -0.27411363716223347
+        },
+        {
+          "block": 3,
+          "A1": {
+            "p50_us": 13707.5,
+            "p95_us": 13849,
+            "min_us": 13635,
+            "max_us": 14006,
+            "static_memory_before": 55807299.0,
+            "static_memory_after": 56024467.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "A2": {
+            "p50_us": 13819.0,
+            "p95_us": 14028,
+            "min_us": 13719,
+            "max_us": 15061,
+            "static_memory_before": 55807299.0,
+            "static_memory_after": 56024467.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "B": {
+            "p50_us": 18031.0,
+            "p95_us": 18816,
+            "min_us": 17764,
+            "max_us": 30430,
+            "static_memory_before": 55807307.0,
+            "static_memory_after": 56024475.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "aa_difference_fraction": 0.008101284217027228,
+          "p50_saving_fraction": -0.31008301091675294,
+          "p95_saving_fraction": -0.34993004986189336
+        }
+      ],
+      "screening_hurdle_fraction": 0.07261766116325272,
+      "passes_component_screen": false
+    },
+    {
+      "cell": "shuffled/load_from",
+      "blocks": [
+        {
+          "block": 1,
+          "A1": {
+            "p50_us": 15338.5,
+            "p95_us": 15661,
+            "min_us": 15099,
+            "max_us": 18464,
+            "static_memory_before": 55810439.0,
+            "static_memory_after": 56053283.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "A2": {
+            "p50_us": 14765.5,
+            "p95_us": 14990,
+            "min_us": 14510,
+            "max_us": 15244,
+            "static_memory_before": 55810439.0,
+            "static_memory_after": 56053283.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "B": {
+            "p50_us": 18713.5,
+            "p95_us": 19401,
+            "min_us": 18501,
+            "max_us": 20065,
+            "static_memory_before": 55810447.0,
+            "static_memory_after": 56053291.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "aa_difference_fraction": 0.038068030826468244,
+          "p50_saving_fraction": -0.24325671007175131,
+          "p95_saving_fraction": -0.26592933346383485
+        },
+        {
+          "block": 2,
+          "A1": {
+            "p50_us": 14733.0,
+            "p95_us": 15265,
+            "min_us": 14463,
+            "max_us": 20071,
+            "static_memory_before": 55810439.0,
+            "static_memory_after": 56053283.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "A2": {
+            "p50_us": 14689.0,
+            "p95_us": 14838,
+            "min_us": 14447,
+            "max_us": 15396,
+            "static_memory_before": 55810439.0,
+            "static_memory_after": 56053283.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "B": {
+            "p50_us": 18703.0,
+            "p95_us": 19349,
+            "min_us": 18525,
+            "max_us": 20265,
+            "static_memory_before": 55810447.0,
+            "static_memory_after": 56053291.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "aa_difference_fraction": 0.0029909591462171166,
+          "p50_saving_fraction": -0.2713615661749711,
+          "p95_saving_fraction": -0.2855197156429592
+        },
+        {
+          "block": 3,
+          "A1": {
+            "p50_us": 14416.0,
+            "p95_us": 14521,
+            "min_us": 14326,
+            "max_us": 14673,
+            "static_memory_before": 55810439.0,
+            "static_memory_after": 56053283.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "A2": {
+            "p50_us": 14582.0,
+            "p95_us": 15255,
+            "min_us": 14456,
+            "max_us": 15556,
+            "static_memory_before": 55810439.0,
+            "static_memory_after": 56053283.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "B": {
+            "p50_us": 18872.5,
+            "p95_us": 19198,
+            "min_us": 18547,
+            "max_us": 19385,
+            "static_memory_before": 55810447.0,
+            "static_memory_after": 56053291.0,
+            "output_sha256": "0f16bcb75c35a504a3f8ce68d0757e94b7b18d93ed25bb2e5dd336742d87baf8",
+            "field_sha256": "f5ecbce4158532269ad18b4b1ee9c1e816935b8c44f1e80aeb54bf2a695c6277",
+            "raw_sha256": "f35b85191d7d5eba761cdc624803a6f4c4e7160a9f68e1d5807cc5ea28dcbb95"
+          },
+          "aa_difference_fraction": 0.011449065452789847,
+          "p50_saving_fraction": -0.30164149251672523,
+          "p95_saving_fraction": -0.28949489521762484
+        }
+      ],
+      "screening_hurdle_fraction": 0.07613606165293649,
+      "passes_component_screen": false
+    }
+  ],
+  "decision_rule": "Stock load_from must beat max(5%, 2*maximum matched A/A p50 spread) in each block, with nonregressing per-process p95. Shuffled is a required adverse-layout control; failure prevents general adoption. Target parent remains unmeasured."
+}

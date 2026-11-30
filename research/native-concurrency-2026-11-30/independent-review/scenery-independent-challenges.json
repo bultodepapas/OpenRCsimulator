@@ -1,0 +1,116 @@
+{
+  "format": "openrc-independent-scenery-challenges-v1",
+  "frozen_reducer_sha256": "a8f354505c673a425f17dfc1aa5558459760ceb163730c7cdec5750d576e200b",
+  "independent_verifier_sha256": "0b8d1f5ffc732c2e702264a9741e0a1c93ae2deb54a90166caa83e116084d997",
+  "source_archive_sha256": "e7659afa34cdaec07d4cedca48f10dae18f9e97b55788644dff79a71048131c3",
+  "controls": {
+    "unchanged-control": {
+      "frozen": {
+        "accepted": true,
+        "exit": 0,
+        "diagnostic": null
+      },
+      "independent": {
+        "accepted": true,
+        "exit": 0,
+        "diagnostic": null
+      }
+    },
+    "one-output-identity-wrong-in-all-three-arms": {
+      "frozen": {
+        "accepted": false,
+        "exit": 1,
+        "diagnostic": "ValueError: row not bound to independent correctness inputs/output"
+      },
+      "independent": {
+        "accepted": false,
+        "exit": 1,
+        "diagnostic": "ValueError: Timing and typed output differ"
+      }
+    },
+    "measurement-cell-missing": {
+      "frozen": {
+        "accepted": false,
+        "exit": 1,
+        "diagnostic": "ValueError: missing measurement cells"
+      },
+      "independent": {
+        "accepted": false,
+        "exit": 1,
+        "diagnostic": "ValueError: Within-process cell order differs"
+      }
+    },
+    "measurement-row-order-permuted-with-values-and-keys-intact": {
+      "frozen": {
+        "accepted": true,
+        "exit": 0,
+        "diagnostic": null
+      },
+      "independent": {
+        "accepted": false,
+        "exit": 1,
+        "diagnostic": "ValueError: Within-process cell order differs"
+      }
+    },
+    "process-order-receipt-wrong": {
+      "frozen": {
+        "accepted": false,
+        "exit": 1,
+        "diagnostic": "ValueError: process order mismatch"
+      },
+      "independent": {
+        "accepted": false,
+        "exit": 1,
+        "diagnostic": "ValueError: Raw order differs"
+      }
+    },
+    "one-public-refusal-binary-altered": {
+      "frozen": {
+        "accepted": false,
+        "exit": 1,
+        "diagnostic": "ValueError: typed mismatch: wrong-format.A.bin"
+      },
+      "independent": {
+        "accepted": false,
+        "exit": 1,
+        "diagnostic": "ValueError: Typed A/B differs: wrong-format"
+      }
+    },
+    "both-public-refusal-binaries-altered-identically": {
+      "frozen": {
+        "accepted": true,
+        "exit": 0,
+        "diagnostic": null
+      },
+      "independent": {
+        "accepted": false,
+        "exit": 1,
+        "diagnostic": "ValueError: wrong-format"
+      }
+    },
+    "both-predicate-tapes-altered-identically": {
+      "frozen": {
+        "accepted": true,
+        "exit": 0,
+        "diagnostic": null
+      },
+      "independent": {
+        "accepted": false,
+        "exit": 1,
+        "diagnostic": "ValueError: Independent float32 replay differs"
+      }
+    },
+    "checked-log-digest-forged": {
+      "frozen": {
+        "accepted": true,
+        "exit": 0,
+        "diagnostic": null
+      },
+      "independent": {
+        "accepted": false,
+        "exit": 1,
+        "diagnostic": "ValueError: Checked command or log differs: block-2-B"
+      }
+    }
+  }
+}

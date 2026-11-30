@@ -1,0 +1,128 @@
+{
+  "source_path": "EXTRA 300 Electric/Extra300_scripts.zip",
+  "source_commit": "d2203ae6201db9bfaed8649d77181bb6d54869f0",
+  "git_blob_oid_from_tree": "ecf8e9112bc691ce99e78bf3b8560cd49f8b47a1",
+  "source_length": 3678267,
+  "zip_central_directory_range": [
+    3670764,
+    3678244
+  ],
+  "zip_end_record_range": [
+    3678245,
+    3678266
+  ],
+  "central_directory_members": 80,
+  "method": "Bounded HTTP 206 reads of the end record, central directory, and selected local entries. Local filenames/lengths and decompressed CRC32 were verified. Text was inspected without executing the supplier scripts.",
+  "members": [
+    {
+      "path": "ex_build.py",
+      "byte_range": [
+        11062,
+        34655
+      ],
+      "compressed_bytes": 23525,
+      "uncompressed_bytes": 68828,
+      "crc32": "5b3db6c6",
+      "sha256": "1a5bc919773e64de896e64a55f2ddf939b498c4a2913c18708b6751c3264d58f"
+    },
+    {
+      "path": "ex_build_v5.py",
+      "byte_range": [
+        34656,
+        59686
+      ],
+      "compressed_bytes": 24959,
+      "uncompressed_bytes": 74823,
+      "crc32": "5a3d17a6",
+      "sha256": "6fa6bfe66fe1e87e92d67ff78689752b4d286308036afb4bae83b7edd0c5f283"
+    },
+    {
+      "path": "ex_cabina.py",
+      "byte_range": [
+        59687,
+        68295
+      ],
+      "compressed_bytes": 8539,
+      "uncompressed_bytes": 21606,
+      "crc32": "9df68fa9",
+      "sha256": "55cf8b67513d569fb6fed6d145169c986b568413b40f0a207d5d96d27f5a494c"
+    },
+    {
+      "path": "ex_export_mandos.py",
+      "byte_range": [
+        71420,
+        72823
+      ],
+      "compressed_bytes": 1327,
+      "uncompressed_bytes": 2973,
+      "crc32": "a1911f1d",
+      "sha256": "69488413e26220e6a69d11110467fb83baebe071dd5dda0450cc68f48c10c252"
+    },
+    {
+      "path": "ex_film.py",
+      "byte_range": [
+        72824,
+        79236
+      ],
+      "compressed_bytes": 6345,
+      "uncompressed_bytes": 16536,
+      "crc32": "d8fad372",
+      "sha256": "844dc662bd9f13b6092bfda17b8caa01e29f4afaf0853671b1aa7e1f32b2253c"
+    },
+    {
+      "path": "ex_film_fisica.py",
+      "byte_range": [
+        81369,
+        87205
+      ],
+      "compressed_bytes": 5762,
+      "uncompressed_bytes": 15014,
+      "crc32": "a311bda9",
+      "sha256": "f6520f47841ffad3f9718bb38589248559cb671666539d593049910e5483a957"
+    },
+    {
+      "path": "ex_lib.py",
+      "byte_range": [
+        117451,
+        125281
+      ],
+      "compressed_bytes": 7764,
+      "uncompressed_bytes": 22327,
+      "crc32": "05d1b975",
+      "sha256": "821b700be56f47a8f114c8cdce5980f8652204e4506462b40a6b9be434f46a19"
+    },
+    {
+      "path": "ex_mandos.py",
+      "byte_range": [
+        125282,
+        138308
+      ],
+      "compressed_bytes": 12957,
+      "uncompressed_bytes": 36744,
+      "crc32": "9d339104",
+      "sha256": "23234edee0bbd413c901e7766d736548c8807d548348efa221f5ca5a8f4f290d"
+    },
+    {
+      "path": "assets/makehuman/LICENSE.ASSETS.md",
+      "byte_range": [
+        3087122,
+        3089873
+      ],
+      "compressed_bytes": 2660,
+      "uncompressed_bytes": 6962,
+      "crc32": "4f9735df",
+      "sha256": "f6089cba01cb570a24712b41ab8a586ccd3cc5ef53dc266ca50b95c288956d2c"
+    },
+    {
+      "path": "ex_capota.py",
+      "byte_range": [
+        3655538,
+        3661893
+      ],
+      "compressed_bytes": 6286,
+      "uncompressed_bytes": 15456,
+      "crc32": "d5a17a86",
+      "sha256": "80dbd9b42c7ab0fa4a4212caf68d4af1e014ece665f10b53c4d2245889dfcc57"
+    }
+  ]
+}
