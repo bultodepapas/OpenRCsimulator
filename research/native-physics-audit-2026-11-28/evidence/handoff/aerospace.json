@@ -1,0 +1,332 @@
+{
+  "specialist": "Fixed-wing aerospace physics",
+  "review_head": "364367dfb0d39914e62ac26e5915c283d0d91d5b",
+  "reviewed_main_input": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+  "scope": "Source review and independent arithmetic. No new engine, native executable, or physical measurements ran.",
+  "revision_scope": "Incoming changes add native observer methods, and the stock-data diff includes presentation work. The aerodynamic law and stock aerodynamic inputs used by these findings carry forward.",
+  "carried_findings": {
+    "AERO-01": "bug",
+    "AERO-02": "simplification",
+    "AERO-03": "limitation",
+    "AERO-04": "simplification"
+  },
+  "receipts": [
+    "research/native-physics-audit-2026-11-28/evidence/verification-ledger.json",
+    "research/native-physics-audit-2026-11-28/evidence/components.json",
+    "research/native-physics-audit-2026-11-28/evidence/refresh-verification.json",
+    "research/native-physics-audit-2026-11-28/evidence/refresh-oracles-final.json"
+  ],
+  "integration_contract": "Project-owned native float64 C++ for source, forces, moments, and lag. Godot is the input/publication host and matching reference or compatibility route. Record versioned law identity and per-family admission. New-law qualification uses independent numerical and experimental criteria.",
+  "patches": [
+    {
+      "id": "AERO-01",
+      "proposed_commit": "Share terrain-corrected downwash in powered-tail increments",
+      "priority": "first independent software correction",
+      "root_cause": "The base evaluator resolves terrain-dependent wing lift and receiver downwash. wake_loads receives a raw finite lag or reconstructs a sentinel with empty ground factors.",
+      "file_contracts": [
+        {
+          "file": "research/native-kernel/src/nk_stage.hpp",
+          "api": "stage_evaluate (ground_up/aero/wake paths at 303–349)",
+          "contract": "Resolve common terrain and wing-source context for the same trial pose and controls. Preserve separate hub and receiver point flows."
+        },
+        {
+          "file": "research/native-kernel/src/nk_aero.hpp",
+          "api": "ge_factors, wing_lift_coefficient_with, local_flow_weight, global_loads, local_loads, aero_loads",
+          "contract": "Keep source generation W_ground or finite lag distinct from the receiver sigma W. Retain source-free and source-ground terms in the attached comparison."
+        },
+        {
+          "file": "research/native-kernel/src/nk_wake_spatial_aero.hpp",
+          "api": "spatial_aero_loads",
+          "contract": "Preserve the equal held source in both local point-load comparisons. Reuse the same receiver context for the powered contribution."
+        },
+        {
+          "file": "research/native-kernel/src/nk_wake.hpp",
+          "api": "wake_loads, wake_segmented_increment, wake_swirl_correction, tail_surface_from_flow call",
+          "contract": "Pass the same effective wing-downwash velocity to every washed and unwashed tail calculation. Keep piece transport and equilibrium swirl distinct."
+        }
+      ],
+      "tests": [
+        "All six component pairs within 1e-10 N or N m against independently assembled positive/negative terms on the prescribed Extra fixture at h/b 0.10 and 0.25; unit-factor control at 2.01.",
+        "Sweep signed W/wing lift and bank; discriminate instantaneous sentinel on a case where W_ground != W_free and sigma != 1; verify finite lag, smooth and segmented wake, swirl, and transported wake.",
+        "Set axial, swirl, sidewash and all transported contributions to zero; every wrench increment exactly zero. Separately start stopped with a nonzero forward transported wake and a deliberately immersed receiver.",
+        "Record native powered-approach convergence/replay at 240/480/960 Hz. Independently measure matched airframe loads before assigning an actual stock pitch error."
+      ],
+      "known_witness": {
+        "aircraft": "Extra 300S, segmented prescribed component case",
+        "height_span": 0.1,
+        "pitch_disagreement_nm": 0.213628,
+        "absolute_numerical_precision_note": "rounded from prior receipt"
+      },
+      "dependencies": [
+        "Existing ground factor and wing-source evaluator",
+        "PROP-01 integration contract for the physical hub flow, shaft loads and transported wake; independent commits/tests",
+        "Versioned recorded law/old recording compatibility"
+      ],
+      "effort_engineer_days": [
+        2,
+        4
+      ],
+      "risks": [
+        "Applying sigma twice",
+        "Applying sigma to W_free instead of solving W_ground",
+        "Reusing a hub velocity at a receiver or changing stage_endpoint_wash smoke presentation"
+      ],
+      "limits": [
+        "Internal consistency at prescribed thrust, shaft torque and RPM; stock pitch or flare change remains unmeasured."
+      ]
+    },
+    {
+      "id": "AERO-02",
+      "proposed_commit": "Use sampled wing air in the committed downwash-source update",
+      "root_cause": "pre_step_air discards spatial_flow_sample.aero_deltas. The called strip-source helper recreates datum-only flow. The partial native API packs datum air only.",
+      "file_contracts": [
+        {
+          "file": "research/native-kernel/src/nk_pre_step.hpp",
+          "api": "pre_step_air and pre_step around lines 179–198 and 320–332",
+          "contract": "Expose already-sampled station deltas when requested, retain the existing datum projection for other consumers, compute on incoming committed state/servo/time, return candidate auxiliary state."
+        },
+        {
+          "file": "research/native-kernel/src/nk_wake_spatial_flow.hpp",
+          "api": "SpatialFlowResult::aero_deltas and spatial_flow_sample",
+          "contract": "Six ordered wing and two tail slots, three body-axis ambient velocity deltas per slot. Rigid-rate transport is already handled in wing_flow."
+        },
+        {
+          "file": "research/native-kernel/src/nk_aero.hpp",
+          "api": "wing_flow and wing_lift_coefficient_with",
+          "contract": "Accept optional validated wing deltas in the source and accumulate the section-plane-speed-weighted lift from the same local coefficient law as the strips."
+        },
+        {
+          "file": "research/native-kernel/src/nk_kernel.cpp",
+          "api": "OpenRCNativeKernel::stage_wing_wake",
+          "contract": "Version or extend the optional spatial argument. Match the standalone pre_step on every admitted tick without quietly losing deltas."
+        },
+        {
+          "file": "app/sim/native_stage.gd",
+          "api": "wing_wake",
+          "contract": "Pass validated optional deltas for revised native law and maintain legacy datum ABI for compatible callers."
+        },
+        {
+          "file": "app/sim/flight_session.gd",
+          "api": "_pre_step and _wing_cl",
+          "contract": "Align committed, initialization and reference inputs with native results. Reject incompatible capability for the revised recording law."
+        },
+        {
+          "file": "research/native-kernel/src/nk_wake_spatial_aero.hpp",
+          "api": "spatial_aero_loads around lines 137–142 and 192–200",
+          "contract": "Retain common held wake in the paired direct force correction."
+        }
+      ],
+      "tests": [
+        "At V=15 m/s, +1 m/s wing vertical velocity gives 4.503325209 m/s on the manufactured continuation; +/−0.5 gives +/−2.250416412 m/s in the provisional attached domain and +/−2.235253226 after 60 ticks at 240 Hz with tau=0.05 s. Absolute tolerance 1e-9 m/s.",
+        "Uniform spatial/classic byte identity, no change for tailless models, wing-source invariant for tail-only gust; equal opposite perturbations cancel for a symmetric zero-offset linear wing.",
+        "Snapshot at tick 30, restore, compare with 60-tick continuous run; trial evaluation and failed/retried step cannot advance committed lag a second time. Compare full native pre_step and partial adapter answers for identical supplied stage context."
+      ],
+      "dependencies": [
+        "Existing signed aerodynamic deltas and ground factors, matched pre-step and adapter signatures",
+        "AERO-04-enabled geometry must feed the same source calculation when available",
+        "Keep the stored wing downwash distinct from PROP-01's propeller wake transport"
+      ],
+      "effort_engineer_days": [
+        3,
+        5
+      ],
+      "risks": [
+        "Unit or sign reversal of ambient delta",
+        "Double-counting local gust loads",
+        "Using new rather than committed control position",
+        "Changed RNG or field call count"
+      ],
+      "limits": [
+        "Test verifies dataflow, signs and temporal contract only. Stock gust magnitude and transport lag need matched measurement."
+      ]
+    },
+    {
+      "id": "AERO-04",
+      "proposed_commit": "Prepare and apply an Extra aileron footprint with an exact direct-load first moment",
+      "root_cause": "Aileron effectiveness and semispan command are constant across local strips and regime checks. Integrated attached gain and three whole-strip centroids cannot independently identify direct load location.",
+      "file_contracts": [
+        {
+          "file": "assets/aircraft/extra-300s-60/geometry.json",
+          "api": "wing.aileron_inner, aileron_outer, aileron_chord and associated metrology provenance",
+          "contract": "Use measured plan geometry in the owning aircraft generator. Keep visual shape provenance distinct from an aerodynamic efficacy calibration."
+        },
+        {
+          "file": "app/physics/aircraft_data.gd",
+          "api": "station_edges, station_ys; conventional surface preparation",
+          "contract": "Expose strictly validated optional footprint via the model adapter; compute interval area and first moment once in the native preparation or asset preparation."
+        },
+        {
+          "file": "research/native-kernel/src/nk_kernel.cpp",
+          "api": "strict conventional-surface decoder, general 1..16 stations and spatial six-station check",
+          "contract": "Check vector lengths, finite areas/moments, overlap bounds and mirror convention. Absent optional footprint selects prior admitted law."
+        },
+        {
+          "file": "research/native-kernel/src/nk_aero.hpp",
+          "api": "wing_flow, local_flow_weight, wing_lift_coefficient_with, local_loads and aero_loads",
+          "contract": "Share actual covered/clean actuation. Place direct incremental load at overlap centroid or add its equivalent arm-correction couple once; retain indirect circulation at its station. Use area-averaged excitation for the induced grid and discriminate subareas in nonlinear response."
+        },
+        {
+          "file": "research/aero/aileron_effectiveness.py",
+          "api": "derive_effectiveness",
+          "contract": "Solve integrated local derivative with the prepared control footprint and fixed clean reference. Admit a bounded gain against the authored derivative."
+        },
+        {
+          "file": "app/data/aircraft/gp_extra_300s_60.json",
+          "api": "reference and conventional wing surface modules",
+          "contract": "Enroll the provenance-supported first aircraft only."
+        }
+      ],
+      "geometric_check": {
+        "method": "Independent analytic antiderivatives evaluated this pass in JavaScript Number; equal-area edges, trapezoidal chord, full-strip centroid comparison under uniform incremental area load. Geometry arithmetic only.",
+        "semispan_m": 0.8128,
+        "chord_root_tip_m": [
+          0.3885,
+          0.2034
+        ],
+        "aileron_span_m": [
+          0.262,
+          0.8042
+        ],
+        "covered_area_right_m2": 0.14481969214812995,
+        "covered_area_fractions_right": [
+          0,
+          0.8280416734624966,
+          0.9780792980901014
+        ],
+        "covered_centroids_right_m": [
+          null,
+          0.36823626372232554,
+          0.6341022162392655
+        ],
+        "exact_first_area_moment_m3": 0.07417841522842815,
+        "centroid_first_area_moments_m3_offline": {
+          "3_per_side": 0.07302821225792248,
+          "6_per_side": 0.07377643443214432,
+          "12_per_side": 0.07412399104680929
+        },
+        "three_strip_percent_bias": -1.5505898406749208
+      },
+      "tests": [
+        "Whole and clipped interval integrals and centroid force couple; pure uniform direct area load closes to geometric moment, neutral applied couple vanishes. Off-region direct incidence <=1e-12 rad; symmetry, tail-only/elevon and clean legacy controls.",
+        "Force local_loads in clean flow at alpha 0 and 4 degrees; central-difference roll derivative within 1% of authored target. Then public aero_loads across global, blended and stalled conditions. Distinguish indirect root lift and imposed deflection.",
+        "Do not feed 12-per-side (24 total) to the installed decoder. Use offline grid refinement or exact integration only; an expanded runtime needs separate topology/admission qualification."
+      ],
+      "dependencies": [
+        "Measured Extra hinge and geometry, owning generator, admitted decoder fields and versioning",
+        "A coupled strip map and calibrated local one-sided rolling derivative",
+        "Coefficient response data beyond geometry for actual separated/partial-coverage forces"
+      ],
+      "effort_engineer_days": [
+        3,
+        6
+      ],
+      "risks": [
+        "Changing neutral/induced lever arms by moving the whole strip",
+        "Masking local defect by attached global fallback",
+        "Averaging a nonlinear polar across a partially hinged panel",
+        "Fitting gain to aggregate performance and mistaking it for local validation"
+      ],
+      "limits": [
+        "The 1.55059% value is a geometric first-moment difference for a uniform imposed loading. No measured aircraft roll, spin or poststall improvement follows."
+      ]
+    },
+    {
+      "id": "AERO-03",
+      "proposed_commit": "First prepare a Reynolds/poststall measurement fixture, conditionally admit bounded coefficients",
+      "root_cause": "Static coefficient lookup receives angle and controls without viscosity/Reynolds coordinate, and instantaneous static continuation has no independent separation-memory state.",
+      "file_contracts": [
+        {
+          "file": "research/native-kernel/src/nk_weather.hpp",
+          "api": "weather_air",
+          "contract": "Read density and temperature from the stage atmosphere. Apply temperature-dependent dynamic viscosity to enrolled cases."
+        },
+        {
+          "file": "research/native-kernel/src/nk_stage.hpp",
+          "api": "stage_evaluate",
+          "contract": "Supply atmospheric context alongside actual local section-plane speeds."
+        },
+        {
+          "file": "research/native-kernel/src/nk_aero.hpp",
+          "api": "wing_polar_evaluate, wing_lift_coefficient_with, local_loads, global_loads, aero_loads",
+          "contract": "Prepare bounded, unit-aware section Reynolds slices when data warrants. Choose matching component contributions in global attached, local and blended branches."
+        },
+        {
+          "file": "research/native-kernel/src/nk_kernel.cpp",
+          "api": "prepared wing-polar decoding",
+          "contract": "Require ordered, finite, provenance-tagged slices matching airfoil, transition, moment reference, geometry and the authorized validity domain."
+        }
+      ],
+      "tests": [
+        "Recovered Jensen at neutral controls, alpha=2 degrees: CL 0.266672159483, CD 0.043509596177, CM_ARP -0.053037460984 at 9/15/25 m/s; dimensional checks use q=0.5 rho V^2.",
+        "For an enrolled fixture: nodes, midpoints, bounded ends, positive finite viscosity, attached-to-stalled continuity, immutable unconfigured law; time added interpolation before broad enrollment.",
+        "Static data split by complete runs, independently withheld intermediate speed. Score CDmin within combined two-sigma uncertainty, where resolved CLmax angle within 2 degrees and normalized RMS reduced >=20% versus constant law. Qualify separation-rate residual separately with a withheld up/down pitch rate and poststall force/timing metrics."
+      ],
+      "dependencies": [
+        "Matched finite-aircraft or section data for each fitted quantity; measured surface roughness/transition, inertia/CG, calibrated sensors and independent holdout",
+        "Do not duplicate induced drag; a 2-D section is insufficient to set aircraft pitching moment",
+        "Existing change control for law and aircraft identity"
+      ],
+      "effort_engineer_days": {
+        "measurement_fixture": [
+          3,
+          5
+        ],
+        "conditional_opt_in_law": [
+          6,
+          10
+        ],
+        "acquisition": "Additional; deliver data fixture before authorizing stock coefficients."
+      },
+      "risks": [
+        "Double-counted drag; unsupported extrapolation",
+        "Fitting one speed and claiming separated/reverse-flow applicability",
+        "Mistaking noisy dynamic hysteresis for a resolved new state"
+      ],
+      "limits": [
+        "Jensen q scaling is valid in the inspected model. A stock Reynolds-dependent error or need for dynamic stall is unquantified."
+      ]
+    }
+  ],
+  "independent_cards": [
+    {
+      "name": "Powered ground-effect approach",
+      "acquire": "Synchronized tail pressure/force and total pitch moment, independent height/span, fixed geometry, actual alpha, RPM, airspeed, and measured power-off baseline.",
+      "withhold": "One complete low/high-clearance powered/unpowered set at a second RPM and a separate approach flight.",
+      "score": "Difference between powered-minus-unpowered moments at two clearances, physical uncertainty and same-control native trajectories across three time steps."
+    },
+    {
+      "name": "Localized gust and tail response",
+      "acquire": "Captive controlled wing-local pulses with measured wing, datum and horizontal-tail velocities and tail load. Include tail-only stimulus and calibrated sensor delay.",
+      "withhold": "Entire novel-duration waveform and opposite-sign run; keep samples from each run in the same split.",
+      "score": "Tail-load onset/phase and amplitude within predeclared combined 95% uncertainty; track direct tail-only response separately."
+    },
+    {
+      "name": "Partial-span aileron",
+      "acquire": "Actual independent left/right deflections, power-off test, matched alpha, speed and airframe, spanwise pressure if attributing location, and balance moment or measured body angular acceleration with inertia.",
+      "withhold": "An entire second session, mirrored pulses of new amplitude.",
+      "score": "Compare strip pressure or independently measured integrated moment and roll acceleration with propagated uncertainty; log yaw coupling. A single roll response cannot resolve pressure footprint."
+    },
+    {
+      "name": "Reynolds, separated wing and recovery",
+      "acquire": "Match geometry, surface finish, transition and reference point. Collect quasi-static sweep at multiple speeds, then pitch-up/down with calibrated actual alpha and synchronized force histories. Record density and temperature.",
+      "withhold": "A distinct interior speed and a new up/down pitch rate on separate complete runs, after fitting is frozen.",
+      "score": "CDmin, stall/reattachment alpha, normalized RMS, overshoot, recovery timing and uncertainty. Use geometry-matched physical data for stock gains; do not infer reverse-flow coverage from forward incidence."
+    }
+  ],
+  "sources": [
+    {
+      "author": "Michael S. Selig",
+      "title": "Modeling Full-Envelope Aerodynamics of Small UAVs in Realtime",
+      "location": "AIAA 2010-7635, §IV.A pp. 5–6",
+      "url": "https://m-selig.ae.illinois.edu/pubs/Selig-2010-AIAA-2010-7635-FullEnvelopeAeroSim.pdf",
+      "verified": "Direct local flow and induced incidence, control-edge-aligned elements and element load transfer to CG. Supports design; no Extra 300S coefficients."
+    },
+    {
+      "author": "C. E. Toppings and S. Yarusevych",
+      "title": "Transient dynamics of stall and reattachment at low Reynolds number",
+      "location": "JFM, §2 and fig. 22",
+      "url": "https://www.cambridge.org/core/journals/journal-of-fluid-mechanics/article/transient-dynamics-of-stall-and-reattachment-at-low-reynolds-number/F97A76B0038B843B58BDC6625B67A8F2",
+      "verified": "NACA 0018 chord 0.2 m; aspect ratio 2.5 rig; pitch ramps at Re=100,000 and distinct Re ramps 80,000–100,000, 20 repeats per case. Rate affects transient lift. Test design only for OpenRC."
+    }
+  ]
+}

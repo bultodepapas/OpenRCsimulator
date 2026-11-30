@@ -77,7 +77,7 @@ the GP Extra 300S. The native stage already mirrors every one of these laws bit 
 The setup was headless, with the native backend, the production field and cost observations on. Each run took 2,000
 accepted ticks at 0.8 throttle after 400 warm-up ticks, with the hook alternating every tick in one process
 (`SmokeWash.speed` and `vector`). The host was loaded by other work, so read the paired difference, not the absolute
-values. Median per sampled tick:
+values. Median per sampled helper call:
 
 | Aircraft | Calm, µs | Gusty, µs |
 | --- | --- | --- |
@@ -85,9 +85,16 @@ values. Median per sampled tick:
 | P-51 (Ct/Cp) | 39 → 24 | 40 → 23 |
 | GP Extra 300S (glow blade model) | 70 → 26 | 74 → 27 |
 
-The native stage answered all 1,000 native-arm ticks in every row. At four accepted ticks per 60 Hz frame, this saves
-about 65 µs per frame on the Corsair and the P-51 and about 180 µs on the GP Extra 300S. What remains per tick is
-the session's publication checks (`_same_bits` on the state and aux) and the render-axes turn.
+The native stage answered all 1,000 native-arm ticks in every row. These measurements concern directly invoked
+helper calls in the stated headless workload. The default `PresentationCadence.DEFAULT_EVERY_FRAMES = 1` coalesces
+ordinary consecutive ticks into one eligible smoke observation per rendered frame through
+`main.gd::_flush_presentation_observers`. Discontinuities and the maximum-gap bound can observe immediately;
+cadence zero restores per-tick observation. Four accepted physics ticks therefore do not imply four smoke calls
+in the default frame. No production per-frame saving or FPS increase was measured here. What remains per helper
+call is the session's publication checks (`_same_bits` on the state and aux) and the render-axes turn.
+
+This scope correction was independently checked during the
+[29 November native physics audit](../../native-physics-audit-2026-11-28/continuation-verification.md).
 
 ## Scope
 

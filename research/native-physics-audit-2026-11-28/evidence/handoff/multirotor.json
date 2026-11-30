@@ -1,0 +1,414 @@
+{
+  "schema": "openrc-physics-multirotor-implementation-contracts-v1",
+  "source": {
+    "audit_head": "364367dfb0d39914e62ac26e5915c283d0d91d5b",
+    "main_merged_in_worktree_uncommitted": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+    "owner": "Project-owned binary64 C++/nk::R. Godot is the existing host/reference. Existing simulation transaction commits or refuses a candidate. The new fixed-wing render observer does not supply an FPV native stage.",
+    "scope": "Source inspection, primary-source checks and one exact rational manufactured stand. Runtime, baseline and refresh receipts are historical. All proposed implementation/benchmark/physical gates remain prospective."
+  },
+  "historical_evidence": {
+    "production_receipt": "research/native-physics-audit-2026-11-28/evidence/drone-frame-energy.json",
+    "actual_function_assertions": 8,
+    "refresh_receipts": [
+      "research/native-physics-audit-2026-11-28/evidence/refresh-oracles-final.json",
+      "research/native-physics-audit-2026-11-28/evidence/refresh-verification.json"
+    ],
+    "baseline": "27 suites / 6527 historical assertions, 48 later actual-function assertions across the audit and six refresh groups. None rerun here.",
+    "actual_frame_only_gate": {
+      "body_delta_K_J": -0.006492401067,
+      "complete_delta_K_J": 0.010788070268,
+      "actual_free_axial_jump_rad_s": 1.234319381087
+    },
+    "prior_equation_controls": {
+      "coupled_gate_delta_K_J": -0.006462519405,
+      "old_balanced_unstruck_shaft_impulse_N_m_s": 0.00000864,
+      "drone04_threshold_time_us": 915.468223,
+      "drone04_entry_exit_tick": [
+        0.1,
+        0.3
+      ],
+      "drone04_entry_exit_rad_s": [
+        291.864254,
+        305.406964
+      ],
+      "event_consumed_C": 0.020421629,
+      "event_terminal_energy_J": 0.500957917,
+      "uninterrupted_end_consumed_C": 0.09015964,
+      "uninterrupted_end_terminal_energy_J": 2.213461036
+    }
+  },
+  "contracts": [
+    {
+      "id": "DRONE-03",
+      "classification": "confirmed bug",
+      "priority": "highest",
+      "owners": [
+        "DR/CR frame contact",
+        "NK component",
+        "SF transaction"
+      ],
+      "source_calls": {
+        "app/physics/multirotor/controlled_plant.gd": [
+          "_bounce",
+          "_friction",
+          "_graded_frame_obstacle",
+          "_graded_ground",
+          "_graded_prop_obstacles",
+          "_prop_strike_kick",
+          "_coupled_energy",
+          "_evaluate",
+          "state_validator"
+        ],
+        "app/sim/scenery_collision.gd": [
+          "apply_response"
+        ],
+        "research/native-kernel/src/nk_rotor_coupling.hpp": [
+          "rotor_coupling_response"
+        ]
+      },
+      "first_patches": [
+        {
+          "order": 1,
+          "engineering_days": "1–2",
+          "files": [
+            "research/native-kernel/src/nk_multirotor_impact.hpp",
+            "research/native-kernel/test_multirotor_impact.cpp"
+          ],
+          "action": "Proposed fixed-array preparation and pure impulse response. Compare a spatial 10x10 solve about O with the independently condensed CG solve. Count polar inertias once.",
+          "apis": [
+            "prepare_frame_impact(m,I_locked_C,J,spin)",
+            "apply_frame_impulse(prepared,u,r_C,j_body)"
+          ]
+        },
+        {
+          "order": 2,
+          "engineering_days": "1–2",
+          "files": [
+            "research/native-kernel/src/nk_multirotor_impact.hpp",
+            "research/native-kernel/test_multirotor_impact.cpp"
+          ],
+          "action": "Add normal then friction response on one fixed frame point, with before/after-normal/final normal speeds.",
+          "apis": [
+            "resolve_frame_impact(prepared,v_C,omega,Omega,r_C,n_body,e,mu) -> {status,v_C,omega,Omega,normal_impulse,tangent_impulse}"
+          ]
+        },
+        {
+          "order": 3,
+          "engineering_days": "1–2 plus target/binding qualification",
+          "files": [
+            "research/native-kernel/src/nk_kernel.cpp",
+            "app/physics/multirotor/controlled_plant.gd",
+            "app/tests/test_mr_graded_crashes.gd"
+          ],
+          "action": "Route graded frame box and touchdown patch into typed native component. Preserve direct blade generalized impulse separately from the mixed residual bounce. Change contact law identity and record selected component."
+        }
+      ],
+      "dependencies": [
+        "Finite positive total assembled mass and positive shaft inertias; full locked inertia about live CG; signed shaft state and rotor model IDs",
+        "Current prepared multirotor accepts fixed vertical axes; preserve full products of inertia",
+        "Native transaction bridge and signed post-impact continuation through motor/ESC/air loads/validator. Refuse an unsupported continuation atomically. Never clamp a free shaft through zero."
+      ],
+      "risks": [
+        "Counting shaft polar inertia twice; wrong moment about translated datum; frozen or clamped relative speeds; friction-induced penetration; direct blade brake applied twice",
+        "A component call alone qualifies no complete native FPV trajectory."
+      ],
+      "equations": {
+        "axes": "a_i=−s_i e_z, A=[a_i], D=diag(J_i); Omega_i is signed model-relative speed.",
+        "mass": "u=(v_C,omega,Omega), M_C=[[mI3,0,0],[0,I_locked_about_C,A D],[0,D A^T,D]]. Require S=I_locked_about_C-A D A^T symmetric positive definite. K=(u^T M_C u)/2.",
+        "translated_spatial_block": "c=O->C, M_O body block [[mI,-m[c]x],[m[c]x,I_locked_about_C-m[c]x[c]x]]. Body angular/shaft block A D is unchanged.",
+        "frame": "G=[I,-[r_C]x,0]; M_C delta_u=G^T j; delta_Omega=−A^T delta_omega; p_i=J_i*(Omega_i+a_i dot omega).",
+        "datum": "Delta P=j_world. H_O=(x_C−x_O) cross P+R*(I_locked_about_C*omega+A D Omega); delta_H_O=(x_contact−x_O) cross j_world at fixed inertial O, instantaneous impact.",
+        "normal": "W=G inverse(M) G^T. For closing contact j_n=−(1+e)*v_n_before/(n^T W n); v_n_after_normal=−e*v_n_before.",
+        "friction": "t follows slip after normal impulse; apply −b*t. b<=mu*j_n, |v_t|/(t^T W t), and v_n_after_normal/(n^T W t) when that denominator is positive. Check work and final nonpenetration separately.",
+        "blade": "An external blade-point impulse directly on its material supplies shaft impulse a_i dot ((x_P−x_hub) cross j_body) in consistent axes. Other shafts have zero direct impulse. Brake/damage law is a separate port."
+      },
+      "prospective_gates": {
+        "proposed_native_files": [
+          "research/native-kernel/test_multirotor_impact.cpp"
+        ],
+        "existing_test_files": [
+          "app/tests/test_mr_graded_crashes.gd",
+          "app/tests/test_mr_frame_obstacle_contact.gd",
+          "app/tests/test_mr_rotor_strike_slope.gd",
+          "app/tests/test_mr_turtle.gd",
+          "app/tests/test_mr_flight_log.gd"
+        ],
+        "criteria": [
+          "Delta_K_complete<=1e−10*max(1 J,K_before), midpoint friction work<=roundoff. Untouched inertial axial speed change<=1e−9 rad/s and momentum residual <=max(1e−14 N m s,J_i*1e−9 rad/s) on stock-scale stand.",
+          "Check per-shaft momentum, external linear/angular impulse about both CG and translated O; stock-scale wrench tolerance 1e−12 N s or N m s, rescale for other assemblies.",
+          "Normal-only restitution within float64 scale tolerance; final v_n>=−1e−9 m/s and Coulomb bound; controls balanced and both imbalance signs, centered/separating/no-friction, off-diagonal inertia and signed shafts.",
+          "Actual routed graded candidate returns body and all shafts together, no duplicate blade impulse, impossible state/cap refuses entire tick; exact same-identity replay and package-selection counts. Named-hardware p50/p95/p99, clear route detailed calls zero."
+        ]
+      }
+    },
+    {
+      "id": "DRONE-04",
+      "classification": "implementation limitation",
+      "priority": "after native coherent sampled-step ownership",
+      "owners": [
+        "DR/CR geometry",
+        "SF/NK timestep",
+        "DR race"
+      ],
+      "engineering_days": "5–10 after step ownership",
+      "first_patches": [
+        {
+          "files": [
+            "research/native-kernel/src/nk_multirotor_events.hpp",
+            "research/native-kernel/test_multirotor_events.cpp"
+          ],
+          "action": "Proposed first_eligible_overlap(intervals,full_state_trajectory,health,threshold,budget) returns event time, one-sided activation and rotor mask. Intersect geometry with positive-duration strict forward-speed eligibility."
+        },
+        {
+          "files": [
+            "research/native-kernel/src/nk_multirotor_step.hpp",
+            "app/sim/simulation.gd",
+            "app/sim/race/race_model.gd",
+            "app/sim/race/race_director.gd"
+          ],
+          "action": "Native step transaction integrates to earliest event, applies response/cut, recomputes remaining interval on same held input, then returns ordered physical events and accepted pieces. One sample, one final commit."
+        }
+      ],
+      "existing_sources": [
+        "app/physics/multirotor/controlled_plant.gd::_swept_prop_hits",
+        "app/physics/multirotor/controlled_plant.gd::_graded_prop_obstacles",
+        "app/sim/multirotor/swept_prop_contact.gd::from_prepared",
+        "app/sim/multirotor/frame_obstacle_contact.gd",
+        "app/sim/race/race_model.gd::_endpoint",
+        "app/sim/race/race_director.gd::advance",
+        "app/sim/simulation.gd::_native_integrator"
+      ],
+      "dependencies": [
+        "Native sampled plant trajectory and replay/transaction identity",
+        "Current first-hit geometry requires overlap intervals or certified restricted-interval query. Endpoint interpolation of the shafts alone is insufficient."
+      ],
+      "risks": [
+        "Interior crossings, strict equality at located root, zero-time repeat, unstable tie/budget, using uninterrupted endpoint charge/energy after damage"
+      ],
+      "prospective_gates": {
+        "proposed_native_files": [
+          "research/native-kernel/test_multirotor_events.cpp"
+        ],
+        "existing_test_files": [
+          "app/tests/test_mr_race_integrity.gd",
+          "app/tests/test_mr_sample_rate.gd",
+          "app/tests/test_mr_pack_charge.gd",
+          "app/tests/test_mr_graded_crashes.gd"
+        ],
+        "criteria": [
+          "Compare spin-up and spin-down, positive-duration overlap, always/never, constant 300 and isolated equality/touch. Distinguish manufactured 915.468223 us threshold crossing in 0.1–0.3 tick chord; <=10 us for well-conditioned stand.",
+          "Check all event-time states including charge, shaft, health/latch and terminal energy, then recomputed remaining motion. Frame precedes prop at exact tie; batch simultaneous eligible rotors by stable ID. Declare water/terrain priorities, preserve director’s anchored terminal-before-crossing tie groups.",
+          "Clear path, two impacts, cap exhaustion/rollback, checkpoint replay, 240 Hz controller cursor and zero duplicate events."
+        ]
+      }
+    },
+    {
+      "id": "DRONE-01",
+      "classification": "implementation limitation",
+      "priority": "static data acquisition",
+      "owners": [
+        "DR prop identification",
+        "EL/BAT ports",
+        "CTRL sampled allocator"
+      ],
+      "engineering_days": "2–4 plus independent bench acquisition",
+      "first_patches": [
+        {
+          "files": [
+            "research/drone-racing/openrc-fpv5-x1/sources.json",
+            "research/drone-racing/openrc-fpv5-x1/derive.py",
+            "app/data/multirotors/openrc-fpv5-x1.json",
+            "app/physics/multirotor_data.gd"
+          ],
+          "action": "Version named static dataset, fit, data hash and loaded asymmetric hover from same conditional torque/thrust map."
+        },
+        {
+          "files": [
+            "research/native-kernel/src/nk_multirotor_prop.hpp",
+            "research/native-kernel/test_multirotor_prop.cpp",
+            "app/physics/multirotor/actuator_map.gd"
+          ],
+          "action": "Proposed prepared native T(shaft),Q(shaft), monotone static inverse and bounded endpoints. Retain legacy-law replay."
+        }
+      ],
+      "dependencies": [
+        "Independent repeat runs/prop specimens near 5–15k RPM, matched prop, supply, density, thrust and calibrated torque",
+        "Coordinate sampled forward/inverse, thrust bounds/trim and achieved wrench with controls"
+      ],
+      "risks": [
+        "Vendor 0.01 N m torque reporting resolution and single run",
+        "Overfit around hover, nonmonotone inversion, inconsistent data admission after law change"
+      ],
+      "prospective_gates": {
+        "proposed_native_files": [
+          "research/native-kernel/test_multirotor_prop.cpp"
+        ],
+        "existing_test_files": [
+          "app/tests/test_mr_data.gd",
+          "app/tests/test_mr_allocator.gd",
+          "app/tests/test_mr_controller_authority.gd"
+        ],
+        "criteria": [
+          "Vendor same-run four-row fixture: mean <=3%, each <=5% proposed; existing trial mean 0.461%. Independent run-level holdout and absolute thrust/torque residuals with uncertainty for product release.",
+          "Measured RPM brackets at 5436 and 10238 give active static law 34.55% and 19.32% high vs manufacturer. Zero rest, monotone invertible thrust, bounded endpoints and loaded asymmetric hover."
+        ]
+      }
+    },
+    {
+      "id": "DRONE-02",
+      "classification": "deliberate documented simplification",
+      "priority": "after matched static/axial data",
+      "owners": [
+        "DR native prop/plant",
+        "EL shaft",
+        "CTRL sampled maps"
+      ],
+      "engineering_days": "6–12 after measured map, 0.5–1 additional for prospective allocator residual fixture; scope any optimizer separately",
+      "first_patches": [
+        {
+          "files": [
+            "research/native-kernel/src/nk_multirotor_prop.hpp",
+            "research/native-kernel/test_multirotor_prop.cpp",
+            "app/physics/multirotor/controlled_plant.gd"
+          ],
+          "action": "Native prepared positive-axial CT(J,n) and CP(J,n), local hub air velocity, measured static join, explicit stopped/reverse/descent support. Return same signed aerodynamic port torque through shaft and carrier coupling."
+        },
+        {
+          "files": [
+            "app/physics/multirotor/actuator_map.gd",
+            "app/physics/multirotor/allocator.gd",
+            "app/physics/multirotor/flight_controller.gd",
+            "app/physics/multirotor_data.gd"
+          ],
+          "action": "Control owner uses local signed dQ/dT and recomputes finite signed achieved static yaw from Q(T). Update trim, limits, inverse and anti-windup consistently at declared sampled supply."
+        }
+      ],
+      "dependencies": [
+        "Matched static and axial prop measurements; native sampled plant/controller",
+        "Declared in-domain RPM/inflow/density and signed torque; independent held-out runs"
+      ],
+      "risks": [
+        "Treating a foreign geometry as calibration; applying positive isolated axial bound to ground or unsteady/windmill flow",
+        "Freezing Q/T on nonlinear torque map, confusing sampled OCV and loaded terminal voltage"
+      ],
+      "prospective_gates": {
+        "proposed_native_files": [
+          "research/native-kernel/test_multirotor_prop.cpp"
+        ],
+        "existing_test_files": [
+          "app/tests/test_mr_controlled_plant.gd",
+          "app/tests/test_mr_allocator.gd",
+          "app/tests/test_mr_controller_authority.gd",
+          "app/tests/test_mr_electric_bus.gd"
+        ],
+        "criteria": [
+          "n=Omega/(2 pi), J=V/(n D), T=rho n² D⁴ CT, Q=rho n² D⁵ CP/(2 pi). Validate separate UIUC coefficient convention, reference knots, density scaling, shared shaft torque and finite low-RPM policy.",
+          "Isolated unshrouded OGE steady positive motoring axial flow: Q Omega >= T*(V+sqrt(V²+2T/(rho A)))/2 within roundoff or propagated measurement uncertainty. Stock 1000 rad/s and V=8: 16.125875 W available vs 18.559785 W minimum, even as efficiency stays below one. Hover ideal minimum 10.710989 W passes; 15 m/s violates TV alone.",
+          "Held-out target <=10% T/Q above resolution, report absolute units/uncertainty. Matched independent RPM/flow runs are pending.",
+          "At two trims plus finite excursions and saturation compare predicted wrench and integral correction. Q=0.009T+0.001T² around 1.5 N, alternating +/-0.1 N gives 0.0048 N m yaw, frozen Q/T gives 0.0042 N m; proportional law control is exact."
+        ]
+      }
+    },
+    {
+      "id": "DRONE-05",
+      "classification": "deliberate documented simplification",
+      "priority": "conditional after isolated law",
+      "owners": [
+        "DR aerodynamics/data",
+        "NK stage, terrain"
+      ],
+      "engineering_days": "8–15 plus measurements",
+      "first_patches": [
+        {
+          "files": [
+            "research/drone-racing/openrc-fpv5-x1/sources.json",
+            "research/drone-racing/openrc-fpv5-x1/derive.py"
+          ],
+          "action": "Acquire isolated, pair and full-quad matched geometry and loads, with unit/run-level holdouts."
+        },
+        {
+          "files": [
+            "research/native-kernel/src/nk_multirotor_interaction.hpp",
+            "research/native-kernel/test_multirotor_interaction.cpp",
+            "app/physics/multirotor/controlled_plant.gd"
+          ],
+          "action": "Introduce per-hub surface and bounded directed neighbor load terms separately once each parameter family is identified."
+        }
+      ],
+      "dependencies": [
+        "Isolated rotor inflow/T/Q (DRONE-02) and separately measured partial-ground and paired data"
+      ],
+      "risks": [
+        "Transferring different tandem arrangement's deficit",
+        "Conflating fixed RPM, fixed shaft power and fixed pack input",
+        "Nonidentifiable fit or worst-case pair/terrain cost"
+      ],
+      "prospective_gates": {
+        "proposed_native_files": [
+          "research/native-kernel/test_multirotor_interaction.cpp"
+        ],
+        "existing_test_files": [
+          "app/tests/test_mr_controlled_plant.gd",
+          "app/tests/test_mr_fast_paths.gd",
+          "app/tests/bench_mr_forest.gd"
+        ],
+        "criteria": [
+          "Measure h/R=.5,1,2,4 and if accessible stock pad h/R=.332, installed spacing 2.2415R, opposite directions and partial/sloped ground. Separate measured RPM from electrical or shaft power control.",
+          "Hold out independent isolated/pair units or runs and whole full-quad configurations; require per-hub T/Q and pitch/roll errors improved over isolated baseline beyond twice repeatability, with uncertainty.",
+          "At most 12 directed pairs for four rotors before pruning; named hardware comparable p50/p95/p99 near pad/open air/dense scenery. Atte’s 24% aft CT reduction is for its 2.1R tandem."
+        ]
+      }
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://www.ligpower.com/product/f50-5inch-racing-drone-motor.html",
+      "scope": "Manufacturer’s ten F50 2150KV / F5146 rows at 23.28–24.04 V. RPM, thrust, current, and torque (0.01 N m display increments). Same-run static knots."
+    },
+    {
+      "url": "https://m-selig.ae.illinois.edu/props/volume-2/data/da4002_5x4.92_1195ga_6041.txt",
+      "scope": "UIUC DA4002 5x4.92 at 6041 RPM, from J=0.192570, CT=0.141315, CP=0.143399 to J=0.713524, CT=0.089756, CP=0.100749 among measured points. Independent convention check on other geometry."
+    },
+    {
+      "url": "https://proceedings.vtol.org/78/aerodynamics/experimental-evaluation-of-multi-rotor-aerodynamic-interactions",
+      "scope": "Original VFS report compared isolated, tandem, plus and X arrangements; 24% aft CT loss belonged to 2.1R tandem at matched shaft frequency and wind."
+    }
+  ],
+  "new_formula_check": {
+    "kind": "Executed exact manufactured stand. Dense translated-datum 10x10 versus three-coordinate CG Schur solve, stdlib fractions; neither runtime nor physical validation.",
+    "path": "research/native-physics-audit-2026-11-28/probes/drone_handoff_oracle.py",
+    "sha256": "c9d6690768685fb429e5fd2c5e7c100db3b14cc4be9591e7896d078062ea288f",
+    "command": "python3 -B research/native-physics-audit-2026-11-28/probes/drone_handoff_oracle.py",
+    "inputs": "m=1 kg; c_OC=(.04,-.03,.02); r_OP=(.10,.04,-.02) m; s=(+,-,-,+), J=(6,7,7.5,6.5)e-6 kg m²; S rows (.002,.0002,.0001),(.0002,.003,-.0002),(.0001,-.0002,.004); Omega=(-.1,800,-600,0) rad/s; j=(0,.02,0) N s; e=.2, mu=0; aligned axes at translated O.",
+    "expected_exact": {
+      "cg_angular_impulse_N_m_s": [
+        "1/1250",
+        "0",
+        "3/2500"
+      ],
+      "datum_angular_impulse_N_m_s": [
+        "1/2500",
+        "0",
+        "1/500"
+      ],
+      "delta_K_J": [
+        "-10447/29652500"
+      ],
+      "delta_omega_rad_s": [
+        "4580/11861",
+        "-76/11861",
+        "3440/11861"
+      ],
+      "normal_before_after_m_s": [
+        "-10447/237220",
+        "10447/1186100"
+      ],
+      "shafts_after_rad_s": [
+        "22539/118610",
+        "9485360/11861",
+        "-7120040/11861",
+        "3440/11861"
+      ]
+    }
+  }
+}

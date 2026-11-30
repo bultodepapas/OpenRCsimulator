@@ -1,0 +1,606 @@
+{
+  "schema": "openrc-audit-source-continuation-v1",
+  "audit_parent": "364367dfb0d39914e62ac26e5915c283d0d91d5b",
+  "previous_main": "4bf5b399e5cafcb5fd101ddcfadecfcd236337cf",
+  "current_main_input": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+  "evidence_level": "Git object identity and JSON semantic differences; no new engine or physical execution",
+  "script_sha256": "6bcdda7ba9dcc360d52df762688fa0d6fec2e30e330d2a38b01171b404df5ce2",
+  "trees": {
+    "app/physics": {
+      "before": "759c740904dbe46d86c082810af9e40104e06781",
+      "after": "759c740904dbe46d86c082810af9e40104e06781"
+    },
+    "app/sim": {
+      "before": "0619a2faca4c06e08c20cf8e54ecf59416456e0b",
+      "after": "e2d16ae15478e75b79a5b173826d1a9c38f104a3"
+    },
+    "app/data": {
+      "before": "94c853e317efe6be20d45fc6055d224d5422ba82",
+      "after": "6ddb53f500a71a44ccc486edbf7e70a61af662e7"
+    },
+    "research/native-kernel/src": {
+      "before": "a085e44d1852f9eef288897d5c90c619c4f7e91b",
+      "after": "982d34ac0378f422d5cb4ba919d56801b4f4e837"
+    },
+    "app/project.godot": {
+      "before": "211e1772a63c89c87808a9a1b39b0d155fbbbcd6",
+      "after": "b3daf4d77d0b054207ca01d854a8272e98f3ef8a"
+    },
+    "research/rc-monster-truck/native/src": {
+      "before": "926d1a18ac12c90e5c88eef04f580fefebbb335a",
+      "after": "926d1a18ac12c90e5c88eef04f580fefebbb335a"
+    }
+  },
+  "aggregate_git_blobs": {
+    "before": {
+      "file_count": 616,
+      "sha256": "89ce68a598dca248b20c68c2b97a58d4d73ab18673767113eeac8969a82b1de6",
+      "convention": "sorted path,SHA256(Git blob) pairs serialized as compact JSON; not the materialized-byte digest"
+    },
+    "after": {
+      "file_count": 616,
+      "sha256": "4ccb78855972a897c2fc8cbd6c52e78dfcd66d8959633e600923a9688480ce23",
+      "convention": "sorted path,SHA256(Git blob) pairs serialized as compact JSON; not the materialized-byte digest"
+    }
+  },
+  "aggregate_current_materialized": {
+    "file_count": 616,
+    "sha256": "ec4744b6315c89303bc1661d303d65244d043ff5ac2249edf4b530e6d0e14c19",
+    "convention": "run_baselines.py source_identity: git ls-files order and exact materialized bytes",
+    "boundary": "Materialized CRLF bytes may differ from normalized Git objects. Historical digests remain unchanged."
+  },
+  "changed_paths": [
+    "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json",
+    "app/data/ai/companions/behavior-manifest.json",
+    "app/data/aircraft_customization.json",
+    "app/data/aircraft_customization_overlays/moonrunner-x99.json",
+    "app/data/aircraft_customization_overlays/stik-electric-6s.json",
+    "app/data/fields/horizon.json",
+    "app/data/fields/mountains.json",
+    "app/data/scenery/countryside.json",
+    "app/data/scenery/hill_settlements.json",
+    "app/project.godot",
+    "app/sim/flight_session.gd",
+    "app/sim/native_stage.gd",
+    "research/native-kernel/src/nk_kernel.cpp"
+  ],
+  "historical_inventory": {
+    "files": 272,
+    "lines": 106404,
+    "unchanged_entries": 269,
+    "changed_entries": [
+      {
+        "path": "app/sim/flight_session.gd",
+        "historical_sha256": "8df9adccef7c46c2b2afb9c73070d84e019354bfc413e261f690b548dba6cedb",
+        "current_sha256": "6d80d48bb88a0dba8493a054af3c4210a7c4c1f6a41e4ca4cea9716d8c987b78",
+        "current_lines": 7735
+      },
+      {
+        "path": "app/sim/native_stage.gd",
+        "historical_sha256": "6342aa09207da6626dffc5af105d29dd2ea1751716ad1178ee5749c6ec9ac9fd",
+        "current_sha256": "f7dea787c35b22be74ff88efac8985501b50780e37056941938c7e1de8a0d789",
+        "current_lines": 1308
+      },
+      {
+        "path": "research/native-kernel/src/nk_kernel.cpp",
+        "historical_sha256": "4a9901b12979f651c62702327fd59f49efb4fe2edb11dd5cd46a1bd13d70619e",
+        "current_sha256": "a008bf66b1e15c460e17266774b274d10f119c5149705c9211d8892190cea22d",
+        "current_lines": 4420
+      }
+    ]
+  },
+  "cited_source_hashes": {
+    "total": 60,
+    "unchanged": 56,
+    "changed": [
+      {
+        "path": "app/sim/flight_session.gd",
+        "historical_sha256": "8df9adccef7c46c2b2afb9c73070d84e019354bfc413e261f690b548dba6cedb",
+        "current_sha256": "6d80d48bb88a0dba8493a054af3c4210a7c4c1f6a41e4ca4cea9716d8c987b78"
+      },
+      {
+        "path": "research/native-kernel/src/nk_kernel.cpp",
+        "historical_sha256": "4a9901b12979f651c62702327fd59f49efb4fe2edb11dd5cd46a1bd13d70619e",
+        "current_sha256": "a008bf66b1e15c460e17266774b274d10f119c5149705c9211d8892190cea22d"
+      },
+      {
+        "path": "research/native-kernel/README.md",
+        "historical_sha256": "10d32b98737e240f14467b917ffc787978867b6c8a9c8132e747596c002b6c94",
+        "current_sha256": "913b4e5856d13a9e3618af06c5cc265f191617d33af27db30cae6e7aed2d333e"
+      },
+      {
+        "path": "app/project.godot",
+        "historical_sha256": "bef03d8f99f5a8e727dfde74d08b833ad2afedae83003bd134df64fef1a58f44",
+        "current_sha256": "619c866558d0931146e770b8b4f47e55096d2bae5d2c3e16f3aa3c68d7577805"
+      }
+    ]
+  },
+  "suite_scripts": [
+    {
+      "case": "math3d",
+      "path": "app/tests/test_math3d.gd",
+      "sha256": "c049d34de6ff0198949ff8f6f41f5a3b73b8e8c0b292a1127e203598afc184e0",
+      "matches_executed_script": true
+    },
+    {
+      "case": "rigid_body",
+      "path": "app/tests/test_rigid_body.gd",
+      "sha256": "34594f84457885a7353bb27bd31e9110bae88a2eca2d7fb78bfc38f39b9c630a",
+      "matches_executed_script": true
+    },
+    {
+      "case": "integrator",
+      "path": "app/tests/test_integrator.gd",
+      "sha256": "300fb87680c159c7cdbd7dd50a1024eaf2daf2f6c0162f61976267e76a87c710",
+      "matches_executed_script": true
+    },
+    {
+      "case": "sf_law_properties",
+      "path": "app/tests/test_sf_law_properties.gd",
+      "sha256": "6adc6bf66b601fb257cb6d84eea21889c141b525ae9a4adef4d7566d17912add",
+      "matches_executed_script": true
+    },
+    {
+      "case": "sf_event_refinement",
+      "path": "app/tests/test_sf_event_refinement.gd",
+      "sha256": "11ec3d81b581063cf394af2ce4d15e60de3771da94b8cb6302c5ff8ed05178e5",
+      "matches_executed_script": true
+    },
+    {
+      "case": "simulation",
+      "path": "app/tests/test_simulation.gd",
+      "sha256": "32d6225bdc04db2fee71f128b4ad4a30db3058b12f76d5f88336986464473d8c",
+      "matches_executed_script": true
+    },
+    {
+      "case": "atmosphere",
+      "path": "app/tests/test_atmosphere.gd",
+      "sha256": "97e4e2c079f829894c3c0ca9232ad3f6ce09a492ec0a45d5646509eaf2aeafe6",
+      "matches_executed_script": true
+    },
+    {
+      "case": "atmosphere_column_session",
+      "path": "app/tests/test_atmosphere_column_session.gd",
+      "sha256": "38df0c3a3a8754ef20931cd6e7ff3805a19d5bfd7effcd2c6a74455c42065a20",
+      "matches_executed_script": true
+    },
+    {
+      "case": "air_data",
+      "path": "app/tests/test_air_data.gd",
+      "sha256": "03e6eb632a0da87f35eae9a6a33e8432e4b58afeae570198a9b00cb00615d8b7",
+      "matches_executed_script": true
+    },
+    {
+      "case": "aero",
+      "path": "app/tests/test_aero.gd",
+      "sha256": "027b7790c28b4afe94a5c1c889d81586e8c0a9c074fcfd9e86cedcf047eafdd8",
+      "matches_executed_script": true
+    },
+    {
+      "case": "ground_effect",
+      "path": "app/tests/test_ground_effect.gd",
+      "sha256": "23b25542a6a9f546a729bbdd0eabecc59d0725815b7d6bf71cc25ca4a2ace973",
+      "matches_executed_script": true
+    },
+    {
+      "case": "ground_friction",
+      "path": "app/tests/test_ground_friction.gd",
+      "sha256": "0ba600172afb3956cba9b59dd49a6606dd4ed35e6fe0b44f74c241f14dc8b028",
+      "matches_executed_script": true
+    },
+    {
+      "case": "mass_inventory",
+      "path": "app/tests/test_mass_inventory.gd",
+      "sha256": "2d68abb8d55c96eaff7f5a74d60832ce9c4fa532d20a7a4a8bb960bc971c936b",
+      "matches_executed_script": true
+    },
+    {
+      "case": "rotor_coupling",
+      "path": "app/tests/test_rotor_coupling.gd",
+      "sha256": "c67706e7761e40363ef9e738b41db99c78a3fa1bb59df0c35b79a5743337dc39",
+      "matches_executed_script": true
+    },
+    {
+      "case": "heli_main_rotor",
+      "path": "app/tests/test_heli_main_rotor.gd",
+      "sha256": "289a22b27273514bf542553a1e78b8f091958b0f911a58cab70afc357685a8af",
+      "matches_executed_script": true
+    },
+    {
+      "case": "heli_inflow",
+      "path": "app/tests/test_heli_inflow.gd",
+      "sha256": "704d43284d99194d5e04554e18c363d76945398b73d89f5ffee9c38d3168926a",
+      "matches_executed_script": true
+    },
+    {
+      "case": "heli_drive",
+      "path": "app/tests/test_heli_drive.gd",
+      "sha256": "bc4d4cd5e8bda65c9b239ca214341163fb310640a0ec179ee5742da2e032c4d1",
+      "matches_executed_script": true
+    },
+    {
+      "case": "heli_aerodynamic_stage",
+      "path": "app/tests/test_heli_aerodynamic_stage.gd",
+      "sha256": "b1f1b015ee7cf9ed89049fb0e29e27a2a2a4505477b6adb58c024b4182ff3355",
+      "matches_executed_script": true
+    },
+    {
+      "case": "mr_electric_bus",
+      "path": "app/tests/test_mr_electric_bus.gd",
+      "sha256": "bcc586fa39725d04880fcf006e81a244be6a992ffc7e7a6d4a7ca7098f386814",
+      "matches_executed_script": true
+    },
+    {
+      "case": "mr_sample_rate",
+      "path": "app/tests/test_mr_sample_rate.gd",
+      "sha256": "b69c8e740bf029c4a855368639cddb752a9acffc1fb29c387a09e4c945528c86",
+      "matches_executed_script": true
+    },
+    {
+      "case": "electric_motor",
+      "path": "app/tests/test_electric_motor.gd",
+      "sha256": "ac7c1cac400858fd7fdf283ca6a05adf1b22a2618a06606712fa428328911894",
+      "matches_executed_script": true
+    },
+    {
+      "case": "battery_pack_ecm",
+      "path": "app/tests/test_battery_pack_ecm.gd",
+      "sha256": "cab8f6b5c934dc134f0136ffcf6c8795a81b7e05b1821a0f30bed86c023179cf",
+      "matches_executed_script": true
+    },
+    {
+      "case": "turbine_continuous",
+      "path": "app/tests/test_turbine_continuous.gd",
+      "sha256": "1e052214f62498354094e444afd289ebc7bc35af2287cdcac23dfca516f56b1b",
+      "matches_executed_script": true
+    },
+    {
+      "case": "glow_flight_physics",
+      "path": "app/tests/test_glow_flight_physics.gd",
+      "sha256": "6ae0ee5204d103b2936b3eabe29d4fd0f2ab95c2d0c426af73c521606992bd8f",
+      "matches_executed_script": true
+    },
+    {
+      "case": "airship_dynamics",
+      "path": "app/tests/test_airship_dynamics.gd",
+      "sha256": "a39d673bcfed564d24bf85ff26980cccce3c473e0565d23f043525e7df858478",
+      "matches_executed_script": true
+    },
+    {
+      "case": "rcv_suspension",
+      "path": "app/tests/test_rcv_suspension.gd",
+      "sha256": "fe7a15035f1dc0bb538b9b93eb5bec0dc47fa84668c94175b38fb8c50df04f33",
+      "matches_executed_script": true
+    },
+    {
+      "case": "rcv_vehicle_dynamics",
+      "path": "app/tests/test_rcv_vehicle_dynamics.gd",
+      "sha256": "1d4eb7776114b6b508dd0998e02fae601ce014755b1a04cc39e7533417e3ff91",
+      "matches_executed_script": true
+    }
+  ],
+  "data_changes": [
+    {
+      "path": "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json",
+      "before_sha256": "28cd572f06ce2e769a02d6cf9d81380d52768f83a79e29f974a07357e9cc5109",
+      "after_sha256": "1548e7b9659ba7d96df6b418ee76e19675c0f534078218123d9457a16e7c0142",
+      "changes": [
+        {
+          "pointer": "/behavior_manifest/sha256",
+          "before": "26a9e4bcf8b49c7e5cfbe6cf33fbf4162d1229d59296c4d5fcf1e0849379dda7",
+          "after": "7552ed34ba935ca4a2ecb4b99bc1e22f3e51e4a6376cbe1aa8409ce7787e59c4"
+        },
+        {
+          "pointer": "/solver/sha256",
+          "before": "bd5a8878e457f3171cc3af94472f820b5eda0cbc78e24e9ddde152c17ee41bee",
+          "after": "7a45bfc74a67228b6969f9d956fd374c04ca928ad270c9f4dd42791f5859e1fe"
+        }
+      ]
+    },
+    {
+      "path": "app/data/ai/companions/behavior-manifest.json",
+      "before_sha256": "26a9e4bcf8b49c7e5cfbe6cf33fbf4162d1229d59296c4d5fcf1e0849379dda7",
+      "after_sha256": "7552ed34ba935ca4a2ecb4b99bc1e22f3e51e4a6376cbe1aa8409ce7787e59c4",
+      "changes": [
+        {
+          "pointer": "/sources/res:~1~1app_root.gd",
+          "before": "d2085c0016bbb9f536f05a637d34b62a71e806e3f439df6903e2074fd4abf304",
+          "after": "7ef14a95ceda18012e3d8d35b0ab80afec878186d02ee1c66ed5a158eec43a26"
+        },
+        {
+          "pointer": "/sources/res:~1~1main.gd",
+          "before": "f7652b08618d22e28fd84268822aba7319525d1117219f6a19ea26e4ea35988a",
+          "after": "9e47a8d22069d4bc88d974d94d9981262a70ab58ca19664844175d4c068e61c9"
+        }
+      ]
+    },
+    {
+      "path": "app/data/aircraft_customization.json",
+      "before_sha256": "ec8016103e92c4278ce9bf1f966b7f51601bf32a4e8601c1cbf6387cf561f6d0",
+      "after_sha256": "7b6e6dd8c01548c280444a4e970d3b3fd4ade992fbacf0b3f67472555b3af6e1",
+      "changes": [
+        {
+          "pointer": "/families/0/presentation_sources/18/sha256",
+          "before": "0bfdab40bdc5e97c6e83fa9c6641d9521ebfd83ddd946e88e2919ea5ca7e1d8a",
+          "after": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+        },
+        {
+          "pointer": "/families/0/slots_sha256",
+          "before": "a7b68bd1565f9bc4aa53e0e7c2b4a92f5b74c6c6f3968f6e46e6a3ec92780c26",
+          "after": "735b36488eba9ffba102461b1b56add01c903bf0b9b73ccf8770c0218eb646b5"
+        },
+        {
+          "pointer": "/families/1/presentation_sources/18/sha256",
+          "before": "0bfdab40bdc5e97c6e83fa9c6641d9521ebfd83ddd946e88e2919ea5ca7e1d8a",
+          "after": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+        },
+        {
+          "pointer": "/families/1/slots_sha256",
+          "before": "bc3b816c9e6ed1fa77da8e84d9a03c7cb16ea868ed2c56492ea98d7142d3215b",
+          "after": "d1680fe1c6c322285e4699dc990e068a87f4f43aa62717a84838902c593ffe4b"
+        },
+        {
+          "pointer": "/families/2/presentation_sources/18/sha256",
+          "before": "0bfdab40bdc5e97c6e83fa9c6641d9521ebfd83ddd946e88e2919ea5ca7e1d8a",
+          "after": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+        },
+        {
+          "pointer": "/families/2/slots_sha256",
+          "before": "9ac08705a7cd6c5f060e301b0900162bdfee171a50a8cb050b8759f4625a2719",
+          "after": "1839a7badb1946c12dab1e3e07a22fff9b2fbce40aa2853cc6ad0b77936d82a5"
+        },
+        {
+          "pointer": "/families/3/presentation_sources/18/sha256",
+          "before": "0bfdab40bdc5e97c6e83fa9c6641d9521ebfd83ddd946e88e2919ea5ca7e1d8a",
+          "after": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+        },
+        {
+          "pointer": "/families/3/slots_sha256",
+          "before": "a67e6f5b76bac12346823cd96e07e797ea88bbe584ca1bc3bb1368e619e4e4d1",
+          "after": "1db6409fd4a175f9519537b0f931baecebc97ccac96fda61148eb2e71c2b1818"
+        },
+        {
+          "pointer": "/families/4/presentation_sources/18/sha256",
+          "before": "0bfdab40bdc5e97c6e83fa9c6641d9521ebfd83ddd946e88e2919ea5ca7e1d8a",
+          "after": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+        },
+        {
+          "pointer": "/families/4/slots_sha256",
+          "before": "6ef5aacccefb0d9061c266ab3b689fb42dc8b752299a53cae7fcd8f2ceed565a",
+          "after": "e92c91846da74d6eedd83939699178c0e1e8400f6c6019fdbe77a424c1ba4479"
+        },
+        {
+          "pointer": "/families/5/presentation_sources/18/sha256",
+          "before": "0bfdab40bdc5e97c6e83fa9c6641d9521ebfd83ddd946e88e2919ea5ca7e1d8a",
+          "after": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+        },
+        {
+          "pointer": "/families/5/slots_sha256",
+          "before": "1a4c8346a9e8b27f4a4592f89845428f1f20474e587a291e436126d2f5626f3b",
+          "after": "2544c311631ade095afc67b23b4040cf853d108c73f6475e5bb039f664336d0d"
+        },
+        {
+          "pointer": "/families/6/presentation_sources/18/sha256",
+          "before": "0bfdab40bdc5e97c6e83fa9c6641d9521ebfd83ddd946e88e2919ea5ca7e1d8a",
+          "after": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+        },
+        {
+          "pointer": "/families/6/slots_sha256",
+          "before": "d891f69f061cc71bef26ffc4fad6f2365bc698e87f96f751c1c4f59b09b0e0b2",
+          "after": "e631c5f37f97ec897eaabd17d087df25c5eef3553c8aaa1b395cb6b37a86ead5"
+        }
+      ]
+    },
+    {
+      "path": "app/data/aircraft_customization_overlays/moonrunner-x99.json",
+      "before_sha256": "3ebd84e0c1bb225d0b74becd67ac35a7fa6841ce19d86778a9d41f268388f38e",
+      "after_sha256": "430659828099743d0120f04e021bbe9bcabb26993bdc795059237f0268250ce1",
+      "changes": [
+        {
+          "pointer": "/families/0/presentation_sources/18/sha256",
+          "before": "0bfdab40bdc5e97c6e83fa9c6641d9521ebfd83ddd946e88e2919ea5ca7e1d8a",
+          "after": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+        },
+        {
+          "pointer": "/families/0/slots_sha256",
+          "before": "18f3721eb8b8aff23e8b6eed409d7bb622690fa3a4fe1dd6658115e940bfa8a3",
+          "after": "b51509bb6834120ee3f30a9fd8e04bbc8ad3d478dde6b36078887772a2314894"
+        }
+      ]
+    },
+    {
+      "path": "app/data/aircraft_customization_overlays/stik-electric-6s.json",
+      "before_sha256": "124d6fd9a460cbc4a6c735c60a049cf9a2f90c1956c11eb14a46cfc59db2e73f",
+      "after_sha256": "1f1a6eb4d42bca6de1ceb8f7d3dff1844a302a9dac1132c5c9ca6723dc4193e6",
+      "changes": [
+        {
+          "pointer": "/families/0/presentation_sources/18/sha256",
+          "before": "0bfdab40bdc5e97c6e83fa9c6641d9521ebfd83ddd946e88e2919ea5ca7e1d8a",
+          "after": "f5de296e152bf613e703774f8221f25ee9b0833bc551e72c786b09c8572e922c"
+        },
+        {
+          "pointer": "/families/0/slots_sha256",
+          "before": "1ad71b56341724dc5e0fb82213d6ab32367865466f66a73130dacfec4191b74d",
+          "after": "4bd7fb11c26560bfc05954dd55748cf25365a2a11456c3e603733e8f044ae296"
+        }
+      ]
+    },
+    {
+      "path": "app/data/fields/horizon.json",
+      "before_sha256": "7040c33f522a4e0a035089baa341018aa6000b01113c3c4dd9a8f52b86d93c3c",
+      "after_sha256": "ae4991cd8d9be7a63ff91480a9964a1118ef568a7cd8f5270d72f127c3a1eb5a",
+      "changes": [
+        {
+          "pointer": "/generator/params/foothills",
+          "before": null,
+          "after": [
+            {
+              "amplitude_q": 8448,
+              "bearing_deg": 321.0,
+              "crest_radius_mm": 1875000,
+              "end_radius_mm": 2062500,
+              "half_width_deg": 12.0
+            },
+            {
+              "amplitude_q": 7680,
+              "bearing_deg": 35.0,
+              "crest_radius_mm": 1687500,
+              "end_radius_mm": 1950000,
+              "half_width_deg": 6.0
+            },
+            {
+              "amplitude_q": 8704,
+              "bearing_deg": 183.0,
+              "crest_radius_mm": 1875000,
+              "end_radius_mm": 2437500,
+              "half_width_deg": 14.0
+            }
+          ]
+        },
+        {
+          "pointer": "/heights_q/1",
+          "before_length": 1440,
+          "after_length": 1440,
+          "changed_entries": 253,
+          "before_sha256": "8617d2ca79b59f862f6fd3a533676354b7afdfbd78008f4ef39ee1ebd1576a31",
+          "after_sha256": "32d124318205788311b20b565c8b80cf3395e86ab99ce4e6761a21a4841f649e"
+        },
+        {
+          "pointer": "/heights_q/2",
+          "before_length": 1440,
+          "after_length": 1440,
+          "changed_entries": 253,
+          "before_sha256": "3e81281f02c0e6f2499620d39220beed1883b16424b674b0617327f16569a9f7",
+          "after_sha256": "1067e10ef49309f3274a57d2fa0d58ba6c0125eb65ca52dad09817369e859d0f"
+        },
+        {
+          "pointer": "/heights_q/3",
+          "before_length": 1440,
+          "after_length": 1440,
+          "changed_entries": 111,
+          "before_sha256": "1fdb3c9982507e5d06ac41d6bc00dac8a12ee2ccfe43ab375ea81b69f9554388",
+          "after_sha256": "2d62c75c5e122682970673dc413d99856ce44229766307563784a7192ab99399"
+        },
+        {
+          "pointer": "/heights_q/4",
+          "before_length": 1440,
+          "after_length": 1440,
+          "changed_entries": 111,
+          "before_sha256": "f559cdc256f5b187062132ff5c9ff79b0f01178de2e6cd883b9c82f615dbc0f8",
+          "after_sha256": "13b121b686a3bb4a6f9546bb098a2756e1606db236089c01661fe266bc2b0348"
+        },
+        {
+          "pointer": "/sha256",
+          "before": "401309462ff3172b4e1a6c7878a29b02cc7b1dddfe4ac366e06b28bc1c2146fe",
+          "after": "164cbfb9adc906d420f15d8d4bef7a7ed910b171783009453262c0f916ed06f3"
+        }
+      ]
+    },
+    {
+      "path": "app/data/fields/mountains.json",
+      "before_sha256": "6021d86d9e87e136455ff7e4253f190a129ace187185fb7b71c66aec16f2efb8",
+      "after_sha256": "464b20c12af76893d3b0af79c0c22a44306af14c81c05229003579233080d497",
+      "changes": [
+        {
+          "pointer": "/heights_m",
+          "before_length": 14089,
+          "after_length": 14089,
+          "changed_entries": 2005,
+          "before_sha256": "720e55eab459cfb60a18f968441d32ef70718c3f82ac361e575b2bb1f7b68d01",
+          "after_sha256": "0adc5e52da58c153733f34f22b8706c17bae43e0dc12a325f35efa95711911ed"
+        }
+      ]
+    },
+    {
+      "path": "app/data/scenery/countryside.json",
+      "before_sha256": "91a01755c62b6717867281bf01326645909422fb615f827e7fd35bda490f5b89",
+      "after_sha256": "c82c327cb3253ad8199ba75ca11de730dbe545912f58622dd1aedd1c8621fc7b",
+      "changes": [
+        {
+          "pointer": "/source_sha256/app~1data~1fields~1horizon.json",
+          "before": "7040c33f522a4e0a035089baa341018aa6000b01113c3c4dd9a8f52b86d93c3c",
+          "after": "ae4991cd8d9be7a63ff91480a9964a1118ef568a7cd8f5270d72f127c3a1eb5a"
+        }
+      ]
+    },
+    {
+      "path": "app/data/scenery/hill_settlements.json",
+      "before_sha256": "6c973ef75f63aac64a3a3ca1fe7f5343630b29a188feb22c51c7c9603bfaf128",
+      "after_sha256": "4e2ca6ade3bfec9f067d68fb86be7e6a76d00008003f354c479f13e9dcff6af4",
+      "changes": [
+        {
+          "pointer": "/profile_sha256",
+          "before": "6021d86d9e87e136455ff7e4253f190a129ace187185fb7b71c66aec16f2efb8",
+          "after": "464b20c12af76893d3b0af79c0c22a44306af14c81c05229003579233080d497"
+        }
+      ]
+    }
+  ],
+  "frozen_receipts": [
+    {
+      "path": "research/native-physics-audit-2026-11-28/evidence/baseline.json",
+      "sha256": "d20a1701cc62eed2ca1ef066f75e2d57ce6ef14e2750c61a3ec830df8292c1fa",
+      "same_as_audit_parent": true
+    },
+    {
+      "path": "research/native-physics-audit-2026-11-28/evidence/components.json",
+      "sha256": "00e5eb2af92aff8640c20148c1cefcc5b03d63be65cd3a01e79f272ce25be954",
+      "same_as_audit_parent": true
+    },
+    {
+      "path": "research/native-physics-audit-2026-11-28/evidence/components-additional.json",
+      "sha256": "23eb87d7da6e19a8ca2cd389aed59662575a91be285c236739235b02eb4c2d38",
+      "same_as_audit_parent": true
+    },
+    {
+      "path": "research/native-physics-audit-2026-11-28/evidence/helicopter-final.json",
+      "sha256": "e4473f7dfc32b77e3e36263bb59c3fd6ac2b00f64c8dbfdae87cecc71b604fbe",
+      "same_as_audit_parent": true
+    },
+    {
+      "path": "research/native-physics-audit-2026-11-28/evidence/controls-actual.json",
+      "sha256": "f17c727e830b855385a89e96ba2d043a5c1e89321ad6ec9ac55db453559e8a21",
+      "same_as_audit_parent": true
+    },
+    {
+      "path": "research/native-physics-audit-2026-11-28/evidence/drone-frame-energy.json",
+      "sha256": "935cc5be66300c2088a47694a90ce78c1905da89416e9fdd780115e335d105fd",
+      "same_as_audit_parent": true
+    },
+    {
+      "path": "research/native-physics-audit-2026-11-28/evidence/mathematics-actual.json",
+      "sha256": "a9f3c97507828cedeb54ef63b656b2b6da9242036fb4afa0674b7044c9c66a7f",
+      "same_as_audit_parent": true
+    },
+    {
+      "path": "research/native-physics-audit-2026-11-28/evidence/source-inventory.json",
+      "sha256": "c8c8fbe8327b5bb6772afcf03bb882f0e7240df5dea65532e6ccde67a22f910b",
+      "same_as_audit_parent": true
+    },
+    {
+      "path": "research/native-physics-audit-2026-11-28/evidence/verification-ledger.json",
+      "sha256": "2503e6a96b6ccf85a990b64b5f8012d5a90dc29f7bf8c81a363a6397ef676b78",
+      "same_as_audit_parent": true
+    },
+    {
+      "path": "research/native-physics-audit-2026-11-28/evidence/refresh-oracles-final.json",
+      "sha256": "ea653b6af62127e3e530aa9e5a847cb0a10ef3c6d6254d28d811c6b22fb90a83",
+      "same_as_audit_parent": true
+    },
+    {
+      "path": "research/native-physics-audit-2026-11-28/evidence/refresh-verification.json",
+      "sha256": "0977f98d322d2a4a2dc26e9c36edf033853c719fcdac335a5d5565b536b78277",
+      "same_as_audit_parent": true
+    },
+    {
+      "path": "research/native-physics-audit-2026-11-28/evidence/hosted-ci.json",
+      "sha256": "1cef2c7d65ea31c8d7a983269237fa6c92f3011878481624ac8137d5c8491e53",
+      "same_as_audit_parent": true
+    }
+  ],
+  "limits": [
+    "Review changed call graphs and data consumers before transferring a prior result.",
+    "A matching suite script is not a new passing run.",
+    "Visual-data classification and unchanged observer authority require separate source review."
+  ]
+}

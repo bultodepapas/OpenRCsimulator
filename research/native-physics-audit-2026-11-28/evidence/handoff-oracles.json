@@ -1,0 +1,75 @@
+{
+  "schema": "openrc-audit-handoff-algebra-v1",
+  "python": "3.12.14",
+  "script_sha256": "4c43a53f2c77158fd8314c23731b772bd41d7df9567dc513cf0e450d61956049",
+  "input_sha256": {
+    "app/data/aircraft/xcell_60_research.json": "29b4cbc6ff258c18839589b1eacd88968b58bc691dd61502177bb741c0c1da04",
+    "app/data/aircraft/p51d_mustang_120.json": "45a9b854007e4ceed22f4c8ad8bcff166904ef3bb5c23c87f308174e6b31489c",
+    "app/data/aircraft/f4u_corsair_250.json": "52ec066763aa05baca356737bedb1150c18562b9618b611bfbb6ce305e517f10",
+    "research/native-kernel/src/nk_helicopter_stage.hpp": "6fc489f305ddb5c139fb93aa38aea1e6f24a2bf5ee669f8a2947f36ee30d87ca",
+    "research/native-kernel/src/nk_helicopter_inflow.hpp": "37008b61b2410ced2c53c152f61f7f5f3c443100cc80566b81bc90ed087e3849",
+    "app/physics/rotorcraft/flight_dynamics.gd": "23ac5de0861022db862d834a6abced6e424245561509c92444ca1157eeb03303"
+  },
+  "evidence_level": "Independent binary64 algebra and source-guard inspection; zero native/engine assertions",
+  "helicopter_sentinel": {
+    "cg_down_m": [
+      1.0099999999999998,
+      1.01,
+      1.0100000000000002
+    ],
+    "h_over_R": [
+      -0.9999999999999997,
+      -1.0,
+      -1.0000000000000002
+    ],
+    "old_source_guard_refuses": [
+      true,
+      false,
+      true
+    ],
+    "proposed_measured_plane_refuses": [
+      true,
+      true,
+      true
+    ],
+    "explicit_no_ground_OGE": "Separate tagged input; legacy component correction exactly 1"
+  },
+  "propeller_4500rpm_rho1_225_pitch2rad_s": {
+    "p51d_mustang_120": {
+      "datum_axial_m_s": 24.984533925736972,
+      "hub_axial_m_s": 24.79904609139885,
+      "datum_thrust_N": 89.55650089074733,
+      "hub_thrust_N": 90.65302237504795,
+      "datum_torque_Nm": 6.528856549657745,
+      "hub_torque_Nm": 6.584263654029322,
+      "datum_smoke_w_m_s": 3.71798027433365,
+      "proposed_physical_w_m_s": 3.7582323746436668,
+      "negative_control_hub_convection_w_m_s": 3.779789875674542
+    },
+    "f4u_corsair_250": {
+      "datum_axial_m_s": 24.97525452217087,
+      "hub_axial_m_s": 24.861013941408437,
+      "datum_thrust_N": 240.59235261546056,
+      "hub_thrust_N": 241.2369256521737,
+      "datum_torque_Nm": 19.855260544208573,
+      "hub_torque_Nm": 19.870128857316487,
+      "datum_smoke_w_m_s": 6.780908546031075,
+      "proposed_physical_w_m_s": 6.7958729322073275,
+      "negative_control_hub_convection_w_m_s": 6.8160524267996365
+    }
+  },
+  "stopped_1rpm_manufactured_carrier": {
+    "required_Nm": -0.5000004005571566,
+    "drive_minus_required_Nm": [
+      0.499999971095068,
+      0.500000028904932
+    ],
+    "static_friction_threshold_Nm": 0.5,
+    "limit": "Branch discriminator only; no accepted coupled-body tick executed"
+  },
+  "idle_cap_control": {
+    "correct_brake_idle_W": 99.99999999999999,
+    "incorrect_uncapped_subtraction_W": 202.3008881569225
+  },
+  "physical_validation": false
+}

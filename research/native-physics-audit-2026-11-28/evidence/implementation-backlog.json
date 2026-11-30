@@ -1,0 +1,1296 @@
+{
+  "schema": "openrc-native-physics-implementation-backlog-v1",
+  "reviewed_main": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+  "audit_parent": "364367dfb0d39914e62ac26e5915c283d0d91d5b",
+  "priority_basis": "Lead recommendation from evidence, consequence, reach and dependencies; not a measured score. Parallel instrumentation does not block pure correctness components.",
+  "effort_convention": "Focused engineer-days for named slice after dependencies; no sum/calendar commitment; physical acquisition and platform qualification separate.",
+  "primary_ledger_sha256": "2503e6a96b6ccf85a990b64b5f8012d5a90dc29f7bf8c81a363a6397ef676b78",
+  "primary_count": 39,
+  "implementation_queue": [
+    {
+      "order": 1,
+      "finding_ids": [
+        "DRONE-03"
+      ],
+      "owners": "multirotor / contact / native kernel",
+      "first_native_change": "Prepared complete mass and signed-shaft impulse, then normal/friction solve, then selected transactional component",
+      "effort": "1\u20132 days per first three slices, plus binding, signed-continuation and target qualification",
+      "dependencies": [
+        "Positive total coupled mass; live CG and inertia",
+        "Signed shaft continuation or atomic refusal",
+        "Native sampled/transaction adapter for routed use"
+      ],
+      "expected_realism_or_correctness_benefit": "Remove the reproduced passive complete-energy increase",
+      "expected_performance_and_limit": "Small fixed-array solve; cost and routed benefit unmeasured",
+      "risks": [
+        "Double-counted polar inertia",
+        "Wrong translated-datum impulse",
+        "Clamping unstruck shafts",
+        "Friction-induced penetration"
+      ],
+      "measurable_acceptance": [
+        "Complete \u0394K <= 1e-10*max(1 J,Kbefore)",
+        "Per-shaft zero direct impulse and expected external total impulse",
+        "Normal restitution separately from final nonpenetration",
+        "Routed selection, refusal/rollback and same-identity replay"
+      ],
+      "status": "proposed; no runtime fix implemented by this audit"
+    },
+    {
+      "order": 2,
+      "finding_ids": [
+        "MECH-01",
+        "MECH-02",
+        "MECH-04"
+      ],
+      "owners": "ground mechanics / native ground ABI",
+      "first_native_change": "Correct invariant tire basis and unloaded-frame construction; assemble external forces once before constrained tire solve",
+      "effort": "MECH01 2\u20134 days; MECH04 2\u20133; MECH02 4\u20137 after its road contract",
+      "dependencies": [
+        "Separate ground native qualification",
+        "Versioned road-query ordering and wet/wall owner map for MECH02",
+        "Live per-stage Nitro drive input"
+      ],
+      "expected_realism_or_correctness_benefit": "Remove heading-dependent response, incomplete sticking solve and false airborne refusal",
+      "expected_performance_and_limit": "Prepared geometry may remove work; do not count ENG04 savings twice",
+      "risks": [
+        "Changed callback/failure order",
+        "Duplicated wet or wall work",
+        "Invented frame in a force-bearing contact"
+      ],
+      "measurable_acceptance": [
+        "Common-yaw invariance at 0/45/90 degrees",
+        "Same constrained response to same combined force",
+        "Wall work counted once, including 0.001625 J fixture potential",
+        "Finite unloaded dynamics across vertical attitude and atomic malformed-road refusal"
+      ],
+      "status": "proposed; no runtime fix implemented by this audit"
+    },
+    {
+      "order": 3,
+      "finding_ids": [
+        "CTRL-01",
+        "CTRL-02"
+      ],
+      "owners": "controls / multirotor / simulation transaction",
+      "first_native_change": "Parity-first native sampled controller; versioned yaw-independent bounded tilt candidate and two-boundary anti-windup",
+      "effort": "6\u201310 days adapter; 2\u20134 each behavior change",
+      "dependencies": [
+        "One 240 Hz accepted controller sample",
+        "Held accepted pilot row on rollback",
+        "Allocator forward prediction matches installed rotor law"
+      ],
+      "expected_realism_or_correctness_benefit": "Remove demonstrated command seam and windup into software torque cap",
+      "expected_performance_and_limit": "No measured speedup; bounded sampled work is required",
+      "risks": [
+        "Antipodal topology and configurable 90-degree authority",
+        "Tracking raw torque can reverse correction",
+        "Race state-prefix compatibility"
+      ],
+      "measurable_acceptance": [
+        "Old seam difference <0.001 deg/s",
+        "Exact q and -q tie agree with bounded nonzero recovery",
+        "Yaw upstream-only saturation |\u0394I|<=1e-12 Nm",
+        "Preserve -0.000416666667 Nm roll unwind",
+        "Reject-after-sample and reject-after-integrate rollback"
+      ],
+      "status": "proposed; no runtime fix implemented by this audit"
+    },
+    {
+      "order": 4,
+      "finding_ids": [
+        "PROP-01",
+        "AERO-01",
+        "ELEC-01a",
+        "ELEC-01b"
+      ],
+      "owners": "propulsion / aerospace / electric",
+      "first_native_change": "Shared correctly typed hub-flow, terrain-downwash and accepted electrical initialization contexts",
+      "effort": "PROP01 2\u20134; AERO01 2\u20134; combined electric launch3\u20135 after native trim interface",
+      "dependencies": [
+        "Finite source/geometry contexts and compatible native adapters",
+        "Preserve datum-smoke observer contract",
+        "Electric cruise air-relative and throw ground-relative conventions"
+      ],
+      "expected_realism_or_correctness_benefit": "Remove reproduced load and launch residual inconsistencies",
+      "expected_performance_and_limit": "Prepare reusable immutable inputs; no measured flight/FPS benefit",
+      "risks": [
+        "Double wind subtraction",
+        "Applying receiver downwash twice",
+        "Publishing a newly rebisected RPM instead of accepted state",
+        "Hub rotation incorrectly used in wake convection"
+      ],
+      "measurable_acceptance": [
+        "Equivalent uniform and spatially constant fields",
+        "Common free-tail baseline at terrain and far-ground controls",
+        "Accepted RPM/body/electrical block published together",
+        "Temperature-isolation, forced recompute and result-rebisect mutations"
+      ],
+      "status": "proposed; no runtime fix implemented by this audit"
+    },
+    {
+      "order": 5,
+      "finding_ids": [
+        "MECH-03"
+      ],
+      "owners": "collision / native events",
+      "first_native_change": "Conservative whole-piece rotating-hull enclosure followed by earliest actual entry",
+      "effort": "4\u20137 days",
+      "dependencies": [
+        "Existing event/trajectory oracle and declared response threshold",
+        "Preserve earliest-event and simultaneous-event policy"
+      ],
+      "expected_realism_or_correctness_benefit": "Recover demonstrated lost real box entry",
+      "expected_performance_and_limit": "Bounded broad-phase may reduce or increase work; measure false candidates and root cost",
+      "risks": [
+        "Conflating conservative enclosure with actual contact",
+        "Low-speed geometry witness promoted to ordinary response"
+      ],
+      "measurable_acceptance": [
+        "Original stock spinner true entry found",
+        "New envelope fixture remains geometry-only",
+        "Outside/corner/grazing/zero-rotation and threshold controls",
+        "Whole-tick and every-piece phase sweep, refusal rollback"
+      ],
+      "status": "proposed; no runtime fix implemented by this audit"
+    },
+    {
+      "order": 6,
+      "finding_ids": [
+        "PROP-02",
+        "ELEC-02",
+        "ELEC-03"
+      ],
+      "owners": "propulsion / electrical accounting",
+      "first_native_change": "Prepared capped brake-idle reference; pack-versus-bridge report; corrected offline source current",
+      "effort": "PROP02 1\u20132; ELEC02 2\u20134 after native FPV adapter; ELEC03 0.5\u20131 days",
+      "dependencies": [
+        "Versioned source snapshot and trace identity",
+        "Preserve existing bus topology for display correction",
+        "Qualified measured source-voltage/current conventions"
+      ],
+      "expected_realism_or_correctness_benefit": "Correct fuel threshold, battery display and calibration provenance",
+      "expected_performance_and_limit": "Prepare threshold once; display/offline changes claim no runtime speedup",
+      "risks": [
+        "Renaming gasoline selectors or snapshot fields inconsistently",
+        "Silently moving auxiliary load between electrical ports",
+        "Treating fit rows as independent validation"
+      ],
+      "measurable_acceptance": [
+        "100 W capped idle versus 202.300888 W uncapped mutation",
+        "Pack-cell report reflects25.2 V pack, not68.45177 V bridge",
+        "Existing energy counters unchanged on report-only fix",
+        "Independent source electrical power reconstruction and held-out fit rows"
+      ],
+      "status": "proposed; no runtime fix implemented by this audit"
+    },
+    {
+      "order": 7,
+      "finding_ids": [
+        "HELI-02",
+        "HELI-03"
+      ],
+      "owners": "rotorcraft / native kernel",
+      "first_native_change": "Tagged plane/OGE contract, separately versioned wake-ray/taper, bounded sideflow projection",
+      "effort": "1 day plane;1\u20133 ray after contract/data choice;2\u20134 sideflow",
+      "dependencies": [
+        "Stage/trim/checkpoint geometry consistency",
+        "Coordinate PR #16 snapshot/lake work",
+        "Admitted low-advance-ratio domain and taper data"
+      ],
+      "expected_realism_or_correctness_benefit": "Remove input alias and directional seam within explicitly qualified scope",
+      "expected_performance_and_limit": "Reuse OGE solve; richer law cost unmeasured",
+      "risks": [
+        "Wrong terrain-gradient or induced-flow sign",
+        "Finite-support discontinuity",
+        "Extending low-head model past evidence"
+      ],
+      "measurable_acceptance": [
+        "Measured -1R and adjacent negatives all refuse; explicit OGE accepts",
+        "10.02074945R/2.92473740R/no-hit plane fixtures",
+        "Both taper joins continuous",
+        "Sideflow perturbation halves candidate rate; pure fore/aft anchors"
+      ],
+      "status": "proposed; no runtime fix implemented by this audit"
+    },
+    {
+      "order": 8,
+      "finding_ids": [
+        "MATH-02",
+        "MATH-03",
+        "MATH-04"
+      ],
+      "owners": "airship / numerical methods / native kernel",
+      "first_native_change": "Stable prepared spheroid, resource adapter against PR #17 final v3, scoped coupled contact admission",
+      "effort": "Geometry1\u20132;resource3\u20135;admission5\u20138 days",
+      "dependencies": [
+        "Separate native airship model/transaction integration",
+        "PR #17 F4 final-law compatibility",
+        "Actual total spatial mass and matching factor"
+      ],
+      "expected_realism_or_correctness_benefit": "Repair valid custom-model numerical and finite-resource boundaries",
+      "expected_performance_and_limit": "Coefficient preparation once; bounded refusal avoids unbudgeted stiffness work",
+      "risks": [
+        "Self-normalized cancellation test hides error",
+        "Frozen or diagonal-only contact stiffness",
+        "Trial event state escaping on refusal"
+      ],
+      "measurable_acceptance": [
+        "19-input independent near-sphere oracle; installed total mass SPD",
+        "Exactly one depletion event and zero electrical supply after opening",
+        "Coupled12/17/37 piece decisions with a 16-piece refusal",
+        "Installed impact energy/depth/impulse<=1%,duration<=0.5% or explicit refusal"
+      ],
+      "status": "proposed; no runtime fix implemented by this audit"
+    },
+    {
+      "order": "parallel",
+      "finding_ids": [
+        "ENG-01"
+      ],
+      "owners": "native architecture / simulation",
+      "first_native_change": "Per-attempt and per-accepted-tick ownership, delegation and cost attribution",
+      "effort": "2\u20134 days",
+      "dependencies": [
+        "Qualified targets and existing driver/stage/fleet harness"
+      ],
+      "expected_realism_or_correctness_benefit": "Prevent false native/full-tick coverage claims",
+      "expected_performance_and_limit": "Enables measured attribution; instrument overhead separately",
+      "risks": [
+        "Answer before host commit",
+        "Reused ordinal after fault/restore",
+        "Observer counted as integrated step"
+      ],
+      "measurable_acceptance": [
+        "Driver-disabled stage run has zero native integrated commits",
+        "Decline/reference/fault/commit populations separate",
+        "No state/checkpoint/recorder change; counters off/on comparison"
+      ],
+      "status": "proposed; no runtime fix implemented by this audit"
+    },
+    {
+      "order": 9,
+      "finding_ids": [
+        "ENG-02",
+        "ENG-03",
+        "ENG-04"
+      ],
+      "owners": "native tick / fixed-wing / ground evaluator",
+      "first_native_change": "Prepared nonaliasing scratch; identical local prop tuple reuse; geometry then immutable per-session ground model",
+      "effort": "3\u20136;1\u20132;4\u20137 days respectively",
+      "dependencies": [
+        "ENG01 route/cost attribution",
+        "Separate ground ABI/epoch contract",
+        "Preserve independently rounded shaft torque expression"
+      ],
+      "expected_realism_or_correctness_benefit": "Preserve physics while removing proven repeated work",
+      "expected_performance_and_limit": "Zero scoped clear-path scratch allocation; one eligible duplicate solve; speedup must be measured",
+      "risks": [
+        "Nested trial alias",
+        "Changed floating-point grouping",
+        "Stale handle/model or live Nitro torque cache"
+      ],
+      "measurable_acceptance": [
+        "Exact equivalent-refactor outputs and same event order",
+        "Two interleaved instances, abort/retry, restore and stale handle refusal",
+        "Expected helper-call counts; qualified spatial-wake and ground trajectories",
+        "Paired per-tick target distributions and retained bytes"
+      ],
+      "status": "proposed; no runtime fix implemented by this audit"
+    },
+    {
+      "order": 10,
+      "finding_ids": [
+        "MATH-01",
+        "CTRL-03"
+      ],
+      "owners": "integration / fixed-wing / controls",
+      "first_native_change": "Shared immutable stage clock; separately versioned lagged RPM and servo arrival plans",
+      "effort": "RPM3\u20135;servo4\u20137 narrow+3\u20136 first stock days",
+      "dependencies": [
+        "One held 240 Hz command tape",
+        "Piece-local phase and absolute offset contract",
+        "First qualify existing narrow admission before stock gear/jam/steering"
+      ],
+      "expected_realism_or_correctness_benefit": "Reduce demonstrated endpoint-hold impulse and surface-exposure bias",
+      "expected_performance_and_limit": "Additional interval/event work may cost CPU; measure worst tick",
+      "risks": [
+        "Absolute-time cancellation",
+        "False pass at one-third arrival",
+        "Confusing published endpoint with stage value"
+      ],
+      "measurable_acceptance": [
+        "Jensen 0.25 s impulse within1e-7 Ns of3.04965681419",
+        "Half-tick servo exact 3/4 exposure, not RK4 5/6",
+        "Coincident/adjacent arrival knots, reversal and refusedtrial restore",
+        "RPM-only and servo-only qualification before combined"
+      ],
+      "status": "proposed; no runtime fix implemented by this audit"
+    },
+    {
+      "order": 11,
+      "finding_ids": [
+        "AERO-02",
+        "AERO-04",
+        "DRONE-01",
+        "DRONE-04"
+      ],
+      "owners": "aerodynamics / multirotor / event integration",
+      "first_native_change": "Committed local wing-source transport; direct-control area/moment; measured rotor map; time-located prop strike",
+      "effort": "3\u20135;3\u20136;2\u20134+measurement;5\u201310 after step ownership days",
+      "dependencies": [
+        "Prepared native station/admission limits",
+        "Allocator follows changed Q(T) map",
+        "Signed shaft/event trajectory ownership"
+      ],
+      "expected_realism_or_correctness_benefit": "Improve local response and remove known map/endpoint-time limitations",
+      "expected_performance_and_limit": "Bounded precomputed geometry and maps; dynamic/event path cost open",
+      "risks": [
+        "Attached blend masks local derivative",
+        "Moving full strip load instead ofdirect increment",
+        "Extrapolated rotor map or endpointRPM applied towhole sweep"
+      ],
+      "measurable_acceptance": [
+        "Exact0.074178415228 m3 direct footprint moment",
+        "Correct local source with once-per-commit wake update and restore",
+        "Withheld matching hardware T/Q rows plus independent acquisition",
+        "Contact-time speed at threshold crossing, separate inactive and disarmed controls"
+      ],
+      "status": "proposed; no runtime fix implemented by this audit"
+    },
+    {
+      "order": 12,
+      "finding_ids": [
+        "AERO-03",
+        "HELI-01",
+        "HELI-04",
+        "HELI-05",
+        "DRONE-02",
+        "DRONE-05",
+        "PROP-03",
+        "PROP-04",
+        "CTRL-04",
+        "ELEC-04"
+      ],
+      "owners": "domain specialists / native architecture / measurement owners",
+      "first_native_change": "Measurement fixtures and separately admitted native regimes; EDF stays withPR #18",
+      "effort": "Package-specific estimates after identification; acquisition separate",
+      "dependencies": [
+        "Matched hardware/installation and raw synchronized measurements",
+        "Independent withheld complete runs and declared uncertainty",
+        "Native transaction/package admission for each new family"
+      ],
+      "expected_realism_or_correctness_benefit": "Physical realism improvement is a hypothesis until matched holdouts pass",
+      "expected_performance_and_limit": "Richer models can increase CPU; each needs a measured budget",
+      "risks": [
+        "Borrowed coefficients outside Reynolds/load/envelope",
+        "Double-counted installed loads",
+        "Telemetry commands mistaken for actual hardware response"
+      ],
+      "measurable_acceptance": [
+        "Named force/torque/power ports and datum",
+        "Independent up/down,spacing,height,speed,temperature/responseholdouts",
+        "Error+uncertainty within preregistered acceptance margin",
+        "Software invariants, timestep convergence, package andtarget-cost gates"
+      ],
+      "status": "proposed; no runtime fix implemented by this audit"
+    }
+  ],
+  "findings": [
+    {
+      "id": "AERO-01",
+      "classification": "confirmed bug",
+      "finding": "The powered-tail increment uses a different free-tail baseline near terrain.",
+      "original_independent_check": "The base tail receives \u03c3W. The additive path computes T(washed,W)\u2212T(free,W). Holding W fixed while switching \u03c3 establishes the missing common context. At stock Extra geometry with prescribed W=6 m/s and h/b=0.10 the native moment differs by +0.213628 N\u00b7m. The increment agrees when \u03c3=1 or the interaction is off.",
+      "claim_limits": "Stock Extra geometry and installed model configuration, manufactured instantaneous force point. Normal landing frequency and complete flight response are open.",
+      "historical_source_references": [
+        "research/native-kernel/src/nk_aero.hpp:908\u2013926",
+        "research/native-kernel/src/nk_stage.hpp:341\u2013349",
+        "research/native-kernel/src/nk_wake.hpp:483\u2013509,574\u2013585",
+        "docs/plans/advanced-ground-flight-physics.md:480\u2013486"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/fixed-wing.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/aerospace_probe.py"
+      ],
+      "queue_order": 4,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/aerospace.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/aerospace.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "AERO-02",
+      "classification": "deliberate documented simplification",
+      "finding": "Spatial wing loads cannot directly feed the stored downwash source.",
+      "original_independent_check": "The pre-step keeps datum air despite calculating station deltas. Six strips at u=15 m/s with a prescribed +1 m/s wing-only vertical perturbation give nonzero direct \u0394Fz (\u221220.8270 N). A matched reference source is sqrt(226)\u00b74.5\u00b7atan(1/15)=4.503325 m/s, or 4.472982 after 5\u03c4. Existing held source stays zero.",
+      "claim_limits": "Direct wing-gust to wake path at fixed datum and tail. Body-motion feedback remains possible. The comparison uses a manufactured strip model.",
+      "historical_source_references": [
+        "research/native-kernel/src/nk_pre_step.hpp:180\u2013198,320\u2013332",
+        "research/native-kernel/src/nk_aero.hpp:403\u2013410",
+        "research/native-kernel/src/nk_wake_spatial_aero.hpp:137\u2013142,192\u2013200",
+        "docs/WIND-ATMOSPHERE-REFERENCE.md:192\u2013194"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/fixed-wing.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/aerospace_probe.py"
+      ],
+      "queue_order": 11,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/aerospace.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/aerospace.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "AERO-03",
+      "classification": "implementation limitation",
+      "finding": "Prepared static coefficient curves have no Reynolds-number input.",
+      "original_independent_check": "In a neutral, attached Jensen case, V=9,15,25 m/s spans Re\u2248187796,312993,521655. The measured dimensionless CL=.266672159483 and CD=.043509596177 stay fixed as the load scale follows q. Traced static data preparation and evaluation for a viscosity/Re input.",
+      "claim_limits": "Stock coefficients under prescribed states. A Reynolds-sensitive physical correction and its sign or magnitude need matched section/wing measurements.",
+      "historical_source_references": [
+        "research/native-kernel/src/nk_aero.hpp:55\u2013104,222\u2013256,782\u2013819"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/fixed-wing.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/aerospace_probe.py"
+      ],
+      "queue_order": 12,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/aerospace.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/aerospace.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "AERO-04",
+      "classification": "deliberate documented simplification",
+      "finding": "A conventional aggregate aileron command is applied directly to uncovered aerodynamic strips.",
+      "original_independent_check": "The Extra\u2019s first strip ends at .220662 m while the physical hinge starts at .262 m. Its stock gain .467909 times a 15\u00b0 command produces 7.018635\u00b0 effective incidence there, as on the other two strips. The calibration derives an aggregate differential-roll gain.",
+      "claim_limits": "This establishes the direct command distribution. Circulation and induced flow may also change inboard on a real wing. Integrated roll-rate error and its sign are unmeasured.",
+      "historical_source_references": [
+        "research/native-kernel/src/nk_aero.hpp:343\u2013369,519\u2013549",
+        "assets/aircraft/extra-300s-60/geometry.json:16\u201324,599\u2013602",
+        "research/aero/aileron_effectiveness.py"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/fixed-wing.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/aerospace_probe.py"
+      ],
+      "queue_order": 11,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/aerospace.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/aerospace.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "HELI-01",
+      "classification": "deliberate documented simplification",
+      "finding": "Shaft-axis power and tilted tip-path-plane force produce a residual against a stipulated isolated-disc work ledger.",
+      "original_independent_check": "At \u00b18\u00b0, positive shaft power 831.686548 W is identical and T\u00b715\u00b7sin(8\u00b0)=167.873093 W. Pshaft\u2212F\u00b7U is 663.813455 or 999.559641 W, both positive. The force-vector work changes while the reference induced/profile power does not. Original law documents shaft-frame inflow and omitted/lumped in-plane forces.",
+      "claim_limits": "The residual is conditional on the comparison ledger. Neither a complete energy-generation defect nor the sign or magnitude of a physical correction follows. An in-plane force model, consistent reference velocities and measured trim power are needed.",
+      "historical_source_references": [
+        "research/native-kernel/src/nk_helicopter_main_rotor.hpp:131\u2013156,202\u2013221",
+        "research/native-kernel/src/nk_helicopter_aero.hpp:142\u2013161",
+        "docs/research/helicopter/HELI-05/README.md:19\u201329,44\u201352,100"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/helicopter.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/helicopter_probe.cpp",
+        "research/native-physics-audit-2026-11-28/evidence/helicopter-final.json"
+      ],
+      "queue_order": 12,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/helicopter.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/helicopter.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "HELI-02",
+      "classification": "confirmed bug",
+      "finding": "The installed ground-effect caller uses vertical hub clearance where its law requires downstream wake clearance.",
+      "original_independent_check": "The stage samples the terrain below the hub, passes vertical height and uses a sign gate. At h/R=1.1 the specified height-only ratio is .9926/(.9926+.03794\u00b7(2/1.1)\u00b2)=.88781836 at both hover and 3vh edgewise. An NDARC planar downstream construction yields 10.02075R and its documented cutoff is 3R; local slope cannot influence the present sampled clearance.",
+      "claim_limits": "The contract/geometry mismatch is confirmed. The NDARC comparison defines another model, not a measured 11.2% X-Cell power error. No inverted-stock accident or transient terrain trace was observed.",
+      "historical_source_references": [
+        "research/native-kernel/src/nk_helicopter_stage.hpp:220\u2013229,260\u2013266",
+        "research/native-kernel/src/nk_helicopter_main_rotor.hpp:210\u2013221",
+        "research/native-kernel/src/nk_helicopter_inflow.hpp:177\u2013215",
+        "docs/research/helicopter/HELI-04/README.md:18\u201326"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/helicopter.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/helicopter_probe.cpp",
+        "research/native-physics-audit-2026-11-28/evidence/helicopter-final.json"
+      ],
+      "queue_order": 7,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/helicopter.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/helicopter.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "HELI-03",
+      "classification": "implementation limitation",
+      "finding": "The signed forward-flight extension has an in-range sideflow seam and a separate low-head domain boundary.",
+      "original_independent_check": "With finite lateral and axial flow the axial flap term has positive finite amplitude times sign(\u03bcx), so its two limits differ. At nominal 167 rad/s, v=14,w=5 m/s, a \u00b11e\u22128 m/s longitudinal perturbation gives pitch-flap derivatives \u00b1.01077645 rad/s. At 20 m/s crossflow the low-head fixture separately passes at 16.7 rad/s, refuses just above, and approaches a 431.28 rad/s derivative near \u03bc\u00b2=2 from the admitted side.",
+      "claim_limits": "The sign extension is explicitly interpreted and the high-\u03bc domain guard is intentional. An in-domain discontinuity and a documented limited low-head envelope are confirmed. The behavior of a real power-off flight is unmeasured.",
+      "historical_source_references": [
+        "research/native-kernel/src/nk_helicopter_main_rotor.hpp:30\u201333,105\u2013138,166\u2013175",
+        "docs/research/helicopter/HELI-05/README.md:38\u201345",
+        "app/tests/test_heli_rotor_domain.gd:108\u2013126"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/helicopter.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/helicopter_probe.cpp",
+        "research/native-physics-audit-2026-11-28/evidence/helicopter-final.json"
+      ],
+      "queue_order": 7,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/helicopter.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/helicopter.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "HELI-04",
+      "classification": "deliberate documented simplification",
+      "finding": "One stored head speed and a dissipative startup branch limit autorotation and freewheel qualification.",
+      "original_independent_check": "Shaft work enters one generalized scalar with tail speed fixed by gear ratio; no independent clutch/engine state exists. At operating speed signed aerodynamic torque can drive the head. At zero head speed the startup rotor cannot supply aerodynamic spin-up torque and low-head drag opposes motion.",
+      "claim_limits": "No claim that every power-off descent is impossible or about the actual X-Cell\u2019s clutch/tail topology. Qualification needs installation evidence and measured spin-down/recovery.",
+      "historical_source_references": [
+        "research/native-kernel/src/nk_helicopter_stage.hpp:31\u201377,268\u2013280",
+        "research/native-kernel/src/nk_helicopter_main_rotor.hpp:50\u201392,105\u2013120",
+        "docs/HELICOPTER.md"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/helicopter.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/helicopter_probe.cpp",
+        "research/native-physics-audit-2026-11-28/evidence/helicopter-final.json"
+      ],
+      "queue_order": 12,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/helicopter.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/helicopter.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "HELI-05",
+      "classification": "deliberate documented simplification",
+      "finding": "The stock trainer sets the empirical vortex-ring instability increment to zero.",
+      "original_independent_check": "The stock f=0 coefficient eliminates the added Johnson increment algebraically. At z=\u22121.5,x=0 the native normalized baseline is 2.0 versus 2.75 when f=1. An f=1 near-boundary refinement failure is a distinct manufactured fixture. The baseline branch remains active at f=0.",
+      "claim_limits": "Stock VRS-equivalent behavior is unvalidated. The stronger experimental closure\u2019s error cannot be attributed to the shipped f=0 installation.",
+      "historical_source_references": [
+        "research/native-kernel/src/nk_helicopter_inflow.hpp:116\u2013174",
+        "app/data/aircraft/xcell_60_research.json:628"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/helicopter.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/helicopter_probe.cpp",
+        "research/native-physics-audit-2026-11-28/evidence/helicopter-final.json"
+      ],
+      "queue_order": 12,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/helicopter.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/helicopter.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "DRONE-01",
+      "classification": "implementation limitation",
+      "finding": "The single static thrust coefficient overpredicts the vendor\u2019s two measured RPM/thrust pairs bracketing computed hover.",
+      "original_independent_check": "The manufacturer\u2019s 5,436 rpm/38 gf and 10,238 rpm/152 gf rows surround the model\u2019s 8,911.9 rpm most-loaded hover. Recomputing kT(2\u03c0n/60)\u00b2 and converting with 9.80665 m/s\u00b2 gives +34.551% and +19.316% at those rows. The 50% and 100% characterization anchors and unselected intermediate rows come from one stand dataset.",
+      "claim_limits": "Measured static vendor mismatch at specific RPM. The manufactured quad\u2019s airborne hover error, transferred rotor behavior, repeatability and uncertainties require bench or flight data.",
+      "historical_source_references": [
+        "app/physics/multirotor/controlled_plant.gd:438\u2013466",
+        "research/drone-racing/openrc-fpv5-x1/derive.py:122\u2013141",
+        "app/data/multirotors/openrc-fpv5-x1.json"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/multirotor.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/drone_probe.py"
+      ],
+      "queue_order": 11,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/multirotor.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/multirotor.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "DRONE-02",
+      "classification": "deliberate documented simplification",
+      "finding": "Static rotor thrust and torque persist in axial flight.",
+      "original_independent_check": "For positive powered \u03a9=1000 rad/s, the stock rotor law gives TV=23.209488 W at axial climb speed 15 m/s and Q\u03a9=16.125875 W, ratio 1.43927. In a steady isolated powered axial rotor with no transient wake storage this exhausts more useful power than its sole shaft source. Rotational speed alone sets T and Q in this law.",
+      "claim_limits": "Component powered axial case with a prescribed operating point. Other rotor/body drag, wind, kinetic storage and external actuation preclude a general full-vehicle energy conclusion.",
+      "historical_source_references": [
+        "app/physics/multirotor/controlled_plant.gd:438\u2013466",
+        "app/data/multirotors/openrc-fpv5-x1.json"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/multirotor.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/drone_probe.py"
+      ],
+      "queue_order": 12,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/multirotor.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/multirotor.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "DRONE-03",
+      "classification": "confirmed bug",
+      "finding": "A passive frame-only bounce can increase complete rotor/body kinetic energy.",
+      "original_independent_check": "The frame impulse changes body yaw while retaining relative free-shaft speed. Expanding kinetic energy adds \u03a3[J\u03a9\u00b2/2\u2212sJ\u03a9\u03c9z] to locked-body energy. Conservation of unstruck inertial axial rate requires \u0394\u03a9=s\u0394\u03c9z. Checked production function: rigid \u0394K=\u2212.006492401067 J, full \u0394K=+.010788070268 J, free-axis jump 1.234319381087 rad/s; setting shaft speeds to zero restores dissipation.",
+      "claim_limits": "Stock quad, gate geometry and material, prescribed feasible frame-only contact and differential speeds. This is the actual GDScript response function and a constructed stock scene state. Complete-session frequency and pilot effect were not measured.",
+      "historical_source_references": [
+        "app/physics/multirotor/controlled_plant.gd:1190\u20131212,1477\u20131485,1515\u20131569",
+        "app/sim/scenery_collision.gd:307\u2013345",
+        "app/sim/multirotor/session.gd:284\u2013298,329\u2013338"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/multirotor.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/drone_probe.py",
+        "research/native-physics-audit-2026-11-28/evidence/drone-frame-energy.json",
+        "research/native-physics-audit-2026-11-28/probes/drone_frame_energy.gd"
+      ],
+      "queue_order": 1,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/multirotor.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/multirotor.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "DRONE-04",
+      "classification": "implementation limitation",
+      "finding": "A swept propeller strike uses end-of-tick shaft speed for the entire sweep.",
+      "original_independent_check": "Trace candidate-state speed from endpoint_transition into swept prop hits and compare with the gate during a capsule overlap occupying only 10\u201330% of the tick. Rising rotor is below 300 rad/s throughout overlap and above afterward; falling rotor does the converse. Fixed speeds on one side of the threshold remove the disagreement.",
+      "claim_limits": "The explicit endpoint convention permits this present result. False positive/negative labels apply only relative to an intended event-time law. Synthetic obstacle encounter; no stock-flight occurrence claim.",
+      "historical_source_references": [
+        "app/physics/multirotor/controlled_plant.gd:733\u2013776,1136\u20131156,1225\u20131261"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/multirotor.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/drone_probe.py"
+      ],
+      "queue_order": 11,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/multirotor.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/multirotor.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "DRONE-05",
+      "classification": "deliberate documented simplification",
+      "finding": "Multirotor thrust lacks direct local ground-effect and neighboring-wake inputs.",
+      "original_independent_check": "At fixed shaft speed, own hub state and health, the force evaluator has no terrain distance or neighbor flow in T/Q. The installed nearest rotor spacing is about 2.242 radii. Battery and rigid-body equations still couple rotors indirectly.",
+      "claim_limits": "No magnitude or sign for the X1 follows from a different tandem installation. Isolated and installed four-rotor benches over controlled distances are needed.",
+      "historical_source_references": [
+        "app/physics/multirotor/controlled_plant.gd:407\u2013466",
+        "app/data/multirotors/openrc-fpv5-x1.json"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/multirotor.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/drone_probe.py"
+      ],
+      "queue_order": 12,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/multirotor.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/multirotor.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "PROP-01",
+      "classification": "confirmed bug",
+      "finding": "Equivalent uniform and spatially constant fields produce different gas-propeller loads on a rotating body.",
+      "original_independent_check": "A constant field must produce the same local velocity independently of representation. On the P-51, (0,2,0)\u00d7(.720785,0,\u2212.070776)=(\u2212.141552,0,\u22121.441570) m/s. The spatial sample includes this term; ordinary gasoline uses datum air. At 25 m/s/4500 rpm the actual component changes Fx by +1.06719 N and Fz by +.97409 N. Both representations agree at q=0; the F4U reproduces the effect.",
+      "claim_limits": "Stock P-51/F4U geometry and installed tables, prescribed rotation. No measured handling difference, no general failure of all propulsion families.",
+      "historical_source_references": [
+        "research/native-kernel/src/nk_stage.hpp:292\u2013319",
+        "research/native-kernel/src/nk_prop.hpp:81\u201395",
+        "research/native-kernel/src/nk_wake_spatial_aero.hpp"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/combustion-turbine.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/propulsion_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/propulsion_probe.cpp"
+      ],
+      "queue_order": 4,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/propulsion.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/propulsion.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "PROP-02",
+      "classification": "confirmed bug",
+      "finding": "The gas fuel proxy compares delivered brake power with an indicated-power idle reference.",
+      "original_independent_check": "The loader installs indicated idle P; the shaft law subtracts Qfriction before returning brake P. The declared incremental fuel law refers to delivered power above idle. Qfriction\u03a9 equals 102.039 W on the P-51, 122.915 W on the F4U. At brake-idle +50 W, the installed proxy stays .288 kg/h versus .313 kg/h using a consistently brake-referenced intercept.",
+      "claim_limits": "Confirmed internal reference mismatch in an estimated affine fuel model. Neither number is a measured fuel rate. Anchor selection and real BSFC still need calibration.",
+      "historical_source_references": [
+        "app/physics/aircraft_data.gd:1851\u20131860,1934\u20131954",
+        "app/physics/propulsion.gd:461\u2013475",
+        "research/native-kernel/src/nk_liquid_propulsion.hpp:84\u201394,111\u2013117",
+        "docs/FUEL-SYSTEM.md:29"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/combustion-turbine.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/propulsion_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/propulsion_probe.cpp"
+      ],
+      "queue_order": 6,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/propulsion.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/propulsion.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "PROP-03",
+      "classification": "deliberate documented simplification",
+      "finding": "Stopped tabular blades lose aerodynamic load and reverse axial flow uses the static end of the table.",
+      "original_independent_check": "The <1 rpm guard returns zero. Bounded table coefficients times n\u00b2 also tend to zero at positive V. The advance-ratio path clips negative axial speed. Contrast control: stopped finite-glow 55AX annular model at 20 m/s gives signed drag/thrust \u22121.4567 N and torque \u2212.13731 N\u00b7m.",
+      "claim_limits": "P-51/F4U tabulated model. A real stopped propeller\u2019s drag, real restart airspeed or bearing breakaway torque cannot be inferred; spinning table states can windmill.",
+      "historical_source_references": [
+        "research/native-kernel/src/nk_prop.hpp:105\u2013129,215\u2013232",
+        "research/native-kernel/src/nk_liquid_propulsion.hpp"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/combustion-turbine.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/propulsion_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/propulsion_probe.cpp"
+      ],
+      "queue_order": 12,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/propulsion.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/propulsion.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "PROP-04",
+      "classification": "deliberate documented simplification",
+      "finding": "The turbine fuel map uses RPM and omits command-dependent transient fuel flow.",
+      "original_independent_check": "At fixed 110,000 rpm the actual P100 component returns fuel .002459 kg/s and thrust 32.20092 N at commands 0 and 1, while spool rates are \u221266000 and +44000 rpm/s. Distinct rotor inertial-power trajectories follow with identical instantaneous fuel. This directly establishes omitted transient actuation in the proxy.",
+      "claim_limits": "Open turbine control volume with heat and exhaust. This result supplies neither an energy-creation proof nor measured real acceleration-fuel hysteresis magnitude.",
+      "historical_source_references": [
+        "research/native-kernel/src/nk_liquid_propulsion.hpp",
+        "docs/FUEL-SYSTEM.md:31"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/combustion-turbine.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/propulsion_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/propulsion_probe.cpp"
+      ],
+      "queue_order": 12,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/propulsion.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/propulsion.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "ELEC-01a",
+      "classification": "confirmed bug",
+      "finding": "Finite MoonRunner hand-launch initialization uses different axial airflow for equivalent uniform and spatial fields.",
+      "original_independent_check": "The prepare path projects the spatial air sample but uses ground-relative launch speed for the ordinary uniform branch. A 3 m/s headwind at 5\u00b0 incidence gives 6.5+3cos5\u00b0=9.488584 m/s. With stock propulsion the resulting initialized and equilibrium RPM are 11380.929 and 11376.162; native component torque residual \u2212.00247682 N\u00b7m. Calm residual is roundoff.",
+      "claim_limits": "Stock launch preparation and matched native component, prescribed field. No checked complete-flight launch or visible performance claim.",
+      "historical_source_references": [
+        "app/sim/flight_session.gd:4782\u20134799",
+        "app/physics/propulsion.gd:127\u2013130,270\u2013291"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/electric-edf.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/electric_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/electric_probe.cpp"
+      ],
+      "queue_order": 4,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/electric.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/electric.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "ELEC-01b",
+      "classification": "confirmed bug",
+      "finding": "Finite MoonRunner launch trim and initialized pack use different pack temperatures.",
+      "original_independent_check": "Prepare the resolved motor source at the actual ambient pack temperature, then repeat at the solver\u2019s fixed 288.15 K. For 278.15 K the mismatch leaves \u2212.04429966 N\u00b7m; at 308.15 K it reverses to +.05679670 N\u00b7m. The reference-temperature control closes. The two handoff paths supply different R/OCV state.",
+      "claim_limits": "Model-internal launch trim, stock MoonRunner parameters with prescribed atmospheres. No evidence for exact real thermal gradients, launch RPM trace or handling impact.",
+      "historical_source_references": [
+        "app/physics/propulsion.gd:127\u2013130,270\u2013291",
+        "app/sim/flight_session.gd:5645\u20135652,5694\u20135708"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/electric-edf.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/electric_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/electric_probe.cpp"
+      ],
+      "queue_order": 4,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/electric.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/electric.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "ELEC-02",
+      "classification": "confirmed bug",
+      "finding": "The FPV pilot display and battery-loss label reuse the charge-limited bridge voltage as a battery quantity.",
+      "original_independent_check": "In the zero-acceptance case pack I=0 fixes the Thevenin terminal at OCV=25.2 V; independently satisfying the duty-weighted motor bridge gives 68.45177 V. HUD divides by six and labels 11.40863 V/cell. At I=\u2212.05 A and .03 \u03a9 the ohmic loss is .000075 W, whereas the labeled residual is 2.13512 W. Source and bridge work identities still close.",
+      "claim_limits": "Confirmed downstream port/label defect in a prescribed admitted stock parameter state. Floating-node surrogate is an intentional approximation. Physical overvoltage, battery heating and net energy creation have not been demonstrated.",
+      "historical_source_references": [
+        "app/physics/multirotor/controlled_plant.gd:576\u2013615,1677\u20131684",
+        "app/vehicles/multirotor/multirotor_hud.gd:1124\u20131135"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/electric-edf.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/electric_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/electric_probe.cpp"
+      ],
+      "queue_order": 6,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/electric.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/electric.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "ELEC-03",
+      "classification": "confirmed bug",
+      "finding": "An offline motor diagnostic treats measured DC input current as equivalent motor current.",
+      "original_independent_check": "Vendor half-row input is 23.88 V \u00d7 10.97 A = 261.9636 W. In an ideal bridge Ibus=d\u00b7Imotor, so using 10.97 A as motor current with legacy d=.49334231 implies 5.41197 A and 129.238 W. A DC-power-consistent inversion gives d=.54443845 and motor-equivalent 20.1492 A.",
+      "claim_limits": "Offline research diagnostic only. There is no demonstrated runtime motor calibration regression or measured bridge phase current.",
+      "historical_source_references": [
+        "research/drone-racing/openrc-fpv5-x1/derive.py:122\u2013141,247\u2013257"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/electric-edf.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/electric_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/electric_probe.cpp"
+      ],
+      "queue_order": 6,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/electric.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/electric.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "ELEC-04",
+      "classification": "implementation limitation",
+      "finding": "The baseline does not contain a qualified installed electric ducted-fan propulsion family.",
+      "original_independent_check": "Trace aircraft data admission, stage dispatch and current aircraft definitions. Existing electric load path is an open propeller, the turbine is a combustion turbojet, and planning issue/PR materials describe future EDF measurement and implementation. These establish an absent capability.",
+      "claim_limits": "No current aircraft\u2019s EDF force prediction was measured. An installed electric fan needs matched net axial force, current, RPM/inflow and duct/install losses; open prop/turbojet coefficients cannot be quantitatively transferred.",
+      "historical_source_references": [
+        "app/physics/aircraft_data.gd",
+        "app/physics/propulsion.gd",
+        "research/native-kernel/src/nk_stage.hpp:269\u2013319"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/electric-edf.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/electric_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/electric_probe.cpp"
+      ],
+      "queue_order": 12,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/electric.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/electric.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "ENG-01",
+      "classification": "implementation limitation",
+      "finding": "Available aggregate fleet/benchmark attribution does not identify the per-accepted-tick owner and delegated hooks.",
+      "original_independent_check": "Trace optional native tick attempt, null/empty fallback, generic integrator and actual native answer counter. A successful native stage only identifies a stage. A native tick answer can call qualified hooks, and the enclosing endpoint can still require commit. Pair per-tick answer deltas with accepted ordinals, stage/hook/fallback identity and trace.",
+      "claim_limits": "A measurement gap; native source can already answer qualified cases. No evidence that all present fleet work runs in either backend, nor a CPU regression.",
+      "historical_source_references": [
+        "app/sim/simulation.gd:481\u2013500,737\u2013748",
+        "research/native-kernel/src/nk_kernel.cpp:3473,3517,3808,4018\u20134043",
+        "research/native-kernel/README.md"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/native-engine.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/native_engine_probe.cpp"
+      ],
+      "queue_order": "parallel",
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/native-engine.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/native-engine.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "ENG-02",
+      "classification": "performance opportunity",
+      "finding": "Native event/substep helpers allocate temporary buffers on selected successful paths.",
+      "original_independent_check": "Read vector sizing and copy sites and separate calls, bytes, derivative evaluations and retained peak size. On the 32-double helper fixture, one clear plain piece makes 0 allocation calls vs 2/512 bytes across eight pieces; declared no-crossing at eight pieces makes 25/6400. Four RK slopes \u00d7 eight pieces minus supplied first slope equals 31 further RHS calls.",
+      "claim_limits": "Actual C++ helper with local GCC 14.2. Scalar operator-new counts do not measure job-wide allocations, peak bytes, latency or FPS. Preserve event order and floating-point replay.",
+      "historical_source_references": [
+        "research/native-kernel/src/nk_tick.hpp:114\u2013170,203\u2013239,293\u2013341,369\u2013386,1004\u20131042"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/native-engine.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/native_engine_probe.cpp"
+      ],
+      "queue_order": 9,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/native-engine.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/native-engine.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "ENG-03",
+      "classification": "performance opportunity",
+      "finding": "The same spatial blade-load calculation can be reused within one eligible native stage.",
+      "original_independent_check": "Trace the first non-glow/non-turbine local thrust/torque pair into stage and wake calls with identical arguments. The separately grouped shaft torque is a different expression-order path: 1813 of 4096 deterministic finite pairs have different torque bits. This defeats broad numerical-equivalence caching.",
+      "claim_limits": "Cache only the identical computation on the eligible successful route, after preserving refusal and operation order. Optimizer elimination, call counts in a rendered package, and speed gain remain unmeasured.",
+      "historical_source_references": [
+        "research/native-kernel/src/nk_stage.hpp:332\u2013346,395\u2013402",
+        "research/native-kernel/src/nk_prop.hpp:105\u2013132"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/native-engine.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/native_engine_probe.cpp"
+      ],
+      "queue_order": 9,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/native-engine.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/native-engine.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "ENG-04",
+      "classification": "performance opportunity",
+      "finding": "The separate ground native wrapper repeatedly decodes stable model fields and computes corner geometry.",
+      "original_independent_check": "The wrapper reads 32 required scalar keys, one optional key and five packed arrays per eligible force call. Its validation and kernel validation occur separately; corner geometry is assembled for the road query and again for stage evaluation. Live Nitro parameter overrides must still enter each stage.",
+      "claim_limits": "Static count of production source paths, with separate ground ABI. A per-instance prepared model/workspace is a proposal. Costs and savings require target hardware and live dynamic override controls.",
+      "historical_source_references": [
+        "research/rc-monster-truck/native/src/ground_vehicle_native.cpp:99\u2013173,678\u2013698",
+        "research/rc-monster-truck/native/src/ground_vehicle_kernel.hpp:749,775"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/native-engine.md",
+        "research/native-physics-audit-2026-11-28/evidence/components.json",
+        "research/native-physics-audit-2026-11-28/probes/native_engine_probe.cpp"
+      ],
+      "queue_order": 9,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/native-engine.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/native-engine.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "MECH-01",
+      "classification": "confirmed bug",
+      "finding": "A stationary stock truck\u2019s tire response on a uniform road changes with compass heading.",
+      "original_independent_check": "On a level isotropic road a simultaneous yaw rotation preserves every body-frame force and torque. A north-only identity-quaternion shortcut ignores asymmetric suspension travel. At +1 mm front-left travel, a 90\u00b0 heading change yields front-left lateral force 0\u21925.380361 N and roll acceleration 1.875412\u2192.592691 rad/s\u00b2. The symmetric rest control agrees.",
+      "claim_limits": "Actual ground C++ component with stock MT8 parameters. Fitted terrain and prescribed states, no piloted stock trajectory or package throughput.",
+      "historical_source_references": [
+        "research/rc-monster-truck/native/src/ground_vehicle_kernel.hpp:413\u2013424,805\u2013815,914\u2013938",
+        "app/physics/ground_vehicle/vehicle_dynamics.gd:1186\u20131195,1308\u20131328,2149\u20132161"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/mechanics.md",
+        "research/native-physics-audit-2026-11-28/evidence/components-additional.json",
+        "research/native-physics-audit-2026-11-28/probes/mechanics_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/mechanics_probe.cpp"
+      ],
+      "queue_order": 2,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/mechanics.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/mechanics.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "MECH-02",
+      "classification": "confirmed bug",
+      "finding": "Adding wall forces after the tire solve leaves a sticking-patch acceleration residual.",
+      "original_independent_check": "A coupled sticking constraint contains JM\u207b\u00b9f_wall; applying that term after tire projection omits its compensating contact reaction. Two 0.5 mm compressions at 6500 N/m give 6.5 N. The actual native ground factorization plus source-equivalent ordering gives 2.639596 m/s\u00b2 maximum patch residual vs 7.66e\u22127 with the identical force supplying the pre-solve external-wrench input. Zero friction/clear wall agree; half-brake separates MECH-01.",
+      "claim_limits": "Stock electric MT8 geometry and load law, prescribed stage. Wall adapter ordering is source traced; complete electric/Nitro package behavior and handling magnitude remain open.",
+      "historical_source_references": [
+        "app/physics/ground_vehicle/vehicle_dynamics.gd:721\u2013759,813\u2013926",
+        "research/rc-monster-truck/native/src/ground_vehicle_kernel.hpp:644\u2013705,1019\u20131034"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/mechanics.md",
+        "research/native-physics-audit-2026-11-28/evidence/components-additional.json",
+        "research/native-physics-audit-2026-11-28/probes/mechanics_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/mechanics_probe.cpp"
+      ],
+      "queue_order": 2,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/mechanics.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/mechanics.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "MECH-03",
+      "classification": "confirmed bug",
+      "finding": "Rotational box padding can classify a physically outside point as initially inside and suppress true entry.",
+      "original_independent_check": "A roll around the face normal leaves each point\u2019s normal coordinate invariant. A 20 \u03bcm initial gap and 10 mm advance give exact crossing fraction .002 for the stock Stik spinner. The initial gap is below 77.54 \u03bcm padding, so the padded-start rejection removes it. All 25 other stock witnesses start farther away. Zero roll restores entry; outward travel stays clear.",
+      "claim_limits": "Analytic geometry and source branch with complete stock 26-point hull, constructed placement. Earlier geometry counterexample is corroborated, not a new current flight observation.",
+      "historical_source_references": [
+        "app/sim/scenery_collision.gd:125\u2013166,470\u2013520,696\u2013699",
+        "app/sim/flight_session.gd:4207\u20134222",
+        "app/physics/aircraft_data.gd:560\u2013568,593\u2013603,2517\u20132524"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/mechanics.md",
+        "research/native-physics-audit-2026-11-28/evidence/components-additional.json",
+        "research/native-physics-audit-2026-11-28/probes/mechanics_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/mechanics_probe.cpp"
+      ],
+      "queue_order": 5,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/mechanics.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/mechanics.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "MECH-04",
+      "classification": "confirmed bug",
+      "finding": "An unloaded airborne tire can reject a physically valid vertical attitude.",
+      "original_independent_check": "At \u00b190\u00b0 pitch body-forward aligns with the terrain normal, so its tangent projection is zero. All wheels are unloaded 10 m above terrain; the solver nevertheless tests the forward-axis norm before deciding whether a friction constraint is needed. The actual component rejects \u00b190\u00b0, accepts 89.999999\u00b0 and returns zero tire loads.",
+      "claim_limits": "Stock MT8 at prescribed near-vertical orientations. No demonstrated frequency in jumps or ground-contact singularity policy.",
+      "historical_source_references": [
+        "research/rc-monster-truck/native/src/ground_vehicle_kernel.hpp:853\u2013916",
+        "app/physics/ground_vehicle/vehicle_dynamics.gd:1245\u20131260,1269\u20131310"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/mechanics.md",
+        "research/native-physics-audit-2026-11-28/evidence/components-additional.json",
+        "research/native-physics-audit-2026-11-28/probes/mechanics_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/mechanics_probe.cpp"
+      ],
+      "queue_order": 2,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/mechanics.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/mechanics.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "CTRL-01",
+      "classification": "confirmed bug",
+      "finding": "A regular attitude crosses a discontinuity in the FPV Angle mode roll request.",
+      "original_independent_check": "Normalizing nose- and top-based reference projections produces two different directions at the .2 switch even with centered sticks and finite orientation. The actual prepared controller at 45\u00b0 bank and pitch acos(.2)\u00b11e\u22128 gives \u2212225.629735 vs \u221235.203124\u00b0/s. Quaternion sign does not change it; zero bank removes the jump.",
+      "claim_limits": "The measured change is the raw outer-loop demand. The 166.97658\u00b0/s next filtered-sample difference is independently computed for common memory. Actual rate, pilot incidence and closed-loop excursion are unmeasured.",
+      "historical_source_references": [
+        "app/physics/multirotor/flight_controller.gd:330\u2013355,447\u2013475",
+        "app/vehicles/multirotor/osd_model.gd:175"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/flight-controls.md",
+        "research/native-physics-audit-2026-11-28/evidence/components-additional.json",
+        "research/native-physics-audit-2026-11-28/probes/controls_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/controls_probe.cpp",
+        "research/native-physics-audit-2026-11-28/evidence/controls-actual.json",
+        "research/native-physics-audit-2026-11-28/probes/controls_actual.gd"
+      ],
+      "queue_order": 3,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/controls.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/controls.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "CTRL-02",
+      "classification": "confirmed bug",
+      "finding": "Tracking anti-windup cannot see the upstream software torque clamp.",
+      "original_independent_check": "The integral uses K\u1d62e+Kaw(\u03c4allocated\u2212\u03c4clipped). With all four allocated thrusts interior, \u03c4allocated=\u03c4clipped although |\u03c4raw|=.922831915 N\u00b7m exceeds .35 N\u00b7m. A checked production sample advances I by +.008544740 N\u00b7m into positive saturation, by its negative for negative yaw, and zero for neutral. I is separately bounded \u00b1.06 N\u00b7m.",
+      "claim_limits": "One valid armed Acro sample. Recovery time, overshoot and perceived handling are unmeasured. The separately documented OCV actuator-map approximation is recorded as scoped supporting evidence.",
+      "historical_source_references": [
+        "app/physics/multirotor/flight_controller.gd:358\u2013401",
+        "app/physics/multirotor/allocator.gd:70\u201377,137\u2013158",
+        "app/physics/multirotor/actuator_map.gd:1\u20139,47\u201374"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/flight-controls.md",
+        "research/native-physics-audit-2026-11-28/evidence/components-additional.json",
+        "research/native-physics-audit-2026-11-28/probes/controls_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/controls_probe.cpp",
+        "research/native-physics-audit-2026-11-28/evidence/controls-actual.json",
+        "research/native-physics-audit-2026-11-28/probes/controls_actual.gd"
+      ],
+      "queue_order": 3,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/controls.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/controls.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "CTRL-03",
+      "classification": "deliberate documented simplification",
+      "finding": "Legacy fixed-wing force stages hold the endpoint achieved servo angle throughout the interval.",
+      "original_independent_check": "Stock Jensen elevator limit 20\u00b0 and .14 s neutral-to-full imply 20/(240\u00d7.14)=.595238\u00b0 endpoint and .297619\u00b0 exact first-interval mean at constant slew. The pre-step stores the endpoint before stage 1 and the same value is read throughout. Sign-reversed and small-command cases discriminate the timing law.",
+      "claim_limits": "Deflection exposure only; a factor of two in first-step deflection exposure does not imply twice the aerodynamic load or a handling error of that size. Existing interval protocol is optional and narrower.",
+      "historical_source_references": [
+        "research/native-kernel/src/nk_pre_step.hpp:129\u2013133,252\u2013256",
+        "research/native-kernel/src/nk_stage.hpp:306\u2013314",
+        "app/sim/flight_session.gd:6483\u20136509,6540\u20136544,6894\u20136898",
+        "app/sim/servo_interval_flight.gd:27\u201359"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/flight-controls.md",
+        "research/native-physics-audit-2026-11-28/evidence/components-additional.json",
+        "research/native-physics-audit-2026-11-28/probes/controls_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/controls_probe.cpp"
+      ],
+      "queue_order": 10,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/controls.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/controls.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "CTRL-04",
+      "classification": "deliberate documented simplification",
+      "finding": "The playable helicopter directly maps held commands to pitch without swash/tail servo dynamics.",
+      "original_independent_check": "Trace command-to-pitch before rotor evaluation at the same continuous state. On the X-Cell at \u03a9=167 rad/s the signed inputs move cyclic \u2212.030\u2192+.030 and tail pitch .025\u2192.175 rad. Tail-component yaw moment therefore changes .715048\u21925.005337 N\u00b7m immediately. A stationary rotor produces zero in both cases.",
+      "claim_limits": "This is a component load jump under prescribed input. The full instantaneous body acceleration was not measured and the body angular rate and attitude remain continuous under a finite torque. Actual servo/linkage response is missing. HX700 is laboratory-only.",
+      "historical_source_references": [
+        "research/native-kernel/src/nk_helicopter_controls.hpp:130\u2013173",
+        "research/native-kernel/src/nk_helicopter_stage.hpp:238,265\u2013268",
+        "research/native-kernel/src/nk_helicopter_tail_rotor.hpp"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/flight-controls.md",
+        "research/native-physics-audit-2026-11-28/evidence/components-additional.json",
+        "research/native-physics-audit-2026-11-28/probes/controls_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/controls_probe.cpp"
+      ],
+      "queue_order": 12,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/controls.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/controls.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "MATH-01",
+      "classification": "deliberate documented simplification",
+      "finding": "The fixed-wing endpoint-held lagged RPM biases the stock Jensen\u2019s transient thrust impulse.",
+      "original_independent_check": "Integrate the stock n(t)\u00b2 for n=a+b exp(\u2212t/\u03c4), a=11149, b=\u22128349 rpm and \u03c4=.25 s. F=\u03c1CTD\u2074n\u00b2/3600. Exact .25 s impulse is 3.04965681419 N\u00b7s. The actual native endpoint-hold produces 3.08935377463 (+1.301686%) at 240 Hz. Simpson-weighting stage-time RPM gives 3.04965681500. Holding RPM cadence fixed retains the bias when refining the plant.",
+      "claim_limits": "Static single force element under the specified prescribed throttle step. Endpoint RPM itself is correct. Neither an RK4 defect nor measured flight displacement or acceleration follows.",
+      "historical_source_references": [
+        "research/native-kernel/src/nk_pre_step.hpp:241\u2013254",
+        "research/native-kernel/src/nk_stage.hpp:269\u2013275",
+        "research/native-kernel/src/nk_prop.hpp:105\u2013118",
+        "app/sim/simulation.gd:475\u2013486",
+        "app/data/aircraft/jensen_ugly_stik_60.json:1511\u20131554"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/mathematics.md",
+        "research/native-physics-audit-2026-11-28/evidence/components-additional.json",
+        "research/native-physics-audit-2026-11-28/probes/mathematics_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/mathematics_probe.cpp"
+      ],
+      "queue_order": 10,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/mathematics.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/mathematics.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "MATH-02",
+      "classification": "confirmed bug",
+      "finding": "An admitted custom airship pack can keep supplying the motors after its finite charge is exhausted.",
+      "original_independent_check": "Charge conservation is dQ/dt=\u2212I. For the admitted 3.2 V/cell cutoff below 3.3 V/cell empty OCV the model instead sets dSOC/dt=0 with I>0. At actual loaded-model SOC=0 the production stage returns .465725846 A, 4.60092535 W, .907183126 N. A coupled step from SOC=1e\u22128 finishes at \u22121.12507849e\u22127 with continued current. The stock cutoff gives zero steady empty drive.",
+      "claim_limits": "Supported custom pack paired with stock blimp parameters. The separate 201.45417 s run and 4.65730 C post-empty draw are reduced actual-law integration at specified commands, not a whole flight. No default-pack endurance shortfall follows.",
+      "historical_source_references": [
+        "app/physics/airship/airship_data.gd:162\u2013170,555\u2013560",
+        "app/physics/airship/airship_dynamics.gd:187\u2013221,236\u2013245,588\u2013597",
+        "app/sim/airship/session.gd:91\u201399,161\u2013175"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/mathematics.md",
+        "research/native-physics-audit-2026-11-28/evidence/components-additional.json",
+        "research/native-physics-audit-2026-11-28/probes/mathematics_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/mathematics_probe.cpp",
+        "research/native-physics-audit-2026-11-28/evidence/mathematics-actual.json",
+        "research/native-physics-audit-2026-11-28/probes/mathematics_actual.gd"
+      ],
+      "queue_order": 8,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/mathematics.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/mathematics.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "MATH-03",
+      "classification": "confirmed bug",
+      "finding": "Near-spherical admitted airship added-mass preparation loses its analytic positive sphere limit.",
+      "original_independent_check": "For b/a=1\u22121e\u221210 the stable expansion (atanh e\u2212e)/e\u00b3=1/3+e\u00b2/5+\u2026 gives k1=.49999999994 and k2=.50000000003. The actual successfully derived production model gives .43503530687 and .53473916082. At 1\u22121e\u221212 the document loads but the corrupted derived mass fails Cholesky. Stock blimp coefficients match the stable reference.",
+      "claim_limits": "The first is a wrong coefficient on an admitted model; the more extreme case is a false derivation refusal of a physical prolate shape, not a running negative-mass airship. The stock blimp lies far outside the cancellation regime.",
+      "historical_source_references": [
+        "app/physics/airship/airship_data.gd:397\u2013411,435\u2013446",
+        "app/tests/test_airship_dynamics.gd:32\u201346,151\u2013158,183\u2013194"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/mathematics.md",
+        "research/native-physics-audit-2026-11-28/evidence/components-additional.json",
+        "research/native-physics-audit-2026-11-28/probes/mathematics_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/mathematics_probe.cpp",
+        "research/native-physics-audit-2026-11-28/evidence/mathematics-actual.json",
+        "research/native-physics-audit-2026-11-28/probes/mathematics_actual.gd"
+      ],
+      "queue_order": 8,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/mathematics.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/mathematics.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    },
+    {
+      "id": "MATH-04",
+      "classification": "confirmed bug",
+      "finding": "A valid user-authored stiff airship contact exceeds the accuracy/stability of one fixed RK4 step.",
+      "original_independent_check": "The admitted one-wheel, centered, neutral/buoyant fixture reduces exactly to x\u2033=\u2212(k/m)max(x,0), m=1.225\u03c0/3 kg, k=1e6 N/m. Exact rebound speed is 1 m/s after 3.558215 ms. For h=1/240 and v0=1, evaluating the four unilateral RK stages gives vout=1\u2212(h sqrt(k/m))\u00b2/3=\u22123.511194532 m/s. The actual production model/integrator gives 12.32848704 times incident energy. At 3840 Hz the ratio is .99984342; the soft 400 N/m control at 240 Hz also nearly closes.",
+      "claim_limits": "Fully admitted custom stiff, undamped centered contact and isolated analytic geometry. The stock 450 N/m and 22 N\u00b7s/m gear is different. Sixteen substeps do not universally certify arbitrary admitted contact sets.",
+      "historical_source_references": [
+        "app/physics/airship/airship_data.gd:189\u2013203",
+        "app/physics/airship/airship_dynamics.gd:403\u2013416,474\u2013491",
+        "app/sim/airship/session.gd:161\u2013175",
+        "app/sim/simulation.gd:565\u2013581"
+      ],
+      "original_evidence": [
+        "docs/research/native-physics-audit-2026-11-28/domains/mathematics.md",
+        "research/native-physics-audit-2026-11-28/evidence/components-additional.json",
+        "research/native-physics-audit-2026-11-28/probes/mathematics_probe.py",
+        "research/native-physics-audit-2026-11-28/probes/mathematics_probe.cpp",
+        "research/native-physics-audit-2026-11-28/evidence/mathematics-actual.json",
+        "research/native-physics-audit-2026-11-28/probes/mathematics_actual.gd"
+      ],
+      "queue_order": 8,
+      "native_contract_document": "docs/research/native-physics-audit-2026-11-28/handoff/mathematics.md",
+      "native_contract_json": "research/native-physics-audit-2026-11-28/evidence/handoff/mathematics.json",
+      "current_independent_review": "docs/research/native-physics-audit-2026-11-28/continuation-verification.md"
+    }
+  ],
+  "specialist_packages": [
+    {
+      "domain": "aerospace",
+      "path": "research/native-physics-audit-2026-11-28/evidence/handoff/aerospace.json",
+      "sha256": "7ca428fd62668ec07def930e5c8849bd98654c6e64fccd50c43b4233c70c29e1"
+    },
+    {
+      "domain": "helicopter",
+      "path": "research/native-physics-audit-2026-11-28/evidence/handoff/helicopter.json",
+      "sha256": "357bc4c487bba2739c2275e7d1a84b88ab7a4b99c69f9568f7dd5212e4c258f4"
+    },
+    {
+      "domain": "multirotor",
+      "path": "research/native-physics-audit-2026-11-28/evidence/handoff/multirotor.json",
+      "sha256": "c1c9ca64de51b8a0cc85046caf755a39e90089942f2a770c24e39d0f1a826cc8"
+    },
+    {
+      "domain": "propulsion",
+      "path": "research/native-physics-audit-2026-11-28/evidence/handoff/propulsion.json",
+      "sha256": "2907a0ec33716467f1b5f811a279a3f9238e393b83239f77171f510549ab4f41"
+    },
+    {
+      "domain": "electric",
+      "path": "research/native-physics-audit-2026-11-28/evidence/handoff/electric.json",
+      "sha256": "505626e99752ddbf0ddb0222a13fb5b41b0b5d44ce5f283b5f7866620f3523b8"
+    },
+    {
+      "domain": "native-engine",
+      "path": "research/native-physics-audit-2026-11-28/evidence/handoff/native-engine.json",
+      "sha256": "59c8e691deb980498d4fa6b0dd845ea17c18dc3af7329448f5f058afbc4318bd"
+    },
+    {
+      "domain": "mechanics",
+      "path": "research/native-physics-audit-2026-11-28/evidence/handoff/mechanics.json",
+      "sha256": "fa65d14c55364232f75aa885a9956baca27f52f800bd32e44db0205a2a016083"
+    },
+    {
+      "domain": "controls",
+      "path": "research/native-physics-audit-2026-11-28/evidence/handoff/controls.json",
+      "sha256": "55564df55f71be6df7e7688feceb42149907055962d4e4c0af4aa78d2fd27a4c"
+    },
+    {
+      "domain": "mathematics",
+      "path": "research/native-physics-audit-2026-11-28/evidence/handoff/mathematics.json",
+      "sha256": "be215ebeb4cacd140d2a4c50003d87e7c66129af570772b06d77df5955ddc28d"
+    }
+  ],
+  "common_native_contract": "docs/research/native-physics-audit-2026-11-28/handoff/README.md",
+  "limitations": [
+    "No production fix, engine run, target benchmark or physical measurement in this continuation.",
+    "Original receipts remain historical; source hash identity alone is not installed-flight acceptance.",
+    "All proposed files/APIs and native adapters require implementation, independent tests and admission."
+  ]
+}

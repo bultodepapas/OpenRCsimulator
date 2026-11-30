@@ -1,0 +1,463 @@
+{
+  "schema": "openrc-flight-controls-implementation-contracts-v1",
+  "domain": "flight controls, allocation and actuators",
+  "audit_parent": "364367dfb0d39914e62ac26e5915c283d0d91d5b",
+  "reviewed_main": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+  "scope": "Read-only source inspection, original component receipts, review of PR metadata and one PR 27 source hunk, and independent binary64 equations. No production change, new engine or native execution, hardware measurement or target timing.",
+  "classifications": {
+    "CTRL-01": "carry forward, confirmed Angle command-law bug; exact quaternion tie is a nested representation defect",
+    "CTRL-02": "carry forward, confirmed upstream saturation feedback bug; stock I remains bounded",
+    "CTRL-03": "carry forward, documented endpoint-hold timing simplification and native interval implementation gap",
+    "CTRL-04": "carry forward, documented instantaneous achieved linkage simplification"
+  },
+  "source_sha256": {
+    "app/physics/multirotor/flight_controller.gd": "d9a1155de833b9c761101c0a6f4a9b63a5d3c153e11d18b27723379c65de7e42",
+    "app/physics/multirotor/allocator.gd": "754befccc91dd1ac25684cefeb523bfc12dc16c436e7a84040975a4337a4dcfc",
+    "app/physics/multirotor/actuator_map.gd": "d09b54a80890fef231bd09bb57050ec5a1f0fb9992ed4c221bf563614a89148d",
+    "app/physics/multirotor/controlled_plant.gd": "725ecbc9d164ea73a2b0aad574462c564279339bd6df788a131920aa071ffc4c",
+    "app/sim/multirotor/session.gd": "2069176b5ca0004d286312fc4cb4ea362309bea3e51c4341a1010fdbf5421115",
+    "app/sim/servo_interval_flight.gd": "26e8fcde62da94156f1eff1c4aa1937b51426d3120bb72957171bc4f4a799c42",
+    "research/native-kernel/src/nk_pre_step.hpp": "6fc82b558add88212decb743ffe57b132d2388e8bca26153eff2d2f9beea1008",
+    "research/native-kernel/src/nk_stage.hpp": "3afc1a6060e1f108852d57735828293b445f7ddc156f89b1cf917173056b91a0",
+    "research/native-kernel/src/nk_helicopter_controls.hpp": "436627ae5faa05d342d083bf5c18202486c70c8e05fd456eb238ee72370ff2fa",
+    "research/native-kernel/src/nk_helicopter_stage.hpp": "6fc489f305ddb5c139fb93aa38aea1e6f24a2bf5ee669f8a2947f36ee30d87ca"
+  },
+  "original_receipts": {
+    "actual": "research/native-physics-audit-2026-11-28/evidence/controls-actual.json",
+    "historical_actual_assertions": 12,
+    "total_historical_actual_across_audit": 48,
+    "original_broad_suite_assertions": 6527,
+    "reference_by_id": "docs/research/native-physics-audit-2026-11-28/domains/flight-controls.md",
+    "previous_scalar_check": "research/native-physics-audit-2026-11-28/evidence/refresh-oracles-final.json",
+    "this_review_new_production_assertions": 0
+  },
+  "existing_tracks": [
+    {
+      "number": 27,
+      "head": "40c6d61a573ae232ff7370b8c3bab00535879824",
+      "status": "open draft, unmerged at review",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/pull/27",
+      "inspected": "GitHub metadata, changed filenames and patch for app/sim/native/stage_config.gd",
+      "scope": "StageConfig.pack_deflections emits a fresh elevator, aileron_right, aileron_left, rudder, optional flap packet. Seven existing fixed-wing callers retain ownership of when to sample. ORFL framing/checksum/short-write work also touches multirotor flight_log.gd. No new FPV controller, physical stage-local slew/partition or helicopter servo law.",
+      "integration": "Consume the shared fixed-wing encoder if integrated. Keep typed multirotor pilot/state ABI and actuator timing separate."
+    },
+    {
+      "number": 16,
+      "head": "ef87c8b1cbfbc05a82df54e92ccac46b0baea71d",
+      "status": "open draft, unmerged at review",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/pull/16",
+      "inspected": "GitHub metadata",
+      "scope": "X-Cell native stage lake path and water-gated host routing; no four-servo identification or achieved linkage dynamics."
+    }
+  ],
+  "native_foundation": {
+    "proposed_owner": "research/native-kernel/src/nk_multirotor_controller.hpp",
+    "binding": "research/native-kernel/src/nk_kernel.cpp",
+    "proposed_adapter": "app/sim/native/multirotor_sample_adapter.gd",
+    "proposed_component_gate": "research/native-kernel/test_multirotor_controller.cpp",
+    "existing_reference": [
+      "app/physics/multirotor/flight_controller.gd:27-72,106-174,244-405,408-475",
+      "app/physics/multirotor/allocator.gd:14-27,70-77,137-158",
+      "app/physics/multirotor/actuator_map.gd:14-74",
+      "app/physics/multirotor/rates.gd:55-67",
+      "app/physics/multirotor/controlled_plant.gd:306-322,341-347,368",
+      "app/sim/race/race_model.gd:29-42,134,161,246-260",
+      "app/sim/simulation.gd:718-749,977-1018,1240-1268",
+      "app/sim/multirotor/session.gd:647-681,1158-1207"
+    ],
+    "interface": "Immutable PreparedController; AcceptedSampleView with body-to-NED quaternion, body angular rates, controller state, sampled supply; PilotFrame with four binary64 controls, typed arm/mode/generation/ready/action bits; SampleClock with integer ordinal plus binary64 h=1/240 s; pure candidate/result, no object-owned per-flight memory.",
+    "ownership": "Publish new body/continuous, controller aux[31], modes[8], held pilot row[9/10], motor commands, cursor and events at accepted boundary only. Race action is outside FC. Speculative attempts may rerun a pure sample for the same ordinal. Each accepted outer tick contributes exactly one sample and one tape row.",
+    "validation": [
+      "Admitted command range, shapes, finite floats, exact integers/enums, supply and clock",
+      "Original lab and stock electric prepare/allocate/command parity including weighted active set and 81-set fallback, according to existing parity criteria; signed turtle path bypasses ordinary allocator.",
+      "Disarm, reconnect, fresh OFF–ON, throttle reset/recovery, mode switch and turtle restore; no new I/D/arm state sampled during RK or event localization.",
+      "Stage-refusal after new pilot B and late-endpoint refusal after a valid sample B restore accepted row A, modes, prior motor duty, all controller/body state, pilot tape, and race event chronology. Same-binary checkpoint resume and successful retry B reproduce accepted bytes and events.",
+      "Exercise free and race wrapper, 1/2/4 plant pieces at product 240 Hz, separately identified 960 and 1920 Hz research schedules."
+    ],
+    "existing_host_gates": [
+      "app/tests/test_mr_rates.gd",
+      "app/tests/test_mr_allocator.gd",
+      "app/tests/test_mr_turtle.gd",
+      "app/tests/test_mr_controlled_plant.gd",
+      "app/tests/test_mr_controller_authority.gd",
+      "app/tests/test_mr_sample_rate.gd",
+      "app/tests/test_mr_session.gd",
+      "app/tests/test_mr_race_integrity.gd"
+    ],
+    "engineering_days": [
+      6,
+      10
+    ],
+    "dependencies": [
+      "Existing project-owned float64 math and deterministic preparation/binding",
+      "Qualified target binary required for native session acceptance; entire native plant/event solver may follow independently."
+    ],
+    "physical_scope": "The current product supply passed to the static controller map is OCV at sampled charge. Downstream statically predicted torque differs from measured shaft torque and from voltage under load.",
+    "risks": [
+      "Implicit race prefix constants can shift race state if raw trace fields become persistent aux lanes.",
+      "Reinterpreting host callbacks or refinements as new samples double-updates filters, latches and integral.",
+      "Changing allocator iteration/conditioning decisions spoils baseline parity. Separate new controller law and replay identity from parity port."
+    ]
+  },
+  "contracts": [
+    {
+      "id": "CTRL-01",
+      "owner": "native FPV controls after parity slice",
+      "first_commit": "Add a new Angle identity and pure roll/pitch tilt target in the native controller. Stock X1 bounded tilt first. Pilot yaw-rate remains the rates output. Expose the version at controlled_plant.build for checkpoint/log/replay identity. Reference mirror follows the selectable law.",
+      "control_law": [
+        "Set φ,θ to max_tilt times body-relative roll/pitch stick. g=R(q)^T eD, d=(-sinθ,cosθ sinφ,cosθ cosφ), v=d×g. For s=||v||>0, p,q setpoint = gain*[atan2(s,d·g)*(v/s)]_xy clipped per axis. Use a scaled norm and normalize before multiplication.",
+        "At exact alignment return (0,0). At exact opposition use the horizontal unit tangent (-d_y,d_x,0)/hypot(d_x,d_y), oriented with first nonzero component positive, or +x if the horizontal projection of d is zero. The tie input is representation-invariant. A global continuous single-valued shortest recovery axis at opposition is impossible.",
+        "At neutral, compares level direction directly. At nonzero sticks d specifies pilot-relative desired gravity without a nose or canopy heading. Compass heading is independent. This candidate adds no history. An alternative with history requires explicit start, mode, checkpoint and rejection rules."
+      ],
+      "historical_witness": {
+        "pose_delta_rad": 2e-8,
+        "bank_deg": 45,
+        "roll_raw_jump_deg_s": 190.426611,
+        "roll_next_smoothed_jump_deg_s": 166.97658,
+        "literal_opposition_deg_s": [
+          -400,
+          400
+        ],
+        "trig_pi_fixture_deg_s": [
+          -400,
+          -400
+        ]
+      },
+      "admission": [
+        "Raw roll/pitch component changes <0.001 deg/s with both signs and traversal directions across old seam at ±45°/±80° bank, zero and mixed stick.",
+        "Both exact ±q inputs produce identical within 1e−12 rad/s, finite bounded nonzero recovery, stable repeated state; several near-antipodal approach directions remain finite.",
+        "Requested mixed bank and pitch is an equilibrium for any world yaw; ±single-axis signs and 0.5-stick/27.5° reference hold. Preserve Acro/yaw, zero-bank seam, inversion recovery, mode transitions/restore and OSD heading consumer.",
+        "Stock 55° first; the loader admits 90° (app/physics/multirotor_data.gd:590-591,1071-1077). At horizontal desired gravity the projected roll/pitch law can lose correction for some azimuthal errors. Keep prior identity available and require a separate corner policy/authority test for that extension."
+      ],
+      "evidence_paths": [
+        "app/physics/multirotor/flight_controller.gd:330-344,447-475",
+        "app/vehicles/multirotor/osd_model.gd:175",
+        "app/data/multirotors/openrc-fpv5-x1.json:235-254",
+        "app/tests/test_mr_controlled_plant.gd:193-220",
+        "research/native-physics-audit-2026-11-28/probes/controls_actual.gd"
+      ],
+      "engineering_days": [
+        2,
+        4
+      ],
+      "risks": "Axis choice at inversion, behavior under simultaneous pilot yaw/tilt, changed recorded trajectories and the separately admitted configurable 90° endpoint. Candidate formula is not a closed-loop or hardware qualification."
+    },
+    {
+      "id": "CTRL-02",
+      "owner": "native FPV controls/allocator after parity slice",
+      "first_commit": "Retain separate raw, limited and statically allocated torque vectors in the candidate. Block only outward error-driven I update at the upstream bound and keep the signed tracker of the downstream allocation residual.",
+      "equation": "For L≥0, r=Kp*e+I−Kd*D+Kff*dot(ωsp), l=clip(r,−L,L), a=predicted allocated torque. g=Ki*e; g'=0 for (r≥L and g>0) or (r≤−L and g<0), else g'=g. If armed and above low collective, I_next=clip(I+h*(g'+Kaw*(a−l)),−Imax,Imax). Disarm resets; low collective freezes.",
+      "upstream_yaw": {
+        "collective": 0.65,
+        "raw_Nm": 0.922831914878,
+        "limited_Nm": 0.35,
+        "allocated_Nm": 0.35,
+        "legacy_delta_I_Nm": 0.008544739953,
+        "candidate_abs_limit_Nm": 1e-12,
+        "naive_combined_gain_per_s": 20,
+        "naive_combined_delta_I_Nm": -0.03919125,
+        "include_negative_and_zero": true
+      },
+      "unwind_roll": {
+        "rate_error_rad_s": -1,
+        "setpoint_acceleration_rad_s2": 1000,
+        "raw_Nm": 1.1,
+        "limited_allocated_Nm": 0.9,
+        "expected_delta_I_Nm": -0.0004166666666666667,
+        "absolute_tolerance_Nm": 1e-12,
+        "include_sign_mirror": true
+      },
+      "admission": [
+        "Upstream-only both signs and exact equality, unsaturated, low-collective, disarmed, rotor-box-only and combined clipping. Explicit downstream residual and I bound must match expected algebra.",
+        "Release/reversal tape records rise, peak, settling, actuator targets, and limited versus allocated moments. Existing research screens compare cadence response with rise ≤15%, settling ≤20%, overshoot difference ≤5 percentage points. Check distinct plant-refinement acceptance.",
+        "The residual for a new rotor model must be computed by direct signed forward prediction under a declared supply and branch, across ±yaw and command endpoints. Retain the old linear control. Numeric residuals appear in independent_formula_screen."
+      ],
+      "evidence_paths": [
+        "app/physics/multirotor/flight_controller.gd:358-405",
+        "app/physics/multirotor/controlled_plant.gd:207-218,341-347",
+        "app/physics/multirotor/allocator.gd:70-77,137-158",
+        "app/tests/test_mr_controlled_plant.gd:223-237",
+        "app/tests/test_mr_sample_rate.gd:134-141,169-205"
+      ],
+      "engineering_days": [
+        2,
+        4
+      ],
+      "nonlinear_map_fixture_days": [
+        0.5,
+        1
+      ],
+      "dependencies": "Shared DRONE-01/02 forward/inverse static map, per-rotor sign and claimed thrust/RPM/supply envelope for a future model. Nonlinear optimizer needs its own estimate. Separate measured voltage/estimated bus and actuator dynamics from this static controller gap.",
+      "risks": "A saturated-axis freeze blocks useful unwind; applying current gain to raw tracking can drive inverse I. Estimator errors and retuning can affect rise, overshoot, and recovery."
+    },
+    {
+      "id": "CTRL-03",
+      "owner": "fixed-wing actuators, simulation and native kernel",
+      "first_commit": "Implement native immutable per-axis slew plan and piecewise stage-time sampling under a distinct local-interval route initially matching reference admission. Shares Clock(tick_origin, piece_origin, piece_end, local_phase) with MATH-01; tune/qualify one law at a time.",
+      "proposed_native_file": "research/native-kernel/src/nk_servo_interval.hpp",
+      "integration_paths": [
+        "app/physics/slew_trajectory.gd:11-88",
+        "app/sim/servo_interval_flight.gd:27-59,119-170",
+        "app/sim/flight_session.gd:6369-6386,6483-6509",
+        "app/sim/simulation.gd:1240-1280",
+        "research/native-kernel/src/nk_pre_step.hpp:129-133,252-256",
+        "research/native-kernel/src/nk_stage.hpp:306-314",
+        "research/native-kernel/src/nk_tick.hpp:153-181",
+        "app/tests/test_servo_interval_flight.gd:109-139,325"
+      ],
+      "analytic_exposure": "With unit target reached at fraction f of h, exact normalized mean=1−f/2. For f≤1/2 unsplit RK4 gives 5/6. f=1/2 yields 5/6 vs 3/4, or 11.1111% high; f=1/3 is a false pass.",
+      "thresholds": {
+        "stage_abs_normalized": 1e-10,
+        "exposure_abs_normalized_s": 1e-12,
+        "jensen_initial_mean_deg": 0.297619047619,
+        "jensen_endpoint_deg": 0.595238095238
+      },
+      "admission": [
+        "Ramps, both directions, no motion, arrival at endpoint, exact target bits, distinct and coincident interior cuts, sub-ULP absolute timing, rejection and checkpoint replay.",
+        "Start with stock-like synthetic gearless, conventional finite-OCV electric with calm reference atmosphere and existing exclusions; no stock profile currently selects the optional interval route.",
+        "Check servo-only/RPM-only before combined stage exposure. Review cost at maximal knots including electric event coexistence. Landings, gear/steering, wake, failure-induced jam and other profile interactions precede first stock admission."
+      ],
+      "engineering_days_narrow": [
+        4,
+        7
+      ],
+      "engineering_days_first_stock_after_narrow": [
+        3,
+        6
+      ],
+      "risk": "Steering or downwash consumers can continue to read endpoint; incorrect shared-clock offset merges knots. Historical solver identities preserve recordings."
+    },
+    {
+      "id": "CTRL-04",
+      "owner": "helicopter controls, identification and native kernel",
+      "first_commit": "Land an installed X-Cell synchronized excitation/response fixture, schema and uncertainty for demanded command, horn positions and achieved blade incidence before changing dynamics. Fit the simplest individually bounded travel/rate/lag supported by held-out actuator data.",
+      "integration_paths": [
+        "research/native-kernel/src/nk_helicopter_controls.hpp:130-173",
+        "research/native-kernel/src/nk_helicopter_stage.hpp:154-202,232-269",
+        "research/native-kernel/src/nk_helicopter_binding.hpp",
+        "app/physics/rotorcraft/electronics.gd:186-203,218-251",
+        "app/physics/rotorcraft/lifecycle.gd",
+        "app/sim/helicopter_flight_session.gd:1232-1255",
+        "app/data/aircraft/xcell_60_research.json:407-600",
+        "app/tests/test_heli_swash.gd",
+        "app/tests/test_heli_electronics.gd",
+        "app/tests/test_heli_tail_rotor.gd",
+        "app/tests/test_native_helicopter_session.gd"
+      ],
+      "state_contract": "After identification, apply swash mix/travel and tail PI limit to targets; evolve three swash and one tail physical horn state. Map achieved linkage to collective/cyclic/tail pitch before each force stage. Preserve optional skid memories by appending four lanes, 6→10 airborne or 14→18 with skids. Version both layout/checkpoint and log; fixed control inputs remain held across a tick while existing rotor/electronics continuous state evolves at RK stages.",
+      "historical_witness": {
+        "tail_yaw_min_Nm": 0.715048,
+        "tail_yaw_max_Nm": 5.005337,
+        "difference_Nm": 4.290289,
+        "stopped_head_Nm": 0
+      },
+      "admission": [
+        "At identical actuator/body/shaft state, zero-time input reversal changes achieved angle by ≤1e−12 rad and actuator-induced tail moment by ≤1e−12 N·m. Verify bidirectional nonzero finite-time travel and positive measured rate: a stuck servo also passes the zero-jump gate.",
+        "Record installed geometry/neutral, synchronized command, horn angle and blade pitch including azimuth for main blades, supply and two load levels. Use separate fit and held-out bidirectional runs, trim, positive/negative throw, reversal and small-signal response. Suggested predeclared held-out limits ≤10% 10–90% rise time and ≤5% travel-normalized RMS subject to measurement uncertainty.",
+        "Closed-loop cyclic and yaw, hover/ground pretrim, saturated PI behavior, zero head speed, refusal and checkpoint replay. Calibrate X-Cell and HX-700 independently; flybar/inflow/gyro and governor dynamics are independently modeled."
+      ],
+      "engineering_days_after_identification": [
+        8,
+        15
+      ],
+      "dependencies": "Installed servo and linkage traces, applicable profile and uncertainty. Acquisition calendar time excluded. Reconcile stage ABI if separate lake PR 16 is integrated.",
+      "risk": "Head/gyro tuning may already subsume servo lag; trim shifts and loading/voltage asymmetry can dominate. Historical witness is a component moment, not an angular velocity jump."
+    }
+  ],
+  "reopened_primary_sources": [
+    {
+      "title": "PX4 Development Team. AttitudeControl.cpp, reduced attitude and exact/near-opposition handling.",
+      "url": "https://px4.github.io/Firmware-Doxygen/db/de4/_attitude_control_8cpp_source.html",
+      "lines": "62–75 of source",
+      "scope": "Primary design precedent for thrust-direction and antipodal policy. The proposed memoryless body-frame construction is a separate OpenRC candidate."
+    },
+    {
+      "title": "PX4 Development Team. RateControl.cpp, updateIntegral directional saturation.",
+      "url": "https://px4.github.io/Firmware-Doxygen/d4/dee/_rate_control_8cpp_source.html",
+      "lines": "96–107 of source",
+      "scope": "Primary directional integration precedent. OpenRC retains its own downstream tracking, filter, map, sampling schedule and gains."
+    }
+  ],
+  "independent_formula_screen": {
+    "kind": "independent binary64 formula screen of proposed gravity-vector command, no production functions",
+    "convention": "scalar-first normalized body-to-NED q, FRD axes, stock gain 6/s, per-axis rate cap 400 deg/s, maximum requested axes 55 deg",
+    "seam": [
+      {
+        "bank_deg": -80,
+        "sticks": [
+          0,
+          0
+        ],
+        "minus_deg_s": [
+          104.06999286904426,
+          -400
+        ],
+        "plus_deg_s": [
+          104.06998289067889,
+          -400
+        ],
+        "max_component_delta_deg_s": 0.000009978365369534004
+      },
+      {
+        "bank_deg": -80,
+        "sticks": [
+          0.25,
+          -0.35
+        ],
+        "minus_deg_s": [
+          131.51250466061273,
+          -400
+        ],
+        "plus_deg_s": [
+          131.51249178841775,
+          -400
+        ],
+        "max_component_delta_deg_s": 0.000012872194986357499
+      },
+      {
+        "bank_deg": -45,
+        "sticks": [
+          0,
+          0
+        ],
+        "minus_deg_s": [
+          70.17420114642799,
+          -400
+        ],
+        "plus_deg_s": [
+          70.17419481787593,
+          -400
+        ],
+        "max_component_delta_deg_s": 0.000006328552061063419
+      },
+      {
+        "bank_deg": -45,
+        "sticks": [
+          0.25,
+          -0.35
+        ],
+        "minus_deg_s": [
+          102.39356428596014,
+          -400
+        ],
+        "plus_deg_s": [
+          102.3935551565841,
+          -400
+        ],
+        "max_component_delta_deg_s": 0.00000912937603914088
+      },
+      {
+        "bank_deg": 45,
+        "sticks": [
+          0,
+          0
+        ],
+        "minus_deg_s": [
+          -70.17420114642799,
+          -400
+        ],
+        "plus_deg_s": [
+          -70.17419481787593,
+          -400
+        ],
+        "max_component_delta_deg_s": 0.000006328552061063419
+      },
+      {
+        "bank_deg": 45,
+        "sticks": [
+          0.25,
+          -0.35
+        ],
+        "minus_deg_s": [
+          -59.138240992580045,
+          -400
+        ],
+        "plus_deg_s": [
+          -59.13823595886507,
+          -400
+        ],
+        "max_component_delta_deg_s": 0.000005033714977287218
+      },
+      {
+        "bank_deg": 80,
+        "sticks": [
+          0,
+          0
+        ],
+        "minus_deg_s": [
+          -104.06999286904426,
+          -400
+        ],
+        "plus_deg_s": [
+          -104.06998289067889,
+          -400
+        ],
+        "max_component_delta_deg_s": 0.000009978365369534004
+      },
+      {
+        "bank_deg": 80,
+        "sticks": [
+          0.25,
+          -0.35
+        ],
+        "minus_deg_s": [
+          -111.61205840925291,
+          -400
+        ],
+        "plus_deg_s": [
+          -111.61204828589096,
+          -400
+        ],
+        "max_component_delta_deg_s": 0.00001012336194605723
+      }
+    ],
+    "exact_antipodes": [
+      [
+        400,
+        0
+      ],
+      [
+        400,
+        0
+      ]
+    ],
+    "equilibrium_mixed_stick_at_yaw_1p3_rad": [
+      1.90833280887811e-14,
+      -3.81666561775622e-14
+    ],
+    "zero_pose_single_roll_halfstick_deg_s": [
+      165,
+      0
+    ],
+    "zero_pose_single_pitch_halfstick_deg_s": [
+      0,
+      165
+    ],
+    "signed_finite_yaw_manufactured": [
+      {
+        "t0_N": 0.75,
+        "signed_increment_N": -0.1,
+        "direct_yaw_Nm": -0.004199999999999995,
+        "frozen_yaw_Nm": -0.0039000000000000003
+      },
+      {
+        "t0_N": 0.75,
+        "signed_increment_N": 0.1,
+        "direct_yaw_Nm": 0.004199999999999995,
+        "frozen_yaw_Nm": 0.0039000000000000003
+      },
+      {
+        "t0_N": 1.5,
+        "signed_increment_N": -0.1,
+        "direct_yaw_Nm": -0.004800000000000002,
+        "frozen_yaw_Nm": -0.0042
+      },
+      {
+        "t0_N": 1.5,
+        "signed_increment_N": 0.1,
+        "direct_yaw_Nm": 0.004800000000000002,
+        "frozen_yaw_Nm": 0.0042
+      }
+    ]
+  }
+}

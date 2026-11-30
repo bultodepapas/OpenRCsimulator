@@ -1,0 +1,338 @@
+{
+  "schema": "openrc-mechanics-implementation-r3-v1",
+  "role": "Mechanics physicist. Rigid bodies, friction, constraints and collision.",
+  "review": {
+    "original_execution": "8d4169f8febfd7d78a028eaa817414217a54f24b",
+    "prior_review": "4bf5b399e5cafcb5fd101ddcfadecfcd236337cf",
+    "reviewed_main": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+    "audit_head": "364367dfb0d39914e62ac26e5915c283d0d91d5b",
+    "method": "Checked Git objects, exact GDScript method bodies, decoded published height arrays, traced call order and admitted loads, and reopened two primary references. No engine execution, compiler, install or benchmark. Gates and effort are proposals."
+  },
+  "carried": {
+    "MECH-01": {
+      "verdict": "confirmed bug",
+      "priority": "P2"
+    },
+    "MECH-02": {
+      "verdict": "confirmed bug",
+      "priority": "P2"
+    },
+    "MECH-03": {
+      "verdict": "confirmed bug",
+      "priority": "P2"
+    },
+    "MECH-04": {
+      "verdict": "confirmed bug",
+      "priority": "P3"
+    }
+  },
+  "prior_geometry_checks": [
+    "V-MECH-CAP",
+    "V-MECH-LAKE"
+  ],
+  "receipt_sha256": {
+    "components-additional.json": "23eb87d7da6e19a8ca2cd389aed59662575a91be285c236739235b02eb4c2d38",
+    "verification-ledger.json": "2503e6a96b6ccf85a990b64b5f8012d5a90dc29f7bf8c81a363a6397ef676b78",
+    "baseline.json": "d20a1701cc62eed2ca1ef066f75e2d57ce6ef14e2750c61a3ec830df8292c1fa",
+    "refresh-oracles-final.json": "ea653b6af62127e3e530aa9e5a847cb0a10ef3c6d6254d28d811c6b22fb90a83",
+    "refresh-verification.json": "0977f98d322d2a4a2dc26e9c36edf033853c719fcdac335a5d5565b536b78277"
+  },
+  "selected_equal_git_blobs": {
+    "app/physics/ground_vehicle/vehicle_dynamics.gd": "94e2e920f9740e0bdbdf44f65aad527555f8954c",
+    "app/physics/ground_vehicle/vehicle_environment.gd": "6caca980e1bed83c625a09a93236e02cfd6297aa",
+    "app/physics/ground_vehicle/airfield_course.gd": "acc7b72dbc6db067b87716465a9e1bd633ce506f",
+    "app/physics/ground_vehicle/airfield_track.gd": "2dcf48c94b5fa54446841169dc3c559972740aa8",
+    "app/physics/ground_vehicle/scenery_walls.gd": "04123a3edb916a49fe5fc3a37fdbde93d3c4a0b7",
+    "app/physics/ground_vehicle/nitro_dynamics.gd": "76301915a12dc0b9f4ad7eebd850074737fe089b",
+    "app/physics/ground_terrain.gd": "9f118b77837a9e991e5fea49fa38d882587b1ab6",
+    "app/physics/lake_surface.gd": "3a5f9c662bc63d63ee3d2afd80532dee19d439b5",
+    "app/sim/scenery_collision.gd": "b29bb299e4ae6b0b52f5767ab12842ed5ebb03cf",
+    "app/sim/ground_vehicle/session.gd": "d8b73034a040938402e5643eda9a3f2faae8a468",
+    "app/scenery/collision_setup.gd": "e7e72e96c3af7ae5ffb891d21fd9be6ce830b67f",
+    "app/scenery/collision_world.gd": "de32a5c9b9a89efbfa0edbe9e2c4f2e0b046d6ef",
+    "research/rc-monster-truck/native/src/ground_vehicle_kernel.hpp": "d8f89285f0928fdaae9be86963bf38e98666894e",
+    "research/rc-monster-truck/native/src/ground_vehicle_native.cpp": "e3bd95cccd595df431be779412bd7f6716819906",
+    "app/data/fields/default.json": "a631028d482bd77a300496652004fe915c7ae9e3",
+    "app/data/scenery/default.json": "26d169a73df3b823c1fc7c7dbf3c68b57e24da4b",
+    "app/data/ground_vehicle/airfield_track.json": "97f9a8673e660b49c0e57eada2d369a207fd1cc9"
+  },
+  "equal_flight_session_method_sha256": {
+    "_scenery_hit": "7c480ae0514f9886e443fc3c570d40d8dd6312094abf8bde069d3e717196aa4d",
+    "_scenery_response": "847c8262822aebebb797c5ea20ab5cc049794006faa60919b0725d31a0a3e5fd",
+    "_scenery_state_valid": "23da3fec99658fb30526828197693190b6b4e158295fc2d05a0a1d11a4e8bab3"
+  },
+  "field_delta": {
+    "horizon_changed_count": 728,
+    "horizon_changed_rings": [
+      {
+        "row": 1,
+        "radius_m": 1687.5,
+        "changed": 253
+      },
+      {
+        "row": 2,
+        "radius_m": 1875.0,
+        "changed": 253
+      },
+      {
+        "row": 3,
+        "radius_m": 2062.5,
+        "changed": 111
+      },
+      {
+        "row": 4,
+        "radius_m": 2250.0,
+        "changed": 111
+      }
+    ],
+    "int16le_payload_sha256": [
+      "401309462ff3172b4e1a6c7878a29b02cc7b1dddfe4ac366e06b28bc1c2146fe",
+      "164cbfb9adc906d420f15d8d4bef7a7ed910b171783009453262c0f916ed06f3"
+    ],
+    "mountain_changed_count": 2005,
+    "mountain_samples": 14089,
+    "stock_bank_vertex_count": 20,
+    "stock_bank_max_radius_m": 213.19005605327843,
+    "stock_bank_aabb_north_east_m": [
+      76.0,
+      145.0,
+      74.0,
+      176.0
+    ],
+    "effect": "Horizon.mesh constructs changed Y at fixed XZ. DistantRidges and hill settlements use visual elevations. Countryside and settlement data change dependency digests only. AirfieldCourse.sample calls analytic relief plus lake and RC-track overlay; CollisionWorld hashes deterministic proxies from field/scenery/lights/track. Actual relief does change visually. The profile SHA checks and stock bank geometry give no physical-law input change for these fixtures.",
+    "installed_dependency": "LakeWorld.attach only publishes normalized lake after visual cut success. Horizon.with_hole clips and triangulates using XZ, independent of vertex height. Fixed-wing and heli start from published lake. Ground builds course from independently resolved lake and refuses field lake_error. Run stock field startup, assert matching published lake/track identities and sorted obstacle-proxy digest before extending older installed coverage.",
+    "anchors": [
+      "app/render/horizon.gd:13,46,137,169",
+      "app/render/field.gd:309,361,459",
+      "app/render/landscape_upgrade/ridges.gd:23,67",
+      "app/render/landscape_upgrade/hill_settlements.gd:50,145",
+      "app/render/landscape_upgrade/regional_lighting.gd:122",
+      "app/render/landscape_upgrade/countryside.gd:10,16",
+      "app/render/lake/lake_world.gd:48,55,83,94",
+      "app/main.gd:1110",
+      "app/helicopter_main.gd:138,169",
+      "app/vehicles/ground/ground_scene.gd:439,475,486",
+      "app/physics/ground_terrain.gd:16,64,86",
+      "app/physics/ground_vehicle/airfield_course.gd:187,202,214,263",
+      "app/scenery/collision_setup.gd:10",
+      "app/scenery/collision_world.gd:134,160"
+    ]
+  },
+  "ground_abi": {
+    "current": "OpenRCGroundVehicleNative::evaluate(state,model,controls,road_batch,calculate_energy,adaptive_friction); abi 1 native-evaluate-v3 / reference rk4-v6. Chassis 31 doubles and 14 generalized coordinates. Nitro composite 33 state values. Six sample scalars are height_up_m, normal_n, normal_e, normal_d, mu, rolling. WetPhysics supplies RHS externally. Walls are a GDScript second solve. Native lake bathymetry is a separate capability.",
+    "prerequisite": "Extend versioned binding and stage snapshot with detached per-cell wet flags/height/depth/mud, center wall IDs/validated bounds/mu (maximum eight, in provider order), explicit caller generalized force and per-evaluation Nitro torque. Snapshot the read model and live source model epoch if a prepared handle is introduced. Mark exact ownership of wet, wall, solve and post-commit damage separately. In a transitional build, native and adapter must never both contribute the same load. Preserve filter/callback failure behavior and never change backend inside a prepared session.",
+    "stage_sequence": [
+      "begin_tick calls initial center, validates wall rows then wet metadata and holds this coordinate only in the integration road wrapper",
+      "evaluation-local exact-coordinate cache detaches each provider dictionary; initial stage center checks wet metadata",
+      "if wet, four body cells then four wheel cells",
+      "four hub queries then authored hull queries for six-channel road data; repeated exact coordinates use cache",
+      "complete wall-row validation respecting current first-failure order, assemble native forces, factor, solve tire/brake, return one result",
+      "commit endpoint, telemetry, damage and recording once; test independently reevaluated endpoint against the owner contract"
+    ],
+    "required_controls": [
+      "dry vs wet callback trace including invalid second sample and exact first-failure prefix",
+      "mutating callback dictionary, nested normal and coordinate buffer",
+      "malformed wall ID/bounds and 9th box, malformed wet columns, unsupported ABI at prepare, failed post-RK observer with rollback/retry",
+      "two sessions and stale handle, fresh per-call Nitro clutch drive plus signed overrun and preload",
+      "reference-selected legacy replay on its matching artifact; reject incompatible identity or host-switch without advancing tick, events or damage"
+    ],
+    "effort": "Independently schedule the ground owner/ABI work, using ENG-04 geometry reuse if available. MECH-02 wall estimate excludes a new independent wet-law port and target admission.",
+    "anchors": [
+      "research/rc-monster-truck/native/src/ground_vehicle_native.cpp:274,592,651,688",
+      "research/rc-monster-truck/native/src/ground_vehicle_kernel.hpp:726,743",
+      "app/physics/ground_vehicle/vehicle_environment.gd:51",
+      "app/physics/ground_vehicle/vehicle_dynamics.gd:476,698,729,765,930,1031",
+      "app/physics/ground_vehicle/nitro_dynamics.gd:223,237",
+      "app/sim/ground_vehicle/session.gd:485,505,517,925,1857"
+    ]
+  },
+  "patches": [
+    {
+      "id": "MECH-01",
+      "first_commit": "Remove quiescent heading shortcut in C++ evaluate and reference _evaluate; keep the present row order, passivity and brake limits. No optimization in this change.",
+      "invariant": "At rest a free tangent residual Ja_free+b+s/tau can require nonzero tire forces; a horizontal rotation of vehicle, all road normals and applied loads preserves body-frame results. W=JM^-1J^T maps row force into row acceleration.",
+      "evidence": {
+        "header_FL_lateral_force_N": [
+          0,
+          5.380361077636
+        ],
+        "header_roll_acceleration_rad_s2": [
+          1.8754116618501,
+          0.59269055307534
+        ],
+        "sweeps": [
+          0,
+          96
+        ],
+        "fitted_pad_FL_lateral_force_N": [
+          0,
+          3.0680008293789
+        ],
+        "scope": "Actual compiled header at constructed stock states. Fitted initializer case reconstructed its equations."
+      },
+      "acceptance": [
+        "0,37,90,180 deg with both quaternion signs; symmetric support, +1 mm displacement, rotated +1 mm FL bump, asymmetric preload, small external load. Compare to same-sweep full solve.",
+        "Body-frame per-corner force and body angular acceleration component differences <=1e-5 N and <=1e-5 rad/s^2. Undisturbed tire lateral forces satisfy the same zero-force margin.",
+        "Report adaptive and fixed-128 sweeps separately, along with physical residual for sticking unsaturated rows, Coulomb limit for saturated rows and tire/brake work. Numerical stopping is <=1e-6 N and <=1e-6 N m for changes per sweep."
+      ],
+      "dependencies": [
+        "existing ground ABI, no wet port required"
+      ],
+      "effort_days": [
+        2,
+        4
+      ],
+      "risk": "medium; quiet cost, heading-biased prior equilibrium/replays",
+      "anchors": [
+        "research/rc-monster-truck/native/src/ground_vehicle_kernel.hpp:413,597,815,914",
+        "app/physics/ground_vehicle/vehicle_dynamics.gd:1195,1308,2149"
+      ]
+    },
+    {
+      "id": "MECH-02",
+      "first_commit": "Port bounded sphere/AABB forces into the owned native stage, remove post-projection M^-1 f_wall, and produce wall counts, energy, normal loads, friction work and damage channels once. Apply f_external+f_wet+f_wall to free RHS, then one Cholesky and the existing projected solve; mirror equations in reference.",
+      "evidence": {
+        "stock_MT8_component": true,
+        "wall_source_equivalent": true,
+        "wall_and_external_load_N": 6.5,
+        "normal_road_load_N": 54.132708,
+        "external_vs_post_neutral_max_patch_acceleration_m_s2": [
+          7.6645246801024e-07,
+          2.6395960239285
+        ],
+        "external_half_brake_max_patch_acceleration_m_s2": 0.00030982466317046,
+        "neutral_lateral_road_force_N": 3.9744706809138
+      },
+      "acceptance": [
+        "Two static penetrations, each 0.0005 m, 6500 N/m. Count 2, total wall load 6.5 N, spring energy 0.001625 J, friction work at rest zero. Compute full per-patch accelerations under routed identical external force.",
+        "Maximum paired lateral acceleration difference <=1e-5 m/s^2 for neutral and for half brake at identical sweep policy; half brake absolute residual ~3.09825e-4 m/s^2 is its existing finite-iteration reference. Include zero mu and +1 mm wall clearance controls.",
+        "Nonnegative normal loads; wall friction and wet drag dissipative; signed environmental work includes buoyancy. Compare per-wall, per-wheel and hull channels once, plus electric/Nitro wet/wall and signed overrun. Dry wall alone needs one piece at 240 Hz, wet center two via 1/480 s. Count actual pieces and candidate work."
+      ],
+      "dependencies": [
+        "native wet/wall ABI and ownership",
+        "MECH-01 or matched fixed-active projection controls",
+        "ENG-04 can share stage geometry; freeze Nitro torque per evaluation only"
+      ],
+      "effort_days_after_prerequisite": [
+        4,
+        7
+      ],
+      "risk": "medium; changed constrained trajectories and duplicated environmental work or damage",
+      "anchors": [
+        "app/physics/ground_vehicle/vehicle_dynamics.gd:721,758,813,865,901",
+        "research/rc-monster-truck/native/src/ground_vehicle_kernel.hpp:597,1019,1031",
+        "app/physics/ground_vehicle/vehicle_environment.gd:15,79,106"
+      ]
+    },
+    {
+      "id": "MECH-03",
+      "first_commit": "Add project-owned bounded float64 static-oriented-box sweep under FlightSession._scenery_hit; keep sampled effective mass and response policy. Use safe whole/per-piece CG AABB widened by witness norm, round outward; never reuse padded-chord initial containment as true overlap.",
+      "invariant": "For p=p0+t(p1-p0) and signed-aligned l=q0+t(q1-q0), (l dot l)*face_distance of p+rotate(l/||l||,r) is cubic or lower. Isolate every entry root against six planes and certified halfspace/inside tests on either side. Preserve original full-tick nlerp parametrization.",
+      "evidence": {
+        "stock_hull_points": 26,
+        "stock_spinner_analytic_TOI": 0.002,
+        "stock_spinner_constructed_speed_m_s": 2.4,
+        "stock_spinner_roll_deg": 1.5,
+        "unqualified_stock_flight_incidence": true,
+        "envelope_padding_um": 134.53120212438327,
+        "envelope_true_midpoint_um": 134.6562886120212,
+        "envelope_face_um": 134.59374536820224,
+        "envelope_roots": [
+          0.08155296954558011,
+          0.08514488228114026
+        ],
+        "geometric_approach_m_s": 0.016716875457013208,
+        "ordinary_response_floor_m_s": 0.05,
+        "envelope_scope": "Broad-phase geometry only; event-state supplied velocity and proxy response govern admission. Stock spinner is separate."
+      },
+      "acceptance": [
+        "Stock earliest entry within 1e-6 tick; zero roll, outgoing, 1 mm gap, both oriented faces, true pre-existing overlap and exact inward start.",
+        "Clear endpoints with roots 0.25000267732052783 and 0.7499973226794723, shifted-face true minimum clearance +20.7234977 um; enclose roots and earliest inward TOI to 1e-6 tick for these regular fixtures. Test repeated roots, coplanar, grazing, re-entry, both quaternion signs and rotated scenes.",
+        "Resolve proposed tie tests on either side of 1e-12 tick independently of ordinary TOI tolerance. Preserve earliest-anchored stable ID then hull-index order, obstacle damage filtering, local hit normal and event-time effective mass/response.",
+        "Record candidate boxes/planes/roots, iteration ceiling, exact same-backend replay; forced exhaustion produces explicit refusal and rolls back events, damage and checkpoints. Non-box capsule/wave policies retain their own ownership and prior gates."
+      ],
+      "dependencies": [
+        "native geometry binding and immutable collision-world/hull/damage view",
+        "accepted transaction/fault boundary and collision/replay identity",
+        "may share infrastructure with DRONE-04; no dependency on the MT8 wet/wall ABI"
+      ],
+      "effort_days": [
+        4,
+        7
+      ],
+      "risk": "medium; tie ordering versus root uncertainty and worst-case cost",
+      "anchors": [
+        "app/sim/flight_session.gd:4222",
+        "app/sim/scenery_collision.gd:84,125,189,245,470,655,689",
+        "research/native-kernel/src/nk_contact_reach.hpp:68"
+      ]
+    },
+    {
+      "id": "MECH-04",
+      "first_commit": "Keep normal load, hub and steering kinematics. If the projected forward axis is singular and normal load is zero, set finite inactive slip channels and omit tire row only. For positive load use normalized axle_world cross normal with upright sign. Continue all drive/brake/suspension/gravity/gyro rows.",
+      "invariant": "For orthonormal steered forward f and axle a and a unit n, if ||f-(f dot n)n|| <= eps, then |a dot n| <= eps, hence ||a cross n|| >= sqrt(1-eps^2). No world compass-axis fallback is needed at this singularity.",
+      "evidence": {
+        "altitude_m": 10,
+        "refusing_pitch_deg": [
+          -90,
+          89.999999999,
+          90
+        ],
+        "accepted_pitch_controls_deg": [
+          0,
+          45,
+          89.999999,
+          90.000001,
+          180
+        ],
+        "tangent_norm_threshold": 1e-10,
+        "source": "Actual stock MT8 native header."
+      },
+      "acceptance": [
+        "Exact positive/negative 90 deg, both sides of norm 1e-10, level plus rotated/banked rig. All 31 stage derivatives finite, zero road normal/tangent loads, airborne true in the 10 m dry no-wall fixture.",
+        "Test nonzero drive, brake torque opposing nonzero wheel spin, steering/body-rate gyro reaction, and gravity/free suspension against the isolated oracle. For regular airborne poses preserve previously defined telemetry, and separately check the documented signed slip convention at the singular chart.",
+        "For loaded fallback assert unit tangent, dot(normal,tangent)=0 within 1e-12 on unit-normal fixtures, Coulomb and work bounds, rotation-equivariant body-frame forces within 1e-5 N and accelerations within 1e-5 rad/s^2. Complete a real accepted tick then exact restore and continuation."
+      ],
+      "dependencies": [
+        "existing ground ABI; independent of wall/wet migration",
+        "mirror native/reference and preserve post-tire wheel mechanics"
+      ],
+      "effort_days": [
+        2,
+        3
+      ],
+      "risk": "low to medium; singular-contact sign convention, inactive telemetry, lost wheel dynamics if a loop continues early",
+      "anchors": [
+        "research/rc-monster-truck/native/src/ground_vehicle_kernel.hpp:307,853,885,938,960,974",
+        "app/physics/ground_vehicle/vehicle_dynamics.gd:1245,1269,1310",
+        "app/sim/ground_vehicle/session.gd:505,2255"
+      ]
+    }
+  ],
+  "common_release_gates": {
+    "native_reference": "parity_harness.gd:671 uses |a-b|<=2e-8+2e-10 max(|a|,|b|) per numeric channel; same backend/solver/asset identity exact replay and checkpoint restore; independently report physical and symmetry gates.",
+    "packaging": "Require non-skipped native ownership per selected stage and real reference counterpart; qualifying a chassis stage does not qualify Nitro powertrain/complete tick. Retain original envelopes for legacy replay. Aliasing, late invalid sample or exhausted CCD must never partially publish.",
+    "data_needed": "For improved real traction or wall dynamics collect calibrated repeat tire load, compression, relative slip/speed, surface condition, wall force and independent vehicle motion with uncertainty. Hull location/material/incident frequency or performance needs installed target measurements. Heading invariance and exact geometry have independent mathematical oracles.",
+    "suggested_existing_routes": [
+      "app/tests/test_rcv_road_batch.gd",
+      "app/tests/test_rcv_passivity.gd",
+      "app/tests/test_rcv_scenery_collision.gd",
+      "app/tests/test_rcv_nitro_session.gd",
+      "app/tests/test_rcv_recovery_replay.gd",
+      "research/rc-monster-truck/native/parity_harness.gd",
+      "app/tests/test_native_contact_reach.gd",
+      "app/tests/test_lake_world.gd"
+    ]
+  },
+  "primary_sources_reopened": [
+    {
+      "url": "https://mujoco.readthedocs.io/en/3.8.0/computation/#dual-problem",
+      "section": "Constraint solver, dual problem",
+      "supports": "Generalized contact-space relations W=JM^-1J^T and free constraint acceleration. OpenRC retains its own model and implementation."
+    },
+    {
+      "url": "https://continuous-collision-detection.github.io/tight_inclusion/",
+      "scope": "Wang et al., ACM TOG 2021. Independent false-positive/false-negative/degeneracy controls for mesh CCD. Its vertex-face and edge-edge study does not establish OpenRC rotating-box timing."
+    }
+  ]
+}
