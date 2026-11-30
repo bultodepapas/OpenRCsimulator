@@ -2,6 +2,8 @@
 
 Automatic seeds renderer and quality settings. An eligible flight can adjust Automatic Scene detail or veto Automatic High. The physical scenario and 240 Hz simulation have separate owners. This [advanced graphics](advanced-graphics.md) subplan owns A0–A7 dependencies and acceptance. The [roadmap](../../ROADMAP.md) sets priority. F01–F20 refer to the [November 21 source audit](../research/visual-quality-implementation/VQ-07/automatic-graphics-audit-2026-11-21/source-audit.md#4-findings-register).
 
+The [November 22 reconciliation](../research/visual-quality-implementation/VQ-07/automatic-graphics-main-review-2026-11-22.md) preserves the saved-window mismatch (N01), remaining variant cases and acceptance rationale against its pinned source. Later hardware evidence remains below.
+
 <a id="first-launch-policy-on-main"></a>
 <a id="a3-data-model-provenance-first-more-fields-only-when-they-predict"></a>
 <a id="a4-intelligent-bundle-from-quality-ceiling-to-efficiency-floor"></a>
@@ -13,6 +15,8 @@ On a fresh rendered Home launch, neither player settings file exists. AppRoot ch
 **A3 hardware estimates.** The offline lookup normalizes OpenGL/Vulkan and wrapped ANGLE names. A specific model wins over a shared Mesa chip. Vega 56/64 and named laptop variants resolve separately (F04). A chip can refine a generic name. Unidentified and family-only rows cannot qualify High or Extreme (F05). Table speed `rel` is normalized to the RTX 3090, from OpenRC measurements, external benchmarks or extrapolation. `vram_gb` estimates SKU capacity. Device identity, available memory, laptop power limits and performance at other resolutions require separate evidence. [Lookup](../../app/render/gpu_capability.gd) · [Table and provenance](../../app/data/gpu/capability.json) · [Raster comparison](https://www.tomshardware.com/reviews/gpu-hierarchy,4388.html) · [Laptop measurements](https://www.notebookcheck.net/NVIDIA-GeForce-RTX-3060-Mobile-GPU-Benchmarks-and-Specs.497453.0.html)
 
 **A1/A4 initial settings.** The pure resolver returns `renderer`, `scene_detail`, `first_run` overrides and `reasons`. Runtime consumers apply saved choices, recovery and calibration. [Policy](../../app/render/auto_graphics_policy.gd) · [Boundary tests](../../app/tests/test_gpu_capability.gd)
+
+**Remaining source-level gaps.** A saved oversized window is budgeted before application fits it to the usable monitor rectangle (N01); A1-R4 owns a shared calculation. GPU variant matching is partial (F04): the base `^rtx 5090\b` prefix can still consume a D V2 suffix. Qualify variant-aware matching before treating every model result as specific. These are source findings, without a new native reproduction.
 
 | Decision | Current rule |
 | --- | --- |
@@ -69,6 +73,7 @@ The pure snapshot covers **1,558** GPU/platform/output cases. Review fixture dif
 
 | Step and findings | Change and acceptance |
 | --- | --- |
+| **A1-R4** · N01 | Share one achievable-output calculation between startup planning and window application, preserving platform display rules and stable startup choices. Distinguish planned and live observed output. Test a saved 4K window on a smaller usable desktop, borderless, Retina, reserved dock, unknown usable bounds and live resize; then exercise one affected window transition. This can proceed independently of renderer recovery. |
 | **A1-R1 → A1-R3** · F02/F14/F15 | Have the working parent persist and verify the pending target and last workable method. Bound retries and fallback before adding any automatic renderer. Then support manual Standard/High → Automatic with saved, session-only, unsupported and failed outcomes. Test technical overrides, inherited environment, alternating adapter names, pre-script failure, failed marker/fallback and manual/new-build retry. Exercise recovery in the affected export. [Guard tests](../../app/tests/test_renderer_guard.gd) · [Home restart tests](../../app/tests/test_high_graphics_restart.gd) |
 | **A3-R1/R2** · F03/F06, following F04/F05 match repairs | The Mesa chip fixes the audited collision. Same-model devices still share names. Distinguish estimated, dedicated and shared/unified memory from use and budget, with units and provenance. Test same-name replacement, driver/API changes, variants across a threshold, unknowns and migration. Admit a native probe only with active-device correlation, bounded overhead and safe teardown. Check the [generator](../../tools/graphics/build_gpu_capability.py) with `--check`, the [generator tests](../../tools/graphics/test_build_gpu_capability.py) and the policy snapshot. |
 | **A5-R2 → A5-R3** · F03/F08/F10 → F09/F11 | Version evidence by device/driver, renderer, dimensions, observed provider/AA, effects, activity and target. Capture identity before warmup. Discard or segment a changed workload and warm again. Unknown required facts must block promotion. Scope the measured High veto separately from crash recovery. Apply the tier to its consumers at a safe boundary, remeasure and bound rollback. Test unchanged reuse, stale/unknown fields, interruption, no-op, Medium → High → miss → rollback and Extreme → High still slow, including live LOD and manual overrides. [Scene-detail tests](../../app/tests/test_scene_detail.gd) · [Advanced Settings tests](../../app/tests/test_advanced_graphics_settings.gd) |
@@ -76,6 +81,8 @@ The pure snapshot covers **1,558** GPU/platform/output cases. Review fixture dif
 | **A2-R1 / A4-R1** · F09/F12/F20 | After recovery, identity and workload validity, compare one candidate on the demonstrated bottleneck. A Mobile default needs matched scenes, HDR-2D cost isolated where relevant, Intel/AMD iGPU evidence and Windows look acceptance for the claimed classes. Before widening Extreme or enabling costly effects/scalers, test competing models on held-out workloads and cover CPU/GPU/mixed/unknown cases. Retain current choices on inconclusive gain, pacing or moving readability. Expanded looks/tiers need owner acceptance. [Intel work](low-end-gpu-performance.md) · [Player benchmark proposal](in-game-graphics-benchmark.md) |
 
 The [20 primary investigations](../research/visual-quality-implementation/VQ-07/automatic-graphics-audit-2026-11-21/research.md#investigation-index) supply design precedents. Home energy control, broader native probes, new forks and adaptive scaling for additional activities each need a demonstrated problem. Existing flight controllers have [separate qualification](dynamic-resolution.md).
+
+**A5-R2 acceptance boundary.** Invalidating a stale High veto must not itself promote the last safe applied profile. Discard the obsolete verdict, retain the safe profile with an explicit reason, and test the renderer consumer as well as the evidence validator. A model-based retry is a separate bounded transition under A1-R1. This does not change fresh-install seeding or a supported explicit player request.
 
 <a id="2-evidence-and-extrapolation"></a>
 
