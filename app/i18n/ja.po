@@ -14054,3 +14054,9 @@ msgstr "バルサ製曲技機 · 1.03 m · 3S電動"
 
 msgid "Experimental Roger Hardie design. Mass, balance and aerodynamic response are estimates pending flight validation."
 msgstr "ロジャー・ハーディ設計の実験機です。質量、重心位置、空力応答は推定値で、飛行試験による検証が必要です。"
+
+msgid "Aircraft detail"
+msgstr "航空機の詳細"
+
+msgid "Controls visual detail for supported aircraft and crash effects. Low uses fewer resources; Full keeps finer detail."
+msgstr "対応する航空機と墜落エフェクトの表示詳細を調整します。「低」は使用するリソースが少なく、「すべて」はより細かく表示します。"

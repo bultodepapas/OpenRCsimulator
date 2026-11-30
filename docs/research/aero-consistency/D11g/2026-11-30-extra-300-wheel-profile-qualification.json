@@ -1,0 +1,179 @@
+{
+  "format": "openrc-d11g-source-renewal-v1",
+  "date_local": "2026-11-30",
+  "baseline_commit": "d2203ae6201db9bfaed8649d77181bb6d54869f0",
+  "candidate_source_commit": "6461011b7dee6e0f3fa19c01600baea4a7f312db",
+  "target_linux_commit": "3475e56c4e3e1e243a0397e05a47618cfce4d62e",
+  "platform": "Native Windows x86_64, pinned Godot 4.8 beta2 editor, isolated source projects and sequential checked runs",
+  "engine": {
+    "version": "4.8.beta2.official.cafc17a19",
+    "executable_sha256": "1a470886fc810b81a61e01bad7678e38989f1c94cf8e9733bfd1026224b3f42b",
+    "gui_executable_sha256": "9d735a72c1a06bf42379829257b0bf966a6cf0ea507c6d8efa051bcfc8faccf2"
+  },
+  "inventory": {
+    "qualified_inputs": 152,
+    "unchanged": 151,
+    "qualified_sha256_before": "079640d0620a91130ff021160a655950915ee5653340576e2f53aa5b09b7d802",
+    "qualified_sha256_after": "b19315be04a3fe162264ac47057289c4d7a9c234936031f07aa2adbb45396fb6",
+    "added": [],
+    "removed": [],
+    "changed": [
+      {
+        "path": "app/physics/wheel_profiles.gd",
+        "baseline": "bdb76ff17b575b19eb0374375fcd62a10c4f6df2a99a74bc816c08094097d2a0",
+        "candidate": "d46e2f0d7138e210050dfccb16dcbbc7dbc1f575b37875bc0e6b4898244e6e32"
+      }
+    ],
+    "full_inventory_sha256": "0e75ad22514ab272e69c4f292d930a62afbdde8c580e7dbff8a6e7e465c02bcc"
+  },
+  "aircraft": {
+    "path": "app/data/aircraft/jensen_ugly_stik_60.json",
+    "exact_bytes_sha256": "5635e7f7b2a44bdfc7db5ad2646c74654af42944133bc39a91a0908bac887b66",
+    "normalized_input_sha256": "a41da0a68ee0c62f7a937a73915e010cfe9d4d49a391e2548c6f8a13187b8a79",
+    "bytes_and_historical_source_strings_unchanged": true
+  },
+  "numeric_result": {
+    "law": "section-plane-source-weighted-wake-velocity-v4",
+    "condition": {
+      "central_difference_step_rad_s": 0.05,
+      "controls": "neutral",
+      "density_kg_m3": 1.225,
+      "speed_mps": 15.0,
+      "trim_alpha_deg": 4.195979159664104,
+      "trim_alpha_rad": 0.07323365168120345,
+      "wake": "settled instantaneous Aero.wing_wake_velocity output; no ground effect"
+    },
+    "about_cg": {
+      "CLq": 2.3574257732845374,
+      "Cmq": -7.928815588194173,
+      "Cnr": -0.1335802424533328
+    },
+    "about_arp": {
+      "CLq": 2.3574257732845374,
+      "Cmq": -8.082101784164095,
+      "Cnr": -0.13604012801947268
+    },
+    "rounded_4_significant_digits": {
+      "CLq": 2.357,
+      "Cmq": -8.082,
+      "Cnr": -0.136
+    },
+    "alpha_sensitivity_about_cg": [
+      {
+        "CLq": 2.465798153025895,
+        "Cmq_about_cg": -7.882827840819535,
+        "Cnr_about_cg": -0.13681305590437906,
+        "alpha_deg": 0.0
+      },
+      {
+        "CLq": 2.4103239493708846,
+        "Cmq_about_cg": -7.895873160074377,
+        "Cnr_about_cg": -0.1354648138993857,
+        "alpha_deg": 2.0
+      },
+      {
+        "CLq": 2.3617900208368128,
+        "Cmq_about_cg": -7.925095563963791,
+        "Cnr_about_cg": -0.13376507955880204,
+        "alpha_deg": 4.0
+      },
+      {
+        "CLq": 2.3206741895900262,
+        "Cmq_about_cg": -7.970108277446484,
+        "Cnr_about_cg": -0.1317326595812141,
+        "alpha_deg": 6.0
+      }
+    ],
+    "provenance": {
+      "CLq": "research/aero/d11g/derive_rate_derivatives.gd (D11g/R02, ARP-referred since D6e-R1): current section-plane-source-weighted-wake-velocity-v4 local-law central difference at the 15 m/s level trim, controls neutral and dimensional wake settled. About-CG CLq=2.3574. Model-derived, not measured or physically validated.",
+      "Cmq": "research/aero/d11g/derive_rate_derivatives.gd (D11g/R02, ARP-referred since D6e-R1): current section-plane-source-weighted-wake-velocity-v4 local-law central difference at the 15 m/s level trim, controls neutral and dimensional wake settled. About-CG Cmq=-7.9288 and CLq=2.3574; ARP Cmq=-8.082 includes the CLq lift arm. Model-derived, not measured or physically validated.",
+      "Cnr": "research/aero/d11g/derive_rate_derivatives.gd (D11g/R02, ARP-referred since D6e-R1): current section-plane-source-weighted-wake-velocity-v4 local-law central difference at the 15 m/s level trim, controls neutral and dimensional wake settled. About-CG Cnr=-0.13358; ARP Cnr=-0.136 includes the CYr side-force arm. Model-derived, not measured or physically validated."
+    }
+  },
+  "numerical_and_provenance_result": "Exact equality of normalized aircraft input, trim, unrounded and rounded derivatives, four sensitivity rows, law and generated provenance in all six reports.",
+  "checks": {
+    "baseline": {
+      "generator_exit": 0,
+      "updater_exit": 0,
+      "report_sha256": "9b7391282b3bace435963d770ca59bf5e44dc1c1bb350196ef2ce77fe915adcd",
+      "generator_log_sha256": "85a9a395b33d3edaf4ecf388c3ad3c946ec46c9a56fffeadcb074949604e5582",
+      "generator_checked_report_sha256": "4a1d9e8c5685f2a800ff671c394069d48e4febeb7c32d54c076b81afa7fb65eb",
+      "updater_log_sha256": "f808abbf0c1ec0eb1257e390cc5eebede72b156949ceb0c1b814f787bc4e3328"
+    },
+    "candidate-before": {
+      "generator_exit": 1,
+      "updater_exit": 1,
+      "report_sha256": "7afd4c614eb3426bc1c111ae0d112e10ceefeb36801a01ef9302e00479198a60",
+      "generator_log_sha256": "85a9a395b33d3edaf4ecf388c3ad3c946ec46c9a56fffeadcb074949604e5582",
+      "generator_checked_report_sha256": "bd8c96bc471ea39a0f3089c0ca3edd7fd6baf4da3006db21b71e7c20ff3c9888",
+      "updater_log_sha256": "140741d34301092aa201722782046796cbf2484caa2250ec4d05a397bae26e28"
+    },
+    "candidate-renewed": {
+      "generator_exit": 0,
+      "updater_exit": 0,
+      "report_sha256": "255a27df3e19208e771af292f9c0ba897db78bfd5d882bc22e1b2432ff440438",
+      "generator_log_sha256": "85a9a395b33d3edaf4ecf388c3ad3c946ec46c9a56fffeadcb074949604e5582",
+      "generator_checked_report_sha256": "3a708298522c103f62885c4158847d46cbb97b204b52e8a7d7b94b6ac3581f30",
+      "updater_log_sha256": "f808abbf0c1ec0eb1257e390cc5eebede72b156949ceb0c1b814f787bc4e3328"
+    },
+    "physics-mutation": {
+      "generator_exit": 1,
+      "updater_exit": 1,
+      "report_sha256": "7b0d0c87412e5f095f64eebbb9863b0776a34fc936ba9da0c70027c6022dc715",
+      "generator_log_sha256": "85a9a395b33d3edaf4ecf388c3ad3c946ec46c9a56fffeadcb074949604e5582",
+      "generator_checked_report_sha256": "85c7cdfc2a181e69ba3f14dce815a79f19484bfa205e091c17ee0b827b7b46f1",
+      "updater_log_sha256": "0fc8dd64068105a747f06aa0fd8e5c545e1e471f285bd3b8a345c64eb42fd3d5"
+    },
+    "version-mutation": {
+      "generator_exit": 1,
+      "updater_exit": 1,
+      "report_sha256": "c5685089aa4c5253f8423f6113a1977c75140256ef7d5c0ee659bf38fdfd5b37",
+      "generator_log_sha256": "85a9a395b33d3edaf4ecf388c3ad3c946ec46c9a56fffeadcb074949604e5582",
+      "generator_checked_report_sha256": "e43be994290fe7bbd638950d1dd9cdaa66a4a3458b7c123ae12735b074cad56a",
+      "updater_log_sha256": "0fc8dd64068105a747f06aa0fd8e5c545e1e471f285bd3b8a345c64eb42fd3d5"
+    },
+    "restored": {
+      "generator_exit": 0,
+      "updater_exit": 0,
+      "report_sha256": "255a27df3e19208e771af292f9c0ba897db78bfd5d882bc22e1b2432ff440438",
+      "generator_log_sha256": "85a9a395b33d3edaf4ecf388c3ad3c946ec46c9a56fffeadcb074949604e5582",
+      "generator_checked_report_sha256": "230392c2b19d98f94a0bc1807bda6c332c8c22aeac6346c441bc3bffb5897e6d",
+      "updater_log_sha256": "33b1f7766dab6645aca5486aae680931ef4f7f2d50c7371478f4b25236ad0dcf"
+    }
+  },
+  "imports": {
+    "baseline-import": {
+      "log_sha256": "568e8dcf394498ffa96207acdb0b9f86c1eecb9f979032851109c7fde64b158a",
+      "checked_report_sha256": "27925e312e993d1283a8faafa49b2f88735b8af6c7f17d97fbd3b13f0970aa3b",
+      "source_file_count": 6476,
+      "source_inventory_sha256": "329ae0362617c17caa22718331d0a6ff47bc28e084e368c3ee31b87d928070e6",
+      "app_sources_unchanged": true
+    },
+    "mutation-import": {
+      "log_sha256": "568e8dcf394498ffa96207acdb0b9f86c1eecb9f979032851109c7fde64b158a",
+      "checked_report_sha256": "654cd417fcf985861953774fc77369d15b33475697fa8ef45d5e7987cadc33f5",
+      "source_file_count": 6476,
+      "source_inventory_sha256": "5ed89a0cb94c7a73574fd7da159a007012188e33e3fe9f80cf7f24fbde1a154f",
+      "app_sources_unchanged": true
+    }
+  },
+  "production_gate": {
+    "exit": 0,
+    "checked_report_sha256": "85bfea990022071c2755b5faca25c3dc9254db81e844fe6882d9051ffb4f8d1a",
+    "log_sha256": "001bf0c81d62a5801007ef7194e604efa061d856daa34f564fdbdfb9d5d09d56"
+  },
+  "linux_pre_renewal": {
+    "run_id": 46472007555,
+    "job_id": 142039374682,
+    "source_commit": "966793df6077df97f228bcbe0820676eb6773c37",
+    "log_sha256": "ef9ec4277ab27dc62f4d5360758a2d835c9ed65715fd2d53bdc75f6aa548870e",
+    "result": "The unrenewed generator refused exactly the three historical provenance fields. Trim, CG/ARP derivatives and all sensitivity rows match the Windows reports at the precision printed in the original Linux log."
+  },
+  "linux_post_renewal": {
+    "run_id": 46487760101,
+    "source_commit": "3475e56c4e3e1e243a0397e05a47618cfce4d62e",
+    "result": "Pending separate official Linux result."
+  },
+  "evidence_directory": "F:/OpenRC/evidence/extra-300-ep-20261130/d11g",
+  "limits": "Sampled same-host Windows source reconstruction plus comparison with values printed in the earlier failing Linux run. This is model-consistency evidence, not physical validation or a cross-platform passing claim."
+}

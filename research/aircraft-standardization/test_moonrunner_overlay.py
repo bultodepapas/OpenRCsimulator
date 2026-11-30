@@ -23,8 +23,8 @@ class ModelOverlayTests(unittest.TestCase):
     def setUpClass(cls):
         cls.temporary = tempfile.TemporaryDirectory(prefix="moonrunner-overlay-")
         cls.root = Path(cls.temporary.name)
-        resources = {models.REGISTRY_PATH.as_posix(),
-                     custom.SOURCE_PATH.as_posix(), custom.OUTPUT_PATH.as_posix()}
+        resources = {path.as_posix() for path in models.MODEL_REGISTRIES}
+        resources.update({custom.SOURCE_PATH.as_posix(), custom.OUTPUT_PATH.as_posix()})
         resources.update(path.as_posix() for path in models.OVERLAY_SOURCES.values())
         resources.update(path.as_posix() for path in custom.OVERLAY_SOURCES.values())
         resources.update(path.relative_to(ROOT).as_posix() for path in (ROOT / models.OUTPUT_DIR).glob("*.json"))
@@ -59,6 +59,7 @@ class ModelOverlayTests(unittest.TestCase):
     def test_base_aggregate_is_current_and_unchanged(self):
         self.assertEqual(set(models.OVERLAY_SOURCES), {"moonrunner-x99", "stik-electric-6s"})
         self.assertEqual(set(custom.OVERLAY_SOURCES), set(models.OVERLAY_SOURCES))
+        self.assertEqual(set(models.registered_models(self.root)), set(models.registered_models(ROOT)))
         aggregate = self.root / custom.OUTPUT_PATH
         original = aggregate.read_bytes()
         self.assertEqual(custom.generate(self.root, True), 0)
@@ -67,6 +68,21 @@ class ModelOverlayTests(unittest.TestCase):
         self.assertEqual(aggregate.read_bytes(), original)
         self.assertEqual(custom.generate(self.root, True), 0)
         self.assertEqual(custom.main(["--check", "--root", str(self.root)]), 0)
+
+    def test_missing_base_registry_fails_without_changing_aggregate(self):
+        aggregate = self.root / custom.OUTPUT_PATH
+        original_aggregate = aggregate.read_bytes()
+        for relative in models.MODEL_REGISTRIES:
+            with self.subTest(registry=relative):
+                registry = self.root / relative
+                original_registry = registry.read_bytes()
+                try:
+                    registry.unlink()
+                    self.assertEqual(custom.generate(self.root, True), 1)
+                    self.assertEqual(custom.generate(self.root, False), 1)
+                    self.assertEqual(aggregate.read_bytes(), original_aggregate)
+                finally:
+                    registry.write_bytes(original_registry)
 
     def test_repeatability_and_legacy_content(self):
         self.assertEqual(models.generate_overlay(self.root, False), 0)

@@ -9,6 +9,7 @@ const PropBreak = preload("res://render/crash/prop_break.gd")
 const Severity = preload("res://render/crash/severity.gd")
 const ShadowSettings = preload("res://render/shadow_settings.gd")
 const ShadowCue = preload("res://render/shadow.gd")
+const AircraftDetail = preload("res://render/aircraft_detail.gd")
 
 const MAX_BODIES := 24
 const DEBRIS_LAYER := 1 << 19
@@ -62,6 +63,7 @@ const CARRY_TOUCH_M := 0.03
 const SECTION_EXTRAS_KEY := "openrc_section"
 const SECTION_META := "crash_section"
 const CORE_SECTION := "core"
+const SECTION_OVERRIDE := &"crash_section_override"
 
 const GROUP_DELAYS_S := {
 	"wing_left": 0.00,
@@ -100,6 +102,9 @@ const GROUP_MASS_WEIGHTS := {
 }
 
 var _twin: Node3D
+var _pose_sources: Array[Dictionary] = []
+var _premium_parts := false
+var _cluster_kernel: RefCounted
 var _ground: StaticBody3D
 var _bodies: Array[RigidBody3D] = []
 var _shape_nodes: Array[CollisionShape3D] = []
@@ -223,6 +228,22 @@ func prepare(airplane: Node3D) -> bool:
 	_twin.transform = Transform3D.IDENTITY
 	_twin.visible = false
 	add_child(_twin)
+	var model_scale := Transform3D(Basis.IDENTITY.scaled(airplane.scale), Vector3.ZERO)
+	_premium_parts = airplane.get_meta(&"premium_crash_parts", false)
+	if _premium_parts:
+		for copy: Node3D in _twin.find_children("*", "Node3D", true, false):
+			if copy is MeshInstance3D:
+				AircraftDetail.expose_wreck_mesh(copy)
+			if copy.get_meta(&"crash_pose_source", false):
+				var live := airplane.get_node_or_null(_twin.get_path_to(copy)) as Node3D
+				if live != null:
+					var prefix := model_scale if copy.get_parent() == _twin else Transform3D.IDENTITY
+					_pose_sources.append({live = live, copy = copy, prefix = prefix,
+						rest = prefix * copy.transform})
+	if ClassDB.class_exists(&"OpenRCNativeKernel"):
+		var kernel: RefCounted = ClassDB.instantiate(&"OpenRCNativeKernel")
+		if kernel != null and kernel.has_method(&"wreck_cluster_labels"):
+			_cluster_kernel = kernel
 	# CR-09c: merged imported meshes with a generated section map become real section meshes in the twin only.
 	var split := SectionSplitter.apply(_twin)
 	if not bool(split.ok):
@@ -231,7 +252,6 @@ func prepare(airplane: Node3D) -> bool:
 	# The flight root may carry a uniform Workshop presentation scale. Bake it into
 	# the detached copy before measuring groups; rigid bodies themselves stay unscaled.
 	if not airplane.scale.is_equal_approx(Vector3.ONE):
-		var model_scale := Transform3D(Basis.IDENTITY.scaled(airplane.scale), Vector3.ZERO)
 		for child: Node in _twin.get_children():
 			if child is Node3D:
 				child.transform = model_scale * child.transform
@@ -254,6 +274,12 @@ func start(pose: Transform3D, velocity: Vector3, angular_velocity: Vector3, seve
 		return
 	if _started:
 		reset()
+	# Copy only the authored moving parts, once at impact. The hidden twin is
+	# prepared before takeoff, so its elevator, rods and wheels otherwise jump
+	# back to their neutral positions when the flying model disappears.
+	for pair: Dictionary in _pose_sources:
+		if is_instance_valid(pair.live):
+			pair.copy.transform = (pair.prefix as Transform3D) * (pair.live as Node3D).transform
 	_run_generation += 1
 	_c3_contact_release_pending = false
 	_c3_contact_exposure_index_j = 0.0
@@ -484,6 +510,8 @@ func reset() -> void:
 			_twin.reparent(self, false)
 		_twin.transform = Transform3D.IDENTITY
 		_twin.visible = false
+		for pair: Dictionary in _pose_sources:
+			pair.copy.transform = pair.rest
 		for record: Dictionary in _reveal_nodes:
 			if is_instance_valid(record.node):
 				(record.node as Node3D).visible = false
@@ -666,6 +694,9 @@ func _clear_prepared_copy() -> void:
 	if _twin != null and is_instance_valid(_twin):
 		_twin.free()
 	_twin = null
+	_pose_sources.clear()
+	_cluster_kernel = null
+	_premium_parts = false
 	_groups.clear()
 	_prepared_groups.clear()
 	_member_records.clear()
@@ -715,11 +746,12 @@ func _collect_fragment_groups(node: Node) -> void:
 		var member_bounds: Array = [] # CR-09d1: each member's own box (a nose leg and a main leg are not one block)
 		for member: Node3D in group.members:
 			var nested := _selected_roots.filter(func(n: Node) -> bool: return n != member) # CR-09f: a nested part's box is its own
-			_collect_mesh_bounds(member, _twin, nested, aggregate)
 			var own := {"has": false, "bounds": AABB()}
 			_collect_mesh_bounds(member, _twin, nested, own)
 			if bool(own.has):
 				member_bounds.append(own.bounds)
+				aggregate.bounds = (aggregate.bounds as AABB).merge(own.bounds) if bool(aggregate["has"]) else own.bounds
+				aggregate.has = true
 		if not bool(aggregate.has):
 			continue
 		var bounds: AABB = aggregate.bounds
@@ -792,20 +824,11 @@ func _connected_members(members: Array) -> Array:
 		var own := {"has": false, "bounds": AABB()}
 		_collect_mesh_bounds(member, _twin, [], own)
 		boxes.append((own.bounds as AABB).grow(CONNECT_MARGIN_M) if bool(own.has) else null)
-	var label: Array = []
-	for i in members.size(): label.append(i)
-	var changed := true
-	while changed:
-		changed = false
-		for i in members.size():
-			for j in range(i + 1, members.size()):
-				if boxes[i] == null or boxes[j] == null or label[i] == label[j]: continue
-				if (boxes[i] as AABB).intersects(boxes[j]):
-					var keep: int = mini(label[i], label[j])
-					var drop: int = maxi(label[i], label[j])
-					for k in members.size():
-						if label[k] == drop: label[k] = keep
-					changed = true
+	var label := PackedInt32Array()
+	if _cluster_kernel != null and boxes.size() > 1:
+		label = _cluster_kernel.call(&"wreck_cluster_labels", boxes)
+	if label.size() != boxes.size():
+		label = _cluster_labels(boxes)
 	var order: Array = []
 	var clusters: Array = []
 	var boxless: Array = [] # hidden detail (e.g. fracture splinters) rides with the kind's first part
@@ -825,6 +848,22 @@ func _connected_members(members: Array) -> Array:
 	return clusters
 
 
+## Reference for older packages and platforms without the optional native kernel.
+static func _cluster_labels(boxes: Array) -> PackedInt32Array:
+	var label := PackedInt32Array()
+	for i in boxes.size(): label.append(i if boxes[i] != null else -1)
+	for i in boxes.size():
+		if boxes[i] == null: continue
+		for j in range(i + 1, boxes.size()):
+			if boxes[j] == null or label[i] == label[j]: continue
+			if (boxes[i] as AABB).intersects(boxes[j]):
+				var keep := mini(label[i], label[j])
+				var drop := maxi(label[i], label[j])
+				for k in boxes.size():
+					if label[k] == drop: label[k] = keep
+	return label
+
+
 func _collect_candidate_nodes(node: Node, groups_by_kind: Dictionary) -> void:
 	for child in node.get_children():
 		if child is Node3D:
@@ -835,25 +874,27 @@ func _collect_candidate_nodes(node: Node, groups_by_kind: Dictionary) -> void:
 				groups_by_kind[part_kind].append(child)
 				# A selected model subtree already contains its wing, tail, propeller or gear meshes; only parts it
 				# names explicitly (a hinged aileron in a wing half, a wheel on a leg) become their own sections.
-				_collect_nested_explicit(child, groups_by_kind)
+				_collect_nested_explicit(child, groups_by_kind, part_kind)
 				continue
 		_collect_candidate_nodes(child, groups_by_kind)
 
 
-func _collect_nested_explicit(node: Node, groups_by_kind: Dictionary) -> void:
+func _collect_nested_explicit(node: Node, groups_by_kind: Dictionary, parent_kind: String) -> void:
 	for child in node.get_children():
+		var owner_kind := parent_kind
 		if child is Node3D and _has_explicit_section(child):
 			var kind := _section_of(child)
-			if not kind.is_empty() and kind != CORE_SECTION:
+			if not kind.is_empty() and kind != CORE_SECTION and (not _premium_parts or kind != parent_kind):
 				if not groups_by_kind.has(kind):
 					groups_by_kind[kind] = []
 				groups_by_kind[kind].append(child)
-		_collect_nested_explicit(child, groups_by_kind)
+				owner_kind = kind
+		_collect_nested_explicit(child, groups_by_kind, owner_kind)
 
 
 func _has_explicit_section(node: Node) -> bool:
 	var extras: Variant = node.get_meta("extras") if node.has_meta("extras") else null
-	return node.has_meta(SECTION_META) or (extras is Dictionary and (extras as Dictionary).has(SECTION_EXTRAS_KEY))
+	return node.has_meta(SECTION_OVERRIDE) or node.has_meta(SECTION_META) or (extras is Dictionary and (extras as Dictionary).has(SECTION_EXTRAS_KEY))
 
 
 ## CR-09c: the crash section of a twin node: glTF extras, then builder/splitter meta, then the name rules.
@@ -861,7 +902,9 @@ func _has_explicit_section(node: Node) -> bool:
 func _section_of(node: Node) -> String:
 	var explicit := ""
 	var extras: Variant = node.get_meta("extras") if node.has_meta("extras") else null
-	if extras is Dictionary and (extras as Dictionary).has(SECTION_EXTRAS_KEY):
+	if node.has_meta(SECTION_OVERRIDE):
+		explicit = String(node.get_meta(SECTION_OVERRIDE))
+	elif extras is Dictionary and (extras as Dictionary).has(SECTION_EXTRAS_KEY):
 		explicit = String(extras[SECTION_EXTRAS_KEY])
 	elif node.has_meta(SECTION_META):
 		explicit = String(node.get_meta(SECTION_META))
@@ -1386,7 +1429,9 @@ func _release_kinds_for(class_level: int, hint: String) -> Array:
 	var h := hint.replace("-", "_").replace(" ", "_")
 	var kinds: Array = []
 	if class_level == 2:
-		if h.contains("spinner") or h.contains("propeller") or h.contains("nose"):
+		if _premium_parts and h.contains("wheel"):
+			kinds = ["wheel|gear"]
+		elif h.contains("spinner") or h.contains("propeller") or h.contains("nose"):
 			kinds = ["propeller"]
 		elif h.contains("aileron"):
 			kinds = ["aileron_left"] if h.contains("left") else ["aileron_right"] if h.contains("right") else ["aileron_left", "aileron_right"]

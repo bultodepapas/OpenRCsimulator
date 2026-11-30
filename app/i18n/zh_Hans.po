@@ -14003,3 +14003,9 @@ msgstr "轻木特技机 · 1.03 米 · 3S 电动"
 
 msgid "Experimental Roger Hardie design. Mass, balance and aerodynamic response are estimates pending flight validation."
 msgstr "罗杰·哈迪设计的实验机。质量、重心位置和气动响应均为估算值，有待飞行验证。"
+
+msgid "Aircraft detail"
+msgstr "飞行器细节"
+
+msgid "Controls visual detail for supported aircraft and crash effects. Low uses fewer resources; Full keeps finer detail."
+msgstr "控制受支持飞行器和坠毁效果的视觉细节。“低”使用更少资源；“完整”保留更多细节。"

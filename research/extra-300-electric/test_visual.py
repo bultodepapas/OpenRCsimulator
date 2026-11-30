@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Check geometry, materials and rest poses against the owner delivery."""
 
+import hashlib
 import importlib.util
+import json
 import io
 import math
 import struct
@@ -53,6 +55,16 @@ class DeliveryEquivalence(unittest.TestCase):
         matches = [name for name in self.output_nodes if name.startswith("batch_") and name.endswith(suffix)]
         self.assertEqual(len(matches), 1)
         return matches[0]
+
+    def test_mandatory_crash_binding_is_pinned(self):
+        manifest = json.loads((visual.ROOT / "app/data/aircraft_models/extra-300-electric.json").read_text(encoding="utf-8"))
+        resource = "res://aircraft/extra_300_electric_crash.gd"
+        records = [item for item in manifest["dependencies"] if item["path"] == resource]
+        self.assertEqual(len(records), 1)
+        source = (visual.ROOT / "app/aircraft/extra_300_electric_crash.gd").read_bytes()
+        canonical = source.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
+        self.assertEqual(records[0], {"path": resource, "sha256": hashlib.sha256(canonical).hexdigest(),
+                                      "hash_mode": "lf_text", "role": "script_dependency"})
 
     def test_materials_and_decoded_embedded_pixels_unchanged(self):
         self.assertEqual(len(self.source["materials"]), len(self.output["materials"]))

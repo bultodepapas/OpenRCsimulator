@@ -319,3 +319,24 @@ provenance. Both guards rejected the unrenewed version, passed after
 renewal, rejected separate source and version mutations, and passed after
 restoration. Both checked imports preserved the application source.
 The [receipt](2026-11-30-release-v402-qualification.json) records the results.
+
+### 2026-11-30 Extra 300 wheel-profile renewal
+
+The 152-file source inventory changed only in `app/physics/wheel_profiles.gd`.
+The new complete normalized aggregate is
+`b19315be04a3fe162264ac47057289c4d7a9c234936031f07aa2adbb45396fb6`.
+On pinned Godot 4.8 beta2 for Windows x86_64, the reconstructed baseline
+passed both guards and the unrenewed candidate refused the three historical
+provenance fields. All six derivation reports matched in trim, unrounded and
+rounded derivatives, sensitivity rows and generated provenance. Both guards
+passed after renewal, refused separate disposable physics-source and version
+mutations, and passed again after restoration. The aircraft bytes and historical
+source strings were unchanged. Both isolated checked imports preserved every
+non-cache app file.
+
+The earlier [Linux integration job](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46472007555/job/142039374682)
+reported the same numerical results at its printed precision and refused the same
+three historical-source fields. A post-renewal Linux check is separate and
+pending. The [qualification receipt](2026-11-30-extra-300-wheel-profile-qualification.json)
+records source, report and checked-run identities. This sampled model-consistency
+evidence is not physical validation.

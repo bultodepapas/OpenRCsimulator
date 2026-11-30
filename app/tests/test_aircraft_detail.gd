@@ -1,0 +1,83 @@
+extends SceneTree
+
+const Detail := preload("res://render/aircraft_detail.gd")
+const Builder := preload("res://render/airplane.gd")
+const WreckType := preload("res://render/crash/wreck.gd")
+const Scuffs := preload("res://render/crash/airframe_scuffs.gd")
+const Effects := preload("res://render/crash/effects.gd")
+var failures := 0
+var checks := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _expect(ok: bool, label: String) -> void:
+	checks += 1
+	if not ok:
+		failures += 1
+		print("FAIL ", label)
+
+
+func _run() -> void:
+	var model := Builder.build("extra-300-electric")
+	if model.is_empty():
+		push_error("Extra aircraft could not be built")
+		quit(1)
+		return
+	var plane: Node3D = model.root
+	root.add_child(plane)
+	var rib := plane.find_child("W1_L", true, false) as MeshInstance3D
+	var wing := plane.find_child("Film_Ala_L", true, false) as MeshInstance3D
+	var pilot := plane.find_child("Piloto", true, false) as MeshInstance3D
+	var source_mesh := wing.mesh
+	var original: Vector2 = wing.get_meta(Detail.ORIGINAL)
+	var enclosed_count := 0
+	for node: MeshInstance3D in plane.find_children("*", "MeshInstance3D", true, false):
+		if node.has_meta(Detail.INTERIOR): enclosed_count += 1
+	_expect(enclosed_count > 50 and rib.has_meta(Detail.INTERIOR), "authored enclosed components bound")
+	_expect(not wing.has_meta(Detail.INTERIOR) and not pilot.has_meta(Detail.INTERIOR), "skin and pilot keep their silhouette")
+	_expect(pilot.get_meta(Scuffs.SKIP_META, false) and rib.get_meta(Scuffs.SKIP_META, false), "interior does not enter scuff meshes")
+	_expect(not wing.get_meta(Scuffs.SKIP_META, false), "wing skin accepts scuffs")
+	var wreck := WreckType.new()
+	root.add_child(wreck)
+	_expect(wreck.prepare(plane), "wreck prepared from this flight")
+	var wreck_wing := wreck._twin.find_child("Film_Ala_L", true, false) as MeshInstance3D
+	var wreck_rib := wreck._twin.find_child("W1_L", true, false) as MeshInstance3D
+	wreck.start(Transform3D(Basis.IDENTITY, Vector3.UP), Vector3.DOWN, Vector3.ZERO, {"class": 4})
+	wreck._process(0.5)
+	for level: String in ["low", "full", "balanced", "invalid"]:
+		Detail.apply(self, {"aircraft_detail": level})
+		_expect(wing.mesh == source_mesh and wreck_wing.mesh == source_mesh, level + " shares the source mesh")
+		_expect(is_equal_approx(wreck_wing.lod_bias, wing.lod_bias), level + " also reaches wreck copy")
+		_expect(wreck_rib.visibility_range_end == 0.0 and wreck_rib.is_visible_in_tree(), level + " still draws exposed ribs after separation")
+		_expect(wing.visibility_range_end == 0.0 and pilot.visibility_range_end == 0.0, level + " preserves visible assemblies")
+		if level == "low":
+			_expect(wing.lod_bias < original.x and rib.visibility_range_end == 4.0, "reduced native LOD and interior distance")
+		elif level == "full":
+			_expect(wing.lod_bias > original.x and rib.visibility_range_end == 0.0, "full detail at all distances")
+		else:
+			_expect(wing.lod_bias == original.x and rib.visibility_range_end == 18.0, "balanced restores authored LOD")
+	var effects := Effects.new()
+	root.add_child(effects)
+	effects.prepare(false)
+	effects.start(Vector3.ZERO, Vector3.DOWN, {"class": 4}, 0.0, false, Vector3.ZERO)
+	_expect(effects.fragments == null and effects._positions.is_empty() and effects.stats().splinters == 0,
+		"authored debris leaves the generic splinter pool unallocated")
+	effects.reset()
+	effects.free()
+	wreck.free()
+	plane.free()
+	var jet := Builder.build("sebart-avanti-s-a200-p100rx")
+	var jet_root := jet.get("root") as Node3D
+	_expect(jet_root != null, "another imported aircraft builds")
+	if jet_root != null:
+		var jet_meshes := jet_root.find_children("*", "MeshInstance3D", true, false)
+		_expect(jet_meshes.any(func(n: Node) -> bool: return n.is_in_group(Detail.GROUP)),
+			"other imported airframes use the shared detail choice")
+		_expect(not jet_meshes.any(func(n: Node) -> bool: return n.has_meta(Detail.INTERIOR)),
+			"Extra-specific interior rules only apply to its reviewed assemblies")
+		jet_root.free()
+	print("AIRCRAFT_DETAIL %d checks, %d failed; %d enclosed meshes" % [checks, failures, enclosed_count])
+	quit(1 if failures else 0)

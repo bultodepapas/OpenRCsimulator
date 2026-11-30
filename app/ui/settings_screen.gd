@@ -119,6 +119,7 @@ var _fsr2_sharpness_slider: HSlider
 var _fsr2_sharpness_value: Label
 var _fsr2_sharpness_dragging := false
 var _scene_detail_picker: OptionButton
+var _aircraft_detail_picker: OptionButton
 var _flag_animation_picker: OptionButton
 ## LENS-01: one OptionButton per lens preference, by DisplayPreferences key.
 var _lens_pickers: Dictionary = {}
@@ -390,6 +391,9 @@ func _build() -> void:
 	_scene_detail_picker.item_selected.connect(_scene_detail_selected)
 	_add_row(graphics_page, "Scene detail", _scene_detail_picker)
 	_refresh_scene_detail_tooltip()
+	_aircraft_detail_picker = _camera_picker("AircraftDetail", "aircraft_detail", DisplayPreferences.AIRCRAFT_DETAILS)
+	_add_row(graphics_page, "Aircraft detail", _aircraft_detail_picker)
+	_set_localized_tooltip(_aircraft_detail_picker, "Controls visual detail for supported aircraft and crash effects. Low uses fewer resources; Full keeps finer detail.")
 	# L15c-F07: presentation only; changes preview without a display safety trial.
 	_flag_animation_picker = OptionButton.new()
 	_flag_animation_picker.name = "FlagAnimation"
@@ -508,6 +512,7 @@ func _build() -> void:
 	# UI-40f: quality first; the vendor-specific Reflex option and the diagnostics sit under Details. FSR sharpness
 	# stays on the page because it matters as soon as an FSR mode is chosen.
 	graphics_page.move_child(_scene_detail_picker.get_parent(), 0)
+	graphics_page.move_child(_aircraft_detail_picker.get_parent(), 1)
 	var reflex_row := _reflex_picker.get_parent()
 	reflex_row.reparent(_shadow_group, false)
 	_shadow_group.move_child(reflex_row, 0)
@@ -902,6 +907,7 @@ func _choice_caption(key: String, value: Variant) -> String:
 			if value == SceneDetail.AUTO:
 				return tr("Automatic (%s)") % tr(str(SceneDetail.detected().level).capitalize())
 			return tr(str(value).capitalize())
+		"aircraft_detail": return {low = tr("Low"), balanced = tr("Balanced"), full = tr("Full")}.get(value, str(value))
 		"flag_animation": return {"auto": tr("Automatic"), "static": tr("Static"), "basic": tr("Basic"),
 			"detailed": tr("Detailed")}.get(value, str(value))
 		"birds": return {off = tr("Off"), few = tr("Few"), normal = tr("Normal"), many = tr("Many")}.get(value, str(value))
@@ -1508,6 +1514,7 @@ func _sync_controls() -> void:
 	_select_metadata(_reflex_picker, _draft.get("nvidia_reflex", NvidiaReflex.DEFAULT_MODE))
 	_sync_reflex_controls()
 	_select_metadata(_scene_detail_picker, _draft.scene_detail)
+	_select_metadata(_aircraft_detail_picker, _draft.get("aircraft_detail", DisplayPreferences.DEFAULTS.aircraft_detail))
 	_select_metadata(_flag_animation_picker, _draft.get("flag_animation", DisplayPreferences.DEFAULTS.flag_animation))
 	for key: String in _lens_pickers:
 		_select_metadata(_lens_pickers[key], _draft.get(key, DisplayPreferences.DEFAULTS[key]))
@@ -1842,7 +1849,7 @@ func _refresh_translated_text() -> void:
 			_update_channel_picker.set_item_text(index, _update_channel_caption(str(_update_channel_picker.get_item_metadata(index))))
 	_refresh_update_status_text()
 	_refresh_telemetry_status_text()
-	for entry: Array in [[_resolution_picker, "window_resolution"], [_fps_picker, "max_fps"], [_vsync_picker, "vsync_mode"], [_msaa_picker, "msaa_3d"], [_render_scale_picker, "render_scale"], [_reconstruction_picker, "reconstruction"], [_reflex_picker, "nvidia_reflex"], [_scene_detail_picker, "scene_detail"], [_flag_animation_picker, "flag_animation"], [_birds_picker, "birds"], [_runway_meadow_picker, "runway_meadow"], [_tree_detail_picker, "tree_detail"], [_ground_detail_picker, "ground_detail"], [_rc_track_picker, "rc_track"],
+	for entry: Array in [[_resolution_picker, "window_resolution"], [_fps_picker, "max_fps"], [_vsync_picker, "vsync_mode"], [_msaa_picker, "msaa_3d"], [_render_scale_picker, "render_scale"], [_reconstruction_picker, "reconstruction"], [_reflex_picker, "nvidia_reflex"], [_scene_detail_picker, "scene_detail"], [_aircraft_detail_picker, "aircraft_detail"], [_flag_animation_picker, "flag_animation"], [_birds_picker, "birds"], [_runway_meadow_picker, "runway_meadow"], [_tree_detail_picker, "tree_detail"], [_ground_detail_picker, "ground_detail"], [_rc_track_picker, "rc_track"],
 			[_shadow_quality_picker, "shadow_quality"], [_shadow_technique_picker, "shadow_technique"],
 			[_shadow_cue_picker, "shadow_aircraft_cue"], [_shadow_distance_picker, "shadow_distance"], [_shadow_softness_picker, "shadow_softness"], [_shadow_cloud_picker, "shadow_cloud"],
 			[_lighting_quality_picker, "aircraft_lighting_quality"],

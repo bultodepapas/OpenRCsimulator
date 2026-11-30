@@ -28,6 +28,24 @@ The [downloadable paint kit](../../app/assets/skin-kit/extra-300-electric.zip) i
 
 The exported Windows game also ran the scripted close-up at 1920 × 1080 on a Ryzen 9 5900X and GeForce RTX 3090. With the Compatibility renderer and a 60 FPS cap, the game drew 1,799 frames in 30.02 seconds. Median frame time was 16.66 ms, the 95th percentile was 22.29 ms and the 99th was 29.65 ms.
 
+## Aircraft detail and breakup
+
+In **Settings → Graphics → Aircraft detail**, Low selects coarser imported mesh LODs. Balanced uses the authored LOD bias. Full keeps finer LODs and draws the entire internal structure at every distance. On the Extra, the renderer stops drawing 103 enclosed meshes beyond 4 m on Low and 18 m on Balanced. The wing covering, canopy, pilot and exterior silhouette remain visible.
+
+The 1920 × 1080 Compatibility renderer on a GeForce RTX 3090 reported the following visible geometry for the isolated Extra, with the same camera angle and a 1 px viewport LOD threshold. Each cell shows draw calls and rendered primitives.
+
+| Camera distance | Low | Balanced | Full |
+| --- | ---: | ---: | ---: |
+| 1.2 m | 313 / 85,185 | 313 / 179,307 | 313 / 329,325 |
+| 8 m | 210 / 31,231 | 313 / 50,031 | 313 / 63,241 |
+| 25 m | 210 / 26,825 | 210 / 27,817 | 313 / 45,257 |
+
+The wreck uses the aircraft's painted assemblies. A strike can release one control or wheel. A structural wing failure can carry its aileron with it. In a destructive simulated impact the Extra separated into 15 rigid bodies, including the core, both wings, the cowl and motor assembly, the propeller, the canopy, the four moving controls and both main wheels. All 20 moving pivots and linkage components take their last flight pose into the wreck. Exposed ribs and spars keep their distance LODs at every quality setting. Godot handles debris motion after impact, independently of the 240 Hz flight model. The component labels and break thresholds describe the simulator's presentation.
+
+![Extra 300 EP after a simulated inverted impact, showing the separate cowl, wings, controls and main gear](breakup.webp)
+
+The C++ kernel groups touching part bounds during wreck preparation. The reference path uses the same strict bounds and deterministic order. Paint-mark preparation now indexes 14 exterior meshes, down from 275 meshes. The [section test](../../app/tests/test_extra_300_premium_sections.gd) covers graded impacts, player paint, motion and reset. The [native test](../../app/tests/test_native_wreck_clusters.gd) compares grouping with a separate graph traversal.
+
 ## Regenerate and verify
 
 From the repository root, install the pinned visual dependency in a development Python environment and run:

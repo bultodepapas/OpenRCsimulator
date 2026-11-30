@@ -14804,3 +14804,9 @@ msgstr "Пилотажная модель из бальзы · 1,03 м · эле
 
 msgid "Experimental Roger Hardie design. Mass, balance and aerodynamic response are estimates pending flight validation."
 msgstr "Экспериментальная модель Роджера Харди. Масса, центровка и аэродинамические характеристики оценены расчётно и требуют лётных испытаний."
+
+msgid "Aircraft detail"
+msgstr "Детализация самолёта"
+
+msgid "Controls visual detail for supported aircraft and crash effects. Low uses fewer resources; Full keeps finer detail."
+msgstr "Управляет детализацией поддерживаемых самолётов и эффектов аварии. «Низкая» требует меньше ресурсов; «Полный» сохраняет больше деталей."

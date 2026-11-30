@@ -425,6 +425,9 @@ jobs:
           python3 tools/godot/run_checked.py --timeout 240 --out-dir tmp/nk3-ci/checks --label nk3-extra-electric \
             --require-text 'EXTRA_NATIVE_OK' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_extra_300_native_flight.gd -- --require-native
+          python3 tools/godot/run_checked.py --timeout 90 --out-dir tmp/nk3-ci/checks --label nk3-wreck-clusters \
+            --require-text 'native wreck clusters:' -- \
+            "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_wreck_clusters.gd -- --require-native
           python3 tools/godot/run_checked.py --timeout 240 --out-dir tmp/nk3-ci/checks --label nk3-native-helicopter \
             --require-text 'NK3_NATIVE_HELICOPTER_NATIVE verdict=pass' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_helicopter_session.gd
@@ -626,6 +629,9 @@ jobs:
           python tools/godot/run_checked.py --timeout 240 --out-dir tmp/nk4-ci/checks --label nk4-extra-electric \
             --require-text 'EXTRA_NATIVE_OK' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_extra_300_native_flight.gd -- --require-native
+          python tools/godot/run_checked.py --timeout 90 --out-dir tmp/nk4-ci/checks --label nk4-wreck-clusters \
+            --require-text 'native wreck clusters:' -- \
+            "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_wreck_clusters.gd -- --require-native
           python tools/godot/run_checked.py --timeout 240 --out-dir tmp/nk4-ci/checks --label nk4-native-helicopter \
             --require-text 'NK3_NATIVE_HELICOPTER_NATIVE verdict=pass' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_helicopter_session.gd

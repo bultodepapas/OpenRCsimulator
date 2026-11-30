@@ -2,6 +2,7 @@
 extends RefCounted
 
 const LINKAGE := preload("res://aircraft/extra_300_electric_linkage.gd")
+const CRASH_SECTIONS := preload("res://aircraft/extra_300_electric_crash.gd")
 
 const DATA := {
 	"schema": "openrc-extra-300-electric-geometry v1",

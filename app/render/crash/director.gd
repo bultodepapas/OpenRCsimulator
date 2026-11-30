@@ -94,8 +94,10 @@ func configure(next_context: PresentationContext, audio_enabled: bool = true) ->
 	effects = Effects.new()
 	add_child(effects)
 	effects.ground_sampler = _sample_mark_ground
-	effects.prepare()
-	effects.set_debris_colors(airframe_colors(context.model_bindings.root))
+	var generic_splinters := not bool(context.model_bindings.root.get_meta(&"premium_crash_parts", false))
+	effects.prepare(generic_splinters)
+	if generic_splinters:
+		effects.set_debris_colors(airframe_colors(context.model_bindings.root))
 	audio = CrashAudio.new()
 	add_child(audio)
 	audio.setup()

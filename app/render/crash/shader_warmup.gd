@@ -48,13 +48,14 @@ static func prepare(owner_node: Node3D, effects: Node3D, shadow_source: MeshInst
 		sample.position = Vector3(index % 4 * 2 - 3, 0, index / 4 * 2 - 2)
 		sample.restart()
 		index += 1
-	var chips := MultiMeshInstance3D.new()
-	chips.multimesh = effects.fragments.multimesh.duplicate()
-	chips.multimesh.visible_instance_count = 1
-	chips.multimesh.set_instance_transform(0, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 12), Vector3.ZERO))
-	chips.multimesh.set_instance_color(0, Color.WHITE)
-	chips.cast_shadow = effects.fragments.cast_shadow
-	viewport.add_child(chips)
+	if effects.fragments != null:
+		var chips := MultiMeshInstance3D.new()
+		chips.multimesh = effects.fragments.multimesh.duplicate()
+		chips.multimesh.visible_instance_count = 1
+		chips.multimesh.set_instance_transform(0, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * 12), Vector3.ZERO))
+		chips.multimesh.set_instance_color(0, Color.WHITE)
+		chips.cast_shadow = effects.fragments.cast_shadow
+		viewport.add_child(chips)
 	_sample_mesh(viewport, effects.marks[0], Vector3(-2, 0, 3))
 	if not effects.mark_decals.is_empty():
 		var decal := effects.mark_decals[0].duplicate(0) as Decal
