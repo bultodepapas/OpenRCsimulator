@@ -88,6 +88,18 @@
         {"image": "Paint-01.png", "uv": "UV-01.png", "materials": ["openrc-paint"], "base_colors": {"openrc-paint": [1, 1, 1, 1]}, "width": 2048, "height": 2048}
       ]
     },
+    "extra-300-electric": {
+      "display_name": "Extra 300 EP",
+      "stock_sha256": "037fb66280142a9b8effe70ba99b28d58f8c50393a27deb632c3a5592021baa0",
+      "source_path": "res://assets/aircraft/extra-300-electric/extra-300-electric.glb",
+      "kit": "res://assets/skin-kit/extra-300-electric.zip",
+      "paints": [
+        {"image": "Paint-01.png", "uv": "UV-01.png", "materials": ["Film_Ala"], "base_colors": {"Film_Ala": [1, 1, 1, 1]}, "width": 3072, "height": 1536, "source_width": 4096, "source_height": 2048},
+        {"image": "Paint-02.png", "uv": "UV-02.png", "materials": ["Film_Fuselaje"], "base_colors": {"Film_Fuselaje": [1, 1, 1, 1]}, "width": 3072, "height": 1536, "source_width": 4096, "source_height": 2048},
+        {"image": "Paint-03.png", "uv": "UV-03.png", "materials": ["Film_Estabilizador"], "base_colors": {"Film_Estabilizador": [1, 1, 1, 1]}, "width": 2048, "height": 2048},
+        {"image": "Paint-04.png", "uv": "UV-04.png", "materials": ["Film_Deriva_Timon"], "base_colors": {"Film_Deriva_Timon": [1, 1, 1, 1]}, "width": 2048, "height": 1024}
+      ]
+    },
     "turbo-lumber-evolution": {
       "display_name": "Turbo Lumber Evolution",
       "adapter": "procedural_skin",

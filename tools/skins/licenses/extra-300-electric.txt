@@ -1,0 +1,24 @@
+Extra 300 EP skin starter — asset provenance
+
+The airframe, film artwork and other modeled parts come from the owner-provided
+Extra300_completo.glb delivery, adapted for the OpenRC simulator. The delivery
+does not state a general open license for the complete aircraft; do not treat it
+as CC0. This starter is provided for creating compatible OpenRC paint packages.
+
+The delivery audit credits the pilot mesh, skeleton and original weights to
+MakeHuman, under Creative Commons CC0 1.0 Universal. The original license text
+is included in the delivered Extra300_scripts.zip at
+assets/makehuman/LICENSE.ASSETS.md. See https://creativecommons.org/publicdomain/zero/1.0/
+and https://www.makehumancommunity.org/.
+
+The modeled APC 9x6E propeller references geometry measurements from the UIUC
+Propeller Data Site, as documented in Auditoria_Extra300.md. The measurement
+table and the reference aircraft plan are not included in this skin kit.
+
+Owner source GLB SHA-256:
+dc9e55dfc881243a6975565581a1506c1692d2f78c40e4866001c90b7eba8524
+OpenRC stock GLB SHA-256:
+037fb66280142a9b8effe70ba99b28d58f8c50393a27deb632c3a5592021baa0
+The wing and fuselage paint images are proportionally reduced from 4096x2048
+to 3072x1536 for the player skin pixel limit. The in-game stock textures and
+geometry are not changed by this kit.
