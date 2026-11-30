@@ -1,0 +1,824 @@
+{
+  "format": "openrc-physical-led-verification v1",
+  "date": "2026-11-30",
+  "base_commit": "0a5085f1a55850a93a45b7739cc045f0f73aaca3",
+  "implementation_commit": "e54fcd702919dd3060e0ab245e28bdc11d6e6fa3",
+  "engine": "4.8.beta2.official.cafc17a19",
+  "headless_suites_passed": 25,
+  "rendered_suites_passed": 4,
+  "native_physics_scope": "not exercised; local flight-state checks used the GDScript reference",
+  "closed_v3_proof_inventory": "preserved; Home snapshot and GroundGear application consumers are recorded below but are outside the companion inventory",
+  "source_sha256_lf": {
+    "app/aircraft/timber_visual_lighting.gd": "6591ba61ebae763bb4d92047c6d5f5fed3a229bf1fa46d96b24a84bd8c2d1897",
+    "app/data/aircraft_customization.json": "75f85a773c0508ddb8d6f1e8fc1e7e751c854061218974fb6e6f2568113fbd69",
+    "app/data/aircraft_customization_overlays/moonrunner-x99.json": "d310cf68f4dbaa527cf8b6295ceb92cdc2a7032a5a1db16ee331b122a4589f78",
+    "app/data/aircraft_customization_overlays/stik-electric-6s.json": "ecd579f5669ce973c1fc338c6e68cdbadbff57dc4f5d4f8287765dd481a18bca",
+    "app/render/ground_gear.gd": "dfe10495c365d664cf7e26c1b7d79699e3cde0c459d76869a66ee811a7d87b79",
+    "app/render/lighting/aircraft_lighting_rig_3d.gd": "6a055f493fc863f1de68a5c18e9c98b282f91faea08d7f2d4fef4069372bf68c",
+    "app/render/lighting/lighting_vfx.gd": "b5c804491864327d6bf3317055a9b50d58971dda48ca38674c46d5d726ee76bc",
+    "app/render/lighting/rgb_lamp.gdshader": "6956047cfeeebd17c23ff8c0ffb07026f8537ca8b17cacf60ef0d7801c6a935a",
+    "app/render/lighting/rgb_strip.gdshader": "a7b7cd8282d495ba7a74c6148af2c1754cb29362c528e5bf5400806797b85adc",
+    "app/render/world/aircraft_lights.gd": "86f4da07913bed476648938a12f76b65513d6402e9bab373fd48e8303e90d18f",
+    "app/render/world/led_strip.gdshader": "87608961d623a096266523a7fb47412bf853d608f947815f14f1f453d8aa77ee",
+    "app/render/world/light_sprite.gdshader": "7e8b081d4d847aa3e23a26acd3b9e65047bc438173f345f186b27db5d2a9aa64",
+    "app/tests/test_ground_gear_lighting.gd": "a7d32c1d6cd75de76c418c92d27a9478c55960bb2bc5ca4bc270a416ee6a12ed",
+    "app/tests/test_ground_gear_lighting.gd.uid": "6e5a933aae91e952f91f96c86c87d4536473bb7296ebb3b338c6c2f5d74ac4d7",
+    "app/tests/test_home_preview_geometry.gd": "d8652000665db443ce8bd47ab2e0f8757597dbbe4d7490c8d6a63c1a652ef0ea",
+    "app/tests/test_lighting_bulb_pixels.gd": "a14a0e300270dfa51af6ecca156d1731945bf6883eedf57e1c27e94ca202d2a0",
+    "app/tests/test_lighting_bulb_pixels.gd.uid": "b215e195b0852a4a3ab9fb9de20cc675342a4961bb6a882606682b857897bf18",
+    "app/tests/test_lighting_fleet_attachment.gd": "4b925e5a19e8ae563429d2d10b3bbd0faf39628551282a13732b8d00ee83c33e",
+    "app/tests/test_lighting_fleet_attachment.gd.uid": "c16237268dc2def131d435b2ac87162dcbbdd96490d28cb1277caf9d8574a5f3",
+    "app/tests/test_lighting_layout.gd": "927a79bdccd5fc6b3c4f506ab810247d5b50b145d06f879cbddd0e636549adee",
+    "app/tests/test_lighting_path.gd": "35992defc8413304c25b6aa52fbaba73ef21651730e0424e92a30ee4cfc45b0f",
+    "app/tests/test_lighting_physical_geometry.gd": "41c14a021fca20858be70529f6a56e142a4fb92308478301a9acb8202d0215dc",
+    "app/tests/test_lighting_physical_geometry.gd.uid": "1138f931722ccdbd701d184e0e0b6fde6533eddb523cb70b51be46945b40f2a4",
+    "app/tests/test_lighting_policy.gd": "6b86649441dd494ab599a9603d5eed2ace93aa5ec65ed2c8b44a127112767b65",
+    "app/tests/test_lighting_rig.gd": "12245bb581984b0d417b068acf27e5a328712b0e5fa9938e7dc4c6ff0c77afd0",
+    "app/tests/test_lighting_scene_integration.gd": "5fa3d6b9d73b9de74457d9946adcecba222fa1168962e31539882c2381923760",
+    "app/tests/test_lighting_spill_attachment.gd": "2726f13f469067157fc3af0199e5a4151fd2ceecb87d97d8945fbbcee6c5c54d",
+    "app/tests/test_lighting_spill_attachment.gd.uid": "e785323351efe28463bfa5ff8691f4d7f39bffd7bfc40751e37c49efd7119fea",
+    "app/tests/test_p51_lights.gd": "7bbdd10b6f801569d04da74dda6edb7cddeffda1d75dd55b1c1e627256712177",
+    "app/tests/test_world_field_lights.gd": "313d573569af38e96ebc3f8eeee908f624c97b83eb6f552a7274f6ee1270a53f",
+    "app/ui/home_preview_geometry.gd": "f240b67688a68f0a4efd40bedc85464a95082f73ad6ac49e1bdbc865518b8859"
+  },
+  "checks": [
+    {
+      "label": "test_lighting_physical_geometry",
+      "started_utc": "2026-11-30T18:34:52.421009+00:00",
+      "capture_id": "6a7d733a-cac7-479e-b453-c721e8023dc8",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 1.147926,
+      "log_sha256": "09a7c814a758c443c3f7beab40076d76d961b6d8668909b2896bfc607483dd00",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_physical_geometry.gd"
+      ],
+      "summary": "Physical aircraft LEDs: 31 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_lighting_spill_attachment",
+      "started_utc": "2026-11-30T18:34:53.611608+00:00",
+      "capture_id": "01702d76-aa07-453c-b70d-4e2bac36ce91",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 0.929711,
+      "log_sha256": "27e29980973a211d11de383f11e153da27ca432c82198d33ff63981aa2d2e96f",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_spill_attachment.gd"
+      ],
+      "summary": "Lighting spill attachment: 37 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_ground_gear_lighting",
+      "started_utc": "2026-11-30T18:34:54.593350+00:00",
+      "capture_id": "102004e5-2a46-40b3-9220-004d0d6e7510",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 0.645222,
+      "log_sha256": "47ef4a83be824159a54a1fd35fd2ced40ef41b106bc1a49637a8aa22af29d667",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_ground_gear_lighting.gd"
+      ],
+      "summary": "Ground gear lighting: 9 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_home_preview_geometry",
+      "started_utc": "2026-11-30T18:34:55.280149+00:00",
+      "capture_id": "d3345a36-60e2-4cd2-a390-cb3796f13c93",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 0.827595,
+      "log_sha256": "6d6bddd71b46bf2cd4eb7251d471ad9e7fa732b44880328b4e2c157895af7d22",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_home_preview_geometry.gd"
+      ],
+      "summary": "home preview geometry: 80 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_lighting_fleet_attachment",
+      "started_utc": "2026-11-30T18:34:56.153336+00:00",
+      "capture_id": "de2ecd9d-bcb9-4085-a8db-76ca63efa578",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 19.175309,
+      "log_sha256": "79943914eda69e7a708998808e04aa0d03b04e0f4984348f2e061c7ff07e4ff3",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_fleet_attachment.gd"
+      ],
+      "summary": "Fleet attachment: 9 families, 90 physical nodes, 400212 mesh vertices, 236 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_lighting_layout",
+      "started_utc": "2026-11-30T18:35:15.372831+00:00",
+      "capture_id": "e2d290ec-e2ce-4705-8efd-027d03d16040",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 3.083306,
+      "log_sha256": "54e4c57bb048f2f0b5f8adf5bc51fc8d43f2e87cf3d43e3f1c1497065fd68923",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_layout.gd"
+      ],
+      "summary": "Lighting layouts: 28 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_lighting_rig",
+      "started_utc": "2026-11-30T18:35:18.506681+00:00",
+      "capture_id": "1270b61a-58ad-45ba-89ad-07bccd5dcdf2",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 0.950268,
+      "log_sha256": "9294ab1e5290cb374a8b1dc6d17318464b36cdf61b430c0145ec5ef6ab9826c3",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_rig.gd"
+      ],
+      "summary": "lighting rig: 30 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_lighting_rig_budget",
+      "started_utc": "2026-11-30T18:35:19.504229+00:00",
+      "capture_id": "5c11ac9c-0c1a-41b1-98eb-a854ee753166",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 0.746012,
+      "log_sha256": "512e0560ebe967ec3dc358e8b33e34463ad0e9f6ae99f70ad5be7ad2b07f5e69",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_rig_budget.gd"
+      ],
+      "summary": "lighting rig budget: 18 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_lighting_policy",
+      "started_utc": "2026-11-30T18:35:20.291314+00:00",
+      "capture_id": "20c5f4af-644c-41aa-8f1c-296ec82caf5b",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 0.745795,
+      "log_sha256": "125df74cdb1bfe6cfb98c29b1f596a6cdd4ad1a1229260400537aeb19471a510",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_policy.gd"
+      ],
+      "summary": "Lighting policy: 13 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_lighting_scene_integration",
+      "started_utc": "2026-11-30T18:35:21.089305+00:00",
+      "capture_id": "64104687-1508-4d6c-bbc2-8bcca5282a4a",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 0.827424,
+      "log_sha256": "da27443ef1fcfd1f5afa8b5c75889e1d9877438f6359e99181a7d723620348df",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_scene_integration.gd"
+      ],
+      "summary": "lighting scene integration checks=24 failures=0",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_lighting_scene_budget",
+      "started_utc": "2026-11-30T18:35:21.958849+00:00",
+      "capture_id": "dc65f121-4988-4a71-9e0e-f02435eac512",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 0.443456,
+      "log_sha256": "ced2890597fb38a10397cb151ad53703c00fb971e968889c104ea9cce86eda3b",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_scene_budget.gd"
+      ],
+      "summary": "lighting scene budget checks=44 failures=0",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_lighting_vfx_lod",
+      "started_utc": "2026-11-30T18:35:22.443945+00:00",
+      "capture_id": "208d6faf-77e3-4571-8598-00e8d5521668",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 0.826912,
+      "log_sha256": "3e8383bf9eb036dbe42992ae41cb8a9ebbd2103d6c9b8424f596a6a54f1bc2f0",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_vfx_lod.gd"
+      ],
+      "summary": "lighting VFX LOD checks=64 failures=0",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_lighting_skins",
+      "started_utc": "2026-11-30T18:35:23.312204+00:00",
+      "capture_id": "d6ca83d4-2c49-4fe5-b220-b5f4cd719481",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 0.855418,
+      "log_sha256": "2d94c804c25f87d08b8163d9f15120ffc521ed2e2db464a5fdb2dae6e0706ac6",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_skins.gd"
+      ],
+      "summary": "18 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_lighting_profile",
+      "started_utc": "2026-11-30T18:35:24.903235+00:00",
+      "capture_id": "4e0a737d-1e90-429b-9663-2840fc12ab90",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 0.607217,
+      "log_sha256": "1c8b0c10705d42d7b3b714ae92302445a8dc6f1a90290564b9d10f19049690a1",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_profile.gd"
+      ],
+      "summary": "FW-RGB-02 profile: 99 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_lighting_patterns",
+      "started_utc": "2026-11-30T18:35:25.564318+00:00",
+      "capture_id": "d6c55eb6-701f-4803-ad7f-3e018863fb31",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 0.464451,
+      "log_sha256": "12f2ab57d2aca796b2926d1f8eab6ceb89af9ebcdea63e46f9c546b9c0cfa8bf",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_patterns.gd"
+      ],
+      "summary": "lighting patterns: 18 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_lighting_frame_rates",
+      "started_utc": "2026-11-30T18:35:26.068255+00:00",
+      "capture_id": "844c6d7f-f377-442f-bffc-8512aed943dd",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 2.07063,
+      "log_sha256": "d86b23f5d6e48c43a4a5415045fdb753e91263a0b2419183132706006d4a4fc9",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_frame_rates.gd"
+      ],
+      "summary": "FW-RGB-05 lighting frame rates: 26 checks, 0 failures (24 simulated seconds per rate)",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_lighting_flight_independence",
+      "started_utc": "2026-11-30T18:35:28.188160+00:00",
+      "capture_id": "4701a6ef-2549-4bc9-9940-6f4138ffc89c",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 5.629071,
+      "log_sha256": "c2f148edf768d70e5a24bea2663bec72815e20d569a8998555981ad074ee466c",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_flight_independence.gd"
+      ],
+      "summary": "FW-RGB-10 lighting independence: 120 ticks per profile; physical row SHA-256 bee928e1998dbcb58dd5f4526ea3645880c623cce6e06e886df5481e6a6209a2; 35 checks, 0 failures",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_lighting_persistence",
+      "started_utc": "2026-11-30T18:35:33.860365+00:00",
+      "capture_id": "1fc6c4b4-0aef-4fcc-a1cf-c562a532a42b",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 4.648073,
+      "log_sha256": "1f84a1e7a17911d7ecc3c3ddbf6c6891b8036aaff3b14b2fd44b0a7803d3a3fb",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_persistence.gd"
+      ],
+      "summary": "Lighting persistence: 20 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_lighting_layout_workshop",
+      "started_utc": "2026-11-30T18:35:38.552132+00:00",
+      "capture_id": "ea2080ef-a556-4e90-a1f5-40d5b74e200a",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 6.895564,
+      "log_sha256": "685bce3d6838d984e612b9594facaa45a806345be06c5a238b01c86bfd40bc45",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_layout_workshop.gd"
+      ],
+      "summary": "Lighting layout Workshop: 23 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_lighting_aircraft_visuals",
+      "started_utc": "2026-11-30T18:35:45.488124+00:00",
+      "capture_id": "bb7525a8-e513-48a3-88d5-309b6f7f8e42",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 4.191817,
+      "log_sha256": "04d6bf36fbd677045cd4bbd8fbb1979b7c775bee30105342fed966215952c205",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_aircraft_visuals.gd"
+      ],
+      "summary": "Lighting aircraft visuals: 16 checks, 0 failures",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_presentation_sources",
+      "started_utc": "2026-11-30T18:35:49.725627+00:00",
+      "capture_id": "dcb5725a-6f99-4453-9586-16a5ad1a272a",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 6.612625,
+      "log_sha256": "c4ddbca056acce5c474293333ea65e5653cb922346f94aa678dc1eb9927eff3a",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_presentation_sources.gd"
+      ],
+      "summary": "Presentation source proofs: 233 checks, 0 failures",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_p51_lights",
+      "started_utc": "2026-11-30T18:35:56.390063+00:00",
+      "capture_id": "62365c91-02a6-4c94-839d-003f6641ea42",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 10.230045,
+      "log_sha256": "7b8645a4e2e8c267f8d8e4312c38bd2cb98f7214391988de4019ed1a41ad4ec8",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_p51_lights.gd"
+      ],
+      "summary": "P51-V13 lights: 13 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_world_field_lights",
+      "started_utc": "2026-11-30T18:36:06.718242+00:00",
+      "capture_id": "56e8ec00-0d35-4786-b83d-cd79fa73e654",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 18.829788,
+      "log_sha256": "9aa655e33cefab8a8c02dc60436d72b8b2c8bac2d2664a6461a39d202d5ca167",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_world_field_lights.gd"
+      ],
+      "summary": "90 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "test_ground_gear_pose_cache",
+      "started_utc": "2026-11-30T18:36:25.589843+00:00",
+      "capture_id": "b85a7431-5f09-4f3d-b61a-42963128c4ba",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 9.410426,
+      "log_sha256": "8809cc905d49810996453b868c67e46283a19feb9d5fc019b97bc39ab4e4fdc3",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_ground_gear_pose_cache.gd"
+      ],
+      "summary": "ground gear pose cache: 12 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "lighting-physical-fleet-final",
+      "started_utc": "2026-11-30T18:33:53.020611+00:00",
+      "capture_id": "6fe7d2a5-9036-409f-b1fd-40542dba0112",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 1
+      },
+      "elapsed_seconds": 30.703863,
+      "log_sha256": "5e5918454f6a01c3d430c1d09aef631ee5d9eb5167ae56b39cbbfa3280c925b2",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--display-driver",
+        "x11",
+        "--rendering-method",
+        "gl_compatibility",
+        "--rendering-driver",
+        "opengl3",
+        "--script",
+        "res://tests/test_lighting_fleet_attachment.gd",
+        "--",
+        "--capture-physical-led-fleet=/workspace/scratch/efaa430253d4/OpenRCsimulator/tmp/physical-led-fleet-final"
+      ],
+      "summary": "Fleet attachment: 9 families, 90 physical nodes, 400212 mesh vertices, 293 checks, 0 failed",
+      "evidence_scope": "native display / software OpenGL"
+    },
+    {
+      "label": "lighting-physical-bulb-pixels-final",
+      "started_utc": "2026-11-30T18:37:53.612229+00:00",
+      "capture_id": "32e75e50-bd5e-4f2e-9e36-e34a76e65834",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 1
+      },
+      "elapsed_seconds": 1.891756,
+      "log_sha256": "c5d720ad07f4c1455769861211542390c7d6d9c5be36bf9fbaf01e9ef4f7241a",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--display-driver",
+        "x11",
+        "--rendering-method",
+        "gl_compatibility",
+        "--rendering-driver",
+        "opengl3",
+        "--script",
+        "res://tests/test_lighting_bulb_pixels.gd",
+        "--",
+        "--capture-physical-bulbs=/workspace/scratch/efaa430253d4/OpenRCsimulator/tmp/physical-led-bulb-pixels-final"
+      ],
+      "summary": "Physical bulb native pixels: 29 checks, 0 failed",
+      "evidence_scope": "native display / software OpenGL"
+    },
+    {
+      "label": "lighting-path-final",
+      "started_utc": "2026-11-30T18:37:55.685563+00:00",
+      "capture_id": "1082aca6-3205-452f-baa6-0a18ef88db88",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 1
+      },
+      "elapsed_seconds": 2.442006,
+      "log_sha256": "63a6510716e5d0fc5ce3e850bff45b5ee6e26a753ed05b9b233f4901a1b68645",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--display-driver",
+        "x11",
+        "--rendering-method",
+        "gl_compatibility",
+        "--rendering-driver",
+        "opengl3",
+        "--script",
+        "res://tests/test_lighting_path.gd",
+        "--",
+        "--capture-rgb-path=/workspace/scratch/efaa430253d4/OpenRCsimulator/tmp/lighting-path-final"
+      ],
+      "summary": "Lighting paths: 11 checks, 0 failed",
+      "evidence_scope": "native display / software OpenGL"
+    },
+    {
+      "label": "lighting-final-import",
+      "started_utc": "2026-11-30T18:37:54.692648+00:00",
+      "capture_id": "35c8f2fe-6ddf-4bcc-b099-c53a6eebe527",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 6.475614,
+      "log_sha256": "1a4135ebda4f14949e651af04a3e0c7b2389da4af93ff9439cd3a7d965f2d602",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--import"
+      ],
+      "summary": "checked editor import completed",
+      "evidence_scope": "headless import"
+    },
+    {
+      "label": "test_lighting_capabilities",
+      "started_utc": "2026-11-30T18:43:31.751851+00:00",
+      "capture_id": "898dad1b-af0e-45bc-9d73-1a280868fbd3",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 1.23367,
+      "log_sha256": "f841d955d6575ab9e6e5217b30ea2481f53eb047fa2ba70295f286980c06ac81",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_capabilities.gd"
+      ],
+      "summary": "lighting capabilities: 22 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "lighting-skin-pixels-final",
+      "started_utc": "2026-11-30T18:43:33.156647+00:00",
+      "capture_id": "415df217-eeec-4ea7-8ab8-dfb9c5c5d98d",
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 1
+      },
+      "elapsed_seconds": 3.66567,
+      "log_sha256": "2a3116682503d42dda48b4dbbbe4a2c76e3ef0ea7bb35f635f46b29f0149d8df",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--display-driver",
+        "x11",
+        "--rendering-method",
+        "gl_compatibility",
+        "--rendering-driver",
+        "opengl3",
+        "--script",
+        "res://tests/test_lighting_skin_patterns.gd",
+        "--",
+        "--capture-rgb-skin=/workspace/scratch/efaa430253d4/OpenRCsimulator/tmp/physical-led-skin-pixels"
+      ],
+      "summary": "Lighting skin patterns: 26 checks, 0 failed",
+      "evidence_scope": "native display / software OpenGL"
+    }
+  ],
+  "excluded_skip": "test_lighting_skin_patterns.gd explicitly skipped under headless; the native display execution is recorded separately."
+}
