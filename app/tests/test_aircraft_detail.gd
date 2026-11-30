@@ -44,10 +44,14 @@ func _run() -> void:
 	root.add_child(wreck)
 	_expect(wreck.prepare(plane), "wreck prepared from this flight")
 	var wreck_wing := wreck._twin.find_child("Film_Ala_L", true, false) as MeshInstance3D
+	var wreck_rib := wreck._twin.find_child("W1_L", true, false) as MeshInstance3D
+	wreck.start(Transform3D(Basis.IDENTITY, Vector3.UP), Vector3.DOWN, Vector3.ZERO, {"class": 4})
+	wreck._process(0.5)
 	for level: String in ["low", "full", "balanced", "invalid"]:
 		Detail.apply(self, {"aircraft_detail": level})
 		_expect(wing.mesh == source_mesh and wreck_wing.mesh == source_mesh, level + " shares the source mesh")
 		_expect(is_equal_approx(wreck_wing.lod_bias, wing.lod_bias), level + " also reaches wreck copy")
+		_expect(wreck_rib.visibility_range_end == 0.0 and wreck_rib.is_visible_in_tree(), level + " still draws exposed ribs after separation")
 		_expect(wing.visibility_range_end == 0.0 and pilot.visibility_range_end == 0.0, level + " preserves visible assemblies")
 		if level == "low":
 			_expect(wing.lod_bias < original.x and rib.visibility_range_end == 4.0, "reduced native LOD and interior distance")
