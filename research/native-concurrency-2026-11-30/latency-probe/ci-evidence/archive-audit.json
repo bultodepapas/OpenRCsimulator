@@ -1,0 +1,12 @@
+{
+  "ok": true,
+  "archive_bytes": 147510,
+  "archive_sha256": "0872b162c195d623bd73068c2040e7f606a4967128d928237b46c26f4e5f5ef9",
+  "members": 168,
+  "engine_run": 46490875662,
+  "engine_run_attempt": 1,
+  "experiment_commit": "77cddcbd807daab082f1b5b4bc74b81377e28ba9",
+  "original_workflow_conclusion": "failure",
+  "explanation": "37 checked engine launches passed; frozen reducer expected two fields instead of the four emitted active-cache control fields. The post-run analyzer checks all four explicitly. Timings and engine sources are unchanged.",
+  "scope": "Archive, source/output, log and arithmetic audit only; no engine rerun or new performance/platform measurement."
+}

@@ -1,5 +1,7 @@
 # Runtime, Blender and benchmark opportunities — 30 November 2026
 
+Latest continuation: [immediate response, delayed work and statistics](latency.md) inspects main6461011, retains the new Linux component and independent audit, and updates the single plan. The findings below keep their original source/measurement scope.
+
 **Current decision:** correct the custom-field coordinate contract; reject source-order chunks as a general replacement; measure the actual packaged collision/loading parent and a fresh Timber model baseline. Test validated template persistence and the small pinned Blender review-output experiment. Current main now implements Extra EP admission and glass fallback: [latest refresh](main-refresh.md). The [single plan](../../plans/native-concurrency.md) and [benchmark matrix](../native-concurrency-2026-11-29/benchmark-matrix.md) contain the current order. The dated experiment record below remains unchanged in scope.
 
 Three GPT-6.2 Astra agents at max reasoning examined runtime opportunities, Blender/assets and independent falsification. The lead inspected current source and branches, ran bounded isolated CI, checked the original artifact, and integrated the findings. No production code or authored asset is changed by this investigation.

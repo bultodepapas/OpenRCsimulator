@@ -1,0 +1,97 @@
+{
+  "format": "openrc-statistics-adverse-controls-v1",
+  "input": {
+    "frozen_ci_reducer": {
+      "accepted": false,
+      "reason": "lost active-state counterexample"
+    },
+    "corrected_analyzer": {
+      "accepted": true
+    },
+    "external_model": {
+      "accepted": true
+    }
+  },
+  "archive_sha256": "0872b162c195d623bd73068c2040e7f606a4967128d928237b46c26f4e5f5ef9",
+  "controls": [
+    {
+      "change": "shared nested page value",
+      "cohort": 100,
+      "relational_analyzer": {
+        "accepted": true
+      },
+      "external_model": {
+        "accepted": false,
+        "reason": "b1-n100-A1.json first_page_sha256"
+      }
+    },
+    {
+      "change": "shared wrong selected-aircraft count",
+      "cohort": 1000,
+      "relational_analyzer": {
+        "accepted": true
+      },
+      "external_model": {
+        "accepted": false,
+        "reason": "b1-n1000-A1.json home_values"
+      }
+    },
+    {
+      "change": "shared typed-empty page replaced by untyped array",
+      "cohort": 0,
+      "relational_analyzer": {
+        "accepted": true
+      },
+      "external_model": {
+        "accepted": false,
+        "reason": "b1-n0-A1.json first_page_sha256"
+      }
+    },
+    {
+      "change": "shared forged decorated overview",
+      "cohort": 10000,
+      "relational_analyzer": {
+        "accepted": true
+      },
+      "external_model": {
+        "accepted": false,
+        "reason": "b1-n10000-A1.json overview_sha256"
+      }
+    },
+    {
+      "change": "unbound reported duration",
+      "relational_analyzer": {
+        "accepted": false,
+        "reason": "result/log binding"
+      }
+    },
+    {
+      "change": "removed fourth active-cache measure",
+      "relational_analyzer": {
+        "accepted": false,
+        "reason": "lost active-state counterexample"
+      }
+    },
+    {
+      "change": "shuffled process schedule",
+      "relational_analyzer": {
+        "accepted": false,
+        "reason": "unexpected schedule/order/count"
+      }
+    },
+    {
+      "change": "positive duration for an absent page",
+      "relational_analyzer": {
+        "accepted": false,
+        "reason": "unexpected absent-page timing"
+      }
+    },
+    {
+      "change": "one missing process receipt",
+      "external_model": {
+        "accepted": false,
+        "reason": "canonical receipt roster differs"
+      }
+    }
+  ]
+}

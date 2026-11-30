@@ -1,7 +1,7 @@
 {
   "format": "openrc-concurrency-publication-inventory v1",
   "runtime_revision": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
-  "publication_parent": "02be819830f6b752ea85be08eeb413cfac1fddb3",
+  "publication_parent": "6df21bc96feb151bc3caa6f560758976df84552d",
   "files": [
     {
       "path": "docs/README.md",
@@ -10,8 +10,8 @@
     },
     {
       "path": "docs/plans/native-concurrency.md",
-      "bytes": 31761,
-      "sha256": "2f6f790c59dcf879d3b6e98a467a8bfdb7c7cb7a6f749302eb5b41897fb374eb"
+      "bytes": 38834,
+      "sha256": "af19a32fa849c3ff944c9afd66daa5900fd56faeb4e94e86f4732d807385492c"
     },
     {
       "path": "docs/plans/optimization-priorities.md",
@@ -30,13 +30,13 @@
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/benchmark-matrix.md",
-      "bytes": 41992,
-      "sha256": "da4eacb804e3f3937eeb671a360b2960c442ed75a0977e34bd105da22291ffd7"
+      "bytes": 46440,
+      "sha256": "2cd525def60f1dcf6b646191c4db315963baca76ed49e866710f43320eda7466"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/experiments.md",
-      "bytes": 66238,
-      "sha256": "b4b89950c8202212926131496f81c419e943d93241dbc3a2c42a0006c66b8d45"
+      "bytes": 77061,
+      "sha256": "5f4ab396a40bd63e3ed0cb4d1fc348f5bd6a45cad6e27cea576ea8a16313570f"
     },
     {
       "path": "docs/research/native-concurrency-2026-11-29/field-attribution.md",
@@ -70,8 +70,8 @@
     },
     {
       "path": "docs/research/native-opportunities-2026-11-30/README.md",
-      "bytes": 32998,
-      "sha256": "6954c9444699d41439db843f4987e526ea69a8375d281420c58164bc20859a43"
+      "bytes": 33253,
+      "sha256": "c3576f2bcc54510a905609ccc6f9acfe666709349ed40a07ece2fe661c07b0a9"
     },
     {
       "path": "docs/research/native-opportunities-2026-11-30/asset-source-review.md",
@@ -97,6 +97,26 @@
       "path": "docs/research/native-opportunities-2026-11-30/independent-review.md",
       "bytes": 21797,
       "sha256": "f98cb51006152dc26503fe63ea499fa17794550f4b306c8e94fcc357218e0a74"
+    },
+    {
+      "path": "docs/research/native-opportunities-2026-11-30/latency-independent-review.md",
+      "bytes": 26548,
+      "sha256": "8f1924478c4cb3f60869eb68eaa3fe6bb5c82915157b8e6100d658ab46b4fa63"
+    },
+    {
+      "path": "docs/research/native-opportunities-2026-11-30/latency-menu-review.md",
+      "bytes": 17046,
+      "sha256": "6ba92f28af6dc022d92894d7bdc462bab531b5ff117d30e0f9a0ebf34eb2c1aa"
+    },
+    {
+      "path": "docs/research/native-opportunities-2026-11-30/latency-statistics-review.md",
+      "bytes": 10148,
+      "sha256": "419af06dfd36e977398b991ff4bdb1856586a62f4e188fbf279d05d8d2b41660"
+    },
+    {
+      "path": "docs/research/native-opportunities-2026-11-30/latency.md",
+      "bytes": 24965,
+      "sha256": "f07565395ebae6972be09bbe84270e2be768731d3ab360c7dc791a88d5b5163d"
     },
     {
       "path": "docs/research/native-opportunities-2026-11-30/main-refresh.md",
@@ -645,8 +665,8 @@
     },
     {
       "path": "research/native-concurrency-2026-11-30/README.md",
-      "bytes": 10781,
-      "sha256": "1be5e1702a3ed02dd8a948503bd4db34f4bf28ba55af73a58983f822c748f836"
+      "bytes": 10986,
+      "sha256": "644c2e8b4a008b32909b8aa5dfe9991ea7e16d8b1a29003b0a73a5dd98b760d8"
     },
     {
       "path": "research/native-concurrency-2026-11-30/blender-evidence/census.json",
@@ -854,6 +874,126 @@
       "sha256": "0b8d1f5ffc732c2e702264a9741e0a1c93ae2deb54a90166caa83e116084d997"
     },
     {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/README.md",
+      "bytes": 4443,
+      "sha256": "cda106b9d6bd7d7ff4adebea3c1d2d48b29ce17808fadb56e6c4fcd3e7561b38"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/analyze_receipts.py",
+      "bytes": 10482,
+      "sha256": "b3d80dfebb5a4df374d82bd21beb13fe0b09035d2af2052796e68127c59d48fb"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/audit_archive.py",
+      "bytes": 2389,
+      "sha256": "2bfd4a73f8beedef6e2f2db1b1b2bc3b5d764bf34b2d30e8e2ddc44e14f695d4"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/ci-evidence/README.md",
+      "bytes": 4987,
+      "sha256": "89f7bcab6c948220614778879f0f9035e0218505b476603918495e0982a05257"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/ci-evidence/archive-audit.json",
+      "bytes": 683,
+      "sha256": "4c7c75e65acc6e3b2a011796a03043b6e00a36c932cdeb01e152ff71e1d03a03"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/ci-evidence/attempt-01.zip",
+      "bytes": 147510,
+      "sha256": "0872b162c195d623bd73068c2040e7f606a4967128d928237b46c26f4e5f5ef9"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/ci-evidence/audit-attempt-01.zip",
+      "bytes": 8322,
+      "sha256": "8e293d340580c0e0ad23c417f7df794b05d5818e6e1a7d8c9deb154159101565"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/ci-evidence/independent.json",
+      "bytes": 3035,
+      "sha256": "b12a8a90dbde91f1f879d4f4ea891072599c97960fb04a334f432553dc1f6819"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/ci-evidence/measurement-job.log",
+      "bytes": 35128,
+      "sha256": "e441e663d327335d719e10825c281740973b397431999e27858f7df59699e313"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/ci-evidence/provenance.json",
+      "bytes": 2567,
+      "sha256": "02121f7ca74f51d1f8ba2a46d2f5b90cb125fe2d719b11e1e10a664564f89b73"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/ci-evidence/summary.json",
+      "bytes": 38706,
+      "sha256": "336efabfbe58c3f9c73e78703d67652596c72e827e60c6624cac3176585470d2"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/independent-expectations.json",
+      "bytes": 3008,
+      "sha256": "8fda6287e797f887e5814c96f8fb307a007bbfbbeb2626869431e8dfb2433022"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/independent_verify.py",
+      "bytes": 10114,
+      "sha256": "8d48a24bafd05d944ffa07e4f7d8041e30bdd7c0a42e53dc766e89cbd9de4937"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/reduce.py",
+      "bytes": 10383,
+      "sha256": "5f68def77948d76c2058e6352a234a2ceb68f50f88d8196e9c7c698df5c997ed"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/run_campaign.py",
+      "bytes": 4892,
+      "sha256": "b487fb160cbf4686b0ec46c63560f2eae347cc0269c9ecb2186e290483712547"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/run_one.py",
+      "bytes": 1430,
+      "sha256": "40706dc01b49e5cb42d6c99c3ff5f92f844924860c0cc1aaa245011070a246c6"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/statistics/README.md",
+      "bytes": 4213,
+      "sha256": "5b3a7fa6f7a7fe52fbb4845d92d5b5950a4368e431d38f6c7dfd6fe481f4cdfe"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/statistics/harness.gd",
+      "bytes": 15774,
+      "sha256": "fe94d1695212b7faa7cca23f0282262cdd33c2a75952dcfab03c1ab1c62fbfa2"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/statistics/inputs.json",
+      "bytes": 1117,
+      "sha256": "61b8da275d124f00eee6ae8977b540e6c762ddf1612c07d87b4a1a7a02312344"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/statistics/prepare.py",
+      "bytes": 4950,
+      "sha256": "f2d149d2e980398d250e6ef61bc4a2145f2d32a4125a9d744daa0a48c81460a8"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/verification/adverse-controls.json",
+      "bytes": 2359,
+      "sha256": "9e8fafae7026ec65184ac9a5df37f3f9ee013dac0538d8edbb341c2c4b4dc2eb"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/verification/challenge_receipts.py",
+      "bytes": 7990,
+      "sha256": "ca9b395984f8760fa0c849df15c48a00be15fc331065fb3d91c8205d7dfadc21"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/workflows/statistics-latency-audit.yml",
+      "bytes": 1495,
+      "sha256": "af94dcde702eb1f99909b089dafa7a7fbd922d1948e6e3c3efbd66381e1a8b3f"
+    },
+    {
+      "path": "research/native-concurrency-2026-11-30/latency-probe/workflows/statistics-latency.yml",
+      "bytes": 2477,
+      "sha256": "8397c5f267be6a336aab68c861d88a2f4d697568a0d13c6ff18134bafa2b087a"
+    },
+    {
       "path": "research/native-concurrency-2026-11-30/scenery-probe/README.md",
       "bytes": 7074,
       "sha256": "0442a92e16392c64687724bce30a96b3f7ae97d1587ce26cda3f93817e5c5d1a"
@@ -974,5 +1114,8 @@
     "scope": "No new engine run or relabelled timing. Current EP admission/fallback/consolidation implemented; old native qualification not transferred; independently retained hosted fixture discrepancy."
   },
   "runtime_source_review": "966793df6077df97f228bcbe0820676eb6773c37",
-  "documentation_closeout": "Exact app/assets/workflow/owner-source/native-implementation identity retained from runtime review at 966793df; document governance updated, no timing or qualification relabelled."
+  "documentation_closeout": "Exact app/assets/workflow/owner-source/native-implementation identity retained from runtime review at 966793df; document governance updated, no timing or qualification relabelled.",
+  "latency_main_revision": "6461011b7dee6e0f3fa19c01600baea4a7f312db",
+  "latency_experiment_revision": "77cddcbd807daab082f1b5b4bc74b81377e28ba9",
+  "latency_audit_revision": "b01857c520f3b39159a7f4df25502be1ec7dc02b"
 }

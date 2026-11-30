@@ -1,5 +1,7 @@
 # Reproduce the 30 November opportunity investigation
 
+Latest continuation: [Statistics latency protocol and receipts](latency-probe/README.md), based on main6461011. The earlier scenery, material and source-refresh evidence below remains unchanged in scope.
+
 This directory preserves the exact experiment sources, original Actions artifact, selected readable receipts and independent evidence checkers. The [findings](../../docs/research/native-opportunities-2026-11-30/README.md) feed the [single prioritized plan](../../docs/plans/native-concurrency.md). Nothing here is a production runtime replacement.
 
 ## Immutable identities

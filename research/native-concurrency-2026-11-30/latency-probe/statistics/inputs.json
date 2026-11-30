@@ -1,0 +1,14 @@
+{
+  "repository": "bultodepapas/OpenRCsimulator",
+  "revision": "6461011b7dee6e0f3fa19c01600baea4a7f312db",
+  "engine": "4.8.beta2.official.cafc17a19",
+  "engine_commit": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+  "sources": {
+    "app/statistics/aircraft_identity.gd": ["76c1c565d46601c38c7e691f9b8f449e9f4cff4f", "e2d8fae30d8434cf630170a82965bf8abe5645b00d913a505062735de9bc6b07"],
+    "app/statistics/schema.gd": ["2149c47fe1777cb773ef38c8ed9ee7d71c323bfd", "4f22b76db0119dcd9dc7dbdf45c761d7b52b7d418d67061626aea2b35b92886f"],
+    "app/statistics/reducer.gd": ["9fab163e4eabe261fc295f09bffe555950b1a753", "d7c6c43b7526bb1562198483f71713500e2f003e61d1a9e4b8e05978a81777ad"],
+    "app/statistics/service.gd": ["dfc3e1057ce6a5f8d1ebefc883a22aabd007791b", "45202dd0c666d2a3336c2213f0f9e53ae16a7315b70c33d798085eb694bc407a"],
+    "app/ui/statistics_screen.gd": ["727f2ba5a92fae0359cc786c48f67020cb491666", "35fdbdca793b7e367902f1fb687e5f7ffac74bec4accf789617d8127e8d636e8"],
+    "app/ui/home.gd": ["0710121d9f15f2f9058c4b3216dd0acc1c181538", "1200719a8f0b69ab91af81dd6a813ee81e861458113942141dffd6e6ff1c9af5"]
+  }
+}
