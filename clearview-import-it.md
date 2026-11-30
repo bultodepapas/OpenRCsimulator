@@ -19,7 +19,7 @@ Esempio testato per l’importazione: [MC Extra 330 Red](https://time2rc.s3.amaz
 
 1. Scarica il `.zip` del modello e lascialo compresso.
 2. Apri **Officina → Crea aereo… → Importazione → Scegli modello…**. Seleziona lo ZIP; per un pacchetto, scegli un aereo.
-3. Per un aereo convenzionale, scegli **Imposta automaticamente per il volo**, verifica le stime e avvia il **Vola per provare**. Per un elicottero, scegli **Vola come elicottero** e conferma per iniziare la prova. Salva una bozza per continuare a modificarla. **Salva aereo** è disponibile per gli aerei che superano i controlli con la propria configurazione.
+3. Seleziona **Salva bozza**. Per un aereo convenzionale, scegli **Imposta automaticamente per il volo**, verifica le stime e avvia il **Vola per provare**. Per un elicottero, scegli **Vola come elicottero** e conferma per iniziare la prova. Per continuare a modificare il modello o fare un altro volo di prova, riapri la bozza con **Apri…** nello strumento di creazione degli aerei.
 
 ## Quali file funzionano?
 

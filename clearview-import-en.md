@@ -19,7 +19,7 @@ Tested example: [MC Extra 330 Red](https://time2rc.s3.amazonaws.com/mc-models/RP
 
 1. Download the model’s `.zip` and keep it zipped.
 2. Open **Workshop → Create aircraft… → Import → Choose model…**. Select the ZIP; for a pack, choose one aircraft.
-3. For a conventional airplane, choose **Set up for flight automatically**, review the estimates and select **Test fly**. For a helicopter, choose **Fly as a helicopter** and confirm to start the trial. Save a draft to keep editing. **Save aircraft** is available for airplanes that pass the checks with their own configuration.
+3. Choose **Save draft**. For a conventional airplane, choose **Set up for flight automatically**, review the estimates and select **Test fly**. For a helicopter, choose **Fly as a helicopter** and confirm to start the trial. To continue editing or test-fly again, select **Open…** in the Aircraft Creator and reopen the draft.
 
 ## Which files work?
 
