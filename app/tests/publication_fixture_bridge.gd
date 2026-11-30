@@ -2,7 +2,7 @@
 extends RefCounted
 
 const FIXTURE_PATH := "res://tests/fixtures/publication_fixture_bridge.json"
-const FIXTURE_SHA256 := "7f31ef5c966c5c3c5d7f9f9f3fb9b89e7efc21f0a35fe62d592e16b90d916b8a"
+const FIXTURE_SHA256 := "f9cd2c8793e0661cfa7b6b5c2c3ff2ad353d80432e62d7baef388bffc4c3359a"
 const CURRENT_ENGINE := "cafc17a192acf67903910a68aeb3c076c0907a4b"
 const OLD_AERO := "section-plane-source-weighted-wake-velocity-v2"
 const CURRENT_AERO := "section-plane-source-weighted-wake-velocity-v4"

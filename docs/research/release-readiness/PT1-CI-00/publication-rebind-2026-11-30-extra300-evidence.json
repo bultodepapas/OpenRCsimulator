@@ -1,0 +1,86 @@
+{
+  "format": "OpenRC retained original publication archives v1",
+  "scope": "Linux and rejected Windows archives are original GitHub artifacts. The local Windows ZIP was assembled from the successful local collector outputs, retaining their bytes exactly.",
+  "accepted_fixture_sha256": "f9cd2c8793e0661cfa7b6b5c2c3ff2ad353d80432e62d7baef388bffc4c3359a",
+  "local_windows_platform": "Windows-11-10.0.26300-SP0 AMD64",
+  "local_windows_engine_sha256": "1a470886fc810b81a61e01bad7678e38989f1c94cf8e9733bfd1026224b3f42b",
+  "typed_diff_sha256": "d305798352c16ce05b49815607580f8ac0168ca1e00c530720d3c0bd1c601238",
+  "artifacts": [
+    {
+      "key": "linux-1",
+      "path": "15400866082.zip",
+      "bytes": 3967114,
+      "zip_sha256": "eb227f0dbce4bdbb18f5eccfbf8e952dd455674fafaf6d19b98caaba8244d023",
+      "qualification": "accepted hosted Linux",
+      "external_sha256_verified": true,
+      "run_id": 46462131120,
+      "job_id": 142000924256,
+      "artifact_id": 15400866082,
+      "baseline": "9b6f00d0a3f425a933d96b8423a724c33ec2311f",
+      "candidate": "b302b701b5b0597b746f3da15b473978402135be"
+    },
+    {
+      "key": "windows-hosted-1",
+      "path": "15401561128.zip",
+      "bytes": 3967385,
+      "zip_sha256": "f2e9f397032cf6a5949b459889f64ceb76129605e5430b60beb0d81d9d0a4cc2",
+      "qualification": "rejected hosted Windows: turbulent typed frames differ from accepted historical fixture",
+      "external_sha256_verified": true,
+      "run_id": 46462131120,
+      "job_id": 142000925085,
+      "artifact_id": 15401561128,
+      "baseline": "9b6f00d0a3f425a933d96b8423a724c33ec2311f",
+      "candidate": "b302b701b5b0597b746f3da15b473978402135be"
+    },
+    {
+      "key": "windows-local",
+      "path": "local-windows-20261130.zip",
+      "bytes": 4126231,
+      "zip_sha256": "56ac79b00d1b8271166ef310c459e22830f80f21f6f2e9c575cbdf770ab5eee7",
+      "qualification": "accepted local Windows",
+      "external_sha256_verified": false,
+      "run_id": null,
+      "job_id": null,
+      "artifact_id": null,
+      "baseline": "9b6f00d0a3f425a933d96b8423a724c33ec2311f",
+      "candidate": "b302b701b5b0597b746f3da15b473978402135be"
+    }
+  ],
+  "full_evidence_directory": "F:/OpenRC/evidence/extra-300-ep-20261130/publication",
+  "receipt_sha256": "ede95f38ca310911e81e99597c2044304c618851274d229ec3f5eaf7911a7f19",
+  "archive_replay": "Accepted Linux and local Windows archives reproduced the fixture and receipt byte-for-byte.",
+  "hosted_windows_attempt1_comparison": {
+    "baseline_candidate_capture_bytes_identical": true,
+    "retained_prior_accepted_archive": "docs/research/release-readiness/PT1-CI-00/publication-rebind-2026-11-29-evidence/15303125934.zip",
+    "matches_prior_rejected_capture": "docs/research/release-readiness/PT1-CI-00/publication-rebind-2026-11-29-evidence/15300146244.zip",
+    "changed_case": "turbulent",
+    "changed_ticks": [
+      9,
+      24
+    ],
+    "different_typed_values": 52,
+    "events_unchanged": true,
+    "other_cases_and_shaft_unchanged": true,
+    "cause": "unresolved"
+  },
+  "post_promotion_checked": {
+    "shaft": {
+      "checks": 214,
+      "failed": 0,
+      "capture_id": "cdb42a95-10c4-4673-94d1-1f71cb9dfb76",
+      "report_sha256": "d18f148209ddd2ff0cb0de7f4b3d4a5c90314aa72dbb7bc18e422d3a87a9420b",
+      "log_sha256": "ff2dde07752161e3ac6a1c79d1c3460ddbfc8a88c841bef064939af75fd7100f",
+      "report": "post-promotion/shaft-publication-_m4ew8yt/report.json",
+      "log": "post-promotion/shaft-publication-_m4ew8yt/engine.log"
+    },
+    "weather": {
+      "checks": 313,
+      "failed": 0,
+      "capture_id": "d24b3ae4-5535-4c52-a8c0-f92af1df0128",
+      "report_sha256": "8c2539a9065600d272fd3ba4bcda98af6e6785319f7c8be92804577cba18f901",
+      "log_sha256": "f070c4a78a3eede19a828195f1e99891c19bb666aae281bf338a8276aeb3623e",
+      "report": "post-promotion/weather-publication-u84meecp/report.json",
+      "log": "post-promotion/weather-publication-u84meecp/engine.log"
+    }
+  }
+}
