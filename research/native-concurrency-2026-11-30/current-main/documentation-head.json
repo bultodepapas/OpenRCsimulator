@@ -1,0 +1,48 @@
+{
+  "main": "0a5085f1a55850a93a45b7739cc045f0f73aaca3",
+  "runtime_review": "966793df6077df97f228bcbe0820676eb6773c37",
+  "root_tree": "64b7d75214215918cdb9744022c8813af5088fa3",
+  "unchanged_root_trees": [
+    {
+      "path": "app",
+      "prior": "9e069d163735e5d3d8e126bc71155fc883634663",
+      "current": "9e069d163735e5d3d8e126bc71155fc883634663"
+    },
+    {
+      "path": "assets",
+      "prior": "3d31616071d4c8f6d86660a8d1aa8e4479f204ba",
+      "current": "3d31616071d4c8f6d86660a8d1aa8e4479f204ba"
+    },
+    {
+      "path": ".github",
+      "prior": "b21a642b46362d0da715061fabc54dafd4f9a2e1",
+      "current": "b21a642b46362d0da715061fabc54dafd4f9a2e1"
+    },
+    {
+      "path": "EXTRA 300 Electric",
+      "prior": "1a364070c591c31bf4331e177cb1b3ada261646e",
+      "current": "1a364070c591c31bf4331e177cb1b3ada261646e"
+    }
+  ],
+  "research_children": [
+    {
+      "path": "native-kernel",
+      "old": "c766177b75e62b3c188c6bfd5c689be89caca869",
+      "current": "ef78e60e743697e60ac27f2ae252d1356936246c"
+    },
+    {
+      "path": "extra-300-electric",
+      "old": "6d9691c8ddf7950f8c03d76ae0cccb82750a3f9c",
+      "current": "6d9691c8ddf7950f8c03d76ae0cccb82750a3f9c"
+    },
+    {
+      "path": "aircraft-standardization",
+      "old": "b8ed640c23d6b497a2bbc6af1b52a410c8afb4a7",
+      "current": "b8ed640c23d6b497a2bbc6af1b52a410c8afb4a7"
+    }
+  ],
+  "native_kernel_changed_entries": [
+    "README.md"
+  ],
+  "scope": "The compare tool returned its 300-file ceiling; runtime identity claims therefore use exact Git tree equality rather than treating that file listing as complete. App, assets, workflows, original delivery and full native-kernel implementation except README are byte-identical. Documentation owner guidance was reread; no benchmark rerun."
+}

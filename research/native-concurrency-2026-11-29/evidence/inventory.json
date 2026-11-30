@@ -1,7 +1,7 @@
 {
   "format": "openrc-concurrency-publication-inventory v1",
   "runtime_revision": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
-  "publication_parent": "a411466230839d12788219ad6b57ce04ed7379ef",
+  "publication_parent": "02be819830f6b752ea85be08eeb413cfac1fddb3",
   "files": [
     {
       "path": "docs/README.md",
@@ -10,8 +10,8 @@
     },
     {
       "path": "docs/plans/native-concurrency.md",
-      "bytes": 31167,
-      "sha256": "b0c68cc0ec14d1b518416f47398c3d2c493627ca2f0c9c9799fa5661684a3248"
+      "bytes": 31761,
+      "sha256": "2f6f790c59dcf879d3b6e98a467a8bfdb7c7cb7a6f749302eb5b41897fb374eb"
     },
     {
       "path": "docs/plans/optimization-priorities.md",
@@ -100,8 +100,8 @@
     },
     {
       "path": "docs/research/native-opportunities-2026-11-30/main-refresh.md",
-      "bytes": 10424,
-      "sha256": "1e2bb2a644a4224c6d616ba2bf667dc1a0d250868568959aaad62178ffc0029a"
+      "bytes": 11490,
+      "sha256": "2cfafc37239fd3ac886deb178c5480d48750181e00c20e2868a7af844afff5e7"
     },
     {
       "path": "docs/research/native-opportunities-2026-11-30/runtime-source-review.md",
@@ -789,6 +789,11 @@
       "sha256": "c5a647998840059abbc3c927f5342bceae311bea3cbfc4a946ab87cf20ccde6e"
     },
     {
+      "path": "research/native-concurrency-2026-11-30/current-main/documentation-head.json",
+      "bytes": 1783,
+      "sha256": "65f14a69cc7acbf01aaa7c7205ff8c93a009494375436c8fda5abafd85eb2177"
+    },
+    {
       "path": "research/native-concurrency-2026-11-30/current-main/extra-current-966793d-metadata.json",
       "bytes": 1802,
       "sha256": "a31c9927e4653c7d705d45b545eefa8fd2baee5b663a1081aef2fdfe69270326"
@@ -806,7 +811,7 @@
     {
       "path": "research/native-concurrency-2026-11-30/current-main/publication-doc-check.json",
       "bytes": 1791,
-      "sha256": "cb73d924971c01c34e318df7b37c74c405037ada7d9345c029e57754256dfebf"
+      "sha256": "688df4c2005ec07ab953b1fdfa288da36a7583833e258baf3c6738d54e7a96fc"
     },
     {
       "path": "research/native-concurrency-2026-11-30/current-main/verify_publication_archives.py",
@@ -904,7 +909,7 @@
       "sha256": "ccb1cdf7d90f5a8afc5a6cf1c6b3c6fadc38210551946283abb0833813f829cb"
     }
   ],
-  "previous_publication_commit": "a411466230839d12788219ad6b57ce04ed7379ef",
+  "previous_publication_commit": "02be819830f6b752ea85be08eeb413cfac1fddb3",
   "experiment_source_revision": "d2203ae6201db9bfaed8649d77181bb6d54869f0",
   "change_scope": "Continue current-main runtime/Blender investigation with three GPT-6.2 Astra/max specialists and independent adversarial review. Preserve all previous evidence plus exact pinned Linux artifact and checker challenges. Confirm custom-field coordinate mismatch and opaque runtime glass resources; reject source-order tree chunks after same-tree shuffled regression. Correct source-editor/package priority and add X11\u2013X15 bounded experiment cards. No production runtime/asset/workflow mutation or physical-platform speedup claim. Final source-refresh amendment retires now-delivered EP admission, preserves lossless LOD0, and records exact current source/qualification scopes plus original accepted/rejected hosted archives and independent floating-point comparison.",
   "experiment_branch": "experiment/concurrency-roi-2026-11-29",
@@ -942,7 +947,7 @@
       "scope": "Pinned hosted Linux component observations only: stock loader improves, shuffled layout regresses; original off-origin validation defect and opaque imported glass resources confirmed; no package/render/native-flight/core-scaling qualification"
     }
   ],
-  "current_source_review": "966793df6077df97f228bcbe0820676eb6773c37",
+  "current_source_review": "0a5085f1a55850a93a45b7739cc045f0f73aaca3",
   "previous_experiment_source_revision": "259165077f0dce8a392601b1240e541b93119d9d",
   "opportunity_experiment_branch": "experiment/native-opportunities-2026-11-30",
   "retained_opportunity_artifact": {
@@ -967,5 +972,7 @@
     "current_mirrored_sources": 142,
     "old_mirrored_sources_changed": 2,
     "scope": "No new engine run or relabelled timing. Current EP admission/fallback/consolidation implemented; old native qualification not transferred; independently retained hosted fixture discrepancy."
-  }
+  },
+  "runtime_source_review": "966793df6077df97f228bcbe0820676eb6773c37",
+  "documentation_closeout": "Exact app/assets/workflow/owner-source/native-implementation identity retained from runtime review at 966793df; document governance updated, no timing or qualification relabelled."
 }

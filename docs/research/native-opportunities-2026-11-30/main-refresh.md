@@ -65,3 +65,10 @@ Collection [run 46462131120, attempt 1](https://github.com/bultodepapas/OpenRCsi
 5. Retain the M1 pixel/GPU hardware ticket. Keep EP optional LOD work parked until its current integrated baseline shows a relevant bottleneck. Let current native CI/fixture owners resolve their precisely scoped gates before accepting a new optimization on that identity.
 
 All old timing samples, raw glass materials and source GLB census remain preserved. No new engine, Blender, flight or GPU benchmark was run for this final source refresh.
+
+
+## Documentation-head closeout
+
+Main subsequently advanced to `0a5085f1a55850a93a45b7739cc045f0f73aaca3` during a documentation reorganization. The comparison endpoint returned its 300-file ceiling, so this investigation did not infer complete scope from that listing. Exact Git trees prove `app`, `assets`, `.github` and the original delivery identical to the reviewed 966793df. Extra generation and aircraft-standardization trees also match; the native-kernel subtree differs only in `README.md`, with source/build implementation unchanged. [Tree identities](../../../research/native-concurrency-2026-11-30/current-main/documentation-head.json).
+
+The updated repository/documentation guidance and roadmap were read. ROADMAP now owns cross-project priority; this focused plan retains its requested concurrency work order and links to that owner. The original 259/d220/966 measurements and qualification identities stay frozen. No engine run was repeated for these documentation changes, and no CI result was relabelled as qualification of the documentation head.

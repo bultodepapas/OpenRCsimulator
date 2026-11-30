@@ -1,7 +1,7 @@
 {
   "format": "openrc-opportunities-document-refresh-review-v1",
   "parser_source": "d2203ae6201db9bfaed8649d77181bb6d54869f0:tools/ci/check_docs.py",
-  "publication_parent": "a411466230839d12788219ad6b57ce04ed7379ef",
+  "publication_parent": "02be819830f6b752ea85be08eeb413cfac1fddb3",
   "git_fallback_revision": "a8419553dd775ad85599db27e119168ee5a6ac35",
   "scope": "Staged complete investigation files overlay unchanged original Git source; link parser/anchors/tables, not a forged CI event check",
   "documents": [
@@ -24,7 +24,7 @@
     "research/native-concurrency-2026-11-30/scenery-probe/README.md",
     "research/native-concurrency-2026-11-30/tree-offset-fixture/README.md"
   ],
-  "local_links_checked": 180,
+  "local_links_checked": 181,
   "tables_checked": 47,
   "errors": []
 }
