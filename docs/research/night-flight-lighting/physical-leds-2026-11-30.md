@@ -67,6 +67,14 @@ python3 tools/godot/run_checked.py --label physical-led-bulbs-native --timeout 1
 
 The existing `test_lighting_path.gd` accepts `--capture-rgb-path=...`; `test_lighting_skin_patterns.gd` accepts `--capture-rgb-skin=...`. Headless pixel skips are explicit and establish no fragment-output result.
 
+## Integration with current main
+
+Main advanced to `6461011b7dee6e0f3fa19c01600baea4a7f312db` during publication. Merge commit `1d61eaf2254f6428a776882fb9eb10a6f52b8f47` preserves those changes and combines them with this lighting implementation. Its tree is `03e55cd8684923358ee6acc9f5f579def17aaeca`. The sole overlapping file was generated `app/data/aircraft_customization.json`; it was regenerated with both main's current Extra 300 Electric model manifest and the physical-lighting presentation sources.
+
+Main's Extra geometry update changes linkage-angle rounding for reproducible generation; the shipped GLB is unchanged. Its matching model/Workshop manifests, FPV nose pin, generator dependencies, skin kit/license and crash-energy classification are preserved. All original lighting source hashes remain unchanged except the regenerated customization companion. Existing saved Extra presentations pinned to the previous model-manifest identity retain the model-change admission restriction inherited from main.
+
+The [integration receipts](physical-led-main-integration-2026-11-30.json) record four passing checked headless suites on the combined tree: fleet attachment (nine families, 236 checks), FPV stock mounts, Workshop trial (69 checks, including the expected frozen-presentation warning), and presentation source proofs (233 checks). Model/customization generators are current; their Python tests pass 19 and 18 tests respectively. The original rendered captures and receipts above retain their original implementation identity; they have not been relabeled as merged-tree renders. Required CI and device qualifications remain separate.
+
 ## Remaining gates and limits
 
 - Required repository CI, exports, production native-backend/package gates and the full target-renderer matrix remain independent of this local record. Read the current PR status before merging.
