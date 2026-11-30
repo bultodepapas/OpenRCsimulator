@@ -6,6 +6,8 @@ The recommended next step is to improve prepared aircraft representations and a 
 
 This follow-up extends the [aircraft-fidelity report](../README.md) and [implementation plan](../../../plans/aircraft-visual-fidelity.md). Every investigation contains a primary implementation, project fit, limiting conditions, a proposed discriminating experiment and an adoption decision. Repository revisions and license observations are recorded at the relevant entry; inspecting a project does not adopt it as a dependency.
 
+The later [AS-VF-00-R2 creative follow-up](../creative-geometry/README.md) adds twelve distinct studies and a synthetic mathematical C++ probe. It combines these native foundations with parametric geometry, filtered appearance, finite-shutter propellers, constrained allocation and carefully bounded alternative representations. The two sequential batches below remain the original twenty-study record.
+
 ## Two sequential batches
 
 Batch 1, **R01–R10**, closed at **2026-11-30 00:59 UTC**. Only then were R11–R20 assigned, based on the remaining quality, preparation, query and integration gaps. Batch 2 closed at **01:07 UTC**. Both timestamps fall on 29 November in America/Bogota. The [workflow receipt](../../../../research/aircraft-fidelity-2026-11-29/cpp-geometry/batches.json) records the sequence; later review and probe reproduction do not change that source-research order.

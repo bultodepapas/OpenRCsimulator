@@ -1,6 +1,6 @@
 # Aircraft visual fidelity and scalable detail
 
-**Status:** research and implementation plan, 2026-11-29. **Owner:** aircraft/model and AS owners, with VQ/PT for rendering and measurement, AE/AC for Workshop/Creator, and DT for platform packages. **Steps:** `AS-VF-00`–`AS-VF-09`. No production graphics or simulation behavior changes in this research branch.
+**Status:** research and implementation plan, 2026-11-29; creative research follow-up added 2026-11-30. **Owner:** aircraft/model and AS owners, with VQ/PT for rendering and measurement, AE/AC for Workshop/Creator, and DT for platform packages. **Steps:** `AS-VF-00`–`AS-VF-09`. No production graphics or simulation behavior changes in this research branch.
 
 Source baseline: `259165077f0dce8a392601b1240e541b93119d9d`, Godot `4.8.beta2.official.cafc17a19`. The [dated investigation](../research/aircraft-fidelity-2026-11-29/README.md) owns measurements, limitations and sources; the [device campaign](../research/aircraft-fidelity-2026-11-29/hardware-campaign.md) owns the next experiments. Existing [aircraft contracts](../AIRCRAFT_CONTRACT.md), [Blender delivery guide](../BLENDER-AIRCRAFT-DELIVERY.md), [imported-aircraft quality plan](imported-aircraft-quality.md) and model-specific generators retain their authority.
 
@@ -118,6 +118,16 @@ For AS-VF-07, the most concrete update candidate is Timber's fixed-topology cabl
 The standalone probe's constrained 10% target produced 45,520 geometry-only or 66,390 normal/UV-weighted triangles from the same 337,664-triangle source. Its estimates and compact counts do not qualify appearance, native Godot LOD parity, residency or device performance. [Probe settings and evidence](../../research/aircraft-fidelity-2026-11-29/cpp-geometry/README.md) own those numbers.
 
 Defer mesh-shader/virtualized-geometry/Hi-Z renderer integration until the simpler representations and targeted updates fail a measured requirement. Metal capability, M1 versus M3 hardware and Godot exposure are separate questions; preserve an ordinary indexed path and qualify every proposed backend. Codec/quantized GLB routes also need explicit loader and complete-package verification.
+
+### 6.2 Creative combinations to test
+
+The [AS-VF-00-R2 follow-up](../research/aircraft-fidelity-2026-11-29/creative-geometry/README.md) adds twelve source studies, mathematical derivations and six proposed experiments. Its executed C++ probe uses synthetic geometry/masks/costs; it supplies no aircraft GPU result. Prioritize semantic part allocation and error-controlled curves alongside constrained authored LOD (E01), and a finite-shutter extension of the existing measured propeller profile (E02). Both need rendered comparisons and existing lifecycle/identity gates.
+
+Coordinate geometry, texture and specular detail (E03) through independently prepared resource sets first. Compare existing Godot roughness controls before adding moment textures or a new shader. The pinned engine includes experimental streamed textures, but the Corsair's embedded Basis path creates `PortableCompressedTexture2D`; a streaming flag alone does not migrate those resources. A disposable import/rebinding pilot must demonstrate paint/UV/material equivalence, actual renderer support, residency and upload behavior, with a normal Compatibility fallback.
+
+Use an offline 18-candidate geometry/texture/allocation experiment before a larger optimizer (E04). Any later runtime index-LOD controller needs asynchronous timing, delayed-sample attribution, damping and one owner composing user settings with paint's existing `lod_bias` behavior. Index selection alone is not geometry-memory reduction; do not replace the constructed aircraft mid-flight or change the physics clock to fund visual detail.
+
+Keep rigid full-sphere impostors (E05) conditional on a real distant/parked workload. Bound analytic/SDF fittings and Gaussian-splat references to separate experiments (E06); depth, shadows, paint, moving nodes and platform support must be demonstrated. The [mathematics and experiment designs](../research/aircraft-fidelity-2026-11-29/creative-geometry/math-and-experiments.md) define per-combination baselines, ablations and stop conditions. A corresponding-point projection bound, sampled mask integral or Pareto score is not a complete visual or hardware acceptance result.
 
 ## 7. Execution plan and acceptance
 

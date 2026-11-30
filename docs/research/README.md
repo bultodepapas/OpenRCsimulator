@@ -133,6 +133,8 @@ The [22 November external investigation](god-test/2026-11-22-intel-gpu-investiga
 
 [Twenty C++ geometry investigations, AS-VF-00-R1](aircraft-fidelity-2026-11-29/cpp-geometry/README.md) extends that work in sequential batches of ten, with source-pinned implementation reviews, adoption decisions and a reproducible standalone Corsair CPU probe. It distinguishes existing native engine work from missing authored constraints and targeted update/preparation candidates; no new target-device performance is claimed.
 
+[Creative aircraft geometry, AS-VF-00-R2, 30 November](aircraft-fidelity-2026-11-29/creative-geometry/README.md) adds twelve investigations into alternative representations, sampling and resource allocation, six combined experiment designs and a synthetic C++17 mathematical probe. It documents existing propeller and experimental texture-streaming paths, projected-error bounds, constrained tessellation and finite-shutter edge cases. Renderer implementation and target-device qualification remain open.
+
 ### Extra 300S flight realism
 
 [EX-06/08/09 realism audit](extra-300-realism/README.md) links the manual/source audit, corrections, behavior matrix, regression results and remaining physical gaps. The [Extra guide/plan](../EXTRA-300-PLAN.md) owns current scope and pending work; the research retains dated results and physical gaps.

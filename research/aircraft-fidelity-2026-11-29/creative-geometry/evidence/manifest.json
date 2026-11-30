@@ -1,0 +1,53 @@
+{
+  "schema": "openrc-creative-geometry-manifest-v1",
+  "research_step": "AS-VF-00-R2",
+  "date_bogota": "2026-11-30",
+  "recorded_utc": "2026-11-30T12:13:18.675486+00:00",
+  "repository": "bultodepapas/OpenRCsimulator",
+  "research_parent_commit": "a3706c1ddce787ec2fb107e0aea30c14a8d58d3a",
+  "audited_runtime_source_commit": "259165077f0dce8a392601b1240e541b93119d9d",
+  "godot_source_pin": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+  "inputs": "Synthetic geometry, cost/benefit units, and periodic mask defined in math_probe.cpp; no aircraft assets consumed",
+  "compiler": "c++ (Debian 14.2.0-19) 14.2.0",
+  "compiler_flags": [
+    "-std=c++17",
+    "-O2",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-D_GLIBCXX_ASSERTIONS"
+  ],
+  "host_system": "Linux",
+  "host_machine": "x86_64",
+  "build_exit_code": 0,
+  "run_exit_code": 0,
+  "compiler_diagnostics": "none",
+  "source_sha256": "fd521f97842c3387e9761a05b7942a9e1d05cf855d47a9499c3d3c9dcafdb42b",
+  "results_sha256": "87722f15f049cd33e0475fc5dc3e735af9732ee1d047c57f499bea5a4a6ed732",
+  "results_path": "evidence/math-results.json",
+  "scope": [
+    "corresponding-point perspective displacement",
+    "front-parallel circular-profile sagitta",
+    "synthetic discrete allocation counterexample",
+    "sampled periodic-mask shutter integration"
+  ],
+  "not_performed": [
+    "GPU rendering",
+    "aircraft visual validation",
+    "RTX 3090 execution",
+    "MacBook M1 execution",
+    "production integration",
+    "timing benchmark"
+  ],
+  "checks": {
+    "near_clip_rejected": true,
+    "zero_tolerance_rejected": true,
+    "segment_cap_reports_unmet_tolerance": true,
+    "sampled_projection_bound": true,
+    "circle_minimality": true,
+    "greedy_counterexample": true,
+    "periodic_coverage_and_zero_sweep": true,
+    "small_signed_sweep_and_boundary": true,
+    "tiny_periodic_seam_crossing": true
+  }
+}
