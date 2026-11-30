@@ -1,0 +1,41 @@
+name: Statistics preserved evidence audit
+
+on:
+  push:
+    branches: ['experiment/latency-audit-2026-11-30']
+    paths:
+      - '.github/workflows/statistics-latency-audit.yml'
+      - 'research/native-concurrency-2026-11-30/latency-probe/**'
+
+permissions:
+  contents: read
+
+jobs:
+  preserved-receipts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /research/native-concurrency-2026-11-30/latency-probe/**
+      - name: Check original measurements against independent expected outputs
+        run: |
+          set -euo pipefail
+          python3 research/native-concurrency-2026-11-30/latency-probe/audit_archive.py \
+            --archive research/native-concurrency-2026-11-30/latency-probe/ci-evidence/attempt-01.zip \
+            --out tmp/statistics-audit
+      - name: Retain post-run audit
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: statistics-audit-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            tmp/statistics-audit/archive-audit.json
+            tmp/statistics-audit/independent.json
+            tmp/statistics-audit/raw/campaign/summary.json
+          if-no-files-found: error
+          retention-days: 14
