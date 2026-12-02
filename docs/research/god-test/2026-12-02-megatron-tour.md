@@ -27,6 +27,40 @@ successful hardware acceptance campaign.
 - Fresh application processes, prepared imports and unknown OS/driver cache state.
   Source preparation and native verification precede the measured campaign.
 
+### Effective graphics preferences checked against the raw runtime records
+
+All three `runtime.json` files have identical `identity.effective_display`
+preferences. The requested `automatic` mode and Low scene detail did not mean
+every independent graphics control was at its minimum:
+
+| Control | Recorded effective preference |
+| --- | --- |
+| Renderer / driver | Compatibility / OpenGL 3 |
+| Output / window | 1920x1080 / borderless |
+| Reconstruction / scale | Native bilinear / fixed 75%; nominal 1440x810 internal 3D |
+| Dynamic resolution | Off (`dynamic_resolution_fps=0`) |
+| Scene / aircraft detail | Low / Balanced |
+| Independent tree / ground detail | Full / Full |
+| MSAA | Off |
+| Shadows | Projected, Low, Near; cloud shadow Off; softness Auto |
+| Birds / runway meadow | Off / Off |
+| Aircraft lighting / VFX | Low / enabled |
+| Lens effects | Auto; grime and rain preferences enabled; clear sky was selected |
+| Flag animation / impact effects | Auto / Curtain |
+| VSync / FPS cap | Disabled / uncapped (`max_fps=0`) |
+| Camera | Pilot, 50 degree FOV, auto zoom Off |
+
+In the measured source, `_apply_automatic_graphics()` copies only keys in
+`DisplayPreferences.GPU_MANAGED_KEYS`. This omits independent tree/ground detail
+and several lens/VFX/animation preferences from the policy's
+`LIGHTWEIGHT_SETTINGS`, retaining their ordinary defaults. Therefore these FPS
+results do not measure either all-minimum graphics or the full lightweight policy
+bundle. A correction and a matched rerun are separate work; these records retain
+the settings actually used. Reflex was requested in preferences but reported
+unsupported on this Intel adapter; it was not active. The early diagnostic
+reconstruction snapshot contains project defaults before settings application;
+it does not establish the settings of a rendered interval.
+
 The [compact measurement record](2026-12-02-megatron-measurement.json) retains phase
 statistics, draw/stream integrity, backend identities, monitoring limitations,
 temperatures, main-loop splits and raw-artifact hashes. Raw frames, events, engine
