@@ -245,7 +245,7 @@ def main():
         print(f"{len(LOCALES)} static languages, Markdown guides, runtime dictionaries and sitemap match their sources.")
     else:
         for name, content in outputs.items():
-            (SITE / name).write_text(content, encoding="utf-8")
+            (SITE / name).write_text(content, encoding="utf-8", newline="\n")
         print("Generated " + ", ".join(outputs))
 
 
