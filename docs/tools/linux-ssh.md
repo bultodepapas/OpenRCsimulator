@@ -4,6 +4,14 @@ The Windows development account has an `openrc-linux` SSH alias for the existing
 `vscode-megatron` Linux route. Connection settings and credentials stay in the
 account's `.ssh` directory, outside Git. The original VS Code alias is preserved.
 
+This route identifies the development VM, not the physical node or its GPU
+benchmark container. Before GPU performance work, read the operator's private
+HomeLab asset/runbook for the intended benchmark guest and verify its parent,
+guest ID, GPU access and current admission. An offline development VM does not
+establish that the separate GPU benchmark guest is unavailable. Keep host access
+details in that private record; the [tour guide](../../tools/godtest/PERFORMANCE_TOUR.md)
+owns the measurement procedure.
+
 ```powershell
 ssh -G openrc-linux
 ssh -T openrc-linux 'id -un; hostname; uname -sm; python3 --version'
@@ -40,3 +48,36 @@ Persistent Linux worker transport, process containment, isolated imports and hos
 resource budgets remain gated by [TQ-02](../plans/agent-test-orchestrator.md).
 Do not dispatch simulator jobs merely because SSH succeeds. The
 [test-queue operating guide](../../tools/testqueue/README.md) owns job admission.
+
+## PowerShell remote scripts
+
+Nested `ssh` / `bash -c` / `pct exec ... bash -c` quoting can change the command
+boundaries on the Windows native-command path. During a benchmark preparation,
+commands intended for the guest instead continued in the parent shell. CRLF
+script transport also left a carriage return in a remote command argument.
+For a multiline script, send reviewed UTF-8 bytes with LF endings and execute
+that script in one declared shell. For example, from PowerShell:
+
+```powershell
+$taskScript = @'
+set -eu
+hostname
+uname -sm
+# For a container, invoke its shell explicitly and verify identity inside it:
+# pct exec <verified-CTID> -- bash -s <<'GUEST'
+# set -eu
+# hostname
+# pwd
+# GUEST
+'@
+$taskPayload = [Convert]::ToBase64String(
+    [Text.Encoding]::UTF8.GetBytes($taskScript.Replace("`r", '')))
+ssh -T 'your-configured-target' "echo $taskPayload | base64 -d | bash"
+```
+
+Uncomment and complete the guest block when using a container; check its
+`hostname`, working directory and mounted filesystem before a launch or write.
+Encoding preserves the script across argument parsing; it does not protect
+secrets or make retrieved commands trustworthy. Keep identity verification and
+the host's admission rules in force. The [observed campaign](../research/god-test/2026-12-02-megatron-tour.md#preparation-and-artifact-pitfalls)
+records the failure and retains the launch/observation scripts outside Git.

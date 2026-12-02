@@ -75,6 +75,8 @@ Use the existing library generator for its CSV/BibTeX outputs rather than editin
 
 ### Intel UHD 630
 
+The [2 December three-aircraft screen](god-test/2026-12-02-megatron-tour.md) records current native physics, 1080p output at 75% scale, FPS/stutter, shared-host GPU observations and temperature monitoring. All routes completed; partial tool coverage and missed pacing targets prevent hardware qualification.
+
 The [22 November external investigation](god-test/2026-11-22-intel-gpu-investigation.md) revisited the [Linux tour results](god-test/2026-11-22-linux-uhd630-comparison.md). The [render-internals study](god-test/2026-11-22-intel-render-internals.md) identified sixteen hypotheses. The [adversarial audit](god-test/2026-11-22-intel-plan-adversarial-audit.md) checked their evidence and the [experiment design](god-test/2026-11-22-intel-gpu-experiments.md) describes the proposed Green/Club comparisons. Each study links its original inputs where available. The current execution order and acceptance criteria live in the [Intel performance plan](../plans/low-end-gpu-performance.md).
 
 ### RC airship

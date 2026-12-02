@@ -1,0 +1,1898 @@
+{
+  "format": "openrc-intel-performance-screen-20261202-v1",
+  "source_commit": "883fc6e767103fec4fe7c4ac47115a292c0b8879",
+  "native_ci": {
+    "run": 46905027884,
+    "commit": "0ff97cdaf3e5cac18d2cd47ec31c8556c12b8b49",
+    "artifact": 15621606425,
+    "archive_sha256": "ffad90aabf390e28e5cc167218c9af90c22f9f2a2d0a5ed78692ca88c5dfbd7e"
+  },
+  "cases": [
+    {
+      "case": "001-performance-tour-jensen-das-ugly-stik-60",
+      "aircraft": "jensen-das-ugly-stik-60",
+      "execution": "completed",
+      "data": "ineligible",
+      "coverage": "partial",
+      "flight": "completed",
+      "performance": "not_qualified",
+      "issues": [
+        "requested phase lacks complete raw draw evidence: 0-3-home"
+      ],
+      "stream_integrity_valid": true,
+      "physics_backend": {
+        "abi_version": 2,
+        "backend": "native",
+        "backend_version": "openrc-native-kernel-stage-v2",
+        "binary_sha256": "22b3a2ef669866cadb773278bf2777f259f0113577dae39b44bce054807f1378",
+        "lock_sha256": "9a3eb33b5aae340e9403c6f7bd5a8bf4a39b4e5a5477a9c91bea6f8a593339db",
+        "source_sha256": "659d55813b8f87fb997c4969b7699a558d835b3cfdae2ed06692e54de12d9813"
+      },
+      "runtime_backend": {
+        "abi_version": 2,
+        "backend": "native",
+        "backend_version": "openrc-native-kernel-stage-v2",
+        "binary_sha256": "22b3a2ef669866cadb773278bf2777f259f0113577dae39b44bce054807f1378",
+        "lock_sha256": "9a3eb33b5aae340e9403c6f7bd5a8bf4a39b4e5a5477a9c91bea6f8a593339db",
+        "source_sha256": "659d55813b8f87fb997c4969b7699a558d835b3cfdae2ed06692e54de12d9813"
+      },
+      "resolution": [
+        1920,
+        1080
+      ],
+      "adapter": "Mesa Intel(R) UHD Graphics 630 (CML GT2)",
+      "display_server": "X11",
+      "render_scale_percent": 75,
+      "nominal_3d_size": [
+        1440,
+        810
+      ],
+      "msaa_3d": 0,
+      "graphics": {
+        "adapter": "Mesa Intel(R) UHD Graphics 630 (CML GT2)",
+        "applied": {
+          "aircraft_lighting_quality": "low",
+          "birds": "off",
+          "msaa_3d": 0,
+          "render_scale": 75,
+          "runway_meadow": "off",
+          "shadow_cloud": "off",
+          "shadow_distance": "near",
+          "shadow_quality": "low",
+          "shadow_technique": "projected"
+        },
+        "mode": "automatic"
+      },
+      "shutdown": {
+        "stopped": true,
+        "pid": 889,
+        "forced": false,
+        "launcher_exit_code": 0,
+        "crash": null,
+        "leaked_objects": 0,
+        "command_status": 0
+      },
+      "resources": {
+        "status": "ok",
+        "identity": "verified",
+        "coverage": "complete",
+        "summary": null
+      },
+      "monitoring": {
+        "required": true,
+        "complete": false,
+        "issues": [
+          "GPU utilization sampling is unavailable",
+          "GPU timing coverage is incomplete: no_identified_devices"
+        ]
+      },
+      "watch": {
+        "status": "complete",
+        "scope": "after_bridge_arm_until_owner_stop; earlier startup is not observed",
+        "overall": {
+          "frames": 4771,
+          "duration_s": 137.531,
+          "fps_mean": 34.7,
+          "fps_1pct_low": 2.7,
+          "low_1pct_frames": 47,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 0.4,
+          "low_01pct_frames": 4,
+          "low_01pct_status": "available",
+          "p50_ms": 25.35,
+          "p95_ms": 44.2,
+          "p99_ms": 62.0,
+          "p999_ms": 3330.052,
+          "max_ms": 3330.052,
+          "percentile_method": "nearest rank on a histogram; value is the bin upper edge capped by the exact max",
+          "percentile_resolution_ms": {
+            "below_50_ms": 0.05,
+            "50_to_1000_ms": 1.0
+          },
+          "over_budget_frames": 4012,
+          "over_budget_percent": 84.091,
+          "slow_time_percent": 94.863,
+          "budget_excess_ms": 63598.74,
+          "relative_stutter_frames": 290,
+          "stall_frames": 110,
+          "hitch_frames": 30,
+          "diagnostic_query_frames": 260
+        },
+        "triggers_not_captured": {},
+        "drop_blind_s": 6.0
+      },
+      "phases": [
+        {
+          "name": "startup",
+          "id": "0-0-startup",
+          "status": "complete",
+          "frames": 456,
+          "wall_seconds": 22.827387,
+          "sim_seconds": 0.0,
+          "fps_mean": 20.01606025466223,
+          "fps_1pct_low": 0.40460259730591314,
+          "low_1pct_frames": 4,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 0.12710805532047628,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 25.17,
+            "p95": 58.473,
+            "p99": 185.094,
+            "max": 7867.322
+          },
+          "over_50ms": 34,
+          "over_100ms": 11,
+          "sim_wall_ratio": null,
+          "local_pace_status": "unavailable_no_simulation",
+          "worst_local_pace": null,
+          "maximum_local_lag_s": null
+        },
+        {
+          "name": "selection",
+          "id": "0-2-selection",
+          "status": "complete",
+          "frames": 2,
+          "wall_seconds": 0.317924,
+          "sim_seconds": 0.0,
+          "fps_mean": 4.612567401141149,
+          "fps_1pct_low": 2.717251011496689,
+          "low_1pct_frames": 1,
+          "low_1pct_status": "short_sample",
+          "fps_01pct_low": 2.717251011496689,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 65.579,
+            "p95": 368.019,
+            "p99": 368.019,
+            "max": 368.019
+          },
+          "over_50ms": 2,
+          "over_100ms": 1,
+          "sim_wall_ratio": null,
+          "local_pace_status": "unavailable_no_simulation",
+          "worst_local_pace": null,
+          "maximum_local_lag_s": null
+        },
+        {
+          "name": "home",
+          "id": "0-3-home",
+          "status": "complete",
+          "frames": 1,
+          "wall_seconds": 2.297919,
+          "sim_seconds": 0.0,
+          "fps_mean": 16.6591700401486,
+          "fps_1pct_low": 16.6591700401486,
+          "low_1pct_frames": 1,
+          "low_1pct_status": "short_sample",
+          "fps_01pct_low": 16.6591700401486,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 60.027,
+            "p95": 60.027,
+            "p99": 60.027,
+            "max": 60.027
+          },
+          "over_50ms": 1,
+          "over_100ms": 0,
+          "sim_wall_ratio": null,
+          "local_pace_status": "unavailable_no_simulation",
+          "worst_local_pace": null,
+          "maximum_local_lag_s": null
+        },
+        {
+          "name": "loading",
+          "id": "0-4-loading",
+          "status": "complete",
+          "frames": 583,
+          "wall_seconds": 12.740037,
+          "sim_seconds": 0.0625,
+          "fps_mean": 38.874374159249975,
+          "fps_1pct_low": 0.5404887120553953,
+          "low_1pct_frames": 5,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 0.30026423252462164,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 7.333,
+            "p95": 18.395,
+            "p99": 348.436,
+            "max": 3330.4
+          },
+          "over_50ms": 15,
+          "over_100ms": 10,
+          "sim_wall_ratio": 0.0049057942296399926,
+          "local_pace_status": "unavailable_no_simulation",
+          "worst_local_pace": null,
+          "maximum_local_lag_s": null
+        },
+        {
+          "name": "recover",
+          "id": "0-5-recover",
+          "status": "complete",
+          "frames": 803,
+          "wall_seconds": 22.070323,
+          "sim_seconds": 19.066666666666666,
+          "fps_mean": 36.41023883121591,
+          "fps_1pct_low": 2.3402145391678784,
+          "low_1pct_frames": 8,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 0.4334244825020035,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 23.363,
+            "p95": 35.204,
+            "p99": 52.569,
+            "max": 2307.207
+          },
+          "over_50ms": 9,
+          "over_100ms": 5,
+          "sim_wall_ratio": 0.8639051937149569,
+          "local_pace_status": "unavailable_incomplete_coverage",
+          "worst_local_pace": {
+            "wall_seconds": 0.993566,
+            "sim_seconds": 0.42083333333333334,
+            "simulation_wall_ratio": 0.42355850877881623,
+            "interval_count": 15,
+            "supported": true
+          },
+          "maximum_local_lag_s": 3.022326666666668
+        },
+        {
+          "name": "runway_circuit",
+          "id": "0-6-runway_circuit",
+          "status": "complete",
+          "frames": 2514,
+          "wall_seconds": 67.34301,
+          "sim_seconds": 67.26666666666667,
+          "fps_mean": 37.33900228700646,
+          "fps_1pct_low": 19.791006966434452,
+          "low_1pct_frames": 25,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 11.815931420334037,
+          "low_01pct_frames": 2,
+          "low_01pct_status": "available",
+          "frame_ms": {
+            "p50": 26.057,
+            "p95": 39.538,
+            "p99": 45.325,
+            "max": 116.555
+          },
+          "over_50ms": 5,
+          "over_100ms": 1,
+          "sim_wall_ratio": 0.998866351038759,
+          "local_pace_status": "available",
+          "worst_local_pace": {
+            "wall_seconds": 0.96315,
+            "sim_seconds": 0.9,
+            "simulation_wall_ratio": 0.9344338888023672,
+            "interval_count": 35,
+            "supported": true
+          },
+          "maximum_local_lag_s": 0.08625233333333426
+        },
+        {
+          "name": "pause",
+          "id": "0-7-pause",
+          "status": "complete",
+          "frames": 321,
+          "wall_seconds": 10.106433,
+          "sim_seconds": 5.00833333333334,
+          "fps_mean": 31.746929696078038,
+          "fps_1pct_low": 14.482888467275913,
+          "low_1pct_frames": 3,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 14.107556006997347,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 28.491,
+            "p95": 54.748,
+            "p99": 63.773,
+            "max": 70.884
+          },
+          "over_50ms": 29,
+          "over_100ms": 0,
+          "sim_wall_ratio": 0.49555895075278683,
+          "local_pace_status": "unavailable_hold_observed",
+          "worst_local_pace": {
+            "wall_seconds": 0.963295,
+            "sim_seconds": 0.9375,
+            "simulation_wall_ratio": 0.9732221178351388,
+            "interval_count": 22,
+            "supported": true
+          },
+          "maximum_local_lag_s": 0.06276333333333373
+        },
+        {
+          "name": "menu_settings",
+          "id": "0-8-menu_settings",
+          "status": "complete",
+          "frames": 179,
+          "wall_seconds": 7.488207,
+          "sim_seconds": 2.049999999999997,
+          "fps_mean": 23.908420331934355,
+          "fps_1pct_low": 3.1169057852888282,
+          "low_1pct_frames": 1,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 3.1169057852888282,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 39.125,
+            "p95": 52.276,
+            "p99": 90.777,
+            "max": 320.831
+          },
+          "over_50ms": 12,
+          "over_100ms": 1,
+          "sim_wall_ratio": 0.27376379953171665,
+          "local_pace_status": "unavailable_hold_observed",
+          "worst_local_pace": {
+            "wall_seconds": 0.923219,
+            "sim_seconds": 0.9333333333333333,
+            "simulation_wall_ratio": 1.0109555082091393,
+            "interval_count": 25,
+            "supported": true
+          },
+          "maximum_local_lag_s": 0.0006126666666667058
+        },
+        {
+          "name": "menu_controls",
+          "id": "0-9-menu_controls",
+          "status": "complete",
+          "frames": 212,
+          "wall_seconds": 7.395046,
+          "sim_seconds": 2.0374999999999943,
+          "fps_mean": 28.62544656371768,
+          "fps_1pct_low": 6.387449938361108,
+          "low_1pct_frames": 2,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 4.046043980498068,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 33.811,
+            "p95": 45.508,
+            "p99": 60.036,
+            "max": 247.155
+          },
+          "over_50ms": 6,
+          "over_100ms": 1,
+          "sim_wall_ratio": 0.2755222888403932,
+          "local_pace_status": "unavailable_hold_observed",
+          "worst_local_pace": {
+            "wall_seconds": 0.967877,
+            "sim_seconds": 0.9666666666666667,
+            "simulation_wall_ratio": 0.9987494967507923,
+            "interval_count": 30,
+            "supported": true
+          },
+          "maximum_local_lag_s": 0.01052933333333339
+        },
+        {
+          "name": "settings",
+          "id": "0-10-settings",
+          "status": "complete",
+          "frames": 64,
+          "wall_seconds": 3.705376,
+          "sim_seconds": 2.0416666666666714,
+          "fps_mean": 17.359467650225174,
+          "fps_1pct_low": 2.912132234100486,
+          "low_1pct_frames": 1,
+          "low_1pct_status": "short_sample",
+          "fps_01pct_low": 2.912132234100486,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 48.517,
+            "p95": 82.222,
+            "p99": 343.391,
+            "max": 343.391
+          },
+          "over_50ms": 25,
+          "over_100ms": 3,
+          "sim_wall_ratio": 0.5510012119327894,
+          "local_pace_status": "unavailable_hold_observed",
+          "worst_local_pace": {
+            "wall_seconds": 0.99857,
+            "sim_seconds": 0.9708333333333333,
+            "simulation_wall_ratio": 0.9722236131000664,
+            "interval_count": 20,
+            "supported": true
+          },
+          "maximum_local_lag_s": 0.04731866666666673
+        },
+        {
+          "name": "home",
+          "id": "0-11-home",
+          "status": "complete",
+          "frames": 78,
+          "wall_seconds": 3.183815,
+          "sim_seconds": 0.0,
+          "fps_mean": 24.53438919279029,
+          "fps_1pct_low": 5.239771965124078,
+          "low_1pct_frames": 1,
+          "low_1pct_status": "short_sample",
+          "fps_01pct_low": 5.239771965124078,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 41.015,
+            "p95": 99.235,
+            "p99": 190.848,
+            "max": 190.848
+          },
+          "over_50ms": 8,
+          "over_100ms": 3,
+          "sim_wall_ratio": null,
+          "local_pace_status": "unavailable_no_simulation",
+          "worst_local_pace": null,
+          "maximum_local_lag_s": null
+        }
+      ]
+    },
+    {
+      "case": "002-performance-tour-sebart-avanti-s-a200-p100rx",
+      "aircraft": "sebart-avanti-s-a200-p100rx",
+      "execution": "completed",
+      "data": "valid",
+      "coverage": "complete",
+      "flight": "completed",
+      "performance": "not_qualified",
+      "issues": [],
+      "stream_integrity_valid": true,
+      "physics_backend": {
+        "abi_version": 2,
+        "backend": "native",
+        "backend_version": "openrc-native-kernel-stage-v2",
+        "binary_sha256": "22b3a2ef669866cadb773278bf2777f259f0113577dae39b44bce054807f1378",
+        "lock_sha256": "9a3eb33b5aae340e9403c6f7bd5a8bf4a39b4e5a5477a9c91bea6f8a593339db",
+        "source_sha256": "659d55813b8f87fb997c4969b7699a558d835b3cfdae2ed06692e54de12d9813"
+      },
+      "runtime_backend": {
+        "abi_version": 2,
+        "backend": "native",
+        "backend_version": "openrc-native-kernel-stage-v2",
+        "binary_sha256": "22b3a2ef669866cadb773278bf2777f259f0113577dae39b44bce054807f1378",
+        "lock_sha256": "9a3eb33b5aae340e9403c6f7bd5a8bf4a39b4e5a5477a9c91bea6f8a593339db",
+        "source_sha256": "659d55813b8f87fb997c4969b7699a558d835b3cfdae2ed06692e54de12d9813"
+      },
+      "resolution": [
+        1920,
+        1080
+      ],
+      "adapter": "Mesa Intel(R) UHD Graphics 630 (CML GT2)",
+      "display_server": "X11",
+      "render_scale_percent": 75,
+      "nominal_3d_size": [
+        1440,
+        810
+      ],
+      "msaa_3d": 0,
+      "graphics": {
+        "adapter": "Mesa Intel(R) UHD Graphics 630 (CML GT2)",
+        "applied": {
+          "aircraft_lighting_quality": "low",
+          "birds": "off",
+          "msaa_3d": 0,
+          "render_scale": 75,
+          "runway_meadow": "off",
+          "shadow_cloud": "off",
+          "shadow_distance": "near",
+          "shadow_quality": "low",
+          "shadow_technique": "projected"
+        },
+        "mode": "automatic"
+      },
+      "shutdown": {
+        "stopped": true,
+        "pid": 1173,
+        "forced": false,
+        "launcher_exit_code": 0,
+        "crash": null,
+        "leaked_objects": 0,
+        "command_status": 0
+      },
+      "resources": {
+        "status": "ok",
+        "identity": "verified",
+        "coverage": "complete",
+        "summary": null
+      },
+      "monitoring": {
+        "required": true,
+        "complete": false,
+        "issues": [
+          "GPU utilization sampling is unavailable",
+          "GPU timing coverage is incomplete: no_identified_devices"
+        ]
+      },
+      "watch": {
+        "status": "complete",
+        "scope": "after_bridge_arm_until_owner_stop; earlier startup is not observed",
+        "overall": {
+          "frames": 6178,
+          "duration_s": 217.241,
+          "fps_mean": 28.4,
+          "fps_1pct_low": 5.5,
+          "low_1pct_frames": 61,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 1.1,
+          "low_01pct_frames": 6,
+          "low_01pct_status": "available",
+          "p50_ms": 34.7,
+          "p95_ms": 52.0,
+          "p99_ms": 58.0,
+          "p999_ms": 427.0,
+          "max_ms": 1328.806,
+          "percentile_method": "nearest rank on a histogram; value is the bin upper edge capped by the exact max",
+          "percentile_resolution_ms": {
+            "below_50_ms": 0.05,
+            "50_to_1000_ms": 1.0
+          },
+          "over_budget_frames": 5711,
+          "over_budget_percent": 92.441,
+          "slow_time_percent": 98.374,
+          "budget_excess_ms": 118524.947,
+          "relative_stutter_frames": 111,
+          "stall_frames": 388,
+          "hitch_frames": 24,
+          "diagnostic_query_frames": 432
+        },
+        "triggers_not_captured": {},
+        "drop_blind_s": 6.0
+      },
+      "phases": [
+        {
+          "name": "startup",
+          "id": "0-0-startup",
+          "status": "complete",
+          "frames": 476,
+          "wall_seconds": 19.336946,
+          "sim_seconds": 0.0,
+          "fps_mean": 24.68626659425362,
+          "fps_1pct_low": 0.6910780783468307,
+          "low_1pct_frames": 4,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 0.2640299578951426,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 25.234,
+            "p95": 58.02,
+            "p99": 175.569,
+            "max": 3787.449
+          },
+          "over_50ms": 36,
+          "over_100ms": 11,
+          "sim_wall_ratio": null,
+          "local_pace_status": "unavailable_no_simulation",
+          "worst_local_pace": null,
+          "maximum_local_lag_s": null
+        },
+        {
+          "name": "selection",
+          "id": "0-2-selection",
+          "status": "complete",
+          "frames": 2,
+          "wall_seconds": 0.420563,
+          "sim_seconds": 0.0,
+          "fps_mean": 3.7132343385058686,
+          "fps_1pct_low": 2.091100901891819,
+          "low_1pct_frames": 1,
+          "low_1pct_status": "short_sample",
+          "fps_01pct_low": 2.091100901891819,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 60.397,
+            "p95": 478.217,
+            "p99": 478.217,
+            "max": 478.217
+          },
+          "over_50ms": 2,
+          "over_100ms": 1,
+          "sim_wall_ratio": null,
+          "local_pace_status": "unavailable_no_simulation",
+          "worst_local_pace": null,
+          "maximum_local_lag_s": null
+        },
+        {
+          "name": "home",
+          "id": "0-3-home",
+          "status": "complete",
+          "frames": 13,
+          "wall_seconds": 2.043771,
+          "sim_seconds": 0.0,
+          "fps_mean": 6.448940513484486,
+          "fps_1pct_low": 0.7524329920798903,
+          "low_1pct_frames": 1,
+          "low_1pct_status": "short_sample",
+          "fps_01pct_low": 0.7524329920798903,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 52.26,
+            "p95": 1329.022,
+            "p99": 1329.022,
+            "max": 1329.022
+          },
+          "over_50ms": 11,
+          "over_100ms": 2,
+          "sim_wall_ratio": null,
+          "local_pace_status": "unavailable_no_simulation",
+          "worst_local_pace": null,
+          "maximum_local_lag_s": null
+        },
+        {
+          "name": "loading",
+          "id": "0-4-loading",
+          "status": "complete",
+          "frames": 428,
+          "wall_seconds": 7.024976,
+          "sim_seconds": 0.05416666666666667,
+          "fps_mean": 60.53514482396931,
+          "fps_1pct_low": 1.3647759515559128,
+          "low_1pct_frames": 4,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 0.9338341174427139,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 6.817,
+            "p95": 22.393,
+            "p99": 258.468,
+            "max": 1070.854
+          },
+          "over_50ms": 13,
+          "over_100ms": 9,
+          "sim_wall_ratio": 0.007710583874829846,
+          "local_pace_status": "unavailable_no_simulation",
+          "worst_local_pace": null,
+          "maximum_local_lag_s": null
+        },
+        {
+          "name": "recover",
+          "id": "0-5-recover",
+          "status": "complete",
+          "frames": 604,
+          "wall_seconds": 18.095162,
+          "sim_seconds": 17.041666666666664,
+          "fps_mean": 33.43256643048182,
+          "fps_1pct_low": 4.411913932383007,
+          "low_1pct_frames": 6,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 1.0358153886949037,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 29.338,
+            "p95": 39.581,
+            "p99": 46.211,
+            "max": 965.423
+          },
+          "over_50ms": 5,
+          "over_100ms": 2,
+          "sim_wall_ratio": 0.941780276223372,
+          "local_pace_status": "unavailable_incomplete_coverage",
+          "worst_local_pace": {
+            "wall_seconds": 0.979738,
+            "sim_seconds": 0.875,
+            "simulation_wall_ratio": 0.893095909314531,
+            "interval_count": 40,
+            "supported": true
+          },
+          "maximum_local_lag_s": 1.061086333333333
+        },
+        {
+          "name": "runway_circuit",
+          "id": "0-6-runway_circuit",
+          "status": "complete",
+          "frames": 4315,
+          "wall_seconds": 156.672481,
+          "sim_seconds": 156.0625,
+          "fps_mean": 27.53915175468402,
+          "fps_1pct_low": 16.89063783369321,
+          "low_1pct_frames": 43,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 12.54728759010521,
+          "low_01pct_frames": 4,
+          "low_01pct_status": "available",
+          "frame_ms": {
+            "p50": 35.59,
+            "p95": 51.046,
+            "p99": 55.581,
+            "max": 137.698
+          },
+          "over_50ms": 276,
+          "over_100ms": 1,
+          "sim_wall_ratio": 0.9961066487483529,
+          "local_pace_status": "available",
+          "worst_local_pace": {
+            "wall_seconds": 0.982448,
+            "sim_seconds": 0.8958333333333334,
+            "simulation_wall_ratio": 0.911837912371274,
+            "interval_count": 27,
+            "supported": true
+          },
+          "maximum_local_lag_s": 0.6254486666666708
+        },
+        {
+          "name": "pause",
+          "id": "0-7-pause",
+          "status": "complete",
+          "frames": 297,
+          "wall_seconds": 10.119335,
+          "sim_seconds": 5.033333333333331,
+          "fps_mean": 29.37015553129029,
+          "fps_1pct_low": 17.84567064030266,
+          "low_1pct_frames": 2,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 17.566665495555633,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 33.454,
+            "p95": 45.621,
+            "p99": 51.198,
+            "max": 56.926
+          },
+          "over_50ms": 5,
+          "over_100ms": 0,
+          "sim_wall_ratio": 0.49739763861294556,
+          "local_pace_status": "unavailable_hold_observed",
+          "worst_local_pace": {
+            "wall_seconds": 0.965828,
+            "sim_seconds": 0.9583333333333334,
+            "simulation_wall_ratio": 0.9922401642252382,
+            "interval_count": 27,
+            "supported": true
+          },
+          "maximum_local_lag_s": 0.020773000000000152
+        },
+        {
+          "name": "menu_settings",
+          "id": "0-8-menu_settings",
+          "status": "complete",
+          "frames": 169,
+          "wall_seconds": 7.277807,
+          "sim_seconds": 2.041666666666657,
+          "fps_mean": 23.279602907829027,
+          "fps_1pct_low": 7.289745514984072,
+          "low_1pct_frames": 1,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 7.289745514984072,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 43.346,
+            "p95": 53.84,
+            "p99": 57.939,
+            "max": 137.179
+          },
+          "over_50ms": 26,
+          "over_100ms": 1,
+          "sim_wall_ratio": 0.28053322472918796,
+          "local_pace_status": "unavailable_hold_observed",
+          "worst_local_pace": {
+            "wall_seconds": 0.956053,
+            "sim_seconds": 0.9416666666666667,
+            "simulation_wall_ratio": 0.9849523684007755,
+            "interval_count": 22,
+            "supported": true
+          },
+          "maximum_local_lag_s": 0.024168333333333347
+        },
+        {
+          "name": "menu_controls",
+          "id": "0-9-menu_controls",
+          "status": "complete",
+          "frames": 176,
+          "wall_seconds": 7.430674,
+          "sim_seconds": 2.0500000000000114,
+          "fps_mean": 23.650563992043196,
+          "fps_1pct_low": 3.8855926111570906,
+          "low_1pct_frames": 1,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 3.8855926111570906,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 41.016,
+            "p95": 53.031,
+            "p99": 76.836,
+            "max": 257.361
+          },
+          "over_50ms": 22,
+          "over_100ms": 1,
+          "sim_wall_ratio": 0.2758834528334861,
+          "local_pace_status": "unavailable_hold_observed",
+          "worst_local_pace": {
+            "wall_seconds": 0.942808,
+            "sim_seconds": 0.9416666666666667,
+            "simulation_wall_ratio": 0.9987894318532158,
+            "interval_count": 25,
+            "supported": true
+          },
+          "maximum_local_lag_s": 0.006503999999999954
+        },
+        {
+          "name": "settings",
+          "id": "0-10-settings",
+          "status": "complete",
+          "frames": 74,
+          "wall_seconds": 3.650888,
+          "sim_seconds": 2.041666666666657,
+          "fps_mean": 20.36135349070642,
+          "fps_1pct_low": 3.1289796710190774,
+          "low_1pct_frames": 1,
+          "low_1pct_status": "short_sample",
+          "fps_01pct_low": 3.1289796710190774,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 41.238,
+            "p95": 90.258,
+            "p99": 319.593,
+            "max": 319.593
+          },
+          "over_50ms": 9,
+          "over_100ms": 3,
+          "sim_wall_ratio": 0.5592246781239679,
+          "local_pace_status": "unavailable_hold_observed",
+          "worst_local_pace": {
+            "wall_seconds": 0.995868,
+            "sim_seconds": 1.0041666666666667,
+            "simulation_wall_ratio": 1.0083330990318664,
+            "interval_count": 25,
+            "supported": true
+          },
+          "maximum_local_lag_s": 0.005988333333333262
+        },
+        {
+          "name": "home",
+          "id": "0-11-home",
+          "status": "complete",
+          "frames": 81,
+          "wall_seconds": 3.411482,
+          "sim_seconds": 0.0,
+          "fps_mean": 23.66084025778047,
+          "fps_1pct_low": 4.429737715229881,
+          "low_1pct_frames": 1,
+          "low_1pct_status": "short_sample",
+          "fps_01pct_low": 4.429737715229881,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 37.02,
+            "p95": 97.363,
+            "p99": 225.747,
+            "max": 225.747
+          },
+          "over_50ms": 11,
+          "over_100ms": 4,
+          "sim_wall_ratio": null,
+          "local_pace_status": "unavailable_no_simulation",
+          "worst_local_pace": null,
+          "maximum_local_lag_s": null
+        }
+      ]
+    },
+    {
+      "case": "003-performance-tour-f4u-corsair-250",
+      "aircraft": "f4u-corsair-250",
+      "execution": "completed",
+      "data": "valid",
+      "coverage": "complete",
+      "flight": "completed",
+      "performance": "not_qualified",
+      "issues": [],
+      "stream_integrity_valid": true,
+      "physics_backend": {
+        "abi_version": 2,
+        "backend": "native",
+        "backend_version": "openrc-native-kernel-stage-v2",
+        "binary_sha256": "22b3a2ef669866cadb773278bf2777f259f0113577dae39b44bce054807f1378",
+        "lock_sha256": "9a3eb33b5aae340e9403c6f7bd5a8bf4a39b4e5a5477a9c91bea6f8a593339db",
+        "source_sha256": "659d55813b8f87fb997c4969b7699a558d835b3cfdae2ed06692e54de12d9813"
+      },
+      "runtime_backend": {
+        "abi_version": 2,
+        "backend": "native",
+        "backend_version": "openrc-native-kernel-stage-v2",
+        "binary_sha256": "22b3a2ef669866cadb773278bf2777f259f0113577dae39b44bce054807f1378",
+        "lock_sha256": "9a3eb33b5aae340e9403c6f7bd5a8bf4a39b4e5a5477a9c91bea6f8a593339db",
+        "source_sha256": "659d55813b8f87fb997c4969b7699a558d835b3cfdae2ed06692e54de12d9813"
+      },
+      "resolution": [
+        1920,
+        1080
+      ],
+      "adapter": "Mesa Intel(R) UHD Graphics 630 (CML GT2)",
+      "display_server": "X11",
+      "render_scale_percent": 75,
+      "nominal_3d_size": [
+        1440,
+        810
+      ],
+      "msaa_3d": 0,
+      "graphics": {
+        "adapter": "Mesa Intel(R) UHD Graphics 630 (CML GT2)",
+        "applied": {
+          "aircraft_lighting_quality": "low",
+          "birds": "off",
+          "msaa_3d": 0,
+          "render_scale": 75,
+          "runway_meadow": "off",
+          "shadow_cloud": "off",
+          "shadow_distance": "near",
+          "shadow_quality": "low",
+          "shadow_technique": "projected"
+        },
+        "mode": "automatic"
+      },
+      "shutdown": {
+        "stopped": true,
+        "pid": 1546,
+        "forced": false,
+        "launcher_exit_code": 0,
+        "crash": null,
+        "leaked_objects": 0,
+        "command_status": 0
+      },
+      "resources": {
+        "status": "ok",
+        "identity": "verified",
+        "coverage": "complete",
+        "summary": null
+      },
+      "monitoring": {
+        "required": true,
+        "complete": false,
+        "issues": [
+          "GPU utilization sampling is unavailable",
+          "GPU timing coverage is incomplete: no_identified_devices"
+        ]
+      },
+      "watch": {
+        "status": "complete",
+        "scope": "after_bridge_arm_until_owner_stop; earlier startup is not observed",
+        "overall": {
+          "frames": 5180,
+          "duration_s": 203.029,
+          "fps_mean": 25.5,
+          "fps_1pct_low": 4.0,
+          "low_1pct_frames": 51,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 1.0,
+          "low_01pct_frames": 5,
+          "low_01pct_status": "available",
+          "p50_ms": 38.9,
+          "p95_ms": 54.0,
+          "p99_ms": 62.0,
+          "p999_ms": 707.0,
+          "max_ms": 1249.126,
+          "percentile_method": "nearest rank on a histogram; value is the bin upper edge capped by the exact max",
+          "percentile_resolution_ms": {
+            "below_50_ms": 0.05,
+            "50_to_1000_ms": 1.0
+          },
+          "over_budget_frames": 4663,
+          "over_budget_percent": 90.019,
+          "slow_time_percent": 97.896,
+          "budget_excess_ms": 121040.663,
+          "relative_stutter_frames": 88,
+          "stall_frames": 594,
+          "hitch_frames": 34,
+          "diagnostic_query_frames": 403
+        },
+        "triggers_not_captured": {},
+        "drop_blind_s": 6.0
+      },
+      "phases": [
+        {
+          "name": "startup",
+          "id": "0-0-startup",
+          "status": "complete",
+          "frames": 472,
+          "wall_seconds": 18.902941,
+          "sim_seconds": 0.0,
+          "fps_mean": 25.03799861092154,
+          "fps_1pct_low": 0.7221348037923632,
+          "low_1pct_frames": 4,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 0.27600376358732026,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 25.199,
+            "p95": 56.52,
+            "p99": 167.44,
+            "max": 3623.139
+          },
+          "over_50ms": 36,
+          "over_100ms": 9,
+          "sim_wall_ratio": null,
+          "local_pace_status": "unavailable_no_simulation",
+          "worst_local_pace": null,
+          "maximum_local_lag_s": null
+        },
+        {
+          "name": "selection",
+          "id": "0-2-selection",
+          "status": "complete",
+          "frames": 2,
+          "wall_seconds": 0.448819,
+          "sim_seconds": 0.0,
+          "fps_mean": 3.5698794987175204,
+          "fps_1pct_low": 2.02413579522223,
+          "low_1pct_frames": 1,
+          "low_1pct_status": "short_sample",
+          "fps_01pct_low": 2.02413579522223,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 66.205,
+            "p95": 494.038,
+            "p99": 494.038,
+            "max": 494.038
+          },
+          "over_50ms": 2,
+          "over_100ms": 1,
+          "sim_wall_ratio": null,
+          "local_pace_status": "unavailable_no_simulation",
+          "worst_local_pace": null,
+          "maximum_local_lag_s": null
+        },
+        {
+          "name": "home",
+          "id": "0-3-home",
+          "status": "complete",
+          "frames": 8,
+          "wall_seconds": 2.108131,
+          "sim_seconds": 0.0,
+          "fps_mean": 4.313119539186308,
+          "fps_1pct_low": 0.8003002726623029,
+          "low_1pct_frames": 1,
+          "low_1pct_status": "short_sample",
+          "fps_01pct_low": 0.8003002726623029,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 52.708,
+            "p95": 1249.531,
+            "p99": 1249.531,
+            "max": 1249.531
+          },
+          "over_50ms": 5,
+          "over_100ms": 2,
+          "sim_wall_ratio": null,
+          "local_pace_status": "unavailable_no_simulation",
+          "worst_local_pace": null,
+          "maximum_local_lag_s": null
+        },
+        {
+          "name": "loading",
+          "id": "0-4-loading",
+          "status": "complete",
+          "frames": 498,
+          "wall_seconds": 8.925571,
+          "sim_seconds": 0.05416666666666667,
+          "fps_mean": 54.14605474231371,
+          "fps_1pct_low": 1.2928135404118968,
+          "low_1pct_frames": 4,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 0.9334906576254984,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 7.528,
+            "p95": 21.626,
+            "p99": 369.471,
+            "max": 1071.248
+          },
+          "over_50ms": 16,
+          "over_100ms": 12,
+          "sim_wall_ratio": 0.006068706043195071,
+          "local_pace_status": "unavailable_no_simulation",
+          "worst_local_pace": null,
+          "maximum_local_lag_s": null
+        },
+        {
+          "name": "recover",
+          "id": "0-5-recover",
+          "status": "complete",
+          "frames": 616,
+          "wall_seconds": 20.361727,
+          "sim_seconds": 19.275,
+          "fps_mean": 30.282057207623662,
+          "fps_1pct_low": 4.291790234460501,
+          "low_1pct_frames": 6,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 1.1157240100459789,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 32.433,
+            "p95": 43.184,
+            "p99": 65.59,
+            "max": 896.279
+          },
+          "over_50ms": 7,
+          "over_100ms": 4,
+          "sim_wall_ratio": 0.9466289377124052,
+          "local_pace_status": "unavailable_incomplete_coverage",
+          "worst_local_pace": {
+            "wall_seconds": 0.984788,
+            "sim_seconds": 0.9083333333333333,
+            "simulation_wall_ratio": 0.9223643396683686,
+            "interval_count": 43,
+            "supported": true
+          },
+          "maximum_local_lag_s": 1.0994669999999989
+        },
+        {
+          "name": "runway_circuit",
+          "id": "0-6-runway_circuit",
+          "status": "complete",
+          "frames": 3382,
+          "wall_seconds": 137.227707,
+          "sim_seconds": 136.42916666666667,
+          "fps_mean": 24.646363669528437,
+          "fps_1pct_low": 16.50796509315745,
+          "low_1pct_frames": 33,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 12.198295491509986,
+          "low_01pct_frames": 3,
+          "low_01pct_status": "available",
+          "frame_ms": {
+            "p50": 39.731,
+            "p95": 52.275,
+            "p99": 57.048,
+            "max": 121.887
+          },
+          "over_50ms": 308,
+          "over_100ms": 1,
+          "sim_wall_ratio": 0.9941809103220435,
+          "local_pace_status": "available",
+          "worst_local_pace": {
+            "wall_seconds": 0.980802,
+            "sim_seconds": 0.9083333333333333,
+            "simulation_wall_ratio": 0.9261128477851119,
+            "interval_count": 26,
+            "supported": true
+          },
+          "maximum_local_lag_s": 0.8115590000000026
+        },
+        {
+          "name": "pause",
+          "id": "0-7-pause",
+          "status": "complete",
+          "frames": 233,
+          "wall_seconds": 10.098116,
+          "sim_seconds": 4.974999999999994,
+          "fps_mean": 23.098165916405854,
+          "fps_1pct_low": 16.55437283758505,
+          "low_1pct_frames": 2,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 16.477993639494454,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 42.227,
+            "p95": 53.689,
+            "p99": 58.209,
+            "max": 60.687
+          },
+          "over_50ms": 27,
+          "over_100ms": 0,
+          "sim_wall_ratio": 0.492666156736563,
+          "local_pace_status": "unavailable_hold_observed",
+          "worst_local_pace": {
+            "wall_seconds": 0.91204,
+            "sim_seconds": 0.8833333333333333,
+            "simulation_wall_ratio": 0.9685247723053082,
+            "interval_count": 18,
+            "supported": true
+          },
+          "maximum_local_lag_s": 0.0781489999999998
+        },
+        {
+          "name": "menu_settings",
+          "id": "0-8-menu_settings",
+          "status": "complete",
+          "frames": 144,
+          "wall_seconds": 7.33987,
+          "sim_seconds": 2.008333333333354,
+          "fps_mean": 19.613374087382212,
+          "fps_1pct_low": 6.271440487165497,
+          "low_1pct_frames": 1,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 6.271440487165497,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 50.265,
+            "p95": 57.568,
+            "p99": 73.471,
+            "max": 159.453
+          },
+          "over_50ms": 75,
+          "over_100ms": 1,
+          "sim_wall_ratio": 0.27361974167571823,
+          "local_pace_status": "unavailable_hold_observed",
+          "worst_local_pace": {
+            "wall_seconds": 0.96144,
+            "sim_seconds": 0.9375,
+            "simulation_wall_ratio": 0.9750998502246631,
+            "interval_count": 19,
+            "supported": true
+          },
+          "maximum_local_lag_s": 0.04244300000000001
+        },
+        {
+          "name": "menu_controls",
+          "id": "0-9-menu_controls",
+          "status": "complete",
+          "frames": 146,
+          "wall_seconds": 7.491627,
+          "sim_seconds": 2.0333333333333314,
+          "fps_mean": 19.497217506685143,
+          "fps_1pct_low": 3.584717631792144,
+          "low_1pct_frames": 1,
+          "low_1pct_status": "available",
+          "fps_01pct_low": 3.584717631792144,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 49.775,
+            "p95": 55.657,
+            "p99": 72.962,
+            "max": 278.962
+          },
+          "over_50ms": 63,
+          "over_100ms": 1,
+          "sim_wall_ratio": 0.27141411783225877,
+          "local_pace_status": "unavailable_hold_observed",
+          "worst_local_pace": {
+            "wall_seconds": 0.935422,
+            "sim_seconds": 0.9208333333333333,
+            "simulation_wall_ratio": 0.9844041869159943,
+            "interval_count": 19,
+            "supported": true
+          },
+          "maximum_local_lag_s": 0.034579666666666675
+        },
+        {
+          "name": "settings",
+          "id": "0-10-settings",
+          "status": "complete",
+          "frames": 60,
+          "wall_seconds": 4.088412,
+          "sim_seconds": 1.98333333333332,
+          "fps_mean": 14.676906254930524,
+          "fps_1pct_low": 1.4140931350020576,
+          "low_1pct_frames": 1,
+          "low_1pct_status": "short_sample",
+          "fps_01pct_low": 1.4140931350020576,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 51.819,
+            "p95": 115.249,
+            "p99": 707.167,
+            "max": 707.167
+          },
+          "over_50ms": 41,
+          "over_100ms": 4,
+          "sim_wall_ratio": 0.48511092652436205,
+          "local_pace_status": "unavailable_hold_observed",
+          "worst_local_pace": {
+            "wall_seconds": 0.930093,
+            "sim_seconds": 0.8916666666666667,
+            "simulation_wall_ratio": 0.9586854934578227,
+            "interval_count": 18,
+            "supported": true
+          },
+          "maximum_local_lag_s": 0.06889066666666666
+        },
+        {
+          "name": "home",
+          "id": "0-11-home",
+          "status": "complete",
+          "frames": 76,
+          "wall_seconds": 4.001948,
+          "sim_seconds": 0.0,
+          "fps_mean": 18.986097430156768,
+          "fps_1pct_low": 1.7873867690481808,
+          "low_1pct_frames": 1,
+          "low_1pct_status": "short_sample",
+          "fps_01pct_low": 1.7873867690481808,
+          "low_01pct_frames": 1,
+          "low_01pct_status": "short_sample",
+          "frame_ms": {
+            "p50": 47.82,
+            "p95": 135.045,
+            "p99": 559.476,
+            "max": 559.476
+          },
+          "over_50ms": 27,
+          "over_100ms": 5,
+          "sim_wall_ratio": null,
+          "local_pace_status": "unavailable_no_simulation",
+          "worst_local_pace": null,
+          "maximum_local_lag_s": null
+        }
+      ]
+    }
+  ],
+  "artifact_hashes": {
+    "tour/001-performance-tour-jensen-das-ugly-stik-60/report.json": "45c0ecf6537da4685431875ef53366ea265fc3993daabc05fe17a9a74119fdb5",
+    "tour/001-performance-tour-jensen-das-ugly-stik-60/runtime.json": "c5d0fc2932cc3b03d2cff08d99165865cb0920abed9a222cc5c3e8ed23b3494d",
+    "tour/001-performance-tour-jensen-das-ugly-stik-60/execution.json": "651445d40dcad8b69fee959409309201f5cdca4eb1c5ca2b4b470ae90cd48dc0",
+    "tour/001-performance-tour-jensen-das-ugly-stik-60/manifest.requested.json": "bc0354eba1f04531c6c9132fdce0f2119bbff12e5cbb66c0249ec8c7cb7436f1",
+    "tour/001-performance-tour-jensen-das-ugly-stik-60/manifest.resolved.json": "d5328c4b14268e71d6383fcfa2ee316285e70106aa17b6e177412bc055427ba2",
+    "tour/001-performance-tour-jensen-das-ugly-stik-60/events.jsonl": "f5bcdfc953ec89f45e55701556b212a2e6951f07954a433e5ae72e89b34b0f2d",
+    "tour/001-performance-tour-jensen-das-ugly-stik-60/frametimes.json": "965fc92566a1ee369b90d5bd0732e2fe7edcac969c58b7d7fae32e4e296f1dd5",
+    "tour/001-performance-tour-jensen-das-ugly-stik-60/frametimes.json.frames.jsonl": "88d65a42d60f86c5d6b840668a7ab32e707fbfde9c7b5bdc4ad995d82fd51a7f",
+    "tour/001-performance-tour-jensen-das-ugly-stik-60/resources.json": "0cc9c524d7e1178224edc35742a7379ff10cb6c7e84fbf06c8a2c3cff148f601",
+    "tour/001-performance-tour-jensen-das-ugly-stik-60/gpu.json": "d141d8907aa5449b70b017105067367840c04d1986ac2cd2a311c57205abd1e0",
+    "tour/001-performance-tour-jensen-das-ugly-stik-60/frame-watch/watch.json": "9ceb36977f149e0e34cf57d61d4f52e87cecc68592726b848d09cd2c0cc2209d",
+    "tour/001-performance-tour-jensen-das-ugly-stik-60/snapshot.json": "5638bfd8b16015697d67a8a4a3079450ad840ebb87ae9aaed717db53aa24e952",
+    "tour/002-performance-tour-sebart-avanti-s-a200-p100rx/report.json": "ca547a248c577daeb06853c138de9aa69753c8c89c28ed46471fe2f601404dcd",
+    "tour/002-performance-tour-sebart-avanti-s-a200-p100rx/runtime.json": "a416fb5a4a0b10490e918193b2313cb9c1743a39be0e127729682f8f56ccbd42",
+    "tour/002-performance-tour-sebart-avanti-s-a200-p100rx/execution.json": "3c91a1f59315364adc1deb3ac69b4bc192cd238e910773e671da477ff6a1d26c",
+    "tour/002-performance-tour-sebart-avanti-s-a200-p100rx/manifest.requested.json": "86531ef86064c33191ff7784ca864d7109db11a3f754dfb9a243c002186caa01",
+    "tour/002-performance-tour-sebart-avanti-s-a200-p100rx/manifest.resolved.json": "03f83ac877e4ce5fef390896423f70ae316adc6d3e3308b0505e125e16a445ab",
+    "tour/002-performance-tour-sebart-avanti-s-a200-p100rx/events.jsonl": "4dcff90f2d1e038118ca7f2f01031617a9fd2e95229d54d3f8e2964b57aee1a7",
+    "tour/002-performance-tour-sebart-avanti-s-a200-p100rx/frametimes.json": "741028d987855bc2a430608abaa479cac88b6b266ed662ac48a97f1df60654eb",
+    "tour/002-performance-tour-sebart-avanti-s-a200-p100rx/frametimes.json.frames.jsonl": "8ab4b582c1d755f1a444899eef4714c3737c0ca866a282427cd629e235499f74",
+    "tour/002-performance-tour-sebart-avanti-s-a200-p100rx/resources.json": "f6adf9c7a21f61a3da02b18493a72b452619741cc84c737b9d6a2cd2266468b1",
+    "tour/002-performance-tour-sebart-avanti-s-a200-p100rx/gpu.json": "c0d249e72a722747f791743346ec11f86892753104d2be76c12f7d3af6a9db02",
+    "tour/002-performance-tour-sebart-avanti-s-a200-p100rx/frame-watch/watch.json": "f008fe7f0c1f906caab23f6b77c40f83b5048fd8d1979df8c79ef6f708031ccd",
+    "tour/002-performance-tour-sebart-avanti-s-a200-p100rx/snapshot.json": "5638bfd8b16015697d67a8a4a3079450ad840ebb87ae9aaed717db53aa24e952",
+    "tour/003-performance-tour-f4u-corsair-250/report.json": "b2e54a35b6523eaa0f2c3c2eab4a0cbf38ae47ce68fb542621da287bc5a776d0",
+    "tour/003-performance-tour-f4u-corsair-250/runtime.json": "a43ec0b5c697954fc0b6ec357ad6e8f256fb130e6c1f8022e82db68f84555cd0",
+    "tour/003-performance-tour-f4u-corsair-250/execution.json": "d986c529ce0b4317670b6772bca10f1be46b1b19ed21cc5d777e7b66ed51a569",
+    "tour/003-performance-tour-f4u-corsair-250/manifest.requested.json": "faf55ef391eef15dbe645a7f4b208552894ace97a0129bb696e0b34fc9b10584",
+    "tour/003-performance-tour-f4u-corsair-250/manifest.resolved.json": "f966e452785daf383fc0dfb52a027ec5c834da2f59a03cbfe9361c94181c5a3f",
+    "tour/003-performance-tour-f4u-corsair-250/events.jsonl": "e77e8db101cdd417197f96a010bfd18ee7541253d47513a46655adfb6655954d",
+    "tour/003-performance-tour-f4u-corsair-250/frametimes.json": "294ee5ad65441148290409248a731910e0c2ef5b127662427682d0668866180d",
+    "tour/003-performance-tour-f4u-corsair-250/frametimes.json.frames.jsonl": "267f11f7d81ca3c120fdda60623368a41b4b85af7bbd5cb2a50afd963a5ffdf4",
+    "tour/003-performance-tour-f4u-corsair-250/resources.json": "0057b9dd29a020532ec0b9b9b196a66df85a530b4bdd0665648f3542dc5859ce",
+    "tour/003-performance-tour-f4u-corsair-250/gpu.json": "c8c69d99928558ee56a573a38aa5e0868f7264a525e9ef8cb479ac2c58815c57",
+    "tour/003-performance-tour-f4u-corsair-250/frame-watch/watch.json": "0254ca2f968f07156ec5087cee87ed3fe28fe389ccecd6d06b7eb4180041b3d1",
+    "tour/003-performance-tour-f4u-corsair-250/snapshot.json": "5638bfd8b16015697d67a8a4a3079450ad840ebb87ae9aaed717db53aa24e952",
+    "thermal.jsonl": "373409e3dc2cfc544b892cc6afc972a5a08be1a1873fc4dcd4e3b3b4066a4d52",
+    "intel-gpu.json": "3a4b0570ccdbb1c6fdf9e6b2d5d45ca1c900caf4faf97bc7bd7f6d8f72ae716f",
+    "campaign-status.json": "67b89cd4755377312c7fe182b5e0fd7d72f54e6aeb1fd3735453c6155f8c03ed",
+    "native-install.log": "6a99e99963e5f5ab182f2d0bb0f6dbe40a7ac80bd070eeb5e286d3fa11afe218",
+    "plan.json": "4a9c0c6353da107cb382315fc238c9427d325509c497e774eb2b4fb0b4d149ee",
+    "tour/report.json": "f648d9a28e47ced529da244dabe863a4221ecbcb8d00db10b3bab443407a9186",
+    "tour/suite.json": "1d5cd6040b0b87ddea4bfd07cb8d3a4bcba68e86700f8556dfec1accb9fcceeb",
+    "frame-phases.json": "d4abfccaad0de982bd608edb9c197c3db2e3e311b854abe3bb6e627403afa61d",
+    "teardown-receipt.json": "ff7162399e5238ac094073cf202ee13fc05be76ca67fc3ed25c8cb52b0599856"
+  },
+  "thermal": {
+    "scope": "campaign supervisor start through end; 2s discrete samples",
+    "samples": 365,
+    "start": "2026-12-02T22:57:11.819422+00:00",
+    "end": "2026-12-02T23:09:45.875274+00:00",
+    "sensors": {
+      "coretemp:Core 4": {
+        "count": 365,
+        "min": 50.0,
+        "max": 72.0,
+        "mean": 60.53972602739726,
+        "median": 60.0
+      },
+      "coretemp:Core 1": {
+        "count": 365,
+        "min": 52.0,
+        "max": 75.0,
+        "mean": 62.11506849315069,
+        "median": 61.0
+      },
+      "coretemp:Core 5": {
+        "count": 365,
+        "min": 51.0,
+        "max": 75.0,
+        "mean": 60.90684931506849,
+        "median": 60.0
+      },
+      "coretemp:Core 2": {
+        "count": 365,
+        "min": 51.0,
+        "max": 74.0,
+        "mean": 61.75342465753425,
+        "median": 61.0
+      },
+      "coretemp:Package id 0": {
+        "count": 365,
+        "min": 60.0,
+        "max": 76.0,
+        "mean": 66.52328767123288,
+        "median": 67.0
+      },
+      "coretemp:Core 3": {
+        "count": 365,
+        "min": 51.0,
+        "max": 76.0,
+        "mean": 61.93424657534246,
+        "median": 61.0
+      },
+      "coretemp:Core 0": {
+        "count": 365,
+        "min": 51.0,
+        "max": 74.0,
+        "mean": 62.07945205479452,
+        "median": 62.0
+      },
+      "nvme:Sensor 2": {
+        "count": 365,
+        "min": 37.85,
+        "max": 39.85,
+        "mean": 39.833561643835615,
+        "median": 39.85
+      },
+      "nvme:Composite": {
+        "count": 365,
+        "min": 35.85,
+        "max": 42.85,
+        "mean": 40.44178082191781,
+        "median": 40.85
+      },
+      "nvme:Sensor 1": {
+        "count": 365,
+        "min": 35.85,
+        "max": 42.85,
+        "mean": 40.46917808219178,
+        "median": 40.85
+      }
+    },
+    "fans_rpm": {
+      "count": 365,
+      "min": 817,
+      "max": 821,
+      "mean": 819.2465753424658,
+      "median": 819
+    },
+    "throttle_deltas": {},
+    "gpu_kernel_error_samples": [],
+    "guard_threshold_c": 84,
+    "guard_triggered": false,
+    "max_inter_sample_seconds": 2.6336130449999473
+  },
+  "intel_gpu": {
+    "scope": "supplemental device-wide intel_gpu_top; shared with Frigate; no frame-level causal attribution; not the built-in monitoring verdict",
+    "samples": 742,
+    "render_3d_busy_percent": {
+      "count": 742,
+      "min": 3.782507,
+      "max": 100.0,
+      "mean": 80.60242343800539,
+      "median": 99.9999775
+    },
+    "frequency_mhz": {
+      "count": 742,
+      "min": 96.552636,
+      "max": 1155.288994,
+      "mean": 962.8325738584906,
+      "median": 1148.1426935
+    },
+    "gpu_power_w": {
+      "count": 742,
+      "min": 1.117623,
+      "max": 13.76347,
+      "mean": 10.728341180592992,
+      "median": 12.9958125
+    },
+    "package_power_w": {
+      "count": 742,
+      "min": 23.139985,
+      "max": 77.27158,
+      "mean": 37.531554070080865,
+      "median": 37.866600000000005
+    },
+    "summed_sample_duration_s": 757.3371097849999,
+    "undecoded_trailer_bytes": 0
+  },
+  "campaign": {
+    "start": {
+      "utc": "2026-12-02T22:57:09.992843+00:00",
+      "monotonic": 7161.866718812
+    },
+    "end": {
+      "utc": "2026-12-02T23:09:48.089939+00:00",
+      "monotonic": 7919.963823624
+    },
+    "exit_code": 1,
+    "configuration": "1080p automatic Low, Compatibility/OpenGL3, borderless, uncapped, Frigate live",
+    "gpu_exit": 0
+  },
+  "suite": {
+    "format": "openrc-godtest-performance-tour-report-v1",
+    "execution": null,
+    "data": "ineligible",
+    "coverage": "partial",
+    "flight": null,
+    "performance": "not_qualified",
+    "monitoring": null,
+    "issues": [
+      "case 1: child data is ineligible: requested phase lacks complete raw draw evidence: 0-3-home",
+      "case 1: child coverage is partial",
+      "case 1 0-5-recover: pacing screen target missed; inspect the retained CPU/GPU and stutter evidence as hypotheses, not a diagnosed cause",
+      "case 1 0-5-recover: simulation pace screen target missed; phase averages can hide slowdown followed by catch-up; inspect local windows and observed lag",
+      "case 1 0-6-runway_circuit: pacing screen target missed; inspect the retained CPU/GPU and stutter evidence as hypotheses, not a diagnosed cause",
+      "case 1 0-6-runway_circuit: simulation pace screen target missed; phase averages can hide slowdown followed by catch-up; inspect local windows and observed lag",
+      "case 1 0-0-startup: loading-time screen target missed; investigate the recorded transition separately",
+      "case 1 0-4-loading: loading-time screen target missed; investigate the recorded transition separately",
+      "case 2: CPU/GPU monitoring is incomplete or unavailable; performance is not qualified",
+      "case 2 0-5-recover: pacing screen target missed; inspect the retained CPU/GPU and stutter evidence as hypotheses, not a diagnosed cause",
+      "case 2 0-5-recover: simulation pace screen target missed; phase averages can hide slowdown followed by catch-up; inspect local windows and observed lag",
+      "case 2 0-6-runway_circuit: pacing screen target missed; inspect the retained CPU/GPU and stutter evidence as hypotheses, not a diagnosed cause",
+      "case 2 0-6-runway_circuit: simulation pace screen target missed; phase averages can hide slowdown followed by catch-up; inspect local windows and observed lag",
+      "case 2 0-0-startup: loading-time screen target missed; investigate the recorded transition separately",
+      "case 2 0-4-loading: loading-time screen target missed; investigate the recorded transition separately",
+      "case 3: CPU/GPU monitoring is incomplete or unavailable; performance is not qualified",
+      "case 3 0-5-recover: pacing screen target missed; inspect the retained CPU/GPU and stutter evidence as hypotheses, not a diagnosed cause",
+      "case 3 0-5-recover: simulation pace screen target missed; phase averages can hide slowdown followed by catch-up; inspect local windows and observed lag",
+      "case 3 0-6-runway_circuit: pacing screen target missed; inspect the retained CPU/GPU and stutter evidence as hypotheses, not a diagnosed cause",
+      "case 3 0-6-runway_circuit: simulation pace screen target missed; phase averages can hide slowdown followed by catch-up; inspect local windows and observed lag",
+      "case 3 0-0-startup: loading-time screen target missed; investigate the recorded transition separately",
+      "case 3 0-4-loading: loading-time screen target missed; investigate the recorded transition separately"
+    ],
+    "planned": null,
+    "completed": null
+  },
+  "main_loop_phases": [
+    {
+      "case": "001-performance-tour-jensen-das-ugly-stik-60",
+      "phase_index": 6,
+      "phase": "runway_circuit",
+      "frames": 2514,
+      "valid": 2514,
+      "phase_metrics": "present",
+      "typical": {
+        "wall_ms": 26.06,
+        "ticks": 6.0,
+        "phases_ms": {
+          "tail_process": 0.26,
+          "tail_engine": 0.413,
+          "render": 18.038,
+          "between": 0.285,
+          "physics": 3.615,
+          "after_physics": 0.012,
+          "pre_process": 0.054,
+          "process": 2.42
+        },
+        "tick_scripts_ms": 3.532,
+        "drawn_fraction": 1.0
+      },
+      "slow": [
+        {
+          "threshold_ms": 16.7,
+          "frames": 2491,
+          "wall_ms": {
+            "median": 26.112,
+            "mean": 26.882
+          },
+          "phases_mean_ms": {
+            "tail_process": 0.296,
+            "tail_engine": 0.465,
+            "render": 18.632,
+            "between": 0.33,
+            "physics": 4.386,
+            "after_physics": 0.017,
+            "pre_process": 0.067,
+            "process": 2.69
+          },
+          "excess_mean_ms": {
+            "tail_process": 0.0,
+            "tail_engine": -0.001,
+            "render": 0.078,
+            "between": 0.001,
+            "physics": 0.018,
+            "after_physics": 0.0,
+            "pre_process": 0.0,
+            "process": 0.004
+          },
+          "largest_excess": "render",
+          "ticks": {
+            "median": 6,
+            "max": 12
+          },
+          "physics_per_tick_ms": 0.553,
+          "tick_max_ms": 0.924,
+          "drawn_fraction": 1.0
+        },
+        {
+          "threshold_ms": 33.3,
+          "frames": 393,
+          "wall_ms": {
+            "median": 37.122,
+            "mean": 38.305
+          },
+          "phases_mean_ms": {
+            "tail_process": 0.302,
+            "tail_engine": 0.511,
+            "render": 25.586,
+            "between": 0.464,
+            "physics": 8.097,
+            "after_physics": 0.023,
+            "pre_process": 0.076,
+            "process": 3.244
+          },
+          "excess_mean_ms": {
+            "tail_process": 0.006,
+            "tail_engine": 0.046,
+            "render": 7.033,
+            "between": 0.135,
+            "physics": 3.729,
+            "after_physics": 0.006,
+            "pre_process": 0.01,
+            "process": 0.558
+          },
+          "largest_excess": "render",
+          "ticks": {
+            "median": 8,
+            "max": 12
+          },
+          "physics_per_tick_ms": 0.885,
+          "tick_max_ms": 1.766,
+          "drawn_fraction": 1.0
+        }
+      ]
+    },
+    {
+      "case": "002-performance-tour-sebart-avanti-s-a200-p100rx",
+      "phase_index": 6,
+      "phase": "runway_circuit",
+      "frames": 4315,
+      "valid": 4315,
+      "phase_metrics": "present",
+      "typical": {
+        "wall_ms": 35.59,
+        "ticks": 9,
+        "phases_ms": {
+          "tail_process": 0.253,
+          "tail_engine": 0.365,
+          "render": 26.416,
+          "between": 0.331,
+          "physics": 5.415,
+          "after_physics": 0.011,
+          "pre_process": 0.051,
+          "process": 2.224
+        },
+        "tick_scripts_ms": 5.297,
+        "drawn_fraction": 1.0
+      },
+      "slow": [
+        {
+          "threshold_ms": 16.7,
+          "frames": 4315,
+          "wall_ms": {
+            "median": 35.59,
+            "mean": 36.312
+          },
+          "phases_mean_ms": {
+            "tail_process": 0.295,
+            "tail_engine": 0.39,
+            "render": 26.788,
+            "between": 0.399,
+            "physics": 6.003,
+            "after_physics": 0.015,
+            "pre_process": 0.059,
+            "process": 2.363
+          },
+          "excess_mean_ms": {
+            "tail_process": 0.0,
+            "tail_engine": 0.0,
+            "render": 0.0,
+            "between": 0.0,
+            "physics": 0.0,
+            "after_physics": 0.0,
+            "pre_process": 0.0,
+            "process": 0.0
+          },
+          "largest_excess": "tail_process",
+          "ticks": {
+            "median": 9,
+            "max": 12
+          },
+          "physics_per_tick_ms": 0.611,
+          "tick_max_ms": 1.089,
+          "drawn_fraction": 1.0
+        },
+        {
+          "threshold_ms": 33.3,
+          "frames": 2702,
+          "wall_ms": {
+            "median": 39.562,
+            "mean": 41.135
+          },
+          "phases_mean_ms": {
+            "tail_process": 0.294,
+            "tail_engine": 0.392,
+            "render": 30.618,
+            "between": 0.45,
+            "physics": 6.885,
+            "after_physics": 0.015,
+            "pre_process": 0.059,
+            "process": 2.423
+          },
+          "excess_mean_ms": {
+            "tail_process": -0.001,
+            "tail_engine": 0.002,
+            "render": 3.83,
+            "between": 0.051,
+            "physics": 0.881,
+            "after_physics": 0.0,
+            "pre_process": 0.0,
+            "process": 0.06
+          },
+          "largest_excess": "render",
+          "ticks": {
+            "median": 9.0,
+            "max": 12
+          },
+          "physics_per_tick_ms": 0.626,
+          "tick_max_ms": 1.187,
+          "drawn_fraction": 1.0
+        }
+      ]
+    },
+    {
+      "case": "003-performance-tour-f4u-corsair-250",
+      "phase_index": 6,
+      "phase": "runway_circuit",
+      "frames": 3382,
+      "valid": 3382,
+      "phase_metrics": "present",
+      "typical": {
+        "wall_ms": 39.733,
+        "ticks": 10.0,
+        "phases_ms": {
+          "tail_process": 0.253,
+          "tail_engine": 0.366,
+          "render": 28.868,
+          "between": 0.393,
+          "physics": 6.758,
+          "after_physics": 0.011,
+          "pre_process": 0.049,
+          "process": 2.47
+        },
+        "tick_scripts_ms": 6.616,
+        "drawn_fraction": 1.0
+      },
+      "slow": [
+        {
+          "threshold_ms": 16.7,
+          "frames": 3382,
+          "wall_ms": {
+            "median": 39.733,
+            "mean": 40.574
+          },
+          "phases_mean_ms": {
+            "tail_process": 0.281,
+            "tail_engine": 0.391,
+            "render": 29.419,
+            "between": 0.46,
+            "physics": 7.354,
+            "after_physics": 0.014,
+            "pre_process": 0.057,
+            "process": 2.598
+          },
+          "excess_mean_ms": {
+            "tail_process": 0.0,
+            "tail_engine": 0.0,
+            "render": 0.0,
+            "between": 0.0,
+            "physics": 0.0,
+            "after_physics": 0.0,
+            "pre_process": 0.0,
+            "process": 0.0
+          },
+          "largest_excess": "tail_process",
+          "ticks": {
+            "median": 10.0,
+            "max": 12
+          },
+          "physics_per_tick_ms": 0.699,
+          "tick_max_ms": 1.343,
+          "drawn_fraction": 1.0
+        },
+        {
+          "threshold_ms": 33.3,
+          "frames": 2985,
+          "wall_ms": {
+            "median": 40.732,
+            "mean": 41.818
+          },
+          "phases_mean_ms": {
+            "tail_process": 0.282,
+            "tail_engine": 0.39,
+            "render": 30.405,
+            "between": 0.474,
+            "physics": 7.594,
+            "after_physics": 0.014,
+            "pre_process": 0.056,
+            "process": 2.603
+          },
+          "excess_mean_ms": {
+            "tail_process": 0.001,
+            "tail_engine": -0.001,
+            "render": 0.987,
+            "between": 0.014,
+            "physics": 0.24,
+            "after_physics": -0.0,
+            "pre_process": -0.001,
+            "process": 0.005
+          },
+          "largest_excess": "render",
+          "ticks": {
+            "median": 10,
+            "max": 12
+          },
+          "physics_per_tick_ms": 0.706,
+          "tick_max_ms": 1.385,
+          "drawn_fraction": 1.0
+        }
+      ]
+    }
+  ],
+  "teardown": {
+    "container_stopped": true,
+    "temporary_mount_removed": true,
+    "config_matches_before": false,
+    "gpu_sampler_exit": 0,
+    "new_kernel_errors": false,
+    "thermal_supervisor": {
+      "samples": 543,
+      "max_cpu_c": 76.0,
+      "stop_reason": null,
+      "elapsed_s": 1122.7551536560059
+    },
+    "resources_and_mount_config_restored": true,
+    "config_difference": "Proxmox added its runtime meta record when starting the container; no other retained difference.",
+    "throttle_counters_all_zero_before_and_after": true
+  },
+  "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "host_memory": {
+    "scope": "whole host, including other guests and source preparation/cache activity; not Godot-attributed",
+    "available_gib": {
+      "min": 7.826324462890625,
+      "max": 11.577072143554688
+    },
+    "swap_free_start_mib": 4542.5,
+    "swap_free_end_mib": 3888.1328125,
+    "swap_used_increase_mib": 654.3671875
+  },
+  "thermal_artifact_hash_scope": "complete post-stop thermal.jsonl bytes; 543 total samples"
+}

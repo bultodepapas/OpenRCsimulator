@@ -321,6 +321,21 @@ encoder and GPU workloads through their owners. Allow a consistent idle/thermal
 period between comparison blocks. Retain temperature/clock/power readings where
 the backend supplies them. For Mac thermal/energy detail use the existing
 [host-state helper](../godot/README.md) in a separately documented diagnostic run.
+For Linux CPU temperatures and supplemental Intel observations, use the
+[sensor procedure below](#linux-thermal-and-supplemental-intel-observations).
+
+For a limited Linux source checkout, include `app/`, `tools/`,
+`research/performance/`, `research/native-kernel/` and `research/native-slipstream/`.
+Restore the exact `assets/` file references that `runner.source_identity()` collects
+from `app/data/aircraft_models/` and `app/data/aircraft_model_overlays/`; inspect
+its current implementation rather than guessing an entire authoring directory.
+Fetching all `assets/` can unnecessarily transfer large source deliveries. The
+runner still refuses missing or linked declared inputs. Keep real Git metadata,
+verify the pinned editor and reimport changed resources before freezing. Check
+both preparation and frozen-copy space on the filesystem that will hold them;
+retained source/import ancestors are not disposable scratch while evidence uses them.
+Try [verified native CI reuse](../../research/native-kernel/README.md#reuse-a-verified-linux-ci-artifact-before-rebuilding)
+before provisioning a compiler on the measured host.
 
 The default is uncapped with VSync disabled, so a cap cannot hide available
 capacity. `--max-fps 60 --vsync-mode enabled` defines a separate player-pacing
@@ -370,6 +385,54 @@ their observations but cannot receive a complete monitoring verdict.
 On Linux, an absent vendor backend is marked not applicable only when a readable,
 consistent PCI/DRM inventory supports that conclusion; an absent executable by
 itself is insufficient. This inventory does not identify the GPU rendering Godot.
+
+### Linux thermal and supplemental Intel observations
+
+The process resource sampler does **not** read CPU temperature. When temperature
+is part of the request, add a separately owned, timestamped host observation
+across the measured window and label any preparation/startup gaps. In a container,
+the physical parent's sensors and shared GPU load need their own access; a guest
+CPU/RSS reading is not a parent temperature reading.
+
+Discover `/sys/class/hwmon/hwmon*/name`, then readable `temp*_label`, `temp*_input`,
+`temp*_max` and `temp*_crit` files. For Intel `coretemp`, retain package/core labels
+and convert input millidegrees Celsius to Celsius. Read per-CPU
+`thermal_throttle/*count` before and after; package counters may be replicated
+across CPUs, so do not sum them into an event count. An unchanged CPU thermal
+counter says nothing about unmeasured GPU thermal throttling. Missing or unlabelled
+channels remain unavailable/unidentified. NVMe and fan readings are distinct
+channels, not substitutes for CPU/GPU temperature. See Linux
+[coretemp](https://docs.kernel.org/hwmon/coretemp.html) and
+[thermal counters](https://docs.kernel.org/admin-guide/thermal/intel_thermal_throttle.html).
+
+Where already installed and accessible, `intel_gpu_top -J -s 1000 -d
+drm:<verified-card-node> -o <fresh-file>` can retain supplemental Intel device-wide
+activity. Record the tool, device, owner window and actual sampling gaps. Stop its
+owned process cleanly, and parse the complete JSON objects: the observed tool emits
+a sequence of objects rather than a single JSON document. Concurrent video/compute
+users contribute to its counters. This observation neither repairs the built-in
+Intel monitoring gap nor establishes per-frame causality, GPU temperature or
+physical presentation.
+
+That command alone does not prove timestamp/gap coverage: the observed JSON has
+per-poll `period.duration` but no absolute sample timestamps. A separately
+timestamped/framed collector needs to retain its clock domain, read brackets,
+start/end and exit if that coverage is required. Otherwise report timing/gap
+coverage as unavailable; cumulative durations cannot supply per-frame alignment.
+
+Choose any protective stop conditions from the actual host's sensors, resource
+budget and owner scope before launch. Record the exact conditions and which owned
+workload may be stopped; a threshold from another campaign is not a standing host
+policy. Stop/acknowledge all sidecars after the intended cooldown, then calculate
+artifact hashes, write manifests and package the immutable bytes. Verify the hashes
+against the **archived members**, not only a checksum of the outer archive. Hashing
+a still-growing thermal file bound an earlier valid prefix in the
+[December screen](../../docs/research/god-test/2026-12-02-megatron-tour.md#configuration-and-evidence);
+the raw data and corrected post-stop hash were retained. Keep teardown receipts
+alongside observations, including workload/sidecar exit and any restored mount or
+resource configuration.
+
+### Reports and phase interpretation
 
 Each suite has `suite.json`, `report.json`, and `report.html`. Each aircraft run
 retains requested/resolved manifests, source/launch receipts, `runtime.json`,

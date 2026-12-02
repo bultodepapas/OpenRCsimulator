@@ -782,6 +782,47 @@ projects using the built library and pinned editor; it does not change the app i
 runtime tests, and checks a short production reference/native pair. Its diagnostics are retained on failure and
 release publication depends on the job. The export job then qualifies the actual release executable as described below.
 
+### Reuse a verified Linux CI artifact before rebuilding
+
+For a source-editor performance investigation, first check for the CI artifact
+`nk3-native-linux-build`. It contains the normal and mutant libraries, build
+receipts, oracle JSON reports and `godot-cpp-pinned.tar.gz`. A presentation-only
+commit may still accept a verified artifact from an earlier commit. Commit age,
+a matching library filename or the overall workflow conclusion does not decide
+that: the current installer must accept the kernel source, mirrored app sources,
+harness, lock, kernel builder, binary and engine identities and complete gate roster.
+Separately compare the receipt's `shared_builder_sha256` with the current
+target checkout's raw `research/native-slipstream/build.py` bytes, and review its retained compiler/toolchain
+and effective floating-point flags against the lock. The installer currently
+copies that shared-builder digest into the installed record without rechecking
+the current shared-builder file. These consistency records are not build attestation.
+Use Git blob identity to diagnose line-ending drift, not to silently normalize
+actual installation or oracle inputs.
+
+Verify the downloaded archive against its recorded digest and extract it to a
+fresh local tool root. Restore the pinned bindings archive there too, and set
+`OPENRC_NK_TOOL_ROOT` to that directory. The source checkout must include
+`research/native-slipstream/`, which supplies the shared builder. Its real,
+non-symlink pinned editor must be present under this checkout's `.tools/` and
+verified through `app/get-godot.sh`; a tour's separate `--godot` override does not
+replace the installer's pinned-editor check. With all Godot processes stopped:
+
+```sh
+OPENRC_NK_TOOL_ROOT="/absolute/verified-extracted-tool-root" \
+  python3 research/native-kernel/build.py --install-app
+```
+
+If the separate shared-builder/toolchain comparison disagrees, or the installer
+refuses, retain that evidence and rebuild/requalify the changed inputs even if
+another check accepts them. Do not rewrite receipts or substitute a reference
+flight as native evidence.
+After acceptance, run the applicable native-success checks above and confirm each
+measured flight's actual backend. This can avoid installing the locked compiler
+and rerunning unchanged build/oracle work on a scarce target. It does not replace
+target-host execution or exported-package qualification. The
+[December source-editor screen](../../docs/research/god-test/2026-12-02-megatron-tour.md#configuration-and-evidence)
+records one accepted reuse, including the artifact and editor hashes.
+
 The optional `set_stage_rejection_diagnostics(true)` native diagnostic records a bounded, detached rejection
 payload from the actual C++ stage. It is disabled in normal flight, does not alter stage results, and clears
 when a later evaluation or context/preparation transition invalidates the evidence. The stopped-glow diagnostic
