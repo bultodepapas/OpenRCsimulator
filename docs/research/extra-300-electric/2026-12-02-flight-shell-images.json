@@ -1,0 +1,78 @@
+{
+  "adapter": "NVIDIA GeForce RTX 3090",
+  "cases": [
+    {
+      "changed_channel_share": 0.000389981995884774,
+      "distance_m": 3.0,
+      "form": "exact",
+      "largest_channel_difference": 241,
+      "limit": 0.35,
+      "mean_channel_difference": 0.0108342978395062,
+      "ok": true,
+      "shell_active": true,
+      "view_error_m": 0.00220304184946584
+    },
+    {
+      "changed_channel_share": 0.000121367026748971,
+      "distance_m": 8.0,
+      "form": "exact",
+      "largest_channel_difference": 239,
+      "limit": 0.2,
+      "mean_channel_difference": 0.00167454346707819,
+      "ok": true,
+      "shell_active": true,
+      "view_error_m": 0.00754775632921312
+    },
+    {
+      "changed_channel_share": 0.0000231481481481481,
+      "distance_m": 25.0,
+      "form": "exact",
+      "largest_channel_difference": 50,
+      "limit": 0.1,
+      "mean_channel_difference": 0.000181327160493827,
+      "ok": true,
+      "shell_active": true,
+      "view_error_m": 0.0257231744777509
+    },
+    {
+      "changed_channel_share": 0.000105452674897119,
+      "distance_m": 12.0,
+      "form": "flat",
+      "largest_channel_difference": 119,
+      "limit": 0.35,
+      "mean_channel_difference": 0.00119888117283951,
+      "ok": true,
+      "shell_active": true,
+      "view_error_m": 0.0118242144347817
+    },
+    {
+      "changed_channel_share": 0.000024755658436214,
+      "distance_m": 25.0,
+      "form": "flat",
+      "largest_channel_difference": 49,
+      "limit": 0.2,
+      "mean_channel_difference": 0.000187596450617284,
+      "ok": true,
+      "shell_active": true,
+      "view_error_m": 0.0257231744777509
+    },
+    {
+      "changed_channel_share": 0.00000482253086419753,
+      "distance_m": 60.0,
+      "form": "flat",
+      "largest_channel_difference": 62,
+      "limit": 0.1,
+      "mean_channel_difference": 0.0000604423868312757,
+      "ok": true,
+      "shell_active": true,
+      "view_error_m": 0.0631439171770099
+    }
+  ],
+  "engine": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+  "renderer": "gl_compatibility",
+  "tool": "research/extra-300-electric/check_flight_shell.gd",
+  "window": [
+    1920,
+    1080
+  ]
+}

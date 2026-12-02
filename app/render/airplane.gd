@@ -15,6 +15,7 @@ const TimberVisualDetails := preload("res://aircraft/timber_visual_details.gd")
 const ExtraElectricLinkage := preload("res://aircraft/extra_300_electric_linkage.gd")
 const ExtraPremiumSections := preload("res://aircraft/extra_300_electric_crash.gd")
 const AircraftDetail := preload("res://render/aircraft_detail.gd")
+const AircraftFlightShell := preload("res://render/aircraft_flight_shell.gd")
 const CustomSkin := preload("res://aircraft/custom_skin.gd")
 const AirshipCatalog := preload("res://vehicles/airship/airship_catalog.gd")
 const VehiclePaint := preload("res://render/vehicle_paint.gd")
@@ -230,8 +231,44 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 		airplane.custom_skin = {id = paint.id, label = paint.label, sha256 = paint.sha256}
 	if manifest.asset.kind == "imported_glb":
 		AircraftDetail.bind(airplane.root, family)
+		if family == "extra-300-electric": _bind_flight_shell(airplane)
 	_accepted_datums[id] = Vector2(float(manifest.datum.model_z_le), float(manifest.datum.model_y_thrust))
 	return airplane
+
+
+## Call once while loading a flight, after customization and lights own their
+## materials: enclosed parts leave the shadow passes and the airframe is batched
+## for small views. Menus, inspection and previews skip this and pay nothing.
+static func prepare_flight_view(airplane: Dictionary) -> void:
+	var root := airplane.get("root") as Node3D
+	if root == null or AircraftFlightShell.of(root) == null: return
+	AircraftDetail.conceal_enclosed_shadows(root)
+	AircraftFlightShell.prepare(root)
+
+
+## AS-VF-OPT-02: batch the rigid airframe for small on-screen views. Every node
+## the presentation can move stays a carrier; the rotor keeps its own meshes
+## because the blur rig shows and hides the blades.
+static func _bind_flight_shell(airplane: Dictionary) -> void:
+	# Folds, mechanisms and retracts move nodes this list does not name.
+	if not airplane.get("folds", {}).is_empty() or not airplane.get("mechanisms", {}).is_empty() \
+			or not airplane.get("gear_retraction", {}).is_empty():
+		return
+	var moving: Array[Node3D] = []
+	for hinge: Variant in airplane.get("hinges", {}).values():
+		if hinge is Dictionary and hinge.get("node") is Node3D: moving.append(hinge.node)
+	for pivot: Variant in airplane.get("gear", {}).values():
+		if pivot is Node3D: moving.append(pivot)
+	# The linkage script is part of the frozen model identity; read its binding here.
+	var linkage: Variant = airplane.get(ExtraElectricLinkage.KEY, {})
+	if linkage is Dictionary:
+		for track: Variant in linkage.values():
+			for target: Dictionary in track.targets:
+				if is_instance_valid(target.node): moving.append(target.node)
+	var excluded: Array[Node3D] = []
+	var propeller := airplane.get("propeller") as Node3D
+	if propeller != null: excluded.append(propeller)
+	AircraftFlightShell.bind(airplane.root, moving, excluded)
 
 
 ## BL-19c: the blimp's builder dictionary (see AirshipPresentation.instance): root, aircraft_id, visual_family,

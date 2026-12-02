@@ -5,6 +5,7 @@ extends RefCounted
 const GROUP := &"openrc_aircraft_detail"
 const ORIGINAL := &"openrc_aircraft_detail_original"
 const INTERIOR := &"openrc_aircraft_enclosed_part"
+const INTERIOR_SHADOW := &"openrc_aircraft_enclosed_shadow"
 const EXTRA := "extra-300-electric"
 # The Extra's wing covering and cowl hide these materials. Never cull a
 # mixed-material assembly if one of its surfaces is part of the silhouette.
@@ -48,19 +49,38 @@ static func _enclosed(mesh: Mesh) -> bool:
 	return mesh.get_surface_count() > 0
 
 
+## For an intact aircraft about to fly: the opaque covering around the enclosed
+## parts already casts their whole silhouette, so they leave the shadow passes.
+## Inspection and Workshop views never call this and keep every shadow.
+static func conceal_enclosed_shadows(root: Node3D) -> void:
+	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		if not mi.has_meta(INTERIOR) or mi.has_meta(INTERIOR_SHADOW): continue
+		mi.set_meta(INTERIOR_SHADOW, mi.cast_shadow)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 ## A separated wing exposes its ribs. The prepared copy keeps normal mesh LOD,
 ## while its internal structure can draw at any distance the author allowed.
 static func expose_wreck_mesh(mi: MeshInstance3D) -> void:
 	if not mi.has_meta(INTERIOR): return
 	var original: Vector2 = mi.get_meta(ORIGINAL)
 	mi.visibility_range_end = original.y
+	mi.cast_shadow = mi.get_meta(INTERIOR_SHADOW, mi.cast_shadow)
 	mi.remove_meta(INTERIOR)
+
+
+static func level() -> String:
+	return _level
+
+
+## The player's multiplier on every authored mesh LOD bias.
+static func lod_factor() -> float:
+	return 0.4 if _level == "low" else (2.0 if _level == "full" else 1.0)
 
 
 static func _apply_mesh(mi: MeshInstance3D) -> void:
 	var original: Vector2 = mi.get_meta(ORIGINAL)
-	var factor := 0.4 if _level == "low" else (2.0 if _level == "full" else 1.0)
-	mi.lod_bias = clampf(original.x * factor, 0.001, 128.0)
+	mi.lod_bias = clampf(original.x * lod_factor(), 0.001, 128.0)
 	if mi.has_meta(INTERIOR):
 		var distance := 4.0 if _level == "low" else (18.0 if _level == "balanced" else 0.0)
 		if original.y > 0.0:

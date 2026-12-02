@@ -40,11 +40,18 @@ func _run() -> void:
 	_expect(not wing.has_meta(Detail.INTERIOR) and not pilot.has_meta(Detail.INTERIOR), "skin and pilot keep their silhouette")
 	_expect(pilot.get_meta(Scuffs.SKIP_META, false) and rib.get_meta(Scuffs.SKIP_META, false), "interior does not enter scuff meshes")
 	_expect(not wing.get_meta(Scuffs.SKIP_META, false), "wing skin accepts scuffs")
+	var off := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_expect(rib.cast_shadow != off, "inspection and Workshop views keep every shadow")
+	Builder.prepare_flight_view(model)
 	var wreck := WreckType.new()
 	root.add_child(wreck)
 	_expect(wreck.prepare(plane), "wreck prepared from this flight")
 	var wreck_wing := wreck._twin.find_child("Film_Ala_L", true, false) as MeshInstance3D
 	var wreck_rib := wreck._twin.find_child("W1_L", true, false) as MeshInstance3D
+	_expect(rib.cast_shadow == off and wing.cast_shadow != off and pilot.cast_shadow != off,
+		"in a prepared flight only enclosed parts leave the shadow passes to their covering")
+	_expect(wreck_rib.cast_shadow != off and wreck_rib.cast_shadow == rib.get_meta(Detail.INTERIOR_SHADOW),
+		"exposed ribs cast their own shadow again")
 	wreck.start(Transform3D(Basis.IDENTITY, Vector3.UP), Vector3.DOWN, Vector3.ZERO, {"class": 4})
 	wreck._process(0.5)
 	for level: String in ["low", "full", "balanced", "invalid"]:

@@ -42,6 +42,8 @@ The 1920 × 1080 Compatibility renderer on a GeForce RTX 3090 reported the follo
 | 8 m | 210 / 31,231 | 313 / 50,031 | 313 / 63,241 |
 | 25 m | 210 / 26,825 | 210 / 27,817 | 313 / 45,257 |
 
+The table counts the separate meshes of the aircraft as built, without shadow passes. In a flight, the simulator batches the rigid airframe by material once the aircraft is small in every view, and enclosed parts leave the shadow passes. In the scripted flight on the same host this halved the frame's draw calls, from 261 to 130, and lowered the median frame time from 1.80 to 1.53 ms. Low and Balanced also draw untextured parts from vertex-coloured batches at greater distances; Full keeps every material. Inspection, the Workshop and the wreck use the separate meshes. [Measurement, verification and limits](../../docs/research/extra-300-electric/2026-12-02-flight-shell.md)
+
 The wreck uses the aircraft's painted assemblies. A strike can release one control or wheel. A structural wing failure can carry its aileron with it. In a destructive simulated impact the Extra separated into 15 rigid bodies, including the core, both wings, the cowl and motor assembly, the propeller, the canopy, the four moving controls and both main wheels. All 20 moving pivots and linkage components take their last flight pose into the wreck. Exposed ribs and spars keep their distance LODs at every quality setting. Godot handles debris motion after impact, independently of the 240 Hz flight model. The component labels and break thresholds describe the simulator's presentation.
 
 ![Extra 300 EP after a simulated inverted impact, showing the separate cowl, wings, controls and main gear](breakup.webp)

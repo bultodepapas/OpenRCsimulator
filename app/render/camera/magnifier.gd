@@ -66,6 +66,7 @@ func _ready() -> void:
 	_container.add_child(_viewport)
 	camera = Camera3D.new()
 	camera.cull_mask = LAYER
+	camera.add_to_group(&"openrc_aircraft_close_view") # AircraftFlightShell.VIEWER_GROUP: this view frames the aircraft large
 	_viewport.add_child(camera)
 	camera.current = true
 	_camera_ref = weakref(camera)

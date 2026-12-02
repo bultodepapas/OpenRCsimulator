@@ -3659,6 +3659,8 @@ func _build_world() -> bool:
 		for luminous: VisualInstance3D in _rgb_lighting.luminous_nodes():
 			luminous.layers |= Magnifier.LAYER
 	_update_aircraft_lights(0.0) # after the extent is measured; fixed TOD and field-world clocks share the policy
+	# Batch the airframe for small views now that customization and lights own their materials.
+	AirplaneBuilder.prepare_flight_view(_airplane)
 	_camera = PilotCamera.create(self, field.pilot)
 	_storm_fx = Lightning.new()
 	_storm_fx.name = "ElectricalStorm"
