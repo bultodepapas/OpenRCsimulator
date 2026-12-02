@@ -27,6 +27,7 @@
 /app/assets/landscape/vegetation/catalog.json text eol=lf
 # The field-tree catalog is generated as LF and its published provenance pins exact bytes.
 /app/assets/landscape/trees/catalog.json text eol=lf
+/app/landscapes/kyoto_pontocho/buildings.json text eol=lf
 /app/assets/landscape/trees/LICENSE.txt text eol=lf
 /app/assets/landscape/trees/licenses/*.txt text eol=lf
 /app/assets/landscape/trees/*.import text eol=lf
@@ -130,6 +131,7 @@
 /research/rc-monster-truck/fixtures/*.json text eol=lf
 
 # Author deliveries retain reviewed bytes and original whitespace; do not reformat them.
+/docs/research/3d-environment-research-2026-12-02.md text eol=lf -whitespace
 /assets/source-deliveries/** -text -whitespace
 /assets/source-deliveries/README.md text !whitespace
 # Historical Timber text uses CRLF checkouts and LF Git blobs; preserve both identities.

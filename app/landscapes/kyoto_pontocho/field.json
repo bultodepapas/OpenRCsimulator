@@ -1,0 +1,134 @@
+{
+  "format": "openrc-field v1",
+  "id": "kyoto_pontocho",
+  "runway": "runway",
+  "pilot": {
+    "id": "pilot",
+    "north": {
+      "value": 0,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "OpenRC pilot station beside the fictional Pontocho strip."
+    },
+    "east": {
+      "value": 0,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "OpenRC pilot station beside the fictional Pontocho strip."
+    },
+    "down": {
+      "value": 0,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "OpenRC pilot station beside the fictional Pontocho strip."
+    },
+    "eye_height": {
+      "value": 1.7,
+      "unit": "m",
+      "kind": "estimated",
+      "source": "OpenRC pilot station beside the fictional Pontocho strip."
+    }
+  },
+  "surfaces": [
+    {
+      "id": "rough",
+      "type": "rough",
+      "center_north": {
+        "value": 0,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "OpenRC flat ground extension around the adapted Kyoto city block."
+      },
+      "center_east": {
+        "value": 0,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "OpenRC flat ground extension around the adapted Kyoto city block."
+      },
+      "length_east_west": {
+        "value": 20000,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "OpenRC flat ground extension around the adapted Kyoto city block."
+      },
+      "width_north_south": {
+        "value": 20000,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "OpenRC flat ground extension around the adapted Kyoto city block."
+      }
+    },
+    {
+      "id": "runway",
+      "type": "runway",
+      "center_north": {
+        "value": 20,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "OpenRC fictional maintained-turf RC runway in the cleared approach corridor."
+      },
+      "center_east": {
+        "value": 0,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "OpenRC fictional maintained-turf RC runway in the cleared approach corridor."
+      },
+      "length_east_west": {
+        "value": 140,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "OpenRC fictional maintained-turf RC runway in the cleared approach corridor."
+      },
+      "width_north_south": {
+        "value": 14,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "OpenRC fictional maintained-turf RC runway in the cleared approach corridor."
+      }
+    }
+  ],
+  "objects": [],
+  "flight_cues": [
+    {
+      "id": "windsock",
+      "type": "windsock",
+      "collides": false,
+      "north": {
+        "value": 4,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "OpenRC visual wind cue on the pilot side of the strip."
+      },
+      "east": {
+        "value": -48,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "OpenRC visual wind cue on the pilot side of the strip."
+      },
+      "pole_height": {
+        "value": 3.6,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "OpenRC visual wind cue on the pilot side of the strip."
+      },
+      "length": {
+        "value": 2.5,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "OpenRC visual wind cue on the pilot side of the strip."
+      },
+      "throat_diameter": {
+        "value": 0.45,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "OpenRC visual wind cue on the pilot side of the strip."
+      },
+      "tail_diameter": {
+        "value": 0.18,
+        "unit": "m",
+        "kind": "estimated",
+        "source": "OpenRC visual wind cue on the pilot side of the strip."
+      }
+    }
+  ]
+}

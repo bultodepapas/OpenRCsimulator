@@ -479,8 +479,22 @@ func _run() -> void:
 	_check("the blimp falls back to air on a landscape without a qualified runway",
 		garage_home.start_button.disabled and garage_home.start_choice == "airborne")
 	garage_home.runway_available = true
+	garage_home.set_landscape("kyoto_pontocho")
+	for activity: String in ["rc-blimp-5m", "openrc-fpv5-x1", "monster-car-2"]:
+		garage_home.set_activity(activity)
+		_check(activity + " explains the unavailable Kyoto launch", garage_home.fly_button.disabled
+			and garage_home.launch_warning.visible and not garage_home.review_conditions_button.visible
+			and garage_home.launch_warning.text == "Choose Club field or Green paradise for this vehicle.")
+	garage_home._on_fly()
+	_check("blocked Kyoto drive sends no activity request", garage_requests[0] == 1)
+	garage_home.set_aircraft(Catalog.DEFAULT_ID)
+	_check("choosing an airplane enables its Kyoto launch", not garage_home.fly_button.disabled
+		and not garage_home.launch_warning.visible)
+	garage_home.set_activity("rc-blimp-5m")
+	garage_home.set_landscape("club_field")
 	garage_home.reapply_start_preference()
-	_check("returning to Club restores the wheeled choice", garage_home.start_choice == "runway")
+	_check("returning to Club restores the wheeled choice", garage_home.start_choice == "runway"
+		and not garage_home.fly_button.disabled and not garage_home.launch_warning.visible)
 	garage_home.set_aircraft(Catalog.DEFAULT_ID)
 	_check("choosing an aircraft restores FLY and the airplane card", garage_home.activity_id.is_empty()
 		and garage_home.fly_button.text == "FLY" and not garage_home.start_button.disabled and garage_home.start_choice == "airborne")

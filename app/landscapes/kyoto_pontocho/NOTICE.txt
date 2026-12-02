@@ -1,0 +1,18 @@
+Kyoto · Pontocho (experimental)
+
+City model and building textures: Kyoto City, 3D City Model of Kyoto
+(FY2023), published by Japan's Ministry of Land, Infrastructure, Transport
+and Tourism (MLIT), Project PLATEAU. Used under Creative Commons Attribution
+4.0 International as permitted by the PLATEAU Site Policy.
+
+Dataset: https://www.geospatial.jp/ckan/dataset/plateau-26100-kyoto-shi-2023
+Terms: https://www.mlit.go.jp/plateau/site-policy/
+License: https://creativecommons.org/licenses/by/4.0/
+
+OpenRC selected 13 textured Nakagyo-ku LOD3 building tiles, converted the
+meshes to glTF, reduced the texture atlases, rotated the district into local
+flight coordinates and brought each building base onto a common ground plane.
+The oriented collision envelopes are derived from these buildings.
+
+OpenRC added the fictional turf strip, surrounding field and runway paint.
+The airfield layout is an adaptation for simulation.

@@ -84,18 +84,14 @@ func _run() -> void:
 	app.set_aircraft(Catalog.DEFAULT_ID)
 	app.set_start_choice("runway")
 	await ui.settle()
-	var green := ""
-	for id: String in Landscapes.ids():
-		if id != app.landscape_id:
-			green = id
-	app.set_landscape(green)
+	app.set_landscape("green_paradise")
 	await ui.settle()
 	_check("a landscape without a runway shows the in-the-air start", app.home.start_choice == "airborne")
 	app.set_landscape(Landscapes.DEFAULT_ID)
 	await ui.settle()
 	home = app.home
 	_check("returning to the club field restores the runway start", home.start_choice == "runway", home.start_choice)
-	app.set_landscape(green)
+	app.set_landscape("green_paradise")
 	await ui.settle()
 	app.set_language("es") # a language switch re-renders the start label; it must not record the limited start
 	await ui.settle()

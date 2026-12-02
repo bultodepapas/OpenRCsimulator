@@ -826,7 +826,8 @@ func _prepare_flight() -> void:
 		FieldError.report(self, loaded_field.errors)
 		return
 	field = loaded_field.field
-	if not interactive_start and not args.has("start") and field.id != "default" and _phoenix_calibration.is_empty():
+	if not interactive_start and not args.has("start") and _phoenix_calibration.is_empty() \
+			and not Landscapes.has_bundled_runway(landscape_id, field.id):
 		start_choice = FlightSession.START_AIRBORNE
 	var frametime_options: Dictionary = FrameSamples.options(args)
 	if not frametime_options.ok:

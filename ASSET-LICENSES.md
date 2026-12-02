@@ -20,7 +20,7 @@ The [aircraft licensing guide](docs/AIRCRAFT-LICENSING.md#aircraft-decision-tabl
 
 | Resource | Authoritative notices or provenance |
 | --- | --- |
-| Landscape and scenery | [Landscape provenance](assets/landscape/PROVENANCE.json), [scenery provenance](assets/scenery/PROVENANCE.json), [field credits](app/assets/landscape/UPGRADE_CREDITS.md) and local resource notices. |
+| Landscape and scenery | [Landscape provenance](assets/landscape/PROVENANCE.json), [scenery provenance](assets/scenery/PROVENANCE.json), [field credits](app/assets/landscape/UPGRADE_CREDITS.md), [Kyoto City / PLATEAU attribution](app/landscapes/kyoto_pontocho/NOTICE.txt) and local resource notices. |
 | Trees and vegetation | [Tree terms](app/assets/landscape/trees/LICENSE.txt), [oak terms](app/assets/landscape/vegetation/LICENSE_OAK.txt) and neighboring license files. Their CC BY-SA obligations remain; other resources include CC0 and CC BY. |
 | Audio | Resource-specific notices under `app/assets/audio/`, including [field recording credits](app/assets/audio/field-recordings/CREDITS.txt), [powertrains](app/assets/audio/powertrains/LICENSE.txt) and [mechanical sources](app/assets/audio/mechanical/LICENSE.txt). |
 | Fonts, prompts and UI artwork | Notices beside the actual fonts and [input prompts](app/assets/input_prompts/LICENSE.txt), [instruments](app/assets/ui/instruments/LICENSE.txt) and [UI shaders](app/ui/shaders/LICENSE.txt). |

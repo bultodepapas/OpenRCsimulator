@@ -1894,11 +1894,12 @@ func fuel_preference() -> float:
 func _show_start_choice(choice: String) -> void:
 	var previous := start_choice
 	if activity_id == AirshipCatalog.STOCK_ID:
-		start_choice = "runway" if runway_available and choice == "runway" else "airborne"
-		start_button.disabled = not runway_available
+		var ground_start := is_club_field()
+		start_choice = "runway" if ground_start and choice == "runway" else "airborne"
+		start_button.disabled = not ground_start
 		start_button.text = tr("Start: runway") if start_choice == "runway" else tr("Start: in the air")
 		limits_label.text = "On the wheels" if start_choice == "runway" else "Airborne release (6 m)"
-		start_button.tooltip_text = tr(limits_label.text) if runway_available else tr("This landscape supports airborne starts only.")
+		start_button.tooltip_text = tr(limits_label.text) if ground_start else tr("This landscape supports airborne starts only.")
 		_update_launch_caption()
 		if start_choice != previous:
 			launch_setup_changed.emit()
@@ -1962,12 +1963,18 @@ func set_landscape(id: String) -> void:
 	_update_companions_text()
 	if natural_random_button != null:
 		_update_landscape_activities()
+		_update_launch_admission()
+
+
+## The stock blimp ground start and Natural Random use Club's field definition.
+func is_club_field() -> bool:
+	return landscape_id == Landscapes.DEFAULT_ID and runway_available
 
 
 func _update_landscape_activities() -> void:
 	# UI-34d (UI-30 AS-6): Natural Random draws its own airplane, so only the field limits it.
-	natural_random_button.disabled = not runway_available
-	natural_random_button.tooltip_text = tr("Natural Random requires Club field.") if not runway_available else ""
+	natural_random_button.disabled = not is_club_field()
+	natural_random_button.tooltip_text = tr("Natural Random requires Club field.") if natural_random_button.disabled else ""
 
 
 ## BAT-13: keep the selected mode only where the aircraft supports it; aircraft without pack data stay ideal.
@@ -2092,7 +2099,7 @@ func _cycle_fuel_fill() -> void:
 
 
 func _cycle_start_choice() -> void:
-	if activity_id == AirshipCatalog.STOCK_ID and runway_available:
+	if activity_id == AirshipCatalog.STOCK_ID and is_club_field():
 		start_requested.emit("runway" if start_choice == "airborne" else "airborne")
 		return
 	if not activity_id.is_empty():
@@ -2598,6 +2605,8 @@ func _on_fly() -> void:
 		return
 	if not activity_id.is_empty():
 		# UI-39: AppRoot starts the activity in its exclusive slot (and keeps this Home usable if it cannot).
+		if not _update_launch_admission():
+			return
 		match Roster.family(activity_id):
 			Roster.GROUND: ground_vehicle_requested.emit()
 			Roster.AIRSHIP: airship_requested.emit()
@@ -2620,7 +2629,7 @@ func _on_fly() -> void:
 func _update_launch_admission() -> bool:
 	if launch_warning == null or fly_button == null:
 		return true
-	var error := ""
+	var error := Landscapes.vehicle_activity_error(landscape_id) if not activity_id.is_empty() else ""
 	if activity_id.is_empty() and Catalog.is_rotorcraft(aircraft_id):
 		var session_script: Script = load("res://sim/helicopter_flight_session.gd")
 		var admission: Dictionary = session_script.validate_weather_selection(weather_config)
@@ -2630,13 +2639,15 @@ func _update_launch_admission() -> bool:
 	var fly_had_focus := fly_button.has_focus()
 	launch_warning.text = tr(error) if not error.is_empty() else ""
 	launch_warning.visible = showing_fly and not error.is_empty()
-	review_conditions_button.visible = launch_warning.visible
+	review_conditions_button.visible = launch_warning.visible and activity_id.is_empty()
 	fly_button.disabled = _fly_sent or not _selection_can_launch() or not error.is_empty()
 	fly_button.focus_mode = Control.FOCUS_NONE if fly_button.disabled else Control.FOCUS_ALL
 	if review_conditions_button.visible:
 		review_conditions_button.focus_neighbor_top = review_conditions_button.get_path_to(start_button if _pages[0].visible else _page_buttons[1] if _pages[1].visible else _page_buttons[2])
 		if fly_had_focus:
 			review_conditions_button.grab_focus()
+	elif fly_had_focus and launch_warning.visible:
+		_focus_launch_action()
 	var primary_action: Control = review_conditions_button if review_conditions_button.visible else fly_button
 	_link_entry_focus()
 	start_button.focus_neighbor_bottom = start_button.get_path_to(primary_action)

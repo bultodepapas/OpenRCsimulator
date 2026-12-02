@@ -135,7 +135,6 @@ static func _build_uncached(field: Dictionary, scenery: Dictionary, lights: Dict
 	var input_error: String = _input_shape_error(field, scenery, lights)
 	if not input_error.is_empty():
 		return _failure(input_error)
-	var errors := PackedStringArray()
 	var proxies: Array[Dictionary] = []
 	var support_surfaces := SupportSurfaces.build(scenery)
 	_add_field_trees(proxies, field)
@@ -143,6 +142,21 @@ static func _build_uncached(field: Dictionary, scenery: Dictionary, lights: Dict
 	_add_scenery(proxies, scenery, support_surfaces, parked_info)
 	_add_lights(proxies, lights)
 	_add_rc_track(proxies, rc_track)
+	return _index_proxies(proxies)
+
+
+## Oriented envelopes baked in local field metres from imported building geometry.
+static func with_buildings(base_world: Dictionary, buildings: Array) -> Dictionary:
+	var proxies: Array[Dictionary] = []
+	proxies.assign(base_world.proxies)
+	for building: Dictionary in buildings:
+		_add_box(proxies, "building:" + str(building.id), "building", "exterior", "hard_terminal",
+			building.north, building.east, building.width, building.height, building.length, building.heading)
+	return _index_proxies(proxies)
+
+
+static func _index_proxies(proxies: Array[Dictionary]) -> Dictionary:
+	var errors := PackedStringArray()
 	_assign_damage_profiles(proxies)
 	proxies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a.id) < str(b.id))
 	for proxy: Dictionary in proxies:

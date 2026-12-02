@@ -4,6 +4,7 @@ const Field = preload("res://render/field.gd")
 const CollisionSetup = preload("res://scenery/collision_setup.gd")
 
 const ID: String = "club_field"
+const RUNWAY_FIELD_ID := "default"
 const DISPLAY_NAME: String = "Club field"
 const FIELD_PATH: String = "res://data/fields/default.json"
 

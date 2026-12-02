@@ -14060,3 +14060,12 @@ msgstr "航空機の詳細"
 
 msgid "Controls visual detail for supported aircraft and crash effects. Low uses fewer resources; Full keeps finer detail."
 msgstr "対応する航空機と墜落エフェクトの表示詳細を調整します。「低」は使用するリソースが少なく、「すべて」はより細かく表示します。"
+
+msgid "Kyoto · Pontocho (experimental)"
+msgstr "京都・先斗町（実験版）"
+
+msgid "Choose Club field or Green paradise for this vehicle."
+msgstr "この機体にはクラブ飛行場か緑の楽園を選んでください。"
+
+msgid "Preparing Pontocho"
+msgstr "先斗町を準備中"

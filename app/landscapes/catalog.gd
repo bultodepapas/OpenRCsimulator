@@ -3,6 +3,7 @@ extends RefCounted
 const ADAPTERS: Array = [
 	preload("res://landscapes/club_field/landscape.gd"),
 	preload("res://landscapes/green_paradise/landscape.gd"),
+	preload("res://landscapes/kyoto_pontocho/landscape.gd"),
 ]
 
 const DEFAULT_ID: String = "club_field"
@@ -28,6 +29,19 @@ static func ids() -> Array[String]:
 
 static func has(id: String) -> bool:
 	return not entry(id).is_empty() if is_phoenix(id) else _adapter(id) != null
+
+
+## A logical runway rectangle is mandatory even for airborne-only fields.
+static func has_bundled_runway(id: String, field_id: String) -> bool:
+	var adapter: Variant = _adapter(id)
+	return adapter != null and not field_id.is_empty() and adapter.RUNWAY_FIELD_ID == field_id
+
+
+## The car, quad and blimp activities build their own field geometry and obstacle inventory.
+static func vehicle_activity_error(id: String) -> String:
+	if id in [DEFAULT_ID, "green_paradise"]:
+		return ""
+	return "Choose Club field or Green paradise for this vehicle."
 
 
 static func entry(id: String) -> Dictionary:

@@ -14810,3 +14810,12 @@ msgstr "Детализация самолёта"
 
 msgid "Controls visual detail for supported aircraft and crash effects. Low uses fewer resources; Full keeps finer detail."
 msgstr "Управляет детализацией поддерживаемых самолётов и эффектов аварии. «Низкая» требует меньше ресурсов; «Полный» сохраняет больше деталей."
+
+msgid "Kyoto · Pontocho (experimental)"
+msgstr "Киото · Понто-тё (экспериментальный)"
+
+msgid "Choose Club field or Green paradise for this vehicle."
+msgstr "Для этой модели выберите клубное поле или «Зелёный рай»."
+
+msgid "Preparing Pontocho"
+msgstr "Подготовка Понто-тё"

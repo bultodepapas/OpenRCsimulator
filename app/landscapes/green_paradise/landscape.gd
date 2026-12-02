@@ -4,6 +4,7 @@ const Frames = preload("res://render/frames.gd")
 const Ground = preload("res://render/ground.gd")
 
 const ID: String = "green_paradise"
+const RUNWAY_FIELD_ID := ""
 const DISPLAY_NAME: String = "Green paradise"
 const FIELD_PATH: String = "res://landscapes/green_paradise/field.json"
 const GROUND_SUBDIVISIONS: int = 63

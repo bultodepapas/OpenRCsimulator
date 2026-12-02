@@ -40,6 +40,14 @@ func _initialize() -> void:
 			printerr("Pack landscape field rejected: ", id, " ", landscape_field.errors)
 			quit(1)
 			return
+		if id == "kyoto_pontocho":
+			var district := load("res://landscapes/kyoto_pontocho/pontocho.glb") as PackedScene
+			var obstacles: Dictionary = landscapes.collision_world(id, landscape_field.field)
+			if district == null or not obstacles.ok or obstacles.world.proxies.size() != 229 \
+					or not FileAccess.file_exists("res://landscapes/kyoto_pontocho/NOTICE.txt"):
+				printerr("Pack missing Kyoto city geometry, building envelopes or attribution")
+				quit(1)
+				return
 		print("Pack landscape validated: ", id)
 	# DT-11a: procedural fallback must not hide a missing/stale packaged geometry bake.
 	var lake_loader: Script = load("res://data/lake_loader.gd")

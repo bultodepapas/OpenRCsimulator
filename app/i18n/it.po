@@ -14836,3 +14836,12 @@ msgstr "Dettagli del velivolo"
 
 msgid "Controls visual detail for supported aircraft and crash effects. Low uses fewer resources; Full keeps finer detail."
 msgstr "Controlla i dettagli visivi degli aeromodelli e degli effetti di incidente supportati. Basso usa meno risorse; Completo conserva più dettagli."
+
+msgid "Kyoto · Pontocho (experimental)"
+msgstr "Kyoto · Pontochō (sperimentale)"
+
+msgid "Choose Club field or Green paradise for this vehicle."
+msgstr "Scegli il campo del club o Paradiso verde per questo veicolo."
+
+msgid "Preparing Pontocho"
+msgstr "Preparazione di Pontochō"

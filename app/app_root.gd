@@ -905,7 +905,7 @@ func _install_home(setup: Dictionary) -> void:
 	home.ground_vehicle_id = selected_ground_vehicle_id
 	home.airship_skin_id = selected_airship_skin
 	home.ground_skins = (preferences.get("vehicle_skins", {}) as Dictionary).duplicate()
-	home.runway_available = home_scene.field.get("id", "") == "default"
+	home.runway_available = Landscapes.has_bundled_runway(landscape_id, home_scene.field.get("id", ""))
 	home.rotorcraft_pad_available = not home_scene.field.get("rotorcraft_pad", {}).is_empty()
 	home.set_landscape(landscape_id)
 	home.set_battery_mode(preferences.get("battery_mode", Preferences.DEFAULTS.battery_mode))
@@ -964,6 +964,16 @@ func _install_home(setup: Dictionary) -> void:
 		home.show_update(_update_info) # the notice survives a flight: Home is rebuilt after End flight
 
 
+func _activity_landscape_refused() -> bool:
+	var error := Landscapes.vehicle_activity_error(landscape_id)
+	if error.is_empty():
+		return false
+	if home != null:
+		home.set_note(tr(error))
+	_menu_feedback(&"reject")
+	return true
+
+
 ## Ground vehicles have their own data/session contract; aircraft catalog and preferences stay aircraft-only.
 func start_ground_vehicle(vehicle_id: String = "") -> void:
 	if _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
@@ -979,7 +989,7 @@ func start_ground_vehicle(vehicle_id: String = "") -> void:
 		return
 	if vehicle_id.is_empty():
 		vehicle_id = home.ground_vehicle_id if home != null else "mt8-bisonte"
-	if not preload("res://vehicles/ground/vehicle_catalog.gd").contains(vehicle_id):
+	if not preload("res://vehicles/ground/vehicle_catalog.gd").contains(vehicle_id) or _activity_landscape_refused():
 		return
 	var departing_home := home
 	if departing_home != null and not screens.is_top("home"):
@@ -1040,7 +1050,7 @@ func start_ground_vehicle(vehicle_id: String = "") -> void:
 func start_airship(skin_id: String = "") -> void:
 	if _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
 		return
-	if ground_vehicle != null or flight != null:
+	if ground_vehicle != null or flight != null or _activity_landscape_refused():
 		return
 	var departing_home := home
 	if departing_home != null and not screens.is_top("home"):
@@ -1185,7 +1195,7 @@ func start_multirotor(vehicle_id: String = "") -> void:
 		return
 	if vehicle_id.is_empty():
 		vehicle_id = MultirotorCatalog.ID
-	if not MultirotorCatalog.contains(vehicle_id):
+	if not MultirotorCatalog.contains(vehicle_id) or _activity_landscape_refused():
 		return
 	var departing_home := home
 	if departing_home != null and not screens.is_top("home"):
@@ -3174,7 +3184,7 @@ func open_natural_random(from: Control = null) -> void:
 			return
 	if not screens.is_top("home") or flight != null:
 		return
-	if not home.runway_available:
+	if not home.is_club_field():
 		return # UI-34d (UI-30 AS-6): the briefing draws its own airplane; only the field limits it
 	var briefing := NaturalRandomScreen.new()
 	briefing.fly_requested.connect(start_flight)
@@ -4153,6 +4163,11 @@ func _commit_detached(previous: Node) -> void:
 ## BL-19d: the blimp trial occupies the exclusive activity slot while the Workshop, Home and any retained flight wait
 ## detached exactly as for a fixed-wing trial; its own menu offers Return to Workshop (home_requested).
 func _start_workshop_airship_trial(editor: Node, trial: Dictionary, chosen_start: String, creator_visual: Dictionary = {}) -> void:
+	var field_error := Landscapes.vehicle_activity_error(landscape_id)
+	if not field_error.is_empty():
+		editor.set_note(tr(field_error))
+		_menu_feedback(&"reject")
+		return
 	if ground_vehicle != null:
 		editor.set_note(tr("Close the running activity before starting a blimp trial."))
 		_menu_feedback(&"reject")
@@ -5017,7 +5032,7 @@ func set_landscape(id: String) -> bool:
 		landscape_id = old_id
 		field_path = old_path
 		return false
-	home.runway_available = checked.field.get("id", "") == "default"
+	home.runway_available = Landscapes.has_bundled_runway(id, checked.field.id)
 	home.rotorcraft_pad_available = not checked.field.get("rotorcraft_pad", {}).is_empty()
 	home.set_landscape(id)
 	home.reapply_start_preference()
