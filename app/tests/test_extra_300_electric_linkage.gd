@@ -26,6 +26,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var source_samples := var_to_bytes(Geometry.DATA.linkage)
 	var a: Dictionary = Builder.build(ID)
 	var b: Dictionary = Builder.build(ID)
 	check("two production models build", not a.is_empty() and not b.is_empty())
@@ -38,6 +39,8 @@ func _run() -> void:
 	if a.has("extra_300_electric_linkage") and b.has("extra_300_electric_linkage"):
 		for role: String in ROLES:
 			_check_role(a, b, role)
+			_check_interpolation(a, role)
+	check("binding and posing preserve the shared source samples", var_to_bytes(Geometry.DATA.linkage) == source_samples)
 	_check_rotor(a)
 	a.root.free()
 	b.root.free()
@@ -106,6 +109,51 @@ func _check_role(a: Dictionary, b: Dictionary, role: String) -> void:
 		Builder.apply_surfaces(a, _rotations(role, 0.0))
 		for i in targets.size():
 			check(role + " exact neutral restored " + nodes[i], targets[i].transform == rests[i])
+
+
+## Check all delivered keys and their midpoints from the raw source, independently
+## of the runtime's predecoded samples. Keep the unchanged-input cache exercised.
+func _check_interpolation(model: Dictionary, role: String) -> void:
+	var definition: Dictionary = Geometry.DATA.linkage.tracks[role]
+	var names: Array = definition.nodes
+	var samples: Array = definition.samples
+	var targets: Array[Node3D] = []
+	var rests: Array[Transform3D] = []
+	for node_name: String in names:
+		var node := (model.root as Node3D).find_child(node_name, true, false) as Node3D
+		targets.append(node)
+		rests.append(node.transform)
+	for index in samples.size() - 1:
+		var a: Dictionary = samples[index]
+		var b: Dictionary = samples[index + 1]
+		for fraction: float in [0.0, 0.5, 1.0]:
+			var degrees := lerpf(float(a.angle_deg), float(b.angle_deg), fraction)
+			Builder.apply_surfaces(model, _rotations(role, degrees))
+			for i in targets.size():
+				var expected := _source_pose(rests[i], a.poses[i], b.poses[i], fraction)
+				# Neutral uses the delivered rest transform, rather than a sampled
+				# approximation. Otherwise allow only float32 boundary roundoff.
+				if absf(degrees) < 0.00001: expected = rests[i]
+				check(role + " source interpolation " + str(index) + ":" + str(fraction) + " " + names[i],
+					targets[i].transform.is_equal_approx(expected))
+			var posed: Array[Transform3D] = []
+			for node: Node3D in targets: posed.append(node.transform)
+			Builder.apply_surfaces(model, _rotations(role, degrees))
+			for i in targets.size():
+				check(role + " repeated sampled pose is exact", targets[i].transform == posed[i])
+	Builder.apply_surfaces(model, _rotations(role, 0.0))
+	for i in targets.size():
+		check(role + " sampled sweep restores exact rest", targets[i].transform == rests[i])
+
+
+func _source_pose(rest: Transform3D, a: Dictionary, b: Dictionary, fraction: float) -> Transform3D:
+	var position := rest.origin
+	var rotation := rest.basis.get_rotation_quaternion()
+	var scale := rest.basis.get_scale()
+	if a.has("translation"): position = _v(a.translation).lerp(_v(b.translation), fraction)
+	if a.has("rotation"): rotation = _q(a.rotation).slerp(_q(b.rotation), fraction).normalized()
+	if a.has("scale"): scale = _v(a.scale).lerp(_v(b.scale), fraction)
+	return Transform3D(Basis(rotation).scaled_local(scale), position)
 
 
 func _aftmost_vertex(root: Node3D, mesh: MeshInstance3D) -> Vector3:

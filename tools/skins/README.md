@@ -10,6 +10,16 @@ See [the skin contract and player flow](../../docs/AIRCRAFT-SKINS.md).
 Run `python tools/skins/build_guide.py` and `--check` first. The guide includes
 all nine simulator languages, image and Blender prompts, and community submissions.
 
+For a guide-only update, regenerate the standalone guide, then run
+`python tools/skins/build_guide.py --refresh-kits --output-dir <fresh-external-scratch>`.
+This copies the registered ZIPs while replacing only `guide.html`, checks every
+other entry's digest and attributes, and leaves the source archives untouched.
+Review and install those ZIP copies in the checkout, then run
+`python tools/skins/test_skin_kits.py`. No Blender rebuild is needed when the
+models, paints, metadata, scripts and original rights notices are unchanged.
+Use `python -m unittest discover -s tools/skins -p test_guide_refresh.py` for the
+documentation-refresh boundary.
+
 The procedural families and Turbo Lumber need a prepared scene. Run the
 checked Godot exporter for each of `jensen-das-ugly-stik-60`, `stik-electric-6s`, `gp-extra-300s-60`,
 `p51d-mustang-120`, and `turbo-lumber-evolution`:

@@ -2,6 +2,8 @@
 
 Original SVG/PNG files under `assets/brands/` are unchanged copies from official brand downloads. Savox WebP display derivatives are described below. All marks remain the property of their respective owners and are not covered by the simulator's MIT code license.
 
+The [project identity policy](../TRADEMARKS.md) governs official-versus-independent presentation; [licensing scope](../LICENSING.md) preserves existing rights and each partner's actual grant. This page records the partner-specific evidence, not permission for all forks or distribution channels.
+
 ## OpenAI
 
 The OpenAI wordmark and Blossom SVGs came from the official [OpenAI logo package](https://cdn.openai.com/brand/openai-logos.zip), linked by the [OpenAI Design Guidelines](https://openai.com/brand/). The files are provided in black and white so a panel can use the original variant with suitable contrast.

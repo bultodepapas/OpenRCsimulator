@@ -33,11 +33,31 @@ static func bind(model: Dictionary) -> bool:
 			var matches := root.find_children(str(target_name), "Node3D", true, false)
 			if matches.size() != 1: return false
 			var node := matches[0] as Node3D
-			targets.append({node = node, rest = node.transform})
+			var rotations: Array[Quaternion] = []
+			targets.append({node = node, rest = node.transform,
+				rotation = node.basis.get_rotation_quaternion(), scale = node.basis.get_scale(),
+				positions = PackedVector3Array(), rotations = rotations, scales = PackedVector3Array()})
+		var angles := PackedFloat64Array()
 		for sample: Variant in samples:
 			if not sample is Dictionary or not sample.get("poses", []) is Array: return false
 			if sample.poses.size() != targets.size(): return false
-		bound[role] = {hinge = hinge, samples = samples, targets = targets, last = null}
+			angles.append(float(sample.angle_deg))
+			for i in targets.size():
+				var source: Dictionary = sample.poses[i]
+				var target: Dictionary = targets[i]
+				if source.has("translation"): target.positions.append(_vector(source.translation))
+				if source.has("rotation"): target.rotations.append(_quaternion(source.rotation))
+				if source.has("scale"): target.scales.append(_vector(source.scale))
+		for target: Dictionary in targets:
+			# A channel is either absent or defined at every key, as in the
+			# delivered animation. Reject partial channels before publishing.
+			for channel: String in ["positions", "rotations", "scales"]:
+				var count: int = target[channel].size()
+				if count != 0 and count != samples.size(): return false
+		# Decode the immutable delivery once. Interpolation uses Godot's native
+		# math values in compact channels, without per-pose dictionaries.
+		bound[role] = {hinge = hinge, angles = angles, targets = targets,
+			rest_inverse = (hinge.rest as Basis).inverse(), last_basis = null, last = null}
 	model[KEY] = bound
 	return true
 
@@ -53,11 +73,14 @@ static func apply(model: Dictionary) -> void:
 		var hinge: Dictionary = track.hinge
 		var node: Node3D = hinge.node
 		if not is_instance_valid(node): continue
-		var local: Basis = (hinge.rest as Basis).inverse() * node.basis
+		var basis := node.basis
+		if track.last_basis != null and track.last_basis == basis: continue
+		var local: Basis = track.rest_inverse * basis
 		var q := local.get_rotation_quaternion().normalized()
 		if q.w < 0.0: q = -q
 		var angle := rad_to_deg(2.0 * atan2(q.x, q.w))
 		if not is_finite(angle): continue
+		track.last_basis = basis
 		if absf(angle) < ZERO_DEG: angle = 0.0
 		if track.last != null and float(track.last) == angle: continue
 		if angle == 0.0:
@@ -71,29 +94,27 @@ static func apply(model: Dictionary) -> void:
 
 
 static func _pose(track: Dictionary, degrees: float) -> void:
-	var samples: Array = track.samples
+	var angles: PackedFloat64Array = track.angles
 	var upper := 1
-	while upper < samples.size() - 1 and float(samples[upper].angle_deg) < degrees:
+	while upper < angles.size() - 1 and angles[upper] < degrees:
 		upper += 1
-	var a: Dictionary = samples[upper - 1]
-	var b: Dictionary = samples[upper]
-	var fraction := clampf((degrees - float(a.angle_deg)) / (float(b.angle_deg) - float(a.angle_deg)), 0.0, 1.0)
-	for i in track.targets.size():
-		var target: Dictionary = track.targets[i]
+	var fraction := clampf((degrees - angles[upper - 1]) / (angles[upper] - angles[upper - 1]), 0.0, 1.0)
+	for target: Dictionary in track.targets:
 		var node: Node3D = target.node
 		if not is_instance_valid(node): continue
 		var rest: Transform3D = target.rest
-		var pa: Dictionary = a.poses[i]
-		var pb: Dictionary = b.poses[i]
+		var positions: PackedVector3Array = target.positions
+		var rotations: Array[Quaternion] = target.rotations
+		var scales: PackedVector3Array = target.scales
 		var position := rest.origin
-		var rotation := rest.basis.get_rotation_quaternion()
-		var scale := rest.basis.get_scale()
-		if pa.has("translation"):
-			position = _vector(pa.translation).lerp(_vector(pb.translation), fraction)
-		if pa.has("rotation"):
-			rotation = _quaternion(pa.rotation).slerp(_quaternion(pb.rotation), fraction).normalized()
-		if pa.has("scale"):
-			scale = _vector(pa.scale).lerp(_vector(pb.scale), fraction)
+		var rotation: Quaternion = target.rotation
+		var scale: Vector3 = target.scale
+		if not positions.is_empty():
+			position = positions[upper - 1].lerp(positions[upper], fraction)
+		if not rotations.is_empty():
+			rotation = rotations[upper - 1].slerp(rotations[upper], fraction).normalized()
+		if not scales.is_empty():
+			scale = scales[upper - 1].lerp(scales[upper], fraction)
 		node.transform = Transform3D(Basis(rotation).scaled_local(scale), position)
 
 

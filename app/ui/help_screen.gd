@@ -300,7 +300,7 @@ static func about_text(build: Dictionary) -> String:
 			build.commit.substr(0, 12), TranslationServer.translate(", with local changes") if build.dirty else "", build.commit_date.substr(0, 10)])
 	else:
 		lines.append(TranslationServer.translate("OpenRC Simulator %s, development build (run from the source tree)") % build.version)
-	lines.append("Godot %s · %s · %s · %s" % [build.godot, TranslationServer.translate("MIT licence"),
+	lines.append("Godot %s · %s · %s · %s" % [build.godot, TranslationServer.translate("Code: MIT; assets: separate terms"),
 		TranslationServer.translate("Ugly Stick designed by Phil Kraft · font Open Sans (SIL OFL)"), REPOSITORY])
 	lines.append("PC-6 Twin Porter 3D model: Luis Fernando Corado Granadillo (guaro3d)")
 	return "\n".join(lines)

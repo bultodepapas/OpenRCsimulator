@@ -82,11 +82,14 @@ per side, 16,777,216 pixels across all PNGs, 16 MiB per PNG, 32 MiB per archive 
 nine material records. Up to 32 custom paints may be installed per visual family.
 Review at **1920 × 1080** first; screen resolution is separate from texture size.
 
-Want a skin included in the game? Send it to
-[bultodepapas@gmail.com](mailto:bultodepapas@gmail.com?subject=OpenRC%20skin)
-and it will be added in the next release. Include the `.orskin`, model and skin
-name, a 1920 × 1080 preview and desired author credit, using artwork you may share.
-These instructions appear in every translation.
+Want a skin considered for the game? Send it to
+[bultodepapas@gmail.com](mailto:bultodepapas@gmail.com?subject=OpenRC%20skin).
+Include the `.orskin`, model and skin name, a 1920 × 1080 preview, desired author
+credit and the applicable permissions. Submissions are reviewed; inclusion needs
+an agreed [nonexclusive asset permission](ASSET-PERMISSION.md). Creators retain
+their rights. Permission to repaint does not itself authorize sharing a base
+model, editable kit or unchanged/derived stock artwork inside a skin. Existing
+open licenses continue to apply; consult [the asset register](../ASSET-LICENSES.md).
 
 ## Maintenance
 

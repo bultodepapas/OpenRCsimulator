@@ -617,8 +617,8 @@ msgstr "，包含本地更改"
 msgid "OpenRC Simulator %s, development build (run from the source tree)"
 msgstr "OpenRC Simulator %s，开发版本（从源代码目录运行）"
 
-msgid "MIT licence"
-msgstr "MIT 许可证"
+msgid "Code: MIT; assets: separate terms"
+msgstr "代码：MIT；素材：各自条款"
 
 msgid "Ugly Stick designed by Phil Kraft · font Open Sans (SIL OFL)"
 msgstr "Ugly Stick 由 Phil Kraft 设计 · 字体 Open Sans（SIL OFL）"

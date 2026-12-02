@@ -288,4 +288,6 @@ Current source, configuration and accepted data establish implemented behavior. 
 
 ## License
 
-Project code is [MIT](LICENSE). Models, recordings, brand marks and other assets keep their own terms: [aircraft permissions and partner delivery routes](docs/AIRCRAFT-LICENSING.md), [landscape provenance](assets/landscape/PROVENANCE.json), [scenery provenance](assets/scenery/PROVENANCE.json), [field credits](app/assets/landscape/UPGRADE_CREDITS.md), [tree license](app/assets/landscape/trees/LICENSE.txt) and [media provenance](docs/media/README.md). Reference scans with unclear redistribution rights are not bundled.
+Project code is [MIT](LICENSE); see [the exact software and resource scope](LICENSING.md). Models, textures, images, recordings and other resources retain [their own licenses and permissions](ASSET-LICENSES.md). Names, logos and official identity follow [the trademark policy](TRADEMARKS.md).
+
+For new reserved artwork, its rights holder keeps ownership and agrees the permitted official-release uses. Asset use in independent forks needs its own permission unless an existing license or law permits it. Existing open resources and valid earlier grants remain effective. Contributors can use [the asset permission record](docs/ASSET-PERMISSION.md); the current register identifies limited and unresolved cases without inventing broader rights.

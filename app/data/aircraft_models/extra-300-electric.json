@@ -138,7 +138,7 @@
     },
     {
       "path": "res://aircraft/extra_300_electric_linkage.gd",
-      "sha256": "1c0b83cf901e591638a9ff0e8151046deb94d943a88859fdacb82a27fbe65c35",
+      "sha256": "3d56edd59d23c8f2354bc263ea8d98d8835f4fb4fa0b7b4ccb57cf04af3c2ba4",
       "hash_mode": "lf_text",
       "role": "script_dependency"
     },

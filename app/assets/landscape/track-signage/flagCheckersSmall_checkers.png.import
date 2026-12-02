@@ -2,13 +2,10 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://5j2rslf7pya2"
+uid="uid://3jpce0fp0s08"
 path="res://.godot/imported/flagCheckersSmall_checkers.png-8cb549c5ba1c14fbdff4d17b690c0049.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "65f3c7799f975e992b4d22e8f152eb66"
 }
 
 [deps]
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

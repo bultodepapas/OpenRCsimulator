@@ -6,6 +6,9 @@ const AIRCRAFT_ID := "f4u-corsair-250"
 const ASSET_SHA256 := "9fa3b86a9b33cdc16eefde328b347bb8af2c4191684f4c7db922acf7ba2c0851"
 const ENGINE_HASH := "cafc17a192acf67903910a68aeb3c076c0907a4b"
 const MANIFEST_SHA256 := "37456deee3c57870fed47ea623701e35aebc4ee0f38ac6fe6cc03519429c3fa0"
+const EXTRA_ID := "extra-300-electric"
+const EXTRA_ASSET_SHA256 := "037fb66280142a9b8effe70ba99b28d58f8c50393a27deb632c3a5592021baa0"
+const EXTRA_MANIFEST_SHA256 := "8ab44abe7f2a3b3ed4d05d04fd61753fc1ed4f76fc1e2b3b66a0203e84f4496f"
 # This is the imported LOD selection criterion, not a certified geometric-error bound.
 const MAX_LOD_DISTANCE := 0.0005
 ## Packed conversion copies native-endian words; serialized indices are little-endian.
@@ -13,20 +16,25 @@ static var _native_little_endian := PackedByteArray([1, 0, 0, 0]).to_int32_array
 
 
 static func source_supported(model: Node3D) -> bool:
+	if is_instance_valid(model) and str(model.get_meta("aircraft_id", "")) == EXTRA_ID:
+		return str(model.get_meta("asset_sha256", "")) == EXTRA_ASSET_SHA256 \
+			and str(model.get_meta("livery", "")) == "" and not model.has_meta("skin_base_sha256")
 	return is_instance_valid(model) and str(model.get_meta("aircraft_id", "")) == AIRCRAFT_ID \
 		and str(model.get_meta("asset_sha256", "")) == ASSET_SHA256 \
 		and str(model.get_meta("livery", "")) == "midnight" \
 		and not model.has_meta("skin_base_sha256")
 
 
-static func context_supported(context: Dictionary) -> bool:
+static func context_supported(context: Dictionary, aircraft_id := AIRCRAFT_ID) -> bool:
+	var expected := EXTRA_MANIFEST_SHA256 if aircraft_id == EXTRA_ID else MANIFEST_SHA256
+	if aircraft_id not in [AIRCRAFT_ID, EXTRA_ID]: return false
 	return typeof(context.get("stock_session")) == TYPE_BOOL and context.stock_session \
-		and str(context.get("model_manifest_sha256", "")) == MANIFEST_SHA256
+		and str(context.get("model_manifest_sha256", "")) == expected
 
 
 static func qualified(model: Node3D, context: Dictionary = {}) -> bool:
-	return context_supported(context) and requested() == "auto" \
-		and DisplayServer.get_name() != "headless" and source_supported(model) \
+	return source_supported(model) and context_supported(context, str(model.get_meta("aircraft_id", ""))) \
+		and requested() == "auto" and DisplayServer.get_name() != "headless" \
 		and str(Engine.get_version_info().get("hash", "")) == ENGINE_HASH \
 		and RenderingServer.get_current_rendering_method() == "gl_compatibility"
 
@@ -68,6 +76,16 @@ static func collect(model: Node3D, max_lod_distance: float) -> Dictionary:
 			if not point.is_finite() or not guarded_bounds.has_point(point):
 				return _full(full, "LOD extends outside the original silhouette bounds")
 	var shape := Projected.assemble(model, entries, faces)
+	# The geometric reuse bound and live framing must keep the full-detail
+	# articulated extents too, including a moving control's omitted extremity.
+	var full_parts := {}
+	for part: Dictionary in full.get("parts", []): full_parts[part.path] = part
+	if shape.get("parts", []).size() != full_parts.size():
+		return _full(full, "articulated part set changed")
+	for part: Dictionary in shape.get("parts", []):
+		if not full_parts.has(part.path) or part.rest != full_parts[part.path].rest:
+			return _full(full, "articulated part binding changed")
+		part.bounds = full_parts[part.path].bounds
 	shape.bounds = full.bounds
 	shape.source_triangles = full.triangles
 	shape.representation = "imported-lod-proxy"

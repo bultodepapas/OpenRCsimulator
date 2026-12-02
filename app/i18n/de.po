@@ -756,8 +756,8 @@ msgstr ""
 "OpenRC Simulator %s, Entwicklungsversion (aus dem Quellverzeichnis "
 "gestartet)"
 
-msgid "MIT licence"
-msgstr "MIT-Lizenz"
+msgid "Code: MIT; assets: separate terms"
+msgstr "Code: MIT; Inhalte: eigene Bedingungen"
 
 msgid "Ugly Stick designed by Phil Kraft · font Open Sans (SIL OFL)"
 msgstr "Ugly Stick entworfen von Phil Kraft · Schriftart Open Sans (SIL OFL)"

@@ -1,5 +1,7 @@
 # Aircraft licensing and copyright guide
 
+The [project licensing scope](../LICENSING.md), [asset register](../ASSET-LICENSES.md) and [identity policy](../TRADEMARKS.md) separate code, resource and brand rights. Use the [asset permission record](ASSET-PERMISSION.md) for a new reserved delivery or an extension of an existing grant. This guide retains aircraft-specific depiction decisions and evidence; the policy does not broaden those permissions.
+
 Research checked: **2026-10-15**. Scope: aircraft depictions, source assets, names and distribution in OpenRCsimulator. This is a practical release guide, not a legal opinion or a completed trademark/design clearance. Colombia/Andean law, US law and EU design rules are considered because development and worldwide distribution can involve different territories. A US defense is not worldwide permission. Obtain jurisdiction-specific counsel for a disputed replica or a commercial branded release.
 
 ## The practical answer
@@ -111,14 +113,14 @@ Keep these layers explicit:
 | Layer | Recommended treatment |
 | --- | --- |
 | Our simulation code and original documentation | Continue MIT, subject to contributor ownership and any existing exceptions. |
-| Our original mesh, rig, textures and generators | Obtain an explicit contributor grant and state the chosen asset license. MIT or CC0 can support broad reuse; choose deliberately rather than inferring from a file's location. |
+| Our original mesh, rig, textures and generators | Establish the actual holder and choose explicit terms. New reserved deliveries can retain author ownership with nonexclusive official-release rights; public source and broader fork rights are separate decisions. Existing MIT, CC0 or other grants remain effective. Inspect expressive data embedded in generators. |
 | Third-party open assets | Preserve the exact license, attribution and notices. CC BY allows commercial adaptations with conditions; CC BY-SA adds share-alike obligations for adaptations. These do not automatically change the license of independent simulator code. |
 | Noncommercial, no-derivatives or redistribution-prohibited assets | Do not present them as MIT. For the unrestricted default package, replace them or obtain broader permission; ND is unsuitable where the required adaptation cannot be shared under its terms. |
 | Trademark/manufacturer permission | Keep its scope separate. Permission for this project may not authorize forks, source redistribution, resale or modifications. |
 
 Creative Commons licenses differ materially; a free download is not necessarily open for our intended use. [Creative Commons license descriptions](https://creativecommons.org/cc-licenses/)
 
-The practical goal is an **MIT codebase with clearly documented asset terms**, preferably a fully reusable default asset set. A restrictive optional aircraft package may be possible if its license permits that packaging and delivery, but it must remain explicitly separate and must not be included in a source archive or download that lacks permission. Optional distribution does not cure infringement.
+The practical goal is an **MIT codebase with clearly documented asset terms**, a reusable public content route, and separately authorized official resources where needed. A restrictive optional aircraft package may be possible if its license permits that packaging and delivery, but it must remain explicitly separate and must not be included in a source archive or download that lacks permission. Public-build replacement and private staging still require engineering and qualification; this policy does not claim they already work. Optional distribution does not cure infringement.
 
 
 ## Partner delivery routes
@@ -127,7 +129,7 @@ Agree the rights for the exact simplified game asset before choosing its deliver
 
 | Proposed route | Scope to agree before publication |
 | --- | --- |
-| Public simplified-source demo | Identify the reduced mesh, rig and textures. Request explicit permission for editable source, public Git history and source archives, modifications, forks and downstream redistribution. Discuss free and paid builds separately. Record the chosen license or exact grant; describe the asset according to those terms. |
+| Public simplified-source demo | Identify the reduced mesh, rig and textures. Agree editable-source hosting, public Git history, source archives and GitHub's functional copying/forks. Decide modifications and broader asset reuse separately; public hosting does not supply a general MIT grant. Discuss free and paid builds separately. Record the exact terms before publication. |
 | Separately licensed optional pack | If public source is not authorized, keep the supplied files out of public commits, tags, LFS, caches and example bundles. Agree the permitted binary/pack delivery, free or paid use, updates, attribution and recipient rights. A private supply path, public-build replacement and optional packaging need engineering and qualification; this guide does not establish that they exist. |
 
 Do not promise that a reduced exterior shell cannot be reconstructed or extracted. Godot's PCK packaging does not supply a partner's permission; discuss the actual resource formats and access requirements before committing to a delivery method. [Official pack workflow](https://docs.godotengine.org/en/stable/tutorials/export/exporting_pcks.html)

@@ -387,9 +387,12 @@ exit 23
         release = self.root / "tools/release"
         release.mkdir(parents=True)
         repo = Path(__file__).resolve().parents[2]
-        for name in ("manifest.py", "elf_audit.py", "macos_reference_receipt.py"):
+        for name in ("manifest.py", "elf_audit.py", "macos_reference_receipt.py", "legal_notices.py"):
             shutil.copyfile(repo / "tools/release" / name, release / name)
-        self.git("add", "app/test_generated.gd", "tools/release")
+        documents = ("LICENSE", "LICENSING.md", "TRADEMARKS.md", "ASSET-LICENSES.md")
+        for name in documents:
+            shutil.copyfile(repo / name, self.root / name)
+        self.git("add", "app/test_generated.gd", "tools/release", *documents)
         self.git("commit", "--quiet", "-m", "tracked script and metadata tools")
         handoff = self.root / "github-output"
         handoff.write_text("other_step=unchanged\n", encoding="utf-8")
@@ -840,9 +843,15 @@ class ExportPackaging(unittest.TestCase):
             self.assertEqual((archive.getinfo("openrc-simulator.x86_64").external_attr >> 16) & 0o777, 0o755)
         with zipfile.ZipFile(self.dist / self.names[2]) as archive:
             receipt_name = "OpenRC Simulator.app.openrc-reference-receipt"
-            self.assertEqual(set(archive.namelist()), set(self.mac_payload) | {receipt_name})
+            from legal_notices import FILENAMES
+            self.assertEqual(set(archive.namelist()), set(self.mac_payload) | {receipt_name}
+                             | {"legal/" + name for name in FILENAMES})
             for name, payload in self.mac_payload.items():
                 self.assertEqual(archive.read(name), payload)
+        import legal_notices
+        expected = legal_notices.build_bundle(self.root, self.captured["source"])
+        for name in self.names:
+            legal_notices.verify_archive(self.dist / name, expected=expected, required=True)
         # Exercise the actual transfer gate with only the six public deliverables.
         transferred = self.root / "downloaded"
         transferred.mkdir()

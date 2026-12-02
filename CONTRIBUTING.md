@@ -33,6 +33,12 @@ Keep dated evidence and primary sources in `docs/research/`, and experiments, ge
 
 Before adding a third-party asset or expanding its distribution, complete its [permission and release record](docs/AIRCRAFT-LICENSING.md#permission-request-and-release-record). For a partner model, agree the [public-source or optional-pack route](docs/AIRCRAFT-LICENSING.md#partner-delivery-routes) before committing supplied files.
 
+Code and covered technical documentation use MIT, subject to component-specific terms. Artwork is a separate contribution: follow [the licensing scope](LICENSING.md), [asset register](ASSET-LICENSES.md) and [identity policy](TRADEMARKS.md). For new reserved work, complete [the asset permission record](docs/ASSET-PERMISSION.md) with the actual rights holder before publishing it. A DCO, credit, submission or delivery alone does not provide the missing asset grant.
+
+Creators can retain ownership and grant the identified operator nonexclusive official-release rights. Decide editable source, GitHub hosting/forks, free or paid builds, optimization, kits, skins and media separately. Do not upload source-private files to a public commit, issue, attachment or LFS object. Preserve existing open licenses and earlier grants. Submitted skins are reviewed; inclusion is not automatic and needs the relevant permission.
+
+For a private permission request, contact [the maintainer](mailto:bultodepapas@gmail.com) with an asset identifier and the proposed scope. Do not attach a private delivery until its supply route has been agreed. Publish only the authorized scope summary and credit.
+
 For a new landscape, follow the [landscape contributor guide](docs/LANDSCAPES.md). Green paradise demonstrates the folder, field data and adapter interface; add one explicit registry entry, keep Club field available, and verify loading, switching, lighting and exported resources.
 
 ## Documentation

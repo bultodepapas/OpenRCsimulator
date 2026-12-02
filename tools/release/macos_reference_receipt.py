@@ -24,6 +24,18 @@ import unicodedata
 import xml.etree.ElementTree as ET
 import zipfile
 
+def _legal_notices_module():
+    # Historical receipt-only callers need no new helper. Modern callers may
+    # load this file directly without adding tools/release to sys.path.
+    if __package__:
+        from . import legal_notices
+        return legal_notices
+    _legal_spec = importlib.util.spec_from_file_location(
+        "openrc_legal_notices", Path(__file__).with_name("legal_notices.py"))
+    legal_notices = importlib.util.module_from_spec(_legal_spec)
+    _legal_spec.loader.exec_module(legal_notices)
+    return legal_notices
+
 FORMAT = "openrc-macos-reference-bundle-v1"
 KIND = "macos-reference-bundle-v1"
 INPUT_FORMAT = "openrc-macos-reference-inputs-v1"
@@ -667,6 +679,11 @@ def _archive_contents(path: Path, *, receipt_required: bool, native_receipt_requ
         bundle_name = roots.pop()
         receipt_name = bundle_name + SUFFIX
         native_receipt_name = bundle_name + NATIVE_SUFFIX
+        # Only the fixed, bounded, digest-checked readable bundle may accompany
+        # the app. It is not inserted into or covered by the app signature.
+        has_legal = any(name.casefold() == "legal" or name.casefold().startswith("legal/") for name in members)
+        if has_legal:
+            _legal_notices_module().verify_archive(archive, required=True)
         if bundle_name in members and not members[bundle_name].is_dir():
             raise ValueError("app bundle is not a directory")
         for name, info in members.items():
@@ -675,6 +692,8 @@ def _archive_contents(path: Path, *, receipt_required: bool, native_receipt_requ
             if receipt_required and name == receipt_name and not info.is_dir():
                 continue
             if native_receipt_required and name == native_receipt_name and not info.is_dir():
+                continue
+            if has_legal and (name == "legal" and info.is_dir() or name.startswith("legal/")):
                 continue
             raise ValueError(f"unexpected ZIP member outside app bundle: {name!r}")
         if receipt_required and receipt_name not in members:
@@ -776,7 +795,8 @@ def verify_native_zip(path: Path, *, staged_zip: Path | None = None) -> dict:
     return result
 
 
-def package_native_zip(source_zip: Path, output_zip: Path, snapshot: Path, root: Path, manifest: Path) -> dict:
+def package_native_zip(source_zip: Path, output_zip: Path, snapshot: Path, root: Path, manifest: Path,
+                       notices_dir: Path | None = None) -> dict:
     """Add separate final reference and native receipts to an unchanged signed bundle ZIP."""
     root = root.resolve()
     source = _source_snapshot(snapshot, root)
@@ -799,6 +819,8 @@ def package_native_zip(source_zip: Path, output_zip: Path, snapshot: Path, root:
             info.external_attr = (stat.S_IFREG | 0o644) << 16
             info.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(info, data)
+        if notices_dir is not None:
+            _legal_notices_module().append_to_zip(archive, notices_dir)
     identity = verify_native_zip(output_zip, staged_zip=source_zip)
     if (_source_snapshot(snapshot, root) != source or digest(snapshot) != snapshot_hash
             or digest(root / "research/performance/session_probe.gd") != probe_hash or digest(manifest) != manifest_hash
@@ -807,7 +829,8 @@ def package_native_zip(source_zip: Path, output_zip: Path, snapshot: Path, root:
     return identity
 
 
-def package_zip(source_zip: Path, output_zip: Path, snapshot: Path, root: Path) -> dict:
+def package_zip(source_zip: Path, output_zip: Path, snapshot: Path, root: Path,
+                notices_dir: Path | None = None) -> dict:
     """Add one sibling receipt to a copy of Godot's final signed app ZIP."""
     root = root.resolve()
     source = _source_snapshot(snapshot, root)
@@ -824,6 +847,8 @@ def package_zip(source_zip: Path, output_zip: Path, snapshot: Path, root: Path) 
     info.compress_type = zipfile.ZIP_DEFLATED
     with zipfile.ZipFile(output_zip, "a") as archive:
         archive.writestr(info, data)
+        if notices_dir is not None:
+            _legal_notices_module().append_to_zip(archive, notices_dir)
     identity = verify_zip(output_zip, source=source, snapshot_hash=snapshot_hash, probe_hash=probe_hash,
                           staged_zip=source_zip)
     if (_source_snapshot(snapshot, root) != source or digest(snapshot) != snapshot_hash
@@ -860,6 +885,7 @@ def main() -> None:
     native_zip.add_argument("--inputs", type=Path, required=True)
     native_zip.add_argument("--manifest", type=Path, required=True)
     native_zip.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+    native_zip.add_argument("--legal-notices", type=Path, help="readable notice bundle outside the signed app")
     native_zip_check = commands.add_parser("verify-native-zip", help="verify a ZIP with separate reference and native receipts")
     native_zip_check.add_argument("archive", type=Path)
     check = commands.add_parser("verify", help="verify an existing bundle and receipt")
@@ -869,6 +895,7 @@ def main() -> None:
     package.add_argument("--output", type=Path, required=True)
     package.add_argument("--inputs", type=Path, required=True)
     package.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+    package.add_argument("--legal-notices", type=Path, help="readable notice bundle outside the signed app")
     args = parser.parse_args()
     try:
         if args.command == "capture":
@@ -892,7 +919,8 @@ def main() -> None:
             print(json.dumps(verify_native_zip(args.archive.absolute()), indent=2, sort_keys=True))
             return
         if args.command == "package-native-zip":
-            identity = package_native_zip(args.archive, args.output, args.inputs, args.root, args.manifest)
+            identity = package_native_zip(args.archive, args.output, args.inputs, args.root, args.manifest,
+                                          args.legal_notices)
             print(f"Wrote {args.output}; native receipt {identity['receipt_sha256']}; signing trust is separate.")
             return
         if args.command == "finalize-native":
@@ -900,7 +928,7 @@ def main() -> None:
             print(f"Wrote {path}; runtime must independently verify the PCK manifest and diagnostics.")
             return
         if args.command == "package-zip":
-            identity = package_zip(args.archive, args.output, args.inputs, args.root)
+            identity = package_zip(args.archive, args.output, args.inputs, args.root, args.legal_notices)
             print(f"Wrote {args.output}; receipt {identity['receipt_sha256']}; signing trust is checked separately.")
             return
         path = create(args.bundle.absolute(), args.inputs, args.root)

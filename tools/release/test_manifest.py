@@ -141,7 +141,8 @@ def prepare_repository(root, version="v1.2.3-rc.2", native_digest="0" * 64, wind
                        windows_engine="e" * 64):
     """Disposable capture inputs; no Godot or native qualification is implied."""
     fixture_sources = manifest.SOURCE_INPUTS + ("tools/release/macos_reference_receipt.py",
-                       "app/tests/check_macos_export.py", "research/performance/session_probe.gd")
+                       "app/tests/check_macos_export.py", "research/performance/session_probe.gd",
+                       manifest.legal_notices.HELPER, *manifest.legal_notices.DOCUMENTS)
     for name in fixture_sources:
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -268,12 +269,17 @@ class ManifestTests(unittest.TestCase):
         self.captured = manifest.capture(self.root, self.editor, self.templates, self.env)
         manifest.write_new(self.snapshot, manifest.json_text(self.captured))
         self.names = manifest.artifact_names(self.env["OPENRC_BUILD_DESCRIBE"])
+        self.legal_dir = self.output / "linux/legal"
+        manifest.legal_notices.stage(self.root, self.legal_dir, self.captured["source"])
         for name in self.names[:2]:
-            (self.output / name).write_bytes(("fixture final archive " + name).encode())
+            with zipfile.ZipFile(self.output / name, "w") as archive:
+                archive.writestr("fixture-program", ("fixture final archive " + name).encode())
+                manifest.legal_notices.append_to_zip(archive, self.legal_dir)
         mac_zip = self.output / "macos/OpenRC Simulator.zip"
         mac_zip.parent.mkdir()
         write_fixture_zip(mac_zip)
-        manifest.macos_reference_receipt.package_zip(mac_zip, self.output / self.names[2], self.snapshot, self.root)
+        manifest.macos_reference_receipt.package_zip(mac_zip, self.output / self.names[2], self.snapshot, self.root,
+                                                     self.legal_dir)
         self.report = {
             "format": "openrc-linux-abi-v1", "schema_version": 1,
             "archive": {"path": self.names[0], **manifest.file_info(self.output / self.names[0])},
@@ -477,7 +483,7 @@ class ManifestTests(unittest.TestCase):
         rewrite_zip(source_zip, lambda name, data: arm_slice if "/MacOS/" in name else data)
         final_zip = self.output / self.names[2]
         final_zip.unlink()
-        manifest.macos_reference_receipt.package_zip(source_zip, final_zip, self.snapshot, self.root)
+        manifest.macos_reference_receipt.package_zip(source_zip, final_zip, self.snapshot, self.root, self.legal_dir)
         with self.assertRaisesRegex(ValueError, "not universal"):
             self.finish()
         self.assertFalse((self.output / manifest.MANIFEST).exists())
@@ -527,6 +533,18 @@ class ManifestTests(unittest.TestCase):
 
     def test_historical_v1_without_receipt_keeps_original_integrity_policy(self):
         target = self.transferred()
+        for name in self.names:
+            rewrite_zip(target / name, lambda path, data: None if path.startswith("legal/") else data)
+        metadata_path = target / manifest.MANIFEST
+        metadata = json.loads(metadata_path.read_text())
+        for row in metadata["artifacts"][:2]:
+            row.update(manifest.file_info(target / row["filename"]))
+        abi_path = target / manifest.ABI_REPORT
+        abi = json.loads(abi_path.read_text())
+        abi["archive"].update({key: metadata["artifacts"][0][key] for key in ("sha256", "bytes")})
+        abi_path.write_text(manifest.json_text(abi))
+        metadata["reports"][0].update(manifest.file_info(abi_path))
+        metadata_path.write_text(manifest.json_text(metadata))
         rewrite_zip(target / self.names[2],
                     lambda name, data: None if name.endswith(".openrc-reference-receipt") else data)
         self.rebuild_transfer_metadata(target, release_format=manifest.LEGACY_FORMAT)
@@ -574,11 +592,20 @@ class ManifestTests(unittest.TestCase):
         for previous, current in zip(self.names, names):
             (self.output / previous).rename(self.output / current)
         self.names = names
+        # The notice identity is source-bound too. Rebuild all three notice
+        # payloads for this changed development snapshot, not only the Mac receipt.
+        for name, payload in manifest.legal_notices.build_bundle(self.root, captured["source"]).items():
+            (self.legal_dir / name).write_bytes(payload)
+        for name in self.names[:2]:
+            rewrite_zip(self.output / name, lambda path, data: None if path.startswith("legal/") else data)
+            with zipfile.ZipFile(self.output / name, "a") as archive:
+                manifest.legal_notices.append_to_zip(archive, self.legal_dir)
         # The changed presets alter the worktree identity, so the Mac receipt is re-made for this snapshot.
         (self.output / names[2]).unlink()
         manifest.macos_reference_receipt.package_zip(self.output / "macos/OpenRC Simulator.zip",
-                                                     self.output / names[2], self.snapshot, self.root)
+                                                     self.output / names[2], self.snapshot, self.root, self.legal_dir)
         self.report["archive"]["path"] = names[0]
+        self.report["archive"].update(manifest.file_info(self.output / names[0]))
         self.write_report()
         template = self.templates / "macos.zip"
         original = template.read_bytes()

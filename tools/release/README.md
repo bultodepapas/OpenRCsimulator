@@ -2,6 +2,43 @@
 
 DT-LNX-02c/03a. `app/export.sh` invokes these tools after the existing native/package checks. They use Python 3.11+, Git, ZIP and GNU `readelf` (binutils); no Python packages are required. Use an isolated Linux checkout. See [release preparation](../../docs/TOOLS.md#release-sequence).
 
+## Readable licensing notices
+
+New desktop exports include a `legal/` directory in all three ZIPs: the standard
+MIT text, [licensing scope](../../LICENSING.md), [identity policy](../../TRADEMARKS.md),
+[asset register](../../ASSET-LICENSES.md), a reading guide, collected application
+notices and a bounded digest manifest. The collector includes tracked notice
+filenames and text in license directories. Its one reviewed legacy-encoding
+conversion is disclosed; source hashes retain the original byte identity.
+
+Commit or stage the four root documents and `tools/release/legal_notices.py`
+before export capture. The tool never stages files. This prevents an untracked
+root notice from being mislabeled as part of a clean tag; the existing commit
+and tracked-diff identity covers these inputs without changing historical
+manifest v1/v2 schemas. Tagged releases still require a clean reviewed commit.
+
+`app/export.sh` stages the bundle before making the Linux and Windows ZIPs and
+passes it to the Mac packager's `--legal-notices` option. Both `package-zip` and
+`package-native-zip` support that option. Notices are siblings of the signed
+`.app`; its contents, attributes and receipt remain unchanged. Finalization
+requires identical expected notice bytes in all three new archives and rejects
+missing, changed, duplicate or unsafe notice members and extraction aliases.
+Historical archives without this directory retain their earlier verification
+route; present notice bundles are always validated.
+
+The exporter owns normal staging. To inspect a captured candidate separately:
+
+```sh
+python3 tools/release/legal_notices.py --root /path/to/reviewed-checkout \
+  --inputs /path/to/export/.release-inputs.json --output /path/to/fresh-scratch/legal
+python3 -m unittest discover -s tools/release -p 'test_legal_notices.py'
+```
+
+Readable notices and consistent hashes do not establish grant authority or close
+the pending SBOM/license audit. Resolve actual asset and distribution permissions
+using the [permission record](../../docs/ASSET-PERMISSION.md); the collector is
+neither a new asset license nor an automatic clearance gate.
+
 ## Export and transfer contract
 
 Each successful export produces exactly six public files at its output root:

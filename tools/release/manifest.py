@@ -16,9 +16,10 @@ import threading
 import zipfile
 
 if __package__:
-    from . import elf_audit, macos_reference_receipt
+    from . import elf_audit, legal_notices, macos_reference_receipt
 else:
     import elf_audit
+    import legal_notices
     import macos_reference_receipt
 
 FORMAT = "openrc-release-manifest-v2"
@@ -215,6 +216,9 @@ def desktop_template_inputs(root, templates):
 
 def capture(root, editor, templates, env=None):
     env = os.environ if env is None else env
+    # Root notices are covered by the commit/tracked diff, never by an
+    # untracked non-app file that could be mislabeled as a clean tagged input.
+    legal_notices.tracked_sources(root)
     source = source_identity(root, env)
     paths = {name: root / name for name in SOURCE_INPUTS}
     paths.update({"template/" + name: templates / name for name in TEMPLATES})
@@ -398,6 +402,10 @@ def finalize(directory, root, snapshot):
     for name, (system, architecture) in zip(artifact_names(source["version"]), TARGETS):
         artifacts.append({"filename": name, "platform": system, "architecture": architecture,
                           "format": "zip", **file_info(directory / name)})
+    expected_notices = legal_notices.build_bundle(root, source)
+    for artifact in artifacts:
+        legal_notices.verify_archive(directory / artifact["filename"], expected=expected_notices, required=True)
+    require(source_identity(root, env) == source, "source changed while checking legal notices")
     report = read_json(directory / ABI_REPORT)
     validate_abi(report, artifacts[0])
     validate_linux_payload(directory, root, captured, report)
@@ -433,6 +441,12 @@ def verify(directory, *, expected_commit=None, expected_tag=None, expected_run_i
     for row in rows:
         require(file_info(directory / row["filename"]) == {key: row[key] for key in ("sha256", "bytes")},
                 f"artifact digest/size mismatch: {row['filename']}")
+    for artifact in data["artifacts"]:
+        notices = legal_notices.verify_archive(directory / artifact["filename"])
+        if notices is not None:
+            require(notices["source_commit"] == source["commit"]
+                    and notices["source_worktree_sha256"] == source["worktree_sha256"],
+                    "legal notices identify a different source")
     validate_abi(read_json(directory / ABI_REPORT), data["artifacts"][0])
     # v1 predates the Mac receipt; retain its original integrity-only policy.
     if data["format"] == FORMAT:

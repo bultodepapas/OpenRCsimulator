@@ -1,0 +1,84 @@
+{
+	"asset_sha256": "037fb66280142a9b8effe70ba99b28d58f8c50393a27deb632c3a5592021baa0",
+	"binding": {
+		"candidate": {
+			"median_retained_bytes": 29860,
+			"median_us": 609,
+			"memory_scope": "Godot static allocation delta for binding one existing rig",
+			"rounds": 8
+		},
+		"reference": {
+			"median_retained_bytes": 10420,
+			"median_us": 295,
+			"memory_scope": "Godot static allocation delta for binding one existing rig",
+			"rounds": 8
+		}
+	},
+	"candidate_sha256": "3d56edd59d23c8f2354bc263ea8d98d8835f4fb4fa0b7b4ccb57cf04af3c2ba4",
+	"cpu": "AMD Ryzen 9 5900X 12-Core Processor",
+	"engine": {
+		"build": "official",
+		"hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+		"hex": 264192,
+		"major": 4,
+		"minor": 8,
+		"patch": 0,
+		"status": "beta2",
+		"string": "4.8-beta2 (official)",
+		"timestamp": 0
+	},
+	"failures": 0,
+	"iterations_per_round": 6000,
+	"os": "Windows",
+	"pose_comparisons": 12396,
+	"reference_sha256": "1c0b83cf901e591638a9ff0e8151046deb94d943a88859fdacb82a27fbe65c35",
+	"rounds": 7,
+	"schema": "openrc-extra-linkage-comparison-v1",
+	"scope": "headless linkage apply only; not frame rate",
+	"timings": {
+		"held": {
+			"candidate_rounds_us": [
+				2.73516666666667,
+				2.7355,
+				2.73983333333333,
+				2.74366666666667,
+				2.74483333333333,
+				2.74733333333333,
+				2.74883333333333
+			],
+			"candidate_us": 2.74366666666667,
+			"reference_rounds_us": [
+				4.02566666666667,
+				4.0275,
+				4.0285,
+				4.0355,
+				4.03766666666667,
+				4.03783333333333,
+				4.03966666666667
+			],
+			"reference_us": 4.0355
+		},
+		"moving": {
+			"candidate_rounds_us": [
+				16.9975,
+				17.4078333333333,
+				17.8261666666667,
+				17.8496666666667,
+				17.9155,
+				17.9533333333333,
+				18.0188333333333
+			],
+			"candidate_us": 17.8496666666667,
+			"reference_rounds_us": [
+				35.9031666666667,
+				36.9035,
+				36.916,
+				37.0828333333333,
+				37.1563333333333,
+				37.2165,
+				37.2956666666667
+			],
+			"reference_us": 37.0828333333333
+		}
+	}
+}

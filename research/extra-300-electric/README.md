@@ -24,6 +24,8 @@ All 20 delivered textures retain their decoded pixel values. The importer uses l
 
 The generator pins the PNG compressor as well as the image decoder. Windows and Ubuntu 24.04 regenerated the same complete GLB byte for byte. [Linux reproduction](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/46478917011)
 
+The linkage renderer prepares compact native math channels once per model and skips unchanged hinge bases. A Windows component comparison measured 37.08 to 17.85 microseconds per moving-control update, with 12,396 exactly matching component poses. The GLB, textures and physics inputs are unchanged. This does not establish a whole-frame FPS gain. The updated script changes the model manifest identity: previously saved Extra Workshop variants remain readable, but their old presentation pin prevents a trial against this revision. [Measurement, verification and reproduction](../../docs/research/extra-300-electric/2026-11-30-linkage-optimization.md)
+
 The [downloadable paint kit](../../app/assets/skin-kit/extra-300-electric.zip) includes a Blender starter, four covering textures and their UV guides. The kit uses 3072 × 1536 copies of the wing and fuselage textures to fit the simulator’s player-skin pixel budget. Both tail textures keep their delivered dimensions. The stock aircraft uses all four at full resolution.
 
 The exported Windows game also ran the scripted close-up at 1920 × 1080 on a Ryzen 9 5900X and GeForce RTX 3090. With the Compatibility renderer and a 60 FPS cap, the game drew 1,799 frames in 30.02 seconds. Median frame time was 16.66 ms, the 95th percentile was 22.29 ms and the 99th was 29.65 ms.

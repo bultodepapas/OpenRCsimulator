@@ -8,6 +8,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | --- | --- |
 | Download a build and fly | [Downloads](../README.md#download-and-fly) · [First launch, controls and troubleshooting](FIRST-LAUNCH.md) · [Release notes by tag](releases/) |
 | Build, run or export the simulator | [Developer setup and commands](TOOLS.md) · [Contribution workflow](../CONTRIBUTING.md) |
+| Check code, resource or brand rights | [Licensing scope](../LICENSING.md) · [Asset register](../ASSET-LICENSES.md) · [Contributor permission record](ASSET-PERMISSION.md) |
 | Find a test, recorder, profiler or debugging procedure | [Tool index by task family](tools/README.md#route-by-task) · [Choose the scope of verification](tools/shared.md#verification-scope) |
 | Change Home, menus or flight loading | [Product shell](MENU-PLAN.md) · [Home-to-flight loading contract](plans/home-to-flight-loading.md) · [Loading responsiveness](plans/loading-screen-responsiveness.md) |
 | Trace a tick from controls to the displayed aircraft | [Engine architecture and data flow](STACK.md#boundaries-and-data-flow) |

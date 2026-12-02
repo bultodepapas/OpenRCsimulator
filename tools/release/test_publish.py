@@ -6,6 +6,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import zipfile
 import unittest
 from unittest import mock
 
@@ -101,7 +102,8 @@ class PublishTests(unittest.TestCase):
                     mac_identity = manifest.macos_reference_receipt.package_zip(source_zip, self.directory / name,
                                                                                  snapshot, self.root)
             else:
-                (self.directory / name).write_bytes(("archive " + name).encode())
+                with zipfile.ZipFile(self.directory / name, "w") as archive:
+                    archive.writestr("fixture-program", ("archive " + name).encode())
             artifacts.append({"filename": name, "platform": system, "architecture": arch,
                               "format": "zip", **manifest.file_info(self.directory / name)})
         report = {"archive": {"path": artifacts[0]["filename"], "sha256": artifacts[0]["sha256"],

@@ -13,3 +13,9 @@ Scope: consequential choices and trade-offs for release and repository artifacts
 ## Preserve Git history and limit future artifact growth
 
 The adopted repository policy retains history rather than rewriting active clones or migrating existing evidence to LFS. Full history supports build identity; re-encoding tracked evidence would retain its old blobs and can destroy pixel-level proof. Bound new artifacts with the [large-file check](../../tools/repo/check_large_files.py) and [evidence conventions](../DOCUMENTATION.md#evidence-and-link-checks). Historical disk totals and provider quotas are not ongoing design assumptions. Reopen only with an explicit repository migration requirement and a coordinated plan.
+
+## Separate software, resource and identity permissions
+
+**DX / DT.** Retain MIT for covered software, with explicit [resource scope](../../LICENSING.md), [asset records](../../ASSET-LICENSES.md) and [identity rules](../../TRADEMARKS.md). For newly reserved contributions, obtain a nonexclusive official-release grant from the actual holder; independent asset reuse is optional and separately authorized. Existing open licenses and valid prior grants remain effective. A global code-license change would not resolve the distinct asset and brand permissions.
+
+Preserve original deliveries and historical releases. Readable release notices identify the mixed terms without claiming complete rights clearance. A future source-private content route should start with build-time selection and a usable public replacement before adding a runtime pack system. That architecture still requires implementation and qualification once its asset inputs are authorized. [Research and independent challenge](../research/licensing-foundations-2026-11-30.md), [permission record](../ASSET-PERMISSION.md).

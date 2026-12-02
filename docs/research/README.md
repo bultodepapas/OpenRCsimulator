@@ -24,6 +24,7 @@ Some tools use local-only material from `references/`; their reports say when a 
 
 | Need | Authoritative collection |
 | --- | --- |
+| Evaluate open code, reserved artwork, contributor grants and project identity | [Licensing foundations, 2026-11-30](licensing-foundations-2026-11-30.md): twenty investigations, primary precedents, scoped rights records and a proposed official/community distribution boundary; research does not change existing terms |
 | Analyze first-public-release Reddit feedback, repeated requests and votes | [Reddit launch feedback, 2026-10-26](reddit-launch-feedback-2026-10-26/README.md): transcript, full coding ledger, constructive insights, current-capability comparison and coverage limits |
 | Identify the exact aircraft and distinguish geometry from flight evidence | [Aircraft reference index](aircraft-reference-index.md) |
 | Search published studies, datasets and acquisition limits | [RC validation source library](flight-dynamics/rc-validation-library-2026-10-18/README.md#topics) |
