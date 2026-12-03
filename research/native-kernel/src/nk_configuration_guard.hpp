@@ -34,6 +34,7 @@
 namespace nk {
 
 class ConfigurationGuard {
+	friend struct GuardPair; // NK-11 D1 (nk_guard_pair.hpp)
 	using Variant = godot::Variant;
 	using Object = godot::Object;
 	using Dictionary = godot::Dictionary;
@@ -559,12 +560,18 @@ private:
 		Object *vehicle = vehicle_;
 		if (!environment || !vehicle || !instance_matches(environment->get_script(), environment_script_) ||
 				!instance_matches(vehicle->get_script(), vehicle_script_)) return false;
+		return layout_and_watches_match(session, sim, use_plan, false);
+	}
+
+	// After the owner checks: the simulation's array sizes, then the watches. `aux_proven`: the caller has already
+	// checked the aux size this guard expects (GuardPair).
+	bool layout_and_watches_match(Object *session, Object *sim, bool use_plan, bool aux_proven) const {
 		const Variant inputs = sim->get(p_inputs_);
-		const Variant aux = sim->get(p_aux_);
+		const Variant aux = aux_proven ? Variant() : sim->get(p_aux_);
 		const Variant continuous = sim->get(p_continuous_);
 		const Variant modes = sim->get(p_modes_);
 		if (inputs.get_type() != Variant::PACKED_FLOAT64_ARRAY || godot::PackedFloat64Array(inputs).size() != input_size_ ||
-				aux.get_type() != Variant::PACKED_FLOAT64_ARRAY || godot::PackedFloat64Array(aux).size() != aux_size_ ||
+				(!aux_proven && (aux.get_type() != Variant::PACKED_FLOAT64_ARRAY || godot::PackedFloat64Array(aux).size() != aux_size_)) ||
 				continuous.get_type() != Variant::PACKED_FLOAT64_ARRAY || godot::PackedFloat64Array(continuous).size() != continuous_size_ ||
 				modes.get_type() != Variant::PACKED_INT64_ARRAY || godot::PackedInt64Array(modes).size() != modes_size_) return false;
 		return watches_match(session, sim, use_plan);

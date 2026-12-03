@@ -46,6 +46,7 @@
 #include "nk_weather_guard.hpp"
 #include "nk_point_sampler.hpp"
 #include "nk_configuration_guard.hpp"
+#include "nk_guard_pair.hpp"
 #include "nk_soundscape.hpp"
 #include "nk_soundscape_core.hpp"
 #include "nk_ground_audio_core.hpp"
@@ -1041,6 +1042,7 @@ class OpenRCNativeKernel : public godot::RefCounted {
 	nk::LiveHullBinding live_hull_;
 	nk::WeatherGuard weather_guard_;
 	nk::ConfigurationGuard configuration_guard_;
+	bool guards_shared_ = false; // NK-11 D1: nk::GuardPair::shared, recomputed after each guard preparation
 	std::unique_ptr<nk::sound::Core> sound_core_; // NK-7b: this instance's soundscape core, made on first bind
 	std::unique_ptr<nk::sound::GroundCore> ground_core_; // NK-7d: this instance's ground audio core, made on first slot
 	std::unique_ptr<nk::sound::MechanicalCore> mechanical_core_; // NK-7e: this instance's mechanical audio core
@@ -1227,6 +1229,8 @@ protected:
 		godot::ClassDB::bind_method(D_METHOD("configuration_guard_profile", "session", "iterations"), &OpenRCNativeKernel::configuration_guard_profile);
 		godot::ClassDB::bind_method(D_METHOD("configuration_guard_plan_ready"), &OpenRCNativeKernel::configuration_guard_plan_ready);
 		godot::ClassDB::bind_method(D_METHOD("weather_guard_plan_ready"), &OpenRCNativeKernel::weather_guard_plan_ready);
+		godot::ClassDB::bind_method(D_METHOD("guards_match", "session"), NK_TIMED(kGuardsMatch, guards_match));
+		godot::ClassDB::bind_method(D_METHOD("guards_shared"), &OpenRCNativeKernel::guards_shared);
 		godot::ClassDB::bind_method(D_METHOD("prepare_macos_domain_guard", "world", "field"), &OpenRCNativeKernel::prepare_macos_domain_guard);
 		godot::ClassDB::bind_method(D_METHOD("macos_domain_guard_matches", "world", "field"), NK_TIMED(kMacosDomainGuardMatches, macos_domain_guard_matches));
 		godot::ClassDB::bind_method(D_METHOD("prepare_heli_stage", "snapshot", "weather"), &OpenRCNativeKernel::prepare_heli_stage);
@@ -1764,8 +1768,17 @@ public:
 		return glow_.glow_feed_component(remaining, capacity, unusable, admission, rpm, force, mass, arm, alpha, omega);
 	}
 
-	Dictionary prepare_configuration_guard(godot::Object *session, godot::Object *identity) { return configuration_guard_.prepare_configuration_guard(session, identity); }
+	Dictionary prepare_configuration_guard(godot::Object *session, godot::Object *identity) {
+		const Dictionary result = configuration_guard_.prepare_configuration_guard(session, identity);
+		guards_shared_ = nk::GuardPair::shared(weather_guard_, configuration_guard_);
+		return result;
+	}
 	bool configuration_guard_matches(godot::Object *session) const { return configuration_guard_.configuration_guard_matches(session); }
+	// NK-11 D1: weather_guard_matches(session) && configuration_guard_matches(session) in one call (nk_guard_pair.hpp).
+	bool guards_match(godot::Object *session) const {
+		return nk::GuardPair::matches(guards_shared_, weather_guard_, configuration_guard_, session);
+	}
+	bool guards_shared() const { return guards_shared_; }
 	Dictionary configuration_guard_profile(godot::Object *session, int64_t iterations) const { return configuration_guard_.profile(session, iterations); }
 	bool configuration_guard_plan_ready() const { return configuration_guard_.plan_ready(); }
 	Dictionary prepare_macos_domain_guard(const Dictionary &world, const Dictionary &field) { return macos_domain_guard_.prepare(world, field); }
@@ -1791,7 +1804,11 @@ public:
 		return heli_stage_ready_ && helicopter_.set_heli_tick_context(tick);
 	}
 	String heli_last_failure() const { return helicopter_.heli_last_failure(); }
-	Dictionary prepare_weather_guard(godot::Object *session, godot::Object *identity) { return weather_guard_.prepare_weather_guard(session, identity); }
+	Dictionary prepare_weather_guard(godot::Object *session, godot::Object *identity) {
+		const Dictionary result = weather_guard_.prepare_weather_guard(session, identity);
+		guards_shared_ = nk::GuardPair::shared(weather_guard_, configuration_guard_);
+		return result;
+	}
 	bool weather_guard_matches(godot::Object *session) const { return weather_guard_.weather_guard_matches(session); }
 	bool weather_guard_plan_ready() const { return weather_guard_.plan_ready(); }
 	Dictionary prepare_liquid(const Dictionary &snapshot) { return liquid_.prepare_liquid(snapshot); }

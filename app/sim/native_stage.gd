@@ -172,6 +172,15 @@ var _weather_identity: RefCounted
 var _family := ""
 var _macos_domain_context: Dictionary = {}
 var _macos_automatic_marker: Dictionary = {}
+## NK-11 D1: configuration_matches runs the weather and configuration guards in one kernel call (guards_match), behind
+## one opening check, with exactly the two calls' answer. Off, or with an older library, it makes the two calls.
+## Eligible: checks of an owned stage whose library binds guards_match, whatever the switch (answers / eligible is the
+## served rate); refusals: combined calls that answered false.
+var native_guard_call_enabled := true
+var native_guard_call_answers := 0
+var native_guard_call_eligible := 0
+var native_guard_call_refusals := 0
+var _guard_call_bound := false
 
 
 
@@ -238,8 +247,18 @@ func restore_reference_callback(session: Node) -> void:
 ## also checks a bounded start identity and the frozen context's packed leaves. Detect bypassed setters and
 ## in-place model edits before the prepared native equations can read stale data. Normal setters rebuild once.
 func configuration_matches(session: Node) -> bool:
-	return owns_stage(session) and _native.weather_guard_matches(session) \
-		and _native.configuration_guard_matches(session) and _macos_domain_matches(session)
+	if not owns_stage(session):
+		return false
+	if _guard_call_bound:
+		native_guard_call_eligible += 1
+	if native_guard_call_enabled and _guard_call_bound:
+		native_guard_call_answers += 1
+		if not _native.guards_match(session):
+			native_guard_call_refusals += 1
+			return false
+		return _macos_domain_matches(session)
+	return _native.weather_guard_matches(session) and _native.configuration_guard_matches(session) \
+		and _macos_domain_matches(session)
 
 
 func _macos_domain_matches(session: Node) -> bool:
@@ -411,6 +430,7 @@ func prepare(session: Node) -> Dictionary:
 	var configuration_guard: Dictionary = _native.prepare_configuration_guard(session, _configuration_identity)
 	if not weather_guard.get("ok", false) or not configuration_guard.get("ok", false):
 		return _refuse("native preparation identity changed before installation")
+	_guard_call_bound = _native.has_method(&"guards_match")
 	_prepared = true
 	reason = ""
 	return {ok = true, reason = ""}

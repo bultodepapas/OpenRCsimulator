@@ -34,6 +34,7 @@
 namespace nk {
 
 class WeatherGuard {
+	friend struct GuardPair; // NK-11 D1 (nk_guard_pair.hpp)
 	using Variant = godot::Variant;
 	using Object = godot::Object;
 	using Dictionary = godot::Dictionary;
