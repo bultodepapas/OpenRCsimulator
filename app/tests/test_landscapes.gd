@@ -247,7 +247,7 @@ func _check_kyoto(flight: Node, rendered: Node, helicopter: bool) -> void:
 			and absf(sim.state[0] - 13.0) < 0.02 and absf(sim.state[1] + 79.0) < 0.02 and absf(sim.state[2]) < 1.0)
 	var paint := rendered.get_node_or_null("RunwayMarkings") as MultiMeshInstance3D
 	check("Kyoto turf and both marked ends share the physical runway", paint != null and paint.position == Vector3(-12, 0.012, -13)
-		and paint.multimesh.instance_count == 26 and west.east == -79.0 and east.east == 55.0)
+		and paint.multimesh.instance_count == 30 and west.east == -79.0 and east.east == 55.0)
 	var rects: PackedFloat64Array = GroundSurfaces.build(GroundSurfaces.load_table().table, field).rects
 	for pos: Array in [[13, -81.9], [13, 57.9], [6.1, 0], [19.9, 0], [13, 58.1], [20.1, 0]]:
 		var index := GroundContact.surface_at(rects, pos[0], pos[1])
@@ -262,6 +262,11 @@ func _check_kyoto(flight: Node, rendered: Node, helicopter: bool) -> void:
 		rendered.has_node("KyotoBasin") and rendered.has_node("KyotoCity") and rendered.has_node("KamoRiver/Water")
 		and rendered.has_node("TurfStrip") and not rendered.has_node("rough"))
 	var lake: Dictionary = rendered.get_meta("lake_context")
+	var sock: Dictionary = field.flight_cues.filter(func(cue: Dictionary) -> bool: return cue.type == "windsock")[0]
+	var sock_distance := Vector2(sock.east - field.pilot.east, sock.north - field.pilot.north).length()
+	check("Kyoto wind cue stays on dry ground in sight of the pilot and clear of the runway",
+		sock_distance < 30.0 and sock.north - sock.length > 20.0
+		and LakeSurface.shore_distance_validated(lake, sock.north, sock.east) < 0.0)
 	check("the Kamo is physically wet and the runway is on its dry terrace",
 		lake.id == "kamo" and LakeSurface.shore_distance_validated(lake, 46.0, 0.0) > 0.0
 		and LakeSurface.shore_distance_validated(lake, 20.0, -82.0) < 0.0

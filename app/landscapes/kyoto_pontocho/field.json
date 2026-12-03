@@ -437,40 +437,40 @@
       "type": "windsock",
       "collides": false,
       "north": {
-        "value": 0,
+        "value": 27,
         "unit": "m",
         "kind": "estimated",
-        "source": "OpenRC visual wind cue on the pilot side of the strip."
+        "source": "OpenRC visual wind cue on the dry riverside shoulder, in sight at the southern threshold."
       },
       "east": {
-        "value": 26,
+        "value": -68,
         "unit": "m",
         "kind": "estimated",
-        "source": "OpenRC visual wind cue on the pilot side of the strip."
+        "source": "OpenRC visual wind cue on the dry riverside shoulder, in sight at the southern threshold."
       },
       "pole_height": {
         "value": 3.6,
         "unit": "m",
         "kind": "estimated",
-        "source": "OpenRC visual wind cue on the pilot side of the strip."
+        "source": "OpenRC visual wind cue on the dry riverside shoulder, in sight at the southern threshold."
       },
       "length": {
         "value": 2.5,
         "unit": "m",
         "kind": "estimated",
-        "source": "OpenRC visual wind cue on the pilot side of the strip."
+        "source": "OpenRC visual wind cue on the dry riverside shoulder, in sight at the southern threshold."
       },
       "throat_diameter": {
         "value": 0.45,
         "unit": "m",
         "kind": "estimated",
-        "source": "OpenRC visual wind cue on the pilot side of the strip."
+        "source": "OpenRC visual wind cue on the dry riverside shoulder, in sight at the southern threshold."
       },
       "tail_diameter": {
         "value": 0.18,
         "unit": "m",
         "kind": "estimated",
-        "source": "OpenRC visual wind cue on the pilot side of the strip."
+        "source": "OpenRC visual wind cue on the dry riverside shoulder, in sight at the southern threshold."
       }
     },
     {

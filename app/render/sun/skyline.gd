@@ -32,6 +32,8 @@ const EMPTY := -PI / 2.0
 ## (capture_source): reading a mesh back from the renderer in flight cost 1–10 ms per mesh on Forward+, 13–20 ms frames
 ## for the large scenery cells. A finished skyline removes the copies it used.
 const SOURCE_META := &"openrc_skyline_source"
+## An immutable, stationary scenery layer can supply the same bins computed offline for one eye.
+const PROFILE_META := &"openrc_skyline_profile"
 ## capture_source keeps meshes whose top reaches this height: every eye that builds a skyline stands above it.
 const CAPTURE_MIN_TOP_M := 0.5
 
@@ -181,6 +183,15 @@ static func azimuth_bin(dir: Vector3) -> int:
 func _start(node: Node) -> void:
 	if node is Viewport:
 		return # a SubViewport renders its own world (e.g. projected-shadow silhouettes), not the field the eye sees
+	if node.has_meta(PROFILE_META) and node is Node3D:
+		var layer := node as Node3D
+		var profile: Dictionary = layer.get_meta(PROFILE_META)
+		if layer.global_transform == Transform3D.IDENTITY and eye.is_equal_approx(profile.eye):
+			if layer.is_visible_in_tree():
+				var baked: PackedFloat32Array = profile.bins
+				for i in BINS:
+					bins[i] = maxf(bins[i], baked[i])
+			return
 	for child in node.get_children():
 		_stack.append(child)
 	if node is CanvasItem or node is CanvasLayer:

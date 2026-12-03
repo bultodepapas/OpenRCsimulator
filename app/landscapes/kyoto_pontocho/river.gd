@@ -9,6 +9,8 @@ const NearGrass := preload("res://render/near_grass.gd")
 const GRAVEL := "res://assets/landscape/rc-ground/dirt-albedo.jpg"
 const RIVER_STONES := "res://assets/landscape/airfield_detail/river_small_rocks/river_small_rocks_Diffuse_2k.jpg"
 const CONCRETE := "res://assets/landscape/pilot-station/Concrete034_1K-JPG_Color.jpg"
+const APPROACH_LENGTH_M := 14
+const RAIL_HEIGHTS := [0.38, 0.73, 1.13]
 
 # West/east bridge ends in geographic north/east metres (Godot x/z). Width and
 # grade are design estimates. The two outer crossings cover the ends of the cut.
@@ -57,11 +59,10 @@ static func attach(field: Node3D, lake: Dictionary) -> Node3D:
 	_finish_mesh(root, "Water", streams.Water, water)
 	_finish_mesh(root, "Revetments", streams.Revetments, _photo(RIVER_STONES, Color("#c9c6b6"), 0.39))
 	_finish_mesh(root, "RiversideWalks", streams.RiversideWalks, _photo(GRAVEL, Color("#c6bcaa"), 0.29))
-	var detailed := SceneDetail.level() != "low"
-	if detailed:
+	if SceneDetail.level() != "low":
 		_gravel_verge(root, bank, shore, level)
 	for spec: Dictionary in CROSSINGS:
-		_draw_bridge(root, spec, detailed)
+		_draw_bridge(root, spec)
 	_draw_trees(root, lake)
 	field.add_child(root)
 	field.set_meta("lake_context", lake.duplicate(true))
@@ -170,23 +171,54 @@ static func _photo(path: String, color: Color, scale: float) -> StandardMaterial
 	return result
 
 
-# Bridge bodies, parapets, piers and approach contacts share scalar local definitions.
-# Ramp contacts are short stepped envelopes around the sloped surface.
+# Shared by the renderer and the flight contact world at every graphics preset.
 static func _structure(spec: Dictionary, span: float) -> Array[Dictionary]:
 	var parts: Array[Dictionary] = []
 	var road: float = spec.width
 	var top: float = spec.deck
+	var walk := minf(3.8, road * 0.155)
+	var timber: bool = spec.id == "Sanjo"
+	var rail := "Timber" if timber else "Bronze"
+	var bays := ceili(span / 2.7)
 	parts.append(_part("Deck", "Asphalt", 0, top - 0.37, 0, road, 0.74, span))
 	for side: int in [-1, 1]:
-		var rail_x := side * (road / 2.0 - 0.12)
-		parts.append(_part("Rail%d" % side, "", rail_x, top + 0.67, 0, 0.22, 1.34, span))
-		parts.append(_part("Pier%d" % side, "Pier", 0, (top - 3.6) / 2.0, side * span * 0.21,
-			road * 0.81, top + 2.0, 1.25))
-		for j in 3:
-			var mid := (j + 0.5) / 3.0
-			var y := lerpf(top, 0.08, mid)
-			parts.append(_part("Approach%d_%d" % [side, j], "", 0, y * 0.5,
-				side * (span * 0.5 + mid * 14.0), road, y + top / 6.0, 14.0 / 3.0))
+		var x := side * (road * 0.5 - 0.18)
+		parts.append(_part("Walk%d" % side, "Granite", side * (road - walk) * 0.5, top + 0.085, 0, walk, 0.17, span))
+		parts.append(_part("Fascia%d" % side, "Fascia", x, top - 0.47, 0, 0.48, 1.10, span))
+		# The pier runs from its buried footing up to the underside of the slab.
+		var pier_height := top - 0.74 + 2.8
+		parts.append(_part("Pier%d" % side, "Pier", 0, -2.8 + pier_height * 0.5, side * span * 0.21,
+			road * 0.81, pier_height, 1.25))
+		for j in RAIL_HEIGHTS.size():
+			parts.append(_part("Rail%d_%d" % [side, j], rail, x, top + RAIL_HEIGHTS[j], 0, 0.14, 0.105, span))
+		for j in bays + 1:
+			var z := span * (j / float(bays) - 0.5)
+			var pillar := 0.26 if j % 3 == 0 else 0.14
+			parts.append(_part("Post%d_%d" % [side, j], rail, x, top + 0.68, z, pillar, 1.18, pillar))
+			if timber and j % 3 == 0:
+				parts.append(_part("PostCap%d_%d" % [side, j], "Cap", x, top + 1.35, z, 0.28, 0.22, 0.28))
+			elif spec.id == "Shijo" and j % 8 == 0:
+				parts.append(_part("LampShaft%d_%d" % [side, j], "Bronze", x, top + 1.91, z, 0.15, 3.54, 0.15))
+				parts.append(_part("Lantern%d_%d" % [side, j], "Lantern", x, top + 3.81, z, 0.47, 0.55, 0.47))
+				parts.append(_part("LampCap%d_%d" % [side, j], "Bronze", x, top + 4.14, z, 0.60, 0.13, 0.60))
+	return parts
+
+
+# The collision kernel accepts upright boxes. A one-metre tread centred on the
+# road grade approximates its surface to about 10 cm vertically.
+static func _approach_contacts(spec: Dictionary, span: float) -> Array[Dictionary]:
+	var parts: Array[Dictionary] = []
+	var road: float = spec.width
+	var walk := minf(3.8, road * 0.155)
+	for side: int in [-1, 1]:
+		for j in APPROACH_LENGTH_M:
+			var along := j + 0.5
+			var z := side * (span * 0.5 + along)
+			var y := lerpf(spec.deck, 0.08, along / APPROACH_LENGTH_M)
+			parts.append(_part("Approach%d_%d" % [side, j], "", 0, y * 0.5, z, road, y, 1.0))
+			for edge: int in [-1, 1]:
+				parts.append(_part("ApproachWalk%d_%d_%d" % [side, j, edge], "", edge * (road - walk) * 0.5,
+					y + 0.0825, z, walk, 0.165, 1.0))
 	return parts
 
 
@@ -203,7 +235,9 @@ static func bridge_boxes() -> Array[Dictionary]:
 		var span := sqrt(dx * dx + dz * dz)
 		var sin_a := dx / span
 		var cos_a := dz / span
-		for part: Dictionary in _structure(spec, span):
+		var parts := _structure(spec, span)
+		parts.append_array(_approach_contacts(spec, span))
+		for part: Dictionary in parts:
 			var x: float = (spec.west[0] + spec.east[0]) * 0.5 + part.x * cos_a + part.z * sin_a
 			var z: float = (spec.west[1] + spec.east[1]) * 0.5 - part.x * sin_a + part.z * cos_a
 			boxes.append({id = "bridge:" + spec.id + ":" + part.id, kind = "bridge", part = part.id, north = -z,
@@ -212,7 +246,7 @@ static func bridge_boxes() -> Array[Dictionary]:
 	return boxes
 
 
-static func _draw_bridge(parent: Node3D, spec: Dictionary, detailed: bool) -> void:
+static func _draw_bridge(parent: Node3D, spec: Dictionary) -> void:
 	var west := Vector3(spec.west[0], 0, spec.west[1])
 	var east := Vector3(spec.east[0], 0, spec.east[1])
 	var span := west.distance_to(east)
@@ -225,35 +259,17 @@ static func _draw_bridge(parent: Node3D, spec: Dictionary, detailed: bool) -> vo
 	parent.add_child(node)
 	var batches := {}
 	for part: Dictionary in _structure(spec, span):
-		if not str(part.material).is_empty():
-			_box(batches, part.material, Vector3(part.x, part.y, part.z), Vector3(part.w, part.h, part.l))
-	var timber: bool = spec.id == "Sanjo"
-	var rail := "Timber" if timber else "Bronze"
+		_box(batches, part.material, Vector3(part.x, part.y, part.z), Vector3(part.w, part.h, part.l))
 	var walk := minf(3.8, width * 0.155)
 	for side: int in [-1, 1]:
-		var x := side * (width * 0.5 - 0.18)
-		_box(batches, "Granite", Vector3(side * (width * 0.5 - walk * 0.5), top + 0.085, 0), Vector3(walk, 0.17, span))
-		_box(batches, "Fascia", Vector3(x, top - 0.47, 0), Vector3(0.48, 1.10, span))
-		for rail_height: float in [0.38, 0.73, 1.13]:
-			_box(batches, rail, Vector3(x, top + rail_height, 0), Vector3(0.14, 0.105, span))
-		var divisions := ceili(span / (2.7 if detailed else 4.3))
-		for j in divisions + 1:
-			var z := lerpf(-span / 2.0, span / 2.0, j / float(divisions))
-			var pillar := 0.26 if j % 3 == 0 else 0.14
-			_box(batches, rail, Vector3(x, top + 0.68, z), Vector3(pillar, 1.18, pillar))
-			if timber and j % 3 == 0:
-				_box(batches, "Cap", Vector3(x, top + 1.35, z), Vector3(0.28, 0.22, 0.28))
-			elif spec.id == "Shijo" and j % 8 == 0:
-				_box(batches, "Bronze", Vector3(x, top + 1.91, z), Vector3(0.15, 3.54, 0.15))
-				_box(batches, "Lantern", Vector3(x, top + 3.81, z), Vector3(0.47, 0.55, 0.47))
-				_box(batches, "Bronze", Vector3(x, top + 4.14, z), Vector3(0.60, 0.13, 0.60))
-		var slope := atan2(top - 0.08, 14.0)
-		var length := sqrt(14.0 * 14.0 + pow(top - 0.08, 2.0))
-		_box(batches, "Asphalt", Vector3(0, (top + 0.08) * 0.5 - 0.18, side * (span * 0.5 + 7.0)),
+		var slope := atan2(top - 0.08, APPROACH_LENGTH_M)
+		var length := sqrt(APPROACH_LENGTH_M * APPROACH_LENGTH_M + pow(top - 0.08, 2.0))
+		var z := side * (span + APPROACH_LENGTH_M) * 0.5
+		_box(batches, "Asphalt", Vector3(0, (top + 0.08) * 0.5 - 0.18, z),
 			Vector3(width, 0.36, length), side * slope)
 		for edge: int in [-1, 1]:
-			_box(batches, "Granite", Vector3(edge * (width * 0.5 - walk * 0.5), (top + 0.08) * 0.5 + 0.08,
-				side * (span * 0.5 + 7.0)), Vector3(walk, 0.17, length), side * slope)
+			_box(batches, "Granite", Vector3(edge * (width * 0.5 - walk * 0.5), (top + 0.08) * 0.5 + 0.08, z),
+				Vector3(walk, 0.17, length), side * slope)
 	if width > 10.0:
 		_box(batches, "Stripe", Vector3(0, top + 0.012, 0), Vector3(0.13, 0.012, span - 1.0))
 		if width > 20.0:

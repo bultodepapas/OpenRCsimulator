@@ -9,6 +9,8 @@ const BUILDINGS_PATH := "res://landscapes/kyoto_pontocho/buildings.json"
 const BASIN_PATH := "res://landscapes/kyoto_pontocho/basin.glb"
 const CITY_PATH := "res://landscapes/kyoto_pontocho/city_context.glb"
 const CITY_BUILDINGS_PATH := "res://landscapes/kyoto_pontocho/city_context.json"
+const SKYLINE_PATH := "res://landscapes/kyoto_pontocho/pilot_skyline.res"
+const CONTACTS_PATH := "res://landscapes/kyoto_pontocho/city_contacts.res"
 const Field := preload("res://render/field.gd")
 const CollisionWorld := preload("res://scenery/collision_world.gd")
 const CollisionSetup := preload("res://scenery/collision_setup.gd")
@@ -46,6 +48,7 @@ static func _finish(root: Node3D, field: Dictionary) -> Node3D:
 	if not lake.ok:
 		root.free()
 		return null
+	var skyline := load(SKYLINE_PATH) as Resource if ResourceLoader.exists(SKYLINE_PATH) else null
 	for path: String in [BASIN_PATH, CITY_PATH, DISTRICT_PATH]:
 		var scene := load(path) as PackedScene
 		if scene == null:
@@ -54,6 +57,8 @@ static func _finish(root: Node3D, field: Dictionary) -> Node3D:
 		var layer := scene.instantiate() as Node3D
 		layer.name = {BASIN_PATH: "KyotoBasin", CITY_PATH: "KyotoCity", DISTRICT_PATH: "Pontocho"}[path]
 		root.add_child(layer)
+		if skyline != null:
+			layer.set_meta(Skyline.PROFILE_META, {eye = skyline.get_meta("eye"), bins = skyline.get_meta(layer.name)})
 		var adjusted := {}
 		for tile: MeshInstance3D in layer.find_children("*", "MeshInstance3D", true, false):
 			# The surveys already contain sun and sky highlights. Keep them matte in the sim's daylight.
@@ -64,9 +69,6 @@ static func _finish(root: Node3D, field: Dictionary) -> Node3D:
 				if not adjusted.has(original):
 					adjusted[original] = _photo_material(original, path)
 				tile.set_surface_override_material(i, adjusted[original])
-			if path == BASIN_PATH:
-				continue
-			Skyline.capture_source(tile, tile.transform)
 	River.attach(root, lake.lake)
 	EastBank.attach(root)
 	for surface: Dictionary in field.surfaces:
@@ -141,6 +143,9 @@ static func _runway_paint(runway: Dictionary) -> MultiMeshInstance3D:
 		strokes.append(Rect2(0.0, side * (width * 0.5 - 0.24), length - 1.0, 0.13))
 		for stripe in 6:
 			strokes.append(Rect2(side * (length * 0.5 - 2.8), (float(stripe) - 2.5) * width / 8.0, 3.6, 0.42))
+		# Paired marks twenty metres inside each end give the pilot a touchdown reference.
+		for lateral: float in [-1.0, 1.0]:
+			strokes.append(Rect2(side * (length * 0.5 - 20.0), lateral * width * 0.27, 3.0, 0.72))
 	var dash_count := floori((length - 20.0) / 10.0)
 	for dash in dash_count:
 		strokes.append(Rect2((dash - (dash_count - 1) * 0.5) * 10.0, 0.0, 4.0, 0.22))
@@ -175,6 +180,17 @@ static func collision_world(field: Dictionary) -> Dictionary:
 	var base := CollisionSetup.build(physical_field)
 	if not base.ok:
 		return base
+	# Custom scenery still joins the authoritative sorted inventory. For ordinary starts
+	# the packed index decodes into a private world, including fresh bins and damage data.
+	if base.world.proxies.is_empty() and ResourceLoader.exists(CONTACTS_PATH):
+		var baked := load(CONTACTS_PATH) as Resource
+		var world: Variant = bytes_to_var(baked.get_meta("world_bytes"))
+		if world is Dictionary and world.get("format") == CollisionWorld.FORMAT:
+			return {ok = true, errors = PackedStringArray(), world = world}
+	return build_contacts(base.world)
+
+
+static func build_contacts(base_world: Dictionary) -> Dictionary:
 	var buildings := []
 	for path: String in [BUILDINGS_PATH, CITY_BUILDINGS_PATH]:
 		var records: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -186,4 +202,4 @@ static func collision_world(field: Dictionary) -> Dictionary:
 		return {ok = false, world = {}, errors = lake.errors}
 	var structures := River.bridge_boxes()
 	structures.append_array(EastBank.obstacle_boxes())
-	return CollisionWorld.with_city_obstacles(base.world, buildings, structures, River.tree_sites(lake.lake))
+	return CollisionWorld.with_city_obstacles(base_world, buildings, structures, River.tree_sites(lake.lake))
