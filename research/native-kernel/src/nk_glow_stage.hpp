@@ -58,6 +58,14 @@ struct GlowStageResult {
 	R firing_fraction = kNan; // NK-6b: the lifecycle point's firing fraction, as GlowFlight.point publishes it
 };
 
+// NK-13: a fresh result in place, the derivative's storage kept.
+inline void glow_stage_result_clear(GlowStageResult &r) {
+	std::vector<R> derivative = std::move(r.derivative);
+	derivative.clear();
+	r = GlowStageResult();
+	r.derivative = std::move(derivative);
+}
+
 // The event locator evaluates the connected left limit even at or just past
 // the resource surface. Match GlowFlight._connected_trial_fuel exactly; never
 // add a fixed epsilon that can round back onto the unusable reserve.
@@ -193,17 +201,19 @@ struct GlowFeedRejectionWitness {
 // closure; otherwise it can be evaluated after the trial blade. `wheel_rates`
 // must be from that same ground sample. The feed solve invokes only native
 // pure functions and never crosses the Godot boundary.
-inline GlowStageResult glow_stage_finish(const GlowStageModel &model, const GlowStageTrial &trial,
+// NK-13: the result is written into `out`, the caller's kept storage.
+inline void glow_stage_finish(const GlowStageModel &model, const GlowStageTrial &trial,
 		const PropModel &prop, const R *body, const R *values, const R *external,
-		const R *wheel_rates, int wheel_count, R throttle, R gravity, GlowStageRejection *rejection = nullptr) {
+		const R *wheel_rates, int wheel_count, R throttle, R gravity, GlowStageResult &out,
+		GlowStageRejection *rejection = nullptr) {
 	if (rejection != nullptr) rejection->code = GlowRejectionCode::None;
-	GlowStageResult out;
+	glow_stage_result_clear(out);
 	if (!model.ready || !trial.ok || body == nullptr || values == nullptr || external == nullptr || wheel_count < 0 ||
-			(wheel_count > 0 && wheel_rates == nullptr)) return out;
+			(wheel_count > 0 && wheel_rates == nullptr)) return;
 	// With feed the point owns the clipped stage mass; otherwise evaluate()
 	// falls back to raw properties. The ground owner may need raw mass in both.
 	const LiquidMassProperties &mass = model.has_feed ? trial.stage_mass.properties : trial.raw_mass;
-	if (!mass.ok) return out;
+	if (!mass.ok) return;
 	const GlowLifecycleState &state = trial.state;
 	GlowLifecyclePoint life;
 	GlowCoupledStage coupling;
@@ -222,7 +232,7 @@ inline GlowStageResult glow_stage_finish(const GlowStageModel &model, const Glow
 				model.lifecycle.source.displacement_m3, cycle, model.lifecycle.throttle_capacity_m3_s);
 		const auto context = glow_feed_prepare_context(model.feed, solve_fuel, model.main_capacity_kg,
 				model.unusable_kg, admission, trial.rpm);
-		if (!context.ok) return out;
+		if (!context.ok) return;
 		const GlowLifecyclePoint base = glow_lifecycle_evaluate(model.lifecycle, state, trial.rpm, throttle,
 				trial.mixture, trial.dry_density, trial.ambient_k, trial.cooling_mps, 1.0, trial.lifecycle_floor);
 		GlowCoupledStage base_coupling;
@@ -285,7 +295,7 @@ inline GlowStageResult glow_stage_finish(const GlowStageModel &model, const Glow
 		}, 1.0);
 		if (!solve.ok) {
 			if (rejection != nullptr) witness.publish_on_failure(rejection);
-			return out;
+			return;
 		}
 		feed_factor = solve.factor;
 		life = solve.payload.life;
@@ -293,10 +303,10 @@ inline GlowStageResult glow_stage_finish(const GlowStageModel &model, const Glow
 	} else {
 		life = glow_lifecycle_evaluate(model.lifecycle, state, trial.rpm, throttle, trial.mixture,
 				trial.dry_density, trial.ambient_k, trial.cooling_mps, feed_factor, trial.lifecycle_floor);
-		if (!life.ok) return out;
+		if (!life.ok) return;
 		coupling = glow_coupled_stage(body, external, values, prop, model.lifecycle, state, life, trial.blade,
 				mass, trial.dry_density, gravity, rejection);
-		if (!coupling.ok) return out;
+		if (!coupling.ok) return;
 		if (model.has_feed) {
 			// point() still evaluates feed telemetry off the main tank, without
 			// pickup; apparent-gravity *inputs* must validate even if its computed
@@ -307,9 +317,9 @@ inline GlowStageResult glow_stage_finish(const GlowStageModel &model, const Glow
 					model.lifecycle.source.displacement_m3, cycle, model.lifecycle.throttle_capacity_m3_s);
 			const auto context = glow_feed_prepare_context(model.feed, maxf(trial.stage_mass.main_fuel_kg, 0.0),
 					model.main_capacity_kg, model.unusable_kg, admission, trial.rpm);
-			if (!context.ok || !is_finite(mass.mass_kg) || mass.mass_kg.v <= 0.0) return out;
+			if (!context.ok || !is_finite(mass.mass_kg) || mass.mass_kg.v <= 0.0) return;
 			for (int i = 0; i < 3; ++i) if (!is_finite(external[i]) || !is_finite(tank_arm[i]) ||
-					!is_finite(coupling.body_derivative[i + 10]) || !is_finite(omega[i])) return out;
+					!is_finite(coupling.body_derivative[i + 10]) || !is_finite(omega[i])) return;
 		}
 	}
 	// The reused rotor/body response was built at feed factor 1, while the
@@ -325,7 +335,6 @@ inline GlowStageResult glow_stage_finish(const GlowStageModel &model, const Glow
 	out.feed_factor = feed_factor;
 	out.firing_fraction = life.firing_fraction;
 	out.ok = true;
-	return out;
 }
 
 } // namespace nk

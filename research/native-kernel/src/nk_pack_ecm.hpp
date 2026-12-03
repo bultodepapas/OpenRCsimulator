@@ -44,6 +44,14 @@ struct PackEcmPoint {
 	std::vector<R> rates;
 };
 
+// NK-13: a fresh point in place, the rates' storage kept.
+inline void pack_ecm_point_clear(PackEcmPoint &p) {
+	std::vector<R> rates = std::move(p.rates);
+	rates.clear();
+	p = PackEcmPoint();
+	p.rates = std::move(rates);
+}
+
 constexpr int kPackChargeIndex = 0;
 constexpr int kPackEnergyIndex = 1;
 constexpr int kPackLossIndex = 2;
@@ -219,29 +227,30 @@ inline R pack_ecm_sample(const std::vector<double> &table, size_t nz, const Pack
 }
 
 // PackEcm.evaluate's compact stage path. `block` is stage-local, and the caller supplies
-// stage-local ambient temperature and cooling speed. Do not retain these results across stages.
-inline PackEcmPoint pack_ecm_evaluate(R rpm, R duty, bool enabled, const R *block, int size,
+// stage-local ambient temperature and cooling speed. Do not retain these results across stages. NK-13: the point is
+// written into `out`, the caller's kept storage; its rates are meaningful only when `out.ok`.
+inline void pack_ecm_evaluate(R rpm, R duty, bool enabled, const R *block, int size,
 		const PackEcmModel &battery, const ElectricMotorModel &motor, R ambient_k, R cooling_speed_mps,
-		bool available_at_zero) {
-	PackEcmPoint out;
+		bool available_at_zero, PackEcmPoint &out) {
+	pack_ecm_point_clear(out);
 	if (block == nullptr || !pack_ecm_shapes_valid(battery) || size != pack_ecm_block_size(battery)) {
-		return out;
+		return;
 	}
 	for (int i = 0; i < size; ++i) {
 		if (!is_finite(block[i])) {
-			return out;
+			return;
 		}
 	}
 	if (!is_finite(rpm) || rpm.v < 0.0 || !is_finite(duty) || duty.v < 0.0 || duty.v > 1.0 ||
 			!is_finite(ambient_k) || ambient_k.v <= 0.0 || !is_finite(cooling_speed_mps)) {
-		return out;
+		return;
 	}
 	const int count = battery.branches;
 	const int t_index = kPackRcIndex + 2 * count;
 	const R temperature = block[t_index];
 	const R limit = block[t_index + 2];
 	if (temperature.v <= 0.0 || limit.v < 0.0 || limit.v > 1.0) {
-		return out;
+		return;
 	}
 	const R n = static_cast<double>(battery.series);
 	const R q_group = battery.group_capacity_c;
@@ -274,11 +283,11 @@ inline PackEcmPoint pack_ecm_evaluate(R rpm, R duty, bool enabled, const R *bloc
 	const R polarization = (n - 1.0) * sum_v_a + sum_v_w;
 	const R e_oc = open_circuit - polarization;
 	if (!is_finite(e_oc) || !is_finite(pack_r) || pack_r.v < 0.0) {
-		return out;
+		return;
 	}
 	const bool exhausted = q_w.v <= 0.0 && !available_at_zero;
 	if (q_w.v < 0.0 && !available_at_zero) {
-		return out;
+		return;
 	}
 	const R effective_duty = enabled && !exhausted ? minf(duty, limit) : R(0.0);
 	const R aux_demand = battery.auxiliary_current_a;
@@ -291,7 +300,7 @@ inline PackEcmPoint pack_ecm_evaluate(R rpm, R duty, bool enabled, const R *bloc
 	} else {
 		const R bus_without_motor = e_oc - pack_r * aux_demand;
 		if (!is_finite(bus_without_motor) || bus_without_motor.v <= 0.0) {
-			return out;
+			return;
 		}
 		const R back_emf = rpm / motor.kv_rpm_per_volt;
 		const R numerator = effective_duty * bus_without_motor - back_emf;
@@ -300,20 +309,21 @@ inline PackEcmPoint pack_ecm_evaluate(R rpm, R duty, bool enabled, const R *bloc
 		pack_current = effective_duty * motor_current + aux_demand;
 		bus_voltage = e_oc - pack_r * pack_current;
 		if (!is_finite(motor_current) || !is_finite(bus_voltage) || bus_voltage.v <= 0.0) {
-			return out;
+			return;
 		}
 		source = electric_motor_evaluate(rpm, effective_duty, bus_voltage, motor, enabled);
 		if (source.ok) {
 			const R tolerance = 1e-11 * maxf(1.0, maxf(absf(motor_current), absf(source.motor_current_a)));
 			if (absf(source.motor_current_a - motor_current).v > tolerance.v) {
-				return out;
+				return;
 			}
 		}
 	}
 	if (!source.ok) {
-		return out;
+		return;
 	}
-	std::vector<R> rates(static_cast<size_t>(size));
+	std::vector<R> &rates = out.rates;
+	rates.assign(static_cast<size_t>(size), R());
 	R rc_dissipation = 0.0;
 	for (int k = 0; k < count; ++k) {
 		const R v_a = block[kPackRcIndex + k];
@@ -333,7 +343,7 @@ inline PackEcmPoint pack_ecm_evaluate(R rpm, R duty, bool enabled, const R *bloc
 	rates[t_index + 1] = (bus_voltage - block[t_index + 1]) / battery.lvc_filter_s;
 	for (const R &value : rates) {
 		if (!is_finite(value)) {
-			return out;
+			return;
 		}
 	}
 	out.ok = true;
@@ -342,19 +352,18 @@ inline PackEcmPoint pack_ecm_evaluate(R rpm, R duty, bool enabled, const R *bloc
 	out.motor_current_a = motor_current;
 	out.pack_current_a = pack_current;
 	out.bus_voltage_v = bus_voltage;
-	out.rates = std::move(rates);
-	return out;
 }
 
 // FlightSession._battery_point for a pack. Trial charge below zero stays connected until
 // the event boundary is projected; q == 0 takes the disconnected branch.
-inline PackEcmPoint pack_ecm_stage(R rpm, R duty, const R *block, int size, const PackEcmModel &battery,
-		const ElectricMotorModel &motor, bool enabled, R ambient_k, R cooling_speed_mps) {
+inline void pack_ecm_stage(R rpm, R duty, const R *block, int size, const PackEcmModel &battery,
+		const ElectricMotorModel &motor, bool enabled, R ambient_k, R cooling_speed_mps, PackEcmPoint &out) {
 	if (!pack_ecm_block_valid(block, size, battery, true)) {
-		return {};
+		pack_ecm_point_clear(out);
+		return;
 	}
-	return pack_ecm_evaluate(rpm, duty, enabled, block, size, battery, motor, ambient_k, cooling_speed_mps,
-			block[kPackChargeIndex].v < 0.0);
+	pack_ecm_evaluate(rpm, duty, enabled, block, size, battery, motor, ambient_k, cooling_speed_mps,
+			block[kPackChargeIndex].v < 0.0, out);
 }
 
 } // namespace nk

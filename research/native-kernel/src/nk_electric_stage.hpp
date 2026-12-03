@@ -34,27 +34,39 @@ struct ElectricPreparedSource {
 	ElectricStagePoint evaluate(R rpm, R duty, const R *block, int size, bool enabled,
 			R ambient_k, R cooling_mps) const {
 		ElectricStagePoint out;
-		if (!ready) return out;
+		PackEcmPoint pack_point;
+		evaluate(rpm, duty, block, size, enabled, ambient_k, cooling_mps, out, pack_point);
+		return out;
+	}
+
+	// NK-13: the same point written into `out`, with `pack_point` as the pack's working storage; both are the
+	// caller's kept storage. `out` is reset first as a fresh point.
+	void evaluate(R rpm, R duty, const R *block, int size, bool enabled, R ambient_k, R cooling_mps,
+			ElectricStagePoint &out, PackEcmPoint &pack_point) const {
+		out.ok = false;
+		out.values = {};
+		out.rates.clear();
+		if (!ready) return;
 		if (kind == ElectricBatteryKind::FixedVoltage) {
-			if (size != 0) return out;
+			if (size != 0) return;
 			const ElectricMotorPoint point = electric_motor_evaluate(rpm, duty, fixed_voltage, motor, enabled);
-			if (!point.ok) return out;
+			if (!point.ok) return;
 			out.values = {point.shaft_torque_nm, point.motor_current_a, point.battery_current_a, fixed_voltage};
 		} else if (kind == ElectricBatteryKind::OcvResistance) {
 			const OcvBatteryPoint point = ocv_battery_stage(rpm, duty, block, size, ocv, motor, enabled);
-			if (!point.ok) return out;
+			if (!point.ok) return;
 			out.values = {point.motor.shaft_torque_nm, point.motor_current_a, point.pack_current_a, point.bus_voltage_v};
 			out.rates.assign(point.rates.begin(), point.rates.end());
 		} else if (kind == ElectricBatteryKind::PackEcm) {
-			PackEcmPoint point = pack_ecm_stage(rpm, duty, block, size, pack, motor, enabled, ambient_k, cooling_mps);
-			if (!point.ok) return out;
-			out.values = {point.motor.shaft_torque_nm, point.motor_current_a, point.pack_current_a, point.bus_voltage_v};
-			out.rates = std::move(point.rates);
+			pack_ecm_stage(rpm, duty, block, size, pack, motor, enabled, ambient_k, cooling_mps, pack_point);
+			if (!pack_point.ok) return;
+			out.values = {pack_point.motor.shaft_torque_nm, pack_point.motor_current_a, pack_point.pack_current_a,
+				pack_point.bus_voltage_v};
+			out.rates.assign(pack_point.rates.begin(), pack_point.rates.end());
 		} else {
-			return out;
+			return;
 		}
 		out.ok = true;
-		return out;
 	}
 };
 

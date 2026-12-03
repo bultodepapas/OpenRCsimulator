@@ -127,6 +127,10 @@ struct StageScratch {
 	std::vector<R> rates;       // the wheel rates of stage_ground
 	std::vector<R> wheel_loads; // wheels_evaluate's loads
 	std::vector<R> legacy;      // legacy_ground_loads' loads
+	GlowStageResult glow;       // glow_stage_finish's result
+	LiquidStageResult liquid;   // liquid_stage_finish's result
+	ElectricStagePoint source;  // the electric source point
+	PackEcmPoint pack;          // the pack point behind it
 };
 
 // A callback into immutable native weather only. Its context is local to one RK stage (the tick's aux) or to one
@@ -382,8 +386,9 @@ inline void stage_evaluate(const R *s, const R *values, int value_count, R stage
 		}
 	}
 	if (m.glow.ready) {
-		const auto result = glow_stage_finish(m.glow, glow_trial, m.prop, s, values, total.data(), rates.data(),
-			static_cast<int>(rates.size()), ctx.throttle, m.gravity, rejection);
+		GlowStageResult &result = scratch.glow;
+		glow_stage_finish(m.glow, glow_trial, m.prop, s, values, total.data(), rates.data(),
+			static_cast<int>(rates.size()), ctx.throttle, m.gravity, result, rejection);
 		if (!result.ok) return;
 		out.shaped = true;
 		out.loads = result.loads;
@@ -394,15 +399,15 @@ inline void stage_evaluate(const R *s, const R *values, int value_count, R stage
 		out.glow_firing_fraction = result.firing_fraction;
 		return;
 	}
-	ElectricStagePoint source;
+	ElectricStagePoint &source = scratch.source; // written and read only for an electric stage
 	ElectricCouplingResult coupling;
 	if (m.electric) {
 		const bool dynamic = m.electric_source.kind != ElectricBatteryKind::FixedVoltage;
 		const R ambient = spatial_flow_finite3(s) ? atmosphere.temperature_k : R(kNan);
 		const R cooling = m.electric_source.kind == ElectricBatteryKind::PackEcm ?
 			m.electric_source.pack.cooling_airflow_fraction * sqrt_(air.v[0] * air.v[0] + air.v[1] * air.v[1] + air.v[2] * air.v[2]) : R(0.0);
-		source = m.electric_source.evaluate(rpm, ctx.throttle, values + L.rotor_index + 1, L.battery_size,
-			ctx.power_enabled, ambient, cooling);
+		m.electric_source.evaluate(rpm, ctx.throttle, values + L.rotor_index + 1, L.battery_size,
+			ctx.power_enabled, ambient, cooling, source, scratch.pack);
 		const ElectricCouplingSource drive{source.ok, source.values[0], source.values[1]};
 		coupling = electric_coupled_response(s, trial_rpm, m.prop, m.electric_source.motor, m.inertia.data(), m.inverse.data(),
 			prop_air.velocity.data(), rho, atmosphere.engine_charge_ratio, ctx.throttle, dynamic, drive, total.data());
@@ -432,9 +437,11 @@ inline void stage_evaluate(const R *s, const R *values, int value_count, R stage
 			static_cast<int>(ctx.preview_values.size()) == value_count;
 		for (int i = 0; i < 13 && capture; ++i) capture = s[i] == ctx.preview_body[i];
 		for (int i = 0; i < value_count && capture; ++i) capture = values[i] == ctx.preview_values[i];
-		const auto result = liquid_stage_finish(m.liquid, liquid_layout, liquid_trial, s, total.data(), prop_air.velocity.data(),
+		LiquidStageResult &result = scratch.liquid;
+		liquid_stage_finish(m.liquid, liquid_layout, liquid_trial, s, total.data(), prop_air.velocity.data(),
 			air.v, explicit_air != nullptr, m.prop, ctx.throttle, rho, atmosphere.engine_charge_ratio, m.gravity,
-			out.derivative.data(), expected, rates.data(), static_cast<int>(rates.size()), turbine ? &turbine_point : nullptr, capture);
+			out.derivative.data(), expected, rates.data(), static_cast<int>(rates.size()), turbine ? &turbine_point : nullptr,
+			result, capture);
 		if (!result.ok) return;
 		out.shaped = true;
 		out.loads = result.loads;

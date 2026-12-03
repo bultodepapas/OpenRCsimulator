@@ -52,6 +52,14 @@ struct LiquidStageResult {
 	R source_off_rpm_rate = 0.0;
 };
 
+// NK-13: a fresh result in place, the derivative's storage kept.
+inline void liquid_stage_result_clear(LiquidStageResult &r) {
+	std::vector<R> derivative = std::move(r.derivative);
+	derivative.clear();
+	r = LiquidStageResult();
+	r.derivative = std::move(derivative);
+}
+
 // Equivalent to LiquidFlight.valid(..., true) and properties(..., true).
 // A negative fuel trial is allowed for event localization, but all entries
 // (including wheel, wash, and latch slots) must remain finite and the source
@@ -102,15 +110,16 @@ inline LiquidStageTrial liquid_trial_properties(const LiquidStageModel &model, c
 // For a turbine, pass the point produced before evaluating its airframe loads
 // by liquid_turbine_stage(inlet_air, trial.rpm, throttle, model.turbine, rho,
 // trial.running). For gas pass a null turbine_point. Input pointers are borrowed.
-inline LiquidStageResult liquid_stage_finish(const LiquidStageModel &model, const LiquidStageLayout &layout,
+// NK-13: the result is written into `out`, the caller's kept storage.
+inline void liquid_stage_finish(const LiquidStageModel &model, const LiquidStageLayout &layout,
 		const LiquidStageTrial &trial, const R *body, const R *external, const R *prop_air,
 		const R *datum_air, bool explicit_air, const PropModel &prop, R throttle, R rho, R charge_ratio, R gravity,
 		const R *wash_rates, int wash_count, const R *wheel_rates, int wheel_count,
-		const LiquidTurbineStage *turbine_point, bool capture_pre_reaction = false) {
-	LiquidStageResult out;
+		const LiquidTurbineStage *turbine_point, LiquidStageResult &out, bool capture_pre_reaction = false) {
+	liquid_stage_result_clear(out);
 	if (!model.ready || !trial.ok || body == nullptr || external == nullptr || wheel_count != layout.wheel_count ||
 			wash_count != layout.rotor_index || wheel_count < 0 || wash_count < 0 ||
-			(wheel_count > 0 && wheel_rates == nullptr) || (wash_count > 0 && wash_rates == nullptr)) return out;
+			(wheel_count > 0 && wheel_rates == nullptr) || (wash_count > 0 && wash_rates == nullptr)) return;
 	const auto &cg = trial.mass.cg;
 	const R shift[3] = {cg[1] * external[2] - cg[2] * external[1],
 			cg[2] * external[0] - cg[0] * external[2], cg[0] * external[1] - cg[1] * external[0]};
@@ -118,11 +127,11 @@ inline LiquidStageResult liquid_stage_finish(const LiquidStageModel &model, cons
 			external[4] - shift[1], external[5] - shift[2]};
 	R rpm_rate, fuel_rate;
 	if (model.gas) {
-		if (prop_air == nullptr || datum_air == nullptr) return out;
+		if (prop_air == nullptr || datum_air == nullptr) return;
 		const LiquidGasStage source = liquid_gas_coupled_stage(body, cg_loads, prop_air, datum_air, explicit_air,
 				trial.rpm, throttle, rho, charge_ratio, trial.running, model.gas_shaft, prop, model.gas_fuel,
 				trial.mass.inertia.data(), trial.mass.inverse.data());
-		if (!source.ok) return out;
+		if (!source.ok) return;
 		out.loads = source.loads;
 		out.rotor = source.rotor;
 		rpm_rate = source.rpm_rate;
@@ -141,13 +150,16 @@ inline LiquidStageResult liquid_stage_finish(const LiquidStageModel &model, cons
 			}
 		}
 	} else {
-		if (turbine_point == nullptr || !turbine_point->ok || wash_count != 0) return out;
+		if (turbine_point == nullptr || !turbine_point->ok || wash_count != 0) return;
 		for (int i = 0; i < 6; ++i) out.loads[i] = cg_loads[i];
 		out.rotor = turbine_point->rotor;
 		rpm_rate = turbine_point->rpm_rate;
 		fuel_rate = turbine_point->fuel_rate;
 	}
-	if (!is_finite(fuel_rate) || fuel_rate.v < 0.0) return LiquidStageResult{};
+	if (!is_finite(fuel_rate) || fuel_rate.v < 0.0) {
+		liquid_stage_result_clear(out);
+		return;
+	}
 	out.derivative.reserve(static_cast<size_t>(wash_count + wheel_count + 3));
 	for (int i = 0; i < wash_count; ++i) out.derivative.push_back(wash_rates[i]);
 	out.derivative.push_back(rpm_rate);
@@ -157,7 +169,6 @@ inline LiquidStageResult liquid_stage_finish(const LiquidStageModel &model, cons
 	out.body_derivative = liquid_fixed_datum_derivative(body, trial.mass, out.loads.data(), out.loads.data() + 3,
 			gravity, out.rotor.data());
 	out.ok = true;
-	return out;
 }
 
 } // namespace nk
