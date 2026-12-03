@@ -64,8 +64,9 @@ inline void liquid_stage_result_clear(LiquidStageResult &r) {
 // A negative fuel trial is allowed for event localization, but all entries
 // (including wheel, wash, and latch slots) must remain finite and the source
 // latch must be exactly 0 or 1. Mass preserves residue-rounding twice.
+// NK-13: `overflow` is the caller's storage for more than 16 resource amounts.
 inline LiquidStageTrial liquid_trial_properties(const LiquidStageModel &model, const LiquidStageLayout &layout,
-		const R *values, int count, bool power_enabled) {
+		const R *values, int count, bool power_enabled, std::vector<R> &overflow) {
 	LiquidStageTrial out;
 	if (!model.ready || values == nullptr || layout.rotor_index < 0 || layout.wheel_count < 0 ||
 			layout.wheel_index != layout.rotor_index + 1 || (!model.gas && layout.rotor_index != 0) ||
@@ -84,7 +85,6 @@ inline LiquidStageTrial liquid_trial_properties(const LiquidStageModel &model, c
 	const R inventory_usable = liquid_inventory_usable_mass(onboard, model.unusable_kg, model.capacity_kg);
 	const size_t resource_count = model.mass.resources.size();
 	std::array<R, 16> local{};
-	static thread_local std::vector<R> overflow;
 	R *amounts = local.data();
 	if (resource_count > local.size()) {
 		overflow.resize(resource_count);

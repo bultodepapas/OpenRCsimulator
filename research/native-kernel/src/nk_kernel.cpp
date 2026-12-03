@@ -4942,10 +4942,10 @@ public:
 				p.inertia[static_cast<size_t>(i)] = v[5 + i];
 				p.inverse[static_cast<size_t>(i)] = v[11 + i];
 			}
-			if (!nk::hull_loads_at_properties(state, stage_.hull, p, &hull_diagnostics_).ok) return refuse;
+			if (!nk::hull_loads_at_properties(state, stage_.hull, p, &hull_diagnostics_, &stage_scratch_.hull).ok) return refuse;
 		} else {
 			std::array<nk::R, 6> loads;
-			nk::hull_loads(state, stage_.hull, loads, &hull_diagnostics_);
+			nk::hull_loads(state, stage_.hull, loads, &hull_diagnostics_, &stage_scratch_.hull);
 		}
 		if (hull_diagnostics_.covered) return refuse;
 		hull_rows_scratch_.clear();

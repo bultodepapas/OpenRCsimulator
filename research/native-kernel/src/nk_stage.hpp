@@ -131,6 +131,9 @@ struct StageScratch {
 	LiquidStageResult liquid;   // liquid_stage_finish's result
 	ElectricStagePoint source;  // the electric source point
 	PackEcmPoint pack;          // the pack point behind it
+	std::vector<R> ge;          // aero_loads' ground-effect factors
+	HullScratch hull;           // the soft hull's samples and live-hull copy
+	std::vector<R> overflow;    // liquid_trial_properties' amounts beyond 16 resources
 };
 
 // A callback into immutable native weather only. Its context is local to one RK stage (the tick's aux) or to one
@@ -185,13 +188,13 @@ inline bool stage_ground(const R *s, const StageModel &m, const TickContext &ctx
 			if (!m.hull.present) return false;
 			// FlightSession avoids live contact evaluation entirely above geometry reach.
 			if (-s[2] <= m.hull.reach) {
-				const auto sampled = hull_loads_at_properties(s, m.hull, *live);
+				const auto sampled = hull_loads_at_properties(s, m.hull, *live, nullptr, &scratch.hull);
 				if (!sampled.ok) return false;
 				has_hull = sampled.touched;
 				hull = sampled.loads;
 			}
 		} else {
-			has_hull = hull_loads(s, m.hull, hull);
+			has_hull = hull_loads(s, m.hull, hull, nullptr, &scratch.hull);
 		}
 		if (has_hull) {
 			for (const R &value : hull) {
@@ -210,7 +213,7 @@ inline bool stage_ground(const R *s, const StageModel &m, const TickContext &ctx
 			if (!spatial_point_delta(point, m.retraction.drag_center.data(), delta)) return false;
 			delta_ptr = delta;
 		}
-		const auto drag = retractable_drag(s, air->v, m.retraction, extension, rho, delta_ptr, delta_ptr ? 3 : 0);
+		const RetractableDrag drag = retractable_drag(s, air->v, m.retraction, extension, rho, delta_ptr, delta_ptr ? 3 : 0);
 		if (!drag.empty()) {
 			if (drag.size() != 6) return false;
 			for (int i = 0; i < 6; ++i) {
@@ -287,7 +290,8 @@ inline void stage_evaluate(const R *s, const R *values, int value_count, R stage
 		return;
 	}
 	const LiquidStageLayout liquid_layout{L.rotor_index, L.wheel_index, L.wheel_count};
-	const auto liquid_trial = m.liquid.ready ? liquid_trial_properties(m.liquid, liquid_layout, values, value_count, ctx.power_enabled) : LiquidStageTrial{};
+	const auto liquid_trial = m.liquid.ready ? liquid_trial_properties(m.liquid, liquid_layout, values, value_count, ctx.power_enabled,
+		scratch.overflow) : LiquidStageTrial{};
 	if (m.liquid.ready && !liquid_trial.ok) return;
 	const bool turbine = (m.liquid.ready && !m.liquid.gas) || m.prescribed.is_turbine();
 	const bool prescribed_joint = m.prescribed.coupled() || m.prescribed.continuous_turbine();
@@ -333,7 +337,7 @@ inline void stage_evaluate(const R *s, const R *values, int value_count, R stage
 		aero_valid = evaluated.ok;
 		aero = evaluated.loads;
 	} else {
-		aero = aero_loads(s, air, ctx.deflections, m.aero, rho, downwash_cl, ground_up);
+		aero = aero_loads(s, air, ctx.deflections, m.aero, rho, downwash_cl, ground_up, scratch.ge);
 	}
 	std::array<R, 6> total;
 	const R *explicit_air = m.spatial_weather && spatial_flow.ok ? spatial_flow.propulsion_air.data() : nullptr;

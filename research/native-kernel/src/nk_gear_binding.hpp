@@ -63,8 +63,9 @@ public:
 			for (int i = 0; i < 3; ++i) velocity[i] = air[i];
 			std::vector<R> delta;
 			for (int64_t i = 0; i < ambient_delta.size(); ++i) delta.push_back(ambient_delta[i]);
-			result = retractable_drag(state, velocity, model_, extension, density,
+			const RetractableDrag drag = retractable_drag(state, velocity, model_, extension, density,
 				delta.empty() ? nullptr : delta.data(), static_cast<int>(delta.size()));
+			result.assign(drag.begin(), drag.end());
 		} else if (part == 2) {
 			result = {retractable_advance(extension, target, dt, model_)};
 		}

@@ -137,8 +137,18 @@ struct HullDiagnostics {
 	bool covered = false;
 };
 
+// NK-13: working storage of hull_loads and hull_loads_at_properties, owned by the caller (the kernel's stage
+// scratch); every use clears or assigns it first. Without it each call uses fresh locals.
+struct HullScratch {
+	std::vector<std::array<R, 3>> points_ned;
+	std::vector<LakeCover> samples;
+	std::vector<unsigned char> active;
+	HullPrepared prepared;
+};
+
 // hull_contact.gd loads(s, prepared). `touched` false = the reference's empty array.
-inline bool hull_loads(const R *s, const HullPrepared &h, std::array<R, 6> &out, HullDiagnostics *diagnostics = nullptr) {
+inline bool hull_loads(const R *s, const HullPrepared &h, std::array<R, 6> &out, HullDiagnostics *diagnostics = nullptr,
+		HullScratch *scratch = nullptr) {
 	out = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
 	if (!h.present || (-s[2]).v > h.reach.v) {
 		return false;
@@ -150,8 +160,10 @@ inline bool hull_loads(const R *s, const HullPrepared &h, std::array<R, 6> &out,
 	const R down[3] = {2.0 * (x * z - w * y), 2.0 * (y * z + w * x), 1.0 - 2.0 * (x * x + y * y)};
 	bool touched = false;
 	bool lake_sampled = h.lake.present;
-	static thread_local std::vector<std::array<R, 3>> points_ned;
-	static thread_local std::vector<LakeCover> samples;
+	std::vector<std::array<R, 3>> local_points_ned;
+	std::vector<LakeCover> local_samples;
+	std::vector<std::array<R, 3>> &points_ned = scratch != nullptr ? scratch->points_ned : local_points_ned;
+	std::vector<LakeCover> &samples = scratch != nullptr ? scratch->samples : local_samples;
 	points_ned.clear();
 	samples.clear();
 	if (lake_sampled) {
@@ -294,7 +306,7 @@ inline const char *live_hull_properties_error(const LiquidMassProperties &p) {
 }
 
 inline LiveHullResult hull_loads_at_properties(const R *s, const HullPrepared &geometry, const LiquidMassProperties &p,
-		HullDiagnostics *diagnostics = nullptr) {
+		HullDiagnostics *diagnostics = nullptr, HullScratch *scratch = nullptr) {
 	const char *property_error = live_hull_properties_error(p);
 	if (property_error[0] != '\0') return live_hull_failure(property_error);
 	if (!geometry.present || geometry.points.empty() || geometry.points.size() % 3 != 0 || !is_finite(geometry.reach)) {
@@ -319,7 +331,9 @@ inline LiveHullResult hull_loads_at_properties(const R *s, const HullPrepared &g
 		}
 		if (!may_contact) return {true, false, "", {}};
 	}
-	std::vector<unsigned char> active(static_cast<std::size_t>(count), 0);
+	std::vector<unsigned char> local_active;
+	std::vector<unsigned char> &active = scratch != nullptr ? scratch->active : local_active;
+	active.assign(static_cast<std::size_t>(count), 0);
 	bool any_active = false;
 	const bool lake_clear = geometry.lake.present && hull_clear_of_lake(s, geometry);
 	for (int i = 0; i < count; ++i) {
@@ -348,7 +362,9 @@ inline LiveHullResult hull_loads_at_properties(const R *s, const HullPrepared &g
 		{1,1,0}, {1,-1,0}, {-1,1,0}, {-1,-1,0}, {1,0,1}, {1,0,-1}, {-1,0,1}, {-1,0,-1},
 		{0,1,1}, {0,1,-1}, {0,-1,1}, {0,-1,-1}, {1,1,1}, {1,1,-1}, {1,-1,1}, {1,-1,-1},
 		{-1,1,1}, {-1,1,-1}, {-1,-1,1}, {-1,-1,-1}};
-	HullPrepared prepared = geometry;
+	HullPrepared local_prepared;
+	HullPrepared &prepared = scratch != nullptr ? scratch->prepared : local_prepared;
+	prepared = geometry;
 	prepared.stiffness.assign(static_cast<std::size_t>(count), 0.0);
 	prepared.damping.assign(static_cast<std::size_t>(count), 0.0);
 	const R inverse_identity[4] = {1.0, -R(0.0), -R(0.0), -R(0.0)};
@@ -380,7 +396,7 @@ inline LiveHullResult hull_loads_at_properties(const R *s, const HullPrepared &g
 	}
 	LiveHullResult result;
 	result.ok = true;
-	result.touched = hull_loads(s, prepared, result.loads, diagnostics);
+	result.touched = hull_loads(s, prepared, result.loads, diagnostics, scratch);
 	return result;
 }
 

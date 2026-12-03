@@ -953,10 +953,10 @@ inline Loads local_loads(const R *s, const Air &air, const Deflections &d, const
 	return {fx_sum, fy_sum, fz_sum, mx_sum, my_sum, mz_sum};
 }
 
-// aero.gd loads for a supported envelope model.
+// aero.gd loads for a supported envelope model. NK-13: `ge` is the caller's storage for the ground-effect factors;
+// ge_factors clears it first.
 inline Loads aero_loads(const R *s, const Air &air, const Deflections &d, const AeroModel &m, R rho,
-		R downwash_cl, R ground_up) {
-	std::vector<R> ge;
+		R downwash_cl, R ground_up, std::vector<R> &ge) {
 	ge_factors(s, m, ground_up, ge);
 	if (flap_active(d, m)) {
 		Deflections clean_d = d;
@@ -986,6 +986,12 @@ inline Loads aero_loads(const R *s, const Air &air, const Deflections &d, const 
 		global[k] = lerpf(global[k], local[k], blend);
 	}
 	return global;
+}
+
+inline Loads aero_loads(const R *s, const Air &air, const Deflections &d, const AeroModel &m, R rho,
+		R downwash_cl, R ground_up) {
+	std::vector<R> ge;
+	return aero_loads(s, air, d, m, rho, downwash_cl, ground_up, ge);
 }
 
 } // namespace nk

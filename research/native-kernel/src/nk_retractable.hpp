@@ -5,6 +5,8 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
+#include <initializer_list>
 #include <vector>
 
 #include "nk_wheels.hpp"
@@ -69,9 +71,24 @@ inline bool retractable_finite3(const R *v) {
 	return is_finite(v[0]) && is_finite(v[1]) && is_finite(v[2]);
 }
 
+// NK-13: retractable_drag's result without the heap: empty, the reference's [NAN], or the six loads.
+struct RetractableDrag {
+	std::size_t count = 0;
+	std::array<R, 6> values{};
+	RetractableDrag() = default;
+	RetractableDrag(std::initializer_list<R> list) {
+		for (const R &value : list) values[count++] = value;
+	}
+	bool empty() const { return count == 0; }
+	std::size_t size() const { return count; }
+	const R &operator[](std::size_t i) const { return values[i]; }
+	const R *begin() const { return values.data(); }
+	const R *end() const { return values.data() + count; }
+};
+
 // The delta contains only R^T(W_O-W_drag), never omega x r. An explicit all-zero
 // vector validates like the reference but preserves the original no-delta arithmetic.
-inline std::vector<R> retractable_drag(const R *s, const R *air, const RetractableModel &m, R extension, R density,
+inline RetractableDrag retractable_drag(const R *s, const R *air, const RetractableModel &m, R extension, R density,
 		const R *ambient_delta = nullptr, int ambient_delta_size = 0) {
 	if (!m.enabled || extension == 0.0) return {};
 	if (!retractable_valid_fraction(extension) || !is_finite(density) || density <= 0.0) return {kNan};
