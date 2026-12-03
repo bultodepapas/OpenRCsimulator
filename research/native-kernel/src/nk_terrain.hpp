@@ -226,9 +226,8 @@ struct LakePoint {
 	R v[7];
 };
 
-inline LakePoint lake_terrain_point_state(const LakeTerrain &lake, R north, R east) {
+inline LakePoint lake_terrain_point_state(const LakeTerrain &lake, R north, R east, R bank_signed) {
 	const R shore_signed = lake_polygon_state(lake.shoreline, north, east);
-	const R bank_signed = lake_polygon_state(lake.bank, north, east);
 	const R shore_distance = absf(shore_signed);
 	const R bank_distance = absf(bank_signed);
 	const bool inside_shoreline = shore_signed >= 0.0;
@@ -249,9 +248,20 @@ inline LakePoint lake_terrain_point_state(const LakeTerrain &lake, R north, R ea
 			ground_down}};
 }
 
+inline LakePoint lake_terrain_point_state(const LakeTerrain &lake, R north, R east) {
+	return lake_terrain_point_state(lake, north, east, lake_polygon_state(lake.bank, north, east));
+}
+
 inline bool lake_outside_expanded_aabb(const LakeTerrain &lake, R north, R east, double margin) {
 	const double *b = lake.bank_aabb;
 	return north < b[0] - margin || north > b[1] + margin || east < b[2] - margin || east > b[3] + margin;
+}
+
+// A strictly exterior centre farther than the footprint radius from every
+// edge cannot reach the bank. Boundary tolerance and equality stay unresolved.
+inline bool lake_footprint_clear(const LakeTerrain &lake, R north, R east, R radius) {
+	return lake_outside_expanded_aabb(lake, north, east, radius.v) ||
+		lake_polygon_state(lake.bank, north, east) < -radius - kLakeEdgeEpsilon;
 }
 
 // The six fields _compose_lake reads, from sample_covered_terrain_validated (finite north/east only).
@@ -269,8 +279,11 @@ inline LakeCover lake_sample_terrain(const LakeTerrain &lake, R north, R east) {
 		out.blend = out.blend_north = out.blend_east = out.down = out.down_north = out.down_east = kNan;
 		return out;
 	}
-	const LakePoint center = lake_terrain_point_state(lake, north, east);
-	const bool inside_bank = center.v[1] > 0.5;
+	// Contact consumers only observe "covered" outside the bank. A dry point
+	// inside an irregular river's bounding box needs just the bank edge walk.
+	const R bank_signed = lake_polygon_state(lake.bank, north, east);
+	if (!(bank_signed >= 0.0)) return out;
+	const LakePoint center = lake_terrain_point_state(lake, north, east, bank_signed);
 	const bool inside_water = center.v[0] > 0.5;
 	const R last_inset = lake.profile_inset.back();
 	if (inside_water && center.v[2] > last_inset + kLakeSampleEpsilon && center.v[3] > kLakeSampleEpsilon) {
@@ -282,12 +295,6 @@ inline LakeCover lake_sample_terrain(const LakeTerrain &lake, R north, R east) {
 		out.blend_north = 0.0;
 		out.blend_east = 0.0;
 		return out;
-	}
-	if (!inside_bank && lake_outside_expanded_aabb(lake, north, east, kLakeSampleEpsilon)) {
-		return out;
-	}
-	if (!inside_bank) {
-		return out; // covered = false: _compose_lake ignores the neighbour stencil
 	}
 	const LakePoint north_plus = lake_terrain_point_state(lake, north + kLakeSampleEpsilon, east);
 	const LakePoint north_minus = lake_terrain_point_state(lake, north - kLakeSampleEpsilon, east);

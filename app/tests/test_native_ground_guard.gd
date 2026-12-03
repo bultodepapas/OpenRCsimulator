@@ -28,6 +28,8 @@ const LakeCollision := preload("res://sim/lake_collision.gd")
 const RB := preload("res://physics/rigid_body.gd")
 const M := preload("res://physics/math3d.gd")
 const HullContact := preload("res://physics/hull_contact.gd")
+const LakeSurface := preload("res://physics/lake_surface.gd")
+const GroundStart := preload("res://physics/ground_start.gd")
 
 const SAMPLES := 4000
 var _checks := 0
@@ -76,8 +78,83 @@ func _run() -> void:
 		_pair(id, "nose_over")
 	if tested == 0:
 		print("NK6G_GROUND_GUARD_SKIP no native session")
+	else:
+		_kyoto()
 	print("native ground guard: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+## Run last, installing the real strip and river for a pair of otherwise identical flights.
+func _kyoto() -> void:
+	var field := FieldLoader.load_from("res://landscapes/kyoto_pontocho/field.json")
+	var river := LakeLoader.load_from("res://landscapes/kyoto_pontocho/kyoto_river.json")
+	_check("Kyoto field and river load", field.ok and river.ok)
+	if not field.ok or not river.ok:
+		return
+	_field = field.field
+	_lake = river.lake
+	_world = {}
+	var a := _session("jensen-das-ugly-stik-60", true, Flight.START_RUNWAY)
+	var b := _session("jensen-das-ugly-stik-60", false, Flight.START_RUNWAY)
+	var native: bool = a != null and b != null and a.stage_backend_identity().backend == NativeStage.BACKEND_NATIVE \
+		and b.stage_backend_identity().backend == NativeStage.BACKEND_NATIVE
+	_check("Kyoto sessions both select native", native)
+	if native:
+		_kyoto_contacts(a, b)
+	if a != null:
+		a.free()
+	if b != null:
+		b.free()
+
+
+func _kyoto_contacts(a: Node, b: Node) -> void:
+	var threshold := GroundStart.threshold(_field)
+	var state: PackedFloat64Array = a.sim.state
+	_check("Kyoto starts on dry turf inside the river bounding box", threshold.ok and a.ground_field_id == _field.id
+		and absf(state[RB.POS] - threshold.north) < 0.02 and absf(state[RB.POS + 1] - threshold.east) < 0.02
+		and not HullContact._hull_clear_of_lake(state, a._hull_contact))
+	for s: Node in [a, b]:
+		s.read_raw = func() -> Dictionary: return {roll = 0.0, pitch = 0.0, yaw = 0.0, throttle = 0.2}
+	var same := true
+	for i in 24:
+		_tick(a)
+		_tick(b)
+		if a.sim.tick != i + 1 or b.sim.tick != i + 1 or var_to_bytes(a.checkpoint()) != var_to_bytes(b.checkpoint()):
+			same = false
+			break
+	_check("Kyoto taxi checkpoints match on every tick", same)
+	state = a.sim.state
+	var bits: int = a._native_stage.hull_guard(a.sim.previous, state, a._hull_contact)
+	_check("native proves the dry fuselage clear", (bits & 2) != 0
+		and HullContact.contacts(a.sim.previous, state, a._hull_contact).is_empty())
+	_check("native proves the dry terminal quiet", (bits & 1) != 0
+		and int(HullContact.terminal(a.sim.previous, state, a._hull_contact).index) == -1)
+	var disc: Dictionary = a._prop_disc
+	_check("native proves the turning disc clear during taxi", a.native_prop_strike_answers > 0
+		and a._native_stage.prop_strike_clear(state, disc, a._lake) == 1
+		and float(HullContact.prop_disc_depth(state, disc, a._lake).depth) <= 0.0)
+	_check("native hull guard used during taxi", a.native_hull_guard_answers > 0)
+
+	# Probe both sides of the padded footprint at the straight N25.2 m bank. A
+	# 32-bit distance would round these distinct centres to the same position.
+	var radius: float = disc.radius
+	var edge := 25.2 - (5.0 * radius + 0.001) - LakeSurface.EDGE_EPSILON_M
+	for side: int in [-1, 1]:
+		var hub := M.v3(edge + side * 2.0e-10, 37.0, -radius - 0.01)
+		var grazing := _disc_pose(hub, M.q_from_euler(0.0, 0.0, 0.0), disc)
+		var answer: int = a._native_stage.prop_strike_clear(grazing, disc, a._lake)
+		_check("native respects padded bank on side %d" % side, answer == (1 if side < 0 else -1)
+			and HullContact._disc_near_lake(grazing, disc, a._lake) == (side > 0))
+	var bank := LakeSurface.sample_terrain_validated(a._lake, 26.70, 37.0)
+	var strike := _disc_pose(M.v3(26.70, 37.0, bank.ground_down_m - 0.01), M.q_from_euler(0.0, -PI / 2.0, 0.0), disc)
+	_check("sloping bank strikes the rim despite a clear hub", float(HullContact.prop_disc_depth(strike, disc, a._lake).depth) > 0.005
+		and a._native_stage.prop_strike_clear(strike, disc, a._lake) == -1)
+	print("NK6G_KYOTO ticks=%d bits=%d prop=%d hull=%d" % [a.sim.tick, bits, a.native_prop_strike_answers, a.native_hull_guard_answers])
+
+
+func _disc_pose(hub: PackedFloat64Array, attitude: PackedFloat64Array, disc: Dictionary) -> PackedFloat64Array:
+	var origin := M.sub(hub, M.q_rotate(attitude, disc.hub))
+	return RB.make_state(origin, M.v3(0.0, 0.0, 0.0), attitude, M.v3(0.0, 0.0, 0.0))
 
 
 func _session(id: String, enabled: bool, start: String, with_lake := true) -> Node:

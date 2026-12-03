@@ -2159,9 +2159,9 @@ public:
 	}
 
 	// NK-6k: 1 when HullContact.prop_disc_depth(s, disc, the stage's lake, any finite time).depth <= 0, so
-	// FlightSession._check_prop_strike finds no strike: the lake is absent, or valid with the disc's lowest point outside
-	// the bank bounds expanded by sample_covered_terrain_validated's margin and the disc, padded as _disc_near_lake pads
-	// it, horizontally clear of them. The reference then keeps its flat-datum depth, computed here in its order.
+	// FlightSession._check_prop_strike finds no strike: the analytic point and
+	// the padded disc footprint are both on dry ground. The reference then
+	// keeps its flat-datum depth, computed here in its order.
 	// -1 for the reference otherwise, strikes included.
 	int64_t stage_prop_strike_clear(const PackedFloat64Array &s) {
 		if (!prop_strike_ready_ || heli_stage_ready_ || !stage_ready_ || !read_state(s) || !stage_.ground.lake_valid) return -1;
@@ -2186,12 +2186,10 @@ public:
 		if (!(depth.v <= 0.0)) return -1;
 		const nk::LakeTerrain &lake = stage_.ground.lake;
 		if (!lake.present) return 1;
-		const double *b = lake.bank_aabb;
-		const double margin = 0.025; // LakeSurface.SAMPLE_EPSILON_M
 		const std::array<nk::R, 3> point = nk::q_rotate3(q, lowest);
 		const nk::R north = nk::R(v[0]) + point[0];
 		const nk::R east = nk::R(v[1]) + point[1];
-		if (!(north.v < b[0] - margin || north.v > b[1] + margin || east.v < b[2] - margin || east.v > b[3] + margin)) {
+		if (!nk::lake_footprint_clear(lake, north, east, nk::kLakeSampleEpsilon)) {
 			return -1;
 		}
 		const std::array<nk::R, 3> hub = nk::q_rotate3(q, prop_hub_);
@@ -2199,9 +2197,7 @@ public:
 		const nk::R hub_east = nk::R(v[1]) + hub[1];
 		const nk::R qq = w * w + x * x + y * y + z * z;
 		const nk::R pad = nk::R(prop_radius_) * (1.0 + 4.0 * qq) + 0.001;
-		const bool clear = (hub_north + pad).v < b[0] || (hub_north - pad).v > b[1] || (hub_east + pad).v < b[2] ||
-			(hub_east - pad).v > b[3];
-		return clear ? 1 : -1;
+		return nk::lake_footprint_clear(lake, hub_north, hub_east, pad) ? 1 : -1;
 	}
 
 	// NK-6j: FlightSession.gear_collapsed(s) for the pre-tick guard, from the endpoint compressions of the tick context
@@ -4195,12 +4191,13 @@ public:
 		const int count = static_cast<int>(hull.points.size() / 3);
 		for (int i = 0; i < count; ++i) {
 			const nk::R *r = &hull.points[static_cast<size_t>(i) * 3];
+			const nk::R depth = now[2] + dn[0] * r[0] + dn[1] * r[1] + dn[2] * r[2];
 			if (lake_sampled) {
 				const std::array<nk::R, 3> rotated = nk::q_rotate3(now + 6, r);
 				const std::array<nk::R, 3> point = {now[0] + rotated[0], now[1] + rotated[1], now[2] + rotated[2]};
+				if (depth.v <= 0.0 && point[2].v <= 0.0) continue;
 				if (nk::hull_lake_sample(hull, point).covered) return 0; // the lake's own terminal candidate
 			}
-			const nk::R depth = now[2] + dn[0] * r[0] + dn[1] * r[1] + dn[2] * r[2];
 			if (depth.v <= 0.0) continue;
 			if (depth.v > crash_depth) return 0;
 			const nk::R depth_before = before[2] + db[0] * r[0] + db[1] * r[1] + db[2] * r[2];
@@ -4234,7 +4231,7 @@ public:
 		}
 		const nk::HullPrepared &hull = stage_.hull;
 		if ((-now[2]).v > hull.reach.v) return bits | 2;
-		if (hull.lake.present && !nk::hull_clear_of_lake(now, hull)) return bits;
+		const bool lake_sampled = hull.lake.present && !nk::hull_clear_of_lake(now, hull);
 		const nk::R dn[3] = {2.0 * (now[7] * now[9] - now[6] * now[8]), 2.0 * (now[8] * now[9] + now[6] * now[7]),
 			1.0 - 2.0 * (now[7] * now[7] + now[8] * now[8])};
 		const int count = static_cast<int>(hull.points.size() / 3);
@@ -4242,6 +4239,9 @@ public:
 			const nk::R *r = &hull.points[static_cast<size_t>(i) * 3];
 			const nk::R depth = now[2] + dn[0] * r[0] + dn[1] * r[1] + dn[2] * r[2];
 			if (!(depth.v <= 0.0)) return bits;
+			// HullContact.contacts uses a separately rounded rotation at lake
+			// points. Both heights must clear the datum to prove no contact.
+			if (lake_sampled && !((now[2] + nk::q_rotate3(now + 6, r)[2]).v <= 0.0)) return bits;
 		}
 		return bits | 2;
 	}
