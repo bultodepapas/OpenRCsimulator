@@ -40,7 +40,7 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 | Frame time or GPU cost | [Frame diagnosis](graphics.md#frame-diagnosis); use the target display/GPU and record actual pixels. |
 | Shadow cost per technique, renderer and view | [Shadow cost matrix](../../tools/shadows/README.md#shadow-cost-matrix): root GPU, delta against Off and offscreen-pass attribution. |
 | Cost of each player graphics option on a real display (macOS, Windows/NVIDIA) | [Graphics ladder](../../research/performance/graphics_ladder/README.md): saved settings through Home → Fly, closed-loop orbit and crash, raw frames, GPU utilisation (AGX or `nvidia-smi`), per-thread CPU and host conditions. |
-| Automated startup, real-flight phases, pause and lifecycle benchmark | [GOD TEST](../../tools/godtest/README.md); `all --dry-run` lists the versioned battery; experimental pilot and hardware limits remain explicit. |
+| Automated vehicle scenarios, mixed campaigns or saved run reports | [God Test commands](../../tools/godtest/README.md#commands) and [report interpretation](../../tools/godtest/README.md#measurements-and-reports). |
 | Repeatable Ugly Stik, jet and Corsair runway/menu FPS and stutter campaign on MacBook, Linux GPU and Windows | [Three-aircraft performance tour](../../tools/godtest/PERFORMANCE_TOUR.md); `performance-tour --dry-run`, continuous frame watch, CPU/GPU capability evidence and independently rebuilt reports. |
 | High profile or Windows NVIDIA package | [Graphics modes](../../tools/graphics/README.md); [NVIDIA build/launch](../../tools/graphics/native/README.md). |
 
@@ -91,4 +91,4 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 - Read the checked verdict and logs, not only the exit code. Verify requested cases and completion; [known caveats](shared.md#known-broken-or-stale-tools) identify partial-result and overwrite risks.
 - Keep long runs on the exact source snapshot being reviewed. Coordinate one rendered app at a time and pass your debug session's port on subsequent commands: `OPENRC_DEBUG_BRIDGE=<port> python3 tools/debug/debugctl.py …`.
 - Report the platform, renderer, actual resolution and evidence limits. Pending physics checks, matching images and software-only timing do not establish physical or target-hardware acceptance.
-- Follow [AGENTS](../../AGENTS.md#discover-code) for code discovery. Agent skills `openrc-tools` and `openrc-debug` route to these guides.
+- Follow the repository guidance for [code discovery](../../AGENTS.md#discover-code) and [skill selection](../../AGENTS.md#tools).

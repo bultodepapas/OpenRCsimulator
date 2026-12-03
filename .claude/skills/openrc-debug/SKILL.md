@@ -1,6 +1,6 @@
 ---
 name: openrc-debug
-description: Launch, inspect and drive the running OpenRC simulator from the shell (no mouse) through its debug bridge or its MCP server (sim_* tools) — look (every control with a ref, name, value and options), choose any option by its field name, catalog/setup for aircraft, start, landscape and time of day, menus by label, keys and shortcuts, controller actions, sticks, pause/step, telemetry, screenshots, live logs, settings, UI crawl — and hunt stutter (frame hitches), leaks (object census, soak), physics bugs (tick watchpoints, rewind to before a crash, force/velocity/wind gizmos), reproducible bug reports (bugit/bugitgo), render diagnostics (GPU observations, ablation, overdraw view), script CPU (profiler), UI bugs (seeded monkey) and GDScript compiler warnings. Use when a task needs the real running app rather than a test script.
+description: Drive an OpenRC simulator session through the debug bridge. Use for live UI and input inspection, frame hitches, memory growth, physics watchpoints, screenshots or reproducing an interactive bug.
 ---
 
 # Drive the running app
@@ -9,8 +9,7 @@ On enrolled shared hosts follow [host admission](../../../tools/testqueue/README
 Use the returned `OPENRC_TESTQUEUE_HANDLE` for every CLI control; MCP retains its own.
 
 The tool and its full command reference live in [tools/debug/README.md](../../../tools/debug/README.md): start at
-its "I want to…" table. `python3 tools/debug/debugctl.py --help` lists the client commands offline. For any other
-task (tests, traces, flight-test battery, captures) use the `openrc-tools` skill.
+its "I want to…" table. `python3 tools/debug/debugctl.py --help` lists the client commands offline.
 
 ```sh
 D="python3 tools/debug/debugctl.py"
@@ -39,8 +38,7 @@ $D stop
   `$D viewmode name=overdraw`. Zero GPU readings are unavailable; separate SubViewport last readings may be stale
   and are not included in the root reading. Go back in flight time:
   `$D rewind arm=true` before flying, `$D rewind seconds=2` after the event. See the physics: `$D gizmos show=all`.
-  File a bug with its exact flight state: `$D bugit --note "…"`; reopen it with `$D bugitgo <folder>`. A long load frame: `launch --verbose`, then `$D timeline --hitch`. Random UI testing: `$D monkey --seed N --keys`. Compiler warnings:
-  `python3 tools/debug/gdscript_warnings.py --files 'area/*.gd'`.
+  File a bug with its exact flight state: `$D bugit --note "…"`; reopen it with `$D bugitgo <folder>`. A long load frame: `launch --verbose`, then `$D timeline --hitch`. Random UI testing: `$D monkey --seed N --keys`.
 - Discover anything else with `$D methods node=AppRoot`, `$D find name=*Camera*`, `$D get node=... `, then `call`/`set`/`eval`.
 - It is software inspection, not flight evidence: exact replays use flight logs (`record action=start`).
 - Regression pass in one command: `$D smoke` (own headless session; add a `tools/debug/scenarios/*.txt` file when

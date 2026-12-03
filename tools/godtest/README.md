@@ -26,7 +26,7 @@ performance targets or target hardware passed; the comparator remains explorator
 
 ## Commands
 
-In Codex, use [$openrc-godtest](../../.agents/skills/openrc-godtest/SKILL.md) to select a scenario, run a campaign or interpret a retained report.
+In Codex, invoke `$openrc-godtest`. In Claude Code, invoke `/openrc-godtest`. Both use the [same workflow](../../.agents/skills/openrc-godtest/SKILL.md) for campaigns and retained reports.
 
 Add the checkout's `tools/godtest` directory to your shell's PATH to use
 `godtest` from any directory. The launcher locates the checkout itself.
