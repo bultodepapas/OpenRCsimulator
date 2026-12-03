@@ -47,6 +47,7 @@ godtest quick --dry-run
 godtest quick --headless
 godtest run helicopter-hover
 godtest run drone-hover --sample-s 8
+godtest report --brief /path/to/retained-run-or-suite
 ```
 
 `quick` flies the Stik smoke scenario, the X-Cell .60 trainer and the ION R5 quad.
@@ -213,6 +214,11 @@ from the verified stream; supplied summary values cannot replace it. A completed
 requested phase without verified samples is ineligible. Its statistics and pacing
 targets remain unavailable, preventing missing data from appearing as a zero-ms pass.
 The existing `report` command rebuilds these views from retained original artifacts.
+Add `--brief` to read the results in the terminal. Each aircraft line shows
+the flight outcome, coverage, data validity, observed physics backend and
+rendering status. Verified rotor runs include the hover duration, height
+range above ground, maximum drift and maximum speed. Failed phases and
+reducer issues appear below the case. Omit `--brief` for JSON output.
 
 Active-flight target rows in child and suite JSON/HTML include phase-total pace,
 worst/fastest supported one-second pace and maximum observed accumulated lag.

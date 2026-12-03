@@ -69,8 +69,9 @@ def parser():
         command.add_argument("--godot", help="native editor/debug executable")
         command.add_argument("--snapshot", type=Path, help="reuse a verified prior snapshot.json instead of copying another project")
         command.add_argument("--out", type=Path, help="fresh run directory; suite creates numbered children")
-    command = sub.add_parser("report", allow_abbrev=False)
+    command = sub.add_parser("report", help="rebuild a retained run or suite report", allow_abbrev=False)
     command.add_argument("directory", type=Path)
+    command.add_argument("--brief", action="store_true", help="show flight results and failure reasons as text")
     command = sub.add_parser("compare", allow_abbrev=False)
     command.add_argument("--baseline", type=Path, required=True)
     command.add_argument("--candidate", type=Path, required=True)
@@ -394,6 +395,67 @@ def plan(args) -> list[dict]:
     return expanded
 
 
+def _print_brief_case(case: dict) -> None:
+    backend = case.get("physics_backend") or case.get("identity", {}).get("backend")
+    actual = backend.get("backend", "unavailable") if isinstance(backend, dict) else "unavailable"
+    print(f"{case.get('aircraft', 'unknown aircraft')} ({case.get('scenario', 'unknown scenario')})"
+          f"  flight={case.get('flight', 'unavailable')}  coverage={case.get('coverage', 'unavailable')}"
+          f"  data={case.get('data', 'unavailable')}  backend={actual}"
+          f"  rendering={case.get('rendering', {}).get('status', 'unavailable')}")
+    for phase in case.get("phases", []):
+        phase_id = phase.get("id") or phase.get("phase_id")
+        if phase.get("status") in ("failed", "unsupported"):
+            print(f"  {phase_id} {phase['status']}: {phase.get('reason') or 'see phase report'}")
+        elif (case.get("data") == "valid" and case.get("coverage") == "complete"
+              and case.get("aircraft") in catalog.ROTOR_AIRCRAFT and phase.get("status") == "complete"
+              and phase.get("name") == "rotor_hover"):
+            pilot = phase["pilot"]
+            print(f"  {phase_id}: held {pilot['inside_hover_ticks'] / 240:.2f} sim s,"
+                  f" height {pilot['hover_window_min_agl_m']:.2f}-{pilot['hover_window_max_agl_m']:.2f} m AGL,"
+                  f" max drift {pilot['hover_window_max_horizontal_m']:.2f} m,"
+                  f" max speed {pilot['hover_window_max_speed_mps']:.2f} m/s")
+    for issue in case.get("issues", []):
+        print(f"  {issue}")
+    monitoring = case.get("monitoring", {})
+    if monitoring.get("required") and not monitoring.get("complete"):
+        print("  Required hardware monitoring incomplete")
+        for issue in monitoring.get("issues", []):
+            print(f"  {issue}")
+
+
+def _report_command(directory: Path, brief: bool) -> int:
+    if (directory / "suite.json").is_file():
+        suite = read_json(directory / "suite.json")
+        if suite.get("suite") == "performance-tour-v1":
+            from tour_report import report_tour
+            result = report_tour(directory)
+            passed = _tour_success(result)
+            summary = {key: result[key] for key in ("run_dir", "suite", "data", "coverage", "performance", "issues")}
+            cases = result["cases"]
+        else:
+            cases = [report(Path(entry["run_dir"])) for entry in suite.get("cases", [])]
+            passed = bool(cases) and suite.get("complete") is True and all(_case_success(case) for case in cases)
+            summary = {"suite": suite.get("suite"), "complete": suite.get("complete"), "cases": cases}
+        if brief:
+            print(f"{suite.get('suite')}  cases={len(cases)}  collection_complete={suite.get('complete')}"
+                  f"  report={'passed' if passed else 'failed'}")
+            for case in cases:
+                _print_brief_case(case)
+            for issue in summary.get("issues", []):
+                print(f"  {issue}")
+            if "performance" in summary:
+                print(f"Performance: {summary['performance']}")
+    else:
+        case = report(directory)
+        passed = _case_success(case)
+        summary = {key: case[key] for key in ("run_dir", "execution", "data", "coverage", "flight", "performance", "issues")}
+        if brief:
+            _print_brief_case(case)
+    if not brief:
+        print(json.dumps(summary, indent=2))
+    return 0 if passed else 1
+
+
 def main(argv=None) -> int:
     cli = parser()
     if not (sys.argv[1:] if argv is None else argv):
@@ -411,19 +473,7 @@ def main(argv=None) -> int:
             print(json.dumps({"suite": "all-v1", "all": catalog.ALL_V1, "quick": catalog.QUICK, "performance-tour-v1": list(catalog.TOUR_AIRCRAFT), "scenarios": catalog.SCENARIOS, "aircraft": [*catalog.AIRCRAFT, *catalog.ROTOR_AIRCRAFT], "limitations": ["experimental pilot; only stock Stik has a full landing profile", "source/debug only; native hardware qualification remains separate", "whole-flight comparison requires geometric qualification"]}, indent=2))
             return 0
         if args.command == "report":
-            if (args.directory / "suite.json").is_file():
-                suite = read_json(args.directory / "suite.json")
-                if suite.get("suite") != "performance-tour-v1":
-                    results = [report(Path(entry["run_dir"])) for entry in suite.get("cases", [])]
-                    print(json.dumps({"suite": suite.get("suite"), "complete": suite.get("complete"), "cases": results}, indent=2))
-                    return 0 if results and suite.get("complete") is True and all(_case_success(item) for item in results) else 1
-                from tour_report import report_tour
-                result = report_tour(args.directory)
-                print(json.dumps({key: result[key] for key in ("run_dir", "suite", "data", "coverage", "performance", "issues")}, indent=2))
-                return 0 if _tour_success(result) else 1
-            result = report(args.directory)
-            print(json.dumps({key: result[key] for key in ("run_dir", "execution", "data", "coverage", "flight", "performance", "issues")}, indent=2))
-            return 0 if _case_success(result) else 1
+            return _report_command(args.directory, args.brief)
         if args.command == "compare":
             result = compare(args.baseline, args.candidate, args.phase)
             if args.out:
