@@ -49,6 +49,10 @@ jobs:
         run: python3 -m unittest discover -s tools/ci -p 'test_*.py'
       - name: Host admission and process ownership regressions
         run: python3 -m unittest discover -s tools/testqueue -p 'test_*.py'
+      - name: Repository skill integrity and mirror regressions
+        run: |
+          python3 -m unittest discover -s tools/skills -p 'test_*.py'
+          python3 tools/skills/manage.py check --ref "$GITHUB_SHA"
       - name: Check release source, version and notes before expensive jobs
         run: python3 tools/ci/release_preflight.py --root . --event "$GITHUB_EVENT_NAME" --ref "$GITHUB_REF" --sha "$GITHUB_SHA"
       - name: Record conservative selection (shadow mode keeps full production)

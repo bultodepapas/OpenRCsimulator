@@ -1,40 +1,40 @@
 ---
 name: openrc-blender
-description: OpenRC rules for any Blender work in this repository — start the Blender MCP bridge, map the blender-skills pack (blender-director, vehicle-artist, godot-export, …) onto the official Blender Lab server, keep owner deliveries and generated assets intact, export GLB for Godot. Use with or before any Blender, 3D asset, model, .blend, GLB or MCP task here; it overrides the generic blender-skills where they disagree.
+description: "Inspect or author Blender scenes and 3D assets for OpenRC with its Blender Lab bridge and pinned craft guides. Use for .blend, mesh, rig or GLB work; ordinary simulator MCP and paint-only tasks use their own workflows."
 ---
 
-# Blender work in OpenRC
+# Work on an OpenRC Blender asset
 
-The blender-skills pack (blender-director first, then the specialists it routes to) supplies production craft. This file supplies the repository and machine rules, and wins on conflict.
+Use the [Blender bridge guide](../../../tools/blender/README.md) for setup and
+live tool discovery. The configured server is Blender Lab; the vendored craft
+pack describes a different server. Use the guide's supported tools, not copied
+upstream tool names. Obtain an owned bridge/working file before modifying a scene.
 
-## Connect
+## Load the relevant craft
 
-1. Run `tools/blender/mcp-setup.sh` once, then `tools/blender/mcp-bridge.sh <file.blend>`. Use `--gui` for UI or deferred tools. Details: [tools/blender/README.md](../../../tools/blender/README.md).
-2. The MCP server is the official **Blender Lab** server (`blender` in `.mcp.json`), not `ahujasid/blender-mcp`, which the pack's `references/mcp-tools.md` describes. List the tools first. Mapping:
-   - scene info → `get_objects_summary`, `get_blendfile_summary_*`, `get_object_detail_summary`;
-   - all edits → `execute_blender_code`;
-   - unopened files → `*_for_cli`;
-   - API and manual → `search_api_docs`, `search_manual_docs`.
-   There are no Poly Haven, Hyper3D or Hunyuan tools.
-3. **Viewport screenshots are black on this GPU-less VM.** For visual checks, use `render_thumbnail_to_path` or `render_viewport_to_path`, or an Eevee render through `execute_blender_code`. The render tools write under `/tmp/blender_*/blender_mcp/`; copy the result into the session scratchpad to view it.
+Read the [director](../../../tools/blender/skills/blender-director/SKILL.md), then
+only the specialists its task table selects. Resolve a specialist by the explicit
+path `tools/blender/skills/<name>/SKILL.md`; read its relevant references as needed.
+These are on-demand files, not separately registered client commands. The
+[pack guide](../../../tools/blender/README.md#skills) owns provenance and optional
+personal installation. OpenRC's accepted contracts take precedence over generic
+craft recommendations; do not load the full pack.
 
-## Files
+## Preserve source and runtime contracts
 
-- **Owner deliveries are immutable.** These include `assets/source-deliveries/**` and the aircraft and vehicle `source/` folders. Never `save_mainfile` over them. Open them, then `save_as_mainfile` to `tmp/<task>/` or `.tools/`. The pack's "always save the .blend" means "save your working copy".
-- **Shipped assets come only from their generators.** Each asset guide names its generator, for example `tools/scenery/population/` for people, the aircraft generators and `tools/landscape/`. Change the generator or its inputs and rerun it; never hand-edit a shipped `.glb`. Follow [AIRCRAFT_CONTRACT.md](../../../docs/AIRCRAFT_CONTRACT.md) and keep node names such as `airplane`, `propeller` and `*_hinge` stable.
-- **Prefer free downloads to modelling** (CC0 or a compatible licence, with provenance recorded in the area's sources manifest).
-- **Do not commit images** unless they are required evidence. Put renders in the scratchpad or `tmp/`.
-
-## Export to Godot (pack: godot-export)
-
-- glTF 2.0 / GLB, metres, +Y up (the exporter converts), `export_apply=True`, no animation unless needed. Godot's front is −Z.
-- The runtime is Godot 4.7.2's Compatibility renderer:
-  - one material per draw where possible;
-  - shared atlases;
-  - VRAM-compressed textures with mipmaps.
-  Godot generates LODs. Check the area's triangle and draw budgets (`tools/scenery/budget.sh`, per-area tests).
-- Verify in the game, not only in Blender: run the area checker or capture in [docs/tools/README.md](../../../docs/tools/README.md), at 1920×1080 first.
-
-## Safety
-
-The server runs any code you send with the user's rights. Keep it on localhost and this VM, and stop the bridge when done. Use one bridge per port: `BLENDER_MCP_PORT` for both the bridge and the `.mcp.json` entry.
+- Treat owner deliveries and aircraft/vehicle source folders as immutable. Save a
+  working copy to the permitted scratch volume before edits. Preserve shared scenes.
+- Change the owning generator or inputs and regenerate shipped assets; do not
+  hand-edit generated GLBs. Preserve stable node/hinge names, units, axes and
+  [aircraft contracts](../../../docs/AIRCRAFT_CONTRACT.md).
+- Reuse suitable free assets with recorded licenses and provenance. Keep scratch
+  renders out of Git except required evidence.
+- Read the engine pin and the relevant renderer/export contract from current
+  source and [graphics guide](../../../docs/tools/graphics.md). Do not infer a
+  single renderer or engine version from the vendored pack.
+- Inspect a render or supported thumbnail when viewport capture is unavailable;
+  check the production Godot result at the applicable display target. Blender
+  previews do not establish in-game visual or performance acceptance.
+- Keep the bridge local, use its assigned port and stop only the bridge you own.
+  Arbitrary Blender code runs with the user's rights; tool availability does not
+  grant permission to modify another scene or original delivery.

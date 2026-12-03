@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenRC MCP"
+  short_description: "Connect and diagnose OpenRC MCP integration"
+  default_prompt: "Use $openrc-mcp to diagnose this MCP connection or integration and verify the actual tools and recovery state."

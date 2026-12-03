@@ -16,7 +16,7 @@
 | cut-list | tools/trailer/skills/cut-list/SKILL.md | Map real clips/in-out points to 90 s, 30 s and 6 s edits, after footage/timecodes exist. |
 | export-checklist | tools/trailer/skills/export-checklist/SKILL.md | Later validate 1080p60, audio levels, captions/phone safe area, licenses and final codec. |
 
-The repo's existing [camera-cinematography](../../../.agents/skills/camera-cinematography/SKILL.md), [compositing](../../../.agents/skills/compositing/SKILL.md), [lighting](../../../.agents/skills/lighting/SKILL.md), [openrc-tools](../../../.agents/skills/openrc-tools/SKILL.md) and [openrc-debug](../../../.agents/skills/openrc-debug/SKILL.md) already cover Blender/Godot-native camera/quality/diagnostics; do not overwrite or duplicate them.
+The repo's existing [camera-cinematography](../../blender/skills/camera-cinematography/SKILL.md), [compositing](../../blender/skills/compositing/SKILL.md), [lighting](../../blender/skills/lighting/SKILL.md), [openrc-tools](../../../.agents/skills/openrc-tools/SKILL.md) and [openrc-debug](../../../.agents/skills/openrc-debug/SKILL.md) already cover Blender/Godot-native camera/quality/diagnostics; do not overwrite or duplicate them.
 
 ## 2. New original OpenRC-specific Agent Skills
 

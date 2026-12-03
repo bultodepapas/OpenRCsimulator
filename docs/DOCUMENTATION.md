@@ -43,6 +43,22 @@ The root [AGENTS.md](../AGENTS.md) contains durable shared rules. Nested instruc
 
 Put a new rule at the narrowest scope where it applies. Explain the triggering condition, required action and how to verify it. Keep commands in the [tool guide](TOOLS.md), helper routing in the [subagent guide](SUBAGENTS.md), and machine-specific preferences in local configuration. Check changes to loading or profiles in the affected client when available. Inspect the effective root, overrides, context budget and loading records if discovery is uncertain.
 
+### Repository workflow skills
+
+Use a skill for a repeatable outcome with project-specific decisions, hazards or
+evidence requirements. Split when tasks need different context independently;
+keep closely coupled steps together. A one-line command, generic language lesson,
+changing machine inventory or tool schema usually belongs in help, a guide or the
+implementation. Use short, intent-specific descriptions and conditional references.
+
+The [skill maintenance guide](../tools/skills/README.md) owns the explicit catalog,
+canonical `.agents` sources, generated `.claude` mirrors and integrity commands.
+Retain third-party CodeRabbit client exclusions. Keep the Blender pack outside
+default discovery and route to its preserved files through `openrc-blender`.
+Check routing near misses as well as file structure; fewer characters alone do
+not prove better agent decisions. Actual client loading and task quality require
+their own observed evidence.
+
 ## Decision records
 
 - Add an entry only for a consequential choice with a credible alternative or a non-obvious constraint. State the choice, reason, scope, owning step ID and canonical evidence. Include a concrete revisit condition when it is not already owned by the linked plan.

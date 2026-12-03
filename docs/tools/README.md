@@ -90,4 +90,4 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 - Read the checked verdict and logs, not only the exit code. Verify requested cases and completion; [known caveats](shared.md#known-broken-or-stale-tools) identify partial-result and overwrite risks.
 - Keep long runs on the exact source snapshot being reviewed. Coordinate one rendered app at a time and pass your debug session's port on subsequent commands: `OPENRC_DEBUG_BRIDGE=<port> python3 tools/debug/debugctl.py …`.
 - Report the platform, renderer, actual resolution and evidence limits. Pending physics checks, matching images and software-only timing do not establish physical or target-hardware acceptance.
-- Follow [AGENTS](../../AGENTS.md#discover-code) for code discovery. Agent skills `openrc-tools` and `openrc-debug` route to these guides.
+- Follow [AGENTS](../../AGENTS.md#discover-code) for code discovery. The [workflow skills](../../tools/skills/README.md#select-by-outcome) route to these guides; use `openrc-tools` only when the route is unclear.

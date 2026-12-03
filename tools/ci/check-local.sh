@@ -64,6 +64,8 @@ python3 app/tests/test_ci_partitions.py
 python3 app/tests/test_export_identity.py
 python3 -m unittest discover -s tools/ci -p 'test_*.py'
 python3 -m unittest discover -s tools/testqueue -p 'test_*.py'
+python3 -m unittest discover -s tools/skills -p 'test_*.py'
+python3 tools/skills/manage.py check
 if [[ "$MODE" == quick ]]; then
   echo "Quick is partial: app integration/units, schema, offline tools, visuals, site and prototype were not run."
   omitted

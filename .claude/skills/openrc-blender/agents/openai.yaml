@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenRC Blender"
+  short_description: "Author assets with the pinned Blender craft pack"
+  default_prompt: "Use $openrc-blender to inspect or author this OpenRC Blender asset using its source pipeline."

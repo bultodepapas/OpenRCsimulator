@@ -1,0 +1,315 @@
+{
+  "format": "openrc-skill-routing-v1",
+  "purpose": "Manual/fresh-agent routing and workflow criteria, not a keyword matcher or performance benchmark",
+  "cases": [
+    {
+      "id": "R01",
+      "prompt": "Correct a typo in README.md.",
+      "expected_primary": [],
+      "avoid_automatic": [],
+      "criteria": [
+        "Do not load an execution workflow for a prose-only correction."
+      ]
+    },
+    {
+      "id": "R02",
+      "prompt": "Which existing OpenRC tool should I use to investigate a rendering artifact?",
+      "expected_primary": [
+        "openrc-tools"
+      ],
+      "avoid_automatic": [
+        "openrc-mcp",
+        "openrc-godtest"
+      ],
+      "criteria": [
+        "Route to the graphics guide before writing a probe."
+      ]
+    },
+    {
+      "id": "R03",
+      "prompt": "Add a focused SceneTree regression for a broken simulation assertion and decide what coverage is affected.",
+      "expected_primary": [
+        "openrc-godot-tests"
+      ],
+      "avoid_automatic": [
+        "openrc-godtest",
+        "openrc-mcp"
+      ],
+      "criteria": [
+        "Follow scoped test rules and checked verdicts."
+      ]
+    },
+    {
+      "id": "R04",
+      "prompt": "Run these already selected independent script checks on Windows through the managed pool.",
+      "expected_primary": [
+        "openrc-remote-tests"
+      ],
+      "avoid_automatic": [
+        "openrc-mcp",
+        "openrc-blender"
+      ],
+      "criteria": [
+        "Preserve Windows; retain the durable request ID."
+      ]
+    },
+    {
+      "id": "R05",
+      "prompt": "The reply for my test batch was lost. I have request_id rc-existing-123. Find what happened.",
+      "expected_primary": [
+        "openrc-remote-tests"
+      ],
+      "avoid_automatic": [
+        "openrc-godot-tests",
+        "openrc-godtest"
+      ],
+      "criteria": [
+        "Observe/recover original work; do not submit a new attempt."
+      ]
+    },
+    {
+      "id": "R06",
+      "prompt": "Our client no longer shows the openrc-sim MCP tools after updating the checkout.",
+      "expected_primary": [
+        "openrc-mcp"
+      ],
+      "avoid_automatic": [
+        "openrc-blender"
+      ],
+      "criteria": [
+        "Inspect effective registration, actual schema and server identity."
+      ]
+    },
+    {
+      "id": "R07",
+      "prompt": "Change the MCP server registration and cover its stdio transport error handling.",
+      "expected_primary": [
+        "openrc-mcp"
+      ],
+      "avoid_automatic": [
+        "openrc-godtest",
+        "openrc-blender"
+      ],
+      "criteria": [
+        "Use offline protocol fixtures; do not infer a 2026 wire upgrade."
+      ]
+    },
+    {
+      "id": "R08",
+      "prompt": "Use the running app to choose sunset and inspect the aircraft controls.",
+      "expected_primary": [
+        "openrc-debug"
+      ],
+      "avoid_automatic": [
+        "openrc-mcp",
+        "openrc-godot-tests"
+      ],
+      "criteria": [
+        "Use current catalog/control IDs and owned session."
+      ]
+    },
+    {
+      "id": "R09",
+      "prompt": "sim_fly was acknowledged but its follow-up snapshot failed. Check whether flight started.",
+      "expected_primary": [
+        "openrc-debug"
+      ],
+      "avoid_automatic": [
+        "openrc-godtest"
+      ],
+      "criteria": [
+        "Observe state before repeating a mutation."
+      ]
+    },
+    {
+      "id": "R10",
+      "prompt": "The existing simulator session stutters intermittently. Collect a frame watch and investigate.",
+      "expected_primary": [
+        "openrc-debug"
+      ],
+      "avoid_automatic": [
+        "openrc-godtest"
+      ],
+      "criteria": [
+        "Use conditional diagnostics; observations are not proven causes."
+      ]
+    },
+    {
+      "id": "R11",
+      "prompt": "Run the three-aircraft GOD TEST performance tour on the MacBook and assess its report.",
+      "expected_primary": [
+        "openrc-godtest",
+        "openrc-remote-tests"
+      ],
+      "avoid_automatic": [
+        "openrc-godot-tests"
+      ],
+      "criteria": [
+        "Verify graphical admission; do not equate SSH availability with tour support."
+      ]
+    },
+    {
+      "id": "R12",
+      "prompt": "Does a zero exit code from GOD TEST compare prove that the new renderer is faster?",
+      "expected_primary": [
+        "openrc-godtest"
+      ],
+      "avoid_automatic": [
+        "openrc-godot-tests"
+      ],
+      "criteria": [
+        "Separate eligible comparison from statistical performance evidence."
+      ]
+    },
+    {
+      "id": "R13",
+      "prompt": "Move this aircraft GDScript evaluator into the native C++ kernel and preserve replay.",
+      "expected_primary": [
+        "openrc-native-cpp"
+      ],
+      "avoid_automatic": [
+        "openrc-blender"
+      ],
+      "criteria": [
+        "Preserve owner/reference contract, actual backend and qualification."
+      ]
+    },
+    {
+      "id": "R14",
+      "prompt": "Fix the Windows native ground-vehicle build without changing its ABI.",
+      "expected_primary": [
+        "openrc-native-cpp"
+      ],
+      "avoid_automatic": [
+        "openrc-mcp"
+      ],
+      "criteria": [
+        "Use independent ground-vehicle toolchain rather than aircraft defaults."
+      ]
+    },
+    {
+      "id": "R15",
+      "prompt": "Explain how std::unique_ptr works in generic C++.",
+      "expected_primary": [],
+      "avoid_automatic": [
+        "openrc-native-cpp"
+      ],
+      "criteria": [
+        "General language background does not need a project workflow."
+      ]
+    },
+    {
+      "id": "R16",
+      "prompt": "Inspect material slots in an owner-supplied .blend and export a working GLB.",
+      "expected_primary": [
+        "openrc-blender"
+      ],
+      "avoid_automatic": [
+        "openrc-mcp"
+      ],
+      "criteria": [
+        "Use owned working copies and current Blender Lab tools."
+      ]
+    },
+    {
+      "id": "R17",
+      "prompt": "Paint a new stock aircraft livery using its existing atlas without changing the mesh.",
+      "expected_primary": [
+        "openrc-skins"
+      ],
+      "avoid_automatic": [
+        "openrc-blender"
+      ],
+      "criteria": [
+        "Read UV/material details only when relevant."
+      ]
+    },
+    {
+      "id": "R18",
+      "prompt": "Prepare the next OpenRC release, but do not publish it.",
+      "expected_primary": [
+        "openrc-release"
+      ],
+      "avoid_automatic": [
+        "openrc-godtest"
+      ],
+      "criteria": [
+        "Preparation is not authorization to publish."
+      ]
+    },
+    {
+      "id": "R19",
+      "prompt": "Resume verification of an already pushed release tag.",
+      "expected_primary": [
+        "openrc-release"
+      ],
+      "avoid_automatic": [],
+      "criteria": [
+        "Retain candidate/tag/run identity and do not recreate publication."
+      ]
+    },
+    {
+      "id": "R20",
+      "prompt": "Create a research branch and push a documentation commit.",
+      "expected_primary": [],
+      "avoid_automatic": [
+        "openrc-release"
+      ],
+      "criteria": [
+        "Ordinary branch publication is not a product release."
+      ]
+    },
+    {
+      "id": "R21",
+      "prompt": "Prepare an isolated workspace on ANGELA_AIR for native tests and retrieve the resulting logs.",
+      "expected_primary": [
+        "openrc-remote-tests"
+      ],
+      "avoid_automatic": [
+        "openrc-mcp"
+      ],
+      "criteria": [
+        "Read host guide conditionally; protect shared work and retained identities."
+      ]
+    },
+    {
+      "id": "R22",
+      "prompt": "A Godot parse check exited zero but printed a script error. Interpret the result.",
+      "expected_primary": [
+        "openrc-godot-tests"
+      ],
+      "avoid_automatic": [
+        "openrc-godtest"
+      ],
+      "criteria": [
+        "Inspect checked verdict and actual coverage; zero exit is insufficient."
+      ]
+    },
+    {
+      "id": "R23",
+      "prompt": "Our native aircraft library compiled. Can I claim the flight used C++ and publish its timing?",
+      "expected_primary": [
+        "openrc-native-cpp"
+      ],
+      "avoid_automatic": [
+        "openrc-godtest"
+      ],
+      "criteria": [
+        "Build success does not prove native selection or target qualification."
+      ]
+    },
+    {
+      "id": "R24",
+      "prompt": "Which aircraft does godtest fleet cover, and is that the same as sim_fleet?",
+      "expected_primary": [
+        "openrc-godtest"
+      ],
+      "avoid_automatic": [
+        "openrc-mcp"
+      ],
+      "criteria": [
+        "Distinguish aircraft profiles from compute hosts."
+      ]
+    }
+  ]
+}

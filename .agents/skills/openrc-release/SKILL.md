@@ -1,6 +1,6 @@
 ---
 name: openrc-release
-description: Prepare, publish, resume and verify an OpenRC Simulator release with source-bound checks, patient CI monitoring, six-file artifact verification and website follow-through.
+description: "Prepare, publish, resume and verify an OpenRC Simulator release with source-bound checks, patient CI monitoring, six-file artifact verification and website follow-through."
 ---
 
 # Release OpenRC Simulator

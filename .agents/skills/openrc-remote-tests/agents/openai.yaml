@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenRC Remote Tests"
+  short_description: "Run and recover managed OpenRC fleet checks"
+  default_prompt: "Use $openrc-remote-tests to run or recover these host-owned checks and report their source, platform and verified evidence."

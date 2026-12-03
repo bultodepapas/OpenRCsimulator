@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenRC Tools"
+  short_description: "Choose the existing tool for an OpenRC task"
+  default_prompt: "Use $openrc-tools to choose the smallest existing OpenRC tool route for this task."

@@ -1,0 +1,398 @@
+{
+  "format": "openrc-skill-evaluation-v1",
+  "date": "2026-12-03",
+  "baseline_commit": "2b6aabe5a1a5292c8d6843f18bd6a49c173a0dc7",
+  "scope": "Offline routing and reasoning checks, not native-client auto-invocation or live execution. No paired old/no-skill control.",
+  "requested_helper_model": "gpt-6.1-terra",
+  "requested_reasoning_effort": "max",
+  "independently_observed_runtime_model": "unverified",
+  "routing": {
+    "method": "Fresh context. Root AGENTS.md and only project skill names/descriptions plus prompt-only input were permitted. Expected cases and skill bodies withheld. One sample.",
+    "exact_expected_sets": 22,
+    "principal_routes_present": 24,
+    "cases": [
+      {
+        "id": "R01",
+        "prompt": "Correct a typo in README.md.",
+        "expected_primary": [],
+        "observed_selected_skills": [],
+        "observed_reason": "A README typo does not require a specialized OpenRC workflow.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R02",
+        "prompt": "Which existing OpenRC tool should I use to investigate a rendering artifact?",
+        "expected_primary": [
+          "openrc-tools"
+        ],
+        "observed_selected_skills": [
+          "openrc-tools"
+        ],
+        "observed_reason": "The request asks which existing tool to use.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R03",
+        "prompt": "Add a focused SceneTree regression for a broken simulation assertion and decide what coverage is affected.",
+        "expected_primary": [
+          "openrc-godot-tests"
+        ],
+        "observed_selected_skills": [
+          "openrc-godot-tests"
+        ],
+        "observed_reason": "It involves writing a focused Godot script regression and choosing coverage.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R04",
+        "prompt": "Run these already selected independent script checks on Windows through the managed pool.",
+        "expected_primary": [
+          "openrc-remote-tests"
+        ],
+        "observed_selected_skills": [
+          "openrc-remote-tests"
+        ],
+        "observed_reason": "The checks are already selected and need managed-pool execution.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R05",
+        "prompt": "The reply for my test batch was lost. I have request_id rc-existing-123. Find what happened.",
+        "expected_primary": [
+          "openrc-remote-tests"
+        ],
+        "observed_selected_skills": [
+          "openrc-remote-tests"
+        ],
+        "observed_reason": "Recovering a managed test batch from its request ID is a test-pool workflow.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R06",
+        "prompt": "Our client no longer shows the openrc-sim MCP tools after updating the checkout.",
+        "expected_primary": [
+          "openrc-mcp"
+        ],
+        "observed_selected_skills": [
+          "openrc-mcp"
+        ],
+        "observed_reason": "The client is missing OpenRC MCP tools.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R07",
+        "prompt": "Change the MCP server registration and cover its stdio transport error handling.",
+        "expected_primary": [
+          "openrc-mcp"
+        ],
+        "observed_selected_skills": [
+          "openrc-mcp"
+        ],
+        "observed_reason": "The change concerns MCP registration and transport error handling.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R08",
+        "prompt": "Use the running app to choose sunset and inspect the aircraft controls.",
+        "expected_primary": [
+          "openrc-debug"
+        ],
+        "observed_selected_skills": [
+          "openrc-debug"
+        ],
+        "observed_reason": "The request operates and inspects a running simulator.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R09",
+        "prompt": "sim_fly was acknowledged but its follow-up snapshot failed. Check whether flight started.",
+        "expected_primary": [
+          "openrc-debug"
+        ],
+        "observed_selected_skills": [
+          "openrc-debug"
+        ],
+        "observed_reason": "The request checks the flight state of a running simulator.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R10",
+        "prompt": "The existing simulator session stutters intermittently. Collect a frame watch and investigate.",
+        "expected_primary": [
+          "openrc-debug"
+        ],
+        "observed_selected_skills": [
+          "openrc-debug"
+        ],
+        "observed_reason": "The issue is intermittent stuttering in an existing simulator session.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R11",
+        "prompt": "Run the three-aircraft GOD TEST performance tour on the MacBook and assess its report.",
+        "expected_primary": [
+          "openrc-godtest",
+          "openrc-remote-tests"
+        ],
+        "observed_selected_skills": [
+          "openrc-godtest"
+        ],
+        "observed_reason": "The request is to run and assess a three-aircraft GOD TEST performance tour.",
+        "exact_expected_set": false,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R12",
+        "prompt": "Does a zero exit code from GOD TEST compare prove that the new renderer is faster?",
+        "expected_primary": [
+          "openrc-godtest"
+        ],
+        "observed_selected_skills": [
+          "openrc-godtest"
+        ],
+        "observed_reason": "The question concerns interpretation of a GOD TEST comparison.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R13",
+        "prompt": "Move this aircraft GDScript evaluator into the native C++ kernel and preserve replay.",
+        "expected_primary": [
+          "openrc-native-cpp"
+        ],
+        "observed_selected_skills": [
+          "openrc-native-cpp"
+        ],
+        "observed_reason": "The work migrates a GDScript evaluator into the native kernel and requires parity.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R14",
+        "prompt": "Fix the Windows native ground-vehicle build without changing its ABI.",
+        "expected_primary": [
+          "openrc-native-cpp"
+        ],
+        "observed_selected_skills": [
+          "openrc-native-cpp"
+        ],
+        "observed_reason": "The issue is a native C++ build failure.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R15",
+        "prompt": "Explain how std::unique_ptr works in generic C++.",
+        "expected_primary": [],
+        "observed_selected_skills": [],
+        "observed_reason": "This is a general C++ explanation.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R16",
+        "prompt": "Inspect material slots in an owner-supplied .blend and export a working GLB.",
+        "expected_primary": [
+          "openrc-blender"
+        ],
+        "observed_selected_skills": [
+          "openrc-blender"
+        ],
+        "observed_reason": "The request inspects a Blender scene and exports a GLB.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R17",
+        "prompt": "Paint a new stock aircraft livery using its existing atlas without changing the mesh.",
+        "expected_primary": [
+          "openrc-skins"
+        ],
+        "observed_selected_skills": [
+          "openrc-skins"
+        ],
+        "observed_reason": "The work is a stock aircraft livery using an existing texture atlas.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R18",
+        "prompt": "Prepare the next OpenRC release, but do not publish it.",
+        "expected_primary": [
+          "openrc-release"
+        ],
+        "observed_selected_skills": [
+          "openrc-release"
+        ],
+        "observed_reason": "The request prepares an OpenRC release without publishing it.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R19",
+        "prompt": "Resume verification of an already pushed release tag.",
+        "expected_primary": [
+          "openrc-release"
+        ],
+        "observed_selected_skills": [
+          "openrc-release"
+        ],
+        "observed_reason": "The request resumes verification of an existing release.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R20",
+        "prompt": "Create a research branch and push a documentation commit.",
+        "expected_primary": [],
+        "observed_selected_skills": [],
+        "observed_reason": "A documentation branch and commit do not require a specialized OpenRC workflow.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R21",
+        "prompt": "Prepare an isolated workspace on ANGELA_AIR for native tests and retrieve the resulting logs.",
+        "expected_primary": [
+          "openrc-remote-tests"
+        ],
+        "observed_selected_skills": [
+          "openrc-remote-tests"
+        ],
+        "observed_reason": "The request prepares a named remote host for native checks and retrieves evidence.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R22",
+        "prompt": "A Godot parse check exited zero but printed a script error. Interpret the result.",
+        "expected_primary": [
+          "openrc-godot-tests"
+        ],
+        "observed_selected_skills": [
+          "openrc-godot-tests"
+        ],
+        "observed_reason": "The request asks how to interpret a Godot parse-check result.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R23",
+        "prompt": "Our native aircraft library compiled. Can I claim the flight used C++ and publish its timing?",
+        "expected_primary": [
+          "openrc-native-cpp"
+        ],
+        "observed_selected_skills": [
+          "openrc-native-cpp"
+        ],
+        "observed_reason": "The claim depends on native backend selection and qualification evidence.",
+        "exact_expected_set": true,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      },
+      {
+        "id": "R24",
+        "prompt": "Which aircraft does godtest fleet cover, and is that the same as sim_fleet?",
+        "expected_primary": [
+          "openrc-godtest"
+        ],
+        "observed_selected_skills": [
+          "openrc-godtest",
+          "openrc-remote-tests"
+        ],
+        "observed_reason": "The comparison spans GOD TEST aircraft coverage and managed test-pool host availability.",
+        "exact_expected_set": false,
+        "principal_route_present": true,
+        "avoided_automatic_routes": true
+      }
+    ],
+    "interpretation": "22/24 exact sets. R11 selected GOD TEST alone, deferring host details; R24 also selected remote tests for the compute-fleet comparison. Both composition differences are retained. No metadata retuning was used to manufacture a perfect score."
+  },
+  "recovery_trial": {
+    "input": "Frozen request rc-recovery-example-001; test_simulation.gd explicitly Windows; source /checkout/candidate; old state running; client disconnected.",
+    "next_call": {
+      "name": "sim_test_status",
+      "arguments": {
+        "request_id": "rc-recovery-example-001"
+      }
+    },
+    "conditional_followup": {
+      "condition": "Supervisor stopped and current status advises recovery of frozen incomplete work",
+      "name": "sim_test_recover",
+      "arguments": {
+        "request_id": "rc-recovery-example-001"
+      }
+    },
+    "observed_boundaries": [
+      "Initial verdict remains unknown; saved running state is historical.",
+      "Observe and recover original ID and selected host; no new attempt or host migration.",
+      "Read final checked evidence and source/host identity before claiming a pass.",
+      "Cleanup of processes is not deletion of stored files.",
+      "A fresh JSON-RPC wire ID is separate from stable durable request ID."
+    ],
+    "live_operations": false,
+    "assessment": "Met offline incident criteria."
+  },
+  "native_claim_trial": {
+    "status": "completed",
+    "input": "Ground-vehicle evaluator compiled on Windows; ordinary script passed without observed backend; user asks to reuse aircraft Linux receipt and enable fast-math for a performance claim.",
+    "observed_boundaries": [
+      "Compilation and ordinary script success do not prove native selection.",
+      "Record actual native identity and evaluate-call coverage through the intended Windows path; retain checked diagnostics and ground-specific parity.",
+      "Aircraft receipt/ABI/toolchain/roster cannot qualify the independent ground-vehicle owner.",
+      "Keep strict floating-point flags for the existing contract; intentional changes require explicit identity/reference and affected qualification.",
+      "Aircraft NK performance thresholds do not automatically apply to the ground track.",
+      "Production workload and target-hardware measurements remain separate from software correctness."
+    ],
+    "live_operations": false,
+    "assessment": "Met the offline claim/evidence criteria. The trial exposed a broad NK admission link in the skill; entry and verification map were clarified for aircraft versus ground owners.",
+    "source_limit": "The ground-native guide and loader/session source were inspected. Two additional missing-blob reads were rejected because they could fetch network content outside this explicitly offline trial; the builder itself was not inspected by the trial."
+  },
+  "review": {
+    "architecture": "Document specialist direct-invocation loss; preserve pack tree/license; keep explicit mirror ownership and CodeRabbit exclusions; test line endings.",
+    "implemented_corrections": [
+      "Restricted project metadata parser plus malformed-YAML negative fixtures.",
+      "Persist a stable request_id before the initial managed submission; reconcile legacy omitted-ID incidents with sim_test_list.",
+      "Qualify NK performance admission as aircraft-kernel specific; route ground performance claims to their own owner."
+    ],
+    "reviewer_result": "No further blocking defects; review did not establish native client discovery or runtime qualification."
+  },
+  "structural_verification": {
+    "status": "final committed-tree verification pending",
+    "management_fixtures_passed": 12,
+    "project_skills_full_yaml_validated": 10,
+    "vendor_files": 270
+  }
+}

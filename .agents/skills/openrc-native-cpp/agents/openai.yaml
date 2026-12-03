@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenRC Native C++"
+  short_description: "Implement native changes with project parity gates"
+  default_prompt: "Use $openrc-native-cpp to implement this native change and verify its reference contract and actual backend coverage."

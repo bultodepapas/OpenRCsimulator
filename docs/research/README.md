@@ -46,6 +46,8 @@ Use the existing library generator for its CSV/BibTeX outputs rather than editin
 
 ## Whole-project audit
 
+- [Agent skills audit and refactor, 2026-12-03](agent-skills-2026-12-03/README.md): current primary-source research, repository inventory, coherent workflow boundaries, on-demand Blender catalog, client mirrors, structural checks and bounded routing trials.
+
 - [Development-practice selection, 2026-11-19](development-practices-2026-11-19.md) evaluates 34 Godot, simulation and agent-instruction practices against the current source, with explicit apply/retain/reject/defer decisions and primary references. The selected guidance lives in existing architecture, verification and instruction documents; no runtime optimization is claimed.
 - [CPU/GPU optimization audit, 2026-11-19](performance-audit-2026-11-19/README.md) records 35 findings and review items at `894357de`: four reproduced defects, two source-supported defects, measurement gaps and qualified optimization/policy candidates. Includes pinned-engine counterexamples, calibration checks, native/math recommendations, source identities and implementation verification plans; no new rendered performance claim.
 - [MCP reliability audit, 23–25 November 2026](testqueue/2026-11-23-mcp-reliability.md) preserves the 119-request cohort, protocol reproductions, repair witnesses and deployment follow-up. The [current fleet task](../plans/test-fleet-autopilot.md) owns subsequent implementation and rollout.

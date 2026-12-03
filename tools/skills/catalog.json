@@ -1,0 +1,15 @@
+{
+  "format": "openrc-skill-catalog-v1",
+  "skills": [
+    "openrc-blender",
+    "openrc-debug",
+    "openrc-godot-tests",
+    "openrc-godtest",
+    "openrc-mcp",
+    "openrc-native-cpp",
+    "openrc-release",
+    "openrc-remote-tests",
+    "openrc-skins",
+    "openrc-tools"
+  ]
+}

@@ -1,0 +1,1604 @@
+{
+  "format": "openrc-skill-context-audit-v1",
+  "date": "2026-12-03",
+  "baseline": {
+    "revision": "2b6aabe5a1a5292c8d6843f18bd6a49c173a0dc7",
+    "units": "Unicode characters and whitespace words; not runtime tokens",
+    "catalogs": {
+      ".agents": {
+        "skills": 101,
+        "description_characters": 16754,
+        "name_description_characters": 18237,
+        "frontmatter_characters": 49415,
+        "body_words": 29194,
+        "entries": [
+          {
+            "name": "analog-found-footage-horror",
+            "description_characters": 127,
+            "name_description_characters": 154,
+            "frontmatter_characters": 491,
+            "body_words": 47
+          },
+          {
+            "name": "animation",
+            "description_characters": 165,
+            "name_description_characters": 174,
+            "frontmatter_characters": 468,
+            "body_words": 477
+          },
+          {
+            "name": "anime-style",
+            "description_characters": 134,
+            "name_description_characters": 145,
+            "frontmatter_characters": 469,
+            "body_words": 268
+          },
+          {
+            "name": "apocalypse-worlds",
+            "description_characters": 159,
+            "name_description_characters": 176,
+            "frontmatter_characters": 522,
+            "body_words": 33
+          },
+          {
+            "name": "archviz",
+            "description_characters": 158,
+            "name_description_characters": 165,
+            "frontmatter_characters": 537,
+            "body_words": 211
+          },
+          {
+            "name": "asset-optimization",
+            "description_characters": 195,
+            "name_description_characters": 213,
+            "frontmatter_characters": 525,
+            "body_words": 504
+          },
+          {
+            "name": "autofix",
+            "description_characters": 147,
+            "name_description_characters": 154,
+            "frontmatter_characters": 509,
+            "body_words": 1658
+          },
+          {
+            "name": "biome-worlds",
+            "description_characters": 135,
+            "name_description_characters": 147,
+            "frontmatter_characters": 485,
+            "body_words": 12
+          },
+          {
+            "name": "blender-director",
+            "description_characters": 274,
+            "name_description_characters": 290,
+            "frontmatter_characters": 709,
+            "body_words": 2487
+          },
+          {
+            "name": "blender-modeler",
+            "description_characters": 231,
+            "name_description_characters": 246,
+            "frontmatter_characters": 578,
+            "body_words": 677
+          },
+          {
+            "name": "body-horror-style",
+            "description_characters": 120,
+            "name_description_characters": 137,
+            "frontmatter_characters": 444,
+            "body_words": 42
+          },
+          {
+            "name": "brutalist-mood",
+            "description_characters": 144,
+            "name_description_characters": 158,
+            "frontmatter_characters": 483,
+            "body_words": 10
+          },
+          {
+            "name": "camera-cinematography",
+            "description_characters": 146,
+            "name_description_characters": 167,
+            "frontmatter_characters": 506,
+            "body_words": 359
+          },
+          {
+            "name": "cartoon-style",
+            "description_characters": 132,
+            "name_description_characters": 145,
+            "frontmatter_characters": 456,
+            "body_words": 85
+          },
+          {
+            "name": "character-archetypes",
+            "description_characters": 170,
+            "name_description_characters": 190,
+            "frontmatter_characters": 587,
+            "body_words": 38
+          },
+          {
+            "name": "character-artist",
+            "description_characters": 212,
+            "name_description_characters": 228,
+            "frontmatter_characters": 545,
+            "body_words": 537
+          },
+          {
+            "name": "chibi-style",
+            "description_characters": 129,
+            "name_description_characters": 140,
+            "frontmatter_characters": 429,
+            "body_words": 27
+          },
+          {
+            "name": "cloth-sim",
+            "description_characters": 125,
+            "name_description_characters": 134,
+            "frontmatter_characters": 478,
+            "body_words": 326
+          },
+          {
+            "name": "code-review",
+            "description_characters": 359,
+            "name_description_characters": 370,
+            "frontmatter_characters": 421,
+            "body_words": 960
+          },
+          {
+            "name": "collision-proxy",
+            "description_characters": 132,
+            "name_description_characters": 147,
+            "frontmatter_characters": 472,
+            "body_words": 291
+          },
+          {
+            "name": "comic-book-style",
+            "description_characters": 120,
+            "name_description_characters": 136,
+            "frontmatter_characters": 457,
+            "body_words": 67
+          },
+          {
+            "name": "compositing",
+            "description_characters": 112,
+            "name_description_characters": 123,
+            "frontmatter_characters": 463,
+            "body_words": 282
+          },
+          {
+            "name": "cosmic-eldritch-horror",
+            "description_characters": 138,
+            "name_description_characters": 160,
+            "frontmatter_characters": 477,
+            "body_words": 49
+          },
+          {
+            "name": "cozy-wholesome-mood",
+            "description_characters": 91,
+            "name_description_characters": 110,
+            "frontmatter_characters": 419,
+            "body_words": 40
+          },
+          {
+            "name": "creature-artist",
+            "description_characters": 231,
+            "name_description_characters": 246,
+            "frontmatter_characters": 551,
+            "body_words": 525
+          },
+          {
+            "name": "dark-gritty-mood",
+            "description_characters": 110,
+            "name_description_characters": 126,
+            "frontmatter_characters": 462,
+            "body_words": 15
+          },
+          {
+            "name": "dream-surreal-mood",
+            "description_characters": 97,
+            "name_description_characters": 115,
+            "frontmatter_characters": 431,
+            "body_words": 13
+          },
+          {
+            "name": "dream-weirdcore-style",
+            "description_characters": 146,
+            "name_description_characters": 167,
+            "frontmatter_characters": 505,
+            "body_words": 44
+          },
+          {
+            "name": "environment-artist",
+            "description_characters": 219,
+            "name_description_characters": 237,
+            "frontmatter_characters": 581,
+            "body_words": 693
+          },
+          {
+            "name": "export-pipeline",
+            "description_characters": 162,
+            "name_description_characters": 177,
+            "frontmatter_characters": 468,
+            "body_words": 597
+          },
+          {
+            "name": "fantasy-worlds",
+            "description_characters": 129,
+            "name_description_characters": 143,
+            "frontmatter_characters": 471,
+            "body_words": 47
+          },
+          {
+            "name": "folk-horror-style",
+            "description_characters": 127,
+            "name_description_characters": 144,
+            "frontmatter_characters": 473,
+            "body_words": 40
+          },
+          {
+            "name": "frutiger-aero-style",
+            "description_characters": 126,
+            "name_description_characters": 145,
+            "frontmatter_characters": 458,
+            "body_words": 14
+          },
+          {
+            "name": "genre-action-combat",
+            "description_characters": 125,
+            "name_description_characters": 144,
+            "frontmatter_characters": 470,
+            "body_words": 13
+          },
+          {
+            "name": "genre-card-party-idle",
+            "description_characters": 138,
+            "name_description_characters": 159,
+            "frontmatter_characters": 490,
+            "body_words": 23
+          },
+          {
+            "name": "genre-metroidvania-roguelike",
+            "description_characters": 129,
+            "name_description_characters": 157,
+            "frontmatter_characters": 465,
+            "body_words": 14
+          },
+          {
+            "name": "genre-narrative-vn",
+            "description_characters": 118,
+            "name_description_characters": 136,
+            "frontmatter_characters": 466,
+            "body_words": 15
+          },
+          {
+            "name": "genre-open-world-sandbox",
+            "description_characters": 119,
+            "name_description_characters": 143,
+            "frontmatter_characters": 470,
+            "body_words": 16
+          },
+          {
+            "name": "genre-puzzle-platformer",
+            "description_characters": 126,
+            "name_description_characters": 149,
+            "frontmatter_characters": 444,
+            "body_words": 15
+          },
+          {
+            "name": "genre-racing-sports",
+            "description_characters": 116,
+            "name_description_characters": 135,
+            "frontmatter_characters": 429,
+            "body_words": 17
+          },
+          {
+            "name": "genre-rpg",
+            "description_characters": 118,
+            "name_description_characters": 127,
+            "frontmatter_characters": 435,
+            "body_words": 14
+          },
+          {
+            "name": "genre-shooter",
+            "description_characters": 135,
+            "name_description_characters": 148,
+            "frontmatter_characters": 476,
+            "body_words": 15
+          },
+          {
+            "name": "genre-soulslike",
+            "description_characters": 133,
+            "name_description_characters": 148,
+            "frontmatter_characters": 477,
+            "body_words": 14
+          },
+          {
+            "name": "genre-stealth",
+            "description_characters": 121,
+            "name_description_characters": 134,
+            "frontmatter_characters": 425,
+            "body_words": 11
+          },
+          {
+            "name": "genre-strategy-sim",
+            "description_characters": 133,
+            "name_description_characters": 151,
+            "frontmatter_characters": 519,
+            "body_words": 18
+          },
+          {
+            "name": "genre-survival",
+            "description_characters": 143,
+            "name_description_characters": 157,
+            "frontmatter_characters": 473,
+            "body_words": 15
+          },
+          {
+            "name": "geometry-nodes",
+            "description_characters": 198,
+            "name_description_characters": 212,
+            "frontmatter_characters": 513,
+            "body_words": 507
+          },
+          {
+            "name": "godot-export",
+            "description_characters": 125,
+            "name_description_characters": 137,
+            "frontmatter_characters": 459,
+            "body_words": 230
+          },
+          {
+            "name": "hair-groom",
+            "description_characters": 172,
+            "name_description_characters": 182,
+            "frontmatter_characters": 511,
+            "body_words": 332
+          },
+          {
+            "name": "hand-painted-style",
+            "description_characters": 121,
+            "name_description_characters": 139,
+            "frontmatter_characters": 432,
+            "body_words": 41
+          },
+          {
+            "name": "hard-surface",
+            "description_characters": 232,
+            "name_description_characters": 244,
+            "frontmatter_characters": 638,
+            "body_words": 755
+          },
+          {
+            "name": "hd-2d-style",
+            "description_characters": 117,
+            "name_description_characters": 128,
+            "frontmatter_characters": 435,
+            "body_words": 39
+          },
+          {
+            "name": "historical-worlds",
+            "description_characters": 168,
+            "name_description_characters": 185,
+            "frontmatter_characters": 555,
+            "body_words": 30
+          },
+          {
+            "name": "horror-style",
+            "description_characters": 226,
+            "name_description_characters": 238,
+            "frontmatter_characters": 585,
+            "body_words": 618
+          },
+          {
+            "name": "indie-horror-aesthetics",
+            "description_characters": 158,
+            "name_description_characters": 181,
+            "frontmatter_characters": 570,
+            "body_words": 38
+          },
+          {
+            "name": "isometric-style",
+            "description_characters": 147,
+            "name_description_characters": 162,
+            "frontmatter_characters": 508,
+            "body_words": 242
+          },
+          {
+            "name": "lighting",
+            "description_characters": 205,
+            "name_description_characters": 213,
+            "frontmatter_characters": 529,
+            "body_words": 502
+          },
+          {
+            "name": "liminal-space-style",
+            "description_characters": 134,
+            "name_description_characters": 153,
+            "frontmatter_characters": 481,
+            "body_words": 56
+          },
+          {
+            "name": "lod-pipeline",
+            "description_characters": 105,
+            "name_description_characters": 117,
+            "frontmatter_characters": 438,
+            "body_words": 318
+          },
+          {
+            "name": "lookdev",
+            "description_characters": 144,
+            "name_description_characters": 151,
+            "frontmatter_characters": 493,
+            "body_words": 247
+          },
+          {
+            "name": "lowpoly-style",
+            "description_characters": 194,
+            "name_description_characters": 207,
+            "frontmatter_characters": 531,
+            "body_words": 498
+          },
+          {
+            "name": "manga-style",
+            "description_characters": 132,
+            "name_description_characters": 143,
+            "frontmatter_characters": 446,
+            "body_words": 63
+          },
+          {
+            "name": "mascot-puppet-horror",
+            "description_characters": 139,
+            "name_description_characters": 159,
+            "frontmatter_characters": 514,
+            "body_words": 51
+          },
+          {
+            "name": "materials",
+            "description_characters": 205,
+            "name_description_characters": 214,
+            "frontmatter_characters": 523,
+            "body_words": 531
+          },
+          {
+            "name": "minimalist-style",
+            "description_characters": 115,
+            "name_description_characters": 131,
+            "frontmatter_characters": 432,
+            "body_words": 36
+          },
+          {
+            "name": "neon-retrofuturism",
+            "description_characters": 125,
+            "name_description_characters": 143,
+            "frontmatter_characters": 459,
+            "body_words": 14
+          },
+          {
+            "name": "noir-style",
+            "description_characters": 126,
+            "name_description_characters": 136,
+            "frontmatter_characters": 442,
+            "body_words": 42
+          },
+          {
+            "name": "openrc-blender",
+            "description_characters": 415,
+            "name_description_characters": 429,
+            "frontmatter_characters": 449,
+            "body_words": 394
+          },
+          {
+            "name": "openrc-debug",
+            "description_characters": 833,
+            "name_description_characters": 845,
+            "frontmatter_characters": 865,
+            "body_words": 504
+          },
+          {
+            "name": "openrc-release",
+            "description_characters": 171,
+            "name_description_characters": 185,
+            "frontmatter_characters": 205,
+            "body_words": 777
+          },
+          {
+            "name": "openrc-skins",
+            "description_characters": 263,
+            "name_description_characters": 275,
+            "frontmatter_characters": 295,
+            "body_words": 1157
+          },
+          {
+            "name": "openrc-tools",
+            "description_characters": 519,
+            "name_description_characters": 531,
+            "frontmatter_characters": 551,
+            "body_words": 527
+          },
+          {
+            "name": "painterly-style",
+            "description_characters": 140,
+            "name_description_characters": 155,
+            "frontmatter_characters": 472,
+            "body_words": 53
+          },
+          {
+            "name": "physics-sim",
+            "description_characters": 127,
+            "name_description_characters": 138,
+            "frontmatter_characters": 469,
+            "body_words": 317
+          },
+          {
+            "name": "pixel-art-style",
+            "description_characters": 143,
+            "name_description_characters": 158,
+            "frontmatter_characters": 465,
+            "body_words": 55
+          },
+          {
+            "name": "procedural-modeling",
+            "description_characters": 178,
+            "name_description_characters": 197,
+            "frontmatter_characters": 528,
+            "body_words": 477
+          },
+          {
+            "name": "prop-artist",
+            "description_characters": 193,
+            "name_description_characters": 204,
+            "frontmatter_characters": 568,
+            "body_words": 351
+          },
+          {
+            "name": "psx-horror-style",
+            "description_characters": 147,
+            "name_description_characters": 163,
+            "frontmatter_characters": 518,
+            "body_words": 285
+          },
+          {
+            "name": "qa-review",
+            "description_characters": 138,
+            "name_description_characters": 147,
+            "frontmatter_characters": 473,
+            "body_words": 259
+          },
+          {
+            "name": "realistic-style",
+            "description_characters": 194,
+            "name_description_characters": 209,
+            "frontmatter_characters": 520,
+            "body_words": 601
+          },
+          {
+            "name": "rendering",
+            "description_characters": 192,
+            "name_description_characters": 201,
+            "frontmatter_characters": 509,
+            "body_words": 652
+          },
+          {
+            "name": "retopology",
+            "description_characters": 213,
+            "name_description_characters": 223,
+            "frontmatter_characters": 535,
+            "body_words": 529
+          },
+          {
+            "name": "retro-16bit-style",
+            "description_characters": 118,
+            "name_description_characters": 135,
+            "frontmatter_characters": 411,
+            "body_words": 12
+          },
+          {
+            "name": "retro-8bit-style",
+            "description_characters": 104,
+            "name_description_characters": 120,
+            "frontmatter_characters": 404,
+            "body_words": 26
+          },
+          {
+            "name": "rigging",
+            "description_characters": 175,
+            "name_description_characters": 182,
+            "frontmatter_characters": 477,
+            "body_words": 523
+          },
+          {
+            "name": "scene-assembly",
+            "description_characters": 126,
+            "name_description_characters": 140,
+            "frontmatter_characters": 500,
+            "body_words": 266
+          },
+          {
+            "name": "sci-fi-punk-worlds",
+            "description_characters": 156,
+            "name_description_characters": 174,
+            "frontmatter_characters": 546,
+            "body_words": 40
+          },
+          {
+            "name": "sculpting",
+            "description_characters": 219,
+            "name_description_characters": 228,
+            "frontmatter_characters": 547,
+            "body_words": 603
+          },
+          {
+            "name": "set-dressing",
+            "description_characters": 152,
+            "name_description_characters": 164,
+            "frontmatter_characters": 508,
+            "body_words": 238
+          },
+          {
+            "name": "stop-motion-craft-style",
+            "description_characters": 116,
+            "name_description_characters": 139,
+            "frontmatter_characters": 488,
+            "body_words": 48
+          },
+          {
+            "name": "stylized-style",
+            "description_characters": 189,
+            "name_description_characters": 203,
+            "frontmatter_characters": 511,
+            "body_words": 541
+          },
+          {
+            "name": "texture-workflow",
+            "description_characters": 181,
+            "name_description_characters": 197,
+            "frontmatter_characters": 501,
+            "body_words": 607
+          },
+          {
+            "name": "unity-export",
+            "description_characters": 116,
+            "name_description_characters": 128,
+            "frontmatter_characters": 471,
+            "body_words": 314
+          },
+          {
+            "name": "unreal-export",
+            "description_characters": 130,
+            "name_description_characters": 143,
+            "frontmatter_characters": 472,
+            "body_words": 320
+          },
+          {
+            "name": "uv-workflow",
+            "description_characters": 193,
+            "name_description_characters": 204,
+            "frontmatter_characters": 487,
+            "body_words": 621
+          },
+          {
+            "name": "vector-style",
+            "description_characters": 103,
+            "name_description_characters": 115,
+            "frontmatter_characters": 394,
+            "body_words": 14
+          },
+          {
+            "name": "vegetation-artist",
+            "description_characters": 135,
+            "name_description_characters": 152,
+            "frontmatter_characters": 479,
+            "body_words": 260
+          },
+          {
+            "name": "vehicle-artist",
+            "description_characters": 166,
+            "name_description_characters": 180,
+            "frontmatter_characters": 537,
+            "body_words": 378
+          },
+          {
+            "name": "vfx-fx",
+            "description_characters": 113,
+            "name_description_characters": 119,
+            "frontmatter_characters": 465,
+            "body_words": 323
+          },
+          {
+            "name": "visual-console-eras",
+            "description_characters": 127,
+            "name_description_characters": 146,
+            "frontmatter_characters": 499,
+            "body_words": 17
+          },
+          {
+            "name": "voxel-style",
+            "description_characters": 125,
+            "name_description_characters": 136,
+            "frontmatter_characters": 433,
+            "body_words": 240
+          }
+        ]
+      },
+      ".claude": {
+        "skills": 98,
+        "description_characters": 16077,
+        "name_description_characters": 17528,
+        "frontmatter_characters": 48280,
+        "body_words": 25799,
+        "entries": [
+          {
+            "name": "analog-found-footage-horror",
+            "description_characters": 127,
+            "name_description_characters": 154,
+            "frontmatter_characters": 491,
+            "body_words": 47
+          },
+          {
+            "name": "animation",
+            "description_characters": 165,
+            "name_description_characters": 174,
+            "frontmatter_characters": 468,
+            "body_words": 477
+          },
+          {
+            "name": "anime-style",
+            "description_characters": 134,
+            "name_description_characters": 145,
+            "frontmatter_characters": 469,
+            "body_words": 268
+          },
+          {
+            "name": "apocalypse-worlds",
+            "description_characters": 159,
+            "name_description_characters": 176,
+            "frontmatter_characters": 522,
+            "body_words": 33
+          },
+          {
+            "name": "archviz",
+            "description_characters": 158,
+            "name_description_characters": 165,
+            "frontmatter_characters": 537,
+            "body_words": 211
+          },
+          {
+            "name": "asset-optimization",
+            "description_characters": 195,
+            "name_description_characters": 213,
+            "frontmatter_characters": 525,
+            "body_words": 504
+          },
+          {
+            "name": "biome-worlds",
+            "description_characters": 135,
+            "name_description_characters": 147,
+            "frontmatter_characters": 485,
+            "body_words": 12
+          },
+          {
+            "name": "blender-director",
+            "description_characters": 274,
+            "name_description_characters": 290,
+            "frontmatter_characters": 709,
+            "body_words": 2487
+          },
+          {
+            "name": "blender-modeler",
+            "description_characters": 231,
+            "name_description_characters": 246,
+            "frontmatter_characters": 578,
+            "body_words": 677
+          },
+          {
+            "name": "body-horror-style",
+            "description_characters": 120,
+            "name_description_characters": 137,
+            "frontmatter_characters": 444,
+            "body_words": 42
+          },
+          {
+            "name": "brutalist-mood",
+            "description_characters": 144,
+            "name_description_characters": 158,
+            "frontmatter_characters": 483,
+            "body_words": 10
+          },
+          {
+            "name": "camera-cinematography",
+            "description_characters": 146,
+            "name_description_characters": 167,
+            "frontmatter_characters": 506,
+            "body_words": 359
+          },
+          {
+            "name": "cartoon-style",
+            "description_characters": 132,
+            "name_description_characters": 145,
+            "frontmatter_characters": 456,
+            "body_words": 85
+          },
+          {
+            "name": "character-archetypes",
+            "description_characters": 170,
+            "name_description_characters": 190,
+            "frontmatter_characters": 587,
+            "body_words": 38
+          },
+          {
+            "name": "character-artist",
+            "description_characters": 212,
+            "name_description_characters": 228,
+            "frontmatter_characters": 545,
+            "body_words": 537
+          },
+          {
+            "name": "chibi-style",
+            "description_characters": 129,
+            "name_description_characters": 140,
+            "frontmatter_characters": 429,
+            "body_words": 27
+          },
+          {
+            "name": "cloth-sim",
+            "description_characters": 125,
+            "name_description_characters": 134,
+            "frontmatter_characters": 478,
+            "body_words": 326
+          },
+          {
+            "name": "collision-proxy",
+            "description_characters": 132,
+            "name_description_characters": 147,
+            "frontmatter_characters": 472,
+            "body_words": 291
+          },
+          {
+            "name": "comic-book-style",
+            "description_characters": 120,
+            "name_description_characters": 136,
+            "frontmatter_characters": 457,
+            "body_words": 67
+          },
+          {
+            "name": "compositing",
+            "description_characters": 112,
+            "name_description_characters": 123,
+            "frontmatter_characters": 463,
+            "body_words": 282
+          },
+          {
+            "name": "cosmic-eldritch-horror",
+            "description_characters": 138,
+            "name_description_characters": 160,
+            "frontmatter_characters": 477,
+            "body_words": 49
+          },
+          {
+            "name": "cozy-wholesome-mood",
+            "description_characters": 91,
+            "name_description_characters": 110,
+            "frontmatter_characters": 419,
+            "body_words": 40
+          },
+          {
+            "name": "creature-artist",
+            "description_characters": 231,
+            "name_description_characters": 246,
+            "frontmatter_characters": 551,
+            "body_words": 525
+          },
+          {
+            "name": "dark-gritty-mood",
+            "description_characters": 110,
+            "name_description_characters": 126,
+            "frontmatter_characters": 462,
+            "body_words": 15
+          },
+          {
+            "name": "dream-surreal-mood",
+            "description_characters": 97,
+            "name_description_characters": 115,
+            "frontmatter_characters": 431,
+            "body_words": 13
+          },
+          {
+            "name": "dream-weirdcore-style",
+            "description_characters": 146,
+            "name_description_characters": 167,
+            "frontmatter_characters": 505,
+            "body_words": 44
+          },
+          {
+            "name": "environment-artist",
+            "description_characters": 219,
+            "name_description_characters": 237,
+            "frontmatter_characters": 581,
+            "body_words": 693
+          },
+          {
+            "name": "export-pipeline",
+            "description_characters": 162,
+            "name_description_characters": 177,
+            "frontmatter_characters": 468,
+            "body_words": 597
+          },
+          {
+            "name": "fantasy-worlds",
+            "description_characters": 129,
+            "name_description_characters": 143,
+            "frontmatter_characters": 471,
+            "body_words": 47
+          },
+          {
+            "name": "folk-horror-style",
+            "description_characters": 127,
+            "name_description_characters": 144,
+            "frontmatter_characters": 473,
+            "body_words": 40
+          },
+          {
+            "name": "frutiger-aero-style",
+            "description_characters": 126,
+            "name_description_characters": 145,
+            "frontmatter_characters": 458,
+            "body_words": 14
+          },
+          {
+            "name": "genre-action-combat",
+            "description_characters": 125,
+            "name_description_characters": 144,
+            "frontmatter_characters": 470,
+            "body_words": 13
+          },
+          {
+            "name": "genre-card-party-idle",
+            "description_characters": 138,
+            "name_description_characters": 159,
+            "frontmatter_characters": 490,
+            "body_words": 23
+          },
+          {
+            "name": "genre-metroidvania-roguelike",
+            "description_characters": 129,
+            "name_description_characters": 157,
+            "frontmatter_characters": 465,
+            "body_words": 14
+          },
+          {
+            "name": "genre-narrative-vn",
+            "description_characters": 118,
+            "name_description_characters": 136,
+            "frontmatter_characters": 466,
+            "body_words": 15
+          },
+          {
+            "name": "genre-open-world-sandbox",
+            "description_characters": 119,
+            "name_description_characters": 143,
+            "frontmatter_characters": 470,
+            "body_words": 16
+          },
+          {
+            "name": "genre-puzzle-platformer",
+            "description_characters": 126,
+            "name_description_characters": 149,
+            "frontmatter_characters": 444,
+            "body_words": 15
+          },
+          {
+            "name": "genre-racing-sports",
+            "description_characters": 116,
+            "name_description_characters": 135,
+            "frontmatter_characters": 429,
+            "body_words": 17
+          },
+          {
+            "name": "genre-rpg",
+            "description_characters": 118,
+            "name_description_characters": 127,
+            "frontmatter_characters": 435,
+            "body_words": 14
+          },
+          {
+            "name": "genre-shooter",
+            "description_characters": 135,
+            "name_description_characters": 148,
+            "frontmatter_characters": 476,
+            "body_words": 15
+          },
+          {
+            "name": "genre-soulslike",
+            "description_characters": 133,
+            "name_description_characters": 148,
+            "frontmatter_characters": 477,
+            "body_words": 14
+          },
+          {
+            "name": "genre-stealth",
+            "description_characters": 121,
+            "name_description_characters": 134,
+            "frontmatter_characters": 425,
+            "body_words": 11
+          },
+          {
+            "name": "genre-strategy-sim",
+            "description_characters": 133,
+            "name_description_characters": 151,
+            "frontmatter_characters": 519,
+            "body_words": 18
+          },
+          {
+            "name": "genre-survival",
+            "description_characters": 143,
+            "name_description_characters": 157,
+            "frontmatter_characters": 473,
+            "body_words": 15
+          },
+          {
+            "name": "geometry-nodes",
+            "description_characters": 198,
+            "name_description_characters": 212,
+            "frontmatter_characters": 513,
+            "body_words": 507
+          },
+          {
+            "name": "godot-export",
+            "description_characters": 125,
+            "name_description_characters": 137,
+            "frontmatter_characters": 459,
+            "body_words": 230
+          },
+          {
+            "name": "hair-groom",
+            "description_characters": 172,
+            "name_description_characters": 182,
+            "frontmatter_characters": 511,
+            "body_words": 332
+          },
+          {
+            "name": "hand-painted-style",
+            "description_characters": 121,
+            "name_description_characters": 139,
+            "frontmatter_characters": 432,
+            "body_words": 41
+          },
+          {
+            "name": "hard-surface",
+            "description_characters": 232,
+            "name_description_characters": 244,
+            "frontmatter_characters": 638,
+            "body_words": 755
+          },
+          {
+            "name": "hd-2d-style",
+            "description_characters": 117,
+            "name_description_characters": 128,
+            "frontmatter_characters": 435,
+            "body_words": 39
+          },
+          {
+            "name": "historical-worlds",
+            "description_characters": 168,
+            "name_description_characters": 185,
+            "frontmatter_characters": 555,
+            "body_words": 30
+          },
+          {
+            "name": "horror-style",
+            "description_characters": 226,
+            "name_description_characters": 238,
+            "frontmatter_characters": 585,
+            "body_words": 618
+          },
+          {
+            "name": "indie-horror-aesthetics",
+            "description_characters": 158,
+            "name_description_characters": 181,
+            "frontmatter_characters": 570,
+            "body_words": 38
+          },
+          {
+            "name": "isometric-style",
+            "description_characters": 147,
+            "name_description_characters": 162,
+            "frontmatter_characters": 508,
+            "body_words": 242
+          },
+          {
+            "name": "lighting",
+            "description_characters": 205,
+            "name_description_characters": 213,
+            "frontmatter_characters": 529,
+            "body_words": 502
+          },
+          {
+            "name": "liminal-space-style",
+            "description_characters": 134,
+            "name_description_characters": 153,
+            "frontmatter_characters": 481,
+            "body_words": 56
+          },
+          {
+            "name": "lod-pipeline",
+            "description_characters": 105,
+            "name_description_characters": 117,
+            "frontmatter_characters": 438,
+            "body_words": 318
+          },
+          {
+            "name": "lookdev",
+            "description_characters": 144,
+            "name_description_characters": 151,
+            "frontmatter_characters": 493,
+            "body_words": 247
+          },
+          {
+            "name": "lowpoly-style",
+            "description_characters": 194,
+            "name_description_characters": 207,
+            "frontmatter_characters": 531,
+            "body_words": 498
+          },
+          {
+            "name": "manga-style",
+            "description_characters": 132,
+            "name_description_characters": 143,
+            "frontmatter_characters": 446,
+            "body_words": 63
+          },
+          {
+            "name": "mascot-puppet-horror",
+            "description_characters": 139,
+            "name_description_characters": 159,
+            "frontmatter_characters": 514,
+            "body_words": 51
+          },
+          {
+            "name": "materials",
+            "description_characters": 205,
+            "name_description_characters": 214,
+            "frontmatter_characters": 523,
+            "body_words": 531
+          },
+          {
+            "name": "minimalist-style",
+            "description_characters": 115,
+            "name_description_characters": 131,
+            "frontmatter_characters": 432,
+            "body_words": 36
+          },
+          {
+            "name": "neon-retrofuturism",
+            "description_characters": 125,
+            "name_description_characters": 143,
+            "frontmatter_characters": 459,
+            "body_words": 14
+          },
+          {
+            "name": "noir-style",
+            "description_characters": 126,
+            "name_description_characters": 136,
+            "frontmatter_characters": 442,
+            "body_words": 42
+          },
+          {
+            "name": "openrc-blender",
+            "description_characters": 415,
+            "name_description_characters": 429,
+            "frontmatter_characters": 449,
+            "body_words": 394
+          },
+          {
+            "name": "openrc-debug",
+            "description_characters": 833,
+            "name_description_characters": 845,
+            "frontmatter_characters": 865,
+            "body_words": 504
+          },
+          {
+            "name": "openrc-skins",
+            "description_characters": 263,
+            "name_description_characters": 275,
+            "frontmatter_characters": 295,
+            "body_words": 1157
+          },
+          {
+            "name": "openrc-tools",
+            "description_characters": 519,
+            "name_description_characters": 531,
+            "frontmatter_characters": 551,
+            "body_words": 527
+          },
+          {
+            "name": "painterly-style",
+            "description_characters": 140,
+            "name_description_characters": 155,
+            "frontmatter_characters": 472,
+            "body_words": 53
+          },
+          {
+            "name": "physics-sim",
+            "description_characters": 127,
+            "name_description_characters": 138,
+            "frontmatter_characters": 469,
+            "body_words": 317
+          },
+          {
+            "name": "pixel-art-style",
+            "description_characters": 143,
+            "name_description_characters": 158,
+            "frontmatter_characters": 465,
+            "body_words": 55
+          },
+          {
+            "name": "procedural-modeling",
+            "description_characters": 178,
+            "name_description_characters": 197,
+            "frontmatter_characters": 528,
+            "body_words": 477
+          },
+          {
+            "name": "prop-artist",
+            "description_characters": 193,
+            "name_description_characters": 204,
+            "frontmatter_characters": 568,
+            "body_words": 351
+          },
+          {
+            "name": "psx-horror-style",
+            "description_characters": 147,
+            "name_description_characters": 163,
+            "frontmatter_characters": 518,
+            "body_words": 285
+          },
+          {
+            "name": "qa-review",
+            "description_characters": 138,
+            "name_description_characters": 147,
+            "frontmatter_characters": 473,
+            "body_words": 259
+          },
+          {
+            "name": "realistic-style",
+            "description_characters": 194,
+            "name_description_characters": 209,
+            "frontmatter_characters": 520,
+            "body_words": 601
+          },
+          {
+            "name": "rendering",
+            "description_characters": 192,
+            "name_description_characters": 201,
+            "frontmatter_characters": 509,
+            "body_words": 652
+          },
+          {
+            "name": "retopology",
+            "description_characters": 213,
+            "name_description_characters": 223,
+            "frontmatter_characters": 535,
+            "body_words": 529
+          },
+          {
+            "name": "retro-16bit-style",
+            "description_characters": 118,
+            "name_description_characters": 135,
+            "frontmatter_characters": 411,
+            "body_words": 12
+          },
+          {
+            "name": "retro-8bit-style",
+            "description_characters": 104,
+            "name_description_characters": 120,
+            "frontmatter_characters": 404,
+            "body_words": 26
+          },
+          {
+            "name": "rigging",
+            "description_characters": 175,
+            "name_description_characters": 182,
+            "frontmatter_characters": 477,
+            "body_words": 523
+          },
+          {
+            "name": "scene-assembly",
+            "description_characters": 126,
+            "name_description_characters": 140,
+            "frontmatter_characters": 500,
+            "body_words": 266
+          },
+          {
+            "name": "sci-fi-punk-worlds",
+            "description_characters": 156,
+            "name_description_characters": 174,
+            "frontmatter_characters": 546,
+            "body_words": 40
+          },
+          {
+            "name": "sculpting",
+            "description_characters": 219,
+            "name_description_characters": 228,
+            "frontmatter_characters": 547,
+            "body_words": 603
+          },
+          {
+            "name": "set-dressing",
+            "description_characters": 152,
+            "name_description_characters": 164,
+            "frontmatter_characters": 508,
+            "body_words": 238
+          },
+          {
+            "name": "stop-motion-craft-style",
+            "description_characters": 116,
+            "name_description_characters": 139,
+            "frontmatter_characters": 488,
+            "body_words": 48
+          },
+          {
+            "name": "stylized-style",
+            "description_characters": 189,
+            "name_description_characters": 203,
+            "frontmatter_characters": 511,
+            "body_words": 541
+          },
+          {
+            "name": "texture-workflow",
+            "description_characters": 181,
+            "name_description_characters": 197,
+            "frontmatter_characters": 501,
+            "body_words": 607
+          },
+          {
+            "name": "unity-export",
+            "description_characters": 116,
+            "name_description_characters": 128,
+            "frontmatter_characters": 471,
+            "body_words": 314
+          },
+          {
+            "name": "unreal-export",
+            "description_characters": 130,
+            "name_description_characters": 143,
+            "frontmatter_characters": 472,
+            "body_words": 320
+          },
+          {
+            "name": "uv-workflow",
+            "description_characters": 193,
+            "name_description_characters": 204,
+            "frontmatter_characters": 487,
+            "body_words": 621
+          },
+          {
+            "name": "vector-style",
+            "description_characters": 103,
+            "name_description_characters": 115,
+            "frontmatter_characters": 394,
+            "body_words": 14
+          },
+          {
+            "name": "vegetation-artist",
+            "description_characters": 135,
+            "name_description_characters": 152,
+            "frontmatter_characters": 479,
+            "body_words": 260
+          },
+          {
+            "name": "vehicle-artist",
+            "description_characters": 166,
+            "name_description_characters": 180,
+            "frontmatter_characters": 537,
+            "body_words": 378
+          },
+          {
+            "name": "vfx-fx",
+            "description_characters": 113,
+            "name_description_characters": 119,
+            "frontmatter_characters": 465,
+            "body_words": 323
+          },
+          {
+            "name": "visual-console-eras",
+            "description_characters": 127,
+            "name_description_characters": 146,
+            "frontmatter_characters": 499,
+            "body_words": 17
+          },
+          {
+            "name": "voxel-style",
+            "description_characters": 125,
+            "name_description_characters": 136,
+            "frontmatter_characters": 433,
+            "body_words": 240
+          }
+        ]
+      }
+    }
+  },
+  "candidate": {
+    "revision": "working-tree",
+    "units": "Unicode characters and whitespace words; not runtime tokens",
+    "catalogs": {
+      ".agents": {
+        "skills": 12,
+        "description_characters": 2644,
+        "name_description_characters": 2804,
+        "frontmatter_characters": 3430,
+        "body_words": 6150,
+        "entries": [
+          {
+            "name": "autofix",
+            "description_characters": 147,
+            "name_description_characters": 154,
+            "frontmatter_characters": 509,
+            "body_words": 1658
+          },
+          {
+            "name": "code-review",
+            "description_characters": 359,
+            "name_description_characters": 370,
+            "frontmatter_characters": 421,
+            "body_words": 960
+          },
+          {
+            "name": "openrc-blender",
+            "description_characters": 218,
+            "name_description_characters": 232,
+            "frontmatter_characters": 254,
+            "body_words": 286
+          },
+          {
+            "name": "openrc-debug",
+            "description_characters": 206,
+            "name_description_characters": 218,
+            "frontmatter_characters": 240,
+            "body_words": 251
+          },
+          {
+            "name": "openrc-godot-tests",
+            "description_characters": 227,
+            "name_description_characters": 245,
+            "frontmatter_characters": 267,
+            "body_words": 285
+          },
+          {
+            "name": "openrc-godtest",
+            "description_characters": 204,
+            "name_description_characters": 218,
+            "frontmatter_characters": 240,
+            "body_words": 276
+          },
+          {
+            "name": "openrc-mcp",
+            "description_characters": 213,
+            "name_description_characters": 223,
+            "frontmatter_characters": 245,
+            "body_words": 258
+          },
+          {
+            "name": "openrc-native-cpp",
+            "description_characters": 208,
+            "name_description_characters": 225,
+            "frontmatter_characters": 247,
+            "body_words": 357
+          },
+          {
+            "name": "openrc-release",
+            "description_characters": 171,
+            "name_description_characters": 185,
+            "frontmatter_characters": 207,
+            "body_words": 777
+          },
+          {
+            "name": "openrc-remote-tests",
+            "description_characters": 244,
+            "name_description_characters": 263,
+            "frontmatter_characters": 285,
+            "body_words": 331
+          },
+          {
+            "name": "openrc-skins",
+            "description_characters": 263,
+            "name_description_characters": 275,
+            "frontmatter_characters": 297,
+            "body_words": 522
+          },
+          {
+            "name": "openrc-tools",
+            "description_characters": 184,
+            "name_description_characters": 196,
+            "frontmatter_characters": 218,
+            "body_words": 189
+          }
+        ]
+      },
+      ".claude": {
+        "skills": 10,
+        "description_characters": 2138,
+        "name_description_characters": 2280,
+        "frontmatter_characters": 2500,
+        "body_words": 3532,
+        "entries": [
+          {
+            "name": "openrc-blender",
+            "description_characters": 218,
+            "name_description_characters": 232,
+            "frontmatter_characters": 254,
+            "body_words": 286
+          },
+          {
+            "name": "openrc-debug",
+            "description_characters": 206,
+            "name_description_characters": 218,
+            "frontmatter_characters": 240,
+            "body_words": 251
+          },
+          {
+            "name": "openrc-godot-tests",
+            "description_characters": 227,
+            "name_description_characters": 245,
+            "frontmatter_characters": 267,
+            "body_words": 285
+          },
+          {
+            "name": "openrc-godtest",
+            "description_characters": 204,
+            "name_description_characters": 218,
+            "frontmatter_characters": 240,
+            "body_words": 276
+          },
+          {
+            "name": "openrc-mcp",
+            "description_characters": 213,
+            "name_description_characters": 223,
+            "frontmatter_characters": 245,
+            "body_words": 258
+          },
+          {
+            "name": "openrc-native-cpp",
+            "description_characters": 208,
+            "name_description_characters": 225,
+            "frontmatter_characters": 247,
+            "body_words": 357
+          },
+          {
+            "name": "openrc-release",
+            "description_characters": 171,
+            "name_description_characters": 185,
+            "frontmatter_characters": 207,
+            "body_words": 777
+          },
+          {
+            "name": "openrc-remote-tests",
+            "description_characters": 244,
+            "name_description_characters": 263,
+            "frontmatter_characters": 285,
+            "body_words": 331
+          },
+          {
+            "name": "openrc-skins",
+            "description_characters": 263,
+            "name_description_characters": 275,
+            "frontmatter_characters": 297,
+            "body_words": 522
+          },
+          {
+            "name": "openrc-tools",
+            "description_characters": 184,
+            "name_description_characters": 196,
+            "frontmatter_characters": 218,
+            "body_words": 189
+          }
+        ]
+      }
+    }
+  },
+  "limitations": [
+    "Counts are source characters/whitespace words, not model tokens.",
+    "Name/description totals exclude path and host formatting overhead.",
+    "No model latency, quality or effective client context usage is inferred."
+  ]
+}

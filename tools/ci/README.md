@@ -14,6 +14,11 @@ bash tools/ci/check-local.sh release
 
 Full/release allocate fresh diagnostic directories under `tmp/local-checks.*`. Schema, app and visual checks use a fresh Godot data/config/cache profile there; inherited unit-shard settings cannot narrow the full app run. Export-template and prototype-browser downloads retain the caller's cache locations. On WSL, check free space on the Windows volume backing the virtual disk as well as Linux `df`; the latter can overstate available physical storage. Use a Linux filesystem or a Windows-drive mount with POSIX metadata support for package fixtures and staging: the default DrvFS mode can retain `0777` after `chmod 0755` and fail the archive permission gate. When downloading large Actions artifacts with Windows `gh`, set process-local `TEMP` and `TMP` to an existing directory on the intended storage volume before starting the command; `--dir` controls extracted output but not the temporary archive. The [export contract](../release/README.md) owns package identity and staging. Local success does not replace native-build qualification, the hosted event/artifact checks or desktop/device acceptance.
 
+The quick phase also validates the [repository skill catalog](../skills/README.md),
+first-party client mirrors and the pinned Blender reference pack. Hosted preflight
+checks skill links against its exact commit. These are instruction/tool integrity
+checks, not evidence that an agent client selected or executed a skill correctly.
+
 ## Current CI behavior
 
 [The single workflow](../../.github/workflows/ci.yml) runs on direct `main` pushes, version tags, PRs and manual dispatch. No PR is required to use it. Only superseded runs of the same PR are cancelled; main/tag/manual executions are retained. A central preflight checks clean source, tag/version/notes, existing pins and tracked, nonempty `.uid` sidecars for application GDScripts and shaders before expensive jobs. Generate sidecars with the pinned editor and commit them with their source; missing sidecars can make import invalidate a previously clean export identity. This follows [Godot's UID version-control contract](https://godotengine.org/article/uid-changes-coming-to-godot-4-4/). The prototype stays in the same workflow, avoiding a cross-workflow dependency.

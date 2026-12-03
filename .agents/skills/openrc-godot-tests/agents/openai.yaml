@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenRC Godot Tests"
+  short_description: "Select and verify focused Godot script checks"
+  default_prompt: "Use $openrc-godot-tests to choose the affected script checks and evaluate their checked verdicts and coverage."

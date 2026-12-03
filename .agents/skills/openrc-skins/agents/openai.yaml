@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenRC Skins"
+  short_description: "Author and verify stock vehicle paint"
+  default_prompt: "Use $openrc-skins to author and verify the requested OpenRC stock paint or livery."

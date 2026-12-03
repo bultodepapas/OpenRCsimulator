@@ -28,3 +28,27 @@ OpenRC outcomes demonstrate a better tradeoff; this policy is not a measured gai
 **DX-06 instruction audit, 2026-11-19.** Keep durable project rules in `AGENTS.md` and a small `CLAUDE.md` with an explicit import. Read applicable nested instructions before editing; keep detailed delegation, commands, architecture, current work and dated evidence in their existing homes. This removes repeated startup context without removing the selected lead, helper preferences, physics/evidence contracts or existing authorization.
 
 Current Claude Code can load AGENTS natively, but compatibility and loading vary by client/session configuration. Retain the import rather than a second copy or a Windows-sensitive symlink. Repository prose does not enforce permissions or prove discovery. The [source review](../research/agent-orchestration-2026-11-15.md#instruction-file-audit--2026-11-19) records official guidance, GitHub counterexamples and the source audit; [maintenance conventions](../DOCUMENTATION.md#agent-instruction-files) own future edits. No runtime performance or instruction-adherence improvement is claimed without measurement.
+
+## Scope skills by outcome and defer specialist catalogs
+
+**DX-SKILL-01…04, 2026-12-03.** Keep ten project workflow skills with precise
+triggers. Separate MCP integration, managed remote tests, focused Godot checks,
+GOD TEST campaigns and native C++ work; retain coherent release and paint workflows.
+Keep command details, changing pins and tool schemas in their existing owners.
+The [audit](../research/agent-skills-2026-12-03/README.md) records the source-backed
+defects and current primary guidance; it does not establish a universal optimal
+skill count or a measured model-performance gain.
+
+Move the unchanged 94-skill Blender pack to `tools/blender/skills/` and load it
+through `openrc-blender`. This trades direct specialist invocation/default discovery
+for a smaller catalog during simulator development. Preserve the pinned bytes,
+license and relative reference tree; the [Blender guide](../../tools/blender/README.md#skills)
+documents opt-in direct discovery. Revisit with actual usage if repeatedly needed
+specialists justify small discoverable wrappers.
+
+Maintain first-party skills once in `.agents`, with explicit byte-checked copies
+for `.claude`; avoid platform-sensitive symlinks. Include the existing release
+workflow in both clients with its original authorization boundaries, and retain
+Codex-only CodeRabbit integrations. The [maintenance guide](../../tools/skills/README.md)
+owns commands and evaluation. Revisit boundaries when held-out routing or real-task
+evidence shows overactivation, missing context or excessive multi-skill loading.

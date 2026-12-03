@@ -1,0 +1,150 @@
+{
+  "accessed": "2026-12-03",
+  "method": "Primary sources; publication dates only when displayed. Living documents have null publication dates.",
+  "sources": [
+    {
+      "id": "S01",
+      "publisher": "OpenAI",
+      "title": "Rethinking skills and prompts for GPT-6 Astra",
+      "published_or_specification_date": "2026-09-11",
+      "url": "https://developers.openai.com/blog/rethinking-skills-and-prompts-for-gpt-6-astra",
+      "supported_use": "Precise triggers, smaller routers, conditional reading; a large catalog can degrade selection."
+    },
+    {
+      "id": "S02",
+      "publisher": "OpenAI",
+      "title": "Build skills",
+      "published_or_specification_date": null,
+      "url": "https://learn.chatgpt.com/docs/build-skills",
+      "supported_use": "Metadata discovery budget is separate from subsequently loaded skill bodies; client-specific behavior."
+    },
+    {
+      "id": "S03",
+      "publisher": "Agent Skills",
+      "title": "Best practices for skill creators",
+      "published_or_specification_date": null,
+      "url": "https://agentskills.io/skill-creation/best-practices",
+      "supported_use": "Coherent units of work and project-specific information, avoiding excessive fragmentation."
+    },
+    {
+      "id": "S04",
+      "publisher": "Agent Skills",
+      "title": "Specification",
+      "published_or_specification_date": null,
+      "url": "https://agentskills.io/specification",
+      "supported_use": "Portable skill structure and metadata constraints."
+    },
+    {
+      "id": "S05",
+      "publisher": "Agent Skills",
+      "title": "Optimizing skill descriptions",
+      "published_or_specification_date": null,
+      "url": "https://agentskills.io/skill-creation/optimizing-descriptions",
+      "supported_use": "Evaluate triggering with realistic positive and nearby negative cases."
+    },
+    {
+      "id": "S06",
+      "publisher": "Agent Skills",
+      "title": "Evaluating skill output quality",
+      "published_or_specification_date": null,
+      "url": "https://agentskills.io/skill-creation/evaluating-skills",
+      "supported_use": "Compare against a previous/no-skill baseline; structural validity is insufficient."
+    },
+    {
+      "id": "S07",
+      "publisher": "SkillsBench authors",
+      "title": "SkillsBench v4",
+      "published_or_specification_date": "2026-06-14",
+      "url": "https://arxiv.org/html/2602.12670v4",
+      "supported_use": "Curated skills help on average but can hurt; per-task bundle size is not repository catalog size."
+    },
+    {
+      "id": "S08",
+      "publisher": "Anthropic",
+      "title": "Improving skill-creator: Test, measure, and refine Agent Skills",
+      "published_or_specification_date": "2026-03-03",
+      "url": "https://claude.com/resources/articles/improving-skill-creator-test-measure-and-refine-agent-skills",
+      "supported_use": "Separate capability uplift from team workflow; use independent evaluation contexts."
+    },
+    {
+      "id": "S09",
+      "publisher": "Anthropic",
+      "title": "Writing effective tools for agents — with agents",
+      "published_or_specification_date": "2025-09-11",
+      "url": "https://www.anthropic.com/research/writing-tools-for-agents",
+      "supported_use": "Useful tool boundaries, meaningful bounded outputs, empirical tool evaluation."
+    },
+    {
+      "id": "S10",
+      "publisher": "Anthropic",
+      "title": "Introducing advanced tool use",
+      "published_or_specification_date": "2025-11-24",
+      "url": "https://www.anthropic.com/research/advanced-tool-use",
+      "supported_use": "On-demand schema discovery and programmatic orchestration are runtime capabilities, not effects of a skill file."
+    },
+    {
+      "id": "S11",
+      "publisher": "Model Context Protocol",
+      "title": "Tools specification",
+      "published_or_specification_date": "2026-07-28",
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28/server/tools",
+      "supported_use": "Discoverable schemas and tool results; current specification does not establish repository protocol support."
+    },
+    {
+      "id": "S12",
+      "publisher": "Model Context Protocol",
+      "title": "Tool Annotations as Risk Vocabulary",
+      "published_or_specification_date": "2026-03-16",
+      "url": "https://blog.modelcontextprotocol.io/posts/2026-03-16-tool-annotations/",
+      "supported_use": "Hints do not enforce permissions, idempotence or ownership."
+    },
+    {
+      "id": "S13",
+      "publisher": "Godot",
+      "title": "About godot-cpp",
+      "published_or_specification_date": null,
+      "url": "https://docs.godotengine.org/en/stable/tutorials/scripting/cpp/about_godot_cpp.html",
+      "supported_use": "GDExtension API compatibility and matching engine/bindings precision."
+    },
+    {
+      "id": "S14",
+      "publisher": "Godot",
+      "title": "Thread-safe APIs",
+      "published_or_specification_date": null,
+      "url": "https://docs.godotengine.org/en/stable/tutorials/performance/thread_safe_apis.html",
+      "supported_use": "Active scene-tree and resource constraints remain relevant to C++ migration."
+    },
+    {
+      "id": "S15",
+      "publisher": "LLVM",
+      "title": "Clang Compiler User Manual",
+      "published_or_specification_date": null,
+      "url": "https://clang.llvm.org/docs/UsersManual.html",
+      "supported_use": "Floating-point compiler options can alter numerical semantics."
+    },
+    {
+      "id": "S16",
+      "publisher": "C++ Core Guidelines authors",
+      "title": "C++ Core Guidelines",
+      "published_or_specification_date": null,
+      "url": "https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines",
+      "supported_use": "Race avoidance and reduced shared writable state; general background, not a new project skill."
+    },
+    {
+      "id": "S17",
+      "publisher": "Anthropic",
+      "title": "Extend Claude with skills",
+      "published_or_specification_date": null,
+      "url": "https://code.claude.com/docs/en/skills",
+      "supported_use": "Discovery locations, direct invocation and client-specific invocation controls."
+    },
+    {
+      "id": "S18",
+      "publisher": "Godot",
+      "title": "godot-cpp source and README",
+      "published_or_specification_date": null,
+      "url": "https://github.com/godotengine/godot-cpp",
+      "supported_use": "Current independently versioned bindings and API targeting; repository lock remains authoritative."
+    }
+  ]
+}

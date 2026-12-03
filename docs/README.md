@@ -94,7 +94,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 
 ## Agent instruction files
 
-For shared and directory-specific rules, read the [repository instructions](../AGENTS.md). For helper selection and handoffs, see [subagent collaboration](SUBAGENTS.md). [Instruction maintenance](DOCUMENTATION.md#agent-instruction-files) explains loading and verification.
+For shared and directory-specific rules, read the [repository instructions](../AGENTS.md). For helper selection and handoffs, see [subagent collaboration](SUBAGENTS.md). [Instruction maintenance](DOCUMENTATION.md#agent-instruction-files) explains loading and verification. [Repository skills](../tools/skills/README.md) explains task selection, client mirrors and the on-demand Blender catalog.
 
 ## Tracks, plans and step IDs
 

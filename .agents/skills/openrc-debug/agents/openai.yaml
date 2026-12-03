@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenRC Debug"
+  short_description: "Inspect and drive an owned simulator session"
+  default_prompt: "Use $openrc-debug to inspect the running OpenRC app and collect relevant diagnostic evidence."

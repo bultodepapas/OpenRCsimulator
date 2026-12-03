@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenRC GOD TEST"
+  short_description: "Plan and assess repeatable performance campaigns"
+  default_prompt: "Use $openrc-godtest to plan or assess this campaign with its admitted workload, retained inputs and evidence limits."
