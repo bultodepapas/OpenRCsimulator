@@ -84,8 +84,11 @@ func _run() -> void:
 	missing.strips[0].node_path = "Missing"
 	aircraft.set_meta("lighting_layout", missing)
 	kit = Lights.attach(aircraft, fitted)
+	var missing_warnings: PackedStringArray = kit.get_meta("layout_warnings")
 	check("missing authored hosts retain fitted equipment", kit.get_node("nav_left").position == baseline_position
-		and not kit.get_node("strip_left").has_meta("follow_transform") and kit.get_meta("layout_warnings").size() == 2)
+		and kit.get_node("strip_left").get_meta("follow", NodePath()) != NodePath("Missing")
+		and missing_warnings.has("nav_left host is missing; keeping automatic fitting")
+		and missing_warnings.has("strip_left host is missing; keeping automatic fitting"))
 	aircraft.free()
 	var empty := Node3D.new()
 	root.add_child(empty)

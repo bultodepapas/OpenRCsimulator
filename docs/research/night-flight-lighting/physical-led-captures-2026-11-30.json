@@ -1,0 +1,588 @@
+{
+  "captures": [
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "jensen-das-ugly-stik-60",
+      "camera_position_m": [
+        1.0599730014801025,
+        4.199935436248779,
+        2.9896652698516846
+      ],
+      "family": "jensen-das-ugly-stik-60",
+      "file": "jensen-das-ugly-stik-60__upper.png",
+      "orthographic_height_m": 1.2939919233322144,
+      "saved": true,
+      "target_m": [
+        0.0,
+        -0.03995656967163086,
+        0.2337357997894287
+      ],
+      "view": "upper",
+      "source_png_sha256": "20b3795f21189cec3a962cefd19cda59d6d4366b0d4518ee5b04b3e63fddbce4"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "jensen-das-ugly-stik-60",
+      "camera_position_m": [
+        1.0599730014801025,
+        -4.279848575592041,
+        2.9896652698516846
+      ],
+      "family": "jensen-das-ugly-stik-60",
+      "file": "jensen-das-ugly-stik-60__lower.png",
+      "orthographic_height_m": 1.2939919233322144,
+      "saved": true,
+      "target_m": [
+        0.0,
+        -0.03995656967163086,
+        0.2337357997894287
+      ],
+      "view": "lower",
+      "source_png_sha256": "d1bbe97a21ff93219cfebf3ad3476e14255fc5c64762c09e1f5f13a3889f31aa"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "jensen-das-ugly-stik-60",
+      "camera_position_m": [
+        -1.1034257411956787,
+        0.9575105905532837,
+        0.554241955280304
+      ],
+      "family": "jensen-das-ugly-stik-60",
+      "file": "jensen-das-ugly-stik-60__detail.png",
+      "orthographic_height_m": 0.44123050570487976,
+      "saved": true,
+      "target_m": [
+        -0.7140297889709473,
+        0.09218639135360718,
+        -0.008218761533498764
+      ],
+      "view": "detail",
+      "source_png_sha256": "6c139b87228fbd7d8cd30d6495e3f2c11094766dad875010f0be79f38274910f"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "stik-electric-6s",
+      "camera_position_m": [
+        1.0565396547317505,
+        4.186202049255371,
+        2.985960006713867
+      ],
+      "family": "stik-electric-6s",
+      "file": "stik-electric-6s__upper.png",
+      "orthographic_height_m": 1.2939919233322144,
+      "saved": true,
+      "target_m": [
+        0.0,
+        -0.03995656967163086,
+        0.23895686864852905
+      ],
+      "view": "upper",
+      "source_png_sha256": "e6aa3a666a97a62021a6405369c23567fc9736ad3d1040c335115517aaf82471"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "stik-electric-6s",
+      "camera_position_m": [
+        1.0565396547317505,
+        -4.266115188598633,
+        2.985960006713867
+      ],
+      "family": "stik-electric-6s",
+      "file": "stik-electric-6s__lower.png",
+      "orthographic_height_m": 1.2939919233322144,
+      "saved": true,
+      "target_m": [
+        0.0,
+        -0.03995656967163086,
+        0.23895686864852905
+      ],
+      "view": "lower",
+      "source_png_sha256": "2f7f78e49326b1a0af98782ba7b050eb50b1ea9dde6274b3ae00ade56326d3fa"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "stik-electric-6s",
+      "camera_position_m": [
+        -1.1034257411956787,
+        0.9575105905532837,
+        0.554241955280304
+      ],
+      "family": "stik-electric-6s",
+      "file": "stik-electric-6s__detail.png",
+      "orthographic_height_m": 0.44123050570487976,
+      "saved": true,
+      "target_m": [
+        -0.7140297889709473,
+        0.09218639135360718,
+        -0.008218761533498764
+      ],
+      "view": "detail",
+      "source_png_sha256": "d3a45e2e8a19dcbc0aded6bd9212dfab1f751cb1b1f77cb64892f6eb896eef6f"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "gp-extra-300s-60",
+      "camera_position_m": [
+        1.1309510469436646,
+        4.530940055847168,
+        3.188537359237671
+      ],
+      "family": "gp-extra-300s-60",
+      "file": "gp-extra-300s-60__upper.png",
+      "orthographic_height_m": 1.3800599575042725,
+      "saved": true,
+      "target_m": [
+        0.0,
+        0.007135659456253052,
+        0.24806469678878784
+      ],
+      "view": "upper",
+      "source_png_sha256": "002b96ef2ec8e1188f076d60e0b2940cbe1179c492d5abe83e4243752f098777"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "gp-extra-300s-60",
+      "camera_position_m": [
+        1.1309510469436646,
+        -4.516668319702148,
+        3.188537359237671
+      ],
+      "family": "gp-extra-300s-60",
+      "file": "gp-extra-300s-60__lower.png",
+      "orthographic_height_m": 1.3800599575042725,
+      "saved": true,
+      "target_m": [
+        0.0,
+        0.007135659456253052,
+        0.24806469678878784
+      ],
+      "view": "lower",
+      "source_png_sha256": "48b3395e3f281f68bd300b299c02ae439606310bba148db75d65b8137a89336e"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "gp-extra-300s-60",
+      "camera_position_m": [
+        -1.0057563781738281,
+        0.42029300332069397,
+        0.28428804874420166
+      ],
+      "family": "gp-extra-300s-60",
+      "file": "gp-extra-300s-60__detail.png",
+      "orthographic_height_m": 0.23823758959770203,
+      "saved": true,
+      "target_m": [
+        -0.7955063581466675,
+        -0.04692936688661575,
+        -0.019406473264098167
+      ],
+      "view": "detail",
+      "source_png_sha256": "789eddd3edaf10397eb0cdf54778df646f11b75cc03fcdf4b3e7b53740c653c4"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "extra-300-electric",
+      "camera_position_m": [
+        0.7124900817871094,
+        2.8884103298187256,
+        2.1080970764160156
+      ],
+      "family": "extra-300-electric",
+      "file": "extra-300-electric__upper.png",
+      "orthographic_height_m": 0.87464839220047,
+      "saved": true,
+      "target_m": [
+        0.0,
+        0.038450002670288086,
+        0.2556230425834656
+      ],
+      "view": "upper",
+      "source_png_sha256": "593ffda8f092125c1056cbf841fd2ac218c9b2028326c71ad8df618b9886052c"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "extra-300-electric",
+      "camera_position_m": [
+        0.7124900817871094,
+        -2.8115103244781494,
+        2.1080970764160156
+      ],
+      "family": "extra-300-electric",
+      "file": "extra-300-electric__lower.png",
+      "orthographic_height_m": 0.87464839220047,
+      "saved": true,
+      "target_m": [
+        0.0,
+        0.038450002670288086,
+        0.2556230425834656
+      ],
+      "view": "lower",
+      "source_png_sha256": "b0a38811e96c00bef227a1bdb96d121a230a9caa3a355c3615ddfa541ae6649a"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "extra-300-electric",
+      "camera_position_m": [
+        -0.6782914400100708,
+        0.3958364725112915,
+        0.33236679434776306
+      ],
+      "family": "extra-300-electric",
+      "file": "extra-300-electric__detail.png",
+      "orthographic_height_m": 0.10000000149011612,
+      "saved": true,
+      "target_m": [
+        -0.5017869472503662,
+        0.0036041943822056055,
+        0.0774158164858818
+      ],
+      "view": "detail",
+      "source_png_sha256": "305198bd03d854980b73edbdf3972ec6d91d250859585cfc842cdf230a5da156"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "p51d-mustang-120",
+      "camera_position_m": [
+        1.9813801050186157,
+        7.890020370483398,
+        5.710493087768555
+      ],
+      "family": "p51d-mustang-120",
+      "file": "p51d-mustang-120__upper.png",
+      "orthographic_height_m": 2.3991379737854004,
+      "saved": true,
+      "target_m": [
+        0.0,
+        -0.0354999303817749,
+        0.5589053630828857
+      ],
+      "view": "upper",
+      "source_png_sha256": "1c02a4ddcf4d38f83a8cba1057ac21f045c9cca06191056521b7e33f22f34b09"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "p51d-mustang-120",
+      "camera_position_m": [
+        1.9813801050186157,
+        -7.961020469665527,
+        5.710493087768555
+      ],
+      "family": "p51d-mustang-120",
+      "file": "p51d-mustang-120__lower.png",
+      "orthographic_height_m": 2.3991379737854004,
+      "saved": true,
+      "target_m": [
+        0.0,
+        -0.0354999303817749,
+        0.5589053630828857
+      ],
+      "view": "lower",
+      "source_png_sha256": "38aa3d89905b1ce9b9028ca5615ba3f80e2720b91ebf484a69a80eda3c949ec8"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "p51d-mustang-120",
+      "camera_position_m": [
+        -1.6708319187164307,
+        0.6176255941390991,
+        0.6033871173858643
+      ],
+      "family": "p51d-mustang-120",
+      "file": "p51d-mustang-120__detail.png",
+      "orthographic_height_m": 0.3338792324066162,
+      "saved": true,
+      "target_m": [
+        -1.376175880432129,
+        -0.03716544806957245,
+        0.17777295410633087
+      ],
+      "view": "detail",
+      "source_png_sha256": "4872b3ad782b9f38099c33f0057c5f6ac6922ea551772b87bf10978082fac8bd"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "f4u-corsair-250",
+      "camera_position_m": [
+        1.918434977531433,
+        7.8132734298706055,
+        5.591353893280029
+      ],
+      "family": "f4u-corsair-250",
+      "file": "f4u-corsair-250__upper.png",
+      "orthographic_height_m": 2.3611111640930176,
+      "saved": true,
+      "target_m": [
+        0.0,
+        0.1395333707332611,
+        0.6034229397773743
+      ],
+      "view": "upper",
+      "source_png_sha256": "7ab79846e7cf0091e416b65b0a8675965f92ed9391920ed5ba6a58916db73021"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "f4u-corsair-250",
+      "camera_position_m": [
+        1.918434977531433,
+        -7.534206390380859,
+        5.591353893280029
+      ],
+      "family": "f4u-corsair-250",
+      "file": "f4u-corsair-250__lower.png",
+      "orthographic_height_m": 2.3611111640930176,
+      "saved": true,
+      "target_m": [
+        0.0,
+        0.1395333707332611,
+        0.6034229397773743
+      ],
+      "view": "lower",
+      "source_png_sha256": "7b93ca9d59ca25c24a9380bc88150e9f863a7b3ab259231d7063fe136ee2f15b"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "f4u-corsair-250",
+      "camera_position_m": [
+        -1.523760199546814,
+        0.3808017373085022,
+        0.5180950164794922
+      ],
+      "family": "f4u-corsair-250",
+      "file": "f4u-corsair-250__detail.png",
+      "orthographic_height_m": 0.11274276673793793,
+      "saved": true,
+      "target_m": [
+        -1.3472557067871094,
+        -0.011430546641349792,
+        0.26314401626586914
+      ],
+      "view": "detail",
+      "source_png_sha256": "47274f4cf2ac94b8a99058ee288dfb9e31e136ad21722f9cff5d9edb02864b22"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "sebart-avanti-s-a200-p100rx",
+      "camera_position_m": [
+        1.585387945175171,
+        6.600920677185059,
+        4.314577102661133
+      ],
+      "family": "sebart-avanti-s-a200-p100rx",
+      "file": "sebart-avanti-s-a200-p100rx__upper.png",
+      "orthographic_height_m": 1.9220341444015503,
+      "saved": true,
+      "target_m": [
+        -1.1920928955078125e-07,
+        0.259368360042572,
+        0.19256830215454102
+      ],
+      "view": "upper",
+      "source_png_sha256": "7a3275084b0e0c0cb39aad7ecba090062b895b0b2feb8ad49a0f7da4c321ab74"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "sebart-avanti-s-a200-p100rx",
+      "camera_position_m": [
+        1.585387945175171,
+        -6.082183837890625,
+        4.314577102661133
+      ],
+      "family": "sebart-avanti-s-a200-p100rx",
+      "file": "sebart-avanti-s-a200-p100rx__lower.png",
+      "orthographic_height_m": 1.9220341444015503,
+      "saved": true,
+      "target_m": [
+        -1.1920928955078125e-07,
+        0.259368360042572,
+        0.19256830215454102
+      ],
+      "view": "lower",
+      "source_png_sha256": "c41141d5cf073a10d577ddb18fd91917d76ae504f4c97af186bd3b4eba4785e6"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "sebart-avanti-s-a200-p100rx",
+      "camera_position_m": [
+        -1.1445400714874268,
+        0.4429702162742615,
+        0.7698739767074585
+      ],
+      "family": "sebart-avanti-s-a200-p100rx",
+      "file": "sebart-avanti-s-a200-p100rx__detail.png",
+      "orthographic_height_m": 0.10000000149011612,
+      "saved": true,
+      "target_m": [
+        -0.9680355787277222,
+        0.050737954676151276,
+        0.5149229764938354
+      ],
+      "view": "detail",
+      "source_png_sha256": "1b35ea537421380bdbbacced5b81b48c55383023b8851771c7c0022f636ca81f"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "turbo-lumber-evolution",
+      "camera_position_m": [
+        1.004880666732788,
+        3.980522632598877,
+        2.883026599884033
+      ],
+      "family": "turbo-lumber-evolution",
+      "file": "turbo-lumber-evolution__upper.png",
+      "orthographic_height_m": 1.3136780261993408,
+      "saved": true,
+      "target_m": [
+        0.0,
+        -0.03899995982646942,
+        0.27033716440200806
+      ],
+      "view": "upper",
+      "source_png_sha256": "d14f8588b7c72fc38316b643887f0ed875010a1821dfaa5321726cd95b09854f"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "turbo-lumber-evolution",
+      "camera_position_m": [
+        1.004880666732788,
+        -4.058522701263428,
+        2.883026599884033
+      ],
+      "family": "turbo-lumber-evolution",
+      "file": "turbo-lumber-evolution__lower.png",
+      "orthographic_height_m": 1.3136780261993408,
+      "saved": true,
+      "target_m": [
+        0.0,
+        -0.03899995982646942,
+        0.27033716440200806
+      ],
+      "view": "lower",
+      "source_png_sha256": "05cfda9feb218f426865851c65340adbfc17c9d483b8c2ebade70328f1338178"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "turbo-lumber-evolution",
+      "camera_position_m": [
+        -0.9225589036941528,
+        0.508387565612793,
+        0.33149927854537964
+      ],
+      "family": "turbo-lumber-evolution",
+      "file": "turbo-lumber-evolution__detail.png",
+      "orthographic_height_m": 0.1321382075548172,
+      "saved": true,
+      "target_m": [
+        -0.7460544109344482,
+        0.11615532636642456,
+        0.07654832303524017
+      ],
+      "view": "detail",
+      "source_png_sha256": "42caf026c310a87a12e8ff5d58d59f03a10c61657fea3f3432ce377492d72f76"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "moonrunner-x99",
+      "camera_position_m": [
+        1.206423044204712,
+        4.8846659660339355,
+        3.326545238494873
+      ],
+      "family": "moonrunner-x99",
+      "file": "moonrunner-x99__upper.png",
+      "orthographic_height_m": 1.7996563911437988,
+      "saved": true,
+      "target_m": [
+        0.0,
+        0.05897360295057297,
+        0.18984568119049072
+      ],
+      "view": "upper",
+      "source_png_sha256": "9ee638e6e5eadb4ce0353ffd84cc491910efc8adfbde935e4a478891317790fa"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "moonrunner-x99",
+      "camera_position_m": [
+        1.206423044204712,
+        -4.76671838760376,
+        3.326545238494873
+      ],
+      "family": "moonrunner-x99",
+      "file": "moonrunner-x99__lower.png",
+      "orthographic_height_m": 1.7996563911437988,
+      "saved": true,
+      "target_m": [
+        0.0,
+        0.05897360295057297,
+        0.18984568119049072
+      ],
+      "view": "lower",
+      "source_png_sha256": "d7320e442ec40997385d2a1c7a8550c4f9c60ddba93f1033c91f65d0151bf0a0"
+    },
+    {
+      "active_spill_lights": 2,
+      "aircraft_id": "moonrunner-x99",
+      "camera_position_m": [
+        -1.3677794933319092,
+        0.9017165303230286,
+        1.0168077945709229
+      ],
+      "family": "moonrunner-x99",
+      "file": "moonrunner-x99__detail.png",
+      "orthographic_height_m": 0.4074716866016388,
+      "saved": true,
+      "target_m": [
+        -1.0081764459609985,
+        0.10259880125522614,
+        0.4973812699317932
+      ],
+      "view": "detail",
+      "source_png_sha256": "fb0743f46bea94c0ba7910113fe26a30773512f10440dd41b506f8818f27c654"
+    }
+  ],
+  "dimensions": {
+    "height": 1080,
+    "width": 1920
+  },
+  "families": [
+    "jensen-das-ugly-stik-60",
+    "stik-electric-6s",
+    "gp-extra-300s-60",
+    "extra-300-electric",
+    "p51d-mustang-120",
+    "f4u-corsair-250",
+    "sebart-avanti-s-a200-p100rx",
+    "turbo-lumber-evolution",
+    "moonrunner-x99"
+  ],
+  "format": "openrc-physical-led-fleet-capture v1",
+  "lighting": {
+    "ambient_energy": 0.035,
+    "exposure": 8.0,
+    "frequency_hz": 240,
+    "key_energy": 0.08,
+    "profile": "custom steady blue",
+    "strip_color": "#148CFF",
+    "tick": 1980
+  },
+  "renderer": {
+    "adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+    "api": "4.5 (Core Profile) Mesa 25.0.7-2+deb13u1",
+    "driver": "opengl3",
+    "engine": {
+      "build": "official",
+      "hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+      "hex": 264192,
+      "major": 4,
+      "minor": 8,
+      "patch": 0,
+      "status": "beta2",
+      "string": "4.8-beta2 (official)",
+      "timestamp": 0
+    },
+    "method": "gl_compatibility"
+  },
+  "implementation_commit": "e54fcd702919dd3060e0ab245e28bdc11d6e6fa3",
+  "retention": "Original PNGs are reproducible with the capture command. The committed JPEG gallery is a visual contact sheet, not a pixel comparison artifact."
+}

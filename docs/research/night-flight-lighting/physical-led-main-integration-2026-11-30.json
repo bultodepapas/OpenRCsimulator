@@ -1,0 +1,207 @@
+{
+  "format": "openrc-physical-led-main-integration v1",
+  "date": "2026-11-30",
+  "lighting_parent_commit": "715e2b91e855938d211e15feceb630aa0f05463e",
+  "main_commit": "6461011b7dee6e0f3fa19c01600baea4a7f312db",
+  "integrated_implementation_commit": "1d61eaf2254f6428a776882fb9eb10a6f52b8f47",
+  "integrated_tree_sha": "03e55cd8684923358ee6acc9f5f579def17aaeca",
+  "engine": "4.8.beta2.official.cafc17a19",
+  "conflict_resolution": "Regenerate aircraft_customization.json from both main model manifests and feature lighting sources. Preserve every other main change byte-for-byte.",
+  "lighting_sources_changed_since_original_evidence": [
+    "app/data/aircraft_customization.json"
+  ],
+  "lighting_source_sha256_lf": {
+    "app/aircraft/timber_visual_lighting.gd": "6591ba61ebae763bb4d92047c6d5f5fed3a229bf1fa46d96b24a84bd8c2d1897",
+    "app/data/aircraft_customization.json": "4d150abca5ff1fbec57d55c28ef802bef6f72dbef7cf156eb33f569b66c84272",
+    "app/data/aircraft_customization_overlays/moonrunner-x99.json": "d310cf68f4dbaa527cf8b6295ceb92cdc2a7032a5a1db16ee331b122a4589f78",
+    "app/data/aircraft_customization_overlays/stik-electric-6s.json": "ecd579f5669ce973c1fc338c6e68cdbadbff57dc4f5d4f8287765dd481a18bca",
+    "app/render/ground_gear.gd": "dfe10495c365d664cf7e26c1b7d79699e3cde0c459d76869a66ee811a7d87b79",
+    "app/render/lighting/aircraft_lighting_rig_3d.gd": "6a055f493fc863f1de68a5c18e9c98b282f91faea08d7f2d4fef4069372bf68c",
+    "app/render/lighting/lighting_vfx.gd": "b5c804491864327d6bf3317055a9b50d58971dda48ca38674c46d5d726ee76bc",
+    "app/render/lighting/rgb_lamp.gdshader": "6956047cfeeebd17c23ff8c0ffb07026f8537ca8b17cacf60ef0d7801c6a935a",
+    "app/render/lighting/rgb_strip.gdshader": "a7b7cd8282d495ba7a74c6148af2c1754cb29362c528e5bf5400806797b85adc",
+    "app/render/world/aircraft_lights.gd": "86f4da07913bed476648938a12f76b65513d6402e9bab373fd48e8303e90d18f",
+    "app/render/world/led_strip.gdshader": "87608961d623a096266523a7fb47412bf853d608f947815f14f1f453d8aa77ee",
+    "app/render/world/light_sprite.gdshader": "7e8b081d4d847aa3e23a26acd3b9e65047bc438173f345f186b27db5d2a9aa64",
+    "app/tests/test_ground_gear_lighting.gd": "a7d32c1d6cd75de76c418c92d27a9478c55960bb2bc5ca4bc270a416ee6a12ed",
+    "app/tests/test_ground_gear_lighting.gd.uid": "6e5a933aae91e952f91f96c86c87d4536473bb7296ebb3b338c6c2f5d74ac4d7",
+    "app/tests/test_home_preview_geometry.gd": "d8652000665db443ce8bd47ab2e0f8757597dbbe4d7490c8d6a63c1a652ef0ea",
+    "app/tests/test_lighting_bulb_pixels.gd": "a14a0e300270dfa51af6ecca156d1731945bf6883eedf57e1c27e94ca202d2a0",
+    "app/tests/test_lighting_bulb_pixels.gd.uid": "b215e195b0852a4a3ab9fb9de20cc675342a4961bb6a882606682b857897bf18",
+    "app/tests/test_lighting_fleet_attachment.gd": "4b925e5a19e8ae563429d2d10b3bbd0faf39628551282a13732b8d00ee83c33e",
+    "app/tests/test_lighting_fleet_attachment.gd.uid": "c16237268dc2def131d435b2ac87162dcbbdd96490d28cb1277caf9d8574a5f3",
+    "app/tests/test_lighting_layout.gd": "927a79bdccd5fc6b3c4f506ab810247d5b50b145d06f879cbddd0e636549adee",
+    "app/tests/test_lighting_path.gd": "35992defc8413304c25b6aa52fbaba73ef21651730e0424e92a30ee4cfc45b0f",
+    "app/tests/test_lighting_physical_geometry.gd": "41c14a021fca20858be70529f6a56e142a4fb92308478301a9acb8202d0215dc",
+    "app/tests/test_lighting_physical_geometry.gd.uid": "1138f931722ccdbd701d184e0e0b6fde6533eddb523cb70b51be46945b40f2a4",
+    "app/tests/test_lighting_policy.gd": "6b86649441dd494ab599a9603d5eed2ace93aa5ec65ed2c8b44a127112767b65",
+    "app/tests/test_lighting_rig.gd": "12245bb581984b0d417b068acf27e5a328712b0e5fa9938e7dc4c6ff0c77afd0",
+    "app/tests/test_lighting_scene_integration.gd": "5fa3d6b9d73b9de74457d9946adcecba222fa1168962e31539882c2381923760",
+    "app/tests/test_lighting_spill_attachment.gd": "2726f13f469067157fc3af0199e5a4151fd2ceecb87d97d8945fbbcee6c5c54d",
+    "app/tests/test_lighting_spill_attachment.gd.uid": "e785323351efe28463bfa5ff8691f4d7f39bffd7bfc40751e37c49efd7119fea",
+    "app/tests/test_p51_lights.gd": "7bbdd10b6f801569d04da74dda6edb7cddeffda1d75dd55b1c1e627256712177",
+    "app/tests/test_world_field_lights.gd": "313d573569af38e96ebc3f8eeee908f624c97b83eb6f552a7274f6ee1270a53f",
+    "app/ui/home_preview_geometry.gd": "f240b67688a68f0a4efd40bedc85464a95082f73ad6ac49e1bdbc865518b8859"
+  },
+  "main_integration_source_sha256_lf": {
+    "app/aircraft/extra_300_electric_geometry.gd": "970c3b94ff01ca4b3991630fcdb7656e0315da59953d1118b8b30037c4445357",
+    "app/assets/skin-kit/models.json": "03c2479a02069e3006d960f7ecddcd0b37424dd3c6910027b0b864c12f8874cf",
+    "app/data/aircraft_customization.json": "4d150abca5ff1fbec57d55c28ef802bef6f72dbef7cf156eb33f569b66c84272",
+    "app/data/aircraft_models/extra-300-electric.json": "1cb634257e1b52d323addcf7f1d6a029b01315b4c53d147e43036bf0dcc0a793",
+    "app/data/workshop/extra-300-electric.json": "7d8050dcc2554657c546faa3598c132a75b880357f80c667fbdde5d837f0c9c8",
+    "app/render/camera/fpv_stock_mounts.gd": "771a084ff4ce301096aa562227c96de17b9436c9826d23b8d408957fab1174fa",
+    "app/tests/test_crash_energy.gd": "fbcce6db34ab5c048ff9bbfec8f3ccf096b0d24493c53a48ab1bf89b613d7c4b",
+    "assets/aircraft/extra-300-electric/geometry.json": "bc9895525c2b671950ff589e86f9cc293f29b74b387557af7e0e7affbc72e98c",
+    "research/extra-300-electric/README.md": "4353a05f3f98ce23ee6dbf495262148a4108d1628c010d2835e7b5f134798140",
+    "research/extra-300-electric/build_visual.py": "73ac57acd8432f470f92ad90a65f7e8395d26153cdbee3e133a9d9608017c944",
+    "research/extra-300-electric/requirements.txt": "a2ca48ec5944d0e60bfd1708c21a4f88f376530e94aa30a31709b0ee93242127",
+    "tools/skins/build_skin_kits.py": "2cdfc68a70c2da6864a4925d64a0c5d46dc67522f7b5f18d85f2ea9f9906579d",
+    "tools/skins/licenses/extra-300-electric.txt": "439c9332b8ce932fca4a8fccb2604d1cd8ed0deede9e8ef8308c4d33aa7f8e2c",
+    "tools/skins/test_skin_kits.py": "70e4c11e6f30676f8fd398bd18155e7bd396ca6719fa93002c74749559176d8f"
+  },
+  "preserved_main_binary": {
+    "path": "app/assets/skin-kit/extra-300-electric.zip",
+    "git_blob_sha": "b36b6dfc8cebd652ff118d315182f58a9c830792",
+    "scope": "preserved existing main blob; no new skin-kit qualification"
+  },
+  "python_checks": [
+    {
+      "command": [
+        "python3",
+        "research/aircraft-standardization/build_models.py",
+        "--check"
+      ],
+      "result": "current",
+      "process_exit": 0
+    },
+    {
+      "command": [
+        "python3",
+        "research/aircraft-standardization/build_customization.py",
+        "--check"
+      ],
+      "result": "current",
+      "process_exit": 0
+    },
+    {
+      "command": [
+        "python3",
+        "research/aircraft-standardization/test_models.py"
+      ],
+      "tests_passed": 19,
+      "process_exit": 0
+    },
+    {
+      "command": [
+        "python3",
+        "research/aircraft-standardization/test_customization.py"
+      ],
+      "tests_passed": 18,
+      "process_exit": 0
+    }
+  ],
+  "checks": [
+    {
+      "label": "lighting-main-sync-test_lighting_fleet_attachment",
+      "capture_id": "8c8c0b1a-2828-4b2e-8e57-67f89c0c4d76",
+      "started_utc": "2026-11-30T18:59:15.423784+00:00",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_lighting_fleet_attachment.gd"
+      ],
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 18.918669,
+      "log_sha256": "79943914eda69e7a708998808e04aa0d03b04e0f4984348f2e061c7ff07e4ff3",
+      "summary": "9 families, 90 core semantic nodes, 400212 inspected mesh vertices, 236 checks, 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "lighting-main-sync-test_fpv_stock_mounts",
+      "capture_id": "9e6ac9fc-ca15-4412-ab5d-5dc84ca1257d",
+      "started_utc": "2026-11-30T18:59:34.398459+00:00",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_fpv_stock_mounts.gd"
+      ],
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 32.224751,
+      "log_sha256": "f65b676c9cb21df18fb6dbfb1395c35b1aa6f9005df4f519e7babdabc8df482c",
+      "summary": "Stock FPV nose mount: 0 failed",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "lighting-main-sync-test_workshop_trial",
+      "capture_id": "d0c1eea6-3f74-40c1-83cf-589f3234c75e",
+      "started_utc": "2026-11-30T19:00:06.671822+00:00",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_workshop_trial.gd"
+      ],
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 1
+      },
+      "elapsed_seconds": 9.49153,
+      "log_sha256": "57776316ace6df46c4844f58d901f965465cfaeb70eb61f63abe798319c6caad",
+      "summary": "Workshop trial: 69 checks, 0 failed; expected frozen-presentation mutation warning",
+      "evidence_scope": "headless functional"
+    },
+    {
+      "label": "lighting-main-sync-test_presentation_sources",
+      "capture_id": "76c041b0-49d4-4537-a471-1de8bd5da264",
+      "started_utc": "2026-11-30T19:00:16.206521+00:00",
+      "command": [
+        ".tools/Godot_v4.8-beta2_linux.x86_64",
+        "--headless",
+        "--path",
+        "app",
+        "--audio-driver",
+        "Dummy",
+        "--script",
+        "res://tests/test_presentation_sources.gd"
+      ],
+      "ok": true,
+      "process_exit": 0,
+      "counts": {
+        "error": 0,
+        "warning": 0
+      },
+      "elapsed_seconds": 7.083466,
+      "log_sha256": "c4ddbca056acce5c474293333ea65e5653cb922346f94aa678dc1eb9927eff3a",
+      "summary": "Presentation source proofs: 233 checks, 0 failures",
+      "evidence_scope": "headless functional"
+    }
+  ],
+  "rendered_evidence_scope": "The original 27-view capture manifest and four rendered suites retain implementation e54fcd702919dd3060e0ab245e28bdc11d6e6fa3. No new rendered-tree claim is made for the integration.",
+  "remaining_gates": "Repository CI, production native-backend packages, optical/material art and target-GPU/Metal performance remain independent."
+}

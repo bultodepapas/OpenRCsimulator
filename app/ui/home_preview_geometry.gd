@@ -20,7 +20,7 @@ class Snapshot:
 
 	func _init(model: Node3D) -> void:
 		_root = model
-		data = {bounds = Lights.bounds(model).all,
+		data = {bounds = Lights.bounds(model, true).all,
 			needs_landing = not (model.get_meta("light_anchors", {}) as Dictionary).has("landing"), surfaces = []}
 		_meshes = model.find_children("*", "MeshInstance3D", true, false)
 
@@ -29,7 +29,7 @@ class Snapshot:
 		var started := Time.get_ticks_usec()
 		while _mesh_index < _meshes.size():
 			var mi := _meshes[_mesh_index] as MeshInstance3D
-			if not is_instance_valid(mi) or mi.mesh == null:
+			if not is_instance_valid(mi) or mi.mesh == null or not Lights.is_mount_surface(mi, _root):
 				_mesh_index += 1
 				_surface_index = 0
 				continue

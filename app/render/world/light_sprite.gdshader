@@ -24,15 +24,29 @@ uniform vec4 flash = vec4(1.0, 0.0, 0.0, 0.0);
 uniform float display_cap = 1.5;
 
 varying float gain;
+varying float physical_lens;
 
 void vertex() {
-	vec3 center = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	physical_lens = UV2.x;
+	vec3 center = (MODELVIEW_MATRIX * vec4(0.0, size_m * 0.55 * UV2.y, 0.0, 1.0)).xyz;
 	float depth_scale = PROJECTION_MATRIX[3][3] == 0.0 ? max(-center.z, 0.001) : 1.0;
 	float metres_per_pixel = 2.0 * depth_scale / (VIEWPORT_SIZE.y * abs(PROJECTION_MATRIX[1][1]));
-	float size = max(size_m, min_px * metres_per_pixel);
-	VERTEX = center + vec3(VERTEX.xy * size, 0.0);
-	NORMAL = vec3(0.0, 0.0, 1.0);
-	gain = (size_m * size_m) / (size * size);
+	// Project the scaled lens footprint onto both view axes, retaining generic sprite sizing.
+		vec2 projected_scale = vec2(length(vec3(MODELVIEW_MATRIX[0].x, MODELVIEW_MATRIX[1].x, MODELVIEW_MATRIX[2].x)),
+			length(vec3(MODELVIEW_MATRIX[0].y, MODELVIEW_MATRIX[1].y, MODELVIEW_MATRIX[2].y)));
+		vec2 physical_size = size_m * mix(vec2(1.0), projected_scale, UV2.y);
+		vec2 size = max(physical_size, vec2(min_px * metres_per_pixel));
+	if (physical_lens > 0.5) {
+		VERTEX = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		NORMAL = normalize(MODELVIEW_NORMAL_MATRIX * NORMAL);
+		gain = 1.0;
+	} else {
+		VERTEX = center + vec3(VERTEX.xy * size, 0.0);
+		NORMAL = vec3(0.0, 0.0, 1.0);
+		gain = (physical_size.x * physical_size.y) / (size.x * size.y);
+		// The physical dome supplies close detail. Keep the old footprint for unresolved lamps.
+		gain *= mix(1.0, 1.0 - smoothstep(3.0, 12.0, max(physical_size.x, physical_size.y) / metres_per_pixel), UV2.y);
+	}
 	if (flash.w > 0.5 && !(aircraft_emitter && aircraft_reduced_flashes)) {
 		float t = mod(sim_clock, flash.x);
 		gain *= (t < flash.y || (flash.z > 0.0 && t >= flash.z && t < flash.z + flash.y)) ? 1.0 : 0.0;
@@ -41,6 +55,12 @@ void vertex() {
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
-	ALBEDO = encode_for_engine(light_color * min(radiance * gain, display_cap / world_exposure)); // linearised again by the engine
-	ALPHA = exp(-4.0 * dot(p, p));
+	float shape = 1.0;
+	if (physical_lens > 0.5) {
+		if (!FRONT_FACING) { discard; }
+		shape = 0.4 + 0.6 * sqrt(max(dot(normalize(NORMAL), normalize(VIEW)), 0.0));
+	}
+	float cap = physical_lens > 0.5 ? min(display_cap, 0.9) : display_cap;
+	ALBEDO = encode_for_engine(light_color * min(radiance * gain, cap / world_exposure) * shape);
+	ALPHA = physical_lens > 0.5 ? 1.0 : exp(-4.0 * dot(p, p));
 }

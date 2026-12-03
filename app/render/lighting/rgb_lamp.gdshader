@@ -21,6 +21,7 @@ uniform float ribbon_min_width_px = 1.25;
 uniform float ribbon_max_width_m = 0.35;
 
 varying float billboard_gain;
+varying float physical_lens;
 
 vec3 to_linear_srgb(vec3 c) {
 	vec3 low = c / 12.92;
@@ -29,14 +30,25 @@ vec3 to_linear_srgb(vec3 c) {
 }
 
 void vertex() {
-	vec3 centre = (MODELVIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	physical_lens = vfx_mode < 0.5 ? UV2.x : 0.0;
+	vec3 centre = (MODELVIEW_MATRIX * vec4(0.0, vfx_mode < 0.5 ? size_m * 0.55 * UV2.y : 0.0, 0.0, 1.0)).xyz;
 	float gain = 1.0;
 	if (vfx_mode < 0.5) {
 		float depth_scale = PROJECTION_MATRIX[3][3] == 0.0 ? max(-centre.z, 0.001) : 1.0;
 		float metres_per_pixel = 2.0 * depth_scale / (VIEWPORT_SIZE.y * abs(PROJECTION_MATRIX[1][1]));
-		float size = max(size_m, min_px * metres_per_pixel);
-		VERTEX = centre + vec3(VERTEX.xy * size, 0.0);
-		gain = (size_m * size_m) / (size * size);
+		// Project the scaled lens footprint onto both view axes, retaining generic sprite sizing.
+		vec2 projected_scale = vec2(length(vec3(MODELVIEW_MATRIX[0].x, MODELVIEW_MATRIX[1].x, MODELVIEW_MATRIX[2].x)),
+			length(vec3(MODELVIEW_MATRIX[0].y, MODELVIEW_MATRIX[1].y, MODELVIEW_MATRIX[2].y)));
+		vec2 physical_size = size_m * mix(vec2(1.0), projected_scale, UV2.y);
+		vec2 size = max(physical_size, vec2(min_px * metres_per_pixel));
+		if (physical_lens > 0.5) {
+			VERTEX = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+			NORMAL = normalize(MODELVIEW_NORMAL_MATRIX * NORMAL);
+		} else {
+			VERTEX = centre + vec3(VERTEX.xy * size, 0.0);
+			gain = (physical_size.x * physical_size.y) / (size.x * size.y);
+			gain *= mix(1.0, 1.0 - smoothstep(3.0, 12.0, max(physical_size.x, physical_size.y) / metres_per_pixel), UV2.y);
+		}
 		if (flash.w > 0.5 && flash.x > 0.0 && !aircraft_reduced_flashes) {
 			float t = mod(max(local_clock, 0.0), flash.x);
 			bool on = t < flash.y || (flash.z > 0.0 && t >= flash.z && t < flash.z + flash.y);
@@ -61,12 +73,13 @@ void vertex() {
 		}
 		VERTEX = position;
 	}
-	NORMAL = vec3(0.0, 0.0, 1.0);
+	if (physical_lens < 0.5) { NORMAL = vec3(0.0, 0.0, 1.0); }
 	billboard_gain = gain;
 }
 
 void fragment() {
-	float cap = max(display_cap, 0.0) / max(local_exposure, 0.001);
+	// A resolved lens keeps its curved shading below clipping; the distant halo retains its original cap.
+	float cap = max(physical_lens > 0.5 ? min(display_cap, 0.9) : display_cap, 0.0) / max(local_exposure, 0.001);
 	if (vfx_mode > 0.5) {
 		vec2 p = UV * 2.0 - 1.0;
 		float spark_mask = exp(-5.0 * dot(p, p));
@@ -76,7 +89,12 @@ void fragment() {
 		ALPHA = mask * COLOR.a * (radial_shape < 0.5 ? billboard_gain : 1.0);
 	} else {
 		vec2 p = UV * 2.0 - 1.0;
-		ALBEDO = encode_for_engine(light_color * min(max(radiance * billboard_gain, 0.0), cap) * max(effect_gain, 0.0));
-		ALPHA = exp(-4.0 * dot(p, p));
+		float shape = 1.0;
+		if (physical_lens > 0.5) {
+			if (!FRONT_FACING) { discard; }
+			shape = 0.4 + 0.6 * sqrt(max(dot(normalize(NORMAL), normalize(VIEW)), 0.0));
+		}
+		ALBEDO = encode_for_engine(light_color * min(max(radiance * billboard_gain, 0.0), cap) * max(effect_gain, 0.0) * shape);
+		ALPHA = physical_lens > 0.5 ? 1.0 : exp(-4.0 * dot(p, p));
 	}
 }

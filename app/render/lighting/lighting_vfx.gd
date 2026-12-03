@@ -27,6 +27,9 @@ const SPILL_LIMIT := 2
 const SPILL_MAX_EXPOSED_ENERGY := 0.05
 const SPILL_FULL_DISTANCE_M := 20.0
 const SPILL_OFF_DISTANCE_M := 40.0
+const SPILL_SPECULAR := 0.35
+const SPILL_MIN_CLEARANCE_M := 0.002
+const SPILL_MAX_PATH_POINTS := 192 # Internal surface fitting; authored layout input remains limited to 32.
 const VFX_FULL_DISTANCE_M := 60.0
 const VFX_OFF_DISTANCE_M := 120.0
 const EFFECT_BOUNDS_PADDING_M := 0.01
@@ -139,7 +142,8 @@ func set_mode(mode: String, gain := 1.0) -> void:
 	for binding: Dictionary in _spills:
 		var spill: OmniLight3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
 		if is_instance_valid(spill):
-			binding["wants_visible"] = show_all and LightingPolicy.quality != "low" and _spill_fade > 0.0 and bool(spill.get_meta("gate_open", true))
+			binding["wants_visible"] = show_all and LightingPolicy.quality != "low" and _spill_fade > 0.0 \
+				and _update_spill_attachment(binding)
 	for pool: Dictionary in _effects:
 		var instance: MultiMeshInstance3D = pool.get("instance") if is_instance_valid(pool.get("instance")) else null
 		if is_instance_valid(instance):
@@ -359,7 +363,7 @@ func apply_scene_budget(grant: Dictionary) -> void:
 	for binding: Dictionary in _spills:
 		var light: OmniLight3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
 		if not is_instance_valid(light): continue
-		light.visible = bool(binding.get("wants_visible", false)) and spill_left > 0
+		light.visible = bool(binding.get("wants_visible", false)) and spill_left > 0 and _spill_source_live(binding)
 		if light.visible: spill_left -= 1
 	var desired_pool_ids: Dictionary = {}
 	var effects_left := mini(MAX_EFFECTS, maxi(0, int(grant.get("vfx_anchors", 0))))
@@ -396,7 +400,7 @@ func _refresh_scene_budget() -> void:
 	var spill_count := 0
 	for binding: Dictionary in _spills:
 		var light: OmniLight3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
-		if light != null and light.is_inside_tree() and bool(binding.get("wants_visible", false)):
+		if light != null and light.is_inside_tree() and bool(binding.get("wants_visible", false)) and _spill_source_live(binding):
 			spill_count += 1
 	var effects_count := 0
 	for pool: Dictionary in _effects:
@@ -505,22 +509,25 @@ func _create_spill_lights(profile: Dictionary) -> void:
 			break
 		var zone_id := ""
 		var zone: Dictionary = {}
+		var strip: MeshInstance3D = null
+		var mount: Dictionary = {}
 		for candidate_id in ["strip_%s" % side, "strip_top_%s" % side]:
 			var candidate_zone: Dictionary = strip_zones.get(candidate_id, {})
 			var candidate_node := _kit.get_node_or_null(candidate_id) as MeshInstance3D
 			if not candidate_zone.is_empty() and candidate_node != null and candidate_node.mesh != null and candidate_node.mesh.get_surface_count() > 0:
+				var candidate_mount := _spill_mount(candidate_node)
+				if candidate_mount.is_empty():
+					_warnings.append("spill strip '%s' has no finite attachment; local spill was skipped" % candidate_id)
+					continue
 				zone_id = candidate_id
 				zone = candidate_zone
+				strip = candidate_node
+				mount = candidate_mount
 				break
 		if zone.is_empty():
 			continue
-		var anchor_name := "nav_%s" % side
-		var anchor := _kit.get_node_or_null(anchor_name) as Node3D
-		if anchor == null:
-			_warnings.append("spill anchor '%s' is unavailable; local spill was skipped" % anchor_name)
-			continue
 		var pattern: Dictionary = zone.get("pattern", {})
-		var color := LightingPolicy.sample(pattern, 0.0, 0.5, profile.get("sequence", []), zone_id)
+		var color := LightingPolicy.sample(pattern, 0.0, float(mount.sample_u), profile.get("sequence", []), zone_id)
 		var zone_brightness := clampf(_number_or(zone.get("brightness", 1.0), 1.0, 0.0, 2.0), 0.0, 2.0)
 		var light := OmniLight3D.new()
 		light.name = "strip_spill_%s" % side
@@ -529,16 +536,138 @@ func _create_spill_lights(profile: Dictionary) -> void:
 		light.omni_range = SPILL_RANGE_M
 		light.omni_attenuation = 2.0
 		light.shadow_enabled = false
-		light.light_specular = 0.0
-		light.position = anchor.position
+		# A restrained highlight lets a colored tape light glossy aircraft surfaces.
+		# It shares the diffuse light's exposure/distance caps and scene grant.
+		light.light_specular = SPILL_SPECULAR
 		light.visible = false
-		if anchor.has_meta("follow"):
-			light.set_meta("follow", anchor.get_meta("follow"))
-			light.set_meta("follow_offset", anchor.get_meta("follow_offset", Vector3.ZERO))
-		if anchor.has_meta("gear_gated"):
-			light.set_meta("gear_gated", true)
-		_kit.add_child(light)
-		_spills.append({"light": light, "zone": zone, "zone_id": zone_id, "base_energy": SPILL_ENERGY * brightness * zone_brightness})
+		# Articulated hosts may update after the rig's advance in the same frame.
+		# Inherit that final strip pose directly, without scaling the bounded light volume.
+		light.set_disable_scale(true)
+		strip.add_child(light)
+		# Remember identity without extending mesh/material lifetimes beyond the source node.
+		_spills.append({"light": light, "strip": strip, "source_mesh_id": strip.mesh.get_instance_id(), "mount": mount,
+			"zone": zone, "zone_id": zone_id, "base_energy": SPILL_ENERGY * brightness * zone_brightness})
+
+
+## Resolve immutable local geometry once; each displayed update follows the actual strip node.
+## Historical kits without centerline metadata retain a bounds-center fallback. Invalid explicit
+## metadata fails closed instead of falling back to an unrelated navigation lamp.
+func _spill_mount(strip: MeshInstance3D) -> Dictionary:
+	var material := strip.get_active_material(0) as ShaderMaterial
+	var face_value: Variant = strip.get_meta("lighting_face", Vector3.ZERO)
+	if not strip.has_meta("lighting_face") and material != null:
+		face_value = material.get_shader_parameter("face_dir")
+	if not face_value is Vector3 or not face_value.is_finite() or face_value.length_squared() < 0.000001:
+		return {}
+	var face: Vector3 = face_value.normalized()
+	if not face.is_finite() or face.length_squared() < 0.000001:
+		return {}
+	var width_value: Variant = strip.get_meta("lighting_width_m", 0.015)
+	if strip.has_meta("lighting_width_m") and (not (width_value is int or width_value is float) \
+			or not is_finite(float(width_value)) or float(width_value) < 0.001 or float(width_value) > 0.05):
+		return {}
+	if not strip.has_meta("lighting_width_m") and material != null:
+		width_value = material.get_shader_parameter("width_m")
+	var width := _number_or(width_value, 0.015, 0.001, 0.05)
+	var center := Vector3.ZERO
+	var has_path := strip.has_meta("lighting_centerline")
+	if has_path:
+		var raw_line: Variant = strip.get_meta("lighting_centerline")
+		if not raw_line is PackedVector3Array or raw_line.size() < 2 or raw_line.size() > SPILL_MAX_PATH_POINTS:
+			return {}
+		var line: PackedVector3Array = raw_line
+		var normals := PackedVector3Array()
+		if strip.has_meta("lighting_surface_normals"):
+			var raw_normals: Variant = strip.get_meta("lighting_surface_normals")
+			if not raw_normals is PackedVector3Array or raw_normals.size() != line.size():
+				return {}
+			normals = raw_normals
+			for normal: Vector3 in normals:
+				if not normal.is_finite() or absf(normal.length_squared() - 1.0) > 0.002001:
+					return {}
+		var length := 0.0
+		for i in range(1, line.size()):
+			if not line[i - 1].is_finite() or not line[i].is_finite():
+				return {}
+			var segment_length := line[i - 1].distance_to(line[i])
+			if not is_finite(segment_length) or segment_length < 0.00001:
+				return {}
+			length += segment_length
+		if not is_finite(length):
+			return {}
+		var remaining := length * 0.5
+		for i in range(1, line.size()):
+			var segment_length := line[i - 1].distance_to(line[i])
+			if remaining <= segment_length:
+				var blend := remaining / segment_length
+				center = line[i - 1].lerp(line[i], blend)
+				if not normals.is_empty():
+					var interpolated := normals[i - 1].lerp(normals[i], blend)
+					if not interpolated.is_finite() or interpolated.length_squared() < 0.000001:
+						return {}
+					face = interpolated.normalized()
+				break
+			remaining -= segment_length
+	else:
+		if strip.has_meta("lighting_surface_normals"):
+			return {} # Normals without their corresponding stations do not identify a surface mount.
+		var bounds := strip.mesh.get_aabb()
+		if not bounds.is_finite() or bounds.size.length_squared() <= 0.00000001:
+			return {}
+		center = bounds.get_center()
+	var use_path_uv := bool(strip.get_meta("lighting_path_uv", false))
+	if material != null:
+		var path_value: Variant = material.get_shader_parameter("use_path_uv")
+		if path_value is bool: use_path_uv = path_value
+	if use_path_uv and not has_path:
+		return {} # The center of a bounding box does not identify a station on an authored path.
+	var sample_u := 0.5
+	if not use_path_uv and material != null:
+		var axis_value: Variant = material.get_shader_parameter("axis_dir")
+		var range_value: Variant = material.get_shader_parameter("axis_range")
+		if axis_value is Vector3 and range_value is Vector2:
+			if not axis_value.is_finite() or axis_value.length_squared() < 0.000001 \
+					or not range_value.is_finite() or range_value.y < 0.00001:
+				return {}
+			sample_u = clampf((center.dot(axis_value) - range_value.x) / range_value.y, 0.0, 1.0)
+	if not center.is_finite() or not is_finite(sample_u):
+		return {}
+	return {"center": center, "face": face, "clearance": maxf(SPILL_MIN_CLEARANCE_M, width * 0.5), "sample_u": sample_u}
+
+
+func _spill_source_live(binding: Dictionary) -> bool:
+	var strip: MeshInstance3D = binding.get("strip") if is_instance_valid(binding.get("strip")) else null
+	var light: OmniLight3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
+	return strip != null and light != null and is_instance_valid(_root) and is_instance_valid(_kit) \
+		and _root.is_inside_tree() and _kit.is_inside_tree() and _root.is_ancestor_of(_kit) \
+		and strip.is_inside_tree() and light.is_inside_tree() \
+		and _kit.is_ancestor_of(strip) and light.get_parent() == strip and strip.is_visible_in_tree() \
+		and strip.get_world_3d() == _kit.get_world_3d() and light.get_world_3d() == _kit.get_world_3d() \
+		and strip.mesh != null and strip.mesh.get_instance_id() == int(binding.get("source_mesh_id", 0)) \
+		and bool(strip.get_meta("gate_open", true)) and bool(light.get_meta("gate_open", true))
+
+
+func _update_spill_attachment(binding: Dictionary) -> bool:
+	if not _spill_source_live(binding):
+		return false
+	var strip: MeshInstance3D = binding.strip
+	var light: OmniLight3D = binding.light
+	var mount: Dictionary = binding.mount
+	var strip_transform := strip.global_transform
+	if not strip_transform.is_finite() or absf(strip_transform.basis.determinant()) < 0.000000000001:
+		return false
+	# Normals use inverse transpose, including a rotated nonuniformly scaled host.
+	var outward: Vector3 = strip_transform.basis.inverse().transposed() * Vector3(mount.face)
+	var normal_length := outward.length()
+	if not outward.is_finite() or not is_finite(normal_length) or normal_length < 0.000001:
+		return false
+	var clearance := clampf(float(mount.clearance) / normal_length, 0.001, 0.05)
+	var position := strip_transform * Vector3(mount.center) + outward / normal_length * clearance
+	var local_position := strip_transform.affine_inverse() * position
+	if not local_position.is_finite():
+		return false
+	light.position = local_position
+	return true
 
 
 func _trigger_sparks(pool: Dictionary, birth_seconds: float, current_seconds: float, burst: bool, distance_fade: float) -> void:
@@ -766,13 +895,15 @@ func _update_trail(pool: Dictionary, seconds: float, exposure: float, distance_f
 func _update_spills(seconds: float, telemetry: Dictionary, exposure: float) -> void:
 	for binding: Dictionary in _spills:
 		var light: OmniLight3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
-		if light == null or not light.is_inside_tree():
+		if light == null or _mode != "all" or _gain <= 0.0 or _spill_fade <= 0.0 or not _kit.visible \
+				or not _update_spill_attachment(binding):
 			binding["wants_visible"] = false
+			if light != null and light.light_energy != 0.0: light.light_energy = 0.0
 			continue
 		var zone: Dictionary = binding.get("zone", {})
 		var zone_id := str(binding.get("zone_id", ""))
 		var pattern: Dictionary = zone.get("pattern", {})
-		light.light_color = LightingPolicy.sample(pattern, seconds, 0.5, _profile.get("sequence", []), zone_id)
+		light.light_color = LightingPolicy.sample(pattern, seconds, float(binding.mount.sample_u), _profile.get("sequence", []), zone_id)
 		var reaction := LightingPolicy.reaction(zone.get("reactive", {}), telemetry)
 		var modulation := float(binding.get("base_energy", SPILL_ENERGY)) / SPILL_ENERGY * _gain * _spill_fade * float(reaction.get("multiplier", 1.0))
 		# Preserve user brightness and telemetry response after adapting to night exposure.
