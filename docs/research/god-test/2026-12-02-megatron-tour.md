@@ -55,8 +55,9 @@ In the measured source, `_apply_automatic_graphics()` copies only keys in
 and several lens/VFX/animation preferences from the policy's
 `LIGHTWEIGHT_SETTINGS`, retaining their ordinary defaults. Therefore these FPS
 results do not measure either all-minimum graphics or the full lightweight policy
-bundle. A correction and a matched rerun are separate work; these records retain
-the settings actually used. Reflex was requested in preferences but reported
+bundle. The [correction and three-repeat rerun](2026-12-02-megatron-automatic-profile-fix.md)
+are recorded separately; these records retain the settings actually used.
+Reflex was requested in preferences but reported
 unsupported on this Intel adapter; it was not active. The early diagnostic
 reconstruction snapshot contains project defaults before settings application;
 it does not establish the settings of a rendered interval.
