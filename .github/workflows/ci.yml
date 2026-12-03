@@ -41,6 +41,7 @@ jobs:
       three: ${{ steps.select.outputs.three }}
       site: ${{ steps.select.outputs.site }}
       export: ${{ steps.select.outputs.export }}
+      native_kernel: ${{ steps.kernel.outputs.native_kernel }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -54,6 +55,25 @@ jobs:
       - name: Record conservative selection (shadow mode keeps full production)
         id: select
         run: python3 tools/ci/policy.py scope --receipt tmp/ci-selection.json
+      - name: Select the NK-13 kernel sanitizer check from the recorded paths
+        id: kernel
+        run: |
+          python3 - tmp/ci-selection.json <<'PY'
+          import fnmatch, json, os, sys
+          receipt = json.load(open(sys.argv[1], encoding="utf-8"))
+          # devtools.py build/check identity: kernel C++, lock, builders, harness, checked runner; the adapters that
+          # shape the kernel's inputs; and this workflow.
+          patterns = ("research/native-kernel/src/*", "research/native-kernel/*.gd", "research/native-kernel/devtools.py",
+                      "research/native-kernel/build.py", "research/native-kernel/toolchain-lock.json",
+                      "research/native-slipstream/build.py", "tools/godot/run_checked.py",
+                      "app/sim/native_stage.gd", "app/sim/native/*.gd", ".github/workflows/ci.yml")
+          # A forced full scope (tag, manual run, missing history, deletion or mode change) has no usable path list.
+          selected = receipt["reason"] != "changed paths" or any(
+              fnmatch.fnmatchcase(path, pattern) for path in receipt["paths"] for pattern in patterns)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"native_kernel={str(selected).lower()}\n")
+          print(f"NK-13 kernel UBSan check selected: {selected}")
+          PY
       - name: Check changed documentation links against the selected source
         run: python3 tools/ci/check_docs.py --root . --receipt tmp/ci-selection.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -428,6 +448,9 @@ jobs:
           python3 tools/godot/run_checked.py --timeout 90 --out-dir tmp/nk3-ci/checks --label nk3-wreck-clusters \
             --require-text 'native wreck clusters:' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_wreck_clusters.gd -- --require-native
+          python3 tools/godot/run_checked.py --timeout 180 --out-dir tmp/nk3-ci/checks --label nk3-method-stats \
+            --require-text 'NK10_METHOD_STATS_NATIVE verdict=pass' -- \
+            "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_method_stats.gd -- --require-native
           python3 tools/godot/run_checked.py --timeout 240 --out-dir tmp/nk3-ci/checks --label nk3-native-helicopter \
             --require-text 'NK3_NATIVE_HELICOPTER_NATIVE verdict=pass' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_helicopter_session.gd
@@ -489,6 +512,65 @@ jobs:
             tmp/native-kernel/*.json
             tmp/native-kernel/checks/
             app/native/kernel/build-receipt.json
+          if-no-files-found: ignore
+          retention-days: 7
+
+  native-kernel-ubsan:
+    needs: scope
+    if: needs.scope.outputs.app == 'true' && needs.scope.outputs.native_kernel == 'true'
+    # NK-13: devtools.py UBSan stage and trajectory oracles on kernel changes. Not in `CI required` until a first
+    # green run. A separate job: its -Og UBSan library needs its own godot-cpp checkout and objects, so nothing of
+    # native-kernel-linux's -O3 build is reusable, and running in parallel keeps that required job's length.
+    name: NK-13 kernel UBSan stage and trajectory oracles (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install native build and Godot dependencies
+        timeout-minutes: 15
+        run: |
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
+          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y gcc-13 g++-13 binutils python3-venv libgl1-mesa-dri libxcursor1 libxinerama1 libxrandr2 libxi6 libxkbcommon0 libfontconfig1
+          mkdir -p "$RUNNER_TEMP/nk3-toolchain" tmp/nk13-ubsan-ci
+          ln -s "$(command -v gcc-13)" "$RUNNER_TEMP/nk3-toolchain/gcc"
+          ln -s "$(command -v g++-13)" "$RUNNER_TEMP/nk3-toolchain/g++"
+          echo "$RUNNER_TEMP/nk3-toolchain" >> "$GITHUB_PATH"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            .tools/Godot_v*_linux.x86_64
+            .tools/Godot_v*_linux.x86_64.sha512
+            .tools/Godot_v*_linux.x86_64.zip
+          key: godot-editor-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/get-godot.sh') }}
+      - name: Import project resources with checked diagnostics
+        run: |
+          # The check imports a private copy with this cache and a 600 s limit; cold imports took 351-601 s.
+          python3 tools/godot/run_checked.py --timeout 1800 --out-dir tmp/nk13-ubsan-ci/checks --label nk13-import -- \
+            "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --import
+      - name: Build the non-installable UBSan library
+        run: |
+          python3 research/native-kernel/devtools.py build --mode ubsan --jobs 4 --out tmp/nk13-ubsan \
+            2>&1 | tee tmp/nk13-ubsan-ci/build-output.log
+      - name: Run the stage and trajectory oracles under UBSan
+        run: |
+          python3 research/native-kernel/devtools.py check --build tmp/nk13-ubsan --out tmp/nk13-ubsan-check \
+            --godot "$(app/get-godot.sh)" --script all --ticks 960 2>&1 | tee tmp/nk13-ubsan-ci/check-output.log
+      # Retained on success too: a first green run's summary is the evidence for making this job required.
+      # Never upload the private app copy under tmp/nk13-ubsan-check/app/.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: nk13-ubsan-diagnostics
+          path: |
+            tmp/nk13-ubsan-ci/
+            tmp/nk13-ubsan/build.log
+            tmp/nk13-ubsan/*.json
+            tmp/nk13-ubsan-check/*.json
+            tmp/nk13-ubsan-check/checks/
+            tmp/nk13-ubsan-check/controls/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -632,6 +714,9 @@ jobs:
           python tools/godot/run_checked.py --timeout 90 --out-dir tmp/nk4-ci/checks --label nk4-wreck-clusters \
             --require-text 'native wreck clusters:' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_wreck_clusters.gd -- --require-native
+          python tools/godot/run_checked.py --timeout 180 --out-dir tmp/nk4-ci/checks --label nk4-method-stats \
+            --require-text 'NK10_METHOD_STATS_NATIVE verdict=pass' -- \
+            "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_method_stats.gd -- --require-native
           python tools/godot/run_checked.py --timeout 240 --out-dir tmp/nk4-ci/checks --label nk4-native-helicopter \
             --require-text 'NK3_NATIVE_HELICOPTER_NATIVE verdict=pass' -- \
             "$godot" --headless --path app --audio-driver Dummy --script res://tests/test_native_helicopter_session.gd
