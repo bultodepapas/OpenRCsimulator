@@ -16,11 +16,11 @@ In **Home → Flight → Landscape**, cycle from Club field through Green paradi
 
 The third bundled landscape places a fictional **140 × 14 m turf strip on the east bank of the Kamo**. The strip follows geographic north–south along the gravel terrace. The pilot stands 11 m from the centreline at the southern threshold, looking across the aircraft toward Pontochō’s wooden riverfront. Shijō bridge lies to the left. The bridge and the buildings beyond the thresholds are obstacles on a low approach.
 
-From the pilot station, the windsock is about 27 m away on the river side of the strip. Read it before takeoff and on final. Paired markings 20 m inside each threshold give a touchdown reference in either direction. Shijō and Sanjō have open spans between the piers. Their decks, railings and approach kerbs have separate contact geometry, as do Shijō’s lamps.
+From the pilot station, the windsock is about 27 m away on the river side of the strip. Read it before takeoff and on final. Paired markings 20 m inside each threshold give a touchdown reference in either direction. On a final approach from the south, clear Shijō’s railings before descending to the strip. Shijō and Sanjō have open spans between the piers. Their decks, railings and approach kerbs have separate contact geometry, as do Shijō’s lamps.
 
 The 1.7 × 1.7 km city contains 229 detailed buildings in Pontochō and 11,438 surrounding buildings from four wards. Full-resolution source photographs cover the 53 buildings nearest the field on Kawabata-dōri. Along that street, sidewalks, crossings, signals and parked cars connect Shijō and Sanjō. A 980 m stretch of the Kamo has water contact and four modeled crossings. Buildings, bridge structures and tall street fixtures have collision geometry. GSI aerial imagery and a 24.6 km terrain mesh show the city and the surrounding hills beyond the level flight area.
 
-[Runway and river from above](research/kyoto-pontocho-2026-12-02.jpg) · [View from the pilot station](research/kyoto-pontocho-pilot-2026-12-02.jpg). Both views are from Godot at 1920 × 1080 on Windows.
+[Runway and river looking north over Shijō](research/kyoto-pontocho-2026-12-02.jpg) · [Aircraft and windsock from the pilot station](research/kyoto-pontocho-pilot-2026-12-02.jpg). Both views were captured in Godot at 1920 × 1080 on Windows from revision `4b59015d2`.
 
 ### Regenerate the district
 
