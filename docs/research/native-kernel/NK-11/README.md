@@ -204,8 +204,9 @@ Six commits landed together as `0ffb1f09c`, each with its own switch. The integr
 `f5e9200e…`, library `579969ea…`) passed the 19 installer gates with the mutant refused, the installed checks and
 all 52 `test_native_*.gd`, with the four known skip lines. Each step was also qualified alone on its own branch.
 Rule 4 figures below are `switch_ab.py` medians on the Windows workstation, switch off minus on, 16 blocks per arm,
-one fingerprint across the three flights; its null resolution there is 1.0–4.5 µs per tick. Linux, macOS and CI
-are not verified for these six commits.
+one fingerprint across the three flights; its null resolution there is 1.0–4.5 µs per tick. On uranio (Linux,
+locked `g++` 13.3.0, source `f5e9200e…`, library `7b308b50…`) the same commit passed the 19 gates, the installed
+checks and the 52 tests, and flies the fingerprints of `45ed897d5` in ten regimes. macOS and CI are not verified.
 
 | Step | Switch | Rule 4, µs per tick | Verdict |
 | --- | --- | --- | --- |
@@ -215,8 +216,26 @@ are not verified for these six commits.
 | Step 5, tick context in one call | `native_flight_tick_enabled` | Corsair 11.0 trim, 10.0 runway; Avanti 5.0; others 0–2 | Pass on the liquid family only |
 | Step 6, clear proof in `integrate_tick` | `native_clear_marker_enabled`, **off** | 7.5–16.25 trim on five aircraft; Corsair runway 15.0 | Pass; off pending an owner decision |
 
-Rule 5: every switch served 100% of its eligible calls, except step 6 on the Corsair in trim, 97.5%. The sum of the
-five switches on one binary has not been measured.
+Rule 5: every switch served 100% of its eligible calls, except step 6 on the Corsair in trim, 97.5%: those 245 of
+14,400 ticks are within scenery reach, where the clear contact step does not answer either.
+
+**The sum, on uranio.** `switch_ab.py` moving the five switches together, all on against all off, 16 blocks, two
+runs per regime, every run passing rule 4 with 16 of 16 blocks:
+
+| Aircraft | Trim, µs per tick | Runway, µs per tick |
+| --- | ---: | ---: |
+| Corsair | 33–34 | 33–34 |
+| Glow Stik | 25–26 | 22 |
+| Avanti (rotor momentum not bound) | 23 | 23 |
+| Electric Stik, finite pack | 21–22 | 17–18 |
+| Ugly Stik | 20 | 18–19 |
+
+With all five on the Corsair's tick is 126 µs in trim and 136 µs on the runway there. As shipped, with the clear
+marker off, the gain is smaller by that switch's 8–13 µs: an untimed probe of the two libraries gives 17–19 µs on
+the Corsair, 9–12 on the glow Stik and 6–9 on the others, a weaker comparison of two binaries. Singly on uranio:
+the guard call 1.0 (passes on the Ugly Stik, fails on the Corsair by the sign count), pre-tick answers 5.0–7.0,
+`rotor_momentum` 2.5–3.0, the tick context 10.0 on the Corsair, 5.0 on the Avanti and 2.0 on the glow Stik, the
+clear marker 8.0–13.25. Eleven null runs gave a median of 0 and resolve about 1 µs.
 
 **D1 — one guard call.** `guards_match(session)` returns exactly
 `weather_guard_matches(session) && configuration_guard_matches(session)`. When both guards were prepared for the same

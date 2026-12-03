@@ -161,7 +161,11 @@ with the mutant refused (112,466 of 140,771 identical), the library installed, t
 
 The Gate P statistic is the p95 of 120-tick batch averages; every row is under half of the 500 µs target on this
 host. Fingerprints are identical with the timers on and off. The glow Stik's 94.2 µs of callbacks on the runway is
-the largest bucket of any row and is not yet attributed. Per tick this host is at parity with the Windows
+the largest bucket of any row: a runway start leaves the glow engine off, the steady finish answer (NK-6n)
+excludes engine-off ticks, and `GlowFlight.finish` then runs in GDScript on every tick, 53 µs more than in trim.
+The kernel answered 0 of 14,400 runway finishes against 14,400 of 14,400 in trim. A native answer for the resting
+engine is in work (NK-11g). Instrumented ledger rows for the runway and maneuver regimes put the remaining
+callbacks at the post-tick contact step, 17–29 µs, and the plans, 8–14 µs. Per tick this host is at parity with the Windows
 workstation: kernel self 28–67 µs against 29–66, the rest 73–86 against 76–100.
 
 Rule 4 on uranio, 16 blocks per arm, one fingerprint across the three flights:
