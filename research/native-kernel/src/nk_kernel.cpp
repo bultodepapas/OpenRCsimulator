@@ -1417,6 +1417,9 @@ protected:
 		godot::ClassDB::bind_method(D_METHOD("pre_step_rng_probe", "state", "count"), &OpenRCNativeKernel::pre_step_rng_probe);
 		godot::ClassDB::bind_method(D_METHOD("contact_reach", "previous", "candidate", "hull", "extra_reach", "lake_threshold", "lake_bank"),
 			NK_TIMED(kContactReach, contact_reach));
+		godot::ClassDB::bind_method(D_METHOD("set_contact_reach_tight", "tight"), &OpenRCNativeKernel::set_contact_reach_tight);
+		godot::ClassDB::bind_method(D_METHOD("contact_reach_stats"), &OpenRCNativeKernel::contact_reach_stats);
+		godot::ClassDB::bind_method(D_METHOD("reset_contact_reach_stats"), &OpenRCNativeKernel::reset_contact_reach_stats);
 		godot::ClassDB::bind_method(D_METHOD("math_probe", "fn", "a", "b", "c"), &OpenRCNativeKernel::math_probe);
 		godot::ClassDB::bind_method(D_METHOD("float64_transport", "scalar", "values"), &OpenRCNativeKernel::float64_transport);
 		godot::ClassDB::bind_method(D_METHOD("math_control_state"), &OpenRCNativeKernel::math_control_state);
@@ -1956,6 +1959,22 @@ public:
 	}
 
 	void clear_reach_world() { contact_reach_.clear(); }
+
+	// NK-11d: FlightSession.native_tight_reach_enabled (installation and every change); false gives both reach bits the
+	// NK-5d box, for A/B on one binary. Not per tick, so not timed.
+	void set_contact_reach_tight(bool tight) { contact_reach_.set_tight(tight); }
+
+	// NK-11d: the reach proofs' answers and refusals per bit since the last reset, contact_reach's and
+	// stage_contact_clear's queries alike (nk::ContactReach::Count).
+	Dictionary contact_reach_stats() const {
+		static const char *names[nk::ContactReach::kCountSize] = {"calls", "refused", "scenery_clear", "scenery_reached",
+			"scenery_unprepared", "lake_clear_height", "lake_clear_bank", "lake_reached", "lake_absent"};
+		Dictionary out;
+		out["tight"] = contact_reach_.tight();
+		for (int i = 0; i < nk::ContactReach::kCountSize; ++i) out[names[i]] = contact_reach_.count(i);
+		return out;
+	}
+	void reset_contact_reach_stats() { contact_reach_.reset_counts(); }
 
 	// NK-5d: bit 1 = no collision proxy can be reached this tick, bit 2 = the lake cannot be reached. 0 = no proof.
 	int64_t contact_reach(const PackedFloat64Array &previous, const PackedFloat64Array &candidate,

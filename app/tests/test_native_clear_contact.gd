@@ -7,6 +7,9 @@ extends SceneTree
 ##   and the same contact bookkeeping with the proof on and off; also without the lake, and without lake and world;
 ## - a takeoff roll, a hard landing and a nose-over fly byte-identical with the proof on and off, with the same
 ##   contact events and the same count of quiet hull terminals.
+## NK-11d: parked, taxiing and takeoff-roll runway flights of liquid, glow and turbine aircraft are byte-identical per
+## tick with the tight reach proof on, with it off (the NK-5d box) and on the GDScript reference backend, every contact
+## bookkeeping field included; the reach counters show the answer rate with the tight proof on and off.
 ## Skips (passes) without a verified native library.
 
 const Flight := preload("res://sim/flight_session.gd")
@@ -21,6 +24,7 @@ const RB := preload("res://physics/rigid_body.gd")
 
 const SAMPLES := 3000
 const TICKS := 1500
+const SWITCH_TICKS := 720
 var _checks := 0
 var _failures := 0
 var _rng := RandomNumberGenerator.new()
@@ -75,6 +79,10 @@ func _run() -> void:
 				_oracle(c, d, "%s %s" % [id, config[2]], false)
 				c.free()
 				d.free()
+	for id: String in ["f4u-corsair-250", "p51d-mustang-120", "stik-glow-61fx-2t", "jensen-das-ugly-stik-60",
+			"sebart-avanti-s-a200-p100rx"]:
+		for scenario: Array in [["parked", -1.0, 0.0], ["taxi", 0.15, 0.0], ["takeoff", 1.0, 0.25]]:
+			_switch_flight(id, scenario[0], scenario[1], scenario[2])
 	print("native clear contact: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 or _checks == 0 else 0)
 
@@ -194,7 +202,75 @@ func _oracle(a: Node, b: Node, id: String, require_fallbacks: bool) -> void:
 	var answered: int = a.native_clear_contact_answers - before
 	_check("%s: %d random contact steps leave the reference's result and bookkeeping (%d proved clear)" % [id, SAMPLES,
 		answered], mismatched == 0 and answered > SAMPLES / 10 \
-		and (not require_fallbacks or answered < SAMPLES - SAMPLES / 10), first)
+		and (not require_fallbacks or answered < SAMPLES - SAMPLES / 50), first)
+
+
+## NK-11d: one runway flight with the tight reach proof on, off, and on the reference backend.
+func _switch_flight(id: String, scenario: String, throttle: float, pitch: float) -> void:
+	var sessions: Array[Node] = []
+	for variant: int in 3:
+		var s: Node = Flight.new()
+		s.input_enabled = true
+		s.crash_auto_restart = false
+		s.soft_hull_contacts = true
+		s.native_tight_reach_enabled = variant != 1
+		s.start_choice = Flight.START_RUNWAY if Catalog.runway_supported(id) else Flight.START_AIRBORNE
+		s.setup_stage_backend(NativeStage.BACKEND_REFERENCE if variant == 2 else NativeStage.BACKEND_NATIVE)
+		s.setup(Catalog.data_for(id, Catalog.default_battery_mode(id)), id)
+		s.set_field(_field)
+		s.set_lake_context(_lake)
+		s.set_collision_world(_world)
+		s.reset()
+		if s.glow_is_active() and not bool(s.glow_state().get("running", false)):
+			s.glow_start()
+		s.read_raw = func() -> Dictionary: return {roll = 0.0, pitch = pitch, yaw = 0.0, throttle = throttle}
+		s.native_contact_reach_stats(true)
+		sessions.append(s)
+	var a: Node = sessions[0]
+	var b: Node = sessions[1]
+	var ready: bool = a.aircraft.get("ok", false) and a.stage_backend_identity().backend == NativeStage.BACKEND_NATIVE \
+		and b.stage_backend_identity().backend == NativeStage.BACKEND_NATIVE \
+		and sessions[2].stage_backend_identity().backend == NativeStage.BACKEND_REFERENCE
+	_check("%s %s: native tight, native wide and reference sessions" % [id, scenario], ready)
+	var same := ready
+	var first := ""
+	var ticks := 0
+	while same and ticks < SWITCH_TICKS:
+		var outcomes: Array[PackedByteArray] = []
+		for s: Node in sessions:
+			_tick(s)
+			outcomes.append(_flight_outcome(s))
+		ticks += 1
+		if outcomes[0] != outcomes[1] or outcomes[0] != outcomes[2] \
+				or var_to_bytes(a.checkpoint()) != var_to_bytes(b.checkpoint()):
+			same = false
+			first = "tick %d" % a.sim.tick
+		if not a.crash.is_empty() or not a.sim.fault_reason.is_empty():
+			break
+	var tight: Dictionary = a.native_contact_reach_stats()
+	var wide: Dictionary = b.native_contact_reach_stats()
+	_check("%s %s: byte-identical per tick with the tight proof on, off and on the reference (%d ticks; clear steps %d tight, %d wide)" % [
+		id, scenario, ticks, a.native_clear_contact_answers, b.native_clear_contact_answers], same \
+		and a.native_clear_contact_answers >= b.native_clear_contact_answers, first)
+	print("NK11D_SWITCH %s %s ticks=%d end=[%.1f, %.1f, %.2f] clear_tight=%d clear_wide=%d reach_tight=%s reach_wide=%s" % [
+		id, scenario, ticks, a.sim.state[0], a.sim.state[1], a.sim.state[2], a.native_clear_contact_answers,
+		b.native_clear_contact_answers, JSON.stringify(tight), JSON.stringify(wide)])
+	for s: Node in sessions:
+		s.free()
+
+
+## The flight's observable result on one tick: simulation state, stores and events, and the contact bookkeeping (not
+## the backend identity, which differs on purpose, nor the native diagnostics counters).
+func _flight_outcome(s: Node) -> PackedByteArray:
+	var events := []
+	for event: Variant in [s._pending_scenery_event, s._pending_lake_event, s._last_scenery_event, s._last_lake_event,
+			s._pending_crash]:
+		events.append(null if event == null else [event.get_class(), event.get("time_fraction"), event.get("point_index"),
+			event.get("response_status"), event.get("trigger")])
+	return var_to_bytes([s.sim.tick, s.sim.state, s.sim.previous, s.sim.continuous, s.sim.aux, s.sim.modes, s.sim.inputs,
+		s.sim.fault_reason, s.sim.last_events, s.crash, s.contact_events(), s._pending_contact_tick, s._pending_crash_state,
+		s._pending_scenery_damage, s._pending_scenery_tick, s._resolving_contact, s._terminal_before_values,
+		s._scenery_damage, events])
 
 
 func _pair(id: String, scenario: String) -> void:

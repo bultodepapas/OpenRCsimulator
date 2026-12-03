@@ -3,6 +3,10 @@ extends SceneTree
 ## the lake and open air, every claimed scenery proof must match an empty SceneryCollision sweep and every claimed
 ## lake proof a null LakeCollision sweep; hits must still occur among unproven pairs. Paired sessions with and
 ## without the shortcut must then fly identically through cruise, a tree strike and a lake ditching.
+## NK-11d: a dense band of tick pairs with the centre of gravity 0.5 to 3.5 reach radii from proxies, from the lake bank
+## and above the water, with no to large rotation between the two states: every tight proof must imply the GDScript
+## sweep's own reject (scenery: no proxy meets its broad envelope; lake: its height or bank reject) and an empty sweep.
+## The old (NK-5d) box answers on the same pairs for comparison. A box shrunk below the reject fails here.
 ## Skips (passes) without a verified native library.
 
 const Flight := preload("res://sim/flight_session.gd")
@@ -15,7 +19,14 @@ const SceneryCollision := preload("res://sim/scenery_collision.gd")
 const LakeCollision := preload("res://sim/lake_collision.gd")
 const RB := preload("res://physics/rigid_body.gd")
 
+const M := preload("res://physics/math3d.gd")
+const LakeSurface := preload("res://physics/lake_surface.gd")
+
 const SAMPLES := 4000
+## NK-11d: tick pairs per aircraft in the dense band around the proof boundaries (three aircraft: 210,000).
+const BAND_SAMPLES := 70000
+var _band_samples := 0
+var _band_unsound := 0
 var _checks := 0
 var _failures := 0
 var _rng := RandomNumberGenerator.new()
@@ -43,11 +54,13 @@ func _run() -> void:
 			probe.free()
 			continue
 		_soundness(probe, id)
+		_band(probe, id)
 		probe.free()
 		_equivalence(id, "cruise")
 		_equivalence(id, "tree")
 		_equivalence(id, "lake")
 	print("native contact reach: %d checks, %d failed" % [_checks, _failures])
+	print("NK11D_BAND samples=%d counterexamples=%d" % [_band_samples, _band_unsound])
 	quit(1 if _failures > 0 else 0)
 
 
@@ -119,6 +132,142 @@ func _soundness(s: Node, id: String) -> void:
 	_check(id + " proofs and real hits both occur", stats.scenery_proved > SAMPLES / 4 and stats.lake_proved > SAMPLES / 4
 		and stats.scenery_hits > 0 and stats.lake_hits > 0, str(stats))
 	print("NK5D_CONTACT_REACH %s %s" % [id, str(stats)])
+
+
+## NK-11d: the tight proof against the GDScript rejects it stands in for, in the band where the box size decides.
+func _band(s: Node, id: String) -> void:
+	var hull: PackedFloat64Array = s.aircraft.model.crash_hull
+	var unit := PackedFloat64Array([1.0, 1.0, 1.0, 0.0, 0.0, 0.0])
+	var world: Dictionary = s._collision_world
+	var proxies: Array = world.proxies
+	var gear: Dictionary = s.current_landing_gear()
+	# The sweeps' own radii: SceneryCollision.contacts measures the hull only, LakeCollision the hull, gear and disc.
+	var hull_radius := 0.0
+	for at: int in range(0, hull.size(), 3):
+		hull_radius = maxf(hull_radius, M.norm(hull.slice(at, at + 3)))
+	var lake_radius: float = maxf(hull_radius, s._contact_probe_reach())
+	var bank: PackedFloat64Array = LakeCollision._polygon_bounds(_lake.bank_ne_m)
+	var highest: float = minf(0.0, float(_lake.water_level_down_m) - float(_lake.wave_bounds.max_amplitude_m))
+	var rotation_pad: float = lake_radius * (1.0 - M.cos_(LakeCollision.MAX_ROTATION_STEP_RAD * 0.5)) \
+		+ SceneryCollision.ROTATION_PADDING_EPSILON_M
+	var st := {samples = 0, scenery_clear = 0, scenery_old = 0, scenery_reject = 0, scenery_reject_proved = 0,
+		scenery_overlap = 0, scenery_hits = 0, lake_clear = 0, lake_old = 0, lake_reject = 0, lake_reject_proved = 0,
+		lake_hits = 0, unsound_reject = 0, unsound_sweep = 0, old_not_tight = 0, rotated = 0, swept = 0}
+	var first := ""
+	for i: int in BAND_SAMPLES:
+		var base := PackedFloat64Array([0.0, 0.0, 0.0])
+		var kind: int = i % 5
+		if kind <= 2: # 0.5 to 3.5 hull radii outside a proxy's box, on a random face
+			var proxy: Dictionary = proxies[_rng.randi_range(0, proxies.size() - 1)]
+			var lo := [float(proxy.bounds_north_min), float(proxy.bounds_east_min), float(proxy.bounds_down_min)]
+			var hi := [float(proxy.bounds_north_max), float(proxy.bounds_east_max), float(proxy.bounds_down_max)]
+			var gap: float = hull_radius * _rng.randf_range(0.5, 3.5)
+			for k: int in 3:
+				base[k] = _rng.randf_range(lo[k] - gap, hi[k] + gap)
+			var axis: int = _rng.randi_range(0, 2)
+			base[axis] = hi[axis] + gap if _rng.randf() < 0.5 else lo[axis] - gap
+		elif kind == 3: # 0.5 to 3.5 lake radii outside the bank box, from below to above the water threshold
+			var gap: float = lake_radius * _rng.randf_range(0.5, 3.5)
+			base[0] = _rng.randf_range(bank[0] - gap, bank[1] + gap)
+			base[1] = _rng.randf_range(bank[2] - gap, bank[3] + gap)
+			var axis: int = _rng.randi_range(0, 1)
+			base[axis] = bank[2 * axis + 1] + gap if _rng.randf() < 0.5 else bank[2 * axis] - gap
+			base[2] = highest - lake_radius * _rng.randf_range(-1.0, 3.5)
+		else: # over the bank, 0.5 to 3.5 lake radii above the highest possible water
+			base[0] = _rng.randf_range(bank[0], bank[1])
+			base[1] = _rng.randf_range(bank[2], bank[3])
+			base[2] = highest - lake_radius * _rng.randf_range(0.5, 3.5)
+		var previous := _state(base)
+		var candidate := previous.duplicate()
+		if i % 3:
+			for axis: int in 3:
+				candidate[RB.POS + axis] += _rng.randf_range(-0.15, 0.15)
+		# No rotation (the same attitude), or a turn about a random axis from 1e-9 rad to a half turn.
+		if i % 6:
+			st.rotated += 1
+			var angle: float = PI * pow(10.0, -_rng.randf_range(0.0, 9.0))
+			var turn := M.q_from_axis_angle(PackedFloat64Array([_rng.randf_range(0.1, 1.0),
+				_rng.randf_range(-1, 1), _rng.randf_range(-1, 1)]), angle)
+			var q := M.q_mul(RB._att(previous), turn)
+			for axis: int in 4:
+				candidate[RB.ATT + axis] = q[axis]
+			candidate = _unit(candidate)
+		var reach: int = s._native_contact_reach(previous, candidate)
+		s.native_tight_reach_enabled = false
+		var old: int = s._native_contact_reach(previous, candidate)
+		s.native_tight_reach_enabled = true
+		st.samples += 1
+		# SceneryCollision.contacts' broad envelope, computed as it computes it; its sweep is empty when no proxy of its
+		# bins meets it.
+		var q_start: PackedFloat64Array = RB._att(previous)
+		var q_end: PackedFloat64Array = RB._att(candidate)
+		if SceneryCollision._dot4(q_start, q_end) < 0.0:
+			q_end = SceneryCollision._negate4(q_end)
+		var pad: float = SceneryCollision._rotational_chord_padding(q_start, q_end, hull_radius)
+		var box := []
+		for axis: int in 3:
+			box.append(minf(previous[axis], candidate[axis]) - hull_radius - pad)
+			box.append(maxf(previous[axis], candidate[axis]) + hull_radius + pad)
+		var overlap := false
+		for index: int in SceneryCollision._candidate_indices(world, box[0], box[1], box[2], box[3], box[4], box[5]):
+			if SceneryCollision._aabb_overlap(proxies[index], box[0], box[1], box[2], box[3], box[4], box[5]):
+				overlap = true
+				break
+		# LakeCollision._first_hit_core's height and bank rejects.
+		var lake_reject: bool = maxf(previous[RB.POS + 2], candidate[RB.POS + 2]) + lake_radius + rotation_pad \
+			< highest - LakeSurface.CONTACT_EPSILON_M or not LakeCollision._aabb_overlaps(bank,
+			minf(previous[RB.POS], candidate[RB.POS]) - lake_radius, maxf(previous[RB.POS], candidate[RB.POS]) + lake_radius,
+			minf(previous[RB.POS + 1], candidate[RB.POS + 1]) - lake_radius,
+			maxf(previous[RB.POS + 1], candidate[RB.POS + 1]) + lake_radius, 0.0)
+		var scenery_clear: bool = reach & Flight.REACH_SCENERY_CLEAR
+		var lake_clear: bool = reach & Flight.REACH_LAKE_CLEAR
+		st.scenery_clear += int(scenery_clear)
+		st.scenery_old += int(bool(old & Flight.REACH_SCENERY_CLEAR))
+		st.scenery_overlap += int(overlap)
+		st.scenery_reject += int(not overlap)
+		st.scenery_reject_proved += int(not overlap and scenery_clear)
+		st.lake_clear += int(lake_clear)
+		st.lake_old += int(bool(old & Flight.REACH_LAKE_CLEAR))
+		st.lake_reject += int(lake_reject)
+		st.lake_reject_proved += int(lake_reject and lake_clear)
+		if old & ~reach & 3:
+			st.old_not_tight += 1
+		var unsound := (scenery_clear and overlap) or (lake_clear and not lake_reject)
+		# The sweeps themselves: every proved pair, and every 16th unproved one to show hits occur here.
+		var sweep_scenery: bool = scenery_clear or i % 16 == 0
+		var sweep_lake: bool = lake_clear or i % 16 == 0
+		if sweep_scenery:
+			var hits: Array = SceneryCollision.contacts(previous, candidate, hull, world, 1 + i, 1.0, unit, {})
+			st.swept += 1
+			if not hits.is_empty():
+				if scenery_clear:
+					st.unsound_sweep += 1
+				else:
+					st.scenery_hits += 1
+		if sweep_lake:
+			var water: Variant = LakeCollision.first_hit(_lake, previous, candidate, hull, gear, 1 + i, s.sim.dt(), 1.0,
+				unit, true, s._prop_disc, s._hull_contact)
+			if water != null:
+				if lake_clear:
+					st.unsound_sweep += 1
+				else:
+					st.lake_hits += 1
+		if unsound:
+			st.unsound_reject += 1
+			if first.is_empty():
+				first = "sample %d kind %d reach %d overlap %s lake_reject %s" % [i, kind, reach, overlap, lake_reject]
+	_band_samples += st.samples
+	_band_unsound += st.unsound_reject + st.unsound_sweep
+	_check("%s: no tight proof without the GDScript reject or with a sweep hit over %d band pairs" % [id, st.samples],
+		st.unsound_reject == 0 and st.unsound_sweep == 0, first + " " + str(st))
+	# Not vacuous: both answers occur, the sweeps hit among unproved pairs, and the tight proof answers at least 99% of
+	# the pairs each GDScript reject answers (the old box far fewer), and every pair the old box proved.
+	_check("%s: both sides answer in the band, and the tight proof answers 99%% of the GDScript rejects" % id,
+		st.scenery_clear > st.samples / 5 and st.scenery_overlap > st.samples / 10 and st.lake_clear > st.samples / 10
+		and st.samples - st.lake_reject > st.samples / 50 and st.scenery_hits > 0 and st.lake_hits > 0
+		and st.scenery_reject_proved * 100 >= st.scenery_reject * 99 and st.lake_reject_proved * 100 >= st.lake_reject * 99
+		and st.old_not_tight == 0 and st.scenery_clear > st.scenery_old and st.lake_clear > st.lake_old, str(st))
+	print("NK11D_BAND %s %s" % [id, str(st)])
 
 
 func _state(position: PackedFloat64Array) -> PackedFloat64Array:

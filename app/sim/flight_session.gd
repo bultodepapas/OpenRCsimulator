@@ -4243,6 +4243,32 @@ const REACH_SCENERY_CLEAR := 1
 const REACH_LAKE_CLEAR := 2
 ## Test hook: false runs every sweep, for equivalence checks.
 var native_contact_reach_enabled := true
+## NK-11d test hook: false gives both native reach proofs the NK-5d box (three reach radii around the centre-of-gravity
+## path) instead of each sweep's own reject box: scenery the hull radius plus a rotational chord bound, the lake its
+## height and bank rejects. Both are sound; the tight one also answers next to scenery and the lake. A/B on one binary.
+var native_tight_reach_enabled := true:
+	set(value):
+		native_tight_reach_enabled = value
+		if _native_stage != null:
+			_native_stage.set_reach_tight(value)
+## NK-11d diagnostics (admission rule 5), read from the kernel's counters on demand: scenery and lake proofs given, and
+## proofs asked (each query with valid inputs asks one per world and one per lake), since the last reset.
+var native_tight_reach_answers: int:
+	get:
+		var stats: Dictionary = native_contact_reach_stats()
+		return int(stats.get("scenery_clear", 0)) + int(stats.get("lake_clear_height", 0)) \
+			+ int(stats.get("lake_clear_bank", 0))
+var native_tight_reach_calls: int:
+	get:
+		var stats: Dictionary = native_contact_reach_stats()
+		return int(stats.get("scenery_clear", 0)) + int(stats.get("scenery_reached", 0)) \
+			+ int(stats.get("lake_clear_height", 0)) + int(stats.get("lake_clear_bank", 0)) + int(stats.get("lake_reached", 0))
+
+
+## NK-11d diagnostics: the native reach proofs' answers and refusals per bit (NativeStage.contact_reach_stats), from
+## contact_reach and the clear contact step alike; empty without a native stage.
+func native_contact_reach_stats(reset := false) -> Dictionary:
+	return _native_stage.contact_reach_stats(reset) if _native_stage != null else {}
 
 
 func _native_contact_reach(previous: PackedFloat64Array, candidate: PackedFloat64Array) -> int:

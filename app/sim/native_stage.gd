@@ -157,6 +157,8 @@ var _liquid_store_bound := false
 var _substeps_bound := false
 ## NK-6v: the kernel proves a clear contact step (FlightSession._clear_contact_step).
 var _clear_contact_bound := false
+## NK-11d: the kernel has the tight reach proof's switch and counters (set_contact_reach_tight, contact_reach_stats).
+var _reach_tight_bound := false
 ## NK-8b: the kernel samples the prepared ground for render callers (FlightSession.render_terrain_sample).
 var _render_terrain_bound := false
 ## NK-6i: the glow installation prepared its quiet hull terminal (prepare_glow_terminal).
@@ -462,6 +464,10 @@ func install(session: Node) -> Callable:
 	_native_body_rotor = Callable(_native, "body_rotor")
 	_wing_wake_bound = _native.has_method("stage_wing_wake")
 	_contact_reach_bound = _native.has_method("contact_reach")
+	_reach_tight_bound = _contact_reach_bound and _native.has_method("set_contact_reach_tight") \
+		and _native.has_method("contact_reach_stats") and _native.has_method("reset_contact_reach_stats")
+	if _reach_tight_bound:
+		_native.set_contact_reach_tight(session.get("native_tight_reach_enabled") != false)
 	_compressions_bound = _native.has_method("stage_compressions") and _family != "helicopter"
 	_facts_bound = _compressions_bound and _native.has_method("stage_endpoint_facts")
 	_glow_firing_bound = _family == "glow" and _native.has_method("stage_glow_firing")
@@ -512,6 +518,7 @@ func uninstall(session: Node) -> Callable:
 	_prepared = false
 	_installed_model = null
 	_contact_reach_bound = false
+	_reach_tight_bound = false
 	_compressions_bound = false
 	_facts_bound = false
 	_glow_firing_bound = false
@@ -597,6 +604,21 @@ func contact_reach(session: Node, previous: PackedFloat64Array, candidate: Packe
 			or not proxies is Array or (proxies as Array).size() != _reach_size:
 		_prepare_reach_world(world)
 	return int(_native.contact_reach(previous, candidate, hull, extra_reach, lake_threshold, lake_bank))
+
+
+## NK-11d: FlightSession.native_tight_reach_enabled for this installation's reach proofs (an older library keeps the
+## NK-5d box whatever the switch says).
+func set_reach_tight(tight: bool) -> void:
+	if _installed and _reach_tight_bound and _native != null:
+		_native.set_contact_reach_tight(tight)
+
+
+## NK-11d: the reach proofs' answers and refusals per bit since the last reset; empty without them.
+func contact_reach_stats(reset := false) -> Dictionary:
+	if not _installed or not _reach_tight_bound or _native == null: return {}
+	var out: Dictionary = _native.contact_reach_stats()
+	if reset: _native.reset_contact_reach_stats()
+	return out
 
 
 ## NK-6v: FlightSession._clear_contact_step's proof in one kernel call (stage_contact_clear): 1 or 2 when the tick's
