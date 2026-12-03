@@ -2182,12 +2182,18 @@ public:
 	}
 
 	PackedFloat64Array stage_compressions(const PackedFloat64Array &s, const PackedFloat64Array &aux) {
+		if (!endpoint_compressions(s, aux)) return PackedFloat64Array();
+		return pack(compressions_scratch_);
+	}
+
+	// stage_compressions' values in compressions_scratch_ (NK-13: read in place by stage_guard_collapsed); false
+	// where stage_compressions returns [].
+	bool endpoint_compressions(const PackedFloat64Array &s, const PackedFloat64Array &aux) {
 		const nk::GroundContext *ground = endpoint_ground(s, aux);
-		if (ground == nullptr) return PackedFloat64Array();
+		if (ground == nullptr) return false;
 		nk::R state[kStateSize];
 		load(s, state);
-		if (!nk::wheels_compressions(state, *ground, compressions_scratch_)) return PackedFloat64Array();
-		return pack(compressions_scratch_);
+		return nk::wheels_compressions(state, *ground, compressions_scratch_);
 	}
 
 	// NK-6m: the glow voice's per-sample loop (nk_glow_voice.hpp), audio only. parameters in GlowVoiceParameter order,
@@ -2312,14 +2318,15 @@ public:
 	// the guarded pre-step installed (stage_compressions refuses whatever it cannot answer exactly): 1 collapsed, 0 not,
 	// -1 for the reference.
 	int64_t stage_guard_collapsed(const PackedFloat64Array &s, const PackedFloat64Array &aux) {
-		const PackedFloat64Array compressions = stage_compressions(s, aux);
-		if (compressions.is_empty()) return -1;
+		// stage_compressions' values, read in place instead of through a packed copy (NK-13).
+		if (!endpoint_compressions(s, aux) || compressions_scratch_.empty()) return -1;
+		const std::vector<nk::R> &compressions = compressions_scratch_;
 		const nk::GroundContext &ground = stage_.retraction.enabled ? tick_.posed_ground : stage_.ground;
-		if (static_cast<int64_t>(ground.gear.contacts.size()) != compressions.size()) return -1;
-		for (int64_t i = 0; i < compressions.size(); ++i) {
-			const double limit = ground.gear.contacts[static_cast<size_t>(i)].max_compression.v;
+		if (ground.gear.contacts.size() != compressions.size()) return -1;
+		for (size_t i = 0; i < compressions.size(); ++i) {
+			const double limit = ground.gear.contacts[i].max_compression.v;
 			if (std::isnan(limit)) return -1;
-			if (compressions[i] > limit) return 1;
+			if (compressions[i].v > limit) return 1;
 		}
 		return 0;
 	}
@@ -3666,7 +3673,10 @@ public:
 		if (result.has(k_receipt)) {
 			return tick_fault("step rejected: integration receipt requires an opt-in endpoint owner and bounded finite payload");
 		}
-		const Variant raw = result.get(k_events, Array());
+		// A missing `events` key reads as an empty Array, as the reference's get(..., []) does; NK-13 builds that Array
+		// only then (a present null still faults).
+		Variant raw = result.get(k_events, Variant());
+		if (raw.get_type() == Variant::NIL && !result.has(k_events)) raw = Array();
 		if (raw.get_type() != Variant::ARRAY) return tick_fault("step rejected: step policy returned malformed events");
 		const nk::R earliest = nk::R(t) - nk::R(nk::kTickEventTimeSlack);
 		const nk::R latest = nk::R(t) + nk::R(dt) + nk::R(nk::kTickEventTimeSlack);
