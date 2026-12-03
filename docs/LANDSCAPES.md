@@ -20,6 +20,8 @@ From the pilot station, the windsock is about 27 m away on the river side of the
 
 The 1.7 × 1.7 km city contains 229 detailed buildings in Pontochō and 11,438 surrounding buildings from four wards. Full-resolution source photographs cover the 53 buildings nearest the field on Kawabata-dōri. Along that street, sidewalks, crossings, signals and parked cars connect Shijō and Sanjō. A 980 m stretch of the Kamo has water contact and four modeled crossings. Buildings, bridge structures and tall street fixtures have collision geometry. GSI aerial imagery and a 24.6 km terrain mesh show the city and the surrounding hills beyond the level flight area.
 
+Ground detail **Simple** keeps the runway outline and approach marks while reducing grass and gravel shading. Scene detail **Low** retains the Kamo's banks, current and shallow bed with fewer fine ripples. Both controls affect presentation.
+
 [Runway and river looking north over Shijō](research/kyoto-pontocho-2026-12-02.jpg) · [Aircraft and windsock from the pilot station](research/kyoto-pontocho-pilot-2026-12-02.jpg). Both views were captured in Godot at 1920 × 1080 on Windows from revision `4b59015d2`.
 
 ### Regenerate the district
@@ -32,7 +34,7 @@ With Python 3.12, DracoPy 2.2.0, NumPy 2.5.5, Pillow 13.0.0 and Shapely 2.2.0, r
 python tools/landscape/convert_pontocho.py /path/to/data/1 app/landscapes/kyoto_pontocho
 ```
 
-The converter verifies each tile, rebases Earth-centred coordinates at 35.00515° N, 135.7722° E, retains the source layout and grounds the buildings individually. It emits the local GLB and scalar collision envelopes from the same geometry. Godot generates mesh LODs and embeds the textures in its imported scene.
+The converter verifies each tile, rebases Earth-centred coordinates at 35.00515° N, 135.7722° E, retains the source layout and grounds the buildings individually. It emits the local GLB and scalar collision envelopes from the same geometry. The three landscape GLBs reference 77 JPEGs in `photos/`. Godot generates mesh LODs and imports the photographs with mipmaps in the target GPU format. Materials that use the same photograph share its imported texture.
 
 To regenerate the surrounding wards, river and basin, use the same Python environment with tifffile 2026.11.26 and imagecodecs 2026.11.11. The terrain mosaic was encoded with Pillow 11.2.1. The city and terrain scripts verify source hashes. Supply an external scratch directory for the downloaded tiles.
 

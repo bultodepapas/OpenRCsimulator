@@ -41,17 +41,19 @@ func _initialize() -> void:
 			quit(1)
 			return
 		if id == "kyoto_pontocho":
-			var district := load("res://landscapes/kyoto_pontocho/pontocho.glb") as PackedScene
 			var obstacles: Dictionary = landscapes.collision_world(id, landscape_field.field)
-			if district == null or not obstacles.ok or obstacles.world.proxies.size() < 11000 \
-					or not ResourceLoader.exists("res://landscapes/kyoto_pontocho/city_context.glb", "PackedScene") \
-					or not ResourceLoader.exists("res://landscapes/kyoto_pontocho/basin.glb", "PackedScene") \
+			if not obstacles.ok or obstacles.world.proxies.size() < 11000 \
 					or not ResourceLoader.exists("res://landscapes/kyoto_pontocho/city_contacts.res") \
 					or not ResourceLoader.exists("res://landscapes/kyoto_pontocho/pilot_skyline.res") \
 					or not FileAccess.file_exists("res://landscapes/kyoto_pontocho/NOTICE.txt"):
 				printerr("Pack missing Kyoto city geometry, building envelopes or attribution")
 				quit(1)
 				return
+			for layer: String in ["basin", "city_context", "pontocho"]:
+				if not _kyoto_photos_present(layer):
+					printerr("Pack missing imported Kyoto photographs for ", layer)
+					quit(1)
+					return
 		print("Pack landscape validated: ", id)
 	# DT-11a: procedural fallback must not hide a missing/stale packaged geometry bake.
 	var lake_loader: Script = load("res://data/lake_loader.gd")
@@ -192,6 +194,27 @@ func _initialize() -> void:
 		return
 	print("Pack tree catalog, imported atlas, license and %d-tree field validated" % expected_count)
 	quit(0)
+
+
+func _kyoto_photos_present(layer: String) -> bool:
+	var folder := "res://landscapes/kyoto_pontocho/"
+	var packed := load(folder + layer + ".glb") as PackedScene
+	if packed == null:
+		return false
+	var scene := packed.instantiate()
+	var photos := {}
+	for tile: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		for surface in tile.mesh.get_surface_count():
+			var material := tile.mesh.surface_get_material(surface) as BaseMaterial3D
+			if material == null or material.albedo_texture == null:
+				continue
+			var texture := material.albedo_texture as CompressedTexture2D
+			if texture != null and texture.resource_path.begins_with(folder + "photos/" + layer + "-") \
+					and texture.get_width() > 0 and texture.get_height() > 0:
+				photos[texture.resource_path] = true
+	scene.free()
+	var expected := {"basin": 3, "city_context": 36, "pontocho": 38}
+	return photos.size() == expected[layer]
 
 
 func _image_alpha_equal(left: Image, right: Image) -> bool:

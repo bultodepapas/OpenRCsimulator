@@ -5,7 +5,6 @@ import hashlib
 import io
 import json
 import math
-import struct
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -16,6 +15,8 @@ import shapely
 import tifffile
 from PIL import Image
 from shapely.geometry import Polygon, box
+
+from kyoto_gltf import write_scene
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -153,6 +154,7 @@ class Elevation:
 class Terrain:
     def __init__(self):
         self.data = bytearray()
+        self.photos = []
         self.gltf = dict(asset=dict(version="2.0"), scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[],
                          images=[], textures=[], accessors=[], bufferViews=[])
 
@@ -185,7 +187,7 @@ class Terrain:
         u, v = pixels(x, z, zoom)
         uv = np.column_stack(((u - left) / (right - left), (v - top) / (bottom - top)))
         index = len(self.gltf["meshes"])
-        self.gltf["images"].append(dict(bufferView=self.view(image), mimeType="image/jpeg"))
+        self.photos.append(image)
         self.gltf["textures"].append(dict(source=index))
         self.gltf["materials"].append(dict(name=name, pbrMetallicRoughness=dict(
             baseColorTexture=dict(index=index), metallicFactor=0, roughnessFactor=1)))
@@ -194,18 +196,6 @@ class Terrain:
         self.gltf["meshes"].append(dict(primitives=[dict(attributes=attr, indices=self.accessor(triangles.ravel(), "SCALAR"), material=index)]))
         self.gltf["nodes"].append(dict(mesh=index, name=name))
         self.gltf["scenes"][0]["nodes"].append(index)
-
-    def save(self, path):
-        self.data.extend(bytes(-len(self.data) % 4))
-        self.gltf["buffers"] = [dict(byteLength=len(self.data))]
-        header = json.dumps(self.gltf, separators=(",", ":")).encode()
-        header += b" " * (-len(header) % 4)
-        with path.open("wb") as out:
-            out.write(struct.pack("<4sIII4s", b"glTF", 2, 28 + len(header) + len(self.data), len(header), b"JSON"))
-            out.write(header)
-            out.write(struct.pack("<I4s", len(self.data), b"BIN\0"))
-            out.write(self.data)
-
 
 def triangulate(radius, hole, step):
     # Clip grid cells that intersect the negative space. Shared ring borders use the same 96 m spacing.
@@ -249,9 +239,7 @@ def bake(cache, output):
         points, triangles = triangulate(radius, hole, 96)
         terrain.ring(name, radius, points, triangles, mosaic(cache, radius, zoom), elevation, zoom)
         hole = box(-radius, -radius, radius, radius)
-    candidate = output.with_suffix(".glb.tmp")
-    terrain.save(candidate)
-    candidate.replace(output)
+    write_scene(output, terrain.gltf, terrain.data, terrain.photos)
 
 
 if __name__ == "__main__":

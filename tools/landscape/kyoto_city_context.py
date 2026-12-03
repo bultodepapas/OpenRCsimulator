@@ -21,6 +21,7 @@ from shapely.geometry import MultiPoint, Polygon, box
 from shapely.strtree import STRtree
 
 from convert_pontocho import District, field_frame
+from kyoto_gltf import write_scene
 
 
 ASSET_HOST = "https://assets.cms.plateau.reearth.io/assets"
@@ -190,7 +191,7 @@ class City(District):
         jpg = io.BytesIO()
         image.convert("RGB").save(jpg, "JPEG", quality=86, optimize=True)
         index = len(self.doc["textures"])
-        self.doc["images"].append(dict(mimeType="image/jpeg", bufferView=self.view(jpg.getvalue())))
+        self.photos.append(jpg.getvalue())
         self.doc["textures"].append(dict(source=index, sampler=int(repeat)))
         props = dict(baseColorTexture=dict(index=index), metallicFactor=0, roughnessFactor=0.95)
         self.doc["materials"].append(dict(name=name, pbrMetallicRoughness=props))
@@ -340,15 +341,7 @@ class City(District):
             self.doc["meshes"].append(dict(primitives=primitives))
 
     def save(self, dest):
-        self.binary.extend(b"\0" * (-len(self.binary) % 4))
-        self.doc["buffers"] = [dict(byteLength=len(self.binary))]
-        header = json.dumps(self.doc, separators=(",", ":")).encode()
-        header += b" " * (-len(header) % 4)
-        with (dest / "city_context.glb").open("wb") as out:
-            out.write(struct.pack("<4sIII4s", b"glTF", 2, 28+len(header)+len(self.binary), len(header), b"JSON"))
-            out.write(header)
-            out.write(struct.pack("<I4s", len(self.binary), b"BIN\0"))
-            out.write(self.binary)
+        write_scene(dest / "city_context.glb", self.doc, self.binary, self.photos)
         boxes = sorted(self.buildings, key=lambda b: b["id"])
         (dest / "city_context.json").write_text("[\n" + ",\n".join(json.dumps(b, separators=(",", ":"))
             for b in boxes) + "\n]\n", encoding="utf-8", newline="\n")

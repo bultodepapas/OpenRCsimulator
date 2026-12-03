@@ -18,6 +18,8 @@ import numpy as np
 from PIL import Image
 from shapely.geometry import MultiPoint
 
+from kyoto_gltf import write_scene
+
 
 def field_frame():
     # East on the OpenRC strip follows geographic north. The pilot faces west
@@ -35,6 +37,7 @@ def field_frame():
 class District:
     def __init__(self):
         self.binary = bytearray()
+        self.photos = []
         self.doc = dict(asset={"version": "2.0", "copyright": "Kyoto City / Project PLATEAU, CC BY 4.0"},
                         scene=0, scenes=[{"nodes": []}], nodes=[], meshes=[], materials=[],
                         images=[], textures=[], samplers=[{"wrapS": 33071, "wrapT": 33071}],
@@ -64,9 +67,8 @@ class District:
             image.thumbnail((limit, limit), Image.Resampling.LANCZOS)
             jpg = io.BytesIO()
             image.convert("RGB").save(jpg, "JPEG", quality=88, optimize=True)
-        images = self.doc["images"]
-        self.doc["textures"].append(dict(source=len(images), sampler=0))
-        images.append(dict(mimeType="image/jpeg", bufferView=self.view(jpg.getvalue())))
+        self.doc["textures"].append(dict(source=len(self.photos), sampler=0))
+        self.photos.append(jpg.getvalue())
 
     def add_tile(self, path):
         data = path.read_bytes()
@@ -145,16 +147,7 @@ class District:
         boxes = sorted(self.buildings, key=lambda b: b["id"])
         if len({b["id"] for b in boxes}) != len(boxes):
             raise ValueError("Duplicate building in selected tiles")
-        self.binary.extend(b"\0" * (-len(self.binary) % 4))
-        self.doc["buffers"] = [dict(byteLength=len(self.binary))]
-        header = json.dumps(self.doc, separators=(",", ":")).encode()
-        header += b" " * (-len(header) % 4)
-        with (dest / "pontocho.glb").open("wb") as f:
-            f.write(struct.pack("<4sIII4s", b"glTF", 2, 28 + len(header) + len(self.binary),
-                                len(header), b"JSON"))
-            f.write(header)
-            f.write(struct.pack("<I4s", len(self.binary), b"BIN\0"))
-            f.write(self.binary)
+        write_scene(dest / "pontocho.glb", self.doc, self.binary, self.photos)
         (dest / "buildings.json").write_text("[\n" + ",\n".join("  " + json.dumps(box) for box in boxes) +
                                              "\n]\n", encoding="utf-8", newline="\n")
 
