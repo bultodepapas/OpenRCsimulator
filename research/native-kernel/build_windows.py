@@ -156,7 +156,8 @@ def install_app(tool_root: Path) -> int:
     if not built_path.is_file() or not library.is_file():
         raise SystemExit(f"No Windows build in {tool_root}; run build_windows.py first.")
     built = json.loads(built_path.read_text(encoding="utf-8"))
-    expected_flags = [*lock["linux"]["floating_point_flags"], *lock["linux"]["exception_flags"], *nk.EXTRA_FLAGS, *WINDOWS_FLAGS]
+    expected_flags = [*lock["linux"]["floating_point_flags"], *lock["linux"]["exception_flags"],
+                      *lock["linux"]["inlining_flags"], *nk.EXTRA_FLAGS, *WINDOWS_FLAGS]
     if built.get("cxxflags_appended") != expected_flags:
         raise SystemExit("The staged build used diagnostic or unexpected compiler flags; rebuild without --define.")
     if built.get("mutant") or built.get("platform") != "windows" or built.get("binary_sha256") != nk.sha256_file(library):
@@ -272,7 +273,8 @@ def main() -> int:
                                         lock["godot"]["extension_api"])
     default_fp = 'env.Append(CXXFLAGS=["-fno-fast-math", "-ffp-contract=off"])'
     # Same numerical policy as Linux; static libgcc/libstdc++ so the DLL needs only system DLLs.
-    flags = [*linux["floating_point_flags"], *linux["exception_flags"], *nk.EXTRA_FLAGS, *WINDOWS_FLAGS,
+    flags = [*linux["floating_point_flags"], *linux["exception_flags"], *linux["inlining_flags"], *nk.EXTRA_FLAGS,
+             *WINDOWS_FLAGS,
              *(["-DNK_MUTATION=1"] if args.mutant else []), *[f"-D{name}" for name in args.define]]
     if sconstruct.count(default_fp) != 1 or sconstruct.count("openrc_slipstream") != 1:
         raise SystemExit("Shared SConstruct template changed; update this adapter.")

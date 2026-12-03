@@ -746,11 +746,20 @@ receipt. The build fails, and `--install-app` refuses, on any difference from `t
 `<repo>` in place of local paths. The Linux `target_march` and `target_mtune` values come from GCC's documented
 defaults; the first Linux CI build verifies them.
 
-**The translation unit is at GCC's inlining cap.** `nk_kernel.cpp` includes every law header, and at `-O3` the
-compiler already refuses hundreds of inlinings under `--param inline-unit-growth`. Code added to this file can push
-a hot call such as `wing_polar_sample` out of line and slow the stage by several percent without touching it. After
-any kernel edit, compare stage time with the previous library on the same host (`trajectory.gd` timing, alternating
-runs) before attributing a change to the edit itself.
+**Inlining is pinned; code placement is not (NK-13).** `nk_kernel.cpp` includes every law header. With GCC's
+default `--param inline-unit-growth` it hit the unit-wide growth cap (678 refused inlinings), so code added anywhere
+in the file could push a hot call such as `wing_polar_sample` out of line (the first NK-10 candidate lost 9.8% of
+research stage time that way). The GCC builders append the lock's `inlining_flags`
+(`--param=inline-unit-growth=1000`) and pin them as `effective_flags.<platform>.inlining`; a missing, overridden or
+added inliner option fails the build and the installation. `build_macos.py` (clang, no unit growth budget) does not
+receive it. With 37 unrelated bound methods added to the unit, 174 of the stage call tree's 175 functions compile to
+the same bytes and the last differs only in register allocation; without the pin eight differ, among them
+`stage_evaluate` and `local_loads`.
+The pin does not fix code placement: the PE linker sorts `.text$*` sections alphabetically, so new functions move
+the laws to other cache-line and page offsets. The NK-10 rework made 10,270 identical inlining decisions in the law
+headers, compared with 7b41062c2, and still moved research stage time by about 0.5 µs per tick; alignment flags and
+a flattened stage did not remove such shifts. Compare candidates by admission rule 4 (interleaved A/B blocks
+through a hook on one binary), not by stage time across two libraries.
 
 ## Verification and local installation
 

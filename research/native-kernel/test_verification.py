@@ -534,14 +534,16 @@ KERNEL = builder.locked.SOURCES / "nk_kernel.cpp"
 # Command lines as SCons emits them with godot-cpp 10.0.0-stable flags (tools/common_compiler_flags.py, linux.py,
 # windows.py) followed by the builders' appended policy; only the kernel translation unit is checked.
 LINUX_COMPILE = ("g++ -o lib/obj/nk_kernel.cpp.linux.template_release.x86_64.os -c -std=c++17 -fno-exceptions "
-                 "-fno-fast-math -ffp-contract=off -fexceptions -std=c++17 -fPIC -Wwrite-strings -m64 -march=x86-64 "
+                 "-fno-fast-math -ffp-contract=off -fexceptions --param=inline-unit-growth=1000 -std=c++17 -fPIC -Wwrite-strings "
+                 "-m64 -march=x86-64 "
                  "-fvisibility=hidden -O3 -fPIC -DLINUX_ENABLED -DUNIX_ENABLED -DTHREADS_ENABLED -DNDEBUG "
                  "-DGDEXTENSION -I/t/godot-cpp/include -I/t/godot-cpp/gen/include -I/t/src " + KERNEL.as_posix())
 LINUX_LINK = ("g++ -o lib/libopenrc_native_kernel.so -Wl,-R,'$ORIGIN' -m64 -march=x86-64 -static-libgcc "
               "-static-libstdc++ -fvisibility=hidden -s -shared lib/obj/nk_kernel.cpp.linux.template_release.x86_64.os "
               "/t/godot-cpp/bin/libgodot-cpp.linux.template_release.x86_64.a")
 WINDOWS_COMPILE = ("g++ -o lib\\obj\\nk_kernel.cpp.windows.template_release.x86_64.o -c -std=c++17 -fno-exceptions "
-                   "-fno-fast-math -ffp-contract=off -fexceptions -std=c++17 -fno-builtin-sin -fno-builtin-cos "
+                   "-fno-fast-math -ffp-contract=off -fexceptions --param=inline-unit-growth=1000 -std=c++17 -fno-builtin-sin "
+                   "-fno-builtin-cos "
                    "-DNK_ENGINE_LERP_SOURCE_ORDER=1 -DNK_ENGINE_SQRT_SSE2=1 -Wwrite-strings -fvisibility=hidden -O3 "
                    '-DWINDOWS_ENABLED -DTHREADS_ENABLED -DNDEBUG -DGDEXTENSION "-ID:\\Open RC\\godot-cpp\\include" '
                    "-ID:\\t\\godot-cpp\\gen\\include -ID:\\t\\src D:\\t\\src\\nk_kernel.cpp")
@@ -599,6 +601,8 @@ class EffectiveBuildFlags(unittest.TestCase):
                               expected["visibility"], expected["rtti"], expected["exceptions"], expected["std"]),
                              ("-O3", "unset", "unset", "-fvisibility=hidden", "unset", "-fexceptions", "-std=c++17"))
             self.assertEqual(expected["unsafe_math"], [])
+            self.assertEqual(expected["inlining"], self.lock["linux"]["inlining_flags"])
+        self.assertEqual(self.lock["linux"]["inlining_flags"], ["--param=inline-unit-growth=1000"])
         self.assertEqual(self.lock["effective_flags"]["linux"]["march"], "-march=x86-64")
         self.assertEqual(self.lock["effective_flags"]["windows"]["march"], "unset")
 
@@ -624,7 +628,11 @@ class EffectiveBuildFlags(unittest.TestCase):
                 ("rtti", LINUX_COMPILE.replace(" -O3 ", " -O3 -fno-rtti "), LINUX_LINK),
                 ("visibility", LINUX_COMPILE.replace(" -O3 ", " -O3 -fvisibility=default "), LINUX_LINK),
                 ("exceptions", LINUX_COMPILE.replace(" -fPIC -W", " -fno-exceptions -fPIC -W"), LINUX_LINK),
-                ("contraction", LINUX_COMPILE.replace(" -O3 ", " -O3 -ffp-contract=fast "), LINUX_LINK)):
+                ("contraction", LINUX_COMPILE.replace(" -O3 ", " -O3 -ffp-contract=fast "), LINUX_LINK),
+                ("inlining pin missing", LINUX_COMPILE.replace(" --param=inline-unit-growth=1000", ""), LINUX_LINK),
+                ("inlining pin overridden", LINUX_COMPILE.replace(" -O3 ", " -O3 --param=inline-unit-growth=40 "),
+                 LINUX_LINK),
+                ("inliner option added", LINUX_COMPILE.replace(" -O3 ", " -O3 -fno-inline-functions "), LINUX_LINK)):
             with self.subTest(name), self.assertRaises(SystemExit):
                 self.check(self.observed(compile_command, link_command))
 
@@ -764,8 +772,8 @@ class EffectiveBuildFlags(unittest.TestCase):
         library.parent.mkdir(parents=True, exist_ok=True)
         library.write_bytes(b"dll")
         lock = nk.locked.load_lock()
-        flags = [*lock["linux"]["floating_point_flags"], *lock["linux"]["exception_flags"], *nk.EXTRA_FLAGS,
-                 *windows.WINDOWS_FLAGS]
+        flags = [*lock["linux"]["floating_point_flags"], *lock["linux"]["exception_flags"],
+                 *lock["linux"]["inlining_flags"], *nk.EXTRA_FLAGS, *windows.WINDOWS_FLAGS]
         for name, effective in (("matching", matching), ("missing", None),
                                 ("linux march", dict(matching, march="-march=x86-64")),
                                 ("denylisted", dict(matching, unsafe_math=["-Ofast"]))):

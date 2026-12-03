@@ -47,6 +47,9 @@
     ],
     "exception_flags": [
       "-fexceptions"
+    ],
+    "inlining_flags": [
+      "--param=inline-unit-growth=1000"
     ]
   },
   "effective_flags": {
@@ -67,7 +70,10 @@
         "-fno-fast-math",
         "-ffp-contract=off"
       ],
-      "unsafe_math": []
+      "unsafe_math": [],
+      "inlining": [
+        "--param=inline-unit-growth=1000"
+      ]
     },
     "windows": {
       "optimization": "-O3",
@@ -88,7 +94,10 @@
         "-fno-builtin-sin",
         "-fno-builtin-cos"
       ],
-      "unsafe_math": []
+      "unsafe_math": [],
+      "inlining": [
+        "--param=inline-unit-growth=1000"
+      ]
     }
   },
   "build": {

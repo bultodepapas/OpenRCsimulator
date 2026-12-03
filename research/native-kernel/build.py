@@ -148,7 +148,12 @@ EXTRA_FLAGS = ["-std=c++17"]
 # the platform. "unset" means the command line has no such option. A null lock value (not yet established) is
 # printed as UNPINNED during a build; --install-app refuses it.
 EFFECTIVE_FLAG_KEYS = ("optimization", "lto_compile", "lto_link", "march", "mtune", "target_march", "target_mtune",
-                       "visibility", "rtti", "exceptions", "std", "fp_contract", "floating_point", "unsafe_math")
+                       "visibility", "rtti", "exceptions", "std", "fp_contract", "floating_point", "unsafe_math",
+                       "inlining")
+# NK-13: inliner options of the kernel units, in command order. The lock pins --param=inline-unit-growth=1000 (GCC
+# builders only; build_macos.py and clang never receive it): GCC's unit-wide growth budget then never binds, so
+# code added anywhere in nk_kernel.cpp cannot push a stage law out of line. It changes no floating-point result.
+INLINING_PREFIXES = ("--param", "-finline", "-fno-inline", "-fearly-inlining", "-fno-early-inlining")
 # The set build_macos.py UNSAFE_FLAGS refuses (test_verification.py keeps the two equal).
 UNSAFE_MATH_FLAGS = {"-ffast-math", "-Ofast", "-funsafe-math-optimizations", "-fassociative-math",
                      "-freciprocal-math", "-ffinite-math-only", "-fno-signed-zeros", "-fno-trapping-math",
@@ -397,6 +402,7 @@ def effective_flags(compile_args: list[str], link_args: list[str], target: dict[
         "fp_contract": _last(compile_args, lambda arg: arg.startswith("-ffp-contract=")),
         "floating_point": [arg for arg in compile_args if arg.startswith(FLOATING_POINT_PREFIXES)],
         "unsafe_math": sorted({arg for arg in [*compile_args, *link_args] if arg in UNSAFE_MATH_FLAGS}),
+        "inlining": [arg for arg in compile_args if arg.startswith(INLINING_PREFIXES)],
     }
 
 
@@ -413,7 +419,7 @@ def effective_flags_errors(observed: object, expected: object) -> tuple[list[str
     """(mismatches, keys the lock leaves null). A denylisted option always fails, whatever the lock says."""
     def valid(value: object, lists: bool) -> bool:
         return (isinstance(value, list) and all(isinstance(item, str) for item in value)) if lists else isinstance(value, str)
-    lists = {"floating_point", "unsafe_math"}
+    lists = {"floating_point", "unsafe_math", "inlining"}
     if (not isinstance(observed, dict) or set(observed) != set(EFFECTIVE_FLAG_KEYS)
             or any(not valid(observed[key], key in lists) for key in EFFECTIVE_FLAG_KEYS)):
         return ["the receipt has no complete effective_flags record"], []
@@ -1341,7 +1347,8 @@ def main() -> int:
     sconstruct = locked.sconstruct_text(godot_cpp, locked.SOURCES, build_dir / "lib", profile_path,
                                         lock["godot"]["extension_api"])
     default_fp = 'env.Append(CXXFLAGS=["-fno-fast-math", "-ffp-contract=off"])'
-    flags = [*platform_lock["floating_point_flags"], *platform_lock["exception_flags"], *EXTRA_FLAGS,
+    flags = [*platform_lock["floating_point_flags"], *platform_lock["exception_flags"],
+             *platform_lock["inlining_flags"], *EXTRA_FLAGS,
              *(["-DNK_MUTATION=1"] if args.mutant else [])]
     if sconstruct.count(default_fp) != 1 or sconstruct.count("openrc_slipstream") != 1:
         raise SystemExit("Shared SConstruct template changed; update this adapter.")
