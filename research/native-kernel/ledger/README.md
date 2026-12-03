@@ -126,11 +126,42 @@ python3 research/native-kernel/ledger/reduce.py --pristine-timed "$OUT/kernel/ti
 - Kernel callbacks the kernel answers natively by method name (for example `_substeps_joint` under NK-6u) keep that identity, so their buckets correctly show no calls.
 - **No M1 rows as written.** On macOS the native admission markers bind the receipt's SHA-256, so the copy's rebound receipt fails closed and the native backend does not load. This tool cannot produce macOS rows until that binding is addressed.
 
+## Admission rule 4: switch A/B harness
+
+[Admission rule 4](../../../docs/plans/native-kernel-roadmap.md#admission-rule) asks for at least 12 interleaved A/B blocks through the batch's hook on one binary, in both orders. The median block delta must be at least three times the median absolute deviation and have the same sign in at least 10 blocks, for each regime. `switch_ab.py` measures that for any session switch.
+
+- **Flight.** [`switch_ab.gd`](switch_ab.gd) extends `session_probe.gd`: the same headless production session, collision world, lake, input tape, health checks, per-tick stopwatch (`FlightSession._physics_process` + `Simulation._physics_process`, `Time.get_ticks_usec`) and fingerprint. After the warm-up it flies blocks of two windows in ABBA order (AB, BA, BA, AB, …). Between ticks it sets every `--switch` to the arm's value and reads it back.
+- **Switch paths.** A dotted path from the session (`native_clear_contact_enabled`, `sim.native_tick_enabled`, `_native_stage.<x>`) or a static `res://script.gd::name`. Several `--switch` options move together, as one batch's hooks.
+- **Counters.** Each `--counter` (same path syntax, an integer) is recorded per window, giving answers per tick per arm. With `--eligible <counter>` that counts the calls meeting the switch's conditions, the row also gives rule 5: arm A served at least 99%.
+- **Kernel timers.** `--kernel-timers` resets and reads the native stage's method timers per window, giving per-arm kernel time and `integrate_tick` callback time. They cost the same in both arms.
+- **Exactness.** By default `run` also flies an all-A and an all-B flight of the same length. The three fingerprints must be identical: if all-A equals all-B but the alternating flight differs, toggling mid-flight is not exact. In that case rerun with `--mode process`, where each block is a pair of whole processes (one arm each) in the same ABBA order, and say so in the record.
+- **Reduction.** Block delta = median tick of the B window − median tick of the A window, in µs per tick, so a positive delta means B is slower. The row gives:
+  - per-block medians and deltas;
+  - median delta, MAD, ratio and sign count;
+  - the effect in ms per second of flight (×240/1000, to compare with rule 3);
+  - the rule-4 verdict and its reasons.
+
+  The sign rule needs 10 of 12 blocks, scaled up with the block count (20 of 24). Errors (incomplete flights, a regime mismatch, differing fingerprints, a non-native backend) make the verdict FAIL.
+- **Null runs.** With `--b-value` equal to `--a-value` the row is a null run: any PASS is a false positive. It reports the null distribution (median, MAD, |delta| p50/p90/max). The smallest delta rule 4 can accept on that host and regime is three times the null MAD.
+
+One regime per command, under the exclusive host lock. Default 16 blocks of 450 ticks per arm after 2,400 warm-up ticks, 16,800 ticks per flight as `session_probe.gd`: every plan aircraft flies that long in trim. A longer flight can reach the ground (the glow Stik crashes in trim before 40,800 ticks), and the harness then fails the flight. Three flights take about a minute once the lock is held. Window medians of the 1 µs clock move in 0.5–1 µs steps, so the row also reports window-mean deltas (informational).
+
+```sh
+$NK_LOCK --mode exclusive --label <name>:ab -- python research/native-kernel/ledger/switch_ab.py run \
+  --godot "$(app/get-godot.sh)" --out D:/OpenRC/scratch/<name>-ab/<regime> \
+  --aircraft f4u-corsair-250 --case runway \
+  --switch native_terminal_quiet_enabled --counter native_terminal_quiet_answers [--eligible <calls counter>] \
+  [--battery pack] [--kernel-timers] [--blocks 16 --block-ticks 1200] [--mode process]
+```
+
+Outputs in `--out`: `abba.json`, `all-a.json`, `all-b.json` (or `pNNN-A|B.json` in process mode), `row.json` and `row.md`; `checks/` holds each flight's checked-runner log. `switch_ab.py reduce` re-reduces existing outputs. The exit status is 0 only when the row has no errors; the verdict is in the row.
+
 ## Tests
 
 ```sh
 python3 research/native-kernel/ledger/test_instrument.py
 python3 research/native-kernel/ledger/test_reduce.py
+python3 research/native-kernel/ledger/test_switch_ab.py
 ```
 
 The link tests skip cleanly where the OS user can create neither symbolic links nor junctions. With `OPENRC_LEDGER_GODOT=<engine>` and `OPENRC_LEDGER_SCRATCH=<existing directory outside the repository and off C:>`, `test_instrument.py` also builds tiny import-free projects there and runs them through the checked runner, one process at a time:

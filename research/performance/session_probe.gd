@@ -110,7 +110,8 @@ func _parse() -> bool:
 				if value < 0 or value > 72000: return _fail("tick counts must be within 0..72000")
 				if pair[0] == "warmup-ticks": _warmup = value
 				else: _samples = value
-			_: return _fail("unknown option: " + pair[0])
+			_:
+				if not _parse_extra(pair[0], pair[1]): return _fail("unknown option: " + pair[0])
 	if _output.is_empty() or FileAccess.file_exists(_output): return _fail("output must name a new file")
 	if _samples < 1: return _fail("sample-ticks must be positive")
 	if _kernel_timing and _backend_requested != "native": return _fail("kernel-timing=on requires the native backend")
@@ -371,6 +372,11 @@ func _run() -> void:
 	_finished = true
 	print("session probe: %s / %s / %d samples / %s" % [_aircraft, _case, _sample_done, "complete" if _failure.is_empty() else _failure])
 	quit(0 if _failure.is_empty() else 1)
+
+
+## A research probe that extends this one accepts its own --name=value options here; false rejects the option.
+func _parse_extra(_name: String, _value: String) -> bool:
+	return false
 
 
 func _kernel_stage() -> Object:
