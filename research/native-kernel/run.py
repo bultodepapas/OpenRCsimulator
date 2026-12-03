@@ -90,8 +90,13 @@ def reference_source_paths() -> list[str]:
     return paths
 
 
-def checked_run_matches(report: dict, mutant: bool) -> bool:
-    """An expected oracle failure is not permission to ignore engine errors or incomplete capture."""
+def checked_run_matches(report: dict, mutant: bool, plain: bool = False) -> bool:
+    """An expected oracle failure is not permission to ignore engine errors or incomplete capture. The NK-14
+    plain-double diagnostic is a measurement: either verdict is a valid, complete run."""
+    if plain:
+        return (report.get("complete") is True and report.get("counts", {}).get("error") == 0
+                and report.get("missing_required_text") == [] and report.get("process_exit") in (0, 1)
+                and report.get("reason") in ("passed", "process_exit"))
     return (report.get("complete") is True and report.get("counts", {}).get("error") == 0
             and report.get("missing_required_text") == []
             and report.get("process_exit") == (1 if mutant else 0)
@@ -280,6 +285,9 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=20261027)
     parser.add_argument("--timeout", type=float, default=1800)
     parser.add_argument("--mutant", action="store_true", help="run the negative-control library; expect failure")
+    parser.add_argument("--plain-double", action="store_true",
+                        help="NK-14 diagnostic: run the *_plain library (build --plain-double); reports parity and "
+                             "timing, never installation evidence")
     parser.add_argument("--godot", type=Path, default=GODOT)
     parser.add_argument("--project", type=Path, default=ROOT / "app",
                         help="canonical app or a verified isolated research preparation")
@@ -307,7 +315,9 @@ def main() -> int:
         project_identity_before = validate_project(project)
     except (OSError, ValueError, TypeError) as error:
         parser.error(str(error))
-    variant = "_mutant" if args.mutant else ""
+    if args.plain_double and (args.mutant or args.app_library):
+        parser.error("--plain-double runs only its own research library")
+    variant = "_mutant" if args.mutant else "_plain" if args.plain_double else ""
     descriptor = TOOL_ROOT / f"openrc_native_kernel{variant}.gdextension"
     # Each platform has a distinct manual descriptor/receipt beside the Linux installation.
     platform_name = PLATFORM_KEY.split(".", 1)[0]
@@ -322,7 +332,7 @@ def main() -> int:
             raise SystemExit("No app install; run build.py (or build_windows.py) --install-app first.")
         descriptor = f"res://native/kernel/{app_descriptor.name}"
     elif not descriptor.is_file():
-        raise SystemExit(f"Missing {descriptor}; run build.py{' --mutant' if args.mutant else ''} first.")
+        raise SystemExit(f"Missing {descriptor}; run build.py{' --mutant' if args.mutant else ' --plain-double' if args.plain_double else ''} first.")
     descriptor_file = app_descriptor if args.app_library else descriptor
     binary = selected_binary(descriptor_file, project)
     receipt_path = app_receipt if args.app_library else TOOL_ROOT / f"build-receipt{variant}.json"
@@ -377,7 +387,7 @@ def main() -> int:
             "prescribed_stage_oracle.gd": "prescribed-stage", "legacy_ground_oracle.gd": "legacy-ground",
             "alloc_probe.gd": "alloc-probe"}[args.script]
     output = TOOL_ROOT / f"{stem}{variant}-{stamp}.json"
-    marker = "NK3_ORACLE verdict=fail" if args.mutant else "NK3_ORACLE verdict=pass"
+    marker = "NK3_ORACLE verdict=" if args.plain_double else "NK3_ORACLE verdict=fail" if args.mutant else "NK3_ORACLE verdict=pass"
     checks = TOOL_ROOT / "checks"
     checks.mkdir(parents=True, exist_ok=True)
     check_directory = Path(tempfile.mkdtemp(prefix=f"{stem}{variant}-", dir=checks))
@@ -425,7 +435,8 @@ def main() -> int:
         unchanged = unchanged and results["project_inventory_after"] == project_identity_before
     except (OSError, ValueError, TypeError):
         unchanged = False
-    run_ok = checked_run_matches(checked, args.mutant) and completed.returncode == (1 if args.mutant else 0)
+    run_ok = (checked_run_matches(checked, args.mutant, args.plain_double)
+              and completed.returncode == (1 if args.mutant or results.get("verdict") == "fail" and args.plain_double else 0))
     results["run_valid"] = unchanged and run_ok
     output.write_text(json.dumps(results, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     print(render(results))

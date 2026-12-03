@@ -38,7 +38,20 @@ struct R {
 	constexpr operator double() const { return v; }
 };
 
-#if defined(NK_MATH_X86_64)
+#if defined(NK_DIAG_PLAIN_DOUBLE)
+// NK-14 diagnostic only (build_windows.py/build.py --plain-double; never installable, never a production result):
+// plain C++ double operators under the same flags, so GCC may commute, fold, reuse and vectorize. This measures
+// what rule 2 costs; it does not keep NaN operand priority and is not an exact backend.
+#define NK_LEFT_FIRST(OP, SYMBOL)                                       \
+	inline R OP(R a, R b) { return R(a.v SYMBOL b.v); }                 \
+	inline R OP(R a, double b) { return OP(a, R(b)); }                  \
+	inline R OP(double a, R b) { return OP(R(a), b); }
+
+NK_LEFT_FIRST(operator+, +)
+NK_LEFT_FIRST(operator-, -)
+NK_LEFT_FIRST(operator*, *)
+NK_LEFT_FIRST(operator/, /)
+#elif defined(NK_MATH_X86_64)
 #define NK_LEFT_FIRST(OP, INSN)                                         \
 	inline R OP(R a, R b) {                                             \
 		double x = a.v;                                                 \
