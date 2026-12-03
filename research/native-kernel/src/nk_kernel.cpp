@@ -1181,6 +1181,13 @@ class OpenRCNativeKernel : public godot::RefCounted {
 	nk::R tick_mass_ = 0.0, tick_gravity_ = 0.0;
 	nk::R tick_inertia_[6] = {}, tick_inertia_inv_[6] = {};
 	nk::StageResult tick_stage_result_;
+	// NK-13: each caller of nk::stage_evaluate writes into its own result, kept with its storage between calls:
+	// integrate_tick's joint stage (tick_current_, read until its result is built) and RK stages
+	// (tick_stage_result_), the bound stage/body_loads (stage_result_) and glow_firing_at (glow_firing_result_, which
+	// runs inside integrate_tick while tick_current_ is live). stage_scratch_ is reused by every evaluation and holds
+	// nothing between them. All are released when a new stage is prepared.
+	nk::StageResult tick_current_, stage_result_, glow_firing_result_;
+	nk::StageScratch stage_scratch_;
 	nk::TickRk4Scratch tick_rk4_;
 	std::vector<nk::R> tick_combined_, tick_first_, tick_next_, tick_event_times_;
 	bool rejection_diagnostics_enabled_ = false;
@@ -3092,6 +3099,11 @@ public:
 		const bool ok = decode_stage(dec, config, candidate);
 		stage_ready_ = ok;
 		tick_ = nk::TickContext();
+		tick_current_ = nk::StageResult();
+		tick_stage_result_ = nk::StageResult();
+		stage_result_ = nk::StageResult();
+		glow_firing_result_ = nk::StageResult();
+		stage_scratch_ = nk::StageScratch();
 		if (ok) {
 			stage_ = std::move(candidate);
 			const nk::StageLayout &layout = stage_.layout;
@@ -3396,8 +3408,8 @@ public:
 		if (stage_ready_ && tick_.ready && read_state(body) && stage_.layout.wheel_index == 0 && stage_.layout.wheel_count == 0) {
 			nk::R state[kStateSize], empty[1];
 			load(body, state);
-			const auto result = nk::stage_evaluate(state, empty, 0, t, stage_, tick_);
-			if (result.shaped) out = pack(result.loads.data(), 6);
+			nk::stage_evaluate(state, empty, 0, t, stage_, tick_, stage_result_, stage_scratch_);
+			if (stage_result_.shaped) out = pack(stage_result_.loads.data(), 6);
 		}
 		if (stage_timing_) stage_ns_ += std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - start).count();
 		return out;
@@ -3423,10 +3435,10 @@ public:
 			for (int64_t i = 0; i < continuous.size(); ++i) {
 				continuous_scratch_[static_cast<size_t>(i)] = continuous[i];
 			}
-			const nk::StageResult result = nk::stage_evaluate(state, continuous_scratch_.data(), static_cast<int>(continuous.size()), t,
-				stage_, tick_, rejection_diagnostics_enabled_ ? &rejection_ : nullptr);
-			if (result.shaped) {
-				out = stage_dictionary(result, body);
+			nk::stage_evaluate(state, continuous_scratch_.data(), static_cast<int>(continuous.size()), t,
+				stage_, tick_, stage_result_, stage_scratch_, rejection_diagnostics_enabled_ ? &rejection_ : nullptr);
+			if (stage_result_.shaped) {
+				out = stage_dictionary(stage_result_, body);
 			} else if (rejection_diagnostics_enabled_ && rejection_.code == nk::GlowRejectionCode::StoppedReverseDrive &&
 					rejection_trial_is_valid(body, continuous, t)) {
 				capture_stage_rejection(body, continuous, t);
@@ -3516,7 +3528,7 @@ public:
 		if (rejection_diagnostics_enabled_) clear_stage_rejection();
 		++stage_calls_;
 		const auto start = stage_timing_ ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
-		result = nk::stage_evaluate(s, s + kStateSize, size - kStateSize, t, stage_, tick_,
+		nk::stage_evaluate(s, s + kStateSize, size - kStateSize, t, stage_, tick_, result, stage_scratch_,
 			rejection_diagnostics_enabled_ ? &rejection_ : nullptr);
 		if (!result.shaped && rejection_diagnostics_enabled_ && rejection_.code == nk::GlowRejectionCode::StoppedReverseDrive) {
 			const PackedFloat64Array body = pack(s, kStateSize);
@@ -4007,8 +4019,8 @@ public:
 		tick_rk4_.size(size);
 		const nk::R *combined = tick_combined_.data();
 
-		// The tick's own joint stage (H2: stage 1 reuses it).
-		nk::StageResult current;
+		// The tick's own joint stage (H2: stage 1 reuses it), kept until the result's loads.
+		nk::StageResult &current = tick_current_;
 		tick_stage(combined, size, t, current);
 		if (!tick_joint_valid(current, extra)) return tick_fault("step rejected: joint stage evaluation is nonfinite or malformed");
 		outside = nk::outside_begin(method_timer_);
@@ -4437,8 +4449,8 @@ public:
 		for (int i = 0; i < kStateSize; ++i) state[i] = body[i];
 		std::vector<nk::R> &scratch = continuous_scratch_;
 		for (int64_t i = 0; i < count; ++i) scratch[static_cast<size_t>(i)] = values[i];
-		const nk::StageResult result = nk::stage_evaluate(state, scratch.data(), static_cast<int>(count), time_s,
-			stage_, tick_, nullptr);
+		nk::StageResult &result = glow_firing_result_;
+		nk::stage_evaluate(state, scratch.data(), static_cast<int>(count), time_s, stage_, tick_, result, stage_scratch_, nullptr);
 		if (!result.shaped || !nk::is_finite(result.glow_firing_fraction)) return nk::kNan;
 		++glow_firing_answers_;
 		return result.glow_firing_fraction.v;
@@ -4967,7 +4979,9 @@ public:
 		std::array<nk::R, 6> loads{};
 		bool has_loads = false;
 		std::vector<nk::R> rates;
-		const bool ok = nk::stage_ground(state, stage_, tick_, continuous_scratch_.data(), static_cast<int>(values.size()), loads, has_loads, rates);
+		nk::StageScratch scratch; // a component call, not the tick: its own storage
+		const bool ok = nk::stage_ground(state, stage_, tick_, continuous_scratch_.data(), static_cast<int>(values.size()), loads, has_loads, rates,
+			scratch);
 		out["ok"] = ok;
 		if (ok) {
 			out["loads"] = has_loads ? pack(loads.data(), 6) : PackedFloat64Array();

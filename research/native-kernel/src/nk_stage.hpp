@@ -110,6 +110,25 @@ struct StageResult {
 	R glow_firing_fraction = kNan; // NK-6b: the glow lifecycle point's firing fraction
 };
 
+// NK-13: a fresh result in place: every field as `StageResult()` sets it, the vectors emptied but keeping their storage.
+inline void stage_result_clear(StageResult &r) {
+	std::vector<R> derivative = std::move(r.derivative), wheel_rates = std::move(r.preview_wheel_rates);
+	derivative.clear();
+	wheel_rates.clear();
+	r = StageResult();
+	r.derivative = std::move(derivative);
+	r.preview_wheel_rates = std::move(wheel_rates);
+}
+
+// NK-13: storage one stage evaluation reuses, owned by the kernel instance beside its prepared stage. It carries
+// nothing from one evaluation to the next: each use clears or assigns it first. An evaluation never nests in another
+// (no callback runs inside stage_evaluate), so one instance serves every caller of that kernel.
+struct StageScratch {
+	std::vector<R> rates;       // the wheel rates of stage_ground
+	std::vector<R> wheel_loads; // wheels_evaluate's loads
+	std::vector<R> legacy;      // legacy_ground_loads' loads
+};
+
 // A callback into immutable native weather only. Its context is local to one RK stage (the tick's aux) or to one
 // pre-step air sample (NK-5g: the incoming aux, as FlightSession.air_data reads sim.aux before the tick installs).
 struct StageWindContext {
@@ -142,7 +161,7 @@ inline R stage_ground_up(const R *s, const StageModel &m) {
 
 // FlightSession._ground_evaluation for fixed gear: false = {ok: false}.
 inline bool stage_ground(const R *s, const StageModel &m, const TickContext &ctx, const R *values, int value_count,
-		std::array<R, 6> &loads, bool &has_loads, std::vector<R> &rates,
+		std::array<R, 6> &loads, bool &has_loads, std::vector<R> &rates, StageScratch &scratch,
 		const Air *air = nullptr, SpatialPointContext *point = nullptr, R rho = 0.0,
 		const LiquidMassProperties *live = nullptr) {
 	const StageLayout &L = m.layout;
@@ -199,7 +218,7 @@ inline bool stage_ground(const R *s, const StageModel &m, const TickContext &ctx
 	}
 	if (L.wheel_count == 0) {
 		if (value_count != L.wheel_index) return false;
-		std::vector<R> legacy;
+		std::vector<R> &legacy = scratch.legacy; // legacy_ground_loads clears it first
 		if (!legacy_ground_loads(s, ground, steer, anchors.data(), anchor_values, legacy) ||
 				(!legacy.empty() && legacy.size() != 6)) return false;
 		has_loads = !legacy.empty() || has_hull;
@@ -219,7 +238,7 @@ inline bool stage_ground(const R *s, const StageModel &m, const TickContext &ctx
 			return false;
 		}
 	}
-	static thread_local std::vector<R> wheel_loads;
+	std::vector<R> &wheel_loads = scratch.wheel_loads; // wheels_evaluate clears it first
 	wheels_evaluate(s, ground, steer, anchors.data(), anchor_values, speeds.data(), L.wheel_count, brake, wheel_loads, rates);
 	if ((!wheel_loads.empty() && wheel_loads.size() != 6) || static_cast<int>(rates.size()) != L.wheel_count) {
 		return false;
@@ -252,26 +271,26 @@ inline bool stage_ground(const R *s, const StageModel &m, const TickContext &ctx
 	return true;
 }
 
-// FlightSession._wheel_evaluate.
-inline StageResult stage_evaluate(const R *s, const R *values, int value_count, R stage_time, const StageModel &m,
-		const TickContext &ctx, GlowStageRejection *rejection = nullptr) {
+// FlightSession._wheel_evaluate, into `out` (NK-13: the caller's result is reused, never returned by value).
+inline void stage_evaluate(const R *s, const R *values, int value_count, R stage_time, const StageModel &m,
+		const TickContext &ctx, StageResult &out, StageScratch &scratch, GlowStageRejection *rejection = nullptr) {
 	if (rejection != nullptr) rejection->code = GlowRejectionCode::None;
-	StageResult out;
+	stage_result_clear(out);
 	const StageLayout &L = m.layout;
 	const int expected = L.rotor_index;
 	if (value_count != L.wheel_index + L.wheel_count + (m.liquid.ready ? 2 : 0) || !ctx.ready ||
 			((m.electric || m.liquid.ready || m.glow.ready || m.prescribed.ready()) && !ctx.power_ready)) {
-		return out;
+		return;
 	}
 	const LiquidStageLayout liquid_layout{L.rotor_index, L.wheel_index, L.wheel_count};
 	const auto liquid_trial = m.liquid.ready ? liquid_trial_properties(m.liquid, liquid_layout, values, value_count, ctx.power_enabled) : LiquidStageTrial{};
-	if (m.liquid.ready && !liquid_trial.ok) return out;
+	if (m.liquid.ready && !liquid_trial.ok) return;
 	const bool turbine = (m.liquid.ready && !m.liquid.gas) || m.prescribed.is_turbine();
 	const bool prescribed_joint = m.prescribed.coupled() || m.prescribed.continuous_turbine();
 	const LiquidTurbine &turbine_model = m.liquid.ready ? m.liquid.turbine : m.prescribed.turbine;
 	const std::vector<R> &a = ctx.aux;
 	const R trial_rpm = (m.electric || m.liquid.ready || m.glow.ready || prescribed_joint) ? values[L.rotor_index] : a[L.rpm];
-	if (m.electric && !is_finite(trial_rpm)) return out;
+	if (m.electric && !is_finite(trial_rpm)) return;
 	const R rpm = (m.electric || m.glow.ready) ? maxf(0.0, trial_rpm) : trial_rpm;
 	const int lag = L.downwash;
 	const R downwash_cl = lag >= 0 && lag < static_cast<int>(a.size()) ? a[lag] : R(kNan);
@@ -316,16 +335,16 @@ inline StageResult stage_evaluate(const R *s, const R *values, int value_count, 
 	const R *explicit_air = m.spatial_weather && spatial_flow.ok ? spatial_flow.propulsion_air.data() : nullptr;
 	const PropAir prop_air = turbine ? liquid_turbine_stage_air_velocity(s, air.v, turbine_model, explicit_air) :
 		prop_stage_air_velocity(s, air.v, m.prop, m.electric || m.glow.ready, explicit_air);
-	if ((m.electric || m.liquid.ready || m.glow.ready || prescribed_joint) && !prop_air.ok) return out;
+	if ((m.electric || m.liquid.ready || m.glow.ready || prescribed_joint) && !prop_air.ok) return;
 	const auto turbine_point = (m.liquid.ready && turbine) ? liquid_turbine_stage(prop_air.velocity.data(), rpm, ctx.throttle,
 		m.liquid.turbine, rho, liquid_trial.running) : LiquidTurbineStage{};
 	const auto prescribed_turbine = m.prescribed.is_turbine() ? prescribed_turbine_stage(prop_air.velocity.data(), rpm,
 		ctx.throttle, turbine_model, rho, ctx.power_enabled, m.prescribed.continuous_turbine()) : PrescribedTurbineStage{};
-	if ((m.liquid.ready && turbine && !turbine_point.ok) || (m.prescribed.is_turbine() && !prescribed_turbine.ok)) return out;
+	if ((m.liquid.ready && turbine && !turbine_point.ok) || (m.prescribed.is_turbine() && !prescribed_turbine.ok)) return;
 	const auto glow_trial = m.glow.ready ? glow_stage_prepare(m.glow, m.prop, s, values, value_count, L.wheel_count,
 		prop_air.velocity.data(), rho, atmosphere.engine_charge_ratio,
 		spatial_flow_finite3(s) ? atmosphere.temperature_k : R(kNan), ctx.power_enabled, ctx.injected_cut) : GlowStageTrial{};
-	if (m.glow.ready && !glow_trial.ok) return out;
+	if (m.glow.ready && !glow_trial.ok) return;
 	if (!aero_valid || !prop_air.ok) {
 		total = {kNan, kNan, kNan, kNan, kNan, kNan}; // Propulsion.stage_air_velocity refuses: _invalid_components
 	} else {
@@ -351,10 +370,11 @@ inline StageResult stage_evaluate(const R *s, const R *values, int value_count, 
 	}
 	std::array<R, 6> ground_loads{};
 	bool has_ground_loads = false;
-	std::vector<R> rates;
-	if (!stage_ground(s, m, ctx, values, value_count - (m.liquid.ready ? 2 : 0), ground_loads, has_ground_loads, rates, &air,
+	std::vector<R> &rates = scratch.rates;
+	rates.clear();
+	if (!stage_ground(s, m, ctx, values, value_count - (m.liquid.ready ? 2 : 0), ground_loads, has_ground_loads, rates, scratch, &air,
 			m.spatial_weather && spatial_flow.ok ? &point_context : nullptr, rho, m.liquid.ready ? &liquid_trial.mass : (m.glow.ready ? &glow_trial.raw_mass : nullptr))) {
-		return out;
+		return;
 	}
 	if (has_ground_loads) {
 		for (int i = 0; i < 6; ++i) {
@@ -364,7 +384,7 @@ inline StageResult stage_evaluate(const R *s, const R *values, int value_count, 
 	if (m.glow.ready) {
 		const auto result = glow_stage_finish(m.glow, glow_trial, m.prop, s, values, total.data(), rates.data(),
 			static_cast<int>(rates.size()), ctx.throttle, m.gravity, rejection);
-		if (!result.ok) return out;
+		if (!result.ok) return;
 		out.shaped = true;
 		out.loads = result.loads;
 		out.derivative = result.derivative;
@@ -372,7 +392,7 @@ inline StageResult stage_evaluate(const R *s, const R *values, int value_count, 
 		out.has_body_derivative = true;
 		out.body_derivative = result.body_derivative;
 		out.glow_firing_fraction = result.firing_fraction;
-		return out;
+		return;
 	}
 	ElectricStagePoint source;
 	ElectricCouplingResult coupling;
@@ -386,11 +406,11 @@ inline StageResult stage_evaluate(const R *s, const R *values, int value_count, 
 		const ElectricCouplingSource drive{source.ok, source.values[0], source.values[1]};
 		coupling = electric_coupled_response(s, trial_rpm, m.prop, m.electric_source.motor, m.inertia.data(), m.inverse.data(),
 			prop_air.velocity.data(), rho, atmosphere.engine_charge_ratio, ctx.throttle, dynamic, drive, total.data());
-		if (!coupling.ok) return out;
+		if (!coupling.ok) return;
 		total = coupling.loads;
 	}
 	if (expected == 0 && !m.electric && !m.liquid.ready && !prescribed_joint) {
-		out.derivative = std::move(rates);
+		out.derivative = rates;
 	} else if (expected > 0) {
 		R source[3] = {air.v[0], air.v[1], air.v[2]};
 		if (m.spatial_weather && spatial_flow.ok) {
@@ -403,7 +423,7 @@ inline StageResult stage_evaluate(const R *s, const R *values, int value_count, 
 		// A refused spatial sample becomes ordinary NaN datum air in
 		// FlightSession.air_data; WashTransport then follows its legacy branch.
 		// Only a valid explicit point field applies the stricter target check.
-		if (m.spatial_weather && spatial_flow.ok && (!is_finite(target[0]) || !is_finite(target[1]))) return out;
+		if (m.spatial_weather && spatial_flow.ok && (!is_finite(target[0]) || !is_finite(target[1]))) return;
 		out.derivative.resize(expected);
 		wake_transport_derivative(target, values, m.wake, out.derivative.data());
 	}
@@ -415,7 +435,7 @@ inline StageResult stage_evaluate(const R *s, const R *values, int value_count, 
 		const auto result = liquid_stage_finish(m.liquid, liquid_layout, liquid_trial, s, total.data(), prop_air.velocity.data(),
 			air.v, explicit_air != nullptr, m.prop, ctx.throttle, rho, atmosphere.engine_charge_ratio, m.gravity,
 			out.derivative.data(), expected, rates.data(), static_cast<int>(rates.size()), turbine ? &turbine_point : nullptr, capture);
-		if (!result.ok) return out;
+		if (!result.ok) return;
 		out.shaped = true;
 		out.loads = result.loads;
 		out.derivative = result.derivative;
@@ -436,7 +456,7 @@ inline StageResult stage_evaluate(const R *s, const R *values, int value_count, 
 			out.has_preview_source_off = result.has_source_off_rate;
 			out.preview_source_off_rpm_rate = result.source_off_rpm_rate;
 		}
-		return out;
+		return;
 	}
 	if (m.electric) {
 		out.derivative.push_back(coupling.rpm_rate);
@@ -447,7 +467,7 @@ inline StageResult stage_evaluate(const R *s, const R *values, int value_count, 
 		const auto gas = prescribed_gas_coupled_stage(s, total.data(), prop_air.velocity.data(), air.v,
 			explicit_air != nullptr, rpm, ctx.throttle, rho, atmosphere.engine_charge_ratio, ctx.power_enabled,
 			m.prescribed.shaft, m.prop, m.inertia.data(), m.inverse.data());
-		if (!gas.ok) return out;
+		if (!gas.ok) return;
 		total = gas.loads;
 		out.derivative.push_back(gas.rpm_rate);
 		bool capture = ctx.capture_preview && stage_time == ctx.time_now &&
@@ -471,12 +491,11 @@ inline StageResult stage_evaluate(const R *s, const R *values, int value_count, 
 	}
 	if (expected > 0 || m.electric || prescribed_joint) out.derivative.insert(out.derivative.end(), rates.begin(), rates.end());
 	if (static_cast<int>(out.derivative.size()) != value_count) {
-		return out;
+		return;
 	}
 	out.shaped = true;
 	out.loads = total;
 	out.rotor = m.prescribed.is_turbine() ? prescribed_turbine.rotor : prop_rotor_momentum(m.prop, rpm);
-	return out;
 }
 
 } // namespace nk
