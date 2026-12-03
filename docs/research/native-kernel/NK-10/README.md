@@ -60,7 +60,16 @@ Kernel timing off, alternating runs against the base library at `7b41062c2`:
 | Research adapter, trim stage, µs/tick (5 runs, median) | 11.20–11.27 (11.24) | 11.47–11.88 (11.71) | +0.46 µs; ranges do not overlap |
 | Production session, whole tick median, six cases (3 runs) | 117–248 | 116–247 | within ±1 µs in every case |
 
-The cause of the 0.5 µs is not established; it may be code layout. It is 0.12 ms per second of flight.
+The 0.5 µs is code placement, not inlining (established later the same day). Base and candidate make the same
+10,270 inlining decisions in the law headers and the stage call tree compiles to the same bytes apart from register
+names. The PE linker orders `.text$*` sections by name, so the new kernel methods move the laws to other cache-line
+and page offsets. Research stage time over three or four alternating runs per option, runway / trim, µs per tick:
+base 26.16 / 11.20; candidate 26.57 / 11.58; a flattened, 64-byte-aligned `stage_evaluate` 27.11 / 11.32; the stage
+in its own translation unit 26.77 / 11.40; `--param=inline-unit-growth=1000` 26.56 / 11.57; `-falign-functions=64`
+26.37 / 11.49; both flags 26.46 / 11.49, and 27.17 / 11.48 once unrelated methods were added. No option removes the
+shift. The unit-growth parameter is pinned ([guide](../../../../research/native-kernel/README.md#build-verify-negative-control))
+because it alone stops the re-inlining that cost the first candidate 9.8%. The shift is 0.12 ms per second of
+flight, and an A/B through a switch on one binary does not see it.
 
 Kernel timers on cost between −0.6 and 3.6 µs per tick in the seven rows, which single runs cannot resolve.
 The GDScript ledger is the heavy part: its wrappers add 15–19 µs and its clock reads 29–41 µs per tick to
