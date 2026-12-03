@@ -29,6 +29,7 @@
 #include <utility>
 
 #include "nk_guard_plan.hpp"
+#include "nk_guard_profile.hpp"
 #include <vector>
 
 namespace nk {
@@ -425,6 +426,68 @@ public:
 	}
 
 	bool weather_guard_matches(Object *session) const { return matches(session, true); }
+
+	// NK-11 research diagnostic (weather_guard_profile): the per-tick plan split by category, in ns per pass, as
+	// ConfigurationGuard::plan_profile. opening_ns (owners, scripts, clock, pending reset, aux size, providers) +
+	// watches_ns + snapshots_ns make whole_ns, each timed apart. `categories`: the plan's watches by provider (field,
+	// spatial, thermal) or nesting and by what they compare; `snapshots`: each root's deep compare.
+	[[gnu::noinline, gnu::cold]] Dictionary profile(Object *session, int64_t iterations) const {
+		Dictionary out;
+		if (!ready_ || !session || iterations < 1) return out;
+		bool sink = true;
+		const double whole = guard_profile::timed(iterations, [&] { sink = matches(session, true) && sink; });
+		out["whole_ns"] = whole;
+		out["full_ns"] = guard_profile::timed(iterations, [&] { sink = matches(session, false) && sink; });
+		out["plan_ready"] = plan_ready_;
+		out["plan_watches"] = static_cast<int64_t>(plan_watches_.size());
+		out["plan_snapshots"] = static_cast<int64_t>(plan_snapshots_.size());
+		out["watches"] = static_cast<int64_t>(watches_.size());
+		if (plan_ready_) {
+			const double watches = guard_profile::timed(iterations, [&] {
+				for (const std::size_t i : plan_watches_) sink = watch_matches(watches_[i]) && sink;
+			});
+			const double snapshots = guard_profile::timed(iterations, [&] {
+				for (const auto &root : plan_snapshots_) sink = (root.second == watches_[root.first].expected) && sink;
+			});
+			out["opening_ns"] = whole - watches - snapshots;
+			out["watches_ns"] = watches;
+			out["snapshots_ns"] = snapshots;
+			const auto provider = [&](const Variant &parent) -> std::string {
+				if (godot::UtilityFunctions::is_same(parent, field_)) return "field";
+				if (godot::UtilityFunctions::is_same(parent, spatial_)) return "spatial";
+				if (godot::UtilityFunctions::is_same(parent, thermal_)) return "thermal";
+				return "owned";
+			};
+			guard_profile::Groups groups;
+			for (const std::size_t i : plan_watches_) {
+				const Watch &watch = watches_[i];
+				const std::string owner = watch.source == Parent::Property ? "root " + provider(watch.parent) : "nested";
+				groups.add(owner + " " + guard_profile::kind(watch.expected, watch.container_size), i);
+			}
+			const auto read = [&](std::size_t i) -> Variant {
+				const Watch &watch = watches_[i];
+				switch (watch.source) {
+					case Parent::Property: return static_cast<Object *>(watch.parent)->get(watch.property);
+					case Parent::DictionaryEntry: return Dictionary(watch.parent).get(watch.key, Variant());
+					case Parent::ArrayEntry: return Array(watch.parent)[watch.index];
+				}
+				return Variant();
+			};
+			out["categories"] = guard_profile::rows(groups, iterations, [&](std::size_t i) { return watch_matches(watches_[i]); },
+					read, sink);
+			Dictionary roots;
+			for (const auto &root : plan_snapshots_) {
+				const Watch &watch = watches_[root.first];
+				Dictionary row;
+				row["equal_ns"] = guard_profile::timed(iterations, [&] { sink = (root.second == watch.expected) && sink; });
+				row["size"] = watch.container_size;
+				roots[godot::String((provider(watch.parent) + ".").c_str()) + godot::String(watch.property)] = row;
+			}
+			out["snapshots"] = roots;
+		}
+		out["sink"] = sink;
+		return out;
+	}
 
 	bool plan_ready() const { return plan_ready_; }
 

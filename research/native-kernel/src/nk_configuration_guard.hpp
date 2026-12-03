@@ -29,6 +29,7 @@
 #include <vector>
 
 #include "nk_guard_plan.hpp"
+#include "nk_guard_profile.hpp"
 #include "nk_variant_identity.hpp"
 
 namespace nk {
@@ -540,8 +541,65 @@ public:
 			row["size"] = watch.container_size;
 			out[name] = row;
 		}
+		if (plan_ready_) out["plan"] = plan_profile(session, sim, iterations, sink);
 		out["sink"] = sink;
 		out["watches"] = static_cast<int64_t>(watches_.size());
+		return out;
+	}
+
+	// NK-11: the per-tick plan split by category, in ns per pass. opening_ns (owners and scripts) + layout_ns (array
+	// sizes) + watches_ns + snapshots_ns make whole_ns, each timed apart. `categories`: the plan's watches by owner
+	// (session, sim, environment, vehicle) or nesting and by what they compare; `snapshots`: each root's deep compare.
+	[[gnu::noinline, gnu::cold]] Dictionary plan_profile(Object *session, Object *sim, int64_t iterations, bool &sink) const {
+		Dictionary out;
+		out["whole_ns"] = guard_profile::timed(iterations, [&] { sink = matches(session, true) && sink; });
+		const double tail = guard_profile::timed(iterations, [&] { sink = layout_and_watches_match(session, sim, true, false) && sink; });
+		const double watches = guard_profile::timed(iterations, [&] {
+			for (const std::size_t i : plan_watches_) sink = watch_matches(watches_[i], session, sim) && sink;
+		});
+		const double snapshots = guard_profile::timed(iterations, [&] {
+			for (const auto &root : plan_snapshots_) sink = (root.second == watches_[root.first].expected) && sink;
+		});
+		out["opening_ns"] = static_cast<double>(out["whole_ns"]) - tail;
+		out["layout_ns"] = tail - watches - snapshots;
+		out["watches_ns"] = watches;
+		out["snapshots_ns"] = snapshots;
+		Object *environment = environment_;
+		Object *vehicle = vehicle_;
+		guard_profile::Groups groups;
+		for (const std::size_t i : plan_watches_) {
+			const Watch &watch = watches_[i];
+			std::string owner = "nested";
+			if (watch.source == Parent::SessionProperty) owner = "root session";
+			else if (watch.source == Parent::SimulationProperty) owner = "root sim";
+			else if (watch.source == Parent::OwnedProperty) {
+				owner = static_cast<Object *>(watch.parent) == environment ? "root environment" :
+						static_cast<Object *>(watch.parent) == vehicle ? "root vehicle" : "root owned";
+			}
+			groups.add(owner + " " + guard_profile::kind(watch.expected, watch.container_size), i);
+		}
+		const auto read = [&](std::size_t i) -> Variant {
+			const Watch &watch = watches_[i];
+			switch (watch.source) {
+				case Parent::SessionProperty: return session->get(watch.property);
+				case Parent::SimulationProperty: return sim->get(watch.property);
+				case Parent::OwnedProperty: return static_cast<Object *>(watch.parent)->get(watch.property);
+				case Parent::DictionaryEntry: return watch.parent_dictionary.get(watch.key, Variant());
+				case Parent::ArrayEntry: return watch.parent_array[watch.index];
+			}
+			return Variant();
+		};
+		out["categories"] = guard_profile::rows(groups, iterations,
+				[&](std::size_t i) { return watch_matches(watches_[i], session, sim); }, read, sink);
+		Dictionary roots;
+		for (const auto &root : plan_snapshots_) {
+			const Watch &watch = watches_[root.first];
+			Dictionary row;
+			row["equal_ns"] = guard_profile::timed(iterations, [&] { sink = (root.second == watch.expected) && sink; });
+			row["size"] = watch.container_size;
+			roots[godot::String(watch.property)] = row;
+		}
+		out["snapshots"] = roots;
 		return out;
 	}
 

@@ -1229,6 +1229,7 @@ protected:
 		godot::ClassDB::bind_method(D_METHOD("configuration_guard_profile", "session", "iterations"), &OpenRCNativeKernel::configuration_guard_profile);
 		godot::ClassDB::bind_method(D_METHOD("configuration_guard_plan_ready"), &OpenRCNativeKernel::configuration_guard_plan_ready);
 		godot::ClassDB::bind_method(D_METHOD("weather_guard_plan_ready"), &OpenRCNativeKernel::weather_guard_plan_ready);
+		godot::ClassDB::bind_method(D_METHOD("weather_guard_profile", "session", "iterations"), &OpenRCNativeKernel::weather_guard_profile);
 		godot::ClassDB::bind_method(D_METHOD("guards_match", "session"), NK_TIMED(kGuardsMatch, guards_match));
 		godot::ClassDB::bind_method(D_METHOD("guards_shared"), &OpenRCNativeKernel::guards_shared);
 		godot::ClassDB::bind_method(D_METHOD("prepare_macos_domain_guard", "world", "field"), &OpenRCNativeKernel::prepare_macos_domain_guard);
@@ -1811,6 +1812,7 @@ public:
 	}
 	bool weather_guard_matches(godot::Object *session) const { return weather_guard_.weather_guard_matches(session); }
 	bool weather_guard_plan_ready() const { return weather_guard_.plan_ready(); }
+	Dictionary weather_guard_profile(godot::Object *session, int64_t iterations) const { return weather_guard_.profile(session, iterations); }
 	Dictionary prepare_liquid(const Dictionary &snapshot) { return liquid_.prepare_liquid(snapshot); }
 	Dictionary liquid_mass_component(double usable) const { return liquid_.liquid_mass_component(usable); }
 	Dictionary liquid_gas_laws_component(double rpm, double throttle, double axial, double rho, double charge, double shaft_power, bool running) const {

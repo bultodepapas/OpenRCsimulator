@@ -13,6 +13,7 @@ extends SceneTree
 ## - Flights over glow, liquid, turbine and finite-pack electric aircraft, on the runway and airborne, with gusty and
 ##   spatial weather, are byte-identical with the switch on and off. With it on the kernel answers every check in one
 ##   call (guards_match) and the two calls are never made; with it off the reverse.
+## - The diagnostic profiles (configuration_guard_profile, weather_guard_profile) split every plan watch by category.
 ## --require-native (or OPENRC_REQUIRE_NATIVE=1) fails without a verified library binding guards_match; otherwise that
 ## is a visible skip. "NK11_GUARD_CALL_NATIVE verdict=pass" is printed only after the native checks pass.
 
@@ -140,6 +141,26 @@ func _tick(s: Node) -> void:
 	s.sim._physics_process(dt)
 
 
+## NK-11 diagnostics: each guard's profile splits its plan by category; the category counts cover every plan watch.
+func _profiles(s: Node, label: String) -> void:
+	var kernel: Object = s._native_stage._native
+	if not kernel.has_method("weather_guard_profile"):
+		return
+	var configuration: Dictionary = kernel.configuration_guard_profile(s, 1)
+	var weather: Dictionary = kernel.weather_guard_profile(s, 1)
+	for pair: Array in [["configuration", configuration.get("plan", {}), int(configuration.get("plan_watches", -1))],
+			["weather", weather, int(weather.get("plan_watches", -1))]]:
+		var plan: Dictionary = pair[1]
+		var counted := 0
+		for row: Dictionary in (plan.get("categories", {}) as Dictionary).values():
+			counted += int(row.get("count", 0))
+		_check("%s: the %s profile splits every plan watch by category" % [label, pair[0]],
+			counted == pair[2] and counted > 0 and plan.has("opening_ns") and plan.has("snapshots_ns"),
+			"%d / %d" % [counted, pair[2]])
+	_check(label + ": the weather profile covers each root snapshot",
+		(weather.get("snapshots", {}) as Dictionary).size() == int(weather.get("plan_snapshots", -1)), str(weather.keys()))
+
+
 ## One table row: the kernel's two calls and its combined call agree, NativeStage agrees with the switch on and off
 ## (and counts an answer exactly when it owns the stage), and the answer is the expected verdict. `kernel` is the
 ## kernel queried; `helper`, when not null, the NativeStage asked through configuration_matches.
@@ -191,6 +212,7 @@ func _table(id: String, weather: String, freeze: bool) -> void:
 		_tick(s)
 	_check(label + ": the guards are shared", bool(s._native_stage._native.guards_shared()))
 	_srow(s, "initial", label + " after 120 ticks", true)
+	_profiles(s, label)
 	if freeze:
 		_frozen(s, label)
 	else:
