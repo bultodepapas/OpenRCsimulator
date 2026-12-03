@@ -134,6 +134,60 @@ Three times the null MAD, the smallest delta the rule can accept here, is 1.0 µ
 Avanti trim), 3.0 (Corsair runway, Ugly Stik trim, electric trim) and 4.5 (Corsair trim). Rule 5 cannot be judged
 yet: the switches count answers but not eligible calls.
 
+### Linux host rows, 3 December
+
+`main` at `45ed897d5` (with NK-11d, before the batch of `0ffb1f09c`) was built and qualified on two Linux hosts with
+the locked compiler, Debian 13's `g++-13` 13.3.0 exposed through a session-local `PATH`. Both receipts show the
+Windows source digest `138957cc…`, the lock `f84581d9…` and effective flags equal to the lock, the inlining
+parameter included. These are the first Linux builds under the pinned flags; CI has not run.
+
+**Uranio** (Ryzen 5 5500, guest with six logical CPUs, otherwise idle, under its thermal guard): 19 gates accepted
+with the mutant refused (112,466 of 140,771 identical), the library installed, the installed checks and all 47
+`test_native_*.gd` pass with the four known skip lines. Pristine probe with the kernel timers, 2,400 warm-up and
+14,400 sample ticks, one run per row, µs per tick:
+
+| Row | p50 / p95 / p99 | Gate P statistic | Kernel self | Callbacks in `integrate_tick` | Rest |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Ugly Stik 60, trim | 116 / 126 / 158 | 123.4 | 28.1 | 14.6 | 74.2 |
+| Ugly Stik 60, runway | 127 / 137 / 158 | 131.8 | 38.0 | 15.2 | 73.9 |
+| Avanti, trim | 140 / 148 / 151 | 142.5 | 36.1 | 29.5 | 73.8 |
+| Avanti, runway | 148 / 157 / 162 | 150.0 | 42.1 | 30.0 | 75.6 |
+| Electric Stik 6S, finite pack, trim | 151 / 159 / 162 | 152.6 | 34.6 | 39.5 | 76.2 |
+| Electric Stik 6S, finite pack, runway | 161 / 177 / 235 | 173.7 | 49.3 | 40.7 | 72.9 |
+| Corsair, trim | 160 / 178 / 331 | 192.7 | 44.5 | 33.8 | 85.9 |
+| Corsair, runway | 166 / 181 / 236 | 178.1 | 50.8 | 31.3 | 85.2 |
+| Glow Stik 61FX, trim | 172 / 188 / 244 | 185.0 | 57.5 | 39.0 | 77.5 |
+| Glow Stik 61FX, runway | 233 / 253 / 317 | 245.7 | 67.2 | 94.2 | 73.8 |
+
+The Gate P statistic is the p95 of 120-tick batch averages; every row is under half of the 500 µs target on this
+host. Fingerprints are identical with the timers on and off. The glow Stik's 94.2 µs of callbacks on the runway is
+the largest bucket of any row and is not yet attributed. Per tick this host is at parity with the Windows
+workstation: kernel self 28–67 µs against 29–66, the rest 73–86 against 76–100.
+
+Rule 4 on uranio, 16 blocks per arm, one fingerprint across the three flights:
+
+| Check | Median block delta, µs per tick | Verdict | Windows |
+| --- | ---: | --- | ---: |
+| `native_tight_reach_enabled` off, Corsair runway | +67.5 (MAD 0.5), tick 169 to 236 | Pass, 16 of 16 | +71.25 |
+| `native_tight_reach_enabled` off, P-51 runway | +63.0 (MAD 0.0), tick 168 to 231 | Pass, 16 of 16 | +68.0 |
+| `native_clear_contact_enabled` off, Corsair trim | +12.0 (MAD 0.0) | Pass, 16 of 16 | +11.5 |
+| Null switch, three regimes, two runs each | 0.0 | Fail in all six | |
+
+Three times the null MAD is 1.0–3.0 µs there, so uranio resolves at least as finely as the workstation.
+`trajectory.gd` gives 18.4 µs (runway) and 9.9 µs (trim) of research stage time per tick against 26.7 and 11.5 on
+Windows.
+
+One rendered performance tour on the native backend (Forward+ Vulkan on the RTX 3060 Ti, 1920×1080 borderless,
+application cap 60 FPS, one repeat) held 60.0 FPS on the Ugly Stik, Avanti and Corsair with 1% lows of 51.4, 49.3
+and 49.5 FPS and 1.4–1.7 ms of physics per frame of four ticks. That equals the
+[2 December tour](../../god-test/2026-12-02-uranio-tour.md) within run-to-run spread. The tool marks the run
+not qualified because GPU utilization sampling is partial.
+
+**Megatron** (i5-10500, UHD 630, shared with video surveillance and other guests): the build matches the lock and all
+19 gates are accepted, the mutant under a 50% CPU quota. Nothing was installed, tested or timed: at midday the CPU
+package reached 78–81 °C with the benchmark guest stopped, the 84 °C guard stopped the guest three times, and a
+78 °C limit left no window for a 30-second run. The low-end host has no native rows yet.
+
 ## What the rows say
 
 1. **Native code is a quarter to a third of the tick.** All kernel time is 23–36% of the pristine tick, and the

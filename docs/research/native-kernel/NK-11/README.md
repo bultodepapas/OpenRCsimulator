@@ -198,6 +198,91 @@ The kernel counts every proof asked and given per bit (`native_contact_reach_sta
 **Not verified:** Linux and macOS; airborne regimes (not targeted); the taxi ticks that remain refused next to a
 proxy (24 Corsair, 19 P-51 and 43 Ugly Stik of 1,800 in the diagnostic's prediction).
 
+### Batch of 3 December: guard call, pre-tick answers, rotor momentum, tick context, clear marker
+
+Six commits landed together as `0ffb1f09c`, each with its own switch. The integrated Windows library (source
+`f5e9200e…`, library `579969ea…`) passed the 19 installer gates with the mutant refused, the installed checks and
+all 52 `test_native_*.gd`, with the four known skip lines. Each step was also qualified alone on its own branch.
+Rule 4 figures below are `switch_ab.py` medians on the Windows workstation, switch off minus on, 16 blocks per arm,
+one fingerprint across the three flights; its null resolution there is 1.0–4.5 µs per tick. Linux, macOS and CI
+are not verified for these six commits.
+
+| Step | Switch | Rule 4, µs per tick | Verdict |
+| --- | --- | --- | --- |
+| D1, both guards in one call | `NativeStage.native_guard_call_enabled` | 1.0–1.5 in four regimes | Fails alone; kernel timers give 0.5–0.8 |
+| NK-11e, pre-tick answers once | `native_pretick_share_enabled` | 4.0–7.5 in seven regimes | Pass |
+| NK-11b, native `rotor_momentum` | `native_rotor_momentum_enabled` | 3.0–4.0 in four regimes | Pass |
+| Step 5, tick context in one call | `native_flight_tick_enabled` | Corsair 11.0 trim, 10.0 runway; Avanti 5.0; others 0–2 | Pass on the liquid family only |
+| Step 6, clear proof in `integrate_tick` | `native_clear_marker_enabled`, **off** | 7.5–16.25 trim on five aircraft; Corsair runway 15.0 | Pass; off pending an owner decision |
+
+Rule 5: every switch served 100% of its eligible calls, except step 6 on the Corsair in trim, 97.5%. The sum of the
+five switches on one binary has not been measured.
+
+**D1 — one guard call.** `guards_match(session)` returns exactly
+`weather_guard_matches(session) && configuration_guard_matches(session)`. When both guards were prepared for the same
+session, simulation, model and environment instances and scripts and the same aux size, the weather guard's opening
+check proves the configuration guard's, which then runs only its remaining layout sizes and its watches. No guarded
+property has a getter, so reading one once instead of twice changes no answer. A table of 1,230 rows, 631 refused,
+gives equal answers through both entry points with the switch on and off (7,424 checks); a mutant that skipped the
+layout sizes passed all 19 gates and failed 36 table checks. Six flights of 1,200 ticks are byte-identical.
+
+**Where the guard time goes.** `configuration_guard_profile` and the new `weather_guard_profile` split a tight loop;
+a flight costs 1.6–2 times as much (cache effects).
+
+| Guard, per pass | Whole, µs | Largest parts |
+| --- | ---: | --- |
+| Configuration: Corsair / glow Stik / Ugly Stik | 7.3 / 6.5 / 5.3 | 64 / 55 / 35 bitwise watches on packed leaves under frozen roots, 4.2 / 3.6 / 2.3, half of it the parent lookup; 14 Callable roots 1.0; other roots 0.9; deep compares of `identity` and `events` 0.1 |
+| Weather, no spatial weather | 2.3 | opening 0.8; 17 roots 1.0; deep compares 0.3 |
+| Weather, spatial thermal | 10.2 | deep compares 3.8; 47 nested watches 2.75; 35 roots 1.9 |
+
+So D2 (freezing `identity`, `events` and the weather containers) saves about 0.5 µs without spatial weather and
+about 6.5 µs with it. D3 (a write counter) adds at most 2.7–3.5 µs and cannot cover in-place container or packed
+writes: on 4.8-beta2 a setter runs for assignments, `set` and `set_indexed`, and not for `d["k"] =`, `p[i] =`,
+`append`, `merge` or a write through an alias. `is_same` accepts a Callable rebuilt from the same object and method.
+Neither design removes the packed-leaf watches. Holding each frozen packed leaf by reference is sound under the
+NK-6p freeze without a new decision and is in work.
+
+**NK-11e — pre-tick answers once.** `FlightSession._session_after_input` returns without asking `_flight_ready()`
+and `_state_valid(sim.state)` again when the guard neither crashed nor struck the propeller. With a lake it asks the
+NK-6k propeller proof before `_prop_disc_clear`'s whole-lake validation. `finite_fuel_is_active()` is a kept fact of
+the frozen aircraft. Five aircraft in six contact cases are byte-identical per tick in four sessions (native and
+reference, on and off); the kernel shows one `state_valid` crossing fewer per tick; mutations that reuse a stale
+readiness or fuel answer fail. Rejected after measurement: sharing the observer's hull-guard answer (a bitwise
+endpoint key costs 1.86 µs against 1.30 µs for the native call) and caching the class check.
+
+**NK-11b — `rotor_momentum`.** `integrate_tick` answers the installed session's own `rotor_momentum` from its prepared
+stage in `Dynamics.rotor_momentum`'s operation order and faults a nonfinite value with the callback's reason. It
+binds when the session script is the base class, the rpm slot is `AUX_RPM`, and the stage holds the same inertia,
+sense and axis bits; the liquid turbine and the helicopter refuse. Takeoff and glide of four aircraft are
+byte-identical with no callback call when bound; the overflow fault is identical; a mutation that never faults is
+detected. The glow stage decodes rotor inertia and the axis for every profile it prepares.
+
+**Step 5 — the tick context in one call.** `FlightSession._kernel_pre_step` calls
+`set_flight_tick(tag, aux, inputs, deflections, body, continuous, time_now, throttle, flags)` instead of
+`NativeStage.tick_context` and the family setters; the kernel applies the same setters and decides the preview
+capture. A tag, `sim.tick + 1`, ties the context to its tick; `integrate_tick` refuses a context of another tick or
+time, and a refused call falls back to the setters. The inventory's inference above was only partly usable: the aux,
+body and continuous still cross, because the reference loop reads the context whenever `integrate_tick` refuses or
+is not reached. Flag bits: 0 engine running, 1 power cut, 2 step 6's session conditions, 3 a collision world with
+proxies, 4 that world valid. A later step takes bit 5 upward and must refuse when the tag does not match.
+`_deflections` costs 0.9–2.4 µs cached and 5.5–7.3 µs on a tick where the servos move; it is not ported.
+
+**Step 6 — the clear proof in `integrate_tick`, off by default.** When the post-tick callback is the session's own,
+`integrate_tick` proves the contact step clear, skips the callback and writes a tick-tagged marker. The session
+applies the callback's clear-path bookkeeping at the top of `_on_sim_stepped`, or of `_on_sim_faulted`. Every other
+tick calls the callback in reference order. The binding holds both gear poses; a gear in transit refuses. Five
+aircraft are byte-identical with every bookkeeping field in trim, runway, landing, nose-over, lake and gear cycles,
+and a fault after the post-tick stage leaves the reference's fields. The
+[decision record](../../../decisions/native-execution.md) lets C++ integrate the whole tick "calling any remaining
+callbacks in reference order" and keeps the transaction in `Simulation`, which this respects. It does not say that a
+skipped callback's side effects may move from before the commit to the start of publication; NK-6u skipped a
+callback without side effects. The switch stays off until the owner records that reading.
+
+**Guard coverage found open.** `_prop_disc` and `_lake_bank_bounds` were not guard roots, so an in-place write to the
+propeller disc flew on natively; the fix is in work (NK-11f). The collision world's proxy bounds, which the reach
+proof binds, cannot be watched by content (6,139 proxies; one deep compare takes 18.9 ms). Freezing the session's
+private `_collision_world` needs an owner decision.
+
 ## Not determined by reading
 
 - The split of each guard's time by category.

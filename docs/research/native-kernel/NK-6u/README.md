@@ -45,7 +45,9 @@ Stik 61FX, out of 138–143 µs.
     joint stage's preview. Wherever the kernel answers, its count equals the callback given the same stage
     dictionary. That is 2,500 of 4,000 on the warbirds, including 336–391 refined counts of 2 and 3, and all
     4,000 on the Stiks.
-  - **Ground branch.** No stock gear declares more than one contact substep. A synthetic 4-substep plan matches
+  - **Ground branch.** This record assumed that no stock gear takes more than one contact substep. That is out
+    of date: substeps derive from gear stiffness (`app/physics/aircraft_data.gd`), and the finite-pack Stik 6S and
+    Extra 300 take more than one ([NK-11](../NK-11/README.md#landed-steps)). A synthetic 4-substep plan matches
     `Ground.substeps` on 3,000 bodies under each aircraft's own retractable-aux rule.
   - **Flights.** Two native sessions per aircraft, one leaving every count to the callbacks, keep identical
     checkpoints for 2,400 ticks: default start, power off and nose down, engine stopped halfway. The kernel
