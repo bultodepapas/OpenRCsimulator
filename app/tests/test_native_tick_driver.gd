@@ -14,6 +14,8 @@ extends SceneTree
 ## - NK-6d: the glow aircraft (engines started) through GlowFlight.step: the resource step over the stock surfaces,
 ##   then GlowFlight.finish, with fuel exhaustion through the tank and line events;
 ## - refusals: the reference keeps ticks the kernel does not own (other step policies, a reference stage, the hook off).
+## NK-11 step 6: both sessions enable the clear marker (only the driven one integrates natively, so only it answers);
+## the snapshot includes every contact bookkeeping field after _on_sim_stepped.
 ## Skips (passes) without a verified native library.
 
 const Flight := preload("res://sim/flight_session.gd")
@@ -143,6 +145,7 @@ func _session(id: String, start: String, weather: String) -> Node:
 	s.crash_auto_restart = false
 	s.soft_hull_contacts = true
 	s.start_choice = start
+	s.native_clear_marker_enabled = true # NK-11 step 6: the driven ticks prove clear contact steps in the kernel
 	s.setup_stage_backend(NativeStage.BACKEND_NATIVE)
 	var spec: PackedStringArray = id.split("@")
 	s.setup(Catalog.data_for(spec[0], spec[1] if spec.size() > 1 else "ideal"), spec[0])
@@ -174,7 +177,15 @@ func _tick(s: Node) -> void:
 func _snapshot(s: Node) -> PackedByteArray:
 	var sim: Node = s.sim
 	return var_to_bytes([sim.tick, sim.state, sim.previous, sim.continuous, sim.aux, sim.modes, sim.last_loads,
-		sim.last_events, sim.fault_reason, sim.paused, sim.inputs, _plain(s.crash)])
+		sim.last_events, sim.fault_reason, sim.paused, sim.inputs, _plain(s.crash), _bookkeeping(s)])
+
+
+## NK-11 step 6: every field the post-tick contact step's bookkeeping writes and _on_sim_stepped publishes from it.
+func _bookkeeping(s: Node) -> Array:
+	return [s._pending_contact_tick, _plain(s._pending_crash), s._pending_crash_state, _plain(s._pending_scenery_event),
+		_plain(s._pending_lake_event), s._pending_scenery_damage, s._pending_scenery_tick, s._resolving_contact,
+		s._terminal_before_values, _plain(s._last_scenery_event), _plain(s._last_lake_event), s.native_clear_contact_answers,
+		s.native_terminal_quiet_answers, s._scenery_damage, _plain(s.contact_events()), s._native_clear_marker]
 
 
 ## Objects by their script properties (a crash record holds a fresh impact object per session), Callables by name.

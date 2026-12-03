@@ -11,6 +11,7 @@ const Propulsion := preload("res://physics/propulsion.gd")
 const LakeSurface := preload("res://physics/lake_surface.gd")
 const Turbine := preload("res://physics/turbine.gd")
 const HullContact := preload("res://physics/hull_contact.gd")
+const SceneryCollision := preload("res://sim/scenery_collision.gd")
 const FuelSample := preload("res://sim/fuel_sample.gd")
 const GlowFlight := preload("res://physics/glow/flight.gd")
 const NativeConfiguration := preload("res://sim/native/native_configuration.gd")
@@ -173,6 +174,17 @@ var _pre_step_turbulent := false
 var flight_tick_native: Object = null
 ## The kernel's family codes for prepare_flight_tick (the index of _family).
 const FLIGHT_TICK_FAMILIES := ["wheel", "electric", "liquid", "glow", "prescribed"]
+## NK-11 step 6: the session's clear-contact plan is bound in the kernel (prepare_clear_plan), with the propeller disc
+## and lake bank bounds it was measured with; the collision world whose bits clear_world_bits last computed.
+var _clear_marker_bound := false
+var _clear_disc: Variant = null
+var _clear_bank := PackedFloat64Array()
+var _clear_world: Variant = null
+var _clear_proxies: Variant = null
+var _clear_size := -1
+var _clear_world_bits := 0
+## Diagnostic: ticks clear_world_bits kept the marker off, by reason.
+var clear_marker_refusals := {}
 var _config := {}
 var _configuration_identity: RefCounted
 var _weather_identity: RefCounted
@@ -532,6 +544,14 @@ func install(session: Node) -> Callable:
 			session.native_flight_tick_plan(FLIGHT_TICK_FAMILIES.find(_family)) # always, so no plan outlives its installation
 			if _family != "helicopter" and session.has_method("native_flight_tick_plan") else {})):
 		flight_tick_native = _native
+	_clear_marker_bound = false
+	_clear_world = null
+	if _native.has_method("prepare_clear_plan"): # always, so no plan outlives its installation
+		var plan: Dictionary = session.native_clear_plan() if _clear_contact_bound and _contact_reach_bound 			and session.has_method("native_clear_plan") else {}
+		_clear_marker_bound = bool(_native.prepare_clear_plan(session if not plan.is_empty() else null, plan))
+		if _clear_marker_bound:
+			_clear_disc = session._prop_disc
+			_clear_bank = session._lake_bank_bounds.duplicate()
 	_installed = true
 	return _reference_stage
 
@@ -597,6 +617,11 @@ func uninstall(session: Node) -> Callable:
 	if flight_tick_native != null:
 		_native.prepare_flight_tick({})
 	flight_tick_native = null
+	if _clear_marker_bound:
+		_native.prepare_clear_plan(null, {})
+	_clear_marker_bound = false
+	_clear_disc = null
+	_clear_world = null
 	_clear_contact_bound = false
 	_render_terrain_bound = false
 	_pre_step_bound = false
@@ -705,6 +730,44 @@ func clear_contact_step(session: Node, previous: PackedFloat64Array, candidate: 
 			_prepare_reach_world(world)
 	return int(_native.stage_contact_clear(previous, candidate, hull, extra_reach, lake_threshold, lake_bank,
 		previous_values, candidate_values, mode, store_index, hull_reach))
+
+
+## NK-11 step 6: the session bits of this tick's clear proof for set_flight_tick: 4 (the session's conditions hold), with
+## 8 for a collision world with proxies and 16 when that world is valid (SceneryCollision._world_is_valid), as
+## _clear_contact_step computes its mode bits. The bits follow the world by identity, as the reach world does, and
+## the reach world is prepared for it here. 0 keeps the reference callback: no bound plan, or a propeller disc or lake
+## bank bounds other than those the plan was measured with.
+func clear_world_bits(session: Node) -> int:
+	if not _clear_marker_bound:
+		return 0
+	if not is_same(session._prop_disc, _clear_disc) or session._lake_bank_bounds != _clear_bank:
+		var why := "prop_disc" if not is_same(session._prop_disc, _clear_disc) else "lake_bank"
+		clear_marker_refusals[why] = int(clear_marker_refusals.get(why, 0)) + 1
+		return 0
+	var world: Dictionary = session._collision_world
+	var proxies: Variant = world.get("proxies", [])
+	if not is_same(world, _clear_world) or not is_same(proxies, _clear_proxies) or not proxies is Array 			or (proxies as Array).size() != _clear_size:
+		_clear_world_bits = 4
+		if not world.is_empty() and proxies is Array and not (proxies as Array).is_empty():
+			_clear_world_bits |= 8
+			if SceneryCollision._world_is_valid(world):
+				_clear_world_bits |= 16
+		_clear_world = world
+		_clear_proxies = proxies
+		_clear_size = (proxies as Array).size() if proxies is Array else -1
+	if not is_same(world, _reach_world) or not is_same(proxies, _reach_proxies) 			or not proxies is Array or (proxies as Array).size() != _reach_size:
+		_prepare_reach_world(world)
+	return _clear_world_bits
+
+
+## NK-11 step 6: the kernel's clear-marker counters (answers, quiet, reference_calls, each refusal reason) with this
+## helper's own refusals; {} with an older library.
+func clear_marker_stats() -> Dictionary:
+	if _native == null or not _native.has_method("clear_marker_stats"):
+		return {}
+	var out: Dictionary = _native.clear_marker_stats()
+	out.session = clear_marker_refusals.duplicate()
+	return out
 
 
 ## NK-5g: the session's _pre_step(aux, inputs, dt) through the prepared stage; empty means "use the reference". With

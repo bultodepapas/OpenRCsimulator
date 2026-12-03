@@ -2589,6 +2589,8 @@ func _on_sim_paused_changed(value: bool) -> void:
 
 
 func _on_sim_faulted(reason: String) -> void:
+	if _native_clear_marker >= 0: # NK-11 step 6: the faulted tick's post-tick bookkeeping, as its callback left it
+		_apply_native_clear_marker(sim.tick + 1)
 	# Simulation restores its last valid inputs before pause/fault notification.
 	_rollback_uncommitted_external_tick()
 	_flap_mix_owner = _accepted_flap_mix_owner
@@ -2602,6 +2604,8 @@ func _on_sim_faulted(reason: String) -> void:
 
 func _on_sim_stepped(tick: int, _time_s: float, _state: PackedFloat64Array,
 		_loads: PackedFloat64Array, _inputs: PackedFloat64Array, _aux: PackedFloat64Array) -> void:
+	if _native_clear_marker >= 0: # NK-11 step 6: this tick's post-tick bookkeeping, before anything reads it
+		_apply_native_clear_marker(tick)
 	_accepted_flap_mix_owner = _flap_mix_owner
 	var native_endpoint := _native_endpoint_tick == tick and tick > 0
 	_drop_tick_facts()
@@ -4430,6 +4434,88 @@ func _clear_contact_step(previous: PackedFloat64Array, candidate: PackedFloat64A
 	return true
 
 
+## NK-11 step 6 switch, read every tick: true lets integrate_tick prove the session's own post-tick contact step clear
+## and skip the callback, leaving its bookkeeping to _on_sim_stepped. Off by default: see the NK-11 record.
+var native_clear_marker_enabled := false
+## Diagnostic: ticks whose post-tick bookkeeping the session applied from the kernel's marker.
+var native_clear_marker_answers := 0
+## Diagnostic (admission rule 5): guarded pre-steps whose context carried every session condition of the proof to the
+## kernel; answers / eligible is the served rate (a tick whose contact step touches something is eligible, not clear).
+var native_clear_marker_eligible := 0
+## Diagnostic: guarded pre-steps where a session condition kept the marker off, by the first condition that failed.
+var native_clear_marker_disabled := {}
+## The kernel's marker for the tick being published: 4 * tick + 1 (clear) or + 2 (clear by the quiet hull terminal);
+## -1 none. Reset by the guarded pre-step, written by integrate_tick, consumed by _on_sim_stepped or _on_sim_faulted.
+var _native_clear_marker := -1
+
+
+## NK-11 step 6: what the configuration fixes of _clear_contact_step's arguments, for the kernel's own proof
+## (NativeStage.install; the kernel's prepare_clear_plan). The probe reach is _contact_probe_reach's for the gear
+## extended and, for a retractable gear, retracted; the kernel refuses a tick between those poses.
+func native_clear_plan() -> Dictionary:
+	if get_script().resource_path != SELF_PATH or sim == null or not aircraft.get("ok", false):
+		return {}
+	var dt: float = sim.dt()
+	var gear: Dictionary = aircraft.model.get("landing_gear", {})
+	var retractable: bool = gear_is_retractable()
+	var plan := {mass_mode = 0, store_index = 0, lake = not _lake.is_empty(), lake_valid = false,
+		lake_threshold = _contact_lake_threshold(), lake_bank = _lake_bank_bounds.duplicate(),
+		hull = not _hull_contact.is_empty(), hull_reach = NAN, crash_hull = aircraft.model.crash_hull.duplicate(),
+		retractable = retractable, gear_aux_index = gear_aux_index() if retractable else -1,
+		reach = _probe_reach_of(RetractableGear.pose(gear, 1.0) if retractable else gear),
+		reach_up = _probe_reach_of(RetractableGear.pose(gear, 0.0)) if retractable else 0.0}
+	if liquid_fuel_is_active():
+		plan.mass_mode = 2
+		plan.store_index = _liquid_index()
+	elif glow_is_active():
+		plan.mass_mode = 4
+		plan.store_index = GlowFlight.SIZE + wheel_count()
+	if plan.lake:
+		plan.lake_valid = LakeSurface.is_valid_definition(_lake) and is_finite(dt) and dt > 0.0
+	if plan.hull:
+		plan.hull_reach = float(_hull_contact.reach)
+	return plan
+
+
+## This tick's session bits for the kernel's proof (set_flight_tick flags): 4 when every condition of
+## _clear_contact_step holds, with 8 and 16 for the collision world (NativeStage.clear_world_bits); 0 otherwise.
+func _native_clear_bits() -> int:
+	if native_clear_contact_enabled and soft_hull_contacts and native_contact_reach_enabled and native_state_checks_enabled \
+			and native_terminal_quiet_enabled and native_liquid_store_enabled and native_glow_mass_enabled \
+			and lake_bank_proof_enabled and _rc_track.is_empty() and aircraft.get("ok", false):
+		return _native_stage.clear_world_bits(self)
+	var reason := "rc_track"
+	for condition: Array in [[native_clear_contact_enabled, "clear_contact_hook"], [soft_hull_contacts, "soft_hull"],
+			[native_contact_reach_enabled, "contact_reach_hook"], [native_state_checks_enabled, "state_checks_hook"],
+			[native_terminal_quiet_enabled, "terminal_quiet_hook"], [native_liquid_store_enabled, "liquid_store_hook"],
+			[native_glow_mass_enabled, "glow_mass_hook"], [lake_bank_proof_enabled, "lake_bank_hook"],
+			[_rc_track.is_empty(), "rc_track"], [aircraft.get("ok", false), "aircraft"]]:
+		if not condition[0]:
+			reason = condition[1]
+			break
+	native_clear_marker_disabled[reason] = int(native_clear_marker_disabled.get(reason, 0)) + 1
+	return 0
+
+
+## The post-tick callback's clear-path bookkeeping (_clear_contact_step) for the tick the kernel proved clear.
+func _apply_native_clear_marker(tick: int) -> void:
+	var marker := _native_clear_marker
+	_native_clear_marker = -1
+	if marker >> 2 != tick:
+		return
+	native_clear_marker_answers += 1
+	if marker & 3 == 2:
+		native_terminal_quiet_answers += 1
+	native_clear_contact_answers += 1
+	_clear_pending_contacts()
+	_pending_contact_tick = tick
+	_clear_pending_scenery_damage()
+	_resolving_contact = false
+	_terminal_before_values = PackedFloat64Array()
+	if _lake.is_empty():
+		_pending_lake_event = _last_lake_event
+
+
 ## NK-6g test hook: false keeps the lake reach proof vertical only (NK-5d). With it, the proof also passes the bank's
 ## bounds, which set_lake_context keeps with every lake; for a valid (finite) bank they equal LakeCollision's own.
 var lake_bank_proof_enabled := true
@@ -4443,6 +4529,15 @@ func _contact_probe_reach() -> float:
 	if probe_reach_cache_enabled and _probe_reach_gear != null and is_same(gear, _probe_reach_gear) \
 			and is_same(_prop_disc, _probe_reach_disc):
 		return _probe_reach
+	var reach := _probe_reach_of(gear)
+	_probe_reach_gear = gear
+	_probe_reach_disc = _prop_disc
+	_probe_reach = reach
+	return reach
+
+
+## _contact_probe_reach's measure for a posed gear (and the session's propeller disc).
+func _probe_reach_of(gear: Dictionary) -> float:
 	var reach := 0.0
 	var contacts: Variant = gear.get("contacts", [])
 	if contacts is Array:
@@ -4452,9 +4547,6 @@ func _contact_probe_reach() -> float:
 				reach = maxf(reach, M.norm(point))
 	if LakeCollision._prop_disc_is_valid(_prop_disc):
 		reach = maxf(reach, M.norm(_prop_disc.hub) + float(_prop_disc.radius))
-	_probe_reach_gear = gear
-	_probe_reach_disc = _prop_disc
-	_probe_reach = reach
 	return reach
 
 
@@ -6516,12 +6608,18 @@ func _kernel_pre_step(aux: PackedFloat64Array, inputs: PackedFloat64Array, dt: f
 	if _native_stage != null and next.size() == aux.size():
 		# NK-11 step 5: the whole context in one kernel call; a refusal leaves it to the family setters.
 		var flight_tick: Object = _native_stage.flight_tick_native if native_flight_tick_enabled else null
+		_native_clear_marker = -1
+		var clear_bits := 0
 		if flight_tick != null:
 			native_flight_tick_eligible += 1
+			if native_clear_marker_enabled: # NK-11 step 6: this tick's conditions of the kernel's clear proof
+				clear_bits = _native_clear_bits()
 		if flight_tick != null and flight_tick.set_flight_tick(sim.tick + 1, next, inputs, _packed_deflections(next),
 				sim.state, sim.continuous, sim.time(), propulsion_throttle(),
-				(1 if engine_running else 0) | (2 if failure_power_cut_active() else 0)):
+				(1 if engine_running else 0) | (2 if failure_power_cut_active() else 0) | clear_bits):
 			native_flight_tick_answers += 1
+			if clear_bits & 4:
+				native_clear_marker_eligible += 1
 		elif not _native_stage.tick_context(self, next, inputs):
 			stage_backend_error = _native_stage.reason
 			return PackedFloat64Array()

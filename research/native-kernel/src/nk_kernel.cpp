@@ -1110,6 +1110,30 @@ class OpenRCNativeKernel : public godot::RefCounted {
 	FlightTickBase flight_tick_;
 	int64_t tick_tag_ = -1;
 	int64_t flight_tick_answers_ = 0, flight_tick_refusals_ = 0, flight_tick_stale_ = 0;
+	// NK-11 step 6: the installed session's clear-contact plan (prepare_clear_plan), this tick's session bits from
+	// set_flight_tick, and the count of each answer and refusal reason (clear_marker_stats).
+	enum ClearReason : int {
+		kClearAnswer, kClearQuiet, kClearUnbound, kClearStale, kClearDisabled, kClearForeign, kClearGear, kClearNoMass,
+		kClearStore, kClearScenery, kClearLake, kClearWorldInvalid, kClearLakeInputs, kClearSceneryState, kClearTerminal,
+		kClearReasonCount
+	};
+	static constexpr const char *kClearReasonNames[kClearReasonCount] = {"answers", "quiet", "unbound", "stale",
+		"disabled", "foreign_callback", "gear", "no_mass_family", "store", "scenery_reach", "lake_reach", "world_invalid",
+		"lake_inputs", "scenery_state", "terminal"};
+	struct ClearPlan {
+		bool ready = false;
+		uint64_t session_id = 0;
+		int64_t mass_mode = 0, store_index = 0, gear_aux = -1;
+		bool lake = false, lake_valid = false, hull = false, retractable = false;
+		double hull_reach = 0.0, lake_threshold = 0.0, reach = 0.0, reach_up = 0.0;
+		PackedFloat64Array crash_hull, lake_bank;
+		godot::StringName mass{"_resolve_mass_contact_step"}, plain{"_resolve_collision_step"},
+			marker{"_native_clear_marker"};
+	};
+	std::unique_ptr<ClearPlan> clear_plan_;
+	int64_t clear_flags_ = 0;
+	std::array<int64_t, kClearReasonCount> clear_counts_{};
+	int64_t clear_reference_calls_ = 0;
 	bool stage_ready_ = false;
 	nk::TickContext tick_;
 	// The binding converts Godot arrays once per call, into storage sized at
@@ -1263,6 +1287,10 @@ protected:
 		godot::ClassDB::bind_method(D_METHOD("set_flight_tick", "tag", "aux", "inputs", "deflections", "body", "continuous",
 			"time_now", "throttle", "flags"), NK_TIMED(kSetFlightTick, set_flight_tick));
 		godot::ClassDB::bind_method(D_METHOD("flight_tick_stats"), &OpenRCNativeKernel::flight_tick_stats);
+		godot::ClassDB::bind_method(D_METHOD("prepare_clear_plan", "session", "plan"), &OpenRCNativeKernel::prepare_clear_plan);
+		godot::ClassDB::bind_method(D_METHOD("clear_marker_probe", "model", "previous", "candidate", "values", "next_values",
+			"aux", "tick"), &OpenRCNativeKernel::clear_marker_probe);
+		godot::ClassDB::bind_method(D_METHOD("clear_marker_stats"), &OpenRCNativeKernel::clear_marker_stats);
 		godot::ClassDB::bind_method(D_METHOD("prepare_weather_guard", "session", "identity"), &OpenRCNativeKernel::prepare_weather_guard);
 		godot::ClassDB::bind_method(D_METHOD("weather_guard_matches", "session"), NK_TIMED(kWeatherGuardMatches, weather_guard_matches));
 		godot::ClassDB::bind_method(D_METHOD("prepare_liquid", "snapshot"), &OpenRCNativeKernel::prepare_liquid);
@@ -3209,6 +3237,7 @@ public:
 			return false;
 		}
 		tick_tag_ = tag;
+		clear_flags_ = flags;
 		++flight_tick_answers_;
 		return true;
 	}
@@ -3219,6 +3248,139 @@ public:
 		out["answers"] = flight_tick_answers_;
 		out["refusals"] = flight_tick_refusals_;
 		out["stale"] = flight_tick_stale_;
+		return out;
+	}
+
+	// NK-11 step 6: the installed session's clear-contact plan (FlightSession.native_clear_plan): what the configuration
+	// fixes of _clear_contact_step's arguments. The configuration guard covers the aircraft (crash hull, gear, propeller),
+	// the hull contact, the lake and the installed post-tick callbacks; the session checks its propeller disc and lake
+	// bank bounds per tick (NativeStage.clear_world_bits). {} or any malformed field clears it.
+	bool prepare_clear_plan(godot::Object *session, const Dictionary &plan) {
+		if (!clear_plan_) clear_plan_ = std::make_unique<ClearPlan>();
+		ClearPlan &p = *clear_plan_;
+		p.ready = false;
+		p.session_id = 0;
+		clear_flags_ = 0;
+		if (session == nullptr || plan.size() != 13) return false;
+		auto boolean = [&](const char *key, bool &out) {
+			const Variant v = plan.get(key, Variant());
+			if (v.get_type() != Variant::BOOL) return false;
+			out = bool(v);
+			return true;
+		};
+		auto integer = [&](const char *key, int64_t &out) {
+			const Variant v = plan.get(key, Variant());
+			if (v.get_type() != Variant::INT) return false;
+			out = int64_t(v);
+			return true;
+		};
+		auto number = [&](const char *key, double &out, bool finite) {
+			const Variant v = plan.get(key, Variant());
+			if (v.get_type() != Variant::FLOAT || (finite && !std::isfinite(double(v)))) return false;
+			out = double(v);
+			return true;
+		};
+		auto packed = [&](const char *key, PackedFloat64Array &out) {
+			const Variant v = plan.get(key, Variant());
+			if (v.get_type() != Variant::PACKED_FLOAT64_ARRAY) return false;
+			out = PackedFloat64Array(v).duplicate();
+			return true;
+		};
+		if (!integer("mass_mode", p.mass_mode) || (p.mass_mode != 0 && p.mass_mode != 2 && p.mass_mode != 4) ||
+				!integer("store_index", p.store_index) || !boolean("lake", p.lake) || !boolean("lake_valid", p.lake_valid) ||
+				!number("lake_threshold", p.lake_threshold, false) || !packed("lake_bank", p.lake_bank) ||
+				!boolean("hull", p.hull) || !number("hull_reach", p.hull_reach, false) || !packed("crash_hull", p.crash_hull) ||
+				!boolean("retractable", p.retractable) || !integer("gear_aux_index", p.gear_aux) ||
+				!number("reach", p.reach, true) || !number("reach_up", p.reach_up, true) || (p.retractable && p.gear_aux < 0)) {
+			return false;
+		}
+		p.session_id = session->get_instance_id();
+		p.ready = true;
+		return true;
+	}
+
+	// NK-11 step 6: _clear_contact_step's proof for this tick's post-tick filter, from the plan and this tick's session
+	// bits (set_flight_tick flags 4 enabled, 8 a collision world, 16 a valid world): 1 or 2 (clear, quiet hull terminal)
+	// with `mode` the reference's mode bits, or -reason (ClearReason) when the reference callback must run.
+	int64_t clear_marker_eval(const godot::Callable &plain, const godot::Callable &joint, const PackedFloat64Array &previous,
+			const PackedFloat64Array &candidate, const PackedFloat64Array &values, const PackedFloat64Array &next_values,
+			const PackedFloat64Array &aux, int64_t tick, int64_t &mode, godot::Object *&session) {
+		mode = 0;
+		session = nullptr;
+		if (!clear_plan_ || !clear_plan_->ready) return -kClearUnbound;
+		const ClearPlan &p = *clear_plan_;
+		if (tick_tag_ != tick + 1) return -kClearStale;
+		if ((clear_flags_ & 4) == 0) return -kClearDisabled;
+		session = godot::ObjectDB::get_instance(p.session_id);
+		if (session == nullptr) return -kClearUnbound;
+		const bool sampled = joint.is_valid();
+		if (sampled ? joint != godot::Callable(session, p.mass) : plain != godot::Callable(session, p.plain)) {
+			return -kClearForeign;
+		}
+		// _contact_probe_reach: the posed gear of this tick's aux (current_landing_gear reads sim.aux, the pre-step's).
+		double reach = p.reach;
+		if (p.retractable) {
+			const int64_t g = p.gear_aux;
+			if (g + 1 >= aux.size() || (aux[g + 1] != 0.0 && aux[g + 1] != 1.0) || (aux[g] != 1.0 && aux[g] != 0.0)) {
+				return -kClearGear;
+			}
+			if (aux[g] == 0.0) reach = p.reach_up;
+		}
+		mode = sampled ? 1 : 0;
+		if ((clear_flags_ & 8) != 0) mode |= 8;
+		if (p.lake) mode |= 16;
+		if (sampled) {
+			mode |= p.mass_mode;
+			if ((clear_flags_ & 16) != 0) mode |= 32;
+			if (p.lake && p.lake_valid) mode |= 64;
+			if (p.hull) mode |= 128;
+		}
+		return contact_clear_reason(previous, candidate, p.crash_hull, reach, p.lake_threshold, p.lake_bank, values,
+			next_values, mode, p.store_index, sampled && p.hull ? p.hull_reach : nk::kNan);
+	}
+
+	// The tick's marker: the answer (1, 2) after leaving it to the session (_native_clear_marker = 4 * tick + marker,
+	// applied by _on_sim_stepped or _on_sim_faulted), or 0 when the reference callback runs.
+	int64_t tick_clear_marker(const godot::Callable &plain, const godot::Callable &joint, const PackedFloat64Array &previous,
+			const PackedFloat64Array &candidate, const PackedFloat64Array &values, const PackedFloat64Array &aux,
+			int64_t tick, int size) {
+		const PackedFloat64Array empty;
+		const bool sampled = joint.is_valid();
+		const PackedFloat64Array next_values = sampled ? tick_slice(tick_next_, kStateSize, size) : empty;
+		int64_t mode = 0;
+		godot::Object *session = nullptr;
+		const int64_t answer = clear_marker_eval(plain, joint, previous, candidate, sampled ? values : empty, next_values,
+			aux, tick, mode, session);
+		if (answer <= 0) {
+			++clear_counts_[static_cast<size_t>(-answer)];
+			return 0;
+		}
+		++clear_counts_[answer == 2 ? kClearQuiet : kClearAnswer];
+		session->set(clear_plan_->marker, (tick + 1) * 4 + answer);
+		return answer;
+	}
+
+	// NK-11 step 6 test probe: [mode, answer or -reason] of this tick's proof for the given endpoints, without a marker.
+	godot::PackedInt64Array clear_marker_probe(godot::Object *model, const PackedFloat64Array &previous,
+			const PackedFloat64Array &candidate, const PackedFloat64Array &values, const PackedFloat64Array &next_values,
+			const PackedFloat64Array &aux, int64_t tick) {
+		godot::PackedInt64Array out;
+		if (model == nullptr) return out;
+		static const godot::StringName k_post_tick("post_tick"), k_post_tick_joint("post_tick_joint");
+		int64_t mode = 0;
+		godot::Object *session = nullptr;
+		const int64_t answer = clear_marker_eval(model->get(k_post_tick), model->get(k_post_tick_joint), previous, candidate,
+			values, next_values, aux, tick, mode, session);
+		out.push_back(mode);
+		out.push_back(answer);
+		return out;
+	}
+
+	Dictionary clear_marker_stats() const {
+		Dictionary out;
+		out["bound"] = clear_plan_ && clear_plan_->ready;
+		for (size_t i = 0; i < kClearReasonCount; ++i) out[kClearReasonNames[i]] = clear_counts_[i];
+		out["reference_calls"] = clear_reference_calls_;
 		return out;
 	}
 
@@ -3521,29 +3683,41 @@ public:
 			const PackedFloat64Array &hull, double extra_reach, double lake_threshold, const PackedFloat64Array &lake_bank,
 			const PackedFloat64Array &previous_values, const PackedFloat64Array &candidate_values, int64_t mode,
 			int64_t store_index, double hull_reach) {
+		const int64_t answer = contact_clear_reason(previous, candidate, hull, extra_reach, lake_threshold, lake_bank,
+			previous_values, candidate_values, mode, store_index, hull_reach);
+		return answer > 0 ? answer : 0;
+	}
+
+	// stage_contact_clear's proof: 1 or 2, or -ClearReason naming the first check that failed (NK-11 step 6).
+	int64_t contact_clear_reason(const PackedFloat64Array &previous, const PackedFloat64Array &candidate,
+			const PackedFloat64Array &hull, double extra_reach, double lake_threshold, const PackedFloat64Array &lake_bank,
+			const PackedFloat64Array &previous_values, const PackedFloat64Array &candidate_values, int64_t mode,
+			int64_t store_index, double hull_reach) {
 		const bool sampled = (mode & 1) != 0, liquid = (mode & 2) != 0, glow = (mode & 4) != 0;
 		const bool world = (mode & 8) != 0, lake = (mode & 16) != 0;
 		if (sampled) {
 			// _contact_mass_sampler: both stores valid (NK-6t, NK-6e), or the reference builds or refuses the sampler.
 			if (liquid) {
 				if (stage_liquid_store_valid(previous_values, store_index) != 1 ||
-						stage_liquid_store_valid(candidate_values, store_index) != 1) return 0;
+						stage_liquid_store_valid(candidate_values, store_index) != 1) return -kClearStore;
 			} else if (glow) {
 				if (previous_values.size() != store_index || candidate_values.size() != previous_values.size() ||
 						stage_glow_mass_check(previous_values, true) != 1 || stage_glow_mass_check(candidate_values, true) != 1) {
-					return 0;
+					return -kClearStore;
 				}
 			} else {
-				return 0;
+				return -kClearNoMass;
 			}
 		}
 		if (world || lake) {
 			// NK-5d proofs; a sampled sweep also refuses its own invalid inputs before trusting them.
 			const int64_t reach = contact_reach(previous, candidate, hull, extra_reach, lake_threshold, lake_bank);
-			if ((world && (reach & 1) == 0) || (lake && (reach & 2) == 0)) return 0;
-			if (sampled && ((world && (mode & 32) == 0) || (lake && (mode & 64) == 0) || !scenery_state_valid(previous) ||
-					!scenery_state_valid(candidate))) {
-				return 0;
+			if (world && (reach & 1) == 0) return -kClearScenery;
+			if (lake && (reach & 2) == 0) return -kClearLake;
+			if (sampled) {
+				if (world && (mode & 32) == 0) return -kClearWorldInvalid;
+				if (lake && (mode & 64) == 0) return -kClearLakeInputs;
+				if (!scenery_state_valid(previous) || !scenery_state_valid(candidate)) return -kClearSceneryState;
 			}
 		}
 		if (sampled && (mode & 128) != 0 && state_valid(candidate) && -candidate[2] <= hull_reach) {
@@ -3554,7 +3728,7 @@ public:
 			} else if (glow && previous_values.size() > 17) {
 				quiet = stage_glow_terminal_quiet(previous, candidate, previous_values[1], previous_values[17]);
 			}
-			return quiet == 1 ? 2 : 0;
+			return quiet == 1 ? 2 : -kClearTerminal;
 		}
 		return 1;
 	}
@@ -4109,7 +4283,11 @@ public:
 		const godot::Callable post_tick = model->get(k_post_tick);
 		const godot::Callable post_tick_joint = model->get(k_post_tick_joint);
 		nk::outside_end(method_timer_, outside, nk::Outside::kEngine);
-		if (post_tick.is_valid() || post_tick_joint.is_valid()) {
+		// NK-11 step 6: a contact step the kernel proves clear leaves its marker instead of calling the session's own
+		// callback; every other tick calls the callback as the reference does.
+		if ((post_tick.is_valid() || post_tick_joint.is_valid()) &&
+				tick_clear_marker(post_tick, post_tick_joint, state, accepted_body, continuous, aux, tick, size) == 0) {
+			++clear_reference_calls_;
 			Array arguments;
 			arguments.append(state.duplicate());
 			arguments.append(accepted_body.duplicate());
