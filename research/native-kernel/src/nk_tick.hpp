@@ -110,9 +110,58 @@ inline void tick_rb_derivative(const R *s, R mass, const R *j, const R *j_inv, c
 	out[12] = j_inv[4] * m0 + j_inv[5] * m1 + j_inv[2] * m2;
 }
 
+// One event_step.gd `_trial`: an RK4 step through the tracked derivative.
+struct TickEventTrial {
+	std::vector<R> state;
+	R minimum = 0.0;
+	R max_rate = 0.0;
+	bool ok = false;
+};
+
+// One {type, time_s[, charge_residual_c, time_error_bound_s]} event of the battery composition.
+struct TickPolicyEvent {
+	bool battery = false; // false: "rotor_stop"; true: "battery_exhausted"
+	R time_s = 0.0;
+	R residual_c = 0.0;
+	R time_error_s = 0.0;
+};
+
+struct TickBatteryTrial {
+	bool ok = false;
+	std::vector<R> state;
+	std::vector<R> rotor_times;
+	R minimum_charge = 0.0;
+};
+
+struct ResourceEvent;
+
+struct ResourceTrial {
+	bool ok = false;
+	std::vector<R> state;
+	std::vector<R> minimum, maximum; // per event
+};
+
 // Buffers for one RK4 step over n values; a step never nests inside another.
+// NK-13: also the steady paths' working vectors, one set per function that owns them, so a steady tick allocates
+// nothing once they have grown. Each use assigns or clears them first, exactly as the locals they replace started.
+// None of these functions nests inside itself (the stage callback never integrates), and none hands its own set to
+// a function that uses the same set; event-only locals (root location, crossings, transitions) stay local.
 struct TickRk4Scratch {
 	std::vector<R> k1, k2, k3, k4, trial;
+	std::vector<R> substep_current, substep_k1;       // tick_rk4_substeps
+	std::vector<R> trial_initial, trial_evaluation;   // tick_event_trial
+	TickEventTrial event_probe;                       // tick_event_advance
+	std::vector<R> locate_current, locate_located;    // tick_locate_substeps
+	std::vector<R> stop_evaluated, stop_event_times;  // tick_battery_stop_trial
+	std::vector<R> battery_state;                     // tick_battery_advance
+	TickBatteryTrial battery_trial;                   // tick_battery_advance
+	std::vector<R> contact_state, contact_piece_state; // tick_contact_advance
+	std::vector<TickPolicyEvent> contact_piece_events;
+	std::vector<const ResourceEvent *> resource_events; // resource_advance
+	std::vector<R> resource_accepted, resource_start, resource_end, resource_endpoint;
+	std::vector<char> resource_enabled;
+	ResourceTrial resource_trial;
+	std::vector<R> resource_initial;                  // resource_trial
 	void size(int n) {
 		k1.resize(static_cast<size_t>(n));
 		k2.resize(static_cast<size_t>(n));
@@ -154,8 +203,10 @@ inline TickStatus tick_rk4_step_at(const R *s, int n, R t, R dt, F &f, const R *
 template <class F>
 inline TickStatus tick_rk4_substeps(const R *combined, int size, R t, R dt_tick, F &f, const R *first, int pieces,
 		std::vector<R> &out, TickRk4Scratch &sc) {
-	std::vector<R> current(combined, combined + size);
-	std::vector<R> k1(static_cast<size_t>(size));
+	std::vector<R> &current = sc.substep_current;
+	current.assign(combined, combined + size);
+	std::vector<R> &k1 = sc.substep_k1;
+	k1.assign(static_cast<size_t>(size), R());
 	const R piece = dt_tick / R(static_cast<double>(pieces));
 	R elapsed = 0.0;
 	out.resize(static_cast<size_t>(size));
@@ -192,18 +243,11 @@ inline R tick_bracket_propose(R lo, R hi, R value_lo, R value_hi, R time_toleran
 	return is_finite(proposed) && proposed.v > lo.v && proposed.v < hi.v ? proposed : midpoint;
 }
 
-// One event_step.gd `_trial`: an RK4 step through the tracked derivative.
-struct TickEventTrial {
-	std::vector<R> state;
-	R minimum = 0.0;
-	R max_rate = 0.0;
-	bool ok = false;
-};
-
 template <class F>
 inline TickStatus tick_event_trial(const R *s, int size, R t, R h, F &f, const R *first, int index,
 		TickEventTrial &result, TickRk4Scratch &sc) {
-	std::vector<R> initial_buffer;
+	std::vector<R> &initial_buffer = sc.trial_initial;
+	initial_buffer.clear();
 	const R *initial = first;
 	if (initial == nullptr) {
 		initial_buffer.resize(static_cast<size_t>(size));
@@ -217,7 +261,8 @@ inline TickStatus tick_event_trial(const R *s, int size, R t, R h, F &f, const R
 	R minimum = s[index];
 	R max_rate = initial[index];
 	bool valid = true;
-	std::vector<R> evaluation(static_cast<size_t>(size));
+	std::vector<R> &evaluation = sc.trial_evaluation;
+	evaluation.assign(static_cast<size_t>(size), R());
 	auto tracked = [&](const R *values, R at, R *rate) -> bool {
 		minimum = minf(minimum, values[index]);
 		const R *query = values;
@@ -304,7 +349,11 @@ inline TickStatus tick_event_advance(const R *s, int size, R time_s, R dt, F &f,
 	R elapsed = 0.0;
 	R step = dt;
 	const R *initial = first;
-	TickEventTrial probe;
+	TickEventTrial &probe = sc.event_probe;
+	probe.state.clear();
+	probe.minimum = 0.0;
+	probe.max_rate = 0.0;
+	probe.ok = false;
 	std::vector<R> projected, high;
 	for (int segment = 0; segment < kEventMaxSegments; ++segment) {
 		TickStatus status = tick_event_trial(state.data(), size, time_s + elapsed, step, f, initial, index, probe, sc);
@@ -371,8 +420,10 @@ inline TickStatus tick_locate_substeps(const R *combined, int size, R t, R dt_ti
 		T &transition, bool transition_valid, int pieces, bool &ok, std::vector<R> &out,
 		std::vector<R> &event_times, TickRk4Scratch &sc) {
 	ok = false;
-	std::vector<R> current(combined, combined + size);
-	std::vector<R> located;
+	std::vector<R> &current = sc.locate_current;
+	current.assign(combined, combined + size);
+	std::vector<R> &located = sc.locate_located;
+	located.clear();
 	const R piece = dt_tick / R(static_cast<double>(pieces));
 	R elapsed = 0.0;
 	for (int i = 0; i < pieces; ++i) {
@@ -409,21 +460,6 @@ constexpr int kContactMaxEvents = 128;
 constexpr double kContactWindowSlack = 1e-9;
 constexpr double kFloat64Epsilon = 2.220446049250313e-16;
 
-// One {type, time_s[, charge_residual_c, time_error_bound_s]} event of the battery composition.
-struct TickPolicyEvent {
-	bool battery = false; // false: "rotor_stop"; true: "battery_exhausted"
-	R time_s = 0.0;
-	R residual_c = 0.0;
-	R time_error_s = 0.0;
-};
-
-struct TickBatteryTrial {
-	bool ok = false;
-	std::vector<R> state;
-	std::vector<R> rotor_times;
-	R minimum_charge = 0.0;
-};
-
 // electric_battery_step.gd `_stop_trial`. `project(in, count, index, out)` returns false when the owner's callback did
 // not return a packed float64 array. Its tracker's failures continue the integration as the reference does.
 template <class F, class P>
@@ -435,7 +471,8 @@ inline TickStatus tick_battery_stop_trial(const R *start, int size, R time_s, R 
 	const bool start_connected = connected && start[charge].v > 0.0;
 	if (first != nullptr && first[charge].v > 0.0) return TickStatus::Ok;
 	if (first != nullptr && !connected && first[charge].v != 0.0) return TickStatus::Ok;
-	std::vector<R> evaluated(static_cast<size_t>(size));
+	std::vector<R> &evaluated = sc.stop_evaluated;
+	evaluated.assign(static_cast<size_t>(size), R());
 	auto tracked = [&](const R *values, R at, R *rate) -> bool {
 		if (!tick_finite(values, size)) {
 			tracker_ok = false;
@@ -476,7 +513,8 @@ inline TickStatus tick_battery_stop_trial(const R *start, int size, R time_s, R 
 		return true;
 	};
 	bool stopped = false;
-	std::vector<R> event_times;
+	std::vector<R> &event_times = sc.stop_event_times;
+	event_times.clear();
 	const TickStatus status = tick_event_advance(start, size, time_s, dt, tracked, first, rpm, safe_project, true, stopped,
 		out.state, event_times, sc);
 	if (status != TickStatus::Ok) return status;
@@ -613,7 +651,8 @@ inline TickStatus tick_battery_advance(const R *s, int size, R time_s, R dt, F &
 		return TickStatus::Ok;
 	}
 	if (first != nullptr && first[charge].v > 0.0) return TickStatus::Ok;
-	std::vector<R> state(s, s + size);
+	std::vector<R> &state = sc.battery_state;
+	state.assign(s, s + size);
 	std::vector<TickPolicyEvent> &events = out_events;
 	R elapsed = 0.0;
 	const R *initial = first;
@@ -621,7 +660,11 @@ inline TickStatus tick_battery_advance(const R *s, int size, R time_s, R dt, F &
 	if (state[static_cast<size_t>(charge)].v == 0.0) {
 		return tick_battery_finish_exhausted(state, size, time_s, dt, f, rpm, charge, project, events, ok, out, sc);
 	}
-	TickBatteryTrial trial;
+	TickBatteryTrial &trial = sc.battery_trial;
+	trial.ok = false;
+	trial.state.clear();
+	trial.rotor_times.clear();
+	trial.minimum_charge = 0.0;
 	std::vector<R> high_state, high_times;
 	while (accepted_segments < kBatteryMaxSegments) {
 		const R remaining = dt - elapsed;
@@ -706,11 +749,14 @@ inline TickStatus tick_contact_advance(const R *combined, int size, R at, R dt, 
 	events.clear();
 	if (pieces < 1 || pieces > kContactMaxPieces || !is_finite(at) || !is_finite(dt) || dt.v <= 0.0) return TickStatus::Ok;
 	if (pieces == 1) return tick_battery_advance(combined, size, at, dt, f, first, rpm, charge, project, ok, out, events, sc);
-	std::vector<R> state(combined, combined + size);
+	std::vector<R> &state = sc.contact_state;
+	state.assign(combined, combined + size);
 	const R clock_tolerance = minf(R(kContactWindowSlack), maxf(R(kBatteryTimeTol),
 		R(2.0) * R(kFloat64Epsilon) * maxf(absf(at), absf(at + dt))));
-	std::vector<R> piece_state;
-	std::vector<TickPolicyEvent> piece_events;
+	std::vector<R> &piece_state = sc.contact_piece_state;
+	piece_state.clear();
+	std::vector<TickPolicyEvent> &piece_events = sc.contact_piece_events;
+	piece_events.clear();
 	for (int i = 0; i < pieces; ++i) {
 		const R begin = dt * R(static_cast<double>(i)) / R(static_cast<double>(pieces));
 		const R end = dt * R(static_cast<double>(i + 1)) / R(static_cast<double>(pieces));
@@ -827,12 +873,6 @@ inline bool resource_event_before(const ResourceEvent &a, const ResourceEvent &b
 	return a.id < b.id;
 }
 
-struct ResourceTrial {
-	bool ok = false;
-	std::vector<R> state;
-	std::vector<R> minimum, maximum; // per event
-};
-
 // resource_event_step.gd `_trial`. `values` are the events' start values (by event position).
 template <class F>
 inline TickStatus resource_trial(const R *state, int size, R time_s, R dt, F &f, const R *first,
@@ -845,7 +885,8 @@ inline TickStatus resource_trial(const R *state, int size, R time_s, R dt, F &f,
 	out.maximum = values;
 	bool tracker_ok = true;
 	int64_t used = 0;
-	std::vector<R> initial_buffer;
+	std::vector<R> &initial_buffer = sc.resource_initial;
+	initial_buffer.clear();
 	const R *initial = first;
 	if (initial == nullptr) {
 		initial_buffer.resize(static_cast<size_t>(size));
@@ -1012,18 +1053,27 @@ inline TickStatus resource_advance(const R *s, int size, R time_s, R dt, F &f, c
 			(first != nullptr && !tick_finite(first, size)) || event_list.empty()) {
 		return TickStatus::Ok;
 	}
-	std::vector<const ResourceEvent *> events;
+	std::vector<const ResourceEvent *> &events = sc.resource_events;
+	events.clear();
 	for (const ResourceEvent &event : event_list) events.push_back(&event);
 	const size_t count = events.size();
 	const int64_t budget = kResourceBudget;
-	std::vector<R> accepted(s, s + size);
+	std::vector<R> &accepted = sc.resource_accepted;
+	accepted.assign(s, s + size);
 	R elapsed = 0.0;
 	R step = dt;
 	const R *initial = first;
 	int64_t evaluations = 0;
-	std::vector<R> start_values(count), end_values(count);
-	std::vector<char> start_enabled(count);
-	ResourceTrial trial;
+	std::vector<R> &start_values = sc.resource_start, &end_values = sc.resource_end;
+	start_values.assign(count, R());
+	end_values.assign(count, R());
+	std::vector<char> &start_enabled = sc.resource_enabled;
+	start_enabled.assign(count, 0);
+	ResourceTrial &trial = sc.resource_trial;
+	trial.ok = false;
+	trial.state.clear();
+	trial.minimum.clear();
+	trial.maximum.clear();
 	for (int segment = 0; segment < kResourceMaxSegments; ++segment) {
 		// _surface_values
 		if (budget - evaluations <= 0) return TickStatus::Ok;
@@ -1038,7 +1088,8 @@ inline TickStatus resource_advance(const R *s, int size, R time_s, R dt, F &f, c
 			glow, budget - evaluations, evaluations, trial, sc);
 		if (status != TickStatus::Ok) return status;
 		if (!trial.ok) return TickStatus::Ok;
-		const std::vector<R> endpoint = trial.state;
+		std::vector<R> &endpoint = sc.resource_endpoint;
+		endpoint = trial.state;
 		std::vector<size_t> crossings;
 		bool internal_crossing = false;
 		for (size_t e = 0; e < count; ++e) {
