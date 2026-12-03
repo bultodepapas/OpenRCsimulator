@@ -167,6 +167,7 @@ def install_app(tool_root: Path) -> int:
             or built.get("lock_sha256") != nk.sha256_file(locked.LOCK_PATH)
             or built.get("backend_version") != nk.BACKEND_VERSION or built.get("abi_version") != nk.ABI_VERSION):
         raise SystemExit("Native sources, mirrored sources, build policy or toolchain changed since the build; rebuild first.")
+    nk.check_effective_flags(built.get("effective_flags"), "windows", lock, "--install-app")
     verification = {key: find_verification(tool_root, key, pattern, built["binary_sha256"], sources)
                     for key, pattern in nk.VERIFICATIONS.items()}
     record = {
@@ -175,6 +176,7 @@ def install_app(tool_root: Path) -> int:
         "lock_sha256": built["lock_sha256"], "builder_sha256": built["builder_sha256"],
         "godot_cpp_commit": built["godot_cpp_commit"], "compiler": built["compiler"],
         "compiler_version": built["compiler_version"], "cxxflags_appended": built["cxxflags_appended"],
+        "effective_flags": built["effective_flags"],
         "dll_math_imports": built["dll_math_imports"], "dll_imports": built["dll_imports"],
         "repository_head": built["repository_head"], "mirrored_sources": sources, "verification": verification,
         "engine_version": ENGINE_LABEL, "engine_sha256": nk.sha256_file(ENGINE_EXECUTABLE),
@@ -278,9 +280,12 @@ def main() -> int:
                                     '    env.Append(LINKFLAGS=["-static-libgcc", "-static-libstdc++"])')
     (build_dir / "SConstruct").write_text(sconstruct.replace("openrc_slipstream", library_name), encoding="utf-8")
     log_path = tool_root / f"build-windows{variant}.log"
+    compdb = build_dir / "compile_commands.json"
+    compdb.unlink(missing_ok=True)
     with log_path.open("w", encoding="utf-8") as log:
         result = subprocess.run([*scons, "-C", str(build_dir), f"-j{args.jobs}", "platform=windows", "use_mingw=yes",
-                                 "arch=x86_64", "target=template_release", "verbose=yes"],
+                                 "arch=x86_64", "target=template_release", "verbose=yes", "compiledb=yes",
+                                 f"compiledb_file={compdb}"],
                                 stdout=log, stderr=subprocess.STDOUT, text=True)
     if result.returncode != 0:
         print("\n".join(log_path.read_text(encoding="utf-8", errors="replace").splitlines()[-40:]))
@@ -288,6 +293,11 @@ def main() -> int:
     candidates = sorted((build_dir / "lib").glob(f"*{library_name}*.dll"))
     if len(candidates) != 1:
         raise SystemExit(f"Expected one {library_name} DLL in {build_dir / 'lib'}, found {candidates}.")
+    compile_commands = nk.kernel_compile_commands(compdb, windows=True)
+    link = nk.link_command(log_path, candidates[0], build_dir / "link-command.json", windows=True)
+    observed_flags = nk.observed_effective_flags(compile_commands, link)
+    nk.check_effective_flags(observed_flags, "windows", lock, "build_windows.py", allow_unpinned=True)
+    anchors = nk.path_anchors(build=build_dir, tool_root=tool_root, repo=ROOT)
     library = tool_root / f"lib/{library_name}.dll"
     library.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(candidates[0], library)
@@ -319,14 +329,19 @@ def main() -> int:
         "linux_builder_sha256": nk.sha256_file(HERE / "build.py"),
         "godot_cpp_commit": locked.run(["git", "rev-parse", "HEAD"], cwd=godot_cpp, capture=True).strip(),
         "scons_wheel_sha256": lock["scons"]["wheel_sha256"], "compiler": f"g++ {compiler_version} {target}",
-        "compiler_version": compiler_version, "cxxflags_appended": flags, "target": "template_release",
+        "compiler_version": compiler_version, "cxxflags_appended": flags, "effective_flags": observed_flags,
+        "compile_commands": {name: nk.portable_command(command, anchors, windows=True)
+                             for name, command in compile_commands.items()},
+        "compile_database_sha256": nk.sha256_file(compdb),
+        "link_command": nk.portable_command(link, anchors, windows=True), "target": "template_release",
         "platform": "windows", "architecture": "x86_64", "dll_math_imports": math_imports,
         "dll_imports": sorted(imports), "repository_head": locked.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture=True).strip(),
         "reference_sources_sha256": nk.mirrored_sources(),
     }
     (tool_root / f"build-receipt{variant}.json").write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n",
                                                           encoding="utf-8")
-    print(json.dumps({k: receipt[k] for k in ["library", "binary_sha256", "compiler", "dll_math_imports", "dll_imports"]}, indent=2))
+    print(json.dumps({k: receipt[k] for k in ["library", "binary_sha256", "compiler", "effective_flags",
+                                              "dll_math_imports", "dll_imports"]}, indent=2))
     return 0
 
 

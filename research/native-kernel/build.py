@@ -13,11 +13,13 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
+import shlex
 import shutil
 import stat
 import subprocess
 import tempfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -141,6 +143,35 @@ LIBM_SYMBOLS = {"sin", "cos", "tan", "asin", "acos", "atan", "atan2", "sqrt", "p
                 "sinh", "cosh", "tanh", "fmod", "floor", "sincos", "nextafter"}
 # Floating-point policy: NK-1 flags plus the pow shim's asm barrier (no -fno-builtin needed; checked below).
 EXTRA_FLAGS = ["-std=c++17"]
+# NK-13: options that actually compile each kernel translation unit (SCons compilation database) and link the
+# library (verbose SCons link line), last occurrence wins. They must equal toolchain-lock.json effective_flags for
+# the platform. "unset" means the command line has no such option. A null lock value (not yet established) is
+# printed as UNPINNED during a build; --install-app refuses it.
+EFFECTIVE_FLAG_KEYS = ("optimization", "lto_compile", "lto_link", "march", "mtune", "target_march", "target_mtune",
+                       "visibility", "rtti", "exceptions", "std", "fp_contract", "floating_point", "unsafe_math")
+# The set build_macos.py UNSAFE_FLAGS refuses (test_verification.py keeps the two equal).
+UNSAFE_MATH_FLAGS = {"-ffast-math", "-Ofast", "-funsafe-math-optimizations", "-fassociative-math",
+                     "-freciprocal-math", "-ffinite-math-only", "-fno-signed-zeros", "-fno-trapping-math",
+                     "-fbuiltin", "-fbuiltin-sin", "-fbuiltin-cos"}
+# Further GCC options that can change IEEE double results; refused in every compiled unit and the link.
+# (-ffp-contract=fast is caught by the fp_contract comparison of the kernel unit.)
+NUMERIC_UNSAFE_FLAGS = {
+    "-fsingle-precision-constant",  # unsuffixed floating constants become float, so double expressions change
+    "-fcx-limited-range", "-fcx-fortran-rules",  # complex multiply/divide without range reduction or NaN checks
+    "-mrecip",  # reciprocal/rsqrt estimates instead of divides and square roots (also -mrecip=, below)
+    "-mdaz-ftz",  # sets denormals-are-zero / flush-to-zero in MXCSR: subnormals become zero
+    "-mfpmath=387", "-mfpmath=sse+387", "-mfpmath=both",  # x87 extended-precision intermediates, double rounding
+    "-mno-sse", "-mno-sse2",  # removes the SSE2 scalar double unit the left-first asm operations and ABI need
+    "-mpc32", "-mpc64",  # x87 precision control; the MinGW runtime's libmingwex math runs on x87 (build_windows.py)
+}
+NUMERIC_UNSAFE_PREFIXES = ("-mrecip=",)
+# Options that hide or inject compiler input outside the visible command: response files, forced headers or
+# macros, replacement spec files and compiler plugins.
+HIDDEN_OPTIONS = {"-include", "-imacros", "-specs"}
+HIDDEN_PREFIXES = ("@", "-include", "-imacros", "-specs=", "-fplugin")
+FLOATING_POINT_PREFIXES = ("-ffp-", "-fno-fast-math", "-fexcess-precision", "-mfpmath", "-ffloat-store",
+                           "-frounding-math", "-fno-rounding-math", "-fsignaling-nans", "-fno-builtin",
+                           "-fmath-errno", "-fno-math-errno")
 # Stage contract identity; must equal nk_kernel.cpp kBackendVersion/kAbi and app/sim/native_stage.gd.
 BACKEND_VERSION = "openrc-native-kernel-stage-v2"
 ABI_VERSION = 2
@@ -232,6 +263,184 @@ def libm_imports(binary: Path) -> list[str]:
         if "*UND*" in parts and parts[-1] in LIBM_SYMBOLS:
             found.append(f"{parts[-1]}@{parts[-2].strip('()')}")
     return sorted(found)
+
+
+def split_command(command: str, windows: bool = False) -> list[str]:
+    """POSIX quoting for Linux commands; Windows commands keep backslashes and lose only enclosing quotes."""
+    if not windows:
+        return shlex.split(command)
+    return [arg[1:-1] if len(arg) > 1 and arg[0] == arg[-1] == '"' else arg for arg in shlex.split(command, posix=False)]
+
+
+def refused_options(args: list[str]) -> list[str]:
+    """Hidden/injected input and numerically unsafe options, wherever they appear in a command."""
+    return [arg for arg in args if arg in UNSAFE_MATH_FLAGS or arg in NUMERIC_UNSAFE_FLAGS or arg in HIDDEN_OPTIONS
+            or arg.startswith(NUMERIC_UNSAFE_PREFIXES) or arg.startswith(HIDDEN_PREFIXES)]
+
+
+def refuse_options(label: str, args: list[str]) -> None:
+    refused = refused_options(args)
+    if refused:
+        raise SystemExit(f"Refused compiler/linker options in {label}: {refused}")
+
+
+def kernel_compile_commands(database: Path, windows: bool = False) -> dict[str, list[str]]:
+    """Arguments compiling each kernel translation unit, from SCons' compile_commands.json. Every entry, bindings
+    included, is scanned for refused options; only kernel units are returned."""
+    expected = {os.path.normcase(str(path.resolve())): path.name for path in locked.SOURCES.glob("*.cpp")}
+    entries = json.loads(database.read_text(encoding="utf-8"))
+    if not isinstance(entries, list):
+        raise SystemExit(f"Malformed compilation database: {database}")
+    commands: dict[str, list[str]] = {}
+    for entry in entries:
+        if not isinstance(entry, dict) or not isinstance(entry.get("directory"), str) or not isinstance(entry.get("file"), str):
+            raise SystemExit(f"Malformed compilation database entry in {database}")
+        args = entry.get("arguments")
+        if args is None and isinstance(entry.get("command"), str):
+            args = split_command(entry["command"], windows)
+        if not isinstance(args, list) or not args or any(not isinstance(arg, str) for arg in args):
+            raise SystemExit(f"Malformed compilation command for {entry['file']}")
+        refuse_options(entry["file"], args)
+        name = expected.get(os.path.normcase(str((Path(entry["directory"]) / entry["file"]).resolve())))
+        if name is None:
+            continue
+        if name in commands:
+            raise SystemExit(f"Repeated compilation command for {name}")
+        commands[name] = args
+    if not expected or set(commands) != set(expected.values()):
+        raise SystemExit(f"Compilation database misses kernel translation units: {sorted(set(expected.values()) - set(commands))}")
+    return commands
+
+
+def link_command(log: Path, library: Path, record: Path, windows: bool = False) -> list[str]:
+    """The one verbose SCons command writing `library`. When SCons found it up to date (no link line), reuse the
+    command recorded with these exact library bytes: an unchanged link signature is why SCons did not relink."""
+    pure = PureWindowsPath if windows else PurePosixPath
+    matches = []
+    for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+        if library.name not in line:
+            continue
+        try:
+            args = split_command(line, windows)
+        except ValueError:
+            continue
+        outputs = [args[i + 1] for i, value in enumerate(args[:-1]) if value == "-o"]
+        if outputs and pure(outputs[-1]).name == library.name:
+            matches.append(args)
+    digest = sha256_file(library)
+    if len(matches) == 1:
+        refuse_options("the link of " + library.name, matches[0])
+        record.write_text(json.dumps({"library_sha256": digest, "command": matches[0]}) + "\n", encoding="utf-8")
+        return matches[0]
+    saved = json.loads(record.read_text(encoding="utf-8")) if not matches and record.is_file() else {}
+    if saved.get("library_sha256") == digest and isinstance(saved.get("command"), list):
+        refuse_options("the link of " + library.name, saved["command"])
+        return saved["command"]
+    raise SystemExit(f"Expected exactly one link command for {library.name} in {log} (found {len(matches)}); "
+                     "remove the build directory and rebuild.")
+
+
+def path_anchors(**paths: Path) -> list[tuple[str, str]]:
+    """(placeholder, spelling) pairs for portable_command: each path as given and resolved."""
+    names = {"build": "<build>", "tool_root": "<tool-root>", "repo": "<repo>"}
+    return [(names[key], text) for key, path in paths.items() for text in {str(path), str(path.resolve())}]
+
+
+def portable_command(args: list[str], anchors: list[tuple[str, str]], windows: bool = False) -> list[str]:
+    """A command for the receipt with absolute local paths replaced by placeholders (<build>, <tool-root>, <repo>);
+    the longest, most specific spelling wins. Flag checks always use the real arguments."""
+    spellings = []
+    for placeholder, text in anchors:
+        variants = {text, text.replace("\\", "/"), text.replace("/", "\\")} if windows else {text}
+        spellings += [(variant.rstrip("/\\"), placeholder) for variant in variants if variant.rstrip("/\\")]
+    spellings.sort(key=lambda row: len(row[0]), reverse=True)
+    flags = re.IGNORECASE if windows else 0
+    result = []
+    for arg in args:
+        for text, placeholder in spellings:
+            arg = re.sub(re.escape(text) + r"(?=[\\/\"']|$)", lambda _match: placeholder, arg, flags=flags)
+        result.append(arg)
+    return result
+
+
+def target_defaults(compile_args: list[str]) -> dict[str, str]:
+    """-march/-mtune the compiler actually selects for these machine options, including a configured default."""
+    machine = [arg for arg in compile_args if arg in {"-m32", "-m64"} or arg.startswith(("-march=", "-mtune="))]
+    output = subprocess.run([compile_args[0], *machine, "-Q", "--help=target"], check=True, text=True,
+                            capture_output=True).stdout
+    found = {}
+    for key in ("march", "mtune"):
+        values = re.findall(rf"(?m)^\s*-{key}=\s+(\S+)\s*$", output)
+        found["target_" + key] = values[0] if len(values) == 1 else "not reported"
+    return found
+
+
+def _last(args: list[str], accept) -> str:
+    values = [arg for arg in args if accept(arg)]
+    return values[-1] if values else "unset"
+
+
+def effective_flags(compile_args: list[str], link_args: list[str], target: dict[str, str]) -> dict:
+    """Effective (last-wins) options of one kernel compile and the library link."""
+    def lto(arg: str) -> bool:
+        return arg in {"-flto", "-fno-lto"} or arg.startswith("-flto=")
+    return {
+        "optimization": _last(compile_args, lambda arg: re.fullmatch(r"-O(\d+|s|z|g|fast)?", arg) is not None),
+        "lto_compile": _last(compile_args, lto), "lto_link": _last(link_args, lto),
+        "march": _last(compile_args, lambda arg: arg.startswith("-march=")),
+        "mtune": _last(compile_args, lambda arg: arg.startswith("-mtune=")),
+        "target_march": target["target_march"], "target_mtune": target["target_mtune"],
+        "visibility": _last(compile_args, lambda arg: arg.startswith("-fvisibility=")),
+        "rtti": _last(compile_args, lambda arg: arg in {"-frtti", "-fno-rtti"}),
+        "exceptions": _last(compile_args, lambda arg: arg in {"-fexceptions", "-fno-exceptions"}),
+        "std": _last(compile_args, lambda arg: arg.startswith("-std=")),
+        "fp_contract": _last(compile_args, lambda arg: arg.startswith("-ffp-contract=")),
+        "floating_point": [arg for arg in compile_args if arg.startswith(FLOATING_POINT_PREFIXES)],
+        "unsafe_math": sorted({arg for arg in [*compile_args, *link_args] if arg in UNSAFE_MATH_FLAGS}),
+    }
+
+
+def observed_effective_flags(compile_commands: dict[str, list[str]], link: list[str]) -> dict:
+    target = target_defaults(next(iter(compile_commands.values())))
+    rows = {name: effective_flags(args, link, target) for name, args in compile_commands.items()}
+    first = next(iter(rows.values()))
+    if any(row != first for row in rows.values()):
+        raise SystemExit(f"Kernel translation units compile with different effective flags: {rows}")
+    return first
+
+
+def effective_flags_errors(observed: object, expected: object) -> tuple[list[str], list[str]]:
+    """(mismatches, keys the lock leaves null). A denylisted option always fails, whatever the lock says."""
+    def valid(value: object, lists: bool) -> bool:
+        return (isinstance(value, list) and all(isinstance(item, str) for item in value)) if lists else isinstance(value, str)
+    lists = {"floating_point", "unsafe_math"}
+    if (not isinstance(observed, dict) or set(observed) != set(EFFECTIVE_FLAG_KEYS)
+            or any(not valid(observed[key], key in lists) for key in EFFECTIVE_FLAG_KEYS)):
+        return ["the receipt has no complete effective_flags record"], []
+    if (not isinstance(expected, dict) or set(expected) != set(EFFECTIVE_FLAG_KEYS)
+            or any(expected[key] is not None and not valid(expected[key], key in lists) for key in EFFECTIVE_FLAG_KEYS)):
+        return ["toolchain-lock.json has no complete effective_flags record for this platform"], []
+    errors = [f"denylisted floating-point options {observed['unsafe_math']}"] if observed["unsafe_math"] else []
+    errors += [f"{key} is {observed[key]!r}, the lock expects {expected[key]!r}" for key in EFFECTIVE_FLAG_KEYS
+               if expected[key] is not None and observed[key] != expected[key]]
+    return errors, [key for key in EFFECTIVE_FLAG_KEYS if expected[key] is None]
+
+
+def check_effective_flags(observed: object, platform: str, lock: dict, context: str,
+                          allow_unpinned: bool = False) -> None:
+    """Refuse a mismatch or a denylisted option. A build (allow_unpinned) prints each value the lock leaves null;
+    installation refuses it."""
+    expected = lock.get("effective_flags", {}).get(platform)
+    errors, unpinned = effective_flags_errors(observed, expected)
+    for key in unpinned:
+        print(f"NK-13 UNPINNED effective_flags.{platform}.{key} = {json.dumps(observed[key])} "
+              "(observed; record it in toolchain-lock.json)")
+    if unpinned and not allow_unpinned:
+        errors.append(f"unpinned (null) lock values {unpinned}")
+    if errors:
+        print(json.dumps({"observed_effective_flags": observed}, indent=2, sort_keys=True))
+        raise SystemExit(f"{context}: effective build flags differ from toolchain-lock.json ({platform}): "
+                         + "; ".join(errors))
 
 
 def source_digest() -> str:
@@ -1051,6 +1260,7 @@ def install_app() -> int:
             or built.get("lock_sha256") != sha256_file(locked.LOCK_PATH)
             or built.get("backend_version") != BACKEND_VERSION or built.get("abi_version") != ABI_VERSION):
         raise SystemExit("Build policy, ABI, toolchain or mirrored sources changed since the build; rebuild first.")
+    check_effective_flags(built.get("effective_flags"), "linux", lock, "--install-app")
     verification = {key: find_verification(key, pattern, built["binary_sha256"], sources)
                     for key, pattern in VERIFICATIONS.items()}
     record = {
@@ -1059,6 +1269,7 @@ def install_app() -> int:
         "lock_sha256": built["lock_sha256"], "builder_sha256": sha256_file(Path(__file__)),
         "shared_builder_sha256": built["shared_builder_sha256"], "godot_cpp_commit": built["godot_cpp_commit"],
         "compiler_version": built["compiler_version"], "cxxflags_appended": built["cxxflags_appended"],
+        "effective_flags": built["effective_flags"],
         "libm_imports": built["libm_imports"], "repository_head": built["repository_head"],
         "mirrored_sources": sources, "verification": verification,
         "engine_version": pinned_engine_identity()[0], "engine_sha256": pinned_engine_identity()[1],
@@ -1138,9 +1349,12 @@ def main() -> int:
     (build_dir / "SConstruct").write_text(sconstruct.replace("openrc_slipstream", library_name), encoding="utf-8")
     env = dict(os.environ, CC="gcc", CXX="g++")
     log_path = TOOL_ROOT / f"build{variant}.log"
+    compdb = build_dir / "compile_commands.json"
+    compdb.unlink(missing_ok=True)
     with log_path.open("w", encoding="utf-8") as log:
         result = subprocess.run([*scons, "-C", str(build_dir), f"-j{args.jobs}", "platform=linux", "arch=x86_64",
-                                 "target=template_release", "verbose=yes"], env=env, stdout=log,
+                                 "target=template_release", "verbose=yes", "compiledb=yes",
+                                 f"compiledb_file={compdb}"], env=env, stdout=log,
                                 stderr=subprocess.STDOUT, text=True)
     if result.returncode != 0:
         tail = log_path.read_text(encoding="utf-8", errors="replace").splitlines()[-40:]
@@ -1150,6 +1364,11 @@ def main() -> int:
     built = build_dir / f"lib/lib{library_name}.so"
     if not built.is_file():
         raise SystemExit(f"SCons finished without producing {built}.")
+    compile_commands = kernel_compile_commands(compdb)
+    link = link_command(log_path, built, build_dir / "link-command.json")
+    observed_flags = observed_effective_flags(compile_commands, link)
+    check_effective_flags(observed_flags, "linux", lock, "build.py", allow_unpinned=True)
+    anchors = path_anchors(build=build_dir, tool_root=TOOL_ROOT, repo=ROOT)
     library.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(built, library)
     imports = libm_imports(library)
@@ -1178,6 +1397,10 @@ def main() -> int:
         "scons_wheel_sha256": lock["scons"]["wheel_sha256"],
         "compiler_version": compiler_version,
         "cxxflags_appended": flags,
+        "effective_flags": observed_flags,
+        "compile_commands": {name: portable_command(command, anchors) for name, command in compile_commands.items()},
+        "compile_database_sha256": sha256_file(compdb),
+        "link_command": portable_command(link, anchors),
         "target": "template_release",
         "libm_imports": imports,
         "repository_head": locked.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture=True).strip(),

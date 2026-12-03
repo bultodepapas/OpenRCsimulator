@@ -49,6 +49,48 @@
       "-fexceptions"
     ]
   },
+  "effective_flags": {
+    "linux": {
+      "optimization": "-O3",
+      "lto_compile": "unset",
+      "lto_link": "unset",
+      "march": "-march=x86-64",
+      "mtune": "unset",
+      "target_march": "x86-64",
+      "target_mtune": "generic",
+      "visibility": "-fvisibility=hidden",
+      "rtti": "unset",
+      "exceptions": "-fexceptions",
+      "std": "-std=c++17",
+      "fp_contract": "-ffp-contract=off",
+      "floating_point": [
+        "-fno-fast-math",
+        "-ffp-contract=off"
+      ],
+      "unsafe_math": []
+    },
+    "windows": {
+      "optimization": "-O3",
+      "lto_compile": "unset",
+      "lto_link": "unset",
+      "march": "unset",
+      "mtune": "unset",
+      "target_march": "x86-64",
+      "target_mtune": "generic",
+      "visibility": "-fvisibility=hidden",
+      "rtti": "unset",
+      "exceptions": "-fexceptions",
+      "std": "-std=c++17",
+      "fp_contract": "-ffp-contract=off",
+      "floating_point": [
+        "-fno-fast-math",
+        "-ffp-contract=off",
+        "-fno-builtin-sin",
+        "-fno-builtin-cos"
+      ],
+      "unsafe_math": []
+    }
+  },
   "build": {
     "target": "template_release",
     "tool_root": "tmp/native-kernel",
