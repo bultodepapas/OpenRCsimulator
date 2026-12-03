@@ -6,6 +6,7 @@ const Policy := preload("res://render/auto_graphics_policy.gd")
 const Graphics := preload("res://debug/godtest_graphics.gd")
 var failures := 0
 var checks := 0
+var profile_dir := ""
 
 
 class ProfileDriver extends "res://debug/godtest_driver.gd":
@@ -33,9 +34,12 @@ func _initialize() -> void:
 func _run() -> void:
 	var owned := OS.get_environment("OPENRC_GODTEST_TEST_PROFILE").replace("\\", "/").simplify_path()
 	var user_dir := OS.get_user_data_dir().replace("\\", "/").simplify_path()
-	if owned.is_empty() or not owned.is_absolute_path() or not user_dir.begins_with(owned.trim_suffix("/") + "/"):
-		_check(false, "explicit redirected disposable user profile required")
+	# Explicit file paths work on macOS too, where XDG_DATA_HOME/APPDATA are ignored.
+	if owned.is_empty() or not owned.is_absolute_path() or owned == user_dir or not DirAccess.dir_exists_absolute(owned) \
+		or not DirAccess.get_files_at(owned).is_empty() or not DirAccess.get_directories_at(owned).is_empty():
+		_check(false, "explicit empty disposable profile directory required")
 	else:
+		profile_dir = owned
 		for index: int in 4:
 			_case(index)
 		_rejections()
@@ -54,7 +58,7 @@ func _case(index: int) -> void:
 	candidate.merge({window_mode = manifest.window_mode, window_resolution = "auto", scene_detail = manifest.scene_detail,
 		camera_view = "pilot", camera_auto_zoom = false, max_fps = manifest.max_fps, vsync_mode = manifest.vsync_mode,
 		reconstruction = "native", master_volume = 0.0}, true)
-	var path := "user://graphics-%d.display" % index
+	var path := profile_dir.path_join("graphics-%d.display" % index)
 	_check(not FileAccess.file_exists(path), "fixture uses a fresh path")
 	_check(Preferences.save_to(path, candidate) == OK, "fixture baseline saved")
 	var adapter := "Intel(R) UHD Graphics 630" if index != 3 else "NVIDIA GeForce RTX 3090"
@@ -101,7 +105,7 @@ func _case(index: int) -> void:
 
 func _rejections() -> void:
 	for index: int in 2:
-		var path := "user://invalid-graphics-%d.display" % index
+		var path := profile_dir.path_join("invalid-graphics-%d.display" % index)
 		_check(Preferences.save_to(path, Preferences.DEFAULTS.duplicate(true)) == OK, "negative baseline saved")
 		var recommendation := {future_unpersisted_key = "simple"} if index == 0 else {tree_detail = "invalid"}
 		var result := Graphics.prepare(path, {}, recommendation, {})
@@ -112,11 +116,11 @@ func _driver_integration() -> void:
 	var driver := ProfileDriver.new()
 	driver.config = {graphics = "automatic", window_mode = "borderless", resolution = [1920, 1080],
 		scene_detail = "low", camera = "pilot", max_fps = 0, vsync_mode = "disabled"}
-	driver._prepare_profile()
+	driver._prepare_profile(profile_dir)
 	_check(driver.failure.is_empty(), "real driver prepares the complete automatic profile")
 	_check(driver.graphics_profile.get("format") == Graphics.FORMAT, "driver records versioned graphics evidence")
 	var app := ProfileApp.new()
-	app.display_preferences = Preferences.new("user://settings.cfg.display")
+	app.display_preferences = Preferences.new(profile_dir.path_join("settings.cfg.display"))
 	driver.app = app
 	_check(app.display_preferences.config.tree_detail == "simple" and app.display_preferences.config.ground_detail == "simple", "driver no longer filters independent lightweight controls")
 	_check(driver._check_graphics("test Home"), "driver accepts product readback")

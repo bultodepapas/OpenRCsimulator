@@ -75,8 +75,9 @@ def validate_graphics(manifest: dict, identity: dict, phases: list[dict]) -> dic
     headless = manifest.get("headless") is True
     def pixels(key):
         value = inputs.get(key)
+        minimum = 0 if headless or key == "usable" else 1
         return (isinstance(value, list) and len(value) == 2
-                and all(finite_number(n) and n == int(n) and n >= (0 if headless else 1) for n in value))
+                and all(finite_number(n) and n == int(n) and n >= minimum for n in value))
     if (not finite_number(inputs.get("output_pixels"))
             or not same(inputs["output_pixels"], manifest["resolution"][0] * manifest["resolution"][1])
             or any(type(inputs.get(k)) is not bool for k in ("arm64", "forward_plus", "dynamic_resolution_supported",
@@ -92,6 +93,13 @@ def validate_graphics(manifest: dict, identity: dict, phases: list[dict]) -> dic
     method = manifest.get("rendering_method")
     if method in ("gl_compatibility", "mobile", "forward_plus") and inputs.get("forward_plus") is not (method == "forward_plus"):
         issues.append("automatic graphics policy renderer differs from the requested method")
+    if not headless:
+        diagnostic = identity.get("diagnostics", {})
+        if (not isinstance(diagnostic, dict) or diagnostic.get("adapter_name") != inputs.get("adapter")
+                or diagnostic.get("os_name") != inputs.get("os_name")
+                or diagnostic.get("rendering_method") not in ("gl_compatibility", "mobile", "forward_plus")
+                or inputs.get("forward_plus") is not (diagnostic.get("rendering_method") == "forward_plus")):
+            issues.append("automatic graphics hardware inputs differ from runtime diagnostics")
     for phase in phases:
         if not isinstance(phase, dict):
             issues.append("invalid phase in automatic graphics evidence")

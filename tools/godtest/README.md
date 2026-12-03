@@ -207,6 +207,15 @@ python tools/godot/run_checked.py --timeout 60 -- <absolute-godot> --headless --
 python tools/godot/run_checked.py --timeout 60 --require-text 'GOD_FRAME_TESTS: 0 failed' -- <absolute-godot> --headless --path app --script <absolute-repo>/research/performance/godtest/test_frames.gd -- --test-output=<fresh-absolute-output>
 ```
 
+`app/test.sh` runs `research/performance/godtest/test_graphics_profile.gd` in its
+required integration-runtime partition, with explicit paths in a fresh disposable
+profile directory (also on macOS, which ignores XDG_DATA_HOME/APPDATA).
+It checks the real policy and preference writer, driver startup preparation and
+Home readback, including omitted lightweight fields and invalid recommendations.
+The Python fixtures check the matching receipt reducer and resume source binding.
+Headless evidence checks configuration consistency only; rendered effects and
+target-hardware performance require the admitted rendered tour.
+
 Runtime changes also use the affected existing startup/frame/controller checks.
 Rendered campaigns run serially on named real hardware, at verified 1080p first;
 Apple Silicon Retina uses the native-panel exception in the

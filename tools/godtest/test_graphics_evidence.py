@@ -30,7 +30,8 @@ def fixture():
                    recommendation=recommendation, overrides=overrides, applied=applied,
                    skipped={k: overrides[k] for k in recommendation if k in overrides},
                    expected=expected, readback=copy.deepcopy(expected))
-    identity = dict(graphics=receipt, effective_display=copy.deepcopy(expected))
+    identity = dict(graphics=receipt, effective_display=copy.deepcopy(expected),
+                    diagnostics=dict(adapter_name="Intel UHD 630", os_name="Linux", rendering_method="gl_compatibility"))
     phases = [dict(id="0-6-runway_circuit", name="runway_circuit", requested=True, status="complete",
                    graphics_preferences=copy.deepcopy(expected))]
     return manifest, identity, phases
@@ -140,6 +141,19 @@ class GraphicsEvidenceTests(unittest.TestCase):
         manifest["headless"] = True
         identity["graphics"]["inputs"].update(adapter="", screen=[0, 0], usable=[0, 0], screen_scale=0, refresh_hz=-1)
         self.assertEqual(validate_graphics(manifest, identity, phases)["status"], "complete")
+
+    def test_rendered_usable_rect_can_be_unavailable(self):
+        manifest, identity, phases = fixture()
+        identity["graphics"]["inputs"]["usable"] = [0, 0]
+        self.assertEqual(validate_graphics(manifest, identity, phases)["status"], "complete")
+
+    def test_policy_inputs_match_actual_runtime_even_with_auto_renderer(self):
+        for key, value in (("adapter_name", "other GPU"), ("rendering_method", "forward_plus"), ("os_name", "Windows")):
+            with self.subTest(key=key):
+                manifest, identity, phases = fixture()
+                manifest["rendering_method"] = "auto"
+                identity["diagnostics"][key] = value
+                self.assertEqual(validate_graphics(manifest, identity, phases)["status"], "incomplete")
 
     def test_legacy_automatic_is_unverified_but_fixed_is_unchanged(self):
         manifest, identity, phases = fixture()

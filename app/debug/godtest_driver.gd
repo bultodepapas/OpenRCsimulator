@@ -265,9 +265,11 @@ func _profile_is_owned(user_dir: String) -> bool:
 	return user_dir.to_lower().begins_with(prefix.to_lower()) if OS.get_name() == "Windows" else user_dir.begins_with(prefix)
 
 
-func _prepare_profile() -> void:
+func _prepare_profile(profile_root: String = "user://") -> void:
 	# Fresh isolated settings only. Product validators still load/apply these files.
-	if FileAccess.file_exists("user://settings.cfg") or FileAccess.file_exists("user://settings.cfg.display"):
+	var settings_path := profile_root.path_join("settings.cfg")
+	var display_path := profile_root.path_join("settings.cfg.display")
+	if FileAccess.file_exists(settings_path) or FileAccess.file_exists(display_path):
 		failure = "benchmark requires fresh run-owned settings"
 		return
 	if config.has("dynamic_resolution_fps") and config.get("graphics", "fixed") == "fixed":
@@ -282,7 +284,7 @@ func _prepare_profile() -> void:
 	settings.set_value("ui", "language", "en")
 	settings.set_value("ui", "first_flight_hint_seen", true)
 	settings.set_value("updates", "check", false)
-	if settings.save("user://settings.cfg") != OK:
+	if settings.save(settings_path) != OK:
 		failure = "cannot prepare isolated settings"
 		return
 	var display := ConfigFile.new()
@@ -307,10 +309,10 @@ func _prepare_profile() -> void:
 	display.set_value("camera", "auto_zoom", false)
 	# Silent desk runs: mute the Master bus only; streams and mixing still run.
 	display.set_value("audio", "master_volume", 0.0)
-	if display.save("user://settings.cfg.display") != OK:
+	if display.save(display_path) != OK:
 		failure = "cannot prepare isolated display settings"
 	elif str(config.get("graphics", "fixed")) == "automatic":
-		_apply_automatic_graphics("user://settings.cfg.display")
+		_apply_automatic_graphics(display_path)
 	OS.set_environment("OPENRC_SCENE_DETAIL", str(config.get("scene_detail", "medium")))
 
 

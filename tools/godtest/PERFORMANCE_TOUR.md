@@ -44,10 +44,23 @@ python3 tools/godtest/godtest.py performance-tour --repeats 3 \
 
 `--graphics fixed` (the default) keeps the comparison workload: MSAA and other
 graphics options stay at the product defaults, and only scene detail, window and pacing come
-from the tour. `--graphics automatic` instead writes the first-run recommendation that
-a fresh install stores for the GPU it runs on: MSAA, shadows, birds, runway meadow,
-aircraft lighting and 3D render scale. The product's own preference writer stores
-it, and the case records it as `identity.graphics`. Pair it with the renderer
+from the tour. `--graphics automatic` applies the complete first-run GPU recommendation,
+including independent tree/ground detail, flag animation, lens/impact effects and
+aircraft VFX. The benchmark owns scene detail, window, pacing, camera, mute and
+Native reconstruction. Dynamic resolution stays **off** unless explicitly requested;
+an explicit render scale also overrides the recommendation. These are recorded
+exceptions, so this workload does not qualify the player's full Automatic mode or
+its stock Compatibility adaptation controller. Use the separate
+[Compatibility adaptation route](../../docs/plans/dynamic-resolution.md#native-platform-trials)
+for that controller's evidence.
+
+The product preference writer stores the profile. The versioned `identity.graphics`
+receipt records every policy input, recommended key, applied value and override,
+then checks persisted readback, loaded Home preferences and each completed phase.
+Unaccounted policy keys or drift make the result ineligible. Legacy Automatic
+receipts cannot establish this contract; preserve them under their original source.
+Fixed-scale flight checks also cover a scale inferred from the recommendation.
+Pair Automatic with the renderer
 Automatic would choose; on an integrated GPU that is
 `--rendering-method gl_compatibility --scene-detail low`. Fixed and automatic
 results are different workloads and are not compared.

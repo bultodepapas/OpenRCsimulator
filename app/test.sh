@@ -582,7 +582,7 @@ if [[ "$TEST_PART" != all && "$TEST_PART" != integration && "$TEST_PART" != inte
 section "GOD-13: complete Automatic profile survives persistence and Home loading"; section_body() {
 PROFILE_DIR="$(mktemp -d "$CHECK_OUT/godtest-profile.XXXXXX")"
 trap 'rm -rf -- "$PROFILE_DIR"' EXIT
-XDG_DATA_HOME="$PROFILE_DIR" APPDATA="$PROFILE_DIR" OPENRC_GODTEST_TEST_PROFILE="$PROFILE_DIR" \
+OPENRC_GODTEST_TEST_PROFILE="$PROFILE_DIR" \
   run_with_timeout 180 --script "$HERE/../research/performance/godtest/test_graphics_profile.gd"
 }; end_section
 
