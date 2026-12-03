@@ -4,6 +4,7 @@ const Lights := preload("res://render/world/aircraft_lights.gd")
 const Vfx := preload("res://render/lighting/lighting_vfx.gd")
 const Profile := preload("res://render/lighting/lighting_profile.gd")
 const Policy := preload("res://render/lighting/lighting_policy.gd")
+const ShadowSettings := preload("res://render/shadow_settings.gd")
 const ShaderClock := preload("res://render/shader_clock.gd")
 const RGB_STRIP := preload("res://render/lighting/rgb_strip.gdshader")
 
@@ -78,11 +79,25 @@ func _test_moving_strips(stage: Node3D) -> void:
 		and right_light.light_color.is_equal_approx(Color.GREEN))
 	_check("upper-only right zone owns the second bounded spill", vfx._spills[1].zone_id == "strip_top_right"
 		and int(vfx.budget_info().spill_lights_allocated) == 2 and int(vfx.budget_info().scene_grant.spill_lights) == 2)
-	_check("colored specular response remains shadowless and bounded", is_equal_approx(left_light.light_specular, 0.35)
-		and not left_light.shadow_enabled and is_equal_approx(left_light.omni_range, 2.7))
+	var wreck_copy := actor.duplicate()
+	_check("an illuminated aircraft duplicates its hardware without copying the rig's live spill",
+		kit.find_children("strip_spill_*", "OmniLight3D", true, false).size() == 2
+		and wreck_copy.has_node("NightKit/strip_left")
+		and wreck_copy.find_children("strip_spill_*", "OmniLight3D", true, false).is_empty())
+	wreck_copy.free()
+	var expect_shadow := DisplayServer.get_name() != "headless" \
+		and RenderingServer.get_current_rendering_method() in ["forward_plus", "mobile"] and ShadowSettings.native_enabled()
+	_check("High spill retains bounded range and follows the renderer and native shadow policy", is_equal_approx(left_light.light_specular, 0.35)
+		and left_light.shadow_enabled == expect_shadow and is_equal_approx(left_light.omni_range, 2.7))
 	var previous_position := left_light.global_position
 	var left_local_mount := left_light.position
 	var right_local_mount := right_light.position
+	var origin := actor.position
+	actor.position += Vector3(100000.0, -20000.0, 75000.0)
+	vfx.advance(1.0, _telemetry())
+	_check("translating the aircraft preserves millimetre-scale local spill mounts",
+		left_light.position.is_equal_approx(left_local_mount) and right_light.position.is_equal_approx(right_local_mount))
+	actor.position = origin
 	left.rotate_x(0.35)
 	left.position += Vector3(0.2, -0.1, 0.3)
 	actor.rotate_y(-0.25)
@@ -140,11 +155,13 @@ func _test_moving_strips(stage: Node3D) -> void:
 	Policy.quality = "low"
 	vfx.advance(1.0, _telemetry())
 	_check("Low quality suppresses transformed spills", not left_light.visible and not right_light.visible
+		and not left_light.shadow_enabled and not right_light.shadow_enabled
 		and int(vfx.budget_info().scene_grant.spill_lights) == 0)
 	Policy.quality = "high"
 	vfx.advance(1.0, _telemetry())
 	vfx.set_mode("nav")
 	_check("NAV mode synchronously returns every spill grant", not left_light.visible and not right_light.visible
+		and not left_light.shadow_enabled and not right_light.shadow_enabled
 		and int(vfx.budget_info().scene_grant.spill_lights) == 0)
 	vfx.set_mode("all")
 	vfx.advance(1.0, _telemetry())

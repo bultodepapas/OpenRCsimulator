@@ -78,11 +78,15 @@ func _fleet() -> void:
 		root.add_child(airplane.root)
 		var kit := Kit.attach(airplane.root)
 		kit.get_node("landing_light").visible = false
-		var left: Node3D = kit.get_node("strip_left")
-		var right: Node3D = kit.get_node("strip_right")
-		if not _strip_override.is_empty():
-			for node: MeshInstance3D in [left, right]:
-				(node.mesh.surface_get_material(0) as ShaderMaterial).shader = load(_strip_override)
+		var emitters: Array[ShaderMaterial] = []
+		var lit_radiances: Array = []
+		for strip_name: String in ["strip_left", "strip_right"]:
+			var strip_mesh: MeshInstance3D = kit.get_node(strip_name)
+			var material := strip_mesh.get_active_material(0) as ShaderMaterial
+			if not _strip_override.is_empty():
+				material.shader = load(_strip_override)
+			emitters.append(material)
+			lit_radiances.append(material.get_shader_parameter("radiance"))
 		for exposure in [0.6, 30.0]:
 			Exposure.set_value(exposure)
 			_environment.tonemap_exposure = exposure
@@ -94,11 +98,12 @@ func _fleet() -> void:
 					_camera.fov = placement.y
 					_camera.position = center + Vector3(0.2, sin(deg_to_rad(angle)), -cos(deg_to_rad(angle))).normalized() * placement.x
 					_camera.look_at(center)
-					left.visible = true
-					right.visible = true
+					# Hold mounting hardware, depth and pose fixed in the emission control.
+					for i in emitters.size():
+						emitters[i].set_shader_parameter("radiance", lit_radiances[i])
 					var lit := await _grab()
-					left.visible = false
-					right.visible = false
+					for emitter in emitters:
+						emitter.set_shader_parameter("radiance", 0.0)
 					var bare := await _grab()
 					var name := "%s-e%s-d%d-f%d-a%d" % [id, str(exposure), int(placement.x), int(placement.y), int(angle)]
 					lit.save_png(_out.path_join(name + ".png"))

@@ -40,6 +40,16 @@ HINTS = {
 # These scripts deliberately exit successfully before their pixel assertions in a
 # headless run. Keep their skip and completion evidence distinct from parse checks.
 PIXEL_CONTRACTS = {
+    "res://tests/test_lighting_bulb_pixels.gd": (
+        b"Physical bulb pixels SKIPPED: native rendering required at 1920x1080.",
+        rb"Physical bulb native pixels: (0|[1-9][0-9]*) checks, (0|[1-9][0-9]*) failed",
+        26,
+    ),
+    "res://tests/test_lighting_spill_receivers.gd": (
+        b"Aircraft spill receiver pixels SKIPPED: native rendering required at 1920x1080.",
+        rb"Aircraft spill receiver pixels: (0|[1-9][0-9]*) checks, (0|[1-9][0-9]*) failed",
+        14,
+    ),
     "res://tests/test_lighting_segment_filter.gd": (
         b"Lighting segment pixels SKIPPED: native rendering required at 1920x1080.",
         rb"Lighting segment filter: (0|[1-9][0-9]*) checks, (0|[1-9][0-9]*) failed",
@@ -51,7 +61,7 @@ PIXEL_CONTRACTS = {
         13,
     ),
 }
-PIXEL_SKIP_PREFIXES = ("Lighting segment pixels SKIPPED:", "Lighting skin pixels SKIPPED:")
+PIXEL_SKIP_PREFIXES = tuple(marker.partition(b":")[0].decode("ascii") + ":" for marker, _, _ in PIXEL_CONTRACTS.values())
 
 
 def pixel_skip(log: Path, command: list[str], size: int, sha256: str) -> str:
@@ -66,8 +76,8 @@ def pixel_skip(log: Path, command: list[str], size: int, sha256: str) -> str:
     expected, _, minimum = PIXEL_CONTRACTS[script]
     skips = {marker: name for name, (marker, _, _) in PIXEL_CONTRACTS.items()}
     completions = [(name, re.compile(pattern)) for name, (_, pattern, _) in PIXEL_CONTRACTS.items()]
-    completion_prefixes = (b"Lighting segment filter:", b"Lighting skin patterns:")
-    skip_prefixes = (b"Lighting segment pixels SKIPPED:", b"Lighting skin pixels SKIPPED:")
+    completion_prefixes = tuple(pattern.partition(b":")[0] + b":" for _, pattern, _ in PIXEL_CONTRACTS.values())
+    skip_prefixes = tuple(prefix.encode("ascii") for prefix in PIXEL_SKIP_PREFIXES)
     outcome = ""
     reported_checks = 0
     successful_checks = 0

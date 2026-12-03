@@ -48,7 +48,10 @@ void vertex() {
 		width_gain *= mix(1.0, 1.0 - 0.85 * smoothstep(3.0, 10.0, physical_width / metres_per_pixel), UV2.y);
 	}
 	vec3 facing = normalize(MODELVIEW_NORMAL_MATRIX * outward);
-	underside = dot(facing, normalize(-centre));
+	// Keep the upper/lower orientation cue on its installed side when wing depth
+	// rounds to a tie in a distant pilot view, including the physical lenses.
+	vec3 to_camera = normalize(-centre);
+	underside = min(dot(facing, to_camera), dot(normalize(MODELVIEW_NORMAL_MATRIX * face_dir), to_camera));
 	arc_u = use_path_uv ? clamp(UV.y, 0.0, 1.0) : (physical_lens > 0.5 ? UV.x : clamp((projected - axis_range.x) / max(axis_range.y, 0.00001), 0.0, 1.0));
 }
 
@@ -63,7 +66,7 @@ void fragment() {
 	float emitted = min(max(radiance * width_gain, 0.0), cap) * max(effect_gain * sampled.a, 0.0);
 	float shape = 1.0;
 	if (physical_lens > 0.5) {
-		if (!FRONT_FACING) { discard; }
+		if (!FRONT_FACING || underside <= 0.0) { discard; }
 		shape = 0.4 + 0.6 * sqrt(max(dot(normalize(NORMAL), normalize(VIEW)), 0.0));
 	}
 	ALBEDO = encode_for_engine(sampled.rgb * emitted * shape);

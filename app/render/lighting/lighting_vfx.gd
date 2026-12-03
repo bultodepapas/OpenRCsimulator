@@ -5,6 +5,7 @@ extends RefCounted
 const RGB_LAMP_SHADER := preload("res://render/lighting/rgb_lamp.gdshader")
 const Patterns := preload("res://render/lighting/lighting_patterns.gd")
 const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
+const ShadowSettings := preload("res://render/shadow_settings.gd")
 const SceneBudget := preload("res://render/lighting/lighting_scene_budget.gd")
 const Magnifier := preload("res://render/camera/magnifier.gd")
 const MAX_EFFECTS := 2
@@ -62,6 +63,10 @@ var _last_maneuver := false
 var _last_cue_key := ""
 var _event_serial := 0
 var _spill_fade := 1.0
+## Compatibility's shadow pass adds sRGB-encoded lighting to the base pass and
+## changes exposed paint brightness. Keep its calibrated single-pass spill.
+var _supports_spill_shadows := DisplayServer.get_name() != "headless" \
+	and RenderingServer.get_current_rendering_method() in ["forward_plus", "mobile"]
 var _distance_fade := 1.0
 var _scene_budget: RefCounted
 var _scene_grant := {"spill_lights": 0, "vfx_anchors": 0}
@@ -364,6 +369,12 @@ func apply_scene_budget(grant: Dictionary) -> void:
 		var light: OmniLight3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
 		if not is_instance_valid(light): continue
 		light.visible = bool(binding.get("wants_visible", false)) and spill_left > 0 and _spill_source_live(binding)
+		# Budget revocations precede grants. Only a granted High spill may draw
+		# native positional shadows, subject to the user's native-shadow setting.
+		var casts_shadow := light.visible and _supports_spill_shadows and LightingPolicy.quality == "high" \
+			and ShadowSettings.native_enabled()
+		if light.shadow_enabled != casts_shadow:
+			light.shadow_enabled = casts_shadow
 		if light.visible: spill_left -= 1
 	var desired_pool_ids: Dictionary = {}
 	var effects_left := mini(MAX_EFFECTS, maxi(0, int(grant.get("vfx_anchors", 0))))
@@ -543,7 +554,9 @@ func _create_spill_lights(profile: Dictionary) -> void:
 		# Articulated hosts may update after the rig's advance in the same frame.
 		# Inherit that final strip pose directly, without scaling the bounded light volume.
 		light.set_disable_scale(true)
-		strip.add_child(light)
+		# The rig owns this budgeted light. Duplicating the aircraft for a wreck
+		# must copy the hardware without copying a second, unregistered light.
+		strip.add_child(light, false, Node.INTERNAL_MODE_BACK)
 		# Remember identity without extending mesh/material lifetimes beyond the source node.
 		_spills.append({"light": light, "strip": strip, "source_mesh_id": strip.mesh.get_instance_id(), "mount": mount,
 			"zone": zone, "zone_id": zone_id, "base_energy": SPILL_ENERGY * brightness * zone_brightness})
@@ -657,16 +670,19 @@ func _update_spill_attachment(binding: Dictionary) -> bool:
 	if not strip_transform.is_finite() or absf(strip_transform.basis.determinant()) < 0.000000000001:
 		return false
 	# Normals use inverse transpose, including a rotated nonuniformly scaled host.
-	var outward: Vector3 = strip_transform.basis.inverse().transposed() * Vector3(mount.face)
+	var inverse_basis := strip_transform.basis.inverse()
+	var outward: Vector3 = inverse_basis.transposed() * Vector3(mount.face)
 	var normal_length := outward.length()
 	if not outward.is_finite() or not is_finite(normal_length) or normal_length < 0.000001:
 		return false
 	var clearance := clampf(float(mount.clearance) / normal_length, 0.001, 0.05)
-	var position := strip_transform * Vector3(mount.center) + outward / normal_length * clearance
-	var local_position := strip_transform.affine_inverse() * position
+	# Translation cancels for a child of the emitting strip. Transform only the
+	# clearance vector; a world-space round trip loses millimetres far from the origin.
+	var local_position := Vector3(mount.center) + inverse_basis * (outward * (clearance / normal_length))
 	if not local_position.is_finite():
 		return false
-	light.position = local_position
+	if light.position != local_position:
+		light.position = local_position
 	return true
 
 

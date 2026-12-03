@@ -17,9 +17,11 @@ func _run() -> void:
 	_test_physical_geometry()
 	_test_authored_mounts_and_rig()
 	_test_fitted_curved_wing()
+	_test_fitted_strip_stays_on_one_hinged_part()
 	_test_small_triangle_fitting()
 	_test_concave_span_fitting()
 	_test_hidden_parent_is_not_a_bulb_host()
+	_test_automatic_bulb_between_probe_axes()
 	await process_frame
 	print("Physical aircraft LEDs: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
@@ -306,6 +308,47 @@ func _test_small_triangle_fitting() -> void:
 	for point: Vector3 in points:
 		contact = contact and point.is_finite() and point.y >= 0.0 and point.y <= 0.002
 	_check("small imported-mesh triangles remain hittable in surface fitting", contact)
+	var tape: Dictionary = Lights._fit_surface_line(source, bvh, Vector3.UP, Lights.STRIP_WIDTH_M)
+	_check("a four-millimeter ledge cannot support a fifteen-millimeter tape", tape.line.is_empty())
+
+
+func _test_fitted_strip_stays_on_one_hinged_part() -> void:
+	# A flush joint at x=-0.7 has no air gap. A centerline-only search could
+	# carry the entire strip on one part when the other part articulates.
+	var aircraft := Node3D.new()
+	root.add_child(aircraft)
+	var tip_part := MeshInstance3D.new()
+	tip_part.name = "FoldingTip"
+	var tip_box := BoxMesh.new()
+	tip_box.size = Vector3(0.3, 0.08, 0.3)
+	tip_part.mesh = tip_box
+	tip_part.position.x = -0.85
+	aircraft.add_child(tip_part)
+	var inner := MeshInstance3D.new()
+	inner.name = "InnerWing"
+	var inner_box := BoxMesh.new()
+	inner_box.size = Vector3(1.7, 0.08, 0.3)
+	inner.mesh = inner_box
+	inner.position.x = 0.15
+	aircraft.add_child(inner)
+	var kit := Lights.attach(aircraft)
+	var tape := kit.get_node_or_null("strip_top_left") as MeshInstance3D
+	var points := PackedVector3Array()
+	var chosen: MeshInstance3D
+	if tape != null:
+		points = tape.get_meta("lighting_centerline", PackedVector3Array())
+		chosen = aircraft.get_node_or_null(tape.get_meta("lighting_surface_host", NodePath())) as MeshInstance3D
+	_check("automatic tape retains its sampled rigid host", chosen == inner and points.size() >= 2)
+	var attached := chosen == inner and points.size() >= 2
+	tip_part.rotation.z = 0.7
+	inner.rotation.z = -0.3
+	Lights.update_dynamic(kit, aircraft, 1.0)
+	if attached:
+		for point: Vector3 in points:
+			var local := inner.transform.affine_inverse() * (tape.transform * point)
+			attached = attached and absf(local.x) <= 0.8501 and absf(local.y - 0.04015) < 0.00005
+	_check("all retained strip stations remain on the longer inboard skin after articulation", attached)
+	aircraft.free()
 
 
 func _test_concave_span_fitting() -> void:
@@ -375,6 +418,31 @@ func _test_hidden_parent_is_not_a_bulb_host() -> void:
 	Lights._seat_bulbs(aircraft, kit, {})
 	_check("a visible mesh inside a hidden parent cannot steal a bulb's mount",
 		decoy.visible and not decoy.is_visible_in_tree() and lamp.get_meta("lighting_surface_host", NodePath()) == aircraft.get_path_to(visible_host))
+	kit.free()
+	aircraft.free()
+
+
+func _test_automatic_bulb_between_probe_axes() -> void:
+	var aircraft := Node3D.new()
+	var skin := MeshInstance3D.new()
+	var triangles := SurfaceTool.new()
+	triangles.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Both triangles miss the axial rays, and the distant triangle pulls the
+	# host's bounds center beyond the near triangle's angular footprint.
+	for center in [Vector3(0.04, 0.03, 0.02), Vector3(1.0, 0.05, 0.2)]:
+		for corner in [Vector3.ZERO, Vector3(0.01, 0, 0), Vector3(0, 0, 0.01)]:
+			triangles.add_vertex(center + corner)
+	skin.mesh = triangles.commit()
+	aircraft.add_child(skin)
+	var kit := Node3D.new()
+	var bulb := Lights.bulb("strobe_left", Color.WHITE, Vector3.ZERO, 0.02)
+	kit.add_child(bulb)
+	Lights._seat_bulbs(aircraft, kit, {})
+	var contact := bulb.position - bulb.basis.y * 0.0003
+	_check("an automatic strobe between axial rays seats on the actual near triangle",
+		bulb.get_meta("lighting_surface_host", NodePath()) == aircraft.get_path_to(skin)
+		and absf(contact.y - 0.03) < 0.00001 and contact.x >= 0.04 and contact.z >= 0.02
+		and contact.x + contact.z <= 0.07001 and bulb.position.length() < Lights.LAMP_SEARCH_M)
 	kit.free()
 	aircraft.free()
 

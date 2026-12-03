@@ -55,6 +55,7 @@ DIRECT_SOURCES = (
     "app/tests/test_field_failures.py", "app/tests/test_treeline_readability.py",
     "app/tests/treeline_readability.py", "tools/ci/capture_groups.py",
     "app/tests/test_lighting_skin_patterns.gd", "app/tests/test_lighting_segment_filter.gd",
+    "app/tests/test_lighting_bulb_pixels.gd", "app/tests/test_lighting_spill_receivers.gd",
     "tools/godot/run_checked.py", "tools/godot/summarize.py", "tools/grass/quality_compare.py",
     "tools/trees/check_review.py", "tools/trees/check_wind.py",
     "tools/terrain/check_horizon.py", "tools/atmosphere/check_phase6.py",

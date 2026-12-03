@@ -255,14 +255,20 @@ record_check quality:aircraft-lights
 OPENRC_TEST_GODOT="$GODOT" python3 "$HERE/tests/test_field_failures.py" FieldFailureRoutes.test_interactive_routes_show_a_focused_localized_error_panel
 record_check quality:field-failures
 # CI-09: these pixel suites skip under headless unit runs; render them at 1920x1080 and require their completion lines.
-for suite in "skin_patterns:Lighting skin patterns: " "segment_filter:Lighting segment filter: "; do
-  rm -f "$CAPTURES/lighting-pixels/${suite%%:*}-metrics.json"
+for suite in "skin_patterns:Lighting skin patterns: " "segment_filter:Lighting segment filter: " \
+    "bulb_pixels:Physical bulb native pixels: " "spill_receivers:Aircraft spill receiver pixels: "; do
+  pixel_args=()
+  case "${suite%%:*}" in
+    skin_patterns|segment_filter)
+      metrics="$CAPTURES/lighting-pixels/${suite%%:*}-metrics.json"
+      rm -f "$metrics"
+      pixel_args=(-- "--lighting-metrics-out=$metrics") ;;
+  esac
   xvfb-run -a -s "-screen 0 1920x1080x24" python3 "$HERE/../tools/godot/run_checked.py" --timeout 300 \
     --out-dir "$CAPTURES/lighting-pixels" --label "lighting-${suite%%:*}" \
     --require-text "${suite#*:}" --require-text " checks, 0 failed" -- \
     "$GODOT" --path "$HERE" "${RENDER_ARGS[@]}" --audio-driver Dummy --resolution 1920x1080 \
-    --script "res://tests/test_lighting_${suite%%:*}.gd" \
-    -- --lighting-metrics-out="$CAPTURES/lighting-pixels/${suite%%:*}-metrics.json"
+    --script "res://tests/test_lighting_${suite%%:*}.gd" "${pixel_args[@]}"
   # The literal markers above cannot reject "0 checks"; require a nonzero assertion count.
   grep -qE "^${suite#*:}[1-9][0-9]* checks, 0 failed" "$CAPTURES/lighting-pixels/lighting-${suite%%:*}-"*/engine.log \
     || { echo "lighting pixels ${suite%%:*}: no nonzero completion line" >&2; exit 1; }

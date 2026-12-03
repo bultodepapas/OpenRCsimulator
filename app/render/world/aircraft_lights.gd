@@ -230,8 +230,10 @@ static func triangles(root: Node3D) -> PackedVector3Array:
 static func _geometry_arrays(root: Node3D, collect_points := true, collect_faces := true, mounts_only := false) -> Dictionary:
 	var points := PackedVector3Array()
 	var faces := PackedVector3Array()
-	for node in root.find_children("*", "MeshInstance3D", true, false):
-		var mi := node as MeshInstance3D
+	var host_starts := {}
+	var meshes := root.find_children("*", "MeshInstance3D", true, false)
+	for host_index in meshes.size():
+		var mi := meshes[host_index] as MeshInstance3D
 		if mi.mesh == null or (mounts_only and not is_mount_surface(mi, root)):
 			continue
 		var include_points := collect_points and (mi.mesh is ArrayMesh or mi.mesh is PrimitiveMesh)
@@ -253,13 +255,15 @@ static func _geometry_arrays(root: Node3D, collect_points := true, collect_faces
 			if include_points:
 				points.append_array(verts)
 			if include_faces:
+				if mounts_only:
+					host_starts[faces.size()] = host_index
 				var idx: Variant = arrays[Mesh.ARRAY_INDEX]
 				if idx is PackedInt32Array and not (idx as PackedInt32Array).is_empty():
 					for k: int in idx:
 						faces.append(verts[k])
 				else:
 					faces.append_array(verts)
-	return {points = points, triangles = faces}
+	return {points = points, triangles = faces, host_starts = host_starts}
 
 
 ## Under-wing lines {left, right}: the model's triangles are sliced by vertical planes at STRIP_STATIONS span stations
@@ -396,11 +400,25 @@ static func _is_vertical_dominant_face_normal(normal: Vector3) -> bool:
 	return vertical * vertical > horizontal_x * horizontal_x + horizontal_z * horizontal_z
 
 
+## Each surface owns an index stream so adjacent lens triangles can share vertices.
+class LedSurface extends SurfaceTool:
+	var vertex_count := 0
+
+	func push(point: Vector3) -> void:
+		add_vertex(point)
+		vertex_count += 1
+
+	func triangle(a: int, b: int, c: int) -> void:
+		add_index(a)
+		add_index(b)
+		add_index(c)
+
+
 ## Ribbon vertices lie on the centerline; NORMAL is across and UV.x is side.
 ## Authored ribbons store normalized host-local path distance in UV.y for RGB patterns.
 static func strip(name: String, line: PackedVector3Array, color := STRIP_COLOR, face := Vector3.DOWN, authored_across := false,
 		width_m := STRIP_WIDTH_M, surface_normals := PackedVector3Array()) -> MeshInstance3D:
-	var st := SurfaceTool.new()
+	var st := LedSurface.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var distances := PackedFloat64Array()
 	distances.resize(line.size())
@@ -421,8 +439,9 @@ static func strip(name: String, line: PackedVector3Array, color := STRIP_COLOR, 
 			st.set_uv(Vector2(corner[1], corner[2]))
 			st.set_uv2(Vector2(0.0, 1.0)) # physical-kit halo, not a physical vertex
 			st.set_color(Color.WHITE)
-			st.add_vertex(corner[0])
-	var hardware := SurfaceTool.new()
+			st.add_index(st.vertex_count)
+			st.push(corner[0])
+	var hardware := LedSurface.new()
 	hardware.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(line.size() - 1):
 		_tape_segment(hardware, line[i], line[i + 1], _strip_normal(surface_normals, i, face),
@@ -506,17 +525,23 @@ static func _hardware_material() -> StandardMaterial3D:
 	return material
 
 
-static func _hardware_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3, color: Color) -> void:
-	var points := [a, b, c, a, c, d] if (b - a).cross(c - a).dot(normal) <= 0.0 else [a, c, b, a, d, c]
-	for point: Vector3 in points:
-		st.set_normal(normal)
-		st.set_color(color)
-		st.set_uv(Vector2.ZERO)
-		st.set_uv2(Vector2.ZERO)
-		st.add_vertex(point)
+static func _hardware_quad(st: LedSurface, a: Vector3, b: Vector3, c: Vector3, d: Vector3, normal: Vector3, color: Color) -> void:
+	var base := st.vertex_count
+	st.set_normal(normal)
+	st.set_color(color)
+	st.set_uv(Vector2.ZERO)
+	st.set_uv2(Vector2.ZERO)
+	for point: Vector3 in [a, b, c, d]:
+		st.push(point)
+	if (b - a).cross(c - a).dot(normal) <= 0.0:
+		st.triangle(base, base + 1, base + 2)
+		st.triangle(base, base + 2, base + 3)
+	else:
+		st.triangle(base, base + 2, base + 1)
+		st.triangle(base, base + 3, base + 2)
 
 
-static func _tape_segment(st: SurfaceTool, a: Vector3, b: Vector3, na: Vector3, nb: Vector3, width: float) -> void:
+static func _tape_segment(st: LedSurface, a: Vector3, b: Vector3, na: Vector3, nb: Vector3, width: float) -> void:
 	var direction := (b - a).normalized()
 	var sa := direction.cross(na).normalized() * width * 0.5
 	var sb := direction.cross(nb).normalized() * width * 0.5
@@ -538,25 +563,34 @@ static func _tape_segment(st: SurfaceTool, a: Vector3, b: Vector3, na: Vector3, 
 
 ## Physical vertices and halos share one material and therefore one clock/profile update.
 ## UV2.x distinguishes true metre-space vertices; UV2.y opts a halo into the near-detail fade.
-static func _dome(st: SurfaceTool, centre: Vector3, basis: Basis, radius: float, height: float,
+static func _dome(st: LedSurface, centre: Vector3, basis: Basis, radius: float, height: float,
 		arc: float, color: Color, emissive: bool) -> void:
 	const RINGS := 4
 	const SIDES := 10
-	for ring in RINGS:
+	var pole := st.vertex_count
+	var scale_m := Vector3(radius, height, radius)
+	st.set_color(color)
+	st.set_uv2(Vector2.ONE if emissive else Vector2.ZERO)
+	st.set_uv(Vector2(color.r if emissive else 0.0, arc))
+	st.set_normal(basis.y.normalized())
+	st.push(centre + basis.y * height)
+	for ring in range(1, RINGS + 1):
+		var theta := float(ring) * PI * 0.5 / float(RINGS)
+		var ring_radius := sin(theta)
+		var ring_height := cos(theta)
+		var start := st.vertex_count
 		for side in SIDES:
-			var corners := [[ring, side], [ring + 1, side], [ring + 1, side + 1],
-				[ring, side], [ring + 1, side + 1], [ring, side + 1]]
-			for corner: Array in corners:
-				var theta := float(corner[0]) * PI * 0.5 / float(RINGS)
-				var phi := float(corner[1]) * TAU / float(SIDES)
-				var radial := Vector3(sin(theta) * cos(phi), cos(theta), sin(theta) * sin(phi))
-				var normal := (basis * (radial / Vector3(radius, height, radius))).normalized()
-				st.set_normal(normal)
-				st.set_color(color)
-				# Pattern coordinates belong in UVs: COLOR is quantized and may be linearized by the renderer.
-				st.set_uv(Vector2(color.r if emissive else radial.x, arc))
-				st.set_uv2(Vector2(1.0, 1.0) if emissive else Vector2.ZERO)
-				st.add_vertex(centre + basis * (radial * Vector3(radius, height, radius)))
+			var phi := float(side) * TAU / float(SIDES)
+			var radial := Vector3(ring_radius * cos(phi), ring_height, ring_radius * sin(phi))
+			st.set_normal((basis * (radial / scale_m)).normalized())
+			st.set_uv(Vector2(color.r if emissive else radial.x, arc))
+			st.push(centre + basis * (radial * scale_m))
+			var next := (side + 1) % SIDES
+			if ring == 1:
+				st.triangle(pole, start + side, start + next)
+			else:
+				st.triangle(start - SIDES + side, start + side, start + next)
+				st.triangle(start - SIDES + side, start + next, start - SIDES + next)
 
 
 static func _fitted_or_authored_strip(root: Node3D, id: String, fallback: PackedVector3Array, face: Vector3, authored: Dictionary,
@@ -888,7 +922,7 @@ static func bulb(name: String, color: Color, position: Vector3, size_m: float, r
 		flash := Vector4(1.0, 0.0, 0.0, 0.0), min_px := NAV_MIN_PX, display_cap := NAV_DISPLAY_CAP) -> MeshInstance3D:
 	var light := sprite(name, color, position, size_m, radiance, flash, min_px, display_cap)
 	var material := light.mesh.surface_get_material(0)
-	var st := SurfaceTool.new()
+	var st := LedSurface.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for corner: Vector2 in [Vector2(-0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, -0.5),
 			Vector2(-0.5, 0.5), Vector2(0.5, -0.5), Vector2(-0.5, -0.5)]:
@@ -896,12 +930,13 @@ static func bulb(name: String, color: Color, position: Vector3, size_m: float, r
 		st.set_color(Color.WHITE)
 		st.set_uv(corner + Vector2(0.5, 0.5))
 		st.set_uv2(Vector2(0.0, 1.0))
-		st.add_vertex(Vector3(corner.x, corner.y, 0.0))
+		st.add_index(st.vertex_count)
+		st.push(Vector3(corner.x, corner.y, 0.0))
 	var lens_centre := Vector3.UP * size_m * 0.06
 	_dome(st, lens_centre, Basis.IDENTITY, size_m * 0.42, size_m * 0.48, 0.0, Color.WHITE, true)
 	var mesh := st.commit()
 	mesh.surface_set_material(0, material)
-	var hardware := SurfaceTool.new()
+	var hardware := LedSurface.new()
 	hardware.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_dome(hardware, Vector3.ZERO, Basis.IDENTITY, size_m * 0.54, size_m * 0.10, 0.0, Color(0.12, 0.14, 0.15), false)
 	# A dark passive diffuser leaves room for colored emission at night exposure;
@@ -917,9 +952,13 @@ static func bulb(name: String, color: Color, position: Vector3, size_m: float, r
 
 ## Native Godot TriangleMesh builds a CPU BVH and performs finite segment queries.
 ## It is local to this value-only fitting job, never retained or attached to the scene.
-static func _surface_bvh(tris: PackedVector3Array, wing_only := false) -> TriangleMesh:
+static func _surface_bvh(tris: PackedVector3Array, wing_only := false, host_starts: Dictionary = {}) -> TriangleMesh:
 	var faces := PackedVector3Array()
+	var face_hosts := PackedInt32Array()
+	var host_index := -1
 	for index in range(0, tris.size() - 2, 3):
+		if host_starts.has(index):
+			host_index = host_starts[index]
 		var a := tris[index]
 		var b := tris[index + 1]
 		var c := tris[index + 2]
@@ -931,24 +970,59 @@ static func _surface_bvh(tris: PackedVector3Array, wing_only := false) -> Triang
 		faces.append(a * SURFACE_QUERY_SCALE)
 		faces.append(b * SURFACE_QUERY_SCALE)
 		faces.append(c * SURFACE_QUERY_SCALE)
+		if not host_starts.is_empty():
+			face_hosts.append(host_index)
 	if faces.is_empty():
 		return null
 	var bvh := TriangleMesh.new()
+	if not face_hosts.is_empty():
+		bvh.set_meta("face_hosts", face_hosts)
 	return bvh if bvh.create_from_faces(faces) else null
 
 
-static func _fit_surface_line(line: PackedVector3Array, bvh: TriangleMesh, face: Vector3) -> Dictionary:
+## Test the rendered backing's two edges at both endpoints and its center and
+## edges halfway along the segment. A mesh's far skin is outside this short ray.
+static func _supported_tape_segment(bvh: TriangleMesh, hosts: PackedInt32Array, host: int,
+		a: Vector3, b: Vector3, na: Vector3, nb: Vector3, width: float) -> bool:
+	const MAX_GAP_M := 0.0005
+	const MAX_PENETRATION_M := 0.00015
+	var tangent := (b - a).normalized()
+	var side_a := tangent.cross(na).normalized() * (width * 0.5)
+	var side_b := tangent.cross(nb).normalized() * (width * 0.5)
+	if side_a.is_zero_approx() or side_b.is_zero_approx() or side_a.dot(side_b) <= 0.0:
+		return false
+	for row in 3:
+		var weight := float(row) * 0.5
+		var normal := na.lerp(nb, weight).normalized()
+		var center := a.lerp(b, weight)
+		var side := side_a.lerp(side_b, weight)
+		for column in range(-1, 2):
+			if column == 0 and row != 1:
+				continue # These two center hits were used to fit the endpoints.
+			var point := center + side * float(column)
+			var hit := bvh.intersect_segment((point + normal * MAX_PENETRATION_M) * SURFACE_QUERY_SCALE,
+				(point - normal * MAX_GAP_M) * SURFACE_QUERY_SCALE)
+			if hit.is_empty() or Vector3(hit.normal).dot(normal) < 0.35:
+				return false
+			if not hosts.is_empty() and hosts[int(hit.face_index)] != host:
+				return false
+	return true
+
+
+static func _fit_surface_line(line: PackedVector3Array, bvh: TriangleMesh, face: Vector3, width := 0.0) -> Dictionary:
 	var fitted := PackedVector3Array()
 	var normals := PackedVector3Array()
 	if line.size() < 2 or bvh == null:
-		return {line = fitted, normals = normals}
+		return {line = fitted, normals = normals, host_index = -1}
+	var hosts: PackedInt32Array = bvh.get_meta("face_hosts", PackedInt32Array())
+	var host := -1
 	var runs: Array[Dictionary] = []
 	var tested := 0
 	for segment in range(line.size() - 1):
 		var count := maxi(1, int(ceil(line[segment].distance_to(line[segment + 1]) / SURFACE_STATION_M)))
 		for station in range(count + (1 if segment == line.size() - 2 else 0)):
 			if tested >= MAX_SURFACE_STATIONS:
-				return {line = PackedVector3Array(), normals = PackedVector3Array()}
+				return {line = PackedVector3Array(), normals = PackedVector3Array(), host_index = -1}
 			tested += 1
 			var point := line[segment].lerp(line[segment + 1], float(station) / float(count))
 			# Start outside the entire local search envelope: an interpolated coarse
@@ -960,16 +1034,24 @@ static func _fit_surface_line(line: PackedVector3Array, bvh: TriangleMesh, face:
 			if normal.dot(face) < 0.0:
 				normal = -normal
 			if hit.is_empty() or normal.dot(face) < 0.35:
-				if fitted.size() >= 2: runs.append({line = fitted, normals = normals})
+				if fitted.size() >= 2: runs.append({line = fitted, normals = normals, host_index = host})
 				fitted = PackedVector3Array()
 				normals = PackedVector3Array()
 				continue
-			fitted.append(Vector3(hit.position) / SURFACE_QUERY_SCALE + normal * STRIP_GAP_M)
+			var next_host := hosts[int(hit.face_index)] if not hosts.is_empty() else -1
+			var contact := Vector3(hit.position) / SURFACE_QUERY_SCALE + normal * STRIP_GAP_M
+			if not fitted.is_empty() and (next_host != host or (width > 0.0 and not
+					_supported_tape_segment(bvh, hosts, host, fitted[-1], contact, normals[-1], normal, width))):
+				if fitted.size() >= 2: runs.append({line = fitted, normals = normals, host_index = host})
+				fitted = PackedVector3Array()
+				normals = PackedVector3Array()
+			host = next_host
+			fitted.append(contact)
 			normals.append(normal)
-	if fitted.size() >= 2: runs.append({line = fitted, normals = normals})
+	if fitted.size() >= 2: runs.append({line = fitted, normals = normals, host_index = host})
 	# A winglet, cutout or disconnected tip must not erase the useful wing run or
 	# produce tape spanning empty air. Keep the longest continuous contacted run.
-	var best := {line = PackedVector3Array(), normals = PackedVector3Array()}
+	var best := {line = PackedVector3Array(), normals = PackedVector3Array(), host_index = -1}
 	var longest := 0.0
 	for run: Dictionary in runs:
 		var length := 0.0
@@ -996,14 +1078,18 @@ static func layout_from_geometry(geometry: Dictionary, all: AABB, needs_landing:
 		return {"valid": false, "bounds": all}
 	var tris: PackedVector3Array = geometry.triangles
 	var skins := wing_skin_lines(tris, half)
-	var wing_bvh := _surface_bvh(tris, true)
+	var host_starts: Dictionary = geometry.get("host_starts", {})
+	var wing_bvh := _surface_bvh(tris, true, host_starts)
+	var strip_hosts := {}
 	var skin_normals := {lower = {}, upper = {}}
 	for layer: String in ["lower", "upper"]:
 		for side: String in ["left", "right"]:
-			var fitted := _fit_surface_line(skins[layer][side], wing_bvh, Vector3.DOWN if layer == "lower" else Vector3.UP)
+			var fitted := _fit_surface_line(skins[layer][side], wing_bvh, Vector3.DOWN if layer == "lower" else Vector3.UP, STRIP_WIDTH_M)
 			skins[layer][side] = fitted.line
 			skin_normals[layer][side] = fitted.normals
-	var belly := _fit_surface_line(belly_line(tris, all), _surface_bvh(tris), Vector3.DOWN)
+			strip_hosts[("strip_" if layer == "lower" else "strip_top_") + side] = fitted.host_index
+	var belly := _fit_surface_line(belly_line(tris, all), _surface_bvh(tris, false, host_starts), Vector3.DOWN, STRIP_WIDTH_M)
+	strip_hosts["strip_belly"] = belly.host_index
 	var left := tip(points, half, -1.0)
 	var right := tip(points, half, 1.0)
 	# A bounds-height guess can float above a tapered tail. Start from actual aft
@@ -1019,7 +1105,7 @@ static func layout_from_geometry(geometry: Dictionary, all: AABB, needs_landing:
 	if needs_landing:
 		var piece := wing_piece(tris, -LANDING_SPAN * half)
 		landing = Vector3(0.0, (left.centre.y + right.centre.y) / 2.0, minf(left.leading_z, right.leading_z)) if piece.is_empty() else Vector3(-LANDING_SPAN * half, float(piece[2]) - 0.003, float(piece[0]) + 0.01)
-	return {bounds = all, skins = skins, skin_normals = skin_normals, left = left, right = right, tail = tail,
+	return {bounds = all, skins = skins, skin_normals = skin_normals, strip_hosts = strip_hosts, left = left, right = right, tail = tail,
 		belly = belly.line, belly_normals = belly.normals, landing = landing}
 
 
@@ -1104,7 +1190,7 @@ static func attach(root: Node3D, prepared_layout: Dictionary = {}) -> Node3D:
 		kit.add_child(companion)
 		kit.add_child(_anchored(bulb("landing_lamp_right", Color("#fff4e0"), companion.position, NAV_SIZE_M), anchors, "landing_right"))
 	_seat_bulbs(root, kit, anchors)
-	_mark_hosts(root, kit)
+	_mark_hosts(root, kit, layout.get("strip_hosts", {}))
 	if not anchors.is_empty() or not authored.strips.is_empty() or bool(kit.get_meta("dynamic", false)):
 		kit.set_meta("dynamic", true) # update_dynamic() has following or gated lights to serve
 	root.add_child(kit)
@@ -1165,33 +1251,9 @@ static func _seat_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary) -> void:
 		elif label.ends_with("right"): preferred = Vector3.RIGHT
 		elif label == "nav_tail": preferred = Vector3.BACK
 		elif label.ends_with("ventral"): preferred = Vector3.DOWN
-		var best := {}
-		var best_score := INF
-		for host: Dictionary in hosts:
-			if not (host.box as AABB).grow(LAMP_SEARCH_M).has_point(lamp.position):
-				continue
-			var source: Mesh = host.node.mesh
-			var identity := source.get_instance_id()
-			if not cached.has(identity):
-				cached[identity] = _surface_bvh(source.get_faces())
-			var bvh := cached[identity] as TriangleMesh
-			if bvh == null: continue
-			var directions: Array[Vector3] = [preferred, Vector3.UP, Vector3.DOWN, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]
-			var radial := lamp.position - (host.box as AABB).get_center()
-			if radial.length_squared() > 0.000001: directions.append(radial.normalized())
-			for direction: Vector3 in directions:
-				var begin: Vector3 = host.inverse * (lamp.position + direction * LAMP_SEARCH_M)
-				var end: Vector3 = host.inverse * (lamp.position - direction * LAMP_SEARCH_M)
-				var hit := bvh.intersect_segment(begin * SURFACE_QUERY_SCALE, end * SURFACE_QUERY_SCALE)
-				if hit.is_empty(): continue
-				var position: Vector3 = host.transform * (Vector3(hit.position) / SURFACE_QUERY_SCALE)
-				var normal: Vector3 = (host.transform.basis.inverse().transposed() * Vector3(hit.normal)).normalized()
-				if normal.dot(direction) < 0.0: normal = -normal
-				var distance := position.distance_to(lamp.position)
-				var score := distance + (1.0 - normal.dot(preferred)) * 0.001
-				if distance <= LAMP_SEARCH_M and score < best_score:
-					best_score = score
-					best = {position = position, normal = normal, host = host.node}
+		var best := _find_bulb_seat(hosts, cached, lamp.position, preferred, false)
+		if best.is_empty() and not authored:
+			best = _find_bulb_seat(hosts, cached, lamp.position, preferred, true)
 		if best.is_empty():
 			lamp.basis = _mount_basis(preferred)
 			if not authored:
@@ -1206,13 +1268,62 @@ static func _seat_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary) -> void:
 		lamp.set_meta("lighting_mount_normal", best.normal)
 
 
+## Most bulbs seat with a few fixed BVH rays. A tapered tip can fall between
+## all of them. Only on a miss, aim through a nearby real face on each candidate
+## host. The BVH selects the first skin along the ray with the same range limit.
+static func _find_bulb_seat(hosts: Array[Dictionary], cached: Dictionary, seed: Vector3, preferred: Vector3, aim_at_skin: bool) -> Dictionary:
+	var best := {}
+	var best_score := INF
+	for host: Dictionary in hosts:
+		if not (host.box as AABB).grow(LAMP_SEARCH_M).has_point(seed):
+			continue
+		var source: Mesh = host.node.mesh
+		var identity := source.get_instance_id()
+		if not cached.has(identity):
+			cached[identity] = _surface_bvh(source.get_faces())
+		var bvh := cached[identity] as TriangleMesh
+		if bvh == null: continue
+		var directions: Array[Vector3] = []
+		if aim_at_skin:
+			var faces: PackedVector3Array = (host.transform as Transform3D) * source.get_faces()
+			var nearest_squared := LAMP_SEARCH_M * LAMP_SEARCH_M
+			var toward_seed := Vector3.ZERO
+			for i in range(0, faces.size() - 2, 3):
+				var offset := seed - (faces[i] + faces[i + 1] + faces[i + 2]) / 3.0
+				var squared := offset.length_squared()
+				if squared > 0.0 and squared < nearest_squared:
+					nearest_squared = squared
+					toward_seed = offset
+			if not toward_seed.is_zero_approx():
+				directions.append(toward_seed.normalized())
+		else:
+			directions.assign([preferred, Vector3.UP, Vector3.DOWN, Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK])
+			var radial := seed - (host.box as AABB).get_center()
+			if radial.length_squared() > 0.000001: directions.append(radial.normalized())
+		for direction: Vector3 in directions:
+			var begin: Vector3 = host.inverse * (seed + direction * LAMP_SEARCH_M)
+			var end: Vector3 = host.inverse * (seed - direction * LAMP_SEARCH_M)
+			var hit := bvh.intersect_segment(begin * SURFACE_QUERY_SCALE, end * SURFACE_QUERY_SCALE)
+			if hit.is_empty(): continue
+			var position: Vector3 = host.transform * (Vector3(hit.position) / SURFACE_QUERY_SCALE)
+			var normal: Vector3 = (host.inverse.basis.transposed() * Vector3(hit.normal)).normalized()
+			if normal.dot(direction) < 0.0: normal = -normal
+			var distance := position.distance_to(seed)
+			var score := distance + (1.0 - normal.dot(preferred)) * 0.001
+			if distance <= LAMP_SEARCH_M and score < best_score:
+				best_score = score
+				best = {position = position, normal = normal, host = host.node}
+	return best
+
+
 ## FW-35b: each light names the model part it is mounted on (the smallest mesh whose box, grown 2 cm, holds it), so a
 ## crash wreck can carry it on that part (render/crash/wreck.gd follows meta "crash_follow"); light quads never count
 ## in the wreck's collision boxes ("crash_no_bounds"). The flying kit keeps its own structure.
-static func _mark_hosts(root: Node3D, kit: Node3D) -> void:
+static func _mark_hosts(root: Node3D, kit: Node3D, strip_hosts: Dictionary = {}) -> void:
 	var hosts: Array = []
-	for node in root.find_children("*", "MeshInstance3D", true, false):
-		var mi := node as MeshInstance3D
+	var meshes := root.find_children("*", "MeshInstance3D", true, false)
+	for mesh_index in meshes.size():
+		var mi := meshes[mesh_index] as MeshInstance3D
 		if mi.mesh == null or not is_mount_surface(mi, root):
 			continue
 		var t := Transform3D.IDENTITY
@@ -1221,13 +1332,20 @@ static func _mark_hosts(root: Node3D, kit: Node3D) -> void:
 			if n is Node3D:
 				t = (n as Node3D).transform * t
 			n = n.get_parent()
-		hosts.append({node = mi, transform = t, box = (t * mi.get_aabb()).grow(0.02)})
+		hosts.append({node = mi, mesh_index = mesh_index, transform = t, box = (t * mi.get_aabb()).grow(0.02)})
 	for item in kit.get_children():
 		var anchor: Vector3 = (item as Node3D).position
 		if item is MeshInstance3D and not ((item as MeshInstance3D).mesh is QuadMesh):
 			anchor = (item as Node3D).transform * (item as MeshInstance3D).get_aabb().get_center() # a strip: the middle of its line
 		var best: Dictionary = {}
+		var fitted_host := -1 if item.has_meta("follow") else int(strip_hosts.get(str(item.name), -1))
 		for host: Dictionary in hosts:
+			if fitted_host >= 0:
+				if host.mesh_index == fitted_host:
+					best = host
+					item.set_meta("lighting_surface_host", root.get_path_to(host.node))
+					break
+				continue
 			if item.has_meta("lighting_surface_host") and root.get_path_to(host.node) == item.get_meta("lighting_surface_host"):
 				best = host
 				break

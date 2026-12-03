@@ -30,7 +30,7 @@ func _run() -> void:
 			_capture_requested = true
 			_capture_directory = argument.trim_prefix("--capture-physical-bulbs=").strip_edges()
 	if DisplayServer.get_name() == "headless":
-		print("SKIP physical bulb pixel checks: a native display and renderer are required.")
+		print("Physical bulb pixels SKIPPED: native rendering required at 1920x1080.")
 		if _capture_requested:
 			printerr("FAIL physical bulb capture cannot be produced by a headless renderer")
 		quit(1 if _capture_requested else 0)

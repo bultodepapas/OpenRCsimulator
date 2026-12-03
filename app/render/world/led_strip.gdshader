@@ -48,13 +48,16 @@ void vertex() {
 	}
 	// Seen only from the side it faces (the belly for underside strips), even if sub-pixel wing depth rounds to a tie.
 	vec3 facing = normalize(MODELVIEW_NORMAL_MATRIX * outward);
-	underside = dot(facing, normalize(-centre));
+	// Keep the upper/lower orientation cue on its installed side when wing depth
+	// rounds to a tie in a distant pilot view, including the physical lenses.
+	vec3 to_camera = normalize(-centre);
+	underside = min(dot(facing, to_camera), dot(normalize(MODELVIEW_NORMAL_MATRIX * face_dir), to_camera));
 }
 
 void fragment() {
 	float shape = 1.0;
 	if (physical_lens > 0.5) {
-		if (!FRONT_FACING) { discard; }
+		if (!FRONT_FACING || underside <= 0.0) { discard; }
 		shape = 0.4 + 0.6 * sqrt(max(dot(normalize(NORMAL), normalize(VIEW)), 0.0));
 	}
 	float cap = physical_lens > 0.5 ? min(display_cap, 0.9) : display_cap;
