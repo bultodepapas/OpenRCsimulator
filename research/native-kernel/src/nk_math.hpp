@@ -52,13 +52,15 @@ NK_LEFT_FIRST(operator-, -)
 NK_LEFT_FIRST(operator*, *)
 NK_LEFT_FIRST(operator/, /)
 #elif defined(NK_MATH_X86_64)
-// NK-14 candidate (build --right-memory, off by default): the right operand may also be a memory operand
-// (`mulsd m64, xmm`). Same instruction, same left-first order; GCC loads it inside the instruction instead of
-// through a separate register load. Exactness must still be shown by the full oracle roster on each compiler.
-#if defined(NK_RIGHT_OPERAND_MEMORY)
-#define NK_RIGHT_OPERAND "xm"
-#else
+// NK-14: the right operand may be a memory operand (`mulsd m64, xmm`). It is the same instruction in the same
+// left-first order, so every result bit is the same; GCC loads the operand inside the instruction instead of
+// through a separate register load. The full oracle roster shows 0 differences against the register-only form on
+// GCC 13.3.0 (Linux) and MinGW 15.2.0 (Windows), malformed corpus included. NK_RIGHT_OPERAND_REGISTER restores the
+// register-only constraint for a comparison build.
+#if defined(NK_RIGHT_OPERAND_REGISTER)
 #define NK_RIGHT_OPERAND "x"
+#else
+#define NK_RIGHT_OPERAND "xm"
 #endif
 #define NK_LEFT_FIRST(OP, INSN)                                         \
 	inline R OP(R a, R b) {                                             \

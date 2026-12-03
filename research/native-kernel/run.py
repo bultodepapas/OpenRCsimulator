@@ -289,7 +289,7 @@ def main() -> int:
                         help="NK-14 diagnostic: run the *_plain library (build --plain-double); reports parity and "
                              "timing, never installation evidence")
     parser.add_argument("--right-memory", action="store_true",
-                        help="NK-14 candidate: run the *_xm library (build --right-memory; with --mutant *_xm_mutant); "
+                        help="NK-14 (now the default constraint): run the *_xm library (build --right-memory; with --mutant *_xm_mutant); "
                              "same verdict rules as the default library, never installation evidence")
     parser.add_argument("--godot", type=Path, default=GODOT)
     parser.add_argument("--project", type=Path, default=ROOT / "app",

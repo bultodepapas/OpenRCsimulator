@@ -235,7 +235,7 @@ def main() -> int:
                         help="NK-14 diagnostic: nk::R arithmetic as plain double (-DNK_DIAG_PLAIN_DOUBLE=1) in a "
                              "separate *_plain library for run.py --plain-double; never installable")
     parser.add_argument("--right-memory", action="store_true",
-                        help="NK-14 candidate: nk::R right operands may be memory operands (-DNK_RIGHT_OPERAND_MEMORY=1) "
+                        help="NK-14 (now the default constraint; kept for comparison builds): right operands may be memory operands "
                              "in a separate *_xm library (with --mutant: *_xm_mutant) for run.py --right-memory; "
                              "not installable")
     parser.add_argument("--install-app", action="store_true",
