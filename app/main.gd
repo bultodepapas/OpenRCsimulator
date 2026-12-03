@@ -3711,7 +3711,7 @@ func _build_field() -> void:
 
 func _build_field_staged() -> Dictionary:
 	_field_node = await Landscapes.build_staged(landscape_id, field,
-		_lighting if lighting_config.get("mode", "legacy") != "legacy" else {}, startup_checkpoint, _rc_track)
+		_lighting if lighting_config.get("mode", "legacy") != "legacy" else {}, _startup_stage, _rc_track)
 	if _field_node == null:
 		if not _phoenix_calibration.is_empty() and not _startup_cancel_requested():
 			startup_error = "The installed scenery could not be verified for flight."

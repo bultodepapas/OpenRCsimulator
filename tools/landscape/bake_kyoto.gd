@@ -24,9 +24,9 @@ func _bake() -> void:
 	var check := "--check" in OS.get_cmdline_user_args()
 	var saved := load(Kyoto.SKYLINE_PATH) as Resource if check else null
 	var ok: bool = not check or (saved != null and saved.get_meta("eye") == eye)
-	var layers := {"KyotoBasin": Kyoto.BASIN_PATH, "KyotoCity": Kyoto.CITY_PATH, "Pontocho": Kyoto.DISTRICT_PATH}
-	for label: String in layers:
-		var layer := (load(layers[label]) as PackedScene).instantiate() as Node3D
+	for path: String in Kyoto.LAYERS:
+		var label: String = Kyoto.LAYERS[path]
+		var layer := (load(path) as PackedScene).instantiate() as Node3D
 		root.add_child(layer)
 		var skyline := Skyline.new(layer, eye)
 		skyline.finish()

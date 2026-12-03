@@ -186,6 +186,17 @@ func _run() -> void:
 	_check("a joined, unfinished skyline has no batch left", dropped._task < 0 and not dropped.done)
 	dropped = null
 	_test_captured_sources(field, sky.bins)
+	field.set_meta(Skyline.PROFILE_META, {eye = EYE, bins = sky.bins})
+	var from_bake := Skyline.new(field, EYE)
+	from_bake.finish()
+	_check("a static layer reproduces the pilot skyline", from_bake.bins == sky.bins)
+	var other_eye := EYE + Vector3.UP * 4.0
+	var moved := Skyline.new(field, other_eye)
+	moved.finish()
+	field.remove_meta(Skyline.PROFILE_META)
+	var reference := Skyline.new(field, other_eye)
+	reference.finish()
+	_check("moving the eye derives a new skyline from the actual geometry", moved.bins == reference.bins and moved.bins != sky.bins)
 	_check("the azimuth wraps", Skyline.azimuth_bin(_toward(359.9, 0.0)) == Skyline.BINS - 1
 		and Skyline.azimuth_bin(_toward(0.1, 0.0)) == 0)
 	var none := Skyline.new(null, EYE)

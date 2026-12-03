@@ -46,6 +46,8 @@ func _initialize() -> void:
 			if district == null or not obstacles.ok or obstacles.world.proxies.size() < 11000 \
 					or not ResourceLoader.exists("res://landscapes/kyoto_pontocho/city_context.glb", "PackedScene") \
 					or not ResourceLoader.exists("res://landscapes/kyoto_pontocho/basin.glb", "PackedScene") \
+					or not ResourceLoader.exists("res://landscapes/kyoto_pontocho/city_contacts.res") \
+					or not ResourceLoader.exists("res://landscapes/kyoto_pontocho/pilot_skyline.res") \
 					or not FileAccess.file_exists("res://landscapes/kyoto_pontocho/NOTICE.txt"):
 				printerr("Pack missing Kyoto city geometry, building envelopes or attribution")
 				quit(1)

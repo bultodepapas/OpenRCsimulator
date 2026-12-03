@@ -186,7 +186,7 @@ func _start(node: Node) -> void:
 	if node.has_meta(PROFILE_META) and node is Node3D:
 		var layer := node as Node3D
 		var profile: Dictionary = layer.get_meta(PROFILE_META)
-		if layer.global_transform == Transform3D.IDENTITY and eye.is_equal_approx(profile.eye):
+		if layer.global_transform == Transform3D.IDENTITY and eye == profile.eye:
 			if layer.is_visible_in_tree():
 				var baked: PackedFloat32Array = profile.bins
 				for i in BINS:

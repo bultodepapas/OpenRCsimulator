@@ -32,6 +32,17 @@ func _initialize() -> void:
 		quit(1)
 		return
 	world = built.world
+	var rebuilt := Kyoto.build_contacts({proxies = []})
+	if not ResourceLoader.exists(Kyoto.CONTACTS_PATH) or not rebuilt.ok or var_to_bytes(rebuilt.world) != var_to_bytes(world):
+		printerr("The packed contact inventory differs from the source geometry or broadphase")
+		failures += 1
+	var other: Dictionary = Kyoto.collision_world(field.field).world
+	var first_id: String = world.proxies[0].id
+	other.proxies[0].id = "changed-in-another-flight"
+	other.bins.clear()
+	if world.proxies[0].id != first_id or world.bins.is_empty():
+		printerr("Two Kyoto flights share mutable collision data")
+		failures += 1
 	model = aircraft.model
 	for bridge: Array in [SHIJO, SANJO]:
 		var name := "Shijo" if bridge == SHIJO else "Sanjo"

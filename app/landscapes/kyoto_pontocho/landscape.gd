@@ -20,55 +20,143 @@ const EastBank := preload("res://landscapes/kyoto_pontocho/east_bank.gd")
 const LakeLoader := preload("res://data/lake_loader.gd")
 const Turf := preload("res://landscapes/kyoto_pontocho/terrace_turf.gdshader")
 const Terrace := preload("res://landscapes/kyoto_pontocho/river_terrace.gdshader")
+const SceneLoad := preload("res://ui/flight_scene_load.gd")
+const LAYERS := {BASIN_PATH: "KyotoBasin", CITY_PATH: "KyotoCity", DISTRICT_PATH: "Pontocho"}
 const CityPhoto := preload("res://landscapes/kyoto_pontocho/city_photo.gdshader")
 
 
+## A checkpoint can itself be suspended inside the departing AppRoot. Release
+## its caller on tree exit even when that checkpoint can never return.
+class _PendingField extends RefCounted:
+	signal answered
+	var checkpoint: Callable
+	var field: Node3D
+	var job: SceneLoad
+	var waiting := false
+	var approved := false
+	var cancelled := false
+
+	func check(stage: String) -> bool:
+		if cancelled or not checkpoint.is_valid():
+			return false
+		waiting = true
+		_request(stage)
+		if waiting:
+			await answered
+		return approved and not cancelled
+
+	func _request(stage: String) -> void:
+		var result: Variant = await checkpoint.call(stage)
+		if waiting:
+			approved = result is bool and result
+			waiting = false
+			answered.emit()
+
+	func discard() -> void:
+		cancelled = true
+		if is_instance_valid(job):
+			job.abandon()
+			job = null
+		if is_instance_valid(field):
+			field.queue_free()
+			field = null
+		if waiting:
+			waiting = false
+			answered.emit()
+
+
 static func build(field: Dictionary, lighting: Dictionary = {}) -> Node3D:
-	return _finish(Field.build(field, lighting, [], {}, false, false), field)
+	var root := Field.build(field, lighting, [], {}, false, false)
+	var started := Time.get_ticks_usec()
+	var skyline := _skyline_profile()
+	for path: String in LAYERS:
+		var scene := load(path) as PackedScene
+		if scene == null:
+			root.free()
+			return null
+		_attach_layer(root, path, scene, skyline)
+	root.set_meta("field_build_ms", float(root.get_meta("field_build_ms")) + (Time.get_ticks_usec() - started) / 1000.0)
+	return _finish(root, field)
 
 
 static func build_staged(field: Dictionary, lighting: Dictionary, checkpoint: Callable) -> Node3D:
-	var root := await Field.build_staged(field, lighting, [], checkpoint, {}, false)
-	if root == null:
+	if not checkpoint.is_valid():
+		return build(field, lighting)
+	var pending := _PendingField.new()
+	pending.checkpoint = checkpoint
+	var owner := checkpoint.get_object() as Node
+	if owner != null:
+		owner.tree_exiting.connect(pending.discard, CONNECT_ONE_SHOT)
+	pending.field = await Field.build_staged(field, lighting, [], pending.check, {}, false)
+	if pending.field == null:
 		return null
-	if checkpoint.is_valid() and not await checkpoint.call("Preparing Pontocho"):
-		root.free()
+	var tree := Engine.get_main_loop() as SceneTree
+	var skyline := _skyline_profile()
+	for path: String in LAYERS:
+		var label := "Preparing " + str(LAYERS[path]).capitalize()
+		if not await pending.check(label):
+			pending.discard()
+			return null
+		var scene: PackedScene
+		if ResourceLoader.has_cached(path):
+			scene = load(path) as PackedScene
+		else:
+			pending.job = SceneLoad.new()
+			tree.root.add_child(pending.job)
+			if pending.job.start(path) != OK:
+				pending.discard()
+				return null
+			while not pending.job.complete:
+				await tree.process_frame
+				if not await pending.check(label):
+					pending.discard()
+					return null
+			scene = pending.job.take_scene()
+			pending.job = null
+		if scene == null:
+			pending.discard()
+			return null
+		var started := Time.get_ticks_usec()
+		_attach_layer(pending.field, path, scene, skyline)
+		pending.field.set_meta("field_build_ms", float(pending.field.get_meta("field_build_ms")) + (Time.get_ticks_usec() - started) / 1000.0)
+	if not await pending.check("Preparing river and runway"):
+		pending.discard()
 		return null
-	var started := Time.get_ticks_usec()
-	root = _finish(root, field)
-	if root != null:
-		root.set_meta("field_build_ms", float(root.get_meta("field_build_ms")) + (Time.get_ticks_usec() - started) / 1000.0)
-	return root
+	if is_instance_valid(owner) and owner.tree_exiting.is_connected(pending.discard):
+		owner.tree_exiting.disconnect(pending.discard)
+	return _finish(pending.field, field)
+
+
+static func _skyline_profile() -> Resource:
+	return load(SKYLINE_PATH) as Resource if ResourceLoader.exists(SKYLINE_PATH) else null
+
+
+static func _attach_layer(root: Node3D, path: String, scene: PackedScene, skyline: Resource) -> void:
+	var layer := scene.instantiate() as Node3D
+	layer.name = LAYERS[path]
+	root.add_child(layer)
+	if skyline != null and skyline.has_meta("eye") and skyline.has_meta(layer.name):
+		layer.set_meta(Skyline.PROFILE_META, {eye = skyline.get_meta("eye"), bins = skyline.get_meta(layer.name)})
+	var adjusted := {}
+	for tile: MeshInstance3D in layer.find_children("*", "MeshInstance3D", true, false):
+		# The surveys already contain sun and sky highlights. Keep them matte in the sim's daylight.
+		for i in tile.mesh.get_surface_count():
+			var original := tile.mesh.surface_get_material(i) as StandardMaterial3D
+			if original == null or original.albedo_texture == null:
+				continue
+			if not adjusted.has(original):
+				adjusted[original] = _photo_material(original, path)
+			tile.set_surface_override_material(i, adjusted[original])
 
 
 static func _finish(root: Node3D, field: Dictionary) -> Node3D:
+	var started := Time.get_ticks_usec()
 	# From the apron, look across the aircraft toward the Pontochō riverfront.
 	root.set_meta("home_view_azimuth_deg", 204.0)
 	var lake := LakeLoader.load_from(River.LAKE_PATH)
 	if not lake.ok:
 		root.free()
 		return null
-	var skyline := load(SKYLINE_PATH) as Resource if ResourceLoader.exists(SKYLINE_PATH) else null
-	for path: String in [BASIN_PATH, CITY_PATH, DISTRICT_PATH]:
-		var scene := load(path) as PackedScene
-		if scene == null:
-			root.free()
-			return null
-		var layer := scene.instantiate() as Node3D
-		layer.name = {BASIN_PATH: "KyotoBasin", CITY_PATH: "KyotoCity", DISTRICT_PATH: "Pontocho"}[path]
-		root.add_child(layer)
-		if skyline != null:
-			layer.set_meta(Skyline.PROFILE_META, {eye = skyline.get_meta("eye"), bins = skyline.get_meta(layer.name)})
-		var adjusted := {}
-		for tile: MeshInstance3D in layer.find_children("*", "MeshInstance3D", true, false):
-			# The surveys already contain sun and sky highlights. Keep them matte in the sim's daylight.
-			for i in tile.mesh.get_surface_count():
-				var original := tile.mesh.surface_get_material(i) as StandardMaterial3D
-				if original == null or original.albedo_texture == null:
-					continue
-				if not adjusted.has(original):
-					adjusted[original] = _photo_material(original, path)
-				tile.set_surface_override_material(i, adjusted[original])
 	River.attach(root, lake.lake)
 	EastBank.attach(root)
 	for surface: Dictionary in field.surfaces:
@@ -76,6 +164,7 @@ static func _finish(root: Node3D, field: Dictionary) -> Node3D:
 			root.add_child(_turf(surface))
 			root.add_child(_runway_paint(surface))
 			root.add_child(_towpath(surface))
+	root.set_meta("field_build_ms", float(root.get_meta("field_build_ms")) + (Time.get_ticks_usec() - started) / 1000.0)
 	return root
 
 
@@ -184,9 +273,10 @@ static func collision_world(field: Dictionary) -> Dictionary:
 	# the packed index decodes into a private world, including fresh bins and damage data.
 	if base.world.proxies.is_empty() and ResourceLoader.exists(CONTACTS_PATH):
 		var baked := load(CONTACTS_PATH) as Resource
-		var world: Variant = bytes_to_var(baked.get_meta("world_bytes"))
-		if world is Dictionary and world.get("format") == CollisionWorld.FORMAT:
-			return {ok = true, errors = PackedStringArray(), world = world}
+		if baked != null and baked.has_meta("world_bytes"):
+			var world: Variant = bytes_to_var(baked.get_meta("world_bytes"))
+			if world is Dictionary and world.get("format") == CollisionWorld.FORMAT:
+				return {ok = true, errors = PackedStringArray(), world = world}
 	return build_contacts(base.world)
 
 

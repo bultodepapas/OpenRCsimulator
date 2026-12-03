@@ -10,6 +10,7 @@ const World = preload("res://render/world/world.gd")
 const LightingConfig = preload("res://environment/time_of_day_config.gd")
 const Lighting = preload("res://render/time_of_day_lighting.gd")
 const UiDriver = preload("res://tests/ui_driver.gd")
+const SceneLoad = preload("res://ui/flight_scene_load.gd")
 var prefs_path := "user://test_landscapes-%d.cfg" % OS.get_process_id()
 const GREEN := "green_paradise"
 const KYOTO := "kyoto_pontocho"
@@ -23,6 +24,119 @@ var failures := 0
 var checks := 0
 var ui: RefCounted
 var captures := ""
+
+
+class _LayerGate extends RefCounted:
+	var entered := Semaphore.new()
+	var release := Semaphore.new()
+
+	func load_layer(_path: String, _type_hint: String) -> Resource:
+		entered.post()
+		release.wait()
+		return PackedScene.new()
+
+
+class _DepartingOwner extends Node:
+	signal hold
+	var job: SceneLoad
+	var waiting := false
+
+	func checkpoint(_label: String) -> bool:
+		if is_instance_valid(job):
+			waiting = true
+			await hold
+		return true
+
+
+class _FieldConsumer extends "res://main.gd":
+	func _ready() -> void:
+		pass # Exercise Main's field builder without launching a full flight.
+
+
+func _check_worker_departure(field: Dictionary, remove_consumer: bool) -> void:
+	var owner := _DepartingOwner.new()
+	root.add_child(owner)
+	var consumer: _FieldConsumer
+	if remove_consumer:
+		consumer = _FieldConsumer.new()
+		consumer.process_mode = Node.PROCESS_MODE_DISABLED
+		consumer.landscape_id = KYOTO
+		consumer.field = field
+		consumer.startup_checkpoint = owner.checkpoint
+		root.add_child(consumer)
+	var gate := _LayerGate.new()
+	var partial_nodes := Node.get_orphan_node_ids()
+	var result := {}
+	var intercept := func(node: Node) -> void:
+		if node is SceneLoad:
+			owner.job = node
+			owner.job.load_resource = gate.load_layer
+	node_added.connect(intercept)
+	_observe_departing_build(field, owner, consumer, result)
+	var started := false
+	for frame in 2400:
+		started = started or gate.entered.try_wait()
+		if (started and owner.waiting) or result.has("field"):
+			break
+		await process_frame
+	node_added.disconnect(intercept)
+	var job: WeakRef = weakref(owner.job) if is_instance_valid(owner.job) else null
+	var partial: WeakRef
+	for id in Node.get_orphan_node_ids():
+		if not partial_nodes.has(id):
+			var node := instance_from_id(id) as Node
+			if is_instance_valid(node) and node.name == &"Field" and node.get_parent() == null:
+				partial = weakref(node)
+				break
+	var departure := "Main" if remove_consumer else "Checkpoint owner"
+	check(departure + " has a suspended Kyoto worker and a detached field",
+		started and owner.waiting and job != null and partial != null)
+	if remove_consumer:
+		consumer.free()
+		owner.hold.emit() # The loading screen can finish its pending draw after Main has left.
+	else:
+		owner.free()
+	await process_frame
+	await process_frame
+	check(departure + " departure cancels the partial field while its layer worker is still busy",
+		result.has("field") and result.field == null and partial != null and partial.get_ref() == null
+		and job != null and job.get_ref() != null and not job.get_ref().complete)
+	gate.release.post()
+	for frame in 2400:
+		if job == null or job.get_ref() == null:
+			break
+		await process_frame
+	check(departure + " departure releases the abandoned worker and its result",
+		job != null and job.get_ref() == null)
+	if is_instance_valid(owner):
+		owner.free()
+	if is_instance_valid(result.get("field")):
+		result.field.free()
+
+
+func _observe_departing_build(field: Dictionary, owner: Node, consumer: _FieldConsumer, result: Dictionary) -> void:
+	if consumer == null:
+		result.field = await Landscapes.build_staged(KYOTO, field, {}, owner.checkpoint)
+	else:
+		var built := await consumer._build_field_staged()
+		if built.get("cancelled", false):
+			result.field = null
+
+
+func _check_staged_cancellation(field: Dictionary) -> void:
+	await _check_worker_departure(field, false)
+	await _check_worker_departure(field, true)
+	var seen_layers := PackedStringArray()
+	var cancel_city := func(label: String) -> bool:
+		if not seen_layers.has(label):
+			seen_layers.append(label)
+		return label != "Preparing Kyoto City"
+	var cancelled := await Landscapes.build_staged(KYOTO, field, {}, cancel_city)
+	check("Cancelling after the basin discards the partial Kyoto field",
+		cancelled == null and seen_layers.has("Preparing Kyoto Basin") and seen_layers.has("Preparing Kyoto City")
+		and not seen_layers.has("Preparing river and runway"))
+	if cancelled != null:
+		cancelled.free()
 
 
 func _initialize() -> void:
@@ -70,6 +184,8 @@ func _run() -> void:
 	World.build(night_world, loaded.field, build_green, Conditions.resolve(PackedStringArray(["--time_of_day=night"])))
 	check("Green night has no club fixtures", night_world.get_node_or_null("FieldLights") == null and night_world.get_node_or_null("Campfire") == null and night_world.get_node_or_null("AirfieldLighting") == null)
 	night_world.free()
+	var kyoto_field: Dictionary = FieldLoader.load_from(Landscapes.entry(KYOTO).field_path)
+	await _check_staged_cancellation(kyoto_field.field)
 
 	var prefs: Dictionary = Preferences.DEFAULTS.duplicate(true)
 	prefs.first_flight_hint_seen = true
