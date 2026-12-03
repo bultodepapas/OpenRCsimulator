@@ -2,7 +2,9 @@ extends Node
 ## GOD: opt-in source/debug benchmark, attached beside Startup, never a new solver.
 ## OPENRC_GODTEST_CONFIG names a runner-owned manifest and its optional rendering experiment.
 
-const PILOT_PHASES := ["takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover", "large_loop", "approach", "landing", "stop"]
+const PILOT_PHASES := ["takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover", "large_loop", "approach", "landing", "stop", "rotor_takeoff", "rotor_hover"]
+const HELI := "xcell-60-research"
+const DRONE := "openrc-fpv5-x1"
 const MAX_PHASE_FRAMES := 1000000
 const MAX_EVENTS := 20000
 const MAX_TRAJECTORY := 200000
@@ -24,6 +26,7 @@ var frame_phases: RefCounted
 var original_reader: Callable
 var original_shell_reader: Callable
 var bound_session: Node
+var bound_activity: Node
 var phases: Array[Dictionary] = []
 var phase: Dictionary = {}
 var phase_frames := PackedFloat64Array()
@@ -188,10 +191,23 @@ func _run() -> void:
 		return
 	if not await _observe_window_focus(): return
 	var catalog: Script = load("res://app_state/aircraft_catalog.gd")
-	if not catalog.is_player_selectable(str(config.aircraft)) or not catalog.can_fly(str(config.aircraft)) or catalog.is_rotorcraft(str(config.aircraft)):
-		_fail("this runtime requires a player-selectable fixed-wing aircraft")
+	var aircraft := str(config.aircraft)
+	var rotor := aircraft in [HELI, DRONE]
+	if not rotor and (not catalog.is_player_selectable(aircraft) or not catalog.can_fly(aircraft) or catalog.is_rotorcraft(aircraft)):
+		_fail("this runtime requires a supported player-selectable vehicle")
 		return
-	var pilot_script: Script = load(research.path_join("pilot.gd"))
+	if rotor:
+		var flight_phases := requested_phases.filter(func(value: Variant) -> bool: return str(value) not in ["startup", "selection", "home", "loading", "shutdown"])
+		var camera := str(config.get("camera", "pilot"))
+		if str(config.get("start", "")) != "runway" or str(config.get("landscape", "")) != "club_field" \
+				or str(config.get("weather", "")) != "calm" or str(config.get("sky", "")) != "clear" \
+				or str(config.get("time", "")) != "day" or config.has("dynamic_resolution_fps") \
+				or str(config.get("entry", "")) != "continuous" \
+				or flight_phases not in [[], ["rotor_takeoff"], ["rotor_takeoff", "rotor_hover"]] \
+				or camera not in (["pilot", "fpv"] if aircraft == DRONE else ["pilot"]):
+			_fail("rotor flight requires continuous Club Field pad takeoff then hover, calm/clear and a supported camera")
+			return
+	var pilot_script: Script = load(research.path_join("rotor_pilot.gd" if rotor else "pilot.gd"))
 	if pilot_script == null:
 		_fail("benchmark pilot unavailable")
 		return
@@ -385,7 +401,7 @@ func _configure_home() -> bool:
 		_fail("ordinary keyboard selection was refused")
 		return false
 	var landscape := str(config.landscape)
-	if not app.set_aircraft(str(config.aircraft)) or not app.set_landscape(landscape):
+	if not app.set_vehicle(str(config.aircraft)) or not app.set_landscape(landscape):
 		_fail("Home refused aircraft or landscape; no fallback credited")
 		return false
 	# Changing landscapes can rebuild the Home backdrop under the loading screen.
@@ -394,7 +410,7 @@ func _configure_home() -> bool:
 			or not app.home_scene.can_refresh_presentation(app.field_path, landscape):
 		_fail("Home did not build the requested landscape")
 		return false
-	if not app.set_start_choice(str(config.start)):
+	if str(config.aircraft) != DRONE and not app.set_start_choice(str(config.start)):
 		_fail("Home refused the requested start")
 		return false
 	var wind: Script = load("res://physics/wind_config.gd")
@@ -427,7 +443,7 @@ func _configure_home() -> bool:
 	if not app.set_time_of_day(str(config.get("time", "day"))):
 		_fail("Home time selection refused")
 		return false
-	identity.selection = {aircraft = str(app.home.aircraft_id), start = str(app.home.start_choice),
+	identity.selection = {aircraft = str(app.home.selected_id()), start = "pad" if str(config.aircraft) == DRONE else str(app.home.start_choice),
 		landscape = str(app.landscape_id), time = str(app.preferences.time_of_day),
 		weather = app.preferences.weather_config.duplicate(true), sky = app.preferences.sky_config.duplicate(true),
 		home_preparation = app.home_flight_prefetch_mode}
@@ -436,6 +452,8 @@ func _configure_home() -> bool:
 
 
 func _load_flight(pilot_script: Script) -> bool:
+	if str(config.aircraft) == DRONE:
+		return await _load_drone(pilot_script)
 	_event("fly_requested", {})
 	app.home.fly_button.pressed.emit()
 	var deadline := Time.get_ticks_usec() + int(float(config.get("phase_timeout_s", 180)) * 1000000)
@@ -454,7 +472,7 @@ func _load_flight(pilot_script: Script) -> bool:
 		return false
 	var selected_aircraft := str(config.aircraft)
 	var flight_aircraft := str(app.flight.aircraft_id)
-	var model_aircraft := str(session.aircraft.get("model", {}).get("id", ""))
+	var model_aircraft := str(session.aircraft.get("id", "")) if selected_aircraft == HELI else str(session.aircraft.get("model", {}).get("id", ""))
 	if flight_aircraft != selected_aircraft or model_aircraft != selected_aircraft:
 		_fail("loaded flight/model aircraft does not match the selected aircraft")
 		return false
@@ -464,6 +482,12 @@ func _load_flight(pilot_script: Script) -> bool:
 	if loading.get("status") == "ready" and int(loading.get("accepted_usec", -1)) >= int(phase.start_usec):
 		ready.loading = loading
 	_event("flight_ready", ready)
+	# Staged helicopter launches open the normal flight menu before the first tick.
+	if selected_aircraft == HELI and session.sim.tick == 0 and session.holds.keys() == ["menu"] \
+			and app.screens.is_top("pause") and app.pause_menu != null and not app._loading_focus_lost \
+			and app.window_focus_probe.call() and _usable_menu_button(app.pause_menu.continue_button):
+		app.pause_menu.continue_button.pressed.emit()
+		_event("helicopter_continue_requested", {tick = session.sim.tick})
 	if session.sim.paused or not session.holds.is_empty():
 		if not DisplayServer.window_is_focused(get_window().get_window_id()):
 			_fail("flight became ready paused: the app window is not focused; unlock the desktop and keep the app in front")
@@ -480,6 +504,7 @@ func _load_flight(pilot_script: Script) -> bool:
 		return false
 	identity.pilot = {source_sha256 = FileAccess.get_sha256(pilot.get_script().resource_path), profile = configured.duplicate(true)}
 	bound_session = session
+	bound_activity = app.flight
 	original_reader = session.read_raw
 	original_shell_reader = app._keyboard_reader
 	app._keyboard_reader = pilot.read_raw
@@ -495,11 +520,84 @@ func _load_flight(pilot_script: Script) -> bool:
 	identity.initial_state = Array(session.sim.state)
 	identity.effective_weather = session.weather_configuration()
 	identity.effective_lighting = app.flight.lighting_config.duplicate(true)
-	identity.effective_sky = app.flight.sky_config.duplicate(true)
+	identity.effective_sky = app.flight.sky_config.duplicate(true) if "sky_config" in app.flight else {source = "rotorcraft_default", requested = str(config.get("sky", "clear"))}
 	identity.camera = {view = str(app.flight._rig.view), auto_zoom = app.flight._rig.auto_zoom,
 		fov_deg = app.flight.get_viewport().get_camera_3d().fov if app.flight.get_viewport().get_camera_3d() != null else null}
 	flight_outcome = "in_progress"
 	_event("flight_interactive", {tick = session.sim.tick})
+	await get_tree().process_frame
+	_event("flight_draw_observed", {drawn = Engine.get_frames_drawn()})
+	return true
+
+
+## The quad is a Home activity with its own Ready menu and input adapter. Its
+## ordinary activity still owns every tick and the keyboard throttle/arm policy.
+func _load_drone(pilot_script: Script) -> bool:
+	_event("fly_requested", {})
+	app.home.fly_button.pressed.emit()
+	var deadline := Time.get_ticks_usec() + int(float(config.get("phase_timeout_s", 180)) * 1000000)
+	while running:
+		if is_instance_valid(app.ground_vehicle) and app.ground_vehicle.session != null:
+			break
+		if Time.get_ticks_usec() > deadline:
+			_fail("Home-to-drone loading timed out")
+			return false
+		await get_tree().process_frame
+	if not running: return false
+	var activity: Node = app.ground_vehicle
+	var session: Node = activity.session
+	if not _check_graphics("drone ready"): return false
+	if str(activity.vehicle_id) != DRONE or str(session.options.get("data_path", "")) != "res://data/multirotors/openrc-fpv5-x1.json" \
+			or not session.prepared or not session.paused or not activity.hud.menu_visible \
+			or activity.input.radio.connected or activity.scripted_pilot.is_valid():
+		_fail("the selected drone did not reach its normal keyboard Ready menu")
+		return false
+	identity.flight_aircraft = {requested = DRONE, flight = str(activity.vehicle_id), model = DRONE,
+		model_variant = str(session.data.identity.variant), data_sha256 = session.source_sha256}
+	_event("flight_ready", {tick = session.sim.tick, paused = session.paused, start = str(session.options.start)})
+	pilot = pilot_script.new()
+	var configured: Variant = pilot.configure(session, activity.field, {}, config)
+	if not configured is Dictionary or not configured.get("ok", false):
+		_fail("pilot configuration refused: " + str(configured))
+		return false
+	identity.pilot = {source_sha256 = FileAccess.get_sha256(pilot.get_script().resource_path), profile = configured.duplicate(true)}
+	bound_session = session
+	bound_activity = activity
+	original_reader = activity.input.read_keys
+	activity.input.read_keys = pilot.read_raw
+	var camera := str(config.get("camera", "pilot"))
+	for _index: int in 3:
+		if activity.view.view_name() == camera: break
+		activity.view.cycle_view()
+	if activity.view.view_name() != camera:
+		_fail("requested drone camera refused")
+		return false
+	identity.backend = {backend = "gdscript_reference", source = "multirotor activity"}
+	identity.physics = session.identity()
+	identity.field = {path = str(app.field_path), sha256 = FileAccess.get_sha256(str(app.field_path))}
+	identity.scenery_sha256 = FileAccess.get_sha256("res://data/scenery/default.json")
+	identity.initial_state = Array(session.sim.state)
+	identity.effective_weather = {source = "multirotor session", wind = session.identity().wind}
+	identity.effective_lighting = activity.lighting_config.duplicate(true)
+	identity.effective_sky = activity.sky_config.duplicate(true)
+	identity.camera = {view = activity.view.view_name(), fov_deg = activity.camera.fov}
+	if DisplayServer.get_name() != "headless":
+		# The quad builds synchronously. Observe a full drawn interval on its Ready
+		# screen before resuming, so the loading measurement contains display evidence.
+		var ready_drawn := Engine.get_frames_drawn()
+		while running and Engine.get_frames_drawn() < ready_drawn + 2:
+			if _phase_expired():
+				_fail("drone Ready screen did not draw before the loading deadline")
+				return false
+			await get_tree().process_frame
+		if not running: return false
+		_event("drone_ready_draw_observed", {drawn = Engine.get_frames_drawn()})
+	activity.handle_action("resume")
+	if session.paused or activity.hud.menu_visible:
+		_fail("drone Ready menu refused Continue")
+		return false
+	flight_outcome = "in_progress"
+	_event("flight_interactive", {tick = session.sim.tick, start = str(session.options.start)})
 	await get_tree().process_frame
 	_event("flight_draw_observed", {drawn = Engine.get_frames_drawn()})
 	return true
@@ -735,8 +833,18 @@ func _end_home() -> bool:
 		_fail("flight was not healthy immediately before returning Home")
 		return false
 	if accident: _end("failed", "aircraft accident before returning Home")
+	var activity := bound_activity
 	_unbind()
-	if app.flight != null:
+	if str(config.aircraft) == DRONE and is_instance_valid(activity):
+		activity._open_menu("Returning Home")
+		# The normal menu assigns keyboard focus on the deferred queue.
+		await get_tree().process_frame
+		if not running: return false
+		if not is_instance_valid(activity) or not activity.hud.menu_visible:
+			_fail("drone pause menu was unavailable before returning Home")
+			return false
+		activity.handle_action("home")
+	elif app.flight != null:
 		if app.pause_menu == null: app.open_pause()
 		app.end_flight()
 	var ok := await _wait_home()
@@ -809,7 +917,7 @@ func _wait_home(wait_for_rebuild: bool = false) -> bool:
 		var candidate: Node = get_tree().root.get_node_or_null("AppRoot")
 		if candidate != null and candidate.is_node_ready() and candidate.process_mode != Node.PROCESS_MODE_DISABLED:
 			app = candidate
-			if app.home != null and app.screens.is_top("home") and app.flight == null and not app.home_build_pending \
+			if app.home != null and app.screens.is_top("home") and app.flight == null and app.ground_vehicle == null and not app.home_build_pending \
 					and (not wait_for_rebuild or not app._home_rebuild_queued):
 				return true
 		if Time.get_ticks_usec() > deadline:
@@ -826,7 +934,14 @@ func _dwell(seconds: float) -> void:
 
 
 func _same_bound_session() -> bool:
-	return is_instance_valid(bound_session) and bound_session.sim != null and is_instance_valid(app) and is_instance_valid(app.flight) and app.flight.session == bound_session
+	if not is_instance_valid(bound_session) or bound_session.sim == null or not is_instance_valid(app) or not is_instance_valid(bound_activity):
+		return false
+	return (app.ground_vehicle == bound_activity if str(config.aircraft) == DRONE else app.flight == bound_activity) \
+		and bound_activity.session == bound_session
+
+
+func _session_paused() -> bool:
+	return bool(bound_session.paused) if str(config.get("aircraft", "")) == DRONE else bool(bound_session.sim.paused)
 
 
 func _healthy_flight() -> bool:
@@ -848,10 +963,17 @@ func _healthy_flight() -> bool:
 	if observation.get("failed", false):
 		_fail("benchmark pilot failed: " + str(observation.get("reason", "unknown")))
 		return false
-	if bound_session.read_raw != pilot.read_raw or bound_session.radio.connected or not bound_session.physics_enabled or bound_session.external_driver_enabled:
+	if str(config.aircraft) == DRONE:
+		if bound_activity.input.read_keys != pilot.read_raw or bound_activity.input.radio.connected or bound_activity.scripted_pilot.is_valid() \
+				or not bound_session.prepared or not bound_session.fault_reason.is_empty():
+			_fail("normal drone input/physics ownership changed")
+			return false
+		return not _session_paused() and not bound_activity.hud.menu_visible
+	if bound_session.read_raw != pilot.read_raw or bound_session.radio.connected or not bound_session.physics_enabled \
+			or ("external_driver_enabled" in bound_session and bound_session.external_driver_enabled):
 		_fail("normal input/physics ownership changed")
 		return false
-	if bound_session.sim.paused or not bound_session.holds.is_empty() or app.pause_menu != null or app.screens == null or app.screens.top() != null: return false
+	if _session_paused() or not bound_session.holds.is_empty() or app.pause_menu != null or app.screens == null or app.screens.top() != null: return false
 	return true
 
 
@@ -899,7 +1021,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(bound_session) and bound_session.sim != null:
 		tick = bound_session.sim.tick
 		sim_s = bound_session.sim.time()
-		paused = int(bound_session.sim.paused)
+		paused = int(_session_paused())
 		crashed = int(not bound_session.crash.is_empty())
 	var sample: Dictionary = diagnostics.sample()
 	sample.merge(frame_phases.split(began - wall_usec, began))
@@ -1126,9 +1248,13 @@ func _finish(success: bool) -> void:
 func _unbind() -> void:
 	if is_instance_valid(app) and pilot != null and app._keyboard_reader == pilot.read_raw and original_shell_reader.is_valid():
 		app._keyboard_reader = original_shell_reader
-	if is_instance_valid(bound_session) and pilot != null and bound_session.read_raw == pilot.read_raw and original_reader.is_valid():
+	if str(config.get("aircraft", "")) == DRONE:
+		if is_instance_valid(bound_activity) and pilot != null and bound_activity.input.read_keys == pilot.read_raw and original_reader.is_valid():
+			bound_activity.input.read_keys = original_reader
+	elif is_instance_valid(bound_session) and pilot != null and bound_session.read_raw == pilot.read_raw and original_reader.is_valid():
 		bound_session.read_raw = original_reader
 	bound_session = null
+	bound_activity = null
 	pilot = null
 
 

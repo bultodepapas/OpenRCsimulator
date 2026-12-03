@@ -427,7 +427,8 @@ a new calibrated profile. Adaptive corrections and saturation remain observable.
 | P-51D / F4U | Capability-aware warbird configuration, own approach and contact limits |
 | Turbo Lumber | Slow/STOL route, contact/rollout workload |
 | MoonRunner X99 | Supported launch/airborne start; no wheel-landing assumption |
-| Helicopter | Vertical departure/hover/translation/return; dedicated session and landing |
+| Helicopter | X-Cell .60 pad departure and measured hover are available in the [short-flight campaign](../../tools/godtest/README.md#commands). Translation and landing remain open. |
+| FPV drone | ION R5 pad departure and measured hover use the free-flight activity and its keyboard arm/throttle path. |
 
 Query the catalog and accepted capabilities. Hidden technical variants are an
 explicit suite, not silently included in player-fleet coverage. Unsupported profiles
@@ -805,7 +806,7 @@ Status is maintained only here; tool instructions describe implemented commands.
 | GOD-07 | Rural house, flag, five-second pause/resume | Complete continuous rendered route observed; HeldKeys/virtual-release regression check added |
 | GOD-08 | Roll, loop, recovery and prerequisite refusal | Complete Stik maneuvers observed; broad-loop geometry, held-out conditions and other profiles pending |
 | GOD-09 | Approach, landing, stop and bounded go-around | Continuous day/night contact and stop collected, with rollout excursions exposed; isolated phase executed but touchdown exceeded runway; landing calibration and go-around remain pending |
-| GOD-10 | Night, sky/weather, field, jet and aircraft profiles | All six all-v1 cases completed with valid data, including rendered night/jet/alternate field; broader fleet profiles remain unqualified |
+| GOD-10 | Conditions and vehicle flight profiles | All six all-v1 cases completed with valid data, including rendered night/jet/alternate field. The [short mixed-fleet campaign](../../tools/godtest/README.md#commands) completed startup, flight and Home return for the Stik, X-Cell trainer and ION R5 on Windows at 1920×1080 with reference physics. Broader fleet profiles remain unqualified. |
 | GOD-11 | Comparison and JSON/HTML report | Implemented stream validation and matched-transition comparison; 17 Python checks; whole-flight geometric equivalence and repeated A/B statistics pending |
 | GOD-12 | Cycles, soak, hardware and overhead | Ten rendered load/flight/Home cycles completed; bounded memory/soak commands implemented; 50-cycle/30-minute and overhead qualification remain pending |
 | GOD-12-R1 | Three-aircraft runway/menu performance campaign | Implemented source/debug tour, continuous frame watcher, position-based lap and resumed-flight guards, process/GPU sampling and suite evidence checks; [operating contract](../../tools/godtest/PERFORMANCE_TOUR.md). Final three-aircraft headless cycle completed with valid/complete evidence and no GPU qualification; [2026-11-20 verification](../research/god-test/2026-11-20-performance-tour.md). Actual MacBook/Linux GPU/Windows qualification remains open. |

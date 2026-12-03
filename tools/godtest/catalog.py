@@ -11,17 +11,25 @@ SCHEMA = "openrc-godtest-scenario-v1"
 STIK = "jensen-das-ugly-stik-60"
 JET = "sebart-avanti-s-a200-p100rx"
 CORSAIR = "f4u-corsair-250"
+HELICOPTER = "xcell-60-research"
+DRONE = "openrc-fpv5-x1"
+ROTOR_AIRCRAFT = (HELICOPTER, DRONE)
+ROTOR_PHASES = ("rotor_takeoff", "rotor_hover")
 TOUR_AIRCRAFT = (STIK, JET, CORSAIR)
 TOUR_PHASES = ["startup", "selection", "loading", "recover", "runway_circuit", "pause", "menu_settings", "menu_controls", "settings", "home", "shutdown"]
 PILOT_PHASES = {"takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover",
                 "large_loop", "approach", "landing", "stop"}
 PHASES = {"startup", "home", "selection", "loading", "takeoff", "climb_right", "farmhouse", "flag", "pause", "right_circuit", "runway_circuit", "menu_settings", "menu_controls", "roll", "recover", "large_loop", "approach", "landing", "stop", "settings", "environment", "shutdown"}
+PILOT_PHASES.update(ROTOR_PHASES)
+PHASES.update(ROTOR_PHASES)
 FULL = ["startup", "selection", "loading", "takeoff", "climb_right", "farmhouse", "flag", "pause", "right_circuit", "roll", "recover", "large_loop", "recover", "approach", "landing", "stop", "settings", "environment", "home", "shutdown"]
 BASE = dict(schema=SCHEMA, aircraft=STIK, start="runway", landscape="club_field", time="day", weather="calm", sky="clear", seed=20261110, entry="continuous", resolution=[1920, 1080], scene_detail="medium", camera="pilot", timeout_s=900, phase_timeout_s=180, headless=False, cycles=1, sample_s=10, pause_s=5)
 SCENARIOS = {
     "startup": dict(phases=["startup", "shutdown"]),
     "loading": dict(phases=["startup", "selection", "loading", "home", "shutdown"], start="airborne"),
     "smoke": dict(phases=["startup", "selection", "loading", "recover", "pause", "home", "shutdown"], start="airborne", timeout_s=240),
+    "helicopter-hover": dict(aircraft=HELICOPTER, phases=["startup", "selection", "loading", *ROTOR_PHASES, "home", "shutdown"], sample_s=5, timeout_s=240),
+    "drone-hover": dict(aircraft=DRONE, camera="fpv", phases=["startup", "selection", "loading", *ROTOR_PHASES, "home", "shutdown"], sample_s=5, timeout_s=240),
     "ugly-standard": dict(phases=FULL),
     "ugly-night": dict(phases=FULL, time="night"),
     "ugly-club-short": dict(phases=["startup", "selection", "loading", "takeoff", "climb_right", "flag", "pause", "right_circuit", "home", "shutdown"]),
@@ -36,6 +44,7 @@ SCENARIOS = {
     "soak": dict(start="airborne", timeout_s=2400, phase_timeout_s=1900, sample_s=1800, phases=["startup", "selection", "loading", "right_circuit", "home", "shutdown"]),
 }
 ALL_V1 = ["ugly-standard", "ugly-night", "jet-circuit", "transitions", "green-paradise", "memory"]
+QUICK = ("smoke", "helicopter-hover", "drone-hover")
 AIRCRAFT = [STIK, "stik-electric-6s", "gp-extra-300s-60", "extra-300-electric", "guaro3d-twin-porter", "p51d-mustang-120", CORSAIR, JET, "turbo-lumber-evolution", "moonrunner-x99"]
 TIMES = {"day", "dawn", "golden_hour", "sunset", "blue_hour", "evening", "moonrise", "night", "night_dark"}
 WEATHER = {"calm", "steady", "crosswind", "gusty", "updraft", "turbulent", "hot-high", "cool-dense"}
@@ -78,7 +87,8 @@ def validate(value: dict, *, resolved: bool = False) -> None:
         raise ValueError("unsupported manifest schema")
     if not isinstance(value["id"], str) or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,95}", value["id"]) is None:
         raise ValueError("id must be a short nonempty string")
-    for key, choices in {"aircraft": AIRCRAFT, "start": {"runway", "airborne", "hand_launch"}, "landscape": {"club_field", "green_paradise"}, "time": TIMES, "weather": WEATHER, "sky": SKIES, "entry": {"continuous", "isolated"}, "scene_detail": {"low", "medium", "high", "extreme"}, "camera": {"pilot", "chase", "flyby", "orbit", "closeup"}}.items():
+    cameras = {"fpv", "pilot"} if value["aircraft"] == DRONE else {"pilot", "chase", "flyby", "orbit", "closeup"}
+    for key, choices in {"aircraft": [*AIRCRAFT, *ROTOR_AIRCRAFT], "start": {"runway", "airborne", "hand_launch"}, "landscape": {"club_field", "green_paradise"}, "time": TIMES, "weather": WEATHER, "sky": SKIES, "entry": {"continuous", "isolated"}, "scene_detail": {"low", "medium", "high", "extreme"}, "camera": cameras}.items():
         if not isinstance(value[key], str) or value[key] not in choices:
             raise ValueError(f"unsupported {key}: {value[key]!r}")
     if type(value["headless"]) is not bool:
@@ -123,6 +133,26 @@ def validate(value: dict, *, resolved: bool = False) -> None:
     phases = value["phases"]
     if not isinstance(phases, list) or not 1 <= len(phases) <= 64 or any(type(p) is not str or p not in PHASES for p in phases):
         raise ValueError("phases must contain 1..64 supported phase names")
+    if value["aircraft"] in ROTOR_AIRCRAFT:
+        if set(phases) - {"startup", "selection", "loading", *ROTOR_PHASES, "home", "shutdown"}:
+            raise ValueError("rotor flights support takeoff and hover phases")
+        flown = [phase for phase in phases if phase in ROTOR_PHASES]
+        if flown != list(ROTOR_PHASES[:len(flown)]):
+            raise ValueError("rotor hover requires one preceding rotor_takeoff")
+        for key, expected in {"start": "runway", "landscape": "club_field", "weather": "calm",
+                              "time": "day", "sky": "clear", "entry": "continuous"}.items():
+            if value[key] != expected:
+                raise ValueError(f"this rotor flight requires {key}={expected}")
+        if "dynamic_resolution_fps" in value:
+            raise ValueError("dynamic resolution is unavailable for rotor flights")
+        if "rotor_hover" in flown and value["sample_s"] >= value["phase_timeout_s"]:
+            raise ValueError("rotor hover duration must fit within the phase deadline")
+        if value["aircraft"] == DRONE and value.get("require_native"):
+            raise ValueError("the FPV drone uses its reference backend")
+        if value["aircraft"] == HELICOPTER and value["camera"] != "pilot":
+            raise ValueError("the helicopter flight requires camera=pilot")
+    elif any(phase in ROTOR_PHASES for phase in phases):
+        raise ValueError("rotor phases require a helicopter or drone")
     if target and not PILOT_PHASES.intersection(phases):
         raise ValueError("dynamic resolution requires a measured flight phase")
     if value["entry"] == "isolated" and len([p for p in phases if p not in ("startup", "home", "selection", "loading", "shutdown")]) > 1:

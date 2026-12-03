@@ -105,6 +105,8 @@ func _case(mode: String, expected: bool) -> void:
 	flight.session = session
 	app.flight = flight
 	driver.app = app
+	driver.config = {aircraft = "jensen-das-ugly-stik-60"}
+	driver.bound_activity = flight
 	driver.bound_session = session
 	driver.pilot = pilot
 	driver.running = true
@@ -132,6 +134,8 @@ func _test_end_home_refusal() -> void:
 	session.read_raw = pilot.read_raw
 	app.flight = flight # The original session was replaced before Home was requested.
 	driver.app = app
+	driver.config = {aircraft = "jensen-das-ugly-stik-60"}
+	driver.bound_activity = flight
 	driver.bound_session = session
 	driver.pilot = pilot
 	driver.running = true
