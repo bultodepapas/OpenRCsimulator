@@ -195,7 +195,7 @@ load `openrc-mcp` just because it calls an already understood typed tool.
 
 ## Why C++ deserves a project skill
 
-The native migration needs a guide to OpenRC's actual contracts. The
+The native migration needs a guide to OpenRC's actual contracts. The aircraft
 [native roadmap](../../plans/native-kernel-roadmap.md#admission-rule) already has a
 performance-port admission policy, including measuring costs and considering
 removal, decimation, sharing or fewer boundary crossings. It explicitly allows
@@ -316,9 +316,16 @@ incident/native-claim responses, review corrections and execution scope.
 - Twelve disposable integrity fixtures passed, including malformed metadata,
   unknown files, unrelated skill preservation, symlink refusal, changed vendor
   bytes and accidental vendor reintroduction.
-- All 270 relocated Blender files match their pinned hash manifest; baseline Git
-  comparison and committed-tree/fresh-checkout checks are recorded in the final
-  verification entry. The license and shared references remain present.
+- All 270 relocated Blender files match both their pinned hash manifest and the
+  original baseline bytes. The license and shared references remain present.
+- The implementation commit `b1ebdb216488b4ee76605de3946a077c8e48181f` passed checks for
+  188 skill Markdown links and 67 new/changed links in other Markdown. These checks
+  validate repository targets and anchors; they do not fetch external URLs.
+- A fresh sparse checkout of that commit passed the mirror/hash checks and all 12
+  fixtures with `core.autocrlf=true`. All 48 first-party Markdown/YAML files retained
+  LF and the checkout remained clean. This emulates Git checkout conversion on
+  Linux; it is not a native Windows or Claude client execution. The precise tested
+  tree and scope are retained in the final verification entry.
 - One fresh-context helper routed 24 prompts using only names/descriptions, without
   the expected cases. It matched the exact expected set in 22 cases. In the two
   composition differences it chose GOD TEST alone for a Mac tour and both GOD TEST

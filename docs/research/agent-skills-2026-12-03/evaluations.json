@@ -390,9 +390,33 @@
     "reviewer_result": "No further blocking defects; review did not establish native client discovery or runtime qualification."
   },
   "structural_verification": {
-    "status": "final committed-tree verification pending",
+    "status": "passed",
+    "tested_implementation_commit": "b1ebdb216488b4ee76605de3946a077c8e48181f",
+    "tested_git_tree": "568380c80fbeb0098046b3e9f561888f4ef2f763",
+    "identity_note": "This record is stored in a later documentation-only commit; the implementation and skill content tested are pinned above.",
     "management_fixtures_passed": 12,
     "project_skills_full_yaml_validated": 10,
-    "vendor_files": 270
+    "exact_first_party_client_mirrors": 10,
+    "skill_markdown_links_checked": 188,
+    "new_or_changed_other_markdown_links_checked": 67,
+    "link_check_scope": "Repository targets and anchors at the tested Git revision; the link checker does not fetch external URLs.",
+    "vendor_files": 270,
+    "vendor_sha256_matches": 270,
+    "vendor_baseline_byte_matches": 270,
+    "fresh_checkout": {
+      "kind": "Fresh sparse checkout with a separate index/worktree and the existing local Git object store as an alternate",
+      "host_os": "Linux",
+      "core_autocrlf": true,
+      "native_windows_execution": false,
+      "management_check": "passed",
+      "management_fixtures_passed": 12,
+      "first_party_markdown_yaml_files_inspected": 48,
+      "first_party_crlf_files": 0,
+      "git_status_clean": true
+    },
+    "local_ci_shell_syntax": "passed",
+    "git_diff_whitespace": "passed",
+    "hosted_ci_executed": false,
+    "live_fleet_or_simulator_operations": false
   }
 }
