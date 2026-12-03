@@ -97,6 +97,43 @@ time spent in GDScript it called; that GDScript ran instrumented, so the figure 
 Closure: the partition sums exactly in every row; the ledger root differs from the independent stopwatch by 0.9–1.9%;
 4.3–4.4 µs per tick (1.3–2.3%) of the whole tick is uncovered; no flag was raised.
 
+### Exact callbacks
+
+Added later the same day. `session_probe.gd --kernel-timing=on` switches the kernel timers on in the uninstrumented
+app, so the kernel's own rows split a pristine tick. Fingerprints are identical with the timers on and off in all
+seven rows. Library `eed68170…`, built before the inlining pin; one run per row under the host lock.
+
+| Row | Kernel self | Engine reads | GDScript inside `integrate_tick` callbacks (instrumented bound above) | Rest of the tick |
+| --- | ---: | ---: | ---: | ---: |
+| Corsair, trim | 52.5 | 1.55 | 43.2 (51.0) | 97.3 |
+| Corsair, runway | 65.5 | 1.72 | 114.0 (127.5) | 99.9 |
+| Ugly Stik 60, trim | 28.7 | 1.30 | 15.5 (24.2) | 76.7 |
+| Ugly Stik 60, runway | 45.5 | 1.36 | 15.7 (24.4) | 76.0 |
+| Electric Stik 6S, pack, trim | 34.2 | 1.32 | 44.2 (57.9) | 78.9 |
+| Avanti, trim | 37.1 | 1.47 | 33.2 (41.3) | 81.2 |
+| Glow Stik 61FX, trim | 62.9 | 1.48 | 41.3 (53.8) | 81.6 |
+
+The callbacks cost 8–14 µs less than the instrumented bound. The rest, 76–100 µs, is GDScript outside the kernel
+plus marshalling. Another session's Godot import ran beside the Corsair trim row, so its tails are not clean. The
+timers' own cost is not resolved: single runs differ by −3.5 to +10 µs per tick with the timers on.
+
+### Admission rule 4 on this workstation
+
+[`switch_ab.py`](../../../../research/native-kernel/ledger/README.md#admission-rule-4-switch-ab-harness) flies one
+process and alternates a session switch in blocks of 450 ticks, 16 blocks per arm, and requires one fingerprint
+across the alternating, all-on and all-off flights.
+
+| Check | Regime | Median block delta, µs per tick | Verdict |
+| --- | --- | ---: | --- |
+| `native_terminal_quiet_enabled` off | Corsair, runway | +69.0 (MAD 1.0) | Pass, 16 of 16 blocks |
+| `native_clear_contact_enabled` off | Corsair, trim | +11.5 (MAD 1.5) | Pass, 16 of 16 |
+| `native_clear_contact_enabled` off | Ugly Stik, trim | +3.0, exactly 3 × MAD | Pass, 16 of 16 |
+| Null switch (both arms equal), seven regimes | | | Fail in all seven, at most 8 of 16 blocks |
+
+Three times the null MAD, the smallest delta the rule can accept here, is 1.0 µs (Ugly Stik runway), 1.5 (glow and
+Avanti trim), 3.0 (Corsair runway, Ugly Stik trim, electric trim) and 4.5 (Corsair trim). Rule 5 cannot be judged
+yet: the switches count answers but not eligible calls.
+
 ## What the rows say
 
 1. **Native code is a quarter to a third of the tick.** All kernel time is 23–36% of the pristine tick, and the
@@ -129,8 +166,8 @@ Findings 2, 3 and 5 price NK-11a and NK-11b. Finding 4 is a candidate outside th
   nothing collects yet.
 - No hull-contact, lake, active-wake or electrical-event case. No rolling case for the glow, electric or Avanti rows.
 - GDScript residuals include the instrument's cost. Argument marshalling into the kernel is never measured alone.
-- The callback column would be exact with kernel timers on in the pristine app; the probe has no switch for that
-  yet.
+- The kernel timers' own cost needs repeated interleaved runs; they are a method call, which the switch harness
+  cannot alternate.
 - No M1 rows: the copy's rebound receipt fails the macOS admission markers
   ([tool limits](../../../../research/native-kernel/ledger/README.md#limits)).
 
