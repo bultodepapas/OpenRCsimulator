@@ -1188,6 +1188,7 @@ class OpenRCNativeKernel : public godot::RefCounted {
 	// nothing between them. All are released when a new stage is prepared.
 	nk::StageResult tick_current_, stage_result_, glow_firing_result_;
 	nk::StageScratch stage_scratch_;
+	bool posed_ground_seeded_ = false; // tick_.posed_ground holds the prepared surfaces and lake (set_tick_context)
 	nk::TickRk4Scratch tick_rk4_;
 	std::vector<nk::R> tick_combined_, tick_first_, tick_next_, tick_event_times_;
 	bool rejection_diagnostics_enabled_ = false;
@@ -3106,6 +3107,7 @@ public:
 		const bool ok = decode_stage(dec, config, candidate);
 		stage_ready_ = ok;
 		tick_ = nk::TickContext();
+		posed_ground_seeded_ = false;
 		tick_current_ = nk::StageResult();
 		tick_stage_result_ = nk::StageResult();
 		stage_result_ = nk::StageResult();
@@ -3151,8 +3153,17 @@ public:
 			const int index = stage_.layout.gear_aux;
 			if (inputs.size() != stage_.layout.input_count || !nk::retractable_valid_fraction(tick_.aux[index]) ||
 					(tick_.aux[index + 1] != 0.0 && tick_.aux[index + 1] != 1.0)) return false;
-			tick_.posed_ground = stage_.ground;
-			if (!nk::retractable_pose(stage_.ground.gear, stage_.retraction, tick_.aux[index], tick_.posed_ground.gear)) return false;
+			// NK-13: the posed context differs from the prepared ground only in its gear, so the surface table and lake
+			// are copied once per prepared stage and the gear on every tick, as before (a refused pose leaves the
+			// prepared gear, as the whole copy did).
+			if (!posed_ground_seeded_) {
+				tick_.posed_ground = stage_.ground;
+				posed_ground_seeded_ = true;
+			}
+			if (!nk::retractable_pose(stage_.ground.gear, stage_.retraction, tick_.aux[index], tick_.posed_ground.gear)) {
+				tick_.posed_ground.gear = stage_.ground.gear;
+				return false;
+			}
 		}
 		tick_.time_now = time_now;
 		tick_.ready = true;
