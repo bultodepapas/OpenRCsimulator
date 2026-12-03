@@ -160,7 +160,7 @@ def install_app(tool_root: Path) -> int:
                       *lock["linux"]["inlining_flags"], *nk.EXTRA_FLAGS, *WINDOWS_FLAGS]
     if built.get("cxxflags_appended") != expected_flags:
         raise SystemExit("The staged build used diagnostic or unexpected compiler flags; rebuild without --define.")
-    if built.get("mutant") or built.get("plain_double") or built.get("platform") != "windows" or built.get("binary_sha256") != nk.sha256_file(library):
+    if built.get("mutant") or built.get("plain_double") or built.get("right_operand_memory") or built.get("platform") != "windows" or built.get("binary_sha256") != nk.sha256_file(library):
         raise SystemExit("The staged library does not match its Windows build receipt (or is the mutant).")
     sources = nk.mirrored_sources()
     if (built.get("source_sha256") != nk.source_digest() or built.get("reference_sources_sha256") != sources
@@ -234,6 +234,10 @@ def main() -> int:
     parser.add_argument("--plain-double", action="store_true",
                         help="NK-14 diagnostic: nk::R arithmetic as plain double (-DNK_DIAG_PLAIN_DOUBLE=1) in a "
                              "separate *_plain library for run.py --plain-double; never installable")
+    parser.add_argument("--right-memory", action="store_true",
+                        help="NK-14 candidate: nk::R right operands may be memory operands (-DNK_RIGHT_OPERAND_MEMORY=1) "
+                             "in a separate *_xm library (with --mutant: *_xm_mutant) for run.py --right-memory; "
+                             "not installable")
     parser.add_argument("--install-app", action="store_true",
                         help="install the existing verified Windows build into the ignored app/native/kernel/ "
                              "(no rebuild); requires complete matching evidence for every installer gate")
@@ -246,11 +250,11 @@ def main() -> int:
     locked.TOOL_ROOT = tool_root
     nk.TOOL_ROOT = tool_root
     if args.install_app:
-        if args.mutant or args.plain_double:
-            parser.error("--install-app never installs the mutant or the plain-double diagnostic")
+        if args.mutant or args.plain_double or args.right_memory:
+            parser.error("--install-app never installs the mutant or a diagnostic build")
         return install_app(tool_root)
-    if args.mutant and args.plain_double:
-        parser.error("--plain-double is a separate diagnostic build, not a mutant")
+    if args.plain_double and (args.mutant or args.right_memory):
+        parser.error("--plain-double is a separate diagnostic build, not a mutant or a candidate")
     if shutil.disk_usage(tool_root.anchor).free < 4 * 1024**3:
         raise SystemExit(f"Less than 4 GB free on {tool_root.anchor}; refusing to build.")
     target = subprocess.run(["g++", "-dumpmachine"], check=True, text=True, capture_output=True).stdout.strip()
@@ -262,7 +266,7 @@ def main() -> int:
         raise SystemExit(f"Unpinned Windows toolchain {found}; expected {WINDOWS_TOOLCHAIN} (requalify before changing it).")
     lock = locked.load_lock()
     linux = lock["linux"]
-    variant = "_mutant" if args.mutant else "_plain" if args.plain_double else ""
+    variant = ("_xm" if args.right_memory else "_plain" if args.plain_double else "") + ("_mutant" if args.mutant else "")
     library_name = nk.NAME + variant
     scons = locked.ensure_scons(lock)
     godot_cpp = locked.ensure_godot_cpp(lock)
@@ -281,7 +285,8 @@ def main() -> int:
     flags = [*linux["floating_point_flags"], *linux["exception_flags"], *linux["inlining_flags"], *nk.EXTRA_FLAGS,
              *WINDOWS_FLAGS,
              *(["-DNK_MUTATION=1"] if args.mutant else []),
-             *(["-DNK_DIAG_PLAIN_DOUBLE=1"] if args.plain_double else []), *[f"-D{name}" for name in args.define]]
+             *(["-DNK_DIAG_PLAIN_DOUBLE=1"] if args.plain_double else []),
+             *(["-DNK_RIGHT_OPERAND_MEMORY=1"] if args.right_memory else []), *[f"-D{name}" for name in args.define]]
     if sconstruct.count(default_fp) != 1 or sconstruct.count("openrc_slipstream") != 1:
         raise SystemExit("Shared SConstruct template changed; update this adapter.")
     sconstruct = sconstruct.replace(default_fp, f"env.Append(CXXFLAGS={json.dumps(flags)})\n"
@@ -332,6 +337,7 @@ def main() -> int:
     receipt = {
         "library": str(library), "descriptor": str(descriptor), "mutant": args.mutant,
         **({"plain_double": True, "installable": False} if args.plain_double else {}),
+        **({"right_operand_memory": True, "installable": False} if args.right_memory else {}),
         "binary_sha256": nk.sha256_file(library), "source_sha256": nk.source_digest(),
         "backend_version": nk.BACKEND_VERSION, "abi_version": nk.ABI_VERSION,
         "lock_sha256": nk.sha256_file(locked.LOCK_PATH), "builder_sha256": nk.sha256_file(Path(__file__)),

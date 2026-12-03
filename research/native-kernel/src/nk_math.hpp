@@ -52,10 +52,18 @@ NK_LEFT_FIRST(operator-, -)
 NK_LEFT_FIRST(operator*, *)
 NK_LEFT_FIRST(operator/, /)
 #elif defined(NK_MATH_X86_64)
+// NK-14 candidate (build --right-memory, off by default): the right operand may also be a memory operand
+// (`mulsd m64, xmm`). Same instruction, same left-first order; GCC loads it inside the instruction instead of
+// through a separate register load. Exactness must still be shown by the full oracle roster on each compiler.
+#if defined(NK_RIGHT_OPERAND_MEMORY)
+#define NK_RIGHT_OPERAND "xm"
+#else
+#define NK_RIGHT_OPERAND "x"
+#endif
 #define NK_LEFT_FIRST(OP, INSN)                                         \
 	inline R OP(R a, R b) {                                             \
 		double x = a.v;                                                 \
-		__asm__(INSN " %1, %0" : "+x"(x) : "x"(b.v));                   \
+		__asm__(INSN " %1, %0" : "+x"(x) : NK_RIGHT_OPERAND(b.v));      \
 		return R(x);                                                    \
 	}                                                                   \
 	inline R OP(R a, double b) { return OP(a, R(b)); }                  \
@@ -65,6 +73,7 @@ NK_LEFT_FIRST(operator+, "addsd")
 NK_LEFT_FIRST(operator-, "subsd")
 NK_LEFT_FIRST(operator*, "mulsd")
 NK_LEFT_FIRST(operator/, "divsd")
+#undef NK_RIGHT_OPERAND
 #else
 #define NK_LEFT_FIRST(OP, INSN)                                         \
 	inline R OP(R a, R b) {                                             \
