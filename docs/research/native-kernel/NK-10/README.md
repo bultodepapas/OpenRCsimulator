@@ -145,8 +145,11 @@ yet: the switches count answers but not eligible calls.
 3. **`integrate_tick` spends more time in callbacks than in its own code** in six of seven rows. Airborne, the
    post-tick contact filter is the largest: 16.6–35.4 µs inclusive, to prove a clear step. The plans cost 13.4 µs
    (glow) and 8.3 µs (electric), pack supervision 8.0 µs and `rotor_momentum` 2.7–3.5 µs, all exclusive.
-4. **On the runway the Corsair's hull collision step dominates:** `_resolve_collision_step` is 69.3 µs exclusive
-   GDScript per tick, the largest bucket of any row.
+4. **On the runway the Corsair's contact step fell back to the reference:** `_resolve_collision_step` is 69.3 µs
+   exclusive GDScript per tick, the largest bucket of any row. It is the reference contact step, re-run because the
+   clear contact step's scenery reach proof refused next to the threshold lamps; the hull terminal answered quiet on
+   every tick. [NK-11d](../NK-11/README.md#nk-11d--each-contact-reach-proof-sized-to-the-reject-it-stands-in-for)
+   removes it.
 5. **Context marshalling is expensive for what the kernel receives.** `liquid_adapter.set_context` costs 14.4 µs
    (Corsair) and 8.3 µs (Avanti) in GDScript; the three context setters it calls take 0.4 µs in the kernel.
 6. **Session GDScript is the largest group, at 77–85 µs per tick instrumented**, about half of it outside
@@ -156,7 +159,7 @@ yet: the switches count answers but not eligible calls.
    transaction's other 35–37 µs is an upper bound that holds `Simulation.step`'s own body, the marshalling of its
    direct kernel calls and instrument cost; these rows do not separate them.
 
-Findings 2, 3 and 5 price NK-11a and NK-11b. Finding 4 is a candidate outside the current plan steps.
+Findings 2, 3 and 5 price NK-11a and NK-11b. Finding 4 became NK-11d.
 
 ## Limits
 

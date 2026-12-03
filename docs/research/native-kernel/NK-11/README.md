@@ -138,6 +138,66 @@ Step 6 skips the session's own post-tick callback and defers its bookkeeping. Co
 remaining callbacks in reference order" in the [decision record](../../../decisions/native-execution.md); NK-6u is
 the precedent.
 
+## Landed steps
+
+### NK-11d — each contact reach proof sized to the reject it stands in for
+
+**Cause.** On the runway the clear contact step (NK-6v) was refused by its scenery reach proof, not by the hull
+terminal or the lake: the frangible threshold stake lamps lie 3.97 m from the parked Corsair's centre of gravity,
+inside the NK-5d box of three reach radii (3 × 1.652 m = 4.96 m). Every such tick re-ran the reference contact step.
+Measured on the library before this step, 2,400 parked ticks after warm-up, or 1,800 taxi or takeoff-roll ticks:
+
+| Aircraft | Parked: answers / scenery refusals | Taxi | Takeoff roll |
+| --- | ---: | ---: | ---: |
+| Corsair | 0 / 2,400 | 1,587 / 213 | 1,185 / 615 |
+| P-51 | 0 / 2,400 | 1,621 / 179 | 1,282 / 518 |
+| Ugly Stik | 2,400 / 0 | 1,455 / 214 | 1,800 / 0 |
+| Glow Stik | all / 0 | 1,383 / 80 | all / 0 |
+| Avanti | all / 0 | all / 0 | all / 0 |
+
+No tick was refused by the lake proof or the hull terminal.
+
+**Change** ([`nk_contact_reach.hpp`](../../../../research/native-kernel/src/nk_contact_reach.hpp), which holds the
+proof). Each bit now uses the box of the GDScript reject it replaces, widened only by rounding slack:
+
+- Scenery: the centre-of-gravity path widened by the hull radius plus a bound on
+  `SceneryCollision._rotational_chord_padding`. `SceneryCollision.contacts` returns nothing when no proxy meets
+  that envelope. Gear and propeller reach no longer widen this box: the scenery sweep probes the hull only.
+- Lake: the largest hull, gear or propeller reach times 1 + 1.6 × 10⁻⁴, which contains `LakeCollision`'s height
+  reject (rotational pad 1 − cos 1° = 1.523 × 10⁻⁴) and its bank reject.
+
+The chord bound assumes the platform's `acos` is within 10⁻⁹ relative and `cos` within 10⁻¹² absolute; no platform
+test checks this yet. A nonfinite attitude refuses. `FlightSession.native_tight_reach_enabled` (default on) selects
+the box on one binary; off restores the NK-5d box. Both boxes are sound, so the switch needs no configuration guard.
+The kernel counts every proof asked and given per bit (`native_contact_reach_stats`,
+`native_tight_reach_answers`, `native_tight_reach_calls`).
+
+**Evidence** (Windows workstation, receipt source `138957cc…`, library `7363f170…`):
+
+- 19 installer gates accepted and the mutant refused; installed checks 7 of 7; all 47 `test_native_*.gd` pass.
+- [`test_native_contact_reach.gd`](../../../../app/tests/test_native_contact_reach.gd): 210,000 tick pairs with the
+  centre of gravity 0.5–3.5 radii from proxies, the bank and the water, rotated by up to a half turn. No tight proof
+  lacked the GDScript reject or met a sweep hit. The tight proof answered every pair the GDScript rejects answer;
+  the NK-5d box answered 51–58% of the scenery pairs. A library with both boxes shrunk by 5% gave 3,165
+  counterexamples.
+- [`test_native_clear_contact.gd`](../../../../app/tests/test_native_clear_contact.gd): parked, taxi and takeoff-roll
+  flights of five aircraft, 720 ticks each, are byte-identical per tick with the switch on, off and on the reference
+  backend, checkpoints included. Clear steps answered, on against off: Corsair 720/720/720 against 0/177/398, P-51
+  720/720/720 against 0/264/441; the other three answer 720 either way.
+- Rule 4, switch off against on, 16 blocks per arm, one fingerprint across the three flights:
+
+| Regime | Tick, on / off, µs | Median block delta, µs per tick | Verdict |
+| --- | ---: | ---: | --- |
+| Corsair, runway | 180 / 251 | +71.25 (MAD 1.0) | Pass, 16 of 16 blocks |
+| P-51, runway | 182 / 250 | +68.0 (MAD 1.0) | Pass, 16 of 16 |
+
+- Rule 5: with the switch on the proofs answered 14,400 of 14,400 asked on both runs.
+- Stage time is unchanged: `trajectory.gd` gives 26.6–26.8 µs (runway) and 11.4–11.6 µs (trim) against 26.6–26.8 and
+  11.5–11.6 on the base library, three alternating rounds.
+
+**Not verified:** Linux and macOS; airborne regimes (not targeted); the taxi ticks that remain refused next to a
+proxy (24 Corsair, 19 P-51 and 43 Ugly Stik of 1,800 in the diagnostic's prediction).
+
 ## Not determined by reading
 
 - The split of each guard's time by category.
