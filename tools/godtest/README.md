@@ -26,6 +26,8 @@ performance targets or target hardware passed; the comparator remains explorator
 
 ## Commands
 
+In Codex, use [$openrc-godtest](../../.agents/skills/openrc-godtest/SKILL.md) to select a scenario, run a campaign or interpret a retained report.
+
 Add the checkout's `tools/godtest` directory to your shell's PATH to use
 `godtest` from any directory. The launcher locates the checkout itself.
 It uses Python 3 (`py -3` or `python` on Windows, `python3` on Linux/macOS).

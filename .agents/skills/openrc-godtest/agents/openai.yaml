@@ -1,0 +1,3 @@
+interface:
+  display_name: "OpenRC God Test"
+  short_description: "Run vehicle scenarios and read verified God Test results"
