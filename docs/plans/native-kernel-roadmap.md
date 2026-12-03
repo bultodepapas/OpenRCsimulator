@@ -8,6 +8,7 @@ Read this before proposing a port. Each figure keeps the scope of its linked rec
 
 - **The laws are already cheap.** Before NK-6a, the native stage's four evaluations took about 40 µs of a 495 µs headless Corsair tick ([NK-6a](../research/native-kernel/NK-6a/README.md#why)). Headless `Simulation.step` is now 116 µs and the live step 250–255 µs ([NK-6u](../research/native-kernel/NK-6u/README.md#gain)).
 - **The live tick is mostly glue.** The live accepted tick, observers included, measured 0.35–0.42 ms on Windows and 0.53–0.66 ms on the M1 ([November 28 tours](../research/god-test/2026-11-28-m1-native-tour.md)). The Intel UHD 630 tour's 3.62–6.76 ms of physics callbacks per frame at 24.7–37.3 FPS is about 0.56–0.69 ms per tick, by arithmetic on a shared host ([December 2 tour](../research/god-test/2026-12-02-megatron-tour.md)). Boundary crossings, the GDScript transaction and `stepped` observers outweigh stage arithmetic several times over.
+- **Native code is a quarter to a third of a headless tick.** The first [NK-10 rows](../research/native-kernel/NK-10/README.md#first-rows) on the Windows workstation put all kernel time at 23–36% of a 117–251 µs tick and the integration itself at 10–23%. The two per-tick guards take 14–18 µs in the kernel, and `integrate_tick` spends more time in the GDScript it calls back than in its own code in six of seven rows.
 - **One hook per consumer no longer pays.** NK-6x, NK-6y, NK-7n, NK-7o and NK-5h-R2 were each estimated at 0.9–2.4 ms per second of flight ([historical ranking](https://github.com/bultodepapas/OpenRCsimulator/blob/6bd7e8111a307266a3c59167bda1eaaa5abecff9/docs/plans/native-kernel-roadmap.md#remaining-work-ranked-by-return-against-effort)). That is the paired-run spread that hid NK-5c, NK-6q and NK-6t.
 
 Consequence: measure the split, remove or decimate work, collapse crossings, and port only what still clears the [admission rule](#admission-rule).
@@ -38,8 +39,8 @@ Write no C++ for a performance batch until all five hold. A batch that fails rul
 | Order | ID | Outcome | Replaces or needs |
 | --- | --- | --- | --- |
 | 1 | NK-9c | Live native tours at verified 1920×1080 on an idle desktop, with landing and contact cases | Roadmap item; feeds NK-10 |
-| 1 | [NK-10](#nk-10--cost-ledger) | A measured split of every tick and frame into kernel, crossing, callback, transaction and observer time | Blocks NK-11, NK-12 and NK-14 |
-| 1 | [NK-13](#nk-13--kernel-engineering-baseline) | Pinned flags, warnings, sanitizers and allocation rules for the kernel | Independent; rides the next kernel binary |
+| 1 | [NK-10](#nk-10--cost-ledger) | A measured split of every tick and frame into kernel, crossing, callback, transaction and observer time | Instrument and first Windows rows exist; Gate P host rows block NK-11, NK-12 and NK-14 |
+| 1 | [NK-13](#nk-13--kernel-engineering-baseline) | Pinned flags, protected inlining, warnings, sanitizers and allocation rules for the kernel | Flags pinned; inlining protection precedes NK-11 |
 | 2 | [NK-11](#nk-11--one-tick-one-context) | A steady tick with no kernel-to-GDScript re-entry and no rebuilt plans | Absorbs NK-6x, NK-6y and the tick side of NK-5h-R2 |
 | 2 | [NK-12](#nk-12--one-endpoint-record) | One native evaluation of each published endpoint, read by every consumer | Absorbs NK-7n and NK-7o |
 | 3 | [NK-M1](#nk-m1--mac-guard-and-setup) | Mac start guard without per-tick serialization; setup priced against the loading target | DT-MAC owners |
@@ -54,18 +55,25 @@ Follow the first recorded Windows/M1 tours with an idle-desktop Windows repeat a
 
 ### NK-10 · Cost ledger
 
-The kernel times only the stage today (`reset_stage_stats(timing)`), and its paired trajectory timing measures the research adapter ([tool limits](../../research/native-kernel/README.md#c-development-tools-nk-3)). Nothing separates crossing cost from kernel work on the production path.
+The instrument exists and has measured its first rows ([record](../research/native-kernel/NK-10/README.md)): the kernel times 63 bound methods on request (`reset_method_stats`, `method_stats`), and the [ledger tool](../../research/native-kernel/ledger/README.md) times 100 GDScript buckets in a disposable copy. Seven headless Windows rows close within 2% of the independent stopwatch. The candidate is qualified on Windows only.
 
-- **Kernel.** Extend the existing opt-in timing to every bound method on the tick and frame paths: calls, total and maximum nanoseconds, and separately the time spent inside callbacks into GDScript. Off by default behind one branch; no effect on results.
-- **GDScript.** Exclusive buckets, in a disposable instrumented copy, around `Simulation.step`'s guards, the pre-step chain, `integrate_tick`, `_commit_step` with `_remember_valid_state`, each `stepped` observer by connection, and each kernel-facing per-frame consumer.
-- **Rows.** Host (the Gate P host first, then the M1 and the Windows workstation) × aircraft (glow Stik, finite-pack electric, Corsair, Avanti) × regime (airborne, rolling, hull contact). Each row gives the Gate P statistic plus p50/p95/p99 of individual ticks and frames, split into kernel self time, callbacks, crossing and marshalling (wrapper time minus kernel time), GDScript transaction, and observers.
-- **Transaction costs are reported, not changed.** `Simulation` keeps commit, publication, checkpoint and rollback. A large bucket there goes to the owner as a decision.
+Open work, in order:
 
-**Done when:** buckets sum to within 5% of the independently timed tick; timer overhead is measured with timers on and off; the record and its reproducer live under `docs/research/native-kernel/NK-10/`. The ledger is re-run after every merged batch.
+1. **Gate P host rows.** Host (the Gate P host first, then the M1 and the Windows workstation) × aircraft (glow Stik, finite-pack electric, Corsair, Avanti) × regime (airborne, rolling, hull contact). Each row gives the Gate P statistic plus p50/p95/p99 of individual ticks, split into kernel self time, callbacks, crossing and marshalling, GDScript transaction, and observers.
+2. **Exact callback time.** Let the pristine probe switch the kernel timers on. Kernel rows then split an uninstrumented tick into kernel, callbacks and the rest at a cost of a microsecond or two, where the GDScript ledger adds 64–80 µs.
+3. **Frame path.** Collect the rows of the kernel instances the audio, shadow and statistics owners hold, and time each kernel-facing per-frame consumer and each `stepped` observer by connection in a rendered session. Expose the rows through the debug bridge for NK-9c.
+4. **M1 rows.** The copy's rebound receipt fails the macOS admission markers; resolve that with the DT-MAC owners without weakening production admission.
+5. **Missing regimes.** Hull contact, lake, active wake and electrical events, and rolling for every aircraft.
+
+**Transaction costs are reported, not changed.** `Simulation` keeps commit, publication, checkpoint and rollback. A large bucket there goes to the owner as a decision.
+
+**Done when:** rows for the Gate P host exist for every aircraft and regime above; buckets sum to within 5% of the independently timed tick; timer overhead is measured with timers on and off; frame rows exist for a rendered session. The ledger is re-run after every merged batch.
 
 ### NK-11 · One tick, one context
 
-Counted from source, not measured: a steady airborne tick makes about a dozen GDScript-to-kernel calls. `Simulation.step` asks three validity checks. `FlightSession._kernel_pre_step` runs the weather and configuration guards, `pre_step` and one to three context setters by family. Then comes `integrate_tick` ([dispatch](../../app/sim/simulation.gd) · [entry point](../../research/native-kernel/src/nk_kernel.cpp)). Inside it the kernel reads about eight model properties and calls `rotor_momentum` every tick. It asks `native_glow_step_plan` or `native_electric_step_plan` every tick; each plan mixes flight-constant data with per-tick conditions. It then calls the post-tick filter, which re-enters the kernel through `clear_contact_step` and applies the session's contact bookkeeping.
+Priced by the first [NK-10 rows](../research/native-kernel/NK-10/README.md#what-the-rows-say), headless on the Windows workstation, per tick: the configuration and weather guards take 13.6–17.8 µs in the kernel; the airborne post-tick contact filter 16.6–35.4 µs; the glow plan 13.4 µs and the electric plan 8.3 µs; `rotor_momentum` 2.7–3.5 µs; the liquid context 8.3–14.4 µs of GDScript for 0.4 µs of kernel work. GDScript figures carry instrument cost and are upper bounds. Rows on the Gate P host must confirm them before a batch starts.
+
+A steady airborne tick makes about a dozen GDScript-to-kernel calls. `Simulation.step` asks three validity checks. `FlightSession._kernel_pre_step` runs the weather and configuration guards, `pre_step` and one to three context setters by family. Then comes `integrate_tick` ([dispatch](../../app/sim/simulation.gd) · [entry point](../../research/native-kernel/src/nk_kernel.cpp)). Inside it the kernel reads about eight model properties and calls `rotor_momentum` every tick. It asks `native_glow_step_plan` or `native_electric_step_plan` every tick; each plan mixes flight-constant data with per-tick conditions. It then calls the post-tick filter, which re-enters the kernel through `clear_contact_step` and applies the session's contact bookkeeping.
 
 | Step | Change | Constraint |
 | --- | --- | --- |
@@ -94,13 +102,15 @@ Rules for every step: returned arrays are fresh and the kernel never retains or 
 
 These protect every later batch. They are exempt from admission rule 3 and ride the next kernel binary instead of requalifying alone.
 
-- **Pin the build.** Linux and Windows inherit optimization level, LTO, baseline ISA, visibility and RTTI from godot-cpp's `template_release`. Record the effective flags in the toolchain lock and build receipts, and make the installer refuse a mismatch, as the macOS builder already does.
+- **Pin the build (implemented; Windows verified).** Linux and Windows inherit optimization level, LTO, baseline ISA, visibility and RTTI from godot-cpp's `template_release`. The builders now read the effective flags from the compilation database, record them in the receipt and refuse a build or an installation that differs from the [toolchain lock](../../research/native-kernel/README.md#build-verify-negative-control). The first Linux CI build must confirm the Linux values, which come from GCC's documentation. Changing the lock invalidates every platform's receipt.
+- **Protect the hot path's inlining. Do this before NK-11.** `nk_kernel.cpp` is at GCC's unit-growth limit: 678 inlinings are already refused, and code added anywhere in the file can push a law out of line ([NK-10](../research/native-kernel/NK-10/README.md#change)). Every later batch adds code here. Make the stage's inlining independent of the rest of the unit, by splitting bindings from laws or by forcing the stage's call tree inline, and pin whatever parameter the choice needs. The oracle must stay bit-identical; report stage time before and after.
+- **Reproducible library.** godot-cpp compiles absolute `__FILE__` paths into the library, so two builds of one source in different directories differ in hash. Map the prefixes away and verify equal hashes from two directories.
 - **Warnings.** Compile kernel sources with `-Wall -Wextra -Wshadow -Wconversion` as errors; treat godot-cpp headers as system headers.
-- **Sanitizers in CI.** Run the existing `devtools.py` UBSan stage and trajectory check in Linux CI on kernel changes; it is unused by any workflow today. Wire `test_math_arm64.cpp` into the macOS job or delete it.
+- **Sanitizers in CI (job added, not yet required).** `native-kernel-ubsan` runs the `devtools.py` UBSan build and its checks on kernel changes. Add it to `CI required` after its first green run ([promotion steps](../../research/native-kernel/README.md#c-development-tools-nk-3)).
 - **Godot-free tests.** Add ASan+UBSan unit tests for the pure law headers. One such test runs today.
 - **No allocation on a steady tick.** A diagnostic, non-installable build counts `operator new` inside `integrate_tick`; the steady airborne count must be zero. Per-stage vectors and `static thread_local` scratch in the stage, aero, hull and liquid headers become members of the prepared stage.
 - **Thread contract.** `glow_voice_render` runs on the audio worker against the object the main thread mutates. State and enforce which members each thread may touch; give the voice renderer state it shares with nothing else.
-- **File size.** `nk_kernel.cpp` is a 4,465-line file whose single class binds 179 methods. Split bindings by domain, without an ABI change, when a batch already requalifies the binary.
+- **File size.** `nk_kernel.cpp` is a single class that binds about 180 methods. Split bindings by domain, without an ABI change, together with the inlining work above.
 
 **Done when:** CI fails on a new warning, a sanitizer report or a steady-tick allocation, and a receipt with unpinned flags cannot install.
 

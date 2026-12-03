@@ -28,6 +28,7 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 | RC blimp flight log replay or CSV | [Blimp logs](../FLIGHT-LOGGING.md#rc-blimp-logs): `res://tools/airship_flight_log_cli.gd`. |
 | Recover an interrupted manual T recording | [Telemetry chunk recovery](../../tools/trace/README.md); only verified published prefixes, always marked incomplete. |
 | Native flight backend development | [NK-3 C++ tools](../../research/native-kernel/README.md#c-development-tools-nk-3): sanitizers, symbols, exactness and timing. |
+| Where a production tick's time goes: kernel, crossings, callbacks, GDScript | [NK-10 cost ledger](../../research/native-kernel/ledger/README.md): a disposable instrumented copy plus the kernel's method timers; never the repository's `app/`. |
 | Helicopter or ground vehicle | [Helicopter guide](../HELICOPTER.md), [ground-vehicle tools](../../research/rc-monster-truck/README.md). |
 | Physical measurements | [Mass, inertia, thrust and video reducers](../TOOLS.md#aircraft-measurement-reducers). |
 

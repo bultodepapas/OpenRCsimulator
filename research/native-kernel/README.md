@@ -678,6 +678,18 @@ ground effect, downwash lag, twist, `wing_cm_ac`, body terms, E0a2 or legacy tai
   `detector.gd`'s speed functions do ([evidence](../../docs/research/native-kernel/NK-9a/README.md)).
 - `stats_sample_*` (NK-9b, `nk_stats_sample.hpp`) build the statistics adapter's published sample in one call, as
   `fixed_wing_adapter.gd` `sample(true)` does ([evidence](../../docs/research/native-kernel/NK-9b/README.md)).
+- `reset_method_stats(enabled)` and `method_stats()` (NK-10, `nk_method_timing.hpp`) time every bound method the app
+  calls per tick or per frame, for the [cost ledger](ledger/README.md). Each row gives calls, total and maximum
+  nanoseconds, time in GDScript callbacks, time in wrapped engine property reads, and time of timed methods
+  re-entered from those calls. Kernel self time is total minus callback and engine time. A timed method called
+  directly from kernel C++ stays in its caller's row. Timing is off by default and results are byte-identical either
+  way. Timed methods bind through a wrapper and their bodies hold no timing code: scopes inside the bodies pushed hot
+  calls out of line and slowed the stage by 9.8%. With timing off, the research adapter still measures about 0.5 µs
+  more stage time per tick than the previous library, and production ticks show no difference
+  ([evidence](../../docs/research/native-kernel/NK-10/README.md#the-instruments-cost)). Each kernel instance keeps
+  its own rows: `NativeStage.method_stats()` reads the flight
+  session's; the audio, shadow and statistics owners hold other instances that nothing collects yet. The glow
+  voice's worker-thread methods are never timed.
 - Production adapters in `app/sim/native/` install the prepared family evaluator through `VehicleModel.stage`.
   A model without continuous state uses `loads` and `rotor_momentum`; detachment restores both callbacks before
   replacing its owner. GDScript orchestrates the pre-step and owns commit, publication and rollback. On eligible
@@ -724,6 +736,21 @@ All three harnesses run with `--path app` through `tools/godot/run_checked.py`, 
 automatically; `stage_oracle.gd` and `trajectory.gd` extend `oracle.gd`. Trajectory options (`--option`):
 `ticks`, `pairs`, `warmup`, `samples`, `repeats`, `timing-cases`, `only=all|timing|attribution`, `skip-timing=true`.
 Run one Godot process at a time under `nice`; timings on a shared VM are indicative only.
+
+**Pinned build flags (NK-13).** `build.py` and `build_windows.py` read the kernel unit's effective compile options
+from SCons' compilation database and the link line from the verbose log, and record `effective_flags` in the
+receipt. The build fails, and `--install-app` refuses, on any difference from `toolchain-lock.json`
+`effective_flags.<platform>`. Both also refuse, in any unit or the link, the macOS floating-point denylist, the
+`NUMERIC_UNSAFE_FLAGS` set, and response files, forced includes, spec files or plugins. A null lock value prints
+`NK-13 UNPINNED` during a build and is refused at install. Receipt commands use `<build>`, `<tool-root>` and
+`<repo>` in place of local paths. The Linux `target_march` and `target_mtune` values come from GCC's documented
+defaults; the first Linux CI build verifies them.
+
+**The translation unit is at GCC's inlining cap.** `nk_kernel.cpp` includes every law header, and at `-O3` the
+compiler already refuses hundreds of inlinings under `--param inline-unit-growth`. Code added to this file can push
+a hot call such as `wing_polar_sample` out of line and slow the stage by several percent without touching it. After
+any kernel edit, compare stage time with the previous library on the same host (`trajectory.gd` timing, alternating
+runs) before attributing a change to the edit itself.
 
 ## Verification and local installation
 
@@ -967,6 +994,11 @@ detection is disabled. The intentional NaN/Inf corpus remains valid input for th
 the wrapper does not enable floating-point divide-by-zero traps. A passing short development run does not
 satisfy the normal installation gate, fleet validation or physical validation. Run the regular builder and
 verification workflow above before promotion. Timing is disabled in development checks.
+
+CI job `native-kernel-ubsan` runs the UBSan build and `check --script all --ticks 960` when kernel sources, their
+harness or the native adapters change. It is not in `CI required` until it has passed once. Making it required
+needs the path rule moved into `tools/ci/policy.py` `JOBS`, the job added to `required.needs` in `ci.yml`, and
+matching `tools/ci/test_policy.py` cases.
 
 Point clangd at the build's compilation database; it includes the real NK-3 translation unit, generated includes
 and strict FP flags. If clang-tidy is installed, use the database without automatic fixes, for example:
