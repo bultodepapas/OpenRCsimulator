@@ -1084,6 +1084,11 @@ class OpenRCNativeKernel : public godot::RefCounted {
 	int64_t rotor_rpm_index_ = -1;
 	bool rotor_turbine_ = false;
 	int64_t rotor_answers_ = 0, rotor_calls_ = 0;
+	// NK-11a: the installed session's electric step plan bound at installation (prepare_electric_plan): battery dynamic,
+	// combined rotor index and pack supervision. The tick counts the contact pieces from the NK-6u substep plan.
+	uint64_t electric_session_id_ = 0;
+	int64_t electric_binding_[3] = {0, 0, 0};
+	int64_t electric_answers_ = 0, electric_calls_ = 0, electric_pieces_ = 0;
 	nk::MacosDomainGuard macos_domain_guard_;
 	bool heli_stage_ready_ = false;
 	nk::LakeTerrain no_lake_; // Environment.terrain (the ground-effect height) samples without the lake
@@ -1501,6 +1506,8 @@ protected:
 		godot::ClassDB::bind_method(D_METHOD("prepare_substeps", "session", "plan"), &OpenRCNativeKernel::prepare_substeps);
 		godot::ClassDB::bind_method(D_METHOD("prepare_rotor_momentum", "session", "plan"),
 			&OpenRCNativeKernel::prepare_rotor_momentum);
+		godot::ClassDB::bind_method(D_METHOD("prepare_electric_plan", "session", "binding"),
+			&OpenRCNativeKernel::prepare_electric_plan);
 		godot::ClassDB::bind_method(D_METHOD("stats_speed_bind", "thresholds"), &OpenRCNativeKernel::stats_speed_bind);
 		godot::ClassDB::bind_method(D_METHOD("stats_sample_bind", "plan"), &OpenRCNativeKernel::stats_sample_bind);
 		godot::ClassDB::bind_method(D_METHOD("stats_sample_build", "state", "facts", "deployed", "tick", "dt", "fault_empty",
@@ -3956,6 +3963,50 @@ public:
 		return nk::is_finite(h[0]) && nk::is_finite(h[1]) && nk::is_finite(h[2]) ? 1 : 0;
 	}
 
+	// NK-11a: FlightSession.native_electric_plan_binding for `session`: [battery dynamic (1/0), combined rotor index,
+	// pack supervision (1/0)], the entries of native_electric_step_plan that only the guarded configuration decides.
+	// An empty or malformed binding, or a helicopter stage, clears it.
+	bool prepare_electric_plan(godot::Object *session, const godot::PackedInt64Array &binding) {
+		electric_session_id_ = 0;
+		if (session == nullptr || binding.size() != 3 || heli_stage_ready_ || !stage_ready_) return false;
+		for (int i = 0; i < 3; ++i) electric_binding_[i] = binding[i];
+		electric_session_id_ = session->get_instance_id();
+		return true;
+	}
+
+	// NK-11a: native_electric_step_plan(combined, dt) for the bound session's own _electric_step: the binding plus the
+	// contact pieces, counted from the NK-6u plan, the tick's body and its aux. false leaves the plan to the session:
+	// another owner, native_electric_step_enabled cleared, no substep plan for the session, or an RC-track overlay.
+	bool tick_electric_plan(godot::Object *owner, const PackedFloat64Array &state, const PackedFloat64Array &aux,
+			double dt, int64_t (&out)[4]) {
+		static const godot::StringName k_enabled("native_electric_step_enabled");
+		if (electric_session_id_ == 0 || owner == nullptr || owner->get_instance_id() != electric_session_id_) return false;
+		nk::OutsideMark outside = nk::outside_begin(method_timer_);
+		const Variant enabled = owner->get(k_enabled);
+		nk::outside_end(method_timer_, outside, nk::Outside::kEngine);
+		if (enabled.get_type() != Variant::BOOL || !bool(enabled)) return false;
+		int64_t count = 1;
+		if (electric_binding_[0] != 0) {
+			if (!substep_plan_.ready || !substep_names_ || substep_session_id_ != electric_session_id_) return false;
+			if (substep_plan_.gear_mode != 0) {
+				outside = nk::outside_begin(method_timer_);
+				const Variant track = owner->get(substep_names_->rc_track);
+				nk::outside_end(method_timer_, outside, nk::Outside::kEngine);
+				if (track.get_type() != Variant::DICTIONARY || !Dictionary(track).is_empty()) return false;
+				nk::R body[kStateSize];
+				load(state, body);
+				count = nk::substep_gear_count(substep_plan_, body, aux.ptr(), aux.size(), nk::R(dt));
+			}
+		}
+		out[0] = electric_binding_[0] != 0 ? 1 : 0;
+		out[1] = count;
+		out[2] = electric_binding_[1];
+		out[3] = electric_binding_[0] != 0 && electric_binding_[2] != 0 ? 1 : 0;
+		++electric_answers_;
+		if (count > 1) ++electric_pieces_;
+		return true;
+	}
+
 	Dictionary tick_fault(const String &reason) {
 		++tick_faults_;
 		Dictionary out;
@@ -3994,7 +4045,7 @@ public:
 		const godot::Callable policy = model->get(k_step_policy);
 		nk::outside_end(method_timer_, outside, nk::Outside::kEngine);
 		godot::Object *policy_owner = nullptr;
-		godot::PackedInt64Array plan;
+		int64_t plan[4] = {0, 1, 0, 0};
 		// NK-6d: GlowFlight.step (a static policy bound to its session) gives its recording resource events.
 		static const godot::StringName k_glow_step("step"), k_glow_plan("native_glow_step_plan"), k_glow_finish("finish");
 		godot::Object *glow_owner = nullptr;
@@ -4020,14 +4071,20 @@ public:
 			if (policy_owner == nullptr || policy.get_method() != k_electric_step || !policy_owner->has_method(k_electric_plan)) {
 				return Dictionary();
 			}
-			PackedFloat64Array planned_state = state.duplicate();
-			planned_state.append_array(continuous);
-			outside = nk::outside_begin(method_timer_);
-			const Variant planned = policy_owner->call(k_electric_plan, planned_state, dt);
-			nk::outside_end(method_timer_, outside, nk::Outside::kCallback);
-			if (planned.get_type() != Variant::PACKED_INT64_ARRAY) return Dictionary();
-			plan = planned;
-			if (plan.size() != 4 || plan[2] < kStateSize || plan[2] + 1 >= kStateSize + continuous.size()) return Dictionary();
+			// NK-11a: the bound plan of the session's own policy; otherwise the session computes it.
+			if (!tick_electric_plan(policy_owner, state, aux, dt, plan)) {
+				++electric_calls_;
+				PackedFloat64Array planned_state = state.duplicate();
+				planned_state.append_array(continuous);
+				outside = nk::outside_begin(method_timer_);
+				const Variant planned = policy_owner->call(k_electric_plan, planned_state, dt);
+				nk::outside_end(method_timer_, outside, nk::Outside::kCallback);
+				if (planned.get_type() != Variant::PACKED_INT64_ARRAY) return Dictionary();
+				const godot::PackedInt64Array called = planned;
+				if (called.size() != 4) return Dictionary();
+				for (int i = 0; i < 4; ++i) plan[i] = called[i];
+			}
+			if (plan[2] < kStateSize || plan[2] + 1 >= kStateSize + continuous.size()) return Dictionary();
 		}
 		const bool step_policy = policy_owner != nullptr || glow_script != nullptr;
 		NK_ALLOC_PHASE(kIntegrate);
@@ -4591,6 +4648,9 @@ public:
 		out["substep_refined"] = substep_refined_;
 		out["rotor_answers"] = rotor_answers_;
 		out["rotor_calls"] = rotor_calls_;
+		out["electric_plan_answers"] = electric_answers_;
+		out["electric_plan_calls"] = electric_calls_;
+		out["electric_plan_pieces"] = electric_pieces_;
 		return out;
 	}
 

@@ -48,6 +48,18 @@ inline int64_t substep_ground(const SubstepPlan &p, const R *body, R dt) {
 	return p.gear_count;
 }
 
+// NK-11a: Ground.substeps(body, current_landing_gear(), dt, surfaces) with no RC-track overlay, as
+// FlightSession.native_electric_step_plan counts its contact pieces: 1 without a landing-gear dictionary.
+inline int64_t substep_gear_count(const SubstepPlan &p, const R *body, const double *aux, int64_t aux_size, R dt) {
+	if (!p.ready || p.gear_mode == 0) return 1;
+	if (p.gear_mode == 2) {
+		const int64_t i = p.gear_aux_index;
+		if (!(i >= 0 && aux_size >= i + p.gear_aux_size && substep_fraction_valid(R(aux[i])) &&
+				(aux[i + 1] == 0.0 || aux[i + 1] == 1.0))) return 1;
+	}
+	return substep_ground(p, body, dt);
+}
+
 // combined: the 13 body values then the continuous values; aux: the tick's aux (sim.aux inside the tick).
 inline int64_t substep_count(const SubstepPlan &p, const R *combined, int size, const double *aux, int64_t aux_size, R dt,
 		bool electric_policy, const SubstepPreview &preview) {

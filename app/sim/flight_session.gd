@@ -6253,6 +6253,29 @@ func native_electric_step_plan(combined: PackedFloat64Array, dt: float) -> Packe
 	return PackedInt64Array([1 if dynamic else 0, count, RB.SIZE + _rotor_index(), 1 if dynamic and battery_is_pack() else 0])
 
 
+## NK-11a switch: false leaves every tick's electric plan to native_electric_step_plan, for equivalence checks. Setting
+## it rebinds the installed native stage, so it takes effect from the next tick (NativeStage.rebind_tick_answers).
+var native_electric_plan_enabled := true:
+	set(enabled):
+		native_electric_plan_enabled = enabled
+		if _native_stage != null:
+			_native_stage.rebind_tick_answers(self)
+
+
+## NK-11a: the entries of native_electric_step_plan that only the guarded configuration decides, bound at native
+## installation (NativeStage.install): [battery dynamic (1/0), combined rotor index, pack supervision (1/0)]. The kernel
+## counts the contact pieces itself from the NK-6u substep plan and the tick's body and aux, and calls
+## native_electric_step_plan on any tick it cannot count (an RC-track overlay, no substep plan) and while
+## native_electric_step_enabled is cleared. The configuration guard refuses a tick after any change to these entries.
+## Empty keeps the per-tick plan.
+func native_electric_plan_binding() -> PackedInt64Array:
+	if not native_electric_plan_enabled or get_script().resource_path != SELF_PATH or sim == null or sim.model == null \
+			or sim.model.step_policy != Callable(self, "_electric_step") or not aircraft.get("ok", false):
+		return PackedInt64Array()
+	var dynamic: bool = battery_is_dynamic()
+	return PackedInt64Array([1 if dynamic else 0, RB.SIZE + _rotor_index(), 1 if dynamic and battery_is_pack() else 0])
+
+
 ## NK-6d: GlowFlight.step's plan for the native kernel's integration of this tick: the recording resource events
 ## step() builds (GlowFlight._recording_events), their shared transition ledger and the unusable tank reserve. The
 ## kernel evaluates the stock surfaces itself, calls the events' transitions and then GlowFlight.finish. Empty keeps

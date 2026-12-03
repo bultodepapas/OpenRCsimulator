@@ -124,8 +124,9 @@ func _oracle(session: Node, id: String) -> void:
 	var refined: bool = histogram.keys().any(func(count: int) -> bool: return count > 1)
 	_check("%s: the kernel's counts equal the callback's (%d answered of 4000, counts %s, plan %s)" % [id, answered,
 		histogram, plan], installed and mismatched == 0 and answered >= 1800 and (refined or not plan.shaft_base), first)
-	# No stock gear declares more than one contact substep: a synthetic gear plan checks the kernel's Ground.substeps,
-	# with this aircraft's retractable aux rule, against the GDScript law on the same gear values.
+	# Stock gear substeps follow the gear's stiffness (aircraft_data.gd), so only some aircraft refine: a synthetic gear
+	# plan checks the kernel's Ground.substeps, with this aircraft's retractable aux rule, against the GDScript law on the
+	# same gear values for every aircraft.
 	var synthetic: Dictionary = plan.duplicate()
 	synthetic.gear_mode = maxi(1, int(plan.gear_mode))
 	synthetic.gear_count = 4
