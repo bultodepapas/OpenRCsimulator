@@ -10,6 +10,8 @@ All 45 host/vehicle pairs completed their scripted route. The first pass produce
 | Uranio | 15/15 | 15/15 | 15 |
 | ANGEL | 0/15 | 15/15 | 30 |
 
+The [frame-time analysis](2026-12-03-three-host-frame-times.md) locates sustained slow motion in the cars, intermittent circuit hitches on Uranio, render costs on the UHD 630 and M1, and delays before the player gets control.
+
 ## Workload
 
 `godtest fleet` exercised ten fixed-wing models through airborne recovery, a right circuit, pause and return to Home. `godtest campaign helicopter-hover drone-hover bisonte-drive nitro-drive blimp-cruise` exercised two stationary hovers, two drives with braking and a low-speed airship cruise. Each host ran one vehicle at a time. The three hosts ran concurrently. UTC samples place all three Godot processes in their vehicle cases between 13:58:41.166 and 14:00:06.505, with the Extra 300S on Megatron, Mustang on Uranio and electric Stik on ANGEL.
