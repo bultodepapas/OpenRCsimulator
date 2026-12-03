@@ -56,10 +56,12 @@ static func attach(field: Node3D, lake: Dictionary) -> Node3D:
 	var water := ShaderMaterial.new()
 	water.shader = WaterShader
 	water.set_shader_parameter("gravel", load(RIVER_STONES))
+	var detailed := SceneDetail.level() != "low"
+	water.set_shader_parameter("fine_ripples", detailed)
 	_finish_mesh(root, "Water", streams.Water, water)
 	_finish_mesh(root, "Revetments", streams.Revetments, _photo(RIVER_STONES, Color("#c9c6b6"), 0.39))
 	_finish_mesh(root, "RiversideWalks", streams.RiversideWalks, _photo(GRAVEL, Color("#c6bcaa"), 0.29))
-	if SceneDetail.level() != "low":
+	if detailed:
 		_gravel_verge(root, bank, shore, level)
 	for spec: Dictionary in CROSSINGS:
 		_draw_bridge(root, spec)
