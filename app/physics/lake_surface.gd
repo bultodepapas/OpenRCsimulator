@@ -78,7 +78,10 @@ static func sample_terrain_validated(lake: Dictionary, north: float, east: float
 			"water_down_m": float(lake.water_level_down_m),
 			"depth_m": center[5],
 		}
-	if not inside_bank and _outside_expanded_polygon_aabb(lake.bank_ne_m, north, east, SAMPLE_EPSILON_M):
+	# Beyond both boundaries the whole stencil is dry, including within the
+	# bounding box of a concave bank. Keep the exact distances from the centre.
+	var dry_stencil := center[4] == 0.0 and minf(center[2], center[3]) > SAMPLE_EPSILON_M + EDGE_EPSILON_M
+	if not inside_bank and (dry_stencil or _outside_expanded_polygon_aabb(lake.bank_ne_m, north, east, SAMPLE_EPSILON_M)):
 		return {
 			"covered": false,
 			"region": "outside",

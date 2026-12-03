@@ -123,6 +123,13 @@ static func _first_hit_core(lake: Dictionary, previous: PackedFloat64Array, cand
 	var end_east: float = maxf(previous[RB.POS + 1], candidate[RB.POS + 1]) + max_radius
 	if not _aabb_overlaps(bank_bounds, start_north, end_north, start_east, end_east, 0.0):
 		return null
+	# The centre travels on a straight segment, and every rotated probe stays
+	# within max_radius of it. Test both rings before expanding the swept probes.
+	var travel := absf(candidate[RB.POS] - previous[RB.POS]) + absf(candidate[RB.POS + 1] - previous[RB.POS + 1])
+	var reach := travel + max_radius + max_rotation_padding + LakeSurface.CONTACT_EPSILON_M
+	if LakeSurface._signed_polygon_distance(lake.bank_ne_m, previous[RB.POS], previous[RB.POS + 1]) < -reach \
+			and LakeSurface.shore_distance_validated(lake, previous[RB.POS], previous[RB.POS + 1]) < -reach:
+		return null
 	var shore_bounds: PackedFloat64Array = _polygon_bounds(lake.shoreline_ne_m)
 	var probes: Array[Dictionary] = []
 	for at: int in range(0, hull.size(), 3):

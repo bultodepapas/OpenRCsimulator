@@ -169,9 +169,13 @@ static func _disc_near_lake(s: PackedFloat64Array, disc: Dictionary, lake: Dicti
 	var highest_down: float = minf(0.0, float(lake.water_level_down_m) - float(lake.wave_bounds.max_amplitude_m))
 	if hub[2] + radius < highest_down:
 		return false
-	var bounds: PackedFloat64Array = _polygon_bounds(lake.bank_ne_m)
-	return not (hub[0] + radius < bounds[0] or hub[0] - radius > bounds[1]
-		or hub[1] + radius < bounds[2] or hub[1] - radius > bounds[3])
+	# A curved bank's bounding rectangle can contain an entire dry runway. Signed
+	# distance bounds every projected rim point, including at a concave river bend.
+	# Equality and non-finite results take the existing full rim scan.
+	if LakeSurface._outside_expanded_polygon_aabb(lake.bank_ne_m, hub[0], hub[1], radius):
+		return false
+	var bank_distance := LakeSurface._signed_polygon_distance(lake.bank_ne_m, hub[0], hub[1])
+	return not (bank_distance < -radius - LakeSurface.EDGE_EPSILON_M)
 
 
 static func _deepest_rim_point(s: PackedFloat64Array, disc: Dictionary, lake: Dictionary, time_s: float) -> Dictionary:
@@ -500,8 +504,13 @@ static func terminal(previous: PackedFloat64Array, s: PackedFloat64Array, prepar
 	var lake_sampled: bool = not lake.is_empty() and not _hull_clear_of_lake(s, prepared)
 	for i in range(0, hull.size(), 3):
 		var r := hull.slice(i, i + 3)
+		var depth := s[RB.POS + 2] + down_now[0] * hull[i] + down_now[1] * hull[i + 1] + down_now[2] * hull[i + 2]
 		if lake_sampled:
 			var point_now: PackedFloat64Array = _point_ned(s, r)
+			# A bank or lake bed is at or below datum. As in loads_at_properties,
+			# both rotation formulas must agree on clearance before skipping it.
+			if depth <= 0.0 and point_now[2] <= 0.0:
+				continue
 			var terrain_now: Dictionary = _lake_sample(prepared, point_now)
 			if bool(terrain_now.get("covered", false)):
 				var lake_result: Dictionary = _lake_terminal_candidate(previous, s, prepared, i / 3,
@@ -511,7 +520,6 @@ static func terminal(previous: PackedFloat64Array, s: PackedFloat64Array, prepar
 				if not lake_result.is_empty() and float(lake_result.specific_j_per_kg) > float(worst.specific_j_per_kg):
 					worst = lake_result
 				continue
-		var depth := s[RB.POS + 2] + down_now[0] * hull[i] + down_now[1] * hull[i + 1] + down_now[2] * hull[i + 2]
 		if depth <= 0.0:
 			continue
 		if depth > crash_depth(prepared):
@@ -558,8 +566,11 @@ static func terminal_at_properties(previous: PackedFloat64Array, s: PackedFloat6
 	var lake_sampled: bool = not lake.is_empty() and not _hull_clear_of_lake(s, geometry)
 	for i in range(0, hull.size(), 3):
 		var r: PackedFloat64Array = hull.slice(i, i + 3)
+		var depth: float = s[RB.POS + 2] + down_now[0] * r[0] + down_now[1] * r[1] + down_now[2] * r[2]
 		if lake_sampled:
 			var point_now: PackedFloat64Array = _point_ned(s, r)
+			if depth <= 0.0 and point_now[2] <= 0.0:
+				continue
 			var terrain_now: Dictionary = _lake_sample(geometry, point_now)
 			if bool(terrain_now.get("covered", false)):
 				var lake_event: Dictionary = _lake_terminal_candidate_properties(previous, s, geometry,
@@ -571,7 +582,6 @@ static func terminal_at_properties(previous: PackedFloat64Array, s: PackedFloat6
 				if not lake_event.is_empty() and float(lake_event.specific_j_per_kg) > float(worst.specific_j_per_kg):
 					worst = lake_event
 				continue
-		var depth: float = s[RB.POS + 2] + down_now[0] * r[0] + down_now[1] * r[1] + down_now[2] * r[2]
 		if depth <= 0.0:
 			continue
 		if depth > crash_depth(geometry):
@@ -610,8 +620,11 @@ static func contacts(previous: PackedFloat64Array, s: PackedFloat64Array, prepar
 	var lake_sampled: bool = not lake.is_empty() and not _hull_clear_of_lake(s, prepared)
 	for i in range(0, hull.size(), 3):
 		var r := hull.slice(i, i + 3)
+		var depth := s[RB.POS + 2] + down_now[0] * hull[i] + down_now[1] * hull[i + 1] + down_now[2] * hull[i + 2]
 		if lake_sampled:
 			var point_now: PackedFloat64Array = _point_ned(s, r)
+			if depth <= 0.0 and point_now[2] <= 0.0:
+				continue
 			var terrain_now: Dictionary = _lake_sample(prepared, point_now)
 			if bool(terrain_now.get("covered", false)):
 				var lake_contact: Dictionary = _lake_contact_record(previous, s, prepared, i / 3,
@@ -619,7 +632,6 @@ static func contacts(previous: PackedFloat64Array, s: PackedFloat64Array, prepar
 				if not lake_contact.is_empty():
 					out.append(lake_contact)
 				continue
-		var depth := s[RB.POS + 2] + down_now[0] * hull[i] + down_now[1] * hull[i + 1] + down_now[2] * hull[i + 2]
 		if depth <= 0.0:
 			continue
 		var depth_before := previous[RB.POS + 2] + down_before[0] * r[0] + down_before[1] * r[1] + down_before[2] * r[2]
