@@ -6514,7 +6514,15 @@ func _kernel_pre_step(aux: PackedFloat64Array, inputs: PackedFloat64Array, dt: f
 		next = _pre_step(aux, inputs, dt)
 	_native_wake_admitted = false
 	if _native_stage != null and next.size() == aux.size():
-		if not _native_stage.tick_context(self, next, inputs):
+		# NK-11 step 5: the whole context in one kernel call; a refusal leaves it to the family setters.
+		var flight_tick: Object = _native_stage.flight_tick_native if native_flight_tick_enabled else null
+		if flight_tick != null:
+			native_flight_tick_eligible += 1
+		if flight_tick != null and flight_tick.set_flight_tick(sim.tick + 1, next, inputs, _packed_deflections(next),
+				sim.state, sim.continuous, sim.time(), propulsion_throttle(),
+				(1 if engine_running else 0) | (2 if failure_power_cut_active() else 0)):
+			native_flight_tick_answers += 1
+		elif not _native_stage.tick_context(self, next, inputs):
 			stage_backend_error = _native_stage.reason
 			return PackedFloat64Array()
 		_native_endpoint_tick = sim.tick + 1 # NK-5e: the endpoint this guarded context belongs to
@@ -6559,6 +6567,41 @@ var native_glow_firing_answers := 0
 var native_pre_step_enabled := true
 ## Diagnostic: guarded pre-steps the native stage answered.
 var native_pre_step_answers := 0
+## NK-11 step 5 test hook: false installs every native tick context through the family setters (tick_context).
+var native_flight_tick_enabled := true
+## Diagnostic: guarded pre-steps whose context the kernel installed in one call (set_flight_tick).
+var native_flight_tick_answers := 0
+## Diagnostic (admission rule 5): guarded pre-steps that offered the context to set_flight_tick (a bound plan and the
+## hook on); answers / eligible is the served rate.
+var native_flight_tick_eligible := 0
+## The _deflections dictionary _packed_deflections last packed, and its packed form.
+var _packed_deflection_owner: Variant = null
+var _packed_deflection_values := PackedFloat64Array()
+
+
+## NK-11 step 5: the configuration-fixed base of the fixed-wing tick context (NativeStage.install; the kernel's
+## prepare_flight_tick). `family` is the kernel's code for NativeStage._family. capture_base is
+## _substep_preview_supported's configuration part, which reads the aircraft and the shaft integrator (both guarded).
+func native_flight_tick_plan(family: int) -> Dictionary:
+	if family < 0 or get_script().resource_path != SELF_PATH or sim == null or not aircraft.get("ok", false):
+		return {}
+	var prop: Dictionary = aircraft.model.propulsion
+	var capture_base: bool = shaft_is_coupled() and not Propulsion.is_electric(prop) and not Propulsion.is_glow(prop) \
+		and not Turbine.is_turbine(prop) and Propulsion.has_rotor_dynamics(prop)
+	return {family = family, turbine = Turbine.is_turbine(prop), capture_base = capture_base,
+		rotor_index = _rotor_index() if family in [2, 4] else -1, stopped_rpm = Propulsion.STOPPED_RPM}
+
+
+## The adapters' packed [elevator, aileron_right, aileron_left, rudder, flap] of _deflections(a). _deflections returns its
+## cached dictionary until the servos move and never edits one it returned, so the packing is reused with it. The kernel
+## copies the values.
+func _packed_deflections(a: PackedFloat64Array) -> PackedFloat64Array:
+	var d: Dictionary = _deflections(a)
+	if not is_same(d, _packed_deflection_owner):
+		_packed_deflection_values = PackedFloat64Array([d.elevator, d.aileron_right, d.aileron_left, d.rudder,
+			d.get("flap", 0.0)])
+		_packed_deflection_owner = d
+	return _packed_deflection_values
 
 
 ## F1: capability answers for an aircraft that a native preparation froze read-only all the way down (NK-6p). Its

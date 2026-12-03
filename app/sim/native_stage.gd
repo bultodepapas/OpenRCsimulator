@@ -168,6 +168,11 @@ var _glow_terminal_bound := false
 ## NK-5g: the installed stage prepared its native pre-step; with turbulence it also owns sim.modes[1] on an answer.
 var _pre_step_bound := false
 var _pre_step_turbulent := false
+## NK-11 step 5: the kernel whose set_flight_tick the owning session calls for the whole tick context, or null (the
+## family setters through tick_context). Bound at installation.
+var flight_tick_native: Object = null
+## The kernel's family codes for prepare_flight_tick (the index of _family).
+const FLIGHT_TICK_FAMILIES := ["wheel", "electric", "liquid", "glow", "prescribed"]
 var _config := {}
 var _configuration_identity: RefCounted
 var _weather_identity: RefCounted
@@ -522,6 +527,11 @@ func install(session: Node) -> Callable:
 		_pre_step_turbulent = _pre_step_bound and bool(pre_config.turbulence)
 	if _contact_reach_bound and _family != "helicopter":
 		_prepare_reach_world(session._collision_world) # at installation, not on the first flying tick
+	flight_tick_native = null
+	if _native.has_method("prepare_flight_tick") and bool(_native.prepare_flight_tick(
+			session.native_flight_tick_plan(FLIGHT_TICK_FAMILIES.find(_family)) # always, so no plan outlives its installation
+			if _family != "helicopter" and session.has_method("native_flight_tick_plan") else {})):
+		flight_tick_native = _native
 	_installed = true
 	return _reference_stage
 
@@ -584,6 +594,9 @@ func uninstall(session: Node) -> Callable:
 	if _rotor_bound and _native != null:
 		_native.prepare_rotor_momentum(null, {})
 	_rotor_bound = false
+	if flight_tick_native != null:
+		_native.prepare_flight_tick({})
+	flight_tick_native = null
 	_clear_contact_bound = false
 	_render_terrain_bound = false
 	_pre_step_bound = false

@@ -1098,6 +1098,18 @@ class OpenRCNativeKernel : public godot::RefCounted {
 	std::vector<double> pre_out_;
 	int64_t pre_rng_state_ = 0;
 	int64_t pre_step_calls_ = 0, pre_step_answers_ = 0;
+	// NK-11 step 5: the fixed-wing tick context's base, bound at installation (prepare_flight_tick), and the tick
+	// whose context set_flight_tick installed (-1: none, or one the family setters installed).
+	struct FlightTickBase {
+		bool ready = false;
+		int family = 0; // 0 wheel, 1 electric, 2 liquid, 3 glow, 4 prescribed
+		bool turbine = false, capture_base = false;
+		int64_t rotor_index = -1;
+		double stopped_rpm = 0.0;
+	};
+	FlightTickBase flight_tick_;
+	int64_t tick_tag_ = -1;
+	int64_t flight_tick_answers_ = 0, flight_tick_refusals_ = 0, flight_tick_stale_ = 0;
 	bool stage_ready_ = false;
 	nk::TickContext tick_;
 	// The binding converts Godot arrays once per call, into storage sized at
@@ -1247,6 +1259,10 @@ protected:
 		godot::ClassDB::bind_method(D_METHOD("set_stage_rejection_diagnostics", "enabled"), &OpenRCNativeKernel::set_stage_rejection_diagnostics);
 		godot::ClassDB::bind_method(D_METHOD("stage_rejection_diagnostic"), &OpenRCNativeKernel::stage_rejection_diagnostic);
 		godot::ClassDB::bind_method(D_METHOD("set_preview_context", "body", "continuous", "capture"), NK_TIMED(kSetPreviewContext, set_preview_context));
+		godot::ClassDB::bind_method(D_METHOD("prepare_flight_tick", "plan"), &OpenRCNativeKernel::prepare_flight_tick);
+		godot::ClassDB::bind_method(D_METHOD("set_flight_tick", "tag", "aux", "inputs", "deflections", "body", "continuous",
+			"time_now", "throttle", "flags"), NK_TIMED(kSetFlightTick, set_flight_tick));
+		godot::ClassDB::bind_method(D_METHOD("flight_tick_stats"), &OpenRCNativeKernel::flight_tick_stats);
 		godot::ClassDB::bind_method(D_METHOD("prepare_weather_guard", "session", "identity"), &OpenRCNativeKernel::prepare_weather_guard);
 		godot::ClassDB::bind_method(D_METHOD("weather_guard_matches", "session"), NK_TIMED(kWeatherGuardMatches, weather_guard_matches));
 		godot::ClassDB::bind_method(D_METHOD("prepare_liquid", "snapshot"), &OpenRCNativeKernel::prepare_liquid);
@@ -3070,6 +3086,7 @@ public:
 			clear_diagnostic_context();
 		}
 		++context_calls_;
+		tick_tag_ = -1;
 		tick_.ready = false;
 		tick_.power_ready = false;
 		tick_.capture_preview = false;
@@ -3128,6 +3145,81 @@ public:
 		tick_.power_enabled = enabled;
 		tick_.power_ready = true;
 		return true;
+	}
+
+	// NK-11 step 5: FlightSession.native_flight_tick_plan for the installed fixed-wing stage; {} (or any malformed
+	// field) clears it. The configuration guard covers every input of the plan.
+	bool prepare_flight_tick(const Dictionary &plan) {
+		flight_tick_ = FlightTickBase();
+		tick_tag_ = -1;
+		if (plan.is_empty() || plan.size() != 5) return false;
+		const Variant family = plan.get("family", Variant()), turbine = plan.get("turbine", Variant()),
+			capture = plan.get("capture_base", Variant()), rotor = plan.get("rotor_index", Variant()),
+			stopped = plan.get("stopped_rpm", Variant());
+		if (family.get_type() != Variant::INT || int64_t(family) < 0 || int64_t(family) > 4 ||
+				turbine.get_type() != Variant::BOOL || capture.get_type() != Variant::BOOL ||
+				rotor.get_type() != Variant::INT || stopped.get_type() != Variant::FLOAT || !std::isfinite(double(stopped))) {
+			return false;
+		}
+		flight_tick_.family = static_cast<int>(int64_t(family));
+		flight_tick_.turbine = bool(turbine);
+		flight_tick_.capture_base = bool(capture);
+		flight_tick_.rotor_index = int64_t(rotor);
+		flight_tick_.stopped_rpm = double(stopped);
+		flight_tick_.ready = true;
+		return true;
+	}
+
+	// NK-11 step 5: the whole fixed-wing tick context in one call from FlightSession._kernel_pre_step, as the family
+	// adapters' setters install it (native/*_stage_adapter.gd set_context): `aux`, `body` and `continuous` are the
+	// arrays integrate_tick then receives (sim.aux after the pre-step, sim.state, sim.continuous), `time_now` is
+	// sim.time() and `tag` is sim.tick + 1. Flags: 1 engine_running, 2 failure_power_cut_active(). The preview capture
+	// is _should_capture_substep_context's: with these arrays its time and identity checks hold, the configuration
+	// decides its base and the per-tick rest is the power state and the rotor rpm. false leaves the context to the
+	// family setters (the caller's fallback), which install it again from the start.
+	bool set_flight_tick(int64_t tag, const PackedFloat64Array &aux, const PackedFloat64Array &inputs,
+			const PackedFloat64Array &deflections, const PackedFloat64Array &body, const PackedFloat64Array &continuous,
+			double time_now, double throttle, int64_t flags) {
+		if (!flight_tick_.ready || tag < 1 || !set_tick_context(aux, inputs, deflections, time_now)) {
+			++flight_tick_refusals_;
+			return false;
+		}
+		const bool running = (flags & 1) != 0, cut = (flags & 2) != 0;
+		const bool enabled = running && !cut; // FlightSession.propulsion_power_enabled()
+		bool accepted = true;
+		switch (flight_tick_.family) {
+			case 1: accepted = set_power_context(throttle, enabled); break;
+			case 3: accepted = set_glow_context(throttle, running, cut); break;
+			case 2:
+			case 4: {
+				const bool prescribed = flight_tick_.family == 4;
+				accepted = set_power_context(throttle, prescribed && flight_tick_.turbine ? running : enabled);
+				const int64_t r = flight_tick_.rotor_index;
+				const bool capture = accepted && body.size() == kStateSize && flight_tick_.capture_base &&
+					(!prescribed || !enabled) && r >= 0 && r < continuous.size() && std::isfinite(continuous[r]) &&
+					continuous[r] > flight_tick_.stopped_rpm;
+				accepted = accepted && set_preview_context(body, continuous, capture);
+				break;
+			}
+			default: break;
+		}
+		if (!accepted) {
+			tick_.ready = false;
+			++flight_tick_refusals_;
+			return false;
+		}
+		tick_tag_ = tag;
+		++flight_tick_answers_;
+		return true;
+	}
+
+	Dictionary flight_tick_stats() const {
+		Dictionary out;
+		out["bound"] = flight_tick_.ready;
+		out["answers"] = flight_tick_answers_;
+		out["refusals"] = flight_tick_refusals_;
+		out["stale"] = flight_tick_stale_;
+		return out;
 	}
 
 	PackedFloat64Array body_loads(const PackedFloat64Array &body, double t) {
@@ -3668,6 +3760,11 @@ public:
 		if (model == nullptr || heli_stage_ready_ || !stage_ready_ || !tick_.ready || state.size() != kStateSize ||
 				continuous.is_empty() || continuous.size() != static_cast<int64_t>(continuous_scratch_.size()) ||
 				inertia.size() != 6 || inertia_inv.size() != 6) {
+			return Dictionary();
+		}
+		// NK-11 step 5: a context set_flight_tick installed for another tick or time is stale: refuse it.
+		if (tick_tag_ >= 0 && (tick_tag_ != tick + 1 || tick_.time_now.v != t)) {
+			++flight_tick_stale_;
 			return Dictionary();
 		}
 		// NK-6c: a model stepped by the session's finite-pack policy (_electric_step) first gives the policy's plan:
