@@ -294,6 +294,22 @@ class ResumeTourTests(unittest.TestCase):
                     self._resume(suite, self.root / ("blocked-" + damage))
         self.assertEqual(self.calls, [])
 
+    def test_missing_or_changed_graphics_validator_cannot_resume(self):
+        key = "tools/godtest/graphics_evidence.py"
+        self.assertIn(key, self.observers)
+        for damage in ("missing", "changed"):
+            with self.subTest(damage=damage):
+                suite = self._index("graphics-validator-" + damage)
+                index = read_json(suite / "suite.json")
+                if damage == "missing":
+                    index["observer_sources"].pop(key)
+                else:
+                    index["observer_sources"][key] = "0" * 64
+                write_json(suite / "suite.json", index)
+                with self.assertRaisesRegex(ValueError, "observer identity is missing or changed"):
+                    self._resume(suite, self.root / ("blocked-graphics-validator-" + damage))
+        self.assertEqual(self.calls, [])
+
     def test_rendered_incomplete_monitoring_cannot_report_success(self):
         good = {"data": "valid", "coverage": "complete", "performance": "screen_only", "cases": [
             {"data": "valid", "coverage": "complete", "requested_headless": False, "rendered": True,

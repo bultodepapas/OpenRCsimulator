@@ -17,10 +17,11 @@ from resource_coverage import (validate_resource_timing, validate_resource_requi
 from pace_windows import PaceWindowAccumulator
 from render_evidence import RenderAccumulator, validate_rendering
 from gpu_coverage import validate_gpu_timing
+from graphics_evidence import validate_graphics
 
 REDUCER_SOURCES = {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
                    for name in ("analysis.py", "catalog.py", "runner.py", "resource_coverage.py",
-                                "gpu_coverage.py", "pace_windows.py", "render_evidence.py")}
+                                "gpu_coverage.py", "pace_windows.py", "render_evidence.py", "graphics_evidence.py")}
 REDUCER_SHA256 = hashlib.sha256(json.dumps(REDUCER_SOURCES, sort_keys=True).encode()).hexdigest()
 
 
@@ -558,6 +559,8 @@ def report(directory: Path, *, write: bool = True) -> dict:
     if not isinstance(phase_records, list):
         problems.append("invalid phase records")
         phase_records = []
+    graphics = validate_graphics(manifest, runtime.get("identity", {}), phase_records) if manifest_valid else {"status": "unavailable", "issues": []}
+    problems.extend(graphics["issues"])
     for phase in phase_records:
         if not isinstance(phase, dict) or phase.get("status") not in ("complete", "failed", "unsupported"):
             problems.append("invalid phase result")
@@ -576,8 +579,8 @@ def report(directory: Path, *, write: bool = True) -> dict:
             issue = _dynamic_resolution_problem(phase, manifest)
             if issue:
                 problems.append(f"dynamic resolution not verified at {phase.get('id')}: {issue}")
-        elif measured_flight and "render_scale" in manifest:
-            expected_scale = manifest["render_scale"] / 100
+        elif measured_flight and ("render_scale" in manifest or graphics.get("status") == "complete"):
+            expected_scale = manifest.get("render_scale", graphics.get("expected", {}).get("render_scale", 100)) / 100
             for boundary in ("start", "end"):
                 scaling = phase.get(f"{boundary}_flight_3d_scaling")
                 scale = scaling.get("scale") if isinstance(scaling, dict) else None
@@ -714,7 +717,7 @@ def report(directory: Path, *, write: bool = True) -> dict:
                   requested_headless=rendering["requested_headless"], rendering=rendering,
                   performance="single_run_screen" if rendered and not problems and coverage == "complete" and (not monitoring["required"] or monitoring["complete"]) else "not_qualified",
                   hardware_qualified=False, repeat_campaign="not_collected", issues=problems,
-                  phases=phase_records, metrics=runtime.get("metrics", {}), integrity=integrity,
+                  phases=phase_records, metrics=runtime.get("metrics", {}), integrity=integrity, graphics=graphics,
                   targets=targets, loading=loading, resources=resources, shutdown=shutdown,
                   flight_observations=flight_observations, frame_watch=watched,
                   physics_backend=runtime.get("identity", {}).get("backend", {}), gpu=gpu, monitoring=monitoring)

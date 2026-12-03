@@ -75,7 +75,8 @@ def parser():
 
 ORCHESTRATOR_INPUTS = ("godtest.py", "catalog.py", "analysis.py", "tour_report.py", "runner.py",
                        "frame_monitor.py", "hardware.py", "isolation.py", "admission.py",
-                       "resource_coverage.py", "pace_windows.py", "render_evidence.py", "gpu_coverage.py")
+                       "resource_coverage.py", "pace_windows.py", "render_evidence.py", "gpu_coverage.py",
+                       "graphics_evidence.py")
 OBSERVER_PATHS = tuple("tools/godtest/" + name for name in ORCHESTRATOR_INPUTS) + (
     "tools/godot/resource_samples.py", "tools/debug/frame_watch.py",
     "tools/debug/frame_capture.py", "tools/debug/debugctl.py", "tools/testqueue/processes.py")

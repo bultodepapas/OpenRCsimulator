@@ -8,6 +8,7 @@ const MAX_EVENTS := 20000
 const MAX_TRAJECTORY := 200000
 const DisplayPreferences := preload("res://app_state/display_preferences.gd")
 const AutoGraphicsPolicy := preload("res://render/auto_graphics_policy.gd")
+const GodTestGraphics := preload("res://debug/godtest_graphics.gd")
 const FlightDynamicResolution := preload("res://render/flight_dynamic_resolution.gd")
 const RendererPreference := preload("res://app_state/renderer_preference.gd")
 
@@ -169,6 +170,7 @@ func _run() -> void:
 	phase.start_usec = started_usec
 	if not await _wait_home(): return
 	identity.effective_display = app.display_preferences.config.duplicate(true)
+	if not _check_graphics("Home"): return
 	if dynamic_resolution_fps > 0 and not FlightDynamicResolution.supports(get_tree().root):
 		_fail("requested dynamic resolution needs completed GPU frames from the patched renderer")
 		return
@@ -312,26 +314,49 @@ func _prepare_profile() -> void:
 	OS.set_environment("OPENRC_SCENE_DETAIL", str(config.get("scene_detail", "medium")))
 
 
-## GFX-IGPU-01: `graphics: automatic` adds the first-run recommendation a fresh install stores for this adapter, through
-## the product's own loader and writer. The tour keeps its window, frame pacing, camera, scene detail and muted audio.
+## GOD-13: use the complete policy; ownership/migration lists are not recommendation filters.
 func _apply_automatic_graphics(path: String) -> void:
-	var adapter := RenderingServer.get_video_adapter_name()
-	var bundle := AutoGraphicsPolicy.first_run(adapter, OS.get_name(), DisplayServer.screen_get_scale(),
-		DisplayServer.screen_get_refresh_rate(), {screen = DisplayServer.screen_get_size(),
-		usable = DisplayServer.screen_get_usable_rect().size, cpu_threads = OS.get_processor_count(),
-		arm64 = OS.has_feature("arm64"), forward_plus = RenderingServer.get_current_rendering_method() == "forward_plus"})
-	var candidate := DisplayPreferences.load_from(path)
-	candidate.erase("writable")
-	candidate.erase("note")
-	var applied := {}
-	for key: String in DisplayPreferences.GPU_MANAGED_KEYS:
-		if key != "max_fps" and bundle.has(key) and not (key == "render_scale" and config.has(key)):
-			candidate[key] = bundle[key]
-			applied[key] = bundle[key]
-	if DisplayPreferences.save_to(path, candidate) != OK:
-		failure = "cannot apply the automatic graphics recommendation"
+	var policy := _automatic_graphics_policy()
+	var prepared := GodTestGraphics.prepare(path, config, policy.recommendation, policy.inputs)
+	if not prepared.ok:
+		failure = prepared.reason
 		return
-	graphics_profile = {mode = "automatic", adapter = adapter, applied = applied}
+	graphics_profile = prepared.receipt
+	graphics_profile.adapter = policy.inputs.adapter
+
+
+func _automatic_graphics_policy() -> Dictionary:
+	var adapter := RenderingServer.get_video_adapter_name()
+	var viewport: Window = (Engine.get_main_loop() as SceneTree).root
+	var screen := viewport.current_screen
+	var size := DisplayServer.screen_get_size(screen)
+	var usable := DisplayServer.screen_get_usable_rect(screen).size
+	var requested_size: Array = config.get("resolution", [1920, 1080])
+	var facts := {screen = size, usable = usable, cpu_threads = OS.get_processor_count(),
+		arm64 = OS.has_feature("arm64"), forward_plus = RenderingServer.get_current_rendering_method() == "forward_plus",
+		output_pixels = int(requested_size[0]) * int(requested_size[1]),
+		dynamic_resolution_supported = FlightDynamicResolution.supports(viewport),
+		compatibility_adaptation_supported = FlightDynamicResolution.supports_compatibility(viewport),
+		metalfx_spatial_available = OS.get_name() == "macOS" and FlightDynamicResolution.Reconstruction.runtime_capabilities().metalfx_spatial}
+	var bundle := AutoGraphicsPolicy.first_run(adapter, OS.get_name(), DisplayServer.screen_get_scale(screen),
+		DisplayServer.screen_get_refresh_rate(screen), facts)
+	var inputs := facts.duplicate(true)
+	inputs.screen = [size.x, size.y]
+	inputs.usable = [usable.x, usable.y]
+	inputs.adapter = adapter
+	inputs.os_name = OS.get_name()
+	inputs.screen_scale = DisplayServer.screen_get_scale(screen)
+	inputs.refresh_hz = DisplayServer.screen_get_refresh_rate(screen)
+	return {recommendation = bundle, inputs = inputs}
+
+
+func _check_graphics(context: String) -> bool:
+	if config.get("graphics", "fixed") != "automatic": return true
+	var problem := GodTestGraphics.mismatch(graphics_profile.get("expected", {}), app.display_preferences.config)
+	if not problem.is_empty():
+		_fail("automatic graphics differ at " + context + ": " + problem)
+		return false
+	return true
 
 
 func _wait_frame_watch() -> bool:
@@ -421,6 +446,7 @@ func _load_flight(pilot_script: Script) -> bool:
 		await get_tree().process_frame
 	if not running: return false
 	var session: Node = app.flight.session
+	if not _check_graphics("flight ready"): return false
 	if not session.is_flyable() or session.radio.connected:
 		_fail("flight is not flyable through the selected keyboard")
 		return false
@@ -923,7 +949,7 @@ func _begin(name_value: String) -> void:
 	phase_frames.clear()
 	phase_frame_count = 0
 	if name_value in PILOT_PHASES:
-		if config.has("render_scale"):
+		if config.has("render_scale") or config.get("graphics", "fixed") == "automatic":
 			phase.start_flight_3d_scaling = _flight_3d_scaling()
 		if dynamic_resolution_fps > 0:
 			phase.dynamic_resolution = []
@@ -1004,6 +1030,8 @@ func _end(status: String = "complete", reason: String = "") -> void:
 	phase.rendered = DisplayServer.get_name() != "headless" and Engine.get_frames_drawn() > int(phase.start_drawn) and undrawable_intervals == int(phase.start_undrawable)
 	phase.focus_losses = focus_losses - int(phase.start_focus_losses)
 	phase.runtime_display = _runtime_display()
+	if config.get("graphics", "fixed") == "automatic" and is_instance_valid(app):
+		phase.graphics_preferences = GodTestGraphics.select(graphics_profile.expected, app.display_preferences.config)
 	if phase.has("start_flight_3d_scaling"):
 		phase.end_flight_3d_scaling = _flight_3d_scaling()
 	if phase.has("dynamic_resolution"):
