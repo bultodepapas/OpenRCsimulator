@@ -1533,6 +1533,10 @@ protected:
 		godot::ClassDB::bind_method(D_METHOD("reset_stage_stats", "timing"), &OpenRCNativeKernel::reset_stage_stats);
 		godot::ClassDB::bind_method(D_METHOD("method_stats"), &OpenRCNativeKernel::method_stats);
 		godot::ClassDB::bind_method(D_METHOD("reset_method_stats", "enabled"), &OpenRCNativeKernel::reset_method_stats);
+#ifdef NK_ALLOC_PROBE
+		godot::ClassDB::bind_method(D_METHOD("alloc_probe_reset", "enabled"), &OpenRCNativeKernel::alloc_probe_reset);
+		godot::ClassDB::bind_method(D_METHOD("alloc_probe_stats"), &OpenRCNativeKernel::alloc_probe_stats);
+#endif
 		godot::ClassDB::bind_method(D_METHOD("prop_component", "s", "wind", "rho", "rpm"), &OpenRCNativeKernel::prop_component);
 		godot::ClassDB::bind_method(D_METHOD("hull_component", "s"), &OpenRCNativeKernel::hull_component);
 		godot::ClassDB::bind_method(D_METHOD("ground_component", "s", "values"), &OpenRCNativeKernel::ground_component);
@@ -3508,6 +3512,7 @@ public:
 	// NK-6a: one counted fixed-wing stage evaluation from left-first scalars, with `stage`'s counters, timing and
 	// rejection diagnostics. The caller has checked that the stage is prepared for this continuous size.
 	void tick_stage(const nk::R *s, int size, double t, nk::StageResult &result) {
+		NK_ALLOC_STAGE_SCOPE;
 		if (rejection_diagnostics_enabled_) clear_stage_rejection();
 		++stage_calls_;
 		const auto start = stage_timing_ ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
@@ -3986,6 +3991,7 @@ public:
 			if (plan.size() != 4 || plan[2] < kStateSize || plan[2] + 1 >= kStateSize + continuous.size()) return Dictionary();
 		}
 		const bool step_policy = policy_owner != nullptr || glow_script != nullptr;
+		NK_ALLOC_PHASE(kIntegrate);
 		++tick_calls_;
 		const int extra = static_cast<int>(continuous.size());
 		const int size = kStateSize + extra;
@@ -4224,6 +4230,7 @@ public:
 			return tick_fault(String("step rejected: ") + (stage_error != nullptr ? stage_error : ""));
 		}
 		if (!located) return tick_fault("step rejected: the event locator could not bound the tick");
+		NK_ALLOC_PHASE(kFinish);
 		Array tick_events;
 		if (glow_script != nullptr) {
 			if (!policy_ok) {
@@ -4420,6 +4427,7 @@ public:
 
 	// stage_glow_firing on raw arrays (NK-6n reads the bounded end state in place).
 	double glow_firing_at(const nk::R *body, const nk::R *values, int64_t count, double time_s) {
+		NK_ALLOC_STAGE_SCOPE;
 		++glow_firing_calls_;
 		if (heli_stage_ready_ || !stage_ready_ || !stage_.glow.ready || !tick_.ready ||
 				count != static_cast<int64_t>(continuous_scratch_.size()) || !std::isfinite(time_s)) {
@@ -4596,6 +4604,51 @@ public:
 		method_timer_.reset(enabled);
 	}
 
+#ifdef NK_ALLOC_PROBE
+	// NK-13 diagnostic build only (nk_alloc_probe.hpp): clears the process-wide allocation counts; `enabled` counts the
+	// timed methods called on this thread from now on.
+	void alloc_probe_reset(bool enabled) {
+		static_assert(nk::kTimedCount <= static_cast<std::size_t>(nk::alloc_probe::kMaxRows), "one probe row per timed method");
+		nk::alloc_probe::reset(enabled, static_cast<int>(nk::Timed::kIntegrateTick));
+	}
+
+	// {format, enabled, engine_slots, godot_cpp_hooked, overflow, unbalanced, methods: {name: {calls, cpp, godot_cpp,
+	// engine, outside_cpp, outside_godot_cpp, outside_engine}} for each called method, phases: {phase: {cpp, godot_cpp,
+	// engine}} of integrate_tick's own allocations}. Building the report is not counted (no timed method is open).
+	Dictionary alloc_probe_stats() const {
+		namespace ap = nk::alloc_probe;
+		const ap::State &s = ap::g_state;
+		Dictionary methods;
+		for (std::size_t i = 0; i < nk::kTimedCount; ++i) {
+			const ap::Row &row = s.rows[i];
+			if (row.calls == 0) continue;
+			Dictionary entry;
+			entry["calls"] = static_cast<int64_t>(row.calls);
+			for (int k = 0; k < ap::kSourceCount; ++k) {
+				entry[String(ap::kSourceNames[k])] = static_cast<int64_t>(row.self[k]);
+				entry[String("outside_") + String(ap::kSourceNames[k])] = static_cast<int64_t>(row.outside[k]);
+			}
+			methods[String(nk::kTimedNames[i])] = entry;
+		}
+		Dictionary phases;
+		for (int p = 0; p < ap::kPhaseCount; ++p) {
+			Dictionary entry;
+			for (int k = 0; k < ap::kSourceCount; ++k) entry[String(ap::kSourceNames[k])] = static_cast<int64_t>(s.phases[p][k]);
+			phases[String(ap::kPhaseNames[p])] = entry;
+		}
+		Dictionary out;
+		out["format"] = "openrc-nk13-alloc-probe v1";
+		out["enabled"] = s.enabled;
+		out["engine_slots"] = s.engine_slots;
+		out["godot_cpp_hooked"] = s.godot_cpp_hooked;
+		out["overflow"] = s.overflow;
+		out["unbalanced"] = s.unbalanced;
+		out["methods"] = methods;
+		out["phases"] = phases;
+		return out;
+	}
+#endif
+
 	// NK-10: the binding of a timed method (NK_TIMED). Off: one predictable branch, then the unchanged method through
 	// the out-of-line nk_call, so neither the binding nor the timing path inlines the method's body. On: the cold path
 	// opens the method's scope. Direct C++ calls of the method bypass this and are not timed.
@@ -4609,6 +4662,9 @@ public:
 	}
 	template <nk::Timed Id, auto Method, typename R, typename... A>
 	R nk_timed(A... args) {
+#ifdef NK_ALLOC_PROBE
+		const nk::alloc_probe::Scope probe(static_cast<int>(Id));
+#endif
 		if (__builtin_expect(method_timer_.enabled, false)) return nk_timed_on<Id, Method, R, A...>(args...);
 		return nk_call<Method, R, A...>(args...);
 	}
@@ -4619,6 +4675,9 @@ public:
 	}
 	template <nk::Timed Id, auto Method, typename R, typename... A>
 	R nk_timed_const(A... args) const {
+#ifdef NK_ALLOC_PROBE
+		const nk::alloc_probe::Scope probe(static_cast<int>(Id));
+#endif
 		if (__builtin_expect(method_timer_.enabled, false)) return nk_timed_const_on<Id, Method, R, A...>(args...);
 		return nk_call_const<Method, R, A...>(args...);
 	}

@@ -1033,6 +1033,24 @@ Sanitizer/profile overhead and shared-host measurements do not qualify target pe
 
 Design sources and bounded execution evidence: [tooling research](../../docs/research/native-kernel/NK-3/tooling-research-2026-10-28.md).
 
+### Steady-tick allocation counter (NK-13)
+
+`build_windows.py --define NK_ALLOC_PROBE` builds a diagnostic library that counts heap allocations inside each timed
+bound method ([`nk_alloc_probe.hpp`](src/nk_alloc_probe.hpp)): the library's C++ `operator new`, godot-cpp's allocator
+and the engine's `malloc` family, split into the method's own code and its callbacks, and `integrate_tick`'s own
+allocations by phase. Like every `--define` build it never installs. Without the define the hooks expand to nothing
+and the default library is byte-identical. Build it in its own tool root (the define reaches godot-cpp's objects),
+then fly it:
+
+```bash
+OPENRC_NK_TOOL_ROOT=<diagnostic root> python research/native-kernel/build_windows.py --jobs 8 --define NK_ALLOC_PROBE
+OPENRC_NK_TOOL_ROOT=<diagnostic root> python research/native-kernel/run.py --script alloc_probe.gd
+```
+
+[`alloc_probe.gd`](alloc_probe.gd) flies production sessions on that library in trim and on the runway and prints the
+allocations per measured tick. It fails when a steady airborne tick of an aircraft in its `STEADY_LIMITS` allocates
+more than stated there. Windows only; a Linux build would also need an `LD_PRELOAD` shim for the engine's `malloc`.
+
 ## Windows build (NK-4)
 
 The design note's preferred route works: MinGW-w64 GCC (15.2, msvcrt) links the same math split as the pinned

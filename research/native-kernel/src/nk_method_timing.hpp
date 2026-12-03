@@ -38,6 +38,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "nk_alloc_probe.hpp"
+
 #if defined(_WIN32)
 // The <windows.h> declarations, without including it (LARGE_INTEGER is union _LARGE_INTEGER, BOOL is int).
 union _LARGE_INTEGER;
@@ -299,10 +301,16 @@ private:
 
 // Brackets one call that leaves kernel code; off, one branch on each side.
 inline OutsideMark outside_begin(MethodTimer &timer) {
+#ifdef NK_ALLOC_PROBE
+	alloc_probe::outside_enter();
+#endif
 	return timer.enabled ? timer.outside_enter() : OutsideMark();
 }
 
 inline void outside_end(MethodTimer &timer, const OutsideMark &mark, Outside kind) {
+#ifdef NK_ALLOC_PROBE
+	alloc_probe::outside_leave();
+#endif
 	if (mark.frame >= 0) timer.outside_leave(mark, kind);
 }
 
