@@ -1600,5 +1600,43 @@
     "Counts are source characters/whitespace words, not model tokens.",
     "Name/description totals exclude path and host formatting overhead.",
     "No model latency, quality or effective client context usage is inferred."
-  ]
+  ],
+  "main_reconciliation": {
+    "main_commit": "7e83f4d545f63861026882ebc95fd49bd50dee9d",
+    "implementation_merge_commit": "a9cf112faf404c0f7fc4697cc9630d656bce2b26",
+    "implementation_tree": "e2a6edf7648c9217d3912561389f49ff258b67fd",
+    "main_catalogs": {
+      ".agents": {
+        "skills": 102,
+        "description_characters": 15991,
+        "name_description_characters": 17488,
+        "frontmatter_characters": 48686,
+        "body_words": 29546
+      },
+      ".claude": {
+        "skills": 99,
+        "description_characters": 15314,
+        "name_description_characters": 16779,
+        "frontmatter_characters": 47551,
+        "body_words": 25761
+      }
+    },
+    "reconciled_catalogs": {
+      ".agents": {
+        "skills": 12,
+        "description_characters": 2670,
+        "name_description_characters": 2830,
+        "frontmatter_characters": 3456,
+        "body_words": 6425
+      },
+      ".claude": {
+        "skills": 10,
+        "description_characters": 2164,
+        "name_description_characters": 2306,
+        "frontmatter_characters": 2526,
+        "body_words": 3807
+      }
+    },
+    "scope": "Original baseline/candidate measurements above remain the original refactor record. These are source catalog measurements after integrating main, not runtime token or performance results."
+  }
 }

@@ -27,6 +27,57 @@ reconfigure remote hosts, qualify a new native backend or establish an agent spe
 The current [workflow catalog](../../../tools/skills/README.md) owns operation;
 this document records the dated rationale and evidence.
 
+## Main reconciliation on 3 December 2026
+
+The original baseline tables and 24-case evaluation below describe the initial
+refactor. A subsequent review integrated main
+[`7e83f4d`](https://github.com/bultodepapas/OpenRCsimulator/commit/7e83f4d545f63861026882ebc95fd49bd50dee9d)
+in merge
+[`a9cf112`](https://github.com/bultodepapas/OpenRCsimulator/commit/a9cf112faf404c0f7fc4697cc9630d656bce2b26).
+The follow-up entries in [metrics](context-metrics.json) and
+[evaluations](evaluations.json) retain the exact source identities and scope.
+
+Main independently added `openrc-godtest` and narrowed direct routing between
+vehicle campaigns, live debugging and repository checks. The reconciled branch
+preserves that routing and the implemented source launchers, family discovery,
+`quick`, ordered mixed campaigns, compatible vehicle overrides and brief reports.
+It keeps managed ownership, source identity and performance-evidence limits in the
+same campaign workflow. Main's Claude God Test entry is a forwarding stub; this
+branch retains its existing generated-mirror policy, with `.agents` as the authoring
+source and checked complete copies for Claude.
+
+The native skill now explicitly names performance measurement. Its conditional
+map links production effective-flag records, the timing ledger, method-statistics
+coverage and the same-binary switch A/B harness. Platform coverage, CI promotion
+and roadmap status remain with their current owners; no new general acceptance
+threshold or qualification waiver is introduced.
+
+| Catalog source measure | Reviewed main | Reconciled branch |
+| --- | ---: | ---: |
+| Codex entries | 102 | 12 |
+| Claude entries | 99 | 10 |
+| Codex name + description characters | 17,488 | 2,830 |
+| Claude name + description characters | 16,779 | 2,306 |
+
+These remain source-character measurements, not model tokens or measured speedups.
+The main runtime, native source, GOD TEST implementation and test-pool source are
+preserved exactly. Additional work changes instructions, routing, references and
+their review evidence.
+
+Five fresh routing cases matched four expected selections. Native measurement was
+not selected because the description did not explicitly cover it. The description
+was corrected; two different held-out prompts then selected the native workflow
+for measurement and no project skill for generic C++ education. The original 4/5
+result remains recorded, and the original 24-case trial was not rerun or relabeled.
+
+Verification passed 12 skill-management fixtures, four campaign fixtures, three
+brief-report fixtures, full first-party YAML validation, exact mirrors/vendor
+hashes and 210 skill links. The Linux launcher discovered both car scenarios and
+expanded the ordered five-family campaign in dry-run mode. Review clarified that
+dry-run plans the lease budget without admitting a host, and that suite report
+and resume reject a mismatch between recorded `cases` and `planned_cases`.
+No live simulator, fleet operation, native build or hardware qualification was run.
+
 ## Investigation method and scope
 
 The review combined current primary-source internet research with direct inspection
@@ -163,8 +214,8 @@ in tools. A skill explains them; it does not replace them or expand permissions.
 | `openrc-remote-tests` | Submit/observe/recover managed tests or prepare a named host | Mac, Linux or PRIMIS guide only for that host |
 | `openrc-mcp` | Connection, registration, discovery, transport or server changes | Effective schemas and offline protocol fixtures |
 | `openrc-debug` | One owned running simulator session | Frame, leak, profiler or bug-state diagnostic map |
-| `openrc-godtest` | Source-bound scenarios, tours and report interpretation | Requested campaign and managed/standalone route |
-| `openrc-native-cpp` | Native implementation, migration, build/parity/qualification | Owner/platform-specific verification map |
+| `openrc-godtest` | Source-bound vehicle scenarios, mixed campaigns, tours and report interpretation | Requested campaign and managed/standalone route |
+| `openrc-native-cpp` | Native implementation, migration, measurement and build/parity/qualification | Owner/platform-specific verification map |
 | `openrc-blender` | Repository asset workflow and Blender Lab adaptation | Director and selected preserved craft files |
 | `openrc-skins` | One stock-paint authoring/verification workflow | UV/material detail and shared-host verification |
 | `openrc-release` | Coherent candidate-to-verified-release workflow | Its existing manual and affected package contracts |

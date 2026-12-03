@@ -13,8 +13,8 @@ behavior. The [tool index](../../docs/tools/README.md) remains the execution map
 | [openrc-remote-tests](../../.agents/skills/openrc-remote-tests/SKILL.md) | Managed jobs, host admission, uncertain submissions or remote preparation | Local code analysis that needs no host |
 | [openrc-debug](../../.agents/skills/openrc-debug/SKILL.md) | An owned running app, controls or diagnostics | Standalone test scripts or connection setup |
 | [openrc-mcp](../../.agents/skills/openrc-mcp/SKILL.md) | Registration, discovery, missing tools, transport or server integration | Every ordinary `sim_*` call |
-| [openrc-godtest](../../.agents/skills/openrc-godtest/SKILL.md) | Scenario campaigns, performance tours and report interpretation | Generic Godot unit tests |
-| [openrc-native-cpp](../../.agents/skills/openrc-native-cpp/SKILL.md) | Native implementation, migration, build/parity/backend qualification | General C++ education or unchanged-library use |
+| [openrc-godtest](../../.agents/skills/openrc-godtest/SKILL.md) | Vehicle scenarios, mixed campaigns, performance tours and saved reports | Generic Godot unit tests |
+| [openrc-native-cpp](../../.agents/skills/openrc-native-cpp/SKILL.md) | Native implementation, migration, measurement and build/parity/backend qualification | General C++ education or unchanged-library use |
 | [openrc-blender](../../.agents/skills/openrc-blender/SKILL.md) | Blender scene, mesh, rig or GLB work | Simulator MCP or paint-only changes |
 | [openrc-skins](../../.agents/skills/openrc-skins/SKILL.md) | Stock paint/livery authoring and verification | Mesh topology or player `.orskin` packaging |
 | [openrc-release](../../.agents/skills/openrc-release/SKILL.md) | Release preparation, resumption or authorized publication | Routine commits and branch pushes |

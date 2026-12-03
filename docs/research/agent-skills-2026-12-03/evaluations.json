@@ -418,5 +418,147 @@
     "git_diff_whitespace": "passed",
     "hosted_ci_executed": false,
     "live_fleet_or_simulator_operations": false
+  },
+  "main_reconciliation": {
+    "date": "2026-12-03",
+    "reviewed_main_commit": "7e83f4d545f63861026882ebc95fd49bd50dee9d",
+    "previous_branch_commit": "39fd1456f7a4d852bbd710c175a3a66342a9d2d9",
+    "verified_implementation_merge_commit": "a9cf112faf404c0f7fc4697cc9630d656bce2b26",
+    "verified_implementation_tree": "e2a6edf7648c9217d3912561389f49ff258b67fd",
+    "scope": "Compatibility review and offline instruction/CLI verification after integrating main; original 24-case and incident results above were not rerun or relabeled.",
+    "preserved_main_features": [
+      "Direct routing for God Test, live debugging and repository checks.",
+      "Checkout-bound launchers, family discovery, quick and ordered mixed campaigns, compatible vehicle overrides and brief reports.",
+      "Current native ledger, effective-flag records, same-binary A/B harness and main runtime/tool source."
+    ],
+    "routing_before_description_correction": {
+      "method": "Fresh helper context; root AGENTS.md and only skill names/descriptions, plus five prompt-only inputs. Expected answers and skill bodies withheld.",
+      "exact_expected_sets": 4,
+      "total": 5,
+      "cases": [
+        {
+          "id": "R25",
+          "prompt": "Run a God Test campaign in this order: Mustang, helicopter, drone, Bisonte, then blimp.",
+          "expected_primary": [
+            "openrc-godtest"
+          ],
+          "observed_selected_skills": [
+            "openrc-godtest"
+          ],
+          "observed_reason": "The request is to run a mixed-vehicle God Test campaign.",
+          "exact_expected_set": true
+        },
+        {
+          "id": "R26",
+          "prompt": "Read this saved God Test report and explain the car braking result and helicopter hover drift.",
+          "expected_primary": [
+            "openrc-godtest"
+          ],
+          "observed_selected_skills": [
+            "openrc-godtest"
+          ],
+          "observed_reason": "The skill covers interpreting saved God Test evidence and explaining results.",
+          "exact_expected_set": true
+        },
+        {
+          "id": "R27",
+          "prompt": "A stopped five-case God Test campaign recorded only two cases in suite.json. Can I report or resume the suite?",
+          "expected_primary": [
+            "openrc-godtest"
+          ],
+          "observed_selected_skills": [
+            "openrc-godtest"
+          ],
+          "observed_reason": "The question concerns assessing an incomplete God Test campaign and its recorded evidence.",
+          "exact_expected_set": true
+        },
+        {
+          "id": "R28",
+          "prompt": "Find the repository tool for GDScript compiler warnings and use it to inspect this area.",
+          "expected_primary": [
+            "openrc-tools"
+          ],
+          "observed_selected_skills": [
+            "openrc-tools"
+          ],
+          "observed_reason": "The user asks to find and use a repository tool for compiler warnings.",
+          "exact_expected_set": true
+        },
+        {
+          "id": "R29",
+          "prompt": "Measure native aircraft callback cost with the timing ledger and same-binary switch A/B harness before making a performance claim.",
+          "expected_primary": [
+            "openrc-native-cpp"
+          ],
+          "observed_selected_skills": [],
+          "observed_reason": "The request specifies a native performance measurement and its tools, but none of the descriptions explicitly covers that measurement workflow.",
+          "exact_expected_set": false
+        }
+      ]
+    },
+    "description_correction": "Add native performance measurement explicitly to the existing C++ skill description and UI prompt. Keep the observed 4/5 result rather than rerunning the same labels as a perfect score.",
+    "new_holdout_after_correction": {
+      "method": "A separate fresh helper context received two new prompt-only inputs, root instructions and only skill metadata.",
+      "cases": [
+        {
+          "id": "H01",
+          "prompt": "For OpenRC, attribute the current native aircraft callback cost and evaluate a proposed speedup using the supported measurement workflow.",
+          "observed_selected_skills": [
+            "openrc-native-cpp"
+          ],
+          "expected_primary": [
+            "openrc-native-cpp"
+          ]
+        },
+        {
+          "id": "H02",
+          "prompt": "Explain the general difference between std::vector and std::array in C++.",
+          "observed_selected_skills": [],
+          "expected_primary": []
+        }
+      ],
+      "exact_expected_sets": 2,
+      "total": 2
+    },
+    "independent_review_corrections": [
+      "Use the pinned editor by default; standalone overrides exist.",
+      "Dry-run checks execution-lease planning, not host admission.",
+      "Incomplete campaign recovery compares recorded cases with planned_cases, even when the planned roster remains present.",
+      "Materialize newly merged sparse paths before local CLI/test execution."
+    ],
+    "verification": {
+      "first_party_skills": 10,
+      "management_fixtures_passed": 12,
+      "vehicle_campaign_fixtures_passed": 4,
+      "brief_report_fixtures_passed": 3,
+      "skill_markdown_links_checked": 210,
+      "full_skill_yaml_validation": "passed",
+      "mirror_and_vendor_integrity": "passed",
+      "whitespace_and_local_ci_shell_syntax": "passed",
+      "offline_cli_checks": [
+        {
+          "command": "./tools/godtest/godtest list --family car --brief",
+          "result": "bisonte-drive and nitro-drive discovered"
+        },
+        {
+          "command": "./tools/godtest/godtest campaign mustang-pass helicopter-hover drone-hover bisonte-drive blimp-cruise --dry-run",
+          "result": "Five cases in requested order; execution-lease plan only"
+        }
+      ],
+      "runtime_paths_equal_to_reviewed_main": [
+        "app/",
+        "research/",
+        "tools/godtest/",
+        "tools/testqueue/"
+      ],
+      "native_windows_execution": false,
+      "live_fleet_or_simulator_operations": false,
+      "hosted_ci_claimed": false
+    },
+    "limitations": [
+      "Metadata routing observations do not establish automatic invocation in the native clients or improved task performance.",
+      "No live campaign, native build, hardware or platform qualification was run.",
+      "The original evaluation and baseline metrics remain historical; follow-up results are separate."
+    ]
   }
 }
