@@ -102,6 +102,22 @@ func _run() -> void:
 		var moved := await _render(viewport)
 		check("native rotated and scaled host preserves LED station colors", _colors_match(moved, camera, aircraft, probes, [2, 1, 0]))
 		_save(moved, "transformed-reverse")
+		aircraft.scale = Vector3.ONE
+		aircraft.rotation = Vector3(0, deg_to_rad(84), 0)
+		camera.size = 1.08
+		# Parallel camera rays see the same grazing-angle emitter on either side of the image.
+		for path_material: ShaderMaterial in [material, strip.mesh.surface_get_material(0)]:
+			strip.set_surface_override_material(0, path_material)
+			var radiance: Variant = path_material.get_shader_parameter("radiance")
+			for offset: float in [-0.6, 0.6]:
+				camera.position = Vector3(offset, -0.5, 2.0)
+				var center := Vector2i(camera.unproject_position(aircraft.to_global(Vector3(0, -0.5, 0))))
+				path_material.set_shader_parameter("radiance", 0.0)
+				var dark := (await _render(viewport)).get_region(Rect2i(center - Vector2i(12, 24), Vector2i(24, 48)))
+				path_material.set_shader_parameter("radiance", radiance)
+				var lit := (await _render(viewport)).get_region(Rect2i(center - Vector2i(12, 24), dark.get_size()))
+				check("orthographic pan retains grazing emission at %s, %s" % [offset, path_material.shader.resource_path],
+					lit.compute_image_metrics(dark, false).max > 0.05)
 	else:
 		print("Native pixel checks skipped: headless renderer; run without --headless for 1080p shader evidence.")
 	rig.dispose()

@@ -66,7 +66,9 @@ class PhaseRouting(unittest.TestCase):
                   + '[[ "${FAIL_SOURCE:-}" != 1 ]]\necho SOURCE_ONE_CONTINUED\n}; end_section\n'
                   + 'section "fixture source two"; section_body() {\necho SOURCE_TWO\n'
                   + references + "\n}; end_section\n" + script[end:])
-        start = script.index('section "H7:')
+        # Replace every runtime gate, including ones inserted before H7.
+        runtime_guard = 'if [[ "$TEST_PART" != all && "$TEST_PART" != integration && "$TEST_PART" != integration-runtime'
+        start = script.index('\n', script.index(runtime_guard)) + 1
         script = (script[:start] + 'section "fixture runtime"; section_body() {\necho RUNTIME_PHASE\n'
                   + '[[ "${FAIL_RUNTIME:-}" != 1 ]]\n}; end_section\n')
         (self.app / "test.sh").write_text(script, encoding="utf-8", newline="\n")

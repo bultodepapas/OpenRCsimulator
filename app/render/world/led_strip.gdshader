@@ -50,7 +50,7 @@ void vertex() {
 	vec3 facing = normalize(MODELVIEW_NORMAL_MATRIX * outward);
 	// Keep the upper/lower orientation cue on its installed side when wing depth
 	// rounds to a tie in a distant pilot view, including the physical lenses.
-	vec3 to_camera = normalize(-centre);
+	vec3 to_camera = PROJECTION_MATRIX[3][3] == 0.0 ? normalize(-centre) : vec3(0.0, 0.0, 1.0);
 	underside = min(dot(facing, to_camera), dot(normalize(MODELVIEW_NORMAL_MATRIX * face_dir), to_camera));
 }
 
