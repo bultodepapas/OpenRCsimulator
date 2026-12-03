@@ -31,6 +31,7 @@
 #include <vector>
 
 #include "nk_aero.hpp"
+#include "nk_method_timing.hpp"
 #include "nk_stage.hpp"
 #include "nk_wheels.hpp"
 #include "nk_weather_binding.hpp"
@@ -1216,25 +1217,27 @@ class OpenRCNativeKernel : public godot::RefCounted {
 	}
 
 protected:
+	// NK-10: a timed method binds through nk_timed (nk_method_timing.hpp); every other method binds directly.
+#define NK_TIMED(id, method) nk_timed_bind<nk::Timed::id, &OpenRCNativeKernel::method>(&OpenRCNativeKernel::method)
 	static void _bind_methods() {
 		using godot::D_METHOD;
-		godot::ClassDB::bind_method(D_METHOD("wreck_cluster_labels", "boxes"), &OpenRCNativeKernel::wreck_cluster_labels);
+		godot::ClassDB::bind_method(D_METHOD("wreck_cluster_labels", "boxes"), NK_TIMED(kWreckClusterLabels, wreck_cluster_labels));
 		godot::ClassDB::bind_method(D_METHOD("prepare_configuration_guard", "session", "identity"), &OpenRCNativeKernel::prepare_configuration_guard);
-		godot::ClassDB::bind_method(D_METHOD("configuration_guard_matches", "session"), &OpenRCNativeKernel::configuration_guard_matches);
+		godot::ClassDB::bind_method(D_METHOD("configuration_guard_matches", "session"), NK_TIMED(kConfigurationGuardMatches, configuration_guard_matches));
 		godot::ClassDB::bind_method(D_METHOD("configuration_guard_profile", "session", "iterations"), &OpenRCNativeKernel::configuration_guard_profile);
 		godot::ClassDB::bind_method(D_METHOD("configuration_guard_plan_ready"), &OpenRCNativeKernel::configuration_guard_plan_ready);
 		godot::ClassDB::bind_method(D_METHOD("weather_guard_plan_ready"), &OpenRCNativeKernel::weather_guard_plan_ready);
 		godot::ClassDB::bind_method(D_METHOD("prepare_macos_domain_guard", "world", "field"), &OpenRCNativeKernel::prepare_macos_domain_guard);
-		godot::ClassDB::bind_method(D_METHOD("macos_domain_guard_matches", "world", "field"), &OpenRCNativeKernel::macos_domain_guard_matches);
+		godot::ClassDB::bind_method(D_METHOD("macos_domain_guard_matches", "world", "field"), NK_TIMED(kMacosDomainGuardMatches, macos_domain_guard_matches));
 		godot::ClassDB::bind_method(D_METHOD("prepare_heli_stage", "snapshot", "weather"), &OpenRCNativeKernel::prepare_heli_stage);
-		godot::ClassDB::bind_method(D_METHOD("set_heli_tick_context", "tick"), &OpenRCNativeKernel::set_heli_tick_context);
+		godot::ClassDB::bind_method(D_METHOD("set_heli_tick_context", "tick"), NK_TIMED(kSetHeliTickContext, set_heli_tick_context));
 		godot::ClassDB::bind_method(D_METHOD("heli_last_failure"), &OpenRCNativeKernel::heli_last_failure);
-		godot::ClassDB::bind_method(D_METHOD("set_glow_context", "throttle", "engine_running", "injected_cut"), &OpenRCNativeKernel::set_glow_context);
+		godot::ClassDB::bind_method(D_METHOD("set_glow_context", "throttle", "engine_running", "injected_cut"), NK_TIMED(kSetGlowContext, set_glow_context));
 		godot::ClassDB::bind_method(D_METHOD("set_stage_rejection_diagnostics", "enabled"), &OpenRCNativeKernel::set_stage_rejection_diagnostics);
 		godot::ClassDB::bind_method(D_METHOD("stage_rejection_diagnostic"), &OpenRCNativeKernel::stage_rejection_diagnostic);
-		godot::ClassDB::bind_method(D_METHOD("set_preview_context", "body", "continuous", "capture"), &OpenRCNativeKernel::set_preview_context);
+		godot::ClassDB::bind_method(D_METHOD("set_preview_context", "body", "continuous", "capture"), NK_TIMED(kSetPreviewContext, set_preview_context));
 		godot::ClassDB::bind_method(D_METHOD("prepare_weather_guard", "session", "identity"), &OpenRCNativeKernel::prepare_weather_guard);
-		godot::ClassDB::bind_method(D_METHOD("weather_guard_matches", "session"), &OpenRCNativeKernel::weather_guard_matches);
+		godot::ClassDB::bind_method(D_METHOD("weather_guard_matches", "session"), NK_TIMED(kWeatherGuardMatches, weather_guard_matches));
 		godot::ClassDB::bind_method(D_METHOD("prepare_liquid", "snapshot"), &OpenRCNativeKernel::prepare_liquid);
 		godot::ClassDB::bind_method(D_METHOD("liquid_mass_component", "usable"), &OpenRCNativeKernel::liquid_mass_component);
 		godot::ClassDB::bind_method(D_METHOD("liquid_gas_laws_component", "rpm", "throttle", "axial", "rho", "charge", "shaft_power", "running"), &OpenRCNativeKernel::liquid_gas_laws_component);
@@ -1251,7 +1254,7 @@ protected:
 			&OpenRCNativeKernel::prepare_ground);
 		godot::ClassDB::bind_method(D_METHOD("terrain_sample", "north", "east", "with_lake"), &OpenRCNativeKernel::terrain_sample);
 		godot::ClassDB::bind_method(D_METHOD("stage_terrain_sample", "north", "east", "surfaces"),
-			&OpenRCNativeKernel::stage_terrain_sample);
+			NK_TIMED(kStageTerrainSample, stage_terrain_sample));
 		godot::ClassDB::bind_method(D_METHOD("surface_table_is_valid", "surfaces"), &OpenRCNativeKernel::surface_table_is_valid);
 		godot::ClassDB::bind_method(D_METHOD("wheels_evaluate", "s", "steer", "anchors", "speeds", "brake"),
 			&OpenRCNativeKernel::wheels_evaluate);
@@ -1296,18 +1299,18 @@ protected:
 		godot::ClassDB::bind_method(D_METHOD("aero_loads", "s", "wind", "rho", "d", "downwash_cl", "ground_up"),
 			&OpenRCNativeKernel::aero_loads);
 		godot::ClassDB::bind_method(D_METHOD("stage_wing_wake", "s", "air", "d", "ground_up"),
-			&OpenRCNativeKernel::stage_wing_wake);
+			NK_TIMED(kStageWingWake, stage_wing_wake));
 		godot::ClassDB::bind_method(D_METHOD("prepare_reach_world", "proxies"), &OpenRCNativeKernel::prepare_reach_world);
 		godot::ClassDB::bind_method(D_METHOD("clear_reach_world"), &OpenRCNativeKernel::clear_reach_world);
-		godot::ClassDB::bind_method(D_METHOD("stage_compressions", "s", "aux"), &OpenRCNativeKernel::stage_compressions);
+		godot::ClassDB::bind_method(D_METHOD("stage_compressions", "s", "aux"), NK_TIMED(kStageCompressions, stage_compressions));
 		godot::ClassDB::bind_method(D_METHOD("stage_wheel_rows", "s", "aux", "steer", "anchors", "speeds", "brake"),
-			&OpenRCNativeKernel::stage_wheel_rows);
+			NK_TIMED(kStageWheelRows, stage_wheel_rows));
 		godot::ClassDB::bind_method(D_METHOD("stage_wheel_audio_rows", "s", "aux", "steer", "anchors", "speeds", "brake",
-			"arms", "ids", "reference_load", "time_s", "surfaces", "support"), &OpenRCNativeKernel::stage_wheel_audio_rows);
+			"arms", "ids", "reference_load", "time_s", "surfaces", "support"), NK_TIMED(kStageWheelAudioRows, stage_wheel_audio_rows));
 		godot::ClassDB::bind_method(D_METHOD("stage_wheel_approach_speeds", "s", "aux", "steer", "arms"),
-			&OpenRCNativeKernel::stage_wheel_approach_speeds);
+			NK_TIMED(kStageWheelApproachSpeeds, stage_wheel_approach_speeds));
 		godot::ClassDB::bind_method(D_METHOD("wheel_rows_answers"), &OpenRCNativeKernel::wheel_rows_answers);
-		godot::ClassDB::bind_method(D_METHOD("state_valid", "s"), &OpenRCNativeKernel::state_valid);
+		godot::ClassDB::bind_method(D_METHOD("state_valid", "s"), NK_TIMED(kStateValid, state_valid));
 		godot::ClassDB::bind_method(D_METHOD("sound_doppler", "source", "listener", "source_velocity", "listener_velocity",
 			"sound_speed"), &OpenRCNativeKernel::sound_doppler);
 		godot::ClassDB::bind_method(D_METHOD("sound_targets", "values", "exhaust", "listener", "source"),
@@ -1325,25 +1328,25 @@ protected:
 		godot::ClassDB::bind_method(D_METHOD("sound_core_bind_bank", "players", "layers", "family", "profile_max_rpm", "trim_db",
 			"state"), &OpenRCNativeKernel::sound_core_bind_bank);
 		godot::ClassDB::bind_method(D_METHOD("sound_core_frame", "snapshot", "delta", "flags"),
-			&OpenRCNativeKernel::sound_core_frame);
-		godot::ClassDB::bind_method(D_METHOD("sound_core_events", "species_levels"), &OpenRCNativeKernel::sound_core_events);
-		godot::ClassDB::bind_method(D_METHOD("sound_core_heard", "snapshot"), &OpenRCNativeKernel::sound_core_heard);
+			NK_TIMED(kSoundCoreFrame, sound_core_frame));
+		godot::ClassDB::bind_method(D_METHOD("sound_core_events", "species_levels"), NK_TIMED(kSoundCoreEvents, sound_core_events));
+		godot::ClassDB::bind_method(D_METHOD("sound_core_heard", "snapshot"), NK_TIMED(kSoundCoreHeard, sound_core_heard));
 		godot::ClassDB::bind_method(D_METHOD("sound_core_reset", "absorption"), &OpenRCNativeKernel::sound_core_reset);
 		godot::ClassDB::bind_method(D_METHOD("sound_core_state"), &OpenRCNativeKernel::sound_core_state);
 		godot::ClassDB::bind_method(D_METHOD("sound_core_history_size"), &OpenRCNativeKernel::sound_core_history_size);
 		godot::ClassDB::bind_method(D_METHOD("ground_core_open"), &OpenRCNativeKernel::ground_core_open);
 		godot::ClassDB::bind_method(D_METHOD("ground_core_bind_slot", "id", "roll", "impact", "roll_offset", "stream_lengths"),
 			&OpenRCNativeKernel::ground_core_bind_slot);
-		godot::ClassDB::bind_method(D_METHOD("ground_core_observe", "snapshot"), &OpenRCNativeKernel::ground_core_observe);
-		godot::ClassDB::bind_method(D_METHOD("ground_core_touchdown_possible"), &OpenRCNativeKernel::ground_core_touchdown_possible);
+		godot::ClassDB::bind_method(D_METHOD("ground_core_observe", "snapshot"), NK_TIMED(kGroundCoreObserve, ground_core_observe));
+		godot::ClassDB::bind_method(D_METHOD("ground_core_touchdown_possible"), NK_TIMED(kGroundCoreTouchdownPossible, ground_core_touchdown_possible));
 		godot::ClassDB::bind_method(D_METHOD("ground_core_touchdown_possible_at", "identities", "compressions"),
-			&OpenRCNativeKernel::ground_core_touchdown_possible_at);
+			NK_TIMED(kGroundCoreTouchdownPossibleAt, ground_core_touchdown_possible_at));
 		godot::ClassDB::bind_method(D_METHOD("ground_core_note_skipped_tick", "tick", "identities", "approaches"),
-			&OpenRCNativeKernel::ground_core_note_skipped_tick);
+			NK_TIMED(kGroundCoreNoteSkippedTick, ground_core_note_skipped_tick));
 		godot::ClassDB::bind_method(D_METHOD("ground_core_pending_slots", "tick", "paused"),
-			&OpenRCNativeKernel::ground_core_pending_slots);
+			NK_TIMED(kGroundCorePendingSlots, ground_core_pending_slots));
 		godot::ClassDB::bind_method(D_METHOD("ground_core_frame", "tick", "paused", "engine_power", "delta", "listener",
-			"tick_rate_hz", "seed"), &OpenRCNativeKernel::ground_core_frame);
+			"tick_rate_hz", "seed"), NK_TIMED(kGroundCoreFrame, ground_core_frame));
 		godot::ClassDB::bind_method(D_METHOD("ground_core_stop"), &OpenRCNativeKernel::ground_core_stop);
 		godot::ClassDB::bind_method(D_METHOD("ground_core_reset"), &OpenRCNativeKernel::ground_core_reset);
 		godot::ClassDB::bind_method(D_METHOD("ground_core_release_buses"), &OpenRCNativeKernel::ground_core_release_buses);
@@ -1355,33 +1358,33 @@ protected:
 			&OpenRCNativeKernel::mechanical_core_bind);
 		godot::ClassDB::bind_method(D_METHOD("mechanical_core_bind_motion_player", "key", "player"),
 			&OpenRCNativeKernel::mechanical_core_bind_motion_player);
-		godot::ClassDB::bind_method(D_METHOD("mechanical_core_observe", "snapshot"), &OpenRCNativeKernel::mechanical_core_observe);
+		godot::ClassDB::bind_method(D_METHOD("mechanical_core_observe", "snapshot"), NK_TIMED(kMechanicalCoreObserve, mechanical_core_observe));
 		godot::ClassDB::bind_method(D_METHOD("mechanical_core_prepare", "snapshot", "delta"),
-			&OpenRCNativeKernel::mechanical_core_prepare);
-		godot::ClassDB::bind_method(D_METHOD("mechanical_core_failed"), &OpenRCNativeKernel::mechanical_core_failed);
-		godot::ClassDB::bind_method(D_METHOD("mechanical_core_finish"), &OpenRCNativeKernel::mechanical_core_finish);
+			NK_TIMED(kMechanicalCorePrepare, mechanical_core_prepare));
+		godot::ClassDB::bind_method(D_METHOD("mechanical_core_failed"), NK_TIMED(kMechanicalCoreFailed, mechanical_core_failed));
+		godot::ClassDB::bind_method(D_METHOD("mechanical_core_finish"), NK_TIMED(kMechanicalCoreFinish, mechanical_core_finish));
 		godot::ClassDB::bind_method(D_METHOD("mechanical_core_reset"), &OpenRCNativeKernel::mechanical_core_reset);
 		godot::ClassDB::bind_method(D_METHOD("mechanical_core_diagnostics"), &OpenRCNativeKernel::mechanical_core_diagnostics);
 		godot::ClassDB::bind_method(D_METHOD("mechanical_core_state"), &OpenRCNativeKernel::mechanical_core_state);
 		godot::ClassDB::bind_method(D_METHOD("mechanical_core_accepted_events"),
 			&OpenRCNativeKernel::mechanical_core_accepted_events);
 		godot::ClassDB::bind_method(D_METHOD("audio_unloaded_rows", "state", "arms", "ids", "reference_load"),
-			&OpenRCNativeKernel::audio_unloaded_rows);
+			NK_TIMED(kAudioUnloadedRows, audio_unloaded_rows));
 		godot::ClassDB::bind_method(D_METHOD("audio_source_kinematics", "state", "offset", "axis"),
-			&OpenRCNativeKernel::audio_source_kinematics);
+			NK_TIMED(kAudioSourceKinematics, audio_source_kinematics));
 		godot::ClassDB::bind_method(D_METHOD("shadow_parts_bind", "ids", "rests", "bound"), &OpenRCNativeKernel::shadow_parts_bind);
-		godot::ClassDB::bind_method(D_METHOD("shadow_part_poses", "source_id"), &OpenRCNativeKernel::shadow_part_poses);
+		godot::ClassDB::bind_method(D_METHOD("shadow_part_poses", "source_id"), NK_TIMED(kShadowPartPoses, shadow_part_poses));
 		godot::ClassDB::bind_method(D_METHOD("glow_vibration", "geometry", "crank_phase", "omega", "alpha", "firing"),
-			&OpenRCNativeKernel::glow_vibration);
+			NK_TIMED(kGlowVibration, glow_vibration));
 		godot::ClassDB::bind_method(D_METHOD("retarded_emission", "times", "positions", "listener", "now", "sound_speed",
-			"min_index"), &OpenRCNativeKernel::retarded_emission);
+			"min_index"), NK_TIMED(kRetardedEmission, retarded_emission));
 		godot::ClassDB::bind_method(D_METHOD("stage_glow_blade_torques", "rpm", "axial_speed", "density"),
-			&OpenRCNativeKernel::stage_glow_blade_torques);
-		godot::ClassDB::bind_method(D_METHOD("scenery_state_valid", "s"), &OpenRCNativeKernel::scenery_state_valid);
+			NK_TIMED(kStageGlowBladeTorques, stage_glow_blade_torques));
+		godot::ClassDB::bind_method(D_METHOD("scenery_state_valid", "s"), NK_TIMED(kSceneryStateValid, scenery_state_valid));
 		godot::ClassDB::bind_method(D_METHOD("arrays_finite", "inputs", "input_size", "aux", "aux_size", "continuous",
-			"continuous_size"), &OpenRCNativeKernel::arrays_finite);
+			"continuous_size"), NK_TIMED(kArraysFinite, arrays_finite));
 		godot::ClassDB::bind_method(D_METHOD("inertia_cached", "inertia", "cache", "inverse"),
-			&OpenRCNativeKernel::inertia_cached);
+			NK_TIMED(kInertiaCached, inertia_cached));
 		godot::ClassDB::bind_method(D_METHOD("glow_steady_finish_component", "start", "end", "dt", "terms", "firing"),
 			&OpenRCNativeKernel::glow_steady_finish_component);
 		godot::ClassDB::bind_method(D_METHOD("glow_finish_answers"), &OpenRCNativeKernel::glow_finish_answers);
@@ -1392,28 +1395,28 @@ protected:
 		godot::ClassDB::bind_method(D_METHOD("glow_voice_render", "snapshot", "frames", "state", "last_family"),
 			&OpenRCNativeKernel::glow_voice_render);
 		godot::ClassDB::bind_method(D_METHOD("prepare_hull_guard", "crash_depth"), &OpenRCNativeKernel::prepare_hull_guard);
-		godot::ClassDB::bind_method(D_METHOD("stage_hull_guard", "previous", "s"), &OpenRCNativeKernel::stage_hull_guard);
+		godot::ClassDB::bind_method(D_METHOD("stage_hull_guard", "previous", "s"), NK_TIMED(kStageHullGuard, stage_hull_guard));
 		godot::ClassDB::bind_method(D_METHOD("prepare_prop_strike", "hub", "axis", "radius"),
 			&OpenRCNativeKernel::prepare_prop_strike);
-		godot::ClassDB::bind_method(D_METHOD("stage_prop_strike_clear", "s"), &OpenRCNativeKernel::stage_prop_strike_clear);
+		godot::ClassDB::bind_method(D_METHOD("stage_prop_strike_clear", "s"), NK_TIMED(kStagePropStrikeClear, stage_prop_strike_clear));
 		godot::ClassDB::bind_method(D_METHOD("stage_guard_collapsed", "s", "aux"),
-			&OpenRCNativeKernel::stage_guard_collapsed);
+			NK_TIMED(kStageGuardCollapsed, stage_guard_collapsed));
 		godot::ClassDB::bind_method(D_METHOD("stage_endpoint_torques", "s", "aux", "time_s", "rpm"),
-			&OpenRCNativeKernel::stage_endpoint_torques);
+			NK_TIMED(kStageEndpointTorques, stage_endpoint_torques));
 		godot::ClassDB::bind_method(D_METHOD("stage_endpoint_wash", "s", "aux", "time_s", "rpm"),
-			&OpenRCNativeKernel::stage_endpoint_wash);
+			NK_TIMED(kStageEndpointWash, stage_endpoint_wash));
 		godot::ClassDB::bind_method(D_METHOD("stage_endpoint_air", "s", "aux", "time_s"),
-			&OpenRCNativeKernel::stage_endpoint_air);
+			NK_TIMED(kStageEndpointAir, stage_endpoint_air));
 		godot::ClassDB::bind_method(D_METHOD("stage_endpoint_facts", "s", "aux", "time_s"),
-			&OpenRCNativeKernel::stage_endpoint_facts);
+			NK_TIMED(kStageEndpointFacts, stage_endpoint_facts));
 		godot::ClassDB::bind_method(D_METHOD("prepare_pre_step", "config"), &OpenRCNativeKernel::prepare_pre_step);
 		godot::ClassDB::bind_method(D_METHOD("pre_step", "aux", "inputs", "dt", "state", "continuous", "time_now",
-			"engine_running", "flap_mix_simulator", "deflections", "rng_state"), &OpenRCNativeKernel::pre_step);
-		godot::ClassDB::bind_method(D_METHOD("pre_step_rng_state"), &OpenRCNativeKernel::pre_step_rng_state);
+			"engine_running", "flap_mix_simulator", "deflections", "rng_state"), NK_TIMED(kPreStep, pre_step));
+		godot::ClassDB::bind_method(D_METHOD("pre_step_rng_state"), NK_TIMED(kPreStepRngState, pre_step_rng_state));
 		godot::ClassDB::bind_method(D_METHOD("pre_step_stats"), &OpenRCNativeKernel::pre_step_stats);
 		godot::ClassDB::bind_method(D_METHOD("pre_step_rng_probe", "state", "count"), &OpenRCNativeKernel::pre_step_rng_probe);
 		godot::ClassDB::bind_method(D_METHOD("contact_reach", "previous", "candidate", "hull", "extra_reach", "lake_threshold", "lake_bank"),
-			&OpenRCNativeKernel::contact_reach);
+			NK_TIMED(kContactReach, contact_reach));
 		godot::ClassDB::bind_method(D_METHOD("math_probe", "fn", "a", "b", "c"), &OpenRCNativeKernel::math_probe);
 		godot::ClassDB::bind_method(D_METHOD("float64_transport", "scalar", "values"), &OpenRCNativeKernel::float64_transport);
 		godot::ClassDB::bind_method(D_METHOD("math_control_state"), &OpenRCNativeKernel::math_control_state);
@@ -1422,52 +1425,54 @@ protected:
 			&OpenRCNativeKernel::bench_wheels);
 		godot::ClassDB::bind_method(D_METHOD("prepare_stage", "config"), &OpenRCNativeKernel::prepare_stage);
 		godot::ClassDB::bind_method(D_METHOD("set_tick_context", "aux", "inputs", "deflections", "time_now"),
-			&OpenRCNativeKernel::set_tick_context);
-		godot::ClassDB::bind_method(D_METHOD("set_power_context", "throttle", "enabled"), &OpenRCNativeKernel::set_power_context);
-		godot::ClassDB::bind_method(D_METHOD("stage", "body", "continuous", "t"), &OpenRCNativeKernel::stage);
+			NK_TIMED(kSetTickContext, set_tick_context));
+		godot::ClassDB::bind_method(D_METHOD("set_power_context", "throttle", "enabled"), NK_TIMED(kSetPowerContext, set_power_context));
+		godot::ClassDB::bind_method(D_METHOD("stage", "body", "continuous", "t"), NK_TIMED(kStage, stage));
 		godot::ClassDB::bind_method(D_METHOD("integrate_tick", "model", "state", "continuous", "aux", "t", "dt", "tick",
-			"mass", "gravity", "inertia", "inertia_inv"), &OpenRCNativeKernel::integrate_tick);
+			"mass", "gravity", "inertia", "inertia_inv"), NK_TIMED(kIntegrateTick, integrate_tick));
 		godot::ClassDB::bind_method(D_METHOD("tick_stats"), &OpenRCNativeKernel::tick_stats);
 		godot::ClassDB::bind_method(D_METHOD("prepare_substeps", "session", "plan"), &OpenRCNativeKernel::prepare_substeps);
 		godot::ClassDB::bind_method(D_METHOD("stats_speed_bind", "thresholds"), &OpenRCNativeKernel::stats_speed_bind);
 		godot::ClassDB::bind_method(D_METHOD("stats_sample_bind", "plan"), &OpenRCNativeKernel::stats_sample_bind);
 		godot::ClassDB::bind_method(D_METHOD("stats_sample_build", "state", "facts", "deployed", "tick", "dt", "fault_empty",
-			"crashed", "contacts", "observation"), &OpenRCNativeKernel::stats_sample_build);
-		godot::ClassDB::bind_method(D_METHOD("stats_speed_clear"), &OpenRCNativeKernel::stats_speed_clear);
+			"crashed", "contacts", "observation"), NK_TIMED(kStatsSampleBuild, stats_sample_build));
+		godot::ClassDB::bind_method(D_METHOD("stats_speed_clear"), NK_TIMED(kStatsSpeedClear, stats_speed_clear));
 		godot::ClassDB::bind_method(D_METHOD("stats_speed_clear_counts"), &OpenRCNativeKernel::stats_speed_clear_counts);
 		godot::ClassDB::bind_method(D_METHOD("stats_speed_collect", "sample", "dt", "tick", "clock_s", "incident",
-			"ground_contact", "flight"), &OpenRCNativeKernel::stats_speed_collect);
+			"ground_contact", "flight"), NK_TIMED(kStatsSpeedCollect, stats_speed_collect));
 		godot::ClassDB::bind_method(D_METHOD("stats_speed_snapshot"), &OpenRCNativeKernel::stats_speed_snapshot);
 		godot::ClassDB::bind_method(D_METHOD("stats_speed_restore", "window", "window_s", "pending", "previous", "counts"),
 			&OpenRCNativeKernel::stats_speed_restore);
 		godot::ClassDB::bind_method(D_METHOD("stage_contact_clear", "previous", "candidate", "hull", "extra_reach",
 			"lake_threshold", "lake_bank", "previous_values", "candidate_values", "mode", "store_index", "hull_reach"),
-			&OpenRCNativeKernel::stage_contact_clear);
+			NK_TIMED(kStageContactClear, stage_contact_clear));
 		godot::ClassDB::bind_method(D_METHOD("stage_substep_probe", "model", "state", "continuous", "aux", "t", "dt"),
 			&OpenRCNativeKernel::stage_substep_probe);
 		godot::ClassDB::bind_method(D_METHOD("stage_glow_audio_keys", "body", "values", "time_s", "geometry", "family",
-			"geometry_family", "frame"), &OpenRCNativeKernel::stage_glow_audio_keys);
+			"geometry_family", "frame"), NK_TIMED(kStageGlowAudioKeys, stage_glow_audio_keys));
 		godot::ClassDB::bind_method(D_METHOD("stage_glow_firing", "body", "values", "time_s"),
-			&OpenRCNativeKernel::stage_glow_firing);
+			NK_TIMED(kStageGlowFiring, stage_glow_firing));
 		godot::ClassDB::bind_method(D_METHOD("prepare_glow_validity", "bounds"), &OpenRCNativeKernel::prepare_glow_validity);
 		godot::ClassDB::bind_method(D_METHOD("stage_glow_mass_check", "values", "with_mass"),
-			&OpenRCNativeKernel::stage_glow_mass_check);
+			NK_TIMED(kStageGlowMassCheck, stage_glow_mass_check));
 		godot::ClassDB::bind_method(D_METHOD("stage_hull_scrape_rows", "s", "properties"),
-			&OpenRCNativeKernel::stage_hull_scrape_rows);
+			NK_TIMED(kStageHullScrapeRows, stage_hull_scrape_rows));
 		godot::ClassDB::bind_method(D_METHOD("prepare_liquid_terminal", "crash_depth", "sample_static_ok"),
 			&OpenRCNativeKernel::prepare_liquid_terminal);
 		godot::ClassDB::bind_method(D_METHOD("stage_liquid_store_valid", "values", "index"),
-			&OpenRCNativeKernel::stage_liquid_store_valid);
+			NK_TIMED(kStageLiquidStoreValid, stage_liquid_store_valid));
 		godot::ClassDB::bind_method(D_METHOD("stage_liquid_terminal_quiet", "previous", "s", "usable_before"),
-			&OpenRCNativeKernel::stage_liquid_terminal_quiet);
+			NK_TIMED(kStageLiquidTerminalQuiet, stage_liquid_terminal_quiet));
 		godot::ClassDB::bind_method(D_METHOD("prepare_glow_terminal", "crash_depth", "stores", "sample_static_ok"),
 			&OpenRCNativeKernel::prepare_glow_terminal);
 		godot::ClassDB::bind_method(D_METHOD("stage_glow_terminal_quiet", "previous", "s", "total", "line"),
-			&OpenRCNativeKernel::stage_glow_terminal_quiet);
-		godot::ClassDB::bind_method(D_METHOD("body_loads", "body", "time"), &OpenRCNativeKernel::body_loads);
-		godot::ClassDB::bind_method(D_METHOD("body_rotor", "aux"), &OpenRCNativeKernel::body_rotor);
+			NK_TIMED(kStageGlowTerminalQuiet, stage_glow_terminal_quiet));
+		godot::ClassDB::bind_method(D_METHOD("body_loads", "body", "time"), NK_TIMED(kBodyLoads, body_loads));
+		godot::ClassDB::bind_method(D_METHOD("body_rotor", "aux"), NK_TIMED(kBodyRotor, body_rotor));
 		godot::ClassDB::bind_method(D_METHOD("stage_stats"), &OpenRCNativeKernel::stage_stats);
 		godot::ClassDB::bind_method(D_METHOD("reset_stage_stats", "timing"), &OpenRCNativeKernel::reset_stage_stats);
+		godot::ClassDB::bind_method(D_METHOD("method_stats"), &OpenRCNativeKernel::method_stats);
+		godot::ClassDB::bind_method(D_METHOD("reset_method_stats", "enabled"), &OpenRCNativeKernel::reset_method_stats);
 		godot::ClassDB::bind_method(D_METHOD("prop_component", "s", "wind", "rho", "rpm"), &OpenRCNativeKernel::prop_component);
 		godot::ClassDB::bind_method(D_METHOD("hull_component", "s"), &OpenRCNativeKernel::hull_component);
 		godot::ClassDB::bind_method(D_METHOD("ground_component", "s", "values"), &OpenRCNativeKernel::ground_component);
@@ -2127,6 +2132,8 @@ public:
 
 	// NK-7l: GlowVoice.render_telemetry for `snapshot` and `frames` from the voice's state (VoiceState order) and last
 	// family: [PCM, next state, last family], or [] to render in GDScript. Audio only.
+	// NK-10: not timed. It runs on the audio worker (as do glow_voice_bind and glow_voice_block); method_timer_ is not
+	// thread-safe.
 	Array glow_voice_render(const Dictionary &snapshot, int64_t frames, const PackedFloat64Array &state,
 			const String &last_family) const {
 		Array out;
@@ -3498,7 +3505,9 @@ public:
 		const SubstepNames &n = *substep_names_;
 		const bool use_joint = joint.is_valid();
 		if (use_joint ? joint != godot::Callable(session, n.joint) : plain != godot::Callable(session, n.plain)) return -1;
+		const nk::OutsideMark outside = nk::outside_begin(method_timer_);
 		const Variant track = session->get(n.rc_track);
+		nk::outside_end(method_timer_, outside, nk::Outside::kEngine);
 		if (track.get_type() != Variant::DICTIONARY || !Dictionary(track).is_empty()) return -1;
 		const bool electric = policy.is_valid() && policy == godot::Callable(session, n.electric);
 		nk::SubstepPreview preview;
@@ -3566,7 +3575,9 @@ public:
 		static const godot::StringName k_step_policy("step_policy"), k_electric_step("_electric_step"),
 			k_electric_plan("native_electric_step_plan"), k_supervise_pack("_supervise_pack"),
 			k_project_stop("_project_electric_stop");
+		nk::OutsideMark outside = nk::outside_begin(method_timer_);
 		const godot::Callable policy = model->get(k_step_policy);
+		nk::outside_end(method_timer_, outside, nk::Outside::kEngine);
 		godot::Object *policy_owner = nullptr;
 		godot::PackedInt64Array plan;
 		// NK-6d: GlowFlight.step (a static policy bound to its session) gives its recording resource events.
@@ -3583,7 +3594,9 @@ public:
 			glow_owner = bound[0];
 			glow_script = policy.get_object();
 			if (glow_owner == nullptr || glow_script == nullptr || !glow_owner->has_method(k_glow_plan)) return Dictionary();
+			outside = nk::outside_begin(method_timer_);
 			glow_plan = glow_owner->call(k_glow_plan);
+			nk::outside_end(method_timer_, outside, nk::Outside::kCallback);
 			if (glow_plan.is_empty() || !decode_glow_plan(glow_plan, glow_events, glow_transitions, glow_layout)) {
 				return Dictionary();
 			}
@@ -3594,7 +3607,9 @@ public:
 			}
 			PackedFloat64Array planned_state = state.duplicate();
 			planned_state.append_array(continuous);
+			outside = nk::outside_begin(method_timer_);
 			const Variant planned = policy_owner->call(k_electric_plan, planned_state, dt);
+			nk::outside_end(method_timer_, outside, nk::Outside::kCallback);
 			if (planned.get_type() != Variant::PACKED_INT64_ARRAY) return Dictionary();
 			plan = planned;
 			if (plan.size() != 4 || plan[2] < kStateSize || plan[2] + 1 >= kStateSize + continuous.size()) return Dictionary();
@@ -3619,7 +3634,9 @@ public:
 		nk::StageResult current;
 		tick_stage(combined, size, t, current);
 		if (!tick_joint_valid(current, extra)) return tick_fault("step rejected: joint stage evaluation is nonfinite or malformed");
+		outside = nk::outside_begin(method_timer_);
 		const Variant rotor = godot::Callable(model->get(k_rotor_momentum)).call(aux);
+		nk::outside_end(method_timer_, outside, nk::Outside::kCallback);
 		if (!tick_packed_finite(rotor, -1) || (PackedFloat64Array(rotor).size() != 0 && PackedFloat64Array(rotor).size() != 3)) {
 			return tick_fault("step rejected: rotor momentum is nonfinite or malformed");
 		}
@@ -3629,8 +3646,10 @@ public:
 
 		// Substeps: the joint callback reads the tick's stage dictionary.
 		Variant declared = int64_t(1);
+		outside = nk::outside_begin(method_timer_);
 		const godot::Callable substeps_joint = model->get(k_substeps_joint);
 		const godot::Callable substeps = model->get(k_substeps);
+		nk::outside_end(method_timer_, outside, nk::Outside::kEngine);
 		// NK-6u: the session's own count from its plan, exactly; -1 leaves it to the callback below.
 		const int64_t planned_pieces = substeps_joint.is_valid() || substeps.is_valid()
 			? tick_substeps(policy, substeps_joint, substeps, current, combined, size, aux, dt) : -1;
@@ -3640,9 +3659,13 @@ public:
 			if (planned_pieces > 1) ++substep_refined_;
 		} else if (substeps_joint.is_valid()) {
 			const PackedFloat64Array body = tick_slice(tick_combined_, 0, kStateSize);
+			outside = nk::outside_begin(method_timer_);
 			declared = substeps_joint.call(body, tick_slice(tick_combined_, kStateSize, size), t, stage_dictionary(current, body));
+			nk::outside_end(method_timer_, outside, nk::Outside::kCallback);
 		} else if (substeps.is_valid()) {
+			outside = nk::outside_begin(method_timer_);
 			declared = substeps.call(tick_slice(tick_combined_, 0, kStateSize), tick_slice(tick_combined_, kStateSize, size), t);
+			nk::outside_end(method_timer_, outside, nk::Outside::kCallback);
 		}
 		if (declared.get_type() != Variant::INT || int64_t(declared) < 1 || int64_t(declared) > nk::kTickMaxSubsteps) {
 			return tick_fault("step rejected: substep count is not an integer within 1..16");
@@ -3672,7 +3695,9 @@ public:
 		nk::TickStatus status = nk::TickStatus::Ok;
 		bool located = true;
 		String event_type;
+		outside = nk::outside_begin(method_timer_);
 		const Array events = model->get(k_events);
+		nk::outside_end(method_timer_, outside, nk::Outside::kEngine);
 		bool policy_ok = true;
 		std::vector<nk::TickPolicyEvent> policy_events;
 		Variant glow_result;
@@ -3681,7 +3706,9 @@ public:
 			std::vector<Variant> glow_details;
 			auto transition = [&](const nk::ResourceEvent &event, const std::vector<nk::R> &in, nk::R at,
 					std::vector<nk::R> &out, int &details) -> bool {
+				const nk::OutsideMark mark = nk::outside_begin(method_timer_);
 				const Variant transitioned = glow_transitions[static_cast<size_t>(event.index)].call(pack(in), at.v);
+				nk::outside_end(method_timer_, mark, nk::Outside::kCallback);
 				if (transitioned.get_type() != Variant::DICTIONARY) return false;
 				const Dictionary result = transitioned;
 				static const godot::StringName k_ok("ok"), k_state_key("state"), k_event_key("event");
@@ -3742,8 +3769,10 @@ public:
 				bounded[k_ok] = true;
 				bounded[k_state_key] = pack(tick_next_);
 				bounded[k_events_key] = reported;
+				outside = nk::outside_begin(method_timer_);
 				glow_result = glow_script->call(k_glow_finish, pack(tick_combined_), t, dt, glow_owner, bounded,
 					glow_plan.get(k_transitions_key, Variant()));
+				nk::outside_end(method_timer_, outside, nk::Outside::kCallback);
 				policy_ok = true;
 			}
 		} else if (policy_owner != nullptr) {
@@ -3755,7 +3784,9 @@ public:
 			const bool supervised = plan[3] != 0;
 			const godot::Callable project_stop(policy_owner, k_project_stop);
 			auto project = [&](const nk::R *in, int count_in, int at, std::vector<nk::R> &out) -> bool {
+				const nk::OutsideMark mark = nk::outside_begin(method_timer_);
 				const Variant projected = project_stop.call(pack(in, count_in), at);
+				nk::outside_end(method_timer_, mark, nk::Outside::kCallback);
 				if (projected.get_type() != Variant::PACKED_FLOAT64_ARRAY) return false;
 				const PackedFloat64Array values = projected;
 				out.resize(static_cast<size_t>(values.size()));
@@ -3771,7 +3802,9 @@ public:
 						nk::tick_contact_advance(combined, size, t, dt, f, tick_first_.data(), rotor, rotor + 1, project,
 							static_cast<int>(count), policy_ok, tick_next_, policy_events, tick_rk4_);
 					if (status == nk::TickStatus::Ok && policy_ok && supervised) {
+						outside = nk::outside_begin(method_timer_);
 						const PackedFloat64Array supervised_state = policy_owner->call(k_supervise_pack, pack(tick_next_), dt);
+						nk::outside_end(method_timer_, outside, nk::Outside::kCallback);
 						tick_next_.resize(static_cast<size_t>(supervised_state.size()));
 						for (int64_t i = 0; i < supervised_state.size(); ++i) tick_next_[static_cast<size_t>(i)] = supervised_state[i];
 					}
@@ -3791,7 +3824,9 @@ public:
 			const int index = static_cast<int>(int64_t(event.get(k_index, Variant())));
 			event_type = String(event.get(k_type, Variant()));
 			auto project = [&](const nk::R *in, int count, int at, std::vector<nk::R> &out) -> bool {
+				const nk::OutsideMark mark = nk::outside_begin(method_timer_);
 				const Variant projected = transition.call(pack(in, count), at);
+				nk::outside_end(method_timer_, mark, nk::Outside::kCallback);
 				if (projected.get_type() != Variant::PACKED_FLOAT64_ARRAY) return false;
 				const PackedFloat64Array values = projected;
 				out.resize(static_cast<size_t>(values.size()));
@@ -3864,8 +3899,10 @@ public:
 
 		// The post-step body filter owns only the rigid body.
 		PackedFloat64Array accepted_body = tick_slice(tick_next_, 0, kStateSize);
+		outside = nk::outside_begin(method_timer_);
 		const godot::Callable post_tick = model->get(k_post_tick);
 		const godot::Callable post_tick_joint = model->get(k_post_tick_joint);
+		nk::outside_end(method_timer_, outside, nk::Outside::kEngine);
 		if (post_tick.is_valid() || post_tick_joint.is_valid()) {
 			Array arguments;
 			arguments.append(state.duplicate());
@@ -3875,7 +3912,9 @@ public:
 				arguments.append(continuous.duplicate());
 				arguments.append(tick_slice(tick_next_, kStateSize, size));
 			}
+			outside = nk::outside_begin(method_timer_);
 			const Variant filtered = (post_tick_joint.is_valid() ? post_tick_joint : post_tick).callv(arguments);
+			nk::outside_end(method_timer_, outside, nk::Outside::kCallback);
 			if (!tick_state_valid(filtered)) {
 				return tick_fault("step rejected: post-step contact filter returned a malformed body state");
 			}
@@ -3883,9 +3922,13 @@ public:
 		}
 		const PackedFloat64Array accepted_continuous = tick_slice(tick_next_, kStateSize, size);
 		PackedFloat64Array accepted_aux = aux;
+		outside = nk::outside_begin(method_timer_);
 		const godot::Callable block_aux = model->get(k_block_aux);
+		nk::outside_end(method_timer_, outside, nk::Outside::kEngine);
 		if (block_aux.is_valid()) {
+			outside = nk::outside_begin(method_timer_);
 			const Variant projected = block_aux.call(accepted_continuous, accepted_aux.duplicate());
+			nk::outside_end(method_timer_, outside, nk::Outside::kCallback);
 			if (!tick_packed_finite(projected, aux.size())) {
 				return tick_fault("step rejected: continuous auxiliary projection is nonfinite or malformed");
 			}
@@ -4133,6 +4176,82 @@ public:
 		context_calls_ = 0;
 		stage_ns_ = 0.0;
 		stage_timing_ = timing;
+	}
+
+	// NK-10: the cost ledger's per-method rows (nk_method_timing.hpp), columnar, in nk::kTimedNames order.
+	Dictionary method_stats() const {
+		PackedStringArray names;
+		godot::PackedInt64Array calls, total_ns, max_ns, callback_ns, engine_ns, nested_ns;
+		for (std::size_t i = 0; i < nk::kTimedCount; ++i) {
+			const nk::MethodRow &row = method_timer_.rows[i];
+			names.push_back(String(nk::kTimedNames[i]));
+			calls.push_back(static_cast<int64_t>(row.calls));
+			total_ns.push_back(static_cast<int64_t>(method_timer_.ns(row.total)));
+			max_ns.push_back(static_cast<int64_t>(method_timer_.ns(row.max)));
+			callback_ns.push_back(static_cast<int64_t>(method_timer_.ns(row.callback)));
+			engine_ns.push_back(static_cast<int64_t>(method_timer_.ns(row.engine)));
+			nested_ns.push_back(static_cast<int64_t>(method_timer_.ns(row.nested)));
+		}
+		Dictionary out;
+		out["enabled"] = method_timer_.enabled;
+		out["names"] = names;
+		out["calls"] = calls;
+		out["total_ns"] = total_ns;
+		out["max_ns"] = max_ns;
+		out["callback_ns"] = callback_ns;
+		out["engine_ns"] = engine_ns;
+		out["nested_ns"] = nested_ns;
+		out["overflow"] = static_cast<int64_t>(method_timer_.overflow);
+		return out;
+	}
+
+	// NK-10: clears every row; `enabled` switches timing on or off. Results are identical either way.
+	void reset_method_stats(bool enabled) {
+		method_timer_.reset(enabled);
+	}
+
+	// NK-10: the binding of a timed method (NK_TIMED). Off: one predictable branch, then the unchanged method through
+	// the out-of-line nk_call, so neither the binding nor the timing path inlines the method's body. On: the cold path
+	// opens the method's scope. Direct C++ calls of the method bypass this and are not timed.
+	template <auto Method, typename R, typename... A>
+	[[gnu::noinline]] R nk_call(A... args) {
+		return (this->*Method)(args...);
+	}
+	template <auto Method, typename R, typename... A>
+	[[gnu::noinline]] R nk_call_const(A... args) const {
+		return (this->*Method)(args...);
+	}
+	template <nk::Timed Id, auto Method, typename R, typename... A>
+	R nk_timed(A... args) {
+		if (__builtin_expect(method_timer_.enabled, false)) return nk_timed_on<Id, Method, R, A...>(args...);
+		return nk_call<Method, R, A...>(args...);
+	}
+	template <nk::Timed Id, auto Method, typename R, typename... A>
+	[[gnu::noinline, gnu::cold]] R nk_timed_on(A... args) {
+		const nk::MethodScope scope(method_timer_, Id);
+		return nk_call<Method, R, A...>(args...);
+	}
+	template <nk::Timed Id, auto Method, typename R, typename... A>
+	R nk_timed_const(A... args) const {
+		if (__builtin_expect(method_timer_.enabled, false)) return nk_timed_const_on<Id, Method, R, A...>(args...);
+		return nk_call_const<Method, R, A...>(args...);
+	}
+	template <nk::Timed Id, auto Method, typename R, typename... A>
+	[[gnu::noinline, gnu::cold]] R nk_timed_const_on(A... args) const {
+		const nk::MethodScope scope(method_timer_, Id);
+		return nk_call_const<Method, R, A...>(args...);
+	}
+	template <typename R, typename... A>
+	using NkMethod = R (OpenRCNativeKernel::*)(A...);
+	template <typename R, typename... A>
+	using NkConstMethod = R (OpenRCNativeKernel::*)(A...) const;
+	template <nk::Timed Id, auto Method, typename R, typename... A>
+	static constexpr NkMethod<R, A...> nk_timed_bind(NkMethod<R, A...>) {
+		return &OpenRCNativeKernel::nk_timed<Id, Method, R, A...>;
+	}
+	template <nk::Timed Id, auto Method, typename R, typename... A>
+	static constexpr NkConstMethod<R, A...> nk_timed_bind(NkConstMethod<R, A...>) {
+		return &OpenRCNativeKernel::nk_timed_const<Id, Method, R, A...>;
 	}
 
 	// Dynamics.loads_from_air's propeller part: Propulsion.stage_air_velocity (datum inflow) then Propulsion.loads.
@@ -4443,6 +4562,11 @@ public:
 		(void)keep;
 		return std::chrono::duration<double, std::nano>(end - start).count() / iterations;
 	}
+
+private:
+	// NK-10: per-method timing (nk_method_timing.hpp). Declared last so that no existing member moves; some timed
+	// methods are const. Main thread only.
+	mutable nk::MethodTimer method_timer_;
 };
 
 void initialize_openrc_native_kernel(godot::ModuleInitializationLevel level) {
