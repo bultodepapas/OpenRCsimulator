@@ -297,8 +297,14 @@ callbacks in reference order" and keeps the transaction in `Simulation`, which t
 skipped callback's side effects may move from before the commit to the start of publication; NK-6u skipped a
 callback without side effects. The switch stays off until the owner records that reading.
 
-**Guard coverage found open.** `_prop_disc` and `_lake_bank_bounds` were not guard roots, so an in-place write to the
-propeller disc flew on natively; the fix is in work (NK-11f). The collision world's proxy bounds, which the reach
+**NK-11f — guard coverage.** `_prop_disc` and `_lake_bank_bounds` were not guard roots, so an in-place write to the
+propeller disc flew on natively with the installation's disc in the propeller-strike proof, the probe reach and the
+clear plan. Both are now guarded session roots (`264bae17c`): a deep compare of the small disc and a bitwise watch
+on the bounds, about 0.4 µs per tick in flight by estimate. Six airborne flights written in place (element, resize,
+key, replacement, append) refuse the next tick, and the guard table has 1,332 rows. Both production writers prepare
+the stage again after assigning, so a legitimate replacement never meets a stale guard. The integrated Windows
+library passed the 19 gates, the installed checks and the 52 tests; a deliberate mutation of this change is still
+to be run. The collision world's proxy bounds, which the reach
 proof binds, cannot be watched by content (6,139 proxies; one deep compare takes 18.9 ms). Freezing the session's
 private `_collision_world` needs an owner decision.
 
