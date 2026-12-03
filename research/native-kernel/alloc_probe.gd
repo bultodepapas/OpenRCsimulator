@@ -5,6 +5,8 @@
 ## without the counter. It flies production FlightSessions on the native backend exactly as
 ## research/performance/session_probe.gd drives them (detached session, collision world, lake, its trim and runway
 ## input tapes), resets the counter before each measured tick and reads it after, outside every timed method.
+## The helicopter (HelicopterFlightSession, airborne start, neutral sticks) does not use integrate_tick: its tick calls
+## the bound `stage` four times, and its row reports that method's allocations instead.
 ## Per row it reports integrate_tick's own allocations per tick by source (cpp: operator new in the library;
 ## godot_cpp: godot-cpp's allocator; engine: the engine's malloc family) and by phase, its outside calls, and every
 ## other timed method's own allocations per tick.
@@ -16,6 +18,8 @@ extends "oracle.gd"
 
 const NativeStage := preload("res://sim/native_stage.gd")
 const CollisionSetup := preload("res://scenery/collision_setup.gd")
+const HelicopterSession := preload("res://sim/helicopter_flight_session.gd")
+const HELICOPTER := "xcell-60-research"
 const PROBE_FORMAT := "openrc-nk13-alloc-probe v1"
 const DEFINE := "-DNK_ALLOC_PROBE"
 ## [aircraft id, battery mode] per row; the plan's NK-10 aircraft and the unpowered Ugly Stik.
@@ -123,6 +127,12 @@ func _checks() -> void:
 			_print_row(row)
 			if asserting:
 				_assert_row(row)
+	if (selected.is_empty() or HELICOPTER in selected) and "trim" in cases:
+		var row := _fly(HELICOPTER, "ideal", "airborne", warmup, samples)
+		_report.alloc.rows.append(row)
+		_print_row(row)
+		if asserting:
+			_assert_row(row)
 	_native.alloc_probe_reset(false)
 
 
@@ -134,7 +144,35 @@ func _read_raw(session: Node, case: String) -> Callable:
 		return raw
 
 
+func _helicopter_session() -> Dictionary:
+	var session: Node = HelicopterSession.new()
+	if not session.setup_stage_backend(NativeStage.BACKEND_NATIVE):
+		session.free()
+		return {error = "backend selection failed"}
+	session.input_enabled = true
+	session.physics_enabled = true
+	session.read_raw = _read_raw(session, "airborne")
+	if not session.setup(Catalog.data_for(HELICOPTER, "ideal"), HELICOPTER):
+		var reason := str(session.start_error)
+		session.free()
+		return {error = "setup: " + reason}
+	if not session.set_field(_field) or not session.set_collision_world(_world) or not session.set_start_choice("airborne"):
+		session.free()
+		return {error = "environment or start installation failed"}
+	if not session.reset() or not session.sim.fault_reason.is_empty() or session.sim.paused or not session.crash.is_empty():
+		var reason := str(session.pause_reason)
+		session.free()
+		return {error = "reset: " + reason}
+	if session.stage_backend_identity().get("backend") != NativeStage.BACKEND_NATIVE:
+		var reason := str(session.stage_backend_error)
+		session.free()
+		return {error = "native backend refused: " + reason}
+	return {session = session}
+
+
 func _session(aircraft: String, battery: String, case: String) -> Dictionary:
+	if aircraft == HELICOPTER:
+		return _helicopter_session()
 	var session: Node = Session.new()
 	if not session.setup_stage_backend(NativeStage.BACKEND_NATIVE):
 		session.free()
@@ -209,7 +247,10 @@ func _fly(aircraft: String, battery: String, case: String, warmup: int, samples:
 		unbalanced += int(stats.unbalanced) + int(stats.overflow)
 		var calls: Dictionary = stats.methods
 		var tick: Dictionary = calls.get("integrate_tick", {})
-		if int(tick.get("calls", 0)) == 1:
+		if aircraft == HELICOPTER:
+			if int(calls.get("stage", {}).get("calls", 0)) == 4:
+				native_ticks += 1
+		elif int(tick.get("calls", 0)) == 1:
 			native_ticks += 1
 		for source: String in ["cpp", "godot_cpp", "engine", "outside_cpp", "outside_godot_cpp", "outside_engine"]:
 			_push(series, "integrate_tick." + source, int(tick.get(source, 0)))
@@ -245,7 +286,8 @@ func _fly(aircraft: String, battery: String, case: String, warmup: int, samples:
 			row.methods[name][source] = _summary(methods[name][source], ran)
 	row.ok = ran == samples and native_ticks == samples and unbalanced == 0
 	if ran == samples and native_ticks != samples:
-		row.error = "only %d of %d measured ticks were native integrate_tick calls" % [native_ticks, samples]
+		row.error = "only %d of %d measured ticks were native %s calls" % [native_ticks, samples,
+			"stage" if aircraft == HELICOPTER else "integrate_tick"]
 	session.free()
 	return row
 
