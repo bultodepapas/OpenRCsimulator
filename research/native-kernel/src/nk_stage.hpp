@@ -421,14 +421,14 @@ inline void stage_evaluate(const R *s, const R *values, int value_count, R stage
 	if (expected == 0 && !m.electric && !m.liquid.ready && !prescribed_joint) {
 		out.derivative = rates;
 	} else if (expected > 0) {
-		R source[3] = {air.v[0], air.v[1], air.v[2]};
+		R wake_source[3] = {air.v[0], air.v[1], air.v[2]};
 		if (m.spatial_weather && spatial_flow.ok) {
-			for (int i = 0; i < 3; ++i) if (spatial_flow.wake_source_delta[i] != 0.0) source[i] += spatial_flow.wake_source_delta[i];
+			for (int i = 0; i < 3; ++i) if (spatial_flow.wake_source_delta[i] != 0.0) wake_source[i] += spatial_flow.wake_source_delta[i];
 		}
 		// Nonspatial WashTransport reads datum air; spatial transport shares the explicit propeller point.
 		const auto tq = prop_thrust_torque(m.spatial_weather && spatial_flow.ok ? prop_air.velocity.data() : air.v,
 			rpm, m.prop, rho);
-		const auto target = wake_transport_target(source, rpm, tq[0], tq[1], m.prop, m.wake, rho);
+		const auto target = wake_transport_target(wake_source, rpm, tq[0], tq[1], m.prop, m.wake, rho);
 		// A refused spatial sample becomes ordinary NaN datum air in
 		// FlightSession.air_data; WashTransport then follows its legacy branch.
 		// Only a valid explicit point field applies the stricter target check.
