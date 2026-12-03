@@ -463,7 +463,9 @@ class ConfigurationGuard {
 						{"aircraft", "_trim", "start_choice", "_ready_to_fly"}) :
 				append_fields(owner, Variant(), Parent::SessionProperty, identity->get("session_values"), completed, {
 						"aircraft", "_hull_contact", "_airframe_surfaces", "_ground_effect_reach", "soft_hull_contacts",
-						"_shaft_integrator", "_shaft_explicit", "_shaft_pending_reset"});
+						"_shaft_integrator", "_shaft_explicit", "_shaft_pending_reset",
+						// NK-11f: NativeConfiguration.INSTALLATION_FIELDS, bound by NativeStage at installation.
+						"_prop_disc", "_lake_bank_bounds"});
 		if (!session_fields_ok ||
 				!append_fields(environment, environment_, Parent::OwnedProperty, identity->get("environment_values"), completed, {"surfaces", "lake"}) ||
 				!append_fields(sim, Variant(), Parent::SimulationProperty, identity->get("sim_values"), completed, {"mass", "inertia", "gravity"}) ||

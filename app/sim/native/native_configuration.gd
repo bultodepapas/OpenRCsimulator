@@ -16,6 +16,11 @@ const GlowFlight := preload("res://physics/glow/flight.gd")
 
 const SESSION_FIELDS := ["aircraft", "_hull_contact", "_airframe_surfaces", "_ground_effect_reach",
 	"soft_hull_contacts", "_shaft_integrator", "_shaft_explicit", "_shaft_pending_reset"]
+## NK-11f: session values NativeStage binds at installation besides the stage configuration: the propeller disc
+## (NK-6k prop_strike_clear, NK-6e probe reach) and the lake's bank bounds (NK-6e/NK-6v reach and clear proofs).
+## The guard watches them like SESSION_FIELDS, but they are not frozen (the NK-6p decision names only the aircraft,
+## the hull contact and the lake), so the guard keeps their deep comparison.
+const INSTALLATION_FIELDS := ["_prop_disc", "_lake_bank_bounds"]
 const HELICOPTER_SESSION_FIELDS := ["aircraft", "_trim", "start_choice", "_ready_to_fly"]
 const ENVIRONMENT_FIELDS := ["surfaces", "lake"]
 const SIM_FIELDS := ["mass", "inertia", "gravity"]
@@ -116,7 +121,7 @@ static func prepare(session: Node, builder: Callable) -> Dictionary:
 		return {ok = false, reason = "native stage gravity differs from its live source"}
 	if config.has("inertia") and var_to_bytes(config.inertia) != var_to_bytes(session.sim.inertia):
 		return {ok = false, reason = "native stage inertia differs from its live source"}
-	var identity := _capture_identity(session, expected_stage, "fixed_wing", SESSION_FIELDS)
+	var identity := _capture_identity(session, expected_stage, "fixed_wing", SESSION_FIELDS + INSTALLATION_FIELDS)
 	var detached: Dictionary = config.duplicate(true)
 	NativeWeather._freeze_containers(detached)
 	return {ok = true, config = detached, identity = identity, weather_identity = weather.identity}

@@ -14,6 +14,10 @@ extends SceneTree
 ##   spatial weather, are byte-identical with the switch on and off. With it on the kernel answers every check in one
 ##   call (guards_match) and the two calls are never made; with it off the reverse.
 ## - The diagnostic profiles (configuration_guard_profile, weather_guard_profile) split every plan watch by category.
+## - NK-11f: the session values NativeStage binds at installation (NativeConfiguration.INSTALLATION_FIELDS: the
+##   propeller disc and the lake's bank bounds) are guarded. Rows write each in place (an element, a resize, an append,
+##   a key) or replace it, and a flight written that way refuses its next native tick (a fault, reset required) instead
+##   of flying on with the installation's stale disc or bounds.
 ## --require-native (or OPENRC_REQUIRE_NATIVE=1) fails without a verified library binding guards_match; otherwise that
 ## is a visible skip. "NK11_GUARD_CALL_NATIVE verdict=pass" is printed only after the native checks pass.
 
@@ -47,7 +51,8 @@ const KINDS := ["initial", "float", "zero_sign", "int", "bool", "string", "packe
 	"type", "erase", "add", "array", "container_copy", "session_field", "environment_field", "sim_field", "vehicle_field",
 	"weather_field", "spatial_field", "thermal_field", "weather_nested", "weather_zero_sign", "owner", "layout", "pending",
 	"turbulence_index", "dt", "frozen_copy", "frozen_alias", "frozen_element", "wrong_owner", "stale_helper",
-	"freed_session", "unshared", "disarmed", "script", "helicopter", "reprepared", "restored"]
+	"freed_session", "unshared", "disarmed", "script", "helicopter", "reprepared", "installation_field",
+	"installation_inplace", "installation_tick", "restored"]
 
 var _checks := 0
 var _failures := 0
@@ -83,6 +88,7 @@ func _run() -> void:
 	for spec: Array in TABLE:
 		_table(spec[0], spec[1], spec[2])
 	_owners_and_pairs()
+	_installation_ticks()
 	_scripts()
 	_helicopter()
 	for spec: Array in FLIGHTS:
@@ -222,6 +228,8 @@ func _table(id: String, weather: String, freeze: bool) -> void:
 	_fields(s, s.environment, NativeConfiguration.ENVIRONMENT_FIELDS, "environment_field", label)
 	_fields(s, s.sim, NativeConfiguration.SIM_FIELDS, "sim_field", label)
 	_fields(s, s.sim.model, NativeConfiguration.VEHICLE_FIELDS, "vehicle_field", label)
+	_fields(s, s, NativeConfiguration.INSTALLATION_FIELDS, "installation_field", label)
+	_installation_rows(s, label)
 	_weather(s, label)
 	_owner_rows(s, label)
 	_srow(s, "restored", label + " after every restore", true)
@@ -376,6 +384,105 @@ func _nested_model(s: Node, label: String) -> void:
 	_srow(s, "container_copy", label + " model replaced by an equal copy", false)
 	s.aircraft.model = original
 	_srow(s, "restored", label + " model restored", true)
+
+
+## NK-11f: the propeller disc and the lake's bank bounds written in place, through the session's own field or an
+## alias: an element, a resize, an append, the disc's radius key; and replaced by an equal copy (another disc instance
+## refuses by identity; equal bank bounds are the same bytes and match).
+func _installation_rows(s: Node, label: String) -> void:
+	var disc: Dictionary = s._prop_disc
+	if not disc.is_empty():
+		var hub: PackedFloat64Array = disc.hub
+		var old: float = hub[0]
+		s._prop_disc.hub[0] = old + 0.25
+		_srow(s, "installation_inplace", label + " disc hub element written in place", false)
+		s._prop_disc.hub[0] = old
+		_srow(s, "restored", label + " disc hub restored", true)
+		var alias: PackedFloat64Array = s._prop_disc.hub
+		alias.resize(4)
+		_srow(s, "installation_inplace", label + " disc hub resized through an alias", false)
+		alias.resize(3)
+		_srow(s, "restored", label + " disc hub size restored", true)
+		alias.append(1.0)
+		_srow(s, "installation_inplace", label + " disc hub appended through an alias", false)
+		alias.resize(3)
+		var radius: float = disc.radius
+		s._prop_disc.radius = radius + 0.01
+		_srow(s, "installation_inplace", label + " disc radius written in place", false)
+		s._prop_disc.radius = radius
+		s._prop_disc = disc.duplicate(true)
+		_srow(s, "installation_inplace", label + " disc replaced by an equal copy", false)
+		s._prop_disc = disc
+		_srow(s, "restored", label + " disc restored", true)
+	var bounds: PackedFloat64Array = s._lake_bank_bounds
+	if not bounds.is_empty():
+		var held: float = bounds[0]
+		s._lake_bank_bounds[0] = held - 1.0
+		_srow(s, "installation_inplace", label + " lake bank bound written in place", false)
+		s._lake_bank_bounds[0] = held
+		var alias: PackedFloat64Array = s._lake_bank_bounds
+		alias.resize(5)
+		_srow(s, "installation_inplace", label + " lake bank bounds resized through an alias", false)
+		alias.resize(4)
+		alias.append(0.0)
+		_srow(s, "installation_inplace", label + " lake bank bounds appended through an alias", false)
+		alias.resize(4)
+		s._lake_bank_bounds = bounds.duplicate()
+		_srow(s, "installation_inplace", label + " lake bank bounds replaced by an equal copy (same bytes)", true)
+		s._lake_bank_bounds = bounds
+		_srow(s, "restored", label + " lake bank bounds restored", true)
+
+
+## NK-11f: a flight whose installation-bound disc or bank bounds are written in place refuses its next native tick: the
+## guarded pre-step reports the changed configuration and the tick faults, so nothing flies on with the stale binding.
+func _installation_ticks() -> void:
+	var writes := {"disc hub element": _write_hub_element, "disc hub resize": _write_hub_resize,
+		"disc radius": _write_disc_radius, "disc replaced": _write_disc_replaced,
+		"lake bank element": _write_bank_element, "lake bank append": _write_bank_append}
+	for name: String in writes:
+		var s := _session("jensen-das-ugly-stik-60", Flight.START_AIRBORNE, "gusty")
+		if s == null:
+			continue
+		s.read_raw = func() -> Dictionary: return {roll = 0.0, pitch = 0.02, yaw = 0.0, throttle = 0.7}
+		for i in 30:
+			_tick(s)
+		var flying: bool = s.sim.fault_reason.is_empty() and s.stage_backend_identity().backend == NativeStage.BACKEND_NATIVE
+		(writes[name] as Callable).call(s)
+		_kinds["installation_tick"] = true
+		_check("%s: 30 native ticks before the write" % name, flying, s.sim.fault_reason)
+		_check("%s: the guard refuses the written configuration" % name, not s._native_stage.configuration_matches(s))
+		var tick: int = s.sim.tick
+		_tick(s)
+		_check("%s: the next native tick is refused" % name, s.sim.tick == tick and not s.sim.fault_reason.is_empty() \
+			and str(s.stage_backend_error).contains("native prepared configuration changed"),
+			"%d %s / %s" % [s.sim.tick, s.sim.fault_reason, s.stage_backend_error])
+		s.free()
+
+
+func _write_hub_element(s: Node) -> void:
+	s._prop_disc.hub[0] = s._prop_disc.hub[0] + 0.25
+
+
+func _write_hub_resize(s: Node) -> void:
+	var alias: PackedFloat64Array = s._prop_disc.hub
+	alias.resize(4)
+
+
+func _write_disc_radius(s: Node) -> void:
+	s._prop_disc.radius = float(s._prop_disc.radius) + 0.01
+
+
+func _write_disc_replaced(s: Node) -> void:
+	s._prop_disc = (s._prop_disc as Dictionary).duplicate(true)
+
+
+func _write_bank_element(s: Node) -> void:
+	s._lake_bank_bounds[0] = s._lake_bank_bounds[0] - 1.0
+
+
+func _write_bank_append(s: Node) -> void:
+	var alias: PackedFloat64Array = s._lake_bank_bounds
+	alias.append(0.0)
 
 
 ## NK-6p: frozen roots replaced by equal writable copies, packed leaves written through an alias and directly.

@@ -452,11 +452,9 @@ func _stale_binding(spec: String) -> void:
 			s.read_raw = _controls("trim")
 		var mismatched := 0
 		var answers_at_change := -1
-		var refusals := 0
 		for i in 240:
 			if i == 120:
 				answers_at_change = a.native_clear_marker_answers
-				refusals = int(a._native_stage.clear_marker_refusals.get("prop_disc", 0))
 				for s: Node in [a, b]:
 					match change:
 						"hull_reach": s._hull_contact.reach = float(s._hull_contact.reach) + 0.25
@@ -477,9 +475,10 @@ func _stale_binding(spec: String) -> void:
 					a.sim.tick == 120 and not a.sim.fault_reason.is_empty() and a.native_clear_marker_answers == answers_at_change,
 					detail)
 			"prop_disc":
-				_check(label + ": a replaced disc refuses every later marker",
-					a.native_clear_marker_answers == answers_at_change and a.sim.tick == 240
-					and int(a._native_stage.clear_marker_refusals.get("prop_disc", 0)) - refusals == 120, detail)
+				# NK-11f: the disc is a guarded root, so a replaced disc refuses the next tick like any configuration change.
+				_check(label + ": the guard refused the next tick and no stale marker was applied",
+					a.sim.tick == 120 and not a.sim.fault_reason.is_empty() and a.native_clear_marker_answers == answers_at_change,
+					detail)
 			"world":
 				_check(label + ": an equal world installed mid-flight is rebound and keeps answering",
 					a.sim.tick == 240 and a.native_clear_marker_answers - answers_at_change > 100
