@@ -1078,6 +1078,12 @@ class OpenRCNativeKernel : public godot::RefCounted {
 	uint64_t substep_session_id_ = 0;
 	std::unique_ptr<SubstepNames> substep_names_;
 	int64_t substep_answers_ = 0, substep_refined_ = 0;
+	// NK-11b: the installed session whose own rotor_momentum the tick answers (prepare_rotor_momentum), the aux slot
+	// it reads and its law (the prescribed turbine's or the propeller's); answers and callback calls from the tick.
+	uint64_t rotor_session_id_ = 0;
+	int64_t rotor_rpm_index_ = -1;
+	bool rotor_turbine_ = false;
+	int64_t rotor_answers_ = 0, rotor_calls_ = 0;
 	nk::MacosDomainGuard macos_domain_guard_;
 	bool heli_stage_ready_ = false;
 	nk::LakeTerrain no_lake_; // Environment.terrain (the ground-effect height) samples without the lake
@@ -1440,6 +1446,8 @@ protected:
 			"mass", "gravity", "inertia", "inertia_inv"), NK_TIMED(kIntegrateTick, integrate_tick));
 		godot::ClassDB::bind_method(D_METHOD("tick_stats"), &OpenRCNativeKernel::tick_stats);
 		godot::ClassDB::bind_method(D_METHOD("prepare_substeps", "session", "plan"), &OpenRCNativeKernel::prepare_substeps);
+		godot::ClassDB::bind_method(D_METHOD("prepare_rotor_momentum", "session", "plan"),
+			&OpenRCNativeKernel::prepare_rotor_momentum);
 		godot::ClassDB::bind_method(D_METHOD("stats_speed_bind", "thresholds"), &OpenRCNativeKernel::stats_speed_bind);
 		godot::ClassDB::bind_method(D_METHOD("stats_sample_bind", "plan"), &OpenRCNativeKernel::stats_sample_bind);
 		godot::ClassDB::bind_method(D_METHOD("stats_sample_build", "state", "facts", "deployed", "tick", "dt", "fault_empty",
@@ -3584,6 +3592,60 @@ public:
 		return out;
 	}
 
+	// NK-11b: FlightSession.native_rotor_momentum_plan for `session`: {rpm_index, turbine, inertia, sense, axis}, the
+	// aux slot and the constants Dynamics.rotor_momentum reads. Binds only where the prepared stage decodes that law
+	// with the same bits: the prescribed turbine, or the propeller of any other fixed-wing stage except the liquid
+	// turbine (which decodes neither). An empty plan, a mismatch or another stage clears the binding.
+	bool prepare_rotor_momentum(godot::Object *session, const Dictionary &plan) {
+		rotor_session_id_ = 0;
+		rotor_rpm_index_ = -1;
+		rotor_turbine_ = false;
+		if (session == nullptr || plan.size() != 5 || heli_stage_ready_ || !stage_ready_ ||
+				(stage_.liquid.ready && !stage_.liquid.gas)) return false;
+		const Variant index = plan.get("rpm_index", Variant());
+		const Variant turbine = plan.get("turbine", Variant());
+		const Variant inertia = plan.get("inertia", Variant());
+		const Variant sense = plan.get("sense", Variant());
+		const Variant axis_value = plan.get("axis", Variant());
+		if (index.get_type() != Variant::INT || int64_t(index) < 0 || int64_t(index) != stage_.layout.rpm ||
+				turbine.get_type() != Variant::BOOL || bool(turbine) != stage_.prescribed.is_turbine() ||
+				inertia.get_type() != Variant::FLOAT || sense.get_type() != Variant::FLOAT ||
+				axis_value.get_type() != Variant::PACKED_FLOAT64_ARRAY) return false;
+		const PackedFloat64Array axis = axis_value;
+		const bool same = bool(turbine) ?
+			nk::bits(double(inertia)) == nk::bits(stage_.prescribed.turbine.rotor_inertia.v) &&
+				nk::bits(double(sense)) == nk::bits(stage_.prescribed.turbine.rotor_sense.v) && axis.size() == 3 &&
+				nk::bits(axis[0]) == nk::bits(stage_.prescribed.turbine.axis[0].v) &&
+				nk::bits(axis[1]) == nk::bits(stage_.prescribed.turbine.axis[1].v) &&
+				nk::bits(axis[2]) == nk::bits(stage_.prescribed.turbine.axis[2].v) :
+			nk::bits(double(inertia)) == nk::bits(stage_.prop.rotor_inertia.v) &&
+				(stage_.prop.has_axis ? axis.size() == 3 && nk::bits(axis[0]) == nk::bits(stage_.prop.axis[0].v) &&
+					nk::bits(axis[1]) == nk::bits(stage_.prop.axis[1].v) && nk::bits(axis[2]) == nk::bits(stage_.prop.axis[2].v) :
+					axis.is_empty());
+		if (!same) return false;
+		rotor_rpm_index_ = int64_t(index);
+		rotor_turbine_ = bool(turbine);
+		rotor_session_id_ = session->get_instance_id();
+		return true;
+	}
+
+	// NK-11b: Simulation's check of the tick's rotor momentum when `callback` is the bound session's own
+	// rotor_momentum: Dynamics.rotor_momentum(model, aux[AUX_RPM]) in its operation order, checked for finiteness and
+	// discarded as the reference does. 1: finite; 0: nonfinite (the tick faults as the callback's would); -1: the
+	// callback must answer (another owner's callback, no binding, a re-prepared stage or a short aux).
+	int tick_rotor_momentum(const godot::Callable &callback, const PackedFloat64Array &aux) {
+		static const godot::StringName k_rotor_momentum("rotor_momentum");
+		if (rotor_session_id_ == 0 || rotor_rpm_index_ != stage_.layout.rpm || rotor_rpm_index_ >= aux.size() ||
+				rotor_turbine_ != stage_.prescribed.is_turbine() || (stage_.liquid.ready && !stage_.liquid.gas)) return -1;
+		godot::Object *session = godot::ObjectDB::get_instance(rotor_session_id_);
+		if (session == nullptr || callback != godot::Callable(session, k_rotor_momentum)) return -1;
+		const nk::R rpm = aux[rotor_rpm_index_];
+		const std::array<nk::R, 3> h = rotor_turbine_ ? nk::liquid_turbine_rotor_momentum(rpm, stage_.prescribed.turbine) :
+			nk::prop_rotor_momentum(stage_.prop, rpm);
+		++rotor_answers_;
+		return nk::is_finite(h[0]) && nk::is_finite(h[1]) && nk::is_finite(h[2]) ? 1 : 0;
+	}
+
 	Dictionary tick_fault(const String &reason) {
 		++tick_faults_;
 		Dictionary out;
@@ -3673,10 +3735,19 @@ public:
 		tick_stage(combined, size, t, current);
 		if (!tick_joint_valid(current, extra)) return tick_fault("step rejected: joint stage evaluation is nonfinite or malformed");
 		outside = nk::outside_begin(method_timer_);
-		const Variant rotor = godot::Callable(model->get(k_rotor_momentum)).call(aux);
-		nk::outside_end(method_timer_, outside, nk::Outside::kCallback);
-		if (!tick_packed_finite(rotor, -1) || (PackedFloat64Array(rotor).size() != 0 && PackedFloat64Array(rotor).size() != 3)) {
-			return tick_fault("step rejected: rotor momentum is nonfinite or malformed");
+		const godot::Callable rotor_callback = model->get(k_rotor_momentum);
+		nk::outside_end(method_timer_, outside, nk::Outside::kEngine);
+		// NK-11b: the session's own rotor momentum natively; -1 leaves it to the callback.
+		const int rotor_native = tick_rotor_momentum(rotor_callback, aux);
+		if (rotor_native == 0) return tick_fault("step rejected: rotor momentum is nonfinite or malformed");
+		if (rotor_native < 0) {
+			++rotor_calls_;
+			outside = nk::outside_begin(method_timer_);
+			const Variant rotor = rotor_callback.call(aux);
+			nk::outside_end(method_timer_, outside, nk::Outside::kCallback);
+			if (!tick_packed_finite(rotor, -1) || (PackedFloat64Array(rotor).size() != 0 && PackedFloat64Array(rotor).size() != 3)) {
+				return tick_fault("step rejected: rotor momentum is nonfinite or malformed");
+			}
 		}
 		const char *stage_error = nullptr;
 		tick_first_.resize(static_cast<size_t>(size));
@@ -4196,6 +4267,8 @@ public:
 		out["glow_firing_answers"] = glow_firing_answers_;
 		out["substep_answers"] = substep_answers_;
 		out["substep_refined"] = substep_refined_;
+		out["rotor_answers"] = rotor_answers_;
+		out["rotor_calls"] = rotor_calls_;
 		return out;
 	}
 

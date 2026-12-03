@@ -155,6 +155,8 @@ var _liquid_terminal_bound := false
 var _liquid_store_bound := false
 ## NK-6u: the kernel counts the installed session's substeps from FlightSession.native_substep_plan.
 var _substeps_bound := false
+## NK-11b: the kernel answers the installed session's rotor_momentum (FlightSession.native_rotor_momentum_plan).
+var _rotor_bound := false
 ## NK-6v: the kernel proves a clear contact step (FlightSession._clear_contact_step).
 var _clear_contact_bound := false
 ## NK-11d: the kernel has the tight reach proof's switch and counters (set_contact_reach_tight, contact_reach_stats).
@@ -505,6 +507,7 @@ func install(session: Node) -> Callable:
 	if _native.has_method("prepare_substeps"): # always, so a plan never outlives its installation
 		_substeps_bound = bool(_native.prepare_substeps(session, session.native_substep_plan() \
 			if _family != "helicopter" and session.has_method("native_substep_plan") else {}))
+	_bind_tick_answers(session)
 	_guard_hull = {}
 	_hull_guard_bound = _family != "helicopter" and _native.has_method("prepare_hull_guard") \
 		and session.get("_hull_contact") is Dictionary and not session._hull_contact.is_empty() \
@@ -521,6 +524,34 @@ func install(session: Node) -> Callable:
 		_prepare_reach_world(session._collision_world) # at installation, not on the first flying tick
 	_installed = true
 	return _reference_stage
+
+## NK-11: the kernel's bindings of the installed session's own tick callbacks, prepared at every installation so a
+## binding never outlives it, and again when one of their switches changes between ticks (rebind_tick_answers).
+func _bind_tick_answers(session: Node) -> void:
+	_rotor_bound = false
+	if _native.has_method("prepare_rotor_momentum"):
+		_rotor_bound = bool(_native.prepare_rotor_momentum(session, session.native_rotor_momentum_plan() \
+			if _family != "helicopter" and session.has_method("native_rotor_momentum_plan") else {}))
+
+
+## NK-11: rebinds the installed session's tick answers after one of their switches changed between ticks. Nothing while
+## this helper is not installed for that session.
+func rebind_tick_answers(session: Node) -> void:
+	if _installed and _native != null and session.get("sim") != null and session.sim.model == _installed_model:
+		_bind_tick_answers(session)
+
+
+## NK-11 counters from the kernel's tick_stats (admission rules 2 and 5): the native answers, and the ticks that reached
+## the decision (eligible), so answers / eligible is the served rate.
+var native_rotor_momentum_answers: int:
+	get: return _tick_stat("rotor_answers")
+var native_rotor_momentum_eligible: int:
+	get: return _tick_stat("rotor_answers") + _tick_stat("rotor_calls")
+
+
+func _tick_stat(key: String) -> int:
+	return int(_native.tick_stats().get(key, 0)) if _native != null and _native.has_method("tick_stats") else 0
+
 
 ## Restore the reference stage (and pre_tick if it was wrapped). Returns the stage Callable that was in place.
 func uninstall(session: Node) -> Callable:
@@ -550,6 +581,9 @@ func uninstall(session: Node) -> Callable:
 	if _substeps_bound and _native != null:
 		_native.prepare_substeps(null, {})
 	_substeps_bound = false
+	if _rotor_bound and _native != null:
+		_native.prepare_rotor_momentum(null, {})
+	_rotor_bound = false
 	_clear_contact_bound = false
 	_render_terrain_bound = false
 	_pre_step_bound = false

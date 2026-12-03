@@ -6308,6 +6308,35 @@ func rotor_momentum(aux: PackedFloat64Array) -> PackedFloat64Array:
 	return Dynamics.rotor_momentum(aircraft.model, aux[AUX_RPM])
 
 
+## NK-11b switch: false leaves every tick's rotor momentum to rotor_momentum, for equivalence checks. Setting it
+## rebinds the installed native stage, so it takes effect from the next tick (NativeStage.rebind_tick_answers).
+var native_rotor_momentum_enabled := true:
+	set(enabled):
+		native_rotor_momentum_enabled = enabled
+		if _native_stage != null:
+			_native_stage.rebind_tick_answers(self)
+
+
+## NK-11b: what rotor_momentum reads besides the tick's aux, for the native tick integrator's own answer
+## (NativeStage.install): the aux slot, whether Dynamics.rotor_momentum takes the turbine law, and that law's inertia,
+## rotation sense and axis as it reads them. The kernel binds only where its prepared stage holds the same bits, and the
+## configuration guard refuses a tick after any change to the aircraft. {} keeps the callback for every tick.
+func native_rotor_momentum_plan() -> Dictionary:
+	if not native_rotor_momentum_enabled or get_script().resource_path != SELF_PATH or sim == null \
+			or not aircraft.get("ok", false):
+		return {}
+	var prop: Dictionary = aircraft.model.propulsion
+	var turbine: bool = Turbine.is_turbine(prop)
+	var inertia: Variant = prop.get("rotor_inertia")
+	var sense: Variant = prop.get("rotor_sense") if turbine else 1.0
+	var axis: Variant = prop.get("axis", null if turbine else PackedFloat64Array())
+	if typeof(inertia) not in [TYPE_INT, TYPE_FLOAT] or typeof(sense) not in [TYPE_INT, TYPE_FLOAT] \
+			or typeof(axis) not in [TYPE_ARRAY, TYPE_PACKED_FLOAT64_ARRAY]:
+		return {}
+	return {rpm_index = AUX_RPM, turbine = turbine, inertia = float(inertia), sense = float(sense),
+		axis = PackedFloat64Array(axis)}
+
+
 ## Once per physics tick, before integration (deterministic): engine rpm follows the throttle with its lag (D5), or
 ## the shaft torque balance when the aircraft declares one (P51-06);
 ## each servo slews toward its command at the servo's rate (D6c), a full throw in servo_full_throw_time.
