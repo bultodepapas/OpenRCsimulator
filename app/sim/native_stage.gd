@@ -200,6 +200,13 @@ var native_guard_call_answers := 0
 var native_guard_call_eligible := 0
 var native_guard_call_refusals := 0
 var _guard_call_bound := false
+## NK-11 leaf references: the combined call compares the configuration guard's packed leaves of read-only parents through
+## the reference each held at preparation, without their parent lookup (guards_match_leaf_refs), with the same answer.
+## Off, or with an older library, guards_match runs. Eligible: combined calls whose library binds it, whatever the switch.
+var native_guard_leaf_refs_enabled := true
+var native_guard_leaf_refs_answers := 0
+var native_guard_leaf_refs_eligible := 0
+var _guard_leaf_refs_bound := false
 
 
 
@@ -272,7 +279,15 @@ func configuration_matches(session: Node) -> bool:
 		native_guard_call_eligible += 1
 	if native_guard_call_enabled and _guard_call_bound:
 		native_guard_call_answers += 1
-		if not _native.guards_match(session):
+		var matched := false
+		if _guard_leaf_refs_bound:
+			native_guard_leaf_refs_eligible += 1
+		if native_guard_leaf_refs_enabled and _guard_leaf_refs_bound:
+			native_guard_leaf_refs_answers += 1
+			matched = _native.guards_match_leaf_refs(session)
+		else:
+			matched = _native.guards_match(session)
+		if not matched:
 			native_guard_call_refusals += 1
 			return false
 		return _macos_domain_matches(session)
@@ -450,6 +465,7 @@ func prepare(session: Node) -> Dictionary:
 	if not weather_guard.get("ok", false) or not configuration_guard.get("ok", false):
 		return _refuse("native preparation identity changed before installation")
 	_guard_call_bound = _native.has_method(&"guards_match")
+	_guard_leaf_refs_bound = _native.has_method(&"guards_match_leaf_refs")
 	_prepared = true
 	reason = ""
 	return {ok = true, reason = ""}

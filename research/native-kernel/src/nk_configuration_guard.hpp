@@ -59,6 +59,12 @@ class ConfigurationGuard {
 		int64_t expected_int = 0;
 		uint64_t expected_bits = 0;
 		std::vector<uint8_t> expected_bytes;
+		// NK-11 leaf references: for a packed entry of a read-only parent, the entry's own value, taken when the plan is
+		// built (build_plan). The parent cannot replace the entry, and every in-place change of a packed array (element
+		// write, resize, append, fill, through any alias) acts on the one shared array this Variant holds, so comparing
+		// its current bytes answers as the parent lookup would, without the lookup.
+		Variant held;
+		bool held_ready = false;
 	};
 	// Validated schemas have bounded nesting; flat model size is owned by the source validator.
 	static constexpr int kMaxDepth = 32;
@@ -84,6 +90,7 @@ class ConfigurationGuard {
 	std::vector<std::size_t> plan_watches_;
 	std::vector<std::pair<std::size_t, Variant>> plan_snapshots_;
 	int64_t plan_frozen_roots_ = 0; // NK-6p: root containers the plan proves by identity alone
+	int64_t plan_leaf_refs_ = 0; // NK-11: plan watches that hold their packed leaf (Watch::held)
 
 	StringName p_sim_ = "sim";
 	StringName p_model_ = "model";
@@ -339,6 +346,7 @@ class ConfigurationGuard {
 		plan_watches_.clear();
 		plan_snapshots_.clear();
 		plan_frozen_roots_ = 0;
+		plan_leaf_refs_ = 0;
 		const auto refuse = [this] {
 			plan_watches_.clear();
 			plan_snapshots_.clear();
@@ -373,7 +381,14 @@ class ConfigurationGuard {
 			if ((watch.source == Parent::DictionaryEntry && watch.parent_dictionary.is_read_only()) ||
 					(watch.source == Parent::ArrayEntry && watch.parent_array.is_read_only())) {
 				// NK-6p: a read-only parent keeps this entry, but not a packed array's elements.
-				if (guard_plan::packed(watch.expected)) plan_watches_.push_back(i);
+				if (guard_plan::packed(watch.expected)) {
+					plan_watches_.push_back(i);
+					Watch &leaf = watches_[i]; // NK-11 leaf references (Watch::held)
+					leaf.held = watch.source == Parent::DictionaryEntry ? watch.parent_dictionary.get(watch.key, Variant()) :
+							Variant(watch.parent_array[watch.index]);
+					leaf.held_ready = leaf.held.get_type() == leaf.expected_type;
+					if (leaf.held_ready) ++plan_leaf_refs_;
+				}
 				continue;
 			}
 			if (watch.container_size >= 0) {
@@ -392,9 +407,17 @@ class ConfigurationGuard {
 		return true;
 	}
 
-	bool watches_match(Object *session, Object *sim, bool use_plan) const {
+	// `leaf_refs`: compare each held leaf (Watch::held) without its parent lookup; every other watch as before.
+	bool watches_match(Object *session, Object *sim, bool use_plan, bool leaf_refs = false) const {
 		if (use_plan && plan_ready_) {
-			for (const std::size_t i : plan_watches_) if (!watch_matches(watches_[i], session, sim)) return false;
+			for (const std::size_t i : plan_watches_) {
+				const Watch &watch = watches_[i];
+				if (leaf_refs && watch.held_ready) {
+					if (!same_primed(watch.held, watch.expected_type, watch)) return false;
+				} else if (!watch_matches(watch, session, sim)) {
+					return false;
+				}
+			}
 			// Each root watch above proved the live root is its prepared instance (`expected`) of the same size.
 			for (const auto &root : plan_snapshots_) if (!(root.second == watches_[root.first].expected)) return false;
 			return true;
@@ -535,6 +558,7 @@ public:
 		out["plan_watches"] = static_cast<int64_t>(plan_watches_.size());
 		out["plan_snapshots"] = static_cast<int64_t>(plan_snapshots_.size());
 		out["plan_frozen_roots"] = plan_frozen_roots_;
+		out["plan_leaf_refs"] = plan_leaf_refs_;
 		for (const auto &root : plan_snapshots_) {
 			const Watch &watch = watches_[root.first];
 			const godot::String name = godot::String("root ") + godot::String(watch.property);
@@ -566,6 +590,8 @@ public:
 		out["layout_ns"] = tail - watches - snapshots;
 		out["watches_ns"] = watches;
 		out["snapshots_ns"] = snapshots;
+		// NK-11: the plan's watches with the held leaves compared without their parent lookup.
+		out["watches_leaf_refs_ns"] = guard_profile::timed(iterations, [&] { sink = watches_match(session, sim, true, true) && sink; }) - snapshots;
 		Object *environment = environment_;
 		Object *vehicle = vehicle_;
 		guard_profile::Groups groups;
@@ -610,7 +636,7 @@ public:
 	bool plan_ready() const { return plan_ready_; }
 
 private:
-	bool matches(Object *session, bool use_plan) const {
+	bool matches(Object *session, bool use_plan, bool leaf_refs = false) const {
 		if (!ready_ || !session || godot::ObjectDB::get_instance(session_id_) != session) return false;
 		Object *sim = godot::ObjectDB::get_instance(sim_id_);
 		if (!sim || !instance_matches(session->get_script(), session_script_) ||
@@ -620,12 +646,12 @@ private:
 		Object *vehicle = vehicle_;
 		if (!environment || !vehicle || !instance_matches(environment->get_script(), environment_script_) ||
 				!instance_matches(vehicle->get_script(), vehicle_script_)) return false;
-		return layout_and_watches_match(session, sim, use_plan, false);
+		return layout_and_watches_match(session, sim, use_plan, false, leaf_refs);
 	}
 
 	// After the owner checks: the simulation's array sizes, then the watches. `aux_proven`: the caller has already
 	// checked the aux size this guard expects (GuardPair).
-	bool layout_and_watches_match(Object *session, Object *sim, bool use_plan, bool aux_proven) const {
+	bool layout_and_watches_match(Object *session, Object *sim, bool use_plan, bool aux_proven, bool leaf_refs = false) const {
 		const Variant inputs = sim->get(p_inputs_);
 		const Variant aux = aux_proven ? Variant() : sim->get(p_aux_);
 		const Variant continuous = sim->get(p_continuous_);
@@ -634,7 +660,7 @@ private:
 				(!aux_proven && (aux.get_type() != Variant::PACKED_FLOAT64_ARRAY || godot::PackedFloat64Array(aux).size() != aux_size_)) ||
 				continuous.get_type() != Variant::PACKED_FLOAT64_ARRAY || godot::PackedFloat64Array(continuous).size() != continuous_size_ ||
 				modes.get_type() != Variant::PACKED_INT64_ARRAY || godot::PackedInt64Array(modes).size() != modes_size_) return false;
-		return watches_match(session, sim, use_plan);
+		return watches_match(session, sim, use_plan, leaf_refs);
 	}
 };
 

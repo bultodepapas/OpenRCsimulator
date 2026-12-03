@@ -34,11 +34,14 @@ struct GuardPair {
 				same(weather.environment_script_, configuration.environment_script_) && weather.aux_size_ == configuration.aux_size_;
 	}
 
-	static bool matches(bool shared, const WeatherGuard &weather, const ConfigurationGuard &configuration, godot::Object *session) {
-		if (!shared) return weather.weather_guard_matches(session) && configuration.configuration_guard_matches(session);
+	// `leaf_refs`: the configuration guard compares its held packed leaves without their parent lookup (Watch::held);
+	// the answer is the same.
+	static bool matches(bool shared, const WeatherGuard &weather, const ConfigurationGuard &configuration, godot::Object *session,
+			bool leaf_refs = false) {
+		if (!shared) return weather.weather_guard_matches(session) && configuration.matches(session, true, leaf_refs);
 		if (!weather.weather_guard_matches(session)) return false;
 		godot::Object *sim = godot::ObjectDB::get_instance(configuration.sim_id_); // non-null: the weather guard found it
-		return configuration.layout_and_watches_match(session, sim, true, true);
+		return configuration.layout_and_watches_match(session, sim, true, true, leaf_refs);
 	}
 };
 

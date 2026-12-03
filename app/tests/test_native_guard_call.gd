@@ -18,6 +18,9 @@ extends SceneTree
 ##   propeller disc and the lake's bank bounds) are guarded. Rows write each in place (an element, a resize, an append,
 ##   a key) or replace it, and a flight written that way refuses its next native tick (a fault, reset required) instead
 ##   of flying on with the installation's stale disc or bounds.
+## - NK-11 leaf references: on every row the kernel's guards_match_leaf_refs equals guards_match, and NativeStage
+##   answers alike with native_guard_leaf_refs_enabled on and off. Frozen packed leaves of the aircraft, the hull
+##   contact and the lake are also resized, appended to and filled through an alias.
 ## --require-native (or OPENRC_REQUIRE_NATIVE=1) fails without a verified library binding guards_match; otherwise that
 ## is a visible skip. "NK11_GUARD_CALL_NATIVE verdict=pass" is printed only after the native checks pass.
 
@@ -177,6 +180,9 @@ func _row(kernel: Object, helper: RefCounted, s: Object, kind: String, label: St
 	var configuration: bool = kernel.configuration_guard_matches(s)
 	var two: bool = weather and configuration
 	var one: bool = kernel.guards_match(s)
+	if kernel.has_method("guards_match_leaf_refs"):
+		var refs: bool = kernel.guards_match_leaf_refs(s)
+		_check("%s [%s]: the leaf-reference call equals the combined call (%s / %s)" % [label, kind, refs, one], refs == one)
 	_check("%s [%s]: the combined call equals the two calls (%s / %s %s)" % [label, kind, one, weather, configuration],
 		one == two)
 	_check("%s [%s]: the verdict is %s" % [label, kind, expected], two == expected)
@@ -191,14 +197,23 @@ func _row(kernel: Object, helper: RefCounted, s: Object, kind: String, label: St
 	var off: bool = helper.configuration_matches(s)
 	_check("%s [%s]: the switch off makes no combined call" % [label, kind], helper.native_guard_call_answers == answers)
 	helper.native_guard_call_enabled = true
+	helper.native_guard_leaf_refs_enabled = false
+	var plain: bool = helper.configuration_matches(s)
+	helper.native_guard_leaf_refs_enabled = true
+	var leaf_answers: int = helper.native_guard_leaf_refs_answers
+	answers = helper.native_guard_call_answers
 	var refusals: int = helper.native_guard_call_refusals
 	var on: bool = helper.configuration_matches(s)
+	_check("%s [%s]: NativeStage answers alike with leaf references on and off (%s / %s)" % [label, kind, on, plain],
+		on == plain)
+	_check("%s [%s]: an owned stage's check is answered through the leaf references" % [label, kind],
+		helper.native_guard_leaf_refs_answers == leaf_answers + (1 if owned else 0))
 	_check("%s [%s]: NativeStage answers alike with the switch on and off (%s / %s)" % [label, kind, on, off], on == off)
 	_check("%s [%s]: an owned stage is answered by the combined call" % [label, kind],
 		helper.native_guard_call_answers == answers + (1 if owned else 0)
 		and helper.native_guard_call_refusals == refusals + (1 if owned and not one else 0))
 	_check("%s [%s]: an owned stage's check is eligible with the switch on and off" % [label, kind],
-		helper.native_guard_call_eligible == eligible + (2 if owned else 0))
+		helper.native_guard_call_eligible == eligible + (3 if owned else 0))
 
 
 ## A row on a session's own installed helper and kernel.
@@ -508,6 +523,20 @@ func _frozen(s: Node, label: String) -> void:
 		_srow(s, "frozen_alias", "%s alias write into the %s's packed leaf" % [label, root_name], false)
 		alias[0] = old
 		_srow(s, "restored", "%s %s packed leaf restored" % [label, root_name], true)
+		var size := alias.size()
+		alias.resize(size + 1)
+		_srow(s, "frozen_alias", "%s the %s's packed leaf resized through an alias" % [label, root_name], false)
+		alias.resize(size)
+		_srow(s, "restored", "%s %s packed leaf size restored" % [label, root_name], true)
+		alias.append(old)
+		_srow(s, "frozen_alias", "%s the %s's packed leaf appended to through an alias" % [label, root_name], false)
+		alias.resize(size)
+		var kept := alias.duplicate()
+		alias.fill(old + 3.0)
+		_srow(s, "frozen_alias", "%s the %s's packed leaf filled through an alias" % [label, root_name], false)
+		for i in size:
+			alias[i] = kept[i]
+		_srow(s, "restored", "%s %s packed leaf refilled" % [label, root_name], true)
 	var element := _first_packed(s.aircraft)
 	if not element.is_empty():
 		var held: float = (element[0][element[1]] as PackedFloat64Array)[0]
@@ -814,7 +843,7 @@ func _pair(id: String, start: String, weather: String) -> void:
 		"%d of %d %s" % [mismatched, flown, first])
 	var stats_on: Dictionary = on._native_stage.method_stats()
 	var stats_off: Dictionary = off._native_stage.method_stats()
-	var combined := _calls(stats_on, "guards_match")
+	var combined := _calls(stats_on, "guards_match") + maxi(0, _calls(stats_on, "guards_match_leaf_refs"))
 	var answers: int = on._native_stage.native_guard_call_answers
 	_check(label + ": on, every check is one combined call", combined > 0 and combined == answers
 		and on._native_stage.native_guard_call_eligible == answers
@@ -822,7 +851,8 @@ func _pair(id: String, start: String, weather: String) -> void:
 		and on._native_stage.native_guard_call_refusals == 0,
 		"%d calls, %d answers" % [combined, answers])
 	_check(label + ": off, the two calls run and the combined one never",
-		_calls(stats_off, "guards_match") == 0 and off._native_stage.native_guard_call_answers == 0
+		_calls(stats_off, "guards_match") == 0 and _calls(stats_off, "guards_match_leaf_refs") <= 0
+		and off._native_stage.native_guard_call_answers == 0
 		and off._native_stage.native_guard_call_eligible == combined
 		and _calls(stats_off, "weather_guard_matches") == combined
 		and _calls(stats_off, "configuration_guard_matches") == combined,

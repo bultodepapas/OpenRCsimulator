@@ -1281,6 +1281,7 @@ protected:
 		godot::ClassDB::bind_method(D_METHOD("weather_guard_plan_ready"), &OpenRCNativeKernel::weather_guard_plan_ready);
 		godot::ClassDB::bind_method(D_METHOD("weather_guard_profile", "session", "iterations"), &OpenRCNativeKernel::weather_guard_profile);
 		godot::ClassDB::bind_method(D_METHOD("guards_match", "session"), NK_TIMED(kGuardsMatch, guards_match));
+		godot::ClassDB::bind_method(D_METHOD("guards_match_leaf_refs", "session"), NK_TIMED(kGuardsMatchLeafRefs, guards_match_leaf_refs));
 		godot::ClassDB::bind_method(D_METHOD("guards_shared"), &OpenRCNativeKernel::guards_shared);
 		godot::ClassDB::bind_method(D_METHOD("prepare_macos_domain_guard", "world", "field"), &OpenRCNativeKernel::prepare_macos_domain_guard);
 		godot::ClassDB::bind_method(D_METHOD("macos_domain_guard_matches", "world", "field"), NK_TIMED(kMacosDomainGuardMatches, macos_domain_guard_matches));
@@ -1844,6 +1845,11 @@ public:
 		return nk::GuardPair::matches(guards_shared_, weather_guard_, configuration_guard_, session);
 	}
 	bool guards_shared() const { return guards_shared_; }
+	// NK-11: guards_match with the configuration guard's held packed leaves compared without their parent lookup; the
+	// same answer (nk_configuration_guard.hpp Watch::held).
+	bool guards_match_leaf_refs(godot::Object *session) const {
+		return nk::GuardPair::matches(guards_shared_, weather_guard_, configuration_guard_, session, true);
+	}
 	Dictionary configuration_guard_profile(godot::Object *session, int64_t iterations) const { return configuration_guard_.profile(session, iterations); }
 	bool configuration_guard_plan_ready() const { return configuration_guard_.plan_ready(); }
 	Dictionary prepare_macos_domain_guard(const Dictionary &world, const Dictionary &field) { return macos_domain_guard_.prepare(world, field); }
