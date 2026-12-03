@@ -1,0 +1,724 @@
+{
+  "schema_version": 1,
+  "reviewed_on": "2026-12-03",
+  "project_basis": {
+    "repository": "bultodepapas/OpenRCsimulator",
+    "branch": "research/atomic-agent-skills-2026-12-03",
+    "branch_commit": "fdd77c955e6eaca89a4d30d046e740372f54ba1c",
+    "main_commit": "7e83f4d545f63861026882ebc95fd49bd50dee9d",
+    "remote_refs_rechecked": true
+  },
+  "scope": {
+    "repositories": 11,
+    "skill_entries": 16,
+    "source_files": 34,
+    "method": "Static inspection of pinned entries, selected companion references, repository licenses, official technical documentation and first-person forum discussions.",
+    "not_performed": [
+      "Installation of third-party skills",
+      "Execution of third-party scripts or C++ examples",
+      "Whole-repository security audit",
+      "Controlled agent task-quality or speed benchmark"
+    ],
+    "size_method": "Unicode code points including frontmatter and whitespace; lines are split on LF with the final empty split excluded. These are source measures, not model tokens or startup context.",
+    "source_file_count_scope": "Selected pinned files recorded in this ledger; excludes additional exploratory reads, official documentation and forum sources."
+  },
+  "repositories": [
+    {
+      "repository": "Jeffallan/claude-skills",
+      "commit": "111c923e6f2dd4ce293265af55662f1c36deb823",
+      "license": "MIT",
+      "license_source_id": "jeff_license"
+    },
+    {
+      "repository": "affaan-m/ECC",
+      "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "license": "MIT",
+      "license_source_id": "ecc_license"
+    },
+    {
+      "repository": "DiamonDinoia/skill-cpp",
+      "commit": "f2617fb8cf277caa86257dc41b8eff38531fc664",
+      "license": "MIT",
+      "license_source_id": "diamon_license"
+    },
+    {
+      "repository": "jame581/GodotPrompter",
+      "commit": "b24a33b742887c8001e9f7e35ce7db7c3f65a957",
+      "license": "MIT",
+      "license_source_id": "godotprompter_license"
+    },
+    {
+      "repository": "trailofbits/skills",
+      "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+      "license": "CC-BY-SA-4.0",
+      "license_source_id": "tob_license"
+    },
+    {
+      "repository": "intel/intel-performance-skills",
+      "commit": "e9d0b6410fb1ad7a50fb81e0868fd23ae886882c",
+      "license": "MIT",
+      "license_source_id": "intel_license"
+    },
+    {
+      "repository": "SciMate-AI/HPC-Skills",
+      "commit": "4ea8069188d931875121cdd418d7a26e60f47152",
+      "license": "MIT",
+      "license_source_id": "hpc_license"
+    },
+    {
+      "repository": "mohitmishra786/low-level-dev-skills",
+      "commit": "18f29518a47fda070e6ec1268cb577692fae9a10",
+      "license": "MIT",
+      "license_source_id": "gdb_license"
+    },
+    {
+      "repository": "fetasty/godot-skills",
+      "commit": "d52b934dc26f2bd81837a7187a098629e16ef96a",
+      "license": "MIT",
+      "license_source_id": "bad_godot_license"
+    },
+    {
+      "repository": "iliaal/whetstone",
+      "commit": "780c1c64aae34d7ea1c381292083b7a9438cf4a4",
+      "license": "MIT",
+      "license_source_id": "whetstone_license"
+    },
+    {
+      "repository": "sickn33/agentic-awesome-skills",
+      "commit": "00a4cf931d73804619de50f776cf406a85a77844",
+      "license": "MIT",
+      "license_source_id": "sick_license"
+    }
+  ],
+  "files": [
+    {
+      "id": "bad_godot",
+      "repository": "fetasty/godot-skills",
+      "commit": "d52b934dc26f2bd81837a7187a098629e16ef96a",
+      "path": "godot-gdextension/SKILL.md",
+      "git_blob_sha": "b3ebc2ea6e875020abe392be0921fc7d528d42ca",
+      "url": "https://github.com/fetasty/godot-skills/blob/d52b934dc26f2bd81837a7187a098629e16ef96a/godot-gdextension/SKILL.md",
+      "kind": "skill_entry",
+      "characters": 9040,
+      "lines": 291
+    },
+    {
+      "id": "bad_godot_license",
+      "repository": "fetasty/godot-skills",
+      "commit": "d52b934dc26f2bd81837a7187a098629e16ef96a",
+      "path": "LICENSE",
+      "git_blob_sha": "2dc39ca7f66c7d279db135c287bb36d68b3db81e",
+      "url": "https://github.com/fetasty/godot-skills/blob/d52b934dc26f2bd81837a7187a098629e16ef96a/LICENSE",
+      "kind": "license",
+      "characters": 1060,
+      "lines": 21
+    },
+    {
+      "id": "diamon_entry",
+      "repository": "DiamonDinoia/skill-cpp",
+      "commit": "f2617fb8cf277caa86257dc41b8eff38531fc664",
+      "path": "skills/cpp/SKILL.md",
+      "git_blob_sha": "66b6f6e328536791fcc8d57245fa47d83db6e770",
+      "url": "https://github.com/DiamonDinoia/skill-cpp/blob/f2617fb8cf277caa86257dc41b8eff38531fc664/skills/cpp/SKILL.md",
+      "kind": "skill_entry",
+      "characters": 8751,
+      "lines": 141
+    },
+    {
+      "id": "diamon_license",
+      "repository": "DiamonDinoia/skill-cpp",
+      "commit": "f2617fb8cf277caa86257dc41b8eff38531fc664",
+      "path": "LICENSE",
+      "git_blob_sha": "cabccbbd1a19b140aefd0f6e91c44bc422336869",
+      "url": "https://github.com/DiamonDinoia/skill-cpp/blob/f2617fb8cf277caa86257dc41b8eff38531fc664/LICENSE",
+      "kind": "license",
+      "characters": 1070,
+      "lines": 21
+    },
+    {
+      "id": "diamon_numerics",
+      "repository": "DiamonDinoia/skill-cpp",
+      "commit": "f2617fb8cf277caa86257dc41b8eff38531fc664",
+      "path": "skills/cpp/references/numerics.md",
+      "git_blob_sha": "57c066a52c3b4ad90b94e3719616dfc87d56a09a",
+      "url": "https://github.com/DiamonDinoia/skill-cpp/blob/f2617fb8cf277caa86257dc41b8eff38531fc664/skills/cpp/references/numerics.md",
+      "kind": "companion_reference",
+      "characters": 5151,
+      "lines": 90
+    },
+    {
+      "id": "ecc_license",
+      "repository": "affaan-m/ECC",
+      "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "path": "LICENSE",
+      "git_blob_sha": "b832b6f642312312367c07688dc7426db40a82ed",
+      "url": "https://github.com/affaan-m/ECC/blob/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/LICENSE",
+      "kind": "license",
+      "characters": 1071,
+      "lines": 21
+    },
+    {
+      "id": "ecc_standards",
+      "repository": "affaan-m/ECC",
+      "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "path": "skills/cpp-coding-standards/SKILL.md",
+      "git_blob_sha": "c74c928252aafdef6810471d8171877bc971caf8",
+      "url": "https://github.com/affaan-m/ECC/blob/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/skills/cpp-coding-standards/SKILL.md",
+      "kind": "skill_entry",
+      "characters": 22291,
+      "lines": 724
+    },
+    {
+      "id": "ecc_testing",
+      "repository": "affaan-m/ECC",
+      "commit": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+      "path": "skills/cpp-testing/SKILL.md",
+      "git_blob_sha": "a996a23059b5d055964ec7877167812b8fb6f20d",
+      "url": "https://github.com/affaan-m/ECC/blob/4adeee6732a12d1540f49a4d50a38ce8c97f9a53/skills/cpp-testing/SKILL.md",
+      "kind": "skill_entry",
+      "characters": 9153,
+      "lines": 325
+    },
+    {
+      "id": "gdb",
+      "repository": "mohitmishra786/low-level-dev-skills",
+      "commit": "18f29518a47fda070e6ec1268cb577692fae9a10",
+      "path": "skills/debuggers/gdb/SKILL.md",
+      "git_blob_sha": "1aa59c13f8c64641f1a8af234611c1a842c20965",
+      "url": "https://github.com/mohitmishra786/low-level-dev-skills/blob/18f29518a47fda070e6ec1268cb577692fae9a10/skills/debuggers/gdb/SKILL.md",
+      "kind": "skill_entry",
+      "characters": 6329,
+      "lines": 186
+    },
+    {
+      "id": "gdb_license",
+      "repository": "mohitmishra786/low-level-dev-skills",
+      "commit": "18f29518a47fda070e6ec1268cb577692fae9a10",
+      "path": "LICENSE",
+      "git_blob_sha": "026cd61daea26ee89b54f4d179c85e5a679f25fe",
+      "url": "https://github.com/mohitmishra786/low-level-dev-skills/blob/18f29518a47fda070e6ec1268cb577692fae9a10/LICENSE",
+      "kind": "license",
+      "characters": 1065,
+      "lines": 21
+    },
+    {
+      "id": "godotprompter",
+      "repository": "jame581/GodotPrompter",
+      "commit": "b24a33b742887c8001e9f7e35ce7db7c3f65a957",
+      "path": "skills/gdextension/SKILL.md",
+      "git_blob_sha": "6aed17dcb609178104246e1a6556f89380c0088c",
+      "url": "https://github.com/jame581/GodotPrompter/blob/b24a33b742887c8001e9f7e35ce7db7c3f65a957/skills/gdextension/SKILL.md",
+      "kind": "skill_entry",
+      "characters": 11039,
+      "lines": 231
+    },
+    {
+      "id": "godotprompter_debug",
+      "repository": "jame581/GodotPrompter",
+      "commit": "b24a33b742887c8001e9f7e35ce7db7c3f65a957",
+      "path": "skills/gdextension/references/debugging-native.md",
+      "git_blob_sha": "2412fb157404567b3a7823891411f7a8a65f8406",
+      "url": "https://github.com/jame581/GodotPrompter/blob/b24a33b742887c8001e9f7e35ce7db7c3f65a957/skills/gdextension/references/debugging-native.md",
+      "kind": "companion_reference",
+      "characters": 2305,
+      "lines": 35
+    },
+    {
+      "id": "godotprompter_license",
+      "repository": "jame581/GodotPrompter",
+      "commit": "b24a33b742887c8001e9f7e35ce7db7c3f65a957",
+      "path": "LICENSE",
+      "git_blob_sha": "f5058316879cd83ed9ee5eec4cb1a180479ffa38",
+      "url": "https://github.com/jame581/GodotPrompter/blob/b24a33b742887c8001e9f7e35ce7db7c3f65a957/LICENSE",
+      "kind": "license",
+      "characters": 1083,
+      "lines": 21
+    },
+    {
+      "id": "hpc",
+      "repository": "SciMate-AI/HPC-Skills",
+      "commit": "4ea8069188d931875121cdd418d7a26e60f47152",
+      "path": "skills/hpc-toolchains/SKILL.md",
+      "git_blob_sha": "46be6b472218b604aa362d0835d677ad63df66f0",
+      "url": "https://github.com/SciMate-AI/HPC-Skills/blob/4ea8069188d931875121cdd418d7a26e60f47152/skills/hpc-toolchains/SKILL.md",
+      "kind": "skill_entry",
+      "characters": 3644,
+      "lines": 73
+    },
+    {
+      "id": "hpc_license",
+      "repository": "SciMate-AI/HPC-Skills",
+      "commit": "4ea8069188d931875121cdd418d7a26e60f47152",
+      "path": "LICENSE",
+      "git_blob_sha": "565e39acb7786fdeb66a0b5db724be511770af4b",
+      "url": "https://github.com/SciMate-AI/HPC-Skills/blob/4ea8069188d931875121cdd418d7a26e60f47152/LICENSE",
+      "kind": "license",
+      "characters": 1067,
+      "lines": 21
+    },
+    {
+      "id": "intel_license",
+      "repository": "intel/intel-performance-skills",
+      "commit": "e9d0b6410fb1ad7a50fb81e0868fd23ae886882c",
+      "path": "COPYRIGHT.md",
+      "git_blob_sha": "9a75d39e4898e872ba02d249c5155b740502bf99",
+      "url": "https://github.com/intel/intel-performance-skills/blob/e9d0b6410fb1ad7a50fb81e0868fd23ae886882c/COPYRIGHT.md",
+      "kind": "license",
+      "characters": 1087,
+      "lines": 23
+    },
+    {
+      "id": "intel_perf",
+      "repository": "intel/intel-performance-skills",
+      "commit": "e9d0b6410fb1ad7a50fb81e0868fd23ae886882c",
+      "path": "skills/linux-perf/SKILL.md",
+      "git_blob_sha": "ab8b4f218c12d4df8996a77217d4674af6ad42f4",
+      "url": "https://github.com/intel/intel-performance-skills/blob/e9d0b6410fb1ad7a50fb81e0868fd23ae886882c/skills/linux-perf/SKILL.md",
+      "kind": "skill_entry",
+      "characters": 12322,
+      "lines": 254
+    },
+    {
+      "id": "jeff_build",
+      "repository": "Jeffallan/claude-skills",
+      "commit": "111c923e6f2dd4ce293265af55662f1c36deb823",
+      "path": "plugin/skills/cpp-pro/references/build-tooling.md",
+      "git_blob_sha": "3d413063ab6c70119f496ae4b1ee32182d0ba55d",
+      "url": "https://github.com/Jeffallan/claude-skills/blob/111c923e6f2dd4ce293265af55662f1c36deb823/plugin/skills/cpp-pro/references/build-tooling.md",
+      "kind": "companion_reference",
+      "characters": 9761,
+      "lines": 440
+    },
+    {
+      "id": "jeff_entry",
+      "repository": "Jeffallan/claude-skills",
+      "commit": "111c923e6f2dd4ce293265af55662f1c36deb823",
+      "path": "plugin/skills/cpp-pro/SKILL.md",
+      "git_blob_sha": "f87192133f19b9bd62247fba4f204af426219563",
+      "url": "https://github.com/Jeffallan/claude-skills/blob/111c923e6f2dd4ce293265af55662f1c36deb823/plugin/skills/cpp-pro/SKILL.md",
+      "kind": "skill_entry",
+      "characters": 4660,
+      "lines": 120
+    },
+    {
+      "id": "jeff_license",
+      "repository": "Jeffallan/claude-skills",
+      "commit": "111c923e6f2dd4ce293265af55662f1c36deb823",
+      "path": "LICENSE",
+      "git_blob_sha": "b77bf2ab726c6e7cb5a81a9d3b7dc38266ebfd3d",
+      "url": "https://github.com/Jeffallan/claude-skills/blob/111c923e6f2dd4ce293265af55662f1c36deb823/LICENSE",
+      "kind": "license",
+      "characters": 1056,
+      "lines": 21
+    },
+    {
+      "id": "jeff_memory",
+      "repository": "Jeffallan/claude-skills",
+      "commit": "111c923e6f2dd4ce293265af55662f1c36deb823",
+      "path": "plugin/skills/cpp-pro/references/memory-performance.md",
+      "git_blob_sha": "c60b49d36d49d4cb117c30b27705a176cd69dc0e",
+      "url": "https://github.com/Jeffallan/claude-skills/blob/111c923e6f2dd4ce293265af55662f1c36deb823/plugin/skills/cpp-pro/references/memory-performance.md",
+      "kind": "companion_reference",
+      "characters": 9104,
+      "lines": 397
+    },
+    {
+      "id": "lldb",
+      "repository": "mohitmishra786/low-level-dev-skills",
+      "commit": "18f29518a47fda070e6ec1268cb577692fae9a10",
+      "path": "skills/debuggers/lldb/SKILL.md",
+      "git_blob_sha": "ae5869aa40c22d685435536ae54897c702e78533",
+      "url": "https://github.com/mohitmishra786/low-level-dev-skills/blob/18f29518a47fda070e6ec1268cb577692fae9a10/skills/debuggers/lldb/SKILL.md",
+      "kind": "skill_entry",
+      "characters": 5703,
+      "lines": 228
+    },
+    {
+      "id": "low_cmake",
+      "repository": "mohitmishra786/low-level-dev-skills",
+      "commit": "18f29518a47fda070e6ec1268cb577692fae9a10",
+      "path": "skills/build-systems/cmake/SKILL.md",
+      "git_blob_sha": "54f67082ff7f5ff29ff491182a3685e81b9913b9",
+      "url": "https://github.com/mohitmishra786/low-level-dev-skills/blob/18f29518a47fda070e6ec1268cb577692fae9a10/skills/build-systems/cmake/SKILL.md",
+      "kind": "skill_entry",
+      "characters": 6732,
+      "lines": 241
+    },
+    {
+      "id": "sick_entry",
+      "repository": "sickn33/agentic-awesome-skills",
+      "commit": "00a4cf931d73804619de50f776cf406a85a77844",
+      "path": "skills/cpp-pro/SKILL.md",
+      "git_blob_sha": "6cb9045936ea0102ad66cf18ca719d402ff9e473",
+      "url": "https://github.com/sickn33/agentic-awesome-skills/blob/00a4cf931d73804619de50f776cf406a85a77844/skills/cpp-pro/SKILL.md",
+      "kind": "skill_entry",
+      "characters": 2216,
+      "lines": 62
+    },
+    {
+      "id": "sick_license",
+      "repository": "sickn33/agentic-awesome-skills",
+      "commit": "00a4cf931d73804619de50f776cf406a85a77844",
+      "path": "LICENSE",
+      "git_blob_sha": "dc38cfd7ab732a67b0f14997cfa8c9ec740a1889",
+      "url": "https://github.com/sickn33/agentic-awesome-skills/blob/00a4cf931d73804619de50f776cf406a85a77844/LICENSE",
+      "kind": "license",
+      "characters": 1073,
+      "lines": 21
+    },
+    {
+      "id": "sick_playbook",
+      "repository": "sickn33/agentic-awesome-skills",
+      "commit": "00a4cf931d73804619de50f776cf406a85a77844",
+      "path": "skills/cpp-pro/resources/implementation-playbook.md",
+      "git_blob_sha": "af2a54076675204f4a2bed99f2c2cca8d0748f6f",
+      "url": "https://github.com/sickn33/agentic-awesome-skills/blob/00a4cf931d73804619de50f776cf406a85a77844/skills/cpp-pro/resources/implementation-playbook.md",
+      "kind": "companion_reference",
+      "characters": 1255,
+      "lines": 43
+    },
+    {
+      "id": "tob_asan",
+      "repository": "trailofbits/skills",
+      "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+      "path": "plugins/testing-handbook-skills/skills/address-sanitizer/SKILL.md",
+      "git_blob_sha": "d63e7624542dff969568452c2e4e072cf75e5b85",
+      "url": "https://github.com/trailofbits/skills/blob/149d7b21f4067765b82e67029730b42d228ef4b4/plugins/testing-handbook-skills/skills/address-sanitizer/SKILL.md",
+      "kind": "skill_entry",
+      "characters": 11543,
+      "lines": 339
+    },
+    {
+      "id": "tob_harness",
+      "repository": "trailofbits/skills",
+      "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+      "path": "plugins/testing-handbook-skills/skills/harness-writing/SKILL.md",
+      "git_blob_sha": "7b497d2d41c17466c7d77350ddfe75fab686bff1",
+      "url": "https://github.com/trailofbits/skills/blob/149d7b21f4067765b82e67029730b42d228ef4b4/plugins/testing-handbook-skills/skills/harness-writing/SKILL.md",
+      "kind": "skill_entry",
+      "characters": 21222,
+      "lines": 612
+    },
+    {
+      "id": "tob_license",
+      "repository": "trailofbits/skills",
+      "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+      "path": "LICENSE",
+      "git_blob_sha": "3b7b82d0da2db857eda1a798dbd908ea136f07b5",
+      "url": "https://github.com/trailofbits/skills/blob/149d7b21f4067765b82e67029730b42d228ef4b4/LICENSE",
+      "kind": "license",
+      "characters": 20127,
+      "lines": 427
+    },
+    {
+      "id": "tob_modern",
+      "repository": "trailofbits/skills",
+      "commit": "149d7b21f4067765b82e67029730b42d228ef4b4",
+      "path": "plugins/modern-cpp/skills/modern-cpp/SKILL.md",
+      "git_blob_sha": "eeb43ab697f52acd07e01ba986a034deb7638983",
+      "url": "https://github.com/trailofbits/skills/blob/149d7b21f4067765b82e67029730b42d228ef4b4/plugins/modern-cpp/skills/modern-cpp/SKILL.md",
+      "kind": "skill_entry",
+      "characters": 8632,
+      "lines": 187
+    },
+    {
+      "id": "whetstone_concurrency",
+      "repository": "iliaal/whetstone",
+      "commit": "780c1c64aae34d7ea1c381292083b7a9438cf4a4",
+      "path": "plugins/whetstone/skills/ia-cpp-systems/references/concurrency-and-verification.md",
+      "git_blob_sha": "998a02104087ed9d659f82a0ccf357be030f49c8",
+      "url": "https://github.com/iliaal/whetstone/blob/780c1c64aae34d7ea1c381292083b7a9438cf4a4/plugins/whetstone/skills/ia-cpp-systems/references/concurrency-and-verification.md",
+      "kind": "companion_reference",
+      "characters": 3095,
+      "lines": 42
+    },
+    {
+      "id": "whetstone_entry",
+      "repository": "iliaal/whetstone",
+      "commit": "780c1c64aae34d7ea1c381292083b7a9438cf4a4",
+      "path": "plugins/whetstone/skills/ia-cpp-systems/SKILL.md",
+      "git_blob_sha": "22a56cc3bbf94d04a233ab2536142f85bce8efcd",
+      "url": "https://github.com/iliaal/whetstone/blob/780c1c64aae34d7ea1c381292083b7a9438cf4a4/plugins/whetstone/skills/ia-cpp-systems/SKILL.md",
+      "kind": "skill_entry",
+      "characters": 5623,
+      "lines": 89
+    },
+    {
+      "id": "whetstone_license",
+      "repository": "iliaal/whetstone",
+      "commit": "780c1c64aae34d7ea1c381292083b7a9438cf4a4",
+      "path": "LICENSE",
+      "git_blob_sha": "959dd283c510cfac6fd912555f99b14613ee9018",
+      "url": "https://github.com/iliaal/whetstone/blob/780c1c64aae34d7ea1c381292083b7a9438cf4a4/LICENSE",
+      "kind": "license",
+      "characters": 1062,
+      "lines": 21
+    },
+    {
+      "id": "whetstone_values",
+      "repository": "iliaal/whetstone",
+      "commit": "780c1c64aae34d7ea1c381292083b7a9438cf4a4",
+      "path": "plugins/whetstone/skills/ia-cpp-systems/references/value-and-interface-design.md",
+      "git_blob_sha": "0924421134bef388086321cb08e8931d258d4e58",
+      "url": "https://github.com/iliaal/whetstone/blob/780c1c64aae34d7ea1c381292083b7a9438cf4a4/plugins/whetstone/skills/ia-cpp-systems/references/value-and-interface-design.md",
+      "kind": "companion_reference",
+      "characters": 5658,
+      "lines": 57
+    }
+  ],
+  "decisions": [
+    {
+      "id": "whetstone",
+      "files": [
+        "whetstone_entry",
+        "whetstone_values",
+        "whetstone_concurrency"
+      ],
+      "decision": "preferred_general_review_reference",
+      "use": "C++17-aware ownership, borrowed lifetimes, move/copy and ABI review.",
+      "limits": [
+        "Not a measured quality winner.",
+        "Generic CMake/gtest/compiler/sanitizer requirements must defer to pinned builders.",
+        "Some categorical rules overstate copy, container or ownership behavior."
+      ]
+    },
+    {
+      "id": "godotprompter",
+      "files": [
+        "godotprompter",
+        "godotprompter_debug"
+      ],
+      "decision": "adapt_as_native_boundary_reference",
+      "use": "Extension entry points, registration, loading and debugging the engine host.",
+      "limits": [
+        "Do not reinitialize the project or replace pinned engine/API/bindings.",
+        "Generic attach and symbol-build instructions need the owner-specific admitted route."
+      ]
+    },
+    {
+      "id": "native_debuggers",
+      "files": [
+        "gdb",
+        "lldb"
+      ],
+      "decision": "adapt_as_conditional_reference",
+      "use": "Native stack, thread, watchpoint and core-dump investigations.",
+      "limits": [
+        "Use owned processes and matching symbols.",
+        "Keep diagnostic flags distinct from production evidence.",
+        "Commands and target-side expression evaluation need case-specific review."
+      ]
+    },
+    {
+      "id": "hpc_toolchains",
+      "files": [
+        "hpc"
+      ],
+      "decision": "adapt_diagnostic_parts",
+      "use": "Separate configure, compile, link and runtime-loader failures.",
+      "limits": [
+        "No default compiler, MPI, dependency or build-system migration.",
+        "Existing owner and lock remain authoritative."
+      ]
+    },
+    {
+      "id": "intel_linux_perf",
+      "files": [
+        "intel_perf"
+      ],
+      "decision": "measurement_reference_only",
+      "use": "Linux counters, hotspots, contention and scaling hypotheses.",
+      "limits": [
+        "Do not automatically follow SIMD/reassociation suggestions.",
+        "No host-policy changes or cross-platform qualification claim."
+      ]
+    },
+    {
+      "id": "tob_harness",
+      "files": [
+        "tob_harness"
+      ],
+      "decision": "conditional_fuzzing_reference",
+      "use": "Deterministic reset, malformed inputs and reproducible crashes at real native input boundaries.",
+      "limits": [
+        "612-line entry is not a small activation body.",
+        "Fuzzing does not establish numerical parity.",
+        "Repository license is CC-BY-SA-4.0."
+      ]
+    },
+    {
+      "id": "tob_asan",
+      "files": [
+        "tob_asan"
+      ],
+      "decision": "correct_then_reference",
+      "use": "Sanitizer diagnosis alongside a compatible host engine.",
+      "limits": [
+        "Its broad Windows/macOS exclusion conflicts with LLVM platform documentation.",
+        "OpenRC's Linux ASan mode requires a compatible ASan-built Godot."
+      ]
+    },
+    {
+      "id": "ecc_testing",
+      "files": [
+        "ecc_testing"
+      ],
+      "decision": "adapt_testing_principles",
+      "use": "Deterministic cases, controlled inputs, fakes and reproducible failures.",
+      "limits": [
+        "Do not import GoogleTest/CMake or C++20 defaults into existing native owners.",
+        "Replace unbounded parallel build examples with admitted budgets."
+      ]
+    },
+    {
+      "id": "diamon",
+      "files": [
+        "diamon_entry",
+        "diamon_numerics"
+      ],
+      "decision": "adapt_routing_pattern_and_correct_numerics",
+      "use": "Detect the actual target standard and load topic-specific references.",
+      "limits": [
+        "FMA is not always numerically different.",
+        "Exact or bitwise oracles must not be replaced by an unconditional tolerance rule.",
+        "Bundled scripts were not executed or fully audited."
+      ]
+    },
+    {
+      "id": "jeffallan",
+      "files": [
+        "jeff_entry",
+        "jeff_memory",
+        "jeff_build"
+      ],
+      "decision": "selective_reference_lower_fit",
+      "use": "Clear topic routing and some memory/performance material.",
+      "limits": [
+        "C++20/23 and build-tool assumptions conflict with the current aircraft kernel.",
+        "Arena example is implicitly copyable while owning a raw buffer; copying can double-delete."
+      ]
+    },
+    {
+      "id": "ecc_standards",
+      "files": [
+        "ecc_standards"
+      ],
+      "decision": "on_demand_reference_not_default",
+      "use": "Broad coding checklist when a particular review requires it.",
+      "limits": [
+        "724-line entry and broad trigger add a large activated body.",
+        "Not an OpenRC native workflow."
+      ]
+    },
+    {
+      "id": "tob_modern",
+      "files": [
+        "tob_modern"
+      ],
+      "decision": "conditional_security_reference",
+      "use": "Hardening, memory safety and standards-aware security review.",
+      "limits": [
+        "Build systems explicitly out of scope.",
+        "Do not turn newest-supported-standard preference into an OpenRC upgrade.",
+        "Repository license is CC-BY-SA-4.0."
+      ]
+    },
+    {
+      "id": "sickn33",
+      "files": [
+        "sick_entry",
+        "sick_playbook"
+      ],
+      "decision": "low_priority",
+      "use": "Brief generic C++ reminder.",
+      "limits": [
+        "Broad role/checklist with little OpenRC-specific decision value.",
+        "CMake/test-framework outputs and ranges example still need adaptation."
+      ]
+    },
+    {
+      "id": "fetasty",
+      "files": [
+        "bad_godot"
+      ],
+      "decision": "do_not_adopt_unchanged",
+      "use": "Candidate inspected to compare Godot/native guidance.",
+      "limits": [
+        "Blanket minor-version ABI incompatibility claim contradicts official Godot documentation.",
+        "Sample entry point uses misspelled GDotExtension types."
+      ]
+    },
+    {
+      "id": "low_level_cmake",
+      "files": [
+        "low_cmake"
+      ],
+      "decision": "do_not_copy_example_unchanged",
+      "use": "Secondary build-system reference inspected with debugger package.",
+      "limits": [
+        "Preset schema version 6 requires CMake 3.25, despite the entry's 3.20+ heading."
+      ]
+    }
+  ],
+  "technical_sources": [
+    {
+      "id": "godot_compatibility",
+      "url": "https://docs.godotengine.org/en/stable/tutorials/scripting/cpp/about_godot_cpp.html",
+      "claim": "Older-target GDExtensions generally run on newer minor versions, with documented exceptions and matching precision requirements.",
+      "accessed_on": "2026-12-03"
+    },
+    {
+      "id": "llvm_asan",
+      "url": "https://clang.llvm.org/docs/AddressSanitizer.html",
+      "claim": "Supported platforms include macOS and Windows, with different maturity and limitations.",
+      "accessed_on": "2026-12-03"
+    },
+    {
+      "id": "cmake_presets",
+      "url": "https://cmake.org/cmake/help/latest/manual/cmake-presets.7.html",
+      "claim": "Preset schema version 6 was introduced in CMake 3.25.",
+      "accessed_on": "2026-12-03"
+    }
+  ],
+  "community_sources": [
+    {
+      "id": "forum_header_triggers",
+      "url": "https://www.reddit.com/r/ClaudeCode/comments/1vmbvvw/whetstone_432_to_441_c_and_c_skills_and_trigger/",
+      "type": "maintainer_self_report",
+      "claim": "Overlapping C/C++ header triggers reportedly loaded about 24 KB of skill bodies.",
+      "date_note": "Exact publication date not independently established; indexed and rendered-relative dates differed.",
+      "accessed_on": "2026-12-03"
+    },
+    {
+      "id": "forum_embedded",
+      "url": "https://www.reddit.com/r/embedded/comments/1x61h66/embedded_dev_with_claude_code/",
+      "type": "developer_anecdotes",
+      "claim": "A mostly C++ embedded developer describes reviewing generated code and adding project rules; participants disagree on value.",
+      "date_note": "Use access date, not an inferred publication date.",
+      "accessed_on": "2026-12-03"
+    },
+    {
+      "id": "forum_collection",
+      "url": "https://www.reddit.com/r/claudeskills/comments/1x9y5hf/i_made_200_skillmd_files_for_coding_agents/",
+      "type": "collection_author_self_report",
+      "claim": "Author distinguishes structural/example validation from evidence that skills improve agents.",
+      "date_note": "Use access date, not an inferred publication date.",
+      "accessed_on": "2026-12-03"
+    },
+    {
+      "id": "forum_usefulness",
+      "url": "https://www.reddit.com/r/ClaudeCode/comments/1uq0ja7/are_skill_files_actually_useful_for_claude_code/",
+      "type": "mixed_discussion",
+      "claim": "Participants distinguish generic personas from concrete procedures; no controlled C++ comparison.",
+      "date_note": "Use access date, not an inferred publication date.",
+      "accessed_on": "2026-12-03"
+    }
+  ],
+  "limits": [
+    "Search coverage is bounded and not a census of all C++ skills.",
+    "Recommendation ranks express fit to OpenRC at the recorded source, not proven effectiveness.",
+    "Forum reports are not independent benchmarks or expert consensus.",
+    "Pinned file inspection does not qualify an entire installer, hook set, plugin, or future revision."
+  ],
+  "implementation_status": "Research only. No active skill, runtime, dependency, toolchain or host configuration changed."
+}

@@ -27,6 +27,11 @@ reconfigure remote hosts, qualify a new native backend or establish an agent spe
 The current [workflow catalog](../../../tools/skills/README.md) owns operation;
 this document records the dated rationale and evidence.
 
+The follow-up [external C++ skill review](external-cpp-skills.md) inspects 16
+entries from 11 repositories and relevant forum discussions, with pinned sources,
+concrete defects and OpenRC-specific adaptation recommendations. It adds research
+without changing the active catalog.
+
 ## Main reconciliation on 3 December 2026
 
 The original baseline tables and 24-case evaluation below describe the initial
