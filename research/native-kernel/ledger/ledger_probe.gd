@@ -26,6 +26,14 @@ static func kernel_timing_requested() -> bool:
 	return value != "0"
 
 
+## The ledger owns the kernel timers in the copy (OPENRC_LEDGER_KERNEL); the base probe's --kernel-timing would reset
+## them a second time with another setting.
+func _kernel_begin() -> bool:
+	if _kernel_timing:
+		return _fail("ledger probe: use OPENRC_LEDGER_KERNEL in the instrumented copy, not --kernel-timing")
+	return true
+
+
 func _advance(measure: bool) -> bool:
 	if measure and not _ledger_started:
 		_ledger_started = true

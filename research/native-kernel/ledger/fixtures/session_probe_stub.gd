@@ -1,6 +1,7 @@
 ## NK-10 fixture: a stand-in for research/performance/session_probe.gd with the members, call order and report
-## writing that ledger_probe.gd relies on (_advance, _run, _sample_done, _samples, _output, _failure, _session,
-## _native). Its "tick" is the instrumented fixture's root(). Not a flight; for the tiny test project only.
+## writing that ledger_probe.gd relies on (_advance, _run, _kernel_begin, _sample_done, _samples, _output, _failure,
+## _session, _native, _kernel_timing). Its "tick" is the instrumented fixture's root(). Not a flight; for the tiny test
+## project only.
 extends SceneTree
 
 const Fixture := preload("res://fixture.gd")
@@ -51,6 +52,16 @@ var _fixture: RefCounted = Fixture.new()
 var _tick_usec := PackedInt64Array()
 var _simulation_usec := PackedInt64Array()
 var _digest := HashingContext.new()
+var _kernel_timing := false
+
+
+func _kernel_begin() -> bool:
+	return true
+
+
+func _fail(reason: String) -> bool:
+	_failure = reason
+	return false
 
 
 func _initialize() -> void:

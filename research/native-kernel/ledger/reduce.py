@@ -6,6 +6,10 @@ the ledger's exclusive time into kernel time by calling group (from the kernel's
 transition around Simulation.step's direct kernel calls, crossing and marshalling, and the GDScript remainders.
 Tick p50/p95/p99 and the Gate P statistic (p95 of 120-tick batch means), closure and whole-tick coverage checks,
 and, given the matching control runs, three separate overheads.
+
+With --pristine-timed alone it reduces a pristine kernel row instead: the uninstrumented app's whole tick split by
+the kernel's own timers into kernel self, engine reads, the GDScript the kernel called back (exact, since that
+GDScript ran uninstrumented) and the rest, with the untimed run (--pristine) as the identity and timer-cost check.
 """
 from __future__ import annotations
 
@@ -591,31 +595,200 @@ def markdown(row: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+KERNEL_ROW_FORMAT = "openrc-nk10-kernel-row v1"
+KERNEL_ROW_DEFINITIONS = {
+    "kernel_self": "measured: sum over timed kernel methods of total - callback - engine",
+    "kernel_engine_reads": "measured: sum of engine_ns, the kernel's wrapped engine property reads",
+    "gdscript_in_kernel_callbacks": "measured: sum of callback_ns - nested_ns, the GDScript (uninstrumented) the kernel "
+                                    "called back, less timed kernel methods re-entered from it",
+    "rest": "residual: the probe's whole-tick stopwatch less the three lines above; GDScript outside the kernel "
+            "(session, Simulation, observers), argument marshalling into the kernel and the stopwatch itself",
+}
+KERNEL_ROW_NOT_COVERED = [
+    "Headless detached session (session_probe) on the pristine app: no rendering, audio, OS input or frame cost.",
+    "Kernel timers read QueryPerformanceCounter on Windows; their cost is measured only as the single-run "
+    "difference against the matching untimed run.",
+    "Methods outside the kernel's timed list, and kernel work done inside timed helpers called directly in C++, are "
+    "in their caller's self time.",
+    "One aircraft, case and backend per row; a measurement for the NK-10 record, not a qualification.",
+]
+
+
+def kernel_row(timed: dict, untimed: dict | None = None) -> dict:
+    """The pristine app's tick split by the kernel's own timers: kernel self, engine reads, GDScript inside kernel
+    callbacks (exact: that GDScript ran uninstrumented) and the rest."""
+    if "nk10_ledger" in timed:
+        raise ReduceError("--pristine-timed must be a session_probe output from the pristine app")
+    if timed.get("kernel_timing") != "on":
+        raise ReduceError("--pristine-timed run did not have --kernel-timing=on")
+    errors: list[str] = []
+    warnings: list[str] = []
+    if timed.get("complete") is not True:
+        errors.append(f"incomplete probe: {timed.get('failure')}")
+    ticks = int(timed.get("completed", {}).get("sample_ticks", 0))
+    if ticks < 1:
+        raise ReduceError("no completed sample ticks")
+    stats = method_table(timed.get("kernel_method_stats"), "on", warnings)
+    if stats is None:
+        raise ReduceError("the timed run holds no kernel method rows")
+    tick = _floats(timed, "tick_usec")
+    simulation = _floats(timed, "simulation_usec")
+    if len(tick) != ticks:
+        raise ReduceError("the timed run has no per-tick stopwatch (observer=off?)")
+
+    def total(key: str) -> float:
+        return sum(r[key] for r in stats.values()) / 1000.0 / ticks
+    whole = sum(tick) / ticks
+    self_us, engine_us = total("self_ns"), total("engine_ns")
+    gdscript_us = total("callback_ns") - total("nested_ns")
+    rest = whole - self_us - engine_us - gdscript_us
+    lines = {
+        "kernel_self": {"kind": "measured", "usec_per_tick": self_us},
+        "kernel_engine_reads": {"kind": "measured", "usec_per_tick": engine_us},
+        "gdscript_in_kernel_callbacks": {"kind": "measured", "usec_per_tick": gdscript_us},
+        "rest": {"kind": "residual", "usec_per_tick": rest},
+    }
+    for key, line in lines.items():
+        line["definition"] = KERNEL_ROW_DEFINITIONS[key]
+        if line["usec_per_tick"] < 0:
+            errors.append(f"negative {line['kind']} line {key}: {line['usec_per_tick']:.3f} us/tick")
+    integrate = stats.get("integrate_tick")
+    integrate_row = None
+    if integrate and integrate["calls"]:
+        integrate_row = {"calls_per_tick": integrate["calls"] / ticks,
+                         "total_usec_per_tick": integrate["total_ns"] / 1000.0 / ticks,
+                         "self_usec_per_tick": integrate["self_ns"] / 1000.0 / ticks,
+                         "engine_usec_per_tick": integrate["engine_ns"] / 1000.0 / ticks,
+                         "callbacks_gdscript_usec_per_tick": (integrate["callback_ns"] - integrate["nested_ns"]) / 1000.0
+                         / ticks,
+                         "callbacks_nested_kernel_usec_per_tick": integrate["nested_ns"] / 1000.0 / ticks}
+    else:
+        warnings.append("integrate_tick was not called in the window (reference backend or a refused tick path?)")
+    methods = {m: {"calls_per_tick": r["calls"] / ticks, "total_usec_per_tick": r["total_ns"] / 1000.0 / ticks,
+                   "self_usec_per_tick": r["self_ns"] / 1000.0 / ticks,
+                   "callback_usec_per_tick": r["callback_ns"] / 1000.0 / ticks,
+                   "engine_usec_per_tick": r["engine_ns"] / 1000.0 / ticks,
+                   "nested_usec_per_tick": r["nested_ns"] / 1000.0 / ticks, "max_usec": r["max_ns"] / 1000.0}
+               for m, r in sorted(stats.items(), key=lambda item: -item[1]["total_ns"]) if r["calls"]}
+    tick_section = {"timed_tick": tick_stats(tick), "gate_p_timed_tick": gate_p(tick),
+                    "timed_simulation": tick_stats(simulation), "gate_p_timed_simulation": gate_p(simulation)}
+    timer_cost = None
+    if untimed is not None:
+        if "nk10_ledger" in untimed or untimed.get("kernel_timing", "off") != "off":
+            raise ReduceError("--pristine must be a pristine session_probe output with the kernel timers off")
+        reasons = _comparable(timed, untimed)
+        if reasons:
+            errors.append("timers on and off are not the same flight: " + "; ".join(reasons))
+        untimed_tick, untimed_sim = _floats(untimed, "tick_usec"), _floats(untimed, "simulation_usec")
+        tick_section.update({"untimed_tick": tick_stats(untimed_tick), "gate_p_untimed_tick": gate_p(untimed_tick),
+                             "untimed_simulation": tick_stats(untimed_sim),
+                             "gate_p_untimed_simulation": gate_p(untimed_sim)})
+        if untimed_tick:
+            timer_cost = {"tick_mean_usec": whole - sum(untimed_tick) / len(untimed_tick),
+                          "tick_p50_usec": percentile(tick, 50) - percentile(untimed_tick, 50),
+                          "definition": "timed run minus untimed run, single processes; host noise is not removed"}
+    else:
+        warnings.append("no untimed pristine run: fingerprint identity and timer cost not checked")
+    return {
+        "format": KERNEL_ROW_FORMAT,
+        "identity": {key: timed.get(key) for key in ("aircraft_id", "case_id", "observer", "fingerprint",
+                                                       "solver_sha256", "aircraft_sha256", "trim_profile")},
+        "backend": timed.get("backend", {}).get("actual"), "machine": timed.get("machine"),
+        "sample_ticks": ticks, "warmup_ticks": timed.get("completed", {}).get("warmup_ticks"),
+        "whole_tick_usec_per_tick": whole, "lines": lines, "integrate_tick": integrate_row, "methods": methods,
+        "kernel_definition": KERNEL_SELF_DEFINITION, "tick": tick_section, "timer_cost": timer_cost,
+        "identical_to_untimed": None if untimed is None else not any("same flight" in e for e in errors),
+        "errors": errors, "warnings": warnings, "valid_for_record": not errors and untimed is not None,
+        "not_covered": KERNEL_ROW_NOT_COVERED,
+    }
+
+
+def kernel_markdown(row: dict, heading: str = "#") -> str:
+    ident = row["identity"]
+    backend = row.get("backend") or {}
+    lines = [f"{heading} NK-10 kernel row (pristine app): {ident.get('aircraft_id')} / {ident.get('case_id')} / "
+             f"{backend.get('backend', 'unknown')}", "",
+             f"{row['sample_ticks']} sampled ticks after {row['warmup_ticks']} warmup; fingerprint "
+             f"`{str(ident.get('fingerprint'))[:16]}…`; identical with timers off: {row['identical_to_untimed']}; "
+             f"valid for record: **{row['valid_for_record']}**.", "",
+             "| Series | mean | p50 | p95 | p99 | max | Gate P (p95 of 120-tick means) |",
+             "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    tick = row["tick"]
+    for label, stats_key, gate_key in (("Whole tick, timers on", "timed_tick", "gate_p_timed_tick"),
+                                       ("Simulation, timers on", "timed_simulation", "gate_p_timed_simulation"),
+                                       ("Whole tick, timers off", "untimed_tick", "gate_p_untimed_tick"),
+                                       ("Simulation, timers off", "untimed_simulation", "gate_p_untimed_simulation")):
+        s, g = tick.get(stats_key), tick.get(gate_key)
+        if s:
+            lines.append(f"| {label} | {_f(s['mean_usec'])} | {_f(s['p50_usec'], 0)} | {_f(s['p95_usec'], 0)} | "
+                         f"{_f(s['p99_usec'], 0)} | {_f(s['max_usec'], 0)} | "
+                         f"{_f(g['p95_batch_mean_usec']) if g else '–'} |")
+    lines += ["", "| Part of the whole tick | kind | µs/tick |", "| --- | --- | ---: |"]
+    for key, line in row["lines"].items():
+        lines.append(f"| {key.replace('_', ' ')} | {line['kind']} | {_f(line['usec_per_tick'])} |")
+    lines.append(f"| **whole tick (stopwatch mean)** | measured | {_f(row['whole_tick_usec_per_tick'])} |")
+    it = row.get("integrate_tick")
+    if it:
+        lines += ["", f"`integrate_tick`: total {_f(it['total_usec_per_tick'])} µs/tick = self "
+                      f"{_f(it['self_usec_per_tick'])} + engine {_f(it['engine_usec_per_tick'])} + GDScript callbacks "
+                      f"{_f(it['callbacks_gdscript_usec_per_tick'])} + nested kernel "
+                      f"{_f(it['callbacks_nested_kernel_usec_per_tick'])}."]
+    lines += ["", "| Method | calls/tick | total | self | callback | engine | nested | max µs |",
+              "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for name, m in list(row["methods"].items())[:12]:
+        lines.append(f"| `{name}` | {_f(m['calls_per_tick'], 3)} | {_f(m['total_usec_per_tick'])} | "
+                     f"{_f(m['self_usec_per_tick'])} | {_f(m['callback_usec_per_tick'])} | "
+                     f"{_f(m['engine_usec_per_tick'])} | {_f(m['nested_usec_per_tick'])} | {_f(m['max_usec'], 1)} |")
+    if row["timer_cost"]:
+        c = row["timer_cost"]
+        lines += ["", f"Timer cost: {_f(c['tick_mean_usec'])} µs/tick mean, {_f(c['tick_p50_usec'], 0)} µs p50 "
+                      f"({c['definition']})."]
+    lines += ["", "Definitions:", ""] + [f"- {k.replace('_', ' ')}: {v['definition']}." for k, v in row["lines"].items()]
+    if row["errors"] or row["warnings"]:
+        lines += ["", "Errors and warnings:", ""] + [f"- Error: {e}" for e in row["errors"]] + \
+                 [f"- Warning: {w}" for w in row["warnings"]]
+    lines += ["", "Not covered:", ""] + [f"- {item}" for item in row["not_covered"]]
+    return "\n".join(lines) + "\n"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--probe", type=Path, required=True, help=f"ledger_probe.gd output, {RUN_SET['probe']}")
+    parser.add_argument("--probe", type=Path, help=f"ledger_probe.gd output, {RUN_SET['probe']}")
     parser.add_argument("--kernel-off", type=Path, help=f"matching ledger_probe.gd output, {RUN_SET['kernel_off']}")
     parser.add_argument("--off", type=Path, help=f"matching ledger_probe.gd output, {RUN_SET['off']}")
-    parser.add_argument("--pristine", type=Path, help=f"matching output, {RUN_SET['pristine']}")
+    parser.add_argument("--pristine", type=Path, help=f"matching output, {RUN_SET['pristine']} (kernel timers off)")
+    parser.add_argument("--pristine-timed", type=Path,
+                        help="matching session_probe.gd output on the pristine app with --kernel-timing=on; alone "
+                             "(without --probe) it gives the pristine kernel row")
     parser.add_argument("--json", type=Path, help="write the row here (new file)")
     parser.add_argument("--markdown", type=Path, help="write the Markdown table here (new file); default stdout")
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(errors="replace")
     try:
+        if args.probe is None and args.pristine_timed is None:
+            raise ReduceError("give --probe (ledger row) or --pristine-timed (pristine kernel row)")
         for path in (args.json, args.markdown):
             if path is not None and path.exists():
                 raise ReduceError(f"output exists: {path}")
-        probe = load(args.probe)
-        off = load(args.off) if args.off else None
-        kernel_off = load(args.kernel_off) if args.kernel_off else None
         pristine = json.loads(args.pristine.read_text(encoding="utf-8")) if args.pristine else None
-        row = reduce(probe, off, pristine, kernel_off)
+        timed = json.loads(args.pristine_timed.read_text(encoding="utf-8")) if args.pristine_timed else None
+        if args.probe is None:
+            if args.off or args.kernel_off:
+                raise ReduceError("--off and --kernel-off belong to a ledger row (--probe)")
+            row = kernel_row(timed, pristine)
+            text = kernel_markdown(row)
+        else:
+            row = reduce(load(args.probe), load(args.off) if args.off else None, pristine,
+                         load(args.kernel_off) if args.kernel_off else None)
+            text = markdown(row)
+            if timed is not None:
+                row["pristine_kernel"] = kernel_row(timed, pristine)
+                text += "\n" + kernel_markdown(row["pristine_kernel"], "##")
     except (ReduceError, OSError, ValueError) as error:
         print(f"NK-10 reduce: {error}", file=sys.stderr)
         return 1
     if args.json:
         args.json.write_text(json.dumps(row, indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
-    text = markdown(row)
     if args.markdown:
         args.markdown.write_text(text, encoding="utf-8", newline="\n")
     else:

@@ -324,5 +324,124 @@ class Identity(unittest.TestCase):
                                           "--instrumented", str(base / "i.json")]), 1)
 
 
+def pristine_pair() -> tuple[dict, dict]:
+    """The synthetic case on the pristine app: timers off (tick 120 us) and on (tick 121 us)."""
+    timed = synthetic()
+    timed["kernel_method_stats"] = timed.pop("nk10_ledger")["method_stats"]
+    timed["kernel_timing"] = "on"
+    untimed = copy.deepcopy(timed)
+    untimed["kernel_timing"] = "off"
+    untimed["kernel_method_stats"] = None
+    untimed["tick_usec"] = [120] * TICKS
+    return timed, untimed
+
+
+class KernelRow(unittest.TestCase):
+    def test_partition_of_the_pristine_tick(self):
+        timed, untimed = pristine_pair()
+        row = reduce.kernel_row(timed, untimed)
+        lines = {k: v["usec_per_tick"] for k, v in row["lines"].items()}
+        self_us = (35 * TICKS * 1000 + 240_000 + 1_200_000 + 960_000 + 10_000) / 1000 / TICKS
+        self.assertAlmostEqual(lines["kernel_self"], self_us)
+        self.assertAlmostEqual(lines["kernel_engine_reads"], 1.0)
+        self.assertAlmostEqual(lines["gdscript_in_kernel_callbacks"], 4.0)
+        self.assertAlmostEqual(lines["rest"], 121.0 - self_us - 1.0 - 4.0)
+        self.assertAlmostEqual(sum(lines.values()), row["whole_tick_usec_per_tick"])
+        it = row["integrate_tick"]
+        self.assertEqual((it["total_usec_per_tick"], it["self_usec_per_tick"], it["engine_usec_per_tick"],
+                          it["callbacks_gdscript_usec_per_tick"]), (40.0, 35.0, 1.0, 4.0))
+        self.assertEqual(list(row["methods"])[0], "integrate_tick")
+        self.assertAlmostEqual(row["timer_cost"]["tick_mean_usec"], 1.0)
+        self.assertTrue(row["identical_to_untimed"])
+        self.assertEqual(row["errors"], [])
+        self.assertTrue(row["valid_for_record"])
+        self.assertEqual(row["tick"]["gate_p_untimed_tick"]["p95_batch_mean_usec"], 120.0)
+        self.assertIn("GDScript callbacks 4.00", reduce.kernel_markdown(row))
+
+    def test_nested_kernel_time_is_not_gdscript(self):
+        timed, untimed = pristine_pair()
+        stats = timed["kernel_method_stats"]
+        stats["nested_ns"][stats["names"].index("integrate_tick")] = 1000 * TICKS
+        row = reduce.kernel_row(timed, untimed)
+        self.assertAlmostEqual(row["lines"]["gdscript_in_kernel_callbacks"]["usec_per_tick"], 3.0)
+        self.assertAlmostEqual(row["integrate_tick"]["callbacks_nested_kernel_usec_per_tick"], 1.0)
+
+    def test_identity_and_residual_failures(self):
+        timed, untimed = pristine_pair()
+        untimed["fingerprint"] = "cd" * 32
+        row = reduce.kernel_row(timed, untimed)
+        self.assertFalse(row["identical_to_untimed"])
+        self.assertFalse(row["valid_for_record"])
+        timed, untimed = pristine_pair()
+        timed["tick_usec"] = [40] * TICKS
+        row = reduce.kernel_row(timed, untimed)
+        self.assertTrue(any("negative residual line rest" in e for e in row["errors"]))
+        timed, _ = pristine_pair()
+        row = reduce.kernel_row(timed)
+        self.assertFalse(row["valid_for_record"])
+        self.assertTrue(any("no untimed pristine run" in w for w in row["warnings"]))
+
+    def test_inputs_are_checked(self):
+        timed, untimed = pristine_pair()
+        with self.assertRaisesRegex(reduce.ReduceError, "kernel-timing=on"):
+            reduce.kernel_row(untimed)
+        with self.assertRaisesRegex(reduce.ReduceError, "pristine"):
+            reduce.kernel_row(synthetic())
+        with self.assertRaisesRegex(reduce.ReduceError, "timers off"):
+            reduce.kernel_row(timed, timed)
+        timed["kernel_method_stats"] = {}
+        with self.assertRaisesRegex(reduce.ReduceError, "no kernel method rows"):
+            reduce.kernel_row(timed, untimed)
+
+    def test_cli_kernel_row_and_ledger_row_with_exact_callbacks(self):
+        timed, untimed = pristine_pair()
+        with tempfile.TemporaryDirectory(dir=os.environ.get("OPENRC_LEDGER_SCRATCH") or None) as directory:
+            base = Path(directory)
+            (base / "timed.json").write_text(json.dumps(timed))
+            (base / "untimed.json").write_text(json.dumps(untimed))
+            (base / "probe.json").write_text(json.dumps(synthetic()))
+            self.assertEqual(reduce.main(["--pristine-timed", str(base / "timed.json"), "--pristine",
+                                          str(base / "untimed.json"), "--json", str(base / "k.json"),
+                                          "--markdown", str(base / "k.md")]), 0)
+            self.assertEqual(json.loads((base / "k.json").read_text())["format"], reduce.KERNEL_ROW_FORMAT)
+            self.assertEqual(reduce.main(["--probe", str(base / "probe.json"), "--pristine-timed",
+                                          str(base / "timed.json"), "--json", str(base / "l.json"),
+                                          "--markdown", str(base / "l.md")]), 0)
+            ledger = json.loads((base / "l.json").read_text())
+            self.assertAlmostEqual(ledger["pristine_kernel"]["integrate_tick"]["callbacks_gdscript_usec_per_tick"], 4.0)
+            self.assertIn("kernel row (pristine app)", (base / "l.md").read_text(encoding="utf-8"))
+            self.assertEqual(reduce.main(["--off", str(base / "probe.json")]), 1)
+            self.assertEqual(reduce.main(["--pristine-timed", str(base / "timed.json"), "--off",
+                                          str(base / "probe.json")]), 1)
+
+
+class TimerIdentity(unittest.TestCase):
+    def test_timers_on_and_off_must_fly_the_same_case(self):
+        timed, untimed = pristine_pair()
+        verdict = verify.compare_timers(untimed, timed)
+        self.assertTrue(verdict["identical"], verdict["differences"])
+        self.assertEqual(verdict["labels"], ["untimed", "timed"])
+        timed["fingerprint"] = "ff" * 32
+        verdict = verify.compare_timers(untimed, timed)
+        fields = {d["field"]: d for d in verdict["differences"]}
+        self.assertEqual((fields["fingerprint"]["untimed"], fields["fingerprint"]["timed"]), ("ab" * 32, "ff" * 32))
+        timed, untimed = pristine_pair()
+        self.assertFalse(verify.compare_timers(timed, untimed)["identical"])  # swapped roles
+        timed["kernel_method_stats"] = {}
+        self.assertFalse(verify.compare_timers(untimed, timed)["identical"])
+        self.assertFalse(verify.compare_timers(*map(lambda r: dict(r, nk10_ledger={}), pristine_pair()[::-1]))["identical"])
+
+    def test_compare_timers_cli(self):
+        timed, untimed = pristine_pair()
+        with tempfile.TemporaryDirectory(dir=os.environ.get("OPENRC_LEDGER_SCRATCH") or None) as directory:
+            base = Path(directory)
+            (base / "t.json").write_text(json.dumps(timed))
+            (base / "u.json").write_text(json.dumps(untimed))
+            self.assertEqual(verify.main(["compare-timers", "--untimed", str(base / "u.json"),
+                                          "--timed", str(base / "t.json")]), 0)
+            self.assertEqual(verify.main(["compare-timers", "--untimed", str(base / "t.json"),
+                                          "--timed", str(base / "u.json")]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

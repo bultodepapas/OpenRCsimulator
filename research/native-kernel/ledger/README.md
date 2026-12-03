@@ -61,6 +61,27 @@ python3 research/native-kernel/ledger/reduce.py --probe "$OUT/on/instrumented.js
 
 Other plan aircraft: `stik-glow-61fx-2t`, `stik-electric-6s --battery pack`, `sebart-avanti-s-a200-p100rx`. Without `--battery pack` the probe flies the historical ideal battery and the row shows no pack supervision. Cases are `session_probe.gd`'s: `trim`, `maneuver`, `runway` and `lake`. The defaults are 2,400 warmup and 14,400 sample ticks; `--observer on` (the default) is needed for the per-tick stopwatches. `verify_identical.py` applies the repository's admission rule and runs each process through `tools/godot/run_checked.py`. Use `verify_identical.py compare --pristine P.json --instrumented I.json` for outputs produced elsewhere.
 
+## Exact callback time: the pristine kernel row
+
+The ledger's GDScript runs instrumented, so the kernel's callback time in a ledger row is an upper bound. The pristine app gives it exactly, at the cost of the kernel timers only:
+
+- `session_probe.gd --kernel-timing=on` switches the native stage's method timers on for exactly the sampled window, outside the per-tick stopwatch, and adds `kernel_timing` and `kernel_method_stats` to its report. It needs the native backend and fails if the library has no timers. The ledger probe refuses this option; in the copy, `OPENRC_LEDGER_KERNEL` owns the timers.
+- `verify_identical.py kernel` runs the case on the pristine app with the timers off and on (`--order off-on` or `on-off`), requires identical fingerprints and writes `untimed.json`, `timed.json` and `verdict.json`.
+- `reduce.py --pristine-timed timed.json --pristine untimed.json` gives the kernel row. It splits the whole tick (`tick_usec` mean) into four lines that sum to it:
+  - kernel self (measured);
+  - kernel engine property reads (measured);
+  - GDScript inside kernel callbacks (measured, exact): `callback_ns - nested_ns`, the uninstrumented GDScript the kernel called back;
+  - the rest (residual): GDScript outside the kernel, argument marshalling into it and the stopwatch.
+
+  It also gives `integrate_tick`'s own split, the methods by total time, Gate P with the timers on and off, and the timer cost (single-run difference). A negative line, or a fingerprint that differs from the untimed run, makes the row invalid. Given with `--probe`, the same row is added to a ledger row as `pristine_kernel`.
+
+```sh
+python3 research/native-kernel/ledger/verify_identical.py kernel --godot "$ENGINE" --source . \
+  --out "$OUT/kernel" --aircraft f4u-corsair-250 --case trim --physics-backend native
+python3 research/native-kernel/ledger/reduce.py --pristine-timed "$OUT/kernel/timed.json" \
+  --pristine "$OUT/kernel/untimed.json" --json "$OUT/kernel-row.json" --markdown "$OUT/kernel-row.md"
+```
+
 ## Outputs
 
 - `ledger-manifest.json` in the copy holds the source commit and dirty paths. It also lists each instrumented file's SHA-256 before and after, the wrapped functions, the bucket table with kernel methods and tick entries, the rebound receipt entries and the runtime and probe hashes.

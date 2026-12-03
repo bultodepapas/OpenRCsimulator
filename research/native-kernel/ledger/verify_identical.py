@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""NK-10 cost ledger: prove that instrumentation leaves the simulation unchanged.
+"""NK-10 cost ledger: prove that measurement leaves the simulation unchanged.
 
-Runs (or takes the outputs of) one session_probe case on the pristine app and on the instrumented copy and requires
-identical state fingerprints and run identities. Any difference fails and prints both values.
+Runs (or takes the outputs of) one session_probe case twice and requires identical state fingerprints and run
+identities. Any difference fails and prints both values.
 
-  compare --pristine P.json --instrumented I.json
+  compare --pristine P.json --instrumented I.json      pristine app vs the instrumented copy
+  compare-timers --untimed U.json --timed T.json       pristine app, kernel method timers off vs on
   run --godot EXE --source ROOT --copy DEST --out NEW_DIR --aircraft ID --case CASE [probe options]
+  kernel --godot EXE --source ROOT --out NEW_DIR --aircraft ID --case CASE [probe options]
 """
 from __future__ import annotations
 
@@ -27,6 +29,8 @@ IDENTICAL = ("fingerprint", "fingerprint_boundaries", "final_tick", "completed",
              "trim_start", "battery", "world", "tick_hz", "template_release")
 EXPECTED_TO_DIFFER = ("probe_sha256", "solver_sha256")
 SWITCHES = ("OPENRC_LEDGER", "OPENRC_LEDGER_KERNEL")
+SCOPE = ("session_probe's fingerprint covers types, shapes and numeric simulation arrays at the initial boundary "
+         "and every warmup and sample tick, not every Session, event or checkpoint field.")
 
 
 class VerifyError(ValueError):
@@ -46,42 +50,61 @@ def _native_counts(report: dict) -> Any:
     return {key: stats.get(key) for key in ("stage_calls", "context_calls")} if stats else None
 
 
-def compare(pristine: dict, instrumented: dict) -> dict:
-    differences = []
-    for label, report in (("pristine", pristine), ("instrumented", instrumented)):
+def _differences(a: dict, b: dict, la: str, lb: str) -> list[dict]:
+    """Completion, fingerprints and every simulated identity field of two runs of one case."""
+    out = []
+    def add(field: str, va: Any, vb: Any) -> None:
+        out.append({"field": field, la: va, lb: vb})
+    for label, report in ((la, a), (lb, b)):
         if report.get("complete") is not True or report.get("failure"):
-            differences.append({"field": f"{label}.complete", "pristine": pristine.get("failure"),
-                                "instrumented": instrumented.get("failure")})
-    for label, report in (("pristine", pristine), ("instrumented", instrumented)):
+            add(f"{label}.complete", a.get("failure"), b.get("failure"))
         fingerprint = report.get("fingerprint")
         if not isinstance(fingerprint, str) or not fingerprint:
-            differences.append({"field": f"{label}.fingerprint missing or empty", "pristine": pristine.get("fingerprint"),
-                                "instrumented": instrumented.get("fingerprint")})
+            add(f"{label}.fingerprint missing or empty", a.get("fingerprint"), b.get("fingerprint"))
+    for key in IDENTICAL:
+        if a.get(key) != b.get(key):
+            add(key, a.get(key), b.get(key))
+    for key in ("requested", "actual"):
+        va, vb = a.get("backend", {}).get(key), b.get("backend", {}).get(key)
+        if va != vb:
+            add(f"backend.{key}", va, vb)
+    if _native_counts(a) != _native_counts(b):
+        add("backend.native_stats counts", _native_counts(a), _native_counts(b))
+    return out
+
+
+def _verdict(a: dict, b: dict, la: str, lb: str, differences: list[dict]) -> dict:
+    return {
+        "format": VERDICT_FORMAT, "labels": [la, lb], "identical": not differences, "differences": differences,
+        "compared": list(IDENTICAL) + ["backend.requested", "backend.actual", "backend.native_stats counts"],
+        "expected_to_differ": {key: {la: a.get(key), lb: b.get(key)} for key in EXPECTED_TO_DIFFER},
+        "fingerprint": a.get("fingerprint"), "backend": a.get("backend", {}).get("actual"), "scope": SCOPE,
+    }
+
+
+def compare(pristine: dict, instrumented: dict) -> dict:
+    differences = _differences(pristine, instrumented, "pristine", "instrumented")
     if "nk10_ledger" in pristine:
         differences.append({"field": "pristine is an instrumented run", "pristine": True, "instrumented": None})
     if "nk10_ledger" not in instrumented:
         differences.append({"field": "instrumented has no nk10_ledger", "pristine": None, "instrumented": False})
-    for key in IDENTICAL:
-        if pristine.get(key) != instrumented.get(key):
-            differences.append({"field": key, "pristine": pristine.get(key), "instrumented": instrumented.get(key)})
-    for key in ("requested", "actual"):
-        a, b = pristine.get("backend", {}).get(key), instrumented.get("backend", {}).get(key)
-        if a != b:
-            differences.append({"field": f"backend.{key}", "pristine": a, "instrumented": b})
-    if _native_counts(pristine) != _native_counts(instrumented):
-        differences.append({"field": "backend.native_stats counts", "pristine": _native_counts(pristine),
-                            "instrumented": _native_counts(instrumented)})
-    return {
-        "format": VERDICT_FORMAT, "identical": not differences, "differences": differences,
-        "compared": list(IDENTICAL) + ["backend.requested", "backend.actual", "backend.native_stats counts"],
-        "expected_to_differ": {key: {"pristine": pristine.get(key), "instrumented": instrumented.get(key)}
-                               for key in EXPECTED_TO_DIFFER},
-        "fingerprint": pristine.get("fingerprint"),
-        "backend": pristine.get("backend", {}).get("actual"),
-        "ledger_switch": instrumented.get("nk10_ledger", {}).get("ledger_switch"),
-        "scope": "session_probe's fingerprint covers types, shapes and numeric simulation arrays at the initial boundary "
-                 "and every warmup and sample tick, not every Session, event or checkpoint field.",
-    }
+    verdict = _verdict(pristine, instrumented, "pristine", "instrumented", differences)
+    verdict["ledger_switch"] = instrumented.get("nk10_ledger", {}).get("ledger_switch")
+    return verdict
+
+
+def compare_timers(untimed: dict, timed: dict) -> dict:
+    """Two pristine runs, kernel method timers off and on: the timers must not change the simulation."""
+    differences = _differences(untimed, timed, "untimed", "timed")
+    for label, report, want in (("untimed", untimed, "off"), ("timed", timed, "on")):
+        if "nk10_ledger" in report:
+            differences.append({"field": f"{label} is an instrumented run", "untimed": None, "timed": None})
+        if report.get("kernel_timing", "off") != want:
+            differences.append({"field": f"{label}.kernel_timing is not {want}", "untimed": untimed.get("kernel_timing"),
+                                "timed": timed.get("kernel_timing")})
+    if not isinstance(timed.get("kernel_method_stats"), dict) or not timed["kernel_method_stats"]:
+        differences.append({"field": "timed run has no kernel_method_stats", "untimed": None, "timed": None})
+    return _verdict(untimed, timed, "untimed", "timed", differences)
 
 
 def _load_json(path: Path) -> dict:
@@ -131,40 +154,35 @@ def probe_arguments(args: argparse.Namespace) -> list[str]:
     return out
 
 
-def run(args: argparse.Namespace) -> int:
-    source, copy = args.source.resolve(), args.copy.resolve()
-    given = str(args.out).replace("\\", "/").lower()
-    out = args.out.resolve()
+def _output_dir(source: Path, out_arg: Path) -> Path:
+    given = str(out_arg).replace("\\", "/").lower()
+    out = out_arg.resolve()
     if out.drive.lower() == "c:" or given.startswith("c:") or given.startswith("/c/"):
         raise VerifyError("--out must not be on C: (owner rule)")
     if out.is_relative_to(source):
         raise VerifyError("--out must not be inside the source tree")
-    manifest = check_copy(source, copy)
-    out.mkdir(parents=True, exist_ok=False)
+    return out
+
+
+def _run_plan(source: Path, args: argparse.Namespace, out: Path, plan: list[tuple]) -> tuple[dict, dict]:
+    """Each plan row: label, app dir, script, completion marker, environment switches, extra probe arguments."""
     sys.path.insert(0, str(source))
     from tools.testqueue import common as admission  # noqa: E402  (the repository's own admission rule)
     admission.require_exclusive("headless")
     runner = _module("nk10_run_checked", source / "tools/godot/run_checked.py")
-    common = [str(args.godot.resolve()), "--headless", "--audio-driver", "Dummy"]
+    engine = str(args.godot.resolve())
     user = probe_arguments(args)
-    ledger = "0" if args.ledger == "off" else "1"
-    kernel = ledger if args.kernel_timing == "follow" else ("0" if args.kernel_timing == "off" else "1")
-    plan = [
-        ("pristine", source / "app", str(source / "research/performance/session_probe.gd"), "session probe:", {}),
-        ("instrumented", copy / "app", "res://__ledger/ledger_probe.gd", "ledger probe: complete",
-         {"OPENRC_LEDGER": ledger, "OPENRC_LEDGER_KERNEL": kernel}),
-    ]
     outputs, checks = {}, {}
-    for label, app, script, marker, switches in plan:
+    for label, app, script, marker, switches, extra in plan:
         output = out / f"{label}.json"
         previous = {key: os.environ.get(key) for key in SWITCHES}
         for key in SWITCHES:
             os.environ.pop(key, None)
         os.environ.update(switches)
         try:
-            report = runner.run_checked([*common[:2], "--path", str(app), *common[2:], "--script", script, "--",
-                                         *user, f"--output={output}"], out / "checks", label=label,
-                                        timeout=args.timeout, required=[marker])
+            report = runner.run_checked([engine, "--headless", "--path", str(app), "--audio-driver", "Dummy",
+                                         "--script", script, "--", *user, *extra, f"--output={output}"],
+                                        out / "checks", label=label, timeout=args.timeout, required=[marker])
         finally:
             for key, value in previous.items():
                 if value is None:
@@ -175,60 +193,106 @@ def run(args: argparse.Namespace) -> int:
         if not report.get("ok"):
             raise VerifyError(f"{label} run failed ({report.get('reason')}); log {report.get('log')}")
         outputs[label] = _load_json(output)
+    return outputs, checks
+
+
+def run(args: argparse.Namespace) -> int:
+    source, copy = args.source.resolve(), args.copy.resolve()
+    out = _output_dir(source, args.out)
+    manifest = check_copy(source, copy)
+    out.mkdir(parents=True, exist_ok=False)
+    ledger = "0" if args.ledger == "off" else "1"
+    kernel = ledger if args.kernel_timing == "follow" else ("0" if args.kernel_timing == "off" else "1")
+    switches = {"OPENRC_LEDGER": ledger, "OPENRC_LEDGER_KERNEL": kernel}
+    plan = [
+        ("pristine", source / "app", str(source / "research/performance/session_probe.gd"), "session probe:", {}, []),
+        ("instrumented", copy / "app", "res://__ledger/ledger_probe.gd", "ledger probe: complete", switches, []),
+    ]
+    outputs, checks = _run_plan(source, args, out, plan)
     verdict = compare(outputs["pristine"], outputs["instrumented"])
     verdict.update({"checked_runs": checks, "copy": str(copy), "source_git": manifest.get("source_git"),
-                    "probe_arguments": user, "switches": plan[1][4], "outputs": {k: str(out / f"{k}.json") for k in outputs}})
+                    "probe_arguments": probe_arguments(args), "switches": switches,
+                    "outputs": {k: str(out / f"{k}.json") for k in outputs}})
+    (out / "verdict.json").write_text(json.dumps(verdict, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return report_verdict(verdict, out / "verdict.json")
+
+
+def kernel(args: argparse.Namespace) -> int:
+    """Pristine app only: the case with the kernel's method timers off and on, in the requested order."""
+    source = args.source.resolve()
+    out = _output_dir(source, args.out)
+    out.mkdir(parents=True, exist_ok=False)
+    probe = str(source / "research/performance/session_probe.gd")
+    rows = {"untimed": ("untimed", source / "app", probe, "session probe:", {}, ["--kernel-timing=off"]),
+            "timed": ("timed", source / "app", probe, "session probe:", {}, ["--kernel-timing=on"])}
+    order = ["untimed", "timed"] if args.order == "off-on" else ["timed", "untimed"]
+    outputs, checks = _run_plan(source, args, out, [rows[label] for label in order])
+    verdict = compare_timers(outputs["untimed"], outputs["timed"])
+    verdict.update({"checked_runs": checks, "order": order, "probe_arguments": probe_arguments(args),
+                    "outputs": {k: str(out / f"{k}.json") for k in outputs}})
     (out / "verdict.json").write_text(json.dumps(verdict, indent=2) + "\n", encoding="utf-8", newline="\n")
     return report_verdict(verdict, out / "verdict.json")
 
 
 def report_verdict(verdict: dict, path: Path | None) -> int:
     where = f" ({path})" if path else ""
+    la, lb = verdict.get("labels", ["pristine", "instrumented"])
     if verdict["identical"]:
-        print(f"NK-10 identity PASS: fingerprint {verdict['fingerprint']}{where}")
+        print(f"NK-10 identity PASS ({la} = {lb}): fingerprint {verdict['fingerprint']}{where}")
         return 0
-    print(f"NK-10 identity FAIL{where}", file=sys.stderr)
+    print(f"NK-10 identity FAIL ({la} vs {lb}){where}", file=sys.stderr)
     for item in verdict["differences"]:
-        print(f"  {item['field']}: pristine={json.dumps(item['pristine'])} "
-              f"instrumented={json.dumps(item['instrumented'])}", file=sys.stderr)
+        print(f"  {item['field']}: {la}={json.dumps(item.get(la))} {lb}={json.dumps(item.get(lb))}", file=sys.stderr)
     return 1
+
+
+def _case_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--godot", type=Path, required=True, help="the pinned engine the native receipt names")
+    parser.add_argument("--source", type=Path, required=True, help="repository root (imported app/)")
+    parser.add_argument("--out", type=Path, required=True, help="new output directory (not on C:)")
+    parser.add_argument("--aircraft", required=True)
+    parser.add_argument("--case", choices=("trim", "maneuver", "runway", "lake"), default="trim")
+    parser.add_argument("--physics-backend", choices=("native", "gdscript_reference"), default="native")
+    parser.add_argument("--warmup-ticks", type=int, default=2400)
+    parser.add_argument("--sample-ticks", type=int, default=14400)
+    parser.add_argument("--observer", choices=("on", "off"), default="on")
+    parser.add_argument("--battery", choices=("ideal", "pack"))
+    parser.add_argument("--trim-profile", choices=("reference", "production"))
+    parser.add_argument("--timeout", type=float, default=1800)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
-    comparer = commands.add_parser("compare", help="compare two existing probe outputs")
+    comparer = commands.add_parser("compare", help="compare a pristine and an instrumented probe output")
     comparer.add_argument("--pristine", type=Path, required=True)
     comparer.add_argument("--instrumented", type=Path, required=True)
     comparer.add_argument("--json", type=Path, help="write the verdict here (new file)")
+    timers = commands.add_parser("compare-timers", help="compare pristine outputs with kernel timers off and on")
+    timers.add_argument("--untimed", type=Path, required=True)
+    timers.add_argument("--timed", type=Path, required=True)
+    timers.add_argument("--json", type=Path, help="write the verdict here (new file)")
     runner = commands.add_parser("run", help="run the case on the pristine app and the instrumented copy, then compare")
-    runner.add_argument("--godot", type=Path, required=True, help="the pinned engine the native receipt names")
-    runner.add_argument("--source", type=Path, required=True, help="repository root (imported app/)")
+    _case_arguments(runner)
     runner.add_argument("--copy", type=Path, required=True, help="instrument.py --dest directory")
-    runner.add_argument("--out", type=Path, required=True, help="new output directory (not on C:)")
-    runner.add_argument("--aircraft", required=True)
-    runner.add_argument("--case", choices=("trim", "maneuver", "runway", "lake"), default="trim")
-    runner.add_argument("--physics-backend", choices=("native", "gdscript_reference"), default="native")
-    runner.add_argument("--warmup-ticks", type=int, default=2400)
-    runner.add_argument("--sample-ticks", type=int, default=14400)
-    runner.add_argument("--observer", choices=("on", "off"), default="on")
-    runner.add_argument("--battery", choices=("ideal", "pack"))
-    runner.add_argument("--trim-profile", choices=("reference", "production"))
     runner.add_argument("--ledger", choices=("on", "off"), default="on",
                         help="OPENRC_LEDGER for the instrumented run; off keeps the wrappers and skips GDScript timing")
     runner.add_argument("--kernel-timing", choices=("follow", "on", "off"), default="follow",
                         help="OPENRC_LEDGER_KERNEL for the instrumented run; follow = same as --ledger")
-    runner.add_argument("--timeout", type=float, default=1800)
+    kernels = commands.add_parser("kernel", help="pristine app only: kernel method timers off and on, then compare")
+    _case_arguments(kernels)
+    kernels.add_argument("--order", choices=("off-on", "on-off"), default="off-on")
     args = parser.parse_args(argv)
     try:
-        if args.command == "compare":
+        if args.command in ("compare", "compare-timers"):
             if args.json is not None and args.json.exists():
                 raise VerifyError(f"output exists: {args.json}")
-            verdict = compare(_load_json(args.pristine), _load_json(args.instrumented))
+            verdict = compare(_load_json(args.pristine), _load_json(args.instrumented)) if args.command == "compare" \
+                else compare_timers(_load_json(args.untimed), _load_json(args.timed))
             if args.json:
                 args.json.write_text(json.dumps(verdict, indent=2) + "\n", encoding="utf-8", newline="\n")
             return report_verdict(verdict, args.json)
-        return run(args)
+        return run(args) if args.command == "run" else kernel(args)
     except (VerifyError, OSError, ValueError) as error:
         print(f"NK-10 verify: {error}", file=sys.stderr)
         return 2
