@@ -27,9 +27,23 @@ const ROWS := [
 	["jensen-das-ugly-stik-60", "ideal"],
 ]
 const CASES := ["trim", "runway"]
-## The most integrate_tick may allocate in its own code on any steady airborne (trim) tick, per source. Filled in
-## by NK-13 step 2 from the measured floor; see the NK-13 README for what remains and why.
-const STEADY_LIMITS := {}
+## The most integrate_tick may allocate in its own code on any steady airborne (trim) tick, per source: the floor
+## measured after NK-13 step 2 (2026-12-03, Windows). No C++ allocation remains except the glow plan's decode. Engine
+## allocations that remain: the result the reference returns ({state, continuous, aux, loads, events}: the
+## Dictionary and its storage, the fresh state/continuous/loads buffers and their Variant boxing, the events Array;
+## 21 on the plain finish; Corsair and Avanti +5, which come with their block_aux aux-projection callback: the
+## aux duplicate the aliasing rule requires and the argument boxing, not attributed call by call) and one engine
+## allocation in the step-plan prologue (its glow-plan Dictionary, constructed on every tick). The glow Stik adds the
+## glow plan read and decode (8 cpp, 6 godot_cpp, 18 engine; NK-11a binds it at installation), the steady finish's
+## {state, events} Dictionary and the finish's own result (integrate 8, finish 27); the finite pack's decode adds its
+## planned-state copy and plan call (3 engine; NK-11a). Lower these when NK-11a lands.
+const STEADY_LIMITS := {
+	"stik-glow-61fx-2t": {cpp = 8, godot_cpp = 6, engine = 53},
+	"stik-electric-6s": {cpp = 0, godot_cpp = 0, engine = 24},
+	"f4u-corsair-250": {cpp = 0, godot_cpp = 0, engine = 27},
+	"sebart-avanti-s-a200-p100rx": {cpp = 0, godot_cpp = 0, engine = 27},
+	"jensen-das-ugly-stik-60": {cpp = 0, godot_cpp = 0, engine = 22},
+}
 
 var _world: Dictionary = {}
 var _field: Dictionary = {}
