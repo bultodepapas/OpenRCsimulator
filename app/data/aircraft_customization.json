@@ -682,7 +682,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "gp-extra-300s-60",
-      "model_manifest_sha256": "476e4a0a077cdb7e63723ea5f6b63d2db5b259fb0e417ad4f5c2fede472bc5aa",
+      "model_manifest_sha256": "8f7a03ebf636bfa28204bf2118fcfdefa91a03e7620b1c53c1e037714eedeba8",
       "paint_slots": [
         {
           "id": "body",
@@ -1074,7 +1074,7 @@
           "sha256": "657e9161f3bc5599437f91dbe53a70c82ec9848ab01954d2bf84f221111f9f91"
         }
       ],
-      "slots_sha256": "ed331b2e00d13ae2b9e9ffbe2439715cb32ea079bd8c849fa533b761523c2162"
+      "slots_sha256": "683d47d5c2d64bd0cb3f5c868e820bb293d696030de8fe27d9e3233cdc22a094"
     },
     {
       "format": "openrc-aircraft-customization-bindings",

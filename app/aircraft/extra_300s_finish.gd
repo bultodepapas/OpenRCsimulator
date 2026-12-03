@@ -84,45 +84,41 @@ vec3 stripes(float s, float period, vec3 a, vec3 b) {
 void fragment() {
 	vec3 c = red;
 	float up = object_normal.y;
-	if (part == 0 && abs(up) > 0.3) {
+	// Derivatives in inside() need neighboring fragments even when a panel
+	// crosses a face boundary. Compute coverage within uniform material-part
+	// branches before choosing which painted face is visible.
+	if (part == 0) {
 		float chord = UV2.x;
-		if (up > 0.0) {
-			float mid = 0.5 * (wing_band.x + wing_band.y);
-			float d = (UV.y - mid) * chord;
-			c = band(red, d, 0.5 * (wing_band.y - wing_band.x) * chord, pin_m);
-			for (int i = 0; i < 3; i++) {
-				c = mix(c, red, inside(star(vec2(UV.x - wing_star_span[i], -d), wing_star_r)));
-			}
-		} else {
-			c = stripes(UV.x, wing_period, blue, white);
-			c = mix(c, red, inside(UV.y - wing_le_red));
+		float mid = 0.5 * (wing_band.x + wing_band.y);
+		float d = (UV.y - mid) * chord;
+		vec3 top = band(red, d, 0.5 * (wing_band.y - wing_band.x) * chord, pin_m);
+		for (int i = 0; i < 3; i++) {
+			top = mix(top, red, inside(star(vec2(UV.x - wing_star_span[i], -d), wing_star_r)));
 		}
-	} else if (part == 1 && abs(up) > 0.3 && UV.y < 0.0) {
-		if (up > 0.0) {
-			float d = UV.y - 0.5 * (stab_band.x + stab_band.y);
-			c = band(red, d, 0.5 * (stab_band.y - stab_band.x), pin_m);
-			c = mix(c, red, inside(star(vec2(abs(UV.x) - stab_star_span, -d), stab_star_r)));
-		} else {
-			c = stripes(UV.x, stab_period, red, white);
-		}
-	} else if (part == 2 && abs(object_normal.x) > 0.55) {
+		vec3 bottom = stripes(UV.x, wing_period, blue, white);
+		bottom = mix(bottom, red, inside(UV.y - wing_le_red));
+		if (abs(up) > 0.3) { c = up > 0.0 ? top : bottom; }
+	} else if (part == 1) {
+		float d = UV.y - 0.5 * (stab_band.x + stab_band.y);
+		vec3 top = band(red, d, 0.5 * (stab_band.y - stab_band.x), pin_m);
+		top = mix(top, red, inside(star(vec2(abs(UV.x) - stab_star_span, -d), stab_star_r)));
+		vec3 bottom = stripes(UV.x, stab_period, red, white);
+		if (abs(up) > 0.3 && UV.y < 0.0) { c = up > 0.0 ? top : bottom; }
+	} else if (part == 2) {
 		float centre = mix(side_line.y, side_line.w, clamp((UV.y - side_line.x) / (side_line.z - side_line.x), 0.0, 1.0));
-		if (UV.y < cowl_rear_z) {
-			float mid = 0.5 * (cowl_panel.x + cowl_panel.y);
-			c = band(red, UV.x - mid, 0.5 * (cowl_panel.y - cowl_panel.x), fus_pin_m);
-			for (int i = 0; i < 3; i++) {
-				c = mix(c, red, inside(star(vec2(UV.y - cowl_star_z[i], UV.x - cowl_star_y), cowl_star_r)));
-			}
-		} else {
-			c = band(red, UV.x - centre, side_half, fus_pin_m);
+		vec3 body = band(red, UV.x - centre, side_half, fus_pin_m);
+		float mid = 0.5 * (cowl_panel.x + cowl_panel.y);
+		vec3 cowl = band(red, UV.x - mid, 0.5 * (cowl_panel.y - cowl_panel.x), fus_pin_m);
+		for (int i = 0; i < 3; i++) {
+			cowl = mix(cowl, red, inside(star(vec2(UV.y - cowl_star_z[i], UV.x - cowl_star_y), cowl_star_r)));
 		}
-	} else if (part == 3 && abs(object_normal.x) > 0.3) {
-		float d = UV.x - 0.5 * (fin_band.x + fin_band.y);
-		c = band(red, d, 0.5 * (fin_band.y - fin_band.x), pin_m);
-	}
-	if (part == 2) {
+		if (abs(object_normal.x) > 0.55) { c = UV.y < cowl_rear_z ? cowl : body; }
 		// Narrow, antialiased joint where the removable ABS cowl meets the body.
 		c *= mix(1.0, 0.55, inside(abs(UV.y - cowl_rear_z) - 0.00045));
+	} else if (part == 3) {
+		float d = UV.x - 0.5 * (fin_band.x + fin_band.y);
+		vec3 fin = band(red, d, 0.5 * (fin_band.y - fin_band.x), pin_m);
+		if (abs(object_normal.x) > 0.3) { c = fin; }
 	}
 	ALBEDO = c;
 	ROUGHNESS = roughness_value;

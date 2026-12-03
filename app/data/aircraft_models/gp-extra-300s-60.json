@@ -137,7 +137,7 @@
     },
     {
       "path": "res://aircraft/extra_300s_finish.gd",
-      "sha256": "a058e96f2eec1e580420fcb924209130ab9ee1cf82c8ddca1b6782f5c138a411",
+      "sha256": "72a422d59b8dcb69839f6412e729eb9564c713af2b5331628adf6eda2e0da2ad",
       "hash_mode": "lf_text",
       "role": "script_dependency"
     },

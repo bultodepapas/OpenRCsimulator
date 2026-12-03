@@ -22,7 +22,8 @@ const EXTRA_LEGACY_PAINT_IDENTITY := "7140c5cd31758a880f955bb13016a300847aee448e
 # neutral six-view template projects from the paint-surface bounds, which are byte-identical before and after
 # (same-engine Linux and Windows), so the distributed kit still maps exactly. The previous reviewed live identity
 # was 2be252a5f0be9b31ef647a497b779537062e30f2f62b0dba4e003df8a5ea7d4c.
-const EXTRA_CURRENT_PAINT_IDENTITY := "5e268846aa447ce3cad7301f8e1d03edde622b9e105efac5a4346b3f4271ba2c"
+# FW-RGB-17 changes stock finish antialiasing only. All 17 custom-paint surfaces retain their UVs.
+const EXTRA_CURRENT_PAINT_IDENTITY := "1c22f1d606ad6392e677f0bda2ea27bca1430dc3e8a19c767f17916121d993a9"
 const ROOT := "user://skins/"
 const ARCHIVE_LIMIT := 32 * 1024 * 1024
 const MANIFEST_LIMIT := 64 * 1024
