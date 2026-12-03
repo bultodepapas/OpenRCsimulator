@@ -81,6 +81,14 @@ The [complete Automatic profile correction and rerun](god-test/2026-12-02-megatr
 
 The [22 November external investigation](god-test/2026-11-22-intel-gpu-investigation.md) revisited the [Linux tour results](god-test/2026-11-22-linux-uhd630-comparison.md). The [render-internals study](god-test/2026-11-22-intel-render-internals.md) identified sixteen hypotheses. The [adversarial audit](god-test/2026-11-22-intel-plan-adversarial-audit.md) checked their evidence and the [experiment design](god-test/2026-11-22-intel-gpu-experiments.md) describes the proposed Green/Club comparisons. Each study links its original inputs where available. The current execution order and acceptance criteria live in the [Intel performance plan](../plans/low-end-gpu-performance.md).
 
+### NVIDIA shared-host screen
+
+The [2 December NVIDIA CT and capped tour](god-test/2026-12-02-uranio-tour.md)
+records nine valid, complete 1080p routes, native backend checks, frame pacing and
+temperatures. It preserves the uncapped thermal abort, kiosk-shell failure and
+the separate desktop-shell/capped workload. GPU monitoring limits keep the result
+unqualified for full hardware acceptance.
+
 ### RC airship
 
 - [Five-metre RC blimp physics, 2026-11-08](rc-airship/physics-2026-11-08.md): primary-source research on buoyancy, gas and mass accounting, coupled added mass, wind, hull/fin loads, controls and measurement. The [BL implementation plan](../plans/rc-airship.md) maps the current simulator boundaries and staged acceptance; no airship runtime or physical validation is claimed.

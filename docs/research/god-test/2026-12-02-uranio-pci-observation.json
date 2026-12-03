@@ -1,0 +1,31 @@
+{
+  "format": "openrc-post-tour-pci-observation-v1",
+  "utc": "2026-12-03T04:35:11.767395+00:00",
+  "scope": "Separate read-only post-campaign PCI observation on the unchanged parent boot; original GPU samples retain vendors and DRM identities, not these detailed class/device rows.",
+  "parent_boot_sha256": "99e5b47415751bbfe76c5a505c052ca2e06e3af51a68ae092eadcc20791a0892",
+  "matches_campaign_parent_boot": true,
+  "devices": [
+    {
+      "pci_bus": "0000:01:00.0",
+      "vendor": "0x10de",
+      "device": "0x2486",
+      "pci_class": "0x030000",
+      "driver": "nvidia"
+    },
+    {
+      "pci_bus": "0000:01:00.1",
+      "vendor": "0x10de",
+      "device": "0x228b",
+      "pci_class": "0x040300",
+      "driver": "snd_hda_intel"
+    },
+    {
+      "pci_bus": "0000:0b:00.1",
+      "vendor": "0x1002",
+      "device": "0x1637",
+      "pci_class": "0x040300",
+      "driver": "snd_hda_intel"
+    }
+  ],
+  "lspci_amd": "0000:0b:00.1 Audio device [0403]: Advanced Micro Devices, Inc. [AMD/ATI] Renoir Radeon High Definition Audio Controller [1002:1637]"
+}
