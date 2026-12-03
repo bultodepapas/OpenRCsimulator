@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "${OPENRC_PYTHON:-python3}" "$(dirname "$0")/godtest.py" "$@"

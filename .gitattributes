@@ -1,3 +1,4 @@
+/tools/godtest/godtest text eol=lf
 # Keep hashed glow profiles, schemas and flight evidence byte-stable across checkouts.
 # Audio bus generation compares Godot's LF serialization after removing the root UID.
 /app/default_bus_layout.tres text eol=lf
