@@ -33,11 +33,19 @@ Use codebase-memory-mcp when available: `search_graph`, `trace_path`, `get_code_
 
 ## Tools
 
-- Reuse the [tool index](docs/tools/README.md) before writing an ad-hoc probe. For a running app, use the [debug bridge](tools/debug/README.md); `python3 tools/debug/debugctl.py smoke` checks its regression flow.
+- Choose the skill by the requested result. Load the matching entry directly.
+
+  | Task | Skill |
+  | --- | --- |
+  | Run a repeatable vehicle scenario, mixed campaign or performance tour, or explain a saved God Test result | [openrc-godtest](.agents/skills/openrc-godtest/SKILL.md) |
+  | Drive a simulator session through the debug bridge, inspect live state or reproduce an interactive issue | [openrc-debug](.agents/skills/openrc-debug/SKILL.md) |
+  | Choose a repository check, collect a physics trace, run a flight-test card, capture a scene or inspect compiler diagnostics | [openrc-tools](.agents/skills/openrc-tools/SKILL.md) |
+
+- Reuse the [tool index](docs/tools/README.md) before writing an ad-hoc probe.
 - Use the configured [test pool](tools/testqueue/README.md) for compatible independent headless GDScript checks: `sim_test_run` by default (launch and wait in one call), or `sim_test_launch` + `sim_test_status` for detached batches; retain the request ID for `sim_test_recover`. `sim_fleet` shows host availability. Use its CLI if MCP is unavailable. Reconcile uncertain submissions before retrying; report configured-service failures instead of launching duplicates. Preserve the required OS; `any` is only for reviewed portable checks. For a Linux check on a real GPU, add `rendering_driver` (`vulkan`/`opengl3`) to the job; it runs on host `primis` ([guide](docs/tools/primis-testlab.md)).
 - On enrolled hosts, retain the owning session handle and follow admission through teardown. A bridge port is not ownership; an unavailable authority is not permission to bypass it. When no pool is configured, use the [checked local runner](docs/tools/shared.md#one-godot-script), obtaining local admission on enrolled hosts. Performance and interactive work keep their dedicated routes.
 - For native M1 access or captures, follow the [M1 guide](docs/tools/macos-m1.md), preserving SSH keys and frozen campaigns. For scratch storage, including the owner's Windows rule (`F:`, not `C:`), use [scratch and caches](docs/TOOLS.md#scratch-and-caches).
-- Choose the relevant [OpenRC workflow skill](tools/skills/README.md#select-by-outcome) directly; use `openrc-tools` only when the tool route is unclear. Load only task-relevant procedures and references. `openrc-blender` routes to the pinned, on-demand Blender pack; ordinary MCP work does not require it.
+- Use the [workflow catalog](tools/skills/README.md#select-by-outcome) for focused Godot checks, remote execution, MCP integration and native C++ work. Load only task-relevant procedures and references; use `openrc-tools` when the route is unclear. For stock skins use `openrc-skins`; `openrc-blender` loads the pinned Blender pack on demand.
 
 ## Simulation and verification
 

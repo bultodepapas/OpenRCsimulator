@@ -274,6 +274,19 @@ func last_failure() -> String:
 func stage_stats() -> Dictionary:
 	return _native.stage_stats() if _native != null else {stage_calls = 0, context_calls = 0}
 
+
+## NK-10: clear this helper's kernel method rows and switch their timing on or off (nk_method_timing.hpp). Results
+## are identical either way. Does nothing with an older library.
+func reset_method_stats(enabled: bool) -> void:
+	if _native != null and _native.has_method("reset_method_stats"):
+		_native.reset_method_stats(enabled)
+
+
+## NK-10: this helper's kernel method rows, columnar: enabled, names, calls, total_ns, max_ns, callback_ns, engine_ns,
+## nested_ns, overflow. Other kernel instances (audio, shadows, statistics) keep their own rows. {} without the method.
+func method_stats() -> Dictionary:
+	return _native.method_stats() if _native != null and _native.has_method("method_stats") else {}
+
 ## Decode the session's committed aircraft, field, lake, hull, layout and weather into the native stage.
 ## {ok, reason}; a refusal leaves the session untouched and records `reason`.
 func prepare(session: Node) -> Dictionary:

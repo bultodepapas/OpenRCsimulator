@@ -49,6 +49,11 @@ var _backend_stage := Callable()
 var _native: Object = null
 var _native_stats: Dictionary = {}
 var _fingerprint_boundaries := 0
+## NK-10: --kernel-timing=on switches the native stage's method timers on for exactly the sampled window, outside the
+## per-tick stopwatch, and reports their rows. Results are byte-identical with the timers on or off.
+var _kernel_timing := false
+var _kernel_window := "off"
+var _kernel_method_stats: Variant = null
 
 
 func _initialize() -> void:
@@ -96,15 +101,20 @@ func _parse() -> bool:
 			"observer":
 				if pair[1] not in ["on", "off"]: return _fail("observer must be on or off")
 				_observer = pair[1] == "on"
+			"kernel-timing":
+				if pair[1] not in ["on", "off"]: return _fail("kernel-timing must be on or off")
+				_kernel_timing = pair[1] == "on"
 			"warmup-ticks", "sample-ticks":
 				if not pair[1].is_valid_int(): return _fail("tick counts must be integers")
 				var value: int = pair[1].to_int()
 				if value < 0 or value > 72000: return _fail("tick counts must be within 0..72000")
 				if pair[0] == "warmup-ticks": _warmup = value
 				else: _samples = value
-			_: return _fail("unknown option: " + pair[0])
+			_:
+				if not _parse_extra(pair[0], pair[1]): return _fail("unknown option: " + pair[0])
 	if _output.is_empty() or FileAccess.file_exists(_output): return _fail("output must name a new file")
 	if _samples < 1: return _fail("sample-ticks must be positive")
+	if _kernel_timing and _backend_requested != "native": return _fail("kernel-timing=on requires the native backend")
 	if _case not in ["trim", "maneuver", "runway", "lake"]: return _fail("unknown case")
 	var entry: Dictionary = Catalog.entry(_aircraft)
 	if entry.is_empty() or not Catalog.can_fly(_aircraft) or Catalog.is_rotorcraft(_aircraft):
@@ -281,13 +291,14 @@ func _run() -> void:
 			if not _advance(false): break
 			_warmup_done += 1
 			_hash_tick(digest)
-		if _failure.is_empty():
+		if _failure.is_empty() and _kernel_begin():
 			var started: int = Time.get_ticks_usec()
 			for index in _samples:
 				if not _advance(true): break
 				_sample_done += 1
 				_hash_tick(digest)
 			elapsed = Time.get_ticks_usec() - started
+			_kernel_capture()
 	if _battery_explicit and _failure.is_empty():
 		if FileAccess.get_sha256(_aircraft_data) != _aircraft_data_sha256 \
 				or str(_session.aircraft.get("input_identity", {}).get("sha256", "")) != _aircraft_data_sha256 \
@@ -326,6 +337,7 @@ func _run() -> void:
 		fingerprint_boundaries = _fingerprint_boundaries,
 		backend = {requested = _backend_requested, actual = _backend_identity,
 			native_stats = _native_stats},
+		kernel_timing = _kernel_window, kernel_method_stats = _kernel_method_stats,
 		solver_sha256 = solver_identity, solver_identity_kind = solver_kind,
 		probe_sha256 = probe_sha256, template_release = OS.has_feature("template_release"),
 		aircraft_sha256 = str(_session.aircraft.get("input_identity", {}).get("sha256", "")) if _session != null else "",
@@ -360,6 +372,46 @@ func _run() -> void:
 	_finished = true
 	print("session probe: %s / %s / %d samples / %s" % [_aircraft, _case, _sample_done, "complete" if _failure.is_empty() else _failure])
 	quit(0 if _failure.is_empty() else 1)
+
+
+## A research probe that extends this one accepts its own --name=value options here; false rejects the option.
+func _parse_extra(_name: String, _value: String) -> bool:
+	return false
+
+
+func _kernel_stage() -> Object:
+	var stage: Variant = _session.get("_native_stage") if _session != null else null
+	if stage is Object and is_instance_valid(stage) and stage.has_method("reset_method_stats") \
+			and stage.has_method("method_stats"):
+		return stage
+	return null
+
+
+## Before the sampled window, outside its stopwatch: clear the rows and switch the timers on.
+func _kernel_begin() -> bool:
+	if not _kernel_timing:
+		return true
+	var stage := _kernel_stage()
+	if stage == null:
+		_kernel_window = "unavailable"
+		return _fail("kernel-timing=on: the native stage has no method timers")
+	stage.call("reset_method_stats", true)
+	_kernel_window = "on"
+	return true
+
+
+## After the sampled window: read the rows, then switch the timers off.
+func _kernel_capture() -> void:
+	if _kernel_window != "on":
+		return
+	var stage := _kernel_stage()
+	if stage == null:
+		_fail("kernel-timing=on: the native stage disappeared before its rows were read")
+		return
+	_kernel_method_stats = stage.call("method_stats")
+	stage.call("reset_method_stats", false)
+	if not _kernel_method_stats is Dictionary or (_kernel_method_stats as Dictionary).is_empty():
+		_fail("kernel-timing=on: the native library returned no method rows")
 
 
 func _fail(reason: String) -> bool:

@@ -28,6 +28,7 @@ needs work; ordinary typed `sim_*` actions do not require loading that skill.
    inspect teardown. `sim_stop` controls the interactive session, not independent
    test batches. Preserve unresolved ownership and evidence if cleanup is uncertain.
 
-For a repeatable player-flow regression, reuse `debugctl.py run` and existing
-scenario files, or `smoke` when its coverage fits. Keep outputs in a fresh ignored
-directory. Flight equivalence uses the [flight-log contract](../../../docs/FLIGHT-LOGGING.md).
+For vehicle campaigns or saved campaign reports, use
+[openrc-godtest](../openrc-godtest/SKILL.md). For a repeatable player-flow regression, reuse `debugctl.py run` and existing
+scenario files, or `smoke` when its coverage fits. Keep outputs in a fresh directory
+on the [configured scratch drive](../../../docs/TOOLS.md#scratch-and-caches). Flight equivalence uses the [flight-log contract](../../../docs/FLIGHT-LOGGING.md).

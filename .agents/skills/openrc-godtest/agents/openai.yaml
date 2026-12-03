@@ -1,4 +1,4 @@
 interface:
-  display_name: "OpenRC GOD TEST"
-  short_description: "Plan and assess repeatable performance campaigns"
-  default_prompt: "Use $openrc-godtest to plan or assess this campaign with its admitted workload, retained inputs and evidence limits."
+  display_name: "OpenRC God Test"
+  short_description: "Run vehicle campaigns and assess retained God Test evidence"
+  default_prompt: "Use $openrc-godtest to run or assess this vehicle campaign with its admitted workload, retained inputs and evidence limits."

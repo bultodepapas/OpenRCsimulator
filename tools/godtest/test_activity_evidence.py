@@ -1,0 +1,127 @@
+"""Activity reports must bind real movement and the prepared vehicle to each requested cycle."""
+from pathlib import Path
+import tempfile
+import unittest
+
+import catalog
+from analysis import report
+from runner import read_json, write_json
+from test_godtest import artifacts
+
+
+def fixture(directory, scenario):
+    artifacts(directory, rendered=False)
+    car = scenario != "blimp-cruise"
+    name = "car_drive" if car else "airship_cruise"
+    manifest = catalog.scenario(scenario, {"phases": [name], "headless": True, "sample_s": 2})
+    write_json(directory / "manifest.requested.json", manifest)
+    write_json(directory / "manifest.resolved.json", dict(manifest, output_dir=str(directory)))
+    runtime = read_json(directory / "runtime.json")
+    vehicle = manifest["aircraft"]
+    model = "mt8-bisonte-electric-4wd-estimate-v1" if scenario == "bisonte-drive" else vehicle
+    backend = {"backend": "gdscript_reference"}
+    digest = "c" * 64
+    spawn = "track_start" if manifest["start"] == "track" else "start"
+    physics = (dict(vehicle_id=vehicle, model=dict(id=model, sha256=digest), spawn_id=spawn,
+                    solver={"backend_identity": dict(backend)}) if car else
+               dict(start="air", wind_ned=[0, 0, 0], data_sha256=digest))
+    runtime["identity"].update(backend=backend, physics=physics, initial_state=[0]*6 + [1] + [0]*6,
+                               camera={"view": manifest["camera"]}, flight_aircraft={
+        "requested": vehicle, "flight": vehicle, "model": model, "data_sha256": digest})
+    runtime["flight"] = "completed"
+    phase = runtime["phases"][0]
+    if car:
+        phase["damage_stage_end"] = "intact"
+    phase.update(name=name, id=f"0-0-{name}", start_tick=0, end_tick=600, sim_seconds=2.5,
+                 end_usec=3500000, wall_seconds=2.5, pilot=dict(
+        profile="experimental-god-activity-v1", phase=name, family="car" if car else "airship",
+        phase_start_tick=0, phase_end_tick=600, tick=600, required_motion_ticks=480, motion_ticks=480,
+        pilot_updates=601, done=True, failed=False, brake_ticks=20 if car else 0, min_agl_m=None if car else 5.7,
+        forward_displacement_m=2.0, speed_mps=0.2 if car else 0.8, peak_speed_mps=0.8))
+    write_json(directory / "runtime.json", runtime)
+    rows = ["wall_usec,cycle,phase,tick,sim_s,north_m,east_m,down_m,u_mps,v_mps,w_mps,paused,crashed"]
+    for tick in range(0, 601, 24):
+        rows.append(f"{1000000 + tick*1000000//240},0,{name},{tick},{tick/240},{tick/300},0,-2,0.8,0,0,0,0")
+    (directory / "trajectory.csv").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    return runtime
+
+
+class ActivityEvidenceTests(unittest.TestCase):
+    def test_both_cars_and_airship_require_verified_motion(self):
+        with tempfile.TemporaryDirectory() as work:
+            for name in ("bisonte-drive", "nitro-drive", "blimp-cruise"):
+                directory = Path(work) / name
+                runtime = fixture(directory, name)
+                result = report(directory)
+                self.assertEqual((result["data"], result["coverage"]), ("valid", "complete"), result["issues"])
+                outcome = "Minimum clearance" if name == "blimp-cruise" else "Braked to"
+                self.assertIn(outcome, (directory / "report.html").read_text(encoding="utf-8"))
+                pilot = runtime["phases"][0]["pilot"]
+                pilot["min_agl_m" if name == "blimp-cruise" else "brake_ticks"] = 0
+                write_json(directory / "runtime.json", runtime)
+                result = report(directory, write=False)
+                self.assertEqual((result["data"], result["coverage"]), ("ineligible", "partial"))
+
+    def test_substituted_model_backend_and_duration_are_rejected(self):
+        with tempfile.TemporaryDirectory() as work:
+            directory = Path(work) / "car"
+            runtime = fixture(directory, "bisonte-drive")
+            runtime["identity"]["flight_aircraft"]["model"] = "mt8-bisonte"
+            write_json(directory / "runtime.json", runtime)
+            self.assertIn("selected activity", " ".join(report(directory, write=False)["issues"]))
+            runtime["identity"]["flight_aircraft"]["model"] = runtime["identity"]["physics"]["model"]["id"]
+            runtime["identity"]["backend"]["backend"] = "native"
+            write_json(directory / "runtime.json", runtime)
+            self.assertIn("backend differs", " ".join(report(directory, write=False)["issues"]))
+            requested = read_json(directory / "manifest.requested.json")
+            requested["sample_s"] = 4
+            write_json(directory / "manifest.requested.json", requested)
+            self.assertIn("resolved workload differ", " ".join(report(directory, write=False)["issues"]))
+
+    def test_missing_replayed_or_damaged_trajectory_is_ineligible(self):
+        with tempfile.TemporaryDirectory() as work:
+            directory = Path(work) / "blimp"
+            fixture(directory, "blimp-cruise")
+            path = directory / "trajectory.csv"
+            original = path.read_text()
+            path.unlink()
+            self.assertIn("trajectory evidence", " ".join(report(directory, write=False)["issues"]))
+            for old, new in (("360,1.5,1.2,0", "360,1.5,1.12,0"), ("360,1.5", "360,9"),
+                             ("1.2,0,-2", "nan,0,-2"), (",0,airship_cruise", ",1,airship_cruise"),
+                             ("0.8,0,0,0,0\n", "0.8,0,0,0,1\n")):
+                with self.subTest(old=old):
+                    path.write_text(original.replace(old, new), encoding="utf-8")
+                    self.assertIn("trajectory evidence", " ".join(report(directory, write=False)["issues"]))
+
+    def test_duration_displacement_and_direction_are_checked_against_positions(self):
+        with tempfile.TemporaryDirectory() as work:
+            directory = Path(work) / "blimp"
+            runtime = fixture(directory, "blimp-cruise")
+            phase = runtime["phases"][0]
+            # A complete-looking 8 s receipt attached to two samples 1 tick and 1.1 cm apart.
+            phase.update(end_tick=2020, end_usec=10_000_000)
+            phase["pilot"].update(phase_end_tick=2020, tick=2020, required_motion_ticks=1920, motion_ticks=1920,
+                                  pilot_updates=2021, forward_displacement_m=10, peak_speed_mps=3)
+            for name in ("manifest.resolved.json", "manifest.requested.json"):
+                m = read_json(directory / name)
+                m["sample_s"] = 8
+                write_json(directory / name, m)
+            write_json(directory / "runtime.json", runtime)
+            path = directory / "trajectory.csv"
+            header = path.read_text().splitlines()[0]
+            path.write_text(header + "\n" + "1000000,0,airship_cruise,0,0,0,0,-2,1,0,0,0,0\n"
+                            + "1004200,0,airship_cruise,1,0.004166667,0.011,0,-2,1,0,0,0,0\n",
+                            encoding="utf-8")
+            self.assertIn("both ends", " ".join(report(directory, write=False)["issues"]))
+            for direction in (1, -1):
+                with path.open("w", encoding="utf-8") as out:
+                    print(header, file=out)
+                    for t in range(0, 2021, 24):
+                        # Valid cadence, but only 6.72 m of travel (or in reverse).
+                        print(f"{1000000+t*1000000//240},0,airship_cruise,{t},{t/240},"
+                              f"{direction*t/300},0,-2,0.8,0,0,0,0", file=out)
+                self.assertIn("sampled forward displacement", " ".join(report(directory, write=False)["issues"]))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,6 +1,6 @@
 ---
 name: openrc-native-cpp
-description: "Implement or review OpenRC C++/GDExtension code, migrate GDScript computations, or diagnose native build, parity, backend-selection and qualification failures. Use for native modules and their Godot adapters."
+description: "Implement or review OpenRC C++/GDExtension code, migrate GDScript computations, measure native performance, or diagnose build, parity, backend-selection and qualification failures. Use for native modules and their Godot adapters."
 ---
 
 # Change native OpenRC code

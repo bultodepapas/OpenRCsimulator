@@ -18,10 +18,12 @@ from pace_windows import PaceWindowAccumulator
 from render_evidence import RenderAccumulator, validate_rendering
 from gpu_coverage import validate_gpu_timing
 from graphics_evidence import validate_graphics
+from activity_evidence import activity_problems
 
 REDUCER_SOURCES = {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
                    for name in ("analysis.py", "catalog.py", "runner.py", "resource_coverage.py",
-                                "gpu_coverage.py", "pace_windows.py", "render_evidence.py", "graphics_evidence.py")}
+                                "gpu_coverage.py", "pace_windows.py", "render_evidence.py", "graphics_evidence.py",
+                                "activity_evidence.py")}
 REDUCER_SHA256 = hashlib.sha256(json.dumps(REDUCER_SOURCES, sort_keys=True).encode()).hexdigest()
 
 
@@ -232,6 +234,42 @@ def validate_stream(directory: Path, frames: dict) -> dict:
             "simulation_pace_error": simulation_pace_error,
             "phase_rendering": rendering.finish(),
             "slowest_frames": [dict(wall_ms=w/1000, frame=i, phase_index=p, end_usec=end) for w,i,p,end in sorted(slowest, reverse=True)]}
+
+
+def rotor_receipt_valid(phase: dict, manifest: dict) -> bool:
+    """Bind takeoff and sustained hover observations to the selected vehicle and phase."""
+    pilot = phase.get("pilot")
+    family = {catalog.HELICOPTER: "helicopter", catalog.DRONE: "drone"}.get(manifest.get("aircraft"))
+    if (not family or not isinstance(pilot, dict) or pilot.get("family") != family
+            or pilot.get("phase") != phase["name"] or pilot.get("takeoff_observed") is not True
+            or pilot.get("done") is not True or pilot.get("failed") is not False):
+        return False
+    start = phase.get("start_tick")
+    end = phase.get("end_tick")
+    first = pilot.get("hover_window_start_tick")
+    last = pilot.get("hover_window_end_tick")
+    if (any(type(tick) is not int for tick in (start, end, first, last))
+            or not 0 <= start <= first < last <= end or pilot.get("tick") != last
+            or pilot.get("observation_stride_ticks") != 4):
+        return False
+    seconds = manifest["sample_s"] if phase["name"] == "rotor_hover" else 1.0
+    ticks = pilot.get("inside_hover_ticks")
+    required = math.ceil(seconds / (1.0 / 240.0))
+    if (type(ticks) is not int or pilot.get("required_hover_ticks") != required
+            or ticks < required or ticks != last - first):
+        return False
+    target = 1.2 if family == "helicopter" else 1.5
+    fields = ("agl_m", "min_agl_m", "max_agl_m", "max_horizontal_displacement_m", "max_speed_mps",
+              "hover_window_min_agl_m", "hover_window_max_agl_m", "hover_window_max_horizontal_m",
+              "hover_window_max_speed_mps")
+    if any(type(pilot.get(key)) not in (int, float) or not math.isfinite(pilot[key]) for key in fields):
+        return False
+    return (pilot.get("target_agl_m") == target and abs(pilot["agl_m"] - target) <= 0.6
+            and pilot["min_agl_m"] <= pilot["agl_m"] <= pilot["max_agl_m"] <= 4.0
+            and target - 0.6 <= pilot["hover_window_min_agl_m"] <= pilot["agl_m"] <= pilot["hover_window_max_agl_m"] <= target + 0.6
+            and 0 <= pilot["hover_window_max_horizontal_m"] <= min(3.0, pilot["max_horizontal_displacement_m"])
+            and pilot["max_horizontal_displacement_m"] <= 5.0
+            and 0 <= pilot["hover_window_max_speed_mps"] <= min(1.5, pilot["max_speed_mps"]))
 
 
 def runway_receipt_valid(value: dict) -> bool:
@@ -542,9 +580,16 @@ def report(directory: Path, *, write: bool = True) -> dict:
         problems.append("missing or unsupported runtime report")
     if execution.get("failure"):
         problems.append(execution["failure"])
-    if execution.get("log", {}).get("counts", {}).get("error", 0):
+    log = execution.get("log")
+    if not isinstance(log, dict):
+        log = {}
+    counts = log.get("counts")
+    errors = counts.get("error") if isinstance(counts, dict) else None
+    if type(errors) is not int or errors < 0 or not isinstance(log.get("missing_required_text"), list):
+        problems.append("final engine log inspection is unavailable")
+    elif errors:
         problems.append("engine errors recorded")
-    if execution.get("log", {}).get("missing_required_text"):
+    if log.get("missing_required_text"):
         problems.append("runtime completion marker missing")
     shutdown = execution.get("shutdown", {})
     if not shutdown.get("stopped") or shutdown.get("forced") or shutdown.get("crash") or shutdown.get("launcher_exit_code") != 0:
@@ -642,7 +687,27 @@ def report(directory: Path, *, write: bool = True) -> dict:
         coverage = "partial"
     if any(p.get("requested") and p.get("status") != "complete" for p in phase_records):
         coverage = "partial"
+    if manifest_valid:
+        activity_issues = activity_problems(directory, manifest, requested_manifest, runtime, phase_records)
+        if activity_issues:
+            problems.extend(activity_issues)
+            coverage = "partial"
+    if manifest_valid and manifest["aircraft"] in catalog.ROTOR_AIRCRAFT:
+        expected = [p for p in manifest["phases"] if p in catalog.ROTOR_PHASES]
+        identity = runtime.get("identity", {}).get("flight_aircraft", {})
+        if expected and any(identity.get(key) != manifest["aircraft"] for key in ("requested", "flight", "model")):
+            problems.append("rotor flight identity differs from the selected vehicle")
+            coverage = "partial"
+        for cycle in range(int(manifest["cycles"])):
+            flown = [p["name"] for p in phase_records if p.get("cycle") == cycle and p.get("name") in catalog.ROTOR_PHASES]
+            if flown != expected:
+                problems.append(f"cycle {cycle} did not record the requested rotor phases in order")
+                coverage = "partial"
     for phase in phase_records:
+        if phase.get("name") in catalog.ROTOR_PHASES and phase.get("status") == "complete" and (
+                not manifest_valid or not rotor_receipt_valid(phase, manifest)):
+            problems.append(f"completed rotor phase lacks takeoff or hover evidence: {phase.get('id')}")
+            coverage = "partial"
         if phase.get("name") == "runway_circuit" and phase.get("status") == "complete" and not runway_receipt_valid(phase.get("pilot", {}).get("runway_circuit")):
             problems.append("completed runway circuit has no valid position-based lap receipt")
             coverage = "partial"
@@ -661,7 +726,7 @@ def report(directory: Path, *, write: bool = True) -> dict:
                                and p.get("name") == "startup" and type(p.get("focus_losses")) is int and p["focus_losses"] > 0)
     if focus_losses and (type(focus_losses) is not int or focus_losses > startup_focus_losses):
         problems.append("native focus loss observed; session equivalence requires diagnosis")
-    active = [p for p in phase_records if p.get("name") in ("takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover", "large_loop", "approach", "landing", "stop") and p.get("status") == "complete"]
+    active = [p for p in phase_records if p.get("name") in catalog.PILOT_PHASES and p.get("status") == "complete"]
     targets = []
     for phase in active:
         duration = phase.get("wall_seconds", 0)
@@ -727,6 +792,38 @@ def report(directory: Path, *, write: bool = True) -> dict:
             return "unavailable" if value is None else f"{value:.2f}"
         rows = "".join(f"<tr><td>{html.escape(str(p.get('name')))}</td><td>{html.escape(str(p.get('status')))}</td><td>{p.get('wall_seconds', 0):.3f}</td><td>{number(p.get('frame_ms', {}).get('p95'))}</td><td>{number(p.get('frame_ms', {}).get('p99'))}</td><td>{number(p.get('pacing', {}).get('fps_mean'))}</td><td>{number(p.get('hitches', {}).get('16.667', {}).get('slow_time_percent'))}</td><td>{p.get('hitches', {}).get('16.667', {}).get('max_consecutive', 'unavailable')}</td><td>{html.escape(str(p.get('reason', '')))}</td></tr>" for p in phase_records)
         document = f"""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'><title>OpenRC GOD TEST</title><style>body{{font:16px system-ui;margin:3em;max-width:90em;background:#10171d;color:#e6eef5}}table{{border-collapse:collapse;width:100%}}td,th{{padding:.6em;border-bottom:1px solid #43515d;text-align:left}}code{{color:#9ed7cb}}li{{margin:.4em 0}}</style><h1>OpenRC GOD TEST · {html.escape(manifest['id'])}</h1><p>Execution: {html.escape(str(result['execution']))} · Data: {result['data']} · Coverage: {html.escape(str(coverage))} · Flight: {html.escape(str(result['flight']))}</p><p>{'Rendered' if rendered else 'Headless / drawing unqualified'} · Single instrumented run. Hardware qualification and physical validation remain separate.</p><ul>{''.join('<li>'+html.escape(issue)+'</li>' for issue in problems)}</ul><table><thead><tr><th>Phase</th><th>Status</th><th>Wall s</th><th>p95 ms</th><th>p99 ms</th><th>Mean callback FPS</th><th>Slow wall % (&gt;16.667 ms)</th><th>Max slow run (frames)</th><th>Reason</th></tr></thead><tbody>{rows}</tbody></table><p>Raw evidence is retained beside this report. GPU counters are not display presentation times. Short phase percentiles are exploratory. FPS and slow-wall share use the sum of intervals assigned at their end to each phase, which differs from event-bounded phase duration. Threshold runs stop at phase changes; edge runs may be clipped. Detailed 16.667/33.333/50/100 ms observations are in report.json. These fixed thresholds are distinct from the debug bridge target plus tolerance.</p></html>"""
+        hover_rows = []
+        for phase in phase_records:
+            if (manifest_valid and phase.get("name") == "rotor_hover" and phase.get("status") == "complete"
+                    and rotor_receipt_valid(phase, manifest)):
+                p = phase["pilot"]
+                hover_rows.append(f"<tr><td>{html.escape(str(phase.get('id')))}</td>"
+                                  f"<td>{p['inside_hover_ticks'] / 240:.2f}</td>"
+                                  f"<td>{p['hover_window_min_agl_m']:.2f}–{p['hover_window_max_agl_m']:.2f}</td>"
+                                  f"<td>{p['hover_window_max_horizontal_m']:.2f}</td>"
+                                  f"<td>{p['hover_window_max_speed_mps']:.2f}</td></tr>")
+        if hover_rows:
+            section = ("<h2>Hover measurements</h2><table><tr><th>Phase</th><th>Hold (sim s)</th>"
+                       "<th>Height above ground (m)</th><th>Maximum drift (m)</th><th>Maximum speed (m/s)</th>"
+                       "</tr>" + "".join(hover_rows) + "</table><p><a href='trajectory.csv'>Sampled trajectory</a></p>")
+            document = document.replace("</html>", section + "</html>")
+        activity_rows = []
+        if not problems and coverage == "complete":
+            for phase in phase_records:
+                if phase.get("name") not in catalog.ACTIVITY_PHASES or phase.get("status") != "complete":
+                    continue
+                pilot = phase["pilot"]
+                outcome = (f"Braked to {pilot['speed_mps']:.2f} m/s" if phase["name"] == "car_drive"
+                           else f"Minimum clearance {pilot['min_agl_m']:.2f} m")
+                activity_rows.append(f"<tr><td>{html.escape(str(phase['id']))}</td>"
+                                     f"<td>{pilot['motion_ticks'] / 240:.2f}</td>"
+                                     f"<td>{pilot['forward_displacement_m']:.2f}</td>"
+                                     f"<td>{pilot['peak_speed_mps']:.2f}</td><td>{outcome}</td></tr>")
+        if activity_rows:
+            section = ("<h2>Activity movement</h2><table><tr><th>Phase</th><th>Moving time (sim s)</th>"
+                       "<th>Forward displacement (m)</th><th>Peak horizontal speed (m/s)</th><th>Outcome</th></tr>"
+                       + "".join(activity_rows) + "</table><p><a href='trajectory.csv'>Sampled trajectory</a></p>")
+            document = document.replace("</html>", section + "</html>")
         flight_notes = "".join(f"<li>{html.escape(str(item['phase_id']))}: wheel contact outside the runway rectangle was observed (minimum margin {item['minimum_wheel_runway_margin_m']:.2f} m). Collection and stopping coverage do not establish a successful runway landing.</li>" for item in flight_observations if item["wheel_outside_runway_observed"])
         if flight_notes:
             document = document.replace("<table>", "<ul>" + flight_notes + "</ul><table>", 1)

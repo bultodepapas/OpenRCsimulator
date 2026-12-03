@@ -310,6 +310,75 @@
       "criteria": [
         "Distinguish aircraft profiles from compute hosts."
       ]
+    },
+    {
+      "id": "R25",
+      "prompt": "Run a God Test campaign in this order: Mustang, helicopter, drone, Bisonte, then blimp.",
+      "expected_primary": [
+        "openrc-godtest"
+      ],
+      "avoid_automatic": [
+        "openrc-debug",
+        "openrc-godot-tests"
+      ],
+      "criteria": [
+        "Use scenario discovery and ordered campaign inputs; preview then execute the authorized workload through its supported route."
+      ]
+    },
+    {
+      "id": "R26",
+      "prompt": "Read this saved God Test report and explain the car braking result and helicopter hover drift.",
+      "expected_primary": [
+        "openrc-godtest"
+      ],
+      "avoid_automatic": [
+        "openrc-debug",
+        "openrc-remote-tests"
+      ],
+      "criteria": [
+        "Read retained brief/report evidence and eligibility; do not launch a new run just to interpret results."
+      ]
+    },
+    {
+      "id": "R27",
+      "prompt": "A stopped five-case God Test campaign recorded only two cases in suite.json. Can I report or resume the suite?",
+      "expected_primary": [
+        "openrc-godtest"
+      ],
+      "avoid_automatic": [
+        "openrc-debug",
+        "openrc-godot-tests"
+      ],
+      "criteria": [
+        "The incomplete campaign roster is refused by suite report/resume; retain and inspect individual artifacts, reconcile ownership, and use a fresh campaign when required."
+      ]
+    },
+    {
+      "id": "R28",
+      "prompt": "Find the repository tool for GDScript compiler warnings and use it to inspect this area.",
+      "expected_primary": [
+        "openrc-tools"
+      ],
+      "avoid_automatic": [
+        "openrc-debug",
+        "openrc-godtest"
+      ],
+      "criteria": [
+        "Route compiler diagnostics to the existing checker rather than a live-app or campaign workflow."
+      ]
+    },
+    {
+      "id": "R29",
+      "prompt": "Measure native aircraft callback cost with the timing ledger and same-binary switch A/B harness before making a performance claim.",
+      "expected_primary": [
+        "openrc-native-cpp"
+      ],
+      "avoid_automatic": [
+        "openrc-godtest"
+      ],
+      "criteria": [
+        "Use the aircraft-specific ledger and current admission rule; instrumented measurements and live production confirmation have distinct scope."
+      ]
     }
   ]
 }

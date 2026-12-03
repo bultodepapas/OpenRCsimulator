@@ -357,7 +357,7 @@ def report_tour(directory: Path, *, write: bool = True) -> dict:
                     target.append(f"{prefix}: recorded {key} is missing or stale compared with child evidence")
                     if key == "performance":
                         case["summary_performance_stale"] = True
-            case.update({key: reduced.get(key) for key in ("execution", "data", "coverage", "performance", "rendered", "requested_headless", "rendering", "issues", "resources", "gpu", "monitoring")})
+            case.update({key: reduced.get(key) for key in ("execution", "data", "coverage", "flight", "performance", "rendered", "requested_headless", "rendering", "issues", "resources", "gpu", "monitoring")})
             case["reducer_sha256"] = reduced.get("reducer_sha256")
             case["resources"] = case["resources"] or {"status": "unavailable"}
             case["gpu"] = case["gpu"] or {"status": "unavailable"}

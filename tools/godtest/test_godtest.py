@@ -9,7 +9,7 @@ from unittest import mock
 from types import SimpleNamespace
 
 import catalog
-from analysis import compare, report, validate_stream
+from analysis import compare, report, rotor_receipt_valid, validate_stream
 from godtest import parser, plan
 from runner import environment, write_json
 import runner
@@ -64,6 +64,34 @@ def replace_stream(directory, frames, walls, phases, split=512):
 
 
 class ManifestTests(unittest.TestCase):
+    def test_quick_flies_three_families_and_admits_takeoff_prefix(self):
+        quick = plan(parser().parse_args(["quick", "--headless", "--pause-s", "7"]))
+        self.assertEqual([case["aircraft"] for case in quick], [catalog.STIK, catalog.HELICOPTER, catalog.DRONE])
+        self.assertTrue(all(case["headless"] and case["pause_s"] == 7 for case in quick))
+        self.assertEqual(quick[-1]["camera"], "fpv")
+        for name in catalog.QUICK[1:]:
+            prefix = plan(parser().parse_args(["run", name, "--phase", "rotor_takeoff"]))[0]
+            self.assertIn("rotor_takeoff", prefix["phases"])
+            self.assertNotIn("rotor_hover", prefix["phases"])
+            for overrides in ({"start": "airborne"}, {"weather": "gusty"}, {"phases": ["rotor_hover"]},
+                              {"phases": ["roll"]}, {"dynamic_resolution_fps": 0}, {"sample_s": 181}):
+                with self.subTest(name=name, overrides=overrides), self.assertRaises(ValueError):
+                    catalog.scenario(name, overrides)
+
+    def test_hover_gates_duration_identity_and_entire_sampled_window(self):
+        manifest = catalog.scenario("drone-hover")
+        pilot = dict(family="drone", phase="rotor_hover", takeoff_observed=True, done=True, failed=False,
+                     tick=1500, hover_window_start_tick=300, hover_window_end_tick=1500,
+                     required_hover_ticks=1200, inside_hover_ticks=1200, observation_stride_ticks=4,
+                     target_agl_m=1.5, agl_m=1.55, min_agl_m=1.4, max_agl_m=1.6,
+                     max_horizontal_displacement_m=2.0, max_speed_mps=1.0, hover_window_min_agl_m=1.4,
+                     hover_window_max_agl_m=1.6, hover_window_max_horizontal_m=2.0, hover_window_max_speed_mps=1.0)
+        phase = dict(name="rotor_hover", start_tick=200, end_tick=1504, pilot=pilot)
+        self.assertTrue(rotor_receipt_valid(phase, manifest))
+        for change in (dict(family="helicopter"), dict(hover_window_min_agl_m=0.1), dict(hover_window_max_speed_mps=2),
+                       dict(hover_window_start_tick=400), dict(inside_hover_ticks=1199), dict(hover_window_max_horizontal_m=4)):
+            self.assertFalse(rotor_receipt_valid(dict(phase, pilot=dict(pilot, **change)), manifest))
+
     def test_enrolled_resume_is_refused_before_reading_or_retrying_cases(self):
         import godtest
         from tools.testqueue import common
@@ -123,6 +151,17 @@ class ManifestTests(unittest.TestCase):
 
 
 class ArtifactTests(unittest.TestCase):
+    def test_missing_final_log_cannot_pass(self):
+        with tempfile.TemporaryDirectory() as root:
+            directory = Path(root) / "run"
+            artifacts(directory)
+            execution = runner.read_json(directory / "execution.json")
+            del execution["log"]
+            write_json(directory / "execution.json", execution)
+            result = report(directory, write=False)
+            self.assertEqual(result["data"], "ineligible")
+            self.assertIn("final engine log inspection is unavailable", result["issues"])
+
     def test_only_focus_losses_after_startup_question_session_equivalence(self):
         message = "native focus loss observed; session equivalence requires diagnosis"
         for total, in_startup, flagged in ((2, 2, False), (3, 2, True), (1, 0, True), (0, 0, False)):

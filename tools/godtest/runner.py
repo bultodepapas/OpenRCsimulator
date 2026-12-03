@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import codecs
 import hashlib
 import importlib.util
 import io
@@ -15,14 +16,100 @@ import sys
 import time
 import uuid
 
-from catalog import validate
+from catalog import CARS, validate
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from tools.godot.run_checked import inspect_log
+from tools.godot.run_checked import ANSI, DIAGNOSTIC, inspect_log, run_checked
 
 ORCHESTRATOR_SOURCES = {path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in Path(__file__).parent.glob("*.py")}
 RESOURCE_SAMPLER_SOURCE_SHA256 = hashlib.sha256((ROOT / "tools/godot/resource_samples.py").read_bytes()).hexdigest()
+
+LOG_SCAN_LIMIT = 32 * 1024 * 1024
+LIVE_LOG_READ_BYTES = 256 * 1024
+LIVE_LINE_CHARS = 65536
+IMPORT_TIMEOUT_S = 600
+CACHE_FILES = ("uid_cache.bin", "global_script_class_cache.cfg", "extension_list.cfg")
+IMPORT_DESCRIPTOR_LIMIT = 8 * 1024 * 1024
+
+
+def default_output_root() -> Path:
+    configured = os.environ.get("OPENRC_GODTEST_OUTPUT_ROOT")
+    if configured:
+        return Path(configured).expanduser().resolve()
+    if os.name == "nt":
+        candidates = [Path(f"{drive}:/OpenRC") for drive in ("F", "U", "D")]
+        selected = _windows_output_root(ROOT, os.environ.get("SystemDrive", "C:"), candidates)
+        if selected is not None:
+            return selected
+    return ROOT / "tmp/godtest"
+
+
+def _windows_output_root(checkout, system_drive: str, candidates: list[Path]) -> Path | None:
+    if checkout.drive.casefold() != system_drive.rstrip("\\/").casefold():
+        return None
+    return next((candidate / "godtest" for candidate in candidates if candidate.is_dir()), None)
+
+
+def _brief(value, limit: int = 300) -> str:
+    """Keep advisory text on one printable, bounded terminal line."""
+    text = "".join(char if char.isprintable() else " " for char in str(value))
+    return " ".join(text.split())[:limit]
+
+
+class _LiveLog:
+    """Incrementally check new engine output; final inspect_log remains authoritative."""
+
+    def __init__(self, path: Path):
+        self.path = path
+        self.offset = 0
+        self.identity = None
+        self.decoder = io.IncrementalNewlineDecoder(
+            codecs.getincrementaldecoder("utf-8")(errors="replace"), translate=True)
+        self.characters = 0
+        self.line = 1
+        self.prefix = ""
+        self.continuation = False
+
+    def poll(self) -> dict | None:
+        try:
+            with self.path.open("rb") as stream:
+                stat = os.fstat(stream.fileno())
+                identity = (stat.st_dev, stat.st_ino)
+                if self.identity is not None and self.identity[1] and stat.st_ino and identity != self.identity:
+                    raise ValueError("engine log was replaced while being monitored")
+                if stat.st_size < self.offset:
+                    raise ValueError("engine log was truncated while being monitored")
+                self.identity = identity
+                stream.seek(self.offset)
+                block = stream.read(LIVE_LOG_READ_BYTES)
+                self.offset += len(block)
+        except (FileNotFoundError, PermissionError):
+            # The launcher may not have created it yet or Windows may briefly
+            # deny access. The final scan still decides whether logs are valid.
+            return None
+        if not block:
+            return None
+        decoded = self.decoder.decode(block)
+        self.characters += len(decoded)
+        if self.characters > LOG_SCAN_LIMIT:
+            raise ValueError("log grew beyond the bounded scan size")
+        fragments = decoded.split("\n")
+        for index, fragment in enumerate(fragments):
+            if not self.continuation:
+                remaining = LIVE_LINE_CHARS - len(self.prefix)
+                self.prefix += fragment[:remaining]
+                clean = ANSI.sub("", self.prefix).rstrip("\r")
+                match = DIAGNOSTIC.match(clean)
+                if match and match[1] != "WARNING":
+                    return {"kind": match[1], "line": self.line, "message": _brief(match[2])}
+                if len(fragment) > remaining:
+                    self.continuation = True
+            if index < len(fragments) - 1:
+                self.prefix = ""
+                self.continuation = False
+                self.line += 1
+        return None
 
 
 def write_json(path: Path, value: dict) -> None:
@@ -94,15 +181,163 @@ def source_identity() -> dict:
                 scope="visible app/GodTest and declared aircraft authoring inputs; imports are frozen separately", imported_cache_identity="snapshot_receipt")
 
 
-def freeze_inputs(directory: Path, identity: dict) -> dict:
+def _is_link(path: Path) -> bool:
+    return path.is_symlink() or (hasattr(path, "is_junction") and path.is_junction())
+
+
+def _cache_files(cache: Path) -> list[Path]:
+    """Collect import payload and supporting caches without following nested links."""
+    imported_dir = cache / "imported"
+    if _is_link(imported_dir):
+        raise ValueError(f"linked import input: {imported_dir}")
+    if not imported_dir.is_dir():
+        return []
+    result = []
+
+    def fail_scan(error):
+        raise ValueError(f"cannot inspect import cache: {error}") from error
+
+    for folder, dirs, files in os.walk(imported_dir, followlinks=False, onerror=fail_scan):
+        for name in dirs + files:
+            item = Path(folder) / name
+            if _is_link(item):
+                raise ValueError(f"linked import input: {item}")
+            if item.is_file():
+                result.append(item)
+    if not result:
+        return []
+    for name in CACHE_FILES:
+        item = cache / name
+        if _is_link(item):
+            raise ValueError(f"linked import input: {item}")
+        if item.is_file():
+            result.append(item)
+    return sorted(result)
+
+
+def _tracked_imports() -> set[str]:
+    try:
+        listed = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--", "app"], cwd=ROOT, timeout=30,
+                                         creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
+        return {name for name in listed.decode("utf-8").split("\0") if name.endswith(".import")}
+    except (OSError, subprocess.SubprocessError, UnicodeError) as error:
+        raise ValueError(f"cannot verify tracked import descriptors: {error}") from error
+
+
+def _restore_import_line_endings(destination: Path, relative: str, expected: str) -> bool:
+    """Restore only a byte-verified tracked descriptor with equivalent LF/CRLF content."""
+    source, target = ROOT / relative, destination / relative
+    for root, item in ((ROOT, source), (destination, target)):
+        inside = [parent for parent in [item, *item.parents] if parent != root and parent.is_relative_to(root)]
+        if any(_is_link(parent) for parent in inside) or not item.is_file():
+            return False
+    if source.stat().st_size > IMPORT_DESCRIPTOR_LIMIT or target.stat().st_size > IMPORT_DESCRIPTOR_LIMIT:
+        return False
+    original, imported = source.read_bytes(), target.read_bytes()
+    if hashlib.sha256(original).hexdigest() != expected:
+        return False
+    if original.replace(b"\r\n", b"\n") != imported.replace(b"\r\n", b"\n"):
+        return False
+    target.write_bytes(original)
+    if file_hash(target) != expected:
+        raise ValueError(f"restored import descriptor failed verification: {relative}")
+    return True
+
+
+def _checked_snapshot_import(directory: Path, destination: Path, frozen: dict, engine: Path, engine_files: dict) -> tuple[dict, dict]:
+    """Import only the private snapshot under isolated data, config and temp roots."""
+    from tools.graphics.launch import _research_project_settings
+
+    app = destination / "app"
+    settings, _ = _research_project_settings(app)
+    if settings.get("application/config/name") != '"OpenRC Simulator"':
+        raise ValueError("private import requires the canonical OpenRC Simulator project name")
+    if (settings.get("application/config/use_custom_user_dir", "false") != "false"
+            or settings.get("application/config/project_settings_override", '""') != '""'
+            or settings.get("application/config/use_hidden_project_data_directory", "true") != "true"
+            or any(os.path.lexists(app / name) for name in ("override.cfg", "project.binary"))):
+        raise ValueError("private import cannot isolate this project's custom user directory, override or cache settings")
+    cache = app / ".godot"
+    if os.path.lexists(cache):
+        raise ValueError("private import requires an empty snapshot cache location")
+    profile, temporary = directory / "import-profile", directory / "import-temp"
+    profile.mkdir(exist_ok=False)
+    temporary.mkdir(exist_ok=False)
+    env = {"APPDATA": profile, "LOCALAPPDATA": profile, "XDG_DATA_HOME": profile,
+           "XDG_CONFIG_HOME": profile / "config", "XDG_CACHE_HOME": profile / "cache",
+           "TMP": temporary, "TEMP": temporary, "TMPDIR": temporary,
+           "OPENRC_GODTEST_CONFIG": None, "OPENRC_DEBUG_BRIDGE": None}
+    command = [str(engine), "--headless", "--path", str(app), "--audio-driver", "Dummy", "--import"]
+    print(f"  importing frozen source with a private profile (timeout {IMPORT_TIMEOUT_S} s); diagnostics: {directory / 'import-check'}", flush=True)
+    previous_cwd = Path.cwd()
+    try:
+        os.chdir(destination)
+        with environment(env), open(os.devnull, "w", encoding="utf-8") as quiet, contextlib.redirect_stdout(quiet):
+            result = run_checked(command, directory / "import-check", timeout=IMPORT_TIMEOUT_S, label="godtest-import")
+    finally:
+        os.chdir(previous_cwd)
+    if result.get("ok") is not True or result.get("complete") is not True:
+        raise ValueError(f"private source import failed ({result.get('reason', 'unknown')}); see {result.get('report', directory / 'import-check')}")
+    for name, expected in engine_files.items():
+        if not Path(name).is_file() or file_hash(Path(name)) != expected:
+            raise ValueError(f"engine changed during private source import: {name}")
+    changed = []
+    for relative, expected in frozen.items():
+        item = destination / relative
+        if not item.is_file() or _is_link(item) or file_hash(item) != expected:
+            changed.append(relative)
+    candidates = [relative for relative in changed if relative.endswith(".import")]
+    tracked = _tracked_imports() if candidates else set()
+    restored = [relative for relative in candidates
+                if relative in tracked and _restore_import_line_endings(destination, relative, frozen[relative])]
+    if restored:
+        print(f"  restored {len(restored)} tracked import descriptor(s) with line-ending-only changes", flush=True)
+        restored_set = set(restored)
+        changed = [relative for relative in changed if relative not in restored_set]
+    if changed:
+        raise ValueError("private source import changed frozen inputs: " + ", ".join(changed[:12]))
+    if _is_link(cache):
+        raise ValueError("private source import created a linked cache")
+    paths = _cache_files(cache)
+    if not paths:
+        raise ValueError("private source import produced no usable imported cache; inspect the checked import report")
+    imported = {item.relative_to(destination).as_posix(): file_hash(item) for item in paths}
+    generated = []
+
+    def fail_scan(error):
+        raise ValueError(f"cannot inspect imported source: {error}") from error
+
+    for folder, dirs, files in os.walk(destination, followlinks=False, onerror=fail_scan):
+        if Path(folder) == app and ".godot" in dirs:
+            dirs.remove(".godot")
+        for name in dirs + files:
+            item = Path(folder) / name
+            if _is_link(item):
+                raise ValueError(f"private source import created a link: {item}")
+            if item.is_file():
+                relative = item.relative_to(destination).as_posix()
+                if relative not in frozen:
+                    imported[relative] = file_hash(item)
+                    generated.append(relative)
+    return imported, {"method": "checked_import", "report": result.get("report"), "engine_files": engine_files,
+                      "generated_files": sorted(generated), "line_endings_restored": sorted(restored)}
+
+
+def freeze_inputs(directory: Path, identity: dict, *, engine: Path | None = None, engine_files: dict | None = None) -> dict:
     """Copy verified bytes, including dirty inputs; never link back into a changing tree.
 
     Uses the same before/copied-content checks as the graphics preparation tool,
     without that tool's deliberate renderer/project mutations.
     """
+    directory = directory.resolve()
     cache = ROOT / "app/.godot"
-    cached_files = list((cache / "imported").rglob("*")) if (cache / "imported").exists() else []
-    cached_files.extend(cache / name for name in ("uid_cache.bin", "global_script_class_cache.cfg", "extension_list.cfg") if (cache / name).is_file())
+    cached_files = _cache_files(cache)
+    if not cached_files:
+        from tools.testqueue.common import enabled
+        if enabled():
+            raise ValueError("managed GOD TEST requires a prepared import cache from the test-queue worker; inspect worker import preparation")
+        if sys.platform == "darwin":
+            raise ValueError("macOS GOD TEST requires a prepared import cache; use the pinned-engine import workflow before retrying")
     required_bytes = sum((ROOT / relative).stat().st_size for relative in identity["files"])
     required_bytes += sum(path.stat().st_size for path in cached_files if path.is_file())
     reserve_bytes = 512 * 1024 * 1024
@@ -111,7 +346,8 @@ def freeze_inputs(directory: Path, identity: dict) -> dict:
     destination = directory / "source"
     destination.mkdir(exist_ok=False)
     frozen = {}
-    for relative, expected in identity["files"].items():
+    last_notice = time.monotonic()
+    for index, (relative, expected) in enumerate(identity["files"].items(), 1):
         source, target = ROOT / relative, destination / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         if file_hash(source) != expected:
@@ -120,9 +356,13 @@ def freeze_inputs(directory: Path, identity: dict) -> dict:
         if file_hash(target) != expected or file_hash(source) != expected:
             raise ValueError(f"source changed during snapshot: {relative}; retry in a fresh run directory")
         frozen[relative] = expected
+        now = time.monotonic()
+        if now - last_notice >= 15:
+            print(f"  freezing source: {index}/{len(identity['files'])} files", flush=True)
+            last_notice = now
     imported = {}
-    for source in cached_files:
-        if source.is_symlink() or (hasattr(source, "is_junction") and source.is_junction()):
+    for index, source in enumerate(cached_files, 1):
+        if _is_link(source):
             raise ValueError(f"linked import input: {source}")
         if not source.is_file(): continue
         relative = source.relative_to(ROOT).as_posix()
@@ -130,16 +370,24 @@ def freeze_inputs(directory: Path, identity: dict) -> dict:
         target.parent.mkdir(parents=True, exist_ok=True)
         expected = file_hash(source)
         shutil.copy2(source, target)
-        if file_hash(target) != expected:
+        if file_hash(target) != expected or file_hash(source) != expected:
             raise ValueError(f"import input changed during copy: {relative}")
         imported[relative] = expected
+        now = time.monotonic()
+        if now - last_notice >= 15:
+            print(f"  freezing imports: {index}/{len(cached_files)} entries", flush=True)
+            last_notice = now
+    preparation = {"method": "prepared_cache"}
     if not imported:
-        raise ValueError("no prepared Godot import cache; use the existing pinned-engine import workflow first")
+        if engine is None:
+            raise ValueError("no prepared Godot import cache; select the pinned engine for a private source import")
+        imported, preparation = _checked_snapshot_import(directory, destination, frozen, engine, engine_files or {str(engine): file_hash(engine)})
     receipt = dict(format="openrc-godtest-source-v1", root=str(destination), files=frozen, imports=imported,
                    imported_digest=hashlib.sha256(json.dumps(imported, sort_keys=True).encode()).hexdigest(),
                    links=False, project_mutated=False,
                    consistency="per-file verified copy; not an atomic filesystem or Git-commit snapshot",
-                   source_digest=hashlib.sha256(json.dumps(frozen, sort_keys=True).encode()).hexdigest())
+                   source_digest=hashlib.sha256(json.dumps(frozen, sort_keys=True).encode()).hexdigest(),
+                   import_preparation=preparation)
     write_json(directory / "snapshot.json", receipt)
     return receipt
 
@@ -309,7 +557,7 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
         raise ValueError("GOD TEST on an enrolled host requires the admitted godtest.py CLI or inherited attempt")
     validate(manifest)
     render_options = rendering_options(manifest)
-    if manifest.get("require_native") and not manifest["headless"]:
+    if manifest.get("require_native") and not manifest["headless"] and manifest["aircraft"] not in CARS:
         # Fail before creating, freezing or launching, not after a reference-backend flight.
         stale = native_install_problem(Path(snapshot["root"]) if snapshot else ROOT,
                                        engine=Path(godot or _bridge().godot()).resolve())
@@ -321,21 +569,32 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
         # Fail before freezing/launching when the existing pinned CPU backend is missing.
         from tools.godot.resource_samples import load_backend
         load_backend()
-    path = (output or ROOT / "tmp/godtest" / f"{manifest['id']}-{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:8]}").resolve()
+    path = (output or default_output_root() / f"{manifest['id']}-{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:8]}").resolve()
     if path.exists():
         raise ValueError(f"output must be new: {path}")
     path.mkdir(parents=True)
+    print(f"  output: {path}", flush=True)
+    print(f"  engine log: {path / 'bridge/engine.log'}", flush=True)
     requested = dict(manifest)
     manifest = dict(manifest, output_dir=str(path))
     validate(manifest, resolved=True)
     write_json(path / "manifest.requested.json", requested)
+    print("  identifying current source inputs", flush=True)
     before = source_identity()
     write_json(path / "identity.before.json", before)
     if before.get("excluded_or_missing"):
         raise ValueError("required snapshot inputs are missing or linked: " + ", ".join(before["excluded_or_missing"][:12]) + "; restore the declared authoring inputs in a sparse checkout before running")
+    bridge = _bridge()
+    engine_path = Path(godot).resolve() if godot else Path(bridge.godot()).resolve()
+    if not engine_path.is_file():
+        raise ValueError(f"engine not found: {engine_path}")
+    engine_files = {str(engine_path): file_hash(engine_path)}
+    direct = _engine_executable(engine_path)
+    if direct != engine_path and direct.is_file():
+        engine_files[str(direct)] = file_hash(direct)
     if snapshot is None:
-        print("  freezing current source and prepared imports", flush=True)
-        snapshot = freeze_inputs(path, before)
+        print("  freezing current source and imports", flush=True)
+        snapshot = freeze_inputs(path, before, engine=engine_path, engine_files=engine_files)
     else:
         print("  verifying shared frozen suite inputs", flush=True)
         if check_frozen(snapshot):
@@ -350,7 +609,6 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
         write_json(path / "launch-snapshot.json", launch_snapshot)
     validate(manifest, resolved=True)
     write_json(path / "manifest.resolved.json", manifest)
-    bridge = _bridge()
     launcher = ["--app", str(Path(launch_snapshot["root"]) / "app"), "--out", str(path / "bridge"), "--profile", str(path / "profile"), "--resolution", f"{manifest['resolution'][0]}x{manifest['resolution'][1]}", "--timeout", str(min(180, manifest["timeout_s"]))]
     for key, value in render_options.items():
         launcher += ["--" + key.replace("_", "-"), value]
@@ -381,23 +639,19 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
     launched = False
     timed_out = False
     interrupted = False
-    engine_path = Path(godot).resolve() if godot else Path(bridge.godot()).resolve()
-    if not engine_path.is_file():
-        raise ValueError(f"engine not found: {engine_path}")
-    capture["engine_files"] = {str(engine_path): file_hash(engine_path)}
+    capture["engine_files"] = engine_files
     capture["engine_command_verified"] = False
-    direct = _engine_executable(engine_path)
-    if direct != engine_path and direct.is_file():
-        capture["engine_files"][str(direct)] = file_hash(direct)
     launch_began = time.monotonic()
     child_env = {"OPENRC_GODTEST_CONFIG": str(path / "manifest.resolved.json"), "OPENRC_SCENE_DETAIL": manifest["scene_detail"], "OPENRC_DEBUG_BRIDGE": None, "OPENRC_DIAGNOSTIC_CAPTURE_ID": path.name, "OPENRC_GODOT": str(engine_path)}
     try:
+        print("  launching application and waiting for debug bridge", flush=True)
         with environment(child_env):
             status, launch = _call(bridge.launch, launcher)
         capture["launch_to_bridge_s"] = time.monotonic() - launch_began
         if status or not launch.get("ok"):
             raise RuntimeError(f"launcher refused: {launch}")
         launched = True
+        print(f"  debug bridge ready after {capture['launch_to_bridge_s']:.1f} s", flush=True)
         capture["launch"] = {key: value for key, value in launch.items() if key not in ("token", "use")}
         session = bridge.session_for(int(launch["port"]))
         command = session.get("command", [])
@@ -428,6 +682,9 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
             capture["gpu_observation"]["start_returned_usec"] = time.perf_counter_ns() // 1000
         deadline = launch_began + float(manifest["timeout_s"]) + 10
         last_phase = None
+        last_notice = time.monotonic()
+        next_progress_poll = 0.0
+        live_log = _LiveLog(path / "bridge/engine.log")
         while not (path / "runtime.json").exists():
             if monitor:
                 monitor_failure = monitor.early_failure()
@@ -440,27 +697,40 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
                 raise TimeoutError("scenario wall deadline expired")
             if sampler:
                 sampler.poll()
-            log_path = path / "bridge/engine.log"
-            if log_path.exists() and time.monotonic() - launch_began > 2:
-                diagnostics = inspect_log(log_path, [], max_chars=32 * 1024 * 1024)
-                if diagnostics["counts"]["error"]:
-                    raise RuntimeError("engine errors observed; stopping owned run and retaining partial evidence")
-            try:
-                progress = read_json(path / "progress.json", 65536)
-                phase = (progress.get("cycle"), progress.get("phase"))
-                if phase != last_phase:
-                    print(f"  cycle {phase[0]} · {phase[1] or 'finishing'}", flush=True)
-                    last_phase = phase
-            except (FileNotFoundError, PermissionError):
-                # Progress is advisory; Windows may briefly deny reads while the
-                # runtime publishes its replacement. Final data is separate.
-                capture["progress_read_retries"] = capture.get("progress_read_retries", 0) + 1
+            now = time.monotonic()
+            if now - launch_began > 2:
+                diagnostic = live_log.poll()
+                if diagnostic:
+                    raise RuntimeError(f"engine {diagnostic['kind']} at log line {diagnostic['line']}: "
+                                       f"{diagnostic['message']}; see {live_log.path}")
+            if now >= next_progress_poll:
+                next_progress_poll = now + 1.0
+                try:
+                    progress = read_json(path / "progress.json", 65536)
+                    phase = (progress.get("cycle"), progress.get("phase"), progress.get("state"), progress.get("reason"))
+                    if phase != last_phase:
+                        detail = f"cycle {_brief(phase[0])}, phase {_brief(phase[1] or 'finishing')}, state {_brief(phase[2] or 'unknown')}"
+                        if phase[3]:
+                            detail += f", reason: {_brief(phase[3])}"
+                        print(f"  {detail} ({now - launch_began:.0f} s)", flush=True)
+                        last_phase = phase
+                        last_notice = now
+                except (OSError, ValueError, UnicodeError):
+                    # Progress is advisory. A replacement may be busy, absent or
+                    # incomplete while the separate final report is published.
+                    capture["progress_read_retries"] = capture.get("progress_read_retries", 0) + 1
+            if now - last_notice >= 15:
+                detail = f"cycle {_brief(last_phase[0])}, phase {_brief(last_phase[1] or 'finishing')}" if last_phase else "waiting for scenario progress"
+                print(f"  {detail} ({now - launch_began:.0f} s elapsed)", flush=True)
+                last_notice = now
             time.sleep(0.2)
         capture["state"] = "runtime_finished"
+        print("  scenario finished; collecting final evidence", flush=True)
     except (OSError, RuntimeError, ValueError, TimeoutError, KeyboardInterrupt) as error:
         interrupted = isinstance(error, KeyboardInterrupt)
         capture["failure"] = f"{type(error).__name__}: {error}"
         capture["state"] = "timeout" if timed_out else "failed"
+        print(f"  {capture['failure']}; output: {path}", flush=True)
     finally:
         if sampler:
             try:
@@ -498,6 +768,7 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
             capture["failure"] = "frame watch incomplete: " + str(capture["frame_watch"].get("error"))
             capture["state"] = "failed"
         if launched:
+            print("  stopping owned application", flush=True)
             with environment({"OPENRC_DEBUG_BRIDGE": launch["port"]}):
                 status, stopped = _call(bridge.stop, [])
                 if status or not stopped.get("stopped"):
@@ -511,7 +782,21 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
         capture["elapsed_wall_s"] = time.monotonic() - launch_began
         log = path / "bridge/engine.log"
         if log.is_file():
-            capture["log"] = inspect_log(log, ["GOD_TEST_FINISHED"], max_chars=32 * 1024 * 1024)
+            try:
+                capture["log"] = inspect_log(log, ["GOD_TEST_FINISHED"], max_chars=LOG_SCAN_LIMIT)
+                errors = [item for item in capture["log"]["diagnostics"] if item["severity"] == "error"]
+                if errors:
+                    first = errors[0]
+                    print(f"  engine {first['kind']} at log line {first['line']}: {_brief(first['message'])}; see {log}", flush=True)
+                elif capture["log"]["counts"]["error"]:
+                    print(f"  engine reported {capture['log']['counts']['error']} error(s); see {log}", flush=True)
+            except (OSError, ValueError) as error:
+                capture["log_error"] = f"{type(error).__name__}: {error}"
+                if not capture["failure"]:
+                    capture["failure"] = "final engine log inspection failed: " + capture["log_error"]
+                    capture["state"] = "failed"
+                print(f"  final engine log inspection failed: {capture['log_error']}; see {log}", flush=True)
+        print("  verifying final source and engine evidence", flush=True)
         after = source_identity()
         write_json(path / "identity.after.json", after)
         capture["working_tree_changed"] = before["digest"] != after["digest"]

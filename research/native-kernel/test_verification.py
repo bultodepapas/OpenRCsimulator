@@ -1,7 +1,10 @@
 """NK-3 promotion regressions: disposable evidence, no compiler, library or Godot required."""
 
+import ast
+import contextlib
 import copy
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -22,6 +25,7 @@ def load(name):
 
 builder = load("build")
 runner = load("run")
+windows = load("build_windows")
 BINARY = "a" * 64
 ENGINE_VERSION = "4.8-beta2 (official)"
 ENGINE = "e" * 64
@@ -524,6 +528,269 @@ class ManualLoadingInstallation(unittest.TestCase):
         with self.assertRaises(SystemExit):
             self.prepare()
         self.assertEqual(alternate_registry.read_bytes(), self.own_entry + b"\n")
+
+
+KERNEL = builder.locked.SOURCES / "nk_kernel.cpp"
+# Command lines as SCons emits them with godot-cpp 10.0.0-stable flags (tools/common_compiler_flags.py, linux.py,
+# windows.py) followed by the builders' appended policy; only the kernel translation unit is checked.
+LINUX_COMPILE = ("g++ -o lib/obj/nk_kernel.cpp.linux.template_release.x86_64.os -c -std=c++17 -fno-exceptions "
+                 "-fno-fast-math -ffp-contract=off -fexceptions --param=inline-unit-growth=1000 -std=c++17 -fPIC -Wwrite-strings "
+                 "-m64 -march=x86-64 "
+                 "-fvisibility=hidden -O3 -fPIC -DLINUX_ENABLED -DUNIX_ENABLED -DTHREADS_ENABLED -DNDEBUG "
+                 "-DGDEXTENSION -I/t/godot-cpp/include -I/t/godot-cpp/gen/include -I/t/src " + KERNEL.as_posix())
+LINUX_LINK = ("g++ -o lib/libopenrc_native_kernel.so -Wl,-R,'$ORIGIN' -m64 -march=x86-64 -static-libgcc "
+              "-static-libstdc++ -fvisibility=hidden -s -shared lib/obj/nk_kernel.cpp.linux.template_release.x86_64.os "
+              "/t/godot-cpp/bin/libgodot-cpp.linux.template_release.x86_64.a")
+WINDOWS_COMPILE = ("g++ -o lib\\obj\\nk_kernel.cpp.windows.template_release.x86_64.o -c -std=c++17 -fno-exceptions "
+                   "-fno-fast-math -ffp-contract=off -fexceptions --param=inline-unit-growth=1000 -std=c++17 -fno-builtin-sin "
+                   "-fno-builtin-cos "
+                   "-DNK_ENGINE_LERP_SOURCE_ORDER=1 -DNK_ENGINE_SQRT_SSE2=1 -Wwrite-strings -fvisibility=hidden -O3 "
+                   '-DWINDOWS_ENABLED -DTHREADS_ENABLED -DNDEBUG -DGDEXTENSION "-ID:\\Open RC\\godot-cpp\\include" '
+                   "-ID:\\t\\godot-cpp\\gen\\include -ID:\\t\\src D:\\t\\src\\nk_kernel.cpp")
+# Layout of the observed MinGW link (2026-12-02 build of 7b41062c2): -o after -shared, then an import library.
+WINDOWS_LINK = ("g++ -Wl,--no-undefined -static -static-libgcc -static-libstdc++ -fvisibility=hidden -s -static-libgcc "
+                '-static-libstdc++ -shared -o "lib\\openrc_native_kernel.dll" lib\\obj\\nk_kernel.cpp.windows.template_release.x86_64.o  '
+                "D:\\t\\godot-cpp\\bin\\libgodot-cpp.windows.template_release.x86_64.a -Wl,--out-implib,lib\\libopenrc_native_kernel.a")
+TARGET = {"target_march": "x86-64", "target_mtune": "generic"}
+
+
+class Reached(Exception):
+    """The installer passed every receipt check before the oracle evidence."""
+
+
+class EffectiveBuildFlags(unittest.TestCase):
+    """NK-13: effective Linux/Windows compile and link options are pinned by the lock and receipts."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory(prefix="nk13-flags-")
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.lock = builder.locked.load_lock()
+
+    def observed(self, compile_command, link_command, is_windows=False):
+        database = self.root / "compile_commands.json"
+        database.write_text(json.dumps([
+            {"directory": str(self.root), "file": str(self.root / "godot-cpp/src/variant/variant.cpp"),
+             "command": "g++ -O0 -c variant.cpp"},  # bindings are scanned for refusals but not compared
+            {"directory": str(KERNEL.parent), "file": KERNEL.name, "command": compile_command}]))
+        commands = builder.kernel_compile_commands(database, windows=is_windows)
+        library = self.root / ("openrc_native_kernel.dll" if is_windows else "libopenrc_native_kernel.so")
+        library.write_bytes(b"library")
+        log = self.root / "build.log"
+        log.write_text("scons: Building targets ...\n" + compile_command + "\n" + link_command + "\n")
+        link = builder.link_command(log, library, self.root / "link-command.json", windows=is_windows)
+        with patch.object(builder, "target_defaults", return_value=dict(TARGET)):
+            return builder.observed_effective_flags(commands, link)
+
+    def check(self, observed, platform="linux", allow_unpinned=False):
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            builder.check_effective_flags(observed, platform, self.lock, "test", allow_unpinned=allow_unpinned)
+        return output.getvalue()
+
+    def test_denylist_equals_the_macos_builders(self):
+        tree = ast.parse((HERE / "build_macos.py").read_text(encoding="utf-8"))
+        macos = [ast.literal_eval(node.value) for node in tree.body if isinstance(node, ast.Assign)
+                 and any(getattr(target, "id", "") == "UNSAFE_FLAGS" for target in node.targets)]
+        self.assertEqual(macos, [builder.UNSAFE_MATH_FLAGS])
+
+    def test_lock_declares_every_key_and_the_godot_cpp_release_values(self):
+        for platform in ("linux", "windows"):
+            expected = self.lock["effective_flags"][platform]
+            self.assertEqual(tuple(expected), builder.EFFECTIVE_FLAG_KEYS)
+            self.assertEqual((expected["optimization"], expected["lto_compile"], expected["lto_link"],
+                              expected["visibility"], expected["rtti"], expected["exceptions"], expected["std"]),
+                             ("-O3", "unset", "unset", "-fvisibility=hidden", "unset", "-fexceptions", "-std=c++17"))
+            self.assertEqual(expected["unsafe_math"], [])
+            self.assertEqual(expected["inlining"], self.lock["linux"]["inlining_flags"])
+        self.assertEqual(self.lock["linux"]["inlining_flags"], ["--param=inline-unit-growth=1000"])
+        self.assertEqual(self.lock["effective_flags"]["linux"]["march"], "-march=x86-64")
+        self.assertEqual(self.lock["effective_flags"]["windows"]["march"], "unset")
+
+    def test_actual_linux_and_windows_commands_match_the_lock(self):
+        linux = self.observed(LINUX_COMPILE, LINUX_LINK)
+        self.assertEqual(linux["floating_point"], ["-fno-fast-math", "-ffp-contract=off"])
+        self.assertNotIn("UNPINNED", self.check(linux))
+        windows_flags = self.observed(WINDOWS_COMPILE, WINDOWS_LINK, is_windows=True)
+        self.assertEqual(windows_flags["march"], "unset")
+        self.assertNotIn("UNPINNED", self.check(windows_flags, "windows"))
+        with self.assertRaises(SystemExit):
+            self.check(dict(windows_flags, target_march="x86-64-v3"), "windows")
+        with self.assertRaises(SystemExit):
+            self.check(windows_flags, "linux")  # -march and floating-point options differ by platform
+
+    def test_mismatched_optimization_march_lto_rtti_and_contraction_fail_the_build(self):
+        for name, compile_command, link_command in (
+                ("optimization", LINUX_COMPILE.replace(" -O3 ", " -O3 -O2 "), LINUX_LINK),
+                ("march", LINUX_COMPILE.replace("-march=x86-64", "-march=x86-64 -march=native"), LINUX_LINK),
+                ("mtune", LINUX_COMPILE.replace(" -O3 ", " -O3 -mtune=native "), LINUX_LINK),
+                ("lto", LINUX_COMPILE.replace(" -O3 ", " -O3 -flto=auto "), LINUX_LINK.replace(" -s ", " -s -flto ")),
+                ("lto link only", LINUX_COMPILE, LINUX_LINK.replace(" -s ", " -s -flto ")),
+                ("rtti", LINUX_COMPILE.replace(" -O3 ", " -O3 -fno-rtti "), LINUX_LINK),
+                ("visibility", LINUX_COMPILE.replace(" -O3 ", " -O3 -fvisibility=default "), LINUX_LINK),
+                ("exceptions", LINUX_COMPILE.replace(" -fPIC -W", " -fno-exceptions -fPIC -W"), LINUX_LINK),
+                ("contraction", LINUX_COMPILE.replace(" -O3 ", " -O3 -ffp-contract=fast "), LINUX_LINK),
+                ("inlining pin missing", LINUX_COMPILE.replace(" --param=inline-unit-growth=1000", ""), LINUX_LINK),
+                ("inlining pin overridden", LINUX_COMPILE.replace(" -O3 ", " -O3 --param=inline-unit-growth=40 "),
+                 LINUX_LINK),
+                ("inliner option added", LINUX_COMPILE.replace(" -O3 ", " -O3 -fno-inline-functions "), LINUX_LINK)):
+            with self.subTest(name), self.assertRaises(SystemExit):
+                self.check(self.observed(compile_command, link_command))
+
+    def test_denylisted_option_fails_even_if_the_lock_were_to_allow_it(self):
+        args = builder.split_command(LINUX_COMPILE.replace(" -O3 ", " -O3 -ffast-math "))
+        observed = builder.effective_flags(args, builder.split_command(LINUX_LINK), TARGET)
+        self.lock["effective_flags"]["linux"]["unsafe_math"] = ["-ffast-math"]
+        self.lock["effective_flags"]["linux"]["floating_point"] = None
+        with self.assertRaises(SystemExit):
+            self.check(observed, allow_unpinned=True)
+
+    def test_refused_options_fail_in_any_compiled_unit_and_the_link(self):
+        options = [*sorted(builder.UNSAFE_MATH_FLAGS), "-fsingle-precision-constant", "-fcx-limited-range",
+                   "-fcx-fortran-rules", "-mrecip", "-mrecip=all", "-mdaz-ftz", "-mfpmath=387", "-mfpmath=sse+387",
+                   "-mfpmath=both", "-mno-sse", "-mno-sse2", "-mpc32", "-mpc64", "@/t/extra-options.rsp",
+                   "-include /t/forced.h", "-include/t/forced.h", "-imacros /t/macros.h", "-specs=/t/custom.specs",
+                   "-specs /t/custom.specs", "-fplugin=/t/plugin.so", "-fplugin-arg-plugin-key=1"]
+        for option in options:
+            for place in ("kernel", "bindings", "link"):
+                compile_command = LINUX_COMPILE.replace(" -O3 ", f" -O3 {option} ") if place == "kernel" else LINUX_COMPILE
+                link_command = LINUX_LINK.replace(" -s ", f" -s {option} ") if place == "link" else LINUX_LINK
+                bindings = f"g++ -O3 {option} -c variant.cpp" if place == "bindings" else "g++ -O3 -c variant.cpp"
+                database = self.root / "compile_commands.json"
+                database.write_text(json.dumps([
+                    {"directory": str(self.root), "file": "godot-cpp/src/variant/variant.cpp", "command": bindings},
+                    {"directory": str(KERNEL.parent), "file": KERNEL.name, "command": compile_command}]))
+                library = self.root / "libopenrc_native_kernel.so"
+                library.write_bytes(b"library")
+                log = self.root / "build.log"
+                log.write_text(link_command + "\n")
+                with self.subTest(option=option, place=place), self.assertRaises(SystemExit) as refused:
+                    builder.kernel_compile_commands(database)
+                    builder.link_command(log, library, self.root / "link-command.json")
+                expected = {"kernel": KERNEL.name, "bindings": "variant.cpp", "link": "the link of"}[place]
+                self.assertIn(expected, str(refused.exception))
+        # The ordinary commands, including -I include paths and -Wl options, are not refused.
+        self.assertEqual(builder.refused_options(builder.split_command(LINUX_COMPILE)), [])
+        self.assertEqual(builder.refused_options(builder.split_command(LINUX_LINK)), [])
+        self.assertEqual(builder.refused_options(builder.split_command(WINDOWS_COMPILE, True)), [])
+        self.assertEqual(builder.refused_options(builder.split_command(WINDOWS_LINK, True)), [])
+
+    def test_receipt_commands_hide_local_paths_but_checks_use_the_real_ones(self):
+        posix = builder.split_command(
+            "g++ -o /w/repo/tmp/nk/build/linux/lib/libx.so -I/w/repo/tmp/nk/godot-cpp/include "
+            "-I/w/repo/research/native-kernel/src /w/repo/research/native-kernel/src/nk_kernel.cpp "
+            "-Wl,-R,'$ORIGIN' /w/repo2/other.a /w/repo")
+        anchors = [("<build>", "/w/repo/tmp/nk/build/linux"), ("<tool-root>", "/w/repo/tmp/nk"), ("<repo>", "/w/repo")]
+        self.assertEqual(builder.portable_command(posix, anchors), [
+            "g++", "-o", "<build>/lib/libx.so", "-I<tool-root>/godot-cpp/include",
+            "-I<repo>/research/native-kernel/src", "<repo>/research/native-kernel/src/nk_kernel.cpp",
+            "-Wl,-R,$ORIGIN", "/w/repo2/other.a", "<repo>"])  # a sibling directory is not an anchor
+        windows_args = builder.split_command(
+            'g++ -o lib\\obj\\nk.o "-ID:\\Open RC\\nk\\godot-cpp\\include" -Id:/open-rc/nk/gen '
+            "-ID:\\OpenRC\\nk-dev\\research\\native-kernel\\src D:\\OpenRC\\nk-dev\\research\\native-kernel\\src\\nk.cpp",
+            True)
+        anchors = [("<tool-root>", "D:\\Open RC\\nk"), ("<tool-root>", "D:\\open-rc\\nk"), ("<repo>", "D:\\OpenRC\\nk-dev")]
+        self.assertEqual(builder.portable_command(windows_args, anchors, windows=True), [
+            "g++", "-o", "lib\\obj\\nk.o", "-I<tool-root>\\godot-cpp\\include", "-I<tool-root>/gen",
+            "-I<repo>\\research\\native-kernel\\src", "<repo>\\research\\native-kernel\\src\\nk.cpp"])
+        self.assertEqual({placeholder for placeholder, _ in builder.path_anchors(build=HERE, tool_root=HERE, repo=HERE)},
+                         {"<build>", "<tool-root>", "<repo>"})
+
+    def test_build_prints_a_null_lock_value_and_install_refuses_it(self):
+        observed = self.observed(LINUX_COMPILE, LINUX_LINK)
+        self.lock["effective_flags"]["linux"]["target_mtune"] = None
+        printed = self.check(observed, allow_unpinned=True)
+        self.assertIn('NK-13 UNPINNED effective_flags.linux.target_mtune = "generic"', printed)
+        with self.assertRaises(SystemExit) as refused:
+            self.check(observed)
+        self.assertIn("unpinned", str(refused.exception))
+        self.linux_tool_root(observed)
+        with patch.object(builder.locked, "load_lock", return_value=self.lock), \
+                self.assertRaises(SystemExit) as refused:
+            self.install_linux()
+        self.assertIn("unpinned", str(refused.exception))
+
+    def test_missing_kernel_unit_repeated_link_and_stale_link_record_are_refused(self):
+        database = self.root / "compile_commands.json"
+        database.write_text(json.dumps([{"directory": str(self.root), "file": "other.cpp", "command": "g++ -c other.cpp"}]))
+        with self.assertRaises(SystemExit):
+            builder.kernel_compile_commands(database)
+        library = self.root / "libopenrc_native_kernel.so"
+        library.write_bytes(b"first")
+        log, record = self.root / "build.log", self.root / "link-command.json"
+        log.write_text(LINUX_LINK + "\n" + LINUX_LINK + "\n")
+        with self.assertRaises(SystemExit):
+            builder.link_command(log, library, record)
+        log.write_text(LINUX_LINK + "\n")
+        self.assertEqual(builder.link_command(log, library, record), builder.split_command(LINUX_LINK))
+        log.write_text("scons: `.' is up to date.\n")  # SCons did not relink these exact bytes
+        self.assertEqual(builder.link_command(log, library, record), builder.split_command(LINUX_LINK))
+        library.write_bytes(b"different bytes")
+        with self.assertRaises(SystemExit):
+            builder.link_command(log, library, record)
+
+    def linux_tool_root(self, effective):
+        library = self.root / f"lib/lib{builder.NAME}.so"
+        library.parent.mkdir(parents=True, exist_ok=True)
+        library.write_bytes(b"library")
+        receipt = {"mutant": False, "binary_sha256": builder.sha256_file(library),
+                   "source_sha256": builder.source_digest(), "reference_sources_sha256": copy.deepcopy(SOURCES),
+                   "builder_sha256": builder.sha256_file(Path(builder.__file__)),
+                   "lock_sha256": builder.sha256_file(builder.locked.LOCK_PATH),
+                   "backend_version": builder.BACKEND_VERSION, "abi_version": builder.ABI_VERSION}
+        if effective is not None:
+            receipt["effective_flags"] = effective
+        (self.root / "build-receipt.json").write_text(json.dumps(receipt))
+
+    def install_linux(self):
+        with patch.object(builder, "TOOL_ROOT", self.root), \
+                patch.object(builder, "mirrored_sources", return_value=copy.deepcopy(SOURCES)), \
+                patch.object(builder, "find_verification", side_effect=Reached), \
+                contextlib.redirect_stdout(io.StringIO()):
+            builder.install_app()
+
+    def test_install_app_refuses_missing_or_mismatched_effective_flags(self):
+        matching = self.observed(LINUX_COMPILE, LINUX_LINK)
+        self.linux_tool_root(matching)
+        with self.assertRaises(Reached):
+            self.install_linux()
+        variants = {"missing": None, "optimization": dict(matching, optimization="-O2"),
+                    "march": dict(matching, march="-march=native"),
+                    "lto": dict(matching, lto_compile="-flto", lto_link="-flto"),
+                    "denylisted": dict(matching, unsafe_math=["-ffast-math"]),
+                    "incomplete": {key: value for key, value in matching.items() if key != "rtti"}}
+        for name, effective in variants.items():
+            with self.subTest(name):
+                self.linux_tool_root(effective)
+                with self.assertRaises(SystemExit) as refused:
+                    self.install_linux()
+                self.assertIn("effective", str(refused.exception))
+
+    def test_windows_install_app_checks_the_windows_lock(self):
+        matching = self.observed(WINDOWS_COMPILE, WINDOWS_LINK, is_windows=True)
+        nk = windows.nk
+        library = self.root / f"lib/{nk.NAME}.dll"
+        library.parent.mkdir(parents=True, exist_ok=True)
+        library.write_bytes(b"dll")
+        lock = nk.locked.load_lock()
+        flags = [*lock["linux"]["floating_point_flags"], *lock["linux"]["exception_flags"],
+                 *lock["linux"]["inlining_flags"], *nk.EXTRA_FLAGS, *windows.WINDOWS_FLAGS]
+        for name, effective in (("matching", matching), ("missing", None),
+                                ("linux march", dict(matching, march="-march=x86-64")),
+                                ("denylisted", dict(matching, unsafe_math=["-Ofast"]))):
+            receipt = {"mutant": False, "platform": "windows", "cxxflags_appended": flags,
+                       "binary_sha256": nk.sha256_file(library), "source_sha256": nk.source_digest(),
+                       "reference_sources_sha256": copy.deepcopy(SOURCES),
+                       "builder_sha256": nk.sha256_file(Path(windows.__file__)),
+                       "lock_sha256": nk.sha256_file(nk.locked.LOCK_PATH),
+                       "backend_version": nk.BACKEND_VERSION, "abi_version": nk.ABI_VERSION}
+            if effective is not None:
+                receipt["effective_flags"] = effective
+            (self.root / "build-receipt.json").write_text(json.dumps(receipt))
+            with self.subTest(name), patch.object(nk, "mirrored_sources", return_value=copy.deepcopy(SOURCES)), \
+                    patch.object(windows, "find_verification", side_effect=Reached), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(Reached if name == "matching" else SystemExit):
+                    windows.install_app(self.root)
 
 
 if __name__ == "__main__":

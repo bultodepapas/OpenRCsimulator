@@ -1,29 +1,75 @@
 ---
 name: openrc-godtest
-description: "Plan, run, resume or assess OpenRC GOD TEST scenarios and three-aircraft performance tours. Use for automated flight/menu campaigns and their reports, not ordinary Godot unit scripts or generic MCP setup."
+description: "Plan, run or assess repeatable OpenRC GOD TEST vehicle scenarios, mixed campaigns and three-aircraft performance tours. Use saved run evidence to explain results or diagnose a failed phase."
 ---
 
 # Run a source-bound GOD TEST campaign
 
-## Establish the workload
+Use the checkout's launcher: `./tools/godtest/godtest` on Linux/macOS or
+`.\tools\godtest\godtest.cmd` in PowerShell. It uses the pinned editor by default for local
+runs. With that directory on PATH, the examples below work from any directory;
+relative input/output paths resolve from the calling directory.
+[Setup and commands](../../../tools/godtest/README.md#commands) own the options.
 
-Read the [scenario guide](../../../tools/godtest/README.md#commands), or the [three-aircraft tour](../../../tools/godtest/PERFORMANCE_TOUR.md#run-the-complete-workload) when that campaign is requested. Start from the repository root with offline discovery:
+## Choose the workload
+
+- Discover scenario names with `godtest list --brief`; filter with `--family`
+  `plane`, `helicopter`, `drone`, `car` or `airship`. Pass scenario names to `run`
+  or `campaign`; `run --vehicle` overrides a compatible scenario's model.
+- Use `quick` for the standard Stik, helicopter and FPV drone smoke campaign.
+  Use `campaign` for a requested scenario order. Campaign options apply to every
+  case; use separate runs for different settings. `quick` fixes its vehicle and
+  phase selection; campaign-wide vehicle overrides are unsupported.
+- Inspect expanded cases, phases, rendering and lease budget with `--dry-run`.
+  For an authorized execution request, then run without that flag and follow it
+  through completion. Use headless mode for functional checks and rendered mode
+  for drawing, resolution or frame timing.
+- Use the [performance tour](../../../tools/godtest/PERFORMANCE_TOUR.md#run-the-complete-workload)
+  for repeatable Stik/Avanti/Corsair timing. Keep implemented V1 separate from the
+  planned scenic/crash revision. `godtest fleet` selects aircraft profiles;
+  `sim_fleet` inspects compute hosts.
 
 ```sh
-python3 tools/godtest/godtest.py list
-python3 tools/godtest/godtest.py performance-tour --dry-run --repeats 1
+godtest list --family car --brief
+godtest campaign mustang-pass helicopter-hover drone-hover bisonte-drive blimp-cruise --dry-run
 ```
-
-Use native Windows `python` where applicable. Inspect the expanded cases, requested phases, rendering and lease before launching. Keep the implemented V1 tour separate from the planned scenic/crash revision; verify current source before claiming planned phases. `godtest fleet` selects aircraft profiles; `sim_fleet` inspects compute hosts.
 
 ## Admit and retain the campaign
 
-Follow [managed-host admission](../../../tools/godtest/PERFORMANCE_TOUR.md#managed-host-admission). On enrolled hosts, the worker owns engine, output and snapshot paths; caller `--godot`, `--out`, `--snapshot` and external manifests are refused. The graphical adapter's documented platform support is narrower than the checked-test pool. SSH access alone does not admit a rendered tour; never disable enrollment to force a launch.
+Honor the requested host and follow
+[managed-host admission](../../../tools/godtest/PERFORMANCE_TOUR.md#managed-host-admission).
+On enrolled hosts, use the managed route: workers own engine, snapshot and output
+paths and refuse caller overrides or external manifests. Graphical support is
+narrower than the checked-test pool; SSH access alone does not admit a rendered
+run. Retain the owning handle and reconcile uncertain submissions before retrying.
 
-For a genuinely standalone target, use fresh outputs and the guide's isolated profile. Verify actual engine/backend, host, GPU and display configuration. Keep baseline and candidate workloads matched and measurements uncontended. Retain original manifests, frozen inputs, run receipts and failed attempts. Use [recovery](../../../tools/godtest/PERFORMANCE_TOUR.md#recovery-and-verification) only within its supported route; standalone resume is not available on enrolled hosts.
+For a standalone target, use a fresh directory on the
+[configured scratch drive](../../../docs/TOOLS.md#scratch-and-caches), with
+`OPENRC_GODTEST_OUTPUT_ROOT` or `--out` when needed; do not assume the automatic
+fallback satisfies the Windows system-drive rule. Keep the isolated profile,
+actual engine/backend and relevant GPU/display identity. Match baseline and
+candidate workloads and keep measurements uncontended. Preserve frozen inputs,
+receipts and failed attempts.
 
-## Judge the evidence
+## Report and recover
 
-Rebuild reports from retained artifacts. Inspect [measurements and reports](../../../tools/godtest/README.md#measurements-and-reports): execution, data, coverage, flight outcome and performance are separate. Confirm requested phases, cleanup and eligible raw measurements. Headless runs cannot qualify graphics; exit zero cannot establish target-hardware performance. An eligible comparison remains exploratory, not a statistical regression verdict.
+Use `godtest report --brief <run-or-suite-directory>` on retained output. Explain
+outcome, coverage, data validity and actual backend per vehicle. Eligible activity
+reports add hover hold/drift, car distance/braking speed or blimp distance/minimum
+clearance. For failure analysis, inspect the first failed phase, `events.jsonl`,
+`trajectory.csv` and the printed engine log. Live progress is advisory.
 
-Report the tested source/configuration, actual workload and results, with omitted, failed or unsupported phases visible. Preserve the distinction between software checks, physical validation and hardware qualification.
+Suite `report` and `resume` reject a stopped campaign when the recorded `cases`
+do not match `planned_cases` in `suite.json`; altered rosters are also refused. Inspect retained
+case artifacts individually. After reconciling active ownership, use a fresh
+campaign when required. Follow only the supported
+[recovery route](../../../tools/godtest/PERFORMANCE_TOUR.md#recovery-and-verification);
+enrolled hosts do not support standalone resume.
+
+Read [measurements and reports](../../../tools/godtest/README.md#measurements-and-reports).
+Exit 1 can mean partial coverage or ineligible data; exit 2 indicates configuration
+or tool failure. For performance, read `report.json`'s performance verdict and
+identify phase, resolution, renderer and cleanup. Execution, flight outcome,
+physical validation and hardware performance remain separate claims. Headless
+runs do not qualify graphics, and eligible comparisons remain exploratory rather
+than statistical regression verdicts. Report missing or unsupported phases.

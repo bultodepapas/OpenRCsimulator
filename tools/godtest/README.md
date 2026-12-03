@@ -1,7 +1,7 @@
 # OpenRC GOD TEST
 
-Automate normal startup, Home selection, real fixed-wing flight, pause/resume and
-Home return. The [implementation plan](../../docs/plans/god-test.md) owns remaining
+Automate normal startup, Home selection, fixed-wing, helicopter, drone and
+airship flights, RC car drives, and Home return. The [implementation plan](../../docs/plans/god-test.md) owns remaining
 work, step status and evidence. The pilot is experimental; a completed command is
 not physical validation or a qualified hardware result.
 
@@ -26,7 +26,78 @@ performance targets or target hardware passed; the comparator remains explorator
 
 ## Commands
 
-From the repository root, with the pinned Godot editor and prepared imports:
+In Codex, invoke `$openrc-godtest`. In Claude Code, invoke `/openrc-godtest`. Both use the [same workflow](../../.agents/skills/openrc-godtest/SKILL.md) for campaigns and retained reports.
+
+Add the checkout's `tools/godtest` directory to your shell's PATH to use
+`godtest` from any directory. The launcher locates the checkout itself.
+It uses Python 3 (`py -3` or `python` on Windows, `python3` on Linux/macOS).
+Set `OPENRC_PYTHON` to an interpreter path to use a specific installation.
+
+For example, from the checkout root, add the launcher to the current terminal:
+
+```powershell
+$env:Path = "$(Resolve-Path tools/godtest);$env:Path"
+```
+
+```sh
+export PATH="$PWD/tools/godtest:$PATH"
+```
+
+```sh
+godtest list --brief
+godtest quick --dry-run
+godtest quick --headless
+godtest run helicopter-hover
+godtest run drone-hover --sample-s 8
+godtest list --family car --brief
+godtest campaign porter-pass mustang-pass bisonte-drive nitro-drive blimp-cruise
+godtest run bisonte-drive --sample-s 6
+godtest run blimp-cruise --camera pilot
+godtest report --brief /path/to/retained-run-or-suite
+```
+
+`quick` flies the Stik smoke scenario, the X-Cell .60 trainer and the ION R5 quad.
+Each rotor flight starts on its Club Field pad, arms, climbs and holds position
+for five simulation seconds by default before returning Home. The helicopter
+continues through its staged launch menu, spools up under its governor and
+targets 1.2 m above terrain. The drone's rendered loading phase includes a
+drawn interval on its Ready screen before it continues and targets 1.5 m in FPV view. Both pilots
+sample the accepted state at 60 Hz. The hover window requires altitude within
+0.6 m of target, horizontal drift within 3 m of the start and speed at or below
+1.5 m/s throughout. Phase records retain the observed bounds and ticks.
+Use `--sample-s` to change the hold, `--phase rotor_takeoff` to stop after
+takeoff, or `--camera pilot` for an external drone view. These profiles use
+calm daytime conditions. The legacy `fleet` and `all` campaigns keep their rosters.
+
+`campaign` runs the named scenarios in the order given and shares the prepared
+project across cases. Use `--dry-run` to inspect all cases before launch,
+`--repeats` to repeat the sequence, and `--out` for a fresh results directory.
+Options on a campaign apply to every case. `list --family` accepts `plane`,
+`helicopter`, `drone`, `car` and `airship`. Use `run --vehicle` (also
+`--aircraft`) for a compatible model override.
+
+| Scenario | Activity |
+| --- | --- |
+| `porter-pass`, `mustang-pass` | Start the Twin Porter or P-51D airborne, stabilize on the initial heading and return Home. |
+| `bisonte-drive`, `nitro-drive` | Drive forward and brake to 0.30 m/s or less. The electric Bisonte MT8 starts on the dirt circuit. The nitro Monster Car 2 starts on the flat runway. Both accept `--start track` or `--start runway`. |
+| `blimp-cruise` | Release the 5 m blimp airborne at Club Field and cruise forward with at least 1 m terrain clearance. |
+
+The car and airship scenarios require at least 0.5 m forward travel and
+continuous motion at 0.35 m/s or faster for `--sample-s` simulation seconds
+(2 to 8, default 4). The brief report includes measured travel and the final
+braking speed or minimum cruise height.
+On the dirt circuit the start straight includes a tabletop ramp. In the
+four-second reference run the nitro truck stalled on the approach, so its
+default braking test uses the flat runway.
+
+The following examples use the Python entry point from the repository root.
+Local launches use the pinned editor. Relative `--out`, `--manifest` and
+`--snapshot` paths resolve from the calling directory. For separate runs
+under a common parent, set `OPENRC_GODTEST_OUTPUT_ROOT`. Each run creates a new
+directory. Enrolled workers manage their own engine, snapshot and output paths.
+For a Windows system-drive checkout, the default first looks for an existing
+`OpenRC` folder on F:, U: and D: in order. Other checkouts default to
+`tmp/godtest` in the repository.
 
 ```powershell
 python tools/godtest/godtest.py list
@@ -84,6 +155,10 @@ completed stopping coverage does not establish a successful runway landing.
 
 The runner copies the current tracked/dirty/untracked app and GodTest bytes into
 the run's `source/`, verifies copied hashes and copies prepared imported resources.
+On an unmanaged Windows or Linux checkout without an import cache, the runner
+imports the frozen project with the selected editor in an isolated profile.
+The checked import log is under `import-check/`. macOS needs prepared imports;
+the test queue prepares the worker's copy for managed runs.
 It also freezes the existing sustained-input helper. No copied input is a link back
 to the working tree. `snapshot.json` records source/import hashes; post-run checks
 detect changes to the frozen inputs. `working_tree_changed` describes unrelated
@@ -127,6 +202,12 @@ accepted state at at most 10 Hz. The external owner verifies shutdown and checks
 engine errors even when the OS exit code is zero. `progress.json` supports bounded
 supervision and is not a performance result.
 
+The local launcher prints the output directory and engine log before preparing
+the snapshot. While the app runs, it announces the current phase, reports elapsed
+time during long phases and shows the first engine error with its log line.
+The final report checks the retained log for errors and the completion marker.
+On an enrolled host the worker writes this progress to its attempt output.
+
 `frametimes.json` has format `openrc-godtest-frames-v1`. It reuses FrameSamples'
 bounded v3 stream, percentiles and writer, but its endpoint is a scenario event.
 `collection_bound_seconds` is a deadline, not a promised measured duration. Do not
@@ -160,6 +241,11 @@ from the verified stream; supplied summary values cannot replace it. A completed
 requested phase without verified samples is ineligible. Its statistics and pacing
 targets remain unavailable, preventing missing data from appearing as a zero-ms pass.
 The existing `report` command rebuilds these views from retained original artifacts.
+Add `--brief` to read the results in the terminal. Each aircraft line shows
+the flight outcome, coverage, data validity, observed physics backend and
+rendering status. Verified rotor runs include the hover duration, height
+range above ground, maximum drift and maximum speed. Failed phases and
+reducer issues appear below the case. Omit `--brief` for JSON output.
 
 Active-flight target rows in child and suite JSON/HTML include phase-total pace,
 worst/fastest supported one-second pace and maximum observed accumulated lag.
