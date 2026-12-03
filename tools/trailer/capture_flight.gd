@@ -723,7 +723,9 @@ func _measure_realtime() -> void:
 	while not _performance_done:
 		await process_frame
 		await RenderingServer.frame_post_draw
-		var now_usec := Time.get_ticks_usec()
+		# Main can finish the sample and synchronously serialize its large report
+		# between these signals. Judge final tick progress at the collector boundary.
+		var now_usec: int = _main._frametimes_last_usec if _performance_done else Time.get_ticks_usec()
 		var sim: Node = _main.session.sim
 		_performance_elapsed_s = float(now_usec - started_usec) / 1000000.0
 		if sim.paused or not sim.fault_reason.is_empty() or not _main.session.crash.is_empty() \
