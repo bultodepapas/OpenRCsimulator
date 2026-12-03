@@ -17,6 +17,7 @@ const GroundStart := preload("res://physics/ground_start.gd")
 const GroundSurfaces := preload("res://physics/ground_surfaces.gd")
 const GroundContact := preload("res://physics/ground_contact.gd")
 const CollisionWorld := preload("res://scenery/collision_world.gd")
+const LakeSurface := preload("res://physics/lake_surface.gd")
 const TakeoffPilot := preload("res://scenery/takeoff_pilot.gd")
 var failures := 0
 var checks := 0
@@ -103,6 +104,7 @@ func _run() -> void:
 	await _wait_home(app)
 	check("keyboard selects the Kyoto runway", app.landscape_id == KYOTO and app.home_scene.field.id == KYOTO and app.home.start_choice == "runway")
 	check("Kyoto selection is remembered", Preferences.load_from(prefs_path).landscape == KYOTO)
+	check("Kyoto Home frames the aircraft against the opposite bank", app.home_scene.camera.global_basis.z.z > 0.75)
 	app.open_natural_random()
 	check("Kyoto's runway keeps the Club activity gated", app.home.natural_random_button.disabled and app.screens.is_top("home"))
 	await _capture("kyoto-home.png")
@@ -189,16 +191,25 @@ func _fly_and_return(app: Node, id: String, helicopter := false) -> void:
 		var report: Variant = flight.get("_accident_report") if not helicopter else null
 		if is_instance_valid(report):
 			report.visible = false
+		if id == KYOTO and not helicopter:
+			await _capture("kyoto-pilot.png")
 		var overview := Camera3D.new()
 		flight.add_child(overview)
 		overview.position = Vector3(0.0, 85.0, 120.0)
 		overview.look_at(Vector3(0.0, 0.0, -90.0))
 		if id == KYOTO:
-			overview.position = Vector3(-71.0, 23.0, 30.0)
-			overview.look_at(Vector3(10.0, 4.0, -68.0))
+			overview.position = Vector3(-109.0, 34.0, -9.0)
+			overview.look_at(Vector3(70.0, 8.0, -78.0))
 		overview.far = 20000.0
 		overview.make_current()
 		await _capture((id + "-helicopter" if helicopter else id + "-flight") + ".png")
+		if id == KYOTO and not helicopter:
+			overview.position = Vector3(-194.0, 42.0, -39.0)
+			overview.look_at(Vector3(60.0, 1.0, -43.0))
+			await _capture("kyoto-shijo.png")
+			overview.position = Vector3(76.0, 86.0, 139.0)
+			overview.look_at(Vector3(-49.0, 5.0, -106.0))
+			await _capture("kyoto-basin.png")
 		overview.queue_free()
 	if id == KYOTO and not helicopter:
 		var sim: Node = flight.session.sim
@@ -212,8 +223,8 @@ func _fly_and_return(app: Node, id: String, helicopter := false) -> void:
 			sim.step()
 			if airborne_east == INF and sim.state[2] < -1.0:
 				airborne_east = sim.state[1]
-		check("Kyoto Stik clears the turf before the far end and climbs", airborne_east > -70.0
-			and airborne_east < 70.0 and sim.state[2] < -3.0)
+		check("Kyoto Stik clears the turf before the far end and climbs", airborne_east > -82.0
+			and airborne_east < 58.0 and sim.state[2] < -3.0)
 		print("Kyoto takeoff: first metre at east %.2f m, final height %.2f m" % [airborne_east, -sim.state[2]])
 	app.open_pause()
 	app.restart_flight()
@@ -233,24 +244,38 @@ func _check_kyoto(flight: Node, rendered: Node, helicopter: bool) -> void:
 		check("Kyoto helicopter starts in hover", flight.session.start_choice == "airborne" and sim.state[2] < -1.0)
 	else:
 		check("Kyoto starts on wheels at its painted west threshold", flight.start_choice == "runway"
-			and absf(sim.state[0] - 20.0) < 0.02 and absf(sim.state[1] + 67.0) < 0.02 and absf(sim.state[2]) < 1.0)
+			and absf(sim.state[0] - 13.0) < 0.02 and absf(sim.state[1] + 79.0) < 0.02 and absf(sim.state[2]) < 1.0)
 	var paint := rendered.get_node_or_null("RunwayMarkings") as MultiMeshInstance3D
-	check("Kyoto turf and both marked ends share the physical runway", paint != null and paint.position.z == -20.0
-		and paint.multimesh.instance_count == 26 and west.east == -67.0 and east.east == 67.0)
+	check("Kyoto turf and both marked ends share the physical runway", paint != null and paint.position == Vector3(-12, 0.012, -13)
+		and paint.multimesh.instance_count == 26 and west.east == -79.0 and east.east == 55.0)
 	var rects: PackedFloat64Array = GroundSurfaces.build(GroundSurfaces.load_table().table, field).rects
-	for pos: Array in [[20, -69.9], [20, 69.9], [13.1, 0], [26.9, 0], [20, 70.1], [27.1, 0]]:
+	for pos: Array in [[13, -81.9], [13, 57.9], [6.1, 0], [19.9, 0], [13, 58.1], [20.1, 0]]:
 		var index := GroundContact.surface_at(rects, pos[0], pos[1])
-		var on_strip: bool = absf(pos[1]) < 70.0 and absf(pos[0] - 20.0) < 7.0
+		var on_strip: bool = absf(pos[1] + 12.0) < 70.0 and absf(pos[0] - 13.0) < 7.0
 		check("Kyoto wheel contact at " + str(pos), rects[index + 5] == (2.5 if on_strip else 7.5))
 	var world: Dictionary = flight.session._collision_world
 	check("Kyoto loads the textured district and building obstacles", rendered.has_node("Pontocho")
 		and rendered.get_node("Pontocho").find_children("*", "MeshInstance3D", true, false).size() > 0 and not world.is_empty())
 	if world.is_empty():
 		return
-	var clear := true
-	for proxy: Dictionary in world.proxies:
-		clear = clear and proxy.bounds_north_min > 45.0
-	check("buildings clear the runway and both extended approaches", clear and world.proxies.size() > 200)
+	check("Kyoto renders both banks in the basin and cuts the turf at its edge",
+		rendered.has_node("KyotoBasin") and rendered.has_node("KyotoCity") and rendered.has_node("KamoRiver/Water")
+		and rendered.has_node("TurfStrip") and not rendered.has_node("rough"))
+	var lake: Dictionary = rendered.get_meta("lake_context")
+	check("the Kamo is physically wet and the runway is on its dry terrace",
+		lake.id == "kamo" and LakeSurface.shore_distance_validated(lake, 46.0, 0.0) > 0.0
+		and LakeSurface.shore_distance_validated(lake, 20.0, -82.0) < 0.0
+		and LakeSurface.shore_distance_validated(lake, 20.0, 58.0) < 0.0)
+	check("the selected flight has urban contact on both banks, bridges and Kawabata-dori",
+		world.proxies.size() > 11000 and rendered.has_node("KawabataDori")
+		and world.proxies.any(func(p: Dictionary) -> bool: return p.kind == "bridge")
+		and world.proxies.any(func(p: Dictionary) -> bool: return p.kind == "street"))
+	check("only permanent bank silhouettes have tree contacts",
+		world.proxies.any(func(p: Dictionary) -> bool: return str(p.id).begins_with("tree:river_tree:"))
+		and not world.proxies.any(func(p: Dictionary) -> bool: return str(p.id).begins_with("tree:street_trees:")))
+	check("both threshold corridors clear physical obstacles",
+		CollisionWorld.nearby(world, 13.0, -82.0, -0.5, 4.0).is_empty()
+		and CollisionWorld.nearby(world, 13.0, 58.0, -0.5, 4.0).is_empty())
 	check("Pontocho riverside building has a physical facade", not CollisionWorld.nearby(world, 91.956, -8.647, -3.0, 0.1).is_empty())
 
 

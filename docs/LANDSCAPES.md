@@ -14,9 +14,11 @@ Use the [Phoenix scenery player guide](PHOENIX-SCENERY.md) to preview an install
 
 In **Home → Flight → Landscape**, cycle from Club field through Green paradise to **Kyoto · Pontocho (experimental)**. Choose a wheeled airplane, **Start: runway**, then **Fly**. For a direct launch pass `--quick-flight --landscape=kyoto_pontocho`. Airplanes can also start airborne and helicopters can start in hover. Vehicle activities use their own field builders.
 
-The third bundled landscape places a fictional **140 × 14 m maintained-turf strip** beside 229 buildings in Kyoto's Pontochō district. The pilot stands 20 m south of the runway centreline in simulator coordinates. The runway follows geographic north–south along the original river corridor, with both approaches clear. The field uses flat ground in place of the river and original topography. Building contact uses one oriented exterior envelope per building. Street-level openings, individual roof slopes and interiors have approximate contact. The buildings cast shadows when native shadows are enabled.
+The third bundled landscape places a fictional **140 × 14 m turf strip on the east bank of the Kamo**. The strip follows geographic north–south along the gravel terrace. The pilot stands 11 m from the centreline at the southern threshold, looking across the aircraft toward Pontochō’s wooden riverfront. Shijō bridge lies to the left. The bridge and the buildings beyond the thresholds are obstacles on a low approach.
 
-[View the runway and district in flight, captured at 1920 × 1080 on Windows](research/kyoto-pontocho-2026-12-02.jpg).
+The 1.7 × 1.7 km city contains 229 detailed buildings in Pontochō and 11,438 surrounding buildings from four wards. Full-resolution source photographs cover the 53 buildings nearest the field on Kawabata-dōri. Along that street, sidewalks, crossings, signals and parked cars connect Shijō and Sanjō. A 980 m stretch of the Kamo has water contact and four modeled crossings. Buildings, bridge structures and tall street fixtures have collision geometry. GSI aerial imagery and a 24.6 km terrain mesh show the city and the surrounding hills beyond the level flight area.
+
+[Runway and river from above](research/kyoto-pontocho-2026-12-02.jpg) · [View from the pilot station](research/kyoto-pontocho-pilot-2026-12-02.jpg). Both views are from Godot at 1920 × 1080 on Windows.
 
 ### Regenerate the district
 
@@ -29,6 +31,16 @@ python tools/landscape/convert_pontocho.py /path/to/data/1 app/landscapes/kyoto_
 ```
 
 The converter verifies each tile, rebases Earth-centred coordinates at 35.00515° N, 135.7722° E, retains the source layout and grounds the buildings individually. It emits the local GLB and scalar collision envelopes from the same geometry. Godot generates mesh LODs and embeds the textures in its imported scene.
+
+To regenerate the surrounding wards, river and basin, use the same Python environment with tifffile 2026.11.26 and imagecodecs 2026.11.11. The terrain mosaic was encoded with Pillow 11.2.1. The city and terrain scripts verify source hashes. Supply an external scratch directory for the downloaded tiles.
+
+```sh
+python tools/landscape/kyoto_city_context.py /scratch/kyoto-city app/landscapes/kyoto_pontocho
+python tools/landscape/kyoto_river.py app/landscapes/kyoto_pontocho/kyoto_river.json
+python tools/landscape/kyoto_terrain.py /scratch/kyoto-ground --update-trees
+```
+
+The outer city uses the [Kyoto FY2025 model](https://www.geospatial.jp/ckan/dataset/plateau-26100-kyoto-shi-2025). The riverbank rings define both the terrain cut and the water contact boundary. The ground uses [GSI aerial photography](https://maps.gsi.go.jp/development/ichiran.html#seamlessphoto) and the mountain geometry uses [Copernicus GLO-30](https://registry.opendata.aws/copernicus-dem/).
 
 ## Files and registration
 
@@ -73,7 +85,7 @@ static func collision_world(field: Dictionary) -> Dictionary:
 ```
 
 The minimal adapter builds a scene-local root and supplies its obstacle inventory. For an expensive builder,
-the catalog also accepts `build_staged(field, lighting, checkpoint)`. Club's adapter can receive an optional RC circuit in both its renderer and collision builder. Preserve field/object node names. Register the `lighting_materials` array of `ShaderMaterial` and a detached `lighting_snapshot` for shared lighting updates. A lake renderer needs matching `lake_context`. Validated field surfaces feed ground contact separately. [Green adapter](../app/landscapes/green_paradise/landscape.gd) · [Club adapter](../app/landscapes/club_field/landscape.gd)
+the catalog also accepts `build_staged(field, lighting, checkpoint)`. Club's adapter can receive an optional RC circuit in both its renderer and collision builder. Preserve field/object node names. Set the optional `home_view_azimuth_deg` metadata on the field root to frame a landmark behind the parked aircraft. Register the `lighting_materials` array of `ShaderMaterial` and a detached `lighting_snapshot` for shared lighting updates. A lake renderer needs matching `lake_context`. Validated field surfaces feed ground contact separately. [Green adapter](../app/landscapes/green_paradise/landscape.gd) · [Club adapter](../app/landscapes/club_field/landscape.gd)
 
 Green builds one 40 km flat grass plane with the existing Ground material. It has no objects,
 cues, near-grass geometry, pad, lake or obstacle proxies. Field v1 requires a logical runway

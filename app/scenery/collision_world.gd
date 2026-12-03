@@ -146,12 +146,18 @@ static func _build_uncached(field: Dictionary, scenery: Dictionary, lights: Dict
 
 
 ## Oriented envelopes baked in local field metres from imported building geometry.
-static func with_buildings(base_world: Dictionary, buildings: Array) -> Dictionary:
+static func with_city_obstacles(base_world: Dictionary, buildings: Array, structures: Array, river_trees: Array) -> Dictionary:
 	var proxies: Array[Dictionary] = []
 	proxies.assign(base_world.proxies)
 	for building: Dictionary in buildings:
 		_add_box(proxies, "building:" + str(building.id), "building", "exterior", "hard_terminal",
 			building.north, building.east, building.width, building.height, building.length, building.heading)
+	for box: Dictionary in structures:
+		_add_box_at_down(proxies, box.id, box.kind, box.part, "hard_terminal", box.north, box.east, box.down,
+			box.width, box.height, box.length, box.heading)
+	for index in river_trees.size():
+		var tree: Dictionary = river_trees[index]
+		_add_field_tree_proxies(proxies, "river_tree:%03d" % index, tree.north, tree.east, 0.0, tree.height, tree.species, 0.0)
 	return _index_proxies(proxies)
 
 
@@ -445,8 +451,8 @@ static func _assign_damage_profiles(proxies: Array[Dictionary]) -> void:
 			"aircraft_support": profile = "wood"
 			"equipment": profile = "straw" if proxy.part in ["round_bale", "bale_stack"] else "wood"
 			"fixture": profile = "wood" if proxy.part == "club_sign" else "metal"
-			"vehicle", "lamp": profile = "metal"
-			"building": profile = "masonry"
+			"vehicle", "lamp", "street": profile = "metal"
+			"building", "bridge": profile = "masonry"
 			"tree_trunk": profile = "wood_mark"
 			"tree_foliage": profile = "foliage" if proxy.part == "bush" else "foliage_mark"
 		proxy.damage_profile = profile

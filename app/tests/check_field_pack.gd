@@ -43,7 +43,9 @@ func _initialize() -> void:
 		if id == "kyoto_pontocho":
 			var district := load("res://landscapes/kyoto_pontocho/pontocho.glb") as PackedScene
 			var obstacles: Dictionary = landscapes.collision_world(id, landscape_field.field)
-			if district == null or not obstacles.ok or obstacles.world.proxies.size() != 229 \
+			if district == null or not obstacles.ok or obstacles.world.proxies.size() < 11000 \
+					or not ResourceLoader.exists("res://landscapes/kyoto_pontocho/city_context.glb", "PackedScene") \
+					or not ResourceLoader.exists("res://landscapes/kyoto_pontocho/basin.glb", "PackedScene") \
 					or not FileAccess.file_exists("res://landscapes/kyoto_pontocho/NOTICE.txt"):
 				printerr("Pack missing Kyoto city geometry, building envelopes or attribution")
 				quit(1)

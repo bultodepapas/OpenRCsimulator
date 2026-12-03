@@ -28,6 +28,9 @@
 # The field-tree catalog is generated as LF and its published provenance pins exact bytes.
 /app/assets/landscape/trees/catalog.json text eol=lf
 /app/landscapes/kyoto_pontocho/buildings.json text eol=lf
+/app/landscapes/kyoto_pontocho/city_context.json text eol=lf
+/app/landscapes/kyoto_pontocho/kyoto_river.json text eol=lf
+/app/landscapes/kyoto_pontocho/field.json text eol=lf
 /app/assets/landscape/trees/LICENSE.txt text eol=lf
 /app/assets/landscape/trees/licenses/*.txt text eol=lf
 /app/assets/landscape/trees/*.import text eol=lf

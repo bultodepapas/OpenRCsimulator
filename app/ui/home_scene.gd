@@ -191,8 +191,10 @@ func _parking_position(lift: float) -> Vector3:
 
 func _frame_aircraft() -> void:
 	if not is_inside_tree() or camera == null or _presentation.is_empty(): return
+	var landscape := get_node_or_null("Field")
+	var azimuth := float(landscape.get_meta("home_view_azimuth_deg", 32.0)) if landscape != null else 32.0
 	Presentation.fit(camera, airplane.root, _presentation.bounds, get_viewport().get_visible_rect().size,
-		32.0, 40.0, 0.6 if airplane.has("vehicle") else 1.5)
+		azimuth, 40.0, 0.6 if airplane.has("vehicle") else 1.5)
 	World.update(_environment, CLOCK, Vector3.ZERO, airplane.root.position, camera)
 	_update_aircraft_lights()
 

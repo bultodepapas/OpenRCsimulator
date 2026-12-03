@@ -86,6 +86,7 @@ class _BuildContext:
 	var build_countryside: bool = false
 	var rc_track: Dictionary
 	var camera_local_trees := false
+	var use_stock_ground := true
 	## SUN-09: meshes whose geometry the eye's skyline reads, captured behind the loading screen.
 	var skyline_nodes: Array[MeshInstance3D] = []
 	var skyline_transforms: Array[Transform3D] = []
@@ -110,9 +111,10 @@ class _BuildContext:
 ## Synchronous builder: drain the exact same ordered steps as build_staged without yielding or workers.
 ## `rc_track`: the airplane flight's RC-TRACK circuit (scenery/rc_track_option.gd), or {} for none.
 static func build(field: Dictionary, lighting: Dictionary = {}, extra_grass_exclusions: Array = [],
-		rc_track: Dictionary = {}, camera_local_trees := false) -> Node3D:
+		rc_track: Dictionary = {}, camera_local_trees := false, use_stock_ground := true) -> Node3D:
 	var context := _BuildContext.new(field, lighting, extra_grass_exclusions, rc_track)
 	context.camera_local_trees = camera_local_trees
+	context.use_stock_ground = use_stock_ground
 	while context.phase != _BuildPhase.DONE:
 		var started_usec: int = Time.get_ticks_usec()
 		var stage: String = _next_build_stage(context)
@@ -126,8 +128,9 @@ static func build(field: Dictionary, lighting: Dictionary = {}, extra_grass_excl
 
 ## Staged builder: each callback labels and gates the next chunk. Returning false frees the detached partial field.
 static func build_staged(field: Dictionary, lighting: Dictionary = {}, extra_grass_exclusions: Array = [],
-		checkpoint: Callable = Callable(), rc_track: Dictionary = {}) -> Node3D:
+		checkpoint: Callable = Callable(), rc_track: Dictionary = {}, use_stock_ground := true) -> Node3D:
 	var context := _BuildContext.new(field, lighting, extra_grass_exclusions, rc_track)
+	context.use_stock_ground = use_stock_ground
 	while context.phase != _BuildPhase.DONE:
 		var selection_started_usec: int = Time.get_ticks_usec()
 		var stage: String = _next_build_stage(context)
@@ -156,6 +159,9 @@ static func _next_build_stage(context: _BuildContext) -> String:
 	while context.phase != _BuildPhase.DONE:
 		match context.phase:
 			_BuildPhase.GROUND_SETUP:
+				if not context.use_stock_ground:
+					context.phase = _BuildPhase.TREES
+					continue
 				return "Field ground"
 			_BuildPhase.GROUND_SURFACES:
 				while context.surface_index < context.field.surfaces.size():
@@ -189,6 +195,9 @@ static func _next_build_stage(context: _BuildContext) -> String:
 			_BuildPhase.POPULATION:
 				return "Preparing field vegetation"
 			_BuildPhase.NEAR_GRASS:
+				if not context.use_stock_ground:
+					context.phase = _BuildPhase.DISTANT_RIDGES
+					continue
 				return "Near grass"
 			_BuildPhase.DISTANT_RIDGES:
 				context.build_ridges = LandscapeOptions.enabled() and context.field.get("id", "") == "default"

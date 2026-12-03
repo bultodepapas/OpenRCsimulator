@@ -1,18 +1,40 @@
 Kyoto · Pontocho (experimental)
 
 City model and building textures: Kyoto City, 3D City Model of Kyoto
-(FY2023), published by Japan's Ministry of Land, Infrastructure, Transport
+(FY2023 and FY2025), published by Japan's Ministry of Land, Infrastructure, Transport
 and Tourism (MLIT), Project PLATEAU. Used under Creative Commons Attribution
 4.0 International as permitted by the PLATEAU Site Policy.
 
 Dataset: https://www.geospatial.jp/ckan/dataset/plateau-26100-kyoto-shi-2023
+Surrounding wards: https://www.geospatial.jp/ckan/dataset/plateau-26100-kyoto-shi-2025
 Terms: https://www.mlit.go.jp/plateau/site-policy/
 License: https://creativecommons.org/licenses/by/4.0/
 
 OpenRC selected 13 textured Nakagyo-ku LOD3 building tiles, converted the
 meshes to glTF, reduced the texture atlases, rotated the district into local
 flight coordinates and brought each building base onto a common ground plane.
-The oriented collision envelopes are derived from these buildings.
+The surrounding city uses 34 FY2025 LOD2 tiles from Higashiyama, Nakagyo,
+Sakyo and Shimogyo. Two additional tiles from the Higashiyama LOD3 collection
+supply higher-resolution photographs for 53 LOD2 buildings along Kawabata.
+OpenRC removed overlaps with the FY2023 core, cleared
+three small structures from the approach and simplified the materials. The
+oriented collision envelopes are derived from the remaining buildings.
 
-OpenRC added the fictional turf strip, surrounding field and runway paint.
-The airfield layout is an adaptation for simulation.
+Ground photography: Geospatial Information Authority of Japan (GSI), seamless
+aerial photographs. OpenRC cropped and combined the photographs, adjusted
+their tone, estimated tree locations and traced the riverbanks and Kawabata-dori.
+https://maps.gsi.go.jp/development/ichiran.html#seamlessphoto
+https://www.gsi.go.jp/ENGLISH/page_e30286.html
+
+Mountain relief: produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014
+and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by
+the European Union and ESA; all rights reserved.
+The organisations in charge of the Copernicus programme by law or by delegation
+do not incur any liability for any use of the Copernicus WorldDEM-30.
+https://doi.org/10.5270/ESA-c5d3d65
+https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
+
+OpenRC meshed the relief and leveled the playable city, reconstructed the
+water, paths and crossings, and added a fictional RC turf strip on the east
+bank. The river depth, bridge details and airfield layout are adaptations.
+Bridge reference: https://www.city.kyoto.lg.jp/kensetu/page/0000149842.html
