@@ -134,16 +134,17 @@ func _frozen(id: String, s: Node) -> void:
 	# The other kept capability facts equal the values an equal but unfrozen copy computes afresh.
 	var kept_facts := [s.flaps_available(), s.gear_is_retractable(), s.anchor_count(), s.downwash_index(), s.wheel_count(),
 		s.gear_aux_index(), s.flap_aux_index(), s._input_count(), s.glow_is_active(), s.liquid_fuel_is_active(),
-		s.battery_is_dynamic(), s.battery_is_pack()]
+		s.battery_is_dynamic(), s.battery_is_pack(), s._kept_finite_fuel()]
 	var kept_again := [s.flaps_available(), s.gear_is_retractable(), s.anchor_count(), s.downwash_index(), s.wheel_count(),
 		s.gear_aux_index(), s.flap_aux_index(), s._input_count(), s.glow_is_active(), s.liquid_fuel_is_active(),
-		s.battery_is_dynamic(), s.battery_is_pack()]
-	_check(id + ": the frozen aircraft keeps its capability facts", s._frozen_fact_values.size() == 12, str(s._frozen_fact_values))
+		s.battery_is_dynamic(), s.battery_is_pack(), s._kept_finite_fuel()]
+	# Twelve facts, and NK-11e's finite_fuel for the pre-tick guard.
+	_check(id + ": the frozen aircraft keeps its capability facts", s._frozen_fact_values.size() == 13, str(s._frozen_fact_values))
 	var frozen_aircraft: Dictionary = s.aircraft
 	s.aircraft = frozen_aircraft.duplicate(true)
 	var fresh_facts := [s.flaps_available(), s.gear_is_retractable(), s.anchor_count(), s.downwash_index(), s.wheel_count(),
 		s.gear_aux_index(), s.flap_aux_index(), s._input_count(), s.glow_is_active(), s.liquid_fuel_is_active(),
-		s.battery_is_dynamic(), s.battery_is_pack()]
+		s.battery_is_dynamic(), s.battery_is_pack(), s._kept_finite_fuel()]
 	s.aircraft = frozen_aircraft
 	_check(id + ": kept capability facts equal fresh ones", kept_facts == fresh_facts and kept_again == fresh_facts,
 		"%s vs %s" % [str(kept_facts), str(fresh_facts)])

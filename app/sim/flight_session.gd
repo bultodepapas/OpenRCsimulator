@@ -3268,14 +3268,17 @@ func _session_after_input() -> bool:
 		if crash.ticks_left <= 0:
 			reset()
 		return false
+	var share := native_pretick_share_enabled
+	# NK-11e: true while nothing between here and the return can have changed _flight_ready() or the state's validity.
+	var quiet := false
 	if physics_enabled and not sim.paused and _flight_ready() and _state_valid(sim.state):
 		if soft_hull_contacts:
 			if _soft_contacts_cache_tick != sim.tick or _soft_contacts_cache_previous != sim.previous \
 					or _soft_contacts_cache_state != sim.state:
 				_refresh_soft_contacts()
 			# Glow terminal hull decisions already ran with the previous fuel snapshot inside the accepted tick.
-			var hit: Dictionary = {index = -1} if finite_fuel_is_active() or _native_hull_guard() & 1 \
-				else HullContact.terminal(sim.previous, sim.state, _hull_contact)
+			var hit: Dictionary = {index = -1} if (_kept_finite_fuel() if share else finite_fuel_is_active()) \
+				or _native_hull_guard() & 1 else HullContact.terminal(sim.previous, sim.state, _hull_contact)
 			if int(hit.index) >= 0:
 				_crash(ImpactSnapshot.hull_point(sim.state, sim.tick, aircraft.model.crash_hull, int(hit.index),
 					sim.previous, str(hit.rule)))
@@ -3283,11 +3286,21 @@ func _session_after_input() -> bool:
 				_crash(_gear_limit_impact(sim.state))
 			else:
 				# Only a flight that goes on can lose its propeller: a crash freezes the checkpoint untouched.
-				_check_prop_strike()
+				quiet = not _check_prop_strike()
 		elif touches_ground(sim.state):
 			_crash(ImpactSnapshot.hull_contact(sim.state, sim.tick, aircraft.model.crash_hull, sim.previous))
 		elif _guard_gear_collapsed():
 			_crash(_gear_limit_impact(sim.state))
+		else:
+			quiet = true
+		if share:
+			native_pretick_ready_calls += 1
+	# NK-11e: without a crash or a propeller strike (whose contact event notifies observers), the guard above wrote only
+	# its contact sample, counters and caches, none of which _flight_ready() or _state_valid(sim.state) reads: the
+	# answers it began with still hold.
+	if quiet and share:
+		native_pretick_ready_answers += 1
+		return physics_enabled and not sim.paused and sim.fault_reason.is_empty() and crash.is_empty()
 	return physics_enabled and not sim.paused and sim.fault_reason.is_empty() \
 		and crash.is_empty() and _flight_ready() and _state_valid(sim.state)
 
@@ -3440,22 +3453,34 @@ func _external_number_is_in_range(value: Variant, minimum: float, maximum: float
 ## Once per flight; scripted and trace routes never call it (soft_hull_contacts off).
 ## CR-AUD-03: "turning" is the accepted shaft speed, not the power source: a coasting or windmilling propeller after a
 ## cut strikes the field like a powered one. A stopped propeller (below STRIKE_MIN_RPM) still never strikes.
-func _check_prop_strike() -> void:
+## Returns true only when the propeller struck.
+## NK-11e: with a lake, native_pretick_share_enabled asks the native proof first. Either proof alone shows depth <= 0,
+## so the order decides nothing but which one answers; it spares _prop_disc_clear's whole-lake validation
+## (LakeSurface.is_valid_definition) on airborne ticks the native stage proves clear. A refused native proof is not
+## asked twice.
+func _check_prop_strike() -> bool:
 	if not prop_strike.is_empty() or _prop_disc.is_empty() or sim.aux[AUX_RPM] < HullContact.STRIKE_MIN_RPM:
-		return
+		return false
+	var native_first: bool = native_pretick_share_enabled and not _lake.is_empty()
+	if native_first:
+		native_pretick_prop_calls += 1
+		if _native_prop_strike_clear():
+			native_pretick_prop_answers += 1
+			return false
 	if _prop_disc_clear(sim.state):
-		return # NK-6e: the disc cannot reach the datum or the lake here
-	if _native_prop_strike_clear():
-		return # NK-6k: the native stage proves the disc clear of the datum and the lake
+		return false # NK-6e: the disc cannot reach the datum or the lake here
+	if not native_first and _native_prop_strike_clear():
+		return false # NK-6k: the native stage proves the disc clear of the datum and the lake
 	var disc: Dictionary = HullContact.prop_disc_depth(sim.state, _prop_disc, _lake, float(sim.tick) * sim.dt())
 	if float(disc.depth) <= 0.0:
-		return
+		return false
 	var q := RB._att(sim.state)
 	prop_strike = {tick = sim.tick, rpm = sim.aux[AUX_RPM], point_ned = disc.point_ned,
 		velocity_ned = M.q_rotate(q, RB._slice3(sim.state, RB.VEL))}
 	engine_running = false
 	_append_contact_event(ContactEvents.strike_event(prop_strike, sim.tick, HullContact.law(), _contact_bindings))
 	print("PROP STRIKE at %.0f rpm, %.1f m/s: engine stopped" % [prop_strike.rpm, M.norm(prop_strike.velocity_ned)])
+	return true
 
 
 ## NK-6l: the native stage's answer for the guard's hull checks of this endpoint (bit 1: HullContact.terminal has no
@@ -3477,6 +3502,37 @@ func _native_hull_guard() -> int:
 var native_hull_guard_enabled := true
 ## Diagnostic: guard hull checks the native stage answered.
 var native_hull_guard_answers := 0
+
+
+## NK-11e: finite_fuel_is_active() for the pre-tick guard, kept for the aircraft a native preparation froze, as
+## glow_is_active and liquid_fuel_is_active keep theirs (_kept_fact): it reads only that frozen aircraft.
+func _kept_finite_fuel() -> bool:
+	native_pretick_fuel_calls += 1
+	var kept := _kept_fact(&"finite_fuel")
+	if kept != _FACT_UNKNOWN:
+		native_pretick_fuel_answers += 1
+		return kept == 1
+	var active := finite_fuel_is_active()
+	_keep_fact(&"finite_fuel", int(active))
+	return active
+
+
+## NK-11e test hook: false asks every pre-tick guard question as before (readiness, propeller order, finite fuel).
+var native_pretick_share_enabled := true
+## NK-11e diagnostics, per answer: calls that met its conditions / calls it answered. Ready: guards that began ready /
+## returned without asking _flight_ready() and the state's validity again. Prop: propeller checks with a lake that
+## asked the native proof first / that it proved clear. Fuel: guard checks of finite fuel / answered from the kept fact.
+var native_pretick_ready_calls := 0
+var native_pretick_ready_answers := 0
+var native_pretick_prop_calls := 0
+var native_pretick_prop_answers := 0
+var native_pretick_fuel_calls := 0
+var native_pretick_fuel_answers := 0
+## The batch's totals, for the switch harness (rule 5: answers / calls).
+var native_pretick_share_calls: int:
+	get: return native_pretick_ready_calls + native_pretick_prop_calls + native_pretick_fuel_calls
+var native_pretick_share_answers: int:
+	get: return native_pretick_ready_answers + native_pretick_prop_answers + native_pretick_fuel_answers
 
 
 ## NK-6k: the native stage proves HullContact.prop_disc_depth's depth <= 0 for the endpoint it published
