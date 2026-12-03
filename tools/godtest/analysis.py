@@ -18,10 +18,12 @@ from pace_windows import PaceWindowAccumulator
 from render_evidence import RenderAccumulator, validate_rendering
 from gpu_coverage import validate_gpu_timing
 from graphics_evidence import validate_graphics
+from activity_evidence import activity_problems
 
 REDUCER_SOURCES = {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
                    for name in ("analysis.py", "catalog.py", "runner.py", "resource_coverage.py",
-                                "gpu_coverage.py", "pace_windows.py", "render_evidence.py", "graphics_evidence.py")}
+                                "gpu_coverage.py", "pace_windows.py", "render_evidence.py", "graphics_evidence.py",
+                                "activity_evidence.py")}
 REDUCER_SHA256 = hashlib.sha256(json.dumps(REDUCER_SOURCES, sort_keys=True).encode()).hexdigest()
 
 
@@ -685,6 +687,11 @@ def report(directory: Path, *, write: bool = True) -> dict:
         coverage = "partial"
     if any(p.get("requested") and p.get("status") != "complete" for p in phase_records):
         coverage = "partial"
+    if manifest_valid:
+        activity_issues = activity_problems(directory, manifest, requested_manifest, runtime, phase_records)
+        if activity_issues:
+            problems.extend(activity_issues)
+            coverage = "partial"
     if manifest_valid and manifest["aircraft"] in catalog.ROTOR_AIRCRAFT:
         expected = [p for p in manifest["phases"] if p in catalog.ROTOR_PHASES]
         identity = runtime.get("identity", {}).get("flight_aircraft", {})
@@ -799,6 +806,23 @@ def report(directory: Path, *, write: bool = True) -> dict:
             section = ("<h2>Hover measurements</h2><table><tr><th>Phase</th><th>Hold (sim s)</th>"
                        "<th>Height above ground (m)</th><th>Maximum drift (m)</th><th>Maximum speed (m/s)</th>"
                        "</tr>" + "".join(hover_rows) + "</table><p><a href='trajectory.csv'>Sampled trajectory</a></p>")
+            document = document.replace("</html>", section + "</html>")
+        activity_rows = []
+        if not problems and coverage == "complete":
+            for phase in phase_records:
+                if phase.get("name") not in catalog.ACTIVITY_PHASES or phase.get("status") != "complete":
+                    continue
+                pilot = phase["pilot"]
+                outcome = (f"Braked to {pilot['speed_mps']:.2f} m/s" if phase["name"] == "car_drive"
+                           else f"Minimum clearance {pilot['min_agl_m']:.2f} m")
+                activity_rows.append(f"<tr><td>{html.escape(str(phase['id']))}</td>"
+                                     f"<td>{pilot['motion_ticks'] / 240:.2f}</td>"
+                                     f"<td>{pilot['forward_displacement_m']:.2f}</td>"
+                                     f"<td>{pilot['peak_speed_mps']:.2f}</td><td>{outcome}</td></tr>")
+        if activity_rows:
+            section = ("<h2>Activity movement</h2><table><tr><th>Phase</th><th>Moving time (sim s)</th>"
+                       "<th>Forward displacement (m)</th><th>Peak horizontal speed (m/s)</th><th>Outcome</th></tr>"
+                       + "".join(activity_rows) + "</table><p><a href='trajectory.csv'>Sampled trajectory</a></p>")
             document = document.replace("</html>", section + "</html>")
         flight_notes = "".join(f"<li>{html.escape(str(item['phase_id']))}: wheel contact outside the runway rectangle was observed (minimum margin {item['minimum_wheel_runway_margin_m']:.2f} m). Collection and stopping coverage do not establish a successful runway landing.</li>" for item in flight_observations if item["wheel_outside_runway_observed"])
         if flight_notes:

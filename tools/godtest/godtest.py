@@ -23,8 +23,10 @@ def parser():
     sub = result.add_subparsers(dest="command", required=True)
     listing = sub.add_parser("list", help="show scenarios, aircraft and suites", allow_abbrev=False)
     listing.add_argument("--brief", action="store_true", help="one line per scenario with aircraft and flight phases")
+    listing.add_argument("--family", choices=catalog.FAMILIES, help="show scenarios and vehicles for one family")
     commands = {
         "run": "fly one named scenario", "quick": "short flights with the Stik, helicopter and FPV drone",
+        "campaign": "run your choice of scenarios in order, sharing the verified project snapshot",
         "all": "run the original all-v1 suite", "memory": "repeat flight and Home transitions",
         "soak": "measure a sustained circuit", "fleet": "sample the fixed-wing fleet",
         "matrix": "screen selected conditions", "performance-tour": "measure three runway circuits and menus",
@@ -32,14 +34,16 @@ def parser():
     for name, description in commands.items():
         command = sub.add_parser(name, help=description, description=description, allow_abbrev=False)
         if name == "run": command.add_argument("scenario", choices=sorted(catalog.SCENARIOS))
+        if name == "campaign":
+            command.add_argument("scenarios", nargs="+", choices=sorted(catalog.SCENARIOS), metavar="SCENARIO")
         command.add_argument("--manifest", type=Path)
         command.add_argument("--dry-run", action="store_true")
         command.add_argument("--headless", action="store_true", default=None)
-        command.add_argument("--aircraft", choices=[*catalog.AIRCRAFT, *catalog.ROTOR_AIRCRAFT])
+        command.add_argument("--vehicle", "--aircraft", dest="aircraft", choices=catalog.VEHICLES)
         command.add_argument("--time", choices=sorted(catalog.TIMES))
         command.add_argument("--weather", choices=sorted(catalog.WEATHER))
         command.add_argument("--sky", choices=sorted(catalog.SKIES))
-        command.add_argument("--start", choices=("runway", "airborne", "hand_launch"))
+        command.add_argument("--start", choices=("runway", "airborne", "hand_launch", "track"))
         command.add_argument("--landscape", choices=("club_field", "green_paradise"))
         command.add_argument("--resolution", default=None, help="1920x1080 is primary")
         command.add_argument("--scene-detail", choices=("low", "medium", "high", "extreme"))
@@ -59,7 +63,7 @@ def parser():
         command.add_argument("--entry", choices=("continuous", "isolated"))
         command.add_argument("--seed", type=int)
         command.add_argument("--cycles", type=int)
-        command.add_argument("--sample-s", type=float, help="sample duration in seconds, including the rotor hover hold")
+        command.add_argument("--sample-s", type=float, help="sample duration in seconds (car drive / airship cruise: 2 to 8)")
         command.add_argument("--pause-s", type=float, help="wall seconds for a pause phase (5 to 60)")
         command.add_argument("--minutes", type=float)
         command.add_argument("--timeout-s", type=float)
@@ -86,7 +90,7 @@ def parser():
 ORCHESTRATOR_INPUTS = ("godtest.py", "catalog.py", "analysis.py", "tour_report.py", "runner.py",
                        "frame_monitor.py", "hardware.py", "isolation.py", "admission.py",
                        "resource_coverage.py", "pace_windows.py", "render_evidence.py", "gpu_coverage.py",
-                       "graphics_evidence.py")
+                       "graphics_evidence.py", "activity_evidence.py")
 OBSERVER_PATHS = tuple("tools/godtest/" + name for name in ORCHESTRATOR_INPUTS) + (
     "tools/godot/resource_samples.py", "tools/debug/frame_watch.py",
     "tools/debug/frame_capture.py", "tools/debug/debugctl.py", "tools/testqueue/processes.py")
@@ -294,6 +298,8 @@ def resume_suite(args) -> int:
     previous = read_json(args.suite.resolve() / "suite.json")
     if previous.get("suite") == "performance-tour-v1":
         return _resume_tour(args, previous)
+    if previous.get("suite") == "campaign":
+        verify_campaign_roster(previous)
     if previous.get("format") != "openrc-godtest-suite-v1" or not isinstance(previous.get("cases"), list) or not previous["cases"]:
         raise ValueError("resume requires a retained versioned suite index")
     planned = previous.get("planned_cases")
@@ -362,6 +368,12 @@ def plan(args) -> list[dict]:
         cases = catalog.performance_tour(overrides)
     elif args.command == "matrix":
         cases = catalog.matrix(overrides)
+    elif args.command == "campaign":
+        if len(args.scenarios) > 32:
+            raise ValueError("campaign accepts up to 32 scenarios per repeat")
+        if args.aircraft:
+            raise ValueError("campaign uses each named scenario's vehicle; use run to override one vehicle")
+        cases = [catalog.scenario(name, overrides) for name in args.scenarios]
     elif args.command == "quick":
         if args.aircraft or args.phase:
             raise ValueError("quick runs all three flights; use run <scenario> to select an aircraft or phase")
@@ -414,6 +426,13 @@ def _print_brief_case(case: dict) -> None:
                   f" height {pilot['hover_window_min_agl_m']:.2f}-{pilot['hover_window_max_agl_m']:.2f} m AGL,"
                   f" max drift {pilot['hover_window_max_horizontal_m']:.2f} m,"
                   f" max speed {pilot['hover_window_max_speed_mps']:.2f} m/s")
+        elif (case.get("data") == "valid" and case.get("coverage") == "complete"
+              and phase.get("status") == "complete" and phase.get("name") in catalog.ACTIVITY_PHASES):
+            pilot = phase["pilot"]
+            detail = (f"speed after braking {pilot['speed_mps']:.2f} m/s" if phase["name"] == "car_drive"
+                      else f"minimum height {pilot['min_agl_m']:.2f} m AGL")
+            print(f"  {phase_id}: moved for {pilot['motion_ticks'] / 240:.2f} sim s,"
+                  f" advanced {pilot['forward_displacement_m']:.2f} m, {detail}")
     for issue in case.get("issues", []):
         print(f"  {issue}")
     monitoring = case.get("monitoring", {})
@@ -421,6 +440,23 @@ def _print_brief_case(case: dict) -> None:
         print("  Required hardware monitoring incomplete")
         for issue in monitoring.get("issues", []):
             print(f"  {issue}")
+
+
+def verify_campaign_roster(index: dict) -> None:
+    planned, cases = index.get("planned_cases"), index.get("cases")
+    if (index.get("format") != "openrc-godtest-suite-v1" or index.get("suite") != "campaign"
+            or not isinstance(planned, list) or not planned or not isinstance(cases, list)
+            or len(planned) != len(cases)):
+        raise ValueError("campaign has missing or extra cases; inspect suite.json for collected attempts")
+    seen = set()
+    for position, (manifest, case) in enumerate(zip(planned, cases), start=1):
+        catalog.validate(manifest)
+        path = Path(case["run_dir"]).resolve()
+        if (path in seen or case.get("scenario") != manifest["id"] or case.get("aircraft") != manifest["aircraft"]
+                or path.name != f"{position:03d}-{manifest['id']}"
+                or read_json(path / "manifest.requested.json", 65536) != manifest):
+            raise ValueError(f"campaign case {position} differs from its planned vehicle, scenario or configuration")
+        seen.add(path)
 
 
 def _report_command(directory: Path, brief: bool) -> int:
@@ -433,6 +469,8 @@ def _report_command(directory: Path, brief: bool) -> int:
             summary = {key: result[key] for key in ("run_dir", "suite", "data", "coverage", "performance", "issues")}
             cases = result["cases"]
         else:
+            if suite.get("suite") == "campaign":
+                verify_campaign_roster(suite)
             cases = [report(Path(entry["run_dir"])) for entry in suite.get("cases", [])]
             passed = bool(cases) and suite.get("complete") is True and all(_case_success(case) for case in cases)
             summary = {"suite": suite.get("suite"), "complete": suite.get("complete"), "cases": cases}
@@ -464,13 +502,19 @@ def main(argv=None) -> int:
     args = cli.parse_args(argv)
     try:
         if args.command == "list":
+            vehicles = catalog.FAMILIES[args.family] if args.family else catalog.VEHICLES
+            scenarios = {name: spec for name, spec in catalog.SCENARIOS.items()
+                         if spec.get("aircraft", catalog.STIK) in vehicles}
             if args.brief:
-                for name in catalog.SCENARIOS:
+                for name in scenarios:
                     case = catalog.scenario(name)
                     flight = ", ".join(p for p in case["phases"] if p in catalog.PILOT_PHASES)
                     print(f"{name:18} {case['aircraft']:29} {flight or 'startup / transitions'}")
                 return 0
-            print(json.dumps({"suite": "all-v1", "all": catalog.ALL_V1, "quick": catalog.QUICK, "performance-tour-v1": list(catalog.TOUR_AIRCRAFT), "scenarios": catalog.SCENARIOS, "aircraft": [*catalog.AIRCRAFT, *catalog.ROTOR_AIRCRAFT], "limitations": ["experimental pilot; only stock Stik has a full landing profile", "source/debug only; native hardware qualification remains separate", "whole-flight comparison requires geometric qualification"]}, indent=2))
+            if args.family:
+                print(json.dumps({"family": args.family, "vehicles": vehicles, "scenarios": scenarios}, indent=2))
+                return 0
+            print(json.dumps({"suite": "all-v1", "all": catalog.ALL_V1, "quick": catalog.QUICK, "performance-tour-v1": list(catalog.TOUR_AIRCRAFT), "scenarios": scenarios, "aircraft": [*catalog.AIRCRAFT, *catalog.ROTOR_AIRCRAFT], "families": catalog.FAMILIES, "limitations": ["experimental pilot; only stock Stik has a full landing profile", "source/debug only; native hardware qualification remains separate", "whole-flight comparison requires geometric qualification"]}, indent=2))
             return 0
         if args.command == "report":
             return _report_command(args.directory, args.brief)
@@ -511,7 +555,7 @@ def main(argv=None) -> int:
             budget_seconds = execution_budget(cases)
             return admitted_run("godtest", list(argv if argv is not None else sys.argv[1:]), ROOT, timeout=budget_seconds)
         suite_dir = None
-        if len(cases) > 1:
+        if len(cases) > 1 or args.command == "campaign":
             suite_dir = (args.out or runner.default_output_root() / f"suite-{args.command}-{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:8]}").resolve()
             suite_dir.mkdir(parents=True, exist_ok=False)
         tour = args.command == "performance-tour"

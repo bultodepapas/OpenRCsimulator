@@ -1,7 +1,7 @@
 # OpenRC GOD TEST
 
-Automate normal startup, Home selection, fixed-wing, helicopter and FPV drone
-flights, and Home return. The [implementation plan](../../docs/plans/god-test.md) owns remaining
+Automate normal startup, Home selection, fixed-wing, helicopter, drone and
+airship flights, RC car drives, and Home return. The [implementation plan](../../docs/plans/god-test.md) owns remaining
 work, step status and evidence. The pilot is experimental; a completed command is
 not physical validation or a qualified hardware result.
 
@@ -47,6 +47,10 @@ godtest quick --dry-run
 godtest quick --headless
 godtest run helicopter-hover
 godtest run drone-hover --sample-s 8
+godtest list --family car --brief
+godtest campaign porter-pass mustang-pass bisonte-drive nitro-drive blimp-cruise
+godtest run bisonte-drive --sample-s 6
+godtest run blimp-cruise --camera pilot
 godtest report --brief /path/to/retained-run-or-suite
 ```
 
@@ -62,6 +66,27 @@ sample the accepted state at 60 Hz. The hover window requires altitude within
 Use `--sample-s` to change the hold, `--phase rotor_takeoff` to stop after
 takeoff, or `--camera pilot` for an external drone view. These profiles use
 calm daytime conditions. The legacy `fleet` and `all` campaigns keep their rosters.
+
+`campaign` runs the named scenarios in the order given and shares the prepared
+project across cases. Use `--dry-run` to inspect all cases before launch,
+`--repeats` to repeat the sequence, and `--out` for a fresh results directory.
+Options on a campaign apply to every case. `list --family` accepts `plane`,
+`helicopter`, `drone`, `car` and `airship`. Use `run --vehicle` (also
+`--aircraft`) for a compatible model override.
+
+| Scenario | Activity |
+| --- | --- |
+| `porter-pass`, `mustang-pass` | Start the Twin Porter or P-51D airborne, stabilize on the initial heading and return Home. |
+| `bisonte-drive`, `nitro-drive` | Drive forward and brake to 0.30 m/s or less. The electric Bisonte MT8 starts on the dirt circuit. The nitro Monster Car 2 starts on the flat runway. Both accept `--start track` or `--start runway`. |
+| `blimp-cruise` | Release the 5 m blimp airborne at Club Field and cruise forward with at least 1 m terrain clearance. |
+
+The car and airship scenarios require at least 0.5 m forward travel and
+continuous motion at 0.35 m/s or faster for `--sample-s` simulation seconds
+(2 to 8, default 4). The brief report includes measured travel and the final
+braking speed or minimum cruise height.
+On the dirt circuit the start straight includes a tabletop ramp. In the
+four-second reference run the nitro truck stalled on the approach, so its
+default braking test uses the flat runway.
 
 The following examples use the Python entry point from the repository root.
 Local launches use the pinned editor. Relative `--out`, `--manifest` and

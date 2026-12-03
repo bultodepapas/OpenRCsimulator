@@ -242,9 +242,21 @@ def validate_evidence(preset, directory, root, options=None):
         sys.path.insert(0, str(root / "tools/godtest"))
         from analysis import report
         suite = directory / "godtest/suite.json"
+        argv = (options or {}).get("argv", [])
+        requested_campaign = argv[:1] == ["campaign"]
+        if requested_campaign and not suite.is_file():
+            return False, False, {"missing": "GOD TEST campaign index"}
         if suite.exists():
             receipt = json.loads(suite.read_text())
             cases = receipt.get("cases", [])
+            if requested_campaign or receipt.get("suite") == "campaign":
+                from godtest import parser, plan, verify_campaign_roster
+                try:
+                    verify_campaign_roster(receipt)
+                    if requested_campaign and receipt["planned_cases"] != plan(parser().parse_args(argv)):
+                        raise ValueError("campaign roster differs from the submitted command")
+                except (KeyError, OSError, TypeError, ValueError) as error:
+                    return False, False, {"campaign": str(error)}
             complete = receipt.get("complete") is True and bool(cases)
             observed = []
             for case in cases:
