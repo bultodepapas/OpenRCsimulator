@@ -340,3 +340,30 @@ three historical-source fields. A post-renewal Linux check is separate and
 pending. The [qualification receipt](2026-11-30-extra-300-wheel-profile-qualification.json)
 records source, report and checked-run identities. This sampled model-consistency
 evidence is not physical validation.
+
+### 2026-12-04 v0.5.0 release renewal
+
+The pinned Godot 4.8 beta2 editor on Windows x86_64 reconstructed the baseline
+`d6b1cd395` (the Extra 300 wheel-profile renewal) and the v0.5.0 candidate as two
+isolated projects, imported one after the other. Five of the 153 inventory
+entries (the 152 qualified inputs plus the generator) differ and none was added or removed:
+- `app/physics/aircraft_data.gd` (comment-only change to the substep counts);
+- `app/physics/hull_contact.gd` and `app/physics/lake_surface.gd` (lake and bank
+  clearance, dry-stencil early return);
+- `app/physics/wheel_profiles.gd` (Twin Porter profile registration);
+- `app/project.godot` (version `4.0.2` to `0.5.0`, the owner's numbering decision).
+
+The baseline reproduced `b19315be04a3fe162264ac47057289c4d7a9c234936031f07aa2adbb45396fb6`
+and passed both guards. The unrenewed candidate was refused by both guards for
+exactly the three historical-source leaves (Cmq, CLq, Cnr). Normalized aircraft
+input, trim, unrounded and rounded derivatives (ARP Cmq -8.082, CLq 2.357,
+Cnr -0.136), the four sensitivity rows and the generated provenance matched the
+baseline exactly; only the five source hashes above differ. The new aggregate is
+`7593389f363dc27d74ef52b21a3349105f0c2c6bb6d2e1f35370b9fdcd21e7b9`. Both guards
+passed after renewal, refused disposable physics-source and version mutations,
+and passed again once restored, with the report again equal to the unrenewed
+candidate's except for the generator's own hash. Both checked imports preserved
+every non-cache app file and the aircraft bytes were unchanged. The new Twin Porter
+wheel-profile JSON lies outside the inventory. This renewal ran on Windows only
+(no receipt file; evidence stayed in scratch). It is sampled model-consistency
+evidence, not physical validation.
