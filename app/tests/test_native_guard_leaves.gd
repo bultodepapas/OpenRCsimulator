@@ -19,6 +19,7 @@ const FieldLoader := preload("res://data/field_loader.gd")
 const LakeLoader := preload("res://data/lake_loader.gd")
 const NativeStage := preload("res://sim/native_stage.gd")
 const NativeConfiguration := preload("res://sim/native/native_configuration.gd")
+const NativeWeather := preload("res://sim/native/native_weather.gd")
 
 var _checks := 0
 var _failures := 0
@@ -32,6 +33,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	NativeConfiguration.freeze_guarded_configuration = false
+	NativeWeather.freeze_weather_containers = false # NK-11i: the in-place weather edits below need writable providers
 	var field: Dictionary = FieldLoader.load_from().field
 	var lake: Dictionary = LakeLoader.load_from(LakeLoader.DEFAULT_PATH).lake
 	for id: String in ["f4u-corsair-250", "jensen-das-ugly-stik-60"]:

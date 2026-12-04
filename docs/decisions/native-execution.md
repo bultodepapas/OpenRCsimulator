@@ -63,3 +63,19 @@ Only a replacement changes the world: `set_collision_world` with a new world (mi
 or the automatic macOS context's own frozen world. Either is a new instance, so the next proof prepares it again.
 Test hook: `FlightSession.freeze_collision_world` (off keeps the world writable and the proofs refused)
 ([test](../../app/tests/test_native_frozen_world.gd)). Revisit if scenery must move in place during a flight.
+
+## A native flight freezes its weather containers
+
+**NK-11i, 2026-12-03; explicit owner decision.** Once the kernel accepts a native stage, fixed-wing or helicopter,
+`NativeStage` makes the live weather providers' guarded containers read-only all the way down: the field's `_config`
+and `_atmosphere`, the spatial field's `_config` and the thermal field's `_config` (`NativeWeather.freeze_providers`),
+at the moment NK-6p freezes the aircraft. The weather guard's plan then proves each frozen root by its identity, as the
+configuration guard does since NK-6p, and keeps its watches for packed leaves and for every root that is not frozen.
+The providers' own `_apply_config`, called from their static `build` before installation, is their only writer; the
+helicopter's publication rollback replaces a value only when it differs from its guard copy. A new provider
+(`setup_weather`) or a replaced container is a new instance, which the guard refuses until the stage is prepared again.
+
+Test hook: `NativeWeather.freeze_weather_containers` (off keeps the providers writable and the guard's deep
+comparison). Switch: `NativeStage.native_weather_frozen_enabled` chooses between the frozen plan and the snapshot plan,
+both built at preparation ([test](../../app/tests/test_native_frozen_weather.gd)). Revisit if weather must change in
+place during a native flight: it should install a new provider at an accepted boundary instead.

@@ -21,6 +21,10 @@ extends SceneTree
 ## - NK-11 leaf references: on every row the kernel's guards_match_leaf_refs equals guards_match, and NativeStage
 ##   answers alike with native_guard_leaf_refs_enabled on and off. Frozen packed leaves of the aircraft, the hull
 ##   contact and the lake are also resized, appended to and filled through an alias.
+## - NK-11i: tables marked frozen also freeze the live weather providers' containers (NativeWeather), and the guard's
+##   weather plan proves them by identity. There a nested write cannot be made; each frozen weather root replaced by an
+##   equal writable copy refuses. Writable tables keep the in-place weather rows. On every row NativeStage answers alike
+##   with native_weather_frozen_enabled on and off (the frozen plan and the snapshot plan).
 ## - NK-11h: the session's collision world is not a guard root; its protection is the freeze and the reach world
 ##   preparation. Rows on a flight with the stock world: the guard's verdict stays true while the world is frozen, a
 ##   bin's packed list is written through an alias, the world is replaced by an equal writable copy or replaced through
@@ -61,7 +65,7 @@ const KINDS := ["initial", "float", "zero_sign", "int", "bool", "string", "packe
 	"turbulence_index", "dt", "frozen_copy", "frozen_alias", "frozen_element", "wrong_owner", "stale_helper",
 	"freed_session", "unshared", "disarmed", "script", "helicopter", "reprepared", "installation_field",
 	"installation_inplace", "installation_tick", "restored", "world_frozen", "world_alias", "world_writable",
-	"world_replaced"]
+	"world_replaced", "weather_frozen_copy"]
 
 var _checks := 0
 var _failures := 0
@@ -197,6 +201,13 @@ func _row(kernel: Object, helper: RefCounted, s: Object, kind: String, label: St
 		_refused_rows += 1
 	if helper == null:
 		return
+	# NK-11i: the weather plan with frozen roots proved by identity, and with their snapshots, answer alike.
+	helper.native_weather_frozen_enabled = false
+	var snapshot_plan: bool = helper.configuration_matches(s)
+	helper.native_weather_frozen_enabled = true
+	var frozen_plan: bool = helper.configuration_matches(s)
+	_check("%s [%s]: NativeStage answers alike with the frozen weather rule on and off (%s / %s)" % [label, kind,
+		frozen_plan, snapshot_plan], frozen_plan == snapshot_plan)
 	var owned: bool = helper.owns_stage(s)
 	helper.native_guard_call_enabled = false
 	var answers: int = helper.native_guard_call_answers
@@ -230,9 +241,11 @@ func _srow(s: Node, kind: String, label: String, expected: bool) -> void:
 
 func _table(id: String, weather: String, freeze: bool) -> void:
 	NativeConfiguration.freeze_guarded_configuration = freeze
+	NativeWeather.freeze_weather_containers = freeze
 	var s := _session(id, Flight.START_RUNWAY, weather)
 	if s == null:
 		NativeConfiguration.freeze_guarded_configuration = true
+		NativeWeather.freeze_weather_containers = true
 		return
 	var label := "%s/%s/%s" % [id, weather, "frozen" if freeze else "writable"]
 	s.read_raw = func() -> Dictionary: return {roll = 0.0, pitch = 0.0, yaw = 0.0, throttle = 0.6}
@@ -256,6 +269,7 @@ func _table(id: String, weather: String, freeze: bool) -> void:
 	_owner_rows(s, label)
 	_srow(s, "restored", label + " after every restore", true)
 	NativeConfiguration.freeze_guarded_configuration = true
+	NativeWeather.freeze_weather_containers = true
 	s.free()
 
 
@@ -307,31 +321,23 @@ func _fields(s: Node, provider: Object, names: Array, kind: String, label: Strin
 
 
 ## The live weather providers: each guarded value changed, nested spatial and thermal containers, signed zeros.
+## NK-11i: frozen providers cannot be written in place; their rows replace each root by an equal writable copy instead.
 func _weather(s: Node, label: String) -> void:
 	var field: RefCounted = s._weather
+	var frozen: bool = (field.get("_config") as Dictionary).is_read_only()
 	_fields(s, field, NativeWeather.FIELD_VALUES, "weather_field", label + " weather")
+	if frozen:
+		_frozen_weather(s, field, label)
 	var spatial: Variant = field.get("_spatial")
 	if spatial != null:
 		_fields(s, spatial, NativeWeather.SPATIAL_VALUES, "spatial_field", label + " spatial")
-		var spatial_config: Dictionary = spatial.get("_config")
-		var extent: float = spatial_config.domain.half_extent_north_m
-		spatial_config.domain.half_extent_north_m += 1.0
-		_srow(s, "weather_nested", label + " nested spatial domain", false)
-		spatial_config.domain.half_extent_north_m = extent
-		_srow(s, "restored", label + " nested spatial restored", true)
-		var domain: Dictionary = spatial_config.domain
-		spatial_config.domain = domain.duplicate(true)
-		_srow(s, "weather_nested", label + " nested spatial domain replaced by an equal copy", not _holds_retained(domain))
-		spatial_config.domain = domain
-		var epoch: float = spatial_config.identity.epoch_offset_s
-		spatial_config.identity.epoch_offset_s = _other_bits(epoch)
-		_srow(s, "weather_zero_sign", label + " spatial epoch zero sign", false)
-		spatial_config.identity.epoch_offset_s = epoch
+		if not frozen:
+			_spatial_in_place(s, spatial.get("_config"), label)
 		var thermal: Variant = spatial.get("_thermal_field")
 		if thermal != null:
 			_fields(s, thermal, NativeWeather.THERMAL_VALUES, "thermal_field", label + " thermal")
 			var thermal_config: Dictionary = thermal.get("_config")
-			if not thermal_config.cells.is_empty():
+			if not frozen and not thermal_config.cells.is_empty():
 				var radius: float = thermal_config.cells[0].radius_m
 				thermal_config.cells[0].radius_m += 1.0
 				_srow(s, "weather_nested", label + " nested thermal cell", false)
@@ -343,15 +349,72 @@ func _weather(s: Node, label: String) -> void:
 	field.set("_mean_ned", flipped)
 	_srow(s, "weather_zero_sign", label + " weather mean sign", false)
 	field.set("_mean_ned", mean)
-	var field_config: Dictionary = field.get("_config")
-	for key: Variant in field_config.keys():
-		if typeof(field_config[key]) == TYPE_FLOAT:
-			var old: float = field_config[key]
-			field_config[key] = old + 0.5
-			_srow(s, "weather_field", "%s weather config %s in place" % [label, str(key)], false)
-			field_config[key] = old
-			break
+	if not frozen:
+		var field_config: Dictionary = field.get("_config")
+		for key: Variant in field_config.keys():
+			if typeof(field_config[key]) == TYPE_FLOAT:
+				var old: float = field_config[key]
+				field_config[key] = old + 0.5
+				_srow(s, "weather_field", "%s weather config %s in place" % [label, str(key)], false)
+				field_config[key] = old
+				break
 	_srow(s, "restored", label + " weather restored", true)
+
+
+func _spatial_in_place(s: Node, spatial_config: Dictionary, label: String) -> void:
+	var extent: float = spatial_config.domain.half_extent_north_m
+	spatial_config.domain.half_extent_north_m += 1.0
+	_srow(s, "weather_nested", label + " nested spatial domain", false)
+	spatial_config.domain.half_extent_north_m = extent
+	_srow(s, "restored", label + " nested spatial restored", true)
+	var domain: Dictionary = spatial_config.domain
+	spatial_config.domain = domain.duplicate(true)
+	_srow(s, "weather_nested", label + " nested spatial domain replaced by an equal copy", not _holds_retained(domain))
+	spatial_config.domain = domain
+	var epoch: float = spatial_config.identity.epoch_offset_s
+	spatial_config.identity.epoch_offset_s = _other_bits(epoch)
+	_srow(s, "weather_zero_sign", label + " spatial epoch zero sign", false)
+	spatial_config.identity.epoch_offset_s = epoch
+
+
+## NK-11i: frozen providers. Every guarded container is read-only all the way down and proved by identity; each replaced
+## by an equal writable copy refuses, and the original matches again.
+func _frozen_weather(s: Node, field: RefCounted, label: String) -> void:
+	var roots := [[field, "_config"], [field, "_atmosphere"]]
+	var spatial: Variant = field.get("_spatial")
+	if spatial != null:
+		roots.append([spatial, "_config"])
+		var thermal: Variant = spatial.get("_thermal_field")
+		if thermal != null:
+			roots.append([thermal, "_config"])
+	var stats: Dictionary = s._native_stage._native.weather_frozen_stats()
+	_check(label + ": the weather plan proves every frozen root by identity", int(stats.get("plan_frozen_roots", -1))
+		== roots.size() and int(stats.get("available", -1)) == roots.size(), str(stats))
+	for pair: Array in roots:
+		var provider: Object = pair[0]
+		var original: Variant = provider.get(pair[1])
+		_check("%s: %s %s is read-only all the way down" % [label, provider.get_script().resource_path.get_file(),
+			pair[1]], _deep_read_only(original))
+		provider.set(pair[1], (original as Dictionary).duplicate(true))
+		_srow(s, "weather_frozen_copy", "%s %s replaced by an equal writable copy" % [label, pair[1]], false)
+		provider.set(pair[1], original)
+		_srow(s, "restored", "%s %s restored" % [label, pair[1]], true)
+
+
+func _deep_read_only(value: Variant) -> bool:
+	if value is Dictionary:
+		if not (value as Dictionary).is_read_only():
+			return false
+		for key: Variant in value:
+			if not _deep_read_only(value[key]):
+				return false
+	elif value is Array:
+		if not (value as Array).is_read_only():
+			return false
+		for item: Variant in value:
+			if not _deep_read_only(item):
+				return false
+	return true
 
 
 ## A value with other bits: a zero of the other sign, or a zero for a nonzero value.

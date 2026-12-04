@@ -18,6 +18,15 @@ const SPATIAL_VALUES := [
 ]
 const THERMAL_VALUES := ["_config"]
 
+## NK-11i (owner decision, 2026-12-03): once the kernel accepted a native stage, NativeStage freezes the live weather
+## providers' guarded containers (freeze_providers), as NK-6p does for the aircraft. Godot cannot make a container
+## writable again, so the weather guard proves each frozen root by its identity instead of a deep comparison per tick,
+## and a later container write fails where it is made. Packed arrays stay writable in place and keep their watches.
+## The providers' own _apply_config (from their static build) is the only writer, before installation; a replaced
+## provider or container is a new instance, which the guard refuses until the stage is prepared again.
+## Test hook: false keeps the containers writable and the guard's deep comparison.
+static var freeze_weather_containers := true
+
 
 class Watch:
 	extends RefCounted
@@ -189,6 +198,17 @@ static func _capture_values(provider: RefCounted, fields: Array, roots: Dictiona
 		out[key] = value
 	_freeze_containers(out)
 	return out
+
+
+## NK-11i: every Dictionary and Array among the guarded provider values, read-only all the way down: the field's
+## _config and _atmosphere, the spatial and the thermal _config.
+static func freeze_providers(identity: Identity) -> void:
+	for pair: Array in [[identity.field, FIELD_VALUES], [identity.spatial, SPATIAL_VALUES],
+			[identity.thermal, THERMAL_VALUES]]:
+		if pair[0] == null:
+			continue
+		for name: String in pair[1]:
+			_freeze_containers((pair[0] as Object).get(name))
 
 
 ## Native deep equality checks ordinary nested value changes efficiently. It

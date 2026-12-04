@@ -486,6 +486,50 @@ step).
   twin porter strike at tick 257 on the GDScript reference backend, identical with the switch off).
 - `test_verification.py`: the 11 pre-existing Windows failures, none added.
 
+### NK-11i — the weather containers frozen and proved by identity
+
+**Writers, by reading.** Each provider's `_apply_config` assigns its containers: `WindField._config` (a deep copy of
+the validated configuration) and `_atmosphere` (a fresh dictionary from `Atmosphere`), `WindSpatialField._config`,
+`WindThermalField._config`. It runs from `_init` (defaults) and the static `build`, before the provider is installed;
+tests call it on fresh counting providers. No member aliases into these containers and no accessor returns one
+(`configuration()`, `atmosphere()` and `identity()` return copies). The helicopter's publication rollback replaces a
+provider value only when it differs from its guard copy. No other writer in `app/` outside tests.
+
+**Change.** `NativeStage.prepare` freezes the four containers (`NativeWeather.freeze_providers`, test hook
+`NativeWeather.freeze_weather_containers`) right after the NK-6p freeze, once the kernel accepted the stage, for both
+families. `nk_weather_guard.hpp` builds two plans at preparation: with the frozen rule (a root read-only all the way
+down needs no snapshot; an entry of a read-only container no watch unless it is a packed array) and without it
+(the plan before NK-11i). `NativeStage.native_weather_frozen_enabled` selects one (kernel
+`set_weather_frozen_roots`); switching swaps plans and reads no live state. Counters (`weather_frozen_stats`): guard
+passes that proved a frozen root by identity (`native_weather_frozen_answers`) and passes with a frozen root
+available whatever the switch (`native_weather_frozen_eligible`); the profile reports `plan_frozen_roots`.
+`VehicleModel.identity` and `events` stay unfrozen: their containers come from the propulsion runtime's prepared
+dictionary, whose other holders were not traced, for 0.1 µs.
+
+**Evidence** (Windows workstation, on `42a2d31c3`, receipt source `32468261…`, library `c96e3235…`):
+
+- 19 installer gates accepted and the mutant refused; installed checks 7 of 7; all 55 `test_native_*.gd` pass with
+  the known skip lines; the research weather test (1,598 checks) passes.
+- [`test_native_frozen_weather.gd`](../../../../app/tests/test_native_frozen_weather.gd), 147 checks: glow Stik,
+  Corsair and Ugly Stik in gusty, calm and spatial-thermal weather fly 1,200 ticks byte-identical in three sessions
+  (frozen with the rule on, frozen with the rule off, freeze off). Frozen, every container is read-only all the way
+  down and the plan proves 2 roots (4 with spatial weather) by identity on 1,200 of 1,200 passes; none with the rule
+  or the freeze off. A helicopter in gusty weather, frozen and not, flies identically through a reset whose
+  publication rollback keeps the frozen containers.
+- [`test_native_guard_call.gd`](../../../../app/tests/test_native_guard_call.gd): frozen tables freeze the weather
+  too and replace each frozen root by an equal writable copy (refused); writable tables keep the in-place rows; every
+  row answers alike with the rule on and off. 1,388 rows, 13,927 checks, none failed. `test_native_guard_leaves`
+  turns the weather freeze off for its in-place edits (185 checks).
+- Deliberate mutation (disposable build: the plan trusts identity for every root container): it passed the 19
+  gates and failed 8 table checks (in-place writes to a writable field, spatial and thermal `_config` accepted),
+  2 guard-leaves checks and 18 frozen-weather checks.
+- `weather_guard_profile` per pass, rule on against off on one binary, under the shared lock while other jobs ran
+  (ratios only): spatial-thermal weather 3.3–3.6 against 10.5 µs (deep compares 3.9–4.0 µs to 0, plan watches 82
+  to 35); calm and gusty 1.9–2.0 against 2.3–2.7 µs.
+
+**Not verified:** rule 4 (no timing on this machine while it was shared; `session_probe.gd` and `switch_ab.py` have
+no weather option, so only calm weather could be measured, where the saving is about 0.5 µs); Linux, macOS and CI.
+
 ## Not determined by reading
 
 - The split of each guard's time by category.

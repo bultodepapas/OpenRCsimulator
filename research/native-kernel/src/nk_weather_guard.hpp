@@ -86,6 +86,19 @@ class WeatherGuard {
 	bool plan_ready_ = false;
 	std::vector<std::size_t> plan_watches_;
 	std::vector<std::pair<std::size_t, Variant>> plan_snapshots_;
+	// NK-11i (owner decision, 2026-12-03): NativeStage freezes the live providers' containers once the kernel accepted
+	// the stage (NativeWeather.freeze_providers). With frozen_rule_ the plan proves a root that is read-only all the
+	// way down by its identity, as ConfigurationGuard does since NK-6p; off, every root keeps its deep snapshot.
+	// frozen_rule_ survives preparation (set_frozen_rule). Preparation builds both plans, so switching never reads live
+	// state: the other one waits in other_*. The counts describe the active plan; the counters its passes.
+	bool frozen_rule_ = true;
+	int64_t frozen_available_ = 0; // property roots read-only all the way down
+	int64_t plan_frozen_roots_ = 0; // of those, proved by identity (0 with the rule off)
+	std::vector<std::size_t> other_watches_;
+	std::vector<std::pair<std::size_t, Variant>> other_snapshots_;
+	int64_t other_frozen_roots_ = 0;
+	mutable int64_t frozen_passes_ = 0; // plan passes that proved a root by identity
+	mutable int64_t frozen_eligible_ = 0; // plan passes with a frozen root available, rule on or off
 
 	// Interned once with the guard, never manufactured during the tick check.
 	StringName p_session_ = "session";
@@ -166,7 +179,7 @@ class WeatherGuard {
 
 	// Construct watchers from the real live object and detached GDScript
 	// baseline. Reject any mismatch at preparation, including malformed types,
-	// omitted keys, and differing signed zeros. No live container is frozen.
+	// omitted keys, and differing signed zeros. The guard freezes nothing (NativeStage does).
 	bool append_watch(Watch watch, const Variant &live, const Variant &expected, int depth) {
 		if (depth > kMaxDepth || watches_.size() >= kMaxWatches || live.get_type() != expected.get_type()) return false;
 		if (!container(live)) {
@@ -257,13 +270,18 @@ class WeatherGuard {
 	}
 
 	// NK-5h: the same plan as ConfigurationGuard::build_plan (rules in nk_guard_plan.hpp).
-	bool build_plan() {
-		plan_ready_ = false;
-		plan_watches_.clear();
-		plan_snapshots_.clear();
-		const auto refuse = [this] {
-			plan_watches_.clear();
-			plan_snapshots_.clear();
+	// NK-11i: with the frozen rule, ConfigurationGuard's NK-6p rule too: a root container read-only all the way down needs
+	// no snapshot, and an entry of a read-only container no watch unless it is a packed array (its elements stay
+	// writable in place under a read-only parent). The root's own watch still proves its identity and size.
+	bool build_plan_for(bool rule, std::vector<std::size_t> &plan_watches, std::vector<std::pair<std::size_t, Variant>> &plan_snapshots,
+			int64_t &frozen_roots, int64_t &available) const {
+		plan_watches.clear();
+		plan_snapshots.clear();
+		frozen_roots = 0;
+		available = 0;
+		const auto refuse = [&] {
+			plan_watches.clear();
+			plan_snapshots.clear();
 			return false;
 		};
 		// Every root container must fit the plan's path budget (nk_guard_plan.hpp kPlanPathBudget).
@@ -275,31 +293,57 @@ class WeatherGuard {
 		for (std::size_t i = 0; i < watches_.size(); ++i) {
 			const Watch &watch = watches_[i];
 			if (watch.source == Parent::Property) {
-				plan_watches_.push_back(i);
+				plan_watches.push_back(i);
+				if (watch.container_size >= 0 && guard_plan::frozen(watch.expected, 0, kMaxDepth)) {
+					++available;
+					if (rule) {
+						++frozen_roots;
+						continue;
+					}
+				}
 				if (watch.container_size >= 0) {
 					const Variant snapshot = watch.expected.duplicate(true);
 					if (snapshot.get_type() != watch.expected.get_type() || godot::UtilityFunctions::is_same(snapshot, watch.expected) ||
 							!(snapshot == watch.expected)) {
 						return refuse();
 					}
-					plan_snapshots_.emplace_back(i, snapshot);
+					plan_snapshots.emplace_back(i, snapshot);
 				}
+				continue;
+			}
+			if (rule && ((watch.source == Parent::DictionaryEntry && Dictionary(watch.parent).is_read_only()) ||
+					(watch.source == Parent::ArrayEntry && Array(watch.parent).is_read_only()))) {
+				if (guard_plan::packed(watch.expected)) plan_watches.push_back(i);
 				continue;
 			}
 			if (watch.container_size >= 0) {
 				bool refused = false;
-				if (guard_plan::holds_retained(watch.expected, 0, kMaxDepth, refused)) plan_watches_.push_back(i);
+				if (guard_plan::holds_retained(watch.expected, 0, kMaxDepth, refused)) plan_watches.push_back(i);
 				if (refused) return refuse();
 				continue;
 			}
 			switch (guard_plan::classify_scalar(watch.expected)) {
-				case guard_plan::Leaf::Retained: plan_watches_.push_back(i); break;
+				case guard_plan::Leaf::Retained: plan_watches.push_back(i); break;
 				case guard_plan::Leaf::Refuse: return refuse();
 				case guard_plan::Leaf::Exact: break;
 			}
 		}
-		plan_ready_ = true;
 		return true;
+	}
+
+	// At preparation only: the active plan (frozen_rule_) and the other one, both from the prepared state.
+	bool build_plan() {
+		int64_t available = 0;
+		plan_ready_ = build_plan_for(frozen_rule_, plan_watches_, plan_snapshots_, plan_frozen_roots_, frozen_available_) &&
+				build_plan_for(!frozen_rule_, other_watches_, other_snapshots_, other_frozen_roots_, available);
+		if (!plan_ready_) {
+			plan_watches_.clear();
+			plan_snapshots_.clear();
+			other_watches_.clear();
+			other_snapshots_.clear();
+			plan_frozen_roots_ = other_frozen_roots_ = 0;
+		}
+		return plan_ready_;
 	}
 
 	bool watches_match(bool use_plan) const {
@@ -417,7 +461,10 @@ public:
 		ready_ = false;
 		watches_.clear();
 		WeatherGuard candidate;
+		candidate.frozen_rule_ = frozen_rule_; // NK-11i: the switch and its counters outlive a preparation
 		if (!candidate.capture(session, identity)) return failure("weather guard source differs from its validated identity");
+		candidate.frozen_passes_ = frozen_passes_;
+		candidate.frozen_eligible_ = frozen_eligible_;
 		*this = std::move(candidate);
 		Dictionary out;
 		out["ok"] = true;
@@ -425,7 +472,34 @@ public:
 		return out;
 	}
 
-	bool weather_guard_matches(Object *session) const { return matches(session, true); }
+	bool weather_guard_matches(Object *session) const {
+		if (ready_ && plan_ready_ && frozen_available_ > 0) { // NK-11i counters (admission rule 5)
+			++frozen_eligible_;
+			if (plan_frozen_roots_ > 0) ++frozen_passes_;
+		}
+		return matches(session, true);
+	}
+
+	// NK-11i: NativeStage.native_weather_frozen_enabled. Off, every root container keeps its deep snapshot (the plan
+	// before NK-11i); both plans refuse the same changes. Swaps in the plan preparation built; not per tick.
+	void set_frozen_rule(bool enabled) {
+		if (frozen_rule_ == enabled) return;
+		frozen_rule_ = enabled;
+		plan_watches_.swap(other_watches_);
+		plan_snapshots_.swap(other_snapshots_);
+		std::swap(plan_frozen_roots_, other_frozen_roots_);
+	}
+
+	// NK-11i diagnostics: the plan's frozen roots and the guard passes since the kernel was created.
+	Dictionary frozen_stats() const {
+		Dictionary out;
+		out["rule"] = frozen_rule_;
+		out["available"] = frozen_available_;
+		out["plan_frozen_roots"] = plan_frozen_roots_;
+		out["answers"] = frozen_passes_;
+		out["eligible"] = frozen_eligible_;
+		return out;
+	}
 
 	// NK-11 research diagnostic (weather_guard_profile): the per-tick plan split by category, in ns per pass, as
 	// ConfigurationGuard::plan_profile. opening_ns (owners, scripts, clock, pending reset, aux size, providers) +
@@ -441,6 +515,7 @@ public:
 		out["plan_ready"] = plan_ready_;
 		out["plan_watches"] = static_cast<int64_t>(plan_watches_.size());
 		out["plan_snapshots"] = static_cast<int64_t>(plan_snapshots_.size());
+		out["plan_frozen_roots"] = plan_frozen_roots_;
 		out["watches"] = static_cast<int64_t>(watches_.size());
 		if (plan_ready_) {
 			const double watches = guard_profile::timed(iterations, [&] {

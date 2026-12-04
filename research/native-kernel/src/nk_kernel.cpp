@@ -1299,6 +1299,8 @@ protected:
 		godot::ClassDB::bind_method(D_METHOD("configuration_guard_plan_ready"), &OpenRCNativeKernel::configuration_guard_plan_ready);
 		godot::ClassDB::bind_method(D_METHOD("weather_guard_plan_ready"), &OpenRCNativeKernel::weather_guard_plan_ready);
 		godot::ClassDB::bind_method(D_METHOD("weather_guard_profile", "session", "iterations"), &OpenRCNativeKernel::weather_guard_profile);
+		godot::ClassDB::bind_method(D_METHOD("set_weather_frozen_roots", "enabled"), &OpenRCNativeKernel::set_weather_frozen_roots);
+		godot::ClassDB::bind_method(D_METHOD("weather_frozen_stats"), &OpenRCNativeKernel::weather_frozen_stats);
 		godot::ClassDB::bind_method(D_METHOD("guards_match", "session"), NK_TIMED(kGuardsMatch, guards_match));
 		godot::ClassDB::bind_method(D_METHOD("guards_match_leaf_refs", "session"), NK_TIMED(kGuardsMatchLeafRefs, guards_match_leaf_refs));
 		godot::ClassDB::bind_method(D_METHOD("guards_shared"), &OpenRCNativeKernel::guards_shared);
@@ -1917,6 +1919,10 @@ public:
 	bool weather_guard_matches(godot::Object *session) const { return weather_guard_.weather_guard_matches(session); }
 	bool weather_guard_plan_ready() const { return weather_guard_.plan_ready(); }
 	Dictionary weather_guard_profile(godot::Object *session, int64_t iterations) const { return weather_guard_.profile(session, iterations); }
+	// NK-11i: NativeStage.native_weather_frozen_enabled (preparation and every change): the weather plan proves frozen
+	// roots by identity, or keeps their snapshots. Not per tick, so not timed.
+	void set_weather_frozen_roots(bool enabled) { weather_guard_.set_frozen_rule(enabled); }
+	Dictionary weather_frozen_stats() const { return weather_guard_.frozen_stats(); }
 	Dictionary prepare_liquid(const Dictionary &snapshot) { return liquid_.prepare_liquid(snapshot); }
 	Dictionary liquid_mass_component(double usable) const { return liquid_.liquid_mass_component(usable); }
 	Dictionary liquid_gas_laws_component(double rpm, double throttle, double axial, double rho, double charge, double shaft_power, bool running) const {

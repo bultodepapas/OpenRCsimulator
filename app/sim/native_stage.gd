@@ -15,6 +15,7 @@ const SceneryCollision := preload("res://sim/scenery_collision.gd")
 const FuelSample := preload("res://sim/fuel_sample.gd")
 const GlowFlight := preload("res://physics/glow/flight.gd")
 const NativeConfiguration := preload("res://sim/native/native_configuration.gd")
+const NativeWeather := preload("res://sim/native/native_weather.gd")
 const WeatherAdapter := preload("res://sim/native/weather_adapter.gd")
 const ElectricAdapter := preload("res://sim/native/electric_stage_adapter.gd")
 const LiquidAdapter := preload("res://sim/native/liquid_stage_adapter.gd")
@@ -210,6 +211,25 @@ var native_guard_call_answers := 0
 var native_guard_call_eligible := 0
 var native_guard_call_refusals := 0
 var _guard_call_bound := false
+## NK-11i switch, applied at preparation and on every change between ticks: true lets the weather guard prove the frozen
+## provider containers by identity; false keeps their deep snapshots (the plan before NK-11i). Both refuse the same
+## changes. An older library without set_weather_frozen_roots keeps its own plan.
+var native_weather_frozen_enabled := true:
+	set(value):
+		native_weather_frozen_enabled = value
+		if _weather_frozen_bound and _native != null:
+			_native.set_weather_frozen_roots(value)
+var _weather_frozen_bound := false
+## NK-11i counters from the kernel (admission rules 2 and 5): weather guard passes that proved a frozen root by identity,
+## and the passes with a frozen root available whatever the switch, so answers / eligible is the served rate.
+var native_weather_frozen_answers: int:
+	get: return int(_weather_frozen_stats().get("answers", 0))
+var native_weather_frozen_eligible: int:
+	get: return int(_weather_frozen_stats().get("eligible", 0))
+
+
+func _weather_frozen_stats() -> Dictionary:
+	return _native.weather_frozen_stats() if _weather_frozen_bound and _native != null else {}
 ## NK-11 leaf references: the combined call compares the configuration guard's packed leaves of read-only parents through
 ## the reference each held at preparation, without their parent lookup (guards_match_leaf_refs), with the same answer.
 ## Off, or with an older library, guards_match runs. Eligible: combined calls whose library binds it, whatever the switch.
@@ -511,6 +531,12 @@ func prepare(session: Node) -> Dictionary:
 	# NK-6p: the kernel accepted the stage; freeze before the guard builds its plan (a fixed-wing flight only).
 	if _family != "helicopter" and NativeConfiguration.freeze_guarded_configuration:
 		NativeConfiguration.freeze_guarded(session)
+	# NK-11i: the live weather providers' containers at the same moment, for both families.
+	if NativeWeather.freeze_weather_containers:
+		NativeWeather.freeze_providers(_weather_identity)
+	_weather_frozen_bound = _native.has_method(&"set_weather_frozen_roots")
+	if _weather_frozen_bound:
+		_native.set_weather_frozen_roots(native_weather_frozen_enabled)
 	var weather_guard: Dictionary = _native.prepare_weather_guard(session, _weather_identity)
 	var configuration_guard: Dictionary = _native.prepare_configuration_guard(session, _configuration_identity)
 	if not weather_guard.get("ok", false) or not configuration_guard.get("ok", false):
