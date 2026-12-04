@@ -1257,8 +1257,8 @@ def install_app() -> int:
     if not build_receipt_path.is_file() or not library.is_file():
         raise SystemExit(f"No build in {TOOL_ROOT}; run build.py first.")
     built = json.loads(build_receipt_path.read_text(encoding="utf-8"))
-    if (built.get("mutant") or built.get("plain_double") or built.get("right_operand_memory")
-            or {"-DNK_DIAG_PLAIN_DOUBLE=1", "-DNK_RIGHT_OPERAND_MEMORY=1"} & set(built.get("cxxflags_appended", []))
+    if (built.get("mutant") or built.get("plain_double") or built.get("right_operand_register")
+            or {"-DNK_DIAG_PLAIN_DOUBLE=1", "-DNK_RIGHT_OPERAND_REGISTER=1"} & set(built.get("cxxflags_appended", []))
             or built.get("binary_sha256") != sha256_file(library)):
         raise SystemExit("The staged library does not match its build receipt (or is a mutant or diagnostic).")
     if built.get("source_sha256") != source_digest():
@@ -1313,21 +1313,21 @@ def main() -> int:
     parser.add_argument("--plain-double", action="store_true",
                         help="NK-14 diagnostic: nk::R arithmetic as plain double (-DNK_DIAG_PLAIN_DOUBLE=1) in a "
                              "separate *_plain library for run.py --plain-double; never installable")
-    parser.add_argument("--right-memory", action="store_true",
-                        help="NK-14 (now the default constraint; kept for comparison builds): right operands may be memory operands "
-                             "in a separate *_xm library (with --mutant: *_xm_mutant) for run.py --right-memory; "
+    parser.add_argument("--right-register", action="store_true",
+                        help="NK-14 comparison build: nk::R right operands register-only, the constraint before NK-14 (-DNK_RIGHT_OPERAND_REGISTER=1) "
+                             "in a separate *_xr library (with --mutant: *_xr_mutant) for run.py --right-register; "
                              "not installable")
     parser.add_argument("--install-app", action="store_true",
                         help="install the existing verified build into the ignored app/native/kernel/ (no rebuild); "
                              "requires complete matching component, stage, trajectory and negative-control evidence")
     args = parser.parse_args()
     if args.install_app:
-        if args.mutant or args.plain_double or args.right_memory:
+        if args.mutant or args.plain_double or args.right_register:
             parser.error("--install-app never installs the mutant or a diagnostic build")
         return install_app()
-    if args.plain_double and (args.mutant or args.right_memory):
+    if args.plain_double and (args.mutant or args.right_register):
         parser.error("--plain-double is a separate diagnostic build, not a mutant or a candidate")
-    variant = ("_xm" if args.right_memory else "_plain" if args.plain_double else "") + ("_mutant" if args.mutant else "")
+    variant = ("_xr" if args.right_register else "_plain" if args.plain_double else "") + ("_mutant" if args.mutant else "")
     library_name = NAME + variant
     library = TOOL_ROOT / f"lib/lib{library_name}.so"
     descriptor = TOOL_ROOT / f"{library_name}.gdextension"
@@ -1362,7 +1362,7 @@ def main() -> int:
              *platform_lock["inlining_flags"], *EXTRA_FLAGS,
              *(["-DNK_MUTATION=1"] if args.mutant else []),
              *(["-DNK_DIAG_PLAIN_DOUBLE=1"] if args.plain_double else []),
-             *(["-DNK_RIGHT_OPERAND_MEMORY=1"] if args.right_memory else [])]
+             *(["-DNK_RIGHT_OPERAND_REGISTER=1"] if args.right_register else [])]
     if sconstruct.count(default_fp) != 1 or sconstruct.count("openrc_slipstream") != 1:
         raise SystemExit("Shared SConstruct template changed; update this adapter.")
     sconstruct = sconstruct.replace(default_fp, f"env.Append(CXXFLAGS={json.dumps(flags)})")
@@ -1407,7 +1407,7 @@ def main() -> int:
         "descriptor": (str(descriptor.relative_to(ROOT)) if descriptor.is_relative_to(ROOT) else str(descriptor)),
         "mutant": args.mutant,
         **({"plain_double": True, "installable": False} if args.plain_double else {}),
-        **({"right_operand_memory": True, "installable": False} if args.right_memory else {}),
+        **({"right_operand_register": True, "installable": False} if args.right_register else {}),
         "binary_sha256": sha256_file(library),
         "source_sha256": source_digest(),
         "backend_version": BACKEND_VERSION,

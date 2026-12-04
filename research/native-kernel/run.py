@@ -288,8 +288,8 @@ def main() -> int:
     parser.add_argument("--plain-double", action="store_true",
                         help="NK-14 diagnostic: run the *_plain library (build --plain-double); reports parity and "
                              "timing, never installation evidence")
-    parser.add_argument("--right-memory", action="store_true",
-                        help="NK-14 (now the default constraint): run the *_xm library (build --right-memory; with --mutant *_xm_mutant); "
+    parser.add_argument("--right-register", action="store_true",
+                        help="NK-14 comparison build: run the *_xr library (build --right-register; with --mutant *_xr_mutant); "
                              "same verdict rules as the default library, never installation evidence")
     parser.add_argument("--godot", type=Path, default=GODOT)
     parser.add_argument("--project", type=Path, default=ROOT / "app",
@@ -318,9 +318,9 @@ def main() -> int:
         project_identity_before = validate_project(project)
     except (OSError, ValueError, TypeError) as error:
         parser.error(str(error))
-    if (args.plain_double or args.right_memory) and args.app_library or args.plain_double and (args.mutant or args.right_memory):
-        parser.error("--plain-double and --right-memory run only their own research libraries")
-    variant = ("_xm" if args.right_memory else "_plain" if args.plain_double else "") + ("_mutant" if args.mutant else "")
+    if (args.plain_double or args.right_register) and args.app_library or args.plain_double and (args.mutant or args.right_register):
+        parser.error("--plain-double and --right-register run only their own research libraries")
+    variant = ("_xr" if args.right_register else "_plain" if args.plain_double else "") + ("_mutant" if args.mutant else "")
     descriptor = TOOL_ROOT / f"openrc_native_kernel{variant}.gdextension"
     # Each platform has a distinct manual descriptor/receipt beside the Linux installation.
     platform_name = PLATFORM_KEY.split(".", 1)[0]
@@ -335,7 +335,7 @@ def main() -> int:
             raise SystemExit("No app install; run build.py (or build_windows.py) --install-app first.")
         descriptor = f"res://native/kernel/{app_descriptor.name}"
     elif not descriptor.is_file():
-        raise SystemExit(f"Missing {descriptor}; run build.py{variant.replace('_xm', ' --right-memory').replace('_plain', ' --plain-double').replace('_mutant', ' --mutant')} first.")
+        raise SystemExit(f"Missing {descriptor}; run build.py{variant.replace('_xr', ' --right-register').replace('_plain', ' --plain-double').replace('_mutant', ' --mutant')} first.")
     descriptor_file = app_descriptor if args.app_library else descriptor
     binary = selected_binary(descriptor_file, project)
     receipt_path = app_receipt if args.app_library else TOOL_ROOT / f"build-receipt{variant}.json"
