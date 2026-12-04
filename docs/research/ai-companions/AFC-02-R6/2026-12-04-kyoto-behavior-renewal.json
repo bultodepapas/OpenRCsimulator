@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-04",
+  "tested_commit": "439d9fab94147e16ceab296ede4313852d6a0a91",
+  "tested_tree": "tested_commit plus the three changed behavior-manifest source pins and the corresponding aircraft-profile manifest pin",
+  "platform": "Windows x86_64, official Godot 4.8.beta2.official.cafc17a19, headless",
+  "cause": "Kyoto Pontocho landscape work (L24) changed three qualified sources: AppRoot, Main and scenery collision_world. The other 13 behavior sources retain their qualified normalized hashes.",
+  "changed_behavior_manifest_sources": {
+    "res://app_root.gd": {
+      "cause": "0db070ff0 L24 Kyoto landscape: runway availability by landscape, vehicle-activity refusal for the landscape, club-field check (+21/-6 lines).",
+      "before": "5e271b41a6440a0a7e1309b7bea099b1a089b6e90da3fea9a7a9d922ae18e2eb",
+      "after": "b670592f4dc1ab64ebe10c263a6221231c89d926a53882840cf57fbd29f33013"
+    },
+    "res://main.gd": {
+      "cause": "4b59015d2 and 0db070ff0 L24 Kyoto staging and runway-availability check, 883fc6e76 airframe batching for small flight views and startup stage argument (+5/-2 lines).",
+      "before": "9e47a8d22069d4bc88d974d94d9981262a70ab58ca19664844175d4c068e61c9",
+      "after": "f9c793ab6debfa0978a2080836000663cb242c3c7168af33fb2e515b58ee2032"
+    },
+    "res://scenery/collision_world.gd": {
+      "cause": "eac2ee263 and 0db070ff0 L24 Kyoto: city obstacle envelopes (buildings, structures, river trees) built as extra proxies, street and bridge surface profiles (+23/-3 lines); the Club world build is unchanged.",
+      "before": "3ec1512a8c181cf0e49cd22313b7d6dbacea4c9c2d60941eb66697e3d5a096cb",
+      "after": "4e107c125ba4e21609e13a4a91a263a55572ae6ce31136011fe3da9a9cbd4567"
+    }
+  },
+  "behavior_manifest_sha256": {
+    "before": "916ecb7b9c3e3352bdfb7a70879bdd0555a56c17623d7d3e0cf733901313aca4",
+    "after": "28cb74f0b9bcc5fea40e89011d620bb7d6234e2e6315f2374b23f690a4e4df85"
+  },
+  "solver_identity": "2097ffd1 (rebound in the preceding commit, nine identical tapes)",
+  "production_report": {
+    "prior_qualified_receipt": "2026-11-30-aircraft-detail-behavior-renewal.json",
+    "prior_qualified_sha256": "5d8548649d8046997e857eb7248f72e6708bff181519e761155f195df867bf75",
+    "candidate_sha256": "5d8548649d8046997e857eb7248f72e6708bff181519e761155f195df867bf75",
+    "byte_identical": true,
+    "note": "The probe refuses stale pins, so it ran on the tested tree with the renewed pins; the report file is the raw probe output.",
+    "result": {
+      "complete": true,
+      "count": 3,
+      "engine": "4.8-beta2 (official)",
+      "failure": "",
+      "format": "openrc-companions-production v1",
+      "min_clearance_m": 34.5677852280569,
+      "physics_hz": 240,
+      "requested_ticks": 28800,
+      "scope": "Full production manager/session callbacks, Club collision inventory and lake context. No rendering/audio or long-session resource-soak claim.",
+      "seed": 1,
+      "ticks": 28800,
+      "weather": "calm"
+    }
+  },
+  "checked_suites": {
+    "airspace": {
+      "result": "AFC-02 static airspace validation: 48 checks, 0 failed",
+      "log_sha256": "c94230fd1cef250911465ee0eb3f865ba94353362387affb98b4416f26cfe32a"
+    },
+    "behavior_manifest": {
+      "result": "companion behavior manifest: 39 checks, 0 failed",
+      "log_sha256": "454a8ca8c70b30a6b01eed3b75140866430f42c3cac545b893f8f0b8864f1e11"
+    },
+    "draft_refresh": {
+      "result": "companions draft refresh: 60 checks, 0 failed",
+      "log_sha256": "d8bf4b8d1d7f256ed0ad502f059021cbd48d1f0f44e6b49bdae43a07fa842ef5"
+    },
+    "manager": {
+      "result": "companions manager: 53 checks, 0 failed",
+      "log_sha256": "3f86c01dcf4acf52826d326d48fd52237c91a44edc862d44a0a87b50cec20dc9"
+    },
+    "observation": {
+      "result": "AFC COMPANION OBSERVATION CHECKS 21 FAILED 0",
+      "log_sha256": "f88f9c11f67c8c4062f70cc77f4ec58eda7e11bef8d9664f37097dd8e90db4af"
+    },
+    "presentation": {
+      "result": "companion presentation: 13 checks, 0 failed",
+      "log_sha256": "352470bca4e6e3b1412ec35b0666111af89e20874002612a93600f7844987f1f"
+    },
+    "production": {
+      "result": "COMPANION PRODUCTION CHECK COMPLETE",
+      "log_sha256": "dc15ebd1b892f0ccc178e061d439b28b1326b94f0e4c11b98f0fe03aae952889"
+    },
+    "profiles": {
+      "result": "AFC-02 companion profile validation: 95 checks, 0 failed",
+      "log_sha256": "45dd7c9d8583aa6c05a46665a510c353d6e288dff60e78be384fcafd69a859ec"
+    },
+    "shell": {
+      "result": "Companions shell: 0 failed",
+      "log_sha256": "cccce4f9ca1c9aaccd8ec394df39470776966d77bd38879ea35790802654bcea"
+    }
+  },
+  "limits": "Bounded headless software checks; neither rendered Home, long-session soak, target-hardware performance nor package acceptance is established."
+}

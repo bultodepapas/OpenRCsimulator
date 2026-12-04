@@ -200,3 +200,15 @@ production probe with three companions reproduced the November 25 report
 byte for byte, with 34.57 m minimum ground clearance and no crash or fault.
 The [receipt](2026-11-28-audio-behavior-renewal.json) identifies the checked
 source and headless Linux evidence.
+
+### 2026-12-04 Kyoto landscape renewal
+
+The Kyoto Pontocho landscape work changed three qualified sources, `app_root.gd`,
+`main.gd` and `scenery/collision_world.gd`; the other 13 pins are unchanged. After
+the [nine-tape solver rebind](../AFC-02/rebinds/2026-12-04-927ce8f8-to-2097ffd1.json)
+and renewing the three pins, eight checked companion suites passed. The 28,800-tick
+Club field production probe with three companions reproduced the November 25 report
+byte for byte, with 34.57 m minimum ground clearance and no crash or fault. The
+[receipt](2026-12-04-kyoto-behavior-renewal.json) records the causes, pins and
+headless Windows evidence. The probe refuses stale pins, so it ran with the renewed
+pins applied.
