@@ -6320,6 +6320,34 @@ func native_glow_step_plan() -> Dictionary:
 	return plan
 
 
+## NK-11a switch: false leaves every tick's glow plan to native_glow_step_plan, for equivalence checks. Setting it
+## rebinds the installed native stage, so it takes effect from the next tick (NativeStage.rebind_tick_answers).
+var native_glow_plan_enabled := true:
+	set(enabled):
+		native_glow_plan_enabled = enabled
+		if _native_stage != null:
+			_native_stage.rebind_tick_answers(self)
+
+
+## NK-11a: what native_glow_step_plan gives that only the guarded configuration and the prepared evaluator decide,
+## bound at native installation (NativeStage.install): the recording events' definitions (their transitions close over
+## this binding's own ledger and are never called), the unusable reserve, the GlowFlight script whose step is this
+## session's policy, the installation identity, and the prepared evaluator with its finish terms. The kernel checks
+## _native_glow_finish_terms' per-tick conditions and the evaluator's identity itself, and calls native_glow_step_plan
+## only when an event fires (for its transitions and their ledger) and while native_glow_step_enabled is cleared.
+## The configuration guard refuses a tick after any change to the installation. {} keeps the per-tick plan.
+func native_glow_plan_binding() -> Dictionary:
+	if not native_glow_plan_enabled or get_script().resource_path != SELF_PATH or sim == null or sim.model == null \
+			or not glow_is_active():
+		return {}
+	var transitions: Array[Dictionary] = []
+	var install: Dictionary = aircraft.model.propulsion.glow
+	var evaluator: Variant = get_meta(GlowFlight.EVALUATOR_META, null)
+	return {events = GlowFlight._recording_events(self, transitions), transitions = transitions,
+		unusable_fuel_kg = float(install.unusable_fuel_kg), script = GlowFlight, identity = install.identity,
+		evaluator = evaluator if evaluator is Object else null, terms = _native_glow_finish_evaluator_terms(evaluator)}
+
+
 ## NK-6n: GlowFlight.finish's terms for the kernel's steady-tick answer, where finish would cut nothing, take its
 ## prepared-evaluator branch and read the endpoint firing fraction from the native stage (NK-6b's conditions):
 ## [identity cycle, family cycle, max rpm, stall rpm, overheat temperature, then _accepted_validated's literals and
@@ -6329,10 +6357,38 @@ func _native_glow_finish_terms() -> PackedFloat64Array:
 	if not native_glow_finish_enabled or not native_glow_firing_enabled or not engine_running or _failures != null \
 			or not _rc_track.is_empty() or _weather_pending_reset or _native_endpoint_tick != sim.tick + 1:
 		return PackedFloat64Array()
+	if get_meta(GlowFlight.EVALUATOR_IDENTITY_META, {}) != aircraft.model.propulsion.glow.identity:
+		return PackedFloat64Array()
+	return _native_glow_finish_evaluator_terms(get_meta(GlowFlight.EVALUATOR_META, null))
+
+
+## NK-11a test hook: false leaves the bound glow plan's steady conditions to the kernel's own reads of this session
+## (no _native_glow_bits), for measuring the two routes.
+var native_glow_steady_flags_enabled := true
+
+
+## NK-11a: this tick's conditions of the bound glow plan's steady finish for set_flight_tick's flags, the same as
+## _native_glow_finish_terms evaluates them: 128 when given, plus 32 when its per-tick conditions hold (the endpoint is
+## the context's tag) and 64 when the prepared evaluator is the bound one with the installation identity. 0: the kernel
+## reads them from this session itself.
+func _native_glow_bits() -> int:
+	if not native_glow_steady_flags_enabled or _native_stage == null or not _native_stage._glow_plan_bound:
+		return 0
+	var bits := 128
+	if native_glow_finish_enabled and native_glow_firing_enabled and engine_running and _failures == null \
+			and _rc_track.is_empty() and not _weather_pending_reset:
+		bits |= 32
+	if is_same(get_meta(GlowFlight.EVALUATOR_META, null), _native_stage._glow_bound_evaluator) \
+			and get_meta(GlowFlight.EVALUATOR_IDENTITY_META, {}) == aircraft.model.propulsion.glow.identity:
+		bits |= 64
+	return bits
+
+
+## NK-11a: the finish terms that the installation and the prepared `evaluator` fix, for _native_glow_finish_terms each
+## tick and for native_glow_plan_binding at installation. Empty: finish runs.
+func _native_glow_finish_evaluator_terms(evaluator: Variant) -> PackedFloat64Array:
 	var install: Dictionary = aircraft.model.propulsion.glow
-	var evaluator: Variant = get_meta(GlowFlight.EVALUATOR_META, null)
-	if not evaluator is GlowLifecycle.PreparedEvaluator \
-			or get_meta(GlowFlight.EVALUATOR_IDENTITY_META, {}) != install.identity:
+	if not evaluator is GlowLifecycle.PreparedEvaluator:
 		return PackedFloat64Array()
 	var model: Dictionary = evaluator._model
 	var settings: Dictionary = evaluator._settings
@@ -6666,7 +6722,7 @@ func _kernel_pre_step(aux: PackedFloat64Array, inputs: PackedFloat64Array, dt: f
 				clear_bits = _native_clear_bits()
 		if flight_tick != null and flight_tick.set_flight_tick(sim.tick + 1, next, inputs, _packed_deflections(next),
 				sim.state, sim.continuous, sim.time(), propulsion_throttle(),
-				(1 if engine_running else 0) | (2 if failure_power_cut_active() else 0) | clear_bits):
+				(1 if engine_running else 0) | (2 if failure_power_cut_active() else 0) | clear_bits | _native_glow_bits()):
 			native_flight_tick_answers += 1
 			if clear_bits & 4:
 				native_clear_marker_eligible += 1

@@ -164,6 +164,10 @@ var _substeps_bound := false
 var _rotor_bound := false
 ## NK-11a: the kernel holds the installed session's electric step plan (FlightSession.native_electric_plan_binding).
 var _electric_plan_bound := false
+## NK-11a: the kernel holds the installed session's glow plan (FlightSession.native_glow_plan_binding).
+var _glow_plan_bound := false
+## NK-11a: the prepared glow evaluator the kernel bound with its finish terms (null: none), for FlightSession._native_glow_bits.
+var _glow_bound_evaluator: Object = null
 ## NK-6v: the kernel proves a clear contact step (FlightSession._clear_contact_step).
 var _clear_contact_bound := false
 ## NK-11d: the kernel has the tight reach proof's switch and counters (set_contact_reach_tight, contact_reach_stats).
@@ -629,6 +633,14 @@ func _bind_tick_answers(session: Node) -> void:
 	if _native.has_method("prepare_electric_plan"): # after the substep plan, which counts its contact pieces
 		_electric_plan_bound = bool(_native.prepare_electric_plan(session, session.native_electric_plan_binding() \
 			if _family != "helicopter" and session.has_method("native_electric_plan_binding") else PackedInt64Array()))
+	_glow_plan_bound = false
+	_glow_bound_evaluator = null
+	if _native.has_method("prepare_glow_plan"):
+		var glow_binding: Dictionary = session.native_glow_plan_binding() \
+			if _family == "glow" and session.has_method("native_glow_plan_binding") else {}
+		_glow_plan_bound = bool(_native.prepare_glow_plan(session, glow_binding))
+		if _glow_plan_bound and not glow_binding.terms.is_empty():
+			_glow_bound_evaluator = glow_binding.evaluator
 
 
 ## NK-11: rebinds the installed session's tick answers after one of their switches changed between ticks. Nothing while
@@ -648,6 +660,10 @@ var native_electric_plan_answers: int:
 	get: return _tick_stat("electric_plan_answers")
 var native_electric_plan_eligible: int:
 	get: return _tick_stat("electric_plan_answers") + _tick_stat("electric_plan_calls")
+var native_glow_plan_answers: int:
+	get: return _tick_stat("glow_plan_answers")
+var native_glow_plan_eligible: int:
+	get: return _tick_stat("glow_plan_ticks")
 
 
 func _tick_stat(key: String) -> int:
@@ -696,6 +712,10 @@ func uninstall(session: Node) -> Callable:
 	if _electric_plan_bound and _native != null:
 		_native.prepare_electric_plan(null, PackedInt64Array())
 	_electric_plan_bound = false
+	if _glow_plan_bound and _native != null:
+		_native.prepare_glow_plan(null, {})
+	_glow_plan_bound = false
+	_glow_bound_evaluator = null
 	_clear_contact_bound = false
 	_render_terrain_bound = false
 	_pre_step_bound = false

@@ -1090,6 +1090,18 @@ class OpenRCNativeKernel : public godot::RefCounted {
 	uint64_t electric_session_id_ = 0;
 	int64_t electric_binding_[3] = {0, 0, 0};
 	int64_t electric_answers_ = 0, electric_calls_ = 0, electric_pieces_ = 0;
+	// NK-11a: the installed session's glow plan bound at installation (prepare_glow_plan): its GlowFlight script, the
+	// recording events' definitions and reserve, the installation identity, and the prepared evaluator with its finish
+	// terms (none: finish runs). The tick fetches the session's plan only when an event fires, for its transitions.
+	uint64_t glow_bound_session_id_ = 0, glow_bound_script_id_ = 0, glow_bound_evaluator_id_ = 0;
+	std::vector<nk::ResourceEvent> glow_bound_events_;
+	nk::ResourceGlowLayout glow_bound_layout_;
+	Variant glow_bound_identity_;
+	bool glow_bound_terms_ready_ = false;
+	std::array<double, nk::kGfTermCount> glow_bound_terms_{};
+	int64_t glow_plan_ticks_ = 0, glow_plan_answers_ = 0, glow_plan_calls_ = 0, glow_plan_fetches_ = 0;
+	int64_t glow_steady_flagged_ = 0, glow_steady_read_ = 0;
+	static constexpr int64_t kGlowSteadyBits = 32 | 64, kGlowBitsPresent = 128;
 	nk::MacosDomainGuard macos_domain_guard_;
 	nk::MacosStartGuard macos_start_guard_;
 	bool heli_stage_ready_ = false;
@@ -1513,6 +1525,8 @@ protected:
 			&OpenRCNativeKernel::prepare_rotor_momentum);
 		godot::ClassDB::bind_method(D_METHOD("prepare_electric_plan", "session", "binding"),
 			&OpenRCNativeKernel::prepare_electric_plan);
+		godot::ClassDB::bind_method(D_METHOD("prepare_glow_plan", "session", "binding"),
+			&OpenRCNativeKernel::prepare_glow_plan);
 		godot::ClassDB::bind_method(D_METHOD("stats_speed_bind", "thresholds"), &OpenRCNativeKernel::stats_speed_bind);
 		godot::ClassDB::bind_method(D_METHOD("stats_sample_bind", "plan"), &OpenRCNativeKernel::stats_sample_bind);
 		godot::ClassDB::bind_method(D_METHOD("stats_sample_build", "state", "facts", "deployed", "tick", "dt", "fault_empty",
@@ -4020,6 +4034,134 @@ public:
 		return true;
 	}
 
+	// NK-11a: FlightSession.native_glow_plan_binding for `session`: {events, transitions, unusable_fuel_kg} as
+	// native_glow_step_plan gives them (the events' transitions close over the binding's own ledger and are never
+	// called), the GlowFlight `script` whose step is the session's policy, the installation `identity`, and the
+	// prepared `evaluator` with its finish `terms` (empty: finish runs). Anything malformed clears the binding.
+	bool prepare_glow_plan(godot::Object *session, const Dictionary &binding) {
+		glow_bound_session_id_ = glow_bound_script_id_ = glow_bound_evaluator_id_ = 0;
+		glow_bound_events_.clear();
+		glow_bound_identity_ = Variant();
+		glow_bound_terms_ready_ = false;
+		if (session == nullptr || binding.size() != 7 || heli_stage_ready_ || !stage_ready_ || !stage_.glow.ready) return false;
+		const Variant script = binding.get("script", Variant());
+		const Variant identity = binding.get("identity", Variant());
+		const Variant evaluator = binding.get("evaluator", Variant());
+		const Variant terms_value = binding.get("terms", Variant());
+		if (script.get_type() != Variant::OBJECT || static_cast<godot::Object *>(script) == nullptr ||
+				identity.get_type() != Variant::DICTIONARY || terms_value.get_type() != Variant::PACKED_FLOAT64_ARRAY ||
+				(evaluator.get_type() != Variant::OBJECT && evaluator.get_type() != Variant::NIL)) return false;
+		const PackedFloat64Array terms = terms_value;
+		godot::Object *prepared = evaluator.get_type() == Variant::OBJECT ? static_cast<godot::Object *>(evaluator) : nullptr;
+		if (!terms.is_empty() && (terms.size() != nk::kGfTermCount || prepared == nullptr)) return false;
+		std::vector<godot::Callable> unused;
+		if (!decode_glow_plan(binding, glow_bound_events_, unused, glow_bound_layout_)) {
+			glow_bound_events_.clear();
+			return false;
+		}
+		if (!terms.is_empty()) {
+			for (int i = 0; i < nk::kGfTermCount; ++i) glow_bound_terms_[static_cast<size_t>(i)] = terms[i];
+			glow_bound_evaluator_id_ = prepared->get_instance_id();
+			glow_bound_terms_ready_ = true;
+		}
+		glow_bound_identity_ = Dictionary(identity).duplicate(true);
+		glow_bound_script_id_ = static_cast<godot::Object *>(script)->get_instance_id();
+		glow_bound_session_id_ = session->get_instance_id();
+		return true;
+	}
+
+	// NK-11a: whether the tick's GlowFlight.step policy is the bound session's own and native_glow_step_enabled holds.
+	bool tick_glow_bound(godot::Object *owner, godot::Object *script) {
+		static const godot::StringName k_enabled("native_glow_step_enabled");
+		if (glow_bound_session_id_ == 0 || owner->get_instance_id() != glow_bound_session_id_ ||
+				script->get_instance_id() != glow_bound_script_id_) return false;
+		const nk::OutsideMark outside = nk::outside_begin(method_timer_);
+		const Variant enabled = owner->get(k_enabled);
+		nk::outside_end(method_timer_, outside, nk::Outside::kEngine);
+		return enabled.get_type() == Variant::BOOL && bool(enabled);
+	}
+
+	// NK-11a: FlightSession._native_glow_finish_terms for the bound session, read from it after the integration: its
+	// per-tick conditions (the steady hooks, engine running, no failures, no RC-track overlay, no pending weather reset,
+	// the guarded context of this endpoint), the installation identity of the prepared evaluator, and that evaluator
+	// being the bound one. true: the bound terms answer; false: finish runs.
+	bool tick_glow_steady(godot::Object *owner, int64_t tick) {
+		if (!glow_bound_terms_ready_) return false;
+		// This tick's set_flight_tick flags when the session computed them (FlightSession._native_glow_bits): bit 5 the
+		// per-tick conditions, bit 6 the bound evaluator with the installation identity; the tag is the endpoint's.
+		if (tick_tag_ == tick + 1 && (clear_flags_ & kGlowBitsPresent) != 0) {
+			++glow_steady_flagged_;
+			return (clear_flags_ & kGlowSteadyBits) == kGlowSteadyBits;
+		}
+		++glow_steady_read_;
+		static const godot::StringName k_finish("native_glow_finish_enabled"), k_firing("native_glow_firing_enabled"),
+			k_running("engine_running"), k_failures("_failures"), k_track("_rc_track"), k_reset("_weather_pending_reset"),
+			k_endpoint("_native_endpoint_tick"), k_sim("sim"), k_tick("tick"), k_identity("_glow_prepared_identity"),
+			k_evaluator("_glow_prepared_evaluator");
+		auto flag = [](const Variant &value, bool expected) {
+			return value.get_type() == Variant::BOOL && bool(value) == expected;
+		};
+		const nk::OutsideMark outside = nk::outside_begin(method_timer_);
+		bool ok = flag(owner->get(k_finish), true) && flag(owner->get(k_firing), true) && flag(owner->get(k_running), true) &&
+			flag(owner->get(k_reset), false);
+		if (ok) {
+			// `_failures != null`: an Object-typed member holding null.
+			const Variant failures = owner->get(k_failures);
+			ok = failures.get_type() == Variant::NIL ||
+				(failures.get_type() == Variant::OBJECT && static_cast<godot::Object *>(failures) == nullptr);
+		}
+		if (ok) {
+			const Variant track = owner->get(k_track);
+			ok = track.get_type() == Variant::DICTIONARY && Dictionary(track).is_empty();
+		}
+		if (ok) {
+			const Variant endpoint = owner->get(k_endpoint);
+			const Variant sim = owner->get(k_sim);
+			godot::Object *simulation = sim.get_type() == Variant::OBJECT ? static_cast<godot::Object *>(sim) : nullptr;
+			const Variant tick = simulation != nullptr ? simulation->get(k_tick) : Variant();
+			ok = endpoint.get_type() == Variant::INT && tick.get_type() == Variant::INT &&
+				int64_t(endpoint) == int64_t(tick) + 1;
+		}
+		if (ok) ok = owner->get_meta(k_identity, Dictionary()) == glow_bound_identity_;
+		if (ok) {
+			const Variant evaluator = owner->get_meta(k_evaluator, Variant());
+			ok = evaluator.get_type() == Variant::OBJECT && static_cast<godot::Object *>(evaluator) != nullptr &&
+				static_cast<godot::Object *>(evaluator)->get_instance_id() == glow_bound_evaluator_id_;
+		}
+		nk::outside_end(method_timer_, outside, nk::Outside::kEngine);
+		return ok;
+	}
+
+	// NK-11a: the session's plan for this tick's transitions and their ledger, fetched when the first event fires. false
+	// when the plan is refused or its events differ from the bound ones (`refused` then sends the tick to the reference).
+	bool tick_glow_fetch(godot::Object *owner, Dictionary &plan, std::vector<godot::Callable> &transitions, bool &refused) {
+		static const godot::StringName k_glow_plan("native_glow_step_plan");
+		++glow_plan_calls_;
+		++glow_plan_fetches_;
+		const nk::OutsideMark outside = nk::outside_begin(method_timer_);
+		const Variant fetched = owner->call(k_glow_plan);
+		nk::outside_end(method_timer_, outside, nk::Outside::kCallback);
+		std::vector<nk::ResourceEvent> events;
+		std::vector<godot::Callable> callables;
+		nk::ResourceGlowLayout layout;
+		bool same = fetched.get_type() == Variant::DICTIONARY && !Dictionary(fetched).is_empty() &&
+			decode_glow_plan(fetched, events, callables, layout) && events.size() == glow_bound_events_.size() &&
+			nk::bits(layout.unusable_fuel_kg.v) == nk::bits(glow_bound_layout_.unusable_fuel_kg.v);
+		for (size_t i = 0; same && i < events.size(); ++i) {
+			const nk::ResourceEvent &a = events[i], &b = glow_bound_events_[i];
+			same = a.surface == b.surface && a.sense == b.sense && a.priority == b.priority &&
+				nk::bits(a.tolerance.v) == nk::bits(b.tolerance.v) && a.has_enabled == b.has_enabled && a.index == b.index &&
+				a.id == b.id && a.type == b.type && a.unit == b.unit;
+		}
+		if (!same) {
+			refused = true;
+			return false;
+		}
+		plan = fetched;
+		transitions = std::move(callables);
+		return true;
+	}
+
 	Dictionary tick_fault(const String &reason) {
 		++tick_faults_;
 		Dictionary out;
@@ -4067,17 +4209,26 @@ public:
 		std::vector<nk::ResourceEvent> glow_events;
 		std::vector<godot::Callable> glow_transitions;
 		nk::ResourceGlowLayout glow_layout;
+		bool glow_bound = false, glow_refused = false;
 		if (policy.is_valid() && policy.get_method() == k_glow_step) {
 			const Array bound = policy.get_bound_arguments();
 			if (bound.size() != 1 || bound[0].get_type() != Variant::OBJECT) return Dictionary();
 			glow_owner = bound[0];
 			glow_script = policy.get_object();
 			if (glow_owner == nullptr || glow_script == nullptr || !glow_owner->has_method(k_glow_plan)) return Dictionary();
-			outside = nk::outside_begin(method_timer_);
-			glow_plan = glow_owner->call(k_glow_plan);
-			nk::outside_end(method_timer_, outside, nk::Outside::kCallback);
-			if (glow_plan.is_empty() || !decode_glow_plan(glow_plan, glow_events, glow_transitions, glow_layout)) {
-				return Dictionary();
+			// NK-11a: the bound plan of the session's own policy; otherwise the session's plan for this tick.
+			++glow_plan_ticks_;
+			glow_bound = tick_glow_bound(glow_owner, glow_script);
+			if (glow_bound) {
+				++glow_plan_answers_;
+			} else {
+				++glow_plan_calls_;
+				outside = nk::outside_begin(method_timer_);
+				glow_plan = glow_owner->call(k_glow_plan);
+				nk::outside_end(method_timer_, outside, nk::Outside::kCallback);
+				if (glow_plan.is_empty() || !decode_glow_plan(glow_plan, glow_events, glow_transitions, glow_layout)) {
+					return Dictionary();
+				}
 			}
 		} else if (policy.is_valid()) {
 			policy_owner = policy.get_object();
@@ -4201,6 +4352,8 @@ public:
 			std::vector<Variant> glow_details;
 			auto transition = [&](const nk::ResourceEvent &event, const std::vector<nk::R> &in, nk::R at,
 					std::vector<nk::R> &out, int &details) -> bool {
+				if (glow_bound && glow_transitions.empty() &&
+						!tick_glow_fetch(glow_owner, glow_plan, glow_transitions, glow_refused)) return false;
 				const nk::OutsideMark mark = nk::outside_begin(method_timer_);
 				const Variant transitioned = glow_transitions[static_cast<size_t>(event.index)].call(pack(in), at.v);
 				nk::outside_end(method_timer_, mark, nk::Outside::kCallback);
@@ -4219,21 +4372,25 @@ public:
 			};
 			std::vector<nk::ResourceReport> reports;
 			bool glow_ok = false;
-			status = nk::resource_advance(combined, size, t, dt, f, tick_first_.data(), glow_events, glow_layout, transition,
-				glow_ok, tick_next_, reports, tick_rk4_);
+			status = nk::resource_advance(combined, size, t, dt, f, tick_first_.data(), glow_bound ? glow_bound_events_ : glow_events,
+				glow_bound ? glow_bound_layout_ : glow_layout, transition, glow_ok, tick_next_, reports, tick_rk4_);
+			// NK-11a: a fetched plan whose events differ from the bound ones: the reference takes the whole tick.
+			if (glow_refused) return Dictionary();
 			policy_ok = false;
 			static const godot::StringName k_steady_key("steady"), k_plan_transitions_key("transitions");
-			const Variant steady = glow_plan.get(k_steady_key, Variant());
-			if (status == nk::TickStatus::Ok && glow_ok && stage_error == nullptr && reports.empty() &&
+			const bool settled = status == nk::TickStatus::Ok && glow_ok && stage_error == nullptr && reports.empty();
+			const Variant steady = glow_bound ? Variant() : glow_plan.get(k_steady_key, Variant());
+			const bool bound_steady = glow_bound && settled && tick_glow_steady(glow_owner, tick);
+			if (bound_steady || (settled &&
 					steady.get_type() == Variant::PACKED_FLOAT64_ARRAY && PackedFloat64Array(steady).size() == nk::kGfTermCount &&
 					glow_plan.get(k_plan_transitions_key, Variant()).get_type() == Variant::ARRAY &&
-					Array(glow_plan.get(k_plan_transitions_key, Variant())).is_empty()) {
+					Array(glow_plan.get(k_plan_transitions_key, Variant())).is_empty())) {
 				// NK-6n: a steady tick's finish without its GDScript call; any refusal leaves it to finish below.
-				const PackedFloat64Array terms = steady;
+				const PackedFloat64Array terms = bound_steady ? PackedFloat64Array() : PackedFloat64Array(steady);
 				const double firing = glow_firing_at(tick_next_.data(), tick_next_.data() + kStateSize,
 					static_cast<int64_t>(tick_next_.size()) - kStateSize, (nk::R(t) + nk::R(dt)).v);
-				if (std::isfinite(firing) &&
-						nk::glow_steady_finish(tick_combined_, tick_next_, kStateSize, dt, terms.ptr(), firing, glow_finish_out_)) {
+				if (std::isfinite(firing) && nk::glow_steady_finish(tick_combined_, tick_next_, kStateSize, dt,
+						bound_steady ? glow_bound_terms_.data() : terms.ptr(), firing, glow_finish_out_)) {
 					static const godot::StringName k_steady_state("state"), k_steady_events("events");
 					Dictionary finished;
 					finished[k_steady_state] = pack(glow_finish_out_.data(), static_cast<int>(glow_finish_out_.size()));
@@ -4264,9 +4421,11 @@ public:
 				bounded[k_ok] = true;
 				bounded[k_state_key] = pack(tick_next_);
 				bounded[k_events_key] = reported;
+				// A bound tick without a fetched plan has an empty ledger: finish's Array[Dictionary].
+				const Variant ledger = glow_bound && glow_plan.is_empty() ? Variant(godot::TypedArray<Dictionary>()) :
+					glow_plan.get(k_transitions_key, Variant());
 				outside = nk::outside_begin(method_timer_);
-				glow_result = glow_script->call(k_glow_finish, pack(tick_combined_), t, dt, glow_owner, bounded,
-					glow_plan.get(k_transitions_key, Variant()));
+				glow_result = glow_script->call(k_glow_finish, pack(tick_combined_), t, dt, glow_owner, bounded, ledger);
 				nk::outside_end(method_timer_, outside, nk::Outside::kCallback);
 				policy_ok = true;
 			}
@@ -4664,6 +4823,12 @@ public:
 		out["electric_plan_answers"] = electric_answers_;
 		out["electric_plan_calls"] = electric_calls_;
 		out["electric_plan_pieces"] = electric_pieces_;
+		out["glow_plan_ticks"] = glow_plan_ticks_;
+		out["glow_plan_answers"] = glow_plan_answers_;
+		out["glow_plan_calls"] = glow_plan_calls_;
+		out["glow_plan_fetches"] = glow_plan_fetches_;
+		out["glow_steady_flagged"] = glow_steady_flagged_;
+		out["glow_steady_read"] = glow_steady_read_;
 		return out;
 	}
 

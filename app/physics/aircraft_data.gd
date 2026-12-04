@@ -670,7 +670,8 @@ static func _landing_gear(errors: PackedStringArray, node: Variant, cg: PackedFl
 	var omega := sqrt(total_k / mass)
 	# SF-05: a stiffer gear integrates in substeps that keep the E1 rule ω·dt < 0.1 per substep. The kernel runs them
 	# only while a wheel is within reach of the ground (ground_contact.gd substeps()); a bounded count keeps the tick's
-	# cost bounded. The current fleet derives one substep, so its integration is unchanged.
+	# cost bounded. Most of the fleet derives one substep; some derive more (the finite-pack Stik 6S
+	# 2 and Extra 300 4).
 	var substeps: int = 1
 	if omega * dt >= 0.1:
 		substeps = int(floor(omega * dt / 0.1)) + 1
