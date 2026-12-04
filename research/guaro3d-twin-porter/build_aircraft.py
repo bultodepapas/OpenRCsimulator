@@ -302,8 +302,8 @@ def build():
     belly = belly_vertices()
     probes = [("probe_wing_left_tip","left_wing_tip",point(22,169.612206,55)),
         ("probe_wing_right_tip","right_wing_tip",point(22,-169.612206,55)),
-        ("probe_nacelle_left_nose","nose",point(94.919457,51.319,54)),
-        ("probe_nacelle_right_nose","nose",point(94.919457,-51.319,54)),
+        ("probe_nacelle_left_nose","engine",point(94.919457,51.319,54)),
+        ("probe_nacelle_right_nose","engine",point(94.919457,-51.319,54)),
         ("probe_propeller_left_bottom","propeller",point(95.19,51.319,prop_bottom)),
         ("probe_propeller_right_bottom","propeller",point(95.19,-51.319,prop_bottom)),
         ("probe_tail_end","tail_end",point(-119.216578,0,44.7)),

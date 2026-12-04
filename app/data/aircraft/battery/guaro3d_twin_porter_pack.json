@@ -810,8 +810,8 @@
   "crash_hull_components": [
     "left_wing_tip",
     "right_wing_tip",
-    "nose",
-    "nose",
+    "engine",
+    "engine",
     "propeller",
     "propeller",
     "tail_end",
