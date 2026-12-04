@@ -57,7 +57,9 @@ func _run() -> void:
 		for st: Array in stations: lowest = minf(lowest, float(st[3]))
 		_check("belly strip lies on the fuselage underside, not on a gear leg (y %.3f..%.3f)" % [box.position.y, box.end.y],
 			box.position.y > lowest - 0.02 and box.end.y < -0.03 and absf(box.get_center().x) < 0.01)
-		_check("belly strip runs along the fuselage (%.2f m)" % box.size.z, box.size.z > 0.5)
+		# The fitted tape keeps the longest supported run on one host surface (docs/AIRCRAFT-LIGHTING.md), so it is
+		# shorter than the traced belly line: 0.45 m on the Stik against 0.88 m before the surface fit.
+		_check("belly strip runs along the fuselage (%.2f m)" % box.size.z, box.size.z > 0.4)
 	var landing := kit.get_node("landing_light") as SpotLight3D
 	_check("landing light sits in the left wing's leading edge %s" % landing.position, landing.position.x < -0.2 * half and landing.position.z < float(Geometry.DATA.wing.leading_z) + 0.03)
 	# The beam (cone of half-angle spot_angle along −Z) must clear the propeller disc at the propeller plane.
