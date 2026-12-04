@@ -167,6 +167,9 @@ var _rotor_bound := false
 var _electric_plan_bound := false
 ## NK-11a: the kernel holds the installed session's glow plan (FlightSession.native_glow_plan_binding).
 var _glow_plan_bound := false
+## NK-11g: the library answers GlowFlight.finish on a tick with the engine off
+## (FlightSession._native_glow_engine_admitted).
+var _glow_engine_off_ready := false
 ## NK-11a: the prepared glow evaluator the kernel bound with its finish terms (null: none), for FlightSession._native_glow_bits.
 var _glow_bound_evaluator: Object = null
 ## NK-6v: the kernel proves a clear contact step (FlightSession._clear_contact_step).
@@ -659,6 +662,7 @@ func _bind_tick_answers(session: Node) -> void:
 	if _native.has_method("prepare_electric_plan"): # after the substep plan, which counts its contact pieces
 		_electric_plan_bound = bool(_native.prepare_electric_plan(session, session.native_electric_plan_binding() \
 			if _family != "helicopter" and session.has_method("native_electric_plan_binding") else PackedInt64Array()))
+	_glow_engine_off_ready = _native.has_method("glow_steady_finish_off_component")
 	_glow_plan_bound = false
 	_glow_bound_evaluator = null
 	if _native.has_method("prepare_glow_plan"):
@@ -690,6 +694,10 @@ var native_glow_plan_answers: int:
 	get: return _tick_stat("glow_plan_answers")
 var native_glow_plan_eligible: int:
 	get: return _tick_stat("glow_plan_ticks")
+var native_glow_engine_off_answers: int:
+	get: return _tick_stat("glow_engine_off_answers")
+var native_glow_engine_off_eligible: int:
+	get: return _tick_stat("glow_engine_off_ticks")
 
 
 func _tick_stat(key: String) -> int:
@@ -742,6 +750,7 @@ func uninstall(session: Node) -> Callable:
 		_native.prepare_glow_plan(null, {})
 	_glow_plan_bound = false
 	_glow_bound_evaluator = null
+	_glow_engine_off_ready = false
 	_clear_contact_bound = false
 	_render_terrain_bound = false
 	_pre_step_bound = false

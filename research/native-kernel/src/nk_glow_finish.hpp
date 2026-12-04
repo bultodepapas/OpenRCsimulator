@@ -30,11 +30,16 @@ enum GlowFinishTerm : int {
 
 constexpr int kGlowValuesSize = 19; // GlowFlight.SIZE
 constexpr int kGlowReasonCount = 7; // GlowFlight.REASONS
+constexpr double kGlowReasonCut = 2.0; // GlowFlight.REASONS.find("cut")
 
 // start and end: the combined start state and the bounded end state (body, then the glow values and any wheels).
 // firing: the endpoint's firing fraction (GlowFlight._firing_sample). Writes finish's state to out.
+// NK-11g: engine_running false is a tick whose finish cuts `before` (Life.cut: running false, stop reason "cut", fuel
+// transport 0) after reading was_running. Answered only when the start store is already stopped by a cut: the cut then
+// changes only `before`'s fuel transport, which _accepted_validated reads nowhere but its _state_error (>= 0, checked
+// here, as Life.cut checks it first), and was_running is false, so finish publishes no stop.
 inline bool glow_steady_finish(const std::vector<R> &start, const std::vector<R> &end, int body_size, double dt,
-		const double *terms, double firing, std::vector<R> &out) {
+		const double *terms, double firing, std::vector<R> &out, bool engine_running = true) {
 	const size_t n = start.size();
 	if (end.size() != n || n < static_cast<size_t>(body_size + kGlowValuesSize)) return false;
 	const double cycle = terms[kGfFamilyCycle];
@@ -53,6 +58,7 @@ inline bool glow_steady_finish(const std::vector<R> &start, const std::vector<R>
 			v[8].v < static_cast<double>(kGlowReasonCount);
 	};
 	if (!flags(b) || !flags(c)) return false;
+	if (!engine_running && !(b[7].v == 0.0 && b[8].v == kGlowReasonCut)) return false;
 	auto counter = [](double v, int64_t &out) {
 		if (!(std::fabs(v) < 4.0e18)) return false;
 		out = static_cast<int64_t>(v); // GDScript int(float) truncates toward zero

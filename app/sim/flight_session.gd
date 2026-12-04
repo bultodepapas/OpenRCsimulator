@@ -6317,6 +6317,8 @@ func native_glow_step_plan() -> Dictionary:
 	var steady: PackedFloat64Array = _native_glow_finish_terms()
 	if not steady.is_empty():
 		plan.steady = steady
+		if not engine_running:
+			plan.steady_engine_running = false # NK-11g: the kernel answers only a store already stopped by a cut
 	return plan
 
 
@@ -6354,12 +6356,24 @@ func native_glow_plan_binding() -> Dictionary:
 ## the lifecycle tolerances, as GDScript parses them]. Empty: finish runs. The kernel answers only ticks without
 ## resource events or transitions, and refuses every failure and lifecycle stop (nk_glow_finish.hpp).
 func _native_glow_finish_terms() -> PackedFloat64Array:
-	if not native_glow_finish_enabled or not native_glow_firing_enabled or not engine_running or _failures != null \
+	if not native_glow_finish_enabled or not native_glow_firing_enabled or not _native_glow_engine_admitted() \
+			or _failures != null \
 			or not _rc_track.is_empty() or _weather_pending_reset or _native_endpoint_tick != sim.tick + 1:
 		return PackedFloat64Array()
 	if get_meta(GlowFlight.EVALUATOR_IDENTITY_META, {}) != aircraft.model.propulsion.glow.identity:
 		return PackedFloat64Array()
 	return _native_glow_finish_evaluator_terms(get_meta(GlowFlight.EVALUATOR_META, null))
+
+
+## NK-11g switch: false keeps GlowFlight.finish on every tick with the engine off, for equivalence checks.
+var native_glow_engine_off_enabled := true
+
+
+## NK-11g: whether the steady finish may answer this tick's engine state: running, or off where the switch and the
+## installed library answer a tick with the engine off (the kernel then answers only a store stopped by a cut).
+func _native_glow_engine_admitted() -> bool:
+	return engine_running or (native_glow_engine_off_enabled and _native_stage != null
+		and _native_stage._glow_engine_off_ready)
 
 
 ## NK-11a test hook: false leaves the bound glow plan's steady conditions to the kernel's own reads of this session
@@ -6375,8 +6389,8 @@ func _native_glow_bits() -> int:
 	if not native_glow_steady_flags_enabled or _native_stage == null or not _native_stage._glow_plan_bound:
 		return 0
 	var bits := 128
-	if native_glow_finish_enabled and native_glow_firing_enabled and engine_running and _failures == null \
-			and _rc_track.is_empty() and not _weather_pending_reset:
+	if native_glow_finish_enabled and native_glow_firing_enabled and _native_glow_engine_admitted() \
+			and _failures == null and _rc_track.is_empty() and not _weather_pending_reset:
 		bits |= 32
 	if is_same(get_meta(GlowFlight.EVALUATOR_META, null), _native_stage._glow_bound_evaluator) \
 			and get_meta(GlowFlight.EVALUATOR_IDENTITY_META, {}) == aircraft.model.propulsion.glow.identity:

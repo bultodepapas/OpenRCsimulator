@@ -1182,6 +1182,8 @@ class OpenRCNativeKernel : public godot::RefCounted {
 	double hull_guard_crash_depth_ = 0.0;
 	std::vector<nk::R> glow_finish_out_;
 	int64_t glow_finish_answers_ = 0;
+	// NK-11g: settled ticks with the engine off offered to the steady finish, and those it answered.
+	int64_t glow_engine_off_ticks_ = 0, glow_engine_off_answers_ = 0;
 	bool prop_strike_ready_ = false;
 	nk::R prop_hub_[3] = {0.0, 0.0, 0.0};
 	nk::R prop_axis_[3] = {0.0, 0.0, 0.0};
@@ -1475,6 +1477,8 @@ protected:
 			NK_TIMED(kInertiaCached, inertia_cached));
 		godot::ClassDB::bind_method(D_METHOD("glow_steady_finish_component", "start", "end", "dt", "terms", "firing"),
 			&OpenRCNativeKernel::glow_steady_finish_component);
+		godot::ClassDB::bind_method(D_METHOD("glow_steady_finish_off_component", "start", "end", "dt", "terms", "firing"),
+			&OpenRCNativeKernel::glow_steady_finish_off_component);
 		godot::ClassDB::bind_method(D_METHOD("glow_finish_answers"), &OpenRCNativeKernel::glow_finish_answers);
 		godot::ClassDB::bind_method(D_METHOD("glow_voice_block", "parameters", "harmonics", "state", "frames"),
 			&OpenRCNativeKernel::glow_voice_block);
@@ -4088,28 +4092,35 @@ public:
 	}
 
 	// NK-11a: FlightSession._native_glow_finish_terms for the bound session, read from it after the integration: its
-	// per-tick conditions (the steady hooks, engine running, no failures, no RC-track overlay, no pending weather reset,
-	// the guarded context of this endpoint), the installation identity of the prepared evaluator, and that evaluator
-	// being the bound one. true: the bound terms answer; false: finish runs.
-	bool tick_glow_steady(godot::Object *owner, int64_t tick) {
+	// per-tick conditions (the steady hooks, the engine running or NK-11g's engine-off switch, no failures, no RC-track
+	// overlay, no pending weather reset, the guarded context of this endpoint), the installation identity of the
+	// prepared evaluator, and that evaluator being the bound one; `engine_running` is set to this tick's engine state.
+	// true: the bound terms answer; false: finish runs.
+	bool tick_glow_steady(godot::Object *owner, int64_t tick, bool &engine_running) {
 		if (!glow_bound_terms_ready_) return false;
 		// This tick's set_flight_tick flags when the session computed them (FlightSession._native_glow_bits): bit 5 the
-		// per-tick conditions, bit 6 the bound evaluator with the installation identity; the tag is the endpoint's.
+		// per-tick conditions, bit 6 the bound evaluator with the installation identity, bit 0 engine_running; the tag
+		// is the endpoint's.
 		if (tick_tag_ == tick + 1 && (clear_flags_ & kGlowBitsPresent) != 0) {
 			++glow_steady_flagged_;
+			engine_running = (clear_flags_ & 1) != 0;
 			return (clear_flags_ & kGlowSteadyBits) == kGlowSteadyBits;
 		}
 		++glow_steady_read_;
 		static const godot::StringName k_finish("native_glow_finish_enabled"), k_firing("native_glow_firing_enabled"),
-			k_running("engine_running"), k_failures("_failures"), k_track("_rc_track"), k_reset("_weather_pending_reset"),
+			k_running("engine_running"), k_engine_off("native_glow_engine_off_enabled"), k_failures("_failures"),
+			k_track("_rc_track"), k_reset("_weather_pending_reset"),
 			k_endpoint("_native_endpoint_tick"), k_sim("sim"), k_tick("tick"), k_identity("_glow_prepared_identity"),
 			k_evaluator("_glow_prepared_evaluator");
 		auto flag = [](const Variant &value, bool expected) {
 			return value.get_type() == Variant::BOOL && bool(value) == expected;
 		};
 		const nk::OutsideMark outside = nk::outside_begin(method_timer_);
-		bool ok = flag(owner->get(k_finish), true) && flag(owner->get(k_firing), true) && flag(owner->get(k_running), true) &&
-			flag(owner->get(k_reset), false);
+		const Variant running = owner->get(k_running);
+		engine_running = flag(running, true);
+		// NK-11g: with the engine off only where the session offers the engine-off answer.
+		bool ok = flag(owner->get(k_finish), true) && flag(owner->get(k_firing), true) && running.get_type() == Variant::BOOL &&
+			(engine_running || flag(owner->get(k_engine_off), true)) && flag(owner->get(k_reset), false);
 		if (ok) {
 			// `_failures != null`: an Object-typed member holding null.
 			const Variant failures = owner->get(k_failures);
@@ -4386,7 +4397,14 @@ public:
 			static const godot::StringName k_steady_key("steady"), k_plan_transitions_key("transitions");
 			const bool settled = status == nk::TickStatus::Ok && glow_ok && stage_error == nullptr && reports.empty();
 			const Variant steady = glow_bound ? Variant() : glow_plan.get(k_steady_key, Variant());
-			const bool bound_steady = glow_bound && settled && tick_glow_steady(glow_owner, tick);
+			// NK-11g: the plan's steady_engine_running (absent: running, as before the engine-off answer).
+			static const godot::StringName k_steady_running_key("steady_engine_running");
+			bool engine_running = true;
+			const bool bound_steady = glow_bound && settled && tick_glow_steady(glow_owner, tick, engine_running);
+			if (!glow_bound) {
+				const Variant running = glow_plan.get(k_steady_running_key, Variant());
+				engine_running = running.get_type() != Variant::BOOL || bool(running);
+			}
 			if (bound_steady || (settled &&
 					steady.get_type() == Variant::PACKED_FLOAT64_ARRAY && PackedFloat64Array(steady).size() == nk::kGfTermCount &&
 					glow_plan.get(k_plan_transitions_key, Variant()).get_type() == Variant::ARRAY &&
@@ -4395,8 +4413,9 @@ public:
 				const PackedFloat64Array terms = bound_steady ? PackedFloat64Array() : PackedFloat64Array(steady);
 				const double firing = glow_firing_at(tick_next_.data(), tick_next_.data() + kStateSize,
 					static_cast<int64_t>(tick_next_.size()) - kStateSize, (nk::R(t) + nk::R(dt)).v);
+				if (!engine_running) ++glow_engine_off_ticks_;
 				if (std::isfinite(firing) && nk::glow_steady_finish(tick_combined_, tick_next_, kStateSize, dt,
-						bound_steady ? glow_bound_terms_.data() : terms.ptr(), firing, glow_finish_out_)) {
+						bound_steady ? glow_bound_terms_.data() : terms.ptr(), firing, glow_finish_out_, engine_running)) {
 					static const godot::StringName k_steady_state("state"), k_steady_events("events");
 					Dictionary finished;
 					finished[k_steady_state] = pack(glow_finish_out_.data(), static_cast<int>(glow_finish_out_.size()));
@@ -4404,6 +4423,7 @@ public:
 					glow_result = finished;
 					policy_ok = true;
 					++glow_finish_answers_;
+					if (!engine_running) ++glow_engine_off_answers_;
 				}
 			}
 			if (!policy_ok && status == nk::TickStatus::Ok && glow_ok && stage_error == nullptr) {
@@ -4722,11 +4742,24 @@ public:
 	// fraction; empty where finish must run. For equivalence tests; the tick calls the same function.
 	PackedFloat64Array glow_steady_finish_component(const PackedFloat64Array &start, const PackedFloat64Array &end,
 			double dt, const PackedFloat64Array &terms, double firing) const {
+		return glow_steady_finish_pair(start, end, dt, terms, firing, true);
+	}
+
+	// NK-11g: the same answer for a tick with the engine off (engine_running false).
+	PackedFloat64Array glow_steady_finish_off_component(const PackedFloat64Array &start, const PackedFloat64Array &end,
+			double dt, const PackedFloat64Array &terms, double firing) const {
+		return glow_steady_finish_pair(start, end, dt, terms, firing, false);
+	}
+
+	PackedFloat64Array glow_steady_finish_pair(const PackedFloat64Array &start, const PackedFloat64Array &end,
+			double dt, const PackedFloat64Array &terms, double firing, bool engine_running) const {
 		if (terms.size() != nk::kGfTermCount || start.size() != end.size()) return PackedFloat64Array();
 		std::vector<nk::R> a(static_cast<size_t>(start.size())), b(static_cast<size_t>(end.size())), out;
 		for (int64_t i = 0; i < start.size(); ++i) a[static_cast<size_t>(i)] = start[i];
 		for (int64_t i = 0; i < end.size(); ++i) b[static_cast<size_t>(i)] = end[i];
-		if (!nk::glow_steady_finish(a, b, kStateSize, dt, terms.ptr(), firing, out)) return PackedFloat64Array();
+		if (!nk::glow_steady_finish(a, b, kStateSize, dt, terms.ptr(), firing, out, engine_running)) {
+			return PackedFloat64Array();
+		}
 		return pack(out.data(), static_cast<int>(out.size()));
 	}
 
@@ -4835,6 +4868,8 @@ public:
 		out["glow_plan_fetches"] = glow_plan_fetches_;
 		out["glow_steady_flagged"] = glow_steady_flagged_;
 		out["glow_steady_read"] = glow_steady_read_;
+		out["glow_engine_off_ticks"] = glow_engine_off_ticks_;
+		out["glow_engine_off_answers"] = glow_engine_off_answers_;
 		return out;
 	}
 
