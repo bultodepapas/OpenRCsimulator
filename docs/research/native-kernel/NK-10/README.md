@@ -193,6 +193,32 @@ midday the CPU package reached 78–81 °C with the benchmark guest stopped, the
 times, and a 78 °C limit left no window for a 30-second run. The second session, from 15:37 local with the package at
 46–60 °C idle, ran everything in the [next section](#megatron-rows-3-december) with no guard trip.
 
+### Final rows, 4 December
+
+uranio, the round's final candidate `87daf46ef` (library `b780d8c2…`) at its shipped defaults, pristine probe with
+kernel timers, 2,400 warm-up and 14,400 ticks, one run per row, µs per tick. Gate P is the p95 of 120-tick means. In
+brackets, the same row on `45ed897d5` the day before.
+
+| Row | p50 | p99 | Gate P | Kernel self | Callbacks in `integrate_tick` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ugly Stik trim | 94 [116] | 109 [158] | 96.3 [123.4] | 22.1 [28.1] | 0.0 [14.6] |
+| Ugly Stik runway | 103 [127] | 114 [158] | 104.0 [131.8] | 30.1 [38.0] | 0.0 [15.2] |
+| Avanti trim | 110 [140] | 125 [151] | 112.2 [142.5] | 26.9 [36.1] | 12.0 [29.5] |
+| Avanti runway | 118 [148] | 128 [162] | 119.6 [150.0] | 32.8 [42.1] | 12.5 [30.0] |
+| Electric pack trim | 120 [151] | 131 [162] | 121.8 [152.6] | 26.5 [34.6] | 19.4 [39.5] |
+| Electric pack runway | 131 [161] | 143 [235] | 133.2 [173.7] | 40.3 [49.3] | 19.7 [40.7] |
+| Corsair trim | 123 [160] | 313 [331] | 143.3 [192.7] | 35.6 [44.5] | 15.3 [33.8] |
+| Corsair runway | 126 [166] | 139 [236] | 128.6 [178.1] | 40.2 [50.8] | 11.7 [31.3] |
+| Glow 61FX trim | 121 [172] | 132 [244] | 124.0 [185.0] | 40.4 [57.5] | 6.1 [39.0] |
+| Glow 61FX runway | 129 [233] | 139 [317] | 130.6 [245.7] | 47.6 [67.2] | 6.4 [94.2] |
+
+Every row stands at 94–131 µs p50, about a quarter of the 500 µs target, and the worst row of the day before (the
+glow Stik on the runway) fell from 233 to 129. About 70–75 µs of every row is neither kernel self time nor a callback
+inside `integrate_tick` (the session's work around the tick), unchanged by this round except on the Corsair, 85 to 74.
+The Corsair in
+trim keeps a p99 near 310 µs with no other load on the host. Timed and untimed fingerprints are identical in all ten
+rows. Switch-by-switch proof: [NK-11](../NK-11/README.md#the-rounds-final-candidate-on-linux-4-december).
+
 ### Megatron rows, 3 December
 
 The low-end host: six guest CPUs, the CPU shared with video surveillance and other guests, native backend, headless,

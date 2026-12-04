@@ -368,7 +368,8 @@ the containers are all that `CollisionWorld` builds besides scalars, strings and
   this change: their behaviour manifest does not match `app_root.gd`, `main.gd` and `collision_world.gd`, which this
   change does not touch.
 
-**Not verified:** Linux, macOS (whose automatic context was already frozen) and CI; no timing (soundness only).
+**Not verified:** CI; no timing (soundness only). Linux and macOS qualified the final candidate that contains it
+([below](#the-rounds-final-candidate-on-linux-4-december)).
 
 ### NK-11a — the electric step plan bound at installation
 
@@ -422,7 +423,8 @@ binary `480fccc0…`, source `36f3a45e…`):
 
 A repeat under that load was void (11 of 16 blocks, most at about 300 µs in both arms).
 
-**Not verified:** Linux, macOS and CI; the glow plan (still a callback).
+**Not verified:** CI. The runway row repeated on Linux at 6.0 µs per tick ([below](#the-rounds-final-candidate-on-linux-4-december)); the glow plan
+followed in its own step.
 
 ### Guard leaf references — packed leaves of read-only parents compared through held references
 
@@ -460,8 +462,8 @@ Every other watch, and every leaf whose parent is writable or which is not a pac
   trim 5.50 µs per tick (MAD 6.50, same sign 15 of 16, kernel self time 5.44 µs lower); Ugly Stik trim 2.75 (MAD 5.00,
   11 of 16, kernel self 2.17 µs lower). Rule 4 fails on dispersion; rule 5 served 100%; fingerprints exact.
 
-**Not verified:** the rule 4 proof, which is still to be taken on an idle Linux host with the integrated candidate;
-macOS and CI.
+**Rule 4 on Linux** ([below](#the-rounds-final-candidate-on-linux-4-december)): 4.0 µs per tick on the Corsair and 2.0 on the Ugly Stik in trim, MAD 0,
+16 of 16 blocks. **Not verified:** CI.
 
 ### The clear marker on by default
 
@@ -527,8 +529,102 @@ dictionary, whose other holders were not traced, for 0.1 µs.
   (ratios only): spatial-thermal weather 3.3–3.6 against 10.5 µs (deep compares 3.9–4.0 µs to 0, plan watches 82
   to 35); calm and gusty 1.9–2.0 against 2.3–2.7 µs.
 
-**Not verified:** rule 4 (no timing on this machine while it was shared; `session_probe.gd` and `switch_ab.py` have
-no weather option, so only calm weather could be measured, where the saving is about 0.5 µs); Linux, macOS and CI.
+**Rule 4 on Linux** ([below](#the-rounds-final-candidate-on-linux-4-december)): 2.0 µs per tick in calm weather on two aircraft. **Not verified:**
+rule 4 in spatial weather (`session_probe.gd` and `switch_ab.py` have no weather option); CI.
+
+### NK-11a — the glow step plan bound at installation
+
+**Cause.** The native tick integrator called `FlightSession.native_glow_step_plan` on every `GlowFlight.step` tick,
+13.4 µs per tick in the [NK-10 row](../NK-10/README.md#first-rows), and decoded the returned plan each time.
+
+**Change** (`42a2d31c3`). `NativeStage` binds what only the guarded configuration and the prepared evaluator decide
+(`FlightSession.native_glow_plan_binding`, kernel `prepare_glow_plan`): the recording events' definitions, the
+unusable reserve, the `GlowFlight` script, a copy of the installation identity, and the prepared evaluator with its
+finish terms. The steady finish's per-tick conditions reach the kernel as `set_flight_tick` flag bits
+(`FlightSession._native_glow_bits`); where the tick tag does not match, the kernel reads the same conditions from the
+session. The plan is fetched only on a tick where an event fires, for its transitions and ledger; a plan whose events
+differ from the bound ones hands the whole tick to the reference. Switch `FlightSession.native_glow_plan_enabled`;
+counters `NativeStage.native_glow_plan_answers` and `_eligible`; test hook `native_glow_steady_flags_enabled`.
+
+**Evidence.** Windows, on `381331ef9`, library `0fe2df79…`: 19 installer gates, installed checks 7 of 7, 54 native
+tests; [`test_native_glow_plan.gd`](../../../../app/tests/test_native_glow_plan.gd) 299 checks. A deliberate mutation
+(the steady flags ignore the per-tick bit) fails 16 of them. Rule 4 on Linux: [below](#the-rounds-final-candidate-on-linux-4-december), 21.0–23.0 µs
+per tick. The flags against the kernel's own reads show no difference at that host's resolution.
+
+### NK-11g — the glow finish answered with the engine off
+
+**Cause.** A runway start leaves the glow engine off; the steady finish answer (NK-6n) excluded those ticks, so
+`GlowFlight.finish` ran in GDScript on every one: 94.2 µs of callbacks on the glow Stik's runway row, the largest
+bucket of any [NK-10 row](../NK-10/README.md#linux-host-rows-3-december).
+
+**Change** (`87daf46ef`). With the engine off, `finish` cuts the start store (`Life.cut`: running false, stop reason
+"cut", fuel transport 0) after reading `was_running`. When the start store is already stopped by a cut, that cut
+changes only its fuel transport, which `_accepted_validated` reads nowhere but its state check, and no stop is
+published: every field `finish` writes equals the steady answer. `nk::glow_steady_finish` therefore answers an
+engine-off tick whose start store has running 0 and reason "cut", and refuses every other. Each rest still runs one
+GDScript `finish`, the tick that turns `not_started` or another stop reason into "cut", as do ticks that locate an
+event. Switch `FlightSession.native_glow_engine_off_enabled`; counters `NativeStage.native_glow_engine_off_answers`
+and `_eligible`; an older library is never offered engine-off terms.
+
+**Evidence.** Windows, on `42a2d31c3`, library `c274b26d…`: 19 installer gates, installed checks 7 of 7, 57 native
+tests. [`test_native_glow_engine_off.gd`](../../../../app/tests/test_native_glow_engine_off.gd), 142 checks on four
+glow aircraft: a direct comparison of the kernel's answer with `finish` over random and boundary stores (974
+answered, none mismatched, none answered that was not stopped by a cut), and session pairs with the switch on and
+off, byte-identical every tick, parked, dead-stick and after a fuel stop, on the flag route, the kernel-read route
+and the unbound-plan route. The 61FX answers 1,439 of 1,440 parked ticks. A deliberate mutation (the cut check
+dropped) fails 28 checks. An independent read of `finish`, `Life.cut` and `_accepted_validated` against the kernel
+found no defect. Rule 4 on Linux: [below](#the-rounds-final-candidate-on-linux-4-december), 58.0–59.0 µs per tick on the runway.
+
+**Not covered:** an event transition while the engine is off, and a checkpoint restore in the middle of an
+engine-off run. Reference behaviour noted, not changed: with the engine off, `finish` raises a script error instead
+of failing cleanly when the start store fails its state check, because `Life.cut`'s failure has no `state`; accepted
+stores never carry such a value and the kernel refuses that store either way.
+
+### The round's final candidate on Linux, 4 December
+
+uranio (Ryzen 5 5500, guest with the locked `g++` 13.3.0), commit `87daf46ef`, source `27a6bf33…`, library
+`b780d8c2…`, one guard session with no other load in the guest. The same commit qualified on Windows (library
+`b7a38228…`, 58 native tests) and on the M1 (`ci_macos.py`, library `7934cd90…`; the five app tests new in this
+round skip on macOS, so its coverage of them is the oracle gates and the installed checks).
+
+**Qualification.** 19 installer gates accepted and the mutant refused; installed checks pass; all 58
+`test_native_*.gd` pass with the known skip lines (endpoint facts 1, pre-step 1, tick driver 2, the Mac start guard's
+flights 1). The candidate flies the fingerprints of `ea6a73c02` in ten regimes (Corsair, Ugly Stik, glow Stik 61FX,
+finite-pack electric Stik and Avanti, trim and runway), 14,400 ticks each.
+
+**Rule 4 and rule 5**, `switch_ab.py`, 16 blocks of 450 ticks, switch off as B, µs per tick saved (MAD); four null
+runs gave a median of 0 and resolve about 1 µs. Fingerprints are exact in every row.
+
+| Switch | Flight | Saved, µs per tick | Blocks | Served |
+| --- | --- | --- | --- | --- |
+| Glow plan | 61FX trim, two runs | 21.0 (0), 21.0 (1) | 16/16 | 100% |
+| Glow plan | 61FX runway, two runs | 23.0 (0), 22.0 (0) | 16/16 | 100% |
+| Engine-off finish (NK-11g) | 61FX runway, two runs | 59.0 (0), 58.0 (1) | 16/16 | 100% |
+| Engine-off finish | 61FX trim | 0.0 (0) | none | no eligible tick: the engine runs |
+| Electric plan | finite-pack Stik runway | 6.0 (0) | 16/16 | 100% |
+| Guard leaf references | Corsair trim / Ugly Stik trim | 4.0 (0) / 2.0 (0) | 16/16 | 100% |
+| Weather freeze (NK-11i), calm | Corsair trim / 61FX trim | 2.0 (0) / 2.0 (0) | 15/16, 16/16 | 100% |
+| Glow steady flags against reads | 61FX trim, two runs | 0.0 (0) | none | not resolved |
+
+The weather freeze saves more than the tight-loop profile predicted for calm weather (about 0.5 µs); one run each.
+Spatial weather could not be timed: the harness has no weather option.
+
+**The sum.** Ten switches moved together, all on against all off: the five of the
+[3 December batch](#batch-of-3-december-guard-call-pre-tick-answers-rotor-momentum-tick-context-clear-marker) plus
+the glow plan, the electric plan, guard leaf references, the weather freeze and the engine-off finish. Two runs per
+cell, each 16 of 16 blocks, µs per tick saved; in brackets the tick with all on and all off.
+
+| Aircraft | Trim | Runway |
+| --- | --- | --- |
+| Corsair | 39.25, 40.5 (120 / 160) | 39, 38 (129 / 168) |
+| Glow Stik 61FX | 50.5, 52.5 (119 / 170) | 101.25, 102.5 (125 / 227) |
+| Avanti (rotor momentum not bound) | 28, 30 (112 / 141) | 29, 28.25 (117 / 146) |
+| Electric Stik, finite pack | 31, 32 (118 / 149) | 28, 27 (134 / 162) |
+| Ugly Stik | 23, 22.75 (93 / 117) | 22, 22 (104 / 127) |
+
+Each cell equals the five-switch figure of 3 December plus the single-switch rows above. The clear marker serves
+97.47% on the Corsair in trim (scenery reach), as before. The tick at its shipped defaults is in the
+[NK-10 final rows](../NK-10/README.md#final-rows-4-december).
 
 ## Not determined by reading
 
