@@ -1,0 +1,32 @@
+{
+  "format": "OpenRC retained original publication archives v1",
+  "scope": "Both archives were assembled from successful local collector outputs, retaining their bytes exactly; neither is a GitHub artifact.",
+  "accepted_fixture_sha256": "e64cc1a0125842f18678be7d175f84c7dac522ba3701f72ebdfd6377265fdabb",
+  "local_windows_platform": "Windows-11-10.0.26300-SP0 AMD64",
+  "local_windows_engine_sha256": "1a470886fc810b81a61e01bad7678e38989f1c94cf8e9733bfd1026224b3f42b",
+  "local_linux_platform": "Debian 13 x86_64 unprivileged LXC guest, headless",
+  "local_linux_engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "artifacts": [
+    {
+      "key": "windows-local",
+      "path": "pub-windows-evidence.tar.gz",
+      "bytes": 4262448,
+      "sha256": "4d50b7c886400bc468e7d162ce16f0c117208d83565514a39f341dab54af78d2",
+      "qualification": "accepted local Windows",
+      "baseline": "b302b701b5b0597b746f3da15b473978402135be",
+      "candidate": "8b4a981f5bfa1b91ed3f0af0afbdbbc7cf0ec023"
+    },
+    {
+      "key": "linux-local",
+      "path": "pub-linux-evidence.tar.gz",
+      "bytes": 4264976,
+      "sha256": "15faf4a7eae5cb5a7e2fd8b63c8ed7f18d49934c5193898f8bf628ab228778ce",
+      "qualification": "accepted local Linux",
+      "baseline": "b302b701b5b0597b746f3da15b473978402135be",
+      "candidate": "8b4a981f5bfa1b91ed3f0af0afbdbbc7cf0ec023"
+    }
+  ],
+  "full_evidence_directory": "D:/OpenRC/nk-hosts/uranio-pub-20261204/publication",
+  "receipt_sha256": "151fd2ff759eeb77502710bdfdbe3588c8f7c82906160b16c6cc5930d8dd9ba1",
+  "archive_replay": "Re-extracting both archives and running the pre-rebind packer reproduced the fixture and receipt byte-for-byte."
+}
