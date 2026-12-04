@@ -151,6 +151,8 @@ def probe_arguments(args: argparse.Namespace) -> list[str]:
         out.append(f"--battery={args.battery}")
     if args.trim_profile:
         out.append(f"--trim-profile={args.trim_profile}")
+    if args.experimental_native_macos:
+        out.append("--experimental-native-macos=true")
     return out
 
 
@@ -258,6 +260,9 @@ def _case_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--observer", choices=("on", "off"), default="on")
     parser.add_argument("--battery", choices=("ideal", "pack"))
     parser.add_argument("--trim-profile", choices=("reference", "production"))
+    parser.add_argument("--experimental-native-macos", action="store_true",
+                        help="macOS: the probe session's explicit research opt-in (session_baseline.py's option); "
+                             "without it a Mac probe session does not install the native stage")
     parser.add_argument("--timeout", type=float, default=1800)
 
 

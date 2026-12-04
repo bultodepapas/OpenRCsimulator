@@ -324,6 +324,29 @@ class Identity(unittest.TestCase):
                                           "--instrumented", str(base / "i.json")]), 1)
 
 
+class MacOptIn(unittest.TestCase):
+    """run and kernel pass the Mac research opt-in to every probe only when asked."""
+
+    def captured(self, extra: list[str]) -> dict:
+        seen = {}
+        original_run, original_kernel = verify.run, verify.kernel
+        verify.run = lambda args: seen.setdefault("run", verify.probe_arguments(args)) and 0
+        verify.kernel = lambda args: seen.setdefault("kernel", verify.probe_arguments(args)) and 0
+        try:
+            case = ["--godot", "g", "--source", "s", "--out", "o", "--aircraft", "f4u-corsair-250", "--case", "trim"]
+            self.assertEqual(verify.main(["run", *case, "--copy", "c", *extra]), 0)
+            self.assertEqual(verify.main(["kernel", *case, *extra]), 0)
+        finally:
+            verify.run, verify.kernel = original_run, original_kernel
+        return seen
+
+    def test_opt_in_reaches_every_probe(self):
+        for command, arguments in self.captured(["--experimental-native-macos"]).items():
+            self.assertEqual(arguments.count("--experimental-native-macos=true"), 1, command)
+        for command, arguments in self.captured([]).items():
+            self.assertFalse(any("experimental-native-macos" in a for a in arguments), command)
+
+
 def pristine_pair() -> tuple[dict, dict]:
     """The synthetic case on the pristine app: timers off (tick 120 us) and on (tick 121 us)."""
     timed = synthetic()

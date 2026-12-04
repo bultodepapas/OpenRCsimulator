@@ -137,15 +137,23 @@ func _check_frozen_guard() -> void:
 func _initialize() -> void:
 	var admitted := 0
 	var refused := 0
+	var outside := 0
 	for row: Dictionary in Fleet._fleet_declared_rows():
 		if row.vehicle != "fixed-wing": continue
 		var key := "%s|%s|%s|%s" % [row.aircraft, row.battery, row.case, row.weather]
 		var result: Dictionary = Domain.screen(_selection(row))
+		# Catalog aircraft outside the screened source10 fleet (Domain.AIRCRAFT) are refused, never admitted.
+		if not Domain.AIRCRAFT.has(row.aircraft) or not Domain.AIRCRAFT[row.aircraft].has(row.battery):
+			outside += 1
+			_check(not result.ok and result.reason == "aircraft or battery is outside the screened stock catalog",
+				key + "/soft=" + str(row.soft_hull) + " is outside the screened fleet")
+			continue
 		var expected: bool = key not in OPEN
 		_check(result.ok == expected, key + "/soft=" + str(row.soft_hull))
 		if result.ok: admitted += 1
 		else: refused += 1
 	_check(admitted == 1386 and refused == 42, "source10 matrix split")
+	print("MAC_DOMAIN catalog rows outside the screened fleet: %d" % outside)
 	var row := {vehicle = "fixed-wing", aircraft = "jensen-das-ugly-stik-60", battery = "ideal", case = "trim",
 		weather = "calm", soft_hull = false}
 	var good := _selection(row)

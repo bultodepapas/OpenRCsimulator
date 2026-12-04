@@ -124,7 +124,7 @@ python3 research/native-kernel/ledger/reduce.py --pristine-timed "$OUT/kernel/ti
 - A runtime script error that aborts an original before its wrapper leaves is repaired and reported as `unbalanced`; the row is then invalid.
 - Instrumenting changes the GDScript source identity (`solver_sha256`). Never record flight logs or replay evidence from a copy.
 - Kernel callbacks the kernel answers natively by method name (for example `_substeps_joint` under NK-6u) keep that identity, so their buckets correctly show no calls.
-- **No M1 rows as written.** On macOS the native admission markers bind the receipt's SHA-256, so the copy's rebound receipt fails closed and the native backend does not load. This tool cannot produce macOS rows until that binding is addressed.
+- **macOS needs the research opt-in.** A Mac probe session installs the native stage only with the explicit research opt-in that `session_baseline.py --experimental-native-macos` passes. Give `--experimental-native-macos` to `verify_identical.py run|kernel` and `switch_ab.py run`; without it every native request fails with "requested native backend was not installed". That, not the copy's rebound receipt, kept the M1 without rows: with the opt-in the instrumented copy loads its rebound receipt and `run` passes identity on the M1.
 
 ## Admission rule 4: switch A/B harness
 
@@ -151,7 +151,7 @@ $NK_LOCK --mode exclusive --label <name>:ab -- python research/native-kernel/led
   --godot "$(app/get-godot.sh)" --out D:/OpenRC/scratch/<name>-ab/<regime> \
   --aircraft f4u-corsair-250 --case runway \
   --switch native_terminal_quiet_enabled --counter native_terminal_quiet_answers [--eligible <calls counter>] \
-  [--battery pack] [--kernel-timers] [--blocks 16 --block-ticks 1200] [--mode process]
+  [--battery pack] [--kernel-timers] [--blocks 16 --block-ticks 1200] [--mode process] [--experimental-native-macos]
 ```
 
 Outputs in `--out`: `abba.json`, `all-a.json`, `all-b.json` (or `pNNN-A|B.json` in process mode), `row.json` and `row.md`; `checks/` holds each flight's checked-runner log. `switch_ab.py reduce` re-reduces existing outputs. The exit status is 0 only when the row has no errors; the verdict is in the row.

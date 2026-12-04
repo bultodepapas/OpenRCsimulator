@@ -203,6 +203,23 @@ class ProcessMode(unittest.TestCase):
             ab.reduce(processes=[flight("A", blocks=1), flight("A", blocks=1)])
 
 
+class MacOptIn(unittest.TestCase):
+    def probe(self, extra: list[str]) -> list[str]:
+        seen = []
+        original = ab.run
+        ab.run = lambda args: seen.append(ab.probe_arguments(args)) or 0
+        try:
+            self.assertEqual(ab.main(["run", "--godot", "g", "--out", "o", "--aircraft", "f4u-corsair-250",
+                                      "--switch", "native_x_enabled", *extra]), 0)
+        finally:
+            ab.run = original
+        return seen[0]
+
+    def test_opt_in_reaches_every_flight_only_when_asked(self):
+        self.assertEqual(self.probe(["--experimental-native-macos"]).count("--experimental-native-macos=true"), 1)
+        self.assertFalse(any("experimental-native-macos" in a for a in self.probe([])))
+
+
 class Cli(unittest.TestCase):
     def test_reduce_command(self):
         with tempfile.TemporaryDirectory(dir=os.environ.get("OPENRC_LEDGER_SCRATCH") or None) as directory:

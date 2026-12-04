@@ -388,13 +388,8 @@ def _out_dir(path: Path) -> Path:
     return out
 
 
-def run(args: argparse.Namespace) -> int:
-    out = _out_dir(args.out)
-    sys.path.insert(0, str(ROOT))
-    from tools.testqueue import common as admission  # noqa: E402  (the repository's own admission rule)
-    admission.require_exclusive("headless")
-    runner = _module("nk10_ab_run_checked", ROOT / "tools/godot/run_checked.py")
-    app = (args.app or ROOT / "app").resolve()
+def probe_arguments(args: argparse.Namespace) -> list[str]:
+    """switch_ab.gd arguments shared by every flight of one regime."""
     base = [f"--aircraft={args.aircraft}", f"--case={args.case}", "--physics-backend=native",
             f"--warmup-ticks={args.warmup_ticks}", f"--switches={','.join(args.switch)}",
             f"--a-value={args.a_value}", f"--b-value={args.b_value}", f"--block-ticks={args.block_ticks}"]
@@ -404,6 +399,19 @@ def run(args: argparse.Namespace) -> int:
         base.append(f"--battery={args.battery}")
     if args.trim_profile:
         base.append(f"--trim-profile={args.trim_profile}")
+    if args.experimental_native_macos:
+        base.append("--experimental-native-macos=true")
+    return base
+
+
+def run(args: argparse.Namespace) -> int:
+    out = _out_dir(args.out)
+    sys.path.insert(0, str(ROOT))
+    from tools.testqueue import common as admission  # noqa: E402  (the repository's own admission rule)
+    admission.require_exclusive("headless")
+    runner = _module("nk10_ab_run_checked", ROOT / "tools/godot/run_checked.py")
+    app = (args.app or ROOT / "app").resolve()
+    base = probe_arguments(args)
 
     def fly(label: str, extra: list[str]) -> dict:
         output = out / f"{label}.json"
@@ -448,6 +456,9 @@ def main(argv: list[str] | None = None) -> int:
     runner.add_argument("--case", choices=("trim", "maneuver", "runway", "lake"), default="trim")
     runner.add_argument("--battery", choices=("ideal", "pack"))
     runner.add_argument("--trim-profile", choices=("reference", "production"))
+    runner.add_argument("--experimental-native-macos", action="store_true",
+                        help="macOS: the probe session's explicit research opt-in (session_baseline.py's option); "
+                             "without it a Mac flight does not install the native stage")
     runner.add_argument("--switch", action="append", required=True,
                         help="property path from the session (a.b.c) or res://script.gd::static; repeat for a batch")
     runner.add_argument("--counter", action="append", default=[], help="integer property path recorded per window")
