@@ -313,8 +313,62 @@ the stage again after assigning, so a legitimate replacement never meets a stale
 library passed the 19 gates, the installed checks and the 52 tests. A mutant that watched the bank bounds twice
 instead of the disc passed the 19 gates and failed 44 checks of the guard table. The collision world's proxy bounds,
 which the reach
-proof binds, cannot be watched by content (6,139 proxies; one deep compare takes 18.9 ms). Freezing the session's
-private `_collision_world` needs an owner decision.
+proof binds, cannot be watched by content (6,139 proxies; one deep compare takes 18.9 ms); NK-11h freezes it.
+
+### NK-11h — the session's collision world frozen on acceptance
+
+**Gap.** `NativeStage` copied the proxy bounds into the kernel at installation and afterwards compared only the world
+dictionary's identity, the proxies array's identity and its size. A bound written in place would have left the
+scenery reach proof (`_scenery_hit`, the clear contact step, the clear marker) answering for stale bounds. The test's
+negative control shows it: a proxy moved in place onto the flight path is met by the reference sweep and missed by a
+kernel holding the installation's bounds.
+
+**Writers and aliases, by reading.** The world is built by `CollisionWorld.build` (cached as bytes, decoded per call)
+or `with_city_obstacles`; callers pass it to `set_collision_world`, which already kept `world.duplicate(true)`. A deep
+duplicate detaches packed arrays too, so a caller's alias (`main.gd` keeps `_camera_obstacles`; the companion agent
+passes `collision_world()`) cannot reach the session's copy. Inside the session `_collision_world` is only read
+(`_scenery_hit`, `_clear_contact_step`, `_has_collision_query`, event validation, damage validation, checkpoint and
+log identities); `collision_world()` returns a copy; scenery damage keeps its own `_scenery_damage`. It is replaced by
+`set_collision_world`, the macOS automatic context (`NativeStage.install`, the start transaction's rollback, both its
+own deep-frozen world) and one test that assigns the field directly. No production writer edits it in place.
+
+**Change.** `set_collision_world` makes the world, its proxies array, every proxy and the bins read-only
+(`FlightSession._freeze_collision_world`, test hook `FlightSession.freeze_collision_world`). `_prepare_reach_world`
+gives the kernel the bounds only when the world, its proxies array and every proxy are read-only; otherwise the
+kernel holds none and every scenery proof refuses (counters `reach_world_preparations`, `reach_world_unfrozen`).
+Packed leaves stay writable through an alias: 1,078 bin index lists and 1,697 proxy string lists. No proof reads them,
+and the reference sweep uses the bins only to choose candidates, each tested against the frozen bounds; an
+out-of-range index written into a bin would make the reference sweep raise a script error, a malformed world.
+
+**Cost at flight setup** (stock world, median of 21, under the shared lock while other jobs ran, so indicative only):
+freezing the containers 1.2 ms, the preparation's check of the 6,139 proxies 0.55 ms, against 45 ms for the deep copy
+`set_collision_world` already made. A generic deep walk freezing all 160,299 values took 58 ms (14–79 ms across runs);
+the containers are all that `CollisionWorld` builds besides scalars, strings and packed arrays.
+
+**Evidence** (Windows workstation, on `381331ef9`, receipt source `7007fa17…`, library `e6d0f13c…`):
+
+- 19 installer gates accepted and the mutant refused; installed checks 7 of 7; all 54 `test_native_*.gd` pass with
+  the four known skip lines.
+- [`test_native_frozen_world.gd`](../../../../app/tests/test_native_frozen_world.gd), 88 checks, Ugly Stik and
+  Corsair. The accepted world is read-only to its bins and a caller's alias cannot reach it; the installation prepares
+  it and the kernel proves scenery clear. Routes after installation, each flown against a twin that runs every
+  reference sweep: a bin written through an alias keeps the proofs and the flights identical; an equal writable copy
+  gets no scenery proof; a frozen replacement through `set_collision_world` is prepared again. A proxy moved 20 m
+  ahead of the aircraft, in place with the freeze off and by a replacement with it on, is hit tick for tick as the
+  reference sweeps hit it. Unedited 480-tick flights are byte-identical with the freeze on and off (480 scenery proofs
+  against none).
+- Negative control (the deliberate mutation "skip the freeze but keep trusting identity", test-only): a kernel given
+  the writable world's bounds misses the moved proxy and the twins diverge at ticks 241 (Ugly Stik) and 223 (Corsair);
+  only the reference meets it.
+- [`test_native_guard_call.gd`](../../../../app/tests/test_native_guard_call.gd): four world rows (frozen, a bin alias
+  write, an equal writable copy, a replacement), 1,381 rows, 12,476 checks, none failed. The world is not a guard
+  root, so the verdict stays true on every one; the scenery proof is given exactly while the world is frozen.
+- 39 tests that install a collision world on the reference path (scenery, crash, accident, lake, landscape, RC track,
+  airship, multirotor and helicopter sessions, golden flights) pass. Five companion tests fail for a reason outside
+  this change: their behaviour manifest does not match `app_root.gd`, `main.gd` and `collision_world.gd`, which this
+  change does not touch.
+
+**Not verified:** Linux, macOS (whose automatic context was already frozen) and CI; no timing (soundness only).
 
 ### NK-11a — the electric step plan bound at installation
 

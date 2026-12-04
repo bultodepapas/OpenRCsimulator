@@ -131,6 +131,10 @@ var _contact_reach_bound := false
 var _reach_world: Dictionary = {}
 var _reach_proxies: Array = []
 var _reach_size := -1
+## NK-11h counters: reach world preparations, and those refused because the world, its proxies array or a proxy was
+## writable (the kernel then proves nothing for scenery).
+var reach_world_preparations := 0
+var reach_world_unfrozen := 0
 ## NK-5h: the kernel's callbacks as installed, built once per installation instead of on every owns_stage call.
 var _native_stage_callable := Callable()
 var _native_body_loads := Callable()
@@ -755,7 +759,8 @@ func wing_wake(s: PackedFloat64Array, air: Dictionary, d: Dictionary, ground_up:
 
 
 ## NK-5d: contact reach proofs for the accepted tick (FlightSession.REACH_* bits); 0 proves nothing. The proxy
-## bounds follow the session's collision world by identity; set_collision_world installs a new private copy.
+## bounds follow the session's collision world by identity; set_collision_world installs a new private, frozen copy
+## (NK-11h), and only a frozen world is prepared.
 func contact_reach(session: Node, previous: PackedFloat64Array, candidate: PackedFloat64Array,
 		hull: PackedFloat64Array, extra_reach: float, lake_threshold: float,
 		lake_bank := PackedFloat64Array()) -> int:
@@ -1090,13 +1095,30 @@ func glow_firing(body: PackedFloat64Array, values: PackedFloat64Array, time_s: f
 	return _native.stage_glow_firing(body, values, time_s)
 
 
+## NK-11h: the kernel copies the proxy bounds once; afterwards each proof follows the world by identity only. That is
+## sound only for a world whose bounds cannot change in place: the world, its proxies array and every proxy read-only
+## (FlightSession._freeze_collision_world; the bounds are scalars, which the kernel checks). Any other world leaves the
+## kernel without bounds, so its scenery proofs refuse and the reference sweeps run.
 func _prepare_reach_world(world: Dictionary) -> void:
 	_reach_world = world
 	var proxies: Variant = world.get("proxies", [])
 	_reach_proxies = proxies if proxies is Array else []
 	_reach_size = _reach_proxies.size()
-	if _reach_proxies.is_empty() or not bool(_native.prepare_reach_world(_reach_proxies)):
+	reach_world_preparations += 1
+	var frozen := _reach_world_frozen(world, _reach_proxies)
+	if not frozen and not _reach_proxies.is_empty():
+		reach_world_unfrozen += 1
+	if _reach_proxies.is_empty() or not frozen or not bool(_native.prepare_reach_world(_reach_proxies)):
 		_native.clear_reach_world()
+
+
+static func _reach_world_frozen(world: Dictionary, proxies: Array) -> bool:
+	if not world.is_read_only() or not proxies.is_read_only():
+		return false
+	for proxy: Variant in proxies:
+		if not proxy is Dictionary or not (proxy as Dictionary).is_read_only():
+			return false
+	return true
 
 
 ## prepare_stage() input: committed model, gear, surface table, lake, prepared hull, layout, density and

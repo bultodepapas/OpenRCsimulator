@@ -46,3 +46,20 @@ containers keep the guard's comparison.
 No production code writes these containers after setup. The guard's own tests turn the freeze off to keep covering
 that comparison ([test](../../app/tests/test_native_frozen_configuration.gd)). Revisit if a feature must edit the
 aircraft during a native flight: it should replace the dictionary at an accepted boundary instead.
+
+## A session's collision world is frozen on acceptance
+
+**NK-11h, 2026-12-03; explicit owner decision.** `FlightSession.set_collision_world` keeps a detached copy of the
+world and makes its containers read-only: the world, its proxies array, every proxy and the bins
+(`FlightSession._freeze_collision_world`), on every backend. The native contact reach proofs copy the proxy bounds
+once and then follow the world by identity; the freeze makes that identity prove the bounds. A per-tick content watch
+is not practical: the stock world holds 6,139 proxies and 5 MB, and one engine deep compare takes 18.9 ms.
+`NativeStage` prepares the reach world only when the world, its proxies array and every proxy are read-only; any other
+world gets no scenery proof, and the reference sweeps run. Packed arrays (a bin's index list, a proxy's string lists)
+stay writable in place through an alias, as under NK-6p. No proof reads them, and the reference sweep uses the bins
+only to choose candidates, which it tests against the frozen bounds.
+
+Only a replacement changes the world: `set_collision_world` with a new world (mid-flight only with the same identity),
+or the automatic macOS context's own frozen world. Either is a new instance, so the next proof prepares it again.
+Test hook: `FlightSession.freeze_collision_world` (off keeps the world writable and the proofs refused)
+([test](../../app/tests/test_native_frozen_world.gd)). Revisit if scenery must move in place during a flight.

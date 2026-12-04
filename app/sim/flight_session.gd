@@ -1503,7 +1503,12 @@ var surface_error := ""
 var field_update_error := ""
 var _field_installed := false
 ## Detached scalar proxy inventory; empty keeps the legacy no-world path byte-for-byte unchanged.
+## NK-11h (owner decision, 2026-12-03): read-only once set_collision_world accepts it (_freeze_collision_world), so its
+## identity proves the proxy bounds the native contact reach proofs bind. Only a replacement changes it.
 var _collision_world: Dictionary = {}
+## NK-11h test hook: false keeps an accepted collision world writable. NativeStage then refuses every scenery reach
+## proof for it (no proof without the freeze), so the reference sweeps run.
+static var freeze_collision_world := true
 var _last_scenery_event: SceneryCollision.Event = null
 ## Accepted, normalized lake geometry for this session only; empty disables lake terrain and collision queries.
 var _lake: Dictionary:
@@ -2236,6 +2241,8 @@ func set_collision_world(world: Dictionary) -> bool:
 		if automatic_native_macos: _refresh_stage_backend()
 		return true
 	_collision_world = world.duplicate(true)
+	if freeze_collision_world:
+		_freeze_collision_world(_collision_world)
 	_last_scenery_event = null
 	if identity != old_identity:
 		_clear_pending_scenery_damage()
@@ -2243,6 +2250,25 @@ func set_collision_world(world: Dictionary) -> bool:
 	_sync_post_step()
 	if automatic_native_macos: _refresh_stage_backend()
 	return true
+
+
+## NK-11h: make an accepted collision world's containers read-only: the world, its proxies array, every proxy and the
+## bins. Godot cannot make a container writable again. CollisionWorld builds no other container (a proxy's values are
+## scalars, strings and packed string arrays); a deep walk of its 160,000 values would cost 15-80 ms at flight setup,
+## this 1-2 ms. Packed arrays (bin index lists, a proxy's string lists) stay writable in place through an alias, as
+## under NK-6p; no reach proof reads them, and the reference sweep reads them only to choose candidates, each of which
+## it tests against the frozen bounds.
+static func _freeze_collision_world(world: Dictionary) -> void:
+	var proxies: Variant = world.get("proxies")
+	if proxies is Array:
+		for proxy: Variant in proxies:
+			if proxy is Dictionary:
+				(proxy as Dictionary).make_read_only()
+		(proxies as Array).make_read_only()
+	var bins: Variant = world.get("bins")
+	if bins is Dictionary:
+		(bins as Dictionary).make_read_only()
+	world.make_read_only()
 
 
 ## Detached read view for crash wreck contacts and deterministic debugging.

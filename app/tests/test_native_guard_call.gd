@@ -21,6 +21,10 @@ extends SceneTree
 ## - NK-11 leaf references: on every row the kernel's guards_match_leaf_refs equals guards_match, and NativeStage
 ##   answers alike with native_guard_leaf_refs_enabled on and off. Frozen packed leaves of the aircraft, the hull
 ##   contact and the lake are also resized, appended to and filled through an alias.
+## - NK-11h: the session's collision world is not a guard root; its protection is the freeze and the reach world
+##   preparation. Rows on a flight with the stock world: the guard's verdict stays true while the world is frozen, a
+##   bin's packed list is written through an alias, the world is replaced by an equal writable copy or replaced through
+##   set_collision_world; the scenery reach proof is given exactly while the installed world is frozen.
 ## --require-native (or OPENRC_REQUIRE_NATIVE=1) fails without a verified library binding guards_match; otherwise that
 ## is a visible skip. "NK11_GUARD_CALL_NATIVE verdict=pass" is printed only after the native checks pass.
 
@@ -36,6 +40,7 @@ const Weather := preload("res://physics/wind_config.gd")
 const WeatherField := preload("res://physics/wind_field.gd")
 const SimEnvironment := preload("res://sim/environment.gd")
 const VehicleModel := preload("res://sim/vehicle_model.gd")
+const CollisionSetup := preload("res://scenery/collision_setup.gd")
 
 ## [aircraft, weather, freeze]
 const TABLE := [
@@ -55,7 +60,8 @@ const KINDS := ["initial", "float", "zero_sign", "int", "bool", "string", "packe
 	"weather_field", "spatial_field", "thermal_field", "weather_nested", "weather_zero_sign", "owner", "layout", "pending",
 	"turbulence_index", "dt", "frozen_copy", "frozen_alias", "frozen_element", "wrong_owner", "stale_helper",
 	"freed_session", "unshared", "disarmed", "script", "helicopter", "reprepared", "installation_field",
-	"installation_inplace", "installation_tick", "restored"]
+	"installation_inplace", "installation_tick", "restored", "world_frozen", "world_alias", "world_writable",
+	"world_replaced"]
 
 var _checks := 0
 var _failures := 0
@@ -94,6 +100,7 @@ func _run() -> void:
 	_installation_ticks()
 	_scripts()
 	_helicopter()
+	_collision_world_rows()
 	for spec: Array in FLIGHTS:
 		_pair(spec[0], spec[1], spec[2])
 	NativeConfiguration.freeze_guarded_configuration = true
@@ -804,6 +811,44 @@ func _helicopter() -> void:
 		s.sim.step()
 	_srow(s, "helicopter", label + " after four ticks", true)
 	s.free()
+
+
+## NK-11h: rows on a flight with the stock collision world. The guard's verdict is unchanged by the world (it is not a
+## guard root); the scenery reach proof at the session's own state is given exactly while the installed world is frozen.
+func _collision_world_rows() -> void:
+	var built: Dictionary = CollisionSetup.build(_field)
+	var s := _session("jensen-das-ugly-stik-60", Flight.START_AIRBORNE, "calm") if built.get("ok", false) else null
+	if s == null:
+		_check("a native flight with the stock collision world", false)
+		return
+	s.set_collision_world(built.world) # before the first tick: a new frozen copy, prepared again on the next query
+	var label := "Ugly Stik with the stock world"
+	var stage: RefCounted = s._native_stage
+	_world_row(s, "world_frozen", label + " frozen", true)
+	var bins: Dictionary = s._collision_world.bins
+	var alias: PackedInt64Array = bins[bins.keys()[0]]
+	alias.append(0)
+	_world_row(s, "world_alias", label + " a bin written through an alias", true)
+	alias.resize(alias.size() - 1)
+	var frozen: Dictionary = s._collision_world
+	s._collision_world = frozen.duplicate(true)
+	_world_row(s, "world_writable", label + " replaced by an equal writable copy", false)
+	_check(label + ": the writable copy was refused once", stage.reach_world_unfrozen == 1, str(stage.reach_world_unfrozen))
+	_check(label + ": set_collision_world replaces it", s.set_collision_world(built.world))
+	_world_row(s, "world_replaced", label + " replaced through set_collision_world", true)
+	s.free()
+
+
+## One world row: the guard's verdict is true and the scenery reach proof is given iff `proved`.
+func _world_row(s: Node, kind: String, label: String, proved: bool) -> void:
+	_srow(s, kind, label, true)
+	s.native_contact_reach_stats(true)
+	var state: PackedFloat64Array = s.sim.state
+	var reach: int = s._native_contact_reach(state, state)
+	var stats: Dictionary = s.native_contact_reach_stats(true)
+	_check("%s [%s]: the scenery proof is %s" % [label, kind, "given" if proved else "refused"],
+		((reach & Flight.REACH_SCENERY_CLEAR) != 0) == proved and int(stats.get("scenery_unprepared", 0)) == (0 if proved else 1),
+		str(stats))
 
 
 ## Byte-identical flights with the switch on and off; the kernel's method rows show which calls were made.
