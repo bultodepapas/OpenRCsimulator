@@ -310,8 +310,9 @@ clear plan. Both are now guarded session roots (`264bae17c`): a deep compare of 
 on the bounds, about 0.4 µs per tick in flight by estimate. Six airborne flights written in place (element, resize,
 key, replacement, append) refuse the next tick, and the guard table has 1,332 rows. Both production writers prepare
 the stage again after assigning, so a legitimate replacement never meets a stale guard. The integrated Windows
-library passed the 19 gates, the installed checks and the 52 tests; a deliberate mutation of this change is still
-to be run. The collision world's proxy bounds, which the reach
+library passed the 19 gates, the installed checks and the 52 tests. A mutant that watched the bank bounds twice
+instead of the disc passed the 19 gates and failed 44 checks of the guard table. The collision world's proxy bounds,
+which the reach
 proof binds, cannot be watched by content (6,139 proxies; one deep compare takes 18.9 ms). Freezing the session's
 private `_collision_world` needs an owner decision.
 
