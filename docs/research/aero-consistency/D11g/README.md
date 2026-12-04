@@ -367,3 +367,8 @@ every non-cache app file and the aircraft bytes were unchanged. The new Twin Por
 wheel-profile JSON lies outside the inventory. This renewal ran on Windows only
 (no receipt file; evidence stayed in scratch). It is sampled model-consistency
 evidence, not physical validation.
+
+On 2026-12-04 a headless post-renewal check on Linux x86_64 (Debian 13 guest, pinned
+Godot 4.8 beta2 `cafc17a19`, candidate `8b4a981f5`) passed both guards, and its
+report was byte-identical to the renewed Windows report, including trim, unrounded
+and rounded derivatives and every source hash of the aggregate.
