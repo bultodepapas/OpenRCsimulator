@@ -209,6 +209,14 @@ var native_guard_leaf_refs_enabled := true
 var native_guard_leaf_refs_answers := 0
 var native_guard_leaf_refs_eligible := 0
 var _guard_leaf_refs_bound := false
+## NK-M1a: the Mac domain's packed-leaf watch reads each leaf's array in place through the reference it holds since
+## preparation (macos_domain_guard_matches_held), with the same answer. Off, or with an older library,
+## macos_domain_guard_matches runs. Eligible: Mac domain checks that reach the packed-leaf watch with a library binding
+## the method, whatever the switch.
+var native_macos_held_leaves_enabled := true
+var native_macos_held_leaves_answers := 0
+var native_macos_held_leaves_eligible := 0
+var _macos_held_leaves_bound := false
 
 
 
@@ -299,8 +307,13 @@ func configuration_matches(session: Node) -> bool:
 
 func _macos_domain_matches(session: Node) -> bool:
 	if _macos_domain_context.is_empty(): return true
-	return MacosDomain.guard_matches(session, _macos_domain_context.guard) \
-		and _native.macos_domain_guard_matches(session._collision_world, session._runway_field)
+	if not MacosDomain.guard_matches(session, _macos_domain_context.guard): return false
+	if _macos_held_leaves_bound:
+		native_macos_held_leaves_eligible += 1
+		if native_macos_held_leaves_enabled:
+			native_macos_held_leaves_answers += 1
+			return _native.macos_domain_guard_matches_held(session._collision_world, session._runway_field)
+	return _native.macos_domain_guard_matches(session._collision_world, session._runway_field)
 
 
 ## A refused start restores the accepted selection as well as the physical endpoint.
@@ -459,6 +472,7 @@ func prepare(session: Node) -> Dictionary:
 		if not domain_guard.get("ok", false):
 			return _refuse("Mac stock packed context guard refused")
 		_macos_domain_context["native_guard"] = domain_guard.duplicate(true)
+		_macos_held_leaves_bound = _native.has_method(&"macos_domain_guard_matches_held")
 	# NK-6p: the kernel accepted the stage; freeze before the guard builds its plan (a fixed-wing flight only).
 	if _family != "helicopter" and NativeConfiguration.freeze_guarded_configuration:
 		NativeConfiguration.freeze_guarded(session)

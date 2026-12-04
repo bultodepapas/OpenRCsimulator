@@ -27,6 +27,74 @@ func _prepare(world: Dictionary, field: Dictionary) -> bool:
 	return bool(_native.prepare_macos_domain_guard(world, field).get("ok", false))
 
 
+## NK-M1a: every check asks both kernel paths (the retained Variant converted, and the held array read in place); they
+## must agree. The answer is the retained Variant path's.
+func _matches(world: Variant, field: Variant) -> bool:
+	var converted: bool = _native.macos_domain_guard_matches(world, field)
+	_check(_native.macos_domain_guard_matches_held(world, field) == converted, "held and converted leaves agree")
+	return converted
+
+
+func _packed(kind: String, values: Array) -> Variant:
+	match kind:
+		"byte": return PackedByteArray(values)
+		"int32": return PackedInt32Array(values)
+		"int64": return PackedInt64Array(values)
+		"float32": return PackedFloat32Array(values)
+		_: return PackedFloat64Array(values)
+
+
+## NK-M1a rows: write, resize, append and fill a world or field leaf in place through an alias. Every operation must
+## reach the frozen leaf (shared array) and both kernel paths must refuse it.
+func _assert_in_place(kind: String, operation: String, where: String) -> void:
+	var leaves := {}
+	for name: String in ["byte", "int32", "int64", "float32", "float64"]:
+		leaves[name] = _packed(name, [1, 2])
+	var world := _frozen({bins = {cell = leaves.duplicate(true)}})
+	var field := _frozen({id = "default", surface = {cell = leaves.duplicate(true)}})
+	var label := "%s %s %s" % [where, kind, operation]
+	_check(_prepare(world, field) and _matches(world, field), label + ": prepares and matches")
+	var parent: Dictionary = world.bins.cell if where == "world" else field.surface.cell
+	var before: PackedByteArray = var_to_bytes(parent[kind])
+	var done := false
+	match kind:
+		"byte":
+			var byte_alias: PackedByteArray = parent[kind]
+			done = _operate(byte_alias, operation)
+		"int32":
+			var int32_alias: PackedInt32Array = parent[kind]
+			done = _operate(int32_alias, operation)
+		"int64":
+			var int64_alias: PackedInt64Array = parent[kind]
+			done = _operate(int64_alias, operation)
+		"float32":
+			var float32_alias: PackedFloat32Array = parent[kind]
+			done = _operate(float32_alias, operation)
+		"float64":
+			var float64_alias: PackedFloat64Array = parent[kind]
+			done = _operate(float64_alias, operation)
+	var changed: bool = var_to_bytes(parent[kind]) != before
+	_check(done and changed, label + ": the alias operation changes the frozen leaf")
+	_check(not _native.macos_domain_guard_matches(world, field), label + ": converted path refuses")
+	_check(not _native.macos_domain_guard_matches_held(world, field), label + ": held path refuses")
+
+
+func _operate(alias: Variant, operation: String) -> bool:
+	match operation:
+		"write":
+			alias[0] = 9
+			return true
+		"resize":
+			return alias.resize(1024) == OK
+		"append":
+			alias.append(9)
+			return true
+		"fill":
+			alias.fill(9)
+			return true
+	return false
+
+
 func _frozen(value: Dictionary) -> Dictionary:
 	return Domain._detached_read_only(value)
 
@@ -38,7 +106,7 @@ func _assert_alias(kind: String, replacement: Variant) -> void:
 		"float64": PackedFloat64Array([1.0, 2.0])}}})
 	var field := _frozen({id = "default"})
 	_check(_prepare(world, field), kind + ": prepare")
-	_check(_native.macos_domain_guard_matches(world, field), kind + ": initial match")
+	_check(_matches(world, field), kind + ": initial match")
 	match kind:
 		"byte":
 			var byte_alias: PackedByteArray = world.bins.cell[kind]
@@ -61,7 +129,7 @@ func _assert_alias(kind: String, replacement: Variant) -> void:
 		_check(changed, "int64 alias mutates a packed leaf inside the frozen dictionary")
 	else:
 		_check(changed, kind + ": alias actually mutates its live packed leaf")
-	_check(_native.macos_domain_guard_matches(world, field) == (not changed),
+	_check(_matches(world, field) == (not changed),
 		kind + ": packed alias change is detected when the live leaf changes")
 
 
@@ -92,7 +160,7 @@ func _assert_resize(kind: String) -> void:
 			resized = float64_alias.resize(1024) == OK and float64_alias.size() == 1024
 	var live_changed: bool = var_to_bytes(world.bins.cell[kind]) != before
 	_check(resized, kind + ": alias resize completes")
-	_check(_native.macos_domain_guard_matches(world, field) == (not live_changed),
+	_check(_matches(world, field) == (not live_changed),
 		kind + ": resize is detected whenever it changes the live leaf")
 	print("MACOS_DOMAIN_RESIZE ", JSON.stringify({kind = kind, alias_resized = resized, live_changed = live_changed}))
 
@@ -104,11 +172,11 @@ func _assert_reassignment_and_existing_alias() -> void:
 	_check(_prepare(world, field), "preexisting alias fixture prepares")
 	var detached: PackedInt64Array = existing
 	detached = PackedInt64Array([8, 9, 10])
-	_check(world.bins.cell == PackedInt64Array([3, 7]) and _native.macos_domain_guard_matches(world, field),
+	_check(world.bins.cell == PackedInt64Array([3, 7]) and _matches(world, field),
 		"reassigning a local alias leaves the frozen leaf and guard unchanged")
 	existing[0] = 11
 	_check(world.bins.cell[0] == 11, "alias retained before prepare actually mutates the live leaf")
-	_check(not _native.macos_domain_guard_matches(world, field), "mutation via preexisting alias is detected")
+	_check(not _matches(world, field), "mutation via preexisting alias is detected")
 
 
 func _assert_direct_resize() -> void:
@@ -118,18 +186,18 @@ func _assert_direct_resize() -> void:
 	var result: int = world.bins.cell.resize(1024)
 	var live_changed: bool = world.bins.cell.size() != 2
 	_check(result == OK, "direct nested packed resize succeeds")
-	_check(_native.macos_domain_guard_matches(world, field) == (not live_changed),
+	_check(_matches(world, field) == (not live_changed),
 		"direct resize is detected whenever it changes the live leaf")
 	print("MACOS_DOMAIN_DIRECT_RESIZE ", JSON.stringify({live_changed = live_changed, size = world.bins.cell.size()}))
 	if live_changed:
 		world.bins.cell.resize(2)
-		_check(world.bins.cell == PackedInt64Array([3, 7]) and _native.macos_domain_guard_matches(world, field),
+		_check(world.bins.cell == PackedInt64Array([3, 7]) and _matches(world, field),
 			"restoring directly resized leaf restores guard")
 
 
 func _assert_refused(world: Dictionary, field: Dictionary, label: String) -> void:
 	_check(not _prepare(world, field), label + ": refused")
-	_check(not _native.macos_domain_guard_matches(world, field), label + ": disarmed")
+	_check(not _matches(world, field), label + ": disarmed")
 
 
 func _check_stock_world() -> void:
@@ -147,7 +215,7 @@ func _check_stock_world() -> void:
 	_check(world.get("identity") == Domain.STOCK_WORLD and world.get("proxies", []).size() == Domain.STOCK_WORLD_PROXIES,
 		"stock collision identity and proxy count match the screened world")
 	var prepared: Dictionary = _native.prepare_macos_domain_guard(world, field)
-	var ready: bool = prepared.get("ok", false) and _native.macos_domain_guard_matches(world, field)
+	var ready: bool = prepared.get("ok", false) and _matches(world, field)
 	var statistics_valid: bool = int(prepared.get("nodes", 0)) > 0 and int(prepared.get("packed_leaves", 0)) > 0 \
 		and int(prepared.get("packed_bytes", 0)) > 0
 	_check(ready and statistics_valid, "stock frozen context prepares a native packed guard")
@@ -157,16 +225,23 @@ func _check_stock_world() -> void:
 	var matches := true
 	for _index: int in STOCK_GUARD_WARMUP:
 		matches = bool(_native.macos_domain_guard_matches(world, field)) and matches
+		matches = bool(_native.macos_domain_guard_matches_held(world, field)) and matches
 	var started: int = Time.get_ticks_usec()
 	for _index: int in STOCK_GUARD_CALLS:
 		matches = bool(_native.macos_domain_guard_matches(world, field)) and matches
 	var elapsed: int = Time.get_ticks_usec() - started
-	_check(matches and elapsed >= 0, "every bounded stock guard call matches")
+	started = Time.get_ticks_usec()
+	for _index: int in STOCK_GUARD_CALLS:
+		matches = bool(_native.macos_domain_guard_matches_held(world, field)) and matches
+	var elapsed_held: int = Time.get_ticks_usec() - started
+	_check(matches and elapsed >= 0 and elapsed_held >= 0, "every bounded stock guard call matches through both paths")
+	_check(int(prepared.get("held_leaves", -1)) == int(prepared.packed_leaves), "NK-M1a: every stock packed leaf is held")
 	print("MACOS_DOMAIN_STOCK_GUARD_DIAGNOSTIC ", JSON.stringify({
 		scope = "isolated guard-call loop only; not inclusive tick or product performance",
 		world_identity = world.identity, proxies = world.proxies.size(), warmup_calls = STOCK_GUARD_WARMUP,
 		calls = STOCK_GUARD_CALLS, elapsed_usec = elapsed, mean_usec = float(elapsed) / STOCK_GUARD_CALLS,
-		all_match = matches,
+		held_elapsed_usec = elapsed_held, held_mean_usec = float(elapsed_held) / STOCK_GUARD_CALLS,
+		all_match = matches, held_leaves = prepared.get("held_leaves", -1),
 		nodes = prepared.nodes, packed_leaves = prepared.packed_leaves, packed_bytes = prepared.packed_bytes,
 		cpu = OS.get_processor_name(), model = OS.get_model_name(),
 	}))
@@ -181,9 +256,9 @@ func _check_stock_world() -> void:
 	var alias: PackedInt64Array = world.bins[selected]
 	alias[0] = original + 1
 	_check(world.bins[selected][0] == original + 1, "stock packed alias actually mutates the live frozen world")
-	_check(not _native.macos_domain_guard_matches(world, field), "stock packed mutation is detected")
+	_check(not _matches(world, field), "stock packed mutation is detected")
 	alias[0] = original
-	_check(world.bins[selected][0] == original and _native.macos_domain_guard_matches(world, field),
+	_check(world.bins[selected][0] == original and _matches(world, field),
 		"restoring stock packed bytes restores the guard")
 
 
@@ -204,7 +279,8 @@ func _run() -> void:
 		return
 	_native = ClassDB.instantiate("OpenRCNativeKernel")
 	if _native == null or not _native.has_method("prepare_macos_domain_guard") \
-			or not _native.has_method("macos_domain_guard_matches"):
+			or not _native.has_method("macos_domain_guard_matches") \
+			or not _native.has_method("macos_domain_guard_matches_held"):
 		printerr("FAIL native domain guard methods missing")
 		quit(1)
 		return
@@ -214,25 +290,29 @@ func _run() -> void:
 		_assert_resize(kind)
 	_assert_reassignment_and_existing_alias()
 	_assert_direct_resize()
+	for where: String in ["world", "field"]:
+		for operation: String in ["write", "resize", "append", "fill"]:
+			for kind: String in ["byte", "int32", "int64", "float32", "float64"]:
+				_assert_in_place(kind, operation, where)
 
 	var world := _frozen({nested = [PackedInt64Array([3, 7])], bins = {cell = PackedInt64Array([4, 8])}})
 	var field := _frozen({nested = {value = PackedFloat64Array([2.0])}})
 	var prepared: Dictionary = _native.prepare_macos_domain_guard(world, field)
 	_check(prepared.get("ok", false) and prepared.get("packed_leaves", 0) == 3 \
 		and prepared.get("packed_bytes", 0) == 40, "dictionary and array leaves counted")
-	_check(_native.macos_domain_guard_matches(world, field), "independent context matches")
-	_check(not _native.macos_domain_guard_matches(world.duplicate(true), field), "equal replacement world refused")
-	_check(not _native.macos_domain_guard_matches(world, field.duplicate(true)), "equal replacement field refused")
+	_check(_matches(world, field), "independent context matches")
+	_check(not _matches(world.duplicate(true), field), "equal replacement world refused")
+	_check(not _matches(world, field.duplicate(true)), "equal replacement field refused")
 	var array_alias: PackedInt64Array = world.nested[0]
 	array_alias[1] = 19
 	var array_changed: bool = world.nested[0][1] == 19
-	_check(_native.macos_domain_guard_matches(world, field) == (not array_changed),
+	_check(_matches(world, field) == (not array_changed),
 		"packed mutation through array parent detected if shared")
-	_check(_prepare(world, field) and _native.macos_domain_guard_matches(world, field), "fresh capture matches current values")
+	_check(_prepare(world, field) and _matches(world, field), "fresh capture matches current values")
 	var field_alias: PackedFloat64Array = field.nested.value
 	field_alias[0] = 11.0
 	var field_changed: bool = field.nested.value[0] == 11.0
-	_check(_native.macos_domain_guard_matches(world, field) == (not field_changed),
+	_check(_matches(world, field) == (not field_changed),
 		"packed mutation in field detected if shared")
 
 	_assert_refused({plain = 1}, field, "mutable root")

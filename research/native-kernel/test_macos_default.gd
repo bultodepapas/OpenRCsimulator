@@ -411,6 +411,24 @@ func _lifecycle(session: Node, identity: Dictionary) -> void:
 	_step(session, "original owner advances after rejected reset")
 
 
+## NK-M1a: the installed owner answers the packed-leaf watch through the held arrays with the switch on, through the
+## retained Variants with it off, and counts both as eligible.
+func _check_held_leaves(helper: RefCounted, session: Node, guard: Dictionary) -> void:
+	_check(helper.get("_macos_held_leaves_bound") == true and int(guard.get("held_leaves", -1)) == int(guard.packed_leaves),
+		"NK-M1a: every stock packed leaf is held", JSON.stringify(guard))
+	var answers: int = helper.native_macos_held_leaves_answers
+	var eligible: int = helper.native_macos_held_leaves_eligible
+	var on: bool = helper.configuration_matches(session)
+	var served: bool = helper.native_macos_held_leaves_answers == answers + 1 \
+		and helper.native_macos_held_leaves_eligible == eligible + 1
+	helper.native_macos_held_leaves_enabled = false
+	var off: bool = helper.configuration_matches(session)
+	helper.native_macos_held_leaves_enabled = true
+	_check(on and off and served and helper.native_macos_held_leaves_answers == answers + 1 \
+		and helper.native_macos_held_leaves_eligible == eligible + 2,
+		"NK-M1a: held leaves answer with the switch on, the retained Variants with it off")
+
+
 func _reject_mutated_packed_world(session: Node) -> void:
 	var helper: RefCounted = session._native_stage
 	if helper == null:
@@ -432,8 +450,11 @@ func _reject_mutated_packed_world(session: Node) -> void:
 	var alias: PackedInt64Array = world.bins[chosen]
 	alias[0] = original + 1
 	_check(world.bins[chosen][0] == original + 1, "actual packed alias mutates the live frozen world")
-	_check(not helper.configuration_matches(session) and session.checkpoint().is_empty(),
-		"packed mutation invalidates guard and checkpoint")
+	helper.native_macos_held_leaves_enabled = false
+	var refused_converted: bool = not helper.configuration_matches(session)
+	helper.native_macos_held_leaves_enabled = true
+	_check(refused_converted and not helper.configuration_matches(session) and session.checkpoint().is_empty(),
+		"packed mutation invalidates guard and checkpoint through both leaf paths")
 	session.sim.step()
 	var after: Dictionary = helper.stage_stats()
 	_check(session.sim.tick == tick and _physical(session) == physical and not session.sim.fault_reason.is_empty() \
@@ -479,6 +500,7 @@ func _run() -> void:
 				_check(world.is_read_only() and world.get("proxies", []).is_read_only() \
 					and world.get("bins", {}).is_read_only() and field.is_read_only() \
 					and session._native_stage.configuration_matches(session), "automatic owner installs guarded frozen context")
+				_check_held_leaves(session._native_stage, session, guard)
 				var before: Dictionary = session._native_stage.stage_stats()
 				if _step(session, "automatic native stage advances"):
 					var after: Dictionary = session._native_stage.stage_stats()

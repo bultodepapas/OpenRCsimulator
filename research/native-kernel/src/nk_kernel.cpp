@@ -1290,6 +1290,7 @@ protected:
 		godot::ClassDB::bind_method(D_METHOD("guards_shared"), &OpenRCNativeKernel::guards_shared);
 		godot::ClassDB::bind_method(D_METHOD("prepare_macos_domain_guard", "world", "field"), &OpenRCNativeKernel::prepare_macos_domain_guard);
 		godot::ClassDB::bind_method(D_METHOD("macos_domain_guard_matches", "world", "field"), NK_TIMED(kMacosDomainGuardMatches, macos_domain_guard_matches));
+		godot::ClassDB::bind_method(D_METHOD("macos_domain_guard_matches_held", "world", "field"), NK_TIMED(kMacosDomainGuardMatchesHeld, macos_domain_guard_matches_held));
 		godot::ClassDB::bind_method(D_METHOD("prepare_heli_stage", "snapshot", "weather"), &OpenRCNativeKernel::prepare_heli_stage);
 		godot::ClassDB::bind_method(D_METHOD("set_heli_tick_context", "tick"), NK_TIMED(kSetHeliTickContext, set_heli_tick_context));
 		godot::ClassDB::bind_method(D_METHOD("heli_last_failure"), &OpenRCNativeKernel::heli_last_failure);
@@ -1861,6 +1862,10 @@ public:
 	bool configuration_guard_plan_ready() const { return configuration_guard_.plan_ready(); }
 	Dictionary prepare_macos_domain_guard(const Dictionary &world, const Dictionary &field) { return macos_domain_guard_.prepare(world, field); }
 	bool macos_domain_guard_matches(const Dictionary &world, const Dictionary &field) const { return macos_domain_guard_.matches(world, field); }
+	// NK-M1a: the same answer, each packed leaf read in place from its held array (nk_macos_domain_guard.hpp Watch::held).
+	bool macos_domain_guard_matches_held(const Dictionary &world, const Dictionary &field) const {
+		return macos_domain_guard_.matches(world, field, true);
+	}
 	Dictionary prepare_heli_stage(const Dictionary &snapshot, const Dictionary &weather) {
 		if (rejection_diagnostics_enabled_) {
 			clear_stage_rejection();

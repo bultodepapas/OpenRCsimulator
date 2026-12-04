@@ -12,6 +12,7 @@
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/variant/variant.hpp>
+#include <godot_cpp/variant/variant_internal.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -32,6 +33,9 @@ class MacosDomainGuard {
 		Variant live;
 		Variant::Type type = Variant::NIL;
 		std::vector<uint8_t> bytes;
+		// NK-M1a: the engine's packed array that `live` refers to (VariantInternal), taken at preparation. Every alias
+		// shares that one array; reading it in place skips the per-tick Variant conversion and its reference count.
+		const void *held = nullptr;
 	};
 
 	// Preparation must remain bounded even for an unexpected graph or cycle.
@@ -45,6 +49,7 @@ class MacosDomainGuard {
 	Variant field_;
 	std::size_t nodes_ = 0;
 	std::size_t packed_bytes_ = 0;
+	std::size_t held_ = 0;
 	std::vector<Watch> watches_;
 
 	static bool scalar_key(const Variant &value) {
@@ -72,10 +77,34 @@ class MacosDomainGuard {
 	}
 
 	template <typename P, typename E>
+	static bool same_bytes(const P &packed, const Watch &watch) {
+		const int64_t size = packed.size();
+		if (size < 0 || static_cast<std::size_t>(size) != watch.bytes.size() / sizeof(E)) return false;
+		return watch.bytes.empty() || std::memcmp(packed.ptr(), watch.bytes.data(), watch.bytes.size()) == 0;
+	}
+
+	template <typename P, typename E>
 	static bool packed_matches(const Variant &value, const Watch &watch) {
 		const P packed = value;
-		if (packed.size() < 0 || static_cast<std::size_t>(packed.size()) != watch.bytes.size() / sizeof(E)) return false;
-		return watch.bytes.empty() || std::memcmp(packed.ptr(), watch.bytes.data(), watch.bytes.size()) == 0;
+		return same_bytes<P, E>(packed, watch);
+	}
+
+	template <typename P>
+	static const void *held_array(const Variant &live) {
+		return godot::VariantInternal::get_internal_value<P>(&live);
+	}
+
+	// NK-M1a: `held` is the array inside the PackedArrayRef that `live` (ours, never reassigned) keeps alive, so its
+	// type is fixed and it is the same array the conversion in watch_matches would copy from. Same bytes, same answer.
+	static bool held_matches(const Watch &watch) {
+		switch (watch.type) {
+			case Variant::PACKED_BYTE_ARRAY: return same_bytes<godot::PackedByteArray, uint8_t>(*static_cast<const godot::PackedByteArray *>(watch.held), watch);
+			case Variant::PACKED_INT32_ARRAY: return same_bytes<godot::PackedInt32Array, int32_t>(*static_cast<const godot::PackedInt32Array *>(watch.held), watch);
+			case Variant::PACKED_INT64_ARRAY: return same_bytes<godot::PackedInt64Array, int64_t>(*static_cast<const godot::PackedInt64Array *>(watch.held), watch);
+			case Variant::PACKED_FLOAT32_ARRAY: return same_bytes<godot::PackedFloat32Array, float>(*static_cast<const godot::PackedFloat32Array *>(watch.held), watch);
+			case Variant::PACKED_FLOAT64_ARRAY: return same_bytes<godot::PackedFloat64Array, double>(*static_cast<const godot::PackedFloat64Array *>(watch.held), watch);
+			default: return false;
+		}
 	}
 
 	bool visit(const Variant &value, int depth) {
@@ -119,6 +148,22 @@ class MacosDomainGuard {
 		return true;
 	}
 
+	// After the last visit, so no later vector growth moves a Watch (the pointer is into the shared array anyway).
+	void hold_leaves() {
+		held_ = 0;
+		for (Watch &watch : watches_) {
+			switch (watch.type) {
+				case Variant::PACKED_BYTE_ARRAY: watch.held = held_array<godot::PackedByteArray>(watch.live); break;
+				case Variant::PACKED_INT32_ARRAY: watch.held = held_array<godot::PackedInt32Array>(watch.live); break;
+				case Variant::PACKED_INT64_ARRAY: watch.held = held_array<godot::PackedInt64Array>(watch.live); break;
+				case Variant::PACKED_FLOAT32_ARRAY: watch.held = held_array<godot::PackedFloat32Array>(watch.live); break;
+				case Variant::PACKED_FLOAT64_ARRAY: watch.held = held_array<godot::PackedFloat64Array>(watch.live); break;
+				default: watch.held = nullptr; break;
+			}
+			if (watch.held) ++held_;
+		}
+	}
+
 	static bool watch_matches(const Watch &watch) {
 		const Variant &current = watch.live;
 		if (current.get_type() != watch.type) return false;
@@ -147,18 +192,24 @@ public:
 		}
 		candidate.ready_ = true;
 		*this = std::move(candidate);
+		hold_leaves();
 		result["ok"] = true;
 		result["reason"] = "";
 		result["nodes"] = static_cast<int64_t>(nodes_);
 		result["packed_leaves"] = static_cast<int64_t>(watches_.size());
 		result["packed_bytes"] = static_cast<int64_t>(packed_bytes_);
+		result["held_leaves"] = static_cast<int64_t>(held_);
 		return result;
 	}
 
-	bool matches(const Dictionary &world, const Dictionary &field) const {
+	// `held`: compare each leaf's array in place (Watch::held); a leaf without it, and every leaf when false, converts
+	// its retained Variant as before. The answer is the same.
+	bool matches(const Dictionary &world, const Dictionary &field, bool held = false) const {
 		if (!ready_ || !godot::UtilityFunctions::is_same(world_, Variant(world)) ||
 				!godot::UtilityFunctions::is_same(field_, Variant(field))) return false;
-		for (const Watch &watch : watches_) if (!watch_matches(watch)) return false;
+		for (const Watch &watch : watches_) {
+			if (!(held && watch.held ? held_matches(watch) : watch_matches(watch))) return false;
+		}
 		return true;
 	}
 };
