@@ -134,9 +134,10 @@ gates.
 6. The clear proof inside `integrate_tick`, with the marker.
 7. D2, then D3, each after its owner decision.
 
-Step 6 skips the session's own post-tick callback and defers its bookkeeping. Confirm it against "calling any
-remaining callbacks in reference order" in the [decision record](../../../decisions/native-execution.md); NK-6u is
-the precedent.
+Step 6 skips the session's own post-tick callback and defers its bookkeeping. The owner recorded that reading of
+"calling any remaining callbacks in reference order" on 3 December
+([decision record](../../../decisions/native-execution.md#native-acceleration-keeps-the-reference-as-its-specification));
+NK-6u is the precedent.
 
 ## Landed steps
 
@@ -214,7 +215,7 @@ checks and the 52 tests, and flies the fingerprints of `45ed897d5` in ten regime
 | NK-11e, pre-tick answers once | `native_pretick_share_enabled` | 4.0–7.5 in seven regimes | Pass |
 | NK-11b, native `rotor_momentum` | `native_rotor_momentum_enabled` | 3.0–4.0 in four regimes | Pass |
 | Step 5, tick context in one call | `native_flight_tick_enabled` | Corsair 11.0 trim, 10.0 runway; Avanti 5.0; others 0–2 | Pass on the liquid family only |
-| Step 6, clear proof in `integrate_tick` | `native_clear_marker_enabled`, **off** | 7.5–16.25 trim on five aircraft; Corsair runway 15.0 | Pass; off pending an owner decision |
+| Step 6, clear proof in `integrate_tick` | `native_clear_marker_enabled`, **on** | 7.5–16.25 trim on five aircraft; Corsair runway 15.0 | Pass; shipped off, on by default since the owner decision of 3 December |
 
 Rule 5: every switch served 100% of its eligible calls, except step 6 on the Corsair in trim, 97.5%: those 245 of
 14,400 ticks are within scenery reach, where the clear contact step does not answer either.
@@ -230,8 +231,8 @@ runs per regime, every run passing rule 4 with 16 of 16 blocks:
 | Electric Stik, finite pack | 21–22 | 17–18 |
 | Ugly Stik | 20 | 18–19 |
 
-With all five on the Corsair's tick is 126 µs in trim and 136 µs on the runway there. As shipped, with the clear
-marker off, the gain is smaller by that switch's 8–13 µs: an untimed probe of the two libraries gives 17–19 µs on
+With all five on the Corsair's tick is 126 µs in trim and 136 µs on the runway there. As the batch shipped, with the
+clear marker off, the gain was smaller by that switch's 8–13 µs: an untimed probe of the two libraries gives 17–19 µs on
 the Corsair, 9–12 on the glow Stik and 6–9 on the others, a weaker comparison of two binaries. Singly on uranio:
 the guard call 1.0 (passes on the Ugly Stik, fails on the Corsair by the sign count), pre-tick answers 5.0–7.0,
 `rotor_momentum` 2.5–3.0, the tick context 10.0 on the Corsair, 5.0 on the Avanti and 2.0 on the glow Stik, the
@@ -286,7 +287,7 @@ is not reached. Flag bits: 0 engine running, 1 power cut, 2 step 6's session con
 proxies, 4 that world valid. A later step takes bit 5 upward and must refuse when the tag does not match.
 `_deflections` costs 0.9–2.4 µs cached and 5.5–7.3 µs on a tick where the servos move; it is not ported.
 
-**Step 6 — the clear proof in `integrate_tick`, off by default.** When the post-tick callback is the session's own,
+**Step 6 — the clear proof in `integrate_tick`, on by default.** When the post-tick callback is the session's own,
 `integrate_tick` proves the contact step clear, skips the callback and writes a tick-tagged marker. The session
 applies the callback's clear-path bookkeeping at the top of `_on_sim_stepped`, or of `_on_sim_faulted`. Every other
 tick calls the callback in reference order. The binding holds both gear poses; a gear in transit refuses. Five
@@ -295,7 +296,8 @@ and a fault after the post-tick stage leaves the reference's fields. The
 [decision record](../../../decisions/native-execution.md) lets C++ integrate the whole tick "calling any remaining
 callbacks in reference order" and keeps the transaction in `Simulation`, which this respects. It does not say that a
 skipped callback's side effects may move from before the commit to the start of publication; NK-6u skipped a
-callback without side effects. The switch stays off until the owner records that reading.
+callback without side effects. The owner recorded that reading on 3 December, and the switch is now on by default;
+off calls the callback on every tick.
 
 **NK-11f — guard coverage.** `_prop_disc` and `_lake_bank_bounds` were not guard roots, so an in-place write to the
 propeller disc flew on natively with the installation's disc in the propeller-strike proof, the probe reach and the
