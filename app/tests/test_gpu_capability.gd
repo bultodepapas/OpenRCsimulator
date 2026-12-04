@@ -155,7 +155,13 @@ func _test_extreme() -> void:
 	_check("a 4-thread CPU keeps High even with an RTX 5090", not extreme.call("NVIDIA GeForce RTX 5090", p1080, 4))
 	_check("the CPU floor is 8 threads", extreme.call("NVIDIA GeForce RTX 5090", p1080, 8)
 		and not extreme.call("NVIDIA GeForce RTX 5090", p1080, 7))
-	_check("capacity alone cannot qualify a 3070 for Extreme", not extreme.call("NVIDIA GeForce RTX 3070", p1080))
+	_check("capacity alone cannot qualify an RTX 4060 (rel 0.58) for Extreme", not extreme.call("NVIDIA GeForce RTX 4060", p1080))
+	# The measured RTX 3060 Ti class (rel 0.60, 8 GB) qualifies at 1080p and 1440p, not at 4K.
+	_check("an RTX 3060 Ti runs Extreme at 1080p and 1440p but not at 4K",
+		extreme.call("NVIDIA GeForce RTX 3060 Ti", p1080, 12, "Linux") and extreme.call("NVIDIA GeForce RTX 3060 Ti", p1440, 12, "Linux")
+		and not extreme.call("NVIDIA GeForce RTX 3060 Ti", p2160, 12, "Linux"))
+	_check("an RTX 3070 qualifies for Extreme at 1080p", extreme.call("NVIDIA GeForce RTX 3070", p1080))
+	_check("a 6-thread CPU keeps the RTX 3060 Ti at High", not extreme.call("NVIDIA GeForce RTX 3060 Ti", p1080, 6, "Linux"))
 	_check("unknown CPU threads never choose Extreme", not extreme.call("NVIDIA GeForce RTX 5090", p1080, 0))
 	_check("integrated GPUs never choose Extreme", not extreme.call("Intel(R) Iris(R) Xe Graphics", p1080)
 		and not extreme.call("AMD Radeon 890M", p1080))
@@ -276,8 +282,9 @@ func _test_first_run() -> void:
 		var recommended := AutoGraphicsPolicy.first_run(adapter, "Linux", 1.0, 60.0, compatibility)
 		_check("identified lightweight hardware starts at independent low detail and 30 FPS adaptation: " + adapter,
 			recommended.get("ground_detail") == "simple" and recommended.get("tree_detail") == "simple"
-			and recommended.get("birds") == "off" and recommended.get("dynamic_resolution_fps") == 30
-			and recommended.get("render_scale") == 75, recommended)
+			and recommended.get("birds") == "few" and not recommended.has("flag_animation")
+			and recommended.get("dynamic_resolution_fps") == 30 and recommended.get("render_scale") == 75
+			and recommended.get("msaa_3d") == Viewport.MSAA_DISABLED and not recommended.has("max_fps"), recommended)
 	for adapter: String in ["NVIDIA GeForce RTX 3090", "Unknown GPU", "llvmpipe"]:
 		_check("adapter does not start Compatibility adaptation: " + adapter,
 			not AutoGraphicsPolicy.first_run(adapter, "Linux", 1.0, 60.0, compatibility).has("dynamic_resolution_fps"))
@@ -295,6 +302,27 @@ func _test_first_run() -> void:
 	var mid := AutoGraphicsPolicy.decide(hardware)
 	_check("the 3060 budgets High for its 1080p window on a 4K desktop", mid.renderer == "high" and
 		mid.scene_detail == "high" and mid.first_run.msaa_3d == Viewport.MSAA_2X and mid.first_run.shadow_quality == "medium", mid)
+	# Desktop RTX 3060 Ti, Linux, 12 threads, 1080p screen: Extreme, one step under the product defaults.
+	var ti := AutoGraphicsPolicy.decide({adapter = "NVIDIA GeForce RTX 3060 Ti", os = "Linux", cpu_threads = 12,
+		screen = Vector2i(1920, 1080)})
+	_check("the RTX 3060 Ti starts at Extreme with 4x MSAA and High shadows",
+		ti.renderer == "high" and ti.scene_detail == "extreme" and ti.first_run == {"window_mode": "borderless",
+		"msaa_3d": Viewport.MSAA_4X, "shadow_quality": "high"}, ti)
+	var ti_six := AutoGraphicsPolicy.decide({adapter = "NVIDIA GeForce RTX 3060 Ti", os = "Linux", cpu_threads = 6,
+		screen = Vector2i(1920, 1080)})
+	_check("with 6 CPU threads the RTX 3060 Ti keeps High, 2x MSAA and Medium shadows",
+		ti_six.scene_detail == "high" and ti_six.first_run.msaa_3d == Viewport.MSAA_2X
+		and ti_six.first_run.shadow_quality == "medium", ti_six)
+	var ti_uhd := AutoGraphicsPolicy.decide({adapter = "NVIDIA GeForce RTX 3060 Ti", os = "Linux", cpu_threads = 12,
+		screen = Vector2i(3840, 2160), output_pixels = 3840 * 2160})
+	_check("a native 4K output keeps the RTX 3060 Ti in Standard with 2x MSAA and Medium shadows",
+		ti_uhd.renderer == "standard" and ti_uhd.scene_detail != "extreme" and ti_uhd.first_run.msaa_3d == Viewport.MSAA_2X
+		and ti_uhd.first_run.shadow_quality == "medium", ti_uhd)
+	var mid_band := AutoGraphicsPolicy.decide({adapter = "NVIDIA GeForce RTX 3090", os = "Windows", cpu_threads = 12,
+		screen = Vector2i(1920, 1080)})
+	_check("the RTX 3090 band keeps the product defaults (Extreme, no first-run MSAA or shadow keys)",
+		mid_band.scene_detail == "extreme" and not mid_band.first_run.has("msaa_3d")
+		and not mid_band.first_run.has("shadow_quality"), mid_band)
 	hardware.adapter = "NVIDIA GeForce RTX 5090 Laptop GPU"
 	_check("the laptop flagship does not inherit desktop maximums", not AutoGraphicsPolicy.decide(hardware).first_run.has("shadow_quality"))
 	for panel: Vector2i in [Vector2i(1920, 1080), Vector2i(1366, 768)]:

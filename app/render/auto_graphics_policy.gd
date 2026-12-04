@@ -30,18 +30,25 @@ const SCENE_FALLBACK := "low"
 const EXTREME_WORST_CASE_FACTOR := 1.25
 const EXTREME_MIN_VRAM_GB := 8
 const EXTREME_MIN_CPU_THREADS := 8
-## Leave the full tree ring and expensive shadow filters for desktop cards with headroom.
-const EXTREME_MIN_REL := 0.75
+## Leave the full tree ring and expensive shadow filters for desktop cards with headroom. The RTX 3060 Ti (rel 0.60,
+## 8 GB) held the flight target at Extreme with a 60 FPS cap: docs/research/god-test/2026-12-04-automatic-defaults-uhd630-rtx3060ti.md.
+const EXTREME_MIN_REL := 0.60
 const MAX_QUALITY_MIN_REL := 1.50
+## Dedicated GPUs below this keep reduced first-launch effects, except those that pass Extreme's gate, which get
+## ENHANCED_SETTINGS: one step under the product defaults that stronger cards keep (4x MSAA, standard shadows).
+const REDUCED_EFFECTS_BELOW := 0.75
+const ENHANCED_SETTINGS := {"msaa_3d": Viewport.MSAA_4X, "shadow_quality": "high"}
 const BASIC_SETTINGS := {
 	"msaa_3d": Viewport.MSAA_DISABLED, "shadow_quality": "low", "shadow_technique": "projected",
 	"shadow_cloud": "off", "runway_meadow": "off", "birds": "few",
 }
 
-# Use the lowest detail that retains physical obstacle silhouettes and essential flight cues.
+# Use the lowest detail that retains physical obstacle silhouettes and essential flight cues. Few birds (BASIC_SETTINGS)
+# and Automatic flags (Basic at Low detail) stay: on a UHD 630 at 1080p each costs less than the 1 ms a bracketed
+# ladder resolves, in flight and in Home (docs/research/god-test/2026-12-04-automatic-defaults-uhd630-rtx3060ti.md).
 const LIGHTWEIGHT_SETTINGS := {
 	"scene_detail": "low", "tree_detail": "simple", "ground_detail": "simple",
-	"flag_animation": "static", "birds": "off", "shadow_distance": "near", "shadow_softness": "hard",
+	"shadow_distance": "near", "shadow_softness": "hard",
 	"aircraft_lighting_quality": "low", "aircraft_lighting_show_vfx": false,
 	"lens_effects": "off", "lens_rain": "off", "lens_grime": "off", "impact_effects": "off",
 }
@@ -244,9 +251,14 @@ static func first_run(adapter: String, os_name: String = "", screen_scale: float
 	if str(gpu["class"]) == "integrated":
 		settings["msaa_3d"] = Viewport.MSAA_DISABLED if float(gpu.rel) < MSAA_OFF_BELOW else Viewport.MSAA_2X
 		settings["shadow_quality"] = "low"
-	elif float(gpu.rel) < EXTREME_MIN_REL:
-		settings["msaa_3d"] = Viewport.MSAA_DISABLED if float(gpu.rel) < SCENE_MEDIUM_BELOW else Viewport.MSAA_2X
-		settings["shadow_quality"] = "low" if float(gpu.rel) < SCENE_MEDIUM_BELOW else "medium"
+	elif float(gpu.rel) < REDUCED_EFFECTS_BELOW:
+		if float(gpu.rel) >= EXTREME_MIN_REL and bool(extreme({adapter = adapter, os = os_name, pixels = target_pixels,
+				arm64 = arm64, cpu_threads = int(facts.get("cpu_threads", 0)),
+				forward_plus = bool(facts.get("forward_plus", false))}).extreme):
+			settings.merge(ENHANCED_SETTINGS)
+		else:
+			settings["msaa_3d"] = Viewport.MSAA_DISABLED if float(gpu.rel) < SCENE_MEDIUM_BELOW else Viewport.MSAA_2X
+			settings["shadow_quality"] = "low" if float(gpu.rel) < SCENE_MEDIUM_BELOW else "medium"
 	elif float(gpu.rel) >= MAX_QUALITY_MIN_REL and extreme({adapter = adapter, os = os_name, pixels = target_pixels, arm64 = arm64,
 			cpu_threads = int(facts.get("cpu_threads", 0)), forward_plus = bool(facts.get("forward_plus", false))}).extreme:
 		settings.merge({"msaa_3d": Viewport.MSAA_8X, "shadow_quality": "ultra", "shadow_distance": "far",

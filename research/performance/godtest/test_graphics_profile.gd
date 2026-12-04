@@ -93,7 +93,8 @@ func _case(index: int) -> void:
 			_check(loaded.config[key] == "simple", "independent " + key + " reaches product")
 		for key: String in ["lens_effects", "lens_rain", "lens_grime", "impact_effects"]:
 			_check(loaded.config[key] == "off", "lightweight " + key + " reaches product")
-		_check(loaded.config.flag_animation == "static" and loaded.config.shadow_softness == "hard", "flag and shadow simplification reaches product")
+		_check(loaded.config.flag_animation == "auto" and loaded.config.shadow_softness == "hard", "Automatic flags and hard shadows reach product")
+		_check(loaded.config.birds == "few", "lightweight hardware keeps Few birds")
 		_check(not loaded.config.aircraft_lighting_show_vfx, "aircraft VFX disabled by policy")
 		_check(loaded.config.aircraft_detail == "balanced", "absent aircraft recommendation retains product default")
 	for key: String in recommendation:
