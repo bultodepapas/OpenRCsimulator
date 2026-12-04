@@ -188,9 +188,146 @@ and 49.5 FPS and 1.4–1.7 ms of physics per frame of four ticks. That equals th
 not qualified because GPU utilization sampling is partial.
 
 **Megatron** (i5-10500, UHD 630, shared with video surveillance and other guests): the build matches the lock and all
-19 gates are accepted, the mutant under a 50% CPU quota. Nothing was installed, tested or timed: at midday the CPU
-package reached 78–81 °C with the benchmark guest stopped, the 84 °C guard stopped the guest three times, and a
-78 °C limit left no window for a 30-second run. The low-end host has no native rows yet.
+19 gates are accepted, the mutant under a 50% CPU quota. The first session of the day installed and timed nothing: at
+midday the CPU package reached 78–81 °C with the benchmark guest stopped, the 84 °C guard stopped the guest three
+times, and a 78 °C limit left no window for a 30-second run. The second session, from 15:37 local with the package at
+46–60 °C idle, ran everything in the [next section](#megatron-rows-3-december) with no guard trip.
+
+### Megatron rows, 3 December
+
+The low-end host: six guest CPUs, the CPU shared with video surveillance and other guests, native backend, headless,
+no CPU quota, package temperature below 78 °C in every row, one run per row. `main` at `45ed897d5`, library
+`6b33eec9…`; the columns are those of the uranio table above, µs per tick.
+
+| Row | p50 / p95 / p99 | Gate P statistic | Kernel self | Callbacks in `integrate_tick` | Rest |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Ugly Stik 60, trim | 152 / 247 / 380 | 221.6 | 44.7 | 20.8 | 105.3 |
+| Ugly Stik 60, runway | 155 / 226 / 294 | 190.8 | 52.0 | 19.5 | 94.3 |
+| Avanti, trim | 181 / 252 / 315 | 208.9 | 52.7 | 39.3 | 98.9 |
+| Avanti, runway | 188 / 270 / 346 | 233.0 | 60.4 | 40.3 | 100.8 |
+| Electric Stik 6S, finite pack, trim | 197 / 289 / 356 | 241.9 | 51.9 | 54.0 | 105.7 |
+| Electric Stik 6S, finite pack, runway | 206 / 303 / 417 | 256.8 | 69.7 | 54.5 | 97.8 |
+| Corsair, trim | 212 / 316 / 472 | 267.7 | 65.4 | 46.2 | 117.5 |
+| Corsair, runway | 218 / 310 / 422 | 262.9 | 73.2 | 42.9 | 116.1 |
+| Glow Stik 61FX, trim | 224 / 321 / 413 | 270.5 | 80.5 | 53.9 | 103.8 |
+| Glow Stik 61FX, runway | 302 / 434 / 584 | 358.8 | 95.2 | 127.9 | 100.2 |
+
+The median tick is 1.22–1.33 times uranio's and the Gate P statistic 1.39–1.80 times. No row reaches 500 µs; the worst
+is the glow Stik on the runway, 358.8 µs (364.2 untimed).
+
+Rule 4 on megatron, `main` at `45ed897d5`, 16 blocks per arm:
+
+| Check | Median block delta, µs per tick | Verdict |
+| --- | ---: | --- |
+| `native_tight_reach_enabled` off, Corsair runway | +92.0 (MAD 3.0), tick 221 to 315 | Pass, 16 of 16 blocks |
+| `native_clear_contact_enabled` off, Corsair trim | +15.5 (MAD 2.0) | Pass, 16 of 16 |
+
+Four null runs give a median within ±0.75 µs and a resolution (three times the null MAD) of 4.5–7.5 µs.
+
+`main` at `39d29a03f` (library `f5a09b5d…`, source `f5e9200e…`) was also run there: 19 gates accepted, the mutant
+refused, 14 installed checks and 52 native tests with the four known skip lines. Its median ticks are 7–25 µs below
+those of `45ed897d5` on every row (single runs). Rule 4 for the batch's switches, trim, 16 blocks per arm, switch off
+minus on in µs per tick:
+
+| Switch | Corsair | Ugly Stik |
+| --- | --- | --- |
+| `native_pretick_share_enabled` | +8.0 (MAD 3.5), 15 of 16: fails on MAD | +9.0 (MAD 2.0), 16 of 16: pass |
+| `native_rotor_momentum_enabled` | +6.0 (MAD 1.5), 14 of 16: pass | +2.5: fails |
+| `native_flight_tick_enabled` | +13.5 (MAD 4.5), 15 of 16: pass | 0.0 |
+| `native_clear_marker_enabled` | +18.75 (MAD 6.25), 16 of 16: pass | +9.0 (MAD 3.0), 16 of 16: pass |
+
+Rendered native tour (Compatibility renderer on the Intel UHD 630, 1920×1080 borderless at 75% render scale,
+uncapped, one repeat), runway circuit:
+
+| Aircraft | Mean FPS | 1% low | Physics per typical frame |
+| --- | ---: | ---: | ---: |
+| Ugly Stik | 32.7 | 20.6 | 3.9 ms |
+| Avanti | 30.9 | 18.8 | 4.7 ms |
+| Corsair | 30.0 | 18.0 | 5.3 ms |
+
+Render time is 21.8–23.1 ms per typical frame. The tool marks the run not qualified: its pacing and loading targets are
+not met and its CPU and GPU monitoring is incomplete.
+
+### M1 rows, 3 December
+
+**Host and build.** A fanless MacBook Air (`MacBookAir10,1`, Apple M1) on AC power, with the owner's background load
+running (RustDesk at 20–28% of a core in every host-state sample, and system indexing at times). The source is `main`
+at `39d29a03f` in an APFS clone with its installed library `fdbfd4f3…` (source `f5e9…`, lock `f84581d9…`) on the pinned
+Godot 4.8-beta2. Native macOS needs the research opt-in (`--experimental-native-macos`): without it a Mac probe session
+does not install the native stage.
+
+Qualified on macOS in the same session: 17 oracle gates pass and the mutant is refused (112,421 of 140,771 identical);
+the domain guard passes 72 checks; the installed stage, lifecycle and replay qualifications pass; the default-route
+gate passes 74 checks (a custom spawn, an explicit reference request and a default launch without the opt-in all reach
+the reference, with their reasons recorded). The run states that fleet, package, performance and distribution remain
+separate claims. The Mac roster has 17 gates, as in the [28 November run](../../god-test/2026-11-28-m1-native-tour.md);
+the Windows and Linux rosters have 19.
+
+**Rows.** Pristine probe with the kernel timers, 2,400 warm-up and 14,400 sample ticks, one run per row, µs per tick.
+The Gate P statistic is the p95 of 120-tick batch averages, timed run; the callback column is GDScript inside
+`integrate_tick`.
+
+| Row | p50 / p95 / p99 | Gate P statistic | Kernel self | Callbacks | Rest |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Ugly Stik 60, trim | 110 / 113 / 114 | 110.8 | 35.4 | 8.0 | 65.9 |
+| Ugly Stik 60, runway | 117 / 120 / 122 | 118.4 | 41.7 | 8.2 | 66.7 |
+| Avanti, trim | 128 / 131 / 133 | 129.6 | 40.6 | 19.8 | 66.5 |
+| Avanti, runway | 131 / 133 / 135 | 131.0 | 43.4 | 19.9 | 66.3 |
+| Electric Stik 6S, finite pack, trim | 133 / 135 / 137 | 133.1 | 38.8 | 25.2 | 67.6 |
+| Electric Stik 6S, finite pack, runway | 140 / 143 / 145 | 141.0 | 48.2 | 25.4 | 65.9 |
+| Corsair, trim | 135 / 138 / 273 | 148.6 | 45.9 | 21.7 | 68.5 |
+| Corsair, runway | 139 / 143 / 145 | 141.4 | 49.6 | 19.8 | 68.7 |
+| Glow Stik 61FX, trim | 140 / 144 / 146 | 143.0 | 50.3 | 22.2 | 67.2 |
+| Glow Stik 61FX, runway | 185 / 189 / 191 | 188.1 | 55.1 | 59.9 | 69.4 |
+
+Every row is under 190 µs. Engine reads are 0.9–1.1 µs. The timers' own cost is between −2.2 and +3.0 µs per tick, which
+single runs do not resolve. The Corsair's trim p99 of 273 µs is a tail inside one run.
+
+**Against uranio.** The M1's Gate P statistic is 77–91% of uranio's in every row (Corsair trim 148.6 against 192.7,
+glow runway 188.1 against 245.7, Ugly Stik trim 110.8 against 123.4), and p95 lies within 5 µs of p50 in every row. The
+glow runway shows the same open cause as on the other hosts: 59.9 µs in callbacks, the resting engine's finish in
+GDScript (NK-11g).
+
+**The Mac domain guard.** The guard runs once per tick in every row; its kernel timer reads 19.2–19.6 µs per call, which
+sits in the "rest" column, not in kernel self. A tight-loop profile of seven sessions splits the start guard (23 keys
+and 756–776 bytes in production sessions, 19 keys and 632 bytes in reference sessions) from the native world and field
+watch:
+
+| Part, µs per call | Production start (23 keys) | Reference start (19 keys) |
+| --- | ---: | ---: |
+| `guard_matches` in GDScript | 19.4–19.7 | 16.6 |
+| of which `_start_bytes` | 16.9–17.1 | 14.0 |
+| of which `var_to_bytes(start)` alone | 2.6 | 2.1–2.2 |
+| native domain guard (world and field watch, 1,078 packed leaves) | 19.5–19.9 | 19.5–19.7 |
+| both together (`_macos_domain_matches`) | 40.0–41.1 | 37.1–37.3 |
+| all configuration guards (`configuration_matches`) | 51.8–54.3 | 48.4–50.7 |
+
+The start guard's validation walk, not the serialization, is the larger part: `_start_bytes` takes 17.1 µs and
+`var_to_bytes` alone 2.6. The native world and field watch is a separate 19.2–19.9 µs per tick.
+
+**Rule 4 on the M1,** 16 blocks per arm, one fingerprint across the three flights in every run:
+
+| Check | Regime | Median block delta, µs per tick | Verdict |
+| --- | --- | ---: | --- |
+| `native_tight_reach_enabled` off | Corsair, runway | +53.0 (MAD 0.0), tick 137 to 190 | Pass, 16 of 16 blocks |
+| `native_clear_marker_enabled` off | Corsair, trim | +10.0 (MAD 0.0) | Pass, 16 of 16 |
+| `native_clear_marker_enabled` off | Ugly Stik, trim | +6.0 (MAD 0.75) | Pass, 16 of 16 |
+| `native_flight_tick_enabled` off | Corsair, trim | +7.0 (MAD 0.75) | Pass, 16 of 16 |
+| `native_pretick_share_enabled` off | Corsair, trim | +6.0 (MAD 0.5) | Pass, 16 of 16 |
+| `native_pretick_share_enabled` off | Ugly Stik, trim | +6.0 (MAD 0.5) | Pass, 16 of 16 |
+| `native_rotor_momentum_enabled` off | Corsair, trim | +2.0 (MAD 0.0) | Pass, 16 of 16 |
+| `native_rotor_momentum_enabled` off | Ugly Stik, trim | +1.0 (MAD 0.0) | Pass, 16 of 16 |
+| `native_guard_call_enabled` off | Corsair, trim | +1.0 (MAD 0.0) | Fail, 12 of 16 |
+| Null switch | Corsair runway, Corsair trim, Ugly Stik trim | 0.0, 0.0, +1.0 (MAD 1.25) | Fail in all three, as required |
+
+Three times the null MAD is 1.0 µs (Corsair, both regimes) and 3.75 (Ugly Stik). Every switch except the guard call
+passes rule 4; the guard call fails alone, as on the other hosts. Fingerprints are identical on and off in every run.
+
+**Not established.** One run per row on a laptop under other load; the figures are not those of the Gate P host. In the
+same session the production session baseline failed (Corsair trim, 5 issues; the ideal and finite-pack baselines
+passed), and three research tests, `test_macos_fleet_domain`, `test_native_weather` and `test_native_admission`, exited
+non-zero. The host summaries do not explain these failures, and no row above depends on them. The rule 5 column of the
+host summary reads false for the Corsair marker row and is not analysed here.
 
 ## What the rows say
 
@@ -229,8 +366,12 @@ Findings 2, 3 and 5 price NK-11a and NK-11b. Finding 4 became NK-11d.
 - GDScript residuals include the instrument's cost. Argument marshalling into the kernel is never measured alone.
 - The kernel timers' own cost needs repeated interleaved runs; they are a method call, which the switch harness
   cannot alternate.
-- No M1 rows: the copy's rebound receipt fails the macOS admission markers
-  ([tool limits](../../../../research/native-kernel/ledger/README.md#limits)).
+- M1 rows exist ([above](#m1-rows-3-december)) but are single runs on a fanless laptop under other load. The ledger
+  tools needed the `--experimental-native-macos` passthrough to install the native stage on macOS (landed in
+  `23da2731b`); the earlier "rebound receipt" explanation was wrong. The `app/tests/test_native_*.gd` scripts cannot
+  exercise native on macOS: in the M1 run those that need the native library print their skip lines, because default
+  admission there refuses the native stage. Mac evidence comes from the oracle gates, the installed checks and the switch
+  harness.
 
 ## Reproduce
 

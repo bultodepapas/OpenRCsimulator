@@ -207,7 +207,12 @@ all 52 `test_native_*.gd`, with the four known skip lines. Each step was also qu
 Rule 4 figures below are `switch_ab.py` medians on the Windows workstation, switch off minus on, 16 blocks per arm,
 one fingerprint across the three flights; its null resolution there is 1.0–4.5 µs per tick. On uranio (Linux,
 locked `g++` 13.3.0, source `f5e9200e…`, library `7b308b50…`) the same commit passed the 19 gates, the installed
-checks and the 52 tests, and flies the fingerprints of `45ed897d5` in ten regimes. macOS and CI are not verified.
+checks and the 52 tests, and flies the fingerprints of `45ed897d5` in ten regimes. On megatron (Linux, the low-end host)
+`39d29a03f` passed the 19 gates, 14 installed checks and 52 tests; its switches' rule 4 figures are in the
+[NK-10 rows](../NK-10/README.md#megatron-rows-3-december). On the M1 (macOS, research opt-in) every switch measured
+passes rule 4 except the guard call, which fails alone as on the other hosts, and fingerprints are identical on and off
+in every run ([M1 rows](../NK-10/README.md#m1-rows-3-december)); the Mac test scripts cannot exercise native there. CI
+is not verified.
 
 | Step | Switch | Rule 4, µs per tick | Verdict |
 | --- | --- | --- | --- |
@@ -309,6 +314,122 @@ library passed the 19 gates, the installed checks and the 52 tests; a deliberate
 to be run. The collision world's proxy bounds, which the reach
 proof binds, cannot be watched by content (6,139 proxies; one deep compare takes 18.9 ms). Freezing the session's
 private `_collision_world` needs an owner decision.
+
+### NK-11a — the electric step plan bound at installation
+
+**Cause.** The native tick integrator called `FlightSession.native_electric_step_plan` on every `_electric_step` tick,
+8.3 µs per tick in the [NK-10 row](../NK-10/README.md#first-rows). Three of its four entries are fixed by the guarded
+configuration; only the contact count depends on the state.
+
+**Change.** `NativeStage` binds the entries only the guarded configuration decides
+(`FlightSession.native_electric_plan_binding`: battery dynamic, combined rotor index, pack supervision) through the new
+kernel method `prepare_electric_plan`. The kernel counts the contact pieces itself with `nk::substep_gear_count`, the
+NK-6u substep plan's gear on the tick's body and aux. `_supervise_pack` and `_project_electric_stop` stay callbacks.
+
+- *At installation:* `native_electric_plan_enabled`, the session script exactly `res://sim/flight_session.gd`, the step
+  policy `Callable(session, "_electric_step")`, aircraft ok, a fixed-wing stage.
+- *Every tick:* the policy's object is the bound session and its method `_electric_step`;
+  `native_electric_step_enabled` is true; for a dynamic battery the session's NK-6u substep plan is bound and, with a
+  gear dictionary, `_rc_track` is empty. Anything else calls the plan as before (`electric_plan_calls`).
+- The bound entries come from the aircraft model, a frozen guarded root: replacing the battery mid-flight is refused
+  by the configuration guard before the kernel runs (tested).
+- Switch `FlightSession.native_electric_plan_enabled` (rebinds through `NativeStage.rebind_tick_answers`); counters
+  `native_electric_plan_answers` and `native_electric_plan_eligible`. No ABI change (a new method behind `has_method`,
+  three new `tick_stats` keys). No allocation is added on the steady tick; the answered tick drops the plan call's
+  state copy.
+
+**Record correction.** Stock gear substeps derive from the gear's stiffness (`aircraft_data.gd`), so the finite-pack
+Stik 6S (2) and the Extra 300 (4) count several contact pieces on the runway. The comment in
+`test_native_substeps.gd` is corrected; [NK-6u](../NK-6u/README.md) still says no stock gear declares more than one
+substep.
+
+**Evidence** (Windows 11, MinGW-w64 GCC 15.2.0, Godot 4.8-beta2; `f1080084a`, which is `264bae17c` plus its record;
+binary `480fccc0…`, source `36f3a45e…`):
+
+- Build and mutant build exit 0; 19 installer gates accepted and `negative_control` fails as required; installed
+  checks 7 of 7; all 53 `test_native_*.gd` exit 0 with the previous skip lines.
+- `test_native_electric_plan`: 68 checks, 0 failed. Stik 6S pack and Extra 300 pack are byte-identical every tick with
+  the switch on and off (takeoff, a synthetic three-substep gear, airborne battery exhaustion, landing with the switch
+  off for 300 ticks). Native plans equal kernel ticks with 0 plan calls: Stik takeoff 1,440 of 1,440 (728 multi-piece
+  ticks), Extra 1,140 of 1,140 (605). With the RC-track overlay 60 of 60 ticks call the plan; a step hook cleared is
+  refused 20 of 20; a replaced battery is refused by the guard ("native prepared configuration changed") with 0 kernel
+  ticks.
+- Two deliberate mutations on disposable builds, both detected: the contact count forced to 1 (16 of 68 checks fail)
+  and the `_rc_track` check dropped (2 of 68 fail, the overlay's call counts; the overlay does not change the count on
+  the sampled runway ticks, so byte identity alone does not see it). The qualified install was restored and verified
+  by hash.
+- Rule 4 and 5, Stik 6S pack, 16 blocks of 450 ticks, fingerprints exact, served 100%:
+
+| Regime | Median block delta, µs per tick | Verdict |
+| --- | ---: | --- |
+| Trim | +5.5 (MAD 1.5) | Pass, 14 of 16 blocks |
+| Runway | +5.5 (MAD 1.5) | Pass, 14 of 16 (blocks 0–13 at +3 to +10; blocks 14–15 were disturbed when a Blender render outside the host lock started at 18:56, both arms about 290–300 µs) |
+
+A repeat under that load was void (11 of 16 blocks, most at about 300 µs in both arms).
+
+**Not verified:** Linux, macOS and CI; the glow plan (still a callback).
+
+### Guard leaf references — packed leaves of read-only parents compared through held references
+
+**Cause.** The configuration guard's largest cost is the bitwise watch on each packed leaf under the
+[NK-6p](../NK-6p/README.md) frozen roots (35–64 per aircraft), and about half of each is the parent dictionary lookup
+(see the table in the batch record above).
+
+**Change.** When the plan is built, a watch on a packed entry of a read-only parent keeps the entry's own value
+(`Watch::held`, [`nk_configuration_guard.hpp`](../../../../research/native-kernel/src/nk_configuration_guard.hpp)). Per
+tick `watches_match(..., leaf_refs)` compares that value's current bytes against the expected bytes without the lookup.
+Every other watch, and every leaf whose parent is writable or which is not a packed array, keeps the old path.
+
+- *Proof.* A read-only parent cannot replace or erase the entry (NK-6p). Every in-place change of a packed array
+  (element write, resize, append, fill, through any alias or a variable taken before the freeze) acts on the one shared
+  array the held Variant refers to (probe on 4.8-beta2). The bytes are re-read from the held Variant on every tick.
+- The timed method `guards_match_leaf_refs(session)` (a new row) answers as `guards_match` with the held leaves. The
+  profile reports `plan_leaf_refs` and `watches_leaf_refs_ns`.
+- Switch `NativeStage.native_guard_leaf_refs_enabled` (default on); counters `native_guard_leaf_refs_answers` and
+  `native_guard_leaf_refs_eligible`. It applies inside the combined call; off, or with an older library, `guards_match`
+  runs.
+
+**Evidence** (Windows, `f1080084a` rebased onto `ea6a73c02` without conflict; binary `5b50f218…`, source `0cad399a…`):
+
+- 19 installer gates accepted and `negative_control` fails as required; installed checks 7 of 7; all 52
+  `test_native_*.gd` pass with the previous skip lines.
+- `test_native_guard_call`: 1,377 rows (718 refused), 12,430 checks, 0 failed. On every row the kernel's leaf-reference
+  call equals its combined call, and `NativeStage` answers alike with the switch on and off. New rows resize, append
+  to and fill the frozen aircraft, hull contact and lake packed leaves through an alias.
+- Deliberate mutation (hold a copy instead of the reference; disposable build, all 19 gates still accepted): the table
+  fails 156 checks, on the frozen aircraft, hull and lake alias, resize, append and fill rows.
+- Profile on the shared lock (indicative): the tight-loop watch loop is 1.0–6.5 µs shorter with 64, 55 and 35 held
+  leaves (Corsair, glow Stik, Ugly Stik).
+- Rule 4 on this workstation **did not resolve**. The run held the exclusive lock but a Blender process outside it
+  disturbed the host (MAD 5–6.5 µs against 0–1.5 µs on an idle host). Median block delta, switch off minus on: Corsair
+  trim 5.50 µs per tick (MAD 6.50, same sign 15 of 16, kernel self time 5.44 µs lower); Ugly Stik trim 2.75 (MAD 5.00,
+  11 of 16, kernel self 2.17 µs lower). Rule 4 fails on dispersion; rule 5 served 100%; fingerprints exact.
+
+**Not verified:** the rule 4 proof, which is still to be taken on an idle Linux host with the integrated candidate;
+macOS and CI.
+
+### The clear marker on by default
+
+`FlightSession.native_clear_marker_enabled` has defaulted to true since the owner's decision of 3 December (the
+decision and its condition are in the [decision record](../../../decisions/native-execution.md); the step 6 paragraph
+above describes the mechanism). No kernel, proof or marker change. Two tests that assert the callback path itself turn
+the marker off on the sessions concerned, assertions unchanged: `test_native_method_stats` (the post-tick callback's
+kernel re-entry) and `test_native_frozen_configuration` (the kept lake validity is filled by the callback's contact
+step).
+
+**Evidence** (Windows, receipt source `32b936e0…`, library `49c578d5…`):
+
+- 19 installer gates accepted and the mutant refused (140,771 compared); installed checks 7 of 7 after the
+  method-stats fix (the first run failed on it, 3 checks).
+- 52 `test_native_*.gd`: 51 passed on the first run with the known four skip lines (`endpoint_facts` 1, `pre_step` 1,
+  `tick_driver` 2); `frozen_configuration` failed 2 checks before the fix above.
+- The marker parity test, copied to leave the shipped default untouched and run against the switch off: five aircraft
+  in trim, runway, landing, nose-over, lake and gear, 0 mismatched ticks, 285 checks pass.
+- 64 other tests that read the contact counters or spy the callbacks, and the session partition list: 57 pass; 7 fail
+  for reasons independent of the switch (the companion behaviour-source manifest is stale for `app_root.gd`, `main.gd`
+  and `collision_world.gd`; the twin porter local region; a fixed-gear legacy oracle argument; `test_prop_strike`'s
+  twin porter strike at tick 257 on the GDScript reference backend, identical with the switch off).
+- `test_verification.py`: the 11 pre-existing Windows failures, none added.
 
 ## Not determined by reading
 
