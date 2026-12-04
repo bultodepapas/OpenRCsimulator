@@ -25,16 +25,22 @@ func _initialize() -> void:
 		if not loaded.ok or not physical.ok: continue
 		var bindings := Contract.describe(physical.model, true)
 		var zone: Dictionary = {}
+		var shared: Dictionary = {}
 		for candidate: Dictionary in loaded.damage_profile.zones:
 			if candidate.source == "hull" and candidate.component_ids.size() == 1 and candidate.response.get("terminal_replace", false):
 				if zone.is_empty(): zone = candidate
 				if not loaded.package_book.packages.is_empty() and loaded.package_book.packages[0].component_quantities.has(candidate.component_ids[0]):
 					zone = candidate
 					break
+			elif shared.is_empty() and candidate.source == "hull" and _terminal_targets(candidate):
+				shared = candidate
+		# GTP: a profile whose every hull region inspects several parts (Twin Porter) prices each part's own response.
+		if zone.is_empty(): zone = shared
 		check(id + " local primary region exists", not zone.is_empty())
 		if zone.is_empty(): continue
 		var index := _index(bindings, zone.probe_id)
-		var cash: int = int(zone.response.service_minor_by_component[zone.component_ids[0]])
+		var cash := 0
+		for part: String in zone.component_ids: cash += int(_response(zone, part).service_minor_by_component[part])
 		var owner := _owner(loaded, id)
 		owner.observe(_packet(1, [_hull(bindings, index, 1, .001, false)]), bindings, false)
 		owner.evaluate_pending()
@@ -45,7 +51,8 @@ func _initialize() -> void:
 		owner.observe(_packet(3, [_hull(bindings, index, 3, .014, true)]), bindings, false)
 		owner.evaluate_pending()
 		check(id + " persistent same band stays resolved once", owner.report.get("complete", false) and owner.report.get("total_minor") == cash)
-		var minutes: int = int(loaded.labor_policy.minutes_by_component[zone.component_ids[0]]) + int(loaded.labor_policy.shared_setup_minutes)
+		var minutes: int = int(loaded.labor_policy.shared_setup_minutes)
+		for part: String in zone.component_ids: minutes += int(loaded.labor_policy.minutes_by_component[part])
 		var paid: Dictionary = owner.set_costing_mode("paid")
 		check(id + " normal shop option reconciles one setup", paid.get("ok", false) and owner.report.get("complete", false) and owner.report.get("total_minor") == cash + minutes * 75)
 		var prior: Dictionary = owner.report.duplicate(true)
@@ -75,7 +82,6 @@ func _initialize() -> void:
 			prop.observe(_packet(1, [Events.strike_event(strike, 1, Hull.law(), bindings)]), bindings, false)
 			prop.evaluate_pending()
 			var price := _price(loaded.dossier, prop_id)
-			check(id + " gentle prop checks resolve automatically", prop.report.get("complete", false) and prop.report.get("total_minor") == price)
 			var medium := _owner(loaded, id)
 			strike.velocity_ned = M.v3(20, 0, 0)
 			strike.rpm = 9000.0
@@ -83,8 +89,18 @@ func _initialize() -> void:
 			medium.evaluate_pending()
 			var services := 0
 			for follow: Dictionary in loaded.damage_profile.propeller_followups: services += int(follow.service_minor)
-			check(id + " medium prop service scope reconciles", medium.report.get("complete", false) and medium.report.get("total_minor") == price + services)
-	check("all fixed-wing routes enumerated", count == 12)
+			if _quantity(loaded.dossier, prop_id) == 1:
+				check(id + " gentle prop checks resolve automatically", prop.report.get("complete", false) and prop.report.get("total_minor") == price)
+				check(id + " medium prop service scope reconciles", medium.report.get("complete", false) and medium.report.get("total_minor") == price + services)
+			else:
+				# GTP-03: one virtual rotor stands for two physical propellers, so a strike cannot say which one broke.
+				# The ledger proposes one unit and holds the bill for a quantity-specific inspection instead of guessing.
+				check(id + " grouped prop strike asks which unit broke", _grouped_hold(prop, prop_id))
+				var followed := _grouped_hold(medium, prop_id)
+				for follow: Dictionary in loaded.damage_profile.propeller_followups:
+					followed = followed and medium._assessment.components.get(follow.component_id, {}).get("disposition") == follow.middle_action
+				check(id + " grouped medium prop strike keeps its follow-up scope", followed)
+	check("all fixed-wing routes enumerated", count == 13)
 	print("game flow: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
 
@@ -107,6 +123,20 @@ func _packet(tick: int, events: Array) -> Dictionary:
 	return {format = "openrc-aircraft-contact-state v1", tick = tick, events = events, active_hull_ids = PackedStringArray(), prop_strike = {}}
 
 
+## The response the assessment applies to `part`: its own rule when authored, else the zone's common one.
+func _response(zone: Dictionary, part: String) -> Dictionary:
+	return zone.get("component_responses", {}).get(part, zone.response)
+
+
+## Every target is replaced on a terminal impact and serviced in the middle band.
+func _terminal_targets(zone: Dictionary) -> bool:
+	for part: String in zone.component_ids:
+		var rule := _response(zone, part)
+		if not rule.get("terminal_replace", false) or not rule.get("service_minor_by_component", {}).has(part):
+			return false
+	return true
+
+
 func _index(bindings: Dictionary, id: String) -> int:
 	for i in bindings.hull_probes.size():
 		if bindings.hull_probes[i].id == id: return i
@@ -117,6 +147,18 @@ func _price(dossier: Dictionary, id: String) -> int:
 	for part: Dictionary in dossier.components:
 		if part.id == id: return int(part.unit_minor)
 	return -1
+
+
+func _quantity(dossier: Dictionary, id: String) -> int:
+	for part: Dictionary in dossier.components:
+		if part.id == id: return int(part.quantity)
+	return -1
+
+
+func _grouped_hold(owner: RefCounted, prop_id: String) -> bool:
+	var decision: Dictionary = owner._assessment.components.get(prop_id, {})
+	return not owner.report.get("complete", true) and decision.get("disposition") == "replace" and int(decision.get("quantity", 0)) == 1 \
+		and owner._assessment.unresolved.has("A grouped component needs a quantity-specific inspection.")
 
 
 func _sum(report: Dictionary) -> int:
