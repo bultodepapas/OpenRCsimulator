@@ -217,6 +217,16 @@ var native_macos_held_leaves_enabled := true
 var native_macos_held_leaves_answers := 0
 var native_macos_held_leaves_eligible := 0
 var _macos_held_leaves_bound := false
+## NK-M1b: the Mac domain's start guard compares the live start with a snapshot in the kernel (macos_start_guard_matches)
+## instead of encoding it; it accepts only what the byte comparison accepts. Published conditions: a Mac domain context
+## whose library binds the call and whose snapshot, armed in prepare(), encodes to the guard's start bytes. A refusal,
+## the switch off or an older library runs the byte comparison. Eligible: Mac domain checks under those conditions,
+## whatever the switch; refusals: native compares that answered false (the byte comparison then decided).
+var native_macos_start_enabled := true
+var native_macos_start_answers := 0
+var native_macos_start_eligible := 0
+var native_macos_start_refusals := 0
+var _macos_start_bound := false
 
 
 
@@ -307,7 +317,14 @@ func configuration_matches(session: Node) -> bool:
 
 func _macos_domain_matches(session: Node) -> bool:
 	if _macos_domain_context.is_empty(): return true
-	if not MacosDomain.guard_matches(session, _macos_domain_context.guard): return false
+	var start_matched := false
+	if _macos_start_bound:
+		native_macos_start_eligible += 1
+		if native_macos_start_enabled:
+			start_matched = _native.macos_start_guard_matches(session.get("start"))
+			if start_matched: native_macos_start_answers += 1
+			else: native_macos_start_refusals += 1
+	if not MacosDomain.guard_matches(session, _macos_domain_context.guard, start_matched): return false
 	if _macos_held_leaves_bound:
 		native_macos_held_leaves_eligible += 1
 		if native_macos_held_leaves_enabled:
@@ -473,6 +490,16 @@ func prepare(session: Node) -> Dictionary:
 			return _refuse("Mac stock packed context guard refused")
 		_macos_domain_context["native_guard"] = domain_guard.duplicate(true)
 		_macos_held_leaves_bound = _native.has_method(&"macos_domain_guard_matches_held")
+		# NK-M1b: arm the start snapshot from the start the reference guard encoded, and bind it only if that start
+		# still encodes to the guard's bytes and the snapshot accepts it. Otherwise the byte comparison runs.
+		_macos_start_bound = false
+		if _native.has_method(&"prepare_macos_start_guard") and _native.has_method(&"macos_start_guard_matches"):
+			var start: Variant = session.get("start")
+			var armed: Dictionary = _native.prepare_macos_start_guard(start)
+			_macos_start_bound = armed.get("ok", false) \
+				and MacosDomain._start_bytes(start) == _macos_domain_context.guard.start_bytes \
+				and _native.macos_start_guard_matches(start)
+			_macos_domain_context["native_start_guard"] = armed
 	# NK-6p: the kernel accepted the stage; freeze before the guard builds its plan (a fixed-wing flight only).
 	if _family != "helicopter" and NativeConfiguration.freeze_guarded_configuration:
 		NativeConfiguration.freeze_guarded(session)

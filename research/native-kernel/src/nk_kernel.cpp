@@ -58,6 +58,7 @@
 #include "nk_stats_speed.hpp"
 #include "nk_stats_sample.hpp"
 #include "nk_macos_domain_guard.hpp"
+#include "nk_macos_start_guard.hpp"
 #include "nk_stage_snapshot.hpp"
 #include "nk_contact_reach.hpp"
 #include "nk_pre_step.hpp"
@@ -1090,6 +1091,7 @@ class OpenRCNativeKernel : public godot::RefCounted {
 	int64_t electric_binding_[3] = {0, 0, 0};
 	int64_t electric_answers_ = 0, electric_calls_ = 0, electric_pieces_ = 0;
 	nk::MacosDomainGuard macos_domain_guard_;
+	nk::MacosStartGuard macos_start_guard_;
 	bool heli_stage_ready_ = false;
 	nk::LakeTerrain no_lake_; // Environment.terrain (the ground-effect height) samples without the lake
 	nk::StageModel stage_;
@@ -1291,6 +1293,8 @@ protected:
 		godot::ClassDB::bind_method(D_METHOD("prepare_macos_domain_guard", "world", "field"), &OpenRCNativeKernel::prepare_macos_domain_guard);
 		godot::ClassDB::bind_method(D_METHOD("macos_domain_guard_matches", "world", "field"), NK_TIMED(kMacosDomainGuardMatches, macos_domain_guard_matches));
 		godot::ClassDB::bind_method(D_METHOD("macos_domain_guard_matches_held", "world", "field"), NK_TIMED(kMacosDomainGuardMatchesHeld, macos_domain_guard_matches_held));
+		godot::ClassDB::bind_method(D_METHOD("prepare_macos_start_guard", "start"), &OpenRCNativeKernel::prepare_macos_start_guard);
+		godot::ClassDB::bind_method(D_METHOD("macos_start_guard_matches", "start"), NK_TIMED(kMacosStartGuardMatches, macos_start_guard_matches));
 		godot::ClassDB::bind_method(D_METHOD("prepare_heli_stage", "snapshot", "weather"), &OpenRCNativeKernel::prepare_heli_stage);
 		godot::ClassDB::bind_method(D_METHOD("set_heli_tick_context", "tick"), NK_TIMED(kSetHeliTickContext, set_heli_tick_context));
 		godot::ClassDB::bind_method(D_METHOD("heli_last_failure"), &OpenRCNativeKernel::heli_last_failure);
@@ -1866,6 +1870,10 @@ public:
 	bool macos_domain_guard_matches_held(const Dictionary &world, const Dictionary &field) const {
 		return macos_domain_guard_.matches(world, field, true);
 	}
+	// NK-M1b: the Mac start guard's bounded compare (nk_macos_start_guard.hpp). True only where the byte comparison of
+	// native_macos_domain.gd accepts; the caller runs that comparison on false.
+	Dictionary prepare_macos_start_guard(const Variant &start) { return macos_start_guard_.prepare(start); }
+	bool macos_start_guard_matches(const Variant &start) const { return macos_start_guard_.matches(start); }
 	Dictionary prepare_heli_stage(const Dictionary &snapshot, const Dictionary &weather) {
 		if (rejection_diagnostics_enabled_) {
 			clear_stage_rejection();

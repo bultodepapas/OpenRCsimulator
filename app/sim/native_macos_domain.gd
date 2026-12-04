@@ -278,7 +278,10 @@ static func freeze_for_session(session: Node, production_qualified: bool = false
 
 
 ## O(1) in world size. Native packed-leaf, configuration and weather guards remain required.
-static func guard_matches(session: Node, guard: Variant) -> bool:
+## `start_matched`: the caller's native bounded compare (NK-M1b, nk_macos_start_guard.hpp), armed with the start this
+## guard encoded, accepted the live start; it accepts only what the byte comparison below accepts. Otherwise the start
+## is encoded and compared here.
+static func guard_matches(session: Node, guard: Variant, start_matched: bool = false) -> bool:
 	if not guard is Guard or not is_instance_valid(session) or session != guard.owner \
 			or session.get("sim") != guard.sim or not is_same(session.get("_collision_world"), guard.world) \
 			or not is_same(session.get("_runway_field"), guard.field) or not guard.world.is_read_only() \
@@ -299,5 +302,6 @@ static func guard_matches(session: Node, guard: Variant) -> bool:
 		if not is_nan(session.trim_throttle): return false
 	elif session.trim_throttle != guard.trim_throttle:
 		return false
+	if start_matched: return true
 	var current_start := _start_bytes(session.get("start"))
 	return not current_start.is_empty() and current_start == guard.start_bytes

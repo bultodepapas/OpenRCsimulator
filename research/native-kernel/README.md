@@ -28,7 +28,11 @@ Omit `--experimental-native-macos` to use automatic source-editor admission.
 An explicit `false` disables that route; `true` selects the separate research
 route. Companion-enabled automatic sessions retain reference. These choices
 freeze before session setup, and the normal `--physics-backend=gdscript_reference`
-override remains available.
+override remains available. An app test that supports the research route takes the
+same opt-in as a user argument (`-- --experimental-native-macos=true`), passes it to
+`NativeStage.library_status` and sets it on its sessions before setup; without it a
+Mac run is a visible skip. `test_native_macos_start_guard.gd` does; the other
+`test_native_*.gd` scripts do not yet.
 
 The optional marker, no longer an admission prerequisite, binds the exact installed receipt, binary, sources, domain guard,
 Godot executable, macOS version/build, Apple M1 CPU and `MacBookAir10,1` model.
