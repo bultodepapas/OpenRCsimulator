@@ -67,6 +67,7 @@ func _session(id: String) -> Node:
 	s.input_enabled = true
 	s.crash_auto_restart = false
 	s.soft_hull_contacts = true
+	s.native_clear_marker_enabled = false # the post-tick callback's kernel re-entry is timed here, not the marker
 	s.start_choice = Flight.START_RUNWAY
 	s.setup_stage_backend(NativeStage.BACKEND_NATIVE)
 	var mode: String = "pack" if Catalog.has_battery_mode(id, "pack") else Catalog.default_battery_mode(id)

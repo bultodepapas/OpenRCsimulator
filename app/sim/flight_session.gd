@@ -4435,8 +4435,9 @@ func _clear_contact_step(previous: PackedFloat64Array, candidate: PackedFloat64A
 
 
 ## NK-11 step 6 switch, read every tick: true lets integrate_tick prove the session's own post-tick contact step clear
-## and skip the callback, leaving its bookkeeping to _on_sim_stepped. Off by default: see the NK-11 record.
-var native_clear_marker_enabled := false
+## and skip the callback, leaving its bookkeeping to _on_sim_stepped (owner decision 2026-12-03, native-execution
+## decision record). False calls the callback on every tick.
+var native_clear_marker_enabled := true
 ## Diagnostic: ticks whose post-tick bookkeeping the session applied from the kernel's marker.
 var native_clear_marker_answers := 0
 ## Diagnostic (admission rule 5): guarded pre-steps whose context carried every session condition of the proof to the

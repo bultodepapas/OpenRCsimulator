@@ -48,6 +48,7 @@ func _run() -> void:
 				s.free()
 			continue
 		tested += 1
+		s.native_clear_marker_enabled = false # the kept lake validity is filled by the post-tick callback's contact step
 		_frozen(id, s)
 		s.free()
 		_unfrozen(id)
