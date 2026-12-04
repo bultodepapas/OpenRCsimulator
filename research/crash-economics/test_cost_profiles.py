@@ -26,7 +26,7 @@ class CostProfileTests(unittest.TestCase):
     def test_generated_and_registered_modes(self):
         document = build_profiles.build()
         self.assertEqual(build_profiles.render(document), (build_profiles.ROOT / build_profiles.OUTPUT).read_bytes())
-        self.assertEqual(12, len(document["aircraft"]))
+        self.assertEqual(13, len(document["aircraft"]))
         for aircraft_id in ("extra-300-electric", "stik-electric-6s", "turbo-lumber-evolution", "moonrunner-x99"):
             self.assertEqual(2, len(document["aircraft"][aircraft_id]["source_hashes"]))
 
