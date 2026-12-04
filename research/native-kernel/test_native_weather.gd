@@ -79,6 +79,19 @@ func _prepare_guard(session: Node, identity: Variant, label: String) -> bool:
 	return ok
 
 
+## Whether a value holds a ±0 float or a Callable anywhere (the leaves the native plan keeps watching by identity).
+func _holds_retained(value: Variant) -> bool:
+	if value is Dictionary:
+		for key: Variant in value:
+			if _holds_retained(value[key]):
+				return true
+	elif value is Array:
+		for item: Variant in value:
+			if _holds_retained(item):
+				return true
+	return (typeof(value) == TYPE_FLOAT and float(value) == 0.0) or typeof(value) == TYPE_CALLABLE
+
+
 func _matches(session: Node, identity: Variant) -> bool:
 	var gdscript: bool = NativeWeather.matches(session, identity)
 	var native: bool = _native.weather_guard_matches(session)
@@ -197,7 +210,17 @@ func _check_nested_spatial(session: Node, identity: Variant, spatial: RefCounted
 	_check(_matches(session, identity), label + ": nested spatial restored")
 	var domain: Dictionary = config.domain
 	config.domain = domain.duplicate(true)
-	_check(not _matches(session, identity), label + ": replaced nested container")
+	# NK-5h: the native plan settles a nested container that holds no ±0 and no Callable by its content (what the stage
+	# decoded); it keeps identity only for a container holding such a leaf. This GDScript guard, used only here, still
+	# pins every nested container's identity, so the two differ by design on this row. Both refuse a change inside the
+	# copy.
+	var retained := _holds_retained(domain)
+	_check(not NativeWeather.matches(session, identity), label + ": GDScript refuses a replaced nested container")
+	_check(_native.weather_guard_matches(session) == not retained,
+		label + ": native settles a replaced nested container by content unless it holds a zero or Callable")
+	config.domain.half_extent_north_m = original_extent + 1.0
+	_check(not NativeWeather.matches(session, identity) and not _native.weather_guard_matches(session),
+		label + ": a change inside the replaced nested container refuses")
 	config.domain = domain
 	_check(_matches(session, identity), label + ": restored nested container")
 	var transition: float = spatial.get("_gust_transition_height")
