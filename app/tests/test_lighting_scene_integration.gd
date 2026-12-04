@@ -374,10 +374,7 @@ func _has_no_spill_nodes(fixture: Dictionary) -> bool:
 	var kit := fixture.aircraft.get_node_or_null("NightKit") as Node3D
 	if kit == null:
 		return false
-	for child: Node in kit.get_children():
-		if child is OmniLight3D and str(child.name).begins_with("strip_spill_"):
-			return false
-	return true
+	return kit.find_children("strip_spill_*", "OmniLight3D", true, false).is_empty()
 
 
 func _check(label: String, ok: bool) -> void:

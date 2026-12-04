@@ -20,7 +20,7 @@ class Snapshot:
 
 	func _init(model: Node3D) -> void:
 		_root = model
-		data = {bounds = Lights.bounds(model).all,
+		data = {bounds = Lights.bounds(model, true).all,
 			needs_landing = not (model.get_meta("light_anchors", {}) as Dictionary).has("landing"), surfaces = []}
 		_meshes = model.find_children("*", "MeshInstance3D", true, false)
 
@@ -29,7 +29,7 @@ class Snapshot:
 		var started := Time.get_ticks_usec()
 		while _mesh_index < _meshes.size():
 			var mi := _meshes[_mesh_index] as MeshInstance3D
-			if not is_instance_valid(mi) or mi.mesh == null:
+			if not is_instance_valid(mi) or mi.mesh == null or not Lights.is_mount_surface(mi, _root):
 				_mesh_index += 1
 				_surface_index = 0
 				continue
@@ -62,7 +62,7 @@ class Snapshot:
 					transform = (node as Node3D).transform * transform
 				node = node.get_parent()
 			(data.surfaces as Array).append({vertices = vertices.duplicate(), indices = indices.duplicate(),
-				transform = transform, points = include_points, faces = include_faces})
+				transform = transform, points = include_points, faces = include_faces, host_index = _mesh_index})
 			if Time.get_ticks_usec() - started >= budget_usec:
 				break
 		max_chunk_usec = maxi(max_chunk_usec, Time.get_ticks_usec() - started)
@@ -103,18 +103,20 @@ static func compute(snapshot: Dictionary) -> Dictionary:
 	var started := Time.get_ticks_usec()
 	var points := PackedVector3Array()
 	var triangles := PackedVector3Array()
+	var host_starts := {}
 	for surface: Dictionary in snapshot.surfaces:
 		var vertices: PackedVector3Array = (surface.transform as Transform3D) * (surface.vertices as PackedVector3Array)
 		if surface.points:
 			points.append_array(vertices)
 		if surface.faces:
+			host_starts[triangles.size()] = surface.host_index
 			var indices: PackedInt32Array = surface.indices
 			if indices.is_empty():
 				triangles.append_array(vertices)
 			else:
 				for index: int in indices:
 					triangles.append(vertices[index])
-	var layout: Dictionary = Lights.layout_from_geometry({points = points, triangles = triangles},
+	var layout: Dictionary = Lights.layout_from_geometry({points = points, triangles = triangles, host_starts = host_starts},
 		snapshot.bounds, bool(snapshot.needs_landing))
 	return {layout = layout, worker_usec = Time.get_ticks_usec() - started}
 

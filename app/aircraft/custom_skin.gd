@@ -8,11 +8,11 @@ const KITS := "res://assets/skin-kit/models.json"
 # Exact, reviewed asset pair: historical custom paint uses identical UVs/materials.
 const MOONRUNNER_LEGACY_ASSET_SHA256 := "3e14a512fac3048e45cdeb46cbad7cc16f20fe41e5b6957b7df516c80a9b17ac"
 const MOONRUNNER_DERIVATIVE_ASSET_SHA256 := "54d67d9bbfe4ce4abdc4bafa523c3bf812422d6336ba1d0f151a2970e087b0f0"
-# TT-21 repair refinements preserve base triangles, paint UVs and material groups,
-# keeping the distributed Timber kit valid. The new source-bound adapter identity is exact;
-# any later source/manifest change must be reviewed again, not admitted by this pair.
+# TT-21 retained the distributed paint UVs and material groups. FW-RGB-17
+# adds the orientation lighting group to the model metadata.
 const TIMBER_LEGACY_PAINT_IDENTITY := "1cfbbec926b1589005a35769d957edcd3e67e7edfe690278aefd2b5f627540e6"
 const TIMBER_LOD_PAINT_IDENTITY := "375f9373e4755aad93a9907e829ed267e340c16142584991de0fb22aa4e9eedd"
+const TIMBER_CURRENT_PAINT_IDENTITY := "53f22b761f7df22df02c0593226179d84d17c68e95e2c13913b3057d352dfbcc"
 # Reviewed old-template/current-model pairs retain identical paint surfaces and UVs.
 const STIK_LEGACY_PAINT_IDENTITY := "2ef3a67e9501f9f85c80f795303ac8cd49f3449563dfbc83e351e7e2dfc0d94b"
 const STIK_CURRENT_PAINT_IDENTITY := "1e95c2880ca8cf3a4bf5a8d14f5457ad2e7fbeced0311fe00833ff6eead0a159"
@@ -22,7 +22,8 @@ const EXTRA_LEGACY_PAINT_IDENTITY := "7140c5cd31758a880f955bb13016a300847aee448e
 # neutral six-view template projects from the paint-surface bounds, which are byte-identical before and after
 # (same-engine Linux and Windows), so the distributed kit still maps exactly. The previous reviewed live identity
 # was 2be252a5f0be9b31ef647a497b779537062e30f2f62b0dba4e003df8a5ea7d4c.
-const EXTRA_CURRENT_PAINT_IDENTITY := "5e268846aa447ce3cad7301f8e1d03edde622b9e105efac5a4346b3f4271ba2c"
+# FW-RGB-17 changes stock finish antialiasing only. All 17 custom-paint surfaces retain their UVs.
+const EXTRA_CURRENT_PAINT_IDENTITY := "1c22f1d606ad6392e677f0bda2ea27bca1430dc3e8a19c767f17916121d993a9"
 const ROOT := "user://skins/"
 const ARCHIVE_LIMIT := 32 * 1024 * 1024
 const MANIFEST_LIMIT := 64 * 1024
@@ -269,6 +270,7 @@ static func _base(aircraft_id: String = "moonrunner-x99") -> Dictionary:
 	if spec.is_empty(): return _failure("Custom paint is not available for this aircraft.")
 	var visual_family := family(aircraft_id)
 	var sha := str(spec.get("stock_sha256", ""))
+	var adapter_identity := ""
 	# Frozen Workshop trials still construct the legacy family, whose verified stock
 	# model remains the original GLB even after the current kit moves to the derivative.
 	if visual_family == "skywalker-x8" and sha == MOONRUNNER_DERIVATIVE_ASSET_SHA256:
@@ -287,8 +289,8 @@ static func _base(aircraft_id: String = "moonrunner-x99") -> Dictionary:
 		if not described.get("ok", false): return _failure("The stock aircraft model could not be verified.")
 		if described.manifest.asset.get("kind") == "procedural" or spec.get("adapter", "") == "procedural_skin":
 			var adapter := _adapter_for(visual_family)
-			var actual_identity: String = str(adapter.identity(visual_family)) if adapter != null else ""
-			if actual_identity != sha and not _compatible_paint_template(visual_family, sha, actual_identity):
+			adapter_identity = str(adapter.identity(visual_family)) if adapter != null else ""
+			if adapter_identity != sha and not _compatible_paint_template(visual_family, sha, adapter_identity):
 				return _failure("The paint template no longer matches the stock model.")
 		elif str(described.manifest.asset.get("sha256", "")) != sha:
 			return _failure("The paint template no longer matches the stock model.")
@@ -299,12 +301,12 @@ static func _base(aircraft_id: String = "moonrunner-x99") -> Dictionary:
 	if visual_family in ["skywalker-x8", "moonrunner-x99"]:
 		for name: String in spec.get("material_names", []): names[name] = true
 	if names.is_empty(): return _failure("The stock aircraft has no paintable materials.")
-	return {ok = true, sha256 = sha, names = names, aircraft_id = visual_family}
+	return {ok = true, sha256 = sha, adapter_identity = adapter_identity, names = names, aircraft_id = visual_family}
 
 
 static func _compatible_timber_template(visual_family: String, template_identity: String, actual_identity: String) -> bool:
-	return visual_family == "turbo-lumber-evolution" and template_identity == TIMBER_LEGACY_PAINT_IDENTITY \
-		and actual_identity == TIMBER_LOD_PAINT_IDENTITY
+	return visual_family == "turbo-lumber-evolution" and actual_identity == TIMBER_CURRENT_PAINT_IDENTITY \
+		and template_identity in [TIMBER_LEGACY_PAINT_IDENTITY, TIMBER_LOD_PAINT_IDENTITY]
 
 
 static func _compatible_paint_template(visual_family: String, template_identity: String, actual_identity: String) -> bool:
@@ -414,7 +416,9 @@ static func _validate_manifest(value: Variant, base: Dictionary, entries: Dictio
 		and base.sha256 == MOONRUNNER_DERIVATIVE_ASSET_SHA256
 		and value.aircraft_id in ["skywalker-x8", "moonrunner-x99"]
 		and value.base_asset_sha256 == MOONRUNNER_LEGACY_ASSET_SHA256)
-	if not exact_identity and not legacy_moonrunner:
+	var reviewed_timber: bool = matching_family and value.base_asset_sha256 is String and _compatible_timber_template(
+		base.aircraft_id, value.base_asset_sha256, base.get("adapter_identity", ""))
+	if not exact_identity and not legacy_moonrunner and not reviewed_timber:
 		return _failure("This paint is for a different aircraft or stock model version.")
 	if not value.label is String or value.label.strip_edges().is_empty() or value.label.length() > 48:
 		return _failure("Paint label must contain 1 to 48 printable characters.")

@@ -30,7 +30,8 @@ EXPECTED_IMAGES += ["field/capture-land-top.png"]
 EXPECTED_IMAGES += [f"ui-{screen}-{lang}.png" for lang in ("en", "es") for screen in ("home", "pause", "help", "hint")]
 EXPECTED_CHECKERS = ["test_capture_runner.py", "check_landscape_captures.py", "compare_captures.py",
                      "check_trimmed_flight.py", "test_visual_quality_cases.py", "visual_quality_cases.py",
-                     "test_field_failures.py", "run_checked.py", "run_checked.py", "summarize.py", "capture_groups.py",
+                     "test_field_failures.py", "run_checked.py", "run_checked.py", "run_checked.py", "run_checked.py",
+                     "summarize.py", "capture_groups.py",
                      "run_checked.py", "fpv_profiles.py", "check_review.py", "check_horizon.py", "check_phase6.py",
                      "check_cloud_probe.py", "check_surfaces.py", "test_stripes.py", "check_stripes.py",
                      "check_windsock.py", "check_windsock.py", "check_windsock.py", "check_windsock.py",
@@ -86,7 +87,8 @@ elif args:
     if script == 'run_checked.py':
         sys.path.insert(0, str(Path(root) / 'tools/godot'))
         from run_checked import run_checked
-        count = int(env.get('FAKE_PIXEL_CHECKS', '13' if 'skin_patterns' in opt('--label') else '12'))
+        counts = {'lighting-skin_patterns': 13, 'lighting-bulb_pixels': 26, 'lighting-spill_receivers': 14}
+        count = int(env.get('FAKE_PIXEL_CHECKS', counts.get(opt('--label'), 12)))
         terminal = opt('--require-text') + str(count) + ' checks, 0 failed'
         output = '\n'.join(f'ok   fixture assertion {index}' for index in range(count)) + '\n' + terminal
         if env.get('FAKE_PIXEL_DUPLICATE'):

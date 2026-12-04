@@ -57,9 +57,10 @@ func _model() -> Dictionary:
 	var hinge := Node3D.new()
 	hinge.transform = Transform3D(Basis(Vector3.RIGHT, 0.21), Vector3(0.0, 0.4, 0.2))
 	model.add_child(hinge)
+	# Thin tapered wing with known planar skins, tilted and scaled below.
 	var verts := PackedVector3Array([
-		Vector3(-2.0, -0.3, -0.5), Vector3(2.0, -0.3, -0.5), Vector3(0.0, -0.3, 0.7),
-		Vector3(-2.0, 0.3, -0.5), Vector3(2.0, 0.3, -0.5), Vector3(0.0, 0.3, 0.7),
+		Vector3(-2.0, -0.1, -0.5), Vector3(2.0, -0.1, -0.5), Vector3(0.0, -0.1, 0.7),
+		Vector3(-2.0, 0.1, -0.5), Vector3(2.0, 0.1, -0.5), Vector3(0.0, 0.1, 0.7),
 		Vector3(0.0, 0.0, 1.1),
 	])
 	var indices := PackedInt32Array([0, 2, 1, 3, 4, 5])
@@ -103,14 +104,45 @@ func _model() -> Dictionary:
 		cube_indices = cube_arrays[Mesh.ARRAY_INDEX]
 	var empty := MeshInstance3D.new()
 	model.add_child(empty)
-	return {model = model, wing = wing, meshes = [wing, prop, hidden_mesh, cube], transforms = [wing_transform, propeller.transform, hidden.transform, cube.transform],
-		surfaces = [
-			{vertices = verts, indices = indices, transform = wing_transform, faces = true},
-			{vertices = lines, indices = PackedInt32Array(), transform = wing_transform, faces = false},
-			{vertices = prop_verts, indices = PackedInt32Array(), transform = propeller.transform, faces = true},
-			{vertices = hidden_verts, indices = PackedInt32Array(), transform = hidden.transform, faces = true},
-			{vertices = cube_arrays[Mesh.ARRAY_VERTEX], indices = cube_indices, transform = cube.transform, faces = true},
-		]}
+	var meshes := [wing, prop, hidden_mesh, cube]
+	var transforms := [wing_transform, propeller.transform, hidden.transform, cube.transform]
+	# Fixture declarations are the mount oracle; do not derive expected eligibility
+	# by calling the production predicate under test.
+	var surfaces := [
+		{vertices = verts, indices = indices, transform = wing_transform, faces = true, mount = true},
+		{vertices = lines, indices = PackedInt32Array(), transform = wing_transform, faces = false, mount = true},
+		{vertices = prop_verts, indices = PackedInt32Array(), transform = propeller.transform, faces = true, mount = true},
+		{vertices = hidden_verts, indices = PackedInt32Array(), transform = hidden.transform, faces = true, mount = false},
+		{vertices = cube_arrays[Mesh.ARRAY_VERTEX], indices = cube_indices, transform = cube.transform, faces = true, mount = true},
+	]
+	# These visible descendants must not pull the fitted span or bounds toward
+	# crash-only geometry or a previously attached lighting kit.
+	for kind: String in ["crash_reveal", "crash_no_bounds", "NightKit"]:
+		var helper := Node3D.new()
+		helper.name = kind
+		helper.position = Vector3(20.0 + meshes.size(), 6.0, -4.0)
+		if kind == "crash_reveal":
+			helper.set_meta(kind, false) # Presence identifies a damage-only branch.
+		elif kind == "crash_no_bounds":
+			helper.set_meta(kind, true)
+		model.add_child(helper)
+		var helper_mesh := MeshInstance3D.new()
+		helper_mesh.mesh = _mesh(Mesh.PRIMITIVE_TRIANGLES, hidden_verts)
+		helper.add_child(helper_mesh)
+		meshes.append(helper_mesh)
+		transforms.append(helper.transform)
+		surfaces.append({vertices = hidden_verts, indices = PackedInt32Array(), transform = helper.transform, faces = true, mount = false})
+	return {model = model, wing = wing, wing_transform = wing_transform,
+		meshes = meshes, transforms = transforms, surfaces = surfaces,
+		mount_meshes = [wing, prop, cube], mount_transforms = [wing_transform, propeller.transform, cube.transform]}
+
+
+func _manual_bounds(meshes: Array, transforms: Array) -> AABB:
+	var all := AABB()
+	for i in meshes.size():
+		var transformed: AABB = (transforms[i] as Transform3D) * (meshes[i] as MeshInstance3D).get_aabb()
+		all = transformed if i == 0 else all.merge(transformed)
+	return all
 
 
 func _manual_arrays(surfaces: Array) -> Dictionary:
@@ -158,22 +190,40 @@ func _near_points(a: PackedVector3Array, b: PackedVector3Array) -> bool:
 	return true
 
 
-## Independent copy of the pre-refactor layout composition, over the synthetic expected streams.
-func _baseline_layout(geometry: Dictionary, bounds: AABB, needs_landing: bool) -> Dictionary:
-	var points: PackedVector3Array = geometry.points
-	var half := Lights.span_half(points)
-	if points.is_empty() or not bounds.is_finite() or not is_finite(half) or half <= 0.00001:
-		return {valid = false, bounds = bounds}
-	var tris: PackedVector3Array = geometry.triangles
-	var skins := Lights.wing_skin_lines(tris, half)
-	var left := Lights.tip(points, half, -1.0)
-	var right := Lights.tip(points, half, 1.0)
-	var landing := Vector3.ZERO
-	if needs_landing:
-		var piece := Lights.wing_piece(tris, -Lights.LANDING_SPAN * half)
-		landing = Vector3(0.0, (left.centre.y + right.centre.y) / 2.0, minf(left.leading_z, right.leading_z)) \
-			if piece.is_empty() else Vector3(-Lights.LANDING_SPAN * half, float(piece[2]) - 0.003, float(piece[0]) + 0.01)
-	return {bounds = bounds, skins = skins, left = left, right = right, belly = Lights.belly_line(tris, bounds), landing = landing}
+## Analytic oracle for the fixture's two planar triangular wing skins. It does
+## not call the sectioning or surface fitting implementation to predict contact.
+func _check_fitted_contact(label: String, layout: Dictionary, wing_transform: Transform3D) -> void:
+	var inverse := wing_transform.affine_inverse()
+	var up := (wing_transform.basis.inverse().transposed() * Vector3.UP).normalized()
+	var skins: Dictionary = layout.get("skins", {})
+	var skin_normals: Dictionary = layout.get("skin_normals", {})
+	for layer: String in ["lower", "upper"]:
+		var normal := -up if layer == "lower" else up
+		var plane := wing_transform * Vector3(0.0, -0.1 if layer == "lower" else 0.1, 0.0)
+		for side: String in ["left", "right"]:
+			var path: PackedVector3Array = (skins.get(layer, {}) as Dictionary).get(side, PackedVector3Array())
+			var normals: PackedVector3Array = (skin_normals.get(layer, {}) as Dictionary).get(side, PackedVector3Array())
+			var paired := path.size() > 9 and path.size() <= 192 and normals.size() == path.size()
+			var directions_ok := paired
+			var contact_ok := paired
+			for i in path.size():
+				if i >= normals.size() or not path[i].is_finite() or not normals[i].is_finite():
+					directions_ok = false
+					contact_ok = false
+					continue
+				directions_ok = directions_ok and absf(normals[i].length() - 1.0) < 0.0001 and normals[i].dot(normal) > 0.9999
+				var gap := (path[i] - plane).dot(normal)
+				var contact := inverse * (path[i] - normal * gap)
+				var half_width := 2.0 * (0.7 - contact.z) / 1.2
+				contact_ok = contact_ok and absf(gap - 0.00015) < 0.00005 \
+					and contact.z >= -0.5001 and contact.z <= 0.7001 and absf(contact.x) <= half_width + 0.0001 \
+					and (path[i].x < 0.0 if side == "left" else path[i].x > 0.0)
+				if i > 0:
+					contact_ok = contact_ok and path[i - 1].distance_to(path[i]) <= 0.0251
+			var context := "%s %s %s" % [label, layer, side]
+			_check(context + " refines the path with one normal per bounded station", paired)
+			_check(context + " has finite unit normals pointing out of the intended skin", directions_ok)
+			_check(context + " stays just outside its actual triangle with continuous contact", contact_ok)
 
 
 func _test_snapshot_and_layout() -> Dictionary:
@@ -181,17 +231,29 @@ func _test_snapshot_and_layout() -> Dictionary:
 	var model: Node3D = fixture.model
 	var expected := _manual_arrays(fixture.surfaces)
 	var synchronous: Dictionary = Lights._geometry_arrays(model)
-	_check("synchronous points include transformed indexed, line, propeller, hidden and primitive vertices",
-		_near_points(synchronous.points, expected.points))
-	_check("synchronous triangles expand indices and omit line primitives",
-		_near_points(synchronous.triangles, expected.triangles))
-	var all := AABB()
-	for i in fixture.meshes.size():
-		var transformed: AABB = (fixture.transforms[i] as Transform3D) * (fixture.meshes[i] as MeshInstance3D).get_aabb()
-		all = transformed if i == 0 else all.merge(transformed)
-	_check("root-local bounds include hidden and propeller meshes", (Lights.bounds(model).all as AABB).is_equal_approx(all))
+	_check("raw points preserve transformed indexed, line, propeller, hidden, helper and primitive vertices",
+		_near_points(synchronous.points, expected.points) and _near_points(Lights.vertices(model), expected.points))
+	_check("raw triangles expand indices, include helpers and omit line primitives",
+		_near_points(synchronous.triangles, expected.triangles) and _near_points(Lights.triangles(model), expected.triangles))
+	var all := _manual_bounds(fixture.meshes, fixture.transforms)
+	_check("raw root-local bounds retain hidden, helper and propeller meshes", (Lights.bounds(model).all as AABB).is_equal_approx(all))
+	var mount_surfaces: Array = []
+	for surface: Dictionary in fixture.surfaces:
+		if surface.mount:
+			mount_surfaces.append(surface)
+	var expected_mounts := _manual_arrays(mount_surfaces)
+	var mount_bounds := _manual_bounds(fixture.mount_meshes, fixture.mount_transforms)
+	model.visible = false # Home may suspend the root; eligible descendants still define its skin.
+	var mount_geometry: Dictionary = Lights._geometry_arrays(model, true, true, true)
+	_check("mount points exclude hidden, damage-only and NightKit descendants of a suspended root",
+		_near_points(mount_geometry.points, expected_mounts.points))
+	_check("mount triangles retain eligible ordering and index expansion",
+		_near_points(mount_geometry.triangles, expected_mounts.triangles))
+	_check("mount bounds ignore excluded geometry without rejecting the hidden root",
+		(Lights.bounds(model, true).all as AABB).is_equal_approx(mount_bounds) and not mount_bounds.is_equal_approx(all))
 	var baseline: Dictionary = Lights.prepare_layout(model)
-	_check("pure layout agrees with pre-refactor composition", baseline == _baseline_layout(synchronous, all, true))
+	_check("synchronous layout uses independently measured mount bounds", (baseline.bounds as AABB).is_equal_approx(mount_bounds))
+	_check_fitted_contact("synchronous", baseline, fixture.wing_transform)
 	var snapshot := Broker.Snapshot.new(model)
 	var advances := 0
 	while not snapshot.advance(0) and advances < 100:
@@ -200,11 +262,11 @@ func _test_snapshot_and_layout() -> Dictionary:
 	if snapshot.failed or not snapshot.complete:
 		model.free()
 		return {}
-	_check("snapshot retains each surface independently", snapshot.data.surfaces.size() == fixture.surfaces.size())
+	_check("snapshot retains each eligible surface independently", snapshot.data.surfaces.size() == mount_surfaces.size())
 	var copied := _snapshot_arrays(snapshot.data)
-	_check("snapshot reproduces original ordered points", _near_points(copied.points, expected.points))
-	_check("snapshot reproduces original ordered triangle stream", _near_points(copied.triangles, expected.triangles))
-	_check("snapshot preserves initial bounds and landing requirement", (snapshot.data.bounds as AABB).is_equal_approx(all) and snapshot.data.needs_landing)
+	_check("snapshot reproduces independently selected mount points", _near_points(copied.points, expected_mounts.points))
+	_check("snapshot reproduces independently selected mount triangles", _near_points(copied.triangles, expected_mounts.triangles))
+	_check("snapshot preserves eligible bounds and landing requirement", (snapshot.data.bounds as AABB).is_equal_approx(mount_bounds) and snapshot.data.needs_landing)
 	model.set_meta("light_anchors", {landing = {}})
 	var authored := Broker.Snapshot.new(model)
 	while not authored.advance(0):
@@ -218,7 +280,7 @@ func _test_snapshot_and_layout() -> Dictionary:
 	model.free()
 	var result: Dictionary = Broker.compute(snapshot.data)
 	_check("detached snapshot survives model mutation and destruction", result.layout == baseline)
-	_check("worker layout also matches independent baseline", result.layout == _baseline_layout(synchronous, all, true))
+	_check_fitted_contact("detached worker", result.layout, fixture.wing_transform)
 	_check("worker reports nonnegative elapsed work", int(result.worker_usec) >= 0)
 	return {snapshot = snapshot.data, layout = baseline}
 

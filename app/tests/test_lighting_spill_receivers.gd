@@ -1,0 +1,176 @@
+extends SceneTree
+## FW-RGB-17D.1: measure direct spill on an exposed and an occluded opaque receiver.
+
+const Lights := preload("res://render/world/aircraft_lights.gd")
+const Vfx := preload("res://render/lighting/lighting_vfx.gd")
+const Policy := preload("res://render/lighting/lighting_policy.gd")
+const ShadowSettings := preload("res://render/shadow_settings.gd")
+const Clock := preload("res://render/shader_clock.gd")
+const Exposure := preload("res://render/world/exposure.gd")
+const ViewportColor := preload("res://render/viewport_color.gd")
+const SIZE := Vector2i(1920, 1080)
+const EXPOSED := Vector3(-0.30, 0.0, 0.0)
+const BLOCKED := Vector3(0.30, 0.0, 0.0)
+const TELEMETRY := {"effects_allowed": false, "distance_m": 0.0, "exposure": 1.0}
+const SIGNAL_MIN := 0.01 # linear blue, above the noise floor of the 8-bit readback
+const MAX_LEAK_FRACTION := 0.05 # FW-RGB-17D.1 acceptance criterion
+
+var _viewport: SubViewport
+var _camera: Camera3D
+var _checks := 0
+var _failures := 0
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	if DisplayServer.get_name() == "headless":
+		print("Aircraft spill receiver pixels SKIPPED: native rendering required at 1920x1080.")
+		quit(0)
+		return
+	Clock.register()
+	Exposure.set_value(1.0)
+	Policy.apply({"aircraft_lighting_quality": "standard"})
+	ShadowSettings.apply({"shadow_technique": "native"})
+	_create_scene()
+	var actor := Node3D.new()
+	_viewport.add_child(actor)
+	var kit := Node3D.new()
+	kit.name = "NightKit"
+	actor.add_child(kit)
+	var path := PackedVector3Array([Vector3(0, 0.18, -0.05), Vector3(0, 0.18, 0.05)])
+	var strip := Lights.strip("strip_left", path, Color.BLUE, Vector3.UP, true)
+	kit.add_child(strip)
+	var profile := {"brightness": 1.0, "zones": [{"id": "strip_left", "enabled": true, "brightness": 1.0,
+		"pattern": {"id": "steady", "palette": ["#0000FF"]}}], "sequence": [], "effects": []}
+	var vfx := Vfx.new()
+	var configured: Dictionary = vfx.configure(actor, kit, profile)
+	var spill := strip.get_node_or_null("strip_spill_left") as OmniLight3D
+	_check("actual strip creates its budgeted light", bool(configured.ok) and spill != null)
+	if spill != null:
+		vfx.set_mode("off")
+		vfx.advance(0.0, TELEMETRY)
+		var dark := await _measure()
+		vfx.set_mode("all")
+		var high_increment := Vector2.ZERO
+		var supports_shadow := RenderingServer.get_current_rendering_method() in ["forward_plus", "mobile"]
+		for quality: String in ["low", "standard", "high"]:
+			Policy.apply({"aircraft_lighting_quality": quality})
+			vfx.advance(0.0, TELEMETRY)
+			var grant := int(vfx.budget_info().scene_grant.spill_lights)
+			_check(quality + " scene grant", grant == (0 if quality == "low" else 1))
+			_check(quality + " native local shadow policy", spill.shadow_enabled == (quality == "high" and supports_shadow))
+			var increment := (await _measure()) - dark
+			_report(quality, spill.shadow_enabled, increment)
+			if quality == "low":
+				_check("low quality adds no light to either receiver", increment.abs().length() < 0.001)
+			else:
+				_check(quality + " has a resolved blue increment on the exposed receiver", increment.x > SIGNAL_MIN)
+				if quality == "high":
+					high_increment = increment
+					if supports_shadow:
+						_check(quality + " suppresses direct light behind the opaque barrier",
+							increment.y <= MAX_LEAK_FRACTION * increment.x)
+					else:
+						_check("fallback retains the matched shadowless receiver response",
+							absf(increment.x - increment.y) <= 0.10 * increment.x)
+
+		# Turn off native shadows while the same High source remains granted.
+		# Both receivers must now respond equally at the original camera pose.
+		ShadowSettings.apply({"shadow_technique": "off"})
+		vfx.advance(0.0, TELEMETRY)
+		_check("disabling native shadows preserves High light without shadow work", spill.visible and not spill.shadow_enabled)
+		var unshadowed := (await _measure()) - dark
+		_report("unshadowed control", false, unshadowed)
+		_check("the two receivers have matched positive response without occlusion",
+			unshadowed.x > SIGNAL_MIN and absf(unshadowed.y - unshadowed.x) <= 0.10 * unshadowed.x)
+		_check("High retains exposed illumination", high_increment.x > SIGNAL_MIN
+			and absf(high_increment.x - unshadowed.x) <= 0.10 * unshadowed.x)
+	vfx.dispose()
+	_viewport.free()
+	await process_frame
+	print("Aircraft spill receiver pixels: %d checks, %d failed" % [_checks, _failures])
+	quit(1 if _failures else 0)
+
+
+func _create_scene() -> void:
+	_viewport = SubViewport.new()
+	_viewport.size = SIZE
+	_viewport.own_world_3d = true
+	_viewport.positional_shadow_atlas_size = 2048
+	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	ViewportColor.configure(_viewport)
+	root.add_child(_viewport)
+	var lighting := Environment.new()
+	lighting.background_mode = Environment.BG_COLOR
+	lighting.background_color = Color.BLACK
+	lighting.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	lighting.ambient_light_color = Color.WHITE
+	lighting.ambient_light_energy = 0.025
+	lighting.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	var world := WorldEnvironment.new()
+	world.environment = lighting
+	_viewport.add_child(world)
+	var paint := StandardMaterial3D.new()
+	paint.albedo_color = Color(0.7, 0.7, 0.7)
+	paint.roughness = 1.0
+	paint.metallic_specular = 0.0
+	_box(Vector3(0, -0.015, 0), Vector3(0.84, 0.03, 0.3), paint)
+	# At x=0.15 the ray to BLOCKED is 94 mm above the receiver. This 180 mm
+	# high, 8 mm thick barrier intercepts the ray and leaves the camera ray clear.
+	_box(Vector3(0.15, 0.09, 0), Vector3(0.008, 0.18, 0.2), paint)
+	_camera = Camera3D.new()
+	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_camera.size = 0.56
+	_camera.near = 0.01
+	_viewport.add_child(_camera)
+	_camera.look_at_from_position(Vector3(0, 1, 0), Vector3.ZERO, Vector3.FORWARD)
+	_camera.current = true
+
+
+func _box(position: Vector3, size_m: Vector3, paint: StandardMaterial3D) -> void:
+	var geometry := BoxMesh.new()
+	geometry.size = size_m
+	geometry.material = paint
+	var instance := MeshInstance3D.new()
+	instance.mesh = geometry
+	instance.position = position
+	_viewport.add_child(instance)
+
+
+func _measure() -> Vector2:
+	for frame in 3:
+		await process_frame
+		await RenderingServer.frame_post_draw
+	var image := _viewport.get_texture().get_image()
+	if image == null or image.get_size() != SIZE:
+		_check("read a complete 1080p image", false)
+		return Vector2.ZERO
+	return Vector2(_blue(image, EXPOSED), _blue(image, BLOCKED))
+
+
+func _blue(image: Image, point: Vector3) -> float:
+	var p := Vector2i(_camera.unproject_position(point))
+	if not Rect2i(Vector2i.ZERO, SIZE).encloses(Rect2i(p - Vector2i(4, 4), Vector2i(9, 9))):
+		_check("receiver lies inside the measured viewport", false)
+		return 0.0
+	var total := 0.0
+	for dy in range(-4, 5):
+		for dx in range(-4, 5):
+			var pixel := image.get_pixel(p.x + dx, p.y + dy)
+			total += pixel.b if _viewport.use_hdr_2d else pixel.srgb_to_linear().b
+	return total / 81.0
+
+
+func _report(mode: String, shadows: bool, increment: Vector2) -> void:
+	print(JSON.stringify({"mode": mode, "shadows": shadows, "exposed_blue_delta": increment.x,
+		"blocked_blue_delta": increment.y, "renderer": RenderingServer.get_current_rendering_method(),
+		"driver": RenderingServer.get_current_rendering_driver_name(), "adapter": RenderingServer.get_video_adapter_name()}))
+
+
+func _check(label: String, ok: bool) -> void:
+	_checks += 1
+	print(("ok   " if ok else "FAIL ") + label)
+	if not ok: _failures += 1

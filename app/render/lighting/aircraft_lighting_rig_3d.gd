@@ -572,7 +572,8 @@ func _apply_profile_materials() -> void:
 			material.set_shader_parameter("display_cap", _number_or(_shader_value(source, "display_cap", 2.0), 2.0, 0.1, 20.0))
 			var axis := _axis_for(zone_id)
 			material.set_shader_parameter("axis_dir", axis)
-			material.set_shader_parameter("axis_range", _axis_range(mesh_node.mesh, axis))
+			var axis_range: Vector2 = mesh_node.get_meta("lighting_axis_range") if mesh_node.has_meta("lighting_axis_range") else _axis_range(mesh_node.mesh, axis)
+			material.set_shader_parameter("axis_range", axis_range)
 			material.set_shader_parameter("use_path_uv", bool(mesh_node.get_meta("lighting_path_uv", false)))
 			mesh_node.set_surface_override_material(0, material)
 			_materials.append({

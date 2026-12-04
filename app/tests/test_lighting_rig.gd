@@ -295,11 +295,7 @@ func _add_test_strip(kit: Node3D, node_name: String) -> void:
 func _count_children(parent: Node, type_name: String) -> int:
 	if parent == null:
 		return 0
-	var count := 0
-	for child: Node in parent.get_children():
-		if child.is_class(type_name):
-			count += 1
-	return count
+	return parent.find_children("*", type_name, true, false).size()
 
 
 func _children_of_type(parent: Node, type_name: String) -> Array[Node]:

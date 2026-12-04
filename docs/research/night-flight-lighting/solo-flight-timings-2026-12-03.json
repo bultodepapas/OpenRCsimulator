@@ -1,0 +1,727 @@
+{
+  "configuration": {
+    "aircraft_id": "jensen-das-ugly-stik-60",
+    "adapter": "NVIDIA GeForce RTX 3090",
+    "godot": "4.8-beta2 (official)",
+    "backend": "forward_plus",
+    "rendering_driver": "vulkan",
+    "api": "1.4.357",
+    "architecture": "x86_64",
+    "os_version": "10.0.26300",
+    "cpu": "AMD Ryzen 9 5900X 12-Core Processor",
+    "gpu_driver": "621.40",
+    "world": {
+      "preset": "night",
+      "time_of_day": true,
+      "time_scale": 0.0,
+      "when": {
+        "day": 27,
+        "hour": 22.0,
+        "latitude_deg": 40.0,
+        "longitude_deg": -3.7,
+        "month": 9,
+        "utc_offset_h": 2.0,
+        "year": 2026
+      }
+    },
+    "smoke": "stock-glow_oil-v2",
+    "field": "club_field",
+    "game_revision": "6ec53c1e3",
+    "director_revision": "b25893b41",
+    "full_flight_director_sha256": "504d3e9403bb0587c1387f337b556213bf4fc96540e7827c428c0a0797b69bf5",
+    "controls_sha256": "9915443b7dc25db85f261a77dea3125702b3e5497ee1890f80290c496617c7fe",
+    "native_stage_sha256": "cb9784a69d6694150f69ba4f0faa1d599f442932b97dede8f7ac6ecde154ade5",
+    "registry_sha256": "ecfc3366846747b620236cd84bba7aac6d8904e332a132726a4351cf1bddc967",
+    "output": [
+      1920,
+      1080
+    ],
+    "render_scale": 1,
+    "msaa_samples": 4,
+    "scene_quality": "high"
+  },
+  "measurement": "Uncapped normal player flight with stock smoke, clear Club field, zero companions, graphics High. Exclusive workstation lock throughout each run and process inventory sampled throughout warmup and collection. Viewport GPU durations are positive polls with unverified sample freshness. Counter memory is whole process/renderer.",
+  "series": {
+    "Standard": {
+      "excluded_attempts": {
+        "qualified-3-festival": "Real-time lighting measurement interrupted: tick=17328 paused=true fault= holds={  }",
+        "qualified-9-festival-r2": "Incomplete or competing workload"
+      },
+      "runs": [
+        {
+          "run": "qualified-1-off",
+          "preset": "off",
+          "profile_sha256": "8c67b9ec4b29b2ff2e388f54844d4326f63ffeec5de2cd6f0018db54a1bcdb24",
+          "warmup_s": 30.001552,
+          "sample_s": 60.0012039999998,
+          "frames": 22822,
+          "gpu_samples": 22822,
+          "wall_ms": {
+            "max": 7.435,
+            "p50": 2.514,
+            "p95": 3.566,
+            "p99": 4.289
+          },
+          "viewport_cpu_ms": {
+            "p50": 0.425999999046326,
+            "p95": 0.688000023365021,
+            "p99": 0.864000022411346
+          },
+          "viewport_gpu_ms": {
+            "p50": 1.46300005912781,
+            "p95": 2.02699995040894,
+            "p99": 2.33200001716614
+          },
+          "p95_draw_calls": 761.0,
+          "p95_primitives": 768227.0,
+          "peak_reported_vram_mib": 1425.39,
+          "peak_static_memory_mib": 497.02,
+          "tick_range": [
+            7116.0,
+            21515.0
+          ],
+          "report_sha256": "cbf87ead8f1b51fd9555284f33744372da2e920941da86c34bf33684559420eb",
+          "frametimes_sha256": "de7a4dfad087ca5f5090c939cc33db30c4f224d27c5dd3afce92b129e275ebb1",
+          "manifest_sha256": "2be06af187570a4a3f59480846875b799ecd9fc8bbd2718272482cca037ab999",
+          "host_process_polls": 100
+        },
+        {
+          "run": "qualified-2-classic_rc",
+          "preset": "classic_rc",
+          "profile_sha256": "3082769576b0bdc5b6a15f2779de0e45128bb723926631f3c46aba918d6ab717",
+          "warmup_s": 30.000628,
+          "sample_s": 60.0015619999999,
+          "frames": 20349,
+          "gpu_samples": 20349,
+          "wall_ms": {
+            "max": 9.004,
+            "p50": 2.841,
+            "p95": 3.895,
+            "p99": 4.649
+          },
+          "viewport_cpu_ms": {
+            "p50": 0.437999993562698,
+            "p95": 0.716000020503998,
+            "p99": 0.948000013828278
+          },
+          "viewport_gpu_ms": {
+            "p50": 1.49399995803833,
+            "p95": 2.07699990272522,
+            "p99": 2.37100005149841
+          },
+          "p95_draw_calls": 773.0,
+          "p95_primitives": 769499.0,
+          "peak_reported_vram_mib": 1424.9,
+          "peak_static_memory_mib": 495.04,
+          "tick_range": [
+            7110.0,
+            21509.0
+          ],
+          "report_sha256": "e4571ab7dcb46f7e7fba9147b601b40aab1bde35f7d908506f7f586ede92a719",
+          "frametimes_sha256": "8707d12898c064d7013ace5ad982bca35bb8f0c0b4bb7a3407e4a27ea8d10e8f",
+          "manifest_sha256": "fe47411020a4885aac6bc33f73e8078e63f58214e2b81e4b1e4de6653532bca4",
+          "host_process_polls": 100
+        },
+        {
+          "run": "qualified-3-festival-r2",
+          "preset": "festival",
+          "profile_sha256": "b6a359824df5b30cc6540adeaa0d7bff2649ae5a5c76facf7a077758815bafd2",
+          "warmup_s": 30.000338,
+          "sample_s": 60.001974,
+          "frames": 19169,
+          "gpu_samples": 19169,
+          "wall_ms": {
+            "max": 9.026,
+            "p50": 3.016,
+            "p95": 4.007,
+            "p99": 4.878
+          },
+          "viewport_cpu_ms": {
+            "p50": 0.435000002384186,
+            "p95": 0.662999987602234,
+            "p99": 0.820999979972839
+          },
+          "viewport_gpu_ms": {
+            "p50": 1.60899996757507,
+            "p95": 2.19700002670288,
+            "p99": 2.5460000038147
+          },
+          "p95_draw_calls": 804.0,
+          "p95_primitives": 781888.0,
+          "peak_reported_vram_mib": 1426.49,
+          "peak_static_memory_mib": 497.18,
+          "tick_range": [
+            7098.0,
+            21498.0
+          ],
+          "report_sha256": "f382bb5372d87c23495472ebc2ce13826cb4dc2e2dae447e7433479449b5017c",
+          "frametimes_sha256": "bb94075345e0ca97729fbabd2de6cec2f01625015554cff914aabe0be8001a54",
+          "manifest_sha256": "a6e9d3838c0f3419f98e6feb83992a31ecd8e02428815d7a72de5cdd98de92d7",
+          "host_process_polls": 101
+        },
+        {
+          "run": "qualified-4-off-r2",
+          "preset": "off",
+          "profile_sha256": "8c67b9ec4b29b2ff2e388f54844d4326f63ffeec5de2cd6f0018db54a1bcdb24",
+          "warmup_s": 30.000638,
+          "sample_s": 60.000824,
+          "frames": 25267,
+          "gpu_samples": 25267,
+          "wall_ms": {
+            "max": 7.434,
+            "p50": 2.295,
+            "p95": 3.084,
+            "p99": 3.683
+          },
+          "viewport_cpu_ms": {
+            "p50": 0.397000014781952,
+            "p95": 0.620999991893768,
+            "p99": 0.745000004768372
+          },
+          "viewport_gpu_ms": {
+            "p50": 1.48699998855591,
+            "p95": 2.09200000762939,
+            "p99": 2.40199995040894
+          },
+          "p95_draw_calls": 760.0,
+          "p95_primitives": 768179.0,
+          "peak_reported_vram_mib": 1425.89,
+          "peak_static_memory_mib": 496.83,
+          "tick_range": [
+            7120.0,
+            21519.0
+          ],
+          "report_sha256": "2fced289ea4febab3d9050c782a5ba5bb2205db07ab56569ae580a1a6f4e89aa",
+          "frametimes_sha256": "48fa6428dbb71ce8ce13066dba6ec40c15c8c3e93c195a1263ba26f741c16bc6",
+          "manifest_sha256": "769710c7b8bdcaad61d5789677b491d471739e6355129aab8ab6021e7c469c32",
+          "host_process_polls": 101
+        },
+        {
+          "run": "qualified-5-classic_rc-r2",
+          "preset": "classic_rc",
+          "profile_sha256": "3082769576b0bdc5b6a15f2779de0e45128bb723926631f3c46aba918d6ab717",
+          "warmup_s": 30.002699,
+          "sample_s": 60.0018359999995,
+          "frames": 23035,
+          "gpu_samples": 23035,
+          "wall_ms": {
+            "max": 7.841,
+            "p50": 2.525,
+            "p95": 3.303,
+            "p99": 4.095
+          },
+          "viewport_cpu_ms": {
+            "p50": 0.40599998831749,
+            "p95": 0.625,
+            "p99": 0.768999993801117
+          },
+          "viewport_gpu_ms": {
+            "p50": 1.49800002574921,
+            "p95": 2.09400010108948,
+            "p99": 2.42600011825562
+          },
+          "p95_draw_calls": 773.0,
+          "p95_primitives": 769503.0,
+          "peak_reported_vram_mib": 1425.4,
+          "peak_static_memory_mib": 497.26,
+          "tick_range": [
+            7112.0,
+            21511.0
+          ],
+          "report_sha256": "9c944b49cbb9b02f8cef64f8ca748a783af572ca85bf2fb9fb1b2eec0027f33a",
+          "frametimes_sha256": "c95cbf1b5a8cb5d75111c46ec5240e9b383012678812756f46d6c8665a54578e",
+          "manifest_sha256": "d121952e288c6a46f4d0a5052a575692556560ee764e94d9928b830ef929828a",
+          "host_process_polls": 101
+        },
+        {
+          "run": "qualified-6-festival-r2",
+          "preset": "festival",
+          "profile_sha256": "b6a359824df5b30cc6540adeaa0d7bff2649ae5a5c76facf7a077758815bafd2",
+          "warmup_s": 30.002862,
+          "sample_s": 60.0022809999999,
+          "frames": 19154,
+          "gpu_samples": 19154,
+          "wall_ms": {
+            "max": 8.429,
+            "p50": 3.007,
+            "p95": 4.044,
+            "p99": 5.074
+          },
+          "viewport_cpu_ms": {
+            "p50": 0.433999985456467,
+            "p95": 0.671000003814697,
+            "p99": 0.86599999666214
+          },
+          "viewport_gpu_ms": {
+            "p50": 1.60000002384186,
+            "p95": 2.21499991416931,
+            "p99": 2.56699991226196
+          },
+          "p95_draw_calls": 804.0,
+          "p95_primitives": 779370.0,
+          "peak_reported_vram_mib": 1426.74,
+          "peak_static_memory_mib": 499.11,
+          "tick_range": [
+            7097.0,
+            21497.0
+          ],
+          "report_sha256": "7b4e8d7ac531622c098f2906975371baf866dcec938418d508e51a9b1e610fd9",
+          "frametimes_sha256": "70895ce863730cb327a9363a503b72f5b2c39ae9ecdb98ab4e22bbd3310777e3",
+          "manifest_sha256": "e5598d0f8828974b88a914206c02300d5e61701ef3921a9987a8c6d8ba36f749",
+          "host_process_polls": 101
+        },
+        {
+          "run": "qualified-7-off-r2",
+          "preset": "off",
+          "profile_sha256": "8c67b9ec4b29b2ff2e388f54844d4326f63ffeec5de2cd6f0018db54a1bcdb24",
+          "warmup_s": 30.000444,
+          "sample_s": 60.0015389999998,
+          "frames": 25992,
+          "gpu_samples": 25992,
+          "wall_ms": {
+            "max": 7.04,
+            "p50": 2.234,
+            "p95": 2.943,
+            "p99": 3.698
+          },
+          "viewport_cpu_ms": {
+            "p50": 0.388999998569489,
+            "p95": 0.602999985218048,
+            "p99": 0.739000022411346
+          },
+          "viewport_gpu_ms": {
+            "p50": 1.52100002765656,
+            "p95": 2.11800003051758,
+            "p99": 2.4779999256134
+          },
+          "p95_draw_calls": 761.0,
+          "p95_primitives": 768227.0,
+          "peak_reported_vram_mib": 1425.64,
+          "peak_static_memory_mib": 499.32,
+          "tick_range": [
+            7111.0,
+            21510.0
+          ],
+          "report_sha256": "d92e54b15b314fef993a606c68d2c0d19b3107f16e0a78f0bc425d845ff05a22",
+          "frametimes_sha256": "a9849e51faee7ca3af9e5ea8f4a412414966b8a1e6d8ea174d9c4f2a9c84dee6",
+          "manifest_sha256": "789b1b07f47d081eafe459969056ca728abd52d66d0a329e0e9894d372522e01",
+          "host_process_polls": 101
+        },
+        {
+          "run": "qualified-8-classic_rc-r2",
+          "preset": "classic_rc",
+          "profile_sha256": "3082769576b0bdc5b6a15f2779de0e45128bb723926631f3c46aba918d6ab717",
+          "warmup_s": 30.001325,
+          "sample_s": 60.0026140000001,
+          "frames": 22062,
+          "gpu_samples": 22062,
+          "wall_ms": {
+            "max": 7.321,
+            "p50": 2.612,
+            "p95": 3.583,
+            "p99": 4.394
+          },
+          "viewport_cpu_ms": {
+            "p50": 0.423000007867813,
+            "p95": 0.657000005245209,
+            "p99": 0.822000026702881
+          },
+          "viewport_gpu_ms": {
+            "p50": 1.54999995231628,
+            "p95": 2.12599992752075,
+            "p99": 2.46700000762939
+          },
+          "p95_draw_calls": 774.0,
+          "p95_primitives": 770898.0,
+          "peak_reported_vram_mib": 1425.4,
+          "peak_static_memory_mib": 495.75,
+          "tick_range": [
+            7110.0,
+            21510.0
+          ],
+          "report_sha256": "f6bc26cfb335d73b439f42adceb7b53f7c01b605a57425ff5a8e9b68dfba24c6",
+          "frametimes_sha256": "20f204eee2d410b71d10437d7327c1ff92ed0af1f8876a37d008dcd3d7e261af",
+          "manifest_sha256": "517f902348e932eace162e210eb57da8c7b76d183442a5ea40e3b2c3196e9775",
+          "host_process_polls": 101
+        },
+        {
+          "run": "qualified-9-festival-r3",
+          "preset": "festival",
+          "profile_sha256": "b6a359824df5b30cc6540adeaa0d7bff2649ae5a5c76facf7a077758815bafd2",
+          "warmup_s": 30.000282,
+          "sample_s": 60.0004700000002,
+          "frames": 18826,
+          "gpu_samples": 18826,
+          "wall_ms": {
+            "max": 9.561,
+            "p50": 3.036,
+            "p95": 4.224,
+            "p99": 5.129
+          },
+          "viewport_cpu_ms": {
+            "p50": 0.441000014543533,
+            "p95": 0.699000000953674,
+            "p99": 0.944000005722046
+          },
+          "viewport_gpu_ms": {
+            "p50": 1.61500000953674,
+            "p95": 2.21799993515015,
+            "p99": 2.51500010490417
+          },
+          "p95_draw_calls": 788.0,
+          "p95_primitives": 777567.0,
+          "peak_reported_vram_mib": 1425.99,
+          "peak_static_memory_mib": 499.88,
+          "tick_range": [
+            7097.0,
+            21496.0
+          ],
+          "report_sha256": "38733083065b0dff74a5fe7d89b2c481a84a4a32874ed703796add53c874e385",
+          "frametimes_sha256": "79498a5a827b06578240daa4b66de4e79066e5e9d2ac92e08fa4e220eabc5f1b",
+          "manifest_sha256": "a85750a9600414a023739ed903d2ae41b2259fe3f3e69cbda3206e62af7c413b",
+          "host_process_polls": 101
+        }
+      ]
+    },
+    "High": {
+      "excluded_attempts": {
+        "high-2-classic_rc-r1": "Incomplete or competing workload"
+      },
+      "runs": [
+        {
+          "run": "high-1-off-r1",
+          "preset": "off",
+          "profile_sha256": "8c67b9ec4b29b2ff2e388f54844d4326f63ffeec5de2cd6f0018db54a1bcdb24",
+          "warmup_s": 30.000519,
+          "sample_s": 60.000638,
+          "frames": 24906,
+          "gpu_samples": 24906,
+          "wall_ms": {
+            "max": 6.775,
+            "p50": 2.329,
+            "p95": 3.12,
+            "p99": 3.727
+          },
+          "viewport_cpu_ms": {
+            "p50": 0.409000009298325,
+            "p95": 0.621999979019165,
+            "p99": 0.762000024318695
+          },
+          "viewport_gpu_ms": {
+            "p50": 1.50499999523163,
+            "p95": 2.08200001716614,
+            "p99": 2.34999990463257
+          },
+          "p95_draw_calls": 761.0,
+          "p95_primitives": 768227.0,
+          "peak_reported_vram_mib": 1425.39,
+          "peak_static_memory_mib": 497.5,
+          "tick_range": [
+            7111.0,
+            21510.0
+          ],
+          "report_sha256": "228fbbd7ae8fd414aa3b076cdf141d9ae0e4d51e19363625f5e6160f20e5ff67",
+          "frametimes_sha256": "c4936e769d21bfc64c4c493b08ecc64ea712e86b52460c83c252f3ae7fe7a005",
+          "manifest_sha256": "96dc06f37c01a94a8415d9d4b0c9c77b1ad3185037dee7f38e26d715e28fdaec",
+          "host_process_polls": 101
+        },
+        {
+          "run": "high-2-classic_rc-r2",
+          "preset": "classic_rc",
+          "profile_sha256": "3082769576b0bdc5b6a15f2779de0e45128bb723926631f3c46aba918d6ab717",
+          "warmup_s": 30.000275,
+          "sample_s": 60.0001679999999,
+          "frames": 22845,
+          "gpu_samples": 22845,
+          "wall_ms": {
+            "max": 6.182,
+            "p50": 2.542,
+            "p95": 3.373,
+            "p99": 4.105
+          },
+          "viewport_cpu_ms": {
+            "p50": 0.407999992370605,
+            "p95": 0.625999987125397,
+            "p99": 0.782999992370605
+          },
+          "viewport_gpu_ms": {
+            "p50": 1.49100005626678,
+            "p95": 2.07100009918213,
+            "p99": 2.41599988937378
+          },
+          "p95_draw_calls": 773.0,
+          "p95_primitives": 770898.0,
+          "peak_reported_vram_mib": 1425.65,
+          "peak_static_memory_mib": 494.43,
+          "tick_range": [
+            7107.0,
+            21507.0
+          ],
+          "report_sha256": "b42cff3c9a46ef357fe694395042b7ac854a6611ae492a3b9ea6dcde9b318db2",
+          "frametimes_sha256": "0fb545777b5ee93f0eb91db71189ed8a85214219444ed7d7c507912a010b1ac8",
+          "manifest_sha256": "7259eabcd1b485430037ba1b15985af0fb35746b49e9f2f1cd58bbfbbd33f5fd",
+          "host_process_polls": 101
+        },
+        {
+          "run": "high-3-festival-r2",
+          "preset": "festival",
+          "profile_sha256": "b6a359824df5b30cc6540adeaa0d7bff2649ae5a5c76facf7a077758815bafd2",
+          "warmup_s": 30.00127,
+          "sample_s": 60.0002580000001,
+          "frames": 17308,
+          "gpu_samples": 17308,
+          "wall_ms": {
+            "max": 8.534,
+            "p50": 3.343,
+            "p95": 4.325,
+            "p99": 5.166
+          },
+          "viewport_cpu_ms": {
+            "p50": 0.723999977111816,
+            "p95": 0.955999970436096,
+            "p99": 1.15100002288818
+          },
+          "viewport_gpu_ms": {
+            "p50": 1.78799998760223,
+            "p95": 2.41199994087219,
+            "p99": 2.61199998855591
+          },
+          "p95_draw_calls": 1442.0,
+          "p95_primitives": 1446164.0,
+          "peak_reported_vram_mib": 1467.06,
+          "peak_static_memory_mib": 495.58,
+          "tick_range": [
+            7094.0,
+            21493.0
+          ],
+          "report_sha256": "db70c7e9136c1db64c369b6159319095d7b29f24a9f81e5251f1aa9f09ccd7e8",
+          "frametimes_sha256": "e9671b155e672b244c32517a3ebf0e888c61edd3372fb36294855ab7a149aeec",
+          "manifest_sha256": "70f8e74acd1f8e480d908b4cf35ddaf334ff207bfe29ee1af99b4a63d4de655f",
+          "host_process_polls": 101
+        },
+        {
+          "run": "high-4-off-r1",
+          "preset": "off",
+          "profile_sha256": "8c67b9ec4b29b2ff2e388f54844d4326f63ffeec5de2cd6f0018db54a1bcdb24",
+          "warmup_s": 30.002037,
+          "sample_s": 60.0007950000002,
+          "frames": 26695,
+          "gpu_samples": 26695,
+          "wall_ms": {
+            "max": 5.531,
+            "p50": 2.212,
+            "p95": 2.738,
+            "p99": 3.194
+          },
+          "viewport_cpu_ms": {
+            "p50": 0.384999990463257,
+            "p95": 0.593999981880188,
+            "p99": 0.663999974727631
+          },
+          "viewport_gpu_ms": {
+            "p50": 1.48800003528595,
+            "p95": 2.08800005912781,
+            "p99": 2.31399989128113
+          },
+          "p95_draw_calls": 761.0,
+          "p95_primitives": 769626.0,
+          "peak_reported_vram_mib": 1425.39,
+          "peak_static_memory_mib": 495.77,
+          "tick_range": [
+            7117.0,
+            21516.0
+          ],
+          "report_sha256": "0549736251868661a958179dcd87e3ee29126b135bd9dc27ba37576776f77ba8",
+          "frametimes_sha256": "a9caaf5d8cabd209c433457d24d96be02b205dab1439525d65addbfeb056602f",
+          "manifest_sha256": "92fe402935239530d239e9282c5c02e872da9642bf70553e658372d58a839002",
+          "host_process_polls": 101
+        },
+        {
+          "run": "high-5-classic_rc-r1",
+          "preset": "classic_rc",
+          "profile_sha256": "3082769576b0bdc5b6a15f2779de0e45128bb723926631f3c46aba918d6ab717",
+          "warmup_s": 30.00342,
+          "sample_s": 60.0019189999998,
+          "frames": 23187,
+          "gpu_samples": 23187,
+          "wall_ms": {
+            "max": 7.86,
+            "p50": 2.512,
+            "p95": 3.265,
+            "p99": 3.933
+          },
+          "viewport_cpu_ms": {
+            "p50": 0.404000014066696,
+            "p95": 0.620000004768372,
+            "p99": 0.739000022411346
+          },
+          "viewport_gpu_ms": {
+            "p50": 1.50199997425079,
+            "p95": 2.06900000572205,
+            "p99": 2.23600006103516
+          },
+          "p95_draw_calls": 773.0,
+          "p95_primitives": 769503.0,
+          "peak_reported_vram_mib": 1425.4,
+          "peak_static_memory_mib": 496.37,
+          "tick_range": [
+            7111.0,
+            21511.0
+          ],
+          "report_sha256": "a64be470c3d670351e7ab3909581b80372759815bbe21b039042e4b4246ba487",
+          "frametimes_sha256": "8f93c63335431c72bf4156e45109f5a215d714767138c01c4adf72e3abc033ff",
+          "manifest_sha256": "c6cf95af8f9f977ec92dea72d68cc6a2006f9e1893fea5da581f2c90fa83ec5e",
+          "host_process_polls": 100
+        },
+        {
+          "run": "high-6-festival-r1",
+          "preset": "festival",
+          "profile_sha256": "b6a359824df5b30cc6540adeaa0d7bff2649ae5a5c76facf7a077758815bafd2",
+          "warmup_s": 30.003648,
+          "sample_s": 60.0025850000005,
+          "frames": 16866,
+          "gpu_samples": 16866,
+          "wall_ms": {
+            "max": 10.283,
+            "p50": 3.413,
+            "p95": 4.512,
+            "p99": 5.432
+          },
+          "viewport_cpu_ms": {
+            "p50": 0.736000001430511,
+            "p95": 0.994000017642975,
+            "p99": 1.21899998188019
+          },
+          "viewport_gpu_ms": {
+            "p50": 1.77999997138977,
+            "p95": 2.41899991035461,
+            "p99": 2.61700010299683
+          },
+          "p95_draw_calls": 1443.0,
+          "p95_primitives": 1450436.0,
+          "peak_reported_vram_mib": 1466.81,
+          "peak_static_memory_mib": 495.08,
+          "tick_range": [
+            7092.0,
+            21491.0
+          ],
+          "report_sha256": "8d2f40e3ec1863c09239019764d5398df698aa538f9c7bdfaf8d49ae361a9b45",
+          "frametimes_sha256": "12e43b0c5247d5befe9ff5e9f808646a3aeff4208b4d389b754167a0ef984e87",
+          "manifest_sha256": "05272af493d0e9ebf4440722b9931ce53f5d7ac8f4788aa250ca33ba4f1f7257",
+          "host_process_polls": 100
+        },
+        {
+          "run": "high-7-off-r1",
+          "preset": "off",
+          "profile_sha256": "8c67b9ec4b29b2ff2e388f54844d4326f63ffeec5de2cd6f0018db54a1bcdb24",
+          "warmup_s": 30.000449,
+          "sample_s": 60.0003820000002,
+          "frames": 26078,
+          "gpu_samples": 26078,
+          "wall_ms": {
+            "max": 6.484,
+            "p50": 2.247,
+            "p95": 2.872,
+            "p99": 3.469
+          },
+          "viewport_cpu_ms": {
+            "p50": 0.39300000667572,
+            "p95": 0.605000019073486,
+            "p99": 0.708000004291534
+          },
+          "viewport_gpu_ms": {
+            "p50": 1.4889999628067,
+            "p95": 2.08500003814697,
+            "p99": 2.2960000038147
+          },
+          "p95_draw_calls": 761.0,
+          "p95_primitives": 769626.0,
+          "peak_reported_vram_mib": 1424.89,
+          "peak_static_memory_mib": 497.72,
+          "tick_range": [
+            7109.0,
+            21508.0
+          ],
+          "report_sha256": "9a01fcfab371081358626dfb4eb0bac22ee217fcfab28c2ec9b3ec785dfdad9c",
+          "frametimes_sha256": "59cb6c3de77cb6295f50e8228ae380fbcdce245b5f721997df5cde19db04f1aa",
+          "manifest_sha256": "9948c52a7d1226045f9486761c5101bc0c3f3c5b1658896f20c1b95f7b19aca3",
+          "host_process_polls": 101
+        },
+        {
+          "run": "high-8-classic_rc-r1",
+          "preset": "classic_rc",
+          "profile_sha256": "3082769576b0bdc5b6a15f2779de0e45128bb723926631f3c46aba918d6ab717",
+          "warmup_s": 30.002781,
+          "sample_s": 60.0017529999999,
+          "frames": 23037,
+          "gpu_samples": 23037,
+          "wall_ms": {
+            "max": 6.701,
+            "p50": 2.529,
+            "p95": 3.291,
+            "p99": 3.949
+          },
+          "viewport_cpu_ms": {
+            "p50": 0.407999992370605,
+            "p95": 0.620000004768372,
+            "p99": 0.746999979019165
+          },
+          "viewport_gpu_ms": {
+            "p50": 1.50300002098084,
+            "p95": 2.08800005912781,
+            "p99": 2.39400005340576
+          },
+          "p95_draw_calls": 773.0,
+          "p95_primitives": 770898.0,
+          "peak_reported_vram_mib": 1425.65,
+          "peak_static_memory_mib": 497.02,
+          "tick_range": [
+            7109.0,
+            21509.0
+          ],
+          "report_sha256": "dd93160bcff180c1462fd3d1d68c70eac094e462864e330ee342357a0c24afde",
+          "frametimes_sha256": "2434f6cbda1cd7dfc787b335781849b8a06420cc73eefd09f8dcc7f1c32f53af",
+          "manifest_sha256": "f91bdd6955a0c532593b5719d7dc79f9eb7cdad9713db57959636169de6e1304",
+          "host_process_polls": 101
+        },
+        {
+          "run": "high-9-festival-r1",
+          "preset": "festival",
+          "profile_sha256": "b6a359824df5b30cc6540adeaa0d7bff2649ae5a5c76facf7a077758815bafd2",
+          "warmup_s": 30.00328,
+          "sample_s": 60.0013939999998,
+          "frames": 16961,
+          "gpu_samples": 16961,
+          "wall_ms": {
+            "max": 9.421,
+            "p50": 3.408,
+            "p95": 4.429,
+            "p99": 5.38
+          },
+          "viewport_cpu_ms": {
+            "p50": 0.731000006198883,
+            "p95": 0.973999977111816,
+            "p99": 1.19900000095367
+          },
+          "viewport_gpu_ms": {
+            "p50": 1.7849999666214,
+            "p95": 2.40400004386902,
+            "p99": 2.53800010681152
+          },
+          "p95_draw_calls": 1442.0,
+          "p95_primitives": 1447218.0,
+          "peak_reported_vram_mib": 1467.06,
+          "peak_static_memory_mib": 496.26,
+          "tick_range": [
+            7080.0,
+            21480.0
+          ],
+          "report_sha256": "3e7f3a7e0ebbfd89f2f3068de157ebb26eee77c5c876ce4cbd9b1b8b9cbba608",
+          "frametimes_sha256": "8b557b842d298eb967889f92d57a465bbec2b29c94a71a790f337720878b975f",
+          "manifest_sha256": "b583db31743c52245abac3e56cd0f48ea9bcec7f197e746b34a2638d8b608ee3",
+          "host_process_polls": 101
+        }
+      ]
+    }
+  }
+}

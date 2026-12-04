@@ -48,7 +48,7 @@ func _run() -> void:
 	Policy.apply({"aircraft_lighting_quality": "low"})
 	rig.reset()
 	rig.advance(8.02, telemetry)
-	var spills: Array[Node] = kit.find_children("strip_spill_*", "OmniLight3D", false, false)
+	var spills: Array[Node] = kit.find_children("strip_spill_*", "OmniLight3D", true, false)
 	check("Low hides decorative spill and show effects", spills.size() == 2 and spills.all(func(light: Node) -> bool: return not light.visible) and _particle_count(stage) == 0)
 	check("Low preserves navigation and orientation equipment", kit.get_node("nav_left").visible and kit.get_node("strip_left").visible)
 	Policy.apply({"aircraft_lighting_reduced_flashes": true})
