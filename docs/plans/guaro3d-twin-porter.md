@@ -25,6 +25,9 @@ uses a chosen 1.60 m span, 2.0448 kg inventory mass and 0.31944 m² wing referen
 area. The default finite-energy variant has one 4S 3200 mAh class pack; an ideal
 bus variant is also available. Component locations, inertia, airfoil behavior,
 control travel, gear and powertrain are estimates, not measured RC specifications.
+The battery sits under the wing leading edge so a full-power ground run does not
+nose over onto the propellers; the [ground-balance record](../../research/guaro3d-twin-porter/README.md#ground-balance--4-december-2026)
+gives the shift, margins and flight-card changes.
 The [planform reducer](../../research/guaro3d-twin-porter/measure_planform.py)
 unions selected projected source triangles at 3,200 and 6,400 midpoint stations,
 then adds an explicitly estimated center fill. This does not establish an airfoil

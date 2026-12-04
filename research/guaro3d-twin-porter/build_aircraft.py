@@ -50,6 +50,8 @@ FINITE = ROOT / "app/data/aircraft/battery/guaro3d_twin_porter_pack.json"
 SCALE = 1.6 / 339.224412
 LE_RAW_Z = 43.180963
 THRUST_RAW_Y = 54.0736181667
+# Battery centroid in source units (z toward nose, x lateral, y up); the balance lever.
+BATTERY_STATION = (42.25, 0, 38)
 PROP_ROWS = [
     (0, .147316, .083534), (.121718, .140707, .077610),
     (.216301, .127637, .074442), (.310089, .110917, .070237),
@@ -142,8 +144,11 @@ def build():
         "aero_reference_point":q(arp,"m","derived",refsrc + "; 25% of tapered mean aerodynamic chord"), "planform":"tapered"}
 
     # Component estimates, explicitly including each physical motor, prop and
-    # ESC. Battery center chosen to balance the inventory near 27.5% MAC; it is
-    # a plausible forward bay location, not a measured or guaranteed fit.
+    # ESC. GTP-07: the battery centre sits in the cabin floor bay under the wing
+    # leading edge (source z 42.25, 125.0 mm aft of the earlier z 68.75 forward
+    # bay). That balances near 37.8% MAC (static margin about 12.8% of mean
+    # chord) so a full-throttle ground run does not nose over onto the
+    # propellers; see the research README. Not a measured or guaranteed fit.
     rows = [
         item("item_fuselage_main","fuselage, covering and structure",.62,(11,0,37),[.98,.14,.18]),
         item("item_wing_main","wing and ailerons",.40,(22,0,55),[c,b,.04]),
@@ -166,11 +171,11 @@ def build():
         item("item_receiver_main","receiver",.012,(5,0,39),[.035,.023,.012]),
         item("item_wiring_main","wiring and connectors",.06,(23,0,40),[.30,.30,.025]),
     ]
-    battery = item("item_battery_main", pack["display_name"], pack["mass_kg"]["value"], (68.75,0,38), pack["dimensions_m"]["value"])
+    battery = item("item_battery_main", pack["display_name"], pack["mass_kg"]["value"], BATTERY_STATION, pack["dimensions_m"]["value"])
     battery["mass"] = copy.deepcopy(pack["mass_kg"])
     battery["mass"]["source"] += "; class pack assumption, not weighed for this aircraft"
     battery["size"] = copy.deepcopy(pack["dimensions_m"])
-    battery["position"]["source"] += "; selected forward bay placement for balance; fit unverified"
+    battery["position"]["source"] += "; cabin-floor placement under the wing leading edge, chosen for ground balance against nose-over at full power; fit unverified"
     battery["energy_source"] = "lipo"
     rows.append(battery)
     mass = sum(row["mass"]["value"] for row in rows)

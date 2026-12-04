@@ -89,6 +89,73 @@ no-load current; the 0.144 Ω per-motor resistance used as a DC port proxy is an
 unverified interpretation of the [published phase resistance](https://innov8tivedesigns.com/badass-2814-600kv-brushless-motor.html).
 The installed reference start speed is 13.0 m/s, not a measured aircraft value.
 
+## Ground balance — 4 December 2026
+
+GTP-07 moves the estimated battery centre 125.0 mm aft, from source station
+z 68.75 to z 42.25 (`BATTERY_STATION` in [build_aircraft.py](build_aircraft.py)):
+from a forward bay to the cabin floor under the wing leading edge. Its height
+and every other input are unchanged; the generator recomputes mass properties,
+CG-dependent derivatives, gear load shares and the thrust-line offset. The fit
+of a 4S 3200 mAh class pack there is not verified.
+
+Before, `test_prop_strike` found a propeller strike 1.07 s into a full-throttle
+runway run. The model's static thrust (about 33 N for both propellers, consistent
+with the BA-2814-600 4S data for 12-inch three-blade propellers) acts 0.053 m
+above the CG, against main wheels only 0.100 m ahead of it. The tail rose at
+1–5 m/s and the aircraft nosed over to −27° with any held elevator. The outboard
+propellers do not blow the tail, so the elevator cannot prevent this. Geometry,
+propellers, thrust and gear match their sources; the CG was the estimate.
+
+| Quantity | Before | After |
+| --- | ---: | ---: |
+| CG aft of wing LE | 60.6 mm (27.7% MAC) | 80.8 mm (37.8% MAC) |
+| Neutral point aft of wing LE | 106.3 mm (50.6% MAC) | unchanged |
+| Static margin | 22.9% of mean chord | 12.8% |
+| Main wheels ahead of CG | 100 mm | 120 mm |
+
+The static margin is (x_NP − x_CG) / c, with x_NP = x_ARP − (Cma / CLa)·c from the
+model's own coefficients about its aerodynamic reference point and c = 0.19965 m.
+The same formula gives 11.6–14.6% for the F4U and both Extra 300s and 7.5% for
+the P-51; other fleet data may use different reference conventions.
+
+Full throttle in one step from the runway start, GDScript reference backend,
+ideal bus, 480 ticks (minimum propeller-disc clearance / maximum nose-down pitch):
+
+| Battery aft | Elevator −0.3 | Neutral | +0.3 |
+| --- | --- | --- | --- |
+| 0 mm (before) | strike at tick 172, −27.0° | strike at 187, −27.4° | strike at 218, −27.2° |
+| 75 mm | strike at 228, −27.0° | 55 mm, −11.9° | 76 mm, −6.8° |
+| 100 mm | 32 mm, −20.1° | 66 mm, −9.3° | 82 mm, −5.1° |
+| **125 mm (chosen)** | **40 mm, −16.8°** | **73 mm, −7.3°** | **87 mm, −3.6°** |
+| 150 mm | 51 mm, −14.0° | 79 mm, −5.7° | 92 mm, −2.4° |
+
+At elevator −0.3 the strike boundary lies between 75 and 85 mm (85 mm clears by
+2 mm), so 40–50 mm of battery travel (6.5–8 mm of CG) remains before a strike;
+with neutral elevator it lies between 25 and 50 mm. The finite-pack variant at
+125 mm clears by 30 / 73 / 87 mm. Clearance at rest stays 129 mm.
+
+The `ft-card-v5` trim, stall, maximum-speed, roll, pitch, climb, modes,
+hands-off, takeoff and landing cases stayed valid for both power sources:
+
+| Simulated result | Before | After |
+| --- | --- | --- |
+| Power-off stall (ideal / pack) | 9.48 / 9.48 m/s | 9.33 / 9.33 m/s |
+| Power-on stall, 50% throttle (ideal / pack) | 9.67 / 9.88 m/s | 9.41 / 9.29 m/s |
+| Maximum level speed (ideal / pack) | 26.9 / 28.0 m/s | 26.8 / 27.9 m/s |
+| Full-aileron roll at start speed (both) | 286 °/s | 281 °/s |
+| Elevator stick to trim at 1.0 / 1.5 × stall (both) | 0.41 / 0.17 | 0.25 / 0.10 |
+| Short period at start speed (ideal) | 1.53 Hz, ζ 0.64 | 1.36 Hz, ζ 0.73 |
+| Phugoid at start speed (ideal) | 5.3 s, ζ 0.30 | 5.0 s, ζ 0.26 |
+| Takeoff liftoff / ground roll (ideal) | 16.1 m/s / 12.8 m | 16.2 m/s / 12.8 m |
+| Landing sink / rollout, no bounce (ideal) | 0.44 m/s / 25.6 m | 0.59 m/s / 25.4 m |
+
+The aft CG needs less up-elevator and pitches more readily: the 0.8 Vmax pull
+reached 20.7° instead of 12.9° angle of attack, and the 50%-power stall now
+drops a wing (53° bank) instead of mushing at the elevator limit. These are
+predictions from estimated data, not physical validation or pilot acceptance.
+The battery position, real CG and ground handling need a built model or flight
+logs. Native parity of the regenerated data remains to be run.
+
 ## Presentation efficiency — 30 November 2026
 
 GTP-06 reduces dictionary updates during polar coverage measurement and indexes

@@ -61,7 +61,7 @@
   "balance": {
     "plan_cg": {
       "value": [
-        0.06060119726790966,
+        0.08077286759184507,
         0.0,
         -0.05131627640284842
       ],
@@ -699,13 +699,13 @@
       },
       "position": {
         "value": [
-          -0.12059998559301802,
+          0.0043910188869308074,
           -0.0,
           -0.0758134973691693
         ],
         "unit": "m",
         "kind": "estimated",
-        "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; component centroid; selected forward bay placement for balance; fit unverified"
+        "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; component centroid; cabin-floor placement under the wing leading edge, chosen for ground balance against nose-over at full power; fit unverified"
       },
       "size": {
         "value": [
@@ -937,7 +937,7 @@
         "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; finite-wing estimate with 0.975 wing and 0.86 tail efficiency factors, assumed low-Re corrections; NACA finite-wing method https://ntrs.nasa.gov/api/citations/19930084818/downloads/19930084818.pdf; low-Re airfoil context, not an identification of this airfoil: https://m-selig.ae.illinois.edu/pubs/SeligMcGranahan-2004-JSEE-SixLRNAirfoils.pdf; simple geometry and actual inventory CG"
       },
       "CLq": {
-        "value": 3.7680441916834875,
+        "value": 3.641927174808658,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; finite-wing estimate with 0.975 wing and 0.86 tail efficiency factors, assumed low-Re corrections; NACA finite-wing method https://ntrs.nasa.gov/api/citations/19930084818/downloads/19930084818.pdf; low-Re airfoil context, not an identification of this airfoil: https://m-selig.ae.illinois.edu/pubs/SeligMcGranahan-2004-JSEE-SixLRNAirfoils.pdf; simple geometry and actual inventory CG"
@@ -985,7 +985,7 @@
         "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; finite-wing estimate with 0.975 wing and 0.86 tail efficiency factors, assumed low-Re corrections; NACA finite-wing method https://ntrs.nasa.gov/api/citations/19930084818/downloads/19930084818.pdf; low-Re airfoil context, not an identification of this airfoil: https://m-selig.ae.illinois.edu/pubs/SeligMcGranahan-2004-JSEE-SixLRNAirfoils.pdf; simple geometry and actual inventory CG"
       },
       "CYr": {
-        "value": 0.17744027044630145,
+        "value": 0.1707444102856168,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; finite-wing estimate with 0.975 wing and 0.86 tail efficiency factors, assumed low-Re corrections; NACA finite-wing method https://ntrs.nasa.gov/api/citations/19930084818/downloads/19930084818.pdf; low-Re airfoil context, not an identification of this airfoil: https://m-selig.ae.illinois.edu/pubs/SeligMcGranahan-2004-JSEE-SixLRNAirfoils.pdf; simple geometry and actual inventory CG"
@@ -1045,7 +1045,7 @@
         "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; finite-wing estimate with 0.975 wing and 0.86 tail efficiency factors, assumed low-Re corrections; NACA finite-wing method https://ntrs.nasa.gov/api/citations/19930084818/downloads/19930084818.pdf; low-Re airfoil context, not an identification of this airfoil: https://m-selig.ae.illinois.edu/pubs/SeligMcGranahan-2004-JSEE-SixLRNAirfoils.pdf; simple geometry and actual inventory CG"
       },
       "Cmq": {
-        "value": -11.37446117601553,
+        "value": -10.625793510026647,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; finite-wing estimate with 0.975 wing and 0.86 tail efficiency factors, assumed low-Re corrections; NACA finite-wing method https://ntrs.nasa.gov/api/citations/19930084818/downloads/19930084818.pdf; low-Re airfoil context, not an identification of this airfoil: https://m-selig.ae.illinois.edu/pubs/SeligMcGranahan-2004-JSEE-SixLRNAirfoils.pdf; simple geometry and actual inventory CG"
@@ -1075,7 +1075,7 @@
         "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; finite-wing estimate with 0.975 wing and 0.86 tail efficiency factors, assumed low-Re corrections; NACA finite-wing method https://ntrs.nasa.gov/api/citations/19930084818/downloads/19930084818.pdf; low-Re airfoil context, not an identification of this airfoil: https://m-selig.ae.illinois.edu/pubs/SeligMcGranahan-2004-JSEE-SixLRNAirfoils.pdf; simple geometry and actual inventory CG"
       },
       "Cnr": {
-        "value": -0.08928159573041666,
+        "value": -0.08489192911068606,
         "unit": "1/rad",
         "kind": "derived",
         "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; finite-wing estimate with 0.975 wing and 0.86 tail efficiency factors, assumed low-Re corrections; NACA finite-wing method https://ntrs.nasa.gov/api/citations/19930084818/downloads/19930084818.pdf; low-Re airfoil context, not an identification of this airfoil: https://m-selig.ae.illinois.edu/pubs/SeligMcGranahan-2004-JSEE-SixLRNAirfoils.pdf; simple geometry and actual inventory CG"
@@ -1540,7 +1540,7 @@
       },
       "thrust_line_offset": {
         "value": [
-          -0.30590918884016716,
+          -0.32608085916410257,
           -0.0,
           0.053039651586353785
         ],
@@ -1567,13 +1567,13 @@
           "source": "research/guaro3d-twin-porter/build_aircraft.py; scaled mesh envelope; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; wheel lowest point; tail wheel approximate"
         },
         "stiffness": {
-          "value": 6410.342261851324,
+          "value": 6222.400920335574,
           "unit": "N/m",
           "kind": "estimated",
           "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; lumped gear surrogate: heave frequency .36 per 240 Hz tick, static load share"
         },
         "damping": {
-          "value": 39.66035984259384,
+          "value": 39.0746445694425,
           "unit": "N·s/m",
           "kind": "estimated",
           "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; assumed 0.3 damping ratio"
@@ -1605,13 +1605,13 @@
           "source": "research/guaro3d-twin-porter/build_aircraft.py; scaled mesh envelope; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; wheel lowest point; tail wheel approximate"
         },
         "stiffness": {
-          "value": 6410.342261851324,
+          "value": 6222.400920335574,
           "unit": "N/m",
           "kind": "estimated",
           "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; lumped gear surrogate: heave frequency .36 per 240 Hz tick, static load share"
         },
         "damping": {
-          "value": 39.66035984259384,
+          "value": 39.0746445694425,
           "unit": "N·s/m",
           "kind": "estimated",
           "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; assumed 0.3 damping ratio"
@@ -1643,13 +1643,13 @@
           "source": "research/guaro3d-twin-porter/build_aircraft.py; scaled mesh envelope; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; wheel lowest point; tail wheel approximate"
         },
         "stiffness": {
-          "value": 2443.665684297348,
+          "value": 2819.548367328848,
           "unit": "N/m",
           "kind": "estimated",
           "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; lumped gear surrogate: heave frequency .36 per 240 Hz tick, static load share"
         },
         "damping": {
-          "value": 24.487076406752728,
+          "value": 26.303032148056303,
           "unit": "N·s/m",
           "kind": "estimated",
           "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; assumed 0.3 damping ratio"
