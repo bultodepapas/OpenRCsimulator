@@ -356,6 +356,7 @@ def run_parity_test(library: Path, godot_arg: Path | None, lock: dict) -> None:
         extension_descriptor("res://"), encoding="utf-8"
     )
     _copy_tree_files(ROOT / "app", project, [
+        "audio/nitro_voice.gd",
         "physics/math3d.gd",
         "physics/rigid_body.gd",
         "physics/integrator.gd",

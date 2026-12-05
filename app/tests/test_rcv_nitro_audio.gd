@@ -192,6 +192,11 @@ func _test_player_factory() -> void:
 		player.observe(_telemetry(), {"throttle": 0.3}, false, true)
 		await process_frame
 		player.refill()
+		var identity: Dictionary = NitroAudio.VehicleDynamics.backend_identity()
+		var expect_native: bool = identity.backend == NitroAudio.VehicleDynamics.BACKEND_NATIVE \
+			and ClassDB.class_exists(&"OpenRCNitroVoice")
+		_check("refill uses the renderer available for the admitted ground backend",
+			player.pushed_frames > 0 and (player.voice.native_render_answers > 0) == expect_native)
 		_check("player refill stays within the configured generator ring",
 			player.capacity_frames > 0 and player.queued_frames <= player.capacity_frames)
 		player.observe(_telemetry(6000.0, 0.3, false, 0.08), {}, false, true)

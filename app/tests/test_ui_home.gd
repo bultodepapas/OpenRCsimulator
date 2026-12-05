@@ -18,6 +18,19 @@ var _failures := 0
 var ui: RefCounted
 
 
+class LifetimeStatistics extends Node:
+	var available := true
+
+	func summary(aircraft_id: String, period: String) -> Dictionary:
+		if period != "lifetime":
+			return {"available": false}
+		if aircraft_id.is_empty():
+			return {"available": available, "airborne_seconds": 7200.0, "completed": 8, "best_streak": 4}
+		if aircraft_id == Catalog.DEFAULT_ID:
+			return {"available": available, "airborne_seconds": 3900.0, "completed": 3, "crashes": 2}
+		return {"available": false}
+
+
 func _check(label: String, ok: bool, detail := "") -> void:
 	if ok:
 		print("ok   ", label)
@@ -64,6 +77,7 @@ func _run() -> void:
 	helicopter_home.free()
 
 	TranslationServer.set_locale("en")
+	_check_lifetime_statistics()
 	var app: Node = load("res://app_root.tscn").instantiate()
 	app.user_args = PackedStringArray()
 	app.preferences_path = PREFS # never the player's own settings
@@ -847,6 +861,27 @@ static func _sessions(n: Node) -> int:
 		if c.get_script() == preload("res://sim/flight_session.gd"):
 			count += 1
 	return count
+
+
+func _check_lifetime_statistics() -> void:
+	var home := Home.new()
+	var service := LifetimeStatistics.new()
+	home.statistics_service = service
+	home.set_aircraft(Catalog.DEFAULT_ID)
+	_check("Home displays the selected aircraft and pilot lifetime summaries",
+		home._statistics_aircraft_summary.text == "Lifetime · 1 h 05 min airborne · 3 completed · 2 crashes"
+		and home._statistics_pilot_summary.text == "Pilot total · 2 h 00 min airborne · 8 completed · best streak 4")
+	service.available = false
+	home.set_aircraft(Catalog.DEFAULT_ID)
+	_check("unavailable lifetime statistics stay distinct from zero",
+		home._statistics_aircraft_summary.text == "Statistics unavailable"
+		and home._statistics_pilot_summary.text == "Statistics unavailable")
+	home.set_aircraft("xcell-60-research")
+	_check("unsupported vehicles keep the activity message when pilot statistics are unavailable",
+		home._statistics_aircraft_summary.text == "Flight statistics are not available for this activity."
+		and home.aircraft_statistics_button.disabled and home._statistics_pilot_summary.text == "Statistics unavailable")
+	home.free()
+	service.free()
 
 
 static func _legend_descriptions(home: Control) -> PackedStringArray:

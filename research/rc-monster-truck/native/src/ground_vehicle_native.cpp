@@ -2,6 +2,7 @@
 // Copyright (c) 2026 OpenRCsimulator contributors
 
 #include "ground_vehicle_kernel.hpp"
+#include "nitro_voice.hpp"
 
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/classes/file_access.hpp>
@@ -711,6 +712,7 @@ public:
 void initialize_openrc_ground_vehicle(godot::ModuleInitializationLevel level) {
 	if (level == godot::MODULE_INITIALIZATION_LEVEL_SCENE) {
 		godot::ClassDB::register_class<OpenRCGroundVehicleNative>();
+		godot::ClassDB::register_class<OpenRCNitroVoice>();
 	}
 }
 

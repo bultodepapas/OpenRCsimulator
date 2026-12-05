@@ -4,6 +4,7 @@ extends AudioStreamPlayer3D
 class_name NitroEngineAudio
 
 const Voice := preload("res://audio/nitro_voice.gd")
+const VehicleDynamics := preload("res://physics/ground_vehicle/vehicle_dynamics.gd")
 const TARGET_SECONDS: float = 0.05
 const BUFFER_SECONDS: float = 0.15
 
@@ -27,7 +28,7 @@ static func create(parent: Node) -> NitroEngineAudio:
 	player.volume_db = -4.0
 	player.max_distance = 70.0
 	player.unit_size = 6.0
-	player.voice = Voice.new()
+	player.voice = _create_voice()
 	player._generator = AudioStreamGenerator.new()
 	player._generator.mix_rate = Voice.RATE
 	player._generator.buffer_length = BUFFER_SECONDS
@@ -36,6 +37,11 @@ static func create(parent: Node) -> NitroEngineAudio:
 	if player.is_inside_tree() and not player.playing:
 		player._begin_playback()
 	return player
+
+
+static func _create_voice() -> RefCounted:
+	# The ground loader checks the installed binary and receipt before native audio is eligible.
+	return Voice.new(VehicleDynamics.backend_identity().get("backend") == VehicleDynamics.BACKEND_NATIVE)
 
 
 ## Feed one accepted telemetry snapshot. Callers may also invoke refill() explicitly.
@@ -101,7 +107,7 @@ func refill() -> int:
 
 func _ready() -> void:
 	if voice == null:
-		voice = Voice.new()
+		voice = _create_voice()
 	if _generator == null:
 		_generator = AudioStreamGenerator.new()
 		_generator.mix_rate = Voice.RATE

@@ -1,6 +1,7 @@
 extends SceneTree
 
 const VehicleDynamics := preload("res://physics/ground_vehicle/vehicle_dynamics.gd")
+const NitroVoice := preload("res://audio/nitro_voice.gd")
 const VehicleData := preload("res://physics/ground_vehicle/vehicle_data.gd")
 const CourseData := preload("res://physics/ground_vehicle/course.gd")
 const GroundTerrain := preload("res://physics/ground_terrain.gd")
@@ -28,6 +29,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 	_native = ClassDB.instantiate("OpenRCGroundVehicleNative")
+	_run_nitro_audio()
 	var identity: Dictionary = _native.backend_identity()
 	if identity.get("backend") != "native" or int(identity.get("abi_version", 0)) != 1 \
 			or identity.get("backend_version") != "openrc-ground-vehicle-native-evaluate-v3" \
@@ -72,6 +74,36 @@ func _initialize() -> void:
 	else:
 		push_error("OPENRC_NATIVE_PARITY_FAILED checks=%d failures=%d" % [_checks, _failures])
 		quit(1)
+
+
+func _run_nitro_audio() -> void:
+	var native := NitroVoice.new(true)
+	var reference := NitroVoice.new()
+	var telemetry := {"engine_running": true, "fuel_kg": 0.08, "fuel_flow_kg_per_s": 0.00032,
+		"throttle_fraction": 0.85, "clutch_slip": -0.7, "clutch_engagement": 0.8, "clutch_torque_nm": -0.2,
+		"wheel_in_contact": PackedByteArray([1]), "wheel_slip_ratio": PackedFloat64Array([0.9])}
+	var answers := 0
+	# Exercise startup, crossing the 17th partial's Nyquist cutoff, pause, restart and shutdown.
+	for step in [[6000, 1], [6000, 367], [45000, 8192], [45000, 368], [8000, 0], [8000, 368], [0, 1102]]:
+		telemetry.engine_rpm = step[0]
+		var paused: bool = step == [45000, 368]
+		var frames: int = step[1]
+		if frames == 0:
+			native.reset_output_fade()
+			reference.reset_output_fade()
+		native.observe(telemetry, {}, paused, true)
+		reference.observe(telemetry, {}, paused, true)
+		var pcm := native.render(frames)
+		var expected := reference.render(frames)
+		if frames > 0 and not paused:
+			answers += 1
+		_checks += 1
+		if native.native_render_answers != answers or pcm.to_byte_array() != expected.to_byte_array() \
+				or native.current_rpm != reference.current_rpm or native.phase_cycles != reference.phase_cycles \
+				or absf(native.last_clutch_level - reference.last_clutch_level) > 1e-14 \
+				or absf(native.last_skid_level - reference.last_skid_level) > 1e-14 \
+				or absf(native.last_transient_level - reference.last_transient_level) > 1e-14:
+			_fail("Nitro audio block %s differs or bypassed native rendering" % str(step))
 
 
 func _make_single_road(course: Dictionary) -> Callable:

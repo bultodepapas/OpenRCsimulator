@@ -10,6 +10,7 @@ const TAU_VALUE: float = 2.0 * PI
 const GATE_FADE_SECONDS: float = 0.006
 const TRANSIENT_DECAY_SECONDS: float = 0.055
 const EXHAUST_HARMONICS: Array[float] = [1.0, 0.55, 0.37, 0.26, 0.19, 0.13, 0.09, 0.06, 0.04]
+static var _native_harmonics := PackedFloat64Array(EXHAUST_HARMONICS)
 
 var phase_cycles: float = 0.0
 var current_rpm: float = 0.0
@@ -34,6 +35,13 @@ var _gate: float = 0.0
 var _transient: float = 0.0
 var _noise_state: int = 2463534242
 var _skid_noise: float = 0.0
+var _native: RefCounted
+var native_render_answers := 0
+
+
+func _init(allow_native: bool = false) -> void:
+	if allow_native and ClassDB.class_exists(&"OpenRCNitroVoice"):
+		_native = ClassDB.instantiate(&"OpenRCNitroVoice")
 
 
 ## Observe a detached simulation telemetry snapshot. This never changes simulation state.
@@ -72,11 +80,11 @@ func observe(telemetry: Dictionary, controls: Dictionary, paused: bool, enabled:
 func render(frames: int) -> PackedVector2Array:
 	var frame_count: int = clampi(frames, 0, MAX_BLOCK_FRAMES)
 	var output := PackedVector2Array()
-	output.resize(frame_count)
 	last_clutch_level = 0.0
 	last_skid_level = 0.0
 	last_transient_level = 0.0
 	if frame_count == 0 or _paused or not _enabled:
+		output.resize(frame_count)
 		return output
 	var fade_step: float = 1.0 / maxf(1.0, RATE * GATE_FADE_SECONDS)
 	var rpm_alpha: float = 1.0 - exp(-1.0 / (RATE * 0.012))
@@ -90,6 +98,27 @@ func render(frames: int) -> PackedVector2Array:
 	if absf(_clutch_slip) > 0.02 and (_clutch_engagement > 0.0 or _clutch_torque_nm != 0.0):
 		var torque_factor: float = clampf(maxf(absf(_clutch_torque_nm), absf(_wheel_drive_torque_nm) * 0.1), 0.0, 1.0)
 		clutch_level = absf(_clutch_slip) * maxf(0.12, _clutch_engagement) * (0.012 + 0.024 * torque_factor)
+	if _native != null:
+		var block: Array = _native.render_block(frame_count, _native_harmonics,
+			PackedFloat64Array([_target_rpm, _target_throttle, float(sound_eligible), flow_fraction,
+				clutch_level, _grounded_skid, fade_step, rpm_alpha, throttle_alpha, transient_decay]),
+			PackedFloat64Array([phase_cycles, current_rpm, _current_throttle, _gate, _transient, _skid_noise, _noise_state]))
+		if block.size() == 2 and block[0] is PackedVector2Array and block[0].size() == frame_count \
+				and block[1] is PackedFloat64Array and block[1].size() == 10:
+			var next: PackedFloat64Array = block[1]
+			phase_cycles = next[0]
+			current_rpm = next[1]
+			_current_throttle = next[2]
+			_gate = next[3]
+			_transient = next[4]
+			_skid_noise = next[5]
+			_noise_state = int(next[6])
+			last_clutch_level = next[7]
+			last_skid_level = next[8]
+			last_transient_level = next[9]
+			native_render_answers += 1
+			return block[0]
+	output.resize(frame_count)
 	for frame in frame_count:
 		var target_gate: float = 1.0 if sound_eligible else 0.0
 		_gate = move_toward(_gate, target_gate, fade_step)

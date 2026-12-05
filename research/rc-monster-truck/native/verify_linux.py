@@ -31,6 +31,7 @@ SOURCE_ROOT = HERE.parents[2]
 NATIVE_REL = Path("research/rc-monster-truck/native")
 SHARED_BUILDER_REL = Path("research/native-slipstream/build.py")
 PARITY_APP_FILES = (
+    "audio/nitro_voice.gd",
     "physics/math3d.gd",
     "physics/rigid_body.gd",
     "physics/integrator.gd",
