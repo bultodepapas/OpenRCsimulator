@@ -1,0 +1,12 @@
+{
+  "native_held_rows_equal": 8,
+  "streaks": 4032,
+  "zero_near": 1,
+  "zero_far": 1810,
+  "all_zero": 1811,
+  "all_positive": 2221,
+  "corrected_quads_intersect_viewport_zero": 192,
+  "corrected_quads_intersect_viewport_positive": 227,
+  "nearplane_straddlers_remaining_after_side_plane_rejection": 0,
+  "scope": "Source positions/float32 fade and separate projected polygon-versus-rectangle axis test; not GPU fragment count, runtime speed or measured optical absorption."
+}

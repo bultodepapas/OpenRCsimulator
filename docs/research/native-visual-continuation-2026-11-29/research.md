@@ -1,0 +1,28 @@
+# Primary research and adaptation
+
+These sources inform the bounded native changes and the deferred experiments. They do not establish a defect without the project's source, image or numerical witness. The per-finding [verification ledger](verification-ledger.json) records disposition; specialist notes retain the detailed arguments.
+
+| Source | Application to this audit |
+| --- | --- |
+| [Khronos GLSL 4.60 specification](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.4.60.html) | Exact vector comparisons, shader math, derivative and precision contracts; prefer narrowly supported algebra over undefined inputs. |
+| [Vulkan vertex post-processing](https://docs.vulkan.org/spec/latest/chapters/vertexpostproc.html) | Homogeneous clipping and renderer-independent, finite zero-fade rejection. |
+| [Filament material documentation](https://google.github.io/filament/main/materials.html) and [physical rendering notes](https://google.github.io/filament/Filament.md) | Material color domains, physically meaningful surface controls and avoiding a global material retune. |
+| [Frostbite: Moving to Physically Based Rendering](https://seblagarde.wordpress.com/2015/07/14/siggraph-2014-moving-frostbite-to-physically-based-rendering/) | Consistent reference exposure, material calibration and separation of scene lighting from pigment decisions. |
+| [Hillaire, scalable production atmosphere](https://sebh.github.io/publications/egsr2020.pdf) | Atmosphere decomposition and practical production compromises; no new volumetric pass is introduced. |
+| [Bruneton atmospheric reference implementation](https://ebruneton.github.io/precomputed_atmospheric_scattering/atmosphere/functions.glsl.html) | Transmittance, geometric domains and independent numerical validation of atmospheric functions. |
+| [Guerrilla: Decima lighting and AA](https://www.guerrilla-games.com/read/decima-engine-advances-in-lighting-and-aa) and [Nubis, SIGGRAPH 2017](https://advances.realtimerendering.com/s2017/) | Outstanding game-world cohesion and cloud lighting references; distant structure and stable motion matter more than indiscriminate extra detail. |
+| [Garg and Nayar rain-streak database](https://www.cs.columbia.edu/CAVE/databases/rain_streak_db/rain_database.html) | Physical streak appearance depends on geometry, lighting and exposure; a width fix alone is not full precipitation realism. |
+| [PBRT camera interface](https://pbr-book.org/4ed/Cameras_and_Film/Camera_Interface) | Camera and shutter conventions behind projected rotor coverage and reproducible captures. |
+| [NVIDIA GPU flow-control idioms](https://developer.nvidia.com/gpugems/gpugems2/part-iv-general-purpose-computation-gpus-primer/chapter-34-gpu-flow-control-idioms) | Uniform exact-zero guards are candidates for avoided work; benefit remains a hardware/compiler measurement. |
+| [NVIDIA floating-point guide](https://docs.nvidia.com/cuda/floating-point/index.html) | Finite-input domains, rounding and independent oracles for the rotor and accumulation witnesses. |
+| [Vulkan query specification](https://docs.vulkan.org/spec/latest/chapters/queries.html) and [Apple shader inspection](https://developer.apple.com/documentation/xcode/inspecting-shaders.md) | GPU timing validity, query availability and target-specific measurement. A software renderer cannot qualify physical-device budgets. |
+| [Kalibera and Jones, rigorous benchmarking](https://kar.kent.ac.uk/33611/) | Independent launch replication, warm-up, paired comparisons and honest uncertainty rather than treating correlated frames as independent trials. |
+| [NASA rotor experiment](https://ntrs.nasa.gov/citations/20205010724) | Aviation reference for wake/rotor reasoning, with the project's own qualified native implementation retained. |
+| [FAA wind-cone specification](https://www.faa.gov/documentLibrary/media/Advisory_Circular/150-5345-27F-Wind-Cone.pdf) | Hardware windsock operating examples; not evidence that the simulator's equilibrium law is already calibrated to a certified cone. |
+| [AMA: Radio Eyes](https://www.modelaviation.com/article/radio-eyes), [IAC field improvements](https://amablog.modelaircraft.org/blog/iac-features-improvements-to-site-4/) and [new-pilot guidance](https://www.amaflightschool.org/getstarted/how-do-i-become-successful-new-pilot) | RC-scale aircraft readability, field layout and operational visual references. |
+| [NASA Earth Observatory precision farming](https://science.nasa.gov/earth/earth-observatory/precision-farming-in-minnesota-40228/) and [FHWA reference](https://highways.dot.gov/media/74896) | Agricultural scale, road/median distinctions and grounded landscape color organization. |
+| [Microsoft Flight Simulator developer options](https://docs.flightsimulator.com/msfs2024/flighting/devmode/menus/options/) | Aviation-simulator reference for fixed rendering/debug state and repeatable view comparisons. |
+
+The most direct art references are the project's accepted LU-28 highway and LU-22-R2 lake-shore lossless captures. Their exact bytes, regions and color statistics are checked in `probes/palette_reference.py`. They preserve project identity and provide a more defensible acceptance target than borrowing another game's uncalibrated screenshot.
+
+The existing host's [spatial shader contract](https://docs.godotengine.org/en/latest/tutorials/shaders/shader_reference/spatial_shader.html) and pinned source are consulted for color, transforms, view matrices and built-in uniforms. Godot is not introduced as a new stack or feature dependency; production changes are native shaders already owned by this project.

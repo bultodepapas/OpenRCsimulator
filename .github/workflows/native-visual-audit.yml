@@ -1,0 +1,114 @@
+name: Native visual audit - current main
+
+on:
+  push:
+    branches: [audit/native-visual-cohesion-2026-11-28]
+    paths:
+      - .github/workflows/native-visual-audit.yml
+      - 'app/**'
+      - 'assets/**'
+      - 'tools/**'
+      - 'research/performance/native_visual_audit/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  select-workloads:
+    name: Pin current-main and focused comparisons
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      cases: ${{ steps.scope.outputs.cases }}
+    steps:
+      - id: scope
+        name: Preserve the full roster and independent comparison controls
+        run: |
+          python3 - <<'PYCASE'
+          import json, os
+          main = "d57e8b44cd7a8179788e84397de333a93c9ceab6"
+          before = "1d93f907547cc25ddaa114412895e1876ebe77bd"
+          workloads = ["field:lake_shore", "field:lake_overview", "field:pilot_north",
+                       "field:plain_highway", "field:plain_field_entry", "field:postcard_pavilion",
+                       "detail:controls", "detail:moon", "detail:roofs", "detail:windsock",
+                       "detail:storm", "detail:paint"]
+          cases = []
+          for renderer in ("gl_compatibility", "forward_plus"):
+              for workload in workloads:
+                  cases.append(dict(renderer=renderer, workload=workload, base=main, mode="cumulative"))
+              for workload in ("field:lake_shore", "field:plain_highway"):
+                  cases.append(dict(renderer=renderer, workload=workload, base=before, mode="cohesion"))
+              for workload in ("lily", "rain", "rotor"):
+                  cases.append(dict(renderer=renderer, workload=workload, base=main, mode="component"))
+          print(json.dumps(cases, indent=2))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              output.write("cases=" + json.dumps(cases) + "\n")
+          PYCASE
+
+  paired-captures:
+    name: Native 1080p (${{ matrix.mode }}, ${{ matrix.renderer }}, ${{ matrix.workload }})
+    needs: select-workloads
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        include: ${{ fromJSON(needs.select-workloads.outputs.cases) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: |
+            app
+            assets
+            tools
+            research/performance/native_visual_audit
+      - name: Fetch the exact comparison baseline
+        env:
+          AUDIT_BASE: ${{ matrix.base }}
+        run: git fetch --no-tags --depth=1 --filter=blob:none origin "$AUDIT_BASE"
+      - name: Install the virtual display and software renderers
+        timeout-minutes: 10
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install -y xvfb xauth libgl1-mesa-dri mesa-vulkan-drivers libvulkan1 libxcursor1 libxinerama1 libxrandr2 libxi6 libxkbcommon0 libfontconfig1 python3-venv
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: |
+            .tools/Godot_v*_linux.x86_64
+            .tools/Godot_v*_linux.x86_64.sha512
+            .tools/Godot_v*_linux.x86_64.zip
+          key: godot-editor-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('app/get-godot.sh') }}
+      - name: Validate source restoration and evidence reduction
+        run: |
+          audit_python="$(app/tests/visual-env.sh)"
+          "$audit_python" -m unittest discover -s tools/graphics -p test_native_visual_audit.py
+      - name: Capture and compare baseline and candidate
+        env:
+          RENDERER: ${{ matrix.renderer }}
+          WORKLOAD: ${{ matrix.workload }}
+          AUDIT_BASE: ${{ matrix.base }}
+          AUDIT_MODE: ${{ matrix.mode }}
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          audit_python="$(app/tests/visual-env.sh)"
+          python3 -m pip --python "$audit_python" install -r tools/godot/requirements-resources.txt
+          godot="$(app/get-godot.sh)"
+          out="$RUNNER_TEMP/native-visual-audit"
+          echo "AUDIT_SHARD=${WORKLOAD/:/-}" >> "$GITHUB_ENV"
+          if [ "$AUDIT_MODE" = component ]; then
+            xvfb-run -a -s "-screen 0 1920x1080x24" "$audit_python" research/performance/native_visual_audit/followup_capture.py \
+              --base "$AUDIT_BASE" --renderer "$RENDERER" --workload "$WORKLOAD" --godot "$godot" --out "$out" --disposable-checkout
+          else
+            xvfb-run -a -s "-screen 0 1920x1080x24" "$audit_python" tools/graphics/native_visual_audit.py \
+              --base "$AUDIT_BASE" --renderer "$RENDERER" --workload "$WORKLOAD" --godot "$godot" --out "$out" --disposable-checkout
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: native-visual-current-${{ matrix.mode }}-${{ matrix.renderer }}-${{ env.AUDIT_SHARD }}-${{ github.sha }}
+          path: ${{ runner.temp }}/native-visual-audit/
+          if-no-files-found: warn
+          retention-days: 14

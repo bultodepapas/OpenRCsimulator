@@ -1,0 +1,44 @@
+{
+  "utc": "2026-02-11T05:48Z",
+  "row_zero_based": 136,
+  "catalogue": [
+    248971,
+    -28216,
+    282,
+    -25
+  ],
+  "lunar_radius_deg": 0.24727637335300148,
+  "lunar_apparent_elevation_deg": 18.22310712054546,
+  "squash": 0.9971434101485097,
+  "sphere_origin": {
+    "sep_deg": 0.13342637668736207,
+    "squash_adjusted_radius_fraction": 0.5405053107404779,
+    "geometric_sun_cosine": -0.3921327255044305
+  },
+  "pilot_view_height_m": 1.7,
+  "star_sphere_radius_m": 19000,
+  "pilot_camera_ray": {
+    "sep_deg": 0.1372209138506843,
+    "squash_adjusted_radius_fraction": 0.5559118918209193,
+    "geometric_sun_cosine": -0.38079848894523693
+  },
+  "source_ephemeris_reused": {
+    "jd": 2461082.7416666667,
+    "gmst": 228.3105989373289,
+    "sun": {
+      "ra_deg": 324.861789201429,
+      "dec_deg": -14.01035474034814,
+      "longitude_deg": 322.50807688884663,
+      "distance_au": 0.9869379840124285
+    },
+    "moon": {
+      "ra_deg": 248.71988766562862,
+      "dec_deg": -27.328820942144784,
+      "longitude_deg": 251.10754465319152,
+      "latitude_deg": -5.277704834205956,
+      "distance_er": 63.436110089296726
+    }
+  },
+  "star_vertex_radiance_positive_given_clear_air": "YES",
+  "rendered_pixel_observation": "NONE"
+}

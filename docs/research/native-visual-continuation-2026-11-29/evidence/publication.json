@@ -1,0 +1,20 @@
+{
+  "reason": "Connected GitHub Git-data API authors the published commits; full trees exactly match reviewed local merges. Comparison refs use the published identities.",
+  "merge_snapshots": [
+    {
+      "local_commit": "86e90b7d6e5352aaf0d8e3cfcc21db863d61826b",
+      "published_commit": "33d3947a368cc4024850cb5a1a537345148f7293",
+      "identical_tree": "f790b333e05ff7526748f063d1eed4b07e15e8dd"
+    },
+    {
+      "local_commit": "ffcc4657b192830f5c202a21b5fb9b02eddaa600",
+      "published_commit": "1d93f907547cc25ddaa114412895e1876ebe77bd",
+      "identical_tree": "05d0afb223712a66358cad5c948596940aa4177f"
+    },
+    {
+      "local_commit": "6f640d367f4ccc1470b9b0ac4ed8abca685acc3c",
+      "published_commit": "5be1adef864bd523965ab56e7102f46d550a905a",
+      "identical_tree": "99515921833062decfae5bf824721c47ce6c9b12"
+    }
+  ]
+}

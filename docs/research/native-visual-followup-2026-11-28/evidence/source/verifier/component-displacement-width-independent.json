@@ -1,0 +1,31 @@
+{
+  "component_receipt_sha256": "30ecc3d57f770d42dcf20884bec0cb1c96e0d18092fb7586965de98a43b7566f",
+  "implementation_probe_sha256": "c1aaf50e253a55c081d6e64ecb467df283e9bd534cb7bb87933ebd7e6fd7dc11",
+  "integrated_rotor_receipt_sha256": "ea31775206bbf0a8d4bfd32d9d2977c4e2277ebe4892bae8c52aa80e670a2ac8",
+  "method": "Independent complex-plane rotation/travelling-wave phasors and pixel-scale inversion over every retained native-expression readback; repeated per-case input uniqueness and both shader versions' digests.",
+  "lily_cases": 240,
+  "lily_old_new_failures": [
+    108,
+    0
+  ],
+  "lily_max_old_new_absolute_error_against_respective_models_m": [
+    6.285783925794042e-07,
+    4.969022495866782e-07
+  ],
+  "rain_cases": 48,
+  "rain_old_new_failures": [
+    8,
+    0
+  ],
+  "rain_max_old_new_absolute_error_against_respective_models_px": [
+    1.0337515334413183e-05,
+    1.0337515334413183e-05
+  ],
+  "integrated_rotor_side_facing_pairs": 533,
+  "integrated_rotor_side_facing_nondentical": 0,
+  "limitations": [
+    "Lily records scalar world delta plus one color/UV component equality; their other channels follow identical source assignments. Source-bound fragment wrapper, synthetic upright transforms.",
+    "Rain uses centered positive distance and assumes perspective and square pixels; this is width only. Off-axis geometry, envelope, fragment fade, scene raster, FPS and hardware are outside the measurement.",
+    "Rotor first three outputs are identical to previously independently reconstructed run, all 533 fourth-channel old/new values now retained."
+  ]
+}

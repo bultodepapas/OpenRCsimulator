@@ -58,9 +58,13 @@ void fragment() {
 	vec3 to_frag = world_pos - CAMERA_POSITION_WORLD;
 	float d = length(to_frag);
 	vec3 v = to_frag / max(d, 1e-3);
-	float h = max(length(v.xz), 1e-4);
-	float az = max(dot(v.xz / h, normalize(lobe_dir.xz + vec2(1e-6, 0.0))), 0.0);
-	vec3 lobe = lobe_lin * pow(az, lobe_k) * exp(-max(asin(clamp(v.y, -1.0, 1.0)), 0.0) / lobe_height);
+	vec3 lobe = vec3(0.0);
+	// Match the ground's exact-zero guard; retain even very faint twilight.
+	if (any(notEqual(lobe_lin, vec3(0.0)))) {
+		float h = max(length(v.xz), 1e-4);
+		float az = max(dot(v.xz / h, normalize(lobe_dir.xz + vec2(1e-6, 0.0))), 0.0);
+		lobe = lobe_lin * pow(az, lobe_k) * exp(-max(asin(clamp(v.y, -1.0, 1.0)), 0.0) / lobe_height);
+	}
 	vec3 haze = haze_lin + sun_lin * pow(max(dot(v, sun_dir), 0.0), 8.0) * sun_scatter + lobe;
 	FOG = vec4(haze, 1.0 - exp(-beta * d));
 }

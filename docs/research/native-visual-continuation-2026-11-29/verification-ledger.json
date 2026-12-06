@@ -1,0 +1,196 @@
+{
+  "upstream": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+  "pre_treatment": "1d93f907547cc25ddaa114412895e1876ebe77bd",
+  "scope": "pre-push independent source/intake and historical raw replay; refresh source hashes and append current native evidence separately",
+  "claims": [
+    {
+      "id": "HIST-LILY",
+      "status": "accepted",
+      "source": "lake_plants.gd:90–95,122–125; lily_pad.gdshader:19–35",
+      "independent_evidence": "Actual upright positive scales and analytic world-wave transformation. Independent complex-plane oracle reproduced 240 cases, max absolute error 4.97e-7 m, 108 original failures. Original 1080p stills include exact calm controls.",
+      "limit": "Exact contact with tessellated water, merged-scene captures and physical hardware remain separate."
+    },
+    {
+      "id": "HIST-RAIN-WIDTH",
+      "status": "accepted",
+      "source": "rain_streaks.gdshader:66–71",
+      "independent_evidence": "Centered perspective width is max(physical width,1.6 pixel widths); confirmed 48 historical numerical tuples, eight original failures. Original matched RGB changes at 12 m, 55 GL and 54 FP pixels. Near/off untouched.",
+      "limit": "Off-axis width, in-flight appearance and physical frame rates remain unmeasured."
+    },
+    {
+      "id": "HIST-RAIN-CLIP",
+      "status": "accepted",
+      "source": "rain_streaks.gdshader:40–54; raw original and width-only A/B/B/A",
+      "independent_evidence": "Fade is instance uniform, zero alpha, depth write disabled. All four clip vertices equal x=2,w=1. Recounted 76,960 vertex records (47,872 positive, 29,088 zero) and independently replayed all four held views bit-identical vs width-only on both backends.",
+      "limit": "Local numerical metadata and original native images support semantics. Divergent and mixed FP timings preclude guaranteed speedup."
+    },
+    {
+      "id": "HIST-ROTOR",
+      "status": "accepted",
+      "source": "heli_night_rotor.gdshader:50–84",
+      "independent_evidence": "Differentiated projected ring centerline for 533 input poses, max relative speed error 5.20e-7, 403 original failures. Three dark baselines recover 45–55 pixels on both software backends; face-on exact.",
+      "limit": "Includes caps, mesh orientation and interpolation. Historical FP component throughput falls 5.426% and 2.263%; pilot survival and motion untested."
+    },
+    {
+      "id": "ART-PBR-MEDIAN",
+      "status": "conditional",
+      "source": "countryside_surface.gdshader:149–165; LU-28/captures/plain_highway.png",
+      "independent_evidence": "Accepted historical Compatibility art reference, decoded source RGB and isolated adjacent road control. Historical 1080p GL 50.21/66.26/30.00 (median), FP 136.00/143.43/108.61. Candidate uses existing transfer at median only. Independent IEC swatch 0.068384854/0.094629627/0.030074104.",
+      "limit": "Art calibration, not proof of original author intent. Require numeric and same-main native A/B target-vs-road color difference convergence ≥50%, preserved markings/headland/turf, repeated frames and timing."
+    },
+    {
+      "id": "ART-PBR-BANK",
+      "status": "conditional",
+      "source": "bank.gdshader:41–50,94–101; LU-22-R2/accepted/lake_shore.png",
+      "independent_evidence": "Historic accepted exposed-bank RGB 85.60/76.73/49.82; historical GL 83.74/75.71/50.43, FP 154.86/145.62/127.33. Same sky ROI around 136/160/183. Independently decoded both triplets and analytic mask bounds: full-earth min wet = .189283676, wet-zero max earth = .935098364, exact UV shore wet=.758336–.914464.",
+      "limit": "Hosted scene measurement prerequisite. Reference exposed-bank/sky contrast distance must shrink by ≥50%. No pure-dry endpoint in that image; test ramp, stable wetness/land controls, turf, sky and bed visibility. No claim of field-measured pigment."
+    },
+    {
+      "id": "ARCH-LIGHT-LOBE",
+      "status": "accepted",
+      "source": "bank.gdshader:111–125; countryside_surface.gdshader:192–208; ridge_haze.gdshader:58–70; atmosphere.gd:604–647",
+      "independent_evidence": "Exact-zero uniform bypass avoids explicit angular path on fixed day, leaves positive subnormal/tiny LUT values on same path. Independent original/candidate matching 720 paired RGBA result digests (40 rays × 6 states × 3), current code diff retains the initial beam and fog response. No textures or derivatives were moved into branch.",
+      "limit": "Accepted source opportunity for guarded inactive work. Silicon time or whether compiler executes that path is unmeasured. Cumulative field campaign does not isolate guard timing from all other edits."
+    },
+    {
+      "id": "ARCH-RAIN-CADENCE",
+      "status": "deferred",
+      "source": "lens_stack.gd:558–572,754–801; rain_streaks.gdshader:40–46",
+      "independent_evidence": "_advance_rain increments float32 world travel by frame dt. Independent 600 s float32 sums at constant vertical −5.2 m/s: −3120.11181640625 (30 FPS) vs −3117.095703125 (120), difference 3.01611328125 m.",
+      "limit": "Pre-existing presentation cadence sensitivity. Held constant-clock fixtures use zero delta; visible trajectory drift not proven. Tick-owned integration/sampling needs dedicated owner."
+    },
+    {
+      "id": "MATH-RUNNER-PHASE",
+      "status": "deferred",
+      "source": "lens_stamp.gdshader:108–110,169–188; lens_stack.gd:953–1005; pinned cafc17a19 canvas shaders",
+      "independent_evidence": "Stock 2D affine transform z-basis xy zero. Phase formula therefore duplicates normalized meander at equal growth. Stored RNG seed is not uploaded in runner lane. Center/reach dimensionless proposal preserves simple uniform viewport scaling; bare position does not.",
+      "limit": "Positional phase choices and edge clipping need same-state native crop/resize controls. No visible benefit or FPS claim."
+    },
+    {
+      "id": "MATH-RUNNER-BOUNDS",
+      "status": "deferred",
+      "source": "lens_stamp.gdshader:169–188; lens_stack.gd:999–1004",
+      "independent_evidence": "0.06L quad half-width, 0.0348L bead radius. At late growth the off-axis tip can exceed quad; choosing another phase changes its extent.",
+      "limit": "Nonzero distance witness; raster severity and bounds/geometry fix require targeted draws."
+    },
+    {
+      "id": "MATH-DROP-BOUNDS",
+      "status": "deferred",
+      "source": "lens_drop.gdshader:39–53; drop_pool.gd:254–281",
+      "independent_evidence": "seed .5, across e+1.05, theta 0 gives signed head −0.021040262455 beyond nominal support. SDF shading can be truncated geometrically.",
+      "limit": "Proposed quad padding adds coverage and may exceed CPU bounds. Require native clipped-edge controls, cost and culling check."
+    },
+    {
+      "id": "LIGHT-WATER-ADAPTER",
+      "status": "deferred",
+      "source": "water_material.gd:63–90; atmosphere.gd:604–647; world.gd:752–758,1174–1179",
+      "independent_evidence": "Empty lighting selects nonempty state's color/direction but k=8,height=1.5708 defaults, while general haze uploader uses all four live state values. Paused refresh uses water adapter and next actual flow step can repair it.",
+      "limit": "Pre-existing host inconsistency; defer to owner, pin exact startup/paused date, named region and restored flow step as controls."
+    },
+    {
+      "id": "WATER-EDGE",
+      "status": "deferred",
+      "source": "water.gdshader:193–204",
+      "independent_evidence": "Zero refract offset still clamps UV between .001/.999. At 1920×1080 internal extent edge pixel center shifts 1.42/0.58 texels if depth test accepts.",
+      "limit": "Potential on-screen edge error conditional on varying sampled content and depth. No new production change."
+    },
+    {
+      "id": "WATER-TRANSPORT",
+      "status": "accepted",
+      "source": "water.gdshader:188–225; lake_planar_reflection.gd:83–94,131–143",
+      "independent_evidence": "Source routes opaque transmitted color through diffuse albedo. Modifier for sampled bed color = (1−foam)(1−0.76F)exp(−.46*path) at defaults. Optional active planar excludes basin from reflected mask; fallback probe can include it. Water may legitimately change under bank pigment.",
+      "limit": "These are material boundaries, not a guarantee of bit-identical open water or a physical brightness model. Test projected mode and foreground controls."
+    },
+    {
+      "id": "FX-SECONDARY-LOBE",
+      "status": "conditional",
+      "source": "sky_state.gd:307–322,384–391; sky.gdshader:81–93,183–184; atmosphere.gd:604–647",
+      "independent_evidence": "Confirmed intentionally sky-only second positive lobe; independent table calculation for full-flux contrived opposite azimuths gives secondary Y=2.103641e−6 at Sun−14/Moon+14 and .7076144e−6 at −14.5/+14.5.",
+      "limit": "Representation difference established, visual defect rejected without exposure, lens, horizon and camera-matched image. Do not expand all terrain shaders."
+    },
+    {
+      "id": "FX-ROTOR-WRAP",
+      "status": "deferred",
+      "source": "heli_night_rotor.gdshader:33–47,81–101; heli_night_rotor.gd; helicopter_main.gd:505,523; hx700_electric_3d_experimental.json:168",
+      "independent_evidence": "At one completed turn two adjacent binary32 absolute ω values 376.991119385/376.991149902 rad/s generate modulo remainders 0 and 4.76837e−7; endpoint coverage 2→3 instead of continuous exposure. Sign does not repair discontinuity. Tail ratio design 4.9230771 allows threshold at ~731 rpm main.",
+      "limit": "Preexisting shutter integration approximation; display caps/interpolation may conceal. Requires precise signed omega sweep and pixel-integrated energy, stationary control and target timings. No claim of physical rotor RPM measurements."
+    },
+    {
+      "id": "PERF-HISTORICAL",
+      "status": "accepted",
+      "source": "Historical runs 46189189351, 46191456008, 46192707535; original zipped captures for 13 complete jobs",
+      "independent_evidence": "Independent 13/13 source-bound complete ZIP replays, 52 process observations, camera/control equality, natural exits, native-resolution PNG totals and repeated hashes, raw 30-interval throughput recomputation. Two aborts and incomplete repeat lily omitted. No pooling sign-changing trials.",
+      "limit": "Physical GPU, frame-attributed GPU queries, VRAM residency, complete pilot flight and main performance unqualified."
+    },
+    {
+      "id": "PERF-PHYSICAL-EXTRAPOLATION",
+      "status": "rejected",
+      "source": "llvmpipe host identities; fixed Mesa software runner in capture harness",
+      "independent_evidence": "Native engine on CPU rendering may validate pixels and bounded software throughput. Render loop timings, resource samples and wall latency do not establish target display/input-to-photon frame delivery or physical GPU performance.",
+      "limit": "Need actual named hardware and correct present mode, resolution and idle host; uncertainty for small deltas."
+    },
+    {
+      "id": "AVI-READABILITY",
+      "status": "conditional",
+      "source": "ugly_stik_geometry.gd:20; app/spec.gd:59,81; pilot_camera.gd:27–38; historic VQ-01d",
+      "independent_evidence": "100m pinhole nominal 1.524m at 1080p, 50° vertical FOV: 17.648 px. A constant 30px target yields ~30.68° FOV. Historical 720p with different extent and zoom cannot supply current silhouette acceptance.",
+      "limit": "Current aircraft pixels, contrast, camera motion, pilot decision and human acceptance absent. Do not infer game readability from nominal extents, stills without aircraft or photos."
+    },
+    {
+      "id": "AVI-NATIVE-SMOKE",
+      "status": "accepted",
+      "source": "main.gd:4266–4280,4387–4397; flight_session.gd:3603–3610; smoke_wash.gd:35–39; profile_process.gdshader:125,140–144",
+      "independent_evidence": "Current-main native endpoint wash reaches presentation particle birth in carrier/body axis and later relaxes toward wind. Source identification only; audited production subset touches none of the host/particle/physics paths.",
+      "limit": "No smoke, physics or flight-model change attributed to this continuation. Numerical calibration, Native vs reference target or measured propwash not inferred."
+    },
+    {
+      "id": "ART-READABILITY-REFERENCES",
+      "status": "conditional",
+      "source": "LU-22-R1/R2 and LU-28 native art anchors; previous first-audit pilot, storm and paint cameras",
+      "independent_evidence": "Images supply the narrowly identified art direction and local RGB targets; established-simulator/field photos and prior composition refs can motivate controlled hypotheses only.",
+      "limit": "Do not infer correct exposure, whole-vehicle contrast, pilot orientation or photometric material from screenshots. No additional production treatments."
+    },
+    {
+      "id": "SOURCE-MAIN-COVERAGE",
+      "status": "accepted",
+      "source": "git rev-parse d57e8b44, 33d3947a3, 1d93f9075; checked app + assets source identities",
+      "independent_evidence": "All 13 candidate shader originals at main match historical baseline. No duplicate main fixes. Exact source-only transfer for named shader formulas; new host atmosphere, camera, foliage and scheduling prevent transfer of old scene timings.",
+      "limit": "New 1080p cumulative main comparison and component ablations mandatory before any fresh-raster/performance verdict."
+    },
+    {
+      "id": "SOURCE-PROTOCOL",
+      "status": "conditional",
+      "source": "native_visual_audit.py; native_visual_audit/followup_capture.py; native-visual-audit.yml; review_native_followup.py:69,323",
+      "independent_evidence": "34 matrix rows: 24 cumulative, 4 final treatment-vs-ffcc field, 6 component. Three-shader current-main ablation changes only 3 blobs within 15-delta candidate leaving 12 held. Before-ffcc comparisons include both pigment and fog and do not isolate pigment timing.",
+      "limit": "Fresh exact-source manifests, original PNG/ABBA replay, register references and control baseline drift. Legacy reviewer rejects d57 unless explicitly adapted to verify this exact current assembly. No physical hardware verdict."
+    },
+    {
+      "id": "AVI-SMOKE-CADENCE",
+      "status": "accepted",
+      "source": "main.gd:463–465,1477–1484,1529,4261–4262; presentation_cadence.gd",
+      "independent_evidence": "Cadence 1 batches consecutive ticks; rate zero selects per-tick visual calls. A per-sampled-call overhead does not automatically multiply to four calls per rendered frame at 60 FPS.",
+      "limit": "Measure actual sampled calls per frame at default settings, gap/reset boundaries, particle clocks and normal production route; do not advertise prior microbenchmark as current FPS."
+    },
+    {
+      "id": "AVI-ROTOR-SHUTTER-SCALE",
+      "status": "accepted",
+      "source": "propeller_blur.gd:468–481; heli_night_rotor.gd:8,65–75; helicopter_main.gd:351–389",
+      "independent_evidence": "Two-bladed prop at 900 and 1440 RPM yields 30 and 48 Hz blade passage; fixed 1/60 s night exposure sweeps each point through 90° and 144°. This only relates the two separate display models.",
+      "limit": "No FPS gain, observed signed motion, pilot readability or measured real RPM are established by the angular conversion."
+    },
+    {
+      "id": "AVI-MAST-WIND",
+      "status": "accepted",
+      "source": "field.gd:529–539; windsock_motion.gd:19,155–158",
+      "independent_evidence": "The pole is sampled spatially; the pole motion’s settled inflation ratio in aligned 3 m/s wind is 3/7.71667 = .38877. This is distinct from vegetation using an aircraft wind sample.",
+      "limit": "Fixture/prototype calibration and external windsock standards do not establish physical validation or certification."
+    },
+    {
+      "id": "FX-CLOUD-RESEARCH",
+      "status": "rejected",
+      "source": "sky.gdshader:215–314; cloud_relief.gdshaderinc:5–25; atmosphere.md and linked production literature",
+      "independent_evidence": "Current renderer already has vertically ordered weather decks plus conditional fragment cloud relief. Literature for other cloud volume or streak approaches establishes ideas, not a reproducible fault or a forecast of OpenRC FPS.",
+      "limit": "No shader rewrite justified from another engine’s measured performance; any future technique needs its own project image and cost acceptance."
+    }
+  ]
+}

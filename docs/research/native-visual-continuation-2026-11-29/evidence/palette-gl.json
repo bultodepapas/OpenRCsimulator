@@ -1,0 +1,66 @@
+{
+  "renderer": "llvmpipe (LLVM 19.1.7, 256 bits)",
+  "GL": "4.5 (Core Profile) Mesa 25.0.7-2+deb13u1",
+  "EGL": "1.5",
+  "scenarios_per_variant": 45,
+  "source_sha256": {
+    "before": {
+      "app/render/landscape_upgrade/countryside_surface.gdshader": "9dc794c13360241358ba1e8505550dccbe967de8f76d0b39e4d24f984196797b",
+      "app/render/lake/bank.gdshader": "4695deb64a07893acd27d36e1df2583e86399d4ceccb21e5b27de46a3285a0b4",
+      "app/scenery/vertex_color_linear.gdshaderinc": "61b97ddbb6278497e8f297ac7d6aaef67e258c15ce7d91ffd64dd04afea43ab2"
+    },
+    "candidate": {
+      "app/render/landscape_upgrade/countryside_surface.gdshader": "e16e180b9d83d50b35829a3adfbd5e5f20ede3f44335d26caad0c7170d964425",
+      "app/render/lake/bank.gdshader": "a692ef1128687b7140da3cfc170b650972e0f6c6e619c6c0607871bc95a480f4",
+      "app/scenery/vertex_color_linear.gdshaderinc": "61b97ddbb6278497e8f297ac7d6aaef67e258c15ce7d91ffd64dd04afea43ab2"
+    }
+  },
+  "variants": {
+    "before-Compatibility-domain": {
+      "max_abs_error_against_art_oracle": [
+        1.015663145254031e-08,
+        7.506607058171966e-08
+      ],
+      "failing_cases_median_bank": [
+        0,
+        0
+      ],
+      "shader_sha256": "e864306d3e5340e3fbda98d4ed1406c29e011f0a9ec7cb72ea37d4974d0169f3"
+    },
+    "before-Forward+-domain": {
+      "max_abs_error_against_art_oracle": [
+        0.2797222303551953,
+        0.4881115881181509
+      ],
+      "failing_cases_median_bank": [
+        30,
+        30
+      ],
+      "shader_sha256": "d8eb3c7663b54f63ed9faa30dc5e9cc57aa456dc49992809fbf34698c79eda65"
+    },
+    "candidate-Compatibility-domain": {
+      "max_abs_error_against_art_oracle": [
+        1.015663145254031e-08,
+        7.506607058171966e-08
+      ],
+      "failing_cases_median_bank": [
+        0,
+        0
+      ],
+      "shader_sha256": "7428247909680bbdf629476a24487f402a12955734af8e231bdd8b275d2a4e64"
+    },
+    "candidate-Forward+-domain": {
+      "max_abs_error_against_art_oracle": [
+        1.3445393381994464e-08,
+        4.7442987677337456e-08
+      ],
+      "failing_cases_median_bank": [
+        0,
+        0
+      ],
+      "shader_sha256": "8376bbac547fe933410b446618c210c6fa3e37a7e49b3915bd6f3f8872a61445"
+    }
+  },
+  "unchanged_Compatibility_paired_cases": 45,
+  "unchanged_zero_coverage_Forward_paired_cases": 15
+}

@@ -1,0 +1,86 @@
+{
+  "candidate": "1d93f907547cc25ddaa114412895e1876ebe77bd",
+  "main": "d57e8b44cd7a8179788e84397de333a93c9ceab6",
+  "scope": "Source comparison and analytic witnesses; no engine, plume photographs, hardware benchmark or human orientation scores.",
+  "observed_worktree_diff_bytes_against_main": 0,
+  "diff_paths": [
+    "app/main.gd",
+    "app/sim/flight_session.gd",
+    "app/sim/native_stage.gd",
+    "app/physics",
+    "app/render/smoke",
+    "app/tests/test_native_endpoint_wash.gd",
+    "research/native-kernel/src/nk_kernel.cpp"
+  ],
+  "upstream_git_blob_ids": {
+    "app/main.gd": "6ab4cc9f0a2a77c029ecc8766c2bc19d413bae9e",
+    "app/render/presentation_cadence.gd": "fb69587e21605df6f5c7035d8c7b7b1e8010e9d3",
+    "app/render/smoke/smoke_wash.gd": "fa5e0a7ab81a2b86873301802083d3d4ed548223",
+    "app/sim/flight_session.gd": "feef412044f00886cda1855ea9df5242eade617f",
+    "app/sim/native_stage.gd": "290895b4773912e71b36c3cb06e012861d6f7f62",
+    "app/render/smoke/profile_process.gdshader": "b3754330319be675987b49b5abe70148c8fa8021",
+    "app/tests/test_native_endpoint_wash.gd": "e0a08f48afa03b780d4a2717326ab336298767ca",
+    "research/native-kernel/src/nk_kernel.cpp": "b1e33aa43a0aa47a430183cd56087e7bc72a2417"
+  },
+  "observer": {
+    "default_render_frames_per_sample": 1,
+    "per_tick_override": 0,
+    "max_interval_s": 0.1
+  },
+  "projection": {
+    "source": "nominal authored Stik span",
+    "span_m": 1.524,
+    "height_px": 1080,
+    "vertical_fov_deg": 50,
+    "current_constant_zoom_reference_px": 30,
+    "rows": [
+      {
+        "distance_m": 20,
+        "locked_50deg_px": 88.24217076512731,
+        "constant_deg": 50,
+        "constant_px": 88.24217076512731
+      },
+      {
+        "distance_m": 50,
+        "locked_50deg_px": 35.29686830605093,
+        "constant_deg": 50,
+        "constant_px": 35.29686830605093
+      },
+      {
+        "distance_m": 100,
+        "locked_50deg_px": 17.648434153025466,
+        "constant_deg": 30.680046205654836,
+        "constant_px": 30.0
+      }
+    ]
+  },
+  "two_blade_reference": [
+    {
+      "rpm": -900,
+      "day_blade_pass_hz": 30.0,
+      "night_signed_sweep_deg_per_LED": -90.0
+    },
+    {
+      "rpm": 0,
+      "day_blade_pass_hz": 0.0,
+      "night_signed_sweep_deg_per_LED": 0.0
+    },
+    {
+      "rpm": 900,
+      "day_blade_pass_hz": 30.0,
+      "night_signed_sweep_deg_per_LED": 90.0
+    },
+    {
+      "rpm": 1440,
+      "day_blade_pass_hz": 48.0,
+      "night_signed_sweep_deg_per_LED": 144.0
+    }
+  ],
+  "wind_cue_reference": {
+    "aligned_wind_mps": 3,
+    "equilibrium_inflation_model": 0.3887687305534641,
+    "full_extension_knots": 15,
+    "equipment_standard_swivel_min_knots": 3,
+    "passive_cloth_inflation_is_measured": false
+  }
+}

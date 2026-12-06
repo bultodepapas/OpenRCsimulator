@@ -5,6 +5,8 @@
 shader_type spatial;
 render_mode cull_back;
 
+#include "res://scenery/vertex_color_linear.gdshaderinc"
+
 uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D soil_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D asphalt_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -34,6 +36,10 @@ uniform float beta = 0.00017;
 varying vec3 world_pos;
 
 void vertex() {
+	// The bake writes one sRGB hex tint per triangle. Decode once per vertex on
+	// RD; Compatibility keeps its authored palette and source_color photographs
+	// keep their own sampler conversion. UV2 metadata and alpha are untouched.
+	COLOR.rgb = vertex_color_to_linear(COLOR.rgb);
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	// Bounded projected offset: keep X/Y coverage at the unbiased render position
 	// while separating flat overlays from the 21 km depth buffer at aerial distance.
@@ -114,7 +120,9 @@ vec3 cultivated_field(vec3 palette, float kind, float row_length_m, vec2 field_u
 	stubble *= 1.0 + 0.18 * windrow - 0.06 * rows;
 	field = mix(field * (1.0 - (maize ? 0.23 : 0.10) * rows), stubble, harvested);
 	field *= 1.0 - 0.20 * tramlines * interior;
-	vec3 headland = mix(vec3(0.35, 0.40, 0.23), palette, 0.28) * photo_value(grass);
+	// Keep this fixed headland swatch in the same working color space as the mesh palette.
+	vec3 headland_palette = vertex_color_to_linear(vec3(0.35, 0.40, 0.23));
+	vec3 headland = mix(headland_palette, palette, 0.28) * photo_value(grass);
 	return mix(headland, field, interior);
 }
 
@@ -142,7 +150,9 @@ void fragment() {
 		float median = 1.0 - smoothstep(2.0 - max(fwidth(cross_m), 1e-4),
 			2.0 + max(fwidth(cross_m), 1e-4), abs(cross_m));
 		vec3 grass = texture(grass_tex, vec2(cross_m, along_m) / max(grass_tile_m, 0.001)).rgb;
-		vec3 median_palette = vec3(0.29, 0.34, 0.19);
+		// Match LU-28's accepted Compatibility grass appearance, keeping this
+		// chosen pigment in the same material domain as the field/headland palette.
+		vec3 median_palette = vertex_color_to_linear(vec3(0.29, 0.34, 0.19));
 		albedo = mix(road, median_palette * photo_value(grass), median);
 
 		float half_width = full_width_m * 0.5;
@@ -182,9 +192,13 @@ void fragment() {
 	vec3 to_frag = world_pos - CAMERA_POSITION_WORLD;
 	float d = length(to_frag);
 	vec3 v = to_frag / max(d, 1e-3);
-	float h = max(length(v.xz), 1e-4);
-	float az = max(dot(v.xz / h, normalize(lobe_dir.xz + vec2(1e-6, 0.0))), 0.0);
-	vec3 lobe = lobe_lin * pow(az, lobe_k) * exp(-max(asin(clamp(v.y, -1.0, 1.0)), 0.0) / lobe_height);
+	vec3 lobe = vec3(0.0);
+	// Match the ground's exact-zero guard; retain even very faint twilight.
+	if (any(notEqual(lobe_lin, vec3(0.0)))) {
+		float h = max(length(v.xz), 1e-4);
+		float az = max(dot(v.xz / h, normalize(lobe_dir.xz + vec2(1e-6, 0.0))), 0.0);
+		lobe = lobe_lin * pow(az, lobe_k) * exp(-max(asin(clamp(v.y, -1.0, 1.0)), 0.0) / lobe_height);
+	}
 	vec3 haze = haze_lin + sun_lin * pow(max(dot(v, sun_dir), 0.0), 8.0) * sun_scatter + lobe;
 	FOG = vec4(haze, 1.0 - exp(-beta * d));
 }
