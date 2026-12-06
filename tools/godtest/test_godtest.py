@@ -422,6 +422,9 @@ class SupervisionTests(unittest.TestCase):
             source = root / "app/project.godot"
             source.parent.mkdir()
             source.write_bytes(b"changed after source identity")
+            imported = root / "app/.godot/imported"
+            imported.mkdir(parents=True)
+            (imported / "fixture.ctex").write_bytes(b"import")
             output = root / "run"
             output.mkdir()
             identity = {"files": {"app/project.godot": hashlib.sha256(b"original identity").hexdigest()}}

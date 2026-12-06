@@ -6,6 +6,7 @@ const AircraftData := preload("res://physics/aircraft_data.gd")
 const RigidBody := preload("res://physics/rigid_body.gd")
 const Scenarios := preload("res://sim/scenarios.gd")
 const Collision := preload("res://sim/scenery_collision.gd")
+const CollisionWorld := preload("res://scenery/collision_world.gd")
 
 # West and east abutments in Godot x/z metres. Test routes are relative to these
 # landmarks, independent of the obstacle inventory being tested.
@@ -33,9 +34,12 @@ func _initialize() -> void:
 		return
 	world = built.world
 	var rebuilt := Kyoto.build_contacts({proxies = []})
-	if not ResourceLoader.exists(Kyoto.CONTACTS_PATH) or not rebuilt.ok or var_to_bytes(rebuilt.world) != var_to_bytes(world):
+	if not rebuilt.ok or Kyoto.baked_contact_bytes() != var_to_bytes(world) \
+			or not Kyoto.contacts_match_source(world, rebuilt.world):
 		printerr("The packed contact inventory differs from the source geometry or broadphase")
 		failures += 1
+	else:
+		_check_bake_comparison(rebuilt.world)
 	var other: Dictionary = Kyoto.collision_world(field.field).world
 	var first_id: String = world.proxies[0].id
 	other.proxies[0].id = "changed-in-another-flight"
@@ -70,6 +74,29 @@ func _initialize() -> void:
 		_position(SHIJO, ramp_fraction, -5.0, 0.29), "bridge:Shijo:ApproachWalk1", true)
 	print("Kyoto bridge contacts: %d failures" % failures)
 	quit(1 if failures else 0)
+
+
+func _check_bake_comparison(rebuilt: Dictionary) -> void:
+	var modified := rebuilt.duplicate()
+	modified.proxies = rebuilt.proxies.duplicate()
+	var proxy: Dictionary = modified.proxies[0].duplicate()
+	modified.proxies[0] = proxy
+	proxy.sin_heading += 1e-14
+	var indexed := CollisionWorld.with_city_obstacles({proxies = modified.proxies.duplicate(true)}, [], [], [])
+	modified.identity = indexed.world.get("identity", "")
+	if not Kyoto.contacts_match_source(modified, rebuilt):
+		printerr("Cross-platform heading roundoff should match the source")
+		failures += 1
+	modified.identity = rebuilt.identity
+	if Kyoto.contacts_match_source(modified, rebuilt):
+		printerr("The baked inventory must retain its own exact identity")
+		failures += 1
+	proxy.north += 0.01
+	indexed = CollisionWorld.with_city_obstacles({proxies = modified.proxies.duplicate(true)}, [], [], [])
+	modified.identity = indexed.world.get("identity", "")
+	if Kyoto.contacts_match_source(modified, rebuilt):
+		printerr("A displaced collision proxy should fail source verification")
+		failures += 1
 
 
 func _across(label: String, bridge: Array, fraction: float, altitude: float, expected: String, point := false) -> void:

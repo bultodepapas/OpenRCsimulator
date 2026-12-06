@@ -45,6 +45,8 @@ GODOT_ERROR = re.compile(r"^\s*(?:(?:SCRIPT|SHADER)\s+)?ERROR:", re.M)
 # Python reports a POSIX child terminated by SIGABRT as return code -6.
 SIGABRT_RETURN_CODE = -6
 IMPORT_RETRY_CORE_MARKER = "timeout: the monitored command dumped core"
+# Hosted cold imports have reached the former 600 s limit before editor startup.
+MUTATION_IMPORT_TIMEOUT_S = 1800
 
 
 def sha256(path: Path) -> str:
@@ -366,7 +368,7 @@ def parse_args(argv: list[str] | None = None) -> tuple[argparse.ArgumentParser, 
     parser.add_argument("--godot", type=Path, help="Godot 4.7 executable; defaults to app/get-godot.sh")
     parser.add_argument("--out", type=Path, default=Path("/tmp/l9c-surfaces"), help="new or empty evidence directory")
     parser.add_argument("--timeout", type=int, default=240, help="timeout per renderer process in seconds")
-    parser.add_argument("--import-timeout", type=int, default=600,
+    parser.add_argument("--import-timeout", type=int, default=MUTATION_IMPORT_TIMEOUT_S,
                         help="timeout per cold mutation-project import in seconds")
     args = parser.parse_args(argv)
     if args.timeout <= 0 or args.import_timeout <= 0:

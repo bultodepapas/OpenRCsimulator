@@ -177,7 +177,7 @@ class MutationImportRetryTests(unittest.TestCase):
 
     def test_import_and_render_timeouts_are_independent_and_positive(self):
         _, args = parse_args([])
-        self.assertEqual((args.timeout, args.import_timeout), (240, 600))
+        self.assertEqual((args.timeout, args.import_timeout), (240, 1800))
         _, args = parse_args(["--timeout", "37", "--import-timeout", "901"])
         self.assertEqual((args.timeout, args.import_timeout), (37, 901))
         for option in ("--timeout", "--import-timeout"):

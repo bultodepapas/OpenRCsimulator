@@ -271,13 +271,53 @@ static func collision_world(field: Dictionary) -> Dictionary:
 		return base
 	# Custom scenery still joins the authoritative sorted inventory. For ordinary starts
 	# the packed index decodes into a private world, including fresh bins and damage data.
-	if base.world.proxies.is_empty() and ResourceLoader.exists(CONTACTS_PATH):
-		var baked := load(CONTACTS_PATH) as Resource
-		if baked != null and baked.has_meta("world_bytes"):
-			var world: Variant = bytes_to_var(baked.get_meta("world_bytes"))
+	if base.world.proxies.is_empty():
+		var encoded := baked_contact_bytes()
+		if not encoded.is_empty():
+			var world: Variant = bytes_to_var(encoded)
 			if world is Dictionary and world.get("format") == CollisionWorld.FORMAT:
 				return {ok = true, errors = PackedStringArray(), world = world}
 	return build_contacts(base.world)
+
+
+static func baked_contact_bytes() -> PackedByteArray:
+	if not ResourceLoader.exists(CONTACTS_PATH):
+		return PackedByteArray()
+	var baked := load(CONTACTS_PATH) as Resource
+	if baked == null or not baked.has_meta("world_bytes"):
+		return PackedByteArray()
+	var encoded: Variant = baked.get_meta("world_bytes")
+	return encoded if encoded is PackedByteArray else PackedByteArray()
+
+
+## Independent bakes can differ in the last bits of sin/cos across OS libraries.
+## Verify that allowance only on heading components. Replay uses the exact shipped identity.
+static func contacts_match_source(packed: Dictionary, rebuilt: Dictionary) -> bool:
+	if packed.size() != rebuilt.size() or packed.get("format") != rebuilt.format \
+			or packed.get("cell_size_m") != rebuilt.cell_size_m \
+			or var_to_bytes(packed.get("bins")) != var_to_bytes(rebuilt.bins):
+		return false
+	var proxies: Variant = packed.get("proxies")
+	if not proxies is Array or proxies.size() != rebuilt.proxies.size():
+		return false
+	for index in proxies.size():
+		var expected: Dictionary = rebuilt.proxies[index]
+		var actual: Variant = proxies[index]
+		if not actual is Dictionary or actual.size() != expected.size():
+			return false
+		var expected_bytes := var_to_bytes(expected)
+		if var_to_bytes(actual) == expected_bytes:
+			continue
+		var aligned: Dictionary = actual.duplicate()
+		for key: String in ["sin_heading", "cos_heading"]:
+			var component: Variant = actual.get(key)
+			if not component is float or not is_finite(component) or absf(component - expected[key]) > 1e-12:
+				return false
+			aligned[key] = expected[key]
+		if var_to_bytes(aligned) != expected_bytes:
+			return false
+	var indexed := CollisionWorld.with_city_obstacles({proxies = proxies.duplicate(true)}, [], [], [])
+	return indexed.ok and packed.get("identity") == indexed.world.identity
 
 
 static func build_contacts(base_world: Dictionary) -> Dictionary:

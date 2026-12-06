@@ -15,9 +15,9 @@ derivative, generated articulated model, limitations and checks are described in
 the [source pipeline](../../../research/guaro3d-twin-porter/README.md) and
 [integration plan](../../../docs/plans/guaro3d-twin-porter.md).
 
-The asset-specific license and permission for modification or redistribution
-remain unknown. The repository's MIT code license does not grant rights in the
-model, and the owner's request does not establish a public distribution grant.
+The [asset register](../../../ASSET-LICENSES.md#aircraft-and-vehicle-resources)
+records the project owner's confirmation of permission to distribute the
+adapted model with OpenRC Simulator v0.5.0.
 
 Player-visible credit: **PC-6 Twin Porter 3D model: Luis Fernando Corado
 Granadillo (guaro3d)**.

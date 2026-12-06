@@ -49,6 +49,52 @@
   {
    "balance_fuel_state": "as_inventory",
    "catalog_ids": [
+    "guaro3d-twin-porter"
+   ],
+   "cg_range_check": {
+    "plan_cg_x_m": 0.080773,
+    "plan_state": "declared",
+    "status": "not_declared"
+   },
+   "cg_tolerance_m": 0.001,
+   "energy": "pack_ecm",
+   "file": "battery/guaro3d_twin_porter_pack.json",
+   "flags": [
+    "missing_neutral_point",
+    "cg_range_not_declared"
+   ],
+   "fuel_items": [],
+   "id": "guaro3d-twin-porter",
+   "inventory_identity": {
+    "idless_inventory_items": 0,
+    "physical_identity_version": 1
+   },
+   "mac_m": 0.199657,
+   "neutral_donor_items": [],
+   "neutral_point": null,
+   "plan_cg_m": [
+    0.080773,
+    0.0,
+    -0.051316
+   ],
+   "plan_cg_matches_inventory": true,
+   "plan_cg_state": "declared",
+   "states": {
+    "declared": {
+     "cg_m": [
+      0.080773,
+      0.0,
+      -0.051316
+     ],
+     "cg_shift_from_declared_mm": 0.0,
+     "mass_kg": 2.0448
+    }
+   },
+   "variant_kind": "catalog"
+  },
+  {
+   "balance_fuel_state": "as_inventory",
+   "catalog_ids": [
     "moonrunner-x99"
    ],
    "cg_range_check": {
@@ -404,6 +450,52 @@
      "cg_shift_from_declared_mm": 0.0,
      "mass_kg": 3.819548,
      "static_margin_pct_mac": 16.259
+    }
+   },
+   "variant_kind": "catalog"
+  },
+  {
+   "balance_fuel_state": "as_inventory",
+   "catalog_ids": [
+    "guaro3d-twin-porter"
+   ],
+   "cg_range_check": {
+    "plan_cg_x_m": 0.080773,
+    "plan_state": "declared",
+    "status": "not_declared"
+   },
+   "cg_tolerance_m": 0.001,
+   "energy": "fixed_voltage",
+   "file": "guaro3d_twin_porter.json",
+   "flags": [
+    "missing_neutral_point",
+    "cg_range_not_declared"
+   ],
+   "fuel_items": [],
+   "id": "guaro3d-twin-porter",
+   "inventory_identity": {
+    "idless_inventory_items": 0,
+    "physical_identity_version": 1
+   },
+   "mac_m": 0.199657,
+   "neutral_donor_items": [],
+   "neutral_point": null,
+   "plan_cg_m": [
+    0.080773,
+    0.0,
+    -0.051316
+   ],
+   "plan_cg_matches_inventory": true,
+   "plan_cg_state": "declared",
+   "states": {
+    "declared": {
+     "cg_m": [
+      0.080773,
+      0.0,
+      -0.051316
+     ],
+     "cg_shift_from_declared_mm": 0.0,
+     "mass_kg": 2.0448
     }
    },
    "variant_kind": "catalog"
@@ -1572,6 +1664,7 @@
    "extra-300-electric",
    "f4u-corsair-250",
    "gp-extra-300s-60",
+   "guaro3d-twin-porter",
    "jensen-das-ugly-stik-60",
    "moonrunner-x99",
    "p51d-mustang-120",
@@ -1584,12 +1677,14 @@
   ],
   "catalog_covered_files": [
    "battery/extra_300_electric_pack.json",
+   "battery/guaro3d_twin_porter_pack.json",
    "battery/moonrunner_x99_6s_pack.json",
    "battery/stik_electric_6s_pack.json",
    "battery/turbo_lumber_evolution_4s_pack.json",
    "extra_300_electric.json",
    "f4u_corsair_250.json",
    "gp_extra_300s_60.json",
+   "guaro3d_twin_porter.json",
    "jensen_ugly_stik_60.json",
    "moonrunner_x99.json",
    "p51d_mustang_120.json",
@@ -1602,12 +1697,14 @@
   ],
   "catalog_data_files": [
    "battery/extra_300_electric_pack.json",
+   "battery/guaro3d_twin_porter_pack.json",
    "battery/moonrunner_x99_6s_pack.json",
    "battery/stik_electric_6s_pack.json",
    "battery/turbo_lumber_evolution_4s_pack.json",
    "extra_300_electric.json",
    "f4u_corsair_250.json",
    "gp_extra_300s_60.json",
+   "guaro3d_twin_porter.json",
    "jensen_ugly_stik_60.json",
    "moonrunner_x99.json",
    "p51d_mustang_120.json",
@@ -1622,12 +1719,14 @@
   "errors": [],
   "reported_airplane_files": [
    "battery/extra_300_electric_pack.json",
+   "battery/guaro3d_twin_porter_pack.json",
    "battery/moonrunner_x99_6s_pack.json",
    "battery/stik_electric_6s_pack.json",
    "battery/turbo_lumber_evolution_4s_pack.json",
    "extra_300_electric.json",
    "f4u_corsair_250.json",
    "gp_extra_300s_60.json",
+   "guaro3d_twin_porter.json",
    "jensen_ugly_stik_60.json",
    "moonrunner_x99.json",
    "p51d_mustang_120.json",

@@ -12,7 +12,7 @@ Scope: consequential choices and trade-offs for release and repository artifacts
 
 ## Keep release numbers in the 0.x series
 
-**Owner decision 2026-12-04.** The 28 November switch from 0.4 to 4.0 was a numbering mistake. The next release is v0.5.0 and follows v4.0.2, which is retired from the releases page. Tags v4.0.0 to v4.0.2 stay in history and nothing is retagged. The release tools hold no monotonic-version rule, so the number is a project choice. The in-app update check ranks releases by SemVer: a build older than v4.0.2 is offered v0.5.0 only while v4.0.2 is not public, and a v4.0.2 build is never offered a v0.x release, so those players update manually. A published v4.0.2 would also be offered to v0.5.0 players as newer. Revisit only with the next major number: until a release above v4.0.2 exists, v4.0.2 holders hear of nothing.
+**Owner decision 2026-12-04.** The 28 November switch from 0.4 to 4.0 was a numbering mistake. The next release is v0.5.0 and follows v4.0.2. The publication plan calls for retiring v4.0.2 from the releases page while preserving tags v4.0.0 to v4.0.2. The release tools have no monotonic-version rule. The in-app update check ranks releases by SemVer. While v4.0.2 remains public, older clients rank it above v0.5.0 and v0.5.0 clients can be offered v4.0.2. Players on v4.0.2 update manually until a release above that number is available. Revisit this policy with the next major number.
 
 ## Preserve Git history and limit future artifact growth
 

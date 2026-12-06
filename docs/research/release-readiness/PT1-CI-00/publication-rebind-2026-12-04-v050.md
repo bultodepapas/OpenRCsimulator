@@ -25,7 +25,7 @@ This evidence covers the specified source identities and typed checkpoints and e
 
 ## Replay the retained collection
 
-Use a clean checkout at `7a597eb6987f13dba7ae43e53bf0e7ed3bfe7a7d`. Its packer and fixture still have the earlier baseline anchors. Extract `pub-windows-evidence.tar.gz` and `pub-linux-evidence.tar.gz` into one fresh directory, which then holds `windows/` and `linux/`. Run with fresh output paths outside `app/`:
+Use a clean checkout at `7a597eb699320b53c695cbb587190a94cee50020`. Its packer and fixture still have the earlier baseline anchors. Extract `pub-windows-evidence.tar.gz` and `pub-linux-evidence.tar.gz` into one fresh directory, which then holds `windows/` and `linux/`. Run with fresh output paths outside `app/`:
 
 ```sh
 python3 tools/godot/audit_fixture_pack.py \

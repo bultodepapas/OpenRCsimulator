@@ -40,15 +40,15 @@ func _bake() -> void:
 		printerr(contacts.errors)
 		quit(1)
 		return
-	var bytes := var_to_bytes(contacts.world)
 	if check:
-		var inventory := load(Kyoto.CONTACTS_PATH) as Resource
-		if inventory == null or inventory.get_meta("world_bytes") != bytes:
+		var encoded := Kyoto.baked_contact_bytes()
+		var inventory: Variant = null if encoded.is_empty() else bytes_to_var(encoded)
+		if not inventory is Dictionary or not Kyoto.contacts_match_source(inventory, contacts.world):
 			printerr("Stale Kyoto contact inventory")
 			ok = false
 	else:
 		var inventory := Resource.new()
-		inventory.set_meta("world_bytes", bytes)
+		inventory.set_meta("world_bytes", var_to_bytes(contacts.world))
 		ok = ResourceSaver.save(result, Kyoto.SKYLINE_PATH) == OK and \
 			ResourceSaver.save(inventory, Kyoto.CONTACTS_PATH, ResourceSaver.FLAG_COMPRESS) == OK
 	print("Kyoto skylines and contacts: ", "verified" if check and ok else ("baked" if ok else "failed"))

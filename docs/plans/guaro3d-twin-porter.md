@@ -2,7 +2,7 @@
 
 **Owner:** aircraft authoring, AS-VF / GTP-01…06. The owner requested an
 `EXPERIMENTAL` flyable RC adaptation of Luis Fernando Corado Granadillo's
-fictional PC-6 Twin Porter model. The original asset's terms remain unknown.
+fictional PC-6 Twin Porter model.
 [Source and credit](../../assets/aircraft/guaro3d-twin-porter/README.md) ·
 [Generators and source evidence](../../research/guaro3d-twin-porter/README.md)
 
@@ -13,10 +13,8 @@ triangles. The original file remains in the owner's Downloads folder; its size,
 hash and missing material library are recorded in the
 [source manifest](../../assets/aircraft/guaro3d-twin-porter/source-manifest.json).
 Source units, RC specifications and the author's material library were not
-supplied. The owner's request for experimental inclusion is not an asset license
-or a grant of modification or redistribution rights. Resolve those terms before
-claiming permission for public distribution; the repository's MIT code license
-does not grant rights in this model.
+supplied. The [asset register](../../ASSET-LICENSES.md#aircraft-and-vehicle-resources)
+records the project owner's confirmation of permission for v0.5.0.
 
 ## GTP-02 — Estimated RC installation
 
@@ -79,7 +77,7 @@ identities, telemetry ID and author credit accompany the model. Landing statisti
 remain unreviewed; physical wheel data alone does not establish landing credit.
 Natural Random remains a separate admission. Cost estimates and game allowances
 are identified in the existing economy records; unknown prices are not filled in
-as measured costs. Registration does not establish permission to publish.
+as measured costs.
 
 ## GTP-05 — Verification and qualification
 

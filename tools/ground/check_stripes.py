@@ -11,7 +11,7 @@ import subprocess
 import numpy as np
 from PIL import Image
 
-from check_surfaces import (APP_DEFAULT, CAPTURE_SCRIPT, FORMAT, checked_run,
+from check_surfaces import (APP_DEFAULT, CAPTURE_SCRIPT, FORMAT, MUTATION_IMPORT_TIMEOUT_S, checked_run,
                             finite_tree, import_mutation_project, make_mutation_app,
                             reject_constant, sha256)
 
@@ -174,11 +174,16 @@ def main() -> int:
     parser.add_argument("--app", type=Path, default=APP_DEFAULT)
     parser.add_argument("--godot", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True, help="new or empty directory")
-    parser.add_argument("--timeout", type=int, default=600)
+    parser.add_argument("--timeout", type=int, help="renderer deadline in seconds (default: 600); also sets import if given alone")
+    parser.add_argument("--import-timeout", type=int, help="cold mutation-project import deadline in seconds")
     args = parser.parse_args()
     app, godot, out = args.app.resolve(), args.godot.resolve(), args.out.resolve()
-    if not (app / "project.godot").is_file() or not godot.is_file() or args.timeout <= 0:
-        parser.error("valid app, Godot binary and positive timeout required")
+    if any(value is not None and value <= 0 for value in (args.timeout, args.import_timeout)):
+        parser.error("--timeout and --import-timeout must be positive")
+    render_timeout = args.timeout or 600
+    import_timeout = args.import_timeout or args.timeout or MUTATION_IMPORT_TIMEOUT_S
+    if not (app / "project.godot").is_file() or not godot.is_file():
+        parser.error("valid app and Godot binary required")
     if out.exists() and (not out.is_dir() or any(out.iterdir())):
         parser.error("refusing stale evidence: --out must be new or empty")
     out.mkdir(parents=True, exist_ok=True)
@@ -187,7 +192,7 @@ def main() -> int:
     commands = {}
     raw_app = out / "raw-app"
     make_mutation_app(app, raw_app, "unfiltered")
-    commands["import"] = import_mutation_project(godot, raw_app, out / "import.log", env, args.timeout)
+    commands["import"] = import_mutation_project(godot, raw_app, out / "import.log", env, import_timeout)
     manifests, records = {}, {}
     for name, project, scale in (("filtered", app, 1), ("repeat", app, 1), ("raw", raw_app, 1),
                                   ("reference8", raw_app, 8), ("reference16", raw_app, 16)):
@@ -198,7 +203,7 @@ def main() -> int:
                    "--resolution", f"{size[0]}x{size[1]}", "--script", str(CAPTURE_SCRIPT), "--",
                    f"--out={out / name}", "--fixture=stripe-reference", f"--scale={scale}"]
         commands[name] = command
-        checked_run(command, out / f"{name}.log", env, args.timeout)
+        checked_run(command, out / f"{name}.log", env, render_timeout)
         manifests[name], records[name] = load(out / name, scale)
         if name != "filtered":
             verify_projection(records["filtered"], records[name], scale)
