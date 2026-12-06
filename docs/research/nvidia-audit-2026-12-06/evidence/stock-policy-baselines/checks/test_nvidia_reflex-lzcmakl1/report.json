@@ -1,0 +1,40 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "0f655d23-a517-44ce-88de-4c533be8c923",
+  "command": [
+    "/workspace/scratch/1094905d964c/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/project",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "res://tests/test_nvidia_reflex.gd"
+  ],
+  "cwd": "/workspace/scratch/1094905d964c/OpenRCsimulator",
+  "started_utc": "2026-12-06T21:39:22.246573+00:00",
+  "label": "test_nvidia_reflex",
+  "log": "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/checks/test_nvidia_reflex-lzcmakl1/engine.log",
+  "report": "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/checks/test_nvidia_reflex-lzcmakl1/report.json",
+  "timeout_seconds": 60,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [
+    "0 failed"
+  ],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 0.70604,
+  "log_bytes": 105,
+  "log_sha256": "b490bd7f06910a7c3cb101f5fc7e83f619079b1567275224717458fe21cc628a"
+}

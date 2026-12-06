@@ -1,0 +1,47 @@
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+ERROR: Cannot open file 'res://i18n/es.po'.
+   at: load (core/io/translation_loader_po.cpp:356)
+ERROR: Failed loading resource: res://i18n/es.po.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Cannot open file 'res://i18n/zh_Hans.po'.
+   at: load (core/io/translation_loader_po.cpp:356)
+ERROR: Failed loading resource: res://i18n/zh_Hans.po.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Cannot open file 'res://i18n/pt_BR.po'.
+   at: load (core/io/translation_loader_po.cpp:356)
+ERROR: Failed loading resource: res://i18n/pt_BR.po.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Cannot open file 'res://i18n/de.po'.
+   at: load (core/io/translation_loader_po.cpp:356)
+ERROR: Failed loading resource: res://i18n/de.po.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Cannot open file 'res://i18n/fr.po'.
+   at: load (core/io/translation_loader_po.cpp:356)
+ERROR: Failed loading resource: res://i18n/fr.po.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Cannot open file 'res://i18n/it.po'.
+   at: load (core/io/translation_loader_po.cpp:356)
+ERROR: Failed loading resource: res://i18n/it.po.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Cannot open file 'res://i18n/ru.po'.
+   at: load (core/io/translation_loader_po.cpp:356)
+ERROR: Failed loading resource: res://i18n/ru.po.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Cannot open file 'res://i18n/ja.po'.
+   at: load (core/io/translation_loader_po.cpp:356)
+ERROR: Failed loading resource: res://i18n/ja.po.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Attempt to open script 'res://i18n/fonts.gd' resulted in error 'File not found'.
+   at: load_source_code (modules/gdscript/gdscript.cpp:1160)
+ERROR: Failed loading resource: res://i18n/fonts.gd.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed to instantiate an autoload, can't load from path: res://i18n/fonts.gd.
+   at: start (main/main.cpp:4573)
+ERROR: Attempt to open script 'res://render/pipeline_cache_gate.gd' resulted in error 'File not found'.
+   at: load_source_code (modules/gdscript/gdscript.cpp:1160)
+ERROR: Failed loading resource: res://render/pipeline_cache_gate.gd.
+   at: _load (core/io/resource_loader.cpp:317)
+ERROR: Failed to instantiate an autoload, can't load from path: res://render/pipeline_cache_gate.gd.
+   at: start (main/main.cpp:4573)
+NVIDIA Reflex: 36 checks, 0 failed

@@ -1,0 +1,20 @@
+{
+  "/workspace/scratch/1094905d964c/audit-evidence/packaging-probes-02/receipt.json": "packaging-probes/receipt.json",
+  "/workspace/scratch/1094905d964c/audit-evidence/policy-probes-02/checks/nvidia-policy-counterexamples-vut930f4/engine.log": "policy-probes/checks/nvidia-policy-counterexamples-vut930f4/engine.log",
+  "/workspace/scratch/1094905d964c/audit-evidence/policy-probes-02/checks/nvidia-policy-counterexamples-vut930f4/report.json": "policy-probes/checks/nvidia-policy-counterexamples-vut930f4/report.json",
+  "/workspace/scratch/1094905d964c/audit-evidence/policy-probes-02/receipt.json": "policy-probes/receipt.json",
+  "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-01/checks/test_nvidia_reflex-6lq1di_k/engine.log": "invalid-first-stock-fixture/checks/test_nvidia_reflex-6lq1di_k/engine.log",
+  "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-01/checks/test_nvidia_reflex-6lq1di_k/report.json": "invalid-first-stock-fixture/checks/test_nvidia_reflex-6lq1di_k/report.json",
+  "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-01/checks/test_reconstruction-ypcyqr80/engine.log": "invalid-first-stock-fixture/checks/test_reconstruction-ypcyqr80/engine.log",
+  "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-01/checks/test_reconstruction-ypcyqr80/report.json": "invalid-first-stock-fixture/checks/test_reconstruction-ypcyqr80/report.json",
+  "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-01/checks/test_renderer_preference-mybsnn5b/engine.log": "invalid-first-stock-fixture/checks/test_renderer_preference-mybsnn5b/engine.log.base64",
+  "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-01/checks/test_renderer_preference-mybsnn5b/report.json": "invalid-first-stock-fixture/checks/test_renderer_preference-mybsnn5b/report.json",
+  "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-01/receipt.json": "invalid-first-stock-fixture/receipt.json",
+  "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/checks/test_nvidia_reflex-lzcmakl1/engine.log": "stock-policy-baselines/checks/test_nvidia_reflex-lzcmakl1/engine.log",
+  "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/checks/test_nvidia_reflex-lzcmakl1/report.json": "stock-policy-baselines/checks/test_nvidia_reflex-lzcmakl1/report.json",
+  "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/checks/test_reconstruction-r398mydb/engine.log": "stock-policy-baselines/checks/test_reconstruction-r398mydb/engine.log",
+  "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/checks/test_reconstruction-r398mydb/report.json": "stock-policy-baselines/checks/test_reconstruction-r398mydb/report.json",
+  "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/checks/test_renderer_preference-42gl1v7v/engine.log": "stock-policy-baselines/checks/test_renderer_preference-42gl1v7v/engine.log",
+  "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/checks/test_renderer_preference-42gl1v7v/report.json": "stock-policy-baselines/checks/test_renderer_preference-42gl1v7v/report.json",
+  "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/receipt.json": "stock-policy-baselines/receipt.json"
+}

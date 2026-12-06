@@ -1,0 +1,58 @@
+{
+  "additional_snapshot_files": [],
+  "extraction_cache": {
+    "archive_sha256_matches": true,
+    "deleted_archive_member_not_restored": true,
+    "modified_source_retained": true,
+    "scope": "actual fetch() against a synthetic local ZIP, no network or native build"
+  },
+  "format": "openrc-nvidia-audit-packaging-probe-v1",
+  "native_kernel_ignored_paths": {
+    "app/native/kernel/openrc_native_kernel.dll": {
+      "exit_code": 0,
+      "ignored": true
+    },
+    "app/native/kernel/package-windows.json": {
+      "exit_code": 0,
+      "ignored": true
+    }
+  },
+  "overlay_proofs_omitted_from_snapshot_list": {
+    "moonrunner-x99.json": [
+      "assets/aircraft/moonrunner-x99-overlay/customization-bindings.json",
+      "assets/aircraft/moonrunner-x99-overlay/model-bindings.json",
+      "assets/aircraft/moonrunner-x99-overlay/model-geometry.json",
+      "assets/aircraft/moonrunner-x99-overlay/runtime-proof.json"
+    ],
+    "stik-electric-6s.json": [
+      "assets/aircraft/stik-electric-6s/customization-bindings.json",
+      "assets/aircraft/stik-electric-6s/model-bindings.json",
+      "assets/aircraft/stik-electric-6s/runtime-proof.json"
+    ]
+  },
+  "preset_guard": {
+    "J": {
+      "accepted": true,
+      "forward_plus_selected": true,
+      "scope": "snapshot_project() only; no claim that later current-source export succeeds"
+    },
+    "K": {
+      "accepted": true,
+      "forward_plus_selected": true,
+      "scope": "snapshot_project() only; no claim that later current-source export succeeds"
+    },
+    "absent": {
+      "accepted": true,
+      "forward_plus_selected": true,
+      "scope": "snapshot_project() only; no claim that later current-source export succeeds"
+    }
+  },
+  "source_commit": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+  "sources_sha256": {
+    "app/data/aircraft_model_overlays/moonrunner-x99.json": "15ac988ef031678012ddf69d27fb3482388a355693ce771adb4f5d0d30ede0d7",
+    "app/data/aircraft_model_overlays/stik-electric-6s.json": "27523d28e1fa9ec026d8e2c2655a7d237ee4d70d8a18babd6d51332d0651209d",
+    "research/nvidia-audit-2026-12-06/run_packaging_probes.py": "8dab22e8e47b38f3a4aa7015e2fa96a107387a62054574bbca9d1707561c3fe7",
+    "tools/graphics/native/build.py": "8c7358aece65fcd846d8584473848bf14e63ce541e388efe5207a5648de1b79b",
+    "tools/graphics/native/product.py": "e7c58737b732e529c719fb1facb24e241f9da2b567b62b58ea4066f5e2121f47"
+  }
+}

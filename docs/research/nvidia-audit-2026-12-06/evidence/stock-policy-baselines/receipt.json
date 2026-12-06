@@ -1,0 +1,178 @@
+{
+  "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "fixture_project_sha256": "53dd22dc79eb69bf86d0caae39d375f70064e2e8d4f369846e773ccb5da458bf",
+  "fixture_transform": "project.godot removes autoload and internationalization only; app_root.gd copied for text inspection, not executed",
+  "format": "openrc-nvidia-audit-stock-policy-baselines-v2",
+  "runner_sha256": "0a761516b33652b0bb91adb441da479c354de19612b411cf88405007245ada53",
+  "scope": "unchanged policy scripts in Linux headless stock-engine fixture; no full app, Streamline or GPU execution",
+  "source_commit": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+  "source_files_sha256": {
+    "app/app_root.gd": "b670592f4dc1ab64ebe10c263a6221231c89d926a53882840cf57fbd29f33013",
+    "app/app_state/bad_settings_backup.gd": "60391eb1054f37367aa1a13938ebf2923883bb1aeb9648a1b3a252e41b38a619",
+    "app/app_state/build_info.gd": "8e3ec9f50ad2faf222f54a6dfb34892fefe773cf7b906ac1ab3c9c11d4d52174",
+    "app/app_state/display_preferences.gd": "3c8c208edd1cca0ec6600a3972b545dd4ede4f13b2eb855347b48d8c90546a1e",
+    "app/app_state/renderer_guard.gd": "6b7c5e27fc7742861f36e36fc19339925861cff16b93f6b358f28a25b96f531d",
+    "app/app_state/renderer_preference.gd": "3d41a3574d096e40a80383bb5dfcb9b85905d5c4c208a6967322f1994718b5af",
+    "app/data/gpu/capability.json": "7b65f2c5dc6e1618295facc3387b706d1bfe91a2dec35655a8c2c2af4f49a363",
+    "app/project.godot": "9f9a01cabbc47565bf56de6465c61514758fa2f776b77679a201ebb4b09247dc",
+    "app/render/auto_calibration.gd": "039aa788f469a3d781ea7a90a47c53d20ce94451be9ce60bfb8955798a07dd1d",
+    "app/render/auto_graphics_policy.gd": "a406e93d56dad51ca7a33c298e4737714a6e4861a714228c777158e943076bc8",
+    "app/render/camera/camera_settings.gd": "0379f15641c6e0b65a142d2d811c0a8e2fefb8688c526b61f54633ebc5cf37d4",
+    "app/render/frames.gd": "668ca6ce8cf1ffedb75b60c3f9de8f164b19bcd93391578c51b993dcc799cdf8",
+    "app/render/gpu_capability.gd": "b0954fc17a5cb32735f6ce1441ee0d5f145df33a7b740b1b7cf01b2b0ce9950d",
+    "app/render/high_graphics_profile.gd": "7c000089779c7ea39a1c792f1edd27cc50e1a77381fba73b2b5b1a8998dc47ee",
+    "app/render/lens/lens_settings.gd": "1ee58936d070be5e4d27d2dd86f04df1fb4c0b7ca9722fd701bef30ec137c1aa",
+    "app/render/metalfx_policy.gd": "5696acd4955aba83e023b85c5a43c9af7045590494f437b0fb92403065d9d3f8",
+    "app/render/nvidia_reflex.gd": "ceb2dc9b46bbc5788a2560fe920c92173d64ae6cae323ffb1dc319ffc9670081",
+    "app/render/pilot_camera.gd": "fbf1960c9977c39bb95fdf4ce4bc5205dacdf789b869e0de5013d8201991be56",
+    "app/render/reconstruction.gd": "2b20a052610d757fbf351b9ec5a3b7e885249e118dc151a6c7d0f0b541690098",
+    "app/render/render_timing_lease.gd": "406063ea71136de95fb9411babca1d5623d81d8271aace2f9c306c995df46f42",
+    "app/render/scene_detail.gd": "8d91833bef1c71f96a4b17cc40db020cda93cc19dd2b441451b2c652b23e2765",
+    "app/render/shadow_settings.gd": "af001e5a3a2b1ef79d567b0b64bab0b8669648e3daa81d9c2b33e848061cc8f9",
+    "app/spec.gd": "8d5f216cb6dab23a366c92d17150f0379a06019f86ae24478b9fda778b5f0ef5",
+    "app/tests/test_nvidia_reflex.gd": "e99a380cdeb4fd84a2d37d64e31a10978febb5f908e5ac98b0dc779dd9a0bf81",
+    "app/tests/test_reconstruction.gd": "8673eac9a871de619988f35433dd0501e192fd6e7d2753067fc87b7b2a7e4dce",
+    "app/tests/test_renderer_preference.gd": "142e980c75488abf861c9c4fbbdbbcdbf74bdecbaad5dfca91e5987ccf90a595",
+    "app/ui/ui_scale.gd": "e2c26c121a3158c1f25a45cc38c361cf78a707e8d3bbddaf207f1d9fb7b5c6b4"
+  },
+  "tests": [
+    {
+      "result": {
+        "capture_id": "ef32226e-856b-4adf-988b-33d9f6e093f8",
+        "command": [
+          "/workspace/scratch/1094905d964c/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/project",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "res://tests/test_renderer_preference.gd"
+        ],
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "cwd": "/workspace/scratch/1094905d964c/OpenRCsimulator",
+        "detail": "",
+        "diagnostics": [],
+        "elapsed_seconds": 0.707983,
+        "exit_code": 0,
+        "format": "openrc-godot-check v1",
+        "label": "test_renderer_preference",
+        "log": "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/checks/test_renderer_preference-42gl1v7v/engine.log",
+        "log_bytes": 111,
+        "log_sha256": "9954e362f4b0cdb9840bb1b0c584df3c1e6b0854e96654b944ee2bffb85ebe21",
+        "max_log_bytes": 8388608,
+        "missing_required_text": [],
+        "ok": true,
+        "process_exit": 0,
+        "reason": "passed",
+        "report": "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/checks/test_renderer_preference-42gl1v7v/report.json",
+        "required_text": [
+          "0 failed"
+        ],
+        "started_utc": "2026-12-06T21:39:21.537928+00:00",
+        "timeout_seconds": 60,
+        "warnings_as_errors": false
+      },
+      "script": "tests/test_renderer_preference.gd",
+      "summaries": [
+        "renderer preference: 92 checks, 0 failed"
+      ]
+    },
+    {
+      "result": {
+        "capture_id": "0f655d23-a517-44ce-88de-4c533be8c923",
+        "command": [
+          "/workspace/scratch/1094905d964c/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/project",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "res://tests/test_nvidia_reflex.gd"
+        ],
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "cwd": "/workspace/scratch/1094905d964c/OpenRCsimulator",
+        "detail": "",
+        "diagnostics": [],
+        "elapsed_seconds": 0.70604,
+        "exit_code": 0,
+        "format": "openrc-godot-check v1",
+        "label": "test_nvidia_reflex",
+        "log": "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/checks/test_nvidia_reflex-lzcmakl1/engine.log",
+        "log_bytes": 105,
+        "log_sha256": "b490bd7f06910a7c3cb101f5fc7e83f619079b1567275224717458fe21cc628a",
+        "max_log_bytes": 8388608,
+        "missing_required_text": [],
+        "ok": true,
+        "process_exit": 0,
+        "reason": "passed",
+        "report": "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/checks/test_nvidia_reflex-lzcmakl1/report.json",
+        "required_text": [
+          "0 failed"
+        ],
+        "started_utc": "2026-12-06T21:39:22.246573+00:00",
+        "timeout_seconds": 60,
+        "warnings_as_errors": false
+      },
+      "script": "tests/test_nvidia_reflex.gd",
+      "summaries": [
+        "NVIDIA Reflex: 36 checks, 0 failed"
+      ]
+    },
+    {
+      "result": {
+        "capture_id": "80b5d482-e034-40b8-a4d9-41309fd23b9e",
+        "command": [
+          "/workspace/scratch/1094905d964c/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/project",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "res://tests/test_reconstruction.gd"
+        ],
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "cwd": "/workspace/scratch/1094905d964c/OpenRCsimulator",
+        "detail": "",
+        "diagnostics": [],
+        "elapsed_seconds": 0.464506,
+        "exit_code": 0,
+        "format": "openrc-godot-check v1",
+        "label": "test_reconstruction",
+        "log": "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/checks/test_reconstruction-r398mydb/engine.log",
+        "log_bytes": 126,
+        "log_sha256": "01fb3748240c5f04428aee587ad78a0daeaf241e1156624296dd5b39627968e0",
+        "max_log_bytes": 8388608,
+        "missing_required_text": [],
+        "ok": true,
+        "process_exit": 0,
+        "reason": "passed",
+        "report": "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-02/checks/test_reconstruction-r398mydb/report.json",
+        "required_text": [
+          "0 failed"
+        ],
+        "started_utc": "2026-12-06T21:39:22.953226+00:00",
+        "timeout_seconds": 60,
+        "warnings_as_errors": false
+      },
+      "script": "tests/test_reconstruction.gd",
+      "summaries": [
+        "reconstruction: 133 checks, 0 failed; High active=false"
+      ]
+    }
+  ]
+}

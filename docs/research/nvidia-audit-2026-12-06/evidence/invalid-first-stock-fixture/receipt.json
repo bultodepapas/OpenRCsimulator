@@ -1,0 +1,718 @@
+{
+  "format": "openrc-nvidia-audit-stock-policy-baselines-v1",
+  "source_commit": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+  "scope": "Unchanged tests and transitive source dependencies in isolated minimal Compatibility project. Stock pinned Godot, headless; no Streamline or GPU execution.",
+  "source_files_sha256": {
+    "app/data/gpu/capability.json": "7b65f2c5dc6e1618295facc3387b706d1bfe91a2dec35655a8c2c2af4f49a363",
+    "app/tests/test_reconstruction.gd": "8673eac9a871de619988f35433dd0501e192fd6e7d2753067fc87b7b2a7e4dce",
+    "app/ui/ui_scale.gd": "e2c26c121a3158c1f25a45cc38c361cf78a707e8d3bbddaf207f1d9fb7b5c6b4",
+    "app/render/high_graphics_profile.gd": "7c000089779c7ea39a1c792f1edd27cc50e1a77381fba73b2b5b1a8998dc47ee",
+    "app/app_state/renderer_preference.gd": "3d41a3574d096e40a80383bb5dfcb9b85905d5c4c208a6967322f1994718b5af",
+    "app/render/auto_calibration.gd": "039aa788f469a3d781ea7a90a47c53d20ce94451be9ce60bfb8955798a07dd1d",
+    "app/render/reconstruction.gd": "2b20a052610d757fbf351b9ec5a3b7e885249e118dc151a6c7d0f0b541690098",
+    "app/render/metalfx_policy.gd": "5696acd4955aba83e023b85c5a43c9af7045590494f437b0fb92403065d9d3f8",
+    "app/render/nvidia_reflex.gd": "ceb2dc9b46bbc5788a2560fe920c92173d64ae6cae323ffb1dc319ffc9670081",
+    "app/render/auto_graphics_policy.gd": "a406e93d56dad51ca7a33c298e4737714a6e4861a714228c777158e943076bc8",
+    "app/render/gpu_capability.gd": "b0954fc17a5cb32735f6ce1441ee0d5f145df33a7b740b1b7cf01b2b0ce9950d",
+    "app/render/render_timing_lease.gd": "406063ea71136de95fb9411babca1d5623d81d8271aace2f9c306c995df46f42",
+    "app/render/shadow_settings.gd": "af001e5a3a2b1ef79d567b0b64bab0b8669648e3daa81d9c2b33e848061cc8f9",
+    "app/app_state/display_preferences.gd": "3c8c208edd1cca0ec6600a3972b545dd4ede4f13b2eb855347b48d8c90546a1e",
+    "app/render/lens/lens_settings.gd": "1ee58936d070be5e4d27d2dd86f04df1fb4c0b7ca9722fd701bef30ec137c1aa",
+    "app/render/scene_detail.gd": "8d91833bef1c71f96a4b17cc40db020cda93cc19dd2b441451b2c652b23e2765",
+    "app/render/camera/camera_settings.gd": "0379f15641c6e0b65a142d2d811c0a8e2fefb8688c526b61f54633ebc5cf37d4",
+    "app/render/pilot_camera.gd": "fbf1960c9977c39bb95fdf4ce4bc5205dacdf789b869e0de5013d8201991be56",
+    "app/render/frames.gd": "668ca6ce8cf1ffedb75b60c3f9de8f164b19bcd93391578c51b993dcc799cdf8",
+    "app/spec.gd": "8d5f216cb6dab23a366c92d17150f0379a06019f86ae24478b9fda778b5f0ef5",
+    "app/app_state/bad_settings_backup.gd": "60391eb1054f37367aa1a13938ebf2923883bb1aeb9648a1b3a252e41b38a619",
+    "app/tests/test_nvidia_reflex.gd": "e99a380cdeb4fd84a2d37d64e31a10978febb5f908e5ac98b0dc779dd9a0bf81",
+    "app/tests/test_renderer_preference.gd": "142e980c75488abf861c9c4fbbdbbcdbf74bdecbaad5dfca91e5987ccf90a595",
+    "app/project.godot": "9f9a01cabbc47565bf56de6465c61514758fa2f776b77679a201ebb4b09247dc",
+    "app/app_state/renderer_guard.gd": "6b7c5e27fc7742861f36e36fc19339925861cff16b93f6b358f28a25b96f531d",
+    "app/app_state/build_info.gd": "8e3ec9f50ad2faf222f54a6dfb34892fefe773cf7b906ac1ab3c9c11d4d52174"
+  },
+  "tests": [
+    {
+      "script": "tests/test_renderer_preference.gd",
+      "result": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "0116a1df-10c3-4f71-8f54-078ff5e9bd4d",
+        "command": [
+          "/workspace/scratch/1094905d964c/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-01/project",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "res://tests/test_renderer_preference.gd"
+        ],
+        "cwd": "/workspace/scratch/1094905d964c/OpenRCsimulator",
+        "started_utc": "2026-12-06T21:34:48.969594+00:00",
+        "label": "test_renderer_preference",
+        "log": "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-01/checks/test_renderer_preference-mybsnn5b/engine.log",
+        "report": "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-01/checks/test_renderer_preference-mybsnn5b/report.json",
+        "timeout_seconds": 60,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [
+          "0 failed"
+        ],
+        "process_exit": 1,
+        "complete": true,
+        "counts": {
+          "error": 22,
+          "warning": 0
+        },
+        "diagnostics": [
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 3,
+            "message": "Cannot open file 'res://i18n/es.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 5,
+            "message": "Failed loading resource: res://i18n/es.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 7,
+            "message": "Cannot open file 'res://i18n/zh_Hans.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 9,
+            "message": "Failed loading resource: res://i18n/zh_Hans.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 11,
+            "message": "Cannot open file 'res://i18n/pt_BR.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 13,
+            "message": "Failed loading resource: res://i18n/pt_BR.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 15,
+            "message": "Cannot open file 'res://i18n/de.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 17,
+            "message": "Failed loading resource: res://i18n/de.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 19,
+            "message": "Cannot open file 'res://i18n/fr.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 21,
+            "message": "Failed loading resource: res://i18n/fr.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 23,
+            "message": "Cannot open file 'res://i18n/it.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 25,
+            "message": "Failed loading resource: res://i18n/it.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 27,
+            "message": "Cannot open file 'res://i18n/ru.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 29,
+            "message": "Failed loading resource: res://i18n/ru.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 31,
+            "message": "Cannot open file 'res://i18n/ja.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 33,
+            "message": "Failed loading resource: res://i18n/ja.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 35,
+            "message": "Attempt to open script 'res://i18n/fonts.gd' resulted in error 'File not found'.",
+            "context": [
+              "   at: load_source_code (modules/gdscript/gdscript.cpp:1160)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 37,
+            "message": "Failed loading resource: res://i18n/fonts.gd.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 39,
+            "message": "Failed to instantiate an autoload, can't load from path: res://i18n/fonts.gd.",
+            "context": [
+              "   at: start (main/main.cpp:4573)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 41,
+            "message": "Attempt to open script 'res://render/pipeline_cache_gate.gd' resulted in error 'File not found'.",
+            "context": [
+              "   at: load_source_code (modules/gdscript/gdscript.cpp:1160)"
+            ]
+          }
+        ],
+        "missing_required_text": [
+          "0 failed"
+        ],
+        "reason": "process_exit",
+        "detail": "",
+        "exit_code": 1,
+        "ok": false,
+        "elapsed_seconds": 0.60466,
+        "log_bytes": 2527,
+        "log_sha256": "d04662c82abda0ea25c3fc9e2e9ab65a8d07cbbe1a64a1304e2f8f49ae56d178"
+      },
+      "summaries": [
+        "renderer preference: 92 checks, 1 failed"
+      ]
+    },
+    {
+      "script": "tests/test_nvidia_reflex.gd",
+      "result": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "131b78d8-116b-42b2-8b1c-4bbd301d0c73",
+        "command": [
+          "/workspace/scratch/1094905d964c/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-01/project",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "res://tests/test_nvidia_reflex.gd"
+        ],
+        "cwd": "/workspace/scratch/1094905d964c/OpenRCsimulator",
+        "started_utc": "2026-12-06T21:34:49.575136+00:00",
+        "label": "test_nvidia_reflex",
+        "log": "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-01/checks/test_nvidia_reflex-6lq1di_k/engine.log",
+        "report": "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-01/checks/test_nvidia_reflex-6lq1di_k/report.json",
+        "timeout_seconds": 60,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [
+          "0 failed"
+        ],
+        "process_exit": 0,
+        "complete": true,
+        "counts": {
+          "error": 22,
+          "warning": 0
+        },
+        "diagnostics": [
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 3,
+            "message": "Cannot open file 'res://i18n/es.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 5,
+            "message": "Failed loading resource: res://i18n/es.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 7,
+            "message": "Cannot open file 'res://i18n/zh_Hans.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 9,
+            "message": "Failed loading resource: res://i18n/zh_Hans.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 11,
+            "message": "Cannot open file 'res://i18n/pt_BR.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 13,
+            "message": "Failed loading resource: res://i18n/pt_BR.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 15,
+            "message": "Cannot open file 'res://i18n/de.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 17,
+            "message": "Failed loading resource: res://i18n/de.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 19,
+            "message": "Cannot open file 'res://i18n/fr.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 21,
+            "message": "Failed loading resource: res://i18n/fr.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 23,
+            "message": "Cannot open file 'res://i18n/it.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 25,
+            "message": "Failed loading resource: res://i18n/it.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 27,
+            "message": "Cannot open file 'res://i18n/ru.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 29,
+            "message": "Failed loading resource: res://i18n/ru.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 31,
+            "message": "Cannot open file 'res://i18n/ja.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 33,
+            "message": "Failed loading resource: res://i18n/ja.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 35,
+            "message": "Attempt to open script 'res://i18n/fonts.gd' resulted in error 'File not found'.",
+            "context": [
+              "   at: load_source_code (modules/gdscript/gdscript.cpp:1160)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 37,
+            "message": "Failed loading resource: res://i18n/fonts.gd.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 39,
+            "message": "Failed to instantiate an autoload, can't load from path: res://i18n/fonts.gd.",
+            "context": [
+              "   at: start (main/main.cpp:4573)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 41,
+            "message": "Attempt to open script 'res://render/pipeline_cache_gate.gd' resulted in error 'File not found'.",
+            "context": [
+              "   at: load_source_code (modules/gdscript/gdscript.cpp:1160)"
+            ]
+          }
+        ],
+        "missing_required_text": [],
+        "reason": "engine_error",
+        "detail": "",
+        "exit_code": 1,
+        "ok": false,
+        "elapsed_seconds": 0.706326,
+        "log_bytes": 2449,
+        "log_sha256": "caf415e1d8736cb4c78ba132f92909a3e2ae5ebdd24d216d841b653d9216b828"
+      },
+      "summaries": [
+        "NVIDIA Reflex: 36 checks, 0 failed"
+      ]
+    },
+    {
+      "script": "tests/test_reconstruction.gd",
+      "result": {
+        "format": "openrc-godot-check v1",
+        "capture_id": "1ca4b87f-3c47-4236-8d96-5dd59687bed0",
+        "command": [
+          "/workspace/scratch/1094905d964c/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-01/project",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "res://tests/test_reconstruction.gd"
+        ],
+        "cwd": "/workspace/scratch/1094905d964c/OpenRCsimulator",
+        "started_utc": "2026-12-06T21:34:50.282642+00:00",
+        "label": "test_reconstruction",
+        "log": "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-01/checks/test_reconstruction-ypcyqr80/engine.log",
+        "report": "/workspace/scratch/1094905d964c/audit-evidence/stock-policy-baselines-01/checks/test_reconstruction-ypcyqr80/report.json",
+        "timeout_seconds": 60,
+        "max_log_bytes": 8388608,
+        "warnings_as_errors": false,
+        "required_text": [
+          "0 failed"
+        ],
+        "process_exit": 0,
+        "complete": true,
+        "counts": {
+          "error": 22,
+          "warning": 0
+        },
+        "diagnostics": [
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 3,
+            "message": "Cannot open file 'res://i18n/es.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 5,
+            "message": "Failed loading resource: res://i18n/es.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 7,
+            "message": "Cannot open file 'res://i18n/zh_Hans.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 9,
+            "message": "Failed loading resource: res://i18n/zh_Hans.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 11,
+            "message": "Cannot open file 'res://i18n/pt_BR.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 13,
+            "message": "Failed loading resource: res://i18n/pt_BR.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 15,
+            "message": "Cannot open file 'res://i18n/de.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 17,
+            "message": "Failed loading resource: res://i18n/de.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 19,
+            "message": "Cannot open file 'res://i18n/fr.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 21,
+            "message": "Failed loading resource: res://i18n/fr.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 23,
+            "message": "Cannot open file 'res://i18n/it.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 25,
+            "message": "Failed loading resource: res://i18n/it.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 27,
+            "message": "Cannot open file 'res://i18n/ru.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 29,
+            "message": "Failed loading resource: res://i18n/ru.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 31,
+            "message": "Cannot open file 'res://i18n/ja.po'.",
+            "context": [
+              "   at: load (core/io/translation_loader_po.cpp:356)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 33,
+            "message": "Failed loading resource: res://i18n/ja.po.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 35,
+            "message": "Attempt to open script 'res://i18n/fonts.gd' resulted in error 'File not found'.",
+            "context": [
+              "   at: load_source_code (modules/gdscript/gdscript.cpp:1160)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 37,
+            "message": "Failed loading resource: res://i18n/fonts.gd.",
+            "context": [
+              "   at: _load (core/io/resource_loader.cpp:317)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 39,
+            "message": "Failed to instantiate an autoload, can't load from path: res://i18n/fonts.gd.",
+            "context": [
+              "   at: start (main/main.cpp:4573)"
+            ]
+          },
+          {
+            "severity": "error",
+            "kind": "ERROR",
+            "line": 41,
+            "message": "Attempt to open script 'res://render/pipeline_cache_gate.gd' resulted in error 'File not found'.",
+            "context": [
+              "   at: load_source_code (modules/gdscript/gdscript.cpp:1160)"
+            ]
+          }
+        ],
+        "missing_required_text": [],
+        "reason": "engine_error",
+        "detail": "",
+        "exit_code": 1,
+        "ok": false,
+        "elapsed_seconds": 0.728272,
+        "log_bytes": 2470,
+        "log_sha256": "eb7c8ed700ac907054fd0a3a232fe38ff2eab197791ee2aeae38ce78b247980a"
+      },
+      "summaries": [
+        "reconstruction: 133 checks, 0 failed; High active=false"
+      ]
+    }
+  ]
+}

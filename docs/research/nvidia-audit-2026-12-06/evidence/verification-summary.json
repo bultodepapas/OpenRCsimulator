@@ -1,0 +1,56 @@
+{
+  "counterexample_checks": {
+    "engine_errors": 0,
+    "engine_warnings": 0,
+    "expected": 4,
+    "observed": 4,
+    "receipt": "policy-probes/receipt.json"
+  },
+  "format": "openrc-nvidia-audit-verification-v1",
+  "invalid_prior_attempt": {
+    "classification": "harness_setup_error",
+    "included_in_pass_counts": false,
+    "receipt": "invalid-first-stock-fixture/receipt.json"
+  },
+  "packaging_counterexamples": {
+    "deleted_member_not_restored": true,
+    "extracted_changes_retained": true,
+    "omitted_overlay_paths": 7,
+    "preset_transform_accepts": [
+      "absent",
+      "J",
+      "K"
+    ],
+    "receipt": "packaging-probes/receipt.json"
+  },
+  "production_mutations": false,
+  "python_unit_tests": {
+    "errors": 0,
+    "failures": 0,
+    "log": "offline-tests.log",
+    "passed": 85,
+    "run": 87,
+    "skipped": 2
+  },
+  "scope": "Linux software-only audit; no Windows export or NVIDIA GPU/SDK execution",
+  "source_commit": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+  "stock_policy_checks": {
+    "checks": 261,
+    "engine_errors": 0,
+    "engine_warnings": 0,
+    "failed": 0,
+    "fixture": "production project minus autoload/internationalization; unchanged tests and loaded scripts; app_root text inspection only",
+    "receipt": "stock-policy-baselines/receipt.json",
+    "summaries": [
+      [
+        "renderer preference: 92 checks, 0 failed"
+      ],
+      [
+        "NVIDIA Reflex: 36 checks, 0 failed"
+      ],
+      [
+        "reconstruction: 133 checks, 0 failed; High active=false"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,374 @@
+{
+  "audit_date": "2026-12-06",
+  "executed_stock_engine": {
+    "platform": "linux-x86_64",
+    "retrieval": "repository app/get-godot.sh; pinned official download and SHA512 verification",
+    "sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+    "version_log": "4.8.beta2.official.cafc17a19"
+  },
+  "format": "openrc-nvidia-audit-source-inventory-v1",
+  "nvidia_godot_commit": "135dff3887a3d2ccf45cafbd9bdffa7b718e1e76",
+  "scope": "Fingerprints of cited and exercised baseline files; a path is not a claim of GPU execution. Read-only source baseline verified against Git blobs.",
+  "source_commit": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+  "source_tree": "c46e90f7758973cf44fc467d2d3854226c3c872e",
+  "sources": {
+    ".github/workflows/ci.yml": {
+      "bytes": 79816,
+      "sha256": "cb15765e6c190358c344e1774830c31adfeee211212f9c8c648532aef5c60acc"
+    },
+    ".gitignore": {
+      "bytes": 1178,
+      "sha256": "82e26f72cc5a03e2e8d37489ed517c644a424d6c6b4019dd9fbb68326a2ae43f"
+    },
+    "AGENTS.md": {
+      "bytes": 13763,
+      "sha256": "846d1d1c958f746ded66e5f14e6465bef2a38f668dca6f5639d447a6c355adde"
+    },
+    "ROADMAP.md": {
+      "bytes": 41782,
+      "sha256": "5c2e42b4a3798f6df182cad4d2227e10f590e4ec32748a4a40b6bdbad35b79ef"
+    },
+    "app/addons/aircraft_contract/export_plugin.gd": {
+      "bytes": 8243,
+      "sha256": "9a69d9cd8d923303763f9876ab7707bd1719e2cce857dce543c10fd78c1b7bd8"
+    },
+    "app/addons/build_info/export_plugin.gd": {
+      "bytes": 2602,
+      "sha256": "266d43a3bb59fcc901955ebbf130467d988e59c6ab8986d53199378b5186c8f0"
+    },
+    "app/addons/native_kernel/export_plugin.gd": {
+      "bytes": 13809,
+      "sha256": "83c52a91fcf56c8e9fe2b91d63f5290d2eee725bbb68e1cd83a130f938f4afa8"
+    },
+    "app/aircraft/model_overlay_registry.gd": {
+      "bytes": 2035,
+      "sha256": "63ff18e0b9190682eb5b300c50649089b6ede697f9f4ac7d1635f662b23af91e"
+    },
+    "app/aircraft/model_registry.gd": {
+      "bytes": 29865,
+      "sha256": "2780fd6fe0561c4a6e1ec386ca76f62165cf9f019da059f027bcf6ab5a5526bd"
+    },
+    "app/app_root.gd": {
+      "bytes": 276322,
+      "sha256": "b670592f4dc1ab64ebe10c263a6221231c89d926a53882840cf57fbd29f33013"
+    },
+    "app/app_state/bad_settings_backup.gd": {
+      "bytes": 1033,
+      "sha256": "60391eb1054f37367aa1a13938ebf2923883bb1aeb9648a1b3a252e41b38a619"
+    },
+    "app/app_state/build_info.gd": {
+      "bytes": 3334,
+      "sha256": "8e3ec9f50ad2faf222f54a6dfb34892fefe773cf7b906ac1ab3c9c11d4d52174"
+    },
+    "app/app_state/display_preferences.gd": {
+      "bytes": 33569,
+      "sha256": "3c8c208edd1cca0ec6600a3972b545dd4ede4f13b2eb855347b48d8c90546a1e"
+    },
+    "app/app_state/native_package.gd": {
+      "bytes": 23512,
+      "sha256": "d60f6746ac437a5a264c48d362f90fc710a1cffbdfad6a12bbf788b909899613"
+    },
+    "app/app_state/renderer_guard.gd": {
+      "bytes": 12355,
+      "sha256": "6b7c5e27fc7742861f36e36fc19339925861cff16b93f6b358f28a25b96f531d"
+    },
+    "app/app_state/renderer_preference.gd": {
+      "bytes": 13478,
+      "sha256": "3d41a3574d096e40a80383bb5dfcb9b85905d5c4c208a6967322f1994718b5af"
+    },
+    "app/app_state/update_check.gd": {
+      "bytes": 20589,
+      "sha256": "30ebbca4c01f44378b916cbe9bba81d259ba07b5ac277a688453f0e3f066a250"
+    },
+    "app/data/aircraft_model_overlays/moonrunner-x99.json": {
+      "bytes": 6135,
+      "sha256": "15ac988ef031678012ddf69d27fb3482388a355693ce771adb4f5d0d30ede0d7"
+    },
+    "app/data/aircraft_model_overlays/stik-electric-6s.json": {
+      "bytes": 6047,
+      "sha256": "27523d28e1fa9ec026d8e2c2655a7d237ee4d70d8a18babd6d51332d0651209d"
+    },
+    "app/data/gpu/capability.json": {
+      "bytes": 62648,
+      "sha256": "7b65f2c5dc6e1618295facc3387b706d1bfe91a2dec35655a8c2c2af4f49a363"
+    },
+    "app/export_presets.cfg": {
+      "bytes": 10104,
+      "sha256": "b7392d0330f0215b7ec3968ae2a48e8e38b308957d062644df96a0e363912d24"
+    },
+    "app/get-godot.sh": {
+      "bytes": 8960,
+      "sha256": "cfd400f5e9220c77f70759f6ee15298bff77af47dcb655f35cb416f87a24c439"
+    },
+    "app/project.godot": {
+      "bytes": 4567,
+      "sha256": "9f9a01cabbc47565bf56de6465c61514758fa2f776b77679a201ebb4b09247dc"
+    },
+    "app/render/AGENTS.md": {
+      "bytes": 607,
+      "sha256": "167bcf3b079e7a06c50e65185a93ac88a7669d9a598724be369497a9226dfe80"
+    },
+    "app/render/auto_calibration.gd": {
+      "bytes": 26974,
+      "sha256": "039aa788f469a3d781ea7a90a47c53d20ce94451be9ce60bfb8955798a07dd1d"
+    },
+    "app/render/auto_graphics_policy.gd": {
+      "bytes": 18128,
+      "sha256": "a406e93d56dad51ca7a33c298e4737714a6e4861a714228c777158e943076bc8"
+    },
+    "app/render/camera/camera_settings.gd": {
+      "bytes": 5629,
+      "sha256": "0379f15641c6e0b65a142d2d811c0a8e2fefb8688c526b61f54633ebc5cf37d4"
+    },
+    "app/render/flight_dynamic_resolution.gd": {
+      "bytes": 8790,
+      "sha256": "fa0768323f263fb3ae7ed7013aa85c9cca91b4ff146fa011c90788edb106f212"
+    },
+    "app/render/frame_diagnostics.gd": {
+      "bytes": 10429,
+      "sha256": "3481005b06d1c9cea0c0d0e1e7c000ce4a10610e840c42964396799164bf30d5"
+    },
+    "app/render/frame_generation.gd": {
+      "bytes": 47869,
+      "sha256": "ba9c975fa81fa1c8cc51bd19918e1095223f72eda5f4e2e9e70224f1fffb39ea"
+    },
+    "app/render/frames.gd": {
+      "bytes": 2433,
+      "sha256": "668ca6ce8cf1ffedb75b60c3f9de8f164b19bcd93391578c51b993dcc799cdf8"
+    },
+    "app/render/gpu_capability.gd": {
+      "bytes": 6125,
+      "sha256": "b0954fc17a5cb32735f6ce1441ee0d5f145df33a7b740b1b7cf01b2b0ce9950d"
+    },
+    "app/render/high_graphics_profile.gd": {
+      "bytes": 7545,
+      "sha256": "7c000089779c7ea39a1c792f1edd27cc50e1a77381fba73b2b5b1a8998dc47ee"
+    },
+    "app/render/lens/lens_settings.gd": {
+      "bytes": 5151,
+      "sha256": "1ee58936d070be5e4d27d2dd86f04df1fb4c0b7ca9722fd701bef30ec137c1aa"
+    },
+    "app/render/metalfx_policy.gd": {
+      "bytes": 5703,
+      "sha256": "5696acd4955aba83e023b85c5a43c9af7045590494f437b0fb92403065d9d3f8"
+    },
+    "app/render/nvidia_reflex.gd": {
+      "bytes": 3801,
+      "sha256": "ceb2dc9b46bbc5788a2560fe920c92173d64ae6cae323ffb1dc319ffc9670081"
+    },
+    "app/render/pilot_camera.gd": {
+      "bytes": 7460,
+      "sha256": "fbf1960c9977c39bb95fdf4ce4bc5205dacdf789b869e0de5013d8201991be56"
+    },
+    "app/render/reconstruction.gd": {
+      "bytes": 42753,
+      "sha256": "2b20a052610d757fbf351b9ec5a3b7e885249e118dc151a6c7d0f0b541690098"
+    },
+    "app/render/render_timing_lease.gd": {
+      "bytes": 5123,
+      "sha256": "406063ea71136de95fb9411babca1d5623d81d8271aace2f9c306c995df46f42"
+    },
+    "app/render/scene_detail.gd": {
+      "bytes": 8193,
+      "sha256": "8d91833bef1c71f96a4b17cc40db020cda93cc19dd2b441451b2c652b23e2765"
+    },
+    "app/render/shadow_settings.gd": {
+      "bytes": 15936,
+      "sha256": "af001e5a3a2b1ef79d567b0b64bab0b8669648e3daa81d9c2b33e848061cc8f9"
+    },
+    "app/sim/flight_log.gd": {
+      "bytes": 22076,
+      "sha256": "42e98ae1cde5054a18a944a1aa411bcd0bdd8bc8a90fff1c045ecdfd43cb6fe6"
+    },
+    "app/sim/native_stage.gd": {
+      "bytes": 87945,
+      "sha256": "7f8caabf628f8d1bd42bb20688f25baee2c80b40cfde2755c70f244f72b6c9d2"
+    },
+    "app/spec.gd": {
+      "bytes": 5171,
+      "sha256": "8d5f216cb6dab23a366c92d17150f0379a06019f86ae24478b9fda778b5f0ef5"
+    },
+    "app/tests/test_nvidia_reflex.gd": {
+      "bytes": 7319,
+      "sha256": "e99a380cdeb4fd84a2d37d64e31a10978febb5f908e5ac98b0dc779dd9a0bf81"
+    },
+    "app/tests/test_reconstruction.gd": {
+      "bytes": 18723,
+      "sha256": "8673eac9a871de619988f35433dd0501e192fd6e7d2753067fc87b7b2a7e4dce"
+    },
+    "app/tests/test_renderer_preference.gd": {
+      "bytes": 17701,
+      "sha256": "142e980c75488abf861c9c4fbbdbbcdbf74bdecbaad5dfca91e5987ccf90a595"
+    },
+    "app/tools/flight_log_cli.gd": {
+      "bytes": 52053,
+      "sha256": "9cb3f4dcff612bf469089de7ed3a966d8ef5797b16dff67c8d7e971e9a5e07f9"
+    },
+    "app/ui/settings_screen.gd": {
+      "bytes": 111187,
+      "sha256": "bf9bf15c6c32532718209f26c98efd33da30323685b5aa4a03f3065860db269f"
+    },
+    "app/ui/ui_scale.gd": {
+      "bytes": 2220,
+      "sha256": "e2c26c121a3158c1f25a45cc38c361cf78a707e8d3bbddaf207f1d9fb7b5c6b4"
+    },
+    "app/ui/update_notice.gd": {
+      "bytes": 4231,
+      "sha256": "284f017bb41cb9390c8ad0333c0631c0f83546c8f6adba3dd3f27d86445b6700"
+    },
+    "docs/FLIGHT-LOGGING.md": {
+      "bytes": 27468,
+      "sha256": "65cb115270e0d0ae89030ad7ce0d3ab959655c4ca96b9206495d4c88878a107e"
+    },
+    "docs/VISUAL-QUALITY-PLAN.md": {
+      "bytes": 5976,
+      "sha256": "997481496edf7601d10c4a320de7272d6a877af01c7cb96b4b335e7f41e330aa"
+    },
+    "docs/plans/advanced-graphics.md": {
+      "bytes": 49812,
+      "sha256": "3515fb27cae6cd9059e532eb7fdddb88583f2c14e6b72e392fc6ec8204bf3811"
+    },
+    "docs/plans/global-performance-visual-quality.md": {
+      "bytes": 22669,
+      "sha256": "e0fdab5d4fa20a095c39d3e2a4cd48762325c16d9364c7ac1a37250b00838105"
+    },
+    "docs/research/advanced-graphics-2026-10-21/nvidia-dlss-reflex-2026-10-28.md": {
+      "bytes": 13238,
+      "sha256": "830ae5847c10cfef1729c260a6ef1fd8617e96bd1fb5d2a36016823e8b4fd474"
+    },
+    "docs/research/desktop-delivery-investigations/DT-UPD-00/README.md": {
+      "bytes": 13260,
+      "sha256": "25700dcd4b8e561e050e497cd56c635864e298973ec9b7753304b83e5e32cd86"
+    },
+    "docs/research/god-test/2026-12-04-automatic-defaults-uhd630-rtx3060ti.md": {
+      "bytes": 8082,
+      "sha256": "fac90bd0a75c8ec4f542144019e0d16f3286371c93bd7b0c7e8cb950521a22ae"
+    },
+    "docs/research/visual-quality-implementation/VQ-07/native-reconstruction-2026-10-24/README.md": {
+      "bytes": 42545,
+      "sha256": "a8ef5480ac50867aa9602e80467d6ed0edc2539a3432005c9051e40a5ac57a1d"
+    },
+    "docs/tools/graphics.md": {
+      "bytes": 16164,
+      "sha256": "28f6239d1b25e5c40f22916eb099bd6d2ebc20d3e27b794ee7730f88b1e795a5"
+    },
+    "docs/tools/shared.md": {
+      "bytes": 16195,
+      "sha256": "6d74bd11f6048db8b355aca382e7c0edcd3ab69bf12424acc540a6f572fa782b"
+    },
+    "research/native-kernel/package.py": {
+      "bytes": 53807,
+      "sha256": "b8411cc7d6199de25d0e200f10f7009eae4cd9871e5cc1ab1f0905174e109875"
+    },
+    "site/downloads.js": {
+      "bytes": 10366,
+      "sha256": "d446125508eb425ab22fffd662e8b4c2126d6d40377fd1e6e97448a955d70d3f"
+    },
+    "tools/godot/run_checked.py": {
+      "bytes": 28755,
+      "sha256": "69de29252150e7815e3e44b2d887bd69ed2b76d948460572491baa17e5af2888"
+    },
+    "tools/godtest/PERFORMANCE_TOUR.md": {
+      "bytes": 44228,
+      "sha256": "d55dec0664d5fafc15c6faba1936a326ee9da71720b245a719f24c9f20836516"
+    },
+    "tools/godtest/hardware.py": {
+      "bytes": 36056,
+      "sha256": "b1470f0c990c6c273c3915f0ae2e3789a25b12b8619cdc89166f4311d7bad4e6"
+    },
+    "tools/graphics/native/README.md": {
+      "bytes": 23042,
+      "sha256": "f4d283631bf32a0590b7d02947d77d5e5d1c7fd89fbc00e85e751a96aeb1fc8e"
+    },
+    "tools/graphics/native/buffer_write_sync.patch": {
+      "bytes": 1200,
+      "sha256": "d4ed03e2f95878ca226ad2bd0c689ea2294622cb92c3dacc2080f970f812aea6"
+    },
+    "tools/graphics/native/build.py": {
+      "bytes": 10656,
+      "sha256": "8c7358aece65fcd846d8584473848bf14e63ce541e388efe5207a5648de1b79b"
+    },
+    "tools/graphics/native/dlss_failure_paths.patch": {
+      "bytes": 2460,
+      "sha256": "bf81e9af717ceeffed761350c2a8fdf39d64ca37cd350482a8c543ec726f46ee"
+    },
+    "tools/graphics/native/dlss_frame_lifecycle.patch": {
+      "bytes": 21956,
+      "sha256": "b17141de6aeec722a6d6af3dabaa8d4619709a33167d93ff07e0949303eea2c5"
+    },
+    "tools/graphics/native/dlss_history_reset.patch": {
+      "bytes": 15119,
+      "sha256": "02ed268d7d5317bfa63f1208637d92f3b90133222a02214abfbd31ba1c8cc3b1"
+    },
+    "tools/graphics/native/dlss_validation.patch": {
+      "bytes": 9317,
+      "sha256": "6d518a549a16c7cc77db241b32c832958923c3cd9b970181e814fc1dab584185"
+    },
+    "tools/graphics/native/engine.patch": {
+      "bytes": 17501,
+      "sha256": "e3d55e67e352b150da8dc1c3c3ea9caa0cbbabd2542e6f87bcd64285eb637620"
+    },
+    "tools/graphics/native/fidelityfx.patch": {
+      "bytes": 3641,
+      "sha256": "b8de4d034d67f681ba554a437ab69f7e95d2b1ac019315aac77555e6fd50d528"
+    },
+    "tools/graphics/native/fsr_history_reset.patch": {
+      "bytes": 22328,
+      "sha256": "5c9d14e653588b2083aac48360c82e4f65dfc2dcc7a21467b77cb53a939c60bd"
+    },
+    "tools/graphics/native/load_token_lifetime.patch": {
+      "bytes": 3453,
+      "sha256": "868c518c78d2afe86e4ea29e53ec0d13488fa1c62a0dbd9b079d7ad70e8260a1"
+    },
+    "tools/graphics/native/package.py": {
+      "bytes": 15199,
+      "sha256": "0475de9351fd4d5cf5c64243a6e122f36e4975974e02221110c7370d20078afb"
+    },
+    "tools/graphics/native/product.py": {
+      "bytes": 45049,
+      "sha256": "e7c58737b732e529c719fb1facb24e241f9da2b567b62b58ea4066f5e2121f47"
+    },
+    "tools/graphics/native/product_sdk24.py": {
+      "bytes": 37414,
+      "sha256": "7e0b55512e045a83c011249d4536c49680d75242bc74791deb5c6c8b98235376"
+    },
+    "tools/graphics/native/reflection_atlas_lifetime.patch": {
+      "bytes": 1082,
+      "sha256": "86ab87598f732271991332a2be5f4ba1f6e2987fbacc21030e39645ab9b3010f"
+    },
+    "tools/graphics/native/reflex_lifecycle.patch": {
+      "bytes": 22443,
+      "sha256": "1dff3a3e323eef0905fa1c501ab085f894a3e0682ca76b9f55035100d182c458"
+    },
+    "tools/graphics/native/reflex_sync.patch": {
+      "bytes": 6206,
+      "sha256": "3e0891bc6d0bdda63c77a06b1325bc2e576f702c72ba5bf5991e55b46d0fb5b4"
+    },
+    "tools/graphics/native/repro/reflex.gd": {
+      "bytes": 3237,
+      "sha256": "fdcca7f671fa5a6365bd6248759e482bc108964445752d6cb148619e6711fb4e"
+    },
+    "tools/graphics/native/sdk24_vulkan_features.patch": {
+      "bytes": 7722,
+      "sha256": "0065c167e7d56ada0110fab5b8b4dd920988f35cac45124cc9619de16e5b13bb"
+    },
+    "tools/graphics/native/shutdown_thread.patch": {
+      "bytes": 638,
+      "sha256": "a253b37bbbf88fed10bbbc6b33ce7823e52c9ffcff84fc5a973059148210d858"
+    },
+    "tools/graphics/native/test_product.py": {
+      "bytes": 19054,
+      "sha256": "0615bf5e02a59b5aa109343f1bb098008c566ea0d461985ca86287593c2c51a3"
+    },
+    "tools/graphics/native/vulkan_validation.patch": {
+      "bytes": 5623,
+      "sha256": "26f91e399e339b4c4725f925a7c779254c9720112acf4ed49e52652480475206"
+    },
+    "tools/release/manifest.py": {
+      "bytes": 29552,
+      "sha256": "62b9bb4ff50c938367f10fbe1ae2c953a10d5d22ec557fc96d89809e03a819b4"
+    }
+  },
+  "streamline_tag_commit": "019994e18d256a3e92347888deb527feb7f58bc0",
+  "streamline_version": "2.11.1"
+}

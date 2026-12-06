@@ -1,0 +1,40 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "b04d3241-93f8-4d3f-b164-91e2c9b4dc8d",
+  "command": [
+    "/workspace/scratch/1094905d964c/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "/workspace/scratch/1094905d964c/audit-evidence/policy-probes-02/project",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "res://policy_probe.gd"
+  ],
+  "cwd": "/workspace/scratch/1094905d964c/OpenRCsimulator",
+  "started_utc": "2026-12-06T21:39:55.998283+00:00",
+  "label": "nvidia-policy-counterexamples",
+  "log": "/workspace/scratch/1094905d964c/audit-evidence/policy-probes-02/checks/nvidia-policy-counterexamples-vut930f4/engine.log",
+  "report": "/workspace/scratch/1094905d964c/audit-evidence/policy-probes-02/checks/nvidia-policy-counterexamples-vut930f4/report.json",
+  "timeout_seconds": 60,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [
+    "NV_AUDIT_PROBE checks=4 observed=4"
+  ],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 0.605764,
+  "log_bytes": 1418,
+  "log_sha256": "2e8f9be7724bbb1f01217adf1a5fb45b3a6e604eb376a2868c02f1d222efb4f9"
+}
