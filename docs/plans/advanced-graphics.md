@@ -130,9 +130,12 @@ Godot documents different shader colour/depth conventions and compositor availab
 Owner-requested native-provider follow-up, 2026-10-24: the application now discovers
 optional FSR3/DLSS capabilities, with a separate pinned Windows/Vulkan engine
 integration. On 2026-10-28 the owner requested promotion of DLSS, DLAA and Reflex
-to normal selectable settings in the Windows NVIDIA package. The current-source
-package opens at Home with Forward+; the cross-platform build retains official
-4.8-beta1. See the [implementation evidence](../research/visual-quality-implementation/VQ-07/native-reconstruction-2026-10-24/README.md)
+to normal selectable settings in the Windows NVIDIA package. Its intended entry
+is Home with Forward+. The 6 December source audit found current native-kernel
+and overlay-proof packaging blockers; a completed current package is still
+unqualified. The cross-platform build pins official **4.8-beta2**. See the
+[current audit](../research/nvidia-audit-2026-12-06/README.md),
+[implementation evidence](../research/visual-quality-implementation/VQ-07/native-reconstruction-2026-10-24/README.md)
 and [build guide](../../tools/graphics/native/README.md). This does not close the
 motion-quality, performance, export or cross-device qualification gates below.
 
@@ -259,6 +262,22 @@ Every accepted experiment retains a manifest, raw measurements, logs/errors, rep
 Stock FSR2, the Windows NVIDIA package and the separate AMD SDK candidate have different engine and distribution contracts. Use the provider-specific guides in section 1 for implementation and package scope. AFMF remains a driver feature. Additional vendor paths require a pinned SDK or fork, supported API/OS/GPU, redistribution terms and a maintenance assessment.
 
 Retained [vendor findings and corrections](../research/advanced-graphics-2026-10-21/README.md#vendor-claims-and-corrections) govern exact-version/API intake. Run existing samples first. Separate real/displayed/generated frames, simulation rate and measured latency; preserve silhouette, markings and state cues. No vendor feature is required for High, and frame generation cannot rescue a failed native-performance gate.
+
+### December vendor and product maturity follow-up
+
+The [24 follow-up investigations](../research/nvidia-audit-2026-12-06/round-2/README.md) extend the [18-finding source audit](../research/nvidia-audit-2026-12-06/findings.md). They add implementation detail to existing owners; investigation count is not a defect count. Application and fork sources, primary documentation and headless policy observations are distinct evidence classes. No current Windows export, SDK execution, latency result or measured optimization gain was produced by this review.
+
+**Capability contract, VQ-07d/h with UI.** Resolve support against the rendering adapter actually selected by the engine and the exact distribution, compiled feature, API, driver and runtime result. Make unsupported DLSS/DLAA and Reflex On/Boost unavailable on AMD/Intel with a specific reason, retain their saved requests, and keep Native/Off available when the rendering backend starts. An NVIDIA device in a standard engine does not imply DLSS support. Keep PCL markers independently capability-gated: the NVIDIA guide explicitly supports PCL across vendors. Keep supported FSR2 and analytical FSR3 available across vendors; ML FSR and MetalFX have their own provider contracts. Do not infer successful evaluation from a vendor name, loaded DLL, accepted setting or nominal input size. The [Automatic snapshot contract](automatic-graphics.md#capability-and-decision-contract-for-the-follow-up) owns how these facts reach policy and the UI. [R2-09/10/13](../research/nvidia-audit-2026-12-06/round-2/installation-capabilities.md)
+
+| Existing owner / dependency | Concrete implementation handoff | Acceptance before broader rollout |
+| --- | --- | --- |
+| NK with DT and VQ-07d; NV-01/02/04 | Reconcile the custom-engine native-kernel build and receipt identity, mandatory snapshot inputs, seven overlay proofs and final sidecars. Decide the executable/PCK identity contract explicitly. The current native builder/verifier assumes the official engine; substituting an oracle-runner executable does not qualify a custom pair. | Current editor/template/native binaries, manifest, package and replay identity agree. Build and verify a fresh Windows export, including missing/stale artifact negative cases. |
+| VQ-07h A1 with DT; NV-03/05 and R2-12 | Define Standard independently of a custom package's Forward+ base. Carry a `standard`/`nvidia` distribution identity through build, artifact name, manifest, discovery and update cache. Require exactly one matching OS/architecture/flavor artifact. | Standard, High and recovery launch the intended renderer. A missing flavor yields an explicit unavailable update; it never silently selects a different distribution. Preserve user settings when changing GPU. |
+| VQ-07d with DT; NV-06/07/08/09 and R2-14/15 | Verify reused source trees, ordered patches, expected runtime/notice membership, signatures where supplied, required K preset and all required feature callbacks. Track initialization attempt, success, device readiness, failure and shutdown separately. | Inject missing libraries/symbols and failures at initialization stages. Follow the pinned SDK's documented cleanup requirements; where partial-init recovery is unproven, exit through a controlled path. Prove callback/resource lifetime and bounded retry. No invented claim that failed initialization always requires or forbids `slShutdown`. |
+| VQ-07d/h with PT/GOD; NV-10/11/13/14/15/17 | Report requested, accepted and observed provider/mode/dimensions, valid frame association and fallback reason. Bind calibration to that workload. Qualify motion, Native/DLAA/Quality and Reflex on the current product. | 1080p first, fixed 240 Hz float64 physics, matched native workloads, no severe readability loss, bounded resource lifetime and separate physical-latency evidence. Lower input resolutions need their own moving-aircraft acceptance. |
+| VQ-07d with build/import owners; NV-16 and R2-16 | Maintain a fork-parity ledger for fixes, imports/caches, companions and accessibility; selectively adopt a demonstrated upstream repair. | A candidate engine/SDK pair passes local patches and affected product gates. Retain the current pin when benefit or compatibility is unproven; do not upgrade merely because a newer release exists. |
+
+[R2-11](../research/nvidia-audit-2026-12-06/round-2/installation-capabilities.md#r2-11--what-is-the-clean-windows-nvidia-developer-build-and-what-blocks-export) gives the source-checked Windows preparation and CLI sequence, separates developer tools from player dependencies, and preserves the owner's F: bulk-storage rule. It is a build-preparation recipe with named blockers, not a completed installation receipt. SDK 2.4's living AMD overview conflicts with its manual/announcement about APU/Vulkan driver requirements; preserve the conflict, pin the provider and qualify the actual driver instead of adding an unsupported universal driver floor. Frame generation remains outside this release slice.
 
 ## 8. First work packages and stopping rules
 

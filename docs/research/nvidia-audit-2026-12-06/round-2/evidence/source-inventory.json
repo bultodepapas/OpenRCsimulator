@@ -1,0 +1,651 @@
+{
+  "format": "openrc-nvidia-round-2-source-inventory v1",
+  "source_identity": {
+    "production_source_baseline": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+    "audited_parent": "54027efec88cc3354242069ea69e0fdbfe863539"
+  },
+  "hash_algorithm": "sha256",
+  "hash_source": "git show audited_parent:path",
+  "scope": "Code, config, shaders and patches cited in the three section bodies; excludes Markdown and audit artifacts.",
+  "sources": [
+    {
+      "path": ".github/workflows/ci.yml",
+      "sha256": "cb15765e6c190358c344e1774830c31adfeee211212f9c8c648532aef5c60acc",
+      "investigations": [
+        "R2-11"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/app_root.gd",
+      "sha256": "b670592f4dc1ab64ebe10c263a6221231c89d926a53882840cf57fbd29f33013",
+      "investigations": [
+        "R2-04",
+        "R2-06",
+        "R2-07",
+        "R2-08",
+        "R2-22",
+        "R2-23"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/app_state/build_info.gd",
+      "sha256": "8e3ec9f50ad2faf222f54a6dfb34892fefe773cf7b906ac1ab3c9c11d4d52174",
+      "investigations": [
+        "R2-12"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/app_state/display_preferences.gd",
+      "sha256": "3c8c208edd1cca0ec6600a3972b545dd4ede4f13b2eb855347b48d8c90546a1e",
+      "investigations": [
+        "R2-03",
+        "R2-06"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/app_state/renderer_guard.gd",
+      "sha256": "6b7c5e27fc7742861f36e36fc19339925861cff16b93f6b358f28a25b96f531d",
+      "investigations": [
+        "R2-07"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/app_state/renderer_preference.gd",
+      "sha256": "3d41a3574d096e40a80383bb5dfcb9b85905d5c4c208a6967322f1994718b5af",
+      "investigations": [
+        "R2-01",
+        "R2-06",
+        "R2-13"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/app_state/update_check.gd",
+      "sha256": "30ebbca4c01f44378b916cbe9bba81d259ba07b5ac277a688453f0e3f066a250",
+      "investigations": [
+        "R2-12"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/data/gpu/capability.json",
+      "sha256": "7b65f2c5dc6e1618295facc3387b706d1bfe91a2dec35655a8c2c2af4f49a363",
+      "investigations": [
+        "R2-02"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/debug/render_probe.gd",
+      "sha256": "e33af403b3d248e22fbef0a08f4ee2e8f8fc6093bcb6f2c505082a5fa5619fa4",
+      "investigations": [
+        "R2-24"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/main.gd",
+      "sha256": "f9c793ab6debfa0978a2080836000663cb242c3c7168af33fb2e515b58ee2032",
+      "investigations": [
+        "R2-24"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/project.godot",
+      "sha256": "9f9a01cabbc47565bf56de6465c61514758fa2f776b77679a201ebb4b09247dc",
+      "investigations": [
+        "R2-01"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/aircraft_detail.gd",
+      "sha256": "0ff310e96c552e91195b8b9eeac9d6ee418f6bdd4a3f19900a453047c782eb05",
+      "investigations": [
+        "R2-18"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/aircraft_flight_shell.gd",
+      "sha256": "f4a8abf730ed0643ca4a7a10028451ed275812064af1022b0644ef66fb9d3be7",
+      "investigations": [
+        "R2-18"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/auto_calibration.gd",
+      "sha256": "039aa788f469a3d781ea7a90a47c53d20ce94451be9ce60bfb8955798a07dd1d",
+      "investigations": [
+        "R2-04",
+        "R2-23",
+        "R2-24"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/auto_graphics_policy.gd",
+      "sha256": "a406e93d56dad51ca7a33c298e4737714a6e4861a714228c777158e943076bc8",
+      "investigations": [
+        "R2-01",
+        "R2-03",
+        "R2-08",
+        "R2-19",
+        "R2-21",
+        "R2-23"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/auto_graphics_report.gd",
+      "sha256": "ea0d98cbb96403de53a432d2b9b128d791399bfb021ae75380fe322c46b07b0c",
+      "investigations": [
+        "R2-08"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/crash/shader_warmup.gd",
+      "sha256": "9649cc6dced045efe80fbd4241628e8c3c752225c4cd6afdfd92449c8a20e926",
+      "investigations": [
+        "R2-22"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/field.gd",
+      "sha256": "38ba2f285fb132e859e9be9d236036bd0d29276ae85ffce7915420b9537e050f",
+      "investigations": [
+        "R2-19",
+        "R2-20",
+        "R2-23"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/field_projected_shadows.gd",
+      "sha256": "14284c42d02af2021818dd579a267dc27a46089dc8a750a0b821d6a5d1fe1534",
+      "investigations": [
+        "R2-19"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/field_tree_detail.gd",
+      "sha256": "8228ba1bc6f9644163bb820f6bbb619f1af69baa5f8506d812f5aedd68ac924f",
+      "investigations": [
+        "R2-17"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/flight_compatibility_resolution.gd",
+      "sha256": "7e5c6bca89a0f5b7104ba11c6b2be8e40225a2047b1164db9442e1550fd93cef",
+      "investigations": [
+        "R2-05"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/flight_dynamic_resolution.gd",
+      "sha256": "fa0768323f263fb3ae7ed7013aa85c9cca91b4ff146fa011c90788edb106f212",
+      "investigations": [
+        "R2-05",
+        "R2-23"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/flight_resolution_policy.gd",
+      "sha256": "1792f7eabbd94ddb07951f90aeb9b53fb929c383842892fed1f3f2f2adcf89f9",
+      "investigations": [
+        "R2-05"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/gpu_capability.gd",
+      "sha256": "b0954fc17a5cb32735f6ce1441ee0d5f145df33a7b740b1b7cf01b2b0ce9950d",
+      "investigations": [
+        "R2-02",
+        "R2-13",
+        "R2-21"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/home_render_budget.gd",
+      "sha256": "3863f9f66350c089f9f5917bc35087e6f22ee460648fdd31381ed0d95a7aa3c1",
+      "investigations": [
+        "R2-08",
+        "R2-23"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/lighting/lighting_vfx.gd",
+      "sha256": "caac897b994fc7b494d3b40cb677d04931fc6273788d90f305f7cebcfedb8b4f",
+      "investigations": [
+        "R2-19"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/nvidia_reflex.gd",
+      "sha256": "ceb2dc9b46bbc5788a2560fe920c92173d64ae6cae323ffb1dc319ffc9670081",
+      "investigations": [
+        "R2-09"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/pipeline_cache_gate.gd",
+      "sha256": "3d0df5b74ae333b1d6bba28cfda05ee454776c5b35957a8ad51320cde8287b39",
+      "investigations": [
+        "R2-22"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/projected_shadow.gd",
+      "sha256": "2d2985f9e1c3d777927ae07cdd6da73b7e09d5225fb50f39322c89e3aaed0d78",
+      "investigations": [
+        "R2-19"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/propeller_blur.gd",
+      "sha256": "f4c10344f6d11e9f214ae0b642984d8c3268f1d7af806f83a6d2cf43a0349b44",
+      "investigations": [
+        "R2-20"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/reconstruction.gd",
+      "sha256": "2b20a052610d757fbf351b9ec5a3b7e885249e118dc151a6c7d0f0b541690098",
+      "investigations": [
+        "R2-08",
+        "R2-09",
+        "R2-10"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/render_timing_lease.gd",
+      "sha256": "406063ea71136de95fb9411babca1d5623d81d8271aace2f9c306c995df46f42",
+      "investigations": [
+        "R2-22"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/scene_detail.gd",
+      "sha256": "8d91833bef1c71f96a4b17cc40db020cda93cc19dd2b441451b2c652b23e2765",
+      "investigations": [
+        "R2-06",
+        "R2-08",
+        "R2-18"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/shadow_field_policy.gd",
+      "sha256": "8e339339274be935d51c19d084dcc509a34e7a9f25baeb669a32ca1b9995ebee",
+      "investigations": [
+        "R2-19"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/shadow_settings.gd",
+      "sha256": "af001e5a3a2b1ef79d567b0b64bab0b8669648e3daa81d9c2b33e848061cc8f9",
+      "investigations": [
+        "R2-19"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/smoke/exhaust.gd",
+      "sha256": "d2a7cb28bdd97cb70e7d52ca65399c739e84eec3001fbd079c86b343bf5add34",
+      "investigations": [
+        "R2-20"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/render/smoke/profile_smoke.gd",
+      "sha256": "841cec524e70492226c83069a787dad07defcbb831376939f1cd9f3e374148d0",
+      "investigations": [
+        "R2-20"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/scenery/flowers.gd",
+      "sha256": "e891e3decaad014e2d9ee99c3e85f3a0900d4595d15d974b7a703f2f2cb9c67a",
+      "investigations": [
+        "R2-17"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/scenery/imported_grass.gdshader",
+      "sha256": "0f78242b88037a670795074d0d6a882a461798ab7913a3e4b99d3f56d5685f10",
+      "investigations": [
+        "R2-20"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/scenery/imported_near_grass.gd",
+      "sha256": "24bca2a4b126cade3ae12b006d0004a426c4185442b055e0b9824ad5517ea7b9",
+      "investigations": [
+        "R2-20"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/scenery/imported_tree_wind.gdshaderinc",
+      "sha256": "623a03bb198c2c634f4378d96eba8b29c9ecd311b6201ef7e7620f993f2c48d4",
+      "investigations": [
+        "R2-20",
+        "R2-21"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/scenery/imported_vegetation.gd",
+      "sha256": "ecfe95c9dc7f3f18d75db75df8486eed2714a08ac5e58660766483a31422f9b4",
+      "investigations": [
+        "R2-17",
+        "R2-18",
+        "R2-21"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/scenery/scenery.gd",
+      "sha256": "0a91cea2bfb27e9b673e0df0a8e9d2288e5d8ed40f03ae400146ac46cf409930",
+      "investigations": [
+        "R2-17"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/sim/flight_session.gd",
+      "sha256": "9f15bab468826a02c11fab31d79bbc33a02b8ec6fce8ef6faf210d1ca8cc5fac",
+      "investigations": [
+        "R2-22"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/tests/test_high_graphics_restart.gd",
+      "sha256": "0caf20e513126729342d2f78a4aef24526300ddf9082d7a2926913ab9a544d03",
+      "investigations": [
+        "R2-07"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/tests/test_pipeline_cache_gate.gd",
+      "sha256": "ab8a58ccd33767f524029726e8396de730777e1e94a5995235d41ae3efec1656",
+      "investigations": [
+        "R2-22"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/tests/test_reconstruction.gd",
+      "sha256": "8673eac9a871de619988f35433dd0501e192fd6e7d2753067fc87b7b2a7e4dce",
+      "investigations": [
+        "R2-09"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/tests/test_renderer_preference.gd",
+      "sha256": "142e980c75488abf861c9c4fbbdbbcdbf74bdecbaad5dfca91e5987ccf90a595",
+      "investigations": [
+        "R2-06"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/ui/screen_stack.gd",
+      "sha256": "e2065fe6ae21579546a38d9469ba3f94a67bbfc9e1d7c2ce747e83c414b43915",
+      "investigations": [
+        "R2-22"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "app/ui/settings_screen.gd",
+      "sha256": "bf9bf15c6c32532718209f26c98efd33da30323685b5aa4a03f3065860db269f",
+      "investigations": [
+        "R2-08"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "research/native-kernel/build_windows.py",
+      "sha256": "14d4eee18ea839ac0661da4ba79602bd0a32a635467e2aaf73879f3ab28cb5a2",
+      "investigations": [
+        "R2-11"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "research/native-kernel/package.py",
+      "sha256": "b8411cc7d6199de25d0e200f10f7009eae4cd9871e5cc1ab1f0905174e109875",
+      "investigations": [
+        "R2-11"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "research/native-kernel/run.py",
+      "sha256": "a20341f762ec80209f6c0354154deb87b093f16bd78310208e7cebdd1af41fe9",
+      "investigations": [
+        "R2-11"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "research/native-kernel/toolchain-lock.json",
+      "sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+      "investigations": [
+        "R2-11"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "tools/graphics/native/build.py",
+      "sha256": "8c7358aece65fcd846d8584473848bf14e63ce541e388efe5207a5648de1b79b",
+      "investigations": [
+        "R2-11",
+        "R2-13",
+        "R2-15",
+        "R2-16"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "tools/graphics/native/build_fidelityfx.py",
+      "sha256": "49e006c4bc989310f89a0f38fb4cf7b1b4763aa571f3076769abe695fe6d5785",
+      "investigations": [
+        "R2-11"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "tools/graphics/native/dlss_validation.patch",
+      "sha256": "6d518a549a16c7cc77db241b32c832958923c3cd9b970181e814fc1dab584185",
+      "investigations": [
+        "R2-14"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "tools/graphics/native/fsr3.cpp",
+      "sha256": "2c27b437a32fcdd6241824e3675307d3ceec41ed036be5e63124afd3979d47e7",
+      "investigations": [
+        "R2-10",
+        "R2-14"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "tools/graphics/native/product.py",
+      "sha256": "e7c58737b732e529c719fb1facb24e241f9da2b567b62b58ea4066f5e2121f47",
+      "investigations": [
+        "R2-01",
+        "R2-11",
+        "R2-12",
+        "R2-15",
+        "R2-21"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    },
+    {
+      "path": "tools/graphics/native/reflex_lifecycle.patch",
+      "sha256": "1dff3a3e323eef0905fa1c501ab085f894a3e0682ca76b9f55035100d182c458",
+      "investigations": [
+        "R2-09",
+        "R2-14",
+        "R2-16"
+      ],
+      "materialized": true,
+      "working_tree_matches_parent": true,
+      "production_baseline_matches_parent": true
+    }
+  ],
+  "unresolved_references": []
+}

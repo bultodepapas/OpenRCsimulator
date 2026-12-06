@@ -1,0 +1,40 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "c90b2e43-7e26-4a06-b9ef-eb6351c6b15d",
+  "command": [
+    "/workspace/scratch/1094905d964c/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-03/project",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "res://tests/test_pipeline_cache_gate.gd"
+  ],
+  "cwd": "/workspace/scratch/1094905d964c/OpenRCsimulator",
+  "started_utc": "2026-12-06T22:35:44.512403+00:00",
+  "label": "test_pipeline_cache_gate",
+  "log": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-03/checks/test_pipeline_cache_gate-8y4gaqrs/engine.log",
+  "report": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-03/checks/test_pipeline_cache_gate-8y4gaqrs/report.json",
+  "timeout_seconds": 60,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [
+    "pipeline cache gate: 9 checks, 0 failed"
+  ],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 0.182114,
+  "log_bytes": 110,
+  "log_sha256": "482150ea5462f4b69cd99e63434e4a00f0ebaebe2e424e70dbf41ffcfaed5545"
+}

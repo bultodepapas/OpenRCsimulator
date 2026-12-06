@@ -1,0 +1,55 @@
+{
+  "format": "openrc-round2-evidence-archive-v1",
+  "final_run": "round2-policy-03",
+  "invalid_fixture_run": "round2-policy-01",
+  "files": [
+    {
+      "archive": "policy-receipt.json",
+      "original_path": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-03/receipt.json",
+      "sha256": "4eb4c1c10c0e1edc958fccb8cbf1aba1d0fe365d07535c87d5faf1410b453903",
+      "bytes": 9622
+    },
+    {
+      "archive": "invalid-first-receipt.json",
+      "original_path": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-01/receipt.json",
+      "sha256": "d04f2a53a140797f1fbd6c9376f30c999dcf1ffb2ae115d59d85d80d598b66fa",
+      "bytes": 6625
+    },
+    {
+      "archive": "policy-engine.log",
+      "original_path": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-03/checks/round2_policy_probe-w5ckqdxl/engine.log",
+      "sha256": "1ba787581ca71295964dbc1ec7e34e9319ae5767bf0bb84e3793fb7dac189872",
+      "bytes": 1916
+    },
+    {
+      "archive": "policy-report.json",
+      "original_path": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-03/checks/round2_policy_probe-w5ckqdxl/report.json",
+      "sha256": "a3164615d73ba48f38bb453c75fc3db01827c6924a205f01da1357ce78f1ec17",
+      "bytes": 1301
+    },
+    {
+      "archive": "cache-gate-engine.log",
+      "original_path": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-03/checks/test_pipeline_cache_gate-8y4gaqrs/engine.log",
+      "sha256": "482150ea5462f4b69cd99e63434e4a00f0ebaebe2e424e70dbf41ffcfaed5545",
+      "bytes": 110
+    },
+    {
+      "archive": "cache-gate-report.json",
+      "original_path": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-03/checks/test_pipeline_cache_gate-8y4gaqrs/report.json",
+      "sha256": "838071aa78a7b2ef564fec70763f77b3e6e08b6ba93cb7babbfe754f53eb4a57",
+      "bytes": 1334
+    },
+    {
+      "archive": "invalid-first-engine.log",
+      "original_path": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-01/checks/round2_policy_probe-vs5eccxk/engine.log",
+      "sha256": "1b8f615aa668ee844c1128ec371f34a8da834498330637aef665ff224260470f",
+      "bytes": 404
+    },
+    {
+      "archive": "invalid-first-report.json",
+      "original_path": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-01/checks/round2_policy_probe-vs5eccxk/report.json",
+      "sha256": "ea70e3c9e843d9b05ab7d0939f385127af57bf3d49b6ec43ae8367c20a070f6e",
+      "bytes": 1950
+    }
+  ]
+}

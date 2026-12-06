@@ -4,6 +4,8 @@ Baseline: application [`1c7bcdd9189acf895a98c269478e1ab80282eddd`](https://githu
 
 **Evidence classes:** reproduced means the stated policy/collector/cache behavior was executed with the disclosed inputs; source-supported means producer and consumer contracts conflict without a completed target-platform run; conditional means a specific unqualified trigger is necessary; qualification gap means sufficient current evidence is absent. None means a new NVIDIA GPU failure or performance result was observed here.
 
+The [24-investigation follow-up](round-2/README.md) retains these NV-01–18 identifiers and adds Automatic/low-end/vendor research under existing owners. Its Pause/cache mismatch, conditional initialization-state concern, capability contracts and optimization hypotheses have their own evidence and limits; the investigation count is not an additional defect count.
+
 ## NV-01 — P1: reconcile the complete native-kernel package contract
 
 **Class / owner:** source-supported release blocker, with ignored-path probe; VQ-07d product integration and NK-4 packaging.

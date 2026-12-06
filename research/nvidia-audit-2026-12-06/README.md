@@ -2,7 +2,7 @@
 
 These tools accompany the [6 December 2026 audit](../../docs/research/nvidia-audit-2026-12-06/README.md) of source `1c7bcdd9189acf895a98c269478e1ab80282eddd`. They reproduce policy/packaging counterexamples and run existing bounded policy checks. They do not repair production code, build a NVIDIA engine, export a product, load Streamline or measure a GPU.
 
-Every tool requires a **new output directory outside `app/`**. It refuses an existing directory and restricts fixture mutations to that new tree. The Godot harnesses are **Linux-only**, using disposable XDG data/config/cache directories. They copy unchanged production dependencies and use the repository's checked runner. They do not qualify Windows/macOS profile isolation.
+All output-producing tools require a **new output directory outside `app/`**. The round-two runner additionally requires it outside the **whole repository**. They refuse an existing directory and restrict fixture mutations to that new tree. The Godot harnesses are **Linux-only**, using disposable XDG data/config/cache directories. They copy unchanged production dependencies and use the repository's checked runner. They do not qualify Windows/macOS profile isolation.
 
 ## 1. Offline packaging/cache witnesses
 
@@ -17,7 +17,7 @@ This invokes the actual `build.fetch()`, `product.snapshot_project()` and `produ
 
 ## 2. Pinned-engine policy counterexamples
 
-Obtain the **repository-pinned official Linux Godot 4.8-beta2** through `app/get-godot.sh`, which verifies the pinned download. Do not substitute a globally installed binary or interpret any supplied executable as automatically pinned. The observed audit executable reported `4.8.beta2.official.cafc17a19`; retained receipts bind its SHA-256 and the logs identify its version. Each harness records the supplied executable hash but does not itself enforce a particular hash.
+Obtain the **repository-pinned official Linux Godot 4.8-beta2** through `app/get-godot.sh`, which verifies the pinned download. Do not substitute a globally installed binary or interpret any supplied executable as automatically pinned. The observed audit executable reported `4.8.beta2.official.cafc17a19`; retained receipts bind its SHA-256 and the logs identify its version. The round-one harnesses record the supplied executable hash but do not themselves enforce a particular hash. Section 5's round-two runner does enforce the audited Linux hash.
 
 ```bash
 godot_audit="$(app/get-godot.sh)"
@@ -60,6 +60,20 @@ python -m unittest \
 ```
 
 The retained run contains 87 tests: 85 passed and two explicitly skipped. Some tests compile/run bounded native helper stubs; that does not load the NVIDIA SDK. The optional real archive and opt-in real-engine cases remain unexecuted in this suite's receipt. Do not claim a skipped case passed because a separate policy harness used Godot.
+
+## 5. Round-two policy observations and cache-gate controls
+
+```bash
+python3 -B research/nvidia-audit-2026-12-06/run_round2_probes.py \
+  --godot "$godot_audit" \
+  --out /tmp/openrc-nvidia-round2-policy-NEW_RUN
+```
+
+This runner enforces the audited Linux x86_64 Godot 4.8-beta2 SHA-256, disables Python bytecode writes and requires a new output outside the whole repository. It refuses configured testpool routing or an enabled testqueue, including enrollment discovered by `tools.testqueue.common.enabled()`. It does not change or bypass admission configuration. Its private project/profile contract has only been exercised locally on an unenrolled Linux environment; remote/enrolled execution needs a separately qualified fixture.
+
+The seven observations are a pure calibration-helper missing-auxiliary input and sufficient-CPU control, a model/runtime summary distinction, a synthetic held-session cache-gate case and active/tree-pause/loading controls. The normal collector appends CPU alongside accepted GPU samples, so the helper's empty-array input is not a live collector reproduction. Manual/CLI model/runtime differences can be legitimate. The normal Pause source chain is established separately; the fake held session does not execute the actual menu or cache I/O.
+
+The same fixture runs the unchanged `test_pipeline_cache_gate.gd` and requires its nine-check success marker. Final retained result: **7/7 observations plus 9/9 existing checks; zero engine errors/warnings**. [Round-two evidence](../../docs/research/nvidia-audit-2026-12-06/round-2/evidence/README.md) retains the matching final receipt and discloses the first fixture parse error. No SDK or GPU is exercised.
 
 ## Evidence identity and follow-up
 

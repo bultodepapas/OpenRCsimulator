@@ -1,0 +1,6 @@
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+SCRIPT ERROR: Parse Error: Cannot infer the type of "initial_chunk" variable because the value doesn't have a set type.
+          at: GDScript::reload (res://round2_policy_probe.gd:80)
+ERROR: Failed to load script "res://round2_policy_probe.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:50)

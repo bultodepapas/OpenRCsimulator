@@ -9,6 +9,8 @@ Software checks, rendered quality, performance, Reflex instrumentation and
 physical RC input latency are separate evidence. A passing SDK call does not
 establish the others.
 
+The [24-investigation follow-up](round-2/README.md) refines the implementation handoff with a selected-device capability matrix, source-checked developer preparation, flavor-aware player delivery, partial-initialization cases and low-end lifecycle work. Its proposed implementation contracts are integrated in [advanced graphics](../../plans/advanced-graphics.md#december-vendor-and-product-maturity-follow-up), [Automatic graphics](../../plans/automatic-graphics.md#capability-and-decision-contract-for-the-follow-up) and [low-end performance](../../plans/low-end-gpu-performance.md#december-implementation-follow-up-within-l0l6). These are planned contracts; neither round qualifies the current Windows package.
+
 ## Baseline and boundaries
 
 Use the Windows/Vulkan NVIDIA package with its matched editor, export template,

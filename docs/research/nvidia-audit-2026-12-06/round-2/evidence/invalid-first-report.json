@@ -1,0 +1,61 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "93597066-82e2-4fbb-b066-866288098564",
+  "command": [
+    "/workspace/scratch/1094905d964c/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-01/project",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "res://round2_policy_probe.gd"
+  ],
+  "cwd": "/workspace/scratch/1094905d964c/OpenRCsimulator",
+  "started_utc": "2026-12-06T22:29:19.139644+00:00",
+  "label": "round2_policy_probe",
+  "log": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-01/checks/round2_policy_probe-vs5eccxk/engine.log",
+  "report": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-01/checks/round2_policy_probe-vs5eccxk/report.json",
+  "timeout_seconds": 60,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [
+    "NV_R2_PROBE checks=7 observed=7"
+  ],
+  "process_exit": 1,
+  "complete": true,
+  "counts": {
+    "error": 2,
+    "warning": 0
+  },
+  "diagnostics": [
+    {
+      "severity": "error",
+      "kind": "SCRIPT ERROR",
+      "line": 3,
+      "message": "Parse Error: Cannot infer the type of \"initial_chunk\" variable because the value doesn't have a set type.",
+      "context": [
+        "          at: GDScript::reload (res://round2_policy_probe.gd:80)"
+      ]
+    },
+    {
+      "severity": "error",
+      "kind": "ERROR",
+      "line": 5,
+      "message": "Failed to load script \"res://round2_policy_probe.gd\" with error \"Parse error\".",
+      "context": [
+        "   at: load (modules/gdscript/gdscript_resource_format.cpp:50)"
+      ]
+    }
+  ],
+  "missing_required_text": [
+    "NV_R2_PROBE checks=7 observed=7"
+  ],
+  "reason": "process_exit",
+  "detail": "",
+  "exit_code": 1,
+  "ok": false,
+  "elapsed_seconds": 0.584984,
+  "log_bytes": 404,
+  "log_sha256": "1b8f615aa668ee844c1128ec371f34a8da834498330637aef665ff224260470f"
+}

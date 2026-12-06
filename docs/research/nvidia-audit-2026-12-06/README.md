@@ -8,6 +8,7 @@ This is a dated audit and implementation handoff, with reproducible counterexamp
 
 ### Read the deliverables
 
+- [Round 2: 24 additional investigations and owning-plan updates](round-2/README.md): Automatic configuration, selected-device/vendor policy, developer/player installation and low-end scene/lifecycle optimization, with separate evidence and acceptance criteria.
 - [Findings, evidence, corrections and acceptance](findings.md): 18 prioritized defects, conditional risks and qualification gaps.
 - [Official requirements and upstream comparison](sources.md): matching Streamline 2.11.1 contracts, current NVIDIA endpoints, and optional technologies.
 - [Qualification and optimization plan](qualification-plan.md): Windows/GPU tests, image quality, Reflex/input latency and measured optimization order.

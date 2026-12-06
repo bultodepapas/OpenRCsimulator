@@ -1,0 +1,837 @@
+{
+  "format": "openrc-nvidia-round-2-research-register v1",
+  "source_identity": {
+    "production_source_baseline": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+    "audited_parent": "54027efec88cc3354242069ea69e0fdbfe863539"
+  },
+  "web_retrieval_date": "2026-12-06",
+  "path_base": "repository root",
+  "interpretation": "Entries index distinct investigations; they do not imply confirmed defects.",
+  "reports": [
+    {
+      "path": "docs/research/nvidia-audit-2026-12-06/round-2/automatic-policy.md",
+      "sha256": "eb43dbbfd5c8331e211f8ca7e2e19f0c7873db890c5fd437a888c33a9abeb114",
+      "state": "working-tree report"
+    },
+    {
+      "path": "docs/research/nvidia-audit-2026-12-06/round-2/installation-capabilities.md",
+      "sha256": "39f6c4081f5b4600d373ca20e175c20364177f44ff70a0445a4362dac6cc3350",
+      "state": "working-tree report"
+    },
+    {
+      "path": "docs/research/nvidia-audit-2026-12-06/round-2/low-end-rendering.md",
+      "sha256": "c9cf8c60089bd98a0ae82c8e67e18f8eb1c3f2447b3f77899d7209d6a2b443f2",
+      "state": "working-tree report"
+    }
+  ],
+  "investigations": [
+    {
+      "id": "R2-01",
+      "title": "Renderer selection for low-end and unknown GPUs",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/automatic-policy.md",
+      "report_anchor": "r2-01--renderer-selection-for-low-end-and-unknown-gpus",
+      "owners": [
+        "VQ-07h A1/A2",
+        "VQ-07d"
+      ],
+      "primary_web_urls": [
+        "https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html",
+        "https://github.com/godotengine/godot-demo-projects/blob/master/3d/graphics_settings/settings.gd"
+      ],
+      "repository_evidence": [
+        {
+          "path": "app/render/auto_graphics_policy.gd",
+          "fragment": "L113"
+        },
+        {
+          "path": "app/app_state/renderer_preference.gd",
+          "fragment": "L86"
+        },
+        {
+          "path": "app/project.godot",
+          "fragment": "L68"
+        },
+        {
+          "path": "tools/graphics/native/product.py",
+          "fragment": "L205"
+        }
+      ]
+    },
+    {
+      "id": "R2-02",
+      "title": "Active adapter identity, table tiers and memory semantics",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/automatic-policy.md",
+      "report_anchor": "r2-02--active-adapter-identity-table-tiers-and-memory-semantics",
+      "owners": [
+        "VQ-07h A3-R1/R2"
+      ],
+      "primary_web_urls": [
+        "https://www.nvidia.com/en-us/geforce/graphics-cards/30-series/rtx-3060-3060ti/",
+        "https://www.amd.com/en/products/specifications/graphics.html",
+        "https://docs.godotengine.org/en/stable/classes/class_renderingserver.html",
+        "https://docs.vulkan.org/refpages/latest/refpages/source/VK_EXT_memory_budget.html",
+        "https://docs.vulkan.org/samples/latest/samples/extensions/memory_budget/README.html"
+      ],
+      "repository_evidence": [
+        {
+          "path": "app/render/gpu_capability.gd",
+          "fragment": "L56"
+        },
+        {
+          "path": "app/data/gpu/capability.json",
+          "fragment": "L54"
+        }
+      ]
+    },
+    {
+      "id": "R2-03",
+      "title": "1080p resolution, MSAA and frame-budget recommendations",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/automatic-policy.md",
+      "report_anchor": "r2-03--1080p-resolution-msaa-and-frame-budget-recommendations",
+      "owners": [
+        "VQ-07h A4-R1",
+        "GFX-IGPU-01"
+      ],
+      "primary_web_urls": [
+        "https://docs.godotengine.org/en/stable/tutorials/3d/resolution_scaling.html",
+        "https://github.com/godotengine/godot-demo-projects/blob/master/3d/graphics_settings/settings.gd"
+      ],
+      "repository_evidence": [
+        {
+          "path": "app/render/auto_graphics_policy.gd",
+          "fragment": "L191"
+        },
+        {
+          "path": "app/app_state/display_preferences.gd",
+          "fragment": "L54"
+        }
+      ]
+    },
+    {
+      "id": "R2-04",
+      "title": "Calibration sample validity and workload changes",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/automatic-policy.md",
+      "report_anchor": "r2-04--calibration-sample-validity-and-workload-changes",
+      "owners": [
+        "VQ-07h A5-R2/R3"
+      ],
+      "primary_web_urls": [
+        "https://docs.godotengine.org/en/stable/classes/class_renderingserver.html",
+        "https://github.com/godotengine/godot/blob/master/servers/movie_writer/movie_writer.cpp"
+      ],
+      "repository_evidence": [
+        {
+          "path": "app/render/auto_calibration.gd",
+          "fragment": "L123"
+        },
+        {
+          "path": "app/app_root.gd",
+          "fragment": "L556"
+        },
+        {
+          "path": "docs/plans/automatic-graphics.md",
+          "fragment": "first-flight-calibration-a5"
+        }
+      ]
+    },
+    {
+      "id": "R2-05",
+      "title": "Native dynamic-resolution stability and bottleneck handling",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/automatic-policy.md",
+      "report_anchor": "r2-05--native-dynamic-resolution-stability-and-bottleneck-handling",
+      "owners": [
+        "VQ-07d",
+        "PT",
+        "UI"
+      ],
+      "primary_web_urls": [
+        "https://docs.godotengine.org/en/stable/tutorials/3d/resolution_scaling.html",
+        "https://github.com/godotengine/godot/blob/master/servers/rendering/rendering_server.h"
+      ],
+      "repository_evidence": [
+        {
+          "path": "app/render/flight_dynamic_resolution.gd",
+          "fragment": "L31"
+        },
+        {
+          "path": "app/render/flight_resolution_policy.gd",
+          "fragment": "L4"
+        },
+        {
+          "path": "app/render/flight_compatibility_resolution.gd",
+          "fragment": "L132"
+        }
+      ]
+    },
+    {
+      "id": "R2-06",
+      "title": "Saved choices, CLI precedence and renderer transaction",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/automatic-policy.md",
+      "report_anchor": "r2-06--saved-choices-cli-precedence-and-renderer-transaction",
+      "owners": [
+        "VQ-07h A1-R1/R3",
+        "VQ-07d"
+      ],
+      "primary_web_urls": [
+        "https://docs.godotengine.org/en/stable/tutorials/editor/command_line_tutorial.html",
+        "https://docs.godotengine.org/en/stable/classes/class_projectsettings.html",
+        "https://github.com/godotengine/godot-demo-projects/blob/master/3d/graphics_settings/settings.gd"
+      ],
+      "repository_evidence": [
+        {
+          "path": "app/app_state/display_preferences.gd",
+          "fragment": "L171"
+        },
+        {
+          "path": "docs/plans/automatic-graphics.md",
+          "fragment": "startup-saved-choices-and-recovery-a1a2"
+        },
+        {
+          "path": "app/render/scene_detail.gd",
+          "fragment": "L39"
+        },
+        {
+          "path": "app/app_state/renderer_preference.gd",
+          "fragment": "L86"
+        },
+        {
+          "path": "app/tests/test_renderer_preference.gd",
+          "fragment": "L137"
+        },
+        {
+          "path": "app/app_root.gd",
+          "fragment": "L2224"
+        }
+      ]
+    },
+    {
+      "id": "R2-07",
+      "title": "Startup recovery, hardware changes and crash loops",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/automatic-policy.md",
+      "report_anchor": "r2-07--startup-recovery-hardware-changes-and-crash-loops",
+      "owners": [
+        "VQ-07h A1-R1/R3"
+      ],
+      "primary_web_urls": [
+        "https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html",
+        "https://github.com/godotengine/godot/blob/master/main/main.cpp"
+      ],
+      "repository_evidence": [
+        {
+          "path": "app/app_state/renderer_guard.gd",
+          "fragment": "L33"
+        },
+        {
+          "path": "app/app_root.gd",
+          "fragment": "L438"
+        },
+        {
+          "path": "docs/plans/automatic-graphics.md",
+          "fragment": "startup-saved-choices-and-recovery-a1a2"
+        },
+        {
+          "path": "app/tests/test_high_graphics_restart.gd",
+          "fragment": "L205"
+        }
+      ]
+    },
+    {
+      "id": "R2-08",
+      "title": "Orchestration, authority and a truthful player explanation",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/automatic-policy.md",
+      "report_anchor": "r2-08--orchestration-authority-and-a-truthful-player-explanation",
+      "owners": [
+        "VQ-07h A5-R4",
+        "VQ-07h A7-R1"
+      ],
+      "primary_web_urls": [
+        "https://github.com/godotengine/godot-demo-projects/blob/master/3d/graphics_settings/settings.gd",
+        "https://docs.godotengine.org/en/stable/tutorials/performance/general_optimization.html"
+      ],
+      "repository_evidence": [
+        {
+          "path": "app/app_root.gd",
+          "fragment": "L438"
+        },
+        {
+          "path": "app/render/auto_graphics_policy.gd",
+          "fragment": "L274"
+        },
+        {
+          "path": "app/render/scene_detail.gd",
+          "fragment": "L39"
+        },
+        {
+          "path": "app/render/reconstruction.gd"
+        },
+        {
+          "path": "app/render/home_render_budget.gd",
+          "fragment": "L63"
+        },
+        {
+          "path": "app/render/auto_graphics_report.gd",
+          "fragment": "L36"
+        },
+        {
+          "path": "docs/plans/automatic-graphics.md",
+          "fragment": "reporting-and-regression-coverage-a0a7"
+        },
+        {
+          "path": "app/ui/settings_screen.gd",
+          "fragment": "L1235"
+        }
+      ]
+    },
+    {
+      "id": "R2-09",
+      "title": "How should DLSS and Reflex behave on an AMD or Intel rendering device?",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/installation-capabilities.md",
+      "report_anchor": "r2-09--how-should-dlss-and-reflex-behave-on-an-amd-or-intel-rendering-device",
+      "owners": [
+        "VQ-07d",
+        "Reflex integration",
+        "reconstruction status"
+      ],
+      "primary_web_urls": [
+        "https://github.com/NVIDIA-RTX/Streamline/blob/019994e18d256a3e92347888deb527feb7f58bc0/docs/ProgrammingGuideReflex.md#L12-L25",
+        "https://github.com/NVIDIA-RTX/Streamline/blob/019994e18d256a3e92347888deb527feb7f58bc0/docs/ProgrammingGuidePCL.md#L23-L25",
+        "https://github.com/NVIDIA-RTX/godot/blob/135dff3887a3d2ccf45cafbd9bdffa7b718e1e76/drivers/streamline/streamline_context.cpp#L131-L160"
+      ],
+      "repository_evidence": [
+        {
+          "path": "app/render/reconstruction.gd",
+          "fragment": "L81-L160"
+        },
+        {
+          "path": "app/render/nvidia_reflex.gd",
+          "fragment": "L31-L67"
+        },
+        {
+          "path": "tools/graphics/native/reflex_lifecycle.patch",
+          "fragment": "L84-L175"
+        },
+        {
+          "path": "app/tests/test_reconstruction.gd",
+          "fragment": "L47-L59"
+        }
+      ]
+    },
+    {
+      "id": "R2-10",
+      "title": "Which FSR generation can safely be automatic across vendors?",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/installation-capabilities.md",
+      "report_anchor": "r2-10--which-fsr-generation-can-safely-be-automatic-across-vendors",
+      "owners": [
+        "VQ-07d",
+        "reconstruction policy"
+      ],
+      "primary_web_urls": [
+        "https://docs.godotengine.org/en/4.4/tutorials/3d/3d_antialiasing.html#amd-fidelityfx-super-resolution-2-2-fsr2",
+        "https://docs.godotengine.org/en/4.4/tutorials/3d/resolution_scaling.html",
+        "https://gpuopen.com/amd-fsr-sdk/",
+        "https://gpuopen.com/manuals/fsr_sdk/getting-started/",
+        "https://gpuopen.com/learn/amd-fsr-sdk-2-4-rx-6000-ryzen-apus/"
+      ],
+      "repository_evidence": [
+        {
+          "path": "tools/graphics/native/fsr3.cpp",
+          "fragment": "L350-L365"
+        },
+        {
+          "path": "tools/graphics/native/fsr3.cpp",
+          "fragment": "L470-L563"
+        },
+        {
+          "path": "app/render/reconstruction.gd",
+          "fragment": "L163-L169"
+        }
+      ]
+    },
+    {
+      "id": "R2-11",
+      "title": "What is the clean Windows NVIDIA developer build and what blocks export?",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/installation-capabilities.md",
+      "report_anchor": "r2-11--what-is-the-clean-windows-nvidia-developer-build-and-what-blocks-export",
+      "owners": [
+        "VQ-07d",
+        "NK-4",
+        "aircraft contract/export"
+      ],
+      "primary_web_urls": [
+        "https://github.com/NVIDIA-RTX/Streamline/releases/tag/v2.11.1",
+        "https://github.com/NVIDIA-RTX/Streamline/blob/019994e18d256a3e92347888deb527feb7f58bc0/README.md"
+      ],
+      "repository_evidence": [
+        {
+          "path": "tools/graphics/native/README.md",
+          "fragment": "build"
+        },
+        {
+          "path": "tools/graphics/native/build.py",
+          "fragment": "L24-L37"
+        },
+        {
+          "path": "tools/graphics/native/build_fidelityfx.py",
+          "fragment": "L71-L109"
+        },
+        {
+          "path": "tools/graphics/native/product.py",
+          "fragment": "L33-L42"
+        },
+        {
+          "path": "research/native-kernel/README.md",
+          "fragment": "windows-build-nk-4"
+        },
+        {
+          "path": ".github/workflows/ci.yml",
+          "fragment": "L629-L640"
+        },
+        {
+          "path": "research/native-kernel/toolchain-lock.json",
+          "fragment": "L4-L11"
+        },
+        {
+          "path": "research/native-kernel/build_windows.py",
+          "fragment": "L60-L66"
+        },
+        {
+          "path": "research/native-kernel/build_windows.py",
+          "fragment": "L79-L105"
+        },
+        {
+          "path": "research/native-kernel/run.py",
+          "citation": "bare script name resolved using cited Windows kernel guide"
+        },
+        {
+          "path": "research/native-kernel/package.py",
+          "citation": "bare script name resolved using cited Windows kernel guide"
+        }
+      ]
+    },
+    {
+      "id": "R2-12",
+      "title": "How should players install, update, recover and switch GPUs?",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/installation-capabilities.md",
+      "report_anchor": "r2-12--how-should-players-install-update-recover-and-switch-gpus",
+      "owners": [
+        "DT-UPD-00",
+        "VQ-07d",
+        "release packaging"
+      ],
+      "primary_web_urls": [
+        "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist/"
+      ],
+      "repository_evidence": [
+        {
+          "path": "tools/graphics/native/product.py",
+          "fragment": "L642-L647"
+        },
+        {
+          "path": "tools/graphics/native/product.py",
+          "fragment": "L694-L720"
+        },
+        {
+          "path": "app/app_state/build_info.gd",
+          "fragment": "L7-L26"
+        },
+        {
+          "path": "app/app_state/update_check.gd",
+          "fragment": "L20-L32"
+        },
+        {
+          "path": "app/app_state/update_check.gd",
+          "fragment": "L234-L254"
+        }
+      ]
+    },
+    {
+      "id": "R2-13",
+      "title": "Which OS, driver, API and adapter facts actually establish support?",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/installation-capabilities.md",
+      "report_anchor": "r2-13--which-os-driver-api-and-adapter-facts-actually-establish-support",
+      "owners": [
+        "VQ-07h A3-R2",
+        "VQ-07d"
+      ],
+      "primary_web_urls": [
+        "https://github.com/NVIDIA-RTX/Streamline/blob/019994e18d256a3e92347888deb527feb7f58bc0/docs/ProgrammingGuide.md#L111-L135",
+        "https://github.com/NVIDIA-RTX/godot/blob/135dff3887a3d2ccf45cafbd9bdffa7b718e1e76/drivers/streamline/streamline_context.cpp#L131-L160",
+        "https://learn.microsoft.com/en-us/windows/win32/api/dxgi1_6/nf-dxgi1_6-idxgifactory6-enumadapterbygpupreference"
+      ],
+      "repository_evidence": [
+        {
+          "path": "tools/graphics/native/build.py",
+          "fragment": "L175-L182"
+        },
+        {
+          "path": "app/app_state/renderer_preference.gd",
+          "fragment": "L153-L170"
+        },
+        {
+          "path": "app/render/gpu_capability.gd",
+          "fragment": "L102-L114"
+        }
+      ]
+    },
+    {
+      "id": "R2-14",
+      "title": "What loads and tears down when the selected device is unsupported?",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/installation-capabilities.md",
+      "report_anchor": "r2-14--what-loads-and-tears-down-when-the-selected-device-is-unsupported",
+      "owners": [
+        "NVIDIA fork integration",
+        "VQ-07d"
+      ],
+      "primary_web_urls": [
+        "https://github.com/NVIDIA-RTX/godot/blob/135dff3887a3d2ccf45cafbd9bdffa7b718e1e76/drivers/streamline/streamline_context.cpp#L327-L374",
+        "https://github.com/NVIDIA-RTX/godot/blob/135dff3887a3d2ccf45cafbd9bdffa7b718e1e76/drivers/streamline/streamline_context.cpp#L72-L128",
+        "https://github.com/NVIDIA-RTX/godot/blob/135dff3887a3d2ccf45cafbd9bdffa7b718e1e76/drivers/vulkan/rendering_context_driver_vulkan.cpp#L919-L937",
+        "https://github.com/NVIDIA-RTX/Streamline/blob/019994e18d256a3e92347888deb527feb7f58bc0/docs/ProgrammingGuideReflex.md#L56-L62",
+        "https://github.com/NVIDIA-RTX/godot/blob/135dff3887a3d2ccf45cafbd9bdffa7b718e1e76/drivers/streamline/streamline.cpp#L124-L128"
+      ],
+      "repository_evidence": [
+        {
+          "path": "tools/graphics/native/reflex_lifecycle.patch",
+          "fragment": "L98-L175"
+        },
+        {
+          "path": "tools/graphics/native/dlss_validation.patch",
+          "fragment": "L49-L87"
+        },
+        {
+          "path": "tools/graphics/native/fsr3.cpp",
+          "fragment": "L134-L196"
+        }
+      ]
+    },
+    {
+      "id": "R2-15",
+      "title": "What proves the build inputs, runtime, signatures, identity and notices are complete?",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/installation-capabilities.md",
+      "report_anchor": "r2-15--what-proves-the-build-inputs-runtime-signatures-identity-and-notices-are-complete",
+      "owners": [
+        "native engine build provenance",
+        "native product distribution"
+      ],
+      "primary_web_urls": [
+        "https://github.com/NVIDIA-RTX/Streamline/blob/019994e18d256a3e92347888deb527feb7f58bc0/CMakeLists.txt#L72-L96",
+        "https://github.com/NVIDIA-RTX/Streamline/blob/019994e18d256a3e92347888deb527feb7f58bc0/docs/ProgrammingGuide.md#L96-L107",
+        "https://github.com/NVIDIA-RTX/godot/blob/135dff3887a3d2ccf45cafbd9bdffa7b718e1e76/drivers/streamline/streamline_context.cpp#L72-L76"
+      ],
+      "repository_evidence": [
+        {
+          "path": "tools/graphics/native/build.py",
+          "fragment": "L45-L69"
+        },
+        {
+          "path": "tools/graphics/native/build.py",
+          "fragment": "L72-L111"
+        },
+        {
+          "path": "tools/graphics/native/build.py",
+          "fragment": "L114-L159"
+        },
+        {
+          "path": "tools/graphics/native/product.py",
+          "fragment": "L609-L638"
+        }
+      ]
+    },
+    {
+      "id": "R2-16",
+      "title": "What should be taken from the newer upstream fork?",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/installation-capabilities.md",
+      "report_anchor": "r2-16--what-should-be-taken-from-the-newer-upstream-fork",
+      "owners": [
+        "engine/import",
+        "VQ-07d"
+      ],
+      "primary_web_urls": [
+        "https://github.com/NVIDIA-RTX/godot/tree/49a825dc52c0f1892ff5ce5cdbbe7572c638d41a"
+      ],
+      "repository_evidence": [
+        {
+          "path": "tools/graphics/native/build.py",
+          "fragment": "L24-L37"
+        },
+        {
+          "path": "docs/research/nvidia-audit-2026-12-06/sources.md",
+          "fragment": "new-nvidia-godot-endpoint-focused-comparison-not-blanket-adoption"
+        },
+        {
+          "path": "tools/graphics/native/reflex_lifecycle.patch",
+          "fragment": "L150-L165"
+        }
+      ]
+    },
+    {
+      "id": "R2-17",
+      "title": "Can batching lower CPU submission cost without losing culling?",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/low-end-rendering.md",
+      "report_anchor": "r2-17--can-batching-lower-cpu-submission-cost-without-losing-culling",
+      "owners": [
+        "L4.1",
+        "VQ-01c",
+        "VQ-07c"
+      ],
+      "primary_web_urls": [
+        "https://docs.godotengine.org/en/4.7/tutorials/performance/using_multimesh.html",
+        "https://github.com/godotengine/godot-demo-projects/blob/master/3d/visibility_ranges/README.md"
+      ],
+      "repository_evidence": [
+        {
+          "path": "app/scenery/scenery.gd"
+        },
+        {
+          "path": "app/scenery/imported_vegetation.gd"
+        },
+        {
+          "path": "app/render/field_tree_detail.gd"
+        },
+        {
+          "path": "app/scenery/flowers.gd"
+        }
+      ]
+    },
+    {
+      "id": "R2-18",
+      "title": "Where can LOD change without losing aircraft attitude or physics?",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/low-end-rendering.md",
+      "report_anchor": "r2-18--where-can-lod-change-without-losing-aircraft-attitude-or-physics",
+      "owners": [
+        "L4.1",
+        "VQ-01d",
+        "VQ-07d"
+      ],
+      "primary_web_urls": [
+        "https://docs.godotengine.org/en/4.7/tutorials/3d/mesh_lod.html",
+        "https://github.com/godotengine/godot-demo-projects/blob/master/3d/visibility_ranges/README.md"
+      ],
+      "repository_evidence": [
+        {
+          "path": "app/render/scene_detail.gd"
+        },
+        {
+          "path": "app/render/aircraft_detail.gd"
+        },
+        {
+          "path": "app/render/aircraft_flight_shell.gd"
+        },
+        {
+          "path": "app/scenery/imported_vegetation.gd"
+        },
+        {
+          "path": "docs/plans/automatic-graphics.md"
+        }
+      ]
+    },
+    {
+      "id": "R2-19",
+      "title": "What do shadow settings really disable and retain?",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/low-end-rendering.md",
+      "report_anchor": "r2-19--what-do-shadow-settings-really-disable-and-retain",
+      "owners": [
+        "VQ-04b S06/S10",
+        "VQ-07e"
+      ],
+      "primary_web_urls": [
+        "https://docs.godotengine.org/en/4.7/tutorials/3d/lights_and_shadows.html"
+      ],
+      "repository_evidence": [
+        {
+          "path": "app/render/auto_graphics_policy.gd"
+        },
+        {
+          "path": "app/render/shadow_settings.gd"
+        },
+        {
+          "path": "app/render/lighting/lighting_vfx.gd"
+        },
+        {
+          "path": "app/render/field.gd"
+        },
+        {
+          "path": "app/render/field_projected_shadows.gd"
+        },
+        {
+          "path": "app/render/shadow_field_policy.gd"
+        },
+        {
+          "path": "app/render/projected_shadow.gd"
+        }
+      ]
+    },
+    {
+      "id": "R2-20",
+      "title": "Can transparency and deformation be reduced without temporal damage?",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/low-end-rendering.md",
+      "report_anchor": "r2-20--can-transparency-and-deformation-be-reduced-without-temporal-damage",
+      "owners": [
+        "L4.1",
+        "SM",
+        "VQ-07d/f"
+      ],
+      "primary_web_urls": [
+        "https://docs.godotengine.org/en/4.7/tutorials/performance/gpu_optimization.html",
+        "https://docs.godotengine.org/en/4.7/engine_details/architecture/internal_rendering_architecture.html",
+        "https://developer.nvidia.com/docs/drive/drive-os/6.0.9/public/drive-os-linux-sdk/common/topics/graphics_content/Textures124.html"
+      ],
+      "repository_evidence": [
+        {
+          "path": "app/render/field.gd"
+        },
+        {
+          "path": "app/scenery/imported_near_grass.gd"
+        },
+        {
+          "path": "app/scenery/imported_grass.gdshader"
+        },
+        {
+          "path": "app/scenery/imported_tree_wind.gdshaderinc"
+        },
+        {
+          "path": "app/render/propeller_blur.gd"
+        },
+        {
+          "path": "app/render/smoke/exhaust.gd"
+        },
+        {
+          "path": "app/render/smoke/profile_smoke.gd"
+        }
+      ]
+    },
+    {
+      "id": "R2-21",
+      "title": "Which textures and render targets exhaust shared memory?",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/low-end-rendering.md",
+      "report_anchor": "r2-21--which-textures-and-render-targets-exhaust-shared-memory",
+      "owners": [
+        "A3-R2",
+        "VQ-07c",
+        "DT"
+      ],
+      "primary_web_urls": [
+        "https://docs.godotengine.org/en/4.7/tutorials/assets_pipeline/importing_images.html",
+        "https://gpuopen.com/learn/vulkan-device-memory/"
+      ],
+      "repository_evidence": [
+        {
+          "path": "app/render/gpu_capability.gd"
+        },
+        {
+          "path": "app/render/auto_graphics_policy.gd"
+        },
+        {
+          "path": "app/scenery/imported_tree_wind.gdshaderinc"
+        },
+        {
+          "path": "app/scenery/imported_vegetation.gd"
+        },
+        {
+          "path": "tools/graphics/native/README.md"
+        },
+        {
+          "path": "tools/graphics/native/product.py"
+        }
+      ]
+    },
+    {
+      "id": "R2-22",
+      "title": "Is first-use work moved to an actually idle boundary?",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/low-end-rendering.md",
+      "report_anchor": "r2-22--is-first-use-work-moved-to-an-actually-idle-boundary",
+      "owners": [
+        "F2/F3"
+      ],
+      "primary_web_urls": [
+        "https://docs.godotengine.org/en/4.7/tutorials/performance/pipeline_compilations.html",
+        "https://github.com/KhronosGroup/Vulkan-Samples/blob/main/samples/performance/pipeline_cache/README.adoc"
+      ],
+      "repository_evidence": [
+        {
+          "path": "app/render/pipeline_cache_gate.gd"
+        },
+        {
+          "path": "app/app_root.gd"
+        },
+        {
+          "path": "app/ui/screen_stack.gd"
+        },
+        {
+          "path": "app/sim/flight_session.gd"
+        },
+        {
+          "path": "app/tests/test_pipeline_cache_gate.gd"
+        },
+        {
+          "path": "app/render/render_timing_lease.gd"
+        },
+        {
+          "path": "app/render/crash/shader_warmup.gd"
+        }
+      ]
+    },
+    {
+      "id": "R2-23",
+      "title": "Does adaptive quality run only when useful?",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/low-end-rendering.md",
+      "report_anchor": "r2-23--does-adaptive-quality-run-only-when-useful",
+      "owners": [
+        "A5-R2/R3",
+        "GFX-IGPU-01",
+        "L2/L4"
+      ],
+      "primary_web_urls": [
+        "https://docs.godotengine.org/en/4.7/tutorials/performance/gpu_optimization.html"
+      ],
+      "repository_evidence": [
+        {
+          "path": "app/render/auto_graphics_policy.gd"
+        },
+        {
+          "path": "app/app_root.gd"
+        },
+        {
+          "path": "app/render/flight_dynamic_resolution.gd"
+        },
+        {
+          "path": "app/render/home_render_budget.gd"
+        },
+        {
+          "path": "app/render/field.gd"
+        },
+        {
+          "path": "app/render/auto_calibration.gd"
+        }
+      ]
+    },
+    {
+      "id": "R2-24",
+      "title": "How do we distinguish GPU, CPU and presentation bottlenecks?",
+      "report_path": "docs/research/nvidia-audit-2026-12-06/round-2/low-end-rendering.md",
+      "report_anchor": "r2-24--how-do-we-distinguish-gpu-cpu-and-presentation-bottlenecks",
+      "owners": [
+        "VQ-01c",
+        "VQ-07a/c",
+        "NK/F1–F3"
+      ],
+      "primary_web_urls": [
+        "https://developer.nvidia.com/blog/using-nsight-systems-for-fixing-stutters-in-games/",
+        "https://developer.nvidia.com/docs/drive/drive-os/7.0.3/public/nsight/nsight-graphics/AdvancedLearning/index.html",
+        "https://gpuopen.com/manuals/rgp_manual/overview_windows/"
+      ],
+      "repository_evidence": [
+        {
+          "path": "app/main.gd"
+        },
+        {
+          "path": "app/debug/render_probe.gd"
+        },
+        {
+          "path": "app/render/auto_calibration.gd"
+        }
+      ]
+    }
+  ],
+  "unresolved_references": []
+}

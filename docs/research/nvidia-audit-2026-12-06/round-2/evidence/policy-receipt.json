@@ -1,0 +1,219 @@
+{
+  "checks": [
+    {
+      "observations": [
+        {
+          "cases": {
+            "adequate_cpu_pressure_blocks_promotion": {
+              "data": {
+                "classification": "existing_correct_behavior_control",
+                "verdict": {
+                  "complete": true,
+                  "cpu_bound": true,
+                  "cpu_p95_ms": 20.0,
+                  "gpu_p95_ms": 1.0,
+                  "interval_p95_ms": 25.0,
+                  "reject_high": false,
+                  "samples": 300,
+                  "scene_offset": 0,
+                  "subviewports": false
+                }
+              },
+              "observed": true
+            },
+            "calibration_helper_accepts_missing_auxiliary_coverage": {
+              "data": {
+                "classification": "pure_function_boundary_not_normal_collector_reachability",
+                "cpu_samples": 0,
+                "gpu_samples": 300,
+                "interval_samples": 0,
+                "verdict": {
+                  "complete": true,
+                  "cpu_bound": false,
+                  "cpu_p95_ms": 0.0,
+                  "gpu_p95_ms": 1.0,
+                  "interval_p95_ms": 0.0,
+                  "reject_high": false,
+                  "samples": 300,
+                  "scene_offset": 1,
+                  "subviewports": false
+                }
+              },
+              "observed": true
+            },
+            "held_session_with_unpaused_tree_keeps_deferring": {
+              "data": {
+                "chunk_mb": 1000000.0,
+                "classification": "synthetic_menu_hold_state_source_chain_checked_separately",
+                "session_held": true,
+                "simulation_paused": true,
+                "tree_paused": false
+              },
+              "observed": true
+            },
+            "live_flight_defers_pipeline_cache": {
+              "data": {
+                "chunk_mb": 1000000.0,
+                "classification": "existing_correct_behavior_control"
+              },
+              "observed": true
+            },
+            "loading_restores_pipeline_cache_threshold": {
+              "data": {
+                "chunk_mb": 3.0,
+                "classification": "existing_correct_behavior_control"
+              },
+              "observed": true
+            },
+            "player_summary_reports_model_renderer": {
+              "data": {
+                "classification": "descriptive_model_runtime_distinction_not_by_itself_a_defect_or_live_UI_test",
+                "model_renderer": "high",
+                "summary": {
+                  "estimate": "measured",
+                  "measured_p95_ms": 0.0,
+                  "mode": "high",
+                  "scene_detail": "medium"
+                },
+                "supplied_runtime_renderer": "gl_compatibility"
+              },
+              "observed": true
+            },
+            "tree_pause_restores_pipeline_cache_threshold": {
+              "data": {
+                "chunk_mb": 3.0,
+                "classification": "existing_correct_behavior_control"
+              },
+              "observed": true
+            }
+          },
+          "engine": "4.8-beta2 (official)",
+          "scope": "Linux headless software fixtures; no SDK, GPU, real menu or pipeline-cache I/O"
+        }
+      ],
+      "result": {
+        "capture_id": "713c2c58-ebb8-435a-bf31-78dc9f933bd5",
+        "command": [
+          "/workspace/scratch/1094905d964c/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-03/project",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "res://round2_policy_probe.gd"
+        ],
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "cwd": "/workspace/scratch/1094905d964c/OpenRCsimulator",
+        "detail": "",
+        "diagnostics": [],
+        "elapsed_seconds": 0.464521,
+        "exit_code": 0,
+        "format": "openrc-godot-check v1",
+        "label": "round2_policy_probe",
+        "log": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-03/checks/round2_policy_probe-w5ckqdxl/engine.log",
+        "log_bytes": 1916,
+        "log_sha256": "1ba787581ca71295964dbc1ec7e34e9319ae5767bf0bb84e3793fb7dac189872",
+        "max_log_bytes": 8388608,
+        "missing_required_text": [],
+        "ok": true,
+        "process_exit": 0,
+        "reason": "passed",
+        "report": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-03/checks/round2_policy_probe-w5ckqdxl/report.json",
+        "required_text": [
+          "NV_R2_PROBE checks=7 observed=7"
+        ],
+        "started_utc": "2026-12-06T22:35:44.047064+00:00",
+        "timeout_seconds": 60,
+        "warnings_as_errors": false
+      },
+      "script": "round2_policy_probe.gd"
+    },
+    {
+      "observations": [],
+      "result": {
+        "capture_id": "c90b2e43-7e26-4a06-b9ef-eb6351c6b15d",
+        "command": [
+          "/workspace/scratch/1094905d964c/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+          "--headless",
+          "--path",
+          "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-03/project",
+          "--audio-driver",
+          "Dummy",
+          "--script",
+          "res://tests/test_pipeline_cache_gate.gd"
+        ],
+        "complete": true,
+        "counts": {
+          "error": 0,
+          "warning": 0
+        },
+        "cwd": "/workspace/scratch/1094905d964c/OpenRCsimulator",
+        "detail": "",
+        "diagnostics": [],
+        "elapsed_seconds": 0.182114,
+        "exit_code": 0,
+        "format": "openrc-godot-check v1",
+        "label": "test_pipeline_cache_gate",
+        "log": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-03/checks/test_pipeline_cache_gate-8y4gaqrs/engine.log",
+        "log_bytes": 110,
+        "log_sha256": "482150ea5462f4b69cd99e63434e4a00f0ebaebe2e424e70dbf41ffcfaed5545",
+        "max_log_bytes": 8388608,
+        "missing_required_text": [],
+        "ok": true,
+        "process_exit": 0,
+        "reason": "passed",
+        "report": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-03/checks/test_pipeline_cache_gate-8y4gaqrs/report.json",
+        "required_text": [
+          "pipeline cache gate: 9 checks, 0 failed"
+        ],
+        "started_utc": "2026-12-06T22:35:44.512403+00:00",
+        "timeout_seconds": 60,
+        "warnings_as_errors": false
+      },
+      "script": "tests/test_pipeline_cache_gate.gd"
+    }
+  ],
+  "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "execution": {
+    "engine_matches_audited_hash": true,
+    "mode": "local_unenrolled",
+    "pool_configured": false,
+    "profile_environment": {
+      "XDG_CACHE_HOME": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-03/user-cache",
+      "XDG_CONFIG_HOME": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-03/user-config",
+      "XDG_DATA_HOME": "/workspace/scratch/1094905d964c/audit-evidence/round2-policy-03/user-data"
+    },
+    "queue_enabled": false
+  },
+  "fixture_project_sha256": "69125ceb8cf4e755aaddf6bf4f48b5f64740c311378165119baa26deddedfc0e",
+  "fixture_sha256": "99b4446b70bfad20bf31f94805f4be922606c219c2e1f450b757d940a17b0685",
+  "format": "openrc-nvidia-audit-round2-probes-v1",
+  "production_baseline": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+  "runner_sha256": "f9d0c424c6fe665424a1c33ed974db78622d270e79fb3954e6709368bf29924c",
+  "scope": "Linux headless policy witnesses and unchanged cache-gate test; no GPU, SDK, real menu or cache I/O",
+  "source_commit": "54027efec88cc3354242069ea69e0fdbfe863539",
+  "source_files_sha256": {
+    "app/app_state/renderer_preference.gd": "3d41a3574d096e40a80383bb5dfcb9b85905d5c4c208a6967322f1994718b5af",
+    "app/data/gpu/capability.json": "7b65f2c5dc6e1618295facc3387b706d1bfe91a2dec35655a8c2c2af4f49a363",
+    "app/render/auto_calibration.gd": "039aa788f469a3d781ea7a90a47c53d20ce94451be9ce60bfb8955798a07dd1d",
+    "app/render/auto_graphics_policy.gd": "a406e93d56dad51ca7a33c298e4737714a6e4861a714228c777158e943076bc8",
+    "app/render/auto_graphics_report.gd": "ea0d98cbb96403de53a432d2b9b128d791399bfb021ae75380fe322c46b07b0c",
+    "app/render/flight_dynamic_resolution.gd": "fa0768323f263fb3ae7ed7013aa85c9cca91b4ff146fa011c90788edb106f212",
+    "app/render/flight_resolution_policy.gd": "1792f7eabbd94ddb07951f90aeb9b53fb929c383842892fed1f3f2f2adcf89f9",
+    "app/render/gpu_capability.gd": "b0954fc17a5cb32735f6ce1441ee0d5f145df33a7b740b1b7cf01b2b0ce9950d",
+    "app/render/high_graphics_profile.gd": "7c000089779c7ea39a1c792f1edd27cc50e1a77381fba73b2b5b1a8998dc47ee",
+    "app/render/metalfx_policy.gd": "5696acd4955aba83e023b85c5a43c9af7045590494f437b0fb92403065d9d3f8",
+    "app/render/nvidia_reflex.gd": "ceb2dc9b46bbc5788a2560fe920c92173d64ae6cae323ffb1dc319ffc9670081",
+    "app/render/pipeline_cache_gate.gd": "3d0df5b74ae333b1d6bba28cfda05ee454776c5b35957a8ad51320cde8287b39",
+    "app/render/reconstruction.gd": "2b20a052610d757fbf351b9ec5a3b7e885249e118dc151a6c7d0f0b541690098",
+    "app/render/render_timing_lease.gd": "406063ea71136de95fb9411babca1d5623d81d8271aace2f9c306c995df46f42",
+    "app/render/scene_detail.gd": "8d91833bef1c71f96a4b17cc40db020cda93cc19dd2b441451b2c652b23e2765",
+    "app/render/shadow_settings.gd": "af001e5a3a2b1ef79d567b0b64bab0b8669648e3daa81d9c2b33e848061cc8f9",
+    "app/tests/test_pipeline_cache_gate.gd": "ab8a58ccd33767f524029726e8396de730777e1e94a5995235d41ae3efec1656"
+  }
+}
