@@ -1,0 +1,52 @@
+{
+  "date": "2026-12-07",
+  "method": "GitHub contents retrieval compared as complete UTF-8 text to git show of the audited baseline; source identities taken from source_inventory.json.",
+  "causation_established": false,
+  "runtime_executed": false,
+  "comparisons": [
+    {
+      "historical_commit": "45ed897d5a87223ce6f6327343a51c51fabe2dbb",
+      "historical_role": "UHD 630 tour",
+      "path": "app/statistics/service.gd",
+      "comparison_commit": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+      "full_utf8_content_equal": true,
+      "comparison_blob": "dfc3e1057ce6a5f8d1ebefc883a22aabd007791b",
+      "comparison_sha256": "45202dd0c666d2a3336c2213f0f9e53ae16a7315b70c33d798085eb694bc407a",
+      "comparison_bytes": 32879,
+      "source_url": "https://api.github.com/repos/bultodepapas/OpenRCsimulator/contents/app/statistics/service.gd?ref=45ed897d5a87223ce6f6327343a51c51fabe2dbb"
+    },
+    {
+      "historical_commit": "45ed897d5a87223ce6f6327343a51c51fabe2dbb",
+      "historical_role": "UHD 630 tour",
+      "path": "app/statistics/writer.gd",
+      "comparison_commit": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+      "full_utf8_content_equal": true,
+      "comparison_blob": "17a1462d84a3dfaa250342c053285adea96181f4",
+      "comparison_sha256": "ebd46d2cb8729004f46d14fdc8efac156605c3c5c2eaaed2ad03b88dd8e0db08",
+      "comparison_bytes": 1858,
+      "source_url": "https://api.github.com/repos/bultodepapas/OpenRCsimulator/contents/app/statistics/writer.gd?ref=45ed897d5a87223ce6f6327343a51c51fabe2dbb"
+    },
+    {
+      "historical_commit": "ea6a73c022f535beacb290c98171710fd363fb5e",
+      "historical_role": "RTX 3060 Ti tour",
+      "path": "app/statistics/service.gd",
+      "comparison_commit": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+      "full_utf8_content_equal": true,
+      "comparison_blob": "dfc3e1057ce6a5f8d1ebefc883a22aabd007791b",
+      "comparison_sha256": "45202dd0c666d2a3336c2213f0f9e53ae16a7315b70c33d798085eb694bc407a",
+      "comparison_bytes": 32879,
+      "source_url": "https://api.github.com/repos/bultodepapas/OpenRCsimulator/contents/app/statistics/service.gd?ref=ea6a73c022f535beacb290c98171710fd363fb5e"
+    },
+    {
+      "historical_commit": "ea6a73c022f535beacb290c98171710fd363fb5e",
+      "historical_role": "RTX 3060 Ti tour",
+      "path": "app/statistics/writer.gd",
+      "comparison_commit": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+      "full_utf8_content_equal": true,
+      "comparison_blob": "17a1462d84a3dfaa250342c053285adea96181f4",
+      "comparison_sha256": "ebd46d2cb8729004f46d14fdc8efac156605c3c5c2eaaed2ad03b88dd8e0db08",
+      "comparison_bytes": 1858,
+      "source_url": "https://api.github.com/repos/bultodepapas/OpenRCsimulator/contents/app/statistics/writer.gd?ref=ea6a73c022f535beacb290c98171710fd363fb5e"
+    }
+  ]
+}

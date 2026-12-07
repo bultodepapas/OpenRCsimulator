@@ -1,0 +1,1110 @@
+{
+  "date": "2026-12-07",
+  "derived_not_measured": {
+    "configured_physics_hz": 240,
+    "max_physics_steps_per_frame": 12,
+    "nominal_pixel_area_fraction": {
+      "100": 1.0,
+      "50": 0.25,
+      "67": 0.4489000000000001,
+      "75": 0.5625,
+      "85": 0.7224999999999999
+    },
+    "theoretical_catchup_render_fps_floor": 20.0,
+    "ticks_per_rendered_frame_at_steady_realtime": {
+      "20": 12.0,
+      "30": 8.0,
+      "60": 4.0
+    }
+  },
+  "format": "openrc-low-end-source-audit-v1",
+  "hardware_performance_measured": false,
+  "identities": {
+    "base": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+    "release": "d2203ae6201db9bfaed8649d77181bb6d54869f0"
+  },
+  "method": "Git object identities, SHA-256, source-string witnesses and configuration arithmetic only",
+  "ok": true,
+  "runtime_executed": false,
+  "sources": [
+    {
+      "base": {
+        "bytes": 4567,
+        "git_blob": "e1f4ff2994696ee19519231efbb719332cc49a9d",
+        "lines": 99,
+        "sha256": "9f9a01cabbc47565bf56de6465c61514758fa2f776b77679a201ebb4b09247dc"
+      },
+      "comparison": "changed",
+      "path": "app/project.godot",
+      "release": {
+        "bytes": 4567,
+        "git_blob": "2a474168555cd1e772cd8a74c1abbb029e29be96",
+        "lines": 99,
+        "sha256": "6d65e6f557f219582bac87c606c8de890481985650b4eb51d28e06b192d0ed2e"
+      }
+    },
+    {
+      "base": {
+        "bytes": 276322,
+        "git_blob": "e0be977c9e3e3ee89acd5beb96a0cc9b2163b34e",
+        "lines": 5657,
+        "sha256": "b670592f4dc1ab64ebe10c263a6221231c89d926a53882840cf57fbd29f33013"
+      },
+      "comparison": "changed",
+      "path": "app/app_root.gd",
+      "release": {
+        "bytes": 275670,
+        "git_blob": "8c034a0791f5e951b9f6a2289bdf5244bf0534be",
+        "lines": 5640,
+        "sha256": "7ef14a95ceda18012e3d8d35b0ab80afec878186d02ee1c66ed5a158eec43a26"
+      }
+    },
+    {
+      "base": {
+        "bytes": 222563,
+        "git_blob": "b7dd608022b6e11137e3e7dab8f2abc421ee7cb4",
+        "lines": 4400,
+        "sha256": "f9c793ab6debfa0978a2080836000663cb242c3c7168af33fb2e515b58ee2032"
+      },
+      "comparison": "changed",
+      "path": "app/main.gd",
+      "release": {
+        "bytes": 222385,
+        "git_blob": "6ab4cc9f0a2a77c029ecc8766c2bc19d413bae9e",
+        "lines": 4397,
+        "sha256": "9e47a8d22069d4bc88d974d94d9981262a70ab58ca19664844175d4c068e61c9"
+      }
+    },
+    {
+      "base": {
+        "bytes": 33569,
+        "git_blob": "140a89830a16b975c9b254e0252d9c8089c27b7a",
+        "lines": 647,
+        "sha256": "3c8c208edd1cca0ec6600a3972b545dd4ede4f13b2eb855347b48d8c90546a1e"
+      },
+      "comparison": "changed",
+      "path": "app/app_state/display_preferences.gd",
+      "release": {
+        "bytes": 32879,
+        "git_blob": "5d7ca6cf27f788d41133463fd748aafabdb617ae",
+        "lines": 637,
+        "sha256": "e273545676a5f70091b17ac4e090a646f3bafb3ffb428f3417188cea52a96f48"
+      }
+    },
+    {
+      "base": {
+        "bytes": 18128,
+        "git_blob": "f2279917efdabef17579114324fd981f98bff376",
+        "lines": 296,
+        "sha256": "a406e93d56dad51ca7a33c298e4737714a6e4861a714228c777158e943076bc8"
+      },
+      "comparison": "changed",
+      "path": "app/render/auto_graphics_policy.gd",
+      "release": {
+        "bytes": 17103,
+        "git_blob": "185517da660aa866d891b14f9bedfe8c3127b7e4",
+        "lines": 284,
+        "sha256": "9dfb8bb25395296abfc19397bd0ded02f454be014dc96e6308163e910505cfc1"
+      }
+    },
+    {
+      "base": {
+        "bytes": 26974,
+        "git_blob": "0c8fbbdb50354c5cef5804569b1d982e7909679a",
+        "lines": 553,
+        "sha256": "039aa788f469a3d781ea7a90a47c53d20ce94451be9ce60bfb8955798a07dd1d"
+      },
+      "comparison": "identical",
+      "path": "app/render/auto_calibration.gd",
+      "release": {
+        "bytes": 26974,
+        "git_blob": "0c8fbbdb50354c5cef5804569b1d982e7909679a",
+        "lines": 553,
+        "sha256": "039aa788f469a3d781ea7a90a47c53d20ce94451be9ce60bfb8955798a07dd1d"
+      }
+    },
+    {
+      "base": {
+        "bytes": 8790,
+        "git_blob": "9e2c042db6701ef548c6987e4775d726519cecc1",
+        "lines": 213,
+        "sha256": "fa0768323f263fb3ae7ed7013aa85c9cca91b4ff146fa011c90788edb106f212"
+      },
+      "comparison": "identical",
+      "path": "app/render/flight_dynamic_resolution.gd",
+      "release": {
+        "bytes": 8790,
+        "git_blob": "9e2c042db6701ef548c6987e4775d726519cecc1",
+        "lines": 213,
+        "sha256": "fa0768323f263fb3ae7ed7013aa85c9cca91b4ff146fa011c90788edb106f212"
+      }
+    },
+    {
+      "base": {
+        "bytes": 7355,
+        "git_blob": "f77848190d5c23ae7fd914779ed4374f6d66b216",
+        "lines": 219,
+        "sha256": "7e5c6bca89a0f5b7104ba11c6b2be8e40225a2047b1164db9442e1550fd93cef"
+      },
+      "comparison": "identical",
+      "path": "app/render/flight_compatibility_resolution.gd",
+      "release": {
+        "bytes": 7355,
+        "git_blob": "f77848190d5c23ae7fd914779ed4374f6d66b216",
+        "lines": 219,
+        "sha256": "7e5c6bca89a0f5b7104ba11c6b2be8e40225a2047b1164db9442e1550fd93cef"
+      }
+    },
+    {
+      "base": {
+        "bytes": 22030,
+        "git_blob": "c3009eda295b9e098e7082f6928b7919d27978ca",
+        "lines": 414,
+        "sha256": "88775ba101e4d480de107b1914c45722e596850f51d0c45bae45c90f1ad8bc7a"
+      },
+      "comparison": "identical",
+      "path": "app/render/ground.gdshader",
+      "release": {
+        "bytes": 22030,
+        "git_blob": "c3009eda295b9e098e7082f6928b7919d27978ca",
+        "lines": 414,
+        "sha256": "88775ba101e4d480de107b1914c45722e596850f51d0c45bae45c90f1ad8bc7a"
+      }
+    },
+    {
+      "base": {
+        "bytes": 4989,
+        "git_blob": "d003180fa539ea5df2d0d3702050192a533e9ec8",
+        "lines": 104,
+        "sha256": "ad931dd205b57efa7da57f4f143abbe33a40cde1ef11e3fb99f5079e3f8c5db6"
+      },
+      "comparison": "identical",
+      "path": "app/render/grass_surface.gdshaderinc",
+      "release": {
+        "bytes": 4989,
+        "git_blob": "d003180fa539ea5df2d0d3702050192a533e9ec8",
+        "lines": 104,
+        "sha256": "ad931dd205b57efa7da57f4f143abbe33a40cde1ef11e3fb99f5079e3f8c5db6"
+      }
+    },
+    {
+      "base": {
+        "bytes": 19621,
+        "git_blob": "b0ac5dfcee4fe870f0146ab42890f5df006f791f",
+        "lines": 333,
+        "sha256": "9b6e9835535b526d7328937092393d78fed66f2f9c058e86da39964955996028"
+      },
+      "comparison": "identical",
+      "path": "app/render/sky.gdshader",
+      "release": {
+        "bytes": 19621,
+        "git_blob": "b0ac5dfcee4fe870f0146ab42890f5df006f791f",
+        "lines": 333,
+        "sha256": "9b6e9835535b526d7328937092393d78fed66f2f9c058e86da39964955996028"
+      }
+    },
+    {
+      "base": {
+        "bytes": 5898,
+        "git_blob": "bbcd7f23c40814e2327445b039f6ed02eb084258",
+        "lines": 137,
+        "sha256": "15940f34d3d24cb101643128ce506641e849c569fba1a5b8ab3a0b764031dfb5"
+      },
+      "comparison": "identical",
+      "path": "app/render/cloud_field.gdshaderinc",
+      "release": {
+        "bytes": 5898,
+        "git_blob": "bbcd7f23c40814e2327445b039f6ed02eb084258",
+        "lines": 137,
+        "sha256": "15940f34d3d24cb101643128ce506641e849c569fba1a5b8ab3a0b764031dfb5"
+      }
+    },
+    {
+      "base": {
+        "bytes": 1869,
+        "git_blob": "63cf46571445ae14a9f2a51603f524e55715bc55",
+        "lines": 26,
+        "sha256": "c58454462378b5bfe4cef0d390a0b22127fc278cbf1f5c3678954fbe29c6e64c"
+      },
+      "comparison": "identical",
+      "path": "app/render/cloud_relief.gdshaderinc",
+      "release": {
+        "bytes": 1869,
+        "git_blob": "63cf46571445ae14a9f2a51603f524e55715bc55",
+        "lines": 26,
+        "sha256": "c58454462378b5bfe4cef0d390a0b22127fc278cbf1f5c3678954fbe29c6e64c"
+      }
+    },
+    {
+      "base": {
+        "bytes": 20592,
+        "git_blob": "d18fda0c4935f53f1277c25c5a6b9bd6d0bff533",
+        "lines": 532,
+        "sha256": "7b2e70be9826b0d3ea9df4e0919ac810c792f98473af0780666b1005258848b6"
+      },
+      "comparison": "identical",
+      "path": "app/render/cloud_shadow_map.gd",
+      "release": {
+        "bytes": 20592,
+        "git_blob": "d18fda0c4935f53f1277c25c5a6b9bd6d0bff533",
+        "lines": 532,
+        "sha256": "7b2e70be9826b0d3ea9df4e0919ac810c792f98473af0780666b1005258848b6"
+      }
+    },
+    {
+      "base": {
+        "bytes": 29764,
+        "git_blob": "52358a77b8aeab4ce326b76505ff7c743ef70707",
+        "lines": 633,
+        "sha256": "38ba2f285fb132e859e9be9d236036bd0d29276ae85ffce7915420b9537e050f"
+      },
+      "comparison": "changed",
+      "path": "app/render/field.gd",
+      "release": {
+        "bytes": 29403,
+        "git_blob": "3c0e54386384aa24e187aaa939edb6d5cfcb95b8",
+        "lines": 624,
+        "sha256": "e0184363ead42bd91ed6456d7b07c83dbdaaca9a468267edcbb3dda14d69bceb"
+      }
+    },
+    {
+      "base": {
+        "bytes": 12699,
+        "git_blob": "386edd7b662400128cb5101d21da6f03c15f270a",
+        "lines": 275,
+        "sha256": "b3963401fd066380da5af4ebeadf9f7e47ab2a1d69491d6c19bee8bc5b48a887"
+      },
+      "comparison": "identical",
+      "path": "app/render/near_grass.gd",
+      "release": {
+        "bytes": 12699,
+        "git_blob": "386edd7b662400128cb5101d21da6f03c15f270a",
+        "lines": 275,
+        "sha256": "b3963401fd066380da5af4ebeadf9f7e47ab2a1d69491d6c19bee8bc5b48a887"
+      }
+    },
+    {
+      "base": {
+        "bytes": 4592,
+        "git_blob": "3f9e81c150fe23a8c9fda3f1f6328900642f60c7",
+        "lines": 95,
+        "sha256": "fa018122e1ced099ebc3c4a732cecad4d669adcc7ce586e2795945fd2233a0b0"
+      },
+      "comparison": "identical",
+      "path": "app/render/near_grass.gdshader",
+      "release": {
+        "bytes": 4592,
+        "git_blob": "3f9e81c150fe23a8c9fda3f1f6328900642f60c7",
+        "lines": 95,
+        "sha256": "fa018122e1ced099ebc3c4a732cecad4d669adcc7ce586e2795945fd2233a0b0"
+      }
+    },
+    {
+      "base": {
+        "bytes": 13776,
+        "git_blob": "ee755e53709ad7ff73592a2b66c6e0a07d6c7de8",
+        "lines": 320,
+        "sha256": "24bca2a4b126cade3ae12b006d0004a426c4185442b055e0b9824ad5517ea7b9"
+      },
+      "comparison": "identical",
+      "path": "app/scenery/imported_near_grass.gd",
+      "release": {
+        "bytes": 13776,
+        "git_blob": "ee755e53709ad7ff73592a2b66c6e0a07d6c7de8",
+        "lines": 320,
+        "sha256": "24bca2a4b126cade3ae12b006d0004a426c4185442b055e0b9824ad5517ea7b9"
+      }
+    },
+    {
+      "base": {
+        "bytes": 2686,
+        "git_blob": "74988fdebfc7323cb4476336a66454093d257c35",
+        "lines": 49,
+        "sha256": "8228ba1bc6f9644163bb820f6bbb619f1af69baa5f8506d812f5aedd68ac924f"
+      },
+      "comparison": "identical",
+      "path": "app/render/field_tree_detail.gd",
+      "release": {
+        "bytes": 2686,
+        "git_blob": "74988fdebfc7323cb4476336a66454093d257c35",
+        "lines": 49,
+        "sha256": "8228ba1bc6f9644163bb820f6bbb619f1af69baa5f8506d812f5aedd68ac924f"
+      }
+    },
+    {
+      "base": {
+        "bytes": 9605,
+        "git_blob": "1e387d60e679701741d272f580ebab4fd6b9b343",
+        "lines": 187,
+        "sha256": "5a85d02384d65e684101d8f17ab605450605db4b5f4b061a2d564e3bff785a27"
+      },
+      "comparison": "identical",
+      "path": "app/render/treeline.gd",
+      "release": {
+        "bytes": 9605,
+        "git_blob": "1e387d60e679701741d272f580ebab4fd6b9b343",
+        "lines": 187,
+        "sha256": "5a85d02384d65e684101d8f17ab605450605db4b5f4b061a2d564e3bff785a27"
+      }
+    },
+    {
+      "base": {
+        "bytes": 5936,
+        "git_blob": "d0224f0df288d0a5769bf1ae0b941b5a180961d1",
+        "lines": 108,
+        "sha256": "ac1ee408a766edcbe9d8b63d3d5305715ed6415de0adb5da1dbd7a21f8335c13"
+      },
+      "comparison": "identical",
+      "path": "app/render/treeline.gdshader",
+      "release": {
+        "bytes": 5936,
+        "git_blob": "d0224f0df288d0a5769bf1ae0b941b5a180961d1",
+        "lines": 108,
+        "sha256": "ac1ee408a766edcbe9d8b63d3d5305715ed6415de0adb5da1dbd7a21f8335c13"
+      }
+    },
+    {
+      "base": {
+        "bytes": 8193,
+        "git_blob": "27e9e3dfb9d4164a123bbc59c048673a4a548746",
+        "lines": 155,
+        "sha256": "8d91833bef1c71f96a4b17cc40db020cda93cc19dd2b441451b2c652b23e2765"
+      },
+      "comparison": "identical",
+      "path": "app/render/scene_detail.gd",
+      "release": {
+        "bytes": 8193,
+        "git_blob": "27e9e3dfb9d4164a123bbc59c048673a4a548746",
+        "lines": 155,
+        "sha256": "8d91833bef1c71f96a4b17cc40db020cda93cc19dd2b441451b2c652b23e2765"
+      }
+    },
+    {
+      "base": {
+        "bytes": 1280,
+        "git_blob": "e7e72e96c3af7ae5ffb891d21fd9be6ce830b67f",
+        "lines": 25,
+        "sha256": "ede20eb77fa7b0e8301c08e8db82cc2b74a29a719d0bb60233fe0ad719727045"
+      },
+      "comparison": "identical",
+      "path": "app/scenery/collision_setup.gd",
+      "release": {
+        "bytes": 1280,
+        "git_blob": "e7e72e96c3af7ae5ffb891d21fd9be6ce830b67f",
+        "lines": 25,
+        "sha256": "ede20eb77fa7b0e8301c08e8db82cc2b74a29a719d0bb60233fe0ad719727045"
+      }
+    },
+    {
+      "base": {
+        "bytes": 3784,
+        "git_blob": "a4d5fe8e8907178556aafb2a0aaf73a165774ef8",
+        "lines": 88,
+        "sha256": "0ff310e96c552e91195b8b9eeac9d6ee418f6bdd4a3f19900a453047c782eb05"
+      },
+      "comparison": "absent_in_release",
+      "path": "app/render/aircraft_detail.gd",
+      "release": null
+    },
+    {
+      "base": {
+        "bytes": 26698,
+        "git_blob": "27c8dd6ed2bfcfe69b4c4c0b07193680f4f86eb5",
+        "lines": 602,
+        "sha256": "f4a8abf730ed0643ca4a7a10028451ed275812064af1022b0644ef66fb9d3be7"
+      },
+      "comparison": "absent_in_release",
+      "path": "app/render/aircraft_flight_shell.gd",
+      "release": null
+    },
+    {
+      "base": {
+        "bytes": 27648,
+        "git_blob": "01bc5a50cab061476c027bb3a45090904dd12f3c",
+        "lines": 499,
+        "sha256": "dfa7e76ed2043a44d6fe6aefa5959820c7f0900efe2b98ac338a310762849108"
+      },
+      "comparison": "changed",
+      "path": "app/render/airplane.gd",
+      "release": {
+        "bytes": 24997,
+        "git_blob": "02e0f0dbf793e8edfae15e8e7133794fece3a2f2",
+        "lines": 451,
+        "sha256": "3b5daad28aee7e745da9f300e18787db1c8619f843eb83e5ba2f0d0a1d7df9ad"
+      }
+    },
+    {
+      "base": {
+        "bytes": 35334,
+        "git_blob": "8e9584d4d38d4c2efc5f3e032d45b5256ce28093",
+        "lines": 653,
+        "sha256": "bccbe905a3d72a6ba75bad0f2cc1f733b4f2d17959257345f95a5a0770dca759"
+      },
+      "comparison": "identical",
+      "path": "app/aircraft/ugly_stik_model.gd",
+      "release": {
+        "bytes": 35334,
+        "git_blob": "8e9584d4d38d4c2efc5f3e032d45b5256ce28093",
+        "lines": 653,
+        "sha256": "bccbe905a3d72a6ba75bad0f2cc1f733b4f2d17959257345f95a5a0770dca759"
+      }
+    },
+    {
+      "base": {
+        "bytes": 49884,
+        "git_blob": "e792d0ac4414e8b174e304fae57a46f24d1d7c82",
+        "lines": 956,
+        "sha256": "4eb8cc0ca9f9938ceea75715b1e45556d1dd653e402d344efe8f0d31676358de"
+      },
+      "comparison": "identical",
+      "path": "app/aircraft/ugly_stik_equipment.gd",
+      "release": {
+        "bytes": 49884,
+        "git_blob": "e792d0ac4414e8b174e304fae57a46f24d1d7c82",
+        "lines": 956,
+        "sha256": "4eb8cc0ca9f9938ceea75715b1e45556d1dd653e402d344efe8f0d31676358de"
+      }
+    },
+    {
+      "base": {
+        "bytes": 5333,
+        "git_blob": "29378aaaad29bfc89bb624a9a4c6c2df87107db2",
+        "lines": 193,
+        "sha256": "70946d0e1f02eab493645a7dd31b124c10f2d890407bc2c36e446061fdabd51f"
+      },
+      "comparison": "identical",
+      "path": "app/data/aircraft_models/jensen-das-ugly-stik-60.json",
+      "release": {
+        "bytes": 5333,
+        "git_blob": "29378aaaad29bfc89bb624a9a4c6c2df87107db2",
+        "lines": 193,
+        "sha256": "70946d0e1f02eab493645a7dd31b124c10f2d890407bc2c36e446061fdabd51f"
+      }
+    },
+    {
+      "base": {
+        "bytes": 6987,
+        "git_blob": "920896548625b40549705e2e0babf2585e2185a4",
+        "lines": 133,
+        "sha256": "ec143036d1f1dbd2ead38a6f5c3559d160ac5a2c07bf177b79995f97721a663a"
+      },
+      "comparison": "identical",
+      "path": "app/render/lake/lake_world.gd",
+      "release": {
+        "bytes": 6987,
+        "git_blob": "920896548625b40549705e2e0babf2585e2185a4",
+        "lines": 133,
+        "sha256": "ec143036d1f1dbd2ead38a6f5c3559d160ac5a2c07bf177b79995f97721a663a"
+      }
+    },
+    {
+      "base": {
+        "bytes": 12739,
+        "git_blob": "b4f44999464becc4112bc6b5a8b99be0c8cb6f12",
+        "lines": 277,
+        "sha256": "f889ca8b88aef5f8c27e42071105e24272ec096ade47d265327ba041cce99d02"
+      },
+      "comparison": "identical",
+      "path": "app/render/lake/water.gdshader",
+      "release": {
+        "bytes": 12739,
+        "git_blob": "b4f44999464becc4112bc6b5a8b99be0c8cb6f12",
+        "lines": 277,
+        "sha256": "f889ca8b88aef5f8c27e42071105e24272ec096ade47d265327ba041cce99d02"
+      }
+    },
+    {
+      "base": {
+        "bytes": 3869,
+        "git_blob": "9d6ca0e1a44d0c2dbfc2754e0d9612b9e7bcb300",
+        "lines": 84,
+        "sha256": "db692550c9680022d57bbf2ec370fdc32305dfff05017c6d9ab236fd52715e9e"
+      },
+      "comparison": "identical",
+      "path": "app/render/lake/lake_reflection.gd",
+      "release": {
+        "bytes": 3869,
+        "git_blob": "9d6ca0e1a44d0c2dbfc2754e0d9612b9e7bcb300",
+        "lines": 84,
+        "sha256": "db692550c9680022d57bbf2ec370fdc32305dfff05017c6d9ab236fd52715e9e"
+      }
+    },
+    {
+      "base": {
+        "bytes": 7002,
+        "git_blob": "c6e13822215ad20f4ea779a9c6ee92731c6d2322",
+        "lines": 158,
+        "sha256": "07e7f58ade4a29e97ab9c7febb431489f6eab3257894dfa816109598da540665"
+      },
+      "comparison": "identical",
+      "path": "app/render/lake/lake_planar_reflection.gd",
+      "release": {
+        "bytes": 7002,
+        "git_blob": "c6e13822215ad20f4ea779a9c6ee92731c6d2322",
+        "lines": 158,
+        "sha256": "07e7f58ade4a29e97ab9c7febb431489f6eab3257894dfa816109598da540665"
+      }
+    },
+    {
+      "base": {
+        "bytes": 15936,
+        "git_blob": "125c089f4718425b674fcc4b5affc03f286a8261",
+        "lines": 323,
+        "sha256": "af001e5a3a2b1ef79d567b0b64bab0b8669648e3daa81d9c2b33e848061cc8f9"
+      },
+      "comparison": "identical",
+      "path": "app/render/shadow_settings.gd",
+      "release": {
+        "bytes": 15936,
+        "git_blob": "125c089f4718425b674fcc4b5affc03f286a8261",
+        "lines": 323,
+        "sha256": "af001e5a3a2b1ef79d567b0b64bab0b8669648e3daa81d9c2b33e848061cc8f9"
+      }
+    },
+    {
+      "base": {
+        "bytes": 5151,
+        "git_blob": "3892514e6216788cb36e521a98cecd5229c7daf0",
+        "lines": 112,
+        "sha256": "1ee58936d070be5e4d27d2dd86f04df1fb4c0b7ca9722fd701bef30ec137c1aa"
+      },
+      "comparison": "identical",
+      "path": "app/render/lens/lens_settings.gd",
+      "release": {
+        "bytes": 5151,
+        "git_blob": "3892514e6216788cb36e521a98cecd5229c7daf0",
+        "lines": 112,
+        "sha256": "1ee58936d070be5e4d27d2dd86f04df1fb4c0b7ca9722fd701bef30ec137c1aa"
+      }
+    },
+    {
+      "base": {
+        "bytes": 50461,
+        "git_blob": "d3dd7114bd029edb8dd8417445e30c853a11c0b1",
+        "lines": 1133,
+        "sha256": "48c2b73272bc2db5fd1acab6de2625b07014575584c79983166ccd5185083375"
+      },
+      "comparison": "identical",
+      "path": "app/render/lens/lens_stack.gd",
+      "release": {
+        "bytes": 50461,
+        "git_blob": "d3dd7114bd029edb8dd8417445e30c853a11c0b1",
+        "lines": 1133,
+        "sha256": "48c2b73272bc2db5fd1acab6de2625b07014575584c79983166ccd5185083375"
+      }
+    },
+    {
+      "base": {
+        "bytes": 8878,
+        "git_blob": "c83130df22c58097b91e7d3425a906bb99d48019",
+        "lines": 216,
+        "sha256": "e90fa1ee2977a3e907ff9dd0c885cc8366a3f200afe00332c78a7ddcc7e700c4"
+      },
+      "comparison": "changed",
+      "path": "app/render/camera/magnifier.gd",
+      "release": {
+        "bytes": 8754,
+        "git_blob": "cc5a893b10f993dde7ce650c9e03a011bc8c6c0b",
+        "lines": 215,
+        "sha256": "48e836937fa416fb44363af96351300b6677938ea7deed553e4fd1d720300460"
+      }
+    },
+    {
+      "base": {
+        "bytes": 80335,
+        "git_blob": "f47f5a07c3b435684c7eb11b4963ee7a2514e043",
+        "lines": 1510,
+        "sha256": "4a3ca39ee4c8ddca57b287641b4dd237e0938ed3a300173fb7ca6351063f4727"
+      },
+      "comparison": "identical",
+      "path": "app/sim/simulation.gd",
+      "release": {
+        "bytes": 80335,
+        "git_blob": "f47f5a07c3b435684c7eb11b4963ee7a2514e043",
+        "lines": 1510,
+        "sha256": "4a3ca39ee4c8ddca57b287641b4dd237e0938ed3a300173fb7ca6351063f4727"
+      }
+    },
+    {
+      "base": {
+        "bytes": 422014,
+        "git_blob": "b405e1586db43560de2e1771bfb931168d07b1a6",
+        "lines": 8107,
+        "sha256": "9f15bab468826a02c11fab31d79bbc33a02b8ec6fce8ef6faf210d1ca8cc5fac"
+      },
+      "comparison": "changed",
+      "path": "app/sim/flight_session.gd",
+      "release": {
+        "bytes": 400454,
+        "git_blob": "feef412044f00886cda1855ea9df5242eade617f",
+        "lines": 7735,
+        "sha256": "6d80d48bb88a0dba8493a054af3c4210a7c4c1f6a41e4ca4cea9716d8c987b78"
+      }
+    },
+    {
+      "base": {
+        "bytes": 87945,
+        "git_blob": "291101920238ea1a29b085cffdd9a090d44ab5e7",
+        "lines": 1620,
+        "sha256": "7f8caabf628f8d1bd42bb20688f25baee2c80b40cfde2755c70f244f72b6c9d2"
+      },
+      "comparison": "changed",
+      "path": "app/sim/native_stage.gd",
+      "release": {
+        "bytes": 70659,
+        "git_blob": "290895b4773912e71b36c3cb06e012861d6f7f62",
+        "lines": 1308,
+        "sha256": "f7dea787c35b22be74ff88efac8985501b50780e37056941938c7e1de8a0d789"
+      }
+    },
+    {
+      "base": {
+        "bytes": 18852,
+        "git_blob": "db7c0638e9e6875410d8a822a210779cf443b6e9",
+        "lines": 307,
+        "sha256": "62823839e71ea8201d6424523152ecefbc50c73e00e8e0429329251d9c73e4e2"
+      },
+      "comparison": "changed",
+      "path": "app/sim/native_macos_domain.gd",
+      "release": {
+        "bytes": 18522,
+        "git_blob": "3a1c6adb15afc7a23a6ef17b0e6fbe0f6a4bb7c6",
+        "lines": 303,
+        "sha256": "fe7b462422c2d8da2fa05de67d169cfd9810786a7dfc8cb1f4039ce9d1de204d"
+      }
+    },
+    {
+      "base": {
+        "bytes": 79786,
+        "git_blob": "de5b3084ba00b6009a3a7145ba7299e09771a19b",
+        "lines": 1444,
+        "sha256": "93bf44b972a66de3e04169f6245dd9496ef69f109d5253ce6575c5f8dd959cb7"
+      },
+      "comparison": "identical",
+      "path": "app/sim/helicopter_flight_session.gd",
+      "release": {
+        "bytes": 79786,
+        "git_blob": "de5b3084ba00b6009a3a7145ba7299e09771a19b",
+        "lines": 1444,
+        "sha256": "93bf44b972a66de3e04169f6245dd9496ef69f109d5253ce6575c5f8dd959cb7"
+      }
+    },
+    {
+      "base": {
+        "bytes": 4527,
+        "git_blob": "a59dd175bc533795e93f28a9d0b300dcf957f868",
+        "lines": 84,
+        "sha256": "e440ba22a367253d0de442ae71732a3f7fe90c863827c1ee94596e9da93d88e5"
+      },
+      "comparison": "identical",
+      "path": "app/sim/native/helicopter_stage_adapter.gd",
+      "release": {
+        "bytes": 4527,
+        "git_blob": "a59dd175bc533795e93f28a9d0b300dcf957f868",
+        "lines": 84,
+        "sha256": "e440ba22a367253d0de442ae71732a3f7fe90c863827c1ee94596e9da93d88e5"
+      }
+    },
+    {
+      "base": {
+        "bytes": 99316,
+        "git_blob": "d8b73034a040938402e5643eda9a3f2faae8a468",
+        "lines": 2301,
+        "sha256": "b09dfe9729a7bd0f2a45a193628e3c837c055bfc8dffef5dde917276cd68de8f"
+      },
+      "comparison": "identical",
+      "path": "app/sim/ground_vehicle/session.gd",
+      "release": {
+        "bytes": 99316,
+        "git_blob": "d8b73034a040938402e5643eda9a3f2faae8a468",
+        "lines": 2301,
+        "sha256": "b09dfe9729a7bd0f2a45a193628e3c837c055bfc8dffef5dde917276cd68de8f"
+      }
+    },
+    {
+      "base": {
+        "bytes": 22076,
+        "git_blob": "efc778b4fffc89a236591500636df0933b70ae90",
+        "lines": 501,
+        "sha256": "42e98ae1cde5054a18a944a1aa411bcd0bdd8bc8a90fff1c045ecdfd43cb6fe6"
+      },
+      "comparison": "identical",
+      "path": "app/sim/flight_log.gd",
+      "release": {
+        "bytes": 22076,
+        "git_blob": "efc778b4fffc89a236591500636df0933b70ae90",
+        "lines": 501,
+        "sha256": "42e98ae1cde5054a18a944a1aa411bcd0bdd8bc8a90fff1c045ecdfd43cb6fe6"
+      }
+    },
+    {
+      "base": {
+        "bytes": 4215,
+        "git_blob": "b1c23e73b4457e5a9ee67594ac20a9a722943b94",
+        "lines": 124,
+        "sha256": "c169362758239a900940032187416f5bd3c0255265245038db206de19268b15b"
+      },
+      "comparison": "identical",
+      "path": "app/sim/recorder.gd",
+      "release": {
+        "bytes": 4215,
+        "git_blob": "b1c23e73b4457e5a9ee67594ac20a9a722943b94",
+        "lines": 124,
+        "sha256": "c169362758239a900940032187416f5bd3c0255265245038db206de19268b15b"
+      }
+    },
+    {
+      "base": {
+        "bytes": 8327,
+        "git_blob": "9391e4fc417a30748c7f01ad2580ab3c757c2953",
+        "lines": 218,
+        "sha256": "42abf6800d3d98d5e0dba5ef88d420d2f64ffb77c0990cea0ea29194a78c5bd4"
+      },
+      "comparison": "identical",
+      "path": "app/ai/companions/config.gd",
+      "release": {
+        "bytes": 8327,
+        "git_blob": "9391e4fc417a30748c7f01ad2580ab3c757c2953",
+        "lines": 218,
+        "sha256": "42abf6800d3d98d5e0dba5ef88d420d2f64ffb77c0990cea0ea29194a78c5bd4"
+      }
+    },
+    {
+      "base": {
+        "bytes": 10319,
+        "git_blob": "566bbd9a3cde7ecd24030efa9e8cf85336e2df23",
+        "lines": 221,
+        "sha256": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd"
+      },
+      "comparison": "identical",
+      "path": "app/ai/companions/agent.gd",
+      "release": {
+        "bytes": 10319,
+        "git_blob": "566bbd9a3cde7ecd24030efa9e8cf85336e2df23",
+        "lines": 221,
+        "sha256": "ccdc8c90d244ec1ed38d175a6fd0db3eea34c570b36da82ae16059359361bafd"
+      }
+    },
+    {
+      "base": {
+        "bytes": 15599,
+        "git_blob": "575df104bdf9bac89d9fc8f6d92eac71b81bad7b",
+        "lines": 405,
+        "sha256": "329243f89d686ef73ee40e63aa457b5f3724441eec64fdcb607bf1d70e717585"
+      },
+      "comparison": "identical",
+      "path": "app/ai/companions/manager.gd",
+      "release": {
+        "bytes": 15599,
+        "git_blob": "575df104bdf9bac89d9fc8f6d92eac71b81bad7b",
+        "lines": 405,
+        "sha256": "329243f89d686ef73ee40e63aa457b5f3724441eec64fdcb607bf1d70e717585"
+      }
+    },
+    {
+      "base": {
+        "bytes": 32879,
+        "git_blob": "dfc3e1057ce6a5f8d1ebefc883a22aabd007791b",
+        "lines": 825,
+        "sha256": "45202dd0c666d2a3336c2213f0f9e53ae16a7315b70c33d798085eb694bc407a"
+      },
+      "comparison": "identical",
+      "path": "app/statistics/service.gd",
+      "release": {
+        "bytes": 32879,
+        "git_blob": "dfc3e1057ce6a5f8d1ebefc883a22aabd007791b",
+        "lines": 825,
+        "sha256": "45202dd0c666d2a3336c2213f0f9e53ae16a7315b70c33d798085eb694bc407a"
+      }
+    },
+    {
+      "base": {
+        "bytes": 1858,
+        "git_blob": "17a1462d84a3dfaa250342c053285adea96181f4",
+        "lines": 65,
+        "sha256": "ebd46d2cb8729004f46d14fdc8efac156605c3c5c2eaaed2ad03b88dd8e0db08"
+      },
+      "comparison": "identical",
+      "path": "app/statistics/writer.gd",
+      "release": {
+        "bytes": 1858,
+        "git_blob": "17a1462d84a3dfaa250342c053285adea96181f4",
+        "lines": 65,
+        "sha256": "ebd46d2cb8729004f46d14fdc8efac156605c3c5c2eaaed2ad03b88dd8e0db08"
+      }
+    },
+    {
+      "base": {
+        "bytes": 45039,
+        "git_blob": "5e3187fabde009b840fe763ab3907b1f37087bde",
+        "lines": 1091,
+        "sha256": "3b53c988eabb15d657e67ed8e9f556f73eb8210e1888aab2d3166ff88ac56486"
+      },
+      "comparison": "identical",
+      "path": "app/statistics/detector.gd",
+      "release": {
+        "bytes": 45039,
+        "git_blob": "5e3187fabde009b840fe763ab3907b1f37087bde",
+        "lines": 1091,
+        "sha256": "3b53c988eabb15d657e67ed8e9f556f73eb8210e1888aab2d3166ff88ac56486"
+      }
+    },
+    {
+      "base": {
+        "bytes": 18866,
+        "git_blob": "a5dfb294aa0e1a0bd3ca81b211c9eeed7eb51e7f",
+        "lines": 315,
+        "sha256": "33e7ad814b765147c26603e96559377f7559e80bcd3dd42586c704c41e58a4f9"
+      },
+      "comparison": "identical",
+      "path": "app/statistics/fixed_wing_adapter.gd",
+      "release": {
+        "bytes": 18866,
+        "git_blob": "a5dfb294aa0e1a0bd3ca81b211c9eeed7eb51e7f",
+        "lines": 315,
+        "sha256": "33e7ad814b765147c26603e96559377f7559e80bcd3dd42586c704c41e58a4f9"
+      }
+    },
+    {
+      "base": {
+        "bytes": 22565,
+        "git_blob": "2149c47fe1777cb773ef38c8ed9ee7d71c323bfd",
+        "lines": 488,
+        "sha256": "4f22b76db0119dcd9dc7dbdf45c761d7b52b7d418d67061626aea2b35b92886f"
+      },
+      "comparison": "identical",
+      "path": "app/statistics/schema.gd",
+      "release": {
+        "bytes": 22565,
+        "git_blob": "2149c47fe1777cb773ef38c8ed9ee7d71c323bfd",
+        "lines": 488,
+        "sha256": "4f22b76db0119dcd9dc7dbdf45c761d7b52b7d418d67061626aea2b35b92886f"
+      }
+    },
+    {
+      "base": {
+        "bytes": 92256,
+        "git_blob": "1beb5cd2b8bce74e6657e74a732b50ec1a59938e",
+        "lines": 1924,
+        "sha256": "ac2ca88f7df523df115c56cd6ae50ee0c3a13c39a9a2cf9c3f7a8a7c32796de1"
+      },
+      "comparison": "identical",
+      "path": "app/economy/incident.gd",
+      "release": {
+        "bytes": 92256,
+        "git_blob": "1beb5cd2b8bce74e6657e74a732b50ec1a59938e",
+        "lines": 1924,
+        "sha256": "ac2ca88f7df523df115c56cd6ae50ee0c3a13c39a9a2cf9c3f7a8a7c32796de1"
+      }
+    },
+    {
+      "base": {
+        "bytes": 30407,
+        "git_blob": "19dc88ee1643955bcc89dd712dd77e127bc177f1",
+        "lines": 576,
+        "sha256": "c4b474d848ead8bf013b8b8fe8ce78b5df60a3a4691134e958aa86c8cb5bd3e0"
+      },
+      "comparison": "changed",
+      "path": "app/audio/flight_audio.gd",
+      "release": {
+        "bytes": 30399,
+        "git_blob": "47640681ba3736d01592c7bb84c3718d81d514ab",
+        "lines": 576,
+        "sha256": "c6390e7393b4ebd9ad5410f5ad82d10809360b2a9dcdc75ea995c39ca08e7173"
+      }
+    },
+    {
+      "base": {
+        "bytes": 2119,
+        "git_blob": "0909423018a3f182800b7074490c49e391ac44aa",
+        "lines": 53,
+        "sha256": "8dc055c14aa2137e0cadc8d4a79fa223a09a9c7df43e182b62c344688177523d"
+      },
+      "comparison": "identical",
+      "path": "app/render/hud.gd",
+      "release": {
+        "bytes": 2119,
+        "git_blob": "0909423018a3f182800b7074490c49e391ac44aa",
+        "lines": 53,
+        "sha256": "8dc055c14aa2137e0cadc8d4a79fa223a09a9c7df43e182b62c344688177523d"
+      }
+    },
+    {
+      "base": {
+        "bytes": 31283,
+        "git_blob": "1f601a0d4a6489e7e3798c89bb8c1b9b43b67b43",
+        "lines": 690,
+        "sha256": "8eb0439d7aa596033c7732620f902248f4805769e493381f86abff073b744269"
+      },
+      "comparison": "identical",
+      "path": "app/render/overlays/overlay_manager.gd",
+      "release": {
+        "bytes": 31283,
+        "git_blob": "1f601a0d4a6489e7e3798c89bb8c1b9b43b67b43",
+        "lines": 690,
+        "sha256": "8eb0439d7aa596033c7732620f902248f4805769e493381f86abff073b744269"
+      }
+    },
+    {
+      "base": {
+        "bytes": 23597,
+        "git_blob": "ba03fea46fa8cf382521ed9544535d350d00fd05",
+        "lines": 615,
+        "sha256": "c7a2b4b87c6bb51b6751921739d2ca9d22888886c60def22426fbc4a744b2b63"
+      },
+      "comparison": "identical",
+      "path": "app/telemetry/telemetry_service.gd",
+      "release": {
+        "bytes": 23597,
+        "git_blob": "ba03fea46fa8cf382521ed9544535d350d00fd05",
+        "lines": 615,
+        "sha256": "c7a2b4b87c6bb51b6751921739d2ca9d22888886c60def22426fbc4a744b2b63"
+      }
+    },
+    {
+      "base": {
+        "bytes": 4292,
+        "git_blob": "6768cd417202e3831b4ce3acc76086228c18c264",
+        "lines": 118,
+        "sha256": "14a43b7b17f6064280b515db32b4a7a9ba55b0c7a3d5919e6cad2f94f6b526c6"
+      },
+      "comparison": "changed",
+      "path": "app/landscapes/catalog.gd",
+      "release": {
+        "bytes": 3688,
+        "git_blob": "ab0758b50ad8cd13fe4b3692df466f469542e6f8",
+        "lines": 104,
+        "sha256": "74cd0f840c295ab4081e901363dfc773b16211a872c5008c0c7331f4456b3555"
+      }
+    },
+    {
+      "base": {
+        "bytes": 14000,
+        "git_blob": "b6f5c988666194556587c971d82bbe90b694c187",
+        "lines": 347,
+        "sha256": "1f55b092a98e5cdd6b8d7108d51cdc096492378b0b048de8ca3f82f6b728ab4d"
+      },
+      "comparison": "identical",
+      "path": "app/landscapes/phoenix_library.gd",
+      "release": {
+        "bytes": 14000,
+        "git_blob": "b6f5c988666194556587c971d82bbe90b694c187",
+        "lines": 347,
+        "sha256": "1f55b092a98e5cdd6b8d7108d51cdc096492378b0b048de8ca3f82f6b728ab4d"
+      }
+    },
+    {
+      "base": {
+        "bytes": 1121,
+        "git_blob": "c2c853068edd33df388ee05e5ad347a868b660e3",
+        "lines": 29,
+        "sha256": "a8ec8123139838cb558877ebf3cbdde65c936ce986ece983c6708fbe886ba8b3"
+      },
+      "comparison": "identical",
+      "path": "app/landscapes/phoenix_flight.gd",
+      "release": {
+        "bytes": 1121,
+        "git_blob": "c2c853068edd33df388ee05e5ad347a868b660e3",
+        "lines": 29,
+        "sha256": "a8ec8123139838cb558877ebf3cbdde65c936ce986ece983c6708fbe886ba8b3"
+      }
+    }
+  ],
+  "witnesses": [
+    {
+      "lines": [
+        54,
+        55
+      ],
+      "name": "fixed_clock_and_catchup",
+      "ok": true,
+      "path": "app/project.godot"
+    },
+    {
+      "lines": [
+        50,
+        53
+      ],
+      "name": "fresh_or_restore_lightweight_bundle",
+      "ok": true,
+      "path": "app/render/auto_graphics_policy.gd"
+    },
+    {
+      "lines": [
+        484
+      ],
+      "name": "existing_lightweight_preferences_preserved",
+      "ok": true,
+      "path": "app/app_root.gd"
+    },
+    {
+      "lines": [
+        245,
+        588,
+        589
+      ],
+      "name": "five_simulated_second_statistics_schedule",
+      "ok": true,
+      "path": "app/statistics/service.gd"
+    },
+    {
+      "lines": [
+        17,
+        43,
+        31
+      ],
+      "name": "statistics_worker_already_owns_commit",
+      "ok": true,
+      "path": "app/statistics/writer.gd"
+    },
+    {
+      "lines": [
+        666,
+        767
+      ],
+      "name": "incident_empty_batch_enters_validation",
+      "ok": true,
+      "path": "app/economy/incident.gd"
+    },
+    {
+      "lines": [
+        66,
+        67
+      ],
+      "name": "simple_ground_has_early_return",
+      "ok": true,
+      "path": "app/render/grass_surface.gdshaderinc"
+    },
+    {
+      "lines": [
+        232
+      ],
+      "name": "aircraft_detail_binding_is_imported_only",
+      "ok": true,
+      "path": "app/render/airplane.gd"
+    },
+    {
+      "lines": [
+        315,
+        316
+      ],
+      "name": "calibration_missing_auxiliary_samples_become_zero",
+      "ok": true,
+      "path": "app/render/auto_calibration.gd"
+    },
+    {
+      "lines": [
+        15,
+        163
+      ],
+      "name": "compatibility_controller_rejects_no_gain_trial",
+      "ok": true,
+      "path": "app/render/flight_compatibility_resolution.gd"
+    },
+    {
+      "name": "step_timer_excludes_publication",
+      "ok": true,
+      "path": "app/sim/simulation.gd"
+    }
+  ]
+}
