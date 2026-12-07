@@ -1,0 +1,24 @@
+{
+  "control": {
+    "cli_exit": 0,
+    "first_child_kill_called": false,
+    "first_execution_failure": "",
+    "interrupted_first_readiness": false,
+    "started_cases": 2,
+    "stderr": [],
+    "suite_complete": true
+  },
+  "interrupted": {
+    "cli_exit": 1,
+    "first_child_kill_called": true,
+    "first_execution_failure": "RuntimeError: launcher refused: {'detail': ''}",
+    "interrupted_first_readiness": true,
+    "started_cases": 2,
+    "stderr": [
+      "; the launched app was stopped; see /workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures/godtest-cancel-sdzrxgca/interrupt/suite/001-startup/bridge/engine.log"
+    ],
+    "suite_complete": true
+  },
+  "no_real_child_or_godot": true,
+  "reproduced": true
+}

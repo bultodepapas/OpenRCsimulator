@@ -46,6 +46,7 @@ This index covers the task specifications and supporting design notes under `doc
 | Work on | Open the relevant plan |
 | --- | --- |
 | Session cost and frame pacing | [Full-workload and visibility measurements](global-performance-visual-quality.md) · [GOD TEST benchmark](god-test.md) · [Stutter diagnostics](stutter-diagnostics.md) |
+| GOD TEST reliability and functional workflows | [Audit remediation](god-test-hardening.md) · [Settings, display, audio and scenario expansion](god-test-expansion.md) · [Proposed scenario catalog](god-test-scenario-catalog.json) |
 | Hardware qualification | [Intel UHD 630](low-end-gpu-performance.md) · [Apple Silicon performance](apple-silicon-performance.md) |
 | Engine and simulation backend | [Godot upgrade](godot-4.8-upgrade.md) · [Native kernel qualification](native-kernel-roadmap.md) · [One vehicle runtime](one-engine.md) |
 | CI, packaging and updates | [Release and CI efficiency](release-ci-efficiency.md) · [Linux distribution](linux-support-distribution.md) · [GitHub update discovery and updater design](github-updates.md) |

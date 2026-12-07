@@ -1,0 +1,317 @@
+{
+  "schema": "openrc-audit-verification-v1",
+  "date": "2026-12-07",
+  "source_revision": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+  "python": "3.12.16",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "production_code_changed": false,
+  "engine_or_real_device_executed": false,
+  "tests": [
+    {
+      "name": "godtest",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools/godtest",
+        "-p",
+        "test_*.py"
+      ],
+      "exit_code": 0,
+      "tests_passed": 271,
+      "reported_test_seconds": 8.896,
+      "full_log_sha256": "039b27c70b8e9c7f6aaaee6e110dca662d94ef1fdfedd477f67e56db67e593d0",
+      "observed_summary": "Ran 271 tests in 8.896s\n\nOK"
+    },
+    {
+      "name": "frame_watch",
+      "command": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tools/debug",
+        "-p",
+        "test_frame_watch.py"
+      ],
+      "exit_code": 0,
+      "tests_passed": 31,
+      "reported_test_seconds": 2.909,
+      "full_log_sha256": "2125f3edc2b87e5a0ac3d9c3e190a93b9dc9037dc611951afa49a2360edc18a3",
+      "observed_summary": "Ran 31 tests in 2.909s\n\nOK"
+    },
+    {
+      "name": "audio_capture",
+      "command": [
+        "python3",
+        "tools/audio/test_capture_checks.py"
+      ],
+      "exit_code": 0,
+      "tests_passed": 41,
+      "reported_test_seconds": 0.702,
+      "full_log_sha256": "20d82fbbdce665e75784c2a9a408b87a51bd01fab989b5e5144b0eea56aff904",
+      "observed_summary": "Ran 41 tests in 0.702s\n\nOK"
+    }
+  ],
+  "reproduction_checks": [
+    {
+      "name": "runner-results",
+      "command": [
+        "python3",
+        "-B",
+        "/workspace/scratch/266fbbce247d/OpenRCsimulator/research/god-test/2026-12-07/reproduce_runner_contracts.py",
+        "--repo",
+        "/workspace/scratch/266fbbce247d/OpenRCsimulator",
+        "--work-dir",
+        "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures"
+      ],
+      "working_directory": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks",
+      "temporary_directory_environment": {
+        "TMPDIR": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures",
+        "TEMP": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures",
+        "TMP": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures"
+      },
+      "script": "research/god-test/2026-12-07/reproduce_runner_contracts.py",
+      "script_sha256": "fe29a472e2b69caf3ab5a7a6125d3efb68d266b44c6c3ec58b1dbbccee15090c",
+      "exit_code": 0,
+      "seconds": 0.513,
+      "stderr": "",
+      "output": "runner-results.json",
+      "output_sha256": "11777dc9d10978a5f3d8883647ef8d8fc11ee0d6ca1af3a18acb08f03a48adfb",
+      "findings_checked": [
+        "GDT-16",
+        "GDT-18",
+        "GDT-19",
+        "GDT-20"
+      ],
+      "observation_checks": {
+        "fixed_wing_identity": true,
+        "launch_receipt_cleanup": true,
+        "ordinary_suite_roster": true,
+        "snapshot_receipt_integrity": true
+      },
+      "all_observations_matched": true
+    },
+    {
+      "name": "cancellation-results",
+      "command": [
+        "python3",
+        "-B",
+        "/workspace/scratch/266fbbce247d/OpenRCsimulator/research/god-test/2026-12-07/reproduce_cancellation.py",
+        "--repo",
+        "/workspace/scratch/266fbbce247d/OpenRCsimulator",
+        "--work-dir",
+        "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures"
+      ],
+      "working_directory": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks",
+      "temporary_directory_environment": {
+        "TMPDIR": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures",
+        "TEMP": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures",
+        "TMP": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures"
+      },
+      "script": "research/god-test/2026-12-07/reproduce_cancellation.py",
+      "script_sha256": "e117d88ca35da71c4f40a5f2738fbdde627501cb109efa8036b94560d12fefdd",
+      "exit_code": 0,
+      "seconds": 0.364,
+      "stderr": "",
+      "output": "cancellation-results.json",
+      "output_sha256": "1cc712707570f2c96a095d53aafe5308b5f7d2a39844f97b26af601130bdde38",
+      "findings_checked": [
+        "GDT-17"
+      ],
+      "observation_checks": {
+        "cancellation_reproduced": true
+      },
+      "all_observations_matched": true
+    },
+    {
+      "name": "agent-results",
+      "command": [
+        "python3",
+        "-B",
+        "/workspace/scratch/266fbbce247d/OpenRCsimulator/research/god-test/2026-12-07/reproduce_agent_contracts.py",
+        "--repo",
+        "/workspace/scratch/266fbbce247d/OpenRCsimulator",
+        "--work-dir",
+        "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures"
+      ],
+      "working_directory": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks",
+      "temporary_directory_environment": {
+        "TMPDIR": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures",
+        "TEMP": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures",
+        "TMP": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures"
+      },
+      "script": "research/god-test/2026-12-07/reproduce_agent_contracts.py",
+      "script_sha256": "0f29ec098a14d60334dce50ce53a7488db7b086054f52fde463c7a2bf62d53de",
+      "exit_code": 0,
+      "seconds": 0.252,
+      "stderr": "",
+      "output": "agent-results.json",
+      "output_sha256": "2e49c5cb458e81d21cbaf9e0b89bb7a33516666a439e61dda869562b7cb247f5",
+      "findings_checked": [
+        "GDT-23"
+      ],
+      "observation_checks": {
+        "crawl_control": true,
+        "crawl_missed_error": true,
+        "run_control": true,
+        "run_missed_error": true
+      },
+      "all_observations_matched": true
+    },
+    {
+      "name": "audio-results",
+      "command": [
+        "python3",
+        "-B",
+        "/workspace/scratch/266fbbce247d/OpenRCsimulator/research/god-test/2026-12-07/reproduce_audio_admission.py",
+        "--repo",
+        "/workspace/scratch/266fbbce247d/OpenRCsimulator"
+      ],
+      "working_directory": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks",
+      "temporary_directory_environment": {
+        "TMPDIR": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures",
+        "TEMP": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures",
+        "TMP": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures"
+      },
+      "script": "research/god-test/2026-12-07/reproduce_audio_admission.py",
+      "script_sha256": "1b49b0dc4448342a2ff613c7fcf818f0db977fe3a1255b032fd3c85984aada15",
+      "exit_code": 0,
+      "seconds": 0.403,
+      "stderr": "",
+      "output": "audio-results.json",
+      "output_sha256": "ce2dceb80cbd162c20a0eebe04557a05e864016e1346edfb2220173030637863",
+      "findings_checked": [
+        "GDT-27",
+        "GDT-28"
+      ],
+      "observation_checks": {
+        "valid_control": true,
+        "dummy_accepted": true,
+        "contradictory_peak_accepted": true,
+        "truthful_high_peak_rejected": true,
+        "offline_engine_invocation": true
+      },
+      "all_observations_matched": true
+    },
+    {
+      "name": "original-evidence-rerun",
+      "command": [
+        "python3",
+        "-B",
+        "/workspace/scratch/266fbbce247d/OpenRCsimulator/research/god-test/2026-12-06/reproduce_evidence_gaps.py",
+        "--repo",
+        "/workspace/scratch/266fbbce247d/OpenRCsimulator"
+      ],
+      "working_directory": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks",
+      "temporary_directory_environment": {
+        "TMPDIR": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures",
+        "TEMP": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures",
+        "TMP": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures"
+      },
+      "script": "research/god-test/2026-12-06/reproduce_evidence_gaps.py",
+      "script_sha256": "cf2070a6fdf74324a4869c430cdba21a6009340874b71a235f3721659116fbb2",
+      "exit_code": 0,
+      "seconds": 0.362,
+      "stderr": "",
+      "output": "original-evidence-rerun.json",
+      "output_sha256": "bb0afe473575906499936f741943c8df31d293462b274ff0cb29f73952a3226d",
+      "findings_checked": [
+        "GDT-01",
+        "GDT-02",
+        "GDT-03",
+        "GDT-06",
+        "GDT-09",
+        "GDT-10"
+      ],
+      "observation_checks": {
+        "identity_control": true,
+        "missing_provenance_comparable": true,
+        "regressing_phase_comparable": true,
+        "startup_target_control": true,
+        "contradictory_startup_passes": true,
+        "missing_cycle_comparable": true,
+        "phase_cli_accepts_prefix": true,
+        "failed_regeneration_leaves_success": true
+      },
+      "all_observations_matched": true
+    },
+    {
+      "name": "original-workflow-rerun",
+      "command": [
+        "python3",
+        "-B",
+        "/workspace/scratch/266fbbce247d/OpenRCsimulator/research/god-test/2026-12-06/reproduce_workflow_contracts.py",
+        "--repo",
+        "/workspace/scratch/266fbbce247d/OpenRCsimulator"
+      ],
+      "working_directory": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks",
+      "temporary_directory_environment": {
+        "TMPDIR": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures",
+        "TEMP": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures",
+        "TMP": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures"
+      },
+      "script": "research/god-test/2026-12-06/reproduce_workflow_contracts.py",
+      "script_sha256": "35352c5a15250bbbfb92bf091eebd031a407ff09687eefaa66c281c2f4eec431",
+      "exit_code": 0,
+      "seconds": 0.171,
+      "stderr": "",
+      "output": "original-workflow-rerun.json",
+      "output_sha256": "6e92ab49c6f130859dccf7cec4d56ef9d1c25672b596e2869a23681e1e9da234",
+      "findings_checked": [
+        "GDT-04",
+        "GDT-07",
+        "GDT-13",
+        "GDT-14",
+        "GDT-15"
+      ],
+      "observation_checks": {
+        "unverified_shutdown_retry": true,
+        "wrapper_selected_as_engine": true,
+        "partial_suite_refused": true,
+        "invalid_driver_preview_accepted": true,
+        "stale_matrix_label": true,
+        "positional_target_ignored": true
+      },
+      "all_observations_matched": true
+    },
+    {
+      "name": "original-runner-rerun",
+      "command": [
+        "python3",
+        "-B",
+        "/workspace/scratch/266fbbce247d/OpenRCsimulator/research/god-test/2026-12-06/reproduce_runner_boundaries.py",
+        "/workspace/scratch/266fbbce247d/OpenRCsimulator"
+      ],
+      "working_directory": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks",
+      "temporary_directory_environment": {
+        "TMPDIR": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures",
+        "TEMP": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures",
+        "TMP": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures"
+      },
+      "script": "research/god-test/2026-12-06/reproduce_runner_boundaries.py",
+      "script_sha256": "663746462ea191271546a14842e197d1de936f6da52e4c55373d92185d0e1b22",
+      "exit_code": 0,
+      "seconds": 0.165,
+      "stderr": "",
+      "output": "original-runner-rerun.json",
+      "output_sha256": "8c4e288c5b64c0aff0b2289addf003d5d5e1f19432da3314a27dbde73a89946d",
+      "findings_checked": [
+        "GDT-05",
+        "GDT-08"
+      ],
+      "observation_checks": {
+        "finalizer_control": true,
+        "failed_finalizers_lose_receipt": true,
+        "new_file_not_detected": true,
+        "known_edit_detected": true
+      },
+      "all_observations_matched": true
+    }
+  ],
+  "total_existing_tests_passed": 343,
+  "note": "Compact retained command results; full transient test logs were inspected. Research outputs were inspected and checked against explicit controls and defect observations; exit zero alone is not proof that every original probe reproduced its defects. No production fixes, engine/device execution or simulator performance claim."
+}

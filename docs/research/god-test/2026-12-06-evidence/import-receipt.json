@@ -1,0 +1,77 @@
+{
+  "source_bundle": "GOD_TEST_Audit_Evidence_2026-12-06.zip",
+  "source_bundle_sha256": "597db9b2cbc1869b196c7cfd50c1ef8acf070ece39a0cfd646494d9e925770cf",
+  "imported_on": "2026-12-07",
+  "audited_revision": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+  "files": [
+    {
+      "source_name": "GOD_TEST_Audit_2026-12-06.md",
+      "repository_path": "docs/research/god-test/2026-12-06-code-audit.md",
+      "sha256": "99adeb0cab196d30064ce1a926ac2b3279478ebebb56d1399858cc4248a7f22c",
+      "bytes": 49875,
+      "source_sha256": "41f09e9a31f74fec15268c8c4e0f9f71115839ca4915ef75ecf616be71bcbdf5",
+      "source_bytes": 49879,
+      "formatting_transform": "Replace Markdown two-space hard line breaks with backslash hard breaks; text and source identity unchanged."
+    },
+    {
+      "source_name": "audit_identity.json",
+      "repository_path": "docs/research/god-test/2026-12-06-evidence/audit_identity.json",
+      "sha256": "99fd20517fa820bdca52fb160c6a79da49f68204a4ff90a2c79bc5c8d4dcff1f",
+      "bytes": 737
+    },
+    {
+      "source_name": "backlog.json",
+      "repository_path": "docs/research/god-test/2026-12-06-evidence/backlog.json",
+      "sha256": "0887516da5894b97967a89333a886d7549ea8e87939d48f82374a6483b91c3e9",
+      "bytes": 40237
+    },
+    {
+      "source_name": "evidence_gap_results.json",
+      "repository_path": "docs/research/god-test/2026-12-06-evidence/evidence_gap_results.json",
+      "sha256": "4fa0db6aea601e6ecc740732185ca964167bb13084f26b0ff96fe304758cf7f2",
+      "bytes": 5432
+    },
+    {
+      "source_name": "runner_boundary_results.json",
+      "repository_path": "docs/research/god-test/2026-12-06-evidence/runner_boundary_results.json",
+      "sha256": "8c4e288c5b64c0aff0b2289addf003d5d5e1f19432da3314a27dbde73a89946d",
+      "bytes": 1279
+    },
+    {
+      "source_name": "workflow_results.json",
+      "repository_path": "docs/research/god-test/2026-12-06-evidence/workflow_results.json",
+      "sha256": "6e92ab49c6f130859dccf7cec4d56ef9d1c25672b596e2869a23681e1e9da234",
+      "bytes": 1606
+    },
+    {
+      "source_name": "godtest_unit_tests.log",
+      "repository_path": "docs/research/god-test/2026-12-06-evidence/godtest_unit_tests.log",
+      "sha256": "0f83cd3eb027f8c5ffbdfe247b974c729907000acf1105f8d16282bae08178f9",
+      "bytes": 10739
+    },
+    {
+      "source_name": "frame_watch_unit_tests.log",
+      "repository_path": "docs/research/god-test/2026-12-06-evidence/frame_watch_unit_tests.log",
+      "sha256": "a51408b4c29f842ca3ff52b54f42bc0aadb615b018cfbf6b8765435f8a48a927",
+      "bytes": 130
+    },
+    {
+      "source_name": "reproduce_evidence_gaps.py",
+      "repository_path": "research/god-test/2026-12-06/reproduce_evidence_gaps.py",
+      "sha256": "cf2070a6fdf74324a4869c430cdba21a6009340874b71a235f3721659116fbb2",
+      "bytes": 8042
+    },
+    {
+      "source_name": "reproduce_runner_boundaries.py",
+      "repository_path": "research/god-test/2026-12-06/reproduce_runner_boundaries.py",
+      "sha256": "663746462ea191271546a14842e197d1de936f6da52e4c55373d92185d0e1b22",
+      "bytes": 5381
+    },
+    {
+      "source_name": "reproduce_workflow_contracts.py",
+      "repository_path": "research/god-test/2026-12-06/reproduce_workflow_contracts.py",
+      "sha256": "35352c5a15250bbbfb92bf091eebd031a407ff09687eefaa66c281c2f4eec431",
+      "bytes": 11880
+    }
+  ]
+}

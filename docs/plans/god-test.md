@@ -16,6 +16,15 @@ runs: numeric profiles, independent coverage receipts, monitoring joins, reporti
 and target-host proof remain open. Calibration and diagnostic runs may collect
 partial evidence, but cannot claim a qualified tour.
 
+The [6 December code audit](../research/god-test/2026-12-06-code-audit.md) and
+[7 December deeper review](../research/god-test/2026-12-07-deep-code-audit.md) retain
+29 tooling and adjacent integration findings. The
+[audit remediation plan](god-test-hardening.md) follows GOD-12-R3 and routes repairs
+to their existing implementation owners; the [functional expansion plan](god-test-expansion.md) and
+[64-case scenario catalog](god-test-scenario-catalog.json) specify proposed
+settings, display, audio and developer/agent workflows. These documents do not
+mark repairs, new scenarios or hardware qualification complete.
+
 ## 1. Purpose and acceptance boundary
 
 Build an official automated benchmark of the real application: normal startup,

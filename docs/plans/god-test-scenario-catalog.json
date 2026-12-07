@@ -1,0 +1,1373 @@
+{
+  "schema": "openrc-godtest-expansion-backlog-v1",
+  "execution_status": "proposal_only_not_an_executable_godtest_manifest",
+  "review_date": "2026-12-06",
+  "repository": "bultodepapas/OpenRCsimulator",
+  "source_revision": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+  "case_count": 64,
+  "pack_counts": {
+    "SET": 9,
+    "DSP": 12,
+    "AUD": 15,
+    "UI": 5,
+    "ENV": 5,
+    "CAM": 4,
+    "LIF": 6,
+    "WF": 8
+  },
+  "priority_counts": {
+    "P1": 33,
+    "P2": 30,
+    "P3": 1
+  },
+  "sources": {
+    "S01": {
+      "title": "GOD TEST scenario catalog and validation",
+      "path": "tools/godtest/catalog.py",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/catalog.py"
+    },
+    "S02": {
+      "title": "GOD TEST command-line options",
+      "path": "tools/godtest/godtest.py",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/godtest.py"
+    },
+    "S03": {
+      "title": "GOD TEST application driver",
+      "path": "app/debug/godtest_driver.gd",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/app/debug/godtest_driver.gd"
+    },
+    "S04": {
+      "title": "Settings controls and transaction semantics",
+      "path": "app/ui/settings_screen.gd",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/app/ui/settings_screen.gd"
+    },
+    "S05": {
+      "title": "Display preferences, defaults and persistence",
+      "path": "app/app_state/display_preferences.gd",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/app/app_state/display_preferences.gd"
+    },
+    "S06": {
+      "title": "Application settings application and lifecycle",
+      "path": "app/app_root.gd",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/app/app_root.gd"
+    },
+    "S07": {
+      "title": "Debug bridge, scripts, MCP and diagnostic guide",
+      "path": "tools/debug/README.md",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/debug/README.md"
+    },
+    "S08": {
+      "title": "Debug bridge command implementations",
+      "path": "app/debug/debug_bridge.gd",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/app/debug/debug_bridge.gd"
+    },
+    "S09": {
+      "title": "Audio probes and evidence boundaries",
+      "path": "tools/audio/README.md",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/audio/README.md"
+    },
+    "S10": {
+      "title": "Gameplay audio capture tap",
+      "path": "tools/audio/gameplay_probe.gd",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/audio/gameplay_probe.gd"
+    },
+    "S11": {
+      "title": "Soundscape buses and lifecycle",
+      "path": "app/audio/soundscape.gd",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/app/audio/soundscape.gd"
+    },
+    "S12": {
+      "title": "Audio implementation and source-fit scope",
+      "path": "docs/AUDIO-PLAN.md",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/docs/AUDIO-PLAN.md"
+    },
+    "S13": {
+      "title": "Camera settings and application boundaries",
+      "path": "app/render/camera/camera_settings.gd",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/app/render/camera/camera_settings.gd"
+    },
+    "S14": {
+      "title": "Existing Settings revert script",
+      "path": "tools/debug/scenarios/settings_revert.txt",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/debug/scenarios/settings_revert.txt"
+    },
+    "S15": {
+      "title": "GOD TEST guide and planned R2 scope",
+      "path": "tools/godtest/README.md",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/README.md"
+    },
+    "S16": {
+      "title": "Repository verification scope",
+      "path": "docs/tools/shared.md",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/docs/tools/shared.md"
+    },
+    "S17": {
+      "title": "Flight audio configuration and adapter",
+      "path": "app/audio/flight_audio.gd",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/app/audio/flight_audio.gd"
+    },
+    "S18": {
+      "title": "Menu audio routing and cue state",
+      "path": "app/ui/menu_audio.gd",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/app/ui/menu_audio.gd"
+    },
+    "S19": {
+      "title": "Synthetic controller disconnect and focus scenario",
+      "path": "tools/debug/scenarios/calibration_disconnect_focus.txt",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/debug/scenarios/calibration_disconnect_focus.txt"
+    },
+    "S20": {
+      "title": "Loading cancellation and Home ambience scenario",
+      "path": "tools/debug/scenarios/home_ambience_cancel.txt",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/debug/scenarios/home_ambience_cancel.txt"
+    },
+    "S21": {
+      "title": "Settings integration checks",
+      "path": "app/tests/test_ui_settings_integration.gd",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/app/tests/test_ui_settings_integration.gd"
+    },
+    "S22": {
+      "title": "Audio capture integrity checks",
+      "path": "tools/audio/check_captures.py",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/audio/check_captures.py"
+    },
+    "S23": {
+      "title": "Audio waveform analysis",
+      "path": "tools/audio/bench_analyze.py",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/audio/bench_analyze.py"
+    },
+    "S24": {
+      "title": "Debug script, soak, crawl and monkey runner",
+      "path": "tools/debug/debugctl.py",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/debug/debugctl.py"
+    },
+    "S25": {
+      "title": "Controller mapping capture and scroll scenario",
+      "path": "tools/debug/scenarios/controller_capture_scroll.txt",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/debug/scenarios/controller_capture_scroll.txt"
+    },
+    "S26": {
+      "title": "Menu focus retention scenario",
+      "path": "tools/debug/scenarios/menu_focus_retention.txt",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/debug/scenarios/menu_focus_retention.txt"
+    },
+    "S27": {
+      "title": "Flight statistics scenario",
+      "path": "tools/debug/scenarios/flight_statistics.txt",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/debug/scenarios/flight_statistics.txt"
+    },
+    "S28": {
+      "title": "Workshop document lifecycle scenario",
+      "path": "tools/debug/scenarios/workshop_document_flow.txt",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/debug/scenarios/workshop_document_flow.txt"
+    },
+    "S29": {
+      "title": "Bird setting scenario",
+      "path": "tools/debug/scenarios/birds_setting.txt",
+      "url": "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/debug/scenarios/birds_setting.txt"
+    }
+  },
+  "scenarios": [
+    {
+      "id": "SET-01",
+      "pack": "SET",
+      "title": "Keep, close and reopen",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Open Settings from Home, change an admitted frame cap and menu volume, Keep, close and reopen.",
+      "assertions": "Draft, live values and committed values agree; reopening reads the committed values; focus returns to Home.",
+      "evidence": "Before/draft/after configuration, UI action receipts, engine readback, profile file hash.",
+      "evidence_scope": "Logic for values; rendered UI for visibility and focus.",
+      "reuse": "Settings and bridge choose/press/prefs",
+      "source_refs": [
+        "S04",
+        "S05",
+        "S07",
+        "S21"
+      ],
+      "limitation": ""
+    },
+    {
+      "id": "SET-02",
+      "pack": "SET",
+      "title": "Revert and close without saving",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Preview display, sound and reversible interface edits (text size, opaque panels, reduced motion); Revert. Repeat, then close without Keep.",
+      "assertions": "Saved values and reversible live previews return to the accepted baseline; no leftover trial; Home remains usable.",
+      "evidence": "Saved baseline, preview and restored readbacks, action sequence, settings hashes.",
+      "evidence_scope": "Logic; native window session for actual window restoration.",
+      "reuse": "Settings revert and close semantics",
+      "source_refs": [
+        "S04",
+        "S14"
+      ],
+      "limitation": "Language, update preferences and telemetry have separate immediate-save contracts. SET-04 covers language; update/telemetry service tests require controlled stubs and are outside this reversible-draft case."
+    },
+    {
+      "id": "SET-03",
+      "pack": "SET",
+      "title": "Mixed draft with timed display rollback",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Change a display-trial key, then sound and text size; let the unconfirmed display test expire; resolve remaining edits explicitly.",
+      "assertions": "Only display-trial keys revert after the wall-time deadline; sound/accessibility edits remain pending until Keep, Revert or Close.",
+      "evidence": "Monotonic trial deadlines, before/after draft fields, route/focus and screenshots.",
+      "evidence_scope": "Logic plus rendered/native window verification.",
+      "reuse": "Existing 15-second display trial",
+      "source_refs": [
+        "S04",
+        "S21"
+      ],
+      "limitation": "A blocked main thread cannot execute a rollback while blocked; retain render-barrier timing instead of inventing a real-time guarantee."
+    },
+    {
+      "id": "SET-04",
+      "pack": "SET",
+      "title": "Language immediate save",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Change language with an unrelated display draft open; Revert the display draft; reopen and relaunch the owned profile.",
+      "assertions": "Language applies and persists immediately; reverting unrelated settings does not undo it; save errors are visible.",
+      "evidence": "Locale, localized UI snapshot, independent persisted/reloaded locale and unrelated draft state.",
+      "evidence_scope": "Logic; rendered UI for glyphs and layout.",
+      "reuse": "Language picker and language save status",
+      "source_refs": [
+        "S04",
+        "S21"
+      ],
+      "limitation": ""
+    },
+    {
+      "id": "SET-05",
+      "pack": "SET",
+      "title": "Persistence across an owned relaunch",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "orchestration",
+      "workflow": "Start with fresh owned preferences, Keep supported settings, stop cleanly, relaunch the same owned profile and open Settings.",
+      "assertions": "New process/session identities are recorded; persisted settings reload correctly; required next-launch changes take effect.",
+      "evidence": "Both launch receipts, profile identity and hashes, on-disk values, post-launch effective readbacks.",
+      "evidence_scope": "Logic for portable preferences; target OS/backend for native settings.",
+      "reuse": "Debug launcher profile support and product preferences",
+      "source_refs": [
+        "S03",
+        "S05",
+        "S07"
+      ],
+      "limitation": "Current GOD TEST refuses pre-existing settings. Add an explicit functional profile lifecycle. Debug --profile isolation applies on Linux/Windows; macOS requires the verified unique-project/owned user-dir mechanism and the same verified identity across relaunch, otherwise this case is unsupported. --profile alone does not isolate macOS player preferences."
+    },
+    {
+      "id": "SET-06",
+      "pack": "SET",
+      "title": "Save failure and retry",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "instrumentation",
+      "workflow": "Inject a controlled write failure into a disposable profile, attempt Keep, repair only the fixture and retry.",
+      "assertions": "No false successful-save result; prior accepted data survives; visible error and pending edits remain coherent; retry commits.",
+      "evidence": "Injected fault, write result, saved file hashes, UI error state and retry outcome.",
+      "evidence_scope": "Logic; rendered UI for error visibility.",
+      "reuse": "Existing persistence error handling",
+      "source_refs": [
+        "S04",
+        "S05"
+      ],
+      "limitation": "Requires a bounded test seam or fixture. Never damage or make a player profile unwritable."
+    },
+    {
+      "id": "SET-07",
+      "pack": "SET",
+      "title": "Invalid and future-version preferences",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "instrumentation",
+      "workflow": "Launch disposable fixtures with invalid values, malformed content and a future schema, one case at a time.",
+      "assertions": "Product-defined rejection, backup, recovery or safe defaults occur explicitly; no silent destructive rewrite or partial success.",
+      "evidence": "Input fixture hash, load/recovery result, retained original, effective values and visible diagnostics.",
+      "evidence_scope": "Logic; rendered UI if a recovery notice is expected.",
+      "reuse": "Preference validators and backup/recovery owners",
+      "source_refs": [
+        "S05",
+        "S06"
+      ],
+      "limitation": "Specify expected behavior per file/version from its owner before adding a pass oracle; different preference files may differ."
+    },
+    {
+      "id": "SET-08",
+      "pack": "SET",
+      "title": "Restore recommended graphics defaults",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Change graphics and RC circuit settings; Restore graphics defaults, Revert; repeat and Keep.",
+      "assertions": "Only the owned graphics fields return to recommendations; the physical RC circuit setting remains intact; calibration reset errors are explicit.",
+      "evidence": "Recommendation inputs, graphics key set, draft/committed values and calibration status.",
+      "evidence_scope": "Logic for policy fixtures; target GPU for its actual recommendation.",
+      "reuse": "Restore-defaults transaction and GPU ownership",
+      "source_refs": [
+        "S04",
+        "S05"
+      ],
+      "limitation": ""
+    },
+    {
+      "id": "SET-09",
+      "pack": "SET",
+      "title": "Apply settings at their real boundary",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Change representative live, next-flight and restart-dependent settings; inspect now, after next flight and after relaunch as required.",
+      "assertions": "Each setting changes only at its documented boundary; the UI accurately reports pending/restart requirements; inactive values are preserved.",
+      "evidence": "Per-setting application contract, requested/effective/persisted/reloaded values and lifecycle events.",
+      "evidence_scope": "Logic plus the renderer/device needed by the setting.",
+      "reuse": "Application presentation and settings handlers",
+      "source_refs": [
+        "S04",
+        "S06",
+        "S13"
+      ],
+      "limitation": "Derive boundaries per field. A successful setter or prefs response is not independent disk or next-launch proof."
+    },
+    {
+      "id": "DSP-01",
+      "pack": "DSP",
+      "title": "Windowed and borderless transaction",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Preview windowed to borderless; Keep and return. Repeat with Revert and with Close.",
+      "assertions": "Actual mode changes as supported; resolution selection is disabled in borderless; restored geometry remains usable.",
+      "evidence": "Requested mode, OS/window readback, position/size, viewport, screenshots and restored state.",
+      "evidence_scope": "Owned native window manager session; logic only can check control policy.",
+      "reuse": "Window settings and debug window command",
+      "source_refs": [
+        "S04",
+        "S06",
+        "S08"
+      ],
+      "limitation": "The exposed product modes here are windowed and borderless, not a claim of exclusive fullscreen."
+    },
+    {
+      "id": "DSP-02",
+      "pack": "DSP",
+      "title": "Supported resolutions and desktop fitting",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Run admitted sizes, beginning at 1920x1080; request a supported size larger than the usable desktop and inspect fitted geometry.",
+      "assertions": "Actual fitted size follows product policy; title bar and Keep/Revert/Close remain reachable; requested and actual sizes are distinct.",
+      "evidence": "Usable desktop rectangle, requested/actual window size, viewport and UI capture.",
+      "evidence_scope": "Owned native display; rendered offscreen coverage must retain its narrower scope.",
+      "reuse": "Resolution admission and window fitting",
+      "source_refs": [
+        "S01",
+        "S04",
+        "S06"
+      ],
+      "limitation": ""
+    },
+    {
+      "id": "DSP-03",
+      "pack": "DSP",
+      "title": "Frame cap and VSync changes",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Preview admitted caps and VSync modes, Keep and Revert in separate cases, then observe a matched rendered workload.",
+      "assertions": "Engine cap and display-server VSync readback match the admitted effective settings; configuration and timing results remain separate.",
+      "evidence": "Requested/effective values, backend, callback intervals and workload identity.",
+      "evidence_scope": "Logic for controls; rendered target driver for behavior.",
+      "reuse": "Existing GOD TEST controls and Settings",
+      "source_refs": [
+        "S01",
+        "S02",
+        "S04"
+      ],
+      "limitation": "A configured cap is not achieved FPS. Callback intervals do not establish monitor refresh, tearing or physical presentation."
+    },
+    {
+      "id": "DSP-04",
+      "pack": "DSP",
+      "title": "Fixed 3D render scale",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Use native reconstruction and admitted fixed scales in separate matched runs; Keep/Revert through Settings where supported.",
+      "assertions": "Observed viewport scaling agrees with effective policy; UI output size and internal 3D resolution are recorded separately.",
+      "evidence": "Window, viewport and observed 3D scale/output receipt, render configuration and screenshots.",
+      "evidence_scope": "Rendered target GPU/backend.",
+      "reuse": "Existing render_scale admission and viewport diagnostics",
+      "source_refs": [
+        "S01",
+        "S03",
+        "S04",
+        "S08"
+      ],
+      "limitation": ""
+    },
+    {
+      "id": "DSP-05",
+      "pack": "DSP",
+      "title": "Experimental dynamic resolution",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Request an admitted target and ceiling on a supported patched renderer; observe a declared demanding scene.",
+      "assertions": "Capability, activation, scale bounds and fallback are explicit; a target is never reported as achieved FPS without measurement.",
+      "evidence": "Runtime capability, requested/effective target, scale/time series, backend and phase timing.",
+      "evidence_scope": "Supported rendered Vulkan/Metal path under current GOD TEST admission.",
+      "reuse": "Existing dynamic-resolution controls",
+      "source_refs": [
+        "S01",
+        "S03",
+        "S04"
+      ],
+      "limitation": "GOD TEST currently admits fewer combinations than the Settings UI. Do not broaden support merely because a picker contains an option."
+    },
+    {
+      "id": "DSP-06",
+      "pack": "DSP",
+      "title": "Reconstruction and unavailable choices",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Discover actual Native/FSR/DLSS/MetalFX availability, exercise available modes and inspect unavailable ones with a reason.",
+      "assertions": "Selection, effective reconstruction and any fallback agree; preserved inactive MSAA/scale values survive mode switches.",
+      "evidence": "Hardware/backend capability receipt, UI options, effective renderer values and screenshots.",
+      "evidence_scope": "Each required GPU/OS/renderer; policy-only fixtures are separate.",
+      "reuse": "Existing reconstruction UI and capability checks",
+      "source_refs": [
+        "S04",
+        "S05",
+        "S08"
+      ],
+      "limitation": "These product options are capability-dependent and are not all current GOD TEST manifest fields."
+    },
+    {
+      "id": "DSP-07",
+      "pack": "DSP",
+      "title": "Automatic graphics and manual overrides",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Capture a fresh recommendation; Keep selected manual changes; relaunch the owned profile and re-evaluate policy.",
+      "assertions": "Manual fields retain their saved ownership and values; automatic fields follow the actual recommendation; provenance is visible.",
+      "evidence": "Policy inputs/recommendation, GPU-owned keys, user overrides and reloaded values.",
+      "evidence_scope": "Logic policy fixtures; actual target GPU for hardware-derived results.",
+      "reuse": "Automatic graphics policy and preferences ownership",
+      "source_refs": [
+        "S03",
+        "S04",
+        "S05"
+      ],
+      "limitation": "GOD TEST automatic seeding is not by itself the complete first-install/onboarding flow."
+    },
+    {
+      "id": "DSP-08",
+      "pack": "DSP",
+      "title": "Scene and aircraft detail levels",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Exercise supported scene/aircraft detail, tree and ground settings at their actual live or next-flight boundary.",
+      "assertions": "Visible/detail state changes as intended; disabled features release the work/resources their owners promise; physics contract is unchanged.",
+      "evidence": "Effective settings, scene diagnostics, screenshots, resource counters and separate performance passes.",
+      "evidence_scope": "Logic for policy; rendered scene for appearance and target hardware for cost.",
+      "reuse": "Existing detail preferences and application handlers",
+      "source_refs": [
+        "S04",
+        "S05",
+        "S06"
+      ],
+      "limitation": "A screenshot cannot prove avoided CPU/GPU work; use owner diagnostics and matched measurements."
+    },
+    {
+      "id": "DSP-09",
+      "pack": "DSP",
+      "title": "Shadows and aircraft lighting",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Use day/night fixtures to vary available shadow quality/technique/distance, aircraft lighting and reduced flashes.",
+      "assertions": "Effective choices and supported fallbacks agree; shadow/light visibility and reduced-flash policy match the selected mode.",
+      "evidence": "Configuration receipts, light/shadow state, fixed-view captures and separate cost measurements.",
+      "evidence_scope": "Rendered target backend; temporal/light comfort still needs human review.",
+      "reuse": "Existing shadow and aircraft-lighting controls",
+      "source_refs": [
+        "S04",
+        "S05",
+        "S06"
+      ],
+      "limitation": ""
+    },
+    {
+      "id": "DSP-10",
+      "pack": "DSP",
+      "title": "Settings transitions and graphics cost",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "orchestration",
+      "workflow": "Measure entering Settings, previewing a graphics change, committing and returning to the same accepted scene; run a separate steady interval.",
+      "assertions": "Transition hitches are attributed to actions; steady-state cost is separated from warmup, capture and configuration changes.",
+      "evidence": "Step timestamps, frame-watch incidents, workload/config identity and steady/transition labels.",
+      "evidence_scope": "Rendered target hardware with exclusive measurement admission.",
+      "reuse": "Existing frame watch and GOD TEST phase reporting",
+      "source_refs": [
+        "S07",
+        "S15"
+      ],
+      "limitation": "Functional screenshot/profiling passes are not interchangeable with a quiet performance baseline."
+    },
+    {
+      "id": "DSP-11",
+      "pack": "DSP",
+      "title": "Native focus loss and return",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Lose OS focus during a stable flight or bounded load checkpoint, return, then explicitly Continue.",
+      "assertions": "Expected hold/pause and released inputs occur; returning focus does not silently resume an unsafe/held session; Continue resumes appropriately.",
+      "evidence": "OS focus events, route/hold state, accepted ticks, inputs and explicit resume receipt.",
+      "evidence_scope": "Owned native OS session; synthetic notifications qualify logic only.",
+      "reuse": "Existing focus/pause handlers",
+      "source_refs": [
+        "S03",
+        "S06",
+        "S16"
+      ],
+      "limitation": ""
+    },
+    {
+      "id": "DSP-12",
+      "pack": "DSP",
+      "title": "Output pixels and display scale",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "instrumentation",
+      "workflow": "On each admitted display target, record requested size, window coordinates, drawable/output pixels and internal 3D pixels where observable.",
+      "assertions": "The report never equates logical window size with drawable or reconstructed output; missing observations remain unavailable.",
+      "evidence": "Display identity/scale, backend, actual output/drawable/internal sizes, screen capture and instrumentation provenance.",
+      "evidence_scope": "Actual target display/GPU; Apple Silicon Retina requires its own native-pixel evidence.",
+      "reuse": "Existing viewport/render diagnostics plus missing observation adapters",
+      "source_refs": [
+        "S03",
+        "S07",
+        "S08",
+        "S16"
+      ],
+      "limitation": "Monitor switching, HDR, variable refresh and physical presentation require separate future capability-specific tests."
+    },
+    {
+      "id": "AUD-01",
+      "pack": "AUD",
+      "title": "Sound settings preview and persistence",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Change Game and Menu volume through zero, 35% and full level; Keep/reopen/relaunch, then repeat with Revert.",
+      "assertions": "Slider values, live Master mute/gain, menu gain and saved/reloaded settings agree; Revert restores the baseline.",
+      "evidence": "UI receipts, bus state, owned profile hashes and optional verified native output capture.",
+      "evidence_scope": "Logic; rendered UI for layout; native capture for digital output.",
+      "reuse": "Sound settings and presentation application",
+      "source_refs": [
+        "S03",
+        "S04",
+        "S06",
+        "S21"
+      ],
+      "limitation": "Current GOD TEST seeds Master=0. An opt-in functional audio profile is new work."
+    },
+    {
+      "id": "AUD-02",
+      "pack": "AUD",
+      "title": "Master and Menu mute matrix",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "instrumentation",
+      "workflow": "Cross Master zero/nonzero with Menu zero/nonzero during a known active aircraft voice and a requested menu cue.",
+      "assertions": "Master gates whole-game output; Menu gates its own cues; Test sound is disabled at zero Menu; voice activity is not mistaken for audible output.",
+      "evidence": "Logical cue/voice state, separate upstream and verified final-output captures, gain/mute stimulus and tap position.",
+      "evidence_scope": "Logic for routing; verified native post-Master output for silence/gain.",
+      "reuse": "Menu service, Master application and audio capture tools",
+      "source_refs": [
+        "S04",
+        "S06",
+        "S10",
+        "S11",
+        "S18"
+      ],
+      "limitation": "The current gameplay Soundscape tap is before Master. Add and validate the correct output observation rather than claiming whole-game mute from that tap."
+    },
+    {
+      "id": "AUD-03",
+      "pack": "AUD",
+      "title": "Menu cues and committed Quit tail",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Navigate, focus, select, Test sound, Back, Pause/Continue and committed Quit at declared audible and zero levels.",
+      "assertions": "Logical cues have correct order/ownership; voice limits hold; quit callback/tail behavior meets its existing contract.",
+      "evidence": "Cue order, bounded voice state, native WAV, wall timing, quit callback and trailing silence.",
+      "evidence_scope": "Logic; native capture for signal/tail; human listening for cue clarity.",
+      "reuse": "Existing menu_probe and menu audio",
+      "source_refs": [
+        "S09",
+        "S18"
+      ],
+      "limitation": "A requested cue can be logically recorded while muted. Mixer timing is not device latency."
+    },
+    {
+      "id": "AUD-04",
+      "pack": "AUD",
+      "title": "Paused sound edit and resume",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "From a live supported flight open Pause/Settings/Sound, edit and Keep or Revert, dwell and Continue.",
+      "assertions": "Same session and unchanged accepted state during pause; correct bus/player state; advancing ticks and correct gain after resume.",
+      "evidence": "Session/ticks/state, UI steps, audio state and optional captured fade/continuity.",
+      "evidence_scope": "Logic; rendered UI and native capture for corresponding claims.",
+      "reuse": "Existing pause invariants and sound lifecycle",
+      "source_refs": [
+        "S03",
+        "S04",
+        "S11"
+      ],
+      "limitation": ""
+    },
+    {
+      "id": "AUD-05",
+      "pack": "AUD",
+      "title": "Glow two- and four-stroke lifecycle",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Choose supported installed engines; drive declared accepted idle, power and cutoff inputs or reuse a labeled audio fixture.",
+      "assertions": "Engine family/profile, accepted RPM and running state agree; worker lifecycle and source skip/underrun counters remain valid.",
+      "evidence": "Accepted telemetry, bank identity, worker/capture counters, PCM and stage times.",
+      "evidence_scope": "Logic for state; native capture for signal; listening for source fit.",
+      "reuse": "Fleet captures, glow pump checks and installed profiles",
+      "source_refs": [
+        "S09",
+        "S12",
+        "S17"
+      ],
+      "limitation": ""
+    },
+    {
+      "id": "AUD-06",
+      "pack": "AUD",
+      "title": "Gasoline and propeller coast",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Run a supported gasoline installation through accepted power, source cutoff and rotor coast.",
+      "assertions": "Correct bank and source state; propeller coast follows accepted RPM rather than a fabricated scheduled spin-down.",
+      "evidence": "Accepted RPM/running telemetry, source identity, isolated aircraft PCM and phase events.",
+      "evidence_scope": "Logic; native capture; listening for realism.",
+      "reuse": "Existing powertrain and fleet audio fixtures",
+      "source_refs": [
+        "S09",
+        "S12",
+        "S17"
+      ],
+      "limitation": ""
+    },
+    {
+      "id": "AUD-07",
+      "pack": "AUD",
+      "title": "Electric motor response",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Use an admitted electric installation at accepted stopped, low/high RPM and shutdown states.",
+      "assertions": "Electric bank and pitch/gain targets track accepted activity; no combustion idle assumption; cleanup is complete.",
+      "evidence": "RPM/targets, bank identity, native PCM and teardown counters.",
+      "evidence_scope": "Logic; native capture; listening for source fit.",
+      "reuse": "Existing electric installations and recording-bank checks",
+      "source_refs": [
+        "S09",
+        "S12",
+        "S17"
+      ],
+      "limitation": ""
+    },
+    {
+      "id": "AUD-08",
+      "pack": "AUD",
+      "title": "Turbine spool and directivity",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Exercise available accepted idle/spool/power states and declared source/listener angles.",
+      "assertions": "Bank identity and authored level/directivity targets agree with source state; capture idle and powered stages separately.",
+      "evidence": "Accepted spool/running state, angle/distance, bank provenance and PCM.",
+      "evidence_scope": "Logic; native capture; listening for character.",
+      "reuse": "Existing turbine sound design and fleet probes",
+      "source_refs": [
+        "S09",
+        "S12"
+      ],
+      "limitation": "A designed turbine sound is not evidence of a measured recording of the modeled real engine."
+    },
+    {
+      "id": "AUD-09",
+      "pack": "AUD",
+      "title": "Helicopter spool, hover and coast",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Use X-Cell arm/spool/takeoff/hover; use the separately qualified continuous-helicopter fixture for landing/coast/disarm.",
+      "assertions": "Accepted rotor activity drives the correct bank; transitions and cleanup are bounded; skids do not emit wheel-roll behavior.",
+      "evidence": "Accepted rotor/phase/contact state, native PCM, skips and lifecycle receipts.",
+      "evidence_scope": "Logic; native capture; listening for rotor character.",
+      "reuse": "Existing hover scenario and continuous helicopter audio fixture",
+      "source_refs": [
+        "S01",
+        "S09",
+        "S12"
+      ],
+      "limitation": "Current GOD TEST hover does not establish landing/coast coverage. Preserve the fixture adapter identity."
+    },
+    {
+      "id": "AUD-10",
+      "pack": "AUD",
+      "title": "Wind, ambience and wildlife",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Compare declared calm/windy and day/night environments with a recorded independent audio seed.",
+      "assertions": "Actual environment and scheduled audio events agree; voice/gain bounds and legacy suppression hold; rare events need not occur in every short run.",
+      "evidence": "Environment and audio seeds, live weather/sun, event schedule, environment PCM and voice counts.",
+      "evidence_scope": "Logic; native capture; optional rendered correlation and longer listening.",
+      "reuse": "Environment, wind and wildlife probes",
+      "source_refs": [
+        "S09",
+        "S12",
+        "S17"
+      ],
+      "limitation": "The existing GOD TEST seed is not automatically an audio seed. Add explicit seed plumbing and retain its value."
+    },
+    {
+      "id": "AUD-11",
+      "pack": "AUD",
+      "title": "Distance, propagation and camera transitions",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Use a matched accepted route with supported cameras, or a separately labeled staged source/listener fixture.",
+      "assertions": "Distance, delay, filter and Doppler targets stay bounded; camera discontinuities reset history correctly; delay is allowed in comparisons.",
+      "evidence": "Source/listener state, target histories, spatial PCM and camera events.",
+      "evidence_scope": "Logic; native capture; rendered correlation; listening for stereo impression.",
+      "reuse": "Soundscape and existing gameplay camera sequence",
+      "source_refs": [
+        "S09",
+        "S11"
+      ],
+      "limitation": "Do not demand exact per-frame monotonic loudness from moving geometry or infer calibrated acoustics from a screenshot."
+    },
+    {
+      "id": "AUD-12",
+      "pack": "AUD",
+      "title": "Touchdown, rollout and reset sound",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Use an independently contact-verified continuous flight; retain a separate staged contact rig for targeted diagnostics.",
+      "assertions": "Actual material/load/contact events drive touchdown and roll cues; spawn, pause and reset do not invent touchdown; skids follow their own contract.",
+      "evidence": "Accepted contact ticks/material/load, event receipts, isolated ground PCM and route outcome.",
+      "evidence_scope": "Logic; native capture; listening for texture/masking.",
+      "reuse": "Continuous fleet and contact_mix probes",
+      "source_refs": [
+        "S09",
+        "S12"
+      ],
+      "limitation": "A scheduled landing stage is not proof of an achieved landing; fixture resets stay explicitly marked."
+    },
+    {
+      "id": "AUD-13",
+      "pack": "AUD",
+      "title": "Servos, retracts and masking",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "On compatible aircraft exercise small/slow and large/fast motion, reversals, pause/reset and scene detach.",
+      "assertions": "Accepted movement drives bounded voices/culling; setting combinations behave correctly; no stale playback after detach.",
+      "evidence": "Accepted-motion and profile receipts, voice diagnostics, PCM and cleanup.",
+      "evidence_scope": "Logic; native capture; listening for source fit.",
+      "reuse": "Mechanical probe and gameplay mechanical review",
+      "source_refs": [
+        "S09",
+        "S12"
+      ],
+      "limitation": "The staged mechanical rig and production flight adapter establish different coverage and need separate labels."
+    },
+    {
+      "id": "AUD-14",
+      "pack": "AUD",
+      "title": "Headroom, stalls and repeated teardown",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "instrumentation",
+      "workflow": "Run representative engine/ground/weather/menu combinations at declared gains; pair quiet captures with bounded stress and repeated load/Home cycles.",
+      "assertions": "Finite PCM, meaningful peaks, duration and capture accounting; source underruns distinct from capture drops; buses/workers return to expected ownership.",
+      "evidence": "Verified tap/effect order, sample/true peak, sample count versus wall time, pushed/recorded/flushed/discarded counters and worker census.",
+      "evidence_scope": "Native capture for mixer evidence; logic for lifecycle; listening for click review; target rendered pass for combined cost.",
+      "reuse": "Existing capture checkers, pump stress and waveform analysis",
+      "source_refs": [
+        "S09",
+        "S10",
+        "S11",
+        "S22",
+        "S23"
+      ],
+      "limitation": "Use a validated final-output observation for Master headroom. A detached 600 ms stall fixture does not qualify a loaded flight or device latency."
+    },
+    {
+      "id": "AUD-15",
+      "pack": "AUD",
+      "title": "Drone, car and blimp activity sound",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Extend supported hover, drive and cruise cases with family-specific audio state, pause/resume and Home teardown receipts.",
+      "assertions": "Achieved activity drives the applicable motor/engine voices; state and cleanup follow each family rather than fixed-wing Soundscape assumptions.",
+      "evidence": "Family/source identity, accepted activity, voice state, PCM and lifecycle events.",
+      "evidence_scope": "Logic; native capture; listening for fit.",
+      "reuse": "Existing activity scenarios and family audio owners",
+      "source_refs": [
+        "S01",
+        "S09",
+        "S15"
+      ],
+      "limitation": "Current activity admission excludes generic menu/pause phases. Add a reviewed family adapter before claiming that sequence."
+    },
+    {
+      "id": "UI-01",
+      "pack": "UI",
+      "title": "Keyboard-only nested navigation",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "From Home and paused flight traverse Settings, Controls and Help using keys, with a draft and a focused scrolled row.",
+      "assertions": "Focus and screen stack restore correctly; required actions are reachable; paused session/state remains held until explicit Continue.",
+      "evidence": "UI snapshots/ref identities, focus route, key/action receipts and accepted ticks/state.",
+      "evidence_scope": "Logic for navigation; rendered UI for visible focus/reachability.",
+      "reuse": "Menu-focus scripts and GOD TEST pause invariants",
+      "source_refs": [
+        "S03",
+        "S07",
+        "S26"
+      ],
+      "limitation": ""
+    },
+    {
+      "id": "UI-02",
+      "pack": "UI",
+      "title": "Text size, compact layout and accessibility preferences",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Exercise 100–200% text, opaque panels and reduced motion across categories; start at 1080p, then higher targets and 720p.",
+      "assertions": "Focused controls, category selector and Keep/Revert/Close remain reachable; preferences preview/revert/commit correctly.",
+      "evidence": "Effective UI values, focus path, scroll state and fixed-size captures for visual review.",
+      "evidence_scope": "Rendered UI plus logic; assistive technology needs its own target-device check.",
+      "reuse": "Existing text-size and accessibility controls",
+      "source_refs": [
+        "S04",
+        "S05",
+        "S26"
+      ],
+      "limitation": "Do not label a state check or screenshot as complete screen-reader/accessibility certification."
+    },
+    {
+      "id": "UI-03",
+      "pack": "UI",
+      "title": "Supported locale layout and target stability",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Use English, Spanish and discovered long/non-Latin supported locales; navigate the same settings workflow.",
+      "assertions": "Correct active locale, visible labels and usable layout; agent targets remain unambiguous after the UI is rebuilt.",
+      "evidence": "Discovered locale list, UI snapshots, target resolutions, screenshots and missing-translation diagnostics.",
+      "evidence_scope": "Logic for locale/targets; rendered UI for glyphs/clipping.",
+      "reuse": "Language picker, catalog and bridge look",
+      "source_refs": [
+        "S04",
+        "S07",
+        "S08"
+      ],
+      "limitation": "Use supported locales returned by the product. Stable semantic targeting may require an adapter; do not hard-code ephemeral refs across rebuilds."
+    },
+    {
+      "id": "UI-04",
+      "pack": "UI",
+      "title": "Calibration cancellation and disconnect recovery",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Use the existing synthetic radio fixture; enter calibration, disconnect/cancel and navigate Controls with Tab/Down.",
+      "assertions": "Controls and focus recover; invalid sweep cannot advance; no synthetic profile is persisted; cleanup restores discovery.",
+      "evidence": "Fixture identity, route/focus, profile before/after and cleanup result.",
+      "evidence_scope": "Logic fixture; separate real radio/device run for physical qualification.",
+      "reuse": "Existing calibration/disconnect scripts",
+      "source_refs": [
+        "S07",
+        "S19"
+      ],
+      "limitation": "Synthetic device injection does not test physical USB/HID transport, unplug delivery or analog axis quality."
+    },
+    {
+      "id": "UI-05",
+      "pack": "UI",
+      "title": "Mapping capture, scrolling and cancellation",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Scroll to an input mapping row, capture an admitted assignment, cancel a second capture and revisit the row.",
+      "assertions": "Correct mapping commits or cancels; focused/scrolled row remains reachable; no stuck capture or unintended flight input.",
+      "evidence": "Requested/effective mapping, capture state, focus and scroll receipts.",
+      "evidence_scope": "Logic plus rendered interaction; hardware separate when applicable.",
+      "reuse": "Existing controller_capture_scroll scenario",
+      "source_refs": [
+        "S07",
+        "S25"
+      ],
+      "limitation": ""
+    },
+    {
+      "id": "ENV-01",
+      "pack": "ENV",
+      "title": "Paused lighting and sky change",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Open the real time/sky dialog during pause, apply supported presets, return and Continue.",
+      "assertions": "Same flight/session and unchanged paused accepted state; effective lighting/sky changes; explicit resume advances ticks.",
+      "evidence": "Before/after configs, state/ticks, UI steps and rendered captures.",
+      "evidence_scope": "Logic for invariants; rendered scene for appearance.",
+      "reuse": "Existing GOD TEST settings phase",
+      "source_refs": [
+        "S03",
+        "S15"
+      ],
+      "limitation": "The existing phase named settings is specifically this lighting transition, not general Settings-page editing."
+    },
+    {
+      "id": "ENV-02",
+      "pack": "ENV",
+      "title": "Weather presets applied to the next flight",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Return Home, edit admitted calm/crosswind/gusty/turbulent or density presets for compatible vehicles, Apply and start a new flight; separately exercise Cancel.",
+      "assertions": "Home Apply commits the admitted weather for the next flight; Cancel retains the prior selection; the new flight observes the selected weather; invalid family combinations are unsupported.",
+      "evidence": "Home draft/committed weather and seed, prior/new session IDs, accepted weather observations, family constraints and loading events.",
+      "evidence_scope": "Logic for configuration; accepted simulation for response; rendered/audio passes for presentation.",
+      "reuse": "Existing weather catalog and environment phase",
+      "source_refs": [
+        "S01",
+        "S03",
+        "S07"
+      ],
+      "limitation": "Weather editing is Home-only in the current product. Same-session live weather editing is future capability, unlike paused lighting/sky edits. Rotor/activity families have narrower admission."
+    },
+    {
+      "id": "ENV-03",
+      "pack": "ENV",
+      "title": "Sky, storm and night combinations",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Select representative admitted day/night and clear/overcast/storm combinations with deterministic scene configuration.",
+      "assertions": "Effective sky/time and owned effect states agree; temporal effects remain bounded and reduced-flash controls are respected where applicable.",
+      "evidence": "Settings and seeds, effect state, timed captures and separate audio evidence.",
+      "evidence_scope": "Rendered scene; native capture for thunder/audio claims.",
+      "reuse": "Sky/time catalog, lighting and ambience owners",
+      "source_refs": [
+        "S01",
+        "S04",
+        "S09"
+      ],
+      "limitation": "Do not require a stochastic lightning or wildlife event to occur during every short sample; inspect the declared schedule/fixture."
+    },
+    {
+      "id": "ENV-04",
+      "pack": "ENV",
+      "title": "Birds, meadow, trees and RC circuit",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Change existing scene options, preview/revert/keep and enter a new flight when a setting requires it.",
+      "assertions": "Effective scene policy matches the setting boundary; graphics reset does not alter physical RC circuit intent; disabled features follow owner cleanup contracts.",
+      "evidence": "Preference diff, actual scene counters/state, screenshots and next-flight identity.",
+      "evidence_scope": "Logic plus rendered scene; cost measured separately.",
+      "reuse": "Birds scenario and existing scenery controls",
+      "source_refs": [
+        "S04",
+        "S05",
+        "S06",
+        "S29"
+      ],
+      "limitation": ""
+    },
+    {
+      "id": "ENV-05",
+      "pack": "ENV",
+      "title": "Lens effects and reduced visual disturbance",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Exercise exposed lens/rain/grime/clear-center and impact presentation controls in relevant admitted scenes, with reduced motion/flashes.",
+      "assertions": "Effective presentation policy and preview/revert behavior agree; protected center and reduced effects are visibly reviewed; physics is unaffected.",
+      "evidence": "Settings, effect state, matched rendered captures and accepted simulation comparison where applicable.",
+      "evidence_scope": "Rendered scene plus logic; subjective comfort needs human review.",
+      "reuse": "Existing lens, impact and lighting preferences",
+      "source_refs": [
+        "S04",
+        "S05",
+        "S06"
+      ],
+      "limitation": "Controlled impact delivery is separate from ordinary settings validation and may depend on the future crash scenario."
+    },
+    {
+      "id": "CAM-01",
+      "pack": "CAM",
+      "title": "Supported camera cycling by vehicle",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Resolve static vehicle view constraints, read flight-rig available views where exposed, then cycle supported choices during an accepted route and pause/resume.",
+      "assertions": "Selected and effective view agree; unsupported views are refused explicitly; session/input ownership survives changes.",
+      "evidence": "Catalog/capability snapshot, view events, state and rendered captures.",
+      "evidence_scope": "Logic for state; rendered scene for image.",
+      "reuse": "Bridge catalog/view and GOD TEST camera constraints",
+      "source_refs": [
+        "S01",
+        "S07",
+        "S08",
+        "S13"
+      ],
+      "limitation": "Bridge catalog returns a global camera list, not a per-family oracle; view uses the flight camera rig. Separate activity/ground camera adapters and per-family discovery need implementation, otherwise those combinations remain unsupported."
+    },
+    {
+      "id": "CAM-02",
+      "pack": "CAM",
+      "title": "Pilot FOV, auto zoom and view aids",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Exercise admitted FOV, auto-zoom laws, horizon/overhead aids and magnifier preferences on a repeatable supported route.",
+      "assertions": "Effective camera policy and persistence agree; new bounded visual oracles check framing without changing simulation state.",
+      "evidence": "Camera settings/targets, accepted trajectory and fixed-view/time captures.",
+      "evidence_scope": "Logic plus rendered scene; human review for comfort.",
+      "reuse": "Existing Camera settings page and owner",
+      "source_refs": [
+        "S04",
+        "S13"
+      ],
+      "limitation": "Smoothness and perceived latency need defined temporal evidence; a correct preference alone cannot pass them."
+    },
+    {
+      "id": "CAM-03",
+      "pack": "CAM",
+      "title": "Chase and orbit controls",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Change chase distance, orbit sensitivity and invert-Y, preview/revert/keep and drive bounded camera input.",
+      "assertions": "Direction, distance and sensitivity follow the effective values; input is not left active after menu close or focus change.",
+      "evidence": "Input/action receipts, camera state, saved values and rendered output.",
+      "evidence_scope": "Logic plus rendered interaction; device-specific input separately.",
+      "reuse": "Existing camera preference validation/application",
+      "source_refs": [
+        "S04",
+        "S13"
+      ],
+      "limitation": ""
+    },
+    {
+      "id": "CAM-04",
+      "pack": "CAM",
+      "title": "Camera history across restart and restore",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "instrumentation",
+      "workflow": "Switch camera, restart or perform a labeled checkpoint restore, then observe the first rendered frames and associated audio listener state.",
+      "assertions": "No stale camera/propagation history crosses the lifecycle boundary; checkpoints retain their documented simulation scope.",
+      "evidence": "Attempt/session IDs, reset reason, camera/listener history diagnostics and temporal captures.",
+      "evidence_scope": "Logic plus rendered sequence; native capture for audio transition.",
+      "reuse": "Existing checkpoint/rewind and presentation reset behavior",
+      "source_refs": [
+        "S07",
+        "S11",
+        "S13"
+      ],
+      "limitation": "Debug rewind is not an exact shareable input replay; use the flight-log contract for replay claims."
+    },
+    {
+      "id": "LIF-01",
+      "pack": "LIF",
+      "title": "Fly, restart, statistics and Home",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Fly, open a modal, try its blocked restart shortcut, close it, restart normally and return Home.",
+      "assertions": "Modal input ownership holds; accepted restart/session counters are correct; no old session/overlay survives Home.",
+      "evidence": "Action sequence, session/attempt IDs, statistics, route and teardown.",
+      "evidence_scope": "Logic; rendered UI for visual state.",
+      "reuse": "Existing fly_restart_home and flight_statistics scenarios",
+      "source_refs": [
+        "S07",
+        "S27"
+      ],
+      "limitation": ""
+    },
+    {
+      "id": "LIF-02",
+      "pack": "LIF",
+      "title": "Loading cancellation and Home ambience",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Cancel through the existing bounded loading seam after Home detaches, then return to Home.",
+      "assertions": "Loading reports cancelled; retained Home is reattached; no flight is published; ambience returns to its expected playback state.",
+      "evidence": "Loading event/status, scene ownership, route and ambience state.",
+      "evidence_scope": "Logic for lifecycle; native capture for actual sound.",
+      "reuse": "Existing home_ambience_cancel scenario and cleanup",
+      "source_refs": [
+        "S20"
+      ],
+      "limitation": "A playing flag does not prove physical sound output."
+    },
+    {
+      "id": "LIF-03",
+      "pack": "LIF",
+      "title": "Mixed fleet with compatibility checks",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "orchestration",
+      "workflow": "Run supported fixed-wing, helicopter, drone, car and blimp profiles; include explicit invalid-start/view/backend admission cases.",
+      "assertions": "Each vehicle uses its valid route, maneuver and backend; expected rejections are distinct from run failures; coverage names the actual fleet subset.",
+      "evidence": "Resolved catalog, accepted/rejected cases, source/backend identity and achieved phase/route outcomes.",
+      "evidence_scope": "Per-family admitted execution mode; native/display claims use their own gates.",
+      "reuse": "Existing GOD TEST family catalog and campaign profiles",
+      "source_refs": [
+        "S01",
+        "S15"
+      ],
+      "limitation": "Do not run an uncalibrated fixed-wing pilot against every vehicle or label a successful subset full-fleet coverage."
+    },
+    {
+      "id": "LIF-04",
+      "pack": "LIF",
+      "title": "Repeated load/Home resource recovery",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "orchestration",
+      "workflow": "Repeat supported load, brief flight, menu and Home cycles after a declared warmup; inspect nodes, voices, workers and memory.",
+      "assertions": "Required owned resources are released; sustained growth is reported with its observations and reproducible cycle, not immediately called a proven leak.",
+      "evidence": "Per-cycle object/bus/worker census, memory samples, warmup definition and cleanup receipts.",
+      "evidence_scope": "Logic for object lifecycle; native audio/rendered target for their resources.",
+      "reuse": "Existing memory/soak profiles, objects and audio teardown checks",
+      "source_refs": [
+        "S01",
+        "S07",
+        "S09",
+        "S24"
+      ],
+      "limitation": "Debug soak does not execute sibling cleanup files. Use self-restoring cycles or a new explicit cleanup wrapper."
+    },
+    {
+      "id": "LIF-05",
+      "pack": "LIF",
+      "title": "Intentional crash and recovery",
+      "priority": "P3",
+      "implementation_status": "proposed",
+      "delivery_kind": "new_capability",
+      "workflow": "Add a separately qualified controlled-crash route, inspect aftermath, restart and return Home.",
+      "assertions": "An actual accepted impact and correct crash transition occur; aftermath controls/audio remain usable; restart recovers cleanly.",
+      "evidence": "Accepted impact/contact and crash events, session identity, aftermath UI/audio and restart evidence.",
+      "evidence_scope": "Accepted simulation, rendered aftermath and native capture for corresponding claims.",
+      "reuse": "Planned GOD-12-R2 scope and existing crash owners",
+      "source_refs": [
+        "S15",
+        "S16"
+      ],
+      "limitation": "This is future GOD TEST route work. Phase labels or a forced presentation fixture do not establish a real crash."
+    },
+    {
+      "id": "LIF-06",
+      "pack": "LIF",
+      "title": "Workshop drafts and document recovery",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Exercise existing Workshop edit, invalid numeric commit, discard/close and document reopen flows inside owned fixtures.",
+      "assertions": "Drafts do not silently become accepted aircraft data; focus and validation recover; saved document identity matches the chosen action.",
+      "evidence": "Fixture/document hashes, validation and draft state, UI focus and reopen result.",
+      "evidence_scope": "Logic plus rendered UI; physical model qualification remains a separate gate.",
+      "reuse": "Existing Workshop scenario scripts",
+      "source_refs": [
+        "S07",
+        "S26",
+        "S28"
+      ],
+      "limitation": "A passing Workshop UI scenario does not validate a newly modified aircraft model."
+    },
+    {
+      "id": "WF-01",
+      "pack": "WF",
+      "title": "Deterministic constrained planning",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "new_capability",
+      "workflow": "Resolve a profile/campaign with bounded axes and pairwise strategy before launching; repeat with the same inputs and seed.",
+      "assertions": "Stable case IDs/order; unsupported combinations rejected with reasons; feasible-pair coverage and omissions are explicit.",
+      "evidence": "Resolved plan, constraint version, seed, admitted/excluded pairs and case/time caps.",
+      "evidence_scope": "Offline planner checks; observed runtime capabilities still required after launch.",
+      "reuse": "Existing catalog validation and matrix risk rows",
+      "source_refs": [
+        "S01",
+        "S02"
+      ],
+      "limitation": "Current matrix is a small fixed risk matrix, not a general pairwise generator. Pairwise does not cover sequence or higher-order bugs."
+    },
+    {
+      "id": "WF-02",
+      "pack": "WF",
+      "title": "Profile precedence and configuration diff",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "new_capability",
+      "workflow": "Resolve defaults, named profile, campaign overrides and case overrides; exercise explicit off/zero, invalid keys and conflicts.",
+      "assertions": "Documented precedence, types and provenance; explicit off survives merging; incompatible identities are never compared silently.",
+      "evidence": "Resolved values with origin, setting-application boundary and requested/effective/persisted/reloaded diff.",
+      "evidence_scope": "Offline resolution; runtime readbacks where needed.",
+      "reuse": "Existing strict manifest validation and preferences",
+      "source_refs": [
+        "S01",
+        "S05",
+        "S08"
+      ],
+      "limitation": "Do not invent an unrestricted generic setter. Discover and expose only reviewed typed fields."
+    },
+    {
+      "id": "WF-03",
+      "pack": "WF",
+      "title": "Required coverage and truthful outcomes",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "new_capability",
+      "workflow": "Run a required/optional suite with an unavailable device, refused route, missing evidence and a deliberate assertion failure.",
+      "assertions": "Pass, fail, unsupported, skipped, cancelled and inconclusive remain distinct; missing mandatory coverage prevents a complete pass.",
+      "evidence": "Planned/executed/qualified case sets, per-assertion evidence and machine-readable reasons.",
+      "evidence_scope": "Portable runner fixtures plus adapter-specific checks.",
+      "reuse": "Existing runner/reporting and debug crawl semantics",
+      "source_refs": [
+        "S15",
+        "S24"
+      ],
+      "limitation": "An unsupported case may be a valid plan outcome, but it is never counted as executed successful coverage."
+    },
+    {
+      "id": "WF-04",
+      "pack": "WF",
+      "title": "Record a reproducible incident and minimize it",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "new_capability",
+      "workflow": "Retain an interaction trail and bug bundle; replay in an owned profile; optionally reduce steps while preserving one declared failure.",
+      "assertions": "Replay identifies source/config/inputs and the same failure; minimized sequences retain necessary lifecycle and cleanup prerequisites.",
+      "evidence": "Original and reduced trails, failure signature, seed, profile/source hashes and reproduction receipts.",
+      "evidence_scope": "Adapter-specific; exact simulation replay uses flight logs, not arbitrary UI timing.",
+      "reuse": "Existing run, bugit/bugitgo, monkey trails and flight logs",
+      "source_refs": [
+        "S07",
+        "S16",
+        "S24"
+      ],
+      "limitation": "Automatic minimization is new work. Keep the original evidence and do not confuse an acknowledged action with its intended effect."
+    },
+    {
+      "id": "WF-05",
+      "pack": "WF",
+      "title": "Seeded UI exploration with coverage accounting",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "adapter",
+      "workflow": "Run existing crawl and seeded monkey in an owned functional session with route/action limits and guaranteed restoration.",
+      "assertions": "Visited/refused/unavailable screens are explicit; required routes are reached; failures retain an action trail and cleanup result.",
+      "evidence": "Seed, attempted actions, route coverage, errors, focus and per-step timing.",
+      "evidence_scope": "Logic; rendered run for layout problems.",
+      "reuse": "Existing crawl, monkey and script cleanup",
+      "source_refs": [
+        "S07",
+        "S24"
+      ],
+      "limitation": "Exploration supplements curated workflows; its completion is not proof that all settings combinations were tested."
+    },
+    {
+      "id": "WF-06",
+      "pack": "WF",
+      "title": "Failure finalization and evidence retention",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "instrumentation",
+      "workflow": "Inject bounded adapter/process/report-write failures at known boundaries using portable fixtures.",
+      "assertions": "The primary failure is preserved; teardown is attempted; a durable terminal receipt identifies missing artifacts and secondary cleanup failures.",
+      "evidence": "Failure stage, original exception, finalization/cleanup attempts and artifact hashes.",
+      "evidence_scope": "Portable runner tests; no real engine crash is required for the contract.",
+      "reuse": "Existing execution/report pipeline and prior audit findings",
+      "source_refs": [
+        "S02",
+        "S15"
+      ],
+      "limitation": "This is a prerequisite from the audit: new scenario breadth should not amplify false-green or missing-result behavior."
+    },
+    {
+      "id": "WF-07",
+      "pack": "WF",
+      "title": "Cancellation and deliberate resume",
+      "priority": "P1",
+      "implementation_status": "proposed",
+      "delivery_kind": "orchestration",
+      "workflow": "Cancel a bounded multi-case run, retain completed evidence and resume only eligible unfinished work with matching declared inputs.",
+      "assertions": "Cancellation is terminal and explicit; original attempts remain immutable; ownership and source/engine/config identity are rechecked.",
+      "evidence": "Plan/run/attempt IDs, cancellation reason, original artifacts and resumed-case decisions.",
+      "evidence_scope": "Portable runner fixtures; owned process lifecycle for integration.",
+      "reuse": "Existing resume and session ownership contracts",
+      "source_refs": [
+        "S02",
+        "S07",
+        "S15"
+      ],
+      "limitation": "Never relabel a fresh rerun as a continuation of an earlier process or silently change the tested build."
+    },
+    {
+      "id": "WF-08",
+      "pack": "WF",
+      "title": "Matched before/after performance runs",
+      "priority": "P2",
+      "implementation_status": "proposed",
+      "delivery_kind": "orchestration",
+      "workflow": "Run a functional validation pass, then matched low-observer baseline/candidate measurements on the required target.",
+      "assertions": "Same declared workload/config and qualified provenance; sufficient samples; functional/audio/layout evidence is not mixed into an incompatible timing claim.",
+      "evidence": "Baseline/candidate identities, warmup and intervals, frame/hardware data, observer modes and comparison eligibility.",
+      "evidence_scope": "Target hardware and existing exclusive measurement admission.",
+      "reuse": "Existing GOD TEST compare, frame watch and hardware monitoring",
+      "source_refs": [
+        "S07",
+        "S15",
+        "S16"
+      ],
+      "limitation": "Headless timing, captured screenshots and native monitor presentation are different measurements; preserve those distinctions."
+    }
+  ]
+}

@@ -1,0 +1,179 @@
+{
+  "all_reproduced": true,
+  "findings": {
+    "fixed_wing_identity": {
+      "contradictory_receipts": {
+        "child_coverage": "complete",
+        "child_data": "valid",
+        "child_issues": [],
+        "child_report_cli": {
+          "exit_code": 0,
+          "headline": "jensen-das-ugly-stik-60 (performance-tour-jensen-das-ugly-stik-60)  flight=completed  coverage=complete  data=valid  backend=native  rendering=complete"
+        },
+        "suite_coverage": "partial",
+        "suite_data": "ineligible",
+        "suite_identity_issues": [
+          "case 1: actual aircraft selection differs from the planned aircraft",
+          "case 1: loaded flight/model aircraft identity is missing or differs from the planned aircraft"
+        ]
+      },
+      "control": {
+        "child_coverage": "complete",
+        "child_data": "valid",
+        "child_report_cli": {
+          "exit_code": 0,
+          "headline": "jensen-das-ugly-stik-60 (performance-tour-jensen-das-ugly-stik-60)  flight=completed  coverage=complete  data=valid  backend=native  rendering=complete"
+        },
+        "suite_coverage": "complete",
+        "suite_data": "valid",
+        "suite_performance": "screen_only"
+      },
+      "reproduced": true
+    },
+    "launch_receipt_cleanup": {
+      "cases": [
+        {
+          "case": "control",
+          "execution_receipt_exists": true,
+          "failure": "",
+          "fake_child_alive": false,
+          "kill_calls": 0,
+          "launch_receipt_exists": true,
+          "outcome": "returned",
+          "owned_handle_retained": false,
+          "popen_called": true,
+          "session_record_exists": true,
+          "shutdown": {
+            "command_status": 0,
+            "forced": false,
+            "launcher_exit_code": 0,
+            "stopped": true
+          },
+          "stop_calls": [
+            []
+          ]
+        },
+        {
+          "case": "launch_receipt",
+          "execution_receipt_exists": true,
+          "failure": "OSError: [Errno 28] injected launch receipt failure",
+          "fake_child_alive": true,
+          "kill_calls": 0,
+          "launch_receipt_exists": false,
+          "outcome": "returned",
+          "owned_handle_retained": true,
+          "popen_called": true,
+          "session_record_exists": false,
+          "shutdown": {},
+          "stop_calls": []
+        },
+        {
+          "case": "first_session",
+          "execution_receipt_exists": true,
+          "failure": "OSError: [Errno 28] injected launch receipt failure",
+          "fake_child_alive": true,
+          "kill_calls": 0,
+          "launch_receipt_exists": true,
+          "outcome": "returned",
+          "owned_handle_retained": true,
+          "popen_called": true,
+          "session_record_exists": false,
+          "shutdown": {},
+          "stop_calls": []
+        },
+        {
+          "case": "first_current",
+          "execution_receipt_exists": true,
+          "failure": "OSError: [Errno 28] injected launch receipt failure",
+          "fake_child_alive": true,
+          "kill_calls": 0,
+          "launch_receipt_exists": true,
+          "outcome": "returned",
+          "owned_handle_retained": true,
+          "popen_called": true,
+          "session_record_exists": true,
+          "shutdown": {},
+          "stop_calls": []
+        },
+        {
+          "case": "ready_session",
+          "execution_receipt_exists": true,
+          "failure": "OSError: [Errno 28] injected launch receipt failure",
+          "fake_child_alive": true,
+          "kill_calls": 0,
+          "launch_receipt_exists": true,
+          "outcome": "returned",
+          "owned_handle_retained": true,
+          "popen_called": true,
+          "session_record_exists": true,
+          "shutdown": {},
+          "stop_calls": []
+        },
+        {
+          "case": "ready_current",
+          "execution_receipt_exists": true,
+          "failure": "OSError: [Errno 28] injected launch receipt failure",
+          "fake_child_alive": true,
+          "kill_calls": 0,
+          "launch_receipt_exists": true,
+          "outcome": "returned",
+          "owned_handle_retained": true,
+          "popen_called": true,
+          "session_record_exists": true,
+          "shutdown": {},
+          "stop_calls": []
+        },
+        {
+          "case": "interrupt_launch_receipt",
+          "execution_receipt_exists": true,
+          "failure": "KeyboardInterrupt: ",
+          "fake_child_alive": true,
+          "kill_calls": 0,
+          "launch_receipt_exists": false,
+          "outcome": "KeyboardInterrupt re-raised",
+          "owned_handle_retained": true,
+          "popen_called": true,
+          "session_record_exists": false,
+          "shutdown": {},
+          "stop_calls": []
+        }
+      ],
+      "reproduced": true
+    },
+    "ordinary_suite_roster": {
+      "control": {
+        "exit_code": 0,
+        "headline": "fleet  cases=10  collection_complete=True  report=passed"
+      },
+      "one_case": {
+        "exit_code": 0,
+        "headline": "fleet  cases=1  collection_complete=True  report=passed"
+      },
+      "planned_count": 10,
+      "reproduced": true,
+      "same_child_repeated": {
+        "exit_code": 0,
+        "headline": "fleet  cases=10  collection_complete=True  report=passed"
+      }
+    },
+    "snapshot_receipt_integrity": {
+      "changed_file_control": [
+        "app/behavior.gd"
+      ],
+      "damaged_receipt_changed_paths": [],
+      "intact_changed_paths": [],
+      "mock_launched_file_contents": [
+        "modified behavior"
+      ],
+      "receipt_digest_mismatch": true,
+      "reproduced": true,
+      "run_changed_frozen_files": [],
+      "run_source_changed": false,
+      "run_state": "runtime_finished",
+      "subsequent_tour_rejection": "frozen-source files receipt digest differs"
+    }
+  },
+  "no_real_child_or_godot": true,
+  "repo": "/workspace/scratch/266fbbce247d/OpenRCsimulator",
+  "work_dir": "/workspace/scratch/266fbbce247d/audit-work/lead/final-rechecks/fixtures"
+}
