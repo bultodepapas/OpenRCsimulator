@@ -1,0 +1,156 @@
+{
+  "schema_version": 1,
+  "result": "passed",
+  "recorded_at_utc": "2026-12-07T02:10:49.558565+00:00",
+  "review_date": "2026-12-06",
+  "review_timezone": "America/Bogota",
+  "audit_parent": "5f4a5f75151bec978a8a4327145373b3464576eb",
+  "scope": "Documentation and source-identity validation only. No application/engine build, executable test, GPU dispatch, image, performance, hardware-support or package qualification.",
+  "changed_paths": 20,
+  "changed_markdown_files": 16,
+  "changed_json_files": 4,
+  "resolved_local_inline_links": 1344,
+  "fresh_staged_paths_materialized": 732,
+  "link_method": "Relative inline Markdown links outside fenced code. Tracked files/directories and Markdown heading fragments were resolved, including duplicate heading suffixes and explicit HTML anchor IDs. External URLs were not mass-crawled by this check.",
+  "git_diff_cached_check": "passed",
+  "json_parse": "passed",
+  "staged_matches_working_files": "passed",
+  "source_inventory_files_rehashed": 33,
+  "preserved_plan_structure": {
+    "phases": 20,
+    "owned_subphases": 80,
+    "test_families": 15
+  },
+  "preserved_historical_investigations": 20,
+  "preserved_historical_audit_findings": 16,
+  "import_preservation": "Both historical reports equal originals after disclosed header hard-break conversion. Plan appendix content equals original after removing exactly two terminal LF bytes. Original and carried hashes are in branch-evidence.json.",
+  "independent_review": {
+    "scope": "Current-code interpretation, official contracts, branch-local authority, prerequisite/mode/fallback semantics, source hashes, historical preservation, memory arithmetic, documentation links and final encoding changes.",
+    "blocking_findings_remaining": 0,
+    "review_limit": "Source and documents only; no runtime or GPU qualification."
+  },
+  "manifest_note": "Hashes cover the other 19 changed paths. This receipt intentionally does not hash itself.",
+  "verified_staged_files": [
+    {
+      "path": "docs/DECISIONS.md",
+      "git_blob": "eaa517eca4a744b2d815acc52f7c6c7bf9a55756",
+      "sha256": "38314103e878f8c25c4eaafe5db8a6f8120c9229ff8ee5507eccf4a81a52caee",
+      "bytes": 14751
+    },
+    {
+      "path": "docs/README.md",
+      "git_blob": "0b6035943b7c38bdf6b436580d81d120f7a56fef",
+      "sha256": "47ad632c624e6aa353c562867046566ac6524c3077ddeb9bc816a01aa377e052",
+      "bytes": 13398
+    },
+    {
+      "path": "docs/TRACKS.md",
+      "git_blob": "8fff0bcd73228f311a2da3dbe75b1a08cb412436",
+      "sha256": "140d90cf66a41203df99140a95665cf61bcad3c0415925e3d188cc023234199c",
+      "bytes": 14019
+    },
+    {
+      "path": "docs/decisions/graphics-policy.md",
+      "git_blob": "446931bd74d9f23671b1948102ffc1c48ba79b92",
+      "sha256": "c42929f189641573f8b2e32bc216dd2ec8e7fe4ad290a379d3a500f5ae0c649d",
+      "bytes": 15855
+    },
+    {
+      "path": "docs/plans/README.md",
+      "git_blob": "98a3f5b93f25d0bf836d0dcc398a9110f48d84fa",
+      "sha256": "da8b73b50515df7ba704c77c81f44d401f6e240cefcf9ec30a904ca5f672e682",
+      "bytes": 6032
+    },
+    {
+      "path": "docs/plans/advanced-graphics.md",
+      "git_blob": "893ec7c3c3b652c764bb1fc338a219b1f9423301",
+      "sha256": "7409eb02b7c54cf0e16349ff40a63731daf0180f04d754d1c6e65e3bc4a78c52",
+      "bytes": 55691
+    },
+    {
+      "path": "docs/plans/automatic-graphics.md",
+      "git_blob": "db5b8a9ac2be8c1aa56052548875ff80c6ef58fc",
+      "sha256": "757153f6d3083cb2fdf5ffbf5a2268c7d48e1125bc76adf7b354f0e5ff8710bf",
+      "bytes": 32118
+    },
+    {
+      "path": "docs/plans/low-end-gpu-performance.md",
+      "git_blob": "b077675bc1079c57f8942f5b10690de525f87752",
+      "sha256": "a6bab111247634a1281b2fe86277fa3a8f57dabb67343abd3b8f266e0d4c573f",
+      "bytes": 15399
+    },
+    {
+      "path": "docs/plans/optional-ray-tracing.md",
+      "git_blob": "a198fba4cd3429a46e683c31a86d6099206bc868",
+      "sha256": "1868865185d21008b275749a9807d56a03a0dd8fbf6e06483e100c71e9c50ee3",
+      "bytes": 260154
+    },
+    {
+      "path": "docs/research/README.md",
+      "git_blob": "1ace6b157e3400a18d899dbf008781d7ce070bc6",
+      "sha256": "0a6734270e28407bb1398fabe6ae0ec0fb143a7fd7b11b1cfac2273bd876ae9e",
+      "bytes": 75698
+    },
+    {
+      "path": "docs/research/nvidia-audit-2026-12-06/README.md",
+      "git_blob": "ab4706134e4d0e751617965404fdfcf4e91fa4f7",
+      "sha256": "53cfcb2025969e5ef6b0a448717d10c6604ed2c05e97af7c5b11669b567bba7f",
+      "bytes": 13980
+    },
+    {
+      "path": "docs/research/nvidia-audit-2026-12-06/ray-tracing/README.md",
+      "git_blob": "20eee03ae5bce0bd72e61be4a6f432c133ef4cbc",
+      "sha256": "75c0dc3c473cf0a26f98358d1aeeb20b7834d2220f578f66f419b3fbb6cfc34b",
+      "bytes": 15185
+    },
+    {
+      "path": "docs/research/nvidia-audit-2026-12-06/ray-tracing/current-code-review.md",
+      "git_blob": "f9b33ca092d08fdf886331ed4f31c428e5c9973a",
+      "sha256": "ffdf72d3cacc64b10a4f9ad2026281cd5984234c27d4966008cf4913f8957b90",
+      "bytes": 16726
+    },
+    {
+      "path": "docs/research/nvidia-audit-2026-12-06/ray-tracing/evidence/branch-evidence.json",
+      "git_blob": "2084875fafa61eb9251ca25c6703b59255733eab",
+      "sha256": "9e6f13caf2c935185bc562f2c0f0d5cf2d224103b41fec421d339e7927c774f7",
+      "bytes": 6705
+    },
+    {
+      "path": "docs/research/nvidia-audit-2026-12-06/ray-tracing/evidence/memory-arithmetic.json",
+      "git_blob": "2a7f44781407269e7037970d58b4a60a1c6a7661",
+      "sha256": "3e12dd4c7b8402cb02d94c5530287e3a64933b8d0db6b768eee85f5a66d49893",
+      "bytes": 3091
+    },
+    {
+      "path": "docs/research/nvidia-audit-2026-12-06/ray-tracing/evidence/source-inventory.json",
+      "git_blob": "a8c3b766f21b584ee721159ef2f999d2cabbae90",
+      "sha256": "a9f7e8a255f55439c1cb632313b6867d89a4013f8e7f79822767a461f639f9f3",
+      "bytes": 19422
+    },
+    {
+      "path": "docs/research/nvidia-audit-2026-12-06/ray-tracing/official-contracts.md",
+      "git_blob": "0b224b09c82ce8211fff39adc7fd2ad2373bcce9",
+      "sha256": "6e926e3c683f658aeada8999efd0d2b1edcbd04bb2c184976e02f591e2a98c82",
+      "bytes": 14157
+    },
+    {
+      "path": "docs/research/ray-tracing/2026-11-19-adversarial-plan-audit.md",
+      "git_blob": "5861989b761d39a2c525dee0aab44c4626885db7",
+      "sha256": "793e5cb557aa8e1ccd4f1294a049fd02a6358dd39c278a688d7faab6e699f4cc",
+      "bytes": 52216
+    },
+    {
+      "path": "docs/research/ray-tracing/2026-11-19-twenty-investigations.md",
+      "git_blob": "f0ee80d3cca7bcf2610f3aa889d023998594eaf1",
+      "sha256": "04c0eb28fa3f2a01db57a18de1741d32fdbe0896824c695de250595ec8587562",
+      "bytes": 55085
+    }
+  ],
+  "reproduction": [
+    "git diff --cached --check",
+    "git diff --cached --name-only",
+    "git show :PATH",
+    "git checkout-index --ignore-skip-worktree-bits --prefix=FRESH_DIRECTORY/ --stdin -z",
+    "Validate local links against the same staged tree, including explicit HTML IDs. Rehash source-inventory.json entries from their immutable commit."
+  ]
+}

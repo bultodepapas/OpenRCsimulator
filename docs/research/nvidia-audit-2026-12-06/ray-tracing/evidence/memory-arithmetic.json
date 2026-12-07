@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "evidence_type": "Exact CPU arithmetic over the planned nominal layout; no GPU allocation measurement.",
+  "plan": "docs/plans/optional-ray-tracing.md#361-first-adapter-dispatch-formats-and-initialized-history",
+  "mode": "Soft",
+  "width": 1920,
+  "height": 1080,
+  "pixel_count": 2073600,
+  "resources": [
+    {
+      "name": "moments",
+      "format": "R16G16B16A16_SFLOAT",
+      "image_count": 2,
+      "bytes_per_texel": 8,
+      "bytes_per_internal_pixel": 16
+    },
+    {
+      "name": "scratch_history",
+      "format": "R16G16_SFLOAT",
+      "image_count": 2,
+      "bytes_per_texel": 4,
+      "bytes_per_internal_pixel": 8
+    },
+    {
+      "name": "current_previous_projection_depth",
+      "format": "R32_SFLOAT",
+      "image_count": 2,
+      "bytes_per_texel": 4,
+      "bytes_per_internal_pixel": 8
+    },
+    {
+      "name": "filtered_visibility",
+      "format": "R32_SFLOAT",
+      "image_count": 1,
+      "bytes_per_texel": 4,
+      "bytes_per_internal_pixel": 4
+    },
+    {
+      "name": "current_previous_primitive_key_age",
+      "format": "R32_UINT",
+      "image_count": 2,
+      "bytes_per_texel": 4,
+      "bytes_per_internal_pixel": 8
+    },
+    {
+      "name": "current_previous_octahedral_world_normal",
+      "format": "R8G8_SNORM",
+      "image_count": 2,
+      "bytes_per_texel": 2,
+      "bytes_per_internal_pixel": 4
+    },
+    {
+      "name": "current_motion",
+      "format": "R16G16_SNORM",
+      "image_count": 1,
+      "bytes_per_texel": 4,
+      "bytes_per_internal_pixel": 4
+    },
+    {
+      "name": "predicted_previous_projection_depth",
+      "format": "R32_SFLOAT",
+      "image_count": 1,
+      "bytes_per_texel": 4,
+      "bytes_per_internal_pixel": 4
+    }
+  ],
+  "image_bytes_per_pixel": 56,
+  "image_payload_bytes": 116121600,
+  "image_payload_MiB": 110.7421875,
+  "mask_tile_width_pixels": 8,
+  "mask_tile_height_pixels": 4,
+  "mask_grid_width": 240,
+  "mask_grid_height": 270,
+  "mask_image_count": 2,
+  "mask_format": "R32_UINT",
+  "mask_bytes_per_texel": 4,
+  "mask_payload_bytes": 518400,
+  "mask_payload_MiB": 0.494384765625,
+  "combined_payload_bytes": 116640000,
+  "combined_payload_MiB": 111.236572265625,
+  "incremental_peak_ceiling_MiB": 128,
+  "ceiling_bytes": 134217728,
+  "remaining_nominal_bytes": 17577728,
+  "remaining_nominal_MiB": 16.763427734375,
+  "excluded_additional_charges": [
+    "geometry and alpha attributes",
+    "BLAS and TLAS",
+    "acceleration-structure scratch",
+    "additional tile metadata and descriptors",
+    "allocation alignment and padding",
+    "forced native attachments",
+    "simultaneously live or retiring allocations beyond the declared parities"
+  ],
+  "conclusion": "A real current-content ledger must determine whether the complete Soft path fits. No pass/fail fit or Hard fit follows from this arithmetic. Preserve the existing 128 MiB threshold and independent Hard accounting.",
+  "reproduction": "image_bytes = 1920*1080*56; mask_bytes = ceil(1920/8)*ceil(1080/4)*2*4; nominal_MiB = (image_bytes+mask_bytes)/1048576; remaining_MiB = 128-nominal_MiB"
+}

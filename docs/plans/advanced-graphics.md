@@ -281,6 +281,8 @@ The [24 follow-up investigations](../research/nvidia-audit-2026-12-06/round-2/RE
 
 ## 8. First work packages and stopping rules
 
+The [optional ray-tracing plan](optional-ray-tracing.md) owns VQ-RT-00…19 and its separate selected-sun Hard/Soft proof gates. Its [NVIDIA/current-code reconciliation](../research/nvidia-audit-2026-12-06/ray-tracing/README.md) found a documentation-only source branch and carries the specification into this audit branch with a current intake. The first RT control remains a separate beta2-based Native/Vulkan candidate; phase 17 later reviews the NVIDIA fork and reconstruction combination. RT, DLSS, Ray Reconstruction, Reflex and frame generation are independent contracts. No qualified normal-flight RT feature or current RT player package is established by that planning work.
+
 These are execution checkpoints under existing step IDs, not new tasks for every research idea. Timeboxes below are **initial review limits for one developer**, not promised completion times. At a limit, stop expanding the candidate and record retain/defer or a smaller revised scope with evidence and a new bound. Never weaken a test to fit a timebox. Hardware/pilot waiting is recorded separately from engineer effort.
 
 | Order / owner | Entry → concrete deliverable | First review limit and next decision |

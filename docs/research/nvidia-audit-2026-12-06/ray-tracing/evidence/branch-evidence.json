@@ -1,0 +1,170 @@
+{
+  "schema_version": 1,
+  "review_date": "2026-12-06",
+  "review_timezone": "America/Bogota",
+  "recorded_at_utc": "2026-12-07T02:05:43.562309+00:00",
+  "repository": "bultodepapas/OpenRCsimulator",
+  "scope": "Read-only Git comparison, document preservation and selected source review. No runtime, GPU, build, package or performance qualification.",
+  "application_main": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+  "audit_parent": "5f4a5f75151bec978a8a4327145373b3464576eb",
+  "audit_parent_tree": "0cd51c7db0d5082883e7fcd883579161765bb7cc",
+  "source_ray_tracing_head": "47468d9cca1ea22b49569f99aea8a2fb66e00bd6",
+  "merge_base": "e0a733937e255bacfe95ff09db0fb3838697239f",
+  "unique_commits": {
+    "main": 620,
+    "ray_tracing": 4
+  },
+  "ray_tracing_unique_commit_details": [
+    {
+      "commit": "be15feb1e781f1ae5d59cf63a284a6c8cd85ac1c",
+      "subject": "docs: plan optional ray-traced sun shadows (VQ-RT)"
+    },
+    {
+      "commit": "381d4215b590d09692a090df0fd0fdd43d3a85ba",
+      "subject": "docs(rt): strengthen VQ-RT plan with twenty investigations"
+    },
+    {
+      "commit": "06d71287d2794747a5e66e42afc593460486be03",
+      "subject": "docs(rt): audit implementation plan and record sixteen findings"
+    },
+    {
+      "commit": "47468d9cca1ea22b49569f99aea8a2fb66e00bd6",
+      "subject": "docs(rt): finalize audited implementation contract"
+    }
+  ],
+  "ray_tracing_changed_paths_from_merge_base": [
+    "docs/DECISIONS.md",
+    "docs/README.md",
+    "docs/plans/optional-ray-tracing.md",
+    "docs/research/ray-tracing/2026-11-19-adversarial-plan-audit.md",
+    "docs/research/ray-tracing/2026-11-19-twenty-investigations.md"
+  ],
+  "ray_tracing_application_code_changes": 0,
+  "last_historical_main_intake": "48580b75a796fc6048fb77cdd69875c94ebb69e0",
+  "intake_to_current_main": {
+    "commits": 597,
+    "changed_paths": 2538,
+    "semantic_review_scope": "Only the named affected owners in current-code-review.md and source-inventory.json, not every intervening change."
+  },
+  "imports": [
+    {
+      "path": "docs/plans/optional-ray-tracing.md",
+      "source_commit": "47468d9cca1ea22b49569f99aea8a2fb66e00bd6",
+      "source_blob": "3fc497cf541a0d12c810b66d028d336c3fae6acb",
+      "source_sha256": "a7c6a8b3fc9df05ac8e726d3a0ddaca44452cea5156514c5549567a5a16cb874",
+      "source_bytes": 250079,
+      "carried_sha256": "1868865185d21008b275749a9807d56a03a0dd8fbf6e06483e100c71e9c50ee3",
+      "carried_bytes": 260154,
+      "header_hard_break_encoding": "Two trailing spaces changed to one Markdown backslash; rendered hard breaks preserved.",
+      "normalized_header_lines": [
+        5,
+        6,
+        7,
+        8,
+        10,
+        11
+      ],
+      "changes": "Current-intake section 1.4, dated status/navigation/provenance and historical-intake clarification, phase 00.1 intake reference, plus header hard-break encoding and terminal blank-line normalization.",
+      "preserved_structure": {
+        "phases": 20,
+        "owned_subphases": 80,
+        "test_families": 15
+      },
+      "appendices_a_through_c_equal_after_terminal_newline_normalization": true,
+      "original_appendices_sha256": "84866b3104e2fcf9ccb0d0eafaf5abdc80405d006609e324b232eedf8fe6a5ba",
+      "carried_appendices_sha256": "0711a5a6fb5a5697e9618e6f65a17191eaf3cc758bcf40024545f1ce31c8e659",
+      "terminal_newline_bytes_removed": 2,
+      "terminal_newline_normalization": "Original appendix content is unchanged; strip terminal newline bytes and retain one LF. No appendix claim, link, table or code was edited."
+    },
+    {
+      "path": "docs/research/ray-tracing/2026-11-19-twenty-investigations.md",
+      "source_commit": "47468d9cca1ea22b49569f99aea8a2fb66e00bd6",
+      "source_blob": "6cc5afe04624b82b1fac75e5bee3e0780f9b3114",
+      "source_sha256": "060b8b6cc2af4e4648793ae8a372bfd677407aa06fa715324308c0d56a1b471e",
+      "source_bytes": 55093,
+      "carried_sha256": "04c0eb28fa3f2a01db57a18de1741d32fdbe0896824c695de250595ec8587562",
+      "carried_bytes": 55085,
+      "header_hard_break_encoding": "Two trailing spaces changed to one Markdown backslash; rendered hard breaks preserved.",
+      "normalized_header_lines": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "changes": "Header hard-break encoding only; no historical claims, body, links or resolution notices changed.",
+      "normalized_original_equals_carried": true,
+      "historical_body_unchanged": true
+    },
+    {
+      "path": "docs/research/ray-tracing/2026-11-19-adversarial-plan-audit.md",
+      "source_commit": "47468d9cca1ea22b49569f99aea8a2fb66e00bd6",
+      "source_blob": "bd611b241e29a7d25d32349f88fb1a01c80f1e5c",
+      "source_sha256": "94bd31a9600c586f9b5c59c6dd5637959a2fa065d72792d7553d73a58e3e7550",
+      "source_bytes": 52220,
+      "carried_sha256": "793e5cb557aa8e1ccd4f1294a049fd02a6358dd39c278a688d7faab6e699f4cc",
+      "carried_bytes": 52216,
+      "header_hard_break_encoding": "Two trailing spaces changed to one Markdown backslash; rendered hard breaks preserved.",
+      "normalized_header_lines": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "changes": "Header hard-break encoding only; no historical claims, body, links or resolution notices changed.",
+      "normalized_original_equals_carried": true,
+      "historical_body_unchanged": true
+    }
+  ],
+  "authority": "The imported plan and current-intake amendment are canonical within the NVIDIA audit branch only. The original ray-tracing branch and main are not merged or globally superseded.",
+  "reproduction_commands": [
+    [
+      "git",
+      "merge-base",
+      "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+      "47468d9cca1ea22b49569f99aea8a2fb66e00bd6"
+    ],
+    [
+      "git",
+      "rev-list",
+      "--left-right",
+      "--count",
+      "1c7bcdd9189acf895a98c269478e1ab80282eddd...47468d9cca1ea22b49569f99aea8a2fb66e00bd6"
+    ],
+    [
+      "git",
+      "diff",
+      "--name-only",
+      "e0a733937e255bacfe95ff09db0fb3838697239f",
+      "47468d9cca1ea22b49569f99aea8a2fb66e00bd6"
+    ],
+    [
+      "git",
+      "log",
+      "--reverse",
+      "--format=%H%x09%s",
+      "1c7bcdd9189acf895a98c269478e1ab80282eddd..47468d9cca1ea22b49569f99aea8a2fb66e00bd6"
+    ],
+    [
+      "git",
+      "rev-list",
+      "--count",
+      "48580b75a796fc6048fb77cdd69875c94ebb69e0..1c7bcdd9189acf895a98c269478e1ab80282eddd"
+    ],
+    [
+      "git",
+      "diff",
+      "--name-only",
+      "48580b75a796fc6048fb77cdd69875c94ebb69e0",
+      "1c7bcdd9189acf895a98c269478e1ab80282eddd"
+    ],
+    [
+      "git",
+      "show",
+      "47468d9cca1ea22b49569f99aea8a2fb66e00bd6:docs/plans/optional-ray-tracing.md"
+    ]
+  ]
+}

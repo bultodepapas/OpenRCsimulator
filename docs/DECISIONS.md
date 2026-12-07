@@ -185,6 +185,8 @@ The headings below preserve incoming links. Each opens its authoritative subject
 
 ### [One owner and one strength for direct shadows](decisions/graphics-policy.md#one-owner-and-one-strength-for-direct-shadows)
 
+### [Optional ray-traced sun shadows](decisions/graphics-policy.md#optional-ray-traced-sun-shadows)
+
 ### [Default to native physics on supported Apple Silicon flights](decisions/native-execution.md#default-to-native-physics-on-supported-apple-silicon-flights)
 
 ### [Transparent telemetry as a separate product data boundary](decisions/telemetry.md#transparent-telemetry-as-a-separate-product-data-boundary)

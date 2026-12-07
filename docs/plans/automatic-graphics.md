@@ -90,6 +90,8 @@ The [December investigations R2-01–08](../research/nvidia-audit-2026-12-06/rou
 
 ## Open work and dependencies
 
+The proposed [selected-sun RT feature](optional-ray-tracing.md#14-current-intake-and-nvidia-reconciliation--6-december-2026) consumes these ownership/evidence boundaries and stays Off for Automatic, fresh profiles and Restore. Do not change a saved scale, adaptive target, renderer or reconstruction to make an RT request eligible. Its exact tested row and observed dimensions govern support; `provider == native` alone does not establish a 100% internal scale. Its first fixed-resolution control and later provider combinations retain their separate qualification.
+
 | Step and findings | Change and acceptance |
 | --- | --- |
 | **A1-R4** · N01 | Share one achievable-output calculation between startup planning and window application, preserving platform display rules and stable startup choices. Distinguish planned and live observed output. Test a saved 4K window on a smaller usable desktop, borderless, Retina, reserved dock, unknown usable bounds and live resize; then exercise one affected window transition. This can proceed independently of renderer recovery. |

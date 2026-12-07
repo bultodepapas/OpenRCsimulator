@@ -35,6 +35,7 @@ This index covers the task specifications and supporting design notes under `doc
 | Work on | Open the relevant plan |
 | --- | --- |
 | Renderer and quality settings | [Advanced graphics](advanced-graphics.md) · [Automatic settings](automatic-graphics.md) · [Proposed player-guided benchmark](in-game-graphics-benchmark.md) · [Shadows](shadows.md) |
+| Optional selected-sun ray tracing | [Implementation sequence, current intake and qualification](optional-ray-tracing.md) |
 | Resolution and reconstruction | [Dynamic resolution](dynamic-resolution.md) · [AMD FSR](amd-fsr-completion.md) · [Apple MetalFX](apple-metalfx.md) |
 | Sky and night lighting | [Clouds and storms](sky-clouds-weather.md) · [Sun and glare](sun.md) · [Moon](moon.md) · [Aircraft lighting at night](night-flight-lighting.md) |
 | Vegetation, wildlife and imported fields | [Trees and forests](tree-forest-quality.md) · [Grass](grass-quality.md) · [Birds](birds-sky-life.md) · [Phoenix flying sites](phoenix-scenery-import.md) |

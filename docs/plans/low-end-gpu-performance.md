@@ -52,6 +52,8 @@ The external study proposes a **30 FPS usability checkpoint** for a declared ste
 
 ## December implementation follow-up within L0–L6
 
+Keep the proposed [selected-sun RT path](optional-ray-tracing.md#14-current-intake-and-nvidia-reconciliation--6-december-2026) optional and Off on the lightweight path. After safe retirement it must have no recurring RT-only scans/builds/guides or live RT resources; engine/driver caches are reported separately. Vendor branding, a Vulkan feature bit or upscaler availability does not admit a low-end device. The RT plan's whole-effect budget, exact device/content/package row and moving-image benefit remain its own gates. Fallback preserves the effective raster shadow policy, including Projected or Off.
+
 The [eight low-end investigations R2-17–24](../research/nvidia-audit-2026-12-06/round-2/low-end-rendering.md) trace the actual scenery, shadows, import, cache and adaptation code. Their optimization candidates are unmeasured. UHD 630 results remain specific to that hardware and workload; AMD integrated/discrete and entry-level NVIDIA coverage need their own device receipts. Qualify 1080p first while preserving current startup/window rules and the Apple Retina exception. A vendor name alone never selects the low-end profile or authorizes a reconstruction path.
 
 | Existing phase / owner | Concrete next investigation or repair | Evidence that permits adoption |
