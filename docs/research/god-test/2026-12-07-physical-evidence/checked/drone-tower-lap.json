@@ -1,0 +1,42 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "66ed11db-c09e-4994-81f2-1b547a8914ac",
+  "command": [
+    "/workspace/scratch/266fbbce247d/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "/workspace/scratch/266fbbce247d/OpenRCsimulator/research/performance/godtest/test_drone_course_session.gd",
+    "--",
+    "--scenario=tower-lap"
+  ],
+  "cwd": "/workspace/scratch/266fbbce247d/OpenRCsimulator",
+  "started_utc": "2026-12-07T13:52:01.408740+00:00",
+  "label": "drone-tower-session-1",
+  "log": "/workspace/scratch/266fbbce247d/audit-work/agent-api/checked/drone-tower-session-1-tfaq7637/engine.log",
+  "report": "/workspace/scratch/266fbbce247d/audit-work/agent-api/checked/drone-tower-session-1-tfaq7637/report.json",
+  "timeout_seconds": 300.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [
+    "DRONE_SESSION tower-lap PASS"
+  ],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 27.94747,
+  "log_bytes": 508,
+  "log_sha256": "dda5922b5e3aeae289259fc8844630baf82e8a6caea18a1e64ce4e621f33e092"
+}

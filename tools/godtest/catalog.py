@@ -7,6 +7,8 @@ import math
 import re
 from pathlib import Path
 
+import course_catalog
+
 SCHEMA = "openrc-godtest-scenario-v1"
 STIK = "jensen-das-ugly-stik-60"
 JET = "sebart-avanti-s-a200-p100rx"
@@ -17,6 +19,7 @@ ROTOR_AIRCRAFT = (HELICOPTER, DRONE)
 CARS = ("mt8-bisonte", "monster-car-2")
 AIRSHIP = "rc-blimp-5m"
 ACTIVITY_PHASES = ("car_drive", "airship_cruise")
+COURSE_PHASES = ("car_course", "drone_course")
 ROTOR_PHASES = ("rotor_takeoff", "rotor_hover")
 TOUR_AIRCRAFT = (STIK, JET, CORSAIR)
 TOUR_PHASES = ["startup", "selection", "loading", "recover", "runway_circuit", "pause", "menu_settings", "menu_controls", "settings", "home", "shutdown"]
@@ -27,6 +30,8 @@ PILOT_PHASES.update(ROTOR_PHASES)
 PHASES.update(ROTOR_PHASES)
 PILOT_PHASES.update(ACTIVITY_PHASES)
 PHASES.update(ACTIVITY_PHASES)
+PILOT_PHASES.update(COURSE_PHASES)
+PHASES.update(COURSE_PHASES)
 FULL = ["startup", "selection", "loading", "takeoff", "climb_right", "farmhouse", "flag", "pause", "right_circuit", "roll", "recover", "large_loop", "recover", "approach", "landing", "stop", "settings", "environment", "home", "shutdown"]
 BASE = dict(schema=SCHEMA, aircraft=STIK, start="runway", landscape="club_field", time="day", weather="calm", sky="clear", seed=20261110, entry="continuous", resolution=[1920, 1080], scene_detail="medium", camera="pilot", timeout_s=900, phase_timeout_s=180, headless=False, cycles=1, sample_s=10, pause_s=5)
 SCENARIOS = {
@@ -69,6 +74,7 @@ WINDOWED_RESOLUTIONS = {(1920, 1080), (1920, 1200), (2560, 1440), (2560, 1600), 
 RENDER_SCALES = (100, 85, 75, 67, 50)
 DYNAMIC_RESOLUTION_TARGETS = (0, 30, 60, 90, 120)
 NUMBERS = {"seed": (0, 2147483647, True), "timeout_s": (10, 3600, False), "phase_timeout_s": (1, 3600, False), "cycles": (1, 50, True), "sample_s": (1, 1800, False), "pause_s": (5, 60, False)}
+SCENARIOS.update(course_catalog.newcases())
 
 
 def scenario(name: str, overrides: dict | None = None) -> dict:
@@ -87,7 +93,7 @@ def validate(value: dict, *, resolved: bool = False) -> None:
         raise ValueError("manifest must be an object")
     allowed = set(BASE) | {"id", "phases", "output_dir", "watch_frames", "require_native", "monitor_hardware",
                            "rendering_method", "rendering_driver", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale",
-                           "dynamic_resolution_fps"}
+                           "dynamic_resolution_fps", "course"}
     if resolved:
         allowed |= {"isolated_user_dir", "isolated_project_name"}
     if set(value) - allowed:
@@ -145,8 +151,14 @@ def validate(value: dict, *, resolved: bool = False) -> None:
     phases = value["phases"]
     if not isinstance(phases, list) or not 1 <= len(phases) <= 64 or any(type(p) is not str or p not in PHASES for p in phases):
         raise ValueError("phases must contain 1..64 supported phase names")
+    course_catalog.validate(value)
+    is_course = "course" in value
+    if not is_course and any(phase in COURSE_PHASES for phase in phases):
+        raise ValueError("course phases require a versioned course contract")
     is_car = value["aircraft"] in CARS
-    if is_car or value["aircraft"] == AIRSHIP:
+    if is_course:
+        pass  # The separate course contract owns its family, phases, start and evidence requirements.
+    elif is_car or value["aircraft"] == AIRSHIP:
         maneuver = "car_drive" if is_car else "airship_cruise"
         if set(phases) - {"startup", "selection", "loading", maneuver, "home", "shutdown"} or phases.count(maneuver) > 1:
             raise ValueError(f"{value['aircraft']} supports the {maneuver} maneuver")
@@ -163,7 +175,7 @@ def validate(value: dict, *, resolved: bool = False) -> None:
             raise ValueError("unsupported rendering or backend requirement for this activity")
     elif value["start"] == "track" or any(phase in ACTIVITY_PHASES for phase in phases):
         raise ValueError("track starts and car/airship maneuvers require their matching vehicle")
-    if value["aircraft"] in ROTOR_AIRCRAFT:
+    if value["aircraft"] in ROTOR_AIRCRAFT and not is_course:
         if set(phases) - {"startup", "selection", "loading", *ROTOR_PHASES, "home", "shutdown"}:
             raise ValueError("rotor flights support takeoff and hover phases")
         flown = [phase for phase in phases if phase in ROTOR_PHASES]

@@ -1,0 +1,35 @@
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+ok   extra course fields are rejected before the Ready action
+ok   lap mode cannot claim three laps
+ok   nonfinite target speed is rejected
+ok   contact policy must be reject
+ok   course selection uses the Ready action and verifies the prepared identity
+ok   mismatched prepared race identity is rejected
+ok   non-240 Hz session is rejected
+ok   nonfinite simulation timestep is rejected
+ok   identity reports ordered actual gates and the pinned rules
+ok   evidence geometry is detached from the prepared course
+ok   three laps preserve per-gate vertical targets
+ok   the pilot cannot be configured twice
+ok   acro mode is refused before binding
+ok   valid context begins a single keyboard-seam race request
+ok   normal keyboard adapter presents OFF then ON in Angle mode
+ok   guidance feeds the ordinary adapter without mutating the accepted physics frame
+ok   lap success waits for the complete accepted tick
+ok   one ordered lap succeeds without inventing a race finish
+ok   contact later in the lap tick rejects the result
+ok   lap signals cannot override contradictory accepted race telemetry
+ok   two valid laps do not satisfy a three-lap race
+ok   third lap alone is not a finish
+ok   three laps and the accepted finish complete race mode
+ok   out-of-order gate fails
+ok   duplicate event ID fails
+ok   unresolved crossing fails on the accepted tick
+ok   progressing beyond an unscored gate fails
+ok   the same path may proceed after the actual gate event
+ok   a skipped keyboard sample is rejected
+ok   the simulation-tick deadline rejects an incomplete course
+ok   a silently refused race request fails on the next tick
+ok   teardown disconnects the pilot's observers
+32 checks, 0 failed (mocked signals; no physical-lap qualification)

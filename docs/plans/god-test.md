@@ -25,6 +25,13 @@ to their existing implementation owners; the [functional expansion plan](god-tes
 settings, display, audio and developer/agent workflows. These documents do not
 mark repairs, new scenarios or hardware qualification complete.
 
+The [physical course expansion](god-test-physical-courses.md) adds a versioned
+experimental implementation for runway departure, real drone gate laps/races and
+car circuits/obstacles. It specifies 32 capabilities and staged acceptance; its
+[dated execution record](../research/god-test/2026-12-07-physical-courses.md) separates
+successful session checks from known failed profiles and remaining rendered or
+hardware qualification.
+
 ## 1. Purpose and acceptance boundary
 
 Build an official automated benchmark of the real application: normal startup,

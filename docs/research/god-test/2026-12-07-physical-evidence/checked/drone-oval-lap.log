@@ -1,0 +1,11 @@
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+GATE tick=1899 lap=1 gate=south-west
+GATE tick=3095 lap=1 gate=south-east
+GATE tick=3799 lap=1 gate=east-turn
+GATE tick=4471 lap=1 gate=north-east
+GATE tick=5665 lap=1 gate=north-west
+GATE tick=6367 lap=1 gate=west-finish
+LAP tick=6367 lap=1 duration_s=23.528
+SESSION oval-lap tick=6367 seconds=14.696 gates=6 laps=1 finishes=0 impact=0 phase=RACING pilot_reason= log_error= observer=
+DRONE_SESSION oval-lap PASS

@@ -28,6 +28,89 @@ performance targets or target hardware passed; the comparator remains explorator
 
 In Codex, invoke `$openrc-godtest`. In Claude Code, invoke `/openrc-godtest`. Both use the [same workflow](../../.agents/skills/openrc-godtest/SKILL.md) for campaigns and retained reports.
 
+## Physical course experiments
+
+Twenty additional experimental presets exercise runway contact, drone races and
+car tracks. Discover or inspect them before launching:
+
+```sh
+python3 tools/godtest/godtest.py list --courses --brief
+python3 tools/godtest/godtest.py run runway-takeoff-calm --dry-run
+python3 tools/godtest/godtest.py run drone-tower-race --dry-run
+python3 tools/godtest/godtest.py campaign runway-takeoff-calm drone-oval-lap bisonte-slow-circuit --dry-run
+```
+
+Run an individual case or an ordered mixed campaign with the normal engine,
+profile, source snapshot and output ownership rules:
+
+```sh
+python3 tools/godtest/godtest.py run drone-oval-lap --out tmp/godtest/drone-oval-01
+python3 tools/godtest/godtest.py run bisonte-slow-circuit --out tmp/godtest/bisonte-lap-01
+python3 tools/godtest/godtest.py run bisonte-fast-tabletop --out tmp/godtest/tabletop-diagnostic-01
+python3 tools/godtest/godtest.py campaign runway-takeoff-calm drone-oval-race nitro-slow-circuit --out tmp/godtest/physical-campaign-01
+```
+
+Add `--headless` for a supported software-only run; that provides no rendered,
+audio-device or hardware qualification. Use the managed-host route on enrolled
+machines. Each output directory must be fresh. `all-v1`, quick smoke and the
+existing performance tour retain their current roster.
+
+| Names | Physical objective |
+|---|---|
+| `runway-takeoff-{calm,steady,crosswind,gusty}` | Stock Stik, actual supported runway roll, short pre-liftoff contact episodes, sustained wheel separation and climb. |
+| `drone-{oval,tower}-{lap,race}` | One lap or a complete three-lap race, with normal countdown/GO and the selected course's actual gate geometry. |
+| `{bisonte,nitro}-{slow,fast}-{circuit,tabletop,step_up}` | Full circuit or named obstacle, target pace, supported stopped finish; fast obstacle cases also require a continuous airborne interval and landing. |
+
+`slow` and `fast` request 2.3 and 4.55 m/s respectively. Evidence requires a
+continuous 120-tick pace window between 90% and 130% of that target, corroborated
+by actual travel; the report separately retains higher downhill peak speeds.
+Slow obstacle traversal does not require a jump. A fast named jump requires
+at least 20 consecutive accepted ticks with neither wheel nor hull support,
+then the actual target exit and a supported upright stop. Numeric damage fails
+the clean-run policy even if the visual damage stage still says `intact`.
+
+The versioned `course` contract is closed: arbitrary speeds, new surfaces,
+isolated phase starts and unrelated phase lists are not silently admitted.
+Drone courses currently require the GDScript reference backend, calm daylight
+and the existing keyboard/Angle input path. The complete startup/selection/
+loading/course/Home/shutdown sequence is required.
+
+In addition to existing artifacts, the run retains `course-evidence.jsonl`.
+Its accepted-tick samples and events are checked independently of the pilot's
+completion flag. `report.json` and the HTML report expose `course_evidence`
+issues and summaries, including gate/lap totals, course progress, pace windows,
+contact observations and supported settling. The stream is matched to actual
+vehicle/model/course/backend, phase/cycle, hash and counts. Missing or corrupt
+evidence cannot earn complete coverage.
+
+These presets include known failing diagnostic experiments. Consult the
+[physical-course execution record](../../docs/research/god-test/2026-12-07-physical-courses.md)
+before selecting regression gates: crosswind runway preparation and some fast
+car jumps exposed real failures during implementation. No controller completion
+or successful process exit overrides failed physical evidence. The
+[32-capability phased plan](../../docs/plans/god-test-physical-courses.md) owns
+further friction, rebound, braking, grip, audio, display and agent work.
+
+### Focused source verification
+
+The portable GOD TEST contract/reducer suite is:
+
+```sh
+python3 -m unittest discover -s tools/godtest -p 'test_*.py'
+```
+
+`research/performance/godtest/test_{car,drone}_course_pilot.gd` check controller
+guards with explicit fixtures. The corresponding `test_*_course_session.gd`
+scripts exercise actual reference sessions, normal input adapters and the raw
+observer. `test_runway_course_session.gd` additionally verifies a delayed phase
+start retains idle controls and checks observer state preservation. Run Godot
+scripts through the [checked local runner](../../docs/tools/shared.md#one-godot-script)
+or the configured authority; the dated record supplies the precise environment,
+fresh-directory requirements and reproduction commands. These scripts do not
+replace a rendered Home-to-shutdown acceptance run.
+
+## Launcher setup
+
 Add the checkout's `tools/godtest` directory to your shell's PATH to use
 `godtest` from any directory. The launcher locates the checkout itself.
 It uses Python 3 (`py -3` or `python` on Windows, `python3` on Linux/macOS).

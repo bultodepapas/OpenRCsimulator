@@ -48,6 +48,7 @@ var maximum_contact_sink := 0.0
 var minimum_runway_margin := 1.0e30
 var menu_release_pending := false
 var runway_circuit: RefCounted
+var waiting_for_phase := false
 
 
 func release_for_menu() -> void:
@@ -61,6 +62,7 @@ func configure(owner: Node, field: Dictionary, scenery: Dictionary, options: Dic
 		return {ok = false, reason = "normal flyable keyboard session required"}
 	session = owner
 	config = options.duplicate(true)
+	waiting_for_phase = config.get("course", {}).get("kind", "") == "runway_takeoff"
 	for surface: Dictionary in field.get("surfaces", []):
 		if str(surface.get("id", "")) == str(field.get("runway", "")): runway = surface.duplicate(true)
 	for group: Dictionary in scenery.get("groups", []):
@@ -76,6 +78,7 @@ func configure(owner: Node, field: Dictionary, scenery: Dictionary, options: Dic
 	orbit_radius = maxf(90.0, target_speed * target_speed / (9.80665 * tan(deg_to_rad(25.0))))
 	phase_tick = owner.sim.tick
 	packet.throttle = base_throttle
+	if waiting_for_phase: packet.throttle = 0.0
 	return {ok = true, profile = PROFILE, experimental = true, target_speed_mps = target_speed,
 		resolved_landmarks = landmarks.duplicate(true), runway_available = not runway.is_empty()}
 
@@ -93,6 +96,7 @@ func begin_phase(name_value: String) -> Dictionary:
 	if name_value == "flag" and not landmarks.has("flagpole"):
 		return {ok = false, reason = "flag landmark unavailable"}
 	phase = name_value
+	waiting_for_phase = false
 	phase_tick = session.sim.tick
 	update_tick = -1
 	stable_ticks = 0
@@ -124,6 +128,12 @@ func read_raw() -> Dictionary:
 		menu_release_pending = false
 		return neutral
 	if not is_instance_valid(session) or session.sim == null: return neutral
+	# Loading may await several rendered frames. A runway-course request must not
+	# run the default recovery pilot before the takeoff observation has begun.
+	if waiting_for_phase:
+		var held: Dictionary = InputAdapter.keyboard_sample(
+			{roll = 0.0, pitch = 0.0, yaw = 0.0, throttle = 0.0}, float(session.commands.throttle), session.sim.dt())
+		return held.get("raw", neutral)
 	var tick: int = session.sim.tick
 	if last_tick >= 0 and tick != last_tick + 1:
 		failed = true

@@ -1,0 +1,14 @@
+{
+  "staged_paths": 85,
+  "markdown_files": 8,
+  "new_local_links": 39,
+  "source_receipts_verified": 63,
+  "errors": [],
+  "checked_tree": "07c534a75a177dfed571bc136fcdae7e8081cbfa",
+  "scope": "Staged code/docs/evidence before adding this validation receipt; all new local Markdown links and source hashes checked.",
+  "whitespace": {
+    "source_and_documents": "passed",
+    "original_logs": "excluded; exact captured bytes retained"
+  },
+  "final_checked_paths": 86
+}

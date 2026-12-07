@@ -24,6 +24,7 @@ def parser():
     listing = sub.add_parser("list", help="show scenarios, aircraft and suites", allow_abbrev=False)
     listing.add_argument("--brief", action="store_true", help="one line per scenario with aircraft and flight phases")
     listing.add_argument("--family", choices=catalog.FAMILIES, help="show scenarios and vehicles for one family")
+    listing.add_argument("--courses", action="store_true", help="show experimental runway, drone-gate and car-track scenarios")
     commands = {
         "run": "fly one named scenario", "quick": "short flights with the Stik, helicopter and FPV drone",
         "campaign": "run your choice of scenarios in order, sharing the verified project snapshot",
@@ -90,7 +91,7 @@ def parser():
 ORCHESTRATOR_INPUTS = ("godtest.py", "catalog.py", "analysis.py", "tour_report.py", "runner.py",
                        "frame_monitor.py", "hardware.py", "isolation.py", "admission.py",
                        "resource_coverage.py", "pace_windows.py", "render_evidence.py", "gpu_coverage.py",
-                       "graphics_evidence.py", "activity_evidence.py")
+                       "graphics_evidence.py", "activity_evidence.py", "course_catalog.py", "course_evidence.py")
 OBSERVER_PATHS = tuple("tools/godtest/" + name for name in ORCHESTRATOR_INPUTS) + (
     "tools/godot/resource_samples.py", "tools/debug/frame_watch.py",
     "tools/debug/frame_capture.py", "tools/debug/debugctl.py", "tools/testqueue/processes.py")
@@ -435,6 +436,8 @@ def _print_brief_case(case: dict) -> None:
                   f" advanced {pilot['forward_displacement_m']:.2f} m, {detail}")
     for issue in case.get("issues", []):
         print(f"  {issue}")
+    for observed in case.get("course_evidence", {}).get("summaries", []):
+        print("  Physical course: " + json.dumps(observed, sort_keys=True))
     monitoring = case.get("monitoring", {})
     if monitoring.get("required") and not monitoring.get("complete"):
         print("  Required hardware monitoring incomplete")
@@ -504,12 +507,14 @@ def main(argv=None) -> int:
         if args.command == "list":
             vehicles = catalog.FAMILIES[args.family] if args.family else catalog.VEHICLES
             scenarios = {name: spec for name, spec in catalog.SCENARIOS.items()
-                         if spec.get("aircraft", catalog.STIK) in vehicles}
+                         if spec.get("aircraft", catalog.STIK) in vehicles
+                         and (not args.courses or "course" in spec)}
             if args.brief:
                 for name in scenarios:
                     case = catalog.scenario(name)
                     flight = ", ".join(p for p in case["phases"] if p in catalog.PILOT_PHASES)
-                    print(f"{name:18} {case['aircraft']:29} {flight or 'startup / transitions'}")
+                    note = " [experimental course; qualification pending]" if "course" in case else ""
+                    print(f"{name:18} {case['aircraft']:29} {flight or 'startup / transitions'}{note}")
                 return 0
             if args.family:
                 print(json.dumps({"family": args.family, "vehicles": vehicles, "scenarios": scenarios}, indent=2))

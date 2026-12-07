@@ -10,6 +10,11 @@ This is a proposed functional expansion of the [GOD TEST owning plan](god-test.m
 
 ## Recommendation
 
+The later [physical-course implementation and phased plan](god-test-physical-courses.md)
+owns runway friction/contact evidence, drone gates and car laps/jumps. Its 20
+experimental executable presets are separate from this document's 64 proposed
+functional cases; audio, display and Settings coverage below remains planned.
+
 Expand GOD TEST with **curated scenario packs, reusable configuration profiles and a typed adapter over existing tools**. The highest-value work is complete user workflows: edit a setting, observe its live effect, Keep or Revert, reopen, relaunch, and verify what actually took effect. Audio, display, camera, input and lifecycle coverage should share that framework.
 
 The repository already has substantial capability. GOD TEST exposes vehicle/environment/render options; the application has many more Settings controls; the debug bridge offers UI interaction and MCP tools; the audio tools provide focused native captures. Integrating these behind a consistent plan/result contract will save more work than rebuilding their mechanisms. [S01–S09]

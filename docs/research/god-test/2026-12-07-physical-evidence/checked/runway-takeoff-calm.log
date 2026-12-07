@@ -1,0 +1,19 @@
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+ok   explicit manifest and fresh evidence directory supplied
+ok   runway course manifest supplied
+ok   fresh evidence directory created
+ok   actual Club Field loaded
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+ok   actual runway surface table installed
+ok   requested weather installed
+ok   ordinary runway start admitted:  
+ok   ordinary keyboard pilot configured
+ok   two-second pre-phase delay holds idle without recovery guidance
+ok   raw evidence opened
+ok   observer attached to accepted plane tick
+ok   takeoff phase admitted
+ok   observer preserved accepted physical state, modes and inputs
+ok   continuous finite wheel evidence sealed: 
+ok   actual runway takeoff completed: { &"profile": "experimental-god-stik-v1", &"experimental": true, &"phase": "takeoff", &"tick": 2484, &"elapsed_sim_s": 8.35, &"airspeed_mps": 28.076120274942, &"agl_m": 18.0637746564679, &"heading_deg": 89.6602645488822, &"roll_deg": -0.33034656518657, &"pitch_deg": 18.4510291094666, &"distance_to_gate_m": 0.0, &"rotation_rad": 0.0, &"heading_rotation_rad": -0.00625887229636, &"command": { &"roll": 0.00860623680501, &"pitch": -0.10395899193143, &"yaw": 0.01524670264843, &"throttle": 1.0 }, &"pilot_updates": 501, &"saturated_updates": 0, &"pilot_usec": 60742, &"touchdown": {  }, &"contact_episodes": 0, &"maximum_contact_sink_mps": 0.0, &"minimum_wheel_runway_margin_m": <null>, &"done": true, &"failed": false, &"reason": "" }
+RUNWAY_COURSE_SESSION: {"case":"runway-takeoff-calm","checks":15,"evidence":"/workspace/scratch/266fbbce247d/physical-work/runway-calm-04","failures":0,"receipt":{"complete":true,"event_count":0,"file":"course-evidence.jsonl","format":"openrc-godtest-course-evidence-v1","observer_usec":929819,"phase_count":1,"reason":"","sample_count":2004,"sha256":"c8a7e4d72db060f70667d0053a3b82c68d4863c3b3f70cafba958c88ffb852bf"},"tick":2484}

@@ -1,0 +1,40 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "055d096b-f4a8-4ea5-bc3d-6707cd67820e",
+  "command": [
+    "/workspace/scratch/266fbbce247d/OpenRCsimulator/.tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "/workspace/scratch/266fbbce247d/OpenRCsimulator/research/performance/godtest/test_drone_course_pilot.gd"
+  ],
+  "cwd": "/workspace/scratch/266fbbce247d/OpenRCsimulator",
+  "started_utc": "2026-12-07T13:45:15.014943+00:00",
+  "label": "drone-mock-final",
+  "log": "/workspace/scratch/266fbbce247d/audit-work/agent-api/checked/drone-mock-final-0052w2wx/engine.log",
+  "report": "/workspace/scratch/266fbbce247d/audit-work/agent-api/checked/drone-mock-final-0052w2wx/report.json",
+  "timeout_seconds": 90.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [
+    "32 checks, 0 failed"
+  ],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 2.378846,
+  "log_bytes": 1815,
+  "log_sha256": "db10632c30a9f9eb70fce6ab12d3df70458dd998eb9f315cb79246fdae1a568a"
+}

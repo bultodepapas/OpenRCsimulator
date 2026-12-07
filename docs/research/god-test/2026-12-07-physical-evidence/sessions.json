@@ -1,0 +1,3113 @@
+{
+  "format": "openrc-physical-course-execution-record-v1",
+  "date": "2026-12-07",
+  "case_count": 20,
+  "passed": 14,
+  "failed": 6,
+  "cases": [
+    {
+      "id": "runway-takeoff-calm",
+      "outcome": "passed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "schema": "openrc-godtest-scenario-v1",
+        "aircraft": "jensen-das-ugly-stik-60",
+        "start": "runway",
+        "landscape": "club_field",
+        "time": "day",
+        "weather": "calm",
+        "sky": "clear",
+        "seed": 20261110,
+        "entry": "continuous",
+        "resolution": [
+          1920,
+          1080
+        ],
+        "scene_detail": "medium",
+        "camera": "pilot",
+        "timeout_s": 600,
+        "phase_timeout_s": 420,
+        "headless": false,
+        "cycles": 1,
+        "sample_s": 10,
+        "pause_s": 5,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "takeoff",
+          "home",
+          "shutdown"
+        ],
+        "course": {
+          "format": "openrc-godtest-course-v1",
+          "kind": "runway_takeoff",
+          "course_id": "club-field-runway",
+          "mode": "takeoff",
+          "min_ground_ticks": 120,
+          "liftoff_clear_ticks": 120,
+          "max_start_speed_mps": 0.05,
+          "min_ground_displacement_m": 0.5,
+          "min_climb_agl_m": 18.0,
+          "max_lateral_m": "runway_half_width",
+          "contact_policy": "observe_roll_rebounds_reject_post_liftoff"
+        },
+        "id": "runway-takeoff-calm"
+      },
+      "checked": {
+        "report": "checked/runway-takeoff-calm.json",
+        "log": "checked/runway-takeoff-calm.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "1f8ddda07cbcfd0780d902e289c5fde82cff0e4f068a0b8cf4a6d87ba3c5b4a3",
+        "log_sha256": "f3da35f090882788a02789367192817fc1a9cf77a9c530c80f42bdb21bf75062"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "end_tick": 2484,
+          "id": "0-3-takeoff",
+          "index": 3,
+          "name": "takeoff",
+          "requested": true,
+          "start_tick": 480,
+          "status": "complete"
+        }
+      ],
+      "pilot_source_sha256": "37a2043f65ee08033c6b7e1bcd9261b9ebc891ab18b11e16649ce2c1a9e1dc63",
+      "observer_source_sha256": "442f68f6c75f29c962daf1c9e2320ed224f1761b15eefd096a90125f62f51d0b",
+      "raw_stream": {
+        "sha256": "c8a7e4d72db060f70667d0053a3b82c68d4863c3b3f70cafba958c88ffb852bf",
+        "bytes": 3513601,
+        "receipt": {
+          "complete": true,
+          "event_count": 0,
+          "file": "course-evidence.jsonl",
+          "format": "openrc-godtest-course-evidence-v1",
+          "observer_usec": 929819,
+          "phase_count": 1,
+          "reason": "",
+          "sample_count": 2004,
+          "sha256": "c8a7e4d72db060f70667d0053a3b82c68d4863c3b3f70cafba958c88ffb852bf"
+        }
+      },
+      "independent_reduction": {
+        "issues": [],
+        "summaries": [
+          {
+            "phase_id": "0-3-takeoff",
+            "phase_index": 3,
+            "cycle": 0,
+            "kind": "runway_takeoff",
+            "samples": 2004,
+            "events": 0,
+            "max_speed_mps": 28.076120274942056,
+            "max_agl_m": 18.063774656467874,
+            "scope": "accepted simulation observations; not physical or hardware qualification",
+            "ground_ticks": 1314,
+            "ground_supported_peak_ticks": 1314,
+            "ground_supported_total_ticks": 1314,
+            "liftoff_clear_ticks": 690,
+            "roll_rebounds": [],
+            "ground_roll_m": 23.81041969641715,
+            "climb_agl_m": 18.063774656467874,
+            "supported_wheel_friction_rows": 3883,
+            "modeled_contact_mu_min": 0.6400000000000001,
+            "modeled_contact_mu_max": 0.6400000000000001
+          }
+        ]
+      }
+    },
+    {
+      "id": "runway-takeoff-steady",
+      "outcome": "passed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "schema": "openrc-godtest-scenario-v1",
+        "aircraft": "jensen-das-ugly-stik-60",
+        "start": "runway",
+        "landscape": "club_field",
+        "time": "day",
+        "weather": "steady",
+        "sky": "clear",
+        "seed": 20261110,
+        "entry": "continuous",
+        "resolution": [
+          1920,
+          1080
+        ],
+        "scene_detail": "medium",
+        "camera": "pilot",
+        "timeout_s": 600,
+        "phase_timeout_s": 420,
+        "headless": false,
+        "cycles": 1,
+        "sample_s": 10,
+        "pause_s": 5,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "takeoff",
+          "home",
+          "shutdown"
+        ],
+        "course": {
+          "format": "openrc-godtest-course-v1",
+          "kind": "runway_takeoff",
+          "course_id": "club-field-runway",
+          "mode": "takeoff",
+          "min_ground_ticks": 120,
+          "liftoff_clear_ticks": 120,
+          "max_start_speed_mps": 0.05,
+          "min_ground_displacement_m": 0.5,
+          "min_climb_agl_m": 18.0,
+          "max_lateral_m": "runway_half_width",
+          "contact_policy": "observe_roll_rebounds_reject_post_liftoff"
+        },
+        "id": "runway-takeoff-steady"
+      },
+      "checked": {
+        "report": "checked/runway-takeoff-steady.json",
+        "log": "checked/runway-takeoff-steady.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "f773305a41b35ba0c52c43216876f61b175f18926873c9f68cb38d4cbf029db1",
+        "log_sha256": "c3180f49df11de27465705110f11e95e7cb148decf665fa4946a2cb553127070"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "end_tick": 2532,
+          "id": "0-3-takeoff",
+          "index": 3,
+          "name": "takeoff",
+          "requested": true,
+          "start_tick": 480,
+          "status": "complete"
+        }
+      ],
+      "pilot_source_sha256": "37a2043f65ee08033c6b7e1bcd9261b9ebc891ab18b11e16649ce2c1a9e1dc63",
+      "observer_source_sha256": "442f68f6c75f29c962daf1c9e2320ed224f1761b15eefd096a90125f62f51d0b",
+      "raw_stream": {
+        "sha256": "cf2fc78c8e838e4713c13858f406ef0250fb339a427a9a5b02f98d02d8285b2c",
+        "bytes": 3603498,
+        "receipt": {
+          "complete": true,
+          "event_count": 0,
+          "file": "course-evidence.jsonl",
+          "format": "openrc-godtest-course-evidence-v1",
+          "observer_usec": 982927,
+          "phase_count": 1,
+          "reason": "",
+          "sample_count": 2052,
+          "sha256": "cf2fc78c8e838e4713c13858f406ef0250fb339a427a9a5b02f98d02d8285b2c"
+        }
+      },
+      "independent_reduction": {
+        "issues": [],
+        "summaries": [
+          {
+            "phase_id": "0-3-takeoff",
+            "phase_index": 3,
+            "cycle": 0,
+            "kind": "runway_takeoff",
+            "samples": 2052,
+            "events": 0,
+            "max_speed_mps": 30.93469632031546,
+            "max_agl_m": 18.055390433702318,
+            "scope": "accepted simulation observations; not physical or hardware qualification",
+            "ground_ticks": 1357,
+            "ground_supported_peak_ticks": 1357,
+            "ground_supported_total_ticks": 1360,
+            "liftoff_clear_ticks": 689,
+            "roll_rebounds": [
+              {
+                "start_tick": 1838,
+                "end_tick": 1841,
+                "ticks": 3,
+                "peak_body_agl_m": 0.25777268299607126
+              }
+            ],
+            "ground_roll_m": 29.988443313475376,
+            "climb_agl_m": 18.055390433702318,
+            "supported_wheel_friction_rows": 4024,
+            "modeled_contact_mu_min": 0.6400000000000001,
+            "modeled_contact_mu_max": 0.6400000000000001
+          }
+        ]
+      }
+    },
+    {
+      "id": "runway-takeoff-crosswind",
+      "outcome": "failed_preparation",
+      "checked": {
+        "report": "checked/runway-takeoff-crosswind.json",
+        "log": "checked/runway-takeoff-crosswind.log",
+        "ok": false,
+        "process_exit": 2,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "6feaacd942890720f670d5f4177695188fa179129efc2a8103ffa564f3c4eebe",
+        "log_sha256": "6b0e5d8cb9473bb8e4105bcc28e0da4d33965bd713496ee0b23631389fb32267"
+      },
+      "executed_session_manifest": {
+        "schema": "openrc-godtest-scenario-v1",
+        "aircraft": "jensen-das-ugly-stik-60",
+        "start": "runway",
+        "landscape": "club_field",
+        "time": "day",
+        "weather": "crosswind",
+        "sky": "clear",
+        "seed": 20261110,
+        "entry": "continuous",
+        "resolution": [
+          1920,
+          1080
+        ],
+        "scene_detail": "medium",
+        "camera": "pilot",
+        "timeout_s": 600,
+        "phase_timeout_s": 420,
+        "headless": false,
+        "cycles": 1,
+        "sample_s": 10,
+        "pause_s": 5,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "takeoff",
+          "home",
+          "shutdown"
+        ],
+        "course": {
+          "format": "openrc-godtest-course-v1",
+          "kind": "runway_takeoff",
+          "course_id": "club-field-runway",
+          "mode": "takeoff",
+          "min_ground_ticks": 120,
+          "liftoff_clear_ticks": 120,
+          "max_start_speed_mps": 0.05,
+          "min_ground_displacement_m": 0.5,
+          "min_climb_agl_m": 18.0,
+          "max_lateral_m": "runway_half_width",
+          "contact_policy": "observe_roll_rebounds_reject_post_liftoff"
+        },
+        "id": "runway-takeoff-crosswind"
+      },
+      "failure": {
+        "case": "runway-takeoff-crosswind",
+        "pause_reason": "",
+        "qualified": false,
+        "start_error": "runway start: idle support pose unresolved: bounded line search found no feasible descent step",
+        "weather": {
+          "format": "openrc-weather v1",
+          "from_deg": 0.0,
+          "gust_delay_s": 2.0,
+          "gust_duration_s": 4.0,
+          "gust_mps": 0.0,
+          "gust_period_s": 12.0,
+          "gust_up_mps": 0.0,
+          "speed_mps": 5.0
+        }
+      },
+      "pilot_source_sha256": "37a2043f65ee08033c6b7e1bcd9261b9ebc891ab18b11e16649ce2c1a9e1dc63",
+      "observer_source_sha256": "442f68f6c75f29c962daf1c9e2320ed224f1761b15eefd096a90125f62f51d0b",
+      "independent_reduction": {
+        "issues": [
+          "no physical phase: ordinary runway start refused"
+        ],
+        "summaries": []
+      }
+    },
+    {
+      "id": "runway-takeoff-gusty",
+      "outcome": "passed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "schema": "openrc-godtest-scenario-v1",
+        "aircraft": "jensen-das-ugly-stik-60",
+        "start": "runway",
+        "landscape": "club_field",
+        "time": "day",
+        "weather": "gusty",
+        "sky": "clear",
+        "seed": 20261110,
+        "entry": "continuous",
+        "resolution": [
+          1920,
+          1080
+        ],
+        "scene_detail": "medium",
+        "camera": "pilot",
+        "timeout_s": 600,
+        "phase_timeout_s": 420,
+        "headless": false,
+        "cycles": 1,
+        "sample_s": 10,
+        "pause_s": 5,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "takeoff",
+          "home",
+          "shutdown"
+        ],
+        "course": {
+          "format": "openrc-godtest-course-v1",
+          "kind": "runway_takeoff",
+          "course_id": "club-field-runway",
+          "mode": "takeoff",
+          "min_ground_ticks": 120,
+          "liftoff_clear_ticks": 120,
+          "max_start_speed_mps": 0.05,
+          "min_ground_displacement_m": 0.5,
+          "min_climb_agl_m": 18.0,
+          "max_lateral_m": "runway_half_width",
+          "contact_policy": "observe_roll_rebounds_reject_post_liftoff"
+        },
+        "id": "runway-takeoff-gusty"
+      },
+      "checked": {
+        "report": "checked/runway-takeoff-gusty.json",
+        "log": "checked/runway-takeoff-gusty.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "9e6b6d5e05308bea92d2c3637877b3f7294c50d59d8555d985d9aaffde0cc7d2",
+        "log_sha256": "51fd5fdbf9eaa8e0ba46f6c1c72ead8788b2c730d9256dc1361992f9e719e66a"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "end_tick": 2524,
+          "id": "0-3-takeoff",
+          "index": 3,
+          "name": "takeoff",
+          "requested": true,
+          "start_tick": 480,
+          "status": "complete"
+        }
+      ],
+      "pilot_source_sha256": "37a2043f65ee08033c6b7e1bcd9261b9ebc891ab18b11e16649ce2c1a9e1dc63",
+      "observer_source_sha256": "442f68f6c75f29c962daf1c9e2320ed224f1761b15eefd096a90125f62f51d0b",
+      "raw_stream": {
+        "sha256": "1541e48f5a7bd1788350d1cbc4fa9665c91b6a7a57097f8bb282e8654ca3f423",
+        "bytes": 3585819,
+        "receipt": {
+          "complete": true,
+          "event_count": 0,
+          "file": "course-evidence.jsonl",
+          "format": "openrc-godtest-course-evidence-v1",
+          "observer_usec": 1010896,
+          "phase_count": 1,
+          "reason": "",
+          "sample_count": 2044,
+          "sha256": "1541e48f5a7bd1788350d1cbc4fa9665c91b6a7a57097f8bb282e8654ca3f423"
+        }
+      },
+      "independent_reduction": {
+        "issues": [],
+        "summaries": [
+          {
+            "phase_id": "0-3-takeoff",
+            "phase_index": 3,
+            "cycle": 0,
+            "kind": "runway_takeoff",
+            "samples": 2044,
+            "events": 0,
+            "max_speed_mps": 30.936571624521008,
+            "max_agl_m": 18.095484854977126,
+            "scope": "accepted simulation observations; not physical or hardware qualification",
+            "ground_ticks": 1342,
+            "ground_supported_peak_ticks": 1342,
+            "ground_supported_total_ticks": 1351,
+            "liftoff_clear_ticks": 690,
+            "roll_rebounds": [
+              {
+                "start_tick": 1823,
+                "end_tick": 1824,
+                "ticks": 1,
+                "peak_body_agl_m": 0.2540165625919859
+              },
+              {
+                "start_tick": 1828,
+                "end_tick": 1830,
+                "ticks": 2,
+                "peak_body_agl_m": 0.25739811109500005
+              }
+            ],
+            "ground_roll_m": 30.70902311153655,
+            "climb_agl_m": 18.095484854977126,
+            "supported_wheel_friction_rows": 3995,
+            "modeled_contact_mu_min": 0.6400000000000001,
+            "modeled_contact_mu_max": 0.6400000000000001
+          }
+        ]
+      }
+    },
+    {
+      "id": "drone-oval-lap",
+      "outcome": "passed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "aircraft": "openrc-fpv5-x1",
+        "start": "runway",
+        "landscape": "club_field",
+        "weather": "calm",
+        "entry": "continuous",
+        "cycles": 1,
+        "camera": "fpv",
+        "time": "day",
+        "sky": "clear",
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "drone_course",
+          "home",
+          "shutdown"
+        ],
+        "phase_timeout_s": 150.0,
+        "course": {
+          "format": "openrc-godtest-course-v1",
+          "kind": "drone_race",
+          "course_id": "openrc-practice-oval-1",
+          "mode": "lap",
+          "laps": 1,
+          "target_speed_mps": 7.0,
+          "contact_policy": "reject"
+        }
+      },
+      "checked": {
+        "report": "checked/drone-oval-lap.json",
+        "log": "checked/drone-oval-lap.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "282bee1c1fe5e438f1afa65871f653ab00d13033745b1b52f957d24c0fb53034",
+        "log_sha256": "2712d812de18419b4e30299e647acfdff764fc0b258059d03bde07c64847fea2"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "index": 3,
+          "id": "0-3-drone_course",
+          "name": "drone_course",
+          "requested": true,
+          "start_tick": 0,
+          "end_tick": 6367,
+          "status": "complete"
+        }
+      ],
+      "pilot_source_sha256": "dfbb0705d42f1f58b5a60de4279de7a1fa46f596f5f3ee95fc7261526072fb75",
+      "observer_source_sha256": "9fa679946a970a72368c5123c8f3c9839945cc19d2afc4f02f026afc426cab7f",
+      "raw_stream": {
+        "sha256": "36859180b0616688b602e1c72b9c9db6601b5d5757f69361a4f92abb4db9b5a3",
+        "bytes": 6359448,
+        "receipt": {
+          "format": "openrc-godtest-course-evidence-v1",
+          "file": "course-evidence.jsonl",
+          "complete": true,
+          "sample_count": 6367,
+          "event_count": 9,
+          "phase_count": 1,
+          "sha256": "36859180b0616688b602e1c72b9c9db6601b5d5757f69361a4f92abb4db9b5a3",
+          "reason": "",
+          "observer_usec": 1786701
+        }
+      },
+      "independent_reduction": {
+        "issues": [],
+        "summaries": [
+          {
+            "phase_id": "0-3-drone_course",
+            "phase_index": 3,
+            "cycle": 0,
+            "kind": "drone_race",
+            "samples": 6367,
+            "events": 9,
+            "max_speed_mps": 5.719364159998514,
+            "max_agl_m": 2.2196152227296735,
+            "scope": "accepted simulation observations; not physical or hardware qualification",
+            "valid_laps": 1,
+            "gate_count": 6,
+            "race_finished": false,
+            "attempt": 1,
+            "subphases": [
+              {
+                "name": "countdown",
+                "start_tick": 1,
+                "end_tick": 721
+              },
+              {
+                "name": "lap_1",
+                "start_tick": 721,
+                "end_tick": 6367,
+                "duration_s": 23.527875909894142
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "drone-oval-race",
+      "outcome": "passed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "aircraft": "openrc-fpv5-x1",
+        "start": "runway",
+        "landscape": "club_field",
+        "weather": "calm",
+        "entry": "continuous",
+        "cycles": 1,
+        "camera": "fpv",
+        "time": "day",
+        "sky": "clear",
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "drone_course",
+          "home",
+          "shutdown"
+        ],
+        "phase_timeout_s": 150.0,
+        "course": {
+          "format": "openrc-godtest-course-v1",
+          "kind": "drone_race",
+          "course_id": "openrc-practice-oval-1",
+          "mode": "race",
+          "laps": 3,
+          "target_speed_mps": 7.0,
+          "contact_policy": "reject"
+        }
+      },
+      "checked": {
+        "report": "checked/drone-oval-race.json",
+        "log": "checked/drone-oval-race.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "cd01fc807eafecb4bad527a033f3325951f35cb2331d017cd4d4692818cdcdc5",
+        "log_sha256": "b74756ba2afe1e9ce1f37374cf7921d306bb05891818ea391e7121ba94862565"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "index": 3,
+          "id": "0-3-drone_course",
+          "name": "drone_course",
+          "requested": true,
+          "start_tick": 0,
+          "end_tick": 16647,
+          "status": "complete"
+        }
+      ],
+      "pilot_source_sha256": "dfbb0705d42f1f58b5a60de4279de7a1fa46f596f5f3ee95fc7261526072fb75",
+      "observer_source_sha256": "9fa679946a970a72368c5123c8f3c9839945cc19d2afc4f02f026afc426cab7f",
+      "raw_stream": {
+        "sha256": "11e967848a176c3c34ba5e4e510d58abdf8d400d2436b03c1227ccfe2156e1c3",
+        "bytes": 17030495,
+        "receipt": {
+          "format": "openrc-godtest-course-evidence-v1",
+          "file": "course-evidence.jsonl",
+          "complete": true,
+          "sample_count": 16647,
+          "event_count": 24,
+          "phase_count": 1,
+          "sha256": "11e967848a176c3c34ba5e4e510d58abdf8d400d2436b03c1227ccfe2156e1c3",
+          "reason": "",
+          "observer_usec": 4536571
+        }
+      },
+      "independent_reduction": {
+        "issues": [],
+        "summaries": [
+          {
+            "phase_id": "0-3-drone_course",
+            "phase_index": 3,
+            "cycle": 0,
+            "kind": "drone_race",
+            "samples": 16647,
+            "events": 24,
+            "max_speed_mps": 5.719474061414999,
+            "max_agl_m": 2.2196152227296735,
+            "scope": "accepted simulation observations; not physical or hardware qualification",
+            "valid_laps": 3,
+            "gate_count": 6,
+            "race_finished": true,
+            "attempt": 1,
+            "subphases": [
+              {
+                "name": "countdown",
+                "start_tick": 1,
+                "end_tick": 721
+              },
+              {
+                "name": "lap_1",
+                "start_tick": 721,
+                "end_tick": 6369,
+                "duration_s": 23.53392414702166
+              },
+              {
+                "name": "lap_2",
+                "start_tick": 6369,
+                "end_tick": 11509,
+                "duration_s": 21.41666845084804
+              },
+              {
+                "name": "lap_3",
+                "start_tick": 11509,
+                "end_tick": 16647,
+                "duration_s": 21.410620470353095
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "drone-tower-lap",
+      "outcome": "passed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "aircraft": "openrc-fpv5-x1",
+        "start": "runway",
+        "landscape": "club_field",
+        "weather": "calm",
+        "entry": "continuous",
+        "cycles": 1,
+        "camera": "fpv",
+        "time": "day",
+        "sky": "clear",
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "drone_course",
+          "home",
+          "shutdown"
+        ],
+        "phase_timeout_s": 150.0,
+        "course": {
+          "format": "openrc-godtest-course-v1",
+          "kind": "drone_race",
+          "course_id": "openrc-tower-sprint-1",
+          "mode": "lap",
+          "laps": 1,
+          "target_speed_mps": 7.0,
+          "contact_policy": "reject"
+        }
+      },
+      "checked": {
+        "report": "checked/drone-tower-lap.json",
+        "log": "checked/drone-tower-lap.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "5641720f88745916619a0f8b03af177d2d32087126516faacdd1fa892eb3bbac",
+        "log_sha256": "dda5922b5e3aeae289259fc8844630baf82e8a6caea18a1e64ce4e621f33e092"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "index": 3,
+          "id": "0-3-drone_course",
+          "name": "drone_course",
+          "requested": true,
+          "start_tick": 0,
+          "end_tick": 9445,
+          "status": "complete"
+        }
+      ],
+      "pilot_source_sha256": "dfbb0705d42f1f58b5a60de4279de7a1fa46f596f5f3ee95fc7261526072fb75",
+      "observer_source_sha256": "9fa679946a970a72368c5123c8f3c9839945cc19d2afc4f02f026afc426cab7f",
+      "raw_stream": {
+        "sha256": "0310971856b7af49dbee6ca0c8dfa11249438049a062e1476fe762962d32adf8",
+        "bytes": 9415471,
+        "receipt": {
+          "format": "openrc-godtest-course-evidence-v1",
+          "file": "course-evidence.jsonl",
+          "complete": true,
+          "sample_count": 9445,
+          "event_count": 10,
+          "phase_count": 1,
+          "sha256": "0310971856b7af49dbee6ca0c8dfa11249438049a062e1476fe762962d32adf8",
+          "reason": "",
+          "observer_usec": 2473192
+        }
+      },
+      "independent_reduction": {
+        "issues": [],
+        "summaries": [
+          {
+            "phase_id": "0-3-drone_course",
+            "phase_index": 3,
+            "cycle": 0,
+            "kind": "drone_race",
+            "samples": 9445,
+            "events": 10,
+            "max_speed_mps": 5.752991166927752,
+            "max_agl_m": 4.782690546157766,
+            "scope": "accepted simulation observations; not physical or hardware qualification",
+            "valid_laps": 1,
+            "gate_count": 7,
+            "race_finished": false,
+            "attempt": 1,
+            "subphases": [
+              {
+                "name": "countdown",
+                "start_tick": 1,
+                "end_tick": 721
+              },
+              {
+                "name": "lap_1",
+                "start_tick": 721,
+                "end_tick": 9445,
+                "duration_s": 36.352482549935765
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "drone-tower-race",
+      "outcome": "passed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "aircraft": "openrc-fpv5-x1",
+        "start": "runway",
+        "landscape": "club_field",
+        "weather": "calm",
+        "entry": "continuous",
+        "cycles": 1,
+        "camera": "fpv",
+        "time": "day",
+        "sky": "clear",
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "drone_course",
+          "home",
+          "shutdown"
+        ],
+        "phase_timeout_s": 150.0,
+        "course": {
+          "format": "openrc-godtest-course-v1",
+          "kind": "drone_race",
+          "course_id": "openrc-tower-sprint-1",
+          "mode": "race",
+          "laps": 3,
+          "target_speed_mps": 7.0,
+          "contact_policy": "reject"
+        }
+      },
+      "checked": {
+        "report": "checked/drone-tower-race.json",
+        "log": "checked/drone-tower-race.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "5496eab19f42e12770e6f08fcd7378c510ff0935db88bf446bd421cbc708d876",
+        "log_sha256": "2c3d62ab71f307cc67549ed2804921aaa8afa50216756830fa1996562b9e85c3"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "index": 3,
+          "id": "0-3-drone_course",
+          "name": "drone_course",
+          "requested": true,
+          "start_tick": 0,
+          "end_tick": 26053,
+          "status": "complete"
+        }
+      ],
+      "pilot_source_sha256": "dfbb0705d42f1f58b5a60de4279de7a1fa46f596f5f3ee95fc7261526072fb75",
+      "observer_source_sha256": "9fa679946a970a72368c5123c8f3c9839945cc19d2afc4f02f026afc426cab7f",
+      "raw_stream": {
+        "sha256": "e5dc3e2d72e6c730d4ecc3dfc3e1519d008b79306f65797c406baf2789613ad3",
+        "bytes": 26616858,
+        "receipt": {
+          "format": "openrc-godtest-course-evidence-v1",
+          "file": "course-evidence.jsonl",
+          "complete": true,
+          "sample_count": 26053,
+          "event_count": 27,
+          "phase_count": 1,
+          "sha256": "e5dc3e2d72e6c730d4ecc3dfc3e1519d008b79306f65797c406baf2789613ad3",
+          "reason": "",
+          "observer_usec": 6936528
+        }
+      },
+      "independent_reduction": {
+        "issues": [],
+        "summaries": [
+          {
+            "phase_id": "0-3-drone_course",
+            "phase_index": 3,
+            "cycle": 0,
+            "kind": "drone_race",
+            "samples": 26053,
+            "events": 27,
+            "max_speed_mps": 5.753005238899467,
+            "max_agl_m": 4.782690546157766,
+            "scope": "accepted simulation observations; not physical or hardware qualification",
+            "valid_laps": 3,
+            "gate_count": 7,
+            "race_finished": true,
+            "attempt": 1,
+            "subphases": [
+              {
+                "name": "countdown",
+                "start_tick": 1,
+                "end_tick": 721
+              },
+              {
+                "name": "lap_1",
+                "start_tick": 721,
+                "end_tick": 9445,
+                "duration_s": 36.35374084842527
+              },
+              {
+                "name": "lap_2",
+                "start_tick": 9445,
+                "end_tick": 17749,
+                "duration_s": 34.60000029760764
+              },
+              {
+                "name": "lap_3",
+                "start_tick": 17749,
+                "end_tick": 26053,
+                "duration_s": 34.59874315343812
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "bisonte-slow-circuit",
+      "outcome": "passed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "aircraft": "mt8-bisonte",
+        "camera": "chase",
+        "course": {
+          "contact_policy": "reject_damage",
+          "course_id": "bisonte-dirt-circuit",
+          "format": "openrc-godtest-course-v1",
+          "kind": "car_track",
+          "laps": 1,
+          "min_airborne_ticks": 0,
+          "mode": "circuit",
+          "pace": "slow",
+          "pace_hold_ticks": 120,
+          "pace_max_ratio": 1.3,
+          "pace_min_ratio": 0.9,
+          "settle_ticks": 120,
+          "stop_speed_mps": 0.3,
+          "target_speed_mps": 2.3
+        },
+        "cycles": 1,
+        "entry": "continuous",
+        "landscape": "club_field",
+        "phase_timeout_s": 180.0,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_course",
+          "home",
+          "shutdown"
+        ],
+        "schema": "openrc-godtest-scenario-v1",
+        "start": "track",
+        "weather": "calm"
+      },
+      "checked": {
+        "report": "checked/bisonte-slow-circuit.json",
+        "log": "checked/bisonte-slow-circuit.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "1b8693e4a04177e01999947b342de55667a0803a193d42bff81c17e1d826aa0f",
+        "log_sha256": "1c4b52cd377574fee959a81ef5aeeac41632ab87016ed2285a92691da30bd9fd"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "end_tick": 8521,
+          "id": "0-3-car_course",
+          "index": 3,
+          "name": "car_course",
+          "requested": true,
+          "start_tick": 0,
+          "status": "complete"
+        }
+      ],
+      "pilot_source_sha256": "5144d5e6a5658f4f4836083c99cc765071502a25d99a0afa2609f992c90f93b1",
+      "observer_source_sha256": "442f68f6c75f29c962daf1c9e2320ed224f1761b15eefd096a90125f62f51d0b",
+      "raw_stream": {
+        "sha256": "b2465fd3e0210350e2779ae41a791321b3d143bfb61f83cbdfc157653b5fdf09",
+        "bytes": 14485862,
+        "receipt": {
+          "complete": true,
+          "event_count": 1,
+          "file": "course-evidence.jsonl",
+          "format": "openrc-godtest-course-evidence-v1",
+          "observer_usec": 3874189,
+          "phase_count": 1,
+          "reason": "",
+          "sample_count": 8521,
+          "sha256": "b2465fd3e0210350e2779ae41a791321b3d143bfb61f83cbdfc157653b5fdf09"
+        }
+      },
+      "independent_reduction": {
+        "issues": [],
+        "summaries": [
+          {
+            "phase_id": "0-3-car_course",
+            "phase_index": 3,
+            "cycle": 0,
+            "kind": "car_track",
+            "samples": 8521,
+            "events": 1,
+            "max_speed_mps": 3.6352580411384268,
+            "max_agl_m": 0.2190987620082904,
+            "scope": "accepted simulation observations; not physical or hardware qualification",
+            "pace_target_mps": 2.3,
+            "pace_hold_ticks": 6774,
+            "pace_window_scope": "consecutive in-band accepted ticks; not a full-course speed ceiling",
+            "route_progress_m": 89.10471558703648,
+            "settle_ticks": 120,
+            "gates": [
+              {
+                "id": "start",
+                "tick": 341
+              },
+              {
+                "id": "south_mid",
+                "tick": 863
+              },
+              {
+                "id": "east_turn",
+                "tick": 2786
+              },
+              {
+                "id": "north_mid",
+                "tick": 4827
+              },
+              {
+                "id": "west_turn",
+                "tick": 6897
+              },
+              {
+                "id": "finish",
+                "tick": 8330
+              }
+            ],
+            "obstacle": "circuit",
+            "obstacle_traversed": false,
+            "max_contiguous_airborne_ticks": 0,
+            "airborne_episodes": [],
+            "airborne_episode_count": 0,
+            "airborne_episodes_truncated": false,
+            "target_max_contiguous_airborne_ticks": 0,
+            "target_jump_landed": false
+          }
+        ]
+      },
+      "observed_failure_reason": "",
+      "final_damage": {
+        "body_bottom_damage": 0.0,
+        "body_damage": 0.0,
+        "body_front_damage": 0.0,
+        "body_left_damage": 0.0,
+        "body_rear_damage": 0.0,
+        "body_right_damage": 0.0,
+        "drive_scale": 1.0,
+        "last_impact_energy_j": 0.0,
+        "stage": "intact",
+        "suspension_damage": 0.0,
+        "suspension_damage_by_corner": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "pilot_observations": {
+        "gate_events": [
+          {
+            "direction": "forward",
+            "east_m": -6.0,
+            "fraction": 0.3295042105384807,
+            "id": "start",
+            "lateral_m": 0.026329967877813942,
+            "north_m": 38.973670032122186,
+            "tick": 341
+          },
+          {
+            "direction": "forward",
+            "east_m": 0.0,
+            "fraction": 0.7518006732738198,
+            "id": "south_mid",
+            "lateral_m": -0.002176720794828668,
+            "north_m": 39.00217672079483,
+            "tick": 863
+          },
+          {
+            "direction": "forward",
+            "east_m": 16.965829507484216,
+            "fraction": 0.5641014076187919,
+            "id": "east_turn",
+            "lateral_m": -1.0341704925157842,
+            "north_m": 45.0,
+            "tick": 2786
+          },
+          {
+            "direction": "forward",
+            "east_m": 0.0,
+            "fraction": 0.8163590213532064,
+            "id": "north_mid",
+            "lateral_m": -0.03183184413958173,
+            "north_m": 50.96816815586042,
+            "tick": 4827
+          },
+          {
+            "direction": "forward",
+            "east_m": -16.96056926333341,
+            "fraction": 0.9154648570454342,
+            "id": "west_turn",
+            "lateral_m": -1.0394307366665885,
+            "north_m": 45.0,
+            "tick": 6897
+          },
+          {
+            "direction": "forward",
+            "east_m": -6.0,
+            "fraction": 0.2950696953610062,
+            "id": "finish",
+            "lateral_m": -0.14763061031898417,
+            "north_m": 39.147630610318984,
+            "tick": 8330
+          }
+        ],
+        "jump_episodes": [],
+        "reason": "",
+        "settle_ticks": 120,
+        "subphases": [
+          {
+            "end_tick": 8330,
+            "name": "lap",
+            "start_tick": 0,
+            "status": "complete"
+          },
+          {
+            "end_tick": 8521,
+            "name": "stop_and_settle",
+            "start_tick": 8330,
+            "status": "complete"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bisonte-slow-tabletop",
+      "outcome": "passed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "aircraft": "mt8-bisonte",
+        "camera": "chase",
+        "course": {
+          "contact_policy": "reject_damage",
+          "course_id": "bisonte-dirt-circuit",
+          "format": "openrc-godtest-course-v1",
+          "kind": "car_track",
+          "laps": 1,
+          "min_airborne_ticks": 0,
+          "mode": "tabletop",
+          "pace": "slow",
+          "pace_hold_ticks": 120,
+          "pace_max_ratio": 1.3,
+          "pace_min_ratio": 0.9,
+          "settle_ticks": 120,
+          "stop_speed_mps": 0.3,
+          "target_speed_mps": 2.3
+        },
+        "cycles": 1,
+        "entry": "continuous",
+        "landscape": "club_field",
+        "phase_timeout_s": 180.0,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_course",
+          "home",
+          "shutdown"
+        ],
+        "schema": "openrc-godtest-scenario-v1",
+        "start": "track",
+        "weather": "calm"
+      },
+      "checked": {
+        "report": "checked/bisonte-slow-tabletop.json",
+        "log": "checked/bisonte-slow-tabletop.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "1516140025fef25ef7691b60032f3b5fc90f50bc1b67220d4ea9892891eea047",
+        "log_sha256": "0c9a00983d53efa79909202c564e80c345b3fafc4d841337e861d66602aa2b4a"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "end_tick": 964,
+          "id": "0-3-car_course",
+          "index": 3,
+          "name": "car_course",
+          "requested": true,
+          "start_tick": 0,
+          "status": "complete"
+        }
+      ],
+      "pilot_source_sha256": "5144d5e6a5658f4f4836083c99cc765071502a25d99a0afa2609f992c90f93b1",
+      "observer_source_sha256": "442f68f6c75f29c962daf1c9e2320ed224f1761b15eefd096a90125f62f51d0b",
+      "raw_stream": {
+        "sha256": "9eb885ae1e487b1b9a44793790c96f70eabc0568a11578e2fa3ec588c54cd342",
+        "bytes": 1639327,
+        "receipt": {
+          "complete": true,
+          "event_count": 1,
+          "file": "course-evidence.jsonl",
+          "format": "openrc-godtest-course-evidence-v1",
+          "observer_usec": 477476,
+          "phase_count": 1,
+          "reason": "",
+          "sample_count": 964,
+          "sha256": "9eb885ae1e487b1b9a44793790c96f70eabc0568a11578e2fa3ec588c54cd342"
+        }
+      },
+      "independent_reduction": {
+        "issues": [],
+        "summaries": [
+          {
+            "phase_id": "0-3-car_course",
+            "phase_index": 3,
+            "cycle": 0,
+            "kind": "car_track",
+            "samples": 964,
+            "events": 1,
+            "max_speed_mps": 3.6298683633587063,
+            "max_agl_m": 0.21922340057787532,
+            "scope": "accepted simulation observations; not physical or hardware qualification",
+            "pace_target_mps": 2.3,
+            "pace_hold_ticks": 374,
+            "pace_window_scope": "consecutive in-band accepted ticks; not a full-course speed ceiling",
+            "route_progress_m": 8.026664825223067,
+            "settle_ticks": 120,
+            "gates": [
+              {
+                "id": "feature_entry",
+                "tick": 422
+              },
+              {
+                "id": "feature_exit",
+                "tick": 726
+              }
+            ],
+            "obstacle": "tabletop",
+            "obstacle_traversed": true,
+            "max_contiguous_airborne_ticks": 0,
+            "airborne_episodes": [],
+            "airborne_episode_count": 0,
+            "airborne_episodes_truncated": false,
+            "target_max_contiguous_airborne_ticks": 0,
+            "target_jump_landed": false
+          }
+        ]
+      },
+      "observed_failure_reason": "",
+      "final_damage": {
+        "body_bottom_damage": 0.0,
+        "body_damage": 0.0,
+        "body_front_damage": 0.0,
+        "body_left_damage": 0.0,
+        "body_rear_damage": 0.0,
+        "body_right_damage": 0.0,
+        "drive_scale": 1.0,
+        "last_impact_energy_j": 0.0,
+        "stage": "intact",
+        "suspension_damage": 0.0,
+        "suspension_damage_by_corner": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "pilot_observations": {
+        "gate_events": [
+          {
+            "direction": "forward",
+            "east_m": -5.225,
+            "fraction": 0.07044620390265728,
+            "id": "feature_entry",
+            "lateral_m": 0.00898598614642765,
+            "north_m": 38.99101401385357,
+            "tick": 422
+          },
+          {
+            "direction": "forward",
+            "east_m": -1.9749999999999999,
+            "fraction": 0.40393608113269175,
+            "id": "feature_exit",
+            "lateral_m": -0.0031374672744206578,
+            "north_m": 39.00313746727442,
+            "tick": 726
+          }
+        ],
+        "jump_episodes": [],
+        "reason": "",
+        "settle_ticks": 120,
+        "subphases": [
+          {
+            "end_tick": 422,
+            "name": "approach",
+            "start_tick": 0,
+            "status": "complete"
+          },
+          {
+            "end_tick": 726,
+            "name": "traverse",
+            "start_tick": 422,
+            "status": "complete"
+          },
+          {
+            "end_tick": 964,
+            "name": "stop_and_settle",
+            "start_tick": 726,
+            "status": "complete"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bisonte-slow-step_up",
+      "outcome": "passed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "aircraft": "mt8-bisonte",
+        "camera": "chase",
+        "course": {
+          "contact_policy": "reject_damage",
+          "course_id": "bisonte-dirt-circuit",
+          "format": "openrc-godtest-course-v1",
+          "kind": "car_track",
+          "laps": 1,
+          "min_airborne_ticks": 0,
+          "mode": "step_up",
+          "pace": "slow",
+          "pace_hold_ticks": 120,
+          "pace_max_ratio": 1.3,
+          "pace_min_ratio": 0.9,
+          "settle_ticks": 120,
+          "stop_speed_mps": 0.3,
+          "target_speed_mps": 2.3
+        },
+        "cycles": 1,
+        "entry": "continuous",
+        "landscape": "club_field",
+        "phase_timeout_s": 180.0,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_course",
+          "home",
+          "shutdown"
+        ],
+        "schema": "openrc-godtest-scenario-v1",
+        "start": "track",
+        "weather": "calm"
+      },
+      "checked": {
+        "report": "checked/bisonte-slow-step_up.json",
+        "log": "checked/bisonte-slow-step_up.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "ffe89390b58f8b1e9be115542af4a24f8375088c2cb8d1679df309f8852b62a3",
+        "log_sha256": "3bc3c5621e6237ceace5538110bcdc64067fb318b8d5860f3df722aaa09102eb"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "end_tick": 1760,
+          "id": "0-3-car_course",
+          "index": 3,
+          "name": "car_course",
+          "requested": true,
+          "start_tick": 0,
+          "status": "complete"
+        }
+      ],
+      "pilot_source_sha256": "5144d5e6a5658f4f4836083c99cc765071502a25d99a0afa2609f992c90f93b1",
+      "observer_source_sha256": "442f68f6c75f29c962daf1c9e2320ed224f1761b15eefd096a90125f62f51d0b",
+      "raw_stream": {
+        "sha256": "04a959ddc7fc9d56c25c6338eac88a96b5446d37b82cb1982fe43b45921c2bb2",
+        "bytes": 2998907,
+        "receipt": {
+          "complete": true,
+          "event_count": 1,
+          "file": "course-evidence.jsonl",
+          "format": "openrc-godtest-course-evidence-v1",
+          "observer_usec": 945872,
+          "phase_count": 1,
+          "reason": "",
+          "sample_count": 1760,
+          "sha256": "04a959ddc7fc9d56c25c6338eac88a96b5446d37b82cb1982fe43b45921c2bb2"
+        }
+      },
+      "independent_reduction": {
+        "issues": [],
+        "summaries": [
+          {
+            "phase_id": "0-3-car_course",
+            "phase_index": 3,
+            "cycle": 0,
+            "kind": "car_track",
+            "samples": 1760,
+            "events": 1,
+            "max_speed_mps": 3.6348550823141124,
+            "max_agl_m": 0.21922340057787532,
+            "scope": "accepted simulation observations; not physical or hardware qualification",
+            "pace_target_mps": 2.3,
+            "pace_hold_ticks": 587,
+            "pace_window_scope": "consecutive in-band accepted ticks; not a full-course speed ceiling",
+            "route_progress_m": 17.32065754023992,
+            "settle_ticks": 120,
+            "gates": [
+              {
+                "id": "feature_entry",
+                "tick": 1273
+              },
+              {
+                "id": "feature_exit",
+                "tick": 1547
+              }
+            ],
+            "obstacle": "step_up",
+            "obstacle_traversed": true,
+            "max_contiguous_airborne_ticks": 0,
+            "airborne_episodes": [],
+            "airborne_episode_count": 0,
+            "airborne_episodes_truncated": false,
+            "target_max_contiguous_airborne_ticks": 0,
+            "target_jump_landed": false
+          }
+        ]
+      },
+      "observed_failure_reason": "",
+      "final_damage": {
+        "body_bottom_damage": 0.0,
+        "body_damage": 0.0,
+        "body_front_damage": 0.0,
+        "body_left_damage": 0.0,
+        "body_rear_damage": 0.0,
+        "body_right_damage": 0.0,
+        "drive_scale": 1.0,
+        "last_impact_energy_j": 0.0,
+        "stage": "intact",
+        "suspension_damage": 0.0,
+        "suspension_damage_by_corner": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "pilot_observations": {
+        "gate_events": [
+          {
+            "direction": "forward",
+            "east_m": 4.825,
+            "fraction": 0.748370445940801,
+            "id": "feature_entry",
+            "lateral_m": -0.0015577519730172185,
+            "north_m": 39.00155775197302,
+            "tick": 1273
+          },
+          {
+            "direction": "forward",
+            "east_m": 7.675,
+            "fraction": 0.827344941342562,
+            "id": "feature_exit",
+            "lateral_m": -0.0009674410423485824,
+            "north_m": 39.00096744104235,
+            "tick": 1547
+          }
+        ],
+        "jump_episodes": [],
+        "reason": "",
+        "settle_ticks": 120,
+        "subphases": [
+          {
+            "end_tick": 1273,
+            "name": "approach",
+            "start_tick": 0,
+            "status": "complete"
+          },
+          {
+            "end_tick": 1547,
+            "name": "traverse",
+            "start_tick": 1273,
+            "status": "complete"
+          },
+          {
+            "end_tick": 1760,
+            "name": "stop_and_settle",
+            "start_tick": 1547,
+            "status": "complete"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bisonte-fast-circuit",
+      "outcome": "passed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "aircraft": "mt8-bisonte",
+        "camera": "chase",
+        "course": {
+          "contact_policy": "reject_damage",
+          "course_id": "bisonte-dirt-circuit",
+          "format": "openrc-godtest-course-v1",
+          "kind": "car_track",
+          "laps": 1,
+          "min_airborne_ticks": 0,
+          "mode": "circuit",
+          "pace": "fast",
+          "pace_hold_ticks": 120,
+          "pace_max_ratio": 1.3,
+          "pace_min_ratio": 0.9,
+          "settle_ticks": 120,
+          "stop_speed_mps": 0.3,
+          "target_speed_mps": 4.55
+        },
+        "cycles": 1,
+        "entry": "continuous",
+        "landscape": "club_field",
+        "phase_timeout_s": 180.0,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_course",
+          "home",
+          "shutdown"
+        ],
+        "schema": "openrc-godtest-scenario-v1",
+        "start": "track",
+        "weather": "calm"
+      },
+      "checked": {
+        "report": "checked/bisonte-fast-circuit.json",
+        "log": "checked/bisonte-fast-circuit.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "490c474643882c60001a89d8315e27e8dc002c0247ea132c33a6b0805df4eae4",
+        "log_sha256": "aaa8b25cd00940bbe44dc229134107c122b6f51a362ca7a49f9c61d02bf5366f"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "end_tick": 4962,
+          "id": "0-3-car_course",
+          "index": 3,
+          "name": "car_course",
+          "requested": true,
+          "start_tick": 0,
+          "status": "complete"
+        }
+      ],
+      "pilot_source_sha256": "4ada40d30811d36ab444736a41d500b0de1eb5f180c4d940d1ec04943b0bb451",
+      "observer_source_sha256": "442f68f6c75f29c962daf1c9e2320ed224f1761b15eefd096a90125f62f51d0b",
+      "raw_stream": {
+        "sha256": "3cce76f101d3a6ebcdea553e2170c4b9868b7124701950a5959719305fe5a11d",
+        "bytes": 8340085,
+        "receipt": {
+          "complete": true,
+          "event_count": 12,
+          "file": "course-evidence.jsonl",
+          "format": "openrc-godtest-course-evidence-v1",
+          "observer_usec": 1918334,
+          "phase_count": 1,
+          "reason": "",
+          "sample_count": 4962,
+          "sha256": "3cce76f101d3a6ebcdea553e2170c4b9868b7124701950a5959719305fe5a11d"
+        }
+      },
+      "independent_reduction": {
+        "issues": [],
+        "summaries": [
+          {
+            "phase_id": "0-3-car_course",
+            "phase_index": 3,
+            "cycle": 0,
+            "kind": "car_track",
+            "samples": 4962,
+            "events": 12,
+            "max_speed_mps": 5.927212196178393,
+            "max_agl_m": 0.39907755551681856,
+            "scope": "accepted simulation observations; not physical or hardware qualification",
+            "pace_target_mps": 4.55,
+            "pace_hold_ticks": 3362,
+            "pace_window_scope": "consecutive in-band accepted ticks; not a full-course speed ceiling",
+            "route_progress_m": 88.78930238152009,
+            "settle_ticks": 120,
+            "gates": [
+              {
+                "id": "start",
+                "tick": 234
+              },
+              {
+                "id": "south_mid",
+                "tick": 566
+              },
+              {
+                "id": "east_turn",
+                "tick": 1588
+              },
+              {
+                "id": "north_mid",
+                "tick": 2640
+              },
+              {
+                "id": "west_turn",
+                "tick": 3709
+              },
+              {
+                "id": "finish",
+                "tick": 4814
+              }
+            ],
+            "obstacle": "circuit",
+            "obstacle_traversed": false,
+            "max_contiguous_airborne_ticks": 102,
+            "airborne_episodes": [
+              {
+                "start_tick": 327,
+                "end_tick": 428,
+                "ticks": 102,
+                "peak_body_agl_m": 0.39907755551681856
+              },
+              {
+                "start_tick": 848,
+                "end_tick": 886,
+                "ticks": 39,
+                "peak_body_agl_m": 0.29444429962299723
+              },
+              {
+                "start_tick": 2436,
+                "end_tick": 2455,
+                "ticks": 20,
+                "peak_body_agl_m": 0.2063745849606583
+              },
+              {
+                "start_tick": 2639,
+                "end_tick": 2667,
+                "ticks": 29,
+                "peak_body_agl_m": 0.19958239593572197
+              },
+              {
+                "start_tick": 2857,
+                "end_tick": 2876,
+                "ticks": 20,
+                "peak_body_agl_m": 0.19442555156080218
+              }
+            ],
+            "airborne_episode_count": 5,
+            "airborne_episodes_truncated": false,
+            "target_max_contiguous_airborne_ticks": 0,
+            "target_jump_landed": false
+          }
+        ]
+      },
+      "observed_failure_reason": "",
+      "final_damage": {
+        "body_bottom_damage": 0.0,
+        "body_damage": 0.0,
+        "body_front_damage": 0.0,
+        "body_left_damage": 0.0,
+        "body_rear_damage": 0.0,
+        "body_right_damage": 0.0,
+        "drive_scale": 1.0,
+        "last_impact_energy_j": 0.0,
+        "stage": "intact",
+        "suspension_damage": 0.0,
+        "suspension_damage_by_corner": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "pilot_observations": {
+        "gate_events": [
+          {
+            "direction": "forward",
+            "east_m": -6.0,
+            "fraction": 0.9214107958389287,
+            "id": "start",
+            "lateral_m": 0.02768441053589754,
+            "north_m": 38.9723155894641,
+            "tick": 234
+          },
+          {
+            "direction": "forward",
+            "east_m": -8.673617379884035e-19,
+            "fraction": 0.328087349481132,
+            "id": "south_mid",
+            "lateral_m": 0.29463313663065094,
+            "north_m": 38.70536686336935,
+            "tick": 566
+          },
+          {
+            "direction": "forward",
+            "east_m": 16.983616957682827,
+            "fraction": 0.05469082181708524,
+            "id": "east_turn",
+            "lateral_m": -1.0163830423171731,
+            "north_m": 45.0,
+            "tick": 1588
+          },
+          {
+            "direction": "forward",
+            "east_m": 0.0,
+            "fraction": 0.7839374510193468,
+            "id": "north_mid",
+            "lateral_m": -0.028735932805943776,
+            "north_m": 50.971264067194056,
+            "tick": 2640
+          },
+          {
+            "direction": "forward",
+            "east_m": -16.976212909119262,
+            "fraction": 0.7780714591703477,
+            "id": "west_turn",
+            "lateral_m": -1.023787090880738,
+            "north_m": 45.0,
+            "tick": 3709
+          },
+          {
+            "direction": "forward",
+            "east_m": -6.0,
+            "fraction": 0.7038076101208833,
+            "id": "finish",
+            "lateral_m": -0.1493613278736987,
+            "north_m": 39.1493613278737,
+            "tick": 4814
+          }
+        ],
+        "jump_episodes": [
+          {
+            "duration_ticks": 102,
+            "end_east_m": -3.0044351613734257,
+            "end_north_m": 38.949230628884365,
+            "end_tick": 429,
+            "qualified": false,
+            "start_east_m": -4.438949854336194,
+            "start_north_m": 38.95900011816885,
+            "start_tick": 327,
+            "target": false
+          },
+          {
+            "duration_ticks": 39,
+            "end_east_m": 6.519822286532255,
+            "end_north_m": 38.91280552155671,
+            "end_tick": 887,
+            "qualified": false,
+            "start_east_m": 5.873324500739372,
+            "start_north_m": 38.99595882043871,
+            "start_tick": 848,
+            "target": false
+          },
+          {
+            "duration_ticks": 20,
+            "end_east_m": 3.4699280030672535,
+            "end_north_m": 50.90596197853612,
+            "end_tick": 2456,
+            "qualified": false,
+            "start_east_m": 3.8407621262096296,
+            "start_north_m": 50.90088692590592,
+            "start_tick": 2436,
+            "target": false
+          },
+          {
+            "duration_ticks": 29,
+            "end_east_m": -0.5203488870953148,
+            "end_north_m": 50.98359735158386,
+            "end_tick": 2668,
+            "qualified": false,
+            "start_east_m": 0.01446318793223884,
+            "start_north_m": 50.9709220405401,
+            "start_tick": 2639,
+            "target": false
+          },
+          {
+            "duration_ticks": 20,
+            "end_east_m": -4.48717442638665,
+            "end_north_m": 51.00590261560059,
+            "end_tick": 2877,
+            "qualified": false,
+            "start_east_m": -4.1166318921263025,
+            "start_north_m": 51.00219837381556,
+            "start_tick": 2857,
+            "target": false
+          }
+        ],
+        "reason": "",
+        "settle_ticks": 120,
+        "subphases": [
+          {
+            "end_tick": 4814,
+            "name": "lap",
+            "start_tick": 0,
+            "status": "complete"
+          },
+          {
+            "end_tick": 4962,
+            "name": "stop_and_settle",
+            "start_tick": 4814,
+            "status": "complete"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bisonte-fast-tabletop",
+      "outcome": "failed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "aircraft": "mt8-bisonte",
+        "camera": "chase",
+        "course": {
+          "contact_policy": "reject_damage",
+          "course_id": "bisonte-dirt-circuit",
+          "format": "openrc-godtest-course-v1",
+          "kind": "car_track",
+          "laps": 1,
+          "min_airborne_ticks": 20,
+          "mode": "tabletop",
+          "pace": "fast",
+          "pace_hold_ticks": 120,
+          "pace_max_ratio": 1.3,
+          "pace_min_ratio": 0.9,
+          "settle_ticks": 120,
+          "stop_speed_mps": 0.3,
+          "target_speed_mps": 4.55
+        },
+        "cycles": 1,
+        "entry": "continuous",
+        "landscape": "club_field",
+        "phase_timeout_s": 180.0,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_course",
+          "home",
+          "shutdown"
+        ],
+        "schema": "openrc-godtest-scenario-v1",
+        "start": "track",
+        "weather": "calm"
+      },
+      "checked": {
+        "report": "checked/bisonte-fast-tabletop.json",
+        "log": "checked/bisonte-fast-tabletop.log",
+        "ok": false,
+        "process_exit": 1,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "55396a71505f7231bd8479cde825e5636b10a450db56972d86246177852d1922",
+        "log_sha256": "2dfcc3a5111a2cfc7cdec22f4ba2e46c1131ef8915e87c3a4ceb7a56a586198e"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "end_tick": 476,
+          "id": "0-3-car_course",
+          "index": 3,
+          "name": "car_course",
+          "requested": true,
+          "start_tick": 0,
+          "status": "failed"
+        }
+      ],
+      "pilot_source_sha256": "5144d5e6a5658f4f4836083c99cc765071502a25d99a0afa2609f992c90f93b1",
+      "observer_source_sha256": "442f68f6c75f29c962daf1c9e2320ed224f1761b15eefd096a90125f62f51d0b",
+      "raw_stream": {
+        "sha256": "5b230a08b7c52315ed172db9b2b9321597ca2aefa8ee88bb71d7c0bff489baf2",
+        "bytes": 769576,
+        "receipt": {
+          "complete": true,
+          "event_count": 2,
+          "file": "course-evidence.jsonl",
+          "format": "openrc-godtest-course-evidence-v1",
+          "observer_usec": 226608,
+          "phase_count": 1,
+          "reason": "",
+          "sample_count": 476,
+          "sha256": "5b230a08b7c52315ed172db9b2b9321597ca2aefa8ee88bb71d7c0bff489baf2"
+        }
+      },
+      "independent_reduction": {
+        "issues": [
+          "course evidence: car numeric damage or drive authority is unavailable or changed"
+        ],
+        "summaries": []
+      },
+      "observed_failure_reason": "car sustained damage",
+      "final_damage": {
+        "body_bottom_damage": 0.0,
+        "body_damage": 0.0,
+        "body_front_damage": 0.0,
+        "body_left_damage": 0.0,
+        "body_rear_damage": 0.0,
+        "body_right_damage": 0.0,
+        "drive_scale": 1.0,
+        "last_impact_energy_j": 0.14010130066107276,
+        "stage": "intact",
+        "suspension_damage": 0.007005065033053638,
+        "suspension_damage_by_corner": [
+          0.0,
+          0.007005065033053638,
+          0.0,
+          0.0
+        ]
+      },
+      "pilot_observations": {
+        "gate_events": [
+          {
+            "direction": "forward",
+            "east_m": -5.225,
+            "fraction": 0.26625154504356124,
+            "id": "feature_entry",
+            "lateral_m": 0.013767911850017356,
+            "north_m": 38.98623208814998,
+            "tick": 276
+          }
+        ],
+        "jump_episodes": [
+          {
+            "duration_ticks": 120,
+            "end_east_m": -2.7455053267471907,
+            "end_north_m": 38.935373741118774,
+            "end_tick": 447,
+            "qualified": true,
+            "start_east_m": -4.439821620868942,
+            "start_north_m": 38.96491709143027,
+            "start_tick": 327,
+            "target": true
+          }
+        ],
+        "reason": "car sustained damage",
+        "settle_ticks": 0,
+        "subphases": [
+          {
+            "end_tick": 276,
+            "name": "approach",
+            "start_tick": 0,
+            "status": "complete"
+          },
+          {
+            "end_tick": 476,
+            "name": "traverse",
+            "start_tick": 276,
+            "status": "failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bisonte-fast-step_up",
+      "outcome": "failed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "aircraft": "mt8-bisonte",
+        "camera": "chase",
+        "course": {
+          "contact_policy": "reject_damage",
+          "course_id": "bisonte-dirt-circuit",
+          "format": "openrc-godtest-course-v1",
+          "kind": "car_track",
+          "laps": 1,
+          "min_airborne_ticks": 20,
+          "mode": "step_up",
+          "pace": "fast",
+          "pace_hold_ticks": 120,
+          "pace_max_ratio": 1.3,
+          "pace_min_ratio": 0.9,
+          "settle_ticks": 120,
+          "stop_speed_mps": 0.3,
+          "target_speed_mps": 4.55
+        },
+        "cycles": 1,
+        "entry": "continuous",
+        "landscape": "club_field",
+        "phase_timeout_s": 180.0,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_course",
+          "home",
+          "shutdown"
+        ],
+        "schema": "openrc-godtest-scenario-v1",
+        "start": "track",
+        "weather": "calm"
+      },
+      "checked": {
+        "report": "checked/bisonte-fast-step_up.json",
+        "log": "checked/bisonte-fast-step_up.log",
+        "ok": false,
+        "process_exit": 1,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "958b6d7276911e9450c93b741f245edbb2f3ffd1216c116457f138b0cec8dfa6",
+        "log_sha256": "887ad7a0bfaf9373411b033adea564ba3b5fe77f04ff85df7954a18aa9cd386c"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "end_tick": 922,
+          "id": "0-3-car_course",
+          "index": 3,
+          "name": "car_course",
+          "requested": true,
+          "start_tick": 0,
+          "status": "failed"
+        }
+      ],
+      "pilot_source_sha256": "5144d5e6a5658f4f4836083c99cc765071502a25d99a0afa2609f992c90f93b1",
+      "observer_source_sha256": "442f68f6c75f29c962daf1c9e2320ed224f1761b15eefd096a90125f62f51d0b",
+      "raw_stream": {
+        "sha256": "56b0eaee6828b1f75997f2cab0d40d709f85c2c1ba1ef5c044d4e392dd50d70e",
+        "bytes": 1492016,
+        "receipt": {
+          "complete": true,
+          "event_count": 4,
+          "file": "course-evidence.jsonl",
+          "format": "openrc-godtest-course-evidence-v1",
+          "observer_usec": 446229,
+          "phase_count": 1,
+          "reason": "",
+          "sample_count": 922,
+          "sha256": "56b0eaee6828b1f75997f2cab0d40d709f85c2c1ba1ef5c044d4e392dd50d70e"
+        }
+      },
+      "independent_reduction": {
+        "issues": [
+          "course evidence: car numeric damage or drive authority is unavailable or changed"
+        ],
+        "summaries": []
+      },
+      "observed_failure_reason": "car sustained damage",
+      "final_damage": {
+        "body_bottom_damage": 0.0,
+        "body_damage": 0.0,
+        "body_front_damage": 0.0,
+        "body_left_damage": 0.0,
+        "body_rear_damage": 0.0,
+        "body_right_damage": 0.0,
+        "drive_scale": 1.0,
+        "last_impact_energy_j": 0.09386717803009687,
+        "stage": "intact",
+        "suspension_damage": 0.004693358901504843,
+        "suspension_damage_by_corner": [
+          0.0,
+          0.004693358901504843,
+          0.0,
+          0.0
+        ]
+      },
+      "pilot_observations": {
+        "gate_events": [
+          {
+            "direction": "forward",
+            "east_m": 4.825,
+            "fraction": 0.6540605142670504,
+            "id": "feature_entry",
+            "lateral_m": -0.05771149003459186,
+            "north_m": 39.05771149003459,
+            "tick": 777
+          }
+        ],
+        "jump_episodes": [
+          {
+            "duration_ticks": 103,
+            "end_east_m": -2.9908070897095884,
+            "end_north_m": 38.939203104169586,
+            "end_tick": 430,
+            "qualified": false,
+            "start_east_m": -4.439821620868942,
+            "start_north_m": 38.96491709143027,
+            "start_tick": 327,
+            "target": false
+          },
+          {
+            "duration_ticks": 66,
+            "end_east_m": 6.9978702508412365,
+            "end_north_m": 38.70515571378468,
+            "end_tick": 899,
+            "qualified": true,
+            "start_east_m": 5.8504505737682555,
+            "start_north_m": 38.92122639623335,
+            "start_tick": 833,
+            "target": true
+          }
+        ],
+        "reason": "car sustained damage",
+        "settle_ticks": 0,
+        "subphases": [
+          {
+            "end_tick": 777,
+            "name": "approach",
+            "start_tick": 0,
+            "status": "complete"
+          },
+          {
+            "end_tick": 922,
+            "name": "traverse",
+            "start_tick": 777,
+            "status": "failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "nitro-slow-circuit",
+      "outcome": "passed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "aircraft": "monster-car-2",
+        "camera": "chase",
+        "course": {
+          "contact_policy": "reject_damage",
+          "course_id": "bisonte-dirt-circuit",
+          "format": "openrc-godtest-course-v1",
+          "kind": "car_track",
+          "laps": 1,
+          "min_airborne_ticks": 0,
+          "mode": "circuit",
+          "pace": "slow",
+          "pace_hold_ticks": 120,
+          "pace_max_ratio": 1.3,
+          "pace_min_ratio": 0.9,
+          "settle_ticks": 120,
+          "stop_speed_mps": 0.3,
+          "target_speed_mps": 2.3
+        },
+        "cycles": 1,
+        "entry": "continuous",
+        "landscape": "club_field",
+        "phase_timeout_s": 180.0,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_course",
+          "home",
+          "shutdown"
+        ],
+        "schema": "openrc-godtest-scenario-v1",
+        "start": "track",
+        "weather": "calm"
+      },
+      "checked": {
+        "report": "checked/nitro-slow-circuit.json",
+        "log": "checked/nitro-slow-circuit.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "5caa49ef23184d8fad888c1866ee1efca1078fba7c45232536429369a875bbf6",
+        "log_sha256": "9b35ff2f56e9717e49ef495a35a2d0ce708aab39018a91958bd39ffbf17b9dda"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "end_tick": 9183,
+          "id": "0-3-car_course",
+          "index": 3,
+          "name": "car_course",
+          "requested": true,
+          "start_tick": 0,
+          "status": "complete"
+        }
+      ],
+      "pilot_source_sha256": "5144d5e6a5658f4f4836083c99cc765071502a25d99a0afa2609f992c90f93b1",
+      "observer_source_sha256": "442f68f6c75f29c962daf1c9e2320ed224f1761b15eefd096a90125f62f51d0b",
+      "raw_stream": {
+        "sha256": "ab36f1eab6b8949d4e6646964987c8e465153ba3708da8a06455d0a83ad56a29",
+        "bytes": 15636508,
+        "receipt": {
+          "complete": true,
+          "event_count": 1,
+          "file": "course-evidence.jsonl",
+          "format": "openrc-godtest-course-evidence-v1",
+          "observer_usec": 4148560,
+          "phase_count": 1,
+          "reason": "",
+          "sample_count": 9183,
+          "sha256": "ab36f1eab6b8949d4e6646964987c8e465153ba3708da8a06455d0a83ad56a29"
+        }
+      },
+      "independent_reduction": {
+        "issues": [],
+        "summaries": [
+          {
+            "phase_id": "0-3-car_course",
+            "phase_index": 3,
+            "cycle": 0,
+            "kind": "car_track",
+            "samples": 9183,
+            "events": 1,
+            "max_speed_mps": 3.197365912410587,
+            "max_agl_m": 0.14471110523759861,
+            "scope": "accepted simulation observations; not physical or hardware qualification",
+            "pace_target_mps": 2.3,
+            "pace_hold_ticks": 3302,
+            "pace_window_scope": "consecutive in-band accepted ticks; not a full-course speed ceiling",
+            "route_progress_m": 89.13187200416934,
+            "settle_ticks": 120,
+            "gates": [
+              {
+                "id": "start",
+                "tick": 579
+              },
+              {
+                "id": "south_mid",
+                "tick": 1284
+              },
+              {
+                "id": "east_turn",
+                "tick": 3401
+              },
+              {
+                "id": "north_mid",
+                "tick": 5462
+              },
+              {
+                "id": "west_turn",
+                "tick": 7540
+              },
+              {
+                "id": "finish",
+                "tick": 8982
+              }
+            ],
+            "obstacle": "circuit",
+            "obstacle_traversed": false,
+            "max_contiguous_airborne_ticks": 0,
+            "airborne_episodes": [],
+            "airborne_episode_count": 0,
+            "airborne_episodes_truncated": false,
+            "target_max_contiguous_airborne_ticks": 0,
+            "target_jump_landed": false
+          }
+        ]
+      },
+      "observed_failure_reason": "",
+      "final_damage": {
+        "body_bottom_damage": 0.0,
+        "body_damage": 0.0,
+        "body_front_damage": 0.0,
+        "body_left_damage": 0.0,
+        "body_rear_damage": 0.0,
+        "body_right_damage": 0.0,
+        "drive_scale": 1.0,
+        "last_impact_energy_j": 0.0,
+        "stage": "intact",
+        "suspension_damage": 0.0,
+        "suspension_damage_by_corner": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "pilot_observations": {
+        "gate_events": [
+          {
+            "direction": "forward",
+            "east_m": -6.0,
+            "fraction": 0.9089164753511797,
+            "id": "start",
+            "lateral_m": 0.001405936340745484,
+            "north_m": 38.998594063659255,
+            "tick": 579
+          },
+          {
+            "direction": "forward",
+            "east_m": 0.0,
+            "fraction": 0.08867954245582432,
+            "id": "south_mid",
+            "lateral_m": 0.002797741810155685,
+            "north_m": 38.997202258189844,
+            "tick": 1284
+          },
+          {
+            "direction": "forward",
+            "east_m": 17.00139679992995,
+            "fraction": 0.8427575035522302,
+            "id": "east_turn",
+            "lateral_m": -0.9986032000700504,
+            "north_m": 45.0,
+            "tick": 3401
+          },
+          {
+            "direction": "forward",
+            "east_m": 0.0,
+            "fraction": 0.7422193763937847,
+            "id": "north_mid",
+            "lateral_m": -0.03020806769617934,
+            "north_m": 50.96979193230382,
+            "tick": 5462
+          },
+          {
+            "direction": "forward",
+            "east_m": -16.999371592184104,
+            "fraction": 0.6837339784878399,
+            "id": "west_turn",
+            "lateral_m": -1.0006284078158956,
+            "north_m": 45.0,
+            "tick": 7540
+          },
+          {
+            "direction": "forward",
+            "east_m": -6.0,
+            "fraction": 0.7661225667477155,
+            "id": "finish",
+            "lateral_m": -0.1353962869097174,
+            "north_m": 39.13539628690972,
+            "tick": 8982
+          }
+        ],
+        "jump_episodes": [],
+        "reason": "",
+        "settle_ticks": 120,
+        "subphases": [
+          {
+            "end_tick": 8982,
+            "name": "lap",
+            "start_tick": 0,
+            "status": "complete"
+          },
+          {
+            "end_tick": 9183,
+            "name": "stop_and_settle",
+            "start_tick": 8982,
+            "status": "complete"
+          }
+        ]
+      }
+    },
+    {
+      "id": "nitro-slow-tabletop",
+      "outcome": "passed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "aircraft": "monster-car-2",
+        "camera": "chase",
+        "course": {
+          "contact_policy": "reject_damage",
+          "course_id": "bisonte-dirt-circuit",
+          "format": "openrc-godtest-course-v1",
+          "kind": "car_track",
+          "laps": 1,
+          "min_airborne_ticks": 0,
+          "mode": "tabletop",
+          "pace": "slow",
+          "pace_hold_ticks": 120,
+          "pace_max_ratio": 1.3,
+          "pace_min_ratio": 0.9,
+          "settle_ticks": 120,
+          "stop_speed_mps": 0.3,
+          "target_speed_mps": 2.3
+        },
+        "cycles": 1,
+        "entry": "continuous",
+        "landscape": "club_field",
+        "phase_timeout_s": 180.0,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_course",
+          "home",
+          "shutdown"
+        ],
+        "schema": "openrc-godtest-scenario-v1",
+        "start": "track",
+        "weather": "calm"
+      },
+      "checked": {
+        "report": "checked/nitro-slow-tabletop.json",
+        "log": "checked/nitro-slow-tabletop.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "66c9eb9cd5a3a319d1dcf811e1bbad4bcc0b35bcfad60abb2687cd7b8970797d",
+        "log_sha256": "578c5a27ce260981f733c62a40d8e929f3a64009d9d2096bc6cf343f9aefd213"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "end_tick": 1366,
+          "id": "0-3-car_course",
+          "index": 3,
+          "name": "car_course",
+          "requested": true,
+          "start_tick": 0,
+          "status": "complete"
+        }
+      ],
+      "pilot_source_sha256": "5144d5e6a5658f4f4836083c99cc765071502a25d99a0afa2609f992c90f93b1",
+      "observer_source_sha256": "442f68f6c75f29c962daf1c9e2320ed224f1761b15eefd096a90125f62f51d0b",
+      "raw_stream": {
+        "sha256": "987cd718e99e71f507ac7a8232b6137957c1b4db8995eabbdead55b8bb9d9312",
+        "bytes": 2332536,
+        "receipt": {
+          "complete": true,
+          "event_count": 1,
+          "file": "course-evidence.jsonl",
+          "format": "openrc-godtest-course-evidence-v1",
+          "observer_usec": 760958,
+          "phase_count": 1,
+          "reason": "",
+          "sample_count": 1366,
+          "sha256": "987cd718e99e71f507ac7a8232b6137957c1b4db8995eabbdead55b8bb9d9312"
+        }
+      },
+      "independent_reduction": {
+        "issues": [],
+        "summaries": [
+          {
+            "phase_id": "0-3-car_course",
+            "phase_index": 3,
+            "cycle": 0,
+            "kind": "car_track",
+            "samples": 1366,
+            "events": 1,
+            "max_speed_mps": 3.1906249771337736,
+            "max_agl_m": 0.14481391819531814,
+            "scope": "accepted simulation observations; not physical or hardware qualification",
+            "pace_target_mps": 2.3,
+            "pace_hold_ticks": 261,
+            "pace_window_scope": "consecutive in-band accepted ticks; not a full-course speed ceiling",
+            "route_progress_m": 7.834967688976878,
+            "settle_ticks": 120,
+            "gates": [
+              {
+                "id": "feature_entry",
+                "tick": 661
+              },
+              {
+                "id": "feature_exit",
+                "tick": 1132
+              }
+            ],
+            "obstacle": "tabletop",
+            "obstacle_traversed": true,
+            "max_contiguous_airborne_ticks": 0,
+            "airborne_episodes": [],
+            "airborne_episode_count": 0,
+            "airborne_episodes_truncated": false,
+            "target_max_contiguous_airborne_ticks": 0,
+            "target_jump_landed": false
+          }
+        ]
+      },
+      "observed_failure_reason": "",
+      "final_damage": {
+        "body_bottom_damage": 0.0,
+        "body_damage": 0.0,
+        "body_front_damage": 0.0,
+        "body_left_damage": 0.0,
+        "body_rear_damage": 0.0,
+        "body_right_damage": 0.0,
+        "drive_scale": 1.0,
+        "last_impact_energy_j": 0.0,
+        "stage": "intact",
+        "suspension_damage": 0.0,
+        "suspension_damage_by_corner": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "pilot_observations": {
+        "gate_events": [
+          {
+            "direction": "forward",
+            "east_m": -5.225,
+            "fraction": 0.5201584902962298,
+            "id": "feature_entry",
+            "lateral_m": -0.0011573827321313956,
+            "north_m": 39.00115738273213,
+            "tick": 661
+          },
+          {
+            "direction": "forward",
+            "east_m": -1.9749999999999999,
+            "fraction": 0.9793236040636738,
+            "id": "feature_exit",
+            "lateral_m": 0.003369242929544214,
+            "north_m": 38.996630757070456,
+            "tick": 1132
+          }
+        ],
+        "jump_episodes": [],
+        "reason": "",
+        "settle_ticks": 120,
+        "subphases": [
+          {
+            "end_tick": 661,
+            "name": "approach",
+            "start_tick": 0,
+            "status": "complete"
+          },
+          {
+            "end_tick": 1132,
+            "name": "traverse",
+            "start_tick": 661,
+            "status": "complete"
+          },
+          {
+            "end_tick": 1366,
+            "name": "stop_and_settle",
+            "start_tick": 1132,
+            "status": "complete"
+          }
+        ]
+      }
+    },
+    {
+      "id": "nitro-slow-step_up",
+      "outcome": "passed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "aircraft": "monster-car-2",
+        "camera": "chase",
+        "course": {
+          "contact_policy": "reject_damage",
+          "course_id": "bisonte-dirt-circuit",
+          "format": "openrc-godtest-course-v1",
+          "kind": "car_track",
+          "laps": 1,
+          "min_airborne_ticks": 0,
+          "mode": "step_up",
+          "pace": "slow",
+          "pace_hold_ticks": 120,
+          "pace_max_ratio": 1.3,
+          "pace_min_ratio": 0.9,
+          "settle_ticks": 120,
+          "stop_speed_mps": 0.3,
+          "target_speed_mps": 2.3
+        },
+        "cycles": 1,
+        "entry": "continuous",
+        "landscape": "club_field",
+        "phase_timeout_s": 180.0,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_course",
+          "home",
+          "shutdown"
+        ],
+        "schema": "openrc-godtest-scenario-v1",
+        "start": "track",
+        "weather": "calm"
+      },
+      "checked": {
+        "report": "checked/nitro-slow-step_up.json",
+        "log": "checked/nitro-slow-step_up.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "24a5cb2bacc9e7be8184225ed8e1ac6e8b4a0bd50f85f00bf39532770cd4e0fa",
+        "log_sha256": "71b26ae016dc28ac25387e81003739f651b78444ddb8388bed1ba9b3afc8e55f"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "end_tick": 2351,
+          "id": "0-3-car_course",
+          "index": 3,
+          "name": "car_course",
+          "requested": true,
+          "start_tick": 0,
+          "status": "complete"
+        }
+      ],
+      "pilot_source_sha256": "5144d5e6a5658f4f4836083c99cc765071502a25d99a0afa2609f992c90f93b1",
+      "observer_source_sha256": "442f68f6c75f29c962daf1c9e2320ed224f1761b15eefd096a90125f62f51d0b",
+      "raw_stream": {
+        "sha256": "e609ddffe867d44dc5b8e7f2e395ae322f43a719d5002ef6c6fc6eed5467f07d",
+        "bytes": 4005464,
+        "receipt": {
+          "complete": true,
+          "event_count": 1,
+          "file": "course-evidence.jsonl",
+          "format": "openrc-godtest-course-evidence-v1",
+          "observer_usec": 1335627,
+          "phase_count": 1,
+          "reason": "",
+          "sample_count": 2351,
+          "sha256": "e609ddffe867d44dc5b8e7f2e395ae322f43a719d5002ef6c6fc6eed5467f07d"
+        }
+      },
+      "independent_reduction": {
+        "issues": [],
+        "summaries": [
+          {
+            "phase_id": "0-3-car_course",
+            "phase_index": 3,
+            "cycle": 0,
+            "kind": "car_track",
+            "samples": 2351,
+            "events": 1,
+            "max_speed_mps": 3.1919962358531047,
+            "max_agl_m": 0.14481391819531814,
+            "scope": "accepted simulation observations; not physical or hardware qualification",
+            "pace_target_mps": 2.3,
+            "pace_hold_ticks": 525,
+            "pace_window_scope": "consecutive in-band accepted ticks; not a full-course speed ceiling",
+            "route_progress_m": 17.310288147656895,
+            "settle_ticks": 120,
+            "gates": [
+              {
+                "id": "feature_entry",
+                "tick": 1735
+              },
+              {
+                "id": "feature_exit",
+                "tick": 2132
+              }
+            ],
+            "obstacle": "step_up",
+            "obstacle_traversed": true,
+            "max_contiguous_airborne_ticks": 0,
+            "airborne_episodes": [],
+            "airborne_episode_count": 0,
+            "airborne_episodes_truncated": false,
+            "target_max_contiguous_airborne_ticks": 0,
+            "target_jump_landed": false
+          }
+        ]
+      },
+      "observed_failure_reason": "",
+      "final_damage": {
+        "body_bottom_damage": 0.0,
+        "body_damage": 0.0,
+        "body_front_damage": 0.0,
+        "body_left_damage": 0.0,
+        "body_rear_damage": 0.0,
+        "body_right_damage": 0.0,
+        "drive_scale": 1.0,
+        "last_impact_energy_j": 0.0,
+        "stage": "intact",
+        "suspension_damage": 0.0,
+        "suspension_damage_by_corner": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "pilot_observations": {
+        "gate_events": [
+          {
+            "direction": "forward",
+            "east_m": 4.825,
+            "fraction": 0.2996129523554521,
+            "id": "feature_entry",
+            "lateral_m": -0.0013824801280719612,
+            "north_m": 39.00138248012807,
+            "tick": 1735
+          },
+          {
+            "direction": "forward",
+            "east_m": 7.675,
+            "fraction": 0.7421628112656558,
+            "id": "feature_exit",
+            "lateral_m": -0.0028104665336883272,
+            "north_m": 39.00281046653369,
+            "tick": 2132
+          }
+        ],
+        "jump_episodes": [],
+        "reason": "",
+        "settle_ticks": 120,
+        "subphases": [
+          {
+            "end_tick": 1735,
+            "name": "approach",
+            "start_tick": 0,
+            "status": "complete"
+          },
+          {
+            "end_tick": 2132,
+            "name": "traverse",
+            "start_tick": 1735,
+            "status": "complete"
+          },
+          {
+            "end_tick": 2351,
+            "name": "stop_and_settle",
+            "start_tick": 2132,
+            "status": "complete"
+          }
+        ]
+      }
+    },
+    {
+      "id": "nitro-fast-circuit",
+      "outcome": "failed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "aircraft": "monster-car-2",
+        "camera": "chase",
+        "course": {
+          "contact_policy": "reject_damage",
+          "course_id": "bisonte-dirt-circuit",
+          "format": "openrc-godtest-course-v1",
+          "kind": "car_track",
+          "laps": 1,
+          "min_airborne_ticks": 0,
+          "mode": "circuit",
+          "pace": "fast",
+          "pace_hold_ticks": 120,
+          "pace_max_ratio": 1.3,
+          "pace_min_ratio": 0.9,
+          "settle_ticks": 120,
+          "stop_speed_mps": 0.3,
+          "target_speed_mps": 4.55
+        },
+        "cycles": 1,
+        "entry": "continuous",
+        "landscape": "club_field",
+        "phase_timeout_s": 180.0,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_course",
+          "home",
+          "shutdown"
+        ],
+        "schema": "openrc-godtest-scenario-v1",
+        "start": "track",
+        "weather": "calm"
+      },
+      "checked": {
+        "report": "checked/nitro-fast-circuit.json",
+        "log": "checked/nitro-fast-circuit.log",
+        "ok": false,
+        "process_exit": 1,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "f38d06dab90f9e9154dd155517ae3a700adbb6daac334c050c892d61f42ec6f9",
+        "log_sha256": "b38b92d7c157e2af4f33e7d4fdcf185fe9383de394b0c8a9f08a40ccef1a39af"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "end_tick": 475,
+          "id": "0-3-car_course",
+          "index": 3,
+          "name": "car_course",
+          "requested": true,
+          "start_tick": 0,
+          "status": "failed"
+        }
+      ],
+      "pilot_source_sha256": "5144d5e6a5658f4f4836083c99cc765071502a25d99a0afa2609f992c90f93b1",
+      "observer_source_sha256": "442f68f6c75f29c962daf1c9e2320ed224f1761b15eefd096a90125f62f51d0b",
+      "raw_stream": {
+        "sha256": "07208f936d36a704f68fc3aeba3289ca83331f40310149fe37b3738756a8485a",
+        "bytes": 811093,
+        "receipt": {
+          "complete": true,
+          "event_count": 0,
+          "file": "course-evidence.jsonl",
+          "format": "openrc-godtest-course-evidence-v1",
+          "observer_usec": 420289,
+          "phase_count": 1,
+          "reason": "",
+          "sample_count": 475,
+          "sha256": "07208f936d36a704f68fc3aeba3289ca83331f40310149fe37b3738756a8485a"
+        }
+      },
+      "independent_reduction": {
+        "issues": [
+          "course evidence: car numeric damage or drive authority is unavailable or changed"
+        ],
+        "summaries": []
+      },
+      "observed_failure_reason": "car sustained damage",
+      "final_damage": {
+        "body_bottom_damage": 0.0,
+        "body_damage": 0.001759541592086183,
+        "body_front_damage": 0.001759541592086183,
+        "body_left_damage": 0.0,
+        "body_rear_damage": 0.0,
+        "body_right_damage": 0.0,
+        "drive_scale": 0.9989442750447483,
+        "last_impact_energy_j": 2.316717486575513,
+        "stage": "intact",
+        "suspension_damage": 0.0,
+        "suspension_damage_by_corner": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "pilot_observations": {
+        "gate_events": [
+          {
+            "direction": "forward",
+            "east_m": -6.0,
+            "fraction": 0.3293600074542762,
+            "id": "start",
+            "lateral_m": 0.0007171385197466407,
+            "north_m": 38.99928286148025,
+            "tick": 430
+          }
+        ],
+        "jump_episodes": [],
+        "reason": "car sustained damage",
+        "settle_ticks": 0,
+        "subphases": [
+          {
+            "end_tick": 475,
+            "name": "lap",
+            "start_tick": 0,
+            "status": "failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "nitro-fast-tabletop",
+      "outcome": "failed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "aircraft": "monster-car-2",
+        "camera": "chase",
+        "course": {
+          "contact_policy": "reject_damage",
+          "course_id": "bisonte-dirt-circuit",
+          "format": "openrc-godtest-course-v1",
+          "kind": "car_track",
+          "laps": 1,
+          "min_airborne_ticks": 20,
+          "mode": "tabletop",
+          "pace": "fast",
+          "pace_hold_ticks": 120,
+          "pace_max_ratio": 1.3,
+          "pace_min_ratio": 0.9,
+          "settle_ticks": 120,
+          "stop_speed_mps": 0.3,
+          "target_speed_mps": 4.55
+        },
+        "cycles": 1,
+        "entry": "continuous",
+        "landscape": "club_field",
+        "phase_timeout_s": 180.0,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_course",
+          "home",
+          "shutdown"
+        ],
+        "schema": "openrc-godtest-scenario-v1",
+        "start": "track",
+        "weather": "calm"
+      },
+      "checked": {
+        "report": "checked/nitro-fast-tabletop.json",
+        "log": "checked/nitro-fast-tabletop.log",
+        "ok": false,
+        "process_exit": 1,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "cff84d3886dac9c6a68065d269ca74cf9f2bf79760d0448b130eb688cce5c2db",
+        "log_sha256": "3bae69588907859654e1d43af4bb5ef641977289a52b18fc2a965ca05d230fd0"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "end_tick": 475,
+          "id": "0-3-car_course",
+          "index": 3,
+          "name": "car_course",
+          "requested": true,
+          "start_tick": 0,
+          "status": "failed"
+        }
+      ],
+      "pilot_source_sha256": "5144d5e6a5658f4f4836083c99cc765071502a25d99a0afa2609f992c90f93b1",
+      "observer_source_sha256": "442f68f6c75f29c962daf1c9e2320ed224f1761b15eefd096a90125f62f51d0b",
+      "raw_stream": {
+        "sha256": "acf1d4ae3db8877aa0c6f0742287cbe0c96fa3f41e1b3f7a0466aac48d834c28",
+        "bytes": 810851,
+        "receipt": {
+          "complete": true,
+          "event_count": 0,
+          "file": "course-evidence.jsonl",
+          "format": "openrc-godtest-course-evidence-v1",
+          "observer_usec": 228581,
+          "phase_count": 1,
+          "reason": "",
+          "sample_count": 475,
+          "sha256": "acf1d4ae3db8877aa0c6f0742287cbe0c96fa3f41e1b3f7a0466aac48d834c28"
+        }
+      },
+      "independent_reduction": {
+        "issues": [
+          "course evidence: car numeric damage or drive authority is unavailable or changed"
+        ],
+        "summaries": []
+      },
+      "observed_failure_reason": "car sustained damage",
+      "final_damage": {
+        "body_bottom_damage": 0.0,
+        "body_damage": 0.0017625542267433994,
+        "body_front_damage": 0.0017625542267433994,
+        "body_left_damage": 0.0,
+        "body_rear_damage": 0.0,
+        "body_right_damage": 0.0,
+        "drive_scale": 0.998942467463954,
+        "last_impact_energy_j": 2.317259760813812,
+        "stage": "intact",
+        "suspension_damage": 0.0,
+        "suspension_damage_by_corner": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "pilot_observations": {
+        "gate_events": [],
+        "jump_episodes": [],
+        "reason": "car sustained damage",
+        "settle_ticks": 0,
+        "subphases": [
+          {
+            "end_tick": 475,
+            "name": "approach",
+            "start_tick": 0,
+            "status": "failed"
+          }
+        ]
+      }
+    },
+    {
+      "id": "nitro-fast-step_up",
+      "outcome": "failed",
+      "scope": "headless GDScript-reference physical session; no full Home/render/native/hardware claim",
+      "executed_session_manifest": {
+        "aircraft": "monster-car-2",
+        "camera": "chase",
+        "course": {
+          "contact_policy": "reject_damage",
+          "course_id": "bisonte-dirt-circuit",
+          "format": "openrc-godtest-course-v1",
+          "kind": "car_track",
+          "laps": 1,
+          "min_airborne_ticks": 20,
+          "mode": "step_up",
+          "pace": "fast",
+          "pace_hold_ticks": 120,
+          "pace_max_ratio": 1.3,
+          "pace_min_ratio": 0.9,
+          "settle_ticks": 120,
+          "stop_speed_mps": 0.3,
+          "target_speed_mps": 4.55
+        },
+        "cycles": 1,
+        "entry": "continuous",
+        "landscape": "club_field",
+        "phase_timeout_s": 180.0,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_course",
+          "home",
+          "shutdown"
+        ],
+        "schema": "openrc-godtest-scenario-v1",
+        "start": "track",
+        "weather": "calm"
+      },
+      "checked": {
+        "report": "checked/nitro-fast-step_up.json",
+        "log": "checked/nitro-fast-step_up.log",
+        "ok": false,
+        "process_exit": 1,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "a23a416ad33202c7adbbe31fa7e4ee0773ffa4890ec3334fa469f7aa8fc4d92b",
+        "log_sha256": "c475919233c92485d6065fc552a8d4de1f0c3e13808517cdabf063d261f3c4d9"
+      },
+      "phases": [
+        {
+          "cycle": 0,
+          "end_tick": 475,
+          "id": "0-3-car_course",
+          "index": 3,
+          "name": "car_course",
+          "requested": true,
+          "start_tick": 0,
+          "status": "failed"
+        }
+      ],
+      "pilot_source_sha256": "5144d5e6a5658f4f4836083c99cc765071502a25d99a0afa2609f992c90f93b1",
+      "observer_source_sha256": "442f68f6c75f29c962daf1c9e2320ed224f1761b15eefd096a90125f62f51d0b",
+      "raw_stream": {
+        "sha256": "40ca1991ecc5d7a73678de8886d83906b3b7d0f6dd40cd89f928214400de848b",
+        "bytes": 810802,
+        "receipt": {
+          "complete": true,
+          "event_count": 0,
+          "file": "course-evidence.jsonl",
+          "format": "openrc-godtest-course-evidence-v1",
+          "observer_usec": 389809,
+          "phase_count": 1,
+          "reason": "",
+          "sample_count": 475,
+          "sha256": "40ca1991ecc5d7a73678de8886d83906b3b7d0f6dd40cd89f928214400de848b"
+        }
+      },
+      "independent_reduction": {
+        "issues": [
+          "course evidence: car numeric damage or drive authority is unavailable or changed"
+        ],
+        "summaries": []
+      },
+      "observed_failure_reason": "car sustained damage",
+      "final_damage": {
+        "body_bottom_damage": 0.0,
+        "body_damage": 0.0017625542267433994,
+        "body_front_damage": 0.0017625542267433994,
+        "body_left_damage": 0.0,
+        "body_rear_damage": 0.0,
+        "body_right_damage": 0.0,
+        "drive_scale": 0.998942467463954,
+        "last_impact_energy_j": 2.317259760813812,
+        "stage": "intact",
+        "suspension_damage": 0.0,
+        "suspension_damage_by_corner": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "pilot_observations": {
+        "gate_events": [],
+        "jump_episodes": [],
+        "reason": "car sustained damage",
+        "settle_ticks": 0,
+        "subphases": [
+          {
+            "end_tick": 475,
+            "name": "approach",
+            "start_tick": 0,
+            "status": "failed"
+          }
+        ]
+      }
+    }
+  ],
+  "superseded_fast_circuit_failure": {
+    "id": "bisonte-fast-circuit",
+    "pilot_source_sha256": "5144d5e6a5658f4f4836083c99cc765071502a25d99a0afa2609f992c90f93b1",
+    "checked": {
+      "report": "checked/bisonte-fast-circuit-before-fix.json",
+      "log": "checked/bisonte-fast-circuit-before-fix.log",
+      "ok": false,
+      "process_exit": 1,
+      "engine_errors": 0,
+      "engine_warnings": 0,
+      "report_sha256": "15babf114b774e6860ec6f57ed3b9c2b65338ce16169db9fd40c07e0db85c7a0",
+      "log_sha256": "61375455555aa9000103c54653f3e36e013d54d904ecb7082419674b6db06ffc"
+    },
+    "reason": "car sustained damage",
+    "final_damage": {
+      "body_bottom_damage": 0.0,
+      "body_damage": 0.0010105202380822772,
+      "body_front_damage": 0.0010105202380822772,
+      "body_left_damage": 0.0,
+      "body_rear_damage": 0.0,
+      "body_right_damage": 0.0,
+      "drive_scale": 0.9993936878571507,
+      "last_impact_energy_j": 2.18189364285481,
+      "stage": "intact",
+      "suspension_damage": 0.0,
+      "suspension_damage_by_corner": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "end_tick": 4489,
+    "raw_sha256": "dede36d72f507533de33cd0eb2ea7d02d4122dd0fb61e66b702f8d3d2c60a562",
+    "independent_reduction": {
+      "issues": [
+        "course evidence: car numeric damage or drive authority is unavailable or changed"
+      ],
+      "summaries": []
+    }
+  },
+  "scope_note": "Individual source hashes are authoritative. Slow/failed car cases were not rerun after the fast-circuit-only fix. Drone session observer preceded a plane-only initial-state addition."
+}

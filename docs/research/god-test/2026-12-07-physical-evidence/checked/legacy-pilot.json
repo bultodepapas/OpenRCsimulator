@@ -1,0 +1,40 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "0e1ad478-2cbd-4163-b8db-7d44f919fc15",
+  "command": [
+    ".tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "/workspace/scratch/266fbbce247d/OpenRCsimulator/research/performance/godtest/test_pilot.gd"
+  ],
+  "cwd": "/workspace/scratch/266fbbce247d/OpenRCsimulator",
+  "started_utc": "2026-12-07T14:03:44.242926+00:00",
+  "label": "legacy-pilot-regression",
+  "log": "/workspace/scratch/266fbbce247d/physical-work/checks/legacy-pilot-regression-61ne5xll/engine.log",
+  "report": "/workspace/scratch/266fbbce247d/physical-work/checks/legacy-pilot-regression-61ne5xll/report.json",
+  "timeout_seconds": 90.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [
+    "GOD_PILOT_TESTS: 0 failed"
+  ],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 1.169309,
+  "log_bytes": 96,
+  "log_sha256": "e970a28f26da0cb63c9910ba519e423b9ee6eeff681dccfc15298dfdf7c07abd"
+}

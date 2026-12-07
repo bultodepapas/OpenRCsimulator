@@ -2,7 +2,7 @@ extends Node
 ## GOD: opt-in source/debug benchmark, attached beside Startup, never a new solver.
 ## OPENRC_GODTEST_CONFIG names a runner-owned manifest and its optional rendering experiment.
 
-const PILOT_PHASES := ["takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover", "large_loop", "approach", "landing", "stop", "rotor_takeoff", "rotor_hover", "car_drive", "airship_cruise"]
+const PILOT_PHASES := ["takeoff", "climb_right", "farmhouse", "flag", "right_circuit", "runway_circuit", "roll", "recover", "large_loop", "approach", "landing", "stop", "rotor_takeoff", "rotor_hover", "car_drive", "airship_cruise", "car_course", "drone_course"]
 const CARS := ["mt8-bisonte", "monster-car-2"]
 const CAR_SPAWNS := {"runway": "start", "track": "track_start"}
 const AIRSHIP := "rc-blimp-5m"
@@ -68,6 +68,7 @@ var cycle := 0
 var profile_prepared := false
 var dynamic_resolution_fps := 0
 var last_dynamic_resolution: Dictionary = {}
+var course_observer: RefCounted
 
 
 ## Called synchronously by Startup before it queues the headless handoff or loads Home.
@@ -116,7 +117,7 @@ func _run() -> void:
 		_write_json("runtime.json", {format = "openrc-godtest-runtime-v1", complete = false,
 			execution = "refused", coverage = "none", flight = "not_run", reason = "user profile does not match the isolated run", phases = []})
 		return
-	for filename: String in ["runtime.json", "events.jsonl", "trajectory.csv", "frametimes.json", "frametimes.json.frames.jsonl"]:
+	for filename: String in ["runtime.json", "events.jsonl", "trajectory.csv", "course-evidence.jsonl", "frametimes.json", "frametimes.json.frames.jsonl"]:
 		if FileAccess.file_exists(output_dir.path_join(filename)):
 			printerr("GOD TEST: refusing existing artifact ", filename)
 			return
@@ -129,12 +130,25 @@ func _run() -> void:
 	if requested_phases.is_empty() or requested_phases.size() > 64:
 		_fail("provide 1..64 phases")
 		return
+	var course_problem := _course_manifest_problem()
+	if not course_problem.is_empty():
+		_fail(course_problem)
+		return
 	if Engine.physics_ticks_per_second != 240 or Engine.time_scale != 1.0:
 		_fail("normal 240 Hz physics and time_scale=1 are required")
 		return
 	if not profile_prepared: _prepare_profile()
 	if not failure.is_empty(): return
 	var research := ProjectSettings.globalize_path("res://").trim_suffix("/").get_base_dir().path_join("research/performance/godtest")
+	if config.has("course"):
+		var course_script: Script = load(research.path_join("course_observer.gd"))
+		if course_script == null:
+			_fail("physical course observer unavailable")
+			return
+		course_observer = course_script.new()
+		if not course_observer.configure(output_dir, config):
+			_fail("physical course evidence refused: " + str(course_observer.failure))
+			return
 	var frames_script: Script = load(research.path_join("frames.gd"))
 	var diagnostic_script: Script = load("res://render/frame_diagnostics.gd")
 	var phases_script: Script = load("res://render/frame_phases.gd")
@@ -201,7 +215,7 @@ func _run() -> void:
 	if not rotor and not activity_pilot and (not catalog.is_player_selectable(aircraft) or not catalog.can_fly(aircraft) or catalog.is_rotorcraft(aircraft)):
 		_fail("this runtime requires a supported player-selectable vehicle")
 		return
-	if rotor:
+	if rotor and not config.has("course"):
 		var flight_phases := requested_phases.filter(func(value: Variant) -> bool: return str(value) not in ["startup", "selection", "home", "loading", "shutdown"])
 		var camera := str(config.get("camera", "pilot"))
 		if str(config.get("start", "")) != "runway" or str(config.get("landscape", "")) != "club_field" \
@@ -212,7 +226,7 @@ func _run() -> void:
 				or camera not in (["pilot", "fpv"] if aircraft == DRONE else ["pilot"]):
 			_fail("rotor flight requires continuous Club Field pad takeoff then hover, calm/clear and a supported camera")
 			return
-	if activity_pilot:
+	if activity_pilot and not config.has("course"):
 		var maneuver := "car_drive" if aircraft in CARS else "airship_cruise"
 		var allowed := ["startup", "selection", "loading", maneuver, "home", "shutdown"]
 		var valid_start := CAR_SPAWNS.has(config.start) if aircraft in CARS else str(config.start) == "airborne"
@@ -223,6 +237,9 @@ func _run() -> void:
 			_fail("incompatible vehicle activity profile")
 			return
 	var pilot_path := "activity_pilot.gd" if activity_pilot else ("rotor_pilot.gd" if rotor else "pilot.gd")
+	if config.has("course"):
+		if config.course.kind == "drone_race": pilot_path = "drone_course_pilot.gd"
+		elif config.course.kind == "car_track": pilot_path = "car_course_pilot.gd"
 	var pilot_script: Script = load(research.path_join(pilot_path))
 	if pilot_script == null:
 		_fail("benchmark pilot unavailable")
@@ -279,6 +296,82 @@ func _run() -> void:
 			config.time = previous_time
 			_end()
 	_finish(true)
+
+
+func _course_phase() -> String:
+	if not config.get("course") is Dictionary: return ""
+	match str(config.course.get("kind", "")):
+		"runway_takeoff": return "takeoff"
+		"drone_race": return "drone_course"
+		"car_track": return "car_course"
+	return ""
+
+
+func _course_manifest_problem() -> String:
+	if not config.has("course"):
+		return "course phase requires its versioned contract" if requested_phases.has("car_course") or requested_phases.has("drone_course") else ""
+	if not config.course is Dictionary or config.course.get("format") != "openrc-godtest-course-v1":
+		return "invalid physical course contract"
+	var selected_phase := _course_phase()
+	if selected_phase.is_empty() or requested_phases != ["startup", "selection", "loading", selected_phase, "home", "shutdown"]:
+		return "physical course requires its complete ordered lifecycle"
+	if config.get("entry") != "continuous" or config.get("landscape") != "club_field" or config.has("dynamic_resolution_fps"):
+		return "physical course requires continuous Club Field without rendering experiments"
+	match str(config.course.kind):
+		"runway_takeoff":
+			if config.get("aircraft") != "jensen-das-ugly-stik-60" or config.get("start") != "runway" \
+					or config.get("weather") not in ["calm", "steady", "crosswind", "gusty"]:
+				return "runway contact qualification requires the stock Stik runway profile"
+			var expected := {format = "openrc-godtest-course-v1", kind = "runway_takeoff", course_id = "club-field-runway",
+				mode = "takeoff", max_start_speed_mps = 0.05, min_ground_ticks = 120, liftoff_clear_ticks = 120,
+				min_ground_displacement_m = 0.5, min_climb_agl_m = 18.0, max_lateral_m = "runway_half_width",
+				contact_policy = "observe_roll_rebounds_reject_post_liftoff"}
+			# JSON numbers arrive as floats and object keys as Strings. Compare
+			# the closed scalar contract by value rather than Dictionary identity.
+			if config.course.size() != expected.size(): return "unsupported runway observation policy"
+			for key: String in expected:
+				if not config.course.has(key) or config.course[key] != expected[key]:
+					return "unsupported runway observation policy: " + key
+		"drone_race":
+			if config.get("aircraft") != DRONE or config.get("start") != "runway" \
+					or config.get("weather") != "calm" or config.get("time") != "day" or config.get("sky") != "clear" \
+					or config.get("camera") not in ["pilot", "fpv"] or config.get("require_native", false):
+				return "drone course requires its calm daylight reference-backend keyboard route"
+		"car_track":
+			if config.get("aircraft") not in CARS or config.get("start") != "track" \
+					or config.get("weather") != "calm" or config.get("camera") not in ["chase", "pilot", "orbit"]:
+				return "car course requires the stock car at its calm track start"
+	return ""
+
+
+func _bind_course_observer(loaded_field: Dictionary, configured: Dictionary) -> bool:
+	if course_observer == null: return true
+	var observed: Dictionary = configured.get("evidence_identity", {}).duplicate(true)
+	observed.merge({vehicle_id = str(identity.flight_aircraft.flight), model_id = str(identity.flight_aircraft.model),
+		field_id = str(loaded_field.get("id", "")), course_id = str(config.course.course_id),
+		backend = identity.backend.duplicate(true)}, true)
+	match str(config.course.kind):
+		"runway_takeoff":
+			observed.course_identity = str(identity.field.sha256)
+			for surface: Dictionary in loaded_field.get("surfaces", []):
+				if str(surface.get("id", "")) == str(loaded_field.get("runway", "")):
+					observed.runway = {center_north_m = float(surface.center_north), center_east_m = float(surface.center_east),
+						length_east_west_m = float(surface.length_east_west), width_north_south_m = float(surface.width_north_south)}
+		"car_track":
+			observed.course_identity = str(identity.physics.get("course", {}).get("sha256", ""))
+			var prepared: Dictionary = bound_session.course_snapshot()
+			observed.track = prepared.get("track", {}).duplicate(true)
+			observed.spawn_id = str(bound_session.spawn_id)
+			observed.route_contract = configured.get("route_contract", {}).duplicate(true)
+		"drone_race":
+			observed.course_identity = str(identity.physics.get("race", {}).get("course", ""))
+			observed.collision_identity = bound_session.collision_identity()
+			observed.crash_model = str(bound_session.options.crash_model)
+	identity.course = observed.duplicate(true)
+	if not course_observer.bind(bound_session, loaded_field, observed):
+		_fail("physical course observer could not bind: " + str(course_observer.failure))
+		return false
+	return true
 
 
 func _profile_is_owned(user_dir: String) -> bool:
@@ -542,6 +635,7 @@ func _load_flight(pilot_script: Script) -> bool:
 	identity.effective_sky = app.flight.sky_config.duplicate(true) if "sky_config" in app.flight else {source = "rotorcraft_default", requested = str(config.get("sky", "clear"))}
 	identity.camera = {view = str(app.flight._rig.view), auto_zoom = app.flight._rig.auto_zoom,
 		fov_deg = app.flight.get_viewport().get_camera_3d().fov if app.flight.get_viewport().get_camera_3d() != null else null}
+	if not _bind_course_observer(app.flight.field, configured): return false
 	flight_outcome = "in_progress"
 	_event("flight_interactive", {tick = session.sim.tick})
 	await get_tree().process_frame
@@ -570,6 +664,11 @@ func _load_activity(pilot_script: Script) -> bool:
 		await get_tree().process_frame
 	if not running: return false
 	var activity: Node = app.ground_vehicle
+	if config.has("course") and config.course.kind == "drone_race":
+		var prepared: Dictionary = pilot_script.prepare_activity(activity, config)
+		if not prepared.get("ok", false):
+			_fail("drone course preparation refused: " + str(prepared.get("reason", "unknown")))
+			return false
 	var session: Node = activity.session
 	if not _check_graphics("activity ready"): return false
 	if not session.prepared or not str(session.fault_reason).is_empty():
@@ -616,6 +715,11 @@ func _load_activity(pilot_script: Script) -> bool:
 	identity.pilot = {source_sha256 = FileAccess.get_sha256(pilot.get_script().resource_path), profile = configured.duplicate(true)}
 	bound_session = session
 	bound_activity = activity
+	if pilot.has_method("bind_activity"):
+		var binding: Variant = pilot.bind_activity(activity)
+		if binding is Dictionary and not binding.get("ok", false):
+			_fail("course activity binding refused: " + str(binding.get("reason", "unknown")))
+			return false
 	if config.aircraft in CARS:
 		car_damage_stage = str(session.damage_visual_state().get("stage", ""))
 		session.event_added.connect(_on_car_event)
@@ -630,6 +734,7 @@ func _load_activity(pilot_script: Script) -> bool:
 	identity.initial_state = Array(session.sim.state)
 	identity.effective_lighting = activity.lighting_config.duplicate(true)
 	identity.effective_sky = activity.sky_config.duplicate(true)
+	if not _bind_course_observer(activity.field, configured): return false
 	if config.aircraft != DRONE:
 		var conditions: Script = load("res://render/world/conditions.gd")
 		var resolved: Dictionary = conditions.resolve()
@@ -1074,6 +1179,9 @@ func _car_disabled_flag() -> int:
 
 
 func _healthy_flight() -> bool:
+	if course_observer != null and not str(course_observer.failure).is_empty():
+		_fail("physical course evidence failed: " + str(course_observer.failure))
+		return false
 	if not _same_bound_session():
 		_fail("bound flight session was replaced or removed")
 		return false
@@ -1217,6 +1325,8 @@ func _begin(name_value: String) -> void:
 		start_drawn = Engine.get_frames_drawn(), start_undrawable = undrawable_intervals, start_focus_losses = focus_losses}
 	phase_frames.clear()
 	phase_frame_count = 0
+	if course_observer != null and name_value == _course_phase():
+		course_observer.begin(phase)
 	if name_value in PILOT_PHASES:
 		if config.has("render_scale") or config.get("graphics", "fixed") == "automatic":
 			phase.start_flight_3d_scaling = _flight_3d_scaling()
@@ -1298,6 +1408,12 @@ func _end(status: String = "complete", reason: String = "") -> void:
 	phase.sim_seconds = maxf(0.0, float(phase.end_sim_s) - float(phase.start_sim_s))
 	phase.status = status
 	phase.reason = reason
+	if course_observer != null and phase.name == _course_phase():
+		course_observer.end(phase)
+		if not str(course_observer.failure).is_empty():
+			phase.status = "failed"
+			phase.reason = str(course_observer.failure)
+			if failure.is_empty(): failure = phase.reason
 	phase.frames = phase_frame_count
 	phase.frame_ms = {}
 	phase.frame_statistics = "offline_from_verified_stream"
@@ -1351,6 +1467,11 @@ func _finish(success: bool) -> void:
 	running = false
 	if not phase.is_empty(): _end("complete" if success else "failed", failure)
 	_unbind()
+	if course_observer != null:
+		identity.course_evidence = course_observer.seal(success and failure.is_empty())
+		if not str(course_observer.failure).is_empty():
+			if failure.is_empty(): failure = str(course_observer.failure)
+			success = false
 	var coverage_complete := success
 	for record: Dictionary in phases:
 		if record.requested and record.status != "complete": coverage_complete = false
@@ -1396,6 +1517,8 @@ func _finish(success: bool) -> void:
 
 
 func _unbind() -> void:
+	if course_observer != null: course_observer.detach()
+	if pilot != null and pilot.has_method("unbind_activity"): pilot.unbind_activity()
 	if original_shell_reader.is_valid() and is_instance_valid(app) and pilot != null and not _is_vehicle_activity() and app._keyboard_reader == pilot.read_raw:
 		app._keyboard_reader = original_shell_reader
 	if config.get("aircraft", "") in CARS:

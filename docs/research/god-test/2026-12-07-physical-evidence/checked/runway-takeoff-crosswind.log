@@ -1,0 +1,10 @@
+Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org
+
+ok   explicit manifest and fresh evidence directory supplied
+ok   runway course manifest supplied
+ok   fresh evidence directory created
+ok   actual Club Field loaded
+aircraft data warning: inertia: Jyy = 0.3692 kg·m2 is 2.02× the scaled UltraStick25e value
+ok   actual runway surface table installed
+ok   requested weather installed
+FAIL ordinary runway start admitted: runway start: idle support pose unresolved: bounded line search found no feasible descent step 

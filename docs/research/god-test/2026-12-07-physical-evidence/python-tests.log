@@ -1,0 +1,217 @@
+.....................................  output: /tmp/tmptrys9855/run
+  engine log: /tmp/tmptrys9855/run/bridge/engine.log
+  identifying current source inputs
+  freezing current source and imports
+  launching application and waiting for debug bridge
+  debug bridge ready after 0.0 s
+  scenario finished; collecting final evidence
+  stopping owned application
+  verifying final source and engine evidence
+.frame_phases: no frametimes.json.frames.jsonl under /tmp/tmprig3hjjs
+.................godtest: resume is unsupported as a standalone command on an enrolled host; a source-bound resume adapter is not available
+..........  output: /tmp/tmpz6399s4r/run
+  engine log: /tmp/tmpz6399s4r/run/bridge/engine.log
+  identifying current source inputs
+  freezing current source and imports
+  launching application and waiting for debug bridge
+  debug bridge ready after 0.0 s
+  scenario finished; collecting final evidence
+  stopping owned application
+  verifying final source and engine evidence
+.  output: /tmp/tmpv9ive0je/run
+  engine log: /tmp/tmpv9ive0je/run/bridge/engine.log
+  identifying current source inputs
+.  output: /tmp/tmp2qz8lhmo/run
+  engine log: /tmp/tmp2qz8lhmo/run/bridge/engine.log
+  identifying current source inputs
+  freezing current source and imports
+  launching application and waiting for debug bridge
+  debug bridge ready after 0.0 s
+  RuntimeError: application exited before final runtime report; output: /tmp/tmp2qz8lhmo/run
+  stopping owned application
+  verifying final source and engine evidence
+...  output: /tmp/tmp00v39fe_/run
+  engine log: /tmp/tmp00v39fe_/run/bridge/engine.log
+  identifying current source inputs
+  freezing current source and imports
+  launching application and waiting for debug bridge
+  debug bridge ready after 0.0 s
+  RuntimeError: launched command does not identify the pinned engine executable; output: /tmp/tmp00v39fe_/run
+  stopping owned application
+  verifying final source and engine evidence
+  output: /tmp/tmprpmezc7x/run
+  engine log: /tmp/tmprpmezc7x/run/bridge/engine.log
+  identifying current source inputs
+  freezing current source and imports
+  launching application and waiting for debug bridge
+  debug bridge ready after 0.0 s
+  scenario finished; collecting final evidence
+  stopping owned application
+  verifying final source and engine evidence
+...............................................................  importing frozen source with a private profile (timeout 600 s); diagnostics: /tmp/tmpzghcpbtm/run/import-check
+  importing frozen source with a private profile (timeout 600 s); diagnostics: /tmp/tmp1ru7x5ge/run/import-check
+  importing frozen source with a private profile (timeout 600 s); diagnostics: /tmp/tmpzn_6dtys/run/import-check
+  importing frozen source with a private profile (timeout 600 s); diagnostics: /tmp/tmp9y5g6kze/run/import-check
+.  importing frozen source with a private profile (timeout 600 s); diagnostics: /tmp/tmph3qfgqyf/run/import-check
+  importing frozen source with a private profile (timeout 600 s); diagnostics: /tmp/tmpfwnlwkeo/run/import-check
+  importing frozen source with a private profile (timeout 600 s); diagnostics: /tmp/tmpmnbnbj7k/run/import-check
+  importing frozen source with a private profile (timeout 600 s); diagnostics: /tmp/tmprchyk6w1/run/import-check
+  importing frozen source with a private profile (timeout 600 s); diagnostics: /tmp/tmpanlaicn8/run/import-check
+..  importing frozen source with a private profile (timeout 600 s); diagnostics: /tmp/tmpp9yjjzd9/run/import-check
+.......  output: /tmp/tmppib2xl3p/run
+  engine log: /tmp/tmppib2xl3p/run/bridge/engine.log
+  identifying current source inputs
+..............................................usage: godtest performance-tour [-h] [--manifest MANIFEST] [--dry-run]
+                                [--headless]
+                                [--vehicle {jensen-das-ugly-stik-60,stik-electric-6s,gp-extra-300s-60,extra-300-electric,guaro3d-twin-porter,p51d-mustang-120,f4u-corsair-250,sebart-avanti-s-a200-p100rx,turbo-lumber-evolution,moonrunner-x99,xcell-60-research,openrc-fpv5-x1,mt8-bisonte,monster-car-2,rc-blimp-5m}]
+                                [--time {blue_hour,dawn,day,evening,golden_hour,moonrise,night,night_dark,sunset}]
+                                [--weather {calm,cool-dense,crosswind,gusty,hot-high,steady,turbulent,updraft}]
+                                [--sky {broken,cirrus,classic,clear,distant_storm,electrical_storm,fair_cumulus,overcast,prestorm}]
+                                [--start {runway,airborne,hand_launch,track}]
+                                [--landscape {club_field,green_paradise}]
+                                [--resolution RESOLUTION]
+                                [--scene-detail {low,medium,high,extreme}]
+                                [--camera {pilot,chase,flyby,orbit,closeup,fpv}]
+                                [--rendering-method {auto,forward_plus,mobile,gl_compatibility}]
+                                [--rendering-driver {auto,vulkan,metal,d3d12,opengl3}]
+                                [--window-mode {windowed,borderless}]
+                                [--max-fps {0,30,60,90,120,144,165,240}]
+                                [--vsync-mode {enabled,disabled}]
+                                [--render-scale {100,85,75,67,50}]
+                                [--dynamic-resolution-fps {0,30,60,90,120}]
+                                [--graphics {fixed,automatic}]
+                                [--phase {airship_cruise,approach,car_course,car_drive,climb_right,drone_course,environment,farmhouse,flag,home,landing,large_loop,loading,menu_controls,menu_settings,pause,recover,right_circuit,roll,rotor_hover,rotor_takeoff,runway_circuit,selection,settings,shutdown,startup,stop,takeoff}]
+                                [--entry {continuous,isolated}] [--seed SEED]
+                                [--cycles CYCLES] [--sample-s SAMPLE_S]
+                                [--pause-s PAUSE_S] [--minutes MINUTES]
+                                [--timeout-s TIMEOUT_S]
+                                [--phase-timeout-s PHASE_TIMEOUT_S]
+                                [--repeats REPEATS] [--resources]
+                                [--godot GODOT] [--snapshot SNAPSHOT]
+                                [--out OUT]
+godtest performance-tour: error: argument --graphics: invalid choice: 'minimal' (choose from fixed, automatic)
+.............................................................GOD TEST 1/3: performance-tour-jensen-das-ugly-stik-60
+godtest: interrupted; owned launch cleanup attempted; no subsequent suite cases started
+Retrying or starting 1/3: performance-tour-jensen-das-ugly-stik-60
+Retrying or starting 2/3: performance-tour-sebart-avanti-s-a200-p100rx
+Retrying or starting 3/3: performance-tour-f4u-corsair-250
+.{
+  "suite": "/tmp/tmpuztp0ubx/retry",
+  "data": "valid",
+  "coverage": "complete",
+  "performance": "not_qualified",
+  "issues": []
+}
+Retrying or starting 2/3: performance-tour-sebart-avanti-s-a200-p100rx
+Retrying or starting 3/3: performance-tour-f4u-corsair-250
+.{
+  "suite": "/tmp/tmp78s4yh87/retry",
+  "data": "valid",
+  "coverage": "complete",
+  "performance": "not_qualified",
+  "issues": []
+}
+Retrying or starting 2/3: performance-tour-sebart-avanti-s-a200-p100rx
+..{
+  "suite": "/tmp/tmpotsyfkq7/final",
+  "data": "valid",
+  "coverage": "complete",
+  "performance": "not_qualified",
+  "issues": []
+}
+Retrying or starting 1/3: performance-tour-jensen-das-ugly-stik-60
+Retrying or starting 1/3: performance-tour-jensen-das-ugly-stik-60
+.........{
+  "suite": "/tmp/tmp_rraug62/final",
+  "data": "valid",
+  "coverage": "complete",
+  "performance": "not_qualified",
+  "issues": []
+}
+{
+  "run_dir": "/tmp/tmpuz0j2pbt/source",
+  "suite": "performance-tour-v1",
+  "data": "valid",
+  "coverage": "complete",
+  "performance": "not_qualified",
+  "issues": []
+}
+{
+  "suite": "/tmp/tmp_oxm07ek/reused",
+  "data": "valid",
+  "coverage": "complete",
+  "performance": "not_qualified",
+  "issues": [
+    "case 1 0-4-recover: pacing screen target missed; inspect the retained CPU/GPU and stutter evidence as hypotheses, not a diagnosed cause",
+    "case 1 0-5-runway_circuit: pacing screen target missed; inspect the retained CPU/GPU and stutter evidence as hypotheses, not a diagnosed cause",
+    "case 2 0-4-recover: pacing screen target missed; inspect the retained CPU/GPU and stutter evidence as hypotheses, not a diagnosed cause",
+    "case 2 0-5-runway_circuit: pacing screen target missed; inspect the retained CPU/GPU and stutter evidence as hypotheses, not a diagnosed cause",
+    "case 3 0-4-recover: pacing screen target missed; inspect the retained CPU/GPU and stutter evidence as hypotheses, not a diagnosed cause",
+    "case 3 0-5-runway_circuit: pacing screen target missed; inspect the retained CPU/GPU and stutter evidence as hypotheses, not a diagnosed cause"
+  ]
+}
+GOD TEST 1/3: performance-tour-jensen-das-ugly-stik-60
+{
+  "run_dir": "/tmp/tmp0jgkfwld/initial/001-performance-tour-jensen-das-ugly-stik-60",
+  "scenario": "performance-tour-jensen-das-ugly-stik-60",
+  "aircraft": "jensen-das-ugly-stik-60",
+  "execution": "completed",
+  "data": "valid",
+  "coverage": "complete",
+  "flight": "completed",
+  "performance": "not_qualified",
+  "issues": []
+}
+GOD TEST 2/3: performance-tour-sebart-avanti-s-a200-p100rx
+{
+  "run_dir": "/tmp/tmp0jgkfwld/initial/002-performance-tour-sebart-avanti-s-a200-p100rx",
+  "scenario": "performance-tour-sebart-avanti-s-a200-p100rx",
+  "aircraft": "sebart-avanti-s-a200-p100rx",
+  "execution": "completed",
+  "data": "valid",
+  "coverage": "complete",
+  "flight": "completed",
+  "performance": "not_qualified",
+  "issues": []
+}
+GOD TEST 3/3: performance-tour-f4u-corsair-250
+{
+  "run_dir": "/tmp/tmp0jgkfwld/initial/003-performance-tour-f4u-corsair-250",
+  "scenario": "performance-tour-f4u-corsair-250",
+  "aircraft": "f4u-corsair-250",
+  "execution": "completed",
+  "data": "valid",
+  "coverage": "complete",
+  "flight": "completed",
+  "performance": "not_qualified",
+  "issues": []
+}
+.{
+  "report": "/tmp/tmp0jgkfwld/initial/report.html",
+  "data": "valid",
+  "coverage": "complete",
+  "performance": "not_qualified",
+  "issues": []
+}
+{
+  "suite": "/tmp/tmp0jgkfwld/retry",
+  "data": "valid",
+  "coverage": "complete",
+  "performance": "not_qualified",
+  "issues": []
+}
+Retrying or starting 2/3: performance-tour-sebart-avanti-s-a200-p100rx
+Retrying or starting 2/3: performance-tour-sebart-avanti-s-a200-p100rx
+Retrying or starting 3/3: performance-tour-f4u-corsair-250
+...........................
+----------------------------------------------------------------------
+Ran 291 tests in 11.585s
+
+OK
+{
+  "suite": "/tmp/tmpbfytzat2/final",
+  "data": "valid",
+  "coverage": "complete",
+  "performance": "not_qualified",
+  "issues": []
+}

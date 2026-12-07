@@ -1,0 +1,42 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "150fed75-b00f-403c-9d96-64c292ef743e",
+  "command": [
+    ".tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "/workspace/scratch/266fbbce247d/OpenRCsimulator/research/performance/godtest/test_car_course_session.gd",
+    "--",
+    "--vehicle=mt8-bisonte",
+    "--mode=circuit",
+    "--pace=fast"
+  ],
+  "cwd": "/workspace/scratch/266fbbce247d/OpenRCsimulator",
+  "started_utc": "2026-12-07T14:02:25.450862+00:00",
+  "label": "car-fast-circuit-fix-01",
+  "log": "/workspace/scratch/266fbbce247d/physical-work/checks/car-fast-circuit-fix-01-eaqkcsv8/engine.log",
+  "report": "/workspace/scratch/266fbbce247d/physical-work/checks/car-fast-circuit-fix-01-eaqkcsv8/report.json",
+  "timeout_seconds": 300.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 81.528279,
+  "log_bytes": 13835,
+  "log_sha256": "aaa8b25cd00940bbe44dc229134107c122b6f51a362ca7a49f9c61d02bf5366f"
+}

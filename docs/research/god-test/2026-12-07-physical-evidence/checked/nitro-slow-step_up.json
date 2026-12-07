@@ -1,0 +1,42 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "e92138a2-9577-463f-a850-d34acb5882cb",
+  "command": [
+    ".tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "/workspace/scratch/266fbbce247d/OpenRCsimulator/research/performance/godtest/test_car_course_session.gd",
+    "--",
+    "--vehicle=monster-car-2",
+    "--mode=step_up",
+    "--pace=slow"
+  ],
+  "cwd": "/workspace/scratch/266fbbce247d/OpenRCsimulator",
+  "started_utc": "2026-12-07T13:57:19.650307+00:00",
+  "label": "car-final-monster-car-2-slow-step_up",
+  "log": "/workspace/scratch/266fbbce247d/physical-work/checks/car-final-monster-car-2-slow-step_up-n_thqvtw/engine.log",
+  "report": "/workspace/scratch/266fbbce247d/physical-work/checks/car-final-monster-car-2-slow-step_up-n_thqvtw/report.json",
+  "timeout_seconds": 500.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 88.049444,
+  "log_bytes": 7506,
+  "log_sha256": "71b26ae016dc28ac25387e81003739f651b78444ddb8388bed1ba9b3afc8e55f"
+}

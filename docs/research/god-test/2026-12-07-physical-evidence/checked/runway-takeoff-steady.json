@@ -1,0 +1,40 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "fd83effe-f400-4d2a-ac61-1fa6c16b07e3",
+  "command": [
+    ".tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "/workspace/scratch/266fbbce247d/OpenRCsimulator/research/performance/godtest/test_runway_course_session.gd"
+  ],
+  "cwd": "/workspace/scratch/266fbbce247d/OpenRCsimulator",
+  "started_utc": "2026-12-07T14:01:48.360732+00:00",
+  "label": "runway-steady-04",
+  "log": "/workspace/scratch/266fbbce247d/physical-work/checks/runway-steady-04-3h_wao8l/engine.log",
+  "report": "/workspace/scratch/266fbbce247d/physical-work/checks/runway-steady-04-3h_wao8l/report.json",
+  "timeout_seconds": 120.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [
+    "RUNWAY_COURSE_SESSION"
+  ],
+  "process_exit": 0,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "passed",
+  "detail": "",
+  "exit_code": 0,
+  "ok": true,
+  "elapsed_seconds": 12.539367,
+  "log_bytes": 1973,
+  "log_sha256": "c3180f49df11de27465705110f11e95e7cb148decf665fa4946a2cb553127070"
+}

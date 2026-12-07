@@ -1,0 +1,190 @@
+{
+  "format": "openrc-physical-course-verification-v1",
+  "date": "2026-12-07",
+  "parent_commit": "32cd6b3fe69a903bc5f466ae9f83d7ca603b4ccc",
+  "runtime_baseline": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+  "branch": "codex/godtest-audit-and-plans-2026-12-07",
+  "engine": {
+    "version": "4.8.beta2.official.cafc17a19",
+    "sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+    "source": "repository app/get-godot.sh, SHA-512 checked download"
+  },
+  "python": {
+    "tests": 291,
+    "passed": true,
+    "log": "python-tests.log",
+    "log_sha256": "e9f6ef12e9a551f0ce8f13d5473035cf189f3f09e78c6d5c24195679315802ef"
+  },
+  "focused_checks": [
+    {
+      "id": "driver-admission",
+      "assertion_count": 83,
+      "checked": {
+        "report": "checked/driver-admission.json",
+        "log": "checked/driver-admission.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "d5b1521feacc7a22ceefe6f6280baaf95d4ec74d76eb629ecc0dcedf45dbc417",
+        "log_sha256": "9897231286e952c648620e4810b6d4fca9200feb2cfb8dc6a8aeb3c25ec25ae7"
+      }
+    },
+    {
+      "id": "car-pilot-guards",
+      "assertion_count": 71,
+      "checked": {
+        "report": "checked/car-pilot-guards.json",
+        "log": "checked/car-pilot-guards.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "02e5482756a5055d3931d582d89be5016225e67981e0de45d8258d250f7ce9b9",
+        "log_sha256": "2cb911dd3ce9fc0ac13c325a2a169ab6c41ca56979a7c85ff787d84f76ec5bc1"
+      }
+    },
+    {
+      "id": "drone-pilot-guards",
+      "assertion_count": 32,
+      "checked": {
+        "report": "checked/drone-pilot-guards.json",
+        "log": "checked/drone-pilot-guards.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "b294d557953753af4c9462080eeb631cd403ad1fc73adf2576b84992176657f1",
+        "log_sha256": "db10632c30a9f9eb70fce6ab12d3df70458dd998eb9f315cb79246fdae1a568a"
+      }
+    },
+    {
+      "id": "legacy-pilot",
+      "assertion_count": null,
+      "checked": {
+        "report": "checked/legacy-pilot.json",
+        "log": "checked/legacy-pilot.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "c168e1e1818761c419dd532ef7cb812b5014ec5ea5bbe1e539bf0ac31217f644",
+        "log_sha256": "e970a28f26da0cb63c9910ba519e423b9ee6eeff681dccfc15298dfdf7c07abd"
+      }
+    },
+    {
+      "id": "drone-activity-oval",
+      "assertion_count": null,
+      "checked": {
+        "report": "checked/drone-activity-oval.json",
+        "log": "checked/drone-activity-oval.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "7d4a69e42890a1f1eda214a2b892978eb67b10b9b187204d03da214bfaf747c3",
+        "log_sha256": "834b9413edae657f05660fcf026774e14dcf40629bb7d394f8904935ee707831"
+      }
+    },
+    {
+      "id": "drone-activity-tower",
+      "assertion_count": null,
+      "checked": {
+        "report": "checked/drone-activity-tower.json",
+        "log": "checked/drone-activity-tower.log",
+        "ok": true,
+        "process_exit": 0,
+        "engine_errors": 0,
+        "engine_warnings": 0,
+        "report_sha256": "8a29b8715353a77ed98afd78b7bb85519162beaabcaeb1048539012c5982c6bd",
+        "log_sha256": "c01952f0715666e790b6085fe9ad0200f9cbdf2695e5ac2cc0b8e2a5f5810022"
+      }
+    }
+  ],
+  "physical_cases": {
+    "count": 20,
+    "passed": 14,
+    "failed": 6,
+    "record": "sessions.json"
+  },
+  "final_code_sha256": {
+    "app/debug/godtest_driver.gd": "f01b5e23f40f2a04b34f09ce6d1cad3052b2df0d5c4ffa2d40c180648fd76180",
+    "research/performance/godtest/activity_pilot.gd": "307c5065a16a6d2122eeb0590b9af4830c645223cab028fcdab84e674fb4d5a6",
+    "research/performance/godtest/car_course_pilot.gd": "4ada40d30811d36ab444736a41d500b0de1eb5f180c4d940d1ec04943b0bb451",
+    "research/performance/godtest/course_observer.gd": "442f68f6c75f29c962daf1c9e2320ed224f1761b15eefd096a90125f62f51d0b",
+    "research/performance/godtest/drone_course_pilot.gd": "dfbb0705d42f1f58b5a60de4279de7a1fa46f596f5f3ee95fc7261526072fb75",
+    "research/performance/godtest/frames.gd": "2f589f0e9d6ad04ce4d72e102a8c9b862bb2d5e451e32ee150aafeabcbf1cf83",
+    "research/performance/godtest/pilot.gd": "37a2043f65ee08033c6b7e1bcd9261b9ebc891ab18b11e16649ce2c1a9e1dc63",
+    "research/performance/godtest/rotor_pilot.gd": "93ae038a51491a3154787cb9cdbb3f430ba6560453a892981a4564e825bf2559",
+    "research/performance/godtest/runway_circuit.gd": "9d8d6b412f1bb33ed8da11b1704940359e1b2d6c21dc1b2e1f14d7cc22a95103",
+    "research/performance/godtest/test_car_course_pilot.gd": "313ffbd53b35f5f88fb438a8d94f2e967081d64224920de54b90999ba8062be2",
+    "research/performance/godtest/test_car_course_session.gd": "50e1900e002e7673bbf7668e50a25afa09a5654e8ca9f821c051847e2534539e",
+    "research/performance/godtest/test_course_driver.gd": "e8933fb3d221e42ab58d438e32eb86f576da169589659005642170e706ea45fe",
+    "research/performance/godtest/test_drone_course_activity.gd": "94a4f8f620057a95ced18162310ef1846d7d4a0e266a5ed6c4e4962dc1fda969",
+    "research/performance/godtest/test_drone_course_pilot.gd": "9e977c8ce4964343e91f445f51232ed78cc78f1b6b65460717856d0e643c71bb",
+    "research/performance/godtest/test_drone_course_session.gd": "6374c03fda20119695f5de2215b4c855d1cb4e838869f4f059a1b4409d19a825",
+    "research/performance/godtest/test_frames.gd": "3409d0eda7758e1b6fc952fbdf9ad29d9de81beba281b92f1b43c6e10ba131b6",
+    "research/performance/godtest/test_graphics_profile.gd": "a1fbcfb64ef510b38e6783c9e115dadf3163d15121120210831432cff15b8170",
+    "research/performance/godtest/test_menu_safety.gd": "482586efa4d477bdfbdb049c6258b3d8e21dbc99f322ba0987e67b93dafd902a",
+    "research/performance/godtest/test_pilot.gd": "697d79d659afac043dbc8d39b09574f17f184ab352d04a71cd48c60c0b8a4ff0",
+    "research/performance/godtest/test_runway_circuit.gd": "43c9cedf738155ce431276aa0079ebb33ee74256829925ab3551c23bed18f4ab",
+    "research/performance/godtest/test_runway_course_session.gd": "3c900ed03510632bcb66121d0f7b619113d889ed9339a7706136ca4a400a8d10",
+    "research/performance/godtest/test_startup_guard.gd": "79ad7e355c3c38522fef0fbd9f257b731b910c11745c831255e436af7677d117",
+    "tools/godtest/activity_evidence.py": "405ae2c86550dbb23a87fde965be8032dcd008b6bcf7145a41c71d66dc316642",
+    "tools/godtest/admission.py": "b61efa942e2424b1675a87e293a0f68486e6f2d29ff8d3282068452e73c657c7",
+    "tools/godtest/analysis.py": "218e6c9f5ebe5e04a9bdc54078b013868fa85f4ad32c2e85dcec9b712adb2ec6",
+    "tools/godtest/catalog.py": "fc363d01c6558666c97b8072adff3448f3ca30a1487fea769cc572f7366bdf1c",
+    "tools/godtest/course_catalog.py": "fa618e0cbd0a05fff5b3d8c06dcf24e69f6911980abe55bb5bdd791506da2d8a",
+    "tools/godtest/course_evidence.py": "e31d27daadc67ed7d206b9dac986166192966761de8cb5d6ab0307592892c3a9",
+    "tools/godtest/frame_monitor.py": "128db2bf44109fcbefcc70d466c5c15f809030e7035c3dbbdbf6110190bdeccd",
+    "tools/godtest/frame_phases.py": "65e0041cd3e1c45c2146ac539c5839132b6c07b39a342e8b5709dc4ad1c0445c",
+    "tools/godtest/godtest.py": "b277543d68e877f97a9e82581f2ca80bc0e603386a56320d933be0359ccdc30b",
+    "tools/godtest/gpu_coverage.py": "d6ff2baf1760094d892c7fcc92f6e97908aff4866313f2e521afa913067b5879",
+    "tools/godtest/graphics_evidence.py": "4b4ee83a141db815a428c30228e4aad1c1cfc85c3baa0a0dfe7597d9333f5fa5",
+    "tools/godtest/hardware.py": "b1470f0c990c6c273c3915f0ae2e3789a25b12b8619cdc89166f4311d7bad4e6",
+    "tools/godtest/isolation.py": "2ce2368119bf11b77a511d819b71cfedd49838d9bac56522efc05a5803ca63c8",
+    "tools/godtest/pace_windows.py": "cc1eb6269346eb682161f8b8efd56a1cf7cfdf9b77c34e84dba11efc2e60884e",
+    "tools/godtest/render_evidence.py": "93235343ef005c089275157e3620faf969f2f7a8d987484b5c2168dfb49de0bb",
+    "tools/godtest/resource_coverage.py": "22fd747bc63ed491b2faff56bf5a1d67bff6598e7078a8ce99896fbfaf2ecde3",
+    "tools/godtest/runner.py": "b640045d03e4414c056290f54a229b453cdfe9d12be0b3d3a548001536fc67e5",
+    "tools/godtest/test_activity_evidence.py": "651bb1f75ece7e72afc1e8bfc96eab760e51430fc531f8eea0010a7c401b670e",
+    "tools/godtest/test_admission.py": "984db86cc318f985f60bbd922ba4d8acdff2bd37222b485188b53c4a62241459",
+    "tools/godtest/test_brief_report.py": "05a34813aec03494e32371a7480422c022206b13210cab78187ec12ad58b2a8a",
+    "tools/godtest/test_course_catalog.py": "fe9962521385de90c8f814397770d0e4b0f0b2e6ce01750bfd3fc3c97b200eb0",
+    "tools/godtest/test_course_evidence.py": "94346a3dcf33dd2e20735934b6c11116a1f4a70acb323964f03ad3e091bf9254",
+    "tools/godtest/test_frame_monitor.py": "866dcc34ba8848325d75c94441e01f7a82ca30bc1d744816047c2d950c7d1b07",
+    "tools/godtest/test_frame_phases.py": "3f263be70ea3551acae769da2ef8715536dc02a17e8275810feebee8d8f99ffa",
+    "tools/godtest/test_godtest.py": "46abcaa3dd6a5cc87cb1840121f62482a394b73f59cef3681f0692de9153515e",
+    "tools/godtest/test_gpu_coverage.py": "6e0d3b80d157ed0f3d76b2d80124827d419b55cbb94bc29ae1fc88f1239bb293",
+    "tools/godtest/test_graphics_evidence.py": "efdafdfa22084e5be3e2d73cd1859058a15796087ac8c2101eb0d0cdc077a29a",
+    "tools/godtest/test_hardware.py": "84856cc6a67c48e8e395bdf6f70306b16a7cc055b54118f253556b9b7e40c331",
+    "tools/godtest/test_live_progress.py": "d8a2dbe08261d4c4956dafd9d55130020fbf73a580f1822a76f1a5a4c1fbadd2",
+    "tools/godtest/test_local_pace_report.py": "ddacf5a13a165d1c39263ef7b4bc9a3545368f97e077c1a515bacf85701b3184",
+    "tools/godtest/test_managed_admission.py": "2c17161b17a7a6f0097d22ee23f0d1b84b1f484345cd2eca18f0e85292b48c1b",
+    "tools/godtest/test_monitoring.py": "fed967abe355c92d9a871035a8e5efda15ee34911c802a45fd95372941394c69",
+    "tools/godtest/test_pace_windows.py": "f95ae03e2c32c48a8d9289b259fb364e058c66dfa8b902b2154d6605d3bae3c5",
+    "tools/godtest/test_platform.py": "7dec251be8b83bddbf44b15659a8b70f436ec29e5eded919ad7da4a3763e43c7",
+    "tools/godtest/test_render_evidence.py": "a9fd2f9a4e308a368a957d40920ec5fabd218fa55f91778babf0d8f7870a8963",
+    "tools/godtest/test_rendering_evidence.py": "68d059e0f066b8b7096c11fc679d7f37a9381aa2e6645d99e98a0e3b924a17d8",
+    "tools/godtest/test_resource_coverage.py": "cadec019ebfdeea59f0665033b1a11401e499e6e879240ae810647c0af046716",
+    "tools/godtest/test_resume_tour.py": "983228a02e13cf038468542ab3590775a32de3d64082da2cace13e430318ca8c",
+    "tools/godtest/test_tour_report.py": "c85b647b9ebff36fd012959209495ee5fc3f279312b0faf5b507efc2db693771",
+    "tools/godtest/test_vehicle_campaign.py": "0a0c4f6683dfab95d0296138ca7b859f742e8d0b41c615f2b8814f98ff451d7a",
+    "tools/godtest/tour_report.py": "9e3e91c778d31c7517a76cba0f01f7090dc6cb8c09ffd2750cde293a96ea3db1"
+  },
+  "earlier_inputs": {
+    "car_baseline_pilot_sha256": "5144d5e6a5658f4f4836083c99cc765071502a25d99a0afa2609f992c90f93b1",
+    "car_final_pilot_sha256": "4ada40d30811d36ab444736a41d500b0de1eb5f180c4d940d1ec04943b0bb451",
+    "drone_session_observer_sha256": "9fa679946a970a72368c5123c8f3c9839945cc19d2afc4f02f026afc426cab7f",
+    "final_observer_sha256": "442f68f6c75f29c962daf1c9e2320ed224f1761b15eefd096a90125f62f51d0b",
+    "observer_delta": "Only plane begin.initial_state was added; car and drone callbacks are unchanged.",
+    "pilot_delta": "Only final fast-circuit approach after preceding gates was changed; exact matrix scope is documented."
+  },
+  "limits": [
+    "No complete AppRoot/Home-to-shutdown run",
+    "No rendered/audio/GPU or physical-HID qualification",
+    "No native backend parity or empirical physical validation",
+    "Shared-host wall times are not performance results",
+    "Full project CI was not run; this is affected-tooling and session verification"
+  ]
+}

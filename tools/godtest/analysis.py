@@ -19,11 +19,12 @@ from render_evidence import RenderAccumulator, validate_rendering
 from gpu_coverage import validate_gpu_timing
 from graphics_evidence import validate_graphics
 from activity_evidence import activity_problems
+from course_evidence import evaluate as evaluate_course
 
 REDUCER_SOURCES = {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
                    for name in ("analysis.py", "catalog.py", "runner.py", "resource_coverage.py",
                                 "gpu_coverage.py", "pace_windows.py", "render_evidence.py", "graphics_evidence.py",
-                                "activity_evidence.py")}
+                                "activity_evidence.py", "course_catalog.py", "course_evidence.py")}
 REDUCER_SHA256 = hashlib.sha256(json.dumps(REDUCER_SOURCES, sort_keys=True).encode()).hexdigest()
 
 
@@ -687,8 +688,15 @@ def report(directory: Path, *, write: bool = True) -> dict:
         coverage = "partial"
     if any(p.get("requested") and p.get("status") != "complete" for p in phase_records):
         coverage = "partial"
+    course_evidence = {"issues": [], "summaries": []}
     if manifest_valid:
-        activity_issues = activity_problems(directory, manifest, requested_manifest, runtime, phase_records)
+        if "course" in manifest:
+            course_evidence = evaluate_course(directory, manifest, runtime, phase_records)
+            activity_issues = list(course_evidence["issues"])
+            if {key: manifest.get(key) for key in requested_manifest} != requested_manifest:
+                activity_issues.append("requested physical course and resolved workload differ")
+        else:
+            activity_issues = activity_problems(directory, manifest, requested_manifest, runtime, phase_records)
         if activity_issues:
             problems.extend(activity_issues)
             coverage = "partial"
@@ -785,7 +793,8 @@ def report(directory: Path, *, write: bool = True) -> dict:
                   phases=phase_records, metrics=runtime.get("metrics", {}), integrity=integrity, graphics=graphics,
                   targets=targets, loading=loading, resources=resources, shutdown=shutdown,
                   flight_observations=flight_observations, frame_watch=watched,
-                  physics_backend=runtime.get("identity", {}).get("backend", {}), gpu=gpu, monitoring=monitoring)
+                  physics_backend=runtime.get("identity", {}).get("backend", {}), gpu=gpu, monitoring=monitoring,
+                  course_evidence=course_evidence)
     if write:
         write_json(directory / "report.json", result)
         def number(value):
@@ -823,6 +832,12 @@ def report(directory: Path, *, write: bool = True) -> dict:
             section = ("<h2>Activity movement</h2><table><tr><th>Phase</th><th>Moving time (sim s)</th>"
                        "<th>Forward displacement (m)</th><th>Peak horizontal speed (m/s)</th><th>Outcome</th></tr>"
                        + "".join(activity_rows) + "</table><p><a href='trajectory.csv'>Sampled trajectory</a></p>")
+            document = document.replace("</html>", section + "</html>")
+        if "course" in manifest:
+            section = ("<h2>Physical course observations</h2><p>Accepted simulation evidence; "
+                       "experimental guidance. Physical and target-hardware qualification remain separate.</p>"
+                       "<p><a href='course-evidence.jsonl'>Accepted-tick course evidence</a></p><pre>"
+                       + html.escape(json.dumps(course_evidence, indent=2)) + "</pre>")
             document = document.replace("</html>", section + "</html>")
         flight_notes = "".join(f"<li>{html.escape(str(item['phase_id']))}: wheel contact outside the runway rectangle was observed (minimum margin {item['minimum_wheel_runway_margin_m']:.2f} m). Collection and stopping coverage do not establish a successful runway landing.</li>" for item in flight_observations if item["wheel_outside_runway_observed"])
         if flight_notes:

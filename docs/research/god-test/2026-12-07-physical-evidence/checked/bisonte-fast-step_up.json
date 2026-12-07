@@ -1,0 +1,42 @@
+{
+  "format": "openrc-godot-check v1",
+  "capture_id": "23b9c9ff-0a99-48e3-b971-d2f343189c27",
+  "command": [
+    ".tools/Godot_v4.8-beta2_linux.x86_64",
+    "--headless",
+    "--path",
+    "app",
+    "--audio-driver",
+    "Dummy",
+    "--script",
+    "/workspace/scratch/266fbbce247d/OpenRCsimulator/research/performance/godtest/test_car_course_session.gd",
+    "--",
+    "--vehicle=mt8-bisonte",
+    "--mode=step_up",
+    "--pace=fast"
+  ],
+  "cwd": "/workspace/scratch/266fbbce247d/OpenRCsimulator",
+  "started_utc": "2026-12-07T13:57:19.544987+00:00",
+  "label": "car-final-mt8-bisonte-fast-step_up",
+  "log": "/workspace/scratch/266fbbce247d/physical-work/checks/car-final-mt8-bisonte-fast-step_up-rqyfi445/engine.log",
+  "report": "/workspace/scratch/266fbbce247d/physical-work/checks/car-final-mt8-bisonte-fast-step_up-rqyfi445/report.json",
+  "timeout_seconds": 500.0,
+  "max_log_bytes": 8388608,
+  "warnings_as_errors": false,
+  "required_text": [],
+  "process_exit": 1,
+  "complete": true,
+  "counts": {
+    "error": 0,
+    "warning": 0
+  },
+  "diagnostics": [],
+  "missing_required_text": [],
+  "reason": "process_exit",
+  "detail": "",
+  "exit_code": 1,
+  "ok": false,
+  "elapsed_seconds": 20.695211,
+  "log_bytes": 5224,
+  "log_sha256": "887ad7a0bfaf9373411b033adea564ba3b5fe77f04ff85df7954a18aa9cd386c"
+}
