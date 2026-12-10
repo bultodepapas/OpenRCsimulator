@@ -45,8 +45,8 @@ Verification: [`test_render_low_end_costs.gd`](../../../app/tests/test_render_lo
 
 Expected effect on Low, from the A/B rows above:
 - about 2.5 ms with the default classic sky;
-- about 1 ms while a smoke pool is idle;
-- about 0.6 ms while smoke is drawn.
+- about 1 ms while a smoke pool is idle (Megatron only; Primis measured ≈0, see below);
+- about 0.6 ms while smoke is drawn (Megatron only).
 
 These are UHD 630 headless-compositor measurements, not a complete-route FPS claim.
 
@@ -61,7 +61,7 @@ The ground cost depends on the view. With the aircraft against the sky, hiding t
 | 4-triangle plane | 2 | 0.45–0.69 ms (sky view) | changed |
 | Relief at 360 azimuth samples | 21,240 | 1.55–1.70 ms (horizon view) | changed |
 | Re-triangulated flat interior (centre to 800 m) | 79,110 | ≈0 | 806 pixels ±1/255 |
-| **Near disc + 16 far azimuth sectors** | 85,219 drawn as 17 pieces; ~42k culled | **0.52–0.86 ms (horizon view)** | **identical (0 pixels)** |
+| **Near disc + 16 far azimuth sectors** | 85,219 drawn as 17 pieces; ~42k culled | **0.23–0.37 ms (horizon view, Primis)** | **identical (0 pixels)** |
 
 So the ground costs vertex work, not shading. The single 360° mesh surrounds the pilot camera at the origin, so the GPU transformed all of it every frame, including the half behind the view. Splitting it into 16 azimuth wedges from the centre did not help: every wedge's bounding box contains the camera, so none was culled. Keeping the near disc whole and splitting only the far annulus did help.
 
@@ -76,7 +76,15 @@ So the ground costs vertex work, not shading. The single 360° mesh surrounds th
 - 35 field suites pass; `check_field_pack` needs an exported pack and was not run.
 - On Megatron the production build matched the former single mesh in two byte-identical capture pairs.
 
-A later production A/B could not resolve the saving: the host was busier, and baselines moved 15.5–19.7 ms within seconds. The 0.52–0.86 ms figure comes from the quieter session above.
+**Measured saving.** On Primis (same UHD 630, quieter host) the production build, sectors against the former single mesh in the horizon view, saved 0.23–0.37 ms GPU and 0.22–0.38 ms wall in all 6 baseline–toggle–baseline repetitions, with 0 differing pixels. Megatron's in-session 0.52–0.86 ms was inflated by host noise; its production A/B could not resolve the saving because baselines moved 15.5–19.7 ms within seconds.
+
+## Primis re-check of the Low options
+
+The same view on Primis, 4 baseline–toggle–baseline repetitions each:
+- **Cirrus:** restoring it on Low adds 2.26–2.29 ms GPU, so Low saves about 2.3 ms. This confirms the Megatron 2.2–3.1 ms.
+- **Idle smoke pool:** drawing the idle pool with proximity fade added −0.14 to +0.05 ms, that is nothing measurable. This contradicts Megatron's 0.7–1.3 ms, which was likely host noise. Hiding idle pools stays correct, since it avoids work at no visual cost, but its saving is not established.
+- **Active smoke without proximity fade:** not measured. The paused session had no emitting source, so the Low saving while smoke is drawn remains the Megatron estimate.
+
 
 ## Open candidates
 
@@ -85,4 +93,4 @@ A later production A/B could not resolve the saving: the host was busier, and ba
 - **Unbatched aircraft (~1.35 ms):** extending the flight shell beyond the Extra.
 - **Dusk and night field lights (~1.5 ms):** a Low option would change night visuals and needs an owner decision.
 
-The raw ablation output and driver scripts are kept on the benchmark container, not in Git.
+The raw ablation output and driver scripts are kept on the Megatron benchmark container, not in Git; the Primis scratch workspace was deleted after the runs.
