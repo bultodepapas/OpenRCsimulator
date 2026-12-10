@@ -22,6 +22,8 @@ Audited [OpenRC Simulator at 330d3a6](https://github.com/bultodepapas/OpenRCsimu
 
 [Isolated checks and reproduction](#isolated-checks-and-reproduction) describe the controls and limits. Code links establish reachable work. No full-game, native backend or target-GPU performance run was made for this revision. [The validation plan](#verification-and-release-decisions) separates CPU, GPU, memory and transition costs.
 
+[Twenty follow-up investigations](2026-12-10-menu-source-studies.md) connect the code to engine sources, community reports and technical guides. They include a Workshop reveal test, a Hangar search comparison and a radio input check.
+
 ## What is already stopped
 
 - [Startup](../../../app/ui/startup.gd#L118-L135) draws the brand before starting its dedicated scene loader. [The handoff](../../../app/ui/startup.gd#L350-L379) stages first Home. [AppRoot](../../../app/app_root.gd#L760-L835) overlaps the selected model request with world construction, draws 3D once, then installs the menu. The first interactive frame still depends on both builds.
