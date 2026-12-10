@@ -1,4 +1,4 @@
-## Stock paint schemes for the HX-700 helicopter and the RC cars (render only).
+## Stock paint schemes for selected aircraft and RC cars (render only).
 ## Each vehicle has an always-on `base` (fixes the export lost, such as the HX-700 carbon fibre that Blender
 ## kept as an unbaked procedural) and optional named skins. Bindings match imported glTF material names and
 ## replace them with per-instance surface overrides, usually StandardMaterial3D copies that lights,
@@ -132,8 +132,8 @@ static func apply(root: Node, vehicle_id: String, skin_id := "", layers: Array =
 						mesh_node.set_surface_override_material(surface, null)
 				continue
 			var liner := active as ShaderMaterial
-			var owned_liner := liner != null and liner.shader == DoorLiner and _is_own_copy(liner)
-			if not active is StandardMaterial3D and not owned_liner:
+			var owned_shader := liner != null and _is_own_copy(liner)
+			if not active is StandardMaterial3D and not owned_shader:
 				continue
 			# A second apply (base, then a skin) repaints from the imported material, never from an earlier copy.
 			var source := active.get_meta(ORIGIN_META, active) as StandardMaterial3D
@@ -151,8 +151,14 @@ static func apply(root: Node, vehicle_id: String, skin_id := "", layers: Array =
 					mesh_node.set_surface_override_material(surface, null)
 				continue
 			var key := "%d:%d" % [source.get_instance_id(), hash(binding)]
+			# Scene-space paint needs the mesh's rest transform, including its hinge parent.
+			if binding.has("spatial_shader"):
+				key += ":%d" % mesh_node.get_instance_id()
 			if not copies.has(key):
-				copies[key] = _paint_door(source, binding) if binding.has("door_interior") else _paint(source, binding, textures)
+				if binding.has("spatial_shader"):
+					copies[key] = _paint_spatial(source, binding, mesh_node, root as Node3D)
+				else:
+					copies[key] = _paint_door(source, binding) if binding.has("door_interior") else _paint(source, binding, textures)
 			mesh_node.set_surface_override_material(surface, copies[key])
 	if root is Node3D:
 		(root as Node3D).set_meta("vehicle_paint", resolved)
@@ -197,6 +203,25 @@ static func _paint_door(source: StandardMaterial3D, binding: Dictionary) -> Shad
 	painted.set_shader_parameter("exterior_clearcoat", float(binding.clearcoat))
 	painted.set_shader_parameter("exterior_clearcoat_roughness", float(binding.clearcoat_roughness))
 	painted.set_shader_parameter("brushed", detail_enabled())
+	return painted
+
+
+## A stock scheme may draw broad, model-aligned paint where the source UVs repeat and overlap.
+## The rest transform is captured once; deflected control surfaces keep their artwork attached.
+static func _paint_spatial(source: StandardMaterial3D, binding: Dictionary, mesh_node: MeshInstance3D, root_node: Node3D) -> ShaderMaterial:
+	var painted := ShaderMaterial.new()
+	painted.shader = load(str(binding.spatial_shader)) as Shader
+	painted.resource_name = source.resource_name
+	painted.set_meta(ORIGIN_META, source)
+	painted.set_meta(COPY_META, painted.get_instance_id())
+	var rest_to_model := Transform3D.IDENTITY
+	var ancestor: Node = mesh_node
+	while ancestor != root_node and ancestor is Node3D:
+		rest_to_model = (ancestor as Node3D).transform * rest_to_model
+		ancestor = ancestor.get_parent()
+	painted.set_shader_parameter("paint_to_model", rest_to_model)
+	painted.set_shader_parameter("part", int(binding.get("shader_part", 0)))
+	painted.set_shader_parameter("fine_detail", detail_enabled())
 	return painted
 
 

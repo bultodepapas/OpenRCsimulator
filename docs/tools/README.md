@@ -69,7 +69,7 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 | Radio/controller diagnostics | [Device report, calibration and latency](../TOOLS.md#radio-diagnostics). |
 | Audio | [Audio tool contracts and dependencies](../../tools/audio/README.md). |
 | Blender scene inspection or authoring | [Blender bridge and setup](../../tools/blender/README.md); apply `openrc-blender` first. |
-| Vehicle skins, liveries, decals or material finishes | [Stock vehicle paints](../../tools/skins/README.md#stock-vehicle-paints-hx-700-and-rc-cars) (`glb_inspect.py`, `paint_audit.py`, `paint_preview.gd`, `build_vehicle_paints.py`); apply `openrc-skins` first. |
+| Vehicle skins, liveries, decals or material finishes | [Stock vehicle paints](../../tools/skins/README.md#stock-vehicle-paints) (`glb_inspect.py`, `paint_audit.py`, `paint_preview.gd`, `build_vehicle_paints.py`); apply `openrc-skins` first. |
 
 ### Services, CI and releases
 

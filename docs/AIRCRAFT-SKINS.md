@@ -44,6 +44,7 @@ configurations share installed paints. Electric 6S packages remain separate.
 | Extra 300S | Neutral six-view paint mapping |
 | P-51D Mustang | Neutral six-view paint mapping |
 | Turbo Lumber | Neutral six-view exterior paint mapping |
+| Guaro3d Twin Porter | Three repeating flat-color source UV maps; stock Noche de Marfil uses model-aligned paint |
 | Vantage Jet | Four original atlas groups, including repeated UV regions |
 | F4U Corsair | Shared original exterior atlas |
 | MoonRunner X99 | Original livery atlas |

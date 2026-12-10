@@ -24,6 +24,9 @@ const BODY_SIZE := 13 # the physics/rigid_body.gd state at the front of the 31 v
 const MAX_FRAME_DT_S := 2.0
 const MAX_RECORDING_DURATION_TICKS := FIXED_HZ * 60 * 10
 const MAX_RECORDING_SAMPLES := MAX_RECORDING_DURATION_TICKS + 1024
+## tick_once runs the byte-verified backend guard once per this many calls (about 1 s at 240 Hz),
+## and the memoized body-backend comparison on the others.
+const FULL_BACKEND_CHECK_INTERVAL_CALLS := FIXED_HZ
 const CONTROL_LAYOUT := ["throttle", "steering", "brake", "reverse_flag"]
 const RECORD_CONTROLS_OFFSET := 1
 const RECORD_STATE_OFFSET := RECORD_CONTROLS_OFFSET + 4
@@ -107,6 +110,10 @@ var _model_identity: Dictionary = {}
 var _vehicle_id := ""
 var _course_identity: Dictionary = {}
 var _prepared_backend_identity: Dictionary = {}
+## Memoized body-backend selection bound with `_prepared_backend_identity`; the tick guard compares only this.
+var _prepared_body_backend_identity: Dictionary = {}
+## Counts tick_once calls, paused ones included, to schedule the full guard. Not simulation state.
+var _tick_guard_calls := 0
 var _road: Callable
 ## SF-07: the environment contract; the course sampler is its `road`, gravity its `gravity`.
 var environment: SimEnvironment = SimEnvironment.new()
@@ -222,7 +229,8 @@ func _stage_session(vehicle_result: Dictionary, course_result: Dictionary, reque
 	var base_vehicle_copy: Dictionary = baseline_vehicle_result.duplicate(true)
 	var course_result_copy: Dictionary = course_result.duplicate(true)
 	var backend_identity := _backend_identity_for_model(model_copy)
-	if not _backend_identity_is_valid(backend_identity):
+	var body_backend_identity := VehicleDynamics.backend_identity()
+	if not _backend_identity_is_valid(backend_identity) or not _backend_identity_is_valid(body_backend_identity):
 		return {"ok": false, "errors": PackedStringArray(["vehicle dynamics backend identity is malformed"])}
 	var staged_spawn := _find_spawn(course_copy, requested_spawn)
 	if not staged_spawn.ok:
@@ -237,7 +245,8 @@ func _stage_session(vehicle_result: Dictionary, course_result: Dictionary, reque
 	var telemetry: Dictionary = _telemetry_for_model(initial, model_copy, road, _neutral_controls())
 	if not _telemetry_is_valid_for_model(telemetry, model_copy):
 		return {"ok": false, "errors": PackedStringArray([str(telemetry.get("error", "initial vehicle telemetry is invalid"))])}
-	if not _backend_identities_equal(backend_identity, _backend_identity_for_model(model_copy)):
+	if not _backend_identities_equal(backend_identity, _backend_identity_for_model(model_copy)) \
+			or not _backend_identities_equal(body_backend_identity, VehicleDynamics.backend_identity()):
 		return {"ok": false, "errors": PackedStringArray(["vehicle dynamics backend changed during session preparation"])}
 	return {
 		"ok": true,
@@ -249,6 +258,7 @@ func _stage_session(vehicle_result: Dictionary, course_result: Dictionary, reque
 		"model_identity": model_id_value.duplicate(true),
 		"course_identity": course_id_value.duplicate(true),
 		"backend_identity": backend_identity.duplicate(true),
+		"body_backend_identity": body_backend_identity.duplicate(true),
 		"road": road,
 		"initial_state": initial.duplicate(),
 		"telemetry": telemetry.duplicate(true),
@@ -272,6 +282,7 @@ func _commit_prepared(staged: Dictionary) -> void:
 			_vehicle_id = str(base_identity.get("id", _vehicle_id))
 	_course_identity = staged.course_identity
 	_prepared_backend_identity = staged.backend_identity
+	_prepared_body_backend_identity = staged.body_backend_identity
 	_road = staged.road
 	environment.road = _road
 	environment.gravity = float(_model.get("gravity_m_per_s2", 9.80665))
@@ -471,7 +482,10 @@ func _notification(what: int) -> void:
 func tick_once(sample: Dictionary) -> bool:
 	if not prepared:
 		return false
-	if not _active_backend_matches_prepared():
+	_tick_guard_calls += 1
+	var backend_matches := _active_backend_matches_prepared() \
+		if _tick_guard_calls % FULL_BACKEND_CHECK_INTERVAL_CALLS == 0 else _tick_backend_matches_prepared()
+	if not backend_matches:
 		_fail_safe("vehicle dynamics backend changed during this session")
 		return false
 	var parsed := _parse_controls(sample, true)
@@ -774,6 +788,10 @@ func _replay_validated(controls: Array[Dictionary], actions: Array[Dictionary]) 
 		load_error = "replay ended at tick %d before its %d recorded ticks" % [tick, controls.size()]
 		return false
 	_suppress_signals = false
+	# Replay ticks run the amortized guard; verify the source bytes once more over the final partial interval.
+	if not _active_backend_matches_prepared():
+		load_error = "vehicle dynamics backend changed during replay"
+		return false
 	_set_paused(true)
 	return true
 
@@ -1013,6 +1031,11 @@ func start_recording() -> bool:
 func stop_recording() -> bool:
 	if not recording:
 		return false
+	if not _active_backend_matches_prepared():
+		# The tick guard rereads sources only once per second; a change in that window invalidates the
+		# recording here, and the next full tick check faults the session.
+		_interrupt_recording("vehicle dynamics backend changed during this session")
+		return true
 	_finish_recording()
 	return true
 
@@ -1329,6 +1352,9 @@ func _recorded_control_channels() -> PackedFloat64Array:
 
 
 func _stop_recording_at_limit() -> void:
+	if not _active_backend_matches_prepared():
+		_interrupt_recording("vehicle dynamics backend changed during this session")
+		return
 	_recording_limit_hit = true
 	_finish_recording()
 	recording_limit_reached.emit(_recording_sample_count(), float(_recording_ticks) * DT)
@@ -1877,9 +1903,20 @@ func _implementation_artifact_matches(value: Variant, current: Variant) -> bool:
 	return value.sha256 == current.sha256 and value.kind == current.kind
 
 
+## Byte-verified guard: rereads the implementation sources (Nitro composite) at every boundary that
+## starts, resumes, restores, replays, checkpoints or ends a recording of this session.
 func _active_backend_matches_prepared() -> bool:
 	return prepared and not _prepared_backend_identity.is_empty() \
 		and _backend_identities_equal(_prepared_backend_identity, _backend_identity_for_model(_model))
+
+
+## 240 Hz guard: compares only the memoized body-backend selection, which still rejects an in-session
+## backend switch. Source bytes are verified by `_active_backend_matches_prepared` at the boundaries and
+## once per FULL_BACKEND_CHECK_INTERVAL_CALLS ticks, so most ticks no longer reread and rehash about
+## 124 KiB of Nitro sources (ROI review row 2).
+func _tick_backend_matches_prepared() -> bool:
+	return prepared and not _prepared_body_backend_identity.is_empty() \
+		and _backend_identities_equal(_prepared_body_backend_identity, VehicleDynamics.backend_identity())
 
 
 func _backend_identity_is_valid(value: Variant) -> bool:

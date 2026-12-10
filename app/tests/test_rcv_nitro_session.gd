@@ -11,6 +11,19 @@ var checks := 0
 var failures := 0
 
 
+## Counts byte-verified identity reads and can stand in for a Nitro source edit after preparation.
+class IdentityProbeSession extends "res://sim/ground_vehicle/session.gd":
+	var identity_reads := 0
+	var simulate_source_change := false
+
+	func _backend_identity_for_model(model: Dictionary) -> Dictionary:
+		identity_reads += 1
+		var identity: Dictionary = super(model)
+		if simulate_source_change:
+			identity["source_sha256"] = "0".repeat(64)
+		return identity
+
+
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -20,6 +33,7 @@ func _run() -> void:
 	_test_nitro_checkpoint_recording_and_replay()
 	_test_nitro_zero_gravity_experiment_reset()
 	_test_nitro_airfield_prepare()
+	_test_tick_guard_skips_source_reads_and_boundaries_verify()
 	print("RCV Nitro session: %d checks, %d failed" % [checks, failures])
 	quit(0 if failures == 0 else 1)
 
@@ -244,6 +258,88 @@ func _test_nitro_zero_gravity_experiment_reset() -> void:
 		and session.state_snapshot()[32] == experiment_state[32]
 		and float(session.model_snapshot().get("gravity_m_per_s2", -1.0)) == 0.0)
 	session.free()
+
+
+## ROI review row 2: most 240 Hz ticks compare only the memoized body backend; source bytes are
+## verified once per FULL_BACKEND_CHECK_INTERVAL_CALLS ticks and at every session boundary.
+func _test_tick_guard_skips_source_reads_and_boundaries_verify() -> void:
+	var interval: int = Session.FULL_BACKEND_CHECK_INTERVAL_CALLS
+	var session := IdentityProbeSession.new()
+	var prepared: bool = session.prepare_default({}, "monster-car-2")
+	_check("identity probe prepares Monster Car 2", prepared)
+	if not prepared:
+		session.free()
+		return
+	var resumed: bool = session.tick_once(_neutral()) and session.resume()
+	_check("identity probe resumes", resumed)
+	var throttle := _neutral()
+	throttle["throttle"] = 0.5
+	session.identity_reads = 0
+	var tick_before: int = session.tick
+	var ticks_ok := resumed
+	for _index in interval * 4:
+		if not session.tick_once(throttle):
+			ticks_ok = false
+			break
+	_check("four seconds of Nitro ticks byte-verify the backend exactly once per interval",
+		ticks_ok and session.tick == tick_before + interval * 4 and session.identity_reads == 4)
+	session.identity_reads = 0
+	var checkpoint: Dictionary = session.checkpoint()
+	_check("a checkpoint byte-verifies the backend identity", not checkpoint.is_empty() and session.identity_reads > 0)
+
+	session.simulate_source_change = true
+	_check("the same checkpoint refuses after a source change", session.checkpoint().is_empty())
+	session.simulate_source_change = false
+	var recording_started: bool = session.start_recording()
+	_check("a recording starts once the sources match again", recording_started)
+	session.simulate_source_change = true
+	var interrupted_reasons: Array[String] = []
+	session.recording_interrupted.connect(func(reason: String, _count: int) -> void: interrupted_reasons.append(reason))
+	_check("stopping a recording after a source change invalidates it without faulting the session",
+		session.stop_recording() and not session.recording and session.fault_reason.is_empty()
+		and not session._recording_run_valid and interrupted_reasons.size() == 1
+		and interrupted_reasons[0].contains("vehicle dynamics backend changed")
+		and str(session._recording_events[-1].get("type", "")) == "recording_interrupted")
+	var calls_to_full_check: int = interval - session._tick_guard_calls % interval
+	var advanced_until_fault := 0
+	for _index in calls_to_full_check:
+		if not session.tick_once(throttle):
+			break
+		advanced_until_fault += 1
+	_check("free driving faults and pauses at the next full check after a source change",
+		advanced_until_fault == calls_to_full_check - 1 and session.paused
+		and session.fault_reason.contains("vehicle dynamics backend changed"))
+	var faulted_tick: int = session.tick
+	session.tick_once(throttle)
+	_check("the faulted session does not advance", session.tick == faulted_tick and session.paused)
+	session.free()
+
+	var limited := IdentityProbeSession.new()
+	var limit_ready: bool = limited.prepare_default({}, "monster-car-2") and limited.start_recording()
+	_check("limit probe prepares and records", limit_ready)
+	if limit_ready:
+		var limit_signals := [0]
+		limited.recording_limit_reached.connect(func(_count: int, _seconds: float) -> void: limit_signals[0] += 1)
+		limited.simulate_source_change = true
+		limited._stop_recording_at_limit()
+		_check("a recording limit reached after a source change interrupts instead of finishing cleanly",
+			not limited.recording and not limited._recording_run_valid and limit_signals[0] == 0
+			and not limited._recording_limit_hit
+			and str(limited._recording_events[-1].get("type", "")) == "recording_interrupted")
+	limited.free()
+
+	var switched := IdentityProbeSession.new()
+	var switch_ready: bool = switched.prepare_default({}, "monster-car-2") \
+		and switched.tick_once(_neutral()) and switched.resume()
+	_check("backend-switch probe prepares and resumes", switch_ready)
+	if switch_ready:
+		# Stand in for a process-local backend flip: the bound body selection no longer matches.
+		# The real flip is covered on native hosts by test_rcv_session's backend-switch guard.
+		switched._prepared_body_backend_identity["backend_version"] = "switched-backend"
+		_check("every tick still fail-safes an in-session body backend switch",
+			not switched.tick_once(throttle) and switched.paused
+			and switched.fault_reason.contains("vehicle dynamics backend changed"))
+	switched.free()
 
 
 func _float_array(values: PackedFloat64Array) -> Array[float]:

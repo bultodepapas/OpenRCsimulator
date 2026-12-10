@@ -48,3 +48,38 @@ python research/rc-monster-truck/monster-car-2/rcv41/summarize.py
 The summary validator reads the canonical evidence directory. The baseline profile and exploration were captured before integration; the paired harness reproduces the original identity work without replacing production files. Component fixtures are created in unique directories under ignored `tmp/rcv41/`. `verify.py --validate-existing` reparses retained logs only after verifying their hashes, source/test identities and recorded exits; it was used to recognize the damage suite's `19/19 checks passed` summary without rerunning already successful tests.
 
 Godot's [FileAccess reference](https://docs.godotengine.org/en/4.7/classes/class_fileaccess.html) defines raw reads and empty-on-failure file hashes; [HashingContext](https://docs.godotengine.org/en/4.7/classes/class_hashingcontext.html) provides binary SHA-256; [String](https://docs.godotengine.org/en/4.7/classes/class_string.html#class-string-method-is-valid-hex-number) documents optional signs in hexadecimal validation. Consulted 2026-10-15. The [RCV-40 report](../RCV-40/README.md) owns the preceding terrain/track optimization and its measurements.
+
+## RCV-41-R1 — amortized tick guard (2026-12-10)
+
+[Optimization review](../../optimization-roi-review-2026-12-04.md) row 2. `Session.tick_once` no longer runs the byte-verified guard on every tick. Most ticks compare the memoized body-backend identity bound at preparation. That comparison still faults an in-session backend switch on the next tick. The full guard, which reads both sources completely and verifies them without size or timestamp shortcuts, now runs in three places:
+
+- once every `FULL_BACKEND_CHECK_INTERVAL_CALLS` (240) `tick_once` calls, which is about 1 s;
+- at every existing session boundary;
+- at the end of a replay, and when a recording stops or reaches its limit.
+
+A source change after preparation therefore faults the session within about 1 s instead of on the next tick. A recording that ends inside that window is interrupted and marked invalid. Electric trucks are unaffected because their identity was already memoized.
+
+Results: Linux VM, Godot 4.8 beta2 debug, GDScript reference body. The native ground library was not staged.
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| Monster Car 2 guard cost per tick | 128–140 µs | about 18.7 µs amortized: 18.2 µs per tick plus one 130 µs check per second |
+| State after 1,320 ticks, both trucks | — | byte-identical to before |
+
+The whole-tick change was not resolvable on this host. The reference solver's 16–26 ms ticks hide it. Prior native evidence above attributes 0.92 ms of a 5.5 ms tick to this guard; that path has not been re-timed.
+
+Checks: `test_rcv_nitro_session.gd` now pins the contract (41 checks). The following suites pass locally under the checked runner:
+
+- `test_rcv_session` (177 checks)
+- `test_rcv_nitro_service`
+- `test_rcv_nitro_f6_identity`
+- `test_rcv_recovery_replay`
+- `test_rcv_vehicle_dynamics`
+- `test_rcv_powertrain`
+- `test_rcv_checkpoint_review`
+- `test_rcv_start_intent`
+- `test_ground_exit_transaction`
+- `test_rcv_nitro_activity`
+- `test_golden`
+
+Pending: `test_rcv_session`'s native backend-switch case skipped because no native library was staged. Native timing on Windows also remains open. The `rcv41/` harness overrides the per-tick guard and no longer reproduces against this source.

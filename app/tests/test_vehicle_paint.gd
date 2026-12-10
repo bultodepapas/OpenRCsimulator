@@ -30,6 +30,7 @@ func check(label: String, ok: bool, detail := "") -> void:
 
 func _run() -> void:
 	_check_data()
+	_check_twin_porter_nuit_ivoire()
 	_check_helicopter()
 	_check_inspection_layer()
 	_check_suspension()
@@ -75,6 +76,43 @@ func _check_data() -> void:
 						check("texture exists: " + str(group[material_name][field]), ResourceLoader.exists(str(group[material_name][field])))
 	check("unknown vehicles and skins fall back", VehiclePaint.choices("ugly-stik-60").is_empty()
 		and VehiclePaint.resolve("mt8-bisonte", "nope") == "" and not VehiclePaint.contains("mt8-bisonte", "nope"))
+
+
+func _check_twin_porter_nuit_ivoire() -> void:
+	var family := "guaro3d-twin-porter"
+	var skin := "nuit_ivoire"
+	check("Twin Porter offers Noche de Marfil", AirplaneBuilder.resolve_livery(family, skin) == skin)
+	var built := AirplaneBuilder.build(family, NAN, {}, skin)
+	check("Twin Porter builds with Noche de Marfil", not built.is_empty())
+	if built.is_empty():
+		return
+	var airframe: Node3D = built.root
+	var body := airframe.find_child("part_body1", true, false) as MeshInstance3D
+	var wing := airframe.find_child("part_body1_14", true, false) as MeshInstance3D
+	var engine := airframe.find_child("part_body1_12", true, false) as MeshInstance3D
+	var fin := airframe.find_child("part_body1_26", true, false) as MeshInstance3D
+	var source := body.mesh.surface_get_material(0)
+	var painted := body.get_active_material(0) as ShaderMaterial
+	check("Twin Porter paints body, wing, nacelle and fin by their own shapes",
+		painted != null and (wing.get_active_material(0) as ShaderMaterial).get_shader_parameter("part") == 1
+		and (engine.get_active_material(0) as ShaderMaterial).get_shader_parameter("part") == 2
+		and (fin.get_active_material(0) as ShaderMaterial).get_shader_parameter("part") == 3
+		and body.mesh.surface_get_material(0) == source)
+	check("Twin Porter shader keeps the original material", painted != null
+		and painted.get_meta(VehiclePaint.ORIGIN_META, null) == source
+		and painted.get_shader_parameter("paint_to_model") is Transform3D)
+	VehiclePaint.apply(airframe, family)
+	check("Twin Porter factory paint restores its original surface", body.get_active_material(0) == source
+		and wing.get_surface_override_material(0) == null)
+	var previous := SceneDetail._preference
+	SceneDetail.set_preference("low")
+	VehiclePaint.apply(airframe, family, skin)
+	SceneDetail.set_preference(previous)
+	painted = body.get_active_material(0) as ShaderMaterial
+	check("Twin Porter low detail keeps broad paint but omits fine marks", painted != null
+		and not bool(painted.get_shader_parameter("fine_detail"))
+		and painted.get_meta(VehiclePaint.ORIGIN_META, null) == source)
+	airframe.free()
 
 
 func _check_extra_livery() -> void:

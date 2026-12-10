@@ -2,6 +2,40 @@
 	"format": "openrc-vehicle-paints-v1",
 	"version": 1,
 	"vehicles": {
+		"guaro3d-twin-porter": {
+			"default_label": "Original",
+			"base": {},
+			"skins": [
+				{
+					"id": "nuit_ivoire",
+					"label": "Noche de Marfil",
+					"materials": {
+						"OpenRC Ivory": {"albedo": "#e6dcc4", "roughness": 0.27, "metallic": 0.0, "clearcoat": 0.58, "clearcoat_roughness": 0.12},
+						"OpenRC Orange": {"albedo": "#b38345", "roughness": 0.29, "metallic": 0.22, "clearcoat": 0.58, "clearcoat_roughness": 0.12},
+						"OpenRC Navy": {"albedo": "#122a42", "roughness": 0.32, "metallic": 0.0, "clearcoat": 0.58, "clearcoat_roughness": 0.12},
+						"OpenRC Metal": {"albedo": "#8f969c", "roughness": 0.34, "metallic": 0.50},
+						"OpenRC Rubber": {"albedo": "#20252d", "roughness": 0.70, "metallic": 0.0}
+					},
+					"nodes": {
+						"part_body1": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 0}},
+						"part_body1_37": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 0}},
+						"part_body1_7": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 1}},
+						"part_body1_14": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 1}},
+						"part_body1_1": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 1}},
+						"part_body1_15": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 1}},
+						"part_body673": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 1}},
+						"*_fixed_aft_panel": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 1}},
+						"part_body1_12": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 2}},
+						"part_body1_25": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 2}},
+						"part_body1_16": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 3}},
+						"part_body1_23": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 3}},
+						"part_body1_26": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 3}},
+						"part_body1_21": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 4}},
+						"part_body1_29": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 4}}
+					}
+				}
+			]
+		},
 		"hx-700": {
 			"default_label": "Original",
 			"base": {

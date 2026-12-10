@@ -1,8 +1,9 @@
 # Aircraft skin toolkit
 
-The registry at `app/assets/skin-kit/models.json` covers nine visual families:
-Ugly Stick (basic and three glow configurations), electric 6S, Extra 300S, P-51D, Corsair, Vantage Jet,
-Turbo Lumber, MoonRunner X99 and HX-700/X-Cell. Kits use the same paint bindings as the runtime.
+The registry at `app/assets/skin-kit/models.json` covers eleven visual families:
+Ugly Stick (basic and three glow configurations), electric 6S, Extra 300S, Extra 300 EP,
+P-51D, Corsair, Vantage Jet, Turbo Lumber, MoonRunner X99, Twin Porter and HX-700/X-Cell.
+Kits use the same paint bindings as the runtime.
 See [the skin contract and player flow](../../docs/AIRCRAFT-SKINS.md).
 
 ## Generate
@@ -58,16 +59,29 @@ The Turbo Lumber and MoonRunner kits also include the original asset attribution
 and beta-specific distribution notice. Their technical paint-editing workflow
 does not itself establish permission to modify or redistribute the asset.
 
-## Stock vehicle paints (HX-700 and RC cars)
+## Stock vehicle paints
 
-The built-in paint schemes of the HX-700 and the two RC cars are separate from the
-player kits above. `app/data/vehicle_paints.json` lists them per vehicle: an
+Built-in paint schemes are separate from the player kits above.
+`app/data/vehicle_paints.json` lists them per vehicle: an
 always-on `base` (the HX-700 carbon fibre, which the Blender export left as a
 white unbaked procedural) and named skins chosen in Home's paint gallery.
 `app/render/vehicle_paint.gd` applies them as per-instance `StandardMaterial3D`
 copies matched by glTF material name, before lights, rotor blur and damage copy
 the materials. Saved choices: `[liveries]` for the helicopter, `[vehicle_skins]`
 for the cars. The agent workflow is the `openrc-skins` skill.
+
+### Twin Porter: Noche de Marfil
+
+The selectable `nuit_ivoire` scheme uses a midnight-blue lower fuselage, warm-ivory
+upper surfaces and lacquered champagne pinlines. The waistline rises under the wing;
+paired nacelle rings, symmetric wing cuffs and a diagonal fin detail repeat that
+movement on the aircraft's actual forms. Small flush fastener marks are omitted at
+Low scene detail. Its model-aligned shader avoids the source CAD UVs, which overlap
+and repeat; the original GLB, articulation, physics and player skin kit are unchanged.
+The composition takes its two-tone and restrained trim cues from Bugatti's
+[Chiron Sport “110 ans Bugatti”](https://newsroom.bugatti.com/en/press-releases/bugatti-chiron-sport-110-ans-bugatti-a-tribute-to-france)
+and [Type 41 Royale](https://newsroom.bugatti.com/en/press-releases/the-royales-influence-on-a-century-of-bugatti).
+No logos, artwork or textures from those references are included.
 
 Helper tools (Python from `.tools/visual-venv`, Godot windowed for renders):
 
