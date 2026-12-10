@@ -157,6 +157,15 @@ func _test_batched_build() -> void:
 	var default_root := ImportedHedge.build(points, 2.2, 1.4, 9182)
 	_check("production hedge defaults to the card row without optional trees", int(default_root.get_meta("trees", -1)) == 0
 		and int(default_root.get_meta("bush_cards", 0)) > 0)
+	# LU-34 X01: card records are published without a deep copy; they must equal the layout plus their type,
+	# field for field and in key order (Dictionary == ignores order, var_to_str does not).
+	var expected := ImportedHedge.layout(points, 2.2, 1.4, 9182)
+	for placement: Dictionary in expected:
+		placement["type"] = "source_impostor"
+	var published: Array = default_root.get_meta("cpu_placements")
+	_check("card metadata preserves every layout field, value and key order",
+		published == expected and var_to_str(published) == var_to_str(expected))
+	_check("each card record keeps its asset IDs and triangle count", published.all(_is_card_record))
 	default_root.free()
 	var no_tree_root := ImportedHedge.build(points, 2.2, 1.4, 9182, "balanced", false)
 	_check("tree meshes can be omitted while retaining the imported hedge card batch",
@@ -306,3 +315,9 @@ func _check(label: String, ok: bool, detail: String = "") -> void:
 	if not ok:
 		_failures += 1
 		printerr("FAIL %s %s" % [label, detail])
+
+
+func _is_card_record(record: Dictionary) -> bool:
+	return record.get("type") == "source_impostor" and record.get("source_asset_id") == ImportedHedge.BUSH_SOURCE_ID \
+		and record.get("asset_id") == ImportedHedge.BUSH_ATLAS_ASSET_ID \
+		and int(record.get("source_triangles", -1)) == ImportedHedge.CARD_TRIANGLES

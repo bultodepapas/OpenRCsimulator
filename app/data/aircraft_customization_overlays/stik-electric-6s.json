@@ -390,7 +390,7 @@
         },
         {
           "path": "res://render/lighting/lighting_vfx.gd",
-          "sha256": "caac897b994fc7b494d3b40cb677d04931fc6273788d90f305f7cebcfedb8b4f"
+          "sha256": "c0293226104c4eeab7dcc268a40d28ca6eb54026294e87573a783e037ff342e5"
         },
         {
           "path": "res://render/lighting/rgb_lamp.gdshader",
@@ -469,7 +469,7 @@
           "sha256": "657e9161f3bc5599437f91dbe53a70c82ec9848ab01954d2bf84f221111f9f91"
         }
       ],
-      "slots_sha256": "dd1593e1f50080602f1baeee84fd3909f5d1579374d08e1bafcc737cb9181600"
+      "slots_sha256": "55485b5e09d4e736bbe8d45ab7fcbb55af53ba6b4f97e438c67bd7ddd758731c"
     }
   ]
 }

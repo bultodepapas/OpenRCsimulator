@@ -1,0 +1,43 @@
+{
+  "card": "ft-card-v5",
+  "commit": "466c8187a1fc243df400462a6e489cbfad1a8eeb",
+  "dirty_paths": [
+    "app/app_root.gd",
+    "app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json",
+    "app/data/ai/companions/behavior-manifest.json",
+    "app/data/vehicle_paints.json",
+    "app/input/controller_actions.gd",
+    "app/input/rc_input.gd",
+    "app/render/propeller_blur.gd",
+    "app/render/twin_porter_nuit_ivoire.gdshader",
+    "app/render/vehicle_paint.gd",
+    "app/tests/test_controller_audit_shell.gd",
+    "app/tests/test_controller_extended_actions.gd",
+    "app/tests/test_propeller_blur.gd",
+    "app/tests/test_vehicle_paint.gd",
+    "app/ui/home.gd",
+    "app/render/twin_porter_prop_paint.gd",
+    "app/render/twin_porter_prop_paint.gd.uid",
+    "app/tests/test_rc_button_scan.gd",
+    "app/tests/test_rc_button_scan.gd.uid",
+    "app/tests/test_ui_home_statistics_summary.gd",
+    "app/tests/test_ui_home_statistics_summary.gd.uid"
+  ],
+  "godot": "4.8.beta2.official.cafc17a19",
+  "app": "app",
+  "data_override": null,
+  "only": "trim_sweep,stall_power_off,vmax,modes,stall_power_on,throttle_response,roll_rate,rudder_step,takeoff,landing,dead_stick_landing,go_around,power_step",
+  "aircraft": {
+    "guaro3d-twin-porter": {
+      "exit": 0,
+      "script_errors": 0,
+      "wall_s": 213.7,
+      "valid_tests": 13,
+      "tests": 13,
+      "data_file": "data/aircraft/guaro3d_twin_porter.json",
+      "data_sha256": "f5e5472f98c722c2cd0320b182f4ccd62d7550f4feeb13ff2b20485925bf387b",
+      "data_file_sha256_after": "f5e5472f98c722c2cd0320b182f4ccd62d7550f4feeb13ff2b20485925bf387b",
+      "data_identity_matches": true
+    }
+  }
+}

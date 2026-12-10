@@ -1,0 +1,690 @@
+{
+  "format": "ft-card-v5",
+  "aircraft": "guaro3d-twin-porter",
+  "name": "Guaro3d Twin Porter RC",
+  "aircraft_input_sha256": "f5e5472f98c722c2cd0320b182f4ccd62d7550f4feeb13ff2b20485925bf387b",
+  "data_sha256": "a91923c843c63cd33da11fea640fd7fbbfcf89250d68577bdf636fea7fe820e3",
+  "mass_kg": 2.0448,
+  "wing_area_m2": 0.31944,
+  "span_m": 1.6,
+  "start_speed_mps": 13.0,
+  "stall_speed_estimate_mps": 9.2416057598504,
+  "stall_start_alpha_deg": 12.1570770002971,
+  "engine": "4.8-beta2 (official)",
+  "results": {
+    "trim_sweep": {
+      "valid": true,
+      "metrics": {
+        "points": 26,
+        "slowest_trim_mps": 9.75,
+        "first_untrimmable_mps": 26.65,
+        "cruise_throttle_at_start_speed": 0.464
+      },
+      "notes": [],
+      "table": [
+        {
+          "case": "x0.75",
+          "speed_mps": 9.75,
+          "throttle": 0.362,
+          "stick_pitch": 0.535,
+          "alpha_deg": 11.69,
+          "rpm": 2936
+        },
+        {
+          "case": "x0.80",
+          "speed_mps": 10.4,
+          "throttle": 0.381,
+          "stick_pitch": 0.448,
+          "alpha_deg": 10.05,
+          "rpm": 3093
+        },
+        {
+          "case": "x0.85",
+          "speed_mps": 11.05,
+          "throttle": 0.4,
+          "stick_pitch": 0.38,
+          "alpha_deg": 8.68,
+          "rpm": 3255
+        },
+        {
+          "case": "x0.90",
+          "speed_mps": 11.7,
+          "throttle": 0.421,
+          "stick_pitch": 0.327,
+          "alpha_deg": 7.54,
+          "rpm": 3422
+        },
+        {
+          "case": "x0.95",
+          "speed_mps": 12.35,
+          "throttle": 0.442,
+          "stick_pitch": 0.285,
+          "alpha_deg": 6.58,
+          "rpm": 3593
+        },
+        {
+          "case": "x1.00",
+          "speed_mps": 13.0,
+          "throttle": 0.464,
+          "stick_pitch": 0.25,
+          "alpha_deg": 5.75,
+          "rpm": 3766
+        },
+        {
+          "case": "x1.05",
+          "speed_mps": 13.65,
+          "throttle": 0.487,
+          "stick_pitch": 0.222,
+          "alpha_deg": 5.05,
+          "rpm": 3942
+        },
+        {
+          "case": "x1.10",
+          "speed_mps": 14.3,
+          "throttle": 0.51,
+          "stick_pitch": 0.198,
+          "alpha_deg": 4.44,
+          "rpm": 4119
+        },
+        {
+          "case": "x1.15",
+          "speed_mps": 14.95,
+          "throttle": 0.533,
+          "stick_pitch": 0.178,
+          "alpha_deg": 3.9,
+          "rpm": 4298
+        },
+        {
+          "case": "x1.20",
+          "speed_mps": 15.6,
+          "throttle": 0.557,
+          "stick_pitch": 0.161,
+          "alpha_deg": 3.44,
+          "rpm": 4478
+        },
+        {
+          "case": "x1.25",
+          "speed_mps": 16.25,
+          "throttle": 0.581,
+          "stick_pitch": 0.146,
+          "alpha_deg": 3.02,
+          "rpm": 4659
+        },
+        {
+          "case": "x1.30",
+          "speed_mps": 16.9,
+          "throttle": 0.605,
+          "stick_pitch": 0.133,
+          "alpha_deg": 2.66,
+          "rpm": 4841
+        },
+        {
+          "case": "x1.35",
+          "speed_mps": 17.55,
+          "throttle": 0.63,
+          "stick_pitch": 0.122,
+          "alpha_deg": 2.33,
+          "rpm": 5023
+        },
+        {
+          "case": "x1.40",
+          "speed_mps": 18.2,
+          "throttle": 0.655,
+          "stick_pitch": 0.113,
+          "alpha_deg": 2.04,
+          "rpm": 5206
+        },
+        {
+          "case": "x1.45",
+          "speed_mps": 18.85,
+          "throttle": 0.68,
+          "stick_pitch": 0.104,
+          "alpha_deg": 1.78,
+          "rpm": 5389
+        },
+        {
+          "case": "x1.50",
+          "speed_mps": 19.5,
+          "throttle": 0.705,
+          "stick_pitch": 0.097,
+          "alpha_deg": 1.55,
+          "rpm": 5572
+        },
+        {
+          "case": "x1.55",
+          "speed_mps": 20.15,
+          "throttle": 0.731,
+          "stick_pitch": 0.09,
+          "alpha_deg": 1.34,
+          "rpm": 5756
+        },
+        {
+          "case": "x1.60",
+          "speed_mps": 20.8,
+          "throttle": 0.757,
+          "stick_pitch": 0.084,
+          "alpha_deg": 1.15,
+          "rpm": 5940
+        },
+        {
+          "case": "x1.65",
+          "speed_mps": 21.45,
+          "throttle": 0.783,
+          "stick_pitch": 0.078,
+          "alpha_deg": 0.97,
+          "rpm": 6125
+        },
+        {
+          "case": "x1.70",
+          "speed_mps": 22.1,
+          "throttle": 0.809,
+          "stick_pitch": 0.073,
+          "alpha_deg": 0.81,
+          "rpm": 6309
+        },
+        {
+          "case": "x1.75",
+          "speed_mps": 22.75,
+          "throttle": 0.836,
+          "stick_pitch": 0.069,
+          "alpha_deg": 0.66,
+          "rpm": 6494
+        },
+        {
+          "case": "x1.80",
+          "speed_mps": 23.4,
+          "throttle": 0.863,
+          "stick_pitch": 0.065,
+          "alpha_deg": 0.53,
+          "rpm": 6679
+        },
+        {
+          "case": "x1.85",
+          "speed_mps": 24.05,
+          "throttle": 0.89,
+          "stick_pitch": 0.061,
+          "alpha_deg": 0.41,
+          "rpm": 6864
+        },
+        {
+          "case": "x1.90",
+          "speed_mps": 24.7,
+          "throttle": 0.917,
+          "stick_pitch": 0.058,
+          "alpha_deg": 0.29,
+          "rpm": 7049
+        },
+        {
+          "case": "x1.95",
+          "speed_mps": 25.35,
+          "throttle": 0.944,
+          "stick_pitch": 0.055,
+          "alpha_deg": 0.19,
+          "rpm": 7234
+        },
+        {
+          "case": "x2.00",
+          "speed_mps": 26.0,
+          "throttle": 0.972,
+          "stick_pitch": 0.052,
+          "alpha_deg": 0.09,
+          "rpm": 7419
+        }
+      ],
+      "wall_s": 1.921
+    },
+    "stall_power_off": {
+      "valid": true,
+      "metrics": {
+        "stall_speed_mps": 9.33,
+        "stall_alpha_deg": 19.4,
+        "wing_drop": "right",
+        "bank_in_first_second_deg": 32.5,
+        "max_bank_in_recovery_deg": 32.5,
+        "altitude_lost_m": 19.3,
+        "recovery_time_s": 1.9,
+        "break_kind": "wing drop or sink",
+        "deceleration_before_break_mps2": 0.35,
+        "ratio_to_cl_max_estimate": 1.01
+      },
+      "notes": [],
+      "wall_s": 5.178
+    },
+    "vmax": {
+      "valid": true,
+      "metrics": {
+        "max_level_speed_mps": 26.82,
+        "max_level_speed_kmh": 96.6,
+        "rpm_at_max": 7625,
+        "time_plus_5_mps_s": 0.55,
+        "time_plus_10_mps_s": 1.48,
+        "time_to_90_percent_s": 3.2,
+        "initial_acceleration_mps2": 8.69,
+        "height_error_end_m": 1.97,
+        "height_error_run_m": 2.56
+      },
+      "notes": [],
+      "wall_s": 4.342
+    },
+    "modes": {
+      "valid": true,
+      "metrics": {},
+      "notes": [],
+      "table": [
+        {
+          "case": "1.3Vs",
+          "speed_mps": 12.14,
+          "short_period_hz": 1.293,
+          "short_period_zeta": 0.721,
+          "phugoid_period_s": 4.89,
+          "phugoid_zeta": 0.231,
+          "dutch_roll_hz": 0.669,
+          "dutch_roll_zeta": 0.233,
+          "roll_time_constant_s": 0.057,
+          "spiral_time_to_double_s": 3.9,
+          "spiral_time_to_half_s": null
+        },
+        {
+          "case": "start",
+          "speed_mps": 13.0,
+          "short_period_hz": 1.361,
+          "short_period_zeta": 0.732,
+          "phugoid_period_s": 5.04,
+          "phugoid_zeta": 0.262,
+          "dutch_roll_hz": 0.714,
+          "dutch_roll_zeta": 0.228,
+          "roll_time_constant_s": 0.053,
+          "spiral_time_to_double_s": 4.5,
+          "spiral_time_to_half_s": null
+        },
+        {
+          "case": "0.8Vmax",
+          "speed_mps": 21.46,
+          "short_period_hz": 2.077,
+          "short_period_zeta": 0.786,
+          "phugoid_period_s": 5.72,
+          "phugoid_zeta": 0.549,
+          "dutch_roll_hz": 1.161,
+          "dutch_roll_zeta": 0.209,
+          "roll_time_constant_s": 0.032,
+          "spiral_time_to_double_s": 11.7,
+          "spiral_time_to_half_s": null
+        }
+      ],
+      "wall_s": 0.204
+    },
+    "stall_power_on": {
+      "valid": true,
+      "metrics": {
+        "stall_speed_mps": 9.41,
+        "stall_alpha_deg": 16.0,
+        "wing_drop": "left",
+        "bank_in_first_second_deg": -52.8,
+        "max_bank_in_recovery_deg": 52.8,
+        "altitude_lost_m": 5.2,
+        "recovery_time_s": 1.54,
+        "break_kind": "wing drop or sink",
+        "deceleration_before_break_mps2": 0.39,
+        "ratio_to_cl_max_estimate": 1.018
+      },
+      "notes": [],
+      "wall_s": 6.197
+    },
+    "throttle_response": {
+      "valid": true,
+      "metrics": {
+        "rpm_trimmed": 3790,
+        "rpm_full": 7601,
+        "rpm_idle_end": 2222,
+        "spool_up_10_90_s": 1.508,
+        "spool_down_90_10_s": 4.263,
+        "speed_gain_in_6_s_mps": 13.28
+      },
+      "notes": [],
+      "wall_s": 5.607
+    },
+    "roll_rate": {
+      "valid": true,
+      "metrics": {},
+      "notes": [],
+      "table": [
+        {
+          "case": "1.3Vs_right",
+          "speed_mps": 12.14,
+          "direction": "right",
+          "max_roll_rate_dps": 280.1,
+          "time_to_360_s": 1.92,
+          "height_change_m": -15.7,
+          "max_sideslip_deg": 18.4
+        },
+        {
+          "case": "1.3Vs_left",
+          "speed_mps": 12.14,
+          "direction": "left",
+          "max_roll_rate_dps": 270.0,
+          "time_to_360_s": 1.94,
+          "height_change_m": -15.9,
+          "max_sideslip_deg": 18.5
+        },
+        {
+          "case": "start_right",
+          "speed_mps": 13.0,
+          "direction": "right",
+          "max_roll_rate_dps": 281.1,
+          "time_to_360_s": 1.87,
+          "height_change_m": -14.8,
+          "max_sideslip_deg": 16.0
+        },
+        {
+          "case": "start_left",
+          "speed_mps": 13.0,
+          "direction": "left",
+          "max_roll_rate_dps": 278.4,
+          "time_to_360_s": 1.86,
+          "height_change_m": -14.7,
+          "max_sideslip_deg": 16.6
+        },
+        {
+          "case": "0.8Vmax_right",
+          "speed_mps": 21.46,
+          "direction": "right",
+          "max_roll_rate_dps": 325.1,
+          "time_to_360_s": 1.32,
+          "height_change_m": -7.4,
+          "max_sideslip_deg": 11.8
+        },
+        {
+          "case": "0.8Vmax_left",
+          "speed_mps": 21.46,
+          "direction": "left",
+          "max_roll_rate_dps": 328.7,
+          "time_to_360_s": 1.29,
+          "height_change_m": -7.8,
+          "max_sideslip_deg": 12.1
+        }
+      ],
+      "wall_s": 7.38
+    },
+    "rudder_step": {
+      "valid": true,
+      "metrics": {},
+      "notes": [],
+      "table": [
+        {
+          "case": "right",
+          "direction": "right",
+          "peak_yaw_rate_dps": 57.4,
+          "max_sideslip_deg": 23.5,
+          "bank_after_2_75_s_deg": 29.6,
+          "peak_roll_rate_dps": 21.4,
+          "pitch_change_deg": -19.6
+        },
+        {
+          "case": "left",
+          "direction": "left",
+          "peak_yaw_rate_dps": 58.8,
+          "max_sideslip_deg": 23.2,
+          "bank_after_2_75_s_deg": -32.3,
+          "peak_roll_rate_dps": -24.2,
+          "pitch_change_deg": -19.3
+        }
+      ],
+      "wall_s": 3.488
+    },
+    "takeoff": {
+      "valid": true,
+      "metrics": {
+        "liftoff_speed_mps": 15.08,
+        "liftoff_speed_vs": 1.62,
+        "ground_roll_m": 10.9,
+        "time_to_liftoff_s": 2.5,
+        "rotation_attitude_deg": 8.0,
+        "max_rudder_stick": 0.22,
+        "max_heading_error_deg": 2.4,
+        "rudder_free_heading_change_3_s_deg": 3.0
+      },
+      "notes": [],
+      "wall_s": 12.05
+    },
+    "landing": {
+      "valid": true,
+      "metrics": {
+        "approach_speed_mps": 12.14,
+        "touchdown_speed_mps": 10.95,
+        "touchdown_speed_vs": 1.17,
+        "touchdown_sink_mps": 0.59,
+        "touchdown_pitch_deg": 5.5,
+        "touchdown_past_threshold_m": 11.9,
+        "bounced": false,
+        "rollout_m": 25.4,
+        "rollout_time_s": 4.0,
+        "max_heading_error_deg": 1.8,
+        "flare_height_m": 0.848593293076917
+      },
+      "notes": [],
+      "wall_s": 24.018
+    },
+    "dead_stick_landing": {
+      "valid": true,
+      "metrics": {
+        "engine_out": "source off",
+        "glide_speed_mps": 13.09,
+        "glide_sink_mps": 1.28,
+        "glide_ratio": 10.21,
+        "glide_path_deg": 5.6,
+        "start_distance_to_threshold_m": 296.2,
+        "approach_min_speed_mps": 10.95,
+        "approach_max_speed_mps": 13.07,
+        "touchdown_speed_mps": 12.22,
+        "touchdown_speed_vs": 1.31,
+        "touchdown_sink_mps": 0.52,
+        "touchdown_pitch_deg": 4.5,
+        "touchdown_past_threshold_m": 13.9,
+        "touchdown_past_aim_m": 3.9,
+        "bounced": false,
+        "rollout_m": 44.5,
+        "flare_height_m": 1.28
+      },
+      "notes": [],
+      "wall_s": 30.091
+    },
+    "go_around": {
+      "valid": true,
+      "metrics": {},
+      "notes": [],
+      "table": [
+        {
+          "case": "fast",
+          "throttle_ramp_s": 0.3,
+          "go_around_height_m": 3.0,
+          "throttle_at_go_around": 0.389,
+          "min_wheel_height_m": 1.99,
+          "touched": false,
+          "max_bank_deg": 2.5,
+          "max_heading_error_deg": 1.8,
+          "peak_aileron_stick": 0.085,
+          "peak_rudder_stick": 0.095,
+          "time_to_15_m_s": 2.4,
+          "climb_rate_after_15_m_mps": 14.46,
+          "completed": true
+        },
+        {
+          "case": "slow",
+          "throttle_ramp_s": 2.0,
+          "go_around_height_m": 3.0,
+          "throttle_at_go_around": 0.389,
+          "min_wheel_height_m": 1.65,
+          "touched": false,
+          "max_bank_deg": 1.8,
+          "max_heading_error_deg": 1.8,
+          "peak_aileron_stick": 0.033,
+          "peak_rudder_stick": 0.095,
+          "time_to_15_m_s": 3.36,
+          "climb_rate_after_15_m_mps": 14.44,
+          "completed": true
+        }
+      ],
+      "wall_s": 33.258
+    },
+    "power_step": {
+      "valid": true,
+      "metrics": {
+        "height_change_10_s_50pct_m": 4.1,
+        "path_angle_end_50pct_deg": 2.1,
+        "inverted_at_50pct_s": null,
+        "height_change_10_s_100pct_m": 104.2,
+        "path_angle_end_100pct_deg": 42.8,
+        "inverted_at_100pct_s": null
+      },
+      "notes": [],
+      "table": [
+        {
+          "case": "idle",
+          "throttle": 0.0,
+          "trim_throttle": 0.464,
+          "trim_speed_mps": 13.0,
+          "height_change_5_s_m": -7.4,
+          "speed_5_s_mps": 13.71,
+          "height_change_10_s_m": -9.5,
+          "speed_10_s_mps": 10.7,
+          "height_change_20_s_m": -23.2,
+          "speed_20_s_mps": 12.56,
+          "height_change_30_s_m": -32.5,
+          "speed_30_s_mps": 11.53,
+          "vertical_speed_end_mps": -0.59,
+          "path_angle_end_deg": -2.8,
+          "pitch_end_deg": 3.3,
+          "rpm_end": 0,
+          "max_pitch_deg": 13.8,
+          "min_pitch_deg": -12.7,
+          "max_alpha_deg": 10.2,
+          "min_speed_mps": 9.18,
+          "max_speed_mps": 14.19,
+          "max_height_gain_m": 0.7,
+          "inverted_at_s": null,
+          "reached_floor_s": null,
+          "level_speed_at_throttle_mps": null,
+          "predicted_path_angle_deg": null,
+          "completed": true
+        },
+        {
+          "case": "25pct",
+          "throttle": 0.25,
+          "trim_throttle": 0.464,
+          "trim_speed_mps": 13.0,
+          "height_change_5_s_m": -6.6,
+          "speed_5_s_mps": 12.11,
+          "height_change_10_s_m": -13.7,
+          "speed_10_s_mps": 10.44,
+          "height_change_20_s_m": -32.8,
+          "speed_20_s_mps": 11.23,
+          "height_change_30_s_m": -50.0,
+          "speed_30_s_mps": 10.94,
+          "vertical_speed_end_mps": -1.61,
+          "path_angle_end_deg": -8.4,
+          "pitch_end_deg": -0.2,
+          "rpm_end": 2187,
+          "max_pitch_deg": 12.5,
+          "min_pitch_deg": -9.8,
+          "max_alpha_deg": 10.1,
+          "min_speed_mps": 9.19,
+          "max_speed_mps": 13.0,
+          "max_height_gain_m": 0.7,
+          "inverted_at_s": null,
+          "reached_floor_s": null,
+          "level_speed_at_throttle_mps": null,
+          "predicted_path_angle_deg": -10.1,
+          "completed": true
+        },
+        {
+          "case": "50pct",
+          "throttle": 0.5,
+          "trim_throttle": 0.464,
+          "trim_speed_mps": 13.0,
+          "height_change_5_s_m": 1.8,
+          "speed_5_s_mps": 13.26,
+          "height_change_10_s_m": 4.1,
+          "speed_10_s_mps": 13.39,
+          "height_change_20_s_m": 8.9,
+          "speed_20_s_mps": 13.43,
+          "height_change_30_s_m": 13.7,
+          "speed_30_s_mps": 13.43,
+          "vertical_speed_end_mps": 0.49,
+          "path_angle_end_deg": 2.1,
+          "pitch_end_deg": 7.4,
+          "rpm_end": 3997,
+          "max_pitch_deg": 9.0,
+          "min_pitch_deg": 4.2,
+          "max_alpha_deg": 5.8,
+          "min_speed_mps": 13.0,
+          "max_speed_mps": 13.77,
+          "max_height_gain_m": 13.7,
+          "inverted_at_s": null,
+          "reached_floor_s": null,
+          "level_speed_at_throttle_mps": 14.02,
+          "predicted_path_angle_deg": 3.6,
+          "completed": true
+        },
+        {
+          "case": "75pct",
+          "throttle": 0.75,
+          "trim_throttle": 0.464,
+          "trim_speed_mps": 13.0,
+          "height_change_5_s_m": 18.5,
+          "speed_5_s_mps": 15.22,
+          "height_change_10_s_m": 43.5,
+          "speed_10_s_mps": 16.39,
+          "height_change_20_s_m": 97.4,
+          "speed_20_s_mps": 16.58,
+          "height_change_30_s_m": 151.4,
+          "speed_30_s_mps": 16.54,
+          "vertical_speed_end_mps": 5.39,
+          "path_angle_end_deg": 19.0,
+          "pitch_end_deg": 21.8,
+          "rpm_end": 5523,
+          "max_pitch_deg": 34.3,
+          "min_pitch_deg": -7.1,
+          "max_alpha_deg": 5.8,
+          "min_speed_mps": 13.0,
+          "max_speed_mps": 19.45,
+          "max_height_gain_m": 151.4,
+          "inverted_at_s": null,
+          "reached_floor_s": null,
+          "level_speed_at_throttle_mps": 20.63,
+          "predicted_path_angle_deg": 34.5,
+          "completed": true
+        },
+        {
+          "case": "100pct",
+          "throttle": 1.0,
+          "trim_throttle": 0.464,
+          "trim_speed_mps": 13.0,
+          "height_change_5_s_m": 40.5,
+          "speed_5_s_mps": 18.09,
+          "height_change_10_s_m": 104.2,
+          "speed_10_s_mps": 20.14,
+          "height_change_20_s_m": 237.7,
+          "speed_20_s_mps": 19.39,
+          "height_change_30_s_m": 369.7,
+          "speed_30_s_mps": 19.45,
+          "vertical_speed_end_mps": 13.21,
+          "path_angle_end_deg": 42.8,
+          "pitch_end_deg": 43.9,
+          "rpm_end": 6910,
+          "max_pitch_deg": 67.3,
+          "min_pitch_deg": -18.1,
+          "max_alpha_deg": 5.8,
+          "min_speed_mps": 13.0,
+          "max_speed_mps": 25.15,
+          "max_height_gain_m": 369.6,
+          "inverted_at_s": null,
+          "reached_floor_s": null,
+          "level_speed_at_throttle_mps": null,
+          "predicted_path_angle_deg": 90.0,
+          "completed": true
+        }
+      ],
+      "wall_s": 72.183
+    }
+  }
+}

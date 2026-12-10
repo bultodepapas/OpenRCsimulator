@@ -42,6 +42,7 @@ func _initialize() -> void:
 	_chase()
 	_orbit()
 	_flyby()
+	_flyby_query_contract()
 	_cost()
 	print("all %d camera collision checks passed" % _count if _failures == 0 else "%d of %d failed" % [_failures, _count])
 	quit(1 if _failures > 0 else 0)
@@ -222,3 +223,36 @@ func _cost() -> void:
 		CameraCollision.free_fraction(_world, from, from + Vector3(0, 1.8, 5.2))
 	per = float(Time.get_ticks_usec() - started) / n
 	_check("clearance query within 30 µs over the pilot area, the densest part of the field (VM)", per <= 30.0, "%.1f µs" % per)
+
+
+## CAM-09 T11: a registered read-only adapter skips only the repeated final query; seeded candidates, their order
+## and the final pose are unchanged, and an unregistered callback is still queried again.
+func _flyby_query_contract() -> void:
+	var target := Vector3(0, 50, 0)
+	for fraction: float in [1.0, 0.4]:
+		var queries: Array[Vector3] = []
+		var clearance := func(_aim: Vector3, end: Vector3) -> float:
+			queries.append(end)
+			return fraction
+		var reference := FlybyView.new()
+		var stable := FlybyView.new()
+		stable.repeatable_obstacles = clearance
+		for dx: float in [0.0, 100.0]: # initial placement and teleport, with the next seeded draws
+			var at := target + Vector3.RIGHT * dx
+			queries.clear()
+			var expected := reference.update(at, Basis.IDENTITY, Vector3.ZERO, 0.016, false, Callable(), Vector3.ZERO, clearance)
+			var reference_queries := queries.duplicate()
+			queries.clear()
+			var placed := stable.update(at, Basis.IDENTITY, Vector3.ZERO, 0.016, false, Callable(), Vector3.ZERO, clearance)
+			var candidates := 1 if fraction == 1.0 else FlybyView.PLACE_TRIES
+			_check("repeatable fly-by queries each candidate once (clear %.1f)" % fraction, queries.size() == candidates)
+			_check("fly-by keeps candidate order and the final pose (clear %.1f)" % fraction, placed == expected
+				and reference_queries == queries + [queries.back()])
+	var dynamic := FlybyView.new()
+	var endpoints: Array[Vector3] = []
+	var changing := func(_aim: Vector3, end: Vector3) -> float:
+		endpoints.append(end)
+		return 1.0 if endpoints.size() == 1 else 0.25
+	var result := dynamic.update(target, Basis.IDENTITY, Vector3.ZERO, 0.0, true, Callable(), Vector3.ZERO, changing)
+	_check("an unregistered fly-by query can change on the final pull-in", endpoints.size() == 2
+		and endpoints.front() == endpoints.back() and result.position == target + (endpoints.back() - target) * 0.25)

@@ -518,6 +518,9 @@ func _build() -> void:
 	_shadow_group.move_child(reflex_row, 0)
 	_graphics_info.name = "GraphicsDiagnostics"
 	_shadow_group.add_child(_graphics_info)
+	# UI-24 T10: the report is rebuilt only while a player can see it, and at once when either label is revealed.
+	_graphics_info.visibility_changed.connect(_refresh_graphics_info)
+	_graphics_summary.visibility_changed.connect(_refresh_graphics_info)
 
 	# CAM-17: camera preferences; presentation only, applied to a Home flight at once.
 	_camera_view_picker = _camera_picker("CameraView", "camera_view", CameraSettings.VIEWS)
@@ -1232,8 +1235,15 @@ func _refresh_shadow_info() -> void:
 		_shadow_info.text += "\n" + tr("Native shadows are unavailable in this graphics session; projected shadows are active.")
 
 
+## UI-24 T10 (optimization review row 5): the half-second poll keeps checking reconstruction and Reflex state,
+## but rebuilds the report only when the summary or the diagnostics are visible, not under another tab or screen.
+func _graphics_report_visible() -> bool:
+	return _graphics_info.is_visible_in_tree() \
+		or (_graphics_summary != null and _graphics_summary.is_visible_in_tree())
+
+
 func _refresh_graphics_info() -> void:
-	if not is_inside_tree() or _graphics_info == null:
+	if not is_inside_tree() or _graphics_info == null or not _graphics_report_visible():
 		return
 	# SC-BIRD: one line (the renderer name moved to the tooltip) so the Graphics page, with its Birds row, still fits
 	# at 1080p; it ends with the effective VSync state.

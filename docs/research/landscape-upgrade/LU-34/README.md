@@ -125,6 +125,15 @@ Isolated Godot projects measured both variants of each asset in fresh processes 
 
 In the app, three fresh headless processes at low machine load measured the first `Scenery.build` at 924–1,006 ms: close vegetation 55–75 ms, botanical habitats 28–37 ms. A repeated build in the same process takes 553–573 ms. The same script measured 334–531 ms and 104–204 ms for those two stages before the change, but under parallel test load. Only the isolated per-asset loads above are a controlled comparison.
 
+## Optimization applied: hedge card records without copies (X01, 2026-12-10)
+
+[Optimization review](../../optimization-roi-review-2026-12-04.md) row 5, patch X01 from draft PR #22, ported by hand to current source. `ImportedHedge.build` used to deep-copy each card record from `layout()` before publishing it in `cpu_placements`. It now publishes the build's own records, adding only `type`. The records already carry the card asset IDs and triangle count. Keys, key order and values are unchanged:
+
+- a `var_to_str` fingerprint of 1,024 cards in four `high` hedges is identical before and after;
+- [`test_imported_hedge.gd`](../../../../app/tests/test_imported_hedge.gd) checks the same equality and order.
+
+On the Linux development VM (debug Godot 4.8-beta2), publishing those 1,024 records took 3.87 ms before and 2.18 ms after, measured paired in one process: about 1.7 ms less per field build. This is load-time CPU only, not a frame-time result.
+
 ## Reduction plan for owners
 
 | Target | Evidence | Expected effect |

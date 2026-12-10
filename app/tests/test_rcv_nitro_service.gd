@@ -7,6 +7,15 @@ var failures := 0
 
 ## SF-03: the session reads its state from the shared kernel, so a test places state through the kernel
 ## (combined index: 13-value body first, then the coupled block).
+## Counts joined-state reads (RCV-36 U03).
+class JoinCountingSession extends "res://sim/ground_vehicle/session.gd":
+	var joins := 0
+
+	func _combined_state() -> PackedFloat64Array:
+		joins += 1
+		return super()
+
+
 func _poke(session: Node, index: int, value: float) -> void:
 	if index < 13:
 		session.sim.state[index] = value
@@ -87,13 +96,29 @@ func _run() -> void:
 	_check("recording stops", session.stop_recording())
 	_check("unsaved recording blocks service", not session.service_nitro("stop"))
 	session.free()
-	var moving = Session.new()
+	var moving = JoinCountingSession.new()
+	_check("unprepared session cannot service", not moving.nitro_service_stationary())
 	_check("moving session prepares", moving.prepare_default({}, "monster-car-2"))
+	# RCV-36 U03: one joined-state read per query, with unchanged speed and wheel boundaries.
+	moving.joins = 0
+	_check("a stationary query joins the state once", moving.nitro_service_stationary() and moving.joins == 1)
+	_poke(moving, 3, 0.06)
+	for speed_y: float in [0.079999, 0.08, 0.080001]:
+		_poke(moving, 4, speed_y)
+		_check("stationary speed boundary at vy=%s" % speed_y,
+			moving.nitro_service_stationary() == (speed_y <= 0.08))
+	_poke(moving, 4, 0.0)
 	_poke(moving, 3, 2.0)
 	var moving_before: PackedFloat64Array = moving.state_snapshot()
 	_check("paused moving vehicle refuses refuel/stop", not moving.service_nitro("stop")
 		and moving.state_snapshot().to_byte_array() == moving_before.to_byte_array())
 	_poke(moving, 3, 0.0)
+	for wheel in range(21, 25):
+		for rate: float in [-0.500001, -0.5, 0.5, 0.500001]:
+			_poke(moving, wheel, rate)
+			_check("stationary wheel %d at %s" % [wheel, rate],
+				moving.nitro_service_stationary() == (absf(rate) <= 0.5))
+		_poke(moving, wheel, 0.0)
 	_poke(moving, 21, 2.0)
 	_check("spinning wheel refuses service", not moving.service_nitro("stop"))
 	_poke(moving, 21, 0.0)
