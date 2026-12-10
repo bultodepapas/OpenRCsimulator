@@ -41,6 +41,7 @@ func _initialize() -> void:
 	else:
 		_check_bake_comparison(rebuilt.world)
 		_check_bin_boundary_roundoff()
+		_check_tree_roundoff()
 	var other: Dictionary = Kyoto.collision_world(field.field).world
 	var first_id: String = world.proxies[0].id
 	other.proxies[0].id = "changed-in-another-flight"
@@ -127,6 +128,46 @@ func _check_bin_boundary_roundoff() -> void:
 	if not source.ok or not shifted.ok or source.world.bins == shifted.world.bins \
 			or not Kyoto.contacts_match_source(shifted.world, source.world):
 		printerr("A last-bit heading can change the valid broadphase at a cell boundary")
+		failures += 1
+
+
+func _check_tree_roundoff() -> void:
+	var site := {north = 12.0, east = 20.0, height = 6.0, species = 0}
+	var source := CollisionWorld.with_city_obstacles({proxies = []}, [], [], [site])
+	var shifted_site := site.duplicate()
+	shifted_site.north += 1e-11
+	shifted_site.east += 1e-11
+	shifted_site.height += 1e-11
+	var shifted := CollisionWorld.with_city_obstacles({proxies = []}, [], [], [shifted_site])
+	if not source.ok or not shifted.ok or not Kyoto.contacts_match_source(shifted.world, source.world):
+		printerr("Bounded river-tree site roundoff should match the source")
+		failures += 1
+		return
+	var modified: Dictionary = shifted.world.duplicate(true)
+	var crown: Dictionary = modified.proxies[0]
+	var descriptor: Array = crown.fpv_tree
+	descriptor[1] = float(descriptor[1]) + 1e-11
+	var indexed := CollisionWorld.with_city_obstacles({proxies = modified.proxies.duplicate(true)}, [], [], [])
+	if not indexed.ok or Kyoto.contacts_match_source(indexed.world, source.world):
+		printerr("A river-tree FPV descriptor must agree with its physical proxy")
+		failures += 1
+	modified = shifted.world.duplicate(true)
+	crown = modified.proxies[0]
+	crown.bounds_north_min += 1e-11
+	indexed = CollisionWorld.with_city_obstacles({proxies = modified.proxies.duplicate(true)}, [], [], [])
+	if not indexed.ok or Kyoto.contacts_match_source(indexed.world, source.world):
+		printerr("A river-tree bound must agree with its site geometry")
+		failures += 1
+	shifted_site.north += 0.001
+	shifted = CollisionWorld.with_city_obstacles({proxies = []}, [], [], [shifted_site])
+	if not shifted.ok or Kyoto.contacts_match_source(shifted.world, source.world):
+		printerr("A displaced river tree must fail source verification")
+		failures += 1
+	shifted_site = site.duplicate()
+	shifted_site.species = 1
+	shifted = CollisionWorld.with_city_obstacles({proxies = []}, [], [], [shifted_site])
+	if not shifted.ok or Kyoto.contacts_match_source(shifted.world, source.world):
+		printerr("A changed river-tree species must fail source verification")
 		failures += 1
 
 

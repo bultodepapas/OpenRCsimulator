@@ -14,6 +14,7 @@ const CONTACTS_PATH := "res://landscapes/kyoto_pontocho/city_contacts.res"
 const Field := preload("res://render/field.gd")
 const CollisionWorld := preload("res://scenery/collision_world.gd")
 const CollisionSetup := preload("res://scenery/collision_setup.gd")
+const Treeline := preload("res://render/treeline.gd")
 const Skyline := preload("res://render/sun/skyline.gd")
 const River := preload("res://landscapes/kyoto_pontocho/river.gd")
 const EastBank := preload("res://landscapes/kyoto_pontocho/east_bank.gd")
@@ -290,8 +291,8 @@ static func baked_contact_bytes() -> PackedByteArray:
 	return encoded if encoded is PackedByteArray else PackedByteArray()
 
 
-## Independent bakes can differ in the last bits of sin/cos across OS libraries.
-## Allow only heading and derived-bound roundoff. Replay uses the exact shipped identity.
+## Independent bakes can differ in the last bits of trigonometry across OS libraries.
+## Allow only bounded generated geometry roundoff. Replay uses the exact shipped identity.
 static func contacts_match_source(packed: Dictionary, rebuilt: Dictionary) -> bool:
 	if packed.size() != rebuilt.size() or packed.get("format") != rebuilt.format \
 			or packed.get("cell_size_m") != rebuilt.cell_size_m:
@@ -302,7 +303,8 @@ static func contacts_match_source(packed: Dictionary, rebuilt: Dictionary) -> bo
 	# Bounds and bins can move by a last bit with the heading. Reindex the packed
 	# proxies to prove that their broadphase and replay identity describe those bytes.
 	var indexed := CollisionWorld.with_city_obstacles({proxies = proxies.duplicate(true)}, [], [], [])
-	if not indexed.ok or var_to_bytes(packed) != var_to_bytes(indexed.world):
+	if not indexed.ok or var_to_bytes(packed) != var_to_bytes(indexed.world) \
+			or not _packed_river_trees_are_coherent(proxies):
 		return false
 	for index in proxies.size():
 		var expected: Dictionary = rebuilt.proxies[index]
@@ -311,6 +313,10 @@ static func contacts_match_source(packed: Dictionary, rebuilt: Dictionary) -> bo
 			return false
 		var expected_bytes := var_to_bytes(expected)
 		if var_to_bytes(actual) == expected_bytes:
+			continue
+		if str(expected.id).begins_with("tree:river_tree:"):
+			if not _river_tree_proxy_matches(actual, expected):
+				return false
 			continue
 		if expected.shape != "box":
 			return false
@@ -327,6 +333,70 @@ static func contacts_match_source(packed: Dictionary, rebuilt: Dictionary) -> bo
 				return false
 			aligned[key] = expected[key]
 		if var_to_bytes(aligned) != expected_bytes:
+			return false
+	return true
+
+
+static func _river_tree_proxy_matches(actual: Dictionary, expected: Dictionary) -> bool:
+	# The generated cursor, bank interpolation and height use trigonometry. A tiny
+	# cross-platform difference may reach every derived field, but a changed tree
+	# site, species or descriptor must still fail source verification.
+	var fields: Array[String] = ["north", "east", "bounds_north_min", "bounds_north_max",
+		"bounds_east_min", "bounds_east_max"]
+	if expected.part == "trunk" and expected.shape == "capsule":
+		fields.append_array(["down", "half_length", "bounds_down_min", "bounds_down_max"])
+	elif expected.part == "crown" and expected.shape == "box":
+		fields.append_array(["down", "half_x", "half_down", "half_z", "bounds_down_min", "bounds_down_max"])
+	else:
+		return false
+	var aligned := actual.duplicate(true)
+	for key: String in fields:
+		var component: Variant = actual.get(key)
+		if not component is float or not is_finite(component) or absf(component - expected[key]) > 1e-9:
+			return false
+		aligned[key] = expected[key]
+	if expected.part == "crown":
+		var descriptor: Variant = actual.get("fpv_tree")
+		if not descriptor is Array or descriptor.size() != 6:
+			return false
+		var aligned_descriptor: Array = descriptor.duplicate()
+		for index: int in [1, 2, 4]:
+			var component: Variant = descriptor[index]
+			if not component is float or not is_finite(component) or absf(component - expected.fpv_tree[index]) > 1e-9:
+				return false
+			aligned_descriptor[index] = expected.fpv_tree[index]
+		aligned.fpv_tree = aligned_descriptor
+	return var_to_bytes(aligned) == var_to_bytes(expected)
+
+
+static func _packed_river_trees_are_coherent(proxies: Array) -> bool:
+	var packed_trees: Array[Dictionary] = []
+	var sites: Array[Dictionary] = []
+	for proxy: Dictionary in proxies:
+		if not str(proxy.id).begins_with("tree:river_tree:"):
+			continue
+		packed_trees.append(proxy)
+		if proxy.part != "crown":
+			continue
+		var descriptor: Variant = proxy.get("fpv_tree")
+		if not descriptor is Array or descriptor.size() != 6 or \
+				proxy.id != "tree:river_tree:%03d:crown" % sites.size():
+			return false
+		var species := Treeline.DETAIL_ASSETS.find(descriptor[0])
+		if species not in [0, 1] or descriptor[3] != 0.0 or descriptor[5] != 0.0:
+			return false
+		for index: int in [1, 2, 4]:
+			if not descriptor[index] is float or not is_finite(descriptor[index]):
+				return false
+		sites.append({north = descriptor[1], east = descriptor[2],
+			height = descriptor[4], species = species})
+	if packed_trees.is_empty():
+		return true
+	var reconstructed := CollisionWorld.with_city_obstacles({proxies = []}, [], [], sites)
+	if not reconstructed.ok or packed_trees.size() != reconstructed.world.proxies.size():
+		return false
+	for index in packed_trees.size():
+		if var_to_bytes(packed_trees[index]) != var_to_bytes(reconstructed.world.proxies[index]):
 			return false
 	return true
 
