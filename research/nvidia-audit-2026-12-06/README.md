@@ -2,7 +2,7 @@
 
 These tools accompany the [6 December 2026 audit](../../docs/research/nvidia-audit-2026-12-06/README.md) of source `1c7bcdd9189acf895a98c269478e1ab80282eddd`. They reproduce policy/packaging counterexamples and run existing bounded policy checks. They do not repair production code, build a NVIDIA engine, export a product, load Streamline or measure a GPU.
 
-All output-producing tools require a **new output directory outside `app/`**. The round-two runner additionally requires it outside the **whole repository**. They refuse an existing directory and restrict fixture mutations to that new tree. The Godot harnesses are **Linux-only**, using disposable XDG data/config/cache directories. They copy unchanged production dependencies and use the repository's checked runner. They do not qualify Windows/macOS profile isolation.
+The probes that write files require a **new output directory outside `app/`**. The round-two runner additionally requires it outside the **whole repository**. They refuse an existing directory and restrict fixture mutations to that new tree. The Godot harnesses are **Linux-only**, using disposable XDG data/config/cache directories. They copy unchanged production dependencies and use the repository's checked runner. They do not qualify Windows/macOS profile isolation.
 
 ## 1. Offline packaging/cache witnesses
 
@@ -86,6 +86,21 @@ python3 research/nvidia-audit-2026-12-06/probe_streamline_21416.py "$STREAMLINE_
 ```
 
 Exit zero means both builds reproduced the documented results, including the masked synthetic error. Changed excerpts abort before compilation. The probe checks selected normalized lines only. It cannot verify source provenance, real hook installation, driver behavior or timing.
+
+## Compare Neural Rendering sequences
+
+Use [compare_nr_sequence.py](compare_nr_sequence.py) for the [RTX 3090 study](../../docs/research/nvidia-audit-2026-12-06/rtx-3090-neural-rendering.md). From the repository root, use Python 3.10+ with NumPy and Pillow. The [Linux visual environment](../../app/tests/requirements-visual.txt) already includes both. The script reads local images and writes JSON to standard output.
+
+```sh
+python -B -m unittest discover -s research/nvidia-audit-2026-12-06 -p test_compare_nr_sequence.py -v
+python -B research/nvidia-audit-2026-12-06/compare_nr_sequence.py off on --repeat second --masks protected
+```
+
+Replace the folder names with separate capture paths. Supply a single aligned clip per folder, for example `frame0001.png` through `frame0120.png`. Use at least two frames, consecutive indices, identical filenames and dimensions, opaque 8-bit RGB(A) SDR and the same export settings. Gamma, sRGB, chromaticity and ICC tags must match. Verify the frame identity, crop and transfer function yourself. A compositor delay can shift every pair even when filenames agree.
+
+- `off` contains source images and `on` contains processed images. Optional `--repeat` takes an independent processed run of those same inputs. Optional `--masks` takes matching grayscale 8-bit PNGs with at least one protected pixel per frame. Use 255 for protected and 0 elsewhere. Masks measure changes after processing. They do not control the filter.
+- Each row includes file SHA-256s and absolute RGB differences in 8-bit code values. Inspect `protected` and `repeat_difference` where supplied. Check `unchanged_frames` for possible missing output and `repeat_candidates` for identical outputs across changed inputs.
+- `largest_edit_change` locates the largest frame-to-frame change of the signed edit (processed minus source), averaged over absolute channel differences. Zero change throughout returns null. Inspect that transition at normal speed. Camera motion, bad alignment and edits to moving objects can all produce peaks. The statistic has no motion compensation and cannot establish flicker, latency or image quality.
 
 ## Evidence identity and follow-up
 
