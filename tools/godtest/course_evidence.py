@@ -21,6 +21,7 @@ MAX_EVENTS = 20_000
 MAX_PHASES = 50
 MAX_AIRBORNE_EPISODES = 128
 HZ = 240
+FILENAME = "course-evidence.jsonl"
 
 
 def _number(value):
@@ -39,9 +40,37 @@ def _int(value, minimum=0):
     return type(value) is int and value >= minimum
 
 
-def _need(condition, message):
+class _EvidenceError(ValueError):
+    def __init__(self, message, code=None):
+        super().__init__(message)
+        self.code = code
+
+
+def _need(condition, message, code=None):
     if not condition:
-        raise ValueError(message)
+        raise _EvidenceError(message, code)
+
+
+def _location(phase, line, tick):
+    return {"file": FILENAME, "line": line, "cycle": phase.cycle if phase else None,
+            "phase_id": phase.phase_id if phase and len(phase.phase_id) <= 96 else None,
+            "tick": tick if _int(tick) and tick < 2**63 else None}
+
+
+def _rejected(failure):
+    return {"issues": ["course evidence: " + failure["message"]], "summaries": [], "first_failure": failure}
+
+
+def _evidence_step(code):
+    if code in ("course.receipt", "course.phase_incomplete", "course.phases"):
+        return "Check runtime.json for the first failed phase and observer completion before retrying."
+    if code in ("course.tick_sequence", "course.tick_clock", "course.discontinuity"):
+        return "Check adjacent accepted samples for consecutive ticks, 240 Hz time and position continuity."
+    if code.startswith("course.drone.") or code == "course.car.gate_order":
+        return "Compare the preceding positions and gate order against the prepared course geometry."
+    if code in ("course.digest", "course.file", "course.truncated", "course.trailer"):
+        return "Collect the entire original run again and verify its runtime receipt, counts and SHA-256."
+    return "Inspect this record against the course contract and collect a fresh run if the data is incomplete."
 
 
 def _identity(begin, manifest, runtime):
@@ -236,6 +265,16 @@ class _Phase:
         self.airborne_episodes = []
         self.max_agl = 0.0
         self.pending_tick = None
+        self.line = None
+        self.failure = None
+
+    def _miss(self, tick, code, message, next_step, expected, observed):
+        # Keep checking the stream. A later integrity failure invalidates even
+        # an earlier plausible observation, including one from another cycle.
+        if self.failure is None:
+            self.failure = {**_location(self, self.line, tick), "category": "physical",
+                            "code": code, "message": message, "next_step": next_step,
+                            "expected": expected, "observed": observed}
 
     def event(self, record):
         tick = record.get("tick")
@@ -251,8 +290,10 @@ class _Phase:
                   "course event clock does not belong to its accepted tick")
         name = event["type"]
         if self.kind == "drone_race":
-            _need(name not in ("impact", "scrape", "prop_damage", "crash", "pack_depleted", "race_abort", "race_refused", "race_cancelled"),
-                  "drone race recorded a contact, crash, refusal or abort")
+            if name in ("impact", "scrape", "prop_damage", "crash", "pack_depleted", "race_abort", "race_refused", "race_cancelled"):
+                self._miss(tick, "course.drone.interrupted", "drone race recorded a contact, crash, refusal or abort",
+                           "Inspect the event and adjacent positions at the next gate.",
+                           {"uninterrupted": True}, {"event": name, "next_gate_index": self.next_gate})
             if name.startswith("race_"):
                 _need(_number(when) and when >= self.race_last_time, "race event clock regressed")
                 self.race_last_time = when
@@ -280,7 +321,7 @@ class _Phase:
                           and event.get("gate_id") == gates[self.next_gate]
                           and _int(event.get("lap"), 1) and event.get("lap") == self.race_laps + 1
                           and _number(event.get("u_m")) and _number(event.get("v_m")),
-                          "race gate is missing, out of order or mismatched")
+                          "race gate is missing, out of order or mismatched", "course.drone.gate_order")
                     self.next_gate += 1
                     if tick == self.last_tick:
                         _need(self.sample_pair is not None and self.sample_pair[0] == tick,
@@ -311,10 +352,15 @@ class _Phase:
                           "race finish does not follow three valid laps")
                     self.race_finished = True
         elif self.kind == "car_track":
-            _need(name not in ("damage", "crash", "impact", "recovery", "reset"),
-                  "car course recorded damage, impact or recovery")
+            if name in ("damage", "crash", "impact", "recovery", "reset"):
+                self._miss(tick, "course.car.incident", "car course recorded damage, impact or recovery",
+                           "Review wheel and hull contacts around the event.",
+                           {"clean_run": True}, {"event": name})
         else:
-            _need(name not in ("crash", "impact", "recovery", "reset"), "runway takeoff recorded a crash or reset")
+            if name in ("crash", "impact", "recovery", "reset"):
+                self._miss(tick, "course.runway.incident", "runway takeoff recorded a crash or reset",
+                           "Inspect wheel contact and climb immediately before the event.",
+                           {"clean_run": True}, {"event": name})
         self.events += 1
 
     def _crossing(self, event, previous, position, tick):
@@ -326,7 +372,7 @@ class _Phase:
         b = [position[i] - gate["c"][i] for i in range(3)]
         d0, d1 = dot(gate["n"], a), dot(gate["n"], b)
         _need(d0 < 0 <= d1 and (d1 - d0) * HZ >= 1.0,
-              "race gate event contradicts directed accepted motion")
+              "race gate event contradicts directed accepted motion", "course.drone.gate_direction")
         fraction = -d0 / (d1 - d0)
         crossing = [a[i] + fraction * (b[i] - a[i]) for i in range(3)]
         u, v = dot(gate["u"], crossing), dot(gate["v"], crossing)
@@ -336,28 +382,32 @@ class _Phase:
               and math.isclose(u, event["u_m"], rel_tol=0, abs_tol=1e-4)
               and math.isclose(v, event["v_m"], rel_tol=0, abs_tol=1e-4)
               and math.isclose(expected_time, event["time_s"], rel_tol=0, abs_tol=1e-6),
-              "race gate event contradicts the prepared aperture or crossing clock")
+              "race gate event contradicts the prepared aperture or crossing clock", "course.drone.gate_crossing")
 
     def sample(self, row):
         tick = row.get("tick")
         _need(_int(tick) and tick == self.last_tick + 1 and (self.pending_tick is None or self.pending_tick == tick),
-              "accepted course sample tick is missing, repeated or out of order")
+              "accepted course sample tick is missing, repeated or out of order", "course.tick_sequence")
         self.pending_tick = None
         _need(_number(row.get("time_s")) and math.isclose(row["time_s"], tick / HZ, rel_tol=0, abs_tol=1e-6),
-              "course sample does not match the 240 Hz clock")
+              "course sample does not match the 240 Hz clock", "course.tick_clock")
         p, v, q = row.get("position"), row.get("velocity_ned"), row.get("attitude")
         _need(_vector(p, 3) and _vector(v, 3) and _vector(q, 4)
               and math.isclose(sum(x*x for x in q), 1.0, rel_tol=0, abs_tol=1e-4),
               "invalid accepted course state")
-        _need(row.get("paused") is False and row.get("crashed") is False,
+        _need(row.get("paused") is False and type(row.get("crashed")) is bool,
               "course sample is paused, crashed or lacks explicit state")
+        if row["crashed"]:
+            self._miss(tick, "course.crash", "course sample recorded a crash",
+                       "Review contact events and the last accepted velocities before the crash.",
+                       {"crashed": False}, {"crashed": True})
         _need(all(abs(x) <= 1_000_000 for x in p) and all(abs(x) <= 10_000 for x in v),
               "accepted course state exceeds the observation bounds")
         speed = math.hypot(*v)
         if self.last_position is not None:
             displacement = math.dist(p, self.last_position)
             _need(displacement <= max(speed, self.last_speed) / HZ + 0.05,
-                  "course position jumped between accepted ticks")
+                  "course position jumped between accepted ticks", "course.discontinuity")
         previous = self.last_position
         self.previous_sample_position = previous
         self.horizontal_step_m = (math.hypot(p[0] - previous[0], p[1] - previous[1])
@@ -382,15 +432,23 @@ class _Phase:
                 _need(wheels <= 4 and _int(support.get("hull_count"))
                       and support["airborne"] is (wheels == 0 and support["hull_count"] == 0),
                       "car wheel/hull support contradicts airborne state")
-                _need(row.get("damage_stage") == "intact" and row.get("wall_contact_count") == 0,
-                      "car damage or wall contact state is unavailable or not clean")
+                _need(_text(row.get("damage_stage")) and _int(row.get("wall_contact_count")),
+                      "car damage or wall contact state is unavailable")
                 damage = row.get("damage")
-                _need(isinstance(damage, dict) and all(_number(damage.get(key))
-                      for key in ("body_damage", "suspension_damage", "drive_scale"))
-                      and 0 <= damage["body_damage"] <= 1e-12
-                      and 0 <= damage["suspension_damage"] <= 1e-12
-                      and 1 - 1e-12 <= damage["drive_scale"] <= 1 + 1e-12,
-                      "car numeric damage or drive authority is unavailable or changed")
+                keys = ("body_damage", "suspension_damage", "drive_scale")
+                _need(isinstance(damage, dict) and all(_number(damage.get(key)) for key in keys),
+                      "car numeric damage or drive authority is unavailable")
+                if row["damage_stage"] != "intact" or row["wall_contact_count"] != 0:
+                    self._miss(tick, "course.car.contact", "car damage or wall contact state is not clean",
+                               "Inspect the car path and wall contacts immediately before this tick.",
+                               {"intact": True, "wall_contact": False},
+                               {"intact": row["damage_stage"] == "intact", "wall_contact": row["wall_contact_count"] > 0})
+                if not (0 <= damage["body_damage"] <= 1e-12 and 0 <= damage["suspension_damage"] <= 1e-12
+                        and 1 - 1e-12 <= damage["drive_scale"] <= 1 + 1e-12):
+                    self._miss(tick, "course.car.damage", "car numeric damage or drive authority changed",
+                               "Compare wheel loads and hull support before and after the first damage change.",
+                               {"body_damage": 0, "suspension_damage": 0, "drive_scale": 1, "tolerance": 1e-12},
+                               {key: damage[key] for key in keys})
             else:
                 _need(support["airborne"] is (wheels == 0), "runway wheel support contradicts airborne state")
             rows = row.get("contact_rows", [])
@@ -435,7 +493,10 @@ class _Phase:
     def _runway_sample(self, row, wheels, rows):
         runway = self.identity["runway"]
         if wheels:
-            _need(not self.liftoff, "wheel contact returned after confirmed liftoff")
+            if self.liftoff:
+                self._miss(row["tick"], "course.runway.recontact", "wheel contact returned after confirmed liftoff",
+                           "Compare vertical speed and wheel loads across the first recontact.",
+                           {"wheel_count": 0}, {"wheel_count": wheels, "clear_ticks": self.clear_run})
             if self.clear_run:
                 _need(len(self.roll_rebounds) < 128, "runway roll rebound episode bound reached")
                 self.roll_rebounds.append({"start_tick": self.clear_start_tick, "end_tick": row["tick"],
@@ -448,9 +509,12 @@ class _Phase:
                   "supported wheel positions are unavailable")
             for contact in grounded:
                 p = contact["position"]
-                _need(abs(p[0] - runway["center_north_m"]) <= runway["width_north_south_m"] / 2
-                      and abs(p[1] - runway["center_east_m"]) <= runway["length_east_west_m"] / 2,
-                      "supported wheel left the runway")
+                north = abs(p[0] - runway["center_north_m"])
+                east = abs(p[1] - runway["center_east_m"])
+                if north > runway["width_north_south_m"] / 2 or east > runway["length_east_west_m"] / 2:
+                    self._miss(row["tick"], "course.runway.boundary", "supported wheel left the runway",
+                               "Compare wheel position, side force and slip speed just before leaving the runway.",
+                               {"inside_runway": True}, {"wheel_north_m": p[0], "wheel_east_m": p[1]})
             self.ground_run += 1
             self.ground_total += 1
             if self.roll_start_east is None:
@@ -469,7 +533,12 @@ class _Phase:
             _need(_number(agl), "runway climb height unavailable")
             self.clear_peak_agl = agl if self.clear_peak_agl is None else max(self.clear_peak_agl, agl)
             if self.clear_run >= self.course["liftoff_clear_ticks"]:
-                _need(self.ground_ready, "confirmed liftoff occurred before the required supported roll")
+                if not self.ground_ready:
+                    self._miss(row["tick"], "course.runway.short_roll",
+                               "confirmed liftoff occurred before the required supported roll",
+                               "Check the spawn and wheel support through the initial ground roll.",
+                               {"min_ground_ticks": self.course["min_ground_ticks"]},
+                               {"max_ground_ticks": self.ground_peak})
                 self.liftoff = True
             if self.liftoff and agl >= self.course["min_climb_agl_m"] and row["velocity_ned"][2] < 0:
                 self.climb = True
@@ -489,7 +558,12 @@ class _Phase:
         elif self.airborne_run:
             self._end_car_airborne_episode(row["tick"] - 1)
         progress, circumference, lateral = _stadium(track, position)
-        _need(lateral <= track["lane_width_m"] / 2 + 1e-6, "car left the prepared track lane")
+        limit = track["lane_width_m"] / 2 + 1e-6
+        _need(math.isfinite(lateral), "invalid lateral position on the prepared track")
+        if lateral > limit:
+            self._miss(row["tick"], "course.car.boundary", "car left the prepared track lane",
+                       "Check steering and approach speed before the first lane departure.",
+                       {"max_offset_m": limit}, {"offset_m": lateral})
         if self.last_progress is not None:
             delta = progress - self.last_progress
             if delta > circumference / 2:
@@ -579,13 +653,15 @@ class _Phase:
             lateral = -(north - gate["north"]) * ne + (east - gate["east"]) * nn
             if abs(lateral) >= gate["width"]:
                 continue
-            _need(forward and index == self.car_next_gate, "car gate crossed backward or out of order")
+            _need(forward and index == self.car_next_gate, "car gate crossed backward or out of order",
+                  "course.car.gate_order")
             self.car_gate_ticks.append(tick)
             self.car_next_gate += 1
             break
 
     def finish(self, row):
-        _need(row.get("status") == "complete" and self.phase.get("status") == "complete", "course phase did not complete")
+        _need(row.get("status") == "complete" and self.phase.get("status") == "complete",
+              "course phase did not complete", "course.phase_incomplete")
         _need(self.samples > 0 and self.pending_tick is None and not self.pending_crossings and _int(row.get("tick"))
               and row.get("tick") == self.last_tick
               and row.get("tick") == self.phase.get("end_tick"), "course sample stream does not reach phase end")
@@ -594,18 +670,28 @@ class _Phase:
                   "max_speed_mps": self.max_speed, "max_agl_m": self.max_agl,
                   "scope": "accepted simulation observations; not physical or hardware qualification"}
         if self.kind == "runway_takeoff":
-            _need(self.ground_peak >= self.course["min_ground_ticks"] and self.clear_peak >= self.course["liftoff_clear_ticks"]
-                  and self.climb and self.roll_end_east - self.roll_start_east >= self.course["min_ground_displacement_m"],
-                  "runway roll, sustained liftoff or climb is incomplete")
+            roll = self.roll_end_east - self.roll_start_east if self.roll_start_east is not None else 0
+            if (self.ground_peak < self.course["min_ground_ticks"] or self.clear_peak < self.course["liftoff_clear_ticks"]
+                    or not self.climb or roll < self.course["min_ground_displacement_m"]):
+                self._miss(self.last_tick, "course.runway.departure", "runway roll, sustained liftoff or climb is incomplete",
+                           "Check ground support, continuous wheel clearance and upward velocity at the climb threshold.",
+                           {key: self.course[key] for key in ("min_ground_ticks", "liftoff_clear_ticks",
+                                                             "min_ground_displacement_m", "min_climb_agl_m")},
+                           {"ground_ticks": self.ground_peak, "clear_ticks": self.clear_peak, "ground_roll_m": roll,
+                            "max_agl_m": self.max_agl, "climb": self.climb})
             result.update(ground_ticks=self.ground_peak, ground_supported_peak_ticks=self.ground_peak,
                           ground_supported_total_ticks=self.ground_total, liftoff_clear_ticks=self.clear_peak,
                           roll_rebounds=self.roll_rebounds,
-                          ground_roll_m=self.roll_end_east - self.roll_start_east,
+                          ground_roll_m=roll,
                           climb_agl_m=self.max_agl, supported_wheel_friction_rows=self.friction_rows,
                           modeled_contact_mu_min=self.mu_min, modeled_contact_mu_max=self.mu_max)
         elif self.kind == "drone_race":
-            _need(self.race_go and self.race_laps >= self.course["laps"]
-                  and (self.course["mode"] != "race" or self.race_finished), "requested race lap or finish is incomplete")
+            if not self.race_go or self.race_laps < self.course["laps"] or (self.course["mode"] == "race" and not self.race_finished):
+                self._miss(self.last_tick, "course.drone.laps", "requested race lap or finish is incomplete",
+                           "Compare the countdown, GO, last gate, lap and finish events in sequence.",
+                           {"laps": self.course["laps"], "require_finish": self.course["mode"] == "race"},
+                           {"go": self.race_go, "laps": self.race_laps, "next_gate_index": self.next_gate,
+                            "finished": self.race_finished})
             result.update(valid_laps=self.race_laps, gate_count=len(self.identity["gate_ids"]),
                           race_finished=self.race_finished, attempt=self.race_attempt,
                           subphases=[{"name": "countdown", "start_tick": self.race_countdown_tick,
@@ -617,16 +703,38 @@ class _Phase:
         else:
             track = self.identity["track"]
             circumference = 4 * track["half_straight_m"] + math.tau * track["radius_m"]
-            _need(self.pace_verified, "requested car pace was not sustained and corroborated by position")
-            _need(self.settle_peak >= self.course["settle_ticks"], "car did not stop and settle on wheels")
-            _need(self.car_next_gate == len(self.car_gates), "car did not cross all prepared gates in order")
-            if self.course["mode"] == "circuit":
-                _need(self.route_progress >= circumference - 0.25, "car did not complete the prepared track lap")
-            else:
-                _need(self.visited and self.exited, "car did not traverse the requested obstacle")
-                if self.course["min_airborne_ticks"]:
-                    _need(self.takeoff_in_obstacle and self.jump_peak >= self.course["min_airborne_ticks"]
-                          and self.jump_landed, "jump takeoff, continuous airborne interval or landing is incomplete")
+            # Route and jump are prerequisites for settling. Report the first
+            # unmet prerequisite instead of masking every miss as a failed stop.
+            if not self.pace_verified:
+                self._miss(self.last_tick, "course.car.pace", "requested car pace was not sustained and corroborated by position",
+                           "Check continuous in-band speed against actual horizontal travel.",
+                           {key: self.course[key] for key in ("target_speed_mps", "pace_hold_ticks")},
+                           {"max_in_band_ticks": self.max_speed_hold, "travel_verified": False})
+            elif self.car_next_gate != len(self.car_gates):
+                self._miss(self.last_tick, "course.car.gates", "car did not cross all prepared gates in order",
+                           "Inspect the approach to the next expected gate.",
+                           {"gate_count": len(self.car_gates)}, {"passed": self.car_next_gate,
+                            "next_gate": self.car_gates[self.car_next_gate]["id"]})
+            elif self.course["mode"] == "circuit" and self.route_progress < circumference - 0.25:
+                self._miss(self.last_tick, "course.car.lap", "car did not complete the prepared track lap",
+                           "Check progress through the final turn and finish line.",
+                           {"min_progress_m": circumference - 0.25}, {"progress_m": self.route_progress})
+            elif self.course["mode"] != "circuit" and not (self.visited and self.exited):
+                self._miss(self.last_tick, "course.car.obstacle", "car did not traverse the requested obstacle",
+                           "Inspect the center surface at the requested approach and exit.",
+                           {"obstacle": self.course["mode"]}, {"visited": self.visited, "exited": self.exited})
+            elif self.course["min_airborne_ticks"] and not (self.takeoff_in_obstacle
+                    and self.jump_peak >= self.course["min_airborne_ticks"] and self.jump_landed):
+                self._miss(self.last_tick, "course.car.jump", "jump takeoff, continuous airborne interval or landing is incomplete",
+                           "Check wheel and hull support through the target ramp and landing.",
+                           {"min_airborne_ticks": self.course["min_airborne_ticks"], "landed": True},
+                           {"takeoff": self.takeoff_in_obstacle, "max_airborne_ticks": self.jump_peak,
+                            "landed": self.jump_landed})
+            elif self.settle_peak < self.course["settle_ticks"]:
+                self._miss(self.last_tick, "course.car.settle", "car did not stop and settle on wheels",
+                           "Check stop speed, upright attitude and wheel support after the route.",
+                           {key: self.course[key] for key in ("settle_ticks", "stop_speed_mps")},
+                           {"max_settle_ticks": self.settle_peak})
             if self.airborne_run:
                 self._end_car_airborne_episode(self.last_tick)
             result.update(pace_target_mps=self.course["target_speed_mps"], pace_hold_ticks=self.max_speed_hold,
@@ -644,13 +752,16 @@ class _Phase:
 
 
 def evaluate(directory: Path, manifest: dict, runtime: dict, phases: list) -> dict:
-    """Return {issues, summaries}; corrupt, incomplete and absent evidence fails closed."""
+    """A failed course has no summaries. Only a fully checked stream can establish an observed miss."""
     if "course" not in manifest:
         return {"issues": [], "summaries": []}
+    current = item = line = first_failure = None
+    code = "course.manifest"
     try:
         catalog.validate(manifest)
         course = manifest["course"]
         expected_name = catalog.COURSE_PHASES[course["kind"]]
+        code = "course.phases"
         _need(isinstance(runtime, dict) and isinstance(phases, list), "missing runtime phase evidence")
         matching = [p for p in phases if isinstance(p, dict) and p.get("name") == expected_name]
         cycles = manifest.get("cycles")
@@ -667,9 +778,11 @@ def evaluate(directory: Path, manifest: dict, runtime: dict, phases: list) -> di
                   and p["end_tick"] >= p["start_tick"], "invalid course phase or cycle identity")
             expected[cycle] = p
             seen_indices.add(index)
-        path = Path(directory) / "course-evidence.jsonl"
+        code = "course.file"
+        path = Path(directory) / FILENAME
         _need(not path.is_symlink() and path.is_file() and path.stat().st_size <= MAX_BYTES,
               "course evidence is missing, linked or oversized")
+        code = "course.receipt"
         identity = runtime.get("identity", {})
         receipt = identity.get("course_evidence") if isinstance(identity, dict) else None
         _need(isinstance(receipt, dict) and receipt.get("format") == FORMAT
@@ -677,25 +790,37 @@ def evaluate(directory: Path, manifest: dict, runtime: dict, phases: list) -> di
               and isinstance(receipt.get("sha256"), str) and re.fullmatch(r"[0-9a-f]{64}", receipt["sha256"]),
               "course evidence receipt is missing or incomplete")
         count = events = phase_count = 0
-        current = None
         next_cycle = 0
         summaries = []
         seen_header = seen_trailer = False
         digest = hashlib.sha256()
+        code = "course.file"
         with path.open("rb") as source:
-            for raw in source:
-                _need(len(raw) <= MAX_LINE_BYTES, "course evidence record exceeds the line bound")
+            # Iterating a file by line can allocate the entire 512 MiB stream
+            # before enforcing the record limit if the first newline is lost.
+            total_bytes = 0
+            for line, raw in enumerate(iter(lambda: source.readline(MAX_LINE_BYTES + 1), b""), 1):
+                item = None
+                total_bytes += len(raw)
+                _need(total_bytes <= MAX_BYTES, "course evidence is oversized", "course.file")
+                _need(len(raw) <= MAX_LINE_BYTES, "course evidence record exceeds the line bound", "course.line_limit")
                 digest.update(raw)
+                code = "course.invalid_json"
                 item = json.loads(raw, parse_constant=lambda value: (_ for _ in ()).throw(ValueError("nonfinite course number: " + value)))
+                code = "course.record"
                 _need(isinstance(item, dict) and not seen_trailer, "invalid record after course trailer")
                 kind = item.get("type")
+                if current is not None:
+                    current.line = line
                 if not seen_header:
+                    code = "course.header"
                     _need(kind == "header" and item.get("format") == FORMAT and item.get("course") == course
                           and item.get("aircraft") == manifest["aircraft"]
                           and type(item.get("tick_hz")) is int and item.get("tick_hz") == HZ,
                           "course evidence header does not match request")
                     seen_header = True
                 elif kind == "begin":
+                    code = "course.begin"
                     _need(current is None and next_cycle < cycles and _int(item.get("cycle"))
                           and item.get("cycle") == next_cycle,
                           "course phase began out of cycle order")
@@ -706,6 +831,7 @@ def evaluate(directory: Path, manifest: dict, runtime: dict, phases: list) -> di
                           "course begin differs from runtime phase")
                     current = _Phase(item, manifest, runtime, p)
                 elif kind in ("sample", "event"):
+                    code = "course." + kind
                     _need(current is not None and _int(item.get("cycle")) and item.get("cycle") == current.cycle
                           and _int(item.get("phase_index")) and item.get("phase_index") == current.index,
                           "course sample or event belongs to another phase")
@@ -718,15 +844,18 @@ def evaluate(directory: Path, manifest: dict, runtime: dict, phases: list) -> di
                         _need(events <= MAX_EVENTS, "course event cap reached")
                         current.event(item)
                 elif kind == "end":
+                    code = "course.end"
                     _need(current is not None and _int(item.get("cycle")) and item.get("cycle") == current.cycle
                           and _int(item.get("phase_index")) and item.get("phase_index") == current.index,
                           "course end belongs to another phase")
                     summaries.append(current.finish(item))
+                    first_failure = first_failure or current.failure
                     current = None
                     phase_count += 1
                     _need(phase_count <= MAX_PHASES, "course phase cap reached")
                     next_cycle += 1
                 elif kind == "trailer":
+                    code = "course.trailer"
                     _need(current is None and next_cycle == cycles and item.get("complete") is True
                           and _int(item.get("sample_count")) and item.get("sample_count") == count
                           and _int(item.get("event_count")) and item.get("event_count") == events
@@ -735,15 +864,29 @@ def evaluate(directory: Path, manifest: dict, runtime: dict, phases: list) -> di
                     seen_trailer = True
                 else:
                     raise ValueError("unknown course evidence record")
+                code = "course.file"
+        line = item = None
+        code = "course.truncated"
         _need(seen_header and seen_trailer, "course evidence is an interrupted prefix")
+        code = "course.digest"
         _need(digest.hexdigest() == receipt["sha256"]
               and _int(receipt.get("sample_count")) and receipt.get("sample_count") == count
               and _int(receipt.get("event_count")) and receipt.get("event_count") == events
               and _int(receipt.get("phase_count")) and receipt.get("phase_count") == phase_count,
               "course evidence hash or retained receipt counts differ")
+        if first_failure:
+            return _rejected({**first_failure, "verified": True})
         return {"issues": [], "summaries": summaries}
-    except (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError, UnicodeError) as error:
-        return {"issues": ["course evidence: " + str(error)], "summaries": []}
+    except (OSError, ValueError, TypeError, KeyError, IndexError, OverflowError, RecursionError, AttributeError) as error:
+        if isinstance(error, _EvidenceError) and error.code:
+            code = error.code
+        if isinstance(error, OSError):
+            code, line, item = "course.file", None, None
+        tick = item.get("tick") if isinstance(item, dict) else None
+        last_tick = current.last_tick if current and current.samples and current.last_tick < 2**63 else None
+        return _rejected({**_location(current, line, tick), "last_sample_tick": last_tick,
+                          "category": "evidence", "verified": False, "code": code,
+                          "message": str(error)[:240], "next_step": _evidence_step(code)})
 
 
 def evidence_problems(directory: Path, manifest: dict, runtime: dict, phases: list) -> list[str]:

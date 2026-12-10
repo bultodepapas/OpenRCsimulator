@@ -77,6 +77,11 @@ def parser():
     command = sub.add_parser("report", help="rebuild a retained run or suite report", allow_abbrev=False)
     command.add_argument("directory", type=Path)
     command.add_argument("--brief", action="store_true", help="show flight results and failure reasons as text")
+    command = sub.add_parser("diagnose", help="rank frame drops, loading costs and failures from saved evidence", allow_abbrev=False)
+    command.add_argument("directory", type=Path, help="retained run or local suite")
+    command.add_argument("--fps", type=int, default=60, help="exploratory callback budget in FPS, 1–1000 (default 60)")
+    command.add_argument("--json", action="store_true", help="print the machine-readable investigation")
+    command.add_argument("--out", type=Path, help="fresh directory outside the input for HTML and JSON")
     command = sub.add_parser("compare", allow_abbrev=False)
     command.add_argument("--baseline", type=Path, required=True)
     command.add_argument("--candidate", type=Path, required=True)
@@ -523,6 +528,9 @@ def main(argv=None) -> int:
             return 0
         if args.command == "report":
             return _report_command(args.directory, args.brief)
+        if args.command == "diagnose":
+            from diagnose import command
+            return command(args)
         if args.command == "compare":
             result = compare(args.baseline, args.candidate, args.phase)
             if args.out:

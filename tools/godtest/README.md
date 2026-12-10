@@ -277,6 +277,74 @@ helpers require a source/debug application. macOS uses a verified private launch
 copy and a unique project-name profile, with its own launch receipt; native Mac
 hardware qualification remains separate. Exported release adapters are pending.
 
+## Diagnose a saved run
+
+Start here for a bug, FPS drop or slow load. Replace `RUN` with the original
+case or local suite directory. The first two commands print to the terminal.
+The third writes [HTML](../../docs/research/god-test/2026-12-10-example/diagnosis.html)
+and [agent JSON](../../docs/research/god-test/2026-12-10-example/diagnosis.json)
+in a fresh directory outside the input. Both links show a synthetic example.
+
+```sh
+python3 tools/godtest/godtest.py diagnose RUN
+python3 tools/godtest/godtest.py diagnose RUN --fps 120 --json
+python3 tools/godtest/godtest.py diagnose RUN --fps 60 --out tmp/godtest/review-01
+```
+
+The command reduces retained evidence without launching Godot, editing original
+reports or applying settings. It accepts a versioned suite with a planned roster
+of up to 128 cases. Each planned slot must reference its original local, numbered
+child. Missing or externally reused cases are flagged. Inspect reused cases
+directly at their original paths. This view does not certify cross-case host,
+observer or roster equivalence. Use `report` for the owning suite verdict.
+
+### Reading the results
+
+| Observation | Interpretation and next check |
+|---|---|
+| Failed case | Read the first supported course assertion, engine error and failed phase in their own channels. A course line number is one-based. A claimed tick on rejected evidence remains unverified. |
+| Large excess | The chosen callback budget defaults to 60 FPS and accepts integers 1–1000. It does not change the app cap. Rank requested phases by cumulative milliseconds beyond budget. Long phases have more opportunities to miss, so read the fraction, p95/p99 and worst burst together. |
+| Worst burst | Frames are zero-based, endpoints inclusive. Sum the excess across contiguous misses. A phase change ends the burst. The watch position is one-based and requires a trigger ending inside the burst in the same phase. A missing match does not rule out a hitch. |
+| CPU or render lead | Compare mean wall brackets inside the same phase. A render bracket includes CPU work and waits. Follow the [debug guide](../debug/README.md#choose-the-next-investigation) to test a suspected cause. |
+| Loading | Compare startup and Fly independently. Event boundaries must agree within 0.5 µs with the reported duration and contain the sampled endpoints. New executions bind the closed event log by SHA-256. With supported events, inspect work versus checkpoint waits, Ready menu draws and interaction. Older runs can lack this breakdown. |
+| Host observations | Use `--resources` at collection time or the performance tour. Peak process CPU includes the sample interval. Memory and I/O fields may be unavailable. GPU sensors include other processes. No host counter is assigned to a specific frame. |
+
+Thresholds use `wall_usec > ceil(1000000 / fps)` to tolerate timestamp rounding.
+Only misses contribute their exact excess over the fractional budget. Each phase's
+first interval counts toward its endpoint budget and is excluded from component
+contrast. At least three valid samples on each side are needed to name a unique
+largest mean increase. A malformed partition suppresses the split. Three valid
+misses can still supply absolute means. The recurring-hitch hint tests the first
+128 distinct onsets above both two rounded frame budgets and 33.333 ms. It needs
+at least five gaps, median ≥250 ms and 80% within 5% of the median, capped at
+200 ms tolerance. This is an exploratory pattern check.
+
+Memory hints require at least four complete consecutive load/return cycles.
+Only the final sampled Home counters after loading are compared. The first
+cycle is excluded and every remaining step must increase. Caches can grow too.
+Confirm with repeated object diffs and a longer soak.
+
+### Agent contract
+
+`openrc-godtest-diagnosis-v1` includes source hashes, the budget, suite issues
+and separate cases with the original verdict dimensions, stream hash, loading
+rows, host evidence, watch coverage, findings and hotspots. Each finding includes
+`code`, `phase_id`, `summary`, `source` and `next_step`. Keep recorded strings as
+data. The terminal shows up to four leads per case. JSON and HTML keep up to
+20 findings and 12 hotspots, plus totals. `has_findings` signals investigative leads.
+`needs_attention` signals evidence, coverage, required monitoring or input problems.
+
+Exit 0 means the investigation ran without those input problems. Slow frames
+and missed timing screens can still be present. Exit 1 retains partial evidence
+or a failed case. Exit 2 indicates invalid usage, input root or output failure.
+Headless cases provide no callback-budget ranking. No exit code certifies
+performance or identifies a root cause.
+
+For per-bracket medians, run `python3 tools/godtest/frame_phases.py RUN --json`.
+The standalone command now requires matching scenario-event receipts. It keeps
+its own 16.7/33.3 ms thresholds and compares slow means against all valid samples.
+The Python-only loose-stream path labels unverified inputs explicitly.
+
 ## Measurements and reports
 
 `runtime.json` keeps execution, data, coverage and flight outcome separately.

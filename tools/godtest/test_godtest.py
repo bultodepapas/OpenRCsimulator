@@ -35,7 +35,10 @@ def artifacts(directory: Path, *, rendered=True, complete=True):
     phase = dict(name="startup", id="0-0-startup", index=0, cycle=0, requested=True, status="complete", reason="", start_usec=1000000, end_usec=1033000, start_tick=-1, end_tick=-1, wall_seconds=.033, sim_seconds=0, frames=2, rendered=rendered, frame_ms=dict(p50=16, p95=17, p99=17, max=17))
     runtime = dict(format="openrc-godtest-runtime-v1", complete=complete, execution="completed", data="complete" if complete else "partial", coverage="complete", flight="not_run", phases=[phase], metrics=dict(rendered=rendered, requested_resolution_match=True), identity=dict(actual_resolution=[1920, 1080], viewport_size=[1920, 1080], selection={}, backend={}, scenery_sha256="same", field={}, diagnostics=diagnostic))
     write_json(directory / "runtime.json", runtime)
-    write_json(directory / "execution.json", dict(state="runtime_finished", failure="", source_changed=False, log=dict(counts=dict(error=0, warning=0), missing_required_text=[]), shutdown=dict(stopped=True, forced=False, launcher_exit_code=0), engine_files={"godot": "same"}, rendering_requested={}))
+    write_json(directory / "execution.json", dict(state="runtime_finished", failure="", source_changed=False,
+        changed_frozen_files=[], log=dict(counts=dict(error=0, warning=0), missing_required_text=[]),
+        shutdown=dict(stopped=True, forced=False, launcher_exit_code=0),
+        engine_command_verified=True, engine_files_changed=[], engine_files={"godot": "a"*64}, rendering_requested={}))
     return frames
 
 
@@ -492,6 +495,7 @@ class SupervisionTests(unittest.TestCase):
                 def launch(arguments):
                     self.assertEqual(os.environ.get("OPENRC_GODOT"), str(engine))
                     if damage == "bytes": engine.write_bytes(b"replaced engine")
+                    (output / "events.jsonl").write_bytes(b"{}\n")
                     write_json(output / "runtime.json", {"complete": True})
                     print(json.dumps(dict(ok=True, port=49003, pid=10003)))
                     return 0
@@ -506,6 +510,7 @@ class SupervisionTests(unittest.TestCase):
                 with mock.patch.object(runner.sys, "platform", "linux"), mock.patch.object(runner, "ROOT", root), mock.patch.object(runner, "source_identity", return_value=identity), mock.patch.object(runner, "freeze_inputs", return_value=frozen), mock.patch.object(runner, "check_frozen", return_value=[]), mock.patch.object(runner, "_bridge", return_value=bridge):
                     _, result = runner.run(catalog.scenario("smoke", {"headless": True}), output)
                 self.assertEqual(stopped, [[]])
+                self.assertEqual(result["events_sha256"], hashlib.sha256(b"{}\n").hexdigest())
                 if damage == "command":
                     self.assertFalse(result["engine_command_verified"])
                     self.assertIn("pinned engine", result["failure"])

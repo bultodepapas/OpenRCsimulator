@@ -645,6 +645,11 @@ Research, decisions and software verification: [PT1h-R15 evidence](../../docs/re
 
 ### Choose the next investigation
 
+For a retained GOD TEST case or local suite, start with
+[saved-run diagnosis](../godtest/README.md#diagnose-a-saved-run).
+It identifies the worst callback burst and checks whether a watcher trigger
+ended in that interval and phase. Keep the original watcher report for context.
+
 Preserve the five exported files first, then use the observed symptom to choose
 one follow-up. Keep scenario, source/build, renderer/driver, cap/VSync/refresh,
 output/internal resolution and cold/warm state with the report. A source-tree run

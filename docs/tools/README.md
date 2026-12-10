@@ -38,6 +38,7 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 | --- | --- |
 | Rendering, materials, lighting or scenery | [Area checkers](graphics.md#area-capture-checkers); full suite: `app/capture.sh`. |
 | Frame time or GPU cost | [Frame diagnosis](graphics.md#frame-diagnosis); use the target display/GPU and record actual pixels. |
+| Find frame drops, slow loads or failures in a retained GOD TEST run | [Saved-run diagnosis](../../tools/godtest/README.md#diagnose-a-saved-run) ranks callback overruns, checks simulation pace and points to the next experiment. Choose terminal, HTML or agent JSON. |
 | Shadow cost per technique, renderer and view | [Shadow cost matrix](../../tools/shadows/README.md#shadow-cost-matrix): root GPU, delta against Off and offscreen-pass attribution. |
 | Cost of each player graphics option on a real display (macOS, Windows/NVIDIA) | [Graphics ladder](../../research/performance/graphics_ladder/README.md): saved settings through Home → Fly, closed-loop orbit and crash, raw frames, GPU utilisation (AGX or `nvidia-smi`), per-thread CPU and host conditions. |
 | Automated vehicle scenarios, mixed campaigns or saved run reports | [God Test commands](../../tools/godtest/README.md#commands) and [report interpretation](../../tools/godtest/README.md#measurements-and-reports). |

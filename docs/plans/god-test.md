@@ -32,6 +32,10 @@ car circuits/obstacles. It specifies 32 capabilities and staged acceptance; its
 successful session checks from known failed profiles and remaining rendered or
 hardware qualification.
 
+The [developer diagnostics plan](god-test-diagnostics.md) connects the saved-run
+investigator, bridge tools and platform profilers. Its [10 December review](../research/god-test/2026-12-10-developer-diagnostics.md)
+records the initial implementation and the remaining measurement limits.
+
 ## 1. Purpose and acceptance boundary
 
 Build an official automated benchmark of the real application: normal startup,
@@ -830,6 +834,7 @@ Status is maintained only here; tool instructions describe implemented commands.
 | GOD-12-R2f | Monitoring clock and coverage foundations | Partially implemented: raw required CPU fields/counts, owner-bound CPU/GPU timing/configuration, conservative query gaps and cross-observer lifecycle checks; [2026-11-21 evidence](../research/god-test/2026-11-21-measurement-hardening.md). Host/engine phase joins, full-startup scope, GPU-to-renderer binding and physical-host evidence remain open. |
 | GOD-12-R2g | Fail-closed rendering and local pace reports | Partially implemented: original requested mode, per-phase raw drawing, renderer receipts, canonical phase IDs, local tick-derived pace/lag, suite/HTML target visibility and helper source identities. Metric sufficiency beyond the declared exploratory screen, all-attempt ledger and paired statistical decisions remain open; [evidence](../research/god-test/2026-11-21-measurement-hardening.md). |
 | GOD-12-R3 | Independent adversarial audit of plan, tooling claims and acceptance | Documentation hardened after [source review and offline counterexamples](../research/god-test/2026-11-20-plan-audit.md). Runtime corrections and qualification remain open under GOD-12-R2a–g / GOD-13-R2; this audit is not a benchmark pass. |
+| GOD-AUD-01 | Retained evidence and diagnosis | [First diagnostics phase](god-test-diagnostics.md) implements read-only triage and selected identity, timing, sensor and failure checks. Cross-platform qualification and remaining [audit work](god-test-hardening.md) stay open. |
 | GOD-13 | CI, scheduled GPU runs and package lane | Offline contract tests registered in research/test-tools.sh; scheduled real-GPU and release-package lanes remain pending |
 | GOD-13-R1 | Portable tooling and macOS profile adapter | Python tooling workflow is configured for Linux/Windows/macOS; private Mac launch copy changes only the project name. Local verification: 161 Python checks, three checked Godot fixtures and expected Startup profile refusal; [evidence](../research/god-test/2026-11-20-performance-tour.md). Hosted tests and headless control-flow evidence do not qualify target hardware. |
 | GOD-13-R1a | Complete Automatic workload and source-bound receipts | Full first-run recommendation with explicit benchmark overrides; persisted, Home and phase readbacks, actual GPU/renderer inputs and resume validator identity. Python regressions and the required integration-runtime producer fixture cover omissions and drift; [correction and Megatron evidence](../research/god-test/2026-12-02-megatron-automatic-profile-fix.md). This does not qualify stock Compatibility adaptation or physical presentation. |

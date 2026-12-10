@@ -118,10 +118,18 @@ def write_json(path: Path, value: dict) -> None:
     temporary.replace(path)
 
 
-def read_json(path: Path, limit: int = 32 * 1024 * 1024) -> dict:
+def read_json(path: Path, limit: int = 32 * 1024 * 1024, *, expected_sha256=None) -> dict:
+    if not path.is_file():
+        raise FileNotFoundError(f"expected a regular artifact: {path.name}")
     if path.stat().st_size > limit:
         raise ValueError(f"artifact exceeds {limit} bytes: {path.name}")
-    result = json.loads(path.read_text(encoding="utf-8"), parse_constant=lambda value: (_ for _ in ()).throw(ValueError(f"invalid number {value}")))
+    with path.open("rb") as handle:
+        raw = handle.read(limit + 1)
+    if len(raw) > limit:
+        raise ValueError(f"artifact exceeds {limit} bytes: {path.name}")
+    if expected_sha256 is not None and hashlib.sha256(raw).hexdigest() != expected_sha256:
+        raise ValueError(f"{path.name} artifact does not match its execution receipt")
+    result = json.loads(raw.decode("utf-8"), parse_constant=lambda value: (_ for _ in ()).throw(ValueError(f"invalid number {value}")))
     if not isinstance(result, dict):
         raise ValueError(f"artifact must be an object: {path.name}")
     return result
@@ -813,6 +821,14 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
             except OSError:
                 changed_engine.append(name)
         capture["engine_files_changed"] = changed_engine
+        # Bind the optional product loading telemetry after the writer has stopped.
+        events = path / "events.jsonl"
+        try:
+            if (capture.get("shutdown", {}).get("stopped") is True and not events.is_symlink()
+                    and events.is_file() and events.stat().st_size <= 64 * 1024 * 1024):
+                capture["events_sha256"] = file_hash(events)
+        except OSError as error:
+            capture["events_hash_error"] = str(error)
         write_json(path / "execution.json", capture)
     if interrupted:
         raise KeyboardInterrupt

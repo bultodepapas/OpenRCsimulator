@@ -1,8 +1,10 @@
 # GOD TEST audit remediation and delivery plan
 
 Owner: performance tooling, with the debug bridge, UI/settings, audio, graphics and
-desktop-delivery owners. Date: **2026-12-07**. Status: **proposed; no production
-repairs are implemented by this document**.
+desktop-delivery owners. Proposed 7 December 2026. The
+[10 December follow-up](../research/god-test/2026-12-10-developer-diagnostics.md)
+implements selected GOD-AUD-01 checks and [offline diagnostics](god-test-diagnostics.md).
+End-to-end admission, recovery and hardware qualification remain open.
 
 The [GOD TEST implementation plan](god-test.md) remains the authority for GOD-01–13
 and scenic/crash acceptance. This specification follows the GOD-12-R3 audit;

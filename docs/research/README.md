@@ -80,6 +80,8 @@ The [3 December three-host fleet run](god-test/2026-12-03-three-host-fleet.md) r
 
 ### God Test tooling audits
 
+The [10 December developer diagnostics review](god-test/2026-12-10-developer-diagnostics.md) rechecks the three-host evidence, maps existing developer tools to missing investigations and documents the new [offline diagnosis command](../../tools/godtest/README.md#diagnose-a-saved-run) with a [synthetic example](god-test/2026-12-10-example/diagnosis.html).
+
 The [6 December code audit](god-test/2026-12-06-code-audit.md) and [7 December deeper audit](god-test/2026-12-07-deep-code-audit.md) record 29 findings across result integrity, owned execution, debug/agent contracts, settings and audio tooling. They distinguish portable reproductions from source-only paths and do not qualify live hardware. The [reproducers](../../research/god-test/README.md) retain executable inputs; the [remediation plan](../plans/god-test-hardening.md) and [functional expansion plan](../plans/god-test-expansion.md) own proposed repairs and coverage.
 
 The [7 December physical-course implementation](god-test/2026-12-07-physical-courses.md) records 20 experimental runway, drone and car requests, independent accepted-tick reductions, controller corrections and retained failures. Its [32-capability plan](../plans/god-test-physical-courses.md) owns remaining rebound, friction, course and presentation work; these headless session results do not qualify target hardware.

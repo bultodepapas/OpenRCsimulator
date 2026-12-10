@@ -231,6 +231,19 @@ def _count(value) -> str:
     return str(value) if type(value) is int and value >= 0 else "unavailable"
 
 
+def _gpu_reading(device: dict, name: str, statistic: str) -> str:
+    metrics = device.get("metrics")
+    stats = metrics.get(name) if isinstance(metrics, dict) else None
+    if not isinstance(stats, dict):
+        return "unavailable"
+    value, count, polls = stats.get(statistic), stats.get("count"), device.get("samples")
+    if (type(count) is not int or type(polls) is not int or not 0 < count <= polls
+            or type(value) not in (int, float) or not -273.15 <= value < 2**63):
+        return "unavailable"
+    reading = _number(value / 1048576 if name.endswith("_bytes") else value)
+    return reading if count == polls else f"{reading} ({count}/{polls} samples)"
+
+
 def _html(result: dict, suite: Path) -> str:
     e = lambda value: html.escape(str(value), quote=True)
     body = ["<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width'>",
@@ -262,16 +275,18 @@ def _html(result: dict, suite: Path) -> str:
                     f"Process RSS peak / change: {mib(resources.get('rss_peak_bytes'))} / {mib(resources.get('rss_delta_bytes'))} MiB. "
                     f"Peak threads: {_count(resources.get('threads_peak'))}. GPU sampling: {e(gpu.get('status', 'unavailable'))}.</p>")
         devices = gpu.get("summary_by_device", {})
-        if devices:
+        if isinstance(devices, dict) and devices:
             body.append("<div class='scroll'><table><thead><tr><th>Observed GPU</th><th>Utilization mean / max %</th><th>Observed memory peak MiB</th><th>Temperature peak °C</th><th>Power peak W</th><th>Graphics clock mean MHz</th></tr></thead><tbody>")
             for key, device in devices.items():
-                metrics = device.get("metrics", {})
-                metric = lambda name, statistic: metrics.get(name, {}).get(statistic)
-                label = device.get("identity", {}).get("name") or key
-                body.append("<tr>" + "".join(f"<td>{e(value)}</td>" for value in (
-                    label, _number(metric("gpu_utilization_pct", "mean")) + " / " + _number(metric("gpu_utilization_pct", "max")),
-                    mib(metric("memory_used_bytes", "max")), _number(metric("temperature_c", "max")),
-                    _number(metric("power_w", "max")), _number(metric("graphics_clock_mhz", "mean")))) + "</tr>")
+                if not isinstance(device, dict):
+                    continue
+                identity = device.get("identity")
+                label = (identity.get("name") if isinstance(identity, dict) else None) or key
+                readings = (
+                    label, _gpu_reading(device, "gpu_utilization_pct", "mean") + " / " + _gpu_reading(device, "gpu_utilization_pct", "max"),
+                    _gpu_reading(device, "memory_used_bytes", "max"), _gpu_reading(device, "temperature_c", "max"),
+                    _gpu_reading(device, "power_w", "max"), _gpu_reading(device, "graphics_clock_mhz", "mean"))
+                body.append("<tr>" + "".join(f"<td>{e(value)}</td>" for value in readings) + "</tr>")
             body.append("</tbody></table></div><p>GPU readings include other applications; renderer attribution is unverified. Apple memory is shared system memory. Unsupported sensors remain unavailable.</p>")
         body.append(f"<details><summary>Monitoring identities, coverage and capability details</summary><pre>{e(json.dumps({'CPU': resources, 'GPU': gpu}, ensure_ascii=False, indent=2))}</pre></details>")
         body.append("<div class='scroll'><table><thead><tr><th>Phase</th><th>Cycle</th><th>Status</th><th>Frames</th><th>Mean FPS</th><th>1% low FPS</th><th>0.1% low FPS</th><th>p95 ms</th><th>p99 ms</th><th>Worst ms</th><th>Slow frames %</th><th>Slow wall %</th><th>&gt;50 ms</th><th>&gt;100 ms</th></tr></thead><tbody>")

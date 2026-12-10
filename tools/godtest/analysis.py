@@ -95,18 +95,20 @@ def _dynamic_resolution_problem(phase: dict, manifest: dict) -> str:
     return ""
 
 
-def validate_stream(directory: Path, frames: dict) -> dict:
+def validate_stream(directory: Path, frames: dict, *, on_chunk=None) -> dict:
+    """Optional readers see provisional chunks. Discard them on any validation failure."""
     stream = frames.get("stream", {})
     filename = stream.get("file", "")
     if not isinstance(filename, str) or Path(filename).name != filename or not filename:
         raise ValueError("frame stream filename must be a local basename")
     path = directory / filename
-    if path.is_symlink() or path.stat().st_size > 268435456:
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 268435456:
         raise ValueError("invalid or oversized frame stream")
     digest = hashlib.sha256()
     count, chunks, previous_end, header, trailer = 0, 0, None, None, None
     metric_schema = None
     phase_samples = defaultdict(list)
+    sample_bounds = {}
     phase_hitches = defaultdict(lambda: {str(limit): dict(frames=0, consecutive=0, max_consecutive=0,
         excess_ms=0.0, slow_time_ms=0.0, runs=0, consecutive_ms=0.0, max_run_ms=0.0)
         for limit in (16.667, 33.333, 50, 100)})
@@ -117,7 +119,7 @@ def validate_stream(directory: Path, frames: dict) -> dict:
     simulation_pace_error = None
     rendering = RenderAccumulator()
     with path.open("rb") as source:
-        for line in source:
+        for line in iter(lambda: source.readline(8 * 1024 * 1024 + 1), b""):
             if len(line) > 8 * 1024 * 1024:
                 raise ValueError("frame chunk exceeds 8 MiB")
             digest.update(line)
@@ -179,7 +181,11 @@ def validate_stream(directory: Path, frames: dict) -> dict:
                         # Preserve frame-time evidence even when its phase order
                         # cannot support the stricter simulation-clock analysis.
                         simulation_pace_error = str(error)
-                phase_samples[str(int(phase_index))].append(wall)
+                key = str(int(phase_index))
+                phase_samples[key].append(wall)
+                if key not in sample_bounds:
+                    sample_bounds[key] = {"first_end_usec": ends[offset]}
+                sample_bounds[key]["last_end_usec"] = ends[offset]
                 phase_final_counters[str(int(phase_index))] = {key: metrics[key][offset] for key in ("memory_static_bytes", "resource_count", "orphan_node_count", "render_texture_memory_bytes") if key in metrics}
                 for limit, stats in phase_hitches[str(int(phase_index))].items():
                     if wall / 1000 > float(limit):
@@ -198,6 +204,8 @@ def validate_stream(directory: Path, frames: dict) -> dict:
                 entry = (wall, count + offset, int(phase_index), ends[offset])
                 if len(slowest) < 20: heapq.heappush(slowest, entry)
                 elif entry > slowest[0]: heapq.heapreplace(slowest, entry)
+            if on_chunk is not None:
+                on_chunk(item)
             count += size
             chunks += 1
     if header is None or trailer is None:
@@ -214,7 +222,7 @@ def validate_stream(directory: Path, frames: dict) -> dict:
     phase_pacing = {}
     for index, values in phase_samples.items():
         elapsed_ms = sum(values) / 1000
-        phase_pacing[index] = {"frames": len(values), "sample_wall_ms": elapsed_ms,
+        phase_pacing[index] = {"frames": len(values), "sample_wall_ms": elapsed_ms, **sample_bounds[index],
                                "fps_mean": len(values) * 1000 / elapsed_ms,
                                "assignment": "phase_index at interval end; denominator is assigned wall time"}
         for stats in phase_hitches[index].values():
@@ -229,6 +237,7 @@ def validate_stream(directory: Path, frames: dict) -> dict:
         phase_pacing[index]["low_method"] = "reciprocal of mean slowest tail; floor(N*fraction), at least one sample"
         phase_stats[index] = {name: values[max(0, math.ceil(q*len(values))-1)] / 1000 for name, q in (("p50", .5), ("p95", .95), ("p99", .99), ("max", 1))}
     return {"valid": True, "frames": count, "chunks": chunks, "phase_stats": phase_stats,
+            "stream_sha256": digest.hexdigest(), "stream_file": filename,
             "phase_hitches": dict(phase_hitches), "phase_pacing": phase_pacing,
             "phase_final_counters": phase_final_counters,
             "phase_simulation_pace": simulation_pace.finish() if simulation_pace_error is None else {},
@@ -307,9 +316,9 @@ def watch_report(directory: Path, execution: dict, runtime: dict, problems: list
             raise ValueError("frame watcher source differs from the loaded orchestrator")
         if not path.is_file() or path.is_symlink():
             raise ValueError("frame watcher artifact is missing")
-        if receipt.get("report_sha256") != hashlib.sha256(path.read_bytes()).hexdigest():
+        if not _sha256(receipt.get("report_sha256")):
             raise ValueError("frame watcher artifact hash differs from its execution receipt")
-        value = read_json(path)
+        value = read_json(path, expected_sha256=receipt["report_sha256"])
         if value.get("format") != "openrc-debug-frame-watch v1" or value.get("outcome") != "owner_stopped" or value.get("error") or value.get("final_poll") != "complete":
             raise ValueError("incomplete or unsupported frame watch")
         segments = value.get("segments", [])
@@ -349,8 +358,26 @@ def _sha256(value) -> bool:
     return isinstance(value, str) and len(value) == 64 and all(char in "0123456789abcdef" for char in value)
 
 
-def _verify_gpu_samples(value: dict, execution: dict) -> None:
-    """Recheck utilization evidence instead of accepting an `available` label alone."""
+def _gpu_sensor_stats(devices: list[dict], name: str) -> dict:
+    """Reduce one normalized v1 channel. Legacy captures can lack optional sensors."""
+    readings, states = [], defaultdict(int)
+    lower = -273.15 if name == "temperature_c" else 0
+    upper = 100 if name.endswith("_pct") else (2**63 - 1 if name.endswith("_bytes") else 1e9)
+    for device in devices:
+        reading = device["metrics"].get(name)
+        state = device["metric_status"].get(name, "missing")
+        if (state == "available" and type(reading) in (int, float) and lower <= reading <= upper
+                and (not name.endswith("_bytes") or type(reading) is int)):
+            readings.append(reading)
+        elif reading is not None or state not in ("unsupported", "permission_denied", "error", "missing"):
+            state = "invalid"
+        states[state] += 1
+    return {"count": len(readings), "min": min(readings, default=None), "max": max(readings, default=None),
+            "mean": statistics.mean(readings) if readings else None, "status_counts": dict(states)}
+
+
+def _verify_gpu_samples(value: dict, execution: dict) -> dict:
+    """Verify required utilization and rebuild display metrics from the individual polls."""
     digest = value.get("source_sha256")
     if not _sha256(digest) or value.get("source_changed") is not False or execution.get("orchestrator_sources", {}).get("hardware.py") != digest:
         raise ValueError("GPU sampler source identity changed or is unverified")
@@ -398,23 +425,33 @@ def _verify_gpu_samples(value: dict, execution: dict) -> None:
                 if device.get("metric_status", {}).get("gpu_utilization_pct") != "available" or backend.get("status") != "available":
                     raise ValueError("GPU utilization observation is incomplete")
                 in_poll.add(key)
-                entry = observed.setdefault(key, {"identity": identity, "backend": backend.get("backend"), "values": []})
+                entry = observed.setdefault(key, {"identity": identity, "backend": backend.get("backend"), "devices": []})
                 if entry["identity"] != identity or entry["backend"] != backend.get("backend"):
                     raise ValueError("GPU device identity changed during observation")
-                entry["values"].append(utilization)
+                entry["devices"].append(device)
     if max(0, stop - previous_end) > gap_limit:
         raise ValueError("GPU observation stopped before the owned run ended")
     summary = value.get("summary_by_device", {})
-    if not observed or set(summary) != set(observed):
+    if not observed or not isinstance(summary, dict) or set(summary) != set(observed):
         raise ValueError("GPU summary does not match observed devices")
+    rebuilt = {}
     for key, item in observed.items():
-        values, recorded = item["values"], summary[key]
+        devices, recorded = item["devices"], summary[key]
         stats = recorded.get("metrics", {}).get("gpu_utilization_pct", {})
-        expected = {"min": min(values), "max": max(values), "mean": statistics.mean(values)}
-        if (len(values) != len(samples) or recorded.get("samples") != len(values) or stats.get("count") != len(values)
+        expected = _gpu_sensor_stats(devices, "gpu_utilization_pct")
+        if (len(devices) != len(samples) or recorded.get("samples") != len(devices) or stats.get("count") != len(devices)
                 or recorded.get("identity") != item["identity"] or recorded.get("backend") != item["backend"]
-                or any(type(stats.get(k)) not in (int, float) or not math.isfinite(stats[k]) or not math.isclose(stats[k], v, rel_tol=1e-9, abs_tol=1e-9) for k, v in expected.items())):
+                or any(type(stats.get(k)) not in (int, float) or not math.isfinite(stats[k])
+                       or not math.isclose(stats[k], expected[k], rel_tol=1e-9, abs_tol=1e-9) for k in ("min", "max", "mean"))):
             raise ValueError("GPU summary or per-device coverage differs from raw utilization")
+        metrics = {"gpu_utilization_pct": expected}
+        for name in ("memory_utilization_pct", "graphics_clock_mhz", "memory_clock_mhz", "temperature_c",
+                     "power_w", "memory_used_bytes", "memory_total_bytes", "memory_allocated_bytes",
+                     "renderer_utilization_pct", "tiler_utilization_pct"):
+            metrics[name] = _gpu_sensor_stats(devices, name)
+        rebuilt[key] = {"identity": item["identity"], "backend": item["backend"],
+                        "samples": len(devices), "metrics": metrics}
+    return rebuilt
 
 
 def monitor_lifecycle(execution: dict) -> dict:
@@ -445,6 +482,62 @@ def monitor_lifecycle(execution: dict) -> dict:
             "bounds": bounds, "rounding_tolerance_usec": 2}
 
 
+def _resource_metrics(value: dict) -> dict:
+    """Rebuild sampled intervals from raw counters. A process can occupy several cores."""
+    samples = value["samples"]
+    cpu_keys = ("cpu_user_seconds", "cpu_system_seconds")
+    required = ("elapsed_seconds", *cpu_keys, "rss_bytes")
+    for row in samples:
+        if not isinstance(row, dict) or any(type(row.get(k)) not in (int, float) or
+                not math.isfinite(row[k]) or row[k] < 0 for k in required):
+            raise ValueError("process resource counters are missing or invalid")
+    peak = peak_window = None
+    for first, last in zip(samples, samples[1:]):
+        seconds = last["elapsed_seconds"] - first["elapsed_seconds"]
+        if seconds <= 0 or any(last[k] < first[k] for k in cpu_keys):
+            raise ValueError("process resource clock/counters decreased")
+        percent = 100 * sum(last[k] - first[k] for k in cpu_keys) / seconds
+        if not math.isfinite(percent):
+            raise ValueError("derived process resource metrics are not finite")
+        if peak is None or percent > peak:
+            peak, peak_window = percent, seconds
+    elapsed = samples[-1]["elapsed_seconds"] - samples[0]["elapsed_seconds"]
+    cpu_seconds = sum(samples[-1][k] - samples[0][k] for k in cpu_keys)
+    mean = 100 * cpu_seconds / elapsed
+    if not math.isfinite(mean):
+        raise ValueError("derived process resource metrics are not finite")
+
+    def counters(key):
+        # Never bridge a disabled, missing or denied observation with the summary.
+        if any(not isinstance(row.get("field_status"), dict) or row["field_status"].get(key) != "ok"
+               or type(row.get(key)) is not int or not 0 <= row[key] < 2**64 for row in samples):
+            return []
+        return [row[key] for row in samples]
+
+    summary = value.get("summary")
+    resets = summary.get("counter_resets", []) if isinstance(summary, dict) else []
+    if (not isinstance(resets, list) or any(k in resets for k in cpu_keys)
+            or any(not isinstance(row.get("field_status"), dict)
+                   or any(row["field_status"].get(k) != "ok" for k in cpu_keys) for row in samples)):
+        peak = peak_window = mean = cpu_seconds = None
+    rss = counters("rss_bytes")
+    io = {}
+    for key in ("io_read_bytes", "io_write_bytes", "io_read_count", "io_write_count"):
+        values = counters(key)
+        io[key] = (values[-1] - values[0] if values and isinstance(resets, list) and key not in resets
+                   and all(a <= b for a, b in zip(values, values[1:])) else None)
+    return {"sampled_wall_seconds": elapsed, "cpu_seconds": cpu_seconds,
+            "cpu_percent_mean": mean, "cpu_percent_peak": peak, "cpu_peak_window_seconds": peak_window,
+            "rss_peak_bytes": max(rss, default=None),
+            "rss_delta_bytes": rss[-1] - rss[0] if rss else None,
+            "threads_peak": max(counters("num_threads"), default=None) if value.get("include_threads") is True else None,
+            "virtual_memory_available_min_bytes": min(counters("virtual_memory_available_bytes"), default=None),
+            "swap_used_peak_bytes": max(counters("swap_used_bytes"), default=None),
+            "io_counter_deltas": io,
+            "io_scope": "direct process counters where available, physical disk traffic unverified",
+            "memory_scope": "RSS belongs to the process, available memory and swap are system-wide"}
+
+
 def hardware_report(directory: Path, execution: dict, required: bool) -> tuple[dict, dict, dict]:
     """Keep capability and sample coverage separate from frame-data integrity."""
     resources = {"status": "not_requested", "rss_peak_bytes": None, "cpu_percent_mean": None}
@@ -459,13 +552,15 @@ def hardware_report(directory: Path, execution: dict, required: bool) -> tuple[d
             if path.is_symlink() or not path.is_file():
                 raise ValueError(f"{key} artifact is missing")
             expected = execution.get(key + "_sha256")
-            if (required or expected) and expected != hashlib.sha256(path.read_bytes()).hexdigest():
+            if (required or expected is not None) and not _sha256(expected):
                 raise ValueError(f"{key} artifact does not match its execution receipt")
-            value = read_json(path, 128 * 1024 * 1024 if key == "gpu" else 32 * 1024 * 1024)
+            value = read_json(path, 128 * 1024 * 1024 if key == "gpu" else 32 * 1024 * 1024,
+                              expected_sha256=expected)
             if key == "gpu":
                 if value.get("format") != "openrc-godtest-gpu-v1":
                     raise ValueError("unsupported GPU sample format")
-                gpu = {k: v for k, v in value.items() if k != "samples"}
+                gpu = {k: v for k, v in value.items() if k not in ("samples", "summary_by_device")}
+                gpu["summary_by_device"] = {}
                 gpu["reported_timing_coverage"] = gpu.get("timing_coverage")
                 gpu["timing_coverage"] = validate_gpu_timing(value, execution)
                 gpu["path"] = filename
@@ -473,7 +568,7 @@ def hardware_report(directory: Path, execution: dict, required: bool) -> tuple[d
                 if value.get("status") != "available" or value.get("thread_alive"):
                     issues.append("GPU utilization sampling is " + str(value.get("status", "unavailable")))
                 else:
-                    _verify_gpu_samples(value, execution)
+                    gpu["summary_by_device"] = _verify_gpu_samples(value, execution)
                 if gpu["timing_coverage"]["status"] != "complete":
                     issues.append("GPU timing coverage is " + gpu["timing_coverage"]["status"] + ": " +
                                   ", ".join(gpu["timing_coverage"]["reasons"]))
@@ -491,29 +586,11 @@ def hardware_report(directory: Path, execution: dict, required: bool) -> tuple[d
             field_coverage = validate_resource_required_fields(value)
             owner_clock = validate_resource_owner_clock(value, execution)
             resources.update(timing_coverage=timing, field_coverage=field_coverage, owner_clock=owner_clock)
-            fields = ("elapsed_seconds", "cpu_user_seconds", "cpu_system_seconds", "rss_bytes")
-            if any(not isinstance(row, dict) or any(type(row.get(k)) not in (float, int) or not math.isfinite(row[k]) or row[k] < 0 for k in fields) for row in samples):
-                raise ValueError("process resource counters are missing or invalid")
-            for earlier, later in zip(samples, samples[1:]):
-                if later["elapsed_seconds"] <= earlier["elapsed_seconds"] or any(later[k] < earlier[k] for k in ("cpu_user_seconds", "cpu_system_seconds")):
-                    raise ValueError("process resource clock/counters decreased")
-            elapsed = samples[-1]["elapsed_seconds"] - samples[0]["elapsed_seconds"]
-            cpu_seconds = sum(samples[-1][k] - samples[0][k] for k in ("cpu_user_seconds", "cpu_system_seconds"))
-            cpu_percent = 100 * cpu_seconds / elapsed
-            if not all(math.isfinite(item) for item in (elapsed, cpu_seconds, cpu_percent)):
-                raise ValueError("derived process resource metrics are not finite")
-            peak = value.get("summary", {}).get("peaks", {})
             resources = {"status": value.get("measurement_status", "unknown"), "path": filename,
                 "identity": value.get("identity_status"), "pid": value.get("pid"),
                 "coverage": value.get("required_coverage"), "timing_coverage": timing,
                 "field_coverage": field_coverage, "owner_clock": owner_clock, "samples": len(samples),
-                "sampled_wall_seconds": elapsed, "cpu_seconds": cpu_seconds,
-                "cpu_percent_mean": cpu_percent,
-                "cpu_percent_peak": peak.get("cpu_percent"),
-                "rss_peak_bytes": max(row["rss_bytes"] for row in samples),
-                "rss_delta_bytes": samples[-1]["rss_bytes"] - samples[0]["rss_bytes"],
-                "threads_peak": peak.get("num_threads"),
-                "io_counter_deltas": value.get("summary", {}).get("counter_deltas", {}),
+                **_resource_metrics(value),
                 "scope": execution.get("resource_scope"), "errors": value.get("errors", []),
                 "cpu_scope": "direct process; 100% means one logical CPU fully occupied; may exceed 100%",
                 "phase_correlation": "host monotonic samples are separate from engine phase clock; no same-frame causal claim"}
@@ -551,7 +628,158 @@ def screen_target_status(target: dict) -> str:
     return "met_observed_screen" if all(value is True for value in checks) else "inconclusive"
 
 
-def report(directory: Path, *, write: bool = True) -> dict:
+def _usec(value) -> bool:
+    return type(value) is int and 0 <= value < 2**63
+
+
+def _transition_seconds(phase: dict) -> float | None:
+    """Event boundaries define duration. Assigned frame intervals can cross those boundaries."""
+    start, end, wall = (phase.get(key) for key in ("start_usec", "end_usec", "wall_seconds"))
+    if not _usec(start) or not _usec(end) or start >= end or type(wall) not in (float, int):
+        return None
+    seconds = (end - start) / 1_000_000
+    if not 0 < wall <= 2**63 or not math.isclose(wall, seconds, rel_tol=0, abs_tol=0.0000005):
+        return None
+    samples = phase.get("pacing", {})
+    if not start <= samples.get("first_end_usec", -1) <= samples.get("last_end_usec", -1) <= end:
+        return None
+    return seconds
+
+
+_LOADING_EVENTS = ("phase_start", "fly_requested", "flight_ready", "flight_interactive",
+                   "flight_draw_observed", "phase_end")
+_READY_DRAWS = ("drone_ready_draw_observed", "activity_ready_draw_observed")
+
+
+def _loading_events(directory: Path, digest: str) -> dict:
+    """An environment phase can launch another flight. Keep only explicit loading phases."""
+    path = directory / "events.jsonl"
+    limit = 64 * 1024 * 1024
+    if not _sha256(digest) or path.is_symlink() or not path.is_file() or path.stat().st_size > limit:
+        raise ValueError("invalid loading event file or receipt")
+    hashed = hashlib.sha256()
+    previous = size = 0
+    by_cycle = defaultdict(list)
+    with path.open("rb") as handle:
+        for count, line in enumerate(iter(lambda: handle.readline(8 * 1024 * 1024 + 1), b""), 1):
+            size += len(line)
+            if size > limit or count > 20_000 or len(line) > 8 * 1024 * 1024:
+                raise ValueError("event stream exceeds bounds")
+            hashed.update(line)
+            item = json.loads(line)
+            if not isinstance(item, dict) or not _usec(item.get("monotonic_usec")) or item["monotonic_usec"] < previous:
+                raise ValueError("invalid event clock or order")
+            previous = item["monotonic_usec"]
+            if item.get("phase") != "loading" or item.get("event") not in _LOADING_EVENTS + _READY_DRAWS:
+                continue
+            cycle = item.get("cycle")
+            if type(cycle) is not int or not 0 <= cycle < 50 or not isinstance(item.get("data"), dict):
+                raise ValueError("invalid loading event cycle or data")
+            if len(by_cycle[cycle]) >= len(_LOADING_EVENTS) + 1:
+                raise ValueError("duplicate loading events")
+            by_cycle[cycle].append(item)
+    if hashed.hexdigest() != digest:
+        raise ValueError("events.jsonl differs from execution receipt")
+    return by_cycle
+
+
+def _product_loading(events: list, phase: dict, manifest: dict) -> dict:
+    ready_draw = None
+    if len(events) == len(_LOADING_EVENTS) + 1:
+        ready_draw = events[3]
+        aircraft = manifest["aircraft"]
+        expected = _READY_DRAWS[0] if aircraft == catalog.DRONE else _READY_DRAWS[1]
+        if (aircraft not in (*catalog.CARS, catalog.AIRSHIP, catalog.DRONE)
+                or ready_draw["event"] != expected or not _usec(ready_draw["data"].get("drawn"))
+                or ready_draw["data"]["drawn"] < 2):
+            raise ValueError("unexpected Ready draw observation")
+        events = events[:3] + events[4:]
+    if tuple(item["event"] for item in events) != _LOADING_EVENTS:
+        raise ValueError("loading events missing, repeated or out of order")
+    opened, request, ready, interactive, draw, closed = events
+    if (opened["data"].get("id") != phase["id"] or opened["data"].get("name") != "loading"
+            or opened["data"].get("requested") is not phase["requested"]
+            or any(closed["data"].get(key) != phase[key] for key in
+                   ("id", "index", "name", "cycle", "status", "start_usec", "end_usec"))
+            or not phase["start_usec"] <= opened["monotonic_usec"] <= draw["monotonic_usec"]
+            <= phase["end_usec"] <= closed["monotonic_usec"]):
+        raise ValueError("loading event boundaries disagree with the runtime phase")
+    handoff = {"fly_to_ready_usec": ready["monotonic_usec"] - request["monotonic_usec"],
+               "ready_to_interactive_usec": interactive["monotonic_usec"] - ready["monotonic_usec"],
+               "interactive_to_draw_callback_usec": draw["monotonic_usec"] - interactive["monotonic_usec"]}
+    if ready_draw:
+        handoff.update(ready_to_menu_draw_usec=ready_draw["monotonic_usec"] - ready["monotonic_usec"],
+                       menu_draw_to_interactive_usec=interactive["monotonic_usec"] - ready_draw["monotonic_usec"])
+    if "loading" not in ready["data"]:
+        return {"status": "unavailable", "reason": "route did not emit a product stage receipt", **handoff}
+    data = ready["data"]["loading"]
+    if (not isinstance(data, dict) or data.get("status") != "ready"
+            or data.get("aircraft") != manifest.get("aircraft") or data.get("landscape") != manifest.get("landscape")
+            or any(not _usec(data.get(key)) for key in ("accepted_usec", "feedback_usec", "total_usec"))
+            or ("scene_prefetch_adopted" in data and type(data["scene_prefetch_adopted"]) is not bool)
+            or data.get("scene_load_fallback") not in (None, "thread_start_failed")):
+        raise ValueError("invalid product loading identity, status or timing")
+    accepted, total, feedback = data["accepted_usec"], data["total_usec"], data["feedback_usec"]
+    rows = data.get("phases")
+    if (not request["monotonic_usec"] <= accepted < accepted + total <= ready["monotonic_usec"]
+            or not isinstance(rows, list) or not 1 <= len(rows) <= 512):
+        raise ValueError("product loading lies outside Fly to Ready or has an invalid stage count")
+    stages = []
+    cursor = None
+    for row in rows:
+        if (not isinstance(row, dict) or not isinstance(row.get("stage"), str)
+                or not 1 <= len(row["stage"]) <= 256 or not row["stage"].strip() or not row["stage"].isprintable()
+                or any(not _usec(row.get(key)) for key in ("started_usec", "checkpoint_wait_usec", "work_usec"))):
+            raise ValueError("invalid product loading stage")
+        start, wait = row["started_usec"], row["checkpoint_wait_usec"]
+        if cursor is None:
+            if not accepted <= start <= accepted + feedback <= start + wait:
+                raise ValueError("first feedback lies outside the first loading checkpoint")
+        elif start != cursor:
+            raise ValueError("product loading stages overlap or have a gap")
+        cursor = start + wait + row["work_usec"]
+        stages.append({key: row[key] for key in ("stage", "started_usec", "checkpoint_wait_usec", "work_usec")})
+    if cursor != accepted + total:
+        raise ValueError("product loading stages do not close at the total duration")
+    return {"status": "available", "stages": stages, "total_usec": total, "feedback_usec": feedback,
+            "pre_stage_usec": stages[0]["started_usec"] - accepted,
+            "work_usec": sum(row["work_usec"] for row in stages),
+            "checkpoint_wait_usec": sum(row["checkpoint_wait_usec"] for row in stages),
+            "scene_prefetch_adopted": data.get("scene_prefetch_adopted"),
+            "scene_load_fallback": data.get("scene_load_fallback"), **handoff}
+
+
+def _loading_report(directory, execution, manifest, phases, eligible):
+    events = None
+    missing = {"status": "unavailable", "reason": "no execution receipt for events.jsonl"}
+    if eligible and "events_sha256" in execution and any(p.get("name") == "loading" for p in phases):
+        try:
+            events = _loading_events(directory, execution["events_sha256"])
+        except (OSError, ValueError, RecursionError) as error:
+            missing = {"status": "invalid", "reason": str(error)}
+    rows = []
+    for phase in phases:
+        name = phase.get("name")
+        if name not in ("startup", "loading"):
+            continue
+        seconds = _transition_seconds(phase)
+        target = 5 if name == "startup" else 2
+        observed = (phase.get("requested") is True and phase.get("status") == "complete"
+                    and seconds is not None and eligible)
+        product = {"status": "unavailable", "reason": "no eligible product loading phase"}
+        if name == "loading" and observed:
+            try:
+                product = missing if events is None else _product_loading(events.get(phase["cycle"], []), phase, manifest)
+            except (KeyError, TypeError, ValueError) as error:
+                product = {"status": "invalid", "reason": str(error)}
+        rows.append(dict(phase_id=phase.get("id"), cycle=phase.get("cycle"), name=name, seconds=seconds,
+                         scope="internal startup to Home" if name == "startup" else "Fly through pilot binding and next draw callback",
+                         target_seconds=target, screen_target_met=seconds <= target if observed else None,
+                         qualification="scope/repeats must match owning loading protocol", product=product))
+    return rows
+
+
+def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
     directory = directory.resolve()
     manifest = read_json(directory / "manifest.resolved.json", 65536)
     execution = read_json(directory / "execution.json") if (directory / "execution.json").exists() else {}
@@ -574,7 +802,7 @@ def report(directory: Path, *, write: bool = True) -> dict:
     try:
         if frames.get("format") != "openrc-godtest-frames-v1" or frames.get("completion_kind") != "scenario_event":
             raise ValueError("unsupported event frame format")
-        integrity = validate_stream(directory, frames)
+        integrity = validate_stream(directory, frames, on_chunk=on_chunk)
     except (OSError, ValueError, TypeError, KeyError) as error:
         problems.append(str(error))
     if runtime.get("format") != "openrc-godtest-runtime-v1":
@@ -584,6 +812,9 @@ def report(directory: Path, *, write: bool = True) -> dict:
     log = execution.get("log")
     if not isinstance(log, dict):
         log = {}
+    diagnostics = log.get("diagnostics")
+    first_error = next((item for item in diagnostics if isinstance(item, dict)
+                        and item.get("severity") == "error"), None) if isinstance(diagnostics, list) else None
     counts = log.get("counts")
     errors = counts.get("error") if isinstance(counts, dict) else None
     if type(errors) is not int or errors < 0 or not isinstance(log.get("missing_required_text"), list):
@@ -593,18 +824,36 @@ def report(directory: Path, *, write: bool = True) -> dict:
     if log.get("missing_required_text"):
         problems.append("runtime completion marker missing")
     shutdown = execution.get("shutdown", {})
-    if not shutdown.get("stopped") or shutdown.get("forced") or shutdown.get("crash") or shutdown.get("launcher_exit_code") != 0:
+    if not isinstance(shutdown, dict):
+        shutdown = {}
+    if (shutdown.get("stopped") is not True or shutdown.get("forced") is not False
+            or shutdown.get("crash") or type(shutdown.get("launcher_exit_code")) is not int
+            or shutdown.get("launcher_exit_code") != 0):
         problems.append("clean owned process exit was not verified")
-    if execution.get("source_changed"):
-        problems.append("source changed during execution")
-    if execution.get("engine_command_verified") is False or execution.get("engine_files_changed"):
-        problems.append("engine executable identity changed or differs from the launched command")
+    files = execution.get("engine_files")
+    identity_issues = []
+    if execution.get("source_changed") is not False or execution.get("changed_frozen_files") != []:
+        identity_issues.append("identity.source_unverified")
+    if (execution.get("engine_command_verified") is not True or execution.get("engine_files_changed") != []
+            or not isinstance(files, dict) or not files
+            or not all(name.strip() and _sha256(digest) for name, digest in files.items())):
+        identity_issues.append("identity.engine_unverified")
+    problems.extend(identity_issues)
     if runtime.get("complete") is not True or runtime.get("data") != "complete":
         problems.append("runtime/data incomplete")
     phase_records = runtime.get("phases", [])
-    if not isinstance(phase_records, list):
+    if not isinstance(phase_records, list) or not all(isinstance(row, dict) for row in phase_records):
         problems.append("invalid phase records")
         phase_records = []
+    indices = [row.get("index") for row in phase_records]
+    if (any(type(index) is not int or not 0 <= index <= 10000 for index in indices)
+            or any(right <= left for left, right in zip(indices, indices[1:]))):
+        problems.append("invalid or out-of-order runtime phase indices")
+    unknown = set(integrity.get("phase_stats", {})) - {str(index) for index in indices}
+    if unknown:
+        problems.append("frame stream has unknown phase indices: " + ", ".join(sorted(unknown)[:8]))
+    if integrity.get("simulation_pace_error"):
+        problems.append("frame phase chronology is inconsistent: " + integrity["simulation_pace_error"])
     graphics = validate_graphics(manifest, runtime.get("identity", {}), phase_records) if manifest_valid else {"status": "unavailable", "issues": []}
     problems.extend(graphics["issues"])
     for phase in phase_records:
@@ -639,8 +888,11 @@ def report(directory: Path, *, write: bool = True) -> dict:
         phase["simulation_pace"] = integrity.get("phase_simulation_pace", {}).get(str(phase.get("index")),
             {"status": "unavailable_stream_evidence", "issues": [integrity.get("simulation_pace_error") or "no_verified_samples"]})
         for key in ("wall_seconds", "sim_seconds"):
-            if type(phase.get(key)) not in (float, int) or not math.isfinite(phase[key]) or phase[key] < 0:
+            if type(phase.get(key)) not in (float, int) or not 0 <= phase[key] <= 2**63:
                 problems.append(f"invalid phase {key}")
+        if (phase.get("name") in ("startup", "loading") and phase.get("requested") is True
+                and phase.get("status") == "complete" and _transition_seconds(phase) is None):
+            problems.append(f"unverified transition duration or frame boundaries: {phase.get('id')}")
         for key in ("p50", "p95", "p99", "max"):
             value = phase.get("frame_ms", {}).get(key)
             if value is None and not observed:
@@ -763,14 +1015,8 @@ def report(directory: Path, *, write: bool = True) -> dict:
                             "complete_full_windows" if local_complete else "insufficient_or_invalid_local_evidence"),
                         "simulation_pace_target_scope": "exploratory 0.99–1.01 phase total and supported 1 s windows; an unscored partial tail prevents a positive local screen; no hardware or statistical qualification"})
         targets[-1]["screen_target_status"] = screen_target_status(targets[-1])
-    loading = []
-    for phase in phase_records:
-        if phase.get("name") in ("startup", "loading"):
-            loading.append(dict(phase_id=phase.get("id"), seconds=phase.get("wall_seconds"),
-                                scope="internal startup to Home" if phase["name"] == "startup" else "Fly through ready/draw and benchmark binding",
-                                target_seconds=5 if phase["name"] == "startup" else 2,
-                                screen_target_met=phase.get("wall_seconds", math.inf) <= (5 if phase["name"] == "startup" else 2),
-                                qualification="scope/repeats must match owning loading protocol"))
+    loading = _loading_report(directory, execution, manifest, phase_records,
+                              eligible=rendered and not problems and coverage == "complete")
     resources, gpu, monitoring = hardware_report(directory, execution, manifest.get("monitor_hardware", False))
     flight_observations = []
     for phase in phase_records:
@@ -794,13 +1040,41 @@ def report(directory: Path, *, write: bool = True) -> dict:
                   targets=targets, loading=loading, resources=resources, shutdown=shutdown,
                   flight_observations=flight_observations, frame_watch=watched,
                   physics_backend=runtime.get("identity", {}).get("backend", {}), gpu=gpu, monitoring=monitoring,
-                  course_evidence=course_evidence)
+                  course_evidence=course_evidence, first_engine_error=first_error, identity_issues=identity_issues)
     if write:
         write_json(directory / "report.json", result)
-        def number(value):
-            return "unavailable" if value is None else f"{value:.2f}"
-        rows = "".join(f"<tr><td>{html.escape(str(p.get('name')))}</td><td>{html.escape(str(p.get('status')))}</td><td>{p.get('wall_seconds', 0):.3f}</td><td>{number(p.get('frame_ms', {}).get('p95'))}</td><td>{number(p.get('frame_ms', {}).get('p99'))}</td><td>{number(p.get('pacing', {}).get('fps_mean'))}</td><td>{number(p.get('hitches', {}).get('16.667', {}).get('slow_time_percent'))}</td><td>{p.get('hitches', {}).get('16.667', {}).get('max_consecutive', 'unavailable')}</td><td>{html.escape(str(p.get('reason', '')))}</td></tr>" for p in phase_records)
+        def number(value, digits=2):
+            if type(value) not in (int, float) or not -2**63 <= value <= 2**63:
+                return "unavailable"
+            return f"{value:.{digits}f}"
+        rows = "".join(f"<tr><td>{html.escape(str(p.get('name')))}</td><td>{html.escape(str(p.get('status')))}</td><td>{number(p.get('wall_seconds'), 3)}</td><td>{number(p.get('frame_ms', {}).get('p95'))}</td><td>{number(p.get('frame_ms', {}).get('p99'))}</td><td>{number(p.get('pacing', {}).get('fps_mean'))}</td><td>{number(p.get('hitches', {}).get('16.667', {}).get('slow_time_percent'))}</td><td>{p.get('hitches', {}).get('16.667', {}).get('max_consecutive', 'unavailable')}</td><td>{html.escape(str(p.get('reason', '')))}</td></tr>" for p in phase_records)
         document = f"""<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'><title>OpenRC GOD TEST</title><style>body{{font:16px system-ui;margin:3em;max-width:90em;background:#10171d;color:#e6eef5}}table{{border-collapse:collapse;width:100%}}td,th{{padding:.6em;border-bottom:1px solid #43515d;text-align:left}}code{{color:#9ed7cb}}li{{margin:.4em 0}}</style><h1>OpenRC GOD TEST · {html.escape(manifest['id'])}</h1><p>Execution: {html.escape(str(result['execution']))} · Data: {result['data']} · Coverage: {html.escape(str(coverage))} · Flight: {html.escape(str(result['flight']))}</p><p>{'Rendered' if rendered else 'Headless / drawing unqualified'} · Single instrumented run. Hardware qualification and physical validation remain separate.</p><ul>{''.join('<li>'+html.escape(issue)+'</li>' for issue in problems)}</ul><table><thead><tr><th>Phase</th><th>Status</th><th>Wall s</th><th>p95 ms</th><th>p99 ms</th><th>Mean callback FPS</th><th>Slow wall % (&gt;16.667 ms)</th><th>Max slow run (frames)</th><th>Reason</th></tr></thead><tbody>{rows}</tbody></table><p>Raw evidence is retained beside this report. GPU counters are not display presentation times. Short phase percentiles are exploratory. FPS and slow-wall share use the sum of intervals assigned at their end to each phase, which differs from event-bounded phase duration. Threshold runs stop at phase changes; edge runs may be clipped. Detailed 16.667/33.333/50/100 ms observations are in report.json. These fixed thresholds are distinct from the debug bridge target plus tolerance.</p></html>"""
+        for transition in loading:
+            if transition["name"] != "loading":
+                continue
+            product = transition["product"]
+            label = html.escape(str(transition["phase_id"]))
+            section = f"<h3>Loading · {label}</h3>"
+            if "fly_to_ready_usec" in product:
+                section += (f"<p>Fly to Ready {product['fly_to_ready_usec']/1000:.2f} ms. "
+                            f"Ready to interactive {product['ready_to_interactive_usec']/1000:.2f} ms. "
+                            f"Interactive to draw callback {product['interactive_to_draw_callback_usec']/1000:.2f} ms.</p>")
+            if "ready_to_menu_draw_usec" in product:
+                section += (f"<p>Ready to interactive includes {product['ready_to_menu_draw_usec']/1000:.2f} ms "
+                            "until the Ready menu draw observation.</p>")
+            if product["status"] == "available":
+                section += (f"<p>First feedback {product['feedback_usec']/1000:.2f} ms. "
+                            f"Accepted to ready {product['total_usec']/1000:.2f} ms, including "
+                            f"{product['pre_stage_usec']/1000:.2f} ms before the first stage. "
+                            "Stage work includes waits outside checkpoints. It measures elapsed time, "
+                            "so CPU use requires independent evidence.</p>"
+                            "<table><thead><tr><th>Stage</th><th>Work ms</th><th>Checkpoint wait ms</th></tr></thead><tbody>")
+                section += "".join(f"<tr><td>{html.escape(row['stage'])}</td><td>{row['work_usec']/1000:.2f}</td>"
+                                   f"<td>{row['checkpoint_wait_usec']/1000:.2f}</td></tr>" for row in product["stages"])
+                section += "</tbody></table>"
+            else:
+                section += f"<p>Product stages {product['status']} · {html.escape(product['reason'])}</p>"
+            document = document.replace("</html>", section + "</html>")
         hover_rows = []
         for phase in phase_records:
             if (manifest_valid and phase.get("name") == "rotor_hover" and phase.get("status") == "complete"
@@ -834,9 +1108,9 @@ def report(directory: Path, *, write: bool = True) -> dict:
                        + "".join(activity_rows) + "</table><p><a href='trajectory.csv'>Sampled trajectory</a></p>")
             document = document.replace("</html>", section + "</html>")
         if "course" in manifest:
-            section = ("<h2>Physical course observations</h2><p>Accepted simulation evidence; "
-                       "experimental guidance. Physical and target-hardware qualification remain separate.</p>"
-                       "<p><a href='course-evidence.jsonl'>Accepted-tick course evidence</a></p><pre>"
+            section = ("<h2>Physical course observations</h2><p>Experimental guidance. "
+                       "Check the issues and verification state before interpreting a failed attempt.</p>"
+                       "<p><a href='course-evidence.jsonl'>Course evidence stream</a></p><pre>"
                        + html.escape(json.dumps(course_evidence, indent=2)) + "</pre>")
             document = document.replace("</html>", section + "</html>")
         flight_notes = "".join(f"<li>{html.escape(str(item['phase_id']))}: wheel contact outside the runway rectangle was observed (minimum margin {item['minimum_wheel_runway_margin_m']:.2f} m). Collection and stopping coverage do not establish a successful runway landing.</li>" for item in flight_observations if item["wheel_outside_runway_observed"])
@@ -862,7 +1136,7 @@ def report(directory: Path, *, write: bool = True) -> dict:
             watch_section = f"<h2>Stutters and FPS drops</h2><p>Watcher: {html.escape(watched['status'])}. Relative stutter frames: {summary.get('relative_stutter_frames', 'unavailable')}; stalls: {summary.get('stall_frames', 'unavailable')}; incidents: {len(watched.get('incidents', []))}; freezes: {len(watched.get('hangs', []))}.</p><p>1% low: {number(summary.get('fps_1pct_low'))} FPS; 0.1% low: {number(summary.get('fps_01pct_low'))} FPS. <a href='frame-watch/report.html'>Open the original stutter report and incident evidence</a>.</p><p>Watching begins after the Home arming barrier; earlier startup is covered only by GOD TEST. Bridge route statistics combine flight and its menu overlays. Incident triggers in report.json are associated with the GOD TEST phase at interval end. Short-tail and detector warmup limits remain in the original report.</p>"
             document = document.replace("</html>", watch_section + "</html>")
         if monitoring["required"] or execution.get("resource_sampling"):
-            hardware_section = f"<h2>CPU, GPU and memory</h2><p>Monitoring complete: {monitoring['complete']}. Process CPU mean: {number(resources.get('cpu_percent_mean'))}% of one logical CPU. Process RSS peak: {number(resources.get('rss_peak_bytes') / 1048576 if resources.get('rss_peak_bytes') is not None else None)} MiB. GPU utilization: {html.escape(str(gpu.get('status')))}.</p><ul>{''.join('<li>'+html.escape(issue)+'</li>' for issue in monitoring['issues'])}</ul><p><a href='resources.json'>Process samples</a> · <a href='gpu.json'>Per-device GPU samples</a>. Measurements begin after bridge readiness. GPU activity includes other processes; the sampled device is not automatically identified as the renderer. Missing counters remain unavailable.</p>"
+            hardware_section = f"<h2>CPU, GPU and memory</h2><p>Monitoring complete: {monitoring['complete']}. Process CPU averaged {number(resources.get('cpu_percent_mean'))}% and peaked at {number(resources.get('cpu_percent_peak'))}% over {number(resources.get('cpu_peak_window_seconds'))} s. One fully occupied logical CPU is 100%. Process RSS peak: {number(resources.get('rss_peak_bytes') / 1048576 if resources.get('rss_peak_bytes') is not None else None)} MiB. GPU utilization: {html.escape(str(gpu.get('status')))}.</p><ul>{''.join('<li>'+html.escape(issue)+'</li>' for issue in monitoring['issues'])}</ul><p><a href='resources.json'>Process samples</a> · <a href='gpu.json'>Per-device GPU samples</a>. Measurements begin after bridge readiness. GPU activity includes other processes; the sampled device is not automatically identified as the renderer. Missing counters remain unavailable.</p>"
             document = document.replace("</html>", hardware_section + "</html>")
         (directory / "report.html").write_text(document, encoding="utf-8")
     return result
@@ -876,6 +1150,7 @@ def compare(baseline: Path, candidate: Path, phase_name: str | None = None) -> d
     executions = [read_json(path / "execution.json") for path in paths]
     reasons = []
     for role, result in zip(("baseline", "candidate"), reports):
+        reasons.extend(f"{role}: {issue}" for issue in result["identity_issues"])
         if result["data"] != "valid": reasons.append(f"{role}: ineligible artifacts")
         if not result["rendered"]: reasons.append(f"{role}: rendered performance not established")
         if not phase_name and result["coverage"] != "complete": reasons.append(f"{role}: incomplete coverage")
