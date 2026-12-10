@@ -1,0 +1,22 @@
+{
+  "card": "ft-card-v5",
+  "commit": "466c8187a1fc243df400462a6e489cbfad1a8eeb",
+  "dirty_paths": [],
+  "godot": "4.8.beta2.official.cafc17a19",
+  "app": "app",
+  "data_override": "/var/tmp/OpenRC/gtp09-base-20261210/app/data/aircraft/battery/guaro3d_twin_porter_pack.json",
+  "only": "trim_sweep,stall_power_off,vmax,stall_power_on,takeoff,landing,power_step",
+  "aircraft": {
+    "guaro3d-twin-porter": {
+      "exit": 0,
+      "script_errors": 0,
+      "wall_s": 145.2,
+      "valid_tests": 7,
+      "tests": 7,
+      "data_file": "data/aircraft/battery/guaro3d_twin_porter_pack.json",
+      "data_sha256": "3c7f8b8988897d1a96abad7478653dcd812b8928121c25f89f7b17f7bcae053d",
+      "data_file_sha256_after": "3c7f8b8988897d1a96abad7478653dcd812b8928121c25f89f7b17f7bcae053d",
+      "data_identity_matches": true
+    }
+  }
+}

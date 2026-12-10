@@ -1,0 +1,22 @@
+{
+  "card": "ft-card-v5",
+  "commit": "466c8187a1fc243df400462a6e489cbfad1a8eeb",
+  "dirty_paths": [],
+  "godot": "4.8.beta2.official.cafc17a19",
+  "app": "app",
+  "data_override": "/var/tmp/OpenRC/gtp09-candidate-pack-20261210.json",
+  "only": "trim_sweep,stall_power_off,vmax,stall_power_on,takeoff,landing,power_step",
+  "aircraft": {
+    "guaro3d-twin-porter": {
+      "exit": 0,
+      "script_errors": 0,
+      "wall_s": 149.6,
+      "valid_tests": 7,
+      "tests": 7,
+      "data_file": "/var/tmp/OpenRC/gtp09-candidate-pack-20261210.json",
+      "data_sha256": "ef1159f308ca0d2cb899926a708b88fa380ecabb56896409e2afd86b15abe858",
+      "data_file_sha256_after": "ef1159f308ca0d2cb899926a708b88fa380ecabb56896409e2afd86b15abe858",
+      "data_identity_matches": true
+    }
+  }
+}
