@@ -46,10 +46,20 @@ static func profile(path: String = PATH) -> Dictionary:
 
 
 static func mesh() -> ArrayMesh:
+	var arrays: Array = _surface_arrays()
+	if arrays.is_empty():
+		return null
+	var result: ArrayMesh = ArrayMesh.new()
+	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return result
+
+
+## The full surface as float vertex/normal/index arrays, before the engine's vertex compression.
+static func _surface_arrays() -> Array:
 	var data: Dictionary = profile()
 	if data.is_empty():
 		push_error("L7 horizon profile missing or invalid: " + PATH)
-		return null
+		return []
 	var radii: Array[float] = INNER_RADII.duplicate()
 	for r: float in data.radii_mm:
 		radii.append(r / 1000.0)
@@ -124,9 +134,70 @@ static func mesh() -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_INDEX] = indices
-	var result: ArrayMesh = ArrayMesh.new()
-	result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return result
+	return arrays
+
+
+## The horizon as the part within `inner_radius_m` of the origin and `sectors` azimuth sectors beyond it, by triangle
+## centroid. Pieces are cut from the same float arrays as mesh(), before vertex compression, so every vertex encodes
+## exactly as in the single mesh and the pieces draw the same image.
+## A single 360° mesh is always in the frustum: the GPU transformed all of it every frame, including the half behind
+## the pilot camera at the origin. Separate far sectors let frustum culling skip those (about 0.6 ms per frame on a
+## UHD 630 in a horizon-facing view, 2026-12-10 in-session A/B, with byte-identical captures). Sectors that hold no
+## triangle are omitted. Returns {inner: ArrayMesh or null, sectors: Array[ArrayMesh]}, or {} for invalid input.
+static func split_far(inner_radius_m: float, sectors: int) -> Dictionary:
+	if sectors < 1 or not is_finite(inner_radius_m):
+		return {}
+	var arrays: Array = _surface_arrays()
+	if arrays.is_empty():
+		return {}
+	var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	if indices.is_empty() or normals.size() != vertices.size():
+		return {}
+	var buckets: Array[PackedInt32Array] = []
+	for bucket in sectors + 1:
+		buckets.append(PackedInt32Array())
+	for i: int in range(0, indices.size(), 3):
+		var centroid := (vertices[indices[i]] + vertices[indices[i + 1]] + vertices[indices[i + 2]]) / 3.0
+		var bucket := sectors # the inner piece
+		if Vector2(centroid.x, centroid.z).length() >= inner_radius_m:
+			var azimuth := fposmod(atan2(centroid.x, -centroid.z), TAU)
+			bucket = mini(int(azimuth / TAU * sectors), sectors - 1)
+		buckets[bucket].append_array([indices[i], indices[i + 1], indices[i + 2]])
+	var pieces: Array[ArrayMesh] = []
+	for bucket in sectors + 1:
+		pieces.append(_piece(vertices, normals, buckets[bucket]))
+	var far: Array[ArrayMesh] = []
+	for bucket in sectors:
+		if pieces[bucket] != null:
+			far.append(pieces[bucket])
+	return {inner = pieces[sectors], sectors = far}
+
+
+static func _piece(vertices: PackedVector3Array, normals: PackedVector3Array, triangles: PackedInt32Array) -> ArrayMesh:
+	if triangles.is_empty():
+		return null
+	var remapped := {}
+	var out_vertices := PackedVector3Array()
+	var out_normals := PackedVector3Array()
+	var out_indices := PackedInt32Array()
+	out_indices.resize(triangles.size())
+	for i: int in triangles.size():
+		var source_index: int = triangles[i]
+		if not remapped.has(source_index):
+			remapped[source_index] = out_vertices.size()
+			out_vertices.append(vertices[source_index])
+			out_normals.append(normals[source_index])
+		out_indices[i] = remapped[source_index]
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = out_vertices
+	arrays[Mesh.ARRAY_NORMAL] = out_normals
+	arrays[Mesh.ARRAY_INDEX] = out_indices
+	var piece := ArrayMesh.new()
+	piece.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return piece
 
 
 ## DT-MAC-06b D1: the same surface with `hole_xz` (mesh-local XZ, a simple polygon) removed geometrically,

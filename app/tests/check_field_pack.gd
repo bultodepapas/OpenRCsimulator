@@ -125,8 +125,15 @@ func _initialize() -> void:
 	var field: Node3D = builder.build(result.field)
 	var horizon: Script = load("res://render/horizon.gd")
 	var rough: MeshInstance3D = field.get_node_or_null("rough") as MeshInstance3D
+	# The relief lives in the far azimuth sectors under `rough` (field.gd _add_horizon_sectors).
+	var ground_box := AABB()
+	if rough != null and rough.mesh != null:
+		ground_box = rough.mesh.get_aabb()
+		for child: Node in rough.get_children():
+			if child is MeshInstance3D and (child as MeshInstance3D).mesh != null:
+				ground_box = ground_box.merge((child as MeshInstance3D).mesh.get_aabb())
 	if horizon == null or horizon.profile().is_empty() or rough == null or not rough.mesh is ArrayMesh \
-		or rough.mesh.get_aabb().size.y <= 30.0:
+		or ground_box.size.y <= 30.0:
 		printerr("Pack missing or invalid L7 hill profile/mesh")
 		field.free()
 		quit(1)

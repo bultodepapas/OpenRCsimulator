@@ -61,13 +61,22 @@ func _test_off_is_noop() -> void:
 	var node := FieldBuilder.build(_field)
 	_check("switch off: the field has no Scenery node", node.get_node_or_null("Scenery") == null)
 	var rough := node.get_node_or_null("rough") as MeshInstance3D
+	# The L7 ground is the near disc on `rough` plus its far azimuth sectors (field.gd _add_horizon_sectors).
 	_check("switch off: the field owns the contiguous L7 ground independently of scenery",
 		rough != null and rough.mesh is ArrayMesh and rough.mesh.get_surface_count() == 1
-		and rough.mesh.get_aabb().size.x == 40000.0)
+		and _ground_extent(rough).size.x == 40000.0)
 	node.free()
 	OS.unset_environment("OPENRC_SCENERY")
 	if not previous_scenery.is_empty():
 		OS.set_environment("OPENRC_SCENERY", previous_scenery)
+
+
+func _ground_extent(rough: MeshInstance3D) -> AABB:
+	var box := rough.mesh.get_aabb()
+	for child: Node in rough.get_children():
+		if child is MeshInstance3D and (child as MeshInstance3D).mesh != null:
+			box = box.merge((child as MeshInstance3D).transform * (child as MeshInstance3D).mesh.get_aabb())
+	return box
 
 
 func _mesh_triangles(mesh: Mesh) -> int:

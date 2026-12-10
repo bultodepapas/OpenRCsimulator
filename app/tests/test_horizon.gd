@@ -73,6 +73,7 @@ func _initialize() -> void:
 	check("all triangles face up, no zero-area poles", winding)
 	check("no cracks at radial joins or periodic seam; only outer border open", manifold and boundary_count == Horizon.SAMPLES)
 	print("horizon vertices=", vertices.size(), " triangles=", indices.size() / 3, " boundary=", boundary_count)
+	_check_split(vertices, normals, indices)
 	# Corrupt only a temporary user file; never mutate the repository profile.
 	var scratch: String = "user://test_horizon_corrupt.json"
 	profile.heights_q[12][17] += 1
@@ -94,3 +95,43 @@ func _initialize() -> void:
 	Atmosphere.visibility_m = original_visibility
 	print("%d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
+
+
+## 2026-12-10: the flight field draws the horizon as a near disc plus far azimuth sectors so frustum culling can skip the
+## sectors behind the pilot camera. The pieces must hold exactly the source triangles, with unchanged positions and normals.
+func _check_split(vertices: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array) -> void:
+	var pieces: Dictionary = Horizon.split_far(800.0, 16)
+	check("split returns a near disc and far sectors", not pieces.is_empty() and pieces.inner != null
+		and pieces.sectors.size() > 1 and pieces.sectors.size() <= 16)
+	if pieces.is_empty():
+		return
+	var expected := {}
+	for i: int in range(0, indices.size(), 3):
+		var key := var_to_bytes([vertices[indices[i]], vertices[indices[i + 1]], vertices[indices[i + 2]],
+			normals[indices[i]], normals[indices[i + 1]], normals[indices[i + 2]]])
+		expected[key] = int(expected.get(key, 0)) + 1
+	var seen := {}
+	var near_inside := true
+	var far_outside := true
+	var all: Array = [pieces.inner]
+	all.append_array(pieces.sectors)
+	for piece_index: int in all.size():
+		var piece: ArrayMesh = all[piece_index]
+		var arrays: Array = piece.surface_get_arrays(0)
+		var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var x: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		for i: int in range(0, x.size(), 3):
+			var key := var_to_bytes([v[x[i]], v[x[i + 1]], v[x[i + 2]], n[x[i]], n[x[i + 1]], n[x[i + 2]]])
+			seen[key] = int(seen.get(key, 0)) + 1
+			var centroid := (v[x[i]] + v[x[i + 1]] + v[x[i + 2]]) / 3.0
+			var radius := Vector2(centroid.x, centroid.z).length()
+			if piece_index == 0:
+				near_inside = near_inside and radius < 800.0
+			else:
+				far_outside = far_outside and radius >= 800.0
+	check("split pieces hold exactly the source triangles, positions and normals", seen == expected)
+	check("the near disc stays within 800 m and every sector beyond it", near_inside and far_outside)
+	check("far sectors exclude the origin, so they can be culled", pieces.sectors.all(
+		func(piece: ArrayMesh) -> bool: return not piece.get_aabb().grow(1.0).has_point(Vector3.ZERO)))
+	check("invalid input is refused", Horizon.split_far(800.0, 0).is_empty() and Horizon.split_far(NAN, 16).is_empty())

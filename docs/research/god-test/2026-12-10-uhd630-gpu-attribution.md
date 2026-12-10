@@ -50,9 +50,36 @@ Expected effect on Low, from the A/B rows above:
 
 These are UHD 630 headless-compositor measurements, not a complete-route FPS claim.
 
+## Ground follow-up
+
+The ground cost depends on the view. With the aircraft against the sky, hiding the ground saved 0.4–0.9 ms; facing the horizon it saved 1.4–1.7 ms. Shader and mesh variants swapped in-session split that cost:
+
+| Variant (measurement only) | Ground triangles | Frame saved | Image |
+| --- | ---: | --- | --- |
+| Flat unshaded shader on the same mesh | 85,219 | ~0.3 ms (noise level) | changed |
+| Full shader, no lighting | 85,219 | ≈0 | changed |
+| 4-triangle plane | 2 | 0.45–0.69 ms (sky view) | changed |
+| Relief at 360 azimuth samples | 21,240 | 1.55–1.70 ms (horizon view) | changed |
+| Re-triangulated flat interior (centre to 800 m) | 79,110 | ≈0 | 806 pixels ±1/255 |
+| **Near disc + 16 far azimuth sectors** | 85,219 drawn as 17 pieces; ~42k culled | **0.52–0.86 ms (horizon view)** | **identical (0 pixels)** |
+
+So the ground costs vertex work, not shading. The single 360° mesh surrounds the pilot camera at the origin, so the GPU transformed all of it every frame, including the half behind the view. Splitting it into 16 azimuth wedges from the centre did not help: every wedge's bounding box contains the camera, so none was culled. Keeping the near disc whole and splitting only the far annulus did help.
+
+**Implemented:**
+- `Horizon.split_far()` cuts the near disc (≤ 800 m) and 16 far sectors from the same float arrays as `Horizon.mesh()`, before vertex compression. Cutting an existing mesh instead re-quantized 4,560 normals by up to 4.2·10⁻⁵.
+- `field.gd` keeps the disc on `rough` and adds the sectors as children with its material and layers.
+- The lake cut already walks every ground-material mesh, so the bank polygon is still removed.
+
+**Verification:**
+- `test_horizon.gd` checks that the pieces hold exactly the source triangles, positions and normals, that the near disc and the sectors respect their radii, and that the sectors exclude the origin.
+- `test_scenery_build.gd` and `check_field_pack.gd` now measure the ground extent across the pieces.
+- 35 field suites pass; `check_field_pack` needs an exported pack and was not run.
+- On Megatron the production build matched the former single mesh in two byte-identical capture pairs.
+
+A later production A/B could not resolve the saving: the host was busier, and baselines moved 15.5–19.7 ms within seconds. The 0.52–0.86 ms figure comes from the quieter session above.
+
 ## Open candidates
 
-- **Ground:** 3–4 ms and the largest remaining fixed cost. Next, shader-variant swaps in-session to split coverage, the custom `light()` and the base colour.
 - **Base sky:** about 3 ms without clouds. Its remaining cost is spread over the gradient, sun disc and encode, with no single exact early-out found.
 - **Aircraft projected shadow:** measure its redraw rate in a flown circuit. Then consider the existing LOD proxy for the Stik and Avanti; MSAA is not the lever.
 - **Unbatched aircraft (~1.35 ms):** extending the flight shell beyond the Extra.

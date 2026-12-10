@@ -16,6 +16,8 @@ const ImportedNearGrass = preload("res://scenery/imported_near_grass.gd")
 const RunwayMeadow = preload("res://scenery/runway_meadow.gd")
 const LakeWorld = preload("res://render/lake/lake_world.gd")
 const Horizon = preload("res://render/horizon.gd")
+const HORIZON_NEAR_RADIUS_M := 800.0
+const HORIZON_SECTORS := 16
 const PilotStation = preload("res://render/pilot_station.gd")
 const FlightlineBarrier = preload("res://render/flightline_barrier.gd")
 const FieldProjectedShadows = preload("res://render/field_projected_shadows.gd")
@@ -464,8 +466,15 @@ static func _build_ground_surface(context: _BuildContext, surface: Dictionary) -
 	mesh_instance.mesh = plane
 	# L7: replace the default footprint, never stack hills over the old plane. Small/custom rectangles
 	# retain L5's flat contract. No collision or simulation heights are introduced by this renderer.
+	var far_sectors: Array = []
 	if surface.type == "rough" and plane.size == Vector2(40000.0, 40000.0):
-		mesh_instance.mesh = Horizon.mesh()
+		# The near disc stays on this node; far sectors become children below (_add_horizon_sectors).
+		var pieces: Dictionary = Horizon.split_far(HORIZON_NEAR_RADIUS_M, HORIZON_SECTORS)
+		if not pieces.is_empty() and pieces.inner != null:
+			mesh_instance.mesh = pieces.inner
+			far_sectors = pieces.sectors
+		else:
+			mesh_instance.mesh = Horizon.mesh()
 	mesh_instance.position = Frames.ned_to_render([surface.center_north, surface.center_east,
 		-float(SURFACE_LIFT[surface.type])])
 	var half := Vector2(surface.length_east_west, surface.width_north_south) / 2.0
@@ -473,7 +482,21 @@ static func _build_ground_surface(context: _BuildContext, surface: Dictionary) -
 		context.grass, surface.type, Vector2(mesh_instance.position.x, mesh_instance.position.z), half)
 	if not context.materials.has(mesh_instance.material_override):
 		context.materials.append(mesh_instance.material_override as ShaderMaterial)
+	_add_horizon_sectors(mesh_instance, far_sectors)
 	context.result.add_child(mesh_instance)
+
+
+## The horizon surrounds the pilot camera, so a single mesh is never culled. Each far azimuth sector is a child with
+## the same material and layers, so frustum culling skips the sectors behind the view (Horizon.split_far).
+static func _add_horizon_sectors(ground: MeshInstance3D, sectors: Array) -> void:
+	for index: int in sectors.size():
+		var sector := MeshInstance3D.new()
+		sector.name = "%s_sector_%02d" % [ground.name, index]
+		sector.mesh = sectors[index]
+		sector.material_override = ground.material_override
+		sector.layers = ground.layers
+		sector.cast_shadow = ground.cast_shadow
+		ground.add_child(sector)
 
 
 static func _default_field_light_exclusions() -> Array[Dictionary]:
