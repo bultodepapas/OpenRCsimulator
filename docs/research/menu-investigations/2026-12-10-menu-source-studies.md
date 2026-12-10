@@ -1,6 +1,6 @@
 # Twenty ways to reduce menu work while keeping the aircraft visible
 
-10 December 2026 · UI-34c / DT-11a · UI-FS · VQ-07h I2 · [Return to the performance audit](2026-12-10-menu-performance.md)
+10 December 2026 · UI-34c / DT-11a · UI-FS · VQ-07h I2 · [Return to the performance audit](2026-12-10-menu-performance.md) · [Subsequent review and test limits](2026-12-10-external-review.md)
 
 **Keep the aircraft, paint, camera, field, lighting and controls as they are.** The best GPU experiment is to draw the same settled 3D composition once and reuse it underneath the live menu. The safest first changes are smaller. Fix a possible return to continuous drawing in Workshop, stop producing hidden diagnostics and avoid copying data that the visible controls never display.
 
@@ -78,7 +78,7 @@ Build the summary and its tooltip independently on visible changes. Format the d
 
 [Godot signals](https://docs.godotengine.org/en/stable/getting_started/step_by_step/signals.html) support event-driven updates. The statistics service already exposes [`changed`](../../../app/statistics/service.gd#L8-L14) and a [summary without history](../../../app/statistics/service.gd#L643-L683). [Home asks twice for lifetime records](../../../app/ui/home.gd#L1734-L1753) to show a few totals.
 
-Use `summary` for both cards. Cache the pilot values by service revision and the aircraft values by revision and selected ID. Reformat on translation. Mark hidden cards dirty and update before reveal. Skip the unsupported aircraft query while retaining pilot totals and unavailable messages. Preserve recording, writes, reset, export and detailed Statistics. Test empty data, an unavailable store, deletion and a flight return. [The original reducer check](2026-12-10-menu-performance.md#isolated-checks-and-reproduction) found equal displayed values with 1,500 fewer history entries across the two results for 1,000 synthetic flights.
+Use `summary` for both cards. Cache the pilot values by service revision and the aircraft values by revision and selected ID. Read current availability and writer state separately where shown. A completed or failed write can emit `changed` at the same revision. Reformat on translation. Mark hidden cards dirty and update before reveal. Skip the unsupported aircraft query while retaining pilot totals and unavailable messages. Preserve recording, writes, reset, export and detailed Statistics. Test empty data, an unavailable store, deletion and a flight return. [The original reducer check](2026-12-10-menu-performance.md#isolated-checks-and-reproduction) found equal displayed values with 1,500 fewer history entries across the two results for 1,000 synthetic flights.
 
 ### 10. Keep radio sampling fast and avoid per-frame copies
 

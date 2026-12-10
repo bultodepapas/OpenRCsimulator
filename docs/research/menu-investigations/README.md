@@ -2,7 +2,7 @@
 
 ## UI-34c / DT-11a · Menu performance, 2026-12-10
 
-[Home, Pause and the transition into flight](2026-12-10-menu-performance.md) covers avoidable background work, preview quality, isolated checks and the measurement plan for rendered builds. Open the [implementation phases](../../plans/menu-performance.md), [test recipes](../../plans/menu-performance-tests.md) or [C++ setup investigation](../../plans/menu-native-loading.md) for the proposed changes.
+Start with the [external review and corrections](2026-12-10-external-review.md). [Home, Pause and the transition into flight](2026-12-10-menu-performance.md) covers avoidable background work, preview quality, isolated checks and the measurement plan for rendered builds. Open the [implementation phases](../../plans/menu-performance.md), [test recipes](../../plans/menu-performance-tests.md) or [C++ setup investigation](../../plans/menu-native-loading.md) for the proposed changes.
 
 ## UI-40 — auditoría de flujos del jugador y plan de mejora, 2026-11-26
 
@@ -24,7 +24,7 @@ focus and reading position, with explicit limits and separately reproduced exist
 
 [R5 research and implementation](UI-34c-R5/README.md) adds dedicated scene loading and exact fused electric evaluation. Five completed native 1080p pairs have cold readiness medians of 14.666 and 12.971 s and median maximum loading frames of 3414 and 583 ms. The report retains the host-condition change across the interrupted collection, an unexplained refused attempt, engine-loader experiments and cancellation/quit checks; no two-second or full-platform qualification is claimed.
 
-[Menu preparation research, 2026-10-25](UI-34c-R5/menu-prefetch-2026-10-25.md) compares background loading, pending-job adoption, exact numeric preparation, bounded retention and renderer-specific warmup. Source inspection identifies duplicate work on a busy trim reservation, missing battery/fuel change notifications and a possible default-to-selected-setup refit. This is research and a planned experiment; idle preparation is not yet enabled.
+[Menu preparation research, 2026-10-25](UI-34c-R5/menu-prefetch-2026-10-25.md) compares background loading, pending-job adoption, exact numeric preparation, bounded retention and renderer-specific warmup. Source inspection identifies duplicate work on a busy trim reservation, missing battery/fuel change notifications and a possible default-to-selected-setup refit. Idle preparation was still a proposal in October. The [December configuration](../../plans/menu-performance.md#phase-0--establish-the-baseline) enables eligible rendered Home preparation after 350 ms.
 
 ## UI-22-R11 — bounded work and equivalent shader output, 2026-10-24
 

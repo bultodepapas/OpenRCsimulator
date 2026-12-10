@@ -2,7 +2,7 @@
 
 10 December 2026 · UI-34c / DT-11a · UI-FS · VQ-07h I2
 
-Audited [OpenRC Simulator at 330d3a6](https://github.com/bultodepapas/OpenRCsimulator/commit/330d3a6816db0d54f6eb77fe35c2cac57c2be7ed). This report covers the production Godot shell, Club field and the ordinary fixed-wing route. Other vehicle routes are regression cases. The branch changes documentation only.
+Audited [OpenRC Simulator at 330d3a6](https://github.com/bultodepapas/OpenRCsimulator/commit/330d3a6816db0d54f6eb77fe35c2cac57c2be7ed). This report covers the production Godot shell, Club field and the ordinary fixed-wing route. Other vehicle routes are regression cases. This initial report covered documentation. The branch now includes diagnostic tools. Follow the [external review](2026-12-10-external-review.md) for corrections and the current order of work.
 
 **Keep the selected aircraft visible and the next launch ready.** The best first changes remove history copies, graphics reports and status polling that produce no new information. For GPU savings, compare a still 3D backdrop with today's continuous presentation. For Fly, time the handoff itself, including the work before the loading bar appears.
 
@@ -85,7 +85,7 @@ Keep the 15 s wall-clock rollback, draw acknowledgement and failure detection ac
 
 [HomeRenderBudget](../../../app/render/home_render_budget.gd#L71-L144) tests a lower scale after two slow windows and requires at least 5% improvement. Covering Home or losing focus restores the player's scale. [Uncover](../../../app/render/home_render_budget.gd#L154-L169) can reapply an unverified step while clearing `_judging`. This lets a CPU-bound visit settle below its original quality.
 
-In the unchanged-setting branch, move back one step if `_judging` was true before reapplying the kept step. Restart sampling. Preserve a proven step, [other writers and mode exclusions](../../../app/render/home_render_budget.gd#L203-L234). The isolated tests below cover both steps. Also interrupt the test with a same-value policy replacement and a monitor change.
+The [expanded ownership experiment](2026-12-10-external-review.md#resolution-experiment) also requires rebasing after external writes. In the unchanged-setting branch, move back one step if `_judging` was true before reapplying the kept step. Restart sampling. Preserve a proven step, [other writers and mode exclusions](../../../app/render/home_render_budget.gd#L203-L234). The isolated tests below cover both steps. Also interrupt the test with a same-value policy replacement and a monitor change.
 
 ### 8. Separate the cost of building the field from drawing it
 

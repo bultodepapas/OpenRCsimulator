@@ -112,7 +112,7 @@ define the retained baseline, quality tiers, resource-ownership checks and timin
 
 ## Home/Fly loading and lake geometry
 
-[Menu test recipes](../../docs/plans/menu-performance-tests.md) cover the [scale interruption probe](menu_resolution_probe.gd) and the [offline loading summary](menu_loading_summary.py) with its [unit tests](test_menu_loading_summary.py). The summary consumes the JSON below and separates first launches from repeats.
+[Menu test recipes](../../docs/plans/menu-performance-tests.md) cover the [scale interruption probe](menu_resolution_probe.gd) and the [offline loading summary](menu_loading_summary.py) with its [unit tests](test_menu_loading_summary.py). The summary consumes the JSON below and separates first launches from repeats. Run its dedicated tests explicitly. Use strict mode on the scale probe for regression checks. See the [external review](../../docs/research/menu-investigations/2026-12-10-external-review.md) for known limits.
 
 `loading_probe.gd` uses the real Home Fly signal and End flight route, private settings
 beside its output, and the first `frame_post_draw` after each transition. Use a native

@@ -24,8 +24,16 @@ def count(value, name, minimum=0):
 
 
 def name(value, label):
-    require(isinstance(value, str) and value.strip(), f"missing {label}")
+    require(isinstance(value, str) and value and value == value.strip(), f"invalid {label}")
     return value
+
+
+def unique_fields(pairs):
+    result = {}
+    for field, value in pairs:
+        require(field not in result, f"duplicate JSON key: {field}")
+        result[field] = value
+    return result
 
 
 def signature(report):
@@ -48,6 +56,10 @@ def signature(report):
     key = {k: name(report[k], k) for k in fields}
     for k in ("home_dwell_requested_msec", "prefetch_delay_msec", "max_fps", "vsync_mode"):
         key[k] = count(report[k], k)
+    require(key["start_choice"] in ("runway", "airborne") and key["input_mode"] in ("auto", "keyboard")
+            and key["prefetch_mode"] in ("scene", "trim", "scene_trim", "off")
+            and key["home_dwell_requested_msec"] <= 30000 and key["prefetch_delay_msec"] <= 10000,
+            "unsupported probe options")
     key.update(engine=name(report["engine"]["string"], "engine"),
                engine_hash=name(report["engine"]["hash"], "engine hash"),
                viewport_size=size, cycles_per_file=len(cycles),
@@ -55,7 +67,36 @@ def signature(report):
     return key
 
 
-def check_cycle(cycle, number, key):
+def check_phases(loading, accepted, total, feedback):
+    # Legacy receipts only record work. Current checkpoints partition the
+    # interval from the first checkpoint to _finish_flight_loading exactly.
+    phases = loading["phases"]
+    require(isinstance(phases, list) and phases, "missing loading phases")
+    split = "checkpoint_wait_usec" in phases[0]
+    elapsed = 0
+    end = None
+    for phase in phases:
+        name(phase["stage"], "stage")
+        require(("checkpoint_wait_usec" in phase) == ("started_usec" in phase) == split,
+                "mixed phase fields")
+        work = count(phase["work_usec"], "stage time")
+        if split:
+            start = count(phase["started_usec"], "phase start", 1)
+            wait = count(phase["checkpoint_wait_usec"], "checkpoint wait")
+            if end is None:
+                require(accepted <= start <= accepted + feedback <= start + wait,
+                        "first checkpoint misses feedback")
+            else:
+                require(start == end, "gap or overlap between phases")
+            end = start + wait + work
+            elapsed += wait
+        elapsed += work
+    require(elapsed <= total, "stage times exceed loading")
+    require(not split or end == accepted + total, "phase end differs from completion")
+    return split
+
+
+def check_cycle(cycle, number, key, earliest_home, first_home):
     require(count(cycle["cycle"], "cycle") == number, "out-of-order cycle")
     require(cycle["paused_at_first_draw"] is False and cycle["holds_at_first_draw"] == {},
             "paused or held first draw; inspect this run separately")
@@ -63,32 +104,45 @@ def check_cycle(cycle, number, key):
     require(count(cycle["home_dwell"]["requested_msec"], "dwell") == key["home_dwell_requested_msec"],
             "inconsistent dwell")
     loading = cycle["loading"]
+    require("sound_preparation_stamps" not in loading, "exclude sound tracing")
     require(loading["status"] == "ready" and loading["aircraft"] == key["aircraft_id"]
             and loading["landscape"] == key["landscape"], "unexpected launch route or status")
-    feedback, ready, draw, active, _ = [
+    feedback, ready, draw, active, returned = [
         count(cycle[k + "_usec"], k, 1) for k in
         ("loading_first_draw", "fly_ready", "fly_first_draw", "active_at_first_draw", "return_first_draw")
     ]
     require(feedback <= ready <= draw == active, "inconsistent click timestamps")
+    require(count(cycle["return_sync_usec"], "return dispatch") <= returned, "return predates dispatch")
+    dwell = count(cycle["home_dwell"]["elapsed_usec"], "elapsed dwell")
+    require(dwell >= key["home_dwell_requested_msec"] * 1000
+            and dwell + ready <= count(cycle["home_to_ready_usec"], "Home to ready"), "invalid Home dwell")
+    accepted = count(loading["accepted_usec"], "launch timestamp", 1)
+    internal = count(loading["feedback_usec"], "feedback", 1)
+    total = count(loading["total_usec"], "total", 1)
+    # The probe starts the click clock before the app accepts the launch.
+    offset = feedback - internal
+    require(0 <= offset <= accepted and internal <= total and offset + total <= ready,
+            "loading outside click interval")
     intervals = cycle["handoff_frames_usec"]
-    require(isinstance(intervals, list) and intervals, "no handoff intervals")
+    require(isinstance(intervals, list) and 1 <= len(intervals) <= 7200, "invalid gap count")
     for gap in intervals:
         count(gap, "handoff interval")
     dispatch = count(cycle["fly_sync_usec"], "Fly dispatch")
+    require(0 < sum(intervals) <= 60000000, "invalid handoff duration")
     require(dispatch + sum(intervals) <= ready, "handoff exceeds readiness interval")
     require(type(cycle["return_staged"]) is bool, "invalid return path")
-    phases = loading["phases"]
-    require(isinstance(phases, list) and phases, "missing loading phases")
-    formats = set()
-    for phase in phases:
-        name(phase["stage"], "stage")
-        count(phase["work_usec"], "stage time")
-        split = "checkpoint_wait_usec" in phase
-        if split:
-            count(phase["checkpoint_wait_usec"], "checkpoint wait")
-        formats.add(split)
-    require(len(formats) == 1, "mixed phase fields")
-    return formats.pop()
+    split = check_phases(loading, accepted, total, internal)
+    begin = accepted - offset
+    if split:
+        # The first checkpoint starts in the synchronous signal handler.
+        first = loading["phases"][0]["started_usec"] - begin
+        require(first <= dispatch <= feedback, "dispatch outside first checkpoint")
+    home = begin + ready - cycle["home_to_ready_usec"]
+    require(home >= earliest_home, "invalid or overlapping Home clock")
+    if number == 1 and first_home is not None:
+        require(home == count(first_home, "first Home timestamp"), "first Home clock mismatch")
+    # A further process frame and then end_flight() precede the next Home.
+    return split, begin + draw + cycle["return_sync_usec"]
 
 
 def milliseconds(us):
@@ -130,22 +184,30 @@ def reduce_group(cycles):
 def summarize(paths):
     signature_ref = None
     seen = set()
+    observed = set()
     groups = defaultdict(list)
     inputs = []
     for path in paths:
         try:
-            report = json.loads(path.read_bytes())
+            report = json.loads(path.read_bytes(), object_pairs_hook=unique_fields)
             digest = hashlib.sha256(json.dumps(report, sort_keys=True, allow_nan=False).encode()).hexdigest()
             require(digest not in seen, "duplicate receipt")
             seen.add(digest)
             key = signature(report)
+            earliest_home = 0
             for i, cycle in enumerate(report["cycles"], 1):
-                key["has_checkpoint_wait"] = check_cycle(cycle, i, key)
+                key["has_checkpoint_wait"], earliest_home = check_cycle(
+                    cycle, i, key, earliest_home, report.get("home_first_draw_engine_elapsed_usec"))
                 key["return_staged"] = cycle["return_staged"]
                 if signature_ref is None:
                     signature_ref = key.copy()
                 mismatch = [field for field in key if key[field] != signature_ref[field]]
                 require(not mismatch, f"mixed configurations: {mismatch}")
+                # A relabelled copy can change the file digest or cycle number.
+                identity = (cycle["loading"]["accepted_usec"], cycle["fly_ready_usec"],
+                            cycle["fly_sync_usec"], tuple(cycle["handoff_frames_usec"]))
+                require(identity not in observed, f"suspected duplicate cycle {i}")
+                observed.add(identity)
                 groups["first" if i == 1 else "repeat"].append(cycle)
             inputs.append(str(path))
         except (OSError, ValueError, KeyError, IndexError, AttributeError, TypeError) as exc:
