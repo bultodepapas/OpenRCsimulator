@@ -40,6 +40,7 @@ func _initialize() -> void:
 		failures += 1
 	else:
 		_check_bake_comparison(rebuilt.world)
+		_check_bin_boundary_roundoff()
 	var other: Dictionary = Kyoto.collision_world(field.field).world
 	var first_id: String = world.proxies[0].id
 	other.proxies[0].id = "changed-in-another-flight"
@@ -77,25 +78,55 @@ func _initialize() -> void:
 
 
 func _check_bake_comparison(rebuilt: Dictionary) -> void:
-	var modified := rebuilt.duplicate()
-	modified.proxies = rebuilt.proxies.duplicate()
-	var proxy: Dictionary = modified.proxies[0].duplicate()
-	modified.proxies[0] = proxy
+	var modified := rebuilt.duplicate(true)
+	var proxy: Dictionary = modified.proxies[0]
+	if proxy.shape != "box":
+		printerr("Expected the first Kyoto contact to be a building box")
+		failures += 1
+		return
 	proxy.sin_heading += 1e-14
+	var north_extent: float = absf(proxy.sin_heading) * proxy.half_x + absf(proxy.cos_heading) * proxy.half_z
+	var east_extent: float = absf(proxy.cos_heading) * proxy.half_x + absf(proxy.sin_heading) * proxy.half_z
+	proxy.bounds_north_min = proxy.north - north_extent
+	proxy.bounds_north_max = proxy.north + north_extent
+	proxy.bounds_east_min = proxy.east - east_extent
+	proxy.bounds_east_max = proxy.east + east_extent
 	var indexed := CollisionWorld.with_city_obstacles({proxies = modified.proxies.duplicate(true)}, [], [], [])
-	modified.identity = indexed.world.get("identity", "")
+	if not indexed.ok:
+		printerr("A last-bit Kyoto heading change must produce a valid broadphase")
+		failures += 1
+		return
+	modified = indexed.world.duplicate(true)
 	if not Kyoto.contacts_match_source(modified, rebuilt):
-		printerr("Cross-platform heading roundoff should match the source")
+		printerr("Cross-platform heading and derived-bound roundoff should match the source")
 		failures += 1
 	modified.identity = rebuilt.identity
 	if Kyoto.contacts_match_source(modified, rebuilt):
 		printerr("The baked inventory must retain its own exact identity")
 		failures += 1
+	modified = indexed.world.duplicate(true)
+	modified.bins.clear()
+	if Kyoto.contacts_match_source(modified, rebuilt):
+		printerr("The baked inventory must retain its own broadphase")
+		failures += 1
+	modified = indexed.world.duplicate(true)
+	proxy = modified.proxies[0]
 	proxy.north += 0.01
 	indexed = CollisionWorld.with_city_obstacles({proxies = modified.proxies.duplicate(true)}, [], [], [])
-	modified.identity = indexed.world.get("identity", "")
-	if Kyoto.contacts_match_source(modified, rebuilt):
+	if not indexed.ok or Kyoto.contacts_match_source(indexed.world, rebuilt):
 		printerr("A displaced collision proxy should fail source verification")
+		failures += 1
+
+
+func _check_bin_boundary_roundoff() -> void:
+	var building := {id = "roundoff", north = 33.0, east = 0.0, width = 200.0,
+		height = 2.0, length = 2.0, heading = 0.0}
+	var source := CollisionWorld.with_city_obstacles({proxies = []}, [building], [], [])
+	building.heading = 1e-14
+	var shifted := CollisionWorld.with_city_obstacles({proxies = []}, [building], [], [])
+	if not source.ok or not shifted.ok or source.world.bins == shifted.world.bins \
+			or not Kyoto.contacts_match_source(shifted.world, source.world):
+		printerr("A last-bit heading can change the valid broadphase at a cell boundary")
 		failures += 1
 
 

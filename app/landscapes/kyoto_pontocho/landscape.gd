@@ -291,14 +291,18 @@ static func baked_contact_bytes() -> PackedByteArray:
 
 
 ## Independent bakes can differ in the last bits of sin/cos across OS libraries.
-## Verify that allowance only on heading components. Replay uses the exact shipped identity.
+## Allow only heading and derived-bound roundoff. Replay uses the exact shipped identity.
 static func contacts_match_source(packed: Dictionary, rebuilt: Dictionary) -> bool:
 	if packed.size() != rebuilt.size() or packed.get("format") != rebuilt.format \
-			or packed.get("cell_size_m") != rebuilt.cell_size_m \
-			or var_to_bytes(packed.get("bins")) != var_to_bytes(rebuilt.bins):
+			or packed.get("cell_size_m") != rebuilt.cell_size_m:
 		return false
 	var proxies: Variant = packed.get("proxies")
 	if not proxies is Array or proxies.size() != rebuilt.proxies.size():
+		return false
+	# Bounds and bins can move by a last bit with the heading. Reindex the packed
+	# proxies to prove that their broadphase and replay identity describe those bytes.
+	var indexed := CollisionWorld.with_city_obstacles({proxies = proxies.duplicate(true)}, [], [], [])
+	if not indexed.ok or var_to_bytes(packed) != var_to_bytes(indexed.world):
 		return false
 	for index in proxies.size():
 		var expected: Dictionary = rebuilt.proxies[index]
@@ -308,16 +312,23 @@ static func contacts_match_source(packed: Dictionary, rebuilt: Dictionary) -> bo
 		var expected_bytes := var_to_bytes(expected)
 		if var_to_bytes(actual) == expected_bytes:
 			continue
+		if expected.shape != "box":
+			return false
 		var aligned: Dictionary = actual.duplicate()
 		for key: String in ["sin_heading", "cos_heading"]:
 			var component: Variant = actual.get(key)
 			if not component is float or not is_finite(component) or absf(component - expected[key]) > 1e-12:
 				return false
 			aligned[key] = expected[key]
+		var bounds_tolerance: float = 1e-12 * (1.0 + expected.half_x + expected.half_z)
+		for key: String in ["bounds_north_min", "bounds_north_max", "bounds_east_min", "bounds_east_max"]:
+			var component: Variant = actual.get(key)
+			if not component is float or not is_finite(component) or absf(component - expected[key]) > bounds_tolerance:
+				return false
+			aligned[key] = expected[key]
 		if var_to_bytes(aligned) != expected_bytes:
 			return false
-	var indexed := CollisionWorld.with_city_obstacles({proxies = proxies.duplicate(true)}, [], [], [])
-	return indexed.ok and packed.get("identity") == indexed.world.identity
+	return true
 
 
 static func build_contacts(base_world: Dictionary) -> Dictionary:
