@@ -96,7 +96,7 @@ func _run() -> void:
 	_check("restored experiment skips all thirty samples", adapter.samples == sample_before)
 	_check("restored ticks preserve physics and input checkpoint", parity)
 	_check("restored ticks leave ledger and detector unchanged", var_to_bytes(service.data) == ledger_before and var_to_bytes(service.detector.snapshot()) == detector_before)
-	_check("restored flight logs retain identical accepted rows", logs_started and player_log._rows.size() == 30 and var_to_bytes(player_log._rows) == var_to_bytes(reference_log._rows))
+	_check("restored flight logs retain identical accepted rows", logs_started and player_log.buffered_rows().size() == 30 and var_to_bytes(player_log.buffered_rows()) == var_to_bytes(reference_log.buffered_rows()))
 	var player_stop := player_log.stop()
 	var reference_stop := reference_log.stop()
 	_check("both flight logs finish successfully", logs_started and player_stop == OK and reference_stop == OK)

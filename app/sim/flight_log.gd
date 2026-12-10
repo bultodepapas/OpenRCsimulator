@@ -417,6 +417,14 @@ static func _checked_block_frame(sample_row: Dictionary) -> Dictionary:
 	return frame if joined == var_to_bytes({kind = "block", rows = rows, events = events}) else {}
 
 
+## Diagnostics and tests: the rows buffered for the next block, decoded from the bytes that block will write.
+func buffered_rows() -> Array:
+	if _block_frame.is_empty():
+		return _rows.duplicate(true)
+	var block: Variant = bytes_to_var(_block_prefix(_block_frame, _row_count) + _row_bytes + _block_frame.events_key + var_to_bytes([]))
+	return (block as Dictionary).get(&"rows", []) if block is Dictionary else []
+
+
 static func _block_prefix(frame: Dictionary, row_count: int) -> PackedByteArray:
 	var array_head: PackedByteArray = (frame.array_head as PackedByteArray).duplicate()
 	array_head.encode_u32(4, row_count)

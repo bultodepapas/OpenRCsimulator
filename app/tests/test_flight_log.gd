@@ -113,13 +113,13 @@ func _boundary_snapshot_tests() -> void:
 			check("frozen reference writer starts", reference.start(reference_file) == OK)
 
 	flight.sim.step()
-	check("first accepted row buffered", logger._rows.size() == 1)
-	if logger._rows.size() != 1:
+	check("first accepted row buffered", logger.buffered_rows().size() == 1)
+	if logger.buffered_rows().size() != 1:
 		if reference != null: reference.stop()
 		logger.stop()
 		flight.free()
 		return
-	var retained_row: Dictionary = logger._rows[0]
+	var retained_row: Dictionary = logger.buffered_rows()[0]
 	var retained_bytes := var_to_bytes(retained_row)
 	var retained_tick: int = retained_row.tick
 	check("rows omit the previous-state boundary", not retained_row.has("previous"))
@@ -130,10 +130,11 @@ func _boundary_snapshot_tests() -> void:
 		if key == "modes": changed[0] = 0 if changed[0] == 1 else 1
 		else: changed[0] += 0.001
 		flight.sim.set(key, changed)
-		check("prior row detached from edited " + key, var_to_bytes(retained_row) == retained_bytes)
+		check("prior row detached from edited " + key, var_to_bytes(retained_row) == retained_bytes
+			and var_to_bytes(logger.buffered_rows()[0]) == retained_bytes)
 		var expected: PackedByteArray = changed.to_byte_array()
 		flight.sim.step()
-		var row: Dictionary = logger._rows.back()
+		var row: Dictionary = logger.buffered_rows().back()
 		check("one accepted tick after edit: " + key, row.tick == flight.sim.tick)
 		check("intervention captured exactly: " + key,
 			row.intervention.size() == 1 and row.intervention.has(key) \
