@@ -8,6 +8,7 @@ This is a dated audit and implementation handoff, with reproducible counterexamp
 
 ### Read the deliverables
 
+- [10 December follow-up on Reflex 2 and DLSS 5](reflex-2-dlss-5-2026-12-10.md) covers SDK access, RC camera limits, the native rendering path and a reproducible Vulkan source experiment.
 - [NVIDIA and ray tracing: branch reconciliation and implementation handoff](ray-tracing/README.md): the located `ray-tracing` branch, its preserved specification, eight current-code integration findings, twelve official source contracts and the current-intake plan amendment.
 - [Round 2: 24 additional investigations and owning-plan updates](round-2/README.md): Automatic configuration, selected-device/vendor policy, developer/player installation and low-end scene/lifecycle optimization, with separate evidence and acceptance criteria.
 - [Findings, evidence, corrections and acceptance](findings.md): 18 prioritized defects, conditional risks and qualification gaps.

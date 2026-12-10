@@ -75,6 +75,18 @@ The seven observations are a pure calibration-helper missing-auxiliary input and
 
 The same fixture runs the unchanged `test_pipeline_cache_gate.gd` and requires its nine-check success marker. Final retained result: **7/7 observations plus 9/9 existing checks; zero engine errors/warnings**. [Round-two evidence](../../docs/research/nvidia-audit-2026-12-06/round-2/evidence/README.md) retains the matching final receipt and discloses the first fixture parse error. No SDK or GPU is exercised.
 
+## Streamline 2.14.16 source experiment
+
+The [10 December follow-up](../../docs/research/nvidia-audit-2026-12-06/reflex-2-dlss-5-2026-12-10.md#offline-experiment) includes a CPU-only [marker and Vulkan wrapper probe](probe_streamline_21416.py). It reads five digest-checked source excerpts, compiles them with synthetic dispatch and hooks in a temporary directory, runs both macro variants and removes its temporary files. It writes only to stdout and temporary storage. It needs Python 3.11+ and a trusted C++17 compiler named `c++` on PATH. Tested with CPython 3.12.16 and GCC 14.2 on Linux x86-64.
+
+Supply local source roots for [Streamline 625db07d](https://github.com/NVIDIA-RTX/Streamline/tree/625db07d4bca5abc67d781c42af7e7fb0761f1b6) and [NVIDIA Godot 135dff38](https://github.com/NVIDIA-RTX/godot/tree/135dff3887a3d2ccf45cafbd9bdffa7b718e1e76). Only `include/sl_pcl.h`, `source/platforms/sl.chi/vknvll2.cpp` and `source/core/sl.interposer/vulkan/wrapper.cpp` from Streamline and `thirdparty/vulkan/include/vulkan/vulkan_core.h` from Godot are needed. Preserve their relative paths. Set `STREAMLINE_SRC` and `NVIDIA_GODOT_SRC` to those two roots.
+
+```sh
+python3 research/nvidia-audit-2026-12-06/probe_streamline_21416.py "$STREAMLINE_SRC" "$NVIDIA_GODOT_SRC"
+```
+
+Exit zero means both builds reproduced the documented results, including the masked synthetic error. Changed excerpts abort before compilation. The probe checks selected normalized lines only. It cannot verify source provenance, real hook installation, driver behavior or timing.
+
 ## Evidence identity and follow-up
 
 Receipts include source commit, file hashes, fixture/runner hashes where relevant, original checked commands, output paths and diagnostics. Archived outputs preserve the original path strings; they are provenance, not paths expected to exist on another machine. Always choose new output directories and retain raw logs. A different source tree, engine or fixture is a new run.
