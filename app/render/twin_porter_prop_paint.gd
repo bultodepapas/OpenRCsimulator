@@ -104,7 +104,8 @@ static func _core_colour(p: Vector3, normal: Vector3, fine_detail: bool) -> Colo
 		var edge := 1.0 - smoothstep(0.28, 0.68, absf(normal.z))
 		var cell := fposmod(sin(floorf(p.x * 520.0) * 12.9898
 			+ floorf(p.y * 520.0) * 78.233) * 43758.5453, 1.0)
-		colour = colour.lerp(EDGE_ALLOY, 0.095 * edge * smoothstep(0.78, 0.94, cell))
+		var burnish := edge * (0.075 + 0.11 * smoothstep(0.82, 0.96, cell))
+		colour = colour.lerp(EDGE_ALLOY, burnish)
 	var spinner := ((1.0 - smoothstep(-0.253, -0.248, p.z))
 		* (1.0 - smoothstep(0.027, 0.035, radius)))
 	var turned := 0.5 + 0.5 * sin((p.z + 0.277) * 650.0)
