@@ -8915,6 +8915,9 @@ msgstr "Basado en el diseño guardado: %s · revisión %d"
 msgid "High and Extreme add detailed grass at walking-path edges."
 msgstr "Alto y Extremo añaden hierba detallada en los bordes de los senderos peatonales."
 
+msgid "Low also leaves out the thin high cirrus and the soft edges of engine smoke."
+msgstr "Bajo también omite los cirros altos y finos y los bordes suaves del humo del motor."
+
 msgid "DIY estimate"
 msgstr "Estimación con trabajo propio"
 

@@ -82,7 +82,7 @@ The [3 December three-host fleet run](god-test/2026-12-03-three-host-fleet.md) r
 
 The [2 December three-aircraft screen](god-test/2026-12-02-megatron-tour.md) records current native physics, 1080p output at 75% scale, FPS/stutter, shared-host GPU observations and temperature monitoring. All routes completed; partial tool coverage and missed pacing targets prevent hardware qualification.
 
-The [10 December baseline at `4577471af`](god-test/2026-12-10-baseline.md) repeats the corrected Automatic workload on the current source and adds the capped NVIDIA screen, with per-phase FPS, render and physics-per-tick splits, loading, CPU and memory.
+The [10 December baseline at `4577471af`](god-test/2026-12-10-baseline.md) repeats the corrected Automatic workload on the current source and adds the capped NVIDIA screen, with per-phase FPS, render and physics-per-tick splits, loading, CPU and memory. The [GPU attribution study](god-test/2026-12-10-uhd630-gpu-attribution.md) then measures each render consumer in-session and records the Low-detail smoke and cirrus changes.
 
 The [complete Automatic profile correction and rerun](god-test/2026-12-02-megatron-automatic-profile-fix.md) records the omitted-policy fix, persisted/Home/flight readback contract, regression checks and a separate three-repeat Megatron campaign. The earlier screen retains its original workload and verdicts.
 

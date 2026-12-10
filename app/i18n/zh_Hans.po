@@ -9260,6 +9260,9 @@ msgstr "基于已保存的机型：%s · 版本 %d"
 msgid "High and Extreme add detailed grass at walking-path edges."
 msgstr "高和极高设置会在步道边缘添加精细草地。"
 
+msgid "Low also leaves out the thin high cirrus and the soft edges of engine smoke."
+msgstr "低还会省略高空的薄卷云和发动机烟雾的柔和边缘。"
+
 # Local game repair estimates.
 
 msgid "Preview game parts estimate. DIY labor, tax and shipping are excluded."

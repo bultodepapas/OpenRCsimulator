@@ -9311,6 +9311,9 @@ msgstr "元の保存済み機体: %s · リビジョン %d"
 msgid "High and Extreme add detailed grass at walking-path edges."
 msgstr "高と最高では、歩道の縁に精細な草地を追加します。"
 
+msgid "Low also leaves out the thin high cirrus and the soft edges of engine smoke."
+msgstr "低では、薄い高層の巻雲とエンジン排煙の柔らかい縁も省略します。"
+
 # Local game repair estimates.
 
 msgid "Preview game parts estimate. DIY labor, tax and shipping are excluded."
