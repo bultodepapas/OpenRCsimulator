@@ -75,6 +75,9 @@ func _run() -> void:
 	var rig := Rig.new()
 	var configured: Dictionary = rig.configure(aircraft, profile)
 	_check("full semantic NightKit configures", bool(configured.get("ok", false)))
+	# The new kit starts OFF. Hidden lamps skip their per-frame uniforms (optimization review row 6), so the
+	# worst-case frame budget below is exercised with every lamp shown.
+	rig.set_mode("all")
 	_check("profile exposes all thirteen semantic zones to the two cues", int(rig.budget_info().get("zones_requested", -1)) == 13 and cue_a.zone_ids.size() == 13 and cue_b.zone_ids.size() == 13)
 	_check("unrelated NightKit mesh is excluded and preserved", decoration.get_surface_override_material(0) == null and decoration.get_active_material(0) == decoration_material)
 	_check("unrelated mesh gets an explicit skipped-binding warning", _contains_warning(rig.budget_info().get("warnings", []), "outside the supported semantic bindings"))

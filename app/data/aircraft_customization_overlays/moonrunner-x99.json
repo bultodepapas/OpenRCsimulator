@@ -92,7 +92,7 @@
         },
         {
           "path": "res://render/lighting/aircraft_lighting_rig_3d.gd",
-          "sha256": "531e9fb53af522e6ede4b83ac4558b98e624edf3d6ab99ae67a74d631422a72a"
+          "sha256": "e829f8de8c0d577213414540272de898ff5a7db40c7090de5c84b1ae32e295a1"
         },
         {
           "path": "res://render/lighting/lighting_patterns.gd",
@@ -195,7 +195,7 @@
           "sha256": "657e9161f3bc5599437f91dbe53a70c82ec9848ab01954d2bf84f221111f9f91"
         }
       ],
-      "slots_sha256": "0fed50b05f8e8918a0a18913fdae385d52b42a3908973ce7b49f88e8981c8359"
+      "slots_sha256": "26852282886586f7ac00d20b6d706c2c3385be82ba48865209390ba343c17f30"
     }
   ]
 }

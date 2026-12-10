@@ -41,9 +41,13 @@ var _active := false
 var _last_seconds := -1.0
 var _last_frame_writes := 0
 var _last_mode_writes := 0
+## Uniform writes the last set_mode spent reconciling lamps it revealed (optimization review row 6).
+var _last_reveal_writes := 0
 var _vfx: RefCounted
 var _skins: RefCounted
 var _last_exposure := 1.0
+## Telemetry of the last advance, so set_mode can reconcile a lamp it reveals between frames.
+var _last_telemetry: Dictionary = {}
 var _emission_bindings: Dictionary = {}
 var _previous_emission_mode := "all"
 var _previous_emission_gain := 1.0
@@ -171,7 +175,22 @@ func set_mode(mode: String, gain := 1.0) -> void:
 		else:
 			_set_param(material, binding, "radiance", float(binding.get("base_radiance", 1.0)), MAX_MODE_PARAMETER_WRITES)
 			_set_param(material, binding, "effect_gain", _zone_gain(str(binding.get("zone_id", ""))), MAX_MODE_PARAMETER_WRITES)
-	_last_mode_writes = _last_frame_writes
+	# Optimization review row 6: a lamp this mode reveals may have skipped frames while hidden. Bring its clock,
+	# pattern, exposure and reaction to the last advanced frame before it can be drawn.
+	# A reveal is one frame of lamp updates, so it has the frame budget and its own counter. A lamp that cannot be
+	# completed stays hidden until the next advance rewrites it, so stale values are never drawn.
+	var mode_writes := _last_frame_writes
+	_last_frame_writes = 0
+	# After reset() there is no advanced frame to reconcile to, so such a lamp also waits for the next advance.
+	for binding: Dictionary in _materials:
+		if bool(binding.get("stale", false)) and str(binding.get("kind", "")) != "spot" \
+				and is_instance_valid(binding.get("node")) and is_instance_valid(binding.get("material")) \
+				and bool(binding.get("mode_shows", true)):
+			if _last_seconds < 0.0 \
+					or not _update_material_binding(binding, _last_seconds, _last_exposure, _last_telemetry):
+				(binding.node as Node3D).visible = false
+	_last_reveal_writes = _last_frame_writes
+	_last_mode_writes = mode_writes
 	_last_frame_writes = previous_frame_writes
 	if _vfx != null:
 		_vfx.set_mode(_mode, _gain)
@@ -194,6 +213,7 @@ func advance(presentation_seconds: float, telemetry: Dictionary = {}) -> void:
 		reset()
 	var exposure := _number_or(telemetry.get("exposure", 1.0), 1.0, 0.0001, 1000000.0)
 	_last_exposure = exposure
+	_last_telemetry = telemetry
 	for binding: Dictionary in _materials:
 		var bound_node: Node3D = binding.get("node") if is_instance_valid(binding.get("node")) else null
 		if not is_instance_valid(bound_node):
@@ -214,53 +234,76 @@ func advance(presentation_seconds: float, telemetry: Dictionary = {}) -> void:
 			continue
 		if not is_instance_valid(binding.get("material")):
 			continue
-		var material: ShaderMaterial = binding.material
-		if str(binding.get("kind", "")) == "steady":
-			_set_param(material, binding, "local_clock", seconds)
-			_set_param(material, binding, "local_exposure", exposure)
-			var steady_zone: Dictionary = binding.get("zone", {})
-			var steady_zone_id := str(binding.get("zone_id", ""))
-			var steady_pattern: Dictionary = steady_zone.get("pattern", {})
-			if not steady_pattern.is_empty():
-				var steady_color := LightingPolicy.sample(steady_pattern, seconds, 0.5, _profile.get("sequence", []), steady_zone_id)
-				_set_param(material, binding, "light_color", steady_color)
-				if str(steady_pattern.get("id", "steady")) != "steady":
-					_set_param(material, binding, "flash", Vector4(1.0, 0.0, 0.0, 0.0))
-			var steady_reaction := LightingPolicy.reaction(steady_zone.get("reactive", {}), telemetry)
-			if not bool(steady_reaction.get("available", true)):
-				var steady_source := str((steady_zone.get("reactive", {}) as Dictionary).get("source", "none"))
-				var steady_warning := "reactive source '%s' is unavailable; base pattern remains active" % steady_source
-				if steady_source != "none" and not _warnings.has(steady_warning):
-					_warnings.append(steady_warning)
-			var steady_scale := _zone_gain(steady_zone_id) * float(steady_reaction.get("multiplier", 1.0))
-			_set_param(material, binding, "radiance", float(binding.get("base_radiance", 1.0)))
-			_set_param(material, binding, "effect_gain", steady_scale)
+		# Optimization review row 6: a lamp hidden by the lighting mode (OFF, or NAV for non-navigation groups) skips
+		# its per-frame clock, pattern and reaction work. Lamps hidden for other reasons keep updating: the gear gate,
+		# zone and authored visibility can be shown again outside this rig (AircraftLights.update_dynamic). A skipped
+		# lamp is marked stale; any frame that shows it rewrites every per-frame value, and set_mode reconciles a lamp
+		# it reveals between frames.
+		if not bound_node.visible and not bool(binding.get("mode_shows", true)):
+			binding["stale"] = true
 			continue
-		if str(binding.get("kind", "")) != "strip" or not bool(binding.get("enabled", false)):
-			continue
-		var zone_id := str(binding.get("zone_id", ""))
-		var zone: Dictionary = binding.get("zone", {})
-		var resolved := LightingPolicy.resolve(binding.get("pattern", {}), seconds, _profile.get("sequence", []), zone_id)
-		var active_pattern: Dictionary = resolved.get("pattern", {})
-		var signature := JSON.stringify(active_pattern)
-		if signature != str(binding.get("pattern_signature", "")):
-			_apply_pattern_uniforms(material, binding, active_pattern, signature)
-		_set_param(material, binding, "pattern_phase", float(resolved.get("phase", 0.0)))
-		_set_param(material, binding, "local_exposure", exposure)
-		var reaction := LightingPolicy.reaction(zone.get("reactive", {}), telemetry)
-		if not bool(reaction.get("available", true)):
-			var reactive: Dictionary = zone.get("reactive", {})
-			var source := str(reactive.get("source", "none"))
-			var warning := "reactive source '%s' is unavailable; base pattern remains active" % source
-			if source != "none" and not _warnings.has(warning):
-				_warnings.append(warning)
-		var scale := _zone_gain(zone_id) * float(reaction.get("multiplier", 1.0))
-		_set_param(material, binding, "effect_gain", scale)
+		_update_material_binding(binding, seconds, exposure, telemetry)
 	_apply_profile_emission(seconds, telemetry)
 	_advance_skins(seconds, telemetry)
 	if _vfx != null:
 		_vfx.advance(seconds, telemetry)
 	_last_seconds = seconds
+
+
+## Per-frame uniforms of one steady lamp or strip at `seconds`; every value is rewritten (writes are value-cached).
+## Returns false when the write budget left a value pending; the lamp then stays stale.
+func _update_material_binding(binding: Dictionary, seconds: float, exposure: float, telemetry: Dictionary,
+		write_limit := MAX_FRAME_PARAMETER_WRITES) -> bool:
+	var material: ShaderMaterial = binding.material
+	var complete := true
+	if str(binding.get("kind", "")) == "steady":
+		complete = _set_param(material, binding, "local_clock", seconds, write_limit) and complete
+		complete = _set_param(material, binding, "local_exposure", exposure, write_limit) and complete
+		var steady_zone: Dictionary = binding.get("zone", {})
+		var steady_zone_id := str(binding.get("zone_id", ""))
+		var steady_pattern: Dictionary = steady_zone.get("pattern", {})
+		if not steady_pattern.is_empty():
+			var steady_color := LightingPolicy.sample(steady_pattern, seconds, 0.5, _profile.get("sequence", []), steady_zone_id)
+			complete = _set_param(material, binding, "light_color", steady_color, write_limit) and complete
+			if str(steady_pattern.get("id", "steady")) != "steady":
+				complete = _set_param(material, binding, "flash", Vector4(1.0, 0.0, 0.0, 0.0), write_limit) and complete
+		var steady_reaction := LightingPolicy.reaction(steady_zone.get("reactive", {}), telemetry)
+		if not bool(steady_reaction.get("available", true)):
+			var steady_source := str((steady_zone.get("reactive", {}) as Dictionary).get("source", "none"))
+			var steady_warning := "reactive source '%s' is unavailable; base pattern remains active" % steady_source
+			if steady_source != "none" and not _warnings.has(steady_warning):
+				_warnings.append(steady_warning)
+		var steady_scale := _zone_gain(steady_zone_id) * float(steady_reaction.get("multiplier", 1.0))
+		complete = _set_param(material, binding, "radiance", float(binding.get("base_radiance", 1.0)), write_limit) and complete
+		complete = _set_param(material, binding, "effect_gain", steady_scale, write_limit) and complete
+		return _finish_binding_update(binding, complete)
+	if str(binding.get("kind", "")) != "strip" or not bool(binding.get("enabled", false)):
+		return _finish_binding_update(binding, true)
+	var zone_id := str(binding.get("zone_id", ""))
+	var zone: Dictionary = binding.get("zone", {})
+	var resolved := LightingPolicy.resolve(binding.get("pattern", {}), seconds, _profile.get("sequence", []), zone_id)
+	var active_pattern: Dictionary = resolved.get("pattern", {})
+	var signature := JSON.stringify(active_pattern)
+	if signature != str(binding.get("pattern_signature", "")):
+		complete = _apply_pattern_uniforms(material, binding, active_pattern, signature, write_limit) and complete
+	complete = _set_param(material, binding, "pattern_phase", float(resolved.get("phase", 0.0)), write_limit) and complete
+	complete = _set_param(material, binding, "local_exposure", exposure, write_limit) and complete
+	var reaction := LightingPolicy.reaction(zone.get("reactive", {}), telemetry)
+	if not bool(reaction.get("available", true)):
+		var reactive: Dictionary = zone.get("reactive", {})
+		var source := str(reactive.get("source", "none"))
+		var warning := "reactive source '%s' is unavailable; base pattern remains active" % source
+		if source != "none" and not _warnings.has(warning):
+			_warnings.append(warning)
+	var scale := _zone_gain(zone_id) * float(reaction.get("multiplier", 1.0))
+	complete = _set_param(material, binding, "effect_gain", scale, write_limit) and complete
+	return _finish_binding_update(binding, complete)
+
+
+func _finish_binding_update(binding: Dictionary, complete: bool) -> bool:
+	if bool(binding.get("stale", false)) == complete:
+		binding["stale"] = not complete
+	return complete
 
 
 func _advance_skins(seconds: float, telemetry: Dictionary) -> void:
@@ -273,6 +316,7 @@ func reset() -> void:
 	_last_seconds = -1.0
 	_last_frame_writes = 0
 	_last_mode_writes = 0
+	_last_reveal_writes = 0
 	for binding: Dictionary in _materials:
 		var material: ShaderMaterial = binding.get("material")
 		if not is_instance_valid(material):
@@ -300,6 +344,8 @@ func dispose(defer_node_free := false) -> void:
 		_skins.dispose()
 		_skins = null
 	_last_exposure = 1.0
+	_last_telemetry = {}
+	_last_reveal_writes = 0
 	_restore_materials()
 	if _vfx != null:
 		_vfx.dispose(defer_node_free)
@@ -341,6 +387,8 @@ func budget_info() -> Dictionary:
 		"frame_parameter_limit": MAX_FRAME_PARAMETER_WRITES,
 		"mode_parameter_writes": _last_mode_writes,
 		"mode_parameter_limit": MAX_MODE_PARAMETER_WRITES,
+		"reveal_parameter_writes": _last_reveal_writes,
+		"reveal_parameter_limit": MAX_FRAME_PARAMETER_WRITES,
 		"warnings": _warnings.duplicate(),
 		"vfx": vfx_info,
 	}
@@ -799,6 +847,9 @@ func _reapply_profile_visibility() -> void:
 			continue
 		var group := str(binding.get("group", "orientation"))
 		var group_on := group in supported and (_mode == "all" or (_mode == "nav" and group in ["navigation", "strobe"]))
+		# Optimization review row 6: whether this rig's mode shows the binding. Only the rig changes it (the kit's
+		# mode is this rig's mode); zone, authored and gear-gate visibility can change elsewhere.
+		binding["mode_shows"] = group_on
 		node.visible = bool(binding.get("original_visible", true)) and bool(binding.get("enabled", true)) \
 			and bool(node.get_meta("gate_open", true)) and group_on
 		if str(binding.get("kind", "")) == "spot":
