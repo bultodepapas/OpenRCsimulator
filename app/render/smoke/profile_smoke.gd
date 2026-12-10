@@ -5,6 +5,7 @@ extends Node3D
 
 const Presentation := preload("res://workshop/presentation.gd")
 const Schedule := preload("res://render/smoke/profile_smoke_schedule.gd")
+const SceneDetail := preload("res://render/scene_detail.gd")
 const PROCESS_SHADER := preload("res://render/smoke/profile_process.gdshader")
 const TICKS_PER_SECOND := 240
 const MAX_INTERVAL_TICKS := 24
@@ -372,6 +373,7 @@ func _make_emitter(slot: String, count: int, entry: Dictionary, mask: ImageTextu
 	var emitter := GPUParticles3D.new()
 	emitter.name = "ProfileSmoke_" + slot
 	emitter.emitting = false
+	emitter.visible = false # shown by _update_emitter while it holds live puffs
 	emitter.amount = count
 	emitter.lifetime = float(entry.lifetime_s)
 	emitter.local_coords = false
@@ -417,7 +419,7 @@ func _make_emitter(slot: String, count: int, entry: Dictionary, mask: ImageTextu
 	material.billboard_keep_scale = true
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.roughness = 1.0
-	material.proximity_fade_enabled = true
+	material.proximity_fade_enabled = SceneDetail.soft_particles()
 	material.proximity_fade_distance = 0.12
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
@@ -491,9 +493,15 @@ func _update_emitter(slot: String, raw_events: Array, segment: Dictionary,
 	emitter.emitting = has_active_event
 	if has_active_event:
 		_last_birth_tick[slot] = tick
+	var has_live_particles := has_active_event \
+		or tick <= int(_last_birth_tick.get(slot, -1000000)) + ceili(emitter.lifetime * TICKS_PER_SECOND) + MAX_INTERVAL_TICKS
+	# A pool with no live puff draws nothing, yet the renderer still submits every particle instance (and its depth
+	# read). Hide it until the next birth; the image is unchanged.
+	emitter.visible = has_live_particles
+	if has_active_event:
 		emitter.request_particles_process(interval_s, 0.0)
 		RenderingServer.particles_request_process(emitter.get_base())
-	elif interval_s > 0.0 and tick <= int(_last_birth_tick.get(slot, -1000000)) + ceili(emitter.lifetime * TICKS_PER_SECOND) + MAX_INTERVAL_TICKS:
+	elif interval_s > 0.0 and has_live_particles:
 		emitter.request_particles_process(0.0, interval_s)
 		RenderingServer.particles_request_process(emitter.get_base())
 

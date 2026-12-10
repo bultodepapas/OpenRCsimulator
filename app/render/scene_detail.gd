@@ -20,11 +20,19 @@ const AUTO := "auto"
 # of the runway as seen from the pilot (0 = cards only; 180 = the whole near ring).
 # mesh_lod_threshold_px: Godot's per-viewport LOD error; 1 px is its perceptually lossless default.
 # worn_path_turf: L9b-R3 field-texture blending; lower presets skip its binding and shader samples.
+# soft_particles: smoke billboards fade where they meet geometry (proximity fade). The fade reads the depth buffer,
+# which costs about 0.6 ms per frame on a UHD 630 at 1440x810 while smoke is drawn (2026-12-10 in-session A/B);
+# Low draws hard-edged billboards instead.
+# sky_cirrus: the classic sky's thin cirrus deck (at most a 12% blend) costs ~2.5 ms per frame on a UHD 630; Low omits it.
 const PROFILES := {
-	"low": {"scenery_quality": "low", "field_tree_half_angle_deg": 0.0, "mesh_lod_threshold_px": 4.0, "worn_path_turf": false},
-	"medium": {"scenery_quality": "balanced", "field_tree_half_angle_deg": 0.0, "mesh_lod_threshold_px": 2.0, "worn_path_turf": false},
-	"high": {"scenery_quality": "high", "field_tree_half_angle_deg": 60.0, "mesh_lod_threshold_px": 1.0, "worn_path_turf": true},
-	"extreme": {"scenery_quality": "high", "field_tree_half_angle_deg": 180.0, "mesh_lod_threshold_px": 1.0, "worn_path_turf": true},
+	"low": {"scenery_quality": "low", "field_tree_half_angle_deg": 0.0, "mesh_lod_threshold_px": 4.0, "worn_path_turf": false,
+		"soft_particles": false, "sky_cirrus": false},
+	"medium": {"scenery_quality": "balanced", "field_tree_half_angle_deg": 0.0, "mesh_lod_threshold_px": 2.0, "worn_path_turf": false,
+		"soft_particles": true, "sky_cirrus": true},
+	"high": {"scenery_quality": "high", "field_tree_half_angle_deg": 60.0, "mesh_lod_threshold_px": 1.0, "worn_path_turf": true,
+		"soft_particles": true, "sky_cirrus": true},
+	"extreme": {"scenery_quality": "high", "field_tree_half_angle_deg": 180.0, "mesh_lod_threshold_px": 1.0, "worn_path_turf": true,
+		"soft_particles": true, "sky_cirrus": true},
 }
 
 static var _preference := ""
@@ -147,6 +155,16 @@ static func recommend(adapter_name: String, vendor: String, render_pixels: int =
 
 static func profile(detail_level: String = "") -> Dictionary:
 	return PROFILES[detail_level if LEVELS.has(detail_level) else level()]
+
+
+## Whether smoke billboards built now use proximity fade (see PROFILES.soft_particles).
+static func soft_particles(detail_level: String = "") -> bool:
+	return bool(profile(detail_level).get("soft_particles", true))
+
+
+## Whether the classic sky draws its thin cirrus deck (see PROFILES.sky_cirrus).
+static func sky_cirrus(detail_level: String = "") -> bool:
+	return bool(profile(detail_level).get("sky_cirrus", true))
 
 
 ## Applies the saved choice: the viewport's LOD threshold at once, the scene parts at the next build.

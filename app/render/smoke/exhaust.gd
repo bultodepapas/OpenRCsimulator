@@ -3,6 +3,7 @@
 extends Node3D
 
 const PROCESS_SHADER := preload("res://render/smoke/process.gdshader")
+const SceneDetail := preload("res://render/scene_detail.gd")
 const EXHAUST_LIFE := 1.25
 const PUMP_LIFE := 6.0
 const EXHAUST_COUNT := 96
@@ -80,6 +81,7 @@ func _emitter(label: String, count: int, life: float, fixed_seed: int, mask: Ima
 	var node := GPUParticles3D.new()
 	node.name = label
 	node.emitting = false
+	node.visible = false # shown by update() while it holds live puffs
 	node.amount = count
 	node.lifetime = life
 	node.local_coords = false
@@ -110,7 +112,8 @@ func _emitter(label: String, count: int, life: float, fixed_seed: int, mask: Ima
 	material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	material.roughness = 1.0
 	# SM-06: native depth fade softens billboards meeting the airframe/runway (Compatibility A/B).
-	material.proximity_fade_enabled = true
+	# Low scene detail skips it: the depth read costs ~0.6 ms per frame on a UHD 630 (SceneDetail.soft_particles).
+	material.proximity_fade_enabled = SceneDetail.soft_particles()
 	material.proximity_fade_distance = 0.12
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
@@ -132,6 +135,7 @@ func reset() -> void:
 			emitter.set_meta("last_birth_s", -INF)
 			emitter.restart(true)
 			emitter.emitting = false # restart() enables births; reset must leave both systems OFF
+			emitter.visible = false # no live puff after a reset
 			RenderingServer.particles_request_process(emitter.get_base())
 
 
@@ -170,6 +174,8 @@ func advance(clock_s: float, model_transform: Transform3D, kind: String, rpm: fl
 		# Birth uniforms are only read by start(). Existing particles still need the live wind in
 		# process(), and must keep the exact same bounded aging request until their lifetime ends.
 		var has_residual_particles := clock_s - float(emitter.get_meta("last_birth_s")) <= emitter.lifetime + MAX_INTERVAL
+		# A pool with no live puff draws nothing but is still submitted (with its depth read): hide it until a birth.
+		emitter.visible = emitting or has_residual_particles
 		if emitting or has_residual_particles:
 			var mat := emitter.process_material as ShaderMaterial
 			if emitting:
