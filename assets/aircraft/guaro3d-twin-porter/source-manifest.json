@@ -9,7 +9,7 @@
     "sha256": "d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135",
     "header_generator": "Autodesk ATF",
     "unit_declaration": "not found",
-    "asset_terms": "Unknown. The owner requested experimental inclusion; no modification or redistribution grant has been established."
+    "asset_terms": "At intake on 2026-11-30, terms were unknown. The project owner confirmed permission from the rights holder on 2026-12-06 to distribute the adapted model with OpenRC Simulator v0.5.0 and confirmed on 2026-12-10 that this covers the two tracked reduced GLBs in the public repository and GitHub source archives. Broader uses remain unestablished."
   },
   "inspection": {
     "vertex_positions": 642077,

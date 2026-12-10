@@ -3,9 +3,10 @@
 The [integration plan](../../docs/plans/guaro3d-twin-porter.md) owns the
 experimental RC design, its equivalent propulsion limits and open acceptance
 gates. The [source record](../../assets/aircraft/guaro3d-twin-porter/README.md)
-credits Luis Fernando Corado Granadillo (guaro3d) and records unknown asset
-terms. The owner requested experimental inclusion; this is not a grant of
-modification or redistribution rights.
+credits Luis Fernando Corado Granadillo (guaro3d). At intake the asset terms
+were unknown. The [asset register](../../ASSET-LICENSES.md#aircraft-and-vehicle-resources)
+records the later, limited permission for v0.5.0 distribution, including the
+tracked reduced GLBs and GitHub source archives. Broader uses remain unresolved.
 
 ## Source and game conversion
 
