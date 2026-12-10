@@ -8,6 +8,9 @@ pilot acceptance, software correctness and target-hardware performance remain
 separate claims. The source is a print model; an exact flight-tested RC Twin
 Porter target does not exist until an identified flying build is measured.
 
+The [10 December GTP-08/09 record](../research/guaro3d-twin-porter/GTP-08-09-2026-12-10.md)
+documents the first rate-moment reference repair and its bounded evidence.
+
 ## 1. Identity: what aircraft is this?
 
 | Reference | Relevant evidence | Transfer limit |

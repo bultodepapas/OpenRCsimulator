@@ -113,6 +113,8 @@ unqualified for full hardware acceptance.
 
 [FT-05 card v5 baseline](flight-test/FT-05/README.md) records the eight-aircraft campaign and its validity/physical-evidence limits. Earlier [FT-01](flight-test/FT-01/README.md), [FT-03](flight-test/FT-03/README.md) and [FT-04](flight-test/FT-04/README.md) retain their original cards, source identities and results; compare only compatible tests and configurations. The [tool/card guide](../../research/flight-test/README.md) owns running and comparing campaigns.
 
+[Twin Porter GTP-08/09 rate-moment repair, 2026-12-10](guaro3d-twin-porter/GTP-08-09-2026-12-10.md) records the first source-bound handling diagnosis, CG/ARP rate-moment correction, replay, selected cards and remaining native/physical gates.
+
 ### Controller support
 
 [Controller review, 2026-10-14](controller-support-2026-10-14/README.md) records the original gamepad/radio audit, Godot 4.7.2 and SDL sources, and subsequent implementation evidence: explicit device ownership, V2 profiles, safe transitions, menu navigation, free glyphs and native Windows checks. The [implementation plan](../plans/controller-support.md) retains Xbox/DualSense physical and package qualification and optional feedback as open gates. API/synthetic checks do not establish hardware support.

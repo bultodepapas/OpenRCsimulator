@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-10",
+  "tested_commit": "11cf8fbbd948cb7904a77ece4a712d8d17d89d92",
+  "tested_tree": "tested_commit (holds the row 5 code and the renewed main.gd and manifest pins) plus the 2026-12-10 solver re-pin b8b007bb -> 2e4e4a70 in the aircraft profile and tools/companions/qualification.json. Uncommitted parallel-session files were documentation only.",
+  "platform": "Linux x86_64 VM, official Godot 4.8.beta2.official.cafc17a19, headless",
+  "cause": "Optimization review 2026-12-04 row 5, the remaining draft PR #22 patches ported by hand: CAM-09 T11 registers the read-only camera clearance adapter for fly-by placement (main.gd, helicopter_main.gd, flyby_view.gd); RCV-36 U03 snapshots the joined Nitro state once per service query (sim/ground_vehicle/session.gd). T10 (settings_screen.gd) and U12 (lighting_vfx.gd) touch no companion-pinned source. The other 15 behavior sources retain their qualified normalized hashes.",
+  "changed_behavior_manifest_sources": {
+    "res://main.gd": {
+      "cause": "CAM-09 T11: _rig.flyby.repeatable_obstacles = _camera_clearance (+1 line).",
+      "before": "f9c793ab6debfa0978a2080836000663cb242c3c7168af33fb2e515b58ee2032",
+      "after": "5d5ee350783c14c4d1f5da34cd35001f194649f5700587c4ea9c56419ed6f83d"
+    }
+  },
+  "behavior_manifest_sha256": {
+    "before": "1cc1f056cbf3dc014c6c7460544baffe40b2c36546ea662e086a78687ed7fe0f",
+    "after": "147fd5e0d416aae3930f0ac755ebf262bc1083a76f2770234cb4c1e55a8cd486"
+  },
+  "solver_identity": "2e4e4a70 (rebound 2026-12-10 after RCV-36 U03, nine identical tapes: ../AFC-02/rebinds/2026-12-10-b8b007bb-to-2e4e4a70.json)",
+  "production_report": {
+    "prior_qualified_receipt": "2026-12-10-v04-behavior-renewal.json",
+    "prior_qualified_sha256": "5d8548649d8046997e857eb7248f72e6708bff181519e761155f195df867bf75",
+    "candidate_sha256": "5d8548649d8046997e857eb7248f72e6708bff181519e761155f195df867bf75",
+    "byte_identical": true,
+    "result": {
+      "complete": true,
+      "count": 3,
+      "engine": "4.8-beta2 (official)",
+      "failure": "",
+      "format": "openrc-companions-production v1",
+      "min_clearance_m": 34.5677852280569,
+      "physics_hz": 240,
+      "requested_ticks": 28800,
+      "scope": "Full production manager/session callbacks, Club collision inventory and lake context. No rendering/audio or long-session resource-soak claim.",
+      "seed": 1,
+      "ticks": 28800,
+      "weather": "calm"
+    }
+  },
+  "checked_suites": {
+    "airspace": {
+      "result": "AFC-02 static airspace validation: 48 checks, 0 failed",
+      "log_sha256": "003a59c5c4f8b89eb5bacdf422714fadf7a3f7f02dfc8ca2c8b576715d7129cc"
+    },
+    "behavior_manifest": {
+      "result": "companion behavior manifest: 39 checks, 0 failed",
+      "log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59"
+    },
+    "draft_refresh": {
+      "result": "companions draft refresh: 60 checks, 0 failed",
+      "log_sha256": "f6011815ea7a29b95fa1181c08f5b1d2daf7a1403cbe8a0bf4aa82777e0a6d9e"
+    },
+    "manager": {
+      "result": "companions manager: 53 checks, 0 failed",
+      "log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d"
+    },
+    "observation": {
+      "result": "AFC COMPANION OBSERVATION CHECKS 21 FAILED 0",
+      "log_sha256": "9caa104e527270a748988dc5cb6f574f3b88f276eb215ba633462203e8e2ac25"
+    },
+    "presentation": {
+      "result": "companion presentation: 13 checks, 0 failed",
+      "log_sha256": "88cc369257146cd9ca9ef4a819218d8d1b10f8b07c5aab21c68a37f0ee2ff4f0"
+    },
+    "profiles": {
+      "result": "AFC-02 companion profile validation: 95 checks, 0 failed",
+      "log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26"
+    },
+    "shell": {
+      "result": "Companions shell: 0 failed",
+      "log_sha256": "5b9db78aa75bac874f6240dbd0783dffe6acf3a4a52d5e8bba90811925333040"
+    }
+  },
+  "limits": "Headless software evidence only. No physical radio, rendering, audio, macOS or Windows run of this candidate."
+}

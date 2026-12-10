@@ -1,23 +1,19 @@
 {
   "card": "ft-card-v5",
-  "commit": "138a67cd3dbe795cfddbd1419957e22568668296",
-  "dirty_paths": [
-    "app/render/twin_porter_prop_paint.gd",
-    "app/scenery/imported_hedge.gd",
-    "app/tests/test_imported_hedge.gd"
-  ],
+  "commit": "466c8187a1fc243df400462a6e489cbfad1a8eeb",
+  "dirty_paths": [],
   "godot": "4.8.beta2.official.cafc17a19",
   "app": "app",
-  "data_override": null,
+  "data_override": "/var/tmp/OpenRC/gtp09-candidate-aircraft-20261210.json",
   "only": "trim_sweep,stall_power_off,vmax,modes,stall_power_on,throttle_response,roll_rate,rudder_step,takeoff,landing,dead_stick_landing,go_around,power_step",
   "aircraft": {
     "guaro3d-twin-porter": {
       "exit": 0,
       "script_errors": 0,
-      "wall_s": 198.6,
+      "wall_s": 193.6,
       "valid_tests": 13,
       "tests": 13,
-      "data_file": "data/aircraft/guaro3d_twin_porter.json",
+      "data_file": "/var/tmp/OpenRC/gtp09-candidate-aircraft-20261210.json",
       "data_sha256": "6da16ad444bfa390b88967562ecd7cfa86bf83f76c49978fba7915eb382f7522",
       "data_file_sha256_after": "6da16ad444bfa390b88967562ecd7cfa86bf83f76c49978fba7915eb382f7522",
       "data_identity_matches": true

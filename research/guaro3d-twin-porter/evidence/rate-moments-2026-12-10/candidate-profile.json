@@ -231,7 +231,7 @@
           "rpm": 7419
         }
       ],
-      "wall_s": 1.599
+      "wall_s": 2.225
     },
     "stall_power_off": {
       "valid": true,
@@ -248,7 +248,7 @@
         "ratio_to_cl_max_estimate": 1.01
       },
       "notes": [],
-      "wall_s": 4.558
+      "wall_s": 6.248
     },
     "vmax": {
       "valid": true,
@@ -264,7 +264,7 @@
         "height_error_run_m": 2.56
       },
       "notes": [],
-      "wall_s": 3.535
+      "wall_s": 3.774
     },
     "modes": {
       "valid": true,
@@ -311,7 +311,7 @@
           "spiral_time_to_half_s": null
         }
       ],
-      "wall_s": 0.172
+      "wall_s": 0.187
     },
     "stall_power_on": {
       "valid": true,
@@ -328,7 +328,7 @@
         "ratio_to_cl_max_estimate": 1.018
       },
       "notes": [],
-      "wall_s": 5.678
+      "wall_s": 5.662
     },
     "throttle_response": {
       "valid": true,
@@ -341,7 +341,7 @@
         "speed_gain_in_6_s_mps": 13.28
       },
       "notes": [],
-      "wall_s": 4.658
+      "wall_s": 4.573
     },
     "roll_rate": {
       "valid": true,
@@ -403,7 +403,7 @@
           "max_sideslip_deg": 12.1
         }
       ],
-      "wall_s": 5.781
+      "wall_s": 6.713
     },
     "rudder_step": {
       "valid": true,
@@ -429,7 +429,7 @@
           "pitch_change_deg": -19.2
         }
       ],
-      "wall_s": 2.551
+      "wall_s": 3.074
     },
     "takeoff": {
       "valid": true,
@@ -444,7 +444,7 @@
         "rudder_free_heading_change_3_s_deg": 3.0
       },
       "notes": [],
-      "wall_s": 10.951
+      "wall_s": 11.871
     },
     "landing": {
       "valid": true,
@@ -462,7 +462,7 @@
         "flare_height_m": 0.848583729314057
       },
       "notes": [],
-      "wall_s": 23.44
+      "wall_s": 22.339
     },
     "dead_stick_landing": {
       "valid": true,
@@ -486,7 +486,7 @@
         "flare_height_m": 1.28
       },
       "notes": [],
-      "wall_s": 34.639
+      "wall_s": 30.234
     },
     "go_around": {
       "valid": true,
@@ -524,7 +524,7 @@
           "completed": true
         }
       ],
-      "wall_s": 30.313
+      "wall_s": 29.985
     },
     "power_step": {
       "valid": true,
@@ -684,7 +684,7 @@
           "completed": true
         }
       ],
-      "wall_s": 63.679
+      "wall_s": 57.883
     }
   }
 }

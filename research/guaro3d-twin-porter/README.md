@@ -347,3 +347,5 @@ with gzip.open(sys.argv[1], "rb") as source, pathlib.Path(sys.argv[2]).open("xb"
 Exact replay requires the matching engine and source-tree solver fingerprint in
 the evidence record; the recording does not embed that solver. Candidate mode
 uses the supplied pack JSON and the recorded post-conditioning commands.
+
+The [10 December 2026 GTP-08/09 rate-moment repair](../../docs/research/guaro3d-twin-porter/GTP-08-09-2026-12-10.md) supersedes this section as evidence for the regenerated aircraft bytes. It records the current ideal/pack identities, a new exact-reference baseline, the data-only candidate comparison and the remaining native and physical validation gaps.

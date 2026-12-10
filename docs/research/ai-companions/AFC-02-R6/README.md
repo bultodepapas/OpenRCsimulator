@@ -226,3 +226,17 @@ After both pins were renewed, the following passed on the official Linux Godot h
 - the 28,800-tick Club production probe, which reproduced the Windows report of December 4 byte for byte.
 
 The [receipt](2026-12-10-v04-behavior-renewal.json) records the pins, log hashes and the shell input timing. A radio motion event went from 660–699 to 536–575 µs on a debug build.
+
+### 2026-12-10 optimization row 5 renewal
+
+The remaining patches of [optimization review](../../optimization-roi-review-2026-12-04.md) row 5 changed two companion inputs:
+
+- T11 changed the qualified `main.gd` source, by registering the read-only camera clearance adapter for fly-by placement.
+- U03 changed the solver directories, by reading the Nitro service state once per query.
+
+The renewal had two parts:
+
+- A [nine-tape solver rebind](../AFC-02/rebinds/2026-12-10-b8b007bb-to-2e4e4a70.json), in which all tapes were identical.
+- New pins for `main.gd` and for the profile's manifest.
+
+After that, the eight checked companion suites passed on the official Linux Godot headless build. The 28,800-tick Club production probe reproduced the earlier report byte for byte. The [receipt](2026-12-10-row5-behavior-renewal.json) records the pins and the log hashes.

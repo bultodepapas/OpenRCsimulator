@@ -1,8 +1,8 @@
 # Flight-test comparison
 
-Baseline `tmp/gtp08-baseline-20261210`, candidate `tmp/gtp09-rate-candidate-20261210`; tolerance max(0.01, 0.01 × |baseline|).
+Baseline `tmp/gtp09-frozen-baseline-20261210`, candidate `tmp/gtp09-frozen-candidate-20261210`; tolerance max(0.01, 0.01 × |baseline|).
 
-Card ft-card-v5 → ft-card-v5; commit 466c8187a1 → 138a67cd3d (candidate dirty).
+Card ft-card-v5 → ft-card-v5; commit 466c8187a1 → 466c8187a1.
 
 ## Guaro3d Twin Porter RC — 19 change(s)
 
