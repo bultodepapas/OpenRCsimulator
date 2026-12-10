@@ -2,7 +2,7 @@
 
 ## UI-34c / DT-11a · Menu performance, 2026-12-10
 
-[Home, Pause and the transition into flight](2026-12-10-menu-performance.md) covers avoidable background work, preview quality, isolated checks and the measurement plan for rendered builds.
+[Home, Pause and the transition into flight](2026-12-10-menu-performance.md) covers avoidable background work, preview quality, isolated checks and the measurement plan for rendered builds. Open the [implementation phases](../../plans/menu-performance.md), [test recipes](../../plans/menu-performance-tests.md) or [C++ setup investigation](../../plans/menu-native-loading.md) for the proposed changes.
 
 ## UI-40 — auditoría de flujos del jugador y plan de mejora, 2026-11-26
 
