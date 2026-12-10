@@ -225,6 +225,8 @@ var _loading_scene_job: Node
 var _loading_scene_resource: PackedScene
 var _home_rebuild_queued := false
 var _home_rebuild_source: WeakRef
+## A Home rebuild that a staged flight launch set aside; an early cancel queues it again (optimization review row 8).
+var _loading_restore_home_rebuild := false
 var flight: Node
 var ground_vehicle: Node3D
 ## The RC car and blimp skin last started; Home's own selection persists in preferences.home_vehicle (UI-39).
@@ -1677,6 +1679,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "") -> void:
 		last_flight_loading = {status = "loading", phases = [], aircraft = route_aircraft_id,
 			landscape = launch_landscape, accepted_usec = _loading_started_usec}
 		# Stop obsolete preview work before the first feedback frame; preserve its bounded resource cache.
+		_loading_restore_home_rebuild = _home_rebuild_queued
 		_home_rebuild_queued = false
 		_home_rebuild_source = null
 		if home_scene != null:
@@ -1727,6 +1730,11 @@ func start_flight(request: Dictionary = {}, imported_landscape := "") -> void:
 			await get_tree().process_frame
 			if not is_inside_tree():
 				return
+	# Optimization review row 8: Cancel can arrive during the wait above (the rotorcraft route's only wait). Do not
+	# build, start and then discard a whole candidate world and rebuild Home for a launch the player already left.
+	if staged and _loading_cancelled:
+		_cancel_loading_before_candidate(departing_home)
+		return
 	var candidate_flight: Node = _create_flight(route_aircraft_id)
 	if candidate_flight == null:
 		if staged:
@@ -2140,6 +2148,7 @@ func _finish_flight_loading(outcome: String) -> void:
 	last_flight_loading.total_usec = now - _loading_started_usec
 	_loading_phase = ""
 	_loading_active = false
+	_loading_restore_home_rebuild = false
 	_loading_retained_home = null
 	_loading_retained_random = null
 	if _loading_quit_requested:
@@ -2158,6 +2167,9 @@ func _cancel_loading_before_candidate(departing_home: Control, error := "", rest
 		if restore_world:
 			Conditions.session_preset = departing_home.time_of_day
 			_rebuild_home_scene()
+		elif _loading_restore_home_rebuild:
+			_queue_home_scene_rebuild() # the selection the launch set aside still applies to Home
+	_loading_restore_home_rebuild = false
 	_remove_flight_loading_screen()
 	var note := tr("Flight preparation cancelled.") if error.is_empty() else tr("Could not start flight: %s") % tr(error)
 	if not error.is_empty():

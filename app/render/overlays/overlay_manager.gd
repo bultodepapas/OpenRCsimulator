@@ -139,31 +139,55 @@ func _build() -> void:
 	var controls := ControlsGuide.new()
 	_place(controls, Control.PRESET_TOP_LEFT)
 	_place(BatteryPanel.new(), Control.PRESET_CENTER_RIGHT) # docked by _dock_battery()
-	for id: String in PLAYER_POSITIONS:
-		var widget: Control
-		if id == "session_stats":
-			widget = SessionStatistics.new()
-		elif id == "fuel":
-			widget = FuelInstrument.new()
-		elif id in Settings.NAVIGATION_IDS:
-			widget = NavigationInstrument.new(id)
-		elif id in Settings.TRAINING_IDS:
-			widget = TrainingInstrument.new(id)
-		elif id in Settings.CLASSIC_IDS:
-			widget = ClassicInstrument.new(id)
-		else:
-			widget = PlayerInstrument.new(id)
-		widget.theme = _player_theme
-		_place(widget, Control.PRESET_TOP_LEFT)
-		widget.moved.connect(_save_widget_position)
-		widget.reset_position_requested.connect(reset_widget_position)
-		widget.resized.connect(_queue_player_layout)
+	# Optimization review row 9: player instruments are built when first shown (_ensure_player_widget). The default
+	# presets hide all nineteen, which held 426 of about 700 nodes and most of the time this layer took to enter the tree.
 	root.resized.connect(_queue_player_layout)
 	# Reflow only when layout changes, never once per simulation tick.
 	for id: String in ["controls", "diagnostics", "warnings"]:
 		frames[id].resized.connect(_dock_diagnostics)
 		frames[id].visibility_changed.connect(_dock_diagnostics)
 	root.resized.connect(_dock_diagnostics)
+
+
+## Builds a player instrument the first time it is shown, exactly as _build() used to, and keeps it afterwards.
+## Shared readings (peaks, fuel, battery, navigation, metrics, statistics) live in this manager and reach the new
+## widget on the next update; its saved position comes from `settings.positions` through the layout pass.
+func _ensure_player_widget(id: String) -> Control:
+	if frames.has(id):
+		return frames[id]
+	var widget: Control
+	if id == "session_stats":
+		widget = SessionStatistics.new()
+	elif id == "fuel":
+		widget = FuelInstrument.new()
+	elif id in Settings.NAVIGATION_IDS:
+		widget = NavigationInstrument.new(id)
+	elif id in Settings.TRAINING_IDS:
+		widget = TrainingInstrument.new(id)
+	elif id in Settings.CLASSIC_IDS:
+		widget = ClassicInstrument.new(id)
+	else:
+		widget = PlayerInstrument.new(id)
+	widget.theme = _player_theme
+	_place(widget, Control.PRESET_TOP_LEFT)
+	# Keep the draw and focus order of the original build: player instruments in PLAYER_POSITIONS order.
+	var order: Array = PLAYER_POSITIONS.keys()
+	for later: String in order.slice(order.find(id) + 1):
+		if frames.has(later):
+			root.move_child(widget, (frames[later] as Control).get_index())
+			break
+	widget.moved.connect(_save_widget_position)
+	widget.reset_position_requested.connect(reset_widget_position)
+	widget.resized.connect(_queue_player_layout)
+	widget.visible = settings.visible.has(id) # a Control starts visible; only apply() may show it
+	widget.set_locked(bool(settings.get("layout_locked", false)))
+	widget.set_appearance(str(settings.get("widget_size", "normal")), float(settings.get("widget_opacity", 0.94)),
+		bool(settings.get("widget_compact", false)))
+	return widget
+
+
+func _player_visible(id: String) -> bool:
+	return frames.has(id) and (frames[id] as Control).visible
 
 
 func _queue_player_layout() -> void:
@@ -246,7 +270,7 @@ func reset_flight() -> void:
 	frames.warnings.visible = false
 	_since_text = INF
 	for id: String in PLAYER_POSITIONS:
-		frames[id].reset_flight()
+		if frames.has(id): frames[id].reset_flight()
 
 
 ## Keep the guide and diagnostic header independently readable and clickable.
@@ -311,13 +335,17 @@ func apply(value: Variant, announce := true) -> void:
 				continue # the rail also owns the short exit of a cleared card
 			elif id == "battery":
 				frames[id].visible = on and _has_battery
+			elif id in PLAYER_POSITIONS:
+				if on: _ensure_player_widget(id).visible = true
+				elif frames.has(id): frames[id].visible = false
 			else:
 				frames[id].visible = on
-		if not frames.cruise_efficiency.visible: navigation_data.reset()
+		if not _player_visible("cruise_efficiency"): navigation_data.reset()
 	if first or Settings.battery_detailed(previous) != Settings.battery_detailed(settings):
 		frames.battery.set_detailed(Settings.battery_detailed(settings))
 	if lock_changed or appearance_changed:
 		for id: String in PLAYER_POSITIONS:
+			if not frames.has(id): continue
 			if lock_changed: frames[id].set_locked(bool(settings.get("layout_locked", false)))
 			if appearance_changed:
 				frames[id].set_appearance(str(settings.get("widget_size", "normal")), float(settings.get("widget_opacity", 0.94)), bool(settings.get("widget_compact", false)))
@@ -457,15 +485,15 @@ func refresh_numbers(snap: Dictionary) -> void:
 	_raw_warning_codes = _warning_codes.duplicate()
 	_raw_warning_codes.append_array(_alert_policy.update(snap, settings))
 	var cruise := {}
-	if visible and frames.cruise_efficiency.visible:
+	if visible and _player_visible("cruise_efficiency"):
 		cruise = navigation_data.update(_last_telemetry, _battery_reading)
-	elif not frames.cruise_efficiency.visible:
+	elif not _player_visible("cruise_efficiency"):
 		# Menus temporarily hide the layer while simulation time is paused; preserve that window.
 		# Only closing/disabling the actual widget discards its samples.
 		navigation_data.reset()
 	if visible:
 		for id: String in PLAYER_POSITIONS:
-			if frames[id].visible:
+			if _player_visible(id):
 				if id == "session_stats":
 					continue # queried below at the same bounded 10 Hz refresh as the other instruments
 				elif id in Settings.NAVIGATION_IDS:
@@ -474,7 +502,7 @@ func refresh_numbers(snap: Dictionary) -> void:
 					frames[id].refresh_training(_last_telemetry, system, peak_airspeed, metrics)
 				else:
 					frames[id].refresh(_last_telemetry, system, peak_airspeed, _battery_reading, mass_sample, snap.get("trims", {}), float(snap.get("rpm", NAN)))
-		if frames.session_stats.visible:
+		if _player_visible("session_stats"):
 			var scope := str(settings.get("session_stats_scope", "all"))
 			var aircraft_id := statistics_aircraft_id if scope == "aircraft" else ""
 			var summary := _statistics_summary(aircraft_id, "session")

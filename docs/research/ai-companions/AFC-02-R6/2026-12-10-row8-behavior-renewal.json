@@ -1,0 +1,104 @@
+{
+  "date": "2026-12-10",
+  "tested_commit": "26a5cc28eaf2dbd49a0f08b7ff8ac0d1dd0881e0",
+  "tested_tree": "tested_commit plus optimization review row 8 (app_root.gd, tests/test_flight_loading_cancel_wait.gd), the renewed app_root behavior-manifest pin and the aircraft-profile manifest pin. No other uncommitted file was present.",
+  "platform": "Linux x86_64 VM, official Godot 4.8.beta2.official.cafc17a19, headless",
+  "cause": "Optimization review 2026-12-04 row 8 (F47, F46): a staged launch now rechecks cancellation after waiting for Home scene preparation, before creating the candidate flight, and an early cancel queues again the Home rebuild the launch set aside. The other 15 behavior sources retain their qualified normalized hashes.",
+  "changed_behavior_manifest_sources": {
+    "res://app_root.gd": {
+      "cause": "Row 8: cancellation recheck after the Home preparation wait (+5 lines) and restoration of a set-aside Home rebuild on early cancel (+6 lines).",
+      "before": "d98472de48be076508ec847df6da83d319a32fdaf49879016b2453610af94780",
+      "after": "6dba6c926786b2925ed3cb666d6d59c4655675679f7830b3e2e74234a0cbfb3b"
+    }
+  },
+  "behavior_manifest_sha256": {
+    "before": "147fd5e0d416aae3930f0ac755ebf262bc1083a76f2770234cb4c1e55a8cd486",
+    "after": "6fd6642d37d954eb92323fa59622fc713f85ffcb88211b66abdda77490e000a8"
+  },
+  "solver_identity": "2e4e4a70 (unchanged; no solver directory changed)",
+  "production_report": {
+    "prior_qualified_receipt": "2026-12-10-row5-behavior-renewal.json",
+    "prior_qualified_sha256": "5d8548649d8046997e857eb7248f72e6708bff181519e761155f195df867bf75",
+    "candidate_sha256": "5d8548649d8046997e857eb7248f72e6708bff181519e761155f195df867bf75",
+    "byte_identical": true,
+    "result": {
+      "complete": true,
+      "count": 3,
+      "engine": "4.8-beta2 (official)",
+      "failure": "",
+      "format": "openrc-companions-production v1",
+      "min_clearance_m": 34.5677852280569,
+      "physics_hz": 240,
+      "requested_ticks": 28800,
+      "scope": "Full production manager/session callbacks, Club collision inventory and lake context. No rendering/audio or long-session resource-soak claim.",
+      "seed": 1,
+      "ticks": 28800,
+      "weather": "calm"
+    }
+  },
+  "checked_suites": {
+    "airspace": {
+      "result": "AFC-02 static airspace validation: 48 checks, 0 failed",
+      "log_sha256": "003a59c5c4f8b89eb5bacdf422714fadf7a3f7f02dfc8ca2c8b576715d7129cc"
+    },
+    "behavior_manifest": {
+      "result": "companion behavior manifest: 39 checks, 0 failed",
+      "log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59"
+    },
+    "draft_refresh": {
+      "result": "companions draft refresh: 60 checks, 0 failed",
+      "log_sha256": "466a838ffda7d8c79e939b204475cc38c52236e0829048614b65a575d595f2cd"
+    },
+    "manager": {
+      "result": "companions manager: 53 checks, 0 failed",
+      "log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d"
+    },
+    "observation": {
+      "result": "AFC COMPANION OBSERVATION CHECKS 21 FAILED 0",
+      "log_sha256": "9caa104e527270a748988dc5cb6f574f3b88f276eb215ba633462203e8e2ac25"
+    },
+    "presentation": {
+      "result": "companion presentation: 13 checks, 0 failed",
+      "log_sha256": "88cc369257146cd9ca9ef4a819218d8d1b10f8b07c5aab21c68a37f0ee2ff4f0"
+    },
+    "profiles": {
+      "result": "AFC-02 companion profile validation: 95 checks, 0 failed",
+      "log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26"
+    },
+    "shell": {
+      "result": "Companions shell: 0 failed",
+      "log_sha256": "f443f2d2f6ff27372e1ba1c2be4a067c23fa6083e96b9db7350e3d2e26e5bef1"
+    }
+  },
+  "loading_boundary_suites": {
+    "flight_loading_cancel_wait": {
+      "result": "Flight loading cancel wait: 8 checks, 0 failed",
+      "log_sha256": "4afe607de000a172e124aa2ef7c9b0e5b123508a498c2cb528f9676c523570d1"
+    },
+    "flight_loading": {
+      "result": "Flight loading: 58 checks, 0 failed",
+      "log_sha256": "8c4e41c1e3d3c1a4114c2351927ab6b9399bcae6bfd5dc43c273da86754b4740"
+    },
+    "airship_activity": {
+      "result": "Airship activity: 20 checks, 0 failures",
+      "log_sha256": "70f1e77bde2faef644261ed611d9ff4c587fe04bc0cd5616a8589516e3178150"
+    },
+    "loading_start_label": {
+      "result": "Loading start label: 45 checks, 0 failed",
+      "log_sha256": "8187d5d8be32411f52b43c15bc792b004db81bd15b1d0b157bc437a5fe32402b"
+    },
+    "home_launch_summary": {
+      "result": "Home launch summary: 109 checks, 0 failed",
+      "log_sha256": "0cc00049117cf581906c2abbc44105eae570a16a3a14cc7a003ed038e66e7a6d"
+    },
+    "home_launch_conditions": {
+      "result": "Home launch conditions: 1391 checks, 0 failures",
+      "log_sha256": "a4ebec17032cf4e71a7db2f2944237642f9e87ff963610e003987ccf9a37d9da"
+    },
+    "ui_home_rebuild": {
+      "result": "Home rebuild: 22 checks, 0 failed",
+      "log_sha256": "47ec383ad64af0082f996934b5a28bb2608bf75ed1310daeee0d421d86ca0961"
+    }
+  },
+  "limits": "Headless software evidence only. No rendering, audio, macOS or Windows run of this candidate."
+}

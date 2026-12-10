@@ -24,6 +24,9 @@ func _initialize() -> void:
 	await _measure_glass_creation()
 	var manager := CountingManager.new({preset = "instruments", units = "metric"})
 	root.add_child(manager)
+	# Player instruments are built when first shown (optimization review row 9). These checks cover settings, styles and
+	# layout across every instrument, so build all eighteen; the hidden ones stay hidden.
+	for id: String in Settings.PLAYER_IDS: manager._ensure_player_widget(id)
 	for i in 4: await process_frame
 	var idle_listeners: int = Settings.PLAYER_IDS.filter(func(id: String) -> bool: return manager.frames[id].is_processing_input()).size()
 	print("idle player widget global input listeners=", idle_listeners)
@@ -110,6 +113,7 @@ func _initialize() -> void:
 func _glass_counts(manager: CanvasLayer) -> Array[int]:
 	var counts: Array[int] = [0, 0, 0] # materials, ColorRects, underlay nodes
 	for id: String in Settings.PLAYER_IDS:
+		if not manager.frames.has(id): continue # unbuilt instruments hold no glass
 		var widget: Control = manager.frames[id]
 		if widget._glass_material != null: counts[0] += 1
 		if widget._glass != null:
@@ -236,6 +240,7 @@ func _test_glass_lifecycle() -> void:
 
 	var material_ids := {}
 	for id: String in Settings.PLAYER_IDS:
+		if not manager.frames.has(id): continue
 		var material: ShaderMaterial = manager.frames[id]._glass_material
 		if material != null: material_ids[id] = material.get_instance_id()
 	for id: String in Settings.PLAYER_IDS:

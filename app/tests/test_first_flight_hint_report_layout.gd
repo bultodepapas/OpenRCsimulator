@@ -138,6 +138,8 @@ func _check_state(kind: String, viewport_size: Vector2i, text_scale: float,
 	var found_pilot_overlay := false
 	var known_720p_large_text := viewport_size == Vector2i(1280, 720) and is_equal_approx(text_scale, 1.5)
 	for id: String in OverlaySettings.IDS:
+		if not hud.frames.has(id):
+			continue # player instruments are built when first shown (optimization review row 9)
 		var overlay := hud.frames[id] as Control
 		if not overlay.is_visible_in_tree():
 			continue

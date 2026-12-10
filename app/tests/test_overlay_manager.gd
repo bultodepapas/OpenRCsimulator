@@ -799,7 +799,8 @@ func _snapshot(codes: PackedStringArray) -> Dictionary:
 
 
 func _shown(manager: CanvasLayer) -> Array:
-	return Settings.IDS.filter(func(id: String) -> bool: return manager.frames[id].visible)
+	# Player instruments are built when first shown (optimization review row 9); an unbuilt one is not shown.
+	return Settings.IDS.filter(func(id: String) -> bool: return manager.frames.has(id) and manager.frames[id].visible)
 
 
 func _rects(manager: CanvasLayer) -> String:

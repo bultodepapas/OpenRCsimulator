@@ -240,3 +240,9 @@ The renewal had two parts:
 - New pins for `main.gd` and for the profile's manifest.
 
 After that, the eight checked companion suites passed on the official Linux Godot headless build. The 28,800-tick Club production probe reproduced the earlier report byte for byte. The [receipt](2026-12-10-row5-behavior-renewal.json) records the pins and the log hashes.
+
+### 2026-12-10 optimization row 8 renewal
+
+[Optimization review](../../optimization-roi-review-2026-12-04.md) row 8 changed `app_root.gd`. A staged launch that is cancelled while waiting for Home scene preparation no longer builds a candidate flight. An early cancel also queues again the Home rebuild that the launch had set aside. Only the `app_root.gd` pin and the profile's manifest pin were renewed; the solver identity is unchanged.
+
+On the official Linux Godot headless build, the eight companion suites and seven loading and Home suites passed. The 28,800-tick Club production probe reproduced the qualified report byte for byte. The [receipt](2026-12-10-row8-behavior-renewal.json) records the pins and log hashes.
