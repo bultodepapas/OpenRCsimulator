@@ -114,6 +114,15 @@ If settings remain unavailable after a crash, close **all OpenRC instances** fir
 
 Callback timestamps are not USB polling intervals or physical stick-to-screen latency. Hardware claims require original device/display observations.
 
+For a USB radio missing on macOS, first check **System Information → USB** for its vendor and product IDs; share only the radio entry and redact any serial number. From Terminal in the extracted OpenRC package directory, run the same packaged executable twice while the radio is connected in USB Joystick (HID) mode, moving each stick during both 20-second captures:
+
+```sh
+"./OpenRC Simulator.app/Contents/MacOS/OpenRC Simulator" -- --input-report="$PWD/input-default.json" --t=20
+SDL_JOYSTICK_MFI=0 "./OpenRC Simulator.app/Contents/MacOS/OpenRC Simulator" -- --input-report="$PWD/input-iokit.json" --t=20
+```
+
+The second run disables SDL's Apple GameController route for that process only ([SDL hint](https://wiki.libsdl.org/SDL3/SDL_HINT_JOYSTICK_MFI)). Compare `devices`, names, VID/PID and observed axis/button events. If USB lists the radio but only the second report sees it, investigate the pinned Godot/SDL macOS input route. If both reports list it and show stick events, inspect OpenRC's device selection and profile. If USB lists the radio but neither report sees it, check whether macOS exposes a joystick HID interface before attributing the failure to SDL. This is a diagnostic comparison, not a qualified default for other controllers.
+
 ## Aircraft Workshop
 
 The [Workbench guide](AIRCRAFT-WORKSHOP.md) owns the workflow, supported adjustments and evidence map; the [AE plan](plans/aircraft-editor.md) owns pending integration gates. Run these checks from the repository root:

@@ -79,6 +79,8 @@ On November 17, 2026 the owner approved vehicle-scoped sharing and the two rate 
 
 D6-ETX-00 retains the firmware and wizard revisions, OS hypotheses and original source audit. D6-ETX-01 records 89 passing Windows headless suites on its November 17 tree, including simulated radio inputs. The remaining gates apply to their respective configurations.
 
+[Issue #37](https://github.com/bultodepapas/OpenRCsimulator/issues/37) reports a RadioMaster Pocket absent from OpenRC v4.0.2 on macOS 27.0.1. Firmware, USB mode, macOS HID enumeration and Godot events are unreported. For F1-ETX-01, compare the [packaged macOS radio reports](../TOOLS.md#radio-diagnostics) with the OS USB entry before changing classification or selecting an input bridge. A source-only or synthetic classification pass cannot settle this device report.
+
 | Step | Acceptance still needed |
 | --- | --- |
 | F1-ETX-01 | On native Windows first, then Linux and macOS where available, run `"$(app/get-godot.sh)" --path app -- --input-report=input-report.json --t=20`. Use a test model with one switch per channel CH5–CH10. Repeat Classic and supported Advanced/Joystick/three-position Normal. Annotate build, OS, radio, firmware, mode, Godot `name`/`raw_name`, VID/PID, GUID, `is_joy_known`, axis indices/ranges, button transitions and any observations omitted by the bounded report. Resolve E5/E6 and A2/A3 before adding OS defaults or Linux-order fixtures. [Diagnostic route](../TOOLS.md#radio-diagnostics) · [F1 format](../research/radio-input/F1/README.md) |
