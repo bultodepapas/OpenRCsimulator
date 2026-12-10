@@ -312,6 +312,15 @@ Measure baseline/candidate alone on the same host/scene/resolution: warm median/
 
 Do not rebuild the field on selection or Pause. Bound retained resources. Headless CPU timing does not establish native GPU cost. Quality reductions preserve composition and interaction.
 
+**One selection, one layout (2026-12-10, [optimization review](../research/optimization-roi-review-2026-12-04.md) row 10).** A catalog selection through AppRoot previously queued Home's responsive layout three times. The first deferred frame also rebuilt the wind-preset row five times; each comparison validated up to seven presets.
+
+- Queued layout requests now coalesce, and the last request in a burst applies.
+- The wind-preset row is memoized by weather and rotorcraft class.
+- The ready Home refreshes the catalog once.
+- `resolve_livery()` returns the default paint without listing skins. Build and launch still validate the assets they load.
+
+A headless VM pairing replayed 360 selections against the previous `home.gd`. It covered text scales 1.0 and 1.5, four resolutions, three pages and 15 vehicles, with notices and wind changes. Every control snapshot was identical. Both run orders were tried. Per selection, the first deferred frame fell from 32.5–35.3 ms to 8.8–9.2 ms. Synchronous work changed by less than run-order noise (14.9 to 14.2 ms with the candidate first). [`test_home_selection_refresh.gd`](../../app/tests/test_home_selection_refresh.gd) pins one layout per selection, the single-pass fixed point, the memo and the default-paint identity. These are CPU measurements only; the native first-feedback interval remains unmeasured.
+
 Run relevant [TOOLS](../TOOLS.md) checks, inspect engine errors and exit status, then verify a fresh Windows export at native 4K. Other OSes and physical controllers stay explicit until tested. Isolate preferences and run native display experiments sequentially.
 
 Formative tasks: select aircraft, edit conditions, find Controls, change language, return from Pause. Record assistance/wrong turns/failures with at least three first-time users; target ≥90% unassisted completion across recorded tasks and zero critical loss/resume errors. This is formative evidence, not population validation.

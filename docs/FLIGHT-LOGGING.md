@@ -339,6 +339,16 @@ bounds memory, but slow disks can still cause frame stalls; use a local disk and
 measure on the target machine. Historical [fleet probe timings](research/flight-logging/FL-01/README.md)
 do not qualify current target-host performance.
 
+Each row is encoded with `var_to_bytes` and added to the block's SHA-256 stream when
+it is sampled. A block tick only joins the encoded rows and events, finishes the hash
+and writes. The packet bytes are unchanged. At every start the writer checks this
+assembly against `var_to_bytes` of a whole block; if they differ, it keeps the
+whole-block encoder. [`test_flight_log_streamed_blocks.gd`](../app/tests/test_flight_log_streamed_blocks.gd)
+compares every packet with that encoder. 2026-12-10, headless VM ([optimization review](research/optimization-roi-review-2026-12-04.md)
+row 14): on the block tick, once per simulated second, the writer's median cost fell
+from 3.3–4.0 ms to 0.34–0.49 ms; the largest fell from 6.2 to 0.65 ms. Each other tick
+gains about 15–38 µs. The OS-buffered flush itself costs under 10 µs.
+
 Each `.orfl` file starts with `ORFL0001`. Packets contain a bounded little-endian
 32-bit length, SHA-256 digest and Godot Variant payload. Object decoding is disabled.
 The header, ordered data blocks and footer are versioned. The footer contains row

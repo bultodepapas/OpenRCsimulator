@@ -6,6 +6,7 @@ const CustomPaint := preload("res://aircraft/custom_skin.gd")
 const LEGACY_ID := "1cfbbec926b1589005a35769d957edcd3e67e7edfe690278aefd2b5f627540e6"
 const LOD_ID := "375f9373e4755aad93a9907e829ed267e340c16142584991de0fb22aa4e9eedd"
 const LIGHTING_ID := "53f22b761f7df22df02c0593226179d84d17c68e95e2c13913b3057d352dfbcc"
+const SAMPLING_ID := "1a04e53e9008d342725786220669196714a0e221d5bbe69b2e2ad056a0f31bec"
 
 var details: Script = CurrentDetails
 var checks := 0
@@ -384,13 +385,13 @@ func _test_split_index_order_and_fallbacks() -> void:
 
 func _test_paint_compatibility() -> void:
 	var family := "turbo-lumber-evolution"
-	_check(ProceduralSkin.identity(family) == LIGHTING_ID, "current paint adapter has the reviewed exact identity")
+	_check(ProceduralSkin.identity(family) == SAMPLING_ID, "current paint adapter has the reviewed exact identity")
 	_check(CustomPaint.base_identity(family) == LEGACY_ID, "distributed Timber kit retains its original base identity")
 	var base := CustomPaint._base(family)
 	if not base.ok: return
 	var manifest := {format = "openrc-skin", version = 1, aircraft_id = family, label = "Timber",
 		base_asset_sha256 = LEGACY_ID, materials = [{name = "openrc-paint-red", base_color = [1, 0, 0, 1]}]}
-	for identity: String in [LEGACY_ID, LOD_ID]:
+	for identity: String in [LEGACY_ID, LOD_ID, LIGHTING_ID]:
 		manifest.base_asset_sha256 = identity
 		_check(CustomPaint._validate_manifest(manifest, base, {}).ok, "reviewed Timber paint archive is accepted: " + identity)
 	manifest.aircraft_id = "moonrunner-x99"
@@ -398,6 +399,6 @@ func _test_paint_compatibility() -> void:
 	manifest.aircraft_id = family
 	base.adapter_identity = "0".repeat(64)
 	_check(not CustomPaint._validate_manifest(manifest, base, {}).ok, "compatibility rejects a different live adapter")
-	base.adapter_identity = LIGHTING_ID
+	base.adapter_identity = SAMPLING_ID
 	manifest.base_asset_sha256 = "0".repeat(64)
 	_check(not CustomPaint._validate_manifest(manifest, base, {}).ok, "compatibility rejects a different archive identity")

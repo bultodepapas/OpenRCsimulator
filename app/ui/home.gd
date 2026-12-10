@@ -210,6 +210,13 @@ var _top_scrim: TextureRect
 var _page_host: VBoxContainer
 var _navigation: GridContainer
 var _navigation_in_scroll := false
+## Optimization review row 10: queued responsive-layout requests. Only the last queued request of a burst applies, at
+## the same message-queue position as the former final duplicate pass; the layout is a fixed point after one pass.
+var _layout_requests := 0
+## Memoized WindPresets.current_id(): a pure function of the weather and the rotorcraft flag.
+var _wind_id_config: Variant = null
+var _wind_id_rotorcraft := false
+var _wind_id := ""
 var _primary_actions: VBoxContainer
 var _launch_notices: VBoxContainer
 var _scroll_focus_mode: Control.FocusMode
@@ -1331,6 +1338,17 @@ func _schedule_selected_aircraft_reveal() -> void:
 		get_tree().process_frame.connect(_reveal_selected_aircraft, CONNECT_ONE_SHOT)
 
 
+func _queue_responsive_layout() -> void:
+	_layout_requests += 1
+	_flush_responsive_layout.call_deferred()
+
+
+func _flush_responsive_layout() -> void:
+	_layout_requests -= 1
+	if _layout_requests == 0:
+		_apply_responsive_layout()
+
+
 func _apply_responsive_layout() -> void:
 	if not is_inside_tree() or is_queued_for_deletion() or _left_layout == null or _header == null:
 		return
@@ -1810,7 +1828,8 @@ func _refresh_selection() -> void:
 	aircraft_status_label.text = tr(PlayerNotes.player_note(e))
 	aircraft_status_label.tooltip_text = tr(e.status_note)
 	_update_flight_capability()
-	_update_catalog_texts()
+	if not is_node_ready():
+		_update_catalog_texts() # a ready Home refreshes the catalog once, in _update_texts() below
 	if focused_catalog_index >= 0 and focused_catalog_index < _catalog_buttons.size():
 		_catalog_buttons[focused_catalog_index].grab_focus()
 	limits_label.visible = flyable
@@ -2214,7 +2233,7 @@ func _notification(what: int) -> void:
 		_update_texts()
 		_apply_hangar_filter() # UI-40o: the Hangar counter is built with tr()
 	elif what == NOTIFICATION_THEME_CHANGED and is_node_ready():
-		_apply_responsive_layout.call_deferred()
+		_queue_responsive_layout()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN and is_node_ready():
 		_fill_legend() # the player may have switched keyboard layout meanwhile (no engine signal for it, research 25)
 
@@ -2255,13 +2274,13 @@ func set_note(text: String) -> void:
 	note_label.text = text
 	note_label.visible = text != ""
 	if is_node_ready():
-		_apply_responsive_layout.call_deferred()
+		_queue_responsive_layout()
 
 
 func set_basic_graphics_notice(active: bool) -> void:
 	if active != basic_graphics_notice.visible:
 		basic_graphics_notice.visible = active
-		_apply_responsive_layout.call_deferred()
+		_queue_responsive_layout()
 
 
 ## Keep compatibility selection information visible through unrelated setting changes.
@@ -2271,7 +2290,7 @@ func set_stock_selection_notice(id: String) -> void:
 	stock_selection_notice.text = tr("%s is a technical configuration. Home is using %s. Existing builds and technical launches remain available; your saved selection is retained until you choose an aircraft or Fly.") \
 		% [Catalog.short_name(id), Catalog.short_name(aircraft_id)] if not id.is_empty() else ""
 	if is_node_ready():
-		_apply_responsive_layout.call_deferred()
+		_queue_responsive_layout()
 
 
 ## Displays the explicitly selected flight and menu devices. Empty names mean keyboard/no controller.
@@ -2351,7 +2370,7 @@ func _update_failure_summary() -> void:
 		failure_launch_notice.visible = probability > 0 and _airplane_selected() \
 			and Catalog.can_fly(aircraft_id) and fly_button.visible
 		if was_visible != failure_launch_notice.visible and is_node_ready():
-			_apply_responsive_layout.call_deferred()
+			_queue_responsive_layout()
 	if not _airplane_selected():
 		failure_summary_label.text = tr("Next flight failures: Airplanes only")
 		return
@@ -2455,7 +2474,7 @@ func _update_texts() -> void:
 	_update_trim_practice_summary()
 	_update_companions_text()
 	_update_control()
-	if is_node_ready(): _apply_responsive_layout.call_deferred()
+	if is_node_ready(): _queue_responsive_layout()
 
 
 func _update_weather_text() -> void:
@@ -2562,13 +2581,22 @@ func _update_weather_text() -> void:
 		"%s · %s" % [sky_label, lighting_summary],
 	]
 	time_button.tooltip_text = "%s · %s" % [tr(Conditions.HOME_LABELS[time_of_day]), lighting_summary]
-	var wind_id := WindPresets.current_id(weather_config, Catalog.is_rotorcraft(aircraft_id))
+	var wind_id := _current_wind_id()
 	wind_button.text = row_format % [tr("Wind"), tr(WindPresets.row_label(wind_id)) if not wind_id.is_empty() else tr("Custom")]
 	wind_button.tooltip_text = "%s\n%s" % [
 		tr("Wind and air settings apply to airplanes and helicopters only.") if not activity_id.is_empty()
 			else tr("Press for the next wind preset. Conditions has the exact values, turbulence and air."),
 		" · ".join(parts) if not parts.is_empty() else tr("Calm"),
 	]
+
+
+func _current_wind_id() -> String:
+	var rotorcraft := Catalog.is_rotorcraft(aircraft_id)
+	if _wind_id_config == null or rotorcraft != _wind_id_rotorcraft or _wind_id_config != weather_config:
+		_wind_id = WindPresets.current_id(weather_config, rotorcraft)
+		_wind_id_config = weather_config.duplicate(true)
+		_wind_id_rotorcraft = rotorcraft
+	return _wind_id
 
 
 ## Show the explicit flight selection. A connected device alone never takes control.
@@ -2592,7 +2620,7 @@ func _update_control() -> void:
 		else:
 			input_chip.add_theme_color_override("font_color", UiTheme.FOCUS) # a selected device reads as ready
 		if chip_changed and is_inside_tree():
-			_apply_responsive_layout.call_deferred()
+			_queue_responsive_layout()
 	if _menu_device_name.is_empty():
 		controller_prompt_label.text = tr("Menu input: Keyboard")
 		controller_prompt_label.tooltip_text = tr("Press A / Cross to claim gamepad menu controls.")
@@ -2656,7 +2684,7 @@ func _update_launch_admission() -> bool:
 	if is_node_ready():
 		_update_notice_focus_links()
 	if warning_was_visible != launch_warning.visible and is_node_ready():
-		_apply_responsive_layout.call_deferred()
+		_queue_responsive_layout()
 	return error.is_empty()
 
 

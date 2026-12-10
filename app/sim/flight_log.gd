@@ -24,8 +24,13 @@ var observer_usec := 0
 var peak_buffer_rows := 0
 var _session: Node
 var _file: FileAccess
-var _rows: Array = []
+var _rows: Array = [] # whole-block fallback only; see _block_frame
 var _events: Array = []
+## Optimization review row 14: rows are encoded and hashed when sampled, so a block tick only joins bytes.
+var _block_frame: Dictionary = {}
+var _row_count := 0
+var _row_bytes := PackedByteArray()
+var _row_hash: HashingContext
 var _expected: Dictionary = {}
 var _pending: Dictionary = {}
 var _last_tick := -1
@@ -103,6 +108,9 @@ func start(destination := "") -> Error:
 		return _failed("Cannot open flight log (%d)." % FileAccess.get_open_error(), ERR_CANT_CREATE)
 	_rows.clear()
 	_events.clear()
+	_row_bytes = PackedByteArray()
+	_row_count = 0
+	_row_hash = null
 	_pending.clear()
 	_stopping = false
 	_chain.clear()
@@ -148,7 +156,9 @@ func start(destination := "") -> Error:
 		return ERR_FILE_CANT_WRITE
 	recording = true
 	_expected = _boundary_bytes()
-	_rows.append(_sample({}))
+	var first_row := _sample({})
+	_block_frame = _checked_block_frame(first_row)
+	_append_row(first_row)
 	peak_buffer_rows = 1
 	_session.sim.before_step.connect(_before_step)
 	_session.sim.stepped.connect(_stepped)
@@ -292,7 +302,7 @@ func _stepped(tick: int, _t: float, _s: PackedFloat64Array, _l: PackedFloat64Arr
 		_failed("Flight log stopped: nonconsecutive simulation ticks.", ERR_INVALID_DATA)
 		_disconnect()
 		return
-	_rows.append(_sample(_pending))
+	_append_row(_sample(_pending))
 	if header.has("flap_mix_contract"):
 		var identity := _control_profile_identity()
 		if identity != _last_profile_identity:
@@ -300,8 +310,8 @@ func _stepped(tick: int, _t: float, _s: PackedFloat64Array, _l: PackedFloat64Arr
 			_last_profile_identity = identity
 	_expected = _boundary_bytes()
 	_last_tick = tick
-	peak_buffer_rows = maxi(peak_buffer_rows, _rows.size())
-	if _rows.size() >= CHUNK_TICKS:
+	peak_buffer_rows = maxi(peak_buffer_rows, _row_count)
+	if _row_count >= CHUNK_TICKS:
 		_flush_rows()
 	observer_usec += Time.get_ticks_usec() - started
 	if tick - _start_tick >= MAX_TICKS or (_file != null and _file.get_position() >= MAX_BYTES):
@@ -348,19 +358,77 @@ func _resetting() -> void:
 
 
 func _flush_rows() -> void:
-	if not recording or (_rows.is_empty() and _events.is_empty()):
+	if not recording or (_row_count == 0 and _events.is_empty()):
 		return
-	var count := _rows.size()
-	if _write_packet({kind = "block", rows = _rows, events = _events}):
+	var count := _row_count
+	var written := false
+	if _block_frame.is_empty():
+		written = _write_packet({kind = "block", rows = _rows, events = _events})
+	else:
+		var suffix: PackedByteArray = _block_frame.events_key + var_to_bytes(_events)
+		var payload := _block_prefix(_block_frame, count) + _row_bytes + suffix
+		var digest := PackedByteArray()
+		if count == CHUNK_TICKS and _row_hash != null:
+			_row_hash.update(suffix)
+			digest = _row_hash.finish()
+		written = _write_payload(payload, digest)
+	if written:
 		rows_written += count
 	_rows.clear()
 	_events.clear()
+	_row_bytes = PackedByteArray()
+	_row_count = 0
+	_row_hash = null
 	if recording and not _stopping and _file.get_position() >= MAX_BYTES - 2 * MAX_PACKET:
 		stop("recording byte limit reached")
 
 
+## A full block's stream hash starts with the CHUNK_TICKS prefix; a shorter block hashes its joined payload.
+func _append_row(sample: Dictionary) -> void:
+	if _block_frame.is_empty():
+		_rows.append(sample)
+	else:
+		var encoded := var_to_bytes(sample)
+		if _row_count == 0:
+			_row_hash = HashingContext.new()
+			_row_hash.start(HashingContext.HASH_SHA256)
+			_row_hash.update(_block_prefix(_block_frame, CHUNK_TICKS))
+		_row_hash.update(encoded)
+		_row_bytes.append_array(encoded)
+	_row_count += 1
+
+
+## A block packet is var_to_bytes({kind = "block", rows = [...], events = [...]}). Godot encodes a Dictionary or an
+## Array as a header and count followed by each entry's own encoding, so the payload is the prefix, every row's
+## var_to_bytes() and the events entry, in order. Each start checks this against var_to_bytes() with a real row;
+## an engine whose encoding differs keeps the whole-block encoder.
+static func _checked_block_frame(sample_row: Dictionary) -> Dictionary:
+	var head := var_to_bytes({})
+	var array_head := var_to_bytes([])
+	if head.size() != 8 or array_head.size() != 8:
+		return {}
+	head.encode_u32(4, 3)
+	var frame := {head = head + var_to_bytes(&"kind") + var_to_bytes("block") + var_to_bytes(&"rows"),
+		array_head = array_head, events_key = var_to_bytes(&"events")}
+	var rows := [sample_row, sample_row]
+	var events := [{tick = 1, kind = "marker", detail = "frame check"}]
+	var joined: PackedByteArray = _block_prefix(frame, rows.size()) + var_to_bytes(sample_row) + var_to_bytes(sample_row) \
+		+ frame.events_key + var_to_bytes(events)
+	return frame if joined == var_to_bytes({kind = "block", rows = rows, events = events}) else {}
+
+
+static func _block_prefix(frame: Dictionary, row_count: int) -> PackedByteArray:
+	var array_head: PackedByteArray = (frame.array_head as PackedByteArray).duplicate()
+	array_head.encode_u32(4, row_count)
+	return frame.head + array_head
+
+
 func _write_packet(value: Dictionary) -> bool:
-	var payload := var_to_bytes(value)
+	return _write_payload(var_to_bytes(value), PackedByteArray())
+
+
+## `digest` is the payload's SHA-256 when the caller already streamed it; empty computes it here.
+func _write_payload(payload: PackedByteArray, digest: PackedByteArray) -> bool:
 	if payload.is_empty() or payload.size() > MAX_PACKET:
 		_failed("Flight log packet exceeds bounded format.", ERR_INVALID_DATA)
 		return false
@@ -368,7 +436,8 @@ func _write_packet(value: Dictionary) -> bool:
 	if _file.get_position() + payload.size() + 36 > MAX_BYTES:
 		_failed("Flight log byte limit exceeded; file is incomplete.", ERR_FILE_CANT_WRITE)
 		return false
-	var digest := sha256(payload)
+	if digest.is_empty():
+		digest = sha256(payload)
 	_file.store_32(payload.size())
 	_file.store_buffer(digest)
 	_file.store_buffer(payload)

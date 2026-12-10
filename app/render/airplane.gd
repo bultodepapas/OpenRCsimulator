@@ -354,6 +354,10 @@ static func livery_choices(id: String) -> Array:
 ## F4U-16: `wanted` if it is one of the aircraft's other liveries, else "" (the default paint), so a stale or default
 ## choice builds, caches and preloads exactly as the default model.
 static func resolve_livery(id: String, wanted: String) -> String:
+	# Optimization review row 10 (D04): the default paint resolves to "" for every choice list, so skip enumerating
+	# stock and custom skins. Build and launch still validate the model and skin they load.
+	if wanted.is_empty():
+		return ""
 	return resolve_livery_choice(livery_choices(id), wanted)
 
 

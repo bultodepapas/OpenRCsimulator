@@ -9,10 +9,12 @@ const KITS := "res://assets/skin-kit/models.json"
 const MOONRUNNER_LEGACY_ASSET_SHA256 := "3e14a512fac3048e45cdeb46cbad7cc16f20fe41e5b6957b7df516c80a9b17ac"
 const MOONRUNNER_DERIVATIVE_ASSET_SHA256 := "54d67d9bbfe4ce4abdc4bafa523c3bf812422d6336ba1d0f151a2970e087b0f0"
 # TT-21 retained the distributed paint UVs and material groups. FW-RGB-17
-# adds the orientation lighting group to the model metadata.
+# adds the orientation lighting group to the model metadata. Optimization review row 11 (X12) changes only
+# how the details helper computes its result; the exact render-signature gate matches the previous output.
 const TIMBER_LEGACY_PAINT_IDENTITY := "1cfbbec926b1589005a35769d957edcd3e67e7edfe690278aefd2b5f627540e6"
 const TIMBER_LOD_PAINT_IDENTITY := "375f9373e4755aad93a9907e829ed267e340c16142584991de0fb22aa4e9eedd"
-const TIMBER_CURRENT_PAINT_IDENTITY := "53f22b761f7df22df02c0593226179d84d17c68e95e2c13913b3057d352dfbcc"
+const TIMBER_LIGHTING_PAINT_IDENTITY := "53f22b761f7df22df02c0593226179d84d17c68e95e2c13913b3057d352dfbcc"
+const TIMBER_CURRENT_PAINT_IDENTITY := "1a04e53e9008d342725786220669196714a0e221d5bbe69b2e2ad056a0f31bec"
 # Reviewed old-template/current-model pairs retain identical paint surfaces and UVs.
 const STIK_LEGACY_PAINT_IDENTITY := "2ef3a67e9501f9f85c80f795303ac8cd49f3449563dfbc83e351e7e2dfc0d94b"
 const STIK_CURRENT_PAINT_IDENTITY := "1e95c2880ca8cf3a4bf5a8d14f5457ad2e7fbeced0311fe00833ff6eead0a159"
@@ -306,7 +308,7 @@ static func _base(aircraft_id: String = "moonrunner-x99") -> Dictionary:
 
 static func _compatible_timber_template(visual_family: String, template_identity: String, actual_identity: String) -> bool:
 	return visual_family == "turbo-lumber-evolution" and actual_identity == TIMBER_CURRENT_PAINT_IDENTITY \
-		and template_identity in [TIMBER_LEGACY_PAINT_IDENTITY, TIMBER_LOD_PAINT_IDENTITY]
+		and template_identity in [TIMBER_LEGACY_PAINT_IDENTITY, TIMBER_LOD_PAINT_IDENTITY, TIMBER_LIGHTING_PAINT_IDENTITY]
 
 
 static func _compatible_paint_template(visual_family: String, template_identity: String, actual_identity: String) -> bool:

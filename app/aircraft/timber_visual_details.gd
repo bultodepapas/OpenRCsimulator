@@ -185,6 +185,7 @@ static func _repair_painted_surface_poke_through(root: Node3D) -> void:
 			continue
 		var smooth_lookup: Dictionary = _smooth_normal_lookup(source_mesh, mesh_instance, smooth_normal_materials) if smooth_mesh else {}
 		var paint_face_index := _build_paint_face_index(paint_faces)
+		var region_context := _authored_region_context(root, mesh_instance, authored_regions)
 		var remaps: Dictionary = {}
 		var remapped_triangle_count := 0
 		for surface_index in white_surfaces:
@@ -201,8 +202,8 @@ static func _repair_painted_surface_poke_through(root: Node3D) -> void:
 				var c := vertices[ic]
 				var normal := _surface_triangle_normal(arrays, vertices, ia, ib, ic)
 				var target_material := _fully_covered_paint(a, b, c, normal, paint_faces, max_distance, min_normal_dot, paint_face_index)
-				if target_material.is_empty():
-					target_material = _authored_paint_region(root, mesh_instance, a, b, c, normal, paint_faces, authored_regions, paint_face_index)
+				if target_material.is_empty() and not region_context.regions.is_empty():
+					target_material = _authored_paint_region_in(region_context, a, b, c, normal, paint_faces, paint_face_index)
 				if not target_material.is_empty():
 					surface_remaps[triangle] = target_material
 			if not surface_remaps.is_empty():
@@ -419,24 +420,50 @@ static func _build_paint_face_index(paint_faces: Array[Dictionary]) -> Dictionar
 			for y in range(min_cell.y, max_cell.y + 1):
 				for z in range(min_cell.z, max_cell.z + 1):
 					var key := Vector3i(x, y, z)
-					var bucket: Array = index.get(key, [])
-					bucket.append(paint_face)
-					index[key] = bucket
+					var bucket: Variant = index.get(key)
+					if bucket == null:
+						index[key] = [paint_face]
+					else:
+						(bucket as Array).append(paint_face)
 	return index
 
 
 static func _authored_paint_region(root: Node3D, mesh_instance: MeshInstance3D, a: Vector3, b: Vector3, c: Vector3, normal: Vector3, paint_faces: Array[Dictionary], regions: Array, paint_face_index: Dictionary = {}) -> String:
+	return _authored_paint_region_in(_authored_region_context(root, mesh_instance, regions), a, b, c, normal, paint_faces, paint_face_index)
+
+
+## Optimization review row 11 (X12): the mesh-to-root transform and this mesh's parsed regions are prepared once per mesh
+## instead of once per white triangle. Region order, values and tests are unchanged.
+static func _authored_region_context(root: Node3D, mesh_instance: MeshInstance3D, regions: Array) -> Dictionary:
 	var mesh_to_root := ImportedModel.relative(root, mesh_instance)
-	var center_root := mesh_to_root * ((a + b + c) / 3.0)
-	var normal_to_root := mesh_to_root.basis.inverse().transposed()
-	var normal_root := (normal_to_root * normal).normalized()
+	var prepared: Array[Dictionary] = []
 	for region: Dictionary in regions:
 		if String(region.get("mesh", "")) != String(mesh_instance.name):
 			continue
-		var bounds := AABB(_vector3(region.root_bounds_min), Vector3.ZERO).expand(_vector3(region.root_bounds_max))
+		prepared.append({
+			bounds = AABB(_vector3(region.root_bounds_min), Vector3.ZERO).expand(_vector3(region.root_bounds_max)),
+			require_all_vertices_inside = bool(region.get("require_all_vertices_inside", false)),
+			axis = _vector3(region.get("normal_axis_root", [0.0, 1.0, 0.0])).normalized(),
+			min_normal_axis_dot = float(region.get("min_normal_axis_dot", 0.0)),
+			allow_authored_override = bool(region.get("allow_authored_override", false)),
+			region = region,
+		})
+	return {mesh_to_root = mesh_to_root, normal_to_root = mesh_to_root.basis.inverse().transposed(), regions = prepared}
+
+
+static func _authored_paint_region_in(context: Dictionary, a: Vector3, b: Vector3, c: Vector3, normal: Vector3, paint_faces: Array[Dictionary], paint_face_index: Dictionary = {}) -> String:
+	var regions: Array[Dictionary] = context.regions
+	if regions.is_empty():
+		return ""
+	var mesh_to_root: Transform3D = context.mesh_to_root
+	var normal_to_root: Basis = context.normal_to_root
+	var center_root := mesh_to_root * ((a + b + c) / 3.0)
+	var normal_root := (normal_to_root * normal).normalized()
+	for prepared: Dictionary in regions:
+		var bounds: AABB = prepared.bounds
 		if not bounds.has_point(center_root):
 			continue
-		if bool(region.get("require_all_vertices_inside", false)):
+		if prepared.require_all_vertices_inside:
 			var all_vertices_inside := true
 			for vertex_root: Vector3 in [mesh_to_root * a, mesh_to_root * b, mesh_to_root * c]:
 				if not bounds.has_point(vertex_root):
@@ -444,10 +471,11 @@ static func _authored_paint_region(root: Node3D, mesh_instance: MeshInstance3D, 
 					break
 			if not all_vertices_inside:
 				continue
-		var axis := _vector3(region.get("normal_axis_root", [0.0, 1.0, 0.0])).normalized()
-		if normal_root.dot(axis) < float(region.get("min_normal_axis_dot", 0.0)):
+		var axis: Vector3 = prepared.axis
+		if normal_root.dot(axis) < float(prepared.min_normal_axis_dot):
 			continue
-		if bool(region.get("allow_authored_override", false)):
+		var region: Dictionary = prepared.region
+		if prepared.allow_authored_override:
 			return String(region.paint_material)
 		var covered := _fully_covered_paint(a, b, c, normal, paint_faces, float(region.max_projection_distance_m), float(region.min_normal_dot), paint_face_index)
 		if covered == String(region.paint_material):
@@ -477,9 +505,18 @@ static func _surface_triangle_normal(arrays: Array, vertices: PackedVector3Array
 	return normal
 
 
+## Optimization review row 11 (X12): records live in packed arrays and positions are bucketed by their rounded integer
+## triple instead of a formatted string. The rounding, record order, neighbour order and arithmetic are unchanged, so the
+## smoothed normals equal the former dictionary-record result.
 static func _smooth_normal_lookup(mesh: ArrayMesh, mesh_instance: MeshInstance3D, allowed_materials: Array) -> Dictionary:
-	var records: Array[Dictionary] = []
-	var buckets: Dictionary = {}
+	var record_surfaces := PackedInt32Array()
+	var record_triangles := PackedInt32Array()
+	var record_corners := PackedInt32Array()
+	var record_buckets := PackedInt32Array()
+	var record_normals := PackedVector3Array()
+	var record_areas := PackedFloat64Array()
+	var bucket_ids: Dictionary = {}
+	var bucket_members: Array[Array] = []
 	for surface_index in mesh.get_surface_count():
 		var surface_material := mesh_instance.get_active_material(surface_index) as Material
 		if surface_material == null or not allowed_materials.has(String(surface_material.resource_name)):
@@ -490,40 +527,57 @@ static func _smooth_normal_lookup(mesh: ArrayMesh, mesh_instance: MeshInstance3D
 		var normals: PackedVector3Array = normals_value if normals_value is PackedVector3Array else PackedVector3Array()
 		var indices := _triangle_indices(arrays, vertices.size())
 		for triangle in range(indices.size() / 3):
-			var vertex_indices := PackedInt32Array([indices[triangle * 3], indices[triangle * 3 + 1], indices[triangle * 3 + 2]])
-			var a := vertices[vertex_indices[0]]
-			var b := vertices[vertex_indices[1]]
-			var c := vertices[vertex_indices[2]]
+			var ia := indices[triangle * 3]
+			var ib := indices[triangle * 3 + 1]
+			var ic := indices[triangle * 3 + 2]
+			var a := vertices[ia]
+			var b := vertices[ib]
+			var c := vertices[ic]
 			var cross := (b - a).cross(c - a)
 			var area := cross.length() * 0.5
 			if area < 1.0e-12:
 				continue
 			var face_normal := cross.normalized()
 			if not normals.is_empty():
-				var authored_normal := (normals[vertex_indices[0]] + normals[vertex_indices[1]] + normals[vertex_indices[2]]).normalized()
+				var authored_normal := (normals[ia] + normals[ib] + normals[ic]).normalized()
 				if authored_normal.length_squared() > 0.5 and face_normal.dot(authored_normal) < 0.0:
 					face_normal = -face_normal
 			for corner in 3:
-				var key := _normal_position_key(vertices[vertex_indices[corner]])
-				var record := {surface = surface_index, triangle = triangle, corner = corner, key = key, normal = face_normal, area = area}
-				records.append(record)
-				var bucket: Array = buckets.get(key, [])
-				bucket.append(record)
-				buckets[key] = bucket
+				var key: Variant = _normal_position_bucket(vertices[indices[triangle * 3 + corner]])
+				var bucket: int = bucket_ids.get(key, -1)
+				if bucket < 0:
+					bucket = bucket_members.size()
+					bucket_ids[key] = bucket
+					bucket_members.append([])
+				bucket_members[bucket].append(record_normals.size())
+				record_surfaces.append(surface_index)
+				record_triangles.append(triangle)
+				record_corners.append(corner)
+				record_buckets.append(bucket)
+				record_normals.append(face_normal)
+				record_areas.append(area)
 	var smoothed: Dictionary = {}
-	for record: Dictionary in records:
+	for record in record_normals.size():
+		var record_normal := record_normals[record]
 		var sum := Vector3.ZERO
-		for neighbour: Dictionary in buckets[record.key]:
-			if record.normal.dot(neighbour.normal) >= 0.66:
-				sum += neighbour.normal * float(neighbour.area)
-		var normal: Vector3 = sum.normalized() if sum.length_squared() > 1.0e-12 else record.normal
-		var lookup_key := "%d:%d:%d" % [int(record.surface), int(record.triangle), int(record.corner)]
-		smoothed[lookup_key] = normal
+		for neighbour: int in bucket_members[record_buckets[record]]:
+			var neighbour_normal := record_normals[neighbour]
+			if record_normal.dot(neighbour_normal) >= 0.66:
+				sum += neighbour_normal * record_areas[neighbour]
+		var normal: Vector3 = sum.normalized() if sum.length_squared() > 1.0e-12 else record_normal
+		smoothed["%d:%d:%d" % [record_surfaces[record], record_triangles[record], record_corners[record]]] = normal
 	return smoothed
 
 
-static func _normal_position_key(point: Vector3) -> String:
-	return "%d:%d:%d" % [roundi(point.x * 100000.0), roundi(point.y * 100000.0), roundi(point.z * 100000.0)]
+## The rounded 10 µm integer position triple; a String key keeps any value outside the Vector3i range distinct.
+static func _normal_position_bucket(point: Vector3) -> Variant:
+	var x := roundi(point.x * 100000.0)
+	var y := roundi(point.y * 100000.0)
+	var z := roundi(point.z * 100000.0)
+	const LIMIT := 2147483647
+	if absi(x) < LIMIT and absi(y) < LIMIT and absi(z) < LIMIT:
+		return Vector3i(x, y, z)
+	return "%d:%d:%d" % [x, y, z]
 
 
 static func _fully_covered_paint(a: Vector3, b: Vector3, c: Vector3, normal: Vector3, paint_faces: Array[Dictionary], max_distance: float, min_normal_dot: float, paint_face_index: Dictionary = {}) -> String:
@@ -751,13 +805,14 @@ static func _add_fuselage_markings(root: Node3D) -> void:
 	var root_to_host := host_to_root.affine_inverse()
 	var sample_cache_prefix := _mesh_content_sha256(host.mesh, "fuselage-surface-sampling-v1:" + _transform_cache_bytes(host_to_root).hex_encode())
 	var target: Array = config.target_yz_root
+	var sample_context := {} # filled on the first cache miss, shared by every sample of this host
 	var group := Node3D.new()
 	group.name = "TimberFuselageMarkings"
 	group.set_meta("crash_no_bounds", true)
 	host.add_child(group)
 	for side: String in config.sides:
 		var sign_x := -1.0 if side == "left" else 1.0
-		var center_surface := _sample_fuselage_side(root, host, sign_x, float(target[0]), float(target[1]), sample_cache_prefix)
+		var center_surface := _sample_fuselage_side(root, host, sign_x, float(target[0]), float(target[1]), sample_cache_prefix, sample_context)
 		if center_surface.is_empty():
 			continue
 		var fallback_font: Font = ThemeDB.fallback_font
@@ -776,7 +831,7 @@ static func _add_fuselage_markings(root: Node3D) -> void:
 			if character != " " and character_width_px > 0.0:
 				var offset_m := (prior_width_px + character_width_px * 0.5 - text_width_px * 0.5) * pixel_size
 				var nominal_root: Vector3 = center_surface.position + center_axis * offset_m
-				var surface := _sample_fuselage_side(root, host, sign_x, nominal_root.y, nominal_root.z, sample_cache_prefix)
+				var surface := _sample_fuselage_side(root, host, sign_x, nominal_root.y, nominal_root.z, sample_cache_prefix, sample_context)
 				if not surface.is_empty():
 					var outward: Vector3 = surface.normal
 					var up := _surface_text_up(outward)
@@ -808,33 +863,77 @@ static func _surface_text_up(outward: Vector3) -> Vector3:
 	return up
 
 
-static func _sample_fuselage_side(root: Node3D, host: MeshInstance3D, side_sign: float, target_y: float, target_z: float, cache_prefix: String = "") -> Dictionary:
+## Optimization review row 11 (X12): the host's surface arrays and root-space vertices are prepared once per host and
+## reused by every marking sample. Each root-space vertex is the same `mesh_to_root * vertex` the sample used to
+## recompute for every triangle corner, so the selected surface point and normal are unchanged.
+static func _fuselage_sampling_context(root: Node3D, host: MeshInstance3D) -> Dictionary:
+	var mesh_to_root := ImportedModel.relative(root, host)
+	var surfaces: Array[Dictionary] = []
+	for surface_index in host.mesh.get_surface_count():
+		var arrays := host.mesh.surface_get_arrays(surface_index)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var root_vertices := PackedVector3Array()
+		root_vertices.resize(vertices.size())
+		for vertex_index in vertices.size():
+			root_vertices[vertex_index] = mesh_to_root * vertices[vertex_index]
+		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+		var indices := _triangle_indices(arrays, vertices.size())
+		# _barycentric_yz()'s target-independent terms, per non-degenerate triangle and in its expression order.
+		var triangles := PackedInt32Array()
+		var terms := PackedFloat64Array()
+		for triangle in range(indices.size() / 3):
+			var a2 := Vector2(root_vertices[indices[triangle * 3]].y, root_vertices[indices[triangle * 3]].z)
+			var b2 := Vector2(root_vertices[indices[triangle * 3 + 1]].y, root_vertices[indices[triangle * 3 + 1]].z)
+			var c2 := Vector2(root_vertices[indices[triangle * 3 + 2]].y, root_vertices[indices[triangle * 3 + 2]].z)
+			var denominator := (b2.y - c2.y) * (a2.x - c2.x) + (c2.x - b2.x) * (a2.y - c2.y)
+			if absf(denominator) < 1.0e-12:
+				continue # _barycentric_yz() rejects it for every target
+			triangles.append(triangle)
+			terms.append_array([b2.y - c2.y, c2.x - b2.x, c2.y - a2.y, a2.x - c2.x, denominator, c2.x, c2.y])
+		surfaces.append({root_vertices = root_vertices, normals = normals, indices = indices, triangles = triangles, terms = terms})
+	return {normal_to_root = mesh_to_root.basis.inverse().transposed(), surfaces = surfaces}
+
+
+static func _sample_fuselage_side(root: Node3D, host: MeshInstance3D, side_sign: float, target_y: float, target_z: float, cache_prefix: String = "", context: Variant = null) -> Dictionary:
 	var cache_key := ""
 	if not cache_prefix.is_empty():
 		cache_key = cache_prefix + ":" + PackedFloat64Array([side_sign, target_y, target_z]).to_byte_array().hex_encode()
 		if _fuselage_sample_cache.has(cache_key):
 			_touch_bounded_cache(_fuselage_sample_cache, _fuselage_sample_cache_order, cache_key)
 			return _fuselage_sample_cache[cache_key]
+	var prepared: Dictionary = context if context is Dictionary else {}
+	if prepared.is_empty():
+		prepared = _fuselage_sampling_context(root, host)
+		if context is Dictionary:
+			(context as Dictionary).merge(prepared)
 	var best_x := -INF if side_sign > 0.0 else INF
 	var best_position := Vector3.ZERO
 	var best_normal := Vector3.ZERO
-	var mesh_to_root := ImportedModel.relative(root, host)
-	var normal_to_root := mesh_to_root.basis.inverse().transposed()
-	for surface_index in host.mesh.get_surface_count():
-		var arrays := host.mesh.surface_get_arrays(surface_index)
-		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-		var indices := _triangle_indices(arrays, vertices.size())
-		for triangle in range(indices.size() / 3):
+	var normal_to_root: Basis = prepared.normal_to_root
+	var target := Vector2(target_y, target_z)
+	for surface: Dictionary in prepared.surfaces:
+		var root_vertices: PackedVector3Array = surface.root_vertices
+		var normals: PackedVector3Array = surface.normals
+		var indices: PackedInt32Array = surface.indices
+		var triangles: PackedInt32Array = surface.triangles
+		var terms: PackedFloat64Array = surface.terms
+		for slot in triangles.size():
+			# Same arithmetic as _barycentric_yz(target, a, b, c), including its float32 target and weight storage.
+			var term := slot * 7
+			var dx := target.x - terms[term + 5]
+			var dy := target.y - terms[term + 6]
+			var wa := (terms[term] * dx + terms[term + 1] * dy) / terms[term + 4]
+			var wb := (terms[term + 2] * dx + terms[term + 3] * dy) / terms[term + 4]
+			var weights := Vector3(wa, wb, 1.0 - wa - wb)
+			if weights.x < -0.00001 or weights.y < -0.00001 or weights.z < -0.00001:
+				continue
+			var triangle := triangles[slot]
 			var ia := indices[triangle * 3]
 			var ib := indices[triangle * 3 + 1]
 			var ic := indices[triangle * 3 + 2]
-			var a := mesh_to_root * vertices[ia]
-			var b := mesh_to_root * vertices[ib]
-			var c := mesh_to_root * vertices[ic]
-			var weights := _barycentric_yz(Vector2(target_y, target_z), a, b, c)
-			if weights.x < -0.00001 or weights.y < -0.00001 or weights.z < -0.00001:
-				continue
+			var a := root_vertices[ia]
+			var b := root_vertices[ib]
+			var c := root_vertices[ic]
 			var point := a * weights.x + b * weights.y + c * weights.z
 			var local_normal := (normals[ia] * weights.x + normals[ib] * weights.y + normals[ic] * weights.z) if not normals.is_empty() else (b - a).cross(c - a)
 			var outward := (normal_to_root * local_normal).normalized()
