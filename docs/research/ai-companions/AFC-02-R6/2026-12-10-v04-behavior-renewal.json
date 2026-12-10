@@ -1,0 +1,67 @@
+{
+  "date": "2026-12-10",
+  "tested_commit": "466c8187a1fc243df400462a6e489cbfad1a8eeb",
+  "tested_tree": "tested_commit plus D6 V04 (app_root.gd, input/controller_actions.gd and two controller tests), the renewed app_root behavior-manifest pin and aircraft-profile manifest pin, the 2026-12-10 solver re-pin (2097ffd1 -> b8b007bb), optimization rows 1 and 3 (ui/home.gd, input/rc_input.gd and their tests). Unrelated uncommitted work from a parallel session was excluded by running in a separate git worktree.",
+  "platform": "Linux x86_64 VM, official Godot 4.8.beta2.official.cafc17a19, headless",
+  "cause": "Optimization review 2026-12-04 row 5, patch V04 from draft PR #22 (0ddc2e0a6), ported by hand: _sync_controller_generic_actions queries the flight context as a scalar and replaces a detached action identity only when device, generation or binding changes. The other 15 behavior sources retain their qualified normalized hashes.",
+  "changed_behavior_manifest_sources": {
+    "res://app_root.gd": {
+      "cause": "D6 V04: keep unchanged action identities during shell input (+10/-7 lines in _sync_controller_generic_actions).",
+      "before": "b670592f4dc1ab64ebe10c263a6221231c89d926a53882840cf57fbd29f33013",
+      "after": "d98472de48be076508ec847df6da83d319a32fdaf49879016b2453610af94780"
+    }
+  },
+  "behavior_manifest_sha256": {
+    "before": "28cb74f0b9bcc5fea40e89011d620bb7d6234e2e6315f2374b23f690a4e4df85",
+    "after": "1cc1f056cbf3dc014c6c7460544baffe40b2c36546ea662e086a78687ed7fe0f"
+  },
+  "solver_identity": "b8b007bb (rebound 2026-12-10 after the RCV-41-R1 ground-vehicle session change, nine identical tapes: ../AFC-02/rebinds/2026-12-10-2097ffd1-to-b8b007bb.json)",
+  "production_report": {
+    "prior_qualified_receipt": "2026-12-04-kyoto-behavior-renewal.json",
+    "prior_qualified_sha256": "5d8548649d8046997e857eb7248f72e6708bff181519e761155f195df867bf75",
+    "candidate_sha256": "5d8548649d8046997e857eb7248f72e6708bff181519e761155f195df867bf75",
+    "byte_identical": true,
+    "note": "The prior report came from Windows; this Linux run reproduces it byte for byte. The probe refuses stale pins, so it ran on the tested tree with the renewed pins.",
+    "result": {
+      "complete": true,
+      "count": 3,
+      "engine": "4.8-beta2 (official)",
+      "failure": "",
+      "format": "openrc-companions-production v1",
+      "min_clearance_m": 34.5677852280569,
+      "physics_hz": 240,
+      "requested_ticks": 28800,
+      "seed": 1,
+      "ticks": 28800,
+      "weather": "calm"
+    }
+  },
+  "checked_suites": {
+    "airspace": {"result": "AFC-02 static airspace validation: 48 checks, 0 failed", "log_sha256": "003a59c5c4f8b89eb5bacdf422714fadf7a3f7f02dfc8ca2c8b576715d7129cc"},
+    "behavior_manifest": {"result": "companion behavior manifest: 39 checks, 0 failed", "log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59"},
+    "draft_refresh": {"result": "companions draft refresh: 60 checks, 0 failed", "log_sha256": "675484d952d32a1522b8d399e1d45d053cfa4fa3a696560382d8c2566ec8265c"},
+    "manager": {"result": "companions manager: 53 checks, 0 failed", "log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d"},
+    "observation": {"result": "AFC COMPANION OBSERVATION CHECKS 21 FAILED 0 (0 byte mismatches)", "log_sha256": "9caa104e527270a748988dc5cb6f574f3b88f276eb215ba633462203e8e2ac25"},
+    "presentation": {"result": "companion presentation: 13 checks, 0 failed", "log_sha256": "88cc369257146cd9ca9ef4a819218d8d1b10f8b07c5aab21c68a37f0ee2ff4f0"},
+    "profiles": {"result": "AFC-02 companion profile validation: 95 checks, 0 failed", "log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26"},
+    "shell": {"result": "Companions shell: 0 failed", "log_sha256": "6abaccc49fe6ef5b4ac4aa50073a56f982d533ca217e9c4f3aaca287746138b6"}
+  },
+  "controller_boundary_suites": {
+    "controller_audit_shell": {"result": "22 checks, 0 failed (includes the V04 identity-reuse check)", "log_sha256": "1f088d8a53b17377308b465466b0ef0b13520d923af66cdb88d69b9048400814"},
+    "controller_extended_actions": {"result": "1489 checks passed (includes is_flight_action equivalence for every default action)", "log_sha256": "4cc222f05a18f552d792fc23a02815fce52ae0bbe5bd73d3d62a2cd4c0f9b60b"},
+    "controller_routing_audit": {"result": "31 checks, 0 failures", "log_sha256": "77bcc017ae146e8fb868845abafdf028fb733f2340812604159fe81bfa8af6ec"},
+    "controller_flight_actions": {"result": "32 checks, 0 failures", "log_sha256": "ffd85b7ea8afb819650f743f1dc88e3e4de5abc47ec9829d3f951e194d3bca58"},
+    "controller_edge_continuity": {"result": "46 checks, 0 failed", "log_sha256": "5b11b08da474b4024902b6fa6d3e020feb291cc0a2cfd7ef406f44b1fac04e85"},
+    "controller_pause_recovery": {"result": "60/60 checks passed", "log_sha256": "ddc999fa9348e937d12ca0abfa9470f9240f291343a04fe021c8f5779dbcbf15"},
+    "controller_recovery_focus": {"result": "75 checks, 0 failed", "log_sha256": "0c4596158bf9b26fc50334c74e4332c35b66aa606742b6fa58d4c81a265a068d"},
+    "controller_integration": {"result": "27/27 checks passed", "log_sha256": "432750cbf7b5008cb67f0953f62723f2e5cb28fb5f8c69e9ec5eb7c66791e845"},
+    "controller_menu": {"result": "60/60 checks passed", "log_sha256": "45d9b1feb0ee2210284e89c92e6b2a7358fc96f0735c8db4f415dab5695c4497"}
+  },
+  "performance": {
+    "fixture": "AppRoot routing shell with the default radio profile (30 flight actions), radio joypad motion events; paired runs in the same worktree, two processes each",
+    "input_event_us": {"before": [660.0, 699.3], "after": [536.4, 575.1]},
+    "sync_generic_actions_us": {"before": [385.2, 392.6], "after": [314.7, 308.7]},
+    "scope": "Debug Godot on a shared Linux VM; CPU time of the shell input path only, not a frame-rate or target-hardware result."
+  },
+  "limits": "Headless software evidence only. No physical radio, rendering, audio, macOS or Windows run of this candidate."
+}

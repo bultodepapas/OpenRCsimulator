@@ -69,6 +69,8 @@ var _throttle_low_seen := false
 var _rate_throttle := 0.0
 var _neutral_elapsed := 0.0
 var _pressed_buttons: Dictionary = {}
+## Reused per-poll scan buffer; never retained as evidence.
+var _held_scan: Array[int] = []
 var _neutral_release_pending := false
 var _focus_rearm_pending := false
 var _profile_ready := false
@@ -293,6 +295,33 @@ func observe_pressed_buttons(buttons: Array) -> void:
 	_neutral_release_pending = bool(profile.get("require_release", true)) and not _pressed_buttons.is_empty()
 
 
+## Reads all JOY_BUTTON_MAX buttons of the selected device on every poll, so held-button evidence stays per
+## tick. The stock Input reader is called directly (the same function, without Callable dispatch), and the
+## held set is rebuilt only when it changed; the release gate is recomputed as observe_pressed_buttons does.
+## Optimization review row 3: about 15 µs per 240 Hz poll before, mostly dispatch and rebuilding.
+func _scan_held_buttons(read_button: Callable) -> void:
+	_held_scan.clear()
+	if read_button.get_object() == Input and read_button.get_method() == &"is_joy_button_pressed" \
+			and read_button.get_bound_arguments_count() == 0:
+		for button in JOY_BUTTON_MAX:
+			if Input.is_joy_button_pressed(device_id, button as JoyButton):
+				_held_scan.append(button)
+	else:
+		for button in JOY_BUTTON_MAX:
+			if bool(read_button.call(device_id, button)):
+				_held_scan.append(button)
+	var changed := _held_scan.size() != _pressed_buttons.size()
+	if not changed:
+		for button in _held_scan:
+			if not _pressed_buttons.has(button):
+				changed = true
+				break
+	if changed:
+		observe_pressed_buttons(_held_scan)
+	else:
+		_neutral_release_pending = bool(profile.get("require_release", true)) and not _pressed_buttons.is_empty()
+
+
 ## Samples all axes and optional smoke AUX. `integrate=false` still collects fresh
 ## neutral evidence, but cannot move a rate throttle during a hold/menu.
 func poll(read_axis: Callable, dt: float, read_button: Callable = Callable(), integrate: bool = true) -> void:
@@ -346,11 +375,7 @@ func poll(read_axis: Callable, dt: float, read_button: Callable = Callable(), in
 			axes.fill(0.0)
 		return
 	if read_button.is_valid():
-		var held_buttons: Array[int] = []
-		for button in 128:
-			if bool(read_button.call(device_id, button)):
-				held_buttons.append(button)
-		observe_pressed_buttons(held_buttons)
+		_scan_held_buttons(read_button)
 	# A verified standard gamepad is ready from its live sample. Do not require
 	# a stick gesture, centered dwell or button release to enable flight controls.
 	# Session pause/Continue still owns when the simulation may advance.

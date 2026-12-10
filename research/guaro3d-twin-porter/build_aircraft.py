@@ -252,18 +252,31 @@ def build():
     for key,val,unit in (("attached_limit",8.,"deg"),("tail_local_limit",12.,"deg"),("tail_stall_end",24.,"deg"),
                          ("tail_CD0",.012,"1"),("tail_k",.08,"1"),("tail_CD90",1.2,"1")):
         a["surfaces"][key] = q(val,unit,"borrowed","app/data/aircraft/gp_extra_300s_60.json generic local separated-flow setting; no Twin Porter measurement")
-    coeff = {"CL0":CL0,"CLa":CLa,"CLq":2*ah*.9*Sh/S*(hpos[0]-cg[0])/c,"CLde":CLde,"CLda_each":CLda,
+    # The rate-force build-up below uses CG-to-tail arms. Aero interprets all
+    # stored moments about the aerodynamic reference point, then transfers
+    # their complete wrench to the CG. Remove that force-rate transfer here
+    # so the intended CG damping is applied exactly once at runtime.
+    cg_aft_of_arp = cg[0]-arp[0]
+    clq = 2*ah*.9*Sh/S*(hpos[0]-cg[0])/c
+    cyr = -2*cy_v*(vpos[0]-cg[0])/b
+    cmq_cg = -2*ah*.9*Sh/S*((hpos[0]-cg[0])/c)**2
+    cnr_cg = 2*cy_v*((vpos[0]-cg[0])/b)**2-.03
+    cmq_arp = cmq_cg-clq*cg_aft_of_arp/c
+    cnr_arp = cnr_cg-cyr*cg_aft_of_arp/b
+    coeff = {"CL0":CL0,"CLa":CLa,"CLq":clq,"CLde":CLde,"CLda_each":CLda,
         "CD0":.05,"CL_minD":.2,"k_induced":1/(math.pi*.75*ar),
-        "CYb":cy_v+body_cy,"CYp":2*cy_v*(vpos[2]-cg[2])/b,"CYr":-2*cy_v*(vpos[0]-cg[0])/b,"CYdr":cy_dr,
+        "CYb":cy_v+body_cy,"CYp":2*cy_v*(vpos[2]-cg[2])/b,"CYr":cyr,"CYdr":cy_dr,
         "Clb":cy_v*dz/b+wing_clb,"Clp":-(aw/12)*(1+3*ct/cr)/(1+ct/cr),"Clr":clref/4,
         "Clda_right":Clda,"Clda_left":-Clda,"Cldr":cy_dr*dz/b,
-        "Cm0":-.035*mac/c,"Cma":-h_share*h_arm/c,"Cmq":-2*ah*.9*Sh/S*((hpos[0]-cg[0])/c)**2,
+        "Cm0":-.035*mac/c,"Cma":-h_share*h_arm/c,"Cmq":cmq_arp,
         "Cmde":-CLde*h_arm/c,"Cmda_each":-CLda*.12,
-        "Cnb":-cy_v*v_arm/b,"Cnp":-clref/8,"Cnr":2*cy_v*((vpos[0]-cg[0])/b)**2-.03,
+        "Cnb":-cy_v*v_arm/b,"Cnp":-clref/8,"Cnr":cnr_arp,
         "Cnda_right":-2*.15*clref*Clda,"Cnda_left":2*.15*clref*Clda,"Cndr":-cy_dr*v_arm/b}
     old_coeff = a["coefficients"]
     a["coefficients"] = {k:q(v,old_coeff[k]["unit"],"estimated" if k in ("CD0","CL_minD") else "derived",
-        aero_src + ("; e=.75 and k=1/(pi e AR): https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/induced-drag-coefficient/" if k=="k_induced" else "; simple geometry and actual inventory CG")) for k,v in coeff.items()}
+        aero_src + ("; e=.75 and k=1/(pi e AR): https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/induced-drag-coefficient/" if k=="k_induced"
+                    else "; CG-arm rate buildup converted to ARP moment; app/physics/aero.gd transfers ARP to CG once" if k in ("Cmq","Cnr")
+                    else "; simple geometry and actual inventory CG")) for k,v in coeff.items()}
     for k,v in (("CDda_each",.0151),("CDdr",.0303),("CDde",.0135)):
         a["coefficients"][k] = q(v,"1/rad","borrowed","app/data/aircraft/extra_300_electric.json generic UltraStick control-drag coefficient; no Twin Porter measurement")
 

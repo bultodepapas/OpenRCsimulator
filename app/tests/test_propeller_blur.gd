@@ -68,10 +68,37 @@ func _run() -> void:
 		Vector3(-1,-1,0), Vector3(1,-1,0), Vector3(0,1,0), 0, .155))
 	for id in BLADES:
 		await _aircraft(id)
+	_twin_painted_rotors()
 	await _automatic_session()
 	_no_propeller()
 	print("propeller blur: %d checks, %d failures" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _twin_painted_rotors() -> void:
+	var airplane := AirplaneBuilder.build("guaro3d-twin-porter", NAN, {}, "nuit_ivoire")
+	_check("painted Twin Porter builds", not airplane.is_empty())
+	if airplane.is_empty(): return
+	root.add_child(airplane.root)
+	var holder := Node3D.new()
+	root.add_child(holder)
+	var blur := Blur.attach(airplane, null, holder)
+	_check("painted Twin Porter has two rotor observers", blur != null and blur._rotor_observers.size() == 2)
+	if blur != null:
+		for observer: Node3D in blur._rotor_observers:
+			var bands: Array[StandardMaterial3D] = observer._disc_materials
+			_check("painted rotor has a separate outer-tip blur band", bands.size() == 2)
+			if bands.size() == 2:
+				_check("painted rotor blur keeps the ivory tip brighter than graphite",
+					bands[1].albedo_color.get_luminance() > bands[0].albedo_color.get_luminance() * 2.0)
+			var faded: BaseMaterial3D = observer._fade_materials[0]
+			_check("painted rotor fade retains blade and spinner vertex colours",
+				faded.vertex_color_use_as_albedo)
+			observer.update(6000.0)
+			_check("painted rotor displays both blur bands at speed", observer._disc.visible
+				and observer.blur == 1.0 and observer._disc.mesh.get_surface_count() == 2)
+	holder.free()
+	airplane.root.free()
 
 
 func _span_weights() -> void:

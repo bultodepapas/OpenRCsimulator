@@ -1045,10 +1045,10 @@
         "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; finite-wing estimate with 0.975 wing and 0.86 tail efficiency factors, assumed low-Re corrections; NACA finite-wing method https://ntrs.nasa.gov/api/citations/19930084818/downloads/19930084818.pdf; low-Re airfoil context, not an identification of this airfoil: https://m-selig.ae.illinois.edu/pubs/SeligMcGranahan-2004-JSEE-SixLRNAirfoils.pdf; simple geometry and actual inventory CG"
       },
       "Cmq": {
-        "value": -10.625793510026647,
+        "value": -11.09325327047212,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; finite-wing estimate with 0.975 wing and 0.86 tail efficiency factors, assumed low-Re corrections; NACA finite-wing method https://ntrs.nasa.gov/api/citations/19930084818/downloads/19930084818.pdf; low-Re airfoil context, not an identification of this airfoil: https://m-selig.ae.illinois.edu/pubs/SeligMcGranahan-2004-JSEE-SixLRNAirfoils.pdf; simple geometry and actual inventory CG"
+        "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; finite-wing estimate with 0.975 wing and 0.86 tail efficiency factors, assumed low-Re corrections; NACA finite-wing method https://ntrs.nasa.gov/api/citations/19930084818/downloads/19930084818.pdf; low-Re airfoil context, not an identification of this airfoil: https://m-selig.ae.illinois.edu/pubs/SeligMcGranahan-2004-JSEE-SixLRNAirfoils.pdf; CG-arm rate buildup converted to ARP moment; app/physics/aero.gd transfers ARP to CG once"
       },
       "Cmde": {
         "value": -1.0747322820195315,
@@ -1075,10 +1075,10 @@
         "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; finite-wing estimate with 0.975 wing and 0.86 tail efficiency factors, assumed low-Re corrections; NACA finite-wing method https://ntrs.nasa.gov/api/citations/19930084818/downloads/19930084818.pdf; low-Re airfoil context, not an identification of this airfoil: https://m-selig.ae.illinois.edu/pubs/SeligMcGranahan-2004-JSEE-SixLRNAirfoils.pdf; simple geometry and actual inventory CG"
       },
       "Cnr": {
-        "value": -0.08489192911068606,
+        "value": -0.08762662351347597,
         "unit": "1/rad",
         "kind": "derived",
-        "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; finite-wing estimate with 0.975 wing and 0.86 tail efficiency factors, assumed low-Re corrections; NACA finite-wing method https://ntrs.nasa.gov/api/citations/19930084818/downloads/19930084818.pdf; low-Re airfoil context, not an identification of this airfoil: https://m-selig.ae.illinois.edu/pubs/SeligMcGranahan-2004-JSEE-SixLRNAirfoils.pdf; simple geometry and actual inventory CG"
+        "source": "research/guaro3d-twin-porter/build_aircraft.py; unmeasured experimental RC estimate; Guaro3d Twin Porter source mesh SHA256 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135; source units unknown; chosen 1.6 m span scale, gross projected envelope; finite-wing estimate with 0.975 wing and 0.86 tail efficiency factors, assumed low-Re corrections; NACA finite-wing method https://ntrs.nasa.gov/api/citations/19930084818/downloads/19930084818.pdf; low-Re airfoil context, not an identification of this airfoil: https://m-selig.ae.illinois.edu/pubs/SeligMcGranahan-2004-JSEE-SixLRNAirfoils.pdf; CG-arm rate buildup converted to ARP moment; app/physics/aero.gd transfers ARP to CG once"
       },
       "Cnda_right": {
         "value": 0.03344475796375115,

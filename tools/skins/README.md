@@ -74,10 +74,20 @@ for the cars. The agent workflow is the `openrc-skins` skill.
 
 The selectable `nuit_ivoire` scheme uses a midnight-blue lower fuselage, warm-ivory
 upper surfaces and lacquered champagne pinlines. The waistline rises under the wing;
-paired nacelle rings, symmetric wing cuffs and a diagonal fin detail repeat that
-movement on the aircraft's actual forms. Small flush fastener marks are omitted at
-Low scene detail. Its model-aligned shader avoids the source CAD UVs, which overlap
-and repeat; the original GLB, articulation, physics and player skin kit are unchanged.
+paired nacelle rings, symmetric wing cuffs, twin-stroke wing medallions and a diagonal
+fin detail repeat that movement on the aircraft's actual forms. The molded cockpit
+gets dark enamel-like glazing and slim frames; the source has no transparent windows
+or modeled interior. Matched satin braces, alloy wheel hubs, small nacelle vents
+and access-panel marks finish the close views. The three-blade props combine
+graphite faces, contrasting ivory tips, a champagne shoulder and restrained edge
+scuffs; their integral spinners wear warm satin-nickel paint with fine turned
+colour grain. A render-only, cached vertex-colour mesh cuts the tip paint edges
+cleanly despite the source UVs; the blur disc keeps the outer tip band at speed.
+Hartzell's [propeller paint guidance](https://hartzellprop.com/taking-care-of-your-propellers-paint/)
+informed the high-contrast tip treatment. Scuffs, fasteners, vents and
+access-panel marks are omitted at Low scene detail. The model-aligned
+shader avoids the source CAD UVs, which overlap and repeat; the original GLB,
+articulation, physics and player skin kit are unchanged.
 The composition takes its two-tone and restrained trim cues from Bugatti's
 [Chiron Sport “110 ans Bugatti”](https://newsroom.bugatti.com/en/press-releases/bugatti-chiron-sport-110-ans-bugatti-a-tribute-to-france)
 and [Type 41 Royale](https://newsroom.bugatti.com/en/press-releases/the-royales-influence-on-a-century-of-bugatti).

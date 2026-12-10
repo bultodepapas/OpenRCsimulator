@@ -1736,8 +1736,10 @@ func _refresh_statistics_summary(selected: String = "") -> void:
 		return
 	var selected_id := selected if not selected.is_empty() else aircraft_id
 	var supported := Catalog.has(selected_id) and not Catalog.is_rotorcraft(selected_id)
-	var own: Dictionary = statistics_service.query(selected_id, "lifetime")
-	var all: Dictionary = statistics_service.query("", "lifetime")
+	# The card shows scalars only. summary() keeps them without the per-record history, which query() copies on
+	# every call (12 ms at 1,000 flights, 103 ms at 10,000); both validate the ledger and apply availability.
+	var own: Dictionary = statistics_service.summary(selected_id, "lifetime")
+	var all: Dictionary = statistics_service.summary("", "lifetime")
 	_statistics_aircraft_summary.text = tr("Lifetime · %s airborne · %d completed · %d crashes") % [
 		_statistics_time(float(own.get("airborne_seconds", 0.0))), int(own.get("completed", 0)), int(own.get("crashes", 0))]
 	if not supported:

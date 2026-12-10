@@ -424,19 +424,40 @@ func _copy(node: MeshInstance3D, surface: int, arrays: Array, index: PackedInt32
 	return copy
 
 
-## The blade's own material with alpha blending; a plain grey stand-in for materials without albedo.
+## The blade's own material with alpha blending; a plain grey stand-in for
+## materials without albedo. Painted materials may supply blur-band colours.
 static func _fade_material(original: Material) -> BaseMaterial3D:
 	var faded: BaseMaterial3D
 	if original is BaseMaterial3D:
 		faded = (original as BaseMaterial3D).duplicate() as BaseMaterial3D
 	else:
 		faded = StandardMaterial3D.new()
-		faded.albedo_color = Color(0.5, 0.5, 0.5)
+		faded.albedo_color = _blur_colour(original, false)
 	faded.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	return faded
 
 
-## Vertex-alpha annulus from the disc's inner radius to the tip, one surface per blade material along the radius.
+static func _blur_colour(source: Material, tip: bool) -> Color:
+	var key := "blur_tip_albedo" if tip else "blur_albedo"
+	if source != null and source.has_meta(key):
+		return source.get_meta(key) as Color
+	if source is BaseMaterial3D:
+		return (source as BaseMaterial3D).albedo_color
+	return Color(0.5, 0.5, 0.5)
+
+
+static func _tip_start(source: Material) -> float:
+	if source != null and source.has_meta("blur_tip_start"):
+		return clampf(float(source.get_meta("blur_tip_start")), 0.0, 1.0)
+	return 1.0
+
+
+static func _tip_ring(source: Material, ring: int) -> bool:
+	return (float(ring) + 0.5) / RINGS >= _tip_start(source)
+
+
+## Vertex-alpha annulus from the disc's inner radius to the tip, split at an
+## optional painted tip band as well as at blade-material boundaries.
 func _build_disc() -> void:
 	var coverage: PackedFloat64Array = measured.coverage
 	var ring_width: float = measured.ring_width
@@ -445,8 +466,10 @@ func _build_disc() -> void:
 	var ring := first_ring
 	while ring < RINGS:
 		var material: Material = measured.colors[ring]
+		var tip := _tip_ring(material, ring)
 		var last := ring
-		while last + 1 < RINGS and measured.colors[last + 1] == material:
+		while last + 1 < RINGS and measured.colors[last + 1] == material \
+				and _tip_ring(material, last + 1) == tip:
 			last += 1
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -461,7 +484,7 @@ func _build_disc() -> void:
 		var band := st.commit()
 		if band.get_surface_count() > 0:
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, band.surface_get_arrays(0))
-			var disc_material := _disc_material(material)
+			var disc_material := _disc_material(material, tip)
 			mesh.surface_set_material(mesh.get_surface_count() - 1, disc_material)
 			_disc_materials.append(disc_material)
 		ring = last + 1
@@ -497,15 +520,16 @@ func _annulus_band(st: SurfaceTool, r0: float, r1: float, a0: float, a1: float) 
 				st.add_vertex(tri[2 * k])
 
 
-static func _disc_material(source: Material) -> StandardMaterial3D:
+static func _disc_material(source: Material, tip := false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
+	var colour := _blur_colour(source, tip)
+	m.albedo_color = Color(colour.r, colour.g, colour.b, 0.0)
 	if source is BaseMaterial3D:
 		var b := source as BaseMaterial3D
-		m.albedo_color = Color(b.albedo_color.r, b.albedo_color.g, b.albedo_color.b, 0.0)
 		m.roughness = b.roughness
 		m.metallic = b.metallic
 	else:
-		m.albedo_color = Color(0.5, 0.5, 0.5, 0.0)
+		m.roughness = 0.43
 	m.vertex_color_use_as_albedo = true
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED

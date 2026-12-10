@@ -212,3 +212,17 @@ byte for byte, with 34.57 m minimum ground clearance and no crash or fault. The
 [receipt](2026-12-04-kyoto-behavior-renewal.json) records the causes, pins and
 headless Windows evidence. The probe refuses stale pins, so it ran with the renewed
 pins applied.
+
+### 2026-12-10 shell input (V04) renewal
+
+The [optimization review](../../optimization-roi-review-2026-12-04.md) row 5 patch V04 changed `app_root.gd`. The patch is ported from draft PR #22. Shell input now replaces a controller action identity only when it changes. The other 15 pins are unchanged.
+
+Two earlier steps came first. A [nine-tape solver rebind](../AFC-02/rebinds/2026-12-10-2097ffd1-to-b8b007bb.json) renewed the pin left stale by the RCV-41-R1 ground-session change. That rebind found all tapes identical.
+
+After both pins were renewed, the following passed on the official Linux Godot headless build:
+
+- the eight companion suites;
+- nine controller-boundary suites;
+- the 28,800-tick Club production probe, which reproduced the Windows report of December 4 byte for byte.
+
+The [receipt](2026-12-10-v04-behavior-renewal.json) records the pins, log hashes and the shell input timing. A radio motion event went from 660–699 to 536–575 µs on a debug build.

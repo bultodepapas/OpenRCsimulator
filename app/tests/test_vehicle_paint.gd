@@ -101,9 +101,39 @@ func _check_twin_porter_nuit_ivoire() -> void:
 	check("Twin Porter shader keeps the original material", painted != null
 		and painted.get_meta(VehiclePaint.ORIGIN_META, null) == source
 		and painted.get_shader_parameter("paint_to_model") is Transform3D)
+	for part: int in [5, 6, 7]:
+		var node_names: Array[String] = []
+		match part:
+			5: node_names = ["part_body1_2", "part_body1_24"]
+			6: node_names = ["part_body1_11", "part_body1_19", "part_body1_17", "part_body1_34"]
+			7: node_names = ["part_body1_18", "part_body1_31", "part_body1_35", "part_body1_36"]
+		for node_name: String in node_names:
+			var node := airframe.find_child(node_name, true, false) as MeshInstance3D
+			var material := node.get_active_material(0) as ShaderMaterial if node != null else null
+			check("Twin Porter %s has finish %d" % [node_name, part], material != null
+				and material.get_shader_parameter("part") == part)
+	var prop_source_meshes := {}
+	for node_name: String in ["part_body1_9", "part_body1_13"]:
+		var propeller := airframe.find_child(node_name, true, false) as MeshInstance3D
+		var material := propeller.get_active_material(0) as StandardMaterial3D if propeller != null else null
+		var original_mesh := propeller.get_meta(VehiclePaint.ORIGIN_MESH_META, null) as ArrayMesh if propeller != null else null
+		check("Twin Porter %s paints blades and spinner without changing the source mesh" % node_name,
+			material != null and material.vertex_color_use_as_albedo and original_mesh != null
+			and propeller.mesh != original_mesh and material.get_meta(VehiclePaint.ORIGIN_META, null)
+				== original_mesh.surface_get_material(0)
+			and propeller.mesh.get_aabb().position.is_equal_approx(original_mesh.get_aabb().position)
+			and propeller.mesh.get_aabb().size.is_equal_approx(original_mesh.get_aabb().size)
+			and (propeller.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+				> (original_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+		prop_source_meshes[node_name] = original_mesh
 	VehiclePaint.apply(airframe, family)
 	check("Twin Porter factory paint restores its original surface", body.get_active_material(0) == source
 		and wing.get_surface_override_material(0) == null)
+	for node_name: String in prop_source_meshes:
+		var propeller := airframe.find_child(node_name, true, false) as MeshInstance3D
+		check("Twin Porter %s restores its source mesh" % node_name,
+			propeller.mesh == prop_source_meshes[node_name]
+			and propeller.get_surface_override_material(0) == null)
 	var previous := SceneDetail._preference
 	SceneDetail.set_preference("low")
 	VehiclePaint.apply(airframe, family, skin)

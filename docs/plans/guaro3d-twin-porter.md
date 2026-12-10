@@ -6,6 +6,10 @@ fictional PC-6 Twin Porter model.
 [Source and credit](../../assets/aircraft/guaro3d-twin-porter/README.md) ·
 [Generators and source evidence](../../research/guaro3d-twin-porter/README.md)
 
+The [flight-realism plan](guaro3d-twin-porter-flight-realism.md) owns GTP-08…14:
+primary aircraft and RC comparisons, physical gaps, priority, implementation
+seams and acceptance for a more credible twin-engine flight model.
+
 ## GTP-01 — Source and permission
 
 The supplied print-optimized OBJ contains 40 named source groups and 1,284,042

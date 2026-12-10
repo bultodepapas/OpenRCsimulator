@@ -31,7 +31,20 @@
 						"part_body1_23": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 3}},
 						"part_body1_26": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 3}},
 						"part_body1_21": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 4}},
-						"part_body1_29": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 4}}
+						"part_body1_29": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 4}},
+						"part_body1_2": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 5}},
+						"part_body1_24": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 5}},
+						"part_body1_11": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 6}},
+						"part_body1_19": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 6}},
+						"part_body1_17": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 6}},
+						"part_body1_34": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 6}},
+						"part_body1_18": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 7}},
+						"part_body1_31": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 7}},
+						"part_body1_35": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 7}},
+						"part_body1_36": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 7}},
+						"part_body1_9": {"OpenRC Rubber": {"albedo": "#ffffff", "roughness": 0.37, "clearcoat": 0.24, "clearcoat_roughness": 0.18, "vertex_paint": "twin_porter_prop", "blur_albedo": "#293949", "blur_tip_albedo": "#f1e9d8", "blur_tip_start": 0.81}},
+						"part_body1_13": {"OpenRC Rubber": {"albedo": "#ffffff", "roughness": 0.37, "clearcoat": 0.24, "clearcoat_roughness": 0.18, "vertex_paint": "twin_porter_prop", "blur_albedo": "#293949", "blur_tip_albedo": "#f1e9d8", "blur_tip_start": 0.81}},
+						"*_fixed_fork": {"OpenRC Rubber": {"albedo": "#727e87", "roughness": 0.37, "metallic": 0.52}}
 					}
 				}
 			]

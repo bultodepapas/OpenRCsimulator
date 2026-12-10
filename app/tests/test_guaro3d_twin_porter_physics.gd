@@ -6,6 +6,8 @@ const AircraftData := preload("res://physics/aircraft_data.gd")
 const Electric := preload("res://physics/electric_motor.gd")
 const Supply := preload("res://physics/electric_supply.gd")
 const Propulsion := preload("res://physics/propulsion.gd")
+const Aero := preload("res://physics/aero.gd")
+const RB := preload("res://physics/rigid_body.gd")
 
 const ID := "guaro3d-twin-porter"
 const PACK_ID := "lipo-4s1p-3200-30c-class"
@@ -39,6 +41,7 @@ func _initialize() -> void:
 		var model: Dictionary = loaded.model
 		models[mode] = model
 		_check_model(mode, model)
+		_check_rate_reference(mode, model)
 	if models.has("ideal") and models.has("pack"):
 		var ideal: Dictionary = models.ideal
 		var finite: Dictionary = models.pack
@@ -115,6 +118,41 @@ func _check_model(mode: String, model: Dictionary) -> void:
 		j[2] - rotor * axis[2] * axis[2], j[3] - rotor * axis[0] * axis[1],
 		j[4] - rotor * axis[0] * axis[2], j[5] - rotor * axis[1] * axis[2]])
 	check(mode + " locked carrier inertia remains positive definite", _positive_definite(carrier), str(carrier))
+
+
+func _check_rate_reference(mode: String, model: Dictionary) -> void:
+	# The source builds pitch/yaw rate damping with CG-to-tail arms. The runtime
+	# consumes ARP moments and transfers the rate-force wrench to the CG once.
+	var ref: Dictionary = model.reference
+	var tail: Dictionary = model.surfaces.horizontal
+	var fin: Dictionary = model.surfaces.vertical
+	var cg: PackedFloat64Array = model.cg_le
+	var h_arm: float = float(tail.position[0]) - cg[0]
+	var v_arm: float = float(fin.position[0]) - cg[0]
+	var tail_share: float = 2.0 * float(tail.free_slope) * float(tail.area) / float(ref.S)
+	var expected_cmq_cg: float = -tail_share * pow(h_arm / float(ref.c), 2)
+	var fin_share: float = -float(fin.lift_slope) * float(fin.area) / float(ref.S)
+	var expected_cnr_cg: float = 2.0 * fin_share * pow(v_arm / float(ref.b), 2) - 0.03
+	var air := {alpha = 0.0, beta = 0.0, V = 13.0, qbar = 0.5 * 1.225 * 13.0 * 13.0,
+		v_air = PackedFloat64Array([13.0, 0.0, 0.0])}
+	var surfaces := {elevator = 0.0, aileron_left = 0.0, aileron_right = 0.0, rudder = 0.0}
+	var state := PackedFloat64Array()
+	state.resize(RB.RATE + 3)
+	var rate := 0.1
+	var k := 0.25 * 1.225 * 13.0
+	state[RB.RATE + 1] = rate
+	var pitch_plus: PackedFloat64Array = Aero._global_loads(state, air, surfaces, model, 1.225)
+	state[RB.RATE + 1] = -rate
+	var pitch_minus: PackedFloat64Array = Aero._global_loads(state, air, surfaces, model, 1.225)
+	var cmq_cg: float = (pitch_plus[4] - pitch_minus[4]) / (2.0 * rate * k * float(ref.S) * pow(float(ref.c), 2))
+	near(mode + " pitch-rate wrench uses the CG buildup once", cmq_cg, expected_cmq_cg, 1e-8)
+	state[RB.RATE + 1] = 0.0
+	state[RB.RATE + 2] = rate
+	var yaw_plus: PackedFloat64Array = Aero._global_loads(state, air, surfaces, model, 1.225)
+	state[RB.RATE + 2] = -rate
+	var yaw_minus: PackedFloat64Array = Aero._global_loads(state, air, surfaces, model, 1.225)
+	var cnr_cg: float = (yaw_plus[5] - yaw_minus[5]) / (2.0 * rate * k * float(ref.S) * pow(float(ref.b), 2))
+	near(mode + " yaw-rate wrench uses the CG buildup once", cnr_cg, expected_cnr_cg, 1e-8)
 
 
 func _positive_definite(j: PackedFloat64Array) -> bool:

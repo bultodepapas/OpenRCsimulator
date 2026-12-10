@@ -9,12 +9,14 @@ extends RefCounted
 const SceneDetail := preload("res://render/scene_detail.gd")
 const ExtraFinish := preload("res://aircraft/extra_300s_finish.gd")
 const TimberPaint := preload("res://render/timber_stock_paint.gd")
+const TwinPorterPropPaint := preload("res://render/twin_porter_prop_paint.gd")
 const DoorLiner := preload("res://render/vehicle_door_liner.gdshader")
 const DATA_PATH := "res://data/vehicle_paints.json"
 const FORMAT := "openrc-vehicle-paints-v1"
 const ORIGIN_META := "vehicle_paint_origin"
 const COPY_META := "vehicle_paint_copy"
 const ORIGINAL_LOD_BIAS := &"vehicle_paint_original_lod_bias"
+const ORIGIN_MESH_META := &"vehicle_paint_origin_mesh"
 
 static var _data: Dictionary = {}
 
@@ -102,6 +104,9 @@ static func apply(root: Node, vehicle_id: String, skin_id := "", layers: Array =
 	var textures := {}
 	for node: Node in root.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := node as MeshInstance3D
+		if mesh_node.has_meta(ORIGIN_MESH_META):
+			mesh_node.mesh = mesh_node.get_meta(ORIGIN_MESH_META) as Mesh
+			mesh_node.remove_meta(ORIGIN_MESH_META)
 		# LOD simplification can distort narrow UV stripes. Restore the instance's
 		# original bias when its next paint no longer needs the extra mesh detail.
 		if node_lod_bias.has(str(mesh_node.name)):
@@ -159,6 +164,10 @@ static func apply(root: Node, vehicle_id: String, skin_id := "", layers: Array =
 					copies[key] = _paint_spatial(source, binding, mesh_node, root as Node3D)
 				else:
 					copies[key] = _paint_door(source, binding) if binding.has("door_interior") else _paint(source, binding, textures)
+			if binding.get("vertex_paint", "") == "twin_porter_prop" and mesh_node.mesh is ArrayMesh:
+				var original_mesh := mesh_node.mesh
+				mesh_node.mesh = TwinPorterPropPaint.paint(original_mesh, mesh_node, root as Node3D, detail_enabled())
+				mesh_node.set_meta(ORIGIN_MESH_META, original_mesh)
 			mesh_node.set_surface_override_material(surface, copies[key])
 	if root is Node3D:
 		(root as Node3D).set_meta("vehicle_paint", resolved)
@@ -231,6 +240,13 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 	painted.set_meta(COPY_META, painted.get_instance_id())
 	if binding.has("albedo"):
 		painted.albedo_color = Color(str(binding.albedo))
+	if binding.has("vertex_paint"):
+		painted.vertex_color_use_as_albedo = true
+	for field: String in ["blur_albedo", "blur_tip_albedo"]:
+		if binding.has(field):
+			painted.set_meta(field, Color(str(binding[field])))
+	if binding.has("blur_tip_start"):
+		painted.set_meta("blur_tip_start", float(binding.blur_tip_start))
 	# A null texture removes the imported one: a plain finish over a part the stock model maps with a pattern
 	# (the Avanti's tiled carbon trim), or no glow where the stock paint has an emission map.
 	if binding.has("albedo_texture"):

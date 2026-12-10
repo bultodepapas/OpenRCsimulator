@@ -417,6 +417,13 @@ static func matches_binding(binding: Dictionary, event: InputEvent, selected_dev
 	return false
 
 
+## Scalar flight-routing query; equals `action_definition(action_id).get("context", "menu") in ["flight", "both"]`
+## without deep-copying the definition.
+static func is_flight_action(action_id: String) -> bool:
+	var definition: Variant = _definition_map().get(action_id)
+	return definition != null and _context_applies(str(definition.get("context", "menu")), "flight")
+
+
 static func action_definition(action_id: String) -> Dictionary:
 	return _definition_map().get(action_id, {}).duplicate(true)
 
