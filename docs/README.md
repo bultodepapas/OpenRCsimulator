@@ -49,7 +49,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 
 | Subject | Guide |
 | --- | --- |
-| Renderer, quality presets and hardware selection | [Visual quality](VISUAL-QUALITY-PLAN.md) · [Automatic settings](plans/automatic-graphics.md) · [Graphics debugging](tools/debugging-graphics.md) |
+| Choose a platform renderer and distinguish native physics from graphics | [Windows, Linux and Mac matrix](VISUAL-QUALITY-PLAN.md#current-implementation) · [Legacy support and removal gates](VISUAL-QUALITY-PLAN.md#what-to-keep-and-what-to-retire) · [Automatic settings](plans/automatic-graphics.md) · [Graphics debugging](tools/debugging-graphics.md) |
 | Upscaling and frame pacing | [Dynamic resolution](plans/dynamic-resolution.md) · [AMD FSR](plans/amd-fsr-completion.md) · [Apple MetalFX](plans/apple-metalfx.md) |
 | Proposed player-guided graphics tuning | [In-game benchmark design and dependencies](plans/in-game-graphics-benchmark.md); distinct from passive calibration in Automatic settings and the developer GOD TEST tour |
 | Add a landscape or import a Phoenix flying site | [Landscape registration and validation](LANDSCAPES.md) · [Phoenix scenery player guide](PHOENIX-SCENERY.md) |

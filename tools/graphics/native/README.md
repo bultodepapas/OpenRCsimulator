@@ -2,7 +2,7 @@
 
 ## Play with DLSS, DLAA and Reflex
 
-The Windows NVIDIA package uses the current application and opens at Home.
+This separate Windows/Vulkan build targets the current application and opens at Home. The [public desktop ZIPs](../../../docs/releases/v0.5.0.md#downloads) use the official engine. Check the [package tests below](#verify-the-windows-fork) before relying on the fork for a player or performance comparison.
 DLSS, DLAA and Reflex are regular, capability-checked graphics options, following
 the owner's promotion request on 2026-10-28. Build and open it from the repository:
 
@@ -12,13 +12,13 @@ python tools/graphics/native/product.py --verify --launch
 ```
 
 The output is `dist/windows-nvidia/OpenRC Simulator.exe`. Open **Settings →
-Graphics** and select **3D reconstruction** (DLSS or DLAA) and **NVIDIA Reflex**
+Graphics** and select **3D reconstruction** (DLSS or DLAA) and **Details → NVIDIA Reflex**
 (Off, On, On + Boost), then keep the changes. Requests are saved; unavailable
 features explain their status. Reflex defaults to On on supported hardware.
-Reconstruction defaults to Native until selected. The UI reports SDK acceptance
+Auto reconstruction resolves to Native on this Windows path. The UI reports SDK acceptance
 separately from the requested Reflex mode; acceptance is not a latency measurement.
 
-The package defaults to Forward+ and includes matched engine/runtime receipts,
+The package project defaults to Forward+ and includes matched engine/runtime receipts,
 licenses and source hashes. `Standard Graphics.cmd` starts Compatibility for
 recovery. Source snapshots and import caches stay isolated under `tmp/nvidia-product`.
 The official cross-platform engine pin remains unchanged. This Windows build does
@@ -34,6 +34,14 @@ The package tool records the fork's known import-sidecar rewrites, restores the
 exact pinned authoring bytes and reconciles only the corresponding checked cache
 identities. Unknown changes fail packaging. Receipts retain imported/restored
 hashes and unsupported options; aircraft validation and export plugins stay enabled.
+
+### Verify the Windows fork
+
+These are source-level risks to test on a clean Windows build. A successful launch of an older package cannot settle them.
+
+1. **Check physics independently.** [Product staging](product.py) copies the ground evaluator and exports a Windows pack. The ordinary [release script](../../../app/export.sh) also prepares and finalizes the aircraft kernel against the exact executable. The [export plugin](../../../app/addons/native_kernel/export_plugin.gd) requires its manifest on non-debug Windows x86_64 exports. Inspect the pack export flags and plugin diagnostics, verify the final sidecars and record the active evaluator and calls in a real flight. Do not borrow a receipt from a different executable.
+2. **Test Standard across restarts.** The snapshot replaces the base Compatibility key with Forward+. [Saving Standard](../../../app/app_state/renderer_preference.gd) normally removes the override and [the restart](../../../app/render/high_graphics_profile.gd) reads the project method. That can leave Standard effects on Forward+ or restore High at the next launch. Check a fresh launch, High → Standard, cold reopen, failed startup and a return to the official build with the same test profile. Use `Standard Graphics.cmd` to force GL and verify the actual method separately.
+3. **Check both snapshot builders before changing the project default.** [Product](product.py) expects a unique Compatibility line. The [SDK 2.4 candidate](product_sdk24.py) also verifies this rewrite and uses its own data directory. Preserve isolation and test both builders against the proposed project file.
 
 ## AMD SDK 2.4 candidate
 

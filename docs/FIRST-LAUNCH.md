@@ -16,11 +16,13 @@ Download the ZIP for your platform and `SHA256SUMS` from the same [release](../R
 | --- | --- |
 | Windows x86_64 | Run `OpenRC Simulator.exe` from the extracted folder |
 | macOS Apple Silicon / Intel | Move `OpenRC Simulator.app` and any supplied reference receipt together to Applications, then open the app |
-| Linux x86_64 | Run `chmod +x openrc-simulator.x86_64`, then `./openrc-simulator.x86_64`; requires OpenGL 3.3 graphics |
+| Linux x86_64 | Run `chmod +x openrc-simulator.x86_64`, then `./openrc-simulator.x86_64`. Standard uses OpenGL 3.3. High needs Vulkan. |
 
 If your Mac ZIP includes `OpenRC Simulator.app.openrc-reference-receipt`, move
 that file together with the app. Keep it beside the app for flight-log recording
 and exact replay.
+
+Start with the recommended graphics mode. For a slow or failed launch, see [choosing a graphics mode](#choosing-a-graphics-mode).
 
 These test builds have no trusted developer signing/notarization. If macOS refuses an unidentified developer, Apple's [opening-app guidance](https://support.apple.com/en-us/102445) explains the Privacy & Security override. Windows may show a reputation warning; platform policy can prevent launch. Native-platform and graphics acceptance remain separate from package checks.
 
@@ -186,20 +188,51 @@ With a connected radio and show smoke available, **J** opens a separate smoke-pu
 ## 4. Settings and flight options
 
 In current source, **Pause → Session options → Flight overlays** previews the layout over the held flight.
-The [overlay guide](plans/flight-overlays.md#presets-and-settings) owns the current presets, tabs, instruments and alert controls; these may differ from the v0.2.3 download described above.
+See the [overlay guide](plans/flight-overlays.md#presets-and-settings) for the current presets, tabs, instruments and alert controls. These can differ from your download.
 
 **Settings.** Home pins Fly and utility actions; scroll for Workshop, practice and RC cars. Settings (Home or Pause) covers windowed/borderless display, themed text size, opaque panels, reduced motion, language, sound, Controls and Help/About. Game and menu-cue volume preview live. Display previews revert after 15 seconds unless kept; Back discards unkept display changes, while language saves immediately. Preferences are separate from aircraft and controller profiles.
 
-Current source adds **Settings → Graphics**: unlimited or 30/60/90/120/144/165/240 FPS,
+### Choosing a graphics mode
+
+Open **Home → Settings → Graphics**. The summary shows Standard or High. Open **Details** to check reconstruction and estimated 3D input size.
+
+- **Windows and Linux** start with Automatic. The game can restart into High (Forward+) on a suitable dedicated GPU. Standard uses Compatibility (OpenGL). Linux laptop GPUs normally stay on Standard.
+- **Apple Silicon** uses Standard with the Mobile renderer, normally on Metal. Mobile is a desktop option here. **Intel and Rosetta** use Compatibility. A normal Mac launch returns to the platform default unless recovery is active.
+
+To compare modes, keep any pending display changes first. Choose **Enable High (restart)** for softer sun shadows, ambient occlusion and sky reflections, or **Restart in Standard** to switch back. The restart buttons work from Home. Windows and Linux downloads remember a successfully saved choice across launches. On Mac the change lasts for that launch.
+
+#### If High will not start
+
+If the game reaches Home in High, choose **Restart in Standard**. If it cannot reach Home, close it and try `--rendering-method gl_compatibility` for one launch. On Linux, run `./openrc-simulator.x86_64 --rendering-method gl_compatibility` from the extracted folder. On Windows, run `& '.\OpenRC Simulator.exe' --rendering-method gl_compatibility` in PowerShell from that folder.
+
+**To stay in Standard on the official Windows or Linux download**, close the game. Back up `renderer.cfg` outside the [game data folder](https://docs.godotengine.org/en/stable/tutorials/io/data_paths.html) if it exists. Replace only that file, or create it as plain text, with these two lines. Use the exact filename `renderer.cfg` without a `.txt` extension.
+
+```ini
+[openrc_renderer]
+mode="standard"
+```
+
+| System | Default data folder |
+| --- | --- |
+| Windows | `%APPDATA%\Godot\app_userdata\OpenRC Simulator` |
+| Linux | `~/.local/share/godot/app_userdata/OpenRC Simulator` or the corresponding location under `$XDG_DATA_HOME` |
+
+Launch normally and check for Standard. To return to Automatic later, close the game and move only `renderer.cfg` out of that folder. Automatic can try High again. The separate recovery and calibration records may still keep Standard.
+
+**Restore graphics defaults** resets the graphics options and calibration when you keep the changes. It leaves the renderer choice alone.
+
+### Display and scene detail
+
+**Settings → Graphics** offers unlimited or 30/60/90/120/144/165/240 FPS,
 VSync on/off and main-view MSAA off/2×/4×/8×. **Display → Window resolution** offers
 720p through 4K, including 16:10 and ultrawide sizes, fitted to the available desktop.
-Automatic preserves the window size at the start of a settings transaction;
-borderless fullscreen uses the desktop resolution. Graphics changes preview immediately
-and share the 15-second Keep/Revert recovery. New installations start at 1080p or the
-native display size. The simulator chooses scene detail, antialiasing and shadows for
-the active GPU. On basic graphics, Home shows where to raise the quality. Kept manual
-choices survive a GPU change. Restore graphics defaults reapplies the recommendation.
-VSync's effective state is displayed because the driver/compositor may override it.
+Automatic window resolution preserves the size at the start of a settings transaction.
+Borderless fullscreen uses the desktop resolution. New installations start at 1080p or the
+native display size. The simulator recommends quality settings for the active GPU.
+For automatically managed options, keeping a different value makes it manual. Keeping the same value leaves it under automatic control. Check the effective VSync state if a driver or compositor overrides it.
+
+**3D reconstruction → Native** uses the **Display → 3D render scale** setting. A lower percentage renders fewer pixels and can make distant models harder to see. **Auto** can use MetalFX Spatial on supported Macs. **Scene detail → High** changes the scenery independently of the High graphics mode.
+
 **Scene detail** (Automatic, Low, Medium, High, Extreme) sets trees, props and model detail
 from the next flight. With **Tree detail Full** in ordinary Club field views, Low and Medium draw field trees as cards with fewer props and simpler
 parked-model engines, High
@@ -229,6 +262,8 @@ applies that choice again. Distance limits are 100/300/600 m, with shorter limit
 disables High's solar penumbra. These options change presentation only, and higher quality is not a performance
 recommendation. [Implementation and remaining qualification](research/visual-quality-implementation/VQ-04b/S01-S03-2026-10-31/README.md).
 
+### Camera and other flight options
+
 **Settings → Camera** sets the **First view** of flights from Home (pilot, chase, fly-by, orbit or FPV when available), the **Pilot field of view**
 (30–70°, default 50°; about 30° shows the model at its real size on a 24–27-inch screen at arm's length), **Auto zoom**,
 **Chase distance**, **Orbit sensitivity** and **Invert orbit up/down**. Changes apply at once, also from Pause; first view
@@ -241,12 +276,6 @@ aids** picker); **Magnifier** adds a small window at the top that shows the mode
 when the model gets small). [Camera plan](plans/camera-views.md).
 
 In every stock airplane, press **3** for the nose camera. Hold the right mouse button and drag to look up, down or sideways. Press **Backspace** to recenter the gimbal or **1** to return to pilot view.
-
-From Home, **Graphics → Try High (restart)** starts a temporary experimental
-Forward+ mode with ambient occlusion, soft sun shadows and sky reflections. Keep
-display changes first. **Restart in Standard**, or close and launch normally, to
-return to Standard. The restart action is unavailable during a flight or Workshop
-session. [Trial scope, launch options and verified hardware](../tools/graphics/README.md).
 
 Pause groups secondary actions under **Session options** and **Exit options**. Esc closes the top page or open group first; returning from Settings keeps the flight paused. Large text uses scrolling with focus following the selected action. The interactive UI scales automatically through native 4K without lowering 3D resolution. [Verification and remaining qualification](research/menu-investigations/UI-22-26-R1/README.md).
 

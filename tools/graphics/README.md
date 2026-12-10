@@ -1,49 +1,28 @@
 # Graphics modes
 
-VQ-07 uses the existing Godot renderer and accepted assets. The official-engine build
-starts in the saved graphics mode. Automatic, the default, chooses High on Windows x86_64 when the GPU
-[capability table](../../app/data/gpu/capability.json) (generator: `build_gpu_capability.py`) predicts that
-High fits its budget at the screen's resolution, Linux x86_64 desktop GPUs likewise, and Standard elsewhere. The same
-table sets Scene detail Automatic (Low/Medium/High by estimated throughput; Extreme where High runs with
-worst-case headroom, at least 8 GB and 8 CPU threads) and, on a fresh install only,
-the first MSAA level for integrated GPUs ([knob costs](../../docs/research/visual-quality-implementation/VQ-07/knob-costs-2026-11-18/README.md)).
-Retina Macs start full screen at the native panel resolution, and base chips on 120 Hz panels start at 60 fps.
-`app/tests/data/steam_gpus_2026_10.json` requires every named Steam-survey GPU to resolve to a table row.
-Each row states its `provenance` (measured, measured-circular, benchmark-derived or extrapolated) and a measured
-`correction` factor (1.0 until evidence exists); thresholds live in `app/render/auto_graphics_policy.gd`, and
-`app/tests/data/auto_graphics_snapshot.json` freezes every decision (regenerate it only for a reviewed policy change).
-The first eligible flight on each GPU measures GPU time once and corrects Automatic by one Scene detail level
-(never upward when the frame is CPU-bound), or rejects automatic High (`app/render/auto_calibration.gd`; verdict in `user://graphics_calibration.cfg`)
-([decision](../../docs/DECISIONS.md#compatibility-baseline-and-a-windows-nvidia-package)). The [Windows NVIDIA package](native/README.md)
-defaults to High and exposes DLSS, DLAA and Reflex in Settings. High is not a
-hardware performance guarantee. Current evidence and remaining gates: [VQ-07 trial](../../docs/research/visual-quality-implementation/VQ-07/high-trial-2026-10-21/README.md).
-Follow-up: [field-cue colors and Windows menu restart](../../docs/research/visual-quality-implementation/VQ-07/high-followup-2026-10-21/README.md).
+Use the [Windows NVIDIA guide](native/README.md#verify-the-windows-fork) for separate fork checks. Use the [platform matrix](../../docs/VISUAL-QUALITY-PLAN.md#current-implementation) for player defaults and the [first-launch guide](../../docs/FIRST-LAUNCH.md#choosing-a-graphics-mode) to switch or recover a saved mode. [Automatic graphics](../../docs/plans/automatic-graphics.md) owns thresholds, calibration and remaining recovery work.
 
-From Home, open **Settings → Graphics → Enable High (restart)**. Keep pending display
-changes first. **Restart in Standard** returns to Compatibility. Exported builds on
-Windows and Linux x86_64 remember that choice in `user://renderer.cfg`, which the engine
-reads before it picks a renderer (`config/project_settings_override.template`), so it
-replaces Automatic. The first Automatic launch that selects High restarts once. Editor-binary
-launches (development, tests, captures, research) ignore the file and use `project.godot`;
-pass `--rendering-method` for a specific renderer. A command-line renderer or driver is
-never overridden. A High launch that does not confirm, or that the engine replaces with
-OpenGL, falls back to Standard and blocks High for that build; a new build retries.
-To reset, delete `renderer.cfg` from the user data folder. Restart is unavailable during a
-flight or Workshop session. If the engine falls back, Settings reports Standard.
+| Test question | Entry point | Check |
+| --- | --- | --- |
+| What would a player get? | Official export, normal Home, isolated fresh data, no renderer or driver flags | Record first process and any restart. Reopen with the same data and repeat with a deliberate saved choice. |
+| What does the project select? | Pinned editor binary with `--path app` | The export-only override is inactive. The project defaults to Compatibility except for arm64 Mobile. |
+| What does a forced profile cost? | [Launcher](#launcher) | Standard forces Compatibility even on Apple Silicon. High forces Forward+. The driver is chosen separately. |
+| What is the cost of the renderer alone? | [Isolated research launcher](#isolated-mac-renderer-trials-dt-mac) | Hold effects at Standard. Check driver, output, 3D scale and shader differences before interpreting the result. |
+| What is the cost of sustained flight? | [GOD TEST tour](../godtest/PERFORMANCE_TOUR.md) | Specify the intended pair. Check the actual result and physics identity. Stock GL adaptive scaling needs a [separate run](../../docs/plans/dynamic-resolution.md#native-platform-trials). |
 
-High enables short-range SSAO, four blended directional-shadow cascades in an
-8192-pixel atlas, solar-angle PCSS, and sky reflections during flowing time of day.
-The official 4.8 engine additionally supports multi-bounce ambient occlusion;
-the pinned NVIDIA fork does not implement that newer setting.
+The engine reads the template override before scripts run. An explicit renderer or driver prevents a preference-driven restart in the current process, but a persistent Home launch can still write a future preference. Use isolated data for comparisons. A direct flight skips the Home decision. The normal guard covers matching default RenderingDevice starts and checks process responsiveness. Explicit High can bypass it. [Startup and recovery limits](../../docs/plans/automatic-graphics.md#startup-saved-choices-and-recovery-a1a2)
+
+Compare the [generated GPU table](../../app/data/gpu/capability.json) with `python3 tools/graphics/build_gpu_capability.py --check`. Review deliberate changes to the [policy snapshot](../../app/tests/data/auto_graphics_snapshot.json) against the [snapshot test](../../app/tests/test_auto_graphics_snapshot.gd). Record both the current renderer and the recommendation.
+
+High enables short-range SSAO and sky reflections. With shadow quality Current and soft shadows it uses four blended directional cascades in an 8192-pixel atlas with solar-angle PCSS. Check the [effective shadow settings](../../app/render/shadow_settings.gd) for overrides.
+The official 4.8-beta2 engine also supports multi-bounce ambient occlusion. The pinned NVIDIA fork predates that setting.
 The existing exposure, haze, aircraft, scenery population and simulation are
-retained. High defaults to native rendering; FSR2 is now an explicit optional
-choice (below). It does not enable motion blur, SSR, full GI or volumetric fog.
+retained. High supports optional FSR2 (below). It does not enable motion blur, SSR, full GI or volumetric fog.
 Multi-bounce occlusion is a Forward+ startup setting in `project.godot`; Compatibility
 and Mobile ignore it. Bare technical Forward+ launches also inherit it. Changing
 the setting from an already-running script cannot activate its shader variant.
 [Paired evidence and limits](../../docs/research/engine-upgrade/GDU-11/implementation.md#gdu-11h--forward-multi-bounce-occlusion).
-The atlas and screen-space buffers cost additional GPU memory. Only the recorded
-Windows/NVIDIA host has been exercised; macOS, Linux and other GPUs remain open.
+The atlas and screen-space buffers cost additional GPU memory. The [October Windows trial](../../docs/research/visual-quality-implementation/VQ-07/high-trial-2026-10-21/README.md) and [later comparisons](../../docs/VISUAL-QUALITY-PLAN.md#why-the-platform-defaults-differ) each cover their own hardware and workloads.
 
 Historical beta1 issue: a captured stock `ReflectionProbe` leaked seven
 Texture RIDs per independent world in official Godot 4.8-beta1 Forward+.
@@ -76,7 +55,7 @@ product engine pin and unqualified mode defaults unchanged.
 
 In High, open **Settings → Graphics → 3D reconstruction**:
 
-- **Native** keeps the saved MSAA choice and full resolution (default).
+- **Native** uses the saved MSAA choice and the current 3D render scale. For a full-resolution control use 100% scale with dynamic resolution off.
 - **FSR2 · Native AA** reconstructs at full resolution for temporal antialiasing; it adds GPU work.
 - **FSR2 · 85%** is our custom detail-preserving trial (1632×918 into 1080p), not an AMD preset name.
 - **FSR2 · Quality** renders the main 3D view at two-thirds of each output dimension
@@ -86,7 +65,7 @@ In High, open **Settings → Graphics → 3D reconstruction**:
 
 Start comparisons at 1080p with Native AA or 85%; the lower scales can lose small
 aircraft detail. These are optional trials, not qualified performance presets.
-**FSR2 sharpness** controls RCAS from off (0%) to maximum (100%), in 5% steps.
+**FSR sharpness** controls RCAS from off (0%) to maximum (100%), in 5% steps.
 The initial 90% preserves Godot's existing default; it is not a tuned recommendation.
 Lower it if edges show halos or scenery shimmers. The slider is inactive in Native
 and Standard. Pointer dragging updates the displayed value and applies on release;
@@ -96,8 +75,8 @@ rounding can differ. No extra mip bias or second sharpening pass is added.
 
 Use **Keep changes** within 15 seconds; Revert, expiry and closing an unsaved preview
 restore the saved choice. FSR2 temporarily replaces MSAA; selecting Native restores
-it. The choice is saved, but Standard always uses native rendering. Enter High again
-to use the saved FSR2 choice. No GPU-brand whitelist is used.
+it. A saved FSR2 request falls back to Native in Standard. Enter High again
+to use it. Standard on supported Metal can separately select MetalFX Spatial.
 
 Direct technical launches ignore player display preferences. Set
 `OPENRC_RECONSTRUCTION=fsr2_85`, `fsr2_quality`, `fsr2_balanced`, `fsr2_performance`
@@ -124,8 +103,7 @@ not establish a speedup, distant-aircraft readability or qualification on anothe
 
 ### Launcher
 
-The Python standard-library launcher chooses the renderer before initialization
-and supplies the temporary `OPENRC_GRAPHICS_PROFILE` environment value:
+The [launcher](launch.py) sets `--rendering-method` before initialization. Outside research mode, omitting `--profile` is equivalent to `--profile standard` and forces `gl_compatibility`. High sets `OPENRC_GRAPHICS_PROFILE=high`. Ordinary Standard clears the profile variable.
 
 ```powershell
 python tools/graphics/launch.py --profile high
@@ -201,9 +179,7 @@ qualified Mac preset.
 
 Runtime graphics receipts distinguish requested and effective driver/method,
 project identity, effects and multi-bounce setting. Verify those receipts and
-actual rendering dimensions before comparison. A 1920×1080 window request or
-viewport size alone does not prove the Retina drawable's pixel size. Test 1080p
-first, higher resolutions next, and 720p only as the final compatibility case.
+actual rendering dimensions before comparison. On Apple Silicon Retina, target native panel pixels and record the drawable and internal dimensions. A window request alone cannot establish them. On 1× displays and Intel Macs test 1080p first, higher resolutions next and 720p last.
 Use the [streaming collector](../../research/performance/README.md) for long runs;
 headless or scripted motion cannot qualify active native flight.
 
@@ -225,10 +201,9 @@ driver, exposed engine enum, a RenderingDevice and the provider's support flag.
 Temporal scales must be within the device-reported range. Names are application
 trial choices, not Apple's quality presets. No GPU-name whitelist is used.
 
-The existing Settings picker includes these choices when the explicitly enabled
-trial supports them. Direct technical launches use the command selection;
-Home uses that isolated project's saved preferences. Spatial preserves saved
-MSAA; Temporal owns antialiasing, and Native restores MSAA. FSR sharpening is
+Spatial is a regular option on supported Metal. [Temporal requires the trial](../../app/render/metalfx_policy.gd). Direct technical launches use the command selection.
+Home uses the isolated project's saved preferences. Spatial preserves saved
+MSAA. Temporal owns antialiasing, and Native restores MSAA. FSR sharpening is
 inactive for either MetalFX provider and its saved value is preserved.
 
 Godot viewport properties describe the requested inputs, not the executed scaler.
@@ -241,8 +216,7 @@ The pinned stock engine does not expose an acknowledged MetalFX history-reset
 contract. A temporal camera discontinuity therefore latches Native fallback,
 including startup with a non-pilot view that requests a reset. Select Native before
 retrying the experiment. Method presence or a reset submission alone is not proof
-the SDK cleared its history. Spatial is a separate explicit choice, not an automatic
-substitute. Camera/aircraft changes, resize, Retina/fullscreen transitions, lifecycle
+the SDK cleared its history. The separate Auto reconstruction policy can select Spatial. Camera/aircraft changes, resize, Retina/fullscreen transitions, lifecycle
 leaks and normal-flight motion must pass native validation before adoption.
 
 The pinned Godot source uses its MTL3 command backend. These options do not implement
@@ -251,17 +225,19 @@ remain the separate, evidence-gated engine work packages in the plan.
 
 ## Focused verification
 
+Follow [developer setup](../../docs/TOOLS.md#developer-setup) with the pinned engine. On Windows, use the following commands after import when running locally without a configured pool.
+
 ```powershell
 python -m unittest tools.graphics.test_launch -v
 python -m unittest tools.graphics.test_prepare_research -v
-& .tools/Godot_v4.8-beta1_win64_console.exe --headless --path app --script res://tests/test_high_graphics_profile.gd
-& .tools/Godot_v4.8-beta1_win64_console.exe --headless --path app --script res://tests/test_high_graphics_restart.gd
+$GodotWindows = (Resolve-Path '.tools/Godot_v4.8-beta2_win64_console.exe').Path
+python tools/godot/run_checked.py --timeout 90 -- $GodotWindows --headless --path app --audio-driver Dummy --script res://tests/test_high_graphics_profile.gd
+python tools/godot/run_checked.py --timeout 90 -- $GodotWindows --headless --path app --audio-driver Dummy --script res://tests/test_high_graphics_restart.gd
 ```
 
 Run the profile test natively with Forward+ to exercise its active branch. The
-restart test injects the restart callback; `restart_probe.gd` additionally invokes
-the real production restart handler through three processes (Standard → High →
-Standard) using isolated preferences. Append `-- --out=<new absolute directory>`.
+restart test injects the restart callback. [The restart probe](restart_probe.gd) invokes
+the production restart handler with isolated preferences on editor hosts where Standard means Compatibility. It expects GL → Forward+ → GL. Apple Silicon Standard needs a separate Mobile case. Append `-- --out=<new absolute directory>`.
 Inspect all three `stage-N.json` receipts and child logs, not only the parent exit.
 The probe appends its own script/log arguments after checking production arguments;
 it verifies the editor-binary path, not packaged or macOS application relaunch.
@@ -275,8 +251,7 @@ preferences. TAA and FSR2 require native High; unsupported requests fail instead
 of silently capturing a fallback. FSR2 Native uses the production reconstruction
 adapter at full resolution with sharpening off. `--scale=native|bilinear67|metalfx_spatial_85|metalfx_spatial_quality`
 (DT-MAC-06b C1) lowers only the 3D input scale and keeps 4× MSAA. The MetalFX values
-need Mobile or Forward+ on Metal and `OPENRC_METALFX_TRIAL=1`; the tool refuses rather
-than capture a Native fallback under a MetalFX label. Reports record the actual MSAA,
+need supported Metal on Mobile or Forward+. [The capture script](capture.gd) refuses an unavailable Spatial selection. Its error text mentions a trial flag that the Spatial policy no longer requires. Reports record the actual MSAA,
 TAA, scaling, sharpness and mip-bias values. Stills allow 90 drawn settling frames;
 this is not a convergence or motion-quality guarantee. Compare contact on/off
 within each AA mode before attributing a change to either effect.
