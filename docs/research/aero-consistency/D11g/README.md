@@ -391,3 +391,23 @@ preserved tracked app source. Aircraft bytes and historical source strings
 remain unchanged. The [receipt and retained reports](2026-12-11-release-v051/qualification.json)
 record commands, identities and results. This is sampled model consistency on
 Linux, not physical validation or native-package qualification.
+
+### 2026-12-11 v0.5.2 release renewal
+
+The qualified v0.5.1 report was reused after all 153 recorded input hashes
+(including the generator) matched the current source and the strict updater
+passed. The intervening BAT-15 test-teardown repair lies outside that inventory.
+The same pinned engine and Linux x86_64 host were used for the isolated v0.5.2
+candidate; only the project version changed among the 152 qualified inputs.
+Trim, unrounded and rounded derivatives, sensitivity rows and provenance
+matched the retained baseline exactly. The new aggregate is
+`291df3239f5ffde7f6d5c0a6f820c1e4eeb9a61549f95d9a90bfb0840c60bb30`.
+
+Both guards refused the unrenewed candidate, passed after renewal, rejected
+separate disposable physics-source and version controls, and passed again after
+restoration. The candidate import preserved tracked source; aircraft bytes and
+historical provenance remain unchanged. The actual working-tree updater also
+accepted the isolated candidate report. The [receipt](2026-12-11-release-v052/qualification.json)
+retains the unchanged-input comparison, reused baseline identity, candidate
+report and checked-runner evidence. This is sampled Linux model consistency,
+not physical validation or native-package qualification.
