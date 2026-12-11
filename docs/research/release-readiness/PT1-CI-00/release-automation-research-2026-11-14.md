@@ -73,6 +73,31 @@ A read-only follow-up inspected [completed v0.2.7 run 43328373987](https://githu
 
 These are one historical run's API timestamps, not billed minutes, a matched comparison, a current-run ETA or a demonstrated improvement. They support inspecting visual phase timing first. No additional live-run monitor or new workflow was started to obtain them.
 
+### 2026-12-11 operating follow-up
+
+The existing release owner observed completed v0.5.3 attempt 1, source
+`b1f094e3f178b3c0cea25d086ace691f3a0e11cb`, run `48850050435`. The
+[29-job timing receipt](2026-12-11-v053-attempt1-timings.json) was acquired from
+the explicit attempt endpoint after completion, without another CI monitor.
+Visual captures took 191.20 minutes, desktop export 29.70, and Windows package
+qualification 14.20. The eight unit shards took 23.25–45.47 minutes; Linux/Windows
+kernel jobs took 28.88/28.57 and Mac source correctness 70.15. The executed-job
+window was 198.18 minutes. These observations extend the earlier capture range;
+they are not an ETA, matched performance comparison or native Mac package claim.
+
+Integration stopped during dependency installation after a Microsoft Ubuntu
+repository HTTP403. The aggregate failed and publication skipped. Its 2.22-minute
+setup failure is not a measurement of full integration, and successful captures
+and export did not qualify publication. The authorized unchanged-source retry
+was handled separately; this receipt records attempt 1 only.
+
+The [operating manual](../../../../tools/release/README.md#observe-one-exact-run)
+now describes optional terminal waiting, phase transitions and local observer
+snapshots. They preserve failure verdicts and do not add API calls for step
+progress. Local snapshots are recovery hints, not authenticated release receipts
+or a guarantee of crash durability/model wake-up. The existing publisher and
+download verification remain separate.
+
 ## 8. Tag and release immutability
 
 **Question:** Do annotated tags and rechecks eliminate publication races?
