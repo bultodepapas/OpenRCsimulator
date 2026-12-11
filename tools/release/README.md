@@ -124,6 +124,59 @@ project's checked import or source-drift check. Select local checks by actual
 dependencies. A local quick pass is partial; the final tag workflow still supplies
 its required full tests, native checks, captures, export and publication gates.
 
+### Check generated consumers
+
+Resolve these dependencies before freezing the candidate. Regenerate through the
+owning tool, inspect the complete output diff and run its checks; a stored source
+hash can be stale even when the calculated values or geometry are unchanged.
+
+| Changed input | Consumer and procedure |
+| --- | --- |
+| Project version | [D11g renewal](../../docs/research/aero-consistency/D11g/README.md#r02-provenance-qualification-for-v4). Compare the complete baseline/candidate inventory and numerical/provenance fields before updating both guards. Keep aircraft bytes and goldens unchanged for metadata-only renewal; exercise separate source/version negative controls. |
+| Companion solver or guarded behavior source | [Companion renewal](../companions/README.md). Solver rebind and behavior/profile renewal are distinct; UI/orchestration sources can be guarded too. Reuse production evidence only after checking its actual unchanged inputs. |
+| Supplemental aircraft notices or the project's Twin Porter provenance notice | [Notice-only skin-kit refresh](../skins/README.md#generate), `build_guide.py --refresh-notices --output-dir <fresh-external-scratch>`. Review every other member's bytes and attributes, retain original third-party licences, then run `test_skin_kits.py`. A notice change does not require rebuilding Blender models. |
+| Economics source dossiers | `python3 research/crash-economics/build_catalog.py`, its `--check`, `build_runtime.py --check` and the owning tests. Inspect amounts as well as source hashes. |
+| Woodland-edge source files | `python3 tools/trees/place_woodland_edges.py --out <fresh-scratch-file>` for comparison, then the owning generator/checks. Verify positions/envelopes and tree keepouts before concluding that a diff is provenance-only. |
+
+For a release-wide generated-source sweep on Linux/WSL, use the existing phase:
+
+```sh
+OPENRC_TEST_PART=integration-source OPENRC_KEEP_GOING=1 bash app/test.sh
+```
+
+Match the **generator environment** in `.github/workflows/ci.yml` first, including
+`research/skywalker-x8/X8-06/requirements.txt` and
+`research/extra-300-electric/requirements.txt`. Its pinned Pillow/zlib versions
+can differ from the visual-authoring environment. A missing local Python module
+is a setup failure, not evidence that the selected source failed. Reuse a valid
+sweep for unchanged inputs; the exact-tag required CI remains separate.
+
+### Stage durations
+
+Plan for hours of unattended CI, not a sequence of quick model checks. The
+[historical timing receipt](../../docs/research/release-readiness/PT1-CI-00/release-automation-research-2026-11-14.md#7-critical-path-optimization)
+records completed v0.2.7 run `43328373987`; current workflow limits and conditions
+remain authoritative.
+
+| Stage | Timing evidence and interpretation |
+| --- | --- |
+| Units and source/runtime integration | Eight unit shards run independently. The historical integration job took 56.97 minutes; it is not a unit-shard estimate. |
+| Native qualification | Linux, Windows and macOS work overlaps other jobs. Consult the owning workflow's limits and the current observed step; a native request or a reference fallback is not native coverage. |
+| Visual captures | The workflow records observed jobs of 1h45m–2h48m and a 240-minute limit. The historical job took 128.80 minutes. One `app/capture.sh` step can remain active for hours without a new step event. |
+| Desktop exports | Historical job: 26.72 minutes, after its native dependencies. |
+| Publication | Historical job: 4.43 minutes, after the required gates and export/package checks. |
+| Download verification and website | Read actual published ZIP sizes and available scratch space. Fresh transfer and hashing, eleven locales and public deployment checks remain after CI. |
+
+These are observations, not an ETA or an acceptance threshold. The historical
+first executed job to last completion was 139.30 minutes while summed concurrent
+job durations were 499.48 minutes; neither includes a promise about today's queue,
+runner, cache or network. Do not add parallel durations. The observer status file
+records available job start/completion times and elapsed seconds from the same
+API snapshots; missing or invalid optional timing is omitted. Latest job records
+can be reused from an earlier attempt, so record artifact-producing and observed
+gate attempts separately when known. Record a new run's measured timings only
+after observing them, with its source/ref/run identity.
+
 ### Observe one exact run
 
 After the reviewed annotated tag and commit are pushed atomically, resolve its
@@ -132,13 +185,18 @@ does not qualify publication. Pin the full commit, tag, run ID and repository:
 
 ```sh
 python3 tools/release/watch.py --repository bultodepapas/OpenRCsimulator \
-  --run-id RUN_ID --expected-commit FULL_REVIEWED_COMMIT --expected-tag vX.Y.Z
+  --run-id RUN_ID --expected-commit FULL_REVIEWED_COMMIT --expected-tag vX.Y.Z \
+  --wait-terminal --status-file tmp/RELEASE/watch-01.json
 ```
 
-`--once` inspects without sleeping. Repeating this command with the same identity
-resumes observation; it does not trigger another workflow. Polling uses real
-sleeps and backs off while the observed state is unchanged. Output is limited to
-state transitions, observed failures and the terminal verdict. Failures identify
+Create the ignored release directory first and retain the native process handle.
+`--once` inspects without sleeping. A new observer after confirmed termination
+uses the same frozen identity and a **fresh** status path; it does not trigger
+another workflow. Polling sleeps start at 60 seconds and back off to 300 seconds
+while job/run state is unchanged. The default observer deadline is six hours.
+Output contains job/run transitions, active-step changes, failures and the
+terminal verdict. Step progress uses the already fetched response and does not
+reset backoff or add API calls. Failures identify
 the job/step and a command to obtain its log. An alert arrives on the next poll,
 not as an instantaneous push notification. API errors have bounded retries;
 timeout, identity mismatch and unavailable state never become successful results.
@@ -151,18 +209,65 @@ retry loop. Raw response bodies, headers and `gh` stderr are never printed.
 Alerts distinguish a `publication gate` from an `other job`; the latter can still
 be a required upstream dependency, so it is not automatically informational.
 
+`--wait-terminal` keeps the observer alive after a blocked publication gate until
+the workflow ends, while retaining a nonzero verdict. This is useful before a
+reviewed infrastructure retry: GitHub rejects a job rerun while its workflow is
+still active. The default without this option retains fast exit on a blocked
+gate; that exit does not establish terminal workflow status. `--once` with
+`--wait-terminal` returns pending while the run is active, including blocked gates.
+
+The optional `--status-file` exclusively reserves a fresh path and atomically
+replaces its own JSON snapshots. It stores expected identity, observed attempt,
+job/active-step/timing summaries and the observer exit result. It contains no
+credentials or raw logs. It is a recovery hint, not an authenticated receipt,
+proof of a live owner, instant notification or verification of release bytes.
+`publication_gates_succeeded: false` means success is not established; inspect
+the observer exit code and observed run state to distinguish pending from failure.
+After a crash or I/O error it can be absent, stale or incomplete; compare the
+native handle/output and current GitHub state before recovery. A PID alone does
+not prove ownership. Writing it neither saves CI progress nor resumes a workflow.
+
 The deadline bounds scheduled waits and individual requests; OS process creation
 can delay timeout handling. Raw `gh` stdout/stderr capture is not byte-capped.
 Interrupting observation does not cancel CI, and no descendant-process cleanup
 guarantee is made. Do not describe these waits as a strict memory/process-tree bound.
 
-For an AI client, launch one asynchronous monitor and retain its process handle.
-Wait with the client's nonblocking wait/sleep facility; consume only new bounded
-output. Keep user updates at the active session's required cadence, using useful
-milestones. Do not fetch every job through another tool in parallel, print full
-logs into context or rerun unchanged checks because a poll was quiet. Retain a
-failing log locally and read its failing step or bounded tail first. If the user
-requests other work while waiting, preserve this candidate and its monitor.
+For an AI client, launch once asynchronously and do independent work between
+actual events. The Python watcher performs polling/sleeping without model calls;
+the client still needs its own supported wait or completion mechanism. An async
+process, `notify` call or local JSON file does not by itself establish unattended
+model wake-up. Keep the active client's required user-communication cadence with
+concise useful updates; empty output provides no new CI conclusion.
+
+For the currently supported Codex process-session route, consume incremental
+output by waiting on the existing handle. This combines sleep and read in one
+call instead of alternating `clock.sleep`, empty reads and separate job queries:
+
+```javascript
+// @exec: {"yield_time_ms": 55000, "max_output_tokens": 2500}
+const result = await tools.write_stdin({
+  session_id: OWNED_SESSION_ID, chars: "", yield_time_ms: 50000, max_output_tokens: 2000
+});
+text(result);
+```
+
+Adapt to the actual tool schema and wait limits; this example stays below a
+60-second blocking limit. The outer wait avoids a default 30-second exec yield.
+If exec returns a running **cell** ID, `functions.wait` takes that cell ID;
+`write_stdin` takes the **process session** ID. Collect the final exit status.
+Output arriving early is not guaranteed to wake the tool immediately. This is a
+bounded fallback, not a promise of zero model turns or measured token savings.
+When the client provides verified background-completion events, prefer those.
+Outside an agent client the same CLI runs unattended in an ordinary terminal or
+job runner until its final verdict.
+
+Keep only one reader/owner and sufficient output capacity for alerts. When piping
+to `tee` in Bash, use `set -o pipefail` so the watcher failure is retained. A quiet
+poll is not a reason to reread logs, fetch every job in a second loop, speculate
+about a hang or rerun unchanged checks. Retain a named failing log locally and
+read its failed step or bounded tail first; a running job's logs may be unavailable
+until completion. If the user requests other work while waiting, preserve the
+candidate and monitor rather than recreating either.
 
 On failure, inspect the first actionable gate. A deterministic failure requires
 a reviewed fix and a new candidate identity; preserve failed tags and evidence.
