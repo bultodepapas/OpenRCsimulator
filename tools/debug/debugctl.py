@@ -465,7 +465,9 @@ def _launch_local(argv: list[str]) -> int:
             if exported:
                 print("exported bridge sessions require a debug template with the debug bridge enabled", file=sys.stderr)
             tail(out / "engine.log")
-            return 2
+            # 130 keeps the operator's interruption distinct from a launch failure, so a
+            # supervising campaign cancels instead of starting its next case.
+            return 130 if isinstance(error, KeyboardInterrupt) else 2
     _OWNED_PROCESSES[process.pid] = process
     session["pid"] = ready["result"]["pid"]
     write_private(SESSIONS / f"{chosen}.json", session)

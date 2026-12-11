@@ -106,7 +106,7 @@ class RunnerProgressTests(unittest.TestCase):
                     runner.run(catalog.scenario("smoke", {"headless": True}), root / "run", godot=str(root / "absent"))
             freeze.assert_not_called()
 
-    def _run(self, root: Path, launch_action, sleep_action=None):
+    def _run(self, root: Path, launch_action, sleep_action=None, overrides=None):
         engine = root / "engine.bin"
         engine.write_bytes(b"fixture engine")
         output = root / "run"
@@ -139,7 +139,7 @@ class RunnerProgressTests(unittest.TestCase):
             if sleep_action is not None:
                 stack.enter_context(mock.patch.object(runner.time, "sleep", side_effect=lambda seconds: sleep_action(output)))
             stack.enter_context(contextlib.redirect_stdout(printed))
-            path, result = runner.run(catalog.scenario("smoke", {"headless": True}), output)
+            path, result = runner.run(catalog.scenario("smoke", {"headless": True, **(overrides or {})}), output)
         return path, result, stopped, printed.getvalue()
 
     def test_partial_progress_retries_then_prints_phase_and_paths(self):
@@ -162,19 +162,71 @@ class RunnerProgressTests(unittest.TestCase):
             self.assertIn("phase loading", printed)
             self.assertIn(str(path / "bridge/engine.log"), printed)
 
-    def test_live_error_identifies_diagnostic_and_stops_owned_process(self):
+    def test_live_error_is_recorded_with_its_phase_and_the_scenario_continues(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            def launch(output):
+                (output / "bridge").mkdir()
+                (output / "bridge/engine.log").write_text("hello\nSCRIPT ERROR: useful detail\nERROR: second\n", encoding="utf-8")
+                runner.write_json(output / "progress.json", {"cycle": 0, "phase": "recover", "state": "running", "elapsed_s": 3.0})
+
+            steps = itertools.count()
+
+            def sleep(output):
+                if next(steps) == 1:
+                    runner.write_json(output / "runtime.json", {"complete": True})
+
+            path, result, stopped, printed = self._run(Path(temporary).resolve(), launch, sleep)
+            self.assertEqual(result["state"], "runtime_finished")
+            live = result["engine_errors_live"]
+            self.assertEqual(live["count"], 2)
+            self.assertEqual(live["first"]["message"], "useful detail")
+            self.assertEqual(live["first"]["line"], 2)
+            self.assertEqual(live["first"]["phase"], "recover")
+            self.assertEqual([record["line"] for record in live["records"]], [2, 3])
+            self.assertIn("useful detail", printed)
+            self.assertIn("continuing (fail_fast off)", printed)
+            self.assertEqual(stopped, [[]])
+            self.assertEqual(result["log"]["counts"]["error"], 2)
+            self.assertTrue((path / "execution.json").is_file())
+
+    def test_fail_fast_stops_at_the_first_live_error(self):
         with tempfile.TemporaryDirectory() as temporary:
             def launch(output):
                 (output / "bridge").mkdir()
                 (output / "bridge/engine.log").write_text("hello\nSCRIPT ERROR: useful detail\n", encoding="utf-8")
 
-            path, result, stopped, printed = self._run(Path(temporary).resolve(), launch)
+            path, result, stopped, printed = self._run(Path(temporary).resolve(), launch, overrides={"fail_fast": True})
             self.assertEqual(result["state"], "failed")
             self.assertIn("SCRIPT ERROR at log line 2: useful detail", result["failure"])
+            self.assertEqual(result["engine_errors_live"]["first"]["message"], "useful detail")
             self.assertIn("useful detail", printed)
             self.assertEqual(stopped, [[]])
             self.assertEqual(result["log"]["counts"]["error"], 1)
             self.assertTrue((path / "execution.json").is_file())
+
+    def test_stalled_heartbeat_ends_the_wait_before_the_scenario_deadline(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            def launch(output):
+                (output / "bridge").mkdir()
+                (output / "bridge/engine.log").write_text("hello\n", encoding="utf-8")
+                runner.write_json(output / "progress.json", {"cycle": 0, "phase": "loading", "state": "running", "elapsed_s": 9.0})
+
+            path, result, stopped, printed = self._run(Path(temporary).resolve(), launch, overrides={"timeout_s": 3600})
+            self.assertEqual(result["state"], "failed")
+            self.assertIn("heartbeat stalled", result["failure"])
+            self.assertIn("loading", result["failure"])
+            self.assertEqual(stopped, [[]])
+
+    def test_missing_first_heartbeat_is_reported_as_an_observer_that_never_started(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            def launch(output):
+                (output / "bridge").mkdir()
+                (output / "bridge/engine.log").write_text("hello\n", encoding="utf-8")
+
+            _, result, stopped, _ = self._run(Path(temporary).resolve(), launch, overrides={"timeout_s": 3600})
+            self.assertEqual(result["state"], "failed")
+            self.assertIn("no driver progress", result["failure"])
+            self.assertEqual(stopped, [[]])
 
     def test_final_scan_failure_still_writes_failure_receipt(self):
         with tempfile.TemporaryDirectory() as temporary, mock.patch.object(runner, "LOG_SCAN_LIMIT", 20):

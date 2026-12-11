@@ -85,7 +85,7 @@ def scenario(name: str, overrides: dict | None = None) -> dict:
 def validate(value: dict, *, resolved: bool = False) -> None:
     if not isinstance(value, dict):
         raise ValueError("manifest must be an object")
-    allowed = set(BASE) | {"id", "phases", "output_dir", "watch_frames", "require_native", "monitor_hardware",
+    allowed = set(BASE) | {"id", "phases", "output_dir", "watch_frames", "require_native", "monitor_hardware", "fail_fast",
                            "rendering_method", "rendering_driver", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale",
                            "dynamic_resolution_fps"}
     if resolved:
@@ -105,7 +105,7 @@ def validate(value: dict, *, resolved: bool = False) -> None:
             raise ValueError(f"unsupported {key}: {value[key]!r}")
     if type(value["headless"]) is not bool:
         raise ValueError("headless must be boolean")
-    for key in ("watch_frames", "require_native", "monitor_hardware"):
+    for key in ("watch_frames", "require_native", "monitor_hardware", "fail_fast"):
         if key in value and type(value[key]) is not bool:
             raise ValueError(f"{key} must be boolean")
     for key, choices in {

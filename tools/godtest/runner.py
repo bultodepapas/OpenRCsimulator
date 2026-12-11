@@ -33,6 +33,14 @@ CACHE_FILES = ("uid_cache.bin", "global_script_class_cache.cfg", "extension_list
 IMPORT_DESCRIPTOR_LIMIT = 8 * 1024 * 1024
 
 
+# A driver heartbeat (progress.json) arrives every second while the main thread runs.
+# A stalled heartbeat with a live process means a hung main thread or a silent refusal;
+# waiting for the full scenario deadline would only delay the same verdict.
+HEARTBEAT_STALL_S = 180.0
+FIRST_HEARTBEAT_S = 90.0
+LIVE_ENGINE_ERROR_RECORDS = 20
+
+
 def default_output_root() -> Path:
     configured = os.environ.get("OPENRC_GODTEST_OUTPUT_ROOT")
     if configured:
@@ -70,8 +78,12 @@ class _LiveLog:
         self.line = 1
         self.prefix = ""
         self.continuation = False
+        self.pending: list[dict] = []
 
     def poll(self) -> dict | None:
+        """The next diagnostic, oldest first; None when nothing new. Scanning never stops at a match."""
+        if self.pending:
+            return self.pending.pop(0)
         try:
             with self.path.open("rb") as stream:
                 stat = os.fstat(stream.fileno())
@@ -89,7 +101,7 @@ class _LiveLog:
             # deny access. The final scan still decides whether logs are valid.
             return None
         if not block:
-            return None
+            return self.pending.pop(0) if self.pending else None
         decoded = self.decoder.decode(block)
         self.characters += len(decoded)
         if self.characters > LOG_SCAN_LIMIT:
@@ -101,15 +113,28 @@ class _LiveLog:
                 self.prefix += fragment[:remaining]
                 clean = ANSI.sub("", self.prefix).rstrip("\r")
                 match = DIAGNOSTIC.match(clean)
-                if match and match[1] != "WARNING":
-                    return {"kind": match[1], "line": self.line, "message": _brief(match[2])}
+                if match and match[1] != "WARNING" and len(self.pending) < 256:
+                    self.pending.append({"kind": match[1], "line": self.line, "message": _brief(match[2])})
                 if len(fragment) > remaining:
                     self.continuation = True
             if index < len(fragments) - 1:
                 self.prefix = ""
                 self.continuation = False
                 self.line += 1
-        return None
+        return self.pending.pop(0) if self.pending else None
+
+
+def _note_engine_error(capture: dict, diagnostic: dict, phase: tuple | None, elapsed_s: float, fail_fast: bool) -> None:
+    """Retain a live engine diagnostic with the phase it interrupted; the final log scan stays authoritative."""
+    live = capture.setdefault("engine_errors_live", {"count": 0, "first": None, "records": [], "fail_fast": fail_fast})
+    record = dict(diagnostic, phase=phase[1] if phase else None, cycle=phase[0] if phase else None, elapsed_s=round(elapsed_s, 3))
+    live["count"] += 1
+    if live["first"] is None:
+        live["first"] = record
+        print(f"  engine {diagnostic['kind']} at log line {diagnostic['line']} during phase {record['phase'] or 'startup'}: "
+              f"{diagnostic['message']}" + ("" if fail_fast else "; continuing (fail_fast off)"), flush=True)
+    if len(live["records"]) < LIVE_ENGINE_ERROR_RECORDS:
+        live["records"].append(record)
 
 
 def write_json(path: Path, value: dict) -> None:
@@ -483,8 +508,8 @@ def environment(values: dict):
 
 
 def _call(function, arguments) -> tuple[int, dict]:
-    captured = io.StringIO()
-    with contextlib.redirect_stdout(captured):
+    captured, errors = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(errors):
         status = function(arguments)
     lines = captured.getvalue().splitlines()
     result = {}
@@ -498,6 +523,9 @@ def _call(function, arguments) -> tuple[int, dict]:
             break
     if not result:
         result = {"detail": captured.getvalue()[-4000:]}
+    # debugctl explains refusals (port in use, no display, readiness timeout) on stderr.
+    if errors.getvalue().strip():
+        result["stderr"] = errors.getvalue()[-4000:]
     return status, result
 
 
@@ -648,9 +676,12 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
         with environment(child_env):
             status, launch = _call(bridge.launch, launcher)
         capture["launch_to_bridge_s"] = time.monotonic() - launch_began
+        if status == 130:
+            raise KeyboardInterrupt
         if status or not launch.get("ok"):
             raise RuntimeError(f"launcher refused: {launch}")
         launched = True
+        bridge_ready_at = time.monotonic()
         print(f"  debug bridge ready after {capture['launch_to_bridge_s']:.1f} s", flush=True)
         capture["launch"] = {key: value for key, value in launch.items() if key not in ("token", "use")}
         session = bridge.session_for(int(launch["port"]))
@@ -680,10 +711,14 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
             gpu_sampler = GpuSampler(interval=1, max_samples=4000)
             gpu_sampler.start()
             capture["gpu_observation"]["start_returned_usec"] = time.perf_counter_ns() // 1000
-        deadline = launch_began + float(manifest["timeout_s"]) + 10
+        # The driver measures its own deadline from its start, which precedes bridge
+        # readiness, so it always fires first; this outer bound only catches a lost process.
+        deadline = max(launch_began + float(manifest["timeout_s"]) + 10, bridge_ready_at + float(manifest["timeout_s"]) + 15)
         last_phase = None
         last_notice = time.monotonic()
         next_progress_poll = 0.0
+        heartbeat = {"elapsed": None, "at": bridge_ready_at, "seen": False}
+        fail_fast = bool(manifest.get("fail_fast", False))
         live_log = _LiveLog(path / "bridge/engine.log")
         while not (path / "runtime.json").exists():
             if monitor:
@@ -698,15 +733,18 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
             if sampler:
                 sampler.poll()
             now = time.monotonic()
-            if now - launch_began > 2:
-                diagnostic = live_log.poll()
-                if diagnostic:
-                    raise RuntimeError(f"engine {diagnostic['kind']} at log line {diagnostic['line']}: "
-                                       f"{diagnostic['message']}; see {live_log.path}")
+            if heartbeat["seen"] and now - heartbeat["at"] > HEARTBEAT_STALL_S:
+                raise RuntimeError(f"driver heartbeat stalled for {now - heartbeat['at']:.0f} s during "
+                                   f"{_brief(last_phase[1] if last_phase else 'startup')}; the main thread hung or the observer stopped")
+            if not heartbeat["seen"] and now - bridge_ready_at > FIRST_HEARTBEAT_S:
+                raise RuntimeError(f"no driver progress within {FIRST_HEARTBEAT_S:.0f} s of bridge readiness; "
+                                   f"the benchmark observer did not start; see {live_log.path}")
             if now >= next_progress_poll:
                 next_progress_poll = now + 1.0
                 try:
                     progress = read_json(path / "progress.json", 65536)
+                    if progress.get("elapsed_s") != heartbeat["elapsed"]:
+                        heartbeat.update(elapsed=progress.get("elapsed_s"), at=now, seen=True)
                     phase = (progress.get("cycle"), progress.get("phase"), progress.get("state"), progress.get("reason"))
                     if phase != last_phase:
                         detail = f"cycle {_brief(phase[0])}, phase {_brief(phase[1] or 'finishing')}, state {_brief(phase[2] or 'unknown')}"
@@ -719,6 +757,16 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
                     # Progress is advisory. A replacement may be busy, absent or
                     # incomplete while the separate final report is published.
                     capture["progress_read_retries"] = capture.get("progress_read_retries", 0) + 1
+            # After the progress poll so a diagnostic is attributed to the phase it interrupted.
+            if now - launch_began > 2:
+                while True:
+                    diagnostic = live_log.poll()
+                    if not diagnostic:
+                        break
+                    _note_engine_error(capture, diagnostic, last_phase, now - launch_began, fail_fast)
+                    if fail_fast:
+                        raise RuntimeError(f"engine {diagnostic['kind']} at log line {diagnostic['line']}: "
+                                           f"{diagnostic['message']}; see {live_log.path}")
             if now - last_notice >= 15:
                 detail = f"cycle {_brief(last_phase[0])}, phase {_brief(last_phase[1] or 'finishing')}" if last_phase else "waiting for scenario progress"
                 print(f"  {detail} ({now - launch_began:.0f} s elapsed)", flush=True)
@@ -728,8 +776,8 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
         print("  scenario finished; collecting final evidence", flush=True)
     except (OSError, RuntimeError, ValueError, TimeoutError, KeyboardInterrupt) as error:
         interrupted = isinstance(error, KeyboardInterrupt)
-        capture["failure"] = f"{type(error).__name__}: {error}"
-        capture["state"] = "timeout" if timed_out else "failed"
+        capture["failure"] = f"{type(error).__name__}: {error or 'cancelled'}"
+        capture["state"] = "timeout" if timed_out else "cancelled" if interrupted else "failed"
         print(f"  {capture['failure']}; output: {path}", flush=True)
     finally:
         if sampler:
@@ -771,9 +819,15 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
             print("  stopping owned application", flush=True)
             with environment({"OPENRC_DEBUG_BRIDGE": launch["port"]}):
                 status, stopped = _call(bridge.stop, [])
-                if status or not stopped.get("stopped"):
-                    status, stopped = _call(bridge.stop, ["--force"])
+                if not stopped.get("stopped"):
+                    # Only an unstopped process justifies force; a crash report from the first
+                    # attempt (exit code, signal, script stack) is the evidence and must survive.
+                    forced_status, forced = _call(bridge.stop, ["--force"])
+                    stopped = dict(forced, first_attempt=dict(stopped, command_status=status))
+                    status = forced_status
                 capture["shutdown"] = dict(stopped, command_status=status)
+                if stopped.get("crash"):
+                    print(f"  engine crashed: {_brief(stopped['crash'].get('reason', stopped['crash']))}", flush=True)
         if monitor and monitor.thread.is_alive():
             # A socket should have a bounded timeout; tearing down its bridge also
             # unblocks it if the initial join deadline was exceeded.
@@ -797,23 +851,37 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
                     capture["state"] = "failed"
                 print(f"  final engine log inspection failed: {capture['log_error']}; see {log}", flush=True)
         print("  verifying final source and engine evidence", flush=True)
-        after = source_identity()
-        write_json(path / "identity.after.json", after)
-        capture["working_tree_changed"] = before["digest"] != after["digest"]
-        capture["changed_frozen_files"] = check_frozen(snapshot)
-        if launch_snapshot is not snapshot:
-            capture["changed_launch_files"] = check_frozen(launch_snapshot)
-            capture["changed_frozen_files"] += ["mac-source/" + name for name in capture["changed_launch_files"]]
-        capture["source_changed"] = bool(capture["changed_frozen_files"])
-        changed_engine = []
-        for name, digest in capture["engine_files"].items():
-            try:
-                if file_hash(Path(name)) != digest:
+        try:
+            after = source_identity()
+            write_json(path / "identity.after.json", after)
+            capture["working_tree_changed"] = before["digest"] != after["digest"]
+            capture["changed_frozen_files"] = check_frozen(snapshot)
+            if launch_snapshot is not snapshot:
+                capture["changed_launch_files"] = check_frozen(launch_snapshot)
+                capture["changed_frozen_files"] += ["mac-source/" + name for name in capture["changed_launch_files"]]
+            capture["source_changed"] = bool(capture["changed_frozen_files"])
+            changed_engine = []
+            for name, digest in capture["engine_files"].items():
+                try:
+                    if file_hash(Path(name)) != digest:
+                        changed_engine.append(name)
+                except OSError:
                     changed_engine.append(name)
-            except OSError:
-                changed_engine.append(name)
-        capture["engine_files_changed"] = changed_engine
-        write_json(path / "execution.json", capture)
+            capture["engine_files_changed"] = changed_engine
+        except (Exception, KeyboardInterrupt) as error:
+            # The receipt must still record the run; unverified identity fails closed.
+            interrupted = interrupted or isinstance(error, KeyboardInterrupt)
+            capture["final_verification_error"] = f"{type(error).__name__}: {error}"
+            capture.setdefault("source_changed", None)
+            capture.setdefault("engine_files_changed", None)
+            if not capture["failure"]:
+                capture["failure"] = "final source/engine verification failed: " + capture["final_verification_error"]
+                capture["state"] = "cancelled" if interrupted else "failed"
+            print(f"  {capture['failure']}", flush=True)
+        try:
+            write_json(path / "execution.json", capture)
+        except OSError as error:
+            print(f"  cannot write execution receipt: {error}", flush=True)
     if interrupted:
         raise KeyboardInterrupt
     return path, capture

@@ -109,7 +109,12 @@ class AdmissionBudgetTests(unittest.TestCase):
         self.assertEqual(admission.CASE_LAUNCH_RETRY_MAX_S, launcher_min[0].args[0].value)
         deadline = next(node.value for node in ast.walk(runner) if isinstance(node, ast.Assign)
                         and any(isinstance(target, ast.Name) and target.id == "deadline" for target in node.targets))
-        self.assertEqual(deadline.right.value, admission.CASE_DEADLINE_GRACE_S)
+        # GOD-14b: the outer bound is the later of launch-based grace and bridge-ready grace plus
+        # readiness polling slack; both terms stay inside the admission allowances.
+        self.assertIsInstance(deadline, ast.Call)
+        self.assertEqual(deadline.func.id, "max")
+        self.assertEqual(deadline.args[0].right.value, admission.CASE_DEADLINE_GRACE_S)
+        self.assertEqual(deadline.args[1].right.value, admission.CASE_DEADLINE_GRACE_S + admission.CASE_LAUNCH_POLL_ALLOWANCE_S)
         local_launch = function("tools/debug/debugctl.py", "_launch_local")
         self.assertTrue(any(len(call.args) == 1 and isinstance(call.args[0], ast.Constant)
                             and call.args[0].value == 2 for call in calls(local_launch, "range")))

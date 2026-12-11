@@ -145,8 +145,16 @@ The complete Stik route attempts progressive takeoff, right climb, farmhouse and
 flag gates, a five-wall-second menu pause, right circuit, roll, loop, approach,
 landing, stopping, lighting changes, Home weather change/reload and clean close.
 Maneuver failure remains visible; earlier samples survive. Exit 1 includes partial
-coverage or ineligible data. Exit 2 is configuration/tool failure. The command may
-finish its collection while reporting an aircraft accident or failed phase.
+coverage or ineligible data. Exit 2 is configuration/tool failure, including an
+unexpected tool exception. Exit 130 is cancellation (Ctrl-C, SIGTERM or SIGHUP);
+owned-process cleanup runs and no later suite case starts. The command may finish
+its collection while reporting an aircraft accident or failed phase: a benchmark
+pilot outcome (deadline, lost clearance, left area) or an accident fails only its
+phase, the Home return is still observed and later cycles still run. Only an
+instrumentation fault (lost session, simulation fault, lost input ownership)
+seals the run early. The driver records a `failure_snapshot` (phase, tick, state,
+holds, top screen) at the first failure and every engine error with its phase in
+`runtime.json` and `events.jsonl`.
 Landing/contact observations include the minimum supported-wheel runway margin.
 An observed wheel outside the runway rectangle is shown separately in JSON/HTML;
 completed stopping coverage does not establish a successful runway landing.
@@ -204,9 +212,16 @@ supervision and is not a performance result.
 
 The local launcher prints the output directory and engine log before preparing
 the snapshot. While the app runs, it announces the current phase, reports elapsed
-time during long phases and shows the first engine error with its log line.
-The final report checks the retained log for errors and the completion marker.
-On an enrolled host the worker writes this progress to its attempt output.
+time during long phases and shows the first engine error with its log line and
+phase. Engine errors are recorded in `execution.json` (`engine_errors_live`) and
+the scenario continues, so later phases keep their evidence; the final report still
+marks the data ineligible. `--fail-fast` stops at the first error instead. A driver
+heartbeat (`progress.json`) that stalls for three minutes, or never starts within
+90 s of bridge readiness, ends the wait early with that reason. A crash report from
+the first stop attempt (exit code, signal, script stack) is retained even when a
+forced stop follows. The final report checks the retained log for errors and the
+completion marker. On an enrolled host the worker writes this progress to its
+attempt output.
 
 `frametimes.json` has format `openrc-godtest-frames-v1`. It reuses FrameSamples'
 bounded v3 stream, percentiles and writer, but its endpoint is a scenario event.
@@ -293,11 +308,14 @@ python tools/godot/run_checked.py --timeout 60 -- <absolute-godot> --headless --
 python tools/godot/run_checked.py --timeout 60 --require-text 'GOD_FRAME_TESTS: 0 failed' -- <absolute-godot> --headless --path app --script <absolute-repo>/research/performance/godtest/test_frames.gd -- --test-output=<fresh-absolute-output>
 ```
 
-`app/test.sh` runs `research/performance/godtest/test_graphics_profile.gd` in its
-required integration-runtime partition, with explicit paths in a fresh disposable
-profile directory (also on macOS, which ignores XDG_DATA_HOME/APPDATA).
-It checks the real policy and preference writer, driver startup preparation and
-Home readback, including omitted lightweight fields and invalid recommendations.
+`app/test.sh` runs the GOD TEST fixtures under `research/performance/godtest/`
+in its required integration-runtime partition, with explicit paths in fresh
+disposable profile and output directories (also on macOS, which ignores
+XDG_DATA_HOME/APPDATA): `test_graphics_profile.gd` (real policy and preference
+writer, driver startup preparation and Home readback), `test_outcome_semantics.gd`
+(pilot outcomes end their phase only, accidents keep the Home return, a sealed run
+stays quiet), `test_menu_safety.gd`, `test_startup_guard.gd`, `test_pilot.gd`,
+`test_runway_circuit.gd` and `test_frames.gd`.
 The Python fixtures check the matching receipt reducer and resume source binding.
 Headless evidence checks configuration consistency only; rendered effects and
 target-hardware performance require the admitted rendered tour.

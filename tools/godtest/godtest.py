@@ -7,6 +7,8 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import signal
+import traceback
 import sys
 import time
 import uuid
@@ -19,7 +21,9 @@ import runner
 
 def parser():
     result = argparse.ArgumentParser(prog="godtest", description=__doc__, allow_abbrev=False,
-                                     epilog="Try 'godtest list --brief', 'godtest quick --dry-run' or 'godtest run drone-hover'.")
+                                     epilog="Exit codes: 0 passed; 1 a case failed, is partial or ineligible; "
+                                            "2 configuration or tool fault; 130 cancelled (Ctrl-C, SIGTERM, SIGHUP). "
+                                            "Try 'godtest list --brief', 'godtest quick --dry-run' or 'godtest run drone-hover'.")
     sub = result.add_subparsers(dest="command", required=True)
     listing = sub.add_parser("list", help="show scenarios, aircraft and suites", allow_abbrev=False)
     listing.add_argument("--brief", action="store_true", help="one line per scenario with aircraft and flight phases")
@@ -70,6 +74,8 @@ def parser():
         command.add_argument("--phase-timeout-s", type=float)
         command.add_argument("--repeats", type=int, default=1)
         command.add_argument("--resources", action="store_true")
+        command.add_argument("--fail-fast", action="store_true", default=None, dest="fail_fast",
+                             help="stop the scenario at the first engine error line instead of recording it and continuing")
         command.add_argument("--godot", help="native editor/debug executable")
         command.add_argument("--snapshot", type=Path, help="reuse a verified prior snapshot.json instead of copying another project")
         command.add_argument("--out", type=Path, help="fresh run directory; suite creates numbered children")
@@ -324,13 +330,11 @@ def resume_suite(args) -> int:
         if manifest["id"] != entry["scenario"]:
             raise ValueError("suite entry differs from its requested scenario")
         execution = read_json(original / "execution.json")
-        command = execution.get("command", [])
-        if not command or not Path(command[0]).is_file():
-            raise ValueError("matching prior engine executable is unavailable")
+        engine = _prior_engine(execution)
         snapshot = read_json(original / "snapshot.json")
         print(f"Retrying {index+1}/{len(previous['cases'])}: {manifest['id']}", flush=True)
         output = destination / f"{index+1:03d}-{manifest['id']}"
-        path, _ = run(manifest, output, godot=command[0], resources=bool(execution.get("resource_sampling", (original / "resources.json").exists())), snapshot=snapshot)
+        path, _ = run(manifest, output, godot=engine, resources=bool(execution.get("resource_sampling", (original / "resources.json").exists())), snapshot=snapshot)
         current = report(path)
         attempts.append({key: entry.get(key) for key in ("run_dir", "execution", "data", "coverage", "flight", "issues")})
         outcome = {key: current[key] for key in ("run_dir", "scenario", "aircraft", "execution", "data", "coverage", "flight", "performance", "issues")}
@@ -343,8 +347,34 @@ def resume_suite(args) -> int:
     return 0 if all(_case_success(report(Path(item["run_dir"]), write=False)) for item in outcomes) else 1
 
 
+def _prior_engine(execution: dict) -> str:
+    """The pinned engine of a retained run: its hashed engine file, never a display wrapper such as xvfb-run."""
+    engine_files = execution.get("engine_files")
+    candidates = list(engine_files) if isinstance(engine_files, dict) and engine_files else list(execution.get("command", [])[:1])
+    for candidate in candidates:
+        if isinstance(candidate, str) and Path(candidate).is_file() and not Path(candidate).name.startswith("xvfb-run"):
+            return candidate
+    raise ValueError("matching prior engine executable is unavailable")
+
+
+def _cancel_on_signal(signum, _frame) -> None:
+    raise KeyboardInterrupt(f"signal {signum}")
+
+
+def _install_cancellation_handlers() -> None:
+    """A tool timeout or closed terminal must still run owned-process cleanup."""
+    for name in ("SIGTERM", "SIGHUP", "SIGBREAK"):
+        number = getattr(signal, name, None)
+        if number is None:
+            continue
+        try:
+            signal.signal(number, _cancel_on_signal)
+        except (ValueError, OSError):
+            pass  # not the main thread, or unsupported on this platform
+
+
 def plan(args) -> list[dict]:
-    overrides = {key: getattr(args, key) for key in ("aircraft", "time", "weather", "sky", "start", "landscape", "scene_detail", "camera", "entry", "seed", "cycles", "sample_s", "pause_s", "timeout_s", "phase_timeout_s", "headless", "rendering_method", "rendering_driver", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale", "dynamic_resolution_fps") if getattr(args, key) is not None}
+    overrides = {key: getattr(args, key) for key in ("aircraft", "time", "weather", "sky", "start", "landscape", "scene_detail", "camera", "entry", "seed", "cycles", "sample_s", "pause_s", "timeout_s", "phase_timeout_s", "headless", "rendering_method", "rendering_driver", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale", "dynamic_resolution_fps", "fail_fast") if getattr(args, key, None) is not None}
     if args.resolution:
         try:
             overrides["resolution"] = [int(n) for n in args.resolution.lower().split("x")]
@@ -500,6 +530,8 @@ def main(argv=None) -> int:
         cli.print_help()
         return 0
     args = cli.parse_args(argv)
+    if args.command not in ("list", "report", "compare") and not getattr(args, "dry_run", False):
+        _install_cancellation_handlers()
     try:
         if args.command == "list":
             vehicles = catalog.FAMILIES[args.family] if args.family else catalog.VEHICLES
@@ -600,10 +632,14 @@ def main(argv=None) -> int:
             return 0 if _tour_success(summary) else 1
         return 0 if all_passed else 1
     except KeyboardInterrupt:
-        print("godtest: interrupted; owned launch cleanup attempted; no subsequent suite cases started", file=sys.stderr)
+        print("godtest: cancelled; owned launch cleanup attempted; no subsequent suite cases started", file=sys.stderr)
         return 130
     except (OSError, ValueError, RuntimeError, KeyError, TypeError) as error:
         print(f"godtest: {error}", file=sys.stderr)
+        return 2
+    except Exception as error:  # a tool fault is never a failed benchmark
+        print(f"godtest: internal error {type(error).__name__}: {error}", file=sys.stderr)
+        print("".join(traceback.format_exception(error)[-6:]), file=sys.stderr)
         return 2
 
 
