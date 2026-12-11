@@ -59,7 +59,7 @@ A Good Enemy helper read the first version. Its required fixes were made the sam
 ## Open
 
 - A capture under the Native technique with the pavilion.
-- At night the barrier and the pilot station already shadow the field floods and the pilot-station lamp: [night captures](../../night-flight-lighting/night-light-audit-2026-12-11.md#first-captures-same-day). The traced lamp light shows grain on near surfaces.
+- At night the barrier and the pilot station already shadow the field floods and the pilot-station lamp: [night captures](../../night-flight-lighting/night-light-audit-2026-12-11.md#first-captures-same-day). The traced lamp light shows grain on the station's thin rails beside the lamp; an angular limit on the lamp disc did not remove it.
 - The barrier's 24 m sphere: split the chunk or use per-part spheres, then measure again.
 - The whole field returns to the shadow maps whenever the aircraft is hidden.
 - People, parked vehicles and parked aircraft are MultiMesh batches and stay untraced.

@@ -75,7 +75,7 @@ Club field, dark night, Soft club lights with the fire on, RTX 3060 Ti at 1920×
 
 - Top row, the flightline barrier under the mast floods: in the normal renderer it casts no shadow; traced, it throws a sharp one. W2's defect is real and the traced mode removes it for the barrier.
 - Bottom row, the pilot station after FW-93: the new lamp lights the station in both renderers. Before FW-93 that corner of the frame was black.
-- Traced, the station shows grain where the lamp's light is sampled close to it. The traced lights use one to four jittered rays and no filter. This needs more rays for near lights or a spatial filter before the mode is delivered.
+- Traced, the station shows grain where the lamp's light is sampled close to it. The traced lights use one to four jittered rays and no filter. Limiting the lamp disc to about 2° as seen from the receiver was tried the same day and changed nothing, so the grain is not penumbra sampling. The likely cause is rays from thin rails hitting the station's own geometry beside the lamp. Open; it must be resolved before the mode is delivered.
 - The pavilion looks the same in all three captures from 28 m: glowing windows and sconces, a faint porch, black ground around it. W1 stands.
 - The campfire is a small warm patch at that distance. Its new flicker cannot be judged from a still; a sequence from the side is still owed.
 - A1 and A4 after step 18C: [lamp wash capture](../../plans/night-flight-lighting.md#lamps-that-light-their-surroundings-fw-rgb-18).

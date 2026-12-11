@@ -45,7 +45,10 @@ static func aircraft_casters(model: Node3D) -> Array[MeshInstance3D]:
 		var instance := entry.instance as MeshInstance3D
 		var mesh := instance.mesh
 		for surface in mesh.get_surface_count():
-			if mesh.surface_get_primitive_type(surface) == Mesh.PRIMITIVE_TRIANGLES and Projected.surface_casts(instance, surface):
+			# Only ArrayMesh can hold lines or points; primitive meshes are triangle lists.
+			if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES:
+				continue
+			if Projected.surface_casts(instance, surface):
 				nodes.append(instance)
 				break
 	return nodes

@@ -14,6 +14,12 @@
 ## (render/ray_tracing/static_casters.gd). They follow the aircraft's rule: owned only while ACTIVE, switched out of
 ## the shadow maps with their projected field cues hidden, and restored in the same call as the aircraft. The field's
 ## shadow policy hands them back through `yield_world_casters` / `resume_world_casters` around its own cast changes.
+##
+## VQ-RT-E4 stage 1 (developer argument `--rt_scene=engine`): on a lane engine with patch 0006 the renderer owns the
+## caster scene. The controller then creates no registry or device objects: it marks the casters' instances
+## (render/ray_tracing/engine_scene.gd), enables the engine scene for the world's scenario and sends only the sun,
+## lamp and ambient parameters each frame. Ownership follows the same rule, confirmed from the engine's status.
+## The script registry stays the default and the reference.
 extends Node
 
 const Registry := preload("res://render/ray_tracing/scene_registry.gd")
@@ -23,6 +29,7 @@ const Lights := preload("res://render/ray_tracing/light_selection.gd")
 const StaticCasters := preload("res://render/ray_tracing/static_casters.gd")
 const Projected := preload("res://render/projected_shadow.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
+const EngineScene := preload("res://render/ray_tracing/engine_scene.gd")
 ## Group of the field shadow policy's hook (render/shadow_field_policy.gd RT_WORLD_OWNERS).
 const WORLD_OWNER_GROUP := &"ray_tracing_world_owners"
 ## The field's projected-cue manager (render/field_projected_shadows.gd).
@@ -139,6 +146,22 @@ static var _world_generation := 0
 ## The once-per-second check of the admitted nodes' transforms and tree state (a few microseconds on the Club field).
 const STATIC_CHECK_MS := 1000
 
+## VQ-RT-E4: "script" (the registry, default) or "engine" (patch 0006's engine-owned scene). Set before `configure`;
+## developer-only. "engine" falls back to "script" when the engine cannot provide it; describe() says why.
+var caster_scene := "script"
+## The engine-owned scene's marks and enable state; null in script mode (then no engine-scene call is made).
+var _engine_scene: RefCounted = null
+var _caster_scene_reason := "not_started"
+var _engine_check_due_ms := 0
+## Confirmation checks that found BLAS builds still queued; they wait without counting as failed attempts.
+var _engine_pending_checks := 0
+## Once owned, the engine status is checked at this cadence; a failed build or an emptied TLAS steps back.
+const ENGINE_CHECK_MS := 1000
+## Confirmation checks (each CONFIRM_FRAMES apart) that may find builds queued before the engine scene is given up.
+const MAX_ENGINE_PENDING_CHECKS := 150
+## The sphere argument the engine scene ignores; shared so a frame allocates none.
+static var _no_spheres := PackedVector4Array()
+
 
 ## Starts binding `airplane` (the builder's Dictionary, already tagged for shadow articulation).
 ## Returns false with `reason` set when the request cannot proceed; nothing is retained in that case.
@@ -162,15 +185,22 @@ func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, 
 		return _refuse("aircraft has no casting geometry")
 	_bounds = shape.get("bounds", AABB())
 	integrated = _engine(&"openrc_rt_is_available") == true
-	_lamp_api = integrated and RenderingServer.has_method(&"openrc_rt_set_lights")
-	_ambient_api = integrated and RenderingServer.has_method(&"openrc_rt_set_ambient")
+	_lamp_api = integrated and _engine_has(&"openrc_rt_set_lights")
+	_ambient_api = integrated and _engine_has(&"openrc_rt_set_ambient")
+	var engine_owned := _resolve_caster_scene()
 	_prepare_static()
 	state = State.BINDING
 	reason = "preparing"
-	_registry = Registry.new()
 	_claim = weakref(self)
 	_world_generation += 1
-	RenderingServer.call_on_render_thread(_bind.bind(_registry, shape, _static_plan, _world_generation))
+	if engine_owned:
+		# VQ-RT-E4: no registry, device or TLAS; the render thread only runs the device self-test.
+		_engine_scene = EngineScene.new()
+		_engine_scene.engine = _engine
+		RenderingServer.call_on_render_thread(_bind_engine)
+	else:
+		_registry = Registry.new()
+		RenderingServer.call_on_render_thread(_bind.bind(_registry, shape, _static_plan, _world_generation))
 	RenderingServer.frame_pre_draw.connect(_pre_draw)
 	_connected = true
 	return true
@@ -209,6 +239,8 @@ func yield_ownership() -> void:
 		_stop_tracing()
 		state = State.SUSPENDED
 		reason = "yielded"
+	if _engine_scene != null:
+		_engine_scene.unmark_all() # VQ-RT-E4: the yield releases every mark, whatever the state
 
 
 ## Ends the hold of `yield_ownership`; the aircraft leaves the shadow maps again only after a new confirmation.
@@ -218,12 +250,18 @@ func resume() -> void:
 	if state == State.SUSPENDED and reason == "yielded":
 		state = State.READY
 		reason = "preparing"
+	# VQ-RT-E4: the cue was re-bound with the aircraft in the shadow maps; its caster set (meshes may have been
+	# replaced) is taken again and marked at the next traced frame.
+	if _engine_scene != null and _engine_scene.enabled and _owned.is_empty():
+		_engine_scene.unmark_all()
+		_engine_scene.set_aircraft(_model)
 
 
 ## Ends ray tracing for this aircraft: restores casting now and frees GPU objects on the render thread.
 func retire() -> void:
 	if state == State.RETIRED:
 		return
+	_end_engine_scene()
 	_restore_casting()
 	_drop_static()
 	_stop_tracing()
@@ -249,9 +287,13 @@ func retire() -> void:
 
 
 func describe() -> Dictionary:
+	var status := _engine_status() if integrated else {}
 	return {"state": State.keys()[state], "reason": reason, "owns_aircraft": owns_aircraft(), "samples": samples,
 		"seam": "integrated" if integrated else "composite", "frames_submitted": _frames_submitted, "held": _held,
-		"engine_status": _engine_status() if integrated else {}, "lights": _describe_lamps(),
+		"caster_scene": {"requested": caster_scene, "effective": "engine" if _engine_scene != null else "script",
+			"reason": _caster_scene_reason},
+		"engine_scene": _engine_scene.describe(status) if _engine_scene != null else {},
+		"engine_status": status, "lights": _describe_lamps(),
 		"owned_meshes": _owned.size(), "registry": _registry.describe() if _registry != null else {},
 		"static": _describe_static(),
 		"traced_frames": _effect.traced_frames if _effect != null else 0,
@@ -283,10 +325,36 @@ func _release_claim() -> void:
 
 ## Calls a method of the ray-tracing lane engine. The official engine has none of them: nothing is called there.
 func _engine(method: StringName, arguments: Array = []) -> Variant:
-	if not RenderingServer.has_method(method):
+	if not _engine_has(method):
 		return null
 	_engine_calls += 1
 	return RenderingServer.callv(method, arguments)
+
+
+## Whether the running engine has a lane method.
+func _engine_has(method: StringName) -> bool:
+	return RenderingServer.has_method(method)
+
+
+## VQ-RT-E4: honours `caster_scene == "engine"` only on the integrated seam of an engine whose status offers the
+## engine-owned scene; otherwise the script registry is used and `_caster_scene_reason` records why.
+func _resolve_caster_scene() -> bool:
+	if caster_scene != "engine":
+		_caster_scene_reason = "requested" if caster_scene == "script" else "unknown request '%s'" % caster_scene
+		return false
+	if not integrated:
+		_caster_scene_reason = "seam not integrated"
+		return false
+	if not (_engine_has(EngineScene.ENABLE) and _engine_has(EngineScene.MARK)):
+		_caster_scene_reason = "engine has no caster-scene API (patch 0006)"
+		return false
+	var status := _engine_status()
+	if status.get("engine_scene_available", false) != true:
+		var error := str(status.get("engine_error", ""))
+		_caster_scene_reason = "engine scene unavailable" + (": " + error if error != "" else "")
+		return false
+	_caster_scene_reason = ""
+	return true
 
 
 ## Main thread; waits for the render thread.
@@ -318,6 +386,40 @@ func _bind(registry: RefCounted, shape: Dictionary, static_plan: Dictionary = {}
 			return
 		_static_bind_error = registry.static_error
 	_bound = true
+
+
+## VQ-RT-E4, render thread: the engine owns the scene, so binding only runs the device self-test (it checks the
+## device, not the scene). The marks and the enable follow on the main thread (`_begin_engine_scene`).
+func _bind_engine() -> void:
+	if state == State.RETIRED:
+		return
+	var test := SelfTest.run(RenderingServer.get_rendering_device())
+	if not bool(test.passed):
+		_bind_error = "self_test_failed"
+		return
+	_bound = true
+
+
+## VQ-RT-E4, main thread, when binding ends: enables the engine scene for the aircraft's world and takes the
+## aircraft's caster set. The marks are applied with the first traced frame. False with `_bind_error` set on failure.
+func _begin_engine_scene() -> bool:
+	if not is_instance_valid(_model) or not _model.is_inside_tree() or _model.get_world_3d() == null:
+		_bind_error = "aircraft is not in a world"
+		return false
+	_engine_scene.enable(_model.get_world_3d())
+	_engine_scene.set_aircraft(_model)
+	_engine_check_due_ms = 0
+	_engine_pending_checks = 0
+	return true
+
+
+## VQ-RT-E4: stops tracing, removes every mark and disables the engine scene; retire and fail call it before any
+## cast setting is restored, so no frame is drawn with both the traced and the shadow-map shadow.
+func _end_engine_scene() -> void:
+	if _engine_scene == null or not _engine_scene.enabled:
+		return
+	_stop_tracing()
+	_engine_scene.disable()
 
 
 ## Main thread, flight load. Collects and merges the static world once (VQ-RT-S5); nothing walks the scene later.
@@ -391,6 +493,10 @@ func _pre_draw() -> void:
 					_attach_effect()
 				if _static_bind_error != "":
 					_drop_static(_static_bind_error) # no chunks were built: the static world stays with the shadow maps
+				if _engine_scene != null and not _begin_engine_scene():
+					_fail(_bind_error)
+					bind_finished.emit(_bind_error)
+					return
 				state = State.READY
 				bind_finished.emit("")
 		State.FAILED, State.RETIRED, State.IDLE:
@@ -426,6 +532,8 @@ func _pre_draw() -> void:
 		state = State.READY
 		_confirmed_from = -1
 	_submit_frame(caster)
+	if state == State.ACTIVE and _engine_scene != null:
+		_recheck_engine_scene()
 	var traced: int = _frames_submitted if integrated else int(_effect.traced_frames)
 	if state == State.READY:
 		# Tracing must be seen running before the aircraft leaves the shadow maps; until then both draw.
@@ -439,16 +547,60 @@ func _pre_draw() -> void:
 ## report the scene in use, for the sun light that cast this frame; the status query waits for the render thread,
 ## so it runs once per attempt, and a scene that never confirms ends ray tracing.
 func _confirm(traced: int, caster: DirectionalLight3D) -> void:
-	if integrated and (_submitted_light != caster or not status_confirms(_engine_status())):
+	var status := _engine_status() if integrated and _submitted_light == caster else {}
+	if integrated and (_submitted_light != caster or not status_confirms(status)):
 		_confirm_attempts += 1
 		_confirmed_from = traced
 		if _confirm_attempts >= MAX_CONFIRM_ATTEMPTS:
 			_fail("engine did not confirm the traced scene")
 		return
+	if _engine_scene != null:
+		# VQ-RT-E4: the engine's own scene must be complete: enabled, no error or failed build, nothing queued and at
+		# least one instance in its TLAS. Queued builds are progress (eight per frame): checked again later.
+		var verdict: String = EngineScene.verdict(status)
+		if verdict == EngineScene.PENDING:
+			_engine_pending_checks += 1
+			_confirmed_from = traced
+			if _engine_pending_checks > MAX_ENGINE_PENDING_CHECKS:
+				_fail("engine BLAS builds did not finish")
+			return
+		if verdict.begins_with("failed:"):
+			_fail(verdict.trim_prefix("failed: "))
+			return
+		if verdict != "":
+			_confirm_attempts += 1
+			_confirmed_from = traced
+			if _confirm_attempts >= MAX_CONFIRM_ATTEMPTS:
+				_fail(verdict)
+			return
 	if _take_casting():
 		_confirm_attempts = 0
+		_engine_pending_checks = 0
+		_engine_check_due_ms = Time.get_ticks_msec() + ENGINE_CHECK_MS
 		state = State.ACTIVE
 		reason = ""
+
+
+## VQ-RT-E4, main thread, while owned: once per ENGINE_CHECK_MS the engine status is read (it waits for the render
+## thread). A failed build ends ray tracing; a scene that lost its instances (a mark dropped with a replaced mesh, a
+## disabled scene) hands the casters back to the shadow maps, takes the caster set again and must confirm anew.
+func _recheck_engine_scene() -> void:
+	var now := Time.get_ticks_msec()
+	if now < _engine_check_due_ms:
+		return
+	_engine_check_due_ms = now + ENGINE_CHECK_MS
+	var verdict: String = EngineScene.verdict(_engine_status())
+	if verdict == "" or verdict == EngineScene.PENDING:
+		return
+	if verdict.begins_with("failed:"):
+		_fail(verdict.trim_prefix("failed: "))
+		return
+	_restore_casting()
+	_engine_scene.unmark_all()
+	_engine_scene.set_aircraft(_model)
+	state = State.READY
+	reason = "engine scene lost: " + verdict
+	_confirmed_from = -1
 
 
 ## Publishes this frame. `caster` is the sun light ShadowSettings selected this frame, or null when only lamps trace;
@@ -461,6 +613,9 @@ func _submit_frame(caster: DirectionalLight3D) -> void:
 	if caster == null and lamps.is_empty() and not _ambient_wanted():
 		if _scene_live:
 			_stop_tracing()
+		return
+	if _engine_scene != null:
+		_submit_engine_frame(caster, lamps)
 		return
 	_registry.include_exclusive = _reconcile_static()
 	_registry.snapshot()
@@ -499,6 +654,32 @@ func _submit_frame(caster: DirectionalLight3D) -> void:
 	RenderingServer.call_on_render_thread(_commit_frame.bind(_registry, frame, snapshot.instances, snapshot.spheres))
 
 
+## VQ-RT-E4, main thread: the engine rebuilds its TLAS from the marked instances before the scenario is drawn, so
+## the frame's parameters are sent from here. frame_pre_draw runs on the main thread before the draw is queued, and
+## these RenderingServer methods are queued commands, so they apply to this frame as the render-thread commit does in
+## script mode. The marks follow the static world's exclusive state of this frame (no-ops when unchanged).
+func _submit_engine_frame(caster: DirectionalLight3D, lamps: Array[Dictionary]) -> void:
+	_engine_scene.mark_all(_static_nodes, _reconcile_static())
+	_scene_live = true
+	_submitted_light = caster
+	if caster != null:
+		_engine(&"openrc_rt_set_scene", [RID(), caster.global_transform.basis.z,
+			tan(deg_to_rad(maxf(caster.light_angular_distance, 0.01) * 0.5)), samples, _no_spheres, 0])
+		_frames_submitted += 1
+	else:
+		# Matches no directional light, so the sun keeps its shadow-map shadow and only the listed lamps trace.
+		_engine(&"openrc_rt_set_scene", [RID(),
+			Lights.decoy_direction([_sun.global_transform.basis.z] if _sun.is_inside_tree() else []), 0.0, 1, _no_spheres, 0])
+	if not lamps.is_empty() or _lights_live:
+		_engine(&"openrc_rt_set_lights", [Lights.pack(lamps), Lights.light_samples(samples)])
+		_lights_live = not lamps.is_empty()
+	if not lamps.is_empty():
+		_lamp_frames += 1
+	if _ambient_api:
+		_engine(&"openrc_rt_set_ambient", [ambient_samples, ambient_range_m, 1.0])
+	_lamps = lamps
+
+
 ## The ambient term needs the scene alive even when neither the sun nor a lamp traces.
 func _ambient_wanted() -> bool:
 	return _ambient_api and ambient_samples > 0
@@ -510,7 +691,11 @@ func _stop_tracing() -> void:
 	_submitted_light = null
 	_lamps = []
 	if integrated:
-		_engine(&"openrc_rt_set_scene", [RID(), Vector3.UP, 0.0, 1, PackedVector4Array(), 0])
+		var engine_owned: bool = _engine_scene != null and _engine_scene.enabled
+		# VQ-RT-E4: with the engine scene on, the TLAS argument is ignored and only a zero sun direction stops tracing.
+		_engine(&"openrc_rt_set_scene", [RID(), Vector3.ZERO if engine_owned else Vector3.UP, 0.0, 1, _no_spheres, 0])
+		if engine_owned:
+			_engine_scene.unmark_all()
 		if _lights_live:
 			_lights_live = false
 			_engine(&"openrc_rt_set_lights", [PackedVector4Array(), 1])
@@ -774,6 +959,8 @@ func _static_change() -> String:
 ## The static world takes no further part in this flight: casts and cues are restored, the signals disconnected and
 ## the registry stops including its chunks and spheres. `why` is reported by describe(); retire and fail pass none.
 func _drop_static(why: String = "") -> void:
+	if _engine_scene != null:
+		_engine_scene.unmark_static()
 	_restore_static()
 	for entry: Dictionary in _static_nodes:
 		var node := (entry.node as WeakRef).get_ref() as MeshInstance3D
@@ -813,6 +1000,7 @@ func _describe_static() -> Dictionary:
 
 
 func _fail(why: String) -> void:
+	_end_engine_scene()
 	_restore_casting()
 	_drop_static()
 	_stop_tracing()

@@ -3509,8 +3509,9 @@ func _cycle_shadow_mode() -> void:
 
 
 ## Arguments after `--`: --capture, --inspect, --scripted, --t=3.0, --roll=1, --out=/path.png, --trace=/path.csv,
-## --rt=aircraft_shadows [--rt_samples=16] [--rt_lights=off] [--rt_ambient=<0..16>] [--rt_world=on|off] (VQ-RT-S1 developer request for the ray-traced aircraft
-## shadow; VQ-RT-N1 night lamps trace on the lane engine unless --rt_lights=off; VQ-RT-S5 static field objects join with --rt_world=on, default off),
+## --rt=aircraft_shadows [--rt_samples=16] [--rt_lights=off] [--rt_ambient=<0..16>] [--rt_world=on|off] [--rt_scene=script|engine] (VQ-RT-S1 developer request for the ray-traced aircraft
+## shadow; VQ-RT-N1 night lamps trace on the lane engine unless --rt_lights=off; VQ-RT-S5 static field objects join with --rt_world=on, default off;
+## VQ-RT-E4 --rt_scene=engine uses the lane engine's own caster scene (patch 0006) when it offers it, default script),
 ## --alt=4 (start altitude, m), --autozoom=0, --view=pilot|chase|flyby|orbit|closeup|fpv (CAM-04), --look_az=90 --look_el=10 --look_alt=30 (fixed landscape review view),
 ## --hide_airplane (readability reference), --hide_treeline (L6c tree-mask reference; refused without field objects),
 ## --visual_pose=level --visual_distance=100 [--visual_elevation=1.6 --visual_azimuth=0] (synthetic inspection,
@@ -3795,7 +3796,9 @@ func _sky_ambient_linear() -> Vector3:
 ## self-test record. Only an aircraft drawn through its own meshes is admitted; the batched flight shell keeps the
 ## shadow maps. VQ-RT-N1: on the lane engine the controller also traces the night lamps near the aircraft;
 ## `--rt_lights=off` keeps them untraced for comparison captures. VQ-RT-S5: `--rt_world=on` adds the field's static
-## opaque objects, collected once here at flight load; off by default until the tier is measured.
+## opaque objects, collected once here at flight load; off by default until the tier is measured. VQ-RT-E4:
+## `--rt_scene=engine` lets the lane engine build the caster scene itself (patch 0006); the controller falls back to the
+## script registry, the default and reference, when the engine does not offer it.
 func _start_ray_tracing() -> void:
 	var args: Dictionary = _user_args()
 	var developer := str(args.get("rt", "")) == "aircraft_shadows"
@@ -3819,6 +3822,7 @@ func _start_ray_tracing() -> void:
 	_ray_tracing.ambient_samples = clampi(int(args.get("rt_ambient", 0)), 0, 16) # VQ-RT-O1, lane engine only
 	_ray_tracing.world_casters = str(args.get("rt_world", "off")) == "on" # VQ-RT-S5, developer-only
 	_ray_tracing.world_root = _field_node
+	_ray_tracing.caster_scene = str(args.get("rt_scene", "script")) # VQ-RT-E4, developer-only
 	var balance := str(args.get("rt_sun_to_ambient", "")).split_floats(",")
 	if balance.size() == 3:
 		_ray_tracing.sun_to_ambient_override = Vector3(balance[0], balance[1], balance[2])
@@ -3962,7 +3966,8 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 	_update_hud()
 	# VQ-RT-S1: let a requested ray-traced shadow bind and take over before the frame is captured.
 	if is_instance_valid(_ray_tracing):
-		for _frame: int in 40:
+		# The engine-owned scene builds eight surfaces per frame, so an aircraft with the static world needs more frames.
+		for _frame: int in 40 if _ray_tracing.caster_scene != "engine" else 240:
 			if _ray_tracing.owns_aircraft() or _ray_tracing.state == _ray_tracing.State.FAILED:
 				break
 			await RenderingServer.frame_post_draw
