@@ -136,15 +136,15 @@ p51d-mustang-120/radiolink_red_arc*: "Radiolink Red Arc", an original
 air-race sponsor livery for the procedural P-51D ("Signal" concept). The shader
 paints white, charcoal and Radiolink red (sampled from the logo) in the
 airframe's object space, as the stock natural-metal finish does, and keeps its
-panel lines away from the logos. Red ripples radiate from the spinner across a
-charcoal cowl; the outermost becomes a charcoal-edged sweep that climbs over the
-spine into a red fin and rudder, and a matching wave crosses both wing faces into
-red tips. The design is original; no historical unit markings or other company
+panel lines away from the logos. A red nose cap and red rings around the thrust
+axis signal across a charcoal cowl; the outermost becomes a charcoal-edged sweep
+that climbs over the spine into a red fin and rudder with a white speed stripe,
+and a matching wave crosses both wing faces and the belly into red tips. The design is original; no historical unit markings or other company
 liveries are copied. The official Radiolink logo (radiolink_logo.webp, SHA-256
 b6c11823396545adbe3717620858e204144350ae82265d11ef285c60c422c43d, from
 https://radiolink.com.cn/icon/radiolink_logo.webp, 2026-12-11) is only scaled
 (2x Lanczos) into radiolink_red_arc_logo.png and projected, aspect preserved,
-on both rear flanks, a white field on each side of the fin, both upper wing
+on both rear flanks, the fin's speed stripe on each side, both upper wing
 panels and both wing undersides. Its unchanged copy and provenance are in
 p51d-mustang-120/sources/. Radiolink retains its trademark rights; the owner
 decided to publish this livery on 2026-12-11. Rebuild or verify the atlas with

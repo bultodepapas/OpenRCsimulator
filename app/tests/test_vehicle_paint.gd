@@ -254,12 +254,14 @@ func _check_p51_radiolink() -> void:
 	var spinner := airframe.find_child("spinner", true, false) as MeshInstance3D
 	var rudder := airframe.find_child("rudder", true, false) as MeshInstance3D
 	var rudder_tab := airframe.find_child("rudder_tab", true, false) as MeshInstance3D
+	var cowl_band := airframe.find_child("cowl_band", true, false) as MeshInstance3D
 	var canopy := airframe.find_child("canopy", true, false) as MeshInstance3D
 	var red := Color("e6212b")
-	check("Radiolink paints the spinner, rudder and rudder tab red and keeps the canopy glass",
+	check("Radiolink paints the nose cap, rudder and rudder tab red and keeps the canopy glass",
 		(spinner.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(red)
 		and (rudder.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(red)
 		and (rudder_tab.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(red)
+		and (cowl_band.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(red)
 		and canopy.get_surface_override_material(0) == null)
 	VehiclePaint.apply(airframe, family, skin)
 	check("Radiolink reapplies from the stock finish", fuselage.get_active_material(0).get_meta(VehiclePaint.ORIGIN_META, null) == stock_fuselage)
