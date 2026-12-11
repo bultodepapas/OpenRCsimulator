@@ -350,6 +350,15 @@ adaptive-flight geometric equivalence, fixed input-tape rendered replay, repeate
 paired statistics and automatic regression promotion remain pending. An eligible
 single pair is still an exploratory screen, not a statistical regression verdict.
 
+### Compact tour summaries
+
+`tour_compact.py summarize <suite> --host H --label L --source SHA [--out file.json]`
+writes one compact JSON per performance-tour suite (per-case verdicts, per-phase
+FPS, percentiles, typical render/physics/process split, pace, counters, loading,
+CPU/RSS) from the retained reports and frame streams, without rewriting the
+suite. `tour_compact.py compare old.json new.json` prints the flight-circuit and
+whole-case Markdown tables used by the dated research records.
+
 ### Diagnose a saved run
 
 `godtest diagnose <run-or-suite-directory> [--fps 60] [--json] [--out <fresh directory>]`
