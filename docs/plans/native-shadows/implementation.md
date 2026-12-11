@@ -39,6 +39,8 @@ Stage one immutable transaction on the presentation owner after its **last** vie
 
 ## In-memory contract
 
+Apply [per-primitive admission](work-packages.md#geometry-admission) before aggregation. The following view refers to the [publication and revision tables](work-packages.md#how-to-publish-a-consistent-frame). The frame tick belongs to the session. Retain actor-local ticks, including stopped companions, in the roster.
+
 Sketch for the first header. Define real value types and fixed sizes in the same PR. Never serialize C++ spans, padding or pointers.
 
 ```cpp
@@ -46,9 +48,11 @@ struct Handle { std::uint32_t index, generation; };
 struct FrameKey {
     std::uint64_t world, epoch, acceptedTick, renderSequence;
     std::uint64_t sceneRevision, policyRevision, lightRevision;
+    std::uint64_t layoutRevision, damageRevision, rosterGeneration;
 };
 struct Caster {
-    Handle part, mesh, material;
+    Handle actorOrPlacement, part, mesh, material;
+    std::uint32_t primitiveIndex;
     Affine3d worldFromLocal;
     Bounds3d sweptBounds;
     std::uint64_t poseRevision, coverageRevision;
@@ -60,6 +64,8 @@ struct FrameView {
     PresentationClocks clocks;
     CelestialLight primary;
     SkySample steppedSky, displayedSky;
+    std::span<const ActorSample> actors;
+    std::span<const PrimitiveRecord> primitives;
     std::span<const RotorInterval> rotors;
     WeatherView weather;
     std::span<const Camera> views;

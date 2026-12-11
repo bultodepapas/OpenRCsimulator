@@ -16,6 +16,8 @@ Compute `Lcamera = Tview Lsurface + LinScatter`, then exposure, tone mapping and
 
 ## Content contract
 
+Use the [source-specific activity tests](work-packages.md#field-lighting-and-activity-extensions) for eligibility, motion, and field changes. In particular use post-displacement triangle positions on Club water, fixed geometry on the Kamo and background radiance only for Phoenix imagery. A body hold may leave rotor phase advancing. A failed companion can retain a visible aircraft.
+
 | Family | Native caster | Receiver, failure and test |
 | --- | --- | --- |
 | Rigid fuselage, wing, landing gear, spars | Full mesh first. Stable part, installation and pivot IDs. Shadow-only mesh for verified rigid opaque parts. Correct reflected winding. | Real self-shadow and incoming scenery. Test stopped wheel, loaded stance, gear up/down, folds, 90° bank and 180° roll. Missing part data rejects proxy selection. |

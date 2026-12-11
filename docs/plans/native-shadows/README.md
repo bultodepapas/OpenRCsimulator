@@ -4,6 +4,8 @@
 
 The rendering team owns this proposal alongside platform, vehicle presentation, field, lighting, graphics settings and performance. The [roadmap](../../../ROADMAP.md) sets priority. The [current guide](../shadows.md) describes the shipping controls. No runtime change or default switch is part of this branch.
 
+The [29 implementation steps](work-packages.md) include a [follow-up on upstream ray tracing](../../research/native-shadows-2026-12-11/internal.md#registry-and-composite-follow-up). Start with the provider inventory and procedural C++ proof. Use the existing engine experiments as comparison cases.
+
 ## First decision
 
 Build a standalone C++20 renderer slice that draws a moving aircraft, runway, roof and their lighting into its **own presented frame**. Prove it with the editor, engine binary, project, extension bindings and caches absent. Start with direct Vulkan on Windows and Linux, and a Metal backend on macOS. OpenRC owns the visibility algorithm, shaders, resources, render graph, diagnostics and fallback. Hardware shader kernels run on the GPU. C++ owns their inputs and dispatch. The [source audit](../../research/native-shadows-2026-12-11/README.md) explains why the current Native option and the C++ kernel do not provide this path.
@@ -12,6 +14,8 @@ The first flight target is a Jensen Stik flare past a shelter at low sun. The pi
 
 | If you are implementing… | Start with |
 | --- | --- |
+| First code reviews, owners, dependencies and failure tests | [Detailed work packages](work-packages.md) |
+| Current code paths, evidence and counterexamples | [Twelve internal investigations](../../research/native-shadows-2026-12-11/internal.md) |
 | Engine-independent data, device, frame graph, settings and cache | [C++ contracts and integration](implementation.md) |
 | Projection, bias, shared visibility taps and sunlight | [Math and algorithms](math.md) |
 | Aircraft mechanisms, vegetation, atmosphere, local lights and water | [Content and lighting](lighting.md) |
@@ -27,7 +31,7 @@ The goal concerns all shadow producers and consumers. Keep unrelated UI and simu
 
 ## Delivery order
 
-The packet numbers below are local to this proposal. Each maps to an existing VQ-04b step. A packet is one reviewable change or series with its own failure path. Do not combine a new filter, geometry reduction and adaptive resolution in the same comparison.
+Use the [work packages](work-packages.md) to split each packet into changes with explicit acceptance and stop conditions. The packet numbers below are local to this proposal. Each maps to an existing VQ-04b step. A packet is one reviewable change or series with its own failure path. Do not combine a new filter, geometry reduction and adaptive resolution in the same comparison.
 
 | Packet and owner | Deliverable and dependencies | Exit or stop condition |
 | --- | --- | --- |

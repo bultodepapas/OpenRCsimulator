@@ -62,26 +62,56 @@ def run(source):
         raise RuntimeError(result)
 
 
+EXTRA = {
+    "intake.cpp": [
+        ("frozen-pivot", "97.6*rad", "0.*rad", "right wheel bottom disagrees with the authored path"),
+        ("skip-compression", "center.y+compression+.6", "center.y+.6", "extension-only cache missed"),
+        ("aggregate-only", " || !std::all_of(mesh.begin(), mesh.end(), triangle_list)",
+         "", "invalid local triangle list admitted"),
+        ("unsafe-removal", "mesh.empty() ? Result::remove : Result::reject",
+         "Result::remove", "ambiguous removal"),
+    ],
+    "receivers.cpp": [
+        ("mean-plane", "return (vertex(-half, 6, t) + vertex(half, 6, t)) / 2;",
+         "return 0.0;", "edge interpolation"),
+        ("smooth-crest", "return (vertex(-half, 6, t) + vertex(half, 6, t)) / 2;",
+         "return vertex(0, 6, t);", "edge interpolation"),
+        ("linear-fade", "u * u * (3 - 2 * u)", "u", "shore fade evaluated after interpolation"),
+        ("diagonal-only", "std::hypot(2.0, 1.0, 1.0)", "one_diagonal", "affine corner excluded"),
+        ("eye-offset", "reference_offset = 1e-6", "reference_offset = probe_offset(distance_m)",
+         "thin blocker skipped"),
+        ("radians", "elevation_degrees * pi / 180", "elevation_degrees", "wrong low sun section"),
+    ],
+}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--original", type=Path, help="check a copy of the 29b5e52 reference")
     args = parser.parse_args()
     source = args.original or Path(__file__).with_name("reference.cpp")
     expected = ORIGINAL if args.original else EXPECTED
-    base = source.read_text(encoding="utf-8")
-    if run(base) != "PASS":
-        raise RuntimeError("Clean reference failed")
+    sources = {source.name: source.read_text(encoding="utf-8")}
+    jobs = [(source.name, *row, expected[row[0]]) for row in CASES]
+    if not args.original:
+        for filename, cases in EXTRA.items():
+            sources[filename] = source.with_name(filename).read_text(encoding="utf-8")
+            jobs.extend((filename, *row) for row in cases)
+    for filename, base in sources.items():
+        if run(base) != "PASS":
+            raise RuntimeError(f"Clean {filename} failed")
 
     def test(row):
-        name, old, new = row
+        filename, name, old, new, wanted = row
+        base = sources[filename]
         if base.count(old) != 1:
             raise RuntimeError(f"Update mutation anchor for {name}")
-        return name, run(base.replace(old, new))
+        return name, run(base.replace(old, new)), wanted
 
     failures = 0
     with ThreadPoolExecutor(max_workers=3) as pool:
-        for name, outcome in pool.map(test, CASES):
-            matched = outcome == expected[name]
+        for name, outcome, wanted in pool.map(test, jobs):
+            matched = outcome == wanted
             print(name, outcome, "OK" if matched else "UNEXPECTED", flush=True)
             failures += int(not matched)
     if failures:
@@ -89,7 +119,8 @@ def main():
     if args.original:
         print("REPRODUCED original: 5 rejected faults, 6 escaped faults, 1 harmless control")
     else:
-        print("PASS clean reference, 11 rejected faults, 1 harmless control")
+        rejected = sum(row[-1] != "PASS" for row in jobs)
+        print(f"PASS clean sources, {rejected} rejected faults, {len(jobs) - rejected} harmless control")
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 
 VQ-04b-S03/S05/S07 · Standalone C++20 experiment · 11 December 2026
 
-Run from the repository root on a Linux development machine. The [mathematical reference](reference.cpp) and [adversarial fixtures](adversarial.cpp) use only the C++ standard library. No editor, renderer, assets or network. The executable returns nonzero on the first failed check, including release builds with assertions disabled.
+Run from the repository root on a Linux development machine. The [mathematical reference](reference.cpp), [adversarial fixtures](adversarial.cpp), [gear and mesh intake](intake.cpp) and [receiver cases](receivers.cpp) use only the C++ standard library. No editor, renderer, assets or network. Each executable returns nonzero on the first failed check, including release builds with assertions disabled.
 
 ```bash
 set -eu
@@ -14,15 +14,17 @@ g++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off \
   -O1 -g -fsanitize=undefined,address -fno-omit-frame-pointer \
   -fno-sanitize-recover=all -no-pie research/native-shadows/reference.cpp -o "$work/sanitized"
 ASAN_OPTIONS=detect_leaks=0 "$work/sanitized"
-# Run the two commands again for adversarial.cpp or use this loop.
+# Additional adversarial, geometry and receiver checks.
 for mode in release sanitized; do
   flags=(-O2 -DNDEBUG)
   if [ "$mode" = sanitized ]; then
     flags=(-O1 -g -fsanitize=undefined,address -fno-omit-frame-pointer -fno-sanitize-recover=all -no-pie)
   fi
-  g++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off "${flags[@]}" \
-    research/native-shadows/adversarial.cpp -o "$work/attacks-$mode"
-  ASAN_OPTIONS=detect_leaks=0 "$work/attacks-$mode"
+  for test in adversarial intake receivers; do
+    g++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off "${flags[@]}" \
+      "research/native-shadows/$test.cpp" -o "$work/$test-$mode"
+    ASAN_OPTIONS=detect_leaks=0 "$work/$test-$mode"
+  done
 done
 # Optional test instrumentation. Requires Python 3 and a GCC-compatible CXX.
 python3 research/native-shadows/mutations.py
@@ -39,6 +41,19 @@ Linux x86-64, GCC 14.2.0, against the proposed file on base `48326b906b0185e9877
 | Section through a wing | Ray intersections vs 256²/512² caster-only depth cross-sections at six elevations and four receiver heights. Separated-plane matches exclude the analytical half-texel edge band. At 5° and 20 m height the bounded 12° cue differs by 134.50844 m. A 3 m map has 0.13446/0.06723 m ground pitch. An empty texel stays lit downstream. Two deliberately wrong near-contact comparisons flip to the expected result with the horizontal plane correction. |
 | Sun and energy | A 0.53° diameter gives 0.04625155 m radius at 10 m along the light. At 41 edge offsets, 256×256 uniform slope-disc strata agree with the circular-segment integral to 0.00014047 maximum absolute error. Zero beam, disabled occlusion and linear energy scaling pass. |
 
+## Additional CPU results from the internal review
+
+The [internal investigations](../../docs/research/native-shadows-2026-12-11/internal.md) identify the upstream source revisions and limitations. Linux x86-64 GCC 14.2.0, release and ASan/UBSan with leak detection disabled. These fixtures have no renderer dependency.
+
+| Case | Result and boundary |
+| --- | --- |
+| I03 · right main gear | Four authored P-51 positions in the permanent fixture. A temporary full sweep replaced the four samples with all 129 right-contact triples, permuted from (aft,right,up) to (right,up,aft), at extension i/128. All were within 10 µm. Projected center differences for a frozen wheel at half and full retraction were 0.864965 and 3.314514 m under a synthetic 5° ray. No image or tire contact was measured. |
+| I05 · rendered receiver | A 5 cm wave with 8 m wavelength at a crest centered on an edge. Projecting the smooth crest instead of the triangle midpoint changes the flat-plane intercept at 5° by 10.98, 43.50 and 167.39 mm for 0.5, 1 and 2 m edges. These are constructed sections. |
+| I12 · list topology | Three invalid per-surface lists passed a merged-only check. Local validation rejected all three. A mixed indexed quad and unindexed triangle retained the expected nine indices. Explicit removal, empty replacement and removal-with-data gave distinct results. |
+| I12 · rejection and bias | A sheared box defeats the positive diagonal plus slack. The conservative enclosure contains all eight corners. A 20 mm gap distinguishes a 16 mm and 46 mm ray offset. The 1 µm reference epsilon is synthetic and does not specify production bias. |
+
+The current optional fault harness passed in this run. It covers the 11 historical faults below plus ten additional mutations. It disables pivot rotation, compression and local validation, permits unsafe removal, substitutes a mean plane or smooth crest, changes shore fade or angle units, drops affine coverage and moves the ray origin by eye distance. Require all 21 faulty variants to fail with their own diagnostic and the harmless control to pass. Historical `--original` mode tests only the old numerical source.
+
 ## What the independent attacks changed
 
 [Mutations](mutations.py) compiles private temporary copies. One fault is injected at a time. A compiler error, timeout, missing mutation anchor or unexpected failure reason fails the harness. The unmodified source and a benign reversal of subpixel iteration order must both pass.
@@ -51,7 +66,7 @@ Linux x86-64, GCC 14.2.0, against the proposed file on base `48326b906b0185e9877
 | Squared fade and forced binary visibility | Both escaped | Under half strength and quarter visibility, a unit beam must return 5/8. |
 | Snap to origin, wrong roof height, absent slope correction, squared transmission and doubled radius | All five rejected | Retain rejection with named diagnostics. |
 
-The original reference rejected 5 of 11 injected faults. The revised reference rejected all 11. The control that merely reverses sample iteration passed both versions. To reproduce the original blind spots in a checkout with history, write `git show 29b5e52:research/native-shadows/reference.cpp` to a temporary file and pass that path via `python3 research/native-shadows/mutations.py --original PATH`. This historical mode checks for the six known escapes and the earlier snap diagnostic. It never qualifies a revised source.
+The original reference rejected 5 of 11 injected faults. The revised numerical reference rejected all 11. The current combined harness adds the ten geometry and receiver faults above. The control that merely reverses sample iteration passed both versions. To reproduce the original blind spots in a checkout with history, write `git show 29b5e52:research/native-shadows/reference.cpp` to a temporary file and pass that path via `python3 research/native-shadows/mutations.py --original PATH`. This historical mode checks for the six known escapes and the earlier snap diagnostic. It never qualifies a revised source.
 
 The second executable tests a different level. It exposes a path-dependent hard-shadow sample (+0.5 vs −0.392586 pitch), a 45° rotated nearest-sample footprint (47.54 vs 33.61 mm), two independently rotated image stores across a lost present, 16 fixed-wing settings with and without a beam, and the original wreck handoff's pool-order dependency. The hybrid test enumerated 110 of 256 four-direction pairs and 52,670 of 65,536 eight-direction pairs where taking the lesser mean differs from joint visibility. It also exercises nested and complementary half-masks at 16 directions. Those counts characterize the enumerated masks only. The layer test models one ordered queue. The wreck test reproduces the handoff arithmetic with two constructed fragments. These are contract models, not executions of a device driver or the current game.
 
