@@ -10,6 +10,7 @@ Folder names can differ between tools and reports. Use this map rather than rena
 
 | Tools and inputs | Purpose | Evidence / authoritative home |
 | --- | --- | --- |
+| [one-engine](one-engine/inventory.py) | Git-based session, activity and vehicle ID inventory | [ONE baseline and reproduction](../docs/research/one-engine-2026-12-11.md#reproduce-the-baseline) |
 | [aero](aero/) | Aerodynamic consistency experiments | [Aerodynamics and wake](../docs/research/README.md#flight-model-and-simulation) |
 | [d1](d1/) | Early stall-model checks | [Flight repair history](../docs/research/flight-repair-implementation.md) |
 | [aircraft-data](aircraft-data/) | Data preparation, stall search and schema checks | [Aircraft validation](../docs/research/aircraft-validation/), [aircraft contract](../docs/AIRCRAFT_CONTRACT.md) |

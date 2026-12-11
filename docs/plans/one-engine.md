@@ -1,116 +1,167 @@
 # One engine: a single vehicle runtime with options
 
-**Status:** adopted on 2026-12-04; the owner delegated the open choices to the lead, who made them ([Decisions](#decisions), [record](../decisions/runtime-lifecycle.md#one-vehicle-runtime-with-family-adapters)). Nothing here is implemented yet. **Track:** ONE.
+**ONE · Implementation plan · 11 December 2026**
 
-OpenRC already has one simulation kernel. It does not yet have one game runtime: every vehicle family, and often every airframe, carries its own session, activity, recorder, native bridge and special cases. This plan makes the runtime single and moves the differences into data and small family adapters, so that a feature is built once and every vehicle gets it.
+The [architecture decision](../decisions/runtime-lifecycle.md#one-vehicle-runtime-with-family-adapters) was adopted on 4 December. This revision supplies the migration contracts and an initial source inventory. Runtime migration, device qualification and performance measurements remain open. The [roadmap](../../ROADMAP.md#execution-order-and-release-gates) owns project priorities.
+
+**Start with ONE-0a and ONE-1a.** Freeze the five families' existing behavior and replace the duplicated statistics label in two consumers. In parallel, prepare the three-recorder packet tests. Put the P-51, X-Cell and ION R5 in the first regression run, even though the quad adopts the lifecycle later.
+
+| If you are changing… | Open |
+| --- | --- |
+| A feature, model-specific exception or family boundary | [Decision test](#decision) and [runtime contract](#target) |
+| Engines, motors, batteries, fuel or C++ routing | [Powertrain and native bindings](one-engine-propulsion.md) |
+| A migration, replay, input device or release gate | [Conformance and acceptance](one-engine-qualification.md) |
+| A previous branch, old failure or inventory count | [Source audit, PR reconciliation and reproducer](../research/one-engine-2026-12-11.md) |
 
 ## What is fragmented today
 
-Measured on `main` at `42a2d31c3`.
+[Simulation](../../app/sim/simulation.gd) already advances one installed [VehicleModel](../../app/sim/vehicle_model.gd) per simulation at 240 Hz in float64. Each family still assembles and runs a different game around that contract. A new feature can reach the Mustang and miss the quad even when both need exactly the same behavior.
 
-| Layer | Today | Consequence |
+| Example on the reviewed main | Shared owner after migration | Difference that must survive |
 | --- | --- | --- |
-| Kernel | One: [`Simulation`](../../app/sim/simulation.gd) steps one installed [`VehicleModel`](../../app/sim/vehicle_model.gd), float64, 240 Hz, atomic tick. All five families use it. | Sound. Keep it. |
-| Session | Five classes, 13,790 lines: fixed wing 8,093, ground 2,301, helicopter 1,444, multirotor 1,305, airship 647. | Pause, reset, restore, fault handling, contact, statistics hooks and recording exist five times with different rules. |
-| Activity | `main.gd` (4,400 lines) for fixed wing, `helicopter_main.gd` (712), and three scene scripts under `app/vehicles/` (3,990). | HUD, camera, audio and menu behavior are rebuilt per family. |
-| Recorder | Four: `flight_log.gd`, `multirotor/flight_log.gd`, `airship/flight_log.gd`, `rotorcraft_recorder.gd`. | Replay tools and evidence rules differ per family. |
-| Native | The aircraft kernel serves fixed wing and the helicopter. The ground evaluator is a second library with its own ABI, lock, builder and receipts. Multirotor and airship have no native path. `native_stage.gd` branches on a family string in 23 places. | The December optimization round (NK-11, NK-13) reached fixed wing only. The helicopter still makes 97 engine allocations per tick installing its context. |
-| Vehicle data | Fixed wing uses `openrc-aircraft v2` with capabilities and modules. Every other family owns a separate schema. | No shared way to say "this vehicle has a finite pack" or "retractable gear". |
-| Special cases | 72 runtime scripts outside tests and data name a vehicle by id; `flight_session.gd` asks "glow, liquid, turbine or electric?" 93 times. | Adding an airframe means editing render, audio, statistics, telemetry and the Mac admission list by hand. |
-| Tracks | One step family per airframe (US, EX, AV, P51, TT, F4U) beside the family tracks. | Work is planned per airframe, so it is built per airframe. |
+| The audio bank and live sound independently decide propeller blade count. | One prepared installation supplies both consumers. | P-51 and Corsair have different blades, despite sharing gasoline and retractable gear. |
+| Plane and helicopter enter the flight pause flow. The quad opens its own menu. | One action dispatcher, hold policy and player-facing recovery reason. | The helicopter checks collective and drive state. The quad owns arming and race eligibility. |
+| A steady wind is admissible to quad physics but absent from the normal launch options. | One supported-options query feeds Home, preparation, world, HUD and replay identity. | The quad admits calm or steady wind through 8 m/s. Enabling the new choice is a separate feature. |
+| Four frequently cited recorder scripts omit the airplane manual trace and the truck's separate export. | One recording coordinator, typed payloads and a common reader entry point. | Every legacy format keeps its own completeness and replay contract. |
+| One native request can mean stage evaluation, a full eligible integration or a fallback. | One installation result with actual coverage counters and reason. | Native helicopter stages do not establish whole-tick integration. |
 
 ## Decision
 
-1. **Keep the kernel and the laws.** `Simulation`, `VehicleModel`, float64, the 240 Hz clock, the atomic tick, checkpoint and rollback, and each family's physics stay as they are. This plan does not rewrite physics.
-2. **One runtime around the kernel.** One session shell, one activity shell, one recorder, one input gate and one native bridge, shared by every family.
-3. **Differences are options, not branches.** A family supplies an adapter with a fixed, small interface. A vehicle supplies data: capabilities and modules. Runtime code never names a vehicle id, and asks for a capability instead of a family.
-4. **Strangle, do not rewrite.** Each step extracts one service from the fixed-wing session, which is the most complete, moves a second family onto it, and deletes that family's copy. A step that does not delete code is not finished.
-5. **One rule for new work.** From adoption on, a feature lands in the shared layer, or behind a declared capability. A per-vehicle exception in runtime code is refused in review.
+For every difference ask these questions in order.
+
+1. **Should a player action mean the same thing?** Pause, Continue, restart, save, exit, device loss, display units and failure reporting get one shared policy. The same intent under the same admissible conditions gets one outcome.
+2. **Does installed equipment change the answer?** Resolve actual gear, control surfaces, propulsion, camera mounts, lights, energy store and recording support once during preparation. An absent capability is unavailable. An invalid required binding refuses preparation with its field and source.
+3. **Does a physical law or control protocol differ?** Select the versioned law inside the adapter. A different propeller, fuel quantity or gain belongs in installation data. A new clutch degree of freedom belongs to the physics owner.
+4. **Is there only a name or historic exception?** Reproduce it with a second model, classify it and remove the name test. Keep persistent IDs, aliases, signed-off geometry and qualification evidence in their owning tables. Never grant native, statistics, telemetry or Workshop eligibility through resemblance.
+
+**Review rule.** A fix to a shared behavior includes the original failure, an affected second consumer and a negative control. A PR adding a new airframe with an existing capability set changes source data, assets, generated bindings and tests only. A new capability requires a typed contract, absence behavior and at least two consumers before a general-purpose extraction is complete. A genuine one-off law stays with its specialist owner.
 
 ## Target
 
 ```mermaid
 flowchart TD
-    Shell["App shell and menus"] --> Activity["Activity (one)"]
-    Activity --> Session["Vehicle session (one)"]
-    Session --> Services["Shared services: lifecycle, input gate, world and contact, recorder, statistics, presentation facts, native bridge"]
-    Services --> Adapter["Family adapter: fixed wing, rotorcraft, multirotor, airship, ground"]
-    Adapter --> Model["VehicleModel and its laws"]
-    Model --> Kernel["Simulation kernel"]
-    Data["Vehicle data: capabilities and modules"] --> Adapter
-    Data --> Services
+    Home["Home, direct launch, Workshop"] --> Resolve["Resolve and validate installation"]
+    Resolve --> Activity["Shared activity and input gate"]
+    Activity --> Session["Shared session and lifecycle"]
+    Resolve --> Binding["Family adapter and prepared bindings"]
+    Binding --> Session
+    Session --> Model["Installed VehicleModel"]
+    Model --> Sim["Simulation commit or refusal"]
+    Sim --> Facts["Accepted frame and ordered events"]
+    Facts --> Log["Recording and evidence"]
+    Facts --> View["Camera, HUD, audio and effects"]
+    Facts --> Stats["Eligible statistics and telemetry"]
 ```
 
-A family adapter answers a closed set of questions: build the model from data; map conditioned inputs to commands; say when the vehicle is ready, armed and safe to resume; name its state slots for recording and statistics; give the native bridge its binding table; supply its view components. Everything else belongs to the shared layer.
+Arrows show data flow. `Simulation` invokes the model callbacks. The existing driver for a given session remains its sole tick caller. Autonomous physics processing and explicit stepping must be mutually exclusive. Player, companion, preview and test instances must never share mutable state.
+
+### Resolve once at the entry point
+
+Extend [VehicleRoster](../../app/app_state/vehicle_roster.gd) as the public resolver. Keep the aircraft, truck, blimp and multirotor catalogs as validated data providers. Today `family()` groups helicopters and planes as `aircraft`. Preserve this Home-facing category during the transition. Resolve a separate simulation adapter key from validated model data. Reconcile [AircraftCatalog](../../app/app_state/aircraft_catalog.gd) aliases at lookup and retain the original persisted ID for round trips.
+
+Proposed contract names below describe responsibilities. They do not establish a new engine API.
+
+| Record | Required contents | Lifetime and authority |
+| --- | --- | --- |
+| Vehicle descriptor v1 | Canonical and requested identity, source kind and revision, Home visibility, family schema and version, adapter version, capability and module references, source hashes, visual bindings | Validated at selection. A technical installation may be resolvable while absent from Home. A preview may be renderable without flight admission. |
+| Prepared installation | Exact data/variant, layout, law IDs, state offsets, command order, view profiles, field and weather identity, native plan, eligibility decisions and reasons | Owned by one session generation. Build privately and validate before activation. Never accept method names or executable callbacks from imported data. |
+| Live command | Operation, activity and generation, role, connection generation, active profile revision, edge or sample, expected target | Revalidate against current owners immediately before use and again after any yield. A stale command cannot release a hold or act on the replacement flight. |
+| Transition result | Operation, target, generation, supported, committed, paused, reason, observer or storage error, outstanding data decision | Issued by the owner of the transaction. Preserve whether the physical state changed even if a subsequent observer failed. |
+| Accepted facts | Generation, tick, time, validity, pose, speeds, power and contact channels, ordered events and actual backend | Detached, bounded view of accepted state. Keep units, axes and sample origin explicit. Reset and restore invalidate interpolation and derived caches. |
+
+At load time, reuse [AircraftModules](../../app/physics/aircraft_modules.gd) and `openrc-aircraft v2` unchanged for fixed wing. Other families retain their own validated sections. Generate the shared envelope from these sources. Reject unknown required versions, duplicate IDs or slots, incompatible units, cyclic dependencies and missing required modules. A missing cosmetic resource may follow its documented fallback. Unknown physics never defaults to a Stik. Imported and Workshop revisions keep separate origin and admission.
+
+### Adapter surface and ownership
+
+Keep the interface small. Compose existing implementations through these six responsibilities. Reject new methods named for airframes.
+
+| Responsibility | Adapter supplies | Shared code owns |
+| --- | --- | --- |
+| Resolve | Schema validation, supported starts, family capability projection | Catalog lookup, provenance, route and conflict checks |
+| Prepare | One model, layout, evaluator bindings, domain and checkpoint validators | Candidate lifetime, generation, activation and rollback |
+| Condition | Mapping from calibrated axes and action edges to the declared command layout, readiness predicates | Input ownership, focus, holds, edge consumption, operation ordering |
+| Transition | Prepare/validate the family reset, restore or start and report its commit boundary | Re-entry guard, result normalization, save decisions and release order |
+| Observe | Typed channel descriptors, checkpoint and payload codec, view bindings | Sample publication, common formats, eligibility filtering and cleanup |
+| Bind native | Declarative supported entry points, layout and refusal conditions | Build/ABI checks, backend choice, actual coverage, invalidation and diagnostics |
+
+Run resolution, string matching, validation and binding on configuration changes. Use prepared indices and typed float64 buffers for hot paths. Prefer C++ for qualified numerical work. Keep the GDScript reference, transactional owner and UI at their current boundaries while extracting. An adapter must never create a second scheduler, duplicate the entire family session or own a parallel copy of the world.
+
+### Lifecycle and input
+
+| Operation | Required sequence and failure behavior |
+| --- | --- |
+| Start or switch | Validate route, generation, controller, field and data. Prepare a private candidate. Resolve outstanding saves before retiring the active owner. On cancel, drain pending jobs and detach only candidate listeners. Revalidate after loading. Activate a paused candidate and apply the route's explicit launch policy. |
+| Pause or Continue | Acquire independent holds for menu, focus, loading, device and fault as applicable. Release only the hold owned by the request. Check live screen, role, profile, generation, readiness and family predicates. Mask held menu keys and permit the next tick only after all gates pass. A readiness read cannot integrate throttle. |
+| Reset or restart | Preserve the old accepted state until physical commit. Track recorder side effects separately. A refusal and a committed reset followed by a publication fault require different receipts. Keep the latter paused on the new state. Never repeat a committed reset as recovery. |
+| Restore | Verify schema, installation, field, layout, backend and checkpoint. Restore the family envelope and rebuild its guards. The normal kernel restore emits no step. The airship replay route commits a reset, emits its tick-zero sample and uses an offset. Preserve paused airplane, helicopter and truck restores, the quad’s saved pause flag and the running airship replay restore. Keep any future interactive pause requirement in the live shell, separate from internal replay. |
+| Exit or replacement | Stop, save, retry, cancel or explicitly discard the correct recording generation and outstanding race results. Keep the old owner alive on a deferred decision. After retirement release subscriptions, job handles, camera, audio, device role and native bindings exactly once. |
+
+The table defines target guarantees. Test [late airship refusal](../research/one-engine-2026-12-11.md#transaction-hazards-found-during-review) before relying on complete rollback. The current fixed-wing ORFL recorder closes after physical reset commit. Airship and quad can notify recorders before a later refusal. First preserve and test each sequence. Move irreversible notifications behind a validated commit only in a separate behavior change with owner approval and fault injection. A refused physical reset alone says nothing about recording continuity.
+
+One dispatcher owns the meaning of UI actions across keyboard, gamepad and radio. It consumes an action once, including remapped edges. Verify role selection and calibration before conditioning. Keep gamepad first-valid-poll behavior, radio evidence and center requirements, family arming, trim, rates and mixing with their qualified owners. Preserve a valid Fly or restart as explicit intent where already allowed. The [acceptance matrix](one-engine-qualification.md#controls-and-recovery) specifies the negative cases.
+
+### Shared presentation and world
+
+Use one view of what the installed vehicle supports and a separate view of what is available right now. Menus, hints and controls derive from the same decisions. Show the specific hold and recovery action. Use one units formatter. Standardize pause and reset effects, origin conversion, camera ownership, voice cleanup, contact timestamps, recording status and failure reasons. Render from detached snapshots. Preserve specialized rotor, gear, fuel, OSD and race instruments.
+
+Bind the field revision, collision geometry, lake, terrain, wind, atmosphere and clock once per installation. Contact adapters retain wheels, skids, hull, gate and tire responses. Publish the accepted incident once to damage, sound, visuals and eligible statistics. A cosmetic switch, changing FPS or hiding a widget must leave accepted physics unchanged. Keep physically unsupported combinations explicit in Home and on direct launches.
+
+**First player-visible proof.** Implement a shared “Why can't I continue?” message for a lost controller. The service returns a reason and a recovery action from the live gate. Each surface renders that result using its normal layout. One wording or policy change should work for every supported family without five scene edits. Test a reconnect with the same device ID and a new generation. The prompt must change when the pilot meets that family's prerequisites. It must never authorize a tick.
 
 ## Steps
 
-Each step is one reviewable change set with its own proof. Exact replay of recorded tapes on the matching engine and backend is required for every family a step touches; a step that moves solver sources follows the [candidate workflow](../FLIGHT-LOGGING.md) instead of forging identity.
+Each substep is a reviewable work packet. Complete its evidence before enabling the migrated path. Use [track owners](../TRACKS.md#simulation-measurement-and-input) and the [verification matrix](one-engine-qualification.md). ONE coordinates existing owners.
 
-| Step | Deliverable | Done when |
+| Step and owner | Implementation sequence | Exit condition |
 | --- | --- | --- |
-| ONE-0 | Baseline and guard. Golden tapes per family. A CI check that fails on a vehicle id literal in runtime code outside the registry and data, with an allowlist that may only shrink. The table above, regenerated by a script. | The check runs in CI with today's 72 files allowlisted; tapes replay exactly on all five families. |
-| ONE-1 | Harvest the code of [pull request 27](https://github.com/bultodepapas/OpenRCsimulator/pull/27): shared ORFL packet transport, the native control packet encoding and the shared statistics label. | Those three bodies exist once on `main`; the recorders and adapters use them; replay bytes are unchanged. |
-| ONE-2 | The family adapter interface, one registry and the conformance suite. `VehicleRoster` becomes the single place that maps a vehicle to its family, schema, adapter and view. The interface carries a version. One test suite, parametrized by family, states what every adapter must do: build, refuse invalid data, start, pause, reset, restore, fault, record and replay. Fixed wing implements the adapter with no behavior change. | No script outside the registry asks which family a vehicle id belongs to; fixed wing passes the conformance suite; a family is admitted to the shared runtime only by passing it. |
-| ONE-3 | One recorder: a shared container and transport with a family payload. | Four recorder bodies become one plus four payload descriptions; the replay tools read every family through one reader. |
-| ONE-4 | One lifecycle: prepare, start, reset, restore, pause, fault and disposal as one transaction service, extracted from `flight_session.gd`. Helicopter adopts it first, then airship, multirotor and ground. | Each adopting session loses its own copy; refusal, committed fault and reset order are characterized by a test before and after. |
-| ONE-5 | One input gate: readiness, arming and resume rules expressed as data per family, evaluated by one authority. The controls work of pull request 27 belongs here. | Continue, restart and device loss go through one path for all families; each family's documented rule still holds. |
-| ONE-6 | One activity shell with family view components for HUD, camera and audio. | `main.gd`, `helicopter_main.gd` and the three scene scripts share one shell; a pause-menu change is made in one file. |
-| ONE-7 | One native bridge. The family branches of `native_stage.gd` become an adapter-supplied binding table. The ground evaluator joins the kernel's lock, builder, receipt and gate roster as one library. The tick context, the guards and the clear marker of NK-11 serve every family that qualifies. | One native library and one toolchain lock; the helicopter's context installation allocates nothing on a steady tick; each family's rows are in the [cost ledger](../research/native-kernel/NK-10/README.md). |
-| ONE-8 | Options in data. Render mounts, audio profiles, statistics profiles, the telemetry contract and the Mac admission list read capabilities and generated tables instead of id literals. One vehicle contract: a shared envelope (identity, family, capabilities, modules, provenance) around a family section. The fixed-wing section is `openrc-aircraft v2` unchanged, so no aircraft file is migrated by hand; shared modules such as battery, engine and gear are referenced by every family that has them. Invalid data still cannot fly. | The ONE-0 allowlist is empty. Adding an airframe touches data and assets only. A new family is added by one section schema, one adapter and a pass of the conformance suite. |
-| ONE-9 | Retirement. Delete replaced bodies, merge the per-airframe step families into family tracks, update [STACK](../STACK.md) and the [track registry](../TRACKS.md). | The fragmentation table above shows one of each layer. |
+| **ONE-0 · SF, FL, QA** | **0a** Pin source, fixtures, identities, before/after captures and existing failures. **0b** Classify the [inventory](../research/one-engine-2026-12-11.md#reproduce-the-baseline) and add a CI ratchet per path, ID and use. **0c** Add refusal, rollback and device-loss witnesses before touching live code. | Each family has a runnable baseline in its supported format. A new runtime ID use in an already listed file fails. No unsupported replay is marked passed. |
+| **ONE-1 · UI-FS, FL, NK** | **1a** Share the historical aircraft label. **1b** Extract the byte-level ORFL transport. **1c** Repair short writes separately. **1d** Consolidate the seven deflection packet sites. Follow the [port instructions](../research/one-engine-2026-12-11.md#port-pr-27-by-behavior). | Two label consumers, three log writers and seven packet sites use one body per operation. Streamed blocks and native fast paths remain intact. |
+| **ONE-2 · AS, SF, UI** | **2a** Build a validated descriptor alongside the existing lookup. **2b** Diff all stock, hidden, alias, import, trial and refusal cases. **2c** Bind airplane and helicopter adapters, then exercise all families through the same test driver before migrating each. | Home, direct and Workshop resolve the same underlying installation where supported. Keep route-specific permissions. No duplicate family lookup in converted callers. |
+| **ONE-3 · FL** | **3a** Share the ORFL envelope reader and strict verdict. **3b** Share save/retry/discard ownership between the two manual traces. **3c** Adopt the truck export and race results through explicit codecs. **3d** Add a versioned helicopter command tape as separately tested functionality. | One recording coordinator and reader dispatch. Legacy files remain readable at their original guarantees. Verify new exact replay before claiming fleet-wide support. |
+| **ONE-4 · SF and family owners** | **4a** Extract pause and hold transitions first. **4b** Move prepare, reset and restore with explicit commit results. **4c** Migrate retirement and cancellation. Repeat by family. | One lifecycle owner per migrated route. Fault injection on each side of commit matches the documented outcome. One driver and no leaked owner after switching. |
+| **ONE-5 · D6, UI** | **5a** Reproduce historical control cases on today's paths. **5b** Repair confirmed defects individually. **5c** Unify role resolution, binding/conflict checks, release evidence and recovery dispatch. **5d** Validate physical devices. | An enabled assignment reaches its real consumer once. Every refusal names the cause. No held action fires after a route change. |
+| **ONE-6 · UI, CAM, HUD, AUD** | **6a** Adopt the recovery message and shared pause menu actions. **6b** Standardize units, time and world observations. **6c** Attach camera, audio, lights, smoke, damage and HUD components from the prepared descriptor. | The pilot feature changes in one shared owner. Repeated family changes leave one active camera, listener and action route. |
+| **ONE-7 · NK, SF, DT** | **7a** Bind the native table at preparation. **7b** Remove rebuilt helicopter context under measurement. **7c** Unify the ground build and receipt chain after parity. **7d** Expose optional future acceleration through existing gates. | One simulation library per target, one lock and one receipt pipeline. Unsupported routes keep honest reference results. See [native cutover](one-engine-propulsion.md#native-cutover). |
+| **ONE-8 · AS and consumers** | **8a** Move blade, bank and mount facts first. **8b** Share source, installation, power and event observations. **8c** Migrate remaining visual, scenario, import and UI decisions. **8d** Generate independently reviewed eligibility tables for statistics, telemetry and native admission. | A second installation and renamed-ID fixture require no new runtime condition. No stock identity or platform permission is inferred from capabilities. |
+| **ONE-9 · ONE, QA, DT** | **9a** Remove retired routes and switches. **9b** Compare pre/post inventories and prove eligibility and package parity. **9c** Update [architecture](../STACK.md), track ownership and maintenance checks. | One shared owner per layer, all five families admitted, zero unreviewed identity branches and a passing retirement matrix. |
 
-Order: ONE-0 and ONE-1 first. ONE-2 gates everything else. ONE-3, ONE-4 and ONE-7 are independent of each other after ONE-2 and can run in parallel with separate owners. ONE-5 and ONE-6 follow ONE-4. ONE-8 proceeds file by file from ONE-2 on. ONE-9 closes.
+### Dependency and adoption order
+
+1. Start baseline collection and port preparation together. Each ONE-1 change needs its own ONE-0 witness before landing. Finish ONE-0 and ONE-1 before promoting ONE-2.
+2. After ONE-2, run recording, lifecycle, native and data work in parallel on disjoint files. Assign one integrator for `flight_session.gd`, `native_stage.gd`, `app_root.gd` and each shared schema. Serialize edits that alter the same source fingerprint. Rebind evidence on the combined commit.
+3. Prove a slice on fixed wing, then adopt **helicopter → airship → multirotor → ground**. The helicopter shares the aircraft route. The small airship exposes assumptions about conventional controls. The quad adds sampled feedback and atomic race state. Ground waits for ONE-7c before its final cutover. Keep all five in regression from day one.
+4. ONE-5 and ONE-6 follow the affected ONE-4 lifecycle, with ONE-5 action ownership in place before replacing menu handlers. Recording must expose save and retirement outcomes before disposal migrates. ONE-9 waits for every lane.
 
 ## Rules for every step
 
-- **Two real consumers.** An extraction is admitted only when two families use the shared body in the same change set or the next one. A helper with one caller is not consolidation.
-- **Net deletion.** Report lines removed and added per step. The session and activity layers must shrink.
-- **Behavior repairs are separate.** A step either moves code or changes behavior, never both. Where two families differ, decide whether the difference is a rule (it becomes adapter data) or an accident (it becomes a separate repair, with its own test).
-- **No performance loss.** A step that touches the tick is proven with the [switch harness](../../research/native-kernel/ledger/README.md) or pristine rows on the affected families; the [admission rule](native-kernel-roadmap.md#admission-rule) applies to anything claimed as a gain.
-- **One family at a time, reversible.** Each adoption sits behind a switch until its family's replay, tests and device checks pass; then the switch and the old body are deleted together.
-- **Evidence scope.** Software checks, physical validation, pilot acceptance and target-hardware performance stay separate claims, as the [repository rules](../../AGENTS.md) require.
+- Preserve the [kernel transaction](../STACK.md#boundaries-and-data-flow), numerical order, source identity checks, event ordering, existing saves and approved backend behavior. Refactors, behavior repairs and new physical models land separately.
+- A shared service must remove a duplicated decision in two real consumers in the same or next change. The packet and label ports are narrower within-domain cleanups. Two airplane adapters alone do not count as two vehicle families.
+- Use a temporary installation-time switch for each risky path, never a hot swap in flight. Keep the old implementation callable until the [rollback gate](one-engine-qualification.md#release-and-rollback) passes. Delete switch and old body together. A switch surviving two landed steps is a defect.
+- Report deleted and added lines including moved helpers, old call sites removed, remaining exceptions, actual backend and untested coverage. Tests and evidence are tracked separately. No success through file splitting.
 
 ## What stays per family
 
-Physics laws and their validation; the family section of the vehicle data; control mixing; the family's readiness rules, expressed as data; view components that are truly different (a collective gauge, a race gate). These are the adapters. They are expected to stay.
+The family owns its validated section, laws, control mixing, start geometry, state layout, specialized instruments and physical qualification. Airframe IDs remain valid for source assets, data derivation, provenance and validation. Runtime policy belongs to the shared track. Future gliders, EDF installations and other vehicles use existing families when their model contract fits. New families pass the same adapter suite.
 
 ## Relation to pull request 27
 
-[Pull request 27](https://github.com/bultodepapas/OpenRCsimulator/pull/27) (`audit/vehicle-system-unification-2026-11-22`) is an external audit with a 481-line plan (VRC-00 to VRC-11), a source inventory of ten unification findings and seventeen repository findings, forty control acceptance cases, and three small extractions with tests.
-
-- **Adopted.** Its inventory and findings as evidence. Its protected contracts: the kernel, float64, the atomic tick, replay identity and honest results. Its rule that an extraction must remove a duplicated body from real consumers. Its three code extractions (ONE-1).
-- **Overruled.** It declines a common API, a capability registry and shared readiness, treats "retain the current code" as a valid outcome of each step, and orders all work behind one fixed-wing pause-menu consumer. That preserves five runtimes. This plan sets one runtime as the target and measures each step by code deleted.
-- **Not merged.** Its plan document is not adopted; its research files stay on the branch as evidence. Its control cases feed ONE-5.
+[PR 27](https://github.com/bultodepapas/OpenRCsimulator/pull/27) supplies three useful extractions, control witnesses and forty proposed acceptance cases. Its VRC schedule remains historical. ONE owns the delivery order. Use the [commit-pinned reconciliation](../research/one-engine-2026-12-11.md#branch-decisions) before porting code. Leave PR disposition to the maintainers after the three ports have current evidence.
 
 ## Measures of success
 
-| Measure | Today | Target |
-| --- | ---: | ---: |
-| Session classes with their own lifecycle | 5 | 1 shell and 5 adapters |
-| Lines in the session layer | 13,790 | under 9,000 |
-| Recorder implementations | 4 | 1 |
-| Activity shells | 5 | 1 |
-| Native libraries, locks and receipt chains | 2 | 1 |
-| Runtime scripts naming a vehicle id | 72 | 0 |
-| Places to edit for a cross-family feature, shown by one pilot feature | up to 5 | 1 |
+| Measure | Reviewed baseline | Completion |
+| --- | --- | --- |
+| Lifecycle and activity owners | Five session entry files, five activity entry files | One session shell and one activity shell with five admitted adapters |
+| Session footprint | 13,843 lines in the five entry files | Retain the adopted target below 9,000 lines, counting extracted session helpers too. Correctness gates take precedence. |
+| Recording | Three ORFL routes, two manual traces and a separate ground recording path | One coordinator, one reader entry point and versioned codecs with precise verdicts |
+| Simulation builds | Aircraft kernel and separate ground evaluator | One build chain per target with explicit coverage by configuration |
+| ID coupling | 69 files outside the two main registries contain exact current IDs in the scan | Zero ID-driven runtime policy outside generated bindings and reviewed identity boundaries. Count remaining data and evidence references separately. |
+| Cross-family change | Separate pause surfaces and recovery checks | One policy edit demonstrated across all five families with the fault and recovery tests |
 
 ## Risks
 
-- **Replay identity.** Moving solver sources changes fingerprints. Mitigation: the candidate workflow, golden tapes per family, one family per step.
-- **False sameness.** Families differ for reasons. Mitigation: the rule-or-accident decision is written down per difference, with the family owner.
-- **A framework without users.** Mitigation: the two-consumer rule and net deletion.
-- **A long branch.** Mitigation: every step lands on `main` behind a switch; no step waits for another family.
-- **Fixed-wing regressions**, since extraction starts there. Mitigation: its native gates, the installed checks and the full native test suite run on every step that touches `app/sim`.
+The highest risks are a false success after a committed fault, replay identity drift, weakening signed-off admission, duplicate sampling of a controller and loss of unsaved work. Each has a [specific negative test](one-engine-qualification.md). Block the affected slice until its invariant holds. Continue unrelated slices with their own evidence.
 
 ## Decisions
 
-Made by the lead on 2026-12-04 under the owner's delegation, choosing what is most robust for the project's future. Each can be revisited with evidence; none is reversible for free once code depends on it, so they are fixed before ONE-2.
-
-1. **This plan is the authority for consolidation.** Pull request 27 is closed as evidence once ONE-1 has harvested its three extractions; its control cases feed ONE-5 and its research stays on its branch.
-2. **Family order: helicopter, airship, multirotor, ground.** The helicopter is first because it already shares the aircraft kernel, the world and the contact path with fixed wing, so it tests the shared services with the least new surface. The airship is second: the smallest session (647 lines) and a second, very different vehicle, which exposes a bad abstraction cheaply. The multirotor is third: its race wrapper commits gate and plant state together, the hardest transaction. Ground is last: the largest session, its own damage and course rules and a second native library, which ONE-7 has to fold in first.
-3. **One vehicle contract with a shared envelope and family sections**, not the helicopter squeezed into the fixed-wing schema. Families differ in their quantities; they agree on identity, provenance, capabilities and shared modules. The envelope is what the runtime reads; the family section is what the adapter reads. Existing `openrc-aircraft v2` files stay valid as the fixed-wing section.
-4. **Airframe step families cover data only, from now.** US, EX, AV, P51, TT, F4U and the like remain valid for an airframe's assets, source pipeline, generated data and validation. A change to runtime code is filed under the shared track that owns the layer (ONE, SF, NK, FL, the input and UI tracks) and must serve every vehicle with the capability. The registry is updated in ONE-9; the rule applies today.
-5. **Admission by conformance.** A family, present or future (gliders, EDF jets, boats), joins the shared runtime by passing the ONE-2 conformance suite. There is no other route, and no family is exempt once it has adopted.
-6. **One native library, honest about coverage.** Every family goes through the same bridge. A family or configuration without native support runs the reference and reports it as reference; the bridge never implies native coverage it does not have. Native ports of further families follow the [admission rule](native-kernel-roadmap.md#admission-rule), not this plan.
-7. **Switches are temporary.** An adoption switch exists to compare and to roll back. It is deleted with the old body in the same change set once the family's replay, tests and device checks pass; a switch older than two landed steps is a defect.
+The [adopted decision](../decisions/runtime-lifecycle.md#one-vehicle-runtime-with-family-adapters) still governs. This revision makes the existing family replay contracts explicit, separates current evidence from future exact replay, and defines a reproducible baseline for identity references. It changes no live physics, controls, saved data, CI policy or platform eligibility.
