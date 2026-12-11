@@ -558,21 +558,28 @@ def _print_brief_case(case: dict) -> None:
             print(f"  {issue}")
 
 
-def verify_campaign_roster(index: dict) -> None:
+def verify_suite_roster(index: dict) -> None:
+    """Every planned case of a non-tour suite has exactly one retained child in its planned slot (GDT-18)."""
     planned, cases = index.get("planned_cases"), index.get("cases")
-    if (index.get("format") != "openrc-godtest-suite-v1" or index.get("suite") != "campaign"
+    suite = index.get("suite")
+    if (index.get("format") != "openrc-godtest-suite-v1" or not isinstance(suite, str) or suite == "performance-tour-v1"
             or not isinstance(planned, list) or not planned or not isinstance(cases, list)
             or len(planned) != len(cases)):
-        raise ValueError("campaign has missing or extra cases; inspect suite.json for collected attempts")
+        raise ValueError(f"{suite or 'suite'} has missing or extra cases; inspect suite.json for collected attempts")
     seen = set()
     for position, (manifest, case) in enumerate(zip(planned, cases), start=1):
         catalog.validate(manifest)
+        if not isinstance(case, dict) or not isinstance(case.get("run_dir"), str):
+            raise ValueError(f"{suite} case {position} has no retained run directory")
         path = Path(case["run_dir"]).resolve()
         if (path in seen or case.get("scenario") != manifest["id"] or case.get("aircraft") != manifest["aircraft"]
                 or path.name != f"{position:03d}-{manifest['id']}"
                 or read_json(path / "manifest.requested.json", 65536) != manifest):
-            raise ValueError(f"campaign case {position} differs from its planned vehicle, scenario or configuration")
+            raise ValueError(f"{suite} case {position} differs from its planned vehicle, scenario or configuration")
         seen.add(path)
+
+
+verify_campaign_roster = verify_suite_roster
 
 
 def _report_command(directory: Path, show_brief: bool, *, rebuild: bool = False, as_json: bool = False) -> int:
@@ -595,19 +602,24 @@ def _report_command(directory: Path, show_brief: bool, *, rebuild: bool = False,
                     print(f"  {issue}")
                 print(f"Performance: {summary['performance']}")
         else:
-            if suite.get("suite") == "campaign":
-                verify_campaign_roster(suite)
+            try:
+                verify_suite_roster(suite)
+                roster_problem = None
+            except (ValueError, OSError, TypeError, KeyError) as error:
+                roster_problem = str(error)  # a verdict on the retained suite, never a tool fault
             entries = [entry for entry in suite.get("cases", []) if isinstance(entry, dict) and entry.get("run_dir")]
             cases = [report(Path(entry["run_dir"]), write=rebuild) for entry in entries]
             summaries = [brief.summarize(case, Path(entry["run_dir"])) for case, entry in zip(cases, entries)]
             if rebuild:
                 for item, entry in zip(summaries, entries):
                     write_json(Path(entry["run_dir"]) / "summary.json", item)
-            passed = bool(cases) and suite.get("complete") is True and all(_case_success(case) for case in cases)
+            passed = bool(cases) and suite.get("complete") is True and roster_problem is None and all(_case_success(case) for case in cases)
             summary = {"suite": suite.get("suite"), "complete": suite.get("complete"), "passed": passed, "run_dir": str(directory),
-                       "cases": summaries if as_json else cases}
+                       "roster_problem": roster_problem, "cases": summaries if as_json else cases}
             if show_brief:
                 print(f"SUITE    {'PASS' if passed else 'FAIL'}  {suite.get('suite')}  cases={len(cases)}  collection_complete={suite.get('complete')}  dir={directory}")
+                if roster_problem:
+                    print(f"ROSTER   {roster_problem}")
                 for item in summaries:
                     print(brief.render(item, compact=len(summaries) > 3))
     else:

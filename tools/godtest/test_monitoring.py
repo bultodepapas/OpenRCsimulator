@@ -263,7 +263,9 @@ class MonitoringTests(unittest.TestCase):
             write_json(path / "runtime.json", runtime)
             result = report(path)
             self.assertEqual(result["performance"], "not_qualified")
-            self.assertTrue(any("software renderer" in issue for issue in result["issues"]))
+            self.assertEqual(result["data"], "valid")
+            self.assertTrue(any("software renderer" in issue for issue in result["performance_issues"]))
+            self.assertFalse(any("software renderer" in issue for issue in result["issues"]))
 
 
 if __name__ == "__main__":

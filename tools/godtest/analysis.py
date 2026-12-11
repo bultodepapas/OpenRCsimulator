@@ -594,22 +594,35 @@ def report(directory: Path, *, write: bool = True) -> dict:
     shutdown = execution.get("shutdown", {})
     if not shutdown.get("stopped") or shutdown.get("forced") or shutdown.get("crash") or shutdown.get("launcher_exit_code") != 0:
         problems.append("clean owned process exit was not verified")
-    if execution.get("source_changed"):
-        problems.append("source changed during execution")
-    if execution.get("engine_command_verified") is False or execution.get("engine_files_changed"):
-        problems.append("engine executable identity changed or differs from the launched command")
+    if execution.get("source_changed") is not False:
+        problems.append("source changed during execution" if execution.get("source_changed")
+                        else "source identity evidence is missing")
+    engine_files = execution.get("engine_files")
+    if (execution.get("engine_command_verified") is not True or execution.get("engine_files_changed") != []
+            or not isinstance(engine_files, dict) or not engine_files
+            or not all(isinstance(name, str) and _sha256(value) for name, value in engine_files.items())):
+        problems.append("engine identity evidence is missing, changed or differs from the launched command")
     if runtime.get("complete") is not True or runtime.get("data") != "complete":
         problems.append("runtime/data incomplete")
     phase_records = runtime.get("phases", [])
     if not isinstance(phase_records, list):
         problems.append("invalid phase records")
         phase_records = []
+    if any(not isinstance(phase, dict) for phase in phase_records):
+        problems.append("invalid phase result")
+        phase_records = [phase for phase in phase_records if isinstance(phase, dict)]
+    if any(phase.get("status") not in ("complete", "failed", "unsupported") for phase in phase_records):
+        problems.append("invalid phase result")
+    # GDT-02: every sampled stream phase must have a runtime record; a phase-order fault is not evidence.
+    if integrity.get("simulation_pace_error"):
+        problems.append("frame phase chronology is inconsistent: " + str(integrity["simulation_pace_error"]))
+    recorded_indexes = {str(phase.get("index")) for phase in phase_records}
+    unknown = sorted(index for index in integrity.get("phase_stats", {}) if index not in recorded_indexes)
+    if unknown:
+        problems.append("frame samples are assigned to phases without a runtime record: " + ", ".join(unknown))
     graphics = validate_graphics(manifest, runtime.get("identity", {}), phase_records) if manifest_valid else {"status": "unavailable", "issues": []}
     problems.extend(graphics["issues"])
     for phase in phase_records:
-        if not isinstance(phase, dict) or phase.get("status") not in ("complete", "failed", "unsupported"):
-            problems.append("invalid phase result")
-            break
         if type(phase.get("requested")) is not bool:
             problems.append("phase requested flags must be explicit booleans")
         observed = integrity.get("phase_stats", {}).get(str(phase.get("index")))
@@ -640,6 +653,12 @@ def report(directory: Path, *, write: bool = True) -> dict:
         for key in ("wall_seconds", "sim_seconds"):
             if type(phase.get(key)) not in (float, int) or not math.isfinite(phase[key]) or phase[key] < 0:
                 problems.append(f"invalid phase {key}")
+        if phase.get("status") in ("complete", "failed"):
+            start, end = phase.get("start_usec"), phase.get("end_usec")
+            if type(start) is not int or type(end) is not int or end < start:
+                problems.append(f"invalid phase event bounds: {phase.get('id')}")
+            elif type(phase.get("wall_seconds")) in (float, int) and not math.isclose(phase["wall_seconds"], (end - start) / 1_000_000, abs_tol=0.002):
+                problems.append(f"phase duration disagrees with its event bounds: {phase.get('id')}")
         for key in ("p50", "p95", "p99", "max"):
             value = phase.get("frame_ms", {}).get(key)
             if value is None and not observed:
@@ -661,6 +680,7 @@ def report(directory: Path, *, write: bool = True) -> dict:
             problems.append("runtime adaptive ceiling differs from the manifest")
     requested_rendered = rendering["requested_headless"] is False
     rendered = requested_rendered and rendering["status"] == "complete"
+    performance_issues = []  # valid data that cannot stand for target hardware
     display_ok = runtime.get("metrics", {}).get("requested_resolution_match") is True
     if requested_rendered and not display_ok:
         problems.append("actual window dimensions differ from requested workload")
@@ -671,7 +691,7 @@ def report(directory: Path, *, write: bool = True) -> dict:
                 problems.append(f"actual {key} differs from requested workload")
         adapter = str(diagnostic.get("adapter_name", "")).lower()
         if any(name in adapter for name in ("llvmpipe", "lavapipe", "swiftshader", "software rasterizer", "microsoft basic render")):
-            problems.append("software renderer cannot qualify target-GPU performance")
+            performance_issues.append(f"software renderer cannot qualify target-GPU performance: {diagnostic.get('adapter_name')}")
     if manifest.get("isolated_user_dir"):
         isolation = execution.get("profile_isolation", {})
         if (runtime.get("identity", {}).get("user_dir") != manifest["isolated_user_dir"] or
@@ -703,6 +723,12 @@ def report(directory: Path, *, write: bool = True) -> dict:
             if flown != expected:
                 problems.append(f"cycle {cycle} did not record the requested rotor phases in order")
                 coverage = "partial"
+    if manifest_valid and manifest["aircraft"] in catalog.AIRCRAFT:
+        loaded = any(p.get("name") in ("loading", *catalog.PILOT_PHASES) and p.get("status") == "complete" for p in phase_records)
+        identity = runtime.get("identity", {}).get("flight_aircraft")
+        if loaded and (not isinstance(identity, dict) or any(identity.get(key) != manifest["aircraft"] for key in ("requested", "flight", "model"))):
+            problems.append("flight aircraft identity differs from the selected vehicle or is missing")
+            coverage = "partial"
     for phase in phase_records:
         if phase.get("name") in catalog.ROTOR_PHASES and phase.get("status") == "complete" and (
                 not manifest_valid or not rotor_receipt_valid(phase, manifest)):
@@ -780,7 +806,8 @@ def report(directory: Path, *, write: bool = True) -> dict:
                   execution=runtime.get("execution", execution.get("state", "unknown")), data="valid" if not problems else "ineligible",
                   coverage=coverage, flight=runtime.get("flight", "not_run"), rendered=rendered,
                   requested_headless=rendering["requested_headless"], rendering=rendering,
-                  performance="single_run_screen" if rendered and not problems and coverage == "complete" and (not monitoring["required"] or monitoring["complete"]) else "not_qualified",
+                  performance="single_run_screen" if rendered and not problems and not performance_issues and coverage == "complete" and (not monitoring["required"] or monitoring["complete"]) else "not_qualified",
+                  performance_issues=performance_issues,
                   hardware_qualified=False, repeat_campaign="not_collected", issues=problems,
                   phases=phase_records, metrics=runtime.get("metrics", {}), integrity=integrity, graphics=graphics,
                   targets=targets, loading=loading, resources=resources, shutdown=shutdown,
@@ -875,8 +902,8 @@ def compare(baseline: Path, candidate: Path, phase_name: str | None = None) -> d
         values = [runtime.get("identity", {}).get("diagnostics", {}).get(key) for runtime in runtimes]
         if values[0] != values[1] or values[0] is None:
             reasons.append(f"hardware/render identity unavailable or different: {key}")
-    if executions[0].get("engine_files") != executions[1].get("engine_files"):
-        reasons.append("engine executable identity differs")
+    if not executions[0].get("engine_files") or executions[0].get("engine_files") != executions[1].get("engine_files"):
+        reasons.append("engine executable identity differs or is unavailable")
     if executions[0].get("resource_sampling") != executions[1].get("resource_sampling"):
         reasons.append("external observer configuration differs")
     selected = [[p for p in result["phases"] if p.get("requested") and (phase_name is None or p["name"] == phase_name)] for result in reports]

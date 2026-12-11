@@ -180,6 +180,7 @@ def summarize(case: dict, run_dir: Path | None = None) -> dict:
                    "first_error": engine_errors.get("first") or live.get("first"), "records": errors,
                    "crash": (execution.get("shutdown") or case.get("shutdown") or {}).get("crash")},
         "failure_snapshot": runtime.get("failure_snapshot") or None,
+        "performance_issues": [item for item in case.get("performance_issues", []) if isinstance(item, str)],
         "issues": issues,
         "monitoring": {"required": (case.get("monitoring") or {}).get("required"), "complete": (case.get("monitoring") or {}).get("complete")},
     }
@@ -272,4 +273,6 @@ def render(summary: dict, *, compact: bool = False) -> str:
         lines.append("ISSUES   " + "; ".join(_text(issue, 120) for issue in shown) + (f" (+{len(summary['issues']) - len(shown)} more)" if len(summary["issues"]) > len(shown) else ""))
     if summary["monitoring"].get("required") and not summary["monitoring"].get("complete"):
         lines.append("MONITOR  required hardware monitoring incomplete (see monitoring.issues in report.json)")
+    if summary.get("performance_issues"):
+        lines.append("PERF     not qualified: " + "; ".join(_text(issue, 120) for issue in summary["performance_issues"][:MAX_ISSUES]))
     return "\n".join(lines)

@@ -294,6 +294,16 @@ A missing `phase_index` channel invalidates phase reduction. Phase percentiles c
 from the verified stream; supplied summary values cannot replace it. A completed
 requested phase without verified samples is ineligible. Its statistics and pacing
 targets remain unavailable, preventing missing data from appearing as a zero-ms pass.
+Admission is explicit: identity evidence (`source_changed`, `engine_command_verified`,
+`engine_files`, `engine_files_changed`) must be present and clean, not merely absent;
+every sampled stream phase needs a runtime phase record and a consistent order; a
+phase's `wall_seconds` must agree with its event bounds; malformed phase records make
+the report ineligible instead of crashing it; a loaded fixed-wing flight must identify
+the selected aircraft. A software renderer keeps the data valid and lists the gap in
+`performance_issues` (`PERF` line) with `performance: not_qualified`. A suite report
+checks its roster against the planned cases and prints a `ROSTER` verdict instead of
+failing as a tool error. `frame_phases.py` marks a stream that fails the reducer's
+integrity checks as `UNVERIFIED` and exits 1.
 The existing `report` command rebuilds these views from retained original artifacts.
 Add `--brief` to read the results in the terminal. Each aircraft line shows
 the flight outcome, coverage, data validity, observed physics backend and

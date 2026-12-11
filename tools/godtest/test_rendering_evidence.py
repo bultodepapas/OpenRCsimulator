@@ -42,7 +42,7 @@ class RenderingEvidenceTests(unittest.TestCase):
             runtime = json.loads((path / "runtime.json").read_text())
             runtime["identity"]["effective_display"] = {"dynamic_resolution_fps": 60, "render_scale": 100}
             phase = runtime["phases"][0]
-            phase.update(name="recover", id="0-0-recover", start_usec=1, end_usec=100)
+            phase.update(name="recover", id="0-0-recover", start_usec=1, end_usec=100, wall_seconds=99e-6)
             frame = {"frame_id": 4, "generation": 3, "recorded_usec": 3,
                      "input_size": [1920, 1080], "output_size": [1920, 1080]}
             phase["dynamic_resolution_end"] = dict(frame, frame_id=6, recorded_usec=99)
@@ -171,8 +171,11 @@ class RenderingEvidenceTests(unittest.TestCase):
             runtime["identity"]["backend"] = {"backend": "reference"}
             write_json(path / "runtime.json", runtime)
             result = report(path, write=False)
-            for reason in ("window dimensions", "software renderer", "native physics"):
+            for reason in ("window dimensions", "native physics"):
                 self.assertIn(reason, " ".join(result["issues"]))
+            # A software renderer is valid data that cannot stand for the target GPU.
+            self.assertIn("software renderer", " ".join(result["performance_issues"]))
+            self.assertEqual(result["performance"], "not_qualified")
 
     def test_explicit_headless_functional_run_remains_available_without_performance_claim(self):
         with tempfile.TemporaryDirectory() as temporary:

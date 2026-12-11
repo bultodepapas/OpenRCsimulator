@@ -110,14 +110,36 @@ def summarize(rows: list[dict], slow_ms: tuple[float, ...] = DEFAULT_SLOW_MS) ->
     return result
 
 
+def stream_verification(case_dir: Path) -> dict:
+    """Run the main reducer's stream checks (header, sequence, trailer, receipt, hash) on one case (GDT-09)."""
+    receipt = case_dir / "frametimes.json"
+    try:
+        import analysis
+        frames = json.loads(receipt.read_text(encoding="utf-8"))
+        if frames.get("format") != "openrc-godtest-frames-v1" or frames.get("completion_kind") != "scenario_event":
+            raise ValueError("unsupported event frame format")
+        if Path(str(frames.get("stream", {}).get("file"))).name != STREAM_NAME:
+            raise ValueError("receipt names another stream")
+        integrity = analysis.validate_stream(case_dir, frames)
+        return {"verified": True, "frames": integrity["frames"]}
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        return {"verified": False, "reason": f"{type(error).__name__}: {error}" if isinstance(error, (OSError, KeyError)) else str(error)}
+
+
 def analyse(directory: Path, phase: str | None = None, slow_ms: tuple[float, ...] = DEFAULT_SLOW_MS) -> list[dict]:
-    """One summary per (stream, tour phase); a suite directory is searched for its case streams."""
+    """One summary per (stream, tour phase); a suite directory is searched for its case streams.
+
+    Each summary states whether its stream passed the reducer's integrity checks;
+    an unverified stream (interrupted, resequenced, mismatching receipt) is still
+    summarized for diagnosis but marked, and the CLI exits 1.
+    """
     streams = sorted(directory.rglob(STREAM_NAME)) if directory.is_dir() else []
     if not streams:
         raise ValueError(f"no {STREAM_NAME} under {directory}")
     results = []
     for stream in streams:
         names = phase_names(stream.parent)
+        verification = stream_verification(stream.parent)
         rows = load_rows(stream)
         by_phase: dict[int, list[dict]] = {}
         for row in rows:
@@ -129,6 +151,8 @@ def analyse(directory: Path, phase: str | None = None, slow_ms: tuple[float, ...
             if phase is not None and name != phase:
                 continue
             results.append({"case": str(stream.parent), "phase_index": index, "phase": name,
+                            "stream_verified": verification["verified"],
+                            "stream_problem": verification.get("reason"),
                             **summarize(by_phase[index], slow_ms)})
     return results
 
@@ -137,6 +161,8 @@ def render_text(results: list[dict]) -> str:
     lines = []
     for item in results:
         lines.append(f"{item['case']} :: {item['phase']} (#{item['phase_index']}) frames={item['frames']} valid={item.get('valid', 0)}")
+        if not item.get("stream_verified"):
+            lines.append(f"  UNVERIFIED stream: {item.get('stream_problem')}; this summary is diagnostic only, not evidence")
         if item.get("phase_metrics") != "present" or "typical" not in item:
             lines.append("  no phase metrics in this stream")
             continue
@@ -169,6 +195,9 @@ def main(argv=None) -> int:
         print(f"frame_phases: {error}", file=sys.stderr)
         return 2
     print(json.dumps(results, indent=2) if args.json else render_text(results))
+    if any(not item.get("stream_verified") for item in results):
+        print("frame_phases: one or more streams failed integrity checks; see UNVERIFIED lines", file=sys.stderr)
+        return 1
     return 0
 
 
