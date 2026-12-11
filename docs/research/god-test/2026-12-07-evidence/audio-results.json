@@ -1,0 +1,51 @@
+{
+  "scope": "synthetic fixtures through the production Python checker; no engine/audio hardware",
+  "all_reproduced": true,
+  "control": {
+    "passed": true,
+    "failures": [],
+    "reported_driver": "WASAPI",
+    "reported_peak_dbfs": -20.76657360480111,
+    "measured_pcm_peak_dbfs": -20.76657360480111
+  },
+  "dummy_driver": {
+    "passed": true,
+    "failures": [],
+    "reported_driver": "Dummy",
+    "reported_peak_dbfs": -20.76657360480111,
+    "measured_pcm_peak_dbfs": -20.76657360480111
+  },
+  "contradictory_peak": {
+    "passed": true,
+    "failures": [],
+    "reported_driver": "WASAPI",
+    "reported_peak_dbfs": -20.76657360480111,
+    "measured_pcm_peak_dbfs": -0.34278762340234836
+  },
+  "truthful_high_peak_control": {
+    "passed": false,
+    "failures": [
+      "capture crossed the -1 dBFS ceiling tolerance"
+    ],
+    "reported_driver": "WASAPI",
+    "reported_peak_dbfs": -0.34278762340234836,
+    "measured_pcm_peak_dbfs": -0.34278762340234836
+  },
+  "analyze_only_launch": {
+    "subprocess_calls": 1,
+    "requested_executable": "/fixture/no-real-godot",
+    "catalog_arguments": [
+      "--headless",
+      "--path",
+      "app",
+      "--audio-driver",
+      "WASAPI",
+      "--script",
+      "../tools/audio/fleet_sequence.gd",
+      "--",
+      "--list"
+    ],
+    "exit_code": 1,
+    "note": "Catalog subprocess mocked; exit 1 is expected for deliberately missing captures. The finding is the engine invocation before offline analysis."
+  }
+}

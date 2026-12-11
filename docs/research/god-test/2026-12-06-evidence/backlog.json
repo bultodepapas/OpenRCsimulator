@@ -1,0 +1,248 @@
+{
+  "format": "openrc-godtest-audit-backlog-v1",
+  "audit_date": "2026-12-06",
+  "timezone": "America/Bogota",
+  "repository": "bultodepapas/OpenRCsimulator",
+  "source_commit": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+  "scope": "Audit proposals; no production fixes applied; offline reproduced evidence is not hardware qualification.",
+  "findings": [
+    {
+      "id": "GDT-01",
+      "priority": "P1",
+      "title": "Missing identity evidence can still permit a comparison",
+      "status": "open_audit_finding",
+      "evidence_type": "reproduced_offline",
+      "evidence_scope": "reproduced; standalone reports and `compare`.",
+      "recommended_change": "Require explicit clean identity evidence for eligible performance/comparison results. Validate a nonempty engine identity with the expected hash shape. If legacy artifacts remain readable, label the unsupported assurance explicitly; preserve useful raw data while making affected comparisons ineligible.",
+      "acceptance": "Missing, malformed, changed and contradictory receipts must each produce a stable reason code and an ineligible comparison. Two absent identities must never satisfy a matching-identity requirement. Preserve a valid control case.",
+      "reproduction": "`reproduce_evidence_gaps.py`, result `identity`.",
+      "sources": [
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/analysis.py#L594-L600"
+      ],
+      "detail_markdown": "**Evidence: reproduced; standalone reports and `compare`.**\n\n`analysis.report` rejects a truthy `source_changed` and an explicitly false `engine_command_verified`; absence satisfies neither condition. The comparator checks whether the two `engine_files` values differ, so two missing values compare equal. [Source: analysis.py, identity checks and comparator][identity-code]\n\nThe probe creates two distinct, initially valid fixture runs, then removes `source_changed`, `engine_command_verified`, `engine_files` and `engine_files_changed` from both execution records. Both reports still return `data=valid` and `performance=single_run_screen`. Their startup comparison returns `eligible=true` with no reasons.\n\n**Impact:** The comparison does not positively establish the engine identity or the clean input state it needs. The existing exploratory label correctly limits statistical claims, but it does not supply missing provenance.\n\n**Repair:** Require explicit clean identity evidence for eligible performance/comparison results. Validate a nonempty engine identity with the expected hash shape. If legacy artifacts remain readable, label the unsupported assurance explicitly; preserve useful raw data while making affected comparisons ineligible.\n\n**Acceptance:** Missing, malformed, changed and contradictory receipts must each produce a stable reason code and an ineligible comparison. Two absent identities must never satisfy a matching-identity requirement. Preserve a valid control case.\n\n**Probe:** `reproduce_evidence_gaps.py`, result `identity`."
+    },
+    {
+      "id": "GDT-02",
+      "priority": "P1",
+      "title": "Invalid phase chronology can remain eligible",
+      "status": "open_audit_finding",
+      "evidence_type": "reproduced_offline",
+      "evidence_scope": "reproduced; standalone phase screens and comparisons.",
+      "recommended_change": "Validate chronological phase membership independently of optional simulation-pace channels. Reconcile raw indices with recorded phases and make affected screens/comparisons ineligible. Keep the data available for diagnosis, with its limitation visible.",
+      "acceptance": "Test unknown indices, phase re-entry, repeated indices across chunks, and valid repeated phase *names* with distinct occurrence indices. Do not invalidate ordinary interval-boundary crossings merely because a frame starts in one phase and ends in another.",
+      "reproduction": "`reproduce_evidence_gaps.py`, result `phase_order`.",
+      "sources": [
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/analysis.py#L160-L181"
+      ],
+      "detail_markdown": "**Evidence: reproduced; standalone phase screens and comparisons.**\n\nThe main reducer catches the pace accumulator’s phase-order exception, stores it inside integrity details, and continues collecting frame distributions. It also does not require every stream phase index to have a matching runtime phase record. [Source: analysis.py, stream reduction][phase-code]\n\nThe probe supplies a correctly hashed, contiguous stream with indices `0,0,1,1,0,0`, while the runtime records only phase 0. The stream includes two 50 ms intervals assigned to unknown phase 1. The result says `data=valid`, `coverage=complete`, and `performance=single_run_screen`; integrity simultaneously says `pace phase index regressed`. The reported phase-0 p95 is 10 ms and a startup comparison is eligible. Event duration was adjusted consistently in the integrated probe so this is separate from GDT-03.\n\n**Impact:** Retaining useful raw timings is reasonable; presenting inconsistent phase evidence as an eligible phase result is not. An agent inspecting only the primary verdict misses the contradiction.\n\n**Repair:** Validate chronological phase membership independently of optional simulation-pace channels. Reconcile raw indices with recorded phases and make affected screens/comparisons ineligible. Keep the data available for diagnosis, with its limitation visible.\n\n**Acceptance:** Test unknown indices, phase re-entry, repeated indices across chunks, and valid repeated phase *names* with distinct occurrence indices. Do not invalidate ordinary interval-boundary crossings merely because a frame starts in one phase and ends in another.\n\n**Probe:** `reproduce_evidence_gaps.py`, result `phase_order`."
+    },
+    {
+      "id": "GDT-03",
+      "priority": "P1",
+      "title": "An inconsistent duration can pass a startup target",
+      "status": "open_audit_finding",
+      "evidence_type": "reproduced_offline",
+      "evidence_scope": "reproduced.",
+      "recommended_change": "Derive the scored event duration from validated timestamp bounds or reconcile the redundant field within a documented precision tolerance. Preserve the existing distinction between event-bounded duration and the sum of intervals assigned at interval end.",
+      "acceptance": "A six-second event must not pass the five-second target through a contradictory summary. Test reversed bounds, missing timestamps, nonfinite values and legitimate phase-crossing intervals.",
+      "reproduction": "`reproduce_evidence_gaps.py`, result `duration`.",
+      "sources": [
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/analysis.py#L758-L765",
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/app/debug/godtest_driver.gd#L1294-L1298"
+      ],
+      "detail_markdown": "**Evidence: reproduced.**\n\nThe reducer checks that `wall_seconds` is a finite nonnegative number, then uses it directly for startup/loading target decisions. It does not reconcile it with the event timestamps. The driver explicitly derives that field from `end_usec - start_usec`. [Reducer duration/target logic][duration-code] · [Producer formula][duration-producer]\n\nThe probe has 100 contiguous 60 ms intervals and event bounds spanning **6.0 seconds**. With a consistent `wall_seconds=6.0`, the five-second startup target fails. Changing only that summary field to `0.033` leaves data valid and makes the startup target pass at **33 ms**.\n\n**Impact:** A summary/producer mismatch can change a target verdict even when the underlying evidence contradicts it. This is a software contract failure, not a measured six-second startup in the real simulator.\n\n**Repair:** Derive the scored event duration from validated timestamp bounds or reconcile the redundant field within a documented precision tolerance. Preserve the existing distinction between event-bounded duration and the sum of intervals assigned at interval end.\n\n**Acceptance:** A six-second event must not pass the five-second target through a contradictory summary. Test reversed bounds, missing timestamps, nonfinite values and legitimate phase-crossing intervals.\n\n**Probe:** `reproduce_evidence_gaps.py`, result `duration`."
+    },
+    {
+      "id": "GDT-04",
+      "priority": "P1",
+      "title": "Ordinary resume lacks the tour’s ownership and identity admission",
+      "status": "open_audit_finding",
+      "evidence_type": "reproduced_offline",
+      "evidence_scope": "reproduced with a real prior reducer and a mocked retry; source tracing.",
+      "recommended_change": "Extract a shared recovery validator with the correct policy for each run type. Verify stopped ownership and compatible source/engine/observer evidence, preserving managed-host supervisor rules. Identify the engine from verified `engine_files` and its position in the command, not an assumed first argument. Do not require an irrelevant performance-only observer for a functional run.",
+      "acceptance": "No retry call when prior ownership is unknown or conflicting, shutdown is unverified, or the original engine changed. Correct selection with Xvfb and Windows console wrappers. Explicit retention of prior attempts and actionable refusal reasons.",
+      "reproduction": "`reproduce_workflow_contracts.py`, results `resume` and `wrapped_engine_resume`.",
+      "sources": [
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/godtest.py#L297-L343",
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/godtest.py#L139-L203",
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/debug/debugctl.py#L411-L422"
+      ],
+      "detail_markdown": "**Evidence: reproduced with a real prior reducer and a mocked retry; source tracing.**\n\nGeneric `resume_suite` retries an unsuccessful case without calling the tour’s `_verified_retry_identity`. It does not positively bind the original shutdown, launch PID, host/boot, engine hashes and observer identity before reaching `run`. [Ordinary recovery][resume-code] · [Stronger tour admission][retry-code]\n\nIn the probe, the real prior report is ineligible because `shutdown.stopped=false`. Nevertheless the ordinary recovery path calls the mocked retry. No live duplicate process was created in this audit, and the probe does not claim one; it establishes the missing prior-attempt admission check.\n\nThere is a related concrete engine-selection bug. Ordinary resume uses `execution.command[0]` as the engine. For rendered Linux sessions without a display, the debug launcher prepends `xvfb-run`, making that wrapper the first argument. A separate stopped, rendered fixture reaches the retry call with the wrapper selected as `godot`, rather than the recorded engine executable. [Wrapper construction][wrapper]\n\n**Repair:** Extract a shared recovery validator with the correct policy for each run type. Verify stopped ownership and compatible source/engine/observer evidence, preserving managed-host supervisor rules. Identify the engine from verified `engine_files` and its position in the command, not an assumed first argument. Do not require an irrelevant performance-only observer for a functional run.\n\n**Acceptance:** No retry call when prior ownership is unknown or conflicting, shutdown is unverified, or the original engine changed. Correct selection with Xvfb and Windows console wrappers. Explicit retention of prior attempts and actionable refusal reasons.\n\n**Probe:** `reproduce_workflow_contracts.py`, results `resume` and `wrapped_engine_resume`."
+    },
+    {
+      "id": "GDT-05",
+      "priority": "P2",
+      "title": "Finalization errors can suppress the execution receipt",
+      "status": "open_audit_finding",
+      "evidence_type": "reproduced_offline",
+      "evidence_scope": "reproduced by dependency fault injection, with a successful control.",
+      "recommended_change": "Finalize independent steps through guarded stages, retain the original error plus cleanup errors, and attempt atomic receipt publication even when a prior stage failed. Use explicit unknown states. An evidence write cannot be guaranteed when the destination itself is unwritable. Never broaden process cleanup beyond proven ownership.",
+      "acceptance": "Inject each failure independently and verify that an available destination receives a diagnostic execution receipt, shutdown state is accurate, and unsafe recovery remains refused. Include cancellation during finalization.",
+      "reproduction": "`reproduce_runner_boundaries.py`, result `finalization`.",
+      "sources": [
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/runner.py#L770-L816"
+      ],
+      "detail_markdown": "**Evidence: reproduced by dependency fault injection, with a successful control.**\n\nResource and GPU cleanup errors are caught, but `bridge.stop`, final `source_identity()` and `check_frozen()` calls can throw before the final `execution.json` write. [Source: runner.py, finalization][cleanup]\n\nThe control writes the receipt. Three separate injections—session-metadata I/O failure during stop, disappearance of a current-checkout file during final hashing, and an unreadable frozen artifact—each retain `runtime.json` but produce no execution receipt.\n\n**Impact:** The evidence needed to explain shutdown and admit recovery is lost. A stop exception leaves ownership unknown; the later hashing failures occur after stop was attempted. Neither result proves an orphaned process. Ordinary bridge connection errors already have handling inside `debugctl.stop`; the injected stop case concerns an error outside that normal return path.\n\n**Repair:** Finalize independent steps through guarded stages, retain the original error plus cleanup errors, and attempt atomic receipt publication even when a prior stage failed. Use explicit unknown states. An evidence write cannot be guaranteed when the destination itself is unwritable. Never broaden process cleanup beyond proven ownership.\n\n**Acceptance:** Inject each failure independently and verify that an available destination receives a diagnostic execution receipt, shutdown state is accurate, and unsafe recovery remains refused. Include cancellation during finalization.\n\n**Probe:** `reproduce_runner_boundaries.py`, result `finalization`."
+    },
+    {
+      "id": "GDT-06",
+      "priority": "P2",
+      "title": "Total phase counts can conceal a missing cycle",
+      "status": "open_audit_finding",
+      "evidence_type": "reproduced_offline",
+      "evidence_scope": "reproduced; standalone reporting and comparison.",
+      "recommended_change": "Compare the full expected per-cycle occurrence sequence with observed records. Give intentional global phases such as startup an explicit rule, and represent repeated maneuvers as distinct occurrences. Reuse the tour’s stronger layout concepts without hard-coding every workload to the tour roster.",
+      "acceptance": "Missing, duplicated or misplaced cycles cannot pass. Valid repeat occurrences remain supported. Include both headless and rendered receipts and preserve setup phases separately.",
+      "reproduction": "`reproduce_evidence_gaps.py`, result `cycles`.",
+      "sources": [
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/analysis.py#L681-L689",
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/render_evidence.py#L207-L235"
+      ],
+      "detail_markdown": "**Evidence: reproduced; standalone reporting and comparison.**\n\nRendering validation counts phase names across the entire run. It checks that each recorded cycle is within range but does not require the expected occurrences in each cycle. The generic report adds presence checks, not a complete cycle layout. [Rendering coverage][render-counts] · [Generic coverage][coverage]\n\nA two-cycle fixture requesting selection supplies two complete selection records, both in cycle 0, with no cycle-1 record. It reports valid data, complete coverage and an eligible selection comparison.\n\n**Repair:** Compare the full expected per-cycle occurrence sequence with observed records. Give intentional global phases such as startup an explicit rule, and represent repeated maneuvers as distinct occurrences. Reuse the tour’s stronger layout concepts without hard-coding every workload to the tour roster.\n\n**Acceptance:** Missing, duplicated or misplaced cycles cannot pass. Valid repeat occurrences remain supported. Include both headless and rendered receipts and preserve setup phases separately.\n\n**Probe:** `reproduce_evidence_gaps.py`, result `cycles`."
+    },
+    {
+      "id": "GDT-07",
+      "priority": "P2",
+      "title": "Interrupted ordinary campaigns lose convenient recovery",
+      "status": "open_audit_finding",
+      "evidence_type": "reproduced_offline",
+      "evidence_scope": "reproduced partial-suite refusal and source inspection.",
+      "recommended_change": "Use durable planned slots for every suite. Record pending, preparing, running, finalizing and terminal states, with append-only attempts. Permit read-only reporting of partial rosters while clearly marking them incomplete. Resume only after shared recovery admission has established the state of the interrupted owner.",
+      "acceptance": "Interrupt before launch, during a case, after report creation and between cases. Every planned slot remains visible; completed valid cases are reused; unknown owners are refused; pending cases start once after reconciliation.",
+      "reproduction": "`reproduce_workflow_contracts.py`, result `incomplete_quick_suite`; campaign report refusal is established by `verify_campaign_roster` and its caller.",
+      "sources": [
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/godtest.py#L297-L343",
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/godtest.py#L562-L595"
+      ],
+      "detail_markdown": "**Evidence: reproduced partial-suite refusal and source inspection.**\n\nThe main command pre-populates case slots only for the performance tour. Other suites append results after a case finishes. Generic resume then rejects a mismatch between planned and recorded case counts with an instruction to start again. Explicit campaigns also use a full-roster validator before reporting or resuming. [Suite construction][suite-build] · [Resume and campaign reporting][resume-code]\n\n**Impact:** Interruption between cases leaves completed work on disk but blocks the normal resume flow. A partial explicit campaign can also fail suite-level reporting before showing the completed children. This is avoidable repeated work and manual artifact navigation.\n\n**Repair:** Use durable planned slots for every suite. Record pending, preparing, running, finalizing and terminal states, with append-only attempts. Permit read-only reporting of partial rosters while clearly marking them incomplete. Resume only after shared recovery admission has established the state of the interrupted owner.\n\n**Acceptance:** Interrupt before launch, during a case, after report creation and between cases. Every planned slot remains visible; completed valid cases are reused; unknown owners are refused; pending cases start once after reconciliation.\n\n**Probe:** `reproduce_workflow_contracts.py`, result `incomplete_quick_suite`; campaign report refusal is established by `verify_campaign_roster` and its caller."
+    },
+    {
+      "id": "GDT-08",
+      "priority": "P2",
+      "title": "Frozen validation does not detect added runtime inputs",
+      "status": "open_audit_finding",
+      "evidence_type": "reproduced_offline",
+      "evidence_scope": "reproduced filesystem-validator behavior; runtime effect not executed.",
+      "recommended_change": "Verify the set of runtime-relevant inputs as well as their hashes. Refuse unexpected override/configuration inputs before launch and during revalidation. Distinguish legitimate generated files and recorded import outputs from unexpected source files; blindly rejecting every generated file would create false failures.",
+      "acceptance": "Added configuration, script and dynamically loaded input fixtures are detected as appropriate; legitimate declared imports still pass. Apply the same policy during reuse and offline revalidation.",
+      "reproduction": "`reproduce_runner_boundaries.py`, result `snapshot_membership`.",
+      "sources": [
+        "https://docs.godotengine.org/en/4.6/classes/class_projectsettings.html",
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/runner.py#L247-L259",
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/isolation.py#L30-L48",
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/runner.py#L395-L411"
+      ],
+      "detail_markdown": "**Evidence: reproduced filesystem-validator behavior; runtime effect not executed.**\n\n`check_frozen` checks only files already named in the receipt. Adding a new `app/override.cfg` leaves it returning an empty change list, whereas changing a known project file is detected by the control. [Snapshot validator][snapshot]\n\nAn override file can affect Godot project settings. The fresh checked-import path and macOS launch isolation explicitly refuse such files, but the direct prepared-cache/reused-snapshot path on Linux/Windows does not apply that same rejection. [Checked import][import-guard] · [macOS guard][mac-guard] · [Godot override documentation][godot-overrides]\n\n**Impact and limit:** This is a membership blind spot in the frozen-input guarantee. The probe did not run an altered setting or establish a changed performance result. Some effects would be caught by later profile, renderer or runtime checks; not every added file affects execution.\n\n**Repair:** Verify the set of runtime-relevant inputs as well as their hashes. Refuse unexpected override/configuration inputs before launch and during revalidation. Distinguish legitimate generated files and recorded import outputs from unexpected source files; blindly rejecting every generated file would create false failures.\n\n**Acceptance:** Added configuration, script and dynamically loaded input fixtures are detected as appropriate; legitimate declared imports still pass. Apply the same policy during reuse and offline revalidation.\n\n**Probe:** `reproduce_runner_boundaries.py`, result `snapshot_membership`."
+    },
+    {
+      "id": "GDT-09",
+      "priority": "P2",
+      "title": "A public diagnostic summarizes an interrupted stream without warning",
+      "status": "open_audit_finding",
+      "evidence_type": "reproduced_offline",
+      "evidence_scope": "reproduced through the public Python diagnostic CLI.",
+      "recommended_change": "Share the stream validator. If interrupted-prefix analysis is useful, expose it as an explicit mode with complete/unverified status, observed range and stable limitations. Raw partial timing can remain useful without being presented with the same assurance as a complete capture.",
+      "acceptance": "Truncated trailer, changed hash, reordered chunks and short metric arrays produce a controlled refusal or a clearly labeled partial result. Healthy streams keep their current values.",
+      "reproduction": "`reproduce_evidence_gaps.py`, result `phase_diagnostic`.",
+      "sources": [
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/frame_phases.py",
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/PERFORMANCE_TOUR.md"
+      ],
+      "detail_markdown": "**Evidence: reproduced through the public Python diagnostic CLI.**\n\n`frame_phases.py` reads chunk rows directly and produces summaries without first validating the stream header/trailer, sequencing, receipt or hash. The performance guide documents this as a standalone command. [Diagnostic reader and CLI][frame-phases] · [Tour guide][tour-guide]\n\nStarting with a valid stream, the probe deletes its trailer. The main report correctly marks it ineligible. The separate phase diagnostic exits zero, labels two rows valid and returns ordinary timing summaries and `largest_excess=render`, with no incomplete-evidence warning.\n\n**Impact:** A human or agent can receive ordinary-looking attribution from evidence another command has rejected. Here `valid` refers to phase rows, but the command does not expose the missing stream-level assurance.\n\n**Repair:** Share the stream validator. If interrupted-prefix analysis is useful, expose it as an explicit mode with complete/unverified status, observed range and stable limitations. Raw partial timing can remain useful without being presented with the same assurance as a complete capture.\n\n**Acceptance:** Truncated trailer, changed hash, reordered chunks and short metric arrays produce a controlled refusal or a clearly labeled partial result. Healthy streams keep their current values.\n\n**Probe:** `reproduce_evidence_gaps.py`, result `phase_diagnostic`."
+    },
+    {
+      "id": "GDT-10",
+      "priority": "P2",
+      "title": "Corrupt phase records can leave a stale valid report",
+      "status": "open_audit_finding",
+      "evidence_type": "reproduced_offline",
+      "evidence_scope": "reproduced through `godtest.py report`.",
+      "recommended_change": "Validate shapes before downstream access, retain malformed records as diagnostic evidence, and produce a safe ineligible result when possible. Tie report identity to input digests and publish its related files consistently. If regeneration fails, make the old result’s freshness explicit rather than presenting it as current.",
+      "acceptance": "Regenerate after malformed phases, wrong numeric types, missing artifacts and truncated JSON, both with and without an existing report. No traceback should be needed to interpret a routine corrupt-artifact failure; no old result should appear to certify the changed input.",
+      "reproduction": "`reproduce_evidence_gaps.py`, result `stale_report`.",
+      "sources": [
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/analysis.py#L603-L612"
+      ],
+      "detail_markdown": "**Evidence: reproduced through `godtest.py report`.**\n\nThe reducer notices a non-object phase record but only breaks its validation loop; later logic dereferences the same invalid entry. [Malformed-record handling][malformed]\n\nThe probe first generates a valid report, changes `runtime.phases` to `[null]`, then invokes the public report command. It exits 1 with an unhandled `AttributeError`. The previous JSON and HTML remain byte-for-byte unchanged and still say `data=valid`. This is not a silent successful command: the failure is visible in the terminal, while the older report remains easy to mistake for the latest evaluation.\n\n**Repair:** Validate shapes before downstream access, retain malformed records as diagnostic evidence, and produce a safe ineligible result when possible. Tie report identity to input digests and publish its related files consistently. If regeneration fails, make the old result’s freshness explicit rather than presenting it as current.\n\n**Acceptance:** Regenerate after malformed phases, wrong numeric types, missing artifacts and truncated JSON, both with and without an existing report. No traceback should be needed to interpret a routine corrupt-artifact failure; no old result should appear to certify the changed input.\n\n**Probe:** `reproduce_evidence_gaps.py`, result `stale_report`."
+    },
+    {
+      "id": "GDT-11",
+      "priority": "P2",
+      "title": "Accepted ordered phases are not always executed in that order",
+      "status": "open_audit_finding",
+      "evidence_type": "static_runtime",
+      "evidence_scope": "planner acceptance reproduced; execution behavior is static.",
+      "recommended_change": "Either implement ordered transitions through a small explicit state machine, or reject unsupported ordering/repetition during planning. Required setup transitions should be represented separately so their presence cannot satisfy a different requested occurrence.",
+      "acceptance": "Focused Godot tests for settings between repeated recoveries, environment/Home ordering, and repeated transition phases. Compare requested and observed occurrences per cycle. No live execution of this defect was performed in the audit.",
+      "reproduction": null,
+      "sources": [
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/app/debug/godtest_driver.gd#L230-L280",
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/docs/plans/god-test.md#L705-L710"
+      ],
+      "detail_markdown": "**Evidence: planner acceptance reproduced; execution behavior is static.**\n\nThe manifest contract specifies ordered phases. A custom `recover → settings → recover → home → shutdown` list is accepted. The driver skips `settings` and `environment` during its phase loop, then runs them in fixed later positions. Both recovery maneuvers therefore precede settings. It also records a Home phase before the environment transition even when the declared route puts environment before Home. [Manifest contract][manifest-contract] · [Driver route][driver-route]\n\n**Impact:** An accepted workload can mean something different from the user’s sequence. Name-presence coverage does not establish that the intended transition order happened. This matters for reproducing state-dependent faults.\n\n**Repair:** Either implement ordered transitions through a small explicit state machine, or reject unsupported ordering/repetition during planning. Required setup transitions should be represented separately so their presence cannot satisfy a different requested occurrence.\n\n**Acceptance:** Focused Godot tests for settings between repeated recoveries, environment/Home ordering, and repeated transition phases. Compare requested and observed occurrences per cycle. No live execution of this defect was performed in the audit."
+    },
+    {
+      "id": "GDT-12",
+      "priority": "P2",
+      "title": "Landing contact observations include unsupported wheels",
+      "status": "open_audit_finding",
+      "evidence_type": "static_runtime",
+      "evidence_scope": "static.",
+      "recommended_change": "Update contact observations only for the corresponding positive-compression entries, with explicit handling of a shape mismatch. Preserve the separate datum-sink observation and its meaning.",
+      "acceptance": "One supported wheel inside the runway and one airborne wheel outside with a larger downward velocity must not produce the outside-contact warning or the airborne wheel’s sink value. Then support the outside wheel and confirm both observations appear. Run this as a focused Godot pilot test.",
+      "reproduction": null,
+      "sources": [
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/app/sim/flight_session.gd#L3897-L3902",
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/research/performance/godtest/pilot.gd#L237-L258",
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/README.md"
+      ],
+      "detail_markdown": "**Evidence: static.**\n\nThe landing pilot counts positive gear compressions. Once *any* wheel is supported, it computes minimum runway margin and maximum contact sink from **all** landing-gear contacts, including wheels whose compression is zero or negative. The compression API documents gear-data ordering and nonpositive compression in the air. The README promises supported-wheel runway margin. [Pilot contact logic][pilot-contact] · [Compression contract][compression] · [Measurement description][readme]\n\n**Impact:** A raised wheel outside the runway can produce an off-runway-contact observation even when the supported wheel is inside. The raised wheel’s rotational velocity can also inflate maximum contact sink. This is a telemetry attribution defect; the audit did not demonstrate a changed flight trajectory.\n\n**Repair:** Update contact observations only for the corresponding positive-compression entries, with explicit handling of a shape mismatch. Preserve the separate datum-sink observation and its meaning.\n\n**Acceptance:** One supported wheel inside the runway and one airborne wheel outside with a larger downward velocity must not produce the outside-contact warning or the airborne wheel’s sink value. Then support the outside wheel and confirm both observations appear. Run this as a focused Godot pilot test."
+    },
+    {
+      "id": "GDT-13",
+      "priority": "P2",
+      "title": "Dry-run accepts an impossible renderer/driver pair",
+      "status": "open_audit_finding",
+      "evidence_type": "reproduced_offline",
+      "evidence_scope": "reproduced without launching.",
+      "recommended_change": "Validate host-independent cross-option rules during planning. Make host-dependent checks explicit as verified, deferred or rejected, using the selected worker’s capabilities. Separate plan validity, admission feasibility and budget fit in output.",
+      "acceptance": "Impossible pairs are rejected before output creation, freezing or job submission. Platform-specific unknowns remain visibly deferred until resolved against the target host.",
+      "reproduction": "`reproduce_workflow_contracts.py`, result `invalid_renderer_dry_run`.",
+      "sources": [
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/catalog.py#L111-L119",
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/runner.py#L504-L521"
+      ],
+      "detail_markdown": "**Evidence: reproduced without launching.**\n\n`performance-tour --rendering-method gl_compatibility --rendering-driver vulkan --dry-run` exits zero and returns `managed_admission.status=fits_queue_limit`. Applying `runner.rendering_options` to its first case then raises `Compatibility requires the OpenGL driver`. Catalog validation checks enum membership but leaves this cross-field constraint until execution. [Catalog validation][catalog-validation] · [Runtime rendering validation][render-options]\n\n**Impact:** The plan is not executable even though its output contains a positive queue-budget status. A managed submission can advance toward preparation before encountering a host-independent rejection. The budget status itself is correctly about budget; it should not be the only positive signal an agent can see.\n\n**Repair:** Validate host-independent cross-option rules during planning. Make host-dependent checks explicit as verified, deferred or rejected, using the selected worker’s capabilities. Separate plan validity, admission feasibility and budget fit in output.\n\n**Acceptance:** Impossible pairs are rejected before output creation, freezing or job submission. Platform-specific unknowns remain visibly deferred until resolved against the target host.\n\n**Probe:** `reproduce_workflow_contracts.py`, result `invalid_renderer_dry_run`."
+    },
+    {
+      "id": "GDT-14",
+      "priority": "P2",
+      "title": "Matrix labels can contradict effective settings",
+      "status": "open_audit_finding",
+      "evidence_type": "reproduced_offline",
+      "evidence_scope": "reproduced.",
+      "recommended_change": "Derive display labels from resolved settings, or retain separate immutable template identity and explicit effective labels. Detect duplicate effective configurations and explain whether they are intentional repeats.",
+      "acceptance": "Every displayed matrix label matches effective conditions. Overriding dimensions never silently claims unexecuted conditions or pairwise coverage. The current matrix is already documented as a fixed risk-based screen, not exhaustive pairwise testing.",
+      "reproduction": "`reproduce_workflow_contracts.py`, result `matrix_override`.",
+      "sources": [
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/catalog.py#L219-L226"
+      ],
+      "detail_markdown": "**Evidence: reproduced.**\n\n`matrix --time night --dry-run` emits a case named `matrix-day-calm-clear-medium` whose actual `time` is `night`. The matrix builds the effective scenario with overrides, then derives its ID from the original loop variables. Weather, sky and detail overrides have the same structural problem. [Source: catalog.matrix][matrix]\n\n**Impact:** Filenames and case labels misrepresent the experiment. Overrides can also reduce the intended diversity while retaining labels that imply broader coverage.\n\n**Repair:** Derive display labels from resolved settings, or retain separate immutable template identity and explicit effective labels. Detect duplicate effective configurations and explain whether they are intentional repeats.\n\n**Acceptance:** Every displayed matrix label matches effective conditions. Overriding dimensions never silently claims unexecuted conditions or pairwise coverage. The current matrix is already documented as a fixed risk-based screen, not exhaustive pairwise testing.\n\n**Probe:** `reproduce_workflow_contracts.py`, result `matrix_override`."
+    },
+    {
+      "id": "GDT-15",
+      "priority": "P3",
+      "title": "A required positional scenario is silently ignored with a manifest",
+      "status": "open_audit_finding",
+      "evidence_type": "reproduced_offline",
+      "evidence_scope": "reproduced.",
+      "recommended_change": "Make manifest-driven and named-scenario input forms explicit, or reject contradictory identities with a clear diagnostic. Preserve documented CLI override precedence and show where each resolved value came from.",
+      "acceptance": "No required dummy scenario is silently ignored. Both invocation forms have unambiguous help and plan output, with tests for conflicts and intentional overrides.",
+      "reproduction": "`reproduce_workflow_contracts.py`, result `manifest_precedence`.",
+      "sources": [
+        "https://github.com/bultodepapas/OpenRCsimulator/blob/1c7bcdd9189acf895a98c269478e1ab80282eddd/tools/godtest/godtest.py#L355-L366"
+      ],
+      "detail_markdown": "**Evidence: reproduced.**\n\nThe parser requires a positional scenario for `run`, but the `--manifest` branch loads the manifest without using that scenario. Thus `run smoke --manifest car.json --dry-run`, with a valid `nitro-drive` manifest, schedules the nitro car rather than smoke. [Parser and manifest branch][manifest-cli]\n\n**Impact:** The command expresses two apparent workload identities without making precedence clear. This can cause an agent or developer to run the wrong intended task while receiving a perfectly valid plan for another task.\n\n**Repair:** Make manifest-driven and named-scenario input forms explicit, or reject contradictory identities with a clear diagnostic. Preserve documented CLI override precedence and show where each resolved value came from.\n\n**Acceptance:** No required dummy scenario is silently ignored. Both invocation forms have unambiguous help and plan output, with tests for conflicts and intentional overrides.\n\n**Probe:** `reproduce_workflow_contracts.py`, result `manifest_precedence`."
+    }
+  ]
+}

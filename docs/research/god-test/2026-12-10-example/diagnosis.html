@@ -1,0 +1,153 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>GOD TEST · synthetic-periodic-hitches</title><style>
+:root{color-scheme:dark;font:16px/1.5 system-ui;background:#0c161f;color:#eef5f5}
+body{max-width:76rem;margin:auto;padding:3vw}h1,h2,h3,p{margin:.5em 0}h1{font-size:clamp(2rem,5vw,3.1rem)}
+small,code,a{color:#7fe6cd}small{font:600 .83rem monospace;letter-spacing:.06em}
+h3{margin-top:1.6em}p,th{color:#bdcdd9}article{margin:2rem 0;background:#122331;padding:clamp(1rem,3vw,2rem);
+border:1px solid #2d4656;border-radius:.8rem;overflow-wrap:anywhere}header{margin-bottom:1.4rem}
+details{margin:.6rem 0;border-left:3px solid #eeb86c;background:#0e1c27;padding:.9rem}
+summary{cursor:pointer}details:last-child{border-color:#436075}pre,.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;border-bottom:1px solid #345162;padding:.65rem;min-width:5rem}
+td:first-child{min-width:7rem}td:nth-child(7){min-width:7rem}
+meter{display:block;width:7rem}a:focus,summary:focus{outline:2px solid #7fe6cd}
+</style>
+<body><small>OPEN RC SIMULATOR / GOD TEST</small><h1>Run diagnosis</h1>
+<p>synthetic-periodic-hitches · 1 cases · 60 FPS · 16.667 ms budget
+ · <a href="diagnosis.json">Agent JSON</a></p>
+<p>Exploratory callback timing. Engine draw, physical presentation and simulation pace are separate. CPU is process-wide, 100% per logical CPU. GPU sensors cover whole devices. Host samples have no per-frame clock or renderer binding. Dashes indicate unavailable measurements.</p><article><header><small>CASE 01 · valid · complete</small><h2>smoke</h2><p>jensen-das-ugly-stik-60 · single_run_screen · synthetic-periodic-hitches</p></header><details open><summary><code>frames.periodic</code> 0-0-recover · Large hitches recur about every 1.000 s (7/7 gaps).</summary><p>Change one observer cadence in a separate run. Check whether the period moves before blaming the game.</p><small>frametimes.json.frames.jsonl</small></details><details open><summary><code>frames.over_budget</code> 0-0-recover · 266.67 ms over budget across 8/768 intervals. Worst burst at frames 95–95. Largest mean increase in render (+40 ms).</summary><p>Use debugctl render and layers. Repeat the same view at a lower render scale with fixed output, cap and VSync. Verify device work in the Visual Profiler.</p><small>frametimes.json.frames.jsonl frame 95</small></details><h3>Callback intervals</h3><div class='scroll'><table><thead><tr><th>Phase</th><th>Excess ms</th><th>Over / total</th><th>FPS</th><th>P95 / P99 ms</th><th>Worst burst · peak</th><th>Slow physics / render ms</th><th>Largest increase</th><th>Watch incident #</th></tr></thead><tbody><tr><td>0-0-recover</td><td><meter min='0' max='266.666667' value='266.666667'></meter>266.67</td><td>8 / 768</td><td>96.00</td><td>10.00 / 50.00</td><td>95–95 · 50.00 ms</td><td>3.00 / 47.00</td><td>render recording, acquire, submit, present and fence waits</td><td>—</td></tr></tbody></table></div><p>Showing 1 of 1 affected requested phases. Bars compare total time beyond budget within this case. The bracket compares slow and within-budget intervals in the same phase. It can include waits. Short phases are exploratory.</p><h3>Host observations</h3><p>Partial or unavailable sampling · process not_requested · GPU not_requested</p><details><summary>Inspect evidence and exact timestamps</summary><pre>{
+  &quot;scenario&quot;: &quot;smoke&quot;,
+  &quot;aircraft&quot;: &quot;jensen-das-ugly-stik-60&quot;,
+  &quot;execution&quot;: &quot;completed&quot;,
+  &quot;data&quot;: &quot;valid&quot;,
+  &quot;flight&quot;: &quot;not_run&quot;,
+  &quot;coverage&quot;: &quot;complete&quot;,
+  &quot;performance&quot;: &quot;single_run_screen&quot;,
+  &quot;rendered&quot;: true,
+  &quot;requested_headless&quot;: false,
+  &quot;directory&quot;: &quot;synthetic-periodic-hitches&quot;,
+  &quot;issues&quot;: [],
+  &quot;needs_attention&quot;: false,
+  &quot;first_course_failure&quot;: null,
+  &quot;stream_sha256&quot;: &quot;67e7d1001dae5ad5290f3f4b7995706eda5b328fe8bb281610bd357ffcf7aef8&quot;,
+  &quot;callback_budget&quot;: &quot;observed&quot;,
+  &quot;hotspot_count&quot;: 1,
+  &quot;hotspots&quot;: [
+    {
+      &quot;phase_id&quot;: &quot;0-0-recover&quot;,
+      &quot;name&quot;: &quot;recover&quot;,
+      &quot;cycle&quot;: 0,
+      &quot;p95_ms&quot;: 10.0,
+      &quot;p99_ms&quot;: 50.0,
+      &quot;callback_fps&quot;: 96.0,
+      &quot;frames&quot;: 768,
+      &quot;over_budget&quot;: 8,
+      &quot;over_budget_pct&quot;: 1.042,
+      &quot;excess_ms&quot;: 266.666667,
+      &quot;bursts&quot;: 8,
+      &quot;worst_burst&quot;: {
+        &quot;first_frame&quot;: 95,
+        &quot;start_usec&quot;: 1950000,
+        &quot;peak_usec&quot;: 50000,
+        &quot;last_frame&quot;: 95,
+        &quot;end_usec&quot;: 2000000,
+        &quot;peak_frame&quot;: 95,
+        &quot;excess_ms&quot;: 33.333333
+      },
+      &quot;contrast&quot;: {
+        &quot;within_budget&quot;: 759,
+        &quot;over_budget&quot;: 8,
+        &quot;invalid&quot;: 0,
+        &quot;status&quot;: &quot;unique&quot;,
+        &quot;leader&quot;: &quot;render&quot;,
+        &quot;slow_mean_ms&quot;: {
+          &quot;tail_process&quot;: 0.0,
+          &quot;tail_engine&quot;: 0.0,
+          &quot;render&quot;: 47.0,
+          &quot;between&quot;: 0.0,
+          &quot;physics&quot;: 3.0,
+          &quot;after_physics&quot;: 0.0,
+          &quot;pre_process&quot;: 0.0,
+          &quot;process&quot;: 0.0
+        },
+        &quot;slow_mean_ticks&quot;: 3.0,
+        &quot;physics_ms_per_tick&quot;: 1.0,
+        &quot;delta_ms&quot;: {
+          &quot;tail_process&quot;: 0.0,
+          &quot;tail_engine&quot;: 0.0,
+          &quot;render&quot;: 40.0,
+          &quot;between&quot;: 0.0,
+          &quot;physics&quot;: 0.0,
+          &quot;after_physics&quot;: 0.0,
+          &quot;pre_process&quot;: 0.0,
+          &quot;process&quot;: 0.0
+        }
+      },
+      &quot;cadence&quot;: {
+        &quot;median_gap_ms&quot;: 1000.0,
+        &quot;tolerance_ms&quot;: 50.0,
+        &quot;matching_gaps&quot;: 7,
+        &quot;observed_gaps&quot;: 7,
+        &quot;onsets_total&quot;: 8,
+        &quot;first_onsets_usec&quot;: [
+          1950000,
+          2950000,
+          3950000,
+          4950000,
+          5950000,
+          6950000,
+          7950000,
+          8950000
+        ],
+        &quot;sample_clipped&quot;: false
+      },
+      &quot;watch_overlap&quot;: []
+    }
+  ],
+  &quot;loading&quot;: [],
+  &quot;home_growth&quot;: [],
+  &quot;hardware&quot;: {
+    &quot;complete&quot;: false,
+    &quot;required&quot;: false,
+    &quot;issues&quot;: [],
+    &quot;process&quot;: {
+      &quot;status&quot;: &quot;not_requested&quot;,
+      &quot;samples&quot;: null,
+      &quot;cpu_percent_mean&quot;: null,
+      &quot;cpu_percent_peak&quot;: null,
+      &quot;cpu_peak_window_seconds&quot;: null,
+      &quot;rss_peak_bytes&quot;: null,
+      &quot;rss_delta_bytes&quot;: null,
+      &quot;threads_peak&quot;: null,
+      &quot;io_counter_deltas&quot;: null,
+      &quot;virtual_memory_available_min_bytes&quot;: null,
+      &quot;swap_used_peak_bytes&quot;: null
+    },
+    &quot;gpu_status&quot;: &quot;not_requested&quot;,
+    &quot;devices&quot;: []
+  },
+  &quot;findings&quot;: [
+    {
+      &quot;code&quot;: &quot;frames.periodic&quot;,
+      &quot;summary&quot;: &quot;Large hitches recur about every 1.000 s (7/7 gaps).&quot;,
+      &quot;source&quot;: &quot;frametimes.json.frames.jsonl&quot;,
+      &quot;next_step&quot;: &quot;Change one observer cadence in a separate run. Check whether the period moves before blaming the game.&quot;,
+      &quot;phase_id&quot;: &quot;0-0-recover&quot;
+    },
+    {
+      &quot;code&quot;: &quot;frames.over_budget&quot;,
+      &quot;summary&quot;: &quot;266.67 ms over budget across 8/768 intervals. Worst burst at frames 95\u201395. Largest mean increase in render (+40 ms).&quot;,
+      &quot;source&quot;: &quot;frametimes.json.frames.jsonl frame 95&quot;,
+      &quot;next_step&quot;: &quot;Use debugctl render and layers. Repeat the same view at a lower render scale with fixed output, cap and VSync. Verify device work in the Visual Profiler.&quot;,
+      &quot;phase_id&quot;: &quot;0-0-recover&quot;
+    }
+  ],
+  &quot;finding_count&quot;: 2,
+  &quot;watch&quot;: {
+    &quot;status&quot;: &quot;not_requested&quot;,
+    &quot;incidents&quot;: 0,
+    &quot;hangs&quot;: 0
+  }
+}</pre></details></article></body></html>

@@ -41,6 +41,7 @@ Choose a tool before writing ad-hoc test or debug code. Read the linked contract
 | Shadow cost per technique, renderer and view | [Shadow cost matrix](../../tools/shadows/README.md#shadow-cost-matrix): root GPU, delta against Off and offscreen-pass attribution. |
 | Cost of each player graphics option on a real display (macOS, Windows/NVIDIA) | [Graphics ladder](../../research/performance/graphics_ladder/README.md): saved settings through Home → Fly, closed-loop orbit and crash, raw frames, GPU utilisation (AGX or `nvidia-smi`), per-thread CPU and host conditions. |
 | Automated vehicle scenarios, mixed campaigns or saved run reports | [God Test commands](../../tools/godtest/README.md#commands) and [report interpretation](../../tools/godtest/README.md#measurements-and-reports). |
+| Find frame drops, slow loads or the first fault in a retained God Test run | [`godtest diagnose`](../../tools/godtest/README.md#diagnose-a-saved-run): ranked callback-budget overruns per phase, pace, loading, Home growth and faults with next experiments; no engine needed. |
 | Repeatable Ugly Stik, jet and Corsair runway/menu FPS and stutter campaign on MacBook, Linux GPU and Windows | [Three-aircraft performance tour](../../tools/godtest/PERFORMANCE_TOUR.md); `performance-tour --dry-run`, continuous frame watch, CPU/GPU capability evidence and independently rebuilt reports. |
 | High profile or Windows NVIDIA package | [Graphics modes](../../tools/graphics/README.md); [NVIDIA build/launch](../../tools/graphics/native/README.md). |
 

@@ -1,0 +1,153 @@
+{
+  "format": "openrc-godtest-diagnosis-v1",
+  "scope": "Exploratory callback timing. Engine draw, physical presentation and simulation pace are separate. CPU is process-wide, 100% per logical CPU. GPU sensors cover whole devices. Host samples have no per-frame clock or renderer binding.",
+  "input": "synthetic-periodic-hitches",
+  "fps": 60,
+  "budget_ms": 16.666666666666668,
+  "issues": [],
+  "reducer_sha256": "3f1a2b6260d25e068f6a90bc8ce44466a4c5674de17a590079db1e0b536b2e89",
+  "diagnostic_sources": {
+    "diagnose.py": "13ee42f5fe5c93aa331d476bd346900688b6b6a32ccf9335a63759feedcdd06c",
+    "frame_drops.py": "246ac938cac4243caaf608ed283706ba73bdd5ba4ff1399a2ba837d3b43d7637",
+    "frame_phases.py": "1ef68b285d0f05cfda74d01171d6d587dd76b8738239363bba94809e3ddfdebd",
+    "diagnosis_html.py": "01221de2723fec27844db8418530566e5ba988a3f279c1ee85806cd6c69ae2bc"
+  },
+  "has_findings": true,
+  "needs_attention": false,
+  "cases": [
+    {
+      "scenario": "smoke",
+      "aircraft": "jensen-das-ugly-stik-60",
+      "execution": "completed",
+      "data": "valid",
+      "flight": "not_run",
+      "coverage": "complete",
+      "performance": "single_run_screen",
+      "rendered": true,
+      "requested_headless": false,
+      "directory": "synthetic-periodic-hitches",
+      "issues": [],
+      "needs_attention": false,
+      "first_course_failure": null,
+      "stream_sha256": "67e7d1001dae5ad5290f3f4b7995706eda5b328fe8bb281610bd357ffcf7aef8",
+      "callback_budget": "observed",
+      "hotspot_count": 1,
+      "hotspots": [
+        {
+          "phase_id": "0-0-recover",
+          "name": "recover",
+          "cycle": 0,
+          "p95_ms": 10.0,
+          "p99_ms": 50.0,
+          "callback_fps": 96.0,
+          "frames": 768,
+          "over_budget": 8,
+          "over_budget_pct": 1.042,
+          "excess_ms": 266.666667,
+          "bursts": 8,
+          "worst_burst": {
+            "first_frame": 95,
+            "start_usec": 1950000,
+            "peak_usec": 50000,
+            "last_frame": 95,
+            "end_usec": 2000000,
+            "peak_frame": 95,
+            "excess_ms": 33.333333
+          },
+          "contrast": {
+            "within_budget": 759,
+            "over_budget": 8,
+            "invalid": 0,
+            "status": "unique",
+            "leader": "render",
+            "slow_mean_ms": {
+              "tail_process": 0.0,
+              "tail_engine": 0.0,
+              "render": 47.0,
+              "between": 0.0,
+              "physics": 3.0,
+              "after_physics": 0.0,
+              "pre_process": 0.0,
+              "process": 0.0
+            },
+            "slow_mean_ticks": 3.0,
+            "physics_ms_per_tick": 1.0,
+            "delta_ms": {
+              "tail_process": 0.0,
+              "tail_engine": 0.0,
+              "render": 40.0,
+              "between": 0.0,
+              "physics": 0.0,
+              "after_physics": 0.0,
+              "pre_process": 0.0,
+              "process": 0.0
+            }
+          },
+          "cadence": {
+            "median_gap_ms": 1000.0,
+            "tolerance_ms": 50.0,
+            "matching_gaps": 7,
+            "observed_gaps": 7,
+            "onsets_total": 8,
+            "first_onsets_usec": [
+              1950000,
+              2950000,
+              3950000,
+              4950000,
+              5950000,
+              6950000,
+              7950000,
+              8950000
+            ],
+            "sample_clipped": false
+          },
+          "watch_overlap": []
+        }
+      ],
+      "loading": [],
+      "home_growth": [],
+      "hardware": {
+        "complete": false,
+        "required": false,
+        "issues": [],
+        "process": {
+          "status": "not_requested",
+          "samples": null,
+          "cpu_percent_mean": null,
+          "cpu_percent_peak": null,
+          "cpu_peak_window_seconds": null,
+          "rss_peak_bytes": null,
+          "rss_delta_bytes": null,
+          "threads_peak": null,
+          "io_counter_deltas": null,
+          "virtual_memory_available_min_bytes": null,
+          "swap_used_peak_bytes": null
+        },
+        "gpu_status": "not_requested",
+        "devices": []
+      },
+      "findings": [
+        {
+          "code": "frames.periodic",
+          "summary": "Large hitches recur about every 1.000 s (7/7 gaps).",
+          "source": "frametimes.json.frames.jsonl",
+          "next_step": "Change one observer cadence in a separate run. Check whether the period moves before blaming the game.",
+          "phase_id": "0-0-recover"
+        },
+        {
+          "code": "frames.over_budget",
+          "summary": "266.67 ms over budget across 8/768 intervals. Worst burst at frames 95\u201395. Largest mean increase in render (+40 ms).",
+          "source": "frametimes.json.frames.jsonl frame 95",
+          "next_step": "Use debugctl render and layers. Repeat the same view at a lower render scale with fixed output, cap and VSync. Verify device work in the Visual Profiler.",
+          "phase_id": "0-0-recover"
+        }
+      ],
+      "finding_count": 2,
+      "watch": {
+        "status": "not_requested",
+        "incidents": 0,
+        "hangs": 0
+      }
+    }
+  ]
+}

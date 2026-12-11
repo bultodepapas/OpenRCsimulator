@@ -55,7 +55,7 @@ Ranked by impact on an unattended run. Sources: lead review (L), Python audit
 | GOD-14c | Agent-facing report: one-screen `report --brief` with result, root cause, vehicle/backend/renderer, phase table, flight numbers, top hitches, loading, memory delta, engine errors, failure snapshot and deduplicated issues; `summary.json` per run; `godtest runs`; `report --latest`; `--json`; `report` rewrites retained artifacts only with `--rebuild`; one verdict definition | Done 2026-12-11: `brief.py` with `test_brief.py` (7 checks), 289 Python checks; brief printed for the retained smoke and startup runs |
 | GOD-14d | Snapshot cache: verified reuse of a frozen snapshot keyed by source identity, live-import fingerprint and engine bytes under `<output root>/snapshots/`; stat-first verification with hash fallback and added-file detection at start and end; identity hash cache with Git's racy rule; leases, staged publish and make-room pruning that never removes a leased or fresh entry; single hash per copied file; `--fresh-snapshot`; `godtest clean`; Windows `C:` refusal | Done 2026-12-11: `test_snapshot_cache.py` (16 checks), 306 Python checks; Good Enemy review F1–F8 repaired (publish order, staging lease, leased entries kept, make-room guards, imports in key, added files, pruned-entry message, rename retry); headless `startup` on the dev VM: freeze run 56 s wall, reused run 23 s wall (app 16 s, stat check of 9742 files 0.9 s, identity 6856 cache hits), run directory 3 MB instead of 4.3 GB |
 | GOD-14e | Reducer admission: software renderer qualifies performance only (`performance_issues`, `PERF` line); identity evidence must be present (GDT-01); stream phase chronology and unknown phases (GDT-02); phase duration versus event bounds (GDT-03); malformed phase records never crash `report` (GDT-10); `frame_phases` marks unverified streams (GDT-09); roster verdict for every non-tour suite (GDT-18); fixed-wing loaded-aircraft identity gate (GDT-20); receipt digests before reuse (GDT-19, in 14d) | Done 2026-12-11: `test_admission_evidence.py` (8 checks) plus fixture repairs, 314 Python checks; real headless `startup` still `data=valid` under the stricter rules |
-| GOD-14f | Adopt audited branch work that survives review (diagnosis command, drop detector, course pilots) in reduced form | Listed per piece in the adoption table below |
+| GOD-14f | Adopt audited branch work that survives review (diagnosis command, drop detector, audit records and reproducers) in reduced form | Done 2026-12-11: `godtest diagnose` (`diagnose.py`, `frame_drops.py`, `diagnosis_html.py`; course evidence dropped), `test_diagnose.py` (14 checks), 328 Python checks; real headless `startup` diagnosed (one `loading.over_target` lead, exit 0); audit records adopted with dangling plan links retextured; course pilots stay deferred |
 | GOD-14g | Documentation: README commands and exit codes, skill text, ledger entries | Link check and `git diff --check` |
 
 Order: 14a → 14b → 14c → 14d → 14e → 14f → 14g. Each step parses, passes the
@@ -69,16 +69,16 @@ findings and the November 22 `M01`–`M06` probes still apply on `main`.
 
 | Piece | Decision | Reason |
 | --- | --- | --- |
-| Audit records, evidence JSON and `research/god-test/` reproducers | Adopt (GOD-14f) | Primary evidence; low cost; exclude raw `checked/*.log` files |
+| Audit records, evidence JSON and `research/god-test/` reproducers | Adopted (GOD-14f) | Primary evidence; low cost; exclude raw `checked/*.log` files |
 | Evidence fixes GDT-01/02/03/09/10 in `analysis.py` and `frame_phases.py` | Re-implement in a smaller diff with their tests (GOD-14e) | The branch commit also carries loading, GPU, CPU and course hunks |
-| `diagnose.py`, `diagnosis_html.py`, `frame_drops.py` | Adopt after GOD-14c and 14e; wire the skill | Read-only, additive, tested on synthetic fixtures only |
+| `diagnose.py`, `diagnosis_html.py`, `frame_drops.py` | Adopted (GOD-14f) without course evidence; skill, README and tool index wired | Read-only, additive, tested on synthetic fixtures only |
 | Physical courses (GOD-PC pilots, observer, 20 presets) | Later, in slices; slow car and drone first as experimental | No end-to-end `godtest run` evidence; 2.8k lines of GDScript; 240 Hz observer cost |
 | Diagnostics phases 2–4, 64-scenario catalog, expansion plan | Not adopted as plans | Speculative; step IDs `AUD-`, `UI-`, `CAM-` collide with live tracks |
 
 Unfixed findings with the highest real-run impact are repaired here as R4–R10
 and R13–R16; GDT-21/22/24/25/26/29 belong to the debug bridge and settings
-owners and stay in the [hardening plan](god-test-hardening.md) backlog once
-adopted.
+owners and remain unscheduled; their numbers refer to the
+[deep code audit](../research/god-test/2026-12-07-deep-code-audit.md).
 
 ## Open after GOD-14d
 

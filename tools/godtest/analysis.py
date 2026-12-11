@@ -94,13 +94,14 @@ def _dynamic_resolution_problem(phase: dict, manifest: dict) -> str:
     return ""
 
 
-def validate_stream(directory: Path, frames: dict) -> dict:
+def validate_stream(directory: Path, frames: dict, *, on_chunk=None) -> dict:
+    """Optional readers see provisional chunks through `on_chunk`; discard them on any validation failure."""
     stream = frames.get("stream", {})
     filename = stream.get("file", "")
     if not isinstance(filename, str) or Path(filename).name != filename or not filename:
         raise ValueError("frame stream filename must be a local basename")
     path = directory / filename
-    if path.is_symlink() or path.stat().st_size > 268435456:
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > 268435456:
         raise ValueError("invalid or oversized frame stream")
     digest = hashlib.sha256()
     count, chunks, previous_end, header, trailer = 0, 0, None, None, None
@@ -110,6 +111,7 @@ def validate_stream(directory: Path, frames: dict) -> dict:
         excess_ms=0.0, slow_time_ms=0.0, runs=0, consecutive_ms=0.0, max_run_ms=0.0)
         for limit in (16.667, 33.333, 50, 100)})
     phase_final_counters = {}
+    sample_bounds = {}
     previous_phase = None
     slowest = []
     simulation_pace = PaceWindowAccumulator()
@@ -179,6 +181,8 @@ def validate_stream(directory: Path, frames: dict) -> dict:
                         # cannot support the stricter simulation-clock analysis.
                         simulation_pace_error = str(error)
                 phase_samples[str(int(phase_index))].append(wall)
+                bounds = sample_bounds.setdefault(str(int(phase_index)), {"first_end_usec": ends[offset]})
+                bounds["last_end_usec"] = ends[offset]
                 phase_final_counters[str(int(phase_index))] = {key: metrics[key][offset] for key in ("memory_static_bytes", "resource_count", "orphan_node_count", "render_texture_memory_bytes") if key in metrics}
                 for limit, stats in phase_hitches[str(int(phase_index))].items():
                     if wall / 1000 > float(limit):
@@ -197,6 +201,8 @@ def validate_stream(directory: Path, frames: dict) -> dict:
                 entry = (wall, count + offset, int(phase_index), ends[offset])
                 if len(slowest) < 20: heapq.heappush(slowest, entry)
                 elif entry > slowest[0]: heapq.heapreplace(slowest, entry)
+            if on_chunk is not None:
+                on_chunk(item)
             count += size
             chunks += 1
     if header is None or trailer is None:
@@ -214,7 +220,7 @@ def validate_stream(directory: Path, frames: dict) -> dict:
     for index, values in phase_samples.items():
         elapsed_ms = sum(values) / 1000
         phase_pacing[index] = {"frames": len(values), "sample_wall_ms": elapsed_ms,
-                               "fps_mean": len(values) * 1000 / elapsed_ms,
+                               "fps_mean": len(values) * 1000 / elapsed_ms, **sample_bounds[index],
                                "assignment": "phase_index at interval end; denominator is assigned wall time"}
         for stats in phase_hitches[index].values():
             stats["slow_time_percent"] = 100 * stats["slow_time_ms"] / elapsed_ms
@@ -228,6 +234,7 @@ def validate_stream(directory: Path, frames: dict) -> dict:
         phase_pacing[index]["low_method"] = "reciprocal of mean slowest tail; floor(N*fraction), at least one sample"
         phase_stats[index] = {name: values[max(0, math.ceil(q*len(values))-1)] / 1000 for name, q in (("p50", .5), ("p95", .95), ("p99", .99), ("max", 1))}
     return {"valid": True, "frames": count, "chunks": chunks, "phase_stats": phase_stats,
+            "stream_file": filename, "stream_sha256": digest.hexdigest(),
             "phase_hitches": dict(phase_hitches), "phase_pacing": phase_pacing,
             "phase_final_counters": phase_final_counters,
             "phase_simulation_pace": simulation_pace.finish() if simulation_pace_error is None else {},
@@ -550,7 +557,7 @@ def screen_target_status(target: dict) -> str:
     return "met_observed_screen" if all(value is True for value in checks) else "inconclusive"
 
 
-def report(directory: Path, *, write: bool = True) -> dict:
+def report(directory: Path, *, write: bool = True, on_chunk=None) -> dict:
     directory = directory.resolve()
     manifest = read_json(directory / "manifest.resolved.json", 65536)
     execution = read_json(directory / "execution.json") if (directory / "execution.json").exists() else {}
@@ -573,7 +580,7 @@ def report(directory: Path, *, write: bool = True) -> dict:
     try:
         if frames.get("format") != "openrc-godtest-frames-v1" or frames.get("completion_kind") != "scenario_event":
             raise ValueError("unsupported event frame format")
-        integrity = validate_stream(directory, frames)
+        integrity = validate_stream(directory, frames, on_chunk=on_chunk)
     except (OSError, ValueError, TypeError, KeyError) as error:
         problems.append(str(error))
     if runtime.get("format") != "openrc-godtest-runtime-v1":

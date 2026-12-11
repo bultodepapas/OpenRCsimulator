@@ -1,0 +1,196 @@
+{
+  "source_commit": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+  "method": "synthetic offline artifact probes; no Godot or hardware workload",
+  "identity": {
+    "controls": [
+      {
+        "data": "valid",
+        "coverage": "complete",
+        "performance": "single_run_screen",
+        "issues": []
+      },
+      {
+        "data": "valid",
+        "coverage": "complete",
+        "performance": "single_run_screen",
+        "issues": []
+      }
+    ],
+    "after_missing_receipts": [
+      {
+        "data": "valid",
+        "coverage": "complete",
+        "performance": "single_run_screen",
+        "issues": []
+      },
+      {
+        "data": "valid",
+        "coverage": "complete",
+        "performance": "single_run_screen",
+        "issues": []
+      }
+    ],
+    "comparison_eligible": true,
+    "comparison_reasons": [],
+    "expected_repaired_behavior": "missing required provenance makes comparison ineligible"
+  },
+  "phase_order": {
+    "data": "valid",
+    "coverage": "complete",
+    "performance": "single_run_screen",
+    "issues": [],
+    "pace_error": "pace phase index regressed",
+    "stream_phase_indices": [
+      0,
+      0,
+      1,
+      1,
+      0,
+      0
+    ],
+    "runtime_phase_indices": [
+      0
+    ],
+    "reported_phase_0_ms": {
+      "p50": 10.0,
+      "p95": 10.0,
+      "p99": 10.0,
+      "max": 10.0
+    },
+    "comparison_eligible": true,
+    "expected_repaired_behavior": "regressing or unknown phase index makes phase evidence ineligible"
+  },
+  "duration": {
+    "data": "valid",
+    "coverage": "complete",
+    "performance": "single_run_screen",
+    "issues": [],
+    "frame_total_seconds": 6.0,
+    "event_duration_seconds": 6.0,
+    "consistent_control_target": [
+      {
+        "phase_id": "0-0-startup",
+        "seconds": 6.0,
+        "scope": "internal startup to Home",
+        "target_seconds": 5,
+        "screen_target_met": false,
+        "qualification": "scope/repeats must match owning loading protocol"
+      }
+    ],
+    "inconsistent_target": [
+      {
+        "phase_id": "0-0-startup",
+        "seconds": 0.033,
+        "scope": "internal startup to Home",
+        "target_seconds": 5,
+        "screen_target_met": true,
+        "qualification": "scope/repeats must match owning loading protocol"
+      }
+    ],
+    "expected_repaired_behavior": "recompute/reconcile event duration; never pass 6 s startup against 5 s target"
+  },
+  "cycles": {
+    "data": "valid",
+    "coverage": "complete",
+    "performance": "single_run_screen",
+    "issues": [],
+    "requested_cycles": 2,
+    "observed_cycle_labels": [
+      0,
+      0
+    ],
+    "comparison_eligible": true,
+    "expected_repaired_behavior": "missing cycle 1 makes coverage incomplete"
+  },
+  "phase_diagnostic": {
+    "control_data": "valid",
+    "main_report": {
+      "data": "ineligible",
+      "coverage": "partial",
+      "performance": "not_qualified",
+      "issues": [
+        "frame stream is an interrupted prefix",
+        "requested phase has no verified frame samples: 0-0-startup",
+        "requested phase lacks complete raw draw evidence: 0-0-startup"
+      ]
+    },
+    "diagnostic_exit_code": 0,
+    "diagnostic_result": [
+      {
+        "case": "/tmp/godtest-audit-evidence-rof04bdh/truncated-phase-cli",
+        "phase_index": 0,
+        "phase": "startup",
+        "frames": 2,
+        "valid": 2,
+        "phase_metrics": "present",
+        "typical": {
+          "wall_ms": 16.5,
+          "ticks": 1.0,
+          "phases_ms": {
+            "tail_process": 0.0,
+            "tail_engine": 0.0,
+            "render": 16.5,
+            "between": 0.0,
+            "physics": 0.0,
+            "after_physics": 0.0,
+            "pre_process": 0.0,
+            "process": 0.0
+          },
+          "tick_scripts_ms": 0.1,
+          "drawn_fraction": 1.0
+        },
+        "slow": [
+          {
+            "threshold_ms": 16.7,
+            "frames": 1,
+            "wall_ms": {
+              "median": 17.0,
+              "mean": 17.0
+            },
+            "phases_mean_ms": {
+              "tail_process": 0.0,
+              "tail_engine": 0.0,
+              "render": 17.0,
+              "between": 0.0,
+              "physics": 0.0,
+              "after_physics": 0.0,
+              "pre_process": 0.0,
+              "process": 0.0
+            },
+            "excess_mean_ms": {
+              "tail_process": 0.0,
+              "tail_engine": 0.0,
+              "render": 0.5,
+              "between": 0.0,
+              "physics": 0.0,
+              "after_physics": 0.0,
+              "pre_process": 0.0,
+              "process": 0.0
+            },
+            "largest_excess": "render",
+            "ticks": {
+              "median": 1,
+              "max": 1
+            },
+            "physics_per_tick_ms": 0.0,
+            "tick_max_ms": 0.1,
+            "drawn_fraction": 1.0
+          },
+          {
+            "threshold_ms": 33.3,
+            "frames": 0
+          }
+        ]
+      }
+    ],
+    "diagnostic_stderr": "",
+    "expected_repaired_behavior": "diagnostic rejects corruption or explicitly labels recovered unverified prefix"
+  },
+  "stale_report": {
+    "exit_code": 1,
+    "exception_tail": "AttributeError: 'NoneType' object has no attribute 'get'",
+    "prior_outputs_unchanged": true,
+    "retained_report_data": "valid",
+    "expected_repaired_behavior": "publish ineligible/current result or explicitly mark prior result stale"
+  }
+}

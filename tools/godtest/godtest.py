@@ -87,6 +87,11 @@ def parser():
     command.add_argument("--brief", action="store_true", help="one-screen text: result, root cause, phases, hitches, memory, engine errors")
     command.add_argument("--json", action="store_true", dest="as_json", help="print the structured summary (summary.json) instead of text")
     command.add_argument("--rebuild", action="store_true", help="rewrite report.json, report.html and summary.json in the retained directory")
+    command = sub.add_parser("diagnose", help="rank frame drops, loading misses, pace and memory leads from saved evidence", allow_abbrev=False)
+    command.add_argument("directory", type=Path, help="retained run or local suite")
+    command.add_argument("--fps", type=int, default=60, help="exploratory callback budget in FPS, 1–1000 (default 60)")
+    command.add_argument("--json", action="store_true", help="print the machine-readable investigation")
+    command.add_argument("--out", type=Path, help="fresh directory outside the input for HTML and JSON")
     command = sub.add_parser("runs", help="list recent runs and suites under the output root, newest first", allow_abbrev=False)
     command.add_argument("--root", type=Path, help="output root (default: the launcher's output root)")
     command.add_argument("--limit", type=int, default=20)
@@ -643,7 +648,7 @@ def main(argv=None) -> int:
         cli.print_help()
         return 0
     args = cli.parse_args(argv)
-    if args.command not in ("list", "report", "compare", "runs", "clean") and not getattr(args, "dry_run", False):
+    if args.command not in ("list", "report", "compare", "runs", "clean", "diagnose") and not getattr(args, "dry_run", False):
         _install_cancellation_handlers()
     try:
         if args.command == "list":
@@ -666,6 +671,9 @@ def main(argv=None) -> int:
             return 0
         if args.command == "clean":
             return _clean(args)
+        if args.command == "diagnose":
+            from diagnose import command
+            return command(args)
         if args.command == "report":
             directory = args.directory
             if args.latest:

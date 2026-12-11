@@ -57,6 +57,7 @@ godtest report --brief /path/to/retained-run-or-suite
 godtest report --latest --brief
 godtest runs
 godtest clean --dry-run
+godtest diagnose /path/to/retained-run-or-suite --out /fresh/directory
 ```
 
 Every completed case prints a one-screen summary and writes it as `summary.json`:
@@ -348,6 +349,28 @@ The comparator currently admits matched complete transition phases only. Full
 adaptive-flight geometric equivalence, fixed input-tape rendered replay, repeated
 paired statistics and automatic regression promotion remain pending. An eligible
 single pair is still an exploratory screen, not a statistical regression verdict.
+
+### Diagnose a saved run
+
+`godtest diagnose <run-or-suite-directory> [--fps 60] [--json] [--out <fresh directory>]`
+reads a retained run or suite without an engine and ranks what to investigate
+next. It rebuilds the reducer result in memory (retained files are never
+rewritten), then reports per requested phase: callback-budget overruns (`1000/fps`
+ms per frame interval, worst burst, excess, periodic cadence) with the frame-phase
+split contrast between slow and within-budget intervals, unsupported simulation
+pace, loading misses, Home counter growth after the warm-up cycle, the first
+supervisor or engine fault, partial coverage and incomplete monitoring. Each
+finding names its source file, phase and a next experiment. Phases whose frame
+samples fall outside their event bounds (focus or arming waits) are excluded from
+attribution and reported as `phase.unbound`. Headless runs give no callback budget.
+Watcher incidents overlapping a burst on the engine clock are listed per hotspot.
+`--out` writes `diagnosis.json` and a standalone `diagnosis.html` to a fresh
+directory outside the input. Exit 0 means no attention needed, 1 that a case needs
+attention (invalid data, partial coverage, unbound phases, incomplete required
+monitoring or an unreadable suite slot), 2 that the input or options are invalid.
+The result is exploratory callback timing: engine draw, presentation and
+simulation pace remain separate claims. A [worked example](../../docs/research/god-test/2026-12-10-developer-diagnostics.md)
+records the synthetic periodic-hitch case.
 
 ## Verification
 

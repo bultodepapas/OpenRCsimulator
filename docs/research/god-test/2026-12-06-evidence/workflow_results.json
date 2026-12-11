@@ -1,0 +1,48 @@
+{
+  "method": "Python-only temporary artifacts and mocked retry; no app/process launched",
+  "repository": "/workspace/scratch/266fbbce247d/OpenRCsimulator",
+  "resume": {
+    "prior_data": "ineligible",
+    "prior_issues": [
+      "clean owned process exit was not verified"
+    ],
+    "original_shutdown_stopped": false,
+    "mock_retry_called": true,
+    "selected_wrapper_as_engine": false,
+    "selected_actual_engine": true,
+    "retry_exit": 0,
+    "retry_error": null,
+    "note": "Only the retry call and its new report were mocked; original reducer ran on synthetic artifacts."
+  },
+  "wrapped_engine_resume": {
+    "original_rendered": true,
+    "original_shutdown_stopped": true,
+    "selected_wrapper_as_engine": true,
+    "selected_actual_engine": false,
+    "note": "Valid frozen hashes; retry itself mocked, no wrapper or engine executed."
+  },
+  "incomplete_quick_suite": {
+    "planned_count": 2,
+    "recorded_case_count": 1,
+    "resume_error": "ValueError: suite stopped before all planned cases produced attempts; start the campaign again in a fresh directory"
+  },
+  "invalid_renderer_dry_run": {
+    "exit": 0,
+    "managed_admission": {
+      "status": "fits_queue_limit",
+      "execution_budget_seconds": 5630
+    },
+    "runner_validation_error": "Compatibility requires the OpenGL driver"
+  },
+  "matrix_override": {
+    "exit": 0,
+    "case_id": "matrix-day-calm-clear-medium",
+    "actual_time": "night"
+  },
+  "manifest_precedence": {
+    "exit": 0,
+    "positional_scenario": "smoke",
+    "effective_scenario": "nitro-drive",
+    "effective_vehicle": "monster-car-2"
+  }
+}

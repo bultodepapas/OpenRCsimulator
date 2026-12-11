@@ -1,0 +1,23 @@
+{
+  "schema": "openrc-godtest-audit-doc-validation-v1",
+  "date": "2026-12-07",
+  "audited_runtime_revision": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+  "staged_paths_checked": 37,
+  "production_paths_changed": false,
+  "markdown_files_checked": 11,
+  "new_local_links_and_anchors_checked": 132,
+  "external_links_not_fetched": 247,
+  "unchanged_index_links_skipped": 850,
+  "existing_heading_anchors_preserved": true,
+  "json_files_parsed": 17,
+  "python_reproducers_parsed": 7,
+  "scenario_count": 64,
+  "unique_catalog_sources_checked_against_runtime_tree": 29,
+  "finding_count": 29,
+  "new_finding_source_paths_checked": 23,
+  "historical_imported_hashes_checked": 11,
+  "reproducer_and_output_hash_pairs_checked": 7,
+  "git_diff_check_passed": true,
+  "errors": [],
+  "method": "Repository tools/ci/check_docs.py parser and GitObjects/check_target applied to all new Markdown links; existing unchanged index links skipped. No headings removed. Structured catalog, findings, hashes and Python syntax checked separately. This is a docs-only validation, not full CI."
+}

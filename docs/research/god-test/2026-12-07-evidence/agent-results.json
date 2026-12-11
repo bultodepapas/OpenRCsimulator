@@ -1,0 +1,59 @@
+{
+  "crawl_control_199_warnings": {
+    "status": 1,
+    "stderr": "",
+    "actual_error_count": 1,
+    "visible_final_summary": "# 0 screen failures, 1 errors, 199 warnings"
+  },
+  "crawl_failure_200_warnings": {
+    "status": 0,
+    "stderr": "",
+    "actual_error_count": 1,
+    "visible_final_summary": "# 0 screen failures, 0 errors, 200 warnings"
+  },
+  "run_control_error_during_action": {
+    "status": 1,
+    "actual_error_count": 1,
+    "calls": [
+      "ping",
+      "first_action",
+      "logs"
+    ],
+    "stderr": "line 1: new engine errors:      1 error        error 1"
+  },
+  "run_failure_error_between_checks": {
+    "status": 0,
+    "actual_error_count": 1,
+    "calls": [
+      "ping",
+      "first_action",
+      "logs",
+      "ping",
+      "second_action",
+      "logs"
+    ],
+    "stderr": ""
+  },
+  "soak_control_two_cycles": {
+    "status": 0,
+    "executed_actions": 2,
+    "summary": "# 0 growing counters, 0 errors: baseline + 1 compared cycles (after 0 warm-up)"
+  },
+  "soak_failure_zero_cycles": {
+    "status": 0,
+    "executed_actions": 0,
+    "summary": "# 0 growing counters, 0 errors: baseline + 0 compared cycles (after 0 warm-up)"
+  },
+  "command_control": {
+    "intended": "state",
+    "wire_command": "state",
+    "is_error": false,
+    "content": "{\"handled_cmd\": \"state\"}"
+  },
+  "command_failure_reserved_field": {
+    "intended": "state",
+    "wire_command": "quit",
+    "is_error": false,
+    "content": "{\"handled_cmd\": \"quit\"}"
+  }
+}

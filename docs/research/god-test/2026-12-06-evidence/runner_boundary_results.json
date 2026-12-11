@@ -1,0 +1,48 @@
+{
+  "method": "offline dependency fault injection and temporary filesystem fixtures; no process launched",
+  "finalization": [
+    {
+      "failure_point": "none",
+      "exception_escaped": null,
+      "stop_calls": [
+        []
+      ],
+      "runtime_retained": true,
+      "execution_receipt_retained": true
+    },
+    {
+      "failure_point": "shutdown",
+      "exception_escaped": "OSError: injected session metadata I/O failure during stop",
+      "stop_calls": [
+        []
+      ],
+      "runtime_retained": true,
+      "execution_receipt_retained": false
+    },
+    {
+      "failure_point": "identity_after",
+      "exception_escaped": "FileNotFoundError: injected current-checkout file removal during final hashing",
+      "stop_calls": [
+        []
+      ],
+      "runtime_retained": true,
+      "execution_receipt_retained": false
+    },
+    {
+      "failure_point": "frozen_check",
+      "exception_escaped": "PermissionError: injected frozen artifact read failure during final hashing",
+      "stop_calls": [
+        []
+      ],
+      "runtime_retained": true,
+      "execution_receipt_retained": false
+    }
+  ],
+  "snapshot_membership": {
+    "before": [],
+    "after_new_override_cfg": [],
+    "known_file_edit_control": [
+      "app/project.godot"
+    ]
+  }
+}
