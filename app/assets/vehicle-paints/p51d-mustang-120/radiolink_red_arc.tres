@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://assets/vehicle-paints/p51d-mustang-120/radiolink_red_arc.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://assets/vehicle-paints/p51d-mustang-120/radiolink_red_arc_logo.png" id="2"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/white = Color(0.945, 0.949, 0.937, 1)
+shader_parameter/charcoal = Color(0.165, 0.173, 0.188, 1)
+shader_parameter/red = Color(0.902, 0.129, 0.169, 1)
+shader_parameter/logo = ExtResource("2")

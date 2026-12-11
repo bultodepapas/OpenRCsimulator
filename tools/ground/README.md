@@ -1,5 +1,29 @@
 # Ground surface capture
 
+## Shared grass sampling constants
+
+The C++17 cooker evaluates the original grass hash in binary32 for the nine
+possible sample-index pairs of the base grass and photographic materials.
+The fine turf normal map keeps its analytic offsets because subtexel changes
+were visible in the close view. The generated shader include also stores the macro tone at the
+stock pilot station. A custom station retains the shader calculation. The
+existing world-space noise, texture gradients, mip selection and blend remain
+in the shader. All four terrain consumers share the include.
+
+From the repository root on Linux, check regeneration with:
+
+```sh
+c++ -std=c++17 -O2 -ffp-contract=off tools/ground/cook_grass_sampling.cpp -o /tmp/openrc-grass-cook
+/tmp/openrc-grass-cook | diff -u app/render/grass_sampling_tables.gdshaderinc -
+```
+
+The [1080p display checker](../../app/tests/check_grass_sampling.gd) compiles
+the analytic shader alongside the shipped variant. Pass
+`-- --profile-frames=120` for four alternating pairs at pilot height and
+close to the grass. It also compares the photographic material, an aerial view, a nonzero pilot station and Simple
+ground. A GPU grid checks each baked offset against the analytic arithmetic
+and includes deliberately perturbed controls.
+
 ## L15c flag review
 
 `capture_flag.gd` renders the production cloth and mast at 1920 × 1080 with a

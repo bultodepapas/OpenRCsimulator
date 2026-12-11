@@ -8,6 +8,8 @@ extends RefCounted
 
 const SceneDetail := preload("res://render/scene_detail.gd")
 const ExtraFinish := preload("res://aircraft/extra_300s_finish.gd")
+const P51Finish := preload("res://aircraft/p51d_finish.gd")
+const P51Geometry := preload("res://aircraft/p51d_geometry.gd")
 const TimberPaint := preload("res://render/timber_stock_paint.gd")
 const TwinPorterPropPaint := preload("res://render/twin_porter_prop_paint.gd")
 const DoorLiner := preload("res://render/vehicle_door_liner.gdshader")
@@ -80,8 +82,10 @@ static func apply(root: Node, vehicle_id: String, skin_id := "", layers: Array =
 	var bindings: Dictionary = (entry.get("base", {}) as Dictionary).duplicate()
 	var covering: ShaderMaterial
 	var stock_covering: Shader
-	if family == "gp-extra-300s-60":
-		stock_covering = ExtraFinish.material(ExtraFinish.WING).shader
+	# Procedural Extra 300S and P-51D finishes: a skin's `covering` ShaderMaterial replaces every stock finish copy.
+	if family == "gp-extra-300s-60" or family == "p51d-mustang-120":
+		stock_covering = ExtraFinish.material(ExtraFinish.WING).shader if family == "gp-extra-300s-60" \
+				else P51Finish.material(P51Finish.WING, P51Geometry.DATA).shader
 		if skin.has("covering"):
 			covering = load(str(skin.covering)) as ShaderMaterial
 	_merge_materials(bindings, skin.get("materials", {}))
@@ -127,8 +131,7 @@ static func apply(root: Node, vehicle_id: String, skin_id := "", layers: Array =
 						var id := original.get_instance_id()
 						if not copies.has(id):
 							var clone := covering.duplicate() as ShaderMaterial
-							clone.set_shader_parameter("part", original.get_shader_parameter("part"))
-							clone.set_shader_parameter("cowl_rear_z", original.get_shader_parameter("cowl_rear_z"))
+							_inherit_covering(clone, original, family)
 							clone.set_meta(ORIGIN_META, original)
 							clone.set_meta(COPY_META, clone.get_instance_id())
 							copies[id] = clone
@@ -175,6 +178,23 @@ static func apply(root: Node, vehicle_id: String, skin_id := "", layers: Array =
 	return {ok = true, skin = resolved, materials = copies.size()}
 
 
+## A covering keeps its own colours and maps and takes the part and airframe numbers from the stock finish it
+## replaces. The Extra's stock shader also has Workshop paint slots, so it inherits only its coordinates; the P-51
+## finish has none, so its covering inherits every uniform both shaders declare. (Unset parameters cannot be told
+## apart: a real renderer reports shader defaults for them.)
+static func _inherit_covering(clone: ShaderMaterial, original: ShaderMaterial, family: String) -> void:
+	if family == "gp-extra-300s-60":
+		clone.set_shader_parameter("part", original.get_shader_parameter("part"))
+		clone.set_shader_parameter("cowl_rear_z", original.get_shader_parameter("cowl_rear_z"))
+		return
+	var stock := {}
+	for uniform: Dictionary in original.shader.get_shader_uniform_list():
+		stock[uniform.name] = true
+	for uniform: Dictionary in clone.shader.get_shader_uniform_list():
+		if stock.has(uniform.name):
+			clone.set_shader_parameter(uniform.name, original.get_shader_parameter(uniform.name))
+
+
 static func _merge_materials(bindings: Dictionary, overrides: Dictionary) -> void:
 	for material_name: String in overrides:
 		bindings[material_name] = _merged(bindings.get(material_name, {}), overrides[material_name])
@@ -217,9 +237,15 @@ static func _paint_door(source: StandardMaterial3D, binding: Dictionary) -> Shad
 
 ## A stock scheme may draw broad, model-aligned paint where the source UVs repeat and overlap.
 ## The rest transform is captured once; deflected control surfaces keep their artwork attached.
+## `spatial_shader` names a Shader, or a ShaderMaterial template that also carries decal textures and colours.
 static func _paint_spatial(source: StandardMaterial3D, binding: Dictionary, mesh_node: MeshInstance3D, root_node: Node3D) -> ShaderMaterial:
-	var painted := ShaderMaterial.new()
-	painted.shader = load(str(binding.spatial_shader)) as Shader
+	var template := load(str(binding.spatial_shader))
+	var painted: ShaderMaterial
+	if template is ShaderMaterial:
+		painted = (template as ShaderMaterial).duplicate() as ShaderMaterial
+	else:
+		painted = ShaderMaterial.new()
+		painted.shader = template as Shader
 	painted.resource_name = source.resource_name
 	painted.set_meta(ORIGIN_META, source)
 	painted.set_meta(COPY_META, painted.get_instance_id())

@@ -1,5 +1,7 @@
 // L11a: one texture and macro/pilot-pin function for the ground and blade roots. Ours, MIT.
 // Extracted without retuning; grass-off captures must match the pre-L11 ground.
+#include "res://render/grass_sampling_tables.gdshaderinc"
+
 global uniform bool openrc_ground_simple;
 uniform sampler2D grass : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float tile_m = 6.0;
@@ -35,8 +37,13 @@ vec3 untiled(vec2 uv) {
 	float k = vnoise(uv * 1.2) * 8.0; // ~1.2 cycles per tile: repeat peak 0.92 -> 0.25 (0.6 cycles left 0.46)
 	float i = floor(k);
 	float f = fract(k);
-	vec3 a = textureGrad(grass, uv + hash22(vec2(i, 17.0)), gx, gy).rgb;
-	vec3 b = textureGrad(grass, uv + hash22(vec2(i + 1.0, 17.0)), gx, gy).rgb;
+	#ifdef OPENRC_ANALYTIC_GRASS_SAMPLING
+	vec4 offsets = vec4(hash22(vec2(i, 17.0)), hash22(vec2(i + 1.0, 17.0)));
+#else
+	vec4 offsets = GRASS_OFFSETS[clamp(int(i), 0, 8)];
+#endif
+	vec3 a = textureGrad(grass, uv + offsets.xy, gx, gy).rgb;
+	vec3 b = textureGrad(grass, uv + offsets.zw, gx, gy).rgb;
 	return mix(a, b, smoothstep(0.2, 0.8, f - 0.1 * dot(a - b, vec3(1.0))));
 }
 
@@ -74,6 +81,11 @@ vec3 rough_grass_colour(vec2 p) {
 	float dist_pilot = distance(p, pilot_xz);
 	float pin = smoothstep(pilot_pin_m, 4.0 * pilot_pin_m, dist_pilot);
 	float anchor = 0.0;
+#ifndef OPENRC_ANALYTIC_GRASS_SAMPLING
+	if (all(equal(pilot_xz, vec2(0.0)))) {
+		anchor = GRASS_ORIGIN_ANCHOR;
+	} else
+#endif
 	if (pin != 1.0) {
 		// pilot_xz is uniform, so each original filtered octave has zero footprint.
 		float anchor_noise = 0.5 * vnoise(pilot_xz / 37.0) + 0.35 * vnoise(pilot_xz / 160.0 + 17.0) + 0.15 * vnoise(pilot_xz / 9.0 + 5.0);

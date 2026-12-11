@@ -36,8 +36,13 @@ void rc_uvs(vec2 p, float tile_size_m, out vec2 a, out vec2 b, out float blend) 
 	vec2 uv = p / tile_size_m;
 	float k = vnoise(p * 0.21 + 31.0) * 8.0;
 	float cell = floor(k);
-	a = uv + hash22(vec2(cell, 43.0));
-	b = uv + hash22(vec2(cell + 1.0, 43.0));
+#ifdef OPENRC_ANALYTIC_GRASS_SAMPLING
+	vec4 offsets = vec4(hash22(vec2(cell, 43.0)), hash22(vec2(cell + 1.0, 43.0)));
+#else
+	vec4 offsets = PHOTO_OFFSETS[clamp(int(cell), 0, 8)];
+#endif
+	a = uv + offsets.xy;
+	b = uv + offsets.zw;
 	blend = smoothstep(0.15, 0.85, fract(k));
 }
 

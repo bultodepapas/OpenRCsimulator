@@ -94,6 +94,35 @@ Sans CJK JP font (SIL OFL 1.1, assets/fonts/OFL-NotoSansCJK.txt).
 Rebuild or verify with tools/skins/build_extra_jumper.py, which pins the
 source hashes. The covering shader uses the Extra's existing UV/UV2 data.
 
+extra-300-electric/radiolink_*.png: "Radiolink T16D", an original sponsor
+livery for the Extra 300 EP, baked by tools/skins/build_extra300ep_radiolink.py
+(verify with --check) in the scene space of the owner-supplied
+assets/aircraft/extra-300-electric/extra-300-electric.glb through its four stock
+covering UVs. The official Radiolink logo (radiolink_logo.webp, SHA-256
+b6c11823396545adbe3717620858e204144350ae82265d11ef285c60c422c43d, from
+https://radiolink.com.cn/icon/radiolink_logo.webp, 2026-12-11) is only scaled
+and projected, aspect preserved, on both rear flanks, both upper wing panels and
+plates under both wings. Its unchanged copy and provenance are in
+tools/skins/sources/radiolink-extra-300-ep/. Red and charcoal are sampled from
+the logo; arcs, tips, keylines and the "T16D" lettering (bundled Noto Sans CJK
+JP, SIL OFL 1.1) are original. Radiolink retains its trademark rights; the owner
+decided to publish this livery on 2026-12-11. Permission status: site/BRANDS.md.
+
+p51d-mustang-120/radiolink_red_arc*: "Radiolink Red Arc", an original
+air-race sponsor livery for the procedural P-51D. The shader paints white,
+charcoal and Radiolink red (sampled from the logo) in the airframe's object
+space, as the stock natural-metal finish does, and keeps its panel lines. The
+cowl, keylines, sweeping arc, red tips and red rudder are original; no
+historical unit markings or other company liveries are copied. The official
+Radiolink logo (radiolink_logo.webp, SHA-256
+b6c11823396545adbe3717620858e204144350ae82265d11ef285c60c422c43d, from
+https://radiolink.com.cn/icon/radiolink_logo.webp, 2026-12-11) is only scaled
+(2x Lanczos) into radiolink_red_arc_logo.png and projected, aspect preserved,
+on both rear flanks, both upper wing panels and both wing undersides. Its
+unchanged copy and provenance are in p51d-mustang-120/sources/. Radiolink
+retains its trademark rights; the owner decided to publish this livery on
+2026-12-11. Rebuild or verify the atlas with tools/skins/build_p51_radiolink.py.
+
 turbo-lumber-evolution/jr_servos_decals.png: original JR Servos tribute to
 the black casing, silver ribs and red model label of the S8911BL 2K BIG BLOCK.
 https://www.jrpropo-jp.com/product-page/s8911bl-2k-big-block

@@ -67,6 +67,22 @@ def replace_stream(directory, frames, walls, phases, split=512):
 
 
 class ManifestTests(unittest.TestCase):
+    def test_graphics_standard_measures_four_complete_routes(self):
+        cases = plan(parser().parse_args(["graphics-standard"]))
+        self.assertEqual([c["aircraft"] for c in cases], [catalog.STIK, catalog.JET, catalog.DRONE, catalog.AIRSHIP])
+        for case in cases:
+            catalog.validate(case)
+            self.assertEqual((case["seed"], case["window_mode"], case["resolution"]), (1253, "windowed", [1920, 1080]))
+            self.assertEqual((case["max_fps"], case["vsync_mode"], case["render_scale"]), (0, "disabled", 100))
+            self.assertEqual(case["phases"][-2:], ["home", "shutdown"])
+            self.assertTrue(case["monitor_hardware"] and case["watch_frames"])
+        for case in cases[:2]:
+            self.assertTrue(case["require_native"])
+            self.assertIn("runway_circuit", case["phases"])
+        self.assertEqual([c["sample_s"] for c in cases[2:]], [8, 8])
+        with self.assertRaises(ValueError):
+            plan(parser().parse_args(["graphics-standard", "--phase", "recover"]))
+
     def test_new_cases_are_uncapped_and_older_manifests_still_validate(self):
         for name in catalog.SCENARIOS:
             case = catalog.scenario(name)

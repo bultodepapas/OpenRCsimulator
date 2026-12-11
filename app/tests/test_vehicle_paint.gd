@@ -38,6 +38,8 @@ func _run() -> void:
 	_check_stik_cyberpunk()
 	_check_stik_gear()
 	_check_extra_livery()
+	_check_p51_radiolink()
+	_check_extra_ep_radiolink()
 	_check_lumber_livery()
 	_check_lumber_wood_livery()
 	_check_lumber_glass_livery()
@@ -178,6 +180,81 @@ func _check_extra_livery() -> void:
 	VehiclePaint.apply(airframe, family)
 	check("Extra restores the factory finish", fuselage.get_active_material(0) == stock_fuselage
 		and spinner.get_surface_override_material(0) == null)
+	airframe.free()
+
+
+func _check_p51_radiolink() -> void:
+	var family := "p51d-mustang-120"
+	var skin := "radiolink_red_arc"
+	check("P-51 exposes Radiolink Red Arc in the livery picker", AirplaneBuilder.resolve_livery(family, skin) == skin)
+	var built := AirplaneBuilder.build(family, NAN, {}, skin)
+	check("P-51 builds with Radiolink Red Arc", not built.is_empty())
+	if built.is_empty():
+		return
+	var airframe: Node3D = built.root
+	var painted_ok := true
+	for node_name: String in ["fuselage", "wing_left_ahead_of_flap", "stab", "fin", "aileron_right"]:
+		var mesh := airframe.find_child(node_name, true, false) as MeshInstance3D
+		var stock := mesh.mesh.surface_get_material(0) as ShaderMaterial
+		var painted := mesh.get_active_material(0) as ShaderMaterial
+		var logo: Texture2D = painted.get_shader_parameter("logo") if painted != null else null
+		painted_ok = painted_ok and painted != null and painted.shader != stock.shader \
+			and painted.get_meta(VehiclePaint.ORIGIN_META, null) == stock \
+			and painted.get_shader_parameter("part") == stock.get_shader_parameter("part") \
+			and painted.get_shader_parameter("half_span") == stock.get_shader_parameter("half_span") \
+			and painted.get_shader_parameter("line_width") == stock.get_shader_parameter("line_width") \
+			and logo != null and logo.get_size() == Vector2(1024, 192)
+	check("Radiolink covering inherits each finish's part and airframe numbers", painted_ok)
+	var fuselage := airframe.get_node("fuselage") as MeshInstance3D
+	var stock_fuselage := fuselage.mesh.surface_get_material(0) as ShaderMaterial
+	var spinner := airframe.find_child("spinner", true, false) as MeshInstance3D
+	var rudder := airframe.find_child("rudder", true, false) as MeshInstance3D
+	var canopy := airframe.find_child("canopy", true, false) as MeshInstance3D
+	var red := Color("e6212b")
+	check("Radiolink paints the spinner and rudder red and keeps the canopy glass",
+		(spinner.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(red)
+		and (rudder.get_active_material(0) as StandardMaterial3D).albedo_color.is_equal_approx(red)
+		and canopy.get_surface_override_material(0) == null)
+	VehiclePaint.apply(airframe, family, skin)
+	check("Radiolink reapplies from the stock finish", fuselage.get_active_material(0).get_meta(VehiclePaint.ORIGIN_META, null) == stock_fuselage)
+	VehiclePaint.apply(airframe, family)
+	check("P-51 restores the natural-metal finish", fuselage.get_active_material(0) == stock_fuselage
+		and spinner.get_surface_override_material(0) == null and rudder.get_surface_override_material(0) == null)
+	airframe.free()
+
+
+func _check_extra_ep_radiolink() -> void:
+	var family := "extra-300-electric"
+	var skin := "radiolink"
+	var ids: Array = AirplaneBuilder.livery_choices(family).map(func(choice: Dictionary) -> String: return str(choice.id))
+	check("Extra 300 EP lists its factory paint first, then Radiolink T16D", ids.size() >= 2 and ids[0] == ""
+		and ids.has(skin), str(ids))
+	var built := AirplaneBuilder.build(family, NAN, {}, skin)
+	check("Extra 300 EP builds with Radiolink T16D", not built.is_empty())
+	if built.is_empty():
+		return
+	var airframe: Node3D = built.root
+	var atlases := {Film_Ala = ["wing", Vector2(4096, 2048)], Film_Fuselaje = ["fuselage", Vector2(4096, 2048)],
+		Film_Estabilizador = ["stab", Vector2(2048, 2048)], Film_Deriva_Timon = ["fin", Vector2(2048, 1024)]}
+	for material_name: String in atlases:
+		var finish := _materials_named(airframe, material_name)
+		var texture: Texture2D = finish[0].albedo_texture if finish.size() == 1 else null
+		check("Radiolink binds the full-resolution %s covering" % material_name, texture != null
+			and texture.resource_path.ends_with("radiolink_%s.png" % atlases[material_name][0])
+			and texture.get_size() == atlases[material_name][1] and finish[0].has_meta(VehiclePaint.ORIGIN_META))
+	var cowl := _node_material(airframe, "Capota", "Pintura_Roja")
+	var spinner := _node_material(airframe, "Spinner", "Pintura_Roja")
+	check("Radiolink paints the cowl red and the spinner charcoal", cowl != null and spinner != null
+		and cowl.albedo_color.is_equal_approx(Color("#e62227")) and spinner.albedo_color.is_equal_approx(Color("#322d2d")))
+	var shell := airframe.find_child("Film_Fuselaje", true, false) as MeshInstance3D
+	check("Radiolink keeps finer fuselage LODs for its flank logos", shell != null and shell.lod_bias >= 16.0)
+	VehiclePaint.apply(airframe, family)
+	check("the factory paint restores the fuselage LOD bias", shell != null
+		and not shell.has_meta(VehiclePaint.ORIGINAL_LOD_BIAS) and shell.lod_bias < 16.0)
+	var factory := _materials_named(airframe, "Film_Fuselaje")
+	check("the factory Extra 300 EP covering returns without the livery", factory.size() == 1
+		and not factory[0].has_meta(VehiclePaint.ORIGIN_META) and factory[0].albedo_texture != null
+		and not factory[0].albedo_texture.resource_path.contains("vehicle-paints"))
 	airframe.free()
 
 

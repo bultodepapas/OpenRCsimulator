@@ -81,6 +81,46 @@ flight pause menu offer **Open Horizon**; the Workshop UI still starts from its
 default skin. Low retains the same colour atlas and uniform dielectric finish.
 Research, rights and pinned inputs are in [the source record](sources/open-horizon/README.md).
 
+### Extra 300 EP: Radiolink T16D
+
+`build_extra300ep_radiolink.py` bakes a white, charcoal and Radiolink-red sponsor
+livery into the four stock covering atlases (`Film_Ala`, `Film_Fuselaje`,
+`Film_Estabilizador`, `Film_Deriva_Timon`) at their delivered sizes. Run it with
+the pinned visual venv, then `--check` (byte-exact PNGs, pinned GLB, logo and font;
+about 2.5 minutes and 2.5 GB). The design is evaluated in the GLB's scene metres
+with 4x supersampling and rasterised through the stock UVs; every face has its
+own island, so both flanks and both faces of each surface read independently.
+The fuselage UV wraps around the body: U runs tail to nose, V belly, right flank,
+top, left flank, belly. The official logo is projected with its aspect, clear of
+the right flank's pushrod exit (z 0.45–0.47 m), the aileron servo hatches
+(|x| 0.21–0.25 m underneath) and every hinge. Registry bindings change only
+albedo maps and the shared `Pintura_Roja` cowl colour; node rules make the
+spinner, its ring and the wheel pants charcoal. The stock fuselage UVs shear
+where the turtle deck begins (z 0.24–0.27 m), and Godot's simplified mesh LODs
+then bend flank lettering and stripes; the skin keeps fine art aft of that band
+and sets `node_lod_bias` 16 on `Film_Fuselaje`, as REVOC Custom does (in a 1080p
+close-up, biases 4 and 8 still bent the stripes or the logo by the right flank's
+pushrod exit; 16 was clean). Finish, Low detail and player skins are
+otherwise unchanged. Logo provenance and permission:
+[sources/radiolink-extra-300-ep](sources/radiolink-extra-300-ep/README.md).
+
+### P-51D: Radiolink Red Arc
+
+The procedural P-51D has no UVs: its stock finish (`app/aircraft/p51d_finish.gd`)
+draws from object-space positions per part. The registry's `covering`
+(`p51d-mustang-120/radiolink_red_arc.tres`) replaces each finish copy, as on the
+Extra 300S; `vehicle_paint.gd` copies every uniform both shaders declare (part,
+panel lines, wing and tail numbers) from the stock material. A real renderer
+reports shader defaults for unset parameters, so the copy cannot be selected by
+"unset". The shader paints a charcoal cowl, red keylines and a sweeping red arc
+on white, and projects the unchanged logo on both rear flanks (read nose-first
+from either side), the inboard upper wing panels and the outboard wing undersides
+clear of the gear (x 0.45 m) and all hinges. Node rules make the spinner, rudder
+and tips red and the anti-glare panel, cowl band and carburettor intake charcoal.
+`build_p51_radiolink.py` scales the logo into its atlas and checks the shader's
+`LOGO_RECT`; run it with the visual venv, then `--check`. Provenance:
+`app/assets/vehicle-paints/p51d-mustang-120/sources/`.
+
 ### Twin Porter: Noche de Marfil
 
 The selectable `nuit_ivoire` scheme uses a midnight-blue lower fuselage, warm-ivory

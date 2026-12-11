@@ -45,6 +45,8 @@ export PATH="$PWD/tools/godtest:$PATH"
 
 ```sh
 godtest list --brief
+godtest graphics-standard --dry-run
+godtest graphics-standard
 godtest quick --dry-run
 godtest quick --headless
 godtest run helicopter-hover
@@ -82,6 +84,16 @@ prints the structured summary; `report` without flags keeps the short verdict JS
 unless `--rebuild` is given. `runs` lists the newest runs and suites under the
 output root with their recorded verdicts and root causes; `report --latest`
 summarizes the newest one.
+
+For shared graphics changes, `graphics-standard` runs the Ugly Stik and Avanti through a
+runway circuit with native physics, then flies an eight-second FPV drone hover and
+an eight-second airship cruise. The circuits use the classic sky and the other two
+activities use clear skies. All four use seed 1253 and the automatic graphics
+profile with Medium scene detail and 100% scale explicitly selected. They
+request a 1920 × 1080 window, unlimited FPS, VSync off, and frame and hardware
+sampling. Use `--window-mode borderless` on a 1920 × 1080 desktop. A larger
+desktop can fit the 1080p window including its decorations. God Test rejects a
+viewport that misses the requested size. Compare corresponding phases on the same device and record the effective backend and display settings. Use `--repeats` for additional passes.
 
 `quick` flies the Stik smoke scenario, the X-Cell .60 trainer and the ION R5 quad.
 Each rotor flight starts on its Club Field pad, arms, climbs and holds position

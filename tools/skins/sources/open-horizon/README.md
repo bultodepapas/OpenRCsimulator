@@ -52,7 +52,7 @@ The official source archive is
 The two PNG entries below are preserved byte for byte beside this record. The
 generator extracts their alpha masks, trims only empty transparent padding and
 projects the complete black artwork at its original physical aspect. No source
-ink is cropped, stretched, recoloured or used as a texture mask. The isolated
+ink is cropped, stretched, recoloured or filled with imagery. The isolated
 Blossom sits on the crown, separately from the wordmarks on the flanks. The
 OpenRC name has comparable size and a separate graphite field.
 
@@ -63,3 +63,28 @@ OpenRC name has comparable size and a separate graphite field.
 
 The source PNGs remain outside runtime assets; only their baked artwork ships
 in the covering. Follow the linked OpenAI brand guidelines for any further use.
+
+## Verification on 11 December 2026
+
+The generator's byte check passed from a fresh Git archive of its final inputs.
+The final atlas is 969,220 bytes, SHA-256
+`7327769c7ca6cd72e52c63d468c0f548235cd28ae6049cfa14e8519c8aa024c9`.
+The original three GLBs and exporter manifest are unchanged.
+
+Godot 4.8-beta2 checked runs passed: vehicle paint (2,104 checks), blimp
+presentation (102), asset/articulation parity (21) and Home/activity (22).
+The activity check explicitly selects Open Horizon in Pause, checks the accepted
+tick, reloads the saved preference and returns to Home with that skin selected.
+The presentation check covers instance isolation, stock restoration and Low.
+Existing scenery UID fallback warnings remain; these are scoped software checks,
+not the full CI suite or hardware-performance qualification.
+
+The production builders were reviewed in Home and the blimp activity. Final
+activity captures show both flanks, crown, underside and a three-quarter view at
+1920 × 1080 output and viewport pixels, with 3D scale 1.0. They used Compatibility
+on Linux llvmpipe, High detail, at paused tick zero. A further render rebuilt the
+blimp's materials at Low in the existing High world; this reviews the skin's Low
+finish, not the complete Low landscape preset. Reproduce visual review through
+the [debug bridge](../../../debug/README.md) with `--airship=open_horizon`, an
+isolated profile and the stated resolution. Orbit around the paused model and
+inspect the crown, both flanks and underside; keep captures in ignored scratch.

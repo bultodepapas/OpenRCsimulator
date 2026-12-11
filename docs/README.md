@@ -58,6 +58,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | Sky, clouds and visual storms | [Player controls](FIELD-WORLD-PLAN.md#sky-and-cloud-controls) · [Transport, storm contracts and qualification](plans/sky-clouds-weather.md) · [Physical weather](WIND-ATMOSPHERE-REFERENCE.md) |
 | Vegetation and wildlife | [Trees, forests and collision boundaries](plans/tree-forest-quality.md) · [Grass layers and qualification](plans/grass-quality.md) · [Bird behavior and proposals](plans/birds-sky-life.md) |
 | Direct, contact and cloud shadows | [Settings, caster/receiver boundaries and qualification](plans/shadows.md) · [Shadow policy decisions](decisions/graphics-policy.md#one-owner-and-one-strength-for-direct-shadows) |
+| Optional ray tracing | [Proposed tiers, design, steps and gates](plans/optional-ray-tracing.md) · [Probes, audit findings and sources](research/ray-tracing/2026-12-11-plan-inputs.md) |
 | Aircraft lighting | [Lighting controls and authoring contract](AIRCRAFT-LIGHTING.md) · [Night-lighting qualification and remaining work](plans/night-flight-lighting.md) |
 | Aircraft smoke | [Current behavior and outlet authoring](SMOKE.md) · [Qualification and remaining SM work](SMOKE-PLAN.md) · [Renderer research and design choices](plans/smoke-system-overhaul.md) |
 | Rain, impact blood and camera grime | [Lens controls, activity inputs and qualification](plans/lens-screen-effects.md) |

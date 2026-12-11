@@ -62,7 +62,7 @@ Airframe owners maintain their source pipeline, geometry, declared bindings and 
 
 | Step family | Scope and source ownership | Shared interfaces |
 | --- | --- | --- |
-| VQ, VQ-04b-S, VQ-07 | [Renderer and quality](VISUAL-QUALITY-PLAN.md), [shadows](plans/shadows.md), [advanced graphics](plans/advanced-graphics.md) and [automatic settings](plans/automatic-graphics.md) | UI owns player choices, DT/GDU own platform/engine behavior, PT owns measurement. |
+| VQ, VQ-04b-S, VQ-07, VQ-RT | [Renderer and quality](VISUAL-QUALITY-PLAN.md), [shadows](plans/shadows.md), [advanced graphics](plans/advanced-graphics.md), [automatic settings](plans/automatic-graphics.md) and proposed [optional ray tracing](plans/optional-ray-tracing.md) | UI owns player choices, DT/GDU own platform/engine behavior, PT owns measurement. |
 | L, LU, L-PX | [Landscape and integration](LANDSCAPE-PLAN.md), terrain, water, vegetation, `app/render/landscape_upgrade/`; [bundled landscapes and imported Phoenix sites](LANDSCAPES.md) in `app/landscapes/` | Coordinate field/terrain contacts with GP and vehicle owners, selection with UI, site visuals with FW/SC. |
 | FW, FW-MOON, SUN, TOD | [Field world](FIELD-WORLD-PLAN.md), [sun](plans/sun.md), [moon](plans/moon.md), and [time of day](TIME-OF-DAY-PLAN.md), `app/render/world/` and `app/environment/` | Weather and the session clock supply observations. UI owns settings and saved state. |
 | FW-RGB | [Aircraft lighting](AIRCRAFT-LIGHTING.md) in `app/render/lighting/` | Aircraft owners supply anchors, AE owns customization, FW owns scene-light allocation. |

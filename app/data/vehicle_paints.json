@@ -11,25 +11,25 @@
 					"label": "Open Horizon · OpenAI",
 					"materials": {
 						"historico_historico_v1_tela_solidaria_babor_estabilizador": {
-							"albedo": "#f2f0e7",
-							"albedo_texture": null,
-							"roughness": 0.46,
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/rc-blimp-5m/open_horizon_fin_port.png",
+							"roughness": 0.48,
 							"metallic": 0.0,
 							"emission_texture": null,
 							"clearcoat": 0.0
 						},
 						"historico_historico_v1_tela_solidaria_dorsal_estabilizador": {
-							"albedo": "#f2f0e7",
-							"albedo_texture": null,
-							"roughness": 0.46,
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/rc-blimp-5m/open_horizon_fin_dorsal.png",
+							"roughness": 0.48,
 							"metallic": 0.0,
 							"emission_texture": null,
 							"clearcoat": 0.0
 						},
 						"historico_historico_v1_tela_solidaria_estribor_estabilizador": {
-							"albedo": "#f2f0e7",
-							"albedo_texture": null,
-							"roughness": 0.46,
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/rc-blimp-5m/open_horizon_fin_starboard.png",
+							"roughness": 0.48,
 							"metallic": 0.0,
 							"emission_texture": null,
 							"clearcoat": 0.0
@@ -59,33 +59,33 @@
 							"clearcoat": 0.0
 						},
 						"historico_historico_v1_gondola_marfil_y_gris": {
-							"albedo": "#202528",
-							"albedo_texture": null,
-							"roughness": 0.36,
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/rc-blimp-5m/open_horizon_gondola.png",
+							"roughness": 0.4,
 							"metallic": 0.0,
 							"emission_texture": null,
 							"clearcoat": 0.0
 						},
 						"historico_historico_v1_puerta_solidaria_marfil_y_gris": {
-							"albedo": "#202528",
-							"albedo_texture": null,
-							"roughness": 0.36,
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/rc-blimp-5m/open_horizon_door.png",
+							"roughness": 0.4,
 							"metallic": 0.0,
 							"emission_texture": null,
 							"clearcoat": 0.0
 						},
 						"historico_historico_v1_esmalte_marfil_calido": {
-							"albedo": "#202528",
+							"albedo": "#f2f0e7",
 							"albedo_texture": null,
-							"roughness": 0.36,
+							"roughness": 0.38,
 							"metallic": 0.0,
 							"emission_texture": null,
 							"clearcoat": 0.0
 						},
 						"historico_historico_v1_marcas_de_pala_rojo_oscuro": {
-							"albedo": "#99d4cb",
+							"albedo": "#f2f0e7",
 							"albedo_texture": null,
-							"roughness": 0.46,
+							"roughness": 0.5,
 							"metallic": 0.0,
 							"emission_texture": null,
 							"clearcoat": 0.0
@@ -97,6 +97,92 @@
 							"metallic": 0.0,
 							"emission_texture": null,
 							"clearcoat": 0.0
+						},
+						"historico_historico_v1_aluminio_satinado_envejecido": {
+							"albedo": "#b5bdb9",
+							"albedo_texture": null,
+							"roughness": 0.38,
+							"metallic": 0.48,
+							"emission_texture": null,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_acero_pulido_funcional": {
+							"albedo": "#aab4b1",
+							"albedo_texture": null,
+							"roughness": 0.3,
+							"metallic": 0.6,
+							"emission_texture": null,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_grafito_y_juntas": {
+							"albedo": "#283235",
+							"albedo_texture": null,
+							"roughness": 0.57,
+							"metallic": 0.0,
+							"emission_texture": null,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_costura_heredada_plata_tenue": {
+							"albedo": "#adb8b3",
+							"albedo_texture": null,
+							"roughness": 0.44,
+							"metallic": 0.35,
+							"emission_texture": null,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_revestimiento_interior_lino_crema": {
+							"albedo": "#aaa99b",
+							"albedo_texture": null,
+							"roughness": 0.8,
+							"metallic": 0.0,
+							"emission_texture": null,
+							"clearcoat": 0.0
+						},
+						"historico_cristal_azul_ahumado": {
+							"albedo": "#293d4270",
+							"albedo_texture": null,
+							"roughness": 0.12,
+							"metallic": 0.0,
+							"emission_texture": null,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_caucho_negro_mate": {
+							"albedo": "#24292a",
+							"albedo_texture": null,
+							"roughness": 0.84,
+							"metallic": 0.0,
+							"emission_texture": null,
+							"clearcoat": 0.0
+						}
+					},
+					"nodes": {
+						"rotor_*_mesh": {
+							"historico_historico_v1_aluminio_satinado_envejecido": {
+								"albedo": "#586769",
+								"albedo_texture": null,
+								"roughness": 0.44,
+								"metallic": 0.0,
+								"emission_texture": null,
+								"clearcoat": 0.0
+							},
+							"historico_historico_v1_esmalte_marfil_calido": {
+								"albedo": "#f2f0e7",
+								"albedo_texture": null,
+								"roughness": 0.34,
+								"metallic": 0.0,
+								"emission_texture": null,
+								"clearcoat": 0.0
+							}
+						},
+						"vector_*_hinge_mesh": {
+							"historico_historico_v1_grafito_y_juntas": {
+								"albedo": "#4a6460",
+								"albedo_texture": null,
+								"roughness": 0.52,
+								"metallic": 0.0,
+								"emission_texture": null,
+								"clearcoat": 0.0
+							}
 						}
 					}
 				}
@@ -144,6 +230,47 @@
 						"part_body1_36": {"*": {"spatial_shader": "res://render/twin_porter_nuit_ivoire.gdshader", "shader_part": 7}},
 						"part_body1_9": {"OpenRC Rubber": {"albedo": "#ffffff", "roughness": 0.37, "clearcoat": 0.24, "clearcoat_roughness": 0.18, "vertex_paint": "twin_porter_prop", "blur_albedo": "#293949", "blur_tip_albedo": "#f1e9d8", "blur_tip_start": 0.81}},
 						"part_body1_13": {"OpenRC Rubber": {"albedo": "#ffffff", "roughness": 0.37, "clearcoat": 0.24, "clearcoat_roughness": 0.18, "vertex_paint": "twin_porter_prop", "blur_albedo": "#293949", "blur_tip_albedo": "#f1e9d8", "blur_tip_start": 0.81}},
+						"*_fixed_fork": {"OpenRC Rubber": {"albedo": "#727e87", "roughness": 0.37, "metallic": 0.52}}
+					}
+				},
+				{
+					"id": "jump_run",
+					"label": "Jumper RC · Jump Run",
+					"materials": {
+						"OpenRC Ivory": {"albedo": "#f4f4f1", "roughness": 0.28, "metallic": 0.0, "clearcoat": 0.55, "clearcoat_roughness": 0.14},
+						"OpenRC Orange": {"albedo": "#b31e23", "roughness": 0.30, "metallic": 0.0, "clearcoat": 0.55, "clearcoat_roughness": 0.14},
+						"OpenRC Navy": {"albedo": "#2b2f36", "roughness": 0.34, "metallic": 0.0, "clearcoat": 0.45, "clearcoat_roughness": 0.16},
+						"OpenRC Metal": {"albedo": "#8f969c", "roughness": 0.34, "metallic": 0.50},
+						"OpenRC Rubber": {"albedo": "#202328", "roughness": 0.70, "metallic": 0.0}
+					},
+					"nodes": {
+						"part_body1": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 0}},
+						"part_body1_37": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 0}},
+						"part_body1_7": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 1}},
+						"part_body1_14": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 1}},
+						"part_body1_1": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 1}},
+						"part_body1_15": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 1}},
+						"part_body673": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 1}},
+						"*_fixed_aft_panel": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 1}},
+						"part_body1_12": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 2}},
+						"part_body1_25": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 2}},
+						"part_body1_16": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 3}},
+						"part_body1_23": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 3}},
+						"part_body1_26": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 3}},
+						"part_body1_21": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 4}},
+						"part_body1_29": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 4}},
+						"part_body1_2": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 5}},
+						"part_body1_24": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 5}},
+						"part_body1_11": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 6}},
+						"part_body1_19": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 6}},
+						"part_body1_17": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 6}},
+						"part_body1_34": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 6}},
+						"part_body1_18": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 7}},
+						"part_body1_31": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 7}},
+						"part_body1_35": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 7}},
+						"part_body1_36": {"*": {"spatial_shader": "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres", "shader_part": 7}},
+						"part_body1_9": {"OpenRC Rubber": {"albedo": "#2a2e34", "roughness": 0.42, "clearcoat": 0.2, "clearcoat_roughness": 0.2, "blur_albedo": "#2a2e34", "blur_tip_albedo": "#f2f2ee", "blur_tip_start": 0.84}},
+						"part_body1_13": {"OpenRC Rubber": {"albedo": "#2a2e34", "roughness": 0.42, "clearcoat": 0.2, "clearcoat_roughness": 0.2, "blur_albedo": "#2a2e34", "blur_tip_albedo": "#f2f2ee", "blur_tip_start": 0.84}},
 						"*_fixed_fork": {"OpenRC Rubber": {"albedo": "#727e87", "roughness": 0.37, "metallic": 0.52}}
 					}
 				}
@@ -841,6 +968,29 @@
 				}
 			]
 		},
+		"extra-300-electric": {
+			"default_label": "Factory",
+			"base": {},
+			"skins": [
+				{
+					"id": "radiolink",
+					"label": "Radiolink T16D",
+					"node_lod_bias": { "Film_Fuselaje": 16.0 },
+					"materials": {
+						"Film_Ala": { "albedo": "#ffffff", "albedo_texture": "res://assets/vehicle-paints/extra-300-electric/radiolink_wing.png" },
+						"Film_Fuselaje": { "albedo": "#ffffff", "albedo_texture": "res://assets/vehicle-paints/extra-300-electric/radiolink_fuselage.png" },
+						"Film_Estabilizador": { "albedo": "#ffffff", "albedo_texture": "res://assets/vehicle-paints/extra-300-electric/radiolink_stab.png" },
+						"Film_Deriva_Timon": { "albedo": "#ffffff", "albedo_texture": "res://assets/vehicle-paints/extra-300-electric/radiolink_fin.png" },
+						"Pintura_Roja": { "albedo": "#e62227" }
+					},
+					"nodes": {
+						"Spinner": { "Pintura_Roja": { "albedo": "#322d2d" } },
+						"Capota_Aro_Spinner": { "Pintura_Roja": { "albedo": "#322d2d" } },
+						"batch_gear_*": { "Pintura_Roja": { "albedo": "#322d2d" } }
+					}
+				}
+			]
+		},
 		"turbo-lumber-evolution": {
 			"default_label": "Factory",
 			"base": {},
@@ -874,6 +1024,44 @@
 					"label": "Chapa Noble",
 					"covering": "res://assets/vehicle-paints/turbo-lumber-evolution/chapa_noble.tres",
 					"materials": {}
+				}
+			]
+		},
+		"p51d-mustang-120": {
+			"default_label": "Factory",
+			"base": {},
+			"skins": [
+				{
+					"id": "radiolink_red_arc",
+					"label": "Radiolink Red Arc",
+					"covering": "res://assets/vehicle-paints/p51d-mustang-120/radiolink_red_arc.tres",
+					"materials": {},
+					"nodes": {
+						"spinner": {
+							"*": { "albedo": "#e6212b", "roughness": 0.3, "metallic": 0.0 }
+						},
+						"cowl_band": {
+							"*": { "albedo": "#2a2c30", "roughness": 0.35, "metallic": 0.0 }
+						},
+						"anti_glare": {
+							"*": { "albedo": "#2a2c30" }
+						},
+						"carb_intake": {
+							"*": { "albedo": "#2a2c30" }
+						},
+						"rudder": {
+							"*": { "albedo": "#e6212b", "roughness": 0.3 }
+						},
+						"wing_*_tip": {
+							"*": { "albedo": "#e6212b", "roughness": 0.3 }
+						},
+						"wing_*_ahead_of_aileron": {
+							"*": { "albedo": "#e6212b", "roughness": 0.3 }
+						},
+						"aileron_*": {
+							"*": { "albedo": "#e6212b", "roughness": 0.3 }
+						}
+					}
 				}
 			]
 		},
