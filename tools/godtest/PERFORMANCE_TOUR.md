@@ -642,6 +642,7 @@ set. Container-reported free memory does not describe the physical host.
 Check the host's admission policy and earlier successful runs before tuning the
 launcher. Verify the repair with a rendered `run startup` and then a short
 `run loading` on the same GPU and display settings before repeating the tour.
+The [Megatron recovery measurements](../../docs/research/god-test/2026-12-11-megatron-graphics-recovery.md) show the startup, flight and camera-service observations from a shared UHD 630.
 
 Before retrying after a lost supervisor, reconcile its owned process and host
 admission. Resume retains prior attempts and matching frozen inputs; it must not

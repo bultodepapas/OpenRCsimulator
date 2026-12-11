@@ -1,6 +1,7 @@
 ## VQ-RT-F4: optional ray-tracing settings. Pure normalization and effective-policy resolution with reasons,
 ## following render/shadow_settings.gd (docs/plans/optional-ray-tracing.md §4.6). No GPU objects, no file IO,
-## no simulation access. The single `apply` commit and persistence belong to later integration steps.
+## no simulation access. Persistence lives in app_state/display_preferences.gd; the runtime facts, crash latch and
+## self-test record live in render/ray_tracing/admission.gd.
 extends RefCounted
 
 const MODES: Array[String] = ["off", "aircraft_shadows"]
@@ -10,8 +11,8 @@ const SAMPLES := {"low": 4, "medium": 8, "high": 16}
 const DEFAULTS := {"ray_tracing": "off", "ray_tracing_quality": "high"}
 const CHOICES := {"ray_tracing": MODES, "ray_tracing_quality": QUALITY}
 ## Modes whose rendering effect exists in this build. A requested mode outside this list is kept as the request
-## but resolves ineffective with `effect_unavailable`.
-const DELIVERED_MODES: Array[String] = []
+## but resolves ineffective with `effect_unavailable`. VQ-RT-S1 delivers the aircraft shadow (seam A2).
+const DELIVERED_MODES: Array[String] = ["aircraft_shadows"]
 ## Reason codes produced by `resolve`, in evaluation order, then the capability reasons of
 ## render/ray_tracing/capabilities.gd. `capability_unknown` covers missing or malformed capability facts.
 const SETTINGS_REASONS: Array[String] = ["off_requested", "effect_unavailable", "renderer_unsupported",
@@ -96,8 +97,8 @@ static func describe(resolved: Dictionary) -> Dictionary:
 	}
 
 
-## Short player-facing sentence for a reason code. Plain English for now; the Settings row wiring and translation
-## keys are added by the UI step (VQ-RT-F4 Settings row), not here.
+## Short player-facing sentence for a reason code, in English. Settings translates it with tr(); every sentence has
+## an entry in each i18n/*.po catalog.
 static func reason_text(code: String) -> String:
 	match code:
 		"off_requested":
@@ -133,5 +134,5 @@ static func reason_text(code: String) -> String:
 		"self_test_failed":
 			return "Ray tracing failed its self-test on this graphics device."
 		"crash_latch_open":
-			return "Ray tracing was disabled because the last session using it did not end cleanly."
+			return "Ray tracing was disabled because the last session using it did not end cleanly. Turn it off and keep the change to try again."
 	return "Ray tracing is unavailable."

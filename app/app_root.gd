@@ -93,6 +93,7 @@ const DisplayPreferences := preload("res://app_state/display_preferences.gd")
 const AircraftLightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 const HighGraphics := preload("res://render/high_graphics_profile.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
+const RayTracingAdmission := preload("res://render/ray_tracing/admission.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
 const FlightDynamicResolution := preload("res://render/flight_dynamic_resolution.gd")
 const FlightCompatibilityResolution := preload("res://render/flight_compatibility_resolution.gd")
@@ -2348,6 +2349,8 @@ func _apply_presentation(config: Dictionary) -> void:
 	get_tree().call_group(RunwayMeadow.GROUP, "set_visible", RunwayMeadow.preference() == "on")
 	# RC-TRACK: the circuit (and its physics) changes at the next airplane flight, never during one.
 	RcTrackOption.set_preference(str(config.get("rc_track", DisplayPreferences.DEFAULTS.rc_track)))
+	# VQ-RT-F4: the experimental ray-traced shadow starts or stays off at the next menu-launched flight, never mid-flight.
+	RayTracingAdmission.set_preference(config)
 	# CAM-17: a Home flight takes camera changes at once (the flight ignores them on direct routes).
 	if is_instance_valid(flight) and flight.has_method("apply_camera_preferences"):
 		flight.apply_camera_preferences(config)

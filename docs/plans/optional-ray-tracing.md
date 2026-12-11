@@ -232,7 +232,7 @@ Each step ends with evidence under `docs/research/ray-tracing/<step>/` and a ret
 | F6 | Done for one aircraft at a time on a shared host. Open: static world, dedicated-host timing | [F3, F5, F6](../research/ray-tracing/VQ-RT-F6/README.md) |
 | S1 | Seam A2 runs in the game behind the developer argument `--rt=aircraft_shadows`: controller, ownership, cue handoff and a fitted light balance, checked on one Club capture. Open: settings and admission, magnifier and lake views, flight shell, motion, other skies, frame cost | [S1 record](../research/ray-tracing/VQ-RT-S1/README.md) |
 | E1 | Done on Linux: an unpatched lane build passes F2 and gives a byte-identical game capture. Open: export template, Windows, native-kernel and replay checks | [E1 baseline](../research/ray-tracing/VQ-RT-E1/README.md) |
-| E3 | In progress: sun-seam patch drafted for compilation | — |
+| E3 | Sun seam works in a probe and in the game on the patched engine; validation clean; feature-off identity holds. Open: 0.25 ms cost of the startup setting, first-launch compile time, export template, Windows | [E3 record](../research/ray-tracing/VQ-RT-E3/README.md) |
 | S2 onward, E2, N, X | Not started | — |
 
 ### 6.1 Foundation

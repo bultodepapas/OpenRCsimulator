@@ -1,0 +1,47 @@
+{
+	"adapter": "NVIDIA GeForce RTX 3060 Ti",
+	"comparison": {
+		"iou": 0.597216651961177,
+		"native_only": 9808,
+		"native_umbra_ratio": 0.501781760950531,
+		"shadow_pixels_both": 14891,
+		"traced_only": 235,
+		"traced_umbra_ratio": 0.48202679728004,
+		"umbra_pixels": 10027
+	},
+	"effect": {
+		"color_format": -1,
+		"last_error": "",
+		"samples": 16,
+		"traced_frames": 0
+	},
+	"engine": "4.8-beta (custom_build)",
+	"failed": "",
+	"format": 1,
+	"registry": {
+		"casters": 7,
+		"error": "",
+		"generation": 1,
+		"instances": 7,
+		"ready": true,
+		"stream_bytes": 5967648,
+		"triangles": 165768
+	},
+	"scene": {
+		"aircraft": "jensen-das-ugly-stik-60",
+		"foot": [
+			-6.59340667724609,
+			0.0,
+			-6.15384578704834
+		],
+		"height_m": 20.0,
+		"msaa": 2,
+		"view": "ground"
+	},
+	"seam": "integrated",
+	"step": "VQ-RT-S1 composite probe",
+	"viewport": [
+		1920,
+		1080
+	]
+}

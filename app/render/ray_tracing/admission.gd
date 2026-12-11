@@ -1,0 +1,122 @@
+## VQ-RT-F3/F4: runtime admission of the optional ray-traced shadow, shared by Settings and the flight
+## (docs/plans/optional-ray-tracing.md §4.6). It joins the pure resolver (settings.gd) and the pure device admission
+## (capabilities.gd) with this process's facts: renderer, device, the persisted self-test verdict and the crash latch.
+## Static state is limited to caches and the applied preference. Nothing here runs per frame, and an Off request
+## queries no device and reads no file. Rendering only: no simulation access.
+extends RefCounted
+
+const Capabilities := preload("res://render/ray_tracing/capabilities.gd")
+const RayTracingSettings := preload("res://render/ray_tracing/settings.gd")
+const RendererGuard := preload("res://app_state/renderer_guard.gd")
+
+## Tests point the crash latch and the self-test record at a temporary directory; empty means user://.
+static var state_dir_override := ""
+## Tests replace the engine's device facts (Capabilities.device_facts) with a synthetic device; empty means query.
+static var device_override: Dictionary = {}
+static var _policy: Dictionary = {}
+static var _policy_loaded := false
+static var _device: Dictionary = {}
+## The applied request (RayTracingSettings.normalize). AppRoot sets it with the other presentation preferences;
+## menu-launched flights read it once at start.
+static var _preference: Dictionary = RayTracingSettings.DEFAULTS.duplicate(true)
+
+
+static func set_preference(config: Dictionary) -> void:
+	_preference = RayTracingSettings.normalize(config)
+
+
+static func preference() -> Dictionary:
+	return _preference.duplicate(true)
+
+
+static func state_dir() -> String:
+	return state_dir_override if not state_dir_override.is_empty() else "user://"
+
+
+## res://data/gpu/ray_tracing_policy.json, read once per process.
+static func policy() -> Dictionary:
+	if not _policy_loaded:
+		_policy = Capabilities.load_policy()
+		_policy_loaded = true
+	return _policy
+
+
+## This process's device. The RenderingDevice does not change while the game runs, so the engine is asked once.
+static func device() -> Dictionary:
+	if not device_override.is_empty():
+		return device_override.duplicate(true)
+	if _device.is_empty():
+		_device = Capabilities.device_facts(RenderingServer.get_rendering_device())
+	return _device.duplicate(true)
+
+
+## The self-test runs again when the GPU, driver or build changes (RendererGuard's build identity).
+static func self_test_key() -> String:
+	var facts := device()
+	return Capabilities.self_test_key(str(facts.get("adapter_name", "")), str(facts.get("driver_version", "")),
+		RendererGuard.build_identity())
+
+
+static func capability() -> Dictionary:
+	var dir := state_dir()
+	var state := {"self_test": Capabilities.load_self_test(dir), "expected_self_test_key": self_test_key(),
+		"crash_latch_open": Capabilities.latch_open(dir)}
+	return Capabilities.evaluate(device(), policy(), state)
+
+
+## Facts for RayTracingSettings.resolve. Ray tracing applies only to the main viewport's 3D view.
+static func facts(activity: String, native_sun_shadow_effective: bool) -> Dictionary:
+	return {"renderer": RenderingServer.get_current_rendering_method(), "activity": activity, "main_viewport": true,
+		"native_sun_shadow_effective": native_sun_shadow_effective, "capability": capability()}
+
+
+## Off resolves without querying the device or reading any file.
+static func resolve(config: Dictionary, activity: String, native_sun_shadow_effective: bool) -> Dictionary:
+	if RayTracingSettings.normalize(config).ray_tracing == "off":
+		return RayTracingSettings.resolve(config, {})
+	return RayTracingSettings.resolve(config, facts(activity, native_sun_shadow_effective))
+
+
+## A flight may start the controller when the request is admitted, or when the only missing step is the runtime
+## self-test: the controller runs it while binding and the flight records the verdict. Every other reason blocks.
+static func may_start(resolved: Dictionary) -> bool:
+	var requested: Variant = resolved.get("requested")
+	var reasons: Variant = resolved.get("reasons")
+	if not (requested is Dictionary) or not (reasons is Array) or str(requested.get("ray_tracing", "off")) == "off":
+		return false
+	return reasons.is_empty() or (reasons.size() == 1 and str(reasons[0]) == "self_test_pending")
+
+
+## Solar-disc samples for the requested quality, also while the self-test is still pending.
+static func samples(resolved: Dictionary) -> int:
+	var requested: Variant = resolved.get("requested", {})
+	var quality := str(requested.get("ray_tracing_quality", "")) if requested is Dictionary else ""
+	return int(RayTracingSettings.SAMPLES.get(quality,
+		RayTracingSettings.SAMPLES[RayTracingSettings.DEFAULTS.ray_tracing_quality]))
+
+
+## Persists the controller's self-test verdict for this GPU, driver and build. An unchanged verdict is not rewritten.
+static func record_self_test(passed: bool) -> Error:
+	var dir := state_dir()
+	var key := self_test_key()
+	var previous := Capabilities.load_self_test(dir)
+	if str(previous.get("key", "")) == key and previous.get("passed") is bool and bool(previous.passed) == passed:
+		return OK
+	var facts := device()
+	return Capabilities.save_self_test(dir, {"key": key, "passed": passed,
+		"adapter": str(facts.get("adapter_name", "")), "driver_version": str(facts.get("driver_version", "")),
+		"build": RendererGuard.build_identity()})
+
+
+## Durable marker written before a controller starts. A later start that still finds it refuses with
+## crash_latch_open until the player keeps ray tracing Off (Settings) or a clean end closes it.
+static func open_latch(info: Dictionary = {}) -> Error:
+	return Capabilities.set_latch(state_dir(), info)
+
+
+static func close_latch() -> Error:
+	return Capabilities.clear_latch(state_dir())
+
+
+static func latch_open() -> bool:
+	return Capabilities.latch_open(state_dir())

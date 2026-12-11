@@ -1,0 +1,411 @@
+diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
+index 3b28917..3af3406 100644
+--- a/doc/classes/RenderingServer.xml
++++ b/doc/classes/RenderingServer.xml
+@@ -3041,7 +3041,7 @@
+ 		<method name="openrc_rt_get_status" experimental="OpenRC engine patch.">
+ 			<return type="Dictionary" />
+ 			<description>
+-				Returns the state of the ray-traced sun visibility as a [Dictionary] with at least the keys [code]available[/code] ([bool]), [code]enabled[/code] ([bool]), [code]samples[/code] ([int]) and [code]sphere_count[/code] ([int]). The Forward+ renderer also reports [code]frame_index[/code], [code]tan_angular_radius[/code] and [code]sun_direction[/code].
++				Returns the state of the ray-traced sun visibility as a [Dictionary] with at least the keys [code]available[/code] ([bool]), [code]enabled[/code] ([bool]), [code]samples[/code] ([int]), [code]sphere_count[/code] ([int]) and [code]light_count[/code] ([int]). The Forward+ renderer also reports [code]light_samples[/code], [code]frame_index[/code], [code]tan_angular_radius[/code] and [code]sun_direction[/code].
+ 			</description>
+ 		</method>
+ 		<method name="openrc_rt_is_available" experimental="OpenRC engine patch.">
+@@ -3050,6 +3050,16 @@
+ 				Returns [code]true[/code] if the Forward+ scene shader was built with inline ray queries for the sun's visibility. This requires [member ProjectSettings.rendering/openrc/ray_tracing/scene_queries] at startup and a Vulkan device that supports ray queries.
+ 			</description>
+ 		</method>
++		<method name="openrc_rt_set_lights" experimental="OpenRC engine patch.">
++			<return type="void" />
++			<param index="0" name="lights" type="PackedVector4Array" />
++			<param index="1" name="samples" type="int" />
++			<description>
++				Chooses positional lights ([OmniLight3D] and [SpotLight3D]) whose shadow is ray traced against the scene set with [method openrc_rt_set_scene]. Each entry holds a light's world-space position in [code]xyz[/code] and, in [code]w[/code], the distance in meters by which each ray stops short of the light, so the lamp's own housing does not occlude it. At most eight entries are used; an empty array disables positional lights. A light is selected when its rendered position lies within 0.02 meters of an entry, so pass the interpolated position the renderer draws.
++				[param samples] (clamped to [code]1..8[/code]) rays are traced per fragment: the first toward the light's centre, the others toward a disc of radius [code]min(w, 0.05)[/code] around it. The result is combined with the light's shadow map, if any, and applied at the light's shadow opacity, or at full opacity when the light has no shadow map. Only fragments whose segment toward the light can touch one of the caster spheres are traced.
++				[b]Note:[/b] Has no effect unless [method openrc_rt_is_available] returns [code]true[/code] and a scene is set.
++			</description>
++		</method>
+ 		<method name="openrc_rt_set_scene" experimental="OpenRC engine patch.">
+ 			<return type="void" />
+ 			<param index="0" name="tlas" type="RID" />
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 15ba351..c28a092 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -3979,12 +3979,46 @@ void RenderForwardClustered::openrc_rt_set_scene(RID p_tlas, const Vector3 &p_su
+ 	openrc_rt.ubo_dirty = true;
+ }
+ 
++void RenderForwardClustered::openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) {
++	if (!openrc_rt.available) {
++		return;
++	}
++
++	OpenRCRayTracingUBO &ubo = openrc_rt.ubo;
++
++	// Lights are matched by world position in the shader; entries that are not finite are dropped.
++	uint32_t light_count = 0;
++	for (int i = 0; i < (int)p_lights.size() && light_count < (uint32_t)OPENRC_RT_MAX_LIGHTS; i++) {
++		const Vector4 &light = p_lights[i];
++		if (!light.is_finite()) {
++			continue;
++		}
++		ubo.lights[light_count][0] = (float)light.x;
++		ubo.lights[light_count][1] = (float)light.y;
++		ubo.lights[light_count][2] = (float)light.z;
++		ubo.lights[light_count][3] = (float)MAX(light.w, (real_t)0.0);
++		light_count++;
++	}
++	for (uint32_t i = light_count; i < (uint32_t)OPENRC_RT_MAX_LIGHTS; i++) {
++		ubo.lights[i][0] = 0.0f;
++		ubo.lights[i][1] = 0.0f;
++		ubo.lights[i][2] = 0.0f;
++		ubo.lights[i][3] = 0.0f;
++	}
++	ubo.light_count = light_count;
++	ubo.light_samples = (uint32_t)CLAMP(p_samples, 1, 8);
++
++	openrc_rt.ubo_dirty = true;
++}
++
+ Dictionary RenderForwardClustered::openrc_rt_get_status() {
+ 	Dictionary status;
+ 	status["available"] = openrc_rt.available;
+ 	status["enabled"] = openrc_rt.available && openrc_rt.ubo.enabled != 0;
+ 	status["samples"] = (int)openrc_rt.ubo.samples;
+ 	status["sphere_count"] = (int)openrc_rt.ubo.sphere_count;
++	status["light_count"] = (int)openrc_rt.ubo.light_count;
++	status["light_samples"] = (int)openrc_rt.ubo.light_samples;
+ 	status["frame_index"] = (int64_t)openrc_rt.ubo.frame_index;
+ 	status["tan_angular_radius"] = openrc_rt.ubo.tan_angular_radius;
+ 	status["sun_direction"] = Vector3(openrc_rt.ubo.sun_direction[0], openrc_rt.ubo.sun_direction[1], openrc_rt.ubo.sun_direction[2]);
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index 1188cce..c4f9a5e 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -814,13 +814,18 @@ private:
+ 		uint32_t frame_index;
+ 		uint32_t sphere_count;
+ 		float caster_spheres[4][4]; // World-space centre (xyz) and radius (w).
++		uint32_t light_count;
++		uint32_t light_samples;
++		uint32_t light_pad[2]; // std140: lights[] starts on a 16-byte boundary.
++		float lights[8][4]; // Ray-traced positional lights: world-space position (xyz) and skip distance in metres (w).
+ 	};
+-	static_assert(sizeof(OpenRCRayTracingUBO) == 96, "OpenRCRayTracingUBO must match the std140 block in the scene shader.");
++	static_assert(sizeof(OpenRCRayTracingUBO) == 240, "OpenRCRayTracingUBO must match the std140 block in the scene shader.");
+ 
+ 	enum {
+ 		OPENRC_RT_TLAS_BINDING = 39,
+ 		OPENRC_RT_UBO_BINDING = 40,
+ 		OPENRC_RT_MAX_SPHERES = 4,
++		OPENRC_RT_MAX_LIGHTS = 8,
+ 	};
+ 
+ 	struct OpenRCRayTracing {
+@@ -904,6 +909,7 @@ public:
+ 
+ 	virtual bool openrc_rt_is_available() override;
+ 	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) override;
++	virtual void openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) override;
+ 	virtual Dictionary openrc_rt_get_status() override;
+ 
+ 	RenderForwardClustered();
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index e62e3f1..77548a6 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -893,6 +893,11 @@ layout(set = 1, binding = 40, std140) uniform OpenRCRayTracingBlock {
+ 	uint frame_index;
+ 	uint sphere_count;
+ 	vec4 caster_spheres[4]; // World-space centre (xyz) and radius (w).
++	uint light_count;
++	uint light_samples;
++	uint light_pad0;
++	uint light_pad1;
++	vec4 lights[8]; // Ray-traced positional lights: world-space position (xyz) and skip distance in metres (w).
+ }
+ openrc_rt;
+ #endif
+@@ -1065,6 +1070,11 @@ layout(location = 2) out vec2 motion_vector;
+ #define SPECULAR_SCHLICK_GGX
+ #endif
+ 
++#ifdef OPENRC_RT_QUERY
++// OpenRC: defined below; called from light_process_omni() and light_process_spot().
++float openrc_rt_positional_visibility(vec3 light_view_position);
++#endif
++
+ #include "../scene_forward_gi_inc.glsl"
+ #include "../scene_forward_lights_inc.glsl"
+ 
+@@ -1129,6 +1139,100 @@ float openrc_rt_sun_visibility(vec3 world_position, vec3 world_geometric_normal,
+ 
+ 	return lit / float(sample_count);
+ }
++
++// Receiver shared by the sun and positional-light queries; written once per fragment in fragment_shader().
++vec3 openrc_rt_receiver_position = vec3(0.0);
++vec3 openrc_rt_receiver_normal = vec3(0.0, 1.0, 0.0);
++float openrc_rt_receiver_distance = 0.0;
++
++// Fraction of a positional light visible from a receiver, traced against the application's TLAS.
++// The segment toward the light stops `skip` metres short of it, so the lamp's own housing does not occlude it.
++float openrc_rt_light_visibility(vec3 world_position, vec3 world_geometric_normal, float view_distance, vec3 light_world_position, float skip) {
++	vec3 origin = world_position + world_geometric_normal * (0.004 + 0.002 * view_distance);
++	vec3 to_light = light_world_position - origin;
++	float to_light_length = length(to_light);
++	float t_max = to_light_length - 0.002 - skip;
++	if (t_max <= 0.01) {
++		return 1.0;
++	}
++	vec3 light_dir = to_light / to_light_length;
++	origin += light_dir * 0.002;
++	float jitter_radius = min(skip, 0.05);
++
++	// Exact early-out: trace only when the segment (widened by the jitter disc) can touch a caster's bounding sphere.
++	bool reachable = false;
++	uint sphere_count = min(openrc_rt.sphere_count, 4u);
++	for (uint i = 0u; i < sphere_count; i++) {
++		vec4 sphere = openrc_rt.caster_spheres[i];
++		vec3 to_center = sphere.xyz - origin;
++		float along = clamp(dot(to_center, light_dir), 0.0, t_max);
++		if (length(to_center - light_dir * along) <= sphere.w + jitter_radius) {
++			reachable = true;
++			break;
++		}
++	}
++	if (!reachable) {
++		return 1.0;
++	}
++
++	// Sample 0 targets the light centre; further samples jitter the target on a disc around the light,
++	// perpendicular to the segment (Vogel spiral, per-pixel rotation with a different salt from the sun).
++	uint sample_count = jitter_radius > 0.0 ? clamp(openrc_rt.light_samples, 1u, 8u) : 1u;
++	float rotation = 0.0;
++	vec3 disc_x = vec3(0.0);
++	vec3 disc_y = vec3(0.0);
++	if (sample_count > 1u) {
++		uvec2 pixel = uvec2(gl_FragCoord.xy);
++		uint seed = openrc_rt_hash(pixel.x ^ openrc_rt_hash(pixel.y ^ openrc_rt_hash(openrc_rt.frame_index ^ 0x9E3779B9u)));
++		rotation = float(seed >> 8u) * (M_TAU / 16777216.0);
++		disc_x = normalize(cross(abs(light_dir.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), light_dir));
++		disc_y = cross(light_dir, disc_x);
++	}
++
++	float lit = 0.0;
++	for (uint i = 0u; i < sample_count; i++) {
++		vec3 ray_dir = light_dir;
++		float ray_t_max = t_max;
++		if (i > 0u) {
++			float disc_radius = sqrt((float(i - 1u) + 0.5) / float(sample_count - 1u)) * jitter_radius;
++			float disc_angle = float(i - 1u) * 2.3999632 + rotation;
++			vec3 to_target = light_world_position + (disc_x * cos(disc_angle) + disc_y * sin(disc_angle)) * disc_radius - origin;
++			float to_target_length = length(to_target);
++			ray_dir = to_target / to_target_length;
++			ray_t_max = to_target_length - skip;
++		}
++
++		rayQueryEXT ray_query;
++		rayQueryInitializeEXT(ray_query, openrc_rt_tlas, gl_RayFlagsOpaqueEXT | gl_RayFlagsTerminateOnFirstHitEXT, 0x01u, origin, 0.0, ray_dir, ray_t_max);
++		while (rayQueryProceedEXT(ray_query)) {
++		}
++		if (rayQueryGetIntersectionTypeEXT(ray_query, true) == gl_RayQueryCommittedIntersectionNoneEXT) {
++			lit += 1.0;
++		}
++	}
++
++	return lit / float(sample_count);
++}
++
++// Ray-traced visibility of a positional light from the current receiver, or 1.0 when the light is not listed.
++// Lights are identified by world-space position (within 0.02 m), not by index.
++float openrc_rt_positional_visibility(vec3 light_view_position) {
++	if (openrc_rt.enabled == 0u || openrc_rt.light_count == 0u) {
++		return 1.0;
++	}
++
++	// inv_view_matrix holds the rows of the view-to-world transform.
++	vec3 light_world_position = vec4(light_view_position, 1.0) * scene_data_block.data.inv_view_matrix;
++	uint light_count = min(openrc_rt.light_count, 8u);
++	for (uint i = 0u; i < light_count; i++) {
++		vec4 entry = openrc_rt.lights[i];
++		vec3 delta = entry.xyz - light_world_position;
++		if (dot(delta, delta) <= 0.0004) {
++			return openrc_rt_light_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, entry.xyz, entry.w);
++		}
++	}
++	return 1.0;
++}
+ #endif // OPENRC_RT_QUERY
+ 
+ #endif //!defined(MODE_RENDER_DEPTH) && !defined(MODE_UNSHADED)
+@@ -2452,25 +2556,25 @@ void fragment_shader(in SceneData scene_data) {
+ 	direct_specular_light += specular_light_interp.rgb * f0;
+ #endif
+ 
+-	{ // Directional light.
+-
+ #if defined(OPENRC_RT_QUERY) && !defined(SHADOWS_DISABLED) && !defined(USE_VERTEX_LIGHTING)
+-		// OpenRC: receiver for the ray-traced sun visibility. The geometric normal comes from the position
+-		// derivatives the engine already takes in uniform control flow (vertex_ddx, vertex_ddy).
+-		vec3 openrc_rt_position = vec3(0.0);
+-		vec3 openrc_rt_normal = vec3(0.0, 1.0, 0.0);
+-		if (openrc_rt.enabled != 0u) {
+-			openrc_rt_position = (inv_view_matrix * vec4(vertex, 1.0)).xyz;
+-			vec3 openrc_rt_normal_view = cross(vertex_ddx, vertex_ddy);
+-			float openrc_rt_normal_length_sq = dot(openrc_rt_normal_view, openrc_rt_normal_view);
+-			openrc_rt_normal_view = openrc_rt_normal_length_sq > 1e-24 ? openrc_rt_normal_view * inversesqrt(openrc_rt_normal_length_sq) : view;
+-			if (dot(openrc_rt_normal_view, view) < 0.0) {
+-				openrc_rt_normal_view = -openrc_rt_normal_view; // Geometric normal facing the camera.
+-			}
+-			openrc_rt_normal = normalize(mat3(inv_view_matrix) * openrc_rt_normal_view);
++	// OpenRC: receiver for the ray-traced sun and positional-light visibility, shared through module-scope
++	// variables. The geometric normal comes from the position derivatives the engine already takes in
++	// uniform control flow (vertex_ddx, vertex_ddy).
++	if (openrc_rt.enabled != 0u) {
++		openrc_rt_receiver_position = (inv_view_matrix * vec4(vertex, 1.0)).xyz;
++		vec3 openrc_rt_normal_view = cross(vertex_ddx, vertex_ddy);
++		float openrc_rt_normal_length_sq = dot(openrc_rt_normal_view, openrc_rt_normal_view);
++		openrc_rt_normal_view = openrc_rt_normal_length_sq > 1e-24 ? openrc_rt_normal_view * inversesqrt(openrc_rt_normal_length_sq) : view;
++		if (dot(openrc_rt_normal_view, view) < 0.0) {
++			openrc_rt_normal_view = -openrc_rt_normal_view; // Geometric normal facing the camera.
+ 		}
++		openrc_rt_receiver_normal = normalize(mat3(inv_view_matrix) * openrc_rt_normal_view);
++		openrc_rt_receiver_distance = length(vertex);
++	}
+ #endif
+ 
++	{ // Directional light.
++
+ 		// Do shadow and lighting in two passes to reduce register pressure.
+ #ifndef SHADOWS_DISABLED
+ 		uint shadow0 = 0;
+@@ -2835,7 +2939,7 @@ void fragment_shader(in SceneData scene_data) {
+ #ifdef OPENRC_RT_QUERY
+ 			// OpenRC: the sun is the directional light whose direction matches the supplied one.
+ 			if (openrc_rt.enabled != 0u && dot(normalize(mat3(inv_view_matrix) * directional_lights.data[i].direction), openrc_rt.sun_direction) > 0.99999) {
+-				float openrc_rt_visibility = openrc_rt_sun_visibility(openrc_rt_position, openrc_rt_normal, length(vertex));
++				float openrc_rt_visibility = openrc_rt_sun_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance);
+ 				if (directional_lights.data[i].shadow_opacity > 0.001) {
+ 					// Joins the faded shadow-map term; the light's opacity is then applied once, as for the shadow map.
+ 					shadow = mix(1.0, min(shadow, openrc_rt_visibility), directional_lights.data[i].shadow_opacity);
+diff --git a/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl b/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl
+index 657ba3f..3510893 100644
+--- a/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl
++++ b/servers/rendering/renderer_rd/shaders/scene_forward_lights_inc.glsl
+@@ -626,6 +626,17 @@ void light_process_omni(uint idx, vec3 vertex, hvec3 eye_vec, hvec3 normal, vec3
+ 			shadow = mix(half(1.0), sample_omni_pcf_shadow(shadow_atlas, omni_lights.data[idx].soft_shadow_scale / shadow_sample.z, pos, uv_rect, flip_offset, depth, taa_frame_count), half(omni_lights.data[idx].shadow_opacity));
+ 		}
+ 	}
++#if defined(OPENRC_RT_QUERY) && !defined(USE_VERTEX_LIGHTING)
++	// OpenRC (Forward+ only): ray-traced visibility for listed lights, combined with the native shadow by min
++	// at the light's shadow opacity (full opacity when the light has no shadow map).
++	if (omni_attenuation > HALF_FLT_MIN) {
++		float openrc_rt_visibility = openrc_rt_positional_visibility(omni_lights.data[idx].position);
++		if (openrc_rt_visibility < 1.0) {
++			float openrc_rt_opacity = omni_lights.data[idx].shadow_opacity > 0.001 ? omni_lights.data[idx].shadow_opacity : 1.0;
++			shadow = min(shadow, half(mix(1.0, openrc_rt_visibility, openrc_rt_opacity)));
++		}
++	}
++#endif
+ #endif
+ 
+ 	vec3 color = omni_lights.data[idx].color;
+@@ -880,6 +891,17 @@ void light_process_spot(uint idx, vec3 vertex, hvec3 eye_vec, hvec3 normal, vec3
+ 			shadow = mix(half(1.0), sample_pcf_shadow(shadow_atlas, spot_lights.data[idx].soft_shadow_scale * scene_data_block.data.shadow_atlas_pixel_size, shadow_uv, taa_frame_count), half(spot_lights.data[idx].shadow_opacity));
+ 		}
+ 	}
++#if defined(OPENRC_RT_QUERY) && !defined(USE_VERTEX_LIGHTING)
++	// OpenRC (Forward+ only): ray-traced visibility for listed lights, combined with the native shadow by min
++	// at the light's shadow opacity (full opacity when the light has no shadow map).
++	if (spot_attenuation > HALF_FLT_MIN) {
++		float openrc_rt_visibility = openrc_rt_positional_visibility(spot_lights.data[idx].position);
++		if (openrc_rt_visibility < 1.0) {
++			float openrc_rt_opacity = spot_lights.data[idx].shadow_opacity > 0.001 ? spot_lights.data[idx].shadow_opacity : 1.0;
++			shadow = min(shadow, half(mix(1.0, openrc_rt_visibility, openrc_rt_opacity)));
++		}
++	}
++#endif
+ #endif // SHADOWS_DISABLED
+ 
+ 	vec3 color = spot_lights.data[idx].color;
+diff --git a/servers/rendering/renderer_scene_cull.h b/servers/rendering/renderer_scene_cull.h
+index 68a6115..acf3818 100644
+--- a/servers/rendering/renderer_scene_cull.h
++++ b/servers/rendering/renderer_scene_cull.h
+@@ -1405,6 +1405,7 @@ public:
+ 	/* OpenRC ray-traced sun visibility (experimental) */
+ 	PASS0R(bool, openrc_rt_is_available)
+ 	PASS6(openrc_rt_set_scene, RID, const Vector3 &, float, int, const PackedVector4Array &, int)
++	PASS2(openrc_rt_set_lights, const PackedVector4Array &, int)
+ 	PASS0R(Dictionary, openrc_rt_get_status)
+ 
+ 	virtual void update();
+diff --git a/servers/rendering/renderer_scene_render.h b/servers/rendering/renderer_scene_render.h
+index 77985fb..4fc51b4 100644
+--- a/servers/rendering/renderer_scene_render.h
++++ b/servers/rendering/renderer_scene_render.h
+@@ -357,12 +357,14 @@ public:
+ 	/* OpenRC ray-traced sun visibility (experimental). Only the Forward+ renderer implements it. */
+ 	virtual bool openrc_rt_is_available() { return false; }
+ 	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) {}
++	virtual void openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) {}
+ 	virtual Dictionary openrc_rt_get_status() {
+ 		Dictionary status;
+ 		status["available"] = false;
+ 		status["enabled"] = false;
+ 		status["samples"] = 0;
+ 		status["sphere_count"] = 0;
++		status["light_count"] = 0;
+ 		return status;
+ 	}
+ 
+diff --git a/servers/rendering/rendering_method.h b/servers/rendering/rendering_method.h
+index 7569982..3860edc 100644
+--- a/servers/rendering/rendering_method.h
++++ b/servers/rendering/rendering_method.h
+@@ -369,6 +369,7 @@ public:
+ 	/* OpenRC ray-traced sun visibility (experimental) */
+ 	virtual bool openrc_rt_is_available() = 0;
+ 	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) = 0;
++	virtual void openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) = 0;
+ 	virtual Dictionary openrc_rt_get_status() = 0;
+ 
+ 	virtual bool free(RID p_rid) = 0;
+diff --git a/servers/rendering/rendering_server.cpp b/servers/rendering/rendering_server.cpp
+index 7541b6e..ca61428 100644
+--- a/servers/rendering/rendering_server.cpp
++++ b/servers/rendering/rendering_server.cpp
+@@ -3599,6 +3599,7 @@ void RenderingServer::_bind_methods() {
+ 
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_is_available"), &RenderingServer::openrc_rt_is_available);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_scene", "tlas", "sun_direction_world", "sun_tan_angular_radius", "samples", "caster_spheres", "frame_index"), &RenderingServer::openrc_rt_set_scene);
++	ClassDB::bind_method(D_METHOD("openrc_rt_set_lights", "lights", "samples"), &RenderingServer::openrc_rt_set_lights);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_get_status"), &RenderingServer::openrc_rt_get_status);
+ 
+ #ifndef DISABLE_DEPRECATED
+diff --git a/servers/rendering/rendering_server.h b/servers/rendering/rendering_server.h
+index d9adc31..40e1c59 100644
+--- a/servers/rendering/rendering_server.h
++++ b/servers/rendering/rendering_server.h
+@@ -1061,6 +1061,7 @@ public:
+ 
+ 	virtual bool openrc_rt_is_available() = 0;
+ 	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) = 0;
++	virtual void openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) = 0;
+ 	virtual Dictionary openrc_rt_get_status() = 0;
+ 
+ 	String get_current_rendering_driver_name() const;
+diff --git a/servers/rendering/rendering_server_default.h b/servers/rendering/rendering_server_default.h
+index 2412c56..2b02a76 100644
+--- a/servers/rendering/rendering_server_default.h
++++ b/servers/rendering/rendering_server_default.h
+@@ -915,6 +915,7 @@ public:
+ 
+ 	FUNC0R(bool, openrc_rt_is_available)
+ 	FUNC6(openrc_rt_set_scene, RID, const Vector3 &, float, int, const PackedVector4Array &, int)
++	FUNC2(openrc_rt_set_lights, const PackedVector4Array &, int)
+ 	FUNC0R(Dictionary, openrc_rt_get_status)
+ 
+ 	/* CAMERA ATTRIBUTES */

@@ -23,6 +23,10 @@ const CONFIRM_FRAMES := 2
 
 enum State { IDLE, BINDING, READY, ACTIVE, SUSPENDED, FAILED, RETIRED }
 
+## VQ-RT-F4: emitted once when binding ends, on the main thread: an empty `error` when the controller reached READY,
+## otherwise the bind failure (`self_test_failed` when the runtime self-test refused this device).
+signal bind_finished(error: String)
+
 var state := State.IDLE
 ## True on an engine built with the ray-tracing lane and started with its scene queries enabled: the renderer's own
 ## lighting traces the sun (seam B) and no composite is attached. False on the official engine (seam A2).
@@ -179,10 +183,13 @@ func _pre_draw() -> void:
 		State.BINDING:
 			if _bind_error != "":
 				_fail(_bind_error)
+				bind_finished.emit(_bind_error)
+				return # nothing was attached: the frame below needs a bound registry and effect
 			elif _bound:
 				if not integrated:
 					_attach_effect()
 				state = State.READY
+				bind_finished.emit("")
 		State.FAILED, State.RETIRED, State.IDLE:
 			return
 	if state == State.BINDING:

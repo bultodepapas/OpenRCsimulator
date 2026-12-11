@@ -62,6 +62,20 @@ Reviewed 2026-12-11. Jumper RC's marketing team shipped a radio for the maintain
 
 `assets/brands/jumper/jumper-rc-logo.png` (658×256, SHA-256 `2a0acfe066285815e5d1a6fc722f886b61c7eec16a318e15494f89ad87a3f095`) is a byte copy of the livery decal source in `app/assets/vehicle-paints/avanti-s-a200/sponsors/`, the unchanged site header image from [the manufacturer's website](https://www.jumper-rc.com/) retrieved on 2026-11-14 (see that folder's `SOURCE.txt`). No mark was recreated or recolored.
 
+## RadioMaster
+
+Reviewed 2026-12-11. RadioMaster has not answered the 2026-10-13 simulator collaboration request; its sales team only forwarded a September 2026 EdgeTX hardware request to R&D. No permission, hardware or support is on record, so RadioMaster is not listed as a partner. On 2026-12-11 the maintainer decided to publish stock tribute liveries using the RadioMaster logo and to send RadioMaster the renders; remove them if RadioMaster asks.
+
+These files were downloaded unchanged on 2026-12-11 from [the manufacturer's website](https://radiomasterrc.com/):
+
+| File | SHA-256 | Original |
+| --- | --- | --- |
+| `assets/brands/radiomaster/radiomaster-logo-white.png` (1080×236) | `5e00dc55395c85dbdb08978196227b0a41d97825262c8a87d23f9d73f6c8d313` | [PNG](https://radiomasterrc.com/cdn/shop/files/RadioMaster_Logo_SVG_L-W_688284ab-0306-4f20-af4e-82810a1e18f1.png?v=1750067344) |
+| `assets/brands/radiomaster/radiomaster-logo-white.svg` | `074b3bf5d24dd9fc447c2ccf0e39d778b896065b80873496231d0bfe5e1b9d92` | [SVG](https://radiomasterrc.com/cdn/shop/files/RadioMaster_Logo_SVG_L-W_x39@2x.svg?v=1750056129) |
+| `assets/brands/radiomaster/radiomaster-logo-stacked-black.png` (450×450) | `b9479555b4576377c9635490560f9b6955cd58fb0e76be877411a2ca32a3bbdd` | [served as PNG at this .webp URL](https://radiomasterrc.com/cdn/shop/files/RM_logo__png_450x_87dbb5d2-482a-470b-b974-196b88eabd46.webp?v=1750056052) |
+
+No mark was recreated or recolored. RadioMaster retains its trademark rights.
+
 ## Public acknowledgment scope
 
 Reviewed 2026-10-24. The README and website also name these participants from the maintainer's private correspondence and tracking sheet:
