@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import contextlib
 import codecs
+import errno
 import hashlib
 import importlib.util
 import io
@@ -11,6 +12,7 @@ import os
 from pathlib import Path
 import platform
 import shutil
+import stat as stat_module
 import subprocess
 import sys
 import time
@@ -39,22 +41,39 @@ IMPORT_DESCRIPTOR_LIMIT = 8 * 1024 * 1024
 HEARTBEAT_STALL_S = 180.0
 FIRST_HEARTBEAT_S = 90.0
 LIVE_ENGINE_ERROR_RECORDS = 20
+SNAPSHOT_FORMAT = "openrc-godtest-source-v1"
+SNAPSHOT_KEEP = 2
+SNAPSHOT_RECENT_S = 3600.0
+SNAPSHOT_RESERVE_BYTES = 512 * 1024 * 1024
+WINDOWS_SCRATCH_DRIVES = ("F", "U", "D")
 
 
 def default_output_root() -> Path:
+    """Run and snapshot root: the override, a Windows scratch drive, or `tmp/godtest` in the checkout.
+
+    On Windows the owner keeps the system drive free, so a checkout on it must
+    have a scratch root (`F:\\OpenRC`, `U:`, `D:`) or an explicit override.
+    """
     configured = os.environ.get("OPENRC_GODTEST_OUTPUT_ROOT")
     if configured:
         return Path(configured).expanduser().resolve()
     if os.name == "nt":
-        candidates = [Path(f"{drive}:/OpenRC") for drive in ("F", "U", "D")]
+        candidates = [Path(f"{drive}:/OpenRC") for drive in WINDOWS_SCRATCH_DRIVES]
         selected = _windows_output_root(ROOT, os.environ.get("SystemDrive", "C:"), candidates)
         if selected is not None:
             return selected
+        if _on_drive(ROOT, os.environ.get("SystemDrive", "C:")):
+            raise ValueError("GOD TEST refuses to write runs and snapshots under the Windows system drive; create "
+                             + " or ".join(str(candidate) for candidate in candidates) + " or set OPENRC_GODTEST_OUTPUT_ROOT")
     return ROOT / "tmp/godtest"
 
 
+def _on_drive(checkout, system_drive: str) -> bool:
+    return checkout.drive.casefold() == system_drive.rstrip("\\/").casefold()
+
+
 def _windows_output_root(checkout, system_drive: str, candidates: list[Path]) -> Path | None:
-    if checkout.drive.casefold() != system_drive.rstrip("\\/").casefold():
+    if not _on_drive(checkout, system_drive):
         return None
     return next((candidate / "godtest" for candidate in candidates if candidate.is_dir()), None)
 
@@ -160,12 +179,79 @@ def file_hash(path: Path) -> str:
     return digest.hexdigest()
 
 
+IDENTITY_CACHE_FORMAT = "openrc-godtest-identity-cache-v1"
+
+
+class _HashCache:
+    """Hashes of unchanged files keyed by path, size and mtime, like Git's index.
+
+    A file is rehashed whenever its size or mtime differs; a missing or
+    unreadable cache only costs the hashes. The cache lives in the output root
+    and is never a source of identity on its own: every entry was computed from
+    the bytes at the recorded stat.
+    """
+
+    RACY_S = 2.0  # like Git: never trust a stat taken within the mtime granularity of the write
+
+    def __init__(self, path: Path | None):
+        self.path, self.entries, self.hits, self.misses, self.changed = path, {}, 0, 0, False
+        if path is not None and path.is_file():
+            try:
+                loaded = read_json(path, 64 * 1024 * 1024)
+                if loaded.get("format") == IDENTITY_CACHE_FORMAT and isinstance(loaded.get("entries"), dict) and loaded.get("root") == str(ROOT):
+                    self.entries = loaded["entries"]
+            except (OSError, ValueError, UnicodeError):
+                self.entries = {}
+
+    def digest(self, relative: str, path: Path) -> str:
+        current = _file_stat(path)
+        known = self.entries.get(relative)
+        if current is not None and isinstance(known, list) and len(known) == 3 and known[:2] == current:
+            self.hits += 1
+            return known[2]
+        digest = file_hash(path)
+        self.misses += 1
+        if current is not None and _file_stat(path) == current and time.time() - current[1] / 1e9 > self.RACY_S:
+            self.entries[relative] = [*current, digest]
+            self.changed = True
+        elif relative in self.entries:
+            del self.entries[relative]
+            self.changed = True
+        return digest
+
+    def save(self) -> None:
+        if self.path is None or not self.changed:
+            return
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            write_json(self.path, {"format": IDENTITY_CACHE_FORMAT, "root": str(ROOT), "entries": self.entries})
+        except OSError:
+            pass
+
+
+def drop_identity_cache() -> None:
+    """Forget cached hashes after the frozen bytes contradicted the identity."""
+    path = _identity_cache_path()
+    if path is not None:
+        with contextlib.suppress(OSError):
+            path.unlink()
+
+
+def _identity_cache_path() -> Path | None:
+    try:
+        return default_output_root() / "identity-cache.json"
+    except ValueError:
+        return None
+
+
 def source_identity() -> dict:
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=ROOT, timeout=30, creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0)
     commit = git("rev-parse", "HEAD").decode().strip()
     status = git("status", "--porcelain=v1", "-z").decode(errors="replace").split("\0")
     listed = git("ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "app", "tools/godtest", "research/performance/godtest").decode(errors="strict").split("\0")
+    # Documentation beside the orchestrator and pilots never runs; keep it out of the key.
+    listed = [name for name in listed if not (name.endswith(".md") and name.startswith(("tools/godtest/", "research/performance/godtest/")))]
     # The pilot uses this exact shared input conversion helper outside its folder.
     listed.append("research/performance/sustained_input.gd")
     # Installed runtime extensions are intentionally ignored by Git but loaded by
@@ -189,6 +275,7 @@ def source_identity() -> dict:
         for manifest in (ROOT / "app/data" / folder).glob("*.json"):
             collect_authoring(json.loads(manifest.read_text(encoding="utf-8")))
     hashes, missing = {}, []
+    cache = _HashCache(_identity_cache_path())
     for name in sorted(set(listed) - {""}):
         path = ROOT / name
         if path.is_symlink() or not path.is_file():
@@ -200,10 +287,12 @@ def source_identity() -> dict:
         if any(parent.is_symlink() or (hasattr(parent, "is_junction") and parent.is_junction()) for parent in inside):
             missing.append(name)
             continue
-        hashes[name] = file_hash(path)
+        hashes[name] = cache.digest(name, path)
+    cache.save()
     digest = hashlib.sha256(json.dumps(hashes, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
     return dict(commit=commit, status=[line for line in status if line], digest=digest, files=hashes, excluded_or_missing=missing,
-                scope="visible app/GodTest and declared aircraft authoring inputs; imports are frozen separately", imported_cache_identity="snapshot_receipt")
+                scope="visible app/GodTest and declared aircraft authoring inputs; imports are frozen separately", imported_cache_identity="snapshot_receipt",
+                hash_cache={"hits": cache.hits, "misses": cache.misses, "path": str(cache.path) if cache.path else None})
 
 
 def _is_link(path: Path) -> bool:
@@ -348,6 +437,14 @@ def _checked_snapshot_import(directory: Path, destination: Path, frozen: dict, e
                       "generated_files": sorted(generated), "line_endings_restored": sorted(restored)}
 
 
+def snapshot_bytes(identity: dict, cached_files: list[Path] | None = None) -> int:
+    """Bytes a frozen copy of this identity and the live import cache needs."""
+    if cached_files is None:
+        cached_files = _cache_files(ROOT / "app/.godot")
+    required = sum((ROOT / relative).stat().st_size for relative in identity["files"])
+    return required + sum(path.stat().st_size for path in cached_files if path.is_file())
+
+
 def freeze_inputs(directory: Path, identity: dict, *, engine: Path | None = None, engine_files: dict | None = None) -> dict:
     """Copy verified bytes, including dirty inputs; never link back into a changing tree.
 
@@ -363,11 +460,9 @@ def freeze_inputs(directory: Path, identity: dict, *, engine: Path | None = None
             raise ValueError("managed GOD TEST requires a prepared import cache from the test-queue worker; inspect worker import preparation")
         if sys.platform == "darwin":
             raise ValueError("macOS GOD TEST requires a prepared import cache; use the pinned-engine import workflow before retrying")
-    required_bytes = sum((ROOT / relative).stat().st_size for relative in identity["files"])
-    required_bytes += sum(path.stat().st_size for path in cached_files if path.is_file())
-    reserve_bytes = 512 * 1024 * 1024
-    if shutil.disk_usage(directory).free < required_bytes + reserve_bytes:
-        raise ValueError(f"snapshot requires {required_bytes} bytes plus a {reserve_bytes}-byte reserve; insufficient free space")
+    required_bytes = snapshot_bytes(identity, cached_files)
+    if shutil.disk_usage(directory).free < required_bytes + SNAPSHOT_RESERVE_BYTES:
+        raise ValueError(f"snapshot requires {required_bytes} bytes plus a {SNAPSHOT_RESERVE_BYTES}-byte reserve; insufficient free space")
     destination = directory / "source"
     destination.mkdir(exist_ok=False)
     frozen = {}
@@ -375,11 +470,11 @@ def freeze_inputs(directory: Path, identity: dict, *, engine: Path | None = None
     for index, (relative, expected) in enumerate(identity["files"].items(), 1):
         source, target = ROOT / relative, destination / relative
         target.parent.mkdir(parents=True, exist_ok=True)
-        if file_hash(source) != expected:
-            raise ValueError(f"source changed after identity collection: {relative}; retry in a fresh run directory")
         shutil.copy2(source, target)
-        if file_hash(target) != expected or file_hash(source) != expected:
-            raise ValueError(f"source changed during snapshot: {relative}; retry in a fresh run directory")
+        # One hash of the copied bytes proves both the identity and the copy.
+        if file_hash(target) != expected:
+            drop_identity_cache()
+            raise ValueError(f"source changed after identity collection: {relative}; retry in a fresh run directory")
         frozen[relative] = expected
         now = time.monotonic()
         if now - last_notice >= 15:
@@ -407,7 +502,7 @@ def freeze_inputs(directory: Path, identity: dict, *, engine: Path | None = None
         if engine is None:
             raise ValueError("no prepared Godot import cache; select the pinned engine for a private source import")
         imported, preparation = _checked_snapshot_import(directory, destination, frozen, engine, engine_files or {str(engine): file_hash(engine)})
-    receipt = dict(format="openrc-godtest-source-v1", root=str(destination), files=frozen, imports=imported,
+    receipt = dict(format=SNAPSHOT_FORMAT, root=str(destination), files=frozen, imports=imported,
                    imported_digest=hashlib.sha256(json.dumps(imported, sort_keys=True).encode()).hexdigest(),
                    links=False, project_mutated=False,
                    consistency="per-file verified copy; not an atomic filesystem or Git-commit snapshot",
@@ -417,23 +512,353 @@ def freeze_inputs(directory: Path, identity: dict, *, engine: Path | None = None
     return receipt
 
 
-def check_frozen(receipt: dict) -> list[str]:
-    if receipt.get("format") != "openrc-godtest-source-v1" or not isinstance(receipt.get("files"), dict) or not isinstance(receipt.get("imports"), dict):
+def _frozen_paths(receipt: dict) -> tuple[Path, dict]:
+    """Validate the receipt shape and return its root with every path checked against that root."""
+    if receipt.get("format") != SNAPSHOT_FORMAT or not isinstance(receipt.get("files"), dict) or not isinstance(receipt.get("imports"), dict):
         raise ValueError("unsupported snapshot receipt")
     root = Path(receipt.get("root", ""))
+    if root.is_absolute() and not root.exists() and "app/project.godot" in receipt["files"]:
+        raise ValueError(f"frozen source {root} no longer exists (pruned by godtest clean or cache make-room); start a fresh run or suite")
     if not root.is_absolute() or not root.is_dir() or "app/project.godot" not in receipt["files"]:
         raise ValueError("snapshot must identify a complete existing source project")
-    changed = []
     resolved_root = root.resolve()
+    entries = {}
     for relative, expected in {**receipt["files"], **receipt["imports"]}.items():
         if not isinstance(relative, str) or "\\" in relative or Path(relative).is_absolute() or ".." in Path(relative).parts or not isinstance(expected, str) or len(expected) != 64 or any(c not in "0123456789abcdef" for c in expected):
             raise ValueError("invalid snapshot path or digest")
         path = root / relative
         if not path.resolve().is_relative_to(resolved_root):
             raise ValueError("snapshot path escaped its root")
+        entries[relative] = (path, expected)
+    return root, entries
+
+
+def check_frozen(receipt: dict) -> list[str]:
+    """Hash every frozen file; the list of changed, missing or linked entries."""
+    _, entries = _frozen_paths(receipt)
+    changed = []
+    for relative, (path, expected) in entries.items():
         if not path.is_file() or path.is_symlink() or file_hash(path) != expected:
             changed.append(relative)
     return changed
+
+
+def check_receipt_digests(receipt: dict) -> None:
+    """Refuse a receipt whose recorded digests do not describe its own file lists."""
+    for section, digest_name in (("files", "source_digest"), ("imports", "imported_digest")):
+        values = receipt.get(section)
+        if not isinstance(values, dict) or not values or receipt.get(digest_name) != hashlib.sha256(json.dumps(values, sort_keys=True).encode()).hexdigest():
+            raise ValueError(f"snapshot receipt {digest_name} does not match its frozen {section}")
+
+
+def _file_stat(path: Path) -> list | None:
+    try:
+        info = os.lstat(path)
+    except OSError:
+        return None
+    if not stat_module.S_ISREG(info.st_mode):
+        return None
+    return [info.st_size, info.st_mtime_ns]
+
+
+def snapshot_stats(receipt: dict) -> dict:
+    """Size and mtime of every frozen file, recorded right after the hashes were verified."""
+    _, entries = _frozen_paths(receipt)
+    return {relative: _file_stat(path) for relative, (path, _) in entries.items()}
+
+
+def stats_path(receipt: dict) -> Path:
+    return Path(receipt["root"]).parent / "snapshot-stats.json"
+
+
+def verify_frozen(receipt: dict) -> dict:
+    """Cheap stat verification against the recorded stats, falling back to hashing.
+
+    Equal size and mtime for every file means the frozen copy was not rewritten
+    since its hashes were verified; any difference triggers the full hash check,
+    and a file the receipt does not describe fails the check. A copy without
+    recorded stats (run-local or macOS launch copies) is always hashed.
+    """
+    path = stats_path(receipt)
+    if not path.is_file():
+        # A run-local or launch copy without recorded stats keeps the full hash check.
+        return {"method": "hash", "changed": check_frozen(receipt), "files": len(receipt.get("files", {})) + len(receipt.get("imports", {}))}
+    root, entries = _frozen_paths(receipt)
+    added = _added_files(root, entries)
+    try:
+        recorded = read_json(path)
+    except (OSError, ValueError, UnicodeError):
+        recorded = None
+    if isinstance(recorded, dict) and set(recorded) == set(entries) \
+            and all(value is not None and value == _file_stat(entries[relative][0]) for relative, value in recorded.items()):
+        return {"method": "stat", "changed": added, "files": len(entries)}
+    changed = check_frozen(receipt) + added
+    if not changed:
+        with contextlib.suppress(OSError, ValueError):
+            write_json(path, snapshot_stats(receipt))  # proven again; later checks can trust the stats
+    return {"method": "hash", "changed": changed, "files": len(entries)}
+
+
+def _added_files(root: Path, entries: dict, limit: int = 12) -> list[str]:
+    """Files written into the frozen tree that no receipt entry describes; the shared copy must stay pristine."""
+    added = []
+    for folder, _, files in os.walk(root, followlinks=False):
+        for name in files:
+            relative = (Path(folder) / name).relative_to(root).as_posix()
+            if relative not in entries:
+                added.append("added: " + relative)
+                if len(added) >= limit:
+                    return added
+    return added
+
+
+def imports_fingerprint() -> str:
+    """Stat fingerprint of the live import cache; a re-import changes it without hashing gigabytes."""
+    cache = ROOT / "app/.godot"
+    try:
+        files = _cache_files(cache)
+    except ValueError:
+        files = []
+    stats = {path.relative_to(ROOT).as_posix(): _file_stat(path) for path in files}
+    return hashlib.sha256(json.dumps(stats, sort_keys=True).encode()).hexdigest()
+
+
+def snapshot_key(identity: dict, engine_files: dict, imports: str | None = None) -> str:
+    """Content key of a snapshot: the frozen source identity, the live imports and the engine."""
+    source_digest = hashlib.sha256(json.dumps(identity["files"], sort_keys=True).encode()).hexdigest()
+    engine_digest = hashlib.sha256(json.dumps(sorted(engine_files.values())).encode()).hexdigest()
+    imports = imports if imports is not None else imports_fingerprint()
+    return f"{source_digest[:20]}-{imports[:8]}-{engine_digest[:8]}"
+
+
+def _pid_alive(pid) -> bool:
+    if not isinstance(pid, int) or pid <= 0:
+        return False
+    if os.name == "nt":
+        try:
+            return bool(_bridge().alive(pid))
+        except Exception:
+            return True  # unknown liveness keeps the lease
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True
+    return True
+
+
+def lease_snapshot(entry: Path, run_dir: Path) -> Path | None:
+    """Mark a cache entry as in use by this process so pruning leaves it alone."""
+    if not (entry / "snapshot.json").is_file():
+        return None
+    leases = entry / "leases"
+    leases.mkdir(exist_ok=True)
+    lease = leases / f"{os.getpid()}-{uuid.uuid4().hex[:8]}.json"
+    write_json(lease, {"pid": os.getpid(), "run_dir": str(run_dir), "since": time.time()})
+    return lease
+
+
+def release_lease(lease: Path | None) -> None:
+    if lease is not None:
+        with contextlib.suppress(OSError):
+            lease.unlink()
+
+
+def live_leases(entry: Path) -> list[dict]:
+    """Leases whose owning process still exists; dead leases are removed."""
+    live = []
+    leases = entry / "leases"
+    if not leases.is_dir():
+        return live
+    for lease in leases.glob("*.json"):
+        try:
+            record = read_json(lease, 65536)
+        except (OSError, ValueError, UnicodeError):
+            record = {}
+        if _pid_alive(record.get("pid")):
+            live.append({**record, "path": str(lease)})
+        else:
+            with contextlib.suppress(OSError):
+                lease.unlink()
+    return live
+
+
+def list_snapshots(cache_root: Path) -> list[dict]:
+    """Cache entries, most recently used first, with their size and live leases."""
+    entries = []
+    if not cache_root.is_dir():
+        return entries
+    for child in cache_root.iterdir():
+        if not child.is_dir() or _is_link(child):
+            continue
+        receipt = child / "snapshot.json"
+        try:
+            size = sum(item.stat().st_size for item in (child / "source").rglob("*") if item.is_file()) if (child / "source").is_dir() else 0
+            entries.append({"path": str(child), "key": child.name, "complete": receipt.is_file(), "used": child.stat().st_mtime,
+                            "bytes": size, "partial": ".tmp-" in child.name, "leases": len(live_leases(child))})
+        except OSError:
+            entries.append({"path": str(child), "key": child.name, "complete": False, "used": 0, "bytes": 0, "partial": True, "leases": 0})
+    entries.sort(key=lambda item: item["used"], reverse=True)
+    return entries
+
+
+def prune_snapshots(cache_root: Path, keep: int = SNAPSHOT_KEEP, *, dry_run: bool = False, recent_s: float = 0.0,
+                    free_bytes: int = 0) -> list[dict]:
+    """Remove unleased entries: complete ones beyond the newest `keep`, partial ones older than
+    `recent_s`, then the oldest remaining until `free_bytes` are available on the cache volume."""
+    removed, kept, now = [], 0, time.time()
+    entries = list_snapshots(cache_root)
+    remaining = []
+
+    def remove(entry):
+        if not dry_run:
+            try:
+                shutil.rmtree(entry["path"])
+            except OSError as error:
+                entry["error"] = f"{type(error).__name__}: {error}"
+        removed.append(entry)
+
+    for entry in entries:
+        if entry["leases"]:
+            continue
+        if entry["partial"] or not entry["complete"]:
+            # In-progress or broken work: only reap it once it has clearly been abandoned.
+            if now - entry["used"] < max(recent_s, SNAPSHOT_RECENT_S):
+                continue
+        else:
+            kept += 1
+            if kept <= max(0, keep) or now - entry["used"] < recent_s:
+                remaining.append(entry)
+                continue
+        remove(entry)
+    if free_bytes and cache_root.is_dir():
+        for entry in reversed(remaining):  # oldest complete, unleased entries first
+            if shutil.disk_usage(cache_root).free >= free_bytes:
+                break
+            remove(entry)
+    return removed
+
+
+def prune_runs(root: Path, older_than_days: float, *, dry_run: bool = False) -> list[dict]:
+    """Remove retained runs and suites directly under `root` last modified before the cutoff."""
+    removed, cutoff = [], time.time() - older_than_days * 86400.0
+    if not root.is_dir():
+        return removed
+    for child in sorted(root.iterdir()):
+        if not child.is_dir() or _is_link(child) or child.name == "snapshots":
+            continue
+        if not ((child / "manifest.requested.json").is_file() or (child / "suite.json").is_file()):
+            continue
+        modified = child.stat().st_mtime
+        if modified >= cutoff:
+            continue
+        if not dry_run:
+            shutil.rmtree(child)
+        removed.append({"path": str(child), "modified": modified})
+    return removed
+
+
+def acquire_snapshot(run_dir: Path, identity: dict, *, engine: Path, engine_files: dict, fresh: bool = False,
+                     cache_root: Path | None = None) -> tuple[dict, dict]:
+    """Reuse the verified cache entry for this source, imports and engine, or freeze a new one.
+
+    Entries live under `<output root>/snapshots/<key>`; a run keeps only its
+    `snapshot.json`. A reused entry is leased first, then stat-verified against
+    the stats recorded when its hashes were last proven, with a hash check
+    whenever stats differ. A new copy is completed, verified and leased in a
+    staging directory before one rename publishes it; a leased entry is never
+    removed, so a concurrent run keeps its private copy instead.
+    """
+    cache_root = cache_root if cache_root is not None else default_output_root() / "snapshots"
+    key = snapshot_key(identity, engine_files)
+    entry = cache_root / key
+    reuse = {"cache_entry": str(entry), "key": key, "reused": False, "verification": None}
+    if not fresh and (entry / "snapshot.json").is_file() and not _is_link(entry):
+        lease = lease_snapshot(entry, run_dir)
+        try:
+            receipt = read_json(entry / "snapshot.json")
+            check_receipt_digests(receipt)
+            if Path(receipt.get("root", "")) != entry / "source" or set(receipt["files"]) != set(identity["files"]) \
+                    or any(receipt["files"][name] != digest for name, digest in identity["files"].items()):
+                raise ValueError("cache entry does not describe the current source identity")
+            verification = verify_frozen(receipt)
+        except (OSError, ValueError, UnicodeError) as error:
+            verification = {"method": "receipt", "changed": [f"{type(error).__name__}: {error}"]}
+        if not verification["changed"]:
+            print(f"  reusing verified snapshot ({verification['method']} check, {verification['files']} files): {entry}", flush=True)
+            with contextlib.suppress(OSError):
+                os.utime(entry)
+            write_json(run_dir / "snapshot.json", receipt)
+            return receipt, {**reuse, "reused": True, "verification": verification["method"], "lease": _lease_text(lease)}
+        release_lease(lease)
+        print(f"  stale snapshot {entry.name}: {_brief(verification['changed'][:3])}", flush=True)
+        _remove_unleased(entry, "stale")
+    elif entry.exists() and not fresh:
+        _remove_unleased(entry, "incomplete")
+    cache_root.mkdir(parents=True, exist_ok=True)
+    needed = snapshot_bytes(identity) + SNAPSHOT_RESERVE_BYTES
+    pruned = prune_snapshots(cache_root, SNAPSHOT_KEEP, recent_s=SNAPSHOT_RECENT_S, free_bytes=needed)
+    if pruned:
+        print(f"  pruned {len(pruned)} unused snapshot(s) ({sum(item['bytes'] for item in pruned) / 1e9:.1f} GB) to keep the newest {SNAPSHOT_KEEP} and make room", flush=True)
+    staging = cache_root / f"{key}.tmp-{uuid.uuid4().hex[:8]}"
+    staging.mkdir(exist_ok=False)
+    print(f"  freezing current source and imports into {entry}", flush=True)
+    try:
+        receipt = freeze_inputs(staging, identity, engine=engine, engine_files=engine_files)
+        # Publish a complete entry: stats and the final receipt (naming the published root)
+        # plus this run's lease all move with the single rename.
+        write_json(staging / "snapshot-stats.json", snapshot_stats(receipt))
+        receipt["root"] = str(entry / "source")
+        write_json(staging / "snapshot.json", receipt)
+        lease = lease_snapshot(staging, run_dir)
+        if fresh:
+            _remove_unleased(entry, "replaced")
+        published = _publish(staging, entry)
+        if published is not entry:
+            print(f"  keeping this run's private copy at {published}: {entry.name} is held by another run", flush=True)
+            receipt["root"] = str(published / "source")
+            write_json(published / "snapshot.json", receipt)
+            entry = published
+        lease = entry / "leases" / lease.name
+    except BaseException:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    write_json(run_dir / "snapshot.json", receipt)
+    return receipt, {**reuse, "cache_entry": str(entry), "verification": "frozen", "lease": _lease_text(lease)}
+
+
+def _remove_unleased(entry: Path, why: str) -> bool:
+    """Remove a cache entry unless a running God Test leases it."""
+    if not entry.exists():
+        return True
+    if live_leases(entry):
+        print(f"  keeping {why} snapshot {entry.name}: in use by another running God Test", flush=True)
+        return False
+    shutil.rmtree(entry)
+    return True
+
+
+def _publish(staging: Path, entry: Path, attempts: int = 5) -> Path:
+    """Rename the staged copy to its key; the loser of a same-key race keeps its staging copy."""
+    for attempt in range(attempts):
+        try:
+            staging.rename(entry)
+            return entry
+        except FileExistsError:
+            return staging
+        except OSError as error:
+            if getattr(error, "errno", None) in (errno.ENOTEMPTY, errno.EEXIST):
+                return staging
+            if attempt + 1 == attempts:
+                print(f"  cannot publish snapshot {entry.name} ({type(error).__name__}: {error}); keeping the private copy", flush=True)
+                return staging
+            time.sleep(0.2 * (attempt + 1))  # a scanner or indexer may hold the fresh tree briefly on Windows
+    return staging
+
+
+def _lease_text(lease: Path | None) -> str | None:
+    return str(lease) if lease is not None else None
 
 
 NATIVE_INSTALLS = {"win32": ("windows", "build-receipt-windows.json", "openrc_native_kernel.dll"),
@@ -579,7 +1004,8 @@ def campaign_host_identity() -> dict:
             "scope": "OS installation and boot; cloned machine IDs cannot distinguish physical hosts"}
 
 
-def run(manifest: dict, output: Path | None = None, *, godot: str | None = None, resources: bool = False, snapshot: dict | None = None) -> tuple[Path, dict]:
+def run(manifest: dict, output: Path | None = None, *, godot: str | None = None, resources: bool = False, snapshot: dict | None = None,
+        fresh_snapshot: bool = False) -> tuple[Path, dict]:
     from tools.testqueue.common import enabled, inherited
     if enabled() and not inherited("rendered"):
         raise ValueError("GOD TEST on an enrolled host requires the admitted godtest.py CLI or inherited attempt")
@@ -621,22 +1047,29 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
     if direct != engine_path and direct.is_file():
         engine_files[str(direct)] = file_hash(direct)
     if snapshot is None:
-        print("  freezing current source and imports", flush=True)
-        snapshot = freeze_inputs(path, before, engine=engine_path, engine_files=engine_files)
+        snapshot, snapshot_reuse = acquire_snapshot(path, before, engine=engine_path, engine_files=engine_files, fresh=fresh_snapshot)
     else:
         print("  verifying shared frozen suite inputs", flush=True)
-        if check_frozen(snapshot):
-            raise ValueError("shared suite inputs changed")
+        check_receipt_digests(snapshot)
+        verification = verify_frozen(snapshot)
+        if verification["changed"]:
+            raise ValueError("shared suite inputs changed: " + ", ".join(verification["changed"][:12]))
         write_json(path / "snapshot.json", snapshot)
+        snapshot_reuse = {"cache_entry": str(Path(snapshot["root"]).parent), "reused": True, "verification": verification["method"], "shared": True,
+                          "lease": _lease_text(lease_snapshot(Path(snapshot["root"]).parent, path))}
     launch_snapshot = snapshot
-    if sys.platform == "darwin":
-        from tools.godtest.isolation import prepare_macos_launch
-        launch_snapshot = prepare_macos_launch(snapshot, path)
-        isolation = launch_snapshot["profile_isolation"]
-        manifest.update(isolated_user_dir=isolation["user_dir"], isolated_project_name=isolation["project_name"])
-        write_json(path / "launch-snapshot.json", launch_snapshot)
-    validate(manifest, resolved=True)
-    write_json(path / "manifest.resolved.json", manifest)
+    try:
+        if sys.platform == "darwin":
+            from tools.godtest.isolation import prepare_macos_launch
+            launch_snapshot = prepare_macos_launch(snapshot, path)
+            isolation = launch_snapshot["profile_isolation"]
+            manifest.update(isolated_user_dir=isolation["user_dir"], isolated_project_name=isolation["project_name"])
+            write_json(path / "launch-snapshot.json", launch_snapshot)
+        validate(manifest, resolved=True)
+        write_json(path / "manifest.resolved.json", manifest)
+    except BaseException:
+        release_lease(Path(snapshot_reuse["lease"]) if snapshot_reuse.get("lease") else None)
+        raise
     launcher = ["--app", str(Path(launch_snapshot["root"]) / "app"), "--out", str(path / "bridge"), "--profile", str(path / "profile"), "--resolution", f"{manifest['resolution'][0]}x{manifest['resolution'][1]}", "--timeout", str(min(180, manifest["timeout_s"]))]
     for key, value in render_options.items():
         launcher += ["--" + key.replace("_", "-"), value]
@@ -657,6 +1090,7 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
     capture["rendering_requested"] = render_options
     capture["audio_output"] = audio
     capture["profile_isolation"] = launch_snapshot.get("profile_isolation", {"kind": "run_directory"})
+    capture["snapshot"] = snapshot_reuse
     capture["orchestrator_sources"] = ORCHESTRATOR_SOURCES
     watch_requested = manifest.get("watch_frames", False)
     capture["frame_watch"] = {"requested": watch_requested, "status": "not_started" if watch_requested else "not_requested"}
@@ -855,7 +1289,9 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
             after = source_identity()
             write_json(path / "identity.after.json", after)
             capture["working_tree_changed"] = before["digest"] != after["digest"]
-            capture["changed_frozen_files"] = check_frozen(snapshot)
+            final = verify_frozen(snapshot)
+            capture["changed_frozen_files"] = final["changed"]
+            capture["final_verification"] = final["method"]
             if launch_snapshot is not snapshot:
                 capture["changed_launch_files"] = check_frozen(launch_snapshot)
                 capture["changed_frozen_files"] += ["mac-source/" + name for name in capture["changed_launch_files"]]
@@ -882,6 +1318,7 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
             write_json(path / "execution.json", capture)
         except OSError as error:
             print(f"  cannot write execution receipt: {error}", flush=True)
+        release_lease(Path(snapshot_reuse["lease"]) if snapshot_reuse.get("lease") else None)
     if interrupted:
         raise KeyboardInterrupt
     return path, capture

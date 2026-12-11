@@ -56,6 +56,7 @@ godtest run blimp-cruise --camera pilot
 godtest report --brief /path/to/retained-run-or-suite
 godtest report --latest --brief
 godtest runs
+godtest clean --dry-run
 ```
 
 Every completed case prints a one-screen summary and writes it as `summary.json`:
@@ -113,8 +114,9 @@ Local launches use the pinned editor. Relative `--out`, `--manifest` and
 under a common parent, set `OPENRC_GODTEST_OUTPUT_ROOT`. Each run creates a new
 directory. Enrolled workers manage their own engine, snapshot and output paths.
 For a Windows system-drive checkout, the default first looks for an existing
-`OpenRC` folder on F:, U: and D: in order. Other checkouts default to
-`tmp/godtest` in the repository.
+`OpenRC` folder on F:, U: and D: in order and refuses to write under the system
+drive when none exists (create one or set `OPENRC_GODTEST_OUTPUT_ROOT`). Other
+checkouts default to `tmp/godtest` in the repository.
 
 ```powershell
 python tools/godtest/godtest.py list
@@ -188,9 +190,29 @@ It also freezes the existing sustained-input helper. No copied input is a link b
 to the working tree. `snapshot.json` records source/import hashes; post-run checks
 detect changes to the frozen inputs. `working_tree_changed` describes unrelated
 development after the snapshot and does not invalidate the unchanged copied run.
+
+Frozen copies live in a cache under the output root,
+`snapshots/<source>-<imports>-<engine>`, keyed by the source identity, a stat
+fingerprint of the live import cache and the engine bytes; a run directory keeps
+only its `snapshot.json` (a few MB instead of the copied gigabytes). An unchanged
+checkout reuses the cached entry after a stat check of every frozen file against
+the stats recorded when its hashes were last verified; any difference triggers a
+hash check, a file nobody recorded fails the check, and a changed entry is
+discarded and frozen again. The same stat-first check closes each run
+(`final_verification` in `execution.json`), and source identity collection reuses
+hashes of files whose size and mtime are unchanged (`identity-cache.json` under
+the output root, like Git's index). `--fresh-snapshot` forces a new copy.
+Retained runs point at their cache entry: `resume`, `--snapshot` and tour reports
+need it, and report a pruned entry plainly. A running God Test holds a lease on its entry (`leases/`),
+and pruning never removes a leased entry. Before freezing, the runner prunes
+unleased entries beyond the newest two or unused for an hour, then the oldest
+unleased entries until the copy plus a 512 MB reserve fits. `godtest clean`
+prunes to `--keep-snapshots` (default 1), optionally with `--runs-older-than DAYS`;
+`--dry-run` lists first. Editing any non-Markdown file under `app/`,
+`tools/godtest/` or the GodTest pilots changes the key.
 Suite cases share their first verified frozen project and use separate output/profiles.
 `--snapshot <prior-run>/snapshot.json` reuses verified frozen inputs without another
-project copy. Keep the referenced source directory intact. `resume` keeps valid
+project copy. Keep the referenced cache entry intact. `resume` keeps valid
 cases from a retained suite index and retries failed cases against their original
 frozen inputs, preserving the prior attempts and instrumentation choice. A retry
 uses the current external supervisor; its identity is recorded separately.

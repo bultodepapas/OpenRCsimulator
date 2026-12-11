@@ -384,7 +384,7 @@ class SupervisionTests(unittest.TestCase):
             self.assertFalse(manifest["headless"])
             with mock.patch.object(runner.sys, "platform", "win32"), mock.patch.object(runner, "ROOT", root), \
                     mock.patch.object(runner, "source_identity", return_value=identity) as collect, \
-                    mock.patch.object(runner, "freeze_inputs") as freeze, mock.patch.object(runner, "_bridge") as bridge:
+                    mock.patch.object(runner, "acquire_snapshot") as freeze, mock.patch.object(runner, "_bridge") as bridge:
                 with self.assertRaisesRegex(ValueError, "requires actual native physics: 1 mirrored"):
                     runner.run(manifest, root / "run", godot=str(root / "Godot_win64_console.exe"))
             collect.assert_not_called()
@@ -478,7 +478,7 @@ class SupervisionTests(unittest.TestCase):
             bridge = SimpleNamespace(launch=launch, stop=stop, godot=lambda: str(engine), alive=lambda pid: False, session_for=lambda port: dict(command=[str(engine)]))
             identity = dict(files={}, digest="same", commit="fixture")
             frozen = dict(root=str(root / "source"), files={}, imports={})
-            with mock.patch.object(runner.sys, "platform", "linux"), mock.patch.object(runner, "ROOT", root), mock.patch.object(runner, "source_identity", return_value=identity), mock.patch.object(runner, "freeze_inputs", return_value=frozen), mock.patch.object(runner, "check_frozen", return_value=[]), mock.patch.object(runner, "_bridge", return_value=bridge):
+            with mock.patch.object(runner.sys, "platform", "linux"), mock.patch.object(runner, "ROOT", root), mock.patch.object(runner, "source_identity", return_value=identity), mock.patch.object(runner, "acquire_snapshot", return_value=(frozen, {"reused": False})), mock.patch.object(runner, "check_frozen", return_value=[]), mock.patch.object(runner, "_bridge", return_value=bridge):
                 path, result = runner.run(catalog.scenario("smoke", {"headless": True}), root / "run")
             self.assertIn("exited before", result["failure"])
             self.assertEqual(stopped, [("49001", [])])
@@ -506,7 +506,7 @@ class SupervisionTests(unittest.TestCase):
                     session_for=lambda port: dict(command=[str(root / "different-engine" if damage == "command" else engine)]))
                 identity = dict(files={}, digest="same", commit="fixture")
                 frozen = dict(root=str(root / "source"), files={}, imports={})
-                with mock.patch.object(runner.sys, "platform", "linux"), mock.patch.object(runner, "ROOT", root), mock.patch.object(runner, "source_identity", return_value=identity), mock.patch.object(runner, "freeze_inputs", return_value=frozen), mock.patch.object(runner, "check_frozen", return_value=[]), mock.patch.object(runner, "_bridge", return_value=bridge):
+                with mock.patch.object(runner.sys, "platform", "linux"), mock.patch.object(runner, "ROOT", root), mock.patch.object(runner, "source_identity", return_value=identity), mock.patch.object(runner, "acquire_snapshot", return_value=(frozen, {"reused": False})), mock.patch.object(runner, "check_frozen", return_value=[]), mock.patch.object(runner, "_bridge", return_value=bridge):
                     _, result = runner.run(catalog.scenario("smoke", {"headless": True}), output)
                 self.assertEqual(stopped, [[]])
                 if damage == "command":
@@ -542,7 +542,7 @@ class SupervisionTests(unittest.TestCase):
             bridge = SimpleNamespace(launch=launch, stop=stop, godot=lambda: str(engine), alive=lambda pid: True, session_for=lambda port: dict(command=[str(engine)]))
             identity = dict(files={}, digest="same", commit="fixture")
             frozen = dict(root=str(root / "source"), files={}, imports={})
-            with mock.patch.object(runner.sys, "platform", "linux"), mock.patch.object(runner, "ROOT", root), mock.patch.object(runner, "source_identity", return_value=identity), mock.patch.object(runner, "freeze_inputs", return_value=frozen), mock.patch.object(runner, "check_frozen", return_value=[]), mock.patch.object(runner, "_bridge", return_value=bridge), mock.patch.object(runner, "read_json", side_effect=progress_busy), mock.patch.object(runner.time, "sleep", side_effect=complete_after_retry):
+            with mock.patch.object(runner.sys, "platform", "linux"), mock.patch.object(runner, "ROOT", root), mock.patch.object(runner, "source_identity", return_value=identity), mock.patch.object(runner, "acquire_snapshot", return_value=(frozen, {"reused": False})), mock.patch.object(runner, "check_frozen", return_value=[]), mock.patch.object(runner, "_bridge", return_value=bridge), mock.patch.object(runner, "read_json", side_effect=progress_busy), mock.patch.object(runner.time, "sleep", side_effect=complete_after_retry):
                 path, result = runner.run(catalog.scenario("smoke", {"headless": True}), output)
             self.assertEqual(result["failure"], "")
             self.assertEqual(result["state"], "runtime_finished")

@@ -101,7 +101,7 @@ class RunnerProgressTests(unittest.TestCase):
             identity = dict(files={}, digest="same", commit="fixture")
             with mock.patch.object(runner, "ROOT", root), mock.patch.object(runner, "source_identity", return_value=identity), \
                     mock.patch("tools.testqueue.common.enabled", return_value=False), \
-                    mock.patch.object(runner, "_bridge"), mock.patch.object(runner, "freeze_inputs") as freeze:
+                    mock.patch.object(runner, "_bridge"), mock.patch.object(runner, "acquire_snapshot") as freeze:
                 with self.assertRaisesRegex(ValueError, "engine not found"):
                     runner.run(catalog.scenario("smoke", {"headless": True}), root / "run", godot=str(root / "absent"))
             freeze.assert_not_called()
@@ -132,7 +132,7 @@ class RunnerProgressTests(unittest.TestCase):
             stack.enter_context(mock.patch.object(runner.sys, "platform", "linux"))
             stack.enter_context(mock.patch.object(runner, "ROOT", root))
             stack.enter_context(mock.patch.object(runner, "source_identity", return_value=identity))
-            stack.enter_context(mock.patch.object(runner, "freeze_inputs", return_value=frozen))
+            stack.enter_context(mock.patch.object(runner, "acquire_snapshot", return_value=(frozen, {"reused": False})))
             stack.enter_context(mock.patch.object(runner, "check_frozen", return_value=[]))
             stack.enter_context(mock.patch.object(runner, "_bridge", return_value=bridge))
             stack.enter_context(mock.patch.object(runner.time, "monotonic", side_effect=lambda: float(next(ticks))))

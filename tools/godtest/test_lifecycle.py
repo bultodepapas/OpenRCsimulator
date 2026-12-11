@@ -52,7 +52,7 @@ class RunLifecycleTests(unittest.TestCase):
                 stack.enter_context(mock.patch.object(runner.sys, target, value))
             stack.enter_context(mock.patch.object(runner, "ROOT", root))
             stack.enter_context(mock.patch.object(runner, "source_identity", return_value=identity))
-            stack.enter_context(mock.patch.object(runner, "freeze_inputs", return_value=frozen))
+            stack.enter_context(mock.patch.object(runner, "acquire_snapshot", return_value=(frozen, {"reused": False})))
             stack.enter_context(mock.patch.object(runner, "check_frozen", return_value=[]))
             stack.enter_context(mock.patch.object(runner, "_bridge", return_value=bridge))
             stack.enter_context(contextlib.redirect_stdout(printed))
@@ -139,7 +139,7 @@ class RunLifecycleTests(unittest.TestCase):
                 frozen = dict(root=str(root / "source"), files={}, imports={})
                 with mock.patch.object(runner.sys, "platform", "linux"), mock.patch.object(runner, "ROOT", root), \
                         mock.patch.object(runner, "source_identity", return_value=identity), \
-                        mock.patch.object(runner, "freeze_inputs", return_value=frozen), \
+                        mock.patch.object(runner, "acquire_snapshot", return_value=(frozen, {"reused": False})), \
                         mock.patch.object(runner, "_bridge", return_value=bridge), contextlib.redirect_stdout(io.StringIO()):
                     path, result = runner.run(catalog.scenario("smoke", {"headless": True}), output)
             self.assertTrue((path / "execution.json").is_file())

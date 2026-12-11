@@ -171,7 +171,7 @@ class RunnerTests(unittest.TestCase):
                     mock.patch.object(runner, "_bridge", return_value=bridge), \
                     mock.patch.object(runner, "_call", side_effect=call), \
                     mock.patch.object(runner, "source_identity", return_value={"digest": "same"}), \
-                    mock.patch.object(runner, "freeze_inputs", return_value={"root": str(root_path)}), \
+                    mock.patch.object(runner, "acquire_snapshot", return_value=({"root": str(root_path)}, {"reused": False})), \
                     mock.patch.object(runner, "check_frozen", return_value=[]), \
                     mock.patch.object(frame_monitor, "FrameMonitor", Monitor), \
                     mock.patch("tools.testqueue.common.enabled", return_value=False):

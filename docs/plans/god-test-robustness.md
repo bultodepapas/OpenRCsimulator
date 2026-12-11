@@ -53,7 +53,7 @@ Ranked by impact on an unattended run. Sources: lead review (L), Python audit
 | GOD-14a | Driver outcome semantics: pilot outcomes end the phase only; accidents keep the Home return and later cycles; sealed-run guards after every `await`; heartbeat flushes; `runtime.json` published last; refusal `runtime.json` on every early return; reason codes from `_healthy_flight`; failure snapshot (state, tick, holds, top screen) on the first failure; engine errors recorded with their phase through a `Logger` | Done 2026-12-11: `test_outcome_semantics.gd` plus the six existing fixtures pass and are wired into `app/test.sh`; headless `smoke` run completed with valid data |
 | GOD-14b | Orchestrator lifecycle: first stop result retained; cancellation identity (130) through launcher, runner and suite; SIGTERM/SIGHUP handlers; stderr captured; record-and-continue on engine errors with `--fail-fast` opt-in; `execution.json` always written; exit 2 for tool faults; resume engine from `engine_files`; heartbeat hang detection | Done 2026-12-11: 284 Python checks (13 new in `test_lifecycle.py` and `test_live_progress.py`), 80 debugctl checks; headless `startup` run completed |
 | GOD-14c | Agent-facing report: one-screen `report --brief` with result, root cause, vehicle/backend/renderer, phase table, flight numbers, top hitches, loading, memory delta, engine errors, failure snapshot and deduplicated issues; `summary.json` per run; `godtest runs`; `report --latest`; `--json`; `report` rewrites retained artifacts only with `--rebuild`; one verdict definition | Done 2026-12-11: `brief.py` with `test_brief.py` (7 checks), 289 Python checks; brief printed for the retained smoke and startup runs |
-| GOD-14d | Snapshot cache: verified reuse of a frozen snapshot keyed by source and import digests; single hash per copied file; `godtest clean`; Windows `C:` refusal | Second run reuses the snapshot in seconds; receipt checks unchanged |
+| GOD-14d | Snapshot cache: verified reuse of a frozen snapshot keyed by source identity, live-import fingerprint and engine bytes under `<output root>/snapshots/`; stat-first verification with hash fallback and added-file detection at start and end; identity hash cache with Git's racy rule; leases, staged publish and make-room pruning that never removes a leased or fresh entry; single hash per copied file; `--fresh-snapshot`; `godtest clean`; Windows `C:` refusal | Done 2026-12-11: `test_snapshot_cache.py` (16 checks), 306 Python checks; Good Enemy review F1–F8 repaired (publish order, staging lease, leased entries kept, make-room guards, imports in key, added files, pruned-entry message, rename retry); headless `startup` on the dev VM: freeze run 56 s wall, reused run 23 s wall (app 16 s, stat check of 9742 files 0.9 s, identity 6856 cache hits), run directory 3 MB instead of 4.3 GB |
 | GOD-14e | Reducer admission: software renderer qualifies performance only; roster validator for every suite; shared aircraft identity gate | Unit tests from the audit's counterexamples |
 | GOD-14f | Adopt audited branch work that survives review (diagnosis command, drop detector, course pilots) in reduced form | Listed per piece in the adoption table below |
 | GOD-14g | Documentation: README commands and exit codes, skill text, ledger entries | Link check and `git diff --check` |
@@ -79,6 +79,17 @@ Unfixed findings with the highest real-run impact are repaired here as R4–R10
 and R13–R16; GDT-21/22/24/25/26/29 belong to the debug bridge and settings
 owners and stay in the [hardening plan](god-test-hardening.md) backlog once
 adopted.
+
+## Open after GOD-14d
+
+- Managed hosts: the test-queue adapter pins `ROOT` to the attempt's source and
+  passes `--out` inside it, so the snapshot cache lands under that source tree and
+  dies with the attempt. Persisting it across attempts needs the worker's bulk root
+  (`OPENRC_GODTEST_OUTPUT_ROOT`), a test-queue change.
+- macOS keeps its hash-verified per-run launch copy (`mac-source`); the cache saves
+  only the freeze there.
+- A retained run whose cache entry was pruned reports it plainly; `tour_report`
+  could degrade to "digests recorded, source no longer retained" instead of failing.
 
 ## Out of scope
 

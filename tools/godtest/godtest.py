@@ -79,6 +79,7 @@ def parser():
                              help="stop the scenario at the first engine error line instead of recording it and continuing")
         command.add_argument("--godot", help="native editor/debug executable")
         command.add_argument("--snapshot", type=Path, help="reuse a verified prior snapshot.json instead of copying another project")
+        command.add_argument("--fresh-snapshot", action="store_true", help="freeze a new source copy even when the snapshot cache holds a verified one")
         command.add_argument("--out", type=Path, help="fresh run directory; suite creates numbered children")
     command = sub.add_parser("report", help="summarize a retained run or suite; --rebuild rewrites its report files", allow_abbrev=False)
     command.add_argument("directory", type=Path, nargs="?", help="run or suite directory (omit with --latest)")
@@ -89,6 +90,11 @@ def parser():
     command = sub.add_parser("runs", help="list recent runs and suites under the output root, newest first", allow_abbrev=False)
     command.add_argument("--root", type=Path, help="output root (default: the launcher's output root)")
     command.add_argument("--limit", type=int, default=20)
+    command = sub.add_parser("clean", help="prune cached snapshots and, optionally, old runs under the output root", allow_abbrev=False)
+    command.add_argument("--root", type=Path, help="output root (default: the launcher's output root)")
+    command.add_argument("--keep-snapshots", type=int, default=1, help="complete cache entries to keep, newest first (default 1)")
+    command.add_argument("--runs-older-than", type=float, metavar="DAYS", help="also delete runs and suites last modified before DAYS ago")
+    command.add_argument("--dry-run", action="store_true", help="list what would be removed without deleting")
     command = sub.add_parser("compare", allow_abbrev=False)
     command.add_argument("--baseline", type=Path, required=True)
     command.add_argument("--candidate", type=Path, required=True)
@@ -172,6 +178,35 @@ def _print_runs(entries: list[dict]) -> None:
             print(f"{stamp}  run    {item.get('scenario')}/{item.get('aircraft')}  {verdict}  {item['path']}{cause}")
         else:
             print(f"{stamp}  ?      {item['path']}")
+
+
+_HELD_LEASES: list[Path] = []
+
+
+def _hold_snapshot(snapshot: dict, run_dir: Path) -> None:
+    """Lease a shared suite snapshot for the rest of this process so pruning leaves it alone between cases."""
+    lease = runner.lease_snapshot(Path(snapshot["root"]).parent, run_dir)
+    if lease is not None:
+        _HELD_LEASES.append(lease)
+
+
+def _clean(args) -> int:
+    root = (args.root or runner.default_output_root()).resolve()
+    verb = "would remove" if args.dry_run else "removed"
+    leased = [item for item in runner.list_snapshots(root / "snapshots") if item["leases"]]
+    for item in leased:
+        print(f"kept snapshot {item['key']}: in use by {item['leases']} running God Test(s)")
+    snapshots = runner.prune_snapshots(root / "snapshots", args.keep_snapshots, dry_run=args.dry_run)
+    freed = sum(item["bytes"] for item in snapshots)
+    for item in snapshots:
+        print(f"{verb} snapshot {item['key']} ({item['bytes'] / 1e9:.2f} GB{', partial' if item['partial'] else ''})")
+    print(f"{verb} {len(snapshots)} snapshot(s), {freed / 1e9:.2f} GB; kept the newest {max(0, args.keep_snapshots)} under {root / 'snapshots'}")
+    if args.runs_older_than is not None:
+        runs = runner.prune_runs(root, args.runs_older_than, dry_run=args.dry_run)
+        for item in runs:
+            print(f"{verb} run {item['path']} (last modified {time.strftime('%Y-%m-%d', time.localtime(item['modified']))})")
+        print(f"{verb} {len(runs)} run(s) older than {args.runs_older_than:g} days under {root}")
+    return 0
 
 
 def _pending_case(directory: Path, index: int, manifest: dict, *, state: str = "pending", attempts=None) -> dict:
@@ -317,6 +352,7 @@ def _resume_tour(args, previous: dict) -> int:
             admitted.append((entry, original, reduced))
         if shared is None or engine is None:
             raise ValueError("no retained stopped attempt establishes both frozen source and matching engine identity; start a fresh campaign")
+        _hold_snapshot(shared, args.out)
         for index, manifest in enumerate(planned):
             entry, original, reduced = admitted[index]
             attempts = list(entry.get("attempts", [])) if entry else []
@@ -595,7 +631,7 @@ def main(argv=None) -> int:
         cli.print_help()
         return 0
     args = cli.parse_args(argv)
-    if args.command not in ("list", "report", "compare") and not getattr(args, "dry_run", False):
+    if args.command not in ("list", "report", "compare", "runs", "clean") and not getattr(args, "dry_run", False):
         _install_cancellation_handlers()
     try:
         if args.command == "list":
@@ -616,6 +652,8 @@ def main(argv=None) -> int:
         if args.command == "runs":
             _print_runs(list_runs((args.root or runner.default_output_root()).resolve(), args.limit))
             return 0
+        if args.command == "clean":
+            return _clean(args)
         if args.command == "report":
             directory = args.directory
             if args.latest:
@@ -683,9 +721,11 @@ def main(argv=None) -> int:
                 outcomes[index]["state"] = "starting"
                 write_json(suite_dir / "suite.json", {**suite_metadata, "complete": False, "cases": outcomes})
             try:
-                path, execution = run(manifest, output, godot=args.godot, resources=args.resources, snapshot=shared_snapshot)
+                path, execution = run(manifest, output, godot=args.godot, resources=args.resources, snapshot=shared_snapshot,
+                                      fresh_snapshot=args.fresh_snapshot)
                 if len(cases) > 1 and shared_snapshot is None:
                     shared_snapshot = read_json(path / "snapshot.json")
+                    _hold_snapshot(shared_snapshot, suite_dir or path)
                 result = report(path)
                 summary = brief.summarize(result, path)
                 write_json(path / "summary.json", summary)
@@ -719,6 +759,9 @@ def main(argv=None) -> int:
         print(f"godtest: internal error {type(error).__name__}: {error}", file=sys.stderr)
         print("".join(traceback.format_exception(error)[-6:]), file=sys.stderr)
         return 2
+    finally:
+        while _HELD_LEASES:
+            runner.release_lease(_HELD_LEASES.pop())
 
 
 if __name__ == "__main__":

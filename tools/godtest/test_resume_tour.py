@@ -107,7 +107,7 @@ class ResumeTourTests(unittest.TestCase):
     def test_before_first_result_retains_all_slots_and_resumes(self):
         suite = self.root / "initial"
         self.interrupt_on = 1
-        def initial_run(manifest, output, *, godot, resources, snapshot):
+        def initial_run(manifest, output, *, godot, resources, snapshot, fresh_snapshot=False):
             self._attempt(Path(output), manifest, "invalid")
             raise KeyboardInterrupt()
         from tools.testqueue import common
@@ -332,7 +332,7 @@ class ResumeTourTests(unittest.TestCase):
             summary = self._summary(directory)
             summary["cases"][0].update(rendered=True, monitoring={"complete": False})
             return summary
-        def initial_run(manifest, output, *, godot, resources, snapshot):
+        def initial_run(manifest, output, *, godot, resources, snapshot, fresh_snapshot=False):
             self._attempt(Path(output), manifest, snapshot=snapshot or self.snapshot)
             return Path(output), {}
         from tools.testqueue import common
