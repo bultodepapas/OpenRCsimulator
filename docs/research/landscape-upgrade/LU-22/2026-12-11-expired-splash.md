@@ -6,7 +6,7 @@ The [optimization review](../../optimization-roi-review-2026-12-04.md#ranked-que
 
 On Linux, the [original audit probe](https://github.com/bultodepapas/OpenRCsimulator/blob/cf8b1242cd5aa4cb0cdc47f0c774e4edc55a9172/research/swarm-systems-audit-2026-11-28/probes/water_after_expiry.gd) drove 60 ordinary and 60 held Main callbacks after a synthetic water impact. In **each** condition, splash synchronizations fell from 60 to zero, droplet-hide calls from 960 to zero, and material-clock calls from 180 to zero. Both variants reapplied the sunk pose 60 times, kept all splash meshes hidden and retained the same effect checkpoint across the 60 frames.
 
-The candidate on `dc3caa488` passed 45 effect checks, 22 director checks and 18 paired-checkpoint checks. They cover the update crossing expiry, Main overwriting the aircraft pose, pause/resume, a second impact, and restoring active or expired effects without replaying the splash sound. The installed native receipt on this checkout refused the changed `app/sim/environment.gd`, so the Main integration checks used reference physics. [Effect](../../../../app/tests/test_water_effects.gd) · [Director](../../../../app/tests/test_water_director.gd) · [Checkpoint](../../../../app/tests/test_water_checkpoint.gd)
+The candidate on `dc3caa488` and the integrated commit `2c43ad1db` each passed 45 effect checks, 22 director checks and 18 paired-checkpoint checks. They cover the update crossing expiry, Main overwriting the aircraft pose, pause/resume, a second impact, and restoring active or expired effects without replaying the splash sound. The installed native receipt on this checkout refused the changed `app/sim/environment.gd`, so the Main integration checks used reference physics. [Effect](../../../../app/tests/test_water_effects.gd) · [Director](../../../../app/tests/test_water_director.gd) · [Checkpoint](../../../../app/tests/test_water_checkpoint.gd)
 
 ## Native CPU comparison
 
@@ -14,10 +14,12 @@ The [timing probe](../../../../research/performance/water_aftermath_probe.gd) st
 
 On the Megatron Linux development VM (i5-10500), both variants of `ea2e1c601` reached the lake impact at tick 47 with the qualified native stage. A second Godot workload appeared during the comparison. Those timing samples were excluded, and a subsequent attempt yielded the VM to the other session. The baseline effect file SHA-256 starts with `4d444d93eb8b`, and the candidate with `7ad0b62d4668`.
 
-Run the same probe on each imported source variant with its own profile.
+Windows used the exclusive `checked` performance preset on a Ryzen 9 5900X. The two source snapshots of `1c7bcdd91` differed only in `water_effects.gd` across 7,731 files. The recorded source digests start with `d6f2a3332d18` and `2178f01538fd`, respectively. The probe sets and checks a 60 FPS cap. Dummy audio was enabled and the normal soundscape setting was shared by both variants.
+
+On an unenrolled development machine, this runs the same probe from an imported project with the matching native installation. On a managed host, include the probe under `res://tools/` in both snapshots and submit it with `workload: performance`. [Host admission](../../../../tools/testqueue/README.md#parallel-and-exclusive-admission)
 
 ```sh
 python3 tools/godot/run_checked.py --timeout 180 --require-text WATER_AFTERMATH -- \
   "$(app/get-godot.sh)" --headless --path app --max-fps 60 --audio-driver Dummy \
-  --script "$PWD/research/performance/water_aftermath_probe.gd" -- --soundscape=off
+  --script "$PWD/research/performance/water_aftermath_probe.gd"
 ```

@@ -140,6 +140,14 @@ Added 2026-12-11 at the owner's request, from the [night light audit](../researc
 | **18D — Traced occlusion** | Ray-traced | The lamp wash, the spill lights and the landing beam enter the traced light list with a stop distance that clears their own housing. | 18B passes in the ray-traced mode; the gear and propeller shadow the landing beam in 18A's view |
 | **18E — Exposure match** | Both | Compare halo and lit-surface brightness on 18A's views and retune one of them only if the mismatch is visible. | Matched captures; no retune without a visible defect |
 
+**State on 2026-12-11.** 18C is implemented for built rigs and for the stock kit of the player's aircraft: `app/render/lighting/lamp_wash.gd`, ten lines in `lighting_vfx.gd`, a call in the flight scene's light update, regenerated customization hashes, and `test_lighting_lamp_wash` with 86 checks. First capture, stock Ugly Stik parked at dark night on an RTX 3060 Ti, normal renderer:
+
+![Before, at a strobe flash with the lamp wash, and between flashes](../research/night-flight-lighting/lamp-wash-2026-12-11.jpg)
+
+- At a flash the fuselage, the gear and the ground below the aircraft light up; between flashes the navigation lamps leave a faint glow. Before, the lamps lit nothing.
+- To tune in 18E: a bright highlight on the fuselage top beside the light, and a lit disc at the propeller in the flash frame.
+- Not yet captured: Nav mode, a rig with tape, a low pass, the High level, the ray-traced mode. 18A has two views so far; 18B is not started. AI companions carry no night kit, so they get no wash.
+
 - Nothing changes in daylight, on Low, or in the Off and Nav equipment rules beyond what a step states. Saved builds keep their meaning.
 - Presentation sources that carry hashes are regenerated with the generators named under [Verification and delivery](#verification-and-delivery).
 - A shadow-mapped landing light or spill on Standard is not planned: both tracks measured positional shadow passes as too costly. Occlusion is the ray-traced mode's contribution.

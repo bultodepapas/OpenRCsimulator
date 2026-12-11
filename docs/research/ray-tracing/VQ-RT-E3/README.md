@@ -118,6 +118,19 @@ Helper's interleaved runs after the patch, frame p50 in milliseconds:
 | 3 | 2.658 | 2.689 |
 
 - The idle cost falls from 0.16–0.19 ms to about 0.03 ms. A second set with the idle run first reads the same.
+
+The lead repeated it independently with the application code of that evening, three interleaved rounds:
+
+| State | Round 1 | Round 2 | Round 3 | Mean |
+| --- | ---: | ---: | ---: | ---: |
+| Setting off | 2.686 | 2.688 | 2.691 | 2.69 |
+| Setting on, nothing traced | 2.684 | 2.692 | 2.696 | 2.69 |
+| Aircraft shadow traced | 2.834 | 2.855 | 2.850 | 2.85 |
+| Aircraft, static world and 4 ambient rays | 3.097 | 3.083 | 3.091 | 3.09 |
+
+- **The idle cost is gone**: 0.003 ms in this set.
+- The aircraft's shadow costs 0.16 ms and everything on 0.40 ms, down from 0.35 ms and 0.58 ms before the patch, because idle pipelines and traced pipelines are both specialized again.
+
 - With the aircraft shadow traced the helper read 2.83–2.85 ms, against 3.02 ms before; those runs were not interleaved with the earlier ones.
 - Checks on the patched build: the feature-off capture has the official engine's SHA-256 `7f0cec87…b8dc7154`; the known-answer fixture passes 90 of 90, now through the specializer; the sun probe returns the same numbers as before with no validation message.
 - Open: the 0.03 ms that remains; a first run with a cold pipeline cache hangs at exit until the runner's timeout, on the earlier build as well; the change could be offered to the `re-spirv` project.

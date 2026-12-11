@@ -78,6 +78,7 @@ Club field, dark night, Soft club lights with the fire on, RTX 3060 Ti at 1920×
 - Traced, the station shows grain where the lamp's light is sampled close to it. The traced lights use one to four jittered rays and no filter. This needs more rays for near lights or a spatial filter before the mode is delivered.
 - The pavilion looks the same in all three captures from 28 m: glowing windows and sconces, a faint porch, black ground around it. W1 stands.
 - The campfire is a small warm patch at that distance. Its new flicker cannot be judged from a still; a sequence from the side is still owed.
+- A1 and A4 after step 18C: [lamp wash capture](../../plans/night-flight-lighting.md#lamps-that-light-their-surroundings-fw-rgb-18).
 - The traced list was full: 8 lights with the landing light, the floods, the veranda, the fire and the new lamp competing.
 
 Steps: [FW-RGB-18](../../plans/night-flight-lighting.md#lamps-that-light-their-surroundings-fw-rgb-18) for aircraft, [FW-91 to FW-96](../../FIELD-WORLD-PLAN.md#night-light-review-fw-9196) for the field, [VQ-RT-N2](../../plans/optional-ray-tracing.md#64-later-tiers) for the traced list.
