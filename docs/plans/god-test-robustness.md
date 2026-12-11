@@ -1,7 +1,9 @@
 # GOD TEST robustness and insight plan
 
 Owner: performance tooling. Prefix: **GOD-14**. Date: 2026-12-10.
-Status: in execution on `main`; each step lands as its own verified commit.
+Status: GOD-14a–g delivered on `main` 2026-12-11 (`5af59ee55` … GOD-14g); each
+step landed as its own verified commit. Remaining items are listed under
+[Open after GOD-14d](#open-after-god-14d) and the deferred branch pieces.
 
 This plan repairs the GOD TEST so that it is robust, useful for AI agents and
 portable before new features are added. It consolidates the external audits on
@@ -56,7 +58,7 @@ Ranked by impact on an unattended run. Sources: lead review (L), Python audit
 | GOD-14d | Snapshot cache: verified reuse of a frozen snapshot keyed by source identity, live-import fingerprint and engine bytes under `<output root>/snapshots/`; stat-first verification with hash fallback and added-file detection at start and end; identity hash cache with Git's racy rule; leases, staged publish and make-room pruning that never removes a leased or fresh entry; single hash per copied file; `--fresh-snapshot`; `godtest clean`; Windows `C:` refusal | Done 2026-12-11: `test_snapshot_cache.py` (16 checks), 306 Python checks; Good Enemy review F1–F8 repaired (publish order, staging lease, leased entries kept, make-room guards, imports in key, added files, pruned-entry message, rename retry); headless `startup` on the dev VM: freeze run 56 s wall, reused run 23 s wall (app 16 s, stat check of 9742 files 0.9 s, identity 6856 cache hits), run directory 3 MB instead of 4.3 GB |
 | GOD-14e | Reducer admission: software renderer qualifies performance only (`performance_issues`, `PERF` line); identity evidence must be present (GDT-01); stream phase chronology and unknown phases (GDT-02); phase duration versus event bounds (GDT-03); malformed phase records never crash `report` (GDT-10); `frame_phases` marks unverified streams (GDT-09); roster verdict for every non-tour suite (GDT-18); fixed-wing loaded-aircraft identity gate (GDT-20); receipt digests before reuse (GDT-19, in 14d) | Done 2026-12-11: `test_admission_evidence.py` (8 checks) plus fixture repairs, 314 Python checks; real headless `startup` still `data=valid` under the stricter rules |
 | GOD-14f | Adopt audited branch work that survives review (diagnosis command, drop detector, audit records and reproducers) in reduced form | Done 2026-12-11: `godtest diagnose` (`diagnose.py`, `frame_drops.py`, `diagnosis_html.py`; course evidence dropped), `test_diagnose.py` (14 checks), 328 Python checks; real headless `startup` diagnosed (one `loading.over_target` lead, exit 0); audit records adopted with dangling plan links retextured; course pilots stay deferred |
-| GOD-14g | Documentation: README commands and exit codes, skill text, ledger entries | Link check and `git diff --check` |
+| GOD-14g | Documentation: README commands and exit codes, skill text, ledger entries | Done 2026-12-11: plan status, ledger row in `god-test.md`, local link check on the God Test documents, `git diff --check` |
 
 Order: 14a → 14b → 14c → 14d → 14e → 14f → 14g. Each step parses, passes the
 focused checks and one real headless scenario before the next starts.
@@ -79,6 +81,14 @@ Unfixed findings with the highest real-run impact are repaired here as R4–R10
 and R13–R16; GDT-21/22/24/25/26/29 belong to the debug bridge and settings
 owners and remain unscheduled; their numbers refer to the
 [deep code audit](../research/god-test/2026-12-07-deep-code-audit.md).
+
+## Observed state after GOD-14f (2026-12-11, dev VM, headless)
+
+- 328 Python checks pass (`tools/godtest`), 80 in `tools/debug`.
+- `godtest run startup --headless` prepares from the verified snapshot cache in
+  about 1 s of stat checks (9.7k files) and finishes in about 24 s wall; a changed
+  checkout freezes again in about 60 s. Run directories stay around 3 MB.
+- R1–R16 are repaired by GOD-14a–e; `godtest diagnose` reads any retained run.
 
 ## Open after GOD-14d
 
