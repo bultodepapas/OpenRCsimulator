@@ -31,6 +31,7 @@ func check(label: String, ok: bool, detail := "") -> void:
 func _run() -> void:
 	_check_data()
 	_check_twin_porter_nuit_ivoire()
+	_check_twin_porter_jump_run()
 	_check_helicopter()
 	_check_inspection_layer()
 	_check_suspension()
@@ -144,6 +145,49 @@ func _check_twin_porter_nuit_ivoire() -> void:
 	check("Twin Porter low detail keeps broad paint but omits fine marks", painted != null
 		and not bool(painted.get_shader_parameter("fine_detail"))
 		and painted.get_meta(VehiclePaint.ORIGIN_META, null) == source)
+	airframe.free()
+
+
+## The Jumper livery binds a ShaderMaterial template: each part gets its own copy carrying the decal atlas.
+func _check_twin_porter_jump_run() -> void:
+	var family := "guaro3d-twin-porter"
+	var skin := "jump_run"
+	var template_path := "res://assets/vehicle-paints/guaro3d-twin-porter/jump_run.tres"
+	check("Twin Porter offers Jumper RC Jump Run", AirplaneBuilder.resolve_livery(family, skin) == skin)
+	var built := AirplaneBuilder.build(family, NAN, {}, skin)
+	check("Twin Porter builds with Jumper RC Jump Run", not built.is_empty())
+	if built.is_empty():
+		return
+	var airframe: Node3D = built.root
+	var template := load(template_path) as ShaderMaterial
+	var decals := template.get_shader_parameter("decals") as Texture2D
+	check("Jump Run template carries its decal atlas", decals != null and decals.get_width() == 2048
+		and decals.get_height() == 1024)
+	var expected := {"part_body1": 0, "part_body1_37": 0, "part_body1_14": 1, "part_body1_1": 1, "part_body1_25": 2,
+		"part_body1_23": 3, "part_body1_29": 4, "part_body1_24": 5, "part_body1_19": 6, "part_body1_35": 7}
+	var body := airframe.find_child("part_body1", true, false) as MeshInstance3D
+	var source := body.mesh.surface_get_material(0)
+	for node_name: String in expected:
+		var node := airframe.find_child(node_name, true, false) as MeshInstance3D
+		var material := node.get_active_material(0) as ShaderMaterial if node != null else null
+		check("Jump Run paints %s as part %d with the logo atlas" % [node_name, expected[node_name]], material != null
+			and material != template and material.shader == template.shader
+			and material.get_shader_parameter("part") == expected[node_name]
+			and material.get_shader_parameter("decals") == decals
+			and material.get_shader_parameter("paint_to_model") is Transform3D)
+	var propeller := airframe.find_child("part_body1_9", true, false) as MeshInstance3D
+	var blades := propeller.get_active_material(0) as StandardMaterial3D
+	check("Jump Run props are plain charcoal without the Noche de Marfil vertex paint", blades != null
+		and not blades.vertex_color_use_as_albedo and propeller.get_meta(VehiclePaint.ORIGIN_MESH_META, null) == null)
+	var previous := SceneDetail._preference
+	SceneDetail.set_preference("low")
+	VehiclePaint.apply(airframe, family, skin)
+	SceneDetail.set_preference(previous)
+	var low := body.get_active_material(0) as ShaderMaterial
+	check("Jump Run at Low keeps the logos but omits fine marks", low != null
+		and not bool(low.get_shader_parameter("fine_detail")) and low.get_shader_parameter("decals") == decals)
+	VehiclePaint.apply(airframe, family)
+	check("Jump Run factory paint restores the original surface", body.get_active_material(0) == source)
 	airframe.free()
 
 

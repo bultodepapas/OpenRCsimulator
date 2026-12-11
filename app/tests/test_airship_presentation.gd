@@ -271,6 +271,24 @@ func _test_stock_covering() -> void:
 		and finish.albedo_texture == atlas and source.albedo_texture != atlas)
 	_check("coated envelope replaces the old metallic and roughness maps", finish.metallic == 0.0
 		and finish.metallic_texture == null and finish.roughness_texture == null and not finish.emission_enabled)
+	var detail_atlases := {2: "fin_port", 4: "fin_dorsal", 5: "fin_starboard", 11: "gondola", 16: "door"}
+	for surface: int in detail_atlases:
+		var material := painted_mesh.get_active_material(surface) as StandardMaterial3D
+		var texture := load("res://assets/vehicle-paints/rc-blimp-5m/open_horizon_%s.png" % detail_atlases[surface]) as Texture2D
+		_check("detail artwork binds without a multiplying tint: " + str(detail_atlases[surface]), material != null
+			and texture != null and material.albedo_texture == texture and material.albedo_color == Color.WHITE
+			and material.resource_name == painted_mesh.mesh.surface_get_material(surface).resource_name)
+	var rotor := painted.root.get_node("Model/airship/vector_port_hinge/rotor_port/rotor_port_mesh") as MeshInstance3D
+	var original_rotor := original.root.get_node("Model/airship/vector_port_hinge/rotor_port/rotor_port_mesh") as MeshInstance3D
+	var blade := rotor.get_active_material(0) as StandardMaterial3D
+	var fitting := painted_mesh.get_active_material(0) as StandardMaterial3D
+	_check("rotor coating is isolated from shared structural aluminium", rotor.mesh == original_rotor.mesh
+		and blade != fitting and blade.metallic == 0.0 and fitting.metallic > 0.0
+		and rotor.mesh.surface_get_material(0) == original_rotor.get_active_material(0))
+	var glazing := painted_mesh.get_active_material(7) as StandardMaterial3D
+	_check("smoked glazing keeps its transparent source mode", glazing != null
+		and glazing.transparency == (original_mesh.get_active_material(7) as StandardMaterial3D).transparency
+		and glazing.albedo_color.a > 0.0 and glazing.albedo_color.a < 1.0)
 	for repeat in 2:
 		VehiclePaint.apply(painted.root, Catalog.STOCK_ID, "open_horizon")
 	finish = painted_mesh.get_active_material(9) as StandardMaterial3D
@@ -286,6 +304,8 @@ func _test_stock_covering() -> void:
 		var low_finish := low_mesh.get_active_material(9) as StandardMaterial3D
 		_check("Low retains the atlas and dielectric finish", low_finish.albedo_texture == atlas
 			and low_finish.metallic == 0.0 and low_finish.roughness == finish.roughness)
+		_check("Low retains the gondola artwork", low_mesh.get_active_material(11).albedo_texture
+			== painted_mesh.get_active_material(11).albedo_texture)
 		low.root.free()
 	original.root.free()
 	painted.root.free()

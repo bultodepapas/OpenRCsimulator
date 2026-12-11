@@ -72,7 +72,7 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual([c["aircraft"] for c in cases], [catalog.STIK, catalog.JET, catalog.DRONE, catalog.AIRSHIP])
         for case in cases:
             catalog.validate(case)
-            self.assertEqual((case["seed"], case["window_mode"], case["resolution"]), (1253, "windowed", [1920, 1080]))
+            self.assertEqual((case["seed"], case["window_mode"], case["resolution"]), (1253, "borderless", [1920, 1080]))
             self.assertEqual((case["max_fps"], case["vsync_mode"], case["render_scale"]), (0, "disabled", 100))
             self.assertEqual(case["phases"][-2:], ["home", "shutdown"])
             self.assertTrue(case["monitor_hardware"] and case["watch_frames"])

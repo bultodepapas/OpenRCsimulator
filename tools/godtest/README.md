@@ -90,10 +90,12 @@ runway circuit with native physics, then flies an eight-second FPV drone hover a
 an eight-second airship cruise. The circuits use the classic sky and the other two
 activities use clear skies. All four use seed 1253 and the automatic graphics
 profile with Medium scene detail and 100% scale explicitly selected. They
-request a 1920 × 1080 window, unlimited FPS, VSync off, and frame and hardware
-sampling. Use `--window-mode borderless` on a 1920 × 1080 desktop. A larger
-desktop can fit the 1080p window including its decorations. God Test rejects a
-viewport that misses the requested size. Compare corresponding phases on the same device and record the effective backend and display settings. Use `--repeats` for additional passes.
+request 1920 × 1080, unlimited FPS, VSync off, and frame and hardware sampling.
+The default uses borderless on a 1080p desktop. On a larger desktop, run
+`godtest graphics-standard --window-mode windowed` to fit a 1080p window.
+The report flags a viewport that misses the requested size. Compare corresponding
+phases on the same device and record the effective backend and display settings.
+Use `--repeats` for additional passes.
 
 `quick` flies the Stik smoke scenario, the X-Cell .60 trainer and the ION R5 quad.
 Each rotor flight starts on its Club Field pad, arms, climbs and holds position

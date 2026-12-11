@@ -229,7 +229,7 @@ def matrix(overrides: dict | None = None) -> list[dict]:
 def graphics_standard(overrides: dict | None = None) -> list[dict]:
     """Two sustained circuits and two close-ground activities for shared graphics changes."""
     options = dict(graphics="automatic", render_scale=100, seed=1253,
-                   window_mode="windowed", watch_frames=True, monitor_hardware=True)
+                   window_mode="borderless", watch_frames=True, monitor_hardware=True)
     options.update(overrides or {})
     if "aircraft" in options or "phases" in options:
         raise ValueError("graphics-standard uses its four vehicles and their complete routes")
