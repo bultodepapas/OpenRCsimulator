@@ -372,3 +372,22 @@ On 2026-12-04 a headless post-renewal check on Linux x86_64 (Debian 13 guest, pi
 Godot 4.8 beta2 `cafc17a19`, candidate `8b4a981f5`) passed both guards, and its
 report was byte-identical to the renewed Windows report, including trim, unrounded
 and rounded derivatives and every source hash of the aggregate.
+
+### 2026-12-11 v0.5.1 release renewal
+
+On Linux x86_64 with pinned Godot 4.8 beta2, isolated projects reconstructed
+baseline `d73405fcdc9af01133a7647ce28df273f502e642` and the v0.5.1 candidate.
+Only `app/project.godot` changed among the 152 qualified inputs, advancing
+`config/version` from `0.5.0` to `0.5.1`. The baseline passed both guards;
+the unrenewed candidate refused exactly the three historical-source fields.
+Normalized aircraft input, trim, unrounded and rounded derivatives, all four
+sensitivity rows and generated provenance matched exactly. The renewed aggregate
+is `0e3052428ec0c5c6d28ef161f502b7b6dde9a8aa6712fc6fa8cf3a414c5324a3`.
+
+Both renewed guards passed, rejected separate disposable physics-source and
+project-version mutations, and passed again after restoration. Imports ran
+sequentially, reusing only the imported-resource cache; the candidate import
+preserved tracked app source. Aircraft bytes and historical source strings
+remain unchanged. The [receipt and retained reports](2026-12-11-release-v051/qualification.json)
+record commands, identities and results. This is sampled model consistency on
+Linux, not physical validation or native-package qualification.
