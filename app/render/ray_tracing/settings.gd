@@ -22,9 +22,24 @@ const CAPABILITY_REASONS: Array[String] = ["policy_invalid", "ray_query_unsuppor
 	"software_adapter", "adapter_type_unsupported", "driver_too_old", "memory_insufficient", "self_test_pending",
 	"self_test_failed", "crash_latch_open"]
 
+## Test seam only: an Array of modes that stands in for DELIVERED_MODES (Settings rows and admission); null uses
+## DELIVERED_MODES. Production code never writes it.
+static var test_delivered_modes: Variant = null
+
+
+## The modes whose effect this build delivers.
+static func delivered_modes() -> Array:
+	return test_delivered_modes if test_delivered_modes is Array else DELIVERED_MODES
+
 
 static func delivered(mode: String) -> bool:
-	return DELIVERED_MODES.has(mode)
+	return delivered_modes().has(mode)
+
+
+## Settings shows the ray-tracing rows only while some mode has an effect: the game never offers an option that
+## does nothing. The saved keys load, validate, save and reset either way.
+static func any_delivered() -> bool:
+	return not delivered_modes().is_empty()
 
 
 ## Unknown keys are dropped; missing, invalid or wrongly typed values take their defaults independently.

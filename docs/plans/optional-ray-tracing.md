@@ -226,14 +226,15 @@ Each step ends with evidence under `docs/research/ray-tracing/<step>/` and a ret
 | F0 | Not started | — |
 | F1 | Done on the Linux RTX 3060 Ti host | [F1 and F2](../research/ray-tracing/VQ-RT-F2/README.md) |
 | F2 | Done: 90 of 90 checks, validation clean | [F1 and F2](../research/ray-tracing/VQ-RT-F2/README.md) |
-| F3 | Policy, data file, self-test and tests written; self-test passes on the GPU. Open: negative hosts, wiring into admission | [F3, F5, F6](../research/ray-tracing/VQ-RT-F6/README.md) |
-| F4 | Pure resolver and tests written. Open: persistence, Settings row, telemetry, receipt | — |
+| F3, F4 | Done in code: saved keys, admission with self-test record and crash latch, Settings rows with reason text in nine languages, all hidden while no mode is delivered. Tests: 56 + 60 + 84 + 105 checks. Open: the mode is not delivered, so players see nothing; negative-host and forced-kill checks on real hardware | — |
 | F5 | Geometry intake, device wrapper and registry written and run with real aircraft. Open: census, flight shell, static world, ownership test | [F3, F5, F6](../research/ray-tracing/VQ-RT-F6/README.md) |
 | F6 | Done for one aircraft at a time on a shared host. Open: static world, dedicated-host timing | [F3, F5, F6](../research/ray-tracing/VQ-RT-F6/README.md) |
 | S1 | Seam A2 runs in the game behind the developer argument `--rt=aircraft_shadows`: controller, ownership, cue handoff and a fitted light balance, checked on one Club capture. Open: settings and admission, magnifier and lake views, flight shell, motion, other skies, frame cost | [S1 record](../research/ray-tracing/VQ-RT-S1/README.md) |
 | E1 | Done on Linux: an unpatched lane build passes F2 and gives a byte-identical game capture. Open: export template, Windows, native-kernel and replay checks | [E1 baseline](../research/ray-tracing/VQ-RT-E1/README.md) |
-| E3 | Sun seam works in a probe and in the game on the patched engine; validation clean; feature-off identity holds. Open: 0.25 ms cost of the startup setting, first-launch compile time, export template, Windows | [E3 record](../research/ray-tracing/VQ-RT-E3/README.md) |
-| S2 onward, E2, N, X | Not started | — |
+| E3 | Sun seam works in a probe and in the game on the patched engine; validation clean with synchronization checks; feature-off identity holds with patches 0001–0004; patch 0003 removes the idle cost in a warm run; independent review done. Open: paired cost repeats, first-launch compile time, export template, Windows | [E3 record](../research/ray-tracing/VQ-RT-E3/README.md) |
+| N1 | Engine patch 0002 and the controller's light collection work: probe and one night capture of the game with a landing light and six field floods traced. Open: LED spill lights, cost, soft edges, hysteresis as lights enter and leave range | [N1 record](../research/ray-tracing/VQ-RT-N1/README.md) |
+| O1 | Engine patch 0004 works in an overcast probe; the controller can request it. Open: an overcast or night capture of the game, cost, static world casters | [O1 record](../research/ray-tracing/VQ-RT-O1/README.md) |
+| S2 onward, E2, X | Not started. S2's motion check is done in the probe on both seams | [E3 record](../research/ray-tracing/VQ-RT-E3/README.md#motion) |
 
 ### 6.1 Foundation
 

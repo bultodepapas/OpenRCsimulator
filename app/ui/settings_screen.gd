@@ -1258,9 +1258,18 @@ func _refresh_shadow_info() -> void:
 
 
 ## VQ-RT-F4: requested and effective ray tracing for the next airplane flight, with the primary reason when it would
-## not run. The request is saved either way. Off queries nothing (render/ray_tracing/admission.gd).
+## not run. The request is saved either way. Off queries nothing (render/ray_tracing/admission.gd). While this build
+## delivers no ray-traced effect the rows are hidden and unfocusable; the saved keys still load, save and reset.
 func _refresh_ray_tracing_info() -> void:
 	if _ray_tracing_info == null:
+		return
+	var offered := RayTracingSettings.any_delivered()
+	for picker: OptionButton in [_ray_tracing_picker, _ray_tracing_quality_picker]:
+		(picker.get_parent() as Control).visible = offered
+		picker.focus_mode = Control.FOCUS_ALL if offered else Control.FOCUS_NONE
+	_ray_tracing_info.visible = offered
+	if not offered:
+		_ray_tracing_info.text = ""
 		return
 	var request := RayTracingSettings.normalize(_draft)
 	_ray_tracing_quality_picker.disabled = request.ray_tracing == "off"
@@ -1485,7 +1494,13 @@ func keep_changes() -> void:
 			_set_status("save_error", err)
 			feedback_requested.emit(&"reject")
 			return
+		var ray_tracing_was := str(_saved.get("ray_tracing", "off"))
 		_saved = _draft.duplicate(true)
+		# VQ-RT-F4: keeping ray tracing Off clears a crash latch, so the player can try it again. Like the calibration
+		# file below, only the production profile owns the latch.
+		if ray_tracing_was != "off" and str(_saved.get("ray_tracing", "off")) == "off" \
+				and display_preferences.path == Preferences.DEFAULT_PATH + ".display":
+			RayTracingAdmission.close_latch()
 		_cancel_trial_draw_wait()
 		_trial_deadline_msec = 0
 		_trial_first_deadline_msec = 0

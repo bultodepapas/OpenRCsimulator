@@ -1,0 +1,314 @@
+# VQ-RT-F4: saved ray-tracing preferences and their Settings rows (docs/plans/optional-ray-tracing.md §4.6).
+# The keys load, validate, save and reset whether or not the build delivers a mode; the rows are offered only while
+# one is delivered (never an option that does nothing). Automatic graphics never sets them. Headless: ray tracing is
+# unavailable here, so a shown row must say why.
+extends SceneTree
+
+const DisplayPreferences := preload("res://app_state/display_preferences.gd")
+const Preferences := preload("res://app_state/preferences.gd")
+const SettingsScreen := preload("res://ui/settings_screen.gd")
+const ShadowSettings := preload("res://render/shadow_settings.gd")
+const AutoGraphicsPolicy := preload("res://render/auto_graphics_policy.gd")
+const RayTracingSettings := preload("res://render/ray_tracing/settings.gd")
+const Admission := preload("res://render/ray_tracing/admission.gd")
+const PREFS := "user://test_rt_settings_ui.cfg"
+
+
+## Claims the production profile (which owns the crash latch) while writing only this test's private file.
+class OwnedDisplayPreferences extends DisplayPreferences:
+	func _init() -> void:
+		super(PREFS)
+		path = Preferences.DEFAULT_PATH + ".display"
+
+	func save(candidate: Dictionary) -> Error:
+		var owner_path := path
+		path = PREFS
+		var err := super.save(candidate)
+		path = owner_path
+		return err
+
+
+var _checks := 0
+var _failures := 0
+var _state_dir := ""
+
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	TranslationServer.set_locale("en")
+	_state_dir = "user://test_rt_settings_ui_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+	Admission.state_dir_override = _state_dir
+	_remove_fixture()
+	_preference_cases()
+	_automatic_cases()
+	_remove_fixture()
+	await _hidden_cases()
+	_remove_fixture()
+	await _delivered_cases()
+	_remove_fixture()
+	await _latch_cases()
+	_remove_fixture()
+	RayTracingSettings.test_delivered_modes = null
+	Admission.state_dir_override = ""
+	for name: String in DirAccess.get_files_at(_state_dir):
+		DirAccess.remove_absolute(_state_dir.path_join(name))
+	DirAccess.remove_absolute(_state_dir)
+	TranslationServer.set_locale("en")
+	print("RT settings UI: %d passed, %d failed" % [_checks - _failures, _failures])
+	quit(1 if _failures > 0 else 0)
+
+
+func _preference_cases() -> void:
+	var missing := DisplayPreferences.load_from(PREFS)
+	_check("a missing file loads ray tracing Off at High quality", missing.ray_tracing == "off"
+		and missing.ray_tracing_quality == "high")
+	var old_caller: Dictionary = DisplayPreferences.DEFAULTS.duplicate(true)
+	old_caller.erase("ray_tracing")
+	old_caller.erase("ray_tracing_quality")
+	var normalized := DisplayPreferences.validate(old_caller)
+	_check("old callers receive the additive defaults", normalized.ok and normalized.config.ray_tracing == "off"
+		and normalized.config.ray_tracing_quality == "high")
+	var old_file := ConfigFile.new()
+	old_file.set_value("meta", "schema", 1)
+	old_file.set_value("graphics", "scene_detail", "high")
+	old_file.set_value("shadows", "technique", "native")
+	_check("schema-1 fixture without the keys saves", old_file.save(PREFS) == OK)
+	var migrated := DisplayPreferences.load_from(PREFS)
+	_check("an older file keeps its choices and receives Off", migrated.scene_detail == "high"
+		and migrated.shadow_technique == "native" and migrated.ray_tracing == "off"
+		and migrated.ray_tracing_quality == "high" and migrated.writable and migrated.note.is_empty())
+
+	var selected: Dictionary = DisplayPreferences.DEFAULTS.duplicate(true)
+	selected.merge({"ray_tracing": "aircraft_shadows", "ray_tracing_quality": "low", "scene_detail": "low"}, true)
+	_check("a ray-tracing request saves", DisplayPreferences.save_to(PREFS, selected) == OK)
+	var saved := ConfigFile.new()
+	_check("both keys live in the graphics section", saved.load(PREFS) == OK
+		and saved.get_value("graphics", "ray_tracing") == "aircraft_shadows"
+		and saved.get_value("graphics", "ray_tracing_quality") == "low")
+	_check("the request round-trips with the other graphics choices", DisplayPreferences.new(PREFS).config == selected)
+	for mode: String in RayTracingSettings.MODES:
+		for quality: String in RayTracingSettings.QUALITY:
+			var candidate: Dictionary = selected.duplicate(true)
+			candidate.merge({"ray_tracing": mode, "ray_tracing_quality": quality}, true)
+			_check("%s/%s round-trips" % [mode, quality], DisplayPreferences.save_to(PREFS, candidate) == OK
+				and DisplayPreferences.new(PREFS).config == candidate)
+	for key: String in RayTracingSettings.DEFAULTS:
+		for invalid: Variant in ["unknown", "", &"aircraft_shadows", &"low", 1, true, null, NAN]:
+			var bad: Dictionary = selected.duplicate(true)
+			bad[key] = invalid
+			_check("invalid %s is rejected: %s" % [key, str(invalid)], not DisplayPreferences.validate(bad).ok)
+		_check("write baseline before recovering " + key, DisplayPreferences.save_to(PREFS, selected) == OK)
+		var malformed := ConfigFile.new()
+		malformed.load(PREFS)
+		malformed.set_value("graphics", key, "path_tracing")
+		_check("write malformed " + key, malformed.save(PREFS) == OK)
+		var recovered := DisplayPreferences.new(PREFS)
+		var expected: Dictionary = selected.duplicate(true)
+		expected[key] = DisplayPreferences.DEFAULTS[key]
+		_check("only the malformed %s falls back, like its neighbours" % key, recovered.config == expected
+			and recovered.note.contains("invalid display values") and recovered.writable)
+		_check("the recovered file saves again", recovered.save(recovered.config) == OK
+			and DisplayPreferences.new(PREFS).config == expected)
+
+
+func _automatic_cases() -> void:
+	var keys := DisplayPreferences.graphics_default_keys()
+	_check("Restore graphics defaults covers both keys", "ray_tracing" in keys and "ray_tracing_quality" in keys)
+	_check("Automatic does not manage them", not "ray_tracing" in DisplayPreferences.GPU_MANAGED_KEYS
+		and not "ray_tracing_quality" in DisplayPreferences.GPU_MANAGED_KEYS)
+	var saved_first_run: Dictionary = DisplayPreferences.first_run_defaults.duplicate(true)
+	DisplayPreferences.first_run_defaults = {"ray_tracing": "aircraft_shadows", "ray_tracing_quality": "low"}
+	var recommended := DisplayPreferences.recommended_defaults()
+	DisplayPreferences.first_run_defaults = saved_first_run
+	_check("a recommendation can never enable ray tracing", recommended.ray_tracing == "off"
+		and recommended.ray_tracing_quality == "high")
+	for adapter: String in ["NVIDIA GeForce RTX 3090", "NVIDIA GeForce RTX 3060 Ti", "AMD Radeon RX 7900 XTX",
+			"Intel(R) UHD Graphics 630", "llvmpipe (LLVM 17.0.6, 256 bits)", "Apple M1", "Unknown GPU"]:
+		var first: Dictionary = AutoGraphicsPolicy.first_run(adapter, "Linux", 1.0, 60.0,
+			{"screen": Vector2i(2560, 1440), "forward_plus": true, "cpu_threads": 16})
+		_check("Automatic picks nothing for ray tracing on " + adapter, not first.has("ray_tracing")
+			and not first.has("ray_tracing_quality"))
+	for bundle: Dictionary in [AutoGraphicsPolicy.BASIC_SETTINGS, AutoGraphicsPolicy.LIGHTWEIGHT_SETTINGS,
+			AutoGraphicsPolicy.ENHANCED_SETTINGS]:
+		_check("no Automatic bundle names ray tracing", not bundle.has("ray_tracing") and not bundle.has("ray_tracing_quality"))
+	var defaults := DisplayPreferences.recommended_defaults()
+	var custom := defaults.duplicate(true)
+	custom.ray_tracing = "aircraft_shadows"
+	_check("a ray-tracing request reports custom graphics", DisplayPreferences.graphics_profile(defaults) == "current_default"
+		and DisplayPreferences.graphics_profile(custom) == "custom")
+	_check("a saved request fixture writes", DisplayPreferences.save_to(PREFS, custom) == OK)
+	var store := DisplayPreferences.new(PREFS)
+	_check("a recommendation refresh keeps the player's request", store.apply_gpu_defaults(false) == OK
+		and store.config.ray_tracing == "aircraft_shadows" and DisplayPreferences.load_from(PREFS).ray_tracing == "aircraft_shadows")
+
+
+func _hidden_cases() -> void:
+	RayTracingSettings.test_delivered_modes = null
+	var selected: Dictionary = DisplayPreferences.DEFAULTS.duplicate(true)
+	selected.merge({"ray_tracing": "aircraft_shadows", "ray_tracing_quality": "medium"}, true)
+	_check("hidden-row fixture saves", DisplayPreferences.save_to(PREFS, selected) == OK)
+	var store := DisplayPreferences.new(PREFS)
+	var settings := SettingsScreen.new(store, "en")
+	root.add_child(settings)
+	await process_frame
+	settings._show_category(3)
+	(settings.find_child("ShadowGroupToggle", true, false) as Button).button_pressed = true
+	await process_frame
+	var mode: OptionButton = settings.find_child("RayTracing", true, false)
+	var quality: OptionButton = settings.find_child("RayTracingQuality", true, false)
+	var info: Label = settings.find_child("RayTracingInfo", true, false)
+	_check("the rows exist", mode != null and quality != null and info != null)
+	if mode == null or quality == null or info == null:
+		settings.queue_free()
+		return
+	_check("nothing delivered: both rows and the info are hidden in the open Details group",
+		(settings.find_child("ShadowGroup", true, false) as Control).is_visible_in_tree()
+		and not mode.is_visible_in_tree() and not quality.is_visible_in_tree() and not info.is_visible_in_tree()
+		and not (mode.get_parent() as Control).visible and not (quality.get_parent() as Control).visible)
+	_check("nothing delivered: neither picker takes focus", mode.focus_mode == Control.FOCUS_NONE
+		and quality.focus_mode == Control.FOCUS_NONE and info.text.is_empty())
+	_check("the hidden pickers still hold the saved request", mode.get_item_metadata(mode.selected) == "aircraft_shadows"
+		and quality.get_item_metadata(quality.selected) == "medium")
+	_select(settings, "ShadowCloud", "off")
+	settings.keep_changes()
+	var kept := DisplayPreferences.load_from(PREFS)
+	_check("keeping another change preserves the hidden request", kept.shadow_cloud == "off"
+		and kept.ray_tracing == "aircraft_shadows" and kept.ray_tracing_quality == "medium")
+	settings._restore_graphics_defaults()
+	_check("Restore graphics defaults returns the hidden keys to Off and High", settings._draft.ray_tracing == "off"
+		and settings._draft.ray_tracing_quality == "high" and mode.get_item_metadata(mode.selected) == "off")
+	_check("the rows stay hidden after Restore", not mode.is_visible_in_tree() and not info.is_visible_in_tree())
+	settings.keep_changes()
+	_check("the kept Restore saves Off", DisplayPreferences.load_from(PREFS).ray_tracing == "off")
+	settings.queue_free()
+	await process_frame
+
+
+func _delivered_cases() -> void:
+	RayTracingSettings.test_delivered_modes = ["aircraft_shadows"]
+	_check("delivered fixture saves", DisplayPreferences.save_to(PREFS, DisplayPreferences.DEFAULTS) == OK)
+	var store := DisplayPreferences.new(PREFS)
+	var settings := SettingsScreen.new(store, "en")
+	root.add_child(settings)
+	await process_frame
+	var previews: Array = []
+	settings.presentation_changed.connect(func(config: Dictionary) -> void: previews.append(config.duplicate(true)))
+	settings._show_category(3)
+	(settings.find_child("ShadowGroupToggle", true, false) as Button).button_pressed = true
+	await process_frame
+	var mode: OptionButton = settings.find_child("RayTracing", true, false)
+	var quality: OptionButton = settings.find_child("RayTracingQuality", true, false)
+	var info: Label = settings.find_child("RayTracingInfo", true, false)
+	_check("a delivered mode shows both rows and the info", mode.is_visible_in_tree() and quality.is_visible_in_tree()
+		and info.is_visible_in_tree())
+	_check("the rows are focusable and named for screen readers", mode.focus_mode == Control.FOCUS_ALL
+		and quality.focus_mode == Control.FOCUS_ALL and str(mode.get("accessibility_name")) == "Ray tracing (experimental)")
+	mode.grab_focus()
+	await process_frame
+	_check("the request picker takes focus", mode.has_focus())
+	_check("the choices are Off and Aircraft shadows", mode.item_count == 2 and mode.get_item_text(0) == "Off"
+		and mode.get_item_text(1) == "Aircraft shadows" and quality.item_count == 3)
+	_check("Off: quality is disabled and the info states the request", quality.disabled
+		and info.text == "Ray tracing: Requested Off → Active Off")
+	_select(settings, "RayTracing", "aircraft_shadows")
+	_check("choosing Aircraft shadows previews without the display safety timer", settings._draft.ray_tracing
+		== "aircraft_shadows" and settings._trial_deadline_msec == 0 and not previews.is_empty()
+		and previews.back().ray_tracing == "aircraft_shadows")
+	_check("quality becomes available", not quality.disabled)
+	var native := bool(ShadowSettings.resolve(settings._draft, RenderingServer.get_current_rendering_method(), false).effective.native)
+	var resolved := Admission.resolve(settings._draft, "fixed_wing", native)
+	var reason := str(RayTracingSettings.describe(resolved).reason)
+	_check("ray tracing cannot run in this headless session, for a stated reason",
+		not reason.is_empty() and reason != "effect_unavailable" and resolved.effective.mode == "off")
+	_check("the info shows requested versus active and the reason", info.text.begins_with(
+		"Ray tracing: Requested Aircraft shadows → Active Off") and info.text.contains(RayTracingSettings.reason_text(reason))
+		and info.text.contains("Changes apply at the next flight."))
+	if RenderingServer.get_current_rendering_method() != "forward_plus":
+		_check("a Compatibility or headless session names the renderer", reason == "renderer_unsupported"
+			and info.text.contains("Ray tracing needs the Forward+ renderer."))
+	_check("a refused device is not labelled untested as well", not info.text.contains(settings.RAY_TRACING_UNTESTED))
+	_select(settings, "RayTracingQuality", "low")
+	settings.keep_changes()
+	var kept := DisplayPreferences.load_from(PREFS)
+	_check("Keep saves the unavailable request (requested versus effective)", kept.ray_tracing == "aircraft_shadows"
+		and kept.ray_tracing_quality == "low")
+	TranslationServer.set_locale("es")
+	await process_frame
+	_check("the row and its reason follow the language", mode.get_item_text(1) == "Sombras del avión"
+		and info.text.begins_with("Trazado de rayos: solicitado Sombras del avión") and info.text.contains(
+		str(TranslationServer.translate(RayTracingSettings.reason_text(reason)))) and info.text.contains("próximo vuelo"))
+	TranslationServer.set_locale("en")
+	await process_frame
+	settings._restore_graphics_defaults()
+	_check("Restore graphics defaults shows Off again", mode.get_item_metadata(mode.selected) == "off"
+		and quality.get_item_metadata(quality.selected) == "high" and quality.disabled
+		and info.text == "Ray tracing: Requested Off → Active Off")
+	settings.close()
+	_check("closing discards the unkept Restore", DisplayPreferences.load_from(PREFS).ray_tracing == "aircraft_shadows")
+	settings.queue_free()
+	await process_frame
+	var reopened := SettingsScreen.new(DisplayPreferences.new(PREFS), "en")
+	root.add_child(reopened)
+	await process_frame
+	var again: OptionButton = reopened.find_child("RayTracing", true, false)
+	_check("a reopened screen shows the saved request", again.get_item_metadata(again.selected) == "aircraft_shadows")
+	reopened.queue_free()
+	await process_frame
+
+
+func _latch_cases() -> void:
+	RayTracingSettings.test_delivered_modes = ["aircraft_shadows"]
+	var selected: Dictionary = DisplayPreferences.DEFAULTS.duplicate(true)
+	selected.ray_tracing = "aircraft_shadows"
+	_check("latch fixture saves", DisplayPreferences.save_to(PREFS, selected) == OK)
+	var store := OwnedDisplayPreferences.new()
+	var settings := SettingsScreen.new(store, "en")
+	root.add_child(settings)
+	await process_frame
+	Admission.open_latch({"aircraft": "test"})
+	_select(settings, "RayTracingQuality", "medium")
+	settings.keep_changes()
+	_check("keeping another ray-tracing change leaves the latch", Admission.latch_open())
+	_select(settings, "RayTracing", "off")
+	settings.keep_changes()
+	_check("keeping Off clears the crash latch, so the player can try again", not Admission.latch_open()
+		and DisplayPreferences.load_from(PREFS).ray_tracing == "off")
+	settings.queue_free()
+	await process_frame
+	_check("latch fixture saves again", DisplayPreferences.save_to(PREFS, selected) == OK)
+	var private := SettingsScreen.new(DisplayPreferences.new(PREFS), "en")
+	root.add_child(private)
+	await process_frame
+	Admission.open_latch({"aircraft": "test"})
+	_select(private, "RayTracing", "off")
+	private.keep_changes()
+	_check("a private profile does not own the latch", Admission.latch_open()
+		and DisplayPreferences.load_from(PREFS).ray_tracing == "off")
+	Admission.close_latch()
+	private.queue_free()
+	await process_frame
+
+
+func _select(settings: CanvasLayer, node_name: String, value: String) -> void:
+	var picker: OptionButton = settings.find_child(node_name, true, false)
+	for index: int in picker.item_count:
+		if picker.get_item_metadata(index) == value:
+			picker.select(index)
+			picker.item_selected.emit(index)
+			return
+	_check("choice exists for " + node_name + ": " + value, false)
+
+
+func _remove_fixture() -> void:
+	for path: String in [PREFS, PREFS + ".bad"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func _check(label: String, passed: bool) -> void:
+	_checks += 1
+	if not passed:
+		_failures += 1
+		printerr("FAIL ", label)

@@ -47,6 +47,16 @@ func _test_normalize() -> void:
 		check(quality + " has a sample count", Settings.SAMPLES.has(quality))
 	check("nothing is delivered in this build", Settings.DELIVERED_MODES.is_empty() and not Settings.delivered("aircraft_shadows")
 		and not Settings.delivered("off"))
+	# VQ-RT-F4: Settings offers the rows only while a mode is delivered; tests stand in for DELIVERED_MODES.
+	check("no test stand-in by default", Settings.test_delivered_modes == null
+		and Settings.delivered_modes() == Settings.DELIVERED_MODES and not Settings.any_delivered())
+	Settings.test_delivered_modes = ["aircraft_shadows"]
+	check("a test stand-in delivers its modes", Settings.any_delivered() and Settings.delivered("aircraft_shadows")
+		and not Settings.delivered("off") and Settings.delivered_modes() == ["aircraft_shadows"])
+	Settings.test_delivered_modes = []
+	check("an empty stand-in delivers nothing", not Settings.any_delivered() and not Settings.delivered("aircraft_shadows"))
+	Settings.test_delivered_modes = null
+	check("clearing the stand-in restores the build's list", Settings.delivered_modes() == Settings.DELIVERED_MODES)
 
 
 func _test_reasons() -> void:

@@ -3502,7 +3502,8 @@ func _cycle_shadow_mode() -> void:
 
 
 ## Arguments after `--`: --capture, --inspect, --scripted, --t=3.0, --roll=1, --out=/path.png, --trace=/path.csv,
-## --rt=aircraft_shadows [--rt_samples=16] (VQ-RT-S1 developer request for the ray-traced aircraft shadow),
+## --rt=aircraft_shadows [--rt_samples=16] [--rt_lights=off] [--rt_ambient=<0..16>] (VQ-RT-S1 developer request for the ray-traced aircraft
+## shadow; VQ-RT-N1 night lamps trace on the lane engine unless --rt_lights=off),
 ## --alt=4 (start altitude, m), --autozoom=0, --view=pilot|chase|flyby|orbit|closeup|fpv (CAM-04), --look_az=90 --look_el=10 --look_alt=30 (fixed landscape review view),
 ## --hide_airplane (readability reference), --hide_treeline (L6c tree-mask reference; refused without field objects),
 ## --visual_pose=level --visual_distance=100 [--visual_elevation=1.6 --visual_azimuth=0] (synthetic inspection,
@@ -3785,7 +3786,8 @@ func _sky_ambient_linear() -> Vector3:
 ## changed during a flight applies at the next one. The developer argument `--rt=aircraft_shadows`
 ## [`--rt_samples=<1..32>`] overrides the saved request for captures and bypasses admission, the crash latch and the
 ## self-test record. Only an aircraft drawn through its own meshes is admitted; the batched flight shell keeps the
-## shadow maps.
+## shadow maps. VQ-RT-N1: on the lane engine the controller also traces the night lamps near the aircraft;
+## `--rt_lights=off` keeps them untraced for comparison captures.
 func _start_ray_tracing() -> void:
 	var args: Dictionary = _user_args()
 	var developer := str(args.get("rt", "")) == "aircraft_shadows"
@@ -3805,6 +3807,8 @@ func _start_ray_tracing() -> void:
 	_ray_tracing.name = "RayTracingController"
 	add_child(_ray_tracing)
 	_ray_tracing.sky_ambient = _sky_ambient_linear
+	_ray_tracing.trace_lights = str(args.get("rt_lights", "on")) != "off"
+	_ray_tracing.ambient_samples = clampi(int(args.get("rt_ambient", 0)), 0, 16) # VQ-RT-O1, lane engine only
 	var balance := str(args.get("rt_sun_to_ambient", "")).split_floats(",")
 	if balance.size() == 3:
 		_ray_tracing.sun_to_ambient_override = Vector3(balance[0], balance[1], balance[2])

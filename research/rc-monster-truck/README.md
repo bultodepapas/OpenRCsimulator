@@ -242,6 +242,23 @@ The separate [activity jump driver](drive_jump_landing.gd) uses the actual activ
 
 The run inputs are all estimates where the original delivery supplied geometry only. Surface friction, masses, spring/damper values, motor/brake torque and inertias are not measured. The drop oracle applies only to the complete sprung-plus-hub center of mass before first contact. The bump check verifies that renderer/course geometry matches the analytic road function; it does not validate point-probed obstacle enveloping. The braking reference is ideal constant-friction kinematics and does not establish real stopping performance. The rollover experiments show only how this estimated model responds to the 35°/55° balance comparison and 75° over-center release; they do not validate a real rollover threshold, recovery or handling. The interactive R key performs a manual recovery that invalidates the run; natural self-righting qualification remains open.
 
+### Cost and backend check
+
+The aircraft native kernel and the [ground-vehicle evaluator](native/README.md) are separate installations. Source checkouts without the latter run both trucks in GDScript reference mode, even when aircraft use native physics. Install matching verified artifacts using the native guide before interpreting a native performance result.
+
+On an admitted source host, run the checked synthetic practice-course benchmark for each vehicle. Replace the vehicle ID with `monster-car-2` for the nitro car:
+
+```sh
+python3 tools/godot/run_checked.py --out-dir tmp/rcv-cost-checks --timeout 180 -- \
+  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script "$PWD/research/rc-monster-truck/bench_runtime.gd" -- \
+  --vehicle=mt8-bisonte --require-native
+```
+
+`--require-native` refuses a reference fallback before driving. Unknown/repeated options and unknown vehicle IDs fail. The report distinguishes the actual composite and body backend identities, runs with and without recording, and requires all 300 accepted ticks plus 301 samples for the recording run. The unchanged `Cost.measure()` source call defaults to Bisonte for the package verifier. This fixture excludes the airfield, rendering and scene listeners; use the production-airfield probes and a rendered God Test for those costs. Mean/p95 real-time gates and the 500 µs target are separate from successful execution.
+
+The [11 December diagnosis](../../docs/research/rc-monster-truck/RCV-44/README.md) records the missing native installation, CPU attribution, matched trajectory hashes and blocked GPU control. Run the cost-tool admission/recording regression on the pinned editor into a fresh directory with `python3 research/rc-monster-truck/test_bench_runtime.py --godot "$(app/get-godot.sh)" --out tmp/rcv-cost-tool-tests`.
+
 ### Bounded Windows runtime and package verification
 
 Run the bounded Windows runtime and package evidence tools into a fresh evidence directory. Use the regular Godot executable for the Python-managed subprocesses; the timeout controller must own the actual process. The runtime verifier retains one log per check and a JSON receipt. The package verifier copies the current working-tree app without its import cache, includes the existing aircraft export plugin's external authoring proofs, and writes a Windows export, logs and a receipt.

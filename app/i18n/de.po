@@ -14966,3 +14966,81 @@ msgstr "Wähle für dieses Fahrzeug den Vereinsflugplatz oder das Grüne Paradie
 
 msgid "Preparing Pontocho"
 msgstr "Pontochō wird vorbereitet"
+
+msgid "Ray tracing (experimental)"
+msgstr "Raytracing (experimentell)"
+
+msgid "Ray-tracing quality"
+msgstr "Raytracing-Qualität"
+
+msgid "Aircraft shadows"
+msgstr "Flugzeugschatten"
+
+msgid "Experimental. Traces the aircraft's sun shadow on graphics cards that support ray tracing. Automatic graphics never turns it on. Changes apply at the next flight."
+msgstr "Experimentell. Berechnet den Sonnenschatten des Flugzeugs per Raytracing auf Grafikkarten, die es unterstützen. Die automatische Grafik schaltet es nie ein. Änderungen gelten ab dem nächsten Flug."
+
+msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
+msgstr "Höhere Qualität verfolgt mehr Strahlen für weichere Schattenkanten und braucht mehr GPU-Zeit."
+
+msgid "This graphics card has not been tested with ray tracing; it may not work."
+msgstr "Diese Grafikkarte wurde nicht mit Raytracing getestet; es funktioniert möglicherweise nicht."
+
+msgid "Ray tracing: Requested %s → Active %s"
+msgstr "Raytracing: angefordert %s → aktiv %s"
+
+msgid "Changes apply at the next flight."
+msgstr "Änderungen gelten ab dem nächsten Flug."
+
+msgid "Ray tracing is turned off."
+msgstr "Raytracing ist ausgeschaltet."
+
+msgid "This ray-tracing mode is not available in this build yet."
+msgstr "Dieser Raytracing-Modus ist in dieser Spielversion noch nicht verfügbar."
+
+msgid "Ray tracing needs the Forward+ renderer."
+msgstr "Raytracing benötigt den Forward+-Renderer."
+
+msgid "Ray tracing is not available for this activity yet."
+msgstr "Raytracing ist für diese Aktivität noch nicht verfügbar."
+
+msgid "Ray tracing applies only to the main view."
+msgstr "Raytracing gilt nur für die Hauptansicht."
+
+msgid "Ray tracing needs native sun shadows to be active."
+msgstr "Raytracing benötigt aktive native Sonnenschatten."
+
+msgid "This graphics device has not been checked for ray tracing."
+msgstr "Dieses Grafikgerät wurde noch nicht auf Raytracing geprüft."
+
+msgid "The ray-tracing device policy is missing or invalid."
+msgstr "Die Raytracing-Geräterichtlinie fehlt oder ist ungültig."
+
+msgid "This graphics device does not support ray queries."
+msgstr "Dieses Grafikgerät unterstützt keine Ray-Queries."
+
+msgid "This graphics device does not support the ray-tracing pipeline this build needs."
+msgstr "Dieses Grafikgerät unterstützt die Raytracing-Pipeline nicht, die diese Spielversion benötigt."
+
+msgid "Ray tracing is not offered on software or emulated graphics devices."
+msgstr "Raytracing wird auf Software- oder emulierten Grafikgeräten nicht angeboten."
+
+msgid "Ray tracing currently needs a discrete graphics card."
+msgstr "Raytracing benötigt derzeit eine dedizierte Grafikkarte."
+
+msgid "The graphics driver is too old for ray tracing; update it to enable this option."
+msgstr "Der Grafiktreiber ist zu alt für Raytracing; aktualisiere ihn, um diese Option zu nutzen."
+
+msgid "The graphics card does not have enough video memory for ray tracing."
+msgstr "Die Grafikkarte hat nicht genug Videospeicher für Raytracing."
+
+msgid "Ray tracing will run a short self-test before it is enabled."
+msgstr "Raytracing führt vor dem Einschalten einen kurzen Selbsttest aus."
+
+msgid "Ray tracing failed its self-test on this graphics device."
+msgstr "Raytracing hat seinen Selbsttest auf diesem Grafikgerät nicht bestanden."
+
+msgid "Ray tracing was disabled because the last session using it did not end cleanly. Turn it off and keep the change to try again."
+msgstr "Raytracing wurde deaktiviert, weil die letzte Sitzung damit nicht sauber beendet wurde. Schalte es aus und behalte die Änderung bei, um es erneut zu versuchen."
+
+msgid "Ray tracing is unavailable."
+msgstr "Raytracing ist nicht verfügbar."

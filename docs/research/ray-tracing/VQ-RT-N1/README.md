@@ -2,7 +2,7 @@
 
 [Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [E3 sun seam](../VQ-RT-E3/README.md) · [Lane tooling](../../../../tools/graphics/raytracing/README.md)
 
-**Result:** a second engine patch lets chosen omni and spot lights trace their own visibility in the Forward+ light loop. In a night test scene a field lamp now makes the aircraft cast a sharp shadow, and a landing light carried inside the airframe keeps its full beam instead of being swallowed by its own aircraft. This is a probe in a test scene; the game's lights are not wired to it yet.
+**Result:** a second engine patch lets chosen omni and spot lights trace their own visibility in the Forward+ light loop. In a night test scene a field lamp now makes the aircraft cast a sharp shadow, and a landing light carried inside the airframe keeps its full beam instead of being swallowed by its own aircraft. The game's landing light and field floods are wired to it behind a developer argument and work in one night capture.
 
 ![Without and with ray-traced light shadows](night-lights-plain-vs-traced.jpg)
 
@@ -26,9 +26,22 @@
 2. **This is the case shadow maps failed.** The [shadow plan](../../../plans/shadows.md#evidence-and-retained-decisions) records that landing-light shadow maps "broadly darkened their own airframe-occluded beam" and that bias did not repair it.
 3. The lamp's shadow of the aircraft is sharp and correctly placed from three views. Soft edges would need a larger jitter disc than the 5 cm cap.
 
+## In the game
+
+Later the same day the flight controller was extended to collect the game's own lights: [`light_selection.gd`](../../../../app/render/ray_tracing/light_selection.gd) and [`controller.gd`](../../../../app/render/ray_tracing/controller.gd), still behind the developer argument `--rt=aircraft_shadows`, with `--rt_lights=off` for comparison.
+
+![Club field at night without and with ray-traced light shadows](in-game-night.jpg)
+
+- Night capture on the Club field with airfield lighting on, the Ugly Stik on the runway, chase view, patched engine with patches 0001–0004. The controller listed seven lights: the aircraft's landing light with a computed stop distance of 0.37 m, and six field floods 43–55 m away at 0.20 m, four samples each.
+- The landing light's beam is intact. A field flood now throws the aircraft's long shadow across the grass, lower left in the right-hand image.
+- The sun was not casting, so the controller reported `native_shadows_inactive`, kept the aircraft in the shadow maps and traced the lamps only, with a sun direction that matches no light.
+- No validation message, with synchronization validation enabled.
+- Lights are chosen in the order landing lights, LED spill lights, field lights within 60 m, nearest first, eight at most. The candidate list is rescanned every 120 frames; only the candidates are read each frame.
+- Headless tests: `test_rt_lights.gd`, 77 checks.
+
 ## Not done
 
-- No game light is listed yet: landing lights, LED spill lights and field floods still need the controller to collect them and choose stop distances.
+- LED spill lights were not lit in the capture, so their stop distance and their light on the airframe itself are unchecked.
 - No cost measurement. A light inside the aircraft's bounding sphere makes every fragment it lights trace.
 - Receivers are a flat ground with a standard material. Aircraft surfaces lit by their own LEDs, the game's ground and grass shaders, and transparent surfaces are unchecked.
 - No motion, and one aircraft.

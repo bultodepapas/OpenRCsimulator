@@ -14072,3 +14072,81 @@ msgstr "この機体にはクラブ飛行場か緑の楽園を選んでくださ
 
 msgid "Preparing Pontocho"
 msgstr "先斗町を準備中"
+
+msgid "Ray tracing (experimental)"
+msgstr "レイトレーシング（実験的）"
+
+msgid "Ray-tracing quality"
+msgstr "レイトレーシング品質"
+
+msgid "Aircraft shadows"
+msgstr "機体の影"
+
+msgid "Experimental. Traces the aircraft's sun shadow on graphics cards that support ray tracing. Automatic graphics never turns it on. Changes apply at the next flight."
+msgstr "実験的機能です。レイトレーシング対応のグラフィックカードで機体の太陽光の影を計算します。自動グラフィック設定では有効になりません。変更は次のフライトから反映されます。"
+
+msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
+msgstr "品質を上げるとより多くの光線を追跡し、影の輪郭が滑らかになりますが、GPU 時間も増えます。"
+
+msgid "This graphics card has not been tested with ray tracing; it may not work."
+msgstr "このグラフィックカードはレイトレーシングでのテストが行われていません。正しく動作しない場合があります。"
+
+msgid "Ray tracing: Requested %s → Active %s"
+msgstr "レイトレーシング：要求 %s → 有効 %s"
+
+msgid "Changes apply at the next flight."
+msgstr "変更は次のフライトから反映されます。"
+
+msgid "Ray tracing is turned off."
+msgstr "レイトレーシングはオフです。"
+
+msgid "This ray-tracing mode is not available in this build yet."
+msgstr "このレイトレーシングモードは、このゲームビルドではまだ利用できません。"
+
+msgid "Ray tracing needs the Forward+ renderer."
+msgstr "レイトレーシングには Forward+ レンダラーが必要です。"
+
+msgid "Ray tracing is not available for this activity yet."
+msgstr "このアクティビティではレイトレーシングはまだ利用できません。"
+
+msgid "Ray tracing applies only to the main view."
+msgstr "レイトレーシングはメインビューにのみ適用されます。"
+
+msgid "Ray tracing needs native sun shadows to be active."
+msgstr "レイトレーシングには、ネイティブの太陽光の影が有効である必要があります。"
+
+msgid "This graphics device has not been checked for ray tracing."
+msgstr "このグラフィックデバイスはレイトレーシングの確認がまだ行われていません。"
+
+msgid "The ray-tracing device policy is missing or invalid."
+msgstr "レイトレーシングのデバイスポリシーが見つからないか、無効です。"
+
+msgid "This graphics device does not support ray queries."
+msgstr "このグラフィックデバイスはレイクエリに対応していません。"
+
+msgid "This graphics device does not support the ray-tracing pipeline this build needs."
+msgstr "このグラフィックデバイスは、このゲームビルドに必要なレイトレーシングパイプラインに対応していません。"
+
+msgid "Ray tracing is not offered on software or emulated graphics devices."
+msgstr "ソフトウェアまたはエミュレートされたグラフィックデバイスではレイトレーシングを利用できません。"
+
+msgid "Ray tracing currently needs a discrete graphics card."
+msgstr "現在、レイトレーシングには専用グラフィックカードが必要です。"
+
+msgid "The graphics driver is too old for ray tracing; update it to enable this option."
+msgstr "グラフィックドライバーが古いため、レイトレーシングを使えません。このオプションを使うにはドライバーを更新してください。"
+
+msgid "The graphics card does not have enough video memory for ray tracing."
+msgstr "グラフィックカードのビデオメモリが不足しているため、レイトレーシングを使えません。"
+
+msgid "Ray tracing will run a short self-test before it is enabled."
+msgstr "レイトレーシングを有効にする前に、短いセルフテストを実行します。"
+
+msgid "Ray tracing failed its self-test on this graphics device."
+msgstr "このグラフィックデバイスでレイトレーシングのセルフテストに失敗しました。"
+
+msgid "Ray tracing was disabled because the last session using it did not end cleanly. Turn it off and keep the change to try again."
+msgstr "前回レイトレーシングを使ったセッションが正常に終了しなかったため、無効になりました。再試行するには、オフにして変更を保存してください。"
+
+msgid "Ray tracing is unavailable."
+msgstr "レイトレーシングは利用できません。"
