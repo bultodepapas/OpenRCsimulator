@@ -4,8 +4,12 @@ extends SceneTree
 
 
 class ProbeDriver extends "res://debug/godtest_driver.gd":
+	var runtime_reports := 0
 	func _ready() -> void: pass
 	func _process(_delta: float) -> void: pass
+	func _write_json(filename: String, _value: Dictionary) -> void:
+		if filename == "runtime.json":
+			runtime_reports += 1
 
 
 class FakePilot extends RefCounted:
@@ -44,6 +48,7 @@ class FakeHome extends RefCounted:
 
 
 class FakeApp extends Node:
+	signal preparation_drained
 	var flight: Node
 	var ground_vehicle: Node
 	var pause_menu: Node
@@ -53,6 +58,8 @@ class FakeApp extends Node:
 	var _keyboard_reader: Callable
 	var screens := FakeScreenStack.new()
 	var ended := 0
+	func shutdown_home_flight_preparation() -> void:
+		await preparation_drained
 	func open_pause() -> void: pause_menu = self
 	func end_flight() -> void:
 		ended += 1
@@ -94,6 +101,7 @@ func _run() -> void:
 	await _pilot_failure_ends_phase_only()
 	await _accident_keeps_home_return()
 	await _success_phase_completes()
+	_completion_waits_for_preparation()
 	_sealed_run_stays_quiet()
 	print("GOD_OUTCOME_TESTS: ", failures, " failed")
 	quit(0 if failures == 0 else 1)
@@ -174,6 +182,17 @@ func _success_phase_completes() -> void:
 	_check(driver.phase.get("name") == "recover" and driver.phase.get("pilot", {}).get("done") == true, "a completed pilot phase stays open for its normal end")
 	driver._end()
 	_check(driver.phases.back().get("status") == "complete" and driver.failure_snapshot.is_empty(), "completed phase has no failure snapshot")
+	_teardown(fixture)
+
+
+func _completion_waits_for_preparation() -> void:
+	var fixture := _setup("success")
+	var driver: ProbeDriver = fixture.driver
+	driver._finish(true)
+	_check(driver.sealed and driver.finishing and not driver.running, "measurement stops while the worker drains")
+	_check(driver.runtime_reports == 0, "supervisor cannot quit while the worker is active")
+	fixture.app.preparation_drained.emit()
+	_check(driver.runtime_reports == 1 and not driver.finishing, "drain releases the supervisor")
 	_teardown(fixture)
 
 
