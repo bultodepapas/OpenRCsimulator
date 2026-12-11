@@ -224,8 +224,8 @@ gate; that exit does not establish terminal workflow status. `--once` with
 
 The optional `--status-file` exclusively reserves a fresh path and atomically
 replaces its own JSON snapshots. It stores expected identity, observed attempt,
-job/active-step/timing summaries and the observer exit result. It contains no
-credentials or raw logs. It is a recovery hint, not an authenticated receipt,
+available job attempts, active-step/timing summaries and the observer exit result.
+It contains no credentials or raw logs. It is a recovery hint, not an authenticated receipt,
 proof of a live owner, instant notification or verification of release bytes.
 `publication_gates_succeeded: false` means success is not established; inspect
 the observer exit code and observed run state to distinguish pending from failure.
