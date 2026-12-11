@@ -22,6 +22,8 @@ The option is delivered as a ladder. Each tier is a visible improvement on its o
 | 7 | Indirect light from ground and sky on the aircraft and under cover. Conditional. | G |
 | 8 | Path tracing with NVIDIA's reconstruction for the fastest cards, and as a reference for stills and replays. Conditional. | P |
 
+Inputs for tiers 3 to 6 beyond the first delivery: [content census and technique review](../research/ray-tracing/2026-12-11-next-tier-inputs.md).
+
 The owner's target, stated on 2026-12-11, is ray tracing across the whole game: sun and moon shadows, the aircraft, lighting, night flying, LEDs and lamps. The hardware ladder is the RTX 3060 Ti first, then the RTX 3090, then current top cards with NVIDIA's technologies.
 
 | Hardware class | Intended preset | Tiers |
@@ -235,7 +237,8 @@ Each step ends with evidence under `docs/research/ray-tracing/<step>/` and a ret
 | N1 | Engine patch 0002 and the controller's light collection work: probe and one night capture of the game with a landing light and six field floods traced. Open: LED spill lights, cost, soft edges, hysteresis as lights enter and leave range | [N1 record](../research/ray-tracing/VQ-RT-N1/README.md) |
 | O1 | Engine patch 0004 works in an overcast probe and in the game under the overcast sky; four rays cost 0.03 ms in flight. Open: night capture, close-view cost, a setting | [O1 record](../research/ray-tracing/VQ-RT-O1/README.md) |
 | S5 | Static field objects trace behind `--rt_world=on`: 7 objects on Club, 0.17 ms in flight, review fixes made. Open: GPU captures after the fixes and under the Native technique, the barrier's large bound, people and vehicles | [S5 record](../research/ray-tracing/VQ-RT-S5/README.md) |
-| P1 | First look on Linux: the fork's path tracer renders the aircraft but not the game's own shaders. Recommendation: stop; reopening is an owner decision. Open only if wanted: the Windows run with Ray Reconstruction | [P1 record](../research/ray-tracing/VQ-RT-P1/README.md) |
+| P1 | First look on Linux: the fork's path tracer renders the aircraft but not the game's own shaders. Decision, delegated by the owner: stop. Reopen if the fork gains ray-differential support for custom shaders | [P1 record](../research/ray-tracing/VQ-RT-P1/README.md) |
+| E4 | Specified on 2026-12-11 from a reading of the fork's source; stage 1 being drafted | [Step](#63-engine-lane-and-integrated-shadows) |
 | S2, S3, S4, S6, E2, X | Not started. S2's motion check is done in the probe on both seams and its cost table is in the E3 record | [E3 record](../research/ray-tracing/VQ-RT-E3/README.md#paired-runs) |
 
 ### 6.1 Foundation
@@ -343,6 +346,18 @@ Each step ends with evidence under `docs/research/ray-tracing/<step>/` and a ret
 - Move static opaque world casters to the ray-traced set with merged BLAS. Decide terrain by measurement.
 - Proof: census; tier 2 budget; low-sun long-shadow cases; no change to vegetation shadows.
 
+**VQ-RT-E4 — Engine-owned caster scene (added 2026-12-11; three stages)**
+
+The caster scene moves from GDScript into the engine lane, following the owner's direction of 2026-12-11 towards native code. Today the application extracts triangles on the CPU, uploads its own buffers and rebuilds the TLAS through the scripting API; MultiMesh batches and skinned meshes cannot join. Reference: the NVIDIA fork builds its acceleration structures in C++ from the raster buffers ([P1 record](../research/ray-tracing/VQ-RT-P1/README.md)); it is MIT-licensed, so the reusable parts may be adapted with the notice kept.
+
+- **Marking.** A server call marks an instance as a ray-traced caster and keeps a list per scenario. Not a render layer: layers are taken by the game.
+- **Stage 1, static and rigid meshes.** One BLAS per mesh surface, built from the raster vertex and index buffers without a copy, cached and freed with the mesh; a TLAS over the scenario's marked instances rebuilt each frame before the pass that reads it; caster bounds and a status record with counts, bytes and build times computed by the engine.
+- **Stage 2, MultiMesh.** One BLAS instanced per item from the batch's transforms. This brings people, parked vehicles and parked aircraft into tier 2.
+- **Stage 3, skinned meshes.** Build from the skinning output buffer and refit each frame; needs a refit call in the RD layer.
+- **Rules.** The startup setting gates everything, including the extra buffer usage flags the fork adds to every mesh on capable devices: with the setting off no buffer, list or code path changes, and the feature-off image stays byte-identical. Memory is counted where structures are created, with a budget and eviction. BLAS builds per frame are capped.
+- **Application.** The controller marks casters and keeps ownership, admission, the self-test and the developer arguments. The GDScript registry stays as the route for the official engine's composite seam and as the reference the engine scene is compared against.
+- Proof: the same visibility image as the GDScript registry on the F6 aircraft and the Club static world; F2 and feature-off identity unchanged; validation clean; CPU cost per frame not above the registry's 0.1 ms; a people batch and a parked vehicle casting on the Club field after stage 2.
+
 **VQ-RT-S6 — Product qualification (5 days, needs X1)**
 
 - Eleven alternating Off and On process pairs on the exported package; recovery and crash-latch cases; Windows row on the RTX 3090; owner flight review.
@@ -355,10 +370,12 @@ Each starts only after its trigger is shown on captures from the delivered tiers
 | Step | Trigger | Work | Gate |
 | --- | --- | --- | --- |
 | VQ-RT-N1 | Requested by the owner on 2026-12-11; needs the engine lane's sun seam | Ray-traced shadows for positional lights in the engine's light loop: one to four rays toward the light, jittered over its size. Lights are chosen by the existing lighting budget: aircraft landing and spill lights first, then field lamps near the pilot. The emitter's own lamp housing is excluded by a short minimum ray distance. | Light no longer passes through wings and fuselage at night; cost per light measured; tier budget set from the measurement |
+| VQ-RT-N2 | Added 2026-12-11: navigation and strobe LEDs are emissive meshes and light nothing ([census](../research/ray-tracing/2026-12-11-next-tier-inputs.md#night-lights)) | A small proxy light at each LED, created only while ray-traced light shadows are effective and following the LED's colour and strobe pattern; inside the existing lighting budget. The engine's limit of 8 traced lights rises, chosen per cluster by contribution. LED strip spill lights get their first capture here. | LEDs light the wing and the ground at night without passing through the airframe; nothing changes with ray tracing Off; cost per light measured |
 | VQ-RT-O1 | Aircraft or objects look detached under overcast, dusk or night after tier 2 | Compare SSAO, ray-traced gather and both. Rays of a few metres, half resolution, reuse of the engine's blur. Decide how vegetation keeps its occlusion. | Demonstrated gap and a chosen design |
 | VQ-RT-O2 | O1 positive | Occlusion seam and application wiring; double-darkening check against SSAO and contact cues | Tier 4 budget and benefit |
 | VQ-RT-M1 | Tier 5 wanted for tier 6, or vegetation shadows judged the limiting defect | Material table: one texture array of albedo and alpha per registered material, sampled at candidate hits. Static vegetation first. | Alpha decision matches the reference; cost per alpha layer measured |
 | VQ-RT-M2 | M1 positive | Move static vegetation to the ray-traced set. Wind-deformed trees only if a per-frame rebuild fits. Trial opacity micromaps where the device accelerates them. | Tier budgets hold on Club |
+| VQ-RT-R0 | Added 2026-12-11: glossy aircraft surfaces reflect the sky where the airframe or the ground blocks it | Ray-traced specular occlusion in the engine's reflection path: for pixels below a roughness limit, one ray along the reflection direction against the caster scene scales the sky and probe reflection. No material table. | Canopy, film and metal lose the false sky reflection in a close view; cost measured; no change on rough surfaces |
 | VQ-RT-R1 | M2 delivered | Lake reflection as a drop-in for the planar texture: trace the mirrored view ray, shade hits from the material table, sun visibility and sky. One ray per pixel, no denoiser. | Costs no more than the planar path; aircraft, trees and horizon present and stable |
 | VQ-RT-R2 | A demonstrated canopy or film reflection defect | Mirror-like canopy reflection only | Its own budget |
 | VQ-RT-G1 | A demonstrated indirect-light gap | A sparse probe field updated over many frames | Separate plan before code |
@@ -380,7 +397,7 @@ Each starts only after its trigger is shown on captures from the delivered tiers
 2. F2. It decides the route.
 3. F3, F4 and F5 in parallel on separate files. Then F6.
 4. S1, S2, S3. E1 can run alongside them after F2.
-5. E2, then E3, then S4 and S5.
+5. E2, then E3, then S4 and S5. E4 follows S5 and replaces its script-side intake on the lane engine.
 6. X1, then S6.
 
 One runtime candidate at a time. GPU measurements on Uranio are serialized under one owner.
@@ -452,7 +469,8 @@ After two materially different failed approaches to one gate, record the counter
 | Move the engine pin to 4.8 stable before the engine lane starts | Yes, if GDU has qualified it by then. |
 | Keep or tag the two audit branches | **Done 2026-12-11:** tags `audit/VQ-RT-ray-tracing-2026-11-20-evidence` and `audit/VQ-RT-nvidia-2026-12-06-evidence` are pushed. |
 | Use NRD under NVIDIA's proprietary licence if a denoiser becomes necessary | Defer. The design avoids a temporal denoiser. |
-| Try the NVIDIA fork's path tracer on the RTX 3090 | Optional, after tier 2, as VQ-RT-P1. |
+| Try the NVIDIA fork's path tracer on the RTX 3090 | **Decided 2026-12-11, delegated to the lead:** stopped after the [first look](../research/ray-tracing/VQ-RT-P1/README.md). The game's own shaders do not compile as hit shaders there. The top tier is built from the hybrid tiers inside the project's own engine patches instead. Reopen if the fork gains ray-differential support for custom shaders. |
+| Direction for all later tiers | **Stated 2026-12-11:** towards native engine code in C++, robustness and optional graphical quality. New ray-tracing work goes into the engine lane first; GDScript keeps orchestration, settings and admission. |
 
 ## 11. Not planned
 

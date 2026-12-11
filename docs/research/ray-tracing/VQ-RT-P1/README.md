@@ -2,7 +2,7 @@
 
 [Plan](../../../plans/optional-ray-tracing.md#64-later-tiers) · [NVIDIA lane for Windows](../../../../tools/graphics/native/README.md) · [Probe](../../../../research/performance/raytracing/p1_pathtrace_probe.gd)
 
-**Result:** the fork's path tracer runs on the Linux RTX 3060 Ti and renders the game's aircraft with reflections and exact shadows. It does not render the game: the ground, grass, sky, trees and buildings are missing, because the game's own shaders fail to compile as ray-tracing hit shaders. **Recommendation: do not continue with a path-traced mode now.** The hybrid tiers of the plan stay the product path. Reopening it is an owner decision.
+**Result:** the fork's path tracer runs on the Linux RTX 3060 Ti and renders the game's aircraft with reflections and exact shadows. It does not render the game: the ground, grass, sky, trees and buildings are missing, because the game's own shaders fail to compile as ray-tracing hit shaders. **Decision, delegated to the lead by the owner on 2026-12-11: stop the path-traced mode.** The hybrid tiers inside the project's own engine patches stay the product path, including the top tier.
 
 This is a Linux look without DLSS. The Windows trial with Ray Reconstruction on the RTX 3090 is still open, but it cannot change the coverage finding.
 

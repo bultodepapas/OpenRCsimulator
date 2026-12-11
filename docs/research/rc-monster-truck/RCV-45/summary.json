@@ -1,6 +1,6 @@
 {
   "format": "openrc-rcv45-prepared-geometry-evidence-v1",
-  "source_base_commit": "b433e420d",
+  "source_base_commit": "b433e420d50b8597476f0edaea3926060cabd6d4",
   "current_head_at_summary": "85f3c4a24dec2c545f192d7b94bf87af266c0efb",
   "source_files": {
     "app/physics/ground_vehicle/airfield_course.gd": "1312729ae0a93b6db89dcda414f87c1366a6343205599980e633193d5c82a6e8",
@@ -594,7 +594,7 @@
     "native_before_sha256": "ba8b3457485830f6fe261919b38e72e687a909f26470148fcda17ee03cc79be1",
     "native_after_sha256": "14685000f85806c88f62dca238a93856eebb4d24da9ba48feb239c1f9992826d"
   },
-  "target_status": "fresh Megatron paired roster in progress; previous roster retained as diagnostic because local VM functional checks overlapped 22:17\u201322:18 UTC",
+  "target_status": "complete headless comparison on Megatron; rendered cases not launched; Uranio attempts aborted/refused before timing",
   "open_gates": [
     "native Windows build and geometry parity",
     "exported packages and required CI",
@@ -602,5 +602,337 @@
     "500 us mean target",
     "physical calibration",
     "separate preparation and retained-memory cost acceptance"
+  ],
+  "target_headless": {
+    "host": "Megatron CT206 on i5-10500",
+    "engine": "4.8.beta2.official.cafc17a19 debug editor",
+    "affinity": [
+      3
+    ],
+    "nice": 19,
+    "scope": "monitored shared host, three alternating rounds; Frigate and other services active; no lead Godot overlap in this roster",
+    "results": {
+      "bisonte": {
+        "before": {
+          "mean_us": 3340.025,
+          "p95_us": 4546.0,
+          "maximum_us": 7851.0,
+          "timed_ticks": 1440,
+          "round_means_us": [
+            3301.9375,
+            3287.34375,
+            3430.79375
+          ]
+        },
+        "after": {
+          "mean_us": 2628.60625,
+          "p95_us": 3663.0,
+          "maximum_us": 5820.0,
+          "timed_ticks": 1440,
+          "round_means_us": [
+            2604.0583333333334,
+            2549.4958333333334,
+            2732.264583333333
+          ]
+        },
+        "reduction_percent": 21.299803145186047,
+        "trajectory_sha256": "5fca0b17386ab69953b47cbfc58928b682c225b877497bf986a56f3638c5722e"
+      },
+      "monster": {
+        "before": {
+          "mean_us": 4077.6878472222224,
+          "p95_us": 5466.0,
+          "maximum_us": 11428.0,
+          "timed_ticks": 2880,
+          "round_means_us": [
+            4055.0760416666667,
+            4085.147916666667,
+            4092.8395833333334
+          ]
+        },
+        "after": {
+          "mean_us": 3394.909722222222,
+          "p95_us": 4648.0,
+          "maximum_us": 7761.0,
+          "timed_ticks": 2880,
+          "round_means_us": [
+            3492.440625,
+            3404.5354166666666,
+            3287.753125
+          ]
+        },
+        "reduction_percent": 16.74424699931649,
+        "trajectory_sha256": "7da6584b0478e423010776859b39252036c7c8cc2af8e9c267679980a59ea1c6"
+      }
+    },
+    "reports": [
+      {
+        "round": 1,
+        "vehicle": "bisonte",
+        "version": "before",
+        "report": "round-1-bisonte-before.json",
+        "report_sha256": "3ea4a8e865ae073773bb79b4fff9bc56f9b78e239363047ce8f8cf6e18dc1107",
+        "trajectory_sha256": "5fca0b17386ab69953b47cbfc58928b682c225b877497bf986a56f3638c5722e",
+        "accepted_control_tape_sha256": null,
+        "vehicle_sha256": "795dd4cbadc57d4a176f853c95d22e78c141ecf96435a331b9cc199ca05c9a96",
+        "track_id": "bisonte-dirt-circuit",
+        "tick_cost": {
+          "maximum_us": 7607.0,
+          "mean_us": 3301.9375,
+          "median_us": 3092.0,
+          "minimum_us": 2685.0,
+          "p95_us": 4687.0,
+          "samples": 480
+        }
+      },
+      {
+        "round": 1,
+        "vehicle": "bisonte",
+        "version": "after",
+        "report": "round-1-bisonte-after.json",
+        "report_sha256": "bd003aa013c15cd8e44f113f49c679ffd5feea196a378d46ba4dec3b82e06a2c",
+        "trajectory_sha256": "5fca0b17386ab69953b47cbfc58928b682c225b877497bf986a56f3638c5722e",
+        "accepted_control_tape_sha256": null,
+        "vehicle_sha256": "795dd4cbadc57d4a176f853c95d22e78c141ecf96435a331b9cc199ca05c9a96",
+        "track_id": "bisonte-dirt-circuit",
+        "tick_cost": {
+          "maximum_us": 5772.0,
+          "mean_us": 2604.0583333333334,
+          "median_us": 2494.0,
+          "minimum_us": 2171.0,
+          "p95_us": 3403.0,
+          "samples": 480
+        }
+      },
+      {
+        "round": 1,
+        "vehicle": "monster",
+        "version": "before",
+        "report": "round-1-monster-before.json",
+        "report_sha256": "e8a80c02f3bb9cb24e21ec5c56c6d38dc10dd16482e543bcad2c89555224cf20",
+        "trajectory_sha256": "7da6584b0478e423010776859b39252036c7c8cc2af8e9c267679980a59ea1c6",
+        "accepted_control_tape_sha256": "9dbef48a5be74e68351e3df4095c3b160f5171afcfb0b632fdc0baceb704feb4",
+        "vehicle_sha256": "088a71ccd4988e72a0947a860460d8195463cb3fbff7462033ea0031c713564c",
+        "track_id": "bisonte-dirt-circuit",
+        "tick_cost": {
+          "maximum_us": 9734.0,
+          "mean_us": 4055.0760416666667,
+          "median_us": 3811.0,
+          "minimum_us": 3232.0,
+          "p95_us": 5490.0,
+          "samples": 960
+        }
+      },
+      {
+        "round": 1,
+        "vehicle": "monster",
+        "version": "after",
+        "report": "round-1-monster-after.json",
+        "report_sha256": "37b527d4479cee3c9c53f617af82a96ea5f1a0885a146ffdb47e7f31803b2339",
+        "trajectory_sha256": "7da6584b0478e423010776859b39252036c7c8cc2af8e9c267679980a59ea1c6",
+        "accepted_control_tape_sha256": "9dbef48a5be74e68351e3df4095c3b160f5171afcfb0b632fdc0baceb704feb4",
+        "vehicle_sha256": "088a71ccd4988e72a0947a860460d8195463cb3fbff7462033ea0031c713564c",
+        "track_id": "bisonte-dirt-circuit",
+        "tick_cost": {
+          "maximum_us": 7761.0,
+          "mean_us": 3492.440625,
+          "median_us": 3287.0,
+          "minimum_us": 2659.0,
+          "p95_us": 4913.0,
+          "samples": 960
+        }
+      },
+      {
+        "round": 2,
+        "vehicle": "monster",
+        "version": "after",
+        "report": "round-2-monster-after.json",
+        "report_sha256": "bf4771960799970080d192053a2e9c62b6ff527e35a95509a02f8d6d755328b4",
+        "trajectory_sha256": "7da6584b0478e423010776859b39252036c7c8cc2af8e9c267679980a59ea1c6",
+        "accepted_control_tape_sha256": "9dbef48a5be74e68351e3df4095c3b160f5171afcfb0b632fdc0baceb704feb4",
+        "vehicle_sha256": "088a71ccd4988e72a0947a860460d8195463cb3fbff7462033ea0031c713564c",
+        "track_id": "bisonte-dirt-circuit",
+        "tick_cost": {
+          "maximum_us": 7522.0,
+          "mean_us": 3404.5354166666666,
+          "median_us": 3226.0,
+          "minimum_us": 2682.0,
+          "p95_us": 4710.0,
+          "samples": 960
+        }
+      },
+      {
+        "round": 2,
+        "vehicle": "monster",
+        "version": "before",
+        "report": "round-2-monster-before.json",
+        "report_sha256": "4e765ee226ddaa9b2017af330f13f0e9a502df16c908b6e3f85c7a8ebef491aa",
+        "trajectory_sha256": "7da6584b0478e423010776859b39252036c7c8cc2af8e9c267679980a59ea1c6",
+        "accepted_control_tape_sha256": "9dbef48a5be74e68351e3df4095c3b160f5171afcfb0b632fdc0baceb704feb4",
+        "vehicle_sha256": "088a71ccd4988e72a0947a860460d8195463cb3fbff7462033ea0031c713564c",
+        "track_id": "bisonte-dirt-circuit",
+        "tick_cost": {
+          "maximum_us": 8924.0,
+          "mean_us": 4085.147916666667,
+          "median_us": 3938.0,
+          "minimum_us": 3263.0,
+          "p95_us": 5376.0,
+          "samples": 960
+        }
+      },
+      {
+        "round": 2,
+        "vehicle": "bisonte",
+        "version": "after",
+        "report": "round-2-bisonte-after.json",
+        "report_sha256": "f64d1f1dc1799a453d84674d53182b07396872e36f27c9bc75ca686dbfdd7bea",
+        "trajectory_sha256": "5fca0b17386ab69953b47cbfc58928b682c225b877497bf986a56f3638c5722e",
+        "accepted_control_tape_sha256": null,
+        "vehicle_sha256": "795dd4cbadc57d4a176f853c95d22e78c141ecf96435a331b9cc199ca05c9a96",
+        "track_id": "bisonte-dirt-circuit",
+        "tick_cost": {
+          "maximum_us": 5820.0,
+          "mean_us": 2549.4958333333334,
+          "median_us": 2411.0,
+          "minimum_us": 2166.0,
+          "p95_us": 3646.0,
+          "samples": 480
+        }
+      },
+      {
+        "round": 2,
+        "vehicle": "bisonte",
+        "version": "before",
+        "report": "round-2-bisonte-before.json",
+        "report_sha256": "27015146ad639f0886984d9c6dae52210832d4368e74a87c65a2de8fc3c5cc89",
+        "trajectory_sha256": "5fca0b17386ab69953b47cbfc58928b682c225b877497bf986a56f3638c5722e",
+        "accepted_control_tape_sha256": null,
+        "vehicle_sha256": "795dd4cbadc57d4a176f853c95d22e78c141ecf96435a331b9cc199ca05c9a96",
+        "track_id": "bisonte-dirt-circuit",
+        "tick_cost": {
+          "maximum_us": 5103.0,
+          "mean_us": 3287.34375,
+          "median_us": 3203.0,
+          "minimum_us": 2676.0,
+          "p95_us": 4155.0,
+          "samples": 480
+        }
+      },
+      {
+        "round": 3,
+        "vehicle": "bisonte",
+        "version": "before",
+        "report": "round-3-bisonte-before.json",
+        "report_sha256": "ef92ba67487e3a6d22f51855e46aaf8a5028a84e71b079188337d73c9ae2f935",
+        "trajectory_sha256": "5fca0b17386ab69953b47cbfc58928b682c225b877497bf986a56f3638c5722e",
+        "accepted_control_tape_sha256": null,
+        "vehicle_sha256": "795dd4cbadc57d4a176f853c95d22e78c141ecf96435a331b9cc199ca05c9a96",
+        "track_id": "bisonte-dirt-circuit",
+        "tick_cost": {
+          "maximum_us": 7851.0,
+          "mean_us": 3430.79375,
+          "median_us": 3286.0,
+          "minimum_us": 2711.0,
+          "p95_us": 4806.0,
+          "samples": 480
+        }
+      },
+      {
+        "round": 3,
+        "vehicle": "bisonte",
+        "version": "after",
+        "report": "round-3-bisonte-after.json",
+        "report_sha256": "6f1b9a6a494ce322b4d1b22130ff81c4c5333dbbdd6068f87b8d853bfbf1dd4f",
+        "trajectory_sha256": "5fca0b17386ab69953b47cbfc58928b682c225b877497bf986a56f3638c5722e",
+        "accepted_control_tape_sha256": null,
+        "vehicle_sha256": "795dd4cbadc57d4a176f853c95d22e78c141ecf96435a331b9cc199ca05c9a96",
+        "track_id": "bisonte-dirt-circuit",
+        "tick_cost": {
+          "maximum_us": 5155.0,
+          "mean_us": 2732.264583333333,
+          "median_us": 2589.0,
+          "minimum_us": 2158.0,
+          "p95_us": 3983.0,
+          "samples": 480
+        }
+      },
+      {
+        "round": 3,
+        "vehicle": "monster",
+        "version": "before",
+        "report": "round-3-monster-before.json",
+        "report_sha256": "d5b8c538579d6c89de934d383f318254b4422a1818d4212735a26832d8c6c25a",
+        "trajectory_sha256": "7da6584b0478e423010776859b39252036c7c8cc2af8e9c267679980a59ea1c6",
+        "accepted_control_tape_sha256": "9dbef48a5be74e68351e3df4095c3b160f5171afcfb0b632fdc0baceb704feb4",
+        "vehicle_sha256": "088a71ccd4988e72a0947a860460d8195463cb3fbff7462033ea0031c713564c",
+        "track_id": "bisonte-dirt-circuit",
+        "tick_cost": {
+          "maximum_us": 11428.0,
+          "mean_us": 4092.8395833333334,
+          "median_us": 3905.0,
+          "minimum_us": 3218.0,
+          "p95_us": 5548.0,
+          "samples": 960
+        }
+      },
+      {
+        "round": 3,
+        "vehicle": "monster",
+        "version": "after",
+        "report": "round-3-monster-after.json",
+        "report_sha256": "ee1107487755a50e4d4482a57b19913e58dab1351242983bf75f99c89d224c98",
+        "trajectory_sha256": "7da6584b0478e423010776859b39252036c7c8cc2af8e9c267679980a59ea1c6",
+        "accepted_control_tape_sha256": "9dbef48a5be74e68351e3df4095c3b160f5171afcfb0b632fdc0baceb704feb4",
+        "vehicle_sha256": "088a71ccd4988e72a0947a860460d8195463cb3fbff7462033ea0031c713564c",
+        "track_id": "bisonte-dirt-circuit",
+        "tick_cost": {
+          "maximum_us": 5495.0,
+          "mean_us": 3287.753125,
+          "median_us": 3175.0,
+          "minimum_us": 2676.0,
+          "p95_us": 4282.0,
+          "samples": 960
+        }
+      }
+    ],
+    "report": "tmp/rcv-native-geometry-20261211/target/megatron/attempt-03/RESULTS.md",
+    "teardown": {
+      "owner_closed": true,
+      "host_group_exists": false,
+      "host_lock_holders": [],
+      "guest_lock_holders": [],
+      "teardown": {
+        "reason": "owned_group_finished",
+        "error": null,
+        "owned_pids_remaining": [],
+        "guard_exit": 0,
+        "observer_trip": false,
+        "cgroup_removed": true,
+        "duration_s": 115.56702615998802
+      }
+    }
+  },
+  "rendered_target": {
+    "cases_launched": 0,
+    "scope": "1920x1080 Forward+/Vulkan, automatic/medium/100%, native required; requested configuration only",
+    "status": "blocked_before_launch",
+    "reasons": [
+      "Uranio foreign ray-tracing work repeatedly resumed",
+      "Megatron guest storage insufficient for isolated copies, imports and frozen snapshots"
+    ],
+    "meg_free_KiB": 5110764,
+    "two_source_copies_KiB": 4893368,
+    "remaining_before_imports_KiB": 217396,
+    "feasibility": "tmp/rcv-native-geometry-20261211/target/megatron/GPU-FEASIBILITY.md"
+  },
+  "rejected_or_superseded_attempts": [
+    "stateless per-query decoding: no clear gain",
+    "prepared builder copied a still-changing test API: parse failure, owned child terminated, final stable build passed",
+    "malformed-road regression red: four script errors, green passed",
+    "three sparse-project consumer failures: complete-project reruns passed",
+    "Uranio first monitor misclassified an owned new PID; clean abort before timing",
+    "Uranio retry refused foreign graphics",
+    "Megatron first cgroup delegation refused before engine",
+    "Megatron diagnostic roster overlapped lead VM functional work; final roster replaces it"
   ]
 }

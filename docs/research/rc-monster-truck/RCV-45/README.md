@@ -22,11 +22,13 @@ Seventeen focused regression scripts pass **703 checks**, including both session
 
 Independent review found a new malformed-preparation failure: a string surface table reached a typed preparation call before the old sampler could reject it. A checked red run reproduced four script errors. The guarded implementation passes **22 of the 703 checks**, rejecting malformed replacement courses while preserving the accepted session checkpoint, with no diagnostics. Three initial sparse-project consumer attempts lacked assets; fresh complete-project reruns pass and supersede those attempts. All failed/aborted attempts remain in the local evidence.
 
+The separate `session_observations.gd` control runs both cars at `track_technical`, `track_rollers` and `lake_shore`. All six cases match between committed pre-change sources/old native and final guarded sources/new native: **481 snapshots per case** of state, canonical telemetry, damage and event tape, plus accepted controls and the complete recording buffer. Each recording retains 481 samples, and each case restores its own matching-build checkpoint after perturbation. These fingerprints exclude source/backend identity fields that intentionally differ.
+
 ## Local paired control
 
 The development VM is `vscode-megatron`, i5-10500. Three alternating native/native controls use the same frozen project, current car integration and either the previous verified library or the prepared-context library. They isolate the optional capability; the previous-library control includes the new script fallback. Median per-run means are descriptive shared-VM measurements:
 
-| Vehicle / tape | Previous native library | Prepared geometry | CPU time reduction |
+| Vehicle / tape | Previous native library | Prepared geometry | Tick wall-time reduction |
 | --- | --- | --- | --- |
 | Bisonte, straight drive | 3.783 ms | 2.847 ms | 24.7% |
 | Monster, mixed controls | 4.668 ms | 3.635 ms | 22.1% |
@@ -35,12 +37,23 @@ All twelve trajectories match their corresponding previous hashes: Bisonte `5fca
 
 ## Target control and remaining gates
 
-Target measurements are collected under the owning physical-host guard and exclusive benchmark admission. The bundle contains the committed pre-change car sources and previous verified native library, plus the final candidate sources/library, exact probe files and external SHA-256 manifests. Old God Test snapshots are preserved.
+The final-source control ran on **Megatron CT206, i5-10500**, with the debug editor, one inherited logical CPU (`[3]`), nice 19 and idle I/O priority. Three alternating before/after rounds completed from **22:19:46 to 22:21:38 UTC** under the owning physical-host guard and benchmark locks. Frigate and other services remained active; this is monitored shared-host headless timing, not a claim that the whole physical host was idle. The bundle contains committed pre-change car sources and the previous verified native library, plus final candidate sources/library, exact probe files and SHA-256 manifests. Old God Test snapshots are preserved.
+
+| Vehicle | Before mean → after mean | Reduction | Before p95 → after p95 | Timed ticks per version |
+| --- | --- | --- | --- | --- |
+| Bisonte | 3.340 → 2.629 ms | 21.30% | 4.546 → 3.663 ms | 1,440 |
+| Monster Car 2 | 4.078 → 3.395 ms | 16.74% | 5.466 → 4.648 ms | 2,880 |
+
+The lead independently recomputed these pooled distributions from the twelve hash-verified raw reports. Trajectories match all six runs of each vehicle; Monster's accepted tape and all replay checks match. All fourteen checked invocations, including two imports, pass without errors. The guard sampled 51–68 °C CPU temperature, at least 3.52 GiB available memory, zero full memory PSI and eight healthy cameras. Teardown left no owned processes, cgroup or held locks. Monster p95 and both maximum ticks still exceed the 4.167 ms interval; the measured improvement does not close the general real-time gate.
+
+Uranio attempts stopped or refused before timing: a monitor initially misclassified an owned child and was corrected, then foreign ray-tracing work resumed. A first completed Megatron roster overlapped the lead's VM functional probe at 22:17–22:18 UTC; that entire roster remains diagnostic and is excluded from the table. The fresh roster above ran after those local Godot processes ended.
+
+Four 1080p Forward+/Vulkan car cases were considered but **none launched**. Megatron had 5,110,764 KiB free; two isolated full source copies alone would leave 217,396 KiB before imports, frozen snapshots or output. No old cache/source was deleted to make space. Rendered FPS, output/driver selection and pace under rendering therefore remain unmeasured.
 
 The candidate libraries are staged in isolated Linux verification/measurement projects. The normal two-platform installation/export gate is unchanged; a matching current Windows build, native Windows geometry parity and package qualification remain open. The 500 µs mean target, whole-app rendered performance and calibration also remain separate. A per-session script snapshot and native context replace repeated decoding; retained-memory and preparation-latency costs need their own measurements.
 
 ## Reproduction and evidence
 
-[summary.json](summary.json) retains source/binary identities, results and target status. Raw local evidence lives in `tmp/rcv-native-geometry-20261211/`. Source discovery, native migration analysis, terrain analysis, implementation, test drafting and independent challenge used bounded Terra/max helper assignments; the lead integrated the candidate and ran its checks.
+[summary.json](summary.json) retains source/binary identities, results and target status. Raw local evidence lives in `tmp/rcv-native-geometry-20261211/`; the final target receipt is `target/megatron/attempt-03/RESULTS.md` beneath it. Eight bounded helper assignments requested Terra/max for source analysis, implementation, tests, independent review and target execution; the lead integrated the candidate and checked the evidence.
 
 Build through the [native guide](../../../../research/rc-monster-truck/native/README.md), which runs the geometry core on each native platform. On a source copy with the current verified extension installed, run `research/rc-monster-truck/native/geometry_parity.gd` through the [checked runner](../../../tools/shared.md#one-godot-script). The existing `performance-r2/bench_active_session.gd` and `monster-car-2/rcv37/bench_session.gd` require fresh absolute `--output=<file.json>` values. Use exclusive performance admission on enrolled hosts, retain exact source/backend identities, and compare complete trajectories as well as distributions.
