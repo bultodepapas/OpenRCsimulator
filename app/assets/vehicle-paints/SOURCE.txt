@@ -99,8 +99,8 @@ source hashes. The covering shader uses the Extra's existing UV/UV2 data.
 guaro3d-twin-porter/jump_run*: "Jumper RC · Jump Run", an original
 drop-zone jump-ship sponsor livery for the Twin Porter (model by Luis
 Fernando Corado, guaro3d; geometry, UVs and articulation unchanged).
-jump_run.gdshader draws the white, red and charcoal climb-out band, door,
-altitude ladder and wing/tail tips in the model's rest frame and projects
+jump_run.gdshader draws the white, red and charcoal swash, dorsal streak, tail, door,
+nacelle cheat-lines and wing/tail tips in the model's rest frame and projects
 jump_run_decals.png per face side, so no lettering is mirrored. The atlas
 holds the official Jumper RC logo pixel-for-pixel (no scaling, recolouring
 or cropping) from avanti-s-a200/sponsors/jumper_rc_logo.png (SHA-256
@@ -108,7 +108,8 @@ or cropping) from avanti-s-a200/sponsors/jumper_rc_logo.png (SHA-256
 in that folder's SOURCE.txt); the paint red #b31e23 is sampled from it. The
 owner confirmed on 2026-12-11 that this Jumper livery and logo may be
 published. Jumper retains its trademark rights. The ram-air canopy drawing is
-original; JUMP RUN, JUMPERS EXIT and the fictional JR-15K marking use Black
+original; JUMPERS EXIT and the fictional JR-15K marking (and the atlas's
+unused JUMP RUN cell) use Black
 Ops One (SIL OFL 1.1, tools/skins/sources/silver-ace/). Rebuild or verify
 the atlas with tools/skins/build_twin_porter_jumper.py, which pins both
 source hashes.
@@ -120,27 +121,34 @@ assets/aircraft/extra-300-electric/extra-300-electric.glb through its four stock
 covering UVs. The official Radiolink logo (radiolink_logo.webp, SHA-256
 b6c11823396545adbe3717620858e204144350ae82265d11ef285c60c422c43d, from
 https://radiolink.com.cn/icon/radiolink_logo.webp, 2026-12-11) is only scaled
-and projected, aspect preserved, on both rear flanks, both upper wing panels and
-plates under both wings. Its unchanged copy and provenance are in
-tools/skins/sources/radiolink-extra-300-ep/. Red and charcoal are sampled from
-the logo; arcs, tips, keylines and the "T16D" lettering (bundled Noto Sans CJK
-JP, SIL OFL 1.1) are original. Radiolink retains its trademark rights; the owner
+and projected, aspect preserved, on both rear flanks. Under both wings the
+official white-on-black variant (radiolink-logo600.jpg, SHA-256
+94767feb27ac607aba7dbfea43e3e9649fc4ce1229968a783853c8f9a0af85b0, from
+https://radiolink.com.cn/icon/logo600.jpg, 2026-12-11) has only its empty black
+margin trimmed; its black field merges with the charcoal underside. Unchanged
+copies and provenance are in tools/skins/sources/radiolink-extra-300-ep/. Red and
+charcoal are sampled from the logo; the sunburst, rim arc, wedge, chevron, tips,
+separators and the "T16D" lettering (bundled Noto Sans CJK JP, SIL OFL 1.1) are
+original. Radiolink retains its trademark rights; the owner
 decided to publish this livery on 2026-12-11. Permission status: site/BRANDS.md.
 
 p51d-mustang-120/radiolink_red_arc*: "Radiolink Red Arc", an original
-air-race sponsor livery for the procedural P-51D. The shader paints white,
-charcoal and Radiolink red (sampled from the logo) in the airframe's object
-space, as the stock natural-metal finish does, and keeps its panel lines. The
-cowl, keylines, sweeping arc, red tips and red rudder are original; no
-historical unit markings or other company liveries are copied. The official
-Radiolink logo (radiolink_logo.webp, SHA-256
+air-race sponsor livery for the procedural P-51D ("Signal" concept). The shader
+paints white, charcoal and Radiolink red (sampled from the logo) in the
+airframe's object space, as the stock natural-metal finish does, and keeps its
+panel lines away from the logos. Red ripples radiate from the spinner across a
+charcoal cowl; the outermost becomes a charcoal-edged sweep that climbs over the
+spine into a red fin and rudder, and a matching wave crosses both wing faces into
+red tips. The design is original; no historical unit markings or other company
+liveries are copied. The official Radiolink logo (radiolink_logo.webp, SHA-256
 b6c11823396545adbe3717620858e204144350ae82265d11ef285c60c422c43d, from
 https://radiolink.com.cn/icon/radiolink_logo.webp, 2026-12-11) is only scaled
 (2x Lanczos) into radiolink_red_arc_logo.png and projected, aspect preserved,
-on both rear flanks, both upper wing panels and both wing undersides. Its
-unchanged copy and provenance are in p51d-mustang-120/sources/. Radiolink
-retains its trademark rights; the owner decided to publish this livery on
-2026-12-11. Rebuild or verify the atlas with tools/skins/build_p51_radiolink.py.
+on both rear flanks, a white field on each side of the fin, both upper wing
+panels and both wing undersides. Its unchanged copy and provenance are in
+p51d-mustang-120/sources/. Radiolink retains its trademark rights; the owner
+decided to publish this livery on 2026-12-11. Rebuild or verify the atlas with
+tools/skins/build_p51_radiolink.py.
 
 turbo-lumber-evolution/jr_servos_decals.png: original JR Servos tribute to
 the black casing, silver ribs and red model label of the S8911BL 2K BIG BLOCK.

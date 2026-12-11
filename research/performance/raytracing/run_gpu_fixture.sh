@@ -6,7 +6,8 @@
 #   run_gpu_fixture.sh <godot> <project-dir> <script> <new-out-dir> [extra engine arguments...]
 #
 # Environment: RT_TEMP_LIMIT_C (80), RT_START_TEMP_C (75), RT_MIN_FREE_VRAM_MIB (1024),
-# RT_MIN_AVAILABLE_KIB (8388608), RT_TIMEOUT_S (120), RT_RESOLUTION (640x360).
+# RT_MIN_AVAILABLE_KIB (8388608), RT_TIMEOUT_S (120), RT_RESOLUTION (640x360), RT_USER_ARGS (extra fixture
+# arguments after `--`, space separated).
 set -euo pipefail
 
 if [ "$#" -lt 4 ]; then
@@ -79,7 +80,7 @@ export DISPLAY=$DISPLAY_ID
 
 START=$(date +%s)
 "$GODOT" --path "$PROJECT" --display-driver x11 --rendering-method forward_plus --rendering-driver vulkan \
-  --resolution "$RESOLUTION" --audio-driver Dummy "$@" --script "$SCRIPT" -- --out="$OUT/result.json" \
+  --resolution "$RESOLUTION" --audio-driver Dummy "$@" --script "$SCRIPT" -- --out="$OUT/result.json" ${RT_USER_ARGS:-} \
   > "$OUT/engine.log" 2>&1 &
 ENGINE_PID=$!
 PEAK=$TEMP0

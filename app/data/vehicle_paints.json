@@ -83,7 +83,7 @@
 							"clearcoat": 0.0
 						},
 						"historico_historico_v1_marcas_de_pala_rojo_oscuro": {
-							"albedo": "#f2f0e7",
+							"albedo": "#586769",
 							"albedo_texture": null,
 							"roughness": 0.5,
 							"metallic": 0.0,
@@ -158,7 +158,7 @@
 					"nodes": {
 						"rotor_*_mesh": {
 							"historico_historico_v1_aluminio_satinado_envejecido": {
-								"albedo": "#f2f0e7",
+								"albedo": "#586769",
 								"albedo_texture": null,
 								"roughness": 0.44,
 								"metallic": 0.0,
@@ -166,7 +166,7 @@
 								"clearcoat": 0.0
 							},
 							"historico_historico_v1_esmalte_marfil_calido": {
-								"albedo": "#344346",
+								"albedo": "#f2f0e7",
 								"albedo_texture": null,
 								"roughness": 0.34,
 								"metallic": 0.0,
@@ -1041,7 +1041,7 @@
 							"*": { "albedo": "#e6212b", "roughness": 0.3, "metallic": 0.0 }
 						},
 						"cowl_band": {
-							"*": { "albedo": "#2a2c30", "roughness": 0.35, "metallic": 0.0 }
+							"*": { "albedo": "#e6212b", "roughness": 0.3, "metallic": 0.0 }
 						},
 						"anti_glare": {
 							"*": { "albedo": "#2a2c30" }

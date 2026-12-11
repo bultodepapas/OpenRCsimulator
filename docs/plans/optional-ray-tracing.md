@@ -40,13 +40,15 @@ Out of scope: any change to simulation, physics, collision, replay or the 240 Hz
 | A separate Metal ray-tracing experiment exists for Apple Silicon and its product gate is closed. | [MetalFX plan, section 8](apple-metalfx.md#8-denoised-upscaling-and-its-rt-prerequisite) |
 | The Windows NVIDIA package is built from a fork whose main addition is a path tracer with DLSS Ray Reconstruction. OpenRC uses only its DLSS and Reflex parts. | [NVIDIA review](../research/ray-tracing/2026-12-11-plan-inputs.md#32-nvidia-fork-and-vendor-sdks) |
 
-**Assumed until step F2 proves them on a GPU:**
+**Answered by F2 on 2026-12-11** ([record](../research/ray-tracing/VQ-RT-F2/README.md)):
 
-1. `SUPPORTS_RAY_QUERY` returns true on the pinned binary on RT hardware. The fix predates beta2 by date only.
-2. `rayQueryEXT` compiles and validates in an RD compute shader at the SPIR-V version the pin targets, and in a fragment shader.
-3. A TLAS built with a legitimate minimal pipeline and hit-SBT range can be traced by ray queries.
-4. Spatial `.gdshader` code cannot issue ray queries. This is inferred from the shader language and decides that tier 1's integrated form needs an engine patch.
-5. Behaviour on AMD and Intel drivers. No such hardware is available; every statement about them comes from documentation.
+1. `SUPPORTS_RAY_QUERY` returns true on the pinned binary on RT hardware.
+2. `rayQueryEXT` compiles, validates and traces correctly in an RD compute shader and in a fragment shader.
+3. A TLAS built with a minimal pipeline and one shared hit-SBT range is traced correctly by ray queries.
+4. A ray-query front face is counter-clockwise from the ray origin, the opposite of Godot's raster front face. Casters are traced two-sided.
+5. `blas_create` accepts wrapped spans, zero counts and undersized strides. The application validates geometry before creation.
+
+**Still assumed:** spatial `.gdshader` code cannot issue ray queries, which is why the integrated form needs an engine patch; and every statement about AMD and Intel drivers, for which no hardware is available.
 
 ## 3. Design decisions
 
@@ -54,7 +56,7 @@ Out of scope: any change to simulation, physics, collision, replay or the 240 Hz
 2. **Ray queries, not pipelines.** Every effect in tiers 1–6 is a visibility or short-range query. Inline queries need no shader tables and, by the Vulkan specification, run in compute and fragment shaders on any driver that exposes them.
 3. **Three integration seams, built in order of engine cost.**
    - **Seam A1, official engine, shadow window.** A compute pass traces the aircraft from a sun-aligned window of ground texels around its shadow and writes a visibility texture. OpenRC's own ground and field shaders sample it in their sun term, where the projected cue is applied today. Lighting is correct by construction, MSAA is unaffected, and the ray count is a fraction of a full screen. Receivers are limited to the shaders that sample it.
-   - **Seam A2, official engine, screen composite.** A `CompositorEffect` compute pass traces from the depth buffer and darkens the colour buffer. It reaches every receiver, but it cannot separate the sun's share of a pixel's light and reads resolved buffers under MSAA. It is built as a comparison and a development fixture, and ships only if S3 shows it matches a relit reference.
+   - **Seam A2, official engine, screen composite.** A `CompositorEffect` compute pass after the transparent pass traces from the resolved depth and scales the colour by a diffuse lighting model. It reaches every receiver and the S1 probe showed it matching the shadow map's place and darkness under 4× MSAA. It cannot separate specular light, emission or other lights from the sun's share. It ships only if S3 confirms it in flight.
    - **Seam B, patched engine, integrated.** The Forward+ scene shader issues the sun visibility query itself in the directional-light path. The result is the light's own shadow term for every receiver that uses the engine's light path, including transparent surfaces and custom `light()` functions, and it is evaluated per shaded fragment under MSAA.
 4. **No screen-space shadow history.** Soft shadows come from several solar-disc samples, not from one sample plus a temporal denoiser. A fast aircraft's shadow then cannot lag or ghost, no guide or motion buffers are needed, and the 56 bytes per pixel of the audited design disappear. If the result is too noisy or too slow, the fallback is a spatial-only filter, which cannot lag.
 5. **One owner per caster.** Each shadow caster belongs either to the shadow maps or to the ray-traced scene, never both and never neither. The lit term is the minimum of the two results. Vegetation stays in shadow maps until tier 4.
@@ -122,10 +124,11 @@ The invariant: while ray tracing is effective, a ray-traced caster does not appe
 ### 4.4 Sampling
 
 - **Hard.** One ray toward the light centre, terminate on first hit.
-- **Soft.** Stratified samples on the solar disc at the effective angular size, 0.53° for the sun. Three probe samples first; if they agree, use that value; if not, take the rest: 4, 8 or 16 in total by quality level.
+- **Soft.** Stratified samples on the solar disc at the effective angular size, 0.53° for the sun: 4, 8 or 16 by quality level, every one traced.
+- **Early-out by bounds, not by probes.** A receiver whose cone toward the light disc misses every caster's bounding sphere is lit without tracing. The test is exact and has no noise. Inside the cone all samples are traced.
 - **Rotation.** A per-pixel or per-texel pattern, advanced by a render-frame index only when a temporal antialiasing or reconstruction provider is active. The index is owned by the controller, pinned by capture tools, and never read from `TIME`, simulation random streams or weather.
-- **Known weaknesses, measured in S2.** Agreeing probes miss an occluder that covers a fraction *f* of the disc with probability (1 − *f*)³. With MSAA alone the pattern is fixed on screen and a moving penumbra can shimmer. Four samples quantise visibility to steps of 0.25.
-- **Seam A1** traces per ground texel, not per pixel, so it can afford 16 or more samples and filters in texture space.
+- **Withdrawn:** three probe samples that skip the rest when they agree. F6 measured it: at 100 m it lost more than half of the penumbra and left speckle ([record](../research/ray-tracing/VQ-RT-F6/README.md)).
+- **Open:** with MSAA alone the pattern is fixed on screen and a moving penumbra can shimmer; four samples quantise visibility to steps of 0.25; a close view where the footprint fills the screen costs 1–4 ms at 16 samples. S2 measures the first two; the third needs per-part bounds or a sample cap.
 
 ### 4.5 Frame order
 
@@ -204,6 +207,20 @@ These are proposed limits to freeze in F0. They are not measurements. Reference 
 
 Each step ends with evidence under `docs/research/ray-tracing/<step>/` and a retain, revise or stop decision. Timeboxes are first review limits for one developer. At a limit, re-plan the step; do not extend it silently.
 
+### 6.0 Status
+
+| Step | State on 2026-12-11 | Evidence |
+| --- | --- | --- |
+| F0 | Not started | — |
+| F1 | Done on the Linux RTX 3060 Ti host | [F1 and F2](../research/ray-tracing/VQ-RT-F2/README.md) |
+| F2 | Done: 90 of 90 checks, validation clean | [F1 and F2](../research/ray-tracing/VQ-RT-F2/README.md) |
+| F3 | Policy, data file, self-test and tests written; self-test passes on the GPU. Open: negative hosts, wiring into admission | [F3, F5, F6](../research/ray-tracing/VQ-RT-F6/README.md) |
+| F4 | Pure resolver and tests written. Open: persistence, Settings row, telemetry, receipt | — |
+| F5 | Geometry intake, device wrapper and registry written and run with real aircraft. Open: census, flight shell, static world, ownership test | [F3, F5, F6](../research/ray-tracing/VQ-RT-F6/README.md) |
+| F6 | Done for one aircraft at a time on a shared host. Open: static world, dedicated-host timing | [F3, F5, F6](../research/ray-tracing/VQ-RT-F6/README.md) |
+| S1 | Seam A2 effect written and probed in a test scene. Open: everything in the game | [S1 probe](../research/ray-tracing/VQ-RT-S1/README.md) |
+| S2 onward, E, X | Not started | — |
+
 ### 6.1 Foundation
 
 **VQ-RT-F0 — Baseline and budgets (1 day)**
@@ -262,6 +279,7 @@ Each step ends with evidence under `docs/research/ray-tracing/<step>/` and a ret
 
 - Sun-aligned window that follows the aircraft's shadow footprint; hard shadow first.
 - First consumer: the existing projected cue. The window replaces the cue's silhouette mask and keeps the cue's native handoff, so the aircraft stays in the shadow maps and no ownership changes. This alone gives the exact shape and, in S2, the true penumbra wherever the cue is drawn today.
+- Finding of 2026-12-11: the projected cue already draws an exact silhouette with a blur proportional to height, so a ray-traced ground window improves it little. The larger gains are non-flat receivers and the shadow's shape at height inside native range, where the shadow map degrades. The S1 probe therefore went to seam A2 first, and found it clean for self-shadowing in a close view.
 - Second consumer: the ground, grass and water shaders' sun term, following the cloud-shadow include. This needs the ownership transition of section 4.3 so the window can replace the shadow-map blob inside native range; it is adopted only if the rendered ownership test in F5 passes and aircraft self-shadowing does not regress.
 - Debug view of the raw window.
 - Proof: known-answer scene through the real pipeline; matched captures against the reference tracer; no double or missing shadow across activation, deactivation, low-sun fade, technique changes and aircraft break-up; measured worst-case frames without a shadow.
@@ -389,6 +407,8 @@ At most three helpers at once. One owner for the Uranio GPU. Authors do not revi
 | Seam A2 over-darkens or fails under MSAA | It stays a development fixture. Seam A1 covers the ground; other receivers wait for seam B. |
 | The engine API changes before 4.8 stable or in 4.9 | Keep all RD ray-tracing calls behind the registry and controller. Recheck at each engine upgrade. |
 | Soft shadows show grain or shimmer at the default MSAA | Offer only the levels that pass; add a spatial-only filter; never a temporal one without a new decision. |
+| A close view fills the screen with the shadow footprint | Per-part bounding spheres, fewer samples at close range, or a cap on the traced area. Measured worst case: 1–4 ms at 16 samples. |
+| An aircraft's caster set is too heavy | The registry refuses a set above 400,000 triangles. The Extra 300 electric needs a lighter caster before it is admitted. |
 | Fragment-stage queries cost more than the budget | Trace only where the shadow map cannot decide, lower sample counts, or keep seam A1 as the product. |
 | The extra shader version multiplies compile time | Measure in the E3 spike. If unacceptable, restrict the version to the permutations flight uses, or stop seam B. |
 | Level-of-detail mismatch causes self-shadow acne | Footprint-scaled offset; if insufficient, pin the traced part's raster LOD while ray tracing is effective. |

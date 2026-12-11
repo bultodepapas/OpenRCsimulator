@@ -94,11 +94,17 @@ void fragment() {
 		float lower = centre - half_band - 0.30 * (1.0 - smoothstep(0.41, 0.55, p.z));
 		float band = between(p.y, lower, upper);
 		colour = over(colour, red.rgb, band);
-		colour = over(colour, charcoal.rgb, stroke(p.y - (upper + 0.0068), 0.0024));
+		colour = over(colour, charcoal.rgb, stroke(p.y - (upper + 0.0080), 0.0032));
 		// Charcoal anti-glare panel on the nose ahead of the windscreen.
 		float glare = smoothstep(0.35, 0.6, n.y) * (1.0 - smoothstep(-0.092, -0.084, p.z));
 		colour = over(colour, charcoal.rgb, glare);
 		roughness = mix(roughness, 0.42, glare);
+		// A tapering red streak runs from the windscreen over the roof and tail cone and joins
+		// the swash at the fin, so the swash reads from above too.
+		float streak_width = mix(0.007, 0.030, smoothstep(-0.02, 0.60, p.z));
+		float streak = (1.0 - smoothstep(streak_width - 0.0008, streak_width + 0.0008, span))
+			* smoothstep(-0.032, -0.018, p.z) * smoothstep(0.45, 0.70, n.y);
+		colour = over(colour, red.rgb, streak);
 
 		float on_flank = smoothstep(0.55, 0.80, abs(n.x));
 		// The logo field between the door and the band's climb is one clean surface: the
@@ -158,15 +164,19 @@ void fragment() {
 		}
 	} else if (part == 1) {
 		// White wings, red tips and a large logo on each half, above and below.
-		colour = over(colour, red.rgb, smoothstep(0.734, 0.738, span));
-		colour = over(colour, charcoal.rgb, stroke(span - 0.7245, 0.0024));
+		colour = over(colour, red.rgb, smoothstep(0.750, 0.754, span));
+		colour = over(colour, charcoal.rgb, stroke(span - 0.7425, 0.0030));
 		// Each logo fills nearly the whole fixed chord, ahead of the aileron and flap hinges.
 		float upper_face = smoothstep(0.02, 0.15, n.y);
 		float lower_face = smoothstep(0.02, 0.15, -n.y);
 		float height = 0.152;
 		float width = height * RECT_LOGO.z / RECT_LOGO.w;
 		vec4 top = decal(RECT_LOGO, vec2(0.5 + (p.x - side * 0.515) / width, 0.5 + (p.z - 0.0725) / height));
-		vec4 under = decal(RECT_LOGO, vec2(0.5 - (p.x - side * 0.515) / width, 0.5 + (p.z - 0.0725) / height));
+		// Underneath, the logo sits outboard of the wing-brace attachment (|x| 0.366), so the
+		// brace never crosses the letters from below.
+		float under_height = 0.136;
+		float under_width = under_height * RECT_LOGO.z / RECT_LOGO.w;
+		vec4 under = decal(RECT_LOGO, vec2(0.5 - (p.x - side * 0.5645) / under_width, 0.5 + (p.z - 0.0725) / under_height));
 		colour = over(colour, top.rgb, top.a * upper_face);
 		colour = over(colour, under.rgb, under.a * lower_face);
 	} else if (part == 2) {
@@ -181,18 +191,23 @@ void fragment() {
 		colour = over(colour, red.rgb, between(p.y, line_centre - half_line, line_centre + half_line) * tail_off);
 		colour = over(colour, charcoal.rgb, stroke(p.y - (line_centre - half_line - 0.0045), 0.0017) * tail_off);
 	} else if (part == 3) {
-		// The swash climbs into a red fillet and fin root; with the red rudder and tip cap it
-		// frames a white fixed-fin panel. The logo reads upward on both sides, clear of the rudder hinge (z 0.646).
-		float sweep = 0.012 + 0.08 * max(p.z - 0.578, 0.0);
+		// One tail block: the swash rises through the fillet and fin root and curls up across
+		// the rudder; above it a white fixed fin carries the logo, reading upward on both sides
+		// clear of the hinge (z 0.646), and a satin charcoal rudder keeps its moulded ribs quiet
+		// behind a red trailing edge.
+		float curl = 0.004 + 0.018 * smoothstep(0.560, 0.646, p.z) + 12.0 * pow(max(p.z - 0.640, 0.0), 2.0);
 		float rudder = smoothstep(0.6455, 0.6475, p.z);
-		float cap = smoothstep(0.1635, 0.1645, p.y);
-		colour = over(colour, red.rgb, max(max(1.0 - smoothstep(sweep - 0.0006, sweep + 0.0006, p.y), rudder), cap));
-		colour = over(colour, charcoal.rgb, max(stroke(p.y - (sweep + 0.0062), 0.0022), stroke(p.y - 0.1585, 0.0020))
-			* (1.0 - rudder));
+		float swash = 1.0 - smoothstep(curl - 0.0006, curl + 0.0006, p.y);
+		float trailing = smoothstep(0.6995, 0.7005, p.z);
+		colour = over(colour, charcoal.rgb, rudder);
+		colour = over(colour, red.rgb, max(swash, trailing));
+		colour = over(colour, charcoal.rgb, stroke(p.y - (curl + 0.0070), 0.0030) * (1.0 - rudder));
+		roughness = mix(roughness, 0.48, rudder * (1.0 - swash) * (1.0 - trailing));
+		coat = mix(coat, 0.25, rudder * (1.0 - swash) * (1.0 - trailing));
 		float fin_side = smoothstep(0.30, 0.55, abs(n.x));
-		float fin_length = 0.128;
+		float fin_length = 0.126;
 		float height = fin_length * RECT_LOGO.w / RECT_LOGO.z;
-		vec4 logo = decal(RECT_LOGO, vec2(0.5 + (p.y - 0.089) / fin_length, 0.5 - side * (p.z - 0.612) / height));
+		vec4 logo = decal(RECT_LOGO, vec2(0.5 + (p.y - 0.097) / fin_length, 0.5 - side * (p.z - 0.612) / height));
 		colour = over(colour, logo.rgb, logo.a * fin_side * (1.0 - rudder));
 	} else if (part == 4) {
 		colour = over(colour, red.rgb, smoothstep(0.213, 0.217, span));

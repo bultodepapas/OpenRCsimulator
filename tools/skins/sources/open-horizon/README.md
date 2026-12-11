@@ -20,11 +20,14 @@ fabric, restrained sheen and quiet lettering fields suit a real airship surface.
 
 Run the pinned visual venv's Python on
 [`build_airship_open_horizon.py`](../../build_airship_open_horizon.py), then with
-`--check`. Pillow 12.3.0 and NumPy 2.5.3 produce the byte-checked 4096 × 2048 atlas.
-`--output-dir` supports a separate authoring/reproducibility directory.
+`--check`. Pillow 12.3.0 and NumPy 2.5.3 produce six byte-checked PNGs: a
+4096 × 2048 envelope, 2048-square gondola and four 512-square door/fixed-fin maps.
+`--output-dir` supports a separate reproducibility directory. `--only envelope`
+and `--only details` restrict a bake or check during authoring; use the default
+`all` for final verification.
 
 The generator projects artwork in the actual model's metre coordinates through
-its existing cylindrical UVs. Each flank has independently upright lettering.
+its existing UVs. Each envelope flank has independently upright lettering.
 The original Histórico GLB and its exporter manifest remain unchanged. Source
 pins checked by the generator:
 
@@ -64,27 +67,82 @@ OpenRC name has comparable size and a separate graphite field.
 The source PNGs remain outside runtime assets; only their baked artwork ships
 in the covering. Follow the linked OpenAI brand guidelines for any further use.
 
-## Verification on 11 December 2026
+## Second design audit
 
-The generator's byte check passed from a fresh Git archive of its final inputs.
-The final atlas is 969,220 bytes, SHA-256
-`7327769c7ca6cd72e52c63d468c0f548235cd28ae6049cfa14e8519c8aa024c9`.
-The original three GLBs and exporter manifest are unchanged.
+The second pass inspected both flanks, crown, belly and front/rear quarters,
+then close-ups of the gondola, both side motors and deflected fins. Independent
+visual review and source-geometry inspection informed these corrections:
 
-Godot 4.8-beta2 checked runs passed: vehicle paint (2,104 checks), blimp
-presentation (102), asset/articulation parity (21) and Home/activity (22).
-The activity check explicitly selects Open Horizon in Pause, checks the accepted
-tick, reloads the saved preference and returns to Home with that skin selected.
-The presentation check covers instance isolation, stock restoration and Low.
-Existing scenery UID fallback warnings remain; these are scoped software checks,
-not the full CI suite or hardware-performance qualification.
+| Finding | Final treatment |
+| --- | --- |
+| Crown Blossom touched the acknowledgment in elevated views. | A complete, smaller badge sits forward on the nose crown, separate from the flank wordmarks. The acknowledgment sits in its own ivory strip below the flow. |
+| The aft caption crossed the trajectories; dense dots read as dirt. | Five lower trajectories and a lighter, sparser point field leave quiet fields for both names and the caption. |
+| Dark gondola and motor cases hid the model's shapes. | Ivory shell and cases, graphite sill, sea-glass keyline, smoked glazing and contrasting seals reveal the existing construction. Fittings retain restrained partial-metal finishes. |
+| Small gondola lettering showed a mirrored impression through the windows. | Omit the serial from the thin shell; retain paired service witnesses on solid lower panels. |
+| The inherited propeller tip boundary was ragged in close-up. | Continuous graphite blade/tip colour and ivory spinners. Node rules leave structural aluminium separate. The stock neutral speed disc remains. |
+| Fins needed a related detail without cutting an emblem at a hinge. | Three separate fixed-fin maps carry sea-glass cuffs and paired graphite witnesses. Their marks end before z=1.88 m; moving fabric begins at 1.912 m. |
 
-The production builders were reviewed in Home and the blimp activity. Final
-activity captures show both flanks, crown, underside and a three-quarter view at
-1920 × 1080 output and viewport pixels, with 3D scale 1.0. They used Compatibility
-on Linux llvmpipe, High detail, at paused tick zero. A further render rebuilt the
-blimp's materials at Low in the existing High world; this reviews the skin's Low
-finish, not the complete Low landscape preset. Reproduce visual review through
-the [debug bridge](../../../debug/README.md) with `--airship=open_horizon`, an
-isolated profile and the stated resolution. Orbit around the paused model and
-inspect the crown, both flanks and underside; keep captures in ignored scratch.
+The shell, door and three fixed fins have separate maps because their UVs differ.
+The rotors have no UVs, and the static hardware uses a single UV coordinate;
+their finishes therefore use registry material/node rules. No geometry, UV,
+hinge, light, blur or simulation changes are part of this pass. Original logo
+artwork and its physical aspect remain unchanged.
+
+Use [`airship_paint_preview.gd`](../../airship_paint_preview.gd) for focused
+authoring at `--size=1920x1080`. `--focus=x,y,z --zoom=N --views=...` frames parts;
+`--vector-deg=0..120`, `--fin-deg=-20..20` and `--rotor-speed=0..1` pose the
+production visual adapter on detached state. The stern vector is capped at 90°.
+These stills inspect hinge clearance and the speed disc, not flight dynamics.
+The cabin views use focus `0,-.575,-.96`, zoom 9; the port rotor uses
+`-.578114,-.168617,-.898142`, zoom 13, front/front34. Use zoom 0.75 for complete
+top/below views. Keep captures in ignored scratch.
+
+## Generated outputs
+
+All paths below are under `app/assets/vehicle-paints/rc-blimp-5m/`.
+
+| PNG | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `open_horizon_envelope.png` | 777,851 | `c7543dd2dd1a127a4edc795df180aa0fee3b8b98fc6fca7caf9264e0c017e7b1` |
+| `open_horizon_gondola.png` | 95,128 | `52835151204aead9e9b9e78359bc4a4daaa7e96a0b2d535f4983c21273609660` |
+| `open_horizon_door.png` | 6,510 | `723bc10990613f0dac1a3c3fe9e789037fcf8e04c4dd88443fd2d5b88cce7bde` |
+| `open_horizon_fin_port.png` | 5,321 | `7e327f1e9a2b9c32aa74678d57202cefea6a30dffcd4a6fa1952b68c49a00981` |
+| `open_horizon_fin_dorsal.png` | 5,241 | `5ba7a3a75494cceb9d070a66d17eb5251dddb47e53f775f621525e8aa298ada0` |
+| `open_horizon_fin_starboard.png` | 5,522 | `0a8d20d204d610f04e8f57747ccdc365e707823b5ae46db90fc61a26ac5c5267` |
+
+## Visual verification on 11 December 2026
+
+Godot 4.8-beta2 production builders were inspected in 1920 × 1080 studio views
+at High detail: both flanks, top, belly, front/rear quarters, cabin close-ups,
+both side motors, 20° fin deflection and a posed 80% shaft-speed/90° vector view.
+Independent review confirmed removal of the mirrored cabin serial and ragged
+blade-tip colour boundary, and clear space around the complete crown Blossom.
+
+The running app was then inspected at 1920 × 1080 window and root-viewport pixels,
+3D scale 1.0, Compatibility on Linux llvmpipe. Both the full landscape and skin
+used Low detail from launch (`OPENRC_SCENE_DETAIL=low`), rather than rebuilding
+only the aircraft's materials. Paused activity views at tick zero covered both
+flanks, top, belly and a three-quarter view; Home showed the saved skin at
+evening light. These are visual checks, not target-hardware performance evidence.
+The original three GLBs and exporter manifest remain byte-identical to baseline
+`84ffddbe2`.
+
+The generator's full `--check` passed for all six maps from a fresh Git archive
+of its pinned inputs and outputs (tree `a2e43840c4ae9a888f913aa77f1a31e206186931`).
+The generator and paint family still matched the inputs used by the final
+renders. Source pins and output hashes above identify the reproducible artwork.
+
+Final checked headless runs passed: vehicle paint (2,151 checks), blimp
+presentation (110), asset/articulation parity (21) and Home/activity (22), all
+with zero failed assertions or engine errors. Presentation checks cover all five
+new detail bindings, untinted colour maps, transparent glazing, rotor material
+isolation, source mesh identity and Low. The activity check selects Open Horizon
+in Pause, reloads its saved preference and returns to Home with the skin selected.
+Existing scenery UID path-fallback warnings and the expected rejected-presentation
+warning remain. These focused checks do not constitute the complete CI suite.
+
+Reproduce the app views through the [debug bridge](../../../debug/README.md),
+using an isolated profile and the stated resolution. `--airship=open_horizon`
+opens the paused activity directly. Without that argument, choose the blimp in
+Home and select **Open Horizon · OpenAI**. Use separate launches for direct
+activity and Home: leaving a direct activity intentionally quits the app.

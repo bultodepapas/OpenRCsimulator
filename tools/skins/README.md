@@ -81,38 +81,52 @@ geometry. The catalog's `paint` field applies the stock registry finish before
 Workshop bindings and lighting retain their material references. Home and the
 flight pause menu offer **Open Horizon**; the Workshop UI still starts from its
 default skin. Low retains the colour artwork and coated fabric; the fittings
-use a restrained partial-metal finish. Rotor/node rules isolate blade coatings
-from structural aluminium and keep the existing contrasting tip regions.
+use a restrained partial-metal finish. Rotor/node rules isolate graphite blade
+coatings from structural aluminium. Blade and tip share a colour to suppress the
+source's ragged tip boundary; ivory spinners contrast with the graphite blades.
 Research, rights and pinned inputs are in [the source record](sources/open-horizon/README.md).
 
 `airship_paint_preview.gd` extends the studio preview for airship poses. It accepts
 the same view, focus, size and skin arguments, plus `--vector-deg=0..120`,
-`--fin-deg=-20..20` and `--rotor-speed=0..1`. It uses the production visual adapter
+`--fin-deg=-20..20` and `--rotor-speed=0..1` (the stern vector stops at 90°).
+It uses the production visual adapter
 on detached preview state. These posed stills inspect paint, hinge clearance and
 the speed disc; they do not run or validate the simulation. Use `--size=1920x1080`
 for authoring, then review Home and flight at the actual display target.
 
 ### Extra 300 EP: Radiolink T16D
 
-`build_extra300ep_radiolink.py` bakes a white, charcoal and Radiolink-red sponsor
-livery into the four stock covering atlases (`Film_Ala`, `Film_Fuselaje`,
-`Film_Estabilizador`, `Film_Deriva_Timon`) at their delivered sizes. Run it with
-the pinned visual venv, then `--check` (byte-exact PNGs, pinned GLB, logo and font;
-about 2.5 minutes and 2.5 GB). The design is evaluated in the GLB's scene metres
-with 4x supersampling and rasterised through the stock UVs; every face has its
-own island, so both flanks and both faces of each surface read independently.
-The fuselage UV wraps around the body: U runs tail to nose, V belly, right flank,
-top, left flank, belly. The official logo is projected with its aspect, clear of
-the right flank's pushrod exit (z 0.45–0.47 m), the aileron servo hatches
-(|x| 0.21–0.25 m underneath) and every hinge. Registry bindings change only
-albedo maps and the shared `Pintura_Roja` cowl colour; node rules make the
-spinner, its ring and the wheel pants charcoal. The stock fuselage UVs shear
-where the turtle deck begins (z 0.24–0.27 m), and Godot's simplified mesh LODs
-then bend flank lettering and stripes; the skin keeps fine art aft of that band
-and sets `node_lod_bias` 16 on `Film_Fuselaje`, as REVOC Custom does (in a 1080p
-close-up, biases 4 and 8 still bent the stripes or the logo by the right flank's
-pushrod exit; 16 was clean). Finish, Low detail and player skins are
-otherwise unchanged. Logo provenance and permission:
+"Freestyle Signal": red sunburst rays fan across the upper wings and stabiliser
+from one origin behind the wing root, closed by a tapering rim arc that echoes the
+arc over the Radiolink wordmark. The flanks carry the 0.228 m hero wordmark (35 %
+of the fuselage) in a calm white field under one bold red wedge, which runs from
+the cowl under the cockpit and rises into the fin stripe on the same curve. White
+separators sit between red and charcoal and charcoal edges between red and white;
+there are no free-standing hairlines. The underside is charcoal with red tip caps,
+a forward-pointing red chevron and the official white-on-black logo. "T16D" is a
+small grey product mark on the rudder.
+
+`build_extra300ep_radiolink.py` bakes this into the four stock covering atlases
+(`Film_Ala`, `Film_Fuselaje`, `Film_Estabilizador`, `Film_Deriva_Timon`) at their
+delivered sizes. Run it with the pinned visual venv, then `--check` (byte-exact
+PNGs, pinned GLB, both logos and font; about 2.5 minutes and 2.5 GB). The design
+is evaluated in the GLB's scene metres with 4x supersampling and rasterised through
+the stock UVs; every face has its own island, so both flanks and both faces of each
+surface read independently. The fuselage UV wraps around the body: U runs tail to
+nose, V belly, right flank, top, left flank, belly. Logos keep their aspect, clear of
+the right flank's pushrod exits (z 0.45–0.47 and 0.52–0.54 m), the aileron servo
+hatches (|x| 0.21–0.25 m underneath) and every hinge. The dark logo is composited
+with its brightest channel as coverage, so its black field becomes the charcoal.
+
+Registry bindings change only albedo maps and the shared `Pintura_Roja` cowl
+colour; node rules make the spinner, its ring and the wheel pants charcoal. The
+cowl's own UV islands are too small for a cowl-side logo. The stock fuselage UVs
+shear along the body, most where the turtle deck begins (z 0.24–0.27 m), and
+Godot's simplified mesh LODs then bend flank lettering. `node_lod_bias` 64 on
+`Film_Fuselaje` kept the wordmark straight in 1080p renders at default and double
+framing distance; 16 and 32 still bent it there. The 176k-triangle covering then
+stays near full detail and leaves flight-shell batching. Finish, Low detail and
+player skins are otherwise unchanged. Logo provenance and permission:
 [sources/radiolink-extra-300-ep](sources/radiolink-extra-300-ep/README.md).
 
 ### P-51D: Radiolink Red Arc
@@ -123,11 +137,17 @@ draws from object-space positions per part. The registry's `covering`
 Extra 300S; `vehicle_paint.gd` copies every uniform both shaders declare (part,
 panel lines, wing and tail numbers) from the stock material. A real renderer
 reports shader defaults for unset parameters, so the copy cannot be selected by
-"unset". The shader paints a charcoal cowl, red keylines and a sweeping red arc
-on white, and projects the unchanged logo on both rear flanks (read nose-first
-from either side), the inboard upper wing panels and the outboard wing undersides
-clear of the gear (x 0.45 m) and all hinges. Node rules make the spinner, rudder
-and tips red and the anti-glare panel, cowl band and carburettor intake charcoal.
+"unset". The "Signal" design radiates red ripples from the spinner across a charcoal
+cowl; the outermost one leaves as a charcoal-edged sweep that rises past the
+canopy, widens over the spine and ends in a red fin and rudder. The hero logo sits
+on the white aft flanks, centred on the widest line and tilted with the rising
+centreline so it never shows as slivers from above or below (it is also masked by
+normal). Smaller repeats: a keylined white field on each fin face, the upper wing
+panels (clear of the fuel caps at x 0.29 m) and the outboard undersides (clear of
+the gear at x 0.45 m and the pitot at x 1.14 m). A wave on both wing faces stays
+ahead of every hinge and ends in the red tips. Panel lines stop around the logos.
+Node rules make the spinner, rudder, rudder tab and tips red and the anti-glare
+panel, cowl band and carburettor intake charcoal.
 `build_p51_radiolink.py` scales the logo into its atlas and checks the shader's
 `LOGO_RECT`; run it with the visual venv, then `--check`. Provenance:
 `app/assets/vehicle-paints/p51d-mustang-120/sources/`.
@@ -157,20 +177,27 @@ No logos, artwork or textures from those references are included.
 
 ### Twin Porter: Jumper RC · Jump Run
 
-`jump_run` turns the Twin Porter into a drop-zone jump ship: white airframe,
-a red chin that thins to a belly line and climbs out across the tail cone into
-a red fin, charcoal pinstripes, a left-side jump door with a JUMPERS EXIT stencil,
-three canopies trailing above the band, a fictional JR-15K marking and an
-altitude ladder on the rudder. The Jumper RC logo appears large on both flanks
-and on both wing halves, above and below. Its `spatial_shader` binding names a
+`jump_run` turns the Twin Porter into a drop-zone jump ship ("Freefall"): a
+white airframe signed by one red swash that echoes the logo's J. It starts as a
+chin under the nose, thins to a belly line under the wordmark and curls up over
+the tail cone and across the rudder; a tapering dorsal streak from the windscreen
+joins it at the fin. Above the curl sit a white fixed fin and a satin charcoal
+rudder with a red trailing edge. Charcoal pinstripes follow the swash. The left side has a red-framed jump door with a
+JUMPERS EXIT stencil; three canopies drift just aft of the wordmark; JR-15K is a
+fictional nose marking; each nacelle carries a red cheat-line. The Jumper RC logo
+appears large on both flanks, upward on both sides of the fixed fin (clear of the
+rudder hinge), and across nearly the full fixed chord of both wing halves: above
+for the chase camera and, outboard of the wing-brace attachment, below. Its `spatial_shader` binding names a
 ShaderMaterial template (`jump_run.tres`) rather than a bare shader, so every
 painted part copies the decal atlas with it. The shader projects each atlas cell
 per face side in the rest frame: the right flank reads toward the nose, the left
 toward the tail, the upper wing from above and the lower wing from the ground.
 Atlas cells stay square to the projection plane, which keeps the logo's aspect
-on the mesh. Build or verify the atlas with `build_twin_porter_jumper.py`
-(`--check`); its RECT constants must match the shader. Low omits the door
-handle and rudder ladder and keeps every logo.
+on the mesh. Across the logo field the molded round ports and the part seam take
+the flank's flat normal and paint, so nothing crosses the wordmark. Build or
+verify the atlas with `build_twin_porter_jumper.py` (`--check`); its RECT
+constants must match the shader (the JUMP RUN cell is currently unused). Low
+omits only the door handle and keeps every logo.
 
 Helper tools (Python from `.tools/visual-venv`, Godot windowed for renders):
 

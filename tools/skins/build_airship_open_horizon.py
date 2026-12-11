@@ -77,7 +77,7 @@ def sample(image, x, y, inside):
             + (1 - dx) * dy * image[y1, x0] + dx * dy * image[y1, x1]) * inside
 
 
-def project(image, pos, z_center, y_center, width, min_side=0.05):
+def project(image, pos, z_center, y_center, width):
     """Orthographic flank projection: correct physical aspect and upright on both sides.
 
     Using actual mesh positions compensates the cylindrical UV's unequal texel
@@ -88,7 +88,7 @@ def project(image, pos, z_center, y_center, width, min_side=0.05):
     x = (pos[..., 2] - z_center) / width
     x = np.where(pos[..., 0] < 0, x, -x) + 0.5
     y = (y_center - pos[..., 1]) / height + 0.5
-    inside = (x >= 0) & (x < 1) & (y >= 0) & (y < 1) & (np.abs(pos[..., 0]) > min_side)
+    inside = (x >= 0) & (x < 1) & (y >= 0) & (y < 1) & (np.abs(pos[..., 0]) > 0.05)
     return sample(image, x, y, inside)
 
 
@@ -154,8 +154,8 @@ def gondola_design(pos, normal, labels):
     # A paint keyline follows the real sill, without colouring glazing or gaskets.
     stripe = (1 - ramp(0.0010, 0.0028, np.abs(h + 0.577))) * side
     colour = mix(colour, SEA_GLASS, stripe)
-    # Lower shell labels are 25+ atlas pixels high even at the audited p10 density.
-    colour = mix(colour, IVORY, project(labels["serial"], pos, -0.98, -0.597, 0.070, min_side=0.035))
+    # Keep this thin, double-sided shell free of lettering: even an unoccluded
+    # exterior serial can show a mirrored second impression through the glazing.
     # Discreet paired service witnesses on the solid lower side, not fake rivets.
     for station in (-1.20, -0.86):
         witness = (1 - ramp(0.002, 0.0035, np.abs(z - station)))
@@ -196,7 +196,7 @@ def build(only="all"):
         raise ValueError("Bundled Noto authoring font changed")
     labels = {"wordmark": official_logo("wordmark"), "blossom": official_logo("blossom"),
               "openrc": label("OpenRC"), "thanks": label("WITH THANKS TO OPENAI"),
-              "tagline": label("INTELLIGENCE IN FLIGHT"), "serial": label("OH / 01")}
+              "tagline": label("INTELLIGENCE IN FLIGHT")}
     if only != "details":
         yield "envelope", bake_material(ENVELOPE, SIZE, design, labels)
     if only != "envelope":

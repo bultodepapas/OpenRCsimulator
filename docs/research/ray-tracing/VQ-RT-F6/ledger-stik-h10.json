@@ -1,0 +1,343 @@
+{
+	"adapter": "NVIDIA GeForce RTX 3060 Ti",
+	"bind": {
+		"aircraft": "jensen-das-ugly-stik-60",
+		"bind_call_ms": 98.087,
+		"bind_with_flush_ms": 99.936,
+		"casters": 7,
+		"collect_cpu_ms": 117.832,
+		"engine_memory_delta_bytes": 27096272,
+		"stream_bytes": 5967648,
+		"triangles": 165768
+	},
+	"configs": {
+		"screen_1": {
+			"adaptive": "none",
+			"mode": "screen 1920x1080",
+			"samples": 1,
+			"tlas_gpu_ms": {
+				"max": 0.059776,
+				"median": 0.058208,
+				"min": 0.054336,
+				"n": 30,
+				"p95": 0.05936
+			},
+			"trace_gpu_ms": {
+				"max": 0.192512,
+				"median": 0.191488,
+				"min": 0.19056,
+				"n": 30,
+				"p95": 0.192512
+			}
+		},
+		"screen_16_adaptive": {
+			"adaptive": "probes",
+			"mode": "screen 1920x1080",
+			"samples": 16,
+			"tlas_gpu_ms": {
+				"max": 0.05952,
+				"median": 0.058304,
+				"min": 0.057312,
+				"n": 30,
+				"p95": 0.059424
+			},
+			"trace_gpu_ms": {
+				"max": 0.576512,
+				"median": 0.575488,
+				"min": 0.573824,
+				"n": 30,
+				"p95": 0.576512
+			}
+		},
+		"screen_16_bounded": {
+			"adaptive": "bounds",
+			"mode": "screen 1920x1080",
+			"samples": 16,
+			"tlas_gpu_ms": {
+				"max": 0.059424,
+				"median": 0.05824,
+				"min": 0.052576,
+				"n": 30,
+				"p95": 0.059424
+			},
+			"trace_gpu_ms": {
+				"max": 0.056608,
+				"median": 0.050176,
+				"min": 0.047104,
+				"n": 30,
+				"p95": 0.05632
+			}
+		},
+		"screen_16_full": {
+			"adaptive": "none",
+			"mode": "screen 1920x1080",
+			"samples": 16,
+			"tlas_gpu_ms": {
+				"max": 0.05888,
+				"median": 0.057664,
+				"min": 0.052224,
+				"n": 29,
+				"p95": 0.058688
+			},
+			"trace_gpu_ms": {
+				"max": 3.472384,
+				"median": 3.026944,
+				"min": 3.024128,
+				"n": 29,
+				"p95": 3.294208
+			}
+		},
+		"screen_64_bounded": {
+			"adaptive": "bounds",
+			"mode": "screen 1920x1080",
+			"samples": 64,
+			"tlas_gpu_ms": {
+				"max": 0.060288,
+				"median": 0.058176,
+				"min": 0.054176,
+				"n": 30,
+				"p95": 0.059104
+			},
+			"trace_gpu_ms": {
+				"max": 0.156864,
+				"median": 0.104064,
+				"min": 0.088064,
+				"n": 30,
+				"p95": 0.1536
+			}
+		},
+		"screen_8_adaptive": {
+			"adaptive": "probes",
+			"mode": "screen 1920x1080",
+			"samples": 8,
+			"tlas_gpu_ms": {
+				"max": 0.060064,
+				"median": 0.05808,
+				"min": 0.054496,
+				"n": 30,
+				"p95": 0.059168
+			},
+			"trace_gpu_ms": {
+				"max": 0.576512,
+				"median": 0.575488,
+				"min": 0.574464,
+				"n": 30,
+				"p95": 0.576512
+			}
+		},
+		"through_aircraft_1": {
+			"adaptive": "none",
+			"mode": "sheet 1920x1080 through the aircraft",
+			"samples": 1,
+			"tlas_gpu_ms": {
+				"max": 0.059712,
+				"median": 0.058272,
+				"min": 0.05344,
+				"n": 30,
+				"p95": 0.059328
+			},
+			"trace_gpu_ms": {
+				"max": 0.211968,
+				"median": 0.210944,
+				"min": 0.21024,
+				"n": 30,
+				"p95": 0.211968
+			}
+		},
+		"through_aircraft_16_adaptive": {
+			"adaptive": "probes",
+			"mode": "sheet 1920x1080 through the aircraft",
+			"samples": 16,
+			"tlas_gpu_ms": {
+				"max": 0.059072,
+				"median": 0.057312,
+				"min": 0.056096,
+				"n": 30,
+				"p95": 0.05856
+			},
+			"trace_gpu_ms": {
+				"max": 0.702464,
+				"median": 0.697696,
+				"min": 0.693568,
+				"n": 30,
+				"p95": 0.700512
+			}
+		},
+		"through_aircraft_16_bounded": {
+			"adaptive": "bounds",
+			"mode": "sheet 1920x1080 through the aircraft",
+			"samples": 16,
+			"tlas_gpu_ms": {
+				"max": 0.059872,
+				"median": 0.058016,
+				"min": 0.052128,
+				"n": 30,
+				"p95": 0.05904
+			},
+			"trace_gpu_ms": {
+				"max": 2.345984,
+				"median": 1.922048,
+				"min": 1.915904,
+				"n": 30,
+				"p95": 2.192384
+			}
+		},
+		"through_aircraft_16_full": {
+			"adaptive": "none",
+			"mode": "sheet 1920x1080 through the aircraft",
+			"samples": 16,
+			"tlas_gpu_ms": {
+				"max": 0.059712,
+				"median": 0.058272,
+				"min": 0.053728,
+				"n": 29,
+				"p95": 0.059232
+			},
+			"trace_gpu_ms": {
+				"max": 5.991424,
+				"median": 3.279872,
+				"min": 3.270176,
+				"n": 29,
+				"p95": 3.707904
+			}
+		},
+		"tlas_only": {
+			"adaptive": "none",
+			"mode": "none",
+			"samples": 0,
+			"tlas_gpu_ms": {
+				"max": 0.059104,
+				"median": 0.05808,
+				"min": 0.052544,
+				"n": 30,
+				"p95": 0.05904
+			},
+			"trace_gpu_ms": {
+				"max": 0.000128,
+				"median": 0.0,
+				"min": 0.0,
+				"n": 30,
+				"p95": 0.0
+			}
+		},
+		"window_16_full": {
+			"adaptive": "none",
+			"mode": "window 512^2",
+			"samples": 16,
+			"tlas_gpu_ms": {
+				"max": 0.05904,
+				"median": 0.058112,
+				"min": 0.056992,
+				"n": 30,
+				"p95": 0.058816
+			},
+			"trace_gpu_ms": {
+				"max": 0.405504,
+				"median": 0.403456,
+				"min": 0.400384,
+				"n": 30,
+				"p95": 0.405504
+			}
+		},
+		"window_64_adaptive": {
+			"adaptive": "probes",
+			"mode": "window 512^2",
+			"samples": 64,
+			"tlas_gpu_ms": {
+				"max": 0.059584,
+				"median": 0.057824,
+				"min": 0.051744,
+				"n": 29,
+				"p95": 0.059296
+			},
+			"trace_gpu_ms": {
+				"max": 0.226304,
+				"median": 0.207872,
+				"min": 0.197952,
+				"n": 29,
+				"p95": 0.222208
+			}
+		},
+		"window_64_bounded": {
+			"adaptive": "bounds",
+			"mode": "window 512^2",
+			"samples": 64,
+			"tlas_gpu_ms": {
+				"max": 0.059104,
+				"median": 0.058176,
+				"min": 0.057248,
+				"n": 29,
+				"p95": 0.058816
+			},
+			"trace_gpu_ms": {
+				"max": 0.427008,
+				"median": 0.38944,
+				"min": 0.360448,
+				"n": 29,
+				"p95": 0.41984
+			}
+		}
+	},
+	"cpu": {
+		"commit_call_ms": {
+			"max": 0.09,
+			"median": 0.022,
+			"min": 0.015,
+			"n": 706,
+			"p95": 0.036
+		},
+		"snapshot_ms": {
+			"max": 0.104,
+			"median": 0.027,
+			"min": 0.019,
+			"n": 706,
+			"p95": 0.043
+		}
+	},
+	"engine": "4.8-beta2 (official)",
+	"failed": "",
+	"format": 1,
+	"frames_per_config": 30,
+	"height_m": 10.0,
+	"notes": [],
+	"registry": {
+		"casters": 7,
+		"error": "",
+		"generation": 1,
+		"instances": 7,
+		"ready": true,
+		"stream_bytes": 5967648,
+		"triangles": 165768
+	},
+	"screen_coverage": {
+		"lit": 2073591,
+		"penumbra": 6,
+		"pixels": 2073600,
+		"umbra": 3
+	},
+	"self_test": {
+		"mismatches": [],
+		"passed": true,
+		"reason": "",
+		"usec": 72224
+	},
+	"step": "VQ-RT-F6 GPU ledger",
+	"through_aircraft_coverage": {
+		"lit": 1935691,
+		"penumbra": 36604,
+		"pixels": 2073600,
+		"umbra": 101305
+	},
+	"window_bounded_coverage": {
+		"lit": 255430,
+		"penumbra": 4538,
+		"pixels": 262144,
+		"umbra": 2176
+	},
+	"window_coverage": {
+		"lit": 256384,
+		"penumbra": 3337,
+		"pixels": 262144,
+		"umbra": 2423
+	}
+}

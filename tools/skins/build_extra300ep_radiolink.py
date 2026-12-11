@@ -156,35 +156,36 @@ def side_decal(colour, p, art, z_nose, z_tail, y_bottom):
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Design (scene metres): "Freestyle Signal"
+# Design (scene metres): "Signal Sweep"
 # ---------------------------------------------------------------------------------------------------------------
-# Upper wings: red sunburst rays fan from one origin on the centreline just aft of the wing root trailing edge.
-# A bold red rim arc on the same centre closes them and tapers outboard like the arc over the Radiolink wordmark,
-# ending in the tip caps. The underside stays charcoal with the white-on-black logo, so top and bottom differ.
-SUN_Z = 0.300  # origin (x = 0, z) in plan view
-SUN_R = 0.470  # outer radius of the rim arc
-SUN_RAYS = (17.0, 32.0, 47.0, 62.0)  # ray centre angles from straight ahead, degrees
-SUN_RAY_HALF = 4.6  # degrees: equal weight for every ray
-RIM_WIDTH = 0.032  # rim thickness where it crosses the leading edge, metres
+# The wings and stabiliser carry the fuselage's graphic logic: one bold red diagonal band per surface, edged like
+# the fuselage wedge, from the tip-cap leading edge back to the root trailing edge, with one thin parallel band
+# behind it. The large Radiolink logo sits on the clean field ahead of the band on both faces. No radial geometry.
+# Bands are lines in plan view through (|x|, z) points; offsets are perpendicular, positive aft.
+WING_BAND = ((0.425, 0.024), (0.050, 0.250))  # 31 degrees from the span axis
+STAB_BAND = ((0.165, 0.540), (0.015, 0.631))  # parallel to the wing band
+WING_BAND_HALF, WING_THIN_OFFSET, WING_THIN_HALF = 0.019, 0.042, 0.0055
+STAB_BAND_HALF, STAB_THIN_OFFSET, STAB_THIN_HALF = 0.010, 0.024, 0.0035
 TIP_X = 0.445
-# Underside logo: inner |x|, outer |x|, leading-edge-side z; outboard of the aileron servo hatch (|x| 0.21-0.25,
-# z 0.057-0.102) and inboard of the tip cap. Every face of the wing has its own UV island.
-WING_LOWER_LOGO = (0.260, 0.428, 0.046)
-# Hero flank wordmark, 0.228 m (35 % of the 0.65 m fuselage), nose z, tail z, bottom y. Its top edge clears the
-# right flank's pushrod exit (z 0.452-0.474, y >= 0.0406) on transparent logo pixels, and it ends ahead of the
-# second exit (z >= 0.5175). Between the wing root and z 0.27 the stock UVs shear where the turtle deck begins;
-# the registry's node_lod_bias (Film_Fuselaje 16) keeps finer mesh LODs so lettering and stripes stay true.
-FLANK_LOGO = (0.280, 0.508, 0.005)
+# Wing logos: inner |x|, outer |x|, leading-edge-side z. Outboard of the fuselage, ahead of the band, and on the
+# underside ahead of the aileron servo hatch (|x| 0.21-0.25, z >= 0.057). Every face has its own UV island.
+WING_LOGO = (0.075, 0.300, 0.016)
+WING_LOWER_LOGO = (0.080, 0.290, 0.0155)
+# Hero flank wordmark, nose z, tail z, bottom y: 0.196 m (30 % of the 0.65 m fuselage), mid-height on the flat
+# flank. Its top edge (y 0.0405) passes under the right flank's pushrod exit (z 0.452-0.474, y >= 0.0406) and it
+# ends ahead of the second exit (z >= 0.5175). The stock fuselage UVs shear along the body, most where the turtle
+# deck begins (z 0.24-0.27); Godot's simplified mesh LODs bend lettering near the lower corner of the flank, so
+# the wordmark stays off that corner and the registry's node_lod_bias (Film_Fuselaje 16) keeps finer LODs.
+FLANK_LOGO = (0.297, 0.493, 0.0098)
 # The wedge: one bold red band from the cowl joint, under the cockpit sill and above the wordmark, that rises into
 # the fin stripe on the same curve. Knots are (z, y) on the flanks; a white separator sits above it against the
 # charcoal deck and a charcoal edge below it against the white field.
-WEDGE_TOP = ((-0.061, 0.05, 0.115, 0.25, 0.30, 0.47), (0.044, 0.052, 0.058, 0.060, 0.066, 0.068))
+WEDGE_TOP = ((-0.061, 0.05, 0.115, 0.245, 0.30, 0.47), (0.044, 0.052, 0.0565, 0.0560, 0.065, 0.068))
 WEDGE_BOTTOM = ((-0.061, 0.10, 0.22, 0.28, 0.47), (0.006, 0.031, 0.044, 0.050, 0.054))
 SEPARATOR = 0.0028  # white line between red and charcoal
 KEYLINE = 0.0024  # charcoal edge between red and white
-# "T16D" on the rudder just above the stabiliser, clear of the hinge line at z = 0.592.
-T16D = (0.617, 0.657, 0.069)
-GREY = hex_rgb("#4a4b50")
+# "T16D" in red on the white rudder above the stabiliser, clear of the hinge line at z = 0.592.
+T16D = (0.601, 0.668, 0.072)
 
 
 def pchip(x, xs, ys):
@@ -232,7 +233,7 @@ def banded(colour, y, lower, upper):
 
 def belly_line(z):
     # Follows the lower corner of the flat flank, below the wordmark, and rises to the tail.
-    return pchip(z, (-0.07, 0.10, 0.26, 0.38, 0.46, 0.52, 0.60), (-0.016, -0.013, -0.009, -0.003, -0.0005, 0.002, 0.010))
+    return pchip(z, (-0.07, 0.10, 0.26, 0.38, 0.46, 0.52, 0.60), (-0.016, -0.013, -0.009, -0.0035, -0.002, 0.0, 0.008))
 
 
 def fuselage(p, logo):
@@ -252,36 +253,45 @@ def tip_cap(span, z, tip_x, bulge):
     return span - (tip_x - bulge * ((z - 0.06) / 0.12) ** 2)
 
 
-def sunburst(span, z):
-    """Red coverage (0..1) of the rays and the tapering rim arc on the upper wing."""
-    r = np.hypot(span, SUN_Z - z)
-    phi = np.degrees(np.arctan2(span, SUN_Z - z))
-    rays = np.zeros_like(r)
-    for centre in SUN_RAYS:
-        rays = np.maximum(rays, step(r * np.radians(SUN_RAY_HALF - np.abs(phi - centre))))
-    rays *= 1 - step(r - SUN_R)
-    # The rim is thickest where it leaves the leading edge (about 51 degrees) and tapers to the tip cap.
-    width = RIM_WIDTH * np.clip((72.0 - phi) / 21.0, 0.0, 1.0) ** 0.9
-    rim = step(r - (SUN_R - width)) * (1 - step(r - SUN_R))
-    return np.maximum(rays, rim)
+def band_offset(span, z, line):
+    """Perpendicular plan-view distance from a band's centre line, positive aft."""
+    (x0, z0), (x1, z1) = line
+    tx, tz = x1 - x0, z1 - z0
+    return ((span - x0) * tz - (z - z0) * tx) / np.hypot(tx, tz)
 
 
-def wing(p, upper, dark_logo):
+def bands(colour, d, half, thin_offset, thin_half, edge_colour):
+    """The bold band and its thin aft companion, both red with edges in `edge_colour`."""
+    for centre, width in ((0.0, half), (thin_offset, thin_half)):
+        distance = np.abs(d - centre)
+        colour = mix(colour, edge_colour, 1 - step(distance - width - KEYLINE))
+        colour = mix(colour, RED, 1 - step(distance - width))
+    return colour
+
+
+def wing(p, upper, logo, dark_logo):
     x, _, z = p.T
     span = np.abs(x)
     cap = tip_cap(span, z, TIP_X, 0.040)
     colour = np.where(upper[:, None], WHITE, CHARCOAL)
-    colour[upper] = mix(colour[upper], RED, sunburst(span[upper], z[upper]))
-    keyline = np.where(upper[:, None], CHARCOAL, WHITE)
-    colour = mix(colour, keyline, step(cap + 0.009))
+    edge = np.where(upper[:, None], CHARCOAL, WHITE)
+    d = band_offset(span, z, WING_BAND)
+    for face in (upper, ~upper):
+        if face.any():
+            colour[face] = bands(colour[face], d[face], WING_BAND_HALF, WING_THIN_OFFSET, WING_THIN_HALF, edge[face][0])
+    colour = mix(colour, edge, step(cap + 0.009))
     colour = mix(colour, RED, step(cap + 0.005))
-    # From below -X runs left to right with the leading edge up: the text runs outboard on the left wing.
+    # The logo reads left to right with the leading edge up: seen from above +X runs left to right, seen from
+    # below -X does. So the text runs outboard on the upper right and lower left faces and inboard on the others.
     lower = ~upper
-    inner, outer, front = WING_LOWER_LOGO
-    width = outer - inner
-    height = width * dark_logo.shape[0] / dark_logo.shape[1]
-    u = np.where(x[lower] < 0, span[lower] - inner, outer - span[lower]) / width
-    colour[lower] = stamp_keyed(colour[lower], dark_logo, u, (z[lower] - front) / height)
+    for face, art, (inner, outer, front), place in ((upper, logo, WING_LOGO, stamp), (lower, dark_logo, WING_LOWER_LOGO, stamp_keyed)):
+        if not face.any():
+            continue
+        width = outer - inner
+        height = width * art.shape[0] / art.shape[1]
+        outboard = (x[face] >= 0) == (face is upper)
+        u = np.where(outboard, span[face] - inner, outer - span[face]) / width
+        colour[face] = place(colour[face], art, u, (z[face] - front) / height)
     return colour
 
 
@@ -290,8 +300,12 @@ def stab(p, upper):
     span = np.abs(x)
     cap = span - (0.170 - 0.020 * ((z - 0.58) / 0.06) ** 2)
     colour = np.where(upper[:, None], WHITE, CHARCOAL)
-    keyline = np.where(upper[:, None], CHARCOAL, WHITE)
-    colour = mix(colour, keyline, step(cap + 0.007))
+    edge = np.where(upper[:, None], CHARCOAL, WHITE)
+    d = band_offset(span, z, STAB_BAND)
+    for face in (upper, ~upper):
+        if face.any():
+            colour[face] = bands(colour[face], d[face], STAB_BAND_HALF, STAB_THIN_OFFSET, STAB_THIN_HALF, edge[face][0])
+    colour = mix(colour, edge, step(cap + 0.007))
     colour = mix(colour, RED, step(cap + 0.004))
     return colour
 
@@ -454,7 +468,7 @@ def bake(atlas: str, logo: np.ndarray, dark_logo: np.ndarray, label: np.ndarray)
             if atlas == "fuselage":
                 total += fuselage(sample, logo)
             elif atlas == "wing":
-                total += wing(sample, upper, dark_logo)
+                total += wing(sample, upper, logo, dark_logo)
             elif atlas == "stab":
                 total += stab(sample, upper)
             else:
@@ -481,7 +495,7 @@ def main() -> int:
             raise SystemExit(f"Unexpected source bytes: {path.relative_to(ROOT)}")
     logo = load_logo()
     dark_logo = load_dark_logo()
-    label = lettering("T16D", GREY, WHITE)
+    label = lettering("T16D", RED, WHITE)
     stale = []
     for atlas in args.only or ATLASES:
         target = OUT / f"radiolink_{atlas}.png"

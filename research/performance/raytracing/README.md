@@ -30,3 +30,20 @@ Limits and timeouts are environment variables listed at the top of the script. O
 - The last log line is `F2-RESULT <n> passed, <m> failed`. The exit code is zero only when nothing failed.
 
 Results are recorded under [`docs/research/ray-tracing/`](../../../docs/research/ray-tracing/).
+
+## F6: feasibility ledger
+
+Both scripts run with the application as project.
+
+- [`f6_fleet_geometry.gd`](f6_fleet_geometry.gd) is headless. It reports the caster streams of stock aircraft: caster count, triangles, bytes and CPU collection time.
+- [`f6_gpu_ledger.gd`](f6_gpu_ledger.gd) needs the GPU. It runs the runtime self-test, builds one aircraft's caster scene through the application's registry, rebuilds the TLAS every frame while the aircraft and its control surfaces move, and times several trace configurations with RenderingDevice timestamps. It writes `ledger.json` and visibility images. Arguments after `--`: `--aircraft=<id>`, `--height=<m>`, `--frames=<n>`.
+
+```sh
+RT_RESOLUTION=1920x1080 RT_USER_ARGS="--aircraft=jensen-das-ugly-stik-60 --height=10" \
+  research/performance/raytracing/run_gpu_fixture.sh "$(app/get-godot.sh)" app \
+  "$PWD/research/performance/raytracing/f6_gpu_ledger.gd" <new-output-dir>
+```
+
+## S1: composite probe
+
+[`s1_composite_probe.gd`](s1_composite_probe.gd) renders a small Forward+ scene and captures the same view without an aircraft shadow, with the shadow map, with the ray-traced composite, with both and as raw visibility. It calibrates the composite from the shadow-map capture and reports mask overlap and umbra darkness in `probe.json`. Arguments after `--`: `--aircraft=<id>`, `--height=<m>`, `--msaa=<0..3>`.

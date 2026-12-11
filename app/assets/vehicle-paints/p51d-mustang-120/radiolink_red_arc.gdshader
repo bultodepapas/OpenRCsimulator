@@ -43,37 +43,47 @@ uniform float fin_chord;
 // Logo cell in the atlas (tools/skins/build_p51_radiolink.py checks this line).
 const vec4 LOGO_RECT = vec4(12.0, 17.0, 1000.0, 158.0) / vec4(1024.0, 192.0, 1024.0, 192.0);
 const float LOGO_ASPECT = 158.0 / 1000.0;
-// "Signal": ripples radiate from the spinner (side view z, y; z is stretched by WAVE_K so they read as
-// arcs on the long cowl). Rings at WAVES.xyz, thick to thin; the outermost is the cowl's aft edge and
-// flows aft as the sweep.
-const vec2 WAVE_SOURCE = vec2(-0.62, -0.03);
-const float WAVE_K = 0.35;
-const vec3 WAVES = vec3(0.115, 0.180, 0.245);
-const vec3 WAVE_WIDTH = vec3(0.016, 0.012, 0.010);
-// Thin red ring on the cowl just behind the spinner's cowl band (spinner back z + 0.1 m).
-const vec2 RING_Z = vec2(-0.3987, -0.3837);
+// "Signal": rings on spheres centred on the spinner tip (on the thrust axis), so they follow the cowl
+// like rings around the axis. Radii WAVES.xyz, thick to thin, all aft of the exhaust stacks
+// (z -0.39 to -0.125); the outermost is the cowl's aft edge and flows aft as the sweep.
+const vec3 WAVE_SOURCE = vec3(0.0, 0.0, -0.6686);
+const vec3 WAVES = vec3(0.592, 0.688, 0.774);
+const vec3 WAVE_WIDTH = vec3(0.017, 0.012, 0.007);
+// White keyline where the red nose cap (spinner and cowl band, ending at spinner back z + 0.1 m)
+// meets the charcoal cowl.
+const vec2 KEYLINE_Z = vec2(-0.3987, -0.3957);
 // The sweep: lower edge rises from the last wave under the canopy, then stays above the hero logo;
 // its width grows aft of the canopy until it covers the spine and runs into the red fin.
-const vec3 SWEEP_LOW = vec3(-0.050, 0.072, 0.107); // y at the wave, above the logo, at the tail
-const vec2 SWEEP_WIDTH = vec2(0.026, 0.26);
+const vec3 SWEEP_LOW = vec3(-0.050, 0.080, 0.112); // y at the wave, above the logo (rising 0.022 to z 1.3), tail
+const vec2 SWEEP_WIDTH = vec2(0.024, 0.26);
 const float EDGE = 0.010; // charcoal edges of every red band
 // Hero logo on the white aft flanks, read nose first from either side, below the sweep.
-const vec2 FLANK_Z = vec2(0.60, 1.32);
-const float FLANK_TOP_Y = 0.030;
+// Centred on the fuselage's widest line and tilted with its rising centreline, so the whole wordmark
+// stays on near-vertical skin and does not show as slivers from above or below.
+const vec2 FLANK_CENTRE = vec2(0.95, 0.0);
+const float FLANK_W = 0.70;
+const float FLANK_TILT = 0.0393; // tan(2.25 deg)
 // Wing logos on the fixed panels ahead of the flap and aileron hinges: mid-span on the upper faces
 // (clear of the fuel caps at x 0.29), outboard of the main gear (x 0.45) and inboard of the pitot
 // (x 1.14) underneath. Panel x and chord z in the dihedral frames.
-const vec2 WING_TOP_X = vec2(0.35, 1.15);
-const float WING_TOP_LE_Z = 0.112;
+const vec2 WING_TOP_X = vec2(0.63, 1.25);
+const float WING_TOP_LE_Z = 0.116;
 const vec2 WING_BOTTOM_X = vec2(0.52, 1.10);
 const float WING_BOTTOM_LE_Z = 0.140;
 // Wing wave on both faces, behind the logos and ahead of the flap and aileron hinges, ending in the
 // red tips (span 1.31 m).
 const float TIP_SPAN = 1.31;
-// Fin: frame origin on the rudder hinge (z 1.6212); white field with the logo below the swept leading edge.
+// Fin: frame origin on the rudder hinge (z 1.6212). A white speed stripe with charcoal edges crosses
+// the fixed fin from its leading edge to the hinge, rising aft along FIN_STRIPE (z, y, slope), and
+// carries the logo along its axis.
 const float FIN_HINGE_Z = 1.6212;
-const vec4 FIN_FIELD = vec4(1.536, 0.224, 0.074, 0.019); // centre z, y and half sizes
-const float FIN_LOGO_W = 0.132;
+const vec3 FIN_STRIPE = vec3(1.530, 0.235, 0.20);
+const float FIN_STRIPE_HALF = 0.026;
+const float FIN_LOGO_W = 0.15;
+// Stabiliser and elevator tips: red outboard of this span, with a charcoal keyline.
+const float STAB_TIP_SPAN = 0.433;
+// The wing wave meets the belly at this station (root of the wave curve).
+const float BELLY_WAVE_Z = 0.419;
 
 varying vec3 object_pos;
 varying vec3 object_normal;
@@ -152,16 +162,21 @@ void fragment() {
 		row_along = ang * max(length(p.xy), 0.05);
 		float dl = min(abs(p.y - longerons.x), abs(p.y - longerons.y));
 		if (dl < line_d) { line_d = dl; row_along = p.z; }
-		// Signal: charcoal cowl inside the outermost ripple, red ripples thick to thin, a red source ring.
-		float r = length(vec2((p.z - WAVE_SOURCE.x) * WAVE_K, p.y - WAVE_SOURCE.y));
+		// Signal: charcoal cowl inside the outermost ring, red rings thick to thin, a white keyline behind
+		// the red nose cap.
+		float r = length(p - WAVE_SOURCE);
 		float aft = inside(WAVES.z - r);
 		c = mix(c, charcoal, 1.0 - aft);
 		c = mix(c, red, band(r, WAVES.x - WAVE_WIDTH.x, WAVES.x + WAVE_WIDTH.x));
 		c = mix(c, red, band(r, WAVES.y - WAVE_WIDTH.y, WAVES.y + WAVE_WIDTH.y));
-		c = mix(c, red, band(p.z, RING_Z.x, RING_Z.y));
+		c = mix(c, white, band(p.z, KEYLINE_Z.x, KEYLINE_Z.y));
+		// The wing wave carried across the belly between the wing roots.
+		float belly = smoothstep(0.3, 0.5, -n.y) * inside(p.y + 0.10);
+		c = mix(c, charcoal, band(p.z, BELLY_WAVE_Z - 0.027, BELLY_WAVE_Z + 0.027) * belly);
+		c = mix(c, red, band(p.z, BELLY_WAVE_Z - 0.017, BELLY_WAVE_Z + 0.017) * belly);
 		// The sweep leaves the outermost ripple, climbs past the canopy and widens over the spine.
-		float low = mix(SWEEP_LOW.x, SWEEP_LOW.y, smoothstep(0.10, 0.60, p.z))
-				+ (SWEEP_LOW.z - SWEEP_LOW.y) * smoothstep(1.36, 1.65, p.z);
+		float low = mix(SWEEP_LOW.x, SWEEP_LOW.y, smoothstep(0.10, 0.66, p.z))
+				+ 0.022 * clamp((p.z - 0.66) / 0.64, 0.0, 1.0) + (SWEEP_LOW.z - SWEEP_LOW.y) * smoothstep(1.36, 1.65, p.z);
 		float high = low + mix(SWEEP_WIDTH.x, SWEEP_WIDTH.y, smoothstep(0.66, 1.30, p.z));
 		float beyond = inside(WAVES.z - r);
 		float edge = max(band(r, WAVES.z - WAVE_WIDTH.z - EDGE, WAVES.z + WAVE_WIDTH.z + EDGE),
@@ -170,12 +185,14 @@ void fragment() {
 		c = mix(c, charcoal, edge);
 		c = mix(c, red, signal);
 		// Flank artwork only where the skin faces sideways, never on the belly or the deck.
-		float flank = smoothstep(0.78, 0.88, abs(n.x));
-		float w = FLANK_Z.y - FLANK_Z.x;
-		float lh = w * LOGO_ASPECT;
-		c = logo_over(c, vec2(along(p.z, FLANK_Z, p.x), (FLANK_TOP_Y - p.y) / lh), flank);
-		clear = inside(round_box(vec2(p.z, p.y) - vec2(0.5 * (FLANK_Z.x + FLANK_Z.y), FLANK_TOP_Y - 0.5 * lh),
-				vec2(0.5 * w, 0.5 * lh) + 0.02, 0.01));
+		float flank = smoothstep(0.78, 0.88, abs(n.x)) * (1.0 - smoothstep(0.30, 0.40, abs(n.y)));
+		float lh = FLANK_W * LOGO_ASPECT;
+		vec2 axis = normalize(vec2(1.0, FLANK_TILT));
+		vec2 rel = vec2(p.z, p.y) - FLANK_CENTRE;
+		vec2 local = vec2(dot(rel, axis), dot(rel, vec2(-axis.y, axis.x)));
+		float u = local.x / FLANK_W + 0.5;
+		c = logo_over(c, vec2(p.x > 0.0 ? 1.0 - u : u, 0.5 - local.y / lh), flank);
+		clear = inside(round_box(local, vec2(0.5 * FLANK_W, 0.5 * lh) + 0.02, 0.01));
 	} else if (part == 1) {
 		float span = abs(p.x) * cos_dihedral;
 		float t = clamp(span / half_span, 0.0, 1.0);
@@ -211,20 +228,34 @@ void fragment() {
 		row_along = f * chord;
 		float ds = abs(f - tail_spar) * chord;
 		if (ds < line_d) { line_d = ds; row_along = span; }
+		c = mix(c, charcoal, inside(STAB_TIP_SPAN - 0.010 - span));
+		c = mix(c, red, inside(STAB_TIP_SPAN - span));
 	} else if (part == 3) {
 		line_d = periodic(p.y, tail_pitch);
 		row_along = p.z;
 		float ds = abs(p.z + fin_chord * (1.0 - tail_spar));
 		if (ds < line_d) { line_d = ds; row_along = p.y; }
-		// Red fin (the sweep's end) with a keylined white field carrying the logo on each side.
+		// Red fin (the sweep's end) crossed by a white speed stripe that carries the logo on each side.
 		vec2 fp = vec2(p.z + FIN_HINGE_Z, p.y);
-		float field = round_box(fp - FIN_FIELD.xy, FIN_FIELD.zw, 0.008);
-		c = mix(red, charcoal, inside(field - 0.005));
-		c = mix(c, white, inside(field));
-		clear = inside(field - 0.005);
-		vec2 range = FIN_FIELD.x + vec2(-0.5, 0.5) * FIN_LOGO_W;
-		float top = FIN_FIELD.y + 0.5 * FIN_LOGO_W * LOGO_ASPECT;
-		c = logo_over(c, vec2(along(fp.x, range, p.x), (top - fp.y) / (FIN_LOGO_W * LOGO_ASPECT)), smoothstep(0.6, 0.8, abs(n.x)));
+		vec2 axis = normalize(vec2(1.0, FIN_STRIPE.z));
+		vec2 rel = fp - FIN_STRIPE.xy;
+		vec2 local = vec2(dot(rel, axis), dot(rel, vec2(-axis.y, axis.x)));
+		c = mix(red, charcoal, inside(abs(local.y) - FIN_STRIPE_HALF - EDGE));
+		c = mix(c, white, inside(abs(local.y) - FIN_STRIPE_HALF));
+		clear = inside(abs(local.y) - FIN_STRIPE_HALF - EDGE);
+		float lh = FIN_LOGO_W * LOGO_ASPECT;
+		float u = local.x / FIN_LOGO_W + 0.5;
+		c = logo_over(c, vec2(p.x > 0.0 ? 1.0 - u : u, 0.5 - local.y / lh), smoothstep(0.6, 0.8, abs(n.x)));
+	}
+	if (part == 4) {
+		// Elevators are the only plain parts with |x| beyond the stab tip span (ailerons and flaps are drawn
+		// about their hinge midpoints); the scoop is the only one below the wing in the airplane frame.
+		float tip = inside(abs(p.y) - 0.12) * inside(STAB_TIP_SPAN - 0.010 - abs(p.x));
+		c = mix(c, charcoal, tip);
+		c = mix(c, red, tip * inside(STAB_TIP_SPAN - abs(p.x)));
+		float scoop = inside(p.y + 0.17) * inside(abs(p.x) - 0.12);
+		c = mix(c, charcoal, band(p.z, BELLY_WAVE_Z - 0.027, BELLY_WAVE_Z + 0.027) * scoop);
+		c = mix(c, red, band(p.z, BELLY_WAVE_Z - 0.017, BELLY_WAVE_Z + 0.017) * scoop);
 	}
 	float rough = 0.30;
 	if (part != 4) {
