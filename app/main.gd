@@ -18,6 +18,7 @@ const CreatorVisual := preload("res://workshop/creator/visual_builder.gd")
 const CreatorTrial := preload("res://workshop/creator/trial.gd")
 const AircraftLightingRig := preload("res://render/lighting/aircraft_lighting_rig_3d.gd")
 const LightingProfile := preload("res://render/lighting/lighting_profile.gd")
+const LampWash := preload("res://render/lighting/lamp_wash.gd")
 const GroundGear := preload("res://render/ground_gear.gd")
 const TimberVisualMotion := preload("res://aircraft/timber_visual_motion.gd")
 const PropellerBlur := preload("res://render/propeller_blur.gd")
@@ -487,6 +488,7 @@ var _shadow_cli_override := false
 var _shadow_preference := ""
 var _shadow_settings_revision := -1
 var _night_kit: Node3D # FW-35c: lazy presentation kit; state belongs to this flight.
+var _stock_wash := LampWash.new() # FW-RGB-18C: the stock kit's one lamp-wash light (a rig's VFX owns its own).
 var _rgb_lighting: Node3D
 var _rgb_applied_rig_id := 0
 var _rgb_applied_mode := ""
@@ -2505,6 +2507,7 @@ func _update_aircraft_lights(clock_s: float = -1.0, force_rgb := true) -> void:
 			1.0 if elevation < World.NIGHT_KIT_BELOW_SUN_DEG else 0.0):
 		_aircraft_lights_hud_dirty = true
 	if is_instance_valid(_rgb_lighting):
+		_stock_wash.release()
 		_apply_rgb_lighting_mode(force_rgb)
 		return
 	if not is_instance_valid(_night_kit) and _aircraft_lights.active_mode != "off":
@@ -2515,6 +2518,10 @@ func _update_aircraft_lights(clock_s: float = -1.0, force_rgb := true) -> void:
 		World.AircraftLights.set_mode(_night_kit, _aircraft_lights.active_mode)
 	World.AircraftLights.set_emission_mode(World.AircraftLights.prepare_emission(_airplane.root),
 		_aircraft_lights.active_mode, _aircraft_lights.gain)
+	# FW-RGB-18C: once per frame on clock_s, the simulation time the bulbs' strobes read as sim_clock. A hidden kit
+	# (OFF, AUTO daylight, crash hand-over) or Low returns at once.
+	_stock_wash.drive(_airplane.root, _night_kit, clock_s, World.Exposure.last,
+		_camera.global_position.distance_to(_airplane.root.global_position) if is_instance_valid(_camera) else 0.0)
 
 
 ## Explicit calls remain synchronous reconciliation points. The frame loop can

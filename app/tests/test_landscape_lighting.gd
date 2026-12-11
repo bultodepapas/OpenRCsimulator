@@ -71,6 +71,8 @@ func _initialize() -> void:
 		and is_zero_approx(float(spill_material.get_shader_parameter("night_factor"))) and not spill.visible)
 	for spot: SpotLight3D in existing_spots:
 		_check("day flood energy is zero: " + spot.name, is_zero_approx(spot.light_energy))
+	var pilot_lamp := field_lights.get_node_or_null(FieldLights.PILOT_LAMP_NODE) as OmniLight3D
+	_check("daylight hides the pilot-station lamp light", pilot_lamp != null and pilot_lamp.light_energy == 0.0 and not pilot_lamp.visible)
 	var flood_sprite := field_lights.get_node("flood_west_lamp") as MeshInstance3D
 	var flood_material := flood_sprite.mesh.surface_get_material(0) as ShaderMaterial
 	_check("day marker sprites are dimmed without hiding fixture geometry", is_zero_approx(float(flood_material.get_shader_parameter("radiance"))))
@@ -173,6 +175,13 @@ func _initialize() -> void:
 		and is_zero_approx(float(helper.get_meta("night_factor"))))
 	_check("auto restores full night", helper.set_activation("auto")
 		and is_equal_approx(float(helper.get_meta("night_factor")), 1.0))
+	_check("pilot-station lamp lights at night within its display cap", pilot_lamp.visible and pilot_lamp.light_energy > 0.0
+		and pilot_lamp.light_energy <= AirfieldLighting.PILOT_LAMP_DISPLAY_CAP / maxf(day_env.tonemap_exposure, 0.001) + 1e-6,
+		"%s %s %s" % [pilot_lamp.visible, pilot_lamp.light_energy, day_env.tonemap_exposure])
+	_check("off profile switches the pilot-station lamp light off", helper.set_profile("off") and pilot_lamp.light_energy == 0.0
+		and not pilot_lamp.visible)
+	_check("club profile restores the pilot-station lamp light", helper.set_profile("club") and pilot_lamp.visible
+		and pilot_lamp.light_energy > 0.0)
 	_check("two veranda pools brighten at night", omnis.all(func(node: OmniLight3D) -> bool: return node.light_energy > 0.0))
 	var spots_restore := true
 	for i in existing_spots.size():

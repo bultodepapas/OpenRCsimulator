@@ -87,6 +87,18 @@ func _run() -> void:
 			and var_to_bytes(flight.session.checkpoint()) == before_bad_physics
 			and flight._crash_director.water_effects.checkpoint() == before_bad_effect)
 
+	for step: int in ceili(WaterEffects.MAX_EFFECT_DURATION_S / WaterEffects.MAX_FRAME_DELTA_S):
+		flight._crash_director.update(WaterEffects.MAX_FRAME_DELTA_S)
+	var expired: Dictionary = flight.checkpoint()
+	flight.session.reset()
+	_check("Main restores an expired splash without replaying its sound",
+		flight.restore_checkpoint(expired).get("ok", false) and flight._crash_director._water_checkpoint_latched
+			and flight._crash_director.water_effects._elapsed_s == WaterEffects.MAX_EFFECT_DURATION_S
+			and flight._crash_director.water_effects._impact_audio_requests_this_event == 0)
+	flight._process(0.1)
+	_check("the first presentation after an expired restore retires the aftermath",
+		not flight._crash_director.active and not flight._crash_director.water_effects._has_event)
+
 	flight.session.reset()
 	var restored: Dictionary = flight.restore_checkpoint(native_copy)
 	_check("real Main restores paired physics plus render-only water aftermath", restored.get("ok", false)

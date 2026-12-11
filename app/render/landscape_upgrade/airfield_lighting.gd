@@ -20,6 +20,7 @@ const FULL_NIGHT_ELEVATION_DEG := -4.0
 const RUNWAY_SPOT_DISPLAY_CAP := 800.0 # per runway flood, scene-linear after current view exposure; art-directed, not a lux claim.
 const AUXILIARY_SPOT_DISPLAY_CAP := 0.6 # windsock flood; lower local display cap, not a lux claim.
 const VERANDA_OMNI_DISPLAY_CAP := 0.12 # per light, scene-linear after current view exposure; art-directed, not a lux claim.
+const PILOT_LAMP_DISPLAY_CAP := 0.10 # FW-93 pilot-station Omni, scene-linear after exposure; art-directed, not a lux claim.
 const RUNWAY_MARKER_DISPLAY_CAP := 1.0 # bounded screen contribution after exposure; art-directed, not a photometric claim.
 const RUNWAY_MARKER_CORE_MIN_PX := 2.5 # practical optical core estimate, measured in the active viewport.
 const RUNWAY_MARKER_HALO_MIN_PX := 6.5 # subdued glow diameter estimate; no bloom/post-process dependency.
@@ -59,6 +60,7 @@ var _field_lights_node: Node3D
 var _spot_bindings: Array[Dictionary] = []
 var _sprite_bindings: Array[Dictionary] = []
 var _omnis: Array[OmniLight3D] = []
+var _pilot_lamp: OmniLight3D
 var _window_materials: Array[ShaderMaterial] = []
 var _ground_spill_material: ShaderMaterial
 var _ground_spill_node: MultiMeshInstance3D
@@ -162,6 +164,10 @@ func apply_lighting(snapshot: Dictionary) -> void:
 			# Scene exposure reaches ~10^4 at night. These two view lights are absent from the FW adaptation
 			# irradiance model, so cap their per-light displayed contribution to avoid clipped wall/pool patches.
 			omni.light_energy = minf(base_energy * _sdr_local_gain, VERANDA_OMNI_DISPLAY_CAP / exposure) * factor
+	if is_instance_valid(_pilot_lamp):
+		_pilot_lamp.light_energy = minf(float(_pilot_lamp.get_meta("lu03_base_energy", 0.0)) * _sdr_local_gain,
+			PILOT_LAMP_DISPLAY_CAP / exposure) * factor
+		_pilot_lamp.visible = factor > 0.0
 	for material: ShaderMaterial in _window_materials:
 		if is_instance_valid(material):
 			material.set_shader_parameter("night_glow", factor)
@@ -248,8 +254,11 @@ func _bind_field_lights(field_lights_node: Node3D) -> void:
 	_field_lights_node.visible = true
 	_spot_bindings.clear()
 	_sprite_bindings.clear()
+	_pilot_lamp = null
 	for candidate: Node in field_lights_node.find_children("*", "", true, false):
-		if candidate is SpotLight3D:
+		if candidate is OmniLight3D and candidate.name == FieldLights.PILOT_LAMP_NODE:
+			_pilot_lamp = candidate as OmniLight3D
+		elif candidate is SpotLight3D:
 			var spot := candidate as SpotLight3D
 			if not spot.has_meta("lu03_base_energy"):
 				spot.set_meta("lu03_base_energy", spot.light_energy)

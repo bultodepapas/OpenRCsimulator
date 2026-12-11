@@ -45,7 +45,7 @@ Sphere radii under Automatic: 2.7 m, 24.0 m and 1.0 m. The 24 m sphere is the ba
 
 ## Independent review
 
-A Good Enemy helper read the first version. Its required fixes were made the same day and pass headless; they have not run on the GPU yet.
+A Good Enemy helper read the first version. Its required fixes were made the same day and pass headless. One capture with the fixed code on the GPU: controller active, 3 objects owned, 3 cues hidden, nothing dropped, no error.
 
 | Finding | Action |
 | --- | --- |
@@ -58,7 +58,8 @@ A Good Enemy helper read the first version. Its required fixes were made the sam
 
 ## Open
 
-- GPU captures after the fixes, and under the Native technique with the pavilion.
+- A capture under the Native technique with the pavilion.
+- At night the barrier and the pilot station already shadow the field floods and the pilot-station lamp: [night captures](../../night-flight-lighting/night-light-audit-2026-12-11.md#first-captures-same-day). The traced lamp light shows grain on near surfaces.
 - The barrier's 24 m sphere: split the chunk or use per-part spheres, then measure again.
 - The whole field returns to the shadow maps whenever the aircraft is hidden.
 - People, parked vehicles and parked aircraft are MultiMesh batches and stay untraced.

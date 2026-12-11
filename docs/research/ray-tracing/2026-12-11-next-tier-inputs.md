@@ -23,12 +23,12 @@ Three helper reviews on one day: a census of the game's rendering content, a web
 | Light | Node | Notes |
 | --- | --- | --- |
 | Landing light | Spot light, one or two per aircraft | Traced since N1 |
-| LED strip spill | Two omni lights per aircraft, budget-gated | Collected as spill lights by node type; not yet captured |
-| **Navigation and strobe LEDs** | **Emissive meshes only, no light node** (**checked**: `aircraft_lights.gd` builds them with `bulb()`) | They light nothing today, so there is nothing to trace |
+| LED tape | Physical tape and diodes with halos, plus coloured spill: budgeted omni lights at the strips' midpoints ([FW-RGB-17D](../../plans/night-flight-lighting.md#physical-aircraft-leds-and-automatic-installation-fw-rgb-17)). One light per diode is ruled out there. | Spill lights are collected for tracing by node type; not yet captured |
+| **Navigation lamps and strobes** | **Physical bulbs with halos, no light node** (**checked**: `aircraft_lights.gd` builds them with `bulb()`) | They are visible but light neither the airframe nor the ground, so there is nothing to trace |
 | Field floods, veranda lamps, campfire | Spot and omni lights | Traced within 60 m since N1 |
 | Helicopter, ground-vehicle, race-gate and crash-fire lights | Spot and omni lights | Outside the scanned owners; not traced |
 
-- Every game light has shadows off. A ray-traced shadow is the only shadow these lights can have.
+- Game lights have shadows off; the lighting track gates an optional shadowed spill on the High level. Light passing through opaque parts is that track's open item 17D.1, with a leakage fixture already specified.
 - The engine patch accepts 8 traced lights.
 
 ### Reflections today
@@ -68,7 +68,8 @@ Three helper reviews on one day: a census of the game's rendering content, a web
 | Decision | Reason |
 | --- | --- |
 | The caster scene moves into the engine: [VQ-RT-E4](../../plans/optional-ray-tracing.md#63-engine-lane-and-integrated-shadows). | People, vehicles and animated meshes cannot join through script. Owner direction: native code. |
-| New step VQ-RT-N2: proxy lights for navigation and strobe LEDs, only while ray-traced light shadows are effective. | The LEDs light nothing today. With traced shadows a small light at each LED can light the wing and the ground without shining through the airframe. |
+| New step VQ-RT-N2: ray-traced shadows as the occlusion answer for the lighting track's leakage item 17D.1, and a first capture of the traced LED spill. | The traced term removes light passing through wings and fuselage without a shadow map per light. |
+| Night lighting is audited for both renderers before any light is added. | Navigation lamps and strobes light nothing in either mode; whether they get real lights, and under which budget, belongs to the owning plans, not to ray tracing: see the [night light audit](../night-flight-lighting/night-light-audit-2026-12-11.md). |
 | New step VQ-RT-R0: ray-traced specular occlusion on glossy surfaces. | It needs no material table: one ray along the reflection direction decides whether the sky reflection is blocked. Canopy, film and metal stop reflecting sky where the airframe or the ground is in the way. |
 | Lake reflection (R1) stays behind vegetation (M2). | Without trees in the traced scene the planar view must still render, so the trace saves nothing. |
 | Vegetation (M1, M2) waits for E4. | Alpha at a hit needs the raster vertex buffers and a texture table; wind displacement needs a decision of its own. |

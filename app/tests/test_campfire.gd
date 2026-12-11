@@ -153,6 +153,76 @@ func _test_enabled_frame_cache() -> void:
 	reference.free()
 
 
+## FW-94: deterministic irregular flicker (energy, colour, position) from the presentation clock only.
+func _test_flicker() -> void:
+	var env := Environment.new()
+	env.tonemap_exposure = 4.0 # cap = 0.35 / 4, so the cap binds only when the base would exceed it
+	var fire: Node3D = Campfire.build()
+	fire.configure(true, env, 0.05)
+	var light := fire.get_node("WarmFireLight") as OmniLight3D
+	fire.update_visual(10.0)
+	var energy := light.light_energy
+	var color := light.light_color
+	var position := light.position
+	fire.update_visual(20.0)
+	fire.update_visual(10.0)
+	_check("same clock gives same energy, colour and position", energy == light.light_energy and color == light.light_color and position == light.position)
+	fire.update_visual(10.0 + 62.8318530718) # the old two-sine flicker repeated here
+	_check("flicker does not repeat after the old period", energy != light.light_energy or position != light.position)
+	var lo := INF
+	var hi := -INF
+	var max_wobble := 0.0
+	var colour_ok := true
+	var cap := Campfire.OMNI_DISPLAY_CAP / 4.0
+	var dips := 0
+	var capped_ok := true
+	for step in 4000:
+		fire.update_visual(float(step) * 0.05)
+		lo = minf(lo, light.light_energy)
+		hi = maxf(hi, light.light_energy)
+		max_wobble = maxf(max_wobble, (light.position - Campfire.OMNI_BASE_POSITION).length())
+		var c := light.light_color
+		colour_ok = colour_ok and is_equal_approx(c.r, 1.0) and c.g >= 0.49 and c.g <= 0.66 and c.b >= 0.24 and c.b <= 0.42
+		capped_ok = capped_ok and light.light_energy <= cap + 1e-9
+		if Campfire.flicker_factor(float(step) * 0.05) < 0.85:
+			dips += 1
+	_check("energy never exceeds the exposure cap", capped_ok)
+	_check("position wobble stays within 4 cm", max_wobble <= 0.04 and max_wobble > 0.005, str(max_wobble))
+	_check("colour stays in the warm range", colour_ok)
+	_check("flicker swings about +-15 percent with rare deeper dips", lo > 0.0 and hi / maxf(lo, 1e-9) > 1.3 and dips > 0 and dips < 800, "%f %f %d" % [lo, hi, dips])
+	_check("light base point is lifted above the logs", Campfire.OMNI_BASE_POSITION.y >= 0.5)
+	# Dimmer is redder: compare a low and a high flicker sample.
+	var low_t := 0.0
+	var high_t := 0.0
+	var low_f := INF
+	var high_f := -INF
+	for step in 4000:
+		var f := Campfire.flicker_factor(float(step) * 0.05)
+		if f < low_f:
+			low_f = f
+			low_t = float(step) * 0.05
+		if f > high_f:
+			high_f = f
+			high_t = float(step) * 0.05
+	fire.update_visual(low_t)
+	var dim := light.light_color
+	fire.update_visual(high_t)
+	_check("dimmer flame is redder", dim.g < light.light_color.g and dim.b < light.light_color.b)
+	# Pause: the same clock value with later calls holds every output.
+	fire.update_visual(33.3)
+	var held := [light.light_energy, light.light_color, light.position]
+	for frame in 8:
+		fire.update_visual(33.3)
+	_check("paused clock holds the light", held == [light.light_energy, light.light_color, light.position])
+	# Disabled: energy 0 and no writes.
+	fire.set_enabled(false)
+	var off_pos := light.position
+	var off_color := light.light_color
+	fire.update_visual(77.7)
+	_check("disabled light stays dark and untouched", light.light_energy == 0.0 and light.position == off_pos and light.light_color == off_color)
+	fire.free()
+
+
 func _initialize() -> void:
 	call_deferred("_run")
 
@@ -244,5 +314,6 @@ func _run() -> void:
 	_check("helper has no autonomous process", not fire.is_processing())
 	fire.free()
 	_test_enabled_frame_cache()
+	_test_flicker()
 	print("FW-67 campfire: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)

@@ -97,10 +97,30 @@ Same flight and host, patches 0001–0004, warm caches, interleaved 15-second ru
 The first three rows are one interleaved set; rows three to five are a second set, whose idle rounds read 2.832, 2.853 and 2.877; the last two rows are a third set, whose aircraft-only rounds read 3.019, 3.028 and 3.034.
 
 - With the setting off the patched engine costs nothing: it matches the official engine in every round.
-- **The startup setting alone still costs about 0.19 ms per frame with nothing traced.** Patch 0003 did not remove it; the earlier single runs were misleading. The cause is not yet known. This exceeds the plan's Off limit for a player who enabled the setting and then turned the effect off.
+- **The startup setting alone still costs about 0.19 ms per frame with nothing traced.** Patch 0003 did not remove it; the earlier single runs were misleading. [Patch 0005](#patch-0005-the-idle-cost) found and removed the cause.
 - Tracing the aircraft's shadow adds 0.17 ms to that, four ambient rays 0.03 ms more, and the [static world](../VQ-RT-S5/README.md) 0.17 ms more.
 - Everything on costs 0.58 ms over the official engine in this flight, inside the 1.5 ms limit for tiers 1–2. The aircraft tier alone costs 0.35 ms against its 0.7 ms limit, of which more than half is the idle cost.
 - Frame time is the whole frame, CPU and GPU together, on a GPU shared with another service. Rounds differ by up to 0.04 ms.
+
+## Patch 0005: the idle cost
+
+A helper found the cause on 2026-12-11 with one build. The engine specializes SPIR-V on the CPU before it creates a pipeline, using the vendored `re-spirv`. That code did not know the ray-query instructions. With the startup setting on, every scene shader declares the TLAS, so `re-spirv` gave up on all of them and the driver received unspecialized code for every scene pipeline. The specialization bit of patch 0003 therefore never removed anything.
+
+- Evidence for the cause: an idle run logged 638 lines of `OpTypeAccelerationStructureKHR is not supported yet`; switching the specializer off with the setting off reproduces the same slowdown (2.85–2.88 ms against 2.67–2.69 ms); the GPU profile shows the depth pre-pass at 0.636 ms idle against 0.345 ms off before the patch, and 0.350 against 0.348 after.
+- [`0005-openrc-rt-idle-cost.patch`](../../../../tools/graphics/raytracing/patches/0005-openrc-rt-idle-cost.patch) adds the acceleration-structure and ray-query types and the ray-query instructions to `re-spirv`, with their operands, and marks the proceed instruction as having side effects. 65 lines in two files.
+
+Helper's interleaved runs after the patch, frame p50 in milliseconds:
+
+| Round | Setting off | Setting on, nothing traced |
+| --- | ---: | ---: |
+| 1 | 2.647 | 2.700 |
+| 2 | 2.679 | 2.692 |
+| 3 | 2.658 | 2.689 |
+
+- The idle cost falls from 0.16–0.19 ms to about 0.03 ms. A second set with the idle run first reads the same.
+- With the aircraft shadow traced the helper read 2.83–2.85 ms, against 3.02 ms before; those runs were not interleaved with the earlier ones.
+- Checks on the patched build: the feature-off capture has the official engine's SHA-256 `7f0cec87…b8dc7154`; the known-answer fixture passes 90 of 90, now through the specializer; the sun probe returns the same numbers as before with no validation message.
+- Open: the 0.03 ms that remains; a first run with a cold pipeline cache hangs at exit until the runner's timeout, on the earlier build as well; the change could be offered to the `re-spirv` project.
 
 ## Compared with the composite
 
@@ -127,7 +147,7 @@ The project does not enable the engine's physics interpolation, so the transform
 
 ## Open
 
-- The 0.19 ms idle cost of the startup setting found by the [paired runs](#paired-runs), and the long first launch, which patch 0003 does not address.
+- The 0.03 ms left of the idle cost after [patch 0005](#patch-0005-the-idle-cost), a hang at exit on a cold pipeline cache, and the long first launch.
 - Every scene-shader variant now compiles as GLSL 4.60 with ray-query support when the setting is on. Compile time, pipeline-cache size and the cost for fragments that never trace are not measured.
 - Other aircraft, the magnifier and lake views, and motion in the game itself.
 - A TLAS left unbuilt after a BLAS rebuild cannot be detected by the renderer; the application must not hand over such a TLAS.

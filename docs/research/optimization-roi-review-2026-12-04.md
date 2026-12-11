@@ -4,6 +4,8 @@ Reviewed **2026-12-04** against source `e61f5e1f9fe889aee4bf1e62fb8c90aa4d7162b8
 
 It is a dated triage, not a plan. The [roadmap](../../ROADMAP.md) owns priority, the [performance plan](../plans/global-performance-visual-quality.md#gates-to-freeze-in-vq-01c) owns acceptance and the [native kernel plan](../plans/native-kernel-roadmap.md#admission-rule) owns admission of kernel work. Recheck each row against current source before acting; line numbers below are valid only at the reviewed source.
 
+The [1080p graphics plan](../../GRAPHICS-PERFORMANCE-1080P.md#5-partition-the-scenery-where-it-reduces-submitted-geometry) tracks subsequent rendering work, including the measured FPV treeline update.
+
 ## How the order was made
 
 **Return** is main-thread time per tick or frame, a removed hitch, shorter loading, or less memory, weighted by how many players meet it. **Effort** covers one bounded change and its focused verification for one developer: **S** up to 3 days, **M** 3–7 days, **L** more than a week. Qualification that the change triggers (exact replay, three-platform native parity, real-GPU checks at 1920×1080) counts as effort.
@@ -62,6 +64,8 @@ Draft PR #22 already holds fixes for M01 and M02 and for the adaptive-resolution
 Rows 1–8 are small and were checked against the reviewed source. None changes solver arithmetic. Row 2 touches the backend-identity guard, row 3 the input boundary, and rows 4 and 6 the timing of visual state, so each keeps its own contract check.
 
 Row 2 leads the per-tick rows because it alone has a measured cost, though for one vehicle. Rows 3 and 4 are placed by how many players they reach, not by evidence: row 3 has a count and row 4 only a source reading. Half a day of timing each decides whether they keep their place. Row 4 stays above the measured row 5 because a synchronous readback is a candidate hitch, which the thresholds count, while row 5 saves microseconds per event.
+
+**Follow-up, 11 December 2026.** The expired-splash change from row 17 is implemented. See the [LU-27 comparison and checkpoint checks](landscape-upgrade/LU-22/2026-12-11-expired-splash.md).
 
 ### Leads with no source check
 

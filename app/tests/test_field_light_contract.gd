@@ -56,6 +56,10 @@ func _initialize() -> void:
 	var spots := node.find_children("*", "SpotLight3D", true, false)
 	_check("four runway spots and one windsock spot build without shadows", spots.size() == 5
 		and spots.all(func(value: SpotLight3D) -> bool: return not value.shadow_enabled))
+	var pilot_omnis := node.find_children("*", "OmniLight3D", true, false)
+	_check("one pilot-station Omni with the pilot_station role, no shadow, range 4.5 m", pilot_omnis.size() == 1
+		and pilot_omnis[0].name == FieldLights.PILOT_LAMP_NODE and str(pilot_omnis[0].get_meta("role")) == "pilot_station"
+		and not pilot_omnis[0].shadow_enabled and is_equal_approx(pilot_omnis[0].omni_range, 4.5))
 	_check("one mast shaft serves four independently named lamps", node.get_node_or_null("field_mast_pole") != null
 		and node.get_node_or_null("flood_west_pole") == null
 		and ["flood_west", "flood_inner_west", "flood_inner_east", "flood_east"].all(
