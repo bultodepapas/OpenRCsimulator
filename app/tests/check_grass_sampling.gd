@@ -23,6 +23,7 @@ func _run() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.scaling_3d_scale = 1.0
 	var frames := 0
+	var club := "--club-ground" in OS.get_cmdline_user_args()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--profile-frames="):
 			frames = arg.trim_prefix("--profile-frames=").to_int()
@@ -36,6 +37,9 @@ func _run() -> void:
 		return
 	var cooked := Ground.grass_material()
 	Photo.configure(cooked)
+	if club:
+		cooked.set_shader_parameter("tile_m", 1.5)
+		cooked.set_shader_parameter("club_field_detail", true)
 	var field := FieldLoader.load_from()
 	if not field.ok or not Ground.configure_surfaces(cooked, field.field.surfaces):
 		quit(1)
@@ -71,7 +75,7 @@ func _run() -> void:
 		var station := Vector2(-63.25, 47.8) if view == "custom_station" else Vector2.ZERO
 		for material: ShaderMaterial in [analytic, cooked]:
 			material.set_shader_parameter("pilot_xz", station)
-			material.set_shader_parameter("grass_photo_enabled", view == "photo_close")
+			material.set_shader_parameter("grass_photo_enabled", club or view == "photo_close")
 		camera.position = Vector3(station.x, 2.1, station.y)
 		var direction := Vector3(-0.2, -0.14, -1)
 		if view in ["grass_close", "photo_close"]:
