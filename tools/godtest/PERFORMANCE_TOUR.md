@@ -25,6 +25,8 @@ The [implementation follow-up](../../docs/research/god-test/2026-11-21-measureme
 records the corrected guards and their offline verification; it does not implement
 the revised scenic/crash sequence.
 
+For the shared-field FPS comparison across fixed-wing, drone and airship activities, use [the graphics-standard campaign](README.md#commands).
+
 ## Run the complete workload
 
 Use a prepared checkout, the repository's pinned engine, and the Python environment

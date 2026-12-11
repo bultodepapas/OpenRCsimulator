@@ -35,6 +35,7 @@ def parser():
         "campaign": "run your choice of scenarios in order, sharing the verified project snapshot",
         "all": "run the original all-v1 suite", "memory": "repeat flight and Home transitions",
         "soak": "measure a sustained circuit", "fleet": "sample the fixed-wing fleet",
+        "graphics-standard": "measure two runway circuits, FPV hover and airship cruise",
         "matrix": "screen selected conditions", "performance-tour": "measure three runway circuits and menus",
     }
     for name, description in commands.items():
@@ -500,6 +501,10 @@ def plan(args) -> list[dict]:
         item = catalog.load(args.manifest)
         item.update(overrides)
         cases = [item]
+    elif args.command == "graphics-standard":
+        if args.phase:
+            raise ValueError("graphics-standard measures every route; use run for a single phase")
+        cases = catalog.graphics_standard(overrides)
     elif args.command == "performance-tour":
         cases = catalog.performance_tour(overrides)
     elif args.command == "matrix":
@@ -717,7 +722,7 @@ def main(argv=None) -> int:
             if args.family:
                 print(json.dumps({"family": args.family, "vehicles": vehicles, "scenarios": scenarios}, indent=2))
                 return 0
-            print(json.dumps({"suite": "all-v1", "all": catalog.ALL_V1, "quick": catalog.QUICK, "performance-tour-v1": list(catalog.TOUR_AIRCRAFT), "scenarios": scenarios, "aircraft": [*catalog.AIRCRAFT, *catalog.ROTOR_AIRCRAFT], "families": catalog.FAMILIES, "limitations": ["experimental pilot; only stock Stik has a full landing profile", "source/debug only; native hardware qualification remains separate", "whole-flight comparison requires geometric qualification"]}, indent=2))
+            print(json.dumps({"suite": "all-v1", "all": catalog.ALL_V1, "quick": catalog.QUICK, "graphics-standard": [case["id"] for case in catalog.graphics_standard()], "performance-tour-v1": list(catalog.TOUR_AIRCRAFT), "scenarios": scenarios, "aircraft": [*catalog.AIRCRAFT, *catalog.ROTOR_AIRCRAFT], "families": catalog.FAMILIES, "limitations": ["experimental pilot; only stock Stik has a full landing profile", "source/debug only; native hardware qualification remains separate", "whole-flight comparison requires geometric qualification"]}, indent=2))
             return 0
         if args.command == "runs":
             _print_runs(list_runs((args.root or runner.default_output_root()).resolve(), args.limit))

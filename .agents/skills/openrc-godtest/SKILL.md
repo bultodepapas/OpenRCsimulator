@@ -10,6 +10,7 @@ Use the source checkout's launcher. From the repository root it is `.\tools\godt
 ## Choose the workload
 
 - Use `godtest list --brief` to find scenario names. Narrow the list with `--family plane`, `helicopter`, `drone`, `car` or `airship`. Pass a **scenario name** to `run` or `campaign`. Use `run --vehicle` to override the model within a compatible scenario.
+- For shared graphics throughput changes, use `graphics-standard` for uncapped Stik and Avanti circuits, a drone hover and airship cruise. Verify the effective viewport, scale and VSync on each device. [Campaign and display mode](../../../tools/godtest/README.md#commands)
 - Use `quick` for the standard Stik, helicopter and drone smoke campaign. Use `campaign` for a requested vehicle order. Campaign options apply to every case. Run cases separately when they need different settings.
 - Use `--dry-run` to inspect the expanded cases and configuration. For an execution request, run the chosen command without that flag and follow it to completion. Use `--headless` for a functional check and rendered mode for drawing, resolution or frame timing. For repeatable FPS and stutter measurements of the Stik, Avanti and Corsair, use `performance-tour` and its [measurement guide](../../../tools/godtest/PERFORMANCE_TOUR.md).
 
