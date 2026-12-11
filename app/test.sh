@@ -587,6 +587,22 @@ OPENRC_GODTEST_TEST_PROFILE="$PROFILE_DIR" \
   run_with_timeout 180 --script "$HERE/../research/performance/godtest/test_graphics_profile.gd"
 }; end_section
 
+section "GOD-14a: driver outcome semantics, menu guards, startup refusals, pilot seam, lap geometry and frame stream"; section_body() {
+GODTEST_DIR="$HERE/../research/performance/godtest"
+SCRATCH="$(mktemp -d "$CHECK_OUT/godtest-fixtures.XXXXXX")"
+trap 'rm -rf -- "$SCRATCH"' EXIT
+run_with_timeout 120 --script "$GODTEST_DIR/test_outcome_semantics.gd"
+mkdir -p "$SCRATCH/menu-profile"
+OPENRC_GODTEST_TEST_PROFILE="$SCRATCH/menu-profile" XDG_DATA_HOME="$SCRATCH/menu-profile" APPDATA="$SCRATCH/menu-profile" \
+  run_with_timeout 120 --script "$GODTEST_DIR/test_menu_safety.gd"
+mkdir -p "$SCRATCH/startup-profile"
+OPENRC_GODTEST_TEST_PROFILE="$SCRATCH/startup-profile" XDG_DATA_HOME="$SCRATCH/startup-profile" APPDATA="$SCRATCH/startup-profile" \
+  run_with_timeout 120 --script "$GODTEST_DIR/test_startup_guard.gd"
+run_with_timeout 120 --script "$GODTEST_DIR/test_pilot.gd"
+run_with_timeout 120 --script "$GODTEST_DIR/test_runway_circuit.gd"
+run_with_timeout 120 --script "$GODTEST_DIR/test_frames.gd" -- --test-output="$SCRATCH/frames-out"
+}; end_section
+
 section "H7: exact one-ulp math sensitivity and golden branch signatures"; section_body() {
 python3 "$HERE/tests/test_check_math_sensitivity_imports.py"
 OPENRC_TEST_GODOT="$GODOT" python3 "$HERE/tests/check_math_sensitivity.py"

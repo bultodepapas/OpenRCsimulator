@@ -68,6 +68,39 @@ var cycle := 0
 var profile_prepared := false
 var dynamic_resolution_fps := 0
 var last_dynamic_resolution: Dictionary = {}
+var finishing := false
+var last_flight_problem := ""
+var failure_snapshot: Dictionary = {}
+var engine_errors: Dictionary = {count = 0, by_level = {}, first = {}, records = []}
+var error_logger: Logger
+const MAX_ENGINE_ERROR_RECORDS := 50
+
+
+## Godot may call a Logger from any thread: the callback only appends bounded records under a lock.
+## The driver drains them on the main thread and annotates each with the current phase and tick.
+class EngineErrorLogger extends Logger:
+	var _mutex := Mutex.new()
+	var _pending: Array[Dictionary] = []
+	var _dropped := 0
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool,
+			error_type: int, script_backtraces: Array[ScriptBacktrace]) -> void:
+		var record := {level = ["error", "warning", "script_error", "shader_error"][clampi(error_type, 0, 3)],
+			message = (rationale if not rationale.is_empty() else code).left(1000), code = code.left(1000),
+			function = function, file = file, line = line, monotonic_usec = Time.get_ticks_usec()}
+		for backtrace: ScriptBacktrace in script_backtraces:
+			if backtrace != null and backtrace.get_frame_count() > 0:
+				record.script = "%s:%d in %s" % [backtrace.get_frame_file(0), backtrace.get_frame_line(0), backtrace.get_frame_function(0)]
+				break
+		_mutex.lock()
+		if _pending.size() < 256: _pending.append(record)
+		else: _dropped += 1
+		_mutex.unlock()
+	func take() -> Array[Dictionary]:
+		_mutex.lock()
+		var out := _pending
+		_pending = []
+		_mutex.unlock()
+		return out
 
 
 ## Called synchronously by Startup before it queues the headless handoff or loads Home.
@@ -82,7 +115,10 @@ func prepare_startup() -> bool:
 	dynamic_resolution_fps = int(target)
 	output_dir = str(config.get("output_dir", "")).replace("\\", "/").simplify_path()
 	var user_dir := OS.get_user_data_dir().replace("\\", "/").simplify_path()
-	if not output_dir.is_absolute_path() or not DirAccess.dir_exists_absolute(output_dir) or not _profile_is_owned(user_dir):
+	if not output_dir.is_absolute_path() or not DirAccess.dir_exists_absolute(output_dir):
+		return false
+	if not _profile_is_owned(user_dir):
+		_refuse("user profile does not match the isolated run")
 		return false
 	_prepare_profile()
 	profile_prepared = failure.is_empty()
@@ -103,12 +139,12 @@ func _run() -> void:
 	if started_usec == 0: started_usec = Time.get_ticks_usec()
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("OPENRC_GODTEST_CONFIG")))
 	if not parsed is Dictionary:
-		printerr("GOD TEST: invalid manifest")
+		_refuse("invalid manifest")
 		return
 	config = parsed
 	output_dir = str(config.get("output_dir", "")).replace("\\", "/").simplify_path()
 	if not output_dir.is_absolute_path() or not DirAccess.dir_exists_absolute(output_dir):
-		printerr("GOD TEST: output_dir must be an existing absolute directory")
+		_refuse("output_dir must be an existing absolute directory")
 		return
 	# The launcher must redirect user:// beneath this fresh run. Refuse player profiles.
 	var user_dir := OS.get_user_data_dir().replace("\\", "/").simplify_path()
@@ -118,7 +154,7 @@ func _run() -> void:
 		return
 	for filename: String in ["runtime.json", "events.jsonl", "trajectory.csv", "frametimes.json", "frametimes.json.frames.jsonl"]:
 		if FileAccess.file_exists(output_dir.path_join(filename)):
-			printerr("GOD TEST: refusing existing artifact ", filename)
+			_refuse("refusing existing artifact " + filename)
 			return
 	var expected_arguments := PackedStringArray([FlightDynamicResolution.EXPERIMENT_FLAG]) \
 		if config.has("dynamic_resolution_fps") else PackedStringArray()
@@ -159,6 +195,8 @@ func _run() -> void:
 	trajectory.store_csv_line(PackedStringArray(["wall_usec", "cycle", "phase", "tick", "sim_s", "north_m", "east_m", "down_m", "u_mps", "v_mps", "w_mps", "paused", "crashed"]))
 	previous_usec = started_usec
 	previous_drawn = Engine.get_frames_drawn()
+	error_logger = EngineErrorLogger.new()
+	OS.add_logger(error_logger)
 	running = true
 	identity = {engine = Engine.get_version_info(), user_dir = user_dir,
 		application_user_args = Array(OS.get_cmdline_user_args()),
@@ -183,6 +221,7 @@ func _run() -> void:
 		return
 	_event("home_ready", {})
 	await get_tree().process_frame
+	if not running: return
 	_event("home_draw_observed", {drawn = Engine.get_frames_drawn()})
 	identity.runtime_display = _runtime_display()
 	_end()
@@ -235,6 +274,7 @@ func _run() -> void:
 		_end()
 		_begin("home")
 		await _dwell(minf(2.0, float(config.get("sample_s", 10.0))))
+		if not running: return
 		_end()
 		if requested_phases.all(func(value: Variant) -> bool: return str(value) in ["startup", "selection", "home", "shutdown"]):
 			continue
@@ -263,6 +303,7 @@ func _run() -> void:
 		_begin("home")
 		if not await _end_home(): return
 		await _dwell(minf(2.0, float(config.get("sample_s", 10.0))))
+		if not running: return
 		_end()
 		if requested_phases.has("environment"):
 			_begin("environment")
@@ -274,6 +315,7 @@ func _run() -> void:
 			_event("environment_next_flight", {weather = config.weather, time = config.time})
 			if not await _load_flight(pilot_script): return
 			await _dwell(minf(2.0, float(config.get("sample_s", 10.0))))
+			if not running: return
 			if not await _end_home(): return
 			config.weather = previous_weather
 			config.time = previous_time
@@ -440,6 +482,7 @@ func _configure_home() -> bool:
 		return false
 	app.open_weather()
 	await get_tree().process_frame
+	if not running: return false
 	var dialog: Node = app.weather_dialog
 	if dialog == null:
 		_fail("Home weather dialog was not opened")
@@ -453,6 +496,7 @@ func _configure_home() -> bool:
 	dialog.sky_controls.draft.seed = int(config.get("seed", 20261110))
 	dialog.apply_button.pressed.emit()
 	await get_tree().process_frame
+	if not running: return false
 	if app.weather_dialog != null or str(app.preferences.sky_config.preset) != str(config.get("sky", "clear")):
 		_fail("weather/sky draft was refused")
 		return false
@@ -545,6 +589,7 @@ func _load_flight(pilot_script: Script) -> bool:
 	flight_outcome = "in_progress"
 	_event("flight_interactive", {tick = session.sim.tick})
 	await get_tree().process_frame
+	if not running: return false
 	_event("flight_draw_observed", {drawn = Engine.get_frames_drawn()})
 	return true
 
@@ -726,13 +771,11 @@ func _fly_phase(name_value: String) -> void:
 		return
 	while running:
 		if not _healthy_flight():
-			_end("failed", "flight accident, fault or unexpected pause")
+			phase.pilot = pilot.observe() if pilot != null else {}
+			_end("failed", last_flight_problem)
 			return
 		var observation: Dictionary = pilot.observe()
 		phase.pilot = observation
-		if observation.get("failed", false):
-			_end("failed", str(observation.get("reason", "pilot failed")))
-			return
 		if observation.get("done", false):
 			phase.pilot = observation
 			return
@@ -744,10 +787,11 @@ func _fly_phase(name_value: String) -> void:
 
 func _menu_phase(screen_name: String) -> void:
 	if flight_lost or not _healthy_flight():
-		_end("failed", "no usable continuous flight for " + screen_name)
+		_end("failed", "no usable continuous flight for " + screen_name + ": " + (last_flight_problem if not last_flight_problem.is_empty() else "earlier flight loss"))
 		return
 	app.open_pause()
 	await get_tree().process_frame
+	if not running: return
 	if not _same_bound_session() or app.pause_menu == null or not bound_session.sim.paused or not app.screens.is_top("pause"):
 		_end("failed", "normal pause was not established before " + screen_name)
 		return
@@ -768,6 +812,7 @@ func _menu_phase(screen_name: String) -> void:
 			return
 		app.pause_menu.controls_button.pressed.emit()
 	await get_tree().process_frame
+	if not running: return
 	var screen: Node = app.screens.get_screen(screen_name)
 	if screen == null or not app.screens.is_top(screen_name):
 		_end("failed", "menu did not open: " + screen_name)
@@ -787,6 +832,7 @@ func _menu_phase(screen_name: String) -> void:
 	if screen_name == "settings": screen.close()
 	else: screen.request_close()
 	await get_tree().process_frame
+	if not running: return
 	if not _same_bound_session() or not app.screens.is_top("pause") or app.pause_menu == null or not bound_session.sim.paused:
 		_end("failed", "menu close did not restore pause: " + screen_name)
 		return
@@ -796,11 +842,12 @@ func _menu_phase(screen_name: String) -> void:
 
 func _pause_phase() -> void:
 	if flight_lost or not _healthy_flight():
-		_end("failed", "no usable continuous flight for pause")
+		_end("failed", "no usable continuous flight for pause: " + (last_flight_problem if not last_flight_problem.is_empty() else "earlier flight loss"))
 		return
 	_event("pause_requested", {})
 	app.open_pause()
 	await get_tree().process_frame
+	if not running: return
 	if not _same_bound_session() or app.pause_menu == null or not app.screens.is_top("pause") or not bound_session.sim.paused:
 		_end("failed", "normal pause menu did not pause")
 		return
@@ -828,10 +875,11 @@ func _pause_phase() -> void:
 
 func _settings_phase() -> void:
 	if flight_lost or not _healthy_flight():
-		_end("failed", "no usable flight for paused lighting transition")
+		_end("failed", "no usable flight for paused lighting transition: " + (last_flight_problem if not last_flight_problem.is_empty() else "earlier flight loss"))
 		return
 	app.open_pause()
 	await get_tree().process_frame
+	if not running: return
 	if not _same_bound_session() or app.pause_menu == null or not app.screens.is_top("pause") or not bound_session.sim.paused:
 		_end("failed", "normal pause was not established before lighting settings")
 		return
@@ -842,6 +890,7 @@ func _settings_phase() -> void:
 	var modes: PackedInt64Array = bound_session.sim.modes.duplicate()
 	app.open_time_of_day()
 	await get_tree().process_frame
+	if not running: return
 	var dialog: Node = app.time_of_day_dialog
 	if dialog == null:
 		_end("failed", "paused visual settings unavailable")
@@ -857,6 +906,7 @@ func _settings_phase() -> void:
 	dialog.sky_controls.select_preset("overcast")
 	dialog.apply_button.pressed.emit()
 	await get_tree().process_frame
+	if not running: return
 	if app.time_of_day_dialog != null or str(app.flight.sky_config.preset) != "overcast":
 		_end("failed", "paused lighting transition was refused")
 		return
@@ -892,7 +942,7 @@ func _observe_resumed_flight(pause_tick: int, dwell_seconds: float, event_name: 
 	var resumed := Time.get_ticks_usec()
 	while running:
 		if not _healthy_flight():
-			_end("failed", "flight, pilot or screen ownership was lost after Continue")
+			_end("failed", "flight, pilot or screen ownership was lost after Continue: " + last_flight_problem)
 			return false
 		var tick: int = bound_session.sim.tick
 		if tick < pause_tick:
@@ -914,7 +964,7 @@ func _observe_resumed_flight(pause_tick: int, dwell_seconds: float, event_name: 
 	var deadline := Time.get_ticks_usec() + int(maxf(0.0, dwell_seconds) * 1000000)
 	while running and Time.get_ticks_usec() < deadline:
 		if not _healthy_flight():
-			_end("failed", "flight, pilot or screen ownership was lost during resumed flight")
+			_end("failed", "flight, pilot or screen ownership was lost during resumed flight: " + last_flight_problem)
 			return false
 		var tick: int = bound_session.sim.tick
 		if tick < last_tick:
@@ -929,7 +979,7 @@ func _observe_resumed_flight(pause_tick: int, dwell_seconds: float, event_name: 
 		await get_tree().process_frame
 	if not running: return false
 	if not _healthy_flight():
-		_end("failed", "flight, pilot or screen ownership was lost at the end of resumed flight")
+		_end("failed", "flight, pilot or screen ownership was lost at the end of resumed flight: " + last_flight_problem)
 		return false
 	if bound_session.sim.tick <= first_tick or bound_session.sim.tick < last_tick:
 		_end("failed", "simulation did not advance continuously after Continue")
@@ -942,10 +992,11 @@ func _end_home() -> bool:
 	var healthy := _healthy_flight()
 	if not running: return false
 	var accident := flight_lost
-	if not healthy and not accident:
-		_fail("flight was not healthy immediately before returning Home")
-		return false
-	if accident: _end("failed", "aircraft accident before returning Home")
+	if not healthy:
+		# A flight outcome (accident, pilot deadline, pause) is recorded on its phase;
+		# the Home return and later cycles still run. Instrumentation faults sealed above.
+		phase.flight_problem_before_home = last_flight_problem
+		_event("home_requested_after_problem", {problem = last_flight_problem, accident = accident})
 	var activity := bound_activity
 	_unbind()
 	if _is_vehicle_activity() and is_instance_valid(activity):
@@ -964,10 +1015,7 @@ func _end_home() -> bool:
 		if app.pause_menu == null: app.open_pause()
 		app.end_flight()
 	var ok := await _wait_home()
-	if ok: _event("home_returned", {cycle = cycle})
-	if ok and accident:
-		_fail("aircraft accident before returning Home")
-		return false
+	if ok: _event("home_returned", {cycle = cycle, after_accident = accident})
 	return ok
 
 
@@ -1073,30 +1121,39 @@ func _car_disabled_flag() -> int:
 		_: return -1
 
 
+## True when the bound flight is continuous, owned and unpaused. Instrumentation faults
+## (lost session, simulation fault, lost input ownership) seal the run; flight outcomes
+## (accident, pilot deadline, pause) only end the phase, with the reason in last_flight_problem.
 func _healthy_flight() -> bool:
+	last_flight_problem = _flight_problem()
+	return last_flight_problem.is_empty()
+
+
+func _flight_problem() -> String:
 	if not _same_bound_session():
 		_fail("bound flight session was replaced or removed")
-		return false
+		return failure
 	var car: bool = config.aircraft in CARS
 	if car and _car_disabled_flag() < 0:
 		_fail("ground vehicle damage state unavailable")
-		return false
+		return failure
 	if (_car_disabled_flag() == 1 if car else not bound_session.crash.is_empty()):
+		var accident := {damage_stage = car_damage_stage} if car else {crash = bound_session.crash}
 		if not flight_lost:
-			_event("aircraft_accident", {damage_stage = car_damage_stage} if car else {crash = bound_session.crash})
+			_event("aircraft_accident", accident)
+			_capture_failure_snapshot("aircraft accident", accident)
 		flight_lost = true
 		flight_outcome = "accident"
-		return false
+		return "aircraft accident: " + (str(car_damage_stage) if car else str(bound_session.crash.get("reason", bound_session.crash.get("kind", "crash"))))
 	if not str(bound_session.sim.fault_reason).is_empty():
 		_fail("simulation fault: " + str(bound_session.sim.fault_reason))
-		return false
+		return failure
 	if pilot == null:
 		_fail("benchmark pilot unavailable during flight")
-		return false
+		return failure
 	var observation: Dictionary = pilot.observe()
 	if observation.get("failed", false):
-		_fail("benchmark pilot failed: " + str(observation.get("reason", "unknown")))
-		return false
+		return "benchmark pilot failed: " + str(observation.get("reason", "unknown"))
 	if config.aircraft in CARS or config.aircraft == AIRSHIP:
 		var hooked: bool
 		if config.aircraft in CARS:
@@ -1106,24 +1163,59 @@ func _healthy_flight() -> bool:
 			hooked = bound_activity.scripted_sticks == pilot.airship_sticks and not bound_activity.input.radio.connected
 		if not hooked or not bound_session.prepared or not bound_session.fault_reason.is_empty():
 			_fail("activity input ownership or accepted simulation state changed")
-			return false
-		return not _session_paused() and not _activity_menu(bound_activity)
+			return failure
+		if _session_paused(): return "activity paused"
+		if _activity_menu(bound_activity): return "activity menu open"
+		return ""
 	if str(config.aircraft) == DRONE:
 		if bound_activity.input.read_keys != pilot.read_raw or bound_activity.input.radio.connected or bound_activity.scripted_pilot.is_valid() \
 				or not bound_session.prepared or not bound_session.fault_reason.is_empty():
 			_fail("normal drone input/physics ownership changed")
-			return false
-		return not _session_paused() and not bound_activity.hud.menu_visible
+			return failure
+		if _session_paused(): return "drone paused"
+		if bound_activity.hud.menu_visible: return "drone menu open"
+		return ""
 	if bound_session.read_raw != pilot.read_raw or bound_session.radio.connected or not bound_session.physics_enabled \
 			or ("external_driver_enabled" in bound_session and bound_session.external_driver_enabled):
 		_fail("normal input/physics ownership changed")
-		return false
-	if _session_paused() or not bound_session.holds.is_empty() or app.pause_menu != null or app.screens == null or app.screens.top() != null: return false
-	return true
+		return failure
+	if _session_paused(): return "simulation paused"
+	if not bound_session.holds.is_empty(): return "flight holds active: " + ",".join(PackedStringArray(bound_session.holds.keys().map(func(k: Variant) -> String: return str(k))))
+	if app.pause_menu != null: return "pause menu open"
+	if app.screens == null: return "screen stack unavailable"
+	var top: Node = app.screens.top()
+	if top != null: return "screen open: " + str(top.name)
+	return ""
+
+
+## State at the first failure, for diagnosis without replaying the run.
+func _capture_failure_snapshot(reason: String, detail: Dictionary = {}) -> void:
+	if not failure_snapshot.is_empty(): return
+	var snapshot := {reason = reason, phase = phase.get("name", ""), phase_id = phase.get("id", ""), cycle = cycle,
+		monotonic_usec = Time.get_ticks_usec(), wall_s = float(Time.get_ticks_usec() - started_usec) / 1000000.0,
+		detail = detail.duplicate(true), pilot = phase.get("pilot", {}).duplicate(true) if phase.get("pilot") is Dictionary else {}}
+	if is_instance_valid(bound_session) and bound_session.sim != null:
+		var sim: Object = bound_session.sim
+		snapshot.tick = sim.tick if "tick" in sim else -1
+		snapshot.sim_s = sim.time() if sim.has_method("time") else 0.0
+		snapshot.paused = _session_paused()
+		if "state" in sim and sim.state is PackedFloat64Array:
+			var s: PackedFloat64Array = sim.state
+			snapshot.state = Array(s.slice(0, mini(13, s.size())))
+		if not _is_vehicle_activity():
+			if "holds" in bound_session: snapshot.holds = bound_session.holds.keys()
+			if "crash" in bound_session: snapshot.crash = bound_session.crash.duplicate(true)
+	if is_instance_valid(app) and "screens" in app and app.screens != null:
+		var top: Node = app.screens.top()
+		snapshot.top_screen = str(top.name) if top != null else ""
+	snapshot.engine_errors = engine_errors.count
+	failure_snapshot = snapshot
+	_event("failure_snapshot", snapshot)
 
 
 func _process(delta: float) -> void:
 	if not running or sealed: return
+	_drain_engine_errors()
 	var began := Time.get_ticks_usec()
 	var wall_usec := began - previous_usec
 	if wall_usec <= 0: return
@@ -1187,7 +1279,7 @@ func _process(delta: float) -> void:
 			_observe_dynamic_resolution(began)
 	if began - last_telemetry_usec >= 100000:
 		last_telemetry_usec = began
-		if is_instance_valid(bound_session) and bound_session.sim.state.size() >= 13:
+		if is_instance_valid(bound_session) and bound_session.sim != null and bound_session.sim.state.size() >= 13:
 			if trajectory_count >= MAX_TRAJECTORY:
 				_fail("trajectory row bound reached")
 				return
@@ -1197,6 +1289,9 @@ func _process(delta: float) -> void:
 	if began - last_progress_usec >= 1000000:
 		last_progress_usec = began
 		_progress("running")
+		# A hard crash or forced kill then loses at most one second of diagnostics.
+		if events != null: events.flush()
+		if trajectory != null: trajectory.flush()
 	if float(began - started_usec) / 1000000.0 > float(config.get("timeout_s", 900)):
 		_fail("scenario wall deadline reached")
 	observer_usec += Time.get_ticks_usec() - began
@@ -1209,6 +1304,7 @@ func _notification(what: int) -> void:
 
 
 func _begin(name_value: String) -> void:
+	if sealed and not finishing: return
 	if not phase.is_empty(): _end()
 	phase = {name = name_value, id = "%d-%d-%s" % [cycle, phases.size(), name_value], index = phases.size(),
 		cycle = cycle, requested = requested_phases.has(name_value), start_usec = Time.get_ticks_usec(),
@@ -1285,7 +1381,8 @@ func _runtime_display() -> Dictionary:
 
 
 func _end(status: String = "complete", reason: String = "") -> void:
-	if phase.is_empty(): return
+	if phase.is_empty() or (sealed and not finishing): return
+	if status == "failed": _capture_failure_snapshot(reason)
 	if phase.name == "car_drive" and is_instance_valid(bound_session):
 		phase.damage_stage_end = str(bound_session.damage_visual_state().get("stage", ""))
 		if phase.damage_stage_end not in ["intact", "scuffed", "damaged"] and status == "complete":
@@ -1322,9 +1419,9 @@ func _phase_expired() -> bool:
 
 
 func _event(name_value: String, data: Dictionary) -> void:
-	if events == null: return
+	if events == null or not events.is_open() or (sealed and not finishing): return
 	if event_count >= MAX_EVENTS:
-		failure = "event bound reached"
+		_fail("event bound reached")
 		return
 	events.store_line(JSON.stringify({event = name_value, monotonic_usec = Time.get_ticks_usec(),
 		phase = phase.get("name", ""), cycle = cycle, data = data}, "", true, true))
@@ -1334,21 +1431,54 @@ func _event(name_value: String, data: Dictionary) -> void:
 
 
 func _progress(state: String) -> void:
+	if sealed and not finishing: return
+	var live: bool = is_instance_valid(bound_session) and bound_session.sim != null and bound_session.sim.has_method("time")
 	_write_json("progress.json", {state = state, phase = phase.get("name", ""), cycle = cycle,
-		reason = failure, elapsed_s = float(Time.get_ticks_usec() - started_usec) / 1000000.0})
+		reason = failure, elapsed_s = float(Time.get_ticks_usec() - started_usec) / 1000000.0,
+		tick = bound_session.sim.tick if live else -1, sim_s = bound_session.sim.time() if live else 0.0,
+		engine_errors = engine_errors.count})
+
+
+## Early refusal with a durable reason: the supervisor stops polling as soon as runtime.json exists.
+func _refuse(reason: String) -> void:
+	failure = reason
+	printerr("GOD TEST: ", reason)
+	if output_dir.is_empty() or not output_dir.is_absolute_path() or not DirAccess.dir_exists_absolute(output_dir): return
+	if FileAccess.file_exists(output_dir.path_join("runtime.json")): return
+	_write_json("runtime.json", {format = "openrc-godtest-runtime-v1", complete = false,
+		execution = "refused", coverage = "none", flight = "not_run", reason = reason, phases = []})
+
+
+func _drain_engine_errors() -> void:
+	if error_logger == null: return
+	for record: Dictionary in error_logger.take():
+		engine_errors.count += 1
+		engine_errors.by_level[record.level] = int(engine_errors.by_level.get(record.level, 0)) + 1
+		if record.level == "warning": continue
+		record.phase = phase.get("name", "")
+		record.phase_id = phase.get("id", "")
+		record.cycle = cycle
+		record.tick = bound_session.sim.tick if is_instance_valid(bound_session) and bound_session.sim != null else -1
+		if engine_errors.first.is_empty(): engine_errors.first = record
+		if engine_errors.records.size() < MAX_ENGINE_ERROR_RECORDS:
+			engine_errors.records.append(record)
+			_event("engine_error", record)
 
 
 func _fail(reason: String) -> void:
 	if sealed: return
 	if failure.is_empty(): failure = reason
 	printerr("GOD TEST: ", failure)
+	_capture_failure_snapshot(failure)
 	_finish(false)
 
 
 func _finish(success: bool) -> void:
 	if sealed: return
 	sealed = true
+	finishing = true
 	running = false
+	_drain_engine_errors()
 	if not phase.is_empty(): _end("complete" if success else "failed", failure)
 	_unbind()
 	var coverage_complete := success
@@ -1381,17 +1511,23 @@ func _finish(success: bool) -> void:
 		observer_usec = observer_usec, focus_losses = focus_losses, requested_resolution_match = resolution_match,
 		rendered = DisplayServer.get_name() != "headless" and drawable_intervals > 0 and undrawable_intervals == 0,
 		performance_qualified = false, qualification_reason = "single instrumented run; host and repeat qualification remain separate"}
-	_write_json("runtime.json", {format = "openrc-godtest-runtime-v1", complete = success and failure.is_empty(),
-		execution = "completed" if success and failure.is_empty() else "failed", coverage = "complete" if coverage_complete else "partial",
-		flight = flight_outcome, phases = phases, reason = failure, metrics = metrics, identity = identity,
-		data = "complete" if frame_report.get("complete", false) else "partial", shutdown = "external_supervisor_pending"})
-	_progress("completed" if success and failure.is_empty() else "failed")
+	# Close the streams before publishing the final report: its existence ends supervision.
 	if events != null:
 		events.flush()
 		events.close()
 	if trajectory != null:
 		trajectory.flush()
 		trajectory.close()
+	if error_logger != null:
+		OS.remove_logger(error_logger)
+		error_logger = null
+	_write_json("runtime.json", {format = "openrc-godtest-runtime-v1", complete = success and failure.is_empty(),
+		execution = "completed" if success and failure.is_empty() else "failed", coverage = "complete" if coverage_complete else "partial",
+		flight = flight_outcome, phases = phases, reason = failure, metrics = metrics, identity = identity,
+		data = "complete" if frame_report.get("complete", false) else "partial", shutdown = "external_supervisor_pending",
+		failure_snapshot = failure_snapshot, engine_errors = engine_errors})
+	_progress("completed" if success and failure.is_empty() else "failed")
+	finishing = false
 	print("GOD_TEST_FINISHED complete=", success and failure.is_empty(), " coverage=", "complete" if coverage_complete else "partial", " output=", output_dir)
 
 
@@ -1439,3 +1575,6 @@ func _write_json(filename: String, value: Dictionary) -> void:
 func _exit_tree() -> void:
 	if running and not sealed:
 		_fail("application exited before scenario completion")
+	if error_logger != null:
+		OS.remove_logger(error_logger)
+		error_logger = null
