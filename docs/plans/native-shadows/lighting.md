@@ -4,11 +4,17 @@
 
 ## One direct-light evaluation
 
-In scene-linear HDR for each color channel compute
+Compute direct diffuse and specular separately in scene-linear RGB. For a finite disc let Ω be its solid angle and uⱼ nonnegative normalized quadrature weights in **solid angle**. For each sample use the same primary hit and direction ωⱼ. Form actor and world visibility Aⱼ,Wⱼ, world distance fade f and intentional strength w in [0,1]. The proposed estimator for lobe ℓ and source i is
 
-`Lsurface = E + A_d I_d + A_s I_s + Σ_i T_i [1 − w_i (1 − V_i)] (D_i + S_i)`.
+`Gⱼ = 1−w + w Aⱼ [(1−f) Wⱼ + f]`
 
-E is emission. I denotes indirect diffuse and specular. A is their respective accessibility. Start with A_s=1. D and S already include the source's energy, BRDF, incident cosine and geometric distance attenuation as appropriate. T is path transmittance, V is filtered geometric visibility, w is an intentional shadow fade or strength in [0,1]. For a fully physical beam w=1. Preserve the current horizon/phase fade as an explicitly identified comparison policy. Do not encode source energy in w. When T varies within the kernel, integrate the product per ray. A local lamp never borrows sun visibility.
+`Dᵢℓ = Ω Σⱼ uⱼ Lᵢⱼ Tᵢⱼ max(0,n·ωⱼ) BRDFℓ(ωⱼ,ωout) Gⱼ`
+
+`Lsurface = E + A_d I_d + A_s I_s + Σᵢ (Dᵢd + Dᵢs)`.
+
+E is emission. I denotes indirect light and A_d,A_s its accessibility. Start with A_s=1. L is incident radiance before the explicit path transmission T. Keep authored energy separate from w, with w=1 for full physical strength. A local lamp uses its own visibility and attenuation. For a point or delta direction use its integrated beam and one direction, never a division by zero solid angle. For uniform disc half-angle α in radians use `Ω=4π sin²(α/2)`. If the input is normal-incidence irradiance E₀, set `L=E₀/(π sin²α)` before separately modeled attenuation. Label the input units and included attenuation. The normalized weights above specify a deterministic rule or uniform solid-angle sampling. For a separate importance-sampled Monte Carlo control with N draws from solid-angle density p positive wherever the integrand contributes, replace `Ω uⱼ` by `1/(N p(ωⱼ))`. Do not normalize these random weights by their realized sum. Test the expected unoccluded integral across independent seeds. Count the incident cosine once.
+
+**Fast path.** Keep hard and spatial PCF modes inexpensive. They evaluate one directional material response with a scalar visibility approximation. For finite-source claims either integrate at the point of shading, retain sample-indexed coverage until material evaluation, or bound the scalar error for each lobe and channel using [M09–M11](../../research/native-shadows-2026-12-11/math-review.md#m09--opposite-halves). Record the absolute energy error where the full term is nearly zero. Compare with the exact same unoccluded quadrature. A spatial PCF kernel has no automatic angular interpretation. Preserve the existing horizon and phase strength as a separate comparison policy.
 
 Compute `Lcamera = Tview Lsurface + LinScatter`, then exposure, tone mapping and display encoding. Keep dimming of illuminated materials, visibility, camera haze, cloud path, ambient access and emissive response individually inspectable. No legacy display-space energy correction, blanket shadow tint, clamp to display white or final-color black decal. The blue cast under a wing should come from the sky and bounce terms. An unlit emissive LED should remain legible.
 
@@ -47,13 +53,13 @@ The [pilot magnifier](../../../app/render/camera/magnifier.gd) is a separate col
 
 ## Rotor experiment
 
-A full-speed prop can appear stationary when presentation samples the same phase. A completely opaque disc also exaggerates shadow energy. Evaluate a blade-only radial occupancy model against a swept-angle reference.
+A full-speed prop can appear stationary when presentation samples the same phase. A completely opaque disc also exaggerates shadow energy. Evaluate a blade-only radial occupancy model against an exposure integrated over accepted presentation time.
 
 1. Cook a 36×240 polar grid per installed blade layout in rotor-local space. Form the union of blade occupancy at each radius, keeping the hub and spinner out of the profile. One R16F radial fraction per ring costs 72 raw bytes. For partial angular exposures, 36×241 unsigned 16-bit prefix counts cost 17,352 bytes.
 2. For each qualified light ray from P intersect the rotor plane centered at C with normal N. Use `t=dot(C−P,N)/dot(L,N)`. Require positive forward distance and a hit within the emitter segment. Near parallel, deformed or edge-on blades need geometry or an explicit bypass. Derive radius in the actual scaled rotor basis.
-3. Blend instantaneous blade coverage and the angular mean through the current 12–48 blade-passages/s range as a perceptual comparison. Use an accepted phase interval for a physical shutter trial. Never integrate extra physics ticks. Remove the instantaneous blade from ordinary opaque depth only when the replacement includes it. A hub remains an independent blocker.
+3. Blend instantaneous blade coverage and the angular mean through the current 12–48 blade-passages/s range as a perceptual comparison. For a physical shutter use [timestamped knots and the signed prefix integral](../../research/native-shadows-2026-12-11/math-review.md#m12--time-occupancy). Keep fractional cells. A single sweep suffices only for a certified affine phase law with fixed geometry. Never integrate extra physics ticks. Remove the instantaneous blade from ordinary opaque depth only when the replacement includes it. A hub remains an independent blocker.
 4. Combine a single rotor's per-ray transmission with other opaque visibility before filtering. For overlapping synchronized rotors test common time samples. Products of independent time averages can be biased. Invalidate on broken blade, fold, changed pitch or installation. Fail back to current geometry when profile validity is unknown.
-5. Compare 64/256/1024 angular reference samples, contact and cockpit views at 30/60/120/144 Hz, near-commensurate RPM and direction reversal. Reject a solid disc, dark hub duplication, persistent strobe, phase jumps or unbounded cost. This is optional and independent of the baseline inset.
+5. Compare 64/256/1024 **time** samples to the analytic controls. Retain uniform angular sampling as a falsifier on the variable-speed pair. Test contact and cockpit views at 30/60/120/144 Hz, near-commensurate RPM and direction reversal. Reject a solid disc, dark hub duplication, phase jumps or unbounded cost. Score fidelity to the shutter waveform separately from the pilot's comfort under the anti-strobe display policy. This is optional and independent of the baseline inset.
 
 **Tinted covering trial.** For an explicitly authored thin sheet with linear absorption σ per metre, optical path length d and coverage a, use RGB `T=(1−a)+a exp(−σd)`. Apply only behind that sheet, once per physical film. A nearest R32F depth plus linear RGBA8 transmission at 512² is 2 MiB before overhead. Test before, between and behind two films against multi-hit ray integration. Reject a single layer if overlapping skins or unsupported angles matter. Do not ship deep maps for the general fleet without a demonstrated benefit.
 

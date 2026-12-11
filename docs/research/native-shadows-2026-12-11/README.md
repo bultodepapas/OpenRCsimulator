@@ -4,6 +4,8 @@
 
 The [subsequent adversarial review](review.md) adds the flight shell, secondary camera, wreck, live-host and regression findings. The [twelve internal investigations](internal.md) trace the subsequent aircraft, field, vehicle, fleet, reporting and geometry paths through f30afb0, with a [registry and composite update](internal.md#registry-and-composite-follow-up) at 54cab7a.
 
+The [mathematical review](math-review.md) derives 17 numerical controls, including a solid-angle strip integral, a time-dependent rotor counterexample and an equal-byte layout search. The [phase gates](../../plans/native-shadows/math-gates.md) locate each decision in the delivery plan.
+
 The [RT reconciliation](rt-evidence.md) checks ten upstream reports, corrects the 100 m comparison and identifies which evidence is transferable to the [native hybrid plan](../../plans/native-shadows/ray-tracing.md).
 
 This is a targeted review of the current source, tools, branches and earlier evidence. Line numbers below refer to the pinned source. The C++ checks are new. No game session, package, visual capture or GPU benchmark was run for this study.

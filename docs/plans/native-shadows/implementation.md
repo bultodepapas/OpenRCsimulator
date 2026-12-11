@@ -35,7 +35,7 @@ Proposed CMake targets are `scene_v1`, `shadow_core`, `shadow_shaders`, `render_
 | Paused restore | [Restore](../../../app/sim/simulation.gd) 1091–1119 can publish without another step. A successful restore publishes a new epoch, even at identical tick. A rejected restore preserves all current keys. | Reusing the old map after rewind, accepting late old callbacks, claiming fleet parity from a player-only checkpoint |
 | Aftermath | [Director](../../../app/render/crash/director.gd) 180–202 hides the source, advances the wreck or water aftermath on its own visual timeline and respects user holds. Same physical tick may have distinct render sequences. | Freezing debris on a physics pause, changing the world clock to move wrecks, or advancing while user-held |
 
-Stage one immutable transaction on the presentation owner after its **last** view and pose updates. At the producer boundary carry the final displayed phase plus signed unwrapped exposure interval per rotor, blade visibility and mode. Include authored spin sign, previous and current pose IDs, aftermath age, hold flags, restored phase validity, camera cuts and independent Workshop epoch. New render samples can advance after a crash while the flight tick remains fixed. [Physical checkpoint restrictions](../../../app/main.gd) 2682–2689, 2723–2729 and 2823 explicitly exclude a companion fleet and reset prop phase. Mark unavailable history invalid for one frame and draw the instantaneous geometry. A native presentation tape can preserve phase separately without changing the physical replay format.
+Stage one immutable transaction on the presentation owner after its **last** view and pose updates. At the producer boundary carry the final displayed phase, blade visibility and mode. For the optional shutter trial include [the full accepted phase path](lighting.md#rotor-experiment) per rotor. Store absolute time in accepted presentation seconds, unwrapped radians and explicit piecewise interpolation, including holds and reversal boundaries. A single signed sweep requires a certified linear segment. A discontinuity splits or invalidates the exposure. No final-RPM reconstruction. Include authored spin sign, previous and current pose IDs, aftermath age, hold flags, restored phase validity, camera cuts and independent Workshop epoch. New render samples can advance after a crash while the flight tick remains fixed. [Physical checkpoint restrictions](../../../app/main.gd) 2682–2689, 2723–2729 and 2823 explicitly exclude a companion fleet and reset prop phase. Mark unavailable history invalid for one frame and draw the instantaneous geometry. A native presentation tape can preserve phase separately without changing the physical replay format.
 
 ## In-memory contract
 
@@ -57,6 +57,15 @@ struct Caster {
     Bounds3d sweptBounds;
     std::uint64_t poseRevision, coverageRevision;
     std::uint32_t flags, visibilityMask;
+};
+// For the optional exposure path. The same lease owns every knot.
+struct PhaseKnot { double seconds, radians; };
+struct RotorInterval {
+    Handle rotor;
+    std::uint64_t presentationEpoch, profileRevision;
+    double shutterOpen, shutterClose;
+    std::span<const PhaseKnot> knots; // strictly increasing, covers shutter
+    PhaseLaw interpolation;           // affine segments or explicitly unsupported
 };
 struct FrameView {
     FrameKey key;

@@ -1,0 +1,684 @@
+{
+  "schema": "openrc.shadow.math.v1",
+  "scope": "Synthetic binary64 oracle targets for the proposed standalone C++20 tests. No GPU or runtime results.",
+  "derivations": "../../docs/research/native-shadows-2026-12-11/math-review.md",
+  "comparison": "Elementwise absolute tolerance per case. Require exact integer counts, codes and decisions. All numbers must be finite. Each negative describes a failing inference or mutation.",
+  "cases": [
+    {
+      "id": "M01",
+      "label": "Closed bound at the excluded upper texel",
+      "input": {
+        "side_px": 8,
+        "guard_px": 1,
+        "radius_m": 2.5,
+        "center_m": -0.5,
+        "extra_px": 0.0625
+      },
+      "expected": {
+        "old_pitch_m": 1,
+        "old_index": 8,
+        "new_pitch_m": 1.0256410256410255,
+        "worst_upper_px": 7.9375
+      },
+      "abs_tol": 1e-12,
+      "negative": "Using <= M as the final integer address test must fail."
+    },
+    {
+      "id": "M02",
+      "label": "Smallest stable sphere for a symmetric perspective slice",
+      "input": {
+        "near_m": 1,
+        "far_m": 100,
+        "vertical_fov_deg": 45,
+        "aspect": 1.7777777777777777
+      },
+      "expected": {
+        "center_m": 86.5483083642835,
+        "radius_m": 85.55248033738671,
+        "mean_center_radius_m": 97.92103392027953,
+        "pitch_ratio": 0.8736884907387474
+      },
+      "abs_tol": 1e-9,
+      "negative": "Substitute the arithmetic mean center or apply the symmetric formula to an off-axis projection."
+    },
+    {
+      "id": "M03",
+      "label": "Finite footprint reaches beyond a caster-only texture",
+      "input": {
+        "elevation_deg": 5,
+        "height_m": 20,
+        "diameter_deg": 0.53,
+        "half_width_m": 1.35,
+        "side_px": 512,
+        "guard_px": 2,
+        "receiver_u_m": 1.7
+      },
+      "expected": {
+        "beam_distance_m": 229.47426491339712,
+        "radius_m": 1.0613541579911079,
+        "virtual_pitch_m": 0.0053254437869822485,
+        "padded_pitch_m": 0.009512245199175968,
+        "padded_to_virtual_ratio": 1.7861882651785985,
+        "blocked_slope_disc": 0.2939331437268492
+      },
+      "abs_tol": 1e-9,
+      "negative": "Early exit on the receiver center being outside the physical tile instead of testing the filter support."
+    },
+    {
+      "id": "M04",
+      "label": "Parallel inclined planes, non-symmetric angular footprint",
+      "input": {
+        "elevation_deg": 2,
+        "height_m": 0.2,
+        "diameter_deg": 0.53,
+        "half_span_v_m": 0.1
+      },
+      "expected": {
+        "D_m": 5.730741669568765,
+        "half_width_u_m": 0.026505571340059295,
+        "projected_left_m": -0.023405570795361368,
+        "projected_right_m": 0.030552110520067254,
+        "mean_depth_estimator": 0,
+        "visibility_slope_disc": 0.0235814881986941,
+        "solid_angle_lower_bound": 0.02358073153389221
+      },
+      "abs_tol": 1e-10,
+      "negative": "Mean-depth PCSS gives zero visibility with a continuous symmetric disc kernel."
+    },
+    {
+      "id": "M05",
+      "label": "Distance to the closed forward cone",
+      "input": {
+        "half_angle_deg": 0.265,
+        "sphere_radius_m": 1,
+        "centers_t_rho_m": [
+          [
+            200,
+            1.927
+          ],
+          [
+            -0.9,
+            0.9
+          ]
+        ]
+      },
+      "expected": {
+        "distance_m": [
+          1.0019581835005278,
+          1.2727922061357857
+        ],
+        "old_rho_bound_m": 1.929656255078205
+      },
+      "abs_tol": 1e-10,
+      "negative": "Apply distance to the infinite line behind the apex or reject at equality."
+    },
+    {
+      "id": "M06",
+      "label": "Identical point maps cannot distinguish silhouette positions",
+      "input": {
+        "tile_m": 3,
+        "side_px": 512,
+        "ribbon_m": 0.02,
+        "elevation_deg": [
+          2,
+          5
+        ],
+        "edges_in_pitch": [
+          0.1,
+          0.4
+        ],
+        "receiver_in_pitch": 0.25
+      },
+      "expected": {
+        "miss_probability": [
+          0.8808763845887967,
+          0.7025083980879934
+        ],
+        "roof_visibility": [
+          1,
+          0
+        ]
+      },
+      "abs_tol": 1e-10,
+      "negative": "Require any method using only the shared grid to recover both ground rays."
+    },
+    {
+      "id": "M07",
+      "label": "Affine comparison margin and derivative conditioning",
+      "input": {
+        "pitch_m": 0.005859375,
+        "gap_m": 0.02,
+        "receiver_slope": -11.430052302761343,
+        "blocker_slope": 0,
+        "shift_in_pitch": 0.49,
+        "J_diagonal": [
+          1,
+          0.001
+        ],
+        "depth_derivative_error_m_px": 0.00006103515625
+      },
+      "expected": {
+        "worst_shift_m": 0.033486481355746125,
+        "observed_delta_m": -0.0328167517286312,
+        "remaining_gap_m": -0.012816751728631202,
+        "condition": 1000,
+        "half_tap_error_m": 0.030517578125
+      },
+      "abs_tol": 1e-12,
+      "negative": "Trust the normalized determinant alone or raise bias after the safe interval is empty."
+    },
+    {
+      "id": "M08",
+      "label": "Depth collisions, clear sentinel and premature narrowing",
+      "input": {
+        "D16_span_m": 3,
+        "receiver_code": 32768,
+        "height_m": 0.00002,
+        "elevation_deg": 89,
+        "D32F_span_m": 300,
+        "normalized_depth": 0.75,
+        "origin_delta_m": [
+          [
+            600,
+            0.00002
+          ],
+          [
+            100000,
+            0.003
+          ]
+        ]
+      },
+      "expected": {
+        "D16_step_m": 0.000045777065690089265,
+        "D16_nearest_codes": [
+          32768,
+          32768
+        ],
+        "D32F_step_m": 0.000017881393432617188,
+        "binary16_of_penultimate_UNORM": 1,
+        "binary32_delta_m": [
+          0,
+          0
+        ]
+      },
+      "abs_tol": 1e-13,
+      "negative": "Downcast to binary16 before testing clear or narrow positions before subtracting origins."
+    },
+    {
+      "id": "M09",
+      "label": "Same geometric half, different Lambertian energy",
+      "input": {
+        "half_angle_deg": 0.265,
+        "center_above_tangent_deg": [
+          0.265,
+          2,
+          5
+        ]
+      },
+      "expected": {
+        "brighter_fraction": [
+          0.712205682890733,
+          0.5281060324612823,
+          0.5112184166651168
+        ],
+        "dimmer_fraction": [
+          0.28779431710926695,
+          0.4718939675387177,
+          0.4887815833348832
+        ],
+        "tangent_relative_to_normal": 0.00098148428090802
+      },
+      "abs_tol": 1e-10,
+      "negative": "Multiply every lobe by 0.5 for either mask."
+    },
+    {
+      "id": "M10",
+      "label": "Concentric masks and worst discrete lobe error",
+      "input": {
+        "half_angle_deg": 0.265,
+        "powers": [
+          0,
+          1000000
+        ],
+        "weights": [
+          0.1,
+          0.3,
+          0.2,
+          0.4
+        ],
+        "lobe_factors": [
+          0,
+          1,
+          4,
+          2
+        ]
+      },
+      "expected": {
+        "inner_fraction": [
+          0.5000013369896608,
+          0.995264658774947
+        ],
+        "worst_mask_error": 0.24210526315789474,
+        "mask_bytes_1080p_two_u16": 8294400
+      },
+      "abs_tol": 1e-10,
+      "negative": "Use the diffuse ratio for a glossy lobe or budget only one owner mask."
+    },
+    {
+      "id": "M11",
+      "label": "Lunar profile with opposite half-disc masks",
+      "input": {
+        "offset": 3.3,
+        "umbra": 2.7,
+        "penumbra": 3.9,
+        "grid": [
+          [
+            24,
+            48
+          ],
+          [
+            192,
+            384
+          ]
+        ],
+        "u": [
+          0,
+          0.18,
+          0.25,
+          0.41,
+          0.52,
+          0.62,
+          0.79,
+          0.9,
+          1
+        ],
+        "log_677": [
+          -3.74,
+          -3.74,
+          -3.8,
+          -3.52,
+          -3.4,
+          -3.26,
+          -2.82,
+          -2.6,
+          -2
+        ],
+        "log_503": [
+          -6,
+          -5.6,
+          -5.45,
+          -5.1,
+          -4.8,
+          -4.3,
+          -3.52,
+          -2.9,
+          -2
+        ],
+        "spectral_weights": [
+          0.63,
+          0.27,
+          -0.22
+        ],
+        "luminance": [
+          0.2126,
+          0.7152,
+          0.0722
+        ]
+      },
+      "expected": {
+        "mean_bright_share_dark_share": [
+          [
+            0.5287195241740781,
+            0.8195940595962267,
+            0.18040594040377336
+          ],
+          [
+            0.5287377071885159,
+            0.8193563544179386,
+            0.18064364558206145
+          ]
+        ]
+      },
+      "abs_tol": 1e-8,
+      "negative": "Multiply the mean eclipse factor twice or lose angular brightness."
+    },
+    {
+      "id": "M12",
+      "label": "Equal endpoint speeds and sweep, different time occupancy",
+      "input": {
+        "shutter_s": 0.016666666666666666,
+        "blades": 2,
+        "phase_unit_rad": 3.141592653589793,
+        "interval": [
+          0.1875,
+          0.3125
+        ],
+        "ripple": 0.05,
+        "uniform_time_segments": 16
+      },
+      "expected": {
+        "blocked_time": [
+          0.13109059599002768,
+          0.11890940400997232
+        ],
+        "blocked_linear_knots": [
+          0.131042035922132,
+          0.11896211453711866
+        ],
+        "blocked_angular_64_256_1024": [
+          0.125,
+          0.125,
+          0.125
+        ],
+        "minimax_endpoint_error": 0.006090595990027675
+      },
+      "abs_tol": 1e-10,
+      "negative": "Use only final RPM, wrapped endpoints or uniform angular samples for the time reference."
+    },
+    {
+      "id": "M13",
+      "label": "Finite shutter beat",
+      "input": {
+        "rpm": 1815,
+        "blades": 2,
+        "fps": 60,
+        "frames": 120,
+        "shutter_s": [
+          0.008333333333333333,
+          0.016666666666666666
+        ],
+        "duty": 0.125
+      },
+      "expected": {
+        "mean_min_max_first_amplitude": [
+          [
+            0.12499999999999983,
+            0,
+            0.24793388429752067,
+            0.15380957736053197
+          ],
+          [
+            0.12499999999999983,
+            0.12396694214876033,
+            0.13223140495867777,
+            0.002013650176455402
+          ]
+        ]
+      },
+      "abs_tol": 1e-10,
+      "negative": "Compare only the mean or require zero flicker from the physical reference."
+    },
+    {
+      "id": "M14",
+      "label": "Discrete minimax allocation under a logical byte cap",
+      "input": {
+        "D16_MiB": 6.5,
+        "A": [
+          960,
+          960,
+          480,
+          960
+        ],
+        "radii_m": [
+          20,
+          40,
+          80,
+          1.5
+        ],
+        "scale_px_per_m": [
+          48,
+          24,
+          6,
+          640
+        ],
+        "tolerance_px": 1,
+        "aggregate_guard_px": 3,
+        "world_sides": [
+          512,
+          1024,
+          2048
+        ],
+        "actor_sides": [
+          256,
+          512,
+          1024
+        ],
+        "baseline": [
+          1024,
+          1024,
+          1024,
+          512
+        ]
+      },
+      "expected": {
+        "enumerated": 81,
+        "feasible": 23,
+        "optimal_sides": [
+          1024,
+          1024,
+          512,
+          1024
+        ],
+        "baseline_loss": 1.900990099009901,
+        "optimal_loss": 0.9504950495049505,
+        "padded_MiB": 8
+      },
+      "abs_tol": 1e-12,
+      "negative": "Ignore array padding, treat estimated loss as a measurement or enforce actor side <=512 in the challenger."
+    },
+    {
+      "id": "M15",
+      "label": "Order statistics and paired timing",
+      "input": {
+        "frames": 100,
+        "runs_count_ms": [
+          {
+            "A": [
+              [
+                10,
+                14
+              ],
+              [
+                90,
+                10
+              ]
+            ],
+            "B": [
+              [
+                10,
+                14
+              ],
+              [
+                10,
+                12
+              ],
+              [
+                80,
+                10
+              ]
+            ]
+          },
+          {
+            "A": [
+              [
+                5,
+                14
+              ],
+              [
+                95,
+                10
+              ]
+            ],
+            "B": [
+              [
+                6,
+                14
+              ],
+              [
+                94,
+                10
+              ]
+            ]
+          }
+        ],
+        "serial_stages_count_ms": [
+          [
+            [
+              4,
+              0.4
+            ],
+            [
+              96,
+              0.05
+            ]
+          ],
+          [
+            [
+              4,
+              0.05
+            ],
+            [
+              4,
+              0.4
+            ],
+            [
+              92,
+              0.05
+            ]
+          ]
+        ],
+        "stall_count": [
+          36,
+          37
+        ],
+        "stall_frames": 3600,
+        "stall_ms": 100,
+        "normal_ms": 16
+      },
+      "expected": {
+        "difference_p95_vs_p95_difference_ms": [
+          [
+            0,
+            2
+          ],
+          [
+            4,
+            0
+          ]
+        ],
+        "sum_p95_ms": 0.1,
+        "p95_sum_ms": 0.45,
+        "p99_ms": [
+          16,
+          100
+        ]
+      },
+      "abs_tol": 1e-12,
+      "negative": "Sum stage percentiles or substitute a difference of percentiles for a percentile of matched differences."
+    },
+    {
+      "id": "M16",
+      "label": "Fixed alternatives and repeated looks",
+      "input": {
+        "n_and_required_wins": [
+          [
+            3,
+            3
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            11,
+            9
+          ],
+          [
+            18,
+            13
+          ]
+        ],
+        "power_at": 0.8,
+        "interim_n": [
+          5,
+          11,
+          18
+        ]
+      },
+      "expected": {
+        "fair_tail": [
+          0.125,
+          0.03125,
+          0.03271484375,
+          0.048126220703125
+        ],
+        "power": [
+          0.5120000000000001,
+          0.3276800000000001,
+          0.6174015488000001,
+          0.867083665757176
+        ],
+        "false_positive_any_interim": 0.08061599731445312,
+        "false_positive_ten_independent_11": 0.28295694732150223
+      },
+      "abs_tol": 1e-10,
+      "negative": "Keep collecting or choosing independent alternatives until one passes the fixed-sample cutoff."
+    },
+    {
+      "id": "M17",
+      "label": "Solid-angle strip and a one-dimensional quadrature control",
+      "input": {
+        "diameter_deg": 0.53,
+        "beam_m": 100,
+        "strip_half_width_m": 0.01,
+        "crop_m": [
+          -0.1,
+          0.1
+        ],
+        "spacing_m": 0.0001,
+        "samples": [
+          16,
+          32,
+          36,
+          37,
+          64
+        ]
+      },
+      "expected": {
+        "blocked_center_edge": [
+          0.027526580330162975,
+          0.026875259977916177
+        ],
+        "MAE_max_miss_count": [
+          [
+            0.030423489726401604,
+            0.035370881405895116,
+            1201
+          ],
+          [
+            0.006982591798494618,
+            0.027526580330162975,
+            261
+          ],
+          [
+            0.0008558608242169081,
+            0.027526580330162975,
+            29
+          ],
+          [
+            0.0005767415328396781,
+            0.0268356225682036,
+            0
+          ],
+          [
+            0.005948172953637301,
+            0.01190033427084436,
+            0
+          ]
+        ]
+      },
+      "abs_tol": 1e-9,
+      "negative": "Apply a slope-disc CDF as an exact solid-angle CDF or claim universal adequacy from one orientation."
+    }
+  ]
+}

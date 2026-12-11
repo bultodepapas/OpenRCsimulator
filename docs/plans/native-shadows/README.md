@@ -6,6 +6,8 @@ The rendering team owns this proposal alongside platform, vehicle presentation, 
 
 The [29 core steps](work-packages.md) cover a complete raster renderer. The [ten RT subphases](ray-tracing.md#implementation-subphases) share scene preparation, lighting and QA with that work. Optional RT is Off by default and cannot delay a qualified raster release. Start with the provider inventory and procedural C++ proof. Use the existing engine experiments as comparison cases.
 
+The [six mathematical phases and 19 subphases](math-gates.md) refine the existing packets. Test coverage before tuning bias. Keep direction-dependent lighting and shutter timing available for optional soft modes. Run the [17 analytical cases](../../research/native-shadows-2026-12-11/math-review.md) before using a device trend to promote a quality profile.
+
 ## First decision
 
 Build a standalone C++20 renderer slice that draws a moving aircraft, runway, roof and their lighting into its **own presented frame**. Prove it with the editor, engine binary, project, extension bindings and caches absent. Start with direct Vulkan on Windows and Linux, and a Metal backend on macOS. OpenRC owns the visibility algorithm, shaders, resources, render graph, diagnostics and fallback. Hardware shader kernels run on the GPU. C++ owns their inputs and dispatch. The [source audit](../../research/native-shadows-2026-12-11/README.md) explains why the current Native option and the C++ kernel do not provide this path.
@@ -56,7 +58,7 @@ The [independent review and repair record](../../research/native-shadows-2026-12
 ## First pull request
 
 1. Add the standalone build, immutable fixture schema and link-closure test. Make the analytic scene procedural so a fresh runner needs no aircraft import.
-2. Port the [reference checks](../../../research/native-shadows/reference.cpp) into the native test target while retaining an independent numerical oracle. Add corner-depth readback, ABI sentinel and injected failure cases.
+2. Port the [reference checks](../../../research/native-shadows/reference.cpp) into the native test target while retaining an independent numerical oracle. Start with [M01 and M06–M08](math-gates.md) for integer addresses, lost coverage, bias feasibility and depth collisions. Add corner-depth readback, ABI sentinel and injected failure cases.
 3. Show one light, a thin horizontal wing, a vertical fence, two receiver heights, a moving hinge and an emissive patch. Render Off, hard and manual 2×2 PCF with the same transforms. Log submitted and executed passes.
 4. Attach build commands, shader hashes, device and driver, linear visibility crops and failures for both backends. If only one device ran, name it and leave the second gate open.
 
