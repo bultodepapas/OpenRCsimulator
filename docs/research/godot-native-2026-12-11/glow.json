@@ -1,0 +1,207 @@
+{
+  "base": "54cab7a4a09c31fd324dba1319e0da0c432448b9",
+  "run_controls": [
+    {
+      "aircraft": "stik-glow-55ax-2t",
+      "attempts": 2210,
+      "crashed": false,
+      "digest": "0f10531dc8000420f3c504a67a257baeac93bd20be55ee6c06765c128d96aa13",
+      "driver": "native",
+      "events": [
+        [
+          502,
+          "fuel_exhausted"
+        ],
+        [
+          502,
+          "glow_stopped"
+        ]
+      ],
+      "fault": "step rejected: integrated state is nonfinite, malformed, or has a degenerate quaternion",
+      "integrator_calls": 2210,
+      "last_tick": 2209,
+      "margin_kg": 0.0002
+    },
+    {
+      "aircraft": "stik-glow-55ax-2t",
+      "attempts": 2210,
+      "crashed": false,
+      "digest": "0f10531dc8000420f3c504a67a257baeac93bd20be55ee6c06765c128d96aa13",
+      "driver": "stage_only",
+      "events": [
+        [
+          502,
+          "fuel_exhausted"
+        ],
+        [
+          502,
+          "glow_stopped"
+        ]
+      ],
+      "fault": "step rejected: integrated state is nonfinite, malformed, or has a degenerate quaternion",
+      "integrator_calls": 0,
+      "last_tick": 2209,
+      "margin_kg": 0.0002
+    },
+    {
+      "aircraft": "stik-glow-55ax-2t",
+      "attempts": 2210,
+      "crashed": false,
+      "digest": "a6ddf6139015a53f187d4d2b7a298cada17f2d6ed6a3190357a9500d12f9baa4",
+      "driver": "reference",
+      "events": [
+        [
+          502,
+          "fuel_exhausted"
+        ],
+        [
+          502,
+          "glow_stopped"
+        ]
+      ],
+      "fault": "step rejected: integrated state is nonfinite, malformed, or has a degenerate quaternion",
+      "integrator_calls": 0,
+      "last_tick": 2209,
+      "margin_kg": 0.0002
+    },
+    {
+      "aircraft": "stik-glow-55ax-2t",
+      "attempts": 2210,
+      "crashed": false,
+      "digest": "a6ddf6139015a53f187d4d2b7a298cada17f2d6ed6a3190357a9500d12f9baa4",
+      "driver": "trace",
+      "events": [
+        [
+          502,
+          "fuel_exhausted"
+        ],
+        [
+          502,
+          "glow_stopped"
+        ]
+      ],
+      "fault": "step rejected: integrated state is nonfinite, malformed, or has a degenerate quaternion",
+      "integrator_calls": 0,
+      "last_tick": 2209,
+      "margin_kg": 0.0002
+    },
+    {
+      "aircraft": "stik-glow-55ax-2t",
+      "attempts": 2400,
+      "crashed": false,
+      "digest": "d443713db0d02a84301f1cb1c850a74973668f63bab81ed25260d0f1412e57ea",
+      "driver": "native",
+      "events": [
+        [
+          488,
+          "fuel_exhausted"
+        ],
+        [
+          488,
+          "glow_stopped"
+        ],
+        [
+          2158,
+          "glow_rotor_stopped"
+        ]
+      ],
+      "fault": "",
+      "integrator_calls": 2400,
+      "last_tick": 2400,
+      "margin_kg": 0.00019
+    },
+    {
+      "aircraft": "stik-glow-55ax-2t",
+      "attempts": 2400,
+      "crashed": false,
+      "digest": "8ff1a5839e1c447be3195b84781985ac551fbb54ddd2c8a395c6a772b488f42a",
+      "driver": "native",
+      "events": [
+        [
+          516,
+          "fuel_exhausted"
+        ],
+        [
+          516,
+          "glow_stopped"
+        ],
+        [
+          2262,
+          "glow_rotor_stopped"
+        ]
+      ],
+      "fault": "",
+      "integrator_calls": 2400,
+      "last_tick": 2400,
+      "margin_kg": 0.00021
+    },
+    {
+      "aircraft": "stik-glow-61fx-2t",
+      "attempts": 2400,
+      "crashed": false,
+      "digest": "96ac371e189de350e838a407b92db54aba052abf69c108eefc9bc11b7f6d4643",
+      "driver": "native",
+      "events": [
+        [
+          437,
+          "fuel_exhausted"
+        ],
+        [
+          437,
+          "glow_stopped"
+        ],
+        [
+          2217,
+          "glow_rotor_stopped"
+        ]
+      ],
+      "fault": "",
+      "integrator_calls": 2400,
+      "last_tick": 2400,
+      "margin_kg": 0.0002
+    }
+  ],
+  "reference_refusal_tick_rpm_message": [
+    2209,
+    0.548621559101357,
+    "event failed time and surface residual bounds"
+  ],
+  "bracket_event_lo_hi_width_flo_fhi_timeTol_surfaceTol_evaluations": [
+    "rotor_stop",
+    0.00220320291309661,
+    0.00220320291309662,
+    4.336808689942e-19,
+    0.0914304303131497,
+    -2.08656179001565e-08,
+    1e-12,
+    1e-10,
+    180
+  ],
+  "last_five_k4_offset_s_rpm_rate_rpm_per_s": [
+    [
+      0.00220320291309661,
+      4.44089209850063e-16,
+      -248.993209659407
+    ],
+    [
+      0.00220320291309661,
+      2.22044604925031e-16,
+      -248.993209659407
+    ],
+    [
+      0.00220320291309662,
+      -1.11022302462516e-16,
+      -248.993274206218
+    ],
+    [
+      0.00220320291309661,
+      1.11022302462516e-16,
+      -248.993209659407
+    ],
+    [
+      0.00220320291309661,
+      0.0,
+      0.0
+    ]
+  ]
+}

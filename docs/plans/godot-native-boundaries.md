@@ -1,0 +1,81 @@
+# Where to move work from Godot to C++
+
+**Proposed sequence for NK, SF, VQ, ONE and vehicle owners.** Start with [the audit and decision table](../research/godot-native-2026-12-11/README.md). The [roadmap](../../ROADMAP.md), [native policy](../STACK.md#native-backend-policy), [NK admission rule](native-kernel-roadmap.md#admission-rule) and [complete-workload criteria](global-performance-visual-quality.md) remain authoritative. Each numbered item below can be reviewed separately. Keep the prior path selectable until qualification.
+
+## Order of work
+
+| Order | First change to review | Reason to proceed | Stop or redirect |
+| --- | --- | --- | --- |
+| 0 | Correct callback attribution and record camera, session and rendering identity | The current ledger can close while missing the name of a callback | Invalid identity, skipped native checks, source drift or observer disturbance |
+| 1A | Correct FPV optics and count skyline builds | Reproduced repeated work with a minimal camera fixture, plus a visual contract mismatch | No new skyline for a lens. If frame tails remain, split CPU and GPU again |
+| 1B | Price empty contact ticks and published endpoint reuse on Home → Fly | Every admitted fixed-wing flight can pay for observers the detached tests omit | Preserve the public payload and stop if complete workloads stay within noise |
+| 2 | Price and batch remaining fixed-wing auxiliary projections. Split guard cost by watch type | Native sessions show substantial variation by family, including zero callback time on both Stik rows | No universal callback rewrite. Admit individual families by reach and return |
+| 3 | Prototype FPV guard comparison and ground stage reuse separately | High verified repetition, with different contracts and risk | Reject the measured GDScript switch. Retain safety checks on every path |
+| 4 | Move measured presentation, sound and other family work to typed batches | Only after isolating the subsystem and checking the native implementation already in place | Redirect pixel-limited cases to shaders, scale and draw reduction |
+| 5 | Qualify delivery and decide how far to remove Godot | The same scenario must survive parity, replay, device and frame tests | Retain the working host until an independent host proves an advantage |
+
+Run 1A and 1B in parallel after 0. Start the hardware experiments in 4A as soon as measurement is reliable. A confirmed major GPU or loading stall takes precedence on the affected hardware. This order estimates engineering leverage. It does not rank unlike measurements by milliseconds.
+
+## 0 · Make the attribution reliable
+
+**0.0 — NK-6d / SF / FUEL, independent correctness work.** Preserve and isolate the [55AX rotor-stop failure](../research/godot-native-2026-12-11/rotor-stop.md). Add trajectory completion beside snapshot equivalence. Resolve the friction limit and qualify the numerical change separately before using this trajectory as a performance gate. Unaffected camera, observer and timing work can proceed.
+
+**0.1 — NK-10, tools.** Reproduce [the timer pairs and extended ledger](../research/godot-native-2026-12-11/measurements.md). Review the [three added buckets](../../research/performance/godot-native-2026-12-11/aux_buckets.py) for the canonical map. Explicitly associate `set_flight_tick` with its real caller. Add a reducer fixture with a callback inside a callback. Charge nested time once and keep the unknown remainder visible. Require the original fingerprint and check bookkeeping with all switches off. Never allocate the full residual to Godot.
+
+**0.2 — SF, GOD and VQ.** Record session generation, iteration, draw, clock, tick before/after and accepted/rejected/held counts. Log requested and actual stage, integrator attempts/answers/refusals by reason, fallback and native method calls. Time input through final synchronous observers and include post-step rollback. Use a bounded preallocated buffer and drain it off the measured window. Store raw intervals and only join CPU, device and presentation samples by verified generation and frame identifiers. Preserve missing data. Test unobserved, counters-only and fully instrumented variants. A separate render thread requires its own observer check.
+
+**0.3 — Reproduction matrix.** Fix aircraft data, tape, scenery hashes, seed, wind, view, apparent size, effects, audio, observers, renderer, MSAA, output/internal pixels, cap, VSync, cache and thermal state. Use the [God Test tour](../../tools/godtest/PERFORMANCE_TOUR.md) plus the targeted cases below. Keep the default classic sky and clear control distinct. Run warm and cold separately. Include long straight moving FPV, because hover cannot expose a distance trigger.
+
+| Case | Compare | Preserve |
+| --- | --- | --- |
+| Stik, Avanti, Corsair | Direct and Home start, airborne, runway idle, taxi, bounce, prolonged support and hull, lake when supported | Same accepted commands and physical environment. Record differences in observers |
+| Glow and finite pack | Running, stopped, power cut, depletion and restart | Resource event order, signed zero, refusal and replay |
+| FPV, car, helicopter, blimp | Race and hover, wet/dry road and jumps, skid/rotor stop, cruise/ground | Family-specific replay, camera and contact conditions |
+| Menu and periodic | Cold first Fly, repeat, cancel, return, hidden HUD, controller hotplug, statistics saves, recording, crash | Separate stage clocks, cache identity and save/flush markers |
+
+## 1 · Eliminate duplicate work
+
+**1A.1 — SUN / DR / RCV.** Have the effective camera owner set `openrc_optics` before the glare node's first update and on every view transition. Start with the multirotor. Test the car separately, including garage and view overrides. Keep pilot eye behavior. Re-run the [camera reproducer](../../research/performance/godot-native-2026-12-11/skyline_probe.gd) with updated expected behavior in a new regression test. For a fixed lens no builds should start. A pilot entering after a lens must acquire a correct skyline. Compare veil, ghosts, afterimage decay, pauses, scene detach and stale jobs. Use a populated Club field at production speeds.
+
+**1A.2 — SUN.** Log maximum staging time separately from worker time, misses of captured geometry, join latency, cancellations and peak bytes. A 600-sample allowance bounds only part of the work. Prefer cooking immutable upper silhouettes or retaining a bounded per-field source if repeated eye changes are expensive. Require skyline-bin parity or a separately approved visual tolerance, memory caps and safe generation retirement. No render-resource access from numerical workers.
+
+**1B.1 — F1 / CR.** Isolate the empty-forward-tick path in the [incident ledger](../../app/economy/incident.gd#L552-L562). Preserve the pending support flush and all cursor, count and refusal semantics. Compare the original and candidate ledgers at every accepted tick, including malformed input, pause, same-tick escalation and reset. Keep the crash ledger active during the comparison.
+
+**1B.2 — NK-9 / NK-12.** Give statistics the final contact flags it consumes while the incident ledger retains its own mutable copy. Count event copies and native/fallback evaluations before sharing air, wind, wheel or torque values. Cache on accepted publication revision plus context and arguments. Revoke on same-tick edit, weather change, reset, restore or alias mutation. Preserve old snapshots after rejection. Check visibility toggles with instantaneous controls and persistent alerts. See [observer contracts](../research/godot-native-2026-12-11/services.md).
+
+## 2 · Fixed-wing C++ boundary
+
+**2.1 — NK-11, identify the callback.** Separate auxiliary projection from contact filtering, rotor momentum, pack supervision and event callbacks. Record method, count, input shape, binding and refusal for each kernel entry. Measure gross time on pristine builds and use instrumented copies to name the work. Instrumentation must not count nested calls twice. First price Corsair liquid and Avanti turbine routes, then electric and glow. Keep both stock Ugly Stik cases as negative controls. [Avanti rotor momentum](../../research/native-kernel/src/nk_kernel.cpp#L3949-L3960) intentionally uses a separate callback. Expect it to remain after an auxiliary-only batch.
+
+**2.2 — NK, propose a native auxiliary projection.** Gate by the exact installed callable, bound owner, script, family, state layout, prepared constants and tick context. Keep custom and wrapped callbacks on their current path. Decode only after admission. On a qualifying path consume the existing accepted continuous and sampled arrays, validate the same mass, battery, RPM and array bounds in the same order, and write the same auxiliary bytes. Preserve [liquid validation and dispatch](../../app/sim/liquid_fuel_flight.gd#L138-L142), [turbine conversion](../../app/sim/flight_session.gd#L5634-L5641) and [coupled validation](../../app/sim/flight_session.gd#L6012-L6021). Preserve nonfinite fault wording and tick rejection. No speculative replay of callbacks with side effects.
+
+- First run a shadow comparison only on pure, admitted projections. Compare return shape, every bit and failure classification. Keep the reference authoritative and count every disagreement.
+- Then switch only the projection inside [the existing call](../../research/native-kernel/src/nk_kernel.cpp#L4609-L4621). Reuse private scratch without exposing aliases. A refusal before mutation uses the existing callable once. Any fault after mutation must follow rollback. Never repeat a stateful pre-step.
+- Add tests for stale tick, callback replacement, custom owner, wrong layout, exhaustion, zero RPM, signed zero, mutated packed alias and restore. Test the original and deliberately perturbed native libraries. Price a combined batch only if each member retains a separate counter.
+
+**2.3 — NK guard owners.** Split `guards_match_leaf_refs` using the existing [guard profile tests](../../app/tests/test_native_guard_call.gd). Check owner/script identity, property access, weather, configuration, retained leaves, compared bytes and refusal distribution separately. The [guard pair](../../research/native-kernel/src/nk_guard_pair.hpp) already avoids repeated ownership checks. Immutable native descriptors can remove repeated decoding. Mutable packed leaves under frozen parents still require exact checks. A generation counter cannot detect all writes through existing aliases. Test in-place values, replacement, layout, reparenting and signed-zero mutations before timing.
+
+**2.4 — SF boundary.** Keep pre-step dispatch, commit, publication, checkpoint and rollback in `Simulation`. The existing NK-11c decision is open. Before proposing a fused transaction, show how a refusal after pre-step uses exactly the once-advanced state. Share a detached pose/observer snapshot first. Keep fixed 240 Hz, strict float64 order and existing per-model RK4 refinements. Never change physics quality in a graphics preset.
+
+## 3 · Other vehicle kernels
+
+**3.1 — DR / SF.** Test a single typed C++ comparison over an admitted framed context with exact packed-byte semantics. Check typed and generic decisions side by side. Keep callable identity, key order, nested containers, signed zeros, NaNs, reentry and rollback. Include pad, airborne, graded impact, race gate, checkpoint and malicious callback fixtures. The [counting experiment](../research/godot-native-2026-12-11/measurements.md#fpv-guard-cost) rules out the tested generic switch. It leaves the plant, controller allocation and guard shares unresolved. Move to a whole sampled-stage batch only after pricing them independently.
+
+**3.2 — RCV.** First stop needless wall and presentation copies, then share the steering/corner calculation inside one evaluation. Measure prepared model decoding, road requests, unique points and cache hits. Bind immutable data and preserve the exact sequence of road samples. Keep wet forces, hull probes, the damage rollback and the separate ground ABI. Test moving, stationary, inverted, wet, curb, jump, recovery and Nitro sessions. Recheck the full periodic identity guard independently.
+
+**3.3 — HELI / BL / ONE.** Recount helicopter context/return allocations, isolate stage versus integrator and verify loaded-skid and rotor-stop behavior. For blimps, time cruise, water and terrain separately. Use the [family contracts](../research/godot-native-2026-12-11/physics.md) and [shared runtime plan](one-engine.md). Require two real consumers before extracting a common adapter. Keep structural moves separate from behavioral fixes.
+
+## 4 · Presentation and services
+
+**4A — VQ.** Run the same recorded motion with fixed output and internal 3D scale, then change internal scale only. Compare changed-pixel work against draw count, main-thread submissions, pass CPU, device time and presentation waits. At matched resolution isolate sky, ground, projected shadows, vegetation and secondary views individually. If pixels dominate, work on shader passes or scale. If CPU dominates, skip unchanged submissions first, then batch the remaining pose, terrain or mask calculations in C++. Treat render thread changes and GPU readbacks as independent experiments. Use the [rendering audit](../research/godot-native-2026-12-11/render.md).
+
+**4B — AUD / RCV.** Repair the short Nitro test window before pricing the oscillator. Compare harmonic reuse against one native call per output block. Require correct sample counts, phase continuity, bounded latency, no additional underruns and listening checks. Preserve the native aircraft mixer. Keep audio and contact clocks separate.
+
+**4C — UI / TELEM / F5.** Validate controller rechecks, statistics snapshots, flight-log flushes, hidden overlay work and the opt-in telemetry provider against event-conditioned frames. Change one path at a time. Keep all standalone telemetry experiments local and consent-gated. Preserve recovery prefixes on cancellation or storage failure. Keep loading work cancelable and scene attachment on the main thread.
+
+## 5 · Ship criteria and host independence
+
+1. **Prove return.** Price unremovable work on the production path. NK requires ≥2.5 ms per simulated second or a ≥2 ms single-frame cost removed. At 240 Hz the exact continuous threshold is 10.417 µs/tick, at 60 Hz 41.667 µs/frame. Use ≥12 interleaved blocks on one binary, both orders, median improvement ≥3 MAD, ≥10 blocks agreeing and ≥99% of eligible calls served. Include null runs, raw deltas and refusal counts. Apply the owning complete-workload criterion of ≥5% beyond variation or a named reproducible hitch or memory defect removed. A faster function alone cannot qualify.
+2. **Prove behavior.** Run family tests, guarded negative controls, native selection and installation, exact matching-backend replay, rollback and event tests. Check the [numerical gates](../tools/physics.md#numerical-change-checks) for changed laws or order. Verify CPU, GPU, RAM, VRAM, loading, input latency and long-session tails. Gate P uses the p95 of nonoverlapping 120-tick means per required regime on the accepted host. Report single ticks separately.
+3. **Prove delivery.** Verify native Windows and Linux source and actual exports at 1920×1080, integrated GPU first for scale experiments and the RTX 3090 for high-refresh pacing. Keep ARM64 Metal at native Retina output, with internal, drawable and reconstructed dimensions recorded. Verify actual kernel eligibility for each Mac package. Test supported fallbacks, device loss and rollback. Revert a candidate on parity, lifecycle, memory or sustained pacing regression.
+4. **Decide about removing the host.** Keep simulation math independent of engine types as each boundary moves. A future host experiment should replay the same accepted command tape into a small headless C++ executable and compare boundary bytes before building any replacement display layer. Only open a renderer replacement study if qualified traces still identify engine-owned submission, scheduling or synchronization as the limiting cost after these changes. Include UI, input, assets, audio, packaging and three-platform maintenance in that decision. No replacement, new physics thread or reference retirement is approved here.

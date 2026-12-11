@@ -1,0 +1,241 @@
+{
+  "rows": {
+    "pristine": [
+      {
+        "candidate": false,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 235569,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 0
+      }
+    ],
+    "count": [
+      {
+        "candidate": false,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 479554,
+        "height_m": 67.4918631207326,
+        "histogram": {
+          "16/376": 34,
+          "4/280": 448
+        },
+        "pair": 0
+      }
+    ],
+    "switch": [
+      {
+        "candidate": false,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 243678,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 0
+      },
+      {
+        "candidate": true,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 273523,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 0
+      },
+      {
+        "candidate": true,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 258989,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 1
+      },
+      {
+        "candidate": false,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 244600,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 1
+      },
+      {
+        "candidate": false,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 264799,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 2
+      },
+      {
+        "candidate": true,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 266514,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 2
+      },
+      {
+        "candidate": true,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 288480,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 3
+      },
+      {
+        "candidate": false,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 233559,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 3
+      },
+      {
+        "candidate": false,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 230701,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 4
+      },
+      {
+        "candidate": true,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 265644,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 4
+      },
+      {
+        "candidate": true,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 263796,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 5
+      },
+      {
+        "candidate": false,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 248009,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 5
+      },
+      {
+        "candidate": false,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 229022,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 6
+      },
+      {
+        "candidate": true,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 247917,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 6
+      },
+      {
+        "candidate": true,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 402882,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 7
+      },
+      {
+        "candidate": false,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 243046,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 7
+      },
+      {
+        "candidate": false,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 299714,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 8
+      },
+      {
+        "candidate": true,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 256765,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 8
+      },
+      {
+        "candidate": true,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 245774,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 9
+      },
+      {
+        "candidate": false,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 295819,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 9
+      },
+      {
+        "candidate": false,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 228468,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 10
+      },
+      {
+        "candidate": true,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 244054,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 10
+      },
+      {
+        "candidate": true,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 251877,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 11
+      },
+      {
+        "candidate": false,
+        "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+        "elapsed_us": 225340,
+        "height_m": 67.4918631207326,
+        "histogram": {},
+        "pair": 11
+      }
+    ]
+  },
+  "paired_us_per_tick": [
+    -82.90277777777777,
+    -39.96944444444444,
+    -4.763888888888889,
+    -152.55833333333334,
+    -97.06388888888888,
+    -43.852777777777774,
+    -52.486111111111114,
+    -443.9888888888889,
+    119.30277777777778,
+    139.01388888888889,
+    -43.294444444444444,
+    -73.71388888888889
+  ],
+  "median_us": -48.169444444444444,
+  "mad_us": 39.06944444444444,
+  "faster": 2,
+  "engine": "4.8.beta2.official.cafc17a19",
+  "simulation_sha256": "4a3ca39ee4c8ddca57b287641b4dd237e0938ed3a300173fb7ca6351063f4727",
+  "head": "f30afb01e1d8b9ca6489c72a24f3ecba19cfa4ee"
+}
