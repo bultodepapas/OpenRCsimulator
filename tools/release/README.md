@@ -160,11 +160,11 @@ remain authoritative.
 
 | Stage | Timing evidence and interpretation |
 | --- | --- |
-| Units and source/runtime integration | Eight unit shards run independently: 23.25–45.47 minutes in v0.5.3 attempt 1. The earlier full integration job took 56.97 minutes; v0.5.3 attempt 1 stopped during dependency setup and does not measure integration. |
+| Units and source/runtime integration | Eight unit shards run independently: 23.25–45.47 minutes in v0.5.3 attempt 1. Full integration took 56.97 minutes in v0.2.7 and 92.40 in v0.5.3 attempt 2. The first v0.5.3 attempt stopped during setup and does not measure integration. |
 | Native qualification | v0.5.3 attempt 1 kernel jobs: Linux 28.88 minutes, Windows 28.57; the separate Mac **source correctness** job took 70.15 minutes. Work overlaps other jobs; a native request or a reference fallback is not native coverage. |
 | Visual captures | Completed measurements: 128.80 minutes in v0.2.7 and 191.20 in v0.5.3 attempt 1. The workflow's older 1h45m–2h48m comment is not an upper bound; its configured limit is 240 minutes. One `app/capture.sh` step can remain active for hours without a new step event. |
 | Desktop exports | 26.72 minutes in v0.2.7; 29.70 in v0.5.3 attempt 1, after native dependencies. The latter Windows package qualification took another 14.20 minutes. |
-| Publication | Historical job: 4.43 minutes, after the required gates and export/package checks. |
+| Publication | 4.43 minutes in v0.2.7; 6.85 in v0.5.3 attempt 2, after the required gates and export/package checks. |
 | Download verification and website | Read actual published ZIP sizes and available scratch space. Fresh transfer and hashing, eleven locales and public deployment checks remain after CI. |
 
 These are observations, not an ETA or an acceptance threshold. The historical
@@ -182,6 +182,11 @@ pins source `b1f094e3f178b3c0cea25d086ace691f3a0e11cb`, tag and run `48850050435
 That attempt's executed-job window was 198.18 minutes. Its integration setup failed
 with a package-repository HTTP403; the aggregate failed and publication skipped.
 Successful captures and exports therefore did not establish release completion.
+
+The unchanged-source [attempt 2 follow-up](../../docs/research/release-readiness/PT1-CI-00/2026-12-11-v053-attempt2-timings.json)
+completed integration in 92.40 minutes, the aggregate in 3.03 and publication in
+6.85. Other successful jobs and exports were reused from attempt 1. Independent
+download and website verification remained after CI.
 
 ### Observe one exact run
 

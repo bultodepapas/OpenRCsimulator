@@ -91,6 +91,11 @@ setup failure is not a measurement of full integration, and successful captures
 and export did not qualify publication. The authorized unchanged-source retry
 was handled separately; this receipt records attempt 1 only.
 
+The [completed attempt 2 observation](2026-12-11-v053-attempt2-timings.json)
+records successful integration (92.40 minutes), aggregate (3.03) and publication
+(6.85), retaining the same source and run. Successful jobs/exports from attempt 1
+were reused. These CI results precede independent download and website checks.
+
 The [operating manual](../../../../tools/release/README.md#observe-one-exact-run)
 now describes optional terminal waiting, phase transitions and local observer
 snapshots. They preserve failure verdicts and do not add API calls for step
