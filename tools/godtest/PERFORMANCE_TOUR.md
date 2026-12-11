@@ -149,6 +149,11 @@ with `godtest clean --keep-snapshots 1` ([cache rules](README.md#identity-and-is
 Display setup for such a host is in
 [Target machines and display contract](#target-machines-and-display-contract).
 
+On Uranio, use `--max-fps 0 --vsync-mode disabled` in the guarded launcher for
+throughput measurements, including runs with `--graphics automatic`. Check the
+applied `max_fps` and `vsync_mode` in the flight's runtime report. Earlier
+Uranio tours explicitly requested 60 FPS. [Earlier capped baseline](../../docs/research/god-test/2026-12-11-head-vs-baseline.md)
+
 #### Launch detached and poll
 
 A tour of three aircraft takes 10 to 15 minutes. Start it with `setsid` or `nohup`

@@ -25,7 +25,16 @@ Each classic-sky Stik arm completed with valid data and native physics. These fl
 | Climb | 59.99 → 60.00 | 51.33 → 53.40 | 17.323 → 17.700 ms |
 | Approach | 60.00 → 60.00 | 52.56 → 52.99 | 17.378 → 17.476 ms |
 
-Both arms reached the 60 FPS cap. The 1% lows rose while p95 frame intervals rose slightly. These flights establish the live selection and show comparable pacing under the cap. An uncapped whole-flight FPS gain remains unmeasured. God Test recorded complete engine draw coverage, partial GPU-utilization sampling and unverified physical presentation, so these are exploratory results.
+Both arms reached the 60 FPS cap. The 1% lows rose while p95 frame intervals rose slightly. These flights establish the live selection and show comparable pacing under the cap. God Test recorded complete engine draw coverage, partial GPU-utilization sampling and unverified physical presentation, so these are exploratory results.
+
+**Uranio with the frame cap removed.** A second experiment ran the Stik runway circuit on `40db84505`, first with the default cooked cloud body, then with `OPENRC_CLASSIC_CLOUD_BODY=analytic`. Both runs used native physics, Medium detail, the classic sky with seed 1253, automatic graphics and the default ground and sky cache settings. Both runtime reports confirmed `max_fps=0`, VSync disabled, and 1920 × 1080 at 100% render scale. The live bindings confirmed the intended cloud path in each run.
+
+| Run order and cloud body | Mean FPS | 1% low FPS | p95 frame interval |
+| --- | ---: | ---: | ---: |
+| 1. Cooked (player default) | 267.45 | 131.32 | 5.325 ms |
+| 2. Analytic | 275.86 | 129.19 | 5.005 ms |
+
+Each circuit ran for about 67 seconds at real-time simulation speed with valid data and complete coverage. The analytic run had the higher mean and the cooked run had the higher 1% low. One pair in a fixed order on a shared GPU establishes uncapped engine throughput for these runs. It cannot establish a repeatable whole-flight advantage for either cloud path. The GPU sampler had partial coverage and God Test classified both results as `NOT_QUALIFIED` for hardware performance. The earlier capped figures above used a different circuit phase and ground cache setting. [Uranio benchmark settings](../../../tools/godtest/PERFORMANCE_TOUR.md#prepare-a-standalone-benchmark-container)
 
 Uranio’s stock `drone-hover` God Test also passed with complete rendered coverage and zero engine errors. The multirotor used its GDScript reference physics backend, automatic shadows and a clear sky. It held the requested five simulated seconds at 1.27–1.53 m AGL. The projected-only ION R5 shadow geometry was tested separately in the [shadow mask comparison](../visual-quality-implementation/VQ-04b/cooked-vehicle-casters.md).
 
