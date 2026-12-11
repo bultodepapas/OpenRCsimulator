@@ -589,10 +589,7 @@ func _test_preference() -> void:
 	_check("with the clock standing still (Home, pause) a change settles at once", _drawn_total(birds) == 0
 		and not Birds.pending(birds), str(Birds.drawn(birds)))
 	birds.free()
-	BirdDirector.set_preference("off")
-	var off_built: Node3D = Birds.build(noon)
-	_check("built while Off: the layer exists but draws nothing", off_built != null and _drawn_total(off_built) == 0)
-	off_built.free()
+	_test_dormant_lighting(noon)
 	BirdDirector.set_preference("few")
 	var few_built: Node3D = Birds.build(noon, "high")
 	_check("Few at High draws about half the noon birds (%d of %d)" % [_drawn_total(few_built), flying],
@@ -600,6 +597,59 @@ func _test_preference() -> void:
 	few_built.free()
 	BirdDirector.set_preference("normal")
 	ShaderClock.update(100.0)
+
+
+func _test_dormant_lighting(noon: Dictionary) -> void:
+	BirdDirector.set_preference("off")
+	var off_built: Node3D = Birds.build(noon)
+	_check("built while Off: the layer exists but draws nothing", off_built != null and _drawn_total(off_built) == 0)
+	BirdDirector.set_preference("few")
+	BirdDirector.set_preference("off")
+	var commit := {solar = {elevation_deg = 43.0}}
+	Birds.apply_lighting(off_built, commit, true, 0.95)
+	commit.solar.elevation_deg = 10.0
+	var conditions: Dictionary = off_built.get_meta("conditions")
+	_check("an Off lighting commit records the sky, weather and current preference",
+		conditions.sun_deg == 43.0 and conditions.clouds == 0.95
+		and off_built.get_meta("lighting").solar.elevation_deg == 43.0
+		and off_built.get_meta("preference_serial") == BirdDirector.preference_serial)
+	var saved_sky: Dictionary = Atmosphere.state
+	Atmosphere.state = noon.duplicate()
+	off_built.call("poll")
+	Atmosphere.state = {sun_elevation_deg = 4.0, sun_azimuth_deg = 265.0}
+	ShaderClock.update(603.0)
+	off_built.call("poll")
+	_check("the empty layer follows the evening sun while Off", _drawn_total(off_built) == 0
+		and float(off_built.get_meta("conditions").sun_deg) == 4.0)
+	BirdDirector.set_preference("many")
+	ShaderClock.update(604.0)
+	off_built.call("poll")
+	var evening: Node3D = Birds.build({})
+	_check("re-enable starts arrivals for the current evening lighting", Birds.pending(off_built)
+		and _drawn_total(evening) > 0 and Birds.drawn(off_built) == Birds.drawn(evening))
+	ShaderClock.update(610.0)
+	BirdDirector.set_preference("off")
+	off_built.call("poll")
+	ShaderClock.update(612.0)
+	BirdDirector.set_preference("many")
+	off_built.call("poll")
+	_check("re-enable during departure keeps the evening birds in flight", Birds.pending(off_built)
+		and Birds.drawn(off_built) == Birds.drawn(evening))
+	ShaderClock.update(612.0 + 85.0)
+	off_built.call("poll")
+	var small: PackedFloat32Array = off_built.get_node("Birds_small").get_meta("states")
+	_check("the small group stays pending after swallows arrive, while swifts are still arriving",
+		small.has(Birds.STEADY) and small != evening.get_node("Birds_small").get_meta("states") and Birds.pending(off_built))
+	ShaderClock.update(612.0 + 151.0)
+	off_built.call("poll")
+	var same_birds := not Birds.pending(off_built)
+	for group: Node in off_built.get_meta("bird_groups"):
+		var expected: Node = evening.get_node(NodePath(group.name))
+		same_birds = same_birds and group.get_meta("states") == expected.get_meta("states")
+	_check("evening arrivals finish with the same birds as a fresh build", same_birds)
+	evening.free()
+	Atmosphere.state = saved_sky
+	off_built.free()
 
 
 func _drawn_total(node: Node3D) -> int:

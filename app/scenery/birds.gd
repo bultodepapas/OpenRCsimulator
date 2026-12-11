@@ -69,6 +69,12 @@ static func apply_lighting(root: Node, lighting: Dictionary, animate: bool = tru
 		return
 	var c: Dictionary = BirdDirector.conditions(lighting, str(root.get_meta("quality", "high")), clouds)
 	var previous: Dictionary = root.get_meta("conditions", {})
+	root.set_meta("conditions", c)
+	root.set_meta("lighting", lighting.duplicate(true))
+	root.set_meta("preference_serial", BirdDirector.preference_serial)
+	# A settled zero-density flock is entirely hidden. Keep its lighting current for live re-enable.
+	if c.density == 0.0 and previous.get("density", -1.0) == 0.0 and not pending(root):
+		return
 	if animate and (previous.is_empty() or absf(float(c.sun_deg) - float(previous.sun_deg)) > SNAP_SUN_DEG):
 		animate = false
 	var before: Dictionary = {}
@@ -79,9 +85,6 @@ static func apply_lighting(root: Node, lighting: Dictionary, animate: bool = tru
 		for node: MultiMeshInstance3D in before:
 			node.set_meta("states", before[node])
 		_apply(root, c, false)
-	root.set_meta("conditions", c)
-	root.set_meta("lighting", lighting.duplicate(true))
-	root.set_meta("preference_serial", BirdDirector.preference_serial)
 
 
 static func _apply(root: Node, c: Dictionary, animate: bool) -> void:
@@ -176,9 +179,8 @@ static func settle(root: Node, clock: float, force: bool = false) -> bool:
 
 static func pending(root: Node) -> bool:
 	for node: MultiMeshInstance3D in root.get_meta("bird_groups", []):
-		for s: float in node.get_meta("states"):
-			if s != STEADY and s != HIDDEN:
-				return true
+		if node.get_meta(&"has_transitions"):
+			return true
 	return false
 
 
@@ -188,14 +190,19 @@ static func write_buffer(node: MultiMeshInstance3D) -> void:
 	var layout: Array = node.get_meta("instances")
 	var states: PackedFloat32Array = node.get_meta("states")
 	var slot := 0
+	var has_transitions := false
 	for i: int in layout.size():
-		if states[i] == HIDDEN:
+		var state := states[i]
+		if state == HIDDEN:
 			continue
+		if state != STEADY:
+			has_transitions = true
 		var item: Dictionary = layout[i]
 		mm.set_instance_transform(slot, item.transform)
-		mm.set_instance_custom_data(slot, Color(item.offset, item.track + SPECIES_STRIDE * item.species, states[i], item.hash))
+		mm.set_instance_custom_data(slot, Color(item.offset, item.track + SPECIES_STRIDE * item.species, state, item.hash))
 		slot += 1
 	mm.visible_instance_count = slot
+	node.set_meta(&"has_transitions", has_transitions)
 
 
 ## Drawn birds per group (tests and budget checks).

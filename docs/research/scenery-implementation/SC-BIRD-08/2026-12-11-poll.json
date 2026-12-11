@@ -1,0 +1,34 @@
+{
+  "date_utc": "2026-12-11",
+  "host": "Megatron Linux development VM, Intel Core i5-10500, affinity vCPU 8",
+  "engine": "Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org",
+  "baseline_source": "120488f6d:app/scenery/birds.gd",
+  "baseline_sha256": "cf54fb873717e74e68a051553a2dc46ed08307ee2196ffa69c283ef936a678fc",
+  "candidate_sha256": "4dd66c6f7dc2675e0688adb76419f093bdc69cda25e78e9b177d32d5c24256d6",
+  "runtime_sha256": "07ab2f355d1ab09c573467d043802f2fbe272e548410f0fb7554d7615bae3f39",
+  "bird_data_sha256": "2df7fff705ef6b11bb1b5a42e2224f2a8e6c5d936c1efb6bf134176825eb5a42",
+  "probe": "research/performance/birds_off_pair.gd",
+  "warmup_polls": 600,
+  "measured_polls_per_arm_per_pair": 24000,
+  "order": "Before first in even-numbered pairs, after first in odd-numbered pairs.",
+  "modes": "High detail at noon. The flow stress modes alternate solar elevation by 0.5 degrees every 20 polls.",
+  "unit": "Elapsed microseconds per 24000-poll batch, including clock input and harness loop.",
+  "paired_batches": {
+    "off": {
+      "before": [120545, 131172, 129582, 111540, 119334, 116141, 125732, 131845],
+      "after": [51832, 47998, 46781, 48956, 45154, 49010, 61870, 54886]
+    },
+    "off_flow": {
+      "before": [251943, 205482, 205244, 201660, 205830, 223754, 213687, 226672],
+      "after": [65552, 61842, 64964, 62789, 70335, 71996, 72954, 68997]
+    },
+    "normal": {
+      "before": [123662, 119244, 111913, 107430, 118144, 105740, 115271, 111053],
+      "after": [51841, 49275, 55091, 48564, 48574, 48186, 52171, 51112]
+    },
+    "normal_flow": {
+      "before": [219901, 227315, 218007, 222848, 227200, 239187, 237290, 238642],
+      "after": [159967, 158852, 174299, 159937, 170586, 177055, 175667, 169427]
+    }
+  }
+}
