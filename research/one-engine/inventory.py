@@ -28,7 +28,8 @@ def git(*args: str, data: bytes | None = None) -> bytes:
     return subprocess.run(["git", *args], cwd=ROOT, input=data, check=True, stdout=subprocess.PIPE).stdout
 
 
-def scripts(rev: str) -> tuple[str, dict[str, str]]:
+def script_blobs(rev: str, excluded: tuple[str, ...] = EXCLUDED) -> tuple[str, dict[str, bytes]]:
+    """Read Git bytes once, preserving source identity for consumers that hash raw data."""
     commit = git("rev-parse", "--verify", "--end-of-options", rev + "^{commit}").decode().strip()
     entries = git("ls-tree", "-rz", commit, "--", "app").split(b"\0")
     files = {}
@@ -36,7 +37,7 @@ def scripts(rev: str) -> tuple[str, dict[str, str]]:
         if item.endswith(b".gd"):
             meta, name = item.split(b"\t", 1)
             path = name.decode()
-            if not path.startswith(EXCLUDED):
+            if not path.startswith(excluded):
                 files[path] = meta.split()[2]
     batch = git("cat-file", "--batch", data=b"".join(oid + b"\n" for oid in files.values()))
     start, source = 0, {}
@@ -46,11 +47,16 @@ def scripts(rev: str) -> tuple[str, dict[str, str]]:
         if len(header) != 3 or header[:2] != [oid, b"blob"]:
             raise ValueError(f"Cannot read {path} at {commit}")
         start = end + 1 + int(header[2])
-        source[path] = batch[end + 1:start].decode("utf-8-sig")
+        source[path] = batch[end + 1:start]
         if batch[start:start + 1] != b"\n":
             raise ValueError(f"Short Git read at {path}")
         start += 1
     return commit, source
+
+
+def scripts(rev: str) -> tuple[str, dict[str, str]]:
+    commit, blobs = script_blobs(rev)
+    return commit, {p: raw.decode("utf-8-sig") for p, raw in blobs.items()}
 
 
 def declarations(source: str, block: str) -> list[str]:

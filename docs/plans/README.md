@@ -47,7 +47,7 @@ This index covers the task specifications and supporting design notes under `doc
 | --- | --- |
 | Session cost and frame pacing | [Full-workload and visibility measurements](global-performance-visual-quality.md) · [GOD TEST benchmark](god-test.md) · [GOD TEST robustness and agent reporting](god-test-robustness.md) · [Stutter diagnostics](stutter-diagnostics.md) |
 | Hardware qualification | [Intel UHD 630](low-end-gpu-performance.md) · [Apple Silicon performance](apple-silicon-performance.md) |
-| Engine and simulation backend | [Godot upgrade](godot-4.8-upgrade.md) · [Native kernel qualification](native-kernel-roadmap.md) · [One vehicle runtime](one-engine.md) · [Shared physics](one-engine-physics.md) · [Powertrain and native bindings](one-engine-propulsion.md) · [Vehicle conformance](one-engine-qualification.md) |
+| Engine and simulation backend | [Godot upgrade](godot-4.8-upgrade.md) · [Native kernel qualification](native-kernel-roadmap.md) · [One vehicle runtime](one-engine.md) · [Shared physics](one-engine-physics.md) · [Session acceptance and recovery](one-engine-observations.md) · [Powertrain and native bindings](one-engine-propulsion.md) · [Vehicle conformance](one-engine-qualification.md) |
 | CI, packaging and updates | [Release and CI efficiency](release-ci-efficiency.md) · [Linux distribution](linux-support-distribution.md) · [GitHub update discovery and updater design](github-updates.md) |
 
 ## Shared tests and project services
