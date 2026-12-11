@@ -2286,7 +2286,7 @@
     "app/render/landscape_upgrade/scenery_grass_mask.gd": "c518383c7b496d719527cfec023a58a2b36be0236dc14b1f20d4beffa07d262e",
     "app/render/tree_wind.gdshaderinc": "cd5a5ddec7306b45144cbffa1e32db9bf0ef085063731d5fddca0e2783a5bb85",
     "app/render/treeline.gd": "5a85d02384d65e684101d8f17ab605450605db4b5f4b061a2d564e3bff785a27",
-    "app/scenery/imported_hedge.gd": "67bde34184e298295085757de642964fa4461fce29f84b0b3304165c6f96937c",
+    "app/scenery/imported_hedge.gd": "17e433bc6149f753aafdb848ef8b3c500e2304a5d7e6c5730b035aea7f1cb140",
     "app/scenery/imported_vegetation.gd": "ecfe95c9dc7f3f18d75db75df8486eed2714a08ac5e58660766483a31422f9b4",
     "app/scenery/models.gd": "72daff888627ac0839246777fb2aec49ef33a0a4403cd1ae4fa6ba0c49f4f703",
     "app/scenery/palette.gd": "b29470d48c2258544df0a2c4c9b41acaa240e4591042199e1c2056f035efd0da",

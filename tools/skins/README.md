@@ -21,6 +21,13 @@ models, paints, metadata, scripts and original rights notices are unchanged.
 Use `python -m unittest discover -s tools/skins -p test_guide_refresh.py` for the
 documentation-refresh boundary.
 
+For an authorized supplemental-notice update, run
+`python tools/skins/build_guide.py --refresh-notices --output-dir <fresh-external-scratch>`.
+This replaces only `BETA-DISTRIBUTION.txt` from the registered family's source
+notice, or the project's own `ASSET-LICENSE.txt` provenance notice for Twin Porter.
+It retains original third-party licences, guides, artwork, models and metadata.
+Review and install the resulting ZIP copies, then run the same checks above.
+
 The procedural families and Turbo Lumber need a prepared scene. Run the
 checked Godot exporter for each of `jensen-das-ugly-stik-60`, `stik-electric-6s`, `gp-extra-300s-60`,
 `p51d-mustang-120`, and `turbo-lumber-evolution`:

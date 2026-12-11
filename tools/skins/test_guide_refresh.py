@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import warnings
 import zipfile
 
 import build_guide
@@ -44,6 +45,37 @@ class GuideRefreshTests(unittest.TestCase):
         self.write()
         with self.assertRaisesRegex(ValueError, "family differs"):
             build_guide.refresh_kit_guide(self.source, self.output, "other", self.guide)
+        self.assertFalse(self.output.exists())
+
+    def test_notice_refresh_preserves_other_members_and_attributes(self):
+        self.files["BETA-DISTRIBUTION.txt"] = b"previous permission notice"
+        self.write()
+        original = self.source.read_bytes()
+        notice = b"current dated permission notice\n"
+        build_guide.refresh_kit_member(self.source, self.output, "trainer", "BETA-DISTRIBUTION.txt", notice)
+        self.assertEqual(self.source.read_bytes(), original)
+        with zipfile.ZipFile(self.source) as before, zipfile.ZipFile(self.output) as after:
+            self.assertEqual(before.namelist(), after.namelist())
+            for name in self.files:
+                self.assertEqual(after.read(name), notice if name == "BETA-DISTRIBUTION.txt" else before.read(name))
+                for attr in ("external_attr", "date_time", "compress_type", "comment", "extra"):
+                    self.assertEqual(getattr(before.getinfo(name), attr), getattr(after.getinfo(name), attr))
+        with self.assertRaisesRegex(ValueError, "fresh output"):
+            build_guide.refresh_kit_member(self.source, self.output, "trainer", "BETA-DISTRIBUTION.txt", notice)
+
+    def test_missing_or_duplicate_notice_is_rejected_before_output(self):
+        self.write()
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            build_guide.refresh_kit_member(self.source, self.output, "trainer", "BETA-DISTRIBUTION.txt", b"new")
+        self.assertFalse(self.output.exists())
+        self.files["BETA-DISTRIBUTION.txt"] = b"old"
+        self.write()
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", UserWarning)
+            with zipfile.ZipFile(self.source, "a") as archive:
+                archive.writestr("BETA-DISTRIBUTION.txt", b"duplicate")
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            build_guide.refresh_kit_member(self.source, self.output, "trainer", "BETA-DISTRIBUTION.txt", b"new")
         self.assertFalse(self.output.exists())
 
     def test_unsafe_archive_path_is_rejected_before_output(self):
