@@ -1,0 +1,55 @@
+{
+  "by_type": {
+    "PackedFloat64Array": [
+      42268,
+      5391360,
+      256,
+      0
+    ],
+    "PackedInt64Array": [
+      10456,
+      752832,
+      72,
+      0
+    ],
+    "String": [
+      30848,
+      1164512,
+      72,
+      0
+    ],
+    "bool": [
+      10604,
+      84832,
+      8,
+      0
+    ],
+    "float": [
+      20096,
+      239352,
+      12,
+      0
+    ],
+    "int": [
+      23952,
+      191616,
+      8,
+      0
+    ]
+  },
+  "bytes": 7824504,
+  "calls": 138224,
+  "columns": [
+    "calls",
+    "bytes",
+    "max_per_call",
+    "empty_results"
+  ],
+  "digest": "d18f4c30b327a023174bc34e95d013a063eb49db5bf30f06f9b3c060a8b7c6e5",
+  "engine": "4.8.beta2.official.cafc17a19",
+  "histogram": {
+    "16/376": 34,
+    "4/280": 448
+  },
+  "simulation_sha256": "4a3ca39ee4c8ddca57b287641b4dd237e0938ed3a300173fb7ca6351063f4727"
+}

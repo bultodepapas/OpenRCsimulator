@@ -33,6 +33,21 @@ def transform(source, mode):
         fields = "static var audit_serializations := 0\nstatic var audit_stages := 0\n"
         source = source.replace(CALL, "\taudit_stages += 1\n" + CALL)
         source = source.replace(LEAF, "\taudit_serializations += 2\n" + LEAF)
+    elif mode == "payload":
+        fields = ("static var audit_serializations := 0\nstatic var audit_stages := 0\n"
+                  "static var audit_bytes := {}\n")
+        source = source.replace(CALL, "\taudit_stages += 1\n" + CALL)
+        source = source.replace(LEAF, """	var a := var_to_bytes(left)
+	var b := var_to_bytes(right)
+	var kind := type_string(typeof(left))
+	var record: Array = audit_bytes.get(kind, [0, 0, 0, 0])
+	record[0] += 2
+	record[1] += a.size() + b.size()
+	record[2] = maxi(record[2], maxi(a.size(), b.size()))
+	record[3] += int(a.is_empty()) + int(b.is_empty())
+	audit_bytes[kind] = record
+	audit_serializations += 2
+	return a == b""")
     elif mode == "switch":
         fields = "static var audit_candidate := false\n"
         source = source.replace(LEAF, SWITCH + LEAF)
@@ -56,7 +71,9 @@ def run(engine, out, mode, app):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
-    out = parser.parse_args().out.resolve()
+    parser.add_argument("--payload", action="store_true", help="Count actual encoded bytes instead of timing the switch")
+    args = parser.parse_args()
+    out = args.out.resolve()
     if out == ROOT or ROOT in out.parents:
         raise ValueError("Use a fresh output directory outside the repository")
     out.mkdir(parents=True)
@@ -88,12 +105,13 @@ def main():
         (app / cache).parent.mkdir(exist_ok=True)
         shutil.copyfile(ROOT / "app" / cache, app / cache)
         (app / "project.godot").write_text("config_version=5\n[physics]\ncommon/physics_ticks_per_second=240\n")
-        for mode in ("pristine", "count", "switch"):
+        modes = ("pristine", "count", "payload") if args.payload else ("pristine", "count", "switch")
+        for mode in modes:
             (app / SIM).write_text(transform(source, mode))
             rows[mode] = run(engine, out, mode, app)
     if len({r["digest"] for group in rows.values() for r in group}) != 1:
         raise ValueError("Fingerprint mismatch")
-    if [len(rows[m]) for m in ("pristine", "count", "switch")] != [1, 1, 24]:
+    if [len(rows[m]) for m in modes] != [1, 1, 1 if args.payload else 24]:
         raise ValueError("Incomplete runs")
     histogram = rows["count"][0]["histogram"]
     if sum(histogram.values()) != 482 or any(min(map(int, k.split("/"))) <= 0 for k in histogram):
@@ -102,6 +120,22 @@ def main():
         stages, calls = map(int, key.split("/"))
         if stages % 4 or calls < 168 + 8 * stages:
             raise ValueError(f"Check RK or leaf-count assumptions for {key}")
+    if args.payload:
+        probe = rows["payload"][0]
+        payload = probe["payload"]
+        calls = sum(f * int(k.split("/")[1]) for k, f in histogram.items())
+        if (probe["histogram"] != histogram or sum(v[0] for v in payload.values()) != calls
+                or any(count <= 0 or total < high or high <= 0 or empty
+                       for count, total, high, empty in payload.values())):
+            raise ValueError("Payload counters inconsistent")
+        result = dict(digest=probe["digest"], histogram=histogram, calls=calls,
+                      bytes=sum(v[1] for v in payload.values()), by_type=payload,
+                      columns=["calls", "bytes", "max_per_call", "empty_results"],
+                      engine=subprocess.check_output([engine, "--version"], text=True).strip(),
+                      simulation_sha256=hashlib.sha256(source.encode()).hexdigest())
+        (out / "payload.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
+        print("Guard byte counts", result)
+        return
     deltas = []
     for i in range(12):
         pair = rows["switch"][2*i:2*i+2]

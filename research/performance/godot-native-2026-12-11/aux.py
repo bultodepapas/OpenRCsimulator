@@ -1,15 +1,13 @@
 """Identify callbacks in disposable projects. See measurements.md for interpretation."""
 import argparse
 import csv
-import json
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[2]
-LEDGER = ROOT / "research/native-kernel/ledger"
+from audit_records import HERE, LEDGER, ROOT, checked_row, pair, read, reducer, require
+
 CASES = [
     ("corsair", "f4u-corsair-250", "runway"),
     ("avanti", "sebart-avanti-s-a200-p100rx", "trim"),
@@ -56,29 +54,32 @@ def measure(base):
 
 
 def summarize(base):
-    flight = None
+    flight = baseline = None
+    stock_ids = [b["id"] for b in read(LEDGER / "buckets.json")["buckets"]]
+    extended_ids = stock_ids + ["liquid_fuel_flight.aux", "flight_session._coupled_aux", "flight_session._turbine_aux"]
     for kind, name, aircraft, regime in [("stock", *CASES[0]), *(("extended", *c) for c in CASES)]:
         stock = kind == "stock"
         target = base / "inst-rows" if stock else base / "extra-rows" / name
-        row = json.loads((target / "row.json").read_text())
+        runs = {}
+        for mode in (["on", "off", "no-kernel"] if stock else ["on"]):
+            folder = target / mode if stock else target
+            clean, probe = pair(folder, aircraft, regime, mode=mode,
+                                bucket_ids=stock_ids if stock else extended_ids)
+            identity = (clean["backend"]["actual"], clean["machine"], clean["solver_sha256"])
+            baseline = baseline or identity
+            require(identity == baseline, folder, "series identity")
+            if name == "corsair":
+                flight = flight or clean["fingerprint"]
+                require(clean["fingerprint"] == flight, folder, "Corsair control changed")
+            runs[mode] = probe
+            if mode == "on":
+                pristine = clean
+            else:
+                require(probe["solver_sha256"] == runs["on"]["solver_sha256"], folder, "copy drift")
+        row = checked_row(target, reducer.reduce(runs["on"], pristine=pristine, off=runs.get("off"),
+                                                  kernel_off=runs.get("no-kernel")))
+        require(not row["closure"]["flag"], target, "ledger closure")
         ident = row["identity"]
-        if not (row["valid_for_record"] and not row["errors"] and not row["closure"]["flag"]
-                and ident["aircraft_id"] == aircraft and ident["case_id"] == regime
-                and row["sample_ticks"] == 2400 and row["warmup_ticks"] == 480):
-            raise ValueError(f"Invalid row {target}")
-        for source in (["on", "off", "no-kernel"] if stock else ["."]):
-            verdict = json.loads((target / source / "verdict.json").read_text())
-            if not verdict["identical"] or not all(c["ok"] for c in verdict["checked_runs"].values()):
-                raise ValueError(f"Bad verdict for {target / source}")
-            for arm in ["pristine", "instrumented"]:
-                record = json.loads((target / source / (arm + ".json")).read_text())
-                if (record["fingerprint"] != ident["fingerprint"] or not record["complete"]
-                        or record["backend"]["actual"]["backend"] != "native"):
-                    raise ValueError(f"Check {source} {arm}")
-        if name == "corsair":
-            flight = flight or ident["fingerprint"]
-            if ident["fingerprint"] != flight:
-                raise ValueError("Corsair control changed")
         split = row["split"]["lines"]["step_callback_transition"]
         callbacks = [b for b in row["buckets"] if b["group"] == "callback"]
         active = [b for b in callbacks if b["calls_per_tick"]]

@@ -1,0 +1,15 @@
+fixture,screen,delta_B_minus_A_us,reason
+faster_A,faster_A,15.0,
+slower_A,slower_A,-25.0,
+no_difference,quiet,0.0,
+matched_processes,faster_A,10.0,
+missing_B_control,rejected,,incomplete controls
+A_control_twice,rejected,,wrong schedule
+one_of_ten_ticks,rejected,,missing or invalid ticks
+duplicate_window,rejected,,window count
+overlapping_ticks,rejected,,noncontiguous ticks
+wrong_switch_value,rejected,,switch mismatch
+control_probe_changed,rejected,,changed probe_sha256
+last_process_drift,rejected,,changed fingerprint
+unpaired_process,rejected,,unpaired process
+answers_exceed_eligible,rejected,,invalid answer count

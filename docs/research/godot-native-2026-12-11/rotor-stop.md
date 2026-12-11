@@ -7,6 +7,8 @@ The 55AX runway fuel test failed at attempt **2,210** in the C++ driver, the scr
 
 The [prior NK-6d report](../native-kernel/NK-6d/README.md#L85-L96) recorded the failure on Windows and suggested a mismatch between time and RPM tolerances. A Linux reference trace now shows the bracket reached **one representable time increment**. The fourth RK stage switches between static hold and moving friction across that interval. More root iterations cannot supply an interior binary64 time.
 
+See the [expanded fuel sweep and controlled trial changes](math-review.md) for three more failing margins and the [separate near-tie analysis](tie.md) for timing semantics.
+
 ## Fleet result
 
 The [native tick driver suite](../../../app/tests/test_native_tick_driver.gd#L74-L131) passed 1,995 checks. A first run hit the external 225 s timeout during the negative controls. A full retry with a 1,000 s allowance finished. Its 89 logged flight pairs span 13 airframe IDs and 18 configurations including pack variants. `xcell-60-research` did not prepare as fixed wing. One declared event case on `moonrunner-x99` did not fire from that start. The test uses two native-stage sessions, toggling native integration on only one. Their [snapshots](../../../app/tests/test_native_tick_driver.gd#L171-L184) include contact bookkeeping.

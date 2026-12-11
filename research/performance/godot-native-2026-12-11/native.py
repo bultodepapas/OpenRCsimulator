@@ -1,13 +1,12 @@
 """Run seven pristine NK-10 timer pairs or summarize an existing run. No runtime edits."""
 import argparse
 import csv
-import json
 from pathlib import Path
 import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parents[3]
-LEDGER = ROOT / "research/native-kernel/ledger"
+from audit_records import LEDGER, ROOT, checked_row, pair, reducer, require
+
 CASES = (
     ("stik", "jensen-das-ugly-stik-60", "trim"),
     ("corsair", "f4u-corsair-250", "runway"),
@@ -34,31 +33,17 @@ def measure(root):
 
 
 def summarize(root):
-    binary = None
+    baseline = None
     for i, (name, aircraft, regime) in enumerate(CASES):
-        def read(stem):
-            return json.loads((root / name / (stem + ".json")).read_text())
-        row, verdict, on, off = map(read, ("row", "verdict", "timed", "untimed"))
+        target = root / name
         order = ("off-on", "on-off")[i % 2]
-        if not (row["valid_for_record"] and not row["warnings"] and verdict["identical"]
-                and verdict["order"] == (["untimed", "timed"] if i % 2 == 0 else ["timed", "untimed"]) and row["identical_to_untimed"]
-                and all(c["ok"] for c in verdict["checked_runs"].values())):
-            raise ValueError(f"Inspect ledger verdict for {name}")
-        for raw, state in [(on, "on"), (off, "off")]:
-            actual = raw["backend"]["actual"]
-            if name == "electric" and not (raw["battery"]["mode"] == "pack" and raw["battery"]["dynamic"]):
-                raise ValueError("Finite pack required")
-            stats = raw["backend"]["native_stats"]
-            binary = binary or actual["binary_sha256"]
-            if not (raw["complete"] and raw["aircraft_id"] == aircraft and raw["case_id"] == regime
-                    and actual["backend"] == "native" and binary == actual["binary_sha256"]
-                    and raw["completed"] == {"sample_ticks": 14400, "warmup_ticks": 2400}
-                    and stats["context_calls"] == 16800 and stats["stage_calls"] == 67200
-                    and raw["final_tick"] == 16800 and raw["observer"]
-                    and raw["fingerprint_boundaries"] == 16801 and raw["tick_hz"] == 240
-                    and raw["kernel_timing"] == state and raw["fingerprint"] == row["identity"]["fingerprint"]
-                    and len(raw["tick_usec"]) == 14400):
-                raise ValueError(f"Run mismatch in {name} {state}")
+        off, on = pair(target, aircraft, regime, order=order)
+        row = checked_row(target, reducer.kernel_row(on, off))
+        identity = (on["backend"]["actual"], on["machine"], on["solver_sha256"])
+        baseline = baseline or identity
+        require(identity == baseline and not row["warnings"] and row["identical_to_untimed"],
+                target, "timer row or series identity")
+        binary = on["backend"]["actual"]["binary_sha256"]
         us = {k: v["usec_per_tick"] for k, v in row["lines"].items()}
         total = row["whole_tick_usec_per_tick"]
         if abs(sum(us.values()) - total) > 1e-6 or row["integrate_tick"]["calls_per_tick"] != 1:

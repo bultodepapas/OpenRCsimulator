@@ -2,6 +2,8 @@
 
 [Audit](README.md) · [Ordered changes](../../plans/godot-native-boundaries.md) · [Probe source](../../../research/performance/godot-native-2026-12-11/) · [Native rows](native.csv) · [Callback rows](aux.csv) · [FPV blocks](fpv.json)
 
+**Follow-up experiments.** The [capture replay](evidence.md) now reconstructs both sets of rows from checked runs. The [FPV payload and timing repeat](boundary-review.md), [render thread and skyline lifetime tests](engine-review.md), [55AX sweep](math-review.md) and [event timestamp tests](tie.md) each include their own reproduction commands. Use the same import and kernel receipt described here.
+
 ## Environment and identity
 
 11 December 2026. Initial source `f30afb01e1d8b9ca6489c72a24f3ecba19cfa4ee`, pinned Linux x86-64 Godot `4.8.beta2.official.cafc17a19`, editor in headless mode, dummy audio, AMD EPYC 9V74, nine logical CPUs visible, no device under `/dev/dri`. Virtualized host with variable scheduling. This is component evidence. Display, sound, controller latency, the normal scheduler, device memory and physical performance were outside this run.

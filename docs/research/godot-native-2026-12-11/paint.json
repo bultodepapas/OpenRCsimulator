@@ -1,0 +1,144 @@
+{
+  "paints": [
+    {
+      "paint": "midnight",
+      "glb_bytes": 20026424,
+      "slots": 284,
+      "exact_base_slots": 284,
+      "exact_base_bytes": 14791664,
+      "images": 6
+    },
+    {
+      "paint": "three_tone",
+      "glb_bytes": 20019312,
+      "slots": 284,
+      "exact_base_slots": 279,
+      "exact_base_bytes": 13268512,
+      "images": 6
+    },
+    {
+      "paint": "scarlet",
+      "glb_bytes": 20415824,
+      "slots": 284,
+      "exact_base_slots": 278,
+      "exact_base_bytes": 13046256,
+      "images": 6
+    },
+    {
+      "paint": "splash",
+      "glb_bytes": 19655820,
+      "slots": 290,
+      "exact_base_slots": 272,
+      "exact_base_bytes": 12257114,
+      "images": 6
+    },
+    {
+      "paint": "spectrum",
+      "glb_bytes": 19822212,
+      "slots": 284,
+      "exact_base_slots": 280,
+      "exact_base_bytes": 13645344,
+      "images": 6
+    },
+    {
+      "paint": "blueangels",
+      "glb_bytes": 19593328,
+      "slots": 290,
+      "exact_base_slots": 274,
+      "exact_base_bytes": 12655466,
+      "images": 6
+    },
+    {
+      "paint": "thunderbirds",
+      "glb_bytes": 19641704,
+      "slots": 290,
+      "exact_base_slots": 273,
+      "exact_base_bytes": 12430458,
+      "images": 6
+    },
+    {
+      "paint": "chrome",
+      "glb_bytes": 21370728,
+      "slots": 290,
+      "exact_base_slots": 273,
+      "exact_base_bytes": 12691546,
+      "images": 6
+    },
+    {
+      "paint": "p40",
+      "glb_bytes": 21865668,
+      "slots": 290,
+      "exact_base_slots": 275,
+      "exact_base_bytes": 13032298,
+      "images": 7
+    },
+    {
+      "paint": "japan",
+      "glb_bytes": 21691192,
+      "slots": 290,
+      "exact_base_slots": 275,
+      "exact_base_bytes": 12701850,
+      "images": 7
+    },
+    {
+      "paint": "luftwaffe",
+      "glb_bytes": 21782072,
+      "slots": 290,
+      "exact_base_slots": 272,
+      "exact_base_bytes": 12259866,
+      "images": 7
+    },
+    {
+      "paint": "italy",
+      "glb_bytes": 22047652,
+      "slots": 290,
+      "exact_base_slots": 273,
+      "exact_base_bytes": 12482122,
+      "images": 7
+    },
+    {
+      "paint": "carbon",
+      "glb_bytes": 27575148,
+      "slots": 290,
+      "exact_base_slots": 273,
+      "exact_base_bytes": 12433210,
+      "images": 9
+    }
+  ],
+  "accessor_bytes": 192291632,
+  "distinct_accessor_bytes": 29613086,
+  "image_bytes": 82002564,
+  "distinct_image_bytes": 41356009,
+  "midnight": [
+    {
+      "lod": 1,
+      "shadow": 1,
+      "elapsed_s": 23.433,
+      "scn_bytes": 52714155
+    },
+    {
+      "lod": 0,
+      "shadow": 1,
+      "elapsed_s": 21.583,
+      "scn_bytes": 49510612
+    },
+    {
+      "lod": 0,
+      "shadow": 0,
+      "elapsed_s": 21.409,
+      "scn_bytes": 46654605
+    },
+    {
+      "lod": 1,
+      "shadow": 0,
+      "elapsed_s": 23.114,
+      "scn_bytes": 48331288
+    },
+    {
+      "lod": 1,
+      "shadow": 1,
+      "elapsed_s": 26.35,
+      "scn_bytes": 52714155
+    }
+  ]
+}

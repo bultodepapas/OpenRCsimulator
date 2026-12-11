@@ -71,10 +71,12 @@ func _flight(mode: String) -> Dictionary:
 	var digest := HashingContext.new()
 	digest.start(HashingContext.HASH_SHA256)
 	var histogram := {}
+	if mode == "payload":
+		script.set("audit_bytes", {})
 	var elapsed := 0
 	for i in 482:
 		var pilot := off if i == 0 else (arm if i == 1 else climb)
-		if mode == "count":
+		if mode in ["count", "payload"]:
 			script.set("audit_serializations", 0)
 			script.set("audit_stages", 0)
 		var start := Time.get_ticks_usec()
@@ -84,7 +86,7 @@ func _flight(mode: String) -> Dictionary:
 			return {}
 		if i >= 122:
 			elapsed += duration
-		if mode == "count":
+		if mode in ["count", "payload"]:
 			var key := "%d/%d" % [script.get("audit_stages"), script.get("audit_serializations")]
 			histogram[key] = int(histogram.get(key, 0)) + 1
 		digest.update(var_to_bytes([s.sim.tick, s.frame(), s.sim.previous, s.sim.inputs, s.sim.last_loads,
@@ -93,4 +95,7 @@ func _flight(mode: String) -> Dictionary:
 	s.free()
 	if height <= 4.0:
 		return {}
-	return {digest = digest.finish().hex_encode(), height_m = height, histogram = histogram, elapsed_us = elapsed}
+	var row := {digest = digest.finish().hex_encode(), height_m = height, histogram = histogram, elapsed_us = elapsed}
+	if mode == "payload":
+		row.payload = script.get("audit_bytes")
+	return row

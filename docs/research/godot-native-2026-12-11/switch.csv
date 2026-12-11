@@ -1,0 +1,15 @@
+fixture,target,rule4,rule5_A,delta_B_minus_A_us,result
+faster_A,detect,True,True,15.0,control_ok
+slower_A,detect,True,True,-25.0,control_ok
+no_difference,quiet,False,True,0.0,control_ok
+matched_processes,detect,True,True,10.0,control_ok
+missing_B_control,identity,True,True,10.0,gap
+A_control_twice,identity,True,True,10.0,gap
+one_of_ten_ticks,window,True,True,10.0,gap
+duplicate_window,window,True,True,10.0,gap
+overlapping_ticks,window,True,True,10.0,gap
+wrong_switch_value,window,True,True,10.0,gap
+control_probe_changed,identity,True,True,10.0,gap
+last_process_drift,identity,True,True,10.0,gap
+unpaired_process,window,True,True,10.0,gap
+answers_exceed_eligible,reach,True,True,10.0,gap

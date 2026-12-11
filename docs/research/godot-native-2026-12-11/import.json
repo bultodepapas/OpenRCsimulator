@@ -1,0 +1,35 @@
+{
+  "tracked": 6827,
+  "engine": "4.8.beta2.official.cafc17a19",
+  "native": {
+    "app/native/kernel/libopenrc_native_kernel.so": "7b76604e9016dbf558943980651896318c49208eae029e30c4bc2cff6976efc6"
+  },
+  "runs": [
+    {
+      "label": "cold",
+      "elapsed_s": 343.354,
+      "exit": 0,
+      "scene_starts": 91,
+      "reached_rock": true,
+      "last_progress": "Executing post-reimport operations...",
+      "errors": 0,
+      "log_sha256": "ba57d34d93dd4eb30053215ae136559944050364e7fcd74d95b71e992611ea56"
+    },
+    {
+      "label": "warm",
+      "elapsed_s": 6.624,
+      "exit": 0,
+      "scene_starts": 0,
+      "reached_rock": false,
+      "last_progress": null,
+      "errors": 0,
+      "log_sha256": "df87e97845d33e9de1693ca0896965b31a158e8da9c885f916dc5dc66d7c64b4"
+    }
+  ],
+  "scene_cache": {
+    "scene_files": 91,
+    "scene_bytes": 949595337,
+    "corsair_files": 13,
+    "corsair_bytes": 713874535
+  }
+}
