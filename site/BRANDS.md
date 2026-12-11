@@ -48,6 +48,12 @@ Reviewed 2026-10-17. Shawn Spiker's 2026-10-16 reply to “Hitec RCD Transmitter
 
 `assets/brands/hitec/hitec-radio-logo-footer.png` is the unchanged official footer logo downloaded on 2026-10-17 from [Hitec RCD](https://www.hitecrcd.com/): [original PNG](https://cdn11.bigcommerce.com/s-gatcxyxclp/images/stencil/original/image-manager/hitec-radio-logo-footer.png). No mark was recreated or recolored. The maintainer requested its use for manufacturer identification in the README and website. The servo permission does not explicitly grant a separate logo license; do not describe it as such or reuse it as the simulator's identity.
 
+## Radiolink
+
+Reviewed 2026-12-11. Radiolink's Marketing Supervisor replied to “RadioLink Transmitters × OpenRC Simulator — Open-Source Compatibility” and arranged a complimentary Mode 2 T12D development unit; reshipment is pending after a logistics return. The reply accepts listing compatibility and linking to Radiolink. It states that branded imagery, 3D models and trademarks need separate written permission. On 2026-12-11 the maintainer decided to publish the logo credit and Radiolink sponsor liveries; a request for that written confirmation is being prepared, and none is on record yet. Remove the logo or liveries if Radiolink asks. Original correspondence remains private in the maintainer's mailbox.
+
+`assets/brands/radiolink/radiolink_logo.webp` (500×79, SHA-256 `b6c11823396545adbe3717620858e204144350ae82265d11ef285c60c422c43d`) and `assets/brands/radiolink/radiolink-logo600.jpg` (600×600, SHA-256 `94767feb27ac607aba7dbfea43e3e9649fc4ce1229968a783853c8f9a0af85b0`) are unchanged official files downloaded on 2026-12-11 from [the manufacturer's website](https://radiolink.com.cn/): [header logo](https://radiolink.com.cn/icon/radiolink_logo.webp) and [square logo](https://radiolink.com.cn/icon/logo600.jpg). `radiolink-logo-dark.png` is a lossless crop of the square logo to the mark with 5% horizontal and 18% vertical clear space, used for the README's dark mode; no mark was recreated or recolored. The T16D on-screen transmitter image has its own record in [assets/ui/radiolink-t16d](../assets/ui/radiolink-t16d/README.md).
+
 ## Public acknowledgment scope
 
 Reviewed 2026-10-24. The README and website also name these participants from the maintainer's private correspondence and tracking sheet:

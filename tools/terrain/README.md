@@ -61,6 +61,32 @@ rm -f "$scratch"
 
 This profile is visual-only. L12/L13 physical sampling and collision remain unchanged.
 
+## Stock horizon mesh LODs
+
+The 40 km field uses an 800 m near disc and 16 far sectors. The pinned editor's
+native C++ meshoptimizer builds reduced index buffers for the far sectors at
+authoring time. Each accepted level keeps the full mesh's oriented boundary
+edges. The file includes the original vertex attributes and full triangle list.
+Godot chooses the level separately for each viewport from its pixel threshold.
+
+From the repository root on the canonical Linux x86_64 editor:
+
+```sh
+python3 tools/godot/run_checked.py --timeout 90 -- "$(app/get-godot.sh)" --headless --path app --script ../tools/terrain/cook_horizon_lods.gd -- --check
+```
+
+Use `--write` in place of `--check` to regenerate intentionally. The generator
+writes a temporary resource before replacing the destination. The pack binds
+the exact source profile hash and recipe version. Different partitions and
+missing or stale packs use the procedural builder. `OPENRC_HORIZON_LOD=off`
+selects that reference for comparisons. A cut lake sector gets fresh indices
+from its full mesh. Sectors outside the cut keep their levels.
+
+The [display checker](../../app/tests/check_horizon_lods.gd) compares matching
+1920 × 1080 views and their skylines. Pass `-- --profile-frames=100` to collect
+four alternating pairs with the real Low and High viewport thresholds.
+[Godot's pinned C++ LOD generator](https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/scene/resources/3d/importer_mesh.cpp#L570)
+
 ## L7 render verification
 
 `capture_horizon.gd` builds the production field and captures the combined L7 scene, hills with near trees only, and the original flat plane with near trees only. Four azimuths at 1.7, 30 and 140 m give 36 views; six isolated flat-ground views check the fog rim in the default/hazy/clear presets. The Python wrapper repeats all 42 images and manifests, checks exact bytes, counts draws/primitives, and gates the full rim band at a maximum adjacent-row RGB step of four levels. It is also run by `app/capture.sh`.

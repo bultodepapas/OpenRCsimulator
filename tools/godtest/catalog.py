@@ -28,7 +28,7 @@ PHASES.update(ROTOR_PHASES)
 PILOT_PHASES.update(ACTIVITY_PHASES)
 PHASES.update(ACTIVITY_PHASES)
 FULL = ["startup", "selection", "loading", "takeoff", "climb_right", "farmhouse", "flag", "pause", "right_circuit", "roll", "recover", "large_loop", "recover", "approach", "landing", "stop", "settings", "environment", "home", "shutdown"]
-BASE = dict(schema=SCHEMA, aircraft=STIK, start="runway", landscape="club_field", time="day", weather="calm", sky="clear", seed=20261110, entry="continuous", resolution=[1920, 1080], scene_detail="medium", camera="pilot", timeout_s=900, phase_timeout_s=180, headless=False, cycles=1, sample_s=10, pause_s=5)
+BASE = dict(schema=SCHEMA, aircraft=STIK, start="runway", landscape="club_field", time="day", weather="calm", sky="clear", seed=20261110, entry="continuous", resolution=[1920, 1080], scene_detail="medium", camera="pilot", max_fps=0, vsync_mode="disabled", timeout_s=900, phase_timeout_s=180, headless=False, cycles=1, sample_s=10, pause_s=5)
 SCENARIOS = {
     "startup": dict(phases=["startup", "shutdown"]),
     "loading": dict(phases=["startup", "selection", "loading", "home", "shutdown"], start="airborne"),
@@ -46,8 +46,7 @@ SCENARIOS = {
     "jet-circuit": dict(aircraft=JET, start="airborne", phases=["startup", "selection", "loading", "recover", "right_circuit", "pause", "home", "shutdown"]),
     "runway-menus": dict(start="airborne", phases=TOUR_PHASES, timeout_s=900, phase_timeout_s=300,
                          watch_frames=True, require_native=True, monitor_hardware=True,
-                         rendering_method="auto", rendering_driver="auto", window_mode="windowed",
-                         max_fps=0, vsync_mode="disabled"),
+                         rendering_method="auto", rendering_driver="auto", window_mode="windowed"),
     "transitions": dict(start="airborne", phases=["startup", "selection", "loading", "recover", "settings", "environment", "home", "shutdown"]),
     "green-paradise": dict(landscape="green_paradise", start="airborne", phases=["startup", "selection", "loading", "recover", "pause", "home", "shutdown"]),
     "memory": dict(start="airborne", cycles=10, timeout_s=1800, phases=["startup", "selection", "loading", "recover", "home", "shutdown"]),

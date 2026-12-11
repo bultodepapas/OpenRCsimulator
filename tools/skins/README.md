@@ -70,6 +70,17 @@ copies matched by glTF material name, before lights, rotor blur and damage copy
 the materials. Saved choices: `[liveries]` for the helicopter, `[vehicle_skins]`
 for the cars. The agent workflow is the `openrc-skins` skill.
 
+### RC blimp: Open Horizon (BL-09)
+
+`build_airship_open_horizon.py` generates a 4096 × 2048 covering for the existing
+Histórico GLB. Run it with the pinned visual venv, then `--check`. Its metre-space
+projection keeps the two flanks independently readable without changing UVs or
+geometry. The catalog's `paint` field applies the stock registry finish before
+Workshop bindings and lighting retain their material references. Home and the
+flight pause menu offer **Open Horizon**; the Workshop UI still starts from its
+default skin. Low retains the same colour atlas and uniform dielectric finish.
+Research, rights and pinned inputs are in [the source record](sources/open-horizon/README.md).
+
 ### Twin Porter: Noche de Marfil
 
 The selectable `nuit_ivoire` scheme uses a midnight-blue lower fuselage, warm-ivory

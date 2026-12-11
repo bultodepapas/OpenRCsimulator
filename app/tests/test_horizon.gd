@@ -74,6 +74,7 @@ func _initialize() -> void:
 	check("no cracks at radial joins or periodic seam; only outer border open", manifold and boundary_count == Horizon.SAMPLES)
 	print("horizon vertices=", vertices.size(), " triangles=", indices.size() / 3, " boundary=", boundary_count)
 	_check_split(vertices, normals, indices)
+	_check_cooked_contract()
 	# Corrupt only a temporary user file; never mutate the repository profile.
 	var scratch: String = "user://test_horizon_corrupt.json"
 	profile.heights_q[12][17] += 1
@@ -135,3 +136,20 @@ func _check_split(vertices: PackedVector3Array, normals: PackedVector3Array, ind
 	check("far sectors exclude the origin, so they can be culled", pieces.sectors.all(
 		func(piece: ArrayMesh) -> bool: return not piece.get_aabb().grow(1.0).has_point(Vector3.ZERO)))
 	check("invalid input is refused", Horizon.split_far(800.0, 0).is_empty() and Horizon.split_far(NAN, 16).is_empty())
+
+func _check_cooked_contract() -> void:
+	var pack := load(Horizon.COOKED_PATH)
+	var source_hash := FileAccess.get_sha256(Horizon.PATH)
+	check("committed LOD pack matches the profile", not Horizon._cooked_pieces(pack, source_hash).is_empty())
+	check("a stale or missing profile selects the generator",
+		Horizon._cooked_pieces(pack, "stale").is_empty() and Horizon._cooked_pieces(pack, "").is_empty())
+	var bad := Resource.new()
+	bad.set_meta("profile_sha256", source_hash)
+	check("obsolete recipe is rejected", Horizon._cooked_pieces(bad, source_hash).is_empty())
+	bad.set_meta("recipe", Horizon.COOKED_RECIPE)
+	bad.set_meta("inner", pack.get_meta("inner"))
+	bad.set_meta("sectors", "invalid")
+	check("malformed sector metadata is rejected", Horizon._cooked_pieces(bad, source_hash).is_empty())
+	var custom := Horizon.split_far(400.0, 8)
+	check("custom partition still uses generated geometry", custom.sectors.size() == 8
+		and custom.inner != pack.get_meta("inner"))

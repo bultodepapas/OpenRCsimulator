@@ -138,7 +138,17 @@ func _initialize() -> void:
 		field.free()
 		quit(1)
 		return
-	print("Pack L7 hill profile checksum and rendered relief validated")
+	var pack: Resource = load(horizon.COOKED_PATH)
+	var pieces: Dictionary = horizon._cooked_pieces(pack, FileAccess.get_sha256(horizon.PATH))
+	if pieces.is_empty() or not rough.get_children().any(func(node: Node) -> bool:
+			if not node is MeshInstance3D or not node.mesh is ArrayMesh: return false
+			var surfaces: Array = node.mesh.get("_surfaces")
+			return surfaces.size() == 1 and not surfaces[0].get("lods", []).is_empty()):
+		printerr("Pack field did not use the stock horizon sectors")
+		field.free()
+		quit(1)
+		return
+	print("Pack L7 hill profile, cooked sectors and rendered relief validated")
 	var grove: Node3D = field.get_node_or_null("treeline")
 	if grove == null or grove.get_child_count() != 8:
 		printerr("Pack missing L7 treeline/shader or sector groups")

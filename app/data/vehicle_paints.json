@@ -2,6 +2,106 @@
 	"format": "openrc-vehicle-paints-v1",
 	"version": 1,
 	"vehicles": {
+		"rc-blimp-5m": {
+			"default_label": "Delivered model",
+			"base": {},
+			"skins": [
+				{
+					"id": "open_horizon",
+					"label": "Open Horizon · OpenAI",
+					"materials": {
+						"historico_historico_v1_tela_solidaria_babor_estabilizador": {
+							"albedo": "#f2f0e7",
+							"albedo_texture": null,
+							"roughness": 0.46,
+							"metallic": 0.0,
+							"emission_texture": null,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_tela_solidaria_dorsal_estabilizador": {
+							"albedo": "#f2f0e7",
+							"albedo_texture": null,
+							"roughness": 0.46,
+							"metallic": 0.0,
+							"emission_texture": null,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_tela_solidaria_estribor_estabilizador": {
+							"albedo": "#f2f0e7",
+							"albedo_texture": null,
+							"roughness": 0.46,
+							"metallic": 0.0,
+							"emission_texture": null,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_tela_solidaria_babor_timon_movil": {
+							"albedo": "#202528",
+							"albedo_texture": null,
+							"roughness": 0.46,
+							"metallic": 0.0,
+							"emission_texture": null,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_tela_solidaria_estribor_timon_movil": {
+							"albedo": "#202528",
+							"albedo_texture": null,
+							"roughness": 0.46,
+							"metallic": 0.0,
+							"emission_texture": null,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_tela_solidaria_dorsal_timon_movil": {
+							"albedo": "#202528",
+							"albedo_texture": null,
+							"roughness": 0.46,
+							"metallic": 0.0,
+							"emission_texture": null,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_gondola_marfil_y_gris": {
+							"albedo": "#202528",
+							"albedo_texture": null,
+							"roughness": 0.36,
+							"metallic": 0.0,
+							"emission_texture": null,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_puerta_solidaria_marfil_y_gris": {
+							"albedo": "#202528",
+							"albedo_texture": null,
+							"roughness": 0.36,
+							"metallic": 0.0,
+							"emission_texture": null,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_esmalte_marfil_calido": {
+							"albedo": "#202528",
+							"albedo_texture": null,
+							"roughness": 0.36,
+							"metallic": 0.0,
+							"emission_texture": null,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_marcas_de_pala_rojo_oscuro": {
+							"albedo": "#99d4cb",
+							"albedo_texture": null,
+							"roughness": 0.46,
+							"metallic": 0.0,
+							"emission_texture": null,
+							"clearcoat": 0.0
+						},
+						"historico_historico_v1_envolvente_de_algodon_aluminizado": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/rc-blimp-5m/open_horizon_envelope.png",
+							"roughness": 0.46,
+							"metallic": 0.0,
+							"emission_texture": null,
+							"clearcoat": 0.0
+						}
+					}
+				}
+			]
+		},
 		"guaro3d-twin-porter": {
 			"default_label": "Original",
 			"base": {},

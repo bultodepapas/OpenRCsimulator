@@ -261,6 +261,11 @@ Thank you to the manufacturers who have granted permission for product represent
 | [<img src="site/assets/brands/hitec/hitec-radio-logo-footer.png" alt="Hitec RCD" width="180">](https://www.hitecrcd.com/) | [<img src="site/assets/brands/flywing/flywing-logo.png" alt="FLYWING" width="180">](https://flywingrc.com/) |
 | Published servo products may be featured with official product links; integration pending. | Names, simplified exterior models and real color schemes within the agreed terms; models pending. |
 
+| Radiolink |
+| --- |
+| <a href="https://www.radiolink.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/assets/brands/radiolink/radiolink-logo-dark.png"><img src="site/assets/brands/radiolink/radiolink_logo.webp" alt="Radiolink" width="180"></picture></a> |
+| Supports development with a T12D transmitter. The simulator includes a selectable Radiolink T16D on-screen transmitter, and field pilots hold a simplified T12D model. |
+
 Further permissions cover **[GEMFAN](https://www.gemfanhobby.com/)** propeller names/representations and **[KONTRONIK](https://www.kontronik.com/)** independently recreated product models. **[Leomotion Drives](https://www.leomotiondrives.com/)** permits selected representations with render approval before publication. These integrations are pending.
 
 Manufacturer permissions do not imply financial sponsorship or validation of the flight models. [Permission scopes, conditions and logo sources](site/BRANDS.md) remain authoritative.

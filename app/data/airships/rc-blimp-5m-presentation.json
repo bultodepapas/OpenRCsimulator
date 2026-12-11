@@ -461,6 +461,150 @@
           ]
         }
       ]
+    },
+    {
+      "id": "open_horizon",
+      "asset": {
+        "path": "res://assets/airships/rc-blimp-5m/historico.glb",
+        "sha256": "525d17e8af1f311b49a065446b439fcc1bc1f475ae21f84cd453afa10f6de4e0"
+      },
+      "light_materials": {
+        "historico_baliza_rojo": "strobe"
+      },
+      "paint_slots": [
+        {
+          "id": "envelope",
+          "label": "Envelope",
+          "targets": [
+            {
+              "node_path": "Model/airship/airship_mesh",
+              "surface": 9,
+              "kind": "standard_albedo",
+              "material": "historico_historico_v1_envolvente_de_algodon_aluminizado"
+            }
+          ]
+        },
+        {
+          "id": "fins",
+          "label": "Fins",
+          "targets": [
+            {
+              "node_path": "Model/airship/airship_mesh",
+              "surface": 4,
+              "kind": "standard_albedo",
+              "material": "historico_historico_v1_tela_solidaria_dorsal_estabilizador"
+            },
+            {
+              "node_path": "Model/airship/airship_mesh",
+              "surface": 2,
+              "kind": "standard_albedo",
+              "material": "historico_historico_v1_tela_solidaria_babor_estabilizador"
+            },
+            {
+              "node_path": "Model/airship/airship_mesh",
+              "surface": 5,
+              "kind": "standard_albedo",
+              "material": "historico_historico_v1_tela_solidaria_estribor_estabilizador"
+            }
+          ]
+        },
+        {
+          "id": "gondola",
+          "label": "Gondola",
+          "targets": [
+            {
+              "node_path": "Model/airship/airship_mesh",
+              "surface": 11,
+              "kind": "standard_albedo",
+              "material": "historico_historico_v1_gondola_marfil_y_gris"
+            },
+            {
+              "node_path": "Model/airship/airship_mesh",
+              "surface": 16,
+              "kind": "standard_albedo",
+              "material": "historico_historico_v1_puerta_solidaria_marfil_y_gris"
+            }
+          ]
+        },
+        {
+          "id": "pods",
+          "label": "Motor pods",
+          "targets": [
+            {
+              "node_path": "Model/airship/airship_mesh",
+              "surface": 12,
+              "kind": "standard_albedo",
+              "material": "historico_historico_v1_esmalte_marfil_calido"
+            },
+            {
+              "node_path": "Model/airship/vector_port_hinge/vector_port_hinge_mesh",
+              "surface": 0,
+              "kind": "standard_albedo",
+              "material": "historico_historico_v1_esmalte_marfil_calido"
+            },
+            {
+              "node_path": "Model/airship/vector_starboard_hinge/vector_starboard_hinge_mesh",
+              "surface": 0,
+              "kind": "standard_albedo",
+              "material": "historico_historico_v1_esmalte_marfil_calido"
+            },
+            {
+              "node_path": "Model/airship/vector_stern_hinge/vector_stern_hinge_mesh",
+              "surface": 1,
+              "kind": "standard_albedo",
+              "material": "historico_historico_v1_esmalte_marfil_calido"
+            },
+            {
+              "node_path": "Model/airship/vector_port_hinge/rotor_port/rotor_port_mesh",
+              "surface": 1,
+              "kind": "standard_albedo",
+              "material": "historico_historico_v1_esmalte_marfil_calido"
+            },
+            {
+              "node_path": "Model/airship/vector_starboard_hinge/rotor_starboard/rotor_starboard_mesh",
+              "surface": 1,
+              "kind": "standard_albedo",
+              "material": "historico_historico_v1_esmalte_marfil_calido"
+            },
+            {
+              "node_path": "Model/airship/vector_stern_hinge/rotor_stern_axial/rotor_stern_axial_mesh",
+              "surface": 1,
+              "kind": "standard_albedo",
+              "material": "historico_historico_v1_esmalte_marfil_calido"
+            },
+            {
+              "node_path": "Model/airship/rotor_stern_lateral/rotor_stern_lateral_mesh",
+              "surface": 1,
+              "kind": "standard_albedo",
+              "material": "historico_historico_v1_esmalte_marfil_calido"
+            }
+          ]
+        },
+        {
+          "id": "rudders",
+          "label": "Fin control surfaces",
+          "targets": [
+            {
+              "node_path": "Model/airship/rudder_dorsal_hinge/rudder_dorsal_hinge_mesh",
+              "surface": 1,
+              "kind": "standard_albedo",
+              "material": "historico_historico_v1_tela_solidaria_dorsal_timon_movil"
+            },
+            {
+              "node_path": "Model/airship/fin_port_hinge/fin_port_hinge_mesh",
+              "surface": 1,
+              "kind": "standard_albedo",
+              "material": "historico_historico_v1_tela_solidaria_babor_timon_movil"
+            },
+            {
+              "node_path": "Model/airship/fin_starboard_hinge/fin_starboard_hinge_mesh",
+              "surface": 1,
+              "kind": "standard_albedo",
+              "material": "historico_historico_v1_tela_solidaria_estribor_timon_movil"
+            }
+          ]
+        }
+      ]
     }
   ],
   "marking_slots": [
