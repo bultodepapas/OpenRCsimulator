@@ -1,0 +1,50 @@
+# Native C++ shadows for OpenRC Simulator
+
+**VQ-04b-S00–S12 · Proposed implementation · 11 December 2026**
+
+The rendering team owns this proposal alongside platform, vehicle presentation, field, lighting, graphics settings and performance. The [roadmap](../../../ROADMAP.md) sets priority. The [current guide](../shadows.md) describes the shipping controls. No runtime change or default switch is part of this branch.
+
+## First decision
+
+Build a standalone C++20 renderer slice that draws a moving aircraft, runway, roof and their lighting into its **own presented frame**. Prove it with the editor, engine binary, project, extension bindings and caches absent. Start with direct Vulkan on Windows and Linux, and a Metal backend on macOS. OpenRC owns the visibility algorithm, shaders, resources, render graph, diagnostics and fallback. Hardware shader kernels run on the GPU. C++ owns their inputs and dispatch. The [source audit](../../research/native-shadows-2026-12-11/README.md) explains why the current Native option and the C++ kernel do not provide this path.
+
+The first flight target is a Jensen Stik flare past a shelter at low sun. The pilot must read the wheels and wing as the footprint crosses roof, slope and runway. Give the controlled aircraft a small independent depth map, evaluated on real receivers. Spend the rest of the budget on stable world cascades. Keep a simpler world-only build as the first control. At 20 m above flat ground a 5° ray and the current 12° bounded cue land **134.51 m apart**. Even a 512² map covering 3 m has about 6.7 cm horizontal pitch at 5°. Precision, sampling and contact must each be tested.
+
+| If you are implementing… | Start with |
+| --- | --- |
+| Engine-independent data, device, frame graph, settings and cache | [C++ contracts and integration](implementation.md) |
+| Projection, bias, shared visibility taps and sunlight | [Math and algorithms](math.md) |
+| Aircraft mechanisms, vegetation, atmosphere, local lights and water | [Content and lighting](lighting.md) |
+| Benchmarks, captures, regression tests and rollout | [Qualification](qualification.md) |
+| Trade-offs and original references | [Three research rounds](../../research/native-shadows-2026-12-11/investigations.md) |
+| A first executable test before GPU work | [C++ reference and measured results](../../../research/native-shadows/README.md) |
+
+## What counts as done
+
+The standalone proof, integrated native flight and production cutover are **three separate gates**. The current application presents through Godot. Changing a shader, using an extension, borrowing the scene tree, or feeding a texture back to an engine material cannot close the last two gates. An independent presenter must own receiver shading, color, depth, final output and the native scene/material feed. An offline fixture can qualify a proof only. If the product host cannot supply that boundary, keep the candidate in the lab and report the missing host. Do not ship a second window, synchronous texture readback or hidden engine fallback.
+
+The goal concerns all shadow producers and consumers. Keep unrelated UI and simulation changes outside this work. The eventual host must publish detached, versioned data without an engine dependency in the shadow build, input producer, asset cook, rendering or validation path. Any remaining application dependency is recorded at handoff. The existing game may continue as a separate comparison build during migration. No engine process is required to run the new tests.
+
+## Delivery order
+
+The packet numbers below are local to this proposal. Each maps to an existing VQ-04b step. A packet is one reviewable change or series with its own failure path. Do not combine a new filter, geometry reduction and adaptive resolution in the same comparison.
+
+| Packet and owner | Deliverable and dependencies | Exit or stop condition |
+| --- | --- | --- |
+| 0 · S00/S11 · QA + platform | Freeze the [audited base](../../research/native-shadows-2026-12-11/README.md), an immutable input tape, analytic fixtures, matching camera/exposure, asset hashes, resource and timing counters. Separate current-build history from fresh measurements. | Record the legacy boot and effective renderer. Freeze the analytic expected results and negative controls. No benchmark before identities match. |
+| 1 · S00/S01 · C++ host | Start with the [CPU checks](../../../research/native-shadows/README.md). Create the native targets, schema reader, minimal fixture producer, device, offscreen target, swapchain and linear lighting pass. Implement one unfiltered directional map and Off. | In a clean engine-free build show an asymmetric moving occluder on ground and roof, both camera orientations and a failed allocation. Read back diagnostics asynchronously. Repeat native A/A and require injected jitter and missing shadows to fail. Bring up both APIs before freezing the ABI. |
+| 2 · S03/S06/S07 · world | From 1, implement full-detail casters, light-space receiver bounds, fixed split control, stabilized splits, per-layer depth and guarded PCF. Add the CPU conservative culler only after the brute draw passes. | Compare against brute force at the same projection. No missing upstream caster, seam or stale split on pan, zoom and light change. Revert to full lists on uncertainty. |
+| 3 · S04/S05/S07 · aircraft | From 2, move one controlled actor to the [inset](math.md), maintain live parts and deformation, route current-frame visibility to actual surfaces. Compare full and cooked geometry separately. | Low pass, wheel contact, offscreen caster, roof, damage, folded gear, inverted pilot view and lost-generation tests. If coverage fails, select the inclusive world build before drawing. |
+| 4 · S06/S08/S09 · field + lighting | From 2–3, integrate masked foliage, field props, clouds, sun/moon, water, vehicle spills and remaining views. Each feature gets its own receipt and test. | Match lit-patch energy, cloud continuity, grants, owner transitions and night behavior. Record unsupported receivers explicitly. No silent removal of a supported effect. |
+| 5 · S01/S02/S10 · product + platform | Parallel after 1, connect detached live snapshots and the native asset cook, real host presentation, settings migration, preview isolation, suspend, resize, device recovery and package. | Prove integrated flight for each family and zero engine dependencies in the claimed path. A successful fixture alone blocks promotion here. |
+| 6 · S03/S10/S11 · performance | After comparable 2–5, isolate one cost at a time. Try better batching, reuse, precision, paired PCF and constrained PCSS. Compare each against a simpler qualified build. | Keep only wins that survive matched flight, tails, memory and pilot review. Drop cache or advanced filters first on weak devices. |
+| 7 · S11/S12 · release | After 5–6, run the [full gates](qualification.md) on each promoted package and publish support, recovery and known gaps. | Switch routing per qualified platform. Remove old producers only when every consumer is accounted for. Revert the complete release if a product regression escapes. Native runtime fallback remains C++ only. |
+
+## First pull request
+
+1. Add the standalone build, immutable fixture schema and link-closure test. Make the analytic scene procedural so a fresh runner needs no aircraft import.
+2. Port the [reference checks](../../../research/native-shadows/reference.cpp) into the native test target while retaining an independent numerical oracle. Add corner-depth readback, ABI sentinel and injected failure cases.
+3. Show one light, a thin horizontal wing, a vertical fence, two receiver heights, a moving hinge and an emissive patch. Render Off, hard and manual 2×2 PCF with the same transforms. Log submitted and executed passes.
+4. Attach build commands, shader hashes, device and driver, linear visibility crops and failures for both backends. If only one device ran, name it and leave the second gate open.
+
+Do not start with ray tracing, virtual pages, temporal reconstruction or a global 8192² allocation. Their reopening tests are in [the research ledger](../../research/native-shadows-2026-12-11/investigations.md).

@@ -2,6 +2,8 @@
 
 **VQ-04b-S00–S12**, with UI, FW/TOD/SUN, L/LU/SC, CAM, GDU and vehicle owners. This guide owns shadow settings, caster/receiver boundaries and remaining qualification. The [roadmap](../../ROADMAP.md#graphics-landscape-and-readability) sets project priority; [graphics decisions](../decisions/graphics-policy.md#one-owner-and-one-strength-for-direct-shadows) retain the consequential choices. Shadows consume presentation state and never change physical contacts, weather, the 240 Hz solver or flight-log identity.
 
+The [standalone C++ shadow proposal](native-shadows/README.md) defines a separate engine-independent target, research and tests. The Native option described below uses the current engine.
+
 <a id="6-more-useful-settings"></a>
 <a id="7-candidate-quality-tiers-and-budgets"></a>
 
