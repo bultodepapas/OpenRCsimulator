@@ -975,7 +975,7 @@
 				{
 					"id": "radiolink",
 					"label": "Radiolink T16D",
-					"node_lod_bias": { "Film_Fuselaje": 16.0 },
+					"node_lod_bias": { "Film_Fuselaje": 32.0 },
 					"materials": {
 						"Film_Ala": { "albedo": "#ffffff", "albedo_texture": "res://assets/vehicle-paints/extra-300-electric/radiolink_wing.png" },
 						"Film_Fuselaje": { "albedo": "#ffffff", "albedo_texture": "res://assets/vehicle-paints/extra-300-electric/radiolink_fuselage.png" },

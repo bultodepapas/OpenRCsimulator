@@ -96,15 +96,17 @@ for authoring, then review Home and flight at the actual display target.
 
 ### Extra 300 EP: Radiolink T16D
 
-"Freestyle Signal": red sunburst rays fan across the upper wings and stabiliser
-from one origin behind the wing root, closed by a tapering rim arc that echoes the
-arc over the Radiolink wordmark. The flanks carry the 0.228 m hero wordmark (35 %
-of the fuselage) in a calm white field under one bold red wedge, which runs from
-the cowl under the cockpit and rises into the fin stripe on the same curve. White
-separators sit between red and charcoal and charcoal edges between red and white;
-there are no free-standing hairlines. The underside is charcoal with red tip caps,
-a forward-pointing red chevron and the official white-on-black logo. "T16D" is a
-small grey product mark on the rudder.
+"Signal Sweep": every surface shares one graphic logic. On the fuselage a bold red
+wedge runs from the cowl under the cockpit and rises into the fin stripe on the
+same curve, over a 0.177 m Radiolink wordmark in a calm white field. Each wing and
+stabiliser face carries one bold diagonal red band (31 degrees from the span, from
+the tip-cap leading edge back to the root trailing edge) and one thin parallel
+band behind it, edged in charcoal on white tops and in white on charcoal
+undersides. Large Radiolink logos sit on the clean field ahead of the bands: the
+charcoal header logo on top, the official white-on-black logo underneath, both
+reading correctly from their side. Red tip caps have charcoal (top) or white
+(bottom) outlines. "T16D" is red on the white rudder. There is no radial geometry
+and no free-standing hairline.
 
 `build_extra300ep_radiolink.py` bakes this into the four stock covering atlases
 (`Film_Ala`, `Film_Fuselaje`, `Film_Estabilizador`, `Film_Deriva_Timon`) at their
@@ -121,13 +123,13 @@ with its brightest channel as coverage, so its black field becomes the charcoal.
 Registry bindings change only albedo maps and the shared `Pintura_Roja` cowl
 colour; node rules make the spinner, its ring and the wheel pants charcoal. The
 cowl's own UV islands are too small for a cowl-side logo. The stock fuselage UVs
-shear along the body, most where the turtle deck begins (z 0.24–0.27 m), and
-Godot's simplified mesh LODs then bend flank lettering. `node_lod_bias` 64 on
-`Film_Fuselaje` kept the wordmark straight in 1080p renders at default and double
-framing distance; 16 and 32 still bent it there. The 176k-triangle covering then
-stays near full detail and leaves flight-shell batching. Finish, Low detail and
-player skins are otherwise unchanged. Logo provenance and permission:
-[sources/radiolink-extra-300-ep](sources/radiolink-extra-300-ep/README.md).
+shear along the body, most where the turtle deck begins (z 0.24–0.27 m) and around
+the pushrod exits, and Godot's simplified mesh LODs then bend flank lettering. The
+wordmark sits between those areas, and `node_lod_bias` 32 on `Film_Fuselaje` keeps
+it straight at Home framing in 1080p renders; at 16 and 24 the right flank's "k"
+and "R" still bent, and staying at 16 would need a wordmark of about 0.155 m.
+Finish, Low detail and player skins are otherwise unchanged. Logo provenance and
+permission: [sources/radiolink-extra-300-ep](sources/radiolink-extra-300-ep/README.md).
 
 ### P-51D: Radiolink Red Arc
 

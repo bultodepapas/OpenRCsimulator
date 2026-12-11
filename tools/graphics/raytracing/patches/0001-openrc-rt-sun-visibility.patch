@@ -1,0 +1,578 @@
+diff --git a/doc/classes/ProjectSettings.xml b/doc/classes/ProjectSettings.xml
+index 38ed7db..6a87510 100644
+--- a/doc/classes/ProjectSettings.xml
++++ b/doc/classes/ProjectSettings.xml
+@@ -3299,6 +3299,9 @@
+ 			[b]Note:[/b] Enabling occlusion culling has a cost on the CPU. Only enable occlusion culling if you actually plan to use it. Large open scenes with few or no objects blocking the view will generally not benefit much from occlusion culling. Large open scenes generally benefit more from mesh LOD and visibility ranges ([member GeometryInstance3D.visibility_range_begin] and [member GeometryInstance3D.visibility_range_end]) compared to occlusion culling.
+ 			[b]Note:[/b] Due to memory constraints, occlusion culling is not supported by default in Web export templates. It can be enabled by compiling custom Web export templates with [code]module_raycast_enabled=yes[/code].
+ 		</member>
++		<member name="rendering/openrc/ray_tracing/scene_queries" type="bool" setter="" getter="" default="false" experimental="OpenRC engine patch.">
++			If [code]true[/code] and the Vulkan device supports ray queries, the Forward+ scene shader is built with inline ray queries for the sun's visibility. See [method RenderingServer.openrc_rt_set_scene]. Requires a restart.
++		</member>
+ 		<member name="rendering/reflections/reflection_atlas/reflection_count" type="int" setter="" getter="" default="64">
+ 			Number of cubemaps to store in the reflection atlas. The number of [ReflectionProbe]s in a scene will be limited by this amount. A higher number requires more VRAM.
+ 		</member>
+diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
+index f373a64..3b28917 100644
+--- a/doc/classes/RenderingServer.xml
++++ b/doc/classes/RenderingServer.xml
+@@ -3038,6 +3038,34 @@
+ 				[b]Note:[/b] The equivalent node is [OmniLight3D].
+ 			</description>
+ 		</method>
++		<method name="openrc_rt_get_status" experimental="OpenRC engine patch.">
++			<return type="Dictionary" />
++			<description>
++				Returns the state of the ray-traced sun visibility as a [Dictionary] with at least the keys [code]available[/code] ([bool]), [code]enabled[/code] ([bool]), [code]samples[/code] ([int]) and [code]sphere_count[/code] ([int]). The Forward+ renderer also reports [code]frame_index[/code], [code]tan_angular_radius[/code] and [code]sun_direction[/code].
++			</description>
++		</method>
++		<method name="openrc_rt_is_available" experimental="OpenRC engine patch.">
++			<return type="bool" />
++			<description>
++				Returns [code]true[/code] if the Forward+ scene shader was built with inline ray queries for the sun's visibility. This requires [member ProjectSettings.rendering/openrc/ray_tracing/scene_queries] at startup and a Vulkan device that supports ray queries.
++			</description>
++		</method>
++		<method name="openrc_rt_set_scene" experimental="OpenRC engine patch.">
++			<return type="void" />
++			<param index="0" name="tlas" type="RID" />
++			<param index="1" name="sun_direction_world" type="Vector3" />
++			<param index="2" name="sun_tan_angular_radius" type="float" />
++			<param index="3" name="samples" type="int" />
++			<param index="4" name="caster_spheres" type="PackedVector4Array" />
++			<param index="5" name="frame_index" type="int" />
++			<description>
++				Sets the scene traced for the sun's visibility in the Forward+ scene shader. The result becomes part of the shadow term of the directional light whose direction matches [param sun_direction_world], for every fragment that uses the engine's directional light path.
++				[param tlas] is a top-level acceleration structure created and built on the main [RenderingDevice] (see [method get_rendering_device]); it must stay valid and built while it is set. An invalid [RID] disables the effect. Instances should use mask [code]0x01[/code].
++				[param sun_direction_world] is the world-space direction from a surface toward the sun. [param sun_tan_angular_radius] is the tangent of the solar disc's angular radius; [code]0.0[/code] gives hard shadows. [param samples] (clamped to [code]1..32[/code]) rays are traced per fragment on the solar disc.
++				Only fragments whose cone toward the solar disc reaches one of the first four [param caster_spheres] (world-space centre in [code]xyz[/code], radius in [code]w[/code]) are traced; with no spheres, nothing is traced. [param frame_index] rotates the per-pixel sample pattern.
++				[b]Note:[/b] Has no effect unless [method openrc_rt_is_available] returns [code]true[/code]. Free the TLAS only after calling this method with an invalid [RID].
++			</description>
++		</method>
+ 		<method name="particles_collision_create">
+ 			<return type="RID" />
+ 			<description>
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index b6be554..15ba351 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -31,6 +31,7 @@
+ #include "render_forward_clustered.h"
+ 
+ #include "core/config/project_settings.h"
++#include "core/os/os.h"
+ #include "servers/rendering/renderer_rd/environment/fog.h"
+ #include "servers/rendering/renderer_rd/framebuffer_cache_rd.h"
+ #include "servers/rendering/renderer_rd/storage_rd/light_storage.h"
+@@ -3893,7 +3894,101 @@ RID RenderForwardClustered::_setup_render_pass_uniform_set(RenderListType p_rend
+ 	}
+ #endif // MODULE_TEXTURE_STREAMING_ENABLED
+ 
+-	return UniformSetCacheRD::get_singleton()->get_cache_vec(scene_shader.get_default_shader_rd(is_multiview), RENDER_PASS_UNIFORM_SET, uniforms);
++	if (!openrc_rt.available) {
++		return UniformSetCacheRD::get_singleton()->get_cache_vec(scene_shader.get_default_shader_rd(is_multiview), RENDER_PASS_UNIFORM_SET, uniforms);
++	}
++
++	// OpenRC: every scene shader version except SDF declares these, so every set 1 built here binds them.
++	_openrc_rt_update_resources();
++	const uint32_t openrc_rt_tlas_index = uniforms.size();
++	uniforms.push_back(RD::Uniform(RD::UNIFORM_TYPE_ACCELERATION_STRUCTURE, OPENRC_RT_TLAS_BINDING, openrc_rt.scene_tlas.is_valid() ? openrc_rt.scene_tlas : openrc_rt.empty_tlas));
++	uniforms.push_back(RD::Uniform(RD::UNIFORM_TYPE_UNIFORM_BUFFER, OPENRC_RT_UBO_BINDING, openrc_rt.uniform_buffer));
++
++	RID uniform_set = UniformSetCacheRD::get_singleton()->get_cache_vec(scene_shader.get_default_shader_rd(is_multiview), RENDER_PASS_UNIFORM_SET, uniforms);
++	if (uniform_set.is_null() && openrc_rt.scene_tlas.is_valid()) {
++		// The application freed its TLAS without clearing it: fall back to the empty TLAS.
++		ERR_PRINT("OpenRC ray tracing: the scene TLAS is no longer valid; ray-traced sun visibility is disabled until a new scene is set.");
++		openrc_rt.scene_tlas = RID();
++		openrc_rt.ubo.enabled = 0;
++		openrc_rt.ubo_dirty = true;
++		_openrc_rt_update_resources();
++		uniforms[openrc_rt_tlas_index].set_id(0, openrc_rt.empty_tlas);
++		uniform_set = UniformSetCacheRD::get_singleton()->get_cache_vec(scene_shader.get_default_shader_rd(is_multiview), RENDER_PASS_UNIFORM_SET, uniforms);
++	}
++	return uniform_set;
++}
++
++void RenderForwardClustered::_openrc_rt_update_resources() {
++	RenderingDevice *rd = RD::get_singleton();
++
++	if (openrc_rt.empty_tlas.is_null()) {
++		// Bound whenever the application supplies no TLAS, so the descriptor is always valid. Every ray misses.
++		openrc_rt.empty_tlas = rd->tlas_create(1, 0);
++		ERR_FAIL_COND_MSG(openrc_rt.empty_tlas.is_null(), "OpenRC ray tracing: failed to create the empty TLAS.");
++		Error err = rd->tlas_build(openrc_rt.empty_tlas, Span<RD::AccelerationStructureInstance>());
++		ERR_FAIL_COND_MSG(err != OK, "OpenRC ray tracing: failed to build the empty TLAS.");
++	}
++
++	if (openrc_rt.uniform_buffer.is_null()) {
++		openrc_rt.uniform_buffer = rd->uniform_buffer_create(sizeof(OpenRCRayTracingUBO));
++		ERR_FAIL_COND_MSG(openrc_rt.uniform_buffer.is_null(), "OpenRC ray tracing: failed to create the uniform buffer.");
++		openrc_rt.ubo_dirty = true;
++	}
++
++	if (openrc_rt.ubo_dirty) {
++		rd->buffer_update(openrc_rt.uniform_buffer, 0, sizeof(OpenRCRayTracingUBO), &openrc_rt.ubo);
++		openrc_rt.ubo_dirty = false;
++	}
++}
++
++bool RenderForwardClustered::openrc_rt_is_available() {
++	return openrc_rt.available;
++}
++
++void RenderForwardClustered::openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) {
++	if (!openrc_rt.available) {
++		return;
++	}
++
++	OpenRCRayTracingUBO &ubo = openrc_rt.ubo;
++
++	Vector3 sun_direction = p_sun_direction_world;
++	const bool sun_valid = sun_direction.is_finite() && sun_direction.length_squared() > 1e-12;
++	sun_direction = sun_valid ? sun_direction.normalized() : Vector3(0, 1, 0);
++
++	openrc_rt.scene_tlas = sun_valid ? p_tlas : RID();
++
++	ubo.sun_direction[0] = (float)sun_direction.x;
++	ubo.sun_direction[1] = (float)sun_direction.y;
++	ubo.sun_direction[2] = (float)sun_direction.z;
++	ubo.tan_angular_radius = Math::is_finite(p_sun_tan_angular_radius) ? CLAMP(p_sun_tan_angular_radius, 0.0f, 1.0f) : 0.0f;
++	ubo.enabled = openrc_rt.scene_tlas.is_valid() ? 1 : 0;
++	ubo.samples = (uint32_t)CLAMP(p_samples, 1, 32);
++	ubo.frame_index = (uint32_t)p_frame_index;
++
++	const int sphere_count = MIN((int)p_caster_spheres.size(), (int)OPENRC_RT_MAX_SPHERES);
++	ubo.sphere_count = (uint32_t)sphere_count;
++	for (int i = 0; i < OPENRC_RT_MAX_SPHERES; i++) {
++		const Vector4 sphere = i < sphere_count ? p_caster_spheres[i] : Vector4();
++		ubo.caster_spheres[i][0] = (float)sphere.x;
++		ubo.caster_spheres[i][1] = (float)sphere.y;
++		ubo.caster_spheres[i][2] = (float)sphere.z;
++		ubo.caster_spheres[i][3] = (float)MAX(sphere.w, (real_t)0.0);
++	}
++
++	openrc_rt.ubo_dirty = true;
++}
++
++Dictionary RenderForwardClustered::openrc_rt_get_status() {
++	Dictionary status;
++	status["available"] = openrc_rt.available;
++	status["enabled"] = openrc_rt.available && openrc_rt.ubo.enabled != 0;
++	status["samples"] = (int)openrc_rt.ubo.samples;
++	status["sphere_count"] = (int)openrc_rt.ubo.sphere_count;
++	status["frame_index"] = (int64_t)openrc_rt.ubo.frame_index;
++	status["tan_angular_radius"] = openrc_rt.ubo.tan_angular_radius;
++	status["sun_direction"] = Vector3(openrc_rt.ubo.sun_direction[0], openrc_rt.ubo.sun_direction[1], openrc_rt.ubo.sun_direction[2]);
++	return status;
+ }
+ 
+ RID RenderForwardClustered::_setup_sdfgi_render_pass_uniform_set(RID p_albedo_texture, RID p_emission_texture, RID p_emission_aniso_texture, RID p_geom_facing_texture, const RendererRD::MaterialStorage::Samplers &p_samplers, uint32_t p_uniform_buffer_index) {
+@@ -5299,6 +5394,25 @@ RenderForwardClustered::RenderForwardClustered() {
+ 		}
+ #endif
+ 
++		{
++			// OpenRC (experimental): the scene shader traces the sun's visibility with inline ray queries.
++			// Opt-in at startup; without it the scene shader and its uniform sets are unchanged.
++			bool openrc_rt_requested = GLOBAL_GET("rendering/openrc/ray_tracing/scene_queries");
++			if (openrc_rt_requested) {
++				if (RD::get_singleton()->has_feature(RD::SUPPORTS_RAY_QUERY) && OS::get_singleton()->get_current_rendering_driver_name() == "vulkan") {
++					// rayQueryEXT requires GLSL 4.60 in the fragment stage.
++					if (scene_shader.shader.replace_fragment_template_text("#version 450", "#version 460")) {
++						defines += "\n#define OPENRC_RT_QUERY\n";
++						openrc_rt.available = true;
++					} else {
++						ERR_PRINT("OpenRC ray tracing: the scene shader's fragment #version line was not found; scene queries are disabled.");
++					}
++				} else {
++					WARN_PRINT("OpenRC ray tracing: scene queries were requested, but the rendering device has no ray query support; scene queries are disabled.");
++				}
++			}
++		}
++
+ 		scene_shader.init(defines);
+ 	}
+ 
+@@ -5428,6 +5542,13 @@ RenderForwardClustered::~RenderForwardClustered() {
+ 	RD::get_singleton()->free_rid(shadow_sampler);
+ 	RSG::light_storage->directional_shadow_atlas_set_size(0);
+ 
++	if (openrc_rt.empty_tlas.is_valid()) {
++		RD::get_singleton()->free_rid(openrc_rt.empty_tlas);
++	}
++	if (openrc_rt.uniform_buffer.is_valid()) {
++		RD::get_singleton()->free_rid(openrc_rt.uniform_buffer);
++	}
++
+ 	RD::get_singleton()->free_rid(best_fit_normal.pipeline);
+ 	RD::get_singleton()->free_rid(best_fit_normal.texture);
+ 	best_fit_normal.shader.version_free(best_fit_normal.shader_version);
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index aff29be..1188cce 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -803,6 +803,37 @@ private:
+ 	/* Debug */
+ 	void _debug_draw_cluster(Ref<RenderSceneBuffersRD> p_render_buffers);
+ 
++	/* OpenRC ray-traced sun visibility (experimental) */
++
++	// Set 1, binding 40. Must match OpenRCRayTracingBlock in scene_forward_clustered.glsl (std140).
++	struct OpenRCRayTracingUBO {
++		float sun_direction[3]; // World space, unit length, from the surface toward the sun.
++		float tan_angular_radius;
++		uint32_t enabled;
++		uint32_t samples;
++		uint32_t frame_index;
++		uint32_t sphere_count;
++		float caster_spheres[4][4]; // World-space centre (xyz) and radius (w).
++	};
++	static_assert(sizeof(OpenRCRayTracingUBO) == 96, "OpenRCRayTracingUBO must match the std140 block in the scene shader.");
++
++	enum {
++		OPENRC_RT_TLAS_BINDING = 39,
++		OPENRC_RT_UBO_BINDING = 40,
++		OPENRC_RT_MAX_SPHERES = 4,
++	};
++
++	struct OpenRCRayTracing {
++		bool available = false; // The scene shader was built with OPENRC_RT_QUERY.
++		RID scene_tlas; // Application-owned; never freed here.
++		RID empty_tlas; // Renderer-owned fallback with no instances, created on first use.
++		RID uniform_buffer;
++		OpenRCRayTracingUBO ubo = {};
++		bool ubo_dirty = true;
++	} openrc_rt;
++
++	void _openrc_rt_update_resources();
++
+ protected:
+ 	/* setup */
+ 
+@@ -869,6 +900,12 @@ public:
+ 
+ 	virtual void update() override;
+ 
++	/* OPENRC RAY TRACING (EXPERIMENTAL) */
++
++	virtual bool openrc_rt_is_available() override;
++	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) override;
++	virtual Dictionary openrc_rt_get_status() override;
++
+ 	RenderForwardClustered();
+ 	~RenderForwardClustered();
+ };
+diff --git a/servers/rendering/renderer_rd/shader_rd.cpp b/servers/rendering/renderer_rd/shader_rd.cpp
+index b4e30f6..1bc1227 100644
+--- a/servers/rendering/renderer_rd/shader_rd.cpp
++++ b/servers/rendering/renderer_rd/shader_rd.cpp
+@@ -1120,6 +1120,24 @@ void ShaderRD::initialize(const Vector<VariantDefine> &p_variant_defines, const
+ 	}
+ }
+ 
++bool ShaderRD::replace_fragment_template_text(const String &p_from, const String &p_to) {
++	ERR_FAIL_COND_V_MSG(!variant_defines.is_empty(), false, "Stage templates can only be changed before initialize().");
++
++	bool replaced = false;
++	LocalVector<StageTemplate::Chunk> &chunks = stage_templates[STAGE_TYPE_FRAGMENT].chunks;
++	for (uint32_t i = 0; i < chunks.size(); i++) {
++		if (chunks[i].type != StageTemplate::Chunk::TYPE_TEXT) {
++			continue;
++		}
++		const String text = String::utf8(chunks[i].text.get_data(), chunks[i].text.length());
++		if (text.contains(p_from)) {
++			chunks[i].text = text.replace(p_from, p_to).utf8();
++			replaced = true;
++		}
++	}
++	return replaced;
++}
++
+ void ShaderRD::shaders_embedded_set_lock() {
+ 	shader_versions_embedded_set_mutex.lock();
+ }
+diff --git a/servers/rendering/renderer_rd/shader_rd.h b/servers/rendering/renderer_rd/shader_rd.h
+index 2393321..afce426 100644
+--- a/servers/rendering/renderer_rd/shader_rd.h
++++ b/servers/rendering/renderer_rd/shader_rd.h
+@@ -284,5 +284,9 @@ public:
+ 	void initialize(const Vector<String> &p_variant_defines, const String &p_general_defines = "", const Vector<RD::PipelineImmutableSampler> &p_immutable_samplers = Vector<RD::PipelineImmutableSampler>(), const Vector<uint64_t> &p_dynamic_buffers = Vector<uint64_t>());
+ 	void initialize(const Vector<VariantDefine> &p_variant_defines, const String &p_general_defines = "", const Vector<RD::PipelineImmutableSampler> &p_immutable_samplers = Vector<RD::PipelineImmutableSampler>(), const Vector<uint64_t> &p_dynamic_buffers = Vector<uint64_t>());
+ 
++	// OpenRC: replaces text in the fragment stage template (e.g. its `#version` line). Must be called before initialize().
++	// Returns true if the text was found.
++	bool replace_fragment_template_text(const String &p_from, const String &p_to);
++
+ 	virtual ~ShaderRD();
+ };
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index de1cb92..e62e3f1 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -878,6 +878,25 @@ void main() {
+ #include "../half_inc.glsl"
+ #include "scene_forward_clustered_inc.glsl"
+ 
++#if defined(OPENRC_RT_QUERY) && !defined(MODE_RENDER_SDF)
++// OpenRC (experimental): ray-traced sun visibility. Declared in every variant that shares the
++// render pass uniform set (set 1) so that the set layout stays identical; only colour passes trace.
++#extension GL_EXT_ray_query : require
++
++layout(set = 1, binding = 39) uniform accelerationStructureEXT openrc_rt_tlas;
++
++layout(set = 1, binding = 40, std140) uniform OpenRCRayTracingBlock {
++	vec3 sun_direction; // World space, unit length, from the surface toward the sun.
++	float tan_angular_radius;
++	uint enabled;
++	uint samples;
++	uint frame_index;
++	uint sphere_count;
++	vec4 caster_spheres[4]; // World-space centre (xyz) and radius (w).
++}
++openrc_rt;
++#endif
++
+ /* Varyings */
+ 
+ #if defined(TEXTURE_STREAMING) && !defined(MODE_RENDER_DEPTH) && (defined(UV_USED) || defined(STREAMING_LOD_USED))
+@@ -1049,6 +1068,69 @@ layout(location = 2) out vec2 motion_vector;
+ #include "../scene_forward_gi_inc.glsl"
+ #include "../scene_forward_lights_inc.glsl"
+ 
++#ifdef OPENRC_RT_QUERY
++uint openrc_rt_hash(uint p_value) {
++	// PCG hash (Jarzynski and Olano 2020).
++	uint state = p_value * 747796405u + 2891336453u;
++	uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
++	return (word >> 22u) ^ word;
++}
++
++// Fraction of the solar disc visible from a receiver, traced against the application's TLAS.
++float openrc_rt_sun_visibility(vec3 world_position, vec3 world_geometric_normal, float view_distance) {
++	if (openrc_rt.enabled == 0u) {
++		return 1.0;
++	}
++
++	vec3 sun_dir = openrc_rt.sun_direction;
++	float tan_radius = openrc_rt.tan_angular_radius;
++
++	// Exact early-out: trace only when the cone toward the solar disc can reach a caster's bounding sphere.
++	bool reachable = false;
++	uint sphere_count = min(openrc_rt.sphere_count, 4u);
++	for (uint i = 0u; i < sphere_count; i++) {
++		vec4 sphere = openrc_rt.caster_spheres[i];
++		vec3 to_center = sphere.xyz - world_position;
++		float along = dot(to_center, sun_dir);
++		float off_axis = length(to_center - sun_dir * along);
++		if (along > -sphere.w && off_axis <= sphere.w + max(along, 0.0) * tan_radius * 1.01 + 0.02) {
++			reachable = true;
++			break;
++		}
++	}
++	if (!reachable) {
++		return 1.0;
++	}
++
++	uint sample_count = clamp(openrc_rt.samples, 1u, 32u);
++	uvec2 pixel = uvec2(gl_FragCoord.xy);
++	uint seed = openrc_rt_hash(pixel.x ^ openrc_rt_hash(pixel.y ^ openrc_rt_hash(openrc_rt.frame_index)));
++	float rotation = float(seed >> 8u) * (M_TAU / 16777216.0);
++
++	vec3 disc_x = normalize(cross(abs(sun_dir.y) < 0.999 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0), sun_dir));
++	vec3 disc_y = cross(sun_dir, disc_x);
++	vec3 origin = world_position + world_geometric_normal * (0.004 + 0.002 * view_distance) + sun_dir * 0.002;
++
++	float lit = 0.0;
++	for (uint i = 0u; i < sample_count; i++) {
++		// Vogel spiral on the solar disc.
++		float disc_radius = sqrt((float(i) + 0.5) / float(sample_count)) * tan_radius;
++		float disc_angle = float(i) * 2.3999632 + rotation;
++		vec3 ray_dir = normalize(sun_dir + (disc_x * cos(disc_angle) + disc_y * sin(disc_angle)) * disc_radius);
++
++		rayQueryEXT ray_query;
++		rayQueryInitializeEXT(ray_query, openrc_rt_tlas, gl_RayFlagsOpaqueEXT | gl_RayFlagsTerminateOnFirstHitEXT, 0x01u, origin, 0.0, ray_dir, 4000.0);
++		while (rayQueryProceedEXT(ray_query)) {
++		}
++		if (rayQueryGetIntersectionTypeEXT(ray_query, true) == gl_RayQueryCommittedIntersectionNoneEXT) {
++			lit += 1.0;
++		}
++	}
++
++	return lit / float(sample_count);
++}
++#endif // OPENRC_RT_QUERY
++
+ #endif //!defined(MODE_RENDER_DEPTH) && !defined(MODE_UNSHADED)
+ 
+ #ifndef MODE_RENDER_DEPTH
+@@ -2372,6 +2454,23 @@ void fragment_shader(in SceneData scene_data) {
+ 
+ 	{ // Directional light.
+ 
++#if defined(OPENRC_RT_QUERY) && !defined(SHADOWS_DISABLED) && !defined(USE_VERTEX_LIGHTING)
++		// OpenRC: receiver for the ray-traced sun visibility. The geometric normal comes from the position
++		// derivatives the engine already takes in uniform control flow (vertex_ddx, vertex_ddy).
++		vec3 openrc_rt_position = vec3(0.0);
++		vec3 openrc_rt_normal = vec3(0.0, 1.0, 0.0);
++		if (openrc_rt.enabled != 0u) {
++			openrc_rt_position = (inv_view_matrix * vec4(vertex, 1.0)).xyz;
++			vec3 openrc_rt_normal_view = cross(vertex_ddx, vertex_ddy);
++			float openrc_rt_normal_length_sq = dot(openrc_rt_normal_view, openrc_rt_normal_view);
++			openrc_rt_normal_view = openrc_rt_normal_length_sq > 1e-24 ? openrc_rt_normal_view * inversesqrt(openrc_rt_normal_length_sq) : view;
++			if (dot(openrc_rt_normal_view, view) < 0.0) {
++				openrc_rt_normal_view = -openrc_rt_normal_view; // Geometric normal facing the camera.
++			}
++			openrc_rt_normal = normalize(mat3(inv_view_matrix) * openrc_rt_normal_view);
++		}
++#endif
++
+ 		// Do shadow and lighting in two passes to reduce register pressure.
+ #ifndef SHADOWS_DISABLED
+ 		uint shadow0 = 0;
+@@ -2733,7 +2832,23 @@ void fragment_shader(in SceneData scene_data) {
+ 				shadow = float(shadow1 >> ((i - 4u) * 8u) & 0xFFu) / 255.0;
+ 			}
+ 
++#ifdef OPENRC_RT_QUERY
++			// OpenRC: the sun is the directional light whose direction matches the supplied one.
++			if (openrc_rt.enabled != 0u && dot(normalize(mat3(inv_view_matrix) * directional_lights.data[i].direction), openrc_rt.sun_direction) > 0.99999) {
++				float openrc_rt_visibility = openrc_rt_sun_visibility(openrc_rt_position, openrc_rt_normal, length(vertex));
++				if (directional_lights.data[i].shadow_opacity > 0.001) {
++					// Joins the faded shadow-map term; the light's opacity is then applied once, as for the shadow map.
++					shadow = mix(1.0, min(shadow, openrc_rt_visibility), directional_lights.data[i].shadow_opacity);
++				} else {
++					// Without native shadows the light reports zero opacity: the traced term darkens at full opacity.
++					shadow = openrc_rt_visibility;
++				}
++			} else {
++				shadow = mix(1.0, shadow, directional_lights.data[i].shadow_opacity);
++			}
++#else
+ 			shadow = mix(1.0, shadow, directional_lights.data[i].shadow_opacity);
++#endif
+ #endif
+ 
+ 			blur_shadow(shadow);
+diff --git a/servers/rendering/renderer_scene_cull.h b/servers/rendering/renderer_scene_cull.h
+index 7d33f93..68a6115 100644
+--- a/servers/rendering/renderer_scene_cull.h
++++ b/servers/rendering/renderer_scene_cull.h
+@@ -1402,6 +1402,11 @@ public:
+ 	PASS1(lightmaps_set_bicubic_filter, bool)
+ 	PASS1(material_set_use_debanding, bool)
+ 
++	/* OpenRC ray-traced sun visibility (experimental) */
++	PASS0R(bool, openrc_rt_is_available)
++	PASS6(openrc_rt_set_scene, RID, const Vector3 &, float, int, const PackedVector4Array &, int)
++	PASS0R(Dictionary, openrc_rt_get_status)
++
+ 	virtual void update();
+ 
+ 	bool free(RID p_rid);
+diff --git a/servers/rendering/renderer_scene_render.h b/servers/rendering/renderer_scene_render.h
+index 3afde4e..77985fb 100644
+--- a/servers/rendering/renderer_scene_render.h
++++ b/servers/rendering/renderer_scene_render.h
+@@ -32,6 +32,7 @@
+ 
+ #include "core/math/projection.h"
+ #include "core/templates/paged_array.h"
++#include "core/variant/variant.h"
+ #include "servers/rendering/renderer_geometry_instance.h"
+ #include "servers/rendering/rendering_server_types.h"
+ #include "servers/rendering/storage/compositor_storage.h"
+@@ -353,6 +354,18 @@ public:
+ 	virtual void lightmaps_set_bicubic_filter(bool p_enable) = 0;
+ 	virtual void material_set_use_debanding(bool p_enable) = 0;
+ 
++	/* OpenRC ray-traced sun visibility (experimental). Only the Forward+ renderer implements it. */
++	virtual bool openrc_rt_is_available() { return false; }
++	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) {}
++	virtual Dictionary openrc_rt_get_status() {
++		Dictionary status;
++		status["available"] = false;
++		status["enabled"] = false;
++		status["samples"] = 0;
++		status["sphere_count"] = 0;
++		return status;
++	}
++
+ 	virtual void update() = 0;
+ 	virtual ~RendererSceneRender() {}
+ };
+diff --git a/servers/rendering/rendering_method.h b/servers/rendering/rendering_method.h
+index a236d11..7569982 100644
+--- a/servers/rendering/rendering_method.h
++++ b/servers/rendering/rendering_method.h
+@@ -366,6 +366,11 @@ public:
+ 	virtual void lightmaps_set_bicubic_filter(bool p_enable) = 0;
+ 	virtual void material_set_use_debanding(bool p_enable) = 0;
+ 
++	/* OpenRC ray-traced sun visibility (experimental) */
++	virtual bool openrc_rt_is_available() = 0;
++	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) = 0;
++	virtual Dictionary openrc_rt_get_status() = 0;
++
+ 	virtual bool free(RID p_rid) = 0;
+ 
+ 	/* Physics interpolation */
+diff --git a/servers/rendering/rendering_server.cpp b/servers/rendering/rendering_server.cpp
+index 319e83c..7541b6e 100644
+--- a/servers/rendering/rendering_server.cpp
++++ b/servers/rendering/rendering_server.cpp
+@@ -3595,6 +3595,12 @@ void RenderingServer::_bind_methods() {
+ 	ClassDB::bind_method(D_METHOD("is_on_render_thread"), &RenderingServer::is_on_render_thread);
+ 	ClassDB::bind_method(D_METHOD("call_on_render_thread", "callable"), &RenderingServer::call_on_render_thread);
+ 
++	/* OPENRC RAY TRACING (EXPERIMENTAL) */
++
++	ClassDB::bind_method(D_METHOD("openrc_rt_is_available"), &RenderingServer::openrc_rt_is_available);
++	ClassDB::bind_method(D_METHOD("openrc_rt_set_scene", "tlas", "sun_direction_world", "sun_tan_angular_radius", "samples", "caster_spheres", "frame_index"), &RenderingServer::openrc_rt_set_scene);
++	ClassDB::bind_method(D_METHOD("openrc_rt_get_status"), &RenderingServer::openrc_rt_get_status);
++
+ #ifndef DISABLE_DEPRECATED
+ 	ClassDB::bind_method(D_METHOD("has_feature", "feature"), &RenderingServer::has_feature);
+ 
+@@ -3739,6 +3745,9 @@ void RenderingServer::init() {
+ 	GLOBAL_DEF_RST("rendering/driver/depth_prepass/enable", true);
+ 	GLOBAL_DEF_RST("rendering/driver/depth_prepass/disable_for_vendors", "PowerVR,Mali,Adreno,Apple");
+ 
++	// OpenRC (experimental): build the Forward+ scene shader with inline ray queries for the sun's visibility.
++	GLOBAL_DEF_RST("rendering/openrc/ray_tracing/scene_queries", false);
++
+ 	GLOBAL_DEF_RST("rendering/textures/default_filters/use_nearest_mipmap_filter", false);
+ 	GLOBAL_DEF(PropertyInfo(Variant::INT, "rendering/textures/default_filters/anisotropic_filtering_level", PROPERTY_HINT_ENUM, String::utf8("Disabled (Fastest),2× (Faster),4× (Fast),8× (Average),16× (Slow)")), 2);
+ 
+diff --git a/servers/rendering/rendering_server.h b/servers/rendering/rendering_server.h
+index 0779113..d9adc31 100644
+--- a/servers/rendering/rendering_server.h
++++ b/servers/rendering/rendering_server.h
+@@ -1057,6 +1057,12 @@ public:
+ 	virtual bool is_on_render_thread() = 0;
+ 	virtual void call_on_render_thread(const Callable &p_callable) = 0;
+ 
++	/* OPENRC RAY TRACING (EXPERIMENTAL) */
++
++	virtual bool openrc_rt_is_available() = 0;
++	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) = 0;
++	virtual Dictionary openrc_rt_get_status() = 0;
++
+ 	String get_current_rendering_driver_name() const;
+ 	String get_current_rendering_method() const;
+ 
+diff --git a/servers/rendering/rendering_server_default.h b/servers/rendering/rendering_server_default.h
+index 811858e..2412c56 100644
+--- a/servers/rendering/rendering_server_default.h
++++ b/servers/rendering/rendering_server_default.h
+@@ -911,6 +911,12 @@ public:
+ 	FUNC1(lightmaps_set_bicubic_filter, bool);
+ 	FUNC1(material_set_use_debanding, bool);
+ 
++	/* OPENRC RAY TRACING (EXPERIMENTAL) */
++
++	FUNC0R(bool, openrc_rt_is_available)
++	FUNC6(openrc_rt_set_scene, RID, const Vector3 &, float, int, const PackedVector4Array &, int)
++	FUNC0R(Dictionary, openrc_rt_get_status)
++
+ 	/* CAMERA ATTRIBUTES */
+ 
+ #undef server_name

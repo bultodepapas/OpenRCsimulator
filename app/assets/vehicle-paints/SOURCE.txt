@@ -121,13 +121,13 @@ assets/aircraft/extra-300-electric/extra-300-electric.glb through its four stock
 covering UVs. The official Radiolink logo (radiolink_logo.webp, SHA-256
 b6c11823396545adbe3717620858e204144350ae82265d11ef285c60c422c43d, from
 https://radiolink.com.cn/icon/radiolink_logo.webp, 2026-12-11) is only scaled
-and projected, aspect preserved, on both rear flanks. Under both wings the
+and projected, aspect preserved, on both rear flanks and both upper wings. Under both wings the
 official white-on-black variant (radiolink-logo600.jpg, SHA-256
 94767feb27ac607aba7dbfea43e3e9649fc4ce1229968a783853c8f9a0af85b0, from
 https://radiolink.com.cn/icon/logo600.jpg, 2026-12-11) has only its empty black
 margin trimmed; its black field merges with the charcoal underside. Unchanged
 copies and provenance are in tools/skins/sources/radiolink-extra-300-ep/. Red and
-charcoal are sampled from the logo; the sunburst, rim arc, wedge, chevron, tips,
+charcoal are sampled from the logo; the wedge, diagonal bands, tips,
 separators and the "T16D" lettering (bundled Noto Sans CJK JP, SIL OFL 1.1) are
 original. Radiolink retains its trademark rights; the owner
 decided to publish this livery on 2026-12-11. Permission status: site/BRANDS.md.

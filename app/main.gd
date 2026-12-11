@@ -72,6 +72,7 @@ const Atmosphere := preload("res://render/atmosphere.gd")
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 const SkyCheckpoint := preload("res://app_state/sky_checkpoint.gd")
 const Lightning := preload("res://render/weather/lightning.gd")
+const RayTracingController := preload("res://render/ray_tracing/controller.gd")
 const ShaderClock := preload("res://render/shader_clock.gd")
 const Shadow := preload("res://render/shadow.gd")
 const Ground := preload("res://render/ground.gd") # legacy atmosphere fixture only
@@ -403,6 +404,8 @@ var _camera: Camera3D
 var _rig: CameraRig
 ## CAM-18: the magnifier inset (off unless the player chose it).
 var _magnifier: Magnifier
+## VQ-RT-S1: per-flight ray-traced aircraft shadow; null unless requested with the developer argument --rt.
+var _ray_tracing: Node = null
 ## CAM-09: the scenery collision world the cameras keep clear of (a reference, built once with the session's).
 var _camera_obstacles: Dictionary = {}
 ## RC-TRACK: this flight's RC car circuit, decided once; it feeds the field build, the wheels and the obstacles.
@@ -1623,6 +1626,9 @@ func _process(delta: float) -> void:
 		})
 	_advance_people_after_crash(dt)
 	var crash_camera_active := false
+	# VQ-RT-S1: the wreck duplicates the airframe, so it must cast into the shadow maps again before that.
+	if is_instance_valid(_ray_tracing) and not session.crash.is_empty():
+		_ray_tracing.retire()
 	if _crash_director != null:
 		_crash_director.update(dt)
 		crash_camera_active = _crash_director.active and is_nan(_look.x)
@@ -3243,6 +3249,8 @@ func _exit_tree() -> void:
 		_preparing_session = null
 	if is_instance_valid(_rgb_lighting):
 		_rgb_lighting.dispose()
+	if is_instance_valid(_ray_tracing):
+		_ray_tracing.retire()
 	CameraRig.hold_cursor(false) # never leave the menus with a held cursor (CAM-29)
 	# A cancelled staged build can stop before attaching these owners to the scene.
 	if not _airplane.is_empty() and is_instance_valid(_airplane.get("root")) and _airplane.root.get_parent() == null:
@@ -3492,6 +3500,7 @@ func _cycle_shadow_mode() -> void:
 
 
 ## Arguments after `--`: --capture, --inspect, --scripted, --t=3.0, --roll=1, --out=/path.png, --trace=/path.csv,
+## --rt=aircraft_shadows [--rt_samples=16] (VQ-RT-S1 developer request for the ray-traced aircraft shadow),
 ## --alt=4 (start altitude, m), --autozoom=0, --view=pilot|chase|flyby|orbit|closeup|fpv (CAM-04), --look_az=90 --look_el=10 --look_alt=30 (fixed landscape review view),
 ## --hide_airplane (readability reference), --hide_treeline (L6c tree-mask reference; refused without field objects),
 ## --visual_pose=level --visual_distance=100 [--visual_elevation=1.6 --visual_azimuth=0] (synthetic inspection,
@@ -3675,6 +3684,7 @@ func _build_world() -> bool:
 	_magnifier = Magnifier.new()
 	_magnifier.name = "MagnifierLayer"
 	add_child(_magnifier)
+	_start_ray_tracing()
 	if not await _startup_stage("Preparing instruments"):
 		return false
 	if overlays_enabled:
@@ -3752,9 +3762,40 @@ func _surface_rotations_for_render(c: Dictionary) -> Dictionary:
 ## SA-03: tag the nodes this aircraft moves, then bind, so the projected cue follows hinges, folds, mechanisms
 ## and gear retraction instead of keeping the bind-time pose.
 func _bind_aircraft_shadow() -> void:
+	# The cue reads each mesh's cast setting: the aircraft must be back in the shadow maps while it binds.
+	if is_instance_valid(_ray_tracing):
+		_ray_tracing.yield_ownership()
 	Shadow.Projected.tag_articulation(_airplane)
 	_shadow_receiving = {y = NAN, fit = 1.0}
 	Shadow.bind_model(_shadow, _airplane.root, {}, _shadow_proxy_context(), _shadow_mode)
+	if is_instance_valid(_ray_tracing):
+		_ray_tracing.resume()
+
+
+## VQ-RT-S1: the sky light on an upward surface, estimated from the atmosphere's own horizon and zenith colours.
+func _sky_ambient_linear() -> Vector3:
+	var lighting: Dictionary = _lighting if lighting_config.get("mode", "legacy") != "legacy" else {}
+	return Atmosphere.sky_ambient_linear(lighting)
+
+
+## VQ-RT-S1: developer-only until the flight comparison decides what ships (docs/plans/optional-ray-tracing.md).
+## `--rt=aircraft_shadows` requests the ray-traced aircraft shadow; `--rt_samples=<1..32>` sets its sample count.
+## Only an aircraft drawn through its own meshes is admitted; the batched flight shell keeps the shadow maps.
+func _start_ray_tracing() -> void:
+	var args: Dictionary = _user_args()
+	if str(args.get("rt", "")) != "aircraft_shadows" or AirplaneBuilder.AircraftFlightShell.of(_airplane.root) != null:
+		return
+	_ray_tracing = RayTracingController.new()
+	_ray_tracing.name = "RayTracingController"
+	add_child(_ray_tracing)
+	_ray_tracing.sky_ambient = _sky_ambient_linear
+	var balance := str(args.get("rt_sun_to_ambient", "")).split_floats(",")
+	if balance.size() == 3:
+		_ray_tracing.sun_to_ambient_override = Vector3(balance[0], balance[1], balance[2])
+	if not _ray_tracing.configure(_airplane, _camera, _sun, _env, int(args.get("rt_samples", 16))):
+		push_warning("Ray tracing unavailable: " + str(_ray_tracing.reason))
+		_ray_tracing.queue_free()
+		_ray_tracing = null
 
 
 ## SA-20: the celestial direct-shadow strength the aircraft cue uses, for the wreck's planar shadows. Read-only.
@@ -3770,6 +3811,9 @@ func _update_aircraft_shadow(pose: Dictionary, snapshot_lighting: bool) -> Vecto
 	# SA-09: the Vertical aid keeps full strength (Shadow.cue_strength), as in Home.
 	var celestial: float = Atmosphere.shadow_strength(_lighting) if snapshot_lighting else Atmosphere.shadow_strength()
 	var strength := Shadow.cue_strength(_shadow_mode, celestial)
+	# VQ-RT-S1: a confirmed ray-traced shadow replaces the Sun cue; the Vertical pilot aid is untouched.
+	if _shadow_mode != "vertical" and is_instance_valid(_ray_tracing) and _ray_tracing.owns_aircraft():
+		strength = 0.0
 	_shadow.visible = _shadow_mode != "off" and _airplane.root.visible and strength > 0.0
 	# SA-06: fixed and flowing time both project the Sun cue along the bounded planar direction, as the field cues do.
 	var cue_direction: Vector3 = Atmosphere.shadow_direction(_lighting) if snapshot_lighting else Atmosphere.shadow_direction()
@@ -3863,6 +3907,14 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 	_update_aircraft_lights(clock_s)
 	_update_storm(clock_s, false) # deterministic capture includes the selected event phase
 	_update_hud()
+	# VQ-RT-S1: let a requested ray-traced shadow bind and take over before the frame is captured.
+	if is_instance_valid(_ray_tracing):
+		for _frame: int in 40:
+			if _ray_tracing.owns_aircraft() or _ray_tracing.state == _ray_tracing.State.FAILED:
+				break
+			await RenderingServer.frame_post_draw
+		_update_aircraft_shadow(pose, lighting_config.get("mode", "legacy") != "legacy")
+		print("ray_tracing ", JSON.stringify(_ray_tracing.describe()))
 	_capture_settle_frames = Reconstruction.capture_settle_frames(get_viewport().scaling_3d_mode, get_viewport().scaling_3d_scale)
 	for _frame: int in _capture_settle_frames:
 		await RenderingServer.frame_post_draw

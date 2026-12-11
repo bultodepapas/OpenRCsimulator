@@ -15,11 +15,22 @@ The option is delivered as a ladder. Each tier is a visible improvement on its o
 | --- | --- | --- |
 | 1 | The aircraft casts a geometrically exact sun or moon shadow at any distance and on every surface, with a penumbra that widens with height. Sharp self-shadowing of tail, struts, gear and control surfaces. | S |
 | 2 | Buildings, props, people, vehicles and terrain features cast ray-traced shadows; shadow maps keep only vegetation. | S |
-| 3 | Ray-traced ambient occlusion: the aircraft and field objects stay grounded under overcast sky, at dusk and at night, when there is no sun shadow. | O |
-| 4 | Vegetation joins the ray-traced scene through a material table with alpha. | M |
-| 5 | The lake reflects the real scene, including the aircraft, without rendering the world a second time. | R |
-| 6 | Indirect light from ground and sky on the aircraft and under cover. Conditional. | G |
-| 7 | Reference path tracing for stills and replays. Conditional. | P |
+| 3 | Night lights cast ray-traced shadows: aircraft LEDs and landing lights no longer shine through the airframe, and field lamps shadow the aircraft and objects on the ground. | N |
+| 4 | Ray-traced ambient occlusion: the aircraft and field objects stay grounded under overcast sky, at dusk and at night, when there is no sun shadow. | O |
+| 5 | Vegetation joins the ray-traced scene through a material table with alpha. | M |
+| 6 | The lake reflects the real scene, including the aircraft, without rendering the world a second time. | R |
+| 7 | Indirect light from ground and sky on the aircraft and under cover. Conditional. | G |
+| 8 | Path tracing with NVIDIA's reconstruction for the fastest cards, and as a reference for stills and replays. Conditional. | P |
+
+The owner's target, stated on 2026-12-11, is ray tracing across the whole game: sun and moon shadows, the aircraft, lighting, night flying, LEDs and lamps. The hardware ladder is the RTX 3060 Ti first, then the RTX 3090, then current top cards with NVIDIA's technologies.
+
+| Hardware class | Intended preset | Tiers |
+| --- | --- | --- |
+| RTX 3060 Ti class, 8 GiB | Ray tracing: shadows | 1, 2, and 3 with a small light count |
+| RTX 3090 class, 24 GiB | Ray tracing: full hybrid | 1–6 |
+| RTX 5090 class | Ray tracing: maximum | 1–7, and 8 through the NVIDIA lane |
+
+These are targets to qualify, not measurements.
 
 Out of scope: any change to simulation, physics, collision, replay or the 240 Hz clock; Compatibility and Mobile renderers; frame generation; making ray tracing a default or an Automatic recommendation.
 
@@ -53,13 +64,13 @@ Out of scope: any change to simulation, physics, collision, replay or the 240 Hz
 ## 3. Design decisions
 
 1. **Hybrid.** Rasterization draws primary visibility, materials, sky, transparency and UI. Ray tracing replaces one lighting term at a time.
-2. **Ray queries, not pipelines.** Every effect in tiers 1–6 is a visibility or short-range query. Inline queries need no shader tables and, by the Vulkan specification, run in compute and fragment shaders on any driver that exposes them.
+2. **Ray queries, not pipelines.** Every effect in tiers 1–7 is a visibility or short-range query. Inline queries need no shader tables and, by the Vulkan specification, run in compute and fragment shaders on any driver that exposes them.
 3. **Three integration seams, built in order of engine cost.**
    - **Seam A1, official engine, shadow window.** A compute pass traces the aircraft from a sun-aligned window of ground texels around its shadow and writes a visibility texture. OpenRC's own ground and field shaders sample it in their sun term, where the projected cue is applied today. Lighting is correct by construction, MSAA is unaffected, and the ray count is a fraction of a full screen. Receivers are limited to the shaders that sample it.
    - **Seam A2, official engine, screen composite.** A `CompositorEffect` compute pass after the transparent pass traces from the resolved depth and scales the colour by a diffuse lighting model. It reaches every receiver and the S1 probe showed it matching the shadow map's place and darkness under 4× MSAA. It cannot separate specular light, emission or other lights from the sun's share. It ships only if S3 confirms it in flight.
    - **Seam B, patched engine, integrated.** The Forward+ scene shader issues the sun visibility query itself in the directional-light path. The result is the light's own shadow term for every receiver that uses the engine's light path, including transparent surfaces and custom `light()` functions, and it is evaluated per shaded fragment under MSAA.
 4. **No screen-space shadow history.** Soft shadows come from several solar-disc samples, not from one sample plus a temporal denoiser. A fast aircraft's shadow then cannot lag or ghost, no guide or motion buffers are needed, and the 56 bytes per pixel of the audited design disappear. If the result is too noisy or too slow, the fallback is a spatial-only filter, which cannot lag.
-5. **One owner per caster.** Each shadow caster belongs either to the shadow maps or to the ray-traced scene, never both and never neither. The lit term is the minimum of the two results. Vegetation stays in shadow maps until tier 4.
+5. **One owner per caster.** Each shadow caster belongs either to the shadow maps or to the ray-traced scene, never both and never neither. The lit term is the minimum of the two results. Vegetation stays in shadow maps until tier 5.
 6. **Ray tracing refines native shadows; it does not override the player's shadow choice.** It is effective only while the native directional shadow is effective for the selected light. With the shadow technique set to Projected or Off, it stays ineffective and says why.
 7. **Application-side scene registry.** OpenRC creates all its content, so each producer registers its casters explicitly. A census test compares the registry with the casters the raster renderer actually draws.
 8. **Thin engine lane.** Engine patches are limited to RD repairs and one lighting seam per tier, kept separable from the vendor upscaler patches and offered upstream where they are general fixes.
@@ -169,8 +180,9 @@ A test moves a registered node later than every existing presentation update and
 | Lane | Intake of the official pin, ordered and hashed patches, matched editor and export templates for Linux then Windows, isolated import caches and player profiles, own native-kernel, companion and package identity. | Everything below |
 | RD repairs | Whatever F2 finds: ray-query-only TLAS without a hit-SBT range, checked 64-bit span arithmetic, the SPIR-V target for query shaders, any defect the validation layers report. | Removing the pipeline workaround; safety |
 | Sun seam | A separate scene-shader version, compiled only on devices with ray query, that binds the TLAS and issues the sun visibility query in the directional-light shadow path. A server call sets scene, light identity and parameters per world; another returns status. Ordinary devices keep the unmodified shader. | Seam B |
-| Occlusion seam | Ray-traced gather feeding the existing ambient-occlusion buffer. | Tier 3 |
-| Later seams | Specified by their tier. | Tiers 4–7 |
+| Light seam | Ray-traced visibility for chosen omni and spot lights in the same light loop. | Tier 3 |
+| Occlusion seam | Ray-traced gather feeding the existing ambient-occlusion buffer. | Tier 4 |
+| Later seams | Specified by their tier. | Tiers 5–8 |
 
 - Leave Compatibility and Mobile compiling. Do not adopt a path-tracing fork as the application engine.
 - The sun seam reaches receivers that use the engine's directional-light path. A shader that computes its own lighting does not see it; S4 lists those shaders.
@@ -185,7 +197,7 @@ These are proposed limits to freeze in F0. They are not measurements. Reference 
 | Gate | Limit |
 | --- | --- |
 | Frame pacing | Existing gates: process-loop p95 ≤ 18 ms and p99 ≤ 25 ms, simulation-to-wall ratio 0.99–1.01, in ordinary flight. |
-| Added GPU time, complete effect | Tier 1 ≤ 0.7 ms; tiers 1–2 ≤ 1.5 ms; tier 3 adds ≤ 1.5 ms; tier 5 must cost no more than the planar reflection it replaces. p95 of matched per-frame differences. |
+| Added GPU time, complete effect | Tier 1 ≤ 0.7 ms; tiers 1–2 ≤ 1.5 ms; tier 3 is set from the N1 measurement; tier 4 adds ≤ 1.5 ms; tier 6 must cost no more than the planar reflection it replaces. p95 of matched per-frame differences. |
 | Added CPU work | ≤ 0.25 ms per frame, with no recurring full-scene traversal or mesh readback. |
 | Added peak GPU memory | Tier 1 ≤ 32 MiB; tiers 1–2 ≤ 128 MiB; all tiers ≤ 512 MiB. |
 | Off overhead | No RT counters advance. On the patched engine, Off costs at most the larger of 0.10 ms or 1% of the control p95. |
@@ -218,8 +230,10 @@ Each step ends with evidence under `docs/research/ray-tracing/<step>/` and a ret
 | F4 | Pure resolver and tests written. Open: persistence, Settings row, telemetry, receipt | — |
 | F5 | Geometry intake, device wrapper and registry written and run with real aircraft. Open: census, flight shell, static world, ownership test | [F3, F5, F6](../research/ray-tracing/VQ-RT-F6/README.md) |
 | F6 | Done for one aircraft at a time on a shared host. Open: static world, dedicated-host timing | [F3, F5, F6](../research/ray-tracing/VQ-RT-F6/README.md) |
-| S1 | Seam A2 effect written and probed in a test scene. Open: everything in the game | [S1 probe](../research/ray-tracing/VQ-RT-S1/README.md) |
-| S2 onward, E, X | Not started | — |
+| S1 | Seam A2 runs in the game behind the developer argument `--rt=aircraft_shadows`: controller, ownership, cue handoff and a fitted light balance, checked on one Club capture. Open: settings and admission, magnifier and lake views, flight shell, motion, other skies, frame cost | [S1 record](../research/ray-tracing/VQ-RT-S1/README.md) |
+| E1 | Done on Linux: an unpatched lane build passes F2 and gives a byte-identical game capture. Open: export template, Windows, native-kernel and replay checks | [E1 baseline](../research/ray-tracing/VQ-RT-E1/README.md) |
+| E3 | In progress: sun-seam patch drafted for compilation | — |
+| S2 onward, E2, N, X | Not started | — |
 
 ### 6.1 Foundation
 
@@ -337,9 +351,10 @@ Each starts only after its trigger is shown on captures from the delivered tiers
 
 | Step | Trigger | Work | Gate |
 | --- | --- | --- | --- |
+| VQ-RT-N1 | Requested by the owner on 2026-12-11; needs the engine lane's sun seam | Ray-traced shadows for positional lights in the engine's light loop: one to four rays toward the light, jittered over its size. Lights are chosen by the existing lighting budget: aircraft landing and spill lights first, then field lamps near the pilot. The emitter's own lamp housing is excluded by a short minimum ray distance. | Light no longer passes through wings and fuselage at night; cost per light measured; tier budget set from the measurement |
 | VQ-RT-O1 | Aircraft or objects look detached under overcast, dusk or night after tier 2 | Compare SSAO, ray-traced gather and both. Rays of a few metres, half resolution, reuse of the engine's blur. Decide how vegetation keeps its occlusion. | Demonstrated gap and a chosen design |
-| VQ-RT-O2 | O1 positive | Occlusion seam and application wiring; double-darkening check against SSAO and contact cues | Tier 3 budget and benefit |
-| VQ-RT-M1 | Tier 4 wanted for tier 5, or vegetation shadows judged the limiting defect | Material table: one texture array of albedo and alpha per registered material, sampled at candidate hits. Static vegetation first. | Alpha decision matches the reference; cost per alpha layer measured |
+| VQ-RT-O2 | O1 positive | Occlusion seam and application wiring; double-darkening check against SSAO and contact cues | Tier 4 budget and benefit |
+| VQ-RT-M1 | Tier 5 wanted for tier 6, or vegetation shadows judged the limiting defect | Material table: one texture array of albedo and alpha per registered material, sampled at candidate hits. Static vegetation first. | Alpha decision matches the reference; cost per alpha layer measured |
 | VQ-RT-M2 | M1 positive | Move static vegetation to the ray-traced set. Wind-deformed trees only if a per-frame rebuild fits. Trial opacity micromaps where the device accelerates them. | Tier budgets hold on Club |
 | VQ-RT-R1 | M2 delivered | Lake reflection as a drop-in for the planar texture: trace the mirrored view ray, shade hits from the material table, sun visibility and sky. One ray per pixel, no denoiser. | Costs no more than the planar path; aircraft, trees and horizon present and stable |
 | VQ-RT-R2 | A demonstrated canopy or film reflection defect | Mirror-like canopy reflection only | Its own budget |
@@ -424,11 +439,12 @@ After two materially different failed approaches to one gate, record the counter
 
 | Decision | Recommendation |
 | --- | --- |
+| Scope and hardware | **Decided 2026-12-11:** ray tracing across the whole game, including night lighting, LEDs and lamps; RTX 3060 Ti first, RTX 3090 next, then top cards with NVIDIA's technologies. The Linux test host is fully available for this work, including engine builds. |
 | Accept the level of detail: F0–F6 fully specified, shadow and engine steps re-planned after F6, later tiers specified at their trigger | **Decided 2026-12-11:** delegated to the lead, who accepts it. The alternative is to specify against unknowns that F2 and F6 remove in a week. |
 | Exempt opt-in ray tracing from the shared +0.5 ms visual allowance while On, using the budgets of section 5 | Yes. Off cost stays inside the shared allowance. |
 | Ship a seam A shadow in the official build as an experimental option | Decide at S3 from evidence. It would reach every RT-capable Forward+ player without a custom engine. |
 | Offer ray tracing on RT hardware the project has not tested | **Decided 2026-12-11: yes**, offered clearly as an option to try, behind the self-test and crash latch and labelled untested. |
-| Carry a patched engine lane for Linux and Windows | Decide at S3. Recommended if seam A cannot reach non-ground receivers well. |
+| Carry a patched engine lane for Linux and Windows | **Follows from the 2026-12-11 scope:** yes. Night-light shadows, integrated sun shadows and every later tier need it. Seam A2 remains the route for the official engine. |
 | Must the Windows ray-tracing build also carry DLSS and Reflex | Not for the first qualified row. Combining with the NVIDIA lane is X3. |
 | Move the engine pin to 4.8 stable before the engine lane starts | Yes, if GDU has qualified it by then. |
 | Keep or tag the two audit branches | **Done 2026-12-11:** tags `audit/VQ-RT-ray-tracing-2026-11-20-evidence` and `audit/VQ-RT-nvidia-2026-12-06-evidence` are pushed. |
@@ -437,7 +453,7 @@ After two materially different failed approaches to one gate, record the counter
 
 ## 11. Not planned
 
-Ray-traced point and spot shadows for aircraft LEDs, cloud and volumetric shadows, frame generation, multiview and XR, Home and Workshop previews, photographic scenery with baked light. Each needs its own trigger and plan.
+Cloud and volumetric shadows, frame generation, multiview and XR, Home and Workshop previews, photographic scenery with baked light. Each needs its own trigger and plan.
 
 ## 12. Mapping to the audited phases
 

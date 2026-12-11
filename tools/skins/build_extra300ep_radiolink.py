@@ -171,17 +171,17 @@ TIP_X = 0.445
 # underside ahead of the aileron servo hatch (|x| 0.21-0.25, z >= 0.057). Every face has its own UV island.
 WING_LOGO = (0.075, 0.300, 0.016)
 WING_LOWER_LOGO = (0.080, 0.290, 0.0155)
-# Hero flank wordmark, nose z, tail z, bottom y: 0.196 m (30 % of the 0.65 m fuselage), mid-height on the flat
-# flank. Its top edge (y 0.0405) passes under the right flank's pushrod exit (z 0.452-0.474, y >= 0.0406) and it
-# ends ahead of the second exit (z >= 0.5175). The stock fuselage UVs shear along the body, most where the turtle
-# deck begins (z 0.24-0.27); Godot's simplified mesh LODs bend lettering near the lower corner of the flank, so
-# the wordmark stays off that corner and the registry's node_lod_bias (Film_Fuselaje 16) keeps finer LODs.
-FLANK_LOGO = (0.297, 0.493, 0.0098)
+# Hero flank wordmark, nose z, tail z, bottom y: 0.177 m (27 % of the 0.65 m fuselage), mid-height on the flat
+# flank between the wing root and the right flank's pushrod exit (z 0.452-0.474). The stock fuselage UVs shear
+# along the body, most where the turtle deck begins (z 0.24-0.27) and around the exits; Godot's simplified mesh
+# LODs bend lettering there. The registry's node_lod_bias (Film_Fuselaje 32) keeps it straight in 1080p renders
+# at Home framing; at 16 and 24 the right flank's "k" (shear band) and "R" (pushrod exit) still bent.
+FLANK_LOGO = (0.272, 0.449, 0.0165)
 # The wedge: one bold red band from the cowl joint, under the cockpit sill and above the wordmark, that rises into
 # the fin stripe on the same curve. Knots are (z, y) on the flanks; a white separator sits above it against the
 # charcoal deck and a charcoal edge below it against the white field.
 WEDGE_TOP = ((-0.061, 0.05, 0.115, 0.245, 0.30, 0.47), (0.044, 0.052, 0.0565, 0.0560, 0.065, 0.068))
-WEDGE_BOTTOM = ((-0.061, 0.10, 0.22, 0.28, 0.47), (0.006, 0.031, 0.044, 0.050, 0.054))
+WEDGE_BOTTOM = ((-0.061, 0.10, 0.22, 0.28, 0.47), (0.006, 0.031, 0.046, 0.0525, 0.055))
 SEPARATOR = 0.0028  # white line between red and charcoal
 KEYLINE = 0.0024  # charcoal edge between red and white
 # "T16D" in red on the white rudder above the stabiliser, clear of the hinge line at z = 0.592.

@@ -633,6 +633,16 @@ after_case: N}`. Check the compositor log, then retry the suite. A Weston
 kiosk-shell crash between cases on Uranio caused the
 [2026-12-11 incident](../../docs/research/god-test/2026-12-11-head-vs-baseline.md).
 
+If a shared Linux host opens a window but times out waiting for the bridge,
+compare the engine's RSS and read-byte deltas in `resources.json` (when present)
+with the host's memory pressure and the launch cgroup's `memory.events` and
+`memory.stat`. A rising `high` count with repeated page refaults can indicate
+that a private `memory.high` setting is forcing the game to reread its working
+set. Container-reported free memory does not describe the physical host.
+Check the host's admission policy and earlier successful runs before tuning the
+launcher. Verify the repair with a rendered `run startup` and then a short
+`run loading` on the same GPU and display settings before repeating the tour.
+
 Before retrying after a lost supervisor, reconcile its owned process and host
 admission. Resume retains prior attempts and matching frozen inputs; it must not
 launch a duplicate session with uncertain ownership. Preserve the original suite

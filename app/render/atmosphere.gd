@@ -438,6 +438,17 @@ static func haze_linear(lighting: Dictionary = {}) -> Vector3:
 	return Vector3(c.r, c.g, c.b) * a.haze_energy
 
 
+## VQ-RT-S1: sky radiance averaged over the upper hemisphere with a cosine weight, from the same horizon and zenith
+## colours the sky material receives. An estimate for consumers that need the sun-to-sky balance; clouds are ignored.
+static func sky_ambient_linear(lighting: Dictionary = {}) -> Vector3:
+	var zenith: Vector3 = state.zenith_lin if _uses_flow_state(lighting) else _linear_color(parameters(lighting).zenith)
+	if _appearance_enabled:
+		zenith *= _profile_ratio(_appearance.zenith_lin, _linear_color(Spec.ATMOSPHERE.zenith))
+	# The 0.77 share was fitted on 2026-12-11 so that a composited shadow matches the shadow map's umbra on the Club
+	# field at the default daytime sky (docs/research/ray-tracing/VQ-RT-S1). Other skies are not yet checked.
+	return (visual_haze_linear(lighting) * 0.5 + zenith * 0.5) * 0.77
+
+
 ## The accepted appearance tint in the same linear units as Environment fog.
 static func visual_haze_linear(lighting: Dictionary = {}) -> Vector3:
 	return _profile_haze_linear(haze_linear(lighting))

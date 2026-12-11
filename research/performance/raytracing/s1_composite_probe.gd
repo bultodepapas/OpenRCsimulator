@@ -20,6 +20,10 @@ var _height := 6.0
 var _msaa := 2
 ## "ground" frames the shadow on the receivers; "aircraft" frames the aircraft itself for self-shadowing.
 var _view := "ground"
+## "composite" drives the compute composite (seam A2); "integrated" hands the scene to a lane engine whose own
+## lighting traces the sun (seam B, needs rendering/openrc/ray_tracing/scene_queries=true at startup).
+var _seam := "composite"
+var _tracing := false
 var _frame := 0
 var _step := 0
 var _wait := 0
@@ -45,6 +49,8 @@ func _initialize() -> void:
 			_aircraft = argument.trim_prefix("--aircraft=")
 		elif argument.begins_with("--height="):
 			_height = float(argument.trim_prefix("--height="))
+		elif argument.begins_with("--seam="):
+			_seam = argument.trim_prefix("--seam=")
 		elif argument.begins_with("--view="):
 			_view = argument.trim_prefix("--view=")
 		elif argument.begins_with("--msaa="):
@@ -56,6 +62,9 @@ func _process(_delta: float) -> bool:
 	if _failed != "":
 		return _finish()
 	if _frame == 3:
+		if _seam == "integrated" and not (RenderingServer.has_method(&"openrc_rt_is_available") and bool(RenderingServer.call(&"openrc_rt_is_available"))):
+			_failed = "this engine has no integrated ray-traced lighting, or its scene queries are not enabled"
+			return _finish()
 		_build_scene()
 		if _failed == "":
 			RenderingServer.call_on_render_thread(_setup_gpu)
@@ -81,6 +90,9 @@ func _process(_delta: float) -> bool:
 			_configure(true, true, false)
 		4:
 			_capture("both")
+			if _seam == "integrated":
+				_compare()
+				return _finish()
 			_configure(false, true, true)
 		5:
 			_capture("visibility")
@@ -171,6 +183,7 @@ func _build_scene() -> void:
 	var compositor := Compositor.new()
 	compositor.compositor_effects = [_effect]
 	_camera.compositor = compositor
+	_report["seam"] = _seam
 	_report["scene"] = {"aircraft": _aircraft, "height_m": _height, "msaa": _msaa, "view": _view, "foot": [foot.x, foot.y, foot.z]}
 
 
@@ -194,6 +207,12 @@ func _pre_draw() -> void:
 		return
 	_registry.snapshot()
 	RenderingServer.call_on_render_thread(_commit)
+	if _seam == "integrated":
+		if _tracing:
+			RenderingServer.call(&"openrc_rt_set_scene", _registry.tlas, SUN.normalized(), tan(deg_to_rad(0.265)), 16,
+				PackedVector4Array(_registry.spheres()), 0)
+		else:
+			RenderingServer.call(&"openrc_rt_set_scene", RID(), Vector3.UP, 0.0, 1, PackedVector4Array(), 0)
 
 
 func _commit() -> void:
@@ -206,7 +225,8 @@ func _configure(native: bool, composite: bool, debug: bool) -> void:
 		var instance := entry[0] as MeshInstance3D
 		if is_instance_valid(instance):
 			instance.cast_shadow = entry[1] if native else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_effect.enabled = composite
+	_tracing = composite
+	_effect.enabled = composite and _seam != "integrated"
 	_effect.debug_view = debug
 
 
@@ -225,6 +245,8 @@ func _luminance(color: Color) -> float:
 
 ## Sets the composite's per-channel strength from the native shadow's linear darkness.
 func _calibrate() -> void:
+	if _seam == "integrated":
+		return # the renderer's own lighting needs no calibration
 	var none: Image = _images["none"]
 	var native: Image = _images["native"]
 	var samples := []
