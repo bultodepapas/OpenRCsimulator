@@ -56,7 +56,7 @@ The [concurrent RT plan](https://github.com/bultodepapas/OpenRCsimulator/blob/f3
 
 For equal-weight n-ray masks there are `4ⁿ` ordered pairs. Each containment direction admits `3ⁿ` possibilities, and the `2ⁿ` equal pairs are counted twice. Thus `4ⁿ−2·3ⁿ+2ⁿ` pairs disprove universal equality. The [executable census](../../../research/native-shadows/adversarial.cpp) verifies all 4- and 8-direction pairs plus specific 16-direction controls. This is not a scene frequency estimate.
 
-For a mixed path, preserve one owner per caster and one estimator per light sample. A raster PCF kernel does not automatically correspond to physical disc directions. If sample identity cannot be established, trace all relevant owners for the selected pixels or keep the complete raster solution. Compare the minimum as an explicitly approximate alternative under Q24. Never replace the final color or silently count the same caster twice.
+For a mixed path, require [exclusive contributions](ray-tracing.md#the-ownership-decision) for each receiver and light sample. Keep the raster backup available. Apply [world fade](ray-tracing.md#sampling-and-field-distance) separately from the aircraft. A raster PCF kernel does not automatically correspond to physical disc directions. If sample identity cannot be established, trace all relevant owners for the selected pixels or keep the complete raster solution. Compare the minimum as an explicitly approximate alternative under Q24. Never replace the final color or silently count the same caster twice.
 
 ## Bias without detached wheels
 

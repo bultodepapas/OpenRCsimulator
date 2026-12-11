@@ -2,7 +2,7 @@
 
 VQ-04b-S03/S05/S07 · Standalone C++20 experiment · 11 December 2026
 
-Run from the repository root on a Linux development machine. The [mathematical reference](reference.cpp), [adversarial fixtures](adversarial.cpp), [gear and mesh intake](intake.cpp) and [receiver cases](receivers.cpp) use only the C++ standard library. No editor, renderer, assets or network. Each executable returns nonzero on the first failed check, including release builds with assertions disabled.
+Run from the repository root on a Linux development machine. The [mathematical reference](reference.cpp), [adversarial fixtures](adversarial.cpp), [gear and mesh intake](intake.cpp), [receiver cases](receivers.cpp) and [hybrid contracts](hybrid.cpp) use only the C++ standard library. No editor, renderer, assets or network. Each executable returns nonzero on the first failed check, including release builds with assertions disabled.
 
 ```bash
 set -eu
@@ -20,7 +20,7 @@ for mode in release sanitized; do
   if [ "$mode" = sanitized ]; then
     flags=(-O1 -g -fsanitize=undefined,address -fno-omit-frame-pointer -fno-sanitize-recover=all -no-pie)
   fi
-  for test in adversarial intake receivers; do
+  for test in adversarial intake receivers hybrid; do
     g++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off "${flags[@]}" \
       "research/native-shadows/$test.cpp" -o "$work/$test-$mode"
     ASAN_OPTIONS=detect_leaks=0 "$work/$test-$mode"
@@ -52,7 +52,15 @@ The [internal investigations](../../docs/research/native-shadows-2026-12-11/inte
 | I12 · list topology | Three invalid per-surface lists passed a merged-only check. Local validation rejected all three. A mixed indexed quad and unindexed triangle retained the expected nine indices. Explicit removal, empty replacement and removal-with-data gave distinct results. |
 | I12 · rejection and bias | A sheared box defeats the positive diagonal plus slack. The conservative enclosure contains all eight corners. A 20 mm gap distinguishes a 16 mm and 46 mm ray offset. The 1 µm reference epsilon is synthetic and does not specify production bias. |
 
-The current optional fault harness passed in this run. It covers the 11 historical faults below plus ten additional mutations. It disables pivot rotation, compression and local validation, permits unsafe removal, substitutes a mean plane or smooth crest, changes shore fade or angle units, drops affine coverage and moves the ray origin by eye distance. Require all 21 faulty variants to fail with their own diagnostic and the harmless control to pass. Historical `--original` mode tests only the old numerical source.
+The current optional fault harness passed in this run. It covers the 11 historical faults below plus ten geometry and receiver mutations and nine hybrid routing faults. It disables pivot rotation, compression and local validation, permits unsafe removal, substitutes a mean plane or smooth crest, changes shore fade or angle units, drops affine coverage and moves the ray origin by eye distance. The hybrid mutations bypass backend, pose or field checks, omit pending memory, ignore a second strip or fade the aircraft incorrectly. They also force an inclusive depth map, a partially available aircraft or unauthorized field RT. Require all 30 faulty variants to fail with their own diagnostic and the harmless control to pass. Historical `--original` mode tests only the old numerical source.
+
+## Hybrid routing and visibility
+
+[hybrid.cpp](hybrid.cpp) ran with the same release and sanitized builds. [H01–H10](../../docs/plans/native-shadows/ray-tracing.md) define what a device implementation still has to demonstrate.
+
+- 2,359,296 input tuples cover all combinations of 12 boolean gates, three base modes, three explicit requests including a lab-only union route, hard/soft and five domain bits. Only the 18 all-clear policy combinations identified by the independent truth table select an RT estimator. Counts reflect the synthetic input enumeration, never an activation rate. The capacity tests include equality, one byte over and overflow.
+- 327,680 joint visibility checks cover every pair of eight-bit masks at five world fades. A hidden second strip changes the four-direction reference from 0.5 to 0 with identical central depth. An unfiltered 16-direction estimator cannot reach 0.02 mean absolute error on the specified thin-strip crop. Its best pointwise error there is at least 0.026874.
+- The resolver assumes validated boolean facts. It tests no capability discovery, real shader, lifetime, driver or measured speed.
 
 ## What the independent attacks changed
 
@@ -66,7 +74,7 @@ The current optional fault harness passed in this run. It covers the 11 historic
 | Squared fade and forced binary visibility | Both escaped | Under half strength and quarter visibility, a unit beam must return 5/8. |
 | Snap to origin, wrong roof height, absent slope correction, squared transmission and doubled radius | All five rejected | Retain rejection with named diagnostics. |
 
-The original reference rejected 5 of 11 injected faults. The revised numerical reference rejected all 11. The current combined harness adds the ten geometry and receiver faults above. The control that merely reverses sample iteration passed both versions. To reproduce the original blind spots in a checkout with history, write `git show 29b5e52:research/native-shadows/reference.cpp` to a temporary file and pass that path via `python3 research/native-shadows/mutations.py --original PATH`. This historical mode checks for the six known escapes and the earlier snap diagnostic. It never qualifies a revised source.
+The original reference rejected 5 of 11 injected faults. The revised numerical reference rejected all 11. The combined run also tests geometry, receivers and hybrid routing. The control that merely reverses sample iteration passed both versions. To reproduce the original blind spots in a checkout with history, write `git show 29b5e52:research/native-shadows/reference.cpp` to a temporary file and pass that path via `python3 research/native-shadows/mutations.py --original PATH`. This historical mode checks for the six known escapes and the earlier snap diagnostic. It never qualifies a revised source.
 
 The second executable tests a different level. It exposes a path-dependent hard-shadow sample (+0.5 vs −0.392586 pitch), a 45° rotated nearest-sample footprint (47.54 vs 33.61 mm), two independently rotated image stores across a lost present, 16 fixed-wing settings with and without a beam, and the original wreck handoff's pool-order dependency. The hybrid test enumerated 110 of 256 four-direction pairs and 52,670 of 65,536 eight-direction pairs where taking the lesser mean differs from joint visibility. It also exercises nested and complementary half-masks at 16 directions. Those counts characterize the enumerated masks only. The layer test models one ordered queue. The wreck test reproduces the handoff arithmetic with two constructed fragments. These are contract models, not executions of a device driver or the current game.
 

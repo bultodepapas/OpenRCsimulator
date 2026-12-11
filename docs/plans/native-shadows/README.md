@@ -4,7 +4,7 @@
 
 The rendering team owns this proposal alongside platform, vehicle presentation, field, lighting, graphics settings and performance. The [roadmap](../../../ROADMAP.md) sets priority. The [current guide](../shadows.md) describes the shipping controls. No runtime change or default switch is part of this branch.
 
-The [29 implementation steps](work-packages.md) include a [follow-up on upstream ray tracing](../../research/native-shadows-2026-12-11/internal.md#registry-and-composite-follow-up). Start with the provider inventory and procedural C++ proof. Use the existing engine experiments as comparison cases.
+The [29 core steps](work-packages.md) cover a complete raster renderer. The [ten RT subphases](ray-tracing.md#implementation-subphases) share scene preparation, lighting and QA with that work. Optional RT is Off by default and cannot delay a qualified raster release. Start with the provider inventory and procedural C++ proof. Use the existing engine experiments as comparison cases.
 
 ## First decision
 
@@ -16,6 +16,9 @@ The first flight target is a Jensen Stik flare past a shelter at low sun. The pi
 | --- | --- |
 | First code reviews, owners, dependencies and failure tests | [Detailed work packages](work-packages.md) |
 | Current code paths, evidence and counterexamples | [Twelve internal investigations](../../research/native-shadows-2026-12-11/internal.md) |
+| Which pixels to trace and when to stay raster | [Ray tracing integration](ray-tracing.md) |
+| Low-end GPUs, Vulkan, Metal, budgets and recovery | [GPU selection and qualification](gpu-routing.md) |
+| What previous RT hardware measurements actually establish | [Ten rechecked reports](../../research/native-shadows-2026-12-11/rt-evidence.md) |
 | Engine-independent data, device, frame graph, settings and cache | [C++ contracts and integration](implementation.md) |
 | Projection, bias, shared visibility taps and sunlight | [Math and algorithms](math.md) |
 | Aircraft mechanisms, vegetation, atmosphere, local lights and water | [Content and lighting](lighting.md) |

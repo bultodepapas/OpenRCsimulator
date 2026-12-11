@@ -153,6 +153,8 @@ For mixed slices compare redrawing everything with a persistent static layer cop
 
 ## Settings and fallback
 
+Resolve the base technique before [optional RT admission](gpu-routing.md#activation-order). RT Off leaves the complete base intact. Keep RT-only descriptor layouts, pipelines, buffers and queries outside the base path.
+
 Read the six [existing choices](../shadows.md) without mutating their legacy file. Version the native profile separately. Store requested, resolved, submitted and executed values plus reason codes. Keep the original preference on capability downgrade. One owner commits a complete revision per frame. Preview, revert, cancel and restore-group operations must not touch unrelated preferences.
 
 | Request | Proposed native behavior |

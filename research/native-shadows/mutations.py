@@ -63,6 +63,20 @@ def run(source):
 
 
 EXTRA = {
+    "hybrid.cpp": [
+        ("rt-without-backend", "!g.backend || ", "", "wrong shadow route"),
+        ("rt-with-stale-pose", "!g.matchingPose || ", "", "wrong shadow route"),
+        ("rt-without-field", "if (d.fieldProvenClear)", "if (true)", "wrong shadow route"),
+        ("inclusive-map", "d.splitWorld ? Route::HardPair", "true ? Route::HardPair", "wrong shadow route"),
+        ("partial-actor", " || !d.completeActor", "", "wrong shadow route"),
+        ("unasked-field-rt", "request == Request::UnionLab && d.completeUnion", "d.completeUnion",
+         "wrong shadow route"),
+        ("ignore-pending", "b.reserve, b.pending, b.scratch", "b.reserve, b.scratch", "one byte over"),
+        ("skip-second-strip", "second && std::abs(sx*2)", "false && std::abs(sx*2)",
+         "hidden angular blocker"),
+        ("fade-actor", "if (!(actor & bit)) continue;", "if (!(actor & bit)) { sum += f; continue; }",
+         "incorrect owner fade"),
+    ],
     "intake.cpp": [
         ("frozen-pivot", "97.6*rad", "0.*rad", "right wheel bottom disagrees with the authored path"),
         ("skip-compression", "center.y+compression+.6", "center.y+.6", "extension-only cache missed"),
