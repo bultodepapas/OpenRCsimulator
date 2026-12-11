@@ -4,7 +4,7 @@ shader_type spatial;
 // overlap and repeat, so the scheme is drawn in the mesh's rest frame (metres, nose -Z,
 // right +X, up +Y). Decals are projected per face side: the right flank reads toward the
 // nose, the left toward the tail, the upper wing from above and the lower wing from the
-// ground, so no lettering is mirrored. Atlas cells come from
+// ground, so no lettering is mirrored; the fin logo reads upward on both sides. Atlas cells come from
 // tools/skins/build_twin_porter_jumper.py; keep the RECT_* values equal to its constants.
 uniform mat4 paint_to_model;
 uniform int part = 0; // body, wing, nacelle, fin, tailplane, brace, gear, wheel
@@ -26,10 +26,14 @@ const vec4 RECT_CANOPY = vec4(32.0, 704.0, 288.0, 288.0);
 
 varying vec3 paint_position;
 varying vec3 paint_normal;
+varying vec3 flank_view_normal;
 
 void vertex() {
 	paint_position = (paint_to_model * vec4(VERTEX, 1.0)).xyz;
 	paint_normal = normalize((paint_to_model * vec4(NORMAL, 0.0)).xyz);
+	// The flat flank normal of this side, in view space. Rest transforms are rigid.
+	vec3 outward = vec3(paint_position.x >= 0.0 ? 1.0 : -1.0, 0.0, 0.0);
+	flank_view_normal = normalize((MODELVIEW_MATRIX * vec4(transpose(mat3(paint_to_model)) * outward, 0.0)).xyz);
 }
 
 float stroke(float distance_to_line, float half_width) {
@@ -57,13 +61,14 @@ vec4 flank(vec4 rect, vec3 p, float side, float z, float y, float height) {
 	return decal(rect, vec2(0.5 - side * (p.z - z) / width, 0.5 - (p.y - y) / height));
 }
 
-// The fuselage band: a red chin under the nose, a belly line, then a climb-out to the fin.
+// The swash, echoing the logo's J: a red chin under the nose thins to a belly line below the
+// wordmark, then thickens and curls up over the tail cone into the fin root.
 float band_centre(float z) {
-	return -0.152 + 0.135 * smoothstep(0.43, 0.65, z) + 0.040 * (1.0 - smoothstep(-0.30, -0.02, z));
+	return -0.152 + 0.135 * smoothstep(0.43, 0.65, z) + 0.030 * (1.0 - smoothstep(-0.30, -0.02, z));
 }
 
 float band_half(float z) {
-	return 0.012 + 0.008 * smoothstep(0.43, 0.65, z);
+	return 0.012 + 0.014 * smoothstep(0.43, 0.65, z);
 }
 
 vec3 over(vec3 colour, vec3 ink, float alpha) {
@@ -89,33 +94,34 @@ void fragment() {
 		float lower = centre - half_band - 0.30 * (1.0 - smoothstep(0.41, 0.55, p.z));
 		float band = between(p.y, lower, upper);
 		colour = over(colour, red.rgb, band);
-		colour = over(colour, charcoal.rgb, stroke(p.y - (upper + 0.0065), 0.0016));
+		colour = over(colour, charcoal.rgb, stroke(p.y - (upper + 0.0068), 0.0024));
 		// Charcoal anti-glare panel on the nose ahead of the windscreen.
 		float glare = smoothstep(0.35, 0.6, n.y) * (1.0 - smoothstep(-0.092, -0.084, p.z));
 		colour = over(colour, charcoal.rgb, glare);
 		roughness = mix(roughness, 0.42, glare);
 
 		float on_flank = smoothstep(0.55, 0.80, abs(n.x));
+		// The logo field between the door and the band's climb is one clean surface: the
+		// molded round ports and the part seam under the wordmark take the flank's flat
+		// normal and paint, so no ring or seam line crosses the logo.
+		float field = between(p.z, 0.118, 0.445) * between(p.y, -0.146, -0.012) * step(0.045, span);
 		// The sponsor logo, large on a white field on both flanks.
 		vec4 logo = flank(RECT_LOGO, p, side, 0.2975, -0.0755, 0.1109);
-		colour = over(colour, logo.rgb, logo.a * on_flank);
-		// Stencilled jump-run marking on the nose, both sides.
-		vec4 jump_run = flank(RECT_JUMP_RUN, p, side, -0.160, -0.0935, 0.0245);
-		colour = over(colour, charcoal.rgb, jump_run.a * on_flank);
-		// A stick of jumpers under open canopies, trailing above the climbing band.
+		colour = over(colour, logo.rgb, logo.a * field);
+		// The jumpers under open canopies, grouped just aft of the wordmark above the band.
+		vec3 chutes[3] = vec3[3](vec3(0.470, -0.078, 0.044), vec3(0.509, -0.050, 0.032), vec3(0.462, -0.038, 0.026));
 		for (int i = 0; i < 3; i++) {
-			float z = 0.468 + 0.0375 * float(i);
-			float size = 0.036 - 0.006 * float(i);
-			float y = band_centre(z) + band_half(z) + 0.012 + 0.5 * size;
-			vec4 chute = flank(RECT_CANOPY, p, side, z, y, size);
+			vec4 chute = flank(RECT_CANOPY, p, side, chutes[i].x, chutes[i].y, chutes[i].z);
 			colour = over(colour, charcoal.rgb, chute.a * on_flank);
 		}
-		// Fictional tail number on the white tail cone below the band.
-		vec4 tail = flank(RECT_TAIL, p, side, 0.618, -0.0905, 0.0205);
-		colour = over(colour, charcoal.rgb, tail.a * on_flank);
+		// Fictional registration on the nose.
+		vec4 registration = flank(RECT_TAIL, p, side, -0.145, -0.092, 0.026);
+		colour = over(colour, charcoal.rgb, registration.a * on_flank);
+		NORMAL = normalize(mix(NORMAL, flank_view_normal, field));
 		if (side < 0.0) {
 			// The jump door's stencil and handle; its frame is drawn after the glazing below.
-			vec4 exit_mark = flank(RECT_EXIT, p, side, 0.068, -0.077, 0.026);
+			// Aft of the wing strut's line in side view (z 0.025-0.046).
+			vec4 exit_mark = flank(RECT_EXIT, p, side, 0.0805, -0.079, 0.0215);
 			colour = over(colour, red.rgb, exit_mark.a * on_flank);
 			if (fine_detail) {
 				vec2 handle = abs(vec2(p.z - 0.101, p.y + 0.103)) - vec2(0.0055, 0.0018);
@@ -144,44 +150,53 @@ void fragment() {
 		colour = over(colour, charcoal.rgb, mullion);
 		if (side < 0.0) {
 			// The jump door aft of the cabin windows on the left side, framing the aft pane.
-			vec2 door = vec2(p.z - 0.0575, p.y + 0.068);
-			vec2 q = abs(door) - vec2(0.0575, 0.0615) + 0.008;
+			vec2 door = vec2(p.z - 0.0575, p.y + 0.066);
+			vec2 q = abs(door) - vec2(0.0575, 0.0585) + 0.008;
 			float edge = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.008;
-			colour = over(colour, charcoal.rgb, stroke(edge, 0.0013) * smoothstep(0.55, 0.80, abs(n.x)));
+			// A bold red door surround reads as the jump door from the field.
+			colour = over(colour, red.rgb, stroke(edge, 0.0030) * smoothstep(0.55, 0.80, abs(n.x)));
 		}
 	} else if (part == 1) {
 		// White wings, red tips and a large logo on each half, above and below.
 		colour = over(colour, red.rgb, smoothstep(0.734, 0.738, span));
-		colour = over(colour, charcoal.rgb, stroke(span - 0.7255, 0.0016));
-		float upper_face = smoothstep(0.20, 0.50, n.y);
-		float lower_face = smoothstep(0.20, 0.50, -n.y);
-		float top_height = 0.100;
-		float top_width = top_height * RECT_LOGO.z / RECT_LOGO.w;
-		vec4 top = decal(RECT_LOGO, vec2(0.5 + (p.x - side * 0.555) / top_width, 0.5 + (p.z - 0.0725) / top_height));
-		float under_height = 0.120;
-		float under_width = under_height * RECT_LOGO.z / RECT_LOGO.w;
-		vec4 under = decal(RECT_LOGO, vec2(0.5 - (p.x - side * 0.553) / under_width, 0.5 + (p.z - 0.0725) / under_height));
+		colour = over(colour, charcoal.rgb, stroke(span - 0.7245, 0.0024));
+		// Each logo fills nearly the whole fixed chord, ahead of the aileron and flap hinges.
+		float upper_face = smoothstep(0.02, 0.15, n.y);
+		float lower_face = smoothstep(0.02, 0.15, -n.y);
+		float height = 0.152;
+		float width = height * RECT_LOGO.z / RECT_LOGO.w;
+		vec4 top = decal(RECT_LOGO, vec2(0.5 + (p.x - side * 0.515) / width, 0.5 + (p.z - 0.0725) / height));
+		vec4 under = decal(RECT_LOGO, vec2(0.5 - (p.x - side * 0.515) / width, 0.5 + (p.z - 0.0725) / height));
 		colour = over(colour, top.rgb, top.a * upper_face);
 		colour = over(colour, under.rgb, under.a * lower_face);
 	} else if (part == 2) {
-		// Nacelles: white with a red intake lip and a charcoal ring.
+		// Nacelles: a red intake lip behind the charcoal spinner, a charcoal ring, and a
+		// red cheat-line with its charcoal pinstripe running back along each side.
 		colour = over(colour, red.rgb, 1.0 - smoothstep(-0.212, -0.208, p.z));
 		colour = over(colour, charcoal.rgb, stroke(p.z + 0.199, 0.0022));
-		colour = over(colour, charcoal.rgb, 0.85 * stroke(p.z + 0.060, 0.0012));
+		float run = smoothstep(-0.205, -0.010, p.z);
+		float half_line = mix(0.0065, 0.0028, run);
+		float line_centre = -0.006 - 0.004 * run;
+		float tail_off = 1.0 - smoothstep(-0.030, -0.008, p.z);
+		colour = over(colour, red.rgb, between(p.y, line_centre - half_line, line_centre + half_line) * tail_off);
+		colour = over(colour, charcoal.rgb, stroke(p.y - (line_centre - half_line - 0.0045), 0.0017) * tail_off);
 	} else if (part == 3) {
-		// The band ends in a red fin; the rudder carries an altitude ladder up to 15K.
-		colour = red.rgb;
-		if (fine_detail) {
-			float rung = abs(fract((p.y - 0.004) / 0.0195 + 0.5) - 0.5) * 0.0195;
-			float index = floor((p.y - 0.004) / 0.0195 + 0.5);
-			float tick_start = mod(index, 2.0) < 0.5 ? 0.672 : 0.684;
-			float ladder = stroke(rung, 0.0014) * between(p.z, tick_start, 0.700)
-				* step(0.0, index) * step(index, 7.0) * smoothstep(0.30, 0.60, abs(n.x));
-			colour = over(colour, white.rgb, ladder);
-		}
+		// The swash climbs into a red fillet and fin root; with the red rudder and tip cap it
+		// frames a white fixed-fin panel. The logo reads upward on both sides, clear of the rudder hinge (z 0.646).
+		float sweep = 0.012 + 0.08 * max(p.z - 0.578, 0.0);
+		float rudder = smoothstep(0.6455, 0.6475, p.z);
+		float cap = smoothstep(0.1635, 0.1645, p.y);
+		colour = over(colour, red.rgb, max(max(1.0 - smoothstep(sweep - 0.0006, sweep + 0.0006, p.y), rudder), cap));
+		colour = over(colour, charcoal.rgb, max(stroke(p.y - (sweep + 0.0062), 0.0022), stroke(p.y - 0.1585, 0.0020))
+			* (1.0 - rudder));
+		float fin_side = smoothstep(0.30, 0.55, abs(n.x));
+		float fin_length = 0.128;
+		float height = fin_length * RECT_LOGO.w / RECT_LOGO.z;
+		vec4 logo = decal(RECT_LOGO, vec2(0.5 + (p.y - 0.089) / fin_length, 0.5 - side * (p.z - 0.612) / height));
+		colour = over(colour, logo.rgb, logo.a * fin_side * (1.0 - rudder));
 	} else if (part == 4) {
 		colour = over(colour, red.rgb, smoothstep(0.213, 0.217, span));
-		colour = over(colour, charcoal.rgb, stroke(span - 0.2065, 0.0014));
+		colour = over(colour, charcoal.rgb, stroke(span - 0.2060, 0.0020));
 	} else if (part == 5) {
 		// Satin charcoal wing braces.
 		colour = charcoal.rgb;

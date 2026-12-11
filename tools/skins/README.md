@@ -72,14 +72,25 @@ for the cars. The agent workflow is the `openrc-skins` skill.
 
 ### RC blimp: Open Horizon (BL-09)
 
-`build_airship_open_horizon.py` generates a 4096 × 2048 covering for the existing
-Histórico GLB. Run it with the pinned visual venv, then `--check`. Its metre-space
+`build_airship_open_horizon.py` generates a 4096 × 2048 envelope, 2048-square
+gondola and four 512-square door/fixed-fin maps for the existing Histórico GLB.
+Run it with the pinned visual venv, then `--check` to verify all six maps.
+`--only envelope` / `--only details` support focused authoring. Its metre-space
 projection keeps the two flanks independently readable without changing UVs or
 geometry. The catalog's `paint` field applies the stock registry finish before
 Workshop bindings and lighting retain their material references. Home and the
 flight pause menu offer **Open Horizon**; the Workshop UI still starts from its
-default skin. Low retains the same colour atlas and uniform dielectric finish.
+default skin. Low retains the colour artwork and coated fabric; the fittings
+use a restrained partial-metal finish. Rotor/node rules isolate blade coatings
+from structural aluminium and keep the existing contrasting tip regions.
 Research, rights and pinned inputs are in [the source record](sources/open-horizon/README.md).
+
+`airship_paint_preview.gd` extends the studio preview for airship poses. It accepts
+the same view, focus, size and skin arguments, plus `--vector-deg=0..120`,
+`--fin-deg=-20..20` and `--rotor-speed=0..1`. It uses the production visual adapter
+on detached preview state. These posed stills inspect paint, hinge clearance and
+the speed disc; they do not run or validate the simulation. Use `--size=1920x1080`
+for authoring, then review Home and flight at the actual display target.
 
 ### Extra 300 EP: Radiolink T16D
 
@@ -143,6 +154,23 @@ The composition takes its two-tone and restrained trim cues from Bugatti's
 [Chiron Sport “110 ans Bugatti”](https://newsroom.bugatti.com/en/press-releases/bugatti-chiron-sport-110-ans-bugatti-a-tribute-to-france)
 and [Type 41 Royale](https://newsroom.bugatti.com/en/press-releases/the-royales-influence-on-a-century-of-bugatti).
 No logos, artwork or textures from those references are included.
+
+### Twin Porter: Jumper RC · Jump Run
+
+`jump_run` turns the Twin Porter into a drop-zone jump ship: white airframe,
+a red chin that thins to a belly line and climbs out across the tail cone into
+a red fin, charcoal pinstripes, a left-side jump door with a JUMPERS EXIT stencil,
+three canopies trailing above the band, a fictional JR-15K marking and an
+altitude ladder on the rudder. The Jumper RC logo appears large on both flanks
+and on both wing halves, above and below. Its `spatial_shader` binding names a
+ShaderMaterial template (`jump_run.tres`) rather than a bare shader, so every
+painted part copies the decal atlas with it. The shader projects each atlas cell
+per face side in the rest frame: the right flank reads toward the nose, the left
+toward the tail, the upper wing from above and the lower wing from the ground.
+Atlas cells stay square to the projection plane, which keeps the logo's aspect
+on the mesh. Build or verify the atlas with `build_twin_porter_jumper.py`
+(`--check`); its RECT constants must match the shader. Low omits the door
+handle and rudder ladder and keeps every logo.
 
 Helper tools (Python from `.tools/visual-venv`, Godot windowed for renders):
 

@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "provenance": "VQ-RT-F3 admission policy (docs/plans/optional-ray-tracing.md section 4.6). Inputs: docs/research/ray-tracing/2026-12-11-plan-inputs.md section 3.3. Driver minimums are provisional: NVIDIA 550 and Mesa 23.0 follow BeamNG's published Vulkan ray-tracing driver warnings, not OpenRC measurements; the AMD Windows minimum is a placeholder for the same Adrenalin generation and is unverified. Deny patterns are case-insensitive substrings of the adapter or driver name: Mesa llvmpipe/lavapipe, SwiftShader, other software rasterizers, and RADV device names for chips older than gfx10.3, where RADV can only emulate ray tracing in software (Mesa features.txt). The tested list records hardware that passed an OpenRC check, with its scope.",
+  "deny_patterns": [
+    "llvmpipe",
+    "lavapipe",
+    "swiftshader",
+    "softpipe",
+    "software rasterizer",
+    "microsoft basic render",
+    "emulate_rt",
+    "radv navi10",
+    "radv navi12",
+    "radv navi14",
+    "radv cyan_skillfish",
+    "radv vega",
+    "radv raven",
+    "radv renoir",
+    "radv arcturus",
+    "radv aldebaran",
+    "radv polaris",
+    "radv tonga",
+    "radv fiji",
+    "radv iceland",
+    "radv carrizo",
+    "radv stoney",
+    "radv hawaii",
+    "radv bonaire",
+    "radv kabini",
+    "radv kaveri",
+    "radv mullins",
+    "radv tahiti",
+    "radv pitcairn",
+    "radv verde",
+    "radv oland",
+    "radv hainan",
+    "radv gfx101",
+    "radv gfx9",
+    "radv gfx8",
+    "radv gfx7",
+    "radv gfx6"
+  ],
+  "allowed_adapter_types": ["discrete"],
+  "driver_minimums": {
+    "nvidia": "550.0",
+    "mesa": "23.0",
+    "amd_windows": "31.0.21000.0"
+  },
+  "minimum_total_vram_mib": 6000,
+  "memory_margin_mib": 1024,
+  "tested": [
+    {
+      "match": "RTX 3060 Ti",
+      "os": "linux",
+      "driver": "620.70.10",
+      "date": "2026-12-11",
+      "scope": "extension probe only"
+    }
+  ]
+}

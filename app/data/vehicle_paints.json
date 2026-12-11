@@ -158,7 +158,7 @@
 					"nodes": {
 						"rotor_*_mesh": {
 							"historico_historico_v1_aluminio_satinado_envejecido": {
-								"albedo": "#586769",
+								"albedo": "#f2f0e7",
 								"albedo_texture": null,
 								"roughness": 0.44,
 								"metallic": 0.0,
@@ -166,7 +166,7 @@
 								"clearcoat": 0.0
 							},
 							"historico_historico_v1_esmalte_marfil_calido": {
-								"albedo": "#f2f0e7",
+								"albedo": "#344346",
 								"albedo_texture": null,
 								"roughness": 0.34,
 								"metallic": 0.0,
@@ -1051,6 +1051,9 @@
 						},
 						"rudder": {
 							"*": { "albedo": "#e6212b", "roughness": 0.3 }
+						},
+						"rudder_tab": {
+							"*": { "albedo": "#e6212b", "roughness": 0.3, "metallic": 0.0 }
 						},
 						"wing_*_tip": {
 							"*": { "albedo": "#e6212b", "roughness": 0.3 }

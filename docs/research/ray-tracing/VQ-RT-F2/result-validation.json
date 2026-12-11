@@ -1,0 +1,982 @@
+{
+	"adapter": "NVIDIA GeForce RTX 3060 Ti",
+	"adapter_api": "1.4.357",
+	"adapter_vendor": "NVIDIA",
+	"assumptions": {
+		"device_name": "NVIDIA GeForce RTX 3060 Ti",
+		"supports_buffer_device_address": true,
+		"supports_ray_query": true,
+		"supports_raytracing_pipeline": true,
+		"tlas_build_zero_sbt_error": 31
+	},
+	"cases": [
+		{
+			"detail": {
+				"device_name": "NVIDIA GeForce RTX 3060 Ti",
+				"supports_buffer_device_address": true,
+				"supports_ray_query": true,
+				"supports_raytracing_pipeline": true,
+				"tlas_build_zero_sbt_error": 31
+			},
+			"name": "A1 SUPPORTS_RAY_QUERY is true",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "SUPPORTS_RAYTRACING_PIPELINE is true",
+			"ok": true
+		},
+		{
+			"detail": [
+				{
+					"tlas_build_with_zero_hit_sbt_range": "rejected"
+				},
+				{
+					"tlas_build_with_no_instances": 0
+				},
+				{
+					"tlas_build_with_placeholder_instance": 0
+				}
+			],
+			"name": "A2 rayQueryEXT compiles in an RD compute shader",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "compute pipeline with ray query is valid",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 10,
+				"error": 0
+			},
+			"name": "blas_build non-indexed triangle",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 8,
+				"error": 0
+			},
+			"name": "blas_build indexed uint16 quad",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 6,
+				"error": 0
+			},
+			"name": "blas_build indexed uint32 quad",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 6,
+				"error": 0
+			},
+			"name": "blas_build stride 16, offset 16 triangle",
+			"ok": true
+		},
+		{
+			"detail": [
+				{
+					"tlas_build_with_zero_hit_sbt_range": "rejected"
+				},
+				{
+					"tlas_build_with_no_instances": 0
+				},
+				{
+					"tlas_build_with_placeholder_instance": 0
+				}
+			],
+			"name": "minimal ray-tracing shader compiles",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "minimal ray-tracing pipeline is valid",
+			"ok": true
+		},
+		{
+			"detail": {
+				"range": 4294967296,
+				"range2": 8589934593
+			},
+			"name": "hit SBT range allocated and filled",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 21,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build single triangle",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 95,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "A3 ray query traces a TLAS built with the minimal-pipeline SBT range",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 20,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build uint16 quad",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 200,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "indexed uint16 quad",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 24,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build uint32 quad",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 200,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "indexed uint32 quad",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 16,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build padded triangle",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 95,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "stride 16 with first-vertex offset",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 350,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build translated flags 0",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 200,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform translated, instance flags 0, ray flags 1",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 100,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform translated, instance flags 0, ray flags 17",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 100,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform translated, instance flags 0, ray flags 33",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 17,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build translated flags 2",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 200,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform translated, instance flags 2, ray flags 1",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 100,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform translated, instance flags 2, ray flags 17",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 100,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform translated, instance flags 2, ray flags 33",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 18,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build translated flags 1",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 200,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform translated, instance flags 1, ray flags 1",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 200,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform translated, instance flags 1, ray flags 17",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 200,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform translated, instance flags 1, ray flags 33",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 23,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build rotated flags 0",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 1,
+				"compared": 881,
+				"gpu_hits": 154,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform rotated, instance flags 0, ray flags 1",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 76,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform rotated, instance flags 0, ray flags 17",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 1,
+				"compared": 881,
+				"gpu_hits": 78,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform rotated, instance flags 0, ray flags 33",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 18,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build rotated flags 2",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 1,
+				"compared": 881,
+				"gpu_hits": 154,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform rotated, instance flags 2, ray flags 1",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 1,
+				"compared": 881,
+				"gpu_hits": 78,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform rotated, instance flags 2, ray flags 17",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 76,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform rotated, instance flags 2, ray flags 33",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 15,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build rotated flags 1",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 1,
+				"compared": 881,
+				"gpu_hits": 154,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform rotated, instance flags 1, ray flags 1",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 1,
+				"compared": 881,
+				"gpu_hits": 154,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform rotated, instance flags 1, ray flags 17",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 1,
+				"compared": 881,
+				"gpu_hits": 154,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform rotated, instance flags 1, ray flags 33",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 15,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build non-uniform scale flags 0",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 1,
+				"compared": 881,
+				"gpu_hits": 149,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform non-uniform scale, instance flags 0, ray flags 1",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 75,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform non-uniform scale, instance flags 0, ray flags 17",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 1,
+				"compared": 881,
+				"gpu_hits": 74,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform non-uniform scale, instance flags 0, ray flags 33",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 396,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build non-uniform scale flags 2",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 1,
+				"compared": 881,
+				"gpu_hits": 149,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform non-uniform scale, instance flags 2, ray flags 1",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 1,
+				"compared": 881,
+				"gpu_hits": 74,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform non-uniform scale, instance flags 2, ray flags 17",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 75,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform non-uniform scale, instance flags 2, ray flags 33",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 21,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build non-uniform scale flags 1",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 1,
+				"compared": 881,
+				"gpu_hits": 149,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform non-uniform scale, instance flags 1, ray flags 1",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 1,
+				"compared": 881,
+				"gpu_hits": 149,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform non-uniform scale, instance flags 1, ray flags 17",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 1,
+				"compared": 881,
+				"gpu_hits": 149,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform non-uniform scale, instance flags 1, ray flags 33",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 17,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build mirrored flags 0",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 200,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform mirrored, instance flags 0, ray flags 1",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 100,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform mirrored, instance flags 0, ray flags 17",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 100,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform mirrored, instance flags 0, ray flags 33",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 15,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build mirrored flags 2",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 200,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform mirrored, instance flags 2, ray flags 1",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 100,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform mirrored, instance flags 2, ray flags 17",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 100,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform mirrored, instance flags 2, ray flags 33",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 16,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build mirrored flags 1",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 200,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform mirrored, instance flags 1, ray flags 1",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 200,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform mirrored, instance flags 1, ray flags 17",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 200,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "transform mirrored, instance flags 1, ray flags 33",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 18,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build mask 0x01",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 0,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "instance mask 0x01 with ray mask 0x02 misses",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 200,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "instance mask 0x01 with ray mask 0x03 hits",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 16,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build limits",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 0,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "t_max before the surface misses",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 0,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "t_min beyond the surface misses",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 18,
+				"error": 0,
+				"instances": 4
+			},
+			"name": "tlas_build four instances",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 242,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "four instances of two BLAS, nearest hit",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 8,
+				"error": 0
+			},
+			"name": "blas_build two geometries",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 12,
+				"error": 0,
+				"instances": 1
+			},
+			"name": "tlas_build two geometries",
+			"ok": true
+		},
+		{
+			"detail": {
+				"compared": 867,
+				"mismatches": 0
+			},
+			"name": "BLAS with two geometries: hit and distance",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 0,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "empty TLAS: every ray misses",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 0,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "placeholder instance: every ray misses",
+			"ok": true
+		},
+		{
+			"detail": [
+				{
+					"tlas_build_with_zero_hit_sbt_range": "rejected"
+				},
+				{
+					"tlas_build_with_no_instances": 0
+				},
+				{
+					"tlas_build_with_placeholder_instance": 0
+				}
+			],
+			"name": "A2 rayQueryEXT compiles in an RD fragment shader",
+			"ok": true
+		},
+		{
+			"detail": "",
+			"name": "render pipeline with a fragment ray query is valid",
+			"ok": true
+		},
+		{
+			"detail": {
+				"call_usec": 26,
+				"error": 0,
+				"instances": 2
+			},
+			"name": "tlas_build fragment scene",
+			"ok": true
+		},
+		{
+			"detail": {
+				"compared": 4096,
+				"gpu_hits": 1094,
+				"mismatches": [],
+				"pixels": 4096
+			},
+			"name": "A2 fragment-stage ray query matches the oracle",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 1,
+				"compared": 881,
+				"gpu_hits": 201,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "per-frame TLAS rebuild 1 (call 32 usec)",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 210,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "per-frame TLAS rebuild 2 (call 9 usec)",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 1,
+				"compared": 881,
+				"gpu_hits": 219,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "per-frame TLAS rebuild 3 (call 11 usec)",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 235,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "per-frame TLAS rebuild 4 (call 11 usec)",
+			"ok": true
+		},
+		{
+			"detail": {
+				"boundary_skipped": 0,
+				"compared": 882,
+				"gpu_hits": 262,
+				"mismatches": [],
+				"rays": 882
+			},
+			"name": "per-frame TLAS rebuild 5 (call 11 usec)",
+			"ok": true
+		},
+		{
+			"detail": {
+				"freed": 49
+			},
+			"name": "teardown freed every owned resource without a device error",
+			"ok": true
+		}
+	],
+	"driver_info": [],
+	"engine": "4.8-beta2 (official)",
+	"failed": 0,
+	"fixture": "VQ-RT-F2",
+	"format": 1,
+	"negative": [
+		{
+			"case": "vertex buffer without build-input usage",
+			"rejected_at_create": false
+		},
+		{
+			"case": "zero vertex count",
+			"rejected_at_create": false
+		},
+		{
+			"case": "vertex count beyond the buffer",
+			"rejected_at_create": true
+		},
+		{
+			"case": "stride smaller than the vertex",
+			"rejected_at_create": false
+		},
+		{
+			"case": "vertex offset beyond the buffer",
+			"rejected_at_create": true
+		},
+		{
+			"case": "32-bit span wrap (offset 0xfffffff4, 3 vertices, stride 12, 64-byte buffer)",
+			"rejected_at_create": false
+		},
+		{
+			"case": "index count not a multiple of three",
+			"rejected_at_create": true
+		},
+		{
+			"case": "index count beyond the index buffer",
+			"rejected_at_create": true
+		},
+		{
+			"case": "index value beyond the vertex count (not detectable without reading indices)",
+			"rejected_at_create": true
+		}
+	],
+	"notes": [
+		{
+			"tlas_build_with_zero_hit_sbt_range": "rejected"
+		},
+		{
+			"tlas_build_with_no_instances": 0
+		},
+		{
+			"tlas_build_with_placeholder_instance": 0
+		}
+	],
+	"os": "Linux",
+	"passed": 90,
+	"rendering_driver": "vulkan",
+	"rendering_method": "forward_plus"
+}

@@ -304,8 +304,8 @@ func _test_stock_covering() -> void:
 		var low_finish := low_mesh.get_active_material(9) as StandardMaterial3D
 		_check("Low retains the atlas and dielectric finish", low_finish.albedo_texture == atlas
 			and low_finish.metallic == 0.0 and low_finish.roughness == finish.roughness)
-		_check("Low retains the gondola artwork", low_mesh.get_active_material(11).albedo_texture
-			== painted_mesh.get_active_material(11).albedo_texture)
+		_check("Low retains the gondola artwork", (low_mesh.get_active_material(11) as StandardMaterial3D).albedo_texture
+			== (painted_mesh.get_active_material(11) as StandardMaterial3D).albedo_texture)
 		low.root.free()
 	original.root.free()
 	painted.root.free()

@@ -1,6 +1,6 @@
 # Optional ray tracing (VQ-RT)
 
-- **Status:** proposed plan, written on 2026-12-11 at the owner's request and awaiting owner review. Nothing is implemented: no ray has been traced in OpenRC, and no device, image, frame time or package is qualified.
+- **Status:** in execution since 2026-12-11 with the owner's decisions of that day (section 10). Step evidence lives under [`docs/research/ray-tracing/`](../research/ray-tracing/); until a step's record exists there, treat it as not done. No device, image, frame time or package is qualified.
 - **Owner:** Visual quality (VQ), with GDU/DT for the engine lane and packages, VQ-04b for shadows, FW/TOD/SUN for lighting, L/LU/SC for scenery and UI for settings.
 - **Step prefix:** `VQ-RT-` followed by a family letter and a number: F foundation, S shadows, E engine lane, O occlusion, M materials, R reflections, G indirect light, P path tracing, X platforms.
 - **Inputs:** the [evidence record of 2026-12-11](../research/ray-tracing/2026-12-11-plan-inputs.md) holds the probes, the findings carried over from the external audit branches and the source review. The [roadmap](../../ROADMAP.md#graphics-landscape-and-readability) owns priority.
@@ -238,7 +238,8 @@ Each step ends with evidence under `docs/research/ray-tracing/<step>/` and a ret
 
 **VQ-RT-F4 — Settings shell (2 days)**
 
-- Keys, resolver, receipt, Settings row with unavailable text, Keep and Revert, Restore defaults, Automatic exclusion, telemetry, and the owner state in the `ShadowSettings` receipt. No rendering effect.
+- First the pure resolver and receipt with their tests. A mode whose effect is not in the build resolves ineffective with reason `effect_unavailable`.
+- Persistence, the Settings row, Keep and Revert, Restore defaults, Automatic exclusion, telemetry and the owner state in the `ShadowSettings` receipt land together with the first effect in S1, so main never shows an option that does nothing.
 - Proof: settings, transaction, reset and telemetry tests; the row on a host without ray tracing; a saved request surviving an unsupported launch.
 
 **VQ-RT-F5 — Scene registry and ownership (3 days)**
@@ -259,8 +260,10 @@ Each step ends with evidence under `docs/research/ray-tracing/<step>/` and a ret
 
 **VQ-RT-S1 — Aircraft shadow window, seam A1 (4 days)**
 
-- Sun-aligned window that follows the aircraft's shadow footprint; hard shadow first; texture consumed by the ground and field shaders in their sun term.
-- Ownership transition and projected-cue handoff per section 4.3; debug view of the raw window.
+- Sun-aligned window that follows the aircraft's shadow footprint; hard shadow first.
+- First consumer: the existing projected cue. The window replaces the cue's silhouette mask and keeps the cue's native handoff, so the aircraft stays in the shadow maps and no ownership changes. This alone gives the exact shape and, in S2, the true penumbra wherever the cue is drawn today.
+- Second consumer: the ground, grass and water shaders' sun term, following the cloud-shadow include. This needs the ownership transition of section 4.3 so the window can replace the shadow-map blob inside native range; it is adopted only if the rendered ownership test in F5 passes and aircraft self-shadowing does not regress.
+- Debug view of the raw window.
 - Proof: known-answer scene through the real pipeline; matched captures against the reference tracer; no double or missing shadow across activation, deactivation, low-sun fade, technique changes and aircraft break-up; measured worst-case frames without a shadow.
 
 **VQ-RT-S2 — Soft penumbra and seam A2 comparison (4 days)**
@@ -393,7 +396,7 @@ At most three helpers at once. One owner for the Uranio GPU. Authors do not revi
 | Driver crashes or wrong images on untested hardware | Self-test, crash latch, data-driven deny list, untested label, Off by default. |
 | A tier shows no pilot-visible benefit | Stop that tier. A smaller delivered ladder is a valid result. |
 | Uranio overheats or its shared workload degrades | Stop the run; never bypass the guards. |
-| The audit branches are deleted | Their commits are linked by full hash but are reachable only from those branches. Keep the branches or tag the commits until the mapped steps are complete. |
+| The audit branches are deleted | Their commits are linked by full hash and held by the two `audit/VQ-RT-…-evidence` tags. |
 
 After two materially different failed approaches to one gate, record the counterexample and leave that capability blocked. Do not lower a limit after seeing a result.
 
@@ -401,14 +404,14 @@ After two materially different failed approaches to one gate, record the counter
 
 | Decision | Recommendation |
 | --- | --- |
-| Accept the level of detail: F0–F6 fully specified, shadow and engine steps re-planned after F6, later tiers specified at their trigger | Yes. The alternative is to specify against unknowns that F2 and F6 remove in a week. |
+| Accept the level of detail: F0–F6 fully specified, shadow and engine steps re-planned after F6, later tiers specified at their trigger | **Decided 2026-12-11:** delegated to the lead, who accepts it. The alternative is to specify against unknowns that F2 and F6 remove in a week. |
 | Exempt opt-in ray tracing from the shared +0.5 ms visual allowance while On, using the budgets of section 5 | Yes. Off cost stays inside the shared allowance. |
 | Ship a seam A shadow in the official build as an experimental option | Decide at S3 from evidence. It would reach every RT-capable Forward+ player without a custom engine. |
-| Offer ray tracing on RT hardware the project has not tested | Yes, behind the self-test and crash latch, labelled untested. |
+| Offer ray tracing on RT hardware the project has not tested | **Decided 2026-12-11: yes**, offered clearly as an option to try, behind the self-test and crash latch and labelled untested. |
 | Carry a patched engine lane for Linux and Windows | Decide at S3. Recommended if seam A cannot reach non-ground receivers well. |
 | Must the Windows ray-tracing build also carry DLSS and Reflex | Not for the first qualified row. Combining with the NVIDIA lane is X3. |
 | Move the engine pin to 4.8 stable before the engine lane starts | Yes, if GDU has qualified it by then. |
-| Keep or tag the two audit branches | Tag the two commits so the mapped contracts stay reachable. |
+| Keep or tag the two audit branches | **Done 2026-12-11:** tags `audit/VQ-RT-ray-tracing-2026-11-20-evidence` and `audit/VQ-RT-nvidia-2026-12-06-evidence` are pushed. |
 | Use NRD under NVIDIA's proprietary licence if a denoiser becomes necessary | Defer. The design avoids a temporal denoiser. |
 | Try the NVIDIA fork's path tracer on the RTX 3090 | Optional, after tier 2, as VQ-RT-P1. |
 

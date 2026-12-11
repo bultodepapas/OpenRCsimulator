@@ -32,11 +32,13 @@ APP = ROOT / "app"
 GLB = APP / "assets/aircraft/extra-300-electric/extra-300-electric.glb"
 SOURCES = ROOT / "tools/skins/sources/radiolink-extra-300-ep"
 LOGO = SOURCES / "radiolink_logo.webp"
+DARK_LOGO = SOURCES / "radiolink-logo600.jpg"  # white wordmark and red arc on black
 FONT = APP / "assets/fonts/NotoSansCJKjp-Regular.otf"
 OUT = APP / "assets/vehicle-paints/extra-300-electric"
 PINNED = {
     GLB: "037fb66280142a9b8effe70ba99b28d58f8c50393a27deb632c3a5592021baa0",
     LOGO: "b6c11823396545adbe3717620858e204144350ae82265d11ef285c60c422c43d",
+    DARK_LOGO: "94767feb27ac607aba7dbfea43e3e9649fc4ce1229968a783853c8f9a0af85b0",
     FONT: "68a3fc98800b2a27b371f2fb79991daf3633bd89309d4ffaa6946fd587f375b5",
 }
 # Stock covering materials and their delivered atlas sizes (width, height).
@@ -110,15 +112,37 @@ def load_logo() -> np.ndarray:
     return logo
 
 
-def lettering(text: str, colour: np.ndarray) -> np.ndarray:
-    """Premultiplied RGBA lettering cropped to its ink, from the bundled OFL Noto font."""
+def load_dark_logo() -> np.ndarray:
+    """The square white-on-black logo with only its empty black margin trimmed (the mark spans x 12-598,
+    y 253-346 of 600 x 600). Pixel values are unchanged; stamp_keyed lets the black field merge with charcoal."""
+    with Image.open(DARK_LOGO) as source:
+        return np.asarray(source.convert("RGB").crop((8, 249, 600, 351)), dtype=np.float64) / 255.0
+
+
+def stamp_keyed(colour, art, u, v):
+    """Composite a black-background RGB logo over `colour`: each pixel's brightest channel is its coverage, so
+    white and red stay as drawn while the black field and its antialiased edges become the underlying paint."""
+    hit = (u >= 0) & (u <= 1) & (v >= 0) & (v <= 1)
+    if hit.any():
+        rgb = bilinear(art, u[hit], v[hit])
+        colour[hit] = rgb + (1 - rgb.max(axis=1, keepdims=True)) * colour[hit]
+    return colour
+
+
+def lettering(text: str, colour: np.ndarray, outline: np.ndarray) -> np.ndarray:
+    """Premultiplied RGBA lettering with a thin outline, cropped to its ink, from the bundled OFL Noto font."""
     font = ImageFont.truetype(str(FONT), 200)
     probe = ImageDraw.Draw(Image.new("L", (8, 8)))
-    left, top, right, bottom = probe.textbbox((0, 0), text, font=font, stroke_width=9)
-    mask = Image.new("L", (right - left + 8, bottom - top + 8))
-    ImageDraw.Draw(mask).text((4 - left, 4 - top), text, fill=255, font=font, stroke_width=9, stroke_fill=255)
-    alpha = np.asarray(mask, dtype=np.float64)[..., None] / 255.0
-    return np.concatenate([colour * alpha, alpha], axis=2)
+    left, top, right, bottom = probe.textbbox((0, 0), text, font=font, stroke_width=17)
+    size = (right - left + 8, bottom - top + 8)
+    masks = []
+    for stroke in (17, 7):
+        mask = Image.new("L", size)
+        ImageDraw.Draw(mask).text((4 - left, 4 - top), text, fill=255, font=font, stroke_width=stroke, stroke_fill=255)
+        masks.append(np.asarray(mask, dtype=np.float64)[..., None] / 255.0)
+    rim, ink = masks
+    rgb = outline * (rim - ink) + colour * ink
+    return np.concatenate([rgb, rim], axis=2)
 
 
 def side_decal(colour, p, art, z_nose, z_tail, y_bottom):
@@ -132,50 +156,94 @@ def side_decal(colour, p, art, z_nose, z_tail, y_bottom):
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Design (scene metres)
+# Design (scene metres): "Freestyle Signal"
 # ---------------------------------------------------------------------------------------------------------------
-# The flank arc: a circle through the cowl joint whose crest sits above the rear-flank logo, echoing the arc
-# over the Radiolink wordmark. It narrows to a point at the fin root.
-ARC_CREST_Z, ARC_CREST_Y, ARC_START = 0.40, 0.068, (-0.062, 0.032)
-ARC_RADIUS = ((ARC_START[0] - ARC_CREST_Z) ** 2 + (ARC_CREST_Y - ARC_START[1]) ** 2) / (2 * (ARC_CREST_Y - ARC_START[1]))
-ARC_WIDTH_NOSE, ARC_END_Z = 0.020, 0.600
-# Nose z, tail z, bottom y: ahead of the right flank's pushrod exit (z 0.452-0.474) and aft of z 0.27. Between
-# the wing root and z 0.27 the stock UVs shear strongly where the turtle deck begins; Godot's simplified mesh LODs
-# interpolate those UVs differently from the full mesh, so fine artwork there wobbles. Keep it out of that band;
-# the registry's node_lod_bias (Film_Fuselaje 16) keeps finer LODs so the rest of the flank art stays true.
-SHEAR_END_Z = 0.27
-FLANK_LOGO = (0.272, 0.447, 0.0165)
-# Upper logo: inner |x|, outer |x|, leading-edge-side z. The underside logo sits on a plate outboard of the
-# aileron servo hatch (|x| 0.21-0.25, z 0.057-0.102) and inboard of the tip cap.
-WING_LOGO = (0.085, 0.405, 0.034)
-WING_LOWER_LOGO = (0.272, 0.420, 0.038)
-WING_PLATE = (0.262, 0.430, 0.029, 0.0735, 0.008)  # inner/outer |x|, front/back z, corner radius
+# Upper wings: red sunburst rays fan from one origin on the centreline just aft of the wing root trailing edge.
+# A bold red rim arc on the same centre closes them and tapers outboard like the arc over the Radiolink wordmark,
+# ending in the tip caps. The underside stays charcoal with the white-on-black logo, so top and bottom differ.
+SUN_Z = 0.300  # origin (x = 0, z) in plan view
+SUN_R = 0.470  # outer radius of the rim arc
+SUN_RAYS = (17.0, 32.0, 47.0, 62.0)  # ray centre angles from straight ahead, degrees
+SUN_RAY_HALF = 4.6  # degrees: equal weight for every ray
+RIM_WIDTH = 0.032  # rim thickness where it crosses the leading edge, metres
 TIP_X = 0.445
+# Underside logo: inner |x|, outer |x|, leading-edge-side z; outboard of the aileron servo hatch (|x| 0.21-0.25,
+# z 0.057-0.102) and inboard of the tip cap. Every face of the wing has its own UV island.
+WING_LOWER_LOGO = (0.260, 0.428, 0.046)
+# Hero flank wordmark, 0.228 m (35 % of the 0.65 m fuselage), nose z, tail z, bottom y. Its top edge clears the
+# right flank's pushrod exit (z 0.452-0.474, y >= 0.0406) on transparent logo pixels, and it ends ahead of the
+# second exit (z >= 0.5175). Between the wing root and z 0.27 the stock UVs shear where the turtle deck begins;
+# the registry's node_lod_bias (Film_Fuselaje 16) keeps finer mesh LODs so lettering and stripes stay true.
+FLANK_LOGO = (0.280, 0.508, 0.005)
+# The wedge: one bold red band from the cowl joint, under the cockpit sill and above the wordmark, that rises into
+# the fin stripe on the same curve. Knots are (z, y) on the flanks; a white separator sits above it against the
+# charcoal deck and a charcoal edge below it against the white field.
+WEDGE_TOP = ((-0.061, 0.05, 0.115, 0.25, 0.30, 0.47), (0.044, 0.052, 0.058, 0.060, 0.066, 0.068))
+WEDGE_BOTTOM = ((-0.061, 0.10, 0.22, 0.28, 0.47), (0.006, 0.031, 0.044, 0.050, 0.054))
+SEPARATOR = 0.0028  # white line between red and charcoal
+KEYLINE = 0.0024  # charcoal edge between red and white
+# "T16D" on the rudder just above the stabiliser, clear of the hinge line at z = 0.592.
+T16D = (0.617, 0.657, 0.069)
+GREY = hex_rgb("#4a4b50")
 
 
-def arc_top(z):
-    return ARC_CREST_Y - (ARC_RADIUS - np.sqrt(np.maximum(ARC_RADIUS ** 2 - (z - ARC_CREST_Z) ** 2, 0.0)))
+def pchip(x, xs, ys):
+    """Monotone cubic interpolation through knots (Fritsch-Carlson), held flat outside them."""
+    xs = np.asarray(xs, dtype=np.float64)
+    ys = np.asarray(ys, dtype=np.float64)
+    h = np.diff(xs)
+    delta = np.diff(ys) / h
+    slope = np.zeros_like(ys)
+    for i in range(1, len(xs) - 1):
+        if delta[i - 1] * delta[i] > 0:
+            w1, w2 = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
+            slope[i] = (w1 + w2) / (w1 / delta[i - 1] + w2 / delta[i])
+    slope[0], slope[-1] = delta[0], delta[-1]
+    x = np.clip(x, xs[0], xs[-1])
+    i = np.clip(np.searchsorted(xs, x) - 1, 0, len(xs) - 2)
+    t = (x - xs[i]) / h[i]
+    return ((2 * t ** 3 - 3 * t ** 2 + 1) * ys[i] + (t ** 3 - 2 * t ** 2 + t) * h[i] * slope[i]
+            + (-2 * t ** 3 + 3 * t ** 2) * ys[i + 1] + (t ** 3 - t ** 2) * h[i] * slope[i + 1])
 
 
-def arc_width(z):
-    t = np.clip((z - ARC_START[0]) / (ARC_END_Z - ARC_START[0]), 0.0, 1.0)
-    return ARC_WIDTH_NOSE * (1.0 - t) ** 1.25
+def smooth_max(a, b, k):
+    t = np.clip(0.5 + 0.5 * (a - b) / k, 0.0, 1.0)
+    return b + (a - b) * t + k * t * (1 - t)
+
+
+def fin_curve(z):
+    return 0.95 * (z - 0.49) + 1.6 * (z - 0.49) ** 2
+
+
+def stripe(y, z):
+    """Lower and upper edge of the red wedge at (z): the flank wedge joined to the fin stripe."""
+    lower = smooth_max(pchip(z, *WEDGE_BOTTOM), 0.030 + fin_curve(z), 0.006)
+    upper = smooth_max(pchip(z, *WEDGE_TOP), 0.072 + fin_curve(z), 0.008)
+    return lower, upper
+
+
+def banded(colour, y, lower, upper):
+    """White below, charcoal edge, red wedge, white separator, charcoal above."""
+    colour = mix(colour, CHARCOAL, step(y - (lower - KEYLINE)))
+    colour = mix(colour, RED, step(y - lower))
+    colour = mix(colour, WHITE, step(y - upper))
+    return mix(colour, CHARCOAL, step(y - upper - SEPARATOR))
 
 
 def belly_line(z):
-    # Rises from beneath the wing root to the tail, staying clear of the rear-flank logo.
-    return np.interp(z, [-0.07, 0.10, 0.30, 0.45, 0.60], [-0.016, -0.013, -0.003, 0.006, 0.013])
+    # Follows the lower corner of the flat flank, below the wordmark, and rises to the tail.
+    return pchip(z, (-0.07, 0.10, 0.26, 0.38, 0.46, 0.52, 0.60), (-0.016, -0.013, -0.009, -0.003, -0.0005, 0.002, 0.010))
 
 
 def fuselage(p, logo):
     _, y, z = p.T
-    top = arc_top(z)
-    colour = mix(WHITE[None].repeat(len(y), 0), CHARCOAL, step(belly_line(z) - y))
-    # A fine red pinstripe 2.5 mm above the charcoal belly, aft of the sheared UV band.
-    pin = y - belly_line(z) - 0.0025
-    colour = mix(colour, RED, step(pin) * (1 - step(pin - 0.0018)) * smoothstep(SHEAR_END_Z, SHEAR_END_Z + 0.02, z) * (1 - smoothstep(0.55, 0.59, z)))
-    colour = mix(colour, RED, step(y - (top - arc_width(z))))
-    colour = mix(colour, CHARCOAL, step(y - top))
+    lower, upper = stripe(y, z)
+    belly = step(belly_line(z) - y)
+    colour = banded(WHITE[None].repeat(len(y), 0), y, lower, upper)
+    colour = mix(colour, CHARCOAL, belly)
+    # A white ring at the cowl joint wherever charcoal would meet the red cowl.
+    charcoal = np.maximum(belly, step(y - upper - SEPARATOR))
+    colour = mix(colour, WHITE, charcoal * (1 - step(z + 0.0582)))
     return side_decal(colour, p, logo, *FLANK_LOGO)
 
 
@@ -184,30 +252,36 @@ def tip_cap(span, z, tip_x, bulge):
     return span - (tip_x - bulge * ((z - 0.06) / 0.12) ** 2)
 
 
-def wing(p, upper, logo):
+def sunburst(span, z):
+    """Red coverage (0..1) of the rays and the tapering rim arc on the upper wing."""
+    r = np.hypot(span, SUN_Z - z)
+    phi = np.degrees(np.arctan2(span, SUN_Z - z))
+    rays = np.zeros_like(r)
+    for centre in SUN_RAYS:
+        rays = np.maximum(rays, step(r * np.radians(SUN_RAY_HALF - np.abs(phi - centre))))
+    rays *= 1 - step(r - SUN_R)
+    # The rim is thickest where it leaves the leading edge (about 51 degrees) and tapers to the tip cap.
+    width = RIM_WIDTH * np.clip((72.0 - phi) / 21.0, 0.0, 1.0) ** 0.9
+    rim = step(r - (SUN_R - width)) * (1 - step(r - SUN_R))
+    return np.maximum(rays, rim)
+
+
+def wing(p, upper, dark_logo):
     x, _, z = p.T
     span = np.abs(x)
     cap = tip_cap(span, z, TIP_X, 0.040)
     colour = np.where(upper[:, None], WHITE, CHARCOAL)
+    colour[upper] = mix(colour[upper], RED, sunburst(span[upper], z[upper]))
     keyline = np.where(upper[:, None], CHARCOAL, WHITE)
     colour = mix(colour, keyline, step(cap + 0.009))
     colour = mix(colour, RED, step(cap + 0.005))
-    # Underside: a white sponsor plate with a red border inside the charcoal.
-    x0, x1, z0, z1, radius = WING_PLATE
-    dx = np.maximum(np.maximum(x0 + radius - span, span - x1 + radius), 0.0)
-    dz = np.maximum(np.maximum(z0 + radius - z, z - z1 + radius), 0.0)
-    outside = np.hypot(dx, dz) - radius
+    # From below -X runs left to right with the leading edge up: the text runs outboard on the left wing.
     lower = ~upper
-    colour[lower] = mix(colour[lower], RED, 1 - step(outside[lower]))
-    colour[lower] = mix(colour[lower], WHITE, 1 - step(outside[lower] + 0.003))
-    # The logo reads left to right with the leading edge up: seen from above +X runs left to right, seen from
-    # below -X does. So the text runs outboard on the upper right and lower left faces and inboard on the others.
-    for face, (inner, outer, front) in ((upper, WING_LOGO), (lower, WING_LOWER_LOGO)):
-        width = outer - inner
-        height = width * logo.shape[0] / logo.shape[1]
-        outboard = (x[face] >= 0) == (face is upper)
-        u = np.where(outboard, span[face] - inner, outer - span[face]) / width
-        colour[face] = stamp(colour[face], logo, u, (z[face] - front) / height)
+    inner, outer, front = WING_LOWER_LOGO
+    width = outer - inner
+    height = width * dark_logo.shape[0] / dark_logo.shape[1]
+    u = np.where(x[lower] < 0, span[lower] - inner, outer - span[lower]) / width
+    colour[lower] = stamp_keyed(colour[lower], dark_logo, u, (z[lower] - front) / height)
     return colour
 
 
@@ -224,14 +298,9 @@ def stab(p, upper):
 
 def fin(p, plus_x, label):
     _, y, z = p.T
-    colour = WHITE[None].repeat(len(y), 0)
-    # A red arc sweeping up and aft from the fin root, under a charcoal cap that continues the spine.
-    sweep = y - (0.060 + 0.95 * (z - 0.49) + 1.6 * (z - 0.49) ** 2)
-    colour = mix(colour, RED, step(sweep + 0.030))
-    colour = mix(colour, CHARCOAL, step(sweep - 0.012))
+    colour = banded(WHITE[None].repeat(len(y), 0), y, 0.030 + fin_curve(z), 0.072 + fin_curve(z))
     colour = mix(colour, CHARCOAL, step(y - 0.180 - 0.25 * (z - 0.55)))
-    # "T16D" on the rudder above the stabiliser (y 0.064), clear of the hinge line at z = 0.592.
-    z_nose, z_tail, y_bottom = 0.603, 0.669, 0.080
+    z_nose, z_tail, y_bottom = T16D
     width = z_tail - z_nose
     height = width * label.shape[0] / label.shape[1]
     u = np.where(plus_x, (z_tail - z) / width, (z - z_nose) / width)
@@ -364,7 +433,7 @@ def dilate(image: np.ndarray, covered: np.ndarray, passes: int) -> np.ndarray:
     return image
 
 
-def bake(atlas: str, logo: np.ndarray, label: np.ndarray) -> Image.Image:
+def bake(atlas: str, logo: np.ndarray, dark_logo: np.ndarray, label: np.ndarray) -> Image.Image:
     material, size = ATLASES[atlas]
     width, height = size
     position, _normal, owner, covered = rasterize(material, size)
@@ -385,7 +454,7 @@ def bake(atlas: str, logo: np.ndarray, label: np.ndarray) -> Image.Image:
             if atlas == "fuselage":
                 total += fuselage(sample, logo)
             elif atlas == "wing":
-                total += wing(sample, upper, logo)
+                total += wing(sample, upper, dark_logo)
             elif atlas == "stab":
                 total += stab(sample, upper)
             else:
@@ -411,11 +480,12 @@ def main() -> int:
         if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
             raise SystemExit(f"Unexpected source bytes: {path.relative_to(ROOT)}")
     logo = load_logo()
-    label = lettering("T16D", CHARCOAL)
+    dark_logo = load_dark_logo()
+    label = lettering("T16D", GREY, WHITE)
     stale = []
     for atlas in args.only or ATLASES:
         target = OUT / f"radiolink_{atlas}.png"
-        data = encode(bake(atlas, logo, label))
+        data = encode(bake(atlas, logo, dark_logo, label))
         if args.check:
             if not target.exists() or target.read_bytes() != data:
                 stale.append(target.relative_to(ROOT).as_posix())

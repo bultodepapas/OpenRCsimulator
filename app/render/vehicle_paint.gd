@@ -178,10 +178,10 @@ static func apply(root: Node, vehicle_id: String, skin_id := "", layers: Array =
 	return {ok = true, skin = resolved, materials = copies.size()}
 
 
-## A covering keeps its own colours and maps and takes the part and airframe numbers from the stock finish it
-## replaces. The Extra's stock shader also has Workshop paint slots, so it inherits only its coordinates; the P-51
-## finish has none, so its covering inherits every uniform both shaders declare. (Unset parameters cannot be told
-## apart: a real renderer reports shader defaults for them.)
+## A covering takes the part and airframe numbers from the stock finish it replaces. The Extra's stock shader also
+## has Workshop paint slots, so it inherits only its coordinates and keeps all its own colours. The P-51 finish has
+## none, so its covering inherits every uniform both shaders declare, including the shared `panel_line` colour: a
+## P-51 skin's own colours must use names the stock finish does not declare.
 static func _inherit_covering(clone: ShaderMaterial, original: ShaderMaterial, family: String) -> void:
 	if family == "gp-extra-300s-60":
 		clone.set_shader_parameter("part", original.get_shader_parameter("part"))
@@ -190,6 +190,8 @@ static func _inherit_covering(clone: ShaderMaterial, original: ShaderMaterial, f
 	var stock := {}
 	for uniform: Dictionary in original.shader.get_shader_uniform_list():
 		stock[uniform.name] = true
+	# Copy every shared uniform; do not narrow this to the clone's unset ones. A headless run reports them as null,
+	# but a real renderer reports shader defaults, so a narrowed copy passes tests and draws every part as fuselage.
 	for uniform: Dictionary in clone.shader.get_shader_uniform_list():
 		if stock.has(uniform.name):
 			clone.set_shader_parameter(uniform.name, original.get_shader_parameter(uniform.name))

@@ -51,7 +51,7 @@ Object.assign(websiteCopy, {
   "flywingLogoScope": "Exterior model permission; integration pending.",
   "revocLogoScope": "Community support with approved logo and link.",
   "radiolinkLogoScope": "Supports development with a T12D transmitter; its T16D and T12D radios already appear in the simulator.",
-  "jumperLogoScope": "Donated a radio for EdgeTX and simulator development; two stock liveries carry its logo.",
+  "jumperLogoScope": "Donated a radio for EdgeTX and simulator development; three stock liveries carry its logo.",
   "flywingScope": "Aircraft names and simplified exterior models; integration pending.",
   "gemfanScope": "Propeller names and simplified 3D representations; integration pending.",
   "kontronikScope": "Recreated propulsion products and name; integration pending.",

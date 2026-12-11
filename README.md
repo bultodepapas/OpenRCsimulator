@@ -264,7 +264,7 @@ Thank you to the manufacturers who have granted permission for product represent
 | Radiolink | Jumper RC |
 | --- | --- |
 | <a href="https://www.radiolink.com/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/assets/brands/radiolink/radiolink-logo-dark.png"><img src="site/assets/brands/radiolink/radiolink_logo.webp" alt="Radiolink" width="180"></picture></a> | [<img src="site/assets/brands/jumper/jumper-rc-logo.png" alt="Jumper RC" width="180">](https://www.jumper-rc.com/) |
-| Supports development with a T12D transmitter. The simulator includes a selectable Radiolink T16D on-screen transmitter, and field pilots hold a simplified T12D model. | Donated a radio for EdgeTX and simulator development. The Jumper RC T15 livery and the Vantage Jet's Verde Neón Carbono livery carry its logo. |
+| Supports development with a T12D transmitter. The simulator includes a selectable Radiolink T16D on-screen transmitter, and field pilots hold a simplified T12D model. | Donated a radio for EdgeTX and simulator development. Three stock liveries carry its logo: Jumper RC T15 (Extra 300S), Verde Neón Carbono (Vantage Jet) and Jump Run (Twin Porter). |
 
 Further permissions cover **[GEMFAN](https://www.gemfanhobby.com/)** propeller names/representations and **[KONTRONIK](https://www.kontronik.com/)** independently recreated product models. **[Leomotion Drives](https://www.leomotiondrives.com/)** permits selected representations with render approval before publication. These integrations are pending.
 

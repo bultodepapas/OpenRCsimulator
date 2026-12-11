@@ -178,7 +178,7 @@ func _check_twin_porter_jump_run() -> void:
 	var propeller := airframe.find_child("part_body1_9", true, false) as MeshInstance3D
 	var blades := propeller.get_active_material(0) as StandardMaterial3D
 	check("Jump Run props are plain charcoal without the Noche de Marfil vertex paint", blades != null
-		and not blades.vertex_color_use_as_albedo and propeller.get_meta(VehiclePaint.ORIGIN_MESH_META, null) == null)
+		and not blades.vertex_color_use_as_albedo and not propeller.has_meta(VehiclePaint.ORIGIN_MESH_META))
 	var previous := SceneDetail._preference
 	SceneDetail.set_preference("low")
 	VehiclePaint.apply(airframe, family, skin)

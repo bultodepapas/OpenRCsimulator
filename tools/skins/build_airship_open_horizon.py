@@ -77,7 +77,7 @@ def sample(image, x, y, inside):
             + (1 - dx) * dy * image[y1, x0] + dx * dy * image[y1, x1]) * inside
 
 
-def project(image, pos, z_center, y_center, width):
+def project(image, pos, z_center, y_center, width, min_side=0.05):
     """Orthographic flank projection: correct physical aspect and upright on both sides.
 
     Using actual mesh positions compensates the cylindrical UV's unequal texel
@@ -88,7 +88,7 @@ def project(image, pos, z_center, y_center, width):
     x = (pos[..., 2] - z_center) / width
     x = np.where(pos[..., 0] < 0, x, -x) + 0.5
     y = (y_center - pos[..., 1]) / height + 0.5
-    inside = (x >= 0) & (x < 1) & (y >= 0) & (y < 1) & (np.abs(pos[..., 0]) > 0.05)
+    inside = (x >= 0) & (x < 1) & (y >= 0) & (y < 1) & (np.abs(pos[..., 0]) > min_side)
     return sample(image, x, y, inside)
 
 
@@ -148,14 +148,14 @@ def design(pos, _normal, labels):
 def gondola_design(pos, normal, labels):
     """Warm shell, smoked-window surround, graphite sill and restrained service marks."""
     h, z = pos[..., 1], pos[..., 2]
-    sill = 1 - ramp(-0.593, -0.583, h)
+    sill = 1 - ramp(-0.583, -0.577, h)
     colour = mix(np.broadcast_to(IVORY, pos.shape), INK, sill)
     side = ramp(0.45, 0.80, np.abs(normal[..., 0]))
     # A paint keyline follows the real sill, without colouring glazing or gaskets.
-    stripe = (1 - ramp(0.0010, 0.0028, np.abs(h + 0.583))) * side
+    stripe = (1 - ramp(0.0010, 0.0028, np.abs(h + 0.577))) * side
     colour = mix(colour, SEA_GLASS, stripe)
     # Lower shell labels are 25+ atlas pixels high even at the audited p10 density.
-    colour = mix(colour, IVORY, project(labels["serial"], pos, -1.05, -0.601, 0.145) * side)
+    colour = mix(colour, IVORY, project(labels["serial"], pos, -0.98, -0.597, 0.070, min_side=0.035))
     # Discreet paired service witnesses on the solid lower side, not fake rivets.
     for station in (-1.20, -0.86):
         witness = (1 - ramp(0.002, 0.0035, np.abs(z - station)))
