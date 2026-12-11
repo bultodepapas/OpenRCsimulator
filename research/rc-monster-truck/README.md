@@ -259,6 +259,8 @@ python3 tools/godot/run_checked.py --out-dir tmp/rcv-cost-checks --timeout 180 -
 
 The [11 December diagnosis](../../docs/research/rc-monster-truck/RCV-44/README.md) records the missing native installation, CPU attribution, matched trajectory hashes and blocked GPU control. Run the cost-tool admission/recording regression on the pinned editor into a fresh directory with `python3 research/rc-monster-truck/test_bench_runtime.py --godot "$(app/get-godot.sh)" --out tmp/rcv-cost-tool-tests`.
 
+The [prepared native geometry follow-up](../../docs/research/rc-monster-truck/RCV-45/README.md) measures the production airfield path for both cars. It prepares terrain and track data once per detached session road, following the aircraft's prepared-configuration approach. The synthetic practice-course check above does not exercise this acceleration. Geometry byte parity and complete-road isolation/fallback checks live in `native/geometry_parity.gd`; the [native guide](native/README.md#prepared-airfield-geometry) owns its runtime contract.
+
 ### Bounded Windows runtime and package verification
 
 Run the bounded Windows runtime and package evidence tools into a fresh evidence directory. Use the regular Godot executable for the Python-managed subprocesses; the timeout controller must own the actual process. The runtime verifier retains one log per check and a JSON receipt. The package verifier copies the current working-tree app without its import cache, includes the existing aircraft export plugin's external authoring proofs, and writes a Windows export, logs and a receipt.

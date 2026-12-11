@@ -1,0 +1,606 @@
+{
+  "format": "openrc-rcv45-prepared-geometry-evidence-v1",
+  "source_base_commit": "b433e420d",
+  "current_head_at_summary": "85f3c4a24dec2c545f192d7b94bf87af266c0efb",
+  "source_files": {
+    "app/physics/ground_vehicle/airfield_course.gd": "1312729ae0a93b6db89dcda414f87c1366a6343205599980e633193d5c82a6e8",
+    "app/physics/ground_vehicle/vehicle_dynamics.gd": "4155d7e46114cd0c60617bdd666731eee05da889e0df34aae7eb52fadef9080c",
+    "app/sim/environment.gd": "9721e0b8cadf944f4587e32351eee8d202b29e65559044175f55d1bdd9f0b04b",
+    "app/sim/ground_vehicle/session.gd": "7c3f2cc071584c0bf6b6f847ac55459a98a82e7b0678acb08c775d64b7b4c81c",
+    "app/tests/test_rcv_prepared_road.gd": "57201464dcd0d3b8a2537f4f20bc9f246c963a37009f07f5c8b867c4e5f49b96",
+    "research/rc-monster-truck/native/src/airfield_geometry.hpp": "c181fa119bd250f0c2427cfdd6a5ae3094241cebf478d1f84f515a51cb00b31c",
+    "research/rc-monster-truck/native/src/ground_vehicle_native.cpp": "208f75de402a4fb74da0cd781b112e5f2717ab106523c354fc9c59e7fb539b57",
+    "research/rc-monster-truck/native/geometry_parity.gd": "28ba5f079c394a041cb9e2a7a435f78dcdfe975acce3d6bfdcc7210cd784dbea",
+    "research/rc-monster-truck/native/session_observations.gd": "bf4fc9a61b7feb80ae764d2d0a5a45964f85ec37b9f0e6e1e393de52a1bf395a",
+    "research/rc-monster-truck/native/build.py": "f0e7819604a3b34415ed7b8cd9bfbe71b7d53ceba38f2bba1a374022ec5bf40a",
+    "research/rc-monster-truck/native/verify_linux.py": "1040ae68840b18483cc44106b15fc4ab746aff85ef7e33b588f7968a344f2171",
+    "research/rc-monster-truck/native/parity_harness.gd": "7b0b7742c459be056169baea5d072067fd667198ff5b5f51faef0de0663df88d"
+  },
+  "engine": "4.8.beta2.official.cafc17a19",
+  "native_linux_receipt": {
+    "abi_version": 1,
+    "architecture": "x86_64",
+    "backend": "native",
+    "backend_version": "openrc-ground-vehicle-native-evaluate-v3",
+    "binary_sha256": "14685000f85806c88f62dca238a93856eebb4d24da9ba48feb239c1f9992826d",
+    "exception_flags": [
+      "-fexceptions"
+    ],
+    "floating_point_flags": [
+      "-fno-fast-math",
+      "-ffp-contract=off"
+    ],
+    "platform": "linux",
+    "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+    "source_sha256": "88c62bde03972d0b4e6b297348ba171d17b4b5737dacb302459b27df76996815",
+    "toolchain": {
+      "compiler_version": "13.3.0"
+    },
+    "toolchain_sha256": "bf9116708c7ce910029225e26ce544d63c46c83f4643d23ddf4324144995a072"
+  },
+  "native_build": {
+    "load_float64_smoke": true,
+    "checks": 16422,
+    "log": "tmp/rcv-native-geometry-20261211/build-stable.log"
+  },
+  "geometry_parity": {
+    "checks": 33570,
+    "core": 15678,
+    "course": 17892,
+    "geometry_points_core": 7790,
+    "geometry_points_course": 4653,
+    "complete_road_dictionaries": 8468,
+    "failures": 0,
+    "log": "tmp/rcv-native-geometry-20261211/final-geometry-full.console.log"
+  },
+  "regression": {
+    "scripts": 17,
+    "checks": 703,
+    "existing_scripts": [
+      {
+        "script": "test_rcv_airfield_track",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/unit-test_rcv_airfield_track/godot-usmm2ulu/report.json"
+      },
+      {
+        "script": "test_rcv_airfield_course",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/unit-test_rcv_airfield_course/godot-2gnnprjr/report.json"
+      },
+      {
+        "script": "test_rcv_road_batch",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/unit-test_rcv_road_batch/godot-bxlu5kpc/report.json"
+      },
+      {
+        "script": "test_rcv_attitude_integration",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/unit-test_rcv_attitude_integration/godot-zvf0t38k/report.json"
+      },
+      {
+        "script": "test_rcv_obstacle_contacts",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/unit-test_rcv_obstacle_contacts/godot-to4_lls2/report.json"
+      },
+      {
+        "script": "test_rcv_scenery_collision",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/full-test_rcv_scenery_collision/godot-teubu3bh/report.json"
+      },
+      {
+        "script": "test_rcv_vehicle_dynamics",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/unit-test_rcv_vehicle_dynamics/godot-2ak32bwr/report.json"
+      },
+      {
+        "script": "test_rcv_passivity",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/unit-test_rcv_passivity/godot-lu369cc3/report.json"
+      },
+      {
+        "script": "test_rcv_session",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/unit-test_rcv_session/godot-dghis_e5/report.json"
+      },
+      {
+        "script": "test_rcv_nitro_session",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/unit-test_rcv_nitro_session/godot-5oi8yp85/report.json"
+      },
+      {
+        "script": "test_rcv_damage_session",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/unit-test_rcv_damage_session/godot-bv9qpmqf/report.json"
+      },
+      {
+        "script": "test_rcv_recovery_replay",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/unit-test_rcv_recovery_replay/godot-ed4eqh_d/report.json"
+      },
+      {
+        "script": "test_rcv_checkpoint_review",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/full-test_rcv_checkpoint_review/godot-wrc25wot/report.json"
+      },
+      {
+        "script": "test_rcv_nitro_f6_identity",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/unit-test_rcv_nitro_f6_identity/godot-oitzrwjb/report.json"
+      },
+      {
+        "script": "test_sf_ground_vehicle_kernel",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/unit-test_sf_ground_vehicle_kernel/godot-bfnr5r1m/report.json"
+      },
+      {
+        "script": "test_sf_environment",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/full-test_sf_environment/godot-tc37pkrx/report.json"
+      }
+    ],
+    "new_malformed_preparation": {
+      "checks": 22,
+      "log": "tmp/rcv-native-geometry-20261211/malformed-road-green.console.log"
+    },
+    "aircraft_golden_flights": 4,
+    "aircraft_golden_failures": 0,
+    "full_consumers": [
+      {
+        "script": "test_rcv_scenery_collision",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/full-test_rcv_scenery_collision/godot-teubu3bh/report.json"
+      },
+      {
+        "script": "test_rcv_checkpoint_review",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/full-test_rcv_checkpoint_review/godot-wrc25wot/report.json"
+      },
+      {
+        "script": "test_sf_environment",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/full-test_sf_environment/godot-tc37pkrx/report.json"
+      },
+      {
+        "script": "test_golden",
+        "exit": 0,
+        "ok": true,
+        "report": "/home/bulto/OpenRCsimulator/tmp/rcv-native-geometry-20261211/full-test_golden/godot-1iz4xmfk/report.json"
+      }
+    ]
+  },
+  "observations": {
+    "cases": 6,
+    "snapshots_per_case": 481,
+    "all_match": true,
+    "same_build_restore_all_pass": true,
+    "matched": [
+      {
+        "vehicle_id": "mt8-bisonte",
+        "spawn_id": "track_technical",
+        "initial": {
+          "control_values": 0,
+          "event_count": 0,
+          "recording": true,
+          "recording_samples": 1,
+          "run_valid": true,
+          "state_values": 31,
+          "tick": 0
+        },
+        "final": {
+          "control_values": 1920,
+          "event_count": 3,
+          "recording": true,
+          "recording_samples": 481,
+          "run_valid": true,
+          "state_values": 31,
+          "tick": 480
+        },
+        "snapshot_sha256": {
+          "damage_sha256": "d57e3cb46e70d6588d3abb81c1b61fabd763534eab53f19b2340bee33e14dffe",
+          "events_sha256": "9c1211117d59d6d50b5110920b3e1ae627cfc111b16b13ba1eb420531d041206",
+          "state_sha256": "521bcba0c65348bab64a0efb5eb42842447be721756f4766436c75041e97bff1",
+          "telemetry_sha256": "ee777a6a7c48c67c3451afed90674c2c38068e0354a2962a8bc469aca0be54ad"
+        },
+        "control_tape_sha256": "7c4149bd4a4c47366c9ff02cb95d558c900ef1b66be233d21ba19763d48307d0",
+        "recording_samples_sha256": "812cc4d4ded5a459b1599097b6a85cec09f9eea22e0d7588a47f132f8e1f421e",
+        "recording_sample_width": 115,
+        "checkpoint_restore_same_build": true
+      },
+      {
+        "vehicle_id": "mt8-bisonte",
+        "spawn_id": "track_rollers",
+        "initial": {
+          "control_values": 0,
+          "event_count": 0,
+          "recording": true,
+          "recording_samples": 1,
+          "run_valid": true,
+          "state_values": 31,
+          "tick": 0
+        },
+        "final": {
+          "control_values": 1920,
+          "event_count": 3,
+          "recording": true,
+          "recording_samples": 481,
+          "run_valid": true,
+          "state_values": 31,
+          "tick": 480
+        },
+        "snapshot_sha256": {
+          "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+          "events_sha256": "73643ed5aad007717c9d226ef7dab9cdbd9c8a35536efe8d8ad02d2ffa0500a9",
+          "state_sha256": "eb034ec08b144f0f2bb2ebbe2c0d4a23dfd1e4acbf6bb8c336c65c1b4c70077e",
+          "telemetry_sha256": "ce7074d006e3e830e78c1320ea21da937972f4ee138136e5bd4a918e3e344c86"
+        },
+        "control_tape_sha256": "7c4149bd4a4c47366c9ff02cb95d558c900ef1b66be233d21ba19763d48307d0",
+        "recording_samples_sha256": "18925c63aed897236b604e77aeedbe1cf32b5d0bf22a9f9c5f1aa991f26ecff9",
+        "recording_sample_width": 115,
+        "checkpoint_restore_same_build": true
+      },
+      {
+        "vehicle_id": "mt8-bisonte",
+        "spawn_id": "lake_shore",
+        "initial": {
+          "control_values": 0,
+          "event_count": 0,
+          "recording": true,
+          "recording_samples": 1,
+          "run_valid": true,
+          "state_values": 31,
+          "tick": 0
+        },
+        "final": {
+          "control_values": 1920,
+          "event_count": 1,
+          "recording": true,
+          "recording_samples": 481,
+          "run_valid": true,
+          "state_values": 31,
+          "tick": 480
+        },
+        "snapshot_sha256": {
+          "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+          "events_sha256": "69f9ac24ecf65cb02500df1702d420d0ccb4a2a12b9cf7d7e5c2e989ca7b5bf8",
+          "state_sha256": "9bbe6a65a92356f2e73408890b50bc4e5c2e8ff461ea6c499dd40ecbdb5e8b5a",
+          "telemetry_sha256": "3ed0e543fea547cf2637c469fda526241196444c2cae6d7325f35f6375b464bd"
+        },
+        "control_tape_sha256": "7c4149bd4a4c47366c9ff02cb95d558c900ef1b66be233d21ba19763d48307d0",
+        "recording_samples_sha256": "cfde37b7d8ca3d7b7f98ec3d1c51effdf2d35104c911843980fb032eb09ec552",
+        "recording_sample_width": 115,
+        "checkpoint_restore_same_build": true
+      },
+      {
+        "vehicle_id": "monster-car-2",
+        "spawn_id": "track_technical",
+        "initial": {
+          "control_values": 0,
+          "event_count": 0,
+          "recording": true,
+          "recording_samples": 1,
+          "run_valid": true,
+          "state_values": 33,
+          "tick": 0
+        },
+        "final": {
+          "control_values": 1920,
+          "event_count": 0,
+          "recording": true,
+          "recording_samples": 481,
+          "run_valid": true,
+          "state_values": 33,
+          "tick": 480
+        },
+        "snapshot_sha256": {
+          "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+          "events_sha256": "40baabada4c14cca3dd03226ff32a07d0311d900525e3fce9d718b82be0bee06",
+          "state_sha256": "a218b9835faaad14f9a36db095ace550777c2c8a33061b56a93e5432c625035b",
+          "telemetry_sha256": "c42fb4ec43bd8b566cbc1175be2f4897dead31cb6467514bccb07253961e365f"
+        },
+        "control_tape_sha256": "6788a739fb3fae0904582de2df27464c19f2abfec6898fb548ae52f04257264b",
+        "recording_samples_sha256": "189d8b1d8c7e0bd5d054d7f35375ecda638488da548d79ec49bbfbbc327dc8ee",
+        "recording_sample_width": 130,
+        "checkpoint_restore_same_build": true
+      },
+      {
+        "vehicle_id": "monster-car-2",
+        "spawn_id": "track_rollers",
+        "initial": {
+          "control_values": 0,
+          "event_count": 0,
+          "recording": true,
+          "recording_samples": 1,
+          "run_valid": true,
+          "state_values": 33,
+          "tick": 0
+        },
+        "final": {
+          "control_values": 1920,
+          "event_count": 0,
+          "recording": true,
+          "recording_samples": 481,
+          "run_valid": true,
+          "state_values": 33,
+          "tick": 480
+        },
+        "snapshot_sha256": {
+          "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+          "events_sha256": "40baabada4c14cca3dd03226ff32a07d0311d900525e3fce9d718b82be0bee06",
+          "state_sha256": "40c714a51ba4d788ddf61f1132c8c4244a133eaeb8d6a2a0f52c31764945cb00",
+          "telemetry_sha256": "6149a1b5ece95a2fc974f76a6f13269cac67cd34e88191e469b66d0b650a0d6d"
+        },
+        "control_tape_sha256": "6788a739fb3fae0904582de2df27464c19f2abfec6898fb548ae52f04257264b",
+        "recording_samples_sha256": "b0c96639272697e508dac7d6c72703b0b54ce5f48b39a292342e703ba48904d1",
+        "recording_sample_width": 130,
+        "checkpoint_restore_same_build": true
+      },
+      {
+        "vehicle_id": "monster-car-2",
+        "spawn_id": "lake_shore",
+        "initial": {
+          "control_values": 0,
+          "event_count": 0,
+          "recording": true,
+          "recording_samples": 1,
+          "run_valid": true,
+          "state_values": 33,
+          "tick": 0
+        },
+        "final": {
+          "control_values": 1920,
+          "event_count": 0,
+          "recording": true,
+          "recording_samples": 481,
+          "run_valid": true,
+          "state_values": 33,
+          "tick": 480
+        },
+        "snapshot_sha256": {
+          "damage_sha256": "0596cbfde75355a2ab2c0463d178b32e506b2de476592b27389c424fb53be992",
+          "events_sha256": "40baabada4c14cca3dd03226ff32a07d0311d900525e3fce9d718b82be0bee06",
+          "state_sha256": "7cd4f576fad296c71457b8889d8a9d110d481101fe92b52916bbda8f3f86273a",
+          "telemetry_sha256": "3df6d0c3beed5ccceef7421169ce826063c1334b22f5a058d9bab0d83c28eac9"
+        },
+        "control_tape_sha256": "6788a739fb3fae0904582de2df27464c19f2abfec6898fb548ae52f04257264b",
+        "recording_samples_sha256": "6c8f540c532a49a65c607d81ac50a365e627b5cbdecd6b7cc60f508543de3a45",
+        "recording_sample_width": 130,
+        "checkpoint_restore_same_build": true
+      }
+    ],
+    "probe_log": "tmp/rcv-native-geometry-20261211/observations-control.console.log"
+  },
+  "local_development_pairs": {
+    "scope": "Shared development VM, three alternating old-library fallback / prepared-library rounds; before final malformed-input guard. Not a GPU or final-source target qualification.",
+    "host": "vscode-megatron development VM; i5-10500",
+    "rows": [
+      {
+        "round": 0,
+        "backend": "old",
+        "vehicle": "bisonte",
+        "tick_cost": {
+          "maximum_us": 8287.0,
+          "mean_us": 4537.822916666667,
+          "median_us": 4238.0,
+          "minimum_us": 3080.0,
+          "p95_us": 6317.0,
+          "samples": 480
+        },
+        "trajectory_sha256": "5fca0b17386ab69953b47cbfc58928b682c225b877497bf986a56f3638c5722e",
+        "report": "tmp/rcv-native-geometry-20261211/pair-0-old-bisonte.json",
+        "binary_sha256": "ba8b3457485830f6fe261919b38e72e687a909f26470148fcda17ee03cc79be1"
+      },
+      {
+        "round": 0,
+        "backend": "old",
+        "vehicle": "monster",
+        "tick_cost": {
+          "maximum_us": 12056.0,
+          "mean_us": 4699.201041666666,
+          "median_us": 4423.0,
+          "minimum_us": 3619.0,
+          "p95_us": 6636.0,
+          "samples": 960
+        },
+        "trajectory_sha256": "7da6584b0478e423010776859b39252036c7c8cc2af8e9c267679980a59ea1c6",
+        "report": "tmp/rcv-native-geometry-20261211/pair-0-old-monster.json",
+        "binary_sha256": "ba8b3457485830f6fe261919b38e72e687a909f26470148fcda17ee03cc79be1"
+      },
+      {
+        "round": 0,
+        "backend": "prepared",
+        "vehicle": "bisonte",
+        "tick_cost": {
+          "maximum_us": 5646.0,
+          "mean_us": 2847.3,
+          "median_us": 2742.0,
+          "minimum_us": 2226.0,
+          "p95_us": 3856.0,
+          "samples": 480
+        },
+        "trajectory_sha256": "5fca0b17386ab69953b47cbfc58928b682c225b877497bf986a56f3638c5722e",
+        "report": "tmp/rcv-native-geometry-20261211/pair-0-prepared-bisonte.json",
+        "binary_sha256": "14685000f85806c88f62dca238a93856eebb4d24da9ba48feb239c1f9992826d"
+      },
+      {
+        "round": 0,
+        "backend": "prepared",
+        "vehicle": "monster",
+        "tick_cost": {
+          "maximum_us": 7165.0,
+          "mean_us": 3690.278125,
+          "median_us": 3482.0,
+          "minimum_us": 2842.0,
+          "p95_us": 5220.0,
+          "samples": 960
+        },
+        "trajectory_sha256": "7da6584b0478e423010776859b39252036c7c8cc2af8e9c267679980a59ea1c6",
+        "report": "tmp/rcv-native-geometry-20261211/pair-0-prepared-monster.json",
+        "binary_sha256": "14685000f85806c88f62dca238a93856eebb4d24da9ba48feb239c1f9992826d"
+      },
+      {
+        "round": 1,
+        "backend": "prepared",
+        "vehicle": "bisonte",
+        "tick_cost": {
+          "maximum_us": 5847.0,
+          "mean_us": 3060.3958333333335,
+          "median_us": 2888.0,
+          "minimum_us": 2343.0,
+          "p95_us": 4293.0,
+          "samples": 480
+        },
+        "trajectory_sha256": "5fca0b17386ab69953b47cbfc58928b682c225b877497bf986a56f3638c5722e",
+        "report": "tmp/rcv-native-geometry-20261211/pair-1-prepared-bisonte.json",
+        "binary_sha256": "14685000f85806c88f62dca238a93856eebb4d24da9ba48feb239c1f9992826d"
+      },
+      {
+        "round": 1,
+        "backend": "prepared",
+        "vehicle": "monster",
+        "tick_cost": {
+          "maximum_us": 8429.0,
+          "mean_us": 3634.7625,
+          "median_us": 3493.0,
+          "minimum_us": 2789.0,
+          "p95_us": 4691.0,
+          "samples": 960
+        },
+        "trajectory_sha256": "7da6584b0478e423010776859b39252036c7c8cc2af8e9c267679980a59ea1c6",
+        "report": "tmp/rcv-native-geometry-20261211/pair-1-prepared-monster.json",
+        "binary_sha256": "14685000f85806c88f62dca238a93856eebb4d24da9ba48feb239c1f9992826d"
+      },
+      {
+        "round": 1,
+        "backend": "old",
+        "vehicle": "bisonte",
+        "tick_cost": {
+          "maximum_us": 8227.0,
+          "mean_us": 3782.975,
+          "median_us": 3618.0,
+          "minimum_us": 2878.0,
+          "p95_us": 5289.0,
+          "samples": 480
+        },
+        "trajectory_sha256": "5fca0b17386ab69953b47cbfc58928b682c225b877497bf986a56f3638c5722e",
+        "report": "tmp/rcv-native-geometry-20261211/pair-1-old-bisonte.json",
+        "binary_sha256": "ba8b3457485830f6fe261919b38e72e687a909f26470148fcda17ee03cc79be1"
+      },
+      {
+        "round": 1,
+        "backend": "old",
+        "vehicle": "monster",
+        "tick_cost": {
+          "maximum_us": 9081.0,
+          "mean_us": 4668.389583333334,
+          "median_us": 4479.0,
+          "minimum_us": 3522.0,
+          "p95_us": 6509.0,
+          "samples": 960
+        },
+        "trajectory_sha256": "7da6584b0478e423010776859b39252036c7c8cc2af8e9c267679980a59ea1c6",
+        "report": "tmp/rcv-native-geometry-20261211/pair-1-old-monster.json",
+        "binary_sha256": "ba8b3457485830f6fe261919b38e72e687a909f26470148fcda17ee03cc79be1"
+      },
+      {
+        "round": 2,
+        "backend": "old",
+        "vehicle": "bisonte",
+        "tick_cost": {
+          "maximum_us": 8339.0,
+          "mean_us": 3531.675,
+          "median_us": 3271.0,
+          "minimum_us": 2825.0,
+          "p95_us": 5102.0,
+          "samples": 480
+        },
+        "trajectory_sha256": "5fca0b17386ab69953b47cbfc58928b682c225b877497bf986a56f3638c5722e",
+        "report": "tmp/rcv-native-geometry-20261211/pair-2-old-bisonte.json",
+        "binary_sha256": "ba8b3457485830f6fe261919b38e72e687a909f26470148fcda17ee03cc79be1"
+      },
+      {
+        "round": 2,
+        "backend": "old",
+        "vehicle": "monster",
+        "tick_cost": {
+          "maximum_us": 10385.0,
+          "mean_us": 4383.394791666667,
+          "median_us": 4141.0,
+          "minimum_us": 3484.0,
+          "p95_us": 5992.0,
+          "samples": 960
+        },
+        "trajectory_sha256": "7da6584b0478e423010776859b39252036c7c8cc2af8e9c267679980a59ea1c6",
+        "report": "tmp/rcv-native-geometry-20261211/pair-2-old-monster.json",
+        "binary_sha256": "ba8b3457485830f6fe261919b38e72e687a909f26470148fcda17ee03cc79be1"
+      },
+      {
+        "round": 2,
+        "backend": "prepared",
+        "vehicle": "bisonte",
+        "tick_cost": {
+          "maximum_us": 4534.0,
+          "mean_us": 2691.2208333333333,
+          "median_us": 2546.0,
+          "minimum_us": 2191.0,
+          "p95_us": 3749.0,
+          "samples": 480
+        },
+        "trajectory_sha256": "5fca0b17386ab69953b47cbfc58928b682c225b877497bf986a56f3638c5722e",
+        "report": "tmp/rcv-native-geometry-20261211/pair-2-prepared-bisonte.json",
+        "binary_sha256": "14685000f85806c88f62dca238a93856eebb4d24da9ba48feb239c1f9992826d"
+      },
+      {
+        "round": 2,
+        "backend": "prepared",
+        "vehicle": "monster",
+        "tick_cost": {
+          "maximum_us": 8887.0,
+          "mean_us": 3526.617708333333,
+          "median_us": 3331.0,
+          "minimum_us": 2752.0,
+          "p95_us": 4862.0,
+          "samples": 960
+        },
+        "trajectory_sha256": "7da6584b0478e423010776859b39252036c7c8cc2af8e9c267679980a59ea1c6",
+        "report": "tmp/rcv-native-geometry-20261211/pair-2-prepared-monster.json",
+        "binary_sha256": "14685000f85806c88f62dca238a93856eebb4d24da9ba48feb239c1f9992826d"
+      }
+    ]
+  },
+  "target_bundle": {
+    "archive_sha256": "9c0e4f63cb6e3ad666465b98ed14cef1a757a952b2208fadb3694f883604aa0b",
+    "files_manifest_sha256": "bae6488017f5d36198f8a7a3969601bc41e76f1578d83678a587a7c0bcc29c72",
+    "before_commit": "364dad5fb",
+    "after_inputs": "manifest SHA-256 values of final guarded files",
+    "native_before_sha256": "ba8b3457485830f6fe261919b38e72e687a909f26470148fcda17ee03cc79be1",
+    "native_after_sha256": "14685000f85806c88f62dca238a93856eebb4d24da9ba48feb239c1f9992826d"
+  },
+  "target_status": "fresh Megatron paired roster in progress; previous roster retained as diagnostic because local VM functional checks overlapped 22:17\u201322:18 UTC",
+  "open_gates": [
+    "native Windows build and geometry parity",
+    "exported packages and required CI",
+    "whole-app rendered target performance",
+    "500 us mean target",
+    "physical calibration",
+    "separate preparation and retained-memory cost acceptance"
+  ]
+}

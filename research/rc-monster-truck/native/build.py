@@ -366,12 +366,15 @@ def run_parity_test(library: Path, godot_arg: Path | None, lock: dict) -> None:
         "physics/ground_vehicle/vehicle_environment.gd",
         "physics/ground_vehicle/vehicle_data.gd",
         "physics/ground_vehicle/course.gd",
+        "physics/ground_vehicle/airfield_track.gd",
         "data/lake_loader.gd",
         "data/fields/lake.json",
         "data/vehicles/ground/mt8_bisonte.json",
         "data/ground_vehicle/practice.json",
+        "data/ground_vehicle/airfield_track.json",
     ])
     shutil.copy2(HERE / "parity_harness.gd", project / "parity_harness.gd")
+    shutil.copy2(HERE / "geometry_parity.gd", project / "geometry_parity.gd")
     receipt_source = locked.TOOL_ROOT / "build-receipt.json"
     if receipt_source.is_file():
         receipt_destination = project / "native/ground_vehicle/build-receipt.json"

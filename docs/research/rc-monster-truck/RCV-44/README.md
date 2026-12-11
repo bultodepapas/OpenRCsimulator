@@ -6,7 +6,7 @@ The reference session reproduces the cost without rendering or scene listeners. 
 
 ## Attribution
 
-Sources are committed `0cc8a9cfdaa6fc60fcd8226bbf108f915154eaa3`, pinned Godot `4.8.beta2.official.cafc17a19`, Linux development VM `vscode-megatron` on an i5-10500. The relevant car/kernel sources match baseline `d73405fcd`; the separate Uranio preparation checked 596 committed files. Unrelated ray-tracing work was preserved and excluded from the car source comparison.
+The physics/session measurement inputs are committed `0cc8a9cfdaa6fc60fcd8226bbf108f915154eaa3`, using pinned Godot `4.8.beta2.official.cafc17a19` on Linux development VM `vscode-megatron`, i5-10500. The cost-tool repairs and regression cases were tested as working files identified by SHA-256 in `summary.json`, then committed in `364dad5fb`; the earlier timing probes did not use that later tool version. The relevant car/kernel sources match baseline `d73405fcd`; the separate Uranio preparation checked 596 committed files. Unrelated ray-tracing work was preserved and excluded from the car source comparison.
 
 The synthetic practice-course benchmark measured Bisonte at **11.56 ms mean / 18.31 ms p95 per tick** before native installation, without recording. Recording measured 12.23 / 18.37 ms. At 240 Hz the wall-time interval is **4.167 ms**; the model cannot maintain real time with these tick costs.
 

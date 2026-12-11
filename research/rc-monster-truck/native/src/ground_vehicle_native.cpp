@@ -2,6 +2,7 @@
 // Copyright (c) 2026 OpenRCsimulator contributors
 
 #include "ground_vehicle_kernel.hpp"
+#include "airfield_geometry.hpp"
 
 #include <godot_cpp/classes/ref_counted.hpp>
 #include <godot_cpp/classes/file_access.hpp>
@@ -38,6 +39,7 @@ constexpr const char *kSolverVersion = "openrc-ground-vehicle-dynamics-rk4-v6";
 constexpr int64_t kAbiVersion = 1;
 constexpr int64_t kStateSize = 31;
 constexpr int64_t kMaximumHullProbes = 64;
+using AirfieldIds = std::array<godot::String, 2 * openrc::airfield_geometry::kMaximumFeaturesPerGroup>;
 
 godot::Variant lookup(const godot::Dictionary &dictionary, const char *key) {
 	return dictionary.get(godot::StringName(key), godot::Variant());
@@ -48,6 +50,124 @@ bool read_number(const godot::Dictionary &dictionary, const char *key, double &o
 	if (value.get_type() != godot::Variant::FLOAT && value.get_type() != godot::Variant::INT) return false;
 	out = static_cast<double>(value);
 	return std::isfinite(out);
+}
+
+// Only decode geometry fields. Track metadata, walls and spawns are handled by
+// their existing callers; an unsupported shape falls back to the reference.
+bool read_airfield_track(const godot::Dictionary &dictionary, openrc::airfield_geometry::Track &track,
+		AirfieldIds &ids) {
+	using namespace openrc::airfield_geometry;
+	if (dictionary.is_empty()) return true;
+	track.present = true;
+	if (!read_number(dictionary, "center_north_m", track.center_north) ||
+			!read_number(dictionary, "center_east_m", track.center_east) ||
+			!read_number(dictionary, "half_straight_m", track.length) ||
+			!read_number(dictionary, "radius_m", track.radius) ||
+			!read_number(dictionary, "lane_width_m", track.lane_width) ||
+			!read_number(dictionary, "shoulder_m", track.shoulder) ||
+			!read_number(dictionary, "pad_height_m", track.pad_height) ||
+			!read_number(dictionary, "bank_height_m", track.bank_height) ||
+			!read_number(dictionary, "technical_width_m", track.technical_width)) return false;
+	for (double dimension : {track.length, track.radius, track.lane_width, track.shoulder, track.technical_width}) {
+		if (dimension <= 0.0 || dimension > 100.0) return false;
+	}
+	if (track.pad_height < 0.0 || track.pad_height > 0.2 ||
+			track.bank_height < 0.0 || track.bank_height > 2.0) return false;
+	const godot::Variant access_value = lookup(dictionary, "access");
+	if (access_value.get_type() != godot::Variant::DICTIONARY) return false;
+	const godot::Dictionary access = static_cast<godot::Dictionary>(access_value);
+	if (!read_number(access, "north_min_m", track.access_north_min) ||
+			!read_number(access, "north_max_m", track.access_north_max) ||
+			!read_number(access, "east_m", track.access_east) ||
+			!read_number(access, "width_m", track.access_width) ||
+			track.access_north_min >= track.access_north_max || track.access_width <= 0.0) return false;
+	for (const char *group_name : {"ramps", "rollers"}) {
+		const godot::Variant group_value = lookup(dictionary, group_name);
+		if (group_value.get_type() != godot::Variant::ARRAY) return false;
+		const godot::Array group = static_cast<godot::Array>(group_value);
+		if (group.size() > static_cast<int64_t>(kMaximumFeaturesPerGroup)) return false;
+		for (int64_t index = 0; index < group.size(); ++index) {
+			const godot::Variant value = group[index];
+			if (value.get_type() != godot::Variant::DICTIONARY) return false;
+			const godot::Dictionary item = static_cast<godot::Dictionary>(value);
+			const godot::Variant id = lookup(item, "id");
+			if (id.get_type() != godot::Variant::STRING) return false;
+			ids[track.feature_count] = static_cast<godot::String>(id);
+			if (ids[track.feature_count].is_empty()) return false;
+			Feature &feature = track.features[track.feature_count];
+			if (!read_number(item, "north_m", feature.north) ||
+					!read_number(item, "east_m", feature.east) ||
+					!read_number(item, "height_m", feature.height) ||
+					!read_number(item, "approach_m", feature.approach) ||
+					!read_number(item, "deck_m", feature.deck) ||
+					!read_number(item, "descent_m", feature.descent) ||
+					!read_number(item, "width_m", feature.width) ||
+					feature.height < 0.0 || feature.height > 2.0 || feature.approach <= 0.0 ||
+					feature.deck < 0.0 || feature.descent <= 0.0 || feature.width <= 0.0) return false;
+			++track.feature_count;
+		}
+	}
+	return true;
+}
+
+bool read_airfield_coordinates(const godot::Variant &north_value, const godot::Variant &east_value,
+		double &north, double &east) {
+	if ((north_value.get_type() != godot::Variant::FLOAT && north_value.get_type() != godot::Variant::INT) ||
+			(east_value.get_type() != godot::Variant::FLOAT && east_value.get_type() != godot::Variant::INT)) return false;
+	north = static_cast<double>(north_value);
+	east = static_cast<double>(east_value);
+	return std::isfinite(north) && std::isfinite(east);
+}
+
+bool read_airfield_geometry(const godot::Variant &surfaces_value, const godot::Variant &track_value,
+		godot::PackedFloat64Array &surfaces, openrc::airfield_geometry::Track &track, AirfieldIds &ids) {
+	using namespace openrc::airfield_geometry;
+	if (surfaces_value.get_type() != godot::Variant::PACKED_FLOAT64_ARRAY ||
+			track_value.get_type() != godot::Variant::DICTIONARY) return false;
+	surfaces = static_cast<godot::PackedFloat64Array>(surfaces_value);
+	if (!valid_surface_table(surfaces.ptr(), static_cast<std::size_t>(surfaces.size()))) return false;
+	return read_airfield_track(static_cast<godot::Dictionary>(track_value), track, ids);
+}
+
+godot::Dictionary airfield_geometry_result(double north, double east, const double *values, std::size_t size,
+		const openrc::airfield_geometry::Track &track, const AirfieldIds &ids) {
+	using namespace openrc::airfield_geometry;
+	const auto base = sample_terrain(north, east, values, size);
+	const Overlay overlay = sample_track(track, north, east);
+	if (!std::isfinite(base[0]) || !std::isfinite(base[1]) || !std::isfinite(base[2]) ||
+			!std::isfinite(overlay.height) || !std::isfinite(overlay.dn) || !std::isfinite(overlay.de) ||
+			!std::isfinite(overlay.coverage)) return {};
+	godot::String feature_id;
+	switch (overlay.feature) {
+		case FeatureId::NONE: break;
+		case FeatureId::DIRT_LOOP: feature_id = "dirt_loop"; break;
+		case FeatureId::WALL_SLALOM: feature_id = "wall_slalom"; break;
+		case FeatureId::ACCESS: feature_id = "access"; break;
+		case FeatureId::BANKED_TURN: feature_id = "banked_turn"; break;
+		case FeatureId::CUSTOM: feature_id = ids[overlay.custom_feature]; break;
+	}
+	godot::Dictionary overlay_result;
+	overlay_result["height_m"] = overlay.height;
+	overlay_result["dn"] = overlay.dn;
+	overlay_result["de"] = overlay.de;
+	overlay_result["coverage"] = overlay.coverage;
+	overlay_result["feature_id"] = feature_id;
+	godot::Dictionary result;
+	result["terrain"] = godot::PackedFloat64Array{base[0], base[1], base[2]};
+	result["overlay"] = overlay_result;
+	return result;
+}
+
+godot::Dictionary calculate_airfield_geometry(const godot::Variant &north_value, const godot::Variant &east_value,
+		const godot::Variant &surfaces_value, const godot::Variant &track_value) {
+	double north = 0.0;
+	double east = 0.0;
+	if (!read_airfield_coordinates(north_value, east_value, north, east)) return {};
+	godot::PackedFloat64Array surfaces;
+	openrc::airfield_geometry::Track track;
+	AirfieldIds ids;
+	if (!read_airfield_geometry(surfaces_value, track_value, surfaces, track, ids)) return {};
+	return airfield_geometry_result(north, east, surfaces.ptr(), static_cast<std::size_t>(surfaces.size()), track, ids);
 }
 
 bool read_bool(const godot::Dictionary &dictionary, const char *key, bool &out) {
@@ -580,6 +700,55 @@ godot::PackedFloat64Array compose_lake_terrain(
 
 } // namespace
 
+// Each instance owns a detached, immutable geometry snapshot. The only bound
+// operation is sampling; direct construction leaves the context unprepared.
+class OpenRCAirfieldGeometry final : public godot::RefCounted {
+	GDCLASS(OpenRCAirfieldGeometry, godot::RefCounted)
+
+private:
+	friend class OpenRCGroundVehicleNative;
+
+	bool prepared_ = false;
+	std::vector<double> surfaces_;
+	openrc::airfield_geometry::Track track_;
+	AirfieldIds ids_;
+
+	bool prepare(const godot::Variant &surfaces_value, const godot::Variant &track_value) {
+		if (prepared_) return false;
+		godot::PackedFloat64Array surfaces;
+		openrc::airfield_geometry::Track track;
+		AirfieldIds ids;
+		if (!read_airfield_geometry(surfaces_value, track_value, surfaces, track, ids)) return false;
+		std::vector<double> detached;
+		if (!surfaces.is_empty()) {
+			const double *values = surfaces.ptr();
+			detached.assign(values, values + static_cast<std::size_t>(surfaces.size()));
+		}
+		track_ = track;
+		ids_ = ids;
+		surfaces_.swap(detached);
+		prepared_ = true;
+		return true;
+	}
+
+protected:
+	static void _bind_methods() {
+		godot::ClassDB::bind_method(godot::D_METHOD("sample", "north", "east"), &OpenRCAirfieldGeometry::sample);
+	}
+
+public:
+	godot::Dictionary sample(const godot::Variant &north_value, const godot::Variant &east_value) const {
+		try {
+			double north = 0.0;
+			double east = 0.0;
+			if (!prepared_ || !read_airfield_coordinates(north_value, east_value, north, east)) return {};
+			return airfield_geometry_result(north, east, surfaces_.data(), surfaces_.size(), track_, ids_);
+		} catch (...) {
+			return {};
+		}
+	}
+};
+
 class OpenRCGroundVehicleNative final : public godot::RefCounted {
 	GDCLASS(OpenRCGroundVehicleNative, godot::RefCounted)
 
@@ -589,6 +758,8 @@ protected:
 		godot::ClassDB::bind_method(godot::D_METHOD("backend_identity"), &OpenRCGroundVehicleNative::backend_identity);
 		godot::ClassDB::bind_method(godot::D_METHOD("echo_float64", "values"), &OpenRCGroundVehicleNative::echo_float64);
 		godot::ClassDB::bind_method(godot::D_METHOD("sample_lake_terrain", "lake", "north", "east", "base"), &OpenRCGroundVehicleNative::sample_lake_terrain);
+		godot::ClassDB::bind_method(godot::D_METHOD("sample_airfield_geometry", "north", "east", "surfaces", "track"), &OpenRCGroundVehicleNative::sample_airfield_geometry);
+		godot::ClassDB::bind_method(godot::D_METHOD("prepare_airfield_geometry", "surfaces", "track"), &OpenRCGroundVehicleNative::prepare_airfield_geometry);
 		godot::ClassDB::bind_method(godot::D_METHOD("evaluate", "state", "model", "controls", "road_batch", "calculate_energy", "adaptive_friction"), &OpenRCGroundVehicleNative::evaluate);
 	}
 
@@ -646,6 +817,27 @@ public:
 	godot::PackedFloat64Array sample_lake_terrain(const godot::Dictionary &lake,
 			double north, double east, const godot::PackedFloat64Array &base) const {
 		return compose_lake_terrain(lake, north, east, base);
+	}
+
+	godot::Dictionary sample_airfield_geometry(const godot::Variant &north, const godot::Variant &east,
+			const godot::Variant &surfaces, const godot::Variant &track) const {
+		try {
+			return calculate_airfield_geometry(north, east, surfaces, track);
+		} catch (...) {
+			return {};
+		}
+	}
+
+	godot::Ref<OpenRCAirfieldGeometry> prepare_airfield_geometry(
+			const godot::Variant &surfaces, const godot::Variant &track) const {
+		try {
+			godot::Ref<OpenRCAirfieldGeometry> context;
+			context.instantiate();
+			if (context.is_null() || !context->prepare(surfaces, track)) return {};
+			return context;
+		} catch (...) {
+			return {};
+		}
 	}
 
 	godot::Dictionary evaluate(const godot::Variant &state_value,
@@ -710,6 +902,7 @@ public:
 
 void initialize_openrc_ground_vehicle(godot::ModuleInitializationLevel level) {
 	if (level == godot::MODULE_INITIALIZATION_LEVEL_SCENE) {
+		godot::ClassDB::register_class<OpenRCAirfieldGeometry>();
 		godot::ClassDB::register_class<OpenRCGroundVehicleNative>();
 	}
 }

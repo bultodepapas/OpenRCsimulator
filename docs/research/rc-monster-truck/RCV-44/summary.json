@@ -1,5 +1,9 @@
 {
-  "source_commit": "0cc8a9cfdaa6fc60fcd8226bbf108f915154eaa3",
+  "physics_session_source_commit": "0cc8a9cfdaa6fc60fcd8226bbf108f915154eaa3",
+  "cost_tool_test_source": {
+    "identity": "source_files SHA-256 values; tested as working files after physics timing probes",
+    "subsequently_committed_in": "364dad5fb"
+  },
   "engine": "4.8.beta2.official.cafc17a19",
   "host": "vscode-megatron; Linux development VM on i5-10500",
   "scope": "headless session attribution; single-cycle shared-host timings, not qualified display or hardware performance",

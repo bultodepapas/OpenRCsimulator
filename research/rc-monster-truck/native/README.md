@@ -16,6 +16,14 @@ The [v6 passivity evidence](../../../docs/research/rc-monster-truck/RCV-runtime/
 
 The [RCV-09-R2 handling revision](../../../docs/research/rc-monster-truck/RCV-handling/README.md) adds mobility-metric friction-circle projection, a 128-sweep cap with adaptive update tolerances, cached mobility blocks, corrected hub slip-angle telemetry and optional fixed axle brake allocation. Cap exhaustion remains a bounded result, not a convergence certificate.
 
+## Prepared airfield geometry
+
+Current builds also expose `prepare_airfield_geometry(surface_rects, track)`. It validates and copies the legacy float64 surface table and the track's geometry once, returning a session-owned `OpenRCAirfieldGeometry` context. `sample(north, east)` returns separate dry terrain and track overlay channels; it does not cache coordinates or sampled values. The optional stateless `sample_airfield_geometry` entry exercises the same calculations with per-call decoding for comparison checks. Unsupported preparation returns null, and malformed queries return an empty dictionary.
+
+Ground sessions opt into `AirfieldCourse.prepare_road`, which owns a separate snapshot of the sampler inputs, including explicit copies of packed leaves. Lake composition precedes the track overlay; normals, materials, wet metadata, nearby walls and scenery diagnostics retain their script paths. Public `AirfieldCourse.sample` and the default `Environment.course_road` continue to observe their caller's current course. Missing optional methods and the forced reference backend use the script samplers.
+
+The context is compiled into the existing ground extension, so its source and binary hashes enter the existing session/backend identities. It has no mutable configuration methods and adds no global cache. The build parity harness compares both geometry entry points against the script samplers by float64 bytes. The standalone `geometry_parity.gd` additionally checks complete prepared-road outputs, source mutation isolation and fallback; run it through the checked runner with a current verified extension installed. [RCV-45](../../../docs/research/rc-monster-truck/RCV-45/README.md) records the measured inputs, results and platform limits.
+
 ## Pinned build tools
 
 The [toolchain lock](toolchain-lock.json) pins Godot `4.8.beta2.official.cafc17a19`, extension API `4.7`, godot-cpp `10.0.0-stable` at `507ed9d840c01a3c5b2a39af8bb4000bfac30bf5`, SCons `4.10.1` (including the wheel hash), and Python `3.9+`. The [GDU-03 checks](../../../docs/research/engine-upgrade/GDU-03/native/README.md) used beta1; their results and earlier evidence retain their original engine identity.
