@@ -411,3 +411,21 @@ accepted the isolated candidate report. The [receipt](2026-12-11-release-v052/qu
 retains the unchanged-input comparison, reused baseline identity, candidate
 report and checked-runner evidence. This is sampled Linux model consistency,
 not physical validation or native-package qualification.
+
+### 2026-12-11 v0.5.3 metadata renewal
+
+The repaired release candidate at `01554a058` plus version `0.5.3` reused the
+qualified v0.5.2 report only after all 153 recorded source hashes and the strict
+updater matched the current baseline on the same Linux x86_64 host and pinned
+Godot 4.8 beta2. Of the 152 qualified inputs, only the project version changed.
+The renewed aggregate is
+`140db438a6d03c64260e8eb188e0fb1bc67b8749f60c050edd721ce4e38bdf8c`.
+
+The isolated candidate initially refused all three historical-source leaves;
+all other numerical and provenance fields matched exactly. Renewed generator
+and updater checks passed. Separate physics-comment and version mutations were
+refused and restored, then both checks passed again. Aircraft bytes and stored
+historical provenance remain unchanged. The [qualification receipt](2026-12-11-release-v053/qualification.json)
+retains source and checked-log identities; its [candidate report](2026-12-11-release-v053/candidate-report.json)
+and linked baseline retain the numerical comparison. This establishes sampled
+Linux model consistency, not physical or native-platform qualification.

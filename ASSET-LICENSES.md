@@ -18,7 +18,7 @@ The [aircraft licensing guide](docs/AIRCRAFT-LICENSING.md#aircraft-decision-tabl
 | Procedural aircraft, other vehicle deliveries and their paints | Existing contributor licenses, [aircraft records](docs/AIRCRAFT-LICENSING.md), [source deliveries](assets/source-deliveries/README.md) and [paint sources](app/assets/vehicle-paints/SOURCE.txt). | Review the exact contribution and dependencies. Neither original authorship nor public source alone establishes an official-only reservation. |
 | OpenRacer-derived FPV frame | [GPLv3 notice and matching-source recipe](app/assets/multirotors/openrc-fpv5/NOTICE.md). | Preserve GPL rights, notices and a compliant matching-source route. Verify preferred editable source; reproduction alone is not complete source-clearance evidence. |
 
-The owner's 2026-12-11 confirmation covers this requested new public release. Candidate `v0.5.1` did not pass its checks and was not published; `v0.5.2` repairs test teardown and version metadata with the same covered models and adaptations. The confirmation does not establish permission for unrelated uses or further releases.
+The owner's 2026-12-11 confirmation covers this requested new public release. Candidates `v0.5.1` and `v0.5.2` failed checks and were not published; `v0.5.3` repairs those checks and generated metadata with the same covered models and adaptations. The confirmation does not establish permission for unrelated uses or further releases.
 
 ## Other resource families
 
