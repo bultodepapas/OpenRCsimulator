@@ -54,7 +54,24 @@ godtest campaign porter-pass mustang-pass bisonte-drive nitro-drive blimp-cruise
 godtest run bisonte-drive --sample-s 6
 godtest run blimp-cruise --camera pilot
 godtest report --brief /path/to/retained-run-or-suite
+godtest report --latest --brief
+godtest runs
 ```
+
+Every completed case prints a one-screen summary and writes it as `summary.json`:
+result and verdict fields, the root cause (the earliest decisive failure: supervisor
+fault, engine crash, driver fault, first failed phase, first engine error, first
+reducer issue) with where to look next, backend and renderer, a phase table
+(wall seconds, simulation/wall ratio, frame percentiles, FPS, 1% low, frames over
+33 ms), the slowest frames with their phase, loading times against targets, static
+memory growth with per-Home-visit values, engine error and warning counts with the
+first records, the state snapshot at the first failure, and deduplicated issues.
+`report --brief` prints the same screen for a retained run or suite; `--json`
+prints the structured summary; `report` without flags keeps the short verdict JSON.
+`report` never rewrites retained `report.json`, `report.html` or `summary.json`
+unless `--rebuild` is given. `runs` lists the newest runs and suites under the
+output root with their recorded verdicts and root causes; `report --latest`
+summarizes the newest one.
 
 `quick` flies the Stik smoke scenario, the X-Cell .60 trainer and the ION R5 quad.
 Each rotor flight starts on its Club Field pad, arms, climbs and holds position

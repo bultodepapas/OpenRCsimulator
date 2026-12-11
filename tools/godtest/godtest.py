@@ -13,6 +13,7 @@ import sys
 import time
 import uuid
 
+import brief
 import catalog
 from analysis import compare, report
 from runner import ROOT, run, write_json, read_json, check_frozen, file_hash
@@ -79,9 +80,15 @@ def parser():
         command.add_argument("--godot", help="native editor/debug executable")
         command.add_argument("--snapshot", type=Path, help="reuse a verified prior snapshot.json instead of copying another project")
         command.add_argument("--out", type=Path, help="fresh run directory; suite creates numbered children")
-    command = sub.add_parser("report", help="rebuild a retained run or suite report", allow_abbrev=False)
-    command.add_argument("directory", type=Path)
-    command.add_argument("--brief", action="store_true", help="show flight results and failure reasons as text")
+    command = sub.add_parser("report", help="summarize a retained run or suite; --rebuild rewrites its report files", allow_abbrev=False)
+    command.add_argument("directory", type=Path, nargs="?", help="run or suite directory (omit with --latest)")
+    command.add_argument("--latest", action="store_true", help="the most recent run or suite under the output root")
+    command.add_argument("--brief", action="store_true", help="one-screen text: result, root cause, phases, hitches, memory, engine errors")
+    command.add_argument("--json", action="store_true", dest="as_json", help="print the structured summary (summary.json) instead of text")
+    command.add_argument("--rebuild", action="store_true", help="rewrite report.json, report.html and summary.json in the retained directory")
+    command = sub.add_parser("runs", help="list recent runs and suites under the output root, newest first", allow_abbrev=False)
+    command.add_argument("--root", type=Path, help="output root (default: the launcher's output root)")
+    command.add_argument("--limit", type=int, default=20)
     command = sub.add_parser("compare", allow_abbrev=False)
     command.add_argument("--baseline", type=Path, required=True)
     command.add_argument("--candidate", type=Path, required=True)
@@ -93,7 +100,7 @@ def parser():
     return result
 
 
-ORCHESTRATOR_INPUTS = ("godtest.py", "catalog.py", "analysis.py", "tour_report.py", "runner.py",
+ORCHESTRATOR_INPUTS = ("godtest.py", "catalog.py", "analysis.py", "tour_report.py", "runner.py", "brief.py",
                        "frame_monitor.py", "hardware.py", "isolation.py", "admission.py",
                        "resource_coverage.py", "pace_windows.py", "render_evidence.py", "gpu_coverage.py",
                        "graphics_evidence.py", "activity_evidence.py")
@@ -115,13 +122,56 @@ def _tour_success(result: dict) -> bool:
 
 
 def _case_success(result: dict) -> bool:
-    monitoring = result.get("monitoring", {})
-    return (result.get("data") == "valid" and result.get("coverage") == "complete" and
-            ((result.get("requested_headless") is True and result.get("rendered") is False and
-              result.get("rendering", {}).get("status") == "not_requested") or
-             (result.get("requested_headless") is False and result.get("rendered") is True and
-              result.get("rendering", {}).get("status") == "complete" and
-              (not monitoring.get("required") or monitoring.get("complete") is True))))
+    return brief.passed(result)
+
+
+def list_runs(root: Path, limit: int = 20) -> list[dict]:
+    """Retained runs and suites directly under `root`, newest first, with their recorded verdicts."""
+    entries = []
+    if not root.is_dir():
+        return entries
+    for child in root.iterdir():
+        if not child.is_dir():
+            continue
+        try:
+            modified = child.stat().st_mtime
+            if (child / "suite.json").is_file():
+                suite = read_json(child / "suite.json", 16 * 1024 * 1024)
+                cases = suite.get("cases") if isinstance(suite.get("cases"), list) else []
+                entries.append({"path": str(child), "kind": "suite", "modified": modified, "suite": suite.get("suite"),
+                                "cases": len(cases), "complete": suite.get("complete"),
+                                "scenarios": [case.get("scenario") for case in cases if isinstance(case, dict)][:8]})
+            elif (child / "manifest.requested.json").is_file():
+                summary = read_json(child / "summary.json", 16 * 1024 * 1024) if (child / "summary.json").is_file() else {}
+                if not summary and (child / "report.json").is_file():
+                    summary = read_json(child / "report.json", 64 * 1024 * 1024)
+                    summary["passed"] = brief.passed(summary)
+                manifest = read_json(child / "manifest.requested.json", 65536) if not summary else {}
+                cause = summary.get("root_cause") if isinstance(summary.get("root_cause"), dict) else None
+                entries.append({"path": str(child), "kind": "run", "modified": modified,
+                                "scenario": summary.get("scenario") or manifest.get("id"), "aircraft": summary.get("aircraft") or manifest.get("aircraft"),
+                                "passed": summary.get("passed") if summary else None, "execution": summary.get("execution"),
+                                "root_cause": cause.get("text") if cause else None, "finished": (child / "execution.json").is_file()})
+        except (OSError, ValueError, UnicodeError):
+            entries.append({"path": str(child), "kind": "unreadable", "modified": child.stat().st_mtime if child.exists() else 0})
+    entries.sort(key=lambda item: item["modified"], reverse=True)
+    return entries[:max(1, limit)]
+
+
+def _print_runs(entries: list[dict]) -> None:
+    if not entries:
+        print("no retained runs; run a scenario first (godtest run smoke --headless)")
+        return
+    for item in entries:
+        stamp = time.strftime("%Y-%m-%d %H:%M", time.localtime(item["modified"]))
+        if item["kind"] == "suite":
+            print(f"{stamp}  suite  {item.get('suite')}  cases={item.get('cases')} complete={item.get('complete')}  {item['path']}")
+        elif item["kind"] == "run":
+            verdict = "PASS" if item.get("passed") else ("unfinished" if not item.get("finished") else "FAIL" if item.get("passed") is False else "unreported")
+            cause = f"  cause: {item['root_cause']}" if item.get("root_cause") else ""
+            print(f"{stamp}  run    {item.get('scenario')}/{item.get('aircraft')}  {verdict}  {item['path']}{cause}")
+        else:
+            print(f"{stamp}  ?      {item['path']}")
 
 
 def _pending_case(directory: Path, index: int, manifest: dict, *, state: str = "pending", attempts=None) -> dict:
@@ -489,37 +539,52 @@ def verify_campaign_roster(index: dict) -> None:
         seen.add(path)
 
 
-def _report_command(directory: Path, brief: bool) -> int:
+def _report_command(directory: Path, show_brief: bool, *, rebuild: bool = False, as_json: bool = False) -> int:
+    """Summarize retained evidence. Nothing is rewritten unless --rebuild asks for it."""
+    directory = directory.resolve()
     if (directory / "suite.json").is_file():
         suite = read_json(directory / "suite.json")
         if suite.get("suite") == "performance-tour-v1":
             from tour_report import report_tour
-            result = report_tour(directory)
+            result = report_tour(directory, write=rebuild)
             passed = _tour_success(result)
             summary = {key: result[key] for key in ("run_dir", "suite", "data", "coverage", "performance", "issues")}
             cases = result["cases"]
+            if show_brief:
+                print(f"{suite.get('suite')}  cases={len(cases)}  collection_complete={suite.get('complete')}"
+                      f"  report={'passed' if passed else 'failed'}")
+                for case in cases:
+                    _print_brief_case(case)
+                for issue in summary.get("issues", []):
+                    print(f"  {issue}")
+                print(f"Performance: {summary['performance']}")
         else:
             if suite.get("suite") == "campaign":
                 verify_campaign_roster(suite)
-            cases = [report(Path(entry["run_dir"])) for entry in suite.get("cases", [])]
+            entries = [entry for entry in suite.get("cases", []) if isinstance(entry, dict) and entry.get("run_dir")]
+            cases = [report(Path(entry["run_dir"]), write=rebuild) for entry in entries]
+            summaries = [brief.summarize(case, Path(entry["run_dir"])) for case, entry in zip(cases, entries)]
+            if rebuild:
+                for item, entry in zip(summaries, entries):
+                    write_json(Path(entry["run_dir"]) / "summary.json", item)
             passed = bool(cases) and suite.get("complete") is True and all(_case_success(case) for case in cases)
-            summary = {"suite": suite.get("suite"), "complete": suite.get("complete"), "cases": cases}
-        if brief:
-            print(f"{suite.get('suite')}  cases={len(cases)}  collection_complete={suite.get('complete')}"
-                  f"  report={'passed' if passed else 'failed'}")
-            for case in cases:
-                _print_brief_case(case)
-            for issue in summary.get("issues", []):
-                print(f"  {issue}")
-            if "performance" in summary:
-                print(f"Performance: {summary['performance']}")
+            summary = {"suite": suite.get("suite"), "complete": suite.get("complete"), "passed": passed, "run_dir": str(directory),
+                       "cases": summaries if as_json else cases}
+            if show_brief:
+                print(f"SUITE    {'PASS' if passed else 'FAIL'}  {suite.get('suite')}  cases={len(cases)}  collection_complete={suite.get('complete')}  dir={directory}")
+                for item in summaries:
+                    print(brief.render(item, compact=len(summaries) > 3))
     else:
-        case = report(directory)
+        case = report(directory, write=rebuild)
         passed = _case_success(case)
-        summary = {key: case[key] for key in ("run_dir", "execution", "data", "coverage", "flight", "performance", "issues")}
-        if brief:
-            _print_brief_case(case)
-    if not brief:
+        summary = brief.summarize(case, directory)
+        if rebuild:
+            write_json(directory / "summary.json", summary)
+        if show_brief:
+            print(brief.render(summary))
+        elif not as_json:
+            summary = {key: case[key] for key in ("run_dir", "execution", "data", "coverage", "flight", "performance", "issues")}
+    if as_json or not show_brief:
         print(json.dumps(summary, indent=2))
     return 0 if passed else 1
 
@@ -548,8 +613,19 @@ def main(argv=None) -> int:
                 return 0
             print(json.dumps({"suite": "all-v1", "all": catalog.ALL_V1, "quick": catalog.QUICK, "performance-tour-v1": list(catalog.TOUR_AIRCRAFT), "scenarios": scenarios, "aircraft": [*catalog.AIRCRAFT, *catalog.ROTOR_AIRCRAFT], "families": catalog.FAMILIES, "limitations": ["experimental pilot; only stock Stik has a full landing profile", "source/debug only; native hardware qualification remains separate", "whole-flight comparison requires geometric qualification"]}, indent=2))
             return 0
+        if args.command == "runs":
+            _print_runs(list_runs((args.root or runner.default_output_root()).resolve(), args.limit))
+            return 0
         if args.command == "report":
-            return _report_command(args.directory, args.brief)
+            directory = args.directory
+            if args.latest:
+                latest = list_runs(runner.default_output_root().resolve(), 1)
+                if not latest:
+                    raise ValueError(f"no retained runs under {runner.default_output_root()}")
+                directory = Path(latest[0]["path"])
+            if directory is None:
+                raise ValueError("report needs a run or suite directory, or --latest")
+            return _report_command(directory, args.brief, rebuild=args.rebuild, as_json=args.as_json)
         if args.command == "compare":
             result = compare(args.baseline, args.candidate, args.phase)
             if args.out:
@@ -590,6 +666,7 @@ def main(argv=None) -> int:
         if len(cases) > 1 or args.command == "campaign":
             suite_dir = (args.out or runner.default_output_root() / f"suite-{args.command}-{time.strftime('%Y%m%d-%H%M%S')}-{uuid.uuid4().hex[:8]}").resolve()
             suite_dir.mkdir(parents=True, exist_ok=False)
+            print(f"GOD TEST suite: {suite_dir}", flush=True)
         tour = args.command == "performance-tour"
         outcomes = [_pending_case(suite_dir, index, item) for index, item in enumerate(cases)] if tour else []
         suite_metadata = {"format": "openrc-godtest-suite-v1", "suite": "performance-tour-v1" if args.command == "performance-tour" else args.command, "planned_cases": cases}
@@ -610,6 +687,8 @@ def main(argv=None) -> int:
                 if len(cases) > 1 and shared_snapshot is None:
                     shared_snapshot = read_json(path / "snapshot.json")
                 result = report(path)
+                summary = brief.summarize(result, path)
+                write_json(path / "summary.json", summary)
                 all_passed = _case_success(result) and all_passed
             except BaseException as error:
                 if tour:
@@ -617,19 +696,18 @@ def main(argv=None) -> int:
                     write_json(suite_dir / "suite.json", {**suite_metadata, "complete": False, "cases": outcomes})
                 raise
             item = {key: result[key] for key in ("run_dir", "scenario", "aircraft", "execution", "data", "coverage", "flight", "performance", "issues")}
-            for phase in result.get("phases", []):
-                if phase.get("status") in ("failed", "unsupported"):
-                    print(f"  {phase['id']} {phase['status']}: {phase.get('reason', '')}", flush=True)
             if tour: outcomes[index] = item
             else: outcomes.append(item)
-            print(json.dumps(item, indent=2), flush=True)
+            print(brief.render(summary), flush=True)
             if suite_dir:
                 write_json(suite_dir / "suite.json", {**suite_metadata, "complete": index + 1 == len(cases), "cases": outcomes})
         if suite_dir and args.command == "performance-tour":
             from tour_report import report_tour
             summary = report_tour(suite_dir)
             print(json.dumps({"report": str(suite_dir / "report.html"), "data": summary["data"], "coverage": summary["coverage"], "performance": summary["performance"], "issues": summary["issues"]}, indent=2))
+            print(f"next: godtest report --brief {suite_dir}", flush=True)
             return 0 if _tour_success(summary) else 1
+        print(f"next: godtest report --brief {suite_dir or path}", flush=True)
         return 0 if all_passed else 1
     except KeyboardInterrupt:
         print("godtest: cancelled; owned launch cleanup attempted; no subsequent suite cases started", file=sys.stderr)
