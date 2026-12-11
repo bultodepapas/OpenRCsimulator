@@ -278,6 +278,8 @@ class StatusFile:
             compact.append({
                 "id": job["id"], "name": clean(job["name"]), "status": job["status"],
                 "conclusion": job["conclusion"],
+                "run_attempt": job.get("run_attempt") if type(job.get("run_attempt")) is int
+                               and job["run_attempt"] > 0 else None,
                 "started_at": started.isoformat() if started else None,
                 "completed_at": completed.isoformat() if completed else None,
                 "elapsed_seconds": round(elapsed, 1) if elapsed is not None and elapsed >= 0 else None,

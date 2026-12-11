@@ -485,6 +485,18 @@ class StatusFileTests(unittest.TestCase):
         elapsed = [entry["elapsed_seconds"] for entry in self.read()["observation"]["jobs"]]
         self.assertEqual(elapsed, [None, None, None, 120])
 
+    def test_reused_job_attempts_are_distinct_from_the_observed_run_attempt(self):
+        status = watch.StatusFile(self.path, options(), now=self.now)
+        current = run()
+        current["run_attempt"] = 2
+        jobs = [dict(job(10, "retained export", "completed", "success"), run_attempt=1),
+                dict(job(11, "current integration"), run_attempt=2),
+                dict(job(12, "unavailable attempt"), run_attempt=True)]
+        status.observe(current, jobs)
+        observation = self.read()["observation"]
+        self.assertEqual(observation["run_attempt"], 2)
+        self.assertEqual([entry["run_attempt"] for entry in observation["jobs"]], [1, 2, None])
+
     def test_cli_status_collision_stops_before_observing_github(self):
         self.path.write_text("retain", encoding="utf-8")
         with mock.patch.object(watch, "watch") as monitor, mock.patch("sys.stderr", new_callable=io.StringIO):
