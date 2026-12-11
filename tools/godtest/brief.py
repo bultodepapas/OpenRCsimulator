@@ -2,8 +2,10 @@
 
 Everything shown already exists in report.json, runtime.json and execution.json;
 this module only selects, orders and names it. The root cause is the earliest
-decisive failure: supervisor fault, engine crash, driver fault, first failed
-phase, first engine error, first reducer issue.
+decisive failure: infrastructure fault (a lost display server), supervisor fault,
+engine crash, driver fault, first failed phase, first engine error, first reducer
+issue. The verdict separates a pass, a valid case left unqualified only by
+hardware monitoring (GOD-14i) and a failure; `passed` and exit codes are unchanged.
 """
 from __future__ import annotations
 
@@ -51,10 +53,30 @@ def passed(case: dict) -> bool:
               (not monitoring.get("required") or monitoring.get("complete") is True))))
 
 
+def verdict(case: dict) -> str:
+    """pass, not_qualified (only required hardware monitoring keeps a valid, complete, rendered case from passing) or fail."""
+    if passed(case):
+        return "pass"
+    monitoring = case.get("monitoring", {})
+    if (case.get("data") == "valid" and case.get("coverage") == "complete" and case.get("flight") in ("completed", "not_run") and
+            case.get("requested_headless") is False and case.get("rendered") is True and
+            case.get("rendering", {}).get("status") == "complete" and
+            monitoring.get("required") and monitoring.get("complete") is not True):
+        return "not_qualified"
+    return "fail"
+
+
+VERDICT_TEXT = {"pass": "PASS", "not_qualified": "NOT_QUALIFIED", "fail": "FAIL"}
+
+
 def root_cause(case: dict, execution: dict, runtime: dict) -> dict | None:
     """The earliest decisive failure, with where to look next."""
     if passed(case):
         return None
+    infrastructure = execution.get("infrastructure")
+    if isinstance(infrastructure, dict) and infrastructure:
+        return {"kind": "infrastructure", "text": _text("display server lost: " + str(infrastructure.get("evidence") or infrastructure.get("kind"))),
+                "where": "bridge/engine.log, compositor log"}
     state = execution.get("state")
     if state in ("failed", "timeout", "cancelled") and execution.get("failure"):
         return {"kind": "supervisor", "text": _text(execution["failure"]), "where": "execution.json"}
@@ -156,7 +178,7 @@ def summarize(case: dict, run_dir: Path | None = None) -> dict:
             issues.append(issue)
     return {
         "format": "openrc-godtest-summary-v1",
-        "passed": passed(case),
+        "passed": passed(case), "verdict": verdict(case),
         "scenario": case.get("scenario"), "aircraft": case.get("aircraft"),
         "execution": case.get("execution"), "data": case.get("data"), "coverage": case.get("coverage"),
         "flight": case.get("flight"), "performance": case.get("performance"),
@@ -210,13 +232,16 @@ def flight_lines(case: dict) -> list[str]:
     return lines
 
 
-def render(summary: dict, *, compact: bool = False) -> str:
-    verdict = "PASS" if summary["passed"] else "FAIL"
-    lines = [f"RESULT   {verdict}  {summary.get('scenario')} / {summary.get('aircraft')}  execution={summary.get('execution')} "
+def render(summary: dict, *, compact: bool = False, monitor: bool = True) -> str:
+    """`monitor=False` omits monitoring lines a suite brief prints once for all cases."""
+    label = VERDICT_TEXT.get(summary.get("verdict"), "PASS" if summary["passed"] else "FAIL")
+    lines = [f"RESULT   {label}  {summary.get('scenario')} / {summary.get('aircraft')}  execution={summary.get('execution')} "
              f"data={summary.get('data')} coverage={summary.get('coverage')} flight={summary.get('flight')} "
              f"performance={summary.get('performance')} rendering={summary['setup'].get('rendering_status') or 'unavailable'}"]
     cause = summary.get("root_cause")
-    if cause:
+    if cause and cause["kind"] == "monitoring" and not monitor:
+        lines.append("CAUSE    [monitoring] shared by all cases; see MONITOR (all cases) above")
+    elif cause:
         lines.append(f"CAUSE    [{cause['kind']}] {cause['text']}  → {cause['where']}")
     if compact:
         return "\n".join(lines)
@@ -271,7 +296,7 @@ def render(summary: dict, *, compact: bool = False) -> str:
     if summary["issues"]:
         shown = summary["issues"][:MAX_ISSUES]
         lines.append("ISSUES   " + "; ".join(_text(issue, 120) for issue in shown) + (f" (+{len(summary['issues']) - len(shown)} more)" if len(summary["issues"]) > len(shown) else ""))
-    if summary["monitoring"].get("required") and not summary["monitoring"].get("complete"):
+    if monitor and summary["monitoring"].get("required") and not summary["monitoring"].get("complete"):
         lines.append("MONITOR  required hardware monitoring incomplete (see monitoring.issues in report.json)")
     if summary.get("performance_issues"):
         lines.append("PERF     not qualified: " + "; ".join(_text(issue, 120) for issue in summary["performance_issues"][:MAX_ISSUES]))

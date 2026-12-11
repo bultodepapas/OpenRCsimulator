@@ -68,6 +68,45 @@ class RootCauseTests(unittest.TestCase):
         runtime["engine_errors"] = {}
         self.assertEqual(brief.root_cause(failed, execution, runtime)["text"], "engine errors recorded")
 
+    def test_infrastructure_cause_precedes_supervisor_crash_and_engine_error(self):
+        failed = _case(data="ineligible", coverage="partial", flight="partial", issues=["runtime/data incomplete"])
+        runtime = {"engine_errors": {"first": {"level": "error", "phase": "startup", "message": "X11 Display is not available"}}}
+        execution = {"state": "failed", "failure": "RuntimeError: application exited before final runtime report",
+                     "shutdown": {"crash": {"reason": "signal 6"}},
+                     "infrastructure": {"kind": "display_lost", "evidence": "X connection to :0 broken (explicit kill or server shutdown).", "line": 4}}
+        cause = brief.root_cause(failed, execution, runtime)
+        self.assertEqual(cause, {"kind": "infrastructure", "text": "display server lost: X connection to :0 broken (explicit kill or server shutdown).",
+                                 "where": "bridge/engine.log, compositor log"})
+        del execution["infrastructure"]
+        self.assertEqual(brief.root_cause(failed, execution, runtime)["kind"], "supervisor")
+        execution["infrastructure"] = {"kind": "display_lost", "evidence": "Unable to create DisplayServer", "line": 1}
+        execution.update(state="runtime_finished", failure="")
+        self.assertEqual(brief.root_cause(failed, execution, runtime)["kind"], "infrastructure")
+        with tempfile.TemporaryDirectory() as work:
+            write_json(Path(work) / "execution.json", execution)
+            text = brief.render(brief.summarize(dict(failed, run_dir=work), Path(work)))
+        self.assertIn("RESULT   FAIL", text)
+        self.assertIn("CAUSE    [infrastructure] display server lost: Unable to create DisplayServer", text)
+
+    def test_verdict_separates_pass_not_qualified_and_fail(self):
+        rendered = dict(requested_headless=False, rendered=True, rendering={"status": "complete"},
+                        monitoring={"required": True, "complete": False, "issues": ["gpu utilization unavailable"]})
+        self.assertEqual(brief.verdict(_case()), "pass")
+        unqualified = _case(**rendered)
+        self.assertFalse(brief.passed(unqualified))
+        self.assertEqual(brief.verdict(unqualified), "not_qualified")
+        summary = brief.summarize(unqualified)
+        self.assertEqual((summary["passed"], summary["verdict"]), (False, "not_qualified"))
+        text = brief.render(summary)
+        self.assertIn("RESULT   NOT_QUALIFIED", text)
+        self.assertIn("MONITOR  required hardware monitoring incomplete", text)
+        self.assertNotIn("\nMONITOR  ", brief.render(summary, monitor=False))
+        self.assertIn("CAUSE    [monitoring] shared by all cases", brief.render(summary, monitor=False))
+        for broken in ({"data": "ineligible"}, {"coverage": "partial"}, {"flight": "partial"},
+                       {"rendering": {"status": "incomplete"}}, {"rendered": False}):
+            self.assertEqual(brief.verdict(_case(**{**rendered, **broken})), "fail", broken)
+        self.assertIn("RESULT   FAIL", brief.render(dict(summary, verdict=None)))  # older summaries fall back to passed
+
     def test_summary_reads_runtime_snapshot_and_engine_records_from_the_run_directory(self):
         with tempfile.TemporaryDirectory() as work:
             run = Path(work)
@@ -101,6 +140,67 @@ class CommandTests(unittest.TestCase):
                 self.assertEqual(godtest.main(["report", "--rebuild", "--json", str(run)]), 0)
             self.assertTrue((run / "report.json").exists())
             self.assertEqual(json.loads((run / "summary.json").read_text())["format"], "openrc-godtest-summary-v1")
+
+    def test_suite_brief_names_not_qualified_and_prints_shared_monitoring_once(self):
+        import catalog
+        with tempfile.TemporaryDirectory() as work:
+            suite = Path(work)
+            manifest = catalog.scenario("startup", {"headless": False, "monitor_hardware": True})
+            cases = []
+            for position in (1, 2):
+                run = suite / f"{position:03d}-startup"
+                artifacts(run)
+                write_json(run / "manifest.requested.json", manifest)
+                write_json(run / "manifest.resolved.json", dict(manifest, output_dir=str(run)))
+                cases.append({"run_dir": str(run), "scenario": "startup", "aircraft": manifest["aircraft"]})
+            write_json(suite / "suite.json", {"format": "openrc-godtest-suite-v1", "suite": "quick", "complete": True,
+                                              "planned_cases": [manifest, manifest], "cases": cases})
+            output = io.StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(godtest.main(["report", "--brief", str(suite)]), 1)  # exit codes are unchanged
+            text = output.getvalue()
+            self.assertIn("SUITE    NOT_QUALIFIED  quick", text)
+            self.assertEqual(text.count("MONITOR  "), 1)
+            self.assertIn("MONITOR  (all cases) resources artifact is missing; gpu artifact is missing", text)
+            self.assertEqual(text.count("RESULT   NOT_QUALIFIED"), 2)
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(godtest.main(["report", "--json", str(suite)]), 1)
+            self.assertEqual(json.loads(output.getvalue())["verdict"], "not_qualified")
+            write_json(Path(cases[1]["run_dir"]) / "manifest.requested.json", dict(manifest, monitor_hardware=False))
+            write_json(Path(cases[1]["run_dir"]) / "manifest.resolved.json", dict(manifest, monitor_hardware=False, output_dir=cases[1]["run_dir"]))
+            write_json(suite / "suite.json", {"format": "openrc-godtest-suite-v1", "suite": "quick", "complete": True,
+                                              "planned_cases": [manifest, dict(manifest, monitor_hardware=False)], "cases": cases})
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(godtest.main(["report", "--brief", str(suite)]), 1)
+            text = output.getvalue()
+            self.assertIn("SUITE    NOT_QUALIFIED", text)  # one pass, one not qualified
+            self.assertNotIn("(all cases)", text)
+            self.assertIn("MONITOR  required hardware monitoring incomplete", text)  # per-case line kept
+
+    def test_all_pass_but_inconsistent_suite_is_a_failure_not_a_qualification_gap(self):
+        self.assertEqual(godtest._suite_verdict(["pass", "pass"], False, True), "fail")
+        self.assertEqual(godtest._suite_verdict(["pass", "not_qualified"], False, True), "not_qualified")
+        self.assertEqual(godtest._suite_verdict(["not_qualified", "fail"], False, True), "fail")
+        self.assertEqual(godtest._suite_verdict(["not_qualified"], False, False), "fail")
+
+    def test_tour_brief_verdict_and_shared_monitoring(self):
+        from test_tour_report import fixture
+        with tempfile.TemporaryDirectory() as work:
+            suite, _ = fixture(Path(work))
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(godtest.main(["report", "--brief", str(suite)]), 1)
+            text = output.getvalue()
+            self.assertIn("verdict=not_qualified", text)
+            self.assertNotIn("report=failed", text)
+            self.assertEqual(text.count("MONITOR  (all cases)"), 1)
+            self.assertNotIn("Required hardware monitoring incomplete", text)
+            self.assertEqual(text.count("monitoring is incomplete or unavailable"), 1)
+            index = json.loads((suite / "suite.json").read_text())
+            index["cases"][0]["data"] = "ineligible"  # a stale receipt makes the tour ineligible
+            write_json(suite / "suite.json", index)
+            with redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(godtest.main(["report", "--brief", str(suite)]), 1)
+            self.assertIn("verdict=fail", output.getvalue())
 
     def test_runs_lists_newest_first_with_verdicts_and_latest_reports_it(self):
         with tempfile.TemporaryDirectory() as work:

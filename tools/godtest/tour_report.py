@@ -328,6 +328,7 @@ def report_tour(directory: Path, *, write: bool = True) -> dict:
         coverage_problems.append("no valid planned tour roster")
     cases, paths, frozen_cache = [], set(), {}
     global_identities, group_identities = [], defaultdict(list)
+    unmonitored = []
     for number, entry in enumerate(entries):
         case = {"number": number + 1, "recorded": entry, "phases": []}
         cases.append(case)
@@ -464,7 +465,8 @@ def report_tour(directory: Path, *, write: bool = True) -> dict:
             group_identities[expected["aircraft"]].append((number + 1, {**base, "selection": selection,
                 **{k: identity.get(k) for k in ("field", "pilot", "camera", "scenery_sha256", "effective_weather", "effective_lighting", "effective_sky")}}))
             if reduced.get("rendered") and case["monitoring"].get("complete") is not True:
-                observations.append(f"{prefix}: CPU/GPU monitoring is incomplete or unavailable; performance is not qualified")
+                unmonitored.append(f"{prefix}: CPU/GPU monitoring is incomplete or unavailable; performance is not qualified")
+                observations.append(unmonitored[-1])
             for target in reduced.get("targets", []):
                 if target.get("p95_within_18ms") is False or target.get("p99_within_25ms") is False:
                     observations.append(f"{prefix} {target.get('phase_id')}: pacing screen target missed; inspect the retained CPU/GPU and stutter evidence as hypotheses, not a diagnosed cause")
@@ -479,6 +481,11 @@ def report_tour(directory: Path, *, write: bool = True) -> dict:
             case["error"] = str(error)
             problems.append(f"{prefix}: {error}")
             coverage_problems.append(f"{prefix}: case could not be fully verified")
+    if len(cases) > 1 and len(unmonitored) == len(cases):
+        # GOD-14i: one suite-level observation instead of the same line for every case.
+        first = observations.index(unmonitored[0])
+        observations[:] = [item for item in observations if item not in unmonitored]
+        observations.insert(first, "all cases: CPU/GPU monitoring is incomplete or unavailable; performance is not qualified")
     consistent = True
     if global_identities and any(value != global_identities[0][1] for _, value in global_identities[1:]):
         consistent = False

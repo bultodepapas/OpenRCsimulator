@@ -1,16 +1,23 @@
 #!/usr/bin/env python3
 """Compact per-case summaries of a retained performance-tour suite, and a Markdown comparison of two of them.
 
-    python tools/godtest/tour_compact.py summarize SUITE_DIR --host NAME --label LABEL --source SHA [--out FILE]
+    python tools/godtest/tour_compact.py summarize SUITE_DIR [--host NAME] [--label LABEL] [--source SHA] [--out FILE]
     python tools/godtest/tour_compact.py compare OLD.json NEW.json [--phase runway_circuit]
 
 Read-only: summaries come from each case's `report.json`, `runtime.json` and frame stream; nothing in the suite is rewritten.
+`write(suite)` is the runner's entry point: it saves `SUITE_DIR/tour-compact.json` (the only file it creates) with the host from
+`platform.node()`, the suite directory name as label and the source from the retained `identity.before.json`/`identity.after.json`.
+
+`physics_per_tick_ms` and `tick_max_ms` are per-frame medians (median of physics time / ticks and of the slowest tick over valid
+frames). The 10 December baseline files used a different statistic for those two fields; the compare tables derive per-tick cost
+as `physics_ms / ticks_per_frame`, which matches the baselines.
 """
 from __future__ import annotations
 
 import argparse
 import json
 from pathlib import Path
+import platform
 import statistics
 import sys
 
@@ -98,6 +105,30 @@ def summarize(suite: Path, host: str, label: str, source: str) -> dict:
     return {"host": host, "label": label, "source": source, "cases": [summarize_case(case) for case in cases]}
 
 
+def source_of(suite: Path) -> str:
+    """Short commit of the first case's retained source identity (suffixed with the file-set digest when the tree was dirty)."""
+    for name in ("identity.before.json", "identity.after.json"):
+        for path in sorted(suite.glob(f"*/{name}")):
+            try:
+                identity = read(path)
+                commit, digest = identity.get("commit"), identity.get("digest")
+            except (OSError, ValueError, AttributeError):
+                continue
+            if isinstance(commit, str) and commit:
+                dirty = identity.get("status") and isinstance(digest, str) and digest
+                return f"{commit[:9]}+{digest[:8]}" if dirty else commit[:9]
+            if isinstance(digest, str) and digest:
+                return digest
+    return "unknown"
+
+
+def write(suite: Path, *, label: str | None = None) -> dict:
+    """Save `tour-compact.json` beside the case folders and return it; raises ValueError without any case report."""
+    data = summarize(suite, platform.node(), label or suite.resolve().name, source_of(suite))
+    (suite / "tour-compact.json").write_text(json.dumps(data, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return data
+
+
 def fmt(value, digits=1):
     return "-" if value is None else f"{value:.{digits}f}"
 
@@ -115,7 +146,10 @@ def loading_of(case: dict, name: str):
 
 
 def delta(new, old):
-    return "-" if new is None or old is None else f"{new - old:+.1f}"
+    if new is None or old is None:
+        return "-"
+    change = round(new - old, 1)
+    return "0.0" if change == 0 else f"{change:+.1f}"
 
 
 def rows_of(old: dict, new: dict):
@@ -154,9 +188,9 @@ def main(argv=None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     one = sub.add_parser("summarize")
     one.add_argument("suite", type=Path)
-    one.add_argument("--host", required=True)
-    one.add_argument("--label", required=True)
-    one.add_argument("--source", required=True)
+    one.add_argument("--host", help="default: this machine's name")
+    one.add_argument("--label", help="default: the suite directory name")
+    one.add_argument("--source", help="default: the commit in the retained source identity")
     one.add_argument("--out", type=Path)
     two = sub.add_parser("compare")
     two.add_argument("old", type=Path)
@@ -165,7 +199,8 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.command == "summarize":
-            text = json.dumps(summarize(args.suite, args.host, args.label, args.source), indent=1, sort_keys=True) + "\n"
+            data = summarize(args.suite, args.host or platform.node(), args.label or args.suite.resolve().name, args.source or source_of(args.suite))
+            text = json.dumps(data, indent=1, sort_keys=True) + "\n"
             if args.out:
                 args.out.write_text(text, encoding="utf-8")
             else:

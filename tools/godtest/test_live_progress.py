@@ -106,7 +106,7 @@ class RunnerProgressTests(unittest.TestCase):
                     runner.run(catalog.scenario("smoke", {"headless": True}), root / "run", godot=str(root / "absent"))
             freeze.assert_not_called()
 
-    def _run(self, root: Path, launch_action, sleep_action=None, overrides=None):
+    def _run(self, root: Path, launch_action, sleep_action=None, overrides=None, alive=True):
         engine = root / "engine.bin"
         engine.write_bytes(b"fixture engine")
         output = root / "run"
@@ -123,7 +123,7 @@ class RunnerProgressTests(unittest.TestCase):
             return 0
 
         bridge = SimpleNamespace(launch=launch, stop=stop, godot=lambda: str(engine),
-                                 alive=lambda pid: True, session_for=lambda port: dict(command=[str(engine)]))
+                                 alive=lambda pid: alive, session_for=lambda port: dict(command=[str(engine)]))
         identity = dict(files={}, digest="same", commit="fixture")
         frozen = dict(root=str(root / "source"), files={}, imports={})
         ticks = itertools.count()
@@ -252,6 +252,64 @@ class RunnerProgressTests(unittest.TestCase):
             _, result, _, printed = self._run(Path(temporary).resolve(), launch)
             self.assertEqual(result["log"]["counts"]["error"], 1)
             self.assertIn("engine reported 1 error(s)", printed)
+
+    def test_lost_x11_display_is_recorded_as_an_infrastructure_fault(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            def launch(output):
+                (output / "bridge").mkdir()
+                (output / "bridge/engine.log").write_text(
+                    "Godot Engine v4.8\nX connection to :0 broken (explicit kill or server shutdown).\n"
+                    "ERROR: X11 Display is not available\n", encoding="utf-8")
+
+            path, result, stopped, printed = self._run(Path(temporary).resolve(), launch, overrides={"timeout_s": 3600}, alive=False)
+            self.assertEqual(result["state"], "failed")
+            self.assertIn("application exited before final runtime report", result["failure"])
+            self.assertEqual(result["infrastructure"], {"kind": "display_lost", "line": 2,
+                                                        "evidence": "X connection to :0 broken (explicit kill or server shutdown)."})
+            self.assertEqual(json.loads((path / "execution.json").read_text(encoding="utf-8"))["infrastructure"], result["infrastructure"])
+            self.assertIn("display server lost at log line 2", printed)
+            self.assertEqual(stopped, [[]])
+
+    def test_display_words_from_a_running_process_are_not_a_display_loss(self):
+        # A driver fallback logs the same words and keeps running; a stalled heartbeat is then not a display loss.
+        with tempfile.TemporaryDirectory() as temporary:
+            def launch(output):
+                (output / "bridge").mkdir()
+                (output / "bridge/engine.log").write_text("ERROR: X11 Display is not available\nfalling back\n", encoding="utf-8")
+
+            path, result, _, _ = self._run(Path(temporary).resolve(), launch, overrides={"timeout_s": 3600})
+            self.assertEqual(result["state"], "failed")
+            self.assertNotIn("application exited", result["failure"])
+            self.assertNotIn("infrastructure", result)
+            self.assertNotIn("infrastructure", json.loads((path / "execution.json").read_text(encoding="utf-8")))
+
+    def test_normally_completed_run_never_records_display_loss(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            def launch(output):
+                (output / "bridge").mkdir()
+                (output / "bridge/engine.log").write_text("X connection to :0 broken (explicit kill or server shutdown).\n", encoding="utf-8")
+                runner.write_json(output / "runtime.json", {"complete": True})
+
+            path, result, _, _ = self._run(Path(temporary).resolve(), launch)
+            self.assertEqual(result["state"], "runtime_finished")
+            self.assertNotIn("infrastructure", result)
+            self.assertNotIn("infrastructure", json.loads((path / "execution.json").read_text(encoding="utf-8")))
+
+    def test_display_loss_signatures_are_exact_and_case_sensitive(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / "engine.log"
+            for text, line in (("ok\n\x1b[31mERROR: Can't connect to a Wayland display.\x1b[0m\n", 2),
+                               ("ERROR: Unable to create DisplayServer, all display drivers failed.\n", 1),
+                               ('XIO:  fatal IO error 11 (Resource temporarily unavailable) on X server ":0"\n', 1),
+                               ("x" * 70000 + "\nX connection to :1 broken\n", 2),
+                               ("x11 display is not available\nX connection to :0 restored\n", None)):
+                with self.subTest(text=text[:40]):
+                    path.write_text(text, encoding="utf-8")
+                    lost = runner.display_loss(path)
+                    self.assertEqual(lost and lost["line"], line)
+                    if lost:
+                        self.assertLessEqual(len(lost["evidence"]), 200)
+                        self.assertNotIn("\x1b", lost["evidence"])
 
 
 class PrivateImportTests(unittest.TestCase):

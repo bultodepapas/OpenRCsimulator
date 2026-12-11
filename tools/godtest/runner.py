@@ -46,6 +46,12 @@ SNAPSHOT_KEEP = 2
 SNAPSHOT_RECENT_S = 3600.0
 SNAPSHOT_RESERVE_BYTES = 512 * 1024 * 1024
 WINDOWS_SCRATCH_DRIVES = ("F", "U", "D")
+# GOD-14i: exact, case-sensitive fragments of a lost or unavailable display server.
+# Xlib prints the first two on a broken X connection; the others are Godot 4.8 strings
+# confirmed in the pinned Linux engine binary. They count only for a process that exited.
+DISPLAY_LOSS = (("X connection to ", " broken"), ("XIO:  fatal IO error",), ("Unable to create DisplayServer",),
+                ("X11 Display is not available",), ("Can't connect to a Wayland display",), ("Can't create the Wayland display server",))
+PROCESS_GONE = ("application exited before final runtime report", "launcher refused")
 
 
 def default_output_root() -> Path:
@@ -141,6 +147,20 @@ class _LiveLog:
                 self.continuation = False
                 self.line += 1
         return self.pending.pop(0) if self.pending else None
+
+
+def display_loss(log: Path) -> dict | None:
+    """The first retained engine-log line showing that the display server was lost or unavailable."""
+    number, continuation = 0, False
+    with log.open("r", encoding="utf-8", errors="replace") as stream:
+        while fragment := stream.readline(65536):  # the whole log: a loss is usually its last line
+            if not continuation:
+                number += 1
+            continuation = not fragment.endswith("\n")
+            clean = ANSI.sub("", fragment).rstrip("\r\n")
+            if any(all(part in clean for part in signature) for signature in DISPLAY_LOSS):
+                return {"kind": "display_lost", "evidence": _brief(clean, 200), "line": number}
+    return None
 
 
 def _note_engine_error(capture: dict, diagnostic: dict, phase: tuple | None, elapsed_s: float, fail_fast: bool) -> None:
@@ -1284,6 +1304,17 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
                     capture["failure"] = "final engine log inspection failed: " + capture["log_error"]
                     capture["state"] = "failed"
                 print(f"  final engine log inspection failed: {capture['log_error']}; see {log}", flush=True)
+            # A display server lost mid-suite is an infrastructure fault, not an engine crash (GOD-14i).
+            # Only a process that is gone qualifies: a driver fallback logs the same words and keeps running.
+            gone = bool((capture.get("shutdown") or {}).get("crash")) or any(text in str(capture.get("failure") or "") for text in PROCESS_GONE)
+            if capture["state"] != "runtime_finished" and gone:
+                try:
+                    lost = display_loss(log)
+                except (OSError, ValueError):
+                    lost = None
+                if lost:
+                    capture["infrastructure"] = lost
+                    print(f"  display server lost at log line {lost['line']}: {lost['evidence']}", flush=True)
         print("  verifying final source and engine evidence", flush=True)
         try:
             after = source_identity()

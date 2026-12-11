@@ -15,6 +15,7 @@ import uuid
 
 import brief
 import catalog
+import tour_compact
 from analysis import compare, report
 from runner import ROOT, run, write_json, read_json, check_frozen, file_hash
 import runner
@@ -23,7 +24,7 @@ import runner
 def parser():
     result = argparse.ArgumentParser(prog="godtest", description=__doc__, allow_abbrev=False,
                                      epilog="Exit codes: 0 passed; 1 a case failed, is partial or ineligible; "
-                                            "2 configuration or tool fault; 130 cancelled (Ctrl-C, SIGTERM, SIGHUP). "
+                                            "2 configuration, tool or infrastructure fault (a suite stops when the display server is lost); 130 cancelled (Ctrl-C, SIGTERM, SIGHUP). "
                                             "Try 'godtest list --brief', 'godtest quick --dry-run' or 'godtest run drone-hover'.")
     sub = result.add_subparsers(dest="command", required=True)
     listing = sub.add_parser("list", help="show scenarios, aircraft and suites", allow_abbrev=False)
@@ -122,6 +123,19 @@ OBSERVER_PATHS = tuple("tools/godtest/" + name for name in ORCHESTRATOR_INPUTS) 
 
 def _observer_sources() -> dict:
     return {name: file_hash(ROOT / name) for name in OBSERVER_PATHS}
+
+
+def _write_compact(suite_dir: Path, *, only_if_missing: bool = False) -> None:
+    """Best effort: a compact-summary problem never changes a tour's verdict or exit code.
+
+    A rebuild never replaces a retained file: its host and source belong to the machine that ran the tour.
+    """
+    if only_if_missing and (suite_dir / "tour-compact.json").exists():
+        return
+    try:
+        tour_compact.write(suite_dir)
+    except Exception as error:  # noqa: BLE001 - any failure here is a note, never a verdict
+        print(f"godtest: tour-compact.json not written: {type(error).__name__}: {error}", file=sys.stderr)
 
 
 def _tour_success(result: dict) -> bool:
@@ -384,6 +398,7 @@ def _resume_tour(args, previous: dict) -> int:
             save()
         save(complete=True)
         result = report_tour(destination)
+        _write_compact(destination)
         print(json.dumps({"suite": str(destination), "data": result["data"], "coverage": result["coverage"], "performance": result["performance"], "issues": result["issues"]}, indent=2))
         return 0 if _tour_success(result) else 1
     except BaseException as error:
@@ -528,7 +543,31 @@ def plan(args) -> list[dict]:
     return expanded
 
 
-def _print_brief_case(case: dict) -> None:
+def _shared_monitoring(cases: list[dict]) -> list[str] | None:
+    """The monitoring issue list when every case of a multi-case suite has the same incomplete required monitoring."""
+    lists = []
+    for case in cases:
+        monitoring = case.get("monitoring") or {}
+        if not (monitoring.get("required") and not monitoring.get("complete")):
+            return None
+        lists.append([str(issue) for issue in monitoring.get("issues", [])])
+    return lists[0] if len(lists) > 1 and all(item == lists[0] for item in lists) else None
+
+
+def _suite_verdict(verdicts: list[str], passed: bool, valid: bool) -> str:
+    """pass; not_qualified when a valid suite fails only through cases that are not qualified; otherwise fail."""
+    if passed:
+        return "pass"
+    return "not_qualified" if valid and "not_qualified" in verdicts and all(item in ("pass", "not_qualified") for item in verdicts) else "fail"
+
+
+def _print_stopped(suite: dict) -> None:
+    stopped = suite.get("stopped")
+    if isinstance(stopped, dict) and stopped:
+        print(f"STOPPED  {stopped.get('reason')} after case {stopped.get('after_case')}: no later case was started")
+
+
+def _print_brief_case(case: dict, monitor: bool = True) -> None:
     backend = case.get("physics_backend") or case.get("identity", {}).get("backend")
     actual = backend.get("backend", "unavailable") if isinstance(backend, dict) else "unavailable"
     print(f"{case.get('aircraft', 'unknown aircraft')} ({case.get('scenario', 'unknown scenario')})"
@@ -557,7 +596,7 @@ def _print_brief_case(case: dict) -> None:
     for issue in case.get("issues", []):
         print(f"  {issue}")
     monitoring = case.get("monitoring", {})
-    if monitoring.get("required") and not monitoring.get("complete"):
+    if monitor and monitoring.get("required") and not monitoring.get("complete"):
         print("  Required hardware monitoring incomplete")
         for issue in monitoring.get("issues", []):
             print(f"  {issue}")
@@ -595,14 +634,22 @@ def _report_command(directory: Path, show_brief: bool, *, rebuild: bool = False,
         if suite.get("suite") == "performance-tour-v1":
             from tour_report import report_tour
             result = report_tour(directory, write=rebuild)
+            if rebuild:
+                _write_compact(directory, only_if_missing=True)
             passed = _tour_success(result)
             summary = {key: result[key] for key in ("run_dir", "suite", "data", "coverage", "performance", "issues")}
             cases = result["cases"]
+            valid = result.get("data") == "valid" and result.get("coverage") == "complete" and suite.get("complete") is True
+            summary["verdict"] = _suite_verdict([brief.verdict(case) for case in cases], passed, valid)
             if show_brief:
+                _print_stopped(suite)
+                shared = _shared_monitoring(cases)
                 print(f"{suite.get('suite')}  cases={len(cases)}  collection_complete={suite.get('complete')}"
-                      f"  report={'passed' if passed else 'failed'}")
+                      f"  verdict={summary['verdict']}")
+                if shared is not None:
+                    print(f"MONITOR  (all cases) {'; '.join(shared) or 'required hardware monitoring incomplete'}")
                 for case in cases:
-                    _print_brief_case(case)
+                    _print_brief_case(case, monitor=shared is None)
                 for issue in summary.get("issues", []):
                     print(f"  {issue}")
                 print(f"Performance: {summary['performance']}")
@@ -619,14 +666,20 @@ def _report_command(directory: Path, show_brief: bool, *, rebuild: bool = False,
                 for item, entry in zip(summaries, entries):
                     write_json(Path(entry["run_dir"]) / "summary.json", item)
             passed = bool(cases) and suite.get("complete") is True and roster_problem is None and all(_case_success(case) for case in cases)
-            summary = {"suite": suite.get("suite"), "complete": suite.get("complete"), "passed": passed, "run_dir": str(directory),
+            valid = bool(cases) and suite.get("complete") is True and roster_problem is None
+            verdict = _suite_verdict([brief.verdict(case) for case in cases], passed, valid)
+            summary = {"suite": suite.get("suite"), "complete": suite.get("complete"), "passed": passed, "verdict": verdict, "run_dir": str(directory),
                        "roster_problem": roster_problem, "cases": summaries if as_json else cases}
             if show_brief:
-                print(f"SUITE    {'PASS' if passed else 'FAIL'}  {suite.get('suite')}  cases={len(cases)}  collection_complete={suite.get('complete')}  dir={directory}")
+                shared = _shared_monitoring(cases)
+                _print_stopped(suite)
+                print(f"SUITE    {brief.VERDICT_TEXT[verdict]}  {suite.get('suite')}  cases={len(cases)}  collection_complete={suite.get('complete')}  dir={directory}")
                 if roster_problem:
                     print(f"ROSTER   {roster_problem}")
+                if shared is not None:
+                    print(f"MONITOR  (all cases) {'; '.join(shared) or 'required hardware monitoring incomplete'}")
                 for item in summaries:
-                    print(brief.render(item, compact=len(summaries) > 3))
+                    print(brief.render(item, compact=len(summaries) > 3, monitor=shared is None))
     else:
         case = report(directory, write=rebuild)
         passed = _case_success(case)
@@ -759,11 +812,28 @@ def main(argv=None) -> int:
             if tour: outcomes[index] = item
             else: outcomes.append(item)
             print(brief.render(summary), flush=True)
+            if suite_dir and execution.get("infrastructure") and index + 1 < len(cases):
+                # GOD-14i: a lost display server makes every later case ineligible; stop instead of wasting them.
+                write_json(suite_dir / "suite.json", {**suite_metadata, "complete": False, "cases": outcomes,
+                                                      "stopped": {"reason": "display_lost", "after_case": index + 1}})
+                note = ""
+                if tour:
+                    try:
+                        from tour_report import report_tour
+                        report_tour(suite_dir)
+                        note = f"; partial tour report: {suite_dir / 'report.html'}"
+                    except (OSError, ValueError, TypeError, KeyError) as error:
+                        note = f"; partial tour report skipped: {error}"
+                print(f"godtest: display server lost during case {index + 1}; no subsequent suite cases started "
+                      f"(infrastructure fault, not a benchmark result){note}", file=sys.stderr)
+                print(f"next: godtest report --brief {suite_dir}", flush=True)
+                return 2
             if suite_dir:
                 write_json(suite_dir / "suite.json", {**suite_metadata, "complete": index + 1 == len(cases), "cases": outcomes})
         if suite_dir and args.command == "performance-tour":
             from tour_report import report_tour
             summary = report_tour(suite_dir)
+            _write_compact(suite_dir)
             print(json.dumps({"report": str(suite_dir / "report.html"), "data": summary["data"], "coverage": summary["coverage"], "performance": summary["performance"], "issues": summary["issues"]}, indent=2))
             print(f"next: godtest report --brief {suite_dir}", flush=True)
             return 0 if _tour_success(summary) else 1

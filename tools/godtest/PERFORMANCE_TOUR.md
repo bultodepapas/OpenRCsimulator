@@ -128,6 +128,44 @@ remain in the existing calibrated/experimental GOD TEST scenarios. Menu actions
 exercise real UI handlers; they do not qualify physical keyboard, mouse or radio
 input latency.
 
+### Prepare a standalone benchmark container
+
+A bare Linux host or container (the Primis and Uranio test labs) has no checkout.
+Give it a committed snapshot of the exact commit under test:
+
+1. Transfer `git archive <commit> app tools research` plus the aircraft JSON under
+   `assets/aircraft` (about 1.1 GB) to the host and extract it beside the host's
+   snapshot repository, `<src>`.
+2. In `<src>`, move `app/native/kernel/` (the installed native kernel) and
+   `app/.godot/` (the import cache) aside, replace the trees with the extracted
+   ones, then move both back.
+3. Commit the snapshot: the source identity needs a committed tree. Write the
+   commit sha to `source-head.txt`.
+4. Re-import headless with `--headless --path app --audio-driver Dummy --import`
+   using the pinned engine and read the log for errors before launching.
+
+The frozen-source cache then lives under `<src>/tmp/godtest/snapshots/`. Prune it
+with `godtest clean --keep-snapshots 1` ([cache rules](README.md#identity-and-isolation)).
+Display setup for such a host is in
+[Target machines and display contract](#target-machines-and-display-contract).
+
+#### Launch detached and poll
+
+A tour of three aircraft takes 10 to 15 minutes. Start it with `setsid` or `nohup`
+and redirect the console to a log, so the run survives the connection:
+
+```sh
+setsid nohup python3 tools/godtest/godtest.py performance-tour --repeats 1 \
+  --godot /absolute/path/to/the/pinned/Godot --out tmp/performance-tour/run-01 \
+  > tmp/performance-tour/run-01.log 2>&1 < /dev/null &
+```
+
+Poll with a short sleep inside one remote command (`tail` the console log, read
+`progress.json`, or run `godtest runs`); never wait inside an agent turn. On a shared
+Linux host run a temperature guard that kills only the owned engine process at
+80 °C. On the Primis node check `MemAvailable` is at least 4 GiB before launching:
+a tour dips to about 2 GiB and the watchdog stops the container below 1.5 GiB.
+
 ## Managed host admission
 
 On an enrolled host, execution through `godtest.py` delegates to the existing
@@ -457,6 +495,9 @@ report rebuilds child reports and verifies roster, source bytes, settings and
 ordered phase coverage; it does not trust a cached `complete` flag. Do not remove
 the referenced frozen source/import directory while reports need revalidation.
 
+After a completed tour, `<suite>/tour-compact.json` holds the compact per-case
+summary; see [compact tour summaries](README.md#compact-tour-summaries).
+
 For a staged Fly, `flight_ready.data.loading` in `events.jsonl` records the
 accepted launch and its stage timings. Each stage has a monotonic `started_usec`,
 elapsed `checkpoint_wait_usec` and `work_usec`. Rendered checkpoints wait for a
@@ -573,6 +614,16 @@ python3 tools/godtest/godtest.py resume tmp/performance-tour/baseline-01 \
 python3 -m unittest discover -s tools/godtest -p 'test_*.py'
 python3 -m unittest discover -s tools/debug -p 'test_frame_watch.py'
 ```
+
+**Display loss is an infrastructure fault, not a benchmark result.** When the
+retained engine log shows the display server was lost (`X connection to … broken`,
+`Unable to create DisplayServer`, `X11 Display is not available`), `execution.json`
+records `infrastructure: {kind: "display_lost", evidence, line}` and the case summary
+shows `CAUSE    [infrastructure] display server lost: …`. A suite stops before
+the next case with exit 2 and `suite.json` `stopped: {reason: "display_lost",
+after_case: N}`. Check the compositor log, then retry the suite. A Weston
+kiosk-shell crash between cases on Uranio caused the
+[2026-12-11 incident](../../docs/research/god-test/2026-12-11-head-vs-baseline.md).
 
 Before retrying after a lost supervisor, reconcile its owned process and host
 admission. Resume retains prior attempts and matching frozen inputs; it must not

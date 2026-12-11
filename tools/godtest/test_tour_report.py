@@ -452,6 +452,18 @@ class TourReportTests(unittest.TestCase):
             self.assertEqual((result["data"], result["coverage"], result["performance"]), ("valid", "complete", "not_qualified"))
             self.assertTrue(any("monitoring is incomplete" in issue for issue in result["issues"]))
 
+    def test_shared_missing_monitoring_is_one_suite_observation(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            suite, index = fixture(Path(temporary))
+            text = "CPU/GPU monitoring is incomplete or unavailable; performance is not qualified"
+            issues = report_tour(suite, write=False)["issues"]
+            self.assertEqual([issue for issue in issues if text in issue], ["all cases: " + text])
+            self.assertLess(issues.index("all cases: " + text), min(i for i, issue in enumerate(issues) if "pacing screen target missed" in issue))
+            add_monitors(suite, index)
+            (Path(index["cases"][1]["run_dir"]) / "gpu.json").unlink()
+            issues = report_tour(suite, write=False)["issues"]
+            self.assertEqual([issue for issue in issues if text in issue], ["case 2: " + text])
+
     def test_effective_display_mismatch_rejects_requested_configuration(self):
         with tempfile.TemporaryDirectory() as temporary:
             suite, index = fixture(Path(temporary))

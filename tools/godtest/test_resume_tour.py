@@ -339,7 +339,93 @@ class ResumeTourTests(unittest.TestCase):
         suite = self.root / "initial"
         with mock.patch.object(common, "enabled", return_value=False), mock.patch.object(godtest, "run", side_effect=initial_run), mock.patch.object(godtest, "report", side_effect=self._report), mock.patch.object(tour_report, "report_tour", side_effect=incomplete):
             self.assertEqual(godtest.main(["performance-tour", "--headless", "--out", str(suite)]), 1)
+        self.assertFalse((suite / "tour-compact.json").exists())  # no case report: best effort, verdict unchanged
         self.assertEqual(self._resume(suite, self.root / "retry", summary=incomplete), 1)
+
+    def test_completed_tour_writes_its_compact_summary(self):
+        def initial_run(manifest, output, *, godot, resources, snapshot, fresh_snapshot=False):
+            self._attempt(Path(output), manifest, snapshot=snapshot or self.snapshot)
+            write_json(Path(output) / "report.json", self._report(Path(output)))
+            return Path(output), {}
+        from tools.testqueue import common
+        suite = self.root / "initial"
+        with mock.patch.object(common, "enabled", return_value=False), mock.patch.object(godtest, "run", side_effect=initial_run), mock.patch.object(godtest, "report", side_effect=self._report), mock.patch.object(tour_report, "report_tour", side_effect=self._summary):
+            godtest.main(["performance-tour", "--headless", "--out", str(suite)])
+        compact = read_json(suite / "tour-compact.json")
+        self.assertEqual(compact["label"], "initial")
+        self.assertEqual([case["case"] for case in compact["cases"]], sorted(p.name for p in suite.iterdir() if (p / "report.json").is_file()))
+        self.assertEqual(len(compact["cases"]), 3)
+        import contextlib, io
+        (suite / "tour-compact.json").write_text('{"retained": true}\n', encoding="utf-8")
+        with mock.patch.object(common, "enabled", return_value=False), mock.patch.object(godtest, "report", side_effect=self._report), \
+                mock.patch.object(tour_report, "report_tour", side_effect=self._summary), contextlib.redirect_stdout(io.StringIO()):
+            godtest.main(["report", "--brief", "--rebuild", str(suite)])
+        self.assertEqual(read_json(suite / "tour-compact.json"), {"retained": True})  # a rebuild never replaces the retained file
+
+    def test_lost_display_stops_the_suite_after_the_affected_case(self):
+        lost = {"kind": "display_lost", "evidence": "X connection to :0 broken (explicit kill or server shutdown).", "line": 7}
+        def initial_run(manifest, output, *, godot, resources, snapshot, fresh_snapshot=False):
+            self.calls.append(manifest["id"])
+            self._attempt(Path(output), manifest, "invalid", snapshot=snapshot or self.snapshot)
+            execution = dict(read_json(Path(output) / "execution.json"), state="failed", infrastructure=lost)
+            write_json(Path(output) / "execution.json", execution)
+            return Path(output), execution
+        from tools.testqueue import common
+        import contextlib, io
+        for command in ("performance-tour", "quick"):
+            with self.subTest(command=command):
+                self.calls = []
+                suite = self.root / command
+                errors = io.StringIO()
+                with mock.patch.object(common, "enabled", return_value=False), mock.patch.object(godtest, "run", side_effect=initial_run), \
+                        mock.patch.object(godtest, "report", side_effect=self._report), \
+                        contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
+                    self.assertEqual(godtest.main([command, "--headless", "--out", str(suite)]), 2)
+                self.assertEqual(len(self.calls), 1)  # the second case never started
+                index = read_json(suite / "suite.json")
+                self.assertIs(index["complete"], False)
+                self.assertEqual(index["stopped"], {"reason": "display_lost", "after_case": 1})
+                self.assertEqual(index["cases"][0]["scenario"], self.calls[0])
+                self.assertIn("display server lost during case 1; no subsequent suite cases started (infrastructure fault, not a benchmark result)",
+                              errors.getvalue())
+                if command == "performance-tour":
+                    self.assertEqual([entry.get("state") for entry in index["cases"][1:]], ["pending", "pending"])
+                    self.assertTrue((suite / "report.html").is_file())  # the reducer tolerates the stopped suite
+                    self.assertIn("partial tour report:", errors.getvalue())
+                else:
+                    self.assertEqual(len(index["cases"]), 1)
+        printed = io.StringIO()
+        with mock.patch.object(common, "enabled", return_value=False), mock.patch.object(godtest, "run", side_effect=initial_run), \
+                mock.patch.object(godtest, "report", side_effect=self._report), contextlib.redirect_stdout(printed):
+            self.assertEqual(godtest.main(["run", "startup", "--headless", "--out", str(self.root / "single")]), 1)  # a single run keeps exit 1
+        self.assertIn("CAUSE    [infrastructure] display server lost: X connection to :0 broken", printed.getvalue())
+        printed = io.StringIO()
+        with mock.patch.object(common, "enabled", return_value=False), mock.patch.object(godtest, "run", side_effect=initial_run), \
+                mock.patch.object(godtest, "report", side_effect=self._report), contextlib.redirect_stdout(printed):
+            self.assertEqual(godtest.main(["report", "--brief", str(suite)]), 1)
+        self.assertIn("STOPPED  display_lost after case 1: no later case was started", printed.getvalue())
+
+    def test_lost_display_in_the_last_case_completes_the_suite(self):
+        lost = {"kind": "display_lost", "evidence": "X connection to :0 broken", "line": 3}
+        def initial_run(manifest, output, *, godot, resources, snapshot, fresh_snapshot=False):
+            self.calls.append(manifest["id"])
+            self._attempt(Path(output), manifest, "invalid", snapshot=snapshot or self.snapshot)
+            execution = read_json(Path(output) / "execution.json")
+            if len(self.calls) == 3:
+                execution.update(state="failed", infrastructure=lost)
+                write_json(Path(output) / "execution.json", execution)
+            return Path(output), execution
+        from tools.testqueue import common
+        import contextlib, io
+        self.calls = []
+        suite = self.root / "last"
+        with mock.patch.object(common, "enabled", return_value=False), mock.patch.object(godtest, "run", side_effect=initial_run), \
+                mock.patch.object(godtest, "report", side_effect=self._report), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(godtest.main(["quick", "--headless", "--out", str(suite)]), 1)  # the normal tail, not an infrastructure stop
+        index = read_json(suite / "suite.json")
+        self.assertIs(index["complete"], True)
+        self.assertNotIn("stopped", index)
+        self.assertEqual(len(self.calls), 3)
 
     def test_reused_cases_pass_actual_reducer_provenance(self):
         from test_tour_report import fixture

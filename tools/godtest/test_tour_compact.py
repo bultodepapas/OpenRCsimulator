@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import platform
 import tempfile
 import unittest
 
@@ -110,6 +111,54 @@ class TourCompactTests(unittest.TestCase):
         self.assertTrue(rows[1].startswith("| h2 l2 | Stik | 10.0 | +2.0 |"))
         self.assertIn("Avanti", rows[2])
         self.assertEqual(run("summarize", self.root / "nothing", "--host", "h", "--label", "l", "--source", "s")[0], 2)
+
+    def identity(self, case: Path, name="identity.before.json", **fields):
+        write_json(case / name, {"commit": "0123456789abcdef" * 2 + "01234567", "status": [], "digest": "d" * 64, "files": {}, **fields})
+
+    def test_write_defaults_and_retained_files(self):
+        self.identity(self.cases[0])
+        before = {p: p.read_bytes() for p in self.suite.rglob("*") if p.is_file()}
+        data = tour_compact.write(self.suite)
+        target = self.suite / "tour-compact.json"
+        self.assertEqual(sorted(set(p for p in self.suite.rglob("*") if p.is_file()) - set(before)), [target])
+        self.assertEqual(before, {p: p.read_bytes() for p in before})
+        text = target.read_text()
+        self.assertTrue(text.endswith("}\n"))
+        self.assertEqual(text, json.dumps(data, indent=1, sort_keys=True) + "\n")
+        self.assertEqual((data["host"], data["label"], data["source"]), (platform.node(), "tour", "012345678"))
+        self.assertEqual(len(data["cases"]), 3)
+        self.assertEqual(tour_compact.write(self.suite, label="other")["label"], "other")
+
+    def test_source_falls_back_and_marks_dirty_trees(self):
+        self.assertEqual(tour_compact.write(self.suite)["source"], "unknown")
+        self.identity(self.cases[1], "identity.after.json", status=[" M app/x.gd"])
+        self.assertEqual(tour_compact.write(self.suite)["source"], "012345678+" + "d" * 8)
+        self.identity(self.cases[2], commit=None)
+        self.assertEqual(tour_compact.write(self.suite)["source"], "d" * 64)
+        self.identity(self.cases[0], commit="abcdef0123456789")
+        self.assertEqual(tour_compact.write(self.suite)["source"], "abcdef012")
+
+    def test_cli_defaults_match_write(self):
+        self.identity(self.cases[0])
+        status, text, err = run("summarize", self.suite)
+        self.assertEqual((status, err), (0, ""))
+        data = json.loads(text)
+        self.assertEqual((data["host"], data["label"], data["source"]), (platform.node(), "tour", "012345678"))
+        status, text, _ = run("summarize", self.suite, "--host", "h", "--label", "l", "--source", "s")
+        self.assertEqual([json.loads(text)[key] for key in ("host", "label", "source")], ["h", "l", "s"])
+
+    def test_zero_delta_has_no_sign(self):
+        self.assertEqual(tour_compact.delta(5.0, 5.0), "0.0")
+        self.assertEqual(tour_compact.delta(5.04, 5.0), "0.0")
+        self.assertEqual(tour_compact.delta(4.96, 5.0), "0.0")
+        self.assertEqual((tour_compact.delta(6.0, 5.0), tour_compact.delta(4.0, 5.0), tour_compact.delta(None, 5.0)), ("+1.0", "-1.0", "-"))
+
+    def test_write_without_reports_raises(self):
+        empty = self.root / "empty"
+        empty.mkdir()
+        with self.assertRaises(ValueError):
+            tour_compact.write(empty)
+        self.assertEqual(list(empty.iterdir()), [])
 
 
 if __name__ == "__main__":

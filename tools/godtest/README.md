@@ -68,6 +68,14 @@ reducer issue) with where to look next, backend and renderer, a phase table
 33 ms), the slowest frames with their phase, loading times against targets, static
 memory growth with per-Home-visit values, engine error and warning counts with the
 first records, the state snapshot at the first failure, and deduplicated issues.
+Cases print `RESULT   PASS | NOT_QUALIFIED | FAIL` and `summary.json` carries the
+same `verdict`. `NOT_QUALIFIED` is valid, complete, rendered data whose only shortfall is
+required hardware monitoring (for example GPU utilization sampling unavailable or
+partial on a shared host); it still exits 1. A suite brief prints `STOPPED` when
+a display loss ended it early. A display-server loss shows
+`CAUSE    [infrastructure] display server lost: …`. A suite brief starts with
+`SUITE PASS|NOT_QUALIFIED|FAIL` (`verdict=pass|not_qualified|fail` for a tour), and a
+monitoring issue shared by every case appears once as `MONITOR  (all cases) …`.
 `report --brief` prints the same screen for a retained run or suite; `--json`
 prints the structured summary; `report` without flags keeps the short verdict JSON.
 `report` never rewrites retained `report.json`, `report.html` or `summary.json`
@@ -165,8 +173,15 @@ The complete Stik route attempts progressive takeoff, right climb, farmhouse and
 flag gates, a five-wall-second menu pause, right circuit, roll, loop, approach,
 landing, stopping, lighting changes, Home weather change/reload and clean close.
 Maneuver failure remains visible; earlier samples survive. Exit 1 includes partial
-coverage or ineligible data. Exit 2 is configuration/tool failure, including an
-unexpected tool exception. Exit 130 is cancellation (Ctrl-C, SIGTERM or SIGHUP);
+coverage or ineligible data, including `NOT_QUALIFIED`. Exit 2 is
+configuration/tool failure, including an unexpected tool exception and a lost display
+server: the retained engine log shows `X connection to … broken`, `XIO:  fatal IO error`, `Unable to create
+DisplayServer` or `X11 Display is not available` for a process that exited (a
+driver fallback that keeps running does not count), `execution.json` records
+`infrastructure: {kind: "display_lost", evidence, line}`, and a suite stops before the
+next case with `suite.json` `stopped: {reason: "display_lost", after_case: N}`. That is
+an infrastructure fault, not a benchmark result; check the compositor log and retry
+the suite. Exit 130 is cancellation (Ctrl-C, SIGTERM or SIGHUP);
 owned-process cleanup runs and no later suite case starts. The command may finish
 its collection while reporting an aircraft accident or failed phase: a benchmark
 pilot outcome (deadline, lost clearance, left area) or an accident fails only its
@@ -352,11 +367,14 @@ single pair is still an exploratory screen, not a statistical regression verdict
 
 ### Compact tour summaries
 
-`tour_compact.py summarize <suite> --host H --label L --source SHA [--out file.json]`
-writes one compact JSON per performance-tour suite (per-case verdicts, per-phase
-FPS, percentiles, typical render/physics/process split, pace, counters, loading,
-CPU/RSS) from the retained reports and frame streams, without rewriting the
-suite. `tour_compact.py compare old.json new.json` prints the flight-circuit and
+A completed `performance-tour` writes `<suite>/tour-compact.json` automatically: one
+compact JSON per suite (per-case verdicts, per-phase FPS, percentiles, typical
+render/physics/process split, pace, counters, loading, CPU/RSS) built from the
+retained reports and frame streams, without rewriting the suite. Host comes from
+the machine name, label from the suite directory name and source from the retained
+source identity. `tour_compact.py summarize <suite> [--out file.json]` produces the
+same file for an older suite and needs no other flags.
+`tour_compact.py compare old.json new.json` prints the flight-circuit and
 whole-case Markdown tables used by the dated research records.
 
 ### Diagnose a saved run
