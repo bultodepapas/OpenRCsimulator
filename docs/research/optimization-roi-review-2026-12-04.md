@@ -67,7 +67,9 @@ Row 2 leads the per-tick rows because it alone has a measured cost, though for o
 
 **Follow-up, 11 December 2026.** The expired-splash change from row 17 is implemented. See the [LU-27 comparison and checkpoint checks](landscape-upgrade/LU-22/2026-12-11-expired-splash.md).
 
-Other open items were rechecked at `dc3caa488`. Row 4 still reads back GPU-generated [cloud tiles](../../app/render/cloud_shadow_map.gd) when the cooked stock tile cannot serve the request. Row 12 still needs a [matched fixed/adaptive flight comparison](../plans/dynamic-resolution.md). Row 13 still evaluates [propeller thrust and torque](../../research/native-kernel/src/nk_stage.hpp) twice with spatial weather and wake on applicable aircraft. Row 14 still flushes [flight-log packets](../../app/sim/flight_log.gd) synchronously, and the cost in flight remains unmeasured.
+The [10 December baseline](god-test/2026-12-10-baseline.md) followed changes for rows 1–11 and 14. In row 14, spreading flight-log encoding and hashing over the block cut its median write-tick cost from 3.3–4.0 ms to 0.34–0.49 ms on the development VM. The buffered flush itself took under 10 µs there. [Flight-log measurements](../FLIGHT-LOGGING.md#durability-cost-and-limits)
+
+Outstanding work confirmed at `dc3caa488` includes the GPU readback for runtime-generated [cloud tiles](../../app/render/cloud_shadow_map.gd) in row 4, the [fixed/adaptive flight comparison](../plans/dynamic-resolution.md) in row 12, and duplicate [propeller thrust and torque evaluations](../../research/native-kernel/src/nk_stage.hpp) with spatial weather and wake in row 13. Row 17 still has [bird state scans](../../app/scenery/birds.gd) with Birds Off. Row 19 still needs repeated [companion comparisons](../plans/ai-flight-companions.md) across flight regimes.
 
 ### Leads with no source check
 
