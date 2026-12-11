@@ -2,6 +2,8 @@
 
 **11 December 2026 · VQ-04b-S00/S11** · [Source 48326b9](https://github.com/bultodepapas/OpenRCsimulator/tree/48326b906b0185e9877164d4a326e35c3b503e7b) · [Implementation plan](../../plans/native-shadows/README.md) · [30 external investigations](investigations.md) · [Standalone CPU results](../../../research/native-shadows/README.md)
 
+The [subsequent adversarial review](review.md) adds the flight shell, secondary camera, wreck, live-host and regression findings. It also checks the next main commit.
+
 This is a targeted review of the current source, tools, branches and earlier evidence. Line numbers below refer to the pinned source. The C++ checks are new. No game session, package, visual capture or GPU benchmark was run for this study.
 
 ## What the current renderer really owns

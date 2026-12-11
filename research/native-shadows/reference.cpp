@@ -26,10 +26,31 @@ double split(double n, double f, int i, int count, double lambda) {
     if (!(n>0 && f>n && std::isfinite(f) && i>=0 && i<=count && count>0 &&
           lambda>=0 && lambda<=1)) throw std::invalid_argument("split domain");
     const double t = double(i) / count;
-    return std::lerp(std::lerp(n,f,t), n*std::pow(f/n,t), lambda);
+    if (i==0) return n;
+    if (i==count) return f;
+    const double logarithmic=std::exp(std::lerp(std::log(n),std::log(f),t));
+    const double result=std::lerp(std::lerp(n,f,t),logarithmic,lambda);
+    if (!(n<result && result<f)) throw std::range_error("unrepresentable split");
+    return result;
+}
+
+double snap(double center,double pitch) {
+    return pitch*std::round(center/pitch);
 }
 
 void check_fit() {
+    // 1,3,9,27,81 are exact log splits. The linear quarter is 21.
+    check(near(split(1.,81.,1,4,.75),7.5),"interior split");
+    check(near(split(1.,81.,3,4,1.),27.),"log split");
+    check(near(split(1e-200,1e200,1,2,1.),1.),"finite log interpolation");
+    for (double sign : {-1.,1.}) {
+        check(snap(sign*.5,1.)==sign && snap(sign*2.5,1.)==sign*3.,"ties away from zero");
+        check(snap(sign*std::nextafter(.5,0.),1.)==0.0,"just inside tie");
+    }
+    bool noRoom=false;
+    try { (void)split(1.,std::nextafter(1.,2.),1,2,.5); }
+    catch (const std::range_error&) { noRoom=true; }
+    check(noRoom,"collapsed split");
     for (int count : {1,2,3,4}) for (double far : {100.,300.,600.})
         for (double lambda : {0.,.5,.75,1.}) {
             double prev = split(.1,far,0,count,lambda);
@@ -54,7 +75,7 @@ void check_fit() {
             double last=0;
             for (int i=-192; i<=192; ++i) {
                 const double center=(i/64.)*pitch;
-                const double snapped=pitch*std::round(center/pitch);
+                const double snapped=snap(center,pitch);
                 const double margin=(side*.5-guard)*pitch-r-std::abs(center-snapped);
                 check(margin >= -1e-10,"filter support");
                 const double step=(snapped-last)/pitch;
@@ -84,6 +105,11 @@ double paired(const Row& b,double t) {
     return sum/12.;
 }
 void check_filters() {
+    // The fast and slow paths share kernel[] and cannot detect its corruption
+    // by agreement alone. Use the analytical response of two impulses.
+    const Row left{1,0,0,0,0,0}, middle{0,0,1,0,0,0};
+    check(near(wide(left,.25),1./16.) && near(paired(middle,.25),5./16.),
+          "kernel impulse");
     double maxError=0;
     for (int mask=0;mask<64;++mask) {
         Row b{};
@@ -165,6 +191,14 @@ void check_coverage() {
     const double y=19.9999, x=scene.center(y)-.00005;
     check(!scene.tile(x,y) && scene.ray(x,y),"uncorrected missing blocker");
     check(!scene.tile(0,20,true) && scene.tile(x,y,true),"horizontal plane correction");
+    // The baseline's 0.1 mm vertical gap at 5 degrees spans 1.15 mm
+    // along the ray. A 1 mm offset can pass it despite erasing smaller gaps.
+    for (double a : {5.,45.,89.}) {
+        Section contact{std::cos(rad(a)),std::sin(rad(a)),20.,1.,3.,512};
+        const double below=contact.h-2e-5;
+        check(contact.tile(contact.center(below),below,true)
+              && !contact.tile(0.,contact.h,true),"bias lost close contact");
+    }
     check(!scene.tile(scene.center(0)+1.4,0,true),"inside tile but no blocker");
     std::cout<<"3 m inset, 5 deg, 256/512 horizontal pitch (m) "<<3/(256*scene.s)<<' '<<3/(512*scene.s)<<'\n';
 }
@@ -202,6 +236,9 @@ void check_sun() {
     check(near(beam(1,.7,1,1),.7) && near(beam(1,.7,1,0),0),"lit and occluded");
     check(near(beam(0,.7,.5,.2),0) && near(beam(1,1,0,.2),1),"light off or shadow off");
     check(near(beam(.5,.7,.8,.3),.5*beam(1,.7,.8,.3)),"no squared energy");
+    // Half weight, one quarter visible => 1 - (1/2)(3/4) = 5/8.
+    check(near(beam(1.,1.,.5,.25),.625),"fractional visibility");
+    check(near(beam(2.,.5,1.,.375),.375),"soft shadow energy");
 }
 } // namespace
 

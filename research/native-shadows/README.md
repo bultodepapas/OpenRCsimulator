@@ -2,9 +2,9 @@
 
 VQ-04b-S03/S05/S07 · Standalone C++20 experiment · 11 December 2026
 
-Run from the repository root on a Linux development machine. The [single source](reference.cpp) needs only the standard library. No editor, renderer, assets or network. The executable returns nonzero on the first failed check, including release builds with assertions disabled.
+Run from the repository root on a Linux development machine. The [mathematical reference](reference.cpp) and [adversarial fixtures](adversarial.cpp) use only the C++ standard library. No editor, renderer, assets or network. The executable returns nonzero on the first failed check, including release builds with assertions disabled.
 
-```sh
+```bash
 set -eu
 work="$(mktemp -d)"
 g++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off \
@@ -14,11 +14,23 @@ g++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off \
   -O1 -g -fsanitize=undefined,address -fno-omit-frame-pointer \
   -fno-sanitize-recover=all -no-pie research/native-shadows/reference.cpp -o "$work/sanitized"
 ASAN_OPTIONS=detect_leaks=0 "$work/sanitized"
+# Run the two commands again for adversarial.cpp or use this loop.
+for mode in release sanitized; do
+  flags=(-O2 -DNDEBUG)
+  if [ "$mode" = sanitized ]; then
+    flags=(-O1 -g -fsanitize=undefined,address -fno-omit-frame-pointer -fno-sanitize-recover=all -no-pie)
+  fi
+  g++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off "${flags[@]}" \
+    research/native-shadows/adversarial.cpp -o "$work/attacks-$mode"
+  ASAN_OPTIONS=detect_leaks=0 "$work/attacks-$mode"
+done
+# Optional test instrumentation. Requires Python 3 and a GCC-compatible CXX.
+python3 research/native-shadows/mutations.py
 ```
 
 ## Observed results
 
-Linux x86-64, GCC 14.2.0, against the proposed file on base `48326b906b0185e9877164d4a326e35c3b503e7b`. Both commands above passed **59,239 individual checks** across four groups. The count includes loop iterations, not independent scenarios. LeakSanitizer could not initialize under tracing in this host. The second command retains address and undefined-behavior checks but supplies no leak verdict.
+Linux x86-64, GCC 14.2.0, against the proposed file on base `48326b906b0185e9877164d4a326e35c3b503e7b`. The revised reference passed **59,253 individual checks** across four groups in release and ASan/UBSan builds. Both builds of the separate adversarial fixtures also passed. The count includes loop iterations, not independent scenarios. LeakSanitizer could not initialize under tracing in this host. The sanitized builds retain address and undefined-behavior checks but supply no leak verdict.
 
 | Group | Result and interpretation |
 | --- | --- |
@@ -26,5 +38,21 @@ Linux x86-64, GCC 14.2.0, against the proposed file on base `48326b906b0185e9877
 | Filtering | All 64 binary six-sample rows × 257 subtexel phases. Maximum difference between direct and paired 1-D PCF was 1.11×10⁻¹⁶ in double precision. Complementary blockers give 0 joint visibility, 0.25 after multiplying independent means and 0.5 after taking their minimum. The two-moment bound admits 0.39024 for a blocked case. |
 | Section through a wing | Ray intersections vs 256²/512² caster-only depth cross-sections at six elevations and four receiver heights. Separated-plane matches exclude the analytical half-texel edge band. At 5° and 20 m height the bounded 12° cue differs by 134.50844 m. A 3 m map has 0.13446/0.06723 m ground pitch. An empty texel stays lit downstream. Two deliberately wrong near-contact comparisons flip to the expected result with the horizontal plane correction. |
 | Sun and energy | A 0.53° diameter gives 0.04625155 m radius at 10 m along the light. At 41 edge offsets, 256×256 uniform slope-disc strata agree with the circular-segment integral to 0.00014047 maximum absolute error. Zero beam, disabled occlusion and linear energy scaling pass. |
+
+## What the independent attacks changed
+
+[Mutations](mutations.py) compiles private temporary copies. One fault is injected at a time. A compiler error, timeout, missing mutation anchor or unexpected failure reason fails the harness. The unmodified source and a benign reversal of subpixel iteration order must both pass.
+
+| Mutation family | Original at 29b5e52 | Revised control |
+| --- | --- | --- |
+| All-linear splits and ties-to-even snapping | Both escaped | Quarter split for n=1, f=81, λ=.75 must be 7.5. Positive and negative exact ties round outward. |
+| Changed kernel with the same sum | Escaped both implementations sharing the array | Independent unit impulses at phase ¼ must return 1/16 and 5/16. |
+| Extra 1 mm bias | Escaped the original 5° gap | Repeat contact at 5°, 45° and 89° with a 20 µm gap in the ideal double model. This is a mathematical sensitivity test. |
+| Squared fade and forced binary visibility | Both escaped | Under half strength and quarter visibility, a unit beam must return 5/8. |
+| Snap to origin, wrong roof height, absent slope correction, squared transmission and doubled radius | All five rejected | Retain rejection with named diagnostics. |
+
+The original reference rejected 5 of 11 injected faults. The revised reference rejected all 11. The control that merely reverses sample iteration passed both versions. To reproduce the original blind spots in a checkout with history, write `git show 29b5e52:research/native-shadows/reference.cpp` to a temporary file and pass that path via `python3 research/native-shadows/mutations.py --original PATH`. This historical mode checks for the six known escapes and the earlier snap diagnostic. It never qualifies a revised source.
+
+The second executable tests a different level. It exposes a path-dependent hard-shadow sample (+0.5 vs −0.392586 pitch), a 45° rotated nearest-sample footprint (47.54 vs 33.61 mm), two independently rotated image stores across a lost present, 16 fixed-wing settings with and without a beam, and the original wreck handoff's pool-order dependency. The hybrid test enumerated 110 of 256 four-direction pairs and 52,670 of 65,536 eight-direction pairs where taking the lesser mean differs from joint visibility. It also exercises nested and complementary half-masks at 16 directions. Those counts characterize the enumerated masks only. The layer test models one ordered queue. The wreck test reproduces the handoff arithmetic with two constructed fragments. These are contract models, not executions of a device driver or the current game.
 
 The 2-D wing section samples a horizontal segment and horizontal receivers. The correction uses a tiny double-precision test tolerance. It does not calibrate D16 or D32F bias. The independent disc check assumes a uniform projected disc. The paired-kernel check uses a constant depth reference. No result establishes 3-D raster correctness, device filtering, visual quality, pilot acceptance, hardware timing or production integration.
