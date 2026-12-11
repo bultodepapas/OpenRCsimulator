@@ -6,9 +6,12 @@ The [architecture decision](../decisions/runtime-lifecycle.md#one-vehicle-runtim
 
 **Start with ONE-0a and ONE-1a.** Freeze the five families' existing behavior and replace the duplicated statistics label in two consumers. In parallel, prepare the three-recorder packet tests. Put the P-51, X-Cell and ION R5 in the first regression run, even though the quad adopts the lifecycle later.
 
+**Start physics in parallel with ONE-0d.** Capture the [wheel power discrepancy and drag comparisons](../research/one-engine-physics-2026-12-11.md). Pair airplane and truck for contact, and airplane and helicopter for aero. [Delivery order](one-engine-physics.md#delivery-order) separates exact consolidation from physically changed models.
+
 | If you are changing… | Open |
 | --- | --- |
 | A feature, model-specific exception or family boundary | [Decision test](#decision) and [runtime contract](#target) |
+| Wheels, suspension, forces, wind, water or aerodynamics | [Shared physics and execution order](one-engine-physics.md) · [Change propagation tests](one-engine-qualification.md#physics-change-propagation) |
 | Engines, motors, batteries, fuel or C++ routing | [Powertrain and native bindings](one-engine-propulsion.md) |
 | A migration, replay, input device or release gate | [Conformance and acceptance](one-engine-qualification.md) |
 | A previous branch, old failure or inventory count | [Source audit, PR reconciliation and reproducer](../research/one-engine-2026-12-11.md) |
@@ -31,7 +34,7 @@ For every difference ask these questions in order.
 
 1. **Should a player action mean the same thing?** Pause, Continue, restart, save, exit, device loss, display units and failure reporting get one shared policy. The same intent under the same admissible conditions gets one outcome.
 2. **Does installed equipment change the answer?** Resolve actual gear, control surfaces, propulsion, camera mounts, lights, energy store and recording support once during preparation. An absent capability is unavailable. An invalid required binding refuses preparation with its field and source.
-3. **Does a physical law or control protocol differ?** Select the versioned law inside the adapter. A different propeller, fuel quantity or gain belongs in installation data. A new clutch degree of freedom belongs to the physics owner.
+3. **Does a physical law or control protocol differ?** Bind an existing versioned law through the adapter when the physics matches. Keep a distinct law when the physical relationship differs. A different propeller, fuel quantity or gain belongs in installation data. A new clutch degree of freedom belongs to the physics owner.
 4. **Is there only a name or historic exception?** Reproduce it with a second model, classify it and remove the name test. Keep persistent IDs, aliases, signed-off geometry and qualification evidence in their owning tables. Never grant native, statistics, telemetry or Workshop eligibility through resemblance.
 
 **Review rule.** A fix to a shared behavior includes the original failure, an affected second consumer and a negative control. A PR adding a new airframe with an existing capability set changes source data, assets, generated bindings and tests only. A new capability requires a typed contract, absence behavior and at least two consumers before a general-purpose extraction is complete. A genuine one-off law stays with its specialist owner.
@@ -110,7 +113,7 @@ Bind the field revision, collision geometry, lake, terrain, wind, atmosphere and
 
 ## Steps
 
-Each substep is a reviewable work packet. Complete its evidence before enabling the migrated path. Use [track owners](../TRACKS.md#simulation-measurement-and-input) and the [verification matrix](one-engine-qualification.md). ONE coordinates existing owners.
+The [physics work](one-engine-physics.md#delivery-order) extends these steps with ONE-0d, 1e, 2d, 7e–f, 8e–f and 9d. Each substep is a reviewable work packet. Complete its evidence before enabling the migrated path. Use [track owners](../TRACKS.md#simulation-measurement-and-input) and the [verification matrix](one-engine-qualification.md). ONE coordinates existing owners.
 
 | Step and owner | Implementation sequence | Exit condition |
 | --- | --- | --- |
@@ -129,7 +132,7 @@ Each substep is a reviewable work packet. Complete its evidence before enabling 
 
 1. Start baseline collection and port preparation together. Each ONE-1 change needs its own ONE-0 witness before landing. Finish ONE-0 and ONE-1 before promoting ONE-2.
 2. After ONE-2, run recording, lifecycle, native and data work in parallel on disjoint files. Assign one integrator for `flight_session.gd`, `native_stage.gd`, `app_root.gd` and each shared schema. Serialize edits that alter the same source fingerprint. Rebind evidence on the combined commit.
-3. Prove a slice on fixed wing, then adopt **helicopter → airship → multirotor → ground**. The helicopter shares the aircraft route. The small airship exposes assumptions about conventional controls. The quad adds sampled feedback and atomic race state. Ground waits for ONE-7c before its final cutover. Keep all five in regression from day one.
+3. For the session shell, prove a slice on fixed wing, then adopt **helicopter → airship → multirotor → ground**. The helicopter shares the aircraft route. The small airship exposes assumptions about conventional controls. The quad adds sampled feedback and atomic race state. Ground waits for ONE-7c before its final cutover. Keep all five in regression from day one.
 4. ONE-5 and ONE-6 follow the affected ONE-4 lifecycle, with ONE-5 action ownership in place before replacing menu handlers. Recording must expose save and retirement outcomes before disposal migrates. ONE-9 waits for every lane.
 
 ## Rules for every step
@@ -141,7 +144,7 @@ Each substep is a reviewable work packet. Complete its evidence before enabling 
 
 ## What stays per family
 
-The family owns its validated section, laws, control mixing, start geometry, state layout, specialized instruments and physical qualification. Airframe IDs remain valid for source assets, data derivation, provenance and validation. Runtime policy belongs to the shared track. Future gliders, EDF installations and other vehicles use existing families when their model contract fits. New families pass the same adapter suite.
+The family owns its validated section, composition, specialist laws, control mixing, start geometry, state layout, specialized instruments and physical qualification. Airframe IDs remain valid for source assets, data derivation, provenance and validation. Runtime policy belongs to the shared track. Future gliders, EDF installations and other vehicles use existing families when their model contract fits. New families pass the same adapter suite.
 
 ## Relation to pull request 27
 
@@ -156,6 +159,7 @@ The family owns its validated section, laws, control mixing, start geometry, sta
 | Recording | Three ORFL routes, two manual traces and a separate ground recording path | One coordinator, one reader entry point and versioned codecs with precise verdicts |
 | Simulation builds | Aircraft kernel and separate ground evaluator | One build chain per target with explicit coverage by configuration |
 | ID coupling | 69 files outside the two main registries contain exact current IDs in the scan | Zero ID-driven runtime policy outside generated bindings and reviewed identity boundaries. Count remaining data and evidence references separately. |
+| Shared physical calculations | [Native evidence](../research/one-engine-physics-2026-12-11.md) for wheel kinematics, coupling and drag | A wheel fix reaches airplane and truck through the same law. An air-load fix reaches two families. Each has an independent negative control and measured coverage. |
 | Cross-family change | Separate pause surfaces and recovery checks | One policy edit demonstrated across all five families with the fault and recovery tests |
 
 ## Risks

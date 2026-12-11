@@ -58,6 +58,8 @@ That clamp is invalid for a signed-current bridge. For the damped law check nega
 
 **Promotion rule.** Share component math only when domain, ownership, units, event timing and floating-point order match. Otherwise share descriptors, observations and the independent oracle. For an intentional new law, pin its source and calibration, use a new law ID, validate the physical domain and requalify replay. A tolerance-based physical comparison cannot replace byte equality for a refactor.
 
+Use the [common point-flow and rotating assembly contract](one-engine-physics.md#rotate-drive-and-exchange-power) for shaft reaction, local wind, thrust arms and work checks. Check both native source manifests before sharing a header across builds. The [wheel coupling experiment](../research/one-engine-physics-2026-12-11.md#the-wheel-and-body-must-exchange-momentum) is the first reduced mechanical test.
+
 ## Native cutover
 
 The [backend policy](../STACK.md#native-backend-policy) and [native kernel guide](../../research/native-kernel/README.md) apply. Keep Godot types at the extension boundary where needed and float64 buffers in the solver. Prepare fixed-size storage once. Avoid per-tick string dispatch, dictionary reconstruction, shared mutable scratch and per-motor engine crossings.

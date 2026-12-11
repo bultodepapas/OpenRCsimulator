@@ -10,6 +10,7 @@ Folder names can differ between tools and reports. Use this map rather than rena
 
 | Tools and inputs | Purpose | Evidence / authoritative home |
 | --- | --- | --- |
+| [ONE physics probe](one-engine/physics_probe.py) | C++ wheel, energy, drag and lake checks across native source trees | [Reproduction and limits](../docs/research/one-engine-physics-2026-12-11.md#reproduce) |
 | [one-engine](one-engine/inventory.py) | Git-based session, activity and vehicle ID inventory | [ONE baseline and reproduction](../docs/research/one-engine-2026-12-11.md#reproduce-the-baseline) |
 | [aero](aero/) | Aerodynamic consistency experiments | [Aerodynamics and wake](../docs/research/README.md#flight-model-and-simulation) |
 | [d1](d1/) | Early stall-model checks | [Flight repair history](../docs/research/flight-repair-implementation.md) |

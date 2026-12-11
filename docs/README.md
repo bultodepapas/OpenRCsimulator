@@ -25,7 +25,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | --- | --- |
 | Upgrade Godot or assess an engine-dependent feature | [Engine pin, adoption evidence and remaining qualification](plans/godot-4.8-upgrade.md) |
 | Fixed clock, numerical state, model boundaries and native backend selection | [Architecture](STACK.md) · [Native backend coverage and verification](../research/native-kernel/README.md) |
-| One runtime for every vehicle family | [One engine implementation sequence](plans/one-engine.md) · [Propulsion and native bindings](plans/one-engine-propulsion.md) · [Acceptance matrix](plans/one-engine-qualification.md) |
+| One runtime for every vehicle family | [One engine implementation sequence](plans/one-engine.md) · [Shared physics](plans/one-engine-physics.md) · [Propulsion and native bindings](plans/one-engine-propulsion.md) · [Acceptance matrix](plans/one-engine-qualification.md) |
 | Companion admission, lifecycle and tick ownership | [Companion architecture](COMPANION-ARCHITECTURE.md) |
 | Aircraft laws, inputs, units and model identity | [Aircraft contract](AIRCRAFT_CONTRACT.md) · [Numerical change checks](tools/physics.md#numerical-change-checks) |
 | Servo hardware, loaded response and receiver power | [Catalog/installation prerequisites](plans/savox-servos.md) · [Current actuator boundary and proposed loaded model](plans/servo-dynamics.md) |

@@ -22,7 +22,7 @@ This roadmap sets cross-project priorities, dependencies and gate status. The or
 
 ## Execution order and release gates
 
-**Shared runtime work can proceed in parallel.** Start [ONE-0 and ONE-1](docs/plans/one-engine.md#steps) with the five-family behavioral baseline and the three reviewed ports from PR 27. Require [family-specific evidence](docs/plans/one-engine-qualification.md) before each cutover. Keep physical validation and release gates independent.
+**Shared runtime work can proceed in parallel.** Start [ONE-0 and ONE-1](docs/plans/one-engine.md#steps) with the five-family behavioral baseline and the three reviewed ports from PR 27. Require [family-specific evidence](docs/plans/one-engine-qualification.md) before each cutover. Start the [shared physics work](docs/plans/one-engine-physics.md#delivery-order) with source identity, wheel energy and common surface queries. Keep physical validation and release gates independent.
 
 1. **Fly the Stik.** Record build, installation, field, weather, radio, calibration, backend and owner observations. Collect independent measurements of the real installation. [Flight card](docs/research/menu-investigations/UI-06c/FLIGHT-CARD.md) · [Owner's field kit](#owners-field-kit)
 2. **Advance engineering in parallel.** The first Windows/M1 native tours and UI-T2/T3 repairs are recorded. Repeat Windows on an idle desktop at verified dimensions; attribute the remaining transitions, M1 GPU work and PRIMIS first use. Continue reproducible correctness work while pilot or physical measurements are unavailable. [Performance priorities](#performance-and-desktop-delivery)
