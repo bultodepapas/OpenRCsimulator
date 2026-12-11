@@ -68,18 +68,74 @@ scenery-free comparison. See the [scenery tools](../scenery/README.md).
 
 Evidence and limits: [VQ-04a](../../docs/research/visual-quality-implementation/VQ-04a/README.md).
 
+## Offline vehicle caster cook
+
+`cook_casters.gd` builds the stock Ugly Stik through `Airplane.build` with its
+default propeller diameter, and builds the imported ION R5 quad through the
+prepared `openrc-fpv5-x1` data and production visual adapter. It applies the
+flight articulation/rotor tags, then uses `Projected.collect` with its normal
+caster filtering. Each static or articulated carrier stays separate. The saved
+compressed resources under `app/assets/shadows/` map the SHA-256 of each original
+carrier's nonindexed `PackedVector3Array.to_byte_array()` to an indexed
+`ArrayMesh` with its original `source_bounds`. The cook reloads the saved
+file and verifies every bound. The game draws the prepared meshes directly.
+
+The offline C++ tool uses position-only exact welding, separates connected
+components and conservatively keeps components with fewer than 64 triangles or
+an axis-aligned shortest dimension below 1% of their longest. It also estimates a
+diameter and preserves shapes within 2% of that diameter from a line or plane,
+including inclined rods and sheets. Other components target half their indices.
+Meshoptimizer stops earlier if it reaches its relative error limit of 0.002 per
+component. The tool compacts and indexes the result. Measure silhouette error
+in mask texels with the rendered checker.
+
+The sole external cook dependency is [meshoptimizer v0.25, commit
+`6daea4695c48338363b08022d2fb15deaef6ac09`](https://github.com/zeux/meshoptimizer/tree/6daea4695c48338363b08022d2fb15deaef6ac09),
+copyright 2016–2025 Arseny Kapoulkine, under its [MIT license](https://github.com/zeux/meshoptimizer/blob/6daea4695c48338363b08022d2fb15deaef6ac09/LICENSE.md).
+Use a C++17 compiler on a little-endian host with IEEE float32 and 32-bit indices.
+From the repository root on Linux, this stages fresh outputs outside the checkout:
+
+```sh
+OPENRC_SHADOW_WORK="$(mktemp -d /tmp/openrc-shadow-cook.XXXXXXXX)"
+git clone --no-checkout https://github.com/zeux/meshoptimizer.git "$OPENRC_SHADOW_WORK/meshoptimizer"
+git -C "$OPENRC_SHADOW_WORK/meshoptimizer" checkout --detach 6daea4695c48338363b08022d2fb15deaef6ac09
+test "$(git -C "$OPENRC_SHADOW_WORK/meshoptimizer" rev-parse HEAD)" = 6daea4695c48338363b08022d2fb15deaef6ac09
+c++ -std=c++17 -O2 -I "$OPENRC_SHADOW_WORK/meshoptimizer/src" \
+  tools/shadows/simplify_casters.cpp \
+  "$OPENRC_SHADOW_WORK/meshoptimizer/src/indexgenerator.cpp" \
+  "$OPENRC_SHADOW_WORK/meshoptimizer/src/simplifier.cpp" \
+  "$OPENRC_SHADOW_WORK/meshoptimizer/src/vcacheoptimizer.cpp" \
+  "$OPENRC_SHADOW_WORK/meshoptimizer/src/vfetchoptimizer.cpp" \
+  -o "$OPENRC_SHADOW_WORK/simplify_casters"
+python3 tools/shadows/test_simplify_casters.py "$OPENRC_SHADOW_WORK/simplify_casters"
+python3 tools/godot/run_checked.py --out-dir "$OPENRC_SHADOW_WORK/checks" \
+  --timeout 300 --require-text 'SHADOW COOK: complete' -- \
+  "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script "$PWD/tools/shadows/cook_casters.gd" -- \
+  --scratch="$OPENRC_SHADOW_WORK/scratch" --dest="$OPENRC_SHADOW_WORK/output" \
+  --simplifier="$OPENRC_SHADOW_WORK/simplify_casters"
+```
+
+Inspect the checked verdict, counts and generated resources before copying the
+two `.res` files to `app/assets/shadows/`. Both destination and scratch must be
+new directories. Repeat the cook into another fresh destination and compare the
+bytes on the same engine and host when reproducibility matters. Other platforms
+need their native compiler/engine and the owner's scratch-storage rules. The
+focused synthetic test checks small and thin components, including inclined
+sheets and rods, and rejects malformed and nonfinite inputs.
+
 ## Aircraft mask LOD proxy
 
-The ordinary stock Corsair flight can reuse imported LOD indices for its shadow
-mask. Admission requires the exact asset, manifest, default `midnight` livery,
-pinned engine hash and a non-headless Compatibility renderer. Workshop trials,
-custom paint, scripted/capture/trace fixtures, Home previews and other aircraft
-keep full geometry. Invalid or unsupported LOD records retain full mesh faces;
-the original bounds and existing angular cache remain authoritative.
+Ordinary stock Corsair and Extra 300 flights can reuse imported LOD indices for
+their shadow masks. Admission checks the asset, manifest, stock livery, pinned
+engine and Compatibility renderer. The Corsair uses `midnight` and the Extra uses
+its default paint. Invalid or unsupported LOD records retain full mesh faces.
 
 Use `--aircraft-shadow-proxy=full` after `--`, or
 `OPENRC_AIRCRAFT_SHADOW_PROXY=full`, for the full-geometry comparison. CLI takes
-precedence; `auto` restores the stock-source policy. Unknown values select full.
+precedence. `auto` restores the stock-source policy. `cooked` enables the
+offline casters for eligible stock Stik and ION R5 sessions and retains the
+qualified imported LOD path for the Corsair and Extra. Unknown values select full.
 This switch does not change saved settings. Frame reports record the actual
 representation, triangle counts and manifest in
 `render_settings.projected_aircraft_geometry`; the native reducer treats these

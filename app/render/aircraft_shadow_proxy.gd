@@ -34,7 +34,7 @@ static func context_supported(context: Dictionary, aircraft_id := AIRCRAFT_ID) -
 
 static func qualified(model: Node3D, context: Dictionary = {}) -> bool:
 	return source_supported(model) and context_supported(context, str(model.get_meta("aircraft_id", ""))) \
-		and requested() == "auto" and DisplayServer.get_name() != "headless" \
+		and requested() != "full" and DisplayServer.get_name() != "headless" \
 		and str(Engine.get_version_info().get("hash", "")) == ENGINE_HASH \
 		and RenderingServer.get_current_rendering_method() == "gl_compatibility"
 
@@ -45,6 +45,8 @@ static func requested() -> String:
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--aircraft-shadow-proxy="):
 			value = argument.trim_prefix("--aircraft-shadow-proxy=").strip_edges().to_lower()
+	if value == "cooked":
+		return value
 	return "auto" if value in ["", "auto"] else "full"
 
 

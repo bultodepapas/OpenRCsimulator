@@ -6,6 +6,7 @@ extends RefCounted
 
 const Projected = preload("res://render/projected_shadow.gd")
 const AircraftShadowProxy = preload("res://render/aircraft_shadow_proxy.gd")
+const CookedCaster = preload("res://render/cooked_shadow_caster.gd")
 const ShadowSettings = preload("res://render/shadow_settings.gd")
 
 const Spec := preload("res://spec.gd")
@@ -139,16 +140,23 @@ static func bind_model(shadow: MeshInstance3D, model: Node3D, shape: Dictionary 
 	if old != null:
 		shadow.remove_child(old)
 		old.queue_free()
+	var mode := AircraftShadowProxy.requested()
 	if shape.is_empty():
-		shape = AircraftShadowProxy.collect(model, AircraftShadowProxy.MAX_LOD_DISTANCE) \
-			if AircraftShadowProxy.qualified(model, proxy_context) else Projected.collect(model)
+		if AircraftShadowProxy.qualified(model, proxy_context):
+			shape = AircraftShadowProxy.collect(model, AircraftShadowProxy.MAX_LOD_DISTANCE)
+		elif mode == "cooked":
+			shape = CookedCaster.collect(model, CookedCaster.stock_id(model, proxy_context))
+		else:
+			shape = Projected.collect(model)
 	var geometry := {
 		representation = shape.get("representation", "full" if not shape.is_empty() else "legacy"),
 		triangles = shape.get("triangles", 0), source_triangles = shape.get("source_triangles", shape.get("triangles", 0)),
 		lod_surfaces = shape.get("lod_surfaces", 0), max_lod_distance = shape.get("max_lod_distance", 0.0),
-		requested = AircraftShadowProxy.requested(),
+		requested = mode,
 		model_manifest_sha256 = str(proxy_context.get("model_manifest_sha256", "")),
 	}
+	if shape.has("cooked_carriers"):
+		geometry.cooked_carriers = shape.cooked_carriers
 	if policy != null and not _cue_enabled(cue_override):
 		# Preserve the bind-time geometry, including mutable visual observers, but
 		# avoid an unused offscreen target, receiver and shader materials.

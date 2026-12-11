@@ -50,6 +50,8 @@ Expected effect on Low, from the A/B rows above:
 
 These are UHD 630 headless-compositor measurements, not a complete-route FPS claim.
 
+The [Primis tour A/B](2026-12-11-primis-tour-ab.md) then measured the whole route. With the default classic sky, circuit FPS rose 6–11% and p50 fell 1.4–2.0 ms; the standard clear-sky tour, which has no clouds, did not change.
+
 ## Ground follow-up
 
 The ground cost depends on the view. With the aircraft against the sky, hiding the ground saved 0.4–0.9 ms; facing the horizon it saved 1.4–1.7 ms. Shader and mesh variants swapped in-session split that cost:

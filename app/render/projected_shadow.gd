@@ -69,14 +69,14 @@ var redraw_count := 0
 ## would cast a visibly frozen streak while the rendered prop rotates.
 ## SA-03: unless `min_height` crops it (static scenery), meshes under an articulated node are returned as `parts`
 ## in that node's frame; `mesh` holds the rest. `bounds` and `triangles` always cover the whole bind-time model.
-static func collect(model: Node3D, min_height: float = -INF) -> Dictionary:
+static func collect(model: Node3D, min_height: float = -INF, caster_lookup := Callable()) -> Dictionary:
 	var aircraft := min_height == -INF
 	var entries := mesh_entries(model, aircraft)
 	var faces: Array[PackedVector3Array] = []
 	for entry: Dictionary in entries:
 		var instance := entry.instance as MeshInstance3D
 		faces.append(casting_faces(instance) if aircraft else instance.mesh.get_faces())
-	return assemble(model, entries, faces, min_height)
+	return assemble(model, entries, faces, min_height, caster_lookup)
 
 
 ## SA-05: whether a mesh surface casts a native directional shadow, so the aircraft mask keeps the same caster set.
@@ -293,7 +293,7 @@ static func articulated(node: Node3D) -> bool:
 
 ## Merge entry faces (in each mesh's own frame) into the static mesh and articulated parts.
 static func assemble(model: Node3D, entries: Array[Dictionary], faces: Array[PackedVector3Array],
-		min_height: float = -INF) -> Dictionary:
+		min_height: float = -INF, caster_lookup := Callable()) -> Dictionary:
 	var vertices := PackedVector3Array()
 	var total := 0
 	var part_vertices: Dictionary = {} # Node3D -> PackedVector3Array in the part frame
@@ -327,23 +327,43 @@ static func assemble(model: Node3D, entries: Array[Dictionary], faces: Array[Pac
 	if total == 0:
 		return {}
 	var merged: ArrayMesh = null
+	var saved_indices := 0
+	var cooked_carriers := 0
 	if not vertices.is_empty():
-		merged = _mesh(vertices)
+		merged = _mesh(vertices, caster_lookup)
 		var static_box := _mesh_box(merged, vertices)
 		box = static_box if not has_box else box.merge(static_box)
+		if caster_lookup.is_valid() and merged.has_meta("source_bounds"):
+			saved_indices += vertices.size() - merged.surface_get_array_index_len(0)
+			cooked_carriers += 1
 	var shape := {mesh = merged, bounds = box, triangles = total / 3}
 	if not part_vertices.is_empty():
 		var parts: Array[Dictionary] = []
 		for part: Node3D in part_vertices:
 			var local: PackedVector3Array = part_vertices[part]
-			var part_mesh := _mesh(local)
+			var part_mesh := _mesh(local, caster_lookup)
+			var indices := local.size()
+			if caster_lookup.is_valid() and part_mesh.has_meta("source_bounds"):
+				indices = part_mesh.surface_get_array_index_len(0)
+				saved_indices += local.size() - indices
+				cooked_carriers += 1
 			parts.append({path = model.get_path_to(part), mesh = part_mesh, bounds = _mesh_box(part_mesh, local),
-				rest = part_rest[part], triangles = local.size() / 3})
+				rest = part_rest[part], triangles = indices / 3})
 		shape.parts = parts
+	if cooked_carriers > 0:
+		shape.representation = "cooked-caster"
+		shape.source_triangles = total / 3
+		shape.triangles = (total - saved_indices) / 3
+		shape.cooked_carriers = cooked_carriers
 	return shape
 
 
-static func _mesh(vertices: PackedVector3Array) -> ArrayMesh:
+static func _mesh(vertices: PackedVector3Array, caster_lookup := Callable()) -> ArrayMesh:
+	# Match before upload, while the original carrier positions are still in CPU memory.
+	if caster_lookup.is_valid():
+		var cooked: ArrayMesh = caster_lookup.call(vertices)
+		if cooked != null:
+			return cooked
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -355,6 +375,8 @@ static func _mesh(vertices: PackedVector3Array) -> ArrayMesh:
 ## The engine computes nondegenerate bounds in native code, but pads flat
 ## surfaces to 1e-5 m. Preserve exact collection bounds for those fixtures.
 static func _mesh_box(mesh: ArrayMesh, points: PackedVector3Array) -> AABB:
+	if mesh.has_meta("source_bounds"):
+		return mesh.get_meta("source_bounds")
 	var box := mesh.get_aabb()
 	if box.is_finite() and minf(box.size.x, minf(box.size.y, box.size.z)) > 0.00001:
 		return box

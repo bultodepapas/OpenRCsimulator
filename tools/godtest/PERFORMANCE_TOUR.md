@@ -96,7 +96,9 @@ This is the implemented **V1** sequence.
 2. Select the required aircraft, Club Field, calm weather, clear sky, day lighting,
    and the recorded sky seed through the application. Weather keeps its preset's
    own turbulence seed, so it stays an exact preset that the Mac native domain
-   admits. Verify the selected, loaded
+   admits. The clear sky has no cloud layers, so the default tour omits the game's
+   default classic sky cost; pass `--sky classic` to measure sky or cloud work
+   ([Primis A/B](../../docs/research/god-test/2026-12-11-primis-tour-ab.md)). Verify the selected, loaded
    flight, and model aircraft IDs. Begin with the product's accepted airborne
    start, then stabilize the physical aircraft with ordinary control input.
 3. Fly a clockwise circuit enclosing the loaded runway. The observer uses accepted

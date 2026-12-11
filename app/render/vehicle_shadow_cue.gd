@@ -18,13 +18,14 @@ var lighting: Dictionary = {}
 ## Render x, z -> terrain y (NAN when unknown); invalid keeps the historical flat field.
 var ground_height := Callable()
 var _bound: Node3D = null
+var _stock_vehicle_id := ""
 var _extent := Vector2.ZERO
 
 
 ## `rotors` (pivots whose blades the activity's rotor blur shows only while slow) contribute only their blades, and
 ## only while the blur shows them (SA-19, ProjectedShadow.tag_rotor): parked rotors cast, spinning ones never freeze.
 static func attach(parent: Node3D, vehicle_root: Node3D, lighting_snapshot: Dictionary,
-		ground: Callable = Callable(), rotors: Array = []) -> Node3D:
+		ground: Callable = Callable(), rotors: Array = [], stock_vehicle_id := "") -> Node3D:
 	var cue := new()
 	cue.name = "VehicleShadowCue"
 	cue.lighting = lighting_snapshot
@@ -34,7 +35,7 @@ static func attach(parent: Node3D, vehicle_root: Node3D, lighting_snapshot: Dict
 	parent.add_child(cue)
 	cue.carrier = Shadow.create(cue)
 	cue.carrier.visible = false
-	cue.set_vehicle(vehicle_root, rotors)
+	cue.set_vehicle(vehicle_root, rotors, stock_vehicle_id)
 	return cue
 
 
@@ -48,8 +49,9 @@ static func active() -> bool:
 
 
 ## A replaced vehicle visual (skin change, restart) rebinds on the next active frame.
-func set_vehicle(vehicle_root: Node3D, rotors: Array = []) -> void:
+func set_vehicle(vehicle_root: Node3D, rotors: Array = [], stock_vehicle_id := "") -> void:
 	vehicle = vehicle_root
+	_stock_vehicle_id = stock_vehicle_id
 	for node: Variant in rotors:
 		if node is Node3D and is_instance_valid(node):
 			Projected.tag_rotor(node as Node3D)
@@ -64,7 +66,8 @@ func _process(_delta: float) -> void:
 		return
 	if _bound != vehicle:
 		_extent = Shadow.model_extent(vehicle)
-		Shadow.bind_model(carrier, vehicle)
+		Shadow.bind_model(carrier, vehicle, {}, {stock_session = not _stock_vehicle_id.is_empty(),
+			stock_vehicle_id = _stock_vehicle_id})
 		_bound = vehicle
 	var pose := vehicle.global_transform
 	var cue := ShadowSettings.aircraft_cue()
