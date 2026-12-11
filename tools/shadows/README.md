@@ -133,9 +133,9 @@ its default paint. Invalid or unsupported LOD records retain full mesh faces.
 
 Use `--aircraft-shadow-proxy=full` after `--`, or
 `OPENRC_AIRCRAFT_SHADOW_PROXY=full`, for the full-geometry comparison. CLI takes
-precedence. `auto` restores the stock-source policy. `cooked` enables the
-offline casters for eligible stock Stik and ION R5 sessions and retains the
-qualified imported LOD path for the Corsair and Extra. Unknown values select full.
+precedence. The default `auto` and explicit `cooked` select the offline casters
+for eligible stock Stik and ION R5 sessions. Both also use the qualified
+imported LOD path for the Corsair and Extra. Unknown values select full.
 This switch does not change saved settings. Frame reports record the actual
 representation, triangle counts and manifest in
 `render_settings.projected_aircraft_geometry`; the native reducer treats these

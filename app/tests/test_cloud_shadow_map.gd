@@ -87,6 +87,25 @@ func _test_probe_readbacks() -> void:
 
 func run() -> void:
 	_test_probe_readbacks()
+	var had_body_override := OS.has_environment(CloudShadowMap.CLASSIC_BODY_KEY)
+	var old_body := OS.get_environment(CloudShadowMap.CLASSIC_BODY_KEY)
+	OS.unset_environment(CloudShadowMap.CLASSIC_BODY_KEY)
+	check("default requests cached classic clouds", CloudShadowMap.classic_body_requested())
+	for mode in ["analytic", "cached", "invalid"]:
+		OS.set_environment(CloudShadowMap.CLASSIC_BODY_KEY, mode)
+		check("classic body override " + mode, CloudShadowMap.classic_body_requested() == (mode == "cached"))
+	if had_body_override:
+		OS.set_environment(CloudShadowMap.CLASSIC_BODY_KEY, old_body)
+	else:
+		OS.unset_environment(CloudShadowMap.CLASSIC_BODY_KEY)
+	var stock := load(CloudShadowMap.STOCK_TILE) as Image
+	check("stock C++ image matches the runtime recipe and CPU samples", stock != null
+		and stock.get_meta("cloud_seed", -1) == CloudShadowMap.STOCK_SEED
+		and stock.get_meta("cloud_recipe", -1) == CloudShadowMap.STOCK_RECIPE
+		and stock.get_format() == Image.FORMAT_RGH and not stock.has_mipmaps()
+		and CloudShadowMap._validate_image(stock, CloudShadowMap.STOCK_SEED).is_empty())
+	check("stock C++ image fails validation for a different seed", stock != null
+		and CloudShadowMap._validate_image(stock, CloudShadowMap.STOCK_SEED + 1) == "sample_mismatch")
 	var keys := [CloudShadowMap.ENVIRONMENT_KEY, CloudShadowMap.GROUND_ENVIRONMENT_KEY,
 		CloudShadowMap.SKY_ENVIRONMENT_KEY]
 	var previous := {}

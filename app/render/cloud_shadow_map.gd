@@ -1,6 +1,6 @@
 extends RefCounted
 ## DT-MAC-06b C2/C5b: periodic noise tiles shared by ground, near grass and sky. The analytic path stays
-## active until an HDR readback passes seed-specific sample checks and an RG16F ImageTexture is published.
+## active until a cooked image or HDR readback passes seed-specific checks and publishes an RG16F texture.
 ## The checks detect blank, wrong-seed and implausible samples; they do not prove every pixel or displayed frame.
 ## At most MAX_TILES are retained, including failures. Disabling both modes cancels
 ## in-flight work and releases every tile. Removing the last live consumer also
@@ -9,6 +9,10 @@ extends RefCounted
 const ENVIRONMENT_KEY := "OPENRC_CLOUD_SHADOW_MAP"
 const GROUND_ENVIRONMENT_KEY := "OPENRC_CLOUD_SHADOW_MAP_GROUND"
 const SKY_ENVIRONMENT_KEY := "OPENRC_CLOUD_SHADOW_MAP_SKY"
+const CLASSIC_BODY_KEY := "OPENRC_CLASSIC_CLOUD_BODY"
+const STOCK_SEED := 1253
+const STOCK_TILE := "res://assets/sky/cloud-cache/1253.res"
+const STOCK_RECIPE := 1
 const SIZE := 2048
 const MAX_TILES := 4
 const BAKE_FRAMES := 3
@@ -51,6 +55,10 @@ static func enabled() -> bool:
 	return _requested(environment, "ground") or _requested(environment, "sky")
 
 
+static func classic_body_requested() -> bool:
+	return OS.get_environment(CLASSIC_BODY_KEY) in ["", "cached"]
+
+
 ## Return only a published, validated texture. A first request starts an asynchronous bake and returns null.
 static func texture_for(seed: int) -> Texture2D:
 	_sync_settings()
@@ -60,7 +68,7 @@ static func texture_for(seed: int) -> Texture2D:
 	return tile.get("texture") if tile.get("status", "") == "ready" else null
 
 
-## A ready tile passed the sampled readback check; this is not proof of displayed pixels.
+## A ready tile passed the sampled image check.
 static func baked(seed: int) -> bool:
 	return _tiles.get(seed, {}).get("status", "") == "ready"
 
@@ -125,6 +133,8 @@ static func _release_if_abandoned(seed: int) -> void:
 static func apply_sky(mat: ShaderMaterial, seeds: Array) -> void:
 	if not is_instance_valid(mat):
 		return
+	if _set_parameter(mat, "classic_cloud_body_cached", classic_body_requested()):
+		_generation += 1
 	var unique: Array[int] = []
 	for raw: Variant in seeds:
 		if typeof(raw) == TYPE_INT and not unique.has(int(raw)):
@@ -195,7 +205,12 @@ static func diagnostics() -> Dictionary:
 		if entry.has("observed_status") and entry.observed_status != status:
 			_generation += 1
 		entry.observed_status = status
-		consumers[mode].append({seed = seed, slot = slot, status = status, enabled = actual_enabled})
+		var binding := {seed = seed, slot = slot, status = status, enabled = actual_enabled}
+		if mode == "sky" and slot == 0:
+			# Binding readiness; the shader also selects by pass, solar elevation and view direction.
+			binding.classic_body_bound = status == "ready" and mat.get_shader_parameter("classic_cloud_body_cached") == true \
+				and mat.get_shader_parameter("layered_appearance") != true and mat.get_shader_parameter("cloud_seed") == seed
+		consumers[mode].append(binding)
 		if not required_seeds[mode].has(seed):
 			required_seeds[mode].append(seed)
 	var effective := {}
@@ -217,7 +232,8 @@ static func diagnostics() -> Dictionary:
 	tile_seeds.sort()
 	for seed: int in tile_seeds:
 		var tile: Dictionary = _tiles[seed]
-		seeds.append({seed = seed, status = tile.status, attempts = tile.attempts, failure = tile.failure})
+		seeds.append({seed = seed, status = tile.status, producer = tile.producer,
+			attempts = tile.attempts, failure = tile.failure})
 	return {environment = _settings.duplicate(), requested = requested, effective = effective,
 		consumers = consumers, required_seeds = required_seeds, seeds = seeds, generation = _generation}
 
@@ -349,11 +365,43 @@ static func _ensure_tile(seed: int) -> Dictionary:
 		return {status = "unavailable"}
 	if _tiles.size() >= MAX_TILES and not _reclaim_unreferenced(seed):
 		return {} # every retained tile is still required: capacity, analytic fallback
-	var tile := {status = "pending", attempts = 0, failure = "", texture = null}
+	var tile := {status = "pending", attempts = 0, failure = "", texture = null, producer = "viewport"}
 	_tiles[seed] = tile
 	_generation += 1
-	_start_bake(tree, seed)
+	if seed == STOCK_SEED and classic_body_requested() and _requested(_settings, "sky") \
+			and DisplayServer.get_name() != "headless" and ResourceLoader.exists(STOCK_TILE, "Image") \
+			and ResourceLoader.load_threaded_request(STOCK_TILE, "Image") == OK:
+		_bake_serial += 1
+		tile.token = _bake_serial
+		tile.producer = "cooked"
+		_load_stock_tile.call_deferred(tree, _bake_serial)
+	else:
+		_start_bake(tree, seed)
 	return tile
+
+
+static func _load_stock_tile(tree: SceneTree, token: int) -> void:
+	# Drain even a canceled request. The token protects a replacement tile with the same seed.
+	var status := ResourceLoader.load_threaded_get_status(STOCK_TILE)
+	while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await tree.process_frame
+		if _bake_is_current(STOCK_SEED, token):
+			_sync_settings()
+			_prune_consumers()
+		status = ResourceLoader.load_threaded_get_status(STOCK_TILE)
+	var image: Image
+	if status in [ResourceLoader.THREAD_LOAD_LOADED, ResourceLoader.THREAD_LOAD_FAILED]:
+		image = ResourceLoader.load_threaded_get(STOCK_TILE) as Image
+	_sync_settings()
+	_prune_consumers()
+	if not _bake_is_current(STOCK_SEED, token):
+		return
+	if image == null or image.get_meta("cloud_seed", -1) != STOCK_SEED \
+			or image.get_meta("cloud_recipe", -1) != STOCK_RECIPE \
+			or image.get_format() != Image.FORMAT_RGH or image.has_mipmaps():
+		_start_bake(tree, STOCK_SEED)
+		return
+	_complete_bake(tree, STOCK_SEED, image, "", token)
 
 
 static func _seed_referenced(seed: int) -> bool:
@@ -400,6 +448,7 @@ static func _release_tile(seed: int) -> void:
 
 static func _start_bake(tree: SceneTree, seed: int) -> void:
 	var tile: Dictionary = _tiles[seed]
+	tile.producer = "viewport"
 	tile.attempts += 1
 	_bake_serial += 1
 	var token := _bake_serial

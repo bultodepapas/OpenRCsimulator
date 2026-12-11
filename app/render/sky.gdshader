@@ -19,6 +19,7 @@ render_mode use_debanding;
 #include "res://render/cloud_shadow_map.gdshaderinc"
 #include "res://render/cloud_relief.gdshaderinc"
 uniform float cloud_relief_strength : hint_range(0.0, 1.0) = 1.0;
+uniform bool classic_cloud_body_cached = false;
 
 uniform vec3 zenith_lin = vec3(0.076, 0.138, 0.287);
 uniform vec3 haze_lin = vec3(0.584, 0.768, 0.846); // fog_light_color.srgb_to_linear() * fog_light_energy
@@ -284,7 +285,14 @@ void sky() {
 	} else if (EYEDIR.y > 0.0 && cloud_coverage > 0.0) {
 		vec2 deck = EYEDIR.xz / max(EYEDIR.y, 0.02);                    // flat layer
 		vec2 cells = mod(deck * cloud_scale + cloud_offset, float(CLOUD_FIELD_PERIOD));
-		float body = cloud_density(cells, cloud_seed, cloud_coverage, cluster_strength);
+		float body;
+		// Twilight and the solar disc share the analytic mask with stars and the CPU glare mirror.
+		if (!AT_CUBEMAP_PASS && classic_cloud_body_cached && cloud_shadow_map_enabled && cloud_shadow_map_detail_enabled
+				&& cloud_seed == cloud_shadow_map_seed && disc_dir.y > 0.035 && dot(EYEDIR, disc_dir) < cos(1.25 * sun_radius)) {
+			body = cloud_tile_density(cells, cloud_seed, cloud_coverage, cluster_strength);
+		} else {
+			body = cloud_density(cells, cloud_seed, cloud_coverage, cluster_strength);
+		}
 		density = body * smoothstep(0.03, 0.25, EYEDIR.y); // thin out into the horizon haze
 		vec3 cloud_color = cloud_lin * mix(1.0, 0.82, density);
 		// Background-only detail preserves the calibrated IBL. Fade relief before

@@ -78,8 +78,9 @@ controls. Reports retain per-case validity, engine and source hashes.
 
 ### Cache lifecycle and isolated experiments (DT-MAC-06b-R1)
 
-The production cache now keeps analytic noise until a validated HDR bake is
-published. It retries once, then stays analytic for that seed. At most four seeds
+The production cache uses analytic noise until it publishes a validated HDR tile.
+The stock image used by the cached classic sky is [cooked in C++](../clouds/README.md).
+Other seeds use a viewport bake. The viewport retries once on failure. At most four seeds
 are retained; layered skies request the actual eligible relief seeds, and layers
 without a matching tile stay analytic. Clear and cirrus do not request relief tiles.
 Disabling both cache modes or removing the last material consumer cancels pending work and releases retained tiles.
@@ -91,7 +92,8 @@ seed-specific samples in both channels; it is not a complete image comparison.
 | --- | --- |
 | `OPENRC_CLOUD_SHADOW_MAP=0` / `1` | Global off/on; unset enables graphical runs only |
 | `OPENRC_CLOUD_SHADOW_MAP_GROUND=0` / `1` | Override ground/near-grass caching independently |
-| `OPENRC_CLOUD_SHADOW_MAP_SKY=0` / `1` | Override sky-relief caching independently |
+| `OPENRC_CLOUD_SHADOW_MAP_SKY=0` / `1` | Override sky relief and classic body caching independently of ground |
+| `OPENRC_CLASSIC_CLOUD_BODY=analytic` / `cached` | Unset enables the validated daytime classic body texture. Use `analytic` for the reference. Select before world construction |
 | `OPENRC_CLOUD_DENSITY_BOUNDS=off` / `three` / `two_three` | Sky analytic density baseline, bounds after octave three, or bounds after octaves two and three |
 
 Unset per-consumer cache overrides inherit the global setting. The bounds

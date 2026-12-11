@@ -63,9 +63,31 @@ func _run() -> void:
 		and sky.get_shader_parameter("cloud_shadow_map") == null)
 	for frame in (Cache.BAKE_FRAMES + 2) * Cache.MAX_ATTEMPTS + 2: await process_frame
 	check("no tile viewport survives opt-out", root.find_children("CloudShadowMap*", "SubViewport", false, false).is_empty())
+	if DisplayServer.get_name() != "headless":
+		await _test_cooked_replacement()
 	for key: String in keys: OS.set_environment(key, old[key])
 	print("cloud cache disable: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures else 0)
+
+func _test_cooked_replacement() -> void:
+	var previous := OS.get_environment(Cache.CLASSIC_BODY_KEY)
+	OS.set_environment(Cache.CLASSIC_BODY_KEY, "cached")
+	OS.set_environment(Cache.SKY_ENVIRONMENT_KEY, "1")
+	var sky := Atmosphere.sky_material()
+	var first: Dictionary = Cache._tiles[Cache.STOCK_SEED]
+	Cache.apply_sky(sky, [])
+	Cache.apply_sky(sky, [Cache.STOCK_SEED])
+	var second: Dictionary = Cache._tiles[Cache.STOCK_SEED]
+	check("same-seed replacement gets its own cooked request", first.producer == "cooked"
+		and second.producer == "cooked" and first.token != second.token)
+	for frame in 300:
+		if Cache.baked(Cache.STOCK_SEED): break
+		await process_frame
+	check("only the replacement publishes", first.status == "pending" and second.status == "ready"
+		and second.producer == "cooked" and second.attempts == 0 and sky.get_shader_parameter("cloud_shadow_map_enabled") == true)
+	Cache.apply_sky(sky, [])
+	check("release drops the replacement texture", Cache._tiles.is_empty() and sky.get_shader_parameter("cloud_shadow_map") == null)
+	OS.set_environment(Cache.CLASSIC_BODY_KEY, previous)
 
 func check(label: String, ok: bool) -> void:
 	checks += 1

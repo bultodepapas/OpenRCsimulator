@@ -1648,6 +1648,23 @@ class BenchmarkHealthTests(unittest.TestCase):
             health_path.write_text(json.dumps(receipt), encoding="utf-8")
             self.assertFalse(summarize_run(path, SHORT_POLICY)["benchmark_health"]["eligible"])
 
+    def test_cooked_cloud_has_no_viewport_attempts(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path, health_path, receipt = write_benchmark_run(Path(temp_dir))
+            snapshot = cloud_snapshot("1")
+            for mode in ("ground", "sky"):
+                snapshot["required_seeds"][mode] = [1253]
+                snapshot["consumers"][mode][0]["seed"] = 1253
+            tile = snapshot["seeds"][0]
+            tile.update(seed=1253, producer="cooked")
+            for producer, attempts, valid in (("cooked", 0, True), ("cooked", 1, False),
+                                               ("viewport", 0, False), ("viewport", 1, True)):
+                with self.subTest(producer=producer, attempts=attempts):
+                    tile.update(producer=producer, attempts=attempts)
+                    set_cloud_observation(receipt, snapshot)
+                    health_path.write_text(json.dumps(receipt), encoding="utf-8")
+                    self.assertEqual(summarize_run(path, SHORT_POLICY)["benchmark_health"]["eligible"], valid)
+
     def test_cloud_seed_record_order_does_not_change_campaign_identity(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             directory = Path(temp_dir)

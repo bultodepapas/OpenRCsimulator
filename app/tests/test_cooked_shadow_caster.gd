@@ -82,11 +82,11 @@ func _test_aircraft(world: Node3D) -> void:
 	OS.set_environment("OPENRC_AIRCRAFT_SHADOW_PROXY", "full")
 	Shadow.bind_model(carrier, model, {}, stock)
 	_check(carrier.get_meta("projected_shadow_geometry").triangles == original.triangles, "full comparison switch works")
-	OS.set_environment("OPENRC_AIRCRAFT_SHADOW_PROXY", "auto")
+	OS.unset_environment("OPENRC_AIRCRAFT_SHADOW_PROXY")
 	Shadow.bind_model(carrier, model, {}, stock)
-	_check(carrier.get_meta("projected_shadow_geometry").representation == "full",
-		"ordinary Stik flight uses the full caster pending a consistent frame-time gain")
-	OS.set_environment("OPENRC_AIRCRAFT_SHADOW_PROXY", "cooked")
+	var automatic: Dictionary = carrier.get_meta("projected_shadow_geometry")
+	_check(automatic.requested == "auto" and automatic.representation == "cooked-caster"
+			and automatic.triangles == candidate.triangles, "ordinary Stik flight selects its cooked caster")
 
 
 func _test_quad(world: Node3D) -> void:
@@ -101,7 +101,7 @@ func _test_quad(world: Node3D) -> void:
 	var cue := VehicleCue.attach(world, quad.root, {}, Callable(), rotors, Catalog.ID)
 	cue._process(0.0)
 	var receipt: Dictionary = cue.carrier.get_meta("projected_shadow_geometry")
-	_check(receipt.representation == "cooked-caster" and receipt.cooked_carriers == 1 + rotors.size()
+	_check(receipt.requested == "auto" and receipt.representation == "cooked-caster" and receipt.cooked_carriers == 1 + rotors.size()
 			and receipt.triangles < receipt.source_triangles,
 		"stock activity selects reduced quad geometry")
 	cue.set_vehicle(quad.root, rotors)

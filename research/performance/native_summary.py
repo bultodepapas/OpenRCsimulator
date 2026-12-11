@@ -1335,8 +1335,14 @@ def _cloud_observations_valid(scenario: dict[str, Any]) -> bool:
     for row in seeds:
         if (not isinstance(row, dict) or not _is_int(row.get("seed")) or row["seed"] in by_seed
                 or row.get("status") not in ("pending", "ready", "failed")
-                or not _is_int(row.get("attempts")) or not 1 <= row["attempts"] <= 2
+                or not _is_int(row.get("attempts"))
                 or not isinstance(row.get("failure"), str)):
+            return False
+        producer = row.get("producer", "viewport")  # Reports predating stock tiles used the viewport.
+        if producer == "cooked":
+            if row["seed"] != 1253 or row["attempts"] != 0 or row["status"] == "failed":
+                return False
+        elif producer != "viewport" or not 1 <= row["attempts"] <= 2:
             return False
         by_seed[row["seed"]] = row
     for mode in ("ground", "sky"):
@@ -1380,12 +1386,13 @@ def _cloud_observations_valid(scenario: dict[str, Any]) -> bool:
 def _canonical_cloud(snapshot: dict[str, Any]) -> dict[str, Any]:
     """Compare workload identity, excluding process-local counters and old, unused tiles."""
     required = set(snapshot["required_seeds"]["ground"] + snapshot["required_seeds"]["sky"])
+    seeds = [{"seed": row["seed"], "status": row["status"], "producer": row.get("producer", "viewport")}
+             for row in snapshot["seeds"] if row["seed"] in required]
     return {"environment": snapshot["environment"], "requested": snapshot["requested"],
             "effective": snapshot["effective"], "required_seeds": snapshot["required_seeds"],
             "consumers": {mode: sorted(snapshot["consumers"][mode], key=lambda row: (row["seed"], row["status"], row["enabled"]))
                           for mode in ("ground", "sky")},
-            "seeds": sorted(({"seed": row["seed"], "status": row["status"]} for row in snapshot["seeds"]
-                             if row["seed"] in required), key=lambda row: row["seed"])}
+            "seeds": sorted(seeds, key=lambda row: row["seed"])}
 
 
 def _dimension_observation_scope(scenario: dict[str, Any]) -> str:

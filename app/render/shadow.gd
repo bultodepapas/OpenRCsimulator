@@ -144,10 +144,10 @@ static func bind_model(shadow: MeshInstance3D, model: Node3D, shape: Dictionary 
 	if shape.is_empty():
 		if AircraftShadowProxy.qualified(model, proxy_context):
 			shape = AircraftShadowProxy.collect(model, AircraftShadowProxy.MAX_LOD_DISTANCE)
-		elif mode == "cooked":
-			shape = CookedCaster.collect(model, CookedCaster.stock_id(model, proxy_context))
-		else:
+		elif mode == "full":
 			shape = Projected.collect(model)
+		else:
+			shape = CookedCaster.collect(model, CookedCaster.stock_id(model, proxy_context))
 	var geometry := {
 		representation = shape.get("representation", "full" if not shape.is_empty() else "legacy"),
 		triangles = shape.get("triangles", 0), source_triangles = shape.get("source_triangles", shape.get("triangles", 0)),

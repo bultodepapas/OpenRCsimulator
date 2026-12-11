@@ -40,7 +40,7 @@ Six fresh airborne launches flew the Club Field runway circuit in pilot view wit
 | 2, cooked then full | 28.863 → 29.200 | +1.17% | 45.38 → 45.07 ms | 49.49 → 48.98 ms |
 | 3, full then cooked | 28.468 → 28.665 | +0.69% | 47.32 → 45.51 ms | 57.15 → 48.69 ms |
 
-The arithmetic mean of the three run rates was **28.74 FPS full and 28.89 FPS cooked**. The projector redrew 1,946 times in 10,430 draws (18.7%). The gain changed sign between pairs. The final pilot-view capture looked up at the aircraft with the ground receiver outside the picture. Takeoff and taxi views can have different receiver coverage. Flight GPU timestamps were unavailable, so these are throughput and pacing observations. Both vehicle packs remain opt-in. Revisit automatic selection when a representative workload shows a repeatable frame-time benefit on the intended hardware.
+The arithmetic mean of the three run rates was **28.74 FPS full and 28.89 FPS cooked**. The projector redrew 1,946 times in 10,430 draws (18.7%). The gain changed sign between pairs. The final pilot-view capture looked up at the aircraft with the ground receiver outside the picture. Takeoff and taxi views can have different receiver coverage. Flight GPU timestamps were unavailable, so these are throughput and pacing observations. These measurements were taken with explicit overrides. On 11 December 2026 the owner selected both eligible stock packs for automatic use on the strength of the mask agreement and lower redraw GPU time. The flight figures above give the observed range for the Stik. A corresponding whole-flight quad gain remains unmeasured.
 
 ## Reproduction
 
