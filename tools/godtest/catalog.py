@@ -28,7 +28,7 @@ PHASES.update(ROTOR_PHASES)
 PILOT_PHASES.update(ACTIVITY_PHASES)
 PHASES.update(ACTIVITY_PHASES)
 FULL = ["startup", "selection", "loading", "takeoff", "climb_right", "farmhouse", "flag", "pause", "right_circuit", "roll", "recover", "large_loop", "recover", "approach", "landing", "stop", "settings", "environment", "home", "shutdown"]
-BASE = dict(schema=SCHEMA, aircraft=STIK, start="runway", landscape="club_field", time="day", weather="calm", sky="clear", seed=20261110, entry="continuous", resolution=[1920, 1080], scene_detail="medium", camera="pilot", max_fps=0, vsync_mode="disabled", timeout_s=900, phase_timeout_s=180, headless=False, cycles=1, sample_s=10, pause_s=5)
+BASE = dict(schema=SCHEMA, aircraft=STIK, start="runway", landscape="club_field", time="day", weather="calm", sky="clear", seed=20261110, entry="continuous", resolution=[1920, 1080], scene_detail="medium", camera="pilot", timeout_s=900, phase_timeout_s=180, headless=False, cycles=1, sample_s=10, pause_s=5)
 SCENARIOS = {
     "startup": dict(phases=["startup", "shutdown"]),
     "loading": dict(phases=["startup", "selection", "loading", "home", "shutdown"], start="airborne"),
@@ -74,6 +74,7 @@ def scenario(name: str, overrides: dict | None = None) -> dict:
     if name not in SCENARIOS:
         raise ValueError(f"unknown scenario {name!r}; use list")
     result = copy.deepcopy(BASE)
+    result.update(max_fps=0, vsync_mode="disabled")
     result.update(copy.deepcopy(SCENARIOS[name]))
     result["id"] = name
     result.update({k: v for k, v in (overrides or {}).items() if v is not None})

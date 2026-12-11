@@ -153,3 +153,17 @@ func _check_cooked_contract() -> void:
 	var custom := Horizon.split_far(400.0, 8)
 	check("custom partition still uses generated geometry", custom.sectors.size() == 8
 		and custom.inner != pack.get_meta("inner"))
+	var sector: ArrayMesh = pack.get_meta("sectors")[0]
+	var full := sector.surface_get_arrays(0)
+	var vertices: PackedVector3Array = full[Mesh.ARRAY_VERTEX]
+	var middle := vertices[vertices.size() / 2]
+	var centre := Vector2(middle.x, middle.z)
+	var perimeter := PackedVector2Array()
+	for offset: Vector2 in [Vector2(-3, -3), Vector2(3, -3), Vector2(3, 3), Vector2(-3, 3)]:
+		perimeter.append(centre + offset)
+	var cut := Horizon.with_hole(sector, perimeter) as ArrayMesh
+	check("lake cut rebuilds a cooked sector without its uncut LOD indices", cut != null
+		and cut != sector and cut.get_surface_count() == 1 and cut.get("_surfaces")[0].get("lods", []).is_empty())
+	var opposite: ArrayMesh = pack.get_meta("sectors")[8]
+	check("sector outside the lake retains its LOD buffers", Horizon.with_hole(opposite, perimeter) == opposite
+		and not opposite.get("_surfaces")[0].get("lods", []).is_empty())
