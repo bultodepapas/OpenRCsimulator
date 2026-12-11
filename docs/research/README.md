@@ -84,7 +84,7 @@ The [2 December three-aircraft screen](god-test/2026-12-02-megatron-tour.md) rec
 
 The [10 December baseline at `4577471af`](god-test/2026-12-10-baseline.md) repeats the corrected Automatic workload on the current source and adds the capped NVIDIA screen, with per-phase FPS, render and physics-per-tick splits, loading, CPU and memory. The [GPU attribution study](god-test/2026-12-10-uhd630-gpu-attribution.md) then measures each render consumer in-session and records the Low-detail smoke and cirrus changes. The [Primis tour A/B](god-test/2026-12-11-primis-tour-ab.md) measures those changes over the whole route and shows that the standard clear-sky tour cannot see sky-cloud costs. The [11 December tour of `main` at `d75432669`](god-test/2026-12-11-head-vs-baseline.md) repeats both skies on Primis and the capped NVIDIA screen on Uranio against the baseline, with compact summaries from `tour_compact.py`.
 
-The [classic cloud body A/B at native 1080p](god-test/2026-12-11-classic-cloud-body.md) compares the shared daytime sky with its C++-cooked texture on the Intel UHD 630 and RTX 3060 Ti.
+The [classic cloud body A/B at native 1080p](god-test/2026-12-11-classic-cloud-body.md) compares the shared daytime sky with its C++-cooked texture on the Intel UHD 630 and RTX 3060 Ti. The [shared horizon LOD measurements](god-test/2026-12-11-horizon-lods.md) cover the field geometry on the same GPU models.
 
 The [complete Automatic profile correction and rerun](god-test/2026-12-02-megatron-automatic-profile-fix.md) records the omitted-policy fix, persisted/Home/flight readback contract, regression checks and a separate three-repeat Megatron campaign. The earlier screen retains its original workload and verdicts.
 

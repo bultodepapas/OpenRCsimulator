@@ -149,8 +149,9 @@ with `godtest clean --keep-snapshots 1` ([cache rules](README.md#identity-and-is
 Display setup for such a host is in
 [Target machines and display contract](#target-machines-and-display-contract).
 
-On Uranio, use `--max-fps 0 --vsync-mode disabled` in the guarded launcher for
-throughput measurements, including runs with `--graphics automatic`. Check the
+God Test defaults to `--max-fps 0 --vsync-mode disabled` across vehicles and
+hosts. Use these values in guarded throughput launches, including Uranio and
+runs with `--graphics automatic`. Check the
 applied `max_fps` and `vsync_mode` in the flight's runtime report. Earlier
 Uranio tours explicitly requested 60 FPS. [Earlier capped baseline](../../docs/research/god-test/2026-12-11-head-vs-baseline.md)
 
@@ -395,9 +396,9 @@ retained source/import ancestors are not disposable scratch while evidence uses 
 Try [verified native CI reuse](../../research/native-kernel/README.md#reuse-a-verified-linux-ci-artifact-before-rebuilding)
 before provisioning a compiler on the measured host.
 
-The default is uncapped with VSync disabled, so a cap cannot hide available
-capacity. `--max-fps 60 --vsync-mode enabled` defines a separate player-pacing
-campaign. Do not combine these populations. Every launch has fresh preferences
+Use uncapped rendering with VSync disabled for FPS comparisons on every host.
+New God Test scenarios request both settings. Verify `max_fps=0` and disabled
+VSync in the runtime receipt before comparing throughput. Every launch has fresh preferences
 with the Master bus muted (`master_volume = 0`, recorded in `profile_overrides`);
 audio streams and mixing still run. On Linux without an accessible ALSA playback
 device (`/dev/snd/pcmC*D*p`; containers can list the host's cards in

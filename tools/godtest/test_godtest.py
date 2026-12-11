@@ -67,6 +67,16 @@ def replace_stream(directory, frames, walls, phases, split=512):
 
 
 class ManifestTests(unittest.TestCase):
+    def test_new_cases_are_uncapped_and_older_manifests_still_validate(self):
+        for name in catalog.SCENARIOS:
+            case = catalog.scenario(name)
+            self.assertEqual((case["max_fps"], case["vsync_mode"]), (0, "disabled"), name)
+        legacy = catalog.scenario("smoke")
+        del legacy["max_fps"], legacy["vsync_mode"]
+        catalog.validate(legacy)
+        paced = catalog.scenario("smoke", {"max_fps": 60, "vsync_mode": "enabled"})
+        self.assertEqual((paced["max_fps"], paced["vsync_mode"]), (60, "enabled"))
+
     def test_quick_flies_three_families_and_admits_takeoff_prefix(self):
         quick = plan(parser().parse_args(["quick", "--headless", "--pause-s", "7"]))
         self.assertEqual([case["aircraft"] for case in quick], [catalog.STIK, catalog.HELICOPTER, catalog.DRONE])

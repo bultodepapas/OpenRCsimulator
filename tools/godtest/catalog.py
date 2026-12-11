@@ -46,8 +46,7 @@ SCENARIOS = {
     "jet-circuit": dict(aircraft=JET, start="airborne", phases=["startup", "selection", "loading", "recover", "right_circuit", "pause", "home", "shutdown"]),
     "runway-menus": dict(start="airborne", phases=TOUR_PHASES, timeout_s=900, phase_timeout_s=300,
                          watch_frames=True, require_native=True, monitor_hardware=True,
-                         rendering_method="auto", rendering_driver="auto", window_mode="windowed",
-                         max_fps=0, vsync_mode="disabled"),
+                         rendering_method="auto", rendering_driver="auto", window_mode="windowed"),
     "transitions": dict(start="airborne", phases=["startup", "selection", "loading", "recover", "settings", "environment", "home", "shutdown"]),
     "green-paradise": dict(landscape="green_paradise", start="airborne", phases=["startup", "selection", "loading", "recover", "pause", "home", "shutdown"]),
     "memory": dict(start="airborne", cycles=10, timeout_s=1800, phases=["startup", "selection", "loading", "recover", "home", "shutdown"]),
@@ -75,6 +74,7 @@ def scenario(name: str, overrides: dict | None = None) -> dict:
     if name not in SCENARIOS:
         raise ValueError(f"unknown scenario {name!r}; use list")
     result = copy.deepcopy(BASE)
+    result.update(max_fps=0, vsync_mode="disabled")
     result.update(copy.deepcopy(SCENARIOS[name]))
     result["id"] = name
     result.update({k: v for k, v in (overrides or {}).items() if v is not None})

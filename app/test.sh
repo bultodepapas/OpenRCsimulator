@@ -358,6 +358,10 @@ python3 "$HERE/../tools/ground/turf_generate.py" --check
 
 section "L7 offline hill profile matches committed heights"; section_body() {
 python3 "$HERE/../tools/terrain/gen_terrain.py" --check
+# Byte-check the cooked mesh with its canonical Linux x86_64 editor.
+if [[ "$(uname -s)/$(uname -m)" == Linux/x86_64 ]]; then
+  run --script "$HERE/../tools/terrain/cook_horizon_lods.gd" -- --check
+fi
 }; end_section
 
 section "FW-21/FW-24 sky table and star list match their generators"; section_body() {

@@ -3,6 +3,10 @@
 extends RefCounted
 
 const PATH: String = "res://data/fields/horizon.json"
+const COOKED_PATH := "res://assets/landscape/horizon-sectors.res"
+const COOKED_RECIPE := 1
+const COOKED_RADIUS := 800.0
+const COOKED_SECTORS := 16
 const SAMPLES: int = 1440
 const ROWS: int = 25
 const INNER_RADII: Array[float] = [50.0, 150.0, 400.0, 800.0]
@@ -145,6 +149,32 @@ static func _surface_arrays() -> Array:
 ## UHD 630 in a horizon-facing view, 2026-12-10 in-session A/B, with byte-identical captures). Sectors that hold no
 ## triangle are omitted. Returns {inner: ArrayMesh or null, sectors: Array[ArrayMesh]}, or {} for invalid input.
 static func split_far(inner_radius_m: float, sectors: int) -> Dictionary:
+	if inner_radius_m == COOKED_RADIUS and sectors == COOKED_SECTORS \
+			and OS.get_environment("OPENRC_HORIZON_LOD") != "off" and ResourceLoader.exists(COOKED_PATH):
+		# ArrayMesh is mutable. Each independent field owns its meshes, including the near disc.
+		var pack := ResourceLoader.load(COOKED_PATH, "Resource", ResourceLoader.CACHE_MODE_IGNORE)
+		var pieces := _cooked_pieces(pack, FileAccess.get_sha256(PATH))
+		if not pieces.is_empty():
+			return pieces
+	return build_split(inner_radius_m, sectors)
+
+
+static func _cooked_pieces(pack: Resource, source_hash: String) -> Dictionary:
+	if pack == null or source_hash.is_empty() or pack.get_meta("recipe", 0) != COOKED_RECIPE \
+			or pack.get_meta("profile_sha256", "") != source_hash:
+		return {}
+	var inner: Variant = pack.get_meta("inner", false)
+	var far: Variant = pack.get_meta("sectors", false)
+	if not inner is ArrayMesh or inner.get_surface_count() != 1 or not far is Array or far.size() != COOKED_SECTORS:
+		return {}
+	for piece: Variant in far:
+		if not piece is ArrayMesh or piece.get_surface_count() != 1:
+			return {}
+	return {inner = inner, sectors = far}
+
+
+## The authoring tool supplies a native LOD builder for far sectors only.
+static func build_split(inner_radius_m: float, sectors: int, lod_builder := Callable()) -> Dictionary:
 	if sectors < 1 or not is_finite(inner_radius_m):
 		return {}
 	var arrays: Array = _surface_arrays()
@@ -167,7 +197,7 @@ static func split_far(inner_radius_m: float, sectors: int) -> Dictionary:
 		buckets[bucket].append_array([indices[i], indices[i + 1], indices[i + 2]])
 	var pieces: Array[ArrayMesh] = []
 	for bucket in sectors + 1:
-		pieces.append(_piece(vertices, normals, buckets[bucket]))
+		pieces.append(_piece(vertices, normals, buckets[bucket], lod_builder if bucket < sectors else Callable()))
 	var far: Array[ArrayMesh] = []
 	for bucket in sectors:
 		if pieces[bucket] != null:
@@ -175,7 +205,7 @@ static func split_far(inner_radius_m: float, sectors: int) -> Dictionary:
 	return {inner = pieces[sectors], sectors = far}
 
 
-static func _piece(vertices: PackedVector3Array, normals: PackedVector3Array, triangles: PackedInt32Array) -> ArrayMesh:
+static func _piece(vertices: PackedVector3Array, normals: PackedVector3Array, triangles: PackedInt32Array, lod_builder: Callable) -> ArrayMesh:
 	if triangles.is_empty():
 		return null
 	var remapped := {}
@@ -196,7 +226,8 @@ static func _piece(vertices: PackedVector3Array, normals: PackedVector3Array, tr
 	arrays[Mesh.ARRAY_NORMAL] = out_normals
 	arrays[Mesh.ARRAY_INDEX] = out_indices
 	var piece := ArrayMesh.new()
-	piece.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var lods: Dictionary = lod_builder.call(arrays) if lod_builder.is_valid() else {}
+	piece.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], lods)
 	return piece
 
 
