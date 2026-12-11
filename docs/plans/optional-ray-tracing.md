@@ -238,7 +238,7 @@ Each step ends with evidence under `docs/research/ray-tracing/<step>/` and a ret
 | O1 | Engine patch 0004 works in an overcast probe and in the game under the overcast sky; four rays cost 0.03 ms in flight. Open: night capture, close-view cost, a setting | [O1 record](../research/ray-tracing/VQ-RT-O1/README.md) |
 | S5 | Static field objects trace behind `--rt_world=on`: 7 objects on Club, 0.17 ms in flight, review fixes made. Open: GPU captures after the fixes and under the Native technique, the barrier's large bound, people and vehicles | [S5 record](../research/ray-tracing/VQ-RT-S5/README.md) |
 | P1 | First look on Linux: the fork's path tracer renders the aircraft but not the game's own shaders. Decision, delegated by the owner: stop. Reopen if the fork gains ray-differential support for custom shaders | [P1 record](../research/ray-tracing/VQ-RT-P1/README.md) |
-| E4 | Specified on 2026-12-11 from a reading of the fork's source; stage 1 being drafted | [Step](#63-engine-lane-and-integrated-shadows) |
+| E4 | Stage 1 works on the lane: patch 0006 builds the caster scene in the engine and a box and the Stik cast traced shadows through it; known-answer fixture and feature-off identity hold. Open: one validation error, the controller's use of it, cost, stages 2 and 3 | [E4 record](../research/ray-tracing/VQ-RT-E4/README.md) |
 | S2, S3, S4, S6, E2, X | Not started. S2's motion check is done in the probe on both seams and its cost table is in the E3 record | [E3 record](../research/ray-tracing/VQ-RT-E3/README.md#paired-runs) |
 
 ### 6.1 Foundation

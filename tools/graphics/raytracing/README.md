@@ -39,8 +39,9 @@ A full editor build took 19 minutes with four jobs on a Ryzen 5 5500. Later buil
 | `0003-openrc-rt-lean-idle.patch` | A specialization constant that removes the ray-query code from pipelines while nothing is traced; capped ray-origin offset; `active` in the status | [E3](../../../docs/research/ray-tracing/VQ-RT-E3/README.md#after-patch-0003) |
 | `0004-openrc-rt-ambient-visibility.patch` | Ray-traced ambient occlusion joined with the screen-space term, and `RenderingServer.openrc_rt_set_ambient` | [O1](../../../docs/research/ray-tracing/VQ-RT-O1/README.md) |
 | `0005-openrc-rt-idle-cost.patch` | Teaches the engine's vendored SPIR-V specializer (`thirdparty/re-spirv`) the ray-query instructions, so scene shaders that declare them are still specialized and pruned. Without it every scene pipeline fell back to unspecialized code while the startup setting was on. SHA-256 `de26d210…a87105c` | [E3](../../../docs/research/ray-tracing/VQ-RT-E3/README.md#patch-0005-the-idle-cost) |
+| `0006-openrc-rt-engine-caster-scene.patch` | Stage 1 of the engine-owned caster scene: `instance_set_openrc_rt_caster`, `openrc_rt_set_engine_scene`, BLAS from the raster buffers, a TLAS per frame and 16 engine-computed bounds. Builds and works; one validation error open | [E4](../../../docs/research/ray-tracing/VQ-RT-E4/README.md) |
 
-With the startup setting off, a build with all five patches gave a byte-identical game capture to the official engine and passed the known-answer fixture.
+With the startup setting off, a build with patches 0001–0006 gave a byte-identical game capture to the official engine and passed the known-answer fixture.
 
 ## Rules
 

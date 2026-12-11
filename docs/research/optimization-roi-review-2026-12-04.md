@@ -67,6 +67,8 @@ Row 2 leads the per-tick rows because it alone has a measured cost, though for o
 
 **Follow-up, 11 December 2026.** The expired-splash change from row 17 is implemented. See the [LU-27 comparison and checkpoint checks](landscape-upgrade/LU-22/2026-12-11-expired-splash.md).
 
+Other open items were rechecked at `dc3caa488`. Row 4 still reads back GPU-generated [cloud tiles](../../app/render/cloud_shadow_map.gd) when the cooked stock tile cannot serve the request. Row 12 still needs a [matched fixed/adaptive flight comparison](../plans/dynamic-resolution.md). Row 13 still evaluates [propeller thrust and torque](../../research/native-kernel/src/nk_stage.hpp) twice with spatial weather and wake on applicable aircraft. Row 14 still flushes [flight-log packets](../../app/sim/flight_log.gd) synchronously, and the cost in flight remains unmeasured.
+
 ### Leads with no source check
 
 These were reported by an audit and not opened in current source. Treat each as a question.

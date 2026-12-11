@@ -8,8 +8,9 @@ builds one BLAS per mesh surface from the mesh's own vertex and LOD 0 index buff
 frame), rebuilds a TLAS over the scenario's marked static and rigid mesh instances every frame before the scenario is
 drawn (mask 0x01, two-sided, capacity grown geometrically), binds it at set 1 binding 39 in place of the application's
 TLAS, and writes up to 16 caster spheres derived from the instance bounds into the binding-40 block, which grows from
-256 to 448 bytes. openrc_rt_set_scene() keeps supplying the sun, samples and frame index. MultiMesh, skinned and
-blend-shape instances are counted and skipped. openrc_rt_get_status() gains the engine keys.
+256 to 448 bytes. openrc_rt_set_scene() keeps supplying the sun, samples and frame index. MultiMesh instances and
+instances deformed by a skeleton or non-zero blend weights are counted and skipped. openrc_rt_get_status() gains the
+engine keys.
 
 With rendering/openrc/ray_tracing/scene_queries off nothing changes: no buffer usage flags, no lists, the instance
 only stores an inert flag. With it on and a device with ray query, ray-tracing pipeline and buffer device address
@@ -39,7 +40,7 @@ servers/rendering/renderer_rd/forward_clustered/render_raytracing.cpp, distribut
   SOFTWARE.
 
 diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
-index b6df886..515ea8e 100644
+index b6df886..42581ad 100644
 --- a/doc/classes/RenderingServer.xml
 +++ b/doc/classes/RenderingServer.xml
 @@ -2031,6 +2031,16 @@
@@ -52,7 +53,7 @@ index b6df886..515ea8e 100644
 +			<param index="1" name="enabled" type="bool" />
 +			<description>
 +				Marks the 3D geometry [param instance] as a ray-traced caster. While [method openrc_rt_set_engine_scene] is enabled for the instance's scenario, the Forward+ renderer traces the marked instances itself instead of a TLAS supplied to [method openrc_rt_set_scene].
-+				The mark is independent of the instance's cast-shadow setting and render layers. It moves with the instance to another scenario and is cleared when the instance's base changes, so a replaced mesh is traced only after it is marked again; mark an instance after its base is set. Every frame, a visible marked instance whose base is a mesh without skeleton or blend shapes, and whose [member GeometryInstance3D.transparency] is [code]0.0[/code], contributes each mesh surface that the renderer would draw into a shadow map with a material that does not alpha-test (alpha scissor or alpha hash), at the surface's highest level of detail. Alpha-blended surfaces are left out. [MultiMesh], skinned and blend-shape instances are not traced yet; [method openrc_rt_get_status] counts every instance and surface that is left out.
++				The mark is independent of the instance's cast-shadow setting and render layers. It moves with the instance to another scenario and is cleared when the instance's base changes, so a replaced mesh is traced only after it is marked again; mark an instance after its base is set. Every frame, a visible marked instance whose base is a mesh drawn undeformed (no skeleton bound to bone weights, every blend-shape weight zero), and whose [member GeometryInstance3D.transparency] is [code]0.0[/code], contributes each mesh surface that the renderer would draw into a shadow map with a material that does not alpha-test (alpha scissor or alpha hash), at the surface's highest level of detail. Alpha-blended surfaces are left out. [MultiMesh] instances and instances deformed by a skeleton or by non-zero blend-shape weights are not traced yet; [method openrc_rt_get_status] counts every instance and surface that is left out.
 +				[b]Note:[/b] Has no effect unless the engine-owned caster scene is available (see [method openrc_rt_set_engine_scene]); the mark is then only stored on the instance. Marking does not remove the instance from shadow maps: set [member GeometryInstance3D.cast_shadow] for that.
 +			</description>
 +		</method>
@@ -95,7 +96,7 @@ index b6df886..515ea8e 100644
  			</description>
  		</method>
 diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
-index fd1d450..f74d823 100644
+index fd1d450..61c799d 100644
 --- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
 +++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
 @@ -3953,6 +3953,12 @@ void RenderForwardClustered::openrc_rt_set_scene(RID p_tlas, const Vector3 &p_su
@@ -119,7 +120,7 @@ index fd1d450..f74d823 100644
  	return status;
  }
  
-@@ -5385,6 +5392,675 @@ void RenderForwardClustered::_update_shader_quality_settings() {
+@@ -5385,6 +5392,676 @@ void RenderForwardClustered::_update_shader_quality_settings() {
  	base_uniforms_changed(); //also need this
  }
  
@@ -314,10 +315,11 @@ index fd1d450..f74d823 100644
 +	// and a shader-cache entry for code that never runs.
 +	static const char *stage_code[3] = {
 +		"#version 460\n#extension GL_EXT_ray_tracing : require\nlayout(location = 0) rayPayloadEXT vec4 payload;\nvoid main() {\n\tpayload = vec4(0.0);\n}\n",
-+		"#version 460\n#extension GL_EXT_ray_tracing : require\nlayout(location = 0) rayPayloadInEXT vec4 payload;\nvoid main() {\n\tpayload = vec4(0.0);\n}\n",
 +		"#version 460\n#extension GL_EXT_ray_tracing : require\nlayout(location = 0) rayPayloadInEXT vec4 payload;\nvoid main() {\n\tpayload = vec4(1.0);\n}\n",
++		"#version 460\n#extension GL_EXT_ray_tracing : require\nlayout(location = 0) rayPayloadInEXT vec4 payload;\nvoid main() {\n\tpayload = vec4(0.0);\n}\n",
 +	};
-+	static const RD::ShaderStage stages[3] = { RD::SHADER_STAGE_RAYGEN, RD::SHADER_STAGE_MISS, RD::SHADER_STAGE_CLOSEST_HIT };
++	// Ascending RD stage order: the shader container pairs the i-th SPIR-V module with the i-th stage in that order.
++	static const RD::ShaderStage stages[3] = { RD::SHADER_STAGE_RAYGEN, RD::SHADER_STAGE_CLOSEST_HIT, RD::SHADER_STAGE_MISS };
 +
 +	OpenRCRTEngineScene &engine = openrc_rt_engine;
 +	RenderingDevice *rd = RD::get_singleton();
@@ -662,8 +664,8 @@ index fd1d450..f74d823 100644
 +			engine.skipped_other++; // Particles.
 +			continue;
 +		}
-+		if (ginstance->mesh_instance.is_valid()) {
-+			engine.skipped_skinned++; // Skeleton or blend shapes draw from a per-instance buffer (stage 3).
++		if (ginstance->mesh_instance.is_valid() && !mesh_storage->openrc_rt_mesh_instance_is_rigid(ginstance->mesh_instance)) {
++			engine.skipped_skinned++; // A bound skeleton or non-zero blend weights deform it in a per-instance buffer (stage 3).
 +			continue;
 +		}
 +		if (ginstance->force_alpha < 0.999f) {
@@ -795,7 +797,7 @@ index fd1d450..f74d823 100644
  RenderForwardClustered::RenderForwardClustered() {
  	singleton = this;
  
-@@ -5564,9 +6240,14 @@ RenderForwardClustered::RenderForwardClustered() {
+@@ -5564,9 +6241,14 @@ RenderForwardClustered::RenderForwardClustered() {
  	motion_vectors_store = memnew(RendererRD::MotionVectorsStore);
  	mfx_temporal_effect = memnew(RendererRD::MFXTemporalEffect);
  #endif
@@ -968,7 +970,7 @@ index d68b29d..4cea04b 100644
  		vec4 sphere = openrc_rt.caster_spheres[i];
  		if (length(sphere.xyz - origin) <= sphere.w + range) {
 diff --git a/servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp b/servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp
-index 8577ffb..27833a4 100644
+index 8577ffb..e776006 100644
 --- a/servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp
 +++ b/servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp
 @@ -379,6 +379,15 @@ void MeshStorage::mesh_add_surface(RID p_mesh, const RenderingServerTypes::Surfa
@@ -1027,7 +1029,7 @@ index 8577ffb..27833a4 100644
  	uint64_t data_size = p_data.size();
  	const uint8_t *r = p_data.ptr();
  
-@@ -650,6 +663,25 @@ RID MeshStorage::mesh_surface_get_index_buffer_rd_rid(RID p_mesh, int p_surface)
+@@ -650,6 +663,38 @@ RID MeshStorage::mesh_surface_get_index_buffer_rd_rid(RID p_mesh, int p_surface)
  	return mesh->surfaces[p_surface]->index_buffer;
  }
  
@@ -1050,10 +1052,23 @@ index 8577ffb..27833a4 100644
 +	return true;
 +}
 +
++bool MeshStorage::openrc_rt_mesh_instance_is_rigid(RID p_mesh_instance) const {
++	const MeshInstance *mi = mesh_instance_owner.get_or_null(p_mesh_instance);
++	if (mi == nullptr || mi->mesh == nullptr || (mi->skeleton.is_valid() && mi->mesh->has_bone_weights)) {
++		return false;
++	}
++	for (const float weight : mi->blend_weights) {
++		if (weight != 0.0f) {
++			return false;
++		}
++	}
++	return true;
++}
++
  void MeshStorage::mesh_surface_set_material(RID p_mesh, int p_surface, RID p_material) {
  	Mesh *mesh = mesh_owner.get_or_null(p_mesh);
  	ERR_FAIL_NULL(mesh);
-@@ -895,6 +927,8 @@ void MeshStorage::mesh_clear(RID p_mesh) {
+@@ -895,6 +940,8 @@ void MeshStorage::mesh_clear(RID p_mesh) {
  	Mesh *mesh = mesh_owner.get_or_null(p_mesh);
  	ERR_FAIL_NULL(mesh);
  
@@ -1062,7 +1077,7 @@ index 8577ffb..27833a4 100644
  	// Clear instance data before mesh data.
  	for (MeshInstance *mi : mesh->instances) {
  		_mesh_instance_clear(mi);
-@@ -926,6 +960,8 @@ void MeshStorage::mesh_surface_remove(RID p_mesh, int p_surface) {
+@@ -926,6 +973,8 @@ void MeshStorage::mesh_surface_remove(RID p_mesh, int p_surface) {
  	ERR_FAIL_NULL(mesh);
  	ERR_FAIL_UNSIGNED_INDEX((uint32_t)p_surface, mesh->surface_count);
  
@@ -1072,7 +1087,7 @@ index 8577ffb..27833a4 100644
  	for (MeshInstance *mi : mesh->instances) {
  		_mesh_instance_remove_surface(mi, p_surface);
 diff --git a/servers/rendering/renderer_rd/storage_rd/mesh_storage.h b/servers/rendering/renderer_rd/storage_rd/mesh_storage.h
-index 7d16177..bd72c28 100644
+index 7d16177..92a2ecb 100644
 --- a/servers/rendering/renderer_rd/storage_rd/mesh_storage.h
 +++ b/servers/rendering/renderer_rd/storage_rd/mesh_storage.h
 @@ -141,6 +141,9 @@ private:
@@ -1098,7 +1113,7 @@ index 7d16177..bd72c28 100644
  	/* Mesh Instance API */
  
  	struct MeshInstance {
-@@ -416,6 +425,30 @@ public:
+@@ -416,6 +425,32 @@ public:
  
  	virtual bool mesh_needs_instance(RID p_mesh, bool p_has_skeleton) override;
  
@@ -1125,6 +1140,8 @@ index 7d16177..bd72c28 100644
 +		bool as_input = false; // Both buffers carry acceleration-structure build input usage.
 +	};
 +	bool openrc_rt_mesh_surface_get_geometry(RID p_mesh, uint32_t p_surface, OpenRCRTSurfaceGeometry &r_geometry) const;
++	// True when the instance draws its mesh undeformed: no skeleton bound to bone weights and every blend weight zero.
++	bool openrc_rt_mesh_instance_is_rigid(RID p_mesh_instance) const;
 +
  	_FORCE_INLINE_ const RID *mesh_get_surface_count_and_materials(RID p_mesh, uint32_t &r_surface_count) {
  		Mesh *mesh = mesh_owner.get_or_null(p_mesh);
