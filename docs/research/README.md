@@ -78,6 +78,8 @@ Use the existing library generator for its CSV/BibTeX outputs rather than editin
 
 The [3 December three-host fleet run](god-test/2026-12-03-three-host-fleet.md) records the rendered scenarios for 15 vehicles on Megatron, Uranio and ANGEL, with a per-attempt ledger and the reasons for incomplete or ineligible results.
 
+The [11 December broad Megatron/Uranio baseline](god-test/2026-12-11-broad-baseline.md) covers all 15 selectable vehicles, stock skins, day/night FPV and camera switching, additional glow installations and five continuous runway-to-impact recordings with exact native replays, retaining shared-host and performance limits.
+
 ### Intel UHD 630
 
 The [2 December three-aircraft screen](god-test/2026-12-02-megatron-tour.md) records current native physics, 1080p output at 75% scale, FPS/stutter, shared-host GPU observations and temperature monitoring. All routes completed; partial tool coverage and missed pacing targets prevent hardware qualification.
