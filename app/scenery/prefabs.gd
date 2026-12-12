@@ -226,9 +226,10 @@ static func _pit_shelter(k: MeshKit, seed: int) -> Array:
 			Vector3(pipe_x, 0.17, pipe_z + 0.40), 0.034, gutter_col)
 		for band_y: float in [0.85, 2.15]:
 			k.cylinder(0.043, 0.043, 0.025, 8,
-				Vector3(pipe_x, band_y - 0.0125, pipe_z), _c("steel"), false)
-			k.beam(Vector3(pipe_x, band_y, pipe_z - 0.025),
-				Vector3(pipe_x, band_y, depth * 0.5 - 0.015), 0.025, _c("steel_dark"))
+				Vector3(pipe_x, band_y - 0.0125, pipe_z), PIT_ZINC, false)
+			# The clamp's flat mounting ear reaches the timber behind the pipe.
+			_pit_sheet(k, Vector3(pipe_x - 0.013, band_y, pipe_z - 0.025), Vector3(pipe_x + 0.013, band_y, pipe_z - 0.025),
+				Vector3(pipe_x + 0.013, band_y, depth * 0.5 - 0.02), Vector3(pipe_x - 0.013, band_y, depth * 0.5 - 0.02))
 	# Furniture under the roof: tables along the back, stands, boxes, chairs, coolers. Seeded variety.
 	for i in 6:
 		var tx := -length * 0.5 + 2.4 + i * 4.6
@@ -360,12 +361,12 @@ static func _pit_table(k: MeshKit, at: Vector3, seed: int, service: String = "")
 			_fuel_jug(k, at + Vector3(0, 0.8, 0), seed)
 
 
-## Two foam cheeks support the fuselage across a shallow trough. The lip meets the authored aircraft height.
+## On the service bench the mesh datum is at 1.12 m, but the Stik belly meets the two pads at 1.161–1.163 m.
 static func _pit_cradle(k: MeshKit, at: Vector3) -> void:
 	var left := at + Vector3.LEFT * 0.15
 	var right := at + Vector3.RIGHT * 0.15
 	var z := [-0.25, -0.09, 0.09, 0.25]
-	var heights := [0.22, 0.195, 0.195, 0.22]
+	var heights := [0.28, 0.262, 0.262, 0.28]
 	for i in 3:
 		var a := Vector3(0, heights[i], z[i])
 		var b := Vector3(0, heights[i + 1], z[i + 1])
@@ -375,7 +376,7 @@ static func _pit_cradle(k: MeshKit, at: Vector3) -> void:
 		k.quad(left + foot_a, left + foot_b, left + b, left + a, PIT_RUBBER)
 		k.quad(right + foot_b, right + foot_a, right + a, right + b, PIT_RUBBER)
 	for side: float in [-1.0, 1.0]:
-		_pit_face_quad(k, at.x, at.y + 0.11, at.z + 0.25 * side, 0.30, 0.22, side, PIT_RUBBER)
+		_pit_face_quad(k, at.x, at.y + 0.14, at.z + 0.25 * side, 0.30, 0.28, side, PIT_RUBBER)
 
 
 static func _pit_field_case(k: MeshKit, at: Vector3, size: Vector3, color: Color) -> void:

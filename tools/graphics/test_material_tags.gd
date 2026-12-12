@@ -22,6 +22,9 @@ const CASES := [
  {name="roof_top", family="shelter", tag=Color8(255,0,255), surface=Vector3(1,0,0)},
  {name="roof_under", family="shelter", tag=Color8(0,255,255), surface=Vector3(1,0,0)},
  {name="slab", family="shelter", tag=Color8(255,255,0), surface=Vector3(0,0,1)},
+ {name="zinc", family="shelter", tag=Color8(64,0,0), surface=Vector3(0,0.25,0)},
+ {name="ply", family="shelter", tag=Color8(64,64,0), surface=Vector3(0,0.5,0)},
+ {name="rubber", family="shelter", tag=Color8(64,0,64), surface=Vector3(0,0.75,0)},
 ]
 
 func _initialize() -> void:
@@ -61,7 +64,7 @@ func _run() -> void:
 		hashes[family] = FileAccess.get_sha256(SOURCES[family])
 		if family == "shelter":
 			surface_shader = Shader.new()
-			surface_shader.code = prefix + "void fragment() { ALBEDO = vec3(roof_surface_tag, wood_surface_tag, slab_surface_tag); }"
+			surface_shader.code = prefix + "void fragment() { ALBEDO = vec3(roof_surface_tag, wood_surface_tag + fitting / 4.0, slab_surface_tag); }"
 	var reference_shader := Shader.new()
 	reference_shader.code = "shader_type spatial; render_mode unshaded, fog_disabled; uniform vec3 expected_data; void fragment() { ALBEDO = expected_data; }"
 	var viewport := SubViewport.new()
@@ -78,7 +81,7 @@ func _run() -> void:
 	world.add_child(environment)
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 17.5
+	camera.size = CASES.size() * 1.1
 	camera.position = Vector3(0,0,10)
 	world.add_child(camera)
 	camera.look_at(Vector3.ZERO)
@@ -86,7 +89,7 @@ func _run() -> void:
 	var samples: Array[Dictionary] = []
 	for i in CASES.size():
 		var item: Dictionary = CASES[i]
-		var y := 7.7 - float(i) * 1.1
+		var y := (0.5 * (CASES.size() - 1) - float(i)) * 1.1
 		var material := ShaderMaterial.new()
 		material.shader = surface_shader if item.has("surface") else shaders[item.family]
 		var actual := _panel(item.tag, material, Vector3(-1.0,y,0))

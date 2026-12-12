@@ -13,6 +13,7 @@ const Spec := preload("res://spec.gd")
 const Scripted := preload("res://sim/scripted.gd")
 const NativeFallback := preload("res://app_state/native_fallback.gd")
 const Frames := preload("res://render/frames.gd")
+const QuitTrace := preload("res://render/quit_trace.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
 const CreatorVisual := preload("res://workshop/creator/visual_builder.gd")
 const CreatorTrial := preload("res://workshop/creator/trial.gd")
@@ -622,6 +623,8 @@ func _ready() -> void:
 			add_child(log_host)
 			log_host.start(user_args)
 			return
+	if _user_args().has("quit_trace"):
+		QuitTrace.enable(get_tree())
 	if startup_checkpoint.is_valid():
 		process_mode = Node.PROCESS_MODE_DISABLED
 	await _prepare_flight()
@@ -3333,6 +3336,7 @@ func _on_accident_purchase_package_requested(package_id: String) -> void:
 
 
 func _exit_tree() -> void:
+	QuitTrace.mark("main", "exit_tree begin")
 	_release_stock_navigation()
 	if _frametimes_active and _frametime_samples != null:
 		_frametime_samples.abort("flight closed before collection completed")
@@ -3358,6 +3362,7 @@ func _exit_tree() -> void:
 		session = null
 	if not _tentative_detach:
 		close_recorders()
+	QuitTrace.mark("main", "exit_tree end")
 
 
 ## Set by the host only around a detach that may be rolled back (AppRoot workshop trials). While
@@ -3611,7 +3616,8 @@ func _cycle_shadow_mode() -> void:
 ## hand_launch only for airplanes without landing gear, X8-07),
 ## --rates=normal|sport|full (D6e-R5: low rates, full roll with normal pitch/yaw, or all maximum throws),
 ## --field-lighting=club|airfield|off, --field-activation=auto|on|off, --campfire=on|off (FW-71 visual options; direct routes ignore saved preferences),
-## --experimental-aircraft-data=<absolute JSON path> (research-only Ugly Stik wing-polar candidate)
+## --experimental-aircraft-data=<absolute JSON path> (research-only Ugly Stik wing-polar candidate),
+## --quit_trace (developer: timestamped exit teardown lines, render/quit_trace.gd)
 func _user_args() -> Dictionary:
 	var args := {}
 	for a in user_args:
@@ -4138,6 +4144,7 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
 		("%.1f,%.1f" % [sun_px.x, sun_px.y]) if sun_visible else "behind", str(ShaderClock.last_clock),
 		("%.1f,%.1f" % [shadow_px.x, shadow_px.y]) if shadow_seen else "behind", "%.1f,%.1f" % [below_px.x, below_px.y]])
+	QuitTrace.mark("main", "capture quit requested")
 	get_tree().quit(err if err != OK else manifest_err)
 
 
