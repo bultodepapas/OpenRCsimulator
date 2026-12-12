@@ -8,7 +8,9 @@ Recorded 2026-12-12 with Godot 4.8-beta2, official build `cafc17a19`. Six model-
 
 Each cell is a crop of the actual transmitter panel in a fixed-wing flight. Top row displays JETI DS-24 II, RadioMaster Pocket and RadioLink T16D. Bottom row displays JETI DC-16 II, RadioMaster TX16S Mark II and RadioLink T12D. Every LCD receives the same 98 ft AGL sample. The footer identifies the keyboard input independently of the selected body.
 
-The gallery ran at 1920 × 1080 in a 1920 × 1080 X11 window with the Godot Compatibility renderer and Mesa llvmpipe. The flight resumed with the selected Pocket. The six-frame animation shows the actual reduced-motion preview at its center and endpoints, including the lamp test. These software-rendered captures establish placement and movement. [Full picker](selector-en.jpg) · [Pocket during flight](pocket-in-flight.jpg) · [Animated stick and lamp test](pocket-motion.gif)
+The gallery ran at 1920 × 1080 in a 1920 × 1080 X11 window with the Godot Compatibility renderer and Mesa llvmpipe. The flight resumed with the selected Pocket. The six-frame animation shows the actual reduced-motion preview at its center and endpoints, including the lamp test. [English picker](selector-en.jpg) · [Pocket during flight](pocket-in-flight.jpg) · [Animated stick and lamp test](pocket-motion.gif)
+
+A separate 1080p flight launched from Home with Spanish saved as the interface language and units set to follow the language. The Pocket LCD, the enlarged preview and the flight data panel all showed 30 m above ground when Pause opened. [Spanish picker](selector-es.jpg)
 
 ## Flight behavior
 

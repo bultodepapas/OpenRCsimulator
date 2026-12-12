@@ -57,11 +57,10 @@ func _run() -> void:
 	TranslationServer.set_locale("es")
 	await process_frame
 	_check(radio.screen_summary().contains("0.0 m"), "changing language updates automatic units without moving a stick")
-	manager.set_units("imperial")
+	manager.set_units("si")
 	TranslationServer.set_locale("en")
 	await process_frame
-	_check(radio.screen_summary().contains("0 ft"), "an explicit unit selection survives the language change")
-	manager.set_units("si")
+	_check(radio.screen_summary().contains("0.0 m"), "an explicit unit selection survives the language change")
 	manager.refresh_numbers({telemetry = {height_agl = NAN}})
 	_check(radio.screen_summary().contains("Unavailable"), "invalid AGL clears the old reading")
 	manager.set_radio_page("power")

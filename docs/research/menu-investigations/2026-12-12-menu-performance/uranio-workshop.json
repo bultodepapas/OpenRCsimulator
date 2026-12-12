@@ -1,0 +1,114 @@
+{
+  "workshop-base": {
+    "checked": true,
+    "exit": 2,
+    "counts": {
+      "error": 0,
+      "warning": 7
+    },
+    "assertions": [
+      "FAIL same-size Creator return restores one-shot preview size=(1176, 681) mode=4",
+      "FAIL hidden comparison validates its lighting without scheduling a draw ",
+      "workshop preview checks: 2 failures"
+    ],
+    "successful_assertions": 63,
+    "report_sha256": "dbb9bab90f41720be50abc8d22c4f7bf052033ef26d0e2718ab934d5a5d9b56f"
+  },
+  "workshop-pixels-base": {
+    "checked": true,
+    "exit": 0,
+    "counts": {
+      "error": 0,
+      "warning": 7
+    },
+    "assertions": [
+      "Windows Workshop observations complete"
+    ],
+    "successful_assertions": 0,
+    "pixels": {
+      "adapter": "NVIDIA GeForce RTX 3060 Ti",
+      "day": "78471454c01f6554aa62f57c0ad5408b41f0266da006c5ec1b42465d306ed6c3",
+      "engine": "4.8-beta2 (official)",
+      "hdr2d": false,
+      "hidden": true,
+      "night": "01676a972faf2de56dca3f3a5f7477dbb0af9c7345038e3f40d44c22cea215ca",
+      "orbited": "0850ee86064e3fab91191bea14c82a993928ed173c241e9523b82d21ba27efd1",
+      "own_world": true,
+      "play": {
+        "mode": 4,
+        "pixel_changes": 12,
+        "root_draws": 12,
+        "samples": 12
+      },
+      "renderer": "forward_plus",
+      "revealed": true,
+      "root": "(1920.0, 1080.0)",
+      "same_camera": true,
+      "same_size": true,
+      "screen": "X11",
+      "still": {
+        "mode": 4,
+        "pixel_changes": 12,
+        "root_draws": 12,
+        "samples": 12
+      },
+      "target": "(1176, 681)"
+    },
+    "report_sha256": "e22c8e668ab7a0190be0d3186f44e4104695e5b13e518b78b45abf53d118f67e"
+  },
+  "workshop-candidate": {
+    "checked": true,
+    "exit": 0,
+    "counts": {
+      "error": 0,
+      "warning": 7
+    },
+    "assertions": [
+      "workshop preview checks: 0 failures"
+    ],
+    "successful_assertions": 65,
+    "report_sha256": "8239cc286bd0ad01192dd327d1104eb2c0607aa638723850dd52666519b87ad1"
+  },
+  "workshop-pixels-candidate": {
+    "checked": true,
+    "exit": 0,
+    "counts": {
+      "error": 0,
+      "warning": 7
+    },
+    "assertions": [
+      "Windows Workshop observations complete"
+    ],
+    "successful_assertions": 0,
+    "pixels": {
+      "adapter": "NVIDIA GeForce RTX 3060 Ti",
+      "day": "78471454c01f6554aa62f57c0ad5408b41f0266da006c5ec1b42465d306ed6c3",
+      "engine": "4.8-beta2 (official)",
+      "hdr2d": false,
+      "hidden": true,
+      "night": "01676a972faf2de56dca3f3a5f7477dbb0af9c7345038e3f40d44c22cea215ca",
+      "orbited": "0850ee86064e3fab91191bea14c82a993928ed173c241e9523b82d21ba27efd1",
+      "own_world": true,
+      "play": {
+        "mode": 4,
+        "pixel_changes": 12,
+        "root_draws": 12,
+        "samples": 12
+      },
+      "renderer": "forward_plus",
+      "revealed": true,
+      "root": "(1920.0, 1080.0)",
+      "same_camera": true,
+      "same_size": true,
+      "screen": "X11",
+      "still": {
+        "mode": 1,
+        "pixel_changes": 0,
+        "root_draws": 12,
+        "samples": 12
+      },
+      "target": "(1176, 681)"
+    },
+    "report_sha256": "fddb7c049c70511594d496150a0c886c7000e683bf2eb395685bb4d316aebceb"
+  }
+}
