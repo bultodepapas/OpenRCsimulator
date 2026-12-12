@@ -1,5 +1,6 @@
 extends RefCounted
 ## Small authored electronics apertures. Bind only the named powered material on the selected host.
+const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Policy := preload("res://render/lighting/lighting_policy.gd")
 
 var _material: BaseMaterial3D
@@ -71,7 +72,9 @@ func set_power(gain: float, exposure: float) -> void:
 		_material.emission_enabled = gain > 0.0
 		_material.emission_energy_multiplier = gain * _nominal
 		_last_gain = gain
-	var energy := gain * minf(0.012, 0.015 / maxf(exposure, 0.001)) if Policy.quality != "low" else 0.0
+	var allowed := Policy.quality != "low" if ScenePolicy.level == 0 else (
+		ScenePolicy.admits_detail(4) and ScenePolicy.aircraft_spill_limit(Policy.quality) > 0)
+	var energy := gain * minf(0.012, 0.015 / maxf(exposure, 0.001)) if allowed else 0.0
 	if energy == _last_energy:
 		return
 	_last_energy = energy

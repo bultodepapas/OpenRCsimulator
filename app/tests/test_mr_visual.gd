@@ -1,6 +1,7 @@
 ## DR-29/30: parked preview parity and independently driven rotor observers.
 extends SceneTree
 
+const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Visual = preload("res://vehicles/multirotor/multirotor_visual.gd")
 const Data = preload("res://physics/multirotor_data.gd")
 const Catalog = preload("res://vehicles/multirotor/multirotor_catalog.gd")
@@ -73,6 +74,21 @@ func compare(data: Dictionary, path: String) -> void:
 	var stopped := PackedFloat64Array([0.0, 0.0, 0.0, 0.0])
 	parked.pose(body, stopped, 0.0)
 	flight.pose(body, stopped, 0.0)
+	if flight.complete_rotors:
+		var saved_level := ScenePolicy.level
+		ScenePolicy.level = 1
+		flight.pose(body, stopped, 0.0)
+		check("Essential preserves powered diode lenses without local lights on a held pose",
+			flight._indicators.all(func(indicator) -> bool:
+				return indicator._material.emission_enabled and indicator._lights.all(func(light: Light3D) -> bool:
+					return not light.visible and light.light_energy == 0.0)))
+		ScenePolicy.level = 4
+		flight.pose(body, stopped, 0.0)
+		check("Decorative restores the four powered diode spills on the same pose",
+			flight._indicators.all(func(indicator) -> bool: return indicator._lights.all(func(light: Light3D) -> bool:
+				return light.is_visible_in_tree() and light.light_energy > 0.0)))
+		ScenePolicy.level = saved_level
+		flight.pose(body, stopped, 0.0)
 	var before := visible_geometry(parked.root)
 	check("preview retains exact visible geometry, transforms and materials", before == visible_geometry(flight.root))
 	check("preview retains Home bounds", Presentation.mesh_bounds(parked.root, parked.root) == Presentation.mesh_bounds(flight.root, flight.root))
