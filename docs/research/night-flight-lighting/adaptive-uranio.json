@@ -25,6 +25,7 @@
     "raster": "4.8.beta2.official.cafc17a19",
     "traced": "4.8.beta.custom_build.cafc17a19, OpenRC RT lane through patch 0017"
   },
+  "source_manifest_scope": "SHA-256 of a sorted JSON mapping of file paths to SHA-256. Inputs comprise tracked app, assets/aircraft, tools/godot, tools/testqueue and research/native-kernel files plus installed native packages in app/native.",
   "fixture": {
     "aircraft": "jensen-das-ugly-stik-60",
     "field": {
@@ -235,6 +236,182 @@
         "rt1-rt5": 1699508,
         "raster5-rt5": 109524,
         "raster1-rt1": 56
+      }
+    },
+    {
+      "commit": "8dc1b18db2cdc866ae0d577075673560a4452a0c",
+      "source_manifest_sha256": "24a2d6e1464209967ad25542a5b04c709e641c2207628291d0d4165201a43c6a",
+      "source_files": 7493,
+      "gpu_peak_c": 54.84,
+      "cpu_peak_c": 63.125,
+      "physics_state_sha256_canonical_json": "5f739ed5b1ea5a53bd47d358dfaeeb939ec9e2305c4cb875784ed691816ba7d6",
+      "captured_field_selection": {
+        "1": {
+          "field_grants": [],
+          "field_denials": {
+            "flood/flood_east": "tier",
+            "flood/flood_inner_east": "tier",
+            "flood/flood_inner_west": "tier",
+            "flood/flood_west": "tier",
+            "flood/windsock_flood": "tier",
+            "pilot": "tier",
+            "prop:flagpole:00/flag": "tier",
+            "prop:pit-shelters:00/work/-7": "tier",
+            "prop:pit-shelters:00/work/7": "tier",
+            "prop:pit-shelters:01/work/-7": "tier",
+            "prop:pit-shelters:01/work/7": "tier",
+            "veranda/0": "tier",
+            "veranda/1": "tier"
+          },
+          "external_spot_omni": [
+            1,
+            0
+          ]
+        },
+        "5": {
+          "field_grants": [
+            "flood/flood_east",
+            "flood/flood_inner_east",
+            "flood/flood_inner_west",
+            "flood/flood_west",
+            "flood/windsock_flood",
+            "pilot",
+            "prop:flagpole:00/flag",
+            "prop:pit-shelters:00/work/-7",
+            "prop:pit-shelters:00/work/7",
+            "prop:pit-shelters:01/work/-7",
+            "prop:pit-shelters:01/work/7",
+            "veranda/0",
+            "veranda/1"
+          ],
+          "field_denials": {},
+          "external_spot_omni": [
+            3,
+            1
+          ]
+        }
+      },
+      "arms": {
+        "raster1": {
+          "checked_id": "8cf1fdf3-4e78-48bf-b83d-e624de184edc",
+          "checked_log_sha256": "a30a0494af00815b9a069bfe7c9a547145611464f78c440211d93682a1a16b4a",
+          "image_sha256": "757d1699281b92b12b6b3c43028b115e8338bd390106068953ae8cf9950e7ec2",
+          "effective_level": 1,
+          "native_lit": {
+            "omni": 0,
+            "spot": 1
+          },
+          "native_visible": {
+            "omni": 0,
+            "spot": 1
+          },
+          "visible_draw_calls": 499
+        },
+        "raster5": {
+          "checked_id": "34e5d015-f8ae-409b-8527-066275a98db3",
+          "checked_log_sha256": "cf8df0dde174cfd85a642653f808ee8e47faa0ee08e530c1c92b5831a006959f",
+          "image_sha256": "9963a247136c0ef07e01f1a67410a9b73de3dfe7ee2dfe87a169783269c616b6",
+          "effective_level": 5,
+          "native_lit": {
+            "omni": 5,
+            "spot": 12
+          },
+          "native_visible": {
+            "omni": 5,
+            "spot": 12
+          },
+          "visible_draw_calls": 499
+        },
+        "rasterrepeat5": {
+          "checked_id": "7ab6c2fc-126e-432e-8969-077b043bc84a",
+          "checked_log_sha256": "8502c8c6e90f19e426ff40cac2c278852b68a3b5bbbec3e16cfde1205dbc78d0",
+          "image_sha256": "9963a247136c0ef07e01f1a67410a9b73de3dfe7ee2dfe87a169783269c616b6",
+          "effective_level": 5,
+          "native_lit": {
+            "omni": 5,
+            "spot": 12
+          },
+          "native_visible": {
+            "omni": 5,
+            "spot": 12
+          },
+          "visible_draw_calls": 499
+        },
+        "rt5": {
+          "checked_id": "95c79e5d-7914-4731-be67-861af872edb0",
+          "checked_log_sha256": "388ae8a47136056edc695e58c27df0357866566be67d3643703c02f58bd90721",
+          "image_sha256": "fceb9f0ca1d54487dccebac78e29035ec9576487bb83e44e0ada762953266edb",
+          "effective_level": 5,
+          "native_lit": {
+            "omni": 5,
+            "spot": 12
+          },
+          "native_visible": {
+            "omni": 5,
+            "spot": 12
+          },
+          "visible_draw_calls": 499,
+          "traced": {
+            "listed": 7,
+            "matched": 7,
+            "max_entries": 16,
+            "ambiguous": 0,
+            "samples_per_light": 4,
+            "active": true,
+            "tlas_instances": 526,
+            "blas_failed": 0,
+            "engine_error": "",
+            "fixtures": [
+              "airplane/NightKit/landing_light",
+              "airplane/NightKit/nav_right/nav_spill",
+              "airplane/NightKit/nav_left/nav_spill",
+              "FieldLights/flood_west",
+              "FieldLights/flood_east",
+              "FieldLights/flood_inner_west",
+              "FieldLights/flood_inner_east"
+            ]
+          }
+        },
+        "rt1": {
+          "checked_id": "3a52c704-3072-403b-818d-7df7cd0f33d2",
+          "checked_log_sha256": "0482f4537c856a9f6770ac27f70a0587b88da3e113194f7b7c7dfbe61e6fe2f9",
+          "image_sha256": "6f6445e7443ef0ea496eaceeafe51ab80a2f6e09bcfbd66ceef0604abf48768f",
+          "effective_level": 1,
+          "native_lit": {
+            "omni": 0,
+            "spot": 1
+          },
+          "native_visible": {
+            "omni": 0,
+            "spot": 1
+          },
+          "visible_draw_calls": 499,
+          "traced": {
+            "listed": 1,
+            "matched": 1,
+            "max_entries": 16,
+            "ambiguous": 0,
+            "samples_per_light": 4,
+            "active": true,
+            "tlas_instances": 824,
+            "blas_failed": 0,
+            "engine_error": "",
+            "fixtures": [
+              "airplane/NightKit/landing_light"
+            ]
+          }
+        }
+      },
+      "rgb_different_pixels": {
+        "raster1-raster5": 1804578,
+        "rt1-rt5": 1699508,
+        "raster5-rt5": 109524,
+        "raster1-rt1": 56,
+        "raster5-rasterrepeat5": 0
+      },
+      "display_retry": {
+        "failed_checked_id": "424ec4f8-9750-483d-b632-abf0e3328f89",
+        "error": "Xwayland disconnected before the raster Maximum scene loaded. The checked run exited with errors. A fresh compositor for each remaining arm resolved the failure."
       }
     }
   ]
