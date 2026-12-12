@@ -1288,25 +1288,29 @@ func _refresh_ray_tracing_info() -> void:
 	_ray_tracing_info.text = "\n".join(lines)
 
 
-## UI-24 T10 (optimization review row 5): the half-second poll keeps checking reconstruction and Reflex state,
-## but rebuilds the report only when the summary or the diagnostics are visible, not under another tab or screen.
-func _graphics_report_visible() -> bool:
-	return _graphics_info.is_visible_in_tree() \
-		or (_graphics_summary != null and _graphics_summary.is_visible_in_tree())
-
-
+## Poll the live controls on every tab. Only build the diagnostic text while Details is open.
 func _refresh_graphics_info() -> void:
-	if not is_inside_tree() or _graphics_info == null or not _graphics_report_visible():
+	if not is_inside_tree() or _graphics_info == null:
+		return
+	var details_visible := _graphics_info.is_visible_in_tree()
+	var summary_visible := _graphics_summary != null and _graphics_summary.is_visible_in_tree()
+	if not details_visible and not summary_visible:
 		return
 	# SC-BIRD: one line (the renderer name moved to the tooltip) so the Graphics page, with its Birds row, still fits
 	# at 1080p; it ends with the effective VSync state.
-	_graphics_info.tooltip_text = tr("The driver or desktop compositor may override VSync.") + "\n" \
+	var tooltip := tr("The driver or desktop compositor may override VSync.") + "\n" \
 		+ tr("Renderer: %s") % RenderingServer.get_current_rendering_method() + "\n" + _automatic_graphics_text()
-	_graphics_info.text = tr("Graphics mode: %s") % (tr("High") if HighGraphics.active() else tr("Standard")) \
+	var summary := tr("Graphics mode: %s") % (tr("High") if HighGraphics.active() else tr("Standard")) \
 		+ " · " + tr("Output: %d × %d · VSync: %s") % [get_window().size.x, get_window().size.y,
 		tr("On") if DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED else tr("Off")]
+	if summary_visible:
+		_graphics_summary.text = summary
+		_graphics_summary.tooltip_text = tooltip
+	if not details_visible:
+		return
+	var detail := summary
 	if HighGraphics.requested() == "high" and not HighGraphics.active():
-		_graphics_info.text += "\n" + tr("High is unavailable with the current renderer. Standard remains active.")
+		detail += "\n" + tr("High is unavailable with the current renderer. Standard remains active.")
 	var requested := str(_draft.get("reconstruction", "native"))
 	var viewport := get_viewport()
 	var capabilities := Reconstruction.capabilities_for_viewport(viewport)
@@ -1315,26 +1319,25 @@ func _refresh_graphics_info() -> void:
 	var output_size := Reconstruction.viewport_output_size(viewport)
 	var scale := float(active_policy.get("scale", 1.0))
 	var input_size := Reconstruction.nominal_input_size(output_size, scale)
-	_graphics_info.text += "\n" + tr("Reconstruction: Requested %s → Active %s") % [
+	detail += "\n" + tr("Reconstruction: Requested %s → Active %s") % [
 		_choice_caption("reconstruction", requested), tr("Unconfirmed") if active_policy.get("execution_status", "") == "unverified_trial" \
 		else _choice_caption("reconstruction", effective)]
 	if output_size.x > 0 and output_size.y > 0:
-		_graphics_info.text += "\n" + tr("Estimated 3D input: %d × %d → Output: %d × %d") % [
+		detail += "\n" + tr("Estimated 3D input: %d × %d → Output: %d × %d") % [
 			input_size.x, input_size.y, output_size.x, output_size.y]
 	if bool(active_policy.get("fallback", false)):
 		var reason := str(active_policy.get("fallback_reason", ""))
-		_graphics_info.text += "\n" + _reconstruction_fallback_text(requested, reason)
+		detail += "\n" + _reconstruction_fallback_text(requested, reason)
 	var reflex_requested := str(_draft.get("nvidia_reflex", NvidiaReflex.DEFAULT_MODE))
 	var reflex := NvidiaReflex.describe(reflex_requested)
-	_graphics_info.text += "\n" + tr("Reflex: Requested %s → SDK accepted %s") % [
+	detail += "\n" + tr("Reflex: Requested %s → SDK accepted %s") % [
 		_choice_caption("nvidia_reflex", reflex_requested), _choice_caption("nvidia_reflex", reflex.accepted)]
 	if not reflex.available and reflex_requested != "off":
-		_graphics_info.text += "\n" + _reflex_unavailable_text(str(reflex.reason))
+		detail += "\n" + _reflex_unavailable_text(str(reflex.reason))
 	elif reflex.pending:
-		_graphics_info.text += "\n" + tr("Reflex mode change is waiting for the next frame.")
-	if _graphics_summary != null:
-		_graphics_summary.text = _graphics_info.text.get_slice("\n", 0)
-		_graphics_summary.tooltip_text = _graphics_info.tooltip_text
+		detail += "\n" + tr("Reflex mode change is waiting for the next frame.")
+	_graphics_info.text = detail
+	_graphics_info.tooltip_text = tooltip
 
 
 ## VQ-07h-A7: Automatic's choice for this GPU, how far its estimate is trusted and the first-flight measurement.

@@ -13,10 +13,15 @@ const PREFS := "user://test_settings_ui_display.cfg"
 ## UI-24 T10: counts graphics report rebuilds.
 class CountingGraphicsSettings extends SettingsScreen:
 	var reports := 0
+	var policy_reads := 0
 
 	func _automatic_graphics_text() -> String:
 		reports += 1
 		return super._automatic_graphics_text()
+
+	func _reconstruction_preview_policy(requested: String, capabilities: Dictionary) -> Dictionary:
+		policy_reads += 1
+		return super._reconstruction_preview_policy(requested, capabilities)
 
 
 class PendingPreviewSettings extends SettingsScreen:
@@ -237,17 +242,21 @@ func _run() -> void:
 	default_settings._show_category(3)
 	_check("opening Graphics refreshes the report at once", default_settings.reports > reports)
 	reports = default_settings.reports
+	var summary_policy_reads := default_settings.policy_reads
 	default_settings._process(0.5)
-	_check("visible Graphics still polls", default_settings.reports == reports + 1)
+	_check("collapsed Graphics refreshes the summary without reading the diagnostic policy",
+		default_settings.reports == reports + 1 and default_settings.policy_reads == summary_policy_reads
+		and default_settings._graphics_summary.text.contains("Graphics mode:")
+		and not default_settings._graphics_summary.tooltip_text.is_empty())
 	default_settings._surface.set_active(false)
 	reports = default_settings.reports
 	default_settings._process(0.5)
 	_check("covered Graphics skips the report", default_settings.reports == reports)
 	default_settings._surface.set_active(true)
 	_check("revealing Graphics refreshes the report", default_settings.reports > reports)
-	default_settings._refresh_graphics_info()
-	_check("graphics dimensions use viewport pixels rather than logical canvas units",
-		test_viewport.get_visible_rect().size == Vector2(960, 540)
+	default_settings._shadow_group_button.button_pressed = true
+	_check("opening Details immediately shows viewport pixels rather than logical canvas units",
+		default_settings.policy_reads > summary_policy_reads and test_viewport.get_visible_rect().size == Vector2(960, 540)
 		and default_settings._graphics_info.text.contains("Estimated 3D input: 1920 × 1080 → Output: 1920 × 1080"))
 	test_viewport.size_2d_override = Vector2i.ZERO
 	test_viewport.size_2d_override_stretch = false

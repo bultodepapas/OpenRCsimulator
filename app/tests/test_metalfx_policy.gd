@@ -162,7 +162,8 @@ func _run() -> void:
 	view.set_meta(Reconstruction.POLICY_META, temporal.duplicate(true))
 	var settings := Settings.new(Preferences.new("user://test_metalfx_policy.cfg"), "en")
 	view.add_child(settings)
-	settings._show_category(3) # UI-24 T10: the report is rebuilt only while Graphics is visible.
+	settings._show_category(3)
+	settings._shadow_group_button.button_pressed = true # the diagnostic receipt lives under Details
 	settings._draft.reconstruction = config.reconstruction
 	settings._draft.msaa_3d = config.msaa_3d
 	settings.presentation_changed.connect(func(draft: Dictionary) -> void: Reconstruction.apply(view, draft, forward))
