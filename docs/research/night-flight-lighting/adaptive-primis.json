@@ -625,5 +625,27 @@
     "log_sha256": "f0ba18f73b338f1b0579eb3f061e1d3720ae6040e00f376f5e0f4d49a71b07fd",
     "cleanup": "CONFIRMED",
     "scope": "Policy-level check at Maximum with the clustered-element setting reduced to 32; capacity is bounded separately at 32 spots and 32 omnis. This fixture changes the policy input after engine startup."
+  },
+  "field_switch_and_stake_handoff": {
+    "source_commit": "c1b7e729b",
+    "scope": "A different threshold stake within the same ranking cell reprices the pooled pair. A Green Paradise world clears the Club metering and field owner. Discarding it restores the retained powered Club before teardown.",
+    "runs": [
+      {
+        "request_id": "aslb2-97307d57d6-landscape_lighting-opengl3",
+        "rendering_driver": "opengl3",
+        "checks": 118,
+        "outcome": "PASSED",
+        "cleanup": "CONFIRMED",
+        "engine_log_sha256": "553edfab5e80beab5db69ea0486d97ab35674d79c5dba280cdf62e395e26234c"
+      },
+      {
+        "request_id": "aslb2-97307d57d6-landscape_lighting-vulkan",
+        "rendering_driver": "vulkan",
+        "checks": 120,
+        "outcome": "PASSED",
+        "cleanup": "CONFIRMED",
+        "engine_log_sha256": "8b64314515697bdcbcb83be431c4c985b4ac1165d1126cbfab1708edb97baedb"
+      }
+    ]
   }
 }
