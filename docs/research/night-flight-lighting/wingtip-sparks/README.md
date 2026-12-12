@@ -4,6 +4,8 @@
 
 The practical starting point is the existing Festival program. A new UI that merely changes `GOLD` would still give the pilot one cloud of dots at the last displayed pose. The design separates emission timing, movement, color, surface response and observation so each has a control.
 
+**[Second review](second-pass.md)** adds visual comparisons, a native timing experiment, a two-cycle Workshop packet generator and the integration review through `1a9c2ea`. The evidence counts below cover the initial pass only.
+
 ## Research map
 
 | Questions | Evidence | Decision after review |
