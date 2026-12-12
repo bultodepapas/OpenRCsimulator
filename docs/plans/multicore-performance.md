@@ -101,6 +101,8 @@ At the stock Home graphics settings on Ángel, one controlled 2880×1800 Mobile/
 
 In a straight solo flight with stock graphics on Ángel, 2 eligible mains-powered pairs placed the median frame-sampled physics step at 805 → 227 µs. Both arms averaged about 60 FPS. Whole-process CPU changed by +2.0% across pairs. The next solo performance comparison should measure the complete flight callback and use an in-field circuit with matched controls. [Rendered solo flight](../research/native-kernel/DT-MAC-04n-R1/README.md#rendered-solo-flight-on-ángel)
 
+The next Club revision added 75 collision proxies. The renewed default passed Home and Corsair on the physical M1. On Linux, the production probe observed the 6,214-proxy inventory in the same process as three companions through 28,800 ticks. The earlier frame timings apply to the earlier field. [Hedge source and live-flight evidence](../research/native-kernel/NK-3/fleet-collision-world-2026-12-12-hedge/README.md)
+
 Before changing Mac admission, qualify the exact external start for each slot and count, including the default companion trim, field, weather and collision world. Recheck effective backend after spawn and reset. Exercise every ORFL through the ordinary replay entry with its recorded binary identity and run fault, rollback, removal and recorder finalization against the candidate. Keep the current reference path available when the application or package cannot verify the requested domain.
 
 ### 3.2 Pilot detached command planning
