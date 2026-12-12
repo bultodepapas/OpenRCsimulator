@@ -387,8 +387,12 @@ func _check_near_markers(helper: AirfieldLighting) -> void:
 	occupied.reparent(view, false)
 	helper.update_marker_target(threshold)
 	receipt = helper.get_meta("scene_light_budget")
+	var blocking_scope := str(receipt.denied.get("marker/threshold", ""))
 	_check("same-world internal spots charge capacity even at zero energy",
-		not inward.visible and not outward.visible and receipt.denied.get("marker/threshold") == "world/spot")
+		receipt.ok and not inward.visible and not outward.visible
+		and receipt.used.get("world/spot") == cap and blocking_scope.ends_with("/spot")
+		and receipt.limits.has(blocking_scope)
+		and int(receipt.used.get(blocking_scope, 0)) + 2 > int(receipt.limits.get(blocking_scope, 0)))
 	occupied.hide()
 	helper.update_marker_target(threshold)
 	_check("hiding the external mount frees both threshold spots", inward.visible and outward.visible)
