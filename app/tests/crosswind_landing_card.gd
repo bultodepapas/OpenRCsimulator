@@ -2,6 +2,7 @@
 extends RefCounted
 
 const Air = preload("res://physics/air_data.gd")
+const FlightLog = preload("res://sim/flight_log.gd")
 const M = preload("res://physics/math3d.gd")
 const Pilot = preload("res://sim/landing_maneuver.gd")
 const Trim = preload("res://physics/trim.gd")
@@ -11,13 +12,16 @@ var direction: float
 var runway_heading: float
 var trim_beta: float
 var hold_inputs := PackedFloat64Array()
+var log_path: String
+var logger: RefCounted
 var result := {initial = {}, hold_end = {}, hold_ticks = 0, hold_inputs_constant = true,
 	flown = [], touchdown = {}, backend = {}, trim_beta_rad = 0.0}
 
 
-func _init(eastbound: bool) -> void:
+func _init(eastbound: bool, recording_path := "") -> void:
 	direction = 1.0 if eastbound else -1.0
 	runway_heading = direction * PI / 2.0
+	log_path = recording_path
 
 
 # Level, wings level start. Reset adds the wind to this air-relative body velocity once.
@@ -50,13 +54,25 @@ func observe(session: Node) -> Dictionary:
 		air_track_crab_rad = wrapf(atan2(va[1], va[0]) - runway_heading, -PI, PI),
 		ground_track_rad = atan2(vg[1], vg[0]), cross_ground_mps = -direction * vg[0],
 		along_ground_mps = direction * vg[1], sink_mps = vg[2],
-		inputs = Array(session.sim.inputs), surfaces_deg = session.surface_angles_deg()}
+		inputs = Array(session.sim.inputs), surfaces_deg = session.surface_angles_deg(),
+		loads_tick = maxi(0, session.sim.tick - 1), body_loads_n_nm = Array(session.sim.last_loads)}
 
 
-func start_recording(session: Node) -> void:
+func start_recording(session: Node) -> String:
 	result.initial = observe(session)
 	result.backend = session.stage_backend_identity()
 	hold_inputs = session.sim.inputs.duplicate()
+	if not log_path.is_empty():
+		logger = FlightLog.new(session)
+		if logger.start(log_path) != OK:
+			return logger.failure
+	return ""
+
+
+func finish_recording() -> String:
+	if logger != null and logger.stop("crosswind landing card") != OK:
+		return logger.failure
+	return ""
 
 
 func commands(session: Node, pilot: RefCounted, clearance: float) -> Dictionary:
@@ -65,8 +81,22 @@ func commands(session: Node, pilot: RefCounted, clearance: float) -> Dictionary:
 	var s: PackedFloat64Array = session.sim.state
 	var wind: PackedFloat64Array = session.wind_at(session.sim.time(), s)
 	var air := Air.compute(s, wind, session.air_density(s))
+	# The calm pilot owns flare, pitch, idle and rollout latching. This card flies the transverse axes.
+	var command: Dictionary = pilot.commands(s, clearance)
+	var q := M.quat(s[6], s[7], s[8], s[9])
+	var euler := M.q_to_euler(q)
+	var vg := M.q_rotate(q, M.v3(s[3], s[4], s[5]))
 	var offset := asin(clampf(direction * wind[0] / Pilot.APPROACH_SPEED, -1.0, 1.0)) - trim_beta
-	return pilot.commands(s, clearance, air, offset, trim_beta)
+	var alignment := 0.0 if pilot.phase == "rollout" else clampf(clearance / Pilot.FLARE_HEIGHT, 0.0, 1.0)
+	var heading_error := wrapf(runway_heading + alignment * offset - euler[0], -PI, PI)
+	var displacement: float = direction * (s[0] - pilot.center_north)
+	var bank_target := clampf(heading_error + 0.035 * displacement + 0.12 * direction * vg[0], -0.2, 0.2)
+	command.roll = clampf(1.5 * (bank_target - euler[2]) - 0.35 * s[10], -1.0, 1.0)
+	if pilot.phase != "rollout":
+		command.yaw = clampf(5.0 * (air.beta - trim_beta) + 0.5 * heading_error - 0.2 * s[12], -1.0, 1.0)
+	if pilot.phase == "approach":
+		command.throttle = clampf(pilot.base_throttle + 0.08 * (Pilot.APPROACH_SPEED - air.V) - 0.12, 0.0, 1.0)
+	return command
 
 
 func accepted_tick(session: Node, pilot: RefCounted) -> void:
@@ -81,3 +111,7 @@ func accepted_tick(session: Node, pilot: RefCounted) -> void:
 		var sample := observe(session)
 		sample.phase = "trim_hold" if tick <= hold_ticks else pilot.phase
 		result.flown.append(sample)
+
+
+func wheel_metrics(session: Node, wheel: int) -> Dictionary:
+	return preload("res://tests/crosswind_wheel_metrics.gd").sample(session, wheel)

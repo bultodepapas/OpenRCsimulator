@@ -1,20 +1,45 @@
+"""Send one X11 Tab press and record its wall-clock send time for the Godot observer."""
+
+import ctypes
+import sys
+import time
 from pathlib import Path
-import ctypes as c,os,time,random,sys
-path=Path(__file__).resolve().parent
-x=c.CDLL('libX11.so.6'); xt=c.CDLL(str(path/'libXtst.so.6'))
-x.XOpenDisplay.argtypes=[c.c_char_p];x.XOpenDisplay.restype=c.c_void_p
-x.XKeysymToKeycode.argtypes=[c.c_void_p,c.c_ulong];x.XKeysymToKeycode.restype=c.c_uint
-x.XSync.argtypes=[c.c_void_p,c.c_int];xt.XTestFakeKeyEvent.argtypes=[c.c_void_p,c.c_uint,c.c_int,c.c_ulong]
-x.XCloseDisplay.argtypes=[c.c_void_p]
-d=x.XOpenDisplay(None);assert d
-key=x.XKeysymToKeycode(d,0xff09);assert key
-delay_ms=int(sys.argv[2])
-time.sleep(delay_ms/1000)
-t=time.time_ns()
-assert xt.XTestFakeKeyEvent(d,key,1,0)
-x.XSync(d,0)
-time.sleep(.027)
-assert xt.XTestFakeKeyEvent(d,key,0,0)
-x.XSync(d,0)
-Path(sys.argv[1]).write_text(str(t/1e9))
-x.XCloseDisplay(d)
+
+
+def send_tab(timestamp_file: Path, delay_ms: int) -> None:
+    x11 = ctypes.CDLL("libX11.so.6")
+    xtest = ctypes.CDLL("libXtst.so.6")
+    display_type = ctypes.c_void_p
+    x11.XOpenDisplay.argtypes = [ctypes.c_char_p]
+    x11.XOpenDisplay.restype = display_type
+    x11.XCloseDisplay.argtypes = [display_type]
+    x11.XKeysymToKeycode.argtypes = [display_type, ctypes.c_ulong]
+    x11.XKeysymToKeycode.restype = ctypes.c_ubyte
+    x11.XSync.argtypes = [display_type, ctypes.c_int]
+    xtest.XTestFakeKeyEvent.argtypes = [
+        display_type, ctypes.c_uint, ctypes.c_int, ctypes.c_ulong
+    ]
+
+    display = x11.XOpenDisplay(None)
+    if not display:
+        raise RuntimeError("Cannot open the measurement display")
+    try:
+        tab = x11.XKeysymToKeycode(display, 0xFF09)
+        if not tab:
+            raise RuntimeError("Tab is absent from the active X11 keymap")
+        time.sleep(delay_ms / 1000)
+        sent = time.time_ns()
+        if not xtest.XTestFakeKeyEvent(display, tab, 1, 0):
+            raise RuntimeError("XTest rejected the Tab press")
+        x11.XSync(display, 0)
+        time.sleep(0.027)
+        if not xtest.XTestFakeKeyEvent(display, tab, 0, 0):
+            raise RuntimeError("XTest rejected the Tab release")
+        x11.XSync(display, 0)
+        timestamp_file.write_text(str(sent / 1e9), encoding="ascii")
+    finally:
+        x11.XCloseDisplay(display)
+
+
+if __name__ == "__main__":
+    send_tab(Path(sys.argv[1]), int(sys.argv[2]))

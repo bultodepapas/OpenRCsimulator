@@ -372,5 +372,98 @@
       "MENU_DISPLAY requested=(1920, 1080) window=(1920, 1080) drawable=(1920, 1080) scale=0.85000002384186 center=(0.9961, 0.0, 0.0, 1.0)",
       "MENU_DISPLAY_OK resize_events=2 renderer=forward_plus GPU=Intel(R) UHD Graphics 630 (CFL GT2)"
     ]
+  },
+  "settings_candidate": [
+    {
+      "fixture": "test_settings_ui.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 0,
+      "completion": "all Settings checks passed",
+      "log_sha256": "f9ae56958a2c9bdb153f3d35036462c7f77a774bf5c7a13c796de62a950cd25e",
+      "fixture_sha256": "bc0fd94507c8df21265bc31c8eb63c4dfc4c0a6ff0449b935165398fdb2efb24"
+    },
+    {
+      "fixture": "test_advanced_graphics_settings.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 3,
+      "completion": "advanced graphics: 159 checks, 0 failed",
+      "log_sha256": "b0771e8ca5ec873cf40186956acfe43dbf748d6b6725baae5f311acb03837ccb",
+      "fixture_sha256": "daffc0b6423f80a97330dd751b432dd52d07c8c75f39754c6d2bac69739ca4b7"
+    },
+    {
+      "fixture": "test_metalfx_policy.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 0,
+      "completion": "metalfx policy: 126 checks, 0 failed",
+      "log_sha256": "2a4708bb514505ea7aad7fbcdd42d2252141845c75b32a9f8eec05fe1b6bd573",
+      "fixture_sha256": "870d9856e80d0c92954330f1f5bd1a3e6ff7b62d280f054fcfa0860243923fbf"
+    },
+    {
+      "fixture": "test_ui_settings_integration.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 4,
+      "completion": "all Settings integration checks passed",
+      "log_sha256": "c949362cb67bc43b499a06372f3d4a5f9ede69f315db6688a02d43c4c29e5b4d",
+      "fixture_sha256": "9a3cb0a2357c83f61f2876e7a62fc7c34067fd76f8b9aebd27a634d667f43020"
+    }
+  ],
+  "controls": {
+    "external_baseline": {
+      "fixture": "menu_resolution_probe.gd",
+      "checked": false,
+      "reason": "process_exit",
+      "errors": 0,
+      "warnings": 0,
+      "completion": "Menu scale probe: cases=32 controls=4 ownership=6 deviations=37 fixture_errors=0 mode=--verify",
+      "log_sha256": "0fde1254ac788e4cc9de8a2463b2e6a1e6966a76f63642128611db11892946f9"
+    },
+    "expanded_baseline": {
+      "fixture": "test_home_render_budget.gd",
+      "checked": false,
+      "reason": "process_exit",
+      "errors": 0,
+      "warnings": 1,
+      "completion": "Home render budget: 189/372 checks passed",
+      "log_sha256": "f9afb191c69ad1c9e13023e5aa1e45d32d9292dc473eaaf548bb855c005f208d",
+      "fixture_sha256": "3830006285e77cd257e2aa833c791b5bb981e27f97761748bd6e9b7bd2ebdd4c"
+    },
+    "adaptation_disabled_mutant": {
+      "fixture": "test_home_render_budget.gd",
+      "checked": false,
+      "reason": "process_exit",
+      "errors": 0,
+      "warnings": 1,
+      "completion": "Home render budget: 244/372 checks passed",
+      "log_sha256": "0682525c9eeeaea77089f0fed18a648f236b3ebdbce4ba385411ad99d559329b",
+      "fixture_sha256": "3830006285e77cd257e2aa833c791b5bb981e27f97761748bd6e9b7bd2ebdd4c"
+    },
+    "covered_labels_baseline": {
+      "fixture": "test_ui_recovery_dead_ends.gd",
+      "checked": false,
+      "reason": "process_exit",
+      "errors": 0,
+      "warnings": 6,
+      "completion": "UI recovery dead ends: 2 failed",
+      "log_sha256": "817169dd7d101f63d4074fd9fb9ccccd3e4f83282b510519330c0d752612acb8",
+      "fixture_sha256": "dba540874fec6e67d9130fe2d2e8c3d3a3a388aa28215df0865d135938a1caa6"
+    },
+    "workshop_baseline": {
+      "fixture": "test_workshop_preview.gd",
+      "checked": false,
+      "reason": "process_exit",
+      "errors": 0,
+      "warnings": 0,
+      "completion": "workshop preview checks: 2 failures",
+      "log_sha256": "fe39c3159f6e42362853c12ae6efbefaa3c4bd6fd66c2853e0130a068702591f",
+      "fixture_sha256": "f63f57d94066ff5cbeb303ea9422099c5ac987eaf5165275f078d6a17d803ac4"
+    }
   }
 }

@@ -1,0 +1,38 @@
+--- workshop_pixels.gd
++++ workshop_app.gd
+@@ -39,6 +39,18 @@
+-	var shop := Workshop.new()
+-	var library := "user://probe_preview_%d_%d" % [OS.get_process_id(), Time.get_ticks_usec()]
+-	shop.initial_aircraft_id = "jensen-das-ugly-stik-60"
+-	shop.variants_root = library.path_join("variants")
+-	shop.creator_store_root = library.path_join("creator")
+-	root.add_child(shop)
++	var output: String=OS.get_cmdline_user_args()[0].trim_prefix("--output=")
++	var prefs: Dictionary=preload("res://app_state/preferences.gd").DEFAULTS.duplicate(true)
++	prefs.aircraft="jensen-das-ugly-stik-60"
++	prefs.first_flight_hint_seen=true
++	prefs.language="en"
++	preload("res://app_state/preferences.gd").save_to(output+".cfg",prefs)
++	var app: Node=load("res://app_root.tscn").instantiate()
++	app.set("preferences_path",output+".cfg")
++	app.set("user_args",PackedStringArray())
++	root.add_child(app)
++	app.controllers.select_devices(-1,-1)
++	await frames(20)
++	await app.open_workshop()
++	var shop: Workshop=app.screens.top() as Workshop
++	if not is_instance_valid(shop):
++		push_error("AppRoot did not open Workshop")
++		quit(1)
++		return
+@@ -81 +93,6 @@
+-	shop.queue_free()
++	var file:=FileAccess.open(output,FileAccess.WRITE)
++	file.store_string(JSON.stringify(result,"\t"))
++	file=null
++	app.close_workshop()
++	await app.shutdown_home_flight_preparation()
++	app.queue_free()
+@@ -83 +100 @@
+-	remove_dir(ProjectSettings.globalize_path(library))
++	DirAccess.remove_absolute(output+".cfg")

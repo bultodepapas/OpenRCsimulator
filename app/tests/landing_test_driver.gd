@@ -57,7 +57,9 @@ static func fly(session: Node, field: Dictionary, eastbound: bool, cross_offset:
 	if session.statistics_generation == generation:
 		return {error = "session reset refused: " + session.start_error}
 	if card != null:
-		card.start_recording(session)
+		var recording_error: String = card.start_recording(session)
+		if not recording_error.is_empty():
+			return {error = recording_error}
 	var pilot: RefCounted = Pilot.new(runway.center_north, eastbound, trimmed.throttle, trimmed.pitch_command)
 	var gear: Dictionary = session.aircraft.model.landing_gear
 	var dt: float = session.sim.dt()
@@ -162,4 +164,9 @@ static func fly(session: Node, field: Dictionary, eastbound: bool, cross_offset:
 	# No-contact failure must serialize as finite data, never JSON null from Infinity.
 	if not touched:
 		out.min_runway_margin_m = -1e30
+	if card != null:
+		var recording_error: String = card.finish_recording()
+		if not recording_error.is_empty():
+			out.completed = false
+			out.error = recording_error
 	return out

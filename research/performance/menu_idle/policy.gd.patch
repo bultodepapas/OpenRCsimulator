@@ -1,0 +1,132 @@
+--- menu.gd
++++ policy.gd
+@@ -19,0 +20,69 @@
++var original := 0
++var enabled := false
++var policy_samples: Array = []
++var key_samples: Array = []
++var actor: TabObserver
++
++class TabObserver extends Node:
++	var epoch := 0.0
++	var cap_at_dispatch := -1
++	func _input(event: InputEvent) -> void:
++		if event is InputEventKey and event.pressed and event.keycode == KEY_TAB:
++			epoch = Time.get_unix_time_from_system()
++			cap_at_dispatch = Engine.max_fps
++
++func _policy_state() -> Dictionary:
++	var budget: Node = _app.home_scene.get_node("HomeRenderBudget")
++	return {state=budget._state, cap=Engine.max_fps, prior=budget._uncapped_limit,
++		managed=budget.idle_cap_eligible.is_valid(), eligible=_app._can_limit_home_frames(),
++		scale=root.scaling_3d_scale, scale_mode=root.scaling_3d_mode,
++		measured=budget._measured_live, step=budget._step, focused=root.has_focus()}
++
++func _wait_policy(reason: String) -> bool:
++	var begin := Time.get_ticks_msec()
++	var wanted := 30 if enabled else original
++	while Time.get_ticks_msec() - begin < 60000:
++		await process_frame
++		var ms := Time.get_ticks_msec()-begin
++		if ms < 3100 or Engine.max_fps!=wanted:
++			continue
++		var b: Node = _app.home_scene.get_node("HomeRenderBudget")
++		if _app._can_limit_home_frames() and b._measured_live and not b._judging and (b._slow_windows == 0 or b._state=="stopped") and b._uncapped_limit == (original if enabled else -1):
++			var state := _policy_state()
++			state.tag=reason
++			state.wait_ms=ms
++			policy_samples.append(state)
++			return true
++	print("WAIT_POLICY_FAILED ",reason," ",JSON.stringify(_policy_state())," ",JSON.stringify(_app.home_flight_preparation))
++	return false
++
++func _keys(output: String) -> bool:
++	for idx in 8:
++		if not await _wait_policy("key_" + str(idx)):
++			return false
++		var old: Control = root.gui_get_focus_owner()
++		var old_scale := root.scaling_3d_scale
++		var stamp := output+".key-%02d"%idx
++		actor.epoch=0.0
++		var pid := OS.create_process("/usr/bin/python3", [ProjectSettings.globalize_path(get_script().resource_path.get_base_dir().path_join("key.py")),stamp,str(230+(idx*29)%101)])
++		if pid<0:
++			return false
++		var deadline := Time.get_ticks_msec()+5000
++		var draw := 0.0
++		while Time.get_ticks_msec()<deadline and draw==0.0:
++			await process_frame
++			await RenderingServer.frame_post_draw
++			if actor.epoch>0.0 and root.gui_get_focus_owner()!=old:
++				draw=Time.get_unix_time_from_system()
++		var at_draw := Engine.max_fps
++		var prior := int(_app.home_scene.get_node("HomeRenderBudget")._uncapped_limit)
++		while not FileAccess.file_exists(stamp) and Time.get_ticks_msec()<deadline:
++			await process_frame
++		if draw==0.0 or not FileAccess.file_exists(stamp) or at_draw!=original or prior!=-1:
++			print("KEY_POLICY_FAILED ",idx," ",actor.epoch," ",draw," ",at_draw," ",prior)
++			return false
++		var sent := float(FileAccess.get_file_as_string(stamp))
++		key_samples.append({index=idx, cap_at_dispatch=actor.cap_at_dispatch, cap_at_changed_focus_draw=at_draw,
++			dispatch_ms=1000.0*(actor.epoch-sent),changed_focus_draw_ms=1000.0*(draw-sent),scale_before=old_scale,scale_after=root.scaling_3d_scale})
++	return true
++
+@@ -36,0 +106,2 @@
++	var cap_counts := {}
++	var scale_counts := {}
+@@ -50,0 +122,2 @@
++		cap_counts[Engine.max_fps] = int(cap_counts.get(Engine.max_fps,0))+1
++		scale_counts[str(root.scaling_3d_scale)] = int(scale_counts.get(str(root.scaling_3d_scale),0))+1
+@@ -57,0 +131,2 @@
++	result.cap_counts=cap_counts
++	result.scale_counts=scale_counts
+@@ -157,0 +233,7 @@
++	original = prefs.get("max_fps",0)
++	enabled = OS.get_environment("OPENRC_MENU_IDLE_CAP")=="1"
++	actor=TabObserver.new()
++	root.add_child(actor)
++	if _policy_state().managed!=enabled:
++		_fail("Production budget eligibility callback did not match opt-in")
++		return
+@@ -162,0 +245,3 @@
++		if not await _wait_policy("window"):
++			_fail("Home did not reach eligible budget in 60 s")
++			return
+@@ -163,0 +249,10 @@
++		var w: Dictionary = windows[-1]
++		if w.cap_counts.size()!=1 or w.scale_counts.size()!=1 or w.cap != (30 if enabled else original):
++			_fail("Home limit or resolution changed during the settled window")
++			return
++		var image := root.get_texture().get_image()
++		var rect := Rect2i(image.get_width()*43/100,image.get_height()*16/100,image.get_width()*49/100,image.get_height()*61/100)
++		image.get_region(rect).save_png(output+".home.png")
++		if not await _keys(output) or not await _wait_policy("help"):
++			_fail("Home keyboard wake did not restore the stored limit and change focus")
++			return
+@@ -167 +262 @@
+-		if not app.screens.is_top("help"):
++		if Engine.max_fps!=original or not app.screens.is_top("help"):
+@@ -171,0 +267,3 @@
++		if not await _wait_policy("fly"):
++			_fail("Home did not settle and re-arm after Help")
++			return
+@@ -199,0 +298,3 @@
++			return
++		if Engine.max_fps!=original:
++			_fail("Fly retained the Home idle frame limit")
+@@ -256 +357 @@
+-		await _window("pause")
++		await process_frame
+@@ -260 +361 @@
+-		if not app.screens.is_top("help"):
++		if Engine.max_fps!=original or not app.screens.is_top("help"):
+@@ -263 +364 @@
+-		await _window("help_over_pause")
++		await process_frame
+@@ -299,0 +401 @@
++	actor.queue_free()
+@@ -301 +403 @@
+-	var report := { "samples_idle": windows,"app_feedback":feedback,"physics_observed":physics,
++	var report := {"key_samples":key_samples,"policy_samples":policy_samples,"experiment_enabled":enabled, "samples_idle": windows,"app_feedback":feedback,"physics_observed":physics,
+@@ -328 +430 @@
+-	print("loading probe: %d Home/Fly cycles -> %s" % [cycles, output])
++	print("production cap: 8 keyboard focus changes -> ",output)

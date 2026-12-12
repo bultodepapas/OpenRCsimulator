@@ -1,0 +1,233 @@
+{
+  "adapter": "NVIDIA GeForce RTX 3060 Ti",
+  "child_listener": false,
+  "display": "(1920, 1080)",
+  "driver": "vulkan",
+  "engine": "4.8-beta2 (official)",
+  "hdr_child": false,
+  "hdr_root": false,
+  "listener": true,
+  "msaa": 2,
+  "pixels": {
+    "retained_repeat": {
+      "max_abs_8bit": 0,
+      "pixels_over_2": 0,
+      "rmse_8bit": 0.0,
+      "samples": 154630
+    },
+    "root_repeat": {
+      "max_abs_8bit": 0,
+      "pixels_over_2": 0,
+      "rmse_8bit": 0.0,
+      "samples": 154630
+    },
+    "root_to_live_child": {
+      "max_abs_8bit": 0,
+      "pixels_over_2": 0,
+      "rmse_8bit": 0.0,
+      "samples": 154630
+    },
+    "root_to_retained": {
+      "max_abs_8bit": 0,
+      "pixels_over_2": 0,
+      "rmse_8bit": 0.0,
+      "samples": 154630
+    }
+  },
+  "renderer": "forward_plus",
+  "scale": 1.0,
+  "selection": {
+    "accepted": true,
+    "displayed": "f4u-corsair-250",
+    "refresh": {
+      "max_abs_8bit": 233,
+      "pixels_over_2": 123275,
+      "rmse_8bit": 27.8864621951409,
+      "samples": 154630
+    },
+    "request": "f4u-corsair-250",
+    "same_listener_camera": true,
+    "settled": true,
+    "stale_until_rearmed": {
+      "max_abs_8bit": 0,
+      "pixels_over_2": 0,
+      "rmse_8bit": 0.0,
+      "samples": 154630
+    }
+  },
+  "windows": {
+    "child_live": {
+      "captured": 1194,
+      "child_draws": 1194,
+      "child_gpu_us": 6079503.36000001,
+      "end_epoch": 1797043102.65435,
+      "frames": 1194,
+      "median_global_draws": 849,
+      "p50_ms": 25.086,
+      "p95_ms": 25.651,
+      "rid_child": 6584184864769,
+      "rid_root": 6528350289920,
+      "root_draws": 1194,
+      "root_gpu_us": 140896.256,
+      "start_epoch": 1797043072.6466,
+      "tab": {
+        "changed": true,
+        "dispatch_to_postdraw_us": 4042,
+        "from": "/root/AppRoot/Home/HomeRail/PrimaryActions/Fly",
+        "to": "/root/AppRoot/Home/HomeRail/HomeUtilities/Help"
+      },
+      "viewport_size": "(1920, 1080)",
+      "wall_s": 30.0068,
+      "window_focus": true,
+      "measured_samples": 35,
+      "process_cpu_ms_s": 106.46774693717956,
+      "board_w_average": 68.48742857142857,
+      "board_busy_pct": 23.714285714285715,
+      "root_gpu_ms_s": 4.695477558420092,
+      "child_gpu_ms_s": 202.60418838396663
+    },
+    "retained_B1": {
+      "captured": 1195,
+      "child_draws": 0,
+      "child_gpu_us": 0.0,
+      "end_epoch": 1797043010.65408,
+      "frames": 1195,
+      "median_global_draws": 83,
+      "p50_ms": 25.084,
+      "p95_ms": 25.376,
+      "rid_child": 6584184864769,
+      "rid_root": 6528350289920,
+      "root_draws": 1195,
+      "root_gpu_us": 131555.648,
+      "start_epoch": 1797042980.63745,
+      "tab": {
+        "changed": true,
+        "dispatch_to_postdraw_us": 2263,
+        "from": "/root/AppRoot/Home/HomeRail/PrimaryActions/Fly",
+        "to": "/root/AppRoot/Home/HomeRail/HomeUtilities/Help"
+      },
+      "viewport_size": "(1920, 1080)",
+      "wall_s": 30.015672,
+      "window_focus": true,
+      "measured_samples": 36,
+      "process_cpu_ms_s": 54.21767797516631,
+      "board_w_average": 43.183055555555555,
+      "board_busy_pct": 3.5555555555555554,
+      "root_gpu_ms_s": 4.382898640416912,
+      "child_gpu_ms_s": 0.0
+    },
+    "retained_B2": {
+      "captured": 1194,
+      "child_draws": 0,
+      "child_gpu_us": 0.0,
+      "end_epoch": 1797043041.37916,
+      "frames": 1194,
+      "median_global_draws": 83,
+      "p50_ms": 25.093,
+      "p95_ms": 25.384,
+      "rid_child": 6584184864769,
+      "rid_root": 6528350289920,
+      "root_draws": 1194,
+      "root_gpu_us": 131516.32,
+      "start_epoch": 1797043011.37757,
+      "tab": {
+        "changed": true,
+        "dispatch_to_postdraw_us": 2736,
+        "from": "/root/AppRoot/Home/HomeRail/PrimaryActions/Fly",
+        "to": "/root/AppRoot/Home/HomeRail/HomeUtilities/Help"
+      },
+      "viewport_size": "(1920, 1080)",
+      "wall_s": 30.000635,
+      "window_focus": true,
+      "measured_samples": 35,
+      "process_cpu_ms_s": 55.5839591735326,
+      "board_w_average": 42.72228571428571,
+      "board_busy_pct": 3.6857142857142855,
+      "root_gpu_ms_s": 4.3837845432271685,
+      "child_gpu_ms_s": 0.0
+    },
+    "root_A1": {
+      "captured": 1195,
+      "child_draws": 0,
+      "child_gpu_us": 0.0,
+      "end_epoch": 1797042979.8971,
+      "frames": 1195,
+      "median_global_draws": 848,
+      "p50_ms": 25.078,
+      "p95_ms": 25.633,
+      "rid_child": 6584184864769,
+      "rid_root": 6528350289920,
+      "root_draws": 1195,
+      "root_gpu_us": 6160580.256,
+      "start_epoch": 1797042949.87664,
+      "tab": {
+        "changed": true,
+        "dispatch_to_postdraw_us": 4052,
+        "from": "/root/AppRoot/Home/HomeRail/PrimaryActions/Fly",
+        "to": "/root/AppRoot/Home/HomeRail/HomeUtilities/Help"
+      },
+      "viewport_size": "(1920, 1080)",
+      "wall_s": 30.019508,
+      "window_focus": true,
+      "measured_samples": 35,
+      "process_cpu_ms_s": 114.51001199127,
+      "board_w_average": 66.65314285714285,
+      "board_busy_pct": 23.2,
+      "root_gpu_ms_s": 205.2192279766877,
+      "child_gpu_ms_s": 0.0
+    },
+    "root_A2": {
+      "captured": 1194,
+      "child_draws": 0,
+      "child_gpu_us": 0.0,
+      "end_epoch": 1797043071.90962,
+      "frames": 1194,
+      "median_global_draws": 848,
+      "p50_ms": 25.09,
+      "p95_ms": 25.609,
+      "rid_child": 6584184864769,
+      "rid_root": 6528350289920,
+      "root_draws": 1194,
+      "root_gpu_us": 6180459.26400001,
+      "start_epoch": 1797043041.90135,
+      "tab": {
+        "changed": true,
+        "dispatch_to_postdraw_us": 4359,
+        "from": "/root/AppRoot/Home/HomeRail/PrimaryActions/Fly",
+        "to": "/root/AppRoot/Home/HomeRail/HomeUtilities/Help"
+      },
+      "viewport_size": "(1920, 1080)",
+      "wall_s": 30.007313,
+      "window_focus": true,
+      "measured_samples": 35,
+      "process_cpu_ms_s": 107.05126612631298,
+      "board_w_average": 66.574,
+      "board_busy_pct": 23.6,
+      "root_gpu_ms_s": 205.9651013737888,
+      "child_gpu_ms_s": 0.0
+    }
+  },
+  "crop_png_sha256": {
+    "idle.json.child_live.png": "73017e40796472a1ab7be62116c0e8cd34d319282e04d0996ea17e2f206e14f8",
+    "idle.json.retained_B1.png": "73017e40796472a1ab7be62116c0e8cd34d319282e04d0996ea17e2f206e14f8",
+    "idle.json.retained_B2.png": "73017e40796472a1ab7be62116c0e8cd34d319282e04d0996ea17e2f206e14f8",
+    "idle.json.root_A1.png": "73017e40796472a1ab7be62116c0e8cd34d319282e04d0996ea17e2f206e14f8",
+    "idle.json.root_A2.png": "73017e40796472a1ab7be62116c0e8cd34d319282e04d0996ea17e2f206e14f8",
+    "idle.json.selection_before.png": "163d60428a18e5c386a095a762da7b51bd8a720880684395fd44ea1f57093fd5",
+    "idle.json.selection_refreshed.png": "e52410bb37279805ed4771880a4ab38ca8322b66d3f6030093e16bd23f345901",
+    "idle.json.selection_while_frozen.png": "163d60428a18e5c386a095a762da7b51bd8a720880684395fd44ea1f57093fd5"
+  },
+  "checked": {
+    "ok": true,
+    "reason": "passed",
+    "counts": {
+      "error": 0,
+      "warning": 1
+    },
+    "log_sha256": "ff417bf2509065060b19c9c4d113649f54ae1d11d7ab9f024b7dae7fdb464c7b",
+    "required_text": [
+      "Home retained experiment complete"
+    ]
+  },
+  "fixture_sha256": "810309b74eb805d4dca389e17a158e3d40a606935b0406da7385601e0944ea6c"
+}
