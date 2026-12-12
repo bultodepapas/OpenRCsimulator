@@ -97,6 +97,8 @@ A count alone is insufficient: one wide shadowed omni over many receivers can co
 
 ### 6.1 Provisional starting caps for qualification, not performance claims
 
+Research refinement: [section 12.3](#123-shadow-cost-refinement-supersedes-count-only-policy-in-section-61) adds independent shadow cost dimensions. The table's shadow counts are safety ceilings only.
+
 These are world-wide native positional direct-light candidate caps (excluding directional and cheap emissive batches) for the initial managed-policy experiments. They are NOT Godot engine limits, guarantees, or the number of sources a level must display. Protected local sources count inside these caps. At level 1 a low cap may require existing optical/painted fallback for some overlap. Tune or lower values from measured workloads. Exact current engine/project caps must be verified at implementation.
 
 | Detail | Compatibility low-end (omni/spot) | Mobile (omni/spot) | Forward+ (omni/spot) | Local shadowed source cap C/M/F+ |
@@ -138,7 +140,7 @@ Future experiments: stable engine-side light identity rather than position match
 
 ## 8. Migration and implementation phases
 
-Each subphase produces a small reviewable commit and appropriate evidence. Proposed 36 subphases across 11 gates. Implementation starts only after planning review.
+Each subphase produces a small reviewable commit and appropriate evidence. Proposed 36 base subphases across 11 gates, plus 14 research-informed refinements in section 12.6 (50 total). Implementation starts only after planning review.
 
 | ID | Deliverable | Exit gate |
 | --- | --- | --- |
@@ -206,6 +208,8 @@ Provisional gates: legacy path no unintended image/receiver or timing regression
 
 ## 10. External research and design decisions
 
+See [section 12](#12-second-pass-research-production-engine-source-and-practical-budget-design) for additional actual upstream source inspections, concrete refinements and implementation steps.
+
 Reviewed public documentation as planning sources on 2026-12-12. Pin exact engine source and inspect ProjectSettings/renderer implementation at LB-00; docs may differ from pinned beta. No third-party code copied.
 
 | ID | Source | Implication |
@@ -237,3 +241,111 @@ Reviewed public documentation as planning sources on 2026-12-12. Pin exact engin
 Rollback: feature gate, default Legacy during migration, reversible saved settings, previous grants on refused changes, no destructive conversion, independent commits per owner. Revert managed allocation without removing registered fixture geometry or corrupting aircraft variants. Existing RT-off rendering and source identities remain verifiable. No changes to main or current runtime in this planning pass.
 
 Open maintainer decisions: exact tag assignments for marginal roles; whether active toy marker class 2 or essential in a dedicated activity; shipping initial Auto seed values/caps after evidence; Legacy duration; expose Unrestricted only after qualification; promotion cadence; local shadow maximum; shared RT candidate helper adoption timing. Recommendation: approve taxonomy and registry, implement baseline/census and pure policy first, then migrate high-impact aircraft+field sources and settings; do not start with arbitrary increased counts or RT patch expansion.
+
+## 12. Second-pass research: production engine source and practical budget design
+
+Research date 2026-12-12. This section supersedes the provisional implementation details in sections 5–9 where explicitly noted; the five-class product contract remains unchanged. External source files below were actually fetched and inspected via GitHub, except entries explicitly marked documentation/discussion. Blob SHA identifies inspected content, not an upstream commit; links on moving branches must be rechecked before implementation. No upstream code copied or linked into OpenRC. No new benchmarks or engine changes. Review licences and provenance before any later code reuse; independently implement only necessary ideas.
+
+### 12.1 Source investigation ledger
+
+| ID | Source and inspected revision | Finding | Concrete adaptation |
+| --- | --- | --- | --- |
+| LB-X01 | [Godot renderer_scene_cull.cpp, repository-referenced engine commit](https://github.com/godotengine/godot/blob/cafc17a192acf67903910a68aeb3c076c0907a4b/servers/rendering/renderer_scene_cull.cpp), blob 1b887997a6b6b551646fddcb1a6a5cb214ab8dbc | Native scene cull has masks, native light culler, shadow preparation and bounded instance pairing for some resources. This is the relevant engine source reference from existing OpenRC docs, not proof of the actual packaged binary. | Keep native culling. Audit actual build's light storage/pairing, not just the constant MAX_INSTANCE_PAIRS, which also applies to other resources. Add engine-limit regression fixtures. |
+| LB-X02 | [Godot Light3D C++](https://github.com/godotengine/godot/blob/master/scene/3d/light_3d.cpp), blob 2b1c321b7d932a056d0e90d8ad43fd9b033dbfdf, setters ~80–119 | Native light distance fade has independent begin, shadow and length inputs and forwards them to RenderingServer; native light cull mask exists. | Use native distance/shadow fade on qualified noncritical stationary sources before writing custom shaders. Keep protected receiver logic and logical registry above this API. Verify exact pin and multi-camera semantics. |
+| LB-X03 | [Godot issue 107070](https://github.com/godotengine/godot/issues/107070), public issue report, and [renderer comparison](https://docs.godotengine.org/en/latest/tutorials/rendering/renderers.html) | Historical report of irrelevant light selection/per-mesh pairing on Mobile/Compatibility; engine limits alone do not guarantee the artist's most important lights are selected. Current pin may differ; do not claim bug still exists. | Reproduce with >8 same-type overlapping native lights and a protected colored receiver; reverse insertion order and test with distant/inactive sources, masks and a large terrain mesh. Qualify actual engine and package before deciding workaround. |
+| LB-X04 | [Google Filament View.cpp](https://github.com/google/filament/blob/main/filament/src/details/View.cpp), blob 68a6277c82f9a0ac3cabf202e4af7570da53dd46, ~1422–1520 | First influence-sphere/frustum and spotlight cone cull; remove non-casters/zero intensity; partition visible; calculate distances; sort and truncate to GPU buffer capacity. Comments explicitly identify distance-only weakness for searchlights. | Cull by influence, not luminous lens; use semantic reservations then receiver-aware rank and finite resource bounds. No second cluster builder in app. |
+| LB-X05 | [Filament View.cpp shadow allocation](https://github.com/google/filament/blob/main/filament/src/details/View.cpp), same blob ~480–525 | Directional shadow reservation separate; spotlight consumes one shadow map, point light six in this engine. Reject additional requests when map budget exhausted. | Replace local-shadow count-only experiments with shadow map-equivalent cost and atlas/update dimensions. Do not assume Godot omni uses six maps; inspect cube vs dual-paraboloid and renderer. |
+| LB-X06 | [Filament Froxelizer.cpp](https://github.com/google/filament/blob/main/filament/src/Froxelizer.cpp), blob 061835a80a8cdbcaf495f0f8fd9f80f394e5183d | Finite froxel and index buffers; sizes depend on driver limits; aligned reusable bounded storage. | Derive renderer profile from actual effective capabilities. Keep compact candidate arrays, capacity checks and overflow receipts. Do not import a froxelizer. |
+| LB-X07 | [Bevy assign.rs](https://github.com/bevyengine/bevy/blob/main/crates/bevy_light/src/cluster/assign.rs), blob 876067ad656d9dcc4f955f9813a30a05fc84ffbc, ~105–155, 292–331 | Clusterable types ordered explicitly; constrained uniform-buffer path sorts and truncates with one-time warning, per-view configuration and layers. | Hard cap per backend and a stable tie-break; expose overflow reasons, aggregate warnings. Do not copy Bevy's shadow-first type ordering as gameplay importance; OpenRC class 1 stays protected. |
+| LB-X08 | [Unity URP AdditionalLightsShadowAtlasLayout.cs](https://github.com/Unity-Technologies/Graphics/blob/master/Packages/com.unity.render-pipelines.universal/Runtime/Passes/AdditionalLightsShadowAtlasLayout.cs), blob c90f65b929875b192d78e25598ead4481e470426 | Tracks per-light distance, per-slice resolution requests, sorted requests, finite atlas, scale and capacity. | Separate shadow quality/admission from direct light; resolution downgrades may precede disabling shadows, where existing Godot APIs support it. |
+| LB-X09 | [Unity URP AdditionalLightsShadowCasterPass.cs](https://github.com/Unity-Technologies/Graphics/blob/master/Packages/com.unity.render-pipelines.universal/Runtime/Passes/AdditionalLightsShadowCasterPass.cs), blob fe09ca0653fb4d1a7a994c9abb34fe462f5fdde0, ~618–922 | Maps visible lights to shadow indices, checks atlas space, warns when requests exceed limits, distinguishes spot and point slices. | Explicit shadow-request/actual-grant receipt, with denial reason and no disappearance of direct light. Reuse native atlas, don't build Unity's renderer in GDScript. |
+| LB-X10 | [Wicked Engine wiRenderer.cpp](https://github.com/turanszkij/WickedEngine/blob/master/WickedEngine/wiRenderer.cpp), blob b9c1139567bf5d3b65db8cebe7902ea9c2dc92d7, ~4080–4179 | Shadow allocation sizes depend on range/distance, shadow type and scaling; point lights reserve six faces; rectangles packed into bounded atlas; small requests excluded. | Estimate projected shadow benefit and cost, not equal weight per light. Budget texel area and update work independently, expose shadowed-light density in diagnostics. |
+| LB-X11 | [Ogre-Next CompositorShadowNode.cpp](https://github.com/OGRECave/ogre-next/blob/master/OgreMain/src/Compositor/OgreCompositorShadowNode.cpp), blob bbd38849c64a7f6ceeea8c4d002c48c8810686e6, ~328–414 | Shadow node maintains a bounded casting-light list and temporary sorted selection. | Use small top-K candidate buffers when profiling warrants; shadow selection separate from broad logical registry. Validate deterministic ties and partial admission. |
+| LB-X12 | [Godot LOD addon](https://github.com/godot-extended-libraries/godot-lod/blob/master/README.md), blob 491fdfcb5210e7fc4b5c3bbc6f63c97ba6b799c7, README inspected | Godot 3.x addon documents shadow fade before light fade and configurable distances. This is legacy, not a recommended dependency. | Use current Godot native Light3D functionality; verify fades instead of importing addon. |
+| LB-X13 | [Epic Significance Manager](https://dev.epicgames.com/documentation/en-us/unreal-engine/significance-manager-in-unreal-engine) and [API index](https://dev.epicgames.com/documentation/unreal-engine/API/Plugins/SignificanceManager), official docs | Registers tagged objects, computes significance, supports category budgets and ordered level allocation; gameplay-specific rules supplied by caller. | Strong conceptual precedent for user's five semantic tags plus runtime relevance. Do not claim Unreal uses these five light levels or this particular manager for light rendering. |
+| LB-X14 | [Epic scalability developer guide](https://dev.epicgames.com/documentation/unreal-engine/scalability-and-the-developer-for-unreal-engine?lang=en-US) and [visibility/culling reference](https://dev.epicgames.com/documentation/unreal-engine/visibility-and-occlusion-culling-reference-in-unreal-engine), docs | Explicit performance budgets and lowest-quality verification; screen-radius light cull knob. | Test pilot readability at lowest quality, log screen coverage, use projected influence not distance only. |
+| LB-X15 | [NVIDIA RTXDI README](https://github.com/NVIDIA-RTX/RTXDI/blob/main/README.md), blob ec8d56b5526d4a9c81bb2411369caf8a0691e7e6 | ReSTIR-based efficient direct-light sampling, and later path-tracing extensions. | Research-only future many-light RT option; not necessary for raster or current 8-entry traced-visibility seam. Do not add RTXDI, temporal reservoirs or new GPU dependencies to LB. |
+| LB-X16 | [Godot native renderer architecture](https://github.com/godotengine/godot-docs/blob/master/engine_details/architecture/internal_rendering_architecture.rst) and [native lights/shadows](https://docs.godotengine.org/en/latest/tutorials/3d/lights_and_shadows.html), docs | Native clustering and renderer-specific light/shadow limits; native light distance fade is LOD. | Keep semantics in OpenRC; rendering low-level work in Godot. Forward+ cap competes with other clustered element types; not an unlimited light guarantee. |
+
+Source limitations: raw.githubusercontent.com requests failed in web reader; relevant code was retrieved through GitHub file API instead. One initially guessed Unity atlas path was 404; the correct Runtime/Passes/AdditionalLightsShadowAtlasLayout.cs was retrieved. Upstream docs are not proof of the exact shipped OpenRC engine. Unreal public documentation was used rather than claiming access to private engine source. No external engine compiled or benchmarked.
+
+### 12.2 Refined architecture: authored importance plus representation and cost
+
+The industry precedents validate a two-stage model, not a single hard cap or automatic promotion of every light. Adopt three separate concepts:
+
+1. Authored semantic class 1–5: fixed, versioned, stable across views and graphics hardware.
+2. Runtime relevance: receiver intersection, projected influence, role/pilot importance, active power, near-field significance and stable history. Do not change the stored class when the camera moves.
+3. Representation cost vector: direct omni/spot, overlap groups, shading screen coverage, shadow atlas/updates, optical batches, effect anchors, RT rays. A light can remain optically visible while direct transport and shadow are denied.
+
+Extend descriptor with minimum optical tier, direct transport tier, shadow eligibility and cost hints, relevant receiver group/layers, projected influence bounds, authored fallback and stable ID. Add optional group reservation for paired essential sources (e.g. left/right landing lights). Validate that min optical level <= min direct level <= optional shadow level when a representation exists; a required cue must never depend on a discretionary direct grant. For paired beams, prefer an atomic group when both fit, else preserve distinct lens/cheap fallback and explicit partial-direct receipt. Never average red and green lights. No native resource for an emissive-only window. No permanent promotion of decorative lights merely because they are attached to an aircraft.
+
+Use a pure reference policy with bounded arrays and reason codes. Pseudocode (architecture only, not runtime implementation):
+
+    candidates = registry.snapshot_dirty_or_relevant(world, views)
+    eligible = validate_power_class_activity_and_caps(candidates, effective_level)
+    optical = select_optical_batches(eligible, optical_budget)
+    protected = reserve_required_direct_groups(eligible, raster_caps, overlap)
+    ranked = rank_remaining_by_class_relevance_cost_and_stable_id(eligible)
+    direct = admit_with_resource_vectors(protected, ranked, raster_caps)
+    shadows = admit_shadow_requests(direct, shadow_policy, shadow_budget)
+    effects = admit_vfx(eligible, show_effects, separate_vfx_budget)
+    publish_decreases_then_increases(optical, direct, shadows, effects)
+    if rt_effective: submit_qualified_traced_subset(direct, rt_budget)
+
+For first implementation, rank class lexicographically, then a bounded per-class contribution/cost proxy, then stable ID. Reuse existing RT contribution formula only where linear energy units and receiver proxy are valid. Consider a small incumbent bonus and bounded dwell only within same semantic class. Never allow incumbent cosmetic light to block an urgent essential request. Use quantized relevance/distance buckets if floating-point jitter causes churn. Preserve deterministic results under input-order permutations. Compare full stable sort vs bounded top-K, incremental dirty updates and cell query before native optimization. Prefer simpler full sort of already small candidate set until measurement proves need.
+
+Do not solve an exact multi-dimensional knapsack per frame. Greedy constrained admission is transparent, cheap and testable; keep denial reasons for unused capacity caused by overlap or expensive shadows. If starvation of functionally important lights appears, revise role groups or explicit reservations, not arbitrary class promotion. Revisit fairness only after real evidence.
+
+### 12.3 Shadow cost refinement (supersedes count-only policy in section 6.1)
+
+Local shadow source counts in the earlier matrix are **secondary safety ceilings**, not the actual shadow budget. Add a cost vector:
+
+    estimated_atlas_texels = sum(slice_count_i * effective_resolution_i^2)
+    estimated_update_work = sum(slice_count_i * receiver_caster_cost_i * update_rate_i)
+    estimated_shading_work = sum(projected_influence_pixels_i * measured_cost_class_i)
+
+These are proxies for selection and profiling, not actual GPU timings. Renderer-specific slice count must come from native implementation/qualified mode. Illustrative cubemap case only: one 512² spot shadow = 262,144 texels; a six-face 512² omni = 1,572,864 texels, equal to six spots at that resolution. A dual-paraboloid mode has different cost; directional cascades remain owned by ShadowSettings. Packing, filtering, format, padding, caster draw calls and GPU cache effects mean equal texels need not equal time or memory. Do not expose unsupported per-light resolution or update scheduling as functional. Use existing Godot shadow atlas and native fade; if exact atlas occupancy/update metrics are unavailable, track conservative estimates and report unknown actual counters. Avoid a custom atlas or engine patch for raster. Prefer shadowless direct light over disabling essential light when shadow budget exhausted.
+
+Native distance fade is a useful optimization, not an independent semantic governor. For decorative locals qualify shadow fade before direct light fade, then optical fallback. Set no unqualified fade on protected moving beams, or any source that illuminates an important receiver outside the camera-distance threshold. Multi-camera main/magnifier and large receiver bounds require explicit tests. Keep crossfade cost accounted; if no safe overlap capacity, switch native grant after revocation and fade cheap optical layer. Native shadow off should not turn fixture emission off.
+
+### 12.4 Per-receiver pressure, renderer headroom and overflow
+
+Use conservative masks and affected receiver groups as early application admission, not a duplicate renderer light culler. Track potential overlap in shared terrain, aircraft and local receiver bounds, plus the effective per-view/cluster limits. Count unconverted legacy sources and existing reservations during migration. The matrix in section 6.1 remains only a test envelope; any lower backend cap wins. Forward+ clustered capacity also includes other relevant element types; retain headroom and report actual configuration. Never raise an engine limit simply to reach a marketing count. If per-mesh selection at the pinned build fails, first use smaller authored illumination ranges, receiver masks, conservative admission and existing geometry grouping. Avoid splitting terrain/mesh solely for lighting unless matched measurements demonstrate benefit without extra draw/collision cost. A future engine fix is a separate review and not a raster prerequisite.
+
+Add pressure fixture: one gray receiver with protected red/green beam, a nearby weak decorative lamp, >8 competing same-type lights including out-of-range and masked sources, one large terrain receiver, offscreen source that illuminates a visible target; vary registration order, view, native fade, level, and renderer. Measure linear receiver deltas and actual active grants; compare Legacy vs Managed. Protected red/green should remain distinct within existing receiver tolerances. If the native engine selects an unexpected light despite conservative admission, log engine/version/masks and block default rollout until explained. Test actual package and official pin separately if different. Do not claim the historical Godot issue is present unless reproduced.
+
+### 12.5 Authoring and diagnostics: make budget scalable for contributors
+
+Add a machine-readable source census and role catalogue (proposed docs/data format) with owner, ID pattern, class, representation ladder, fallback, receiver masks, direct/shadow/effect cost hints, provenance and qualification status. Every newly added light fixture must declare a class or use a reviewed role default. Unknown role must not silently become class 1; during migration retain legacy behavior and report unclassified source, after adoption refuse unsupported direct allocation while preserving safe passive/optical fallback. Lint source-generated declarations and resource paths in CI; never mutate imported aircraft profile merely to change global budget.
+
+Debug-only light-budget overlay/report: requested/effective level and reason; counts by class and representation, protected reserved groups, direct omni/spot, overlap pressure, shadow map-equivalent/estimated atlas texels, VFX, RT candidates/traced, grants changed/sec, CPU selector cost and actual available GPU timing. Include top denied reason categories (class excluded, receiver irrelevant, hard cap, overlap, shadow cost, no capability, policy off, unclassified). Optional developer mode to isolate class and show influence/receiver bounds in a private fixture; no shipping per-frame text/IO, no default overlays in flight. Snapshot evidence JSON is compact, versioned, bounded and includes effective settings, actual engine/device/backend and capture identity. Keep current auto report as presentation entry point.
+
+### 12.6 Additional implementation subphases and tests
+
+Add these 14 independently reviewable refinements to existing 36 LB subphases (50 total); existing 11 parent gates remain. IDs extend existing letters; order by dependencies, not alphabetical alone.
+
+| ID | Deliverable | Acceptance gate |
+| --- | --- | --- |
+| LB-00e | Pin actual shipped engine and upstream renderer light-pairing, atlas and fade implementation | recorded effective limits, official vs patched packages, no assumption from docs |
+| LB-00f | Historical per-mesh pressure reproduction and baseline | insertion-order, >8 overlaps, masks and protected receiver receipts; defect confirmed or not reproduced |
+| LB-01d | Versioned role/default catalogue and representation thresholds | every declared class validated, missing role diagnostic, no unsupported class-1 promotion |
+| LB-01e | Essential pair/group reservation semantics and fallback | two colored beams, partial cap and competing decoration cases |
+| LB-02e | Cost-vector and reason-code reference admission policy | synthetic saturation independently for each resource, unused-cap reason |
+| LB-02f | Stable rank/tie and input-order permutation, dwell and urgent override | property tests for cumulative eligibility and no cosmetic incumbent blocking essentials |
+| LB-04e | Source census/lint and migrated vs unconverted reservations | no duplicate owner grants or unknown role hidden in CI |
+| LB-07e | Native distance/shadow fade and per-view influence comparison | offscreen receiver, magnifier, threshold motion and no double lighting |
+| LB-07f | Shadow cost proxy, native atlas constraints and shadowless fallback | spot vs omni costs at actual renderer, no direct loss when shadow denied |
+| LB-07g | Benchmark full sort, top-K and dirty/cell selection on same workloads | retain simplest winner; no native rewrite without evidence |
+| LB-07h | Bounded developer report/overlay and pressure/overflow receipts | effective limits/reasons and disabled diagnostics overhead qualified |
+| LB-08d | RT traced subset and cost receipt aligned to stable logical IDs | existing 8-entry ABI, coincident sources/stop metadata, no extra RT work Off |
+| LB-09d | Renderer pressure stress campaign, atlas/update and scaling ablations | actual receiver and frame-time evidence, CPU/GPU attribution separate |
+| LB-09e | Lowest-quality readability and contributor conformance audit | class-1 cues readable, new fixture declaration rule and rollback evidence |
+
+Order: LB-00e/f before 01 freeze and before changing caps; 01d/e before 02e/f; 04e accompanies migration; 07e/f/g/h after reference policy and before 09d; 08d after 08a and existing RT owners' review; 09d/e before default Managed rollout. Existing settings, accessibility, physics/replay and RT-off gates remain mandatory.
+
+### 12.7 Senior decision record: adopt, defer, reject
+
+Adopt semantic authoring tags, receiver relevance, stable ranking, separate shadow/optical/RT costs, conservative renderer caps, native fades, bounded registry and diagnostics. Prototype pure reference policy and exact receiver fixtures first, then migrate local sources. Use native engine features rather than rebuild renderer internals; investigate whether current Godot pin already addresses reported issues. Defer dynamic live level adaptation, shadow cost calibration and unrestricted policy release until measured; defer native C++ allocation optimization until profiling; defer many-light RT sampling and any ABI extension to VQ-RT. Reject distance-only priority, global light count as sole cost, one dynamic Light3D per window, forcing shadow maps on every class-1 source, new custom cluster/shadow-atlas implementation for raster, separate GPU assumption and unlimited mode. No third-party renderer dependencies added.
+
+This research strengthens the original architecture without changing its product goal: essential visual readability first, more lights only when appropriate to the GPU and scene, optional user-controlled budgeting, ordinary raster as the primary path and separate opt-in RT.
+
