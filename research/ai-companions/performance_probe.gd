@@ -99,7 +99,7 @@ func _run() -> void:
 		complete = complete and bool(row.get("complete", false))
 	var source_after := _source_hashes()
 	var sources_match := source_after == source_before
-	complete = complete and sources_match
+	complete = complete and sources_match and not source_before.values().has("missing") and not source_before.values().has("")
 	var report := {
 		format = "openrc-companions-performance v2",
 		complete = complete,
@@ -279,6 +279,8 @@ func _run_case(count: int, field: Dictionary, collision_world: Dictionary, lake:
 	var manager_accepted_ticks := int(_fleet.accepted_ticks)
 	var manager_observation_batches := int(_fleet.observation_batches)
 	var fleet_status: Dictionary = _fleet.status()
+	if fleet_status.active != count and failure.is_empty():
+		failure = "Active companion count changed during the case."
 	if player.stage_backend_status() != player_stage:
 		failure = "Player backend changed during the case."
 	for i in original_agents.size():

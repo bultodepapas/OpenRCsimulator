@@ -1,0 +1,182 @@
+{
+  "date": "2026-12-12",
+  "scope": "Default club field, two open pit shelters",
+  "engine": "Godot v4.8.beta2.official.cafc17a19",
+  "before_commit": "4aea8e32d6da54a40375f98e17152b23d883f636",
+  "before_prefab_sha256": "37d1ac3566c5efbaf41d860422bd61df8260e9f20de167152ca65ec22965476a",
+  "after_source_sha256": {
+    "app/scenery/prefabs.gd": "2babe1f53d21c28dcf53215fcb17ac5e8ca9dab8bd084112b33b29d8e9287f54",
+    "app/scenery/scenery.gd": "647368b533aa83e519942df18a213263c064cc0b07c86cff50d7303b93c6b8cb",
+    "app/scenery/pit_shelter_roof.gdshader": "6a32cd32575da939b092ed91161a89a6c65e7b9d547d410f792462fd2bfe1a73",
+    "app/data/scenery/default.json": "1610bc4137e99f022d0e119d7162c998ef7993c2c648ae65a69ba2421d7848be",
+    "tools/ground/capture_pit_shelter.gd": "43c2a5bb513b4aca4d23c9b91e777878b1d306cc6d39600ddee01815b5f8282e",
+    "tools/graphics/test_material_tags.gd": "1d8a7da7c0b6de1f7b50a615ea5cd1fa7fae22ee57c80e5dbc74f80b33a10a23",
+    "app/tests/test_scenery_ground_lu08.gd": "a2e0a1b61c68d4eaee1e29d030e53a409937023f9ed88ea3cbd8b2f04e1cadc7",
+    "app/tests/test_landscape_architecture.gd": "43a325873ff9c1f1ae51bcaf6c2a3a655067eb1d72424bbfaa4342a0f8ce5fe0"
+  },
+  "geometry": {
+    "west": {
+      "seed": 556310523,
+      "before_triangles": 6402,
+      "after_triangles": 6346
+    },
+    "east": {
+      "seed": 556318442,
+      "before_triangles": 5694,
+      "after_triangles": 5614
+    },
+    "pair_source_triangle_limit": 13000,
+    "shelter_surfaces_per_placement": 1
+  },
+  "field_views": {
+    "renderer": "gl_compatibility",
+    "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "msaa": 4,
+    "scene_detail": "high",
+    "records": {
+      "west_aisle": {
+        "eye_m": [
+          -43.0999984741211,
+          1.62000000476837,
+          16.8500003814697
+        ],
+        "fov_deg": 60.0,
+        "before": {
+          "png_sha256": "4a779b274aef8be2f4b822ddd8e797c9cb67d4c05b9d845958bd0d11a8a44029",
+          "visible_draws": 451
+        },
+        "after": {
+          "png_sha256": "d048ef83b01f7e5ce87322585fe09e6dfd40b4eb46e6a9f46c69a3322e43d01c",
+          "visible_draws": 451
+        }
+      },
+      "east_aisle": {
+        "eye_m": [
+          43.0999984741211,
+          1.62000000476837,
+          16.8500003814697
+        ],
+        "fov_deg": 60.0,
+        "before": {
+          "png_sha256": "5e35bd4433b9d197d2170c2dc72639bb74d2e5ec53cfc745545456f147d184b2",
+          "visible_draws": 421
+        },
+        "after": {
+          "png_sha256": "1fd764167297a3167aad00210d8cd8a019b4d0dd87d774360f4a4853a2cd692a",
+          "visible_draws": 421
+        }
+      },
+      "roof": {
+        "eye_m": [
+          -29.0,
+          8.0,
+          14.0
+        ],
+        "fov_deg": 62.0,
+        "before": {
+          "png_sha256": "f01d6b52b3eb39db6064bede0b9edc280f91a0432f22a4dc01c9de93df30359a",
+          "visible_draws": 172
+        },
+        "after": {
+          "png_sha256": "0a84044c385216b59a4a8b52a67f394c3fb84cc01cd52f6163461ea18fa044d8",
+          "visible_draws": 172
+        }
+      },
+      "eave_detail": {
+        "eye_m": [
+          -34.0,
+          2.34999990463257,
+          14.3000001907349
+        ],
+        "fov_deg": 48.0,
+        "before": {
+          "png_sha256": "b497045d8fe5550a2e173b8642f4907b7c86018a680c7a269da30f1f3ebad545",
+          "visible_draws": 75
+        },
+        "after": {
+          "png_sha256": "dcdc7e1b61251ae0a42f175c17b075823945cf95f82a31baf41eefb10fb6abd0",
+          "visible_draws": 75
+        }
+      },
+      "post_foot": {
+        "eye_m": [
+          -34.0499992370605,
+          0.569999992847443,
+          14.8500003814697
+        ],
+        "fov_deg": 46.0,
+        "before": {
+          "png_sha256": "e2492d8187b4b51595435075130adfc710a3e04332e74bbfa5f9bae28a53fb18",
+          "visible_draws": 117
+        },
+        "after": {
+          "png_sha256": "5fcf79fccff247e1b5440053c3ef6a045757bcb96f32c1afda91b1e9fd45e260",
+          "visible_draws": 117
+        }
+      },
+      "context": {
+        "eye_m": [
+          -12.0,
+          5.0,
+          1.5
+        ],
+        "fov_deg": 65.0,
+        "before": {
+          "png_sha256": "71a7bb2ad780175ee9a1532366d8dcbfa3b39227222c84bf4ac88cedb1ab268d",
+          "visible_draws": 253
+        },
+        "after": {
+          "png_sha256": "65a86917b33a990e9c5d73e5d338f89abf65d98740becd3ff2c516a087ec4d79",
+          "visible_draws": 253
+        }
+      },
+      "service_cradle": {
+        "eye_m": [
+          -20.75,
+          1.30999994277954,
+          18.3999996185303
+        ],
+        "fov_deg": 45.0,
+        "after": {
+          "png_sha256": "109fe98c7bce1c649b42f6051aa4ff5343b299bffed2f3e94f9065c5a29d4b13",
+          "visible_draws": 153
+        }
+      }
+    }
+  },
+  "checked_local_scripts": {
+    "test_field_staged_build": "43 field staged build checks, 0 failed",
+    "test_landscape_architecture": "all architecture checks passed",
+    "test_landscape_collision_coverage": "landscape collision coverage: 75 checks, 0 failures",
+    "test_landscape_vegetation": "LU-17 vegetation: 38 checks, 0 failures",
+    "test_scenery_build": "all scenery build checks passed",
+    "test_scenery_destruction": "scenery destruction: 78 checks, 0 failures",
+    "test_scenery_ground_lu08": "LU08 scenery ground checks passed"
+  },
+  "material_tag_checks": {
+    "gl_compatibility": {
+      "cases": 19,
+      "failures": 0,
+      "max_channel_delta_255": 0.0
+    },
+    "forward_plus": {
+      "cases": 19,
+      "failures": 0,
+      "max_channel_delta_255": 0.0
+    }
+  },
+  "evidence_jpeg_sha256": {
+    "east.jpg": "02705a83db9863ed747b17bee1e737ee2ec8e928e658dbd54c1937a4fe0f1faf",
+    "eave.jpg": "2219c1291c607d6e147722aad82611bd2cdb24553863c9be60153dd0ec5b11a0",
+    "foot-before.jpg": "865bbb906b81f6c69682fe87c7e33014c87bbb5bbd65f0907c8d7e1939347d97",
+    "foot.jpg": "4e68dca1e204a45412dd90ebcd8fb2445687c2a49786fc55849a8e712f1234b9",
+    "roof.jpg": "1a2d9247bfd23d5cd1c83fc61395673abe15271a27d685ad0426f90c131e29e8",
+    "service.jpg": "2ec654f2b103b23f9509eabfd0397a5d55b30952c026730f291fdb23e7d96a80",
+    "west-before.jpg": "0088a54fa59120457c9a5cd5beff038c96ee75ad123f6482a62fb1516a6ccba5",
+    "west.jpg": "b8859db8e275a1bbe917d03a51f7c4cfbd1ba41612c6d12bcdcfeb757f24fcd4"
+  }
+}

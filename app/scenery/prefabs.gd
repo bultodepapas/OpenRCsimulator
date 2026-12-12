@@ -16,6 +16,9 @@ const PIT_ROOF_FACE := Color(1.0, 0.0, 1.0)
 const PIT_ROOF_UNDER := Color(0.0, 1.0, 1.0)
 const PIT_SLAB_FACE := Color(1.0, 1.0, 0.0)
 const PIT_ZINC := Color(0.25, 0.0, 0.0)
+const PIT_PLY := Color(0.25, 0.25, 0.0)
+const PIT_RUBBER := Color(0.25, 0.0, 0.25)
+const PIT_FOAM := Color(0.30, 0.0, 0.25)
 
 ## id → size (w × h × l, m), tier (landmark | standard | ornament), shadow, evidence. `size` is the expected bounding box
 ## of the built mesh within ±10 % (test). Flight-box props must stay ≤ 1.5 m tall (loader rule).
@@ -97,9 +100,8 @@ static func _pit_shelter(k: MeshKit, seed: int) -> Array:
 	var depth := 5.0
 	var front_h := 3.2
 	var back_h := 2.7
-	# The yellow top-face tag selects the existing CC0 concrete material. The
-	# exposed edge retains its quieter plain-concrete tone in the same mesh.
-	k.block(Vector3(length + 0.6, 0.1, depth + 0.6), Vector3(0, 0, 0), _c("concrete"), PIT_SLAB_FACE)
+	# The top and exposed edges share the concrete aggregate at physical scale.
+	k.block(Vector3(length + 0.6, 0.1, depth + 0.6), Vector3.ZERO, PIT_SLAB_FACE)
 	# Fine saw cuts divide the existing slab without adding a raised border.
 	for joint in 4:
 		var joint_x := -length * 0.5 + length * (joint + 1) / 5.0
@@ -334,11 +336,6 @@ static func _pit_pipe_segment(k: MeshKit, a: Vector3, b: Vector3, radius: float,
 	k.xf = saved * Transform3D(Basis(side, axis, forward), a)
 	k.cylinder(radius, radius, delta.length(), 8, Vector3.ZERO, color, false)
 	k.xf = saved
-
-
-const PIT_PLY := Color(0.25, 0.25, 0.0)
-const PIT_RUBBER := Color(0.25, 0.0, 0.25)
-const PIT_FOAM := Color(0.30, 0.0, 0.25)
 
 
 static func _pit_table(k: MeshKit, at: Vector3, seed: int, service: String = "") -> void:

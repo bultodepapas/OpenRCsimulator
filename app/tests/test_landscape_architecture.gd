@@ -76,6 +76,7 @@ func _initialize() -> void:
 			var timber_axis_triangles := [0, 0, 0]
 			var diagonal_timber_triangles := [0, 0]
 			var slab_top_triangles := 0
+			var slab_edge_triangles := 0
 			for vertex in range(0, kit.cols.size(), 3):
 				var color: Color = kit.cols[vertex]
 				if color == Color(1.0, 0.0, 1.0):
@@ -83,7 +84,10 @@ func _initialize() -> void:
 				elif color == Color(0.0, 1.0, 1.0):
 					roof_under_triangles += 1
 				elif color == Color(1.0, 1.0, 0.0):
-					slab_top_triangles += 1
+					if kit.norms[vertex].y > 0.9:
+						slab_top_triangles += 1
+					else:
+						slab_edge_triangles += 1
 				elif color == Color(1.0, 0.5, 0.0):
 					diagonal_timber_triangles[0] += 1
 				elif color == Color(0.0, 0.5, 1.0):
@@ -102,8 +106,8 @@ func _initialize() -> void:
 				"X=%d Z=%d Y=%d" % timber_axis_triangles)
 			_check("pit_shelter tags both brace leans and its concrete slab",
 				diagonal_timber_triangles[0] > 0 and diagonal_timber_triangles[1] > 0
-				and slab_top_triangles == 2,
-				"diagonal=%s slab=%d" % [diagonal_timber_triangles, slab_top_triangles])
+				and slab_top_triangles == 2 and slab_edge_triangles == 8,
+				"diagonal=%s slab top=%d edges=%d" % [diagonal_timber_triangles, slab_top_triangles, slab_edge_triangles])
 		builds[id] = {"triangles": kit.triangle_count(), "bounds": bounds}
 		print("     %s: %d triangles; min=%s max=%s" % [id, kit.triangle_count(), bounds.position, bounds.end])
 

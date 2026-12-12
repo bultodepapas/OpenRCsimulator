@@ -26,9 +26,19 @@ This is the lead's reading of one trace. It has not been confirmed with a memory
 - The process that was ended before the second crash had every thread asleep for twelve minutes, with no CPU or GPU use. That is a deadlock in the game's shutdown after a night capture. It also occurs on the official engine without ray tracing, where ending the process did not crash the host on 11 December.
 - Day captures and scripted flights of the same build exited by themselves in 17 to 54 seconds.
 
+## The shutdown deadlock
+
+Found the same day by reading the pinned engine source; not reproduced, because the development machine has no Vulkan driver.
+
+- During shutdown the engine first drains its worker pool, which from then on refuses new tasks until it is destroyed, and only later finalizes the rendering device. A pipeline created in between asks for a background save of the pipeline cache while holding the rendering-device lock. The post blocks forever, and the main thread then blocks on the lock. This matches what was observed: main thread and workers asleep, no CPU use. A second reading of the source corrected the first one, which had the engine waiting for a save under the lock; that path exists but the stock shutdown order drains such a save first.
+- A background save starts whenever the cache has grown by a configured amount. The game's own gate, `app/render/pipeline_cache_gate.gd`, raised that amount only while the simulation ran, and put the small value back at exit. A capture pauses the simulation, and a night field compiles many light variants up to the moment it quits, so a save could start during teardown.
+- Fix in the game: the gate now keeps background saves off from exit onwards; one closing save is still written. Checks: `test_quit_teardown` 10, `test_pipeline_cache_gate` 15, `test_exit_transaction` 41.
+- A new developer argument `--quit_trace` prints a timestamped line for each owner's teardown, ending with the gate's; a hang after that line is inside engine cleanup.
+- Open: confirmation on a GPU with a night capture; an engine-side fix for the lane, drafted as [patch 0012](../../../tools/graphics/raytracing/README.md#patches) and not built; a quit from the menu can still race if a save starts just before the request.
+
 ## Consequences
 
-1. The shutdown deadlock after night captures is a defect of the game and is being fixed separately. Until then no run on a shared host may depend on ending a hung engine.
+1. No run on a shared host may depend on ending a hung engine. The fixture runner now leaves such a process running and reports it.
 2. The host needs a memory test and its memory set to a speed all modules are rated for. That is the owner's machine and decision.
 3. Results taken on this host before the crashes stand: they are images and timings from runs that completed, checked against the known-answer fixture and the feature-off capture on the same build.
 4. The flight cost of the full lane, with the engine-owned scene, the static world, MultiMesh casters and all terms, was queued behind the second capture batch and has not run.

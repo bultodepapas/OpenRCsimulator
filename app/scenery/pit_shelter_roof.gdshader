@@ -1,7 +1,7 @@
 // Shared opaque material for the merged open pit shelter surface.
 // MeshKit vertex tags select photographed corrugated steel (magenta/cyan) and
 // timber (red=X, green=Z, blue=Y, orange/azure=diagonal grain), and slab (yellow).
-// Small red, yellow and violet tags select zinc, ply and rubber respectively.
+// Lower-intensity tags select zinc, plywood, rubber and the cut-foam saddles.
 // Other geometry retains its authored vertex colour.
 shader_type spatial;
 render_mode cull_back;
@@ -123,7 +123,7 @@ void vertex() {
 
 	// Grain and the tangent-space normal maps follow the same frame on every face.
 	vec3 u = vec3(1.0, 0.0, 0.0);
-	if (wood_z_tag) {
+	if (wood_z_tag || (slab_tag && abs(n.x) > 0.9)) {
 		u = vec3(0.0, 0.0, 1.0);
 	} else if (wood_y_tag) {
 		u = vec3(0.0, 1.0, 0.0);
@@ -135,7 +135,11 @@ void vertex() {
 	}
 	u = normalize(u - n * dot(u, n));
 	vec3 v = normalize(cross(n, u));
-	if (roof_top_tag || roof_under_tag || slab_tag) {
+	if (slab_tag && face_up < 0.5) {
+		// Wrap the aggregate around the 100 mm exposed slab edge.
+		if (v.y < 0.0) { v = -v; }
+		UV = vec2(dot(local_m, u), local_m.y) / slab_tile_size_m;
+	} else if (roof_top_tag || roof_under_tag || slab_tag) {
 		// V increases toward the low eave, on both faces of the metal sheet.
 		if (v.z < 0.0) { v = -v; }
 		UV = local_m.xz / (slab_tag ? slab_tile_size_m : roof_tile_size_m);
