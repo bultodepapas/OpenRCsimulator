@@ -188,6 +188,44 @@ def assess(frames: dict, fixture: dict, count: int, minimum_seconds: float = 60.
         require(aircraft.get("tick") == final.get("tick") and not aircraft.get("paused", True)
                 and not aircraft.get("crashed", True) and aircraft.get("fault") == ""
                 and aircraft.get("failure") == "", "companion stopped or lost clock synchronization")
+    arguments = fixture.get("arguments", [])
+    arms = [a.removeprefix("--planning-arm=") for a in arguments
+            if isinstance(a, str) and a.startswith("--planning-arm=")] if isinstance(arguments, list) else []
+    if arms or "planning" in fixture:
+        require(actor_capture and count > 0 and len(arms) == 1, "missing or ambiguous planning trial")
+        plan = fixture.get("planning")
+        if not isinstance(plan, dict):
+            errors.append("planning receipt missing")
+        else:
+            arm = plan.get("arm")
+            require(arms == [arm] and arm in ("serial", "batch-inline", "one-worker", "two-workers")
+                    and plan.get("complete") is True, "planning arm or completion mismatch")
+            if arm != "serial":
+                require(isinstance(fixture.get("batch_sha256"), str)
+                        and re.fullmatch("[0-9a-f]{64}", fixture["batch_sha256"]), "batch source missing")
+            require(plan.get("batches_since_launch") == (final["tick"] + 3) // 4, "planning cadence differs")
+            phase_counts = []
+            for phase_name in ("planning", "held"):
+                phase = plan.get(phase_name)
+                counts = []
+                for channel in ("prepare", "fleet"):
+                    summary = phase.get(channel) if isinstance(phase, dict) else None
+                    if not isinstance(summary, dict) or type(summary.get("ticks")) is not int or summary["ticks"] <= 0:
+                        errors.append(f"missing {phase_name} {channel} samples")
+                        continue
+                    values = [summary.get(k) for k in ("p50_us", "p95_us", "p99_us", "max_us")]
+                    require(all(type(v) is int and v >= 0 for v in values) and sorted(values) == values,
+                            f"invalid {phase_name} {channel} durations")
+                    counts.append(summary["ticks"])
+                if len(counts) == 2:
+                    require(counts[0] == counts[1], f"inconsistent {phase_name} samples")
+                    phase_counts.append(counts[0])
+            if len(phase_counts) == 2:
+                planned, held = phase_counts
+                require(abs(3 * planned - held) <= 3, "measured planning cadence differs")
+                # The first measured frame can contain up to 12 accepted catch-up ticks.
+                delta = ticks[-1] - ticks[0]
+                require(delta <= planned + held <= delta + 12, "planning samples differ from frame ticks")
     p95, p99 = measured["p95"], measured["p99"]
     budget_pass = math.isfinite(p95) and math.isfinite(p99) and p95 <= 16.67 and p99 <= 25.0
     clock_pass = 0.99 <= ratio <= 1.01 if actor_capture else 0.98 <= ratio <= 1.02

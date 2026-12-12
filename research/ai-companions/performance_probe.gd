@@ -22,6 +22,7 @@ const COUNTS := [0, 1, 2, 3]
 class PlanningPilot extends RefCounted:
 	var owner_pilot: RefCounted
 	var private_pilot: RefCounted
+	var memory_owner: RefCounted
 	var packet: Dictionary
 	var elapsed_usec := 0
 	var calls := 0
@@ -103,8 +104,8 @@ func _run() -> void:
 			output = argument.trim_prefix("--out=")
 		elif argument.begins_with("--planning-arm="):
 			_planning_arm = argument.trim_prefix("--planning-arm=")
-			if _planning_arm not in ["serial", "detached-inline"]:
-				printerr("Expected --planning-arm=serial or detached-inline.")
+			if _planning_arm not in ["serial", "detached-inline", "batch-inline", "one-worker", "two-workers"]:
+				printerr("Unknown planning arm.")
 				quit(2)
 				return
 		elif argument == "--experimental-native-macos":
@@ -206,6 +207,15 @@ func _run_case(count: int, field: Dictionary, collision_world: Dictionary, lake:
 			return {count = count, complete = false, failure = "Fleet admission: " + str(prepared.errors), player_stage = player_stage}
 		_fleet.set_detailed_timing(true)
 
+	var batch: RefCounted
+	if count > 0 and _planning_arm in ["batch-inline", "one-worker", "two-workers"]:
+		var batch_script: Script = load(get_script().resource_path.get_base_dir().path_join("planning_batch.gd"))
+		batch = batch_script.new()
+		if not batch.install(_fleet.agents, config.seed, field, _planning_arm):
+			_fleet.free()
+			player.free()
+			return {count = count, complete = false, failure = "Batch configuration failed."}
+
 	var original_agents: Array[Node] = []
 	var timed_agents: Array[Node] = []
 	var agent_stages: Array[Dictionary] = []
@@ -216,6 +226,7 @@ func _run_case(count: int, field: Dictionary, collision_world: Dictionary, lake:
 		if not _planning_arm.is_empty():
 			var planner := PlanningPilot.new()
 			planner.owner_pilot = raw_agent.pilot
+			planner.memory_owner = raw_agent.pilot if batch == null else raw_agent.pilot.owner_pilot
 			if _planning_arm == "detached-inline":
 				planner.private_pilot = Pilot.new()
 				if not planner.private_pilot.configure(raw_agent.slot_id, count, config.seed,
@@ -330,7 +341,7 @@ func _run_case(count: int, field: Dictionary, collision_world: Dictionary, lake:
 						break
 					if expected_calls:
 						command_usec += planner.elapsed_usec
-						decision_hash.update(var_to_bytes([tick, planner.packet, planner.owner_pilot.snapshot_state()]))
+						decision_hash.update(var_to_bytes([tick, planner.packet, planner.memory_owner.snapshot_state()]))
 				if not failure.is_empty() or command_usec > planning_usec:
 					failure = "Invalid pilot attribution at tick %d: %s" % [tick, failure]
 					break
