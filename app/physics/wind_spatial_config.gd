@@ -6,15 +6,18 @@ extends RefCounted
 const M := preload("res://physics/math3d.gd")
 const FORMAT := "openrc-spatial-wind v1"
 const FORMAT_V2 := "openrc-spatial-wind v2"
+const FORMAT_V3 := "openrc-spatial-wind v3"
 const FRAME := "NED"
 const DATUM_LAW := "flat-site-ground-plane-v1"
 const PROFILE_LAW := "neutral-log-flat-site-c1-wall-v1"
 const GUST_LAW := "resolved-degree6-c2-bell-uniform-v1"
 const TURBULENCE_LAW := "finite-equal-variance-log-wavelength-vector-potential-frozen-reference-advection-flat-wall-v1"
+const BAND_LAW := "traveling-transverse-c2-v1"
 const SEED_ALGORITHM := "xorshift32-v1"
 
 const ROOT_KEYS := ["format", "identity", "frame", "datum", "domain", "profile", "gusts", "turbulence"]
 const ROOT_KEYS_V2 := ["format", "identity", "frame", "datum", "domain", "profile", "gusts", "turbulence", "thermal_field"]
+const ROOT_KEYS_V3 := ["format", "identity", "frame", "datum", "domain", "profile", "gusts", "turbulence", "traveling_band"]
 const IDENTITY_KEYS := ["seed_u32", "world_epoch_id_u32", "epoch_offset_s", "seed_algorithm"]
 const DATUM_KEYS := ["law", "ground_down_m"]
 const DOMAIN_KEYS := [
@@ -32,6 +35,7 @@ const GUST_EVENT_KEYS := ["id", "start_s", "duration_s", "amplitude_ned_mps"]
 const TURBULENCE_KEYS := [
 	"law", "rms_mps", "min_wavelength_m", "max_wavelength_m", "mode_count", "coherence_time_s",
 ]
+const BAND_KEYS := ["law", "normal_ne", "origin_normal_m", "width_m", "speed_mps", "amplitude_mps"]
 const ThermalConfig := preload("res://physics/wind_thermal_field.gd")
 
 
@@ -141,9 +145,11 @@ static func resolve(raw: Variant) -> Dictionary:
 	var source: Dictionary = raw
 	var format_name := str(source.get("format", ""))
 	var version_two := format_name == FORMAT_V2
-	if format_name not in [FORMAT, FORMAT_V2]:
-		errors.append("spatial_wind.format must be '%s' or '%s'" % [FORMAT, FORMAT_V2])
-	_check_keys(source, ROOT_KEYS_V2 if version_two else ROOT_KEYS, "spatial_wind", errors)
+	var version_three := format_name == FORMAT_V3
+	if format_name not in [FORMAT, FORMAT_V2, FORMAT_V3]:
+		errors.append("spatial_wind.format must be '%s', '%s' or '%s'" % [FORMAT, FORMAT_V2, FORMAT_V3])
+	var root_keys: Array = ROOT_KEYS_V3 if version_three else (ROOT_KEYS_V2 if version_two else ROOT_KEYS)
+	_check_keys(source, root_keys, "spatial_wind", errors)
 	if source.get("frame") != FRAME:
 		errors.append("spatial_wind.frame must be 'NED'")
 
@@ -323,6 +329,10 @@ static func resolve(raw: Variant) -> Dictionary:
 			thermal_config = thermal_checked.config
 			thermal_content_hash = str(thermal_checked.content_hash)
 
+	var band: Dictionary = {}
+	if version_three:
+		band = _traveling_band(source.get("traveling_band"), errors)
+
 	if not errors.is_empty():
 		return {"ok": false, "config": {}, "content_hash": "", "errors": errors}
 
@@ -349,6 +359,8 @@ static func resolve(raw: Variant) -> Dictionary:
 	}
 	if version_two:
 		canonical["thermal_field"] = thermal_config
+	if version_three:
+		canonical["traveling_band"] = band
 	var result := {
 		"ok": true,
 		"config": canonical,
@@ -359,6 +371,41 @@ static func resolve(raw: Variant) -> Dictionary:
 		result["thermal_content_hash"] = thermal_content_hash
 		result["thermal_law"] = str(thermal_config.law)
 	return result
+
+
+static func _traveling_band(raw: Variant, errors: PackedStringArray) -> Dictionary:
+	if typeof(raw) != TYPE_DICTIONARY:
+		errors.append("spatial_wind.traveling_band must be an object")
+		return {}
+	var source: Dictionary = raw
+	_check_keys(source, BAND_KEYS, "traveling_band", errors)
+	if source.get("law") != BAND_LAW:
+		errors.append("traveling_band.law must be '%s'" % BAND_LAW)
+	var normal: Array = []
+	var normal_raw: Variant = source.get("normal_ne")
+	if typeof(normal_raw) != TYPE_ARRAY or normal_raw.size() != 2:
+		errors.append("traveling_band.normal_ne must be an array of two finite numbers")
+	else:
+		for index: int in 2:
+			normal.append(_band_number(normal_raw[index], "traveling_band.normal_ne[%d]" % index, -1.000000000001, 1.000000000001, errors))
+		var n := float(normal[0])
+		var e := float(normal[1])
+		if is_finite(n) and is_finite(e) and absf(sqrt(n * n + e * e) - 1.0) > 1.0e-12:
+			errors.append("traveling_band.normal_ne must have unit length within 1e-12")
+	return {
+		"law": BAND_LAW,
+		"normal_ne": normal,
+		"origin_normal_m": _band_number(source.get("origin_normal_m"), "traveling_band.origin_normal_m", -20000.0, 20000.0, errors),
+		"width_m": _band_number(source.get("width_m"), "traveling_band.width_m", 1.0, 200.0, errors),
+		"speed_mps": _band_number(source.get("speed_mps"), "traveling_band.speed_mps", -15.0, 15.0, errors),
+		"amplitude_mps": _band_number(source.get("amplitude_mps"), "traveling_band.amplitude_mps", -2.5, 2.5, errors),
+	}
+
+
+# The band has a new identity: canonicalize integer inputs and signed zero to float64.
+static func _band_number(raw: Variant, label: String, minimum: float, maximum: float, errors: PackedStringArray) -> float:
+	var value := _number(raw, label, minimum, maximum, errors)
+	return 0.0 if value == 0.0 else value
 
 
 static func _validate_thermal_coupling(thermal: Dictionary, identity: Dictionary, datum: Dictionary, domain: Dictionary, errors: PackedStringArray) -> void:

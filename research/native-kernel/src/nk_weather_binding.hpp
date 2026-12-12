@@ -31,6 +31,9 @@ namespace nk {
 // spatial has domain[7], profile[14], layers[4*N], gust_values[4*N],
 // gust_max_duration, turbulence_rms, modes[9*N], and thermal. See decode_spatial
 // for each vector's order. thermal is {} or {domain[5], cells[9*N]}.
+// Snapshot v2 is spatial only, excludes thermals and adds band[6] in the
+// order [normalN, normalE, origin, width, speed, amplitude]. It is a distinct
+// format so a v1-only decoder fails closed instead of omitting the band.
 // All vectors must be PackedFloat64Array, not generic Arrays.
 struct WeatherSnapshotDecoder {
 	std::string error;
@@ -184,9 +187,9 @@ inline bool weather_snapshot_thermal(WeatherSnapshotDecoder &dec, const godot::D
 
 
 inline bool weather_snapshot_spatial(WeatherSnapshotDecoder &dec, const godot::Dictionary &raw,
-		SpatialWeather &spatial) {
+		SpatialWeather &spatial, bool has_band) {
 	if (!dec.keys(raw, "spatial", {"domain", "profile", "layers", "gust_values", "gust_max_duration",
-			"turbulence_rms", "modes", "thermal"})) {
+			"turbulence_rms", "modes", "thermal", "band"})) {
 		return false;
 	}
 	std::vector<R> domain, profile, layers;
@@ -197,6 +200,24 @@ inline bool weather_snapshot_spatial(WeatherSnapshotDecoder &dec, const godot::D
 			!dec.number(raw, "turbulence_rms", spatial.turbulence_rms) ||
 			!dec.packed(raw, "modes", spatial.modes) || !dec.dictionary(raw, "thermal", thermal)) {
 		return false;
+	}
+	if (has_band) {
+		std::vector<R> band;
+		if (!thermal.is_empty() || !dec.packed(raw, "band", band, 6)) {
+			return dec.fail("spatial band requires a nonthermal six-value snapshot");
+		}
+		const double norm = std::sqrt((band[0] * band[0] + band[1] * band[1]).v);
+		if (!std::isfinite(norm) || std::abs(norm - 1.0) > 1.0e-12 ||
+				!weather_snapshot_in_range(band[2], -20000.0, 20000.0) ||
+				!weather_snapshot_in_range(band[3], 1.0, 200.0) ||
+				!weather_snapshot_in_range(band[4], -15.0, 15.0) ||
+				!weather_snapshot_in_range(band[5], -2.5, 2.5)) {
+			return dec.fail("spatial band is malformed or outside its bounds");
+		}
+		spatial.has_band = true;
+		for (std::size_t index = 0; index < band.size(); ++index) spatial.band[index] = band[index];
+	} else if (raw.has("band")) {
+		return dec.fail("weather snapshot v1 cannot carry a spatial band");
 	}
 	// domain = [halfN, halfE, max_height, time_horizon, ground_extension, epoch_offset, gust_transition].
 	if (!weather_snapshot_in_range(domain[0], 100.0, 10000.0) || !weather_snapshot_in_range(domain[1], 100.0, 10000.0) ||
@@ -317,7 +338,8 @@ public:
 				!dec.packed(config, "atmosphere", atmosphere, 3)) {
 			return failure(dec.error);
 		}
-		if (format != godot::String("openrc-nk3-weather-snapshot-v1") ||
+		const bool has_band = format == godot::String("openrc-nk3-weather-snapshot-v2");
+		if ((!has_band && format != godot::String("openrc-nk3-weather-snapshot-v1")) ||
 				(kind != godot::String("uniform") && kind != godot::String("spatial"))) {
 			return failure("unknown weather snapshot format or kind");
 		}
@@ -333,7 +355,7 @@ public:
 		SpatialWeather spatial_model;
 		const bool spatial_kind = kind == godot::String("spatial");
 		if (!spatial_kind) {
-			if (config.has("spatial") || !dec.packed(config, "uniform", uniform, 7)) {
+			if (has_band || config.has("spatial") || !dec.packed(config, "uniform", uniform, 7)) {
 				return failure(dec.error.empty() ? "uniform snapshot has spatial input" : dec.error);
 			}
 			if (!weather_snapshot_in_range(uniform[0], 0.0, 15.0) || !weather_snapshot_in_range(uniform[1], 0.0, 360.0) ||
@@ -349,7 +371,7 @@ public:
 			if (turbulent || config.has("uniform") || !dec.dictionary(config, "spatial", spatial)) {
 				return failure(dec.error.empty() ? "spatial snapshot must not carry legacy wind or OU" : dec.error);
 			}
-			if (!weather_snapshot_spatial(dec, spatial, spatial_model)) {
+			if (!weather_snapshot_spatial(dec, spatial, spatial_model, has_band)) {
 				return failure(dec.error);
 			}
 			weather.vertical_atmosphere = vertical;

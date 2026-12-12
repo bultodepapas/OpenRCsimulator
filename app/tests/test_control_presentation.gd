@@ -2,6 +2,15 @@ extends SceneTree
 
 const Adapter = preload("res://render/airplane.gd")
 const Commands = preload("res://input/commands.gd")
+const Main = preload("res://main.gd")
+
+class HeldFlight extends Node:
+	var holds := {"menu": true}
+	var sim := {"paused": true}
+	var crash := {}
+
+	func surface_angles_deg() -> Dictionary:
+		return {aileron_right = 5.0, aileron_left = -3.0, elevator = 7.5, rudder = -8.0}
 
 var checks := 0
 var failed := 0
@@ -49,6 +58,9 @@ func _free_visual(visual: Dictionary) -> void:
 	visual.root.free()
 
 func _run() -> void:
+	var presenter := Main.new()
+	var held := HeldFlight.new()
+	presenter.session = held
 	var ids := [Adapter.STIK_ID, Adapter.STIK_GLOW_55AX_ID, Adapter.STIK_GLOW_61FX_ID,
 		Adapter.STIK_GLOW_FS64V_ID, Adapter.EXTRA_ID, Adapter.P51_ID, Adapter.TIMBER_ID, Adapter.AVANTI_ID]
 	for id: String in ids:
@@ -77,6 +89,13 @@ func _run() -> void:
 				printerr("visual mismatch: ", id, " frame ", frame)
 				break
 		_check(id + " all node transforms and linkage branches match over 64 control poses", equal)
+		if candidate.has("controls"):
+			presenter._airplane = candidate
+			var command := {throttle = 0.37}
+			for frame in 12:
+				Adapter.apply_controls(reference, presenter._surface_rotations_for_render(command), command.throttle)
+				presenter._present_controls(command)
+			_check(id + " held controls match the live solution for every node and linkage", _same_visual(reference, candidate))
 		if id == Adapter.STIK_ID:
 			# Keep the standalone methods valid, including interleaving them after a batch.
 			Adapter.apply_surfaces(reference, Commands.hinge_rotations(Commands.neutral_commands()))
@@ -93,5 +112,7 @@ func _run() -> void:
 			_check("missing throttle linkage retains surface updates", _same_visual(reference, candidate))
 		_free_visual(reference)
 		_free_visual(candidate)
+	presenter.free()
+	held.free()
 	print("control presentation: %d checks, %d failed" % [checks, failed])
 	quit(1 if failed else 0)

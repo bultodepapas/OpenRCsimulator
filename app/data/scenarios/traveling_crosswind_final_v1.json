@@ -1,0 +1,84 @@
+{
+  "atmosphere_mode": "reference",
+  "field_elevation_m": 0.0,
+  "format": "openrc-weather v5",
+  "from_deg": 0.0,
+  "gust_delay_s": 2.0,
+  "gust_duration_s": 4.0,
+  "gust_mps": 0.0,
+  "gust_period_s": 12.0,
+  "gust_up_mps": 0.0,
+  "qnh_hpa": 1013.25,
+  "relative_humidity_pct": 0.0,
+  "spatial_wind": {
+    "datum": {
+      "ground_down_m": 0.0,
+      "law": "flat-site-ground-plane-v1"
+    },
+    "domain": {
+      "ground_extension_m": 0.25,
+      "ground_transition_height_m": 3.0,
+      "half_extent_east_m": 10000.0,
+      "half_extent_north_m": 10000.0,
+      "max_height_agl_m": 200.0,
+      "time_horizon_s": 86400.0
+    },
+    "format": "openrc-spatial-wind v3",
+    "frame": "NED",
+    "gusts": {
+      "events": [],
+      "law": "resolved-degree6-c2-bell-uniform-v1"
+    },
+    "identity": {
+      "epoch_offset_s": 0.0,
+      "seed_algorithm": "xorshift32-v1",
+      "seed_u32": 49173,
+      "world_epoch_id_u32": 0
+    },
+    "profile": {
+      "displacement_height_m": 0.0,
+      "free_air_join_height_m": 20.0,
+      "free_air_wind_ned_mps": [
+        -2.1,
+        0.0,
+        0.0
+      ],
+      "law": "neutral-log-flat-site-c1-wall-v1",
+      "layers": [],
+      "reference_from_deg": 0.0,
+      "reference_height_agl_m": 10.0,
+      "reference_speed_mps": 1.5,
+      "roughness_length_m": 0.03,
+      "surface_layer_top_agl_m": 80.0,
+      "wall_join_height_agl_m": 0.3
+    },
+    "traveling_band": {
+      "amplitude_mps": 2.0,
+      "law": "traveling-transverse-c2-v1",
+      "normal_ne": [
+        0.0,
+        1.0
+      ],
+      "origin_normal_m": -100.0,
+      "speed_mps": 1.0,
+      "width_m": 200.0
+    },
+    "turbulence": {
+      "coherence_time_s": 4.0,
+      "law": "finite-equal-variance-log-wavelength-vector-potential-frozen-reference-advection-flat-wall-v1",
+      "max_wavelength_m": 40.0,
+      "min_wavelength_m": 5.0,
+      "mode_count": 12,
+      "rms_mps": 0.0
+    }
+  },
+  "speed_mps": 0.0,
+  "temperature_c": 15.0,
+  "turbulence_rms_mps": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "turbulence_seed": 20261009,
+  "turbulence_tau_s": 2.0
+}
