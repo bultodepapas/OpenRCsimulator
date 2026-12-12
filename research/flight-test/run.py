@@ -2,7 +2,7 @@
 """FT-02: run the standard flight-test battery on fixed-wing catalog aircraft and record its provenance.
 
 Usage (repository root):
-  python research/flight-test/run.py --out tmp/ft-baseline [--aircraft all|id,id] [--godot PATH] [--jobs N]
+  python research/flight-test/run.py --out tmp/ft-baseline [--aircraft all|id,id] [--godot PATH] [--jobs N] [--batch-size N]
                                      [--only test,test] [--full-traces] [--app DISPOSABLE_COPY_OF_APP] [--data GENERATED_JSON]
 
 Writes <out>/<aircraft>/profile.{json,md} plus traces (flight_test.gd), <out>/run.json (card version, git commit and
@@ -67,21 +67,26 @@ def main():
     parser.add_argument("--aircraft", default="all")
     parser.add_argument("--godot")
     parser.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1))
+    parser.add_argument("--batch-size", type=int, default=1, help="maximum stock aircraft per Godot process (default: 1)")
     parser.add_argument("--only")
     parser.add_argument("--full-traces", action="store_true")
     parser.add_argument("--diagnostics", action="store_true", help="also write <test>.aero.csv: regime weights and oracle/local/blended coefficients")
-    parser.add_argument("--timeout", type=float, default=3600.0, help="seconds per aircraft")
+    parser.add_argument("--timeout", type=float, default=3600.0, help="seconds per Godot process, including all aircraft in a batch")
     parser.add_argument("--app", help="a disposable copy of app/ holding one explicit candidate change")
     parser.add_argument("--data", help="generated candidate JSON for one explicitly selected aircraft; data id must match")
     args = parser.parse_args()
     selected_ids = [a for a in args.aircraft.split(",") if a]
+    if args.batch_size < 1:
+        parser.error("--batch-size must be positive")
+    if not selected_ids or any(not re.fullmatch(r"[A-Za-z0-9_-]+", a) for a in selected_ids):
+        parser.error("--aircraft requires catalog IDs")
     if len(selected_ids) != len(set(selected_ids)):
         parser.error("--aircraft must not contain duplicate IDs")
     global APP
     if args.app:
         APP = Path(args.app).resolve()
     data_override = Path(args.data).resolve() if args.data else None
-    if data_override and (args.aircraft == "all" or len([a for a in args.aircraft.split(",") if a]) != 1):
+    if data_override and (args.aircraft == "all" or len(selected_ids) != 1):
         parser.error("--data requires exactly one explicit --aircraft")
     if data_override and not data_override.is_file():
         parser.error("--data must name an existing generated aircraft JSON file")
@@ -97,7 +102,7 @@ def main():
         if not ids:
             sys.exit("the catalog listing returned no aircraft:\n" + listing.stdout + listing.stderr)
     else:
-        ids = [a for a in args.aircraft.split(",") if a]
+        ids = selected_ids
 
     extra = (["--only=" + args.only] if args.only else []) + (["--full-traces"] if args.full_traces else []) + (["--diagnostics"] if args.diagnostics else [])
     if data_override:
@@ -108,55 +113,98 @@ def main():
             parser.error("--data requires a known catalog aircraft")
         paths[ids[0]] = data_override
 
-    def fly(aircraft):
-        started = time.time()
-        try:
-            result = godot(binary, ["--aircraft=" + aircraft, "--out=" + str(out)] + extra, args.timeout)
-            log = result.stdout + result.stderr
-            code = result.returncode
-        except subprocess.TimeoutExpired as expired:
-            log = (expired.stdout or "") if isinstance(expired.stdout, str) else ""
-            code = "timeout"
-        log = log.replace(str(ROOT).replace("\\", "/") + "/", "").replace(str(ROOT) + os.sep, "")
-        (out / aircraft).mkdir(exist_ok=True)
-        errors = len(ERROR.findall(log))
-        profile = out / aircraft / "profile.json"
-        valid = total = None
-        loaded_hash = None
+    def inspect_profile(directory, aircraft, code, errors):
+        profile = directory / "profile.json"
+        valid = total = loaded_hash = None
         if profile.is_file():
-            report = json.loads(profile.read_text(encoding="utf-8"))
-            loaded_hash = report.get("aircraft_input_sha256")
-            results = report["results"]
-            total = len(results)
-            valid = sum(1 for r in results.values() if r.get("valid"))
+            try:
+                report = json.loads(profile.read_text(encoding="utf-8"))
+                loaded_hash = report.get("aircraft_input_sha256")
+                results = report["results"]
+                total = len(results)
+                valid = sum(1 for r in results.values() if r.get("valid"))
+            except (ValueError, KeyError, TypeError, AttributeError):
+                code = code or "invalid_profile"
         data = paths.get(aircraft)
         disk_hash = hashlib.sha256(data.read_bytes()).hexdigest() if data and data.is_file() else None
         identity_matches = isinstance(loaded_hash, str) and len(loaded_hash) == 64 and loaded_hash == disk_hash
         if code == 0 and not identity_matches:
             code = "data_identity_mismatch"
             errors += 1
-            log += "\nERROR: flight-test loaded input identity does not match the reported data file\n"
-        (out / aircraft / "run.log").write_text("\n".join(l for l in log.splitlines() if not l.startswith("Godot Engine")) + "\n", encoding="utf-8")
-        return aircraft, {
-            "exit": code, "script_errors": errors, "wall_s": round(time.time() - started, 1), "valid_tests": valid, "tests": total,
+        return {
+            "exit": code, "script_errors": errors, "valid_tests": valid, "tests": total,
             "data_file": (str(data.relative_to(APP)) if data.is_relative_to(APP) else str(data)).replace("\\", "/") if data else None,
             "data_sha256": loaded_hash, "data_file_sha256_after": disk_hash, "data_identity_matches": identity_matches,
         }
 
+    def fly(batch):
+        shared = len(batch) > 1
+        selection = "--batch=" + ",".join(batch) if shared else "--aircraft=" + batch[0]
+        # Existing comparators discover <out>/<id>/profile.json. Keep warm results
+        # private until the child has exited and its receipts and input hashes pass.
+        work = out / f".batch-{batch[0]}" if shared else out
+        if shared:
+            work.mkdir()
+        started = time.monotonic()
+        try:
+            result = godot(binary, [selection, "--out=" + str(work)] + extra, args.timeout)
+            log = result.stdout + result.stderr
+            code = result.returncode
+        except subprocess.TimeoutExpired as expired:
+            log = b"".join(part or b"" for part in (expired.stdout, expired.stderr)).decode("utf-8", errors="replace")
+            code = "timeout"
+        elapsed = round(time.monotonic() - started, 3)
+        log = log.replace(str(ROOT).replace("\\", "/") + "/", "").replace(str(ROOT) + os.sep, "")
+        log = "\n".join(line for line in log.splitlines() if not line.startswith("Godot Engine")) + "\n"
+        errors = len(ERROR.findall(log))
+        receipts = re.findall(r"^FT-BATCH-DONE (\S+) (\d+)$", log, re.M)
+        if shared and code == 0 and [aircraft for aircraft, _ in receipts] != batch:
+            code = "incomplete_batch"
+        durations = {aircraft: int(us) / 1e6 for aircraft, us in receipts}
+        shared_log = out / f"batch-{batch[0]}.log"
+        if shared:
+            shared_log.write_text(log, encoding="utf-8")
+        runs = {}
+        for aircraft in batch:
+            source = work / aircraft
+            directory = out / aircraft
+            run = inspect_profile(source, aircraft, code, errors)
+            if shared:
+                run["in_process_s"] = durations.get(aircraft)
+                if not run["exit"] and not run["script_errors"]:
+                    source.rename(directory)
+            else:
+                run["wall_s"] = elapsed
+            directory.mkdir(exist_ok=True)
+            aircraft_log = f"Shared Godot process log: ../{shared_log.name}\n" if shared else log
+            if shared and source.is_dir():
+                aircraft_log += f"Rejected artifacts: ../{work.name}/{aircraft}\n"
+            if run["exit"] == "data_identity_mismatch":
+                aircraft_log += "ERROR: flight-test loaded input identity does not match the reported data file\n"
+            (directory / "run.log").write_text(aircraft_log, encoding="utf-8")
+            runs[aircraft] = run
+        if shared and not any(work.iterdir()):
+            work.rmdir()
+        return runs, {"aircraft": batch, "wall_s": elapsed, "exit": code, "script_errors": errors}
+
+    batches = [ids[i:i + args.batch_size] for i in range(0, len(ids), args.batch_size)]
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
-        runs = dict(pool.map(fly, ids))
+        outcomes = list(pool.map(fly, batches))
+    runs = {aircraft: run for batch_runs, _ in outcomes for aircraft, run in batch_runs.items()}
 
     version = subprocess.run([binary, "--version"], capture_output=True, text=True).stdout.strip()
     dirty = [line[3:] for line in git("status", "--porcelain", "--", "app", "research/flight-test").splitlines()]
     record = {"card": card_version(), "commit": git("rev-parse", "HEAD"), "dirty_paths": dirty, "godot": version,
               "app": "app" if APP == ROOT / "app" else str(APP),
               "data_override": str(data_override) if data_override else None,
-              "only": args.only, "aircraft": runs}
+              "only": args.only, "aircraft": runs, "jobs": args.jobs, "batch_size": args.batch_size,
+              "processes": [process for _, process in outcomes], "full_traces": args.full_traces,
+              "diagnostics": args.diagnostics}
     (out / "run.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
 
     sys.path.insert(0, str(Path(__file__).parent))
     import summarize
-    finished = [a for a in ids if (out / a / "profile.json").is_file()]
+    finished = [a for a in ids if runs[a]["exit"] == 0 and not runs[a]["script_errors"] and runs[a]["valid_tests"] is not None]
     if finished:
         from io import StringIO
         buffer = StringIO()
@@ -171,8 +219,9 @@ def main():
     for aircraft, run in runs.items():
         bad = run["exit"] != 0 or run["script_errors"] or run["tests"] is None
         failed = failed or bad
+        timing = f", {run['wall_s']} s" if "wall_s" in run else ""
         print(f"{'FAIL' if bad else 'ok  '} {aircraft:32s} exit {run['exit']}, script errors {run['script_errors']}, "
-              f"valid {run['valid_tests']}/{run['tests']}, {run['wall_s']} s")
+              f"valid {run['valid_tests']}/{run['tests']}{timing}")
     print(f"card {record['card']}, commit {record['commit'][:10]}{' (dirty)' if dirty else ''}; summary {out / 'summary.md'}")
     sys.exit(1 if failed else 0)
 

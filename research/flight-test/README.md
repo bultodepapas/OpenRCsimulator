@@ -59,6 +59,24 @@ You can also run one aircraft directly: `<godot> --headless --path app --audio-d
 
 **Card versions.** A change to a test, its cases or its pilot changes what is measured, so it bumps `VERSION` in `flight_test.gd` and needs a new baseline. `compare.py` refuses to compare different card versions unless given `--allow-card-change`. Add `--shared-tests` to compare only the tests both profiles contain: a card that appends tests then shows its earlier tests unchanged (`--rel 0 --abs 0 --fail-on-change`). New tests go after the existing ones for this reason.
 
+### Offline multicore batch trial
+
+The default starts one Godot process per aircraft. For short catalog cards, `--batch-size N` lets a process fly up to N aircraft in request order. `--jobs J` limits concurrent processes. Each aircraft gets a fresh flight session and runs its selected tests in card order. Later tests can read the stall speed or trim table measured earlier in the same card.
+
+```bash
+python3 research/flight-test/run.py --out tmp/ft-batch-trial --jobs 2 --batch-size 2 \
+  --aircraft jensen-das-ugly-stik-60,stik-electric-6s,p51d-mustang-120,gp-extra-300s-60 \
+  --only rudder_step --full-traces
+```
+
+`--timeout` covers one entire Godot process. Each aircraft’s `run.log` points to the shared process log. The runner checks for ordered completion markers, engine errors and matching aircraft input hashes before publishing a profile from that process. A timeout or engine error rejects the shared process. Partial outputs stay under `.batch-<first aircraft>/` for inspection. A retry uses a fresh output directory.
+
+For throughput, time the complete command through summary creation. In `run.json`, `processes[].wall_s` includes Godot startup and exit. A shared aircraft's `in_process_s` covers session setup through teardown. To reproduce the four-aircraft comparison, use fresh output directories and repeat the command with `(--jobs, --batch-size)` of `(1,1)`, `(1,4)`, `(2,1)` and `(2,2)`. Verify the profiles, merged summary and every trace tick with the same aircraft order.
+
+```bash
+python3 research/flight-test/verify_batch_screen.py FRESH_SERIAL WARM_SERIAL FRESH_PARALLEL WARM_PARALLEL
+```
+
 ## Reference speeds
 
 Tests are placed with speeds taken from each aircraft, never fixed numbers:

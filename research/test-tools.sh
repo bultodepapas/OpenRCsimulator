@@ -15,6 +15,7 @@ for test in \
   native-kernel/ledger/test_instrument.py \
   native-kernel/ledger/test_reduce.py \
   native-kernel/ledger/test_switch_ab.py \
+  flight-test/test_run.py \
   performance/test_session_baseline.py \
   performance/test_package_flight_summary.py \
   performance/test_app_cpu_per_sim.py \
