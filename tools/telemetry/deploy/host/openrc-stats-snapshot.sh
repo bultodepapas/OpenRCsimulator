@@ -11,7 +11,7 @@ SNAPSHOT_PY="${OPENRC_STATS_SNAPSHOT_PY:-/usr/local/lib/openrc-stats/snapshot.py
 inner="cd ${ROOT}/services/telemetry && set -a && . <(grep -E '^(export )?OPENRC_TELEMETRY_(DATA_DIR|RAW_DIR|AGGREGATES_DIR|RELEASES|SUSPEND_ALL|SUSPEND_RELEASES|TRUST_PROXY|MAX_RAW_BYTES)=' /etc/openrc-telemetry/env) && set +a && exec runuser -u telemetry -- ${ROOT}/venv/bin/python - --days 30 --weeks 4 --floor 20"
 tmp="$(mktemp "${INBOX}/.receiver.XXXXXX")"
 trap 'rm -f "$tmp"' EXIT
-timeout 300 pct exec "$CT" -- bash -c "$inner" < "$SNAPSHOT_PY" > "$tmp"
+timeout 300 pct exec "$CT" -- env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin bash -c "$inner" < "$SNAPSHOT_PY" > "$tmp"
 python3 -c 'import json, sys; data = json.load(open(sys.argv[1])); assert data["snapshot_version"] in (1, 2)' "$tmp"
 chmod 0644 "$tmp"
 mv -f "$tmp" "${INBOX}/receiver.json"

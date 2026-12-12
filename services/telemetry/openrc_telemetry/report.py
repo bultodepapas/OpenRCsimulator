@@ -8,6 +8,7 @@ import re
 
 from .contract import HISTOGRAM_UPPER_US, ContractError
 from .rollup import EXPIRES_AFTER_H, MIN_TOKENS, VEHICLE_BASIS, WINDOW_CAP
+from .storage import AGGREGATE_DAYS
 
 WEEK_RE = re.compile(r"^[0-9]{4}-W[0-9]{2}$")
 RELEASE_RE = re.compile(r"^v[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}(-(alpha|beta|rc)\.?[0-9]{1,3})?\Z")
@@ -46,9 +47,16 @@ def week_closed(week, now):
     return datetime.fromtimestamp(now, tz=timezone.utc) >= start + timedelta(hours=PUBLISH_AFTER_H)
 
 
+def week_expired(week, now):
+    cutoff = datetime.fromtimestamp(now, tz=timezone.utc).date() - timedelta(days=AGGREGATE_DAYS)
+    return parse_week(week)[0] <= cutoff
+
+
 def freeze_week(agg, week, now):
     if not week_closed(week, now):
         raise ContractError("week_not_closed")
+    if week_expired(week, now):
+        raise ContractError("week_expired")
     agg.freeze_week([day.isoformat() for day in parse_week(week)])
 
 

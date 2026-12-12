@@ -53,6 +53,7 @@ func _run() -> void:
 	await _first_launch_decline()
 	await _settings_switch_and_language()
 	await _enable_button_and_send()
+	await _failed_revoke_restart()
 	collector.stop()
 	_clean()
 	print("all telemetry app checks passed" if _failures == 0 else "%d failed" % _failures)
@@ -366,3 +367,31 @@ func _clean() -> void:
 	for path: String in [PREFS, PREFS + ".display", PREFS + ".renderer", PREFS + ".controllers", STATE, CONSENT, CONSENT + ".tmp"]:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+
+
+func _failed_revoke_restart() -> void:
+	Store.save_choice("enabled", Contract.NOTICE_VERSION, CONSENT)
+	var app := _new_app(true)
+	root.add_child(app)
+	await ui.wait_until(func() -> bool: return app.screens.is_top("telemetry_consent"), 5000)
+	app.telemetry.persist_choice = func(_choice: String, _notice: String, _path: String) -> Error:
+		return ERR_FILE_NO_PERMISSION
+	app.set_telemetry_choice(true)
+	app.set_telemetry_choice(false)
+	_check("a refused save stops the active service and leaves the old file readable", app.telemetry.state == "off"
+		and app.telemetry.save_error != OK and Store.load_choice(CONSENT).choice == "enabled")
+	await ui.close_app(app)
+	var before: int = collector.requests.size()
+	var again := _new_app(true)
+	root.add_child(again)
+	await ui.wait_until(func() -> bool: return again.screens.is_top("telemetry_consent"), 5000)
+	var future := Time.get_ticks_usec() + 125_000_000
+	again.telemetry.clock_usec = func() -> int: return future
+	for _frame: int in 4:
+		again.telemetry._process(0)
+		collector.poll()
+		await process_frame
+	_check("the old file after failed revocation cannot start collection or contact the loopback receiver",
+		again.telemetry.state == "ask" and again.screens.is_top("telemetry_consent")
+		and again.telemetry.preview_text().is_empty() and collector.requests.size() == before)
+	await ui.close_app(again)

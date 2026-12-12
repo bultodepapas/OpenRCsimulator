@@ -230,7 +230,7 @@ def load_path(path, *, immutable=False):
         access = "public" if public else "authenticated"
     return {
         "repo": repo, "pattern": pattern,
-        "collected_utc": observations[-1][2] if observations else None,
+        "collected_utc": previous[0] if previous is not None else None,
         "last_attempt": attempt, "attempts": attempts,
         "source_utc": source_utc, "source_attempts": source_attempts, "access": access,
         "assets": assets, "intervals": intervals, "release_age": milestones,

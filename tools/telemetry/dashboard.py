@@ -89,7 +89,8 @@ def remote_command(ct, root, env_file, days, weeks, floor):
              f". <(grep -E '^(export )?OPENRC_TELEMETRY_(DATA_DIR|RAW_DIR|AGGREGATES_DIR|RELEASES|SUSPEND_ALL|SUSPEND_RELEASES|TRUST_PROXY|MAX_RAW_BYTES)=' {shlex.quote(env_file)}) && set +a && "
              f"exec runuser -u telemetry -- {shlex.quote(root + '/venv/bin/python')} - "
              f"--days {int(days)} --weeks {int(weeks)} --floor {int(floor)}")
-    return f"pct exec {int(ct)} -- bash -c {shlex.quote(inner)}" if ct else f"bash -c {shlex.quote(inner)}"
+    clean = f"env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin bash -c {shlex.quote(inner)}"
+    return f"pct exec {int(ct)} -- {clean}" if ct else clean
 
 
 def snapshot_path(out):

@@ -7,7 +7,6 @@ duplicate stops with review_required. Only urllib is used for HTTP; the token is
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import json
 import re
@@ -18,7 +17,6 @@ from urllib.parse import urlparse
 
 from . import report as report_mod
 from .contract import ContractError
-from .storage import AGGREGATE_DAYS
 
 MAX_PAGES = 50
 PER_PAGE = 100
@@ -57,7 +55,9 @@ class GitHub:
         local = parsed.scheme == "http" and parsed.hostname in ("127.0.0.1", "localhost")
         if not (parsed.scheme == "https" or local) or not parsed.hostname:
             raise ContractError("github_api")
-        self.base = api_base.rstrip("/").removesuffix("/v3") if parsed.path.rstrip("/") == "/api/v3" else api_base.rstrip("/")
+        self.base = api_base.rstrip("/")
+        if parsed.path.rstrip("/") == "/api/v3":
+            self.base = self.base.removesuffix("/v3")
         self._token = token
         self.timeout = timeout
         self._opener = urllib.request.build_opener(_NoRedirect)
@@ -239,14 +239,12 @@ def publish(agg, contracts, *, week, release, repository, approved_digest, execu
             reviewed_target=None, reconcile_only=False):
     """Recompute, verify the approved digest, record intent, reconcile, then create at most once."""
     repo = canonical_repository(repository)
-    days = report_mod.parse_week(week)
     report_mod.check_release(release)
     if release not in releases:  # an empty allowlist publishes nothing (fail closed, like ingestion)
         raise ContractError("unapproved_release")
     if not report_mod.week_closed(week, now):
         return Result("not_closed", "Sunday's 47-hour rollup window is still open")
-    cutoff = datetime.fromtimestamp(now, tz=timezone.utc).date() - timedelta(days=AGGREGATE_DAYS)
-    if days[0] <= cutoff:
+    if report_mod.week_expired(week, now):
         return Result("review_required", "weekly source retention has expired")
     title, body, digest = report_mod.material(contracts, agg, week, release)
     if digest != approved_digest:
@@ -283,6 +281,10 @@ def publish(agg, contracts, *, week, release, repository, approved_digest, execu
         return Result("review_required", "report digest or publisher changed since the recorded intent")
     if intent["state"] == "published" and not reconcile_only:
         return Result("noop", "already published", intent["issue_number"])
+    if reconcile_only and not intent["create_attempts"] and intent["state"] != "published":
+        if not agg.update_publication(intent, now, state="unknown", create_attempts=1):
+            return _concurrent_result(agg, repo, key, now)
+        intent = agg.get_publication(repo, key)
     try:
         github.verify_target(target, label)
     except ContractError:
@@ -294,10 +296,6 @@ def publish(agg, contracts, *, week, release, repository, approved_digest, execu
         agg.mark_publication_review(intent, now)
         return Result("review_required", "repository ID or name changed; reconcile the original ledger")
 
-    if reconcile_only and not intent["create_attempts"] and intent["state"] != "published":
-        if not agg.update_publication(intent, now, state="unknown", create_attempts=1):
-            return _concurrent_result(agg, repo, key, now)
-        intent = agg.get_publication(repo, key)
     issues, complete = github.list_issues(target.repository_id)
     exact, related = _classify(issues, title, body, key, target, intent["issue_number"])
     if related or len(exact) > 1:

@@ -79,7 +79,8 @@ class CounterCoverage:
         if self.previous is not None:
             elapsed = end - start
             steady_elapsed = mono - self.previous[1]
-            if elapsed < 0 or steady_elapsed < 0 or max(elapsed, steady_elapsed) > 2 * self.INTERVAL or abs(elapsed - steady_elapsed) > 1:
+            clocks_disagree = abs(elapsed - steady_elapsed) > 1
+            if min(elapsed, steady_elapsed) < 0 or max(elapsed, steady_elapsed) > 2 * self.INTERVAL or clocks_disagree:
                 uncertain = tuple(sorted((utc_day(start), utc_day(end))))
                 start = end
         interrupted = self.failed or self.suspended or bool(uncertain)

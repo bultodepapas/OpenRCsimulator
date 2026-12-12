@@ -55,7 +55,10 @@ class FakeGitHub:
                 for name, value in (headers or {}).items():
                     self.send_header(name, value)
                 self.end_headers()
-                self.wfile.write(data)
+                try:
+                    self.wfile.write(data)
+                except BrokenPipeError:
+                    pass  # the read-timeout fixture has already closed the client socket
 
             def do_POST(self):
                 if self.path != "/graphql" or self.headers.get("Authorization") != f"Bearer {TOKEN}":
@@ -155,6 +158,98 @@ class PublisherCase(unittest.TestCase):
 
 
 class GuardTests(PublisherCase):
+    def test_unknown_or_changed_actor_and_visibility_block_creation(self):
+        for field, value in (("visibility", "PUBLIC"), ("visibility", "INTERNAL"),
+                             ("id", "R_new"), ("nameWithOwner", "another/project")):
+            with self.subTest(field=field, value=value), patch.dict(self.fake.repo, {field: value}):
+                with self.agg.transaction() as conn:
+                    conn.execute("DELETE FROM publications")
+                self.assertEqual(self.go().outcome, "review_required")
+                self.assertEqual(self.fake.count("Create"), 0)
+        with self.agg.transaction() as conn:
+            conn.execute("DELETE FROM publications")
+        with patch.dict(self.fake.viewer, {"id": "same_name_different_principal"}):
+            self.assertEqual(self.go().outcome, "review_required")
+        self.assertEqual(self.fake.count("Create"), 0)
+
+    def test_visibility_checked_again_after_discovery(self):
+        self.fake.on_list = lambda: self.fake.repo.update(visibility="PUBLIC")
+        self.assertIn(self.go().outcome, {"pending", "review_required"})
+        self.assertEqual(self.fake.count("Create"), 0)
+
+    def test_restore_first_reconciliation_can_never_blindly_create(self):
+        # An old backup can omit the durable claim. The operator selects recovery mode before resuming writers.
+        self.assertEqual(self.go(reconcile_only=True).outcome, "unknown")
+        self.assertEqual(self.go().outcome, "unknown")
+        self.assertEqual(self.fake.count("Create"), 0)
+        self.fake.add_issue(self.title, self.body)
+        self.assertEqual(self.go(reconcile_only=True).outcome, "published")
+        self.fake.issues.clear()
+        self.assertEqual(self.go(reconcile_only=True).outcome, "review_required")
+        self.assertEqual(self.fake.count("Create"), 0)
+
+    def test_review_binds_both_repository_and_publisher_ids(self):
+        for target in (Target(REPO.lower(), "other-repository", BOT, ACTOR_ID),
+                       Target(REPO.lower(), REPOSITORY_ID, BOT, "other-actor")):
+            result = publish(self.agg, contracts, week=WEEK, release=RELEASE, repository=REPO,
+                             approved_digest=self.digest, execute=True, now=NOW, releases={RELEASE}, bot_author=BOT,
+                             github=self.github, repository_id=target.repository_id, actor_id=target.actor_id,
+                             reviewed_target=TARGET.approval_digest(self.digest))
+            self.assertEqual(result.outcome, "digest_mismatch")
+        self.assertEqual(self.fake.requests, [])
+
+    def test_a_legacy_intent_without_a_pinned_target_never_creates(self):
+        self.agg.create_publication(REPO.lower(), self.key, self.digest, self.title, self.body, BOT, NOW)
+        self.assertEqual(self.go().outcome, "review_required")
+        self.assertEqual(self.fake.count("Create"), 0)
+
+    def test_reviewed_week_fences_a_reducer_started_before_cutoff(self):
+        prepared, resume = threading.Event(), threading.Event()
+        sunday = "2027-01-17"
+        start = unix("2027-01-18T22:59:59Z")
+        def late_writer():
+            with closing(AggStore(self.agg.path)) as writer:
+                prepared.set()
+                self.assertTrue(resume.wait(4))
+                writer.put_rollup(sunday, {}, start)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            flight = pool.submit(late_writer)
+            try:
+                self.assertTrue(prepared.wait(4))
+                self.assertEqual(self.go().outcome, "published")
+            finally:
+                resume.set()
+            with self.assertRaisesRegex(ContractError, "week_frozen"):
+                flight.result()
+        self.assertNotIn(sunday, self.agg.rollup_commits())
+        self.assertEqual(report.material(contracts, self.agg, WEEK, RELEASE)[2], self.digest)
+
+    def test_changed_digest_during_freeze_requires_a_new_review(self):
+        freeze = self.agg.freeze_week
+        with closing(AggStore(self.agg.path)) as writer:
+            def finish_pending_reducer(days):
+                writer.put_day(days[-1], RELEASE, "gpu", "no_data", [], NOW)
+                freeze(days)
+            with patch.object(self.agg, "freeze_week", side_effect=finish_pending_reducer):
+                self.assertEqual(self.go().outcome, "digest_mismatch")
+        self.assertIsNone(self.intent())
+        self.assertEqual(self.fake.requests, [])
+
+    def test_expiry_redacts_frozen_report_and_keeps_claim_state(self):
+        self.fake.post_mode = "drop_before"
+        self.assertEqual(self.go().outcome, "unknown")
+        before = self.intent()
+        cutoff = unix("2027-01-11T00:00:00Z") + 180 * 86400
+        self.agg.purge(cutoff - 1)
+        self.assertEqual(self.intent()["body"], self.body)
+        self.agg.purge(cutoff)
+        after = self.intent()
+        self.assertEqual((after["title"], after["body"]), ("", ""))
+        for k in ("digest", "state", "create_attempts", "issue_number", "review_digest"):
+            self.assertEqual(after[k], before[k])
+        self.assertEqual(self.go(now=cutoff).outcome, "review_required")
+        self.assertEqual(self.fake.count("Create"), 1)
+
     def test_dry_run_prints_plan_without_side_effects(self):
         result = self.go(execute=False, github=None)
         self.assertEqual((result.outcome, result.exit_code), ("dry_run", 0))

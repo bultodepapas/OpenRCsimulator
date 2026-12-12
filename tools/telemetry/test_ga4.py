@@ -109,6 +109,9 @@ class FakeGA:
             rows, totals = [(["shown"], ["5"]), (["shared"], ["1"]), (["copied"], ["1"])], None
         else:
             rows, totals = [], None
+        if dims == ["date"]:
+            first, last = body["dateRanges"][0]["startDate"], body["dateRanges"][0]["endDate"]
+            rows = [(d, m) for d, m in rows if ga_date(first) <= d[0] <= ga_date(last)]
         reply = {"rows": [{"dimensionValues": [{"value": v} for v in d], "metricValues": [{"value": v} for v in m]}
                           for d, m in rows], "metadata": {"timeZone": self.zone, **self.quality.get(key, {})}}
         if totals:

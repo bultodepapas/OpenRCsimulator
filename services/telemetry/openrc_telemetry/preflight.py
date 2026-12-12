@@ -1,5 +1,6 @@
 """Release admission fixtures selected from a separately supplied tagged client schema."""
 
+from functools import lru_cache
 from hashlib import sha256
 import json
 
@@ -79,3 +80,19 @@ def check_catalogue(contracts, allowed, tag, example, client_schema_bytes):
         return False, "unrecognised tagged batch schema or fixture"
     return True, (f"accepted {checked} catalogue fixtures; client_schema_sha256={sha256(client_schema_bytes).hexdigest()} "
                   f"receiver_schema_sha256={contracts.batch_schema_sha256}")
+
+
+@lru_cache(maxsize=4)
+def receiver_compatibility(contracts):
+    """Compute once from the installed validator. Successful GETs only perform tag admission."""
+    canonical = json.dumps(contracts.batch_validator.schema, sort_keys=True, separators=(",", ":"),
+                           ensure_ascii=False, allow_nan=False).encode("utf-8")
+    fingerprint = sha256(canonical).hexdigest()
+    try:
+        path = contracts.schema_dir.parent / "examples" / "batch.json"
+        example = json.loads(path.read_bytes())
+    except (OSError, ValueError):
+        return fingerprint, False
+    tag = "v0.0.0"
+    ok, _message = check_catalogue(contracts, {tag}, tag, example, canonical)
+    return fingerprint, ok

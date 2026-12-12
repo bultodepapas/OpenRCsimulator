@@ -29,6 +29,7 @@ def _parser():
     sub.add_parser("purge", help="delete raw rows older than 48 h and aggregates older than 180 days")
     rollup = sub.add_parser("rollup", help="roll up one closed UTC day")
     rollup.add_argument("--day", required=True, help="YYYY-MM-DD, or 'yesterday'")
+    rollup.add_argument("--if-missing", action="store_true", help="skip a committed day with complete table coverage")
     report = sub.add_parser("report", help="render the deterministic weekly report")
     report.add_argument("--week", required=True, help="YYYY-Www")
     report.add_argument("--release", required=True)
@@ -68,7 +69,8 @@ def purge_margin_s(config):
 def purge_once(config, now, raw=None, agg=None, margin_s=0):
     raw = raw or RawStore(config.raw_path, config.max_raw_bytes)
     agg = agg or AggStore(config.aggregates_path)
-    return {**raw.purge(now, RAW_TTL - margin_s), **agg.purge(now)}
+    # Automatic cleanup runs ahead of the boundary so the oldest UTC date cannot age out between timers.
+    return {**raw.purge(now, RAW_TTL - margin_s), **agg.purge(now + margin_s)}
 
 
 def _automatic_purge(config, raw, agg):
@@ -196,8 +198,23 @@ def _rollup(config, args):
     day = args.day
     if day == "yesterday":
         day = (datetime.fromtimestamp(now, tz=timezone.utc).date() - timedelta(days=1)).isoformat()
+    agg = AggStore(config.aggregates_path)
+    if args.if_missing:
+        start, end = eligibility_window(day)
+        with agg.read_snapshot():
+            expected = agg.rollup_commits().get(day)
+            tables = {}
+            for key in agg.day_statuses(day):
+                release, table = key.split("/", 1)
+                tables.setdefault(release, set()).add(table)
+            if len(tables) == expected and all(names == {"gpu", "vehicle", "cells"} for names in tables.values()):
+                return 0
+        if now < start.timestamp() or now >= end.timestamp():
+            state = "pending" if now < start.timestamp() else "missed"
+            print(f"{state}: {day} has no complete rollup; eligible {start.isoformat()} to {end.isoformat()}", file=sys.stderr)
+            return 2
     contracts = load_contracts(config.schema_dir)
-    raw, agg = RawStore(config.raw_path, config.max_raw_bytes), AggStore(config.aggregates_path)
+    raw = RawStore(config.raw_path, config.max_raw_bytes)
     try:
         results = run_rollup(contracts, raw, agg, day, now, config.releases)
     except ContractError as error:
@@ -221,6 +238,7 @@ def _report(config, args):
     agg = AggStore(config.aggregates_path)
     if args.freeze:
         from .report import freeze_week
+        check_release(args.release)
         freeze_week(agg, args.week, time.time())
     title, body, digest = material(contracts, agg, args.week, args.release)
     if args.format == "json":

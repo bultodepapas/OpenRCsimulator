@@ -8,7 +8,7 @@ const Exercise := "res://data/scenarios/traveling_crosswind_final_v1.json"
 
 
 class TimedCard extends "res://tests/crosswind_landing_card.gd":
-	var usec := PackedInt64Array()
+	var usec := PackedFloat64Array()
 	var started: int
 
 	func commands(session: Node, pilot: RefCounted, clearance: float) -> Dictionary:
@@ -17,7 +17,7 @@ class TimedCard extends "res://tests/crosswind_landing_card.gd":
 		return command
 
 	func accepted_tick(_session: Node, _pilot: RefCounted) -> void:
-		usec.append(Time.get_ticks_usec() - started)
+		usec.append(float(Time.get_ticks_usec() - started))
 
 
 func _initialize() -> void:
@@ -73,13 +73,13 @@ func _run() -> void:
 			return
 		var batches := PackedFloat64Array()
 		for first in range(0, count, 120):
-			var total := 0
+			var total := 0.0
 			for i in range(first, first + 120):
 				total += card.usec[i]
-			batches.append(float(total) / 120.0)
+			batches.append(total / 120.0)
 		var trial := {band = with_band, backend = identity, accepted_ticks = count, native_calls = calls,
 			touchdown_s = landing.touchdown_time_s, construction_usec = construction_usec,
-			tick_usec = distribution(PackedFloat64Array(card.usec)), batch_mean_usec = distribution(batches)}
+			tick_usec = distribution(card.usec), batch_mean_usec = distribution(batches)}
 		report.trials.append(trial)
 	var file := FileAccess.open(output, FileAccess.WRITE)
 	if file == null:

@@ -1,0 +1,182 @@
+"""Release-catalogue admission, receipt coverage and boundary regressions."""
+
+from argparse import Namespace
+from copy import deepcopy
+from hashlib import sha256
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import threading
+import unittest
+from unittest.mock import patch
+
+from starlette.testclient import TestClient
+
+from openrc_telemetry.cli import _rollup, check_release_tag
+from openrc_telemetry.config import Config
+from openrc_telemetry.contract import ContractError
+from openrc_telemetry.counters import CounterCoverage, IngestCounters
+from openrc_telemetry.ingress import create_app
+from openrc_telemetry.limits import RateLimiter
+from openrc_telemetry.rollup import unique_events
+from openrc_telemetry.storage import AggStore, RawStore, StorageUnavailable
+
+from .support import FakeClock, FIXTURE, RELEASE, SCHEMA_DIR, batch, make_config, unix
+
+
+class ReceiverRepairs(unittest.TestCase):
+    def setUp(self):
+        self.directory = TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.root = Path(self.directory.name)
+
+    def test_missing_single_stock_id_blocks_catalogue_check_even_when_tag_is_admitted(self):
+        client_bytes = (SCHEMA_DIR / "batch.schema.json").read_bytes()
+        deployed = json.loads(client_bytes)
+        for event in deployed["properties"]["events"]["items"]["oneOf"]:
+            if event["properties"]["name"]["const"] == "performance_window":
+                event["properties"]["vehicle_id"]["enum"].remove("guaro3d-twin-porter")
+        (self.root / "batch.schema.json").write_text(json.dumps(deployed), encoding="utf-8")
+        (self.root / "report.schema.json").write_bytes((SCHEMA_DIR / "report.schema.json").read_bytes())
+        config = make_config(self.root, schema_dir=self.root)
+        self.assertTrue(check_release_tag(config, RELEASE, FIXTURE)[0])
+        ok, message = check_release_tag(config, RELEASE, FIXTURE, client_schema_bytes=client_bytes)
+        self.assertFalse(ok)
+        self.assertIn("guaro3d-twin-porter", message)
+        ok, message = check_release_tag(make_config(self.root), RELEASE, FIXTURE, client_schema_bytes=client_bytes)
+        self.assertTrue(ok, message)
+        self.assertIn("receiver_schema_sha256=", message)
+
+    def test_public_compatibility_reports_only_requested_tag_and_active_schema(self):
+        config = make_config(self.root)
+        schema = json.loads((SCHEMA_DIR / "batch.schema.json").read_bytes())
+        canonical = json.dumps(schema, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        client = TestClient(create_app(config))
+        response = client.get(f"/v1/compatibility/{RELEASE}")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["Cache-Control"], "no-store")
+        self.assertEqual(response.json(), {"format": 1, "release_id": RELEASE, "compatible": True,
+                                          "schema_sha256": sha256(canonical).hexdigest()})
+        self.assertFalse(client.get("/v1/compatibility/v0.0.1").json()["compatible"])
+        self.assertEqual(client.get("/v1/compatibility/not-a-tag").status_code, 400)
+        suspended = TestClient(create_app(make_config(self.root, suspend_all=True)))
+        self.assertFalse(suspended.get(f"/v1/compatibility/{RELEASE}").json()["compatible"])
+        self.assertFalse(config.raw_path.exists())
+
+    def test_retry_rollup_checks_all_tables_and_never_recreates_expired_input(self):
+        config = make_config(self.root)
+        agg = AggStore(config.aggregates_path)
+        self.addCleanup(agg.close)
+        day = "2026-12-08"
+        args = Namespace(day=day, if_missing=True)
+        with patch("openrc_telemetry.cli.time.time", return_value=unix("2026-12-09T01:30:00Z")):
+            self.assertEqual(_rollup(config, args), 0)
+        with agg.transaction() as conn:
+            conn.execute("DELETE FROM daily_status WHERE day=? AND tbl='vehicle'", (day,))
+        with patch("openrc_telemetry.cli.time.time", return_value=unix("2026-12-09T22:59:59Z")):
+            self.assertEqual(_rollup(config, args), 0)
+        with patch("openrc_telemetry.cli.time.time", return_value=unix("2026-12-10T00:00:00Z")):
+            with patch("openrc_telemetry.cli.run_rollup", side_effect=AssertionError("recomputed complete day")):
+                self.assertEqual(_rollup(config, args), 0)
+            with agg.transaction() as conn:
+                conn.execute("DELETE FROM daily_status WHERE day=? AND tbl='vehicle'", (day,))
+            self.assertEqual(_rollup(config, args), 2)
+
+    def test_capacity_retries_conflicts_and_original_receipt(self):
+        raw = RawStore(self.root / "raw.sqlite")
+        self.addCleanup(raw.close)
+        self.assertEqual(raw.ingest("a", "d", "s", [1], b"one", 10), "accepted")
+        with raw.connection() as conn:
+            raw.max_bytes = raw._size(conn)
+        self.assertEqual(raw.ingest("a", "d", "s", [1], b"one", 20), "duplicate")
+        self.assertEqual(raw.ingest("a", "e", "s", [1], b"two", 20), "conflict")
+        self.assertEqual(raw.ingest("b", "e", "s", [1, 2], b"two", 20), "conflict")
+        with self.assertRaises(StorageUnavailable):
+            raw.ingest("b", "f", "s", [2], b"new", 20)
+        self.assertEqual((raw.count(), raw.newest_receipt()), (1, 10))
+
+    def test_config_requires_finite_rates_positive_capacities_and_bursts_at_least_one(self):
+        for name, value in [("CLIENT_REFILL_PER_S", "inf"), ("GLOBAL_REFILL_PER_S", "nan"),
+                            ("GLOBAL_BURST", "0.5"), ("CLIENT_BURST", "0"), ("MAX_CLIENTS", "0"),
+                            ("MAX_RAW_BYTES", "-10")]:
+            with self.subTest(name=name), self.assertRaises(SystemExit):
+                Config.from_env({"OPENRC_TELEMETRY_" + name: value})
+        self.assertEqual(Config.from_env({"OPENRC_TELEMETRY_GLOBAL_REFILL_PER_S": "0"}).global_refill_per_s, 0)
+        self.assertEqual(RateLimiter._wait(1, 5e-324), 900)
+
+    def test_key_rotation_runs_during_idle_lifespan(self):
+        rotated = threading.Event()
+        generations = 0
+
+        def key():
+            nonlocal generations
+            generations += 1
+            if generations >= 2:
+                rotated.set()
+            return bytes([generations % 256]) * 32
+
+        clock = FakeClock(0)
+        limiter = RateLimiter(2, 1, 10, 1, rotate_seconds=0.03, monotonic=clock, key_source=key)
+        app = create_app(make_config(self.root), limiter=limiter)
+        with TestClient(app):
+            limiter.check("fixture")
+            clock.now += 0.03
+            self.assertTrue(rotated.wait(2))
+            self.assertEqual(limiter.tracked_clients(), 0)
+
+    def test_coverage_does_not_turn_a_restart_gap_or_failed_flush_into_a_verified_day(self):
+        now = FakeClock(unix("2026-12-11T23:59:00Z"))
+        agg = AggStore(self.root / "agg.sqlite")
+        self.addCleanup(agg.close)
+        c = IngestCounters()
+        monitor = CounterCoverage(c, agg, now, now, False)
+        self.assertEqual(agg.ingress_coverage("2026-12-10"), "unknown")
+        monitor.checkpoint()
+        now.now += 120
+        monitor.checkpoint()  # observe all of the first minute of the 12th across midnight
+        self.assertEqual(agg.ingress_coverage("2026-12-11"), "partial")
+        # Fast-forward over successful contiguous checkpoints. The real sixty-second interval is
+        # restored for the clock jump and failed-write cases below.
+        with patch.object(monitor, "INTERVAL", 86400):
+            now.now += 1439 * 60
+            monitor.checkpoint()
+        self.assertEqual(agg.ingress_coverage("2026-12-12"), "verified")
+        monitor.checkpoint()
+        now.now += 60
+        c.add("accepted", now())
+        with patch.object(agg, "add_ingest_counts", side_effect=StorageUnavailable):
+            with self.assertRaises(StorageUnavailable):
+                monitor.checkpoint()
+        monitor.checkpoint()
+        self.assertEqual(agg.ingest_counts("2026-12-13"), {"accepted": 1})
+        restarted = CounterCoverage(c, agg, now, now, False)
+        restarted.checkpoint()
+        self.assertEqual(agg.ingress_coverage("2026-12-13"), "partial")
+        # Skipping an entire date or moving time backwards must never backfill it as covered.
+        now.now += 3 * 86400
+        restarted.checkpoint()
+        self.assertEqual(agg.ingress_coverage("2026-12-15"), "unknown")
+        now.now -= 4 * 86400
+        restarted.checkpoint()
+        self.assertEqual(agg.ingress_coverage("2026-12-12"), "partial")
+
+    def test_overlapping_workers_and_refusals_do_not_certify_intake(self):
+        agg = AggStore(self.root / "agg.sqlite")
+        self.addCleanup(agg.close)
+        day = "2026-12-12"
+        agg.add_ingest_counts([], coverage=[(day, 0, 3600, False, False)])
+        agg.add_ingest_counts([], coverage=[(day, 100, 86400, False, False)])
+        self.assertEqual(agg.ingress_coverage(day), "partial")
+        day = "2026-12-13"
+        agg.add_ingest_counts([(day, "rejected:schema", 1)], coverage=[(day, 0, 86400, False, False)])
+        self.assertEqual(agg.ingress_coverage(day), "partial")
+
+    def test_common_rollup_events_do_not_need_serialization_and_collisions_keep_exact_identity(self):
+        first = batch(1)
+        with patch("openrc_telemetry.rollup.encode", side_effect=AssertionError("unexpected serialization")):
+            self.assertEqual(len(list(unique_events([first]))), 1)
+        self.assertEqual(len(list(unique_events([first, deepcopy(first)]))), 1)
+        alternate = deepcopy(first)
+        alternate["events"][0]["interval_count"] = float(alternate["events"][0]["interval_count"])
+        with self.assertRaisesRegex(ContractError, "conflicting_event"):
+            list(unique_events([first, alternate]))

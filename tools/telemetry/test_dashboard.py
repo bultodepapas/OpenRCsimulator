@@ -206,10 +206,10 @@ class DashboardCase(unittest.TestCase):
 
     def test_remote_command_quotes_and_filters_environment(self):
         command = dashboard.remote_command("404", "/opt/x y", "/etc/e", 30, 4, 20)
-        self.assertTrue(command.startswith("pct exec 404 -- bash -c "))
+        self.assertTrue(command.startswith("pct exec 404 -- env -i "))
         self.assertIn("runuser -u telemetry", command)
         self.assertIn("OPENRC_TELEMETRY_", command)
-        self.assertTrue(dashboard.remote_command("", "/opt/r", "/etc/e", 1, 1, 20).startswith("bash -c "))
+        self.assertTrue(dashboard.remote_command("", "/opt/r", "/etc/e", 1, 1, 20).startswith("env -i "))
 
     def make_archive(self, directory):
         """A GitHub history archive written through tools/analytics/github_history.py's own storage functions."""
