@@ -16,9 +16,11 @@
 
 The request is deliberately unthreaded, with bounded JSON and a processed-frame timeout, to preserve responsive startup and quit. Reassess transport separately before downloading large packages.
 
+**Open discovery risk.** If preferences are locked, the current [fallback](../../app/app_state/preferences.gd#L96-L102) can return the automatic-check default. Reproduce with an opted-out exported profile and a due cache. Until a preference is resolved, the proposed policy suppresses automatic update traffic. This is a separate fix from download support.
+
 ## Installation handoff
 
-The [combined installation and update plan](desktop-installation/plan.md) defines the player choices, installation ownership and delivery order. The [December study](../research/desktop-delivery-investigations/DT-UPD-01/updates.md) reconciles the previous research branch, maps the quit path and compares recovery strategies. Its [Linux process interruption experiment](../research/desktop-delivery-investigations/DT-UPD-01/updates.md#linux-interruption-experiment) leaves native acceptance open.
+The [combined installation and update plan](desktop-installation/plan.md) defines the player choices, installation ownership and delivery order. The [December study](../research/desktop-delivery-investigations/DT-UPD-01/updates.md) reconciles the previous research branch, maps the quit path and compares recovery strategies. Its [Linux process interruption experiment](../research/desktop-delivery-investigations/DT-UPD-01/updates.md#linux-interruption-experiment) leaves native acceptance open. The [independent review](../research/desktop-delivery-investigations/DT-UPD-01/adversarial-review.md) adds counterexamples and required tests to that study.
 
 - Keep discovery hints separate from installation authority. The [source override](../../app/app_root.gd#L3673-L3683), API digest and browser URL must never direct a privileged or unattended write. Re-resolve an offer through the qualified trust client and require an explicit download choice.
 - Treat a portable copy as player-owned. Use assisted download until the player chooses a managed location with independent repair. Delegate external package formats to their own update manager.
@@ -46,8 +48,8 @@ The proposed downloader needs a manually installed bootstrap build; older client
 | --- | --- |
 | Offer and download | Show version, notes, actual transfer bytes and free-space requirement; ask before downloading. Support progress, pause/cancel/retry; pause heavy work during flight. |
 | Channel preferences | Decide explicitly whether the proposed stable-default/preview-opt-in policy should replace today's build-following default. Keep checking and automatic-download preferences separate. |
-| Ready to apply | Offer Restart and update or Install when I exit. Reuse Workshop/recording exit guards; cancelled or failed saves cancel apply. Never force restart or replace during flight. |
-| Freshness | Refresh trust before apply and recheck authorization/expiry after exit guards. Offline/expired metadata leaves the candidate ready for later and the installed game playable; still-valid metadata cannot promise instant withdrawal. |
+| Ready to apply | Offer Restart and update or Later on qualified managed installations. Defer install on exit. Require a one-use quit authorization. Any discard, cancellation or save failure invalidates it even after a successful retry. Never force restart or replace during flight. |
+| Freshness | Refresh trust before apply. After exit guards, compare with the latest durable trust state under a shared lock immediately before activation. A newer incomplete view blocks the operation. Offline/expired metadata leaves the candidate ready for later and the installed game playable; still-valid metadata cannot promise instant withdrawal. |
 | Recovery or fallback | Keep the previous complete install until health/retention checks pass. Unwritable or unqualified installations get verified download, folder access and instructions without automatic elevation. |
 | Larger fallback | If a delta fails, disclose the full-package transfer size and obtain the player's consent. Explain failure and recovery without reporting success. |
 
@@ -79,13 +81,13 @@ Only 00 and 04a below have delivered scope. The remaining rows are dependencies 
 | **DT-UPD-00** | Research complete within the dated scope above; no native updater acceptance. |
 | **DT-UPD-01** | Compare a minimal helper, pinned Velopack no-stub, Mac Sparkle and optional per-user Windows installer. Freeze legacy ownership, licenses/dependencies and recovery topology. A real export must launch directly, update with receipts intact and recover after interruption. |
 | **DT-UPD-02** | Choose native/publisher libraries and the descriptor format; qualify maintained TUF against the envelope comparison: native/reference interoperability, verified EOF, durable latest-root/high-water storage, corrupt-cache rejection, role rotation, offline key backup and renewal/recovery. |
-| **DT-UPD-03** | After trust selection, verify exact public assets and publish immutable/versioned metadata before channel timestamp promotion. Prove concurrent-tag/site retries preserve metadata and root history. |
+| **DT-UPD-03** | After trust selection, verify exact public assets and publish immutable/versioned metadata before channel timestamp promotion. Prove reversed tag completion, interrupted promotion and site retries preserve Latest, channel order, metadata and root history. |
 | **DT-UPD-04a** | Discovery/notice implemented. The [original result](https://github.com/bultodepapas/OpenRCsimulator/blob/5a1891d771a49037d3d3dae4923daf50611e294b/docs/plans/github-updates.md#implementation-sequence-and-acceptance) records 96 policy checks, 46 notice checks and seven consumer tests. Native and 1080p review of this revised UI remain open; those results do not qualify download or trust. |
 | **DT-UPD-04** | Build bounded streaming/resume, cancellation, rate-limit/offline handling and localized accessible download UI on the qualified trust/publication contract. |
-| **DT-UPD-05** | Windows adapter: writable local install, locked DLLs, paths/process ownership, every fault boundary, real shortcuts and reboot recovery. |
-| **DT-UPD-06** | Linux adapter: executable modes, native sidecars, local filesystem and launch-path fault/reboot matrix. |
+| **DT-UPD-05** | Windows adapter with one owner for Setup, repair, helper and removal. Test replaced shortcuts, locked DLLs, local rights, interrupted uninstall and reboot. |
+| **DT-UPD-06** | Linux adapter with physical paths pinned for the full process lifetime, executable modes, native sidecars, local filesystem and launch-path fault/reboot matrix. |
 | **DT-UPD-07** | Native Mac adapter: universal app plus receipts, quarantine/translocation, permissions, restart and failure matrix. |
-| **DT-UPD-08** | Bind rendered-Home health acknowledgement to the transaction, including renderer recovery restart; qualify profile/Workshop/recording upgrades and rollback. |
+| **DT-UPD-08** | Require admission before profile access, qualified restart succession and fresh proof of responsive Home with package and data service health. Interrupt recovery itself. This blocks activation in 05–07. |
 | **DT-UPD-09** | In parallel, benchmark HDiffPatch/Butler-Wharf with librsync baseline and conditional chunk comparison. Cover adjacent/skipped, code/asset/native/engine and same-source repeat exports; record actual bases, transfer, CPU/time/RAM/disk and exact identity. |
 | **DT-UPD-10** | Only after the full-package path and measurements pass, adopt a winning optional delta: exact base, bounded patcher, no long chains, full fallback and unchanged package/replay identity. |
 | **DT-UPD-11** | Rehearse downloaded bootstrap and end-to-end native update, rollback, withdrawal, stale channel, lost key and paused rollout. |
@@ -93,7 +95,7 @@ Only 00 and 04a below have delivered scope. The remaining rows are dependencies 
 
 ## Rollout, operation and stop conditions
 
-Promote authenticated channel metadata only after public assets pass downloaded-byte verification. Publish immutable targets/versioned metadata before `timestamp.json`; retain root history and test concurrent retries. Withdrawal is authenticated policy, not rewritten archives. Metadata ordering and game-version downgrade policy are separate.
+Treat public visibility, Latest, website links and signed channel metadata as separate publication steps. Promote the last three only after public assets pass downloaded-byte verification. Publish immutable targets/versioned metadata before `timestamp.json`; retain root history and test concurrent retries. Withdrawal is authenticated policy, not rewritten archives. Metadata ordering and game-version downgrade policy are separate.
 
 [Trust-role lifetimes](../research/desktop-delivery-investigations/DT-UPD-00/reuse-spikes.md#spike-a--standard-trust-on-static-github-hosting) remain hypotheses. Online timestamp renewal cannot renew expired offline-signed targets. Lapsed trust disables installation, not play. Document bootstrap recovery across key rotation.
 

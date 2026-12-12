@@ -1,0 +1,16 @@
+CONTROL Windows kernel fixture passes without ground DLL or legal directory
+CONTROL Windows kernel fixture also passes with a dummy ground DLL and extra member
+CONTROL Mac synthetic bundle verification unchanged after removing execute permission
+CONTROL mocked stable create requests Latest before downloaded bytes fail verification
+CONTROL pointer recovery interrupted before replace, retry stops at existing select-A
+MODEL separate retry names and state inspection recover A with a foreign file intact
+CONTROL pointer cached executable directory reads A, fresh proc path reads A
+CONTROL pointer open game handle A, current lookup B, held directory lookup A
+CONTROL pointer old fixture marker matches before the new child writes an acknowledgement
+CONTROL pointer rollback to A retains simulated pre-health profile change
+CONTROL exchange cached executable directory reads B, fresh proc path reads A
+CONTROL exchange open game handle A, current lookup B, held directory lookup A
+CONTROL exchange old fixture marker matches before the new child writes an acknowledgement
+CONTROL exchange rollback to A retains simulated pre-health profile change
+CONTROL legacy duplicate kind starts ZIP, unknown windows-setup token remains idle
+CONTROL legacy mobile share retains an unrelated query and fragment

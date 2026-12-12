@@ -61,3 +61,24 @@ python3 -B -m unittest tools.release.test_elf_audit tools.release.test_legal_man
 node --test site/test_downloads.cjs
 python3 -B -m unittest discover -s research/github-updates -p 'test_*.py'
 ~~~
+
+## Independent review controls
+
+[Review and interpretation](../../../docs/research/desktop-delivery-investigations/DT-UPD-01/adversarial-review.md) · [Python controls](check_review.py) · [Website controls](check_links.cjs) · [Expected transcript](review-observations.txt)
+
+The inspected revision is [3c42d69](https://github.com/bultodepapas/OpenRCsimulator/tree/3c42d699145f96e882e65809dbeb896449ad66ca). Run from this revised checkout, which adds the controls alongside the same implementation. Use the Linux interruption prerequisites above, a readable procfs, Git, Node and an executable temporary volume. Python starts a temporary copy of `/usr/bin/sleep`. The publication case uses the repository's local Git fixture with a mocked GitHub command runner.
+
+~~~sh
+set -eu
+lab=research/github-updates/desktop-delivery
+scratch=$(mktemp -d)
+trap 'rm -f "$scratch/result.txt" && rmdir "$scratch"' EXIT
+findmnt -T "$scratch" -n -o FSTYPE
+{
+  TMPDIR="$scratch" python3 -B "$lab/check_review.py"
+  node "$lab/check_links.cjs" . --review
+} > "$scratch/result.txt"
+diff -u "$lab/review-observations.txt" "$scratch/result.txt"
+~~~
+
+Repeat with `TMPDIR` on each volume. A `CONTROL` line records an expected counterexample or discriminating observation on the reviewed inputs. The `MODEL` line illustrates a recovery strategy with a simulated abandoned temporary entry. Matching results on ext4 and tmpfs establish reproducibility within this scope. If the implementation changes and rejects a former counterexample, reassess the finding before changing the expectation.

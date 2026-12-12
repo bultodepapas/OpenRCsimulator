@@ -208,7 +208,7 @@ unqualified for full hardware acceptance.
 
 ### Desktop delivery
 
-[DT-09 and DT-UPD-01, 2026-12-12](desktop-delivery-investigations/DT-UPD-01/installation.md) covers optional installation beside the three portable ZIPs. The [update study](desktop-delivery-investigations/DT-UPD-01/updates.md) compares the historical branch, current code and Linux interruption results. [Combined plan](../plans/desktop-installation/plan.md) · [Reproduce the experiments](../../research/github-updates/desktop-delivery/README.md).
+[DT-09 and DT-UPD-01, 2026-12-12](desktop-delivery-investigations/DT-UPD-01/installation.md) covers optional installation beside the three portable ZIPs. The [update study](desktop-delivery-investigations/DT-UPD-01/updates.md) compares the historical branch, current code and Linux interruption results. [Independent review](desktop-delivery-investigations/DT-UPD-01/adversarial-review.md) · [Combined plan](../plans/desktop-installation/plan.md) · [Reproduce the experiments](../../research/github-updates/desktop-delivery/README.md).
 
 [DT-UPD-00, 2026-11-17](desktop-delivery-investigations/DT-UPD-00/README.md)
 investigates GitHub-only game updates: current-source audit, framework comparison,
