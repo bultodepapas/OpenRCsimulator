@@ -16,8 +16,10 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var output := ""
+	var expected_world := ""
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--out="): output = argument.trim_prefix("--out=")
+		elif argument.begins_with("--expect-world="): expected_world = argument.trim_prefix("--expect-world=")
 	if output.is_empty() or FileAccess.file_exists(output):
 		printerr("Supply --out=<new JSON file>.")
 		quit(2)
@@ -48,6 +50,13 @@ func _run() -> void:
 	config.seed = 1 # Odd seed also exercises the opposite circuit direction to the matrix.
 	var configured: Dictionary = fleet.configure(player, field.field, "club_field", config, false, false)
 	var failure := "" if configured.ok else str(configured.errors)
+	var airspace: Dictionary = fleet.status().airspace_report
+	if failure.is_empty() and (not airspace.get("collision_enabled", false) \
+			or airspace.get("collision_world_identity", "") != collision.world.get("identity", "") \
+			or airspace.get("proxy_count", 0) != collision.world.get("proxies", []).size()):
+		failure = "The admitted companion airspace differs from the stock collision inventory."
+	if failure.is_empty() and not expected_world.is_empty() and airspace.collision_world_identity != expected_world:
+		failure = "The admitted collision world differs from --expect-world."
 	var completed := 0
 	var min_clearance := INF
 	if failure.is_empty():
@@ -72,7 +81,7 @@ func _run() -> void:
 	var report := {format = "openrc-companions-production v1", complete = completed == TICKS and failure.is_empty(),
 		failure = failure, ticks = completed, requested_ticks = TICKS, physics_hz = 240,
 		count = 3, seed = 1, weather = "calm", min_clearance_m = min_clearance if is_finite(min_clearance) else null,
-		engine = Engine.get_version_info().string,
+		engine = Engine.get_version_info().string, airspace = airspace, expected_world = expected_world,
 		scope = "Full production manager/session callbacks, Club collision inventory and lake context. No rendering/audio or long-session resource-soak claim."}
 	fleet.free()
 	player.free()

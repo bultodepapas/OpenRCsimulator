@@ -558,9 +558,55 @@
     "live_companions": "OPENRC_SCENERY=1, default Club assets"
   },
   "live_companions": {
+    "airspace": {
+      "aircraft_radius_m": 0.905097348146863,
+      "center_east_m": 0.0,
+      "center_north_m": 199.0,
+      "collision_enabled": true,
+      "collision_world_identity": "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664",
+      "corridors": [
+        {
+          "center_height_m": 35.0,
+          "max_height_m": 39.9050973481469,
+          "min_height_m": 30.0949026518531,
+          "slot": 0
+        },
+        {
+          "center_height_m": 55.0,
+          "max_height_m": 59.9050973481469,
+          "min_height_m": 50.0949026518531,
+          "slot": 1
+        },
+        {
+          "center_height_m": 75.0,
+          "max_height_m": 79.9050973481469,
+          "min_height_m": 70.0949026518531,
+          "slot": 2
+        }
+      ],
+      "count": 3,
+      "exclusion_margin_m": 30.0,
+      "geometry_sha256": "f21bf50fff4e34ca54ce80793c895ff19f88f632f5d142a64840403d9b53fd01",
+      "ground_upper_m": 0.007,
+      "identity": "9e9392581430f109e388e1a1b699f241aac168a4aa9b4f8c6acdab262c108fa7",
+      "inner_radius_m": 67.0949026518531,
+      "lake_identity": "bcc3774dc2ef339bac49aaec42b6a47b6b6d1104470d9fff35db242f6ab61efa",
+      "minimum_vertical_gap_after_allowances_m": 15.0949026518531,
+      "obstacle_clearance_m": 2.0,
+      "outer_radius_m": 92.9050973481469,
+      "policy": "openrc-ai-static-circuit v1",
+      "protected_proxy_count": 72,
+      "proxy_count": 6214,
+      "radial_allowance_m": 10.0,
+      "radius_m": 80.0,
+      "scope": "nominal_circuit_corridor",
+      "surfaces_sha256": "16a10df8f7ce00463f99b27e9cc2ae82bbc64f1db0d0bd3e677c28dace7a88fa",
+      "vertical_allowance_m": 2.0
+    },
     "complete": true,
     "count": 3,
     "engine": "4.8-beta2 (official)",
+    "expected_world": "f6b5825b0d10416d78981bcf2d4e8a1a26b3d905114fbdff4617f6a692aa3664",
     "failure": "",
     "format": "openrc-companions-production v1",
     "min_clearance_m": 34.5677852280569,
@@ -585,8 +631,9 @@
       "engine_log_sha256": "772765aa193336173e354e70d93e9dd8fe7c3db4c009599b02d62c1339ca6be2"
     },
     "three_companions": {
-      "checked_sha256": "f17983469514c6c3bed03e81de7706ab572db1f00f1d2fc97e2c4ce48dad89df",
-      "engine_log_sha256": "a40ca3b423ecf63a4ec2b55acf87de2b595644ff453677adde82f747b296ea5d"
+      "ok": true,
+      "report_sha256": "c632988ab90c6ca61dcf1453ccc618654eaff107338b3ea3fb5e47aeb8617dec",
+      "log_sha256": "5b618d5255bfbe22c449f2846c416d8641d1c94f944cffc007383e50c8e9341e"
     },
     "world": {
       "checked_sha256": "25b775331ed7093935a4c21702e41e6aeb34fe367de98419d22e9d884cbfe036",
@@ -607,6 +654,215 @@
     "profile": {
       "checked_sha256": "502f7be7f04bdae99e6ed63b6d18de59646e20d3bacb8fb76bbfdfd197b3a037",
       "engine_log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26"
+    },
+    "disabled_scenery": {
+      "ok": false,
+      "report_sha256": "8e5e7d0082475a8dd8c374023a9463587b27cb3b616c62ee27a86586c2567c2e",
+      "log_sha256": "36259476e072a65944272cdf0928c0e2fe3a6f7674c26bf0dd5f25ce69efe29b"
+    },
+    "home_companions": {
+      "ok": true,
+      "report_sha256": "4d622c8615f2459edc57e3c781915f922a2b6ccc7cdedb362a04a9d4b531a33e",
+      "log_sha256": "35e4b37dbd133c4a9b6207b852863a9f59810598868ad32796cd6dbb036d5148"
+    },
+    "linux_fleet": {
+      "ok": true,
+      "report_sha256": "03b19941aa1c9dec92a24b036e6139d59e67910e22d3ad262f262bb42b537b83",
+      "log_sha256": "5b2f111181d6dbcd57fd4731e94ac2ea1a6a04d41fbc39d90a2f1adce4ced565"
+    },
+    "linux_session": {
+      "ok": true,
+      "report_sha256": "ff8eb4dfffe310cf9633e2067b74a6d2b4aeab8b94e5b40142c4063c1d13a059",
+      "log_sha256": "a5ecdaf1e0be5e264afe023bf96e925a485c375b809c3404ed6648dc46f7f23c"
+    },
+    "linux_replay": {
+      "ok": true,
+      "report_sha256": "5aeb47c81bbf059b11112d960d57e6d2a3703c53cef831b19f38bfcb8f744555",
+      "log_sha256": "46e95ddff8560ab5539015701b0bbdc64d1a0914094a1c42b2bdd86ebefaf022"
+    },
+    "local_main_install": {
+      "ok": true,
+      "report_sha256": "e47dd482a89623c8f1d738b9a4659d8f8dd7fcf545f98e557b87a33f34010ec7",
+      "log_sha256": "a5ecdaf1e0be5e264afe023bf96e925a485c375b809c3404ed6648dc46f7f23c"
+    }
+  },
+  "production_probe_sha256": "18132874839a83564d3e656990c9137de4e02be5acb78ebe176ecf8f816c60cc",
+  "disabled_scenery_control": {
+    "complete": false,
+    "failure": "The admitted collision world differs from --expect-world.",
+    "ticks": 0,
+    "world": "fef89632435dd0ab5967428593ae6c71e6a98ed466b5c0647e3787697777081c",
+    "proxies": 3474
+  },
+  "original_three_companion_probe": {
+    "checked_sha256": "f17983469514c6c3bed03e81de7706ab572db1f00f1d2fc97e2c4ce48dad89df",
+    "engine_log_sha256": "a40ca3b423ecf63a4ec2b55acf87de2b595644ff453677adde82f747b296ea5d"
+  },
+  "linux_install": {
+    "binary_sha256": "fe600384a3a14b06e5130aaf12d10ce43f3f7645f4d3c0f973f551719dc0f7f1",
+    "mirrors": 145,
+    "oracle_verdicts": {
+      "electric": "pass",
+      "electric_stage": "pass",
+      "gear": "pass",
+      "glow": "pass",
+      "glow_stage": "pass",
+      "helicopter": "pass",
+      "helicopter_stage": "pass",
+      "legacy_ground": "pass",
+      "liquid": "pass",
+      "liquid_stage": "pass",
+      "negative_control": "fail",
+      "prescribed_stage": "pass",
+      "propeller": "pass",
+      "stage_oracle": "pass",
+      "trajectory": "pass",
+      "wake": "pass",
+      "wake_spatial": "pass",
+      "weather": "pass",
+      "weather_stage": "pass"
+    },
+    "fleet_checks": 638,
+    "native_session_checks": 368,
+    "native_replay_checks": 249
+  },
+  "physical_m1": {
+    "source_install": {
+      "source": "fa0115b6f2022364ce985414342b2e8048cc7dec",
+      "binary": "672df2d0cee2393184b4cf82b4c6ed5818076106239177f3e5b57c08ec6bc726",
+      "engine": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80",
+      "os": "27.2.1",
+      "os_build": "26B131",
+      "mirrors": 145,
+      "oracles": 18
+    },
+    "sdk": "27.2",
+    "materialization": {
+      "verified_blobs": 7295,
+      "materialized_crlf": 33,
+      "source": "fa0115b6f2022364ce985414342b2e8048cc7dec"
+    },
+    "world_before": {
+      "ok": false,
+      "report_sha256": "81c364823acb322066cd0ad3e6239d3e19cfc9a537597cd33106263c0545e06c",
+      "log_sha256": "367518885566d61087590088507bae42b4d0ae88ede14cc87187eeaa879a0097"
+    },
+    "world_after": {
+      "ok": true,
+      "report_sha256": "ba3cf932d902f6bc860e0cbdc38a69ff358082fbdaa50523b8b4b0f9d3e93ad1",
+      "log_sha256": "d2c70e4f678d5307cd7f25382133741e71edfbf3ae271c75085250a39af95713"
+    },
+    "native_guard": {
+      "ok": true,
+      "report_sha256": "a82e8ad787056c155d7bc79acf9df94da36597a7ae53f12f6190549b69911c29",
+      "log_sha256": "7bb8b2af8036a362829aa4ee70a1e0a76c5eeccab54c7ae84242e674b35bd63e"
+    },
+    "guard_checks": 307,
+    "checks": {
+      "installed-stage": {
+        "ok": true,
+        "report_sha256": "1dc36dee828e45b4a6a520f0ada8ee3a2a6634bd8690fc5c890bbc039d9d2156",
+        "log_sha256": "3bd916567d6240a5a0fc73527873d62a030b34775e324509afbceefe0f9f5e31"
+      },
+      "installed-lifecycle": {
+        "ok": true,
+        "report_sha256": "a7746dc77200255d3a582ba7d109be2fcd56347c9305980e89ac15437ed70db6",
+        "log_sha256": "a6d08c70cbcca1fdfa8fb6821fc14c7c97c756fca75bdce89bf1b70a292d028c"
+      },
+      "installed-replay": {
+        "ok": true,
+        "report_sha256": "74cd865a2055c9c5b3539340a1391c0a9f52e04282f4f2bfb72a005679605f4c",
+        "log_sha256": "947ba1fddf09329eadfafeff8ea8fa0806c62437d86a842a92a1a58a0fe84bcd"
+      },
+      "installed-default-route": {
+        "ok": true,
+        "report_sha256": "ece948e0a69bcd58928a1194294d5fb314469e6cc622ad776a2b826f91b30d27",
+        "log_sha256": "d016471bee6573ab1caa7431040f5ee9b9bed4dbb8a853dafffb71ac47dbb899"
+      },
+      "import-before": {
+        "ok": true,
+        "report_sha256": "f672af81f67b1cb0d6b0a5dc9ec7af39f12c2a26571579427368995b2945d9b5",
+        "log_sha256": "030fc3e5524c129129e304da0ed82b22c53aaf83255964a5249647f622c9410c"
+      },
+      "import-after": {
+        "ok": true,
+        "report_sha256": "16fbd2306cc20badfc434ac3047436ba474190ded4f0db80daf2bee402d772ff",
+        "log_sha256": "707a221f618de9b8bea176c50da5fb421e18044f1a848a6b4a08182906ade653"
+      }
+    },
+    "automatic_default_checks": 76,
+    "home": {
+      "complete": true,
+      "aircraft": "jensen-das-ugly-stik-60",
+      "actual_backend": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "672df2d0cee2393184b4cf82b4c6ed5818076106239177f3e5b57c08ec6bc726",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "tick_at_first_draw": 12,
+      "viewport": [
+        2880,
+        1800
+      ],
+      "renderer": "mobile",
+      "audio": "CoreAudio",
+      "vsync": 1,
+      "shutdown": {
+        "audio_released": true,
+        "elapsed_usec": 25121,
+        "preparation_drained": true,
+        "remaining_playbacks": 0,
+        "settings_removed": true,
+        "timeout_usec": 1000000,
+        "tracked_playbacks": 2
+      },
+      "sha256": "cb4f8696f38ad6be9ddea1837b0cb208589e0eebb0cf0bfce7d1fba8f1ad0d64",
+      "checked": {
+        "ok": true,
+        "report_sha256": "a9040809ec3fc4d3da22709b6a98fe19ac777a9c7ac843c760105bbc5d88975e",
+        "log_sha256": "80184e5fce1b8fbde6dc8f04f55bbf0b3b97716d457e58e5c15bf168368cab26"
+      }
+    },
+    "second_aircraft": {
+      "aircraft": "f4u-corsair-250",
+      "context_calls": 4,
+      "domain": {
+        "aircraft": "f4u-corsair-250",
+        "battery": "ideal",
+        "ok": true,
+        "profile": "production",
+        "reason": "",
+        "start": "airborne",
+        "start_sha256": "e42a66c72a7510ccebd875bffa4fa20d822bf7860d07fe07ec6d9b99eb9b646f",
+        "weather": "calm"
+      },
+      "path": "res://data/aircraft/f4u_corsair_250.json",
+      "stage_calls": 16,
+      "status": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "672df2d0cee2393184b4cf82b4c6ed5818076106239177f3e5b57c08ec6bc726",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "ticks_advanced": 4
+    },
+    "corsair_check": {
+      "ok": true,
+      "report_sha256": "1ae6406c3f71071fe0398217d22c9c7a74041fc0aa53209820dd1c50de2ef11b",
+      "log_sha256": "33b9a542ffb55646450baff0d28a15dedbfed9bdce80477a9f854226b16bcb44"
     }
   }
 }
