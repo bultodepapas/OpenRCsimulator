@@ -151,6 +151,36 @@
       "completion": "Home statistics summary: 13 checks, 0 failed",
       "log_sha256": "0a8f89742fa7c356141d0512f13a3959112b0daa27b9b23ae1b18800ad16f74e",
       "fixture_sha256": "52ebb6a7945bb18734e149f6ae7a11c11dd23591391eebd95f9520453b1780ba"
+    },
+    {
+      "fixture": "test_camera_magnifier.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 5,
+      "completion": "all 28 magnifier checks passed",
+      "log_sha256": "0fed6ab8e5d1677005fe13988c9169dd561677a14b64bd08a71e24a5d408c07b",
+      "fixture_sha256": "84b0736df4ba3503aeb8108766a6cc1d0a6d5ffbc399f6cecb0658511d9d0cfc"
+    },
+    {
+      "fixture": "test_ui_time_of_day_pause.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 5,
+      "completion": "all TOD-08b pause UI checks passed",
+      "log_sha256": "2718338fe63629ea39b21c30c4a29453de0f64790afb1c0e60b2e7b2a6f2535f",
+      "fixture_sha256": "91908d3834f558c769a74f948f64f9ba1c45c71ca38c1d7903d6c621f5b5f95a"
+    },
+    {
+      "fixture": "test_flight_audio_accepted.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 0,
+      "completion": "FlightAudio accepted endpoints: 37 checks, 0 failed",
+      "log_sha256": "f3a707c7955e9b9631858e839d4d868efaa0fa3084bec01600110ca5ce777b94",
+      "fixture_sha256": "668bd76f787d89afd54300aecc64eeb84747cea50141c5ace570b140ff960ef7"
     }
   ],
   "settings_poll": [

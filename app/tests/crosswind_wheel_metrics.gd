@@ -78,4 +78,7 @@ static func sample(session: Node, wheel: int) -> Dictionary:
 			result.longitudinal_force_n = M.dot(force, frame.heading)
 			result.lateral_force_n = M.dot(force, frame.side)
 	result.touching = float(result.normal_load_n) > 0.0
+	var coefficients := Wheels.coefficients(gear, contact, surfaces, frame.position, session._rc_track,
+		frame.get("track_coverage", 0.0))
+	result.traction_limit_n = coefficients[0] * float(result.normal_load_n)
 	return result

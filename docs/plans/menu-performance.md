@@ -4,7 +4,7 @@ Reduce CPU and GPU work while the player is reading a menu. Keep the selected ai
 
 UI owns menu visibility and focus. VQ-07h I2 owns Home resolution, UI-FS owns statistics, and UI-34c / DT-11a own the handoff to flight. Rendering and audio own viewport and listener lifetime. AppRoot checks the active screen, controller and outstanding holds before asking the session to resume.
 
-The first implementation covers resolution recovery, Workshop redraw, Hangar selection and statistics, covered Pause controls, and launch preparation. Settled Home also has an opt-in frame-limit experiment. The dated evidence gives the source, acceptance tests, per-host measurements and remaining qualification. [Implementation and results](../research/menu-investigations/2026-12-12-menu-performance/README.md)
+The implementation covers Home resolution recovery, Workshop redraw after Creator, Hangar selection and statistics, collapsed Settings details, covered Pause controls, and launch preparation. Settled Home has an opt-in 30 FPS experiment. The retained-image prototype failed the aircraft-switch test, and deferring Statistics history shifted the wait to first expansion. The dated record gives the measurements and remaining qualification. [Implementation and results](../research/menu-investigations/2026-12-12-menu-performance/README.md)
 
 ## What to take from the external branch
 

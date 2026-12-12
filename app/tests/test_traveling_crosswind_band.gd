@@ -3,6 +3,7 @@
 extends SceneTree
 
 const AircraftData := preload("res://physics/aircraft_data.gd")
+const Aero := preload("res://physics/aero.gd")
 const Air := preload("res://physics/air_data.gd")
 const Dynamics := preload("res://physics/dynamics.gd")
 const Flow := preload("res://physics/wind_aircraft_flow.gd")
@@ -41,6 +42,7 @@ func _initialize() -> void:
 	_check("Stik loads", loaded.ok, str(loaded.errors))
 	if loaded.ok:
 		_axis_crossings(loaded.model)
+		_tail_wrench(loaded.model)
 		for mirror: float in [-1.0, 1.0]:
 			_oblique_crossing(loaded.model, mirror)
 	print("Traveling crosswind band: %d checks, %d failed" % [_checks, _failures])
@@ -62,7 +64,7 @@ func _axis_crossings(model: Dictionary) -> void:
 			[2.0, 2.0 * QUARTER_BELL], [7.0/3.0, 0.0]]:
 		var t: float = sample[0]
 		var state := _state(12.0 * t - 9.0, 0.0, 12.0)
-		var stage := Flow.stage_air(state, model, band, t)
+		var stage := Flow.stage_air(state, model, band, t, Air.RHO_SEA_LEVEL, Aero.SPATIAL_CONTINUATION_LAW)
 		_check("northbound stage at %s s" % t, stage.ok, str(stage.errors))
 		if stage.ok:
 			_expect3("datum relative flow at %s s" % t, stage.air.v_air, M.v3(12, -sample[1], 0))
@@ -72,7 +74,7 @@ func _axis_crossings(model: Dictionary) -> void:
 		for offset: float in [3.0, -1.0]:
 			var expected := 2.0 * QUARTER_BELL if offset > 0.0 else 0.0
 			var state := _state(3.0 * t + offset, 0.0, 3.0)
-			var stage := Flow.stage_air(state, model, band, t)
+			var stage := Flow.stage_air(state, model, band, t, Air.RHO_SEA_LEVEL, Aero.SPATIAL_CONTINUATION_LAW)
 			_check("co-moving stage at %s m, %s s" % [offset, t], stage.ok, str(stage.errors))
 			if stage.ok:
 				_expect3("co-moving datum at %s m, %s s" % [offset, t], stage.air.v_air, M.v3(3, -expected, 0))
@@ -108,7 +110,7 @@ func _oblique_crossing(model: Dictionary, mirror: float) -> void:
 				[0.1875, QUARTER_BELL], [0.25, 0.0], [0.26, 0.0]]:
 			var t: float = entry + sample[0]
 			var state := _state(12.0 * t - 7.0 - wing_forward, cg[1], 12.0)
-			var stage := Flow.stage_air(state, model, band, t)
+			var stage := Flow.stage_air(state, model, band, t, Air.RHO_SEA_LEVEL, Aero.SPATIAL_CONTINUATION_LAW)
 			var label := "oblique %+.0f, station %d at %.8f s" % [mirror, station, t]
 			_check(label + " stage air", stage.ok, str(stage.errors))
 			if not stage.ok:
@@ -125,6 +127,30 @@ func _oblique_crossing(model: Dictionary, mirror: float) -> void:
 				for component in loads:
 					finite = finite and is_finite(component)
 				_check(label + " finite peak wrench", finite, str(loads))
+
+
+# Frozen nose-north bench. Put the tail inside a 0.2 m band and keep the wing,
+# datum and prop outside. Wind towards the right pushes the fin right and yaws the nose left.
+func _tail_wrench(model: Dictionary) -> void:
+	var band := TransverseBand.new()
+	band.speed_mps = 0.0
+	band.width_m = 0.2
+	var fin_arm: float = model.cg_le[0] - 0.8609
+	var state := _state(0.5 * band.width_m - fin_arm, 0.0, 12.0)
+	var baseline := PackedFloat64Array()
+	for amplitude: float in [0.0, 0.5, -0.5]:
+		band.amplitude_mps = amplitude
+		var stage := Flow.stage_air(state, model, band, 0.0, Air.RHO_SEA_LEVEL, Aero.SPATIAL_CONTINUATION_LAW)
+		_check("tail-only stage", stage.ok, str(stage.errors))
+		if not stage.ok:
+			return
+		var loads := Dynamics.loads_from_air(state, model, NEUTRAL, 0.0, Air.RHO_SEA_LEVEL, stage.air)
+		if amplitude == 0.0:
+			baseline = loads
+			continue
+		_expect3("tail-only datum remains in undisturbed air", stage.air.v_air, M.v3(12, 0, 0))
+		_check("positive fin side force for rightward gust", (loads[1] - baseline[1]) * amplitude > 1e-6, str(loads))
+		_check("aft side force yaws nose into wind", (loads[5] - baseline[5]) * amplitude < -1e-6, str(loads))
 
 
 func _state(north: float, east: float, speed: float) -> PackedFloat64Array:

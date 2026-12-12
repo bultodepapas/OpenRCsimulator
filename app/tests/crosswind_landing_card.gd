@@ -5,7 +5,9 @@ const Air = preload("res://physics/air_data.gd")
 const FlightLog = preload("res://sim/flight_log.gd")
 const M = preload("res://physics/math3d.gd")
 const Pilot = preload("res://sim/landing_maneuver.gd")
-const Trim = preload("res://physics/trim.gd")
+const Approach = preload("res://scenarios/runway_approach.gd")
+const WheelMetrics = preload("res://tests/crosswind_wheel_metrics.gd")
+const Session = preload("res://sim/flight_session.gd")
 const HOLD_SECONDS := 0.5
 
 var direction: float
@@ -14,8 +16,10 @@ var trim_beta: float
 var hold_inputs := PackedFloat64Array()
 var log_path: String
 var logger: RefCounted
+var fixed_final := false
 var result := {initial = {}, hold_end = {}, hold_ticks = 0, hold_inputs_constant = true,
-	flown = [], touchdown = {}, backend = {}, trim_beta_rad = 0.0}
+	flown = [], touchdown = {}, backend = {}, trim_beta_rad = 0.0, trim_inputs = [],
+	trim_rpm = 0.0, flare_tick = -1, roll_limit_ticks = 0, yaw_limit_ticks = 0}
 
 
 func _init(eastbound: bool, recording_path := "") -> void:
@@ -26,18 +30,11 @@ func _init(eastbound: bool, recording_path := "") -> void:
 
 # Level, wings level start. Reset adds the wind to this air-relative body velocity once.
 func prepare(session: Node, position: PackedFloat64Array, trimmed: Dictionary) -> String:
-	var wind: PackedFloat64Array = session._initial_wind(position)
-	var crosswind := -direction * wind[0]
-	var speed := Pilot.APPROACH_SPEED
-	if not is_finite(crosswind) or absf(crosswind) > speed:
-		return "crosswind exceeds horizontal airspeed"
-	if sqrt(speed * speed - crosswind * crosswind) + direction * wind[1] <= 0.0:
-		return "wind prevents forward ground track"
 	trim_beta = trimmed.beta
 	result.trim_beta_rad = trim_beta
-	var yaw := runway_heading + asin(-crosswind / speed) - trim_beta
-	session.start.state = Trim.state_for(speed, trimmed.alpha, 0.0, yaw, position, trim_beta)
-	return ""
+	result.trim_inputs = [trimmed.roll_command, trimmed.pitch_command, trimmed.yaw_command, trimmed.throttle]
+	result.trim_rpm = trimmed.rpm
+	return Approach.prepare(session, position, trimmed, direction > 0.0)
 
 
 func observe(session: Node) -> Dictionary:
@@ -55,6 +52,7 @@ func observe(session: Node) -> Dictionary:
 		ground_track_rad = atan2(vg[1], vg[0]), cross_ground_mps = -direction * vg[0],
 		along_ground_mps = direction * vg[1], sink_mps = vg[2],
 		inputs = Array(session.sim.inputs), surfaces_deg = session.surface_angles_deg(),
+		servo = session.surfaces(), rpm = session.sim.aux[Session.AUX_RPM], rates_radps = Array(s.slice(10, 13)),
 		loads_tick = maxi(0, session.sim.tick - 1), body_loads_n_nm = Array(session.sim.last_loads)}
 
 
@@ -78,9 +76,16 @@ func finish_recording() -> String:
 func commands(session: Node, pilot: RefCounted, clearance: float) -> Dictionary:
 	if session.sim.tick < roundi(HOLD_SECONDS / session.sim.dt()):
 		return {roll = 0.0, pitch = 0.0, yaw = 0.0, throttle = session.start.throttle}
+	if fixed_final:
+		pilot.phase = "fixed_idle"
+		return {roll = 0.0, pitch = 0.0, yaw = 0.0, throttle = 0.0}
 	var s: PackedFloat64Array = session.sim.state
 	var wind: PackedFloat64Array = session.wind_at(session.sim.time(), s)
-	var air := Air.compute(s, wind, session.air_density(s))
+	return steer(pilot, s, clearance, wind)
+
+
+func steer(pilot: RefCounted, s: PackedFloat64Array, clearance: float, wind: PackedFloat64Array) -> Dictionary:
+	var air := Air.compute(s, wind)
 	# The calm pilot owns flare, pitch, idle and rollout latching. This card flies the transverse axes.
 	var command: Dictionary = pilot.commands(s, clearance)
 	var q := M.quat(s[6], s[7], s[8], s[9])
@@ -107,11 +112,22 @@ func accepted_tick(session: Node, pilot: RefCounted) -> void:
 		result.hold_inputs_constant = result.hold_inputs_constant and session.sim.inputs == hold_inputs
 	if tick == hold_ticks:
 		result.hold_end = observe(session)
+	if pilot.phase == "flare" and result.flare_tick < 0:
+		result.flare_tick = tick
+		if logger != null: logger.mark("flare")
+	if absf(session.sim.inputs[0]) >= 1.0:
+		result.roll_limit_ticks += 1
+	if absf(session.sim.inputs[2]) >= 1.0:
+		result.yaw_limit_ticks += 1
 	if tick % maxi(1, roundi(0.1 / session.sim.dt())) == 0:
 		var sample := observe(session)
 		sample.phase = "trim_hold" if tick <= hold_ticks else pilot.phase
+		if pilot.phase == "rollout":
+			sample.tires = []
+			for i: int in session.current_landing_gear().contacts.size():
+				sample.tires.append(WheelMetrics.sample(session, i))
 		result.flown.append(sample)
 
 
 func wheel_metrics(session: Node, wheel: int) -> Dictionary:
-	return preload("res://tests/crosswind_wheel_metrics.gd").sample(session, wheel)
+	return WheelMetrics.sample(session, wheel)

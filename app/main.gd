@@ -37,6 +37,7 @@ const Commands := preload("res://input/commands.gd")
 const ControlSurfaces := preload("res://physics/control_surfaces.gd")
 const InputPanel := preload("res://render/panel.gd")
 const FlightSession := preload("res://sim/flight_session.gd")
+const RunwayApproach := preload("res://scenarios/runway_approach.gd")
 const ServoIntervalFlight := preload("res://sim/servo_interval_flight.gd")
 const FailureConfig := preload("res://failures/config.gd")
 const OutOfTrim := preload("res://sim/out_of_trim.gd")
@@ -297,6 +298,25 @@ func _weather_options(options: Dictionary) -> Dictionary:
 			return {ok = false, config = {}, errors = PackedStringArray(["--%s needs a finite number" % key])}
 		raw[mappings[key]] = str(options[key]).to_float()
 	return FlightSession.WeatherConfig.validate(raw)
+
+
+## Admission for the opt-in direct manual practice route; ordinary launches do not use it.
+func _approach_option_error(args: Dictionary) -> String:
+	if not args.has("approach"):
+		return ""
+	if typeof(args.approach) != TYPE_STRING or args.approach not in ["east", "west"]:
+		return "--approach must be east or west"
+	if interactive_start or _scripted or args.has("capture") or args.has("trace") or args.has("visual_pose"):
+		return "--approach requires a direct manual physics flight"
+	if start_choice != FlightSession.START_AIRBORNE or args.has("quick-flight") or args.has("alt") \
+			or args.has("trim-throttle") or args.has("trim_throttle") or not is_nan(trim_throttle):
+		return "--approach requires the ordinary airborne start without altitude or trim overrides"
+	if aircraft_id != Catalog.DEFAULT_ID or not workshop_trial.is_empty() or not donor_visual.is_empty() \
+			or args.has("electric-demo") or args.has("experimental-aircraft-data"):
+		return "--approach requires the default Stik"
+	if field_path != FieldLoader.DEFAULT_PATH or landscape_id != Landscapes.DEFAULT_ID:
+		return "--approach requires the default field and runway"
+	return ""
 
 
 func _render_wind(time_s: float) -> Vector3:
@@ -971,6 +991,16 @@ func _prepare_flight() -> void:
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
+	var approach_error: String = _approach_option_error(args)
+	if approach_error.is_empty() and args.has("approach") and trim_options.config.enabled:
+		approach_error = "--approach requires a normally trimmed airframe"
+	if not approach_error.is_empty():
+		startup_error = approach_error
+		printerr(startup_error)
+		set_process(false)
+		set_process_unhandled_input(false)
+		if not interactive_start: get_tree().quit(ERR_INVALID_PARAMETER)
+		return
 	var conditions: Dictionary = _weather_options(args)
 	if not conditions.ok:
 		startup_error = "; ".join(conditions.errors)
@@ -1209,6 +1239,17 @@ func _prepare_flight() -> void:
 		set_process(false)
 		set_process_unhandled_input(false)
 		return
+	if args.has("approach"):
+		var approach_failure: String = RunwayApproach.configure(session, field, args.approach == "east")
+		if not approach_failure.is_empty():
+			startup_error = "Approach start refused: " + approach_failure
+			printerr(startup_error)
+			session.free()
+			session = null
+			set_process(false)
+			set_process_unhandled_input(false)
+			if not interactive_start: get_tree().quit(ERR_INVALID_PARAMETER)
+			return
 	session.name = "FlightSession" # a stable path for tools and reports
 	add_child(session)
 	var fg_owner: Variant = get_viewport().get_meta(&"openrc_frame_generation_owner") if get_viewport().has_meta(&"openrc_frame_generation_owner") else null
@@ -3535,6 +3576,7 @@ func _cycle_shadow_mode() -> void:
 ## --visual_pose=level --visual_distance=100 [--visual_elevation=1.6 --visual_azimuth=0] (synthetic inspection,
 ## with --scripted and an explicit --autozoom), --frametimes=<file.json>, --shadow=sun|vertical|off, --engine_shadows,
 ## --aircraft=<catalog id> (default the Ugly Stik; a preview aircraft only with --scripted),
+## --approach=east|west (manual Stik approach at the default runway, 12 m/s and 6 m high),
 ## --quick-flight (runway default; every airplane trimmed for 50 % throttle like Home, D6e-R4),
 ## --start=runway|airborne|airborne_half_power|hand_launch (explicit launch override; without --quick-flight the reference trim;
 ## hand_launch only for airplanes without landing gear, X8-07),

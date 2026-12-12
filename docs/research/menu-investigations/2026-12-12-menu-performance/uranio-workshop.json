@@ -1,6 +1,5 @@
 {
   "workshop-base": {
-    "checked": true,
     "exit": 2,
     "counts": {
       "error": 0,
@@ -12,10 +11,11 @@
       "workshop preview checks: 2 failures"
     ],
     "successful_assertions": 63,
-    "report_sha256": "dbb9bab90f41720be50abc8d22c4f7bf052033ef26d0e2718ab934d5a5d9b56f"
+    "report_sha256": "dbb9bab90f41720be50abc8d22c4f7bf052033ef26d0e2718ab934d5a5d9b56f",
+    "complete": true,
+    "passed": false
   },
   "workshop-pixels-base": {
-    "checked": true,
     "exit": 0,
     "counts": {
       "error": 0,
@@ -54,10 +54,11 @@
       },
       "target": "(1176, 681)"
     },
-    "report_sha256": "e22c8e668ab7a0190be0d3186f44e4104695e5b13e518b78b45abf53d118f67e"
+    "report_sha256": "e22c8e668ab7a0190be0d3186f44e4104695e5b13e518b78b45abf53d118f67e",
+    "complete": true,
+    "passed": true
   },
   "workshop-candidate": {
-    "checked": true,
     "exit": 0,
     "counts": {
       "error": 0,
@@ -67,10 +68,11 @@
       "workshop preview checks: 0 failures"
     ],
     "successful_assertions": 65,
-    "report_sha256": "8239cc286bd0ad01192dd327d1104eb2c0607aa638723850dd52666519b87ad1"
+    "report_sha256": "8239cc286bd0ad01192dd327d1104eb2c0607aa638723850dd52666519b87ad1",
+    "complete": true,
+    "passed": true
   },
   "workshop-pixels-candidate": {
-    "checked": true,
     "exit": 0,
     "counts": {
       "error": 0,
@@ -109,6 +111,8 @@
       },
       "target": "(1176, 681)"
     },
-    "report_sha256": "fddb7c049c70511594d496150a0c886c7000e683bf2eb395685bb4d316aebceb"
+    "report_sha256": "fddb7c049c70511594d496150a0c886c7000e683bf2eb395685bb4d316aebceb",
+    "complete": true,
+    "passed": true
   }
 }

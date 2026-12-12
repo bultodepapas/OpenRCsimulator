@@ -124,6 +124,8 @@ func _ready() -> void:
 	await _presentation_frame()
 	if _closing or not is_inside_tree():
 		return
+	if not _skip and not _reduced_motion:
+		intro.play_flyby(presentation.intro_gain)
 	# Reuse the dedicated ordinary-load owner: WorkerThreadPool nested script
 	# preloads can leak count-zero LoadTokens on the pinned engine, even after get.
 	_scene_job = _new_startup_scene_load()
@@ -315,6 +317,7 @@ func _input(event: InputEvent) -> void:
 func _request_skip() -> void:
 	if not _closing and not _failed:
 		_skip = true
+		intro.stop_flyby()
 
 
 func _track_skip_input(id: String, pressed: bool, echo := false) -> void:
@@ -454,6 +457,8 @@ func _drain_and_quit() -> void:
 	if _closing:
 		return
 	_closing = true
+	if is_instance_valid(intro):
+		intro.stop_flyby()
 	var job: Node = _scene_job
 	while is_instance_valid(job) and not job.complete:
 		await _owned_frame(get_tree().process_frame)
@@ -501,6 +506,7 @@ func _exit_tree() -> void:
 
 func _fail() -> void:
 	_failed = true
+	intro.stop_flyby()
 	intro.status_text = "Unable to load. Please restart."
 	push_error("Startup could not load " + APP_SCENE)
 
@@ -512,7 +518,7 @@ static func should_animate(display: String, args: PackedStringArray) -> bool:
 ## Read only presentation keys before the shell loads. Never migrate/write settings here.
 ## Paths/keys mirror Preferences and AppRoot's display companion file without their preload graph.
 static func read_presentation(path: String) -> Dictionary:
-	var result := {"language": "en", "reduced_motion": false, "ui_scale": 1.0}
+	var result := {"language": "en", "reduced_motion": false, "ui_scale": 1.0, "intro_gain": 0.35}
 	var cfg := ConfigFile.new()
 	if cfg.load(path) == OK:
 		var schema: Variant = cfg.get_value("meta", "schema", -1)
@@ -527,7 +533,16 @@ static func read_presentation(path: String) -> Dictionary:
 			if typeof(reduced) == TYPE_BOOL:
 				result.reduced_motion = reduced
 			result.ui_scale = _validated_ui_scale(display.get_value("display", "ui_scale", 1.0))
+			# The cue ends before AppRoot takes ownership of Master. Apply both saved gains locally.
+			result.intro_gain = _audio_level(display, "master_volume", 1.0) * _audio_level(display, "menu_volume", 0.35)
 	return result
+
+
+static func _audio_level(cfg: ConfigFile, key: String, fallback: float) -> float:
+	var level: Variant = cfg.get_value("audio", key, fallback)
+	if typeof(level) in [TYPE_FLOAT, TYPE_INT] and is_finite(float(level)) and level >= 0 and level <= 1:
+		return float(level)
+	return fallback
 
 
 ## Mirrors DisplayPreferences without loading its camera/shadow dependencies.

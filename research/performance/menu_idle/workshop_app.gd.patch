@@ -25,14 +25,20 @@
 +		push_error("AppRoot did not open Workshop")
 +		quit(1)
 +		return
-@@ -81 +93,6 @@
+@@ -81,5 +93,11 @@
 -	shop.queue_free()
+-	await frames(3)
+-	remove_dir(ProjectSettings.globalize_path(library))
+-	print("Windows Workshop observations complete" if ok else "Windows Workshop observations invalid")
+-	quit(0 if ok else 1)
 +	var file:=FileAccess.open(output,FileAccess.WRITE)
 +	file.store_string(JSON.stringify(result,"\t"))
 +	file=null
 +	app.close_workshop()
-+	await app.shutdown_home_flight_preparation()
-+	app.queue_free()
-@@ -83 +100 @@
--	remove_dir(ProjectSettings.globalize_path(library))
++	await frames(8)
 +	DirAccess.remove_absolute(output+".cfg")
++	if not ok:
++		quit(1)
++		return
++	print("Workshop checked through AppRoot; requesting normal Quit")
++	app.quit_app()

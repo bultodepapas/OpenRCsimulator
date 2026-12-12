@@ -5,6 +5,7 @@ const Segments := preload("res://assets/branding/logo_segments.gd")
 const ATLAS := preload("res://assets/branding/logo-segments.svg")
 const ATMOSPHERE := preload("res://ui/shaders/brand_atmosphere.gdshader")
 const INK := preload("res://ui/shaders/brand_segments.gdshader")
+const EDGE_LIGHT := preload("res://assets/branding/edge-light.svg")
 const LoadingBar := preload("res://ui/loading_bar.gd")
 const DURATION := 4.8
 const LOGO_CENTER := Vector2(847.5, 456.5)
@@ -47,6 +48,7 @@ var _background: ColorRect
 var _mark: Node2D
 var _atmosphere: ShaderMaterial
 var _ink: ShaderMaterial
+var _flyby: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -96,6 +98,7 @@ func _process(delta: float) -> void:
 
 ## Deterministic presentation seam for the existing debug bridge and visual review.
 func seek(seconds: float) -> void:
+	stop_flyby()
 	playing = false
 	elapsed = maxf(0.0, seconds)
 	_refresh()
@@ -104,8 +107,30 @@ func seek(seconds: float) -> void:
 ## UI-28-R5: resolve the lockup while Home is prepared, but keep the atmosphere and bar alive.
 ## Reduced motion and review stills keep their frozen seek() frame.
 func settle() -> void:
+	stop_flyby()
 	elapsed = maxf(elapsed, DURATION)
 	_refresh()
+
+
+## Only the interactive startup owner calls this, after presenting the first frame.
+func play_flyby(gain: float) -> void:
+	if not playing or gain <= 0.0 or _flyby != null:
+		return
+	var stream: AudioStream = load("res://assets/branding/flyby.wav")
+	if stream == null or elapsed >= stream.get_length():
+		return
+	_flyby = AudioStreamPlayer.new()
+	_flyby.stream = stream
+	_flyby.volume_linear = gain
+	add_child(_flyby)
+	_flyby.play(elapsed)
+
+
+func stop_flyby() -> void:
+	if is_instance_valid(_flyby):
+		_flyby.stop()
+		_flyby.queue_free()
+		_flyby = null
 
 
 func _refresh() -> void:
@@ -233,6 +258,10 @@ func _draw_mark() -> void:
 
 func _draw() -> void:
 	var fit := minf(size.x / 1920.0, size.y / 1080.0)
+	if playing and elapsed < 4.0 and fit > 0.0:
+		draw_set_transform(Vector2(size.x * 0.5, size.y * 0.46), 0.0, Vector2.ONE * fit)
+		_draw_flyby(fit)
+		draw_set_transform(Vector2.ZERO)
 	var font := ThemeDB.fallback_font
 	var caption_alpha := smoothstep(2.7, 3.7, elapsed)
 	var muted := Color(0.40, 0.58, 0.66, caption_alpha)
@@ -255,3 +284,61 @@ func _draw() -> void:
 			var sub_width := font.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size).x
 			draw_string(font, Vector2((size.x - sub_width) * 0.5, top + detail_size * 0.4 + sub_size), sub,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, sub_size, Color(0.42, 0.55, 0.61, 0.85 * smoothstep(0.5, 1.2, elapsed)))
+
+
+## Three illuminated filaments follow a banked pass behind the contours. Only a short
+## stretch is lit at once. All positions come from the intro clock, including the tracers.
+func _draw_flyby(fit: float) -> void:
+	if elapsed < 2.55:
+		var head := lerpf(-0.015, 1.4, lerpf(elapsed / 2.55, smoothstep(0.0, 2.55, elapsed), 0.76))
+		for lane in 3:
+			var front := clampf(head - lane * 0.017, 0.0, 1.0)
+			var back := clampf(head - 0.37 - lane * 0.025, 0.0, 1.0)
+			if front <= back:
+				continue
+			var points := PackedVector2Array()
+			var colors := PackedColorArray()
+			var mist := PackedColorArray()
+			var tint := Color("#77e6f4") if lane == 0 else Color("#448fbf")
+			for sample in 36:
+				var u := lerpf(back, front, sample / 35.0)
+				var along := (u - head + 0.45) / 0.45
+				var light := smoothstep(0.05, 0.83, along) * (1.0 - smoothstep(0.88, 1.0, along))
+				light *= smoothstep(0.0, 0.09, u) * (1.0 - smoothstep(0.83, 1.0, u))
+				points.append(_wake_point(u, lane))
+				colors.append(Color(tint, light * 0.72))
+				mist.append(Color(tint, light * 0.08))
+			draw_polyline_colors(points, mist, 7.0, true)
+			draw_polyline_colors(points, colors, 1.6, true)
+			for speck in 7:
+				var lag := 0.028 + fmod(speck * 0.618 + lane * 0.14, 1.0) * 0.30
+				var u := head - lag
+				if u <= 0.0 or u >= 1.0:
+					continue
+				var dust := _wake_point(u, lane)
+				dust.y += sin(speck * 7.3 + lane * 2.0 + u * 8.0) * (5.0 + 70.0 * lag)
+				var light := smoothstep(0.0, 0.12, u) * (1.0 - smoothstep(0.80, 1.0, u))
+				draw_line(dust - Vector2(4.0 + 12.0 * lag, -0.8), dust, Color(tint, light * (0.75 - lag)), 1.6, true)
+		if head > 0.0 and head < 1.0:
+			var light := smoothstep(0.0, 0.055, head) * (1.0 - smoothstep(0.75, 1.0, head))
+			var extent := Vector2(64.0, 23.0) * (0.5 + 0.5 * light)
+			draw_texture_rect(EDGE_LIGHT, Rect2(_wake_point(head, 0) - extent * 0.5, extent),
+				false, Color(0.66, 0.94, 1.0, light))
+	elif elapsed > 2.9:
+		# Catch the upper bevel of the official C just as the existing ink sweep crosses it.
+		var zoom := 0.85 + 0.045 * (1.0 - smoothstep(0.4, 4.3, elapsed))
+		var corner := (Vector2(1159, 313) - LOGO_CENTER) * zoom
+		var uv := Vector2(0.5, 0.46) + corner * fit / size
+		var contact := 2.4 + uv.x + uv.y * 0.14 + 0.2
+		var intensity := 1.0 - smoothstep(0.0, 0.23, absf(elapsed - contact))
+		if intensity > 0.0:
+			var extent := Vector2(152, 64) * lerpf(0.60, 1.0, intensity)
+			draw_texture_rect(EDGE_LIGHT, Rect2(corner - extent * 0.5, extent), false, Color(Color.WHITE, intensity))
+
+
+func _wake_point(u: float, lane: int) -> Vector2:
+	var arc := sin(PI * u)
+	var twist := u * TAU * 1.6 + lane * TAU / 3.0
+	var radius := 5.0 + arc * arc * 25.0
+	return Vector2(lerpf(-920.0, 900.0, u) + cos(twist) * radius,
+		lerpf(58.0, -40.0, u) - 158.0 * arc + sin(twist) * radius)

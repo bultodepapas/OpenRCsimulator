@@ -1,0 +1,130 @@
+{
+  "format": "openrc-menu-windows-evidence-v1",
+  "host": "DEVIL",
+  "workshop": {
+    "configuration": {
+      "adapter": "NVIDIA GeForce RTX 3090",
+      "renderer": "gl_compatibility",
+      "screen": "Windows",
+      "root": "(1920.0, 1080.0)",
+      "target": "(1176, 681)",
+      "hdr2d": false,
+      "own_world": true,
+      "input_files_per_arm": 7037,
+      "required_authoring_files_present": 31,
+      "source_commit": "a44ea03fed6935203670542f471344aed609d787",
+      "probe_sha256": "aef031d4946882cb3665bbf75dc4eec13932652d7a421d236d31e690f9bb5443",
+      "regression_sha256": "f63f57d94066ff5cbeb303ea9422099c5ac987eaf5165275f078d6a17d803ac4"
+    },
+    "changed_files": [
+      "app/ui/workshop_preview.gd"
+    ],
+    "excluded_jobs": {
+      "base": {
+        "job": "T-e338f0ea2c2841d1becd9c7c05c0ff08",
+        "attempt": "A-ebc082855ac54659acbba74b532dd754",
+        "outcome": "TEST_FAILED",
+        "cleanup": "CONFIRMED",
+        "reason": "Frozen sparse source lacked 31 aircraft authoring JSONs"
+      },
+      "fixed": {
+        "job": "T-92a720f150d44cb7bf172d69988f859f",
+        "attempt": "A-0fe248f3c4604a47a71051e572074b40",
+        "outcome": "TEST_FAILED",
+        "cleanup": "CONFIRMED",
+        "reason": "Frozen sparse source lacked 31 aircraft authoring JSONs"
+      }
+    },
+    "probe": {
+      "rendered": true,
+      "audio": "Dummy",
+      "route": "Workshop.open_creator then close_creator; await 20 frames before child sampling",
+      "engine_pin": "4.8.beta2.official.cafc17a19",
+      "native_flight_backend": "no flight or physics session created",
+      "fixture_scope": "Isolated Workshop.new(), same-size Creator return. World.build normally registers sim_clock. This isolated instance checks equivalence between two otherwise identical routes.",
+      "samples": "12 post-draw reads of the center pixel after alternating green and magenta in the child. Root and target sizes in observations.",
+      "day_orbit_night_digests": "SHA-256 of Image.get_data() from the full GPU child texture. Day measured before playback; orbit and night measured after pausing playback."
+    },
+    "marker": "Windows Workshop observations complete",
+    "checks": {
+      "same_pixels": {
+        "day": true,
+        "orbited": true,
+        "night": true
+      },
+      "baseline_still_observed": true,
+      "candidate_still_observed": true,
+      "both_playback_live": true
+    },
+    "arms": {
+      "baseline": {
+        "source_digest": "31c480f0eae21326f117bb0f6daac948b3c81c4410e993a710241c45a8d8191e",
+        "preview_sha256": "9aef4ccc4976319d8d689355367100d8b9982a699cab6d34ed0ea58c7c55bea3",
+        "job": "T-de66b00d46b24c899dd24c4e7b77095a",
+        "outcome": "PASSED",
+        "cleanup": "CONFIRMED",
+        "attempt": "A-7312a6e9f9744ac18401e7f0c4daf409",
+        "checked_engine_log_sha256": "def08efd22e9d859a82fc22f6ed2896ecbfcf29a085ca227e61069c4ab92eb32",
+        "import_engine_log_sha256": "426a3f7b48ff3389dd6ff50c07c41bb9146385ce2200b076d3a60ca54f80e81a",
+        "engine_diagnostics": {
+          "WARNING: Shader uses global parameter 'sim_clock', but it was removed at some point. Material will not display correctly.": 6
+        },
+        "hidden": true,
+        "revealed": true,
+        "same_camera": true,
+        "same_size": true,
+        "still": {
+          "mode": 4,
+          "pixel_changes": 12,
+          "root_draws": 12,
+          "samples": 12
+        },
+        "play": {
+          "mode": 4,
+          "pixel_changes": 12,
+          "root_draws": 12,
+          "samples": 12
+        },
+        "image_sha256": {
+          "day": "db349e84fc20d79544252809937555638ec9d21d36c8478e122bee684ed680bc",
+          "orbited": "9545f63040462ced879fb3ab2afb72cfe2f34575bf3fb51c88ae3089d1780ef0",
+          "night": "b8f89a1301e8b1038743d8633f3e8e8c07a60a3119786ad3c369be2288e7071e"
+        }
+      },
+      "candidate": {
+        "source_digest": "8030a28fe6f01a430d211adc6b6d75a574a130b1246fc8c908b2af546a45e99b",
+        "preview_sha256": "167449a41d18876aebdc96925d3af694adb9402fc8903c76dd62d62b8de599e8",
+        "job": "T-b4ca68c503cc48dd820476ce46263119",
+        "outcome": "PASSED",
+        "cleanup": "CONFIRMED",
+        "attempt": "A-613df4efeaa74e70b45abdcde67a6c4d",
+        "checked_engine_log_sha256": "53f6c0d1557d6564613786f79da7a311426556dce794e6dfac4533ef04395022",
+        "import_engine_log_sha256": "c34a0b303525dde430233f3ca195f05c1cb910ad91604065c859cadc36401d79",
+        "engine_diagnostics": {
+          "WARNING: Shader uses global parameter 'sim_clock', but it was removed at some point. Material will not display correctly.": 6
+        },
+        "hidden": true,
+        "revealed": true,
+        "same_camera": true,
+        "same_size": true,
+        "still": {
+          "mode": 1,
+          "pixel_changes": 0,
+          "root_draws": 12,
+          "samples": 12
+        },
+        "play": {
+          "mode": 4,
+          "pixel_changes": 12,
+          "root_draws": 12,
+          "samples": 12
+        },
+        "image_sha256": {
+          "day": "db349e84fc20d79544252809937555638ec9d21d36c8478e122bee684ed680bc",
+          "orbited": "9545f63040462ced879fb3ab2afb72cfe2f34575bf3fb51c88ae3089d1780ef0",
+          "night": "b8f89a1301e8b1038743d8633f3e8e8c07a60a3119786ad3c369be2288e7071e"
+        }
+      }
+    }
+  }
+}
