@@ -15,6 +15,15 @@ const Scenery = preload("res://scenery/scenery.gd")
 const ShadowSettings = preload("res://render/shadow_settings.gd")
 
 const DETAIL_VIEWS := {
+	"clubhouse_front": {eye = [-6.8, 7.4, -2.1], at = [-20.3, 0.0, -1.9], fov = 47.0},
+	"clubhouse_porch": {eye = [-16.8, -4.84, -1.63], at = [-17.45, 0.85, -1.99], fov = 58.0},
+	"clubhouse_ridge": {eye = [-24.7, 4.7, -5.45], at = [-22.4, 1.4, -4.36], fov = 51.0},
+	"clubhouse_entry": {eye = [-16.75, -0.35, -1.54], at = [-19.0, 0.02, -1.30], fov = 58.0},
+	"clubhouse_roof": {eye = [-12.5, 9.7, -8.6], at = [-21.2, 0.0, -3.0], fov = 47.0},
+	"clubhouse_rear": {eye = [-31.8, 8.9, -2.3], at = [-24.0, 0.1, -1.9], fov = 52.0},
+	"clubhouse_window": {eye = [-21.1, 7.15, -1.7], at = [-22.0, 4.5, -1.50], fov = 47.0},
+	"clubhouse_lamp": {eye = [-17.1, -3.75, -1.77], at = [-18.9, -3.95, -1.86], fov = 42.0},
+	"clubhouse_eave": {eye = [-27.5, 5.65, -1.83], at = [-25.2, 4.27, -2.48], fov = 53.0},
 	"club_close": {eye = [-12.0, -5.0, -1.0], at = [-15.2, -4.7, -0.18], fov = 55.0},
 	"flower_close": {eye = [-14.0, -3.0, -0.7], at = [-15.4, -3.0, -0.2], fov = 55.0},
 	"carpark_close": {eye = [-39.0, -10.0, -1.4], at = [-39.0, -18.0, 0.0], fov = 55.0},

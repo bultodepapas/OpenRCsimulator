@@ -674,7 +674,7 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 			prefab_xf.origin.y += SupportSurfaces.height_at(pl.north, pl.east, support_surfaces)
 			if prefab == "person_sitting": prefab_xf.origin.y += SupportSurfaces.SEATED_OFFSET_M
 		kit.xf = prefab_xf
-		var moving: Array = Prefabs.build(prefab, kit, pl.seed, theme)
+		var moving: Array = Prefabs.build(prefab, kit, pl.seed, theme, true)
 		if quality == "low" and prefab.begins_with("person_"):
 			# Bake the normally animated arms into the same static cell instead of dropping them.
 			for part: Dictionary in moving:
@@ -683,7 +683,7 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 					Transform3D(Basis.IDENTITY, part.pivot))
 			moving.clear()
 		kit.xf = Transform3D.IDENTITY
-		for roof: MeshInstance3D in BuildingRoofs.create(prefab, xf, pl.seed, damage_id):
+		for roof: MeshInstance3D in BuildingRoofs.create(prefab, xf, pl.seed, damage_id, quality):
 			roof_parent.add_child(roof)
 		for part: Dictionary in moving:
 			var moving_node := _motion_node(part, xf, pl.seed)

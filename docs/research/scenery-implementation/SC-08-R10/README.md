@@ -1,0 +1,13 @@
+# SC-08-R10 · Clubhouse
+
+The default club field has a white pavilion with a green door, a four-post veranda and a slate hip roof. From the pilot line its silhouette was already clear. Close views showed flat walls and paving, dark square lamp housings, brown window panels and rear downpipes ending below the roof. The paired photos use the same camera and daylight on both builds. [Front, rear and entrance comparison](comparacion.jpg)
+
+The slate now has overlapping caps along its ridge and four hips. Boxed eaves, a folded rear gutter with two outlets, elbows and wall straps carry the roof edge down to the plinth. The porch columns have bases and capitals, the door panels have bevelled mouldings and a lever handle, and the six windows sit above sloping drip sills. [Roof, porch and downpipe](cubiertas.jpg)
+
+The walls use a 1 m plaster scan with the fine normal detail and pigment variation packed into one 512 × 512 map. Timber grain follows the boards beneath the porch. The slab and plinth use the club's existing concrete maps. These finishes share a 26-triangle mesh and one opaque surface on Balanced and High. Low uses the coloured structural mesh. [Plaster source and packing](../../../../app/assets/landscape/clubhouse/LICENSE.md) · [Concrete and timber sources](../../../../app/assets/landscape/pilot-station/PROVENANCE.json) · [Roof sources](../../../../app/assets/landscape/building-roofs/LICENSES.md)
+
+Glazing sits behind the meeting rails and seals. Behind it, the porch and side windows have shelves and the rear windows have short roller shades. Each wall lamp has a sloped hood, a fluted opal diffuser and two retaining clips. The daylight reflections respond to the view angle. At dusk the existing lights illuminate the veranda. The six windows and two diffusers share one transparent draw. [Glass and lamps by day and at dusk](ventanas-y-lamparas.jpg)
+
+The structural prefab grew from 3,836 to 4,016 triangles. The opaque window and lamp fittings grew from 816 to 840. The field still places two veranda lights. The matched detail photos use Godot Compatibility at 1920×1080. The two full-size views use Forward+ and the native shadow setting at the same resolution. Both renderers used Linux Mesa llvmpipe. Target GPU frame times remain unmeasured. [Day](clubhouse-dia.jpg) · [Blue hour](clubhouse-anochecer.jpg) · [Verification and capture settings](verification.json)
+
+To repeat the photos, run the [production world capture](../../../../app/scenery/capture_views.gd) at 1920×1080, pass a new directory with `--out`, and select the names recorded in the verification file with `--views`. Pass `--time_of_day=day` or `--time_of_day=blue_hour` after Godot's `--` separator.

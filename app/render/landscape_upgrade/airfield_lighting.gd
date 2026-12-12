@@ -61,7 +61,6 @@ const METAL_DARK := Color("#373c3b")
 const STAKE_BODY := Color("#666a62")
 const WINDOW_WOOD := Color("#514133")
 const WINDOW_DARK := Color("#282522")
-const WINDOW_WARM := Color("#b18a58")
 
 const WINDOW_SPECS: Array[Dictionary] = [
 	# Prefabs._window receives the bottom-left elevation; these are the actual glass-centre heights.
@@ -667,47 +666,63 @@ func _build_clubhouse(scenery: Dictionary) -> void:
 
 
 func _add_window_insert(surface: SurfaceTool, spec: Dictionary) -> void:
-	var center: Vector3 = spec.center
 	var size: Vector2 = spec.size
-	var orientation := Basis(Vector3.UP, float(spec.yaw))
-	var outward := orientation * Vector3(0.0, 0.0, 1.0)
 	var width := size.x
 	var height := size.y
-	# The original prefab glazing is an opaque vertex-colour quad. This shallow box is placed just in front of it,
-	# so the insert reads through that surface without modifying the shared prefab/material path.
-	_add_box(surface, Transform3D(orientation, center + outward * 0.035), Vector3(width - 0.10, height - 0.10, 0.025), WINDOW_DARK)
-	var recess_depth := 0.16
-	var mid_depth := recess_depth * 0.5
-	var side_x := width * 0.5 - 0.035
-	var side_y := height * 0.5 - 0.035
+	var frame := Transform3D(Basis(Vector3.UP, float(spec.yaw)), spec.center)
+	# The original opaque pane closes the wall. The sill and returns frame this 160 mm insert.
+	_add_face(surface, _local_transform(frame, Vector3(0, 0, 0.040)), size - Vector2(0.04, 0.04), WINDOW_DARK)
+	var recess := Color("#796f60")
 	for side: float in [-1.0, 1.0]:
-		_add_box(surface, Transform3D(orientation, center + outward * mid_depth + orientation * Vector3(side * side_x, 0.0, 0.0)),
-			Vector3(0.045, height - 0.10, recess_depth), WINDOW_WOOD)
-		_add_box(surface, Transform3D(orientation, center + outward * mid_depth + orientation * Vector3(0.0, side * side_y, 0.0)),
-			Vector3(width - 0.10, 0.04, recess_depth), WINDOW_WOOD)
-	# Interior furniture silhouettes and a warm back surface give oblique views real depth cues.
-	_add_box(surface, Transform3D(orientation, center + outward * 0.053), Vector3(width - 0.15, height - 0.15, 0.012), WINDOW_WARM)
-	_add_box(surface, Transform3D(orientation, center + outward * 0.088 + orientation * Vector3(0.0, -height * 0.25, 0.0)),
-		Vector3(width * 0.58, 0.055, 0.055), Color("#6e5136"))
-	_add_box(surface, Transform3D(orientation, center + outward * 0.09 + orientation * Vector3(-width * 0.25, -height * 0.01, 0.0)),
-		Vector3(0.11, height * 0.30, 0.055), Color("#574636"))
-	_add_box(surface, Transform3D(orientation, center + outward * 0.09 + orientation * Vector3(width * 0.20, -height * 0.02, 0.0)),
-		Vector3(0.16, height * 0.20, 0.05), Color("#826445"))
-	# One narrow vertical bar per pane gives the broad glazing a readable split and masks the depth of the shallow insert.
-	# The combined PavilionShallowInteriors mesh keeps this detail within the existing single draw.
-	_add_box(surface, Transform3D(orientation, center + outward * 0.12),
-		Vector3(0.05, height - 0.10, 0.08), WINDOW_WOOD)
+		_add_box(surface, _local_transform(frame, Vector3(side * (width * 0.5 - 0.035), 0, 0.08)),
+			Vector3(0.045, height - 0.05, 0.16), recess)
+		_add_box(surface, _local_transform(frame, Vector3(0, side * (height * 0.5 - 0.035), 0.08)),
+			Vector3(width - 0.10, 0.04, 0.16), recess)
+		# Rubber beading catches the glass on the outer lip of each return.
+		_add_face(surface, _local_transform(frame, Vector3(side * (width * 0.5 - 0.065), 0, 0.155)),
+			Vector2(0.022, height - 0.095), WINDOW_DARK)
+		_add_face(surface, _local_transform(frame, Vector3(0, side * (height * 0.5 - 0.065), 0.155)),
+			Vector2(width - 0.15, 0.022), WINDOW_DARK)
+	# At the porch, a shelf and books read through the glass. The back windows have short roller shades.
+	var on_porch := frame.basis.z.z < -0.5
+	var at_rear := frame.basis.z.z > 0.5
+	var lining := Color("#918576") if on_porch else Color("#6e7168")
+	_add_face(surface, _local_transform(frame, Vector3(0, 0, 0.053)), size - Vector2(0.15, 0.15), lining)
+	if at_rear:
+		_add_box(surface, _local_transform(frame, Vector3(0, height * 0.23, 0.080)),
+			Vector3(width - 0.16, height * 0.28, 0.026), Color("#b7b19a"))
+	else:
+		var handed := -1.0 if frame.origin.x < 0.0 else 1.0
+		_add_box(surface, _local_transform(frame, Vector3(0, -height * 0.23, 0.085)),
+			Vector3(width * 0.68, 0.035, 0.06), WINDOW_WOOD)
+		_add_box(surface, _local_transform(frame, Vector3(handed * width * 0.22, -height * 0.23 + 0.13, 0.080)),
+			Vector3(0.075, 0.23, 0.040), Color("#515e56"))
+		_add_box(surface, _local_transform(frame, Vector3(handed * width * 0.14, -height * 0.23 + 0.10, 0.080)),
+			Vector3(0.055, 0.17, 0.042), Color("#a28b69"))
+	# At z = 0.145 the glass sits behind this meeting rail, in line with the prefab transom.
+	var sash := Color("#b6b5a7")
+	_add_box(surface, _local_transform(frame, Vector3(0, height * 0.08, 0.146)),
+		Vector3(width - 0.11, 0.031, 0.018), sash)
+	_add_box(surface, _local_transform(frame, Vector3(0, 0, 0.147)),
+		Vector3(0.04, height - 0.10, 0.026), sash)
 
 
 func _add_sconce_hardware(surface: SurfaceTool) -> void:
 	var front := Basis(Vector3.UP, PI)
 	for side: float in [-1.0, 1.0]:
-		var center := Vector3(side * 4.18, 2.05, -3.02)
-		var xf := Transform3D(front, center + Vector3(0.0, 0.0, -0.04))
-		_add_box(surface, xf, Vector3(0.20, 0.36, 0.12), METAL_DARK)
-		_add_box(surface, _local_transform(xf, Vector3(0.0, 0.22, -0.015)), Vector3(0.30, 0.055, 0.24), FLOOD_SHADE)
-		_add_box(surface, _local_transform(xf, Vector3(-0.12, 0.0, -0.015)), Vector3(0.045, 0.30, 0.23), FLOOD_SHADE)
-		_add_box(surface, _local_transform(xf, Vector3(0.12, 0.0, -0.015)), Vector3(0.045, 0.30, 0.23), FLOOD_SHADE)
+		var mount := Transform3D(front, Vector3(side * 4.18, 2.05, -3.02))
+		# Shallow cast backplate, rubber lens seal and opal diffuser under the original warm quad.
+		_add_box(surface, _local_transform(mount, Vector3(0, 0, 0.012)), Vector3(0.21, 0.34, 0.055), METAL_DARK)
+		_add_box(surface, _local_transform(mount, Vector3(0, 0, 0.070)), Vector3(0.162, 0.274, 0.095), Color("#262b28"))
+		_add_box(surface, _local_transform(mount, Vector3(0, 0, 0.114)), Vector3(0.130, 0.246, 0.025), Color("#b9bdb4"))
+		# The folded hood falls towards the field. The two slim retaining clips leave the diffuser exposed.
+		var hood := _local_transform(mount, Vector3(0, 0.159, 0.080))
+		hood.basis = front * Basis(Vector3.RIGHT, deg_to_rad(12.0))
+		_add_box(surface, hood, Vector3(0.235, 0.029, 0.179), FLOOD_HOUSING)
+		_add_box(surface, _local_transform(mount, Vector3(0, -0.137, 0.084)), Vector3(0.174, 0.021, 0.105), FLOOD_SHADE)
+		for clip: float in [-1.0, 1.0]:
+			_add_box(surface, _local_transform(mount, Vector3(clip * 0.074, 0, 0.112)),
+				Vector3(0.014, 0.252, 0.034), FLOOD_HOUSING)
 
 
 func _window_and_lamp_glow(parent: Node3D) -> int:
@@ -846,6 +861,17 @@ static func _placement_xf(north: float, east: float, heading_deg: float) -> Tran
 
 static func _local_transform(parent: Transform3D, local: Vector3) -> Transform3D:
 	return Transform3D(parent.basis, parent.origin + parent.basis * local)
+
+
+## Omit the hidden backs and sides of trim strips and window linings, sealed inside their jambs.
+static func _add_face(surface: SurfaceTool, frame: Transform3D, size: Vector2, color: Color) -> void:
+	var half_size := size * 0.5
+	var a := frame * Vector3(-half_size.x, -half_size.y, 0)
+	var b := frame * Vector3(-half_size.x, half_size.y, 0)
+	var c := frame * Vector3(half_size.x, half_size.y, 0)
+	var d := frame * Vector3(half_size.x, -half_size.y, 0)
+	_add_triangle(surface, a, b, c, color, frame.basis.z)
+	_add_triangle(surface, a, c, d, color, frame.basis.z)
 
 
 static func _add_box(surface: SurfaceTool, xf: Transform3D, size: Vector3, color: Color) -> void:
