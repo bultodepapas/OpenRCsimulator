@@ -80,6 +80,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | Set up a radio or check stick response | [Radio setup](FIRST-LAUNCH.md#radio-setup) · [Controller diagnostics](TOOLS.md#radio-diagnostics) |
 | Change or qualify controller support | [Shared input and recovery contract](plans/controller-support.md) · [EdgeTX layout, rate ownership and remaining checks](plans/edgetx-airplane-controls.md) · [JETI identity, maintained switches and device evidence](plans/jeti-support.md) |
 | Configure or extend emergency practice | [Failure behavior, eligibility and remaining mechanisms](plans/failure-mode.md) · [Natural Random scenarios](plans/natural-random-flight.md) |
+| Plan public online flying | [Multiplayer beta design and delivery order](plans/multiplayer/README.md) |
 | Fly companions or review statistics | [Companions](AI-FLIGHT-COMPANIONS.md) · [Flight statistics](FLIGHT-STATISTICS.md) |
 | Change aircraft or field sounds | [Flight audio](AUDIO-PLAN.md) · [Engine/mix qualification](plans/audio-realism.md) · [Field ambience](plans/field-ambience.md) · [Mechanism recording provenance](audio-asset-sources.md) |
 | Work on another vehicle family | [Helicopters](HELICOPTER.md) · [FPV racing](plans/drone-racing.md) · [Truck integration and qualification](plans/rc-monster-truck.md) · [Truck garage and driving](../research/rc-monster-truck/README.md#drive-and-experiment) · [RC airship](plans/rc-airship.md) |
