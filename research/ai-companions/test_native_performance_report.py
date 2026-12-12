@@ -29,6 +29,56 @@ class WorkloadAcceptance(unittest.TestCase):
     def test_active_clock_and_budget(self):
         self.assertTrue(assess(self.frames, self.fixture, 1)["render_budget_pass"])
 
+    def test_rendered_native_identity_is_checked_on_each_actor_at_both_endpoints(self):
+        self.frames.update(os="Linux", backend="forward_plus", window_size_at_report=[1920, 1080],
+                           render_progress={"status": "observed"}, adapter="Intel UHD Graphics 630")
+        self.frames["scene_at_report"] = {"collision_world_identity": "f" * 64}
+        self.frames["flight_companions"]["roster"][0].update(id="companion-0", world_identity="f" * 64)
+        self.fixture["arguments"] = ["--quick-flight", "--companions=1"]
+        checked = {"command": ["godot", "--", *self.fixture["arguments"]], "ok": True, "complete": True,
+                   "process_exit": 0, "counts": {"error": 0}}
+        self.fixture["format"] = "openrc-afc-native-input-fixture v2"
+        native = {"identity": {"backend": "native", "binary_sha256": "a"*64,
+                                "source_sha256": "b"*64, "lock_sha256": "c"*64}}
+        for key in ("initial", "final"):
+            self.fixture[key].update(window_focused=True, holds={}, world_identity="f" * 64,
+                                     player_stage=copy.deepcopy(native),
+                                     companion_stages={"companion-0": copy.deepcopy(native)})
+        def check():
+            return assess(self.frames, self.fixture, 1, platform="Linux", renderer="forward_plus",
+                          window="1920x1080", player_backend="native", companion_backend="native", checked=checked)["valid_active_workload"]
+        self.assertTrue(check())
+        checked["counts"]["error"] = 1
+        self.assertFalse(check())
+        checked["counts"]["error"] = 0
+        checked["command"][-1] = "--companions=2"
+        self.assertFalse(check())
+        checked["command"][-1] = "--companions=1"
+        # A slow but advancing flight is valid comparative evidence. It misses the clock budget.
+        reference_ticks = self.frames["raw_metrics"]["sim_tick"]
+        self.frames["raw_metrics"]["sim_tick"] = [reference_ticks[-1] - (reference_ticks[-1] - t) // 2
+                                                  for t in reference_ticks]
+        slow = assess(self.frames, self.fixture, 1, platform="Linux", renderer="forward_plus",
+                      window="1920x1080", player_backend="native", companion_backend="native", checked=checked)
+        self.assertTrue(slow["valid_active_workload"])
+        self.assertFalse(slow["clock_budget_pass"])
+        self.assertLess(slow["one_second_observed_pace"]["max"], .51)
+        self.frames["raw_metrics"]["sim_tick"] = reference_ticks
+        self.assertFalse(assess(self.frames, self.fixture, 1, platform="Linux", renderer="forward_plus",
+                                window="1920x1080")["valid_active_workload"])
+        end = self.fixture["final"]["companion_stages"]
+        end["companion-0"] = {"identity": {"backend": "gdscript_reference"}}
+        self.assertFalse(check())
+        end["companion-0"] = copy.deepcopy(native)
+        end["companion-0"]["identity"]["source_sha256"] = "d"*64
+        self.assertFalse(check())
+        end["companion-0"] = copy.deepcopy(native)
+        self.frames["window_size_at_report"] = [1280, 720]
+        self.assertFalse(check())
+        self.frames["window_size_at_report"] = [1920, 1080]
+        self.frames["render_progress"] = {"status": "headless"}
+        self.assertFalse(check())
+
     def test_smooth_frames_cannot_hide_inactive_or_slow_flight(self):
         original = self.frames["raw_metrics"]["sim_tick"]
         for values in [[2400] * len(original), [2400 + (t - 2400) // 2 for t in original], list(reversed(original))]:

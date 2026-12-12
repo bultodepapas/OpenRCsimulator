@@ -59,6 +59,7 @@ var _counting_measurement := false
 var _observation_calls_measured := 0
 var _active_buckets: Dictionary = {}
 var _player_backend := "native"
+var _experimental_native_macos := false
 
 
 func _initialize() -> void:
@@ -70,6 +71,8 @@ func _run() -> void:
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--out="):
 			output = argument.trim_prefix("--out=")
+		elif argument == "--experimental-native-macos":
+			_experimental_native_macos = true
 		elif argument.begins_with("--player-backend="):
 			_player_backend = argument.trim_prefix("--player-backend=")
 	if _player_backend not in ["native", "gdscript_reference"]:
@@ -105,6 +108,7 @@ func _run() -> void:
 		complete = complete,
 		engine = Engine.get_version_info().string,
 		player_backend_requested = _player_backend,
+		experimental_native_macos = _experimental_native_macos,
 		probe_sha256 = FileAccess.get_sha256(get_script().resource_path),
 		processor = OS.get_processor_name(),
 		physics_hz = Engine.physics_ticks_per_second,
@@ -139,6 +143,7 @@ func _run_case(count: int, field: Dictionary, collision_world: Dictionary, lake:
 	var player := Flight.new()
 	player.input_enabled = false
 	player.crash_auto_restart = false
+	player.experimental_native_macos = _experimental_native_macos
 	player.setup_stage_backend(_player_backend)
 	player.setup(Catalog.entry(Catalog.DEFAULT_ID).data, Catalog.DEFAULT_ID)
 	if not player.set_field(field) or not player.set_collision_world(collision_world) or not player.set_lake_context(lake):
