@@ -202,5 +202,329 @@
       "result": "114 checks, 0 failed"
     }
   ],
-  "scope": "The final shelter fixture includes the club owner and test from 650d54d15. Production captures use native physics at panel-sized render output. The fullscreen desktop produced a 2880x1800 drawable for the reference-trim comparison. Internal pixels are render-scale estimates; no MetalFX or sustained FPS measurement was made. Image differences include normal exposure adaptation."
+  "scope": "The final shelter fixture includes the club owner and test from 650d54d15. Production captures use native physics at panel-sized render output. The fullscreen desktop produced a 2880x1800 drawable for the reference-trim comparison. Internal pixels are render-scale estimates; no MetalFX or sustained FPS measurement was made. Image differences include normal exposure adaptation.",
+  "maximum_performance_2026_12_12": {
+    "source_commit": "039395b2ac153b31ef12c3e3e47545b54ba0acdc",
+    "device": "Ángela, Apple M1 7-core GPU, AC on built-in 2560x1600 Retina panel",
+    "engine_sha256": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80",
+    "native_binary_sha256": "eb9f145d64a88c5584acf043c2f442af49c979c437656b557fa1f3017dce5338",
+    "workload": "Maximum (5), stock Ugly Stik, Club dark night, field ON, campfire ON, runway, closeup. Native physics, calm weather, no pilot input. Each accepted timing process used at least 10 s warm-up and 60 s of game frames. The live retry used a session-bound debug bridge during warm-up to verify running simulation and press Resume if needed. Frame diagnostics remained enabled during measurement. Separate captures at 8.5 s. Windowed, native reconstruction, fixed 100% scale.",
+    "measurement": "Frame wall-time percentiles and mean FPS are from the game. The 60 FPS check uses whole-frame p95 <= 1000/60 ms. Each result describes the stationary night view. Internal 3D pixels are the native-scale estimate reported by the renderer.",
+    "rt": "The official Apple Mobile/Forward+ Metal package runs raster. Product RT is unavailable on this route.",
+    "runs": [
+      {
+        "renderer": "mobile",
+        "driver": "metal",
+        "output_px": [
+          1920,
+          1080
+        ],
+        "drawable_px": [
+          1920,
+          1080
+        ],
+        "estimated_internal_3d_px": [
+          1920,
+          1080
+        ],
+        "resolution": "1920x1080",
+        "actual_scale": 1.0,
+        "msaa": 2,
+        "vsync": false,
+        "max_fps": 0,
+        "snapshot_tick": 2040,
+        "snapshot_lit": {
+          "omni": 5,
+          "spot": 8
+        },
+        "scene_level": 5,
+        "tested_frames": 3281,
+        "warmup_s": 15.008,
+        "sample_s": 60.012,
+        "mean_fps": 54.67,
+        "wall_ms": {
+          "p50": 18.154,
+          "p95": 20.148,
+          "p99": 21.575
+        },
+        "meets_60_fps_p95": false,
+        "sim_wall_ratio": 1.00003,
+        "physics_ticks": 14399,
+        "end_holds": [],
+        "timing_mode": "live",
+        "capture_id": "f6a79e45-dde9-4f26-bbaf-12293ac26cdd",
+        "timing_id": "98615175-ee39-45a4-8b69-8db26e941e88",
+        "capture_manifest_sha256": "10b8f87ad6bbd7ad61c6220715acce5c4e028ff6f8cc9f23c42f73ff929234ee",
+        "timing_sha256": "93affcdaea12a9497d49a082b19fcab150c57d2c3429fb04a2d5c572bc836b07",
+        "image_sha256": "b7ffbf6c647e28390c1501ec096f2f06939068a3e08478e9736d4c91789237a6",
+        "median_draw_calls": 282.0,
+        "median_gpu_poll_ms": 17.881,
+        "gpu_poll_scope": "Cached viewport GPU timing; sample freshness is unverified. Use wall-frame times for the 60 FPS result.",
+        "engine_log_sha256": "bd20cf5b0b524fce5eb947c10a38adaa8d9228fa3ebecf3c6e244765822833ba",
+        "control_actions": [
+          {
+            "observed_tick": 73,
+            "pid": 93766
+          }
+        ]
+      },
+      {
+        "renderer": "mobile",
+        "driver": "metal",
+        "output_px": [
+          2560,
+          1600
+        ],
+        "drawable_px": [
+          2560,
+          1600
+        ],
+        "estimated_internal_3d_px": [
+          2560,
+          1600
+        ],
+        "resolution": "2560x1600",
+        "actual_scale": 1.0,
+        "msaa": 2,
+        "vsync": false,
+        "max_fps": 0,
+        "snapshot_tick": 2040,
+        "snapshot_lit": {
+          "omni": 5,
+          "spot": 8
+        },
+        "scene_level": 5,
+        "tested_frames": 1942,
+        "warmup_s": 15.023,
+        "sample_s": 60.028,
+        "mean_fps": 32.35,
+        "wall_ms": {
+          "p50": 30.707,
+          "p95": 32.872,
+          "p99": 34.272
+        },
+        "meets_60_fps_p95": false,
+        "sim_wall_ratio": 1.00004,
+        "physics_ticks": 14400,
+        "end_holds": [],
+        "timing_mode": "live",
+        "capture_id": "7b52c97d-2ceb-44e3-b6a5-53a2531f7223",
+        "timing_id": "4415bd46-4a45-4b42-9c55-31b96076340e",
+        "capture_manifest_sha256": "63b06c97d954f91e3f3d00009fe4a25d744c5299a5e6bedc4b40369845b36306",
+        "timing_sha256": "ba8c47a7704fce015b37eaae76f44f6d8fafa653c4557c9ea9bfef672b07a347",
+        "image_sha256": "55c824ac00dd671fb6c1c6b6c57ba3d6da728c55a5679b9d9231b19858f7691b",
+        "median_draw_calls": 268.0,
+        "median_gpu_poll_ms": 30.316,
+        "gpu_poll_scope": "Cached viewport GPU timing; sample freshness is unverified. Use wall-frame times for the 60 FPS result.",
+        "engine_log_sha256": "ba2b86cd84b737da54c85a333e1ae106cb996a92cc5a4ac7d444b7102b0e703d",
+        "control_actions": [
+          {
+            "observed_tick": 48,
+            "pid": 93917
+          }
+        ]
+      },
+      {
+        "renderer": "forward_plus",
+        "driver": "metal",
+        "output_px": [
+          1920,
+          1080
+        ],
+        "drawable_px": [
+          1920,
+          1080
+        ],
+        "estimated_internal_3d_px": [
+          1920,
+          1080
+        ],
+        "resolution": "1920x1080",
+        "actual_scale": 1.0,
+        "msaa": 2,
+        "vsync": false,
+        "max_fps": 0,
+        "snapshot_tick": 2040,
+        "snapshot_lit": {
+          "omni": 5,
+          "spot": 12
+        },
+        "scene_level": 5,
+        "tested_frames": 1770,
+        "warmup_s": 15.004,
+        "sample_s": 60.026,
+        "mean_fps": 29.49,
+        "wall_ms": {
+          "p50": 33.48,
+          "p95": 36.23,
+          "p99": 37.947
+        },
+        "meets_60_fps_p95": false,
+        "sim_wall_ratio": 1.00007,
+        "physics_ticks": 14399,
+        "end_holds": [],
+        "timing_mode": "live",
+        "capture_id": "97e30d67-8df5-4d35-8dfe-fd4175ddb78e",
+        "timing_id": "97097d64-bfee-463b-b66d-d136eea109ab",
+        "capture_manifest_sha256": "663f0cad8afaadf524c5b5bea6dbc96adcc5627b231977eaa6885cc8482861b1",
+        "timing_sha256": "f2831b1623cb16b8f57f35207b0a3fea93bf53336d635c0dbabe67592edd8341",
+        "image_sha256": "8e306ca8a3bf4fa5d8a737aac7464ffd2ad9e3d895de4179befed70315994ea6",
+        "median_draw_calls": 510.0,
+        "median_gpu_poll_ms": 33.267,
+        "gpu_poll_scope": "Cached viewport GPU timing; sample freshness is unverified. Use wall-frame times for the 60 FPS result.",
+        "engine_log_sha256": "a7406d178bc73ba6d912aa7a81177685c1a42a987c731e91ca78fbdd85f244df",
+        "control_actions": [
+          {
+            "action": null,
+            "pid": 93886
+          },
+          {
+            "observed_tick": 74,
+            "pid": 93886
+          }
+        ]
+      },
+      {
+        "renderer": "forward_plus",
+        "driver": "metal",
+        "output_px": [
+          2560,
+          1600
+        ],
+        "drawable_px": [
+          2560,
+          1600
+        ],
+        "estimated_internal_3d_px": [
+          2560,
+          1600
+        ],
+        "resolution": "2560x1600",
+        "actual_scale": 1.0,
+        "msaa": 2,
+        "vsync": false,
+        "max_fps": 0,
+        "snapshot_tick": 2040,
+        "snapshot_lit": {
+          "omni": 5,
+          "spot": 12
+        },
+        "scene_level": 5,
+        "tested_frames": 1041,
+        "warmup_s": 15.048,
+        "sample_s": 60.025,
+        "mean_fps": 17.34,
+        "wall_ms": {
+          "p50": 57.516,
+          "p95": 60.373,
+          "p99": 62.868
+        },
+        "meets_60_fps_p95": false,
+        "sim_wall_ratio": 0.86695,
+        "physics_ticks": 12479,
+        "end_holds": [],
+        "timing_mode": "live",
+        "capture_id": "1a530df3-f5ca-450d-a65c-096d05ce7aff",
+        "timing_id": "7a2564f4-86da-4f0e-94fb-7b87e815700b",
+        "capture_manifest_sha256": "b49101c72e72d4859f0f68264abebe81b89be7b2e04330ce9b2f1493b6073db3",
+        "timing_sha256": "64924ee9d651e95b832d58ca728b763338dfdc424ea6521a0b1311ae7a357620",
+        "image_sha256": "0b7fb379aa3d80f6c77cc6385a9e15db968408d43d95757d459e86d9ea7b51c5",
+        "median_draw_calls": 495.0,
+        "median_gpu_poll_ms": 56.888,
+        "gpu_poll_scope": "Cached viewport GPU timing; sample freshness is unverified. Use wall-frame times for the 60 FPS result.",
+        "engine_log_sha256": "d53b40bd3c21c831956692653067f88fefea67c754506ee413732f5527f0698e",
+        "control_actions": [
+          {
+            "action": null,
+            "pid": 93952
+          },
+          {
+            "observed_tick": 48,
+            "pid": 93952
+          }
+        ]
+      }
+    ],
+    "discarded_paused_runs": [
+      {
+        "arm": "forward_plus-1920x1080-paused-retry",
+        "reason": "Menu hold, no accepted simulation ticks",
+        "sha256": "9ba92d9193c9ed6e2e7ea36da8728a1c0b4ea4736f824bfc1d607f89fbab59fd"
+      },
+      {
+        "arm": "forward_plus-1920x1080-time",
+        "reason": "Menu hold, no accepted simulation ticks",
+        "sha256": "505d2f34c8064ee79310361b9d38faf2269f022488aeb33c56f691ee0a4ab09e"
+      },
+      {
+        "arm": "forward_plus-2560x1600-time",
+        "reason": "Menu hold, no accepted simulation ticks",
+        "sha256": "c4ec120a4c350f96d0af968198368a4446ef675585244767240c6b6289a31ea9"
+      },
+      {
+        "arm": "mobile-1920x1080-time",
+        "reason": "Menu hold, no accepted simulation ticks",
+        "sha256": "2e3a83cd5b9b30ca8742d80c65dff310c26736da3db8482a1537b2cf06239cd6"
+      },
+      {
+        "arm": "mobile-2560x1600-time",
+        "reason": "Menu hold, no accepted simulation ticks",
+        "sha256": "e79ce99e6f4fba8f744c9d49d429cd0f6743dc21f6936adcc53a47d07a93aa05"
+      }
+    ],
+    "capture_bindings_by_renderer": {
+      "mobile": {
+        "world_limit_per_type": 256,
+        "field_requests": 13,
+        "field_grants": 9,
+        "field_denials": {
+          "prop:pit-shelters:00/work/-7": "receiver/field/spot",
+          "prop:pit-shelters:00/work/7": "receiver/field/spot",
+          "prop:pit-shelters:01/work/-7": "receiver/field/spot",
+          "prop:pit-shelters:01/work/7": "receiver/field/spot"
+        },
+        "active_bindings": [
+          "airplane/NightKit/landing_light",
+          "airplane/NightKit/nav_right/nav_spill",
+          "airplane/NightKit/nav_left/nav_spill",
+          "Campfire/WarmFireLight",
+          "AirfieldLighting/PavilionLighting_7/VerandaPool_East",
+          "AirfieldLighting/PavilionLighting_7/VerandaPool_West",
+          "FieldLights/PilotStationLamp",
+          "FieldLights/windsock_flood",
+          "FieldLights/flood_east",
+          "FieldLights/flood_inner_east",
+          "FieldLights/flood_inner_west",
+          "FieldLights/flood_west",
+          "prop:flagpole:00/flag"
+        ]
+      },
+      "forward_plus": {
+        "world_limit_per_type": 512,
+        "field_requests": 13,
+        "field_grants": 13,
+        "field_denials": {},
+        "active_bindings": [
+          "airplane/NightKit/landing_light",
+          "airplane/NightKit/nav_right/nav_spill",
+          "airplane/NightKit/nav_left/nav_spill",
+          "Campfire/WarmFireLight",
+          "AirfieldLighting/PavilionLighting_7/VerandaPool_East",
+          "AirfieldLighting/PavilionLighting_7/VerandaPool_West",
+          "FieldLights/PilotStationLamp",
+          "FieldLights/windsock_flood",
+          "FieldLights/flood_east",
+          "FieldLights/flood_inner_east",
+          "FieldLights/flood_inner_west",
+          "FieldLights/flood_west",
+          "prop:flagpole:00/flag",
+          "prop:pit-shelters:01/work/7",
+          "prop:pit-shelters:01/work/-7",
+          "prop:pit-shelters:00/work/7",
+          "prop:pit-shelters:00/work/-7"
+        ]
+      }
+    },
+    "timing_notes": "Forward+ at native panel pixels advanced 0.867 s of simulation per wall second with no pause or crash. All four Maximum runs missed the 16.67 ms p95 target. The Mobile 1080p timing process reported an ObjectDB leak warning on exit after saving its complete sample."
+  }
 }
