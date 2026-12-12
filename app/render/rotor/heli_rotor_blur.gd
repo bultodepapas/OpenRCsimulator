@@ -281,6 +281,8 @@ func _build_disc() -> void:
 
 
 static func _color(source: Material) -> Color:
+	if source != null and source.has_meta("blur_albedo"):
+		return source.get_meta("blur_albedo") as Color
 	if source is BaseMaterial3D:
 		var base := (source as BaseMaterial3D).albedo_color
 		return Color(base.r, base.g, base.b, 1.0)

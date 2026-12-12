@@ -1093,6 +1093,8 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
     launcher = ["--app", str(Path(launch_snapshot["root"]) / "app"), "--out", str(path / "bridge"), "--profile", str(path / "profile"), "--resolution", f"{manifest['resolution'][0]}x{manifest['resolution'][1]}", "--timeout", str(min(180, manifest["timeout_s"]))]
     for key, value in render_options.items():
         launcher += ["--" + key.replace("_", "-"), value]
+    if "render_thread" in manifest:
+        launcher += ["--render-thread", manifest["render_thread"]]
     if manifest["headless"]:
         launcher.append("--headless")
     audio = {"driver": "dummy", "reason": "headless"} if manifest["headless"] else audio_output()
@@ -1108,6 +1110,8 @@ def run(manifest: dict, output: Path | None = None, *, godot: str | None = None,
     if resources:
         capture["resource_sampler_source_sha256"] = RESOURCE_SAMPLER_SOURCE_SHA256
     capture["rendering_requested"] = render_options
+    if "render_thread" in manifest:
+        capture["render_thread_requested"] = manifest["render_thread"]
     capture["audio_output"] = audio
     capture["profile_isolation"] = launch_snapshot.get("profile_isolation", {"kind": "run_directory"})
     capture["snapshot"] = snapshot_reuse

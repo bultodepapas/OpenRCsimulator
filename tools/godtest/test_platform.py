@@ -23,6 +23,14 @@ class PlatformTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Compatibility"):
             rendering_options(dict(manifest, rendering_method="gl_compatibility", rendering_driver="vulkan"), "win32")
 
+    def test_render_thread_override_is_optional_and_retained_across_the_tour(self):
+        self.assertNotIn("render_thread", catalog.scenario("runway-menus"))
+        for mode in ("safe", "separate"):
+            cases = plan(parser().parse_args(["performance-tour", "--render-thread", mode, "--dry-run"]))
+            self.assertEqual({case["render_thread"] for case in cases}, {mode})
+        with self.assertRaisesRegex(ValueError, "render_thread"):
+            catalog.scenario("runway-menus", {"render_thread": "auto"})
+
     def test_linux_without_playback_device_uses_paced_dummy_audio(self):
         with tempfile.TemporaryDirectory() as raw:
             sound = Path(raw)

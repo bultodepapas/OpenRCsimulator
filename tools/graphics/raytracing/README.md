@@ -42,6 +42,9 @@ A full editor build took 19 minutes with four jobs on a Ryzen 5 5500. Later buil
 | `0006-openrc-rt-engine-caster-scene.patch` | Stage 1 of the engine-owned caster scene: `instance_set_openrc_rt_caster`, `openrc_rt_set_engine_scene`, BLAS from the raster buffers, a TLAS per frame and 16 engine-computed bounds. Builds, works and is validation-clean; the game uses it behind `--rt_scene=engine` | [E4](../../../docs/research/ray-tracing/VQ-RT-E4/README.md) |
 | `0007-openrc-rt-specular-occlusion.patch` | Ray-traced specular occlusion for glossy surfaces and `RenderingServer.openrc_rt_set_specular`; the parameter block grows to 464 bytes | [R0](../../../docs/research/ray-tracing/VQ-RT-R0/README.md) |
 | `0008-openrc-rt-engine-scene-multimesh.patch` | Draft, not built: MultiMesh batches in the engine-owned caster scene | [E4](../../../docs/research/ray-tracing/VQ-RT-E4/README.md) |
+| `0011-openrc-rt-engine-shadow-ownership.patch` | Draft, not built, applies after 0008: the engine excludes an instance from the sun's shadow maps only in frames where it traces it fully; shading limited to the engine scenario; index range check; `openrc_rt_instance_is_traced` | [E4 review](../../../docs/research/ray-tracing/VQ-RT-E4/README.md#independent-review) |
+
+Numbers 0009 (lamp-shadow quality) and 0010 (reflection hit colour) are reserved for drafts in progress. `build_lane.sh` applies every file in `patches/` in name order, so a draft that has not been built yet can break a lane build; build from a copy without the drafts until the table says they are built.
 
 With the startup setting off, a build with patches 0001–0007 gave a byte-identical game capture to the official engine and passed the known-answer fixture.
 

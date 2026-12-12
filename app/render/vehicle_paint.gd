@@ -266,6 +266,8 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 	var painted := source.duplicate() as StandardMaterial3D
 	painted.set_meta(ORIGIN_META, source)
 	painted.set_meta(COPY_META, painted.get_instance_id())
+	if binding.get("glazed_albedo", false):
+		painted.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 	if binding.has("albedo"):
 		painted.albedo_color = Color(str(binding.albedo))
 	if binding.has("vertex_paint"):
@@ -295,7 +297,7 @@ static func _paint(source: StandardMaterial3D, binding: Dictionary, textures: Di
 			painted.emission_texture = emission_texture
 	var detail := detail_enabled()
 	# At Low scene detail a binding whose only projected maps are detail maps keeps its plain UV mapping.
-	if binding.has("triplanar_scale") and (detail or (binding.has("albedo_texture") and painted.albedo_texture != null)):
+	if float(binding.get("triplanar_scale", 0.0)) > 0.0 and (detail or (binding.has("albedo_texture") and painted.albedo_texture != null)):
 		# Object-space triplanar: the paint follows the vehicle, independent of the exported UVs.
 		var scale := float(binding.triplanar_scale)
 		painted.uv1_triplanar = true

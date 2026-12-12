@@ -438,17 +438,17 @@ class DebugctlTests(unittest.TestCase):
                 patch.object(debugctl.subprocess, "Popen", return_value=process) as popen, \
                 patch.object(debugctl, "wait_ready", return_value={"result": {"pid": 12346}}):
             status, _, err = self.run_cli("launch", "--out", str(out), "--rendering-method", "forward_plus",
-                                         "--rendering-driver", "metal", "--fullscreen", "--", "--quick-flight")
+                                         "--rendering-driver", "metal", "--render-thread", "separate", "--fullscreen", "--", "--quick-flight")
         self.assertEqual((status, err), (0, ""))
         expected = ["source-godot", "--path", str(debugctl.REPO / "app"),
-                    "--rendering-method", "forward_plus", "--rendering-driver", "metal", "--fullscreen",
+                    "--rendering-method", "forward_plus", "--rendering-driver", "metal", "--render-thread", "separate", "--fullscreen",
                     "--resolution", "1920x1080", "--", "--quick-flight"]
         self.assertEqual(popen.call_args.args[0], expected)
         self.assertEqual(json.loads((out / "launch.json").read_text())["command"], expected)
 
     def test_invalid_renderer_options_do_not_claim_a_port_or_spawn(self) -> None:
         cases = [("--rendering-method", "unknown"), ("--rendering-driver", "unknown"),
-                 ("--rendering-method",), ("--rendering-driver",),
+                 ("--rendering-method",), ("--rendering-driver",), ("--render-thread",), ("--render-thread", "auto"),
                  ("--rendering-method", "mobile", "--rendering-method", "forward_plus")]
         for args in cases:
             with self.subTest(args=args), patch.object(debugctl.admission, "enabled", return_value=False), \

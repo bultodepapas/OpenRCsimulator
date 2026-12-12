@@ -50,6 +50,16 @@ A Good Enemy helper read patches 0005 to 0007 and the application's engine-scene
 
 Not adopted: nothing was rejected. Not verified by the review: draw-list state during the TLAS build, the specializer's handling of ray-query instructions without a result, and behaviour in the editor.
 
+## Stage 2 on the application side
+
+Written and checked headless on 2026-12-12 (`test_rt_static` 184 checks, `test_rt_engine_scene` 156); patches 0008 and 0011 are not built yet, so nothing below has run on a GPU.
+
+- The first census of the Club field admitted no MultiMesh batch at all: every parked car, parked aircraft and rock batch is built with shadow casting off and relies on a painted contact patch. The plan's scene contract now names these [traced-only casters](../../../plans/optional-ray-tracing.md#42-scene-contract).
+- Census with that rule, engine scene only: 14 batches with 28 items, 537,007 triangles and 412 TLAS instances of the engine's 4,096: three car batches with 11 cars, eight parked-aircraft batches with 13 aircraft, three rock batches. Canopy glass is left out by surface. One more static mesh joins; the others are beyond the 120 m reach.
+- People, vegetation, birds, flat pieces and anything that alpha-tests or moves vertices stay out.
+- With patch 0011 the controller no longer switches any shadow setting in engine mode. It marks casters, marks again a part whose mesh was replaced, and hides its projected cues from the engine's per-instance answer.
+- Expected on the GPU: about 108 caster bounds merged by the engine into 16, and a traced shadow on top of the painted contact patch under cars and parked aircraft, because those patches share one mesh with the people's.
+
 ## Open
 
 - Ownership: see the review above. Until patch 0011, engine mode is for captures, not for flying.

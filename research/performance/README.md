@@ -120,7 +120,7 @@ renderer; headless execution is rejected. It preserves normal callbacks and focu
 safety, records pause/tick state, and never forces a pose or advances physics manually.
 
 ```powershell
-& .tools/Godot_v4.8-beta2_win64_console.exe --path app --audio-driver Dummy `
+& .tools/Godot_v4.8-beta2_win64_console.exe --path app `
   --resolution 1920x1080 --windowed `
   --script "$PWD/research/performance/loading_probe.gd" -- `
   --output="$PWD/tmp/loading-new.json" --cycles=3
@@ -129,6 +129,8 @@ safety, records pause/tick state, and never forces a pose or advances physics ma
 Create the parent directory first; output and its `.settings.cfg` sidecar must not exist.
 Verify the recorded `viewport_size`: fullscreen can use the desktop's resolution despite
 `--resolution`, so a 4K desktop does not establish a 1080p sample.
+Use the intended audio device and mix for normal-playback measurements; the Dummy driver is a
+control and does not qualify the device path.
 Optional `--aircraft=<id>` selects a flyable fixed-wing aircraft. `--start=airborne|runway`
 selects its start (default `airborne`).
 `--input=auto|keyboard` keeps automatic device selection by default or explicitly
@@ -143,6 +145,19 @@ implements preparation. Compare identical dwell and delay settings across roles.
 waits 12 extra frames after handoff, and saves the first and tenth uncovered frames beside the JSON.
 Use an ignored `tmp/` output path. Readbacks can stall rendering; these runs diagnose first reveal
 and must not be mixed with timing acceptance samples. The option never bypasses focus safety.
+`--trace-sound` enables AppRoot's existing sound preparation hook. The loading record then contains
+`sound_preparation_stamps` when the flight supplies them, and each cycle reports
+`sound_preparation_trace_captured`; false means no stamps were captured. These monotonic microsecond
+timestamps mark existing boundaries inside the Preparing sound stage; they do not measure audio skips.
+`--observe-collision-cache` captures the existing collision-world diagnostics immediately before Fly
+and after the completed handoff. Each cycle retains both snapshots and the changes in `hits`, `misses`
+and `bypasses`; a missing counter or detected decrease yields a null delta with a reason. A reset
+followed by enough new operations to exceed the earlier count cannot be detected from these snapshots.
+These are aggregate main-thread cache operations during the interval, not an attribution to one build.
+Off-thread builds bypass this cache without incrementing its counters, so a zero delta does not establish a hit or miss.
+Both options default off, identify themselves in the report and add observation overhead. Compare
+diagnostic-on and diagnostic-off runs before using timing samples. An app without a requested hook is refused.
+Report completion does not mean an optional trace or counter delta was captured; inspect each cycle.
 Cycles are bounded to 1–50. Keep logs and inspect errors even on exit zero. Apply an external timeout for
 unattended runs. A fresh process is not a cold OS/import/shader cache. Engine elapsed
 time excludes parent-process launch overhead. `fly_sync_usec` measures only dispatch
@@ -156,6 +171,13 @@ frames and 60 seconds for the handoff and rejects cancellation, retry-ready reje
 startup errors and unflyable sessions. An external timeout bounds blocking construction.
 A paused first draw is not interactive readiness. Three cycles do not establish the
 DT-12 soak or package gate.
+
+Each cycle's `stage_backend_at_first_draw` snapshots the live fixed-wing session's
+`stage_backend_status()` after that draw. Its status retains the requested backend, actual installed
+`identity` and reason, including native binary/source/lock hashes when the session reports them.
+Unavailable or malformed identities are explicit rather than inferred from a request. A reference
+fallback therefore remains visible; review the actual identity for every sample that requires native.
+The snapshot does not prove backend continuity later in flight, package qualification or physics parity.
 
 `trim_cache_before_fly` / `trim_cache_after_fly` expose worker starts, adoption and cache
 ownership. When Main supports overlapping preparation, `startup_preparation` records
@@ -173,11 +195,19 @@ free the owned scene and remove successfully created settings; existing files ar
 removed. This distinguishes asynchronous audio retirement from persistent retention;
 it is not a general memory/RSS or production quit guarantee.
 
-Run its isolated handoff, success/failure/retention and file-preservation checks with:
+Run its isolated handoff, evidence, success/failure/retention and file-preservation checks with the
+pinned engine on an unenrolled host or within an admitted headless session. On the owner's Windows
+workstation, create a scratch directory on `F:` and set `TMPDIR` to it first, for example:
 
 ```powershell
-python research/performance/test_loading_probe.py --godot .tools/Godot_v4.7.2-stable_win64_console.exe
+$env:TMPDIR = 'F:/OpenRC/tmp'
+python research/performance/test_loading_probe.py --godot .tools/Godot_v4.8-beta2_win64_console.exe
 ```
+
+On Linux and Windows, the evidence fixture also exercises two staged Home/Fly handoffs headlessly,
+after verifying its Godot user directory is in a private temporary profile. It skips that live route
+on macOS and other systems until the harness can establish a private profile there. It verifies
+plumbing, not first-draw timing or renderer behavior.
 
 [Audio retirement evidence](../../docs/research/visual-quality-implementation/VQ-01c/loading/audio/README.md)
 records the reproduction, external Godot finding and packaged lifecycle run.

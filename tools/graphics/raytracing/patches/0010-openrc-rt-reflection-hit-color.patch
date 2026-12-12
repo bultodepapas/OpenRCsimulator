@@ -1,0 +1,491 @@
+OpenRC ray-tracing lane, patch 0010: a colour for the hits of the ray-traced specular term (VQ-RT-R0)
+
+Applies to pin cafc17a192acf67903910a68aeb3c076c0907a4b after patches 0001-0007 (0005 touches only thirdparty/re-spirv).
+Drafted on that state, independently of 0008 and 0009.
+
+Adds RenderingServer.instance_set_openrc_rt_caster_color(instance, color) and a fifth, defaulted argument hit_color
+(true) to openrc_rt_set_specular(); callers with four arguments keep working. Where patch 0007 only darkened the
+blocked part of a glossy reflection, each blocking ray now adds the light of a diffuse surface with the hit caster's
+colour, so a mirror shows a flat-shaded caster instead of a black silhouette.
+
+The colour (sRGB-encoded, like BaseMaterial3D.albedo_color) is rounded to 8 bits per channel, red highest, and kept on
+the instance across base and scenario changes and on its renderer geometry instance. The engine scene of patch 0006
+writes it as the 24-bit custom index of every TLAS instance of that scene instance (0 = not set; black is stored as
+0x010101). No RenderingDevice change: RD::AccelerationStructureInstance::id already reaches
+VkAccelerationStructureInstanceKHR::instanceCustomIndex. The shader reads it with
+rayQueryGetIntersectionInstanceCustomIndexEXT (OpRayQueryGetIntersectionInstanceCustomIndexKHR, already in patch
+0005's list), decodes it with the sRGB transfer function and uses linear albedo 0.35 for 0. A TLAS supplied with
+openrc_rt_set_scene() keeps its custom indices for the application, so its hits are shaded with that grey.
+
+Hit light, computed once per traced fragment with a hit: the block-weighted albedo averaged over the traced rays, times
+the radiance of a white Lambertian surface facing back along the reflection axis. That surface is lit by the
+environment's ambient light (its colour mixed with one read of the sky's roughest radiance level in that direction, as
+fragment_shader() mixes them; probes, GI and lightmaps are ignored) and by the sun (the directional light matched by
+direction as in 0001) with the mean Lambert factor of normals in that hemisphere, 0.25 * (1 + facing . sun). There is
+no shadow ray. Per channel the added light is at most (1 - visibility) times that white surface's light. It is added to
+the base layer's reflection after specular occlusion, indirect = reflection * min(specular_occlusion, visibility) + hit,
+before SSR and the DFG weight: Fresnel and roughness response are those of the sky reflection, SSR replaces it where it
+has data, and ambient occlusion neither darkens it nor is bypassed (fragments that trace nothing add zero).
+
+The binding-40 block grows from 464 to 480 bytes: specular_hit_color at offset 464 (0 only occlude, 1 grey hits, 2
+caster colours; derived at upload from the setting and from whether the engine scene is enabled) and three pads at 468,
+472 and 476. openrc_rt_get_status() reports specular_hit_color.
+
+With rendering/openrc/ray_tracing/scene_queries off nothing changes: the shader code is behind OPENRC_RT_QUERY, the
+setter returns before it touches the block, and the colour is only stored. With specular samples 0, colour pipelines
+with the ray-query specialization do one extra vector add of zero; pipelines without it do nothing.
+
+diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
+index 024a2e2..599e267 100644
+--- a/doc/classes/RenderingServer.xml
++++ b/doc/classes/RenderingServer.xml
+@@ -2041,6 +2041,15 @@
+ 				[b]Note:[/b] Has no effect unless the engine-owned caster scene is available (see [method openrc_rt_set_engine_scene]); the mark is then only stored on the instance. Marking does not remove the instance from shadow maps: set [member GeometryInstance3D.cast_shadow] for that.
+ 			</description>
+ 		</method>
++		<method name="instance_set_openrc_rt_caster_color" experimental="OpenRC engine patch.">
++			<return type="void" />
++			<param index="0" name="instance" type="RID" />
++			<param index="1" name="color" type="Color" />
++			<description>
++				Sets the colour that the ray-traced specular term (see [method openrc_rt_set_specular]) shows where a reflection ray hits this instance in the engine-owned caster scene: a diffuse albedo, given like [member BaseMaterial3D.albedo_color] (sRGB-encoded, alpha ignored), for example the average albedo of the instance's main surface. It is stored with 8 bits per channel in the custom index of the instance's acceleration-structure instances; black is stored as [code]Color8(1, 1, 1)[/code]. Without this call, hits show a grey of linear albedo [code]0.35[/code]. The colour stays with the instance when its base or scenario changes, independently of [method instance_set_openrc_rt_caster].
++				[b]Note:[/b] Only the Forward+ renderer uses it, and only for instances traced in the engine-owned caster scene.
++			</description>
++		</method>
+ 		<method name="instance_set_pivot_data">
+ 			<return type="void" />
+ 			<param index="0" name="instance" type="RID" />
+@@ -3051,7 +3060,7 @@
+ 		<method name="openrc_rt_get_status" experimental="OpenRC engine patch.">
+ 			<return type="Dictionary" />
+ 			<description>
+-				Returns the state of the ray-traced sun visibility as a [Dictionary] with at least the keys [code]available[/code] ([bool]), [code]enabled[/code] ([bool]), [code]samples[/code] ([int]), [code]sphere_count[/code] ([int]) and [code]light_count[/code] ([int]). [code]active[/code] ([bool]) tells whether the next frame's colour pipelines contain the ray-query code: it is [code]true[/code] while [code]enabled[/code] is [code]true[/code] and at least one caster sphere is set, since without spheres nothing is traced. The Forward+ renderer also reports [code]light_samples[/code], [code]ambient_samples[/code], [code]ambient_range[/code], [code]ambient_strength[/code], [code]specular_samples[/code], [code]specular_range[/code], [code]specular_max_roughness[/code], [code]specular_strength[/code], [code]frame_index[/code], [code]tan_angular_radius[/code] and [code]sun_direction[/code].
++				Returns the state of the ray-traced sun visibility as a [Dictionary] with at least the keys [code]available[/code] ([bool]), [code]enabled[/code] ([bool]), [code]samples[/code] ([int]), [code]sphere_count[/code] ([int]) and [code]light_count[/code] ([int]). [code]active[/code] ([bool]) tells whether the next frame's colour pipelines contain the ray-query code: it is [code]true[/code] while [code]enabled[/code] is [code]true[/code] and at least one caster sphere is set, since without spheres nothing is traced. The Forward+ renderer also reports [code]light_samples[/code], [code]ambient_samples[/code], [code]ambient_range[/code], [code]ambient_strength[/code], [code]specular_samples[/code], [code]specular_range[/code], [code]specular_max_roughness[/code], [code]specular_strength[/code], [code]specular_hit_color[/code] ([bool]), [code]frame_index[/code], [code]tan_angular_radius[/code] and [code]sun_direction[/code].
+ 				For the engine-owned caster scene (see [method openrc_rt_set_engine_scene]) the Forward+ renderer reports [code]engine_scene_available[/code] and [code]engine_scene[/code] ([bool]), [code]engine_error[/code] ([String]) and, as of the last frame that drew the scenario: [code]instances[/code] (marked instances), [code]tlas_instances[/code], [code]blas_count[/code], [code]blas_bytes[/code] (vertex and index bytes the structures were built from, an estimate of their size, flagged by [code]blas_bytes_estimated[/code]), [code]blas_device_bytes[/code] (device memory allocated while they were created and built, including retained build scratch; approximate), [code]blas_failed[/code], [code]pending_builds[/code], [code]last_blas_builds[/code], [code]skipped_hidden[/code], [code]skipped_multimesh[/code], [code]skipped_skinned[/code], [code]skipped_other[/code] (instances), [code]skipped_alpha_tested[/code] and [code]skipped_surfaces[/code] (surfaces), and [code]last_build_usec[/code].
+ 			</description>
+ 		</method>
+@@ -3115,9 +3124,11 @@
+ 			<param index="1" name="range_m" type="float" />
+ 			<param index="2" name="max_roughness" type="float" />
+ 			<param index="3" name="strength" type="float" />
++			<param index="4" name="hit_color" type="bool" default="true" />
+ 			<description>
+ 				Sets the ray-traced specular visibility: geometry in the scene set with [method openrc_rt_set_scene] blocks the sky and reflection-probe reflection of glossy receivers near it. For fragments whose roughness is below [param max_roughness] (clamped to [code]0.02..1[/code]), [param samples] (clamped to [code]0..4[/code], [code]0[/code] disables it) rays of length [param range_m] (clamped to [code]0.05..100[/code] meters) are traced in the direction in which the sky reflection is looked up: the view direction reflected about the shading normal and bent toward it by [code]roughness * roughness[/code]. One sample traces that axis; more samples spread inside a cone whose half-angle has the tangent [code]roughness * roughness[/code], rotated per pixel. Rays below the geometric surface are not traced. A hit within the first half of [param range_m] blocks its ray; beyond that its weight falls linearly to zero at [param range_m]. The visibility is [code]1 - strength * blocked[/code] ([param strength] clamped to [code]0..1[/code]); it fades in as the roughness falls from [param max_roughness] to [code]0.75 * max_roughness[/code].
+ 				The engine's specular occlusion becomes the minimum of its own value and this visibility, so a reflection that ambient occlusion already darkens is not darkened twice; where a material disables specular occlusion, the visibility applies alone. It scales only what specular occlusion scales: the base layer's sky, reflection-probe and global-illumination reflection. Direct light, ambient light, emission, screen-space reflections, fog and the clearcoat layer are unchanged, and vertex-lit materials do not receive it. Only receivers within [param range_m] of a caster sphere whose reflection cone can reach that sphere are traced.
++				If [param hit_color] is [code]true[/code], the blocked part of the reflection shows the caster instead of black: each blocking ray adds, with its block weight, the light of a diffuse surface with the hit caster's colour (see [method instance_set_openrc_rt_caster_color]; a grey of linear albedo [code]0.35[/code] for a TLAS set with [method openrc_rt_set_scene], whose instance custom indices are left to the application). That surface is lit by the environment's ambient light, read from the sky in the direction back along the ray, and by the sun (the directional light matched as for the sun's visibility) with a fixed Lambert factor, as its normal is unknown, and without shadowing. The base layer's reflection becomes [code]reflection * min(specular_occlusion, visibility) + hit[/code]: [code]hit[/code], the hit light averaged over the traced rays and scaled like the blocked part (by [param strength] and the roughness fade), is not darkened by specular occlusion, is weighted like the sky reflection (Fresnel and roughness), and is replaced by screen-space reflections where they have data. Per colour channel it never exceeds what a white diffuse surface in the blocked part of the reflection would add. If [param hit_color] is [code]false[/code], the blocked part stays dark.
+ 				[b]Note:[/b] Has no effect unless [method openrc_rt_is_available] returns [code]true[/code] and a scene is set.
+ 			</description>
+ 		</method>
+diff --git a/servers/rendering/renderer_geometry_instance.h b/servers/rendering/renderer_geometry_instance.h
+index 7c7991e..0c22d38 100644
+--- a/servers/rendering/renderer_geometry_instance.h
++++ b/servers/rendering/renderer_geometry_instance.h
+@@ -74,6 +74,10 @@ public:
+ 	virtual void pair_voxel_gi_instances(const RID *p_voxel_gi_instances, uint32_t p_voxel_gi_instance_count) = 0;
+ 
+ 	virtual void set_softshadow_projector_pairing(bool p_softshadow, bool p_projector) = 0;
++
++	// OpenRC (experimental): caster colour of the engine-owned ray-traced caster scene, packed as
++	// RendererSceneCull::instance_set_openrc_rt_caster_color() describes. Only the Forward+ renderer keeps it.
++	virtual void set_openrc_rt_caster_color(uint32_t p_packed_srgb) {}
+ };
+ 
+ // Base implementation of RenderGeometryInstance shared by internal renderers.
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index c00d1d9..9dc8a4c 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -3940,6 +3940,9 @@ void RenderForwardClustered::_openrc_rt_update_resources() {
+ 	}
+ 
+ 	if (openrc_rt.ubo_dirty) {
++		// Instance custom indices are caster colours only in the engine scene; an application TLAS uses them as it likes.
++		// Every change of the engine scene's state publishes and so reaches this upload.
++		openrc_rt.ubo.specular_hit_color = openrc_rt.specular_hit_color ? (openrc_rt_engine.enabled ? 2u : 1u) : 0u;
+ 		rd->buffer_update(openrc_rt.uniform_buffer, 0, sizeof(OpenRCRayTracingUBO), &openrc_rt.ubo);
+ 		openrc_rt.ubo_dirty = false;
+ 	}
+@@ -4034,7 +4037,7 @@ void RenderForwardClustered::openrc_rt_set_ambient(int p_samples, float p_range_
+ 	openrc_rt.ubo_dirty = true;
+ }
+ 
+-void RenderForwardClustered::openrc_rt_set_specular(int p_samples, float p_range_m, float p_max_roughness, float p_strength) {
++void RenderForwardClustered::openrc_rt_set_specular(int p_samples, float p_range_m, float p_max_roughness, float p_strength, bool p_hit_color) {
+ 	if (!openrc_rt.available) {
+ 		return;
+ 	}
+@@ -4044,6 +4047,7 @@ void RenderForwardClustered::openrc_rt_set_specular(int p_samples, float p_range
+ 	ubo.specular_range = Math::is_finite(p_range_m) ? CLAMP(p_range_m, 0.05f, 100.0f) : 0.05f;
+ 	ubo.specular_max_roughness = Math::is_finite(p_max_roughness) ? CLAMP(p_max_roughness, 0.02f, 1.0f) : 0.02f;
+ 	ubo.specular_strength = Math::is_finite(p_strength) ? CLAMP(p_strength, 0.0f, 1.0f) : 0.0f;
++	openrc_rt.specular_hit_color = p_hit_color; // The block's mode follows at upload.
+ 
+ 	openrc_rt.ubo_dirty = true;
+ }
+@@ -4064,6 +4068,7 @@ Dictionary RenderForwardClustered::openrc_rt_get_status() {
+ 	status["specular_range"] = openrc_rt.ubo.specular_range;
+ 	status["specular_max_roughness"] = openrc_rt.ubo.specular_max_roughness;
+ 	status["specular_strength"] = openrc_rt.ubo.specular_strength;
++	status["specular_hit_color"] = openrc_rt.specular_hit_color;
+ 	status["frame_index"] = (int64_t)openrc_rt.ubo.frame_index;
+ 	status["tan_angular_radius"] = openrc_rt.ubo.tan_angular_radius;
+ 	status["sun_direction"] = Vector3(openrc_rt.ubo.sun_direction[0], openrc_rt.ubo.sun_direction[1], openrc_rt.ubo.sun_direction[2]);
+@@ -6031,6 +6036,11 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 		if (!complete) {
+ 			engine.instances.resize(first);
+ 		} else if (engine.instances.size() > first) {
++			// The custom index of every TLAS instance of this scene instance carries its caster colour (0 = not set) for
++			// the hits of the specular term, in place of the index written above.
++			for (uint32_t k = first; k < engine.instances.size(); k++) {
++				engine.instances[k].id = ginstance->openrc_rt_caster_color;
++			}
+ 			engine.spheres.push_back(_openrc_rt_sphere_from_box(ginstance->transform, ginstance->data->aabb));
+ 		}
+ 	}
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index 01ed28c..9910643 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -603,11 +603,13 @@ private:
+ 		RID voxel_gi_instances[MAX_VOXEL_GI_INSTANCESS_PER_INSTANCE];
+ 		GeometryInstanceSurfaceDataCache *surface_caches = nullptr;
+ 		SelfList<GeometryInstanceForwardClustered> dirty_list_element;
++		uint32_t openrc_rt_caster_color = 0; // OpenRC: TLAS instance custom index in the engine caster scene; 0 = not set.
+ 
+ 		GeometryInstanceForwardClustered() :
+ 				dirty_list_element(this) {}
+ 
+ 		virtual void _mark_dirty() override;
++		virtual void set_openrc_rt_caster_color(uint32_t p_packed_srgb) override { openrc_rt_caster_color = p_packed_srgb; }
+ 
+ 		virtual void set_transform(const Transform3D &p_transform, const AABB &p_aabb, const AABB &p_transformed_aabb) override;
+ 		virtual void reset_motion_vectors() override;
+@@ -895,8 +897,13 @@ private:
+ 		float specular_range;
+ 		float specular_max_roughness;
+ 		float specular_strength;
++		// Hits of the specular term: 0 only occlude, 1 shade with the default grey (application TLAS, whose custom
++		// indices are its own), 2 shade with the caster colour in the instance custom index (engine scene).
++		// Derived in _openrc_rt_update_resources() from OpenRCRayTracing::specular_hit_color.
++		uint32_t specular_hit_color;
++		uint32_t specular_pad[3]; // std140: the block size is a multiple of 16.
+ 	};
+-	static_assert(sizeof(OpenRCRayTracingUBO) == 464, "OpenRCRayTracingUBO must match the std140 block in the scene shader.");
++	static_assert(sizeof(OpenRCRayTracingUBO) == 480, "OpenRCRayTracingUBO must match the std140 block in the scene shader.");
+ 
+ 	enum {
+ 		OPENRC_RT_TLAS_BINDING = 39,
+@@ -912,6 +919,7 @@ private:
+ 		RID uniform_buffer;
+ 		OpenRCRayTracingUBO ubo = {};
+ 		bool ubo_dirty = true;
++		bool specular_hit_color = true; // Requested with openrc_rt_set_specular().
+ 	} openrc_rt;
+ 
+ 	void _openrc_rt_update_resources();
+@@ -997,7 +1005,7 @@ public:
+ 	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) override;
+ 	virtual void openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) override;
+ 	virtual void openrc_rt_set_ambient(int p_samples, float p_range_m, float p_strength) override;
+-	virtual void openrc_rt_set_specular(int p_samples, float p_range_m, float p_max_roughness, float p_strength) override;
++	virtual void openrc_rt_set_specular(int p_samples, float p_range_m, float p_max_roughness, float p_strength, bool p_hit_color) override;
+ 	virtual Dictionary openrc_rt_get_status() override;
+ 
+ 	RenderForwardClustered();
+diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+index 28ca9d8..422120e 100644
+--- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
++++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
+@@ -906,6 +906,10 @@ layout(set = 1, binding = 40, std140) uniform OpenRCRayTracingBlock {
+ 	float specular_range;
+ 	float specular_max_roughness;
+ 	float specular_strength;
++	uint specular_hit_color; // 0 only occlude, 1 shade hits with the default grey, 2 with the instance's caster colour.
++	uint specular_pad0;
++	uint specular_pad1;
++	uint specular_pad2;
+ }
+ openrc_rt;
+ #endif
+@@ -1305,11 +1309,65 @@ float openrc_rt_ambient_visibility(vec3 world_position, vec3 world_geometric_nor
+ #ifndef USE_VERTEX_LIGHTING
+ #define OPENRC_RT_SPECULAR_MAX_SAMPLES 4u
+ 
++// Linear albedo of a caster from its TLAS instance custom index, as instance_set_openrc_rt_caster_color() packs it:
++// the colour's sRGB-encoded red, green and blue in 8 bits each, red highest. 0 (not set, or an application TLAS)
++// gives the default grey of linear albedo 0.35.
++vec3 openrc_rt_caster_albedo(uint custom_index) {
++	if (custom_index == 0u) {
++		return vec3(0.35);
++	}
++	vec3 srgb = vec3((uvec3(custom_index) >> uvec3(16u, 8u, 0u)) & uvec3(0xFFu)) * (1.0 / 255.0);
++	// The transfer function of Color.srgb_to_linear(), which turns material colours linear.
++	return mix(srgb * (1.0 / 12.92), pow((srgb + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), greaterThanEqual(srgb, vec3(0.04045)));
++}
++
++// Radiance of a white Lambertian surface at a specular hit, lit like a diffuse surface in this scene but without
++// shadowing: the environment's ambient light (its colour, mixed with the sky's roughest radiance level as in
++// fragment_shader(); reflection probes, GI and lightmaps are ignored) plus the sun, the directional light matched as
++// for the sun's visibility. The hit's normal is unknown, but the face seen along the ray faces `world_facing` (unit
++// length, back along the ray) within 90 degrees: the sky is read in that direction (one texture read, at an explicit
++// level, as this runs in non-uniform control flow), and the sun's Lambert factor is the mean of max(0, n.L) over
++// normals spread evenly over that hemisphere, 0.25 * (1 + facing.L): 0.5 lit from behind the viewer, 0 from behind.
++vec3 openrc_rt_white_hit_radiance(vec3 world_facing) {
++	vec3 radiance = vec3(0.0);
++	if (bool(scene_data_block.data.flags & SCENE_DATA_FLAGS_USE_AMBIENT_LIGHT)) {
++		radiance = scene_data_block.data.ambient_light_color_energy.rgb;
++		if (bool(scene_data_block.data.flags & SCENE_DATA_FLAGS_USE_AMBIENT_CUBEMAP)) {
++			// view_matrix holds the rows of the world-to-view transform; radiance_inverse_xform maps view to sky space.
++			vec3 sky_direction = scene_data_block.data.radiance_inverse_xform * (vec4(world_facing, 0.0) * scene_data_block.data.view_matrix);
++			vec2 sky_uv = vec3_to_oct_with_border(sky_direction, vec2(scene_data_block.data.radiance_border_size, 1.0 - scene_data_block.data.radiance_border_size * 2.0));
++#ifdef USE_RADIANCE_OCTMAP_ARRAY
++			vec3 sky = textureLod(sampler2DArray(radiance_octmap, DEFAULT_SAMPLER_LINEAR_WITH_MIPMAPS_CLAMP), vec3(sky_uv, MAX_ROUGHNESS_LOD), 0.0).rgb;
++#else
++			vec3 sky = textureLod(sampler2D(radiance_octmap, DEFAULT_SAMPLER_LINEAR_WITH_MIPMAPS_CLAMP), sky_uv, MAX_ROUGHNESS_LOD).rgb;
++#endif
++			radiance = mix(radiance, sky * scene_data_block.data.IBL_exposure_normalization * scene_data_block.data.ambient_light_color_energy.a, scene_data_block.data.ambient_color_sky_mix);
++		}
++	}
++
++	for (uint i = 0u; i < 8u; i++) {
++		if (i >= scene_data_block.data.directional_light_count) {
++			break;
++		}
++		// inv_view_matrix holds the rows of the view-to-world transform; light directions are in view space.
++		vec3 light_direction = normalize(vec4(directional_lights.data[i].direction, 0.0) * scene_data_block.data.inv_view_matrix);
++		if (dot(light_direction, openrc_rt.sun_direction) > 0.99999) {
++			// Lambert with the colour and energy light_compute() receives: 1/pi times the mean cosine factor.
++			radiance += directional_lights.data[i].color * directional_lights.data[i].energy * ((0.25 / M_PI) * (1.0 + dot(world_facing, openrc_rt.sun_direction)));
++			break;
++		}
++	}
++	return max(radiance, vec3(0.0)); // A negative light cannot make the hit emit negative light.
++}
++
+ // Fraction of the sky and reflection-probe reflection reaching a receiver along `world_reflection` (unit length).
+ // One ray on the axis, or up to four inside a cone of tangent roughness^2 around it (Vogel disc, per-pixel rotation).
+ // A hit within the first half of specular_range blocks its ray; beyond that its weight falls linearly to zero at the
+ // range, so far occluders fade out. Rays below the geometric surface are not traced; with none traced, 1.0.
+-float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_normal, float view_distance, vec3 world_reflection, float roughness) {
++// `r_blocked_albedo` is the sum over traced rays of block weight times the hit caster's linear albedo, divided by the
++// rays traced (each channel at most 1 - visibility); zero unless specular_hit_color is on.
++float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_normal, float view_distance, vec3 world_reflection, float roughness, out vec3 r_blocked_albedo) {
++	r_blocked_albedo = vec3(0.0);
+ 	uint sample_count = min(openrc_rt.specular_samples, OPENRC_RT_SPECULAR_MAX_SAMPLES);
+ 	if (openrc_rt.enabled == 0u || sample_count == 0u) {
+ 		return 1.0;
+@@ -1352,6 +1410,7 @@ float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_no
+ 
+ 	float traced = 0.0;
+ 	float blocked = 0.0;
++	vec3 blocked_albedo = vec3(0.0);
+ 	for (uint i = 0u; i < OPENRC_RT_SPECULAR_MAX_SAMPLES; i++) {
+ 		if (i >= sample_count) {
+ 			break;
+@@ -1370,10 +1429,19 @@ float openrc_rt_specular_visibility(vec3 world_position, vec3 world_geometric_no
+ 		while (rayQueryProceedEXT(ray_query)) {
+ 		}
+ 		if (rayQueryGetIntersectionTypeEXT(ray_query, true) != gl_RayQueryCommittedIntersectionNoneEXT) {
+-			blocked += clamp(2.0 - 2.0 * rayQueryGetIntersectionTEXT(ray_query, true) / range, 0.0, 1.0);
++			float weight = clamp(2.0 - 2.0 * rayQueryGetIntersectionTEXT(ray_query, true) / range, 0.0, 1.0);
++			blocked += weight;
++			if (openrc_rt.specular_hit_color != 0u) {
++				// Only the engine scene stores caster colours in the custom index; mode 1 shades every hit grey.
++				uint custom_index = openrc_rt.specular_hit_color == 2u ? uint(rayQueryGetIntersectionInstanceCustomIndexEXT(ray_query, true)) : 0u;
++				blocked_albedo += weight * openrc_rt_caster_albedo(custom_index);
++			}
+ 		}
+ 	}
+ 
++	if (traced > 0.0) {
++		r_blocked_albedo = blocked_albedo / traced;
++	}
+ 	return traced > 0.0 ? 1.0 - blocked / traced : 1.0;
+ }
+ #endif // !USE_VERTEX_LIGHTING
+@@ -2580,6 +2648,9 @@ void fragment_shader(in SceneData scene_data) {
+ 		// It is joined with the engine's specular occlusion by min below, so a reflection that ao already darkened
+ 		// is not darkened twice. specular_samples is tested first: with 0 that is the only work done here.
+ 		float openrc_rt_specular = 1.0;
++		// Reflected radiance of the traced hits, at the same specular weight as the sky reflection. It is added after the
++		// occlusion below and not scaled by it: the blocked part of the lobe shows the caster, not the sky.
++		vec3 openrc_rt_hit_light = vec3(0.0);
+ 		if (sc_openrc_rt_active() && openrc_rt.specular_samples != 0u && openrc_rt.enabled != 0u && roughness < openrc_rt.specular_max_roughness) {
+ 			// The direction the sky lookup above samples (the lobe's dominant direction), in world space. It is zero only
+ 			// for a shading normal facing away from the camera at roughness 0.707; such fragments are not traced.
+@@ -2588,8 +2659,15 @@ void fragment_shader(in SceneData scene_data) {
+ 			if (openrc_rt_reflection_length_sq > 1e-8) {
+ 				// Faded in from max_roughness down to 0.75 * max_roughness, so no line crosses a surface whose roughness varies.
+ 				float openrc_rt_fade = 1.0 - smoothstep(0.75 * openrc_rt.specular_max_roughness, openrc_rt.specular_max_roughness, roughness);
+-				float openrc_rt_visibility = openrc_rt_specular_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, openrc_rt_reflection * inversesqrt(openrc_rt_reflection_length_sq), roughness);
+-				openrc_rt_specular = mix(1.0, openrc_rt_visibility, openrc_rt.specular_strength * openrc_rt_fade);
++				vec3 openrc_rt_reflection_unit = openrc_rt_reflection * inversesqrt(openrc_rt_reflection_length_sq);
++				vec3 openrc_rt_blocked_albedo;
++				float openrc_rt_visibility = openrc_rt_specular_visibility(openrc_rt_receiver_position, openrc_rt_receiver_normal, openrc_rt_receiver_distance, openrc_rt_reflection_unit, roughness, openrc_rt_blocked_albedo);
++				float openrc_rt_weight = openrc_rt.specular_strength * openrc_rt_fade;
++				openrc_rt_specular = mix(1.0, openrc_rt_visibility, openrc_rt_weight);
++				if (openrc_rt_weight > 0.0 && max(openrc_rt_blocked_albedo.r, max(openrc_rt_blocked_albedo.g, openrc_rt_blocked_albedo.b)) > 0.0) {
++					// Per channel at most (1 - openrc_rt_specular) times a white Lambertian hit: albedo <= 1 per ray.
++					openrc_rt_hit_light = openrc_rt_weight * openrc_rt_blocked_albedo * openrc_rt_white_hit_radiance(-openrc_rt_reflection_unit);
++				}
+ 			}
+ 		}
+ #endif
+@@ -2644,6 +2722,13 @@ void fragment_shader(in SceneData scene_data) {
+ #endif // SPECULAR_OCCLUSION_DISABLED
+ #if defined(OPENRC_RT_QUERY) && !defined(USE_VERTEX_LIGHTING) && defined(SPECULAR_OCCLUSION_DISABLED)
+ 		indirect_specular_light *= openrc_rt_specular; // The traced term alone where the material disables the heuristic.
++#endif
++#if defined(OPENRC_RT_QUERY) && !defined(USE_VERTEX_LIGHTING)
++		if (sc_openrc_rt_active()) {
++			// The traced caster's own light fills the part of the lobe it blocks: indirect = sky * min(specular_occlusion,
++			// visibility) + hit. Before SSR, which replaces both where it has data, and before the DFG weight.
++			indirect_specular_light += openrc_rt_hit_light;
++		}
+ #endif
+ 		ambient_light *= albedo.rgb;
+ 
+diff --git a/servers/rendering/renderer_scene_cull.cpp b/servers/rendering/renderer_scene_cull.cpp
+index ca16249..b063082 100644
+--- a/servers/rendering/renderer_scene_cull.cpp
++++ b/servers/rendering/renderer_scene_cull.cpp
+@@ -780,6 +780,7 @@ void RendererSceneCull::instance_set_base(RID p_instance, RID p_base) {
+ 				geom->geometry_instance->set_use_lightmap(RID(), instance->lightmap_uv_scale, instance->lightmap_slice_index);
+ 				geom->geometry_instance->set_instance_shader_uniforms_offset(instance->instance_uniforms.location());
+ 				geom->geometry_instance->set_cast_double_sided_shadows(instance->cast_shadows == RSE::SHADOW_CASTING_SETTING_DOUBLE_SIDED);
++				geom->geometry_instance->set_openrc_rt_caster_color(instance->openrc_rt_caster_color); // OpenRC.
+ 				if (instance->lightmap_sh.size() == 9) {
+ 					geom->geometry_instance->set_lightmap_capture(instance->lightmap_sh.ptr());
+ 				}
+@@ -1216,6 +1217,27 @@ void RendererSceneCull::instance_set_ignore_culling(RID p_instance, bool p_enabl
+ 
+ /* OpenRC engine-owned ray-traced caster scene (experimental) */
+ 
++void RendererSceneCull::instance_set_openrc_rt_caster_color(RID p_instance, const Color &p_color) {
++	Instance *instance = instance_owner.get_or_null(p_instance);
++	ERR_FAIL_NULL(instance);
++
++	// The engine scene writes this value as the custom index (24 bits) of the instance's TLAS instances: the colour's
++	// own (sRGB-encoded) red, green and blue rounded to 8 bits, red in the highest byte, as Color.to_rgba32() without
++	// alpha, so dark colours keep their precision. 0 means "not set" (the shader's default grey), so black is stored as
++	// the darkest non-zero value. The colour stays with the instance across base and scenario changes.
++	auto channel = [](float p_value) -> uint32_t {
++		return Math::is_finite(p_value) ? (uint32_t)Math::round(CLAMP(p_value, 0.0f, 1.0f) * 255.0f) : 0u;
++	};
++	const uint32_t packed = (channel(p_color.r) << 16) | (channel(p_color.g) << 8) | channel(p_color.b);
++	instance->openrc_rt_caster_color = packed != 0 ? packed : 0x010101;
++
++	if ((1 << instance->base_type) & RSE::INSTANCE_GEOMETRY_MASK && instance->base_data) {
++		InstanceGeometryData *geom = static_cast<InstanceGeometryData *>(instance->base_data);
++		ERR_FAIL_NULL(geom->geometry_instance);
++		geom->geometry_instance->set_openrc_rt_caster_color(instance->openrc_rt_caster_color);
++	}
++}
++
+ void RendererSceneCull::instance_set_openrc_rt_caster(RID p_instance, bool p_enabled) {
+ 	Instance *instance = instance_owner.get_or_null(p_instance);
+ 	ERR_FAIL_NULL(instance);
+diff --git a/servers/rendering/renderer_scene_cull.h b/servers/rendering/renderer_scene_cull.h
+index 9d00291..437e2d0 100644
+--- a/servers/rendering/renderer_scene_cull.h
++++ b/servers/rendering/renderer_scene_cull.h
+@@ -450,6 +450,8 @@ public:
+ 		bool redraw_if_visible : 1;
+ 		bool openrc_rt_caster : 1; // OpenRC: marked as a ray-traced caster (inert unless the engine scene is available).
+ 
++		uint32_t openrc_rt_caster_color = 0; // OpenRC: packed caster colour, 0 = not set; kept across base changes.
++
+ 		Instance *lightmap = nullptr;
+ 		Rect2 lightmap_uv_scale;
+ 		int lightmap_slice_index;
+@@ -1421,11 +1423,12 @@ public:
+ 	PASS6(openrc_rt_set_scene, RID, const Vector3 &, float, int, const PackedVector4Array &, int)
+ 	PASS2(openrc_rt_set_lights, const PackedVector4Array &, int)
+ 	PASS3(openrc_rt_set_ambient, int, float, float)
+-	PASS4(openrc_rt_set_specular, int, float, float, float)
++	PASS5(openrc_rt_set_specular, int, float, float, float, bool)
+ 	PASS0R(Dictionary, openrc_rt_get_status)
+ 
+ 	/* OpenRC engine-owned ray-traced caster scene (experimental) */
+ 	virtual void instance_set_openrc_rt_caster(RID p_instance, bool p_enabled);
++	virtual void instance_set_openrc_rt_caster_color(RID p_instance, const Color &p_color);
+ 	virtual void openrc_rt_set_engine_scene(RID p_scenario, bool p_enabled);
+ 
+ 	virtual void update();
+diff --git a/servers/rendering/renderer_scene_render.h b/servers/rendering/renderer_scene_render.h
+index aeaf4ab..d14b11c 100644
+--- a/servers/rendering/renderer_scene_render.h
++++ b/servers/rendering/renderer_scene_render.h
+@@ -373,7 +373,7 @@ public:
+ 	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) {}
+ 	virtual void openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) {}
+ 	virtual void openrc_rt_set_ambient(int p_samples, float p_range_m, float p_strength) {}
+-	virtual void openrc_rt_set_specular(int p_samples, float p_range_m, float p_max_roughness, float p_strength) {}
++	virtual void openrc_rt_set_specular(int p_samples, float p_range_m, float p_max_roughness, float p_strength, bool p_hit_color) {}
+ 	virtual Dictionary openrc_rt_get_status() {
+ 		Dictionary status;
+ 		status["available"] = false;
+diff --git a/servers/rendering/rendering_method.h b/servers/rendering/rendering_method.h
+index 9289ca5..f11c13f 100644
+--- a/servers/rendering/rendering_method.h
++++ b/servers/rendering/rendering_method.h
+@@ -371,9 +371,10 @@ public:
+ 	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) = 0;
+ 	virtual void openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) = 0;
+ 	virtual void openrc_rt_set_ambient(int p_samples, float p_range_m, float p_strength) = 0;
+-	virtual void openrc_rt_set_specular(int p_samples, float p_range_m, float p_max_roughness, float p_strength) = 0;
++	virtual void openrc_rt_set_specular(int p_samples, float p_range_m, float p_max_roughness, float p_strength, bool p_hit_color) = 0;
+ 	virtual Dictionary openrc_rt_get_status() = 0;
+ 	virtual void instance_set_openrc_rt_caster(RID p_instance, bool p_enabled) = 0;
++	virtual void instance_set_openrc_rt_caster_color(RID p_instance, const Color &p_color) = 0;
+ 	virtual void openrc_rt_set_engine_scene(RID p_scenario, bool p_enabled) = 0;
+ 
+ 	virtual bool free(RID p_rid) = 0;
+diff --git a/servers/rendering/rendering_server.cpp b/servers/rendering/rendering_server.cpp
+index 862e82c..22589c5 100644
+--- a/servers/rendering/rendering_server.cpp
++++ b/servers/rendering/rendering_server.cpp
+@@ -3601,9 +3601,10 @@ void RenderingServer::_bind_methods() {
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_scene", "tlas", "sun_direction_world", "sun_tan_angular_radius", "samples", "caster_spheres", "frame_index"), &RenderingServer::openrc_rt_set_scene);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_lights", "lights", "samples"), &RenderingServer::openrc_rt_set_lights);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_ambient", "samples", "range_m", "strength"), &RenderingServer::openrc_rt_set_ambient);
+-	ClassDB::bind_method(D_METHOD("openrc_rt_set_specular", "samples", "range_m", "max_roughness", "strength"), &RenderingServer::openrc_rt_set_specular);
++	ClassDB::bind_method(D_METHOD("openrc_rt_set_specular", "samples", "range_m", "max_roughness", "strength", "hit_color"), &RenderingServer::openrc_rt_set_specular, DEFVAL(true));
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_get_status"), &RenderingServer::openrc_rt_get_status);
+ 	ClassDB::bind_method(D_METHOD("instance_set_openrc_rt_caster", "instance", "enabled"), &RenderingServer::instance_set_openrc_rt_caster);
++	ClassDB::bind_method(D_METHOD("instance_set_openrc_rt_caster_color", "instance", "color"), &RenderingServer::instance_set_openrc_rt_caster_color);
+ 	ClassDB::bind_method(D_METHOD("openrc_rt_set_engine_scene", "scenario", "enabled"), &RenderingServer::openrc_rt_set_engine_scene);
+ 
+ #ifndef DISABLE_DEPRECATED
+diff --git a/servers/rendering/rendering_server.h b/servers/rendering/rendering_server.h
+index 5406c80..8ebb9f2 100644
+--- a/servers/rendering/rendering_server.h
++++ b/servers/rendering/rendering_server.h
+@@ -1063,9 +1063,10 @@ public:
+ 	virtual void openrc_rt_set_scene(RID p_tlas, const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, const PackedVector4Array &p_caster_spheres, int p_frame_index) = 0;
+ 	virtual void openrc_rt_set_lights(const PackedVector4Array &p_lights, int p_samples) = 0;
+ 	virtual void openrc_rt_set_ambient(int p_samples, float p_range_m, float p_strength) = 0;
+-	virtual void openrc_rt_set_specular(int p_samples, float p_range_m, float p_max_roughness, float p_strength) = 0;
++	virtual void openrc_rt_set_specular(int p_samples, float p_range_m, float p_max_roughness, float p_strength, bool p_hit_color = true) = 0;
+ 	virtual Dictionary openrc_rt_get_status() = 0;
+ 	virtual void instance_set_openrc_rt_caster(RID p_instance, bool p_enabled) = 0;
++	virtual void instance_set_openrc_rt_caster_color(RID p_instance, const Color &p_color) = 0;
+ 	virtual void openrc_rt_set_engine_scene(RID p_scenario, bool p_enabled) = 0;
+ 
+ 	String get_current_rendering_driver_name() const;
+diff --git a/servers/rendering/rendering_server_default.h b/servers/rendering/rendering_server_default.h
+index 5dee53f..8bf888a 100644
+--- a/servers/rendering/rendering_server_default.h
++++ b/servers/rendering/rendering_server_default.h
+@@ -917,9 +917,10 @@ public:
+ 	FUNC6(openrc_rt_set_scene, RID, const Vector3 &, float, int, const PackedVector4Array &, int)
+ 	FUNC2(openrc_rt_set_lights, const PackedVector4Array &, int)
+ 	FUNC3(openrc_rt_set_ambient, int, float, float)
+-	FUNC4(openrc_rt_set_specular, int, float, float, float)
++	FUNC5(openrc_rt_set_specular, int, float, float, float, bool)
+ 	FUNC0R(Dictionary, openrc_rt_get_status)
+ 	FUNC2(instance_set_openrc_rt_caster, RID, bool)
++	FUNC2(instance_set_openrc_rt_caster_color, RID, const Color &)
+ 	FUNC2(openrc_rt_set_engine_scene, RID, bool)
+ 
+ 	/* CAMERA ATTRIBUTES */

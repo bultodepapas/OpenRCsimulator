@@ -86,7 +86,7 @@ def validate(value: dict, *, resolved: bool = False) -> None:
     if not isinstance(value, dict):
         raise ValueError("manifest must be an object")
     allowed = set(BASE) | {"id", "phases", "output_dir", "watch_frames", "require_native", "monitor_hardware", "fail_fast",
-                           "rendering_method", "rendering_driver", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale",
+                           "rendering_method", "rendering_driver", "render_thread", "window_mode", "max_fps", "vsync_mode", "graphics", "render_scale",
                            "dynamic_resolution_fps"}
     if resolved:
         allowed |= {"isolated_user_dir", "isolated_project_name"}
@@ -111,6 +111,7 @@ def validate(value: dict, *, resolved: bool = False) -> None:
     for key, choices in {
         "rendering_method": {"auto", "forward_plus", "mobile", "gl_compatibility"},
         "rendering_driver": {"auto", "vulkan", "metal", "d3d12", "opengl3"},
+        "render_thread": {"safe", "separate"},
         "window_mode": {"windowed", "borderless"}, "vsync_mode": {"disabled", "enabled"},
         # GFX-IGPU-01: "automatic" adds the product's first-run graphics recommendation for the actual GPU.
         "graphics": {"fixed", "automatic"},

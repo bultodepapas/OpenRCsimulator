@@ -60,11 +60,9 @@ static func build(id := STIK_ID, propeller_diameter_m := NAN, expected_presentat
 				or (not livery_id.is_empty() and not stock_paint and not CustomSkin.is_custom_id(livery_id)):
 			push_error("render/airplane.gd: unsupported rotorcraft presentation '%s'" % id)
 			return {}
-		var helicopter: Dictionary = HX700.build()
+		var helicopter: Dictionary = HX700.build(livery_id if stock_paint else "")
 		if helicopter.is_empty() or not (helicopter.get("root") is Node3D):
 			return {}
-		if stock_paint:
-			VehiclePaint.apply(helicopter.root, id, livery_id)
 		if CustomSkin.is_custom_id(livery_id):
 			helicopter.root.set_meta("asset_sha256", HX700.GLB_SHA256)
 			var paint := CustomSkin.apply(id, livery_id, HX700.GLB_SHA256, helicopter.root)

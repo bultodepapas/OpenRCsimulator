@@ -414,6 +414,68 @@
 							"albedo": "#8fd11a"
 						}
 					}
+				},
+				{
+					"id": "nacar_abisal",
+					"label": "Nácar Abisal",
+					"materials": {
+						"Pintura_Carenado": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_canopy.png",
+							"glazed_albedo": true,
+							"roughness": 1.0,
+							"roughness_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_roughness.png",
+							"metallic": 0.0,
+							"clearcoat": 0.46,
+							"clearcoat_roughness": 0.14
+						},
+						"Pintura_Botalon": {
+							"albedo": "#ffffff",
+							"albedo_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_boom.png",
+							"roughness": 0.32,
+							"metallic": 0.13,
+							"clearcoat": 0.38,
+							"clearcoat_roughness": 0.18
+						},
+						"Aluminio_Anodizado_Azul": {
+							"albedo": "#ba8868",
+							"metallic": 0.58
+						},
+						"Aluminio_Anodizado_Amarillo": {
+							"albedo": "#96bebb",
+							"metallic": 0.48
+						}
+					},
+					"nodes": {
+						"Pala_Principal_?": {
+							"Pala_Carbono": {
+								"albedo": "#ffffff",
+								"blur_albedo": "#303438",
+								"triplanar_scale": 0,
+								"normal_scale": 0.5,
+								"roughness": 1.0,
+								"clearcoat": 0.52,
+								"clearcoat_roughness": 0.17,
+								"albedo_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_main_blade_albedo.png",
+								"normal_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_main_blade_normal.png",
+								"roughness_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_main_blade_roughness.png"
+							}
+						},
+						"Pala_Cola_?": {
+							"Pala_Carbono": {
+								"albedo": "#ffffff",
+								"blur_albedo": "#303438",
+								"triplanar_scale": 0,
+								"normal_scale": 0.5,
+								"roughness": 1.0,
+								"clearcoat": 0.52,
+								"clearcoat_roughness": 0.17,
+								"albedo_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_tail_blade_albedo.png",
+								"normal_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_tail_blade_normal.png",
+								"roughness_texture": "res://assets/vehicle-paints/hx-700/nacar_abisal_tail_blade_roughness.png"
+							}
+						}
+					}
 				}
 			],
 			"layers": {
@@ -552,6 +614,64 @@
 								"roughness": 0.34
 							}
 						}
+					}
+				}
+			},
+			"default_nodes": {
+				"Carenado": {
+					"Pintura_Carenado": {
+						"albedo": "#ffffff",
+						"albedo_texture": "res://assets/vehicle-paints/hx-700/original_canopy.png",
+						"glazed_albedo": true,
+						"roughness": 1.0,
+						"roughness_texture": "res://assets/vehicle-paints/hx-700/original_roughness.png",
+						"metallic": 0.0,
+						"clearcoat": 0.46,
+						"clearcoat_roughness": 0.14
+					}
+				},
+				"Botalon_Carbono": {
+					"Pintura_Botalon": {
+						"albedo": "#ffffff",
+						"albedo_texture": "res://assets/vehicle-paints/hx-700/original_boom.png",
+						"roughness": 0.32,
+						"metallic": 0.13,
+						"clearcoat": 0.38,
+						"clearcoat_roughness": 0.18
+					}
+				},
+				"Rotor_Cabeza": {
+					"Aluminio_Anodizado_Azul": {
+						"albedo": "#447ca7",
+						"metallic": 0.52
+					}
+				},
+				"Pala_Principal_?": {
+					"Pala_Carbono": {
+						"albedo": "#ffffff",
+						"blur_albedo": "#303438",
+						"triplanar_scale": 0,
+						"normal_scale": 0.5,
+						"roughness": 1.0,
+						"clearcoat": 0.52,
+						"clearcoat_roughness": 0.17,
+						"albedo_texture": "res://assets/vehicle-paints/hx-700/factory_main_blade_albedo.png",
+						"normal_texture": "res://assets/vehicle-paints/hx-700/factory_main_blade_normal.png",
+						"roughness_texture": "res://assets/vehicle-paints/hx-700/factory_main_blade_roughness.png"
+					}
+				},
+				"Pala_Cola_?": {
+					"Pala_Carbono": {
+						"albedo": "#ffffff",
+						"blur_albedo": "#303438",
+						"triplanar_scale": 0,
+						"normal_scale": 0.5,
+						"roughness": 1.0,
+						"clearcoat": 0.52,
+						"clearcoat_roughness": 0.17,
+						"albedo_texture": "res://assets/vehicle-paints/hx-700/factory_tail_blade_albedo.png",
+						"normal_texture": "res://assets/vehicle-paints/hx-700/factory_tail_blade_normal.png",
+						"roughness_texture": "res://assets/vehicle-paints/hx-700/factory_tail_blade_roughness.png"
 					}
 				}
 			}
@@ -2689,6 +2809,12 @@
 		}
 	},
 	"detail_map_means": {
+		"res://assets/vehicle-paints/hx-700/factory_main_blade_roughness.png": 0.3268800822737949,
+		"res://assets/vehicle-paints/hx-700/factory_tail_blade_roughness.png": 0.3254855685763889,
+		"res://assets/vehicle-paints/hx-700/nacar_abisal_main_blade_roughness.png": 0.30380477406620204,
+		"res://assets/vehicle-paints/hx-700/nacar_abisal_tail_blade_roughness.png": 0.30167344037224264,
+		"res://assets/vehicle-paints/hx-700/original_roughness.png": 0.2734897258234959,
+		"res://assets/vehicle-paints/hx-700/nacar_abisal_roughness.png": 0.31430187412336763,
 		"res://assets/vehicle-paints/avanti-s-a200/elan_35_wing_roughness.png": 0.37166090666079055,
 		"res://assets/vehicle-paints/avanti-s-a200/elan_35_fuselage_roughness.png": 0.3595290885252111,
 		"res://assets/vehicle-paints/avanti-s-a200/jeti_ruby_fuselage_roughness.png": 0.43056630527271944,
