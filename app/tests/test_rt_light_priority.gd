@@ -111,6 +111,7 @@ func run() -> void:
 		and Lights.light_samples(16) == 4 and Lights.light_samples(8) == 2 and Lights.light_samples(1) == 1)
 
 	_test_roles()
+	_test_managed_reservations()
 	_test_strobe_pulse()
 	_test_scaling()
 	_test_sixteen()
@@ -142,6 +143,17 @@ func _floods(count: int, near: Vector3) -> Array:
 		floods.append(_lamp("flood%02d" % index, Lights.Kind.FIELD, near + Vector3(-6 + index, 10, 5), 20.0, 80.0,
 			Vector3(0, -1, -0.3), 40.0))
 	return floods
+
+
+func _test_managed_reservations() -> void:
+	var lamps := _night_kit(Vector3.ZERO)
+	for index in 7:
+		lamps.append(_lamp("field%d" % index, Lights.Kind.FIELD, Vector3(2 + index, 0, 0), 4.0, 40.0))
+	lamps.append(_lamp("weak_strobe", Lights.Kind.STROBE, Vector3(5, 0, 0), 0.00001, 40.0))
+	var selection := Lights.select_ranked(lamps, Vector3.ZERO, Vector3.ZERO, [], 8, true)
+	check("managed reserves a landing light and three spills, then ranks every other role", selection.reserved == 4
+		and selection.list.size() == 8 and not _ids(selection.list).has("weak_strobe"))
+	check("managed selection preserves the patched lane's eight-position/stop ABI", Lights.pack(selection.list).size() == 8)
 
 
 func _test_roles() -> void:

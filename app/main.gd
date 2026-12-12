@@ -4545,6 +4545,7 @@ func capture_evidence() -> Dictionary:
 		sky = _sky_context(),
 		night_options = night_options.duplicate(true), provenance = VisualEvidence.provenance(),
 		case_id = str(args.get("case", "unspecified")), aircraft = aircraft_id,
+		scene_lights = VisualEvidence.scene_lights(self), physics_backend = session.stage_backend_status(),
 		field_data = {id = field.id, path = field_path, sha256 = FileAccess.get_sha256(field_path)},
 		visual_pose = str(args.get("visual_pose", "")), visual_distance_m = float(args.get("visual_distance", 0.0)),
 		visual_elevation_deg = float(args.get("visual_elevation", VisualEvidence.DEFAULT_ELEVATION_DEG)),

@@ -12,10 +12,10 @@
     "res://ai/companions/profile_loader.gd": "464bae461d41e6bdc992d239d4b4a9bee2c733981e0990199a0352d942ac5719",
     "res://ai/companions/seed_allocator.gd": "c1a7c3d95816cec771c4c8f9d3bd5268e6428f66f0025d1b6674336ac5e954a1",
     "res://ai/companions/static_trajectory.gd": "254792af7678f6ebb56be605ffecf241f72efcf2bad75dc8f424a31135c0f8a2",
-    "res://app_root.gd": "43909b9a6b1ea7c6be23477923dab5a06b5a2586d7361319284e4b01b791f6b2",
+    "res://app_root.gd": "ec8e6c0046b4cbdb83de00b9cd10b736275fd347f0b50270e298f2f69c471a71",
     "res://data/field_loader.gd": "3b6f797fa1a85f235a48eb1f3c5069d244ece212c6c1c2f21b3921ac749419e1",
     "res://data/lake_loader.gd": "793ade2b5c65695491489bb10cacf3562ca44488353c492fcf8551ddf1da51e6",
-    "res://main.gd": "bf731d7d5b181759c82eab64f527fa11aa5909e293aa316ce5975360dd911629",
+    "res://main.gd": "0a292b1364d60f024c1aee34f4e5c24652759192f038dbb06d167b4d7a0235e6",
     "res://scenery/collision_world.gd": "d17581f248e0bdee1fd35f8f31da278bb9732731bb90306d0133df82350aaac9",
     "res://workshop/strict_json.gd": "e0ef60d0d2fe9d0a4ed98df25d1dd684462fbc0db813a2da8ab14e41eb0d25c5"
   }

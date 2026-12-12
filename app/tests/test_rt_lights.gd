@@ -3,6 +3,8 @@ extends SceneTree
 ## guards (single owner, shadow-opacity proxy, yield hold) and its lane-engine call guard. Headless, no GPU: the
 ## engine methods exist only on the ray-tracing lane build.
 
+const VisualEvidence := preload("res://render/visual_evidence.gd")
+const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Lights := preload("res://render/ray_tracing/light_selection.gd")
 const Controller := preload("res://render/ray_tracing/controller.gd")
 const Registry := preload("res://render/ray_tracing/scene_registry.gd")
@@ -35,6 +37,14 @@ class FakeStatusController extends "res://render/ray_tracing/controller.gd":
 		return status.duplicate()
 
 
+class RecordingController extends "res://render/ray_tracing/controller.gd":
+	var calls: Array[StringName] = []
+
+	func _engine(method: StringName, _arguments: Array = []) -> Variant:
+		calls.append(method)
+		return null
+
+
 func _initialize() -> void:
 	run.call_deferred()
 
@@ -56,6 +66,7 @@ func run() -> void:
 	_test_yield_hold()
 	_test_engine_guard()
 	_test_scan()
+	_test_managed_bindings()
 	_test_pilot_station_stop()
 	_test_lamps_off()
 	_test_sixteen_limit()
@@ -386,6 +397,96 @@ func _test_scan() -> void:
 	check("the rescan drops the freed lamp", controller._lamp_candidates.size() == 5)
 	controller.free()
 	world.free()
+
+
+func _test_managed_bindings() -> void:
+	var previous_level := ScenePolicy.level
+	ScenePolicy.level = 3
+	var world := Node3D.new()
+	get_root().add_child(world)
+	var sun := DirectionalLight3D.new()
+	world.add_child(sun)
+	var field := Node3D.new()
+	field.name = "FieldLights"
+	world.add_child(field)
+	var spot := _light(SpotLight3D.new(), Vector3.ZERO)
+	field.add_child(spot)
+	ScenePolicy.bind_fixture(spot, "threshold/north")
+	var internal := _light(OmniLight3D.new(), Vector3.ZERO)
+	internal.hide()
+	world.add_child(internal, false, Node.INTERNAL_MODE_BACK)
+	var controller := RecordingController.new()
+	controller._model = world
+	controller._sun = sun
+	controller.integrated = true
+	controller._lamp_api = true
+	var first := controller._select_lamps()
+	check("a managed binding records the applied fixture and revision", first.size() == 1
+		and first[0].fixture_id == "threshold/north" and first[0].binding_revision == 1)
+	internal.show()
+	check("a preexisting internal neighbor is included in the managed scan", controller._select_lamps().is_empty())
+	var isolated_view := SubViewport.new()
+	isolated_view.own_world_3d = true
+	get_root().add_child(isolated_view)
+	var isolated_root := Node3D.new()
+	isolated_view.add_child(isolated_root)
+	internal.reparent(isolated_root)
+	check("a native light at the same position in an independent World3D cannot collide", controller._select_lamps().size() == 1)
+	internal.reparent(world)
+	check("moving that neighbor back into the traced world immediately restores the conflict",
+		controller._select_lamps().is_empty() and controller._describe_lamps().ambiguous_fixtures == PackedStringArray(["threshold/north"]))
+	internal.free()
+	isolated_view.free()
+	var probe := _light(OmniLight3D.new(), Vector3.ONE, 0)
+	world.add_child(probe, false, Node.INTERNAL_MODE_BACK)
+	world.set_meta("scene_light_budget", {"ok": true, "grants": {"threshold/north": true}, "external_spot_omni": Vector2i(1, 2)})
+	var evidence := VisualEvidence.scene_lights(world)
+	check("capture reports effective level, visible and powered native bindings and a detached field receipt",
+		evidence.effective_level == 3 and evidence.native_lit == {"spot": 1, "omni": 0}
+		and evidence.native_visible == {"spot": 1, "omni": 1} and evidence.bindings[0].fixture_id == "threshold/north"
+		and evidence.field_receipts[0].external_spot_omni == [1, 2]
+		and world.get_meta("scene_light_budget").external_spot_omni is Vector2i)
+	probe.free()
+	var adjacent := _light(OmniLight3D.new(), Vector3(0.02, 0, 0))
+	world.add_child(adjacent)
+	check("an unselected native neighbor at the inclusive 2 cm shader boundary prevents tracing",
+		controller._select_lamps().is_empty() and controller._lamps_ambiguous == 1)
+	adjacent.position.x = 0.0201
+	check("outside the shader match radius the fixture traces again", controller._select_lamps().size() == 1)
+	adjacent.hide()
+	adjacent.position = Vector3.ZERO
+	check("a hidden colocated neighbor does not participate", controller._select_lamps().size() == 1)
+	ScenePolicy.bind_fixture(spot, "threshold/south")
+	spot.set_meta("role", "pilot_station")
+	var rebound := controller._select_lamps()
+	check("a reused native lamp immediately replaces the old identity, hysteresis and stop",
+		rebound.size() == 1 and rebound[0].id != first[0].id and rebound[0].fixture_id == "threshold/south"
+		and rebound[0].binding_revision == 2 and rebound[0].stop == Lights.BARE_LAMP_STOP_M
+		and not controller._lamp_ids.has(first[0].id))
+	adjacent.show()
+	ScenePolicy.bind_fixture(adjacent, "shelter/west")
+	controller.request_lamp_rescan()
+	check("opposed eligible lights at one origin both retain raster visibility", controller._select_lamps().is_empty()
+		and controller._lamps_ambiguous == 2 and spot.visible and adjacent.visible)
+	adjacent.free()
+	check("deleting an unselected neighbor drops its ambiguity immediately", controller._select_lamps().size() == 1)
+	controller._lights_live = true
+	controller._generation = Controller._world_generation - 1
+	controller._stop_tracing()
+	check("a delayed stop from an obsolete generation leaves the engine untouched",
+		controller.calls.is_empty() and not controller._lights_live)
+	controller._commit_frame(Registry.new(), {"epoch": controller._publication_epoch})
+	check("a failed late publication cannot clear a successor's lights or report a current build failure",
+		controller.calls.is_empty() and not controller._commit_failed)
+	controller._generation = Controller._world_generation
+	controller._commit_frame(Registry.new(), {"epoch": controller._publication_epoch - 1})
+	check("a queued draw invalidated by stop remains unpublished", controller.calls.is_empty() and not controller._commit_failed)
+	controller._commit_frame(Registry.new(), {"epoch": controller._publication_epoch})
+	check("a failed current publication clears the adapter's scene and traced lights", controller._commit_failed
+		and controller.calls == [&"openrc_rt_set_scene", &"openrc_rt_set_lights"])
+	controller.free()
+	world.free()
+	ScenePolicy.level = previous_level
 
 
 ## FW-93: a field lamp carrying role "pilot_station" gets the bare-lamp stop; another field lamp keeps the field stop.

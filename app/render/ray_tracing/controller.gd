@@ -45,6 +45,7 @@ extends Node
 const Registry := preload("res://render/ray_tracing/scene_registry.gd")
 const Composite := preload("res://render/ray_tracing/shadow_composite.gd")
 const SelfTest := preload("res://render/ray_tracing/self_test.gd")
+const SceneLightPolicy := preload("res://render/lighting/scene_light_policy.gd")
 const Lights := preload("res://render/ray_tracing/light_selection.gd")
 const StaticCasters := preload("res://render/ray_tracing/static_casters.gd")
 const Projected := preload("res://render/projected_shadow.gd")
@@ -152,6 +153,10 @@ var _lights_live := false
 var _lamp_candidates: Array[Dictionary] = [] # {light: WeakRef, kind, stop, id, dynamic}
 ## VQ-RT-N2 status: candidates per role at the last scan, lit candidates per role in the last selection, carried lights
 ## of no known role (listed by today's rule: a spot as a landing beam, an omni as a wash).
+var _native_neighbors: Dictionary = {}
+var _neighbors_initialized := false
+var _lamps_ambiguous := 0
+var _ambiguous_fixtures := PackedStringArray()
 var _lamp_role_candidates := PackedInt32Array()
 var _lamp_role_lit := PackedInt32Array()
 var _lamps_unclassified := 0
@@ -200,6 +205,8 @@ var _world_held := 0
 ## Whether the last take included the exclusive objects (see `_exclusive_wanted`).
 var _static_exclusive_taken := false
 static var _world_generation := 0
+var _generation := 0
+var _publication_epoch := 0
 ## The once-per-second check of the admitted nodes' transforms and tree state (a few microseconds on the Club field).
 const STATIC_CHECK_MS := 1000
 
@@ -286,6 +293,7 @@ func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, 
 	reason = "preparing"
 	_claim = weakref(self)
 	_world_generation += 1
+	_generation = _world_generation
 	if engine_owned:
 		# VQ-RT-E4: no registry, device or TLAS; the render thread only runs the device self-test.
 		_engine_scene = EngineScene.new()
@@ -634,6 +642,8 @@ func _commit_frame(registry: RefCounted, frame: Dictionary, instances: Variant =
 	if registry == null:
 		return
 	var built: bool = registry.commit(instances, frame_spheres)
+	if int(frame.get("epoch", _publication_epoch)) != _publication_epoch or not _current_generation():
+		return
 	if not built:
 		_commit_failed = true
 	if frame.is_empty():
@@ -825,7 +835,7 @@ func _submit_frame(caster: DirectionalLight3D) -> void:
 		_update_light()
 		_effect.enabled = true
 		return
-	var frame := {"spheres": PackedVector4Array(snapshot.spheres)}
+	var frame := {"spheres": PackedVector4Array(snapshot.spheres), "epoch": _publication_epoch}
 	if caster != null:
 		# The direction of the very light that casts this frame: the engine applies the traced term to the
 		# directional light whose direction matches it.
@@ -903,13 +913,21 @@ func _ambient_wanted() -> bool:
 	return (_ambient_api and ambient_samples > 0) or (_specular_api and specular_samples > 0)
 
 
-## Turns tracing off: seam B's scene and lamps (the lamp list is cleared once), or seam A2's composite.
+func _current_generation() -> bool:
+	return _generation == _world_generation
+
+
+## Turns tracing off for the current owner. A delayed retire cannot clear the next flight.
 func _stop_tracing() -> void:
+	_publication_epoch += 1
 	_scene_live = false
 	_submitted_light = null
 	_lamps = []
 	_lamp_ids = []
 	if integrated:
+		if not _current_generation():
+			_lights_live = false
+			return
 		var engine_owned: bool = _engine_scene != null and _engine_scene.enabled
 		# VQ-RT-E4: with the engine scene on, the TLAS argument is ignored and only a zero sun direction stops tracing.
 		_engine(&"openrc_rt_set_scene", [RID(), Vector3.ZERO if engine_owned else Vector3.UP, 0.0, 1, _no_spheres, 0])
@@ -948,12 +966,50 @@ func _watch_lamps() -> void:
 func _unwatch_lamps() -> void:
 	if _lamp_watch != null and is_instance_valid(_lamp_watch) and _lamp_watch.node_added.is_connected(_on_node_added):
 		_lamp_watch.node_added.disconnect(_on_node_added)
+		if _lamp_watch.node_removed.is_connected(_on_neighbor_removed):
+			_lamp_watch.node_removed.disconnect(_on_neighbor_removed)
 	_lamp_watch = null
+	_neighbors_initialized = false
+	_native_neighbors.clear()
+
+
+func _on_neighbor_removed(node: Node) -> void:
+	if node is SpotLight3D or node is OmniLight3D:
+		_native_neighbors.erase(node.get_instance_id())
 
 
 func _on_node_added(node: Node) -> void:
 	if node is Light3D:
 		_lamp_scan_in = 0
+		if _neighbors_initialized and (node is SpotLight3D or node is OmniLight3D):
+			_native_neighbors[node.get_instance_id()] = weakref(node)
+
+
+## Patch 0002 matches by position across every positional light in the draw. Keep neighbors
+## beyond the eligible fixture owners so an unselected lamp cannot inherit another lamp's ray.
+func _prepare_neighbors() -> void:
+	if _neighbors_initialized:
+		return
+	_lamp_scan_in = 0
+	for node: Node in _model.get_tree().root.find_children("*", "Light3D", true, false):
+		if node is SpotLight3D or node is OmniLight3D:
+			_native_neighbors[node.get_instance_id()] = weakref(node)
+	if _lamp_watch != null:
+		_lamp_watch.node_removed.connect(_on_neighbor_removed)
+	_neighbors_initialized = true
+
+
+static func _render_transform(node: Node3D) -> Transform3D:
+	if node.is_physics_interpolated_and_enabled():
+		return node.get_global_transform_interpolated()
+	return node.global_transform
+
+
+static func _ambiguous(position: Vector3, instance: int, neighbors: Dictionary) -> bool:
+	for other: int in neighbors:
+		if other != instance and position.distance_squared_to(neighbors[other]) <= Lights.MATCH_DISTANCE_SQUARED:
+			return true
+	return false
 
 
 ## This frame's lamps by the VQ-RT-N2 policy (render/ray_tracing/light_selection.gd). Reads only the short candidate
@@ -964,6 +1020,23 @@ func _select_lamps() -> Array[Dictionary]:
 		return []
 	if _lamp_watch == null:
 		_watch_lamps() # the aircraft entered the tree after configure
+	var managed := SceneLightPolicy.level > 0
+	var neighbor_positions := {}
+	if managed:
+		_prepare_neighbors()
+		var scenario := _model.get_world_3d()
+		for instance: int in _native_neighbors:
+			var neighbor := (_native_neighbors[instance] as WeakRef).get_ref() as Light3D
+			if is_instance_valid(neighbor) and neighbor.is_visible_in_tree() and neighbor.get_world_3d() == scenario:
+				neighbor_positions[instance] = _render_transform(neighbor).origin
+	elif _neighbors_initialized:
+		if _lamp_watch != null and _lamp_watch.node_removed.is_connected(_on_neighbor_removed):
+			_lamp_watch.node_removed.disconnect(_on_neighbor_removed)
+		_neighbors_initialized = false
+		_native_neighbors.clear()
+		_lamp_scan_in = 0
+	_lamps_ambiguous = 0
+	_ambiguous_fixtures.clear()
 	_lamp_scan_in -= 1
 	if _lamp_scan_in <= 0:
 		_scan_lamps()
@@ -980,25 +1053,43 @@ func _select_lamps() -> Array[Dictionary]:
 		if light.is_visible_in_tree() and light.light_energy > 0.0:
 			# The rendered origin: read after every presentation update, as the engine matches it within 2 cm.
 			var spot := light as SpotLight3D
-			var position := light.global_transform.origin
+			var transform := _render_transform(light) if managed else light.global_transform
+			var position := transform.origin
+			_lamp_role_lit[int(entry.kind)] += 1
+			if managed and _ambiguous(position, light.get_instance_id(), neighbor_positions):
+				_lamps_ambiguous += 1
+				_ambiguous_fixtures.append(str(light.get_meta("scene_light_fixture_id", entry.id)))
+				continue
+			var fixture_id := str(entry.id)
+			var binding_revision := 0
+			var id := fixture_id
+			if managed:
+				fixture_id = str(light.get_meta("scene_light_fixture_id", entry.id))
+				binding_revision = int(light.get_meta("scene_light_binding_revision", 0))
+				id = "%s/%s@%d:%d" % [entry.id, fixture_id, light.get_instance_id(), binding_revision]
 			var stop := float(entry.stop)
+			if managed and int(entry.kind) == Lights.Kind.FIELD:
+				stop = Lights.field_stop(str(light.get_meta("role", "")))
 			if entry.dynamic:
 				# The wash moves with the lamps that are lit (a flash pulls it to the strobe): stop from this frame's place.
 				if metres_per_unit <= 0.0:
-					to_model = _model.global_transform.affine_inverse()
+					to_model = (_render_transform(_model) if managed else _model.global_transform).affine_inverse()
 					metres_per_unit = _metres_per_unit()
 				stop = Lights.carried_stop(to_model * position, Vector3.ZERO, _bounds, metres_per_unit)
-			_lamp_role_lit[int(entry.kind)] += 1
 			candidates.append({"kind": entry.kind, "stop": stop, "position": position,
-				"active": true, "id": entry.id, "energy": light.light_energy, "color": light.light_color.srgb_to_linear(),
+				"active": true, "id": id, "fixture_id": fixture_id, "binding_revision": binding_revision,
+				"energy": light.light_energy, "color": light.light_color.srgb_to_linear(),
 				"range": spot.spot_range if spot != null else (light as OmniLight3D).omni_range,
-				"direction": (-light.global_transform.basis.z).normalized() if spot != null else Vector3.ZERO,
+				"direction": (-transform.basis.z).normalized() if spot != null else Vector3.ZERO,
 				"cone_deg": spot.spot_angle if spot != null else 0.0})
 	# Scored at the observer (the camera) and at the aircraft.
-	var observer: Variant = _camera.global_position if is_instance_valid(_camera) and _camera.is_inside_tree() else null
-	var result := Lights.select_ranked(candidates, _model.global_transform.origin, observer, _lamp_ids, _max_lights)
+	var observer: Variant = null
+	if is_instance_valid(_camera) and _camera.is_inside_tree():
+		observer = _render_transform(_camera).origin if managed else _camera.global_position
+	var aircraft := _render_transform(_model).origin if managed else _model.global_position
+	var result := Lights.select_ranked(candidates, aircraft, observer, _lamp_ids, _max_lights, managed)
 	_lamp_ids = result.ids
-	_lamps_dropped = int(result.dropped)
+	_lamps_dropped = int(result.dropped) + _lamps_ambiguous
 	var chosen: Array[Dictionary] = []
 	chosen.assign(result.list)
 	return chosen
@@ -1056,6 +1147,23 @@ func _scan_lamps() -> void:
 				_lamp_candidates.append({"light": weakref(node), "id": str(node.get_path()), "kind": Lights.Kind.FIELD,
 					"stop": Lights.field_stop(str(node.get_meta("role", ""))), "dynamic": false})
 
+	if _neighbors_initialized:
+		# Managed fixtures attached to decorative scenery can live outside the field's legacy owners.
+		var known := {}
+		for entry: Dictionary in _lamp_candidates:
+			var source := (entry.light as WeakRef).get_ref() as Light3D
+			if is_instance_valid(source):
+				known[source.get_instance_id()] = true
+		for instance: int in _native_neighbors:
+			if known.has(instance):
+				continue
+			var source := (_native_neighbors[instance] as WeakRef).get_ref() as Light3D
+			if not is_instance_valid(source) or not source.has_meta("scene_light_fixture_id") or source.get_world_3d() != _model.get_world_3d():
+				continue
+			_lamp_role_candidates[Lights.Kind.FIELD] += 1
+			_lamp_candidates.append({"light": weakref(source), "id": str(source.get_path()), "kind": Lights.Kind.FIELD,
+				"stop": Lights.field_stop(str(source.get_meta("role", ""))), "dynamic": false})
+
 
 ## VQ-RT-N2: the role of a light carried in the night kit, from the names the lighting code gives it, or -1.
 static func carried_role(light: Light3D) -> int:
@@ -1111,6 +1219,7 @@ func _describe_lamps(status: Dictionary = {}) -> Dictionary:
 		chosen[int(lamp.kind)] += 1
 		listed.append({"role": Lights.KIND_NAMES[int(lamp.kind)], "stop_m": snappedf(float(lamp.stop), 0.001),
 			"distance_m": snappedf(float(lamp.distance), 0.01), "score": snappedf(float(lamp.get("score", 0.0)), 0.001),
+			"fixture_id": lamp.get("fixture_id", lamp.get("id", "")), "binding_revision": lamp.get("binding_revision", 0),
 			"reserved": bool(lamp.get("reserved", false))})
 	var roles := {}
 	for kind in Lights.Kind.size():
@@ -1119,7 +1228,7 @@ func _describe_lamps(status: Dictionary = {}) -> Dictionary:
 		roles[Lights.KIND_NAMES[kind]] = {"candidates": candidates, "lit": lit, "chosen": chosen[kind],
 			"dropped": maxi(lit - chosen[kind], 0)}
 	return {"enabled": _lamps_supported(), "max": _max_lights, "count": _lamps.size(), "dropped": _lamps_dropped,
-		"matched": _lamps_matched, "unmatched_reads": _lamps_unmatched_reads,
+		"ambiguous": _lamps_ambiguous, "ambiguous_fixtures": _ambiguous_fixtures.duplicate(), "matched": _lamps_matched, "unmatched_reads": _lamps_unmatched_reads,
 		"samples": Lights.light_samples(samples), "frames": _lamp_frames, "candidates": _lamp_candidates.size(),
 		"scans": _lamp_scans, "watching": _lamp_watch != null, "unclassified": _lamps_unclassified, "roles": roles,
 		"list": listed}

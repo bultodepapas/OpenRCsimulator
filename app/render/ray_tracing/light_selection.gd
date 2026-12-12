@@ -7,6 +7,8 @@ extends RefCounted
 ## Entries the engine traces per frame when its status gives no `max_lights` (patch 0002 uses the first eight).
 ## VQ-RT-N2b: patch 0016 reports `max_lights` (16); `select_ranked` takes the limit in use, and its reservations scale.
 const MAX_LIGHTS := 8
+## Patch 0002 compares the squared distance to this inclusive constant in the positional shader.
+const MATCH_DISTANCE_SQUARED := 0.0004
 ## Upper bound accepted from an engine status, against a corrupt value.
 const MAX_ENGINE_LIGHTS := 64
 ## Roles, in list order. LANDING: landing beams. NAV/STROBE: the steady and flashing aperture lights at the lenses.
@@ -130,9 +132,9 @@ static func select(candidates: Array, aircraft: Vector3, reference: Variant = nu
 ## lamps; 5. the rest by rank over every role, up to `limit` (1..MAX_ENGINE_LIGHTS) lights. A pulse therefore takes a
 ## free slot, not a steady light's reserved one; the free-slot lights it displaces keep their hysteresis (`ids`) so they
 ## return after the pulse. Returns {list, ids, dropped, reserved}; `ids` is the next call's `previous`. An absent id is
-## the input index.
+## the input index. Managed reserves landing lights and up to three aircraft spills, then ranks every remaining role.
 static func select_ranked(candidates: Array, aircraft: Vector3, reference: Variant = null, previous: Array = [],
-		limit: int = MAX_LIGHTS) -> Dictionary:
+		limit: int = MAX_LIGHTS, managed := false) -> Dictionary:
 	var most := clampi(limit, 1, MAX_ENGINE_LIGHTS)
 	var observer: Vector3 = reference if reference is Vector3 and (reference as Vector3).is_finite() else aircraft
 	var pool: Array[Dictionary] = []
@@ -157,6 +159,7 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 			fields += 1
 		pool.append({"kind": kind, "position": position, "stop": float(candidate.get("stop", FIELD_STOP_M)),
 			"distance": distance, "score": score, "reserved": false, "id": id, "order": index,
+			"fixture_id": candidate.get("fixture_id", id), "binding_revision": candidate.get("binding_revision", 0),
 			"rank": score * (1.0 + HYSTERESIS if previous.has(id) else 1.0)})
 	var by_rank := func(a: Dictionary, b: Dictionary) -> bool:
 		if a.rank != b.rank:
@@ -167,14 +170,18 @@ static func select_ranked(candidates: Array, aircraft: Vector3, reference: Varia
 	pool.sort_custom(by_rank)
 	var list: Array[Dictionary] = []
 	var rest := _reserve(pool, list, func(kind: int) -> bool: return kind == Kind.LANDING, most)
-	var field_floor := mini(mini(reserved_field(most), fields), most - list.size())
-	var before_strobes := list.size()
-	rest = _reserve(rest, list, func(kind: int) -> bool: return kind == Kind.STROBE,
-		mini(reserved_strobe(most), most - field_floor - list.size()))
-	var strobes := list.size() - before_strobes
-	rest = _reserve(rest, list, func(kind: int) -> bool: return kind in [Kind.NAV, Kind.STRIP, Kind.WASH],
-		mini(reserved_carried(most), most - field_floor - list.size()))
-	rest = _reserve(rest, list, func(kind: int) -> bool: return kind == Kind.FIELD, field_floor)
+	var spill := func(kind: int) -> bool: return kind in [Kind.NAV, Kind.STRIP, Kind.WASH]
+	var strobes := 0
+	if managed:
+		rest = _reserve(rest, list, spill, mini(RESERVED_CARRIED, most - list.size()))
+	else:
+		var field_floor := mini(mini(reserved_field(most), fields), most - list.size())
+		var before_strobes := list.size()
+		rest = _reserve(rest, list, func(kind: int) -> bool: return kind == Kind.STROBE,
+			mini(reserved_strobe(most), most - field_floor - list.size()))
+		strobes = list.size() - before_strobes
+		rest = _reserve(rest, list, spill, mini(reserved_carried(most), most - field_floor - list.size()))
+		rest = _reserve(rest, list, func(kind: int) -> bool: return kind == Kind.FIELD, field_floor)
 	var reserved := list.size()
 	var ids: Array = []
 	var overflow := 0
