@@ -229,6 +229,8 @@ The [November 2 technical background](../APPLE-SILICON-TECHNICAL-BACKGROUND.md) 
 
 [MetalFX frame generation, 2026-12-12](desktop-delivery-investigations/metalfx-frame-generation-2026-12-12.md) connects the M1 evidence to two reproducible C++ tests of presentation timing and pilot autozoom. The [implementation plan](../plans/apple-frame-generation.md) covers alpha motion, safe presentation and physical radio latency.
 
+[MetalFX readiness experiments, 2026-12-12](desktop-delivery-investigations/metalfx-frame-generation-readiness-2026-12-12.md) cover controller activation, held pause, pilot projection precision and sustained scheduler recovery. The [diagnostic instructions](../../research/engine-upgrade/metalfx/README.md#frame-interpolation-readiness) separate portable counterexamples from the pending Mac run.
+
 [MetalFX and frame-generation research, 2026-11-14](desktop-delivery-investigations/metalfx-frame-generation-2026-11-14.md) distinguishes Apple API/M1 eligibility from the pinned engine's Mobile/Forward+ integration, preserves the existing short Retina Spatial result, and separates generated cadence, control latency and shader/presentation stutter. This is desk research, with no new hardware result or default change.
 
 [Twenty MetalFX implementation investigations, 2026-11-14](desktop-delivery-investigations/metalfx-20-investigations-2026-11-14.md) examine exact engine callbacks, capabilities, motion/history/color contracts, frame presentation, synchronization, RT reuse, denoised masks, memory, compilation and deployment. Official documentation, pinned GitHub code/issues and scoped forum cases are translated into changes and prepared fixtures in the [four-technology plan](../plans/apple-metalfx.md); native checks remain unexecuted.

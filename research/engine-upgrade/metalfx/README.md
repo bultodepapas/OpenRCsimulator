@@ -245,3 +245,76 @@ Use the same unchanged file and independently retained digest with both exact
 editors, fresh outputs, a quiet host and repeated interleaved order. Record cache
 conditions. This measures file hashing; frame times and package lifecycle need
 their own measurements. The retained 1–19+21 editor passes all 25 vector controls.
+
+## Frame interpolation readiness
+
+Use these diagnostics for [DT-MAC-12](../../../docs/plans/apple-frame-generation.md). The [results and limitations](../../../docs/research/desktop-delivery-investigations/metalfx-frame-generation-readiness-2026-12-12.md) identify the exact inputs. None of these scripts changes the installed engine, preferences or game code. Keep these probes outside the production app.
+
+### Portable checks
+
+The [stream runner](cadence_stream.py) reconstructs only the two CPU headers from four existing patches, verifies their SHA-256 values and compiles [the workload](cadence_stream.cpp) twice in temporary storage. It requires Python 3.11+, Git and a GCC or Clang C++17 driver named `c++` or selected via `CXX`. Run from the repository root on an isolated development host.
+
+```sh
+python3 -B research/engine-upgrade/metalfx/cadence_stream.py
+python3 -B research/engine-upgrade/metalfx/cadence_stream.py --ubsan
+```
+
+Both runs should end with `FG_STREAM_CHECKS_OK`. The second compilation within each run widens the two interval bounds by 1 µs in a temporary copy. This is a sensitivity test. Keep the original guard in the engine until a native trace justifies a change. `complete_pairs` counts adjacent scheduler commitments. `longest` counts consecutive complete source pairs, which can include idle display slots between pairs.
+
+The [readiness probe](frame_readiness.gd) inherits the existing controller tests. It uses actual OpenRC policy, camera code and a simulated backend. The [controller probe](controller_smoke.gd) has a separate headless test for its report logic. Use an imported, task-owned checkout and the [checked runner or configured pool](../../../docs/tools/shared.md#one-godot-script). On a standalone host, set `GODOT` to the absolute editor path. For an exact candidate, record the installed pin, platform and binary hash.
+
+```sh
+set -eu
+: "${GODOT:?absolute path to the chosen editor}"
+FG="$PWD/research/engine-upgrade/metalfx"
+checked_fg() {
+  python3 -B tools/godot/run_checked.py --timeout 90 --require-text "$1" -- \
+    "$GODOT" --headless --path app --audio-driver Dummy --script "$2"
+}
+checked_fg "517 checks, 0 failed" res://tests/test_frame_generation_policy.gd
+checked_fg "89 checks, 0 failed" res://tests/test_frame_generation.gd
+checked_fg "24 checks, 0 failed" "$FG/frame_readiness.gd"
+python3 -B tools/godot/run_checked.py --timeout 90 --require-text reducer_self_test -- \
+  "$GODOT" --headless --path app --audio-driver Dummy --script "$FG/controller_smoke.gd" -- --self-test
+```
+
+The counts freeze the reviewed baseline. The 24 checks include counterexamples expected to reproduce on that revision. For a successor, retain the baseline witness and add the desired behavior as a distinct acceptance test. A passing counterexample does not qualify the feature.
+
+### Installed controller on Mac
+
+Use a disposable imported app checkout with the matching patched ARM64 editor on a supported Mac. Keep the window visible and focused. The editor must support the full FG route including 0019. Keep unrelated debug flags and deliberately injected failures out of this run. Start a fresh process for each display. Run an ordinary control separately, with display link and FG unrequested. Follow [Mac host admission](../../../docs/tools/macos-m1.md) on shared hardware. The command below uses a standalone host with Bash or zsh. The outer timeout covers a stopped draw loop.
+
+```sh
+(
+  set -eu
+  : "${GODOT:?absolute path to patched ARM64 editor}"
+  unset OPENRC_METALFX_DISPLAY_LINK_PROBE OPENRC_METALFX_PRESENT_ADAPTER_PROBE
+  unset OPENRC_METALFX_ALPHA_DIAGNOSTICS OPENRC_METALFX_ALPHA_QUALIFICATION
+  export OPENRC_METALFX_TRIAL=1 OPENRC_METALFX_DISPLAY_LINK=1
+  export OPENRC_METALFX_FRAME_GENERATION=1 OPENRC_RECONSTRUCTION=metalfx_temporal_quality
+  python3 -B tools/godot/run_checked.py --timeout 180 --label fg-controller \
+    --require-text controller_continuity_observed -- \
+    "$GODOT" --path app --rendering-method forward_plus --rendering-driver metal \
+    --max-fps 60 --audio-driver Dummy --script "$PWD/research/engine-upgrade/metalfx/controller_smoke.gd"
+)
+```
+
+This standalone scene runs a moving opaque box with a fixed camera for 24 wall seconds. It calls the actual reconstruction setup and trial installer. It never switches the producer or composition directly. No flight or saved Home profile is required. Each `FG_SAMPLE` represents an observed controller poll or source change. `FG_SMOKE` reports the outcome. Keep the checked report and log even on failure.
+
+- Require the **last 10 seconds** to have active composition with increasing reply times and real OS counters in one observed source, presenter generation and observer generation. Reject sample gaps over 250 ms, a stale tail, a decrease in generated count, a latched failure or overflow. Changes between polls remain unobserved. These private fields are specific to the reviewed adapter.
+- A continuity pass can have zero generated presentations. Inspect `tail_generated_delta` and `tail_real_delta` over the final continuous run, then `period`, `blocked` and the drawable extent separately. Generation changes can clear status and counters. The `within_source_*` sums also include compatible observations before the tail. Do not use them to prove generation during the final run. A local generation can repeat across owner replacement.
+- On `controller_continuity_unproven`, inspect activation, source cancellation, generation and real-frame evidence first. A steady owner with no new generated images leads to the scheduler and image checks. The diagnostic never proves correct ordering, true midpoints, input latency or release performance.
+
+### Reading a failed run
+
+Use only `FG_SAMPLE` for the final series. `FG_PROGRESS` repeats a sample about once per second so a stalled draw loop may leave a clue in the timeout log. These diagnostics add overhead. Never time the shipping renderer with this script enabled.
+
+| Observation within one continuous source | What to investigate next |
+| --- | --- |
+| Repeated `producer` starts or `link_changes`, flat `composition` | Trace producer and composition requests through cancellation, viewport blit and delivery of the new generation. Check the app's `reason` and `observer`. |
+| Stable candidate, no increase in `accepted` | Check the frame input and composition status, history age, copy success, alpha count and postprocess eligibility. |
+| Accepted jobs with increasing `proof_rejected`, `cadence_rejected` or `deadline_rejected` | Compare the decision epoch to the blocked epoch, warm count, real interval, decision period and measured render slack. A display period sampled later can differ. |
+| `requested` advances while `generated` stalls | Inspect `unresolved`, native submission lifetime and positive OS timestamps. Keep real progress visible. |
+| Positive `tail_generated_delta` | Capture individual presentation IDs and a true midpoint. A sampled counter cannot pair an image to its correct endpoint. |
+
+Counters are cumulative within their native scope. Use differences only across compatible adjacent replies. Missing diagnostic fields remain unknown. Preserve the full log even if an early row explains a later failure.
