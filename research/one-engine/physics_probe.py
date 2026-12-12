@@ -40,10 +40,11 @@ def lake_fixture() -> str:
     return " ".join(map(str, values)) + "\n"
 
 
-def negative_control(build: list, fixture: str, reason: str) -> None:
+def negative_control(build: list, fixture: str, reason: str, diagnostics: tuple = ()) -> None:
     subprocess.run(build, check=True)
     result = subprocess.run([build[-1]], input=fixture, text=True, capture_output=True)
-    if result.returncode != 1 or result.stderr.strip() != f"FAIL {reason}":
+    expected_stderr = "\n".join((*diagnostics, f"FAIL {reason}"))
+    if result.returncode != 1 or result.stderr.strip() != expected_stderr:
         raise SystemExit(f"Unexpected mutation result: {result}")
     print(f"mutation: rejected {reason}")
 
@@ -52,7 +53,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cxx", default="g++")
     parser.add_argument("--sanitize", action="store_true")
-    parser.add_argument("--mutation", action="store_true", help="also check arithmetic and traction mutations")
+    parser.add_argument("--mutation", action="store_true", help="also check arithmetic, traction and drag mutations")
     args = parser.parse_args()
     flags = ["-std=c++17", "-Wall", "-Wextra", "-ffp-contract=off", "-fno-fast-math"]
     if args.sanitize:
@@ -85,7 +86,17 @@ def main() -> None:
             if original.count(token) != 1:
                 raise ValueError("review changed tire law before updating negative control")
             header.write_text(original.replace(token, "tire = 0.0;"), encoding="utf-8")
-            negative_control([args.cxx, *flags, source, "-o", exe], fixture, "airplane tire force")
+            copied_build = [args.cxx, *flags, source, "-o", exe]
+            negative_control(copied_build, fixture, "airplane tire force")
+            header.write_text(original, encoding="utf-8")
+            header = Path(folder) / "native-kernel/src/nk_math.hpp"
+            original = header.read_text(encoding="utf-8")
+            token = "return (x * x + y * y) + z * z;"
+            if original.count(token) != 1:
+                raise ValueError("review shared squared speed before updating negative control")
+            header.write_text(original.replace(token, "(void)y; return x * x + z * z;"), encoding="utf-8")
+            negative_control(copied_build, fixture, "drag load bytes",
+                             ("gear load bytes differ", "fuselage load bytes differ"))
 
 
 if __name__ == "__main__":

@@ -226,6 +226,45 @@ void moving_patch() {
     std::cout << "moving hub: 4 corner slots, rotated row and transpose agree\n";
 }
 
+// Original load bytes at 17f6ee2ec. The two callers round X differently and
+// retain different signs of zero in Z. The arm also exercises the moment.
+void drag_load_bytes() {
+    State state{};
+    const nk::Vec3 flow{3, 4, 0};
+    nk::RetractableModel gear;
+    gear.enabled = true;
+    gear.drag_area = 0.1;
+    gear.drag_center = {0, 0, 0.5};
+    nk::HeliAirframeModel heli;
+    heli.rho_kg_m3 = 1.225;
+    heli.fuselage_area = {0.1, 0.22, 0.15};
+    heli.fuselage_arm = gear.drag_center;
+    const auto g = nk::retractable_drag(state.data(), flow.data(), gear, 1, 1.225);
+    const auto h = nk::heli_airframe(heli, flow, {}, {}, {}, {});
+    require(g.size() == 6 && h.ok, "active drag stations");
+    const std::array<double, 6> gear_expected{
+        -0x1.d666666666667p-1, -0x1.399999999999ap+0, -0.0,
+         0x1.399999999999ap-1, -0x1.d666666666667p-2, 0.0};
+    const std::array<double, 6> heli_expected{
+        -0x1.d666666666668p-1, -0x1.58f5c28f5c29p+1, 0.0,
+         0x1.58f5c28f5c29p+0, -0x1.d666666666668p-2, 0.0};
+    bool gear_exact = true, heli_exact = true;
+    for (int i = 0; i < 6; ++i) {
+        gear_exact &= nk::bits(g[i]) == nk::bits(gear_expected[i]);
+        heli_exact &= nk::bits(h.loads[i]) == nk::bits(heli_expected[i]);
+    }
+    if (!gear_exact) std::cerr << "gear load bytes differ\n";
+    if (!heli_exact) std::cerr << "fuselage load bytes differ\n";
+    require(gear_exact && heli_exact, "drag load bytes");
+    // Each small square rounds away separately. Adding the small squares first raises the result by one ULP.
+    require(nk::bits(nk::squared_speed(1, 0x1.4p-27, 0x1.4p-27)) == nk::bits(1.0), "squared speed order");
+    const auto wake = nk::heli_airframe(heli, flow, {1, -2, 3}, {0.25, -0.5, 0.125}, {}, {});
+    require(wake.ok
+            && nk::bits(wake.relative_power) == nk::bits(-0x1.47c3f6044b724p+3)
+            && nk::bits(wake.body_power) == nk::bits(-0x1.25a4540a68a3ap+3)
+            && nk::bits(wake.wake_power) == nk::bits(0x1.10fd0fcf1675p+0), "rotating station power bytes");
+}
+
 void aero() {
     State s{};
     s[6] = s[7] = s[8] = s[9] = 0.5;
@@ -355,6 +394,7 @@ int main() {
         pitch_energy();
         rotating_body();
         moving_patch();
+        drag_load_bytes();
         aero();
         lake();
     } catch (const std::exception &error) {
