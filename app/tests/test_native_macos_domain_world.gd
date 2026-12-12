@@ -12,7 +12,7 @@ const FieldLoader := preload("res://data/field_loader.gd")
 const CollisionSetup := preload("res://scenery/collision_setup.gd")
 
 ## Renew together with Domain.STOCK_WORLD and Domain.STOCK_WORLD_PROXIES; see RENEWAL.
-const STOCK_WORLD_PORTABLE_FINGERPRINT := "2cfce9a5108d593befbfb58f4b57cbf97a48859458989a576468e72dad741ad2"
+const STOCK_WORLD_PORTABLE_FINGERPRINT := "9c3d0edec0697d22f59855c1881b5d4fc3e3150642daa99ad0080dbfa1c9f499"
 const RENEWAL := "the stock collision world changed. Renew Domain.STOCK_WORLD from the macOS CI line " \
 	+ "MACOS_DOMAIN_STOCK_GUARD_DIAGNOSTIC (world_identity), Domain.STOCK_WORLD_PROXIES and this test's " \
 	+ "fingerprint, following docs/plans/apple-silicon-performance.md (DT-MAC-04n-R1)"
