@@ -2,7 +2,7 @@
 
 Scope: ground grass, imported near clumps and runway meadow appearance, their resource boundaries and remaining acceptance. Landscape **L** owns this task with **VQ**, **SC/LU**, **M5** and **RCV**. The [roadmap](../../ROADMAP.md#graphics-landscape-and-readability) owns priority; [landscape integration](../LANDSCAPE-PLAN.md) owns shared field and RC-ground gates. Physical vegetation, tire friction and terrain are outside this task.
 
-For the proposed rework of the runway, worn paths, soil, gravel and their joins with plants, see the [ground surface realism plan](ground-surface-realism.md).
+For the dry strip, worn paths, soil, gravel, planting and surrounding farmland, use the [ground surface phases](ground-surface-realism.md#delivery-and-quality-choices) and [matched shots](ground-surface-realism.md#review-shots). Keep the qualification gates below. The [mask reconstruction and field layout tests](../research/ground-surface-rework/field-study.md) are offline design evidence.
 
 **Current status:** maintained foreground composition and the runway meadow are implemented. The enhanced ground/near-clump combination remains opt-in. Its full-session, static-seam, moving-view, owner and target-hardware gates remain open. Use [grass tools](../../tools/grass/README.md) for commands, the [implementation record](../research/visual-quality-implementation/grass-quality/README.md) for dated results, and the [44 investigations](../research/grass-quality-2026-10-17.md) for external references and alternatives.
 

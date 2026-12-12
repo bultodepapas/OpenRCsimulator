@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="556" viewBox="0 0 960 556">
+<title>Club planting direction by grid position, north up</title>
+<rect width="960" height="556" fill="#f8f7f1"/><g font-family="sans-serif" fill="#173b37">
+<text x="44" y="42" font-size="23" font-weight="bold">A   Retained layout</text>
+<text x="44" y="69" font-size="16">0 of 56 adjacent pairs share an axis</text>
+<g transform="translate(120 463)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(234 463)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(348 463)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(120 425)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(158 425)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(196 425)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(234 425)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(272 425)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(348 425)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(386 425)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(196 387)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(234 387)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(272 387)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(310 387)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(348 387)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(386 387)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(424 387)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(158 349)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(348 349)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(424 349)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(44 311)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(348 311)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(424 311)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(44 273)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(82 273)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(348 273)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(386 273)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(424 273)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(44 235)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(82 235)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(120 235)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(348 235)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(386 235)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(424 235)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(44 197)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(82 197)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(120 197)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(348 197)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(386 197)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(44 159)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(158 159)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(196 159)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(234 159)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(424 159)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(234 121)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(272 121)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(310 121)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(386 121)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(272 83)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(310 83)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(348 83)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<text x="515" y="42" font-size="23" font-weight="bold">B   Grouped control</text>
+<text x="515" y="69" font-size="16">36 of 56 adjacent pairs share an axis</text>
+<g transform="translate(591 463)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(705 463)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(819 463)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(591 425)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(629 425)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(667 425)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(705 425)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(743 425)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(819 425)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(857 425)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(667 387)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(705 387)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(743 387)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(781 387)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(819 387)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(857 387)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(895 387)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(629 349)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(819 349)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(895 349)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(515 311)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(819 311)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(895 311)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(515 273)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(553 273)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(819 273)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(857 273)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(895 273)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(515 235)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(553 235)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(591 235)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(819 235)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(857 235)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(895 235)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(515 197)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(553 197)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(591 197)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(819 197)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(857 197)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(515 159)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(629 159)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(667 159)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(705 159)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(895 159)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(705 121)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(743 121)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(781 121)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(857 121)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(743 83)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(781 83)"><rect width="34" height="34" rx="3" fill="#236459"/>
+<path d="M7 10h20 M7 17h20 M7 24h20" stroke="white" stroke-width="2.25"/></g>
+<g transform="translate(819 83)"><rect width="34" height="34" rx="3" fill="#ad542e"/>
+<path d="M10 7v20 M17 7v20 M24 7v20" stroke="white" stroke-width="2.25"/></g>
+<text x="44" y="533" font-size="15">North up   /   51 grid parcels   /   Green = east–west   ·   Rust = north–south   /   Blank = outside the sample</text></g></svg>
