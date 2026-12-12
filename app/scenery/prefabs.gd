@@ -584,10 +584,9 @@ static func _pavilion(k: MeshKit, seed: int, fitted_roofs: bool) -> Array:
 	k.xf = saved
 	_pavilion_wall_course(k, w, d)
 	k.hip_roof(w, d, h + 0.15, 1.8, 0.5, _c("roof_slate"))
-	# The production slate skin draws the same cap triangles with mapped faces.
-	if not fitted_roofs:
-		PavilionRidge.build(seed, func(a: Vector3, b: Vector3, c: Vector3, d_: Vector3, shade: float, _wing: int) -> void:
-			k.quad(a, b, c, d_, _c("roof_slate").lightened(0.115 + 0.055 * shade)))
+	# A fitted roof owns the visible stone courses. Its bedding stays in the cell for shadows.
+	PavilionRidge.build(seed, func(a: Vector3, b: Vector3, c: Vector3, d_: Vector3, shade: float, _wing: int) -> void:
+		k.quad(a, b, c, d_, _c("roof_slate").lightened(0.115 + 0.055 * shade)), fitted_roofs)
 	_pavilion_eaves(k, w, d)
 	# veranda: mono-pitch roof on four posts in front
 	var vz0 := -d * 0.5
