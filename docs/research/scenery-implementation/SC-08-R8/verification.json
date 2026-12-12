@@ -169,11 +169,36 @@
       "max_channel_delta_255": 0.0
     }
   },
+  "world_views": {
+    "renderer": "forward_plus",
+    "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "producer": "app/scenery/capture_views.gd",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "records": {
+      "hangar_bench": {
+        "draw_calls": 216.0,
+        "objects": 216.0,
+        "primitives": 361058.0,
+        "shadow_draw_calls": 38
+      },
+      "hangar_west": {
+        "draw_calls": 483.0,
+        "objects": 493.0,
+        "primitives": 695713.0,
+        "shadow_draw_calls": 66
+      }
+    }
+  },
   "evidence_jpeg_sha256": {
     "east.jpg": "02705a83db9863ed747b17bee1e737ee2ec8e928e658dbd54c1937a4fe0f1faf",
     "eave.jpg": "2219c1291c607d6e147722aad82611bd2cdb24553863c9be60153dd0ec5b11a0",
     "foot-before.jpg": "865bbb906b81f6c69682fe87c7e33014c87bbb5bbd65f0907c8d7e1939347d97",
     "foot.jpg": "4e68dca1e204a45412dd90ebcd8fb2445687c2a49786fc55849a8e712f1234b9",
+    "hangar_bench.jpg": "bd94a67051ec6d674a75b47319d1cd42b70061b270e19af919aaac23cb6eea9e",
+    "hangar_west.jpg": "743ccd17b9295389cea1075d91b2546595259f7956a99b625d5b66c3a024035f",
     "roof.jpg": "1a2d9247bfd23d5cd1c83fc61395673abe15271a27d685ad0426f90c131e29e8",
     "service.jpg": "2ec654f2b103b23f9509eabfd0397a5d55b30952c026730f291fdb23e7d96a80",
     "west-before.jpg": "0088a54fa59120457c9a5cd5beff038c96ee75ad123f6482a62fb1516a6ccba5",
