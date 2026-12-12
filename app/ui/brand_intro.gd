@@ -49,6 +49,7 @@ var _mark: Node2D
 var _atmosphere: ShaderMaterial
 var _ink: ShaderMaterial
 var _flyby: AudioStreamPlayer
+var _flyby_playback: WeakRef
 
 
 func _ready() -> void:
@@ -128,13 +129,17 @@ func play_flyby(gain: float) -> void:
 	_flyby.volume_linear = gain
 	add_child(_flyby)
 	_flyby.play(elapsed)
+	if _flyby.has_stream_playback():
+		_flyby_playback = weakref(_flyby.get_stream_playback())
 
 
-func stop_flyby() -> void:
+func stop_flyby() -> WeakRef:
 	if is_instance_valid(_flyby):
 		_flyby.stop()
+		_flyby.stream = null
 		_flyby.queue_free()
 		_flyby = null
+	return _flyby_playback
 
 
 func _refresh() -> void:
@@ -190,6 +195,8 @@ func _update_status() -> void:
 	status_label.accessibility_name = status_label.text
 	# Control.accessibility_live is Off, Polite, Assertive in this order.
 	var failed := status_text == "Unable to load. Please restart."
+	if failed:
+		stop_flyby()
 	status_label.accessibility_live = 2 if failed else 1
 	status_label.focus_mode = Control.FOCUS_ALL if failed else Control.FOCUS_NONE
 	if is_instance_valid(skip_button):

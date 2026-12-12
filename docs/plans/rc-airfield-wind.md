@@ -16,13 +16,34 @@ From the repository root on Linux, launch the stock Jensen Ugly Stik on final wi
 "$(app/get-godot.sh)" --path app -- --approach=east --weather=spatial-crosswind-v1
 ```
 
-For comparison, use `--weather=calm`. To fly through changing wind, select the existing `spatial-gusty-v1` preset. The wind triangle holds at the initial instant. Wind can change as the aircraft descends or as weather evolves. A start with excessive crosswind or no positive groundspeed along the final is refused. [Available spatial weather](../../app/physics/wind_spatial_presets.gd)
+For a more demanding final, fly the following authored exercise. It combines a 5 m/s north wind at 10 m with twelve seeded turbulence modes spanning 5–40 m. A lull, an oblique crosswind gust and a second lull peak at simulation times 2.75, 7.5 and 15.5 s. The gusts weaken near the ground. The modes supply rising and sinking air. Each restart repeats the weather so a pilot can compare two flares. Changing the approach direction changes the encounter with the same field. [Gusty crosswind exercise](../../app/data/scenarios/gusty_crosswind_final_v1.json)
+
+```sh
+"$(app/get-godot.sh)" --path app -- --approach=east --weather-file=res://data/scenarios/gusty_crosswind_final_v1.json
+```
+
+For comparison, use `--weather=calm`. The wind triangle holds at the initial instant. Wind can change as the aircraft descends or as weather evolves. A start with excessive crosswind or no positive groundspeed along the final is refused. [Available spatial weather](../../app/physics/wind_spatial_presets.gd)
 
 ### Repeat the instrumented cases
 
 The headless landing card flies both directions at 240 Hz. It holds the solved commands for the first 0.5 s and compares the air-relative response in calm and uniform wind. Four controlled finals exercise a 1.5 m/s uniform wind and the 5 m/s reference-height spatial preset. A separate fixed-command case holds idle throttle and neutral trimmed axes after the initial hold. The report includes the actual backend, wind, air and ground tracks, sideslip, commands, servo positions, per-wheel contacts and sampled rollout forces. An optional `--record=/absolute/path/to/a-new.orfl` records the complete eastbound controlled spatial case. [Landing card](../../app/tests/test_crosswind_landing.gd) · [Flight log and replay](../FLIGHT-LOGGING.md)
 
 The traveling gust bench moves a prescribed transverse band past a mast, a moving Stik and individual stations on its wing and tail. A separate frozen-tail test reverses the gust and checks that the resulting side force and yaw moment also reverse. The band is a manufactured test field. The thermal card uses the installed soaring preset and a matched background with its cell removed. It flies both with the propeller stopped, measuring air-relative sink, ground-relative sink and specific energy. [Band bench](../../app/tests/test_traveling_crosswind_band.gd) · [Thermal glide card](../../app/tests/test_thermal_glide_card.gd)
+
+### Measured Stik response
+
+Linux x86-64, Godot 4.8 beta 2, 240 Hz, reference backend, default field. The controlled runs began in trim at 12 m/s. The table reports the initial **air-track** correction, the CG's signed ground velocity toward runway right at first contact, the highest wheel sink at a recorded contact and the smallest wheel-to-edge margin during rollout. A complete exact replay reproduced the eastbound spatial run from tick 0 through tick 11,040. [Landing assertions](../../app/tests/test_crosswind_landing.gd) · [Wheel force diagnostics](../../app/tests/crosswind_wheel_metrics.gd)
+
+| Wind | Final | Air-track correction | Touchdown drift | Max wheel sink | Min runway margin |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Uniform 1.5 m/s | East | −7.18° | +0.51 m/s | 0.35 m/s | 1.43 m |
+| Uniform 1.5 m/s | West | +7.18° | −0.50 m/s | 0.35 m/s | 1.19 m |
+| Spatial 5 m/s at 10 m | East | −22.34° | +0.82 m/s | 0.39 m/s | 2.78 m |
+| Spatial 5 m/s at 10 m | West | +22.34° | −0.81 m/s | 0.39 m/s | 2.84 m |
+
+The spatial wind at the datum fell from 4.56 m/s at entry to about 1.86 m/s at first contact. The eastbound left main wheel was moving 1.85 m/s to its right at contact, and its sampled lateral force opposed that motion. The westbound right main wheel showed the opposite signs. Holding idle and neutral trimmed axes after 0.5 s produced a different result in the same field. Both aircraft contacted the ground short of the runway and subsequently struck the airframe. Their maximum wheel sinks were 2.39 and 2.59 m/s. Throttle, elevator and lateral control all differed from the controlled flights. This comparison measures their combined effect.
+
+In the authored gusty exercise the eastbound controlled flight first touched at 8.90 s, with 0.39 m/s maximum wheel sink over its first 12 s. In a separate dead-stick soaring run the Stik still descended at 0.29 m/s in a 1.20 m/s rising core. It sank at 1.78 and 1.93 m/s in the inbound and outbound return ring. The matched background glide averaged 1.62 m/s of sink. These are simulated responses for the tested aircraft, clocks and controls. Field calibration, blinded pilot evaluations and target-device timing remain open. [Gusty exercise](../../app/data/scenarios/gusty_crosswind_final_v1.json) · [Soaring comparison and energy budget](../../app/tests/test_thermal_glide_card.gd)
 
 ## What the airplane encounters today
 
@@ -34,7 +55,7 @@ The traveling gust bench moves a prescribed transverse band past a mast, a movin
 | Aircraft and ground | At each spatial RK stage the adapter samples the datum, six wing stations, applicable tail and propulsion points. Wash can request the ambient flow at its own force arms. Spatial aero adds the difference between perturbed and reference section loads to the baseline, with reference wing wake held. Ground contact uses ground-relative point velocities. [Station geometry](../../app/physics/wind_aircraft_flow.gd) · [Aerodynamics](../../app/physics/aero.gd) · [Slipstream](../../app/physics/slipstream.gd) · [Contact](advanced-ground-flight-physics.md) | Differential loads already exist. Fast gust penetration, gradient-driven wing-to-tail wake and separated flow need independent evidence. Spatial hub inflow can include rotational velocity where a legacy route uses datum inflow. Uniform-field equality applies to the matched aero increment within its law. |
 | Session, scenarios and observers | The session installs accepted weather at reset. Spatial queries use NED metres and simulation seconds, including stage position and world epoch. Native code receives the prepared coefficients. Natural Random's existing recipe uses v3. Pole heads and flags can read local spatial wind, while other scenery, sound and cloud transport have separate sampling paths. [Flight session](../../app/sim/flight_session.gd) · [Native snapshot](../../app/sim/native/weather_adapter.gd) · [Scenario admission](../../app/scenarios/scenario_config.gd) · [Observer audit](../WIND-ATMOSPHERE-REFERENCE.md#ui-scenarios-companions-and-presentation) | Preserve a common world for every physical query. A moving aircraft, a mast, a listener and a cloud layer need explicit observation locations. Confirm the actual backend and each consumer's admitted weather. |
 
-Fixed-wing flight is the first deployment. The playable helicopter admits a narrower uniform-weather set, the FPV quad and blimp admit bounded calm/steady wind, and road vehicles have their own environment. Companions currently refuse v5. Richer rotor inflow, a common companion epoch and aircraft-generated trailing wakes would each require a separate coupling and qualification decision. Atmospheric eddies and the airplane's own propwash already have different owners. [Vehicle boundaries](../WIND-ATMOSPHERE-REFERENCE.md#helicopter-multirotor-and-ground-vehicles) · [Companion and rotor gates](../WIND-ATMOSPHERE-ROADMAP.md#phase-6--extend-only-demonstrated-missing-capabilities)
+Fixed-wing flight is the first deployment. The playable helicopter admits a narrower uniform-weather set, the FPV quad and blimp admit bounded calm/steady wind, and road vehicles have their own environment. Companions currently refuse v5. Richer rotor inflow, a common companion epoch and aircraft-generated trailing wakes would each require a separate coupling and qualification decision. Atmospheric eddies and the airplane's own propwash already have different owners. [Vehicle boundaries](../WIND-ATMOSPHERE-REFERENCE.md#helicopter-multirotor-airship-and-ground-vehicles) · [Companion and rotor gates](../WIND-ATMOSPHERE-ROADMAP.md#phase-6--extend-only-demonstrated-missing-capabilities)
 
 ## A checkable approach on an open strip
 

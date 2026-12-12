@@ -124,8 +124,6 @@ func _ready() -> void:
 	await _presentation_frame()
 	if _closing or not is_inside_tree():
 		return
-	if not _skip and not _reduced_motion:
-		intro.play_flyby(presentation.intro_gain)
 	# Reuse the dedicated ordinary-load owner: WorkerThreadPool nested script
 	# preloads can leak count-zero LoadTokens on the pinned engine, even after get.
 	_scene_job = _new_startup_scene_load()
@@ -136,6 +134,8 @@ func _ready() -> void:
 		_scene_job.abandon()
 		_scene_job = null
 		_fail()
+	elif not _skip and not _reduced_motion:
+		intro.play_flyby(presentation.intro_gain)
 
 
 func _godtest_requested() -> bool:
@@ -457,8 +457,7 @@ func _drain_and_quit() -> void:
 	if _closing:
 		return
 	_closing = true
-	if is_instance_valid(intro):
-		intro.stop_flyby()
+	var playback: WeakRef = intro.stop_flyby() if is_instance_valid(intro) else null
 	var job: Node = _scene_job
 	while is_instance_valid(job) and not job.complete:
 		await _owned_frame(get_tree().process_frame)
@@ -468,6 +467,11 @@ func _drain_and_quit() -> void:
 		job.abandon()
 	_scene_job = null
 	_packed_scene = null
+	# The mix thread retires a stopped voice asynchronously, even on the Dummy driver.
+	var deadline := Time.get_ticks_msec() + 250
+	while playback != null and playback.get_ref() != null and Time.get_ticks_msec() < deadline:
+		await _owned_frame(get_tree().process_frame)
+		if not is_inside_tree(): return
 	_request_quit()
 
 
@@ -506,7 +510,6 @@ func _exit_tree() -> void:
 
 func _fail() -> void:
 	_failed = true
-	intro.stop_flyby()
 	intro.status_text = "Unable to load. Please restart."
 	push_error("Startup could not load " + APP_SCENE)
 

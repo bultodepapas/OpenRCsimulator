@@ -6,9 +6,11 @@ const Session := preload("res://sim/flight_session.gd")
 const Approach := preload("res://scenarios/runway_approach.gd")
 const Field := preload("res://data/field_loader.gd")
 const Wind := preload("res://physics/wind_config.gd")
+const WindField := preload("res://physics/wind_field.gd")
 const Air := preload("res://physics/air_data.gd")
 const M := preload("res://physics/math3d.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
+const GUSTY_FINAL := "res://data/scenarios/gusty_crosswind_final_v1.json"
 
 var checks: int = 0
 var failures: int = 0
@@ -108,7 +110,7 @@ func _refused_weather(field: Dictionary, from_deg: float, label: String) -> void
 func _direct_main() -> void:
 	var main: Node = Main.new()
 	main.process_mode = Node.PROCESS_MODE_DISABLED
-	main.set_user_args(PackedStringArray(["--approach=west", "--weather=spatial-crosswind-v1",
+	main.set_user_args(PackedStringArray(["--approach=west", "--weather-file=" + GUSTY_FINAL,
 		"--physics-backend=gdscript_reference", "--soundscape=off", "--smoke=off",
 		"--crash-effects=off", "--accident-report=off", "--scenery_audio=off"]))
 	root.add_child(main)
@@ -125,11 +127,40 @@ func _direct_main() -> void:
 		var initial: PackedFloat64Array = main.session.sim.state.duplicate()
 		main.session.reset()
 		check("direct Main restart retains the approach", main.session.is_flyable() and main.session.sim.state == initial)
+		_check_gusty_final(main.session)
 	if main.recorder != null:
 		main.recorder.detach()
 		main.recorder = null
 	main.free()
 	await process_frame
+
+
+func _check_gusty_final(session: Node) -> void:
+	var config: Dictionary = session.weather_configuration().duplicate(true)
+	config.spatial_wind.gusts.events = []
+	var background := WindField.build(config)
+	check("same seeded background without pulses builds", background.ok)
+	if not background.ok:
+		return
+	var s: PackedFloat64Array = session.sim.state.duplicate()
+	var position := s.slice(0, 3)
+	# At 6 m the gust taper is one. Subtract the same modes, profile and clock at the same mast.
+	for sample: Array in [[0.0, 0.0, 0.0], [2.75, 1.0, 0.35], [7.5, -2.0, -0.65], [15.5, 0.85, -0.5], [18.0, 0.0, 0.0]]:
+		var actual: PackedFloat64Array = session.wind_at(sample[0], s)
+		var base: PackedFloat64Array = background.field.sample_world(position, sample[0])
+		check("authored gust vector at %.2f s" % sample[0],
+			M.norm(M.sub(M.sub(actual, base), M.v3(sample[1], sample[2], 0))) < 1e-9)
+	# Prescribed westbound transect at 6 m. Both signs must occur in the realized vertical air motion.
+	var min_down := INF
+	var max_down := -INF
+	for i in 121:
+		var time := i * 0.1
+		s[1] = position[1] - 11.0 * time
+		var down: float = session.wind_at(time, s)[2]
+		min_down = minf(min_down, down)
+		max_down = maxf(max_down, down)
+	check("westbound final encounters rising and sinking air", min_down < -0.05 and max_down > 0.05)
+	print("Gusty final 6 m transect: vertical air velocity (NED) ", min_down, " to ", max_down, " m/s")
 
 
 func _run() -> void:

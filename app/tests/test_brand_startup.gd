@@ -306,7 +306,16 @@ func _loader_checks() -> void:
 		if startup.failure_count > 0:
 			break
 		await process_frame
-	check("null loaded scene fails without attempting handoff", startup.failure_count == 1 and not startup._committing)
+	check("null loaded scene silences the cue and fails without handoff", startup.failure_count == 1
+		and startup.intro._flyby == null and not startup._committing)
+	var retired: WeakRef = startup.intro._flyby_playback
+	startup.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	for _frame in 300:
+		if startup.quit_count > 0:
+			break
+		await process_frame
+	check("close after a failed load releases the flyby playback", retired != null and retired.get_ref() == null
+		and startup.quit_count == 1)
 	startup.free()
 	await _frames()
 	root.child_entered_tree.disconnect(_on_child_entered)
