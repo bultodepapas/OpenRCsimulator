@@ -8,6 +8,8 @@ const FieldLoader := preload("res://data/field_loader.gd")
 const SceneryLoader := preload("res://scenery/scenery_loader.gd")
 const Atmosphere := preload("res://render/atmosphere.gd")
 const Exposure := preload("res://render/world/exposure.gd")
+const World := preload("res://render/world/world.gd")
+const Conditions := preload("res://render/world/conditions.gd")
 
 var _checks := 0
 var _failures := 0
@@ -349,11 +351,47 @@ func _run() -> void:
 		scenery_off_helper.find_children("*", "OmniLight3D", true, false).is_empty()
 		and scenery_off_helper.find_child("PavilionLighting_*", true, false) == null)
 	await _check_near_markers(helper)
-	print("%d checks, %d failed" % [_checks, _failures])
 	scenery_off_helper.free()
 	helper.free()
 	field_lights.free()
+	await _check_field_switch(field_result.field)
+	print("%d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _check_field_switch(club: Dictionary) -> void:
+	var alternate := FieldLoader.load_from("res://landscapes/green_paradise/field.json")
+	_check("Green Paradise field validates", alternate.ok)
+	if not alternate.ok:
+		return
+	var prior_level := ScenePolicy.level
+	ScenePolicy.level = 5
+	var night := Conditions.resolve(PackedStringArray(["--time_of_day=night"]))
+	var options := {field_lighting = "club", field_activation = "on", campfire = false}
+	var club_root := Node3D.new()
+	root.add_child(club_root)
+	var field_geometry_supplied := func() -> void: pass
+	World.build(club_root, club, field_geometry_supplied, night, {}, options)
+	await process_frame
+	var saved := World.presentation_context()
+	var owner := World._resolve_context_ref(saved.night_helper) as AirfieldLighting
+	_check("powered Club owns managed grants before switching field",
+		owner != null and owner.manages_direct_lights and not owner.get_meta("scene_light_budget").grants.is_empty())
+	var alternate_root := Node3D.new()
+	root.add_child(alternate_root)
+	World.build(alternate_root, alternate.field, field_geometry_supplied, night, {}, options)
+	var active := World.presentation_context()
+	_check("Green Paradise inherits neither Club fixtures nor their exposure",
+		active.night_helper == null and active.lights.is_empty() and is_zero_approx(active.ground_light)
+		and alternate_root.get_node_or_null("FieldLights") == null)
+	alternate_root.free()
+	_check("discarding the alternate world restores the retained Club installation",
+		World.restore_presentation_context(saved) and owner != null
+		and World._resolve_context_ref(World.presentation_context().night_helper) == owner
+		and owner.manages_direct_lights and owner.metered_light(Vector3.ZERO, 0.5) > 0.0)
+	club_root.free()
+	_check("teardown drops the last Club light owner", World.presentation_context().night_helper == null)
+	ScenePolicy.level = prior_level
 
 ## Test the real row layout with two gray cards facing opposite sides of one threshold.
 func _check_near_markers(helper: AirfieldLighting) -> void:
