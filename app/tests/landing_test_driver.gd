@@ -77,7 +77,7 @@ static func fly(session: Node, field: Dictionary, eastbound: bool, cross_offset:
 	session._physics_process(dt)
 	for tick: int in count:
 		if not session.crash.is_empty() or not session.sim.fault_reason.is_empty() or session.sim.paused:
-			out.error = "crash/fault/pause: %s %s" % [session.crash, session.sim.fault_reason]
+			out.error = "landing paused at tick %d" % session.sim.tick
 			break
 		var before: PackedFloat64Array = session.sim.state
 		var comp: PackedFloat64Array = session.gear_compressions(before)
@@ -153,8 +153,10 @@ static func fly(session: Node, field: Dictionary, eastbound: bool, cross_offset:
 		if tick % maxi(1, roundi(0.1 / dt)) == 0:
 			out.samples.append([session.sim.time(), after[0], after[1], -after[2], speed, pilot.phase])
 	out.completed = session.sim.tick == count and session.sim.fault_reason.is_empty() and session.crash.is_empty()
-	if not session.crash.is_empty() or not session.sim.fault_reason.is_empty():
-		out.error = "crash/fault: %s %s" % [session.crash, session.sim.fault_reason]
+	if not session.crash.is_empty():
+		out.error = "crash at tick %d: %s" % [session.sim.tick, session.crash.get("why", "impact")]
+	if not session.sim.fault_reason.is_empty():
+		out.error = "fault at tick %d: %s" % [session.sim.tick, session.sim.fault_reason]
 	out.dwell_s = dwell
 	out.final_state = Array(session.sim.state)
 	out.engine_running = session.engine_running

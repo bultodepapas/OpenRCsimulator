@@ -2,7 +2,7 @@
 
 **Start with an eastbound and a westbound final in the same air mass.** A steady crosswind should require a different heading to hold the runway. An upgust reaching the right wing first should initially lift that wing. Descending through a fading headwind should briefly cost airspeed, and passing from lift into sink should change the flight path. Each effect has a different cause and a different test. This plan develops those cases in that order, from an open strip to a measured obstacle wake.
 
-The first implementation milestone is a reproducible crosswind landing experiment on the Jensen Ugly Stik using wind that already ships. The first proposed new field law is a traveling crosswind gust with a known arrival time at each station. Results from these two experiments determine whether the next investment belongs in the wind spectrum, the aircraft loads or the landing controls. A pilot can eventually practice the same weather twice, then draw a different plausible day.
+The Jensen Ugly Stik now has repeatable eastbound and westbound approaches, a seeded gusty final and a matched thermal glide experiment. A manufactured traveling crosswind gust tests arrival time at each station and the sign of the tail response. Admitting that band as a selectable weather law is a later decision. [Fly the approach](#fly-the-crosswind-approach) · [Measured Stik response](#measured-stik-response)
 
 This is a fixed-wing M5-W task specification based on production source at `a44ea03fed69`. The owning qualification plan sets dependencies and the project roadmap sets priority. Numerical examples below are calculations or proposed experiments. Field measurements, flown acceptance and production timings are still needed. [M5-W qualification](../WIND-ATMOSPHERE-ROADMAP.md) · [Implemented laws and route matrix](../WIND-ATMOSPHERE-REFERENCE.md) · [Project priorities](../../ROADMAP.md)
 
@@ -32,7 +32,7 @@ The traveling gust bench moves a prescribed transverse band past a mast, a movin
 
 ### Measured Stik response
 
-Linux x86-64, Godot 4.8 beta 2, 240 Hz, reference backend, default field. The controlled runs began in trim at 12 m/s. The table reports the initial **air-track** correction, the CG's signed ground velocity toward runway right at first contact, the highest wheel sink at a recorded contact and the smallest wheel-to-edge margin during rollout. A complete exact replay reproduced the eastbound spatial run from tick 0 through tick 11,040. [Landing assertions](../../app/tests/test_crosswind_landing.gd) · [Wheel force diagnostics](../../app/tests/crosswind_wheel_metrics.gd)
+On Linux x86-64 with Godot 4.8 beta 2, the reference solver and the qualified C++ stage produced identical final state arrays for all eight 240 Hz cases on the default field. The tested native binary has SHA-256 prefix `ea7e8cb02884`. The controlled runs began in trim at 12 m/s. The table reports the initial **air-track** correction, the CG's signed ground velocity toward runway right at first contact, the highest wheel sink at a recorded contact and the smallest wheel-to-edge margin during rollout. A complete exact replay reproduced the eastbound spatial run from tick 0 through tick 11,040. [Landing assertions](../../app/tests/test_crosswind_landing.gd) · [Wheel force diagnostics](../../app/tests/crosswind_wheel_metrics.gd)
 
 | Wind | Final | Air-track correction | Touchdown drift | Max wheel sink | Min runway margin |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -40,6 +40,8 @@ Linux x86-64, Godot 4.8 beta 2, 240 Hz, reference backend, default field. The co
 | Uniform 1.5 m/s | West | +7.18° | −0.50 m/s | 0.35 m/s | 1.19 m |
 | Spatial 5 m/s at 10 m | East | −22.34° | +0.82 m/s | 0.39 m/s | 2.78 m |
 | Spatial 5 m/s at 10 m | West | +22.34° | −0.81 m/s | 0.39 m/s | 2.84 m |
+
+At matched CG heights on the two spatial finals, the lateral ground velocity was +0.04 m/s eastbound and +0.01 m/s westbound at 3 m. At 0.5 m it had reached +0.96 and −0.93 m/s while the crosswind had fallen to 2.42 m/s. These values use linear interpolation between the 10 Hz observations before first contact. They show the drift that developed while the test pilot aligned the fuselage during the flare.
 
 The spatial wind at the datum fell from 4.56 m/s at entry to about 1.86 m/s at first contact. The eastbound left main wheel was moving 1.85 m/s to its right at contact, and its sampled lateral force opposed that motion. The westbound right main wheel showed the opposite signs. Holding idle and neutral trimmed axes after 0.5 s produced a different result in the same field. Both aircraft contacted the ground short of the runway and subsequently struck the airframe. Their maximum wheel sinks were 2.39 and 2.59 m/s. Throttle, elevator and lateral control all differed from the controlled flights. This comparison measures their combined effect.
 
