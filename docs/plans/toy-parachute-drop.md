@@ -13,6 +13,8 @@ The default for every existing build is **off**, with no additional per-tick wor
 
 ## 2. User experience and feature contract
 
+Optional autonomous night lighting, per-toy LED presets, canopy uplight and cosmetic sparkles are specified in [section 12](#12-night-flight-autonomous-toy-lighting-and-optional-show-effects-tpd-n). All are presentation-only and off by default; the original free-flight contract is unchanged.
+
 In the existing Workshop (the user's Workbench), add a localized **Accessories → Toy parachutes** page or panel, using the established page layout in [workshop.gd](../../app/ui/workshop.gd). Show an orbitable live preview of the pod and selected canopy colors, remaining configuration and mount position. Do not add a global settings toggle that silently changes every aircraft.
 
 | Setting | Proposed initial behavior |
@@ -141,6 +143,8 @@ Add accessory config and law/backend identity to the appropriate checkpoint/reco
 
 ## 8. Work packages and gates
 
+Night lighting adds 22 detailed subphases under the original eight parent gates; see [TPD-N execution and dependencies](#129-detailed-phases-and-subphases). Core night lighting and optional show effects have separate release gates.
+
 | ID | Deliverable | Acceptance gate |
 |---|---|---|
 | TPD-01 | Audit contracts and define accessory recipe, placement, physical/cosmetic boundaries | All fixed-wing stock/variant/import routes enumerated; owner approvals; no runtime changes yet |
@@ -154,7 +158,7 @@ Add accessory config and law/backend identity to the appropriate checkpoint/reco
 
 Native and reference work can proceed in parallel after the immutable contract is fixed. Render work consumes synthetic snapshots without changing the physics. Integrate only through the owning adapters; small reviewable commits per gate. Do not implement optional mass coupling, obstacle contact or other vehicle families before the core experience is accepted.
 
-### 8.1 Detailed implementation work breakdown (28+ independently reviewable subphases)
+### 8.1 Detailed implementation work breakdown (32 independently reviewable subphases)
 
 Retain the original TPD-01…08 identifiers as the parent gates. The sequence below is the implementation dependency graph; Workshop and rendering can proceed against frozen synthetic contracts in parallel with physics, not before those contracts exist.
 
@@ -278,3 +282,194 @@ Internal source review confirmed the current main architecture, Workshop compile
 Done means a pilot can enable the accessory on every qualified fixed-wing route, choose 1–4 individual colors and sizes, save the build, assign controls, release toys in free flight, observe convincing wind/thermal-driven descent and durable landings, restart without residue, and reproduce the behavior in a recording; disabled builds and ordinary airplane flight remain unchanged. Native execution must be real and qualified where advertised, with an explicit reference fallback elsewhere. Evidence must establish compatibility, appearance and performance separately.
 
 Owner decisions proposed here: default count 3; three nominal toy sizes; optional alternating panels; single/all release modes; initial non-intrusive carried mass; fixed-wing-first scope; bounded four-toy session; provisional performance targets. Exact defaults, safe mount geometry, specific keyboard mapping, final native integration boundary and whether to implement realistic carried load are to be reviewed at TPD-01. No local Godot build, physical pilot test, native benchmark or full source-tree audit was executed for this planning document; architecture references were inspected remotely and implementation seams must be verified against the then-current source before coding.
+
+## 12. Night flight, autonomous toy lighting and optional show effects (TPD-N)
+
+Status: proposed extension of the existing TPD plan, 2026-12-12. No code, assets, benchmarks or rendered qualification added. TPD-N identifiers are provisional subphases of TPD-02/05/06/07/08; no change to project priority. First playable night release includes the marker, double LED and upward canopy lamp; decorative sparkles are opt-in after core illumination qualification. The toy remains a recreational object, never a targeting or aircraft recovery aid.
+
+### 12.1 Product experience and feature catalog
+
+At dusk or night, dropping four toys should reveal four independently identifiable moving lights, with their own colored canopies, rather than four invisible figures. Each toy carries its own miniature decorative battery/LED assembly (visual only). The capsule may also carry a small door/status indicator. When a toy separates, its lights move with the toy and continue to operate independently of the aircraft's light switch, even after touchdown. No actual battery, heat, combustion or pyrotechnic simulation.
+
+| Preset (proposed catalog v1) | Hardware / pattern | Stage behavior |
+| --- | --- | --- |
+| Dark / None (default) | No optional lighting hardware | Original daytime/night silhouette, no cost |
+| Firefly | One payload lens, selectable color, gentle pulse | Starts at release; soft steady marker after landing |
+| Twin LED | Two small payload LEDs, matching or contrasting colors, steady or slow alternating pattern | Both independently identifiable; steady on ground |
+| Lantern / Canopy Glow | One small upward-facing warm-white or RGB lamp illuminates the underside; optional dim payload marker | Starts after line extension; illumination ramps with inflation; reduces or extinguishes upward lamp when collapsed |
+| Star Canopy | Three or four low-power emissive points distributed on the canopy rim; no direct light per point | Rim positions follow deformation; fade into a subtle ground marker at collapse |
+| Aurora | Upward canopy lamp plus slow color breathing/wave in two or three selected colors | Smooth palette transition, no sudden full-screen flash |
+| Festival | Firefly or Twin LED plus a tiny cosmetic sparkle on inflation, optionally one brief trailing sparkle cue | No continuous sparks, no flame/smoke/damage; requires show effects enabled and scene grant |
+| Custom | Bounded combination of the above supported hardware and pattern choices | Same strict limits; no arbitrary shader, scripts, sequence payload or imported lights |
+
+First implementation defaults: one toy LED with an art-directed warm or bright selectable color, 1.2 s period and gentle pulse envelope; proposed two-LED alternating pattern uses a longer 2.4 s cycle with opposite phases; real spot only on Lantern/Aurora or explicit upward-lamp option. Preset default for existing and new builds remains None, even when the parachute accessory is enabled. Default powered policy for a selected lit preset is AUTO. These values are game tuning, not hardware photometry or validated visibility claims.
+
+More ideas, gated behind measured value: a small glowing pod window when loaded, soft door-ready indicator during opening, a two-tone canopy edge, subdued touchdown twinkle, soft lantern glow through fabric. Do not add an arbitrary searchlight, projected target, fireworks explosion, dynamic fire, flame, volumetric beam, global exposure override, persistent sparks or an emitter on every suspension line. Never change toy position in order to make it easier to see.
+
+### 12.2 Verified OpenRC lighting architecture — reuse matrix
+
+Inspected existing code and the current guide on the branch, not merely proposed file names. The existing aircraft implementation is a strong source of shared primitives but not a generic detached-object rig.
+
+| Existing owner / source | Observed contract | Required reuse / restriction |
+| --- | --- | --- |
+| [Aircraft lighting guide](../AIRCRAFT-LIGHTING.md) and [night qualification](night-flight-lighting.md) | Removable physical LED kit, Classic RC/Night Radian/Neon/Festival, local exposure, world grants, isolated preview, reduced flashes | Follow the same user conventions and visual vocabulary; do not duplicate a second lighting settings page. |
+| [LightingProfile](../../app/render/lighting/lighting_profile.gd) | Strict aircraft v1/v2, preset rev 2, up to 32 zones, two enabled effects, fixed aircraft semantic zones and wingtip anchors | Reuse pure field validators/pattern schema only through a reviewed common helper; do not pass invented toy zone IDs into the aircraft-only validator or modify old preset bytes. |
+| [LightingPatterns](../../app/render/lighting/lighting_patterns.gd) | steady/breath/pulse/chase/wave/rainbow/segments/sequence; 240 Hz clock; resolve/sample/uniforms and sRGB handling | Reuse pattern evaluation and color conversion with toy-local accepted phase. Initial toy subset steady/breath/pulse/slow alternating, no full aircraft timeline editor. |
+| [LightingPolicy](../../app/render/lighting/lighting_policy.gd) | Global low/standard/high, show_vfx, reduced_flashes; effects_allowed and density; reduced flashes maps animated patterns to steady | Consume existing preferences for every toy, including isolated preview. Extend only shared helper if justified. Never bypass accessibility with raw shader pulse. |
+| [RGB lamp shader](../../app/render/lighting/rgb_lamp.gdshader) | exposure-aware radiance, min_px, display_cap, local_clock, flash, billboard or oriented VFX | Reuse existing lens/halo appearance and cap conventions. Physical aperture and halo are distinct. Never rely on bloom alone for visibility. |
+| [AircraftLightState](../../app/render/world/aircraft_light_state.gd) | auto/all/nav/off; evening at 17:30 civil simulator time, otherwise adapter solar gain; no wall clock | Use shared world automatic-light input, not carrier's selected active_mode or gain after manual override. No new time-of-day law. |
+| [AircraftLightingRig3D](../../app/render/lighting/aircraft_lighting_rig_3d.gd) | NightKit bindings, per-aircraft lamp names, gear gates, mode and accepted clock, material write budgets | Do not instantiate this whole rig for each toy. Create a small dedicated presenter using common primitives; no fake aircraft mesh or wingtip names. |
+| [LightingVfx](../../app/render/lighting/lighting_vfx.gd) | Two effects, spark/burst/trail; 32 spark capacity per pool, world-space residuals, near/far LOD and magnifier, existing cue/maneuver triggers; requires kit ancestor for births | Extract/reuse generic bounded spark pool and billboard helpers under their owner if necessary; do not fabricate a wingtip, maneuver telemetry or kit. Toy triggers are accepted release/inflation/landing observations. |
+| [LightingSceneBudget](../../app/render/lighting/lighting_scene_budget.gd) | One coordinator per World3D; register_owner/submit/apply_scene_budget/unregister; low=0, standard=2, high=4 spill and VFX; one independent strobe grant except low; fitted standard supplemental slot; stable priority/distance/ID, decreases before increases | One toy-subsystem budget owner per flight, not four independent allocators. Non-fitted request limits apply; use only spare grants after aircraft. No separate budget or fitted supplement. No toy real strobe request in v1. |
+| [Field lights](../../app/render/world/field_lights.gd) and [raster receiver plan](raster-local-lighting.md) | Native positional light, existing exposure cap, Compatibility field/aircraft spot reservation and receiver fixtures | Upward beam must actually light canopy when granted; test interaction with field and carrier. Never increase global per-mesh limits to mask budget bugs. |
+| [Workshop lighting editor](../../app/ui/workshop_lighting.gd), [editor state](../../app/workshop/lighting_editor_state.gd), [sequence edits](../../app/workshop/lighting_sequence.gd) | Existing widgets, validation, pending values and isolated 240 Hz preview | Reuse common palette/control widgets and apply/cancel/undo lifecycle; toy settings belong inside Accessories, not a duplicate aircraft lighting editor. |
+| [Presentation envelope](../../app/workshop/presentation.gd) | strict v4 identity and bindings, 64 KiB/8192 node total limits, presentation source paths and accepted tick schedule | Version/pin only as required; older absent lighting remains unchanged; toy appearance must not change physical fingerprints. |
+| [Render rules](../../app/render/AGENTS.md) | simulation clock or isolated Workshop clock; no shader TIME; detached rendering | No new real-time timers, GPU-derived physics or shared preview/flight phase. |
+| [Display preferences](../../app/app_state/display_preferences.gd) | Existing persisted lighting quality, show effects and reduce flashes | Use existing settings persistence, Keep/Revert semantics and default values. No second preference that conflicts with aircraft global policy. |
+
+Important upstream detail: the current lighting profile and VFX implementation are tied to aircraft semantic anchors, gear and maneuver telemetry. Blindly reusing AircraftLightingRig3D or LightingVfx.configure() on a toy is not an acceptable design. Audit the smallest common extraction, preserve existing shader/source companion identities, run existing FW-RGB regression tests and regenerate only affected source bindings through their owner if needed. Do not silently invalidate saved aircraft appearance.
+
+### 12.3 Workshop specification and persistence
+
+Within Accessories > Toy parachutes, show a collapsed Night lighting section and per-slot editing. A simple Apply to all operation copies lighting settings only, as a single undoable edit; preserve individual canopy colors. Provide preset selector, primary/secondary light colors (opaque sRGB hex and picker), brightness Low/Medium/High (bounded normalized art control), power mode, optional canopy uplight, and optional release sparkle. Reveal advanced choices only when applicable. Lighting controls are disabled when the accessory or toy slot is disabled; never discard the user's saved selection on toggle. Each slot preview includes its actual fabric color, upward light direction and collapsed state. Day / Dusk / Night preview, pause/restart demonstration, and reduced-flashes/show-effects state follow existing isolated Workshop preview conventions. Preview never launches a real toy, affects a live flight, or acquires live World3D grants.
+
+Proposed strict, optional presentation record, not an implemented schema:
+
+    toy_lighting:
+      format: openrc-toy-lighting
+      version: 1
+      preset_revision: 1
+      slots:
+        - slot_id: 0
+          preset: lantern
+          power: auto
+          primary: "#FFE0AE"
+          secondary: "#64BFFF"
+          brightness: medium
+          pattern: breath
+          uplight: true
+          sparkle: none
+          landed: steady
+
+The above is conceptual pseudodata. Resolve preset values into immutable per-slot config and record revision; exact keys, compatible combinations and maximum bounds are part of TPD-N01. Maximum four records; two payload lenses plus four rim emitters per toy at most, one optional projected lamp per toy candidate, one cosmetic effect anchor per toy candidate, at most two colors per initial pattern. Reject unknown keys, invalid color formats, duplicate/missing slot IDs, unsupported enum values, nonfinite/out-of-range inputs, oversize records and incompatible hardware/pattern combinations. No arbitrary real-light energy/range input, arbitrary scripts, external texture paths, user-authored shaders or unlimited sequences. Provisional nested toy lighting envelope <=4 KiB, <=256 data nodes, in addition to existing total presentation limits; verify with maximal existing build. Store a canonical absent/off representation so legacy omitted values retain hashes and enabled toy lighting changes appearance identity only. Keep physical toy size/count/mount identity as before. Test saved variants, bundle import/export, copy review, duplicate, undo/redo, invalid pending entries, draft recovery, test fly and restart with pinned resolved profiles. Downgrade and stale preset/source behavior must be explicit. Do not require a custom aircraft lighting companion merely to attach the independent shared toy asset; if a source pin is needed, define an accessory-owned dependency/version rather than pretending an imported mesh has existing lighting zones.
+
+### 12.4 Autonomy, activation, clock and lifecycle
+
+Default power choices for a fitted toy: AUTO (same world darkness input as aircraft automatic policy), ALWAYS AFTER RELEASE, OFF. AUTO follows simulator dusk/night and transitions across midnight/daybreak; no use of device time. Carrier's manual L/NAV/OFF mode is independent. While stowed, toy lights are off to avoid glowing through the capsule; optional separately configured pod indicator is presentation-only. No default extra radio channel. Accessibility and global quality controls always override optional effects; no binding that changes physics.
+
+| Accepted toy phase | Light and VFX policy |
+| --- | --- |
+| STOWED | No active light, grant, effect or autonomous timer |
+| Door opening / released packed | Marker turns on according to power policy; no sparks inside capsule; no canopy projection before fabric exists |
+| INFLATING | Ramp canopy uplight with accepted inflation progress, smooth phase continuity; optional one sparkle cue at a defined accepted transition |
+| DESCENDING / climbing in thermal | Independent per-toy deterministic patterns and stable colors; no aircraft gear/throttle/roll coupling |
+| TOUCHDOWN / COLLAPSING | Stop births; allow short already accepted world-space residuals to expire; fade canopy projection, keep low steady marker |
+| LANDED | Optional steady locator by default for lit presets; no new weather/physics or VFX queries; marker persists until restart, exit or chosen visual power expiry |
+| Fault, domain termination, disposal | No new births; release grants immediately; apply existing accepted retirement policy and clean world-space resources |
+
+Use age_ticks = accepted_tick - release_tick and stable slot-derived phase. A global scene mode change updates displayed presentation only. Render interpolation can interpolate pose but may not invent new effect events. Snapshot observer receives accepted generation, slot, release tick, phase transition tick/event ID, inflation, world pose, optional detached visual velocity and profile identity. Cue identity is (flight generation, slot ID, accepted phase event ID, cue kind); duplicate observation must not re-emit. At pause, freeze flash/breath, residual particle age and preview clock separately. On rewind/restore, reset transients and reconstruct marker/canopy phase from accepted tick and pinned config; do not replay elapsed one-shot cues or claim exact spark pixel replay if not reconstructable. A failed reload preserves old presenter and grants; successful reset/disposal releases them, disconnects signals, clears old generation and rebuilds only for admitted new state. If aircraft crashes after release, detached toy markers remain according to the accepted toy lifetime; suppress new decorative births on crash/fault according to existing global safety policy. No actual battery depletion, mass or aerodynamic effect. Optional aesthetic battery duration (e.g. unlimited session, short fade) is deferred unless requested; no separate solver state.
+
+### 12.5 Physical-looking LEDs and optical transport
+
+Use shared passive lens/socket geometry and a projection-aware emissive halo: the unpowered hardware remains visible on the toy by daylight. Two payload LEDs may mount on opposite shoulders or a small battery pack; canopy rim markers are shared emissive points tied to normalized radial coordinates and inflation deformation. No individually instantiated OmniLight3D for each rim LED.
+
+The upward lamp is a small native Godot SpotLight3D oriented from payload toward the currently displayed canopy underside, accounting for swing, deployment and collapsed pose. Derive normalized direction at the presentation boundary, guard zero-length or invalid geometry and hide direct projection until target exists. For v1, choose art-directed bounded range from canopy/line length and cone covering the fabric without painting large parts of the field. Provisional optics for fixtures: 0.35–1.5 m maximum range, 30–55 degree cone half angle, no shadows, low display-capped energy; refine against actual size presets and renderer readback. These are visual tuning bounds, not measured lumen/candela output. Preserve existing exposure and tone mapping; no auto-exposure reset. Light color matches selected emitter, with sRGB handling from shared patterns. Separate physical-looking lens, exposure-capped halo, actual receiver illumination and optional localized emissive fabric fallback.
+
+When a real-light grant is denied, preserve a clearly visible marker and approximate localized canopy glow using per-instance material/vertex parameters, respecting canopy color, inflation, direction and global policy. This is explicitly a visual fallback, not real illumination; avoid double-counting the material contribution when direct light is granted. The shader may affect only its own canopy and never the carrier or other scene receivers in fallback. When granted, verify with bloom disabled that underside receiver pixels change with light color and orientation. Upper canopy should not become a uniformly luminous opaque disc. A small ground glow may be optional only with a grant; default landed steady marker needs no real light. No shadow map, volumetric light shaft, screen-space flare or additional postprocessing pass.
+
+Distance readability: reuse the current RGB lamp's capped screen-space visibility and existing projection/LOD concepts. Test ground-pilot view, chase, FPV and same-world active pilot magnifier; preview uses its own camera. Do not turn all four sources into large identical circles or defeat occlusion by drawing through terrain. Far toys may retain a small color-distinguishable marker while canopy mesh/effects simplify. Camera and LOD changes must never influence physical flight or release events.
+
+### 12.6 Sparkles and optional trails — bounded cosmetic effects
+
+Use the Festival/Fireworks precedent and existing spark/burst/ribbon pool implementation as inspiration. Candidate shared extraction: generic presentation-side world-space effect pool taking stable emitter identity, accepted cue, detached position/velocity, color, lifetime, projection and grant. Keep aircraft-specific maneuver detection, kit ancestor tests and semantic anchor mapping in aircraft adapter. Do not fake throttle or roll to trigger toy sparks. Keep particles purely decorative emissive quads, no true combustion, temperature, fire spread, collision or physical light per particle. No external particle dependency.
+
+First optional effect: brief star-like cluster of at most 6–8 tiny sparks per inflation cue, one cue per toy, lifetime ~0.25–0.6 s, gentle fade, seeded appearance; a soft intermittent short ribbon or touchdown twinkle is a subsequent experiment, not core. Sparkles inherit a cosmetic sample of detached toy motion and optional already-available local wind, but never cause new authoritative weather samples or forces. No per-frame RNG; stable event seed plus particle index. World-space residuals detach from moving toy, age with accepted display time, and stop births while invisible or grant denied. Retain existing semantics that elapsed spark cues are not replayed when effects are reenabled or grants regained. If render missed a cue, bound age and never catch up with a burst storm. No fireworks explosion, continuous fire, audio detonation or particle lights. Existing aircraft show effects and reduced flashes suppress toy sparkles immediately, even when selected in a saved profile.
+
+### 12.7 Native-first performance, shared world grants and accessibility
+
+Use native Godot meshes/materials/Light3D and RenderingServer/MultiMesh where measured. Lighting is presentation-only and should not enter C++ physics kernel or its 240 Hz hot loop. Reference/native physics remains identical with lighting on/off. Prefer data-only fixed arrays, shared meshes and bounded per-instance uniforms; no custom C++ lighting backend until profiling proves a need. No GPU compute or extra thread merely to animate four toys. Cache resolved pattern uniforms, update only changed values, skip hidden/off/settled unused emitters; avoid per-frame dictionary rebuilding and duplicating materials unnecessarily. Use main-thread scene publication, as required by render rules.
+
+Budget proposal:
+
+| Quality | Visible lens/halo | Projected lamp candidates (toy subsystem, granted only) | Sparkle |
+| --- | --- | --- | --- |
+| Low | Steady or globally allowed slow pattern, inexpensive lens/halo and localized fallback | 0 | 0 |
+| Standard | Same marker and canopy material fallback | Request <=1 shared spare steady slot | At most 1 spare effect anchor, half density |
+| High | Same marker, finer close-range canopy | Request <=2 shared spare steady slots | At most 2 spare effect anchors, full proposed density |
+
+These requests are additional consumers of the **existing** LightingSceneBudget, not extra world grants. One flight-scoped owner with stable ID and proposed priority < active aircraft (existing player priority 100); use an explicitly reviewed lower priority than protected aircraft owners, including companions where appropriate. Internally select nearest eligible candidates using stable slot ID tie-break and hysteresis; coordinator publishes decreases before increases. Request no fitted supplement and no real strobe grant. If allocator cannot express the needed priority without regressions, retain shader-only toys until an additive owner policy is reviewed. Never override aircraft navigation/landing/field protection, per-mesh limits, global quality or existing scene cap. No competing preview grant in live world. Release denied/offscreen/disposed grants promptly, and validate stale owner pruning and generation IDs.
+
+Provisional maximum four toys × two body + four rim lenses = 24 cheap emission points; no more than two granted real lights or two active granted toy effect anchors even on High, 16 toy sparks born across those two anchors per cue window (within existing world limits); refine after profiling. No separate GPU pool for denied or idle anchors; use existing bounded world-space CPU record patterns if extracted. Do not grow active workload for LANDED toys beyond simple markers. Provisional incremental lighting-only p95 stretch budget <=0.05 ms CPU frame preparation, <=0.20 ms GPU at 1080p for four lit toys; measure as subset of original whole toy feature budget (<=0.2 ms CPU, <=0.5 ms GPU), not an extra allowance. Zero toy-specific physics tick cost beyond already-required accepted state/event publication; no lighting work when absent/off except an inexpensive guard. Measure actual CPU/GPU/allocations/grants and fallback before claiming performance.
+
+Accessibility: existing Reduce aircraft flashes maps toy patterns to steady base colors and suppresses all toy sparks, pulse, reactive brightness and alternating transitions. No hidden bypass in shader flash uniforms. Default patterns are smooth, slow and low contrast; avoid simultaneous synchronized bright transitions across all four toys and carrier. Adopt conservative nominal cadence <=1 pulse/s per marker, slow alternating and breath patterns; count combined bright area/flash transitions from the whole rendered frame including carrier, close camera and magnifier, not per LED alone. W3C SC 2.3.1 is a useful conservative reference (not a claim of game WCAG certification); if combined flashes cannot be verified within thresholds, use steady fallback and/or further reduce contrast/cadence. No fullscreen flash, saturated red high contrast strobe, or high-frequency override. Reduced flashes and show effects changes apply synchronously in live and preview worlds, and reenabling never catches up past spark cues.
+
+### 12.8 Additional external research and resulting decisions
+
+New sources inspected alongside the internal code review; external docs must be checked against the exact pinned Godot 4.8-beta2 build when implementing.
+
+| ID | Source | Design consequence |
+| --- | --- | --- |
+| N-R01 | [Godot 4.8 SpotLight3D](https://docs.godotengine.org/en/4.8/classes/class_spotlight3d.html) | A directional cone suits payload-to-canopy illumination; Compatibility has per-mesh spot limits. Use existing reservation and grants. |
+| N-R02 | [Godot OmniLight3D](https://docs.godotengine.org/en/stable/classes/class_omnilight3d.html) | Positional lights affect overlapping receiver bounds on Mobile/Compatibility, and per-mesh light counts are limited. Avoid one omni per LED; explicitly test canopy receiver bounds. |
+| N-R03 | [Godot 3D lights and shadows](https://docs.godotengine.org/en/latest/tutorials/3d/lights_and_shadows.html) | Different renderer lighting paths and shadow costs; use native shadowless limited direct lights with material fallback, not new global settings. |
+| N-R04 | [Godot environment and post-processing](https://docs.godotengine.org/en/stable/tutorials/3d/environment_and_post_processing.html) | Exposure/tonemap/glow determine appearance. Retain existing local exposure and ensure readable marker without bloom. |
+| N-R05 | [Godot 3D particle properties](https://docs.godotengine.org/en/stable/tutorials/3d/particles/properties.html) | Lifetime, fixed FPS and visibility bounds affect cost/culling. Prefer existing deterministic pool over independent unbounded particle clocks. |
+| N-R06 | [Godot GPUParticles3D](https://docs.godotengine.org/en/stable/classes/class_gpuparticles3d.html) | Native GPU particles are available but require qualified clock/visibility semantics; no new GPU particle system by default. |
+| N-R07 | [Godot 3D particle systems](https://docs.godotengine.org/en/stable/tutorials/3d/particles/index.html) | CPU/GPU emitter alternatives exist; four bounded tiny effects favor measured reuse, not a speculative solver or particle backend. |
+| N-R08 | [W3C Understanding SC 2.3.1 Three Flashes or Below Threshold](https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold) | Adopt conservative flash policies and combined-view verification; existing reduce-flashes switch remains authoritative. |
+
+### 12.9 Detailed phases and subphases
+
+These are added work packages under the original TPD phases, not a separate implementation branch or alternate canonical plan.
+
+| ID | Task / deliverable | Exit gate |
+| --- | --- | --- |
+| TPD-N01a | Trace real lighting profile, shader, VFX, grant, exposure, preview and identity owners at current base; inspect nested rules | exact integration map; no code yet |
+| TPD-N01b | Define preset catalog, hardware/behavior compatibility, strict schema and absent/off identity | reviewed fixtures for all presets and 4-slot maximum |
+| TPD-N01c | Specify independent power and accepted-phase event contract; review accessibility and aircraft priority | state table, fault/replay and grant design approved |
+| TPD-N02a | Extend accessory presentation persistence and dependency pin, no physical schema changes | legacy identity and disabled hashes preserved |
+| TPD-N02b | Workshop simple controls, per-slot color/brightness/power, apply-all, pending invalid values | save, undo, copy, recovery and import tests |
+| TPD-N02c | Day/dusk/night preview, isolated clock, packed/inflated/collapsed examples | no live state or world grant contamination |
+| TPD-N03a | Shared passive lens/socket and marker halo using existing shader/pattern conventions | visible hardware OFF, stable color and correct exposure |
+| TPD-N03b | One/two LED and rim marker geometry, shared mesh, deterministic phase | four different colors, no carrier attachment after release |
+| TPD-N03c | Native upward spotlight plus per-instance canopy fallback and receiver oracle | real underside illumination when granted, correct axis/color and no double-counting |
+| TPD-N03d | AUTO/ALWAYS/OFF, day/night clock and landing behavior | pause/restore/restart/aircraft switch independence |
+| TPD-N04a | Shared world budget adapter with low priority, stable candidate order, quality policies | no aircraft grant regression, no cap overshoot |
+| TPD-N04b | Culling, projection-aware halo, main camera/magnifier and LOD | readable night pilot view, no physics change |
+| TPD-N04c | Caching, per-instance uniforms, resource pooling and no disabled work | paired cost and allocation receipt |
+| TPD-N05a | Extract generic sparkle pool only where existing owner boundaries require it; maintain aircraft behavior | current FW-RGB tests pass and source identity impacts recorded |
+| TPD-N05b | Implement opt-in accepted inflation sparkle, stable seed/event dedup and world residuals | one bounded cue per toy, no retrigger after grant/setting change |
+| TPD-N05c | Integrate Reduce flashes and show effects, including shader uniform override | immediate steady markers, zero new effects, no hidden bypass |
+| TPD-N06a | Record/freeze visual config, release epoch and cue identity; restore/replay policy | exact physical replay unchanged, presentation phase reconstructs |
+| TPD-N06b | Fault/reload/reset/teardown, settled markers and stale owner cleanup | no leaks, stale lights, signals or world particles |
+| TPD-N07a | Receiver fixture, near/far readability, dusk/daybreak, carrier and field contention | deterministic grants, optics and visual evidence across renderers |
+| TPD-N07b | Real hardware day/night A/B, four Lantern/Festival mixed and maximum load | measured subset and overall budgets, report variance and fallbacks |
+| TPD-N07c | Accessibility combined-frame review, keyboard/gamepad preview, localization and pilot feedback | no unverified high-contrast flashing; steady fallback where needed |
+| TPD-N08a | Update owning user guide, profile/limitations, release notes and rollback review | feature opt-in, core night release and optional Festival separately admitted |
+
+Dependencies: N01 before N02/N03; N02 after TPD-02 recipe freeze; N03 after TPD-05 accepted snapshots and canopy attachment geometry; N04 after N03 core marker/optics; N05 after N04 grants and current FW-RGB regression baseline; N06 after TPD-06 recording/lifecycle; N07 after integrated N02–06, and N08 after TPD-07 and N07 evidence. N05 is optional release scope: core Marker/Twin/Lantern need not wait for decorative effects if the feature flag is off and no unsupported preset is advertised. N08 cannot mark the base TPD release qualified on lighting evidence alone.
+
+### 12.10 Acceptance tests, evidence and adversarial review
+
+| Fixture / campaign | Required observation |
+| --- | --- |
+| Recipe and identity | None/absent keeps old appearance and physical hashes; color, lighting preset or quality never changes trajectory/event tape. Four per-slot profiles round-trip; invalid keys/hex/count/preset refused; apply-all is one undo operation. |
+| Day/night transition | Fixed dusk, moonlit night, midnight, dawn, moving world clock, no civil clock and manual carrier OFF/ALL; toy AUTO uses shared auto input; ALWAYS and OFF respected. |
+| Release event | 1–4 markers activate on correct accepted slot tick, body/rim mounts follow separate falling toys, no light left attached to plane, canopy ramp follows inflation; no emissions before allowed state. |
+| Optical receiver | OFF, halo-only, real-light-only and fallback captures at same pose/exposure with bloom disabled; compare unclipped linear RGB on underside target, color channel dominance on gray, reversed axis and out-of-cone controls. Follow existing raster receiver fixture's noise/attenuation method; validate art-directed aperture/energy separately from photometry. |
+| Collapsed toy | After touchdown no orphan upward beam or floating LED, steady marker remains with landed pose, no recurring weather/physics/effect births. |
+| Shared budgets | Active aircraft ALL/NAV, fitted supplemental slot, field lights, companions if supported, four toys, multiple cameras, low/standard/high transitions; toy grants never displace protected sources; no oversubscription or stale grant. |
+| Effects | Grant denial/reenabling, offscreen, dropped frames, skipped cue, pause, rewind, restore, crash, domain exit, failed reload; no duplicate or backlog burst; reduced flashes/show effects suppress immediately. |
+| Accessibility | Combined bright transitions and screen area across four toys + aircraft, close camera, magnifier and exposure extremes; steady safe fallback if thresholds not qualified. |
+| Renderer | Compatibility/OpenGL with bloom disabled, Mobile/Metal, Forward+ where admitted; 1080p first and native Retina per repo rules; no visibility dependent on HDR glow. |
+| Performance | 0/1/4 toy markers, 4 lit+landed, 4 uplight candidates, competing aircraft grants, High Festival, low-end quality; paired day/night and off/on at same scene/time/camera/physics; distinguish CPU render, GPU, shader writes, draw calls, allocation, grants and physical tick costs. |
+| Lifetime | Repeated Workshop preview edits, return to flight, resets, new fields and failed launches; no leaked World3D owner, Light3D, material, pool, signal or particle residual. |
+
+Reuse existing tests where applicable: [lighting profile](../../app/tests/test_lighting_profile.gd), [hidden lamps](../../app/tests/test_lighting_hidden_lamps.gd), [fleet attachment](../../app/tests/test_lighting_fleet_attachment.gd), [spill receivers](../../app/tests/test_lighting_spill_receivers.gd), [field lighting](../../app/tests/test_landscape_lighting.gd). Proposed dedicated fixture names: test_toy_lighting_profile.gd, test_toy_lighting_clock.gd, test_toy_lighting_budget.gd, test_toy_lighting_receivers.gd, test_toy_lighting_lifecycle.gd. Confirm naming, runner, scoped rules and test ownership before creating. Do not claim these new tests already exist.
+
+Retain compact evidence with exact commit, engine/backend/renderer, field, civil/solar inputs, exposure, camera, resolution, quality, grant receipt and slot profiles. Separate visual appearance, real receiver illumination, accessibility, software correctness and real-device performance. Independent review should specifically attack shared shader regressions, source-pin compatibility, dual-world preview leakage, budget priority, effect cue duplication, aircraft manual switch coupling and hidden flashes. No rendered evidence collected in this planning pass.
+
+### 12.11 Release decisions, limits and first implementation action
+
+Night feature defaults remain opt-in; existing aircraft lights and their saved profiles stay unchanged. First release includes one LED, two LEDs and upward lantern/canopy illumination with visible fallback; rim/Aurora are scalable visual enhancements after core markers; Festival is separately gated. Use steady markers if flash safety cannot be demonstrated. Do not market illumination as measured real-world photometry, a physical battery model, or all-renderer compatibility until qualified. No new simulation forces, native physics ABI changes, weather queries, global shader time, engine fork or extra C++ backend for lights. Start with N01a alongside TPD-01a, freeze the common configuration and observer contract, then implement N02/N03 in small commits. All choices here are proposed for review; real hardware benchmarks and actual source modifications are later implementation work.
+
