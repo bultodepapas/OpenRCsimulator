@@ -82,6 +82,9 @@ struct SpatialWeather {
 	R turbulence_rms = 0.0;
 	// Provider's _modes: [kN,kE,kD,axisN,axisE,cross_k,amplitude,phase,omega].
 	std::vector<R> modes;
+	// Spatial v3 only: [normalN, normalE, origin, width, speed, amplitude].
+	bool has_band = false;
+	std::array<R, 6> band{0.0, 0.0, 0.0, 1.0, 0.0, 0.0};
 	bool has_thermal = false;
 	SpatialThermalField thermal;
 };
@@ -379,6 +382,26 @@ inline SpatialWeatherSample spatial_weather_sample(const SpatialWeather &model, 
 		wind[axis] += gust[axis] + turbulent[axis];
 		if (!is_finite(wind[axis])) {
 			return {};
+		}
+	}
+	// The v3 band is added after the baseline combination. A v1/v2 field
+	// never enters this branch, preserving the prior operations and bits.
+	if (model.has_band) {
+		const R normal_north = model.band[0], normal_east = model.band[1];
+		const R s = (normal_north * position_ned[0] + normal_east * position_ned[1] - model.band[2] -
+				model.band[4] * epoch_time) / model.band[3];
+		if (s.v > 0.0 && s.v < 1.0) {
+			const R v = R(4.0) * s * (R(1.0) - s);
+			const R pulse = (v * v) * v;
+			const R scale = (model.band[5] * pulse) *
+					spatial_smooth5(clampf(height_agl / model.gust_transition_height, 0.0, 1.0));
+			if (scale.v != 0.0) {
+				wind[0] += -normal_east * scale;
+				wind[1] += normal_north * scale;
+				if (!is_finite(wind[0]) || !is_finite(wind[1])) {
+					return {};
+				}
+			}
 		}
 	}
 	if (model.has_thermal) {

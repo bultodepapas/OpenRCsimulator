@@ -113,7 +113,7 @@ inline RetractableDrag retractable_drag(const R *s, const R *air, const Retracta
 		rates[0] * arm[1] - rates[1] * arm[0]};
 	const R velocity[3] = {local_air[0] + rotation[0], local_air[1] + rotation[1], local_air[2] + rotation[2]};
 	if (has_spatial && !retractable_finite3(velocity)) return {kNan};
-	const R speed = sqrt_(velocity[0] * velocity[0] + velocity[1] * velocity[1] + velocity[2] * velocity[2]);
+	const R speed = sqrt_(squared_speed(velocity[0], velocity[1], velocity[2]));
 	if (has_spatial && !is_finite(speed)) return {kNan};
 	const R scale = -0.5 * density * m.drag_area * extension * speed;
 	const R force[3] = {velocity[0] * scale, velocity[1] * scale, velocity[2] * scale};

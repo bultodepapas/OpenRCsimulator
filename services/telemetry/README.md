@@ -53,15 +53,15 @@ The default schema directory resolves `../../research/telemetry/contracts` relat
 | `OPENRC_TELEMETRY_SUSPEND_ALL` | unset | `1` answers every batch with `410` (operator off switch) |
 | `OPENRC_TELEMETRY_PURGE_INTERVAL_S` | `300` (30–1800) | `serve` schedules raw-row deletion this often. Its cutoff is 48 h minus the interval and 60 s, leaving the 47 h rollup window open |
 | `OPENRC_TELEMETRY_TRUST_PROXY` | `0` | `1`: use the right-most `X-Forwarded-For` entry. Set only when every request passes the trusted proxy, which must append the peer address |
-| `OPENRC_TELEMETRY_CLIENT_BURST` / `_CLIENT_REFILL_PER_S` | `20` / `0.1667` | Per-client bucket (about 10 requests/min sustained) |
-| `OPENRC_TELEMETRY_GLOBAL_BURST` / `_GLOBAL_REFILL_PER_S` | `200` / `50` | Global ingress cap |
+| `OPENRC_TELEMETRY_CLIENT_BURST` / `_CLIENT_REFILL_PER_S` | `20` / `0.1667` | Per-client bucket (about 10 requests/min sustained). Zero refill exhausts the bucket until its key rotates |
+| `OPENRC_TELEMETRY_GLOBAL_BURST` / `_GLOBAL_REFILL_PER_S` | `200` / `50` | Global ingress cap. With zero refill, an exhausted global bucket remains empty until restart |
 | `OPENRC_TELEMETRY_MAX_CLIENTS` | `100000` | Bound on tracked limiter keys; beyond it new clients get 429 |
-| `OPENRC_TELEMETRY_MAX_RAW_BYTES` | `2147483648` | At or above this many live SQLite page bytes, even an identical retry gets 503 before duplicate lookup. The pre-insert check excludes free pages and WAL bytes |
+| `OPENRC_TELEMETRY_MAX_RAW_BYTES` | `2147483648` | New writes receive 503 at this live-page limit. Identical retries retain their original expiry and acknowledgment. The quota excludes free pages and WAL bytes |
 | `OPENRC_TELEMETRY_REPORT_TOKEN` | unset | Enables `GET /v1/reports/weekly` (Bearer token); unset means 404 |
 | `OPENRC_TELEMETRY_GITHUB_API` | `https://api.github.com` | API base (https, or http on loopback for tests) |
 | `OPENRC_TELEMETRY_BOT_AUTHOR` | unset | Login that authors the issues (for example `my-app[bot]`); required for `publish --execute` |
 | `OPENRC_TELEMETRY_ISSUE_LABEL` | `telemetry` | Label set on created issues |
-| `GITHUB_TOKEN` | unset | Needed only for `publish --execute`; never printed or logged |
+| `GITHUB_TOKEN` | unset | Used for private issue execution or recovery. The service omits the token from logs and output |
 
 ## Endpoints
 
@@ -79,7 +79,7 @@ Error bodies are `{"code": "<fixed category>"}` and never echo input. Request bo
 - `raw.sqlite` holds batches (`batch_id` primary key, body digest, session, receipt time/day, body) and the `(session_id, seq)` dedup keys. WAL, `synchronous=FULL`, `secure_delete=ON`, incremental auto-vacuum. One transaction per batch; dedup and conflict come from the constraints, not from a cache.
 - `aggregates.sqlite` holds ID-free daily tables, daily status rows and publication intents. The daily GPU table also keeps the summed 8-bucket frame-interval histogram (`hist0`…`hist7`) and excluded-gap total. The weekly report uses these for slow-frame shares and intervals over 100 ms per minute. The receiver refuses an aggregate store from before the histogram columns were added. Preserve its data and publication ledger, and verify compatibility on a disposable aggregate copy before switching a deployed service. Report v2 publishes under `weekly-v2/<week>/<release>`. Reconcile any earlier publication for the same week before attempting a new issue.
 - **Raw data must never be backed up** (nor snapshotted, replicated or copied: `raw.sqlite`, `raw.sqlite-wal`, `raw.sqlite-shm`). The [retention contract](../../docs/plans/telemetry/data-contract.md#retention-and-aggregation-lifetimes) requires erasure within 48 hours of each receipt across all readable copies.
-- Manual `purge` deletes raw rows at age 48 h or older, runs `incremental_vacuum` and attempts `wal_checkpoint(TRUNCATE)`. Exit 1 means the checkpoint was busy. Rerun the idempotent purge. For dated aggregate, status, counter and rollup rows it deletes dates strictly before today (UTC) minus 180 days. Rows on the cutoff date remain. The `publications` ledger, including frozen title and body, has no automatic expiry. Qualify the 180-day summary requirement and all-copy raw erasure separately, including WAL, backups and restores. [Operator drill](../../docs/plans/telemetry/delivery.md#retention-and-logging-feasibility)
+- Manual `purge` deletes raw rows at age 48 h or older, runs `incremental_vacuum` and attempts `wal_checkpoint(TRUNCATE)`. Exit 1 means the checkpoint was busy. Rerun the idempotent purge. For dated aggregate, status, counter and rollup rows it deletes dates strictly before today (UTC) minus 180 days. Rows on the cutoff date remain. The purge clears stored report text when the first day of its week reaches the aggregate cutoff. Minimal publication metadata retains the digest, target binding, attempt state and issue number for reconciliation. Qualify the 180-day summary requirement and all-copy raw erasure separately, including WAL, backups and restores. [Operator drill](../../docs/plans/telemetry/delivery.md#retention-and-logging-feasibility)
 - Dedup protection ends with the record's expiry, as documented in the data contract.
 
 ## Operations
@@ -88,8 +88,9 @@ Error bodies are `{"code": "<fixed category>"}` and never echo input. Request bo
 
 | Job | Schedule (UTC) | Command |
 | --- | --- | --- |
-| Purge (second line of defence) | hourly; alert if the oldest raw row nears 48 h | `python -m openrc_telemetry purge` |
+| Independent purge | Every five minutes, with a six-minute expiry lead and a 15-second retry on failure | `python -m openrc_telemetry purge --scheduled` |
 | Daily rollup | every day 01:30 | `python -m openrc_telemetry rollup --day yesterday` |
+| Retry incomplete rollup | Hourly at :30 from 02:30 through 22:30 UTC | `python -m openrc_telemetry rollup --day yesterday --if-missing` |
 | Weekly report | Monday after 23:00 UTC (Sunday + 47 h, when no day of the week can change) | `python -m openrc_telemetry report --week 2026-W47 --release v0.2.7` |
 | Weekly insights | same time | `python -m openrc_telemetry insights --week 2026-W47 --release v0.2.7` |
 
@@ -116,7 +117,9 @@ Each private cell counts distinct temporary tokens. Within a release, it accepts
 | Command | Use |
 | --- | --- |
 | `python -m openrc_telemetry status` | JSON: allowed and suspended releases, proxy trust, raw batch count, oldest raw age, seconds since the last stored batch, today's and yesterday's counters, yesterday's rollup statuses. Exit 1 when a current logical raw row is at least 48 h old |
-| `python -m openrc_telemetry check-release vX.Y.Z` | Before tagging a release: exit 0 only if the tag matches the client pattern, is allowlisted, is not suspended and the canonical example carrying it passes full ingest validation; exit 2 with the reason otherwise |
+| `python -m openrc_telemetry check-release vX.Y.Z --client-schema <file-or-stdin-dash>` | Tests configured admission plus the tagged client catalogue against installed validation. `--admission-only` checks only the tag and one canonical example |
+
+Before switching a receiver release, run `research/telemetry/check_retained_catalogues.py emit` in a checkout with full tags. Supply its output to the candidate's `check --inventory -` in the service environment. Each retained tagged schema must pass. The public read-only `GET /v1/compatibility/{tag}` exposes the installed canonical schema digest and admission. The release job compares this digest with the new client's schema and inspects the packed build resources in every ZIP.
 
 Compare `rejected:unapproved_release` with the intended allowlist. `rate_limited` counts rate-limit responses. `forwarded_for_present` records only header presence. Verify the trusted proxy path and its handling of the final address before enabling `OPENRC_TELEMETRY_TRUST_PROXY`.
 
@@ -124,14 +127,13 @@ The [operator dashboard](../../tools/telemetry/README.md) renders `status`, the 
 
 Rollup works only for a closed day: from day start +25 h inclusive until +47 h exclusive. Outside that window it refuses with an explanation. A missed deadline leaves the day missing and does not extend the 48 h raw retention requirement. Each run replaces the whole day in one SQLite transaction with a completion marker, including days with no accepted batches. The dashboard snapshot distinguishes legacy rollups with all expected tables from those with missing tables. The conservative GPU and vehicle tables each suppress the whole table when any populated cell has fewer than 20 distinct tokens. Per release and UTC receipt day, a token contributes at most 120 eligible windows across all GPU cells and, separately, 120 activity summaries across all vehicle cells.
 
-Weekly publication flow:
+### Private weekly publication
 
-1. `report --week W --release R` prints the Markdown to stdout and the title and SHA-256 digest to stderr (`--format json` gives `{title, body, digest}`; the endpoint returns the same data).
-2. A person reviews the exact text and records the digest as approved.
-3. `publish --week W --release R --repo owner/name --approved-digest <sha256>` prints a dry run. It creates no issue or publication intent. Opening the writable aggregate store can initialize or migrate its schema.
-4. Add `--execute` (with `GITHUB_TOKEN` and `OPENRC_TELEMETRY_BOT_AUTHOR`) to post. The report is recomputed and refused if its digest differs. The intent is committed first. Discovery scans up to 50 pages of 100 entries, open and closed. An error, invalid response or a full 50th page leaves discovery incomplete and blocks creation. Conflicting matches require review even on a partial listing. After complete discovery with no matching issue or unresolved attempt, one writer must claim the ledger revision before creating an issue. Exit codes: 0 done or dry run, 2 refused, 3 review required, 4 unknown or pending, 5 GitHub refused.
-
-An unknown outcome (timeout, dropped connection, 5xx) stays unknown. The next run reconciles and never creates again while the earlier attempt is unresolved. Keep the ledger row while an outcome is uncertain. Pause the publisher and reconcile with GitHub before any manual intervention. Stop all publishers running the previous code before enabling the updated publisher; the first writable open adds the ledger revision to existing databases. `review_required` is sticky and has no automatic exit. A weekly digest changes whenever a daily table changes, so a changed digest after an intent exists also needs review.
+1. Stop older receiver, rollup and publisher processes before changing the aggregate schema. Restore the aggregate store to a disposable instance and qualify the migration there first. Published, pending and uncertain legacy intents without a reviewed audience require manual reconciliation.
+2. After Monday 23:00 UTC, run `report --week W --release R --freeze --format json`. Freeze serializes with active SQLite writers, seals rollup dates through Sunday and stores the seven receiver coverage states. Read the exact title, body and digest. An ordinary report or HTTP GET previews one committed view without freezing. Review partial coverage and any prior disclosures for the intended private audience.
+3. Obtain the **GitHub node IDs** of the approved private repository and publisher account from the operator's trusted inventory. Set `OPENRC_TELEMETRY_BOT_AUTHOR` and ensure the configured issue label exists there. Run `publish --week W --release R --repo owner/name --repository-id REPOSITORY_NODE_ID --actor-id PUBLISHER_NODE_ID --approved-digest CONTENT_SHA256`. The offline dry run prints a target digest binding the exact content, private audience and publisher. Review and retain both digests.
+4. With a token limited to the selected repository, repeat that command with `--reviewed-target TARGET_SHA256 --execute`. The publisher checks the GraphQL viewer, private visibility, repository identity and label, reconciles ordinary issues, rechecks the destination, then claims one write and creates by immutable repository ID. Permissions, incomplete discovery or an uncertain response can leave the intent pending review. Exit codes are 0 for completion, 2 for refused input, 3 for review, 4 for pending or unknown, and 5 for a refused write.
+5. On restoration, stop and account for all writers. Use the same digests and pins with **`--reconcile-only`** for each possibly affected issue before enabling any creates. This persists uncertainty about unremembered attempts and performs discovery without sending a create mutation. A matching issue can be rebound. Missing, edited or conflicting evidence stays unresolved. A rollback to a snapshot that lost the ledger requires an independent inventory to enumerate the affected periods. Preserve receipts for repository renames or transfers. [Publication protocol](../../docs/plans/telemetry/publication-protocol.md)
 
 ### TLS reverse proxy (Caddy example, unverified here)
 
@@ -168,6 +170,6 @@ Back up only `telemetry-aggregates` (`sqlite3 aggregates.sqlite ".backup out.sql
 - The operator supplies the digest. The CLI does not authenticate that review or check repository visibility. Verify the actual audience before execution. Reconciliation ignores issues of the same title from other authors.
 - Among the shipped report formats, only the conservative `report` is eligible for a separately reviewed public release under the [disclosure protocol](../../docs/plans/telemetry/publication-protocol.md#identity-and-review-receipt).
 - The stock-vehicle table extends the reference GPU reducer. Include that additional dimension in the disclosure review. It is suppressed whenever any vehicle (including `custom`/`unknown`) has 1–19 session tokens, so at pilot volume it will usually be suppressed.
-- A conservative report can include `ready` data from a day with storage 503s or suspension. Its table status does not flag interrupted ingress. Check that day's `storage_unavailable` and `suspended_*` counters (`ingest_counts`) before approving a report.
+- A conservative report can include `ready` rows from a day with interrupted ingress. Review its separate daily ingress coverage and suspension/refusal counters before approval.
 - A rollup aborts the whole day if any stored body no longer validates (for example after a stricter schema); rerunning after a fix is idempotent.
 - Vehicle rows are re-validated at publication (floor, bounds, stock id) in addition to the rollup.

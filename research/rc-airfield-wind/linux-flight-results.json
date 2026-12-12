@@ -1,0 +1,199 @@
+{
+  "platform": "Linux x86-64, headless",
+  "engine": {
+    "version": "4.8-beta2 (official)",
+    "sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564"
+  },
+  "native": {
+    "compiler_version": "13.3.0",
+    "binary_sha256": "936e2f2815072e8a16108f93a25890e84003c6fd8c083ad0039d747bf5bec251",
+    "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5",
+    "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45"
+  },
+  "installation_gates": {
+    "expected_negative_control_verdict": "fail",
+    "all_expected_verdicts_observed": true,
+    "observed": {
+      "electric": "pass",
+      "electric_stage": "pass",
+      "gear": "pass",
+      "glow": "pass",
+      "glow_stage": "pass",
+      "helicopter": "pass",
+      "helicopter_stage": "pass",
+      "legacy_ground": "pass",
+      "liquid": "pass",
+      "liquid_stage": "pass",
+      "negative_control": "fail",
+      "prescribed_stage": "pass",
+      "propeller": "pass",
+      "stage_oracle": "pass",
+      "trajectory": "pass",
+      "wake": "pass",
+      "wake_spatial": "pass",
+      "weather": "pass",
+      "weather_stage": "pass"
+    }
+  },
+  "weather_stage": {
+    "comparisons": {
+      "compared": 59612,
+      "identical": 59612,
+      "mismatched": 0
+    },
+    "band": {
+      "complete": true,
+      "first_divergence": -1,
+      "native_context_calls": 64,
+      "native_stage_calls": 256,
+      "peak_band_mps": 1.9999547689806285,
+      "requested_ticks": 64,
+      "ticks_run": 64
+    },
+    "station": {
+      "changed_loads": true,
+      "finite": true,
+      "gradient": true,
+      "matched": true
+    }
+  },
+  "scenario_file_sha256": {
+    "traveling_crosswind_final_v1.json": "84e6749f37745442fd0d5096c317f77f1ab53626352bdb010706658da0323b6d",
+    "convective_core_transect_v1.json": "769a789a37f16a099160d599e6bec731cd7b9e33569b39870884e115d4b1b498"
+  },
+  "exact_record_and_replay": {
+    "band_card_reference": {
+      "backend": "gdscript_reference",
+      "final_tick": 3360,
+      "rows": 3361,
+      "solver_sha256": "a64ab549bede028829b721706f6eb29d1d220ac701224344368ad9944d9a4bef",
+      "tape_sha256": "74df8301fbcdc0d30c91538a962e973f997e44fb05e5cee92d64f1d16ec4dde8",
+      "csv_sha256": "008e4c7110a31e4ec6360c8ff1d0004f85ae1b9e22b099e92f2c34328bb54982"
+    },
+    "band_card_native": {
+      "backend": "native",
+      "final_tick": 3360,
+      "rows": 3361,
+      "solver_sha256": "a64ab549bede028829b721706f6eb29d1d220ac701224344368ad9944d9a4bef",
+      "tape_sha256": "2145125effcd430b3ffe7b0264dd943452ba8c706456b1bc646b57abf03d9697",
+      "csv_sha256": "008e4c7110a31e4ec6360c8ff1d0004f85ae1b9e22b099e92f2c34328bb54982"
+    },
+    "player_band_native": {
+      "backend": "native",
+      "final_tick": 3276,
+      "rows": 3277,
+      "solver_sha256": "a64ab549bede028829b721706f6eb29d1d220ac701224344368ad9944d9a4bef",
+      "tape_sha256": "17dce9869f3f0ba84c7447f5dd22e7d921756447bfd7a98a41e3e492db764574",
+      "csv_sha256": "49c0bb8a7d6aeffa9dafed807df87c15d7e8f1f22171ded08be4fedfea9f521c"
+    },
+    "player_thermal_native": {
+      "backend": "native",
+      "final_tick": 3276,
+      "rows": 3277,
+      "solver_sha256": "a64ab549bede028829b721706f6eb29d1d220ac701224344368ad9944d9a4bef",
+      "tape_sha256": "02314f8d177f3903c85bced6bfc207a685af2483199dcd9ab345341d6839679d",
+      "csv_sha256": "cc443487fc2df7b2d341a9e3b4cf12411fea5486018a6c981ea593a01a350a80"
+    }
+  },
+  "legacy_candidate": {
+    "original_backend": "gdscript_reference",
+    "original_solver_sha256": "ebf27c5907b47edc0e3af4ed00e9dd468732e562507495a6f63a345f1a1a3821",
+    "candidate_solver_sha256": "a64ab549bede028829b721706f6eb29d1d220ac701224344368ad9944d9a4bef",
+    "tape_sha256": "53a714ca9011190fda481cf4e03c5ce179b0c1b16e9c06ece09870eb2e5b72f2",
+    "mode": "candidate",
+    "complete": true,
+    "solver_changed": true,
+    "final_tick": 11040,
+    "rows": 11041,
+    "max_abs": {
+      "angular_rate_radps": 0.0,
+      "position_m": 0.0,
+      "quaternion_angle_rad": 0.0,
+      "velocity_mps": 0.0
+    }
+  },
+  "headless_cpu_sample": {
+    "processor": "Intel(R) Core(TM) i5-10500 CPU @ 3.10GHz",
+    "limits": "Single shared host, concurrent load, four consecutive sessions. No render or target-device performance qualification.",
+    "method": "Headless microseconds from return of pilot command to accepted card callback; includes input conditioning, sim.step, session._physics_process and gear_compressions. Excludes pilot, card observers, rendering and recording.",
+    "batch_size_ticks": 120,
+    "trials": [
+      {
+        "band": false,
+        "accepted_ticks": 3360,
+        "native_calls": 13441,
+        "touchdown_s": 9.0,
+        "construction_usec": 2607049,
+        "tick_usec": {
+          "p50": 527.0,
+          "p95": 1507.0,
+          "p99": 2893.0,
+          "worst": 12109.0
+        },
+        "batch_mean_usec": {
+          "p50": 647.6083333333333,
+          "p95": 1114.625,
+          "p99": 1229.7666666666667,
+          "worst": 1229.7666666666667
+        }
+      },
+      {
+        "band": true,
+        "accepted_ticks": 3360,
+        "native_calls": 13441,
+        "touchdown_s": 9.0,
+        "construction_usec": 193506,
+        "tick_usec": {
+          "p50": 578.0,
+          "p95": 1612.0,
+          "p99": 3474.0,
+          "worst": 12337.0
+        },
+        "batch_mean_usec": {
+          "p50": 729.1833333333333,
+          "p95": 1055.1666666666667,
+          "p99": 1123.1333333333334,
+          "worst": 1123.1333333333334
+        }
+      },
+      {
+        "band": true,
+        "accepted_ticks": 3360,
+        "native_calls": 13441,
+        "touchdown_s": 9.0,
+        "construction_usec": 148394,
+        "tick_usec": {
+          "p50": 856.0,
+          "p95": 2577.0,
+          "p99": 6329.0,
+          "worst": 31890.0
+        },
+        "batch_mean_usec": {
+          "p50": 1101.6083333333333,
+          "p95": 1500.6333333333334,
+          "p99": 1530.125,
+          "worst": 1530.125
+        }
+      },
+      {
+        "band": false,
+        "accepted_ticks": 3360,
+        "native_calls": 13441,
+        "touchdown_s": 9.0,
+        "construction_usec": 161268,
+        "tick_usec": {
+          "p50": 906.0,
+          "p95": 2631.0,
+          "p99": 5885.0,
+          "worst": 14039.0
+        },
+        "batch_mean_usec": {
+          "p50": 1030.6,
+          "p95": 1821.8333333333333,
+          "p99": 2240.266666666667,
+          "worst": 2240.266666666667
+        }
+      }
+    ]
+  }
+}

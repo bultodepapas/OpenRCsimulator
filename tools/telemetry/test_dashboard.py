@@ -160,6 +160,8 @@ class DashboardCase(unittest.TestCase):
         data["rollup_days"] = {day: "legacy"}
         self.assertEqual(dashboard.coverage_model(data, dashboard.ingest_rows(data))[1][("v0.3.2", day)][0], "unknown")
         data["rollup_days"][day] = "complete"
+        self.assertEqual(dashboard.coverage_model(data, dashboard.ingest_rows(data))[1][("v0.3.2", day)][0], "unknown")
+        data["ingest"][0]["ingress_coverage"] = "verified"
         self.assertEqual(dashboard.coverage_model(data, dashboard.ingest_rows(data))[1][("v0.3.2", day)][0], "none")
         data["ingest"][0]["counts"] = {"rate_limited": 1}
         cells = dashboard.coverage_model(data, dashboard.ingest_rows(data))[1]
@@ -174,6 +176,8 @@ class DashboardCase(unittest.TestCase):
         report = {"insights_version": 1, "week": "2027-W02", "release_id": RELEASE, "floor": 20,
                   "days": [{"day": "2027-01-17", "status": "ready"}], "week_closed": True, "tables": tables}
         data = {"insights": [report]}
+        self.assertEqual(dashboard.latest_week_players(data), ("2027-W02", RELEASE, 25))
+        tables["mix_pacing"] = tables.pop("mix_os")
         self.assertEqual(dashboard.latest_week_players(data), ("2027-W02", RELEASE, 25))
         old = dashboard.report_section(0, report, False, {}, set())
         self.assertNotIn("combined small cells", old)
@@ -204,10 +208,10 @@ class DashboardCase(unittest.TestCase):
 
     def test_remote_command_quotes_and_filters_environment(self):
         command = dashboard.remote_command("404", "/opt/x y", "/etc/e", 30, 4, 20)
-        self.assertTrue(command.startswith("pct exec 404 -- bash -c "))
+        self.assertTrue(command.startswith("pct exec 404 -- env -i "))
         self.assertIn("runuser -u telemetry", command)
         self.assertIn("OPENRC_TELEMETRY_", command)
-        self.assertTrue(dashboard.remote_command("", "/opt/r", "/etc/e", 1, 1, 20).startswith("bash -c "))
+        self.assertTrue(dashboard.remote_command("", "/opt/r", "/etc/e", 1, 1, 20).startswith("env -i "))
 
     def make_archive(self, directory):
         """A GitHub history archive written through tools/analytics/github_history.py's own storage functions."""
@@ -412,6 +416,10 @@ class DashboardCase(unittest.TestCase):
         right = report(previous, "2027-01-04", "2027-W01")
         data = {"insights": [left, right],
                 "rollup_days": {day["day"]: "complete" for r in (left, right) for day in r["days"]}}
+        self.assertNotIn("Release-age days 7–13", dashboard.release_cadence(data, current, previous))
+        for r in data["insights"]:
+            for day in r["days"]:
+                day["ingress_coverage"] = "verified"
         self.assertIn("Release-age days 7–13", dashboard.release_cadence(data, current, previous))
         self.assertIn(">unlimited<", dashboard.release_cadence(data, current, previous))
         last = right["days"][-1]["day"]
@@ -552,6 +560,9 @@ class DashboardCase(unittest.TestCase):
         self.assertIn("Website days follow America/Bogota, 2027-01-12 to 2027-01-18", overview)
         self.assertIn('<div class="tl">Website sessions</div><div class="tv">7</div>', overview)
         self.assertIn("7/7 days observed", overview)
+        data["generated_unix"] -= 5 * 86400
+        delayed = dashboard.overview_section(data, dashboard.ingest_rows(data), [])
+        self.assertIn("Website days follow America/Bogota, 2027-01-12 to 2027-01-18", delayed)
 
     def test_release_watch_refreshes_once_and_waits_for_complete_packages(self):
         data = snapshot.collect(self.config, NOW, days=7, weeks=1, floor=20)
@@ -621,6 +632,37 @@ class DashboardCase(unittest.TestCase):
         report["sources"].pop("website")
         with self.assertRaisesRegex(ValueError, "required source"):
             check_dashboard_health.check(report, now, 7200)
+
+    def test_positive_traffic_in_every_day_cannot_hide_incomplete_coverage(self):
+        data = snapshot.collect(self.config, NOW, days=15, weeks=1, floor=20)
+        for row in data["ingest"]:
+            row.update(counts={"accepted": 3}, ingress_coverage="verified")
+        for row_index, expected in ((2, "Observed"), (10, "Partial coverage")):
+            with self.subTest(day=row_index):
+                data["ingest"][row_index]["ingress_coverage"] = "partial"
+                with unittest.mock.patch.object(dashboard, "kpi_tiles", wraps=dashboard.kpi_tiles) as tiles:
+                    dashboard.overview_section(data, dashboard.ingest_rows(data), [])
+                metric = next(m for m in tiles.call_args.args[0] if m.title == "Telemetry batches")
+                self.assertEqual((metric.value, metric.condition, metric.previous), (21, expected, None))
+                data["ingest"][row_index]["ingress_coverage"] = "verified"
+
+    def test_receiver_inbox_records_one_alert_and_recovery_while_website_is_partial(self):
+        now = datetime.fromtimestamp(NOW, timezone.utc)
+        fixture = {"built_utc": dashboard.utc_stamp(NOW), "receiver_age_s": 300, "status": "degraded",
+                   "sources": {"website": {"status": "partial"}}, "receiver_issues": [], "receiver_alerts": []}
+        self.assertEqual(check_dashboard_health.receiver_incidents(fixture, now, 7200), {})
+        title = "Rollup overdue for 2027-01-18"
+        fixture["receiver_alerts"] = [{"title": title, "level": "warning", "detail": "retry within 6 h"}]
+        path = self.dir / "inbox.json"
+        record = check_dashboard_health.receiver_incidents(fixture, now, 7200)
+        check_dashboard_health.update_inbox(path, record, now)
+        check_dashboard_health.update_inbox(path, {title: "retry within 5 h"}, now)
+        check_dashboard_health.update_inbox(path, {}, now)
+        result = json.loads(path.read_text())
+        self.assertEqual([x["state"] for x in result["events"]], ["open", "resolved"])
+        self.assertIn("6 h", result["events"][0]["detail"])
+        self.assertEqual(datetime.fromisoformat(result["checked_utc"]), now)
+        self.assertTrue(check_dashboard_health.receiver_incidents(fixture, now + timedelta(hours=3), 7200))
 
     def test_freshness_uses_build_clock_after_receiver_capture(self):
         stamp = dashboard.utc_stamp(NOW + 15 * 60)

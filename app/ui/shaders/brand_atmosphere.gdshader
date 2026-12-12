@@ -57,5 +57,6 @@ void fragment() {
 	float vignette = 1.0 - smoothstep(0.3, 1.15, length(p));
 	color *= 0.5 + vignette * 0.5;
 	float grain = (hash(FRAGCOORD.xy + floor(clock * 12.0)) - 0.5) / 900.0;
-	COLOR = vec4(max(vec3(0.0), color + grain), opacity);
+	// Inherit the overlay fade so Home becomes visible throughout the dissolve.
+	COLOR = vec4(max(vec3(0.0), color + grain), opacity * COLOR.a);
 }
