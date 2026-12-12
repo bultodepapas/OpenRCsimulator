@@ -109,6 +109,18 @@ Use authoritative environment terrain/ground queries and water geometry, not ren
 
 Water gets a separate resting/floating visual at the actual surface (simple fixed or damped pose); no claim of hydrodynamics. Landed canopy may gently ripple cosmetically under accepted local wind but the landed position remains stable; ground drag/re-entrainment is deferred. On reset, accepted field switch, or session disposal, clean every slot and presenter. Far objects are culled from rendering, not deleted from authoritative state. Bounded capacity: at most four active/landed toys per normal flight; no in-air infinite reload.
 
+### 5.5 Numerical and transaction refinement
+
+The existing provisional S/M/L parameters in section 5.2 remain the sole initial tuning seed. At the same mass, larger area lowers terminal speed. Do not add a second preset table until calibration evidence warrants a change. In NED, if vertical wind is -3 m/s and a fully inflated toy settles at +2.05 m/s relative to air, its ideal steady world vertical speed is approximately -0.95 m/s (upward). This is a synthetic software fixture illustrating thermals, not real-world drop prediction.
+
+For candidate split integration, the exact drag-only update with frozen air and constant k is u_next = u/(1+k*|u|*dt). Test gravity half-step, drag step, gravity half-step and centered position integration against high-resolution RK4 or another independent reference; identify error when wind/density/CdA vary. Handle zero relative speed without division by zero. Use accepted tick indices to split phase boundaries and contact; avoid unbounded substeps and hard speed caps that mask instability. Compare 240 Hz, finer reference subdivisions and (only as a later experiment) integer-divisor toy update rates. Require numerical evidence before choosing an integrator. Render framerate never influences results.
+
+The native batch interface should take frozen profile constants, previous accepted slot states, accepted tick/time, prepared release events, and valid environment samples (or a qualified native environment adapter). Output candidate slot states, stable ordered events and status. It must not publish, allocate Godot nodes or mutate session state. Avoid repeated per-slot language callbacks; when stage-position sampling requires additional queries, explicitly measure or qualify a native provider adapter. Keep the reference path capable of testing the exact same fixture and update semantics. Pure simulation owns authoritative state; renderer owns only presentation. A fault before combined commit must leave both aircraft/session and toys at last accepted state; investigate kernel and session commit order at TPD-01a before promising atomicity. If safe joint commit is unavailable, extend the session transaction under review before activation.
+
+Weather domain: WindSpatialField can refuse positions outside its configured spatial/time envelope; never substitute zero wind. An escaped toy must produce an explicit domain terminal event, retain its last finite accepted snapshot and follow a bounded fade/retirement policy. Malformed provider results inside the admitted domain are faults, not ordinary escape. Airborne toy may climb when thermals exceed its settling velocity. Visual rain and lighting are not physical wind. No duplicate noise, artificial drift or terrain-dependent thermal model invented by the accessory.
+
+Ground contact should bracket the first support crossing of a simple payload proxy within the accepted step and use the existing authoritative support query, including actual local slope and water classification. Compare analytic plane fixture and uneven terrain; keep contact policy bounded. Test low-height packed contact before canopy opens. Obstacles and mutual toy collision are deferred unless a separately qualified authoritative query is available. Ground wind re-entrainment is out of scope.
+
 ## 6. Native implementation and graphics performance
 
 Prefer the existing C++ GDExtension build and qualification pipeline. Do not fork the engine, introduce a parallel scheduler, or port UI to C++. Keep the pure GDScript float64 reference as specification and fallback in accordance with [native execution](../decisions/native-execution.md). Use contiguous preallocated POD/SoA or compact fixed array for the maximum four slots; no per-object Node or Variant dictionaries in the native hot loop. Prepare immutable constants at installation; submit one bounded batched update for all active slots per accepted tick, including sampled weather/terrain, spawn events and tick ID. Profile environment sampling and boundary costs first: reuse or extend the existing native weather adapter where parity is proven; reference sample batching is acceptable initially, not repeated C++ to GDScript callbacks per object. Return detached fixed-size state/events, not mutable live references. Avoid heap allocations, scene calls, logging or thread creation in steady ticks; no work when disabled or all toys settled. Keep native version/domain separate from aircraft ABI unless a reviewed extension is required.
@@ -142,6 +154,47 @@ Add accessory config and law/backend identity to the appropriate checkpoint/reco
 
 Native and reference work can proceed in parallel after the immutable contract is fixed. Render work consumes synthetic snapshots without changing the physics. Integrate only through the owning adapters; small reviewable commits per gate. Do not implement optional mass coupling, obstacle contact or other vehicle families before the core experience is accepted.
 
+### 8.1 Detailed implementation work breakdown (28+ independently reviewable subphases)
+
+Retain the original TPD-01…08 identifiers as the parent gates. The sequence below is the implementation dependency graph; Workshop and rendering can proceed against frozen synthetic contracts in parallel with physics, not before those contracts exist.
+
+| Subphase | Engineering task and artifact | Gate |
+| --- | --- | --- |
+| TPD-01a | Pin branch head, inspect scoped instructions, map actual session final acceptance, native registration, input and replay owners | source map with actual file names and call order |
+| TPD-01b | Inventory fixed-wing catalog, imported axes/scaling and airframe mounting geometry | compatibility/clearance matrix and representative Ugly Stik fixture |
+| TPD-01c | Freeze optional recipe, physical/cosmetic hashes, state/event IDs, SI units, migration and downgrade | reviewed schema and invalid-input fixtures |
+| TPD-01d | Capture disabled reference/native baseline, current replay and known independent solo/companion issues; define measurement protocol | saved baseline identity and review; no feature yet |
+| TPD-01e | Independent adversarial review of clocks, transaction rollback, mount safety, native admission and scope | risks resolved or tracked with blocking criteria |
+| TPD-02a | Normalize accessory recipe and extend descriptor/compiler through current owning contracts | old omitted/off inputs retain existing identities |
+| TPD-02b | Mount resolver with authored anchor, geometric fallback, bounded manual adjustment and ground/propeller/gear clearance | stock and imported placement fixtures |
+| TPD-02c | Workshop count, per-slot color/size, pattern, release mode, neutral orbit preview | localized controls and accessible keyboard/focus |
+| TPD-02d | Save, Undo/Redo, recovery, bundle, copy, Test fly and version pins | round-trip and malformed input rejection |
+| TPD-03a | Pure GDScript float64 reference law, zero-drag and still-air analytic tests | convergence report and bounded domain |
+| TPD-03b | Release kinematics from accepted aircraft datum/attitude/angular rate; tick-indexed packed and inflated phases | inherited motion and deterministic event ordering |
+| TPD-03c | Shared wind/density sampling, thermal/return-flow and spatial-domain fixtures | no duplicated turbulence or calm fallback |
+| TPD-03d | Session staging/commit, command queue and stable generation+slot IDs | no duplicate events under injected fault/rollback |
+| TPD-03e | Keyboard, USB radio and gamepad edge semantics, AUX conflict validation and remaining-count HUD | pause/reconnect/held input/empty tests |
+| TPD-04a | Native pure batch with four fixed slots, preallocated buffers, explicit backend ID | no per-toy boundary crossings or steady allocation |
+| TPD-04b | Strict floating-point order and reference/native fixtures, including environment sampling | existing parity policy, no relaxed comparisons |
+| TPD-04c | Admission/build manifests, runtime guards, explicit reference fallback at launch | source and package paths distinguished; counters prove actual native calls |
+| TPD-04d | Profile baseline and candidate, weather sampling/bridge/solver breakdown | measured p95/p99 and optimization priorities |
+| TPD-05a | Original shared capsule, hinge and packed color hints | pod scale and placement review |
+| TPD-05b | Shared dome mesh, radial color panels, toy figure and pooled lines | attractive near/far silhouettes |
+| TPD-05c | Tick-driven extension, inflation, damped swing and wind-reactive deformation | no screen-dependent motion or physical shader feedback |
+| TPD-05d | Interpolated snapshots, LOD/shadow policy and renderer matrix | no interpolation streaks or graphics-induced trajectory changes |
+| TPD-06a | Swept support contact, local terrain and slope, low-drop and water behavior | no tunneling; actual ground, not visual height |
+| TPD-06b | Collapse/settle and persistent landed pose, explicit domain failure | bounded idle cost and valid terminal state |
+| TPD-06c | Checkpoint/ORFL versioned state and release event tape, restore and fault injection | exact matching-backend enabled replay; old disabled logs unchanged |
+| TPD-06d | Pause, restart, failed reload, field change, teardown and long-session stress | no leaks, stale objects or dangling signals |
+| TPD-07a | Catalog-wide fixed-wing stock and Creator/imported compatibility | all admitted catalog routes have receipts or explicit blockers |
+| TPD-07b | Integrate smoke, failures and supported controls; test coexistence with companion configurations or explicitly refuse unsupported combination | ordinary solo/companion regressions isolated |
+| TPD-07c | Real hardware matched flights, render cost, native/reference, weak GPU and Retina/Metal | performance gates in section 6 and existing whole-session target |
+| TPD-07d | Package/CI checks, physical radio and independent pilot/visual review | distinct software, performance and subjective evidence |
+| TPD-08a | User guide, controls, i18n, limitations and release notes | off-by-default experimental gate and clear upgrade/downgrade story |
+| TPD-08b | Independent release review, rollback rehearsal and optional future research decision | no runtime promotion until mandatory receipts complete |
+
+Dependencies: 01a–e precede runtime; 02a and 03a can begin after 01c; 03a–c precede 04a–c; 03d precedes 03e and 06c. 05a–d may use synthetic accepted snapshots once configuration/pose contracts freeze. 06 follows core laws and session staging. 07 requires integrated 02–06; 08 follows 07. Do not conflate successful rendering with native or physical qualification.
+
 ## 9. Test and evidence matrix
 
 - **Numerics:** still-air terminal speeds within 1% of analytic target after convergence; changing size/density changes terminal speed in the expected direction; uniform wind approaches expected horizontal drift; rising thermal weaker/equal/stronger than descent gives sinking/near hover/climb; spatially separated toys receive different local winds. Include zero relative velocity, rapid inflation, steep/high-speed aircraft motion, malformed samples and deterministic tick subdivision. Compare integrator convergence and native bytes rather than just visually judging falling speed.
@@ -151,6 +204,41 @@ Native and reference work can proceed in parallel after the immutable contract i
 - **Regression:** focused existing controller, Workshop, wind, thermal, session, checkpoint, golden flight and native gates. Apply numerical change checks from [physics tools](../tools/physics.md), [shared test execution](../tools/shared.md) and [test queue](../../tools/testqueue/README.md); preserve host admission and checked diagnostics. Do not re-record golden flights just to hide a regression. Reuse GOD TEST/native benchmarks for paired runs.
 - **Visual:** fixed captures of pod closed/open, four differently colored canopies inflating and drifting, windy thermal flight, near-ground collapse, final landed toys, dark/rainy scene if supported. Ground-pilot/chase/FPV views, 720p/1080p, renderer variants; no always-visible debug overlays. Retain source identity and capture receipts.
 
+### 9.1 Quantitative acceptance refinement and reproducible evidence
+
+All targets below are proposed engineering gates, not measured results. Existing section 6 performance gates remain authoritative for this plan and may be changed only with baseline evidence.
+
+| Test | Required result/evidence |
+| --- | --- |
+| Analytic still air | Relative terminal speed error <= 1% after convergence for all three initial sizes. Zero-drag ballistic reference and zero-relative-speed finite test. Drag-only subflow never reverses relative velocity. |
+| Refinement | dt, dt/2, dt/4 convergence versus independent high-resolution trajectory. Provisional smooth-fixture target <= 0.10 m position difference after 30 s; report event/ground crossing error separately. Characterize gust and inflation transitions. |
+| Weather | Constant crosswind convergence, mirrored winds, distinct world-position samples; updraft weaker/equal/stronger than settling speed; balanced thermal return flow, explicit out-of-domain and malformed samples. |
+| Tick determinism | Same accepted input tape at 30/60/120/144 render FPS gives identical toy event order and physical state on matching backend; changing color, graphics or camera leaves dynamics unchanged. |
+| Contact | Flat/slope/high ground, terrain seam, lake edge, high relative velocity and low packed release; provisional penetration tolerance <= 2 cm for simple support proxy, refine with existing contact conventions. |
+| Transaction | Inject faults at validation, native update, release scheduling, before publication, restore and reload; no partial inventory consumption, event duplication or stale generation. |
+| Native | Prove selected backend with counters; strict existing parity policy; missing extension does not switch an admitted aircraft backend mid-flight. |
+| Memory | No steady native heap allocations, max four slots, repeated resets and 20-minute landed idle; no per-frame mesh construction or per-landed-object weather queries. |
+| Timing | Existing section 6 goals: incremental p95 <=25 us native, <=100 us reference, 500 us overall where applicable; disabled overhead near noise. Separate bridge, weather, law, contact and render costs. |
+| Render | Existing section 6 goals: added p95 CPU <=0.2 ms and GPU <=0.5 ms. Same renderer/field/camera/graphics and backend in matched A/B; no invented FPS claims. |
+| Packaging | Actual Windows/Linux x86_64 and applicable macOS ARM64 source/package routes, generic macOS reference, Compatibility/OpenGL, Mobile/Metal and Forward+ where available. 1080p first, native Retina per repository rules. |
+
+Measure at least five matched runs per representative real-flight A/B configuration when feasible and consistent with the owning campaign rules; disclose warmup, run count, variance, actual resolution, backend, seeds, aircraft, input tape, field, p50/p95/p99, allocation counts, RAM/VRAM and known baseline failures. Use existing tool/test pool and host admission. Keep evidence compact, link exact commit and reproduce steps. Automated correctness, native qualification, physical toy calibration and pilot visual feedback are distinct claims. No release gate is passed solely by the plan.
+
+### 9.2 Risk register and change control
+
+| Risk | Mitigation / release blocker |
+| --- | --- |
+| Invalid mount on pusher, low wing or custom import | Shared geometry resolver plus manual bounded fallback; explicit refusal rather than clipping. |
+| Weather or native admission mismatch | Use exact environment identities and actual backend counters; explicit terminal/fault state, no silent fallback. |
+| Aircraft/session half-commit | Review true session acceptance boundary; fault-injection tests mandatory. |
+| Input collision | Existing optional action/AUX validation; no default radio binding stealing flight controls. |
+| Cloth/renderer expense | Shared procedural canopy and visual pendulum; no full cloth authority or graphics-dependent physics. |
+| Replay/schema drift | Preserve legacy hashes/tapes when absent; version enabled config/state; explicit incompatible-format rejection. |
+| Persistent objects leak | Fixed four slots, generation IDs, deterministic disposal and dormant landed state. |
+| Physical realism overclaim | Explicit cosmetic carried-load approximation; no CFD, toy coefficient measurements or actual benchmarks claimed. |
+
+Rollback: gate off by default, keep older data readable, document downgrade limits for enabled format, revert small feature commits independently. Do not touch unrelated main or change release priority without maintainer review.
+
 ## 10. Research basis and alternatives
 
 - [NASA Glenn — drag equation](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/drag-equation/) and [terminal velocity](https://www.grc.nasa.gov/www/k-12/VirtualAero/BottleRocket/airplane/termv.html): quadratic aerodynamic drag and equilibrium; no toy-specific measured coefficients assumed.
@@ -159,6 +247,31 @@ Native and reference work can proceed in parallel after the immutable contract i
 - [Godot — godot-cpp](https://docs.godotengine.org/en/stable/tutorials/scripting/cpp/about_godot_cpp.html) and [MultiMesh optimization](https://docs.godotengine.org/en/4.7/tutorials/performance/using_multimesh.html): native batching and instancing options; confirm API against OpenRC's pinned engine and bindings before implementation.
 
 Rejected for MVP: full cloth solver (cost, nondeterminism and collision complexity); particle-only falling sprites (no independent persistent physical state); per-aircraft baked capsule meshes (maintenance and imported-model exclusion); separate wind system (inconsistent thermals/weather); new generic rigid-body world (duplicates the accepted custom simulation). Adopt bounded deterministic toys plus procedural visual deformation. All art is original procedural geometry unless a future asset is explicitly licensed and documented.
+
+### 10.1 Second-pass research: 14 independent investigations, 2026-12-12
+
+The following public references were inspected as documentation, source excerpts or literature records. Findings are design inputs, not executed benchmarks or measured toy coefficients. Upstream branch links are mutable; pin exact commits and check licenses before any reuse. Implement independently; no external code or assets imported.
+
+| ID | Source | Finding → OpenRC decision |
+| --- | --- | --- |
+| R01 | [NASA Glenn: flight equations with drag](https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/flight-equations-with-drag/) | Quadratic resistance and terminal equilibrium provide analytic fixtures; use air-relative velocity and density. |
+| R02 | [NASA Glenn: velocity during recovery](https://www.grc.nasa.gov/www/k-12/VirtualAero/BottleRocket/airplane/rktvrecv.html) | Reference area controls settling speed; preserve physical diameter and mass as explicit parameters. |
+| R03 | [RocketPy Parachute API](https://docs.rocketpy.org/en/latest/reference/classes/Parachute.html) | Explicit CdS, lag and shape-dependent drag; separate packed/line-extension/inflation phases and tune toy CdA independently of rocket-scale defaults. |
+| R04 | [RocketPy flight.py](https://github.com/RocketPy-Team/RocketPy/blob/master/rocketpy/simulation/flight.py) | Trigger processing and delayed inflation are discrete flight phases. Adopt event sequencing, not adaptive stepping or rocket-specific laws. |
+| R05 | [OpenRocket recovery documentation source](https://github.com/openrocket/openrocket/blob/unstable/docs/source/user_guide/advanced_rocket_design.rst) | Ideal drag differs from real canopy behavior; require calibration and avoid universal Cd claims. |
+| R06 | [JSBSim FGWinds.cpp](https://github.com/JSBSim-Team/jsbsim/blob/master/src/models/atmosphere/FGWinds.cpp) | Exposes total wind NED and an independent weather seed. Use existing immutable OpenRC weather and accepted clock, not per-toy weather randomness. |
+| R07 | [ArduPilot SITL SIM_Aircraft.cpp](https://github.com/ArduPilot/ardupilot/blob/master/libraries/SITL/SIM_Aircraft.cpp) | Accessory updates are separated from aircraft simulation; inspected parachute section contains an aerodynamic drag TODO. Inspiration for lifecycle only, not a validated drag model. |
+| R08 | [Macklin, Müller, Chentanez: XPBD (2016)](https://doi.org/10.1145/2994258.2994272) | Compliant constraints address timestep/iteration-dependent stiffness. Candidate for optional detailed suspension only after simple visual pendulum is evaluated. |
+| R09 | [Godot fixed-tick interpolation](https://docs.godotengine.org/en/stable/tutorials/physics/interpolation/physics_interpolation_introduction.html) | Decouple fixed physics from variable render rate; initialize/reset interpolation on spawn and restart. |
+| R10 | [Godot MultiMesh optimization](https://docs.godotengine.org/en/stable/tutorials/performance/using_multimesh.html) | C++ can submit linear instance buffers in one call. Measure ordinary shared meshes first because four toys may not justify batching complexity. |
+| R11 | [Godot godot-cpp](https://docs.godotengine.org/en/latest/tutorials/scripting/cpp/about_godot_cpp.html) | Official native binding approach; reuse pinned OpenRC GDExtension ABI and toolchain, not latest external binaries. |
+| R12 | [Glenn Fiedler: Fix Your Timestep](https://new.gafferongames.com/post/fix_your_timestep/) | Bound timestep and catch-up workload; never feed render delta into authoritative law or change parent 240 Hz clock. |
+| R13 | [FAA Glider Flying Handbook](https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/glider_handbook) | Soaring-weather reference index, including thermals; informs scenarios, not a calibrated thermal law. Reuse OpenRC's existing circulation. |
+| R14 | [Unity parachute simulation demo](https://github.com/N3VERS4YDIE/parachute-simulation) | Visible release and descent provide interaction inspiration. Reject its empirical drift shortcut: integrate local air velocity instead. |
+
+Additional alternatives screened: [Godot Jolt](https://github.com/godot-jolt/godot-jolt) (native rigid bodies, but not an appropriate second authoritative physics world); [Müller's cloth tutorial](https://matthias-research.github.io/pages/tenMinutePhysics/14-cloth.html) (potential optional visual exploration). Neither becomes a dependency.
+
+Internal source review confirmed the current main architecture, Workshop compiler and controller actions, plus actual world-position weather APIs in app/sim/environment.gd. WindSpatialField is immutable with explicit out-of-domain failure, WindThermalField uses a balanced axisymmetric streamfunction and a resolved cell agenda, not a CFD or live forecast model. Environment adds owner turbulence once. Do not bypass these semantics. Baseline architecture notes a 500 microsecond whole-physics acceptance target, screened native source paths and generic macOS reference export; qualify actual backends rather than inferring them from requested settings.
 
 ## 11. Definition of done and open decisions
 
