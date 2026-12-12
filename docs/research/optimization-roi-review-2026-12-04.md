@@ -75,6 +75,8 @@ The [10 December baseline](god-test/2026-12-10-baseline.md) followed changes for
 
 **R2 / L11a-R3 runway meadow, 12 December 2026.** Early filtering preserves High species ranks. Across ten alternating headless pairs on Megatron’s Linux VM, median build time with warm assets and an empty layout cache fell from **304.4 to 186.8 ms** on Low and **325.8 to 259.3 ms** on Balanced. All 12 layouts and placement plans matched byte for byte. High and cache hits showed no consistent gain. [Measurements](visual-quality-implementation/grass-quality/evidence/2026-12-12-runway-meadow.json) · [Reproducer](../../research/performance/runway_meadow_pair.gd)
 
+**F18 helicopter HUD, 12 December 2026.** The helicopter skips hidden HUD formatting and writes the whole label once per visible update. Across six headless pairs on Uranio’s Ryzen 5 5500, median presentation time behind Pause fell from 169 to 112 µs with keyboard controls and from 496 to 112.5 µs with a synthetic gamepad. HUD crops matched on initial display, resume, restart and calibration. On the RTX 3060 Ti, the 1080p Pause menu averaged fewer FPS in all three gamepad pairs (median 183.8 before, 181.4 after). Both arms used reference physics. Airship HUD work and per-tick helicopter telemetry remain open. [Measurements](helicopter/HELI-16/2026-12-12-hud.json) · [Benchmark](../../research/helicopter/bench_hud_presentation.gd) · [First-draw check](../../research/helicopter/check_hud_reveal.gd)
+
 **Open proposals** include avoiding runtime [cloud tile](../../app/render/cloud_shadow_map.gd) readback (4), reusing [propeller evaluations](../../research/native-kernel/src/nk_stage.hpp) with spatial weather and wake (13), reducing truck model and corner calculations (15), trimming drone race, allocator and input work (16), and skipping the discarded macOS FPV identity prewarm (17). Measurement gaps include [fixed versus adaptive resolution](../plans/dynamic-resolution.md) (12), physical input latency (18) and repeated [companion comparisons](../plans/ai-flight-companions.md) across flight regimes (19).
 
 ### Leads with no source check
@@ -82,7 +84,7 @@ The [10 December baseline](god-test/2026-12-10-baseline.md) followed changes for
 These were reported by an audit and not opened in current source. Treat each as a question.
 
 - **Indivisible lake and field construction units** (R3, N5), **NearGrass collapse after submission** (F30, R9) and **projected-shadow preparation before Off** (F35, R4).
-- **Per-frame audio and HUD work**: F12, F15, F16, F18. Flight audio moved to the native kernel after these reports (NK-7), so most are probably gone.
+- **Per-frame audio work** (F12, F15, F16) needs fresh attribution on the current NK-7 path.
 - **Reference-path glow, servo and fuel revalidation**: F20–F24.
 - **Nitro audio synthesis on the process thread** (S01): 609 µs per 368 frames in a detached component test.
 - **The external evaluators' queue.** It already has an owner in [the consolidated audits](../../external%20Audits/CONSOLIDATED-AUDITS.md#performance-candidates), last updated 2026-11-15. This review rechecked only the items that overlap a branch: A12 CF-07 is delivered as `flap_angle_deg()`, A26 §2A is delivered by the frame phases and the NK-10 ledger, and A28 §3 is row 4. Its shader items (M01–M12, A24 §5, A28 §4) need a compiled real-GPU comparison before any of them is worth a patch.
