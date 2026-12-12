@@ -24,7 +24,7 @@ The native trial met the 2 ms p95 and 3 ms p99 fleet targets at one companion in
 
 ## Reproduce
 
-Use an isolated checkout of the production sources at `f06598e21`, the current [instrumented probe](../../../../../research/ai-companions/performance_probe.gd) with the digest recorded for `pooled-qualification`, the pinned engine and the matching Linux native library. Import the project and give each run its own user-data and output directory. From the repository root, with the probe path in `PROBE` and a fresh absolute directory in `OUT`:
+Use an isolated checkout of the production sources at `f06598e21`, the [instrumented probe](../../../../../research/ai-companions/performance_probe.gd) with the digest recorded for `pooled-qualification`, the pinned engine and the matching Linux native library. Import the project and give each run its own user-data and output directory. From the repository root, with the probe path in `PROBE` and a fresh absolute directory in `OUT`:
 
 ```bash
 mkdir -p "$OUT"
@@ -35,6 +35,10 @@ XDG_DATA_HOME="$OUT/user-data" python3 tools/godot/run_checked.py --out-dir "$OU
 
 Repeat with `--player-backend=gdscript_reference` for the control. On a separate copy of the same checkout, apply the [trial diff](serial-native-trial.patch) with `git apply --index --unidiff-zero` and repeat the native-player run. The diff selects native before each agent session is configured and updates the two experimental behavior pins to those exact source bytes. The source hashes, collision identity, rosters, per-actor backend and traces must match the corresponding report. A fresh production qualification is required for any change to the shipping admission policy.
 
+## Rendered follow-up
+
+[Ángel Metal flights](angel-metal.md) compare the complete three-companion flight, native versus reference actor identities and per-tick determinism on Apple M1. The Linux callback distributions above remain specific to Megatron.
+
 ## Next experiment
 
-Run the serial trial against production at 1080p on Primis and a supported Windows GPU. Check frame tails, sim/wall, backend actually used, native refusal and reference fallback, recording, removal and restart. Keep the player's explicitly selected reference path and backend-specific replay. If the rendered three-aircraft planning ticks still miss budget, compare detached-inline planning against one bounded shared-worker dispatch. Include the traffic snapshot copy, barrier and ordered commit in the timer. The current study measured CPU callbacks only. It provides no fleet FPS, radio latency, macOS or sustained thermal result.
+Run the serial trial against production at 1080p on Primis and a supported Windows GPU. Check frame tails, sim/wall, backend actually used, native refusal and reference fallback, recording, removal and restart. Keep the player's explicitly selected reference path and backend-specific replay. If the rendered three-aircraft planning ticks still miss budget, compare detached-inline planning against one bounded shared-worker dispatch. Include the traffic snapshot copy, barrier and ordered commit in the timer. The Linux callback study covers headless CPU work. The Metal follow-up above covers rendered M1 flight frames. Radio latency and sustained thermal behavior remain open.
