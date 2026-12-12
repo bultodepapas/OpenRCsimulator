@@ -23,7 +23,8 @@ def bound_crosswind():
     wind = config["spatial_wind"]
     p = wind["profile"]
     t = wind["turbulence"]
-    check(p["reference_from_deg"] == 0 and p["displacement_height_m"] == 0
+    check(wind["format"] == "openrc-spatial-wind v1" and "traveling_band" not in wind
+          and p["reference_from_deg"] == 0 and p["displacement_height_m"] == 0
           and not p["layers"] and p["surface_layer_top_agl_m"] == 80
           and p["free_air_join_height_m"] == 20 and "thermal" not in str(wind),
           "revisit the scenario assumptions")
@@ -41,6 +42,21 @@ def bound_crosswind():
     check(low > 0 and high > 0 and 111.85 / low < 90, "lateral rejection no longer proved")
     print(f"Southward lower bound from 70 m: {low:.5f} m/s, from 100 m: {high:.5f} m/s")
     print(f"First cylinder contact by {111.85/low:.3f} s or {111.85/high:.3f} s in upper band")
+
+
+def verify_band():
+    src = ROOT / "app/data/scenarios/traveling_crosswind_final_v1.json"
+    config = json.loads(src.read_text())
+    w = config["spatial_wind"]
+    p = w["profile"]
+    check(config["format"] == "openrc-weather v5" and w["format"] == "openrc-spatial-wind v3"
+          and p["surface_layer_top_agl_m"] + p["free_air_join_height_m"] <= 105
+          and p["free_air_wind_ned_mps"] == [-2.1, 0, 0] and not p["layers"]
+          and w["identity"]["epoch_offset_s"] == 0 and w["turbulence"]["rms_mps"] == 0
+          and not w["gusts"]["events"] and w["domain"]["ground_transition_height_m"] == 3
+          and w["traveling_band"] == dict(law="traveling-transverse-c2-v1", normal_ne=[0, 1],
+                                          origin_normal_m=-100, width_m=200, speed_mps=1, amplitude_mps=2),
+          "review travelingBand() against updated scenario")
 
 
 def load_grid(path):
@@ -86,6 +102,7 @@ def main():
     args = parser.parse_args()
     folder = args.directory
     bound_crosswind()
+    verify_band()
     grids = [load_grid(folder / (name + ".csv")) for name in ("sweep", "slow", "fine")]
     check(grids[0][1] == grids[2][1], "20 and 40 Hz classification difference")
     check(grids[0][1].keys() == grids[1][1].keys(), "different test inputs")

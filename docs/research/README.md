@@ -348,6 +348,8 @@ The [time-of-day guide](../TIME-OF-DAY-PLAN.md) owns selectable time, editing an
 
 ### Scenery and field life
 
+The [joint native sky review](scenery-investigations/SC-SKY-00/README.md) records the recheck against the updated wind provider, presentation deadlines and subpixel tests.
+
 The [distant airliner study](scenery-investigations/SC-JET-00/README.md) tests far clipping, pass timing and contrail drift.
 
 The [ambient balloon study](scenery-investigations/SC-BAL-00/README.md) tests wind-driven routes and handoff timing.

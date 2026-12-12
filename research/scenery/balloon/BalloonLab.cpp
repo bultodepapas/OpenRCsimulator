@@ -12,7 +12,7 @@
 // https://www.polyu.edu.hk/aae/AAEVirtualLab/modules/hot-air-balloon/
 // https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/Balloon_Flying_Handbook_FAA-H-8083-11B/bfh_chapter_7.pdf
 
-// Optional check against OpenRC 24cc386e93aab479af224c764e1e31dc17936f93.
+// Optional check against OpenRC e6e15d3726db167c92e6148bd1af7262a11efedd.
 // Native-only: --box (1 h), --sweep (20 Hz), --slow (5 s decisions), --fine (40 Hz).
 // Add -DWITH_OPENRC -I/path/to/OpenRCsimulator/research/native-kernel/src
 // and -ffp-contract=off to the build line above. Use a supported toolchain.
@@ -405,7 +405,51 @@ void auditModel() {
     require(c.s.w==d.s.w,"world sign used instead of air-relative sign");
 }
 
-// Analytic routing fixture only. No atmosphere, mesh, camera shake or occlusion.
+// Display the two most recent complete motion samples. A zero-weight slot
+// can retire only when the presentation cursor reaches the transfer end.
+void delayedTransfer() {
+    constexpr int step=12, first=110720, length=32*240, end=first+length;
+    constexpr auto lastStart=[](int deadline,int error) {
+        return deadline-error-length-step;
+    };
+    static_assert(lastStart(end,0)==110708 && lastStart(end+step,0)==first);
+    const auto east=[](int t) { return 245.-1.5*t/240.; };
+    int cases=0;
+    for(int origin=0; origin<step; ++origin) {
+        int terminal=-1;
+        for(int n=end-step; n<=end+step; ++n) {
+            const int upper=n-(n-origin)%step;
+            for(double f : {0., .25, .5, .999, 1.}) {
+                const double shown=n+f-step;
+                const bool retained=n<end+step;
+                const bool draw=shown<end;
+                require(!draw || retained,"early release");
+                if(retained && !draw)
+                    require(n==end+step-1 && f==1.,"bad pause endpoint");
+                if(!retained) continue;
+                const double weight=(shown-(upper-step))/step;
+                require(weight>=0 && weight<=1,"missing interpolation bracket");
+                const double x=(1-weight)*east(upper-step)+weight*east(upper);
+                require(std::abs(x-(245.-1.5*shown/240.))<1e-10,"delayed pose");
+                // Use the integer cursor for retirement. The interpolated
+                // coordinate at the exact endpoint can round below -495.
+                require(upper<=end+step-1 && (draw ? x>-495. : std::abs(x+495.)<1e-10),
+                        "late terminal sample");
+                terminal=upper;
+                ++cases;
+            }
+        }
+        if(origin==0) require(terminal==118404,"original phase upper bracket");
+    }
+    // With just 80 s remaining a successful rolling check cannot admit a pass.
+    const auto admits=[](int remaining) { return remaining>=90*240+step; };
+    require(!admits(80*240) && !admits(90*240+step-1) && admits(90*240+step),
+            "admission horizon");
+    std::cout<<"PASS delayed transfer "<<cases<<" brackets, marker "<<end
+             <<", upper 118404, release "<<end+step<<'\n';
+}
+
+// Analytic path membership only. The separate delayedTransfer checks retention.
 // Two hours of the ideal steady pass at the host's accepted-tick cadence.
 void handoffClock() {
     constexpr int hz=240, first=110720, span=32*hz, cycle=628*hz;
@@ -448,6 +492,65 @@ void handoffClock() {
 }
 
 #ifdef WITH_OPENRC
+// Fixture index 4. A real observer uses the layout bound by FlightSession.
+bool freshWindow(const std::vector<nk::R>& aux, int sourceTick, int tick) {
+    if(tick<0 || sourceTick!=tick || aux.size()!=11 || aux[10].v!=std::max(0,tick-1)*(1./240.))
+        return false;
+    for(int j=4;j<10;++j)
+        if(!std::isfinite(aux[j].v) || (tick==0 && j<7 && aux[j].v!=aux[j+3].v))
+            return false;
+    return true;
+}
+
+void windowClock() {
+    constexpr double dt=1./240.;
+    auto weather=nk::weather_uniform(0,0,0,0,4,14,3,true,false,0,1.225,1);
+    nk::R p[]{520,245,-105};
+    std::vector<nk::R> aux(11);
+    require(freshWindow(aux,0,0) && !freshWindow(aux,0,1),"restart sample");
+    aux[4]=1; aux[7]=2;
+    require(!freshWindow(aux,0,0),"invalid restart pair");
+    aux[10]=10*dt;
+    // At tick 12 the stale [10,11] window can still return a plausible value.
+    const auto stale=nk::weather_wind(weather,p,12*dt,aux,4,dt);
+    require(stale[0].v==2 && !freshWindow(aux,12,12),"stale noise passed");
+    aux[10]=12*dt;
+    require(!freshWindow(aux,12,12),"future noise passed");
+    aux[4]=2; aux[7]=3; aux[10]=11*dt;
+    const auto good=nk::weather_wind(weather,p,12*dt,aux,4,dt);
+    require(freshWindow(aux,12,12) && std::abs(good[0].v-3)<1e-12,"current window");
+    aux[5]=std::numeric_limits<double>::quiet_NaN();
+    require(!freshWindow(aux,12,12),"nonfinite window");
+    aux.pop_back();
+    require(!freshWindow(aux,12,12),"truncated window");
+    std::cout<<"PASS clamped stale N="<<stale[0].v<<" rejected, current="<<good[0].v<<'\n';
+}
+
+// Spatial v3 profile above the free-air join. The moving band changes
+// horizontal wind at fixed altitude. Positions in this check are held.
+void travelingBand() {
+    nk::SpatialWeather f;
+    f.half_extent_north_m=f.half_extent_east_m=10000;
+    f.max_height_agl_m=200; f.time_horizon_s=86400;
+    f.surface_top=80; f.free_air_join_height=20; f.gust_transition_height=3;
+    f.free_air_ned={-2.1,0,0};
+    f.has_band=true; f.band={0,1,-100,200,1,2};
+    const auto sample=[&](double east,double t,double want) {
+        nk::R p[]{520,east,-105};
+        const auto v=nk::spatial_weather_sample(f,p,t);
+        require(v.ok && std::abs(v.wind_ned[0].v-want)<1e-11 &&
+                v.wind_ned[1].v==0 && v.wind_ned[2].v==0,"traveling band");
+    };
+    sample(245,145,-2.1); sample(245,195,-2.94375);
+    sample(245,245,-4.1); sample(245,345,-2.1);
+    sample(0,245,-2.1);
+    f.epoch_offset_s=100;
+    sample(245,145,-4.1);
+    f.has_band=false;
+    sample(245,145,-2.1);
+    std::cout<<"PASS spatial v3 band N m/s at east 245 and 0: -4.1 / -2.1, epoch checked\n";
+}
+
 // Offline weather challenge with the Gentle Practice constants in wind_config.gd.
 // Independent small PCG32 / Box-Muller replay using local libm, with the pinned
 // test_wind_turbulence.gd seed check. This random stream must never run in a
@@ -508,6 +611,7 @@ bool practice(int hz, unsigned seed=20261011, bool adaptive=false, double reserv
         }
         aux[10]=std::max(0,tick-1)*dt;
         if(tick%(240/hz)) continue;
+        require(freshWindow(aux,tick,tick),"practice window");
         const double t=tick*dt;
         nk::R p[]{m.s.n,m.s.e,-m.s.h};
         const auto w=nk::weather_wind(weather,p,t,aux,4,dt);
@@ -816,8 +920,11 @@ int main(int argc, char** argv) {
         lab::geometry(24,5,5);
         lab::passGeometry();
         lab::handoffClock();
+        lab::delayedTransfer();
 #ifdef WITH_OPENRC
         lab::openrc();
+        lab::windowClock();
+        lab::travelingBand();
         lab::practice(20);
         lab::practice(40);
         lab::challengePractice(20261012,false,0.);

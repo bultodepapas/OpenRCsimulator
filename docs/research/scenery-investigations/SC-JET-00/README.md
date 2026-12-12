@@ -4,6 +4,8 @@
 
 Reviewed against [OpenRC c90b481](https://github.com/bultodepapas/OpenRCsimulator/tree/c90b4813d45373e7d04a2f52046f0fe35b1cf72a). The tests cover scheduling, double-precision perspective and simplified advection. The branch contains no runtime jet. All graphics budgets are targets.
 
+The [joint review](../SC-SKY-00/README.md) supersedes the radial proxy recommendation. The radial results below remain reproducible comparison cases.
+
 ## Reproduce from the repository root
 
 ```sh

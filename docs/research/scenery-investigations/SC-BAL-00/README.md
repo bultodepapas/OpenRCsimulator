@@ -7,6 +7,8 @@ An independent GPT-6.3 Astra reviewer received the three [revision 2 inputs](htt
 
 The publication base advanced by four more commits to [c90b4813](https://github.com/bultodepapas/OpenRCsimulator/tree/c90b4813d45373e7d04a2f52046f0fe35b1cf72a). The [ORFL packet helper](../../../../app/sim/orfl_packet.gd), flight-log tests, roadmap and companion qualification changed. The lab headers, transitions, rendering inputs and edited indexes were unchanged. Test recording integrity on the new revision before any in-game parity claim.
 
+The [joint review](../SC-SKY-00/README.md) adds the new band, interval validation and delayed retirement cases. The current header-backed lab requires the newer spatial provider. Use the original revision for the historical header set.
+
 ## Five decisions after verification
 
 | Review item | Evidence and disposition | Still required |

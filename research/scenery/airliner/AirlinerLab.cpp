@@ -164,6 +164,162 @@ void opticalTests() {
           "adjacent station interpolation");
     std::printf("Adjacent station age bias at 18 km %.6f s\n",bias);
 }
+// Box-filter oracle for a hard rectangular mark. Clip a unit pixel in local
+// coordinates to the four true edges. The padded hull only selects candidates.
+double overlap(double x,double y,double c,double s,double a,double b) {
+    std::array<V,12> p{},q{};
+    int n=0;
+    for(double i:{-1.,1.}) for(double j:{-1.,1.})
+        p[n++]={x+.5*(i*c+i*j*s),y+.5*(i*j*c-i*s),0.};
+    for(V v:{V{1,0},V{-1,0},V{0,1},V{0,-1}}) {
+        int m=0;
+        for(int i=0;i<n;++i) {
+            const V u=p[i],w=p[(i+1)%n];
+            const double d=dot(u,v)-(v.n?a:b),e=dot(w,v)-(v.n?a:b);
+            if(d<=0.) q[m++]=u;
+            if((d<=0.)!=(e<=0.)) q[m++]=u+(w-u)*(d/(d-e));
+        }
+        p=q; n=m;
+    }
+    double area=0.;
+    for(int i=1;i+1<n;++i) {
+        const V u=p[i]-p[0],v=p[i+1]-p[0];
+        area+=u.n*v.e-v.n*u.e;
+    }
+    return .5*std::abs(area);
+}
+void coverageTests() {
+    for(bool jet:{true,false}) {
+        const double a=.5*(jet?1.657:8.),b=.5*(jet?.611:.31);
+        int lost=0,axisLost=0,smallPad=0;
+        double worst=0.;
+        for(int deg:{0,15,45,75,90,135}) for(int i=0;i<64;++i) {
+            const double c=std::cos(deg*rad),s=std::sin(deg*rad);
+            const double pad=.5*(std::abs(c)+std::abs(s));
+            bool hit=false;
+            double sum=0.;
+            for(int u=-6;u<=6;++u) for(int v=-6;v<=6;++v) {
+                const double x=u-i/64.,y=v-(i*17%64)/64.;
+                const double l=x*c+y*s,w=y*c-x*s;
+                const double d=std::max(std::abs(l)-a,std::abs(w)-b);
+                hit|=d<=0.;
+                if(d>pad) continue;
+                const double f=overlap(l,w,c,s,a,b);
+                smallPad+=d>.5 && f>1e-10;
+                sum+=f;
+            }
+            lost+=!hit;
+            axisLost+=!hit && deg==0;
+            worst=std::max(worst,std::abs(sum-4*a*b));
+        }
+        check(axisLost>0 && smallPad>0 && worst<1e-10,"box filter coverage");
+        std::printf("%s no center %d/384 (horizontal %d/64), half-pixel pad misses %d pixel overlaps, padded area error %.3g px^2\n",
+                    jet?"Body":"Trail",lost,axisLost,smallPad,worst);
+    }
+}
+
+V cross(V a,V b) {
+    return {a.e*b.h-a.h*b.e,a.h*b.n-a.n*b.h,a.n*b.e-a.e*b.n};
+}
+double width(double age) { return 7.+.58*age; }
+// Clip the original convex strip against the near plane first. Split at
+// constant *forward* depth. Each resulting polygon has either true depth
+// or one constant depth. Test the projective identity on independent edges.
+constexpr double cap=20500.;
+void depthSplitTests() {
+    double worst=0.,unsplit=0.,ageError=0.;
+    int samples=0,splits=0;
+    for(double start:{.1,5000.,12000.,20499.,20500.,24000.,48000.})
+    for(double finish:{32000.,20501.,20500.,18000.,1000.}) {
+        const bool crosses=(start<cap && finish>cap) || (finish<cap && start>cap);
+        const double cut=crosses?(cap-start)/(finish-start):1.;
+        splits+=crosses;
+        const auto z=[&](double f){return start+(finish-start)*f;};
+        const auto capped=[&](double f){return std::min(cap,z(f));};
+        for(int i=1;i<2048;++i) {
+            ++samples;
+            const double u=i/2048.;
+            const double a=u<cut?0.:cut, b=u<cut?cut:1.;
+            // Screen interpolation weights for a true point at fraction u.
+            const double left=(b-u)*z(a)/((b-a)*z(u)),right=(u-a)*z(b)/((b-a)*z(u));
+            const double d=1./(left/capped(a)+right/capped(b));
+            const double raw=z(u)/((1.-u)*start/capped(0.)+u*finish/capped(1.));
+            worst=std::max(worst,std::abs(d-capped(u)));
+            unsplit=std::max(unsplit,std::abs(raw-capped(u)));
+            const double x=left/z(a),y=right/z(b);
+            ageError=std::max(ageError,90.*std::abs((x*a+y*b)/(x+y)-u));
+        }
+    }
+    check(splits>0 && worst<1e-7 && unsplit>1000. && ageError<1e-9,"forward cap split");
+    std::printf("Forward cap %d edge samples, %d crossings, split error %.3g m, unsplit %.3f m, age %.3g s\n",
+                samples,splits,worst,unsplit,ageError);
+}
+
+void ribbonTests() {
+    int samples=0;
+    double position=0.,breadth=0.,ageError=0.,depthError=0.;
+    for(double b:{9000.,12000.,24000.}) for(double sign:{-1.,1.})
+    for(V wind:{V{},V{50,0},V{-50,0},V{0,50},V{0,-50}}) for(double fov:{6.,50.,95.}) {
+        const Pass p=build(sign*pi/2,sign*b,wind,Kind::longWake,0.);
+        const double t=45.,pitch=std::atan2(height-eye,b);
+        const V normal=cross(p.at(t)-camera,p.ground-p.wind);
+        const V axis=normal*(1./norm(normal)); // Constant along this entire line.
+        struct Corner { Pixel screen; double z,k,age; };
+        const auto corner=[&](double a,double side) {
+            const V r=p.parcel(t,a)-camera+axis*(side*width(a));
+            const double z=project(r,pitch,fov).z;
+            check(z>1.,"front-facing fixture");
+            return Corner{project(proxy(r),pitch,fov),z,norm(proxy(r))/norm(r),a};
+        };
+        const Corner l=corner(nearGap,-.5),r=corner(nearGap,.5);
+        const Corner L=corner(p.life,-.5),R=corner(p.life,.5);
+        for(int i=1;i<2048;++i) {
+            const double u=i/2048.,age=nearGap+u*(p.life-nearGap);
+            const V ref=p.at(t-age)+p.wind*age-camera;
+            if(!inside(project(ref,pitch,fov))) continue;
+            ++samples;
+            // True clip w maps age fraction to screen fraction on either edge.
+            const auto edge=[&](Corner a,Corner b) {
+                const double v=u*b.z/((1.-u)*a.z+u*b.z);
+                return V{a.screen.x*(1.-v)+b.screen.x*v,a.screen.y*(1.-v)+b.screen.y*v};
+            };
+            const auto exact=[&](double side) {
+                const Pixel q=project(ref+axis*(side*(7.+.58*age)),pitch,fov);
+                return V{q.x,q.y};
+            };
+            const V left=edge(l,L),right=edge(r,R),x=exact(-.5),y=exact(.5);
+            position=std::max({position,norm(left-x),norm(right-y)});
+            breadth=std::max(breadth,std::abs(norm(right-left)-norm(y-x)));
+            for(double side:{-.4,0.,.4}) {
+                const V q=exact(side);
+                const auto area=[&](Corner a,Corner b) {
+                    return (a.screen.x-q.n)*(b.screen.y-q.e)-(a.screen.y-q.e)*(b.screen.x-q.n);
+                };
+                // Both triangles share the r-L diagonal. Use screen barycentrics
+                // at the independently projected point to recover smooth varyings.
+                const Corner h=area(r,L)*area(L,l)>=0. && area(r,L)*area(l,r)>=0. ? l : R;
+                const double a=area(r,L),d=area(L,h),e=area(h,r);
+                check(a*d>=0. && a*e>=0. && d*e>=0.,"inside ribbon triangle");
+                const double s=a/h.screen.z,v=d/r.screen.z,w=e/L.screen.z;
+                const double recovered=(s*h.k*h.age+v*r.k*r.age+w*L.k*L.age)/(s*h.k+v*r.k+w*L.k);
+                const double depth=(a+d+e)/(s+v+w);
+                const double target=project(proxy(ref+axis*(side*width(age))),pitch,fov).z;
+                ageError=std::max(ageError,std::abs(recovered-age));
+                depthError=std::max(depthError,std::abs(depth-target));
+            }
+        }
+    }
+    check(samples>50000 && position<1e-8 && breadth<1e-8 && ageError<1e-8 &&
+          depthError>100.,"two-triangle ribbon");
+    std::printf("Two triangles %d visible stations, max edge %.3g px, width %.3g px, age %.3g s, proxy depth error %.3f m\n",
+                samples,position,breadth,ageError,depthError);
+}
+
+// Nonempty intersection of lifetime, emission window and wet source times.
+bool hasIce(const Pass& p,double t) {
+    const double lo=std::max(nearGap,t-half),hi=std::min(p.life,t+half);
+    return lo<hi && (p.kind!=Kind::broken || t-hi<p.gapCenter-6 || t-lo>p.gapCenter+6);
+}
 void parcelTests() {
     const Pass p=build(pi/2,24000,{-12.,0.,0.},Kind::broken,0.);
     check(alpha(p,0.,1.)==0. && alpha(p,0.,20.)>0.,"old wake survives a gap");
@@ -180,6 +336,17 @@ void parcelTests() {
     check(!validWind({0.,51.,0.}) && !validWind({NAN,0,0}) && !validWind({0,0,1}),"bad wind");
     const auto bare=build(0.,9000,{},Kind::bare,0.);
     check(alpha(bare,0,20)==0. && plane(0)>0.,"dry pass");
+    const Pass head=build(pi/2,24000,{0,-50,0},Kind::longWake,0.);
+    check(!hasIce(bare,0.) && !hasIce(shortPass,192.) && !hasIce(head,270.) &&
+          !hasIce(head,-180.) && hasIce(head,269.),"trail early out");
+    for(double t:{132.,192.}) {
+        const auto body=project(proxy(head.at(t)-camera),pilotPitch);
+        const auto ice=project(proxy(head.parcel(t,75.)-camera),pilotPitch);
+        check(!inside(body) && inside(ice) && hasIce(head,t) && alpha(head,t,75.)>0.,
+              "ice visible independently of body");
+        std::printf("pilot_north t %.0f s, body opacity %.2f x %.2f, ice at 75 s x %.2f y %.2f\n",
+                    t,plane(t),body.x,ice.x,ice.y);
+    }
     for (int i=-180;i<=270;++i) for(int j=0;j<=intervals;++j) {
         const double a=nearGap+(p.life-nearGap)*j/intervals;
         const V slow=p.at(i-a)+p.wind*a;
@@ -284,6 +451,9 @@ void scheduleTests() {
 
 int main() {
     jet::opticalTests();
+    jet::coverageTests();
+    jet::ribbonTests();
+    jet::depthSplitTests();
     jet::parcelTests();
     jet::scheduleTests();
     std::puts("PASS offline geometry, scheduling and trail arithmetic only");

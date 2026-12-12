@@ -28,6 +28,24 @@ The two pilots hold the owner's **draft** Radiolink T12D, with thumbs on the gim
 | SC-HUM-10…12 · Conditional animation | After the review, compare actual licensed clips and retargeting (10), test one OpenVAT pits clip for Compatibility rendering, seams, memory and pause/wrap (11), then evaluate a manually stepped skeleton/mixer prototype for 1, 8 and 20 actors, including a paused transition (12). Heavier animation needs an independent advanced setting off by default. |
 | SC-HUM-13 · Conditional placements | A third pilot, spotter, kneeling person or altered collision envelope requires the scenery, collision and companion owners. Regenerate placements, record the new collision/flight-log identity and check the companion admission matrix. Use the [population validation procedure](../tools/scenery/population/README.md#validation). |
 
+## Native sky passes
+
+**Proposed implementation sequence, 12 December 2026.** Start with [SC-SKY-00 evidence and review](research/scenery-investigations/SC-SKY-00/README.md). The offline C++ fixtures are ready for reproduction. The field has no production balloon or distant airliner yet. Keep both opt-in until Gate SC passes. [Roadmap](../ROADMAP.md) owns release priority.
+
+| Change | Owner and first deliverable | Stop if |
+| --- | --- | --- |
+| SC-SKY-01 · Host | Add one scene-thread owner under `app/scenery/`. Cache field, session and two independent native evaluators. Share one primary view sample and invalidation path | Wrong field or package, a stale view reaches a node, a disabled evaluator still runs, or a secondary camera submits it |
+| SC-BAL-01 · First movement | Build the [single balloon](plans/ambient-balloon.md) in one surveyed steady corridor. Use the wind sample at its own centroid, one burner cycle, an empty basket and an exit | A rejected tick alters motion, a pilot loses the aircraft, or there is no verified exit |
+| SC-JET-1a · First distant pass | Force the [clear-sky 24 km pass](plans/ambient-airliner.md). Prove body coverage, scale and ridge depth before adding ice. This can proceed alongside SC-BAL-01 | A centered speck disappears under a subpixel pan or a ridge test fails |
+| SC-SKY-02 · Combined check | Add the single ice draw. Compare off, each feature alone and together. Repeat with zoom, pause, a held menu, a camera cut and a 12-tick catch-up frame | Existing scene limits are exceeded, unknown device cost, nonzero recurring allocations or a physics difference |
+| SC-SKY-03 · Expansion | Qualify additional weather, skins, a second balloon and cloud masking individually. Keep layer return experiments separate | An unqualified route becomes automatic or a failed feature prevents the other from running |
+
+**Host order.** Bind after a successful start. Use [FlightSession](../app/sim/flight_session.gd) transition receipts, [Simulation](../app/sim/simulation.gd) accepted ticks and the final camera in [main](../app/main.gd) after crash focus. Only balloon motion needs the stepped observer. The jet looks up absolute time. Freeze the previous presentation time during holds. Changes to camera, field, resolution and appearance can still require a fresh upload. Include reset and restore with no subsequent tick. On a partial visual restore, invalidate the old presentation immediately and withhold new visuals. A rejected transition leaves the live scene alone.
+
+**One view, separate decisions.** Sample eye, axes, projection, near/far, internal/output sizes, camera ID and appearance revision once. Independent C++ evaluators consume detached inputs. Use one monotonically increasing presentation serial per approved view. Each packet echoes session, transition, scene and settings generations plus serial. Validate the exact expected stamp, schema, capacities and finite values before applying a whole feature. A late packet cannot overwrite or hide a newer accepted frame. A current malformed packet hides only the affected feature. Keep semantic seeds independent of those counters. Use cached storage, no dynamic job system, no new per-tick dictionary. Disconnect and release disabled paths.
+
+**Budget before promotion.** Record total draws and primitives using the [scene budget](../tools/scenery/scene_budget.json) and [source check](../app/tests/scene_source_budget.gd). Reserve one primary-only bit after a layer audit. Exclude both roots from static casters, reflections, probes, magnifier, GI and shadow passes. Count all views. Two Far balloons and a jet with ice would add four main draws. Close plus Far and the jet could add seven. Those are design ceilings. Existing allocations stay fixed. Require measured headroom, compensating reductions or explicit owner allocation. Budget CPU and GPU using paired whole-frame data. Adding two subsystem p95 values cannot predict the combined p95.
+
 ## Remaining work
 
 | ID | Next action and required evidence |
