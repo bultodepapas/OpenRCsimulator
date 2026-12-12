@@ -86,6 +86,18 @@ The same pass spans a fraction of a pixel in the widest view and moves several b
 | Exposure and direction | Five exposure values, invalid exposure, cloud cutoff, side change on reversal, pause and seek checks | Confirm the actual lamp projection and compositing in both backends |
 | Repeated apertures | A 16-cycle cosine at 16 fixed centers goes completely dark at half phase. A single travelling maximum averages 0.5 over 16 equally weighted lamps at 1,024 phases | A visible arc has unequal projected areas. Test energy against a filtered visible reference, including occlusion |
 
+## Shooting star
+
+[Plan and acceptance checks](../../../plans/ambient-night-lighting.md#a-shooting-star-on-a-clear-night) · [Interactive study D](../../../../research/scenery/Night-Study.html#meteor) · [Native math fixture](../../../../research/scenery/NightLab.cpp)
+
+On 12 December 2026 the [world controller](https://github.com/bultodepapas/OpenRCsimulator/blob/8d7c35722be6c2b07b354e7183da87e0f81d1f0b/app/render/world/world.gd) could build the catalogue for flowing time even during the day. The [star shader](../../../../app/render/world/stars.gdshader) evaluates clouds per star. Use the field’s solar elevation to gate an event and sample the mask along the moving streak.
+
+The [NASA observing guide](https://science.nasa.gov/solar-system/meteors-meteorites/how-to-photograph-a-meteor-shower/) gives several meteors per hour as ordinary context. The [International Meteor Organization](https://www.imo.net/observations/methods/visual-observation/major/observation/) describes judging brightness against nearby stars and a brief wake. Its [visual observing notes](https://www.imo.net/resources/calendar/meteor-shower-calendar-archive/english2012/) give a useful angular-speed range. These guide appearance. The proposed 8–22 minute schedule, angles and brightness curve are art choices. The player sees only the fraction inside the view and clear of clouds.
+
+The C++ fixture projects a centered arc onto a 1,080 px high frame at 50° vertical FOV. The full 12° track spans 243.429 px, while the central 2.5° wake spans 50.537 px. The full track never appears at once. The fixture checks independent station brightness, darkness, wake extinction, reduced flashes and a common half-second sample at 30/60/144/240 Hz across a 1,024 s boundary. It does not exercise engine scheduling or GPU visibility.
+
+For the illustration, choose **D · Shooting star** and play from the start. At 1.35 s the point begins, at 1.70 s the taper is clear, at 1.95 s the head is gone, and at 2.075 s only the original sky remains. The illustration forces this one event for review. Its daylight and dusk controls stay empty. The 1,920 × 1,080 offline Canvas check compared pre-event, peak and post-event pixels across all four sky presets. Only the moonlit and midnight views changed at peak. The full optimized and sanitizer run passed with the meteor checks.
+
 ## Findings from the independent review
 
 The following issues were reproduced in the candidate studies. They concern proposed behavior. The reviewer used a fresh context and inspected the C++ and illustration independently.

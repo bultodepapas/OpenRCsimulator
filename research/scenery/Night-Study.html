@@ -40,16 +40,16 @@ p{font-size:14px;color:var(--dim);margin:0;max-width:78ch;flex:1;min-width:min(1
 @media(max-width:700px){main{padding:17px 12px}header{gap:18px;margin-bottom:12px}button,section button{padding:8px 10px;font-size:13px}nav{gap:6px}.legend{font-size:10px;letter-spacing:.4px;left:12px;right:12px}canvas{height:clamp(345px,97vw,450px)}#play{min-width:58px}output{font-size:12px}.row{gap:6px;padding:12px 0}footer{gap:6px}}
 @media(max-width:380px){section button,button{padding:7px 6px;font-size:12px}}
 </style></head>
-<body><main>
+<body><main id="meteor">
 <header><div><div class="mark"><i></i>OpenRC Simulator &nbsp; / &nbsp; Light study</div><h1>Light over the Club field</h1></div>
-<nav aria-label="Subject"><button id="a">A &nbsp; Balloon</button><button id="b">B &nbsp; Airliner</button><button id="c">Reveal study C</button></nav></header>
+<nav aria-label="Subject"><button id="a">A &nbsp; Balloon</button><button id="b">B &nbsp; Airliner</button><button id="c">Reveal study C</button><button id="d">D &nbsp; Shooting star</button></nav></header>
 <figure><canvas id="view" role="img" aria-label="Illustration of the Club field"></canvas>
 <div class="legend"><span id="scale"></span><span id="cue"></span></div></figure>
 <div class="row"><button id="play">Play</button><input id="clock" type="range" min="0" max="14" step=".01" value="4" aria-label="Pass time in seconds"><output id="stamp" for="clock"></output><button id="reset">Reset</button></div>
 <section aria-label="Lighting and composition">
 <div><small>Sky</small><div class="group" id="sky"><button>Daylight</button><button>Dusk</button><button>Moonlight</button><button>Midnight</button></div></div>
-<div><small>Subject lighting</small><div class="group" id="light"><button>Unlit</button><button>Lit</button><label id="quiet" hidden><input type="checkbox" id="steady">Steady lights</label></div></div>
-<div><small>View</small><div class="group" id="lens"><button>Field</button><button>Inspect</button><button>Basket</button></div></div>
+<div id="illumination"><small>Subject lighting</small><div class="group" id="light"><button>Unlit</button><button>Lit</button><label id="quiet" hidden><input type="checkbox" id="steady">Steady lights</label></div></div>
+<div id="views"><small>View</small><div class="group" id="lens"><button>Field</button><button>Inspect</button><button>Basket</button></div></div>
 <div id="course" hidden><small>Heading</small><div class="group" id="track"><button>East</button><button>West</button></div></div>
 </section>
 <footer><h2 id="name"></h2><p id="notes"></p></footer>
@@ -324,9 +324,39 @@ function visit(){
  }
  k.restore();return t===0?'Arrival':t===12?'Clear':t>10.5?'Departure':push?'Banking':t<3.24?'Approach':'Hover'
 }
+// A forced review pass. The live scheduler belongs to the native host.
+function meteor(){
+ const age=(t-1.35)*240;
+ if(sky<2)return 'Waiting for night';
+ if(age<=0||age>=174)return 'Clear sky';
+ const px=h/(2*Math.tan(25*PI/180)),x=u=>px*Math.tan((u/12-6)*PI/180);
+ const size=max(.78,h/1080), gain=u=>smooth(u/72)*(1-smooth((u-96)/48))*clamp(1-(age-u)/30)**2;
+ const tail=max(0,age-30),head=min(144,age),brightness=sky===2?.72:1;
+ k.save();k.translate(.47*w,.275*h);k.rotate(.48);k.globalCompositeOperation='lighter';
+ const line=()=>{
+  const g=k.createLinearGradient(x(tail),0,x(head),0);
+  for(let i=0;i<=16;i++){
+   const u=tail+(head-tail)*i/16;
+   g.addColorStop(i/16,rgb(198,224,255,brightness*gain(u)))
+  }
+  return g
+ };
+ if(x(head)-x(tail)>.0001){
+  const g=line();
+  for(const [width,alpha] of [[6,.075],[2.6,.32],[1.15,.97]]){
+   const r=width*size*.5;
+   k.globalAlpha=alpha;path([x(tail),0,x(head),-r,x(head),r],g)
+  }
+ }
+ k.globalAlpha=brightness*gain(head);
+ halo(x(head),0,8*size,[156,199,255],.21);
+ halo(x(head),0,3.8*size,[198,226,255],.77);
+ oval(x(head),0,1.5*size,.89*size,'#fffefa');
+ k.restore();return age<144?'Meteor':'Fading wake'
+}
 function draw(){
  k.setTransform(1,0,0,1,0,0);k.drawImage(bg,0,0);k.scale(dpr,dpr);
- $('cue').textContent=[balloon,jet,visit][subject]();
+ $('cue').textContent=[balloon,jet,visit,meteor][subject]();
  $('scale').textContent=lens===2?'Basket · Art zoom':lens?'Inspect · Art zoom':'Field · 50° reference';
  clock.value=t;$('stamp').textContent=t.toFixed(2)+' / '+clock.max+' s';
  view.setAttribute('aria-label',[$('name').textContent,['daylight','dusk','moonlight','midnight'][sky],$('scale').textContent,$('cue').textContent].join(', '))
@@ -337,16 +367,18 @@ function resize(){
 }
 function toggle(id,n){[...$(id).querySelectorAll('button')].forEach((el,i)=>el.setAttribute('aria-pressed',i===n))}
 function controls(){
- ['a','b','c'].forEach((id,j)=>$(id).setAttribute('aria-pressed',subject===j));
+ ['a','b','c','d'].forEach((id,j)=>$(id).setAttribute('aria-pressed',subject===j));
+ $('illumination').hidden=$('views').hidden=subject===3;
  $('c').textContent=subject===2?'C   Saucer':'Reveal study C';
  $('course').hidden=subject!==1;$('quiet').hidden=subject===0;
  $('lens').lastElementChild.hidden=subject!==0;
  toggle('sky',sky);toggle('light',lit);toggle('lens',lens);toggle('track',dir===1?0:1);
- $('name').textContent=['Boyacá','Distant twinjet','A silent visitor'][subject];
+ $('name').textContent=['Boyacá','Distant twinjet','A silent visitor','A shooting star'][subject];
  $('notes').textContent=[
  'Watch the lower fabric from 2 to 6 seconds. The basket keeps sinking briefly as the burner fires. Switch to Basket to see the coils and wicker, or compare Lit and Unlit at the same instant.',
  'Looking north from the south side of the track. The 37.57 m jet spans just 1.66 pixels in length at 1080p in the centered reference view. Inspect the near wingtip and reverse the heading. The ice fades to gray in moonlight and disappears at midnight.',
- 'Sixteen recessed sectors circle the rim. Only the near half is visible here. Look for a slow shift in brightness, then a brighter rim as the disc banks at 9.8 seconds and slips away.'
+ 'Sixteen recessed sectors circle the rim. Only the near half is visible here. Look for a slow shift in brightness, then a brighter rim as the disc banks at 9.8 seconds and slips away.',
+ 'Press Play to watch one pass above the ridge. The head travels from 1.35 to 1.95 seconds. Scrub to 1.70 to inspect the taper, then compare Midnight and Moonlight. The streak disappears in daylight and at dusk.'
  ][subject]+' Offline illustration with scripted timing and artistic exposure.';
  draw()
 }
@@ -356,9 +388,11 @@ function step(now){
  if(t>=+clock.max)pauseStudy();else raf=requestAnimationFrame(step)
 }
 function select(j){
- pauseStudy();subject=j;clock.max=j===2?12:14;t=[4,7,5][j];lens=j===1?0:1;controls()
+ pauseStudy();subject=j;clock.max=j===3?3.5:j===2?12:14;t=[4,7,5,0][j];lens=j===1||j===3?0:1;
+ if(j===3&&sky<2){sky=3;backdrop();envelope()}
+ controls()
 }
-['a','b','c'].forEach((id,j)=>$(id).onclick=()=>select(j));
+['a','b','c','d'].forEach((id,j)=>$(id).onclick=()=>select(j));
 function bind(id,fn){[...$(id).querySelectorAll('button')].forEach((el,i)=>el.onclick=()=>{fn(i);controls()})}
 bind('sky',i=>{sky=i;backdrop();envelope()});bind('light',i=>lit=i);bind('lens',i=>lens=i);bind('track',i=>dir=i?-1:1);
 $('steady').checked=matchMedia('(prefers-reduced-motion: reduce)').matches;$('steady').onchange=draw;
@@ -371,4 +405,5 @@ $('reset').onclick=()=>{pauseStudy();t=0;draw()};
 clock.oninput=()=>{pauseStudy();t=+clock.value;draw()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseStudy()});
 window.addEventListener('resize',resize);envelope();resize();controls()
+if(window.location?.hash==='#meteor')select(3)
 </script></body></html>

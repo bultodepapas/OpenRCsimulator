@@ -92,6 +92,46 @@ void checkRim() {
     std::cout<<"rim legacy half-period centre gain "<<legacyMax
              <<", proposed mean 0.500 at 1024 phases\n";
 }
+// One 12 degree meteor in local sky coordinates. Times are accepted ticks
+// relative to the event. "station" is the tick the head passed this point.
+double meteorGain(double age,double station,double elevation,bool reduced=false) {
+    if (reduced || !std::isfinite(age) || !std::isfinite(station) ||
+        !std::isfinite(elevation) || station<0. || station>144. || age<station ||
+        age-station>=30.) return 0.;
+    const double dark=ramp((-6.-elevation)/6.);
+    const double pulse=ramp(station/72.)*(1.-ramp((station-96.)/48.));
+    const double remaining=1.-(age-station)/30.;
+    return dark*pulse*remaining*remaining;
+}
+void checkMeteor() {
+    const auto x=[](double tick) {
+        return 540.*std::tan((tick/12.-6.)*rad)/std::tan(25.*rad);
+    };
+    const double travel=x(144.)-x(0.), wake=x(87.)-x(57.);
+    expect(travel>243. && travel<244. && wake>50. && wake<51.,"meteor scale");
+    expect(near(meteorGain(84.,84.,-12.),1.) &&
+           near(meteorGain(84.,84.,-9.),.5) &&
+           near(meteorGain(99.,84.,-12.),.25) &&
+           meteorGain(114.,84.,-12.)==0. &&
+           meteorGain(84.,85.,-12.)==0. &&
+           meteorGain(84.,84.,-6.)==0. &&
+           meteorGain(84.,84.,-12.,true)==0. &&
+           meteorGain(150.,132.,-12.)>0. &&
+           meteorGain(174.,144.,-12.)==0.,"meteor lifetime");
+    // Same accepted instant at four rates, spanning the shader clock wrap.
+    constexpr std::uint64_t origin=1024*240-36;
+    for (int hz : {30,60,144,240}) {
+        const auto ageAt=[=](int frame) {
+            const auto numerator=frame*240;
+            const auto tick=origin+numerator/hz;
+            return double(tick-origin)+double(numerator%hz)/hz;
+        };
+        expect(near(ageAt(hz/2),120.) &&
+               near(meteorGain(ageAt(hz/2),114.,-15.),meteorGain(120.,114.,-15.)) &&
+               meteorGain(ageAt(hz),120.,-15.)==0.,"meteor clock");
+    }
+    std::cout<<"meteor: full path "<<travel<<" px, central wake "<<wake<<" px\n";
+}
 } // namespace
 int main() {
     {
@@ -151,5 +191,6 @@ int main() {
            std::abs(project(24000.,50.).span-.61)<.01 &&
            project(24000.,120.).length<.5,"image scale");
     checkRim();
+    checkMeteor();
     std::cout<<"PASS night math only\n";
 }
