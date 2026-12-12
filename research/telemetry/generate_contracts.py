@@ -209,6 +209,15 @@ def schemas():
             },
         }}},
     }
+    openapi["paths"]["/v1/compatibility/{tag}"] = {"get": {
+        "summary": "Read the active release admission and canonical receiver contract digest",
+        "parameters": [{"name": "tag", "in": "path", "required": True, "schema": {"type": "string"}}],
+        "responses": {"200": {"description": "Installed receiver compatibility",
+                              "content": {"application/json": {"schema": closed({
+                                  "format": {"const": 1}, "release_id": {"type": "string"},
+                                  "schema_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                                  "compatible": {"type": "boolean"}})}}},
+                      "400": {"description": "Invalid release tag"}}}}
     return {"batch.schema.json": batch, "report.schema.json": report, "openapi.json": openapi}
 
 

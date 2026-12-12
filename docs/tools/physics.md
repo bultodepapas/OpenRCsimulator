@@ -104,6 +104,8 @@ python3 tools/godot/run_checked.py --timeout 600 -- "$(app/get-godot.sh)" \
   --case=spatial-v5-gusts-thermals-24 --output=tmp/wind-verify-new.json
 ```
 
+The gust, thermal and combined cases accept 8, 24 or 64 as their final mode count. Repeat `--case` to run several workloads in the same report.
+
 `--verify-only` exercises workload and query-coverage checks without timing. For timing, omit it and run paired measurements on a controlled host. The report's median/p95 are batch means, not per-tick latency percentiles; headless timing does not qualify the 1080p presentation path. [Workloads, identities and limits](../WIND-ATMOSPHERE-REFERENCE.md#evidence-wind-implementation-m5-w05d-r5).
 
 ## Aircraft conformance and unchanged behavior

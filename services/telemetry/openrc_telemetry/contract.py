@@ -70,15 +70,18 @@ class Contracts:
 
     def __init__(self, schema_dir):
         self.schema_dir = Path(schema_dir)
-        self.batch_validator = self._validator("batch.schema.json")
-        self.report_validator = self._validator("report.schema.json")
+        batch = (self.schema_dir / "batch.schema.json").read_bytes()
+        self.batch_schema_sha256 = sha256(batch).hexdigest()
+        self.batch_validator = self._validator(batch)
+        self.report_validator = self._validator((self.schema_dir / "report.schema.json").read_bytes())
         # Vehicle ids an activity_summary may carry (the canonical enum), for checks at the publication boundary.
         events = self.batch_validator.schema["properties"]["events"]["items"]["oneOf"]
         activity = next(e for e in events if e["properties"]["name"].get("const") == "activity_summary")
         self.activity_vehicles = frozenset(activity["properties"]["vehicle_id"]["enum"])
 
-    def _validator(self, filename):
-        schema = json.loads((self.schema_dir / filename).read_text(encoding="utf-8"))
+    @staticmethod
+    def _validator(contents):
+        schema = json.loads(contents)
         Draft202012Validator.check_schema(schema)
         return Draft202012Validator(schema)
 

@@ -1,0 +1,17 @@
+[Unit]
+Description=Retry an incomplete OpenRC telemetry daily rollup
+
+[Service]
+Type=oneshot
+User=telemetry
+Group=telemetry
+WorkingDirectory=/opt/openrc-telemetry/current/services/telemetry
+EnvironmentFile=/etc/openrc-telemetry/env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/openrc-telemetry/current/venv/bin/python -m openrc_telemetry rollup --day yesterday --if-missing
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/openrc-telemetry
+MemorySwapMax=0

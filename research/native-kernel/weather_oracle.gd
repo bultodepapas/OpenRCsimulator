@@ -8,6 +8,18 @@ const WeatherConfig := preload("res://physics/wind_config.gd")
 const WeatherField := preload("res://physics/wind_field.gd")
 const SimEnvironment := preload("res://sim/environment.gd")
 const WeatherAdapter := preload("res://sim/native/weather_adapter.gd")
+const NativeWeather := preload("res://sim/native/native_weather.gd")
+
+
+## A deliberately narrow moving band; the nonzero epoch exercises the actual
+## simulation-to-world clock conversion rather than a stationary substitute.
+static func _band_weather() -> Dictionary:
+	var config: Dictionary = WeatherConfig.preset("spatial-realistic-v1")
+	config.spatial_wind.format = "openrc-spatial-wind v3"
+	config.spatial_wind.identity.epoch_offset_s = 3.0
+	config.spatial_wind.traveling_band = {law = "traveling-transverse-c2-v1", normal_ne = [0.0, 1.0],
+		origin_normal_m = -4.0, width_m = 8.0, speed_mps = 1.0, amplitude_mps = 2.0}
+	return config
 
 
 func _source_hashes() -> Dictionary:
@@ -22,7 +34,7 @@ func _source_hashes() -> Dictionary:
 
 func _checks() -> void:
 	_report.format = "openrc-nk3-weather-oracle v1"
-	_report.weather = {presets = [], scenarios = [], refusals = {}}
+	_report.weather = {presets = [], scenarios = [], refusals = {}, band_witnesses = {}}
 	for name: String in ["prepare_weather", "weather_component", "air_component", "temperature_component"]:
 		if not _native.has_method(name):
 			_failures.append("native weather component method missing: " + name)
@@ -51,11 +63,14 @@ func _checks() -> void:
 	spatial_column.atmosphere_mode = "standard_column"
 	spatial_column.field_elevation_m = 100.0
 	scenarios.append({id = "spatial-and-column", config = spatial_column})
+	scenarios.append({id = "custom-spatial-band", config = _band_weather()})
 	var per_scenario := maxi(1, int(ceil(float(_states) / float(scenarios.size()))))
 	for scenario: Dictionary in scenarios:
 		_check_scenario(scenario, per_scenario)
 	_check_weather_refusals()
 	_check_spatial_provider_guard()
+	_check_band_witnesses()
+	_check_band_provider_guard()
 
 
 ## Read the real session's initial and advanced OU windows, including its actual
@@ -204,6 +219,11 @@ func _check_scenario(scenario: Dictionary, random_count: int) -> void:
 func _check_weather_refusals() -> void:
 	var uniform: Dictionary = WeatherAdapter.snapshot(WeatherField.build(WeatherConfig.defaults()).field)
 	var spatial: Dictionary = WeatherAdapter.snapshot(WeatherField.build(WeatherConfig.preset("spatial-realistic-v1")).field)
+	var band_build: Dictionary = WeatherField.build(_band_weather())
+	if not band_build.ok:
+		_failures.append("band refusal fixture failed: " + str(band_build.errors))
+		return
+	var band: Dictionary = WeatherAdapter.snapshot(band_build.field)
 	var cases := {}
 	var bad := uniform.duplicate(true)
 	bad.extra = 1
@@ -244,6 +264,42 @@ func _check_weather_refusals() -> void:
 	bad = spatial.duplicate(true)
 	bad.spatial.domain[4] = 0.0
 	cases.invalid_ground_extension = bad
+	bad = band.duplicate(true)
+	bad.format = "openrc-nk3-weather-snapshot-v1"
+	cases.band_in_v1 = bad
+	bad = band.duplicate(true)
+	bad.spatial.erase("band")
+	cases.band_missing = bad
+	bad = band.duplicate(true)
+	bad.spatial.band = [0.0, 1.0, -2.0, 8.0, 1.0, 2.0]
+	cases.band_wrong_type = bad
+	bad = band.duplicate(true)
+	bad.spatial.band = bad.spatial.band.slice(0, 5)
+	cases.band_wrong_length = bad
+	bad = band.duplicate(true)
+	bad.spatial.band[0] = NAN
+	cases.band_nonfinite = bad
+	bad = band.duplicate(true)
+	bad.spatial.band[0] = 0.1
+	cases.band_nonunit = bad
+	bad = band.duplicate(true)
+	bad.spatial.band[2] = 20000.01
+	cases.band_origin_range = bad
+	bad = band.duplicate(true)
+	bad.spatial.band[3] = 0.5
+	cases.band_width_range = bad
+	bad = band.duplicate(true)
+	bad.spatial.band[4] = -15.01
+	cases.band_speed_range = bad
+	bad = band.duplicate(true)
+	bad.spatial.band[5] = 2.51
+	cases.band_amplitude_range = bad
+	bad = band.duplicate(true)
+	bad.spatial.thermal = {domain = PackedFloat64Array(), cells = PackedFloat64Array()}
+	cases.band_with_thermal = bad
+	bad = uniform.duplicate(true)
+	bad.format = "openrc-nk3-weather-snapshot-v2"
+	cases.band_uniform = bad
 	for name: String in cases:
 		var good: Dictionary = _native.prepare_weather(uniform)
 		var refused: Dictionary = _native.prepare_weather(cases[name])
@@ -267,6 +323,105 @@ func _check_weather_refusals() -> void:
 	var legacy_temperature: float = _native.temperature_component(0.0)
 	_compare("weather_legacy_temperature", PackedFloat64Array([1.0, 288.15]),
 		PackedFloat64Array([1.0 if legacy_prepared.get("ok", false) else 0.0, legacy_temperature]))
+
+
+## Independent expected values use exact quarter-pulse weights and a paired
+## baseline provider. These witnesses cannot pass if both paths omit the band.
+func _check_band_witnesses() -> void:
+	var config := _band_weather()
+	var baseline := config.duplicate(true)
+	baseline.spatial_wind.format = "openrc-spatial-wind v1"
+	baseline.spatial_wind.erase("traveling_band")
+	var band_built: Dictionary = WeatherField.build(config)
+	var base_built: Dictionary = WeatherField.build(baseline)
+	if not band_built.ok or not base_built.ok:
+		_failures.append("band witness fixtures failed to build")
+		return
+	var field: RefCounted = band_built.field
+	var base: RefCounted = base_built.field
+	var prepared: Dictionary = _native.prepare_weather(WeatherAdapter.snapshot(field))
+	if not prepared.get("ok", false):
+		_failures.append("band witness native preparation failed: " + str(prepared.get("error", "")))
+		return
+	var window := {aux = PackedFloat64Array(), index = -1, dt = 1.0 / 240.0}
+	# At t=5 the epoch is 8 s, so the band extends from east 4 to 12 m.
+	var cases: Array[Dictionary] = [
+		{name = "before", point = [0.0, 3.0, -6.0], time = 5.0, amount = 0.0},
+		{name = "leading-edge", point = [0.0, 4.0, -6.0], time = 5.0, amount = 0.0},
+		{name = "rising", point = [0.0, 6.0, -6.0], time = 5.0, amount = 0.84375},
+		{name = "center", point = [0.0, 8.0, -6.0], time = 5.0, amount = 2.0},
+		{name = "falling", point = [0.0, 10.0, -6.0], time = 5.0, amount = 0.84375},
+		{name = "trailing-edge", point = [0.0, 12.0, -6.0], time = 5.0, amount = 0.0},
+		{name = "after", point = [0.0, 13.0, -6.0], time = 5.0, amount = 0.0},
+		{name = "wall-half", point = [0.0, 8.0, -1.5], time = 5.0, amount = 1.0},
+		{name = "ground", point = [0.0, 8.0, 0.0], time = 5.0, amount = 0.0},
+		{name = "epoch-offset", point = [0.0, 3.0, -6.0], time = 0.0, amount = 2.0},
+	]
+	for item: Dictionary in cases:
+		var point := PackedFloat64Array(item.point)
+		var expected := _reference_wind(base, point, item.time, window)
+		if float(item.amount) != 0.0:
+			expected[0] -= float(item.amount)
+		var reference := _reference_wind(field, point, item.time, window)
+		var native: PackedFloat64Array = _native.weather_component(point, item.time, window.aux, -1, window.dt)
+		var expected_ok := _compare("weather_band_expected", expected, reference, item.name)
+		var native_ok := _compare("weather_band_native", reference, native, item.name)
+		_report.weather.band_witnesses[item.name] = expected_ok and native_ok
+		if not expected_ok or not native_ok:
+			_failures.append("band witness failed: " + str(item.name))
+	# Oblique normal tests both transverse components and the same epoch shift.
+	config.spatial_wind.traveling_band.normal_ne = [0.6, 0.8]
+	band_built = WeatherField.build(config)
+	if not band_built.ok:
+		_failures.append("oblique band witness failed to build")
+		return
+	field = band_built.field
+	prepared = _native.prepare_weather(WeatherAdapter.snapshot(field))
+	var point := PackedFloat64Array([4.8, 6.4, -6.0])
+	var expected := _reference_wind(base, point, 5.0, window)
+	expected[0] -= 1.6
+	expected[1] += 1.2
+	var reference := _reference_wind(field, point, 5.0, window)
+	var native: PackedFloat64Array = _native.weather_component(point, 5.0, window.aux, -1, window.dt)
+	var oblique_ok: bool = prepared.get("ok", false) \
+		and _compare("weather_band_expected", expected, reference, "oblique-center") \
+		and _compare("weather_band_native", reference, native, "oblique-center")
+	_report.weather.band_witnesses["oblique-center"] = oblique_ok
+	if not oblique_ok:
+		_failures.append("oblique band witness failed")
+
+
+## Both owner guards must refuse a replaced prepared band until restored.
+func _check_band_provider_guard() -> void:
+	var session: Node = Session.new()
+	session.setup(str(Catalog.entry(AIRCRAFT).data), AIRCRAFT)
+	if not session.is_flyable() or not session.setup_weather(_band_weather()):
+		_failures.append("band provider guard session did not start")
+		session.free()
+		return
+	session.reset()
+	var captured: Dictionary = NativeWeather.prepare(session)
+	if not captured.get("ok", false):
+		_failures.append("band provider guard capture failed: " + str(captured.get("reason", "")))
+		session.free()
+		return
+	var prepared: Dictionary = _native.prepare_weather_guard(session, captured.identity)
+	var initial: bool = prepared.get("ok", false) and NativeWeather.matches(session, captured.identity) \
+		and _native.weather_guard_matches(session)
+	var provider: RefCounted = session._weather.get("_spatial")
+	var original: PackedFloat64Array = provider.get("_band")
+	var changed := original.duplicate()
+	changed[5] += 0.125
+	provider.set("_band", changed)
+	var refused: bool = not NativeWeather.matches(session, captured.identity) \
+		and not _native.weather_guard_matches(session) and WeatherAdapter.config_for(session).is_empty()
+	provider.set("_band", original)
+	var restored: bool = NativeWeather.matches(session, captured.identity) and _native.weather_guard_matches(session)
+	var ok := initial and refused and restored
+	_compare("weather_band_provider_guard", PackedFloat64Array([1.0]), PackedFloat64Array([1.0 if ok else 0.0]))
+	if not ok:
+		_failures.append("band provider mutation guard failed")
+	session.free()
 
 
 ## Direct provider mutation is attempted only on this disposable session.

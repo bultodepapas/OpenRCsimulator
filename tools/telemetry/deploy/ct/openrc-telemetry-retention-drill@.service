@@ -1,0 +1,27 @@
+[Unit]
+Description=Observe the disposable OpenRC retention rehearsal %i
+RequiresMountsFor=/var/lib/openrc-telemetry/raw
+ConditionPathIsMountPoint=/var/lib/openrc-telemetry/raw
+ConditionPathIsDirectory=/var/lib/openrc-telemetry/raw/retention-drills/%i
+ConditionPathExists=|!/var/lib/openrc-telemetry/raw/retention-drills/%i/receipt.json
+ConditionPathExists=|/var/lib/openrc-telemetry/raw/retention-drills/%i/state.json
+After=time-sync.target
+
+[Service]
+Type=oneshot
+User=telemetry
+Group=telemetry
+UMask=0077
+WorkingDirectory=/opt/openrc-telemetry/current/services/telemetry
+Environment=PYTHONPATH=/opt/openrc-telemetry/current/services/telemetry
+ExecStart=/opt/openrc-telemetry/current/venv/bin/python -B /usr/local/lib/openrc-telemetry/retention_drill.py tick %i
+TimeoutStartSec=115
+KillMode=control-group
+LimitCORE=0
+MemorySwapMax=0
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/openrc-telemetry/raw/retention-drills/%i

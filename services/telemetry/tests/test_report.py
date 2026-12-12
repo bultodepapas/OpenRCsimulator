@@ -2,8 +2,9 @@ import io
 import json
 import os
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import closing, redirect_stderr, redirect_stdout
 from hashlib import sha256
+from unittest.mock import patch
 
 from openrc_telemetry import report
 from openrc_telemetry.cli import main
@@ -52,6 +53,38 @@ class ReportCase(unittest.TestCase):
 
 
 class ReportTests(ReportCase):
+    def test_direct_reader_keeps_one_snapshot_across_table_reads(self):
+        day = "2027-01-11"
+        self.agg.put_day(day, RELEASE, "gpu", "no_data", [], NOW)
+        self.agg.put_day(day, RELEASE, "vehicle", "no_data", [], NOW)
+        original = self.agg.get_day
+        with closing(AggStore(self.agg.path)) as writer:
+            def change_between_tables(current_day, release, table):
+                value = original(current_day, release, table)
+                if (current_day, table) == (day, "gpu"):
+                    writer.put_rollup(day, {}, NOW)
+                return value
+
+            with patch.object(self.agg, "get_day", side_effect=change_between_tables):
+                first = report.collect(contracts, self.agg, WEEK, RELEASE)["days"][0]
+        self.assertEqual((first["gpu"], first["vehicle"]), ("no_data", "no_data"))
+        next_read = report.collect(contracts, self.agg, WEEK, RELEASE)["days"][0]
+        self.assertEqual((next_read["gpu"], next_read["vehicle"]), ("missing", "missing"))
+
+    def test_frozen_ingress_coverage_is_stable(self):
+        closed = unix("2027-01-18T23:00:00Z")
+        with self.assertRaisesRegex(ContractError, "week_not_closed"):
+            report.freeze_week(self.agg, WEEK, closed - 1)
+        day = "2027-01-11"
+        with self.agg.transaction() as conn:
+            conn.execute("INSERT INTO ingress_coverage VALUES(?,?,?,?)", (day, 0, 30, 0))
+        report.freeze_week(self.agg, WEEK, closed)
+        with self.agg.transaction() as conn:
+            conn.execute("UPDATE ingress_coverage SET last_second=86400 WHERE day=?", (day,))
+        report.freeze_week(self.agg, WEEK, closed + 1)
+        self.assertEqual(self.agg.ingress_coverage(day), "verified")
+        self.assertEqual(report.collect(contracts, self.agg, WEEK, RELEASE)["days"][0]["ingress"], "partial")
+
     def test_weekly_pooling_and_wording(self):
         self.fill()
         title, body, digest = report.material(contracts, self.agg, WEEK, RELEASE)

@@ -8,6 +8,7 @@ const Trim := preload("res://physics/trim.gd")
 const M := preload("res://physics/math3d.gd")
 const RB := preload("res://physics/rigid_body.gd")
 const STIK := "res://data/aircraft/jensen_ugly_stik_60.json"
+const TRAINING_WEATHER := "res://data/scenarios/convective_core_transect_v1.json"
 const EPOCH := 191.0 # Near-peak transect. The cell peaks at world time 195 s.
 const TICKS := 1920
 const SPEED := 15.0
@@ -39,6 +40,7 @@ func _run() -> void:
 			_check("background glide sinks at the 15 m/s trim point", control.mean_sink > 1.0 and control.mean_sink < 2.3)
 			_check("crossing retains more energy height and ends higher", cell.energy_change > control.energy_change + 0.2
 				and cell.end_height > control.end_height + 0.2)
+	_training_transect(backend)
 	print("Thermal glide card: %d checks, %d failed" % [_checks, _failures])
 	quit(1 if _failures else 0)
 
@@ -169,6 +171,154 @@ func _retain_closest(receipts: Dictionary, key: String, sample: Dictionary, dist
 		receipts[key] = {distance = distance, world_time = sample.world_time, north = sample.north, east = sample.east,
 			center_north = 220.0, center_east = sample.center_e, height = sample.height, radius = sample.radius,
 			wind_up = -sample.wind[2], ground_sink = sample.ground_sink, air_sink = sample.air_ned[2]}
+
+
+# A separate authored training case, not the stock preset. Its center at world
+# epoch 180 s is at N=60, E=0: the ordinary eastbound start is N=60, E=-40.
+func _training_transect(backend: String) -> void:
+	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(TRAINING_WEATHER))
+	var checked: Dictionary = Wind.validate(raw)
+	if not _check("convective training weather validates", checked.ok):
+		printerr(checked.errors)
+		return
+	var weather: Dictionary = checked.config
+	var spatial: Dictionary = weather.spatial_wind
+	var thermal: Dictionary = spatial.thermal_field
+	if not _check("training weather contains one existing-law cell", spatial.format == "openrc-spatial-wind v2" and thermal.cells.size() == 1):
+		return
+	var cell: Dictionary = thermal.cells[0]
+	var stock: Dictionary = Wind.preset("spatial-thermal-soaring-v2")
+	if not _check("training cell preserves stock drift and declared envelope", not stock.is_empty()
+			and cell.drift_ne_mps == stock.spatial_wind.thermal_field.cells[0].drift_ne_mps
+			and cell.radius_m == 45.0 and cell.top_agl_m == 200.0 and cell.peak_updraft_mps == 2.5
+			and cell.birth_s == 0.0 and cell.duration_s == 360.0
+			and spatial.identity.epoch_offset_s == 180.0 and thermal.identity.epoch_offset_s == 180.0):
+		return
+	var center_n: float = cell.center_ne_m[0] + cell.drift_ne_mps[0] * 180.0
+	var center_e: float = cell.center_ne_m[1] + cell.drift_ne_mps[1] * 180.0
+	_check("training core is at ordinary eastbound start's centerline", absf(center_n - 60.0) < 1e-10 and absf(center_e) < 1e-10)
+	var background := weather.duplicate(true)
+	background.spatial_wind.thermal_field.cells = []
+	var control := _training_fly(background, false, cell, backend)
+	var flight := _training_fly(weather, true, cell, backend)
+	if control.is_empty() or flight.is_empty():
+		return
+	_check("training pair uses the same fixed control tape and initial airspeed", control.inputs == flight.inputs
+		and absf(control.start_airspeed - SPEED) < 1e-9 and absf(flight.start_airspeed - SPEED) < 1e-9)
+	_check("matching background never climbs", control.climb_s == 0.0 and control.end_sink > 0.2)
+	_check("training core produces a sustained ground climb", flight.longest_climb_s > 0.5 and flight.max_climb_mps > 0.15)
+	_check("training run returns to sinking after the ring", flight.ring.radius_error < 0.2
+		and flight.ring.wind_up < -0.2 and flight.ring.ground_sink > 0.2 and flight.end_sink > 0.2)
+	_check("training cell improves energy and final height", flight.energy_change > control.energy_change + 1.0
+		and flight.end_height > control.end_height + 1.0)
+
+
+func _training_fly(weather: Dictionary, has_cell: bool, cell: Dictionary, backend: String) -> Dictionary:
+	var label := "training-cell" if has_cell else "training-background"
+	var session := Flight.new()
+	session.input_enabled = false
+	session.physics_enabled = false
+	if not _check(label + " accepts weather and backend", session.setup_stage_backend(backend) and session.setup_weather(weather)):
+		session.free()
+		return {}
+	session.setup(STIK)
+	if not _check(label + " accepts Stik", session.is_flyable()):
+		session.free()
+		return {}
+	session.set_start_altitude(100.0)
+	var glide: Dictionary = session.trim_at(SPEED, "glide")
+	if not _check(label + " solves dead-stick trim", glide.ok):
+		session.free()
+		return {}
+	# trim_at() uses the ordinary across-view placement and eastbound heading.
+	session.reset()
+	var sim: Node = session.sim
+	var initial_position := M.v3(60.0, -40.0, -100.0)
+	if not _check(label + " starts at default eastbound location at 240 Hz", session.start_error.is_empty()
+			and sim.tick == 0 and sim.dt() == 1.0 / 240.0 and sim.state.slice(0, 3) == initial_position
+			and session.stage_backend_identity().backend == backend and session.start.mode == "glide"):
+		printerr(session.start_error, " ", session.stage_backend_status())
+		session.free()
+		return {}
+	var inputs: PackedFloat64Array = sim.inputs.duplicate()
+	var start := _training_sample(session, cell, has_cell)
+	var previous := start
+	var max_wind_error := absf(start.wind_up - start.expected_up)
+	var closest_radius: float = start.radius
+	var climb_ticks := 0
+	var run_ticks := 0
+	var longest_ticks := 0
+	var run_start := -1.0
+	var best_start := -1.0
+	var best_end := -1.0
+	var max_climb := 0.0
+	var ring := {radius_error = INF, time_s = -1.0, wind_up = 0.0, ground_sink = 0.0}
+	var stopped := true
+	var ticks := 12 * 240
+	for i: int in ticks:
+		sim.step()
+		if sim.tick != i + 1:
+			break
+		var sample := _training_sample(session, cell, has_cell)
+		max_wind_error = maxf(max_wind_error, absf(sample.wind_up - sample.expected_up))
+		closest_radius = minf(closest_radius, sample.radius)
+		max_climb = maxf(max_climb, -sample.ground_sink)
+		if sample.ground_sink < -0.05:
+			climb_ticks += 1
+			if run_ticks == 0:
+				run_start = sim.time()
+			run_ticks += 1
+			if run_ticks > longest_ticks:
+				longest_ticks = run_ticks
+				best_start = run_start
+				best_end = sim.time()
+		else:
+			run_ticks = 0
+		if sample.east_from_center > 0.0:
+			var distance: float = absf(sample.radius - sqrt(2.0) * 45.0)
+			if distance < ring.radius_error:
+				ring = {radius_error = distance, time_s = sim.time(), wind_up = sample.wind_up,
+					ground_sink = sample.ground_sink}
+		stopped = stopped and sim.inputs == inputs and inputs[3] == 0.0 \
+			and not session.engine_running and sim.aux[Flight.AUX_RPM] == 0.0
+		previous = sample
+	if not _check(label + " completes all ticks with fixed controls and stopped prop", sim.tick == ticks
+			and stopped and sim.fault_reason.is_empty() and session.crash.is_empty()):
+		printerr("tick ", sim.tick, " ", sim.fault_reason)
+		session.free()
+		return {}
+	_check(label + " agrees with the analytic vertical wind", max_wind_error < 1e-9)
+	_check(label + " crosses near core and reaches the outer ring", closest_radius < 3.0 and ring.radius_error < 0.2)
+	var out := {backend = session.stage_backend_identity().backend, inputs = Array(inputs), start_airspeed = start.airspeed,
+		climb_s = float(climb_ticks) * sim.dt(), longest_climb_s = float(longest_ticks) * sim.dt(),
+		climb_start_s = best_start, climb_end_s = best_end, max_climb_mps = max_climb,
+		closest_radius_m = closest_radius, ring = ring, end_sink = previous.ground_sink,
+		end_height = previous.height, energy_change = previous.energy_height - start.energy_height}
+	print("Convective transect ", label, " ", JSON.stringify(out))
+	session.free()
+	return out
+
+
+func _training_sample(session: Node, cell: Dictionary, has_cell: bool) -> Dictionary:
+	var sim: Node = session.sim
+	var state: PackedFloat64Array = sim.state
+	var time: float = sim.time()
+	var wind: PackedFloat64Array = session.wind_at(time, state)
+	var attitude := state.slice(RB.ATT, RB.ATT + 4)
+	var ground := M.q_rotate(attitude, state.slice(RB.VEL, RB.VEL + 3))
+	var air := M.sub(ground, wind)
+	var age: float = 180.0 + time - float(cell.birth_s)
+	var center_n: float = float(cell.center_ne_m[0]) + float(cell.drift_ne_mps[0]) * age
+	var center_e: float = float(cell.center_ne_m[1]) + float(cell.drift_ne_mps[1]) * age
+	var dn: float = state[0] - center_n
+	var de: float = state[1] - center_e
+	var ratio := (dn * dn + de * de) / (45.0 * 45.0)
+	var fraction := age / 360.0
+	var life := pow(4.0 * fraction * (1.0 - fraction), 3)
+	var expected_up := 2.5 * life * pow(sin(-state[2] * PI / 200.0), 2) * (1.0 - ratio) * exp(-ratio) if has_cell else 0.0
+	return {height = -state[2], radius = sqrt(dn * dn + de * de), east_from_center = de,
+		wind_up = -wind[2], expected_up = expected_up, ground_sink = ground[2], airspeed = M.norm(air),
+		energy_height = -state[2] + M.dot(air, air) / (2.0 * sim.gravity)}
 
 
 func _check(label: String, passed: bool) -> bool:

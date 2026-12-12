@@ -65,6 +65,8 @@ def collect(config, now, days=30, weeks=4, floor=20):
     agg = AggStore(config.aggregates_path, read_only=True)
     with closing(raw), closing(agg), agg.read_snapshot():
         commits = agg.rollup_commits()
+        # Earlier receiver packages have no durable ingress heartbeat.
+        read_coverage = getattr(agg, "ingress_coverage", lambda _day: "unknown")
         with raw.read_snapshot():
             status_report_data = status_report(config, now, raw, agg)
         today = datetime.fromtimestamp(int(now), tz=timezone.utc).date()
@@ -75,7 +77,8 @@ def collect(config, now, days=30, weeks=4, floor=20):
             iso = (today - timedelta(days=offset)).isoformat()
             in_window = offset < days
             if in_window:
-                ingest.append({"day": iso, "counts": agg.ingest_counts(iso)})
+                ingest.append({"day": iso, "counts": agg.ingest_counts(iso),
+                               "ingress_coverage": read_coverage(iso) if offset else "pending"})
             tables_by_release = {}
             for key, status in agg.day_statuses(iso).items():
                 release, table = key.split("/", 1)

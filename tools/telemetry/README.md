@@ -42,6 +42,8 @@ Line charts leave gaps at unavailable values and use hollow points for provision
 
 ## Website (GA4)
 
+For an existing property, run `python tools/telemetry/ga4_setup.py plan --property <ID>` with the dashboard's read credential. To register missing definitions, an operator with property Editor access runs `apply --property <ID>` with a separate, short-lived `OPENRC_GA4_SETUP_ACCESS_TOKEN` carrying `analytics.edit`. The tool checks the published stream and existing settings and keeps a private local receipt for reconciliation. Retain this receipt directory across retries. Apply changes reporting prospectively.
+
 The public site reports to GA4 destination `G-4Z11DSB2BV` ([site analytics](../../site/README.md#website-analytics-web-12)). `ga4.py` reads aggregate reports from the [GA4 Data API](https://developers.google.com/analytics/devguides/reporting/data/v1) with the `analytics.readonly` scope; it writes nothing to Google. One-time setup with a service account:
 
 1. In a Google Cloud project, enable the **Google Analytics Data API** (and the **Google Analytics Admin API** if the property ID should be found automatically).
@@ -85,3 +87,7 @@ python -m unittest tools/telemetry/test_ga4.py                       # standard 
 `test_ga4.py` runs the collector against a fake Data/Admin API: report bodies, property discovery, missing custom dimensions, per-report failures, token exchange for both credential types and a verified RS256 assertion. Python 3.12 is required (`dashboard.py` uses its f-string syntax).
 
 The test seeds a receiver database through the real ingest and rollup paths and a GitHub archive through the history tool's own storage functions, then checks the snapshot (no identifiers, small cells combined, missing databases refused), coverage states, alerts, every tab and escaping. The telemetry contracts workflow runs it.
+
+## Private field assessment
+
+Use `cohort_readiness.py <private-snapshot> --release <tag> --start-week <YYYY-Www> --weeks 4` in the receiver environment. It checks consecutive closed weeks, seven daily receipts, complete rollups and the predeclared disclosure floor. Exit 1 means the requested observation needs more evidence. Volunteer enrollment, exclusion records, hardware results and a controlled replay belong with the operator's study record. [Field qualification](../../docs/plans/telemetry/field-audit-2026-12-12.md)

@@ -1,0 +1,131 @@
+--- menu.gd
++++ warm.gd
+@@ -19,0 +20,3 @@
++var journey := 0 # Journey zero primes the normal AppRoot and renderer caches.
++const WINDOW_USEC := 5_000_000
++const CIRCUITS_PER_WARM_JOURNEY := 4
+@@ -40 +43 @@
+-	while Time.get_ticks_usec() - started < 30000000:
++	while Time.get_ticks_usec() - started < WINDOW_USEC:
+@@ -57 +60 @@
+-	var result := {name=what, start_epoch=system_start, end_epoch=Time.get_unix_time_from_system(),wall_s=wall, frames=times.size(),p50_ms=times[times.size()/2],p95_ms=times[ceili(0.95*times.size())-1],worst_ms=times[-1],gpu_positive=gpu.size(),root_gpu_ms_per_s=gpu_usec/1000.0/wall,root_visible_drawcalls_median=root_draws[root_draws.size()/2] if not root_draws.is_empty() else -1,scale=root.scaling_3d_scale, cap=Engine.max_fps,vsync=DisplayServer.window_get_vsync_mode(), focus=root.has_focus()}
++	var result := {journey=journey, name=what, start_epoch=system_start, end_epoch=Time.get_unix_time_from_system(),wall_s=wall, frames=times.size(),p50_ms=times[times.size()/2],p95_ms=times[ceili(0.95*times.size())-1],worst_ms=times[-1],gpu_positive=gpu.size(),root_gpu_ms_per_s=gpu_usec/1000.0/wall,root_visible_drawcalls_median=root_draws[root_draws.size()/2] if not root_draws.is_empty() else -1,scale=root.scaling_3d_scale, cap=Engine.max_fps,vsync=DisplayServer.window_get_vsync_mode(), focus=root.has_focus()}
+@@ -72 +75 @@
+-	var cycles := 3
++	var cycles := 6
+@@ -160,0 +164,2 @@
++		journey = index
++		var journey_start_usec := Time.get_ticks_usec()
+@@ -249,29 +254,8 @@
+-		var paused_start := Time.get_ticks_usec()
+-		app.open_pause()
+-		await _feedback_since(paused_start, "Flight to Pause")
+-		if not app.screens.is_top("pause") or not session.sim.paused or not session.holds.has("menu"):
+-			_fail("Pause acquisition missing")
+-			return
+-		var held_tick: int = session.sim.tick
+-		await _window("pause")
+-		var nested_start := Time.get_ticks_usec()
+-		app.pause_menu.help_button.pressed.emit()
+-		await _feedback_since(nested_start, "Pause to Help")
+-		if not app.screens.is_top("help"):
+-			_fail("Help over Pause missing")
+-			return
+-		await _window("help_over_pause")
+-		var back_start := Time.get_ticks_usec()
+-		app.close_help()
+-		await _feedback_since(back_start, "Help to Pause")
+-		if not app.screens.is_top("pause") or held_tick != session.sim.tick:
+-			_fail("Paused state advanced or failed reveal")
+-			return
+-		var continue_start := Time.get_ticks_usec()
+-		app.continue_flight()
+-		await _feedback_since(continue_start, "Continue")
+-		for active_frame in 3:
+-			await physics_frame
+-		if session.sim.paused or session.sim.tick <= held_tick:
+-			_fail("Flight did not recover at next tick")
+-			return
++		var circuits: Array[Dictionary] = []
++		var repeats := 1 if journey == 0 else CIRCUITS_PER_WARM_JOURNEY
++		for repetition in repeats:
++			var circuit := await _pause_circuit(app, flight, repetition)
++			if circuit.is_empty():
++				return
++			circuits.append(circuit)
++		sample["circuits"] = circuits
+@@ -298,0 +283,15 @@
++		# A common dwell lets queued scene frees and the once-per-second monitors catch up.
++		await create_timer(1.1).timeout
++		sample["journey"] = journey
++		sample["priming"] = journey == 0
++		sample["duration_usec"] = Time.get_ticks_usec() - journey_start_usec
++		sample["settled_home"] = {
++			"epoch": Time.get_unix_time_from_system(),
++			"nodes": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
++			"orphans": int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)),
++			"objects": int(Performance.get_monitor(Performance.OBJECT_COUNT)),
++			"resources": int(Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)),
++			"static_bytes": int(Performance.get_monitor(Performance.MEMORY_STATIC)),
++			"video_bytes": int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)),
++			"trim_cache": flight_session.launch_trim_cache_stats(),
++		}
+@@ -313 +312,2 @@
+-		"cache_state": "fresh process; OS/import/shader cache state uncontrolled",
++		"cache_state": "one fresh process per arm; journey zero primes normal Home/Fly/session resources; following journeys reuse this process; OS/import/shader caches uncontrolled",
++		"process_id": OS.get_process_id(), "window_usec": WINDOW_USEC, "circuits_per_warm_journey": CIRCUITS_PER_WARM_JOURNEY,
+@@ -332,0 +333,54 @@
++
++
++## Programmatic dispatch through normal screen routes. Time each change through the first postdraw.
++func _pause_circuit(app: Node, flight: Node, repetition: int) -> Dictionary:
++	var session: Node = flight.session
++	var result := {"repetition": repetition + 1}
++	var phase := Time.get_ticks_usec()
++	app.open_pause()
++	await _feedback_since(phase, "Flight to Pause")
++	result["open_pause_usec"] = feedback.back().elapsed_us
++	if not app.screens.is_top("pause") or not session.sim.paused or not session.holds.has("menu"):
++		_fail("Pause acquisition missing")
++		return {}
++	var held_tick: int = session.sim.tick
++	if repetition == 0:
++		await _window("pause")
++	phase = Time.get_ticks_usec()
++	app.pause_menu.help_button.pressed.emit()
++	await _feedback_since(phase, "Pause to Help")
++	result["open_help_usec"] = feedback.back().elapsed_us
++	if not app.screens.is_top("help"):
++		_fail("Help over Pause missing")
++		return {}
++	if repetition == 0:
++		await _window("help_over_pause")
++	phase = Time.get_ticks_usec()
++	app.close_help()
++	await _feedback_since(phase, "Help to Pause")
++	result["close_help_usec"] = feedback.back().elapsed_us
++	result["held_tick"] = held_tick
++	result["reveal_tick"] = session.sim.tick
++	if not app.screens.is_top("pause") or held_tick != session.sim.tick:
++		_fail("Paused state advanced or failed reveal")
++		return {}
++	var before_draw := Engine.get_frames_drawn()
++	phase = Time.get_ticks_usec()
++	app.continue_flight()
++	await _feedback_since(phase, "Continue")
++	result["continue_to_postdraw_usec"] = feedback.back().elapsed_us
++	result["first_tick_after_continue_draw"] = session.sim.tick
++	result["holds_after_continue_draw"] = session.holds.duplicate()
++	result["draws_after_continue"] = Engine.get_frames_drawn() - before_draw
++	var camera: Camera3D = flight._camera
++	result["pilot_camera_current"] = is_instance_valid(camera) and camera.is_current()
++	if session.holds.has("menu") or session.sim.paused or not result.pilot_camera_current:
++		_fail("First Continue postdraw did not restore the pilot camera and release the menu hold")
++		return {}
++	for frame in 3:
++		await physics_frame
++	result["tick_after_three_physics_frames"] = session.sim.tick
++	if session.sim.paused or session.sim.tick <= held_tick:
++		_fail("Flight did not recover at next tick")
++		return {}
++	return result

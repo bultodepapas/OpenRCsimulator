@@ -6,7 +6,6 @@ ephemeral session tokens.
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta, timezone
-from hashlib import sha256
 
 from .contract import HISTOGRAM_UPPER_US, ContractError, encode
 
@@ -58,12 +57,15 @@ def unique_events(payloads):
         session = payload["session_id"]
         for event in payload["events"]:
             key = (session, event["seq"])
-            digest = sha256(encode([payload["build"], payload["context"], event])).digest()
-            if key in seen:
-                if seen[key] != digest:
+            previous = seen.get(key)
+            if previous is not None:
+                # Accepted raw data has unique keys. Only a collision needs exact numeric/serialization identity.
+                old_payload, old_event = previous
+                if encode([old_payload["build"], old_payload["context"], old_event]) != encode(
+                        [payload["build"], payload["context"], event]):
                     raise ContractError("conflicting_event")
                 continue
-            seen[key] = digest
+            seen[key] = (payload, event)
             yield payload, event
 
 

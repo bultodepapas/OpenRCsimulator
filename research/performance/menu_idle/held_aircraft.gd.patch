@@ -1,0 +1,154 @@
+--- menu.gd
++++ held_aircraft.gd
+@@ -163 +162,0 @@
+-		await _window("home")
+@@ -256 +255,5 @@
+-		await _window("pause")
++		var held_pixels := await _pixel_views(flight, output)
++		if held_pixels.is_empty():
++			_fail("Held Stik pixel comparison incomplete")
++			return
++		sample["held_pixels"] = held_pixels
+@@ -263 +265,0 @@
+-		await _window("help_over_pause")
+@@ -494,0 +497,140 @@
++
++
++const PixelFrames := preload("res://render/frames.gd")
++const PixelAirplane := preload("res://render/airplane.gd")
++const MODEL_INSPECTION_LAYER := 1 << 19
++
++func _digest(data: PackedByteArray) -> String:
++	var ctx := HashingContext.new()
++	ctx.start(HashingContext.HASH_SHA256)
++	ctx.update(data)
++	return ctx.finish().hex_encode()
++
++func _nodes3d(root3d: Node3D) -> Array[Node3D]:
++	var found: Array[Node3D] = [root3d]
++	for obj: Node in root3d.find_children("*", "Node3D", true, false):
++		found.append(obj as Node3D)
++	return found
++
++func _pose_digest(nodes: Array[Node3D]) -> String:
++	var rows: Array = []
++	for node: Node3D in nodes:
++		rows.append([str(nodes[0].get_path_to(node)), node.transform])
++	return _digest(var_to_bytes(rows))
++
++func _apply_sample(flight: Node, nodes: Array[Node3D], legacy: bool, record: Dictionary) -> void:
++	var pose: Dictionary = flight._last_render_pose
++	var controls: Dictionary = flight.session.surfaces()
++	var model := nodes[0]
++	var errors: Dictionary = flight._airplane.controls.errors
++	record["tick"] = flight.session.sim.tick
++	record["input_sha256"] = _digest(var_to_bytes([pose, controls]))
++	record["model_before"] = _pose_digest(nodes)
++	if legacy:
++		# Reproduce the base statements at 3ddb255eb after the real flight's held presentation.
++		model.transform = PixelFrames.root_transform(pose.basis, pose.pos, flight._cg_model)
++		model.scale = Vector3.ONE * float(flight.workshop_trial.get("scale", 1.0))
++		PixelAirplane.apply_controls(flight._airplane, flight._surface_rotations_for_render(controls), float(controls.get("throttle", 0.0)))
++	else:
++		flight._present_aircraft_root(pose, true)
++		flight._present_controls(controls, true)
++	record["model_after"] = _pose_digest(nodes)
++	record["rod_dictionary_replaced"] = not is_same(errors, flight._airplane.controls.errors)
++
++func _take_pixel_sample(flight: Node, nodes: Array[Node3D], viewport: SubViewport, camera: Camera3D,
++		rect: Rect2i, legacy: bool, include_model: bool, path: String) -> Dictionary:
++	var row := {}
++	await process_frame
++	camera.cull_mask = MODEL_INSPECTION_LAYER if include_model else 0
++	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
++	RenderingServer.frame_pre_draw.connect(_apply_sample.bind(flight, nodes, legacy, row), CONNECT_ONE_SHOT)
++	await RenderingServer.frame_post_draw
++	var image := viewport.get_texture().get_image()
++	if image == null or image.is_empty() or image.get_size() != viewport.size or not row.has("model_after"):
++		return {}
++	image.convert(Image.FORMAT_RGB8)
++	var roi := image.get_region(rect)
++	if roi.save_png(path) != OK:
++		return {}
++	row["pixels_sha256"] = _digest(roi.get_data())
++	row["include_model"] = include_model
++	row["legacy_apply"] = legacy
++	row["camera_sha256"] = _digest(var_to_bytes(camera.global_transform))
++	row["png"] = path.get_file()
++	return row
++
++func _pixel_views(flight: Node, prefix: String) -> Dictionary:
++	var model: Node3D = flight._airplane.root
++	var nodes := _nodes3d(model)
++	var mesh_layers: Dictionary = {}
++	var bounds := AABB()
++	for node: Node3D in nodes:
++		var mesh := node as MeshInstance3D
++		if mesh == null or mesh.mesh == null or not mesh.is_visible_in_tree() or mesh.layers == 0:
++			continue
++		mesh_layers[mesh] = mesh.layers
++		mesh.layers |= MODEL_INSPECTION_LAYER
++		var local := model.global_transform.affine_inverse() * mesh.global_transform * mesh.get_aabb()
++		bounds = local if mesh_layers.size() == 1 else bounds.merge(local)
++	if mesh_layers.size() < 8 or not bounds.has_volume():
++		return {}
++	var vp := SubViewport.new()
++	vp.name = "HeldStikObservation"
++	vp.size = root.size
++	vp.world_3d = root.world_3d
++	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
++	root.add_child(vp)
++	if vp.find_world_3d() != model.get_world_3d():
++		return {}
++	var cam := Camera3D.new()
++	cam.name = "HeldStikFixedCamera"
++	vp.add_child(cam)
++	cam.current = true
++	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
++	cam.size = bounds.size.length() * 0.92
++	cam.near = 0.02
++	cam.far = 100.0
++	cam.cull_mask = MODEL_INSPECTION_LAYER
++	var env := Environment.new()
++	env.background_mode = Environment.BG_COLOR
++	env.background_color = Color(0.08, 0.10, 0.13)
++	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
++	env.ambient_light_color = Color.WHITE
++	env.ambient_light_energy = 0.85
++	cam.environment = env
++	var target := model.to_global(bounds.get_center())
++	var result := {"tick": flight.session.sim.tick, "model_nodes": nodes.size(), "visible_meshes": mesh_layers.size(),
++			"model_bounds": str(bounds), "world": str(model.get_world_3d().get_instance_id()), "pilot_camera_current": flight._camera.is_current(), "views": {}}
++	var angles := {"front": Vector3(1.35, 0.95, 1.55), "rear": Vector3(-0.95, 0.65, -1.60)}
++	for label: String in angles:
++		cam.global_position = target + model.global_basis.orthonormalized() * Vector3(angles[label]).normalized() * bounds.size.length() * 2.4
++		cam.look_at(target, Vector3.UP)
++		await process_frame
++		var pos := cam.unproject_position(model.to_global(bounds.get_endpoint(0)))
++		var projected := Rect2(pos, Vector2.ZERO)
++		for k in 8:
++			projected = projected.expand(cam.unproject_position(model.to_global(bounds.get_endpoint(k))))
++		var rect := Rect2i(projected.grow(8.0)).intersection(Rect2i(Vector2i.ZERO, vp.size))
++		if rect.size.x < 100 or rect.size.y < 100:
++			return {}
++		var view := {"rect":[rect.position.x,rect.position.y,rect.size.x,rect.size.y],"camera_transform":str(cam.global_transform),"frames":{}}
++		# Prime the target and view-dependent shaders. No readback enters the timing studies.
++		for _frame in 4:
++			await process_frame
++			vp.render_target_update_mode = SubViewport.UPDATE_ONCE
++			await RenderingServer.frame_post_draw
++		for pass_name: String in ["C0","A0","C1","A1","empty"]:
++			var row := await _take_pixel_sample(flight, nodes, vp, cam, rect, pass_name.begins_with("A"), pass_name != "empty",
++					prefix + "." + label + "." + pass_name + ".png")
++			if row.is_empty() or row.tick != result.tick or row.rod_dictionary_replaced != pass_name.begins_with("A"):
++				print("pixel observation failed at ", label, "/", pass_name, " ", row)
++				return {}
++			view.frames[pass_name] = row
++		result.views[label] = view
++	for mesh: MeshInstance3D in mesh_layers:
++		mesh.layers = mesh_layers[mesh]
++	vp.queue_free()
++	await process_frame
++	if not flight.session.sim.paused or not flight.session.holds.has("menu"):
++		return {}
++	return result

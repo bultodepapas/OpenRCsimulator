@@ -1,7 +1,7 @@
 # Entry point (MENU-PLAN §8/§9, steps UI-01a/01b/01d). It decides the route before loading any menu:
 # - --input-report[=path]: standalone input diagnostics (F1), no field, flight or preferences;
 # - user arguments after `--` (--trace, --capture, --frametimes, --scripted, --inspect, --quick-flight, ...):
-#   the flight scene starts at once, exactly as before, in English, without reading or writing preferences;
+#   the flight scene starts at once in English, without player settings; manual approaches also load controller profiles;
 # - no user arguments: the Home screen in the saved language (English by default, whatever the OS locale);
 #   Fly creates the flight scene with the aircraft chosen on Home (remembered in the settings), Quit closes the app.
 #   The direct route flies `--aircraft=<id>` or the Ugly Stik (main.gd reads it).
@@ -456,6 +456,8 @@ func _ready() -> void:
 			printerr("Failure options currently support fixed-wing aircraft only.")
 			get_tree().quit(ERR_INVALID_PARAMETER)
 			return
+		if user_args.has("--approach=east") or user_args.has("--approach=west"):
+			_initialize_controllers() # the opt-in manual approach uses the same calibrated controls as Home
 		start_flight()
 		return
 	renderer_guard_path = preferences_path + ".renderer"
@@ -521,20 +523,7 @@ func _ready() -> void:
 		if restoring_focus and id not in ["home", "pause", "loading"]:
 			menu_audio.play(&"back"))
 	_apply_presentation(display_preferences.config)
-	controllers = ControllerService.new()
-	controllers.allow_automatic_selection = func() -> bool:
-		return flight == null and ground_vehicle == null and _workshop_screens.is_empty() \
-			and (screens.top() == null or screens.is_top("home"))
-	if preferences_path != Preferences.DEFAULT_PATH:
-		controllers.store = ControllerService.Store.new(preferences_path + ".controllers", preferences_path + ".legacy_rc")
-	controllers.ui_selection_changed.connect(_controller_ui_changed)
-	controllers.flight_selection_changed.connect(_update_controller_home)
-	controllers.flight_selection_changed.connect(func() -> void: _clear_controller_actions(false))
-	controllers.registry.devices_changed.connect(_update_controller_home)
-	controllers.continuity_lost.connect(func() -> void:
-		_clear_controller_actions()
-		open_pause.call_deferred())
-	add_child(controllers)
+	_initialize_controllers()
 	preferences = Preferences.load_from(preferences_path)
 	landscape_id = preferences.landscape
 	if field_path == FieldLoader.DEFAULT_PATH:
@@ -558,6 +547,23 @@ func _ready() -> void:
 		return
 	show_home()
 	_start_update_check()
+
+
+func _initialize_controllers() -> void:
+	controllers = ControllerService.new()
+	controllers.allow_automatic_selection = func() -> bool:
+		return flight == null and ground_vehicle == null and _workshop_screens.is_empty() \
+			and (screens.top() == null or screens.is_top("home"))
+	if preferences_path != Preferences.DEFAULT_PATH:
+		controllers.store = ControllerService.Store.new(preferences_path + ".controllers", preferences_path + ".legacy_rc")
+	controllers.ui_selection_changed.connect(_controller_ui_changed)
+	controllers.flight_selection_changed.connect(_update_controller_home)
+	controllers.flight_selection_changed.connect(func() -> void: _clear_controller_actions(false))
+	controllers.registry.devices_changed.connect(_update_controller_home)
+	controllers.continuity_lost.connect(func() -> void:
+		_clear_controller_actions()
+		open_pause.call_deferred())
+	add_child(controllers)
 
 
 func _process(_delta: float) -> void:
@@ -3645,7 +3651,9 @@ func _telemetry_context() -> Dictionary:
 		and not get_tree().paused and not simulation_paused and not menu_over_activity \
 		and not minimized and bool(window_focus_probe.call())
 	var input_class := "unknown"
-	if controllers != null and controllers.get("registry") != null:
+	if activity != null and activity.has_method("telemetry_input_class"):
+		input_class = activity.call("telemetry_input_class")
+	elif controllers != null and controllers.get("registry") != null:
 		var flight_device: int = controllers.registry.selected_device_id("flight")
 		if flight_device < 0:
 			input_class = "keyboard"

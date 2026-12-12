@@ -2036,7 +2036,7 @@ func _refresh_telemetry_status_text() -> void:
 	if current == "unavailable":
 		lines.append(tr("Telemetry is not available in this build."))
 	elif current == "on":
-		lines.append(tr("Telemetry is on. Batches sent this session: %d.") % int(_telemetry_state.get("sent", 0)))
+		lines.append(tr("Telemetry is on for this launch. Batches sent this session: %d.") % int(_telemetry_state.get("sent", 0)))
 	elif current == "ask":
 		lines.append(tr("Telemetry is off until you choose."))
 	elif reason == "locale":

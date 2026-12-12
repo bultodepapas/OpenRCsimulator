@@ -53,7 +53,7 @@ class RateLimiter:
 
     @staticmethod
     def _wait(deficit, rate):
-        if rate <= 0:
+        if deficit >= rate * ROTATE_SECONDS:
             return ROTATE_SECONDS
         return max(1, min(ROTATE_SECONDS, math.ceil(deficit / rate)))
 
@@ -62,6 +62,13 @@ class RateLimiter:
             self._key = self._key_source()
             self._key_born = now
             self._clients = {}
+
+    def maintain(self):
+        """Drop expired client buckets even without traffic. Return seconds until the next rotation."""
+        with self._lock:
+            now = self._monotonic()
+            self._rotate_if_due(now)
+            return max(0.0, self.rotate_seconds - (now - self._key_born))
 
     def _prune(self, now):
         idle = []

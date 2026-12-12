@@ -69,7 +69,7 @@ def validate_daily(value, today):
     seen = set()
     for row in rows(value, 15, ("day", "views", "uniques", "status")):
         observed = day(row["day"])
-        if observed in seen or not 0 <= (today - observed).days <= 14:
+        if observed in seen or observed > today:
             raise ValueError("Unexpected private GitHub daily range")
         status = "partial" if observed == today else "observed_after_day"
         if row["status"] != status:
@@ -77,6 +77,10 @@ def validate_daily(value, today):
         count(row["views"])
         count(row["uniques"])
         seen.add(observed)
+    # GitHub may deliver its two-week window several days behind collection.
+    # Keep the real bucket dates. A stale window cannot refresh a private source.
+    if seen and ((max(seen) - min(seen)).days > 14 or (today - max(seen)).days > 14):
+        raise ValueError("Unexpected private GitHub daily range")
 
 
 def validate_community(value, finished):
@@ -145,10 +149,11 @@ def validate_payload(payload, now):
     return sources
 
 
-def save_community(db, data, started, finished, *, replace_catalogue):
+def save_community(db, data, started, finished, *, replace_catalogue, save_counters):
     observation = history.add_observation(db, "community", started, finished)
-    db.execute("INSERT INTO repo_counters VALUES (?, ?, ?, ?, ?)",
-               (observation, *(data["counters"][key] for key in COUNTERS)))
+    if save_counters:
+        db.execute("INSERT INTO repo_counters VALUES (?, ?, ?, ?, ?)",
+                   (observation, *(data["counters"][key] for key in COUNTERS)))
     db.executemany("INSERT INTO popular_referrers VALUES (?, ?, ?, ?)", [
         (observation, row["referrer"], row["count"], row["uniques"]) for row in data["referrers"]
     ])
@@ -185,10 +190,9 @@ def import_private(path, payload, now):
                 public = db.execute("SELECT MAX(finished_utc) FROM observations "
                                     "WHERE kind = 'public community'").fetchone()[0]
                 # A list read during overlapping collections cannot be ordered by completion time.
-                if public is not None and started <= public <= finished:
-                    continue
                 save_community(db, source["data"], started, finished,
-                               replace_catalogue=public is None or public < started)
+                               replace_catalogue=public is None or public < started,
+                               save_counters=public is None or not started <= public <= finished)
             else:
                 savers[kind](db, source["data"], started, finished)
             attempt = db.execute("SELECT MAX(finished_utc) FROM attempts WHERE kind = ?", (kind,)).fetchone()[0]

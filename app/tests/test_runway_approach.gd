@@ -10,10 +10,23 @@ const WindField := preload("res://physics/wind_field.gd")
 const Air := preload("res://physics/air_data.gd")
 const M := preload("res://physics/math3d.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
+const ControllerService := preload("res://input/controller_service.gd")
+const ControllerProfile := preload("res://input/controller_profile.gd")
 const GUSTY_FINAL := "res://data/scenarios/gusty_crosswind_final_v1.json"
+const DT := 1.0 / 240.0
 
 var checks: int = 0
 var failures: int = 0
+
+
+# Replace only device enumeration, after the production AppRoot initializes the service.
+class ApproachApp extends "res://app_root.gd":
+	var observed: Array = []
+
+	func _initialize_controllers() -> void:
+		super()
+		controllers.enumerate_devices = func() -> Array: return observed
+		controllers.refresh()
 
 
 func check(label: String, passed: bool, detail: String = "") -> void:
@@ -135,6 +148,114 @@ func _direct_main() -> void:
 	await process_frame
 
 
+func _direct_app() -> void:
+	var prefs := "user://runway_approach_%d.cfg" % Time.get_ticks_usec()
+	var device := {"id": 91, "name": "Synthetic calibrated radio", "guid": "approach-radio", "kind": "radio",
+		"known": false, "vendor_id": 700, "product_id": 91, "serial_number": "approach-serial"}
+	var profile := ControllerProfile.defaults("radio", "radio_custom")
+	profile.association = {"serial_number": device.serial_number, "vendor_id": 700, "product_id": 91}
+	profile.roll.axis = 7 # distinguish the saved mapping from the default axis 0
+	var store := ControllerService.Store.new(prefs + ".controllers", prefs + ".legacy_rc")
+	var saved: Dictionary = store.save_profile(profile)
+	check("calibrated radio fixture saves", saved.get("ok", false), str(saved))
+	var saved_bytes := FileAccess.get_file_as_bytes(prefs + ".controllers")
+	var app := ApproachApp.new()
+	app.preferences_path = prefs
+	app.user_args = PackedStringArray(["--approach=west", "--weather-file=" + GUSTY_FINAL,
+		"--physics-backend=gdscript_reference", "--soundscape=off", "--smoke=off",
+		"--crash-effects=off", "--accident-report=off", "--scenery_audio=off"])
+	app.observed = [device]
+	root.add_child(app)
+	var deadline: int = Time.get_ticks_msec() + 120000
+	while is_instance_valid(app.flight) and not app.flight.startup_complete and Time.get_ticks_msec() < deadline:
+		await process_frame
+	var ready: bool = is_instance_valid(app.flight) and app.flight.startup_complete \
+		and app.flight.startup_error.is_empty() and is_instance_valid(app.flight.session) and app.flight.session.is_flyable()
+	check("direct AppRoot publishes the manual approach", ready)
+	if ready:
+		var session: Node = app.flight.session
+		session.set_physics_process(false)
+		session.sim.set_physics_process(false)
+		var axes := {0: -0.8, 7: 0.0, 1: 0.0, 3: 0.0, 2: -1.0}
+		session.read_axis = func(_id: int, axis: int) -> float: return float(axes.get(axis, 0.0))
+		session.read_button = func(_id: int, _button: int) -> bool: return false
+		check("direct approach automatically selects and attaches the saved radio", app.controllers != null \
+			and app.controllers.registry.selected_device_id("flight") == 91 and app.controllers.session == session \
+			and session.external_controller_selection and session.radio.connected and session.radio.device_id == 91 \
+			and session.radio.profile.profile_id == profile.profile_id and session.radio.profile.roll.axis == 7)
+		check("direct approach connects calibration persistence", session.persist_controller_profile.is_valid() \
+			and session.persist_full_controller_profile.is_valid() and session.start_calibration())
+		session.cancel_calibration()
+		await process_frame # the normal deferred launch check opens Pause until the radio is ready
+		check("unready radio holds the approach with Controls available", session.sim.paused and not session.radio.armed \
+			and app.screens.is_top("pause") and app.pause_menu.controls_button.visible)
+		app.open_controls()
+		var setup: Node = app.screens.top()
+		check("approach Controls opens the saved radio and calibration", app.screens.is_top("controls") \
+			and setup.current_profile().get("profile_id", "") == profile.profile_id \
+			and setup.calibrate_button.visible and not setup.calibrate_button.disabled)
+		if app.screens.is_top("controls"):
+			app.screens.pop()
+		app.continue_flight()
+		check("Continue cannot bypass radio readiness", session.sim.paused and app.screens.is_top("pause"))
+		for channel: String in ["roll", "pitch", "yaw", "throttle"]:
+			var axis: int = int(session.radio.profile[channel].axis)
+			session.radio.on_motion(91, axis, float(axes.get(axis, 0.0)))
+		for _i in 60:
+			session._physics_process(DT)
+		check("fresh low-throttle radio evidence arms under the menu hold", session.radio.armed and session.sim.paused)
+		app.continue_flight()
+		check("explicit Continue releases the armed radio", not session.sim.paused and app.screens.top() == null)
+		axes[7] = 0.65
+		session._physics_process(DT)
+		check("saved roll mapping drives live flight input", session.commands.roll > 0.0)
+		app.observed.clear()
+		app.controllers.refresh()
+		check("radio loss pauses without falling back to keyboard", session.sim.paused and session._controller_lost \
+			and not session.radio.connected and session.commands.throttle == 0.0)
+		app.observed.append(device)
+		app.controllers.refresh()
+		check("reconnection does not silently reclaim the active flight", app.controllers.registry.selected_device_id("flight") == -1 \
+			and session._controller_lost and session.sim.paused)
+	check("approach selection does not rewrite the saved profile", FileAccess.get_file_as_bytes(prefs + ".controllers") == saved_bytes)
+	if is_instance_valid(app.flight) and app.flight.recorder != null:
+		app.flight.recorder.detach()
+	app.free()
+	await process_frame
+	for suffix: String in ["", ".controllers", ".controllers.tmp", ".controllers.rollback", ".legacy_rc"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(prefs + suffix))
+
+	app = ApproachApp.new()
+	app.preferences_path = prefs
+	app.user_args = PackedStringArray(["--approach=east", "--physics-backend=gdscript_reference", "--soundscape=off",
+		"--smoke=off", "--crash-effects=off", "--accident-report=off", "--scenery_audio=off"])
+	root.add_child(app)
+	check("eastbound approach keeps keyboard flight available without a controller", app.controllers != null \
+		and app.controllers.registry.selected_device_id("flight") == -1 and is_instance_valid(app.flight) \
+		and is_instance_valid(app.flight.session) and app.controllers.session == app.flight.session \
+		and app.flight.session.input_enabled and not app.flight.session.radio.connected \
+		and not app.flight.session.sim.paused and app.screens.top() == null)
+	if is_instance_valid(app.flight) and app.flight.recorder != null:
+		app.flight.recorder.detach()
+	app.free()
+	await process_frame
+
+	# A different direct route retains its previous controller ownership.
+	app = ApproachApp.new()
+	app.preferences_path = prefs
+	app.user_args = PackedStringArray(["--start=airborne", "--physics-backend=gdscript_reference", "--soundscape=off",
+		"--smoke=off", "--crash-effects=off", "--accident-report=off", "--scenery_audio=off"])
+	app.observed = [device]
+	root.add_child(app)
+	check("ordinary direct flight retains its existing controller path", app.controllers == null \
+		and is_instance_valid(app.flight) and is_instance_valid(app.flight.session) \
+		and not app.flight.session.external_controller_selection)
+	if is_instance_valid(app.flight) and app.flight.recorder != null:
+		app.flight.recorder.detach()
+	app.free()
+	await process_frame
+
+
 func _check_gusty_final(session: Node) -> void:
 	var config: Dictionary = session.weather_configuration().duplicate(true)
 	config.spatial_wind.gusts.events = []
@@ -181,6 +302,7 @@ func _run() -> void:
 		_refused_weather(loaded.field, 0.0, "excess crosswind")
 		_refused_weather(loaded.field, 90.0, "excess headwind")
 		await _direct_main()
+		await _direct_app()
 	Engine.physics_ticks_per_second = old_hz
 	print("Runway approach: %d checks, %d failed" % [checks, failures])
 	quit(1 if failures > 0 else 0)
