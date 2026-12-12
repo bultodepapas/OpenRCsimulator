@@ -6,8 +6,10 @@ const Selector := preload("res://render/lighting/scene_light_selector.gd")
 
 class Field extends Node3D:
 	var _occupancy: Occupancy
+	var refresh: Callable
 	func owns_direct_light(light: Light3D) -> bool: return is_ancestor_of(light)
-	func refresh_scene_lights() -> void: pass
+	func refresh_scene_lights() -> void:
+		if refresh.is_valid(): refresh.call()
 
 var _failures := 0
 
@@ -33,6 +35,8 @@ func _select(field: Field, lights: Array[SpotLight3D], level: int) -> Dictionary
 			"costs": {"world/spot": 2 if pair else 1}, "bounds": Occupancy.light_bounds(lights[i])}
 		if pair:
 			group.bounds = group.bounds.merge(Occupancy.light_bounds(lights[i + 1]))
+		else:
+			group.light = lights[i]
 		groups.append(group)
 	var cap := 2 if level == 1 else 12
 	var envelope := {"limits": {"world/spot": cap, "world/omni": cap}, "paired": 8,
@@ -132,6 +136,40 @@ func _run() -> void:
 		and busy.denied.size() == 1, "peer crossing costs only the overlapping card one spot")
 	peer.position.x = 2.0
 	_check(_select(field, lights, 5).used["world/spot"] == 10, "moving back releases the first card")
+	if rendered:
+		field.refresh = func() -> void: _select(field, lights, 5)
+		for i in 8: lights[i].light_color = Color.GREEN if i == 7 else Color.RED
+		await RenderingServer.frame_post_draw
+		var first_card := Vector2i(camera.unproject_position(Vector3(-2, 0, 0)))
+		var before_green := view.get_texture().get_image().get_pixelv(first_card).g
+		field._occupancy.poll_receiver_changes()
+		peer.position.x = -2.0
+		await RenderingServer.frame_post_draw
+		var blocked_green := view.get_texture().get_image().get_pixelv(first_card).g
+		_check(not lights[7].visible and lights[8].visible and before_green - blocked_green > 0.01,
+			"the first draw after a late peer move withdraws the overlapping green spot")
+		peer.position.x = 2.0
+		await RenderingServer.frame_post_draw
+		var restored_green := view.get_texture().get_image().get_pixelv(first_card).g
+		_check(lights[7].visible and restored_green - blocked_green > 0.01, "the next draw restores the released green spot")
+		print("First-card green before, blocked, restored: ", [before_green, blocked_green, restored_green])
+		lights[8].position.x = -2.0
+		await RenderingServer.frame_post_draw
+		_check(not lights[8].visible, "a managed lamp moving onto full turf loses its spill before draw")
+		lights[8].position.x = 2.0
+		await RenderingServer.frame_post_draw
+		_check(lights[8].visible, "a denied lamp moving back regains its spill before draw")
+		field.refresh = Callable()
+	peer.free()
+	for kind: String in ["omni", "spot"]:
+		var full := {"id": "full", "importance": 1, "minimum": 1, "costs": {}}
+		full.costs["world/" + kind] = 8
+		var mixed := {"id": "mixed", "importance": 2, "minimum": 1, "costs": {"world/omni": 1, "world/spot": 1}}
+		var envelope := {"limits": {"world/omni": 12, "world/spot": 12}, "fixed": {"world/omni": 0, "world/spot": 0}, "paired": 8}
+		field._occupancy.charge_receivers([full, mixed], envelope)
+		var receipt := Selector.select([full, mixed], 5, envelope.limits, envelope.fixed)
+		_check(receipt.ok and receipt.grants.size() == 1 and str(receipt.denied.get("mixed", "")).ends_with("/" + kind),
+			"a full %s receiver rejects the entire mixed group" % kind)
 	field._occupancy.detach()
 	field._occupancy = null
 	view.free()

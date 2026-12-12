@@ -261,7 +261,8 @@ func _refresh_budget(index: int, powered: bool) -> bool:
 		var signature := hash(facts)
 		view_changed = signature != _view_signature
 		_view_signature = signature
-	if _occupancy != null: _occupancy.poll_receiver_changes()
+	if _occupancy != null and _occupancy.exact_pairing and DisplayServer.get_name() == "headless":
+		_occupancy.poll_receiver_changes()
 	var peers := _occupancy.revision if _occupancy != null else -1
 	var marker := _marker_id(index)
 	var damage := _club_fixtures.damage_revision if is_instance_valid(_club_fixtures) else -1

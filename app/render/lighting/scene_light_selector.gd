@@ -5,7 +5,7 @@ extends RefCounted
 
 const MAX_GROUPS := 2048
 const MAX_SCOPES := 8192
-const MAX_GROUP_SCOPES := 128
+const MAX_GROUP_SCOPES := 256 # Both native types can each overlap 96 exact receivers plus the views.
 const MAX_COUNT := 65535
 
 
