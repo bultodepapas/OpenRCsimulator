@@ -1,0 +1,10 @@
+[Unit]
+Description=Observe the 48-hour disposable OpenRC retention rehearsal %i
+
+[Timer]
+OnCalendar=*-*-* *:*:00 UTC
+AccuracySec=2s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

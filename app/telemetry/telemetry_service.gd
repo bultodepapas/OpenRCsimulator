@@ -321,6 +321,8 @@ func _expire_unsealed(now: int) -> void:
 		if int(_error_origins[category]) <= cutoff:
 			_error_origins.erase(category)
 			_errors.erase(category)
+			if _errors.is_empty():
+				_error_context = {}
 	if _window != null and _window_origin <= cutoff:
 		_window = null
 		_window_origin = -1

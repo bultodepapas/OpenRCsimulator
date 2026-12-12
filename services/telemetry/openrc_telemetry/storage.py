@@ -172,6 +172,7 @@ class RawStore(_Db):
                 if stored is not None:
                     return "duplicate" if stored[0] == digest else "conflict"
                 if self._size(conn) >= self.max_bytes:
+                    seqs = tuple(seqs)
                     slots = ",".join("?" for _ in seqs)
                     collision = conn.execute(f"SELECT 1 FROM events WHERE session_id=? AND seq IN ({slots}) LIMIT 1",
                                              (session_id, *seqs)).fetchone()
@@ -222,7 +223,8 @@ class RawStore(_Db):
 
 
 class AggStore(_Db):
-    pragmas = ("PRAGMA synchronous=FULL", "PRAGMA foreign_keys=ON", "PRAGMA busy_timeout=5000")
+    pragmas = ("PRAGMA synchronous=FULL", "PRAGMA secure_delete=ON", "PRAGMA foreign_keys=ON",
+               "PRAGMA busy_timeout=5000")
     schema = """
     CREATE TABLE IF NOT EXISTS daily_status(
         day TEXT NOT NULL, release_id TEXT NOT NULL, tbl TEXT NOT NULL, status TEXT NOT NULL,
@@ -395,7 +397,9 @@ class AggStore(_Db):
             for table in ("daily_gpu", "daily_vehicle", "daily_status", "ingest_counts", "ingress_coverage", "daily_cells", "daily_rollup"):
                 deleted += conn.execute(f"DELETE FROM {table} WHERE day <= ?", (cutoff,)).rowcount
             self._expire_publication_content(conn, cutoff)
-        return {"deleted_aggregate_rows": deleted}
+        with self.connection() as conn:
+            checkpoint = conn.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()
+        return {"deleted_aggregate_rows": deleted, "aggregate_checkpoint_busy": bool(checkpoint and checkpoint[0])}
 
     # TELEM-20 ingest counters: ID-free (day, fixed category) totals ------------------------
 
@@ -411,10 +415,6 @@ class AggStore(_Db):
                     "ON CONFLICT(day) DO UPDATE SET interrupted=interrupted OR excluded.interrupted "
                     "OR last_second != excluded.first_second OR ?, first_second=min(first_second,excluded.first_second), "
                     "last_second=max(last_second,excluded.last_second)", (day, first, last, interrupted, startup))
-            affected = {day for day, category, count in items if count and category in {
-                "rate_limited", "storage_unavailable", "internal_unavailable", "suspended_all",
-                "suspended_release", "rejected:unapproved_release", "rejected:schema"}}
-            conn.executemany("UPDATE ingress_coverage SET interrupted=1 WHERE day=?", [(day,) for day in affected])
             if uncertain_days:
                 conn.execute("UPDATE ingress_coverage SET interrupted=1 WHERE day BETWEEN ? AND ?", uncertain_days)
 
@@ -427,7 +427,14 @@ class AggStore(_Db):
                                (day,)).fetchone()
             if row is None:
                 return "unknown"
-            return "verified" if row == (0, 86400, 0) else "partial"
+            if row != (0, 86400, 0):
+                return "partial"
+            # A flush spanning midnight can persist a refusal before its day receives a heartbeat.
+            interruption = conn.execute(
+                "SELECT 1 FROM ingest_counts WHERE day=? AND count>0 AND category IN "
+                "('rate_limited','storage_unavailable','internal_unavailable','suspended_all',"
+                "'suspended_release','rejected:unapproved_release','rejected:schema') LIMIT 1", (day,)).fetchone()
+            return "partial" if interruption else "verified"
 
     def ingest_counts(self, day):
         with self.connection() as conn:

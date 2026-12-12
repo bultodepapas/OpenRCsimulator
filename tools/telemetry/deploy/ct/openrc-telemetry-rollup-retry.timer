@@ -1,0 +1,9 @@
+[Unit]
+Description=Recover a missed OpenRC rollup before its 47-hour deadline
+
+[Timer]
+OnCalendar=*-*-* 02..22:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

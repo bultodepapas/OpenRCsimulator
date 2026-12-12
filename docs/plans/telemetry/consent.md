@@ -1,6 +1,6 @@
 # Consent, transparency and player control
 
-Scope: the first-launch choice, Settings controls, exact notice and consent acceptance. The [data contract](data-contract.md) owns schema and notice compatibility; the [qualification plan](../telemetry.md#completion-plan-telem-1626) owns remaining rollout gates.
+This guide covers the launch choice, Settings controls, notice text and consent acceptance. The [data contract](data-contract.md) owns schema and notice compatibility; the [qualification plan](../telemetry.md#completion-plan-telem-1626) owns remaining rollout gates.
 
 ## Product decision
 
@@ -10,7 +10,7 @@ The choice appears over Home after the intro fades and held skip inputs are rele
 
 ## Shipped copy
 
-The [notice screen](../../../app/ui/telemetry_screen.gd) supplies the English text. `%s` in the first-launch disclosure is the configured operator.
+The [notice screen](../../../app/ui/telemetry_screen.gd) supplies the English text. `%s` in the launch disclosure is the configured operator.
 
 **Help improve OpenRC Simulator**
 
@@ -30,7 +30,7 @@ The [notice screen](../../../app/ui/telemetry_screen.gd) supplies the English te
 >
 > Operator: %s · Contact: %s · Receiving service: %s
 
-The Spanish title is **Ayúdanos a mejorar OpenRC Simulator**. The recommendation is **Recomendado: compartir telemetría técnica.** The choices are **Continuar sin telemetría** and **Activar la telemetría y continuar**. **Ver exactamente lo que enviamos** and **Aviso de privacidad** are also available in **Ajustes → Interfaz**. [Full Spanish copy](../../../app/i18n/es.po)
+The Spanish title is **Ayúdanos a mejorar OpenRC Simulator**. The recommendation is **Recomendamos compartir telemetría técnica durante esta ejecución.** The choices are **Continuar sin telemetría** and **Activar la telemetría y continuar**. **Ver exactamente lo que enviamos** and **Aviso de privacidad** are also available in **Ajustes → Interfaz**. [Full Spanish copy](../../../app/i18n/es.po)
 
 ## Languages
 
@@ -70,7 +70,7 @@ Temporary session codes link raw observations, and hardware combinations can be 
 
 A batch’s notice version is the client’s assertion. The dated ICO guidance informs the design. Before activation, the operator must review actual distribution, recipients, choices concerning children, regional requirements and whether local consent evidence suffices. Review material changes to scope or recipients. Keep stable identifiers out of consent evidence and never use IP geolocation to weaken the choice. [Privacy research and ICO consent rationale](../../research/telemetry/TELEM-00/privacy.md#p10)
 
-The network host sees the connection IP. The [receiver](../../../services/telemetry/openrc_telemetry/ingress.py) omits IP and user agent from telemetry records and logs fixed categories without request bodies. The [abuse limiter](../../../services/telemetry/openrc_telemetry/limits.py) holds a keyed hash (HMAC) of the address in memory. It checks the 15-minute rotation deadline only on a later request. Idle keys and buckets can outlive the published limit. Enforcing idle expiry and proving retention across logs, backups, restores and other readable copies remain open. Name deployed hosting/proxy practices in the notice and change an incompatible provider before enablement. [Retention contract](data-contract.md#retention-and-aggregation-lifetimes) · [Operator drill](delivery.md#retention-and-logging-feasibility)
+The network host sees the connection IP. The [receiver](../../../services/telemetry/openrc_telemetry/ingress.py) omits IP and user agent from telemetry records and logs fixed categories without request bodies. The [abuse limiter](../../../services/telemetry/openrc_telemetry/limits.py) holds a keyed hash (HMAC) of the address in memory. The receiver checks the 15-minute rotation deadline during requests and on an independent timer while idle. Deployment evidence must cover timer operation, upstream connection logs, backups, restores and other readable copies. Name deployed hosting/proxy practices in the notice and change an incompatible provider before enablement. [Retention contract](data-contract.md#retention-and-aggregation-lifetimes) · [Operator drill](delivery.md#retention-and-logging-feasibility)
 
 ## Manual diagnostics and crash reporting
 

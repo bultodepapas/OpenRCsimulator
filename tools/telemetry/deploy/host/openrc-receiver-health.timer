@@ -1,0 +1,8 @@
+[Unit]
+Description=Check receiver incidents independently of optional analytics
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=5min
+AccuracySec=15s
+[Install]
+WantedBy=timers.target

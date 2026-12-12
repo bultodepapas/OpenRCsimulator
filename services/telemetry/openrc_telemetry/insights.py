@@ -236,10 +236,13 @@ def collect(agg, week, release_id, floor=MIN_TOKENS, *, now=None):
         raise ContractError("cohort_floor")
     days = [d.isoformat() for d in parse_week(week)]
     check_release(release_id)
+    stamp = now if now is not None else datetime.now(timezone.utc).timestamp()
+    today = datetime.fromtimestamp(stamp, timezone.utc).date().isoformat()
     rows, covered = {}, []
     for day in days:
         status = agg.cells_status(day, release_id)
-        covered.append({"day": day, "status": status or "missing"})
+        covered.append({"day": day, "status": status or "missing",
+                        "ingress_coverage": "pending" if day >= today else agg.ingress_coverage(day)})
         if status == "ready":
             rows[day] = agg.get_cells(day, release_id)
     tables = {}
@@ -248,7 +251,7 @@ def collect(agg, week, release_id, floor=MIN_TOKENS, *, now=None):
         if published or combined:
             tables[table] = {"published": published, "combined": combined}
     return {"insights_version": 2, "week": week, "release_id": release_id, "floor": floor,
-            "week_closed": week_closed(week, now if now is not None else datetime.now(timezone.utc).timestamp()),
+            "week_closed": week_closed(week, stamp),
             "days": covered, "tables": tables}
 
 
@@ -320,8 +323,8 @@ def render(data):
     if data["floor"] < MIN_TOKENS:
         lines += ["", f"**Private floor {data['floor']} (below the public floor of {MIN_TOKENS}): do not publish "
                   "this report outside the operations repository.**"]
-    lines += ["", "## Day coverage", "", "| UTC day | Cells |", "| --- | --- |"]
-    lines += [f"| {d['day']} | {d['status']} |" for d in data["days"]]
+    lines += ["", "## Day coverage", "", "| UTC day | Cells | Receiver coverage |", "| --- | --- | --- |"]
+    lines += [f"| {d['day']} | {d['status']} | {d.get('ingress_coverage', 'unknown')} |" for d in data["days"]]
     for heading, tables in SECTIONS:
         lines += ["", f"## {heading}"]
         for table in tables:

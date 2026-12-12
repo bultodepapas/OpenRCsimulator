@@ -36,6 +36,36 @@ For a **lift-and-sink transect**, start the ordinary eastbound flight at 100 m. 
 
 For comparison, use `--weather=calm`. The wind triangle holds at the initial instant. Wind can change as the aircraft descends or as weather evolves. A start with excessive crosswind or no positive groundspeed along the final is refused. [Available spatial weather](../../app/physics/wind_spatial_presets.gd)
 
+### Land into the wind or with a tailwind
+
+The stock **Steady breeze** preset blows **from the west at 3 m/s**. Fly the two commands separately to feel the change on the same strip. The westbound approach has a headwind and the eastbound approach has a tailwind. Use `--weather=calm` for the middle condition.
+
+```sh
+"$(app/get-godot.sh)" --path app -- --approach=west --weather=steady
+"$(app/get-godot.sh)" --path app -- --approach=east --weather=steady
+```
+
+At the same airspeed, the along-runway ground speed equals the along-runway air velocity plus the wind component. Aerodynamic forces use air-relative velocity. Tire slip and rolling resistance use each wheel’s ground-relative velocity. A steady tailwind therefore carries the aircraft farther during a given flare and gives the wheels more ground speed to dissipate on contact. In wind shear the airspeed can also change during the approach. [Air data](../../app/physics/air_data.gd) · [Wheel kinematics](../../app/physics/ground_wheels.gd)
+
+The following controlled eastbound Stik flights used the same 12 m/s trimmed entry, 6 m above the field and 94 m before the threshold. Each flight received the same recorded sequence of stick and throttle commands through touchdown. Touchdown location is the first wheel crossing relative to the near threshold. Negative distances are short of the runway.
+
+| Uniform wind along the runway | Ground speed at entry | Airspeed at contact | Ground speed at contact | First wheel contact from threshold |
+| --- | ---: | ---: | ---: | ---: |
+| 3 m/s headwind | 9.0 m/s | 10.4 m/s | 7.40 m/s | −16.2 m |
+| Calm | 12.0 m/s | 10.4 m/s | 10.40 m/s | +10.8 m |
+| 3 m/s tailwind | 15.0 m/s | 10.4 m/s | 13.40 m/s | +38.0 m |
+
+On the 100 m strip, the tailwind left 62 m of runway ahead at first contact. The headwind touchdown fell short of the threshold. Pilots can change the aim point, power and flare when flying the same conditions by hand.
+
+To isolate ground roll, the test extends the runway material to 500 m while keeping the original world coordinates at entry. On this surface the simulated Stik rolled **31.0 m**, **87.9 m** and **232.6 m** from first contact to rest in headwind, calm and tailwind respectively, with the engine idling. Distances follow the aircraft CG along the runway. Each stop requires a two-second stationary hold on the wheels. These distances depend on this aircraft, its idle thrust and the simulator’s estimated surface coefficients. [Landing regression](../../app/tests/test_longitudinal_wind_landing.gd) · [Surface coefficients](../../app/data/ground/surface_friction.json)
+
+Run the comparison through a full stop with the following command on a qualified Linux native build. Add `--west` for the reciprocal course. The default CI case measures ground roll from touchdown down to 4 m/s on the uniform runway.
+
+```sh
+python3 tools/godot/run_checked.py --timeout 600 -- "$(app/get-godot.sh)" --headless --path app --audio-driver Dummy \
+  --script res://tests/test_longitudinal_wind_landing.gd -- --backend=native --until-stop
+```
+
 ### Repeat the instrumented cases
 
 The headless landing card flies both directions at 240 Hz. It holds the solved commands for the first 0.5 s and compares the air-relative response in calm and uniform wind. Four controlled finals exercise a 1.5 m/s uniform wind and the 5 m/s reference-height spatial preset. A separate fixed-command case holds idle throttle and neutral trimmed axes after the initial hold. The report includes the actual backend, wind, air and ground tracks, sideslip, commands, servo positions, per-wheel contacts and sampled rollout forces. An optional `--record=/absolute/path/to/a-new.orfl` records the complete eastbound controlled spatial case. [Landing card](../../app/tests/test_crosswind_landing.gd) · [Flight log and replay](../FLIGHT-LOGGING.md)

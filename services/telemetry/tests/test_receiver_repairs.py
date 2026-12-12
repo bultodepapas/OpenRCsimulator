@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from starlette.testclient import TestClient
 
-from openrc_telemetry.cli import _rollup, check_release_tag
+from openrc_telemetry.cli import _rollup, check_release_tag, purge_once
 from openrc_telemetry.config import Config
 from openrc_telemetry.contract import ContractError
 from openrc_telemetry.counters import CounterCoverage, IngestCounters
@@ -95,6 +95,30 @@ class ReceiverRepairs(unittest.TestCase):
             raw.ingest("b", "f", "s", [2], b"new", 20)
         self.assertEqual((raw.count(), raw.newest_receipt()), (1, 10))
 
+    def test_aggregate_reader_prevents_reporting_purge_complete_until_its_old_view_closes(self):
+        config = make_config(self.root)
+        raw, agg = RawStore(config.raw_path), AggStore(config.aggregates_path)
+        self.addCleanup(raw.close)
+        self.addCleanup(agg.close)
+        day = "2026-01-01"
+        now = unix("2026-12-12T12:00:00Z")
+        agg.add_ingest_counts([(day, "accepted", 42)])
+        reader = AggStore(config.aggregates_path, read_only=True)
+        self.addCleanup(reader.close)
+        with agg.connection() as conn:
+            self.assertEqual(conn.execute("PRAGMA secure_delete").fetchone()[0], 1)
+            conn.execute("PRAGMA busy_timeout=0")
+        with reader.read_snapshot():
+            self.assertEqual(reader.ingest_counts(day)["accepted"], 42)
+            result = purge_once(config, now, raw, agg)
+            self.assertTrue(result["checkpoint_busy"])
+            self.assertTrue(result["aggregate_checkpoint_busy"])
+            self.assertFalse(result["raw_checkpoint_busy"])
+            self.assertEqual(agg.ingest_counts(day), {})
+        self.assertFalse(purge_once(config, now, raw, agg)["checkpoint_busy"])
+        wal = config.aggregates_path.with_name("aggregates.sqlite-wal")
+        self.assertFalse(wal.exists() and wal.stat().st_size)
+
     def test_config_requires_finite_rates_positive_capacities_and_bursts_at_least_one(self):
         for name, value in [("CLIENT_REFILL_PER_S", "inf"), ("GLOBAL_REFILL_PER_S", "nan"),
                             ("GLOBAL_BURST", "0.5"), ("CLIENT_BURST", "0"), ("MAX_CLIENTS", "0"),
@@ -118,6 +142,7 @@ class ReceiverRepairs(unittest.TestCase):
         clock = FakeClock(0)
         limiter = RateLimiter(2, 1, 10, 1, rotate_seconds=0.03, monotonic=clock, key_source=key)
         app = create_app(make_config(self.root), limiter=limiter)
+        self.addCleanup(app.state.aggregates.close)
         with TestClient(app):
             limiter.check("fixture")
             clock.now += 0.03
@@ -170,6 +195,15 @@ class ReceiverRepairs(unittest.TestCase):
         day = "2026-12-13"
         agg.add_ingest_counts([(day, "rejected:schema", 1)], coverage=[(day, 0, 86400, False, False)])
         self.assertEqual(agg.ingress_coverage(day), "partial")
+
+    def test_refusal_flushed_before_next_days_first_heartbeat(self):
+        agg = AggStore(self.root / "agg.sqlite")
+        self.addCleanup(agg.close)
+        day = "2026-12-13"
+        agg.add_ingest_counts([(day, "storage_unavailable", 1)], coverage=[("2026-12-12", 86340, 86400, False, False)])
+        agg.add_ingest_counts([], coverage=[(day, 0, 86400, False, False)])
+        self.assertEqual(agg.ingress_coverage(day), "partial")
+        self.assertEqual(agg.report_coverage(day), "partial")
 
     def test_common_rollup_events_do_not_need_serialization_and_collisions_keep_exact_identity(self):
         first = batch(1)

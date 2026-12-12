@@ -49,25 +49,29 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def graphql_endpoint(api_base):
+    parsed = urlparse(api_base)
+    local = parsed.scheme == "http" and parsed.hostname in ("127.0.0.1", "localhost")
+    if (not (parsed.scheme == "https" or local) or not parsed.hostname
+            or parsed.username is not None or parsed.password is not None or parsed.query or parsed.fragment):
+        raise ContractError("github_api")
+    base = api_base.rstrip("/")
+    return (base.removesuffix("/v3") if parsed.path.rstrip("/") == "/api/v3" else base) + "/graphql"
+
+
 class GitHub:
     def __init__(self, api_base, token, timeout=15.0):
-        parsed = urlparse(api_base)
-        local = parsed.scheme == "http" and parsed.hostname in ("127.0.0.1", "localhost")
-        if not (parsed.scheme == "https" or local) or not parsed.hostname:
-            raise ContractError("github_api")
-        self.base = api_base.rstrip("/")
-        if parsed.path.rstrip("/") == "/api/v3":
-            self.base = self.base.removesuffix("/v3")
+        self.endpoint = graphql_endpoint(api_base)
         self._token = token
         self.timeout = timeout
         self._opener = urllib.request.build_opener(_NoRedirect)
 
-    def _request(self, method, path, payload=None):
-        data = None if payload is None else json.dumps(payload).encode("utf-8")
-        request = urllib.request.Request(self.base + path, data=data, method=method, headers={
+    def _request(self, payload):
+        data = json.dumps(payload).encode("utf-8")
+        request = urllib.request.Request(self.endpoint, data=data, method="POST", headers={
             "Authorization": f"Bearer {self._token}", "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "openrc-telemetry-publisher",
-            **({"Content-Type": "application/json"} if data is not None else {})})
+            "Content-Type": "application/json"})
         try:
             with self._opener.open(request, timeout=self.timeout) as response:
                 status, raw = response.status, response.read(MAX_RESPONSE + 1)
@@ -84,8 +88,7 @@ class GitHub:
         return status, raw
 
     def _graphql(self, query, variables):
-        # GitHub Enterprise Server exposes /api/v3 for REST and /api/graphql for GraphQL.
-        status, raw = self._request("POST", "/graphql", {"query": query, "variables": variables})
+        status, raw = self._request({"query": query, "variables": variables})
         try:
             reply = json.loads(raw)
             if status == 200 and isinstance(reply, dict) and not reply.get("errors") and isinstance(reply.get("data"), dict):
@@ -130,7 +133,11 @@ class GitHub:
                     return issues, False
                 page = repo["issues"]
                 rows, info = page["nodes"], page["pageInfo"]
-                if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+                if not isinstance(rows, list) or not all(
+                    isinstance(row, dict) and type(row.get("number")) is int and row["number"] > 0
+                    and isinstance(row.get("body"), str) and isinstance(row.get("title"), str)
+                    and "user" in row and (row["user"] is None or isinstance(row["user"], dict)) for row in rows
+                ):
                     return issues, False
                 issues.extend(rows)
                 if info["hasNextPage"] is False:
@@ -173,8 +180,8 @@ class Target:
     author: str
     actor_id: str
 
-    def approval_digest(self, content_digest):
-        binding = ["private-weekly-issue-v1", "PRIVATE", self.repository, self.repository_id,
+    def approval_digest(self, content_digest, endpoint):
+        binding = ["private-weekly-issue-v1", "PRIVATE", endpoint, self.repository, self.repository_id,
                    self.author, self.actor_id, content_digest]
         return sha256(json.dumps(binding, separators=(",", ":")).encode()).hexdigest()
 
@@ -213,6 +220,14 @@ def _classify(issues, title, body, key, target, known_number):
     for issue in issues:
         view = _issue_view(issue, target)
         if view is None:
+            user = issue.get("user") if isinstance(issue, dict) else None
+            if isinstance(issue, dict) and "pull_request" not in issue:
+                same_identity = (not isinstance(user, dict) or user.get("id") == target.actor_id
+                                 or str(user.get("login")).lower() == target.author)
+                same_report = (issue.get("number") == known_number or issue.get("title") == title
+                               or (isinstance(issue.get("body"), str) and marker in issue["body"]))
+                if same_identity and same_report:
+                    related = True
             continue
         if view["title"] == title and _normalize(view["body"]) == _normalize(body):
             exact.add(view["number"])
@@ -236,7 +251,7 @@ def _concurrent_result(agg, repo, key, now, observed_number=None):
 
 def publish(agg, contracts, *, week, release, repository, approved_digest, execute, now,
             releases, bot_author="", label="telemetry", github=None, repository_id=None, actor_id=None,
-            reviewed_target=None, reconcile_only=False):
+            reviewed_target=None, reconcile_only=False, api_base="https://api.github.com"):
     """Recompute, verify the approved digest, record intent, reconcile, then create at most once."""
     repo = canonical_repository(repository)
     report_mod.check_release(release)
@@ -253,15 +268,19 @@ def publish(agg, contracts, *, week, release, repository, approved_digest, execu
     target = None
     if bot_author and repository_id and actor_id:
         target = Target(repo, repository_id, canonical_author(bot_author), actor_id)
+    endpoint = github.endpoint if github is not None else graphql_endpoint(api_base)
     if not execute:
         known = agg.get_publication(repo, key)
         state = known["state"] if known else "none"
-        approval = target.approval_digest(digest) if target else "requires both node IDs and bot author"
+        approval = target.approval_digest(digest, endpoint) if target else "requires both node IDs and bot author"
+        audience = (f"private {target.repository_id} via {endpoint}, actor {target.author} ({target.actor_id})"
+                    if target else "unbound")
         return Result("dry_run", f"dry-run: would post to {repo} (intent state: {state}); title: {title!r}; "
-                                 f"body bytes: {len(body.encode('utf-8'))}; digest: {digest}; target digest: {approval}")
+                                 f"body bytes: {len(body.encode('utf-8'))}; digest: {digest}; audience: {audience}; "
+                                 f"target digest: {approval}")
     if github is None or target is None:
         return Result("config_error", "execute needs a token, bot author and independently pinned repo and actor IDs")
-    if target.approval_digest(digest) != reviewed_target:
+    if target.approval_digest(digest, endpoint) != reviewed_target:
         return Result("digest_mismatch", "private destination and content require a matching reviewed target digest")
     report_mod.freeze_week(agg, week, now)
     # A reducer that already held SQLite's writer lock could commit between preview and freeze.

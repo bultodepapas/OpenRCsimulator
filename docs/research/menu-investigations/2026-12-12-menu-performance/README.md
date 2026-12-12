@@ -48,6 +48,33 @@ The prototype failed the selection test. Home finished switching to the Corsair,
 
 **Focus and preparation.** In a separate X11 test on URANIO, a second window held focus before AppRoot mounted. Across eight frames and 12.08 s the game started zero speculative scene or trim jobs. Restoring keyboard focus to the game window started and completed one of each. This was a functional test at 1024×576 on Xvfb/llvmpipe. Neither Weston shell granted minimization, so minimize/restore remains an open device check. [Window state and job counters](functional-checks.json)
 
+## Paused Stik presentation on native physics
+
+At `3ddb255eb`, the stock Stik solved five control mechanisms every frame in Pause. Its presenter also set the aircraft's root transform and scale every frame. An unmoving child received 60 transform notifications in each 60-frame headless control window. Omitting the two root writes reduced that count to zero at the same tick and pose.
+
+The linkage-only trial skipped the solve when the model, four hinge angles and throttle matched. In separate instrumented runs, the baseline replaced its linkage report in all 1,193 sampled frames in each view. The trial replaced it zero times. Time spent presenting the controls fell from 6.080 to 0.845 ms/s in Pause and from 6.022 to 0.817 ms/s in Help. The audio adapter continued updating at about 10 ms/s. In five fresh-process pairs without those timers, total process CPU fell by 2.96% in Pause and 1.53% in Help. This first change missed the 5% workload target.
+
+The combined candidate also retains the local transform Godot published after applying pose and scale. It checks the model, target, scale, transform modes and actual local transform before skipping the two writes. A displaced model is corrected on the next presentation. Continue and crash use live updates. The control fixture compares all four Stik variants, six Workshop scales from 0.1× to 5× and two Euler rotation orders against the original setters. [Presentation fixture](../../../../app/tests/test_control_presentation.gd) · [Pause and resume fixture](../../../../app/tests/test_ui_pause.gd)
+
+**Five fresh-process pairs.** URANIO ran the stock Stik on a Ryzen 5 5500 and RTX 3060 Ti with Vulkan Forward+ at 1920×1080, scale 1, under Weston/Xwayland with Dummy audio. Every flight selected the verified Linux C++ kernel. Each process visited Home, Fly, Pause, Help, Continue and Home. Pause and Help each had a 30-second window. The table gives the median CPU time in each arm and the median of the five within-pair changes. Negative changes indicate less work.
+
+| View | Baseline CPU (ms/s) | Combined CPU (ms/s) | Paired CPU change | Paired root GPU change |
+| --- | ---: | ---: | ---: | ---: |
+| Pause | 157.72 | 151.17 | −5.24% | −0.35% |
+| Help over Pause | 147.15 | 138.62 | −6.53% | −0.28% |
+
+CPU fell in four of five pairs in both views. The fourth pair rose by 1.60% and 3.22%. Frame-interval p95 changed by less than 0.01 ms in either view, and median board power changed by less than 0.1 W. The observed benefit is CPU time on this configuration.
+
+**Repeated journeys.** Each arm started one fresh process, primed Home and flight, then made five more trips with four Pause → Help → Back → Continue circuits on each trip. In all 40 scored circuits, the accepted tick stayed fixed while covered and had advanced with the pilot camera current by the first post-draw after Continue. Across 20 resumes per arm, application dispatch to first post-draw was 23.378/23.392 ms at p95 and 24.059/23.785 ms at worst. Physical input-to-scanout remains unmeasured. In the shorter 5-second warm windows, the paired median CPU reductions were 3.64% in Pause and 0.21% in Help.
+
+After each scored return, both arms had 950 nodes, 1,379 resources, zero orphan nodes and 1,430.83 MiB of reported video memory. Both gained 16 objects and 0.34 MiB of static memory from the first to fifth return. Process RSS fell 6.93 MiB in the baseline and rose 35.92 MiB in the candidate over those returns.
+
+**Image control.** At native tick 15, two inspection cameras drew the live Stik in its flight world against a fixed background. For each angle, two candidate crops matched two crops with the original setters reapplied, byte for byte. Hiding the model changed 41,213 and 33,768 pixels, respectively. All 189 spatial node transforms matched across comparisons. The viewport and readbacks were enabled only in this separate functional run.
+
+**Functional checks.** The original presenter failed both new reuse assertions. The combined candidate passed all 126 Pause assertions, including throttle-only changes, correction of a displaced aircraft, crash recovery and Continue. It passed them again on the integrated Linux source with the replacement native installation and all 145 matching inputs. On the later integration at `f158d4b0f`, one Dummy-audio run sampled −200 dB after Continue and failed the existing sound assertion. An unchanged repeat passed all 126, with seven observed native flights. Camera, magnifier, Workshop, lighting, controller recovery and flight-log fixtures also passed. These checks exercised audio in software.
+
+To reproduce the comparisons, start both arms at `3ddb255eb`. For the linkage-only arm take `app/main.gd` from `9639553cf`. For the combined arm take it from `c90265ea0`. Keep the baseline's other files, imports and matching Linux native installation. The warm observer checks the held tick, pilot camera and resumed stepping across repeated transitions. [Observers and commands](../../../../research/performance/menu_idle/README.md) · [Per-pair values, device inventory and checked results](held-flight-performance.json)
+
 ## Rejected Statistics history change
 
 On Megatron, a headless trial served a summary first and requested the full ledger when History opened. Five new service instances per arm used the production screen and validated records from the Statistics fixture. At 1,000 records, median first-open time fell from 141.52 to 96.77 ms, but first expansion rose from 238.65 to 268.60 ms. The median combined time was 378.05 and 379.30 ms. At 100 records it was 215.47 and 243.61 ms. These sequential runs shared the host and measure synchronous UI work. Keep the existing history path until a single validated snapshot improves both interactions. [Statistics fixture](../../../../app/tests/test_statistics_screen_open.gd)

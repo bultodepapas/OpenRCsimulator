@@ -7,36 +7,13 @@ const Approach := preload("res://scenarios/runway_approach.gd")
 const Wind := preload("res://physics/wind_config.gd")
 const WindField := preload("res://physics/wind_field.gd")
 const Card := preload("res://tests/crosswind_landing_card.gd")
+const ContactTape := preload("res://tests/landing_command_tape.gd")
 const Driver := preload("res://tests/landing_test_driver.gd")
 const M := preload("res://physics/math3d.gd")
 const EXERCISE := "res://data/scenarios/traveling_crosswind_final_v1.json"
 var failures := 0
 var checks := 0
 var backend := "gdscript_reference"
-
-
-# Freeze the 240 Hz pilot's commands before comparing contact times. At finer rates
-# the same command drives each subinterval, including its final approach and flare.
-class ContactTape extends "res://tests/crosswind_landing_card.gd":
-	var commands_240: Array[Dictionary] = []
-	var accepted_inputs: Array[PackedFloat64Array] = []
-	var replay_stride := 0
-	var same_inputs := true
-
-	func commands(session: Node, pilot: RefCounted, clearance: float) -> Dictionary:
-		if replay_stride > 0:
-			return commands_240[floori(float(session.sim.tick) / replay_stride)]
-		var command := super.commands(session, pilot, clearance)
-		commands_240.append(command.duplicate())
-		return command
-
-	func accepted_tick(session: Node, pilot: RefCounted) -> void:
-		if replay_stride > 0:
-			var index := floori(float(session.sim.tick - 1) / replay_stride)
-			same_inputs = same_inputs and session.sim.inputs == accepted_inputs[index]
-		else:
-			accepted_inputs.append(session.sim.inputs.duplicate())
-		super.accepted_tick(session, pilot)
 
 
 func _initialize() -> void:

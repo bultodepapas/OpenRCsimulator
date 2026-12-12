@@ -78,9 +78,10 @@ class FakeGitHub:
                     issues = [issue for issue in owner.issues if "pull_request" not in issue]
                     end = start + page_size
                     result = issues[start:end]
+                    listing_visibility = owner.repo["visibility"]
                     if owner.on_list:
                         owner.on_list()
-                    return self._send(200, {"data": {"node": {"visibility": owner.repo["visibility"], "issues": {
+                    return self._send(200, {"data": {"node": {"visibility": listing_visibility, "issues": {
                         "nodes": result, "pageInfo": {"hasNextPage": end < len(issues), "endCursor": str(end)}}}}})
                 if operation != "Create":
                     return self._send(400, {})
@@ -151,7 +152,7 @@ class PublisherCase(unittest.TestCase):
                        approved_digest=digest or self.digest, execute=execute, now=now, releases=releases,
                        bot_author=bot, github=self.github if github == "default" else github,
                        repository_id=REPOSITORY_ID, actor_id=ACTOR_ID, reconcile_only=reconcile_only,
-                       reviewed_target=TARGET.approval_digest(digest or self.digest))
+                       reviewed_target=TARGET.approval_digest(digest or self.digest, self.github.endpoint))
 
     def intent(self):
         return self.agg.get_publication(canonical_repository(REPO), self.key)
@@ -174,7 +175,7 @@ class GuardTests(PublisherCase):
 
     def test_visibility_checked_again_after_discovery(self):
         self.fake.on_list = lambda: self.fake.repo.update(visibility="PUBLIC")
-        self.assertIn(self.go().outcome, {"pending", "review_required"})
+        self.assertEqual(self.go().outcome, "review_required")
         self.assertEqual(self.fake.count("Create"), 0)
 
     def test_restore_first_reconciliation_can_never_blindly_create(self):
@@ -194,12 +195,29 @@ class GuardTests(PublisherCase):
             result = publish(self.agg, contracts, week=WEEK, release=RELEASE, repository=REPO,
                              approved_digest=self.digest, execute=True, now=NOW, releases={RELEASE}, bot_author=BOT,
                              github=self.github, repository_id=target.repository_id, actor_id=target.actor_id,
-                             reviewed_target=TARGET.approval_digest(self.digest))
+                             reviewed_target=TARGET.approval_digest(self.digest, self.github.endpoint))
             self.assertEqual(result.outcome, "digest_mismatch")
         self.assertEqual(self.fake.requests, [])
 
     def test_a_legacy_intent_without_a_pinned_target_never_creates(self):
         self.agg.create_publication(REPO.lower(), self.key, self.digest, self.title, self.body, BOT, NOW)
+        self.assertEqual(self.go().outcome, "review_required")
+        self.assertEqual(self.fake.count("Create"), 0)
+
+    def test_repository_rename_cannot_bypass_an_unknown_prior_attempt(self):
+        self.fake.post_mode = "drop_before"
+        self.assertEqual(self.go().outcome, "unknown")
+        renamed = Target("owner/renamed", REPOSITORY_ID, BOT.lower(), ACTOR_ID)
+        self.fake.repo["nameWithOwner"] = renamed.repository
+        second = publish(self.agg, contracts, week=WEEK, release=RELEASE, repository=renamed.repository,
+                         approved_digest=self.digest, execute=True, now=NOW, releases={RELEASE}, bot_author=BOT,
+                         github=self.github, repository_id=REPOSITORY_ID, actor_id=ACTOR_ID,
+                         reviewed_target=renamed.approval_digest(self.digest, self.github.endpoint))
+        self.assertEqual(second.outcome, "review_required")
+        self.assertEqual(self.fake.count("Create"), 1)
+
+    def test_same_login_with_a_different_node_id_is_a_conflict(self):
+        self.fake.add_issue(self.title, self.body, user={"id": "BOT_other", "login": BOT})
         self.assertEqual(self.go().outcome, "review_required")
         self.assertEqual(self.fake.count("Create"), 0)
 
@@ -405,7 +423,7 @@ def _publish_in_process(db_path, github_url, digest):
         result = publish(store, contracts, week=WEEK, release=RELEASE, repository=REPO,
                          approved_digest=digest, execute=True, now=NOW, releases={RELEASE},
                          bot_author=BOT, github=GitHub(github_url, TOKEN, timeout=10), repository_id=REPOSITORY_ID,
-                         actor_id=ACTOR_ID, reviewed_target=TARGET.approval_digest(digest))
+                         actor_id=ACTOR_ID, reviewed_target=TARGET.approval_digest(digest, github_url + "/graphql"))
         return result.outcome
 
 
@@ -570,7 +588,7 @@ class UnknownOutcomeTests(PublisherCase):
 
     def test_crash_between_attempt_mark_and_result_is_treated_as_unknown(self):
         self.agg.create_publication(canonical_repository(REPO), self.key, self.digest, self.title, self.body,
-                                    BOT.lower(), NOW, TARGET.approval_digest(self.digest))
+                                    BOT.lower(), NOW, TARGET.approval_digest(self.digest, self.github.endpoint))
         self.assertTrue(self.agg.update_publication(self.intent(), NOW, create_attempts=1))
         result = self.go()
         self.assertEqual(result.outcome, "unknown")
@@ -613,7 +631,7 @@ class CliTests(PublisherCase):
     def test_default_dry_run_then_execute_posts_once(self):
         title, body, digest = self.past_digest()
         base = ["publish", "--week", self.PAST_WEEK, "--release", RELEASE, "--repo", REPO,
-                "--repository-id", REPOSITORY_ID, "--actor-id", ACTOR_ID, "--reviewed-target", TARGET.approval_digest(digest)]
+                "--repository-id", REPOSITORY_ID, "--actor-id", ACTOR_ID, "--reviewed-target", TARGET.approval_digest(digest, self.github.endpoint)]
         code, output = self.run_cli(*base, "--approved-digest", digest)
         self.assertEqual((code, self.fake.requests), (0, []))
         self.assertIn("dry_run: dry-run: would post", output)

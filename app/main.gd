@@ -422,6 +422,8 @@ var camera_preferences: Dictionary = {}
 var startup_error: String = ""
 var _airplane: Dictionary
 var _held_linkage_pose: Array = []
+var _held_root_inputs: Array = []
+var _held_root_transform := Transform3D.IDENTITY
 var _camera: Camera3D
 ## CAM-02: views, zoom and camera input (render/camera/camera_rig.gd); built with the world.
 var _rig: CameraRig
@@ -3833,11 +3835,10 @@ func _surface_rotations_for_render(c: Dictionary) -> Dictionary:
 
 ## The Stik's rods and servo arms are solved in model space. A menu hold often presents the
 ## same four hinge angles and throttle for thousands of frames. Camera and world updates continue.
-func _present_controls(c: Dictionary) -> void:
+func _present_controls(c: Dictionary, held_stik: bool) -> void:
 	var rotations := _surface_rotations_for_render(c)
 	var throttle := float(c.get("throttle", 0.0))
-	if not _scripted and _airplane.has("controls") and session.holds.has("menu") \
-			and session.sim.paused and session.crash.is_empty():
+	if held_stik:
 		var pose := [_airplane.root.get_instance_id(), rotations, throttle]
 		if pose == _held_linkage_pose:
 			return
@@ -3967,13 +3968,33 @@ func _update_aircraft_shadow(pose: Dictionary, snapshot_lighting: bool) -> Vecto
 	return Atmosphere.sun_direction(_lighting) if snapshot_lighting else cue_direction
 
 
+## Setting transform and then scale makes Godot rebuild the basis using the node's Euler order.
+## Keep the actual resulting local transform so an external edit is corrected on the next frame.
+func _present_aircraft_root(pose: Dictionary, held_stik: bool) -> void:
+	var model: Node3D = _airplane.root
+	var target := Frames.root_transform(pose.basis, pose.pos, _cg_model)
+	var scale_factor := float(workshop_trial.get("scale", 1.0))
+	if held_stik:
+		var inputs := [model.get_instance_id(), target, scale_factor, model.rotation_order,
+			model.top_level, model.is_scale_disabled()]
+		if inputs == _held_root_inputs and model.transform == _held_root_transform:
+			return
+		_held_root_inputs = inputs
+	elif not _held_root_inputs.is_empty():
+		_held_root_inputs.clear()
+	model.transform = target
+	model.scale = Vector3.ONE * scale_factor
+	if held_stik:
+		_held_root_transform = model.transform
+
+
 func _render_pose(pose: Dictionary, c: Dictionary, prop_angle: float, defer_camera_cut := false) -> void:
 	_last_render_pose = pose
-	_airplane.root.transform = Frames.root_transform(pose.basis, pose.pos, _cg_model)
-	# root_transform replaces the basis each frame; restore the presentation-only uniform scale.
-	_airplane.root.scale = Vector3.ONE * float(workshop_trial.get("scale", 1.0))
+	var held_stik: bool = not _scripted and _airplane.has("controls") and session.holds.has("menu") \
+			and session.sim.paused and session.crash.is_empty()
+	_present_aircraft_root(pose, held_stik)
 	_airplane.propeller.rotation.z = prop_angle * float(_airplane.get("propeller_spin_sign", 1.0))
-	_present_controls(c)
+	_present_controls(c, held_stik)
 	if session != null and session.flaps_available():
 		AirplaneBuilder.apply_flaps(_airplane, session.flap_angle_deg()) # flap_state()'s angle, without its advisory
 	if AirplaneBuilder.has_folds(_airplane):
