@@ -13689,3 +13689,21 @@ msgstr "El trazado de rayos se desactivó porque la última sesión que lo usó 
 
 msgid "Ray tracing is unavailable."
 msgstr "El trazado de rayos no está disponible."
+
+msgid "Screen page"
+msgstr "Página de la pantalla"
+
+msgid "Test motion"
+msgstr "Probar movimiento"
+
+msgid "End test"
+msgstr "Finalizar prueba"
+
+msgid "Next position"
+msgstr "Siguiente posición"
+
+msgid "Could not load the %s faceplate."
+msgstr "No se pudo cargar la carátula de %s."
+
+msgid "Aircraft pack voltage"
+msgstr "Tensión de la batería de la aeronave"

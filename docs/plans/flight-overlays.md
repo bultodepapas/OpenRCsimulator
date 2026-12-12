@@ -7,7 +7,7 @@ Fixed-wing flights launched from Home offer nine fixed panels and 19 movable ins
 | Fixed panel | What it shows |
 | --- | --- |
 | O1 Flight data | True airspeed, horizontal ground speed, height above ground (AGL), climb/sink, throttle, slant distance to the pilot's eye and elapsed simulation time. Valid finite fuel adds volume and fill. |
-| O2 Transmitter | Mode 1/2 gimbals, trim marks, simulated LCD, active device, radio state and rates. JETI DS-24 II and Radiolink T16D artwork can be selected independently of the actual radio, calibration and mapping. |
+| O2 Transmitter | Mode 1/2 gimbals, trim marks, simulated LCD, active device, radio state and rates. JETI DS-24 II and Radiolink T16D artwork can be selected independently of the actual radio, calibration and mapping. [Proposed RadioMaster faceplate, quick selection and telemetry pages](transmitter-faceplates.md) |
 | O3 Warnings | Prioritized alert cards with actions and overflow. See [warning triggers](#warning-triggers). |
 | O4 Wind | Horizontal speed, meteorological *from* bearing and vertical air. The arrow points downwind relative to the camera heading and disappears in calm air. |
 | O5 Telemetry | Angle of attack, sideslip, pitch, bank, true heading, signed body load and fixed-wing engine RPM. |

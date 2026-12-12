@@ -3798,11 +3798,13 @@ func open_pause() -> void:
 	pause_menu.time_of_day_button.visible = not helicopter_route
 	pause_menu.time_of_day_button.text = tr("Time & sky") # UI-40q (UI-40 CO-1): the Conditions tabs' words
 	pause_menu.overlays_requested.connect(open_overlays)
+	pause_menu.radio_appearance_requested.connect(func(from: Control) -> void: open_overlays(from, true))
 	pause_menu.active_alerts_requested.connect(open_active_alerts)
 	pause_menu.statistics_requested.connect(open_statistics)
 	pause_menu.statistics_button.visible = statistics_service != null and not trial_pause \
 		and session.has_signal("statistics_lifecycle")
 	pause_menu.overlays_button.visible = flight.get("_overlays") != null
+	pause_menu.radio_appearance_button.visible = pause_menu.overlays_button.visible
 	pause_menu.set_flight_overlays(flight.get("_overlays")) # UI-40a: time, height and airspeed at the top
 	pause_menu.active_alerts_button.visible = flight.get("_overlays") != null \
 		and flight.get("_overlays").has_method("warning_snapshot")
@@ -4354,10 +4356,10 @@ func close_active_alerts() -> void:
 
 
 ## HUD-06: the flight overlays panel over the pause menu; changes apply and save at once.
-func open_overlays(from: Control = null) -> void:
+func open_overlays(from: Control = null, focus_radio := false) -> void:
 	if not screens.is_top("pause") or flight == null or flight.get("_overlays") == null:
 		return
-	var dialog := OverlaysDialog.new(flight.get("_overlays"), flight)
+	var dialog := OverlaysDialog.new(flight.get("_overlays"), flight, focus_radio)
 	dialog.closed.connect(close_overlays)
 	if screens.push("overlays", dialog, from if from != null else pause_menu.overlays_button):
 		# The player sees each switch act on the paused picture; the suspended pause column steps aside so the

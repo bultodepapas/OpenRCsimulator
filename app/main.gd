@@ -1546,7 +1546,7 @@ func _process(delta: float) -> void:
 		_accident_crash_deferred = not session.crash.is_empty()
 		if not crash_frame:
 			_update_accident_report(true)
-	if flight_log != null and _flight_log_label != null:
+	if _failure_overlays_visible and flight_log != null and _flight_log_label != null:
 		_update_flight_log_label()
 	if _capturing:
 		_clear_wheel_brake()
@@ -1661,7 +1661,8 @@ func _process(delta: float) -> void:
 	if _overlays != null:
 		if _overlays.tick(dt):
 			_overlays.refresh_numbers(_overlay_snapshot())
-		_overlays.refresh_sticks(OverlayManager.sticks(session) if not _scripted and _visual_pose.is_empty() else {})
+		if _overlays.needs_radio_controls():
+			_overlays.refresh_sticks(OverlayManager.sticks(session) if not _scripted and _visual_pose.is_empty() else {})
 
 
 ## Read only the accepted installation after startup or F5. Absolute scaling also
@@ -2605,7 +2606,21 @@ func _overlay_snapshot() -> Dictionary:
 			rates = session.rate_profile_label(),
 			waiting = _aux_waiting_for_off(),
 		}
+		if _overlays != null and _overlays.needs_radio_controls() and snap.control_guide.capabilities.flaps:
+			snap.control_guide.equipment_state.flap_detents = _observed_flap_detents()
 	return snap
+
+
+## A bound switch needs fresh OFF evidence. A keyboard selection can still show its virtual request.
+func _observed_flap_detents() -> Array:
+	if session.get("_controller_lost"):
+		return []
+	var radio: RefCounted = session.radio
+	var bindings: Dictionary = radio.profile.get("aux", {})
+	if radio.connected and not bindings.get("flaps", {}).is_empty():
+		if session.sim.paused or not radio.auxiliary_request_valid("flaps"):
+			return []
+	return radio.flap_detents()
 
 
 ## HUD-ETX-03: bound radio switches that have no command yet because they were not seen at OFF since the last
@@ -2648,7 +2663,10 @@ func set_overlays_visible(on: bool) -> void:
 	if latency_marker != null:
 		latency_marker.visible = on and latency_marker_enabled
 	if _flight_log_label != null: # UI-31 (UI-30 PS-10): its layer 25 would otherwise draw over every menu
-		(_flight_log_label.get_parent() as CanvasLayer).visible = on
+		var log_layer := _flight_log_label.get_parent() as CanvasLayer
+		if on and not log_layer.visible and flight_log != null:
+			_update_flight_log_label()
+		log_layer.visible = on
 
 
 ## Optional camera target. Closing it persists independently of pause/menu visibility.

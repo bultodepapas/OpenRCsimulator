@@ -15044,3 +15044,21 @@ msgstr "Raytracing wurde deaktiviert, weil die letzte Sitzung damit nicht sauber
 
 msgid "Ray tracing is unavailable."
 msgstr "Raytracing ist nicht verfügbar."
+
+msgid "Screen page"
+msgstr "Displayseite"
+
+msgid "Test motion"
+msgstr "Bewegung testen"
+
+msgid "End test"
+msgstr "Test beenden"
+
+msgid "Next position"
+msgstr "Nächste Position"
+
+msgid "Could not load the %s faceplate."
+msgstr "Die Senderansicht für %s konnte nicht geladen werden."
+
+msgid "Aircraft pack voltage"
+msgstr "Akkuspannung des Flugmodells"

@@ -14099,3 +14099,21 @@ msgstr "由于上次使用光线追踪的会话未正常结束，光线追踪已
 
 msgid "Ray tracing is unavailable."
 msgstr "光线追踪不可用。"
+
+msgid "Screen page"
+msgstr "显示页面"
+
+msgid "Test motion"
+msgstr "测试摇杆运动"
+
+msgid "End test"
+msgstr "结束测试"
+
+msgid "Next position"
+msgstr "下一个位置"
+
+msgid "Could not load the %s faceplate."
+msgstr "无法加载 %s 的遥控器面板。"
+
+msgid "Aircraft pack voltage"
+msgstr "飞行器电池组电压"

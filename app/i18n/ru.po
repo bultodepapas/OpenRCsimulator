@@ -14900,3 +14900,21 @@ msgstr "Трассировка лучей отключена, потому чт�
 
 msgid "Ray tracing is unavailable."
 msgstr "Трассировка лучей недоступна."
+
+msgid "Screen page"
+msgstr "Страница экрана"
+
+msgid "Test motion"
+msgstr "Проверить движение"
+
+msgid "End test"
+msgstr "Завершить проверку"
+
+msgid "Next position"
+msgstr "Следующее положение"
+
+msgid "Could not load the %s faceplate."
+msgstr "Не удалось загрузить панель передатчика %s."
+
+msgid "Aircraft pack voltage"
+msgstr "Напряжение аккумулятора модели"

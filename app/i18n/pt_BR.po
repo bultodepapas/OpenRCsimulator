@@ -14938,3 +14938,21 @@ msgstr "O ray tracing foi desativado porque a última sessão que o usou não te
 
 msgid "Ray tracing is unavailable."
 msgstr "O ray tracing não está disponível."
+
+msgid "Screen page"
+msgstr "Página da tela"
+
+msgid "Test motion"
+msgstr "Testar movimento"
+
+msgid "End test"
+msgstr "Encerrar teste"
+
+msgid "Next position"
+msgstr "Próxima posição"
+
+msgid "Could not load the %s faceplate."
+msgstr "Não foi possível carregar o painel do %s."
+
+msgid "Aircraft pack voltage"
+msgstr "Tensão da bateria da aeronave"

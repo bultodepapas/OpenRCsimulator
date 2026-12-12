@@ -14150,3 +14150,21 @@ msgstr "前回レイトレーシングを使ったセッションが正常に終
 
 msgid "Ray tracing is unavailable."
 msgstr "レイトレーシングは利用できません。"
+
+msgid "Screen page"
+msgstr "画面ページ"
+
+msgid "Test motion"
+msgstr "動作テスト"
+
+msgid "End test"
+msgstr "テスト終了"
+
+msgid "Next position"
+msgstr "次の位置"
+
+msgid "Could not load the %s faceplate."
+msgstr "%s の送信機パネルを読み込めませんでした。"
+
+msgid "Aircraft pack voltage"
+msgstr "機体バッテリー電圧"

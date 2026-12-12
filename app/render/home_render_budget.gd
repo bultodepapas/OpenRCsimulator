@@ -47,7 +47,6 @@ var _base_policy: Variant = null # the reconstruction policy object the player's
 var _step := 0
 var _done := false # the last decision ended stepping for this visit (no gain or floor)
 var _set_scale := -1.0 # the value this budget wrote; -1 = not owning the viewport scale
-var _owned_policy: Variant = null
 var _frames := 0
 var _intervals: PackedFloat64Array = PackedFloat64Array()
 var _last_usec := 0
@@ -80,15 +79,16 @@ func _process(_delta: float) -> void:
 			_restore(viewport)
 			_state = "covered" # keep this visit's decision for when Home is shown again
 		return
-	if _set_scale >= 0.0 and not _owns(viewport):
-		# Settings, a resize or another writer applied a value: it owns the viewport now; measure again from it.
-		_set_scale = -1.0
-		_state = "idle"
-	if _state == "covered":
-		_uncover(viewport)
-		return
 	if _state == "idle":
 		_begin(viewport)
+		return
+	# A new player setting invalidates samples even before the first step or after a no-gain decision.
+	if not _matches_setting(viewport):
+		_restore(viewport)
+		_begin(viewport)
+		return
+	if _state == "covered":
+		_uncover(viewport)
 		return
 	if _state == "stopped":
 		return
@@ -151,13 +151,10 @@ func _begin(viewport: Viewport) -> void:
 	_restart("settle")
 
 
-## Home shown again: under the same player setting the kept step returns at once; otherwise start afresh.
+## Home is visible again under the same player setting. Only a step whose gain was measured can return.
 func _uncover(viewport: Viewport) -> void:
-	var same_setting := is_equal_approx(viewport.scaling_3d_scale, _base_scale) \
-		and is_same(_policy(viewport), _base_policy)
-	if not same_setting:
-		_begin(viewport)
-		return
+	if _judging:
+		_step -= 1
 	if _step > 0:
 		_apply(viewport, _base_scale * float(STEPS[_step]))
 	if _done:
@@ -196,21 +193,19 @@ func _apply(viewport: Viewport, value: float) -> void:
 		return
 	viewport.scaling_3d_scale = value
 	_set_scale = value
-	_owned_policy = _policy(viewport)
 
 
-## The viewport still holds what this budget wrote, under the same reconstruction policy object.
-func _owns(viewport: Viewport) -> bool:
-	return _set_scale >= 0.0 and is_equal_approx(viewport.scaling_3d_scale, _set_scale) \
-		and is_same(_policy(viewport), _owned_policy)
+## Check both the expected scale and policy identity; Settings can replace the policy at the same scale.
+func _matches_setting(viewport: Viewport) -> bool:
+	var expected := _set_scale if _set_scale >= 0.0 else _base_scale
+	return is_equal_approx(viewport.scaling_3d_scale, expected) and is_same(_policy(viewport), _base_policy)
 
 
 ## Gives the player's scale back if this budget still owns the viewport's value; never overwrites another writer.
 func _restore(viewport: Viewport) -> void:
-	if viewport != null and _owns(viewport):
+	if _set_scale >= 0.0 and viewport != null and _matches_setting(viewport):
 		viewport.scaling_3d_scale = _base_scale
 	_set_scale = -1.0
-	_owned_policy = null
 	if viewport != null and viewport.has_meta(META):
 		viewport.remove_meta(META)
 

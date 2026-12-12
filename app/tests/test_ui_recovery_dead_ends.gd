@@ -143,7 +143,24 @@ func _keyboard_routes() -> void:
 	await ui.tap(KEY_ESCAPE)
 	await ui.settle()
 	_check("flight-log label hides with the overlays under Pause", app.pause_menu != null and log_layer != null and not log_layer.visible)
+	var held_tick: int = session.sim.tick
+	log_label.text = "hidden log sentinel"
+	var pause: CanvasLayer = app.pause_menu
+	app.open_help(pause.help_button)
+	var original_reason: String = session.pause_reason
+	session.pause_reason = "updated under Help"
+	pause.status_label.text = "hidden status sentinel"
+	pause._process(0.11)
+	await ui.settle()
+	_check("covered Pause skips periodic status formatting", pause.status_label.text == "hidden status sentinel")
+	_check("hidden log label skips frame formatting while the recorder stays active",
+		log_label.text == "hidden log sentinel" and main.flight_log.recording)
+	app.close_help()
+	_check("uncover refreshes Pause status synchronously while the flight stays held",
+		pause.status_label.text == pause.status_text(session) and session.sim.tick == held_tick and session.sim.paused)
+	session.pause_reason = original_reason
 	app.continue_flight()
+	_check("uncover refreshes the current recording label before the next process frame", log_label.text.begins_with("REC"))
 	await ui.settle()
 	_check("flight-log label returns with the overlays", log_layer != null and log_layer.visible)
 	await ui.tap(KEY_F10)
