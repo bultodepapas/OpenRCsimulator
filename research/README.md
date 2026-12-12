@@ -32,6 +32,7 @@ Folder names can differ between tools and reports. Use this map rather than rena
 | [ground-contact](ground-contact/) | Taildragger and contact experiments | [Ground-contact evidence](../docs/research/ground-contact/) |
 | [ground-physics](ground-physics/README.md) | Terrain, suspension, wheel and gear audits | [GP evidence](../docs/research/ground-physics/README.md) |
 | [landing](landing/) | Circuit and landing replay/sensitivity experiments | [Ground-handling evidence](../docs/research/README.md#flight-model-and-simulation) |
+| [Lighting pressure](light-budget/pressure.py) | Synthetic typed light grants, callback ordering, exposure and promotion controls | [LB audit and reproduction](../docs/research/lighting-budget-2026-12-12.md#reproduce) |
 | [performance](performance/README.md) | Session/native timing and texture inventory reducers | [VQ evidence](../docs/research/visual-quality-implementation/), [performance commands](../docs/TOOLS.md#native-performance-experiments) |
 | [native-slipstream](native-slipstream/) | Isolated native slipstream comparison | [Gate P evidence and limits](../docs/research/simulation-state/Gate-P/README.md) |
 | [native-math-spike](native-math-spike/README.md) | NK-1: native vs GDScript elementary-math identity and call cost (Linux) | [Native kernel scoping](../docs/research/native-kernel-scoping-2026-10-27.md) |

@@ -318,6 +318,8 @@ The [companion evidence index](ai-companions/README.md) separates dated behavior
 
 ### Visual quality and landscape
 
+[Scene lighting limits and receiver pressure](lighting-budget-2026-12-12.md) covers the Club approach, pinned renderer limits, exposure and synthetic allocation checks.
+
 The [external 3D environment survey, 2 December 2026](3d-environment-research-2026-12-02.md) catalogs 79 candidates and their source and license evidence. [Kyoto · Pontocho](../LANDSCAPES.md#kyoto-pontocho) adapts entry A07.
 
 Shadow follow-up: [runtime and primary-source audit, 2026-10-31](shadows-2026-10-31.md) checks current projection/native paths, engine-pin capabilities, free tools and negative contact-shadow evidence. Its [18 further internet investigations](shadows-2026-10-31.md#second-round-18-internet-investigations) evaluate Godot internals, techniques, libraries, addons and GPU tools. [Six additional C++ investigations](shadows-2026-10-31.md#third-round-six-c-efficiency-investigations) assess bulk APIs, geometry helpers, worker jobs, native submission/import and extension-versus-engine integration. Each has an experiment and disposition. The [VQ-04b shadow plan](../plans/shadows.md) integrates the findings into detailed shadows, settings, targeted efficiency work and 1080p-first qualification; implementation remains pending.
