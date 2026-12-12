@@ -37,11 +37,11 @@ Proposed CMake targets are `scene_v1`, `shadow_core`, `shadow_shaders`, `render_
 | Publication boundary | Required atomically visible input | Reject |
 | --- | --- | --- |
 | Physical commit | Accepted current and previous state, installed layout and backend identity. [Simulation](../../../app/sim/simulation.gd) 718–734 commits and signals. [Flight session](../../../app/sim/flight_session.gd) 2631–2672 finishes damage, failure and crash bookkeeping. | Publishing from an intermediate event, rejected contact candidate or incomplete damage transaction |
-| Presentation | After all session observers, assemble displayed root, scale, final parent-relative transforms, constrained tailhook, folds, wheel angles, prop and blur state, damage ownership and final view family. See [flight order](../../../app/main.gd) 1537–1658, 1990–2011, 3911–3939. | Sampling before final crash focus or rebuilding a missing phase from RPM and tick |
+| Presentation | After all session observers, assemble displayed root, scale, final parent-relative transforms, constrained tailhook, folds, wheel angles, prop and blur state, damage ownership and final view family. See [flight order](../../../app/main.gd) 1581–1702, 2034–2055 and 3991–4022. Wait for [deformation and ownership](stik.md#publish-final-geometry) on the same presentation sequence. | Sampling before final crash focus or rebuilding a missing phase from RPM and tick |
 | Paused restore | [Restore](../../../app/sim/simulation.gd) 1091–1119 can publish without another step. A successful restore publishes a new epoch, even at identical tick. A rejected restore preserves all current keys. | Reusing the old map after rewind, accepting late old callbacks, claiming fleet parity from a player-only checkpoint |
 | Aftermath | [Director](../../../app/render/crash/director.gd) 180–202 hides the source, advances the wreck or water aftermath on its own visual timeline and respects user holds. Same physical tick may have distinct render sequences. | Freezing debris on a physics pause, changing the world clock to move wrecks, or advancing while user-held |
 
-Stage one immutable transaction on the presentation owner after its **last** view and pose updates. At the producer boundary carry the final displayed phase, blade visibility and mode. For the optional shutter trial include [the full accepted phase path](lighting.md#rotor-experiment) per rotor. Store absolute time in accepted presentation seconds, unwrapped radians and explicit piecewise interpolation, including holds and reversal boundaries. A single signed sweep requires a certified linear segment. A discontinuity splits or invalidates the exposure. No final-RPM reconstruction. Include authored spin sign, previous and current pose IDs, aftermath age, hold flags, restored phase validity, camera cuts and independent Workshop epoch. New render samples can advance after a crash while the flight tick remains fixed. [Physical checkpoint restrictions](../../../app/main.gd) 2718–2721, 2758–2768 and 2857 explicitly exclude a companion fleet and reset prop phase. Mark unavailable history invalid for one frame and draw the instantaneous geometry. A native presentation tape can preserve phase separately without changing the physical replay format.
+Stage one immutable transaction on the presentation owner after its **last** view and pose updates. At the producer boundary carry the final displayed phase, blade visibility and mode. For the optional shutter trial include [the full accepted phase path](lighting.md#rotor-experiment) per rotor. Store absolute time in accepted presentation seconds, unwrapped radians and explicit piecewise interpolation, including holds and reversal boundaries. A single signed sweep requires a certified linear segment. A discontinuity splits or invalidates the exposure. No final-RPM reconstruction. Include authored spin sign, previous and current pose IDs, aftermath age, hold flags, restored phase validity, camera cuts and independent Workshop epoch. New render samples can advance after a crash while the flight tick remains fixed. [Physical checkpoint restrictions](../../../app/main.gd) 2762–2764, 2802–2812 and 2901 explicitly exclude a companion fleet and reset prop phase. Mark unavailable history invalid for one frame and draw the instantaneous geometry. A native presentation tape can preserve phase separately without changing the physical replay format.
 
 ### Match the ONE session boundary
 
@@ -59,7 +59,7 @@ A bounded render queue cannot guarantee lossless event playback to an indefinite
 1. **Commit once.** The session owner orders accepted events by installation, run, branch, operation and ordinal. Assign a contiguous, epoch-local event cursor. Apply damage, replacements and removals to authoritative ownership exactly once before releasing the new snapshot. Refusal changes neither cursor nor visible ownership. Ignore a verified duplicate with the same payload. Treat an unverifiable repeat outside retention as a gap. Conflicting duplicates or a gap invalidate publication until the owner restores a sealed checkpoint. Neither drawing nor a completion callback may apply incidents.
 2. **Publish full current state.** Carry epoch, accepted key, event high-water mark, current live ranges and roster, ownership, aftermath age and render sequence together. Drop superseded snapshots freely. On a sequence gap discard temporal history, rebuild from the current full census and acknowledge only the state actually installed. Compare dirty ranges to the last queued write. If all snapshot slots are leased, count the skipped publication, retain authoritative state and retry the latest snapshot on release, even while held. Never overwrite leased buffers or wait in physics.
 3. **Keep ordered consumers separate.** A consumer needing individual events retains its own contiguous acknowledgement and a bounded replay window in the event owner's journal. Reject acknowledgements ahead of the producer or from another epoch. On a gap request the missing interval. If the interval fell out of retention, recover from a validated durable event log if present. Otherwise mark that consumer incomplete, stop its claim and resynchronize state at a checkpoint. A snapshot alone cannot recover the event history. A required recording failure blocks the relevant acceptance gate. Do not silently truncate or claim indefinite delivery.
-4. **Reset atomically.** On an accepted reset or restore advance the relevant namespace and install the new checkpoint and cursor together. Retire old leases on completion. Reject old events, acknowledgements and callbacks even at the same tick or sequence. Q17/Q29 exercise capacity − 1, capacity and capacity + 1, two breaks, a long suspension, held redraw and reset. Require both broken parts in the resumed pre-reset state, neither in the clean reset and no repeated transfer.
+4. **Reset atomically.** On an accepted reset or restore advance the relevant namespace and install the new checkpoint and cursor together. Reset the authoritative state and journal even when both presentation slots are leased. Preserve their bytes. On release, check the slot's actual outstanding epoch and sequence. Retire that lease once and publish the latest pending state without consuming a solver tick. A late duplicate must not release a new occupant. Reject old events, acknowledgements and callbacks even at the same tick or sequence. Q17/Q29 exercise capacity − 1, capacity and capacity + 1, two breaks, a long suspension, held redraw and reset. Require both broken parts in the resumed pre-reset state, neither in the clean reset and no repeated transfer.
 
 ## In-memory contract
 
@@ -79,9 +79,18 @@ struct FrameKey {
     std::uint64_t sceneRevision, policyRevision, lightRevision;
     std::uint64_t layoutRevision, damageRevision, rosterGeneration;
 };
+enum class PositionSource : std::uint8_t { Rigid, RelativeMorph, FinalPositions };
+struct PositionStream {
+    Handle instance, mesh;
+    std::uint64_t topologyRevision, basisRevision, positionRevision;
+    PositionSource source;
+    std::span<const float> weights;      // signed, ordered by the admitted basis
+    std::span<const Position3f> local;   // final positions in original vertex order
+    Bounds3d currentLocal;
+};
 struct Caster {
     Handle actorOrPlacement, part, mesh, material;
-    std::uint32_t primitiveIndex;
+    std::uint32_t primitiveIndex, positionStreamIndex;
     Affine3d worldFromLocal;
     Bounds3d sweptBounds;
     std::uint64_t poseRevision, coverageRevision;
@@ -105,6 +114,7 @@ struct FrameView {
     SkySample steppedSky, displayedSky;
     std::span<const ActorSample> actors;
     std::span<const PrimitiveRecord> primitives;
+    std::span<const PositionStream> positions;
     std::span<const RotorInterval> rotors;
     WeatherView weather;
     std::span<const Camera> views;
@@ -117,6 +127,7 @@ PlanResult build_plan(const FrameLease&, const Capabilities&,
 RecordResult record(const Plan&, Device&, SubmissionSlot&);
 ```
 
+- Resolve every caster to its [current position stream](stik.md#publish-final-geometry) by checked index. Validate installation, instance, mesh and topology before recording. Rigid records have neither weights nor final positions. A relative morph has exactly one finite signed weight per basis channel and no final positions. A final stream has exactly the installed vertex count and no weights. Reject unknown modes, partial payloads, invalid bounds and stale bindings. Keep the previous accepted content immutable until retirement. Never use an old pose as current coverage.
 - A lease owns the arrays until CPU consumers release them. The GPU uses copied upload ranges retained by completion value. IDs are stable within a world epoch. A reused slot always gets a new generation. Reject zero or duplicate identities, cycles, invalid indices, nonfinite transforms, bad extents, out-of-range flags and count/size overflow. Reparenting or invalidated installation increments revision.
 - Authoritative units are metres, seconds, radians, linear RGB and explicitly named angular **diameter**. Light direction is unit toward source. Include accepted clocks, paused/seek epoch, interpolated pose, camera ID, projection type, unjittered matrix, actual view transform, near/far, light identity, intensity, weight, field origin, viewport and output pixels. Include prior transforms for test reprojection. Do not infer an aircraft pose from elapsed wall time.
 - Tape v1 header stores magic, explicit little-endian version, byte lengths, count limits, chunk digests, asset manifest digest and coordinate convention. Each frame points to immutable chunks. Include camera, input and light hashes in reports. Validate offsets against remaining bytes before allocation. Reject unsupported versions before use. Hash the source recipe, cooked stream and material coverage separately.
@@ -179,7 +190,7 @@ Begin with full redraw. Try **whole-layer** reuse before tiles. Exact key includ
 
 | Event | Required action |
 | --- | --- |
-| Actor moves, gear folds, wind, rotor or wreck changes | Current dynamic depth. Invalidate previous **and** new swept footprints. Refresh dependent receiver tests. |
+| Actor moves, gear folds, morph weights, position stream, wind, rotor or wreck changes | Current dynamic depth. Invalidate previous **and** new swept footprints. Refresh dependent receiver tests. |
 | Light turns, sun/moon changes, split or format changes | Rebuild affected maps. Reevaluate light-dependent allocations, discard incompatible histories. |
 | Caster added, removed, hidden, teleported, recooked | Invalidate old and new locations with guard, LOD and deformation. Bump generation before ID reuse. |
 | Camera cut, mirror reveal, Workshop return | Refit and prove new receiver coverage. Reset temporal state. Keep preview and live world epochs distinct. |
@@ -224,7 +235,7 @@ Within G, the inset supplies the actor's far coverage. Never draw S on top. If G
 
 **Preference precedence.** Preserve both [existing RT keys](gpu-routing.md) separately from the six shadow fields. Import [schema 1](../../../app/app_state/display_preferences.gd) read-only. Parse `[shadows]` quality, technique, aircraft_cue, distance, softness and clouds. Replace malformed values independently with resolver defaults and diagnostics. Missing clouds defaults to on. Do not overwrite corrupt or newer files. Retain `[meta] gpu_defaults` only for matching managed values. Of the shadow keys only quality, technique, distance and clouds are managed. A kept manual edit relinquishes ownership even after later recommendations coincide. Only explicit restore of GPU defaults opts back in. Never infer consent to upgrade from a value match alone.
 
-1. [Fixed-wing launch](../../../app/main.gd) 3504–3526 uses explicit `--shadow` first. Direct launch otherwise starts at Sun. Interactive launch uses the saved cue, resolving Auto to Sun.
+1. [Fixed-wing launch](../../../app/main.gd) 3548–3570 uses explicit `--shadow` first. Direct launch otherwise starts at Sun. Interactive launch uses the saved cue, resolving Auto to Sun.
 2. V cycles Sun → Vertical → Off → Sun for the flight, including explicit launches. Only a **changed cue** in an interactive flight without a CLI override may resync it. An unrelated quality or cloud revision must preserve the local choice.
 3. Apply the table after resolving that choice. Suppress without erasing it. Test Native → Off → Projected and failed Apply/Keep/Revert against the [existing controls](../../../app/tests/test_shadow_cue_controls.gd). Embedded menus, previews and other vehicle families need independent owners.
 

@@ -4,7 +4,7 @@ VQ-04b-S03/S05/S07 · Standalone C++20 experiment · 11 December 2026
 
 The separate [M01–M17 data](math-vectors.json) and [derivations](../../docs/research/native-shadows-2026-12-11/math-review.md) are test inputs and binary64 targets for [future C++ coverage](../../docs/plans/native-shadows/math-gates.md). This mathematical pass used a separate numerical environment. The C++ probes include a strict M01 address case and an M17 strip calculation. The Python harness checks the clean hybrid output against the five M17 profile rows in the JSON. The other rows still require a complete data-driven C++ runner and platform verification.
 
-Run from the repository root on a Linux development machine. The [mathematical reference](reference.cpp), [adversarial fixtures](adversarial.cpp), [gear and mesh intake](intake.cpp), [receiver cases](receivers.cpp), [hybrid contracts](hybrid.cpp) and [ownership handoff](handoff.cpp) use only the C++ standard library. No editor, renderer, assets or network. Each executable returns nonzero on the first failed check, including release builds with assertions disabled.
+Run from the repository root on a Linux development machine. The [mathematical reference](reference.cpp), [adversarial fixtures](adversarial.cpp), [gear and mesh intake](intake.cpp), [receiver cases](receivers.cpp), [hybrid contracts](hybrid.cpp), [ownership handoff](handoff.cpp) and [Stik flex](stik.cpp) use only the C++ standard library. No editor, renderer, assets or network. Each executable returns nonzero on the first failed check, including release builds with assertions disabled.
 
 ```bash
 set -eu
@@ -22,7 +22,7 @@ for mode in release sanitized; do
   if [ "$mode" = sanitized ]; then
     flags=(-O1 -g -fsanitize=undefined,address -fno-omit-frame-pointer -fno-sanitize-recover=all -no-pie)
   fi
-  for test in adversarial intake receivers hybrid handoff; do
+  for test in adversarial intake receivers hybrid handoff stik; do
     g++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off "${flags[@]}" \
       "research/native-shadows/$test.cpp" -o "$work/$test-$mode"
     ASAN_OPTIONS=detect_leaks=0 "$work/$test-$mode"
@@ -32,9 +32,15 @@ done
 python3 research/native-shadows/mutations.py
 ```
 
+### Current landing review on 12 December 2026 UTC
+
+The [follow-up review](../../docs/research/native-shadows-2026-12-11/landing-review.md) covers the new gear markers, joint phase sweep, wire section, fixed primary surfaces, flex binding, event payloads and signed motion. Run the block above. All seven programs passed release and ASan/UBSan with GCC 14.2.0 on Linux x86-64. Leak checks were disabled. All 91 deliberately broken versions failed for the expected reason. The harmless permutation passed. The 87,021 counter belongs to reference.cpp only.
+
+The markers use millimetres and the authored visual recipe. The wire and ellipse tests isolate a sampling effect. Neither reconstructs the full shaded Stik. The lease and replay checks use one writer, two slots and a tiny journal. They cannot prove thread safety. The handoff checks geometry identity and effective mask tokens supplied to it. A real BLAS and actual GPU reads still need verification. The following sections are historical results at their respective revisions.
+
 ### Independent challenge on 12 December 2026 UTC
 
-The [review decisions](../../docs/research/native-shadows-2026-12-11/good-enemy.md) and [reproduction](../../docs/research/native-shadows-2026-12-11/good-enemy.md#what-was-reproduced) describe the revised suite. Run the block above. GCC 14.2.0 on Linux x86-64 passed all six release and ASan/UBSan executables with leak checks disabled. The current reference reports **87,021 checks** including loop iterations. The expanded harness rejects **63 faulty variants** with their named diagnostic and accepts the harmless phase reversal. Results below retain their historical dates.
+The [review decisions](../../docs/research/native-shadows-2026-12-11/good-enemy.md) and [reproduction](../../docs/research/native-shadows-2026-12-11/good-enemy.md#what-was-reproduced) describe the revised suite. Run the block above. GCC 14.2.0 on Linux x86-64 passed all six release and ASan/UBSan executables with leak checks disabled. That reference reported **87,021 checks** including loop iterations. That harness rejected **63 faulty variants** with their named diagnostic and accepted the harmless phase reversal. Results below retain their historical dates.
 
 - The fit checks integer point addresses at both boundaries and retains the excluded upper-address example. A one-dimensional crop and slope test exposes missing hard-fetch support. Complete GPU addresses and physical aliasing remain separate tests.
 - The event model covers a two-entry snapshot ring, a two-event recovery window, held redraws, checkpoint recovery, stale epochs and conflicting payloads. Display sequences exercise distinct, repeated, alternating and late render IDs. Neither model runs a live queue or measures a monitor.

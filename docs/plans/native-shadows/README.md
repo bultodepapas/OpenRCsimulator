@@ -4,9 +4,13 @@
 
 The rendering team owns this proposal alongside platform, vehicle presentation, field, lighting, graphics settings and performance. The [roadmap](../../../ROADMAP.md) sets priority. The [current guide](../shadows.md) describes the shipping controls. No runtime change or default switch is part of this branch.
 
-The [29 core steps](work-packages.md) cover a complete raster renderer. The [ten RT subphases](ray-tracing.md#implementation-subphases) share scene preparation, lighting and QA with that work. Optional RT is Off by default and cannot delay a qualified raster release. Start with the provider inventory and procedural C++ proof. Use the existing engine experiments as comparison cases.
+The [30 work-package rows](work-packages.md) cover a complete raster renderer. The [ten RT subphases](ray-tracing.md#implementation-subphases) share scene preparation, lighting and QA with that work. Optional RT is Off by default and cannot delay a qualified raster release. Start with the provider inventory and procedural C++ proof. Use the existing engine experiments as comparison cases.
 
 The [six mathematical phases and 19 subphases](math-gates.md) refine the existing packets. Test coverage before tuning bias. Keep direction-dependent lighting and shutter timing available for optional soft modes. Run the [17 analytical cases](../../research/native-shadows-2026-12-11/math-review.md) before using a device trend to promote a quality profile.
+
+## Start with the Stik
+
+Read [the first-flight checklist](stik.md) and [the latest independent review](../../research/native-shadows-2026-12-11/landing-review.md). Freeze the full-detail manifest, prove a procedural presented frame, then qualify the real gear flex. A landing can stay on raster indefinitely. Do not fund dynamic RT to close a raster task.
 
 ## Review decision
 
@@ -14,9 +18,9 @@ The [six mathematical phases and 19 subphases](math-gates.md) refine the existin
 
 ## Current integration order
 
-Reconciled with [main at 495dc949](https://github.com/bultodepapas/OpenRCsimulator/tree/495dc949038e492bcce24f884b81ed617be62a7c). Start with [the latest source and device review](../../research/native-shadows-2026-12-11/upstream.md). Earlier investigations retain their original evidence dates.
+Current source review covers [main at e6e15d37](https://github.com/bultodepapas/OpenRCsimulator/tree/e6e15d3726db167c92e6148bd1af7262a11efedd). The [preceding integration review](../../research/native-shadows-2026-12-11/upstream.md) retains its pinned source and device measurements. Earlier investigations retain their original evidence dates.
 
-1. **First review.** Run the [six CPU probes](../../../research/native-shadows/README.md) and freeze a full-detail Stik manifest and an unmodified depth control. Defer reduced shadow-only geometry to 3.4 after the 3.3 baseline. Keep the full-mesh switch. In parallel establish the [accepted session handoff](implementation.md#match-the-one-session-boundary) against the ONE interface. Assign a separate standalone provider. An engine extension or patch cannot supply the standalone live host. Keep 1a open.
+1. **First review.** Run the [seven CPU probes](../../../research/native-shadows/README.md) and freeze a full-detail Stik manifest and an unmodified depth control. Defer reduced shadow-only geometry to 3.4 after the 3.3 baseline. Keep the full-mesh switch. In parallel establish the [accepted session handoff](implementation.md#match-the-one-session-boundary) against the ONE interface. Assign a separate standalone provider. An engine extension or patch cannot supply the standalone live host. Keep 1a open.
 2. **First flight.** Test low sun, shelter and wheel contact with the latest material and field revisions. At 20 m include both missed and extra pixels. A common-darkness measurement alone hides coverage loss. Keep flight and magnifier geometry shared, preview worlds isolated, and verify same-tick changes and crash ownership before optimizing.
 3. **Optional effects.** The engine teams already have persisted RT choices, a developer composite and a patched renderer. Keep their controls, qualified scenarios and failure cases. Use [independent per-domain coverage](ray-tracing.md#prove-coverage-before-transferring-ownership) in native C++. Separate tape spill shadows, local RT, ambient access and reflection occlusion. No extension, scene import or engine fallback enters this build.
 4. **Promotion.** The [37 qualification cases](qualification.md#fixture-register) include Q29–Q37 for the new boundaries. Separate a 60 Hz release candidate, a 1080p optimization, an optional RT comparison and a 120 FPS claim. Qualify per device and activity.

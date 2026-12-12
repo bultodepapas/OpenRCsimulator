@@ -89,7 +89,28 @@ def run(source, verify_strip=False):
 
 
 EXTRA = {
+    "stik.cpp": [
+        ("stik-side", "side > 0 ? right : left", "side > 0 ? left : right", "opposite leg moved"),
+        ("stik-rigid", "20. ? 1. : shape(t)", "20. ? 1. : 1.", "main clamp moved"),
+        ("stik-affine", "20. ? 1. : shape(t)", "20. ? 1. : t", "main midpoint"),
+        ("stik-sleeve", "length <= 20.", "length <= 0.", "main rigid hardware"),
+        ("stik-spring", "spring-(9+1)*2*.6", "spring-9*2*.6", "spring travel"),
+        ("stik-frame", "x*std::sin(yaw)", "-x*std::sin(yaw)", "steering frame"),
+        ("stik-uncapped", "pi*pi*15.*15./(4.*length)", "100.", "spring mount excess"),
+        ("stik-excess", "lift = slide+excess", "lift = slide", "slider lift"),
+    ],
     "adversarial.cpp": [
+        ("block-restore", "if(sealed.epoch<=current.epoch)", "if(leased[0] || sealed.epoch<=current.epoch)",
+         "restore while leased"),
+        ("clear-busy", "if(!leased[i]) slots[i]={};", "slots[i]={};", "restore clobbered lease"),
+        ("release-reused", "s.epoch!=token.epoch || s.sequence!=token.sequence", "false",
+         "duplicate old release"),
+        ("lost-journal", "event={id,part};", "if(id==1) event={id,part};", "retained payloads"),
+        ("frozen-slots", "slots[current.sequence%slots.size()]=current;", "if(current.sequence<=3) slots[current.sequence%slots.size()]=current;", "stale held snapshot"),
+        ("axis-jump", "return {1.-w.x*k,w.x,-w.z*k};", "const Vec u{1.-w.x*k,w.x,-w.z*k}; return w.z<0 ? cross(w,u) : u;", "signed light frame"),
+        ("silence-gap", "if(e.id!=i || result.count==2)", "if(result.count==2)", "gap disguised as replay"),
+        ("overwrite-lease", "if(leased[0] && leased[1])", "if(false)", "leased overwrite"),
+        ("skip-held-retry", "if(pending) publish();", "pending=false;", "held retry"),
         ("overwrite-damage", "current.broken|=part;", "current.broken=part;", "checkpoint lost damage"),
         ("overflow-credit", "current.cursor-acknowledged<=2", "current.cursor-acknowledged<=3", "overflow called reliable"),
         ("stale-epoch", "s.epoch==current.epoch && ", "", "old epoch delivery"),
@@ -130,6 +151,9 @@ EXTRA = {
          "incorrect owner fade"),
     ],
     "intake.cpp": [
+        ("drop-quad", "if (!indexed) out.indices.clear();", "if (!indexed || mesh.size()==1) out.indices.clear();", "single index order"),
+        ("ban-single", "return triangle_list(flatten(mesh)) ?", "return mesh.size()>1 && triangle_list(flatten(mesh)) ?", "single surface admission"),
+        ("empty-indexed", "if (s.indexed == s.indices.empty()) return false;", "if (false) return false;", "contradictory draw type"),
         ("door-spike", "return -85.*(e <= .5 ? smooth(0., .2, e) : 1.-smooth(.8, 1., e));", "return e==.5 ? -85. : 0.;", "door intermediate"),
         ("frozen-pivot", "97.6*rad", "0.*rad", "right wheel bottom disagrees with the authored path"),
         ("skip-compression", "center.y+compression+.6", "center.y+.6", "extension-only cache missed"),
@@ -139,6 +163,8 @@ EXTRA = {
          "Result::remove", "ambiguous removal"),
     ],
     "handoff.cpp": [
+        ("ignore-flex", "return wanted == built.ready;", "for(auto& s:built.ready) for(auto& w:wanted) if(same_id(s,w)) s.binding.positionRevision=w.binding.positionRevision;\n    return wanted == built.ready;", "stale flex stream"),
+        ("ignore-query-mask", "return wanted == built.ready;", "for(auto& s:built.ready) for(auto& w:wanted) if(same_id(s,w)) s.binding.effectiveMask=w.binding.effectiveMask;\n    return wanted == built.ready;", "wrong effective mask"),
         ("assume-ordered", "bool ordered = false;", "bool ordered = true;", "implicit order"),
         ("allow-zero-owner", "!s.owner || ", "", "zero owner"),
         ("stamp-only", "return wanted == built.ready;", "for(auto& s:built.ready) for(auto& w:wanted) if (same_id(s,w)) s.binding=w.binding;\n    return wanted == built.ready;", "fresh header stale range"),
@@ -151,6 +177,12 @@ EXTRA = {
         ("unfenced-build", " || !built.ordered", "", "missing dependency"),
     ],
     "receivers.cpp": [
+        ("water-reverse", "x / wavelength - time / period", "x / wavelength + time / period", "moving crest"),
+        ("water-triple", "x / wavelength - time / period", "x / wavelength - 3*time / period", "moving crest"),
+        ("omit-joint", "const bool line=i%32==0 || j%32==0;", "const bool line=i%32==0 || j%32==0; if(!line) continue;", "joint phase census"),
+        ("round-wire", ".004*std::sin(2*pi/5)", ".004", "wire section"),
+        ("center-pixel", "sum+=without[i].visibility-with[i].visibility;", "sum+=without[1].visibility-with[1].visibility;", "mixed sample delta"),
+        ("replace-hit", "with[i].surface!=without[i].surface", "false", "primary surface changed"),
         ("bad-offset", "return 0.004 + 0.002 * camera_m + 0.002;", "return camera_m<10 ? -1. : 1000.;", "probe offset value"),
         ("mean-plane", "return (vertex(-half, 6, t) + vertex(half, 6, t)) / 2;",
          "return 0.0;", "edge interpolation"),

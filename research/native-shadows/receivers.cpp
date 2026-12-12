@@ -1,4 +1,5 @@
 // VQ-04b-S06/S07/S11. Analytic receiver probes, independent of the runtime.
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <iomanip>
@@ -36,6 +37,9 @@ double vertex(double x, double distance, double time) {
 }
 
 void check_water() {
+    // A travelling crest. Sampling a symmetric edge or full periods hides a reversed clock.
+    check(std::abs(vertex(2.,6.,.6)-.05)<1e-13 &&
+          std::abs(vertex(-2.,6.,.6)+.05)<1e-13,"moving crest");
     // A world-space edge midpoint has equal barycentric weights.
     // Define a reference for future light and color comparisons on the linear triangle.
     for (double width : {0.5, 1.0, 2.0}) {
@@ -113,12 +117,98 @@ void check_ground() {
     catch (const std::domain_error&) { refused = true; }
     check(refused, "horizon division");
 }
+// Two orientations of a subtexel ellipse. Grid centres are at integers here.
+// The smallest eigenvalue of the quadratic is 1/2, so all possible hits lie
+// within .595*sqrt(2) < 1 pitch. Only the four surrounding centres can hit.
+void check_joint_phase() {
+    for (int sign : {-1,1}) {
+        const double c=std::cos(pi/8), s=sign*std::sin(pi/8);
+        int axial=0, axial_miss=0, misses=0, total=0;
+        for(int i=0;i<64;++i) for(int j=0;j<64;++j) {
+            const bool line=i%32==0 || j%32==0;
+            bool hit=false;
+            for(int a : {0,1}) for(int b : {0,1}) {
+                const double du=i/64.-a, dv=j/64.-b;
+                const double x=c*du-s*dv, y=s*du+c*dv;
+                hit |= x*x-x*y+y*y <= .595*.595;
+            }
+            ++total;
+            misses+=!hit;
+            axial+=line;
+            axial_miss+=line && !hit;
+            if(sign>0 ? (i==16 && j==36) : (i==28 && j==48))
+                check(!hit,"wrong joint witness");
+        }
+        check(axial==252 && !axial_miss,"axial control");
+        check(total==4096 && misses==20,"joint phase census");
+    }
+}
+
+// Infinite straight section only. Rendered ten-sided nose wire, undeformed,
+// axis vertical, sun in the YZ plane. Score overlap with unit nearest cells.
+double recovery(double left, double width) {
+    double covered=0;
+    for (int i=0;i<4;++i) {
+        const double center=i+.5;
+        if (center>=left && center<=left+width)
+            covered+=std::min(i+1.,left+width)-std::max(double(i),left);
+    }
+    return covered/width;
+}
+void check_wire() {
+    const double diameter=.004*std::sin(2*pi/5);
+    check(std::abs(diameter-.003804226065180614)<1e-15,"wire section");
+    for (int side : {256,512,1024,2048}) {
+        const double w=diameter*side/3.;
+        int missing=0;
+        double worst=1.;
+        for(int i=0;i<64;++i) {
+            const double score=recovery(i/64.,w);
+            missing+=score==0.;
+            worst=std::min(worst,score);
+        }
+        check(missing==(side==256 ? 43 : side==512 ? 22 : 0),"wire dropout");
+        if (side==1024) {
+            check(std::abs(worst-.625717571186713)<1e-12,"wire sample minimum");
+            const double between=recovery(.5000001,w);
+            check(between<.615 && between<worst && between>.6149,"between phase samples");
+        }
+        if (side==2048) check(std::abs(worst-.770113933768262)<1e-12,"wire high resolution");
+        std::cout<<"Wire: side="<<side<<" missing="<<missing<<"/64 sampled minimum="<<worst<<'\n';
+    }
+}
+// Visibility-only diagnostic with an unchanged primary surface at every sample.
+// A real integration must retain primitive, depth, barycentrics and coverage too.
+struct Hit { int surface; double visibility; };
+using Pixel=std::array<Hit,4>;
+double delta(const Pixel& with, const Pixel& without) {
+    double sum=0;
+    for (unsigned i=0;i<4;++i) {
+        if (with[i].surface!=without[i].surface) throw std::invalid_argument("receiver changed");
+        sum+=without[i].visibility-with[i].visibility;
+    }
+    return sum/4.;
+}
+void check_receiver() {
+    const Pixel base{{{1,1},{2,0},{2,0},{2,0}}};
+    Pixel remove_blocker{{{1,1},{2,1},{2,1},{2,1}}};
+    check(delta(base,remove_blocker)==.75,"mixed sample delta");
+    remove_blocker[0].surface=2;
+    bool rejected=false;
+    try { (void)delta(base,remove_blocker); }
+    catch(const std::invalid_argument&) { rejected=true; }
+    check(rejected,"primary surface changed");
+    check(std::abs(down_sun(.016-.002,5)-.1600207322386588)<1e-11,"track paint height");
+}
 } // namespace
 
 int main() {
     try {
         std::cout << std::fixed << std::setprecision(5);
         check_ground();
+        check_receiver();
+        check_joint_phase();
+        check_wire();
         check_water();
         check_bounds();
         check_offset();

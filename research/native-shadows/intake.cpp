@@ -83,9 +83,14 @@ void gear_case() {
 // app/render/ray_tracing/scene_geometry.gd:19–41,51–78. Small signed counts
 // model topology only. Finite positions and bounded, decoded buffers are assumed.
 using Index = std::int64_t;
-struct Surface { Index vertices; std::vector<Index> indices; };
+struct Surface {
+    Index vertices;
+    std::vector<Index> indices;
+    bool indexed=!indices.empty(); // retain the original draw kind even for zero indices
+};
 bool triangle_list(const Surface& s) {
-    const auto elements = s.indices.empty() ? s.vertices : static_cast<Index>(s.indices.size());
+    if (s.indexed == s.indices.empty()) return false;
+    const auto elements = s.indexed ? static_cast<Index>(s.indices.size()) : s.vertices;
     return s.vertices > 0 && elements%3 == 0 &&
            std::all_of(s.indices.begin(), s.indices.end(),
                        [&](Index i) { return i >= 0 && i < s.vertices; });
@@ -103,6 +108,7 @@ Surface flatten(const Mesh& mesh) {
         }
         out.vertices += s.vertices;
     }
+    out.indexed=indexed;
     if (!indexed) out.indices.clear();
     return out;
 }
@@ -114,6 +120,10 @@ Result intake(const Mesh& mesh, bool removed) {
     return triangle_list(flatten(mesh)) ? Result::replace : Result::reject;
 }
 void surface_case() {
+    const Mesh quad{{4,{0,1,2,0,2,3}}};
+    require(flatten(quad).indices==std::vector<Index>{0,1,2,0,2,3},"single index order");
+    require(intake(quad,false)==Result::replace && intake({{3,{}}},false)==Result::replace,
+            "single surface admission");
     const Mesh bad[] = {
         {{3,{0,1,3}}, {3,{0,1,2}}},  // 3 borrows the next surface's first vertex
         {{3,{0,1,2}}, {3,{-1,1,2}}}, // 3 + (-1) borrows the previous surface's last
@@ -123,6 +133,8 @@ void surface_case() {
         require(triangle_list(flatten(m)), "aggregate control failed to reproduce the alias");
         require(intake(m, false) == Result::reject, "invalid local triangle list admitted");
     }
+    require(intake({{3,{},true}},false)==Result::reject &&
+            intake({{3,{0,1,2},false}},false)==Result::reject,"contradictory draw type");
     const Mesh mixed{{4,{0,1,2,0,2,3}}, {3,{}}};
     require(intake(mixed, false) == Result::replace &&
             flatten(mixed).indices == std::vector<Index>{0,1,2,0,2,3,4,5,6}, "mixed stream");

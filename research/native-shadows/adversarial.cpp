@@ -47,6 +47,15 @@ void check_light_frame() {
         require(std::abs(dot(u,w))<1e-12 && std::abs(dot(u,u)-1.)<1e-12
                 && std::abs(dot(cross(u,v),w)-1.)<1e-12,"invalid light frame");
     }
+    // q=(1+a.b, a cross b), normalized, independently rotates X from the -Y frame.
+    for (double z : {-1e-8,0.,1e-8}) {
+        const Vec a{0,-1,0}, x{1,0,0}, b=unit({.6,-.8,z});
+        const double w=1+dot(a,b);
+        const Vec v=cross(a,b);
+        const Vec rotated=x+(cross(v,x)*w+cross(v,cross(v,x)))*(2/(w*w+dot(v,v)));
+        const Vec residual=canonical(b)+rotated*(-1);
+        require(dot(residual,residual)<1e-24,"signed light frame");
+    }
     Vec previous{1,0,0};
     for (int i=900;i>=0;--i) {
         const double a=i*pi/2700.;
@@ -129,7 +138,8 @@ struct Publisher {
     Snapshot current{1,0,0,0};
     std::array<Snapshot,2> slots{};
     std::array<Event,2> journal{};
-    bool fault=false;
+    bool fault=false, pending=false;
+    std::array<bool,2> leased{};
     int checkpoint=0;
     bool apply(int epoch,int id,int part) {
         if(fault || epoch!=current.epoch) return false;
@@ -144,26 +154,51 @@ struct Publisher {
     }
     bool publish() {
         if(fault) return false;
+        if(leased[0] && leased[1]) { pending=true; return false; }
         ++current.sequence;
-        slots[current.sequence%slots.size()]=current;
+        if(leased[current.sequence%slots.size()]) slots[1-current.sequence%2]=current;
+        else slots[current.sequence%slots.size()]=current;
+        pending=false;
+        return true;
+    }
+    bool release(unsigned slot, Snapshot token) {
+        const auto& s=slots.at(slot);
+        if(!leased.at(slot) || s.epoch!=token.epoch || s.sequence!=token.sequence) return false;
+        leased[slot]=false;
+        if(pending) publish();
         return true;
     }
     bool recover(Snapshot sealed) { // external trusted checkpoint, new epoch
         if(sealed.epoch<=current.epoch) return false;
         current=sealed;
-        slots={};
+        pending=true;
+        for(unsigned i=0;i<slots.size();++i)
+            if(!leased[i]) slots[i]={};
         journal={};
         checkpoint=sealed.cursor;
         fault=false;
         return true;
     }
     bool accepts(const Snapshot& s) const {
-        return !fault && s.epoch==current.epoch && s.sequence==current.sequence;
+        return !fault && !pending && s.epoch==current.epoch && s.sequence==current.sequence &&
+               s.cursor==current.cursor && s.broken==current.broken;
     }
-    bool can_replay(int epoch,int acknowledged) const {
+    bool in_window(int epoch,int acknowledged) const {
         return !fault && epoch==current.epoch && acknowledged>=checkpoint &&
                acknowledged<=current.cursor && current.cursor-acknowledged<=2;
     }
+    struct Batch { std::array<Event,2> events{}; int count=0; };
+    std::optional<Batch> read(int epoch,int acknowledged) const {
+        if(!in_window(epoch,acknowledged)) return std::nullopt;
+        Batch result;
+        for(int i=acknowledged+1;i<=current.cursor;++i) {
+            const Event e=journal[i%journal.size()];
+            if(e.id!=i || result.count==2) return std::nullopt;
+            result.events[result.count++]=e;
+        }
+        return result;
+    }
+    bool can_replay(int epoch,int ack) const { return read(epoch,ack).has_value(); }
 };
 void check_overrun() {
     Publisher p;
@@ -179,19 +214,53 @@ void check_overrun() {
         require(bad.current.broken==3,"checkpoint lost damage");
     }
     require(p.apply(1,2,2) && p.publish(),"second break");
-    require(p.can_replay(1,0) && !p.can_replay(1,3),"boundary replay");
+    require(p.in_window(1,0) && !p.can_replay(1,3),"boundary replay");
     // Third accepted event is an unrelated edit. Consumer has been suspended.
     require(p.apply(1,3,0) && p.publish(),"edit");
     const auto last=p.slots[1];
     require(last.broken==3 && last.cursor==3 && p.accepts(last),"snapshot lost damage");
     require(p.slots[0].sequence==2 && p.slots[0].broken==3,"snapshot ring");
-    require(!p.can_replay(1,0) && p.can_replay(1,1),"overflow called reliable");
+    const auto tail=p.read(1,1);
+    require(tail && tail->count==2 && tail->events[0].id==2 && tail->events[0].part==2 &&
+            tail->events[1].id==3 && tail->events[1].part==0,"retained payloads");
+    const auto empty=p.read(1,3);
+    require(!p.in_window(1,0) && !p.read(1,0) && empty && empty->count==0,"overflow called reliable");
+    auto lost=p;
+    lost.journal[0]={};
+    require(!lost.read(1,1),"gap disguised as replay");
     for (int i=0;i<64;++i) {
         require(p.publish() && p.current.broken==3 && p.current.cursor==3 &&
                 p.slots[(i+4)%2].broken==3 && !p.accepts(last),"held ownership");
     }
+    require(p.slots[1].sequence==67 && p.slots[0].sequence==66 && p.accepts(p.slots[1]),
+            "stale held snapshot");
+    auto stalled=p;
+    stalled.leased={true,true};
+    require(stalled.apply(1,4,4) && !stalled.publish() && stalled.apply(1,5,8) && !stalled.publish() &&
+            stalled.slots[0].cursor==3 && stalled.slots[1].cursor==3,"leased overwrite");
+    stalled.release(1,stalled.slots[1]); // slot 0 would normally be next. A held redraw needs no new tick.
+    require(stalled.slots[0].sequence==66 && stalled.slots[1].sequence==68 &&
+            stalled.slots[1].cursor==5 && stalled.slots[1].broken==15 &&
+            stalled.accepts(stalled.slots[1]) && !stalled.pending,"held retry");
+    Publisher reset;
+    require(reset.apply(1,1,1) && reset.publish() && reset.apply(1,2,2) && reset.publish(),"lease setup");
+    reset.leased={true,true};
+    const auto held=reset.slots;
+    require(reset.apply(1,3,4) && !reset.publish() && reset.recover({2,0,0,0}),"restore while leased");
+    require(!reset.can_replay(1,0) && reset.can_replay(2,0),"stale acknowledgement");
+    require(!reset.accepts(held[0]) &&
+            reset.slots[0].broken==3 && reset.slots[1].broken==1,"restore clobbered lease");
+    require(reset.release(0,held[0]) && reset.accepts(reset.slots[0]) &&
+            reset.slots[0].epoch==2 && reset.slots[0].broken==0 &&
+            reset.slots[1].epoch==1 && reset.slots[1].broken==1,"stale state after restore");
+    reset.leased[0]=true; // The released storage now belongs to a newer frame.
+    require(!reset.release(0,held[0]) && reset.leased[0] && reset.release(1,held[1]),
+            "duplicate old release");
     require(p.recover({2,0,0,0}) && p.publish(),"same-tick reset");
-    require(!p.accepts(old) && !p.apply(1,1,1) && p.current.broken==0,"old epoch delivery");
+    auto old_clean=p.current;
+    old_clean.epoch=1;
+    require(!p.accepts(old_clean) && !p.accepts(old) && !p.apply(1,1,1) &&
+            p.current.broken==0,"old epoch delivery");
     require(!p.can_replay(1,0) && p.can_replay(2,0),"stale acknowledgement");
 }
 
