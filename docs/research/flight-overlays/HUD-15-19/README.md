@@ -1,13 +1,21 @@
 # HUD-15–19 · Selectable transmitter faceplates
 
-Recorded 2026-12-12 with Godot 4.8-beta2, official build `cafc17a19`. Six model-specific shells, stick caps and thumbnails share one renderer. The measured source used base `15490249f` and [these 61 application inputs](hud-inputs.sha256). The [faceplate plan](../../../plans/transmitter-faceplates.md) records the manufacturer sources, presentation rules and visual qualification targets.
+Recorded 2026-12-12 with Godot 4.8-beta2, official build `cafc17a19`. Six model-specific shells, stick caps and thumbnails share one renderer. The M1 timing and six-model gallery used base `15490249f` and [these 61 application inputs](hud-inputs.sha256). The [faceplate plan](../../../plans/transmitter-faceplates.md) records the manufacturer sources, presentation rules and visual qualification targets.
+
+## In the simulator
+
+![Six transmitter HUDs displaying the same held flight sample](six-transmitters.jpg)
+
+Each cell is a crop of the actual transmitter panel in a fixed-wing flight. Top row displays JETI DS-24 II, RadioMaster Pocket and RadioLink T16D. Bottom row displays JETI DC-16 II, RadioMaster TX16S Mark II and RadioLink T12D. Every LCD receives the same 98 ft AGL sample. The footer identifies the keyboard input independently of the selected body.
+
+The gallery ran at 1920 × 1080 in a 1920 × 1080 X11 window with the Godot Compatibility renderer and Mesa llvmpipe. The flight resumed with the selected Pocket. The six-frame animation shows the actual reduced-motion preview at its center and endpoints, including the lamp test. These software-rendered captures establish placement and movement. [Full picker](selector-en.jpg) · [Pocket during flight](pocket-in-flight.jpg) · [Animated stick and lamp test](pocket-motion.gif)
 
 ## Flight behavior
 
 | Boundary | Observation |
 | --- | --- |
 | Fixed-wing controls and state | The Stik Electric 6S flew a 240-tick deterministic four-channel tape in seven fresh sessions, once with O2 hidden and once per face. Each visible case loaded its actual shell, sampled sticks 60 times and refreshed numbers nine times across Controls, Flight and Power. All 1,440 per-tick comparisons matched byte for byte for commands and recorded state fields. The tape SHA-256 was `3b22b86bcf1b86880cc0081bb221168aeddf9d4339dd108eda9f1b4c7c1c264f`. The trajectory SHA-256 was `f4715a47378e3fb8bf4e0be58fbf11cc9af5c63aa5d40bfcd30b71e88a5ddd1e`. [Repeatable comparison](../../../../research/flight-overlays/check_faceplate_trajectory.gd) |
-| Controls, telemetry and loss | 48 checks cover the catalog, rapid selection, legitimate zero, unavailable AGL, shared pack voltage, finite fuel, reset, virtual flap detents and controller loss. A bound switch is unknown through pause and reconnect until fresh OFF. A direct flight can resume on keyboard. [Face tests](../../../../app/tests/test_transmitter_faces.gd) |
+| Controls, telemetry and loss | 51 checks cover the catalog, rapid selection, legitimate zero, unavailable AGL, shared pack voltage, finite fuel, reset, virtual flap detents and controller loss. A bound switch is unknown through pause and reconnect until fresh OFF. Changing language updates the held LCD in automatic units and keeps an explicit unit selection. A direct flight can resume on keyboard. [Face tests](../../../../app/tests/test_transmitter_faces.gd) |
 | Picker and persistence | 21 checks exercise Home → flight → Pause with O2 hidden, pointer and simulated gamepad selection, keyboard focus, reduced-motion stepping, pending selection on tab change or Back, saved model/page and an unchanged held flight. The existing overlay manager suite passed 221 checks. [Picker test](../../../../app/tests/test_transmitter_picker.gd) · [Overlay tests](../../../../app/tests/test_overlay_manager.gd) |
 | Layout | A headless layout check exercised English and Spanish at 100% and 200% text scale, at 1920 × 1080, 2560 × 1600 and 1280 × 720. The tall TX16S and short DC-16 preview, choice controls and summary stayed within the scroll area's horizontal bounds in all 24 cases. Scrolling to the model picker brought the entire focused control into view. |
 | Resource failure and teardown | Removing Pocket from a disposable imported project fell back to JETI on startup. Removing both produced working plain gimbals. Selecting a missing shell kept the accepted face. Corrupting a texture header produced the expected Godot asset errors and preserved the current selection. Freeing the manager during another cold request drained the engine token. |

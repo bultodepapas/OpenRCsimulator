@@ -123,6 +123,13 @@ func _ready() -> void:
 	_ensure_radio_face()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		language = TranslationServer.get_locale().get_slice("_", 0)
+		_since_text = INF
+		_refresh_radio_screens()
+
+
 func _build() -> void:
 	var diagnostics := Frame.new("diagnostics", tr("Diagnostics"))
 	diagnostics_panel = Frame.monospace(13)

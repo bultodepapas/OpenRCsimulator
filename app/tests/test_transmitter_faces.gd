@@ -52,6 +52,16 @@ func _run() -> void:
 	var sample := {telemetry = {height_agl = 0.0, time_s = 10.0, vertical_speed = -0.8}, radio_status = "Keyboard"}
 	manager.refresh_numbers(sample)
 	_check(radio.screen_summary().contains("0.0 m"), "true zero AGL uses the chosen units")
+	manager.set_units("auto")
+	_check(radio.screen_summary().contains("0 ft"), "English uses imperial on the held sample")
+	TranslationServer.set_locale("es")
+	await process_frame
+	_check(radio.screen_summary().contains("0.0 m"), "changing language updates automatic units without moving a stick")
+	manager.set_units("imperial")
+	TranslationServer.set_locale("en")
+	await process_frame
+	_check(radio.screen_summary().contains("0 ft"), "an explicit unit selection survives the language change")
+	manager.set_units("si")
 	manager.refresh_numbers({telemetry = {height_agl = NAN}})
 	_check(radio.screen_summary().contains("Unavailable"), "invalid AGL clears the old reading")
 	manager.set_radio_page("power")
