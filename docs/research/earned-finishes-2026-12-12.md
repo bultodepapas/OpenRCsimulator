@@ -221,3 +221,76 @@ for fps in (30,60,120):
     assert hits == [T+240,T+277,T+480,T+517]
 print("Turn, 360 directions and three presentation schedules passed")
 ```
+
+## Reproduce the five effects
+
+**UI-FS-07 · 12 December 2026** · [Implementation sequence](../plans/aircraft-effects.md) · [Source revision 85d76d58](https://github.com/bultodepapas/OpenRCsimulator/tree/85d76d58df62cda03c6a272957e5cdd9d213c0de)
+
+These tests isolate numerical decisions before engine integration. Run the [three mesh probes and the native checks](../../research/aircraft-effects/) from the repository root. The Python probes share the existing [stock paint reader](../../tools/skins/build_vehicle_paints.py#L421-L450). Keep the scripts together. The checks read the Midnight GLB identified above, verify its SHA-256 and build no replacement asset.
+
+```bash
+python3 -B research/aircraft-effects/lens_probe.py
+python3 -B research/aircraft-effects/bay_probe.py
+python3 -B research/aircraft-effects/anchor_probe.py
+(
+    set -eu
+    d=$(mktemp -d)
+    trap 'rm -rf "$d"' EXIT
+    c++ -std=c++17 -Wall -Wextra -Werror -pedantic -O2 research/aircraft-effects/check_effects.cpp -o "$d/check_effects"
+    "$d/check_effects"
+)
+```
+
+Observed on Linux x86-64 with GCC 14.2.0, Python 3.12.16, NumPy 2.3.5 and Pillow 13.0.0. This is a source analysis environment. Repeat on the project’s [pinned visual versions](../../app/tests/requirements-visual.txt) before adopting any of these probes as a CI gate. A changed mesh digest requires review of the inputs and masks. Do not replace expected values automatically.
+
+The [header](../../research/aircraft-effects/effect_reference.hpp) uses scalar doubles and integer ticks. The [driver](../../research/aircraft-effects/check_effects.cpp) exercises all five independently. It prints E1 through E5 and returns zero on success. A failed check names the first violated condition and exits nonzero. The same checks passed with address and undefined behavior sanitizers at `-O1 -g -fno-omit-frame-pointer -no-pie -fsanitize=address,undefined -fno-sanitize-recover=all`. LeakSanitizer could not inspect this runner, so that pass used `ASAN_OPTIONS=detect_leaks=0`. Leak coverage remains open.
+
+### E1 Rotor and sampling
+
+[Probe](../../research/aircraft-effects/lens_probe.py) · [Design](../plans/aircraft-effects.md#e1-sun-eater)
+
+The outer-half indexed blade mean gives a source plane at Z = −455.9741 mm. At that plane 696 alloy triangles intersect. After applying the stock transverse ratio, the outermost crossing is 65.436 mm from the axis. A 380.993 mm tip radius divided into [36 rings](../../app/render/propeller_blur.gd#L30) would round that cut up to 74.082 mm, leaving 8.646 mm to inspect. These numbers describe the blade plane. The cowl insert candidate is 90.974 mm farther aft.
+
+Project the 3,980 triangles of the right tip at 1080p, 50° vertical FOV, head-on. For lip radius R and focal length f in pixels, place the lip at distance `0.134 f / R` in meters. Project each source vertex (x,y,z) to `f × (x,y) / (distance + 0.365 + z)` about the optical center. Count inner-image pixel centers that sample any projected tip triangle, once per pixel, over a 16 × 16 grid of subpixel translations. The two curves share identical inputs. No occlusion, filtering or extra wings are painted into this comparison.
+
+| R in px | Original mean hits | Original offsets with no hits | Hermite mean hits | Hermite offsets with no hits |
+| ---: | ---: | ---: | ---: | ---: |
+| 18 | 0.8164 | 59/256 | 1.6836 | 0/256 |
+| 24 | 1.5703 | 2/256 | 3.2852 | 0/256 |
+| 32 | 3.0898 | 0/256 | 6.6094 | 0/256 |
+| 48 | 8.4141 | 0/256 | 17.8594 | 0/256 |
+
+The Hermite alternative increased the sampling opportunities, with sampled inner slopes from 7.001 to 33.255. At 18 px a single surviving hit can still shimmer. Compare 32/24 px entry and exit against 24/18 in motion. The native test covers 15,000 intervals, control inverse, join slopes, a sheared projection and an invalid view. A successful lookup does not show whether the pilot can recognize a wing or whether either design survives a moving propeller.
+
+### E2 Chamber and motion
+
+[Probe](../../research/aircraft-effects/bay_probe.py) · [Design](../plans/aircraft-effects.md#e2-reactor-green)
+
+Clip the neutral core triangles against the four YZ bounds and find the closest absolute X over the surviving polygons. Check all other primitive bounds separately. Coordinates are in model millimeters, right, up and aft.
+
+| Region | X | Y | Z | Intersecting triangles | Smallest absolute X | X clearance |
+| --- | --- | --- | --- | ---: | ---: | ---: |
+| Fluid cell | ±84 | 8…128 | −20…340 | 858 | 94.649 | 10.649 |
+| Allowance | ±88 | 4…132 | −24…344 | 947 | 90.207 | 2.207 |
+
+No other primitive bounds overlapped this YZ rectangle in the neutral source. X clearance measures a single direction. It gives no guarantee about articulation or seal thickness. On a 2 mm grid, all 11,041 broadside lines hit both walls. Of those, 11,037 had two distinct depths, three had four and one had six after rounding to 0.0001 mm. At (Y,Z) = (94,42) mm, the six layers are near −123.418, −123.377, −123.352, 123.333, 123.384 and 123.393 mm. Use this point to detect incomplete cuts. Moving the view under the cockpit or down toward the wings introduces additional obstructions.
+
+The box reference checks seven analytic sections and 2,880 solve-and-evaluate round trips over 360 angles and eight fills. Symmetry repeats some spans. The round trips exercise numerical consistency. The known volumes independently check the formula. Neither test qualifies tapered cells. A separate pitch fixture uses 0.060 m depth, 0.360 m length, 9.80665 m/s² and damping ratio 0.35. Apply braking on intervals 1 through 120 and integrate angular rate before angle. At 0.30 g the unconstrained end rise reaches 72.080 mm, wets the roof for 59 ticks (84–142) and first becomes negative at 197. The 0.25 g control peaks at 59.661 mm. This is a reproducible animation target. It supplies no fuel or flight dynamics.
+
+### E3 to E5 placement
+
+[Anchor probe](../../research/aircraft-effects/anchor_probe.py) · [Flock](../plans/aircraft-effects.md#e3-the-last-white-bird) · [Diorama](../plans/aircraft-effects.md#e4-the-pilot-inside) · [Storm](../plans/aircraft-effects.md#e5-private-thunderstorm)
+
+| Probe | Observed in the source | Check after import |
+| --- | --- | --- |
+| E3 · 53 × 25 vertical lines per panel | Highest of the two paint surfaces on the left was 1,085 wing and 240 tip. On the right it was 1,325 wing and zero tip. Whole upward faces entirely contained in the search box numbered three and one respectively. | At X = −925 and Z = 215 mm, filtering to wing first selects a surface 72.942 mm below the upper tip paint. Verify the first visible hit against all parts in each pose. |
+| E4 · 2,509 lines through a 280 × 130 mm oval | One core intersection on each flank per line. Center at X = ±114.1505 mm. A best-fit plane leaves −7.544…+3.672 mm residual on the left and −7.707…+3.673 mm on the right. | The frame must follow the curved body. Verify parallax, both viewpoints and canopy clearance independently. |
+| E5 · canopy frame and upper core | Rear frame Z = 729.312 mm. Between Z = 730 and 1,200 mm, 521 vertices higher than 280 mm cluster at Z = 988.034…1,012.079 mm with peak Y = 372.336 mm. Core roof at X = 0 and Z = 850 mm reaches Y = 252.074 mm. | Sweep the branch and cloud geometry over actual posed controls. Static vertex bounds cannot prove clearance. |
+
+**E3 timing.** The scalar reference checks the gather, reversal, forced dive and rearm. For every integer return age 1…360 and each of eight rows it checks available motion and reverse docking order. For a partially released row at peel fraction u, evaluate the maximum at normalized return time `(1−u)/(6−5u)`. The largest additional outward travel was 0.05504 of full excursion. Position and relative velocity are continuous at the reversal. Swept collision and flock appearance need actual paths.
+
+**E4 timing.** Two three-tick contacts ran across the 1,024 s clock wrap with frames grouping 12, 8, 4, 2 and 1 ticks. Each lag retained the rise and fall of both contacts. Tests also checked simultaneous lag edges, a duplicate with an invalid height, gap handling, a full 26-entry queue, overflow refusal and a copied pending pair presented at fractions 0.999999 and 1. This tests delivery in memory. A persisted restore, a seek and long synchronous capture still need integration tests.
+
+**E5 timing.** Tests reject a 239-interval climb, exact 3 m/s, missing gain, a gap or invalid speed. They distinguish a canceled pulse from its cooldown and check 143/144 ticks of lifetime. The uniform slab gives the same linear color within 10⁻⁸ at 1, 2, 6, 8 and 32 steps. It does not test a heterogeneous density field or display exposure.
+
+**Fault checks.** On separate disposable copies, each mutation caused a nonzero exit. Reducing history to 481 failed the interpolation bracket. Cutting the queue to 24 failed capacity. Allowing the cooldown one tick early, gathering at 47 ticks, reversing the restoring sign or changing the second lens knot each failed its own check. These faults are absent from the committed source.

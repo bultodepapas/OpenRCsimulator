@@ -51,6 +51,7 @@ Folder names can differ between tools and reports. Use this map rather than rena
 | [helicopter](helicopter/) | [HELI evidence](../docs/research/helicopter/), [experimental session guide](../docs/HELICOPTER.md) |
 | [drone-racing](drone-racing/) | [DR evidence](../docs/research/drone-racing/), [remaining plan](../docs/plans/drone-racing.md) |
 | [rc-monster-truck](rc-monster-truck/README.md) | [RCV evidence](../docs/research/rc-monster-truck/README.md), [remaining plan](../docs/plans/rc-monster-truck.md) |
+| [Aircraft effects](aircraft-effects/) | [Five Corsair effects, mesh probes and offline C++ checks](../docs/research/earned-finishes-2026-12-12.md#reproduce-the-five-effects) |
 | [f4u-corsair](f4u-corsair/) | [Corsair evidence](../docs/research/f4u-corsair/), [current aircraft guide](../docs/F4U-PLAN.md) |
 | [skywalker-x8](skywalker-x8/) | [Historical X8 sources and derivation](../docs/research/README.md#x8-flying-wing), [current MoonRunner guide](../docs/X8-PLAN.md) |
 | [rc-airship](rc-airship/) | [Blimp design inputs and data generator](rc-airship/build_data.py), [airship integration](../docs/plans/rc-airship.md) |
