@@ -12,7 +12,7 @@
   "engine": "4.8-beta2.official.cafc17a19",
   "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
   "nvidia_driver": "620.70.10",
-  "workload": "Stock X-Cell .60 on the pad, pilot camera, lake off, soundscape off. Matched app inputs, alternating order by pair, baseline first in odd pairs. Each arm used a fresh process.",
+  "workload": "Stock X-Cell .60 on the pad, pilot camera, lake off, soundscape off. Timing and pixel checks used the same baseline app tree and imports with only app/helicopter_main.gd swapped between the listed hashes. Order alternated by pair, baseline first in odd pairs, with a fresh process per arm. The integration commit was applied afterward for the integrated checks.",
   "backend": "gdscript_reference requested and observed in both timed arms. The installed Linux native receipt rejected the current environment.gd hash in the preliminary native request.",
   "callback": {
     "method": "Headless, fixed simulation state, 300 warmup and 3000 timed complete _present calls per case. One row per run.",
