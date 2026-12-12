@@ -28,6 +28,7 @@ func _initialize() -> void:
 	_check("it has groups", loaded.ok and (loaded.scenery.groups as Array).size() >= 30)
 	_check("load_from reads the same file", Loader.load_from(Loader.DEFAULT_PATH, _field).ok)
 	_check("a missing file is refused", not Loader.load_from("res://data/scenery/missing.json", _field).ok)
+	_tree_variant_bounds()
 	_mutations()
 	_tree_clearance_at_pilot_offsets()
 	_switch()
@@ -41,6 +42,27 @@ func _group(id: String) -> Dictionary:
 		if g.id == id:
 			return g
 	return {}
+
+
+func _tree_variant_bounds() -> void:
+	var scenery_input := _raw.duplicate(true)
+	var ash := _group("hedge-ash").duplicate(true)
+	scenery_input.groups = [ash]
+	scenery_input.profile.flight_box_depth_m.value = 300.0
+	scenery_input.profile.flight_box_max_height_m.value = 14.5
+	var installed := Loader.validate(scenery_input, _field)
+	_check("the installed ash exceeds a 14.5 m flight-box allowance",
+		not installed.ok and str(installed.errors).contains("15.0 m tall"))
+	ash.erase("tree_variant")
+	var legacy := Loader.validate(scenery_input, _field)
+	_check("legacy shade_tree with the same group ID uses its original envelope", legacy.ok, str(legacy.errors))
+	ash.tree_variant = "unknown"
+	var unknown := Loader.validate(scenery_input, _field)
+	_check("unknown tree variant refused", not unknown.ok and str(unknown.errors).contains(".tree_variant"))
+	ash.tree_variant = "young_birch"
+	ash.prefab = "bush"
+	var wrong_role := Loader.validate(scenery_input, _field)
+	_check("tree variants require a shade_tree placement", not wrong_role.ok and str(wrong_role.errors).contains(".tree_variant"))
 
 
 func _tree_clearance_at_pilot_offsets() -> void:

@@ -24,7 +24,7 @@ Spill lights per world: none on Low, two on Standard, four on High. With two air
 | # | Defect a pilot can see | Standing |
 | --- | --- | --- |
 | A1 | Strobes and navigation lamps light nothing. A strobe never flashes on the wing, the fuselage or the ground. | Not owned. The lighting plan rules out one light per tape diode; it says nothing about a lamp. |
-| A2 | Spill light passes through the wing on Low and Standard. | The lighting plan's open item 17D.1. Its 5 % blocked-receiver gate is specified, with no fixture yet. |
+| A2 | Spill light passes through the wing on Low and Standard. | The lighting plan's open item 17D.1. Its 5 % blocked-receiver gate now has a fixture: [test_lighting_spill_receivers](../../../app/tests/test_lighting_spill_receivers.gd). |
 | A3 | The landing beam ignores the gear, propeller and nose in front of it. | A code choice, not discussed in a plan. |
 | A4 | No light reaches the ground below the aircraft at low height, except ahead in the landing beam. | Not owned. |
 | A5 | Halo brightness and lit-surface brightness are tuned separately. Whether they agree is unmeasured. | Open in the lighting plan (17E.1, 17F.1). |

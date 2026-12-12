@@ -1,0 +1,4886 @@
+{
+  "scope": "Ángela 2026-12-12; eight controlled rendered experiments, four historical baseline drives and two normal Home launches",
+  "method": "Whole drive uses phase assignment at interval end. Onset and steady include only intervals fully contained in 0–1 s and after 1 s, respectively. Slowest interior excludes the boundary-crossing interval. Phase counters use phase_valid=1. GPU status 2 is cached with unverified freshness. CPU/RSS metrics cover the whole process. Native/bilinear resolution changes are diagnostic controls.",
+  "baseline_cases": [
+    {
+      "case": "mt8-bisonte-day",
+      "manifest_sha256": "10c3022ec06fe95625b11db2c6b062aa21544bc43d4c4088aaac88bb9e59c23e",
+      "stream_sha256": "aef0bda611e893b6180d58c9c8c00e8694f3d36f411607d57fe73c5be430c860",
+      "commit": "2de1aefe540f34bc204805b5e0d4dd53d00c2de1",
+      "verdict": "pass",
+      "source_unchanged": true,
+      "shutdown": {
+        "stopped": true,
+        "pid": 73750,
+        "forced": false,
+        "launcher_exit_code": 0,
+        "crash": null,
+        "leaked_objects": 0,
+        "command_status": 0
+      },
+      "data": "valid",
+      "motion_status": "complete",
+      "engine_verified": true,
+      "engine_sha256": [
+        "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80"
+      ],
+      "rendering": {
+        "rendering_driver": "metal",
+        "rendering_method": "mobile",
+        "adapter": "Apple M1 (Apple7)",
+        "resolution": [
+          2880,
+          1800
+        ]
+      },
+      "physics": {
+        "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "fixed_hz": 240,
+        "substeps_per_tick": 1
+      },
+      "whole_process": {
+        "cpu_percent_mean": 72.72010464567795,
+        "rss_peak_bytes": 1550548992
+      },
+      "backend": {
+        "abi_version": 1,
+        "backend": "native",
+        "backend_version": "openrc-ground-vehicle-native-evaluate-v3",
+        "binary_sha256": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "source_sha256": "0667d0064c98b5a6c768cbb0df169df079da54f06efd3c73e385d84e2dbf58cf",
+        "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+      },
+      "config": {
+        "schema": "openrc-godtest-scenario-v1",
+        "aircraft": "mt8-bisonte",
+        "start": "track",
+        "landscape": "club_field",
+        "time": "day",
+        "weather": "calm",
+        "sky": "classic",
+        "seed": 1253,
+        "entry": "continuous",
+        "resolution": [
+          2880,
+          1800
+        ],
+        "scene_detail": "medium",
+        "camera": "chase",
+        "timeout_s": 420,
+        "phase_timeout_s": 180,
+        "headless": false,
+        "cycles": 1,
+        "sample_s": 8,
+        "pause_s": 5,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_drive",
+          "home",
+          "shutdown"
+        ],
+        "id": "mt8-bisonte-day",
+        "window_mode": "borderless",
+        "rendering_method": "auto",
+        "rendering_driver": "auto",
+        "graphics": "automatic",
+        "watch_frames": true,
+        "monitor_hardware": true,
+        "require_native": true
+      },
+      "start_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "end_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "display": {
+        "max_fps": 0,
+        "monotonic_usec": 34037735,
+        "scope": "window and viewport coordinates; physical presentation and native drawable pixels not observed",
+        "status": "observed",
+        "viewport_size": [
+          1920.0,
+          1200.0
+        ],
+        "vsync_mode": "enabled",
+        "vsync_mode_code": 1,
+        "window_mode": "borderless",
+        "window_mode_code": 3,
+        "window_size": [
+          2880,
+          1800
+        ]
+      },
+      "pilot": {
+        "done": true,
+        "forward_displacement_m": 18.989065656153777,
+        "speed_mps": 0.2995931162414252,
+        "motion_ticks": 1920,
+        "brake_ticks": 73
+      },
+      "pace": {
+        "active_wall_seconds": 8.460059,
+        "active_sim_seconds": 8.3375,
+        "maximum_lag_seconds": 0.12997999999999998,
+        "worst_window": {
+          "window_start_usec": 25542276,
+          "window_end_usec": 26542276,
+          "support_start_usec": 25542276,
+          "support_end_usec": 26529961,
+          "segment_end_usec": null,
+          "wall_seconds": 0.987685,
+          "sim_seconds": 0.8666666666666667,
+          "interval_count": 24,
+          "simulation_wall_ratio": 0.877472743502905,
+          "partial": false,
+          "supported": true
+        }
+      },
+      "full": {
+        "frames": 250,
+        "fps": 29.37,
+        "low_1pct_fps": 9.851,
+        "p50_ms": 33.117,
+        "p95_ms": 37.633,
+        "p99_ms": 69.763,
+        "max_ms": 125.267,
+        "over_50_ms": 5
+      },
+      "onset": {
+        "frames": 24,
+        "fps": 24.299,
+        "low_1pct_fps": 7.983,
+        "p50_ms": 33.532,
+        "p95_ms": 77.766,
+        "p99_ms": 125.267,
+        "max_ms": 125.267,
+        "over_50_ms": 4
+      },
+      "steady": {
+        "frames": 224,
+        "fps": 30.096,
+        "low_1pct_fps": 25.362,
+        "p50_ms": 33.109,
+        "p95_ms": 36.885,
+        "p99_ms": 38.859,
+        "max_ms": 39.68,
+        "over_50_ms": 0
+      },
+      "steady_medians": {
+        "valid_phase_frames": 224,
+        "phase_physics_usec": 13281.5,
+        "phase_process_usec": 978.0,
+        "phase_render_usec": 18306.5,
+        "phase_ticks": 8.0,
+        "draw_calls": 257.0,
+        "primitives": 591982.0,
+        "render_cpu_ms": 0.401,
+        "render_gpu_ms": 32.821,
+        "callback_us_per_tick": 1673.668
+      },
+      "slowest_interior": {
+        "wall_ms": 125.267,
+        "start_ms": 1.457,
+        "end_ms": 126.724,
+        "sim_tick": 21.0,
+        "phase_ticks": 12.0,
+        "phase_tick_scripts_usec": 58724.0,
+        "phase_tick_max_usec": 5250.0,
+        "phase_physics_usec": 58886.0,
+        "phase_process_usec": 3161.0,
+        "phase_render_usec": 62533.0,
+        "render_gpu_ms": 77.03900146484375,
+        "render_gpu_status": 2.0,
+        "draw_calls": 320.0,
+        "primitives": 643299.0
+      }
+    },
+    {
+      "case": "mt8-bisonte-night",
+      "manifest_sha256": "3bf4a92b13fdcc49cd57ce5895b36b4875b93a25816dbaa67210f41715adcf2d",
+      "stream_sha256": "3925cd0663859087a83bccd0e7c55b2bc3ec6b09c267eb4c5e0af51b76f21575",
+      "commit": "2de1aefe540f34bc204805b5e0d4dd53d00c2de1",
+      "verdict": "pass",
+      "source_unchanged": true,
+      "shutdown": {
+        "stopped": true,
+        "pid": 77608,
+        "forced": false,
+        "launcher_exit_code": 0,
+        "crash": null,
+        "leaked_objects": 0,
+        "command_status": 0
+      },
+      "data": "valid",
+      "motion_status": "complete",
+      "engine_verified": true,
+      "engine_sha256": [
+        "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80"
+      ],
+      "rendering": {
+        "rendering_driver": "metal",
+        "rendering_method": "mobile",
+        "adapter": "Apple M1 (Apple7)",
+        "resolution": [
+          2880,
+          1800
+        ]
+      },
+      "physics": {
+        "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "fixed_hz": 240,
+        "substeps_per_tick": 1
+      },
+      "whole_process": {
+        "cpu_percent_mean": 77.26588638969788,
+        "rss_peak_bytes": 1514274816
+      },
+      "backend": {
+        "abi_version": 1,
+        "backend": "native",
+        "backend_version": "openrc-ground-vehicle-native-evaluate-v3",
+        "binary_sha256": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "source_sha256": "0667d0064c98b5a6c768cbb0df169df079da54f06efd3c73e385d84e2dbf58cf",
+        "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+      },
+      "config": {
+        "schema": "openrc-godtest-scenario-v1",
+        "aircraft": "mt8-bisonte",
+        "start": "track",
+        "landscape": "club_field",
+        "time": "night",
+        "weather": "calm",
+        "sky": "classic",
+        "seed": 1253,
+        "entry": "continuous",
+        "resolution": [
+          2880,
+          1800
+        ],
+        "scene_detail": "medium",
+        "camera": "chase",
+        "timeout_s": 420,
+        "phase_timeout_s": 180,
+        "headless": false,
+        "cycles": 1,
+        "sample_s": 8,
+        "pause_s": 5,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_drive",
+          "home",
+          "shutdown"
+        ],
+        "id": "mt8-bisonte-night",
+        "window_mode": "borderless",
+        "rendering_method": "auto",
+        "rendering_driver": "auto",
+        "graphics": "automatic",
+        "watch_frames": true,
+        "monitor_hardware": true,
+        "require_native": true
+      },
+      "start_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "end_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "display": {
+        "max_fps": 0,
+        "monotonic_usec": 32090781,
+        "scope": "window and viewport coordinates; physical presentation and native drawable pixels not observed",
+        "status": "observed",
+        "viewport_size": [
+          1920.0,
+          1200.0
+        ],
+        "vsync_mode": "enabled",
+        "vsync_mode_code": 1,
+        "window_mode": "borderless",
+        "window_mode_code": 3,
+        "window_size": [
+          2880,
+          1800
+        ]
+      },
+      "pilot": {
+        "done": true,
+        "forward_displacement_m": 18.988097756924773,
+        "speed_mps": 0.29868264936178446,
+        "motion_ticks": 1920,
+        "brake_ticks": 73
+      },
+      "pace": {
+        "active_wall_seconds": 8.326366,
+        "active_sim_seconds": 8.329166666666667,
+        "maximum_lag_seconds": 0.0026709999999999998,
+        "worst_window": {
+          "window_start_usec": 24733880,
+          "window_end_usec": 25733880,
+          "support_start_usec": 24746970,
+          "support_end_usec": 25728291,
+          "segment_end_usec": null,
+          "wall_seconds": 0.981321,
+          "sim_seconds": 0.9791666666666666,
+          "interval_count": 30,
+          "simulation_wall_ratio": 0.9978046599091088,
+          "partial": false,
+          "supported": true
+        }
+      },
+      "full": {
+        "frames": 253,
+        "fps": 30.188,
+        "low_1pct_fps": 18.683,
+        "p50_ms": 33.019,
+        "p95_ms": 36.291,
+        "p99_ms": 42.679,
+        "max_ms": 54.378,
+        "over_50_ms": 2
+      },
+      "onset": {
+        "frames": 30,
+        "fps": 30.502,
+        "low_1pct_fps": 18.986,
+        "p50_ms": 32.027,
+        "p95_ms": 42.679,
+        "p99_ms": 52.671,
+        "max_ms": 52.671,
+        "over_50_ms": 1
+      },
+      "steady": {
+        "frames": 221,
+        "fps": 30.219,
+        "low_1pct_fps": 26.837,
+        "p50_ms": 33.107,
+        "p95_ms": 36.202,
+        "p99_ms": 36.86,
+        "max_ms": 37.476,
+        "over_50_ms": 0
+      },
+      "steady_medians": {
+        "valid_phase_frames": 221,
+        "phase_physics_usec": 13356.0,
+        "phase_process_usec": 1059.0,
+        "phase_render_usec": 18210.0,
+        "phase_ticks": 8.0,
+        "draw_calls": 263.0,
+        "primitives": 565574.0,
+        "render_cpu_ms": 0.384,
+        "render_gpu_ms": 32.783,
+        "callback_us_per_tick": 1676.983
+      },
+      "slowest_interior": {
+        "wall_ms": 52.671,
+        "start_ms": 1.578,
+        "end_ms": 54.249,
+        "sim_tick": 22.0,
+        "phase_ticks": 12.0,
+        "phase_tick_scripts_usec": 19316.0,
+        "phase_tick_max_usec": 1960.0,
+        "phase_physics_usec": 19364.0,
+        "phase_process_usec": 1379.0,
+        "phase_render_usec": 31517.0,
+        "render_gpu_ms": 33.78900146484375,
+        "render_gpu_status": 2.0,
+        "draw_calls": 297.0,
+        "primitives": 592153.0
+      }
+    },
+    {
+      "case": "monster-car-2-day",
+      "manifest_sha256": "12459317fcfdfe5828f83cf70b7df477e0753b3ca4e7f91fde45ce45c57efc17",
+      "stream_sha256": "50f1d94834eaa6792fa6c4f1c2a9b7013d3b6877f62a3daebf01c20029fa3c28",
+      "commit": "2de1aefe540f34bc204805b5e0d4dd53d00c2de1",
+      "verdict": "pass",
+      "source_unchanged": true,
+      "shutdown": {
+        "stopped": true,
+        "pid": 74587,
+        "forced": false,
+        "launcher_exit_code": 0,
+        "crash": null,
+        "leaked_objects": 0,
+        "command_status": 0
+      },
+      "data": "valid",
+      "motion_status": "complete",
+      "engine_verified": true,
+      "engine_sha256": [
+        "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80"
+      ],
+      "rendering": {
+        "rendering_driver": "metal",
+        "rendering_method": "mobile",
+        "adapter": "Apple M1 (Apple7)",
+        "resolution": [
+          2880,
+          1800
+        ]
+      },
+      "physics": {
+        "solver_version": "openrc-nitro-powertrain-midpoint-v2+openrc-ground-vehicle-dynamics-rk4-v6",
+        "fixed_hz": 240,
+        "substeps_per_tick": 1
+      },
+      "whole_process": {
+        "cpu_percent_mean": 93.81614395954497,
+        "rss_peak_bytes": 1670397952
+      },
+      "backend": {
+        "abi_version": 1,
+        "backend": "native",
+        "backend_version": "openrc-nitro-ground-vehicle-composite-v2+openrc-ground-vehicle-native-evaluate-v3",
+        "binary_sha256": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "implementation_artifact_kind": "gdscript_source",
+        "solver_version": "openrc-nitro-powertrain-midpoint-v2+openrc-ground-vehicle-dynamics-rk4-v6",
+        "source_sha256": "c870af3de2a39f81082b5d55b7a111e65f2380313fbeb0640e669e2df37e10e2",
+        "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+      },
+      "config": {
+        "schema": "openrc-godtest-scenario-v1",
+        "aircraft": "monster-car-2",
+        "start": "runway",
+        "landscape": "club_field",
+        "time": "day",
+        "weather": "calm",
+        "sky": "classic",
+        "seed": 1253,
+        "entry": "continuous",
+        "resolution": [
+          2880,
+          1800
+        ],
+        "scene_detail": "medium",
+        "camera": "chase",
+        "timeout_s": 420,
+        "phase_timeout_s": 180,
+        "headless": false,
+        "cycles": 1,
+        "sample_s": 8,
+        "pause_s": 5,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_drive",
+          "home",
+          "shutdown"
+        ],
+        "id": "monster-car-2-day",
+        "window_mode": "borderless",
+        "rendering_method": "auto",
+        "rendering_driver": "auto",
+        "graphics": "automatic",
+        "watch_frames": true,
+        "monitor_hardware": true,
+        "require_native": true
+      },
+      "start_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "end_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "display": {
+        "max_fps": 0,
+        "monotonic_usec": 34212963,
+        "scope": "window and viewport coordinates; physical presentation and native drawable pixels not observed",
+        "status": "observed",
+        "viewport_size": [
+          1920.0,
+          1200.0
+        ],
+        "vsync_mode": "enabled",
+        "vsync_mode_code": 1,
+        "window_mode": "borderless",
+        "window_mode_code": 3,
+        "window_size": [
+          2880,
+          1800
+        ]
+      },
+      "pilot": {
+        "done": true,
+        "forward_displacement_m": 9.131383749644534,
+        "speed_mps": 0.2874262949162984,
+        "motion_ticks": 1920,
+        "brake_ticks": 37
+      },
+      "pace": {
+        "active_wall_seconds": 8.84206,
+        "active_sim_seconds": 8.825,
+        "maximum_lag_seconds": 0.02378799999999999,
+        "worst_window": {
+          "window_start_usec": 25334652,
+          "window_end_usec": 26334652,
+          "support_start_usec": 25334652,
+          "support_end_usec": 26304025,
+          "segment_end_usec": null,
+          "wall_seconds": 0.969373,
+          "sim_seconds": 0.95,
+          "interval_count": 22,
+          "simulation_wall_ratio": 0.9800149168586293,
+          "partial": false,
+          "supported": true
+        }
+      },
+      "full": {
+        "frames": 221,
+        "fps": 24.795,
+        "low_1pct_fps": 14.748,
+        "p50_ms": 40.201,
+        "p95_ms": 43.365,
+        "p99_ms": 59.036,
+        "max_ms": 70.86,
+        "over_50_ms": 3
+      },
+      "onset": {
+        "frames": 22,
+        "fps": 22.695,
+        "low_1pct_fps": 15.444,
+        "p50_ms": 42.002,
+        "p95_ms": 59.036,
+        "p99_ms": 64.752,
+        "max_ms": 64.752,
+        "over_50_ms": 2
+      },
+      "steady": {
+        "frames": 197,
+        "fps": 25.159,
+        "low_1pct_fps": 21.707,
+        "p50_ms": 39.877,
+        "p95_ms": 42.659,
+        "p99_ms": 45.715,
+        "max_ms": 46.068,
+        "over_50_ms": 0
+      },
+      "steady_medians": {
+        "valid_phase_frames": 197,
+        "phase_physics_usec": 18275.0,
+        "phase_process_usec": 3574.0,
+        "phase_render_usec": 17837.0,
+        "phase_ticks": 10.0,
+        "draw_calls": 631.0,
+        "primitives": 1014398.0,
+        "render_cpu_ms": 0.732,
+        "render_gpu_ms": 39.694,
+        "callback_us_per_tick": 1846.701
+      },
+      "slowest_interior": {
+        "wall_ms": 64.752,
+        "start_ms": 4.939,
+        "end_ms": 69.691,
+        "sim_tick": 24.0,
+        "phase_ticks": 12.0,
+        "phase_tick_scripts_usec": 22637.0,
+        "phase_tick_max_usec": 2642.0,
+        "phase_physics_usec": 22688.0,
+        "phase_process_usec": 4631.0,
+        "phase_render_usec": 36678.0,
+        "render_gpu_ms": 44.439998626708984,
+        "render_gpu_status": 2.0,
+        "draw_calls": 637.0,
+        "primitives": 1019716.0
+      }
+    },
+    {
+      "case": "monster-car-2-night",
+      "manifest_sha256": "efd73f5a26c74944a5b238f2c93afb0590ddbffce22d2ecea06c0e55899b2c74",
+      "stream_sha256": "f4810c681c8364c6cd44b9b938199a128b76e370f1329555ab311ad02acce1b7",
+      "commit": "2de1aefe540f34bc204805b5e0d4dd53d00c2de1",
+      "verdict": "pass",
+      "source_unchanged": true,
+      "shutdown": {
+        "stopped": true,
+        "pid": 78107,
+        "forced": false,
+        "launcher_exit_code": 0,
+        "crash": null,
+        "leaked_objects": 0,
+        "command_status": 0
+      },
+      "data": "valid",
+      "motion_status": "complete",
+      "engine_verified": true,
+      "engine_sha256": [
+        "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80"
+      ],
+      "rendering": {
+        "rendering_driver": "metal",
+        "rendering_method": "mobile",
+        "adapter": "Apple M1 (Apple7)",
+        "resolution": [
+          2880,
+          1800
+        ]
+      },
+      "physics": {
+        "solver_version": "openrc-nitro-powertrain-midpoint-v2+openrc-ground-vehicle-dynamics-rk4-v6",
+        "fixed_hz": 240,
+        "substeps_per_tick": 1
+      },
+      "whole_process": {
+        "cpu_percent_mean": 93.78758064481045,
+        "rss_peak_bytes": 1616805888
+      },
+      "backend": {
+        "abi_version": 1,
+        "backend": "native",
+        "backend_version": "openrc-nitro-ground-vehicle-composite-v2+openrc-ground-vehicle-native-evaluate-v3",
+        "binary_sha256": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "implementation_artifact_kind": "gdscript_source",
+        "solver_version": "openrc-nitro-powertrain-midpoint-v2+openrc-ground-vehicle-dynamics-rk4-v6",
+        "source_sha256": "c870af3de2a39f81082b5d55b7a111e65f2380313fbeb0640e669e2df37e10e2",
+        "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+      },
+      "config": {
+        "schema": "openrc-godtest-scenario-v1",
+        "aircraft": "monster-car-2",
+        "start": "runway",
+        "landscape": "club_field",
+        "time": "night",
+        "weather": "calm",
+        "sky": "classic",
+        "seed": 1253,
+        "entry": "continuous",
+        "resolution": [
+          2880,
+          1800
+        ],
+        "scene_detail": "medium",
+        "camera": "chase",
+        "timeout_s": 420,
+        "phase_timeout_s": 180,
+        "headless": false,
+        "cycles": 1,
+        "sample_s": 8,
+        "pause_s": 5,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_drive",
+          "home",
+          "shutdown"
+        ],
+        "id": "monster-car-2-night",
+        "window_mode": "borderless",
+        "rendering_method": "auto",
+        "rendering_driver": "auto",
+        "graphics": "automatic",
+        "watch_frames": true,
+        "monitor_hardware": true,
+        "require_native": true
+      },
+      "start_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "end_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "display": {
+        "max_fps": 0,
+        "monotonic_usec": 34423919,
+        "scope": "window and viewport coordinates; physical presentation and native drawable pixels not observed",
+        "status": "observed",
+        "viewport_size": [
+          1920.0,
+          1200.0
+        ],
+        "vsync_mode": "enabled",
+        "vsync_mode_code": 1,
+        "window_mode": "borderless",
+        "window_mode_code": 3,
+        "window_size": [
+          2880,
+          1800
+        ]
+      },
+      "pilot": {
+        "done": true,
+        "forward_displacement_m": 9.131383749644534,
+        "speed_mps": 0.2874262949162984,
+        "motion_ticks": 1920,
+        "brake_ticks": 37
+      },
+      "pace": {
+        "active_wall_seconds": 8.846708,
+        "active_sim_seconds": 8.833333333333334,
+        "maximum_lag_seconds": 0.019511999999999988,
+        "worst_window": {
+          "window_start_usec": 25538995,
+          "window_end_usec": 26538995,
+          "support_start_usec": 25538995,
+          "support_end_usec": 26530790,
+          "segment_end_usec": null,
+          "wall_seconds": 0.991795,
+          "sim_seconds": 0.9791666666666666,
+          "interval_count": 23,
+          "simulation_wall_ratio": 0.9872671939933824,
+          "partial": false,
+          "supported": true
+        }
+      },
+      "full": {
+        "frames": 218,
+        "fps": 24.466,
+        "low_1pct_fps": 15.4,
+        "p50_ms": 40.931,
+        "p95_ms": 43.829,
+        "p99_ms": 53.209,
+        "max_ms": 66.303,
+        "over_50_ms": 3
+      },
+      "onset": {
+        "frames": 23,
+        "fps": 23.19,
+        "low_1pct_fps": 15.082,
+        "p50_ms": 41.774,
+        "p95_ms": 53.209,
+        "p99_ms": 66.303,
+        "max_ms": 66.303,
+        "over_50_ms": 2
+      },
+      "steady": {
+        "frames": 193,
+        "fps": 24.701,
+        "low_1pct_fps": 22.378,
+        "p50_ms": 40.787,
+        "p95_ms": 43.427,
+        "p99_ms": 44.59,
+        "max_ms": 44.686,
+        "over_50_ms": 0
+      },
+      "steady_medians": {
+        "valid_phase_frames": 193,
+        "phase_physics_usec": 18462.0,
+        "phase_process_usec": 3696.0,
+        "phase_render_usec": 18163.0,
+        "phase_ticks": 10.0,
+        "draw_calls": 640.0,
+        "primitives": 979267.0,
+        "render_cpu_ms": 0.717,
+        "render_gpu_ms": 40.406,
+        "callback_us_per_tick": 1858.787
+      },
+      "slowest_interior": {
+        "wall_ms": 66.303,
+        "start_ms": 3.458,
+        "end_ms": 69.761,
+        "sim_tick": 24.0,
+        "phase_ticks": 12.0,
+        "phase_tick_scripts_usec": 22799.0,
+        "phase_tick_max_usec": 2634.0,
+        "phase_physics_usec": 22854.0,
+        "phase_process_usec": 4691.0,
+        "phase_render_usec": 38195.0,
+        "render_gpu_ms": 42.91999816894531,
+        "render_gpu_status": 2.0,
+        "draw_calls": 641.0,
+        "primitives": 979275.0
+      }
+    }
+  ],
+  "experiments": [
+    {
+      "case": "01-bisonte-track-medium",
+      "manifest_sha256": "c7669365823fb1aa8018ce89d33dfaf8c172efe9fa1bb6bdb270ec00687170ec",
+      "stream_sha256": "17b7a10d519982dc8cec6759d7c557153627fc20788c2ae31c241cb1a280bf96",
+      "commit": "2de1aefe540f34bc204805b5e0d4dd53d00c2de1",
+      "verdict": "pass",
+      "source_unchanged": true,
+      "shutdown": {
+        "stopped": true,
+        "pid": 81242,
+        "forced": false,
+        "launcher_exit_code": 0,
+        "crash": null,
+        "leaked_objects": 0,
+        "command_status": 0
+      },
+      "data": "valid",
+      "motion_status": "complete",
+      "engine_verified": true,
+      "engine_sha256": [
+        "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80"
+      ],
+      "rendering": {
+        "rendering_driver": "metal",
+        "rendering_method": "mobile",
+        "adapter": "Apple M1 (Apple7)",
+        "resolution": [
+          2880,
+          1800
+        ]
+      },
+      "physics": {
+        "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "fixed_hz": 240,
+        "substeps_per_tick": 1
+      },
+      "whole_process": {
+        "cpu_percent_mean": 74.91574877257979,
+        "rss_peak_bytes": 1552334848
+      },
+      "backend": {
+        "abi_version": 1,
+        "backend": "native",
+        "backend_version": "openrc-ground-vehicle-native-evaluate-v3",
+        "binary_sha256": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "source_sha256": "0667d0064c98b5a6c768cbb0df169df079da54f06efd3c73e385d84e2dbf58cf",
+        "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+      },
+      "config": {
+        "schema": "openrc-godtest-scenario-v1",
+        "aircraft": "mt8-bisonte",
+        "start": "track",
+        "landscape": "club_field",
+        "time": "day",
+        "weather": "calm",
+        "sky": "classic",
+        "seed": 1253,
+        "entry": "continuous",
+        "resolution": [
+          2880,
+          1800
+        ],
+        "scene_detail": "medium",
+        "camera": "chase",
+        "timeout_s": 420,
+        "phase_timeout_s": 180,
+        "headless": false,
+        "cycles": 1,
+        "sample_s": 8,
+        "pause_s": 5,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_drive",
+          "home",
+          "shutdown"
+        ],
+        "id": "01-bisonte-track-medium",
+        "window_mode": "borderless",
+        "rendering_method": "auto",
+        "rendering_driver": "auto",
+        "graphics": "automatic",
+        "watch_frames": true,
+        "monitor_hardware": true,
+        "require_native": true
+      },
+      "start_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "end_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "display": {
+        "max_fps": 0,
+        "monotonic_usec": 31884787,
+        "scope": "window and viewport coordinates; physical presentation and native drawable pixels not observed",
+        "status": "observed",
+        "viewport_size": [
+          1920.0,
+          1200.0
+        ],
+        "vsync_mode": "enabled",
+        "vsync_mode_code": 1,
+        "window_mode": "borderless",
+        "window_mode_code": 3,
+        "window_size": [
+          2880,
+          1800
+        ]
+      },
+      "pilot": {
+        "done": true,
+        "forward_displacement_m": 18.98935151515754,
+        "speed_mps": 0.2995708087432784,
+        "motion_ticks": 1920,
+        "brake_ticks": 73
+      },
+      "pace": {
+        "active_wall_seconds": 8.365493,
+        "active_sim_seconds": 8.3375,
+        "maximum_lag_seconds": 0.035539,
+        "worst_window": {
+          "window_start_usec": 23488087,
+          "window_end_usec": 24488087,
+          "support_start_usec": 23488087,
+          "support_end_usec": 24471631,
+          "segment_end_usec": null,
+          "wall_seconds": 0.983544,
+          "sim_seconds": 0.9541666666666667,
+          "interval_count": 28,
+          "simulation_wall_ratio": 0.9701311447852529,
+          "partial": false,
+          "supported": true
+        }
+      },
+      "full": {
+        "frames": 252,
+        "fps": 29.959,
+        "low_1pct_fps": 15.178,
+        "p50_ms": 33.081,
+        "p95_ms": 36.713,
+        "p99_ms": 46.073,
+        "max_ms": 85.539,
+        "over_50_ms": 1
+      },
+      "onset": {
+        "frames": 28,
+        "fps": 28.468,
+        "low_1pct_fps": 11.691,
+        "p50_ms": 33.083,
+        "p95_ms": 46.234,
+        "p99_ms": 85.539,
+        "max_ms": 85.539,
+        "over_50_ms": 1
+      },
+      "steady": {
+        "frames": 222,
+        "fps": 30.209,
+        "low_1pct_fps": 26.593,
+        "p50_ms": 33.073,
+        "p95_ms": 36.626,
+        "p99_ms": 37.225,
+        "max_ms": 37.727,
+        "over_50_ms": 0
+      },
+      "steady_medians": {
+        "valid_phase_frames": 222,
+        "phase_physics_usec": 13260.5,
+        "phase_process_usec": 969.5,
+        "phase_render_usec": 18319.5,
+        "phase_ticks": 8.0,
+        "draw_calls": 257.0,
+        "primitives": 591991.0,
+        "render_cpu_ms": 0.397,
+        "render_gpu_ms": 32.82,
+        "callback_us_per_tick": 1671.105
+      },
+      "slowest_interior": {
+        "wall_ms": 85.539,
+        "start_ms": 1.331,
+        "end_ms": 86.87,
+        "sim_tick": 20.0,
+        "phase_ticks": 12.0,
+        "phase_tick_scripts_usec": 18904.0,
+        "phase_tick_max_usec": 1834.0,
+        "phase_physics_usec": 18946.0,
+        "phase_process_usec": 1289.0,
+        "phase_render_usec": 64907.0,
+        "render_gpu_ms": 76.25599670410156,
+        "render_gpu_status": 2.0,
+        "draw_calls": 320.0,
+        "primitives": 643299.0
+      }
+    },
+    {
+      "case": "02-nitro-runway-medium",
+      "manifest_sha256": "ed9f6153443800e1ca6a030f046c4d91641f96ad189bae54818cd9d20884f5c9",
+      "stream_sha256": "d48c778c6ddce4c5290e544d1930c799bc70197e77a00840ab2d62ba8f29303d",
+      "commit": "2de1aefe540f34bc204805b5e0d4dd53d00c2de1",
+      "verdict": "pass",
+      "source_unchanged": true,
+      "shutdown": {
+        "stopped": true,
+        "pid": 81326,
+        "forced": false,
+        "launcher_exit_code": 0,
+        "crash": null,
+        "leaked_objects": 0,
+        "command_status": 0
+      },
+      "data": "valid",
+      "motion_status": "complete",
+      "engine_verified": true,
+      "engine_sha256": [
+        "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80"
+      ],
+      "rendering": {
+        "rendering_driver": "metal",
+        "rendering_method": "mobile",
+        "adapter": "Apple M1 (Apple7)",
+        "resolution": [
+          2880,
+          1800
+        ]
+      },
+      "physics": {
+        "solver_version": "openrc-nitro-powertrain-midpoint-v2+openrc-ground-vehicle-dynamics-rk4-v6",
+        "fixed_hz": 240,
+        "substeps_per_tick": 1
+      },
+      "whole_process": {
+        "cpu_percent_mean": 93.3591182133771,
+        "rss_peak_bytes": 1648394240
+      },
+      "backend": {
+        "abi_version": 1,
+        "backend": "native",
+        "backend_version": "openrc-nitro-ground-vehicle-composite-v2+openrc-ground-vehicle-native-evaluate-v3",
+        "binary_sha256": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "implementation_artifact_kind": "gdscript_source",
+        "solver_version": "openrc-nitro-powertrain-midpoint-v2+openrc-ground-vehicle-dynamics-rk4-v6",
+        "source_sha256": "c870af3de2a39f81082b5d55b7a111e65f2380313fbeb0640e669e2df37e10e2",
+        "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+      },
+      "config": {
+        "schema": "openrc-godtest-scenario-v1",
+        "aircraft": "monster-car-2",
+        "start": "runway",
+        "landscape": "club_field",
+        "time": "day",
+        "weather": "calm",
+        "sky": "classic",
+        "seed": 1253,
+        "entry": "continuous",
+        "resolution": [
+          2880,
+          1800
+        ],
+        "scene_detail": "medium",
+        "camera": "chase",
+        "timeout_s": 420,
+        "phase_timeout_s": 180,
+        "headless": false,
+        "cycles": 1,
+        "sample_s": 8,
+        "pause_s": 5,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_drive",
+          "home",
+          "shutdown"
+        ],
+        "id": "02-nitro-runway-medium",
+        "window_mode": "borderless",
+        "rendering_method": "auto",
+        "rendering_driver": "auto",
+        "graphics": "automatic",
+        "watch_frames": true,
+        "monitor_hardware": true,
+        "require_native": true
+      },
+      "start_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "end_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "display": {
+        "max_fps": 0,
+        "monotonic_usec": 34442729,
+        "scope": "window and viewport coordinates; physical presentation and native drawable pixels not observed",
+        "status": "observed",
+        "viewport_size": [
+          1920.0,
+          1200.0
+        ],
+        "vsync_mode": "enabled",
+        "vsync_mode_code": 1,
+        "window_mode": "borderless",
+        "window_mode_code": 3,
+        "window_size": [
+          2880,
+          1800
+        ]
+      },
+      "pilot": {
+        "done": true,
+        "forward_displacement_m": 9.131383749644534,
+        "speed_mps": 0.2874262949162984,
+        "motion_ticks": 1920,
+        "brake_ticks": 37
+      },
+      "pace": {
+        "active_wall_seconds": 8.836001,
+        "active_sim_seconds": 8.820833333333333,
+        "maximum_lag_seconds": 0.020314,
+        "worst_window": {
+          "window_start_usec": 25571032,
+          "window_end_usec": 26571032,
+          "support_start_usec": 25571032,
+          "support_end_usec": 26568228,
+          "segment_end_usec": null,
+          "wall_seconds": 0.997196,
+          "sim_seconds": 0.9833333333333333,
+          "interval_count": 23,
+          "simulation_wall_ratio": 0.986098353115469,
+          "partial": false,
+          "supported": true
+        }
+      },
+      "full": {
+        "frames": 222,
+        "fps": 24.941,
+        "low_1pct_fps": 15.594,
+        "p50_ms": 39.782,
+        "p95_ms": 43.13,
+        "p99_ms": 56.941,
+        "max_ms": 64.88,
+        "over_50_ms": 3
+      },
+      "onset": {
+        "frames": 22,
+        "fps": 22.997,
+        "low_1pct_fps": 15.78,
+        "p50_ms": 41.923,
+        "p95_ms": 56.941,
+        "p99_ms": 63.373,
+        "max_ms": 63.373,
+        "over_50_ms": 2
+      },
+      "steady": {
+        "frames": 198,
+        "fps": 25.259,
+        "low_1pct_fps": 22.566,
+        "p50_ms": 39.299,
+        "p95_ms": 42.644,
+        "p99_ms": 43.736,
+        "max_ms": 44.315,
+        "over_50_ms": 0
+      },
+      "steady_medians": {
+        "valid_phase_frames": 198,
+        "phase_physics_usec": 17901.5,
+        "phase_process_usec": 3610.5,
+        "phase_render_usec": 17738.0,
+        "phase_ticks": 9.5,
+        "draw_calls": 631.0,
+        "primitives": 1014398.0,
+        "render_cpu_ms": 0.735,
+        "render_gpu_ms": 39.507,
+        "callback_us_per_tick": 1849.735
+      },
+      "slowest_interior": {
+        "wall_ms": 63.373,
+        "start_ms": 3.643,
+        "end_ms": 67.016,
+        "sim_tick": 24.0,
+        "phase_ticks": 12.0,
+        "phase_tick_scripts_usec": 22604.0,
+        "phase_tick_max_usec": 2445.0,
+        "phase_physics_usec": 22652.0,
+        "phase_process_usec": 4687.0,
+        "phase_render_usec": 35393.0,
+        "render_gpu_ms": 41.7599983215332,
+        "render_gpu_status": 2.0,
+        "draw_calls": 637.0,
+        "primitives": 1019716.0
+      }
+    },
+    {
+      "case": "03-nitro-track-medium",
+      "manifest_sha256": "5fd6912662de89f6cd9032e0e44bf05c83d8303d26127873f585aa772ce68cf3",
+      "stream_sha256": "ca41e6456fe1c1fee24a3675446fc44aacf686ff8683cc498b5a9118a33f87e1",
+      "commit": "2de1aefe540f34bc204805b5e0d4dd53d00c2de1",
+      "verdict": "pass",
+      "source_unchanged": true,
+      "shutdown": {
+        "stopped": true,
+        "pid": 81404,
+        "forced": false,
+        "launcher_exit_code": 0,
+        "crash": null,
+        "leaked_objects": 0,
+        "command_status": 0
+      },
+      "data": "valid",
+      "motion_status": "complete",
+      "engine_verified": true,
+      "engine_sha256": [
+        "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80"
+      ],
+      "rendering": {
+        "rendering_driver": "metal",
+        "rendering_method": "mobile",
+        "adapter": "Apple M1 (Apple7)",
+        "resolution": [
+          2880,
+          1800
+        ]
+      },
+      "physics": {
+        "solver_version": "openrc-nitro-powertrain-midpoint-v2+openrc-ground-vehicle-dynamics-rk4-v6",
+        "fixed_hz": 240,
+        "substeps_per_tick": 1
+      },
+      "whole_process": {
+        "cpu_percent_mean": 97.98776233052845,
+        "rss_peak_bytes": 1671839744
+      },
+      "backend": {
+        "abi_version": 1,
+        "backend": "native",
+        "backend_version": "openrc-nitro-ground-vehicle-composite-v2+openrc-ground-vehicle-native-evaluate-v3",
+        "binary_sha256": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "implementation_artifact_kind": "gdscript_source",
+        "solver_version": "openrc-nitro-powertrain-midpoint-v2+openrc-ground-vehicle-dynamics-rk4-v6",
+        "source_sha256": "c870af3de2a39f81082b5d55b7a111e65f2380313fbeb0640e669e2df37e10e2",
+        "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+      },
+      "config": {
+        "schema": "openrc-godtest-scenario-v1",
+        "aircraft": "monster-car-2",
+        "start": "track",
+        "landscape": "club_field",
+        "time": "day",
+        "weather": "calm",
+        "sky": "classic",
+        "seed": 1253,
+        "entry": "continuous",
+        "resolution": [
+          2880,
+          1800
+        ],
+        "scene_detail": "medium",
+        "camera": "chase",
+        "timeout_s": 420,
+        "phase_timeout_s": 180,
+        "headless": false,
+        "cycles": 1,
+        "sample_s": 8,
+        "pause_s": 5,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_drive",
+          "home",
+          "shutdown"
+        ],
+        "id": "03-nitro-track-medium",
+        "window_mode": "borderless",
+        "rendering_method": "auto",
+        "rendering_driver": "auto",
+        "graphics": "automatic",
+        "watch_frames": true,
+        "monitor_hardware": true,
+        "require_native": true
+      },
+      "start_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "end_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "display": {
+        "max_fps": 0,
+        "monotonic_usec": 34201524,
+        "scope": "window and viewport coordinates; physical presentation and native drawable pixels not observed",
+        "status": "observed",
+        "viewport_size": [
+          1920.0,
+          1200.0
+        ],
+        "vsync_mode": "enabled",
+        "vsync_mode_code": 1,
+        "window_mode": "borderless",
+        "window_mode_code": 3,
+        "window_size": [
+          2880,
+          1800
+        ]
+      },
+      "pilot": {
+        "done": true,
+        "forward_displacement_m": 22.97613585481869,
+        "speed_mps": 0.28052977480229624,
+        "motion_ticks": 1920,
+        "brake_ticks": 85
+      },
+      "pace": {
+        "active_wall_seconds": 8.792123,
+        "active_sim_seconds": 8.7875,
+        "maximum_lag_seconds": 0.016113333333333202,
+        "worst_window": {
+          "window_start_usec": 30378850,
+          "window_end_usec": 31378850,
+          "support_start_usec": 30400339,
+          "support_end_usec": 31377627,
+          "segment_end_usec": null,
+          "wall_seconds": 0.977288,
+          "sim_seconds": 0.975,
+          "interval_count": 29,
+          "simulation_wall_ratio": 0.9976588272853039,
+          "partial": false,
+          "supported": true
+        }
+      },
+      "full": {
+        "frames": 261,
+        "fps": 29.509,
+        "low_1pct_fps": 17.5,
+        "p50_ms": 33.319,
+        "p95_ms": 38.244,
+        "p99_ms": 49.227,
+        "max_ms": 61.641,
+        "over_50_ms": 2
+      },
+      "onset": {
+        "frames": 27,
+        "fps": 28.006,
+        "low_1pct_fps": 16.223,
+        "p50_ms": 33.414,
+        "p95_ms": 49.227,
+        "p99_ms": 61.641,
+        "max_ms": 61.641,
+        "over_50_ms": 1
+      },
+      "steady": {
+        "frames": 232,
+        "fps": 29.765,
+        "low_1pct_fps": 23.266,
+        "p50_ms": 33.31,
+        "p95_ms": 37.821,
+        "p99_ms": 39.865,
+        "max_ms": 45.595,
+        "over_50_ms": 0
+      },
+      "steady_medians": {
+        "valid_phase_frames": 232,
+        "phase_physics_usec": 15732.5,
+        "phase_process_usec": 3413.5,
+        "phase_render_usec": 13561.0,
+        "phase_ticks": 8.0,
+        "draw_calls": 635.0,
+        "primitives": 926739.0,
+        "render_cpu_ms": 0.762,
+        "render_gpu_ms": 33.153,
+        "callback_us_per_tick": 1966.108
+      },
+      "slowest_interior": {
+        "wall_ms": 61.641,
+        "start_ms": 3.54,
+        "end_ms": 65.181,
+        "sim_tick": 21.0,
+        "phase_ticks": 12.0,
+        "phase_tick_scripts_usec": 24357.0,
+        "phase_tick_max_usec": 2614.0,
+        "phase_physics_usec": 24432.0,
+        "phase_process_usec": 4652.0,
+        "phase_render_usec": 31895.0,
+        "render_gpu_ms": 46.268001556396484,
+        "render_gpu_status": 2.0,
+        "draw_calls": 707.0,
+        "primitives": 982669.0
+      }
+    },
+    {
+      "case": "04-bisonte-runway-medium",
+      "manifest_sha256": "02ee4178d1e9f2e2d70121b568720043ca1ce417727b2cb6468e9321ddb63b79",
+      "stream_sha256": "08d4e61e0e07d775b2e8e34a2625d72d5ceef6d89b828fd41fa752b961b70a01",
+      "commit": "2de1aefe540f34bc204805b5e0d4dd53d00c2de1",
+      "verdict": "pass",
+      "source_unchanged": true,
+      "shutdown": {
+        "stopped": true,
+        "pid": 81491,
+        "forced": false,
+        "launcher_exit_code": 0,
+        "crash": null,
+        "leaked_objects": 0,
+        "command_status": 0
+      },
+      "data": "valid",
+      "motion_status": "complete",
+      "engine_verified": true,
+      "engine_sha256": [
+        "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80"
+      ],
+      "rendering": {
+        "rendering_driver": "metal",
+        "rendering_method": "mobile",
+        "adapter": "Apple M1 (Apple7)",
+        "resolution": [
+          2880,
+          1800
+        ]
+      },
+      "physics": {
+        "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "fixed_hz": 240,
+        "substeps_per_tick": 1
+      },
+      "whole_process": {
+        "cpu_percent_mean": 73.1561241743885,
+        "rss_peak_bytes": 1579286528
+      },
+      "backend": {
+        "abi_version": 1,
+        "backend": "native",
+        "backend_version": "openrc-ground-vehicle-native-evaluate-v3",
+        "binary_sha256": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "source_sha256": "0667d0064c98b5a6c768cbb0df169df079da54f06efd3c73e385d84e2dbf58cf",
+        "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+      },
+      "config": {
+        "schema": "openrc-godtest-scenario-v1",
+        "aircraft": "mt8-bisonte",
+        "start": "runway",
+        "landscape": "club_field",
+        "time": "day",
+        "weather": "calm",
+        "sky": "classic",
+        "seed": 1253,
+        "entry": "continuous",
+        "resolution": [
+          2880,
+          1800
+        ],
+        "scene_detail": "medium",
+        "camera": "chase",
+        "timeout_s": 420,
+        "phase_timeout_s": 180,
+        "headless": false,
+        "cycles": 1,
+        "sample_s": 8,
+        "pause_s": 5,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_drive",
+          "home",
+          "shutdown"
+        ],
+        "id": "04-bisonte-runway-medium",
+        "window_mode": "borderless",
+        "rendering_method": "auto",
+        "rendering_driver": "auto",
+        "graphics": "automatic",
+        "watch_frames": true,
+        "monitor_hardware": true,
+        "require_native": true
+      },
+      "start_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "end_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "display": {
+        "max_fps": 0,
+        "monotonic_usec": 32238520,
+        "scope": "window and viewport coordinates; physical presentation and native drawable pixels not observed",
+        "status": "observed",
+        "viewport_size": [
+          1920.0,
+          1200.0
+        ],
+        "vsync_mode": "enabled",
+        "vsync_mode_code": 1,
+        "window_mode": "borderless",
+        "window_mode_code": 3,
+        "window_size": [
+          2880,
+          1800
+        ]
+      },
+      "pilot": {
+        "done": true,
+        "forward_displacement_m": 15.577535725213352,
+        "speed_mps": 0.2881349119856311,
+        "motion_ticks": 1920,
+        "brake_ticks": 67
+      },
+      "pace": {
+        "active_wall_seconds": 8.337237,
+        "active_sim_seconds": 8.304166666666667,
+        "maximum_lag_seconds": 0.03710933333333338,
+        "worst_window": {
+          "window_start_usec": 23864939,
+          "window_end_usec": 24864939,
+          "support_start_usec": 23864939,
+          "support_end_usec": 24839954,
+          "segment_end_usec": null,
+          "wall_seconds": 0.975015,
+          "sim_seconds": 0.9416666666666667,
+          "interval_count": 23,
+          "simulation_wall_ratio": 0.965797107394929,
+          "partial": false,
+          "supported": true
+        }
+      },
+      "full": {
+        "frames": 224,
+        "fps": 26.676,
+        "low_1pct_fps": 14.059,
+        "p50_ms": 37.198,
+        "p95_ms": 41.514,
+        "p99_ms": 53.78,
+        "max_ms": 82.582,
+        "over_50_ms": 3
+      },
+      "onset": {
+        "frames": 23,
+        "fps": 23.589,
+        "low_1pct_fps": 12.109,
+        "p50_ms": 40.346,
+        "p95_ms": 53.78,
+        "p99_ms": 82.582,
+        "max_ms": 82.582,
+        "over_50_ms": 2
+      },
+      "steady": {
+        "frames": 199,
+        "fps": 27.172,
+        "low_1pct_fps": 24.004,
+        "p50_ms": 37.064,
+        "p95_ms": 40.714,
+        "p99_ms": 41.626,
+        "max_ms": 41.659,
+        "over_50_ms": 0
+      },
+      "steady_medians": {
+        "valid_phase_frames": 199,
+        "phase_physics_usec": 14050.0,
+        "phase_process_usec": 883.0,
+        "phase_render_usec": 21685.0,
+        "phase_ticks": 9.0,
+        "draw_calls": 236.0,
+        "primitives": 669031.0,
+        "render_cpu_ms": 0.377,
+        "render_gpu_ms": 36.745,
+        "callback_us_per_tick": 1566.697
+      },
+      "slowest_interior": {
+        "wall_ms": 82.582,
+        "start_ms": 1.329,
+        "end_ms": 83.911,
+        "sim_tick": 23.0,
+        "phase_ticks": 12.0,
+        "phase_tick_scripts_usec": 18105.0,
+        "phase_tick_max_usec": 1771.0,
+        "phase_physics_usec": 18147.0,
+        "phase_process_usec": 1182.0,
+        "phase_render_usec": 62845.0,
+        "render_gpu_ms": 78.12300109863281,
+        "render_gpu_status": 2.0,
+        "draw_calls": 250.0,
+        "primitives": 680346.0
+      }
+    },
+    {
+      "case": "05-nitro-runway-low",
+      "manifest_sha256": "64d3ce37ebc0810eb9546337b9ab234b5b4fc8cef68ce680f09719566984e8cc",
+      "stream_sha256": "11f05eb7ec610ab2a100110f1137478db209ca5271720c3f5c34cd6b85c87542",
+      "commit": "2de1aefe540f34bc204805b5e0d4dd53d00c2de1",
+      "verdict": "pass",
+      "source_unchanged": true,
+      "shutdown": {
+        "stopped": true,
+        "pid": 81598,
+        "forced": false,
+        "launcher_exit_code": 0,
+        "crash": null,
+        "leaked_objects": 0,
+        "command_status": 0
+      },
+      "data": "valid",
+      "motion_status": "complete",
+      "engine_verified": true,
+      "engine_sha256": [
+        "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80"
+      ],
+      "rendering": {
+        "rendering_driver": "metal",
+        "rendering_method": "mobile",
+        "adapter": "Apple M1 (Apple7)",
+        "resolution": [
+          2880,
+          1800
+        ]
+      },
+      "physics": {
+        "solver_version": "openrc-nitro-powertrain-midpoint-v2+openrc-ground-vehicle-dynamics-rk4-v6",
+        "fixed_hz": 240,
+        "substeps_per_tick": 1
+      },
+      "whole_process": {
+        "cpu_percent_mean": 87.49119599245958,
+        "rss_peak_bytes": 1683734528
+      },
+      "backend": {
+        "abi_version": 1,
+        "backend": "native",
+        "backend_version": "openrc-nitro-ground-vehicle-composite-v2+openrc-ground-vehicle-native-evaluate-v3",
+        "binary_sha256": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "implementation_artifact_kind": "gdscript_source",
+        "solver_version": "openrc-nitro-powertrain-midpoint-v2+openrc-ground-vehicle-dynamics-rk4-v6",
+        "source_sha256": "c870af3de2a39f81082b5d55b7a111e65f2380313fbeb0640e669e2df37e10e2",
+        "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+      },
+      "config": {
+        "schema": "openrc-godtest-scenario-v1",
+        "aircraft": "monster-car-2",
+        "start": "runway",
+        "landscape": "club_field",
+        "time": "day",
+        "weather": "calm",
+        "sky": "classic",
+        "seed": 1253,
+        "entry": "continuous",
+        "resolution": [
+          2880,
+          1800
+        ],
+        "scene_detail": "low",
+        "camera": "chase",
+        "timeout_s": 420,
+        "phase_timeout_s": 180,
+        "headless": false,
+        "cycles": 1,
+        "sample_s": 8,
+        "pause_s": 5,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_drive",
+          "home",
+          "shutdown"
+        ],
+        "id": "05-nitro-runway-low",
+        "window_mode": "borderless",
+        "rendering_method": "auto",
+        "rendering_driver": "auto",
+        "graphics": "automatic",
+        "watch_frames": true,
+        "monitor_hardware": true,
+        "require_native": true
+      },
+      "start_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "end_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "display": {
+        "max_fps": 0,
+        "monotonic_usec": 35072740,
+        "scope": "window and viewport coordinates; physical presentation and native drawable pixels not observed",
+        "status": "observed",
+        "viewport_size": [
+          1920.0,
+          1200.0
+        ],
+        "vsync_mode": "enabled",
+        "vsync_mode_code": 1,
+        "window_mode": "borderless",
+        "window_mode_code": 3,
+        "window_size": [
+          2880,
+          1800
+        ]
+      },
+      "pilot": {
+        "done": true,
+        "forward_displacement_m": 9.13093269696522,
+        "speed_mps": 0.2864045367390029,
+        "motion_ticks": 1920,
+        "brake_ticks": 37
+      },
+      "pace": {
+        "active_wall_seconds": 8.831244,
+        "active_sim_seconds": 8.820833333333333,
+        "maximum_lag_seconds": 0.02143099999999999,
+        "worst_window": {
+          "window_start_usec": 26207314,
+          "window_end_usec": 27207314,
+          "support_start_usec": 26207314,
+          "support_end_usec": 27184347,
+          "segment_end_usec": null,
+          "wall_seconds": 0.977033,
+          "sim_seconds": 0.9666666666666667,
+          "interval_count": 23,
+          "simulation_wall_ratio": 0.9893899864862974,
+          "partial": false,
+          "supported": true
+        }
+      },
+      "full": {
+        "frames": 227,
+        "fps": 25.555,
+        "low_1pct_fps": 16.278,
+        "p50_ms": 38.374,
+        "p95_ms": 42.62,
+        "p99_ms": 47.471,
+        "max_ms": 71.431,
+        "over_50_ms": 2
+      },
+      "onset": {
+        "frames": 23,
+        "fps": 23.541,
+        "low_1pct_fps": 14.0,
+        "p50_ms": 41.322,
+        "p95_ms": 47.471,
+        "p99_ms": 71.431,
+        "max_ms": 71.431,
+        "over_50_ms": 1
+      },
+      "steady": {
+        "frames": 202,
+        "fps": 25.851,
+        "low_1pct_fps": 22.803,
+        "p50_ms": 38.258,
+        "p95_ms": 41.913,
+        "p99_ms": 42.946,
+        "max_ms": 44.325,
+        "over_50_ms": 0
+      },
+      "steady_medians": {
+        "valid_phase_frames": 202,
+        "phase_physics_usec": 16751.0,
+        "phase_process_usec": 3599.0,
+        "phase_render_usec": 17347.0,
+        "phase_ticks": 9.0,
+        "draw_calls": 623.0,
+        "primitives": 879103.0,
+        "render_cpu_ms": 0.72,
+        "render_gpu_ms": 38.618,
+        "callback_us_per_tick": 1851.129
+      },
+      "slowest_interior": {
+        "wall_ms": 71.431,
+        "start_ms": 3.933,
+        "end_ms": 75.364,
+        "sim_tick": 21.0,
+        "phase_ticks": 12.0,
+        "phase_tick_scripts_usec": 33278.0,
+        "phase_tick_max_usec": 8392.0,
+        "phase_physics_usec": 33626.0,
+        "phase_process_usec": 4731.0,
+        "phase_render_usec": 32204.0,
+        "render_gpu_ms": 55.07699966430664,
+        "render_gpu_status": 2.0,
+        "draw_calls": 628.0,
+        "primitives": 879757.0
+      }
+    },
+    {
+      "case": "06-nitro-runway-medium",
+      "manifest_sha256": "31a77f47e2ce3a4a4699130c9a2192161f1169c73849a376e651ade71737b801",
+      "stream_sha256": "209665321a2f71e0619522d5ceaf173efd0a8a162518260b846707d61274c0bc",
+      "commit": "2de1aefe540f34bc204805b5e0d4dd53d00c2de1",
+      "verdict": "pass",
+      "source_unchanged": true,
+      "shutdown": {
+        "stopped": true,
+        "pid": 81706,
+        "forced": false,
+        "launcher_exit_code": 0,
+        "crash": null,
+        "leaked_objects": 0,
+        "command_status": 0
+      },
+      "data": "valid",
+      "motion_status": "complete",
+      "engine_verified": true,
+      "engine_sha256": [
+        "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80"
+      ],
+      "rendering": {
+        "rendering_driver": "metal",
+        "rendering_method": "mobile",
+        "adapter": "Apple M1 (Apple7)",
+        "resolution": [
+          2880,
+          1800
+        ]
+      },
+      "physics": {
+        "solver_version": "openrc-nitro-powertrain-midpoint-v2+openrc-ground-vehicle-dynamics-rk4-v6",
+        "fixed_hz": 240,
+        "substeps_per_tick": 1
+      },
+      "whole_process": {
+        "cpu_percent_mean": 93.68015596409826,
+        "rss_peak_bytes": 1692663808
+      },
+      "backend": {
+        "abi_version": 1,
+        "backend": "native",
+        "backend_version": "openrc-nitro-ground-vehicle-composite-v2+openrc-ground-vehicle-native-evaluate-v3",
+        "binary_sha256": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "implementation_artifact_kind": "gdscript_source",
+        "solver_version": "openrc-nitro-powertrain-midpoint-v2+openrc-ground-vehicle-dynamics-rk4-v6",
+        "source_sha256": "c870af3de2a39f81082b5d55b7a111e65f2380313fbeb0640e669e2df37e10e2",
+        "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+      },
+      "config": {
+        "schema": "openrc-godtest-scenario-v1",
+        "aircraft": "monster-car-2",
+        "start": "runway",
+        "landscape": "club_field",
+        "time": "day",
+        "weather": "calm",
+        "sky": "classic",
+        "seed": 1253,
+        "entry": "continuous",
+        "resolution": [
+          2880,
+          1800
+        ],
+        "scene_detail": "medium",
+        "camera": "chase",
+        "timeout_s": 420,
+        "phase_timeout_s": 180,
+        "headless": false,
+        "cycles": 1,
+        "sample_s": 8,
+        "pause_s": 5,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_drive",
+          "home",
+          "shutdown"
+        ],
+        "id": "06-nitro-runway-medium",
+        "window_mode": "borderless",
+        "rendering_method": "auto",
+        "rendering_driver": "auto",
+        "graphics": "automatic",
+        "watch_frames": true,
+        "monitor_hardware": true,
+        "require_native": true
+      },
+      "start_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "end_scale": {
+        "bilinear": true,
+        "scale": 1.0
+      },
+      "display": {
+        "max_fps": 0,
+        "monotonic_usec": 34376164,
+        "scope": "window and viewport coordinates; physical presentation and native drawable pixels not observed",
+        "status": "observed",
+        "viewport_size": [
+          1920.0,
+          1200.0
+        ],
+        "vsync_mode": "enabled",
+        "vsync_mode_code": 1,
+        "window_mode": "borderless",
+        "window_mode_code": 3,
+        "window_size": [
+          2880,
+          1800
+        ]
+      },
+      "pilot": {
+        "done": true,
+        "forward_displacement_m": 9.131633372393887,
+        "speed_mps": 0.28701051699320934,
+        "motion_ticks": 1920,
+        "brake_ticks": 37
+      },
+      "pace": {
+        "active_wall_seconds": 8.850311,
+        "active_sim_seconds": 8.833333333333334,
+        "maximum_lag_seconds": 0.021528999999999993,
+        "worst_window": {
+          "window_start_usec": 25488966,
+          "window_end_usec": 26488966,
+          "support_start_usec": 25488966,
+          "support_end_usec": 26449732,
+          "segment_end_usec": null,
+          "wall_seconds": 0.960766,
+          "sim_seconds": 0.9416666666666667,
+          "interval_count": 22,
+          "simulation_wall_ratio": 0.9801207231174569,
+          "partial": false,
+          "supported": true
+        }
+      },
+      "full": {
+        "frames": 222,
+        "fps": 24.909,
+        "low_1pct_fps": 15.569,
+        "p50_ms": 40.043,
+        "p95_ms": 42.891,
+        "p99_ms": 55.346,
+        "max_ms": 66.183,
+        "over_50_ms": 3
+      },
+      "onset": {
+        "frames": 22,
+        "fps": 22.898,
+        "low_1pct_fps": 15.11,
+        "p50_ms": 41.896,
+        "p95_ms": 55.346,
+        "p99_ms": 66.183,
+        "max_ms": 66.183,
+        "over_50_ms": 2
+      },
+      "steady": {
+        "frames": 198,
+        "fps": 25.226,
+        "low_1pct_fps": 22.837,
+        "p50_ms": 39.734,
+        "p95_ms": 42.483,
+        "p99_ms": 43.308,
+        "max_ms": 43.788,
+        "over_50_ms": 0
+      },
+      "steady_medians": {
+        "valid_phase_frames": 198,
+        "phase_physics_usec": 18239.0,
+        "phase_process_usec": 3579.0,
+        "phase_render_usec": 17893.5,
+        "phase_ticks": 10.0,
+        "draw_calls": 631.0,
+        "primitives": 1014398.0,
+        "render_cpu_ms": 0.734,
+        "render_gpu_ms": 39.566,
+        "callback_us_per_tick": 1848.079
+      },
+      "slowest_interior": {
+        "wall_ms": 66.183,
+        "start_ms": 3.343,
+        "end_ms": 69.526,
+        "sim_tick": 23.0,
+        "phase_ticks": 12.0,
+        "phase_tick_scripts_usec": 22059.0,
+        "phase_tick_max_usec": 2171.0,
+        "phase_physics_usec": 22103.0,
+        "phase_process_usec": 4546.0,
+        "phase_render_usec": 36940.0,
+        "render_gpu_ms": 43.00600051879883,
+        "render_gpu_status": 2.0,
+        "draw_calls": 637.0,
+        "primitives": 1019716.0
+      }
+    },
+    {
+      "case": "07-nitro-runway-medium-scale67",
+      "manifest_sha256": "5410379bf1cd8e73a841dc72e629a8574d198b668c2760eaaff101096e8e64b1",
+      "stream_sha256": "1486ea0648a1577c35d70dd7daf896f0f4a433f741e29094869d28193df482db",
+      "commit": "2de1aefe540f34bc204805b5e0d4dd53d00c2de1",
+      "verdict": "pass",
+      "source_unchanged": true,
+      "shutdown": {
+        "stopped": true,
+        "pid": 81815,
+        "forced": false,
+        "launcher_exit_code": 0,
+        "crash": null,
+        "leaked_objects": 0,
+        "command_status": 0
+      },
+      "data": "valid",
+      "motion_status": "complete",
+      "engine_verified": true,
+      "engine_sha256": [
+        "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80"
+      ],
+      "rendering": {
+        "rendering_driver": "metal",
+        "rendering_method": "mobile",
+        "adapter": "Apple M1 (Apple7)",
+        "resolution": [
+          2880,
+          1800
+        ]
+      },
+      "physics": {
+        "solver_version": "openrc-nitro-powertrain-midpoint-v2+openrc-ground-vehicle-dynamics-rk4-v6",
+        "fixed_hz": 240,
+        "substeps_per_tick": 1
+      },
+      "whole_process": {
+        "cpu_percent_mean": 95.01880138152409,
+        "rss_peak_bytes": 1742995456
+      },
+      "backend": {
+        "abi_version": 1,
+        "backend": "native",
+        "backend_version": "openrc-nitro-ground-vehicle-composite-v2+openrc-ground-vehicle-native-evaluate-v3",
+        "binary_sha256": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "implementation_artifact_kind": "gdscript_source",
+        "solver_version": "openrc-nitro-powertrain-midpoint-v2+openrc-ground-vehicle-dynamics-rk4-v6",
+        "source_sha256": "c870af3de2a39f81082b5d55b7a111e65f2380313fbeb0640e669e2df37e10e2",
+        "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+      },
+      "config": {
+        "schema": "openrc-godtest-scenario-v1",
+        "aircraft": "monster-car-2",
+        "start": "runway",
+        "landscape": "club_field",
+        "time": "day",
+        "weather": "calm",
+        "sky": "classic",
+        "seed": 1253,
+        "entry": "continuous",
+        "resolution": [
+          2880,
+          1800
+        ],
+        "scene_detail": "medium",
+        "camera": "chase",
+        "timeout_s": 420,
+        "phase_timeout_s": 180,
+        "headless": false,
+        "cycles": 1,
+        "sample_s": 8,
+        "pause_s": 5,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_drive",
+          "home",
+          "shutdown"
+        ],
+        "id": "07-nitro-runway-medium-scale67",
+        "window_mode": "borderless",
+        "rendering_method": "auto",
+        "rendering_driver": "auto",
+        "graphics": "automatic",
+        "watch_frames": true,
+        "monitor_hardware": true,
+        "require_native": true,
+        "render_scale": 67
+      },
+      "start_scale": {
+        "bilinear": true,
+        "scale": 0.6700000166893005
+      },
+      "end_scale": {
+        "bilinear": true,
+        "scale": 0.6700000166893005
+      },
+      "display": {
+        "max_fps": 0,
+        "monotonic_usec": 33604722,
+        "scope": "window and viewport coordinates; physical presentation and native drawable pixels not observed",
+        "status": "observed",
+        "viewport_size": [
+          1920.0,
+          1200.0
+        ],
+        "vsync_mode": "enabled",
+        "vsync_mode_code": 1,
+        "window_mode": "borderless",
+        "window_mode_code": 3,
+        "window_size": [
+          2880,
+          1800
+        ]
+      },
+      "pilot": {
+        "done": true,
+        "forward_displacement_m": 9.131972082476858,
+        "speed_mps": 0.2869303966139055,
+        "motion_ticks": 1920,
+        "brake_ticks": 37
+      },
+      "pace": {
+        "active_wall_seconds": 8.824999,
+        "active_sim_seconds": 8.829166666666667,
+        "maximum_lag_seconds": 0.012610666666667214,
+        "worst_window": {
+          "window_start_usec": 28760727,
+          "window_end_usec": 29760727,
+          "support_start_usec": 28782660,
+          "support_end_usec": 29750175,
+          "segment_end_usec": null,
+          "wall_seconds": 0.967515,
+          "sim_seconds": 0.9625,
+          "interval_count": 43,
+          "simulation_wall_ratio": 0.9948166178302145,
+          "partial": false,
+          "supported": true
+        }
+      },
+      "full": {
+        "frames": 394,
+        "fps": 44.465,
+        "low_1pct_fps": 24.894,
+        "p50_ms": 21.846,
+        "p95_ms": 25.653,
+        "p99_ms": 32.446,
+        "max_ms": 44.297,
+        "over_50_ms": 0
+      },
+      "onset": {
+        "frames": 40,
+        "fps": 41.137,
+        "low_1pct_fps": 22.575,
+        "p50_ms": 24.438,
+        "p95_ms": 30.156,
+        "p99_ms": 44.297,
+        "max_ms": 44.297,
+        "over_50_ms": 0
+      },
+      "steady": {
+        "frames": 352,
+        "fps": 44.968,
+        "low_1pct_fps": 31.896,
+        "p50_ms": 21.759,
+        "p95_ms": 25.327,
+        "p99_ms": 28.593,
+        "max_ms": 32.446,
+        "over_50_ms": 0
+      },
+      "steady_medians": {
+        "valid_phase_frames": 352,
+        "phase_physics_usec": 9311.0,
+        "phase_process_usec": 2862.0,
+        "phase_render_usec": 8952.5,
+        "phase_ticks": 5.0,
+        "draw_calls": 631.0,
+        "primitives": 1014398.0,
+        "render_cpu_ms": 0.704,
+        "render_gpu_ms": 21.988,
+        "callback_us_per_tick": 1845.516
+      },
+      "slowest_interior": {
+        "wall_ms": 44.297,
+        "start_ms": 3.191,
+        "end_ms": 47.488,
+        "sim_tick": 16.0,
+        "phase_ticks": 9.0,
+        "phase_tick_scripts_usec": 16725.0,
+        "phase_tick_max_usec": 2279.0,
+        "phase_physics_usec": 16762.0,
+        "phase_process_usec": 4386.0,
+        "phase_render_usec": 22614.0,
+        "render_gpu_ms": 24.375999450683594,
+        "render_gpu_status": 2.0,
+        "draw_calls": 637.0,
+        "primitives": 1019716.0
+      }
+    },
+    {
+      "case": "08-bisonte-track-medium-scale67",
+      "manifest_sha256": "8644cf2ee510f862cf1624b705a62de6c5eaa6bbaa5808c7e1a7693066354e21",
+      "stream_sha256": "65914aaaf4cf5524e75aff74f074cff0604513791226258ad266c4d63540cbb5",
+      "commit": "2de1aefe540f34bc204805b5e0d4dd53d00c2de1",
+      "verdict": "pass",
+      "source_unchanged": true,
+      "shutdown": {
+        "stopped": true,
+        "pid": 81930,
+        "forced": false,
+        "launcher_exit_code": 0,
+        "crash": null,
+        "leaked_objects": 0,
+        "command_status": 0
+      },
+      "data": "valid",
+      "motion_status": "complete",
+      "engine_verified": true,
+      "engine_sha256": [
+        "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80"
+      ],
+      "rendering": {
+        "rendering_driver": "metal",
+        "rendering_method": "mobile",
+        "adapter": "Apple M1 (Apple7)",
+        "resolution": [
+          2880,
+          1800
+        ]
+      },
+      "physics": {
+        "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "fixed_hz": 240,
+        "substeps_per_tick": 1
+      },
+      "whole_process": {
+        "cpu_percent_mean": 83.11561942088944,
+        "rss_peak_bytes": 1698283520
+      },
+      "backend": {
+        "abi_version": 1,
+        "backend": "native",
+        "backend_version": "openrc-ground-vehicle-native-evaluate-v3",
+        "binary_sha256": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+        "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "source_sha256": "0667d0064c98b5a6c768cbb0df169df079da54f06efd3c73e385d84e2dbf58cf",
+        "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+      },
+      "config": {
+        "schema": "openrc-godtest-scenario-v1",
+        "aircraft": "mt8-bisonte",
+        "start": "track",
+        "landscape": "club_field",
+        "time": "day",
+        "weather": "calm",
+        "sky": "classic",
+        "seed": 1253,
+        "entry": "continuous",
+        "resolution": [
+          2880,
+          1800
+        ],
+        "scene_detail": "medium",
+        "camera": "chase",
+        "timeout_s": 420,
+        "phase_timeout_s": 180,
+        "headless": false,
+        "cycles": 1,
+        "sample_s": 8,
+        "pause_s": 5,
+        "phases": [
+          "startup",
+          "selection",
+          "loading",
+          "car_drive",
+          "home",
+          "shutdown"
+        ],
+        "id": "08-bisonte-track-medium-scale67",
+        "window_mode": "borderless",
+        "rendering_method": "auto",
+        "rendering_driver": "auto",
+        "graphics": "automatic",
+        "watch_frames": true,
+        "monitor_hardware": true,
+        "require_native": true,
+        "render_scale": 67
+      },
+      "start_scale": {
+        "bilinear": true,
+        "scale": 0.6700000166893005
+      },
+      "end_scale": {
+        "bilinear": true,
+        "scale": 0.6700000166893005
+      },
+      "display": {
+        "max_fps": 0,
+        "monotonic_usec": 32143370,
+        "scope": "window and viewport coordinates; physical presentation and native drawable pixels not observed",
+        "status": "observed",
+        "viewport_size": [
+          1920.0,
+          1200.0
+        ],
+        "vsync_mode": "enabled",
+        "vsync_mode_code": 1,
+        "window_mode": "borderless",
+        "window_mode_code": 3,
+        "window_size": [
+          2880,
+          1800
+        ]
+      },
+      "pilot": {
+        "done": true,
+        "forward_displacement_m": 18.989989438679437,
+        "speed_mps": 0.2979465975990539,
+        "motion_ticks": 1920,
+        "brake_ticks": 73
+      },
+      "pace": {
+        "active_wall_seconds": 8.3455,
+        "active_sim_seconds": 8.345833333333333,
+        "maximum_lag_seconds": 0.007937333333333338,
+        "worst_window": {
+          "window_start_usec": 26779767,
+          "window_end_usec": 27779767,
+          "support_start_usec": 26781933,
+          "support_end_usec": 27774623,
+          "segment_end_usec": null,
+          "wall_seconds": 0.99269,
+          "sim_seconds": 0.9916666666666667,
+          "interval_count": 51,
+          "simulation_wall_ratio": 0.9989691310143819,
+          "partial": false,
+          "supported": true
+        }
+      },
+      "full": {
+        "frames": 441,
+        "fps": 52.655,
+        "low_1pct_fps": 29.47,
+        "p50_ms": 19.003,
+        "p95_ms": 21.611,
+        "p99_ms": 24.723,
+        "max_ms": 49.604,
+        "over_50_ms": 0
+      },
+      "onset": {
+        "frames": 50,
+        "fps": 50.47,
+        "low_1pct_fps": 20.16,
+        "p50_ms": 18.907,
+        "p95_ms": 24.802,
+        "p99_ms": 49.604,
+        "max_ms": 49.604,
+        "over_50_ms": 0
+      },
+      "steady": {
+        "frames": 389,
+        "fps": 53.01,
+        "low_1pct_fps": 41.969,
+        "p50_ms": 19.003,
+        "p95_ms": 21.479,
+        "p99_ms": 23.321,
+        "max_ms": 24.369,
+        "over_50_ms": 0
+      },
+      "steady_medians": {
+        "valid_phase_frames": 389,
+        "phase_physics_usec": 7911.0,
+        "phase_process_usec": 905.0,
+        "phase_render_usec": 10002.0,
+        "phase_ticks": 5.0,
+        "draw_calls": 256.0,
+        "primitives": 591624.0,
+        "render_cpu_ms": 0.391,
+        "render_gpu_ms": 18.716,
+        "callback_us_per_tick": 1671.542
+      },
+      "slowest_interior": {
+        "wall_ms": 49.604,
+        "start_ms": 1.337,
+        "end_ms": 50.941,
+        "sim_tick": 15.0,
+        "phase_ticks": 10.0,
+        "phase_tick_scripts_usec": 15699.0,
+        "phase_tick_max_usec": 1837.0,
+        "phase_physics_usec": 15735.0,
+        "phase_process_usec": 1320.0,
+        "phase_render_usec": 32195.0,
+        "render_gpu_ms": 20.541000366210938,
+        "render_gpu_status": 2.0,
+        "draw_calls": 320.0,
+        "primitives": 643299.0
+      }
+    }
+  ],
+  "home": [
+    {
+      "model": "mt8-bisonte",
+      "complete": true,
+      "source_digest": "3515cfd3975454385082e2b02b6abda731a864369fc5eebacf792865396e3578",
+      "raw_sha256": "ac08fd626a2d3be619df0eb46df5fcda7a9087c349eeea2be3b387f13976886d",
+      "instruments": {
+        "home_probe.py": "60b07a7c89876f238ad620bdb610993c9f158435396f0846be8af82209d3e0a7",
+        "activity_pilot.gd": "53e6e9023b789c893395301ef005cb96209c88c15dee2ab110c659405ca4b17c",
+        "car_probe.gd": "9bdf2c82379c6bc684a369132443c0f61624a02cbcab4c1ec7ae049a25e20e92"
+      },
+      "engine_sha256": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80",
+      "spawn": "track_start",
+      "scene_detail": "auto",
+      "reconstruction": "auto",
+      "camera": "chase",
+      "sky": {
+        "flashes": "full",
+        "format": "openrc-sky-appearance v1",
+        "motion": "legacy",
+        "preset": "classic",
+        "seed": 1253,
+        "thunder_volume": 0.7,
+        "wind_aloft_from_deg": 0.0,
+        "wind_aloft_speed_mps": 0.0
+      },
+      "viewport_witnesses": {
+        "motion_viewports": [
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/@Camera3D@247",
+            "car_camera": true,
+            "metalfx_backend": {},
+            "path": "/root",
+            "policy": {
+              "auto_output_size": [
+                2880,
+                1800
+              ],
+              "auto_output_size_scope": "viewport_render_target_estimate_v1",
+              "auto_selected": "metalfx_spatial_quality",
+              "effective": "unknown",
+              "effective_provider": "unknown",
+              "execution_status": "unverified_trial",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.0,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "ground_camera_cut",
+                "notifications": 2,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                1920.0,
+                1200.0
+              ],
+              "metalfx_capabilities": {
+                "metalfx_driver": "metal",
+                "metalfx_max_scale": 1.0,
+                "metalfx_method": "mobile",
+                "metalfx_min_scale": 0.333333,
+                "metalfx_spatial": true,
+                "metalfx_spatial_mode": 3,
+                "metalfx_spatial_reason": "",
+                "metalfx_temporal": false,
+                "metalfx_temporal_mode": 4,
+                "metalfx_temporal_reason": "metalfx_trial_disabled",
+                "metalfx_trial": false
+              },
+              "msaa_3d": 2,
+              "nominal_3d_size": [
+                1920,
+                1200
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                2880,
+                1800
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "metalfx_spatial",
+              "provider_available": true,
+              "render_scale": 100,
+              "requested": "auto",
+              "requested_provider": "metalfx_spatial",
+              "scale": 0.666666686534882,
+              "scaling_3d_mode": 3,
+              "selected": "metalfx_spatial_quality",
+              "sharpening_active": false,
+              "sharpening_strength": 0.0,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0,
+              "viewport_property_scope": "requested inputs; internal engine fallback and SDK execution are not observed"
+            },
+            "policy_meta": true,
+            "viewport_mode": 3,
+            "viewport_scale": 0.666666686534882
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_windsock/Silhouette256/@Camera3D@194",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_windsock/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                512.0,
+                512.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                512,
+                512
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                512,
+                512
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_pilot_station/Silhouette256/@Camera3D@199",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_pilot_station/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_flightline_barrier/Silhouette256/@Camera3D@202",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_flightline_barrier/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                1024.0,
+                1024.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                1024,
+                1024
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                1024,
+                1024
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay1/Silhouette256/@Camera3D@205",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay1/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay2/Silhouette256/@Camera3D@208",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay2/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay3/Silhouette256/@Camera3D@211",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay3/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-2_-1/Silhouette256/@Camera3D@214",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-2_-1/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-1_-1/Silhouette256/@Camera3D@217",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-1_-1/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                1024.0,
+                1024.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                1024,
+                1024
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                1024,
+                1024
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-1_0/Silhouette256/@Camera3D@220",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-1_0/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                1024.0,
+                1024.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                1024,
+                1024
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                1024,
+                1024
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          }
+        ],
+        "ready_viewports": [
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/@Camera3D@247",
+            "car_camera": true,
+            "metalfx_backend": {},
+            "path": "/root",
+            "policy": {
+              "auto_output_size": [
+                2880,
+                1800
+              ],
+              "auto_output_size_scope": "viewport_render_target_estimate_v1",
+              "auto_selected": "metalfx_spatial_quality",
+              "effective": "unknown",
+              "effective_provider": "unknown",
+              "execution_status": "unverified_trial",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.0,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "ground_camera_cut",
+                "notifications": 1,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                1920.0,
+                1200.0
+              ],
+              "metalfx_capabilities": {
+                "metalfx_driver": "metal",
+                "metalfx_max_scale": 1.0,
+                "metalfx_method": "mobile",
+                "metalfx_min_scale": 0.333333,
+                "metalfx_spatial": true,
+                "metalfx_spatial_mode": 3,
+                "metalfx_spatial_reason": "",
+                "metalfx_temporal": false,
+                "metalfx_temporal_mode": 4,
+                "metalfx_temporal_reason": "metalfx_trial_disabled",
+                "metalfx_trial": false
+              },
+              "msaa_3d": 2,
+              "nominal_3d_size": [
+                1920,
+                1200
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                2880,
+                1800
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "metalfx_spatial",
+              "provider_available": true,
+              "render_scale": 100,
+              "requested": "auto",
+              "requested_provider": "metalfx_spatial",
+              "scale": 0.666666686534882,
+              "scaling_3d_mode": 3,
+              "selected": "metalfx_spatial_quality",
+              "sharpening_active": false,
+              "sharpening_strength": 0.0,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0,
+              "viewport_property_scope": "requested inputs; internal engine fallback and SDK execution are not observed"
+            },
+            "policy_meta": true,
+            "viewport_mode": 3,
+            "viewport_scale": 0.666666686534882
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_windsock/Silhouette256/@Camera3D@194",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_windsock/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                512.0,
+                512.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                512,
+                512
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                512,
+                512
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_pilot_station/Silhouette256/@Camera3D@199",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_pilot_station/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_flightline_barrier/Silhouette256/@Camera3D@202",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_flightline_barrier/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                1024.0,
+                1024.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                1024,
+                1024
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                1024,
+                1024
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay1/Silhouette256/@Camera3D@205",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay1/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay2/Silhouette256/@Camera3D@208",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay2/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay3/Silhouette256/@Camera3D@211",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay3/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-2_-1/Silhouette256/@Camera3D@214",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-2_-1/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-1_-1/Silhouette256/@Camera3D@217",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-1_-1/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                1024.0,
+                1024.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                1024,
+                1024
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                1024,
+                1024
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-1_0/Silhouette256/@Camera3D@220",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-1_0/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                1024.0,
+                1024.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                1024,
+                1024
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                1024,
+                1024
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          }
+        ]
+      },
+      "native_getter_available": false,
+      "solver": {
+        "backend_identity": {
+          "abi_version": 1,
+          "backend": "native",
+          "backend_version": "openrc-ground-vehicle-native-evaluate-v3",
+          "binary_sha256": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+          "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+          "source_sha256": "0667d0064c98b5a6c768cbb0df169df079da54f06efd3c73e385d84e2dbf58cf",
+          "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+        },
+        "damage_version": 2,
+        "engine_version": "4.8-beta2 (official)",
+        "environment_artifact": {
+          "kind": "gdscript_source",
+          "sha256": "06cc677241aae081be431ec4348fa8366cffb5cdf8b234262fe6d964910c38ad"
+        },
+        "environment_version": "openrc-rcv-environment-v1",
+        "fixed_hz": 240,
+        "integration_artifact": {
+          "kind": "gdscript_source",
+          "sha256": "36b7d6be85665139977ca542abfcb5693c9865429068dde4ebb4872276148974"
+        },
+        "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "substeps_per_tick": 1
+      },
+      "pilot": {
+        "brake_ticks": 73,
+        "done": true,
+        "experimental": true,
+        "failed": false,
+        "family": "car",
+        "forward_displacement_m": 18.9905350512827,
+        "min_agl_m": null,
+        "motion_ticks": 1920,
+        "peak_speed_mps": 3.2606266042318,
+        "phase": "car_drive",
+        "phase_end_tick": 2005,
+        "phase_start_tick": 0,
+        "pilot_updates": 2006,
+        "profile": "experimental-god-activity-v1",
+        "reason": "",
+        "required_motion_ticks": 1920,
+        "speed_mps": 0.299345485310636,
+        "tick": 2005
+      },
+      "focused": true,
+      "post_draw_frames": 389,
+      "post_draw_fps": 46.492,
+      "post_draw_low_1pct": 28.193,
+      "post_draw_max_ms": 43.441
+    },
+    {
+      "model": "monster-car-2",
+      "complete": true,
+      "source_digest": "3515cfd3975454385082e2b02b6abda731a864369fc5eebacf792865396e3578",
+      "raw_sha256": "4a4fa6b1860a539a7b09c9f1d1d2cd836aca891589ac8bf76b61f2d6d75c1830",
+      "instruments": {
+        "home_probe.py": "60b07a7c89876f238ad620bdb610993c9f158435396f0846be8af82209d3e0a7",
+        "activity_pilot.gd": "53e6e9023b789c893395301ef005cb96209c88c15dee2ab110c659405ca4b17c",
+        "car_probe.gd": "9bdf2c82379c6bc684a369132443c0f61624a02cbcab4c1ec7ae049a25e20e92"
+      },
+      "engine_sha256": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80",
+      "spawn": "start",
+      "scene_detail": "auto",
+      "reconstruction": "auto",
+      "camera": "chase",
+      "sky": {
+        "flashes": "full",
+        "format": "openrc-sky-appearance v1",
+        "motion": "legacy",
+        "preset": "classic",
+        "seed": 1253,
+        "thunder_volume": 0.7,
+        "wind_aloft_from_deg": 0.0,
+        "wind_aloft_speed_mps": 0.0
+      },
+      "viewport_witnesses": {
+        "motion_viewports": [
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/@Camera3D@242",
+            "car_camera": true,
+            "metalfx_backend": {},
+            "path": "/root",
+            "policy": {
+              "auto_output_size": [
+                2880,
+                1800
+              ],
+              "auto_output_size_scope": "viewport_render_target_estimate_v1",
+              "auto_selected": "metalfx_spatial_quality",
+              "effective": "unknown",
+              "effective_provider": "unknown",
+              "execution_status": "unverified_trial",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.0,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "ground_camera_cut",
+                "notifications": 2,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                1920.0,
+                1200.0
+              ],
+              "metalfx_capabilities": {
+                "metalfx_driver": "metal",
+                "metalfx_max_scale": 1.0,
+                "metalfx_method": "mobile",
+                "metalfx_min_scale": 0.333333,
+                "metalfx_spatial": true,
+                "metalfx_spatial_mode": 3,
+                "metalfx_spatial_reason": "",
+                "metalfx_temporal": false,
+                "metalfx_temporal_mode": 4,
+                "metalfx_temporal_reason": "metalfx_trial_disabled",
+                "metalfx_trial": false
+              },
+              "msaa_3d": 2,
+              "nominal_3d_size": [
+                1920,
+                1200
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                2880,
+                1800
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "metalfx_spatial",
+              "provider_available": true,
+              "render_scale": 100,
+              "requested": "auto",
+              "requested_provider": "metalfx_spatial",
+              "scale": 0.666666686534882,
+              "scaling_3d_mode": 3,
+              "selected": "metalfx_spatial_quality",
+              "sharpening_active": false,
+              "sharpening_strength": 0.0,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0,
+              "viewport_property_scope": "requested inputs; internal engine fallback and SDK execution are not observed"
+            },
+            "policy_meta": true,
+            "viewport_mode": 3,
+            "viewport_scale": 0.666666686534882
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_windsock/Silhouette256/@Camera3D@189",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_windsock/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                512.0,
+                512.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                512,
+                512
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                512,
+                512
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_pilot_station/Silhouette256/@Camera3D@194",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_pilot_station/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_flightline_barrier/Silhouette256/@Camera3D@197",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_flightline_barrier/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                1024.0,
+                1024.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                1024,
+                1024
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                1024,
+                1024
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay1/Silhouette256/@Camera3D@200",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay1/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay2/Silhouette256/@Camera3D@203",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay2/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay3/Silhouette256/@Camera3D@206",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay3/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-2_-1/Silhouette256/@Camera3D@209",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-2_-1/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-1_-1/Silhouette256/@Camera3D@212",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-1_-1/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                1024.0,
+                1024.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                1024,
+                1024
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                1024,
+                1024
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-1_0/Silhouette256/@Camera3D@215",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-1_0/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                1024.0,
+                1024.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                1024,
+                1024
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                1024,
+                1024
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          }
+        ],
+        "ready_viewports": [
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/@Camera3D@242",
+            "car_camera": true,
+            "metalfx_backend": {},
+            "path": "/root",
+            "policy": {
+              "auto_output_size": [
+                2880,
+                1800
+              ],
+              "auto_output_size_scope": "viewport_render_target_estimate_v1",
+              "auto_selected": "metalfx_spatial_quality",
+              "effective": "unknown",
+              "effective_provider": "unknown",
+              "execution_status": "unverified_trial",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.0,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "ground_camera_cut",
+                "notifications": 1,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                1920.0,
+                1200.0
+              ],
+              "metalfx_capabilities": {
+                "metalfx_driver": "metal",
+                "metalfx_max_scale": 1.0,
+                "metalfx_method": "mobile",
+                "metalfx_min_scale": 0.333333,
+                "metalfx_spatial": true,
+                "metalfx_spatial_mode": 3,
+                "metalfx_spatial_reason": "",
+                "metalfx_temporal": false,
+                "metalfx_temporal_mode": 4,
+                "metalfx_temporal_reason": "metalfx_trial_disabled",
+                "metalfx_trial": false
+              },
+              "msaa_3d": 2,
+              "nominal_3d_size": [
+                1920,
+                1200
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                2880,
+                1800
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "metalfx_spatial",
+              "provider_available": true,
+              "render_scale": 100,
+              "requested": "auto",
+              "requested_provider": "metalfx_spatial",
+              "scale": 0.666666686534882,
+              "scaling_3d_mode": 3,
+              "selected": "metalfx_spatial_quality",
+              "sharpening_active": false,
+              "sharpening_strength": 0.0,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0,
+              "viewport_property_scope": "requested inputs; internal engine fallback and SDK execution are not observed"
+            },
+            "policy_meta": true,
+            "viewport_mode": 3,
+            "viewport_scale": 0.666666686534882
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_windsock/Silhouette256/@Camera3D@189",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_windsock/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                512.0,
+                512.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                512,
+                512
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                512,
+                512
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_pilot_station/Silhouette256/@Camera3D@194",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_pilot_station/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_flightline_barrier/Silhouette256/@Camera3D@197",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_flightline_barrier/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                1024.0,
+                1024.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                1024,
+                1024
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                1024,
+                1024
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay1/Silhouette256/@Camera3D@200",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay1/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay2/Silhouette256/@Camera3D@203",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay2/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay3/Silhouette256/@Camera3D@206",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_Bay3/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-2_-1/Silhouette256/@Camera3D@209",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-2_-1/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                256.0,
+                256.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                256,
+                256
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                256,
+                256
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-1_-1/Silhouette256/@Camera3D@212",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-1_-1/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                1024.0,
+                1024.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                1024,
+                1024
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                1024,
+                1024
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          },
+          {
+            "camera": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-1_0/Silhouette256/@Camera3D@215",
+            "car_camera": false,
+            "metalfx_backend": {},
+            "path": "/root/AppRoot/GroundVehicleActivity/Field/ProjectedFieldShadows/Caster_cell_-1_0/Silhouette256",
+            "policy": {
+              "effective": "native",
+              "effective_provider": "native",
+              "execution_status": "policy_selected",
+              "fallback": false,
+              "fallback_reason": "",
+              "fsr_sharpness": 0.200000002980232,
+              "history_reset": {
+                "api_available": false,
+                "last_reason": "",
+                "notifications": 0,
+                "submitted": 0
+              },
+              "logical_canvas_size": [
+                1024.0,
+                1024.0
+              ],
+              "msaa_3d": 0,
+              "nominal_3d_size": [
+                1024,
+                1024
+              ],
+              "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+              "nvidia_reflex": {
+                "accepted": "unconfirmed",
+                "available": false,
+                "pending": false,
+                "reason": "support_missing",
+                "requested": "on"
+              },
+              "output_size": [
+                1024,
+                1024
+              ],
+              "output_size_scope": "viewport_render_target_estimate_v1",
+              "provider": "native",
+              "provider_available": true,
+              "requested": "native",
+              "requested_provider": "native",
+              "scale": 1.0,
+              "scaling_3d_mode": 0,
+              "selected": "native",
+              "sharpening_active": false,
+              "sharpening_strength": 0.899999998509884,
+              "temporal": false,
+              "texture_mipmap_bias": 0.0
+            },
+            "policy_meta": false,
+            "viewport_mode": 0,
+            "viewport_scale": 1.0
+          }
+        ]
+      },
+      "native_getter_available": false,
+      "solver": {
+        "backend_identity": {
+          "abi_version": 1,
+          "backend": "native",
+          "backend_version": "openrc-nitro-ground-vehicle-composite-v2+openrc-ground-vehicle-native-evaluate-v3",
+          "binary_sha256": "c1baf20453eb756fbd26b93aae7e7fcb8dade259104e92cd95ba4d72c3160cb1",
+          "implementation_artifact_kind": "gdscript_source",
+          "solver_version": "openrc-nitro-powertrain-midpoint-v2+openrc-ground-vehicle-dynamics-rk4-v6",
+          "source_sha256": "c870af3de2a39f81082b5d55b7a111e65f2380313fbeb0640e669e2df37e10e2",
+          "toolchain_sha256": "2009f9e509ca761fa9b922bfb2cd4c445029b4a9c657613d0278a0b840bc681d"
+        },
+        "damage_version": 2,
+        "engine_version": "4.8-beta2 (official)",
+        "environment_artifact": {
+          "kind": "gdscript_source",
+          "sha256": "06cc677241aae081be431ec4348fa8366cffb5cdf8b234262fe6d964910c38ad"
+        },
+        "environment_version": "openrc-rcv-environment-v1",
+        "fixed_hz": 240,
+        "integration_artifact": {
+          "kind": "gdscript_source",
+          "sha256": "4d63af121921040b267cead6da5ee3e95ee8edaee732c37fb2f7ff58978478aa"
+        },
+        "solver_version": "openrc-nitro-powertrain-midpoint-v2+openrc-ground-vehicle-dynamics-rk4-v6",
+        "substeps_per_tick": 1
+      },
+      "pilot": {
+        "brake_ticks": 37,
+        "done": true,
+        "experimental": true,
+        "failed": false,
+        "family": "car",
+        "forward_displacement_m": 9.13144871826261,
+        "min_agl_m": null,
+        "motion_ticks": 1920,
+        "peak_speed_mps": 1.20014148044906,
+        "phase": "car_drive",
+        "phase_end_tick": 2123,
+        "phase_start_tick": 0,
+        "pilot_updates": 2124,
+        "profile": "experimental-god-activity-v1",
+        "reason": "",
+        "required_motion_ticks": 1920,
+        "speed_mps": 0.287141855302236,
+        "tick": 2123
+      },
+      "focused": true,
+      "post_draw_frames": 354,
+      "post_draw_fps": 39.927,
+      "post_draw_low_1pct": 24.948,
+      "post_draw_max_ms": 49.127
+    }
+  ]
+}

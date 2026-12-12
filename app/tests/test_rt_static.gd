@@ -16,6 +16,9 @@ const FieldLoader := preload("res://data/field_loader.gd")
 const ParkedAircraftScript := preload("res://scenery/parked_aircraft.gd")
 const AirfieldDetailScript := preload("res://scenery/airfield_detail.gd")
 const Frames := preload("res://render/frames.gd")
+const CasterColor := preload("res://render/ray_tracing/caster_color.gd")
+const GroundFeatures := preload("res://scenery/ground_features.gd")
+const MeshKit := preload("res://scenery/mesh_kit.gd")
 
 ## The controller with the GPU calls replaced: the engine status confirms every scene and the render-thread commit only
 ## counts, so `_pre_draw` runs the real state machine headless. This subclass is the only test seam.
@@ -603,10 +606,9 @@ func _test_ownership() -> void:
 
 	# Native: the policy snapshots and enables its casters; the controller yields first and takes them again after.
 	ShadowSettings.apply({"shadow_technique": "native"})
-	var prior: Array = policy.get("_native_prior")
-	var casters: Array = policy.get("_native_casters")
-	check("native: the policy saved the real setting, not the traced Off", int(prior[casters.find(model)]) == SHADOWS_ONLY,
-		str(prior))
+	var cast_owners: Dictionary = model.get_meta(&"field_cast_owners", {}) # ShadowFieldPolicy._request_cast
+	check("native: the policy saved the real setting, not the traced Off", int(cast_owners.get("original", -1)) == SHADOWS_ONLY,
+		str(cast_owners))
 	check("native: every admitted object is traced and out of the shadow maps", model.cast_shadow == OFF
 		and people_cell.cast_shadow == OFF and shelter.cast_shadow == OFF and plain_cell.cast_shadow == OFF
 		and prop.cast_shadow == OFF and controller.owns_static())
@@ -988,13 +990,13 @@ func _batch_field() -> Dictionary:
 
 ## batch_reason of `batch` added under `owner_name` ("" = directly under the field); the batch is freed again.
 func _batch_reason(built: Dictionary, batch: MultiMeshInstance3D, owner_name := "ParkedAircraft", native := false,
-		setup := Callable()) -> String:
+		setup := Callable(), engine_rules := false) -> String:
 	var parent: Node = built.owners[owner_name] if owner_name != "" else built.field
 	parent.add_child(batch)
 	if setup.is_valid():
 		setup.call(batch)
 	var reason := StaticCasters.batch_reason(batch, built.field, owner_name if owner_name in StaticCasters.MULTIMESH_OWNERS
-		else "", [], native)
+		else "", [], native, {}, engine_rules)
 	batch.free()
 	return reason
 
@@ -1042,6 +1044,30 @@ func _test_batch_admission() -> void:
 		_batch("someone_0", person_material), "Population") == "multimesh_population")
 	check("batch: the real people's shader also moves vertices", StaticCasters.displaces_vertices(
 		StaticCasters.shader_code(load(StaticCasters.PEOPLE_SHADER) as Shader)))
+	# VQ-RT-M1a: engine rules admit people by the explicit allow-rule only.
+	var engine_person := _batch("standing_woman_tee_0", person_material)
+	engine_person.set_meta("source_asset", "standing")
+	check("people, engine rules: the people's shader (alpha cut, vertex motion) is admitted", _batch_reason(built,
+		engine_person, "Population", false, Callable(), true) == "")
+	check("people, engine rules: a field-policy native people batch keeps its shadow-map shadow", _batch_reason(built,
+		_batch("pilot_polo_0", person_material), "Population", true, Callable(), true) == "multimesh_population_native")
+	check("people, engine rules: people outside Population are refused", _batch_reason(built,
+		_batch("someone_0", person_material), "AirfieldDetail", false, Callable(), true) == "multimesh_population")
+	var cut_extra := func(batch: MultiMeshInstance3D) -> void:
+		var mesh := _quad_mesh(true)
+		mesh.surface_set_material(0, person_material)
+		mesh.surface_set_material(1, scissor)
+		batch.multimesh.mesh = mesh
+	check("people, engine rules: another alpha-tested material in a people batch still refuses", _batch_reason(built,
+		_batch("someone_0", person_material), "Population", false, cut_extra, true) == "multimesh_alpha")
+	check("people, engine rules: other alpha-tested and vertex-displacing batches are still refused",
+		_batch_reason(built, _batch("cut", scissor), "ParkedAircraft", false, Callable(), true) == "multimesh_alpha"
+		and _batch_reason(built, _batch("sway", waving), "AirfieldDetail", false, Callable(), true) == "multimesh_vertex_shader")
+	var people_casting := _batch("someone_0", person_material)
+	var counted := StaticCasters.batch_casting(people_casting, {}, true)
+	check("people: the people's surface counts as casting, solid", int(counted.surfaces) == 1 and int(counted.triangles) == 12
+		and int(StaticCasters.batch_casting(people_casting).surfaces) == 0, str(counted))
+	people_casting.free()
 	check("batch: vegetation under a prop owner is refused", _batch_reason(built, _batch("flower_0"), "AirfieldDetail")
 		== "multimesh_vegetation")
 	check("batch: vegetation owners are refused", _batch_reason(built, _batch("maple_tree_Part_00"),
@@ -1264,8 +1290,64 @@ func _test_batch_classes() -> void:
 			"Scenery/ParkedAircraft/jensen-das-ugly-stik-60_assembled_west", "Scenery/Population/hatch_0",
 			"Scenery/Population/sedan_0"] and int(plan.multimesh.items) == 9 and int(plan.multimesh.triangles) == 9 * 12
 			and _same(plan.sources, StaticCasters.prepare(plain, Vector3.ZERO).sources), str(listed))
+		await _check_people_classes(technique, field, plain)
 		field.free()
 	ShadowSettings.apply({"shadow_technique": "auto"})
+
+
+## VQ-RT-M1a on the real cue manager and policy of `_ownership_field` (its pilot_0 batch is drawn by the people cell's
+## cue and is a policy native caster), with people added after the cues were built: engine rules admit the people
+## batches as traced only (a far standing person, a worker next to the people cell) and list the standing person whose
+## item meets the people cell's cue as exclusive too; the native batch and the script rules refuse; the cue sources
+## are unchanged.
+func _check_people_classes(technique: String, field: Node3D, plain: Dictionary) -> void:
+	var population := field.get_node("Scenery/Population")
+	var person_material := ShaderMaterial.new()
+	person_material.shader = load(StaticCasters.PEOPLE_SHADER)
+	var added: Array[Node] = []
+	for spec: Array in [["standing_far_0", "standing", Vector3(40, 0, 40)], ["standing_near_0", "standing", Vector3(1.5, 0, 0)],
+			["working_near_0", "working", Vector3(1.5, 0, 0)]]:
+		var person := _batch(str(spec[0]), person_material, 1)
+		var placed := Transform3D(Basis.IDENTITY, (spec[2] as Vector3) + Vector3(0, 0.5, 0))
+		person.multimesh.set_instance_transform(0, placed)
+		person.custom_aabb = AABB(placed.origin - Vector3(0.5, 0.5, 0.5), Vector3.ONE)
+		person.cast_shadow = OFF
+		person.set_meta("source_asset", spec[1])
+		person.set_meta("instance_transforms", [placed] as Array[Transform3D])
+		population.add_child(person)
+		added.append(person)
+	await process_frame
+	var engine := StaticCasters.collect(field, true, true)
+	var classes := {}
+	var cue_drawn := {}
+	for entry: Dictionary in engine.multimesh:
+		if bool(entry.get("people", false)):
+			classes[str((entry.node as Node).name)] = ["shared", "exclusive", "traced_only"][int(entry.ownership)]
+			cue_drawn[str((entry.node as Node).name)] = bool(entry.cue_drawn)
+	var refused := {}
+	for entry: Dictionary in engine.multimesh_refused:
+		refused[str((entry.node as Node).name)] = entry.reason
+	check("people %s: engine rules admit the people batches as traced only" % technique, classes == {"standing_far_0":
+		"traced_only", "standing_near_0": "traced_only", "working_near_0": "traced_only"}, str(classes))
+	check("people %s: only the standing person a people cue may draw is gated on the cues" % technique, cue_drawn == {
+		"standing_far_0": false, "standing_near_0": true, "working_near_0": false}, str(cue_drawn))
+	check("people %s: the policy's native people batch is refused" % technique,
+		refused.get("pilot_0", "") == "multimesh_population_native", str(refused))
+	var script := StaticCasters.collect(field, true)
+	var script_people: Array = (script.multimesh as Array).filter(func(entry: Dictionary) -> bool:
+		return StaticCasters.is_person(entry.node))
+	check("people %s: the script rules admit no people" % technique, script_people.is_empty())
+	check("people %s: no people batch adds or removes a cue source" % technique, _same(plain.sources, engine.sources))
+	var plan := StaticCasters.prepare(engine, Vector3.ZERO, StaticCasters.WORLD_REACH_M, true)
+	var flags := {}
+	for entry: Dictionary in plan.multimesh.batches:
+		if bool(entry.people):
+			flags[str((entry.node as Node).name)] = "%s%s" % ["traced_only" if entry.traced_only else "owned",
+				"+exclusive" if entry.exclusive else ""]
+	check("people %s: the plan never owns people and gates the cue-drawn one" % technique, flags == {"standing_far_0":
+		"traced_only", "standing_near_0": "traced_only+exclusive", "working_near_0": "traced_only"}, str(flags))
+	for node in added:
+		node.free()
 
 
 ## The Club field built headless, under the engine rules: which nodes and batches the engine-owned scene would trace
@@ -1297,13 +1379,17 @@ func _test_club_census() -> void:
 			for entry: Dictionary in batches.batches:
 				judged[entry.node] = int(judged.get(entry.node, 0)) + 1
 				var batch := entry.node as MultiMeshInstance3D
-				if StaticCasters.is_person(batch) or str(entry.path).containsn("vegetation") or str(entry.path).contains("Birds"):
+				# VQ-RT-M1a: people only as traced-only batches (never owned).
+				if (StaticCasters.is_person(batch) and not (bool(entry.people) and bool(entry.traced_only))) \
+						or str(entry.path).containsn("vegetation") or str(entry.path).contains("Birds"):
 					unsafe.append(str(entry.path))
 			for entry: Dictionary in batches.refused:
 				judged[entry.node] = int(judged.get(entry.node, 0)) + 1
 			var once := judged.size() == all_batches.size() and judged.values().all(func(count: int) -> bool: return count == 1)
 			check("census %s: every batch is judged exactly once" % technique, once, "%d of %d" % [judged.size(), all_batches.size()])
-			check("census %s: no people, vegetation or bird batch is admitted" % technique, unsafe.is_empty(), str(unsafe))
+			check("census %s: no vegetation or bird batch is admitted, people only as traced only" % technique, unsafe.is_empty(),
+				str(unsafe))
+			_check_people_census(technique, field, plan)
 			var script_plan := StaticCasters.prepare(StaticCasters.collect(field), observer)
 			var engine_classes := {}
 			for entry: Dictionary in plan.nodes:
@@ -1322,6 +1408,63 @@ func _test_club_census() -> void:
 	else:
 		OS.unset_environment("OPENRC_SCENERY")
 	ShadowSettings.apply({"shadow_technique": "auto"})
+
+
+## VQ-RT-M1a on the Club field: every people batch is admitted or refused with a people reason; prints the people census
+## (batches, items, TLAS instances, triangles, the cue-gated ones, refusals by reason, reflection colours); the people's
+## contact patch does not follow the sun (so it stays while people are traced); the script rules admit no people.
+func _check_people_census(technique: String, field: Node3D, plan: Dictionary) -> void:
+	var people: Array = (plan.multimesh.batches as Array).filter(func(entry: Dictionary) -> bool: return bool(entry.people))
+	var refused: Array = (plan.multimesh.refused as Array).filter(func(entry: Dictionary) -> bool:
+		return is_instance_valid(entry.node) and StaticCasters.is_person(entry.node as MultiMeshInstance3D))
+	var population := field.get_node_or_null("Scenery/Population")
+	var all_people: Array = (population.get_children() if population != null else []).filter(func(node: Node) -> bool:
+		return node is MultiMeshInstance3D and StaticCasters.is_person(node as MultiMeshInstance3D))
+	check("people census %s: every people batch is judged" % technique, people.size() + refused.size() == all_people.size()
+		and not all_people.is_empty(), "%d + %d of %d" % [people.size(), refused.size(), all_people.size()])
+	var items := 0
+	var instances := 0
+	var triangles := 0
+	var gated := 0
+	var colors: Array[String] = []
+	for entry: Dictionary in people:
+		items += int(entry.items)
+		instances += int(entry.instances)
+		triangles += int(entry.triangles)
+		gated += 1 if bool(entry.exclusive) else 0
+		var resolved := CasterColor.resolve(entry.node as MultiMeshInstance3D)
+		colors.append("%s=%s%s" % [(entry.node as Node).name, (resolved.color as Color).to_html(false),
+			" (fallback)" if bool(resolved.fallback) else ""])
+	var reasons := {}
+	for entry: Dictionary in refused:
+		reasons[entry.reason] = int(reasons.get(entry.reason, 0)) + 1
+	check("people census %s: admitted people are traced only, refusals have people or reach/cap reasons" % technique,
+		people.all(func(entry: Dictionary) -> bool: return bool(entry.traced_only))
+		and reasons.keys().all(func(reason: String) -> bool: return reason in ["multimesh_population_native",
+			"multimesh_out_of_reach", "multimesh_cap"]), str(reasons))
+	check("people census %s: every admitted people batch has an outfit colour" % technique,
+		not colors.any(func(text: String) -> bool: return text.ends_with("(fallback)")), str(colors))
+	print("RT people census (%s): %d of %d batches admitted, %d items, %d TLAS instances, %d triangles; %d gated on the projected cues; refused %s" % [
+		technique, people.size(), all_people.size(), items, instances, triangles, gated, str(reasons)])
+	for entry: Dictionary in people:
+		print("  people %s: %d items x %d triangles%s" % [entry.path, int(entry.items), int(entry.triangles_per_item),
+			", gated" if bool(entry.exclusive) else ""])
+	for entry: Dictionary in refused:
+		print("  people refused %s: %s" % [entry.path, entry.reason])
+	print("  people colours: ", ", ".join(colors))
+	var script_people: Array = (StaticCasters.collect(field, true).multimesh as Array).filter(func(entry: Dictionary) -> bool:
+		return StaticCasters.is_person(entry.node))
+	check("people census %s: the script rules admit no people" % technique, script_people.is_empty())
+	var low := MeshKit.new()
+	var high := MeshKit.new()
+	var spot := Transform3D(Basis.IDENTITY, Vector3(3, 0, 4))
+	GroundFeatures.contact_shadow(low, spot, Vector3(0.6, 1.8, 0.4), "person", Vector3(0.9, 0.2, 0.3).normalized())
+	GroundFeatures.contact_shadow(high, spot, Vector3(0.6, 1.8, 0.4), "person", Vector3(-0.2, 0.95, -0.1).normalized())
+	check("people census %s: the person contact patch does not follow the sun (kept while traced)" % technique,
+		low.verts == high.verts and not low.verts.is_empty())
+	var contacts := field.get_node_or_null("Scenery/PopulationContacts")
+	check("people census %s: the contacts mesh is no cue source" % technique, contacts == null
+		or not (StaticCasters.collect(field, true, true).sources as Array).has(contacts))
 
 
 ## Census only: sets the custom AABB the engine would compute for the parked-aircraft batches (their placements) and

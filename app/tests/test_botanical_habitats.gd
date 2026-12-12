@@ -49,7 +49,7 @@ func _initialize() -> void:
 	var added_triangles := 0
 	var added_clear := true
 	for plant: Dictionary in expanded:
-		if int(plant.seed) < Habitats.DOWNLOADED_GRASS_SEED_START:
+		if int(plant.seed) < Habitats.DOWNLOADED_GRASS_SEED_START or int(plant.seed) >= Habitats.NETTLE_SEED_START:
 			continue
 		added_species[plant.asset_id] = true
 		added_zones[plant.zone] = true
@@ -145,8 +145,8 @@ func _test_imported_habitats(root: Node3D) -> void:
 	_check("accepted fern and Empodium source IDs are used in the built habitat",
 		int(candidate_counts.get(Habitats.FERN_ASSET_ID, 0)) > 0
 		and int(candidate_counts.get(Habitats.FLOWER_ASSET_ID, 0)) > 0)
-	_check("budget trim preserves 285 placements, 11 ferns, seven blooms and 37 small tufts",
-		plants.size() == 285
+	_check("five three-nettle groups preserve the existing habitat counts",
+		plants.size() == 300 and int(source_placement_counts.get(Habitats.NETTLE_ID, 0)) == 15
 		and int(candidate_counts.get(Habitats.FERN_ASSET_ID, 0)) == 11
 		and int(candidate_counts.get(Habitats.FLOWER_ASSET_ID, 0)) == 7
 		and int(source_placement_counts.get("grass_lolipop_small", 0)) == 37)

@@ -1,0 +1,6 @@
+Fraxinus and Betula by LandscapeLab contributors. CC BY-SA 4.0.
+https://github.com/boku-ilen/landscapelab-assets/tree/5db3a1f78694fb6f31db06464281b5196780b2a4/Natural/Plants/Trees
+https://creativecommons.org/licenses/by-sa/4.0/
+OpenRC adaptations under the same license: retained the UV-mapped ash trunk and leaves, omitted the untexturable duplicate leaf shell, dielectric bark and leaves;
+triangulated and grounded birch OBJ, converted UVs, bound supplied branch and trunk maps
+and repacked occlusion and roughness channels. Wood surfaces simplified with meshoptimizer 1.0.1.

@@ -138,6 +138,8 @@ class FakeManager extends Node:
 
 class FakeProjector extends Node:
 	var source: Node3D
+	## The cue's shape bounds in the source's frame (projected_shadow.gd `bounds`).
+	var bounds := AABB()
 
 
 ## The field shadow policy's two queries the static world uses.
@@ -174,6 +176,7 @@ func _run() -> void:
 	await _test_multimesh_staleness()
 	await _test_multimesh_absent()
 	await _test_traced_only_marks()
+	await _test_people_marks()
 	await _test_engine_ownership()
 	await _test_engine_ownership_teardown()
 	await _test_mark_refresh()
@@ -911,6 +914,83 @@ func _test_traced_only_marks() -> void:
 		and controller.marks.has(cell.get_instance()))
 	controller.retire()
 	_teardown(harness, [aircraft, field, built.policy])
+
+
+## VQ-RT-M1a: people batches are marked as traced-only casters and never owned. A worker is marked with the first
+## traced frame; a standing person whose item a people-carrying cue may draw is marked only while the projected cues
+## are off. Suspension and retire unmark both; no cast setting is ever written.
+func _test_people_marks() -> void:
+	var built := _ownership_world()
+	var field: Node3D = built.field
+	var aircraft: Node3D = built.aircraft
+	var scenery: Node = field.get_node("Scenery")
+	var cell := Node3D.new()
+	cell.name = "cell_5_5"
+	cell.position = Vector3(30, 0, 30)
+	scenery.add_child(cell)
+	var people_cue := FakeProjector.new()
+	people_cue.source = cell
+	people_cue.bounds = AABB(Vector3(-2, 0, -2), Vector3(4, 2, 4))
+	people_cue.set_meta("population_triangles", 120)
+	(built.manager as FakeManager).add_child(people_cue)
+	(built.manager as FakeManager).projectors.append(people_cue)
+	var person_material := ShaderMaterial.new()
+	person_material.shader = load(StaticCasters.PEOPLE_SHADER)
+	var people := {}
+	for spec: Array in [["working_casual_shirt_0", "working", Vector3(-20, 0.5, 20)],
+			["standing_woman_tee_0", "standing", Vector3(30.5, 0.5, 30)]]:
+		var person := _batch(str(spec[0]), 1)
+		(person.multimesh.mesh as BoxMesh).material = person_material
+		var placed := Transform3D(Basis.IDENTITY, spec[2])
+		person.multimesh.set_instance_transform(0, placed)
+		person.custom_aabb = AABB(placed.origin - Vector3(0.5, 0.5, 0.5), Vector3.ONE)
+		person.cast_shadow = OFF
+		person.set_meta("source_asset", spec[1])
+		person.set_meta("instance_transforms", [placed] as Array[Transform3D])
+		scenery.get_node("Population").add_child(person)
+		people[spec[1]] = person
+	root.add_child(field)
+	root.add_child(aircraft)
+	await process_frame
+	var worker: MultiMeshInstance3D = people.working
+	var standing: MultiMeshInstance3D = people.standing
+	var policy: FakePolicy = built.policy
+	var harness := _harness(aircraft, field, FakeMultiMeshController.new())
+	var controller: FakeEngineController = harness.controller
+	var classes := {}
+	for entry: Dictionary in controller._static_batches:
+		var node: Node = (entry.node as WeakRef).get_ref()
+		if node in [worker, standing]:
+			classes[str(node.name)] = "%s%s" % ["traced_only" if entry.traced_only else "owned", "+exclusive" if entry.exclusive else ""]
+	check("people: the engine plan admits both people batches as traced only, the cue-drawn one gated", classes == {
+		"working_casual_shirt_0": "traced_only", "standing_woman_tee_0": "traced_only+exclusive"}, str(classes))
+	_frames(controller, 1)
+	check("people: the worker is marked with the first traced frame, the gated person is not",
+		controller.marks.has(worker.get_instance()) and not controller.marks.has(standing.get_instance()))
+	policy.cues_shown = false
+	_frames(controller, 1)
+	check("people: with the projected cues off the gated person is marked too", controller.marks.has(standing.get_instance()))
+	_frames(controller, 3)
+	check("people: never owned (no cast write, no saved setting)", controller.state == Controller.State.ACTIVE
+		and worker.cast_shadow == OFF and standing.cast_shadow == OFF and not worker.has_meta(Controller.PRIOR_CAST_META)
+		and not standing.has_meta(Controller.PRIOR_CAST_META) and not controller._batches_owned.has(worker)
+		and not controller._batches_owned.has(standing))
+	check("people: counted as traced-only batches", int(controller.describe().engine_scene.marked.get("multimesh_traced_only", 0))
+		== 3, str(controller.describe().engine_scene.marked))
+	policy.cues_shown = true
+	_frames(controller, 1)
+	check("people: cues back, the gated person is unmarked, the worker stays", not controller.marks.has(standing.get_instance())
+		and controller.marks.has(worker.get_instance()))
+	aircraft.visible = false
+	_frames(controller, 1)
+	check("people: suspension unmarks them", not controller.marks.has(worker.get_instance()))
+	aircraft.visible = true
+	_frames(controller, 1)
+	check("people: marked again with the next traced frame", controller.marks.has(worker.get_instance()))
+	controller.retire()
+	check("people: retire unmarks them and leaves their cast setting", controller.marks.is_empty()
+		and worker.cast_shadow == OFF and standing.cast_shadow == OFF and not worker.has_meta(Controller.PRIOR_CAST_META))
+	_teardown(harness, [aircraft, field, policy])
 
 
 ## Lane patch 0011: no cast setting is ever written; the cues follow the engine's per-instance answers.

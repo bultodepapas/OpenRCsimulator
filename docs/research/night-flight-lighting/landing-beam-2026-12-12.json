@@ -1,0 +1,103 @@
+{
+  "base_commit": "81973d9ae5d90a18a67778e5ac574d7ab1cff136",
+  "source_tree": "78747512ab9fd10dfd91fe14ad51f6db6daf4b26",
+  "full_project_archive_sha256": "0013f5bc84bae71248236a3b7f56218cd4c922e30c05be592582a029db89788f",
+  "engine": "Godot 4.8.beta2.official.cafc17a19",
+  "host": "PRIMIS",
+  "date": "2026-12-12",
+  "checks": [
+    {
+      "script": "res://tests/test_lighting_spill_receivers.gd",
+      "request_id": "fwlanding-0013f5bc84-lighting-spill-receivers-vulkan-cold",
+      "project": "full",
+      "driver": "vulkan",
+      "completion": "Aircraft spill receiver pixels: 31 checks, 0 failed",
+      "log_sha256": "60f6d5884364f8d265e971ce2d3f40343a236aca3792e0d0bda4580fc2d10f2d",
+      "source_archive_sha256": "0013f5bc84bae71248236a3b7f56218cd4c922e30c05be592582a029db89788f",
+      "adapter": "Vulkan 1.4.305 - Forward+ - Using Device #0: Intel - Intel(R) UHD Graphics 630 (CFL GT2)",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "linear_red_on_minus_off": {
+        "approach_red_10_20_40_81_m": [
+          0.158960655331612,
+          0.0395462438464165,
+          0.0085681239143014,
+          0.0
+        ],
+        "axial_red": 0.0307134632021189,
+        "eight_deg_red": 0.0231533367186785,
+        "near_red": 0.123894162476063,
+        "outside_red": 0.0,
+        "paired_red_20_m": 0.0395462438464165
+      }
+    },
+    {
+      "script": "res://tests/test_lighting_spill_receivers.gd",
+      "request_id": "fwlanding-2169230d73-lighting-spill-receivers-opengl3",
+      "project": "focused fixture with production scripts",
+      "driver": "opengl3",
+      "completion": "Aircraft spill receiver pixels: 31 checks, 0 failed",
+      "log_sha256": "9a0b33814cfe97408737cdac3452b79af3c99a11b730949b033d37c19cae30a7",
+      "source_archive_sha256": "2169230d73916e5d1b856f93553b7114ccbb555d785eb08ef950faeafdd770e6",
+      "adapter": "OpenGL API 4.6 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CFL GT2)",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "linear_red_on_minus_off": {
+        "approach_red_10_20_40_81_m": [
+          0.158960655331612,
+          0.0395462438464165,
+          0.0085681239143014,
+          0.0
+        ],
+        "axial_red": 0.0307134632021189,
+        "eight_deg_red": 0.0231533367186785,
+        "near_red": 0.123601615428925,
+        "outside_red": 0.0,
+        "paired_red_20_m": 0.0395462438464165
+      }
+    },
+    {
+      "script": "res://tests/test_lighting_physical_geometry.gd",
+      "request_id": "fwlanding-c0c1092d4e-lighting-physical-geometry-headless",
+      "project": "focused fixture with production scripts",
+      "driver": "headless",
+      "completion": "Physical aircraft LEDs: 73 checks, 0 failed",
+      "log_sha256": "e383c9a78138175530d4193d43f123320c480192aa3971b94c3d56ef73a2e890",
+      "source_archive_sha256": "c0c1092d4ebb23720fe4acb1893594dc83d53b183856750cc3bf28067463a083"
+    },
+    {
+      "script": "res://tests/test_aircraft_light_control.gd",
+      "request_id": "fwlanding-0013f5bc84-aircraft-light-control-headless",
+      "project": "full",
+      "driver": "headless",
+      "completion": "FW-35c aircraft light control: 267 checks, 0 failed",
+      "log_sha256": "195996c23d4b3a4d443ce71915d66b1e03b0643b9d2b108d84450f97edc49634",
+      "source_archive_sha256": "0013f5bc84bae71248236a3b7f56218cd4c922e30c05be592582a029db89788f"
+    },
+    {
+      "script": "res://tests/test_presentation_rebind.gd",
+      "request_id": "fwlanding-14bcc10c20-presentation-rebind-headless",
+      "project": "focused fixture with production scripts",
+      "driver": "headless",
+      "completion": "Presentation rebind and stock-lighting proposals: 41 checks, 0 failed",
+      "log_sha256": "8136b5409bfb6cc225408e08be82247aeaa8f8a1b77b366dd2b687c48fca04c8",
+      "source_archive_sha256": "14bcc10c208a80e32a69e473290993ce3d9bf14b2d5a733d4d2742bf70a4c07e"
+    }
+  ],
+  "changed_input_sha256": {
+    "app/data/aircraft_customization.json": "f9b61f44ae3108ce0edc49cb36a2e032264ec285cb53e137e6a9dc8cd6ae6978",
+    "app/data/aircraft_customization_overlays/moonrunner-x99.json": "f6a73066bacc9f8f0755da3b9b8b1b027d384ae23269e9b7f13172c6aca8bedb",
+    "app/data/aircraft_customization_overlays/stik-electric-6s.json": "50f30c343ace77f54bbadfc745ddea7765a5a2b6ddbd859855e808396833d0c5",
+    "app/render/world/aircraft_lights.gd": "9e6b74238e39e3964a2a6e2679edc760fc602071ce73d79fe2fbf30a4925a246",
+    "app/tests/test_lighting_physical_geometry.gd": "847ef1ebc708c81487fb31d984d30cf0d64b86575fe1b5cb01f426fd62ece77a",
+    "app/tests/test_lighting_spill_receivers.gd": "a06b6ac44cd8926c02904de619d1ff0a10997ef6936967805e8b5c234b67d232"
+  },
+  "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "receiver": "Same matte floor patch and fixed normal, lens outside the sampled region, no ambient, reflections or bloom. Linear red increments at exposure 1 for 0.25/0.50 m and at exposure 2048 for the 10/20/40/81 m and paired sweeps. Warm-white output is nominal. These measurements qualify relative transport.",
+  "native_kernel_sha256": "d2f5a8d03d7d612cfa3713900cd5c1b7eb158d637ad97c7fbb36faa1d2b1d693",
+  "preparation": "The first full-project GPU job reached its timeout during cold asset import. Its teardown was confirmed before the completed rerun. The OpenGL and geometry checks used focused projects with the same tested production code."
+}

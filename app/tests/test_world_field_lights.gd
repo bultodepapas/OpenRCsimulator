@@ -277,16 +277,20 @@ func _initialize() -> void:
 	# Retain the night adaptation state here to make any leaked artificial term observable.
 	var saved_sun_elevation: float = Atmosphere.state.sun_elevation_deg
 	var saved_profile: String = World._night_profile
-	var legacy_lit_exposure := World.view_exposure(lit, 1.0)
+	var powered_exposure := World.view_exposure(lit, 1.0)
 	World._night_profile = "off"
 	var unlit_exposure := World.view_exposure(lit, 1.0)
 	World._night_profile = saved_profile
 	for elevation: float in [3.0, 3.001, 45.0]:
 		Atmosphere.state.sun_elevation_deg = elevation
-		var expected_day: float = unlit_exposure if LandscapeOptions.enabled() else legacy_lit_exposure
-		_check("daylight exposure at %.3f degrees preserves the lighting route" % elevation,
-			World.view_exposure(lit, 1.0) == expected_day)
+		_check("automatic daylight switch excludes both field contributions at %.3f degrees" % elevation,
+			World.view_exposure(lit, 1.0) == unlit_exposure)
+	World.set_night_options(saved_profile, false, "on")
+	_check("forced daylight floods enter the eye target", is_equal_approx(World.view_exposure(lit, 1.0), powered_exposure))
+	World.set_night_options(saved_profile, false, "off")
 	Atmosphere.state.sun_elevation_deg = -4.0
+	_check("forced-off night floods leave the eye target dark", is_equal_approx(World.view_exposure(lit, 1.0), unlit_exposure))
+	World.set_night_options(saved_profile, false, "auto")
 	_check("artificial adaptation resumes after crossing from day to night",
 		World.view_exposure(lit, 1.0) < unlit_exposure)
 	World._night_profile = "off"

@@ -1,0 +1,103 @@
+OpenRC engine lane, patch 0014: WorkerThreadPool never finishes exit_languages_threads() when low-priority tasks are
+queued at quit (the Linux night-capture exit hang)
+
+Independent of ray tracing and of 0001-0013: it changes only core/object/worker_thread_pool.cpp, which no other lane
+patch touches, so it applies to the bare pin and after 0013. Upstream: the same bug is godotengine/godot#126038 (open,
+reproduced there on 4.6.2, 4.7.2, 4.8.beta4 and master) and #125097 (closed without a fix). The function is unchanged
+on master as of 2026-12-12. The text below is written so it can be pasted into that issue.
+
+Engine: Godot 4.8-beta2 (cafc17a192acf67903910a68aeb3c076c0907a4b), Linux x86_64, 6 CPUs, so 6 worker threads,
+Vulkan Forward+.
+
+Symptom: the game quits normally, but the process then sleeps forever inside Main::cleanup() at 0 % CPU. It happens
+when more low-priority WorkerThreadPool tasks are outstanding at quit than max_low_priority_threads
+(int(thread_count * 0.3), at least 1; worker_thread_pool.cpp:818). The extra tasks wait in low_priority_task_queue. In
+our case they were background "PipelineCompilation" tasks (SceneShaderForwardClustered ubershader specializations)
+started by a night scene with many light variants. With 6 threads the limit is 1, so two outstanding low-priority
+tasks are enough. A machine with more threads has a higher limit, so the same scene can exit there.
+
+Minimal reproduction (from #126038; it hangs once more low-priority tasks are queued than the limit):
+
+	extends SceneTree
+
+	func _initialize() -> void:
+		for i in 64:
+			WorkerThreadPool.add_task(OS.delay_msec.bind(20 + 5 * i))
+		quit()
+
+	godot --headless -s res://script.gd   # never exits without the fix
+
+Live evidence (a hung process was attached read-only with gdb; offsets were taken from the disassembly):
+- Main thread: WorkerThreadPool::exit_languages_threads()+123 <- Main::cleanup() <- main. The instruction after the
+  condition-variable wait reloads threads.size() and runlevel_data.pre_exit_languages.num_idle_threads. This is the
+  first loop (worker_thread_pool.cpp:846-848), which waits for every thread to become idle.
+- Pool: runlevel = RUNLEVEL_PRE_EXIT_LANGUAGES, threads.size() = 6, num_idle_threads = 1. task_queue and
+  low_priority_task_queue are empty. max_low_priority_threads = 1, low_priority_threads_used = 0, there is no pump
+  task, and every task is complete.
+- All six workers wait on their own ThreadData::cond_var in _thread_function() (line 208). Each has signaled = false and
+  current_task = awaited_task = NULL. Only one has pre_exited_languages set.
+
+Analysis (line numbers at the pin):
+1. exit_languages_threads() switches to RUNLEVEL_PRE_EXIT_LANGUAGES (line 845; _switch_runlevel() at 573-582). This
+   notifies every worker once and sets its signaled flag.
+2. A woken worker counts itself idle in _handle_runlevel() only if both queues are empty (590-597). While low-priority
+   tasks are still waiting in low_priority_task_queue, it does not count itself. It then finds task_queue empty and
+   sleeps again (205-209). An idle worker cannot promote those tasks. Only two threads can: the one that finishes a
+   running low-priority task (_process_task(), 166-176) and a low-priority task in a collaborative wait (533-537).
+3. The thread running the low-priority task promotes the next one. Because it has no outer task
+   (prev_task == NULL), it takes that task itself and notifies nobody (172-174). It drains the backlog alone, then finds
+   both queues empty and counts itself idle.
+4. Nothing notifies idle threads when the queues become empty, so the workers from step 2 are never woken again.
+   num_idle_threads stays below threads.size(), and the main thread waits forever. In the dump, every worker has
+   signaled == false. A worker clears that flag only in the same locked step in which it runs _handle_runlevel(), so
+   each worker checked after the runlevel switch, as step 2 describes.
+
+Fix: in RUNLEVEL_PRE_EXIT_LANGUAGES, whenever a thread finds both queues empty, it also wakes every other thread that
+has not reported idle and is not already signaled. It uses the same notify_one() and signaled = true that
+_switch_runlevel() sends. A woken thread runs _handle_runlevel() again and either counts itself idle or takes newly
+posted work and checks again afterwards. The thread that takes the last queued task always runs _handle_runlevel()
+again after that task, either in _thread_function() or in _wait_collaboratively(). So once the queues drain, every
+thread that slept without reporting idle is woken.
+
+Why this is safe:
+- The condition for counting a thread as idle is unchanged.
+- No task is moved, skipped or run elsewhere.
+- The change only adds wake-ups, and only in RUNLEVEL_PRE_EXIT_LANGUAGES. Normal running, RUNLEVEL_EXIT_LANGUAGES and
+  finish() are unchanged.
+- Waking a busy thread does no harm. _switch_runlevel() already sends the same wake-up to every thread, and the woken
+  thread only checks again once.
+- Each wake-up either adds a thread to the idle count or meets queued work, so the extra notifications are bounded by
+  the thread count per queue drain.
+
+diff --git a/core/object/worker_thread_pool.cpp b/core/object/worker_thread_pool.cpp
+index 87be597..e9f2024 100644
+--- a/core/object/worker_thread_pool.cpp
++++ b/core/object/worker_thread_pool.cpp
+@@ -588,12 +588,25 @@ bool WorkerThreadPool::_handle_runlevel(ThreadData *p_thread_data, MutexLock<Bin
+ 		case RUNLEVEL_NORMAL: {
+ 		} break;
+ 		case RUNLEVEL_PRE_EXIT_LANGUAGES: {
+-			if (!p_thread_data->pre_exited_languages) {
+-				if (!task_queue.first() && !low_priority_task_queue.first()) {
++			if (!task_queue.first() && !low_priority_task_queue.first()) {
++				if (!p_thread_data->pre_exited_languages) {
+ 					p_thread_data->pre_exited_languages = true;
+ 					runlevel_data.pre_exit_languages.num_idle_threads++;
+ 					control_cond_var.notify_all();
+ 				}
++
++				// A thread that checked while tasks were still queued went back to sleep without reporting idle.
++				// Typically, those are low-priority tasks held back by max_low_priority_threads: an idle thread can't
++				// promote them, and the thread that does takes each promoted task itself without notifying others.
++				// Nothing else would wake such a thread again, so exit_languages_threads() would wait for it forever.
++				// Wake every thread that hasn't reported idle yet, now that the queues are empty.
++				for (uint32_t i = 0; i < threads.size(); i++) {
++					ThreadData &th = threads[i];
++					if (&th != p_thread_data && !th.pre_exited_languages && !th.signaled) {
++						th.cond_var.notify_one();
++						th.signaled = true;
++					}
++				}
+ 			}
+ 		} break;
+ 		case RUNLEVEL_EXIT_LANGUAGES: {

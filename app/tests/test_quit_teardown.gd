@@ -1,7 +1,8 @@
 extends SceneTree
 ## Exit teardown: the night kit (field lights, campfire) leaves the tree within a time bound, the pipeline-cache gate
-## leaves background saves off at exit (the pinned engine deadlocks finalizing the RenderingDevice while a
-## "PipelineCacheSave" task is pending), and the --quit_trace diagnostic stays silent until enabled.
+## leaves background saves off at exit and empties the queue of background tasks (the engine never finishes quitting
+## while low-priority worker tasks are queued, godotengine/godot#126038), and the --quit_trace diagnostic stays
+## silent until enabled. This script itself quits with the queue just emptied, so its exit is part of the check.
 ## Run: godot --headless --path app --audio-driver Dummy --script res://tests/test_quit_teardown.gd
 
 const Gate := preload("res://render/pipeline_cache_gate.gd")
@@ -55,6 +56,7 @@ func _check(label: String, ok: bool, detail: Variant = "") -> void:
 func _run() -> void:
 	_test_trace_off_by_default()
 	_test_gate_exit()
+	_test_exit_drain()
 	await _test_night_kit_teardown()
 	_test_trace_reports_owners()
 	print("quit teardown: %d checks, %d failed" % [_checks, _failures])
@@ -97,6 +99,24 @@ func _test_gate_exit() -> void:
 	_check("exit after a running flight keeps saves off", float(ProjectSettings.get_setting(Gate.SETTING)) == Gate.FLIGHT_CHUNK_MB)
 	app.free()
 	ProjectSettings.set_setting(Gate.SETTING, original)
+
+
+## More low-priority tasks than the pool starts at once: the rest wait in its queue, the state that blocks a quit.
+func _test_exit_drain() -> void:
+	var tasks: Array[int] = []
+	for index: int in 3 * OS.get_processor_count():
+		tasks.append(WorkerThreadPool.add_task(OS.delay_msec.bind(30), false, "QuitTeardownTest"))
+	_check("a limit shorter than the queue is reported", Gate.drain_background_tasks(1) == -1)
+	var waited: int = Gate.drain_background_tasks(20000)
+	_check("the queue drains within the limit", waited >= 0, waited)
+	var started := 0
+	for task: int in tasks:
+		# The marker ran after every queued task was started; at most the running ones are unfinished.
+		if WorkerThreadPool.is_task_completed(task): started += 1
+	_check("queued tasks ran before the marker", tasks.size() - started <= OS.get_processor_count(), "%d of %d" % [started, tasks.size()])
+	for task: int in tasks:
+		WorkerThreadPool.wait_for_task_completion(task)
+	_check("an empty queue drains at once", Gate.drain_background_tasks(2000) >= 0)
 
 
 func _test_night_kit_teardown() -> void:

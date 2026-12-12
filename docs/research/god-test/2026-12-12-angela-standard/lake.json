@@ -1,0 +1,381 @@
+{
+  "day": {
+    "complete": true,
+    "observed_sha256": {
+      "lake-summary.json": "2520a0ef08aa02310160b9789c2d0ff4a3cdda861ddbb0dc6fd5194e6cdaf586",
+      "lake-frames.json": "d28203f710bf6bbd36c45552f3ad6016fdd19ae416b936bb84d0c9633d2dadd3"
+    },
+    "light": {
+      "sun_elevation_deg": null,
+      "moon_elevation_deg": null,
+      "moon_illuminated": null
+    },
+    "results": {
+      "finished": true,
+      "passed": true,
+      "errors": [],
+      "takeoff": {
+        "down_m": -18.1714912465268,
+        "ok": true,
+        "reason": "",
+        "tick": 2261
+      },
+      "shoreline": {
+        "crashed": false,
+        "entered": true,
+        "exited": true,
+        "last_tick": 838,
+        "started_outside": true
+      },
+      "impact": {
+        "crash_tick": 46,
+        "first_crash_row": 641,
+        "inside": true,
+        "material": "water",
+        "trigger": "water"
+      },
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "conditions": {
+        "time_of_day": false
+      },
+      "driver": "metal"
+    },
+    "metrics": {
+      "takeoff": {
+        "frames": 422,
+        "fps": 45.23,
+        "low1": 31.93,
+        "p99_ms": 25.442,
+        "max_ms": 37.76,
+        "over33": 1,
+        "over50": 0,
+        "over100": 0,
+        "worst": {
+          "phase": "takeoff",
+          "end_us": 27079682,
+          "delta_us": 37760,
+          "tick": 1575,
+          "north_m": 15.130016434144,
+          "east_m": -1.60388460978202,
+          "down_m": -0.590436968333846,
+          "inside_lake": false,
+          "crashed": false,
+          "smoothed_tick_us": 854.224539187369,
+          "draw_count": 848,
+          "focused": true,
+          "pipeline_canvas": 17.0,
+          "pipeline_mesh": 99.0,
+          "pipeline_surface": 454.0,
+          "pipeline_draw": 127.0,
+          "pipeline_specialization": 371.0,
+          "index": 291
+        }
+      },
+      "lake_crossing": {
+        "frames": 209,
+        "fps": 60.25,
+        "low1": 58.8,
+        "p99_ms": 16.987,
+        "max_ms": 17.01,
+        "over33": 0,
+        "over50": 0,
+        "over100": 0,
+        "worst": {
+          "phase": "lake_crossing",
+          "end_us": 30557767,
+          "delta_us": 17010,
+          "tick": 154,
+          "north_m": 59.4649473650867,
+          "east_m": 124.703480208674,
+          "down_m": -13.8668475670567,
+          "inside_lake": false,
+          "crashed": false,
+          "smoothed_tick_us": 624.098631515852,
+          "draw_count": 1018,
+          "focused": true,
+          "pipeline_canvas": 17.0,
+          "pipeline_mesh": 99.0,
+          "pipeline_surface": 458.0,
+          "pipeline_draw": 133.0,
+          "pipeline_specialization": 401.0,
+          "index": 461
+        }
+      },
+      "directly_over_water": {
+        "frames": 120,
+        "fps": 60.0,
+        "low1": 58.87,
+        "p99_ms": 16.864,
+        "max_ms": 16.987,
+        "over33": 0,
+        "over50": 0,
+        "over100": 0,
+        "worst": {
+          "phase": "lake_crossing",
+          "end_us": 32074379,
+          "delta_us": 16987,
+          "tick": 518,
+          "north_m": 101.187916907932,
+          "east_m": 120.84662219862,
+          "down_m": -17.3243648859865,
+          "inside_lake": true,
+          "crashed": false,
+          "smoothed_tick_us": 576.414166187512,
+          "draw_count": 1109,
+          "focused": true,
+          "pipeline_canvas": 17.0,
+          "pipeline_mesh": 99.0,
+          "pipeline_surface": 458.0,
+          "pipeline_draw": 133.0,
+          "pipeline_specialization": 401.0,
+          "index": 552
+        }
+      },
+      "water_impact": {
+        "frames": 119,
+        "fps": 55.37,
+        "low1": 8.97,
+        "p99_ms": 67.668,
+        "max_ms": 111.435,
+        "over33": 2,
+        "over50": 2,
+        "over100": 1,
+        "worst": {
+          "phase": "water_impact",
+          "end_us": 33718216,
+          "delta_us": 111435,
+          "tick": 46,
+          "north_m": 110.271349902368,
+          "east_m": 124.993658563521,
+          "down_m": 0.141653801077488,
+          "inside_lake": true,
+          "crashed": true,
+          "smoothed_tick_us": 4394.93004368506,
+          "draw_count": 1198,
+          "focused": true,
+          "pipeline_canvas": 17.0,
+          "pipeline_mesh": 99.0,
+          "pipeline_surface": 462.0,
+          "pipeline_draw": 137.0,
+          "pipeline_specialization": 406.0,
+          "index": 641
+        }
+      }
+    },
+    "observer_sources": {
+      "godtest/pilot.gd": "bf223b016f7fb74a4f2d26fee95237e5ee01c222f2bde263ce64ede778531569",
+      "godtest/runway_circuit.gd": "9d8d6b412f1bb33ed8da11b1704940359e1b2d6c21dc1b2e1f14d7cc22a95103",
+      "sustained_input.gd": "15cde7b99cc7cb1f45d8bcf2e4f9b079e752688216684aa87ab1045d9039b3a5",
+      "lake_observer.gd": "92ab28670eaed7bce5d551bd109ad67e0b961194423df095f82c2e1bdbb7a410"
+    },
+    "impact_interval_ms": 111.435,
+    "pipeline_counter_delta_at_impact": [
+      0.0,
+      0.0,
+      0.0,
+      3.0,
+      3.0
+    ]
+  },
+  "night": {
+    "complete": true,
+    "observed_sha256": {
+      "lake-summary.json": "99c435d8be65519c61562f0d7e1be05ce0773a7dd1567b55bd501d831135edab",
+      "lake-frames.json": "a5e501b597dfcd45f44e3a6f7897a91bc681525493983b6a23588173563ee77b"
+    },
+    "light": {
+      "sun_elevation_deg": -22.7901858203879,
+      "moon_elevation_deg": 19.0663964971478,
+      "moon_illuminated": 0.982711498641028
+    },
+    "results": {
+      "finished": true,
+      "passed": true,
+      "errors": [],
+      "takeoff": {
+        "down_m": -18.152636947164,
+        "ok": true,
+        "reason": "",
+        "tick": 2256
+      },
+      "shoreline": {
+        "crashed": false,
+        "entered": true,
+        "exited": true,
+        "last_tick": 835,
+        "started_outside": true
+      },
+      "impact": {
+        "crash_tick": 46,
+        "first_crash_row": 727,
+        "inside": true,
+        "material": "water",
+        "trigger": "water"
+      },
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "conditions": {
+        "preset": "night",
+        "time_of_day": true,
+        "time_scale": 0.0,
+        "when": {
+          "day": 27,
+          "hour": 22.0,
+          "latitude_deg": 40.0,
+          "longitude_deg": -3.7,
+          "month": 9,
+          "utc_offset_h": 2.0,
+          "year": 2026
+        }
+      },
+      "driver": "metal"
+    },
+    "metrics": {
+      "takeoff": {
+        "frames": 510,
+        "fps": 54.7,
+        "low1": 44.75,
+        "p99_ms": 19.994,
+        "max_ms": 24.278,
+        "over33": 0,
+        "over50": 0,
+        "over100": 0,
+        "worst": {
+          "phase": "takeoff",
+          "end_us": 21773996,
+          "delta_us": 24278,
+          "tick": 321,
+          "north_m": 15.0005686227858,
+          "east_m": -46.9931074994727,
+          "down_m": -0.233676888534398,
+          "inside_lake": false,
+          "crashed": false,
+          "smoothed_tick_us": 1056.7508173687,
+          "draw_count": 621,
+          "focused": true,
+          "pipeline_canvas": 16.0,
+          "pipeline_mesh": 99.0,
+          "pipeline_surface": 458.0,
+          "pipeline_draw": 136.0,
+          "pipeline_specialization": 214.0,
+          "index": 69
+        }
+      },
+      "lake_crossing": {
+        "frames": 208,
+        "fps": 60.05,
+        "low1": 54.95,
+        "p99_ms": 18.139,
+        "max_ms": 18.229,
+        "over33": 0,
+        "over50": 0,
+        "over100": 0,
+        "worst": {
+          "phase": "lake_crossing",
+          "end_us": 29863176,
+          "delta_us": 18229,
+          "tick": 8,
+          "north_m": 45.6714807582237,
+          "east_m": 124.998991048066,
+          "down_m": -13.9975513435099,
+          "inside_lake": false,
+          "crashed": false,
+          "smoothed_tick_us": 578.217424206806,
+          "draw_count": 1064,
+          "focused": true,
+          "pipeline_canvas": 16.0,
+          "pipeline_mesh": 99.0,
+          "pipeline_surface": 462.0,
+          "pipeline_draw": 145.0,
+          "pipeline_specialization": 351.0,
+          "index": 512
+        }
+      },
+      "directly_over_water": {
+        "frames": 119,
+        "fps": 59.99,
+        "low1": 57.27,
+        "p99_ms": 16.977,
+        "max_ms": 17.46,
+        "over33": 0,
+        "over50": 0,
+        "over100": 0,
+        "worst": {
+          "phase": "lake_crossing",
+          "end_us": 31325784,
+          "delta_us": 17460,
+          "tick": 359,
+          "north_m": 82.2747228636179,
+          "east_m": 123.354325752457,
+          "down_m": -14.8354777531753,
+          "inside_lake": true,
+          "crashed": false,
+          "smoothed_tick_us": 577.652560681144,
+          "draw_count": 1152,
+          "focused": true,
+          "pipeline_canvas": 16.0,
+          "pipeline_mesh": 99.0,
+          "pipeline_surface": 462.0,
+          "pipeline_draw": 145.0,
+          "pipeline_specialization": 356.0,
+          "index": 600
+        }
+      },
+      "water_impact": {
+        "frames": 119,
+        "fps": 55.55,
+        "low1": 8.99,
+        "p99_ms": 67.563,
+        "max_ms": 111.248,
+        "over33": 2,
+        "over50": 2,
+        "over100": 1,
+        "worst": {
+          "phase": "water_impact",
+          "end_us": 33607326,
+          "delta_us": 111248,
+          "tick": 46,
+          "north_m": 110.271337818321,
+          "east_m": 124.993656760759,
+          "down_m": 0.141647996377371,
+          "inside_lake": true,
+          "crashed": true,
+          "smoothed_tick_us": 4360.69842056695,
+          "draw_count": 1279,
+          "focused": true,
+          "pipeline_canvas": 17.0,
+          "pipeline_mesh": 99.0,
+          "pipeline_surface": 466.0,
+          "pipeline_draw": 149.0,
+          "pipeline_specialization": 361.0,
+          "index": 727
+        }
+      }
+    },
+    "observer_sources": {
+      "godtest/pilot.gd": "bf223b016f7fb74a4f2d26fee95237e5ee01c222f2bde263ce64ede778531569",
+      "godtest/runway_circuit.gd": "9d8d6b412f1bb33ed8da11b1704940359e1b2d6c21dc1b2e1f14d7cc22a95103",
+      "sustained_input.gd": "15cde7b99cc7cb1f45d8bcf2e4f9b079e752688216684aa87ab1045d9039b3a5",
+      "lake_observer.gd": "92ab28670eaed7bce5d551bd109ad67e0b961194423df095f82c2e1bdbb7a410"
+    },
+    "impact_interval_ms": 111.248,
+    "pipeline_counter_delta_at_impact": [
+      0.0,
+      0.0,
+      0.0,
+      3.0,
+      3.0
+    ]
+  }
+}

@@ -35,7 +35,7 @@ const LEAF_FLUTTER_TILT := 0.12
 # FOLIAGE_ALPHA_MAX_MIP fall under the cutoff on every LandscapeLab leaf atlas (box-filter
 # coverage ratio 0.60-0.98 at mip 7 versus 1.00-1.11 through mip 6), so tree-wind foliage
 # samples no coarser mip than that.
-const WORLD_LOD_SOURCE_IDS := ["landscapelab_tree_2026"]
+const WORLD_LOD_SOURCE_IDS := ["landscapelab_tree_2026", "landscapelab_hedge_trees"]
 const FOLIAGE_LOD_MIN_FRACTION := 0.25
 const FOLIAGE_ALPHA_MAX_MIP := 6.0
 # L8a-R2: every LandscapeLab GLB authors roughnessFactor 0.5 (with metallicFactor 0.5, reset below)

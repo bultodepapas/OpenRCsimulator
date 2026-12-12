@@ -1,0 +1,416 @@
+{
+  "date": "2026-12-12",
+  "field": "default",
+  "engine": "Godot v4.8.beta2.official.cafc17a19",
+  "baseline_commit": "77eef80e6fc3aca0ae036b235f0de8e9ffb531e3",
+  "before_source_sha256": {
+    "app/scenery/prefabs.gd": "2babe1f53d21c28dcf53215fcb17ac5e8ca9dab8bd084112b33b29d8e9287f54",
+    "app/scenery/pit_chair.gd": "00740de4e1b59ad0b1c68cd4d6e7e2d36e2525be4d4216d5d00d42dd7e695f25",
+    "app/scenery/pit_shelter_roof.gdshader": "6a32cd32575da939b092ed91161a89a6c65e7b9d547d410f792462fd2bfe1a73",
+    "app/scenery/scenery.gd": "647368b533aa83e519942df18a213263c064cc0b07c86cff50d7303b93c6b8cb"
+  },
+  "after_source_sha256": {
+    "app/render/field.gd": "68d64e58a5712bda1c22cd976d5a5f7a956e8e3123f8fdf7ce2e4615a68ae8e0",
+    "app/scenery/pit_shelter_roof.gdshader": "8e1eba747eea007721456f49f2d219b7b56db63b2d5469f4bdfa35f7ff418aab",
+    "app/scenery/prefabs.gd": "051c6ee404f572378d52e964d11ef6c16b67f075a96f7f81e17a89699efb977a",
+    "app/scenery/pit_shelter_verge.gd": "fc4ccad813f3217c19c249e28a49ef375f4bc84c771c755b20e78b97a9045d5c",
+    "app/scenery/pit_chair.gd": "e593a551c5197f7009bdd3157700a89760119e42297149587c0ce85196f3e535",
+    "app/scenery/scenery.gd": "42a3a71bcc80f33a7a15c5e2b89383de88255e59844d3361bbb60d527bfeab15",
+    "app/scenery/capture_views.gd": "9f1f165c339eddd74ccd718e41351289567abf740f4103d1b9540a67d30af389",
+    "tools/ground/capture_pit_shelter.gd": "4874a9afcb307eaa11a62b550c80bfbd5badfcbc94ddf3f871b85d69e4e78f0c",
+    "app/tests/test_landscape_architecture.gd": "fbdeb1136a1a805de4e0e737d9bbf9f2b7191ad1b0e6ca0c04965333e3ff84f9",
+    "app/tests/test_scenery_ground_lu08.gd": "2271b7916ad4b61578e05b4d64f55f7c0e343df28e3bf6dc0c782394fe2e911d",
+    "app/tests/test_landscape_scenery_grass_mask.gd": "1fcfe56446e368c8029fe1d5b1181e94f8de4612efce19113a827a32e32c98ca"
+  },
+  "frame_and_furniture": {
+    "west": {
+      "id": "PitShelter_prop_pit-shelters_00",
+      "surfaces": 1,
+      "timber": "res://assets/landscape/pilot-station/Wood050_1K-JPG_Color.jpg",
+      "triangles": 5534,
+      "world_xz": [
+        -31.0,
+        18.5
+      ],
+      "before_triangles": 6346
+    },
+    "east": {
+      "id": "PitShelter_prop_pit-shelters_01",
+      "surfaces": 1,
+      "timber": "res://assets/landscape/pilot-station/Wood050_1K-JPG_Color.jpg",
+      "triangles": 4966,
+      "world_xz": [
+        31.0,
+        18.5
+      ],
+      "before_triangles": 5614
+    }
+  },
+  "verge": {
+    "east": {
+      "balanced": {
+        "clumps": 56,
+        "roots_within_4cm": 34,
+        "triangles": 1384
+      },
+      "high": {
+        "clumps": 103,
+        "roots_within_4cm": 51,
+        "triangles": 2540
+      },
+      "low": {
+        "clumps": 0,
+        "roots_within_4cm": 0,
+        "triangles": 0
+      }
+    },
+    "west": {
+      "balanced": {
+        "clumps": 57,
+        "roots_within_4cm": 36,
+        "triangles": 1428
+      },
+      "high": {
+        "clumps": 108,
+        "roots_within_4cm": 54,
+        "triangles": 2700
+      },
+      "low": {
+        "clumps": 0,
+        "roots_within_4cm": 0,
+        "triangles": 0
+      }
+    }
+  },
+  "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+  "field_views": {
+    "renderer": "gl_compatibility",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "msaa": 4,
+    "scene_detail": "high",
+    "poses": {
+      "west_aisle": {
+        "eye_m": [
+          -43.0999984741211,
+          1.62000000476837,
+          16.8500003814697
+        ],
+        "target_m": [
+          -30.1000003814697,
+          1.75,
+          18.8500003814697
+        ],
+        "fov_deg": 60.0,
+        "draw_calls": 457,
+        "png_sha256": "478bd1fa156e15352102383122bf44e06834d9fa777c90bcfc967162e5742082",
+        "before_draw_calls": 451,
+        "before_png_sha256": "d048ef83b01f7e5ce87322585fe09e6dfd40b4eb46e6a9f46c69a3322e43d01c"
+      },
+      "east_aisle": {
+        "eye_m": [
+          43.0999984741211,
+          1.62000000476837,
+          16.8500003814697
+        ],
+        "target_m": [
+          30.1000003814697,
+          1.75,
+          18.8500003814697
+        ],
+        "fov_deg": 60.0,
+        "draw_calls": 427,
+        "png_sha256": "0694684aa8201c44d3045caba2aacc9e2411638acd546b4ec02c634cb9df7286",
+        "before_draw_calls": 421,
+        "before_png_sha256": "1fd764167297a3167aad00210d8cd8a019b4d0dd87d774360f4a4853a2cd692a"
+      },
+      "west_exterior": {
+        "eye_m": [
+          -50.0,
+          2.84999990463257,
+          9.5
+        ],
+        "target_m": [
+          -32.5,
+          1.5,
+          18.5
+        ],
+        "fov_deg": 54.0,
+        "draw_calls": 410,
+        "png_sha256": "8acc30d47b1148b30d82bfc30c31114b7e96513b403de4f3f49198a9149a923a",
+        "before_draw_calls": 404,
+        "before_png_sha256": "71dc68ba6e99196c56dee9e18631bd9df8a4504c39e4434235bb260f7b741cd8"
+      },
+      "east_exterior": {
+        "eye_m": [
+          50.0,
+          2.84999990463257,
+          9.5
+        ],
+        "target_m": [
+          32.5,
+          1.5,
+          18.5
+        ],
+        "fov_deg": 54.0,
+        "draw_calls": 405,
+        "png_sha256": "803b621a39b69fee790e69006ce7230db4d590c09a1888a82225e985da842b5a",
+        "before_draw_calls": 399,
+        "before_png_sha256": "971c589f3a923f8d46041d6c6c0a77f0d0f45e45550d374501d98443298a4c6d"
+      },
+      "east_eave": {
+        "eye_m": [
+          34.0,
+          2.34999990463257,
+          14.3000001907349
+        ],
+        "target_m": [
+          34.5,
+          3.09999990463257,
+          16.1000003814697
+        ],
+        "fov_deg": 48.0,
+        "draw_calls": 51,
+        "png_sha256": "427b7fab5c08b8b06170b787aaae7b542b8eb3014b51d33729bff9006f64afaf",
+        "before_draw_calls": 51,
+        "before_png_sha256": "fe595ae2682cee370a15037934a441478d27bf2eb29b927e3a08a5f57205905c"
+      },
+      "east_foot": {
+        "eye_m": [
+          34.0499992370605,
+          0.569999992847443,
+          14.8500003814697
+        ],
+        "target_m": [
+          34.5,
+          0.230000004172325,
+          16.1000003814697
+        ],
+        "fov_deg": 46.0,
+        "draw_calls": 113,
+        "png_sha256": "774c5ed6c50545a7fd047119402be0403bf54426c02f562d6e54b1e80f023886",
+        "before_draw_calls": 109,
+        "before_png_sha256": "a6baadcc23f4751e6948ac0c918b2bdfa00d992c1050aa1b14a9b401c634e65c"
+      },
+      "east_bench": {
+        "eye_m": [
+          21.6000003814697,
+          1.46000003814697,
+          18.5
+        ],
+        "target_m": [
+          19.7999992370605,
+          0.910000026226044,
+          19.9500007629395
+        ],
+        "fov_deg": 54.0,
+        "draw_calls": 292,
+        "png_sha256": "42d6b506c38a145adedbd071f8a912f17036aea1ccf89bef72baf0d70e776124",
+        "before_draw_calls": 286,
+        "before_png_sha256": "04f7b4cf1924847fa61b17c6cd209d60723157e631b0117b2232685ddf529f98"
+      },
+      "west_chair": {
+        "eye_m": [
+          -40.0200004577637,
+          1.12999999523163,
+          17.1000003814697
+        ],
+        "target_m": [
+          -41.0,
+          0.560000002384186,
+          18.8600006103516
+        ],
+        "fov_deg": 45.0,
+        "draw_calls": 129,
+        "png_sha256": "47efa97b6523f47fe66e87cab7a1e5caff173c99bc2df864e32150d47347763b"
+      },
+      "east_chair": {
+        "eye_m": [
+          33.0499992370605,
+          1.12000000476837,
+          19.3500003814697
+        ],
+        "target_m": [
+          32.0200004577637,
+          0.550000011920929,
+          18.2299995422363
+        ],
+        "fov_deg": 48.0,
+        "draw_calls": 194,
+        "png_sha256": "8997d4b7247e56944f28ddbd7948382def57ac4e59255f76d397c010becf2027"
+      },
+      "service_cradle": {
+        "eye_m": [
+          -20.75,
+          1.30999994277954,
+          18.3999996185303
+        ],
+        "target_m": [
+          -19.6000003814697,
+          1.17999994754791,
+          19.8999996185303
+        ],
+        "fov_deg": 45.0,
+        "draw_calls": 159,
+        "png_sha256": "ca4d72326ff614f3b476bf5be6c64609d96d76250a45e3d211cf6c8c9285b45c"
+      },
+      "roof": {
+        "eye_m": [
+          -29.0,
+          8.0,
+          14.0
+        ],
+        "target_m": [
+          -31.0,
+          3.09999990463257,
+          18.5
+        ],
+        "fov_deg": 62.0,
+        "draw_calls": 176,
+        "png_sha256": "0e610fa925e3d90a560c86ccbdbb9ec2fb5a3d7d612e5be5942d14a39659d684",
+        "before_draw_calls": 172,
+        "before_png_sha256": "0a84044c385216b59a4a8b52a67f394c3fb84cc01cd52f6163461ea18fa044d8"
+      },
+      "east_roof": {
+        "eye_m": [
+          29.0,
+          8.0,
+          14.0
+        ],
+        "target_m": [
+          31.0,
+          3.09999990463257,
+          18.5
+        ],
+        "fov_deg": 62.0,
+        "draw_calls": 141,
+        "png_sha256": "9f3386936e01f6a5856c7aee96ac716e446161b946f07467707f7413db2feab2"
+      },
+      "eave_detail": {
+        "eye_m": [
+          -34.0,
+          2.34999990463257,
+          14.3000001907349
+        ],
+        "target_m": [
+          -34.5,
+          3.09999990463257,
+          16.1000003814697
+        ],
+        "fov_deg": 48.0,
+        "draw_calls": 75,
+        "png_sha256": "e60b3b7e0c3de84b0ae84f908d18f8c630fae81ac117c1c3cf41d9f1cb78cf1c",
+        "before_draw_calls": 75,
+        "before_png_sha256": "dcdc7e1b61251ae0a42f175c17b075823945cf95f82a31baf41eefb10fb6abd0"
+      },
+      "post_foot": {
+        "eye_m": [
+          -34.0499992370605,
+          0.569999992847443,
+          14.8500003814697
+        ],
+        "target_m": [
+          -34.5,
+          0.230000004172325,
+          16.1000003814697
+        ],
+        "fov_deg": 46.0,
+        "draw_calls": 121,
+        "png_sha256": "0c9a6a1caf69919a36361caca7b8d12e39a51ddab45526caab22d22da5b84235",
+        "before_draw_calls": 117,
+        "before_png_sha256": "5fcf79fccff247e1b5440053c3ef6a045757bcb96f32c1afda91b1e9fd45e260"
+      },
+      "downpipe": {
+        "eye_m": [
+          -19.2999992370605,
+          1.54999995231628,
+          23.3999996185303
+        ],
+        "target_m": [
+          -17.0499992370605,
+          1.45000004768372,
+          21.0400009155273
+        ],
+        "fov_deg": 48.0,
+        "draw_calls": 321,
+        "png_sha256": "9d0e2c9f2fa80743578a449591a6a972ddb06f8afbb3a1ec208ae34ebc2f269e"
+      }
+    }
+  },
+  "world_views": {
+    "renderer": "forward_plus",
+    "viewport": [
+      1920,
+      1080
+    ],
+    "shadows": {
+      "aircraft_cue": "off",
+      "angular_distance": 0.53,
+      "atlas_size": 2048,
+      "cascades": 2,
+      "cloud_shadows": true,
+      "contact_shadows": false,
+      "distance_m": 100.0,
+      "filter_quality": 1,
+      "filter_technique": "pcss",
+      "high_profile": true,
+      "native": true,
+      "projected": false,
+      "quality": "low",
+      "renderer": "forward_plus",
+      "softness": "soft",
+      "technique": "native",
+      "use_16_bits": true
+    },
+    "views": {
+      "hangar_bench": {
+        "draw_calls": 196.0,
+        "objects": 196.0,
+        "primitives": 297063.0,
+        "shadow_draw_calls": 21,
+        "png_sha256": "08c96950b9d8fef25a3f97f1d65561a89c848eefb4a50db0757ff826ac82321e"
+      },
+      "hangar_east": {
+        "draw_calls": 439.0,
+        "objects": 448.0,
+        "primitives": 633448.0,
+        "shadow_draw_calls": 49,
+        "png_sha256": "85256db5aa30fcb12a13d71ec99299ab9a69b6452bcfbfeaee86e9b2ba276e2d"
+      },
+      "hangar_east_bench": {
+        "draw_calls": 169.0,
+        "objects": 169.0,
+        "primitives": 245783.0,
+        "shadow_draw_calls": 32,
+        "png_sha256": "50d1413009bf97d22f36257a75feeac267e8523aacaa1907fa122158dea11571"
+      },
+      "hangar_west": {
+        "draw_calls": 453.0,
+        "objects": 465.0,
+        "primitives": 752940.0,
+        "shadow_draw_calls": 47,
+        "png_sha256": "5404f8ebacdd0d55fa283d9f326cfb7b3434703aa535310c609606a34d48c895"
+      }
+    }
+  },
+  "checks": {
+    "test_scenery_ground_lu08": "LU08 scenery ground checks passed",
+    "test_landscape_scenery_grass_mask": "LU-18 scenery grass mask: 35 checks, 0 failures",
+    "test_rc_track_flight": "94 RC circuit flight checks, 0 failed",
+    "test_field_staged_build": "43 field staged build checks, 0 failed",
+    "test_landscape_architecture": "all architecture checks passed",
+    "test_landscape_vegetation": "LU-17 vegetation: 38 checks, 0 failures",
+    "test_landscape_collision_coverage": "landscape collision coverage: 75 checks, 0 failures",
+    "test_scenery_destruction": "scenery destruction: 78 checks, 0 failures",
+    "test_club_furniture_colors": "club furniture colors: 84 checks, 0 failures",
+    "test_scenery_build": "all scenery build checks passed",
+    "test_material_tags/gl_compatibility": {
+      "passed": 19
+    },
+    "test_material_tags/forward_plus": {
+      "passed": 19
+    }
+  }
+}

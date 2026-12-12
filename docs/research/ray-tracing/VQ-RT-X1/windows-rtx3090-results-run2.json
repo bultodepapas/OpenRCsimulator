@@ -1,0 +1,1985 @@
+{
+ "format": "openrc-vq-rt-x1-windows-results-v1",
+ "run": 2,
+ "date_utc": "2026-12-12",
+ "steps_passed": 59,
+ "steps": 59,
+ "rows": [
+  {
+   "name": "w_official_warm",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\official\\Godot_v4.8-beta2_win64.exe",
+   "lane_setting": false,
+   "exit_code": 0,
+   "seconds": 18.3,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "png_sha256": "aaa48e13c21d15c7889de3993491645652f7997cf6a59d4483b89b3b0bda933b",
+    "ok": true
+   }
+  },
+  {
+   "name": "w_lane_off_warm",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": false,
+   "exit_code": 0,
+   "seconds": 18.7,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "png_sha256": "aaa48e13c21d15c7889de3993491645652f7997cf6a59d4483b89b3b0bda933b",
+    "ok": true
+   }
+  },
+  {
+   "name": "w_lane_on_warm",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 20.5,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "ray_tracing_line": "ray_tracing {\"caster_scene\":{\"effective\":\"engine\",\"reason\":\"\",\"requested\":\"engine\"},\"effect_error\":\"\",\"engine_ownership\":{\"aircraft_traced\":true,\"enabled\":true,\"engine_error\":\"\",\"error_checks\":0,\"hidden_sources\":0,\"queries\":13,\"remarks\":0,\"restarts\":0,\"sample\":[\"engine_assembly\",\"wing_retainers\",\"nose_spring\"],\"sources\":0,\"streak\":7},\"engine_scene\":{\"colors\":{\"api\":true,\"examples\":{\"fuselage\":\"a74352\",\"fuselage_lining\":\"d9c08e\",\"wing_left_0\":\"a74352\"},\"fallback\":0,\"recolors\":0,\"set\":86},\"enabled\":true,\"marked\":{\"aircraft\":86,\"multimesh_exclusive\":0,\"multimesh_shared\":0,\"static_exclusive\":0,\"st\u2026",
+    "pso_cache_updates": 0,
+    "png_sha256": "b7146212d42e40ea1923c47b2ddf3ea96fb6a94813dd5b23b52967bc88e8fa2c",
+    "ok": true,
+    "ray_tracing": {
+     "state": "ACTIVE",
+     "reason": "",
+     "caster_scene": {
+      "effective": "engine",
+      "reason": "",
+      "requested": "engine"
+     },
+     "marked": {
+      "aircraft": 86,
+      "multimesh_exclusive": 0,
+      "multimesh_shared": 0,
+      "static_exclusive": 0,
+      "static_shared": 0
+     },
+     "status": {
+      "blas_count": 127,
+      "blas_failed": 0,
+      "engine_error": "",
+      "engine_scene": true,
+      "engine_scene_available": true,
+      "engine_shadow_ownership": true,
+      "excluded_from_shadow_maps": 83,
+      "instances": 86,
+      "instances_partial": 0,
+      "last_build_usec": 153,
+      "last_multimesh_rebuilds": 0,
+      "multimesh_batches": 0,
+      "multimesh_items": 0,
+      "multimesh_items_dropped": 0,
+      "pending_builds": 0,
+      "skipped_alpha_tested": 0,
+      "skipped_hidden": 1,
+      "skipped_multimesh": 0,
+      "skipped_other": 0,
+      "skipped_skinned": 2,
+      "skipped_surfaces": 0,
+      "tlas_instances": 127,
+      "traced_instances": 83
+     },
+     "lights": {
+      "candidates": 9,
+      "count": 0,
+      "dropped": 0,
+      "enabled": true,
+      "frames": 0,
+      "list": [],
+      "samples": 4
+     }
+    }
+   }
+  },
+  {
+   "name": "a1_night_station_official",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\official\\Godot_v4.8-beta2_win64.exe",
+   "lane_setting": false,
+   "exit_code": 0,
+   "seconds": 27.5,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "quit_trace_lines": 37,
+    "quit_trace_last": "quit_trace t_ms=26899 dt_ms=34 owner=PipelineCacheGate phase=predelete: script teardown done; engine cleanup follows",
+    "pso_cache_updates": 0,
+    "png_sha256": "e5ebbb3d99f0599d242d83ad57029c7b3e5f4abc84e664ba41ceb7c26110cb13",
+    "ok": true
+   }
+  },
+  {
+   "name": "a2_night_station_lane_rt",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 28.5,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "ray_tracing_line": "ray_tracing {\"caster_scene\":{\"effective\":\"engine\",\"reason\":\"\",\"requested\":\"engine\"},\"effect_error\":\"\",\"engine_ownership\":{\"aircraft_traced\":false,\"enabled\":true,\"engine_error\":\"\",\"error_checks\":0,\"hidden_sources\":0,\"queries\":0,\"remarks\":0,\"restarts\":0,\"sample\":[\"engine_assembly\",\"wing_retainers\",\"nose_spring\"],\"sources\":6,\"streak\":0},\"engine_scene\":{\"colors\":{\"api\":true,\"examples\":{\"fuselage\":\"a74352\",\"fuselage_lining\":\"d9c08e\",\"wing_left_0\":\"a74352\"},\"fallback\":5,\"recolors\":0,\"set\":106},\"enabled\":true,\"marked\":{\"aircraft\":86,\"multimesh_exclusive\":0,\"multimesh_shared\":0,\"multimesh_traced_only\"\u2026",
+    "quit_trace_lines": 38,
+    "quit_trace_last": "quit_trace t_ms=27798 dt_ms=38 owner=PipelineCacheGate phase=predelete: script teardown done; engine cleanup follows",
+    "pso_cache_updates": 0,
+    "png_sha256": "c8b216777286ccdef9f010b4ca6f4d36a5c8084d30196755fba0aa081deeb46f",
+    "ok": true,
+    "ray_tracing": {
+     "state": "SUSPENDED",
+     "reason": "native_shadows_inactive",
+     "caster_scene": {
+      "effective": "engine",
+      "reason": "",
+      "requested": "engine"
+     },
+     "marked": {
+      "aircraft": 86,
+      "multimesh_exclusive": 0,
+      "multimesh_shared": 0,
+      "multimesh_traced_only": 6,
+      "static_exclusive": 0,
+      "static_shared": 6,
+      "static_traced_only": 8
+     },
+     "status": {
+      "blas_count": 171,
+      "blas_failed": 0,
+      "engine_error": "",
+      "engine_scene": true,
+      "engine_scene_available": true,
+      "engine_shadow_ownership": true,
+      "excluded_from_shadow_maps": 0,
+      "instances": 106,
+      "instances_partial": 0,
+      "last_build_usec": 137,
+      "last_multimesh_rebuilds": 0,
+      "multimesh_batches": 6,
+      "multimesh_items": 15,
+      "multimesh_items_dropped": 0,
+      "pending_builds": 0,
+      "skipped_alpha_tested": 0,
+      "skipped_hidden": 1,
+      "skipped_multimesh": 0,
+      "skipped_other": 0,
+      "skipped_skinned": 2,
+      "skipped_surfaces": 0,
+      "tlas_instances": 255,
+      "traced_instances": 103
+     },
+     "lights": {
+      "candidates": 14,
+      "count": 7,
+      "dropped": 3,
+      "enabled": true,
+      "frames": 240,
+      "list": [
+       {
+        "class": "landing",
+        "distance_m": 0.3,
+        "reserved": true,
+        "score": 0.007,
+        "stop_m": 0.37
+       },
+       {
+        "class": "field",
+        "distance_m": 53.84,
+        "reserved": false,
+        "score": 0.0,
+        "stop_m": 0.2
+       },
+       {
+        "class": "field",
+        "distance_m": 53.31,
+        "reserved": false,
+        "score": 0.0,
+        "stop_m": 0.2
+       },
+       {
+        "class": "field",
+        "distance_m": 54.37,
+        "reserved": false,
+        "score": 0.0,
+        "stop_m": 0.2
+       },
+       {
+        "class": "field",
+        "distance_m": 52.79,
+        "reserved": false,
+        "score": 0.0,
+        "stop_m": 0.2
+       },
+       {
+        "class": "field",
+        "distance_m": 48.57,
+        "reserved": false,
+        "score": 0.0,
+        "stop_m": 0.05
+       },
+       {
+        "class": "field",
+        "distance_m": 42.99,
+        "reserved": false,
+        "score": 0.0,
+        "stop_m": 0.2
+       }
+      ],
+      "samples": 4
+     }
+    }
+   }
+  },
+  {
+   "name": "a3_night_pavilion_lane_rt",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 28.1,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "ray_tracing_line": "ray_tracing {\"caster_scene\":{\"effective\":\"engine\",\"reason\":\"\",\"requested\":\"engine\"},\"effect_error\":\"\",\"engine_ownership\":{\"aircraft_traced\":false,\"enabled\":true,\"engine_error\":\"\",\"error_checks\":0,\"hidden_sources\":0,\"queries\":0,\"remarks\":0,\"restarts\":0,\"sample\":[\"engine_assembly\",\"wing_retainers\",\"nose_spring\"],\"sources\":6,\"streak\":0},\"engine_scene\":{\"colors\":{\"api\":true,\"examples\":{\"fuselage\":\"a74352\",\"fuselage_lining\":\"d9c08e\",\"wing_left_0\":\"a74352\"},\"fallback\":5,\"recolors\":0,\"set\":106},\"enabled\":true,\"marked\":{\"aircraft\":86,\"multimesh_exclusive\":0,\"multimesh_shared\":0,\"multimesh_traced_only\"\u2026",
+    "quit_trace_lines": 38,
+    "quit_trace_last": "quit_trace t_ms=27272 dt_ms=40 owner=PipelineCacheGate phase=predelete: script teardown done; engine cleanup follows",
+    "pso_cache_updates": 0,
+    "png_sha256": "27f6ba48a675b5b09fa5c5a637187c81cd050c345e39c5cdd7357d401298dc45",
+    "ok": true,
+    "ray_tracing": {
+     "state": "SUSPENDED",
+     "reason": "native_shadows_inactive",
+     "caster_scene": {
+      "effective": "engine",
+      "reason": "",
+      "requested": "engine"
+     },
+     "marked": {
+      "aircraft": 86,
+      "multimesh_exclusive": 0,
+      "multimesh_shared": 0,
+      "multimesh_traced_only": 6,
+      "static_exclusive": 0,
+      "static_shared": 6,
+      "static_traced_only": 8
+     },
+     "status": {
+      "blas_count": 171,
+      "blas_failed": 0,
+      "engine_error": "",
+      "engine_scene": true,
+      "engine_scene_available": true,
+      "engine_shadow_ownership": true,
+      "excluded_from_shadow_maps": 0,
+      "instances": 106,
+      "instances_partial": 0,
+      "last_build_usec": 75,
+      "last_multimesh_rebuilds": 0,
+      "multimesh_batches": 6,
+      "multimesh_items": 15,
+      "multimesh_items_dropped": 0,
+      "pending_builds": 0,
+      "skipped_alpha_tested": 0,
+      "skipped_hidden": 1,
+      "skipped_multimesh": 0,
+      "skipped_other": 0,
+      "skipped_skinned": 2,
+      "skipped_surfaces": 0,
+      "tlas_instances": 255,
+      "traced_instances": 103
+     },
+     "lights": {
+      "candidates": 14,
+      "count": 7,
+      "dropped": 3,
+      "enabled": true,
+      "frames": 240,
+      "list": [
+       {
+        "class": "landing",
+        "distance_m": 0.3,
+        "reserved": true,
+        "score": 0.007,
+        "stop_m": 0.37
+       },
+       {
+        "class": "field",
+        "distance_m": 53.84,
+        "reserved": false,
+        "score": 0.0,
+        "stop_m": 0.2
+       },
+       {
+        "class": "field",
+        "distance_m": 53.31,
+        "reserved": false,
+        "score": 0.0,
+        "stop_m": 0.2
+       },
+       {
+        "class": "field",
+        "distance_m": 54.37,
+        "reserved": false,
+        "score": 0.0,
+        "stop_m": 0.2
+       },
+       {
+        "class": "field",
+        "distance_m": 52.79,
+        "reserved": false,
+        "score": 0.0,
+        "stop_m": 0.2
+       },
+       {
+        "class": "field",
+        "distance_m": 48.57,
+        "reserved": false,
+        "score": 0.0,
+        "stop_m": 0.05
+       },
+       {
+        "class": "field",
+        "distance_m": 42.99,
+        "reserved": false,
+        "score": 0.0,
+        "stop_m": 0.2
+       }
+      ],
+      "samples": 4
+     }
+    }
+   }
+  },
+  {
+   "name": "a4_night_pavilion_official",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\official\\Godot_v4.8-beta2_win64.exe",
+   "lane_setting": false,
+   "exit_code": 0,
+   "seconds": 19.2,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "quit_trace_lines": 37,
+    "quit_trace_last": "quit_trace t_ms=18622 dt_ms=39 owner=PipelineCacheGate phase=predelete: script teardown done; engine cleanup follows",
+    "pso_cache_updates": 0,
+    "png_sha256": "27f6ba48a675b5b09fa5c5a637187c81cd050c345e39c5cdd7357d401298dc45",
+    "ok": true
+   }
+  },
+  {
+   "name": "a5_night_closeup_lane_rt",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 28.2,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "ray_tracing_line": "ray_tracing {\"caster_scene\":{\"effective\":\"engine\",\"reason\":\"\",\"requested\":\"engine\"},\"effect_error\":\"\",\"engine_ownership\":{\"aircraft_traced\":false,\"enabled\":true,\"engine_error\":\"\",\"error_checks\":0,\"hidden_sources\":0,\"queries\":0,\"remarks\":0,\"restarts\":0,\"sample\":[\"engine_assembly\",\"wing_retainers\",\"nose_spring\"],\"sources\":6,\"streak\":0},\"engine_scene\":{\"colors\":{\"api\":true,\"examples\":{\"fuselage\":\"a74352\",\"fuselage_lining\":\"d9c08e\",\"wing_left_0\":\"a74352\"},\"fallback\":5,\"recolors\":0,\"set\":106},\"enabled\":true,\"marked\":{\"aircraft\":86,\"multimesh_exclusive\":0,\"multimesh_shared\":0,\"multimesh_traced_only\"\u2026",
+    "quit_trace_lines": 38,
+    "quit_trace_last": "quit_trace t_ms=27455 dt_ms=40 owner=PipelineCacheGate phase=predelete: script teardown done; engine cleanup follows",
+    "pso_cache_updates": 1,
+    "png_sha256": "ebd920aca520ea01d3aa56e7bba12aa3462f4f024e1ebaffdfbf6a67fc6b2470",
+    "ok": true,
+    "ray_tracing": {
+     "state": "SUSPENDED",
+     "reason": "native_shadows_inactive",
+     "caster_scene": {
+      "effective": "engine",
+      "reason": "",
+      "requested": "engine"
+     },
+     "marked": {
+      "aircraft": 86,
+      "multimesh_exclusive": 0,
+      "multimesh_shared": 0,
+      "multimesh_traced_only": 6,
+      "static_exclusive": 0,
+      "static_shared": 6,
+      "static_traced_only": 8
+     },
+     "status": {
+      "blas_count": 171,
+      "blas_failed": 0,
+      "engine_error": "",
+      "engine_scene": true,
+      "engine_scene_available": true,
+      "engine_shadow_ownership": true,
+      "excluded_from_shadow_maps": 0,
+      "instances": 106,
+      "instances_partial": 0,
+      "last_build_usec": 67,
+      "last_multimesh_rebuilds": 0,
+      "multimesh_batches": 6,
+      "multimesh_items": 15,
+      "multimesh_items_dropped": 0,
+      "pending_builds": 0,
+      "skipped_alpha_tested": 0,
+      "skipped_hidden": 1,
+      "skipped_multimesh": 0,
+      "skipped_other": 0,
+      "skipped_skinned": 2,
+      "skipped_surfaces": 0,
+      "tlas_instances": 255,
+      "traced_instances": 103
+     },
+     "lights": {
+      "candidates": 14,
+      "count": 7,
+      "dropped": 3,
+      "enabled": true,
+      "frames": 240,
+      "list": [
+       {
+        "class": "landing",
+        "distance_m": 0.3,
+        "reserved": true,
+        "score": 0.007,
+        "stop_m": 0.37
+       },
+       {
+        "class": "landing",
+        "distance_m": 0.73,
+        "reserved": true,
+        "score": 0.0,
+        "stop_m": 0.1
+       },
+       {
+        "class": "landing",
+        "distance_m": 0.73,
+        "reserved": true,
+        "score": 0.0,
+        "stop_m": 0.1
+       },
+       {
+        "class": "field",
+        "distance_m": 52.79,
+        "reserved": false,
+        "score": 0.0,
+        "stop_m": 0.2
+       },
+       {
+        "class": "field",
+        "distance_m": 54.37,
+        "reserved": false,
+        "score": 0.0,
+        "stop_m": 0.2
+       },
+       {
+        "class": "field",
+        "distance_m": 53.31,
+        "reserved": false,
+        "score": 0.0,
+        "stop_m": 0.2
+       },
+       {
+        "class": "field",
+        "distance_m": 53.84,
+        "reserved": false,
+        "score": 0.0,
+        "stop_m": 0.2
+       }
+      ],
+      "samples": 4
+     }
+    }
+   }
+  },
+  {
+   "name": "a6_night_closeup_official",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\official\\Godot_v4.8-beta2_win64.exe",
+   "lane_setting": false,
+   "exit_code": 0,
+   "seconds": 19.5,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "quit_trace_lines": 37,
+    "quit_trace_last": "quit_trace t_ms=18969 dt_ms=39 owner=PipelineCacheGate phase=predelete: script teardown done; engine cleanup follows",
+    "pso_cache_updates": 0,
+    "png_sha256": "4bb751cf99053c1409bc48172ab047dc27bca5ec277ce57bcffc9ae203b1e4e3",
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_warm_off",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": false,
+   "exit_code": 0,
+   "seconds": 34.6,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 610.674016530529,
+    "p50_ms": 1.758,
+    "p95_ms": 2.013,
+    "p99_ms": 2.139,
+    "max_ms": 13.738,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_warm_on_idle",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.6,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 609.253628639015,
+    "p50_ms": 1.75,
+    "p95_ms": 2.003,
+    "p99_ms": 2.117,
+    "max_ms": 11.873,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_warm_aircraft_script",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 35,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 581.567626068816,
+    "p50_ms": 1.858,
+    "p95_ms": 2.159,
+    "p99_ms": 2.278,
+    "max_ms": 12.201,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_warm_aircraft_engine",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.5,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 557.330658146173,
+    "p50_ms": 1.952,
+    "p95_ms": 2.282,
+    "p99_ms": 2.381,
+    "max_ms": 12.237,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_warm_engine_world",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.6,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 530.788817640079,
+    "p50_ms": 2.108,
+    "p95_ms": 2.423,
+    "p99_ms": 2.516,
+    "max_ms": 12.109,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_warm_engine_world_ao4_spec1",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.5,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 517.187226708643,
+    "p50_ms": 2.19,
+    "p95_ms": 2.53,
+    "p99_ms": 2.633,
+    "max_ms": 12.334,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_r1_off",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": false,
+   "exit_code": 0,
+   "seconds": 34.3,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 605.623142550156,
+    "p50_ms": 1.759,
+    "p95_ms": 2.079,
+    "p99_ms": 2.155,
+    "max_ms": 12.325,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_r1_on_idle",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.4,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 604.251520095229,
+    "p50_ms": 1.75,
+    "p95_ms": 2.025,
+    "p99_ms": 2.174,
+    "max_ms": 11.77,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_r1_aircraft_script",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 35.1,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 576.528548895174,
+    "p50_ms": 1.883,
+    "p95_ms": 2.204,
+    "p99_ms": 2.445,
+    "max_ms": 12.084,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_r1_aircraft_engine",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.4,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 551.885466467208,
+    "p50_ms": 1.974,
+    "p95_ms": 2.308,
+    "p99_ms": 2.411,
+    "max_ms": 12.144,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_r1_engine_world",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.5,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 529.646292939266,
+    "p50_ms": 2.117,
+    "p95_ms": 2.426,
+    "p99_ms": 2.53,
+    "max_ms": 12.221,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_r1_engine_world_ao4_spec1",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.7,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 512.37690888064,
+    "p50_ms": 2.207,
+    "p95_ms": 2.54,
+    "p99_ms": 2.643,
+    "max_ms": 12.223,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_r2_off",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": false,
+   "exit_code": 0,
+   "seconds": 34.5,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 600.901365380698,
+    "p50_ms": 1.783,
+    "p95_ms": 2.042,
+    "p99_ms": 2.204,
+    "max_ms": 12.62,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_r2_on_idle",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.5,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 601.549590144345,
+    "p50_ms": 1.788,
+    "p95_ms": 2.033,
+    "p99_ms": 2.173,
+    "max_ms": 11.899,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_r2_aircraft_script",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.7,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 575.476284451001,
+    "p50_ms": 1.887,
+    "p95_ms": 2.203,
+    "p99_ms": 2.748,
+    "max_ms": 11.882,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_r2_aircraft_engine",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.6,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 549.990694618717,
+    "p50_ms": 1.984,
+    "p95_ms": 2.325,
+    "p99_ms": 2.416,
+    "max_ms": 12.215,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_r2_engine_world",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 35,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 522.859799774628,
+    "p50_ms": 2.152,
+    "p95_ms": 2.443,
+    "p99_ms": 2.564,
+    "max_ms": 12.323,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_r2_engine_world_ao4_spec1",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.6,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 509.245719692731,
+    "p50_ms": 2.227,
+    "p95_ms": 2.607,
+    "p99_ms": 2.684,
+    "max_ms": 12.13,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_r3_off",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": false,
+   "exit_code": 0,
+   "seconds": 34.4,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 609.578949206954,
+    "p50_ms": 1.778,
+    "p95_ms": 2.004,
+    "p99_ms": 2.27,
+    "max_ms": 12.558,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_r3_on_idle",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.6,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 602.848331718562,
+    "p50_ms": 1.769,
+    "p95_ms": 2.033,
+    "p99_ms": 2.163,
+    "max_ms": 12.011,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_r3_aircraft_script",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.6,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 574.12475973692,
+    "p50_ms": 1.884,
+    "p95_ms": 2.237,
+    "p99_ms": 2.398,
+    "max_ms": 11.974,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_r3_aircraft_engine",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.3,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 552.425087471749,
+    "p50_ms": 1.973,
+    "p95_ms": 2.308,
+    "p99_ms": 2.403,
+    "max_ms": 12.207,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_r3_engine_world",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.6,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 529.58161585916,
+    "p50_ms": 2.115,
+    "p95_ms": 2.42,
+    "p99_ms": 2.527,
+    "max_ms": 12.028,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_1440p_r3_engine_world_ao4_spec1",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.5,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 513.080041419698,
+    "p50_ms": 2.206,
+    "p95_ms": 2.553,
+    "p99_ms": 2.651,
+    "max_ms": 12.206,
+    "window": "2560x1440",
+    "window_size_at_report": [
+     2560,
+     1440
+    ],
+    "camera_viewport": [
+     2560.0,
+     1440.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_warm_off",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": false,
+   "exit_code": 0,
+   "seconds": 34.5,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 362.470577593999,
+    "p50_ms": 3.175,
+    "p95_ms": 3.716,
+    "p99_ms": 4.248,
+    "max_ms": 14.54,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_warm_on_idle",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.5,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 362.41674979966,
+    "p50_ms": 3.165,
+    "p95_ms": 3.711,
+    "p99_ms": 4.433,
+    "max_ms": 13.369,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_warm_aircraft_script",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.8,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 334.302176370496,
+    "p50_ms": 3.399,
+    "p95_ms": 3.942,
+    "p99_ms": 4.41,
+    "max_ms": 13.348,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_warm_aircraft_engine",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.6,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 326.048212337848,
+    "p50_ms": 3.529,
+    "p95_ms": 4.098,
+    "p99_ms": 4.402,
+    "max_ms": 13.493,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_warm_engine_world",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.6,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 315.29514058197,
+    "p50_ms": 3.638,
+    "p95_ms": 4.276,
+    "p99_ms": 4.609,
+    "max_ms": 13.715,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_warm_engine_world_ao4_spec1",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 35,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 298.629410298549,
+    "p50_ms": 3.839,
+    "p95_ms": 4.518,
+    "p99_ms": 4.889,
+    "max_ms": 13.762,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_r1_off",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": false,
+   "exit_code": 0,
+   "seconds": 34.5,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 359.777825528949,
+    "p50_ms": 3.178,
+    "p95_ms": 3.742,
+    "p99_ms": 4.146,
+    "max_ms": 15.239,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_r1_on_idle",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.4,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 353.586614657108,
+    "p50_ms": 3.231,
+    "p95_ms": 3.84,
+    "p99_ms": 4.193,
+    "max_ms": 14.186,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_r1_aircraft_script",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.8,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 336.921788146725,
+    "p50_ms": 3.393,
+    "p95_ms": 4.079,
+    "p99_ms": 5.016,
+    "max_ms": 14.038,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_r1_aircraft_engine",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.6,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 321.051448827992,
+    "p50_ms": 3.593,
+    "p95_ms": 4.083,
+    "p99_ms": 4.415,
+    "max_ms": 14.233,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_r1_engine_world",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.7,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 298.780838188911,
+    "p50_ms": 3.919,
+    "p95_ms": 4.674,
+    "p99_ms": 5.028,
+    "max_ms": 14.307,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_r1_engine_world_ao4_spec1",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.7,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 291.351868671296,
+    "p50_ms": 3.943,
+    "p95_ms": 4.883,
+    "p99_ms": 5.145,
+    "max_ms": 15.503,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_r2_off",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": false,
+   "exit_code": 0,
+   "seconds": 34.5,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 344.315459077615,
+    "p50_ms": 3.272,
+    "p95_ms": 3.984,
+    "p99_ms": 4.649,
+    "max_ms": 16.707,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_r2_on_idle",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.6,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 345.128052305362,
+    "p50_ms": 3.27,
+    "p95_ms": 3.954,
+    "p99_ms": 4.404,
+    "max_ms": 15.083,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_r2_aircraft_script",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.8,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 328.93359927076,
+    "p50_ms": 3.412,
+    "p95_ms": 4.162,
+    "p99_ms": 5.096,
+    "max_ms": 15.262,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_r2_aircraft_engine",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.9,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 307.283942560966,
+    "p50_ms": 3.687,
+    "p95_ms": 4.484,
+    "p99_ms": 4.674,
+    "max_ms": 15.239,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_r2_engine_world",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.6,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 298.493036773369,
+    "p50_ms": 3.932,
+    "p95_ms": 4.684,
+    "p99_ms": 4.839,
+    "max_ms": 15.866,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_r2_engine_world_ao4_spec1",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.6,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 287.464859203871,
+    "p50_ms": 4.093,
+    "p95_ms": 4.91,
+    "p99_ms": 5.215,
+    "max_ms": 15.759,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_r3_off",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": false,
+   "exit_code": 0,
+   "seconds": 34.5,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 327.724222599945,
+    "p50_ms": 3.366,
+    "p95_ms": 4.109,
+    "p99_ms": 4.502,
+    "max_ms": 15.496,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_r3_on_idle",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.5,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 336.039738682274,
+    "p50_ms": 3.353,
+    "p95_ms": 4.025,
+    "p99_ms": 4.521,
+    "max_ms": 15.55,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_r3_aircraft_script",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.7,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 325.972270625512,
+    "p50_ms": 3.467,
+    "p95_ms": 4.201,
+    "p99_ms": 5.244,
+    "max_ms": 15.668,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_r3_aircraft_engine",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.8,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 312.388045950775,
+    "p50_ms": 3.618,
+    "p95_ms": 4.444,
+    "p99_ms": 4.675,
+    "max_ms": 15.239,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_r3_engine_world",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.6,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 298.300924319669,
+    "p50_ms": 3.946,
+    "p95_ms": 4.665,
+    "p99_ms": 4.962,
+    "max_ms": 15.586,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "b_2160p_r3_engine_world_ao4_spec1",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 34.9,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "pso_cache_updates": 0,
+    "fps_mean": 287.733226709189,
+    "p50_ms": 4.013,
+    "p95_ms": 4.944,
+    "p99_ms": 5.092,
+    "max_ms": 15.601,
+    "window": "3840x2160",
+    "window_size_at_report": [
+     3840,
+     2160
+    ],
+    "camera_viewport": [
+     3840.0,
+     2160.0
+    ],
+    "scaling_3d_scale": 1.0,
+    "ok": true
+   }
+  },
+  {
+   "name": "c_flight_chase",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 20.1,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "ray_tracing_line": "ray_tracing {\"caster_scene\":{\"effective\":\"engine\",\"reason\":\"\",\"requested\":\"engine\"},\"effect_error\":\"\",\"engine_ownership\":{\"aircraft_traced\":true,\"enabled\":true,\"engine_error\":\"\",\"error_checks\":0,\"hidden_sources\":0,\"queries\":78,\"remarks\":0,\"restarts\":0,\"sample\":[\"engine_assembly\",\"wing_retainers\",\"nose_spring\"],\"sources\":6,\"streak\":30},\"engine_scene\":{\"colors\":{\"api\":true,\"examples\":{\"fuselage\":\"a74352\",\"fuselage_lining\":\"d9c08e\",\"wing_left_0\":\"a74352\"},\"fallback\":6,\"recolors\":0,\"set\":114},\"enabled\":true,\"marked\":{\"aircraft\":86,\"multimesh_exclusive\":0,\"multimesh_shared\":0,\"multimesh_traced_only\u2026",
+    "pso_cache_updates": 0,
+    "png_sha256": "42301318c72cbd6d8feed8d2cf6f98236a96dbb6a03047f09c5e7edde7295952",
+    "ok": true,
+    "ray_tracing": {
+     "state": "ACTIVE",
+     "reason": "",
+     "caster_scene": {
+      "effective": "engine",
+      "reason": "",
+      "requested": "engine"
+     },
+     "marked": {
+      "aircraft": 86,
+      "multimesh_exclusive": 0,
+      "multimesh_shared": 0,
+      "multimesh_traced_only": 14,
+      "static_exclusive": 0,
+      "static_shared": 6,
+      "static_traced_only": 8
+     },
+     "status": {
+      "blas_count": 333,
+      "blas_failed": 0,
+      "engine_error": "",
+      "engine_scene": true,
+      "engine_scene_available": true,
+      "engine_shadow_ownership": true,
+      "excluded_from_shadow_maps": 113,
+      "instances": 114,
+      "instances_partial": 0,
+      "last_build_usec": 157,
+      "last_multimesh_rebuilds": 1,
+      "multimesh_batches": 14,
+      "multimesh_items": 28,
+      "multimesh_items_dropped": 0,
+      "pending_builds": 0,
+      "skipped_alpha_tested": 0,
+      "skipped_hidden": 1,
+      "skipped_multimesh": 0,
+      "skipped_other": 0,
+      "skipped_skinned": 0,
+      "skipped_surfaces": 3,
+      "tlas_instances": 557,
+      "traced_instances": 113
+     },
+     "lights": {
+      "candidates": 9,
+      "count": 0,
+      "dropped": 0,
+      "enabled": true,
+      "frames": 0,
+      "list": [],
+      "samples": 4
+     }
+    }
+   }
+  },
+  {
+   "name": "c_flight_flyby",
+   "engine": "D:\\OpenRC\\scratch\\rt-lane\\godot\\bin\\godot.windows.editor.x86_64.exe",
+   "lane_setting": true,
+   "exit_code": 0,
+   "seconds": 19.5,
+   "status": "PASSED",
+   "result": {
+    "error_lines": 0,
+    "ray_tracing_line": "ray_tracing {\"caster_scene\":{\"effective\":\"engine\",\"reason\":\"\",\"requested\":\"engine\"},\"effect_error\":\"\",\"engine_ownership\":{\"aircraft_traced\":true,\"enabled\":true,\"engine_error\":\"\",\"error_checks\":0,\"hidden_sources\":0,\"queries\":78,\"remarks\":0,\"restarts\":0,\"sample\":[\"engine_assembly\",\"wing_retainers\",\"nose_spring\"],\"sources\":6,\"streak\":30},\"engine_scene\":{\"colors\":{\"api\":true,\"examples\":{\"fuselage\":\"a74352\",\"fuselage_lining\":\"d9c08e\",\"wing_left_0\":\"a74352\"},\"fallback\":6,\"recolors\":0,\"set\":114},\"enabled\":true,\"marked\":{\"aircraft\":86,\"multimesh_exclusive\":0,\"multimesh_shared\":0,\"multimesh_traced_only\u2026",
+    "pso_cache_updates": 0,
+    "png_sha256": "c319d94c0194fe073ede27f7cb9f75169b5b6d2b4693fa4f7fc0aa078a76a82d",
+    "ok": true,
+    "ray_tracing": {
+     "state": "ACTIVE",
+     "reason": "",
+     "caster_scene": {
+      "effective": "engine",
+      "reason": "",
+      "requested": "engine"
+     },
+     "marked": {
+      "aircraft": 86,
+      "multimesh_exclusive": 0,
+      "multimesh_shared": 0,
+      "multimesh_traced_only": 14,
+      "static_exclusive": 0,
+      "static_shared": 6,
+      "static_traced_only": 8
+     },
+     "status": {
+      "blas_count": 333,
+      "blas_failed": 0,
+      "engine_error": "",
+      "engine_scene": true,
+      "engine_scene_available": true,
+      "engine_shadow_ownership": true,
+      "excluded_from_shadow_maps": 113,
+      "instances": 114,
+      "instances_partial": 0,
+      "last_build_usec": 226,
+      "last_multimesh_rebuilds": 1,
+      "multimesh_batches": 14,
+      "multimesh_items": 28,
+      "multimesh_items_dropped": 0,
+      "pending_builds": 0,
+      "skipped_alpha_tested": 0,
+      "skipped_hidden": 1,
+      "skipped_multimesh": 0,
+      "skipped_other": 0,
+      "skipped_skinned": 0,
+      "skipped_surfaces": 3,
+      "tlas_instances": 557,
+      "traced_instances": 113
+     },
+     "lights": {
+      "candidates": 9,
+      "count": 0,
+      "dropped": 0,
+      "enabled": true,
+      "frames": 0,
+      "list": [],
+      "samples": 4
+     }
+    }
+   }
+  }
+ ]
+}

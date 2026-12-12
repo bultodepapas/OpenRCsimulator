@@ -355,7 +355,7 @@ def build():
     groups = []
     report = []
 
-    def inst(gid, zone, prefabs, rows, kind, source, snap=True):
+    def inst(gid, zone, prefabs, rows, kind, source, snap=True, tree_variant=None):
         if snap:
             rows = [[grid(n), grid(e), round(hd % 360, 1)] for n, e, hd in rows]
         else:
@@ -365,6 +365,8 @@ def build():
             g["prefab"] = prefabs[0]
         else:
             g["prefabs"] = prefabs
+        if tree_variant is not None:
+            g["tree_variant"] = tree_variant
         g["placements"] = q(rows, "m, m, deg", kind, source)
         groups.append(g)
 
@@ -492,9 +494,14 @@ def build():
     hedge = [[242.0, -300.0], [243.5, -150.0], [241.5, 40.0], [242.0, 58.0]]
     hedge2 = [[242.0, 72.0], [244.0, 180.0], [242.5, 300.0]]
     for gid, pts in (("hedge-north-w", hedge), ("hedge-north-e", hedge2)):
-        groups.append({"id": gid, "type": "hedge", "zone": "countryside", "collides": False,
-                       "height": q(1.8, "m", "estimated", "Field hedgerow"), "width": q(1.6, "m", "estimated", "Field hedgerow"),
+        groups.append({"id": gid, "type": "hedge", "planting": "club_hedge", "zone": "countryside", "collides": False,
+                       "height": q(2.3, "m", "estimated", "Maximum woody hedge height"), "width": q(3.0, "m", "estimated", "Maximum woody hedge width"),
                        "points": q(pts, "m", "estimated", "Just beyond the AMA flight box (229 m past the safety line)")})
+    for tree_id, variant, n, e, heading in (("hedge-ash", "mature_ash", 250, -78, 25),
+                                            ("hedge-birch-small", "young_birch", 249, 219, 96),
+                                            ("hedge-birch-tall", "mature_birch", 251, 239, 218)):
+        inst(tree_id, "countryside", ["shade_tree"], [(n, e, heading)], "estimated",
+             "Club Field planting plan, intentional north hedge landmark", tree_variant=variant)
     groups.append({"id": "fence-north", "type": "fence", "zone": "countryside", "style": "wire", "collides": False,
                    "points": q([[239.5, -300.0], [239.5, 300.0]], "m", "estimated", "Post-and-wire boundary in front of the hedge")})
     # paddock in the tree-free east corridor (no trees within 56 m of the runway's centre line, tools/trees/place.py)

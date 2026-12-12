@@ -43,9 +43,9 @@ func _run() -> void:
 		for proxy: Dictionary in world.get("proxies", []):
 			if proxy.kind != kind:
 				continue
-			# Sapling crowns extend below an aircraft's wing even at trunk height.
-			# Use a mature tree and fly below its crown to exercise hard trunk contact.
-			if kind == "tree_trunk" and (not str(proxy.id).contains(":shade-tree:") or float(proxy.down) > -1.5):
+			# The club tree has a clear approach from the south at 0.65 m. Northern
+			# hedge trees have a fence in that approach and exercise a different impact.
+			if kind == "tree_trunk" and str(proxy.id) != "tree:shade-tree:shade-trees:00:trunk":
 				continue
 			# LU-14 replaces the old enclosing pavilion proxy with structural parts.
 			if kind == "building" and proxy.part != "pavilion_main":

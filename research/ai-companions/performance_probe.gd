@@ -4,6 +4,7 @@
 extends SceneTree
 
 const Flight := preload("res://sim/flight_session.gd")
+const Pilot := preload("res://ai/companions/pilot.gd")
 const Manager := preload("res://ai/companions/manager.gd")
 const Config := preload("res://ai/companions/config.gd")
 const FieldLoader := preload("res://data/field_loader.gd")
@@ -16,6 +17,34 @@ const WARMUP_TICKS := 240
 const MEASURED_TICKS := 2400
 const TOTAL_TICKS := WARMUP_TICKS + MEASURED_TICKS
 const COUNTS := [0, 1, 2, 3]
+
+# Installed only in the two planning experiment arms, after fleet admission.
+class PlanningPilot extends RefCounted:
+	var owner_pilot: RefCounted
+	var private_pilot: RefCounted
+	var packet: Dictionary
+	var elapsed_usec := 0
+	var calls := 0
+
+	func command(observation: Dictionary, tick: int, traffic: Array) -> Dictionary:
+		var started := Time.get_ticks_usec()
+		if private_pilot == null:
+			packet = owner_pilot.command(observation, tick, traffic)
+		else:
+			# Traffic includes this slot's observation at slot + 1. Copy once,
+			# preserving that relationship and the production traversal order.
+			var copied := traffic.duplicate(true)
+			var restored: Dictionary = private_pilot.restore_state(owner_pilot.snapshot_state())
+			if not restored.ok:
+				return restored
+			packet = private_pilot.command(copied[owner_pilot._slot + 1], tick, copied)
+			var installed: Dictionary = owner_pilot.restore_state(private_pilot.snapshot_state())
+			if not installed.ok:
+				return installed
+		elapsed_usec = Time.get_ticks_usec() - started
+		calls += 1
+		return packet
+
 
 class TimedAgent extends Node:
 	var target: Node
@@ -59,6 +88,8 @@ var _counting_measurement := false
 var _observation_calls_measured := 0
 var _active_buckets: Dictionary = {}
 var _player_backend := "native"
+var _experimental_native_macos := false
+var _planning_arm := ""
 
 
 func _initialize() -> void:
@@ -70,6 +101,14 @@ func _run() -> void:
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--out="):
 			output = argument.trim_prefix("--out=")
+		elif argument.begins_with("--planning-arm="):
+			_planning_arm = argument.trim_prefix("--planning-arm=")
+			if _planning_arm not in ["serial", "detached-inline"]:
+				printerr("Expected --planning-arm=serial or detached-inline.")
+				quit(2)
+				return
+		elif argument == "--experimental-native-macos":
+			_experimental_native_macos = true
 		elif argument.begins_with("--player-backend="):
 			_player_backend = argument.trim_prefix("--player-backend=")
 	if _player_backend not in ["native", "gdscript_reference"]:
@@ -105,6 +144,8 @@ func _run() -> void:
 		complete = complete,
 		engine = Engine.get_version_info().string,
 		player_backend_requested = _player_backend,
+		experimental_native_macos = _experimental_native_macos,
+		planning_arm = _planning_arm,
 		probe_sha256 = FileAccess.get_sha256(get_script().resource_path),
 		processor = OS.get_processor_name(),
 		physics_hz = Engine.physics_ticks_per_second,
@@ -139,6 +180,7 @@ func _run_case(count: int, field: Dictionary, collision_world: Dictionary, lake:
 	var player := Flight.new()
 	player.input_enabled = false
 	player.crash_auto_restart = false
+	player.experimental_native_macos = _experimental_native_macos
 	player.setup_stage_backend(_player_backend)
 	player.setup(Catalog.entry(Catalog.DEFAULT_ID).data, Catalog.DEFAULT_ID)
 	if not player.set_field(field) or not player.set_collision_world(collision_world) or not player.set_lake_context(lake):
@@ -167,7 +209,24 @@ func _run_case(count: int, field: Dictionary, collision_world: Dictionary, lake:
 	var original_agents: Array[Node] = []
 	var timed_agents: Array[Node] = []
 	var agent_stages: Array[Dictionary] = []
+	var planners: Array[PlanningPilot] = []
+	var decision_hash := HashingContext.new()
+	decision_hash.start(HashingContext.HASH_SHA256)
 	for raw_agent: Node in _fleet.agents:
+		if not _planning_arm.is_empty():
+			var planner := PlanningPilot.new()
+			planner.owner_pilot = raw_agent.pilot
+			if _planning_arm == "detached-inline":
+				planner.private_pilot = Pilot.new()
+				if not planner.private_pilot.configure(raw_agent.slot_id, count, config.seed,
+						raw_agent._accepted_trim, field):
+					_fleet.free()
+					player.free()
+					for allocated: Node in timed_agents:
+						allocated.free()
+					return {count = count, complete = false, failure = "Private pilot configuration failed."}
+			raw_agent.pilot = planner
+			planners.append(planner)
 		agent_stages.append(raw_agent.session.stage_backend_status())
 		original_agents.append(raw_agent)
 		var proxy := TimedAgent.new()
@@ -205,6 +264,8 @@ func _run_case(count: int, field: Dictionary, collision_world: Dictionary, lake:
 	for tick in TOTAL_TICKS:
 		_counting_measurement = tick >= WARMUP_TICKS
 		var previous_observations := _observation_calls_measured
+		for planner: PlanningPilot in planners:
+			planner.calls = 0
 		_active_buckets = {}
 		_manager_before_usec = 0
 		_manager_after_usec = 0
@@ -260,6 +321,24 @@ func _run_case(count: int, field: Dictionary, collision_world: Dictionary, lake:
 				phase_samples[phase] = {complete_callback = [], fleet_callbacks = [], observation = [],
 					prepare = [], advance = [], world_publication = []}
 			var group: Dictionary = phase_samples[phase]
+			if not planners.is_empty():
+				var command_usec := 0
+				for planner: PlanningPilot in planners:
+					var expected_calls := 1 if phase == "planning" else 0
+					if planner.calls != expected_calls:
+						failure = "Unexpected command count at tick %d." % tick
+						break
+					if expected_calls:
+						command_usec += planner.elapsed_usec
+						decision_hash.update(var_to_bytes([tick, planner.packet, planner.owner_pilot.snapshot_state()]))
+				if not failure.is_empty() or command_usec > planning_usec:
+					failure = "Invalid pilot attribution at tick %d: %s" % [tick, failure]
+					break
+				if not group.has("pilot_command"):
+					group.pilot_command = []
+					group.remaining_prepare = []
+				group.pilot_command.append(command_usec)
+				group.remaining_prepare.append(planning_usec - command_usec)
 			group.complete_callback.append(complete_callback_usec)
 			group.fleet_callbacks.append(_manager_before_usec + _manager_after_usec)
 			group.observation.append(observation_usec)
@@ -332,6 +411,7 @@ func _run_case(count: int, field: Dictionary, collision_world: Dictionary, lake:
 		weather = "production default calm configuration",
 		callback_buckets = distributions,
 		measurement_envelope = measurement,
+		decision_sha256 = decision_hash.finish().hex_encode() if not planners.is_empty() else "",
 		trace_fingerprints = hash_report
 	}
 
@@ -441,6 +521,7 @@ func _source_hashes() -> Dictionary:
 		"app/ai/companions/config.gd": "res://ai/companions/config.gd",
 		"app/ai/companions/manager.gd": "res://ai/companions/manager.gd",
 		"app/ai/companions/agent.gd": "res://ai/companions/agent.gd",
+		"app/ai/companions/circuit_controller.gd": "res://ai/companions/circuit_controller.gd",
 		"app/ai/companions/pilot.gd": "res://ai/companions/pilot.gd",
 		"app/ai/companions/profile_loader.gd": "res://ai/companions/profile_loader.gd",
 		"app/scenery/collision_setup.gd": "res://scenery/collision_setup.gd",
