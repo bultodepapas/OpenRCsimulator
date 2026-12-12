@@ -62,6 +62,7 @@ func _run() -> void:
 	var views := [
 		["west_aisle", origin + Vector3(-12.1, 1.62, -1.65), origin + Vector3(0.9, 1.75, 0.35), 60.0],
 		["east_aisle", east_origin + Vector3(12.1, 1.62, -1.65), east_origin + Vector3(-0.9, 1.75, 0.35), 60.0],
+		["service_cradle", origin + Vector3(10.25, 1.31, -0.1), origin + Vector3(11.4, 1.18, 1.4), 45.0],
 		["front", origin + Vector3(1.8, 2.2, -9.0), origin + Vector3(0, 1.95, 0), 66.0],
 		["roof", origin + Vector3(2.0, 8.0, -4.5), origin + Vector3(0, 3.1, 0), 62.0],
 		["underside", origin + Vector3(1.0, 1.55, -1.7), origin + Vector3(0, 3.0, 0), 74.0],

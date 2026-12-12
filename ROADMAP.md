@@ -2,7 +2,7 @@
 
 <a id="roadmap"></a>
 
-**Working early alpha.** Collect the owner's manual Ugly Stik runway circuit with a real controller. In parallel, reproduce the remaining transition and frame-pacing problems on their affected hosts. Use those observations to choose one handling or performance repair at a time.
+**Working early alpha.** Consolidate behavior shared by airplanes, helicopters, multirotors, airships and ground vehicles. The owner's manual Ugly Stik runway circuit remains the reference for flight handling. In parallel, reproduce transition and frame-pacing problems on the affected desktops. Each finding goes to the owner of the behavior and is verified on the vehicles and platforms it affects.
 
 <a id="research-tracks"></a>
 
@@ -22,7 +22,7 @@ This roadmap sets cross-project priorities, dependencies and gate status. The or
 
 ## Execution order and release gates
 
-**Consolidate the five vehicle runtimes in parallel with flight qualification.** ONE-1a now shares the statistics label, and ONE-7e-a shares squared airspeed in the native gear and helicopter evaluators. ONE-1b/c now share packet framing across three recorders and reject partial writes. ONE-1d gives all eight fixed-wing native control-surface callers one packet order and preserves whole-tick cache reuse. Next, capture the remaining ONE-0 session baselines and compare airplane and truck terrain selection for ONE-1e. For C++, inventory what actually executes and cover shared headers in both build receipts. Use the existing airplane and helicopter Pause flow as the control. The first player-visible extension brings its controller recovery decision to the blimp menu. Each later family has its own replay, device and package checks. [Phases and dependencies](docs/plans/one-engine.md#steps) · [Native delivery by family](docs/plans/one-engine-propulsion.md#native-delivery-by-family)
+**Next shared change.** Capture the ONE-0d surface-selection baseline and consolidate the lookup used by airplane wheels and the truck airfield course (ONE-1e). In parallel, capture a truck rejection and an accepted airplane tick (ONE-0e) before moving observers. The first player-visible milestone shares the controller recovery decision with the blimp, using airplane and helicopter Pause as controls. ONE owns the sequence and the record of completed ports. [Consolidation plan](docs/plans/one-engine.md) · [Desktop qualification](docs/plans/one-engine-qualification.md#campaign-and-platform-checks)
 
 1. **Fly the Stik.** Record build, installation, field, weather, radio, calibration, backend and owner observations. Collect independent measurements of the real installation. [Flight card](docs/research/menu-investigations/UI-06c/FLIGHT-CARD.md) · [Owner's field kit](#owners-field-kit)
 2. **Advance engineering in parallel.** The first Windows/M1 native tours and UI-T2/T3 repairs are recorded. Repeat Windows on an idle desktop at verified dimensions; attribute the remaining transitions, M1 GPU work and PRIMIS first use. Continue reproducible correctness work while pilot or physical measurements are unavailable. [Performance priorities](#performance-and-desktop-delivery)

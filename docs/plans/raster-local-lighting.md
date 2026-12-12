@@ -8,7 +8,7 @@ Reviewed on 2026-12-12 against the project’s official Godot 4.8-beta2 pin. Sou
 
 ## Implementation and verification
 
-The removable kit is available in fixed-wing Workshop builds and admitted Creator trials. Factory optics and removable hardware have independent ownership. The preview can show the same installed lamp powered or unpowered at either time of day. The fitted lamp and its receiving light share the aperture. Use the fleet fixture to see which mounts each airframe can support. [Player controls](../AIRCRAFT-LIGHTING.md#fit-or-remove-bulbs) · [Geometry checks](../../app/tests/test_lighting_physical_geometry.gd)
+The removable kit is available in fixed-wing Workshop builds and admitted Creator trials. Factory optics and removable hardware have independent ownership. The preview can show the same installed lamp powered or unpowered at either time of day. The fitted lamp and its receiving light share the aperture. The Stik fits a 3 mm lens. Its daylight comparison shows the same wing and camera with the kit absent, fitted and off, then on. [Daylight comparison](../research/night-flight-lighting/fitted-wingtip-2026-12-12.jpg). [Player controls](../AIRCRAFT-LIGHTING.md#fit-or-remove-bulbs) · [Geometry checks](../../app/tests/test_lighting_physical_geometry.gd)
 
 | Matched test at 1920×1080, Compatibility on Mesa llvmpipe | Observed result in linear RGB |
 | --- | --- |
@@ -23,6 +23,8 @@ The Monster Car 2 factory, blue and orange liveries kept their unlit paint patch
 On High with native shadows, software Vulkan Forward+ reduced the measured signal behind the parked wing from 0.304 to zero in green, and behind the wind-deformed flag from 0.150 to zero in red. Compatibility retained the shadowless response. Only nearby existing parked batches and shelter or cloth meshes are admitted as local casters. [Field occlusion test](../../app/tests/test_club_fixture_receivers.gd)
 
 The same 1080p aircraft receiver fixture passed on software Vulkan Forward+. In Standard ALL, the tape target gained (0, 0, 0.095) while both tip colors remained distinct. The separate High strip-shadow test reduced the blocked blue increment to zero with an exposed increment of 0.098. [Receiver and shadow tests](../../app/tests/test_lighting_spill_receivers.gd)
+
+On PRIMIS, the Intel UHD 630 reproduced the red and green navigation lights, blue tape, and parked-wing and flag shadows on Forward+ at 1080p. In Compatibility, the runway threshold retained 22.8% of its red increment at twice the distance against a prediction of 23.1%. These are functional measurements from revision `4aea8e32d`. [Satellite results and engine-log hashes](../research/night-flight-lighting/raster-receivers-2026-12-12.json)
 
 The following source inventory records the pre-implementation review. Absolute photometry remains open. New lights still use bounded exposure compensation. Compatibility overlap on the shared ground, field-wide allocation, wet driving in motion and target-device frame times still require the phase 5 gates. A single separate strobe grant can represent one of several simultaneous flashes. The fitted tail marker uses a spare steady slot after tip and tape grants. Regional lights beyond the runway and club remain candidates for distance-based admission.
 

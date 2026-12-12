@@ -52,3 +52,21 @@ A separate flight pilot on Uranio did not reach launch. Another graphics batch s
 The Windows workstation ran the checked headless scenery loader test with Godot `4.8.beta2.official.cafc17a19` on an isolated snapshot of `4e90f07c1` with the revised loader, its test and the checked runner. All 67 assertions passed, including the generated stock layout, positive and negative pilot origins, and placements 1 mm either side of the clearance threshold at a distant fractional origin. The runner supplied its own Python interpreter to the generator. The previous run passed the other 66 assertions but resolved `python3` to the Windows Store alias. [Loader regression and generator check](../../../app/tests/test_scenery_loader.gd)
 
 Test queue job `T-bf6724fa61d94365834d155f08b17d2f` completed with confirmed teardown. The check exited 0 with zero engine warnings or errors. Asset import reported eight nonfatal OBJ warnings. The scoped source SHA-256 was `22e09c9146bea4415c0281c1cd9f772d0a1461bc57fea37a0ccd691df41b6890` and the check log SHA-256 was `6c97696ef23bcd6a47e5a0120d95c1ed96bf149353a90e3a5ec83644c1590846`. This run establishes loader behavior on Windows. Flight pacing on the RTX 3090 remains unmeasured on this candidate.
+
+## First-use Ugly Stik covering
+
+On Megatron, the first call to `Finish.normal_map()` took 143.662 ms in Safe and 178.692 ms in Separate. Loading the precomputed image took 8.510 ms and 4.606 ms respectively. These four samples time texture preparation up to the return of the cached ImageTexture. A subsequent readback in each process returned the same SHA-256 over RGB8 base pixels and ten mip levels, `9fb83848cee8a877ac9a71afacfa887658d126c7a9ca89b7e7f7a9dc5be16b22`.
+
+The table records the first complete `ugly_stik_model.gd` `build()` call in milliseconds. For each pair, each arm ran in its own process with an independent user directory and the same previously imported resources. A/A lists times in execution order. A/B lists original then baked. Execution order alternated AB, BA, AB, BA, AB within each mode, and the order of the A/A and A/B experiments also alternated. The harness required `model.controls.ok` before freeing the root. Readback, teardown and engine startup were outside the timed interval.
+
+| Pair | Safe A/A | Safe A/B | Separate A/A | Separate A/B |
+| --- | --- | --- | --- | --- |
+| 1 | 1884.43 / 1827.22 | 1916.30 / 1660.38 | 1694.47 / 1528.90 | 1482.19 / 1255.97 |
+| 2 | 1750.89 / 1735.26 | 1831.61 / 1639.80 | 1696.31 / 1902.82 | 2037.75 / 1497.99 |
+| 3 | 1806.62 / 1678.99 | 1851.04 / 1638.34 | 1889.35 / 1701.90 | 1979.28 / 1692.26 |
+| 4 | 1879.38 / 1773.41 | 1675.62 / 1625.87 | 2176.66 / 2091.45 | 1825.58 / 1433.62 |
+| 5 | 1911.85 / 2094.37 | 1867.64 / 1739.91 | 1320.78 / 1393.77 | 1520.84 / 1238.51 |
+
+Safe's A/B medians were 1851.04 and 1639.80 ms. The median of the five within-pair savings was 10.47% against 5.64% median absolute A/A variation. Separate's medians were 1825.58 and 1433.62 ms, with 18.56% median paired savings against 9.77% A/A variation. Percentages use the first control time in A/A and the original time in A/B as denominator. Every candidate build beat its own paired original.
+
+Inputs were the stock builder at `4aea8e32d`, official Godot `4.8.beta2.official.cafc17a19`, Linux x86-64 Xvfb/OpenGL Compatibility using llvmpipe, and the same asset caches. The candidate replaced only first-use generation with the 147,025-byte compressed Image (SHA-256 `c793b3784e875fef2ad708234dd6e417d7d3f25a3f73389d266c7cc0aabbb7c6`) and retained the original recipe. This workload measures model construction with warm filesystem caches. Packaged Home-to-Fly latency and flight frame pacing require separate runs. [Generator, asset and model identities](../../../assets/aircraft/ugly-stik-60/README.md#generated-covering-normals-dt-11a)

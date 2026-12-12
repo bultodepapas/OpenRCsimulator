@@ -1481,7 +1481,7 @@
       "version": 4,
       "source_proof_version": 3,
       "visual_family": "jensen-das-ugly-stik-60",
-      "model_manifest_sha256": "70946d0e1f02eab493645a7dd31b124c10f2d890407bc2c36e446061fdabd51f",
+      "model_manifest_sha256": "7c43527a3e8b763723b2cce6c307a60c25f09d0867218b4cef5516fec31b8420",
       "paint_slots": [
         {
           "id": "body",
@@ -1992,7 +1992,7 @@
           "sha256": "92d6e2fd8ec76d01516af83187bdfecac566062f80765dcd007b509dd3fec880"
         }
       ],
-      "slots_sha256": "1710de4415543f10a967c82e90fe61d12f7cd3cd3e26432dd752a9dddde7c173"
+      "slots_sha256": "863fc360ebef3be7657ebd934154e47f28b322ca226834931a4f3a051d976d5d"
     },
     {
       "format": "openrc-aircraft-customization-bindings",

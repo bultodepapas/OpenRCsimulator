@@ -1,0 +1,134 @@
+{
+  "date": "2026-12-12",
+  "source_commit": "4aea8e32d6da54a40375f98e17152b23d883f636",
+  "runtime_archive_sha256": "52ef41262310cb953fc0138591c75b8c5af010ee9cfc1b1e97d77216c8626e24",
+  "host": "PRIMIS",
+  "engine": "Godot 4.8.beta2.official.cafc17a19",
+  "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "scope": "Functional checks. Rendered fixtures use ray tracing off. Headless checks verify control and scene behavior.",
+  "checks": [
+    {
+      "script": "res://tests/test_club_fixture_receivers.gd",
+      "driver": "vulkan",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "engine_log_sha256": "f8a40add6d77a2d4258d4ae58677caba4bc939dd4eae990ccf120c56a7deb955",
+      "device": "Vulkan 1.4.305 - Forward+ - Using Device #0: Intel - Intel(R) UHD Graphics 630 (CFL GT2)",
+      "pixels": [
+        1920,
+        1080
+      ],
+      "completion": "Club fixture receivers: 17 checks, 0 failed",
+      "measurements": [
+        "parked aircraft receives the bay light linear RGB change (0.320073, 0.241705, 0.210782)",
+        "bay card is illuminated without the wing's shadow linear RGB change (0.332454, 0.303718, 0.26293)",
+        "parked wing limits transmitted work light to five percent linear RGB change (0.0, 0.0, 0.0)",
+        "red beacon lights the printed cloth during its pulse linear RGB change (0.034933, 0.000545, 0.000627)",
+        "medium retains positive beacon spill with zero local shadow work linear RGB change (0.149963, 0.002414, 0.001518)",
+        "card stays visible to the camera with and without fabric linear RGB change (0.149963, 0.002414, 0.001518)",
+        "deformed flag limits transmitted beacon light to five percent linear RGB change (0.0, 0.0, 0.0)"
+      ]
+    },
+    {
+      "script": "res://tests/test_landscape_lighting.gd",
+      "driver": "opengl3",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "engine_log_sha256": "94ce3d9c5723bf081875e61facee1a6f17fef9c39154bd43940f161fd3508aa2",
+      "device": "OpenGL API 4.6 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CFL GT2)",
+      "pixels": [
+        1920,
+        1080
+      ],
+      "completion": "96 checks, 0 failed",
+      "measurements": [
+        "Runway threshold linear increments outward/inward (0.009395, 0.466547, 0.090359) (0.590666, 0.035041, 0.026721)",
+        "Runway threshold doubled-distance measured/predicted fraction 0.22806751988853 / 0.23113656843254"
+      ]
+    },
+    {
+      "script": "res://tests/test_lighting_spill_receivers.gd",
+      "driver": "vulkan",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "engine_log_sha256": "d540d54a104382b2a4367a286db8c53b7179199b8fb99d0054e7ef6210b3c7de",
+      "device": "Vulkan 1.4.305 - Forward+ - Using Device #0: Intel - Intel(R) UHD Graphics 630 (CFL GT2)",
+      "pixels": [
+        1920,
+        1080
+      ],
+      "completion": "Aircraft spill receiver pixels: 25 checks, 0 failed",
+      "measurements": [
+        {
+          "adapter": "Intel(R) UHD Graphics 630 (CFL GT2)",
+          "blocked_blue_delta": 0.0,
+          "driver": "vulkan",
+          "exposed_blue_delta": 0.0,
+          "mode": "low",
+          "renderer": "forward_plus",
+          "shadows": false
+        },
+        {
+          "adapter": "Intel(R) UHD Graphics 630 (CFL GT2)",
+          "blocked_blue_delta": 0.0976887941360474,
+          "driver": "vulkan",
+          "exposed_blue_delta": 0.0976887941360474,
+          "mode": "standard",
+          "renderer": "forward_plus",
+          "shadows": false
+        },
+        {
+          "adapter": "Intel(R) UHD Graphics 630 (CFL GT2)",
+          "blocked_blue_delta": 0.0,
+          "driver": "vulkan",
+          "exposed_blue_delta": 0.0976887941360474,
+          "mode": "high",
+          "renderer": "forward_plus",
+          "shadows": true
+        },
+        {
+          "adapter": "Intel(R) UHD Graphics 630 (CFL GT2)",
+          "blocked_blue_delta": 0.0976887941360474,
+          "driver": "vulkan",
+          "exposed_blue_delta": 0.0976887941360474,
+          "mode": "unshadowed control",
+          "renderer": "forward_plus",
+          "shadows": false
+        },
+        {
+          "mode": "fitted navigation",
+          "port_delta_linear": [
+            0.321616321802139,
+            0.00202292948961258,
+            0.00132638681679964
+          ],
+          "starboard_delta_linear": [
+            0.00202292948961258,
+            0.321616291999817,
+            0.00503619574010372
+          ]
+        },
+        {
+          "linear_rgb": [
+            [
+              0.321616321802139,
+              0.00202292948961258,
+              0.0254999883472919
+            ],
+            [
+              0.00202292948961258,
+              0.321616291999817,
+              0.00584726221859455
+            ],
+            [
+              0.0,
+              0.0,
+              0.0952202975749969
+            ]
+          ],
+          "mode": "fitted all"
+        }
+      ]
+    }
+  ]
+}

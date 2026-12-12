@@ -25,6 +25,7 @@ const CASES := [
  {name="zinc", family="shelter", tag=Color8(64,0,0), surface=Vector3(0,0.25,0)},
  {name="ply", family="shelter", tag=Color8(64,64,0), surface=Vector3(0,0.5,0)},
  {name="rubber", family="shelter", tag=Color8(64,0,64), surface=Vector3(0,0.75,0)},
+ {name="foam", family="shelter", tag=Color8(77,0,64), surface=Vector3(0,1,0)},
 ]
 
 func _initialize() -> void:

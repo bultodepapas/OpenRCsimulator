@@ -1,6 +1,6 @@
 # Repository guidance
 
-Build OpenRC Simulator incrementally: robust physics, realistic behavior and evidence before feature breadth. Production lives in `app/`; the three.js prototype is frozen. Aircraft come first; vehicle families share the simulation kernel and retain separate validation gates. Keep changes small, working and independently reviewable.
+Build OpenRC Simulator incrementally in `app/`. Aircraft lead physical validation, with the Ugly Stik as the reference flight. When a problem appears on one model, trace it to the owner of the behavior. Put shared fixes there and exercise another affected installation, crossing families when the behavior does. Keep geometry, calibration, specialist laws and their evidence with the vehicle that owns them. The three.js prototype is frozen.
 
 ## Start here
 
@@ -12,7 +12,7 @@ Build OpenRC Simulator incrementally: robust physics, realistic behavior and evi
 | Task | Read |
 | --- | --- |
 | Setup, launch, dependencies or exports | [Tooling guide](docs/TOOLS.md) |
-| Architecture or shared interfaces | [STACK](docs/STACK.md); [track ownership](docs/TRACKS.md) |
+| Architecture or shared interfaces | [Current architecture](docs/STACK.md) · [Consolidation plan and review rule](docs/plans/one-engine.md#decision) · [Track ownership](docs/TRACKS.md) |
 | Godot scenes, resources or worker jobs | [Godot runtime boundaries](docs/STACK.md#godot-runtime-boundaries) |
 | Choose a test, capture or debugging tool | [Tool index](docs/tools/README.md); [verification scope](docs/tools/shared.md#verification-scope) |
 | Aircraft data, geometry or generators | [Aircraft contract](docs/AIRCRAFT_CONTRACT.md); the owning aircraft guide |
@@ -67,7 +67,7 @@ Use codebase-memory-mcp when available: `search_graph`, `trace_path`, `get_code_
 - Prefer native solutions whenever feasible and appropriate for correctness, maintainability and supported platforms. Reuse Godot's built-in capabilities and favor the project's C++/GDExtension native kernel for simulation work. Consider native from the start; keep GDScript where it best serves the reference model, shared transaction, orchestration or UI. Explain material exceptions to this preference.
 - Use the qualified native backend for supported production flights, performance work and flight-feel investigations. Confirm the actual backend; a native request or reference fallback is not native coverage. Preserve the selectable GDScript reference for specification, verification, unsupported cases and recorded-backend replay. The [native guide](research/native-kernel/README.md#normal-flight-backend-selection) owns admission and platform coverage.
 - The native kernel may evaluate model callbacks and, for a model whose stage it owns, integrate the whole tick byte-identically to the reference; `Simulation` retains the commit, publication, checkpoint and rollback contracts and the reference path. Preserve float64 and the qualified floating-point behavior, backend/checkpoint identity and required reference-parity, fault/rollback and package gates. Follow the [backend policy](docs/STACK.md#native-backend-policy); the physics budget remains an acceptance target, not a prerequisite for choosing native.
-- Develop, build and debug on the target's native OS/architecture with the pinned engine and toolchain whenever practical. Validate platform and performance claims there using the production path; label cross-build, emulation and headless evidence with their actual scope.
+- Prefer a common implementation for Linux, Windows and macOS wherever their capabilities permit. Isolate platform-specific optimizations at the affected renderer, backend or package interface. Verify the optimized path and its fallback. Develop and measure on the target OS/architecture with the pinned engine and production path. Report the platforms and configurations actually exercised.
 
 ## Display resolution priorities
 

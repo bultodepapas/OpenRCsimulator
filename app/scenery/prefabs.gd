@@ -241,7 +241,10 @@ static func _pit_shelter(k: MeshKit, seed: int) -> Array:
 			_folding_chair(k, Vector3(cx, 0.1, -0.4 + Palette.hash01(seed, i, 5) * 0.8), Palette.hash01(seed, i, 9) * 1.2 - 0.6, seed + i)
 		if Palette.hash01(seed, i, 11) < 0.45:
 			var cool: Color = Palette.pick([_c("cooler_blue"), _c("cooler_red"), _c("cooler_white")], seed, i)
-			k.block(Vector3(0.6, 0.42, 0.38), Vector3(cx + 1.2, 0.1, 0.9), cool, _c("cooler_white"))
+			var base := Vector3(cx + 1.2, 0.1, 0.9)
+			_pit_shell(k, base, Vector2(0.54, 0.32), Vector2(0.59, 0.37), 0.36, cool.darkened(0.12))
+			k.block(Vector3(0.60, 0.06, 0.38), base + Vector3.UP * 0.36, Color("#b4b1a3"), Color("#d3d0c1"))
+			_pit_face_quad(k, base.x, base.y + 0.33, base.z - 0.188, 0.095, 0.026, -1, _c("box_black"))
 	# Carry cases sit beside the aircraft; the fuel and charging equipment lives on the service benches.
 	for i in 3:
 		var bx := -length * 0.5 + 6.0 + i * 8.5
@@ -335,6 +338,7 @@ static func _pit_pipe_segment(k: MeshKit, a: Vector3, b: Vector3, radius: float,
 
 const PIT_PLY := Color(0.25, 0.25, 0.0)
 const PIT_RUBBER := Color(0.25, 0.0, 0.25)
+const PIT_FOAM := Color(0.30, 0.0, 0.25)
 
 
 static func _pit_table(k: MeshKit, at: Vector3, seed: int, service: String = "") -> void:
@@ -342,7 +346,7 @@ static func _pit_table(k: MeshKit, at: Vector3, seed: int, service: String = "")
 	k.block(Vector3(2.4, 0.032, 0.8), at + Vector3(0, 0.768, 0), PIT_PLY, top)
 	for sx: float in [-1.1, 1.1]:
 		for sz: float in [-0.32, 0.32]:
-			k.block(Vector3(0.06, 0.768, 0.06), at + Vector3(sx, 0, sz), PIT_ZINC)
+			_pit_shell(k, at + Vector3(sx, 0, sz), Vector2(0.06, 0.06), Vector2(0.06, 0.06), 0.768, PIT_ZINC)
 	for side: float in [-1.0, 1.0]:
 		_pit_face_quad(k, at.x, at.y + 0.736, at.z + side * 0.344, 2.18, 0.062, side, PIT_ZINC)
 	# model stand (foam cradle) and a field box / transmitter on top
@@ -365,29 +369,45 @@ static func _pit_table(k: MeshKit, at: Vector3, seed: int, service: String = "")
 static func _pit_cradle(k: MeshKit, at: Vector3) -> void:
 	var left := at + Vector3.LEFT * 0.15
 	var right := at + Vector3.RIGHT * 0.15
+	var shoulder := Vector3.RIGHT * 0.034
 	var z := [-0.25, -0.09, 0.09, 0.25]
 	var heights := [0.28, 0.262, 0.262, 0.28]
 	for i in 3:
-		var a := Vector3(0, heights[i], z[i])
-		var b := Vector3(0, heights[i + 1], z[i + 1])
-		k.quad(left + a, left + b, right + b, right + a, PIT_RUBBER)
+		var a := Vector3(0, heights[i], z[i] * 0.84)
+		var b := Vector3(0, heights[i + 1], z[i + 1] * 0.84)
+		k.quad(left + shoulder + a, left + shoulder + b, right - shoulder + b, right - shoulder + a, PIT_FOAM)
 		var foot_a := Vector3(0, 0, z[i])
 		var foot_b := Vector3(0, 0, z[i + 1])
-		k.quad(left + foot_a, left + foot_b, left + b, left + a, PIT_RUBBER)
-		k.quad(right + foot_b, right + foot_a, right + a, right + b, PIT_RUBBER)
+		k.quad(left + foot_a, left + foot_b, left + shoulder + b, left + shoulder + a, PIT_FOAM)
+		k.quad(right + foot_b, right + foot_a, right - shoulder + a, right - shoulder + b, PIT_FOAM)
 	for side: float in [-1.0, 1.0]:
-		_pit_face_quad(k, at.x, at.y + 0.14, at.z + 0.25 * side, 0.30, 0.28, side, PIT_RUBBER)
+		var bottom := Vector3(0, 0, 0.25 * side)
+		var top := Vector3(0, 0.28, 0.21 * side)
+		var width := Vector3.RIGHT * side
+		k.quad(at + bottom - width * 0.15, at + bottom + width * 0.15,
+			at + top + width * 0.116, at + top - width * 0.116, PIT_FOAM)
 
 
 static func _pit_field_case(k: MeshKit, at: Vector3, size: Vector3, color: Color) -> void:
 	var split := size.y * 0.74
-	k.block(Vector3(size.x, split, size.z), at, color)
+	var rim := Vector2(size.x, size.z)
+	_pit_shell(k, at, rim - Vector2(0.035, 0.035), rim, split, color)
 	k.block(Vector3(size.x + 0.012, size.y - split, size.z + 0.012), at + Vector3.UP * split, color.darkened(0.18))
 	var front := at.z - size.z * 0.5 - 0.008
 	for side: float in [-1.0, 1.0]:
 		_pit_face_quad(k, at.x + side * size.x * 0.32, at.y + split, front, 0.032, 0.063, -1, PIT_ZINC)
 	_pit_face_quad(k, at.x, at.y + split * 0.75, front + 0.005, 0.18, 0.048, -1, _c("box_black"))
 	k.box(Vector3(0.16, 0.018, 0.022), Vector3(at.x, at.y + split * 0.75 + 0.013, front - 0.004), PIT_RUBBER)
+
+
+## Four outer faces. A lid or worktop closes the top; the floor closes the bottom.
+static func _pit_shell(k: MeshKit, base: Vector3, foot: Vector2, rim: Vector2, height: float, color: Color) -> void:
+	var corners := [Vector2(-0.5, -0.5), Vector2(-0.5, 0.5), Vector2(0.5, 0.5), Vector2(0.5, -0.5)]
+	for i in 4:
+		var a: Vector2 = corners[i]
+		var b: Vector2 = corners[(i + 1) % 4]
+		k.quad(base + Vector3(a.x * foot.x, 0, a.y * foot.y), base + Vector3(b.x * foot.x, 0, b.y * foot.y),
+			base + Vector3(b.x * rim.x, height, b.y * rim.y), base + Vector3(a.x * rim.x, height, a.y * rim.y), color)
 
 
 ## Compact charger and LiPo pack, kept in the gap between the table's two foam cradles.

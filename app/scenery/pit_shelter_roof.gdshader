@@ -109,7 +109,8 @@ void vertex() {
 	bool zinc = low_red && mesh_color.g == 0.0 && mesh_color.b == 0.0;
 	bool ply = low_red && abs(mesh_color.g - 0.25) < 0.003 && mesh_color.b == 0.0;
 	bool rubber = low_red && mesh_color.g == 0.0 && abs(mesh_color.b - 0.25) < 0.003;
-	fitting = zinc ? 1.0 : (ply ? 2.0 : (rubber ? 3.0 : 0.0));
+	bool foam = abs(mesh_color.r - 0.30) < 0.003 && mesh_color.g == 0.0 && abs(mesh_color.b - 0.25) < 0.003;
+	fitting = zinc ? 1.0 : (ply ? 2.0 : (rubber ? 3.0 : (foam ? 4.0 : 0.0)));
 
 	vec2 x_axis = shelter_frame.zw;
 	vec2 z_axis = vec2(-x_axis.y, x_axis.x);
@@ -153,7 +154,7 @@ void vertex() {
 		float row = wood_y_tag || wood_diag_pos_tag || wood_diag_neg_tag ? sign(local_m.z) : 0.0;
 		timber_cut = fract(member * 0.618 + row * 0.271 + wood_seed * 0.31 + shelter_seed);
 		UV = UV / wood_tile_size_m + vec2(timber_cut * 0.83, timber_cut * 0.93);
-	} else if (zinc || rubber) {
+	} else if (zinc || rubber || foam) {
 		UV = UV / (zinc ? 0.42 : 0.17) + vec2(shelter_seed);
 	}
 }
@@ -233,7 +234,11 @@ void fragment() {
 		METALLIC = 0.85 - 0.54 * soil;
 	} else if (fitting == 3.0) {
 		float grain = texture(slab_roughness, UV).r;
-		ALBEDO = vertex_color_to_linear(vec3(0.11, 0.115, 0.108)) * (0.8 + 0.4 * grain);
+		ALBEDO = vertex_color_to_linear(vec3(0.23, 0.235, 0.228)) * (0.8 + 0.4 * grain);
 		ROUGHNESS = 0.79 + 0.17 * grain;
+	} else if (fitting == 4.0) {
+		float pores = smoothstep(0.42, 0.56, texture(slab_roughness, UV).r);
+		ALBEDO = vertex_color_to_linear(mix(vec3(0.42, 0.43, 0.39), vec3(0.51, 0.52, 0.47), pores));
+		ROUGHNESS = 0.93;
 	}
 }

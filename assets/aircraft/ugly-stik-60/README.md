@@ -10,6 +10,7 @@ Edit [geometry.json](geometry.json) for measured/estimated geometry and [appeara
 | --- | --- |
 | Geometry → `app/aircraft/ugly_stik_geometry.gd` | [compile_geometry.py](compile_geometry.py) |
 | Appearance and geometry → `app/aircraft/livery.svg`, `ugly_stik_appearance.gd` | [compile_appearance.py](compile_appearance.py) |
+| Film structure and geometry → `app/aircraft/ugly_stik_film_normals.res` | [bake_film_normals.gd](bake_film_normals.gd) |
 | Procedural grain recipe → `app/aircraft/ugly_stik_grain.res` | [bake_grain.gd](bake_grain.gd); see DT-11a below |
 | Owner's Blender O.S. 61 delivery → `app/assets/aircraft/ugly-stik-60/os61_engine.glb`, [engine-build.json](engine/engine-build.json) | [engine/build_engine.py](engine/build_engine.py); see US-V13 below |
 | Changed sources/dependencies → model / Workshop identities | [Model pipeline](../../../docs/AIRCRAFT_CONTRACT.md#model-and-package-contract), [Workshop standard](../../../docs/AIRCRAFT_CONTRACT.md#workshop-authoring-standard) |
@@ -50,6 +51,20 @@ python research/aircraft-editor/build_descriptors.py
 ```
 
 Commit the image and regenerated identities together. The finish helper has a procedural fallback, while the aircraft registry rejects missing/modified pinned dependencies before flight. `test_stik_grain.gd` checks pixel/mip parity. [DT-11a evidence](../../../docs/research/visual-quality-implementation/VQ-01c/loading/grain/README.md) records loading/export results.
+
+## Generated covering normals (DT-11a)
+
+The stock Stik loads a compressed 1024 × 1024 RGB8 Image on first use. The base image and ten mip levels come from the rib spacing, spars and film sag in `generate_normal_map_image()`. Regenerate after changing the geometry or the film recipe. From the repository root:
+
+```bash
+"$(app/get-godot.sh)" --headless --path app --audio-driver Dummy --script "$PWD/assets/aircraft/ugly-stik-60/bake_film_normals.gd"
+python3 research/aircraft-standardization/build_models.py
+python3 research/aircraft-standardization/build_customization.py
+python3 research/aircraft-editor/build_descriptors.py
+python3 tools/godot/run_checked.py --require-text 'Stik covering matches' -- "$(app/get-godot.sh)" --headless --path app --script res://tests/test_stik_film_normals.gd
+```
+
+Commit the image, the stock and electric model manifests, customization bindings and corresponding Workshop descriptors together. The registry verifies the baked resource as a model dependency. A Workshop variant saved against an older identity must be recreated from the current stock configuration before flight. The original recipe also serves standalone builder calls when the image is unavailable. [First-use measurement](../../../docs/research/god-test/2026-12-12-multicore-render-thread.md#first-use-ugly-stik-covering)
 
 ## O.S. 61 SF engine (US-V13)
 
