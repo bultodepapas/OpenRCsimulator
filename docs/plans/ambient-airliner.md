@@ -42,6 +42,8 @@ Use the [C++ lab](../../research/scenery/airliner/AirlinerLab.cpp) as an executa
 | Condensation | 40% clear, 20% short, 25% broken, 15% continuous. These are proposed artistic weights for testing |
 | Start and seek | A flight may open with a crossing already in progress. Examine only the current 600 s bucket and the next. The previous one ends by its own second 510. Reconstruct the trail directly at the requested time |
 
+The [separate flyby](ambient-flyby.md#s2--schedule-a-genuinely-rare-encounter) may borrow the traffic body slot only in a verified gap, after the last possible ice. It never changes passenger timing or adds sound to a regular crossing.
+
 A reservation does not guarantee a sighting. A player looking away can miss it. Avoid aiming at the pilot, circling, reversing at a boundary or rerolling to get into frame. If playtests feel empty, measure visible seconds and adjust the route distribution before adding aircraft.
 
 ### Upper wind and track

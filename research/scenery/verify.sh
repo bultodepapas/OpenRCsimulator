@@ -11,7 +11,7 @@ native=(-DWITH_OPENRC -Iresearch/native-kernel/src)
 compile() { "${CXX:-g++}" "${flags[@]}" "$@"; }
 compile -O2 "$lab/balloon/BalloonLab.cpp" -o "$out/basic"
 "$out/basic" > "$out/basic.log"
-for id in fireflies rainbow balloon airliner passes night frame; do
+for id in fireflies rainbow balloon airliner passes night frame flyby; do
     case "$id" in
         fireflies) inputs=("$lab/fireflies/FireflyLab.cpp") ;;
         rainbow) inputs=("$lab/rainbow/RainbowLab.cpp") ;;
@@ -20,6 +20,7 @@ for id in fireflies rainbow balloon airliner passes night frame; do
         passes) inputs=("$lab/PassLab.cpp") ;;
         night) inputs=("$lab/NightLab.cpp") ;;
         frame) inputs=("$lab/FrameLab.cpp") ;;
+        flyby) inputs=("$lab/flyby/FlybyLab.cpp") ;;
     esac
     compile -O2 "${inputs[@]}" -o "$out/$id"
     "$out/$id" > "$out/$id.log"
@@ -29,6 +30,18 @@ for id in fireflies rainbow balloon airliner passes night frame; do
     ASAN_OPTIONS=detect_leaks=0 "$out/$id-check" > "$out/$id-check.log"
     cmp "$out/$id.log" "$out/$id-check.log"
 done
+"$out/flyby" --json > "$out/flyby.json"
+ASAN_OPTIONS=detect_leaks=0 "$out/flyby-check" --json > "$out/flyby-checked.json"
+cmp "$out/flyby.json" "$out/flyby-checked.json"
+python3 - "$lab/flyby/Flyby-Study.html" "$out/flyby.json" <<'PYFLY'
+import base64, json, pathlib, sys
+html = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+expected = json.loads(pathlib.Path(sys.argv[2]).read_text())
+data = json.loads(html.split('id="reference" type="application/json">', 1)[1].split("</script>", 1)[0])
+if data != expected or len(base64.b64decode(data["pcm"], validate=True)) != 3 * data["rate"]:
+    raise SystemExit("Flyby projection or audio drifted from FlybyLab.cpp --json")
+print("Flyby constants and 36000 PCM samples match")
+PYFLY
 "$out/fireflies" --json > "$out/fireflies.json"
 python3 "$lab/fireflies/check.py" "$out/fireflies.json"
 "$out/rainbow" --json > "$out/optics.json"
