@@ -213,6 +213,7 @@ static func opaque_material() -> StandardMaterial3D:
 static func pit_shelter_material() -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = PIT_SHELTER_SHADER
+	material.set_shader_parameter("zinc_roughness", load("res://assets/landscape/flightline/Metal026_1K-JPG_Roughness.jpg"))
 	material.set_shader_parameter("roof_albedo", load("res://assets/landscape/pit-shelter/corrugated_iron_02_diff_2k.jpg"))
 	material.set_shader_parameter("roof_normal", load("res://assets/landscape/pit-shelter/corrugated_iron_02_nor_gl_2k.png"))
 	material.set_shader_parameter("roof_arm", load("res://assets/landscape/pit-shelter/corrugated_iron_02_arm_2k.jpg"))
@@ -637,7 +638,10 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 	if tractor == null and not use_population and not VegetationPlacement.handles(prefab):
 		if prefab == "pit_shelter":
 			kit = MeshKit.new()
-			pit_shelter_kits[damage_id] = kit
+			# MeshKit bakes placement into the vertices. Keep the original horizontal
+			# frame so stains, roof panels and grain follow this building's axes.
+			pit_shelter_kits[damage_id] = {kit = kit,
+				frame = Vector4(xf.origin.x, xf.origin.z, xf.basis.x.x, xf.basis.x.z)}
 		else:
 			kit = _kit(cells, _cell(pl.north, pl.east))
 	var damage_first := kit.verts.size() if kit != null else 0
@@ -659,7 +663,8 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 		var foot_height := SupportSurfaces.height_at(pl.north, pl.east, support_surfaces) if prefab.begins_with("person_") else 0.0
 		if prefab == "person_sitting":
 			foot_height += SupportSurfaces.SEATED_OFFSET_M
-		Population.queue(population_batches, prefab, xf, pl.seed, spec.size, foot_height, str(group.get("zone", "")))
+		Population.queue(population_batches, prefab, xf, pl.seed, spec.size, foot_height,
+			str(group.get("zone", "")), int(pl.get("companion_slot", -1)))
 	elif Prefabs.CATALOG.has(prefab):
 		var prefab_xf := xf
 		if prefab.begins_with("person_"):
@@ -886,10 +891,13 @@ static func _advance_shelter(context: _SceneryBuild) -> void:
 		return
 	var shelter_id: String = context.shelter_ids[context.shelter_index]
 	context.shelter_index += 1
-	var kit: MeshKit = context.pit_shelter_kits[shelter_id]
+	var shelter: Dictionary = context.pit_shelter_kits[shelter_id]
+	var kit: MeshKit = shelter.kit
+	var material := context.shelter_material.duplicate(false) as ShaderMaterial
+	material.set_shader_parameter("shelter_frame", shelter.frame)
 	var node := MeshInstance3D.new()
 	node.name = "PitShelter_" + shelter_id.replace(":", "_")
-	node.mesh = kit.to_mesh(context.shelter_material)
+	node.mesh = kit.to_mesh(material)
 	DamageBatches.capture(node, kit.damage_ranges)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	context.root.add_child(node)
@@ -1061,6 +1069,9 @@ static func apply_damage(field_node: Node3D, damage: Dictionary, force_shadows: 
 	if not changed and not force_shadows:
 		return
 	FarmTractor.apply_damage(root, damage)
+	var fixtures := root.get_node_or_null("ClubFixtures")
+	if fixtures != null:
+		fixtures.apply_damage(damage)
 	var vegetation: Node3D = root.get_node_or_null("ImportedVegetationBatches")
 	if vegetation != null:
 		var state: Dictionary = vegetation.get_meta("_imported_vegetation_state", {})

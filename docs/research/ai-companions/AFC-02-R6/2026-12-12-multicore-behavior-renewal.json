@@ -1,0 +1,106 @@
+{
+  "date": "2026-12-12",
+  "platform": "Megatron Linux x86_64, Godot 4.8.beta2.official.cafc17a19, headless",
+  "tested_sources": "Isolated 4aea8e32d plus the Stik asset update and subsequent Main quit-trace integration. All 16 manifest sources match committed bb261c790. The accepted solver source tree is identical to 4aea8e32d.",
+  "cause": "Main and AppRoot changed around direct approach, controller setup, Home/loading, presentation and opt-in diagnostics. The solver hash also changed with the ground-vehicle dynamics source.",
+  "behavior_sources_checked": 16,
+  "changed_behavior_sources": {
+    "res://app_root.gd": {
+      "before": "864da61a193a3e298737e7fc9e6f14d3f3b5539da1b84284f2dc1f834b36f6fd",
+      "after": "43909b9a6b1ea7c6be23477923dab5a06b5a2586d7361319284e4b01b791f6b2"
+    },
+    "res://main.gd": {
+      "before": "a0a8077bced5e504b531f4376bec07ae3546d1693211eb894387ea074caf1913",
+      "after": "bf5db1cbb58818f3c2db6d937b325acc5267846e42e09fd0179d2d5cf10082e9"
+    }
+  },
+  "behavior_manifest_sha256": {
+    "before": "c58e0103da4cbfe1e41b36ee35257e07cc9e038c6d6e708d73a152a8bcb2311c",
+    "after": "fc3582f154b109b94fb7d4441f58be0d6e951aacc77984fd9bc7c14baa28da98"
+  },
+  "solver_rebind": "docs/research/ai-companions/AFC-02/rebinds/2026-12-12-8157b7f1-to-030cca40.json",
+  "production_report": {
+    "identical_to": "2026-12-11-ray-tracing-production.json",
+    "sha256": "5d8548649d8046997e857eb7248f72e6708bff181519e761155f195df867bf75",
+    "result": {
+      "complete": true,
+      "count": 3,
+      "engine": "4.8-beta2 (official)",
+      "failure": "",
+      "format": "openrc-companions-production v1",
+      "min_clearance_m": 34.5677852280569,
+      "physics_hz": 240,
+      "requested_ticks": 28800,
+      "scope": "Full production manager/session callbacks, Club collision inventory and lake context. No rendering/audio or long-session resource-soak claim.",
+      "seed": 1,
+      "ticks": 28800,
+      "weather": "calm"
+    }
+  },
+  "strict_shell": "Run tests/test_companions_shell.gd with only its editor-only accept_current_solver_for_tests() call removed. The same assertions cover Home launch, Pause, roster changes, removal and Restart.",
+  "manual_approach": "AppRoot, --approach=west --weather=calm --companions=3 --physics-backend=native. Player started at NED [15,144,-6], using native. All three agents were admitted, airborne and on the reference stage for 48 accepted ticks. No actor crashed or faulted.",
+  "native_binary_sha256": "d2f5a8d03d7d612cfa3713900cd5c1b7eb158d637ad97c7fbb36faa1d2b1d693",
+  "checks": {
+    "companions_airspace": {
+      "completion": "AFC-02 static airspace validation: 49 checks, 0 failed",
+      "engine_log_sha256": "f24008ca472072188eacdaac048aaf30985616914066b72d8057e0dd91f55cb1",
+      "engine_warnings": 0
+    },
+    "companions_behavior_manifest": {
+      "completion": "companion behavior manifest: 39 checks, 0 failed",
+      "engine_log_sha256": "a4ccbd00bd663cfd725d6f4e7f31a91df8ef32fd13e98ef36802d2422c93aa59",
+      "engine_warnings": 0
+    },
+    "closed-companions_draft_refresh": {
+      "completion": "companions draft refresh: 60 checks, 0 failed",
+      "engine_log_sha256": "91f49840e02bd5b89d213099abb04cce1947f18d3073fa2604440f3413016004",
+      "engine_warnings": 3
+    },
+    "companions_manager": {
+      "completion": "companions manager: 53 checks, 0 failed",
+      "engine_log_sha256": "002c34354f058a5e6393a3e6c9c5f6d2c9f4074c16c3c532b2ed78a3d265549d",
+      "engine_warnings": 0
+    },
+    "companions_observation": {
+      "completion": "AFC COMPANION OBSERVATION CHECKS 21 FAILED 0",
+      "engine_log_sha256": "9caa104e527270a748988dc5cb6f574f3b88f276eb215ba633462203e8e2ac25",
+      "engine_warnings": 0
+    },
+    "companions_presentation": {
+      "completion": "companion presentation: 13 checks, 0 failed",
+      "engine_log_sha256": "88cc369257146cd9ca9ef4a819218d8d1b10f8b07c5aab21c68a37f0ee2ff4f0",
+      "engine_warnings": 0
+    },
+    "companions_profiles": {
+      "completion": "AFC-02 companion profile validation: 95 checks, 0 failed",
+      "engine_log_sha256": "92b22d73f6cc4f5a7d1cbc5542337da3da48ffde13d7a8d2301d6b3cd8598e26",
+      "engine_warnings": 0
+    },
+    "strict_shell": {
+      "completion": "Companions shell: 0 failed",
+      "engine_log_sha256": "3ab94d4552a98726f66a683d96b0ac61fb706dc66f1cbc90c900f2fda232c623",
+      "engine_warnings": 3
+    },
+    "runway_approach": {
+      "completion": "Runway approach: 127 checks, 0 failed",
+      "engine_log_sha256": "7b5ac330f6b24ce4070998f77c1c04501db81ad94423045e1bb94aa9cd9ee49e",
+      "engine_warnings": 3
+    },
+    "flight_loading": {
+      "completion": "Flight loading: 59 checks, 0 failed",
+      "engine_log_sha256": "8acc7ec3576dec3e5e29cc16f13ace9c68c14a704aa1e9f630133575a4ee87d4",
+      "engine_warnings": 3
+    },
+    "closed-combined_approach": {
+      "completion": "NATIVE WEST APPROACH THREE COMPANIONS 48 TICKS OK",
+      "engine_log_sha256": "136c29212c4631da3277af5f0a2f316d170ed0ade6693627e7e644a479785443",
+      "engine_warnings": 3
+    },
+    "production-current": {
+      "completion": "COMPANION PRODUCTION CHECK COMPLETE",
+      "engine_log_sha256": "a40ca3b423ecf63a4ec2b55acf87de2b595644ff453677adde82f747b296ea5d",
+      "engine_warnings": 0
+    }
+  },
+  "scope": "Existing Club/Stik circuits, stock pilot, unchanged roster and mode restrictions. Linux headless checks. Rendered, hardware and other-platform claims require their own runs."
+}

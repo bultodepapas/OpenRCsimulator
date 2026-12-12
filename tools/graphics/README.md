@@ -365,7 +365,7 @@ to the existing probe below/near water or without a perspective camera. It adds
 rendering cost; full flight/platform qualification remains open.
 [Source, low jet clip, measured scope and reproducer](../../docs/research/visual-quality-implementation/VQ-07/planar-lake-2026-10-22/README.md).
 
-`test_pilot_station_color.gd` checks six production vertex material tags and three
+`test_pilot_station_color.gd` checks seven production vertex material tags and four
 fixed palettes against independent references at native 1920×1080. Run both
 profiles with `--script ../tools/graphics/test_pilot_station_color.gd -- --out=<new absolute directory>`.
 Headless execution fails. Reference anchors reject background-only comparisons;
@@ -373,7 +373,7 @@ palette agreement must be within 2/255 per channel.
 [Pilot-station evidence and reproducer](../../docs/research/visual-quality-implementation/VQ-07/pilot-station-color-2026-10-22/README.md).
 
 `test_material_tags.gd` verifies raw vertex metadata in the production barrier
-and shelter shaders with 15 native GPU cases per renderer at 1080p. Run each
+and shelter shaders with 19 cases per renderer at 1080p. Run each
 profile with `--script ../tools/graphics/test_material_tags.gd -- --out=<new absolute directory>`.
 It checks variation, fitting tone, grain axes/seeds and roof/slab flags, with
 reference anchors and a 2/255 per-channel tolerance.

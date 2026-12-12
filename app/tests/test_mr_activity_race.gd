@@ -120,6 +120,8 @@ func _run() -> void:
 		and _scene.course_visual.gate_states[1] == CourseVisual.GateState.AFTER
 		and _scene.course_visual.gate_states[2] == CourseVisual.GateState.CALM, _scene.hud.countdown_label.text)
 	var cv: RefCounted = _scene.course_visual
+	_check("countdown red reaches both banks on both faces", cv._start_spots.size() == 4 and cv._start_spots.all(
+		func(s: SpotLight3D) -> bool: return s.visible and s.light_energy > 0.0 and s.light_color == CourseVisual.LAMP_RED))
 	var red: Color = cv.lamp_color(0)
 	_check("DR-32 the countdown shows the guidance: chevron at gate 1 (its light only from dusk), a dotted path from the pad, red start lamps",
 		cv.chevron.visible and cv.gate_light.visible == (cv.night >= cv.GATE_LIGHT_NIGHT) and cv.path.visible and cv.path.multimesh.visible_instance_count > 2

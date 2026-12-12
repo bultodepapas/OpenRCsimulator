@@ -15,79 +15,79 @@ uniform sampler2D zinc_normal : hint_normal, filter_linear_mipmap_anisotropic, r
 uniform sampler2D zinc_roughness : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D zinc_metalness : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float barrier_height_m = 0.65;
-varying float is_wood;
-varying float height_m;
-varying float board_variation;
-varying vec2 metal_uv;
+uniform float gate_post_x = 3.04;
+varying flat float is_wood;
+varying flat float is_fitting;
+varying flat float patina;
+varying vec3 local_m;
 varying float upward;
-varying float downward;
-varying float rail_end_face;
-varying float is_fitting;
-varying float fitting_tone;
+varying float end_face;
+varying float row_offset;
 
 void vertex() {
-	// MeshKit stores raw material tags and variation seeds, not display colors.
-	// Both renderers expose the same packed values to vertex().
-	vec3 mesh_color = COLOR.rgb;
-	is_wood = step(mesh_color.b * 1.3, mesh_color.r);
-	is_fitting = (1.0 - step(0.25, mesh_color.g)) * (1.0 - is_wood);
-	fitting_tone = clamp((mesh_color.b - 0.40) / 0.16, 0.0, 1.0);
-	height_m = VERTEX.y;
-	board_variation = clamp((mesh_color.r - 0.72) / 0.18, 0.0, 1.0);
-	// Model-space mapping survives the damage batch's vertex/normal/colour rebuild.
-	// Wood060 is a lengthwise-grain 1.15 m tile; red offsets each board.
-	vec3 n = NORMAL;
-	upward = max(n.y, 0.0);
-	downward = max(-n.y, 0.0);
-	rail_end_face = step(0.9, abs(n.x));
-	TANGENT = abs(n.x) > 0.9 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
-	BINORMAL = normalize(cross(n, TANGENT));
-	UV = vec2(dot(VERTEX, TANGENT), dot(VERTEX, BINORMAL)) / 1.15;
-	UV += vec2(board_variation * 2.17, board_variation * 3.31);
-	metal_uv = vec2(dot(VERTEX, TANGENT), dot(VERTEX, BINORMAL)) / 0.35;
+	// Vertex colours are retained by the damage mesh rebuild, including the board identity.
+	local_m = VERTEX;
+	is_wood = step(COLOR.b * 1.3, COLOR.r);
+	is_fitting = (1.0 - step(0.25, COLOR.g)) * (1.0 - is_wood);
+	upward = NORMAL.y;
+	end_face = step(0.9, abs(NORMAL.x));
+	vec3 along = mix(vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0), end_face);
+	TANGENT = normalize(along - NORMAL * dot(NORMAL, along));
+	BINORMAL = normalize(cross(NORMAL, TANGENT));
+	float pitch = (barrier_height_m - 0.30) / 3.0;
+	row_offset = VERTEX.y - (0.24 + clamp(round((VERTEX.y - 0.24) / pitch), 0.0, 3.0) * pitch);
+	if (is_wood > 0.5) {
+		float cut = clamp((COLOR.r - 0.54) / 0.22, 0.0, 0.999);
+		patina = clamp((COLOR.g - 0.37) / 0.16, 0.0, 1.0);
+		// Eight separate 1.8 m board faces. Keep the cross section within one strip,
+		// including its bowed edges. Offset the cut along the grain on each piece.
+		vec3 section = vec3(0.0, row_offset, VERTEX.z);
+		float across = clamp(dot(section, BINORMAL) / 0.1125, -0.47, 0.47);
+		UV = vec2(dot(VERTEX, along) / 1.8 + fract(cut * 13.71),
+				(floor(cut * 8.0) + 0.5 + across) / 8.0);
+	} else {
+		patina = clamp((COLOR.b - 0.40) / 0.16, 0.0, 1.0);
+		UV = vec2(dot(VERTEX, along), dot(VERTEX, BINORMAL)) / 0.35;
+	}
 }
 
 void fragment() {
-	vec3 timber = texture(wood_color, UV).rgb;
-	float timber_rough = texture(wood_roughness, UV).r;
-	// Wood060 carries actual lengthwise grain. Variation changes exposure, not the grain.
-	float patches = texture(wood_roughness, UV * vec2(0.47, 0.73) + vec2(0.21)).r;
-	float sunbleach = clamp(0.12 + board_variation * 0.25 + upward * 0.12 + patches * 0.12, 0.0, 0.58);
-	// The scan is very dark and high contrast at this scale. Toned, partly
-	// silvered timber keeps its real grain without bright orange stippling.
-	// These sRGB-authored albedo palette colors need decoding for RD.
-	// Numeric literals have no source_color hint; leave GL's accepted recipe intact.
-	vec3 wood = mix(timber, vertex_color_to_linear(vec3(0.29, 0.26, 0.22)), 0.60);
-	wood = mix(wood, vertex_color_to_linear(vec3(0.32, 0.31, 0.28)), sunbleach * 0.36);
-	wood *= 1.27;
-	float damp = 1.0 - smoothstep(0.02, 0.22 + patches * 0.12, height_m);
-	wood *= mix(vec3(1.0), vec3(0.67, 0.72, 0.61), damp * 0.32);
-	// End grain absorbs finish, while downward faces receive a narrow contact shadow.
-	wood *= 1.0 - 0.16 * rail_end_face - 0.10 * downward;
-	// Metal038 provides real zinc spangle and scratches on posts and fittings.
-	vec3 zinc = texture(zinc_color, metal_uv).rgb * vec3(0.80, 0.83, 0.81) + vec3(0.19, 0.20, 0.19);
-	float zinc_rough = texture(zinc_roughness, metal_uv).r;
-	float zinc_metal = texture(zinc_metalness, metal_uv).r;
-	float old_rough = texture(metal_roughness, metal_uv * 0.76).r;
-	float rail_step = max((barrier_height_m - 0.06 - 0.24) / 3.0, 0.001);
-	float joint = 0.0;
-	for (int rail = 0; rail < 4; rail++) {
-		joint = max(joint, 1.0 - smoothstep(0.012, 0.055, abs(height_m - (0.24 + float(rail) * rail_step))));
+	if (is_wood > 0.5) {
+		vec3 scan = texture(wood_color, UV).rgb;
+		float rough = texture(wood_roughness, UV).r;
+		float luma = dot(scan, vec3(0.2126, 0.7152, 0.0722));
+		// Sheltered faces keep more of the brown stain; exposed fibres go silver.
+		float exposure = clamp(0.13 + patina * 0.74 + max(upward, 0.0) * 0.22, 0.0, 1.0);
+		vec3 grain = mix(scan, vec3(luma), 0.35);
+		vec3 stain = mix(grain * vec3(1.07, 1.00, 0.94), vertex_color_to_linear(vec3(0.31, 0.25, 0.19)), 0.27);
+		vec3 silver = mix(vec3(luma), vertex_color_to_linear(vec3(0.38, 0.36, 0.325)), 0.38);
+		vec3 wood = mix(stain, silver, exposure);
+		// A sawn end exposes curved growth lines across the section.
+		float rings = length(vec2(local_m.z + 0.052, row_offset * 0.85 + 0.014)) * 1500.0;
+		float end_grain = cos(rings + rough * 1.8) * (1.0 - smoothstep(0.4, 2.5, fwidth(rings)));
+		ALBEDO = wood * mix(1.0, 0.86 + 0.10 * end_grain, end_face);
+		ROUGHNESS = clamp(rough * 0.43 + 0.43 + exposure * 0.07, 0.55, 0.98);
+		METALLIC = 0.0;
+		NORMAL_MAP = texture(wood_normal, UV).rgb;
+		NORMAL_MAP_DEPTH = mix(0.44, 0.12, end_face);
+	} else {
+		vec3 zinc = texture(zinc_color, UV).rgb;
+		float zinc_rough = texture(zinc_roughness, UV).r;
+		float splash = 1.0 - smoothstep(0.025, 0.19, local_m.y);
+		vec2 oxide_uv = UV * 0.76;
+		float oxide_rough = texture(metal_roughness, oxide_uv).r;
+		float corrosion = 0.47 * splash * smoothstep(0.38, 0.79, oxide_rough) * (1.0 - is_fitting);
+		vec3 steel = mix(zinc * 0.94 + vertex_color_to_linear(vec3(0.135)), texture(metal_color, oxide_uv).rgb, corrosion);
+		// A faded ochre brush mark identifies the two ends of the pedestrian opening.
+		float below_cap = barrier_height_m - local_m.y;
+		float ragged = (oxide_rough - 0.5) * 0.013;
+		float band = smoothstep(0.034, 0.038, below_cap + ragged) * (1.0 - smoothstep(0.106, 0.111, below_cap + ragged));
+		float paint = float(abs(abs(local_m.x) - gate_post_x) < 0.041) * (1.0 - is_fitting)
+				* band * smoothstep(0.42, 0.81, oxide_rough) * 0.78;
+		ALBEDO = mix(steel, vertex_color_to_linear(vec3(0.53, 0.47, 0.32)) * (0.82 + 0.25 * zinc_rough), paint);
+		ROUGHNESS = clamp(0.42 + 0.34 * zinc_rough + 0.15 * corrosion - is_fitting * (0.07 + 0.10 * patina) + 0.2 * paint, 0.30, 0.94);
+		METALLIC = mix(texture(zinc_metalness, UV).r * 0.92, texture(metalness, oxide_uv).r, corrosion) * (1.0 - paint);
+		NORMAL_MAP = mix(texture(zinc_normal, UV).rgb, texture(metal_normal, oxide_uv).rgb, corrosion);
+		NORMAL_MAP_DEPTH = mix(0.25, 0.13, is_fitting);
 	}
-	// Corrosion is confined to the planted foot and the post faces behind saddles.
-	float post_joint = joint * rail_end_face * (1.0 - is_fitting);
-	float corrosion = (0.02 + damp * (0.14 + old_rough * 0.25) + post_joint * (0.035 + old_rough * 0.10)) * (1.0 - is_fitting);
-	vec3 steel = mix(zinc * 0.91, texture(metal_color, metal_uv * 0.76).rgb * 0.93, corrosion);
-	vec3 clean_fitting = zinc * (0.97 + 0.12 * fitting_tone);
-	steel = mix(steel, clean_fitting, is_fitting);
-	// Small local darkening gives the rail bearing and post junction visible depth.
-	steel *= 1.0 - 0.08 * downward - 0.07 * post_joint - 0.055 * is_fitting * (1.0 - fitting_tone);
-	ALBEDO = mix(steel, wood, is_wood);
-	float steel_rough = clamp(0.31 + zinc_rough * 0.42 + corrosion * 0.22 + damp * 0.06, 0.40, 0.82);
-	float fitting_rough = clamp(0.30 + zinc_rough * 0.39, 0.39, 0.68);
-	ROUGHNESS = mix(mix(steel_rough, fitting_rough, is_fitting), clamp(timber_rough * 0.50 + 0.44, 0.73, 0.97), is_wood);
-	METALLIC = mix(mix(mix(zinc_metal * 0.84, texture(metalness, metal_uv * 0.76).r, corrosion), zinc_metal * 0.91, is_fitting), 0.0, is_wood);
-	vec3 steel_normal = mix(texture(zinc_normal, metal_uv).rgb, texture(metal_normal, metal_uv * 0.76).rgb, corrosion);
-	NORMAL_MAP = mix(steel_normal, texture(wood_normal, UV).rgb, is_wood);
-	NORMAL_MAP_DEPTH = mix(mix(0.18, 0.13, is_fitting), 0.11, is_wood);
 }

@@ -14,6 +14,7 @@ const InspectedSource := preload("res://workshop/creator/inspected_source.gd")
 const Installation := preload("res://workshop/creator/source_installation.gd")
 const Placement := preload("res://workshop/creator/placement.gd")
 const Parts := preload("res://workshop/creator/visual_parts.gd")
+const VisualBuilder := preload("res://workshop/creator/visual_builder.gd")
 const Paint := preload("res://workshop/creator/visual_paint.gd")
 const RecordLoader := preload("res://workshop/creator/record_loader.gd")
 const Packages := preload("res://workshop/creator/packages.gd")
@@ -99,6 +100,11 @@ static func freeze(payload: Dictionary) -> Dictionary:
 		"bindings": look.bindings, "appearance": look.appearance,
 		"qualification": accepted.qualification(),
 	}
+	if look.appearance.get("led_kit") == "fitted_v1":
+		var layout := VisualBuilder.resolve_kit_sha256(source, placement, look.bindings, look.appearance)
+		if layout.is_empty():
+			return _refused("The removable LED kit could not be fitted to this model.")
+		pinned["led_layout_sha256"] = layout
 	# Only recognized ClearView sources carry this key, so ordinary trial identities are unchanged.
 	if Installation.required(source as InspectedSource):
 		pinned["source_installation"] = (accepted.summary().source_installation as Dictionary).duplicate(true)
@@ -172,6 +178,11 @@ static func verify(trial: Dictionary) -> Dictionary:
 	var look: Dictionary = _presentation(source, creator.get("bindings", {}), creator.get("appearance", {}))
 	if not look.ok or look.bindings != identity.get("bindings") or look.appearance != identity.get("appearance") 			or look.bindings != creator.get("bindings") or look.appearance != creator.get("appearance"):
 		return _refused("The frozen moving parts or paint do not match the trial identity.")
+	if look.appearance.get("led_kit") == "fitted_v1":
+		if not CreatorBytes.is_sha256(identity.get("led_layout_sha256")):
+			return _refused("The fitted LED layout is missing from the frozen trial.")
+	elif identity.has("led_layout_sha256"):
+		return _refused("The frozen trial has an unexpected fitted LED layout.")
 	var pinned: Dictionary = (identity as Dictionary).duplicate(true)
 	pinned.erase("trial_id")
 	pinned.erase("experimental")

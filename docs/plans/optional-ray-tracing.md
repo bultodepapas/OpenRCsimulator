@@ -241,7 +241,8 @@ Each step ends with evidence under `docs/research/ray-tracing/<step>/` and a ret
 | R0 | Patch 0007 works in a probe: glossy surfaces lose the sky reflection where a caster blocks it, with no double darkening against the ambient term. The blocked area is black, which is wrong on a mirror; a hit colour is the next step. Open: game capture, cost | [R0 record](../research/ray-tracing/VQ-RT-R0/README.md) |
 | P1 | First look on Linux: the fork's path tracer renders the aircraft but not the game's own shaders. Decision, delegated by the owner: stop. Reopen if the fork gains ray-differential support for custom shaders | [P1 record](../research/ray-tracing/VQ-RT-P1/README.md) |
 | E4 | Stage 1 works on the lane: patch 0006 builds the caster scene in the engine and a box and the Stik cast traced shadows through it; known-answer fixture and feature-off identity hold. The revision is validation-clean and the game gives the same shadow through it behind `--rt_scene=engine`. Open: cost, stage 2 (drafted as patch 0008) and stage 3 | [E4 record](../research/ray-tracing/VQ-RT-E4/README.md) |
-| S2, S3, S4, S6, E2, X | Not started. S2's motion check is done in the probe on both seams and its cost table is in the E3 record | [E3 record](../research/ray-tracing/VQ-RT-E3/README.md#paired-runs) |
+| X1 | First Windows row on the RTX 3090: the lane with patches 0001 to 0011 builds with MinGW and passes all 41 steps of its evidence run, with the feature-off capture identical to the official engine. Everything traced costs 0.25 ms per frame at 1080p. Open: night, higher resolutions, export template and package, DLSS combination | [X1 record](../research/ray-tracing/VQ-RT-X1/README.md) |
+| S2, S3, S4, S6, E2, X2 to X4 | Not started. S2's motion check is done in the probe on both seams and its cost table is in the E3 record | [E3 record](../research/ray-tracing/VQ-RT-E3/README.md#paired-runs) |
 
 ### 6.1 Foundation
 

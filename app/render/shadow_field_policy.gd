@@ -23,7 +23,6 @@ var _prior_visibility: Array[bool] = []
 var _enabled := true
 var _revision := -1
 var _native_casters: Array[GeometryInstance3D] = []
-var _native_prior: Array[int] = []
 var _native_active := false
 var _diagnostics: Dictionary = {}
 
@@ -127,7 +126,6 @@ func _capture(field: Node3D, manager: Node) -> void:
 	_manager = manager
 	_planes.clear()
 	_native_casters.clear()
-	_native_prior.clear()
 	_diagnostics = {"active": false, "source_meshes": 0, "population_batches": 0,
 		"skipped_material": 0, "skipped_population_range": 0, "selected_cells": 0,
 		"shelter_meshes": 0, "skipped_shelter_range": 0, "skipped_shelter_budget": 0,
@@ -392,27 +390,51 @@ func _set_native_casters(active: bool) -> void:
 	if active == _native_active:
 		return
 	_notify_world_owners(&"yield_world_casters")
-	if active:
-		_native_prior.clear()
-		_diagnostics.enabled_from_off = 0
-		_diagnostics.already_casting = 0
-		for caster in _native_casters:
-			_native_prior.append(int(caster.cast_shadow) if is_instance_valid(caster) else -1)
-			if is_instance_valid(caster) and caster.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
-				caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_diagnostics.enabled_from_off = 0
+	_diagnostics.already_casting = 0
+	for caster in _native_casters:
+		if not is_instance_valid(caster):
+			continue
+		if active:
+			if caster.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 				_diagnostics.enabled_from_off += 1
-			elif is_instance_valid(caster):
+			else:
 				_diagnostics.already_casting += 1
-	else:
-		for index in mini(_native_casters.size(), _native_prior.size()):
-			var caster := _native_casters[index]
-			if is_instance_valid(caster) and _native_prior[index] >= 0:
-				caster.cast_shadow = _native_prior[index] as GeometryInstance3D.ShadowCastingSetting
-		_diagnostics.enabled_from_off = 0
-		_diagnostics.already_casting = 0
+		_request_cast(caster, &"field", active)
 	_native_active = active
 	_diagnostics.active = active
 	_notify_world_owners(&"resume_world_casters")
+
+
+## A shelter can serve both the directional field policy and a night work light.
+## Release the original cast setting only after the final source relinquishes it.
+static func apply_fixture_casters(previous: Array[GeometryInstance3D], requested: Array[GeometryInstance3D]) -> void:
+	if previous == requested: return
+	_notify_world_owners(&"yield_world_casters")
+	for caster in previous:
+		if is_instance_valid(caster) and caster not in requested:
+			_request_cast(caster, &"fixtures", false)
+	for caster in requested:
+		if is_instance_valid(caster) and caster not in previous:
+			_request_cast(caster, &"fixtures", true)
+	_notify_world_owners(&"resume_world_casters")
+
+
+static func _request_cast(caster: GeometryInstance3D, owner_id: StringName, wants_cast: bool) -> void:
+	const KEY := &"field_cast_owners"
+	var owners: Dictionary = caster.get_meta(KEY, {})
+	if wants_cast:
+		if owners.is_empty():
+			owners["original"] = caster.cast_shadow
+		owners[owner_id] = true
+		caster.set_meta(KEY, owners)
+		if caster.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			# Cloth is one deformed sheet; both faces must cast toward the nearby lamp.
+			caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if caster.get_meta("wind_cue_kind", "") == "flag" \
+				else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	elif owners.erase(owner_id) and owners.size() == 1:
+		caster.cast_shadow = owners.original
+		caster.remove_meta(KEY)
 
 
 static func _notify_world_owners(method: StringName) -> void:

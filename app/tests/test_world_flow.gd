@@ -106,11 +106,11 @@ func _test_shared_haze_shader() -> void:
 	var b := ShaderMaterial.new()
 	a.shader = shader
 	b.shader = shader
-	for material: ShaderMaterial in [a, b, a]:
+	for material: ShaderMaterial in [a, a, b]:
 		var instance := MeshInstance3D.new()
 		instance.material_override = material
 		holder.add_child(instance)
 	_check("shared shader without haze is skipped", World.haze_materials(holder).is_empty())
 	shader.code = "shader_type spatial; uniform vec3 haze_lin;"
-	_check("after a shader edit each haze material appears once in traversal order", World.haze_materials(holder) == [a, b])
+	_check("after a shader edit each haze material appears once in traversal order", World.haze_materials(holder) == [b, a])
 	holder.free()

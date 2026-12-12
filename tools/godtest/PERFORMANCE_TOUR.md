@@ -52,6 +52,8 @@ progress, resource counters and external samplers still run. Check
 mode and check `identity.diagnostics.gpu_polls_including_warmup` is zero. The report
 requires both receipts. Frame-phase time splits are unavailable in Separate mode.
 Use a fixed scale for a submission-cost trial and keep monitoring identical across arms.
+Read each arm's phase results for this deliberate mode change. The standard
+`godtest compare` command requires matching manifests and will flag the changed mode.
 
 `--graphics fixed` (the default) keeps the comparison workload: MSAA and other
 graphics options stay at the product defaults, and only scene detail, window and pacing come

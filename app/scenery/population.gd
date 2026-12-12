@@ -39,14 +39,15 @@ static func handles(id: String) -> bool:
 
 
 static func queue(batches: Dictionary, id: String, xf: Transform3D, seed: int, size: Vector3, foot_height: float = 0.0,
-		zone: String = "") -> void:
+		zone: String = "", companion_slot: int = -1) -> void:
 	var asset: String = ASSETS[id]
 	if OUTFITS.has(asset):
 		asset = _outfit_variant(batches, asset, zone)
 	if not batches.has(asset):
 		batches[asset] = []
 	xf.origin.y += foot_height
-	batches[asset].append({id = id, transform = xf, seed = seed, size = size, foot_height = foot_height, zone = zone})
+	batches[asset].append({id = id, transform = xf, seed = seed, size = size, foot_height = foot_height,
+		zone = zone, companion_slot = companion_slot})
 
 
 ## The next outfit for this pose and zone (round robin in placement order).
@@ -156,6 +157,7 @@ static func build(batches: Dictionary) -> Node3D:
 				if part_index == 0 and human and source.has("head"):
 					var placement: Transform3D = p.transform
 					people.append({asset = asset, index = i, seed = int(p.seed), id = str(p.id),
+						companion_slot = int(p.get("companion_slot", -1)),
 						role = _role(str(p.id), str(p.get("zone", ""))),
 						pivot = placement * fit * (source.head.pivot as Vector3),
 						basis = placement.basis.orthonormalized(), tint = tint, custom = custom})

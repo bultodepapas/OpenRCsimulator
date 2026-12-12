@@ -14,3 +14,8 @@ Wood060 and Metal038 downloaded 2026-10-20.
 Original files, without image modifications.
 Runtime shaders apply artistic aging, tint and restrained normal depth.
 See PROVENANCE.json for source URLs, archive identity and file hashes.
+
+weathered_rails_* are cropped from Weathered Brown Planks by Dimitrios Savva
+(photography) and Rico Cilliers (processing) at Poly Haven, CC0 1.0.
+https://polyhaven.com/a/weathered_brown_planks
+https://polyhaven.com/license

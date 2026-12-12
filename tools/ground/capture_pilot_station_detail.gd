@@ -10,9 +10,12 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var out := ""
+	var selected := PackedStringArray()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			out = arg.trim_prefix("--out=")
+		elif arg.begins_with("--views="):
+			selected = arg.trim_prefix("--views=").split(",", false)
 	if out.is_empty() or DirAccess.dir_exists_absolute(out):
 		push_error("--out must name a new directory")
 		quit(1)
@@ -24,7 +27,7 @@ func _run() -> void:
 	Clock.update(0.0)
 	RenderingServer.render_loop_enabled = false
 	var viewport := SubViewport.new()
-	viewport.size = Vector2i(1280, 720)
+	viewport.size = Vector2i(1920, 1080)
 	viewport.msaa_3d = Viewport.MSAA_4X
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
@@ -50,14 +53,20 @@ func _run() -> void:
 		["front", origin + Vector3(1.8, 1.25, -2.2), origin + Vector3(0, 0.30, 0), 48.0],
 		["rear", origin + Vector3(1.8, 1.45, 2.0), origin + Vector3(0, 0.25, 0), 48.0],
 		["joint", origin + Vector3(1.05, 0.85, -1.05), origin + Vector3(0.64, 0.48, -0.5), 48.0],
-		["floor", origin + Vector3(0.5, 1.3, 1.2), origin + Vector3(0, 0.06, 0), 48.0]]
+		["floor", origin + Vector3(0.5, 1.3, 1.2), origin + Vector3(0, 0.06, 0), 48.0],
+		["flightline", origin + Vector3(1.5, 4.3, -21), origin + Vector3(1.5, 0.7, 0), 49.0],
+		["west_pilot", origin + Vector3(-15.5, 1.55, -2.7), origin + Vector3(-13, 0.85, 0), 46.0],
+		["pilot_eye", origin + Vector3.UP * float(loaded.field.pilot.eye_height),
+			origin + Vector3(0, 1.0, -14), 55.0]]
 	var records := []
 	var rid := viewport.get_viewport_rid()
 	for view in views:
+		if not selected.is_empty() and not selected.has(view[0]):
+			continue
 		camera.position = view[1]
 		camera.look_at(view[2])
 		camera.fov = view[3]
-		for frame in 12:
+		for frame in 4:
 			await process_frame
 			RenderingServer.force_draw(false)
 		var path := out.path_join(str(view[0]) + ".png")
@@ -68,8 +77,13 @@ func _run() -> void:
 			eye = [camera.position.x, camera.position.y, camera.position.z], fov = camera.fov,
 			draws = RenderingServer.viewport_get_render_info(rid, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)})
 	var mesh: Mesh = barrier.get_node("Station").mesh
+	if not selected.is_empty() and records.size() != selected.size():
+		push_error("Unrecognised or repeated station view")
+		quit(1)
+		return
 	var report := {complete = true, adapter = RenderingServer.get_video_adapter_name(),
 		method = RenderingServer.get_current_rendering_method(), records = records,
+		scenery_quality = world.get_node("Scenery").get_meta("stats").quality if world.has_node("Scenery") else "off",
 		station_triangles = mesh.surface_get_array_len(0) / 3, station_surfaces = mesh.get_surface_count(),
 		builder_sha256 = FileAccess.get_sha256("res://render/pilot_station.gd")}
 	var file := FileAccess.open(out.path_join("capture.json"), FileAccess.WRITE)

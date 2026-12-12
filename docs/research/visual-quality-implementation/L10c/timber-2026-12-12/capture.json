@@ -1,0 +1,245 @@
+{
+  "field": "default",
+  "platform": "Linux x86_64, Xvfb",
+  "engine": "4.8-beta2 (official)",
+  "engine_revision": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+  "adapter": "llvmpipe (LLVM 20.1.2, 256 bits)",
+  "method": "gl_compatibility",
+  "viewport_px": [
+    1920,
+    1080
+  ],
+  "msaa": 4,
+  "capture_script": "tools/ground/capture_barrier_detail.gd",
+  "capture_script_sha256": "24b425dc1124d414c06d356448a513cc3c438b35d7fff99024173278bf1216c4",
+  "near_m": 0.0299999993294477,
+  "far_m": 21000.0,
+  "before": {
+    "barrier_triangles": 38120,
+    "barrier_surfaces": 1,
+    "plants": 48,
+    "plant_source_triangles": 16366
+  },
+  "after": {
+    "barrier_triangles": 36680,
+    "barrier_surfaces": 1,
+    "plants": 48,
+    "plant_source_triangles": 7895
+  },
+  "before_sources": {
+    "res://render/flightline_barrier.gd": "b12f06cda97698ec0b1c72ccd544112aef6b1cbd6c894fdb2fff5a32d59060c5",
+    "res://render/flightline_barrier.gdshader": "1b4cc342fe37d1823aae5d14d1c06befdfcbe00e974aa60f0fbf566daad17eb3",
+    "res://render/flightline_barrier_detail.gd": "881da6550eab19ddba53d71dff6ae7aff789f55b9c4cd1e7544eb5ba98eea64a",
+    "res://render/flightline_barrier_foliage.gdshader": "01e8725624361f950c4581d4fb901d1b451b7ff3938adecef70d2bfc8705c1b0",
+    "res://render/flightline_barrier_planting.gd": "9ed3b4d711545624c900af76d2048e5e220cfe11bd749cfb504306424c630544",
+    "res://render/flightline_barrier_soil.gdshader": "8f65d6b3c954af669fcb6ff1a61b726a200ea0c5086330cae9a2be179b8345fa"
+  },
+  "after_sources": {
+    "res://render/flightline_barrier.gd": "bdd4135013954cbbdbccb23471a25d7548aab0a9e6dba8ce1d5e2d1b11f05762",
+    "res://render/flightline_barrier.gdshader": "f32625bf2ae92ff93315d7cc89ed3199f4b98e3248f39b19e74ed6811abeaef7",
+    "res://render/flightline_barrier_detail.gd": "c7bfcb96a3f551bfc7aa2b641120c9a1540b3ab45ebdfe89378338ea0916d674",
+    "res://render/flightline_barrier_foliage.gdshader": "24a5cc43ce47026052866b16c9c5a8e5f858c3a59fd164dd755d5a8d9cd54d1a",
+    "res://render/flightline_barrier_planting.gd": "809329a338aab027313dabb1fc638a49ed4a51ee4e765b8c1a759f63d7fa10de",
+    "res://render/flightline_barrier_soil.gdshader": "ab41fa678ac6845896fbc7f147d072c4a4978b96415fc078ad58b888781225e0"
+  },
+  "views": [
+    {
+      "view": "foot",
+      "eye": [
+        3.45000004768372,
+        0.319999992847443,
+        -3.95000004768372
+      ],
+      "target": [
+        3.09999990463257,
+        0.109999999403954,
+        -4.5
+      ],
+      "fov_deg": 52.0,
+      "draws_before": 102,
+      "draws_after": 102,
+      "before_png_sha256": "beb88f22894b1e8006026985096475eeb10a186ece3e13d543c10adc4a06f7e0",
+      "after_png_sha256": "49f1622f944bf539afbd729bd5acf70df8652721d3f514aa9a574355b901fffd"
+    },
+    {
+      "view": "detail",
+      "eye": [
+        3.5,
+        0.949999988079071,
+        -3.40000009536743
+      ],
+      "target": [
+        2.70000004768372,
+        0.389999985694885,
+        -4.5
+      ],
+      "fov_deg": 48.0,
+      "draws_before": 90,
+      "draws_after": 90,
+      "before_png_sha256": "4e800a20df5e531bfe36dd882f5e5cbb26f7abfeb5c7b42382937949ff222f37",
+      "after_png_sha256": "8367c98d3f9c26796c493fe1cf81d7091c36edfc3b2ada9a1ad16194a08a7d9b"
+    },
+    {
+      "view": "rear",
+      "eye": [
+        3.5,
+        0.949999988079071,
+        -5.59999990463257
+      ],
+      "target": [
+        2.70000004768372,
+        0.389999985694885,
+        -4.5
+      ],
+      "fov_deg": 48.0,
+      "draws_before": 273,
+      "draws_after": 273,
+      "before_png_sha256": "35b9b695b53295b42542297a4a6db549a97a671970714bbff20e5c73c86bd4e4",
+      "after_png_sha256": "423a2acafb7b29696c75787b771265199ba63060720437b59d383a2170fddced"
+    },
+    {
+      "view": "flightline",
+      "eye": [
+        9.0,
+        1.70000004768372,
+        1.0
+      ],
+      "target": [
+        0.0,
+        0.349999994039536,
+        -4.5
+      ],
+      "fov_deg": 55.0,
+      "draws_before": 120,
+      "draws_after": 120,
+      "before_png_sha256": "2a53a7986e00afa522de39abea7d813de38ad4a9476539ab4dcc4db24ca49c30",
+      "after_png_sha256": "d0859dea75b466b53c1985deacf80dd67a36630128873dbc642ee8d12ac540a0"
+    },
+    {
+      "view": "pilot",
+      "eye": [
+        0.0,
+        1.70000004768372,
+        0.0
+      ],
+      "target": [
+        25.0,
+        0.300000011920929,
+        -15.0
+      ],
+      "fov_deg": 50.0,
+      "draws_before": 178,
+      "draws_after": 178,
+      "before_png_sha256": "cf5b7d1072ad2f40b96ea8ec0b2dd6708660a4707f3b16beeedc492900801a6e",
+      "after_png_sha256": "fea730c3b614d08a14658e5642d64b029d55f02af6d7c37f4d302129cc66a60e"
+    },
+    {
+      "view": "gate",
+      "eye": [
+        0.0,
+        1.29999995231628,
+        -1.29999995231628
+      ],
+      "target": [
+        0.0,
+        0.150000005960464,
+        -4.5
+      ],
+      "fov_deg": 60.0,
+      "draws_before": 161,
+      "draws_after": 161,
+      "before_png_sha256": "e9e7d7df699047636fff87fd28619c3bedcb54c63a25b731d6239d91436a8c2f",
+      "after_png_sha256": "486db76b328f02732927dac9ee5b7b406fd2012c858381e24c3a10e43a8a674e"
+    },
+    {
+      "view": "bank",
+      "eye": [
+        7.0,
+        0.400000005960464,
+        -2.59999990463257
+      ],
+      "target": [
+        3.5,
+        0.100000001490116,
+        -4.5
+      ],
+      "fov_deg": 62.0,
+      "draws_before": 147,
+      "draws_after": 147,
+      "before_png_sha256": "df5dff23685b5be9cc61d9e0233c26fa9e73a0b476279d75dd1973866a648943",
+      "after_png_sha256": "28e8cc24997c766b9152d9e2ec29236c513ccaf6911df6060f72af4d70544490"
+    },
+    {
+      "view": "overhead",
+      "eye": [
+        2.5,
+        7.0,
+        -4.48999977111816
+      ],
+      "target": [
+        2.5,
+        0.0,
+        -4.5
+      ],
+      "fov_deg": 60.0,
+      "draws_before": 69,
+      "draws_after": 69,
+      "before_png_sha256": "09b90c6b4735b701edde5cd6b387ff66e3c43d68a2cdfab18718ce6930335edc",
+      "after_png_sha256": "4f421228dd38abd7bad2b49e6d8e52386627fe50d3a800856dcb9e4adbbd6890"
+    }
+  ],
+  "runway_ablation": {
+    "tool": "tools/ground/check_windsock.py --cue flightline_barrier",
+    "viewport_px": [
+      960,
+      540
+    ],
+    "views_per_run": 5,
+    "runs": [
+      "first",
+      "repeat",
+      "scenery"
+    ],
+    "independent_repeat_identical": true,
+    "protected_pixels_by_direction": {
+      "pilot_left": 22740,
+      "pilot_right": 22740
+    },
+    "clipped_white_pixels_max": 0
+  },
+  "checked_scripts": {
+    "test_flightline_barrier": {
+      "completion": "265 checks, 0 failed",
+      "source_sha256": "619c29c348af8955fb9c96c1d9f66ae98bc122b67787d5d2b338e1d72f2e24b4"
+    },
+    "test_flightline_barrier_data": {
+      "completion": "144 checks, 0 failed",
+      "source_sha256": "2fa81a7bb9f95439d2195509b3252384d83fb980fa2151875027e91c2adea44b"
+    },
+    "test_flight_cue_shadows": {
+      "completion": "20 checks, 0 failed",
+      "source_sha256": "1cf442b83e93e78ba5007e785eb0d9f71acc4e7f7ab2142f7d4247824537608a"
+    },
+    "test_scenery_destruction": {
+      "completion": "scenery destruction: 78 checks, 0 failures",
+      "source_sha256": "ea1ce67d64cc00184f31e9c3aa18004ad8916199465baedccb628f1d2d2123f9"
+    },
+    "test_field_projected_shadows": {
+      "completion": "Field projected-shadow regression: 62 checks, 0 failed",
+      "source_sha256": "4f474c2c85d1f45a881ac53a983546bb7fd179239cc6ab16d375374942d02990"
+    }
+  },
+  "material_tag_panels": {
+    "gl_compatibility": {
+      "cases": 15,
+      "failures": 0,
+      "max_channel_error_255": 0.0
+    },
+    "forward_plus": {
+      "cases": 15,
+      "failures": 0,
+      "max_channel_error_255": 0.0
+    }
+  },
+  "material_tag_test_sha256": "788fd95d128c42607829ed12edbc4b08c5a02fe97eac469a54c084720d615f0a"
+}

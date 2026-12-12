@@ -42,10 +42,39 @@ func _initialize() -> void:
 	_test_ranking_and_revocation_order()
 	_test_stable_id_tie_break()
 	_test_quality_changes_and_bounds()
+	_test_fitted_tape_reservation()
 	_test_unregister_and_weak_cleanup()
 	_test_reentrant_submission()
 	print("lighting scene budget checks=%d failures=%d" % [_checks, _failures])
 	quit(1 if _failures > 0 else 0)
+
+
+func _test_fitted_tape_reservation() -> void:
+	var world := World3D.new()
+	var budget = Budget.for_world(world)
+	var fitted := Probe.new("fitted")
+	var stock := Probe.new("stock")
+	budget.register_owner(fitted, fitted.stable_id, Budget.PUBLISH_METHOD, true)
+	budget.register_owner(stock, stock.stable_id)
+	budget.submit(fitted, _request(0, 1.0, 20, 20))
+	budget.submit(stock, _request(0, 5.0, 20, 20))
+	_check("Standard fitted owner adds one tape, while VFX stays capped", fitted.grant.spill_lights == 3
+		and fitted.grant.vfx_anchors == 2 and stock.grant.spill_lights == 0 and budget.receipt().spill_limit == 3)
+	budget.submit(stock, _request(1, 5.0, 20, 20))
+	_check("a higher-ranked stock owner cannot spend the fitted slot", stock.grant.spill_lights == 2 and fitted.grant.spill_lights == 0 and budget.receipt().spill_limit == 2)
+	budget.set_quality("high")
+	budget.submit(fitted, _request(2, 1.0, 20, 20))
+	_check("High fitted owner can present both strips inside the existing world cap", fitted.grant.spill_lights == 4 and stock.grant.spill_lights == 0 and budget.receipt().spill_limit == 4)
+	var flash := _request(2, 1.0, 2, 0)
+	flash["strobe"] = true
+	budget.submit(fitted, flash)
+	flash.priority = 3
+	budget.submit(stock, flash)
+	_check("one world flash slot follows owner ranking", stock.grant.has("strobe") and not fitted.grant.has("strobe"))
+	budget.set_quality("low")
+	_check("Low withdraws fitted grants and the world flash slot", fitted.grant.spill_lights == 0 and not stock.grant.has("strobe") and budget.receipt().spill_limit == 0)
+	budget.unregister_owner(fitted)
+	budget.unregister_owner(stock)
 
 
 func _test_world_identity() -> void:

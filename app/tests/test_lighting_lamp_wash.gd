@@ -45,6 +45,9 @@ func _run() -> void:
 	_test_modes_and_no_work(stage)
 	_test_lifetime(stage)
 	_test_owner_grants(stage)
+	_test_separate_nav_cones(stage)
+	_test_directional_flash(stage)
+	_test_tail_priority(stage)
 	_test_two_aircraft(stage)
 	_test_stock_kit(stage)
 	stage.free()
@@ -266,6 +269,113 @@ func _test_owner_grants(stage: Node3D) -> void:
 	actor.free()
 
 
+func _test_separate_nav_cones(stage: Node3D) -> void:
+	Policy.apply({"aircraft_lighting_quality": "standard"})
+	var actor := _actor(stage, "SeparateNavCones", true, [])
+	var kit := actor.get_node("NightKit") as Node3D
+	var left := kit.get_node("nav_left") as MeshInstance3D
+	var right := kit.get_node("nav_right") as MeshInstance3D
+	kit.get_node("nav_tail").visible = false
+	left.set_meta("lamp_aperture_offset_m", 0.003)
+	var profile := _profile(["nav_left", "nav_right"])
+	profile.version = 2
+	profile["installation"] = "fitted"
+	var vfx := Vfx.new()
+	vfx.configure(actor, kit, profile)
+	vfx.set_mode("nav")
+	_check("explicit nav cones are lazy until eligible", int(vfx.budget_info().nav_spots_allocated) == 0)
+	vfx.advance(BETWEEN_S, _telemetry())
+	var port := left.get_node_or_null("nav_spill") as SpotLight3D
+	var starboard := right.get_node_or_null("nav_spill") as SpotLight3D
+	_check("one grant per navigation aperture, with no centroid wash", port != null and starboard != null and _wash(kit) == null and _grant(vfx) == 2)
+	if port != null and starboard != null:
+		_check("each cone retains its lens color", port.light_color.is_equal_approx(_nav_color("nav_left")) and starboard.light_color.is_equal_approx(_nav_color("nav_right")))
+		_check("port starts at the aperture and each cone faces outboard", port.global_position.is_equal_approx(left.global_position + Vector3.LEFT * 0.003)
+			and (-port.global_basis.z).dot(Vector3.LEFT) > 0.999 and (-starboard.global_basis.z).dot(Vector3.RIGHT) > 0.999)
+		var traced := _telemetry()
+		traced["raster_navigation"] = false
+		vfx.advance(BETWEEN_S, traced)
+		_check("traced aircraft ownership withdraws both raster-only cones", _grant(vfx) == 0 and not port.visible and not starboard.visible)
+		vfx.advance(BETWEEN_S, _telemetry())
+		vfx.set_mode("off")
+		_check("power off releases both grants immediately", _grant(vfx) == 0 and not port.visible and not starboard.visible)
+		left.visible = false
+		vfx.set_mode("nav")
+		_check("hidden port stays dark independently while starboard reuses its light", _grant(vfx) == 1 and not port.visible and starboard.visible and right.get_node("nav_spill") == starboard)
+		vfx.advance(BETWEEN_S, _telemetry(10000.0))
+		_check("distance releases the remaining receiver light", _grant(vfx) == 0 and not starboard.visible)
+	vfx.dispose()
+	_check("source-owned cone nodes are released on dispose", not left.has_node("nav_spill") and not right.has_node("nav_spill"))
+	actor.free()
+
+
+func _test_tail_priority(stage: Node3D) -> void:
+	Policy.apply({"aircraft_lighting_quality": "standard"})
+	var actor := _actor(stage, "TailPriority", true, ["strip_left"])
+	var kit := actor.get_node("NightKit") as Node3D
+	var profile := _profile(["nav_left", "nav_right", "nav_tail", "strip_left"])
+	profile.version = 2
+	profile["installation"] = "fitted"
+	var vfx := Vfx.new()
+	vfx.configure(actor, kit, profile)
+	vfx.set_mode("all")
+	vfx.advance(BETWEEN_S, _telemetry())
+	var tape := kit.get_node_or_null("strip_left/strip_spill_left") as SpotLight3D
+	_check("in ALL the fitted strip takes priority over tail projection", tape != null and tape.visible
+		and not kit.has_node("nav_tail/nav_spill") and _grant(vfx) == 3)
+	vfx.set_mode("nav")
+	vfx.advance(BETWEEN_S, _telemetry())
+	var tail := kit.get_node_or_null("nav_tail/nav_spill") as SpotLight3D
+	_check("NAV uses the spare fitted slot for the white aft aperture", tail != null and tail.visible and tail.light_color == Color.WHITE
+		and (-tail.global_basis.z).dot(Vector3.BACK) > 0.999 and not tape.visible and _grant(vfx) == 3)
+	vfx.set_mode("all")
+	vfx.advance(BETWEEN_S, _telemetry())
+	_check("returning the tape grant extinguishes the tail projection", tail != null and not tail.visible and tape.visible and _grant(vfx) == 3)
+	vfx.dispose()
+	actor.free()
+
+
+func _test_directional_flash(stage: Node3D) -> void:
+	Policy.apply({"aircraft_lighting_quality": "standard", "aircraft_lighting_reduced_flashes": false})
+	var actor := _actor(stage, "DirectionalFlash", true, [])
+	var kit := actor.get_node("NightKit") as Node3D
+	var nav := kit.get_node("nav_left") as MeshInstance3D
+	var paired := kit.get_node("strobe_left") as MeshInstance3D
+	paired.transform = nav.transform
+	paired.set_meta("lamp_aperture_offset_m", 0.001)
+	nav.set_meta("lamp_aperture_offset_m", 0.001)
+	kit.get_node("strobe_right").visible = false
+	for id: String in ["strobe_dorsal", "strobe_ventral"]:
+		var normal := Vector3.UP if id == "strobe_dorsal" else Vector3.DOWN
+		var beacon := Lights.bulb(id, Color.RED, normal * 0.1, 0.01, Lights.LED_RADIANCE, Lights.STROBE)
+		beacon.basis = Lights._mount_basis(normal)
+		beacon.visible = false
+		kit.add_child(beacon)
+	var vfx := Vfx.new()
+	vfx.drive_stock(actor, kit, BETWEEN_S, 1.0, 0.0, 1.0, 100)
+	var port := nav.get_node_or_null("nav_spill") as SpotLight3D
+	var steady := port.light_energy if port != null else 0.0
+	vfx.drive_stock(actor, kit, FLASH_PEAK_S, 1.0, 0.0, 1.0, 100)
+	_check("a shared aperture adds white pulse radiance to the real port source", steady > 0.0 and port.light_energy > steady * 1.9
+		and port.light_color.g > 0.5 and not paired.has_node("strobe_spill") and not vfx.budget_info().scene_grant.has("strobe"))
+	for id: String in ["strobe_dorsal", "strobe_ventral"]:
+		var beacon := kit.get_node(id) as MeshInstance3D
+		beacon.visible = true
+		vfx.drive_stock(actor, kit, SECOND_PULSE_S, 1.0, 0.0, 1.0, 100)
+		var spot := beacon.get_node_or_null("strobe_spill") as SpotLight3D
+		_check(id + " uses the independent flash slot at its own red aperture", spot != null and spot.visible and spot.light_color == Color.RED
+			and (-spot.global_basis.z).dot(beacon.global_basis.y) > 0.999 and _grant(vfx) == 2)
+		vfx.drive_stock(actor, kit, BETWEEN_S, 1.0, 0.0, 1.0, 100)
+		_check(id + " releases the flash slot between pulses", spot != null and not spot.visible and not vfx.budget_info().scene_grant.has("strobe"))
+		Policy.apply({"aircraft_lighting_quality": "standard", "aircraft_lighting_reduced_flashes": true})
+		vfx.drive_stock(actor, kit, BETWEEN_S, 1.0, 0.0, 1.0, 100)
+		_check(id + " remains steady when reduced flashes holds the visible diode on", spot != null and spot.visible and spot.light_energy > 0)
+		Policy.apply({"aircraft_lighting_quality": "standard", "aircraft_lighting_reduced_flashes": false})
+		beacon.visible = false
+	vfx.dispose()
+	actor.free()
+
+
 func _test_two_aircraft(stage: Node3D) -> void:
 	for quality: String in ["low", "standard", "high"]:
 		Policy.apply({"aircraft_lighting_quality": quality})
@@ -397,10 +507,25 @@ func _test_stock_kit(stage: Node3D) -> void:
 		return
 	var model: Node3D = built.root
 	stage.add_child(model)
+	var raster := Vfx.new()
+	raster.drive_stock(model, null, STOCK_BETWEEN_S, 8.0, 5.0, 1.0, 100)
+	_check("stock raster daylight leaves the kit and lights unallocated", not model.has_node("NightKit") and _grant(raster) == 0)
 	var stock := LampWash.new()
 	stock.drive(model, null, STOCK_FLASH_S, 8.0, 5.0)
 	_check("no kit (never night yet): nothing is created", stock.light == null)
 	var kit: Node3D = Lights.attach(model)
+	raster.drive_stock(model, kit, STOCK_BETWEEN_S, 8.0, 5.0, 1.0, 100)
+	var port := kit.get_node_or_null("nav_left/nav_spill") as SpotLight3D
+	var starboard := kit.get_node_or_null("nav_right/nav_spill") as SpotLight3D
+	_check("stock raster flight uses both world grants for opposite colors", _grant(raster) == 2
+		and port != null and starboard != null and port.visible and starboard.visible
+		and port.light_color.r > port.light_color.g and starboard.light_color.g > starboard.light_color.r)
+	Lights.set_mode(kit, "off")
+	raster.drive_stock(model, kit, STOCK_BETWEEN_S, 8.0, 5.0, 0.0, 100)
+	_check("turning off stock returns its grants", _grant(raster) == 0)
+	raster.dispose()
+	_check("switching to legacy traced lighting releases raster children", not kit.has_node("nav_left/nav_spill"))
+	Lights.set_mode(kit, "all")
 	var strobe := kit.get_node_or_null("strobe_left") as MeshInstance3D
 	_check("the stock strobe bulbs carry the STROBE vector on sim_clock", strobe != null
 		and strobe.get_surface_override_material(0) == null

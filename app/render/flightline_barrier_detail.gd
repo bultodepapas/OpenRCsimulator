@@ -1,6 +1,7 @@
 ## L10c-R4: shaped timber, fastened galvanized saddles and formed post caps.
 ## Every fitting stays inside its parent's damage range and the original cue envelope.
 extends RefCounted
+const Palette = preload("res://scenery/palette.gd")
 const MeshKit = preload("res://scenery/mesh_kit.gd")
 
 # The low green channel tags newly fitted zinc hardware in the shared shader.
@@ -13,8 +14,10 @@ static func append(kit: MeshKit, part: Dictionary, index: int) -> void:
 	var size: Vector3 = part.size
 	var centre: Vector3 = part.base + Vector3.UP * size.y * 0.5
 	if part.profile == "wood":
-		# Red selects timber in the shared material and varies its weathering per board.
-		var timber := Color(0.72 + 0.18 * float((index * 37) % 101) / 100.0, 0.46, 0.28)
+		# Each rail retains its saw cut and exposure when another piece is removed.
+		var seed := str(part.id).hash()
+		# Broken pieces also use these channels directly as their display colour.
+		var timber := Color(0.54 + 0.22 * Palette.hash01(seed, 11), 0.37 + 0.16 * Palette.hash01(seed, 23), 0.28)
 		var saved := kit.xf
 		kit.xf = Transform3D(Basis(Vector3.BACK, -PI * 0.5), centre)
 		_timber(kit, Vector3(size.y, size.x - 0.092, size.z), timber, index)
@@ -35,8 +38,10 @@ static func append(kit: MeshKit, part: Dictionary, index: int) -> void:
 ## The 6 mm end clearance exposes the cut and gives the saddle a plausible bearing gap.
 static func _timber(kit: MeshKit, size: Vector3, color: Color, index: int) -> void:
 	var h := size * 0.5
-	var bevel := 0.0025
+	var bevel := lerpf(0.0015, 0.004, Palette.hash01(index, 4))
 	var section := _section(h.x, h.z, bevel)
+	# On a few boards one dressed edge runs out into a shallow wane midway along the span.
+	var wane := maxf(0.0, Palette.hash01(index, 6) - 0.55) * 0.018
 	var bow_x := (float((index * 17) % 11) - 5.0) * 0.0009
 	var bow_z := (float((index * 23) % 13) - 6.0) * 0.0008
 	var twist := (float((index * 19) % 9) - 4.0) * 0.004
@@ -46,7 +51,10 @@ static func _timber(kit: MeshKit, size: Vector3, color: Color, index: int) -> vo
 		var crown := sin(t * PI)
 		var ring := PackedVector3Array()
 		for p: Vector2 in section:
-			var shaped := p.rotated(twist * crown)
+			var edge := p
+			if edge.x < -h.x * 0.7 and edge.y > 0.0:
+				edge.x += wane * crown
+			var shaped := edge.rotated(twist * crown)
 			ring.append(Vector3(shaped.x + bow_x * crown, lerpf(-h.y, h.y, t), shaped.y + bow_z * crown))
 		rings.append(ring)
 	for station: int in 2:
@@ -54,10 +62,10 @@ static func _timber(kit: MeshKit, size: Vector3, color: Color, index: int) -> vo
 			var next := (side + 1) % 8
 			kit.quad(rings[station][side], rings[station + 1][side],
 				rings[station + 1][next], rings[station][next], color)
-	kit.poly(rings[0], color.darkened(0.12))
+	kit.poly(rings[0], color)
 	var far_end := rings[2].duplicate()
 	far_end.reverse()
-	kit.poly(far_end, color.darkened(0.12))
+	kit.poly(far_end, color)
 
 
 ## A folded U saddle bears the timber's underside and cheeks, then meets the post face.
@@ -73,15 +81,16 @@ static func _rail_saddle(kit: MeshKit, centre: Vector3, size: Vector3, end: floa
 	kit.box(Vector3(0.12, 0.002, size.z + 0.004),
 		Vector3(cheek_x, centre.y - size.y * 0.5 - 0.001, 0.0), STEEL_EDGE, true)
 	for side: float in [-1.0, 1.0]:
-		kit.box(Vector3(0.12, cheek_height, 0.002),
-			Vector3(cheek_x, centre.y, side * cheek_z), STEEL, true)
 		var saved := kit.xf
+		kit.xf = Transform3D(Basis.from_scale(Vector3(-end, 1, side)),
+			Vector3(post_face_x, centre.y, side * cheek_z))
+		_saddle_cheek(kit, cheek_height)
 		var bolt_x := cut_x - end * 0.070
 		kit.xf = Transform3D(Basis(Vector3.RIGHT, side * PI * 0.5),
 			Vector3(bolt_x, centre.y, side * (cheek_z + 0.001)))
-		kit.cylinder(0.009, 0.009, 0.0013, 10, Vector3.ZERO, STEEL_EDGE)
+		kit.cylinder(0.009, 0.009, 0.0013, 8, Vector3.ZERO, STEEL_EDGE)
 		if side > 0.0:
-			kit.cylinder(0.0072, 0.0025, 0.0034, 10, Vector3(0, 0.0013, 0), BOLT)
+			kit.cylinder(0.0072, 0.0025, 0.0034, 8, Vector3(0, 0.0013, 0), BOLT)
 		else:
 			kit.cylinder(0.0065, 0.0065, 0.0034, 6, Vector3(0, 0.0013, 0), BOLT)
 		kit.xf = saved
@@ -92,8 +101,24 @@ static func _rail_saddle(kit: MeshKit, centre: Vector3, size: Vector3, end: floa
 			Vector3(flange_x, centre.y, flange_z), STEEL, true)
 		kit.xf = Transform3D(Basis(Vector3.RIGHT, side * PI * 0.5),
 			Vector3(flange_x, centre.y, side * 0.0393))
-		kit.cylinder(0.004, 0.0036, 0.0006, 8, Vector3.ZERO, BOLT)
+		kit.cylinder(0.004, 0.0036, 0.0006, 6, Vector3.ZERO, BOLT)
 		kit.xf = saved
+
+
+## The stamped cheek narrows towards its free end. The folded edge catches a fine highlight.
+static func _saddle_cheek(kit: MeshKit, height: float) -> void:
+	var h := height * 0.5
+	var face := PackedVector3Array([
+		Vector3(0, -h, 0.001), Vector3(0.061, -h, 0.001),
+		Vector3(0.105, -h * 0.62, 0.001), Vector3(0.115, -h * 0.32, 0.001),
+		Vector3(0.115, h * 0.32, 0.001), Vector3(0.105, h * 0.62, 0.001),
+		Vector3(0.061, h, 0.001), Vector3(0, h, 0.001)])
+	kit.poly(face, STEEL)
+	var fold := Vector3(0, 0, -0.002)
+	for i in face.size():
+		var a := face[i]
+		var b := face[(i + 1) % face.size()]
+		kit.quad(a, a + fold, b + fold, b, STEEL_EDGE)
 
 
 ## Pressed galvanized cap: 12 mm skirt, narrow gasket seam and a shallow four-way crown.

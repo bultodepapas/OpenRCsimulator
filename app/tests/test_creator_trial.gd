@@ -468,6 +468,13 @@ func _presentation(payload: Dictionary, plain: Dictionary) -> void:
 		repainted = solid.duplicate(true)
 		repainted.identity.appearance = {"mode": "original"}
 		check("an edited paint pin is refused", not CreatorTrial.verify(repainted).ok)
+	painted.creator_appearance["led_kit"] = "fitted_v1"
+	var fitted: Dictionary = CreatorTrial.freeze(painted)
+	check("kit selection pins the source, placement and fitter in trial identity", fitted.ok and CreatorTrial.verify(fitted).ok
+		and fitted.identity.trial_id != solid.identity.trial_id and fitted.identity.raw_sha256 == solid.identity.raw_sha256)
+	if fitted.ok:
+		fitted.creator.appearance["led_kit"] = "none_v1"
+		check("kit removal after freeze is refused", not CreatorTrial.verify(fitted).ok)
 	painted.creator_appearance = {"mode": "solid", "color": "red"}
 	check("an invalid paint is refused", not CreatorTrial.freeze(painted).get("ok", false))
 	painted.creator_appearance = "solid"

@@ -13,12 +13,14 @@ const Spec := preload("res://spec.gd")
 const Scripted := preload("res://sim/scripted.gd")
 const NativeFallback := preload("res://app_state/native_fallback.gd")
 const Frames := preload("res://render/frames.gd")
+const QuitTrace := preload("res://render/quit_trace.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
 const CreatorVisual := preload("res://workshop/creator/visual_builder.gd")
 const CreatorTrial := preload("res://workshop/creator/trial.gd")
 const AircraftLightingRig := preload("res://render/lighting/aircraft_lighting_rig_3d.gd")
 const LightingProfile := preload("res://render/lighting/lighting_profile.gd")
 const LampWash := preload("res://render/lighting/lamp_wash.gd")
+const LightingVfx := preload("res://render/lighting/lighting_vfx.gd")
 const GroundGear := preload("res://render/ground_gear.gd")
 const TimberVisualMotion := preload("res://aircraft/timber_visual_motion.gd")
 const PropellerBlur := preload("res://render/propeller_blur.gd")
@@ -511,7 +513,8 @@ var _shadow_cli_override := false
 var _shadow_preference := ""
 var _shadow_settings_revision := -1
 var _night_kit: Node3D # FW-35c: lazy presentation kit; state belongs to this flight.
-var _stock_wash := LampWash.new() # FW-RGB-18C: the stock kit's one lamp-wash light (a rig's VFX owns its own).
+var _stock_wash := LampWash.new() # Stock carried-light representation understood by the RT selector.
+var _stock_navigation: LightingVfx
 var _rgb_lighting: Node3D
 var _rgb_applied_rig_id := 0
 var _rgb_applied_mode := ""
@@ -620,6 +623,8 @@ func _ready() -> void:
 			add_child(log_host)
 			log_host.start(user_args)
 			return
+	if _user_args().has("quit_trace"):
+		QuitTrace.enable(get_tree())
 	if startup_checkpoint.is_valid():
 		process_mode = Node.PROCESS_MODE_DISABLED
 	await _prepare_flight()
@@ -1611,7 +1616,7 @@ func _process(delta: float) -> void:
 	var visual_clock_s: float = session.sim.time()
 	if _frametimes_scripted_fixed:
 		visual_clock_s = _frametimes_elapsed
-	World.update(_env, visual_clock_s, _render_wind(visual_clock_s), _last_render_pose.get("pos"), _camera) # deterministic wind and field-world adaptation
+	World.update(_env, visual_clock_s, _render_wind(visual_clock_s), _last_render_pose.get("pos"), _camera, not _trace_carried_lights()) # deterministic wind and field-world adaptation
 	_update_aircraft_lights(visual_clock_s, false)
 	_frame_times.append(delta)
 	if _frame_times.size() > Hud.FRAMES:
@@ -1663,6 +1668,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_rgb_lighting):
 		var lighting_airspeed := float(_observer_air(sim.state, sim.time()).get("V", 0.0)) if _lighting_reacts_to_airspeed else 0.0
 		_rgb_lighting.advance(lighting_clock_s, {
+			"raster_navigation": not _trace_carried_lights(),
 			"lighting_priority": 100, # Preserve the player's decorative grant before companion shows.
 			"throttle": session.propulsion_throttle(),
 			"speed_mps": (_last_render_pose.get("vel", Vector3.ZERO) as Vector3).length(),
@@ -2551,9 +2557,16 @@ func _update_aircraft_lights(clock_s: float = -1.0, force_rgb := true) -> void:
 	if _aircraft_lights.update(World.aircraft_local_seconds(lighting_config, clock_s),
 			1.0 if elevation < World.NIGHT_KIT_BELOW_SUN_DEG else 0.0):
 		_aircraft_lights_hud_dirty = true
+	var distance := _camera.global_position.distance_to(_airplane.root.global_position) if is_instance_valid(_camera) else 0.0
 	if is_instance_valid(_rgb_lighting):
-		_stock_wash.release()
+		_release_stock_navigation()
 		_apply_rgb_lighting_mode(force_rgb)
+		# The integrated lane recognizes the established carried omni. Keep that single owner
+		# while it handles local lamps. Compositor-only and fallback sessions use raster spill.
+		if _trace_carried_lights() and is_instance_valid(_rgb_lighting.kit) and _rgb_lighting.kit.get_meta("installation", "legacy") != "legacy":
+			_stock_wash.drive(_airplane.root, _rgb_lighting.kit, clock_s, World.Exposure.last, distance)
+		else:
+			_stock_wash.release()
 		return
 	if not is_instance_valid(_night_kit) and _aircraft_lights.active_mode != "off":
 		_night_kit = World.AircraftLights.attach(_airplane.root)
@@ -2563,10 +2576,25 @@ func _update_aircraft_lights(clock_s: float = -1.0, force_rgb := true) -> void:
 		World.AircraftLights.set_mode(_night_kit, _aircraft_lights.active_mode)
 	World.AircraftLights.set_emission_mode(World.AircraftLights.prepare_emission(_airplane.root),
 		_aircraft_lights.active_mode, _aircraft_lights.gain)
-	# FW-RGB-18C: once per frame on clock_s, the simulation time the bulbs' strobes read as sim_clock. A hidden kit
-	# (OFF, AUTO daylight, crash hand-over) or Low returns at once.
-	_stock_wash.drive(_airplane.root, _night_kit, clock_s, World.Exposure.last,
-		_camera.global_position.distance_to(_airplane.root.global_position) if is_instance_valid(_camera) else 0.0)
+	if _trace_carried_lights() or (not workshop_trial.is_empty() and not _creator_trial()):
+		_release_stock_navigation()
+		_stock_wash.drive(_airplane.root, _night_kit, clock_s, World.Exposure.last, distance)
+	else:
+		_stock_wash.release()
+		if _stock_navigation == null and is_instance_valid(_night_kit) and _night_kit.visible and LampWash.distance_fade(distance) > 0.0:
+			_stock_navigation = LightingVfx.new()
+		if _stock_navigation != null:
+			_stock_navigation.drive_stock(_airplane.root, _night_kit, clock_s, World.Exposure.last, distance, _aircraft_lights.gain, 100)
+
+
+func _trace_carried_lights() -> bool:
+	return is_instance_valid(_ray_tracing) and _ray_tracing.owns_aircraft() and _ray_tracing._lamps_supported()
+
+
+func _release_stock_navigation() -> void:
+	if _stock_navigation != null:
+		_stock_navigation.dispose()
+		_stock_navigation = null
 
 
 ## Explicit calls remain synchronous reconciliation points. The frame loop can
@@ -3308,6 +3336,8 @@ func _on_accident_purchase_package_requested(package_id: String) -> void:
 
 
 func _exit_tree() -> void:
+	QuitTrace.mark("main", "exit_tree begin")
+	_release_stock_navigation()
 	if _frametimes_active and _frametime_samples != null:
 		_frametime_samples.abort("flight closed before collection completed")
 		var interrupted: Dictionary = _frametime_samples.report()
@@ -3332,6 +3362,7 @@ func _exit_tree() -> void:
 		session = null
 	if not _tentative_detach:
 		close_recorders()
+	QuitTrace.mark("main", "exit_tree end")
 
 
 ## Set by the host only around a detach that may be rolled back (AppRoot workshop trials). While
@@ -3585,7 +3616,8 @@ func _cycle_shadow_mode() -> void:
 ## hand_launch only for airplanes without landing gear, X8-07),
 ## --rates=normal|sport|full (D6e-R5: low rates, full roll with normal pitch/yaw, or all maximum throws),
 ## --field-lighting=club|airfield|off, --field-activation=auto|on|off, --campfire=on|off (FW-71 visual options; direct routes ignore saved preferences),
-## --experimental-aircraft-data=<absolute JSON path> (research-only Ugly Stik wing-polar candidate)
+## --experimental-aircraft-data=<absolute JSON path> (research-only Ugly Stik wing-polar candidate),
+## --quit_trace (developer: timestamped exit teardown lines, render/quit_trace.gd)
 func _user_args() -> Dictionary:
 	var args := {}
 	for a in user_args:
@@ -3730,7 +3762,12 @@ func _build_world() -> bool:
 		_bind_aircraft_shadow()
 	# Legacy profiles keep the established lazy kit and imported-material behavior.
 	var lighting_profile: Dictionary = workshop_trial.get("presentation_profile", {}).get("lighting", LightingProfile.defaults())
-	if lighting_profile.get("selection", "inherit") != "inherit":
+	if _creator_trial() or not donor_visual.is_empty():
+		var look: Dictionary = workshop_trial.creator.appearance if _creator_trial() else donor_visual.get("appearance", {})
+		if look.has("led_kit"):
+			lighting_profile.version = LightingProfile.INSTALLATION_VERSION
+			lighting_profile["installation"] = "fitted" if look.led_kit == "fitted_v1" else "none"
+	if not LightingProfile.uses_stock_kit(lighting_profile):
 		for zone: Dictionary in lighting_profile.get("zones", []):
 			_lighting_reacts_to_airspeed = _lighting_reacts_to_airspeed or zone.get("reactive", {}).get("source", "none") == "airspeed"
 		_rgb_lighting = AircraftLightingRig.new()
@@ -3740,6 +3777,10 @@ func _build_world() -> bool:
 		if not bool(lighting_result.get("ok", false)):
 			startup_error = "; ".join(PackedStringArray(lighting_result.get("errors", [])))
 			return false
+		if _creator_trial() and lighting_profile.get("installation") == "fitted":
+			if CreatorVisual.kit_layout_sha256(_rgb_lighting.kit) != workshop_trial.identity.led_layout_sha256:
+				startup_error = "The fitted LED layout differs from the frozen trial."
+				return false
 		for luminous: VisualInstance3D in _rgb_lighting.luminous_nodes():
 			luminous.layers |= Magnifier.LAYER
 	_update_aircraft_lights(0.0) # after the extent is measured; fixed TOD and field-world clocks share the policy
@@ -4060,7 +4101,7 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 	var pose := _current_pose() if _scripted else _pose_of(sim.state)
 	_render_pose(pose, surfaces, TAU * Commands.prop_rev_per_sec(c) * t)
 	var clock_s: float = t if _scripted else sim.time()
-	World.update(_env, clock_s, _render_wind(clock_s), pose.pos, _camera)
+	World.update(_env, clock_s, _render_wind(clock_s), pose.pos, _camera, not _trace_carried_lights())
 	_update_aircraft_lights(clock_s)
 	_update_storm(clock_s, false) # deterministic capture includes the selected event phase
 	_update_hud()
@@ -4069,6 +4110,11 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 		# The engine-owned scene builds eight surfaces per frame, so an aircraft with the static world needs more frames.
 		for _frame: int in 40 if _ray_tracing.caster_scene != "engine" else 240:
 			if _ray_tracing.owns_aircraft() or _ray_tracing.state == _ray_tracing.State.FAILED:
+				break
+			await RenderingServer.frame_post_draw
+		# Static batches build after the aircraft: wait for the engine's queue so the capture shows the whole scene.
+		for _frame: int in 600:
+			if not _ray_tracing.engine_builds_pending():
 				break
 			await RenderingServer.frame_post_draw
 		_update_aircraft_shadow(pose, lighting_config.get("mode", "legacy") != "legacy")
@@ -4098,6 +4144,7 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
 		("%.1f,%.1f" % [sun_px.x, sun_px.y]) if sun_visible else "behind", str(ShaderClock.last_clock),
 		("%.1f,%.1f" % [shadow_px.x, shadow_px.y]) if shadow_seen else "behind", "%.1f,%.1f" % [below_px.x, below_px.y]])
+	QuitTrace.mark("main", "capture quit requested")
 	get_tree().quit(err if err != OK else manifest_err)
 
 

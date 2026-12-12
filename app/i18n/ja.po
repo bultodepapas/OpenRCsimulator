@@ -14168,3 +14168,30 @@ msgstr "%s の送信機パネルを読み込めませんでした。"
 
 msgid "Aircraft pack voltage"
 msgstr "機体バッテリー電圧"
+
+msgid "Removable LED kit"
+msgstr "着脱式LEDキット"
+
+msgid "Use previous build behavior"
+msgstr "従来の動作を使用"
+
+msgid "Fit automatically"
+msgstr "自動取り付け"
+
+msgid "Light switch for this preview"
+msgstr "プレビューのライトスイッチ"
+
+msgid "Auto lights"
+msgstr "自動点灯"
+
+msgid "Lights off"
+msgstr "消灯"
+
+msgid "Navigation lights"
+msgstr "航法灯"
+
+msgid "All lights"
+msgstr "全灯"
+
+msgid "Fit the removable kit to use its LEDs."
+msgstr "着脱式キットを取り付けるとLEDを使用できます。"

@@ -48,8 +48,16 @@ func _run() -> void:
 	var preview: Control = editor.get("_preview")
 	preview.call("set_preview_night", true)
 	var default_kit: Node3D = preview.get("_lighting_rig").get_kit()
-	_check("inherited night preview retains the stock orientation strips without editing the build",
-		default_kit != null and default_kit.get_node("strip_left").visible and editor.get_presentation() == stock)
+	_check("fresh draft stays without optional strips when the sun goes down",
+		stock.get("lighting", {}).get("installation", "") == "none"
+		and (default_kit == null or default_kit.get_node_or_null("strip_left") == null))
+	var legacy := stock.duplicate(true)
+	legacy.lighting = LightingProfile.defaults()
+	preview.call("set_presentation", legacy)
+	default_kit = preview.get("_lighting_rig").get_kit()
+	_check("legacy inherit still shows stock night lighting",
+		default_kit != null and default_kit.get_node("strip_left").visible)
+	preview.call("set_presentation", stock)
 	preview.call("set_view_mode", "compare")
 	preview.call("set_comparison_original", true)
 	default_kit = preview.get("_lighting_rig").get_kit()
@@ -69,6 +77,31 @@ func _run() -> void:
 		and custom_count == 1 and custom_index >= 0)
 	if custom_index >= 0:
 		_select_preset(lighting, preset, custom_index)
+	var installation := lighting.get("_installation") as OptionButton
+	var programmed: Dictionary = editor.get_presentation().lighting.duplicate(true)
+	_check("choosing a style preserves removed hardware", programmed.installation == "none")
+	installation.select(2)
+	installation.item_selected.emit(2)
+	var fitted: Dictionary = editor.get_presentation().lighting
+	_check("fit installs chosen style without changing programs",
+		fitted.installation == "fitted" and fitted.zones == programmed.zones and fitted.sequence == programmed.sequence)
+	var fit_id: int = preview.get("_lighting_rig").get_kit().get_instance_id()
+	preview.set_aircraft(preview._base_aircraft_id(), 1.5)
+	_check("changing draft scale rebuilds the physical fit", preview.get("_lighting_rig").get_kit().get_instance_id() != fit_id)
+	preview.set_aircraft(preview._base_aircraft_id(), 1.0)
+	var preview_power := preview.find_child("PreviewLampPower", true, false) as OptionButton
+	preview_power.select(1)
+	preview_power.item_selected.emit(1)
+	_check("daytime preview switch sets OFF without editing fitted equipment",
+		preview_power.visible and preview.get("_lighting_rig").get("_mode") == "off"
+		and editor.get_presentation().lighting == fitted)
+	installation.select(1)
+	installation.item_selected.emit(1)
+	_check("removal restores the entire uninstalled profile", editor.get_presentation().lighting == programmed)
+	installation.select(2)
+	installation.item_selected.emit(2)
+	preview_power.select(3)
+	preview_power.item_selected.emit(3)
 	var current := editor.get_presentation()
 	_check("Custom provides all semantic zones and optional effect entries", current.lighting.selection == "custom"
 		and current.lighting.zones.size() == LightingProfile.ZONE_IDS.size()

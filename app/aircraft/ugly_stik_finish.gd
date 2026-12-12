@@ -12,6 +12,7 @@ static var _normal_map: ImageTexture
 static var _grain: ImageTexture
 const GRAIN_SIZE := Vector2i(1024, 128)
 const GRAIN_PATH := "res://aircraft/ugly_stik_grain.res"
+const NORMAL_MAP_PATH := "res://aircraft/ugly_stik_film_normals.res"
 const NORMAL_MAP_SIZE := 1024
 # Slopes are stored ×GAIN for 8-bit precision; the material's normal_scale (1/GAIN) restores them (small-angle mix).
 const NORMAL_MAP_GAIN := 8.0
@@ -74,6 +75,14 @@ static func atlas() -> ImageTexture:
 # Returns a tangent-space normal map in the atlas UV layout: wing rows only, everything else flat. Built once.
 static func normal_map() -> ImageTexture:
 	if _normal_map != null: return _normal_map
+	var image := load("res://aircraft/ugly_stik_film_normals.res") as Image if ResourceLoader.exists(NORMAL_MAP_PATH) else null
+	if image == null or image.get_size() != Vector2i(NORMAL_MAP_SIZE, NORMAL_MAP_SIZE) or image.get_format() != Image.FORMAT_RGB8 or not image.has_mipmaps():
+		image = generate_normal_map_image()
+	_normal_map = ImageTexture.create_from_image(image)
+	return _normal_map
+
+
+static func generate_normal_map_image() -> Image:
 	var f: Dictionary = Appearance.DATA.film_structure
 	var span := float(Geometry.DATA.wing.span)
 	var chord := float(Geometry.DATA.wing.chord)
@@ -128,8 +137,7 @@ static func normal_map() -> ImageTexture:
 			data[i + 2] = clampi(roundi((n.z * 0.5 + 0.5) * 255.0), 0, 255)
 	var image := Image.create_from_data(NORMAL_MAP_SIZE, NORMAL_MAP_SIZE, false, Image.FORMAT_RGB8, data)
 	image.generate_mipmaps()
-	_normal_map = ImageTexture.create_from_image(image)
-	return _normal_map
+	return image
 
 
 # Per column: Vector3(bay width m, A = sin(pi a), dA/dx). Width 0 = supported (on a rib or outboard of the last rib).

@@ -160,6 +160,10 @@ func _run() -> void:
 		"vehicle reset clears full-shell grime and contact particles")
 
 	var exhaust := NitroExhaust.new()
+	var plume_material := (exhaust.mesh as QuadMesh).material as StandardMaterial3D
+	check(plume_material.shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL and plume_material.backlight_enabled
+		and plume_material.vertex_color_use_as_albedo and not plume_material.emission_enabled,
+		"the exhaust plume scatters incoming light while telemetry controls its density")
 	visual.root.add_child(exhaust)
 	var idle := {"nitro": {"engine_rpm": 5000.0, "fuel_kg": 0.2, "fuel_flow_kg_per_s": 0.000013,
 		"throttle_fraction": 0.0, "clutch_slip": 0.0}}

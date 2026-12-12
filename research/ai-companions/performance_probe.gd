@@ -8,6 +8,7 @@ const Manager := preload("res://ai/companions/manager.gd")
 const Config := preload("res://ai/companions/config.gd")
 const FieldLoader := preload("res://data/field_loader.gd")
 const CollisionSetup := preload("res://scenery/collision_setup.gd")
+const Scenery := preload("res://scenery/scenery.gd")
 const LakeLoader := preload("res://data/lake_loader.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 
@@ -57,6 +58,7 @@ var _manager_after_usec := 0
 var _counting_measurement := false
 var _observation_calls_measured := 0
 var _active_buckets: Dictionary = {}
+var _player_backend := "native"
 
 
 func _initialize() -> void:
@@ -68,11 +70,19 @@ func _run() -> void:
 	for argument: String in OS.get_cmdline_user_args():
 		if argument.begins_with("--out="):
 			output = argument.trim_prefix("--out=")
+		elif argument.begins_with("--player-backend="):
+			_player_backend = argument.trim_prefix("--player-backend=")
+	if _player_backend not in ["native", "gdscript_reference"]:
+		printerr("Use --player-backend=native or --player-backend=gdscript_reference.")
+		quit(2)
+		return
 	if output.is_empty() or FileAccess.file_exists(output):
 		printerr("Supply --out=<new JSON file>.")
 		quit(2)
 		return
 
+	var source_before := _source_hashes()
+	var scenery_options := Scenery.options()
 	var field_result: Dictionary = FieldLoader.load_from()
 	var collision: Dictionary = CollisionSetup.build(field_result.field) if field_result.ok else {}
 	var lake: Dictionary = LakeLoader.load_from(LakeLoader.DEFAULT_PATH)
@@ -87,17 +97,26 @@ func _run() -> void:
 		var row: Dictionary = _run_case(count_value, field_result.field, collision.world, lake.lake)
 		rows.append(row)
 		complete = complete and bool(row.get("complete", false))
+	var source_after := _source_hashes()
+	var sources_match := source_after == source_before
+	complete = complete and sources_match and not source_before.values().has("missing") and not source_before.values().has("")
 	var report := {
-		format = "openrc-companions-performance v1",
+		format = "openrc-companions-performance v2",
 		complete = complete,
 		engine = Engine.get_version_info().string,
+		player_backend_requested = _player_backend,
+		probe_sha256 = FileAccess.get_sha256(get_script().resource_path),
 		processor = OS.get_processor_name(),
-		physics_hz = 240,
+		physics_hz = Engine.physics_ticks_per_second,
 		warmup_ticks = WARMUP_TICKS,
 		measured_ticks = MEASURED_TICKS,
 		cases = rows,
-		source_sha256 = _source_hashes(),
-		scope = "Headless player + production manager/agents/sessions with the Club collision inventory and lake context. Rendering, audio and real-time pacing are excluded. Callback buckets are exclusive and sum to complete player/session callback time. Per-case state and command hashes cover every measured accepted tick.",
+		source_sha256 = source_before,
+		source_sha256_after = source_after,
+		sources_match = sources_match,
+		scenery_options = scenery_options,
+		collision_world_identity = collision.world.identity,
+		scope = "Headless player with Club collision and lake context. An enabled fleet uses production manager and agent callbacks. Tick phases follow observed planning batches. World publication is part of fleet callback time. Per-actor hashes cover every measured accepted tick.",
 		note = "Local shared-host software timing, not target-hardware qualification, rendered-frame pacing, 60 fps evidence, or physical validation. Timed agent proxies and callback wrappers add small measurement overhead; production method bodies and call ordering are unchanged."
 	}
 	var file := FileAccess.open(output, FileAccess.WRITE)
@@ -108,7 +127,10 @@ func _run() -> void:
 	file.store_string(JSON.stringify(report, "\t"))
 	file.close()
 	print(JSON.stringify(report))
-	print("AFC PERFORMANCE PROFILE COMPLETE")
+	if complete:
+		print("AFC PERFORMANCE PROFILE COMPLETE")
+	else:
+		printerr("AFC performance profile incomplete: ", output)
 	quit(0 if complete else 1)
 
 
@@ -117,26 +139,36 @@ func _run_case(count: int, field: Dictionary, collision_world: Dictionary, lake:
 	var player := Flight.new()
 	player.input_enabled = false
 	player.crash_auto_restart = false
+	player.setup_stage_backend(_player_backend)
 	player.setup(Catalog.entry(Catalog.DEFAULT_ID).data, Catalog.DEFAULT_ID)
 	if not player.set_field(field) or not player.set_collision_world(collision_world) or not player.set_lake_context(lake):
 		player.free()
 		return {count = count, complete = false, failure = "Player environment setup failed."}
 	player.reset()
+	var player_stage: Dictionary = player.stage_backend_status()
+	if player_stage.identity.get("backend") != _player_backend:
+		player.free()
+		return {count = count, complete = false, failure = "Player backend unavailable.", player_stage = player_stage}
 
 	_fleet = Manager.new()
 	var config: Dictionary = Config.defaults()
 	config.enabled = count > 0
 	config.count = count
 	config.seed = 20261020
-	var prepared: Dictionary = _fleet.configure(player, field, "club_field", config, false, false)
-	if not prepared.ok:
-		_fleet.free()
-		player.free()
-		return {count = count, complete = false, failure = str(prepared.errors)}
+	# Main leaves both tick signals disconnected when companions are off.
+	if count > 0:
+		var prepared: Dictionary = _fleet.configure(player, field, "club_field", config, false, false)
+		if not prepared.ok or _fleet.agents.size() != count:
+			_fleet.free()
+			player.free()
+			return {count = count, complete = false, failure = "Fleet admission: " + str(prepared.errors), player_stage = player_stage}
+		_fleet.set_detailed_timing(true)
 
 	var original_agents: Array[Node] = []
 	var timed_agents: Array[Node] = []
+	var agent_stages: Array[Dictionary] = []
 	for raw_agent: Node in _fleet.agents:
+		agent_stages.append(raw_agent.session.stage_backend_status())
 		original_agents.append(raw_agent)
 		var proxy := TimedAgent.new()
 		proxy.target = raw_agent
@@ -153,13 +185,15 @@ func _run_case(count: int, field: Dictionary, collision_world: Dictionary, lake:
 		player.sim.before_step.disconnect(before_callable)
 	if player.sim.stepped.is_connected(after_callable):
 		player.sim.stepped.disconnect(after_callable)
-	player.sim.before_step.connect(wrapped_before)
-	player.sim.stepped.connect(wrapped_after)
+	if count > 0:
+		player.sim.before_step.connect(wrapped_before)
+		player.sim.stepped.connect(wrapped_after)
 
 	var bucket_names := ["complete_callback_usec", "player_session_guard_usec", "player_solver_usec",
 		"ai_observation_usec", "ai_plan_prepare_usec", "ai_stepping_usec", "manager_overhead_usec",
 		"manager_before_usec", "manager_after_usec"]
 	var samples: Dictionary = {}
+	var phase_samples: Dictionary = {}
 	for bucket_name: String in bucket_names:
 		samples[bucket_name] = []
 	var envelope_samples: Array[int] = []
@@ -170,6 +204,7 @@ func _run_case(count: int, field: Dictionary, collision_world: Dictionary, lake:
 	var finished_measured := 0
 	for tick in TOTAL_TICKS:
 		_counting_measurement = tick >= WARMUP_TICKS
+		var previous_observations := _observation_calls_measured
 		_active_buckets = {}
 		_manager_before_usec = 0
 		_manager_after_usec = 0
@@ -218,6 +253,19 @@ func _run_case(count: int, field: Dictionary, collision_world: Dictionary, lake:
 			_append_sample(samples, "manager_overhead_usec", manager_overhead_usec)
 			_append_sample(samples, "manager_before_usec", _manager_before_usec)
 			_append_sample(samples, "manager_after_usec", _manager_after_usec)
+			var phase := "off"
+			if count > 0:
+				phase = "planning" if _observation_calls_measured > previous_observations else "held"
+			if not phase_samples.has(phase):
+				phase_samples[phase] = {complete_callback = [], fleet_callbacks = [], observation = [],
+					prepare = [], advance = [], world_publication = []}
+			var group: Dictionary = phase_samples[phase]
+			group.complete_callback.append(complete_callback_usec)
+			group.fleet_callbacks.append(_manager_before_usec + _manager_after_usec)
+			group.observation.append(observation_usec)
+			group.prepare.append(planning_usec)
+			group.advance.append(stepping_usec)
+			group.world_publication.append(_fleet.timing_status().world_publication_usec if count > 0 else 0)
 			_add_trace_tick(hashes, tick - WARMUP_TICKS, player, original_agents)
 			finished_measured += 1
 		finished_total += 1
@@ -230,13 +278,28 @@ func _run_case(count: int, field: Dictionary, collision_world: Dictionary, lake:
 	_fleet.agents = original_agents
 	var manager_accepted_ticks := int(_fleet.accepted_ticks)
 	var manager_observation_batches := int(_fleet.observation_batches)
-	var profile_identity: Dictionary = _fleet.status().get("profile_identity", {})
+	var fleet_status: Dictionary = _fleet.status()
+	if fleet_status.active != count and failure.is_empty():
+		failure = "Active companion count changed during the case."
+	if player.stage_backend_status() != player_stage:
+		failure = "Player backend changed during the case."
+	for i in original_agents.size():
+		if original_agents[i].session.stage_backend_status() != agent_stages[i]:
+			failure = "Companion backend changed during the case."
+	if count > 0 and manager_accepted_ticks != finished_total and failure.is_empty():
+		failure = "Companion manager missed an accepted player tick."
 	for proxy: Node in timed_agents:
 		proxy.free()
 	_fleet.free()
 	player.free()
 
 	var distributions: Dictionary = {}
+	var fleet_samples: Array = []
+	for group: Dictionary in phase_samples.values():
+		fleet_samples.append_array(group.fleet_callbacks)
+		for channel: String in group:
+			group[channel] = _summarize(group[channel])
+	distributions["fleet_callbacks"] = _summarize(fleet_samples)
 	for bucket_name: String in bucket_names:
 		distributions[bucket_name.trim_suffix("_usec")] = _summarize(samples[bucket_name])
 	var measurement: Dictionary = {
@@ -252,6 +315,10 @@ func _run_case(count: int, field: Dictionary, collision_world: Dictionary, lake:
 		}
 	return {
 		count = count,
+		active_count = fleet_status.active,
+		player_stage = player_stage,
+		companion_stages = agent_stages,
+		by_tick_phase = phase_samples,
 		complete = failure.is_empty() and finished_total == TOTAL_TICKS and finished_measured == MEASURED_TICKS,
 		failure = failure,
 		warmup_ticks = WARMUP_TICKS,
@@ -260,7 +327,7 @@ func _run_case(count: int, field: Dictionary, collision_world: Dictionary, lake:
 		manager_accepted_ticks = manager_accepted_ticks,
 		manager_observation_batches = manager_observation_batches,
 		observation_calls_measured = _observation_calls_measured,
-		profile_identity = profile_identity,
+		profile_identity = fleet_status.profile_identity,
 		seed = 20261020,
 		weather = "production default calm configuration",
 		callback_buckets = distributions,
@@ -298,7 +365,7 @@ func _append_sample(samples: Dictionary, key: String, value: int) -> void:
 
 func _summarize(values: Array) -> Dictionary:
 	if values.is_empty():
-		return {samples = 0, mean_usec = 0.0, p50_usec = 0, p95_usec = 0, max_usec = 0}
+		return {samples = 0, mean_usec = 0.0, p50_usec = 0, p95_usec = 0, p99_usec = 0, max_usec = 0}
 	var sorted: Array = values.duplicate()
 	sorted.sort()
 	var sum := 0.0
@@ -306,8 +373,9 @@ func _summarize(values: Array) -> Dictionary:
 		sum += float(value)
 	var p50_index := mini(sorted.size() - 1, ceili(float(sorted.size()) * 0.50) - 1)
 	var p95_index := mini(sorted.size() - 1, ceili(float(sorted.size()) * 0.95) - 1)
+	var p99_index := ceili(float(sorted.size()) * 0.99) - 1
 	return {samples = sorted.size(), mean_usec = sum / float(sorted.size()),
-		p50_usec = sorted[p50_index], p95_usec = sorted[p95_index], max_usec = sorted[-1]}
+		p50_usec = sorted[p50_index], p95_usec = sorted[p95_index], p99_usec = sorted[p99_index], max_usec = sorted[-1]}
 
 
 func _new_hashes(count: int) -> Dictionary:
@@ -377,6 +445,10 @@ func _source_hashes() -> Dictionary:
 		"app/ai/companions/profile_loader.gd": "res://ai/companions/profile_loader.gd",
 		"app/scenery/collision_setup.gd": "res://scenery/collision_setup.gd",
 		"app/scenery/collision_world.gd": "res://scenery/collision_world.gd",
+		"scenery_layout": Scenery.options().file,
+		"app/main.gd": "res://main.gd",
+		"app/app_root.gd": "res://app_root.gd",
+		"app/data/ai/companions/behavior-manifest.json": "res://data/ai/companions/behavior-manifest.json",
 		"app/sim/environment.gd": "res://sim/environment.gd",
 		"app/data/aircraft/jensen_ugly_stik_60.json": "res://data/aircraft/jensen_ugly_stik_60.json",
 		"app/data/ai/companions/aircraft/jensen-das-ugly-stik-60.json": "res://data/ai/companions/aircraft/jensen-das-ugly-stik-60.json",

@@ -87,6 +87,12 @@ func _corsair_light_layouts(script: Script) -> void:
 	root.add_child(home)
 	await process_frame
 	var first_kit: Node3D = home.airplane.root.get_node("NightKit")
+	var port := first_kit.get_node_or_null("nav_left/nav_spill") as SpotLight3D
+	var starboard := first_kit.get_node_or_null("nav_right/nav_spill") as SpotLight3D
+	_check("parked stock wings project separate red and green at the Home clock",
+		port != null and starboard != null and port.is_visible_in_tree() and starboard.is_visible_in_tree()
+		and port.light_color.r > port.light_color.g and starboard.light_color.g > starboard.light_color.r)
+	var initial_spot: WeakRef = weakref(port) if port != null else null
 	var shared: Dictionary = first_kit.get_meta("geometry_layout")
 	_check("cached layout contains compact measurements only", var_to_bytes(shared).size() < 16384)
 	var original_key: String = script._light_layout_key(home.airplane)
@@ -118,6 +124,7 @@ func _corsair_light_layouts(script: Script) -> void:
 		var model_root: Node3D = home.airplane.root
 		var kit: Node3D = model_root.get_node("NightKit")
 		_check(record.id + " owns a distinct kit", previous.get_ref() != kit)
+		_check(record.id + " releases the prior selection's navigation grants", initial_spot == null or initial_spot.get_ref() == null)
 		_check(record.id + " shares compact measurements", is_same(kit.get_meta("geometry_layout"), shared))
 		model_root.remove_child(kit)
 		start = Time.get_ticks_usec()

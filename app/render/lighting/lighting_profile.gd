@@ -3,6 +3,7 @@ class_name LightingProfile
 
 const FORMAT := "openrc-aircraft-lighting"
 const VERSION := 1
+const INSTALLATION_VERSION := 2
 # Catalog revision for newly selected presets. Materialized saved profiles retain their pin.
 const PRESET_REVISION := 2
 const SUPPORTED_PRESET_REVISIONS: Array[int] = [1, 2]
@@ -93,16 +94,22 @@ static func validate(raw: Variant) -> Dictionary:
 	var errors: Array[String] = []
 	if not _preflight_json_bounds(raw, errors):
 		return {"ok": false, "errors": errors, "profile": {}}
-	if not _exact_keys(raw, [
+	if not raw is Dictionary:
+		return {"ok": false, "errors": ["lighting profile must be an object"], "profile": {}}
+	var version := _integer(raw.get("version"), "profile.version", VERSION, INSTALLATION_VERSION, errors)
+	var required := [
 		"format", "version", "selection", "preset_id", "preset_revision",
 		"orientation_lock", "brightness", "visual_seed", "zones", "effects", "sequence",
-	], [], "profile", errors):
+	]
+	if version == INSTALLATION_VERSION:
+		required.append("installation")
+	if not _exact_keys(raw, required, [], "profile", errors):
 		return {"ok": false, "errors": errors, "profile": {}}
 
 	if raw.format != FORMAT:
 		_error(errors, "profile.format must be %s" % FORMAT)
-	if _integer(raw.version, "profile.version", 1, 1, errors) != VERSION:
-		_error(errors, "profile.version is unsupported")
+	if version == INSTALLATION_VERSION and raw.installation not in ["fitted", "none"]:
+		_error(errors, "profile.installation must be fitted or none")
 
 	var selection := _string(raw.selection, "profile.selection", 16, errors)
 	if not ["inherit", "preset", "custom", "disabled"].has(selection):
@@ -161,7 +168,7 @@ static func validate(raw: Variant) -> Dictionary:
 		return {"ok": false, "errors": errors, "profile": {}}
 	var canonical := {
 		"format": FORMAT,
-		"version": VERSION,
+		"version": version,
 		"selection": selection,
 		"preset_id": preset_id,
 		"preset_revision": preset_revision,
@@ -172,6 +179,8 @@ static func validate(raw: Variant) -> Dictionary:
 		"effects": effects,
 		"sequence": sequence,
 	}
+	if version == INSTALLATION_VERSION:
+		canonical["installation"] = raw.installation
 	return {"ok": true, "errors": [], "profile": canonical}
 
 
@@ -750,3 +759,8 @@ static func _valid_zone_id(value: String) -> bool:
 static func _error(errors: Array[String], message: String) -> void:
 	if errors.size() < 64:
 		errors.append(message)
+
+
+## An explicit installation is build-specific even when it inherits stock colors.
+static func uses_stock_kit(profile: Dictionary) -> bool:
+	return not profile.has("installation") and profile.get("selection", "inherit") == "inherit"

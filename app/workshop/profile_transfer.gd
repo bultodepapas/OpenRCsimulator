@@ -73,7 +73,7 @@ static func propose(source_profile: Variant, source_bindings: Variant,
 		applied.append({"domain": "mechanical_audio", "slot": "mechanical_audio", "reason": "compatible"})
 	# Semantic kit IDs are universal; target geometry and optional anchors are fitted
 	# by its own rig. Source mesh transforms and resource paths never cross aircraft.
-	if source.get("lighting", {}).get("selection", "inherit") != "inherit":
+	if not Presentation.LightingProfile.uses_stock_kit(source.get("lighting", {})):
 		target["lighting"] = source.lighting.duplicate(true)
 		applied.append({"domain": "lighting", "slot": "lighting", "reason": "compatible"})
 	for domain: String in DOMAIN_FIELDS:

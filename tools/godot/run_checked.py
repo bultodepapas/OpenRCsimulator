@@ -190,7 +190,7 @@ def run_checked(command: list[str], out_dir: Path = DEFAULT_OUT, *, timeout: flo
     helper_sampler = None
     runner_sampler = None
     host_overhead_failure = ""
-    child_env = {**os.environ, "OPENRC_DIAGNOSTIC_CAPTURE_ID": capture_id}
+    child_env = {**os.environ, "OPENRC_DIAGNOSTIC_CAPTURE_ID": capture_id, "OPENRC_CHECK_PYTHON": sys.executable}
     raw_helper_identity = None
     raw_helper_error = ""
     if host_state_helper is not None:

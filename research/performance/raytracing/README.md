@@ -19,6 +19,8 @@ research/performance/raytracing/run_gpu_fixture.sh "$(app/get-godot.sh)" \
 
 Limits and timeouts are environment variables listed at the top of the script. On an enrolled host, obtain admission through the [test queue](../../../tools/testqueue/README.md) first.
 
+The runner never ends an engine that outlives its timeout: it leaves the process and its display running, writes `timeout_left_running` with both process IDs to the receipt and exits 6. It also refuses to start while any engine process, official or lane, is alive. This follows the [test host crashes of 2026-12-12](../../../docs/research/ray-tracing/2026-12-12-test-host-crashes.md). `RT_ON_TIMEOUT=kill` restores the old ending for a private machine.
+
 ## F2: known-answer ray queries
 
 [`f2_known_answer/`](f2_known_answer/) is a standalone project, separate from the application. [`f2_fixture.gd`](f2_known_answer/f2_fixture.gd) builds analytic triangles into BLAS and TLAS, traces them with `rayQueryEXT` in a compute shader and in a fragment shader, and compares each ray with a float64 CPU oracle.

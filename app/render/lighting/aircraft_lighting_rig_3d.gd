@@ -54,7 +54,7 @@ var _previous_emission_gain := 1.0
 var _warnings: Array[String] = []
 
 
-## Validates and stages one accepted profile. Inherit is deliberately lazy and does not attach a NightKit.
+## Stock inheritance is lazy until the build explicitly selects an installation.
 func configure(aircraft_root: Node3D, raw_profile: Dictionary) -> Dictionary:
 	LightingPolicy.register()
 	if aircraft_root == null or not is_instance_valid(aircraft_root):
@@ -65,6 +65,7 @@ func configure(aircraft_root: Node3D, raw_profile: Dictionary) -> Dictionary:
 
 	var candidate: Dictionary = checked.profile
 	var selection := str(candidate.get("selection", "inherit"))
+	var installation := str(candidate.get("installation", "legacy"))
 	var existing := aircraft_root.get_node_or_null("NightKit") as Node3D
 	var requested_mode := str(existing.get_meta("mode", "all")) if existing != null else "all"
 	var baseline_mode := requested_mode
@@ -75,7 +76,8 @@ func configure(aircraft_root: Node3D, raw_profile: Dictionary) -> Dictionary:
 		baseline_mode = _previous_mode
 		baseline_emission_mode = _previous_emission_mode
 		baseline_emission_gain = _previous_emission_gain
-	dispose()
+	var keep_installation := root == aircraft_root and installation == str(_profile.get("installation", "legacy"))
+	_release_bindings(false, keep_installation)
 
 	root = aircraft_root
 	_profile = candidate.duplicate(true)
@@ -90,14 +92,17 @@ func configure(aircraft_root: Node3D, raw_profile: Dictionary) -> Dictionary:
 	_gain = 1.0
 	_last_seconds = -1.0
 
-	if selection == "inherit":
+	if selection == "inherit" and installation == "legacy":
 		_active = false
 		_disabled = false
 		return {"ok": true, "errors": [], "warnings": _warnings.duplicate()}
 
 	_active = true
+	if installation != "legacy":
+		kit = AircraftLights.attach(aircraft_root, {}, installation)
 	if selection == "disabled":
-		kit = existing
+		if installation == "legacy":
+			kit = aircraft_root.get_node_or_null("NightKit") as Node3D
 		_emission_bindings = AircraftLights.prepare_emission(root)
 		_capture_emission_baseline(requested_mode)
 		_mode = "off"
@@ -106,7 +111,8 @@ func configure(aircraft_root: Node3D, raw_profile: Dictionary) -> Dictionary:
 			AircraftLights.set_mode(kit, "off")
 		return {"ok": true, "errors": [], "warnings": _warnings.duplicate()}
 
-	kit = AircraftLights.attach(aircraft_root)
+	if installation == "legacy":
+		kit = AircraftLights.attach(aircraft_root)
 	if kit == null or not is_instance_valid(kit):
 		dispose()
 		return {"ok": false, "errors": ["existing aircraft light kit could not be attached"], "warnings": []}
@@ -117,19 +123,28 @@ func configure(aircraft_root: Node3D, raw_profile: Dictionary) -> Dictionary:
 	_apply_profile_materials()
 	_warnings.append_array(aircraft_root.get_meta("lighting_skin_warnings", []))
 	var skin_bindings: Variant = aircraft_root.get_meta("lighting_skin_bindings", [])
-	if skin_bindings is Array and not skin_bindings.is_empty():
+	if installation != "none" and skin_bindings is Array and not skin_bindings.is_empty():
 		_skins = LightingSkins.new()
 		var skin_result: Dictionary = _skins.configure(root, _profile)
 		_warnings.append_array(skin_result.get("warnings", []))
 
-	_vfx = LightingVfx.new()
-	var vfx_result: Dictionary = _vfx.configure(root, kit, _profile)
-	_warnings.append_array(vfx_result.get("warnings", []))
-	var vfx_errors: Array = vfx_result.get("errors", [])
-	if not vfx_errors.is_empty():
-		var failure := {"ok": false, "errors": vfx_errors.duplicate(), "warnings": _warnings.duplicate()}
-		dispose()
-		return failure
+	var strobe_group: Array = kit.get_meta("light_bindings", {}).get("strobe", [])
+	if installation != "none" or kit.has_node("nav_left") or kit.has_node("nav_right") or kit.has_node("nav_tail") or not strobe_group.is_empty():
+		_vfx = LightingVfx.new()
+		var vfx_profile := _profile.duplicate()
+		if installation == "fitted" and selection == "inherit":
+			var inherited_strips: Array[Dictionary] = []
+			for binding: Dictionary in _materials:
+				if binding.kind == "strip" and binding.enabled:
+					inherited_strips.append({"id": binding.zone_id, "pattern": binding.pattern})
+			vfx_profile["zones"] = inherited_strips
+		var vfx_result: Dictionary = _vfx.configure(root, kit, vfx_profile)
+		_warnings.append_array(vfx_result.get("warnings", []))
+		var vfx_errors: Array = vfx_result.get("errors", [])
+		if not vfx_errors.is_empty():
+			var failure := {"ok": false, "errors": vfx_errors.duplicate(), "warnings": _warnings.duplicate()}
+			dispose()
+			return failure
 	set_mode(_mode, 1.0)
 	return {"ok": true, "errors": [], "warnings": _warnings.duplicate()}
 
@@ -164,7 +179,8 @@ func set_mode(mode: String, gain := 1.0) -> void:
 			var light := node as Light3D
 			if is_instance_valid(light):
 				var light_zone: Dictionary = binding.get("zone", {})
-				light.light_color = LightingPolicy.sample(light_zone.get("pattern", {}), 0.0, 0.5, _profile.get("sequence", []), str(binding.get("zone_id", "")))
+				if not light_zone.is_empty():
+					light.light_color = LightingPolicy.sample(light_zone.get("pattern", {}), 0.0, 0.5, _profile.get("sequence", []), str(binding.get("zone_id", "")))
 				light.light_energy = float(binding.get("base_energy", 0.0)) * _zone_gain(str(binding.get("zone_id", ""))) if show_binding else 0.0
 			continue
 		var material: ShaderMaterial = binding.get("material")
@@ -223,7 +239,8 @@ func advance(presentation_seconds: float, telemetry: Dictionary = {}) -> void:
 			if not is_instance_valid(light):
 				continue
 			var spot_zone: Dictionary = binding.get("zone", {})
-			light.light_color = LightingPolicy.sample(spot_zone.get("pattern", {}), seconds, 0.5, _profile.get("sequence", []), str(binding.get("zone_id", "")))
+			if not spot_zone.is_empty():
+				light.light_color = LightingPolicy.sample(spot_zone.get("pattern", {}), seconds, 0.5, _profile.get("sequence", []), str(binding.get("zone_id", "")))
 			var spot_reaction := LightingPolicy.reaction(spot_zone.get("reactive", {}), telemetry)
 			var spot_group := str(binding.get("group", ""))
 			var spot_show := bool(binding.get("enabled", false)) and spot_group in _supported_light_groups() \
@@ -338,8 +355,12 @@ func _exit_tree() -> void:
 	dispose(true)
 
 
-## Restores owned resources; it never frees the aircraft root or kit.
+## Releases generated installations and restores materials on externally owned hardware.
 func dispose(defer_node_free := false) -> void:
+	_release_bindings(defer_node_free, false)
+
+
+func _release_bindings(defer_node_free: bool, keep_installation: bool) -> void:
 	if _skins != null:
 		_skins.dispose()
 		_skins = null
@@ -356,6 +377,12 @@ func dispose(defer_node_free := false) -> void:
 		_restore_emission_colors()
 		_emission_bindings["mode"] = ""
 		AircraftLights.set_emission_mode(_emission_bindings, _previous_emission_mode if _previous_emission_mode in MODE_IDS else "all", _previous_emission_gain)
+	if not keep_installation and is_instance_valid(kit) and kit.get_meta("installation", "legacy") in ["fitted", "none"]:
+		if defer_node_free:
+			kit.visible = false
+			kit.queue_free()
+		else:
+			kit.free()
 	_materials.clear()
 	_zones.clear()
 	_profile.clear()
@@ -376,6 +403,7 @@ func budget_info() -> Dictionary:
 		"sparks_allocated": 0,
 		"trails_allocated": 0,
 		"spill_lights_allocated": 0,
+		"nav_spots_allocated": 0,
 	}
 	return {
 		"skins": _skins.budget_info() if _skins != null else {"targets": 0},
@@ -546,7 +574,7 @@ func _apply_profile_materials() -> void:
 			var light_node := node as Light3D
 			var light_zone_id := _canonical_zone_id(str(light_node.name))
 			var light_zone: Dictionary = _zones.get(light_zone_id, {})
-			if light_zone_id != "landing_lamp" or light_zone.is_empty():
+			if light_zone_id != "landing_lamp" or (light_zone.is_empty() and not _profile.has("installation")):
 				continue
 			seen_zones[light_zone_id] = true
 			_materials.append({
@@ -578,7 +606,7 @@ func _apply_profile_materials() -> void:
 		var source := mesh_node.get_active_material(0) as ShaderMaterial
 		if STRIP_NAMES.has(node_zone_id):
 			seen_zones[zone_id] = true
-			if zone.is_empty():
+			if zone.is_empty() and _profile.get("selection") != "inherit":
 				_materials.append({
 					"node": mesh_node,
 					"surface": 0,
@@ -650,6 +678,8 @@ func _apply_profile_materials() -> void:
 		lamp.set_shader_parameter("radiance", _number_or(_shader_value(source, "radiance", 2.5), 2.5, 0.0, 100.0))
 		lamp.set_shader_parameter("effect_gain", _zone_gain(zone_id))
 		lamp.set_shader_parameter("size_m", _number_or(_shader_value(source, "size_m", 0.025), 0.025, 0.001, 1.0))
+		if source.shader == AircraftLights.SPRITE_SHADER and _profile.has("installation"):
+			lamp.set_shader_parameter("halo_reference_m", _shader_value(source, "halo_reference_m", 0.0))
 		lamp.set_shader_parameter("min_px", _number_or(_shader_value(source, "min_px", 4.0), 4.0, 0.0, 32.0))
 		lamp.set_shader_parameter("flash", _shader_value(source, "flash", Vector4(1.0, 0.0, 0.0, 0.0)))
 		lamp.set_shader_parameter("display_cap", _number_or(_shader_value(source, "display_cap", 2.5), 2.5, 0.1, 100.0))

@@ -9,6 +9,7 @@ var _paused := false
 
 func _init() -> void:
 	name = "NitroExhaust"
+	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	amount = 32
 	fixed_fps = 60
 	fract_delta = true
@@ -26,7 +27,11 @@ func _init() -> void:
 	color = Color(0.79, 0.86, 0.96, 0.22)
 	visibility_aabb = AABB(Vector3(-2, -1, -2), Vector3(4, 3, 4))
 	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	material.backlight_enabled = true
+	material.backlight = Color(0.45, 0.45, 0.45)
+	material.billboard_keep_scale = true
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.vertex_color_use_as_albedo = true
 	material.albedo_texture = SMOKE_TEXTURE

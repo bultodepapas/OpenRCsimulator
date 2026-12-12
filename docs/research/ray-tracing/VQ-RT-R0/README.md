@@ -62,11 +62,12 @@ Built on 2026-12-12 on top of patches 0001 to 0009. Each caster carries one colo
 - The floor beside and between the boxes is unchanged in all four captures. No validation message.
 - The application sets the colours when it marks a caster: the Stik's 86 parts get the film's red or the wood's tan from four textures, averaged once, in 28 ms at load. Headless figure.
 - The earlier probe now reads 0.016 instead of 0 for the wing's reflection, because hits are grey unless a colour is set.
+- In the game, on the Stik with its own colours ([capture](in-game-hit-colour.jpg)): 6,689 pixels change against occlusion only, all on the aircraft, brighter by 0.05 on average. The blocked reflections take the film's red and the wood's tan instead of black.
 - The hit has no shading of its own: a face in shadow reflects as bright as a lit one, and the underside of an object reflects with sky light only.
 
 ## Open
 
-- A capture of the game with coloured hits. A mirror-like surface in the game (wet runway, lake) has not been tried.
+- A mirror-like surface in the game (wet runway, lake) has not been tried.
 - Cost. Every glossy pixel near a caster traces.
 - A decision on strength and roughness limit, then a setting.
 - Acne at grazing angles on curved film is unexamined.

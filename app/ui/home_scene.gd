@@ -18,6 +18,8 @@ const FieldLoader = preload("res://data/field_loader.gd")
 const Landscapes = preload("res://landscapes/catalog.gd")
 const World := preload("res://render/world/world.gd")
 const HeliNightLights = preload("res://render/rotor/heli_night_lights.gd")
+const LightingVfx := preload("res://render/lighting/lighting_vfx.gd")
+const LampWash := preload("res://render/lighting/lamp_wash.gd")
 const FieldError = preload("res://ui/field_error.gd")
 const Catalog := preload("res://app_state/aircraft_catalog.gd")
 const Preferences := preload("res://app_state/preferences.gd")
@@ -59,6 +61,7 @@ static var parking_enabled := true
 static var _parked: Dictionary = {} # {key, model, geometry}, or empty
 static var _live_homes := 0 # scenes alive; a rebuild builds its successor first and must not park a duplicate
 var _shown_key := ""
+var _navigation: LightingVfx
 
 signal preview_state_changed(id: String, state: String)
 # Await a Home-owned signal so removing or freeing this scene cannot leave a
@@ -197,7 +200,7 @@ func _frame_aircraft() -> void:
 	Presentation.fit(camera, airplane.root, _presentation.bounds, get_viewport().get_visible_rect().size,
 		azimuth, 40.0, 0.6 if airplane.has("vehicle") else 1.5)
 	World.update(_environment, CLOCK, Vector3.ZERO, airplane.root.position, camera)
-	_update_aircraft_lights()
+	refresh_aircraft_lighting()
 
 
 func _ready() -> void:
@@ -225,6 +228,8 @@ func show_aircraft(id: String, livery := "") -> bool:
 		return false
 	var vehicle: bool = built.has("vehicle")
 	if not airplane.is_empty():
+		if airplane.root != built.root:
+			_release_navigation()
 		airplane.root.hide()
 		airplane.root.process_mode = Node.PROCESS_MODE_DISABLED
 	airplane = built
@@ -270,7 +275,7 @@ func show_aircraft(id: String, livery := "") -> bool:
 	if not retained:
 		if rotorcraft:
 			HeliNightLights.attach(airplane)
-	_update_aircraft_lights()
+	refresh_aircraft_lighting()
 	var snapshot_lighting: bool = lighting_config.get("mode", "legacy") != "legacy"
 	var celestial: float = Atmosphere.shadow_strength(_lighting) if snapshot_lighting else Atmosphere.shadow_strength() # FW-MOON-03
 	var strength := Shadow.cue_strength("auto", celestial) # SA-09: the saved Vertical aid matches flight
@@ -294,7 +299,7 @@ static func _prepare_presentation(model: Dictionary) -> Dictionary:
 	return Presentation.prepare(model)
 
 
-func _update_aircraft_lights() -> void:
+func refresh_aircraft_lighting() -> void:
 	if airplane.is_empty() or airplane.has("vehicle"): return # UI-39: aircraft navigation kits only
 	var kit: Node3D = airplane.root.get_node_or_null("HelicopterNightKit")
 	if kit != null:
@@ -312,6 +317,12 @@ func _update_aircraft_lights() -> void:
 						layout = cached.get("light_layout", {})
 						break
 		kit = World.dress_aircraft(airplane.root, lighting_config, _lighting, CLOCK, layout)
+		if is_inside_tree() and is_instance_valid(camera):
+			var distance := camera.global_position.distance_to(airplane.root.global_position)
+			if _navigation == null and is_instance_valid(kit) and kit.visible and LampWash.distance_fade(distance) > 0.0:
+				_navigation = LightingVfx.new()
+			if _navigation != null:
+				_navigation.drive_stock(airplane.root, kit, CLOCK, World.Exposure.last, distance, 1.0, 0)
 		if kit != null:
 			geometry.light_layout = kit.get_meta("geometry_layout")
 		if kit != null and not layout_key.is_empty():
@@ -494,7 +505,14 @@ func resume_preview() -> void:
 		_apply_pending_presentation.call_deferred(_presentation_generation)
 
 
+func _release_navigation(deferred := false) -> void:
+	if _navigation != null:
+		_navigation.dispose(deferred)
+		_navigation = null
+
+
 func _exit_tree() -> void:
+	_release_navigation(true)
 	_preview_generation += 1
 	_presentation_generation += 1
 	# Wake nested waits while this script still exists. Their generation checks
@@ -510,6 +528,7 @@ func _exit_tree() -> void:
 
 func _enter_tree() -> void:
 	get_tree().process_frame.connect(_relay_preview_frame)
+	if is_node_ready(): _frame_aircraft.call_deferred()
 	# Ground-vehicle/failed-flight routes may temporarily detach the same Home.
 	resume_preview()
 

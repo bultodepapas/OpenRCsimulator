@@ -15089,3 +15089,30 @@ msgstr "Impossible de charger la façade de la %s."
 
 msgid "Aircraft pack voltage"
 msgstr "Tension de la batterie de l’aéronef"
+
+msgid "Removable LED kit"
+msgstr "Kit de LED amovible"
+
+msgid "Use previous build behavior"
+msgstr "Conserver le fonctionnement précédent"
+
+msgid "Fit automatically"
+msgstr "Installer automatiquement"
+
+msgid "Light switch for this preview"
+msgstr "Commande des feux de cet aperçu"
+
+msgid "Auto lights"
+msgstr "Feux automatiques"
+
+msgid "Lights off"
+msgstr "Feux éteints"
+
+msgid "Navigation lights"
+msgstr "Feux de navigation"
+
+msgid "All lights"
+msgstr "Tous les feux"
+
+msgid "Fit the removable kit to use its LEDs."
+msgstr "Installez le kit amovible pour utiliser ses LED."

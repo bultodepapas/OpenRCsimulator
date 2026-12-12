@@ -94,8 +94,10 @@ func configure(people: Array, nodes: Dictionary) -> void:
 		var person: Dictionary = entry.duplicate()
 		person.merge(_params(str(entry.get("role", "spectator")), int(entry.get("seed", 0))), true)
 		# Flight-line pilots fly the companions in roster order; everyone else watches the player.
-		person.companion_slot = next_slot if bool(person.coupled) else -1
+		person.companion_slot = int(entry.get("companion_slot", -1))
 		if bool(person.coupled):
+			if person.companion_slot < 0:
+				person.companion_slot = next_slot
 			next_slot += 1
 		_people.append(person)
 		_to_local.append((person.basis as Basis).inverse())
