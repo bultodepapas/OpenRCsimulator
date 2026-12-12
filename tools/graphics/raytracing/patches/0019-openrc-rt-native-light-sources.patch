@@ -1,5 +1,5 @@
 diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
-index 9d811f8..48d3bc6 100644
+index 36bbb7f..df61043 100644
 --- a/doc/classes/RenderingServer.xml
 +++ b/doc/classes/RenderingServer.xml
 @@ -3162,6 +3162,15 @@
@@ -19,7 +19,7 @@ index 9d811f8..48d3bc6 100644
  			<return type="void" />
  			<param index="0" name="lights" type="PackedVector4Array" />
 diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
-index a8eb50e..b2d7745 100644
+index 4d7811e..5dbc67e 100644
 --- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
 +++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
 @@ -4039,6 +4039,7 @@ void RenderForwardClustered::openrc_rt_set_lights(const PackedVector4Array &p_li
@@ -80,7 +80,7 @@ index 7b927b0..7514f2a 100644
  	virtual void openrc_rt_set_specular(int p_samples, float p_range_m, float p_max_roughness, float p_strength, bool p_hit_color) override;
  	virtual Dictionary openrc_rt_get_status() override;
 diff --git a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
-index bb0795b..df9d4f8 100644
+index d1eb8f4..c030790 100644
 --- a/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
 +++ b/servers/rendering/renderer_rd/shaders/forward_clustered/scene_forward_clustered.glsl
 @@ -1093,7 +1093,7 @@ layout(location = 2) out vec2 motion_vector;
@@ -92,7 +92,7 @@ index bb0795b..df9d4f8 100644
  #endif
  
  #include "../scene_forward_gi_inc.glsl"
-@@ -1373,7 +1373,11 @@ float openrc_rt_light_visibility(vec3 world_position, vec3 world_geometric_norma
+@@ -1414,7 +1414,11 @@ float openrc_rt_light_visibility(vec3 world_position, vec3 world_geometric_norma
  // Lights are identified by world-space position (within 0.02 m), not by index. 0016: the renderer matches each omni and
  // spot light to the list once per render on the CPU and stores the slot + 1 (0 = not listed) in the light's own data
  // (LightData.pad[0]), so an unlisted light costs one comparison however long the list is.
