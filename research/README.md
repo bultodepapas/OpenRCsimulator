@@ -85,7 +85,7 @@ Folder names can differ between tools and reports. Use this map rather than rena
 | [RC airfield field comparisons](rc-airfield-wind/field/README.md) | [Turbulence, terrain and pilot exercises](../docs/plans/rc-airfield-wind.md) |
 | [wind](wind/) | [Wind evidence](../docs/WIND-ATMOSPHERE-REFERENCE.md#evidence-wind-implementation), [current guide](../docs/WIND-ATMOSPHERE-REFERENCE.md) |
 | [sun](sun/) | [SUN evidence](../docs/research/sun/), [remaining plan](../docs/plans/sun.md) |
-| [Wear-mask probe](landscape/l9b/coverage_probe.py) · [Field-axis comparison](landscape/lu-28/parcel_axes.py) | [Ground realism experiments and reproduction](../docs/research/ground-surface-rework/field-study.md) |
+| [Wear-mask probe](landscape/l9b/coverage_probe.py) · [Field-axis comparison](landscape/lu-28/parcel_axes.py) · [Club map](landscape/l9b/club_ground_map.py) · [Highway and ridge](landscape/lu-28/highway_ridge.py) | [Ground realism experiments and reproduction](../docs/research/ground-surface-rework/field-study.md) |
 | [scenery](scenery/) | [Scenery evidence](../docs/research/scenery-implementation/), [current guide](../docs/SCENERY-PLAN.md) |
 | [visual-quality](visual-quality/) | [Visual evidence](../docs/research/visual-quality-implementation/), [current guide](../docs/VISUAL-QUALITY-PLAN.md) |
 | [reference-library](reference-library/) | [Literature manifests, CSV/BibTeX conversion and original-file verification](../docs/research/flight-dynamics/rc-validation-library-2026-10-18/README.md) |
