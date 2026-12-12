@@ -647,5 +647,27 @@
         "engine_log_sha256": "8b64314515697bdcbcb83be431c4c985b4ac1165d1126cbfab1708edb97baedb"
       }
     ]
+  },
+  "full_manual_capacity": {
+    "source_commit": "039395b2a",
+    "scope": "Policy verification with injected package settings. Forward+ Maximum follows both 32 and 512 and Decorative remains at 32. Compatibility Maximum reads the package world and per-object settings including a receiver setting of 12. These checks do not measure scene FPS.",
+    "runs": [
+      {
+        "request_id": "aslb2-957e00f8be-lighting_scene_budget-opengl3",
+        "renderer": "opengl3",
+        "outcome": "PASSED",
+        "teardown": "CONFIRMED",
+        "checks": 72,
+        "engine_log_sha256": "7e5dab9b7e4f79dba46117715903e91c2a5c771c9603b1e7407e0b809de7e1b7"
+      },
+      {
+        "request_id": "aslb2-957e00f8be-lighting_scene_budget-vulkan",
+        "renderer": "vulkan",
+        "outcome": "PASSED",
+        "teardown": "CONFIRMED",
+        "checks": 74,
+        "engine_log_sha256": "cc9929dc3725faaa55a34f8b5631f40517a632465d2dd2435699db2bd636c6af"
+      }
+    ]
   }
 }
