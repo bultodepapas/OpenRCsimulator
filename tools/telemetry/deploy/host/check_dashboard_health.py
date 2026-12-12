@@ -1,5 +1,8 @@
 """Read the served health report from an independent host and fail on stale or unhealthy builds."""
 import argparse
+from pathlib import Path
+import os
+import tempfile
 from datetime import datetime, timezone
 import ipaddress
 import json
@@ -48,13 +51,55 @@ def check(report, now, max_age):
     return None
 
 
+def receiver_incidents(report, now, max_age):
+    age = age_seconds(report["built_utc"], now)
+    if not -300 <= age <= max_age:
+        return {"Dashboard build stale": "Check the snapshot and dashboard build timers."}
+    receiver_age = report.get("receiver_age_s")
+    if (report["status"] in ("error", "stale") or type(receiver_age) is not int
+            or not -300 <= age + receiver_age <= max_age):
+        return {"Receiver snapshot unavailable": "Inspect the receiver snapshot and dashboard build."}
+    alerts = {item["title"]: item["detail"] for item in report["receiver_alerts"]
+              if item["level"] in ("warning", "critical")}
+    for title in report["receiver_issues"]:
+        alerts.setdefault(title, "Inspect the private dashboard.")
+    return alerts
+
+
+def update_inbox(path, incidents, now):
+    """Retain incident and recovery transitions across brief failures and operator disconnects."""
+    try:
+        old = json.loads(path.read_text())
+    except FileNotFoundError:
+        old = {"active": {}, "events": []}
+    events = old["events"]
+    stamp = now.isoformat(timespec="seconds")
+    for title in sorted(incidents.keys() - old["active"].keys()):
+        events.append({"utc": stamp, "state": "open", "title": title, "detail": incidents[title]})
+    for title in sorted(old["active"].keys() - incidents.keys()):
+        events.append({"utc": stamp, "state": "resolved", "title": title})
+    result = json.dumps({"active": incidents, "events": events[-64:]}, indent=2) + "\n"
+    with tempfile.NamedTemporaryFile(dir=path.parent, mode="w", delete=False) as tmp:
+        name = tmp.name
+        try:
+            tmp.write(result)
+            tmp.flush()
+            os.fsync(tmp.fileno())
+            os.replace(name, path)
+        finally:
+            Path(name).unlink(missing_ok=True)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url", help="private dashboard health.json URL")
     parser.add_argument("--max-age", type=int, default=2 * 3600)
     parser.add_argument("--resolve-address", type=ipaddress.ip_address,
                         help="dashboard IP on hosts without tailnet DNS; HTTPS still verifies the URL hostname")
+    parser.add_argument("--receiver-inbox", type=Path, help="record receiver incident transitions in an operator-only inbox")
     args = parser.parse_args(argv)
+    now = datetime.now(timezone.utc)
+    incidents = {}
     try:
         if args.resolve_address:
             url = urlsplit(args.url)
@@ -72,9 +117,16 @@ def main(argv=None):
         if len(document) > 32_768:
             raise ValueError("unexpectedly large health report")
         report = json.loads(document)
-        failure = check(report, datetime.now(timezone.utc), args.max_age)
+        if args.receiver_inbox:
+            incidents = receiver_incidents(report, now, args.max_age)
+            failure = ", ".join(incidents)
+        else:
+            failure = check(report, now, args.max_age)
     except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError) as error:
         failure = f"dashboard health check failed: {error}"
+        incidents = {"Private dashboard unreachable or invalid": "Inspect the independent monitor and dashboard."}
+    if args.receiver_inbox:
+        update_inbox(args.receiver_inbox, incidents, now)
     if failure:
         print(failure, file=sys.stderr)
         return 1

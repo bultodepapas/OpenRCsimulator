@@ -1,0 +1,17 @@
+[Unit]
+Description=Record OpenRC intake and retention incidents on the independent monitoring host
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/openrc-stats-health.env
+StateDirectory=openrc-receiver-alerts
+StateDirectoryMode=0700
+UMask=0077
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ExecStart=/usr/bin/python3 /usr/local/lib/openrc-stats/check_dashboard_health.py ${OPENRC_STATS_HEALTH_URL} $OPENRC_STATS_HEALTH_OPTIONS --receiver-inbox /var/lib/openrc-receiver-alerts/inbox.json
+TimeoutStartSec=20

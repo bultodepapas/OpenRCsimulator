@@ -160,6 +160,8 @@ class DashboardCase(unittest.TestCase):
         data["rollup_days"] = {day: "legacy"}
         self.assertEqual(dashboard.coverage_model(data, dashboard.ingest_rows(data))[1][("v0.3.2", day)][0], "unknown")
         data["rollup_days"][day] = "complete"
+        self.assertEqual(dashboard.coverage_model(data, dashboard.ingest_rows(data))[1][("v0.3.2", day)][0], "unknown")
+        data["ingest"][0]["ingress_coverage"] = "verified"
         self.assertEqual(dashboard.coverage_model(data, dashboard.ingest_rows(data))[1][("v0.3.2", day)][0], "none")
         data["ingest"][0]["counts"] = {"rate_limited": 1}
         cells = dashboard.coverage_model(data, dashboard.ingest_rows(data))[1]
@@ -414,6 +416,10 @@ class DashboardCase(unittest.TestCase):
         right = report(previous, "2027-01-04", "2027-W01")
         data = {"insights": [left, right],
                 "rollup_days": {day["day"]: "complete" for r in (left, right) for day in r["days"]}}
+        self.assertNotIn("Release-age days 7–13", dashboard.release_cadence(data, current, previous))
+        for r in data["insights"]:
+            for day in r["days"]:
+                day["ingress_coverage"] = "verified"
         self.assertIn("Release-age days 7–13", dashboard.release_cadence(data, current, previous))
         self.assertIn(">unlimited<", dashboard.release_cadence(data, current, previous))
         last = right["days"][-1]["day"]

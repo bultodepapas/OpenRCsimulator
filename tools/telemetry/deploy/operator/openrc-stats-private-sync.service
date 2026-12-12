@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh private OpenRC GitHub observations from the signed-in operator account
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=%h/.config/openrc-stats/private-sync.env
+ExecStart=/usr/bin/python3 -B %h/.local/lib/openrc-stats/sync_private_github.py push --host ${OPENRC_STATS_SSH_HOST} --key ${OPENRC_STATS_SSH_KEY}
+TimeoutStartSec=15min
+NoNewPrivileges=yes
+UMask=0077

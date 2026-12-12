@@ -370,6 +370,7 @@ func _clean() -> void:
 
 
 func _failed_revoke_restart() -> void:
+	_clean()
 	Store.save_choice("enabled", Contract.NOTICE_VERSION, CONSENT)
 	var app := _new_app(true)
 	root.add_child(app)
@@ -381,17 +382,22 @@ func _failed_revoke_restart() -> void:
 	_check("a refused save stops the active service and leaves the old file readable", app.telemetry.state == "off"
 		and app.telemetry.save_error != OK and Store.load_choice(CONSENT).choice == "enabled")
 	await ui.close_app(app)
-	var before: int = collector.requests.size()
+	collector.stop()
+	collector = Collector.new()
+	_check("the restart has a fresh loopback receiver", collector.start())
 	var again := _new_app(true)
 	root.add_child(again)
-	await ui.wait_until(func() -> bool: return again.screens.is_top("telemetry_consent"), 5000)
+	await ui.settle()
+	var prompted: bool = await ui.wait_until(func() -> bool: return again.screens.is_top("telemetry_consent"), 5000)
+	_check("the old file requires an explicit choice on relaunch", again.telemetry.state == "ask" and prompted,
+		"state=%s prompted=%s" % [again.telemetry.state, prompted])
 	var future := Time.get_ticks_usec() + 125_000_000
 	again.telemetry.clock_usec = func() -> int: return future
 	for _frame: int in 4:
 		again.telemetry._process(0)
 		collector.poll()
 		await process_frame
-	_check("the old file after failed revocation cannot start collection or contact the loopback receiver",
-		again.telemetry.state == "ask" and again.screens.is_top("telemetry_consent")
-		and again.telemetry.preview_text().is_empty() and collector.requests.size() == before)
+	_check("the restart has no session, pending events or sealed batches", again.telemetry._session_id.is_empty()
+		and again.telemetry._pending.is_empty() and again.telemetry.queue.items.is_empty())
+	_check("no request reached the restart receiver after two send intervals", collector.requests.is_empty())
 	await ui.close_app(again)

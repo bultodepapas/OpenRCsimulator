@@ -197,7 +197,8 @@ def ingest_rows(snapshot):
                 counts["rejected"] += count
             else:
                 counts["other"] += count
-        rows.append({"day": entry["day"], "counts": counts, "detail": detail})
+        rows.append({"day": entry["day"], "counts": counts, "detail": detail,
+                     "ingress_coverage": entry.get("ingress_coverage", "unknown")})
     return rows
 
 
@@ -206,7 +207,8 @@ def day_start(iso):
 
 
 def interrupted_ingress(entries):
-    return {entry["day"] for entry in entries if any(entry["counts"].get(key, 0) for key in INGRESS_INTERRUPTION)}
+    return {entry["day"] for entry in entries if entry.get("ingress_coverage") == "partial"
+            or any(entry["counts"].get(key, 0) for key in INGRESS_INTERRUPTION)}
 
 
 def coverage_model(snapshot, rows):
@@ -247,7 +249,7 @@ def coverage_model(snapshot, rows):
                 state = tables["cells"] if complete_tables <= tables.keys() else day_state.get(row["day"], "partial")
                 cells[(release, row["day"])] = (state, tables)
             elif row["day"] in rolled_days:
-                complete = marks.get(row["day"]) == "complete"
+                complete = marks.get(row["day"]) == "complete" and row.get("ingress_coverage") == "verified"
                 cells[(release, row["day"])] = ("none" if complete and row["day"] not in interrupted else "unknown", {})
             else:
                 cells[(release, row["day"])] = (day_state[row["day"]], {})
@@ -598,6 +600,9 @@ def report_section(index, report, hidden, spans, interrupted):
     affected = sum(day["day"] in interrupted for day in report["days"])
     coverage_note = (f'<p class="note">Receiver-wide ingress interruptions on {affected} day(s). '
                      'The rollup covers accepted batches.</p>') if affected else ""
+    unknown = sum(d.get("ingress_coverage", "unknown") == "unknown" for d in report["days"])
+    if unknown:
+        coverage_note += f'<p class="note">Receiver coverage unknown on {unknown} day(s).</p>'
     head = (f'<div class="reporthead"><div class="days">{"".join(chips)}</div><p class="sub">{ready} of 7 days rolled '
             f'up · cell floor {report["floor"]} session-days {note}</p>{coverage_note}'
             '<p class="note">Category counts can overlap. A ≥ sign marks a conservative lower bound. '
@@ -645,7 +650,13 @@ def coverage_grid(rows, releases, cells, day_state):
             previous = label
     month_row = "".join(f'<th class="m" colspan="{n}">{e(label)}</th>' for label, n in months)
     head = "".join(f'<th class="d" title="{e(d)}">{e(d[8:])}</th>' for d in days)
-    body = []
+    ingress_cells = []
+    for row in rows:
+        state = row.get("ingress_coverage", "unknown")
+        cls = {"verified": "good", "partial": "warning", "pending": "neutral"}.get(state, "muted")
+        ingress_cells.append(f'<td class="cov st-{cls}" title="{e(row["day"])} · {e(state)}">'
+                             f'<span class="vh">{e(state)}</span></td>')
+    body = [f"<tr><th>Receiver coverage</th>{''.join(ingress_cells)}</tr>"]
     for release in releases or ["(none)"]:
         tds = []
         for day in days:
@@ -1245,7 +1256,7 @@ def release_age_reports(snapshot, release):
         days = report.get("days", [])
         if (report["release_id"] != release["tag"] or not report.get("week_closed") or len(days) != 7
                 or any(day["status"] not in ("ready", "no_data") or commits.get(day["day"]) != "complete"
-                       or day["day"] in interrupted
+                       or day.get("ingress_coverage") != "verified" or day["day"] in interrupted
                        for day in days)):
             continue
         age = (date.fromisoformat(days[0]["day"]) - published).days
@@ -1439,7 +1450,8 @@ def overview_section(snapshot, rows, alert_items):
     else:
         for index, title in enumerate(("Website sessions", "Website download requests"), 1):
             metrics.insert(index, week_metric(title, "website", "GA4", zone, ga_current, ga_previous, {}, None))
-    accepted = {r["day"]: r["counts"]["accepted"] for r in rows}
+    accepted = {r["day"]: r["counts"]["accepted"] for r in rows
+                if r["counts"]["accepted"] or r.get("ingress_coverage") == "verified"}
     players = latest_week_players(snapshot)
     metrics.append(week_metric("Telemetry batches", "receiver", "Receiver", "UTC", current, previous, accepted,
                                utc_stamp(now), f"≥{fmt_int(players[2])} session-days · {players[0]} · {players[1]}"

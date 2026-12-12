@@ -1,0 +1,11 @@
+[Unit]
+Description=Collect private OpenRC GitHub statistics every six hours
+
+[Timer]
+OnActiveSec=30s
+OnCalendar=*-*-* 03,09,15,21:55:00 UTC
+Persistent=true
+Unit=openrc-stats-private-sync.service
+
+[Install]
+WantedBy=timers.target

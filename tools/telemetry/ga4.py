@@ -255,7 +255,10 @@ def parse_report(reply, dimensions, metrics):
         return {name: number(v.get("value")) for name, v in zip(metrics, values)}
 
     rows = []
-    for row in reply.get("rows", []):
+    raw_rows = reply.get("rows", [])
+    if not isinstance(raw_rows, list) or not all(isinstance(row, dict) for row in raw_rows):
+        raise GA4Error("invalid rows in GA4 report")
+    for row in raw_rows:
         dims = row.get("dimensionValues", [])
         if not isinstance(dims, list) or len(dims) != len(dimensions) or not all(
                 isinstance(d, dict) and isinstance(d.get("value"), str) for d in dims):

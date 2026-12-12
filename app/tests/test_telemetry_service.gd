@@ -195,23 +195,31 @@ func _lifecycle() -> void:
 
 
 func _failed_revocation_restart() -> void:
-	# Reproduce a previously enabled installation whose consent file can be read but no longer changed.
-	Store.save_choice("enabled", Contract.NOTICE_VERSION, PATH)
-	var s := _service()
 	var refused := func(_choice: String, _notice: String, _path: String) -> Error: return ERR_FILE_NO_PERMISSION
-	s.persist_choice = refused
-	_check("a legacy grant alone asks without starting telemetry", s.state == "ask" and s._session_id.is_empty())
-	_check("an explicit grant with unwritable storage applies in memory", s.enable() != OK and s.state == "on")
-	_run(s, 65)
-	_check("the active process had an in-flight request", s.sender.busy())
-	_check("failed revoke cancels the request before reporting the error", s.disable() != OK and s.state == "off"
-		and s.queue.items.is_empty() and not s.sender.busy() and Store.load_choice(PATH).choice == "enabled")
-	s.free()
-	var restarted := _service()
-	_run(restarted, 65)
-	_check("restart with the surviving historical grant sends nothing", restarted.state == "ask"
-		and restarted.sender.sent.is_empty() and restarted._pending.is_empty() and restarted._session_id.is_empty())
-	restarted.free()
+	for legacy: bool in [false, true]:
+		_remove()
+		if legacy:
+			Store.save_choice("enabled", Contract.NOTICE_VERSION, PATH)
+		var s := _service()
+		_check("a new process starts with no grant or token", s.state == "ask" and s._session_id.is_empty())
+		if legacy:
+			s.persist_choice = refused
+			_check("an explicit grant with unwritable storage applies in memory", s.enable() != OK and s.state == "on")
+		else:
+			_check("ordinary Enable writes a next-launch prompt", s.enable() == OK and s.state == "on"
+				and Store.load_choice(PATH).choice == "ask")
+			s.persist_choice = refused
+		_run(s, 65)
+		_check("the active process had an in-flight request", s.sender.busy())
+		var saved := "enabled" if legacy else "ask"
+		_check("failed revocation cancels the request and preserves the old file", s.disable() != OK
+			and s.state == "off" and s.queue.items.is_empty() and not s.sender.busy() and Store.load_choice(PATH).choice == saved)
+		s.free()
+		var restarted := _service()
+		_run(restarted, 65)
+		_check("restart with the surviving choice sends nothing", restarted.state == "ask"
+			and restarted.sender.sent.is_empty() and restarted._pending.is_empty() and restarted._session_id.is_empty())
+		restarted.free()
 	_remove()
 
 
@@ -526,6 +534,10 @@ func _observation_retention() -> void:
 	_check("a long stall discards the old window and starts an incomplete activity",
 		s._window == null and s._last_usec == -1 and not s._activity.complete
 		and s._activity.active_us == 0 and s._activity.takeoffs == 0 and s._activity.landings == 1)
+	s.note_error("asset_load_failed")
+	s._expire_unsealed(_now + Queue.TTL_USEC)
+	_check("expiring the last unsealed error discards its observed context",
+		s._errors.is_empty() and s._error_context.is_empty())
 	s.queue_free()
 
 

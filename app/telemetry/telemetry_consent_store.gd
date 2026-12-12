@@ -2,8 +2,8 @@
 ## backup must not restore a grant). It holds the choice and the notice it answered, nothing that identifies the
 ## player. Loading fails closed: a missing file means "not asked yet"; anything unreadable, foreign or newer
 ## means "unreadable" (off, not asked again automatically). Saving writes a temporary file, reads it back, then
-## replaces the old one; there is no restorable backup, so an interrupted save can only lose the file (the next
-## launch asks again) and never bring back an earlier "enabled".
+## replaces the old one. If storage refuses all changes, a historical "enabled" file can survive. The service
+## requires a fresh explicit grant before this process can collect.
 extends RefCounted
 
 const DEFAULT_PATH := "user://telemetry_consent.cfg"

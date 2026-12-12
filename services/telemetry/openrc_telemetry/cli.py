@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import json
 import logging
@@ -70,7 +71,10 @@ def purge_once(config, now, raw=None, agg=None, margin_s=0):
     raw = raw or RawStore(config.raw_path, config.max_raw_bytes)
     agg = agg or AggStore(config.aggregates_path)
     # Automatic cleanup runs ahead of the boundary so the oldest UTC date cannot age out between timers.
-    return {**raw.purge(now, RAW_TTL - margin_s), **agg.purge(now + margin_s)}
+    raw_result = raw.purge(now, RAW_TTL - margin_s)
+    agg_result = agg.purge(now + margin_s)
+    return {**raw_result, **agg_result, "raw_checkpoint_busy": raw_result["checkpoint_busy"],
+            "checkpoint_busy": raw_result["checkpoint_busy"] or agg_result["aggregate_checkpoint_busy"]}
 
 
 def _automatic_purge(config, raw, agg):
@@ -253,7 +257,8 @@ def _report(config, args):
 def _insights(config, args):
     from .insights import material as insights_material
     agg = AggStore(config.aggregates_path)
-    title, body, digest, data = insights_material(agg, args.week, args.release, args.floor)
+    with closing(agg), agg.read_snapshot():
+        title, body, digest, data = insights_material(agg, args.week, args.release, args.floor)
     if args.format == "json":
         print(json.dumps({"title": title, "digest": digest, "body": body, "data": data}, ensure_ascii=False,
                          indent=2, sort_keys=True))
@@ -274,7 +279,7 @@ def _publish(config, args):
                      approved_digest=args.approved_digest, execute=execute, now=time.time(),
                      releases=ReleasePatterns(config.releases), bot_author=config.bot_author, label=config.issue_label,
                      github=github, repository_id=args.repository_id, actor_id=args.actor_id,
-                     reviewed_target=args.reviewed_target, reconcile_only=args.reconcile_only)
+                     reviewed_target=args.reviewed_target, reconcile_only=args.reconcile_only, api_base=config.github_api)
     print(f"{result.outcome}: {result.message}")
     return result.exit_code
 
