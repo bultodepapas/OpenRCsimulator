@@ -36,6 +36,10 @@
 ## fails only on `engine_error`). `owns_aircraft()` (which hides the projected Sun cue) follows the engine's
 ## per-instance answers for the aircraft's largest casters, one query per frame with hysteresis; the projected cues
 ## of SHARED static sources follow the same rule, one query per frame.
+##
+## VQ-RT-N2b (lane patch 0016): the lamp list is as long as the engine's status `max_lights` (8 without it), and while
+## the engine scene traces specular rays with hit colours the aircraft's lit lamps and LED strips are emission-only
+## casters that glow in the reflections (render/ray_tracing/emissive_casters.gd).
 extends Node
 
 const Registry := preload("res://render/ray_tracing/scene_registry.gd")
@@ -46,6 +50,7 @@ const StaticCasters := preload("res://render/ray_tracing/static_casters.gd")
 const Projected := preload("res://render/projected_shadow.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const EngineScene := preload("res://render/ray_tracing/engine_scene.gd")
+const Emissive := preload("res://render/ray_tracing/emissive_casters.gd")
 ## Group of the field shadow policy's hook (render/shadow_field_policy.gd RT_WORLD_OWNERS).
 const WORLD_OWNER_GROUP := &"ray_tracing_world_owners"
 ## The field's projected-cue manager (render/field_projected_shadows.gd).
@@ -64,9 +69,19 @@ const MAX_CONFIRM_ATTEMPTS := 3
 const MIN_SHADOW_OPACITY := 0.001
 const SHADOW_OPACITY_MARGIN := 1e-6
 ## Frames between rescans of the lamp candidates: the night kit, LED spill and field lamps can appear in flight.
+## A light entering the tree, or a listed one freed or taken out of it, rescans before the next frame instead.
 const LAMP_RESCAN_FRAMES := 120
-## Owner of the aircraft's night lights (render/world/aircraft_lights.gd).
+## Owner of the aircraft's night lights (render/world/aircraft_lights.gd). Every carried light is under it: landing
+## beams as children, aperture lights (lamp mesh), strip spill (strip mesh) and the lamp wash as internal children.
 const NIGHT_KIT := ^"NightKit"
+const LampWash := preload("res://render/lighting/lamp_wash.gd")
+## VQ-RT-N2 role names set by the lighting code (not edited here): render/world/aircraft_lights.gd _landing_beam
+## ("landing_light", "landing_light_right"); render/lighting/lighting_vfx.gd _apply_tip ("nav_spill", "strobe_spill")
+## and _create_spill_lights ("strip_spill_<side>"); render/lighting/lamp_wash.gd NAME.
+const LANDING_PREFIX := "landing_light"
+const NAV_NAME := "nav_spill"
+const STROBE_NAME := "strobe_spill"
+const STRIP_PREFIX := "strip_spill_"
 ## World children that own field lamps (render/world/world.gd): floods, clubhouse fittings and the campfire.
 const FIELD_LAMP_OWNERS: Array[String] = ["FieldLights", "AirfieldLighting", "Campfire"]
 
@@ -122,8 +137,10 @@ var _confirmed_from := -1
 var _confirm_attempts := 0
 var _connected := false
 var _frames_submitted := 0
-## Set by `yield_ownership` until `resume`: the aircraft must stay in the shadow maps.
+## Set by `yield_ownership` until the matching `resume`: the aircraft must stay in the shadow maps.
 var _held := false
+## Open `yield_ownership` calls; `_held` is true while it is positive.
+var _hold_depth := 0
 ## Whether this controller's scene is handed to the engine (seam B) or its composite is enabled (seam A2).
 var _scene_live := false
 ## The sun light whose direction the last submitted frame carried; null for a lamps-only frame.
@@ -132,11 +149,26 @@ var _submitted_light: DirectionalLight3D
 var _bounds := AABB()
 var _lamp_api := false
 var _lights_live := false
-var _lamp_candidates: Array[Dictionary] = [] # {light: WeakRef, kind, stop}
+var _lamp_candidates: Array[Dictionary] = [] # {light: WeakRef, kind, stop, id, dynamic}
+## VQ-RT-N2 status: candidates per role at the last scan, lit candidates per role in the last selection, carried lights
+## of no known role (listed by today's rule: a spot as a landing beam, an omni as a wash).
+var _lamp_role_candidates := PackedInt32Array()
+var _lamp_role_lit := PackedInt32Array()
+var _lamps_unclassified := 0
+var _lamp_scans := 0
+## The SceneTree whose node_added signal requests a rescan; null while lamps are not traced.
+var _lamp_watch: SceneTree = null
 var _lamp_scan_in := 0
 var _lamps: Array[Dictionary] = [] # the last submitted selection, for describe()
 var _lamp_ids: Array = [] # FW-95: ids of the last selection, for the selection's hysteresis
 var _lamps_dropped := 0 # FW-95: candidates the last selection dropped, for describe()
+## VQ-RT-N2b: the list length the engine traces (status `max_lights`, read at configure), the engine's `lights_matched`
+## at the last describe() and the describe() reads that found fewer matched than listed.
+var _max_lights := Lights.MAX_LIGHTS
+var _lamps_matched := -1
+var _lamps_unmatched_reads := 0
+## VQ-RT-N2b: the emissive lamps and strips; null without the engine's emission API or in script mode.
+var _emissive: RefCounted = null
 var _lamp_frames := 0
 ## Lane-engine calls actually dispatched; stays zero on the official engine.
 var _engine_calls := 0
@@ -247,6 +279,7 @@ func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, 
 	_lamp_api = integrated and _engine_has(&"openrc_rt_set_lights")
 	_ambient_api = integrated and _engine_has(&"openrc_rt_set_ambient")
 	_specular_api = integrated and _engine_has(&"openrc_rt_set_specular")
+	_read_light_limit()
 	var engine_owned := _resolve_caster_scene()
 	_prepare_static()
 	state = State.BINDING
@@ -263,7 +296,14 @@ func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, 
 		RenderingServer.call_on_render_thread(_bind.bind(_registry, shape, _static_plan, _world_generation))
 	RenderingServer.frame_pre_draw.connect(_pre_draw)
 	_connected = true
+	_watch_lamps()
 	return true
+
+
+## VQ-RT-N2b: the lamp list's length from the engine's status (`max_lights`, patch 0016; 8 without it), read once per
+## flight when the lamp API is known.
+func _read_light_limit() -> void:
+	_max_lights = Lights.engine_limit(_engine_status()) if _lamp_api else Lights.MAX_LIGHTS
 
 
 ## True when another live, bound controller holds the engine's scene, so `candidate` must not bind.
@@ -299,22 +339,31 @@ func owns_aircraft() -> bool:
 
 
 ## Hands the aircraft back to the shadow maps without ending the flight's ray tracing, and keeps it there until
-## `resume`. Call before anything that reads or copies the aircraft's cast settings (shadow rebind, wreck duplicate).
+## `resume`. Call before anything that reads or copies the aircraft's cast settings (shadow rebind, wreck duplicate)
+## or draws the aircraft in a view without the composite (the magnifier inset). Holds nest: each yield needs its own
+## resume. Nothing is traced while held, so no frame shows the traced and the shadow-map shadow together.
 func yield_ownership() -> void:
 	if state == State.RETIRED or state == State.FAILED:
 		return
+	_hold_depth += 1
 	_held = true
 	if state == State.ACTIVE:
 		_restore_casting()
 		_stop_tracing()
 		state = State.SUSPENDED
 		reason = "yielded"
+	elif _scene_live:
+		_stop_tracing()
 	if _engine_scene != null:
 		_engine_scene.unmark_all() # VQ-RT-E4: the yield releases every mark, whatever the state
 
 
-## Ends the hold of `yield_ownership`; the aircraft leaves the shadow maps again only after a new confirmation.
+## Ends one `yield_ownership`. After the last one the aircraft leaves the shadow maps again only after a new
+## confirmation. An unmatched call is harmless.
 func resume() -> void:
+	_hold_depth = maxi(_hold_depth - 1, 0)
+	if _hold_depth > 0:
+		return
 	_held = false
 	_confirmed_from = -1
 	if state == State.SUSPENDED and reason == "yielded":
@@ -352,6 +401,7 @@ func retire() -> void:
 	_registry = null
 	_effect = null
 	_lamp_candidates.clear()
+	_unwatch_lamps()
 	_release_claim()
 	state = State.RETIRED
 	reason = "retired"
@@ -365,7 +415,8 @@ func describe() -> Dictionary:
 			"reason": _caster_scene_reason},
 		"engine_scene": _engine_scene.describe(status) if _engine_scene != null else {},
 		"engine_ownership": _describe_ownership(),
-		"engine_status": status, "lights": _describe_lamps(),
+		"engine_status": status, "lights": _describe_lamps(status),
+		"emission": _emissive.describe(status) if _emissive != null else {"api": false},
 		"owned_meshes": _owned.size(), "registry": _registry.describe() if _registry != null else {},
 		"static": _describe_static(status),
 		"traced_frames": _effect.traced_frames if _effect != null else 0,
@@ -505,6 +556,11 @@ func _begin_engine_scene() -> bool:
 	_take_aircraft_sample()
 	_engine_check_due_ms = 0
 	_engine_pending_checks = 0
+	if _engine_has(Emissive.EMISSION):
+		_emissive = Emissive.new()
+		_emissive.engine = _engine
+		_emissive.excluded = _engine_scene.is_marked
+		_engine_scene.emissive = _emissive
 	return true
 
 
@@ -628,6 +684,11 @@ func _pre_draw() -> void:
 		return
 	if not is_instance_valid(_model) or not is_instance_valid(_camera) or not is_instance_valid(_sun):
 		_fail("flight objects were freed")
+		return
+	if _held:
+		# A yield keeps the aircraft in the shadow maps: tracing as well would darken its shadow twice.
+		if _scene_live:
+			_stop_tracing()
 		return
 	# Ray tracing refines the native sun shadow; it does not override the player's shadow choice.
 	var caster: DirectionalLight3D = ShadowSettings.casting_sun(_sun.get_world_3d()) if _sun.is_inside_tree() else null
@@ -819,7 +880,14 @@ func _submit_engine_frame(caster: DirectionalLight3D, lamps: Array[Dictionary]) 
 		_engine(&"openrc_rt_set_ambient", [ambient_samples, ambient_range_m, 1.0])
 	if _specular_api:
 		_engine(&"openrc_rt_set_specular", _specular_arguments())
+	if _emissive != null:
+		_emissive.update(_model, _emission_wanted())
 	_lamps = lamps
+
+
+## VQ-RT-N2b: the emission reaches the image only through specular rays that show hit colours (patch 0010).
+func _emission_wanted() -> bool:
+	return _specular_api and specular_samples > 0 and specular_hit_color and _engine_has(EngineScene.COLOR)
 
 
 ## The arguments of openrc_rt_set_specular: the fifth (hit colour, patch 0010) only when the engine has the colour API.
@@ -863,31 +931,72 @@ func _lamps_supported() -> bool:
 	return integrated and trace_lights and _lamp_api
 
 
-## This frame's lamps by the VQ-RT-N1 priority (render/ray_tracing/light_selection.gd). Reads only the short
-## candidate list; the candidates are rescanned every LAMP_RESCAN_FRAMES frames and after one was freed.
+## VQ-RT-N2: rescan the lamp candidates before the next traced frame (a light was created, re-parented or freed).
+func request_lamp_rescan() -> void:
+	_lamp_scan_in = 0
+
+
+## Watches the tree for new lights while lamps are traced, so a light created lazily (an aperture light at its first
+## strobe pulse) is listed in the frame it first shines. Nothing is connected while lamps are not traced.
+func _watch_lamps() -> void:
+	if _lamp_watch != null or not _lamps_supported() or not is_instance_valid(_model) or not _model.is_inside_tree():
+		return
+	_lamp_watch = _model.get_tree()
+	_lamp_watch.node_added.connect(_on_node_added)
+
+
+func _unwatch_lamps() -> void:
+	if _lamp_watch != null and is_instance_valid(_lamp_watch) and _lamp_watch.node_added.is_connected(_on_node_added):
+		_lamp_watch.node_added.disconnect(_on_node_added)
+	_lamp_watch = null
+
+
+func _on_node_added(node: Node) -> void:
+	if node is Light3D:
+		_lamp_scan_in = 0
+
+
+## This frame's lamps by the VQ-RT-N2 policy (render/ray_tracing/light_selection.gd). Reads only the short candidate
+## list; it is rescanned every LAMP_RESCAN_FRAMES frames and on request. Lights read here were updated by the frame's
+## process step, so a strobe lit this frame is listed this frame and a dark one costs no slot.
 func _select_lamps() -> Array[Dictionary]:
 	if not _model.is_inside_tree():
 		return []
+	if _lamp_watch == null:
+		_watch_lamps() # the aircraft entered the tree after configure
 	_lamp_scan_in -= 1
 	if _lamp_scan_in <= 0:
 		_scan_lamps()
 	var candidates: Array = []
+	_lamp_role_lit.resize(Lights.Kind.size())
+	_lamp_role_lit.fill(0)
+	var to_model := Transform3D.IDENTITY
+	var metres_per_unit := 0.0
 	for entry: Dictionary in _lamp_candidates:
 		var light := (entry.light as WeakRef).get_ref() as Light3D
-		if light == null:
-			_lamp_scan_in = 0
+		if light == null or not light.is_inside_tree():
+			_lamp_scan_in = 0 # freed or taken out of the tree: rescan before the next frame
 			continue
-		if light.is_inside_tree() and light.is_visible_in_tree() and light.light_energy > 0.0:
+		if light.is_visible_in_tree() and light.light_energy > 0.0:
 			# The rendered origin: read after every presentation update, as the engine matches it within 2 cm.
 			var spot := light as SpotLight3D
-			candidates.append({"kind": entry.kind, "stop": entry.stop, "position": light.global_transform.origin,
+			var position := light.global_transform.origin
+			var stop := float(entry.stop)
+			if entry.dynamic:
+				# The wash moves with the lamps that are lit (a flash pulls it to the strobe): stop from this frame's place.
+				if metres_per_unit <= 0.0:
+					to_model = _model.global_transform.affine_inverse()
+					metres_per_unit = _metres_per_unit()
+				stop = Lights.carried_stop(to_model * position, Vector3.ZERO, _bounds, metres_per_unit)
+			_lamp_role_lit[int(entry.kind)] += 1
+			candidates.append({"kind": entry.kind, "stop": stop, "position": position,
 				"active": true, "id": entry.id, "energy": light.light_energy, "color": light.light_color.srgb_to_linear(),
 				"range": spot.spot_range if spot != null else (light as OmniLight3D).omni_range,
 				"direction": (-light.global_transform.basis.z).normalized() if spot != null else Vector3.ZERO,
 				"cone_deg": spot.spot_angle if spot != null else 0.0})
 	# Scored at the observer (the camera) and at the aircraft.
 	var observer: Variant = _camera.global_position if is_instance_valid(_camera) and _camera.is_inside_tree() else null
-	var result := Lights.select_ranked(candidates, _model.global_transform.origin, observer, _lamp_ids)
+	var result := Lights.select_ranked(candidates, _model.global_transform.origin, observer, _lamp_ids, _max_lights)
 	_lamp_ids = result.ids
 	_lamps_dropped = int(result.dropped)
 	var chosen: Array[Dictionary] = []
@@ -895,27 +1004,45 @@ func _select_lamps() -> Array[Dictionary]:
 	return chosen
 
 
-## Rebuilds the lamp candidates: spot (landing) and omni (LED spill) lights under the aircraft's night kit, and the
-## omni and spot lights of the field's lamp owners. Carried lamps get their stop distance here, from the bind-time
-## bounds, so the ray toward a lamp inside the airframe stops outside it.
+func _metres_per_unit() -> float:
+	var model_scale := _model.global_transform.basis.get_scale().abs()
+	return (model_scale.x + model_scale.y + model_scale.z) / 3.0
+
+
+## Rebuilds the lamp candidates: every omni and spot light under the aircraft's night kit (internal children included),
+## by role (`carried_role`), and the omni and spot lights of the field's lamp owners. Stops are set here from the
+## bind-time bounds and the lamp hardware, except the wash's, which moves (see `_select_lamps`).
 func _scan_lamps() -> void:
 	_lamp_scan_in = LAMP_RESCAN_FRAMES
+	_lamp_scans += 1
 	_lamp_candidates.clear()
+	_lamp_role_candidates.resize(Lights.Kind.size())
+	_lamp_role_candidates.fill(0)
+	_lamps_unclassified = 0
 	var kit := _model.get_node_or_null(NIGHT_KIT) if is_instance_valid(_model) and _model.is_inside_tree() else null
 	if kit != null:
 		var to_model := _model.global_transform.affine_inverse()
-		var model_scale := _model.global_transform.basis.get_scale().abs()
-		var metres_per_unit := (model_scale.x + model_scale.y + model_scale.z) / 3.0
+		var metres_per_unit := _metres_per_unit()
 		for node: Node in kit.find_children("*", "Light3D", true, false):
 			var light := node as Light3D
-			var spot := light is SpotLight3D
-			if not light.is_inside_tree() or not (spot or light is OmniLight3D):
+			if not light.is_inside_tree() or not (light is SpotLight3D or light is OmniLight3D):
 				continue
-			var local := to_model * light.global_transform
-			var forward := (local.basis * Vector3.FORWARD).normalized() if spot else Vector3.ZERO
-			_lamp_candidates.append({"light": weakref(light), "id": str(light.get_path()),
-				"kind": Lights.Kind.LANDING if spot else Lights.Kind.SPILL,
-				"stop": Lights.carried_stop(local.origin, forward, _bounds, metres_per_unit)})
+			var role := carried_role(light)
+			var kind := role if role >= 0 else (Lights.Kind.LANDING if light is SpotLight3D else Lights.Kind.WASH)
+			if role < 0:
+				_lamps_unclassified += 1
+			var stop := 0.0
+			if role == Lights.Kind.NAV or role == Lights.Kind.STROBE:
+				stop = Lights.aperture_stop(_aperture_offset(light))
+			elif role == Lights.Kind.STRIP:
+				stop = Lights.strip_stop(_strip_width(light))
+			else: # landing beams along their axis, the wash and unknown omni lights to the nearest face
+				var local := to_model * light.global_transform
+				var forward := (local.basis * Vector3.FORWARD).normalized() if light is SpotLight3D else Vector3.ZERO
+				stop = Lights.carried_stop(local.origin, forward, _bounds, metres_per_unit)
+			_lamp_role_candidates[kind] += 1
+			_lamp_candidates.append({"light": weakref(light), "id": str(light.get_path()), "kind": kind, "stop": stop,
+				"dynamic": role == Lights.Kind.WASH})
 	var world: Node = _sun.get_parent() if is_instance_valid(_sun) else null
 	if world == null:
 		return
@@ -925,18 +1052,77 @@ func _scan_lamps() -> void:
 			continue
 		for node: Node in lamp_owner.find_children("*", "Light3D", true, false):
 			if node is SpotLight3D or node is OmniLight3D:
+				_lamp_role_candidates[Lights.Kind.FIELD] += 1
 				_lamp_candidates.append({"light": weakref(node), "id": str(node.get_path()), "kind": Lights.Kind.FIELD,
-					"stop": Lights.field_stop(str(node.get_meta("role", "")))})
+					"stop": Lights.field_stop(str(node.get_meta("role", ""))), "dynamic": false})
 
 
-func _describe_lamps() -> Dictionary:
+## VQ-RT-N2: the role of a light carried in the night kit, from the names the lighting code gives it, or -1.
+static func carried_role(light: Light3D) -> int:
+	var label := str(light.name)
+	if light is SpotLight3D and label.begins_with(LANDING_PREFIX):
+		return Lights.Kind.LANDING
+	if label == NAV_NAME:
+		return Lights.Kind.NAV
+	if label == STROBE_NAME:
+		return Lights.Kind.STROBE
+	if label.begins_with(STRIP_PREFIX):
+		return Lights.Kind.STRIP
+	if light is OmniLight3D and label == LampWash.NAME:
+		return Lights.Kind.WASH
+	return -1
+
+
+## Height of an aperture light above its lamp's seat in metres: the light is placed at the seat plus the outward normal
+## times the lamp's aperture offset (lighting_vfx.gd _sample_aperture), so the distance measures it at any model scale.
+static func _aperture_offset(light: Light3D) -> float:
+	var lamp := light.get_parent() as Node3D
+	if lamp == null:
+		return 0.0
+	var offset := light.global_position.distance_to(lamp.global_position)
+	return offset if is_finite(offset) else float(lamp.get_meta("lamp_aperture_offset_m", 0.0))
+
+
+## Width of the tape a strip spill light belongs to, as lighting_vfx.gd _spill_mount reads it; 0 when unknown.
+static func _strip_width(light: Light3D) -> float:
+	var strip := light.get_parent() as MeshInstance3D
+	if strip == null:
+		return 0.0
+	var width: Variant = strip.get_meta("lighting_width_m") if strip.has_meta("lighting_width_m") else null
+	if width == null:
+		var material := strip.get_active_material(0) as ShaderMaterial
+		width = material.get_shader_parameter("width_m") if material != null else null
+	return float(width) if width is float or width is int else 0.0
+
+
+## VQ-RT-N2 status: per role the candidates at the last scan, the lit ones, the chosen and the lit ones dropped.
+## VQ-RT-N2b: the limit in use and, from `status` (patch 0016), the lights the engine's last render matched to the list.
+## A listed light outside every rendered view is not matched either, and the render may predate the last list, so a
+## count below the list is a warning (`unmatched_reads`), not a failure; a steady shortfall means the 2 cm match failed.
+func _describe_lamps(status: Dictionary = {}) -> Dictionary:
+	if status.has("lights_matched"):
+		_lamps_matched = int(status.lights_matched)
+		if _lamps_matched < _lamps.size():
+			_lamps_unmatched_reads += 1
 	var listed := []
+	var chosen := PackedInt32Array()
+	chosen.resize(Lights.Kind.size())
 	for lamp: Dictionary in _lamps:
-		listed.append({"class": Lights.KIND_NAMES[int(lamp.kind)], "stop_m": snappedf(float(lamp.stop), 0.01),
+		chosen[int(lamp.kind)] += 1
+		listed.append({"role": Lights.KIND_NAMES[int(lamp.kind)], "stop_m": snappedf(float(lamp.stop), 0.001),
 			"distance_m": snappedf(float(lamp.distance), 0.01), "score": snappedf(float(lamp.get("score", 0.0)), 0.001),
 			"reserved": bool(lamp.get("reserved", false))})
-	return {"enabled": _lamps_supported(), "count": _lamps.size(), "dropped": _lamps_dropped, "samples": Lights.light_samples(samples),
-		"frames": _lamp_frames, "candidates": _lamp_candidates.size(), "list": listed}
+	var roles := {}
+	for kind in Lights.Kind.size():
+		var candidates := _lamp_role_candidates[kind] if kind < _lamp_role_candidates.size() else 0
+		var lit := _lamp_role_lit[kind] if kind < _lamp_role_lit.size() else 0
+		roles[Lights.KIND_NAMES[kind]] = {"candidates": candidates, "lit": lit, "chosen": chosen[kind],
+			"dropped": maxi(lit - chosen[kind], 0)}
+	return {"enabled": _lamps_supported(), "max": _max_lights, "count": _lamps.size(), "dropped": _lamps_dropped,
+		"matched": _lamps_matched, "unmatched_reads": _lamps_unmatched_reads,
+		"samples": Lights.light_samples(samples), "frames": _lamp_frames, "candidates": _lamp_candidates.size(),
+		"scans": _lamp_scans, "watching": _lamp_watch != null, "unclassified": _lamps_unclassified, "roles": roles,
+		"list": listed}
 
 
 func _attach_effect() -> void:
@@ -1431,6 +1617,7 @@ func _fail(why: String) -> void:
 	_restore_casting()
 	_drop_static()
 	_stop_tracing()
+	_unwatch_lamps()
 	_release_claim()
 	state = State.FAILED
 	reason = why

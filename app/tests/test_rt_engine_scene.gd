@@ -14,6 +14,10 @@ const Projected := preload("res://render/projected_shadow.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const StaticCasters := preload("res://render/ray_tracing/static_casters.gd")
 const AirplaneBuilder := preload("res://render/airplane.gd")
+const ImportedVegetation := preload("res://scenery/imported_vegetation.gd")
+const FoliageCoverage := preload("res://render/ray_tracing/foliage_coverage.gd")
+const Emissive := preload("res://render/ray_tracing/emissive_casters.gd")
+const KitLights := preload("res://render/world/aircraft_lights.gd")
 
 const OFF := GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 const ON := GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -126,6 +130,49 @@ class FakeColorController extends FakeOwnershipController:
 		return result
 
 
+## Lane patch 0015 on top of 0008: coverage marks. `coverages` holds each instance's coverage now (RID -> [coverage,
+## cells]); `unmarked_coverage` counts a coverage set on an instance that is not marked.
+class FakeCoverageController extends FakeMultiMeshController:
+	var coverages := {}
+	var unmarked_coverage := 0
+
+	func _init() -> void:
+		super()
+		methods[StaticCasters.COVERAGE_METHOD] = true
+		engine_status.merge({"coverage_instances": 0, "coverage_tlas_instances": 0, "alpha_tested_traced_solid": 0,
+			"alpha_tested_traced_coverage": 0, "coverage_rays": 3, "coverage_rays_active": 0}, true)
+
+	func _engine(method: StringName, arguments: Array = []) -> Variant:
+		var result: Variant = super(method, arguments)
+		if method == StaticCasters.COVERAGE_METHOD and _engine_has(method):
+			if not marks.has(arguments[0]):
+				unmarked_coverage += 1
+			if float(arguments[1]) < 0.0:
+				coverages.erase(arguments[0])
+			else:
+				coverages[arguments[0]] = [float(arguments[1]), int(arguments[2])]
+		return result
+
+
+## Lane patch 0016 on top of 0010: emissive casters. `emissions` holds each instance's last emission call (RID ->
+## [Color, energy, emission_only]); `unmarked_emissions` counts a non-clearing call for an instance that is not marked.
+class FakeEmissionController extends FakeColorController:
+	var emissions := {}
+	var unmarked_emissions := 0
+
+	func _init() -> void:
+		super()
+		methods[Emissive.EMISSION] = true
+
+	func _engine(method: StringName, arguments: Array = []) -> Variant:
+		var result: Variant = super(method, arguments)
+		if method == Emissive.EMISSION:
+			if bool(arguments[3]) and not marks.has(arguments[0]):
+				unmarked_emissions += 1
+			emissions[arguments[0]] = [arguments[1], float(arguments[2]), bool(arguments[3])]
+		return result
+
+
 ## The projected field cues' manager, as far as the controller uses it.
 class FakeManager extends Node:
 	var projectors: Array = []
@@ -177,11 +224,15 @@ func _run() -> void:
 	await _test_multimesh_absent()
 	await _test_traced_only_marks()
 	await _test_people_marks()
+	await _test_coverage_marks()
+	await _test_coverage_absent()
 	await _test_engine_ownership()
 	await _test_engine_ownership_teardown()
 	await _test_mark_refresh()
 	await _test_caster_colors()
 	await _test_colors_absent()
+	await _test_emissive_casters()
+	await _test_emissive_absent()
 	Controller._claim = null
 	ShadowSettings.apply({})
 	print("RT engine scene: %d passed, %d failed" % [checks - failures, failures])
@@ -993,6 +1044,159 @@ func _test_people_marks() -> void:
 	_teardown(harness, [aircraft, field, policy])
 
 
+## VQ-RT-M1b: the ownership world plus a worker (people's shader) under Population, the vegetation builder's 3D trees
+## (cast Off, as the front trees) under the field, and a hedge quad mesh with the club hedge's shader under Scenery.
+func _coverage_world() -> Dictionary:
+	var built := _ownership_world()
+	var field: Node3D = built.field
+	var scenery: Node = field.get_node("Scenery")
+	var person_material := ShaderMaterial.new()
+	person_material.shader = load(StaticCasters.PEOPLE_SHADER)
+	var worker := _batch("working_casual_shirt_0", 1)
+	(worker.multimesh.mesh as BoxMesh).material = person_material
+	var placed := Transform3D(Basis.IDENTITY, Vector3(-20, 0.5, 20))
+	worker.multimesh.set_instance_transform(0, placed)
+	worker.custom_aabb = AABB(placed.origin - Vector3(0.5, 0.5, 0.5), Vector3.ONE)
+	worker.cast_shadow = OFF
+	worker.set_meta("source_asset", "working")
+	scenery.get_node("Population").add_child(worker)
+	var queued := {}
+	for index in 3:
+		var spot := Transform3D(Basis.IDENTITY, Vector3(300.0 + index * 12.0, 0.0, -200.0))
+		ImportedVegetation.queue(queued, "landscapelab_fagus", ImportedVegetation.fit_to_height("landscapelab_fagus", 14.0, spot), index)
+	var trees := ImportedVegetation.build(queued, false, {"tree_wind": true})
+	var front := Node3D.new()
+	front.name = "treelineDetail"
+	front.add_child(trees)
+	field.add_child(front)
+	for child: Node in trees.get_children():
+		(child as GeometryInstance3D).cast_shadow = OFF
+	var hedge_root := Node3D.new()
+	hedge_root.name = "ImportedHedge_test"
+	scenery.add_child(hedge_root)
+	var hedge := MeshInstance3D.new()
+	hedge.name = "ContinuousShrubs"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(4.0, 1.5)
+	var clumps := ShaderMaterial.new()
+	clumps.shader = load(StaticCasters.HEDGE_SHADER)
+	quad.material = clumps
+	hedge.mesh = quad
+	hedge.position = Vector3(10, 0.75, 30)
+	hedge.cast_shadow = OFF
+	hedge_root.add_child(hedge)
+	built.worker = worker
+	built.tree = trees.get_child(0)
+	built.trees = front
+	built.hedge = hedge
+	return built
+
+
+## VQ-RT-M1b, lane patch 0015: people get a solid coverage mark, the trees and the hedge a measured partial one, with
+## their marks; suspension, the static drop, retire and failure remove every coverage with its mark; never for the
+## aircraft; describe() reports them.
+func _test_coverage_marks() -> void:
+	StaticCasters.coverage_api = true
+	FoliageCoverage.clear()
+	for ending: String in ["retire", "fail"]:
+		var built := _coverage_world()
+		var field: Node3D = built.field
+		var aircraft: Node3D = built.aircraft
+		root.add_child(field)
+		root.add_child(aircraft)
+		await process_frame
+		var worker: MultiMeshInstance3D = built.worker
+		var tree: MultiMeshInstance3D = built.tree
+		var hedge: MeshInstance3D = built.hedge
+		var fuselage: MeshInstance3D = built.fuselage
+		var controller := FakeCoverageController.new()
+		var harness := _harness(aircraft, field, controller)
+		var classes := {}
+		for entry: Dictionary in controller._static_batches + controller._static_nodes:
+			var node: Node = (entry.node as WeakRef).get_ref()
+			if node in [worker, tree, hedge]:
+				classes[str(node.name)] = "traced_only" if entry.traced_only else ("exclusive" if entry.exclusive else "shared")
+		check("coverage %s: the plan admits the worker, the tree and the hedge as traced only" % ending, classes == {
+			"working_casual_shirt_0": "traced_only", str(tree.name): "traced_only", "ContinuousShrubs": "traced_only"},
+			str(classes))
+		_frames(controller, 1)
+		var solid: Variant = controller.coverages.get(worker.get_instance())
+		var leaves: Variant = controller.coverages.get(tree.get_instance())
+		var clump: Variant = controller.coverages.get(hedge.get_instance())
+		check("coverage %s: people are solid (coverage 1, one cell)" % ending, solid == [1.0, 1], str(solid))
+		check("coverage %s: the tree and the hedge get a partial coverage and their cells" % ending, leaves is Array
+			and float(leaves[0]) >= FoliageCoverage.MIN_COVERAGE and float(leaves[0]) <= FoliageCoverage.MAX_COVERAGE
+			and int(leaves[1]) >= FoliageCoverage.MIN_CELLS and int(leaves[1]) <= FoliageCoverage.MAX_CELLS
+			and clump is Array and float(clump[0]) < 1.0, "%s %s" % [str(leaves), str(clump)])
+		check("coverage %s: only marked instances, never the aircraft or a plain prop" % ending, controller.unmarked_coverage == 0
+			and not controller.coverages.has(fuselage.get_instance()) and not controller.coverages.has(built.prop.get_instance())
+			and controller.coverages.size() == 3, str(controller.coverages.size()))
+		var described: Dictionary = controller.describe().engine_scene
+		check("coverage %s: describe() reports the marks and the measured textures" % ending, described.coverage.api
+			and int(described.coverage.solid) == 1 and int(described.coverage.partial) == 2
+			and int(described.coverage.items) == 3 + 1 and (described.coverage.textures as Dictionary).size() >= 2
+			and int(described.coverage.texture_fallbacks) == 0 and (described.status as Dictionary).has("coverage_rays"),
+			str(described.coverage))
+		_frames(controller, 3)
+		check("coverage %s: traced only, so never owned" % ending, controller.state == Controller.State.ACTIVE
+			and tree.cast_shadow == OFF and not tree.has_meta(Controller.PRIOR_CAST_META) and not controller._batches_owned.has(tree))
+		aircraft.visible = false
+		_frames(controller, 1)
+		check("coverage %s: suspension removes every coverage with its mark" % ending, controller.coverages.is_empty()
+			and not controller.marks.has(tree.get_instance()))
+		aircraft.visible = true
+		_frames(controller, 1)
+		check("coverage %s: set again with the next traced frame" % ending, controller.coverages.size() == 3)
+		var removals_before := controller.calls.filter(func(call: Array) -> bool:
+			return call[0] == StaticCasters.COVERAGE_METHOD and float(call[1][1]) < 0.0).size()
+		if ending == "retire":
+			controller.retire()
+		else:
+			controller.call("_fail", "test failure")
+		var removals: int = controller.calls.filter(func(call: Array) -> bool:
+			return call[0] == StaticCasters.COVERAGE_METHOD and float(call[1][1]) < 0.0).size() - removals_before
+		check("coverage %s: no mark and no coverage remain" % ending, controller.marks.is_empty()
+			and controller.coverages.is_empty() and removals == 3, "%d removals" % removals)
+		_teardown(harness, [aircraft, field, built.policy])
+	StaticCasters.coverage_api = null
+
+
+## VQ-RT-M1b without the method (an engine before patch 0015), with the vegetation switch off, and with ray tracing
+## off: no coverage call; vegetation stays out as before; people are still traced (VQ-RT-M1a) without a coverage.
+func _test_coverage_absent() -> void:
+	for case: String in ["no_method", "switch_off", "rt_off"]:
+		StaticCasters.coverage_api = case != "no_method"
+		StaticCasters.vegetation_casters = case != "switch_off"
+		FoliageCoverage.clear()
+		var built := _coverage_world()
+		var field: Node3D = built.field
+		var aircraft: Node3D = built.aircraft
+		root.add_child(field)
+		root.add_child(aircraft)
+		await process_frame
+		var worker: MultiMeshInstance3D = built.worker
+		var tree: MultiMeshInstance3D = built.tree
+		var controller: FakeEngineController = FakeMultiMeshController.new() if case == "no_method" else FakeCoverageController.new()
+		var harness := _harness(aircraft, null if case == "rt_off" else field, controller)
+		var admitted: Array = (controller._static_batches + controller._static_nodes).map(func(entry: Dictionary) -> Node:
+			return (entry.node as WeakRef).get_ref())
+		var refusals: Dictionary = StaticCasters.summarize_refused((controller._static_plan.get("multimesh", {}) as Dictionary)
+			.get("refused", [])).reasons
+		_frames(controller, 4)
+		check("absent %s: no tree or hedge in the plan" % case, not admitted.has(tree) and not admitted.has(built.hedge)
+			and (case == "rt_off" or int(refusals.get("multimesh_vegetation", 0)) >= 1), str(refusals))
+		check("absent %s: no coverage call, nothing measured" % case, controller.count(StaticCasters.COVERAGE_METHOD) == 0
+			if case == "no_method" else (controller as FakeCoverageController).coverages.size() == (1 if case == "switch_off" else 0),
+			str(controller.calls.filter(func(call: Array) -> bool: return call[0] == StaticCasters.COVERAGE_METHOD)))
+		check("absent %s: no texture was measured" % case, int(FoliageCoverage.stats().measured) == 0, str(FoliageCoverage.stats()))
+		if case != "rt_off":
+			check("absent %s: the worker is still marked (VQ-RT-M1a)" % case, controller.marks.has(worker.get_instance()))
+		controller.retire()
+		_teardown(harness, [aircraft, field, built.policy])
+	StaticCasters.coverage_api = null
+	StaticCasters.vegetation_casters = true
+
+
 ## Lane patch 0011: no cast setting is ever written; the cues follow the engine's per-instance answers.
 func _test_engine_ownership() -> void:
 	var built := _ownership_world()
@@ -1289,3 +1493,76 @@ func _test_colors_absent() -> void:
 		and script_mode._engine_scene == null and script_mode.count(EngineScene.COLOR) == 0
 		and script_mode.count(EngineScene.MARK) == 0)
 	script_mode.free()
+
+
+## VQ-RT-N2b (patch 0016): with specular rays and hit colours the stock kit's lit lamps and strips are emission-only
+## casters beside the aircraft's; they go with specular or hit colours off, a yield and retire.
+func _test_emissive_casters() -> void:
+	var airplane: Dictionary = AirplaneBuilder.build(AirplaneBuilder.STIK_ID)
+	var model := airplane.get("root") as Node3D
+	root.add_child(model)
+	await process_frame
+	Projected.tag_articulation(airplane)
+	KitLights.attach(model)
+	var controller := FakeEmissionController.new()
+	controller.specular_samples = 1
+	controller._specular_api = true
+	var harness := _harness(model, null, controller)
+	_frames(controller, 3)
+	var scene: RefCounted = harness.scene
+	var emissive: RefCounted = controller._emissive
+	check("emission: the controller creates the module with the engine API", emissive != null and scene.emissive == emissive)
+	if emissive == null:
+		_teardown(harness, [model])
+		return
+	var lamps: Array = _rids(emissive.marked_nodes())
+	var aircraft: Array = _rids(scene.marked_nodes(EngineScene.Kind.AIRCRAFT))
+	check("emission: the lit lamps and strips are marked beside the aircraft's casters", lamps.size() >= 6
+		and lamps.all(func(rid: RID) -> bool: return controller.marks.has(rid) and not aircraft.has(rid))
+		and aircraft.size() == EngineScene.aircraft_casters(model).size(), "%d lamps" % lamps.size())
+	check("emission: every lamp is emission-only, never set while unmarked", lamps.all(func(rid: RID) -> bool:
+		return bool(controller.emissions[rid][2])) and controller.unmarked_emissions == 0)
+	var described: Dictionary = controller.describe().emission
+	check("emission: describe() reports the marks", described.api and int(described.marked) == lamps.size() and described.wanted)
+	controller.specular_samples = 0
+	_frames(controller, 1)
+	check("emission: specular off unmarks the lamps, keeps the aircraft", lamps.all(func(rid: RID) -> bool:
+		return not controller.marks.has(rid) and controller.emissions[rid] == [Color.BLACK, 0.0, false])
+		and aircraft.all(func(rid: RID) -> bool: return controller.marks.has(rid)))
+	controller.specular_samples = 1
+	_frames(controller, 1)
+	check("emission: specular on marks them again", lamps.all(func(rid: RID) -> bool: return controller.marks.has(rid)))
+	controller.specular_hit_color = false
+	_frames(controller, 1)
+	check("emission: hit colours off unmark them", lamps.all(func(rid: RID) -> bool: return not controller.marks.has(rid)))
+	controller.specular_hit_color = true
+	_frames(controller, 1)
+	controller.yield_ownership()
+	check("emission: a yield unmarks them", lamps.all(func(rid: RID) -> bool: return not controller.marks.has(rid)))
+	controller.resume()
+	_frames(controller, 3)
+	check("emission: after resume they are marked again", lamps.all(func(rid: RID) -> bool: return controller.marks.has(rid)))
+	controller.retire()
+	check("emission: retire leaves no mark and no emission-only instance", controller.marks.is_empty()
+		and lamps.all(func(rid: RID) -> bool: return controller.emissions[rid] == [Color.BLACK, 0.0, false])
+		and controller.unmarked_emissions == 0)
+	_teardown(harness, [model])
+
+
+## Without the emission API (patch 0010 engine) no module exists and no emission call is made.
+func _test_emissive_absent() -> void:
+	var airplane: Dictionary = AirplaneBuilder.build(AirplaneBuilder.STIK_ID)
+	var model := airplane.get("root") as Node3D
+	root.add_child(model)
+	await process_frame
+	Projected.tag_articulation(airplane)
+	KitLights.attach(model)
+	var controller := FakeColorController.new()
+	controller.specular_samples = 1
+	controller._specular_api = true
+	var harness := _harness(model, null, controller)
+	_frames(controller, 3)
+	check("emission: no API, no module, no call", controller._emissive == null and controller.count(Emissive.EMISSION) == 0
+		and controller.describe().emission == {"api": false} and not controller.marks.is_empty())
+	controller.retire()
+	_teardown(harness, [model])

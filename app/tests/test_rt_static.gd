@@ -19,6 +19,9 @@ const Frames := preload("res://render/frames.gd")
 const CasterColor := preload("res://render/ray_tracing/caster_color.gd")
 const GroundFeatures := preload("res://scenery/ground_features.gd")
 const MeshKit := preload("res://scenery/mesh_kit.gd")
+const ImportedVegetation := preload("res://scenery/imported_vegetation.gd")
+const FoliageCoverage := preload("res://render/ray_tracing/foliage_coverage.gd")
+const SceneDetail := preload("res://render/scene_detail.gd")
 
 ## The controller with the GPU calls replaced: the engine status confirms every scene and the render-thread commit only
 ## counts, so `_pre_draw` runs the real state machine headless. This subclass is the only test seam.
@@ -66,6 +69,9 @@ func _run() -> void:
 	await _test_traced_only()
 	_test_batch_plan()
 	await _test_batch_classes()
+	await _test_vegetation_batches()
+	await _test_vegetation_hedges()
+	_test_vegetation_plan()
 	await _test_club_census()
 	ShadowSettings.apply({})
 	print("RT static: %d passed, %d failed" % [checks - failures, failures])
@@ -949,6 +955,276 @@ func _test_policy_not_applied() -> void:
 	_teardown(harness, field)
 
 
+# --- VQ-RT-M1b: vegetation (engine rules, lane patch 0015's coverage marks) ---
+
+## The vegetation builder's own batches under the Scenery (cast On, as scenery.gd leaves its trees): a fagus (tree-wind
+## shaders: bark and alpha-cut leaves in one mesh), a maple (opaque bark and alpha-scissor leaves, BaseMaterial3D) and
+## lollipop grass (ground cover). The fagus items carry damage ids; `hull_for` lists the ids the scenery draws a contact
+## hull for. Plus treeline cards and a billboard card.
+func _vegetation_field(hull_for: Array = []) -> Dictionary:
+	var built := _batch_field()
+	var scenery: Node3D = built.scenery
+	var queued := {}
+	for index in 2:
+		var spot := Transform3D(Basis.IDENTITY, Vector3(-20.0 + index * 9.0, 0.0, 15.0))
+		ImportedVegetation.queue(queued, "landscapelab_fagus", ImportedVegetation.fit_to_height("landscapelab_fagus", 12.0, spot),
+			index, "prop:test-trees:%02d" % index)
+	ImportedVegetation.queue(queued, "maple_tree", ImportedVegetation.fit_to_height("maple_tree", 12.0,
+		Transform3D(Basis.IDENTITY, Vector3(20, 0, 10))), 7, "prop:test-trees:07")
+	ImportedVegetation.queue(queued, "grass_lolipop_small", Transform3D(Basis.IDENTITY, Vector3(5, 0, 5)), 3)
+	var vegetation := ImportedVegetation.build(queued, false, {"tree_wind": true})
+	scenery.remove_child(built.owners.ImportedVegetationBatches)
+	(built.owners.ImportedVegetationBatches as Node).free()
+	scenery.add_child(vegetation)
+	var hulls := {}
+	for id: String in hull_for:
+		hulls[Vector2i(0, 0)] = (hulls.get(Vector2i(0, 0), []) as Array) + [{"transform": Transform3D.IDENTITY,
+			"size": Vector3.ONE, "mode": "solid", "damage_id": id}]
+	scenery.set_meta("directional_shadow_groups", hulls)
+	var cards := _batch("Sector0", null, 3)
+	var card_material := ShaderMaterial.new()
+	card_material.shader = load("res://render/treeline.gdshader")
+	(cards.multimesh.mesh as BoxMesh).material = card_material
+	var treeline := Node3D.new()
+	treeline.name = "treeline"
+	treeline.add_child(cards)
+	built.field.add_child(treeline)
+	var billboard := StandardMaterial3D.new()
+	billboard.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var bush := _batch("bush_card_Part_00", billboard, 2)
+	bush.set_meta(StaticCasters.VEGETATION_META, false)
+	built.owners.AirfieldDetail.add_child(bush)
+	for child: Node in vegetation.get_children():
+		built[StaticCasters.vegetation_asset(child)] = child
+	_emulate_batch_bounds(built.field) # the maple has no custom AABB (no tree wind) and the dummy renderer none either
+	built.cards = cards
+	built.bush = bush
+	return built
+
+
+## Verdicts and classes of the vegetation field's batches: {name: class or refusal reason}.
+func _vegetation_verdicts(field: Node3D, engine_rules := true) -> Dictionary:
+	var collected := StaticCasters.collect(field, true, engine_rules)
+	var verdicts := {}
+	for entry: Dictionary in collected.multimesh:
+		verdicts[str((entry.node as Node).name)] = ["shared", "exclusive", "traced_only"][int(entry.ownership)] \
+			+ ("+vegetation" if bool(entry.get("vegetation", false)) else "")
+	for entry: Dictionary in collected.multimesh_refused:
+		verdicts[str((entry.node as Node).name)] = str(entry.reason)
+	return verdicts
+
+
+func _test_vegetation_batches() -> void:
+	StaticCasters.coverage_api = true
+	FoliageCoverage.clear()
+	var built := _vegetation_field(["prop:test-trees:07"])
+	var field: Node3D = built.field
+	root.add_child(field)
+	await process_frame
+	var fagus: MultiMeshInstance3D = built.landscapelab_fagus
+	var maple: MultiMeshInstance3D = built.maple_tree
+	var grass: MultiMeshInstance3D = built.grass_lolipop_small
+	var verdicts := _vegetation_verdicts(field)
+	check("vegetation: the builder's trees are admitted; a contact hull makes a casting tree exclusive",
+		verdicts.get(str(fagus.name), "") == "shared+vegetation" and verdicts.get(str(maple.name), "") == "exclusive+vegetation",
+		str(verdicts))
+	check("vegetation: ground cover, cards and billboards are refused with their reasons",
+		verdicts.get(str(grass.name), "") == "multimesh_vegetation_ground_cover"
+		and verdicts.get("Sector0", "") == "multimesh_vegetation_impostor"
+		and verdicts.get("bush_card_Part_00", "") == "multimesh_vegetation_impostor", str(verdicts))
+	fagus.cast_shadow = OFF
+	check("vegetation: a tree with cast Off (the front trees) is traced only",
+		_vegetation_verdicts(field).get(str(fagus.name), "") == "traced_only+vegetation")
+	fagus.cast_shadow = ON
+	field.get_node("Scenery").remove_meta("directional_shadow_groups")
+	check("vegetation: without the scenery's hull records a casting tree is exclusive (conservative)",
+		_vegetation_verdicts(field).get(str(fagus.name), "") == "exclusive+vegetation")
+	fagus.material_override = StandardMaterial3D.new()
+	check("vegetation: a material override refuses", _vegetation_verdicts(field).get(str(fagus.name), "")
+		== "multimesh_vegetation_material")
+	fagus.material_override = null
+	var original := fagus.multimesh.mesh
+	var foreign := original.duplicate() as ArrayMesh
+	foreign.surface_set_material(0, _shader("shader_type spatial;\nvoid vertex() {\n\tVERTEX.y += 0.1;\n}\n"))
+	fagus.multimesh.mesh = foreign
+	check("vegetation: any other shader refuses", _vegetation_verdicts(field).get(str(fagus.name), "")
+		== "multimesh_vegetation_material")
+	fagus.multimesh.mesh = original
+	check("vegetation: script rules keep every plant out", _vegetation_verdicts(field, false).get(str(fagus.name), "")
+		== "multimesh_vegetation")
+	StaticCasters.vegetation_casters = false
+	check("vegetation: the switch off keeps every plant out", _vegetation_verdicts(field).get(str(fagus.name), "")
+		== "multimesh_vegetation" and _vegetation_verdicts(field).get(str(grass.name), "") == "multimesh_vegetation")
+	StaticCasters.vegetation_casters = true
+	StaticCasters.coverage_api = false
+	check("vegetation: an engine without coverage marks keeps every plant out",
+		_vegetation_verdicts(field).get(str(maple.name), "") == "multimesh_vegetation")
+	StaticCasters.coverage_api = true
+	# Surfaces, coverage and cells.
+	var casting := StaticCasters.batch_casting(fagus, {}, false, true)
+	check("vegetation: bark and leaves both count as traced surfaces", int(casting.surfaces) == 2
+		and int(casting.triangles) == StaticCasters.mesh_triangles(fagus.multimesh.mesh), str(casting))
+	var leaves := StaticCasters.coverage_mark(fagus)
+	var maple_leaves := StaticCasters.coverage_mark(maple)
+	check("vegetation: a tree's coverage is measured from its leaf texture", (leaves.get("textures", []) as Array).size() == 1
+		and str(leaves.textures[0]).to_lower() == "fagus_image_4.png" and float(leaves.coverage) > FoliageCoverage.MIN_COVERAGE and float(leaves.coverage) < FoliageCoverage.MAX_COVERAGE
+		and not bool(leaves.fallback), str(leaves))
+	check("vegetation: the maple's opaque bark takes no part in its coverage", (maple_leaves.textures as Array).size() == 1
+		and str(maple_leaves.textures[0]).contains("leaves"), str(maple_leaves))
+	check("vegetation: cells follow the leaf cards' size at the items' scale", int(leaves.cells) >= FoliageCoverage.MIN_CELLS
+		and int(leaves.cells) <= FoliageCoverage.MAX_CELLS and StaticCasters.vegetation_scale(fagus) > 1.0,
+		"%s scale %.2f" % [str(leaves), StaticCasters.vegetation_scale(fagus)])
+	var person_material := ShaderMaterial.new()
+	person_material.shader = load(StaticCasters.PEOPLE_SHADER)
+	var person := _batch("standing_woman_tee_0", person_material, 1)
+	person.set_meta("source_asset", "standing")
+	var rock := _batch("rock_0")
+	check("vegetation: people are solid, a plain prop gets no coverage", StaticCasters.coverage_mark(person)
+		== {"coverage": 1.0, "cells": 1} and StaticCasters.coverage_mark(rock).is_empty())
+	person.free()
+	rock.free()
+	var collected := StaticCasters.collect(field, true, true)
+	var entry: Array = (collected.multimesh as Array).filter(func(item: Dictionary) -> bool: return item.node == fagus)
+	check("vegetation: the plan entry carries the measured coverage and cells", entry.size() == 1
+		and is_equal_approx(float(entry[0].coverage), float(leaves.coverage)) and int(entry[0].cells) == int(leaves.cells))
+	print("RT vegetation: fagus %s, maple %s; textures %s" % [str(leaves), str(maple_leaves), str(FoliageCoverage.stats())])
+	field.free()
+	StaticCasters.coverage_api = null
+
+
+## The hedge mesh path: under a Scenery hedge (HEDGE_PREFIX) the clump quads and an alpha-cut twig with a far cut-off
+## are traced only; a billboard card and a foreign shader are refused; the reach is the vegetation reach; nothing is
+## collected there with the switch off or without coverage marks.
+func _test_vegetation_hedges() -> void:
+	StaticCasters.coverage_api = true
+	var field := Node3D.new()
+	field.name = "Field"
+	var scenery := Node3D.new()
+	scenery.name = "Scenery"
+	field.add_child(scenery)
+	var hedge := Node3D.new()
+	hedge.name = StaticCasters.HEDGE_PREFIX + "north"
+	scenery.add_child(hedge)
+	var clumps := ShaderMaterial.new()
+	clumps.shader = load(StaticCasters.HEDGE_SHADER)
+	var quads := _box("ContinuousShrubs", clumps, Vector3(40, 1.6, 2))
+	quads.position = Vector3(0, 0.8, 200)
+	quads.cast_shadow = OFF
+	hedge.add_child(quads)
+	var twig_material := StandardMaterial3D.new()
+	twig_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	var twig := _box("holly_0", null, Vector3(1, 1, 1))
+	twig.material_override = twig_material
+	twig.visibility_range_end = 38.0
+	twig.position = Vector3(3, 0.5, 200)
+	twig.cast_shadow = OFF
+	hedge.add_child(twig)
+	var billboard := StandardMaterial3D.new()
+	billboard.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	var card := _box("card", billboard)
+	card.position = Vector3(-3, 1, 200)
+	hedge.add_child(card)
+	var odd := _box("odd", _shader("shader_type spatial;\nvoid fragment() {\n\tALBEDO = vec3(0.2);\n}\n"))
+	odd.position = Vector3(-6, 1, 200)
+	hedge.add_child(odd)
+	var far := _box("far", clumps, Vector3(4, 1.6, 2))
+	far.position = Vector3(0, 0.8, 800)
+	hedge.add_child(far)
+	root.add_child(field)
+	await process_frame
+	var collected := StaticCasters.collect(field, false, true)
+	var classes := {}
+	for entry: Dictionary in collected.candidates:
+		classes[str((entry.node as Node).name)] = ["shared", "exclusive", "traced_only"][int(entry.ownership)] \
+			+ ("+vegetation" if bool(entry.get("vegetation", false)) else "")
+	var reasons := {}
+	for entry: Dictionary in collected.refused:
+		reasons[str((entry.node as Node).name)] = str(entry.reason)
+	check("hedge: the clump quads and the twig are traced only, the far one too before the reach", classes == {
+		"ContinuousShrubs": "traced_only+vegetation", "holly_0": "traced_only+vegetation", "far": "shared+vegetation"},
+		str(classes))
+	check("hedge: a billboard card and another shader are refused", reasons.get("card", "") == "vegetation_impostor"
+		and reasons.get("odd", "") == "vegetation_material", str(reasons))
+	var plan := StaticCasters.prepare(collected, Vector3.ZERO, StaticCasters.WORLD_REACH_M, true)
+	var listed: Array = (plan.nodes as Array).map(func(entry: Dictionary) -> String: return str((entry.node as Node).name))
+	var plan_reasons := {}
+	for entry: Dictionary in plan.refused:
+		plan_reasons[str(entry.path)] = str(entry.reason)
+	check("hedge: the plan keeps the near hedge (vegetation reach, beyond the 120 m one), not the far one",
+		listed == ["ContinuousShrubs", "holly_0"] and plan_reasons.get("far", "") == "out_of_reach"
+		and (plan.nodes as Array).all(func(entry: Dictionary) -> bool: return bool(entry.vegetation)), "%s %s" % [str(listed), str(plan_reasons)])
+	check("hedge: foliage triangles count as traced", int(plan.triangles) == 24, str(plan.triangles))
+	var mark := StaticCasters.coverage_mark(quads)
+	check("hedge: the clump quads get a coverage mark", not mark.is_empty() and float(mark.coverage) <= FoliageCoverage.MAX_COVERAGE)
+	StaticCasters.vegetation_casters = false
+	var off := StaticCasters.collect(field, false, true)
+	check("hedge: with the switch off nothing under the hedge is judged", off.candidates.is_empty() and off.refused.is_empty(),
+		str(off.refused))
+	StaticCasters.vegetation_casters = true
+	StaticCasters.coverage_api = false
+	var absent := StaticCasters.collect(field, false, true)
+	check("hedge: nor without coverage marks", absent.candidates.is_empty() and absent.refused.is_empty())
+	StaticCasters.coverage_api = true
+	# The node budget: nearest first.
+	for index in StaticCasters.MAX_VEGETATION_NODES:
+		var extra := _box("twig_%02d" % index, twig_material)
+		extra.position = Vector3(10.0 + index, 0.5, 210.0)
+		hedge.add_child(extra)
+	await process_frame
+	var capped := StaticCasters.prepare(StaticCasters.collect(field, false, true), Vector3.ZERO, StaticCasters.WORLD_REACH_M, true)
+	var cap_reasons: Array = (capped.refused as Array).filter(func(entry: Dictionary) -> bool: return entry.reason == "vegetation_cap")
+	check("hedge: at most MAX_VEGETATION_NODES vegetation meshes, nearest first", (capped.nodes as Array).size()
+		== StaticCasters.MAX_VEGETATION_NODES and cap_reasons.size() == 2 and cap_reasons.any(func(entry: Dictionary) -> bool:
+			return entry.path == "twig_%02d" % (StaticCasters.MAX_VEGETATION_NODES - 1)), str(cap_reasons.map(func(entry: Dictionary) -> String: return entry.path)))
+	field.free()
+	StaticCasters.coverage_api = null
+
+
+## The vegetation budget in prepare_batches: other batches first, the vegetation reach, the instance and triangle caps
+## nearest first with the dropped counts, and the engine's cap over everything.
+func _test_vegetation_plan() -> void:
+	var nodes: Array[MultiMeshInstance3D] = []
+	var candidates: Array = []
+	# [name, vegetation, items, distance m, triangles per item]
+	for spec: Array in [["prop_far", false, 10, 100.0, 12], ["tree_a", true, 100, 20.0, 1000], ["tree_b", true, 300, 300.0, 2000],
+			["tree_c", true, 200, 400.0, 1000], ["tree_d", true, 10, 650.0, 1000], ["tree_far", true, 1, 800.0, 1000]]:
+		var batch := MultiMeshInstance3D.new()
+		batch.name = str(spec[0])
+		batch.multimesh = MultiMesh.new()
+		batch.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+		batch.multimesh.mesh = BoxMesh.new()
+		root.add_child(batch)
+		nodes.append(batch)
+		candidates.append({"node": batch, "ownership": StaticCasters.Ownership.TRACED_ONLY, "path": batch.name,
+			"items": int(spec[2]), "surfaces": 2, "triangles_per_item": int(spec[4]), "vegetation": bool(spec[1]),
+			"bounds": AABB(Vector3(float(spec[3]), 0, 0), Vector3.ONE), "coverage": 0.4, "cells": 6})
+	# Instance budget 1024: tree_a (200) and tree_b (600) fit, tree_c (400) does not, so tree_d is dropped as well.
+	var plan := StaticCasters.prepare_batches(candidates, [], Vector3.ZERO)
+	var admitted: Array = (plan.batches as Array).map(func(entry: Dictionary) -> String: return str(entry.path))
+	var reasons := {}
+	for entry: Dictionary in plan.refused:
+		reasons[str(entry.path)] = str(entry.reason)
+	check("vegetation plan: other batches first, then trees nearest first within the budget", admitted == ["prop_far",
+		"tree_a", "tree_b"], str(admitted))
+	check("vegetation plan: the budget drops the farther trees, the reach the farthest", reasons.get("tree_c", "")
+		== "multimesh_vegetation_cap" and reasons.get("tree_d", "") == "multimesh_vegetation_cap"
+		and reasons.get("tree_far", "") == "multimesh_out_of_reach", str(reasons))
+	check("vegetation plan: the summary counts admitted and dropped", plan.vegetation == {"batches": 2, "items": 400,
+		"instances": 800, "triangles": 700_000, "dropped_batches": 2, "dropped_items": 210}, str(plan.vegetation))
+	check("vegetation plan: entries carry coverage and cells", (plan.batches as Array).all(func(entry: Dictionary) -> bool:
+		return not bool(entry.vegetation) or (is_equal_approx(float(entry.coverage), 0.4) and int(entry.cells) == 6)))
+	plan = StaticCasters.prepare_batches(candidates, [], Vector3.ZERO, StaticCasters.WORLD_REACH_M,
+		StaticCasters.MAX_MULTIMESH_INSTANCES, StaticCasters.VEGETATION_REACH_M, 4096, 350_000)
+	admitted = (plan.batches as Array).map(func(entry: Dictionary) -> String: return str(entry.path))
+	check("vegetation plan: the triangle budget; a batch alone over it does not block the farther ones",
+		admitted == ["prop_far", "tree_a", "tree_c", "tree_d"], str(admitted))
+	plan = StaticCasters.prepare_batches(candidates, [], Vector3.ZERO, StaticCasters.WORLD_REACH_M, 500)
+	admitted = (plan.batches as Array).map(func(entry: Dictionary) -> String: return str(entry.path))
+	check("vegetation plan: the engine's cap still bounds everything", admitted == ["prop_far", "tree_a"], str(admitted))
+	for node in nodes:
+		node.free()
+
+
 # --- VQ-RT-E4 stage 2: MultiMesh batches (engine-owned scene with lane patch 0008 only) ---
 
 ## A batch of `items` unit boxes 2 m apart along x, drawn with `material`, with a custom AABB (the headless dummy
@@ -1370,6 +1646,15 @@ func _test_club_census() -> void:
 			var emulated := _emulate_batch_bounds(field)
 			var pilot: Dictionary = loaded.field.pilot
 			var observer := Vector3(float(pilot.east), float(pilot.get("eye_height", 1.7)), -float(pilot.north))
+			# VQ-RT-M1b: as without coverage marks (VQ-RT-M1a) first, then with them.
+			StaticCasters.coverage_api = false
+			var before := StaticCasters.prepare(StaticCasters.collect(field, true, true), observer, StaticCasters.WORLD_REACH_M, true)
+			var plants_before: Array = (before.multimesh.batches as Array).filter(func(entry: Dictionary) -> bool:
+				return str(entry.path).containsn("vegetation") or str(entry.path).containsn("tree"))
+			check("census %s: without coverage marks no vegetation is admitted (VQ-RT-M1a)" % technique,
+				plants_before.is_empty() and not (before.nodes as Array).any(func(entry: Dictionary) -> bool:
+					return bool(entry.get("vegetation", false))))
+			StaticCasters.coverage_api = true
 			var collected := StaticCasters.collect(field, true, true)
 			var plan := StaticCasters.prepare(collected, observer, StaticCasters.WORLD_REACH_M, true)
 			var batches: Dictionary = plan.multimesh
@@ -1379,17 +1664,21 @@ func _test_club_census() -> void:
 			for entry: Dictionary in batches.batches:
 				judged[entry.node] = int(judged.get(entry.node, 0)) + 1
 				var batch := entry.node as MultiMeshInstance3D
-				# VQ-RT-M1a: people only as traced-only batches (never owned).
+				# VQ-RT-M1a: people only as traced-only batches (never owned). VQ-RT-M1b: plants only as the builder's trees.
+				var plant := str(entry.path).containsn("vegetation") or str(entry.path).containsn("tree")
 				if (StaticCasters.is_person(batch) and not (bool(entry.people) and bool(entry.traced_only))) \
-						or str(entry.path).containsn("vegetation") or str(entry.path).contains("Birds"):
+						or (plant and not (bool(entry.vegetation) and StaticCasters.vegetation_class_reason(batch).is_empty())) \
+						or str(entry.path).contains("Birds"):
 					unsafe.append(str(entry.path))
 			for entry: Dictionary in batches.refused:
 				judged[entry.node] = int(judged.get(entry.node, 0)) + 1
 			var once := judged.size() == all_batches.size() and judged.values().all(func(count: int) -> bool: return count == 1)
 			check("census %s: every batch is judged exactly once" % technique, once, "%d of %d" % [judged.size(), all_batches.size()])
-			check("census %s: no vegetation or bird batch is admitted, people only as traced only" % technique, unsafe.is_empty(),
-				str(unsafe))
+			check("census %s: no bird or non-tree plant batch is admitted, people only as traced only" % technique,
+				unsafe.is_empty(), str(unsafe))
 			_check_people_census(technique, field, plan)
+			_check_vegetation_census(technique, field, observer, plan)
+			StaticCasters.coverage_api = null
 			var script_plan := StaticCasters.prepare(StaticCasters.collect(field), observer)
 			var engine_classes := {}
 			for entry: Dictionary in plan.nodes:
@@ -1467,10 +1756,90 @@ func _check_people_census(technique: String, field: Node3D, plan: Dictionary) ->
 		or not (StaticCasters.collect(field, true, true).sources as Array).has(contacts))
 
 
-## Census only: sets the custom AABB the engine would compute for the parked-aircraft batches (their placements) and
-## the airfield rocks (AirfieldDetail.STONES), which carry no AABB the dummy renderer can report. Returns their names.
+## VQ-RT-M1b on the Club field: the trees and hedges the engine scene would trace and their classes; prints the
+## vegetation census (per class: batches, items, TLAS instances, triangles admitted and dropped; coverage and cells per
+## foliage texture; refusals by reason).
+func _check_vegetation_census(technique: String, field: Node3D, observer: Vector3, plan: Dictionary) -> void:
+	var batches: Dictionary = plan.multimesh
+	var classes := {}
+	for entry: Dictionary in batches.batches:
+		if not bool(entry.vegetation):
+			continue
+		var owner := str(entry.path).get_slice("/", 0)
+		var key := "%s %s" % [owner if owner != "Scenery" else "Scenery/" + str(entry.path).get_slice("/", 1),
+			"traced_only" if entry.traced_only else ("exclusive" if entry.exclusive else "shared")]
+		var sums: Array = classes.get(key, [0, 0, 0, 0])
+		classes[key] = [int(sums[0]) + 1, int(sums[1]) + int(entry.items), int(sums[2]) + int(entry.instances),
+			int(sums[3]) + int(entry.triangles)]
+	var reasons := {}
+	for entry: Dictionary in batches.refused:
+		if str(entry.reason).begins_with("multimesh_vegetation") or (is_instance_valid(entry.node)
+				and StaticCasters.is_vegetation(entry.node as Node)):
+			reasons[entry.reason] = int(reasons.get(entry.reason, 0)) + 1
+			if not str(entry.reason).ends_with("ground_cover") and not str(entry.reason).ends_with("impostor"):
+				print("  vegetation refused %s: %s" % [entry.path, entry.reason])
+	var hedges: Array = (plan.nodes as Array).filter(func(entry: Dictionary) -> bool: return bool(entry.get("vegetation", false)))
+	var front: Array = (batches.batches as Array).filter(func(entry: Dictionary) -> bool:
+		return bool(entry.vegetation) and str(entry.path).begins_with("treelineDetail"))
+	var scenery_trees: Array = (batches.batches as Array).filter(func(entry: Dictionary) -> bool:
+		return bool(entry.vegetation) and str(entry.path).begins_with("Scenery/ImportedVegetationBatches"))
+	var clumps: Array = hedges.filter(func(entry: Dictionary) -> bool:
+		return str((entry.node as Node).name) == "ContinuousShrubs" and bool(entry.traced_only))
+	check("vegetation census %s: the club hedge's clump quads are traced only" % technique, clumps.size() == 2,
+		str(hedges.map(func(entry: Dictionary) -> String: return str((entry.node as Node).name))))
+	check("vegetation census %s: the 3D front trees are traced only" % technique, not front.is_empty()
+		and front.all(func(entry: Dictionary) -> bool: return bool(entry.traced_only)))
+	var hull_rule := func(entry: Dictionary) -> bool:
+		return not bool(entry.traced_only) \
+			and bool(entry.exclusive) == StaticCasters.vegetation_hull_drawn(entry.node as MultiMeshInstance3D, field)
+	check("vegetation census %s: an in-field tree is exclusive exactly when the scenery draws its contact hull" % technique,
+		not scenery_trees.is_empty() and scenery_trees.all(hull_rule)
+		and scenery_trees.any(func(entry: Dictionary) -> bool: return bool(entry.exclusive)))
+	var stats := FoliageCoverage.stats()
+	check("vegetation census %s: every foliage texture was read (no fallback)" % technique, int(stats.fallback) == 0, str(stats))
+	check("vegetation census %s: within the vegetation and engine budgets" % technique, int(batches.vegetation.instances)
+		<= StaticCasters.MAX_VEGETATION_INSTANCES and int(batches.instances) <= StaticCasters.MAX_MULTIMESH_INSTANCES)
+	print("RT vegetation census (%s, scene detail %s): %s; dropped %d batches, %d items; nodes %d (%d triangles)" % [
+		technique, SceneDetail.level(), str(batches.vegetation), int(batches.vegetation.dropped_batches),
+		int(batches.vegetation.dropped_items), hedges.size(), hedges.reduce(func(total: int, entry: Dictionary) -> int:
+			return total + int(entry.triangles), 0)])
+	for key: String in classes:
+		print("  vegetation %s: %d batches, %d items, %d TLAS instances, %d triangles" % [key, classes[key][0], classes[key][1],
+			classes[key][2], classes[key][3]])
+	for entry: Dictionary in batches.batches:
+		if bool(entry.vegetation):
+			var centre := (entry.bounds as AABB).get_center() - observer
+			print("  tree %s: %d items x %d triangles, coverage %.2f, %d cells, %.0f m" % [entry.path, int(entry.items),
+				int(entry.triangles_per_item), float(entry.coverage), int(entry.cells), Vector2(centre.x, centre.z).length()])
+	for entry: Dictionary in hedges:
+		var mark := StaticCasters.coverage_mark(entry.node as GeometryInstance3D)
+		print("  hedge %s: %d triangles, coverage %.2f, %d cells" % [(entry.node as Node).get_path(), int(entry.triangles),
+			float(mark.get("coverage", 1.0)), int(mark.get("cells", 1))])
+	print("  vegetation refusals: ", reasons)
+	print("  foliage textures: ", stats)
+
+
+## Census only: sets the custom AABB the engine would compute for the parked-aircraft batches (their placements), the
+## airfield rocks (AirfieldDetail.STONES) and the vegetation builder's batches (its records of the asset's items), which
+## carry no AABB the dummy renderer can report. Returns their names.
 func _emulate_batch_bounds(field: Node3D) -> Array[String]:
 	var names: Array[String] = []
+	for batch_node: Node in field.find_children("*", "MultiMeshInstance3D", true, false):
+		var batch := batch_node as MultiMeshInstance3D
+		var builder := batch.get_parent()
+		if batch.custom_aabb.size != Vector3.ZERO or not batch.has_meta(StaticCasters.VEGETATION_META) \
+				or builder == null or not builder.has_meta("_imported_vegetation_state") or str(batch.name).contains("_Cell_"):
+			continue
+		var merged := AABB()
+		var count := 0
+		for record: Dictionary in (builder.get_meta("_imported_vegetation_state") as Dictionary).get("bounds", []):
+			if str(record.asset_id) == StaticCasters.vegetation_asset(batch):
+				var placed: AABB = (record.transform as Transform3D) * (record.bounds as AABB)
+				merged = placed if count == 0 else merged.merge(placed)
+				count += 1
+		if count > 0:
+			batch.custom_aabb = merged
+			names.append(str(batch.name))
 	var scenery := field.get_node_or_null("Scenery")
 	if scenery == null:
 		return names

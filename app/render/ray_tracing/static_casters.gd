@@ -41,10 +41,28 @@
 ## it stays. Their sun shadow elsewhere: a field-policy native batch casts with its real alpha cut under Native and is
 ## refused; a batch with an item that a projected cell cue may draw (CUE_POSES within the bounds of a cue that carries
 ## people) is listed `exclusive` as well, so it is marked only while the projected cues are off and never owned.
+##
+## VQ-RT-M1b, engine rules only, while `vegetation_casters` is on and the engine has lane patch 0015's coverage marks
+## (coverage_supported): trees with real 3D geometry join by an explicit allow-rule. A tree batch is one that
+## ImportedVegetation.build made (its VEGETATION_META) for a catalog asset of role "tree", every surface drawn with the
+## builder's own materials (its TREE_WIND_SHADER_PATHS, or an opaque or alpha-cut BaseMaterial3D). The club hedge's
+## fixed world-space clump quads (HEDGE_SHADER) and its alpha-cut twig meshes join through the mesh path. engine_scene.gd marks their
+## foliage with a coverage (coverage_mark, foliage_coverage.gd); people get a solid mark (coverage 1). Accepted
+## approximations: the rest pose (the tree-wind bend is ignored), LOD 0, and a pattern that ignores the leaf texture.
+## A tree's bark in a mesh whose foliage uses the tree-wind shaders takes the foliage coverage too: the engine treats
+## their discard as solid, so the mesh has no alpha-tested surface to keep apart (patch 0015's rule).
+## Classes: a tree batch that casts natively and whose items the scenery draws a sun-following contact hull for (the
+## shared `shadows_` cell meshes, hidden only with every projected cue) is EXCLUSIVE; one that casts natively without a
+## hull is SHARED; one with cast_shadow Off (the 3D front trees, the hedges' trees) is TRACED_ONLY, as the hedge meshes.
+## Refused: camera-facing cards (`*_vegetation_impostor`), every other plant (`*_vegetation_ground_cover`: grass,
+## flowers, meadows, crops, reeds, shrubs, habitats) and a tree with any other material (`*_vegetation_material`).
+## Vegetation has its own reach (VEGETATION_REACH_M) and budget, nearest first (prepare_batches, prepare_nodes).
 extends RefCounted
 
 const Projected := preload("res://render/projected_shadow.gd")
 const SceneGeometry := preload("res://render/ray_tracing/scene_geometry.gd")
+const FoliageCoverage := preload("res://render/ray_tracing/foliage_coverage.gd")
+const ImportedVegetation := preload("res://scenery/imported_vegetation.gd")
 
 enum Ownership { SHARED, EXCLUSIVE, TRACED_ONLY }
 
@@ -88,6 +106,35 @@ const MAX_MULTIMESH_INSTANCES := 4096
 const FLAT_M := 0.03
 ## Engine rules: names of ground overlays, contact decals and water, refused as TRACED_ONLY (path below the field).
 const GROUND_OVERLAY := "(?i)shadow|decal|contact|overlay|marking|stripe|puddle|pool|terrain|ground|road|runway|taxiway|apron|soil|collar|lake|water"
+## VQ-RT-M1b: lane patch 0015's setter of a caster's coverage.
+const COVERAGE_METHOD := &"instance_set_openrc_rt_caster_coverage"
+## Set by ImportedVegetation.build on every batch it makes.
+const VEGETATION_META := "_imported_vegetation_tree_wind_enabled"
+## The club hedge's clump quads (scenery/club_hedge.gd): fixed world-space quads, cut at HEDGE_THRESHOLD.
+const HEDGE_SHADER := "res://scenery/club_hedge.gdshader"
+const HEDGE_THRESHOLD := 0.35
+const HEDGE_TEXTURE := &"clumps"
+const HEDGE_PREFIX := "ImportedHedge_"
+## Camera-facing vegetation cards: distant treeline, imported hedge 4-view, woodland edge cards.
+const IMPOSTOR_SHADERS: Array[String] = ["res://render/treeline.gdshader",
+	"res://assets/landscape/vegetation/impostors/bush_common_4view.gdshader", "res://scenery/woodland_cards.gdshader",
+	"res://scenery/woodland_shrub_cards.gdshader"]
+## Vegetation bounds must lie wholly within this horizontal distance of the observer: the 3D front trees stand up to
+## 600 m from the pilot (render/treeline.gd DETAIL_MAX_RADIUS_M) and their 256 m cell batches reach a little beyond.
+const VEGETATION_REACH_M := 700.0
+## Vegetation budget, nearest first: TLAS instances (items x traced surfaces) and instanced triangles (items x triangles
+## per item, the traversal work); the engine's MultiMesh cap (MAX_MULTIMESH_INSTANCES) still bounds every batch. Club:
+## see docs/plans/optional-ray-tracing.md §6.0 M1b.
+const MAX_VEGETATION_INSTANCES := 1024
+const MAX_VEGETATION_TRIANGLES := 4_000_000
+## Vegetation meshes (the hedge's quads and twigs), nearest first.
+const MAX_VEGETATION_NODES := 64
+
+## VQ-RT-M1b switch, default on: trees and hedges may join the engine-owned scene (with `world_casters`). Off, the
+## collection is exactly that of VQ-RT-M1a. Developer-only; set before the controller prepares the static world.
+static var vegetation_casters := true
+## Test override of coverage_supported(): null asks the running engine.
+static var coverage_api: Variant = null
 
 static var _vertex_write: RegEx = null
 static var _vegetation: RegEx = null
@@ -140,6 +187,8 @@ static func collect(field: Node3D, allow_multimesh: bool = false, engine_rules: 
 	var scenery := field.get_node_or_null(SCENERY)
 	if scenery != null:
 		_walk_scenery(field, scenery, wind, visited, shader_cache, result, allow_multimesh, engine_rules)
+		if vegetation_rules(engine_rules):
+			_collect_hedges(field, scenery, wind, visited, result)
 	if allow_multimesh:
 		collect_batches(field, natives, wind, shader_cache, result, engine_rules)
 	return result
@@ -205,6 +254,261 @@ static func _walk_scenery(field: Node3D, node: Node, wind: Array, visited: Dicti
 				and (child as GeometryInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
 			_refuse(result, field, child, "multimesh")
 		_walk_scenery(field, child, wind, visited, shader_cache, result, allow_multimesh, engine_rules)
+
+
+## VQ-RT-M1b: whether vegetation may join: engine rules, the `vegetation_casters` switch and the coverage API.
+static func vegetation_rules(engine_rules: bool) -> bool:
+	return engine_rules and vegetation_casters and coverage_supported()
+
+
+## Whether the running engine (or the test override `coverage_api`) sets coverage marks (lane patch 0015).
+static func coverage_supported() -> bool:
+	return bool(coverage_api) if coverage_api != null else RenderingServer.has_method(COVERAGE_METHOD)
+
+
+## VQ-RT-M1b: the meshes of the Scenery's hedges (HEDGE_PREFIX children, which the walk skips): admitted ones are
+## TRACED_ONLY (SHARED if one casts natively; no hedge has a projected cue or contact hull) and carry `vegetation`.
+static func _collect_hedges(field: Node3D, scenery: Node, wind: Array, visited: Dictionary, result: Dictionary) -> void:
+	for hedge: Node in scenery.get_children():
+		if not str(hedge.name).begins_with(HEDGE_PREFIX):
+			continue
+		for node: Node in hedge.find_children("*", "MeshInstance3D", true, false):
+			if visited.has(node):
+				continue
+			visited[node] = true
+			var mesh := node as MeshInstance3D
+			var reason := vegetation_mesh_reason(mesh, field, wind)
+			if not reason.is_empty():
+				_refuse(result, field, mesh, reason)
+				continue
+			var ownership := Ownership.TRACED_ONLY if mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF \
+				else Ownership.SHARED
+			coverage_mark(mesh) # measured now, at flight load, so the mark (engine_scene.gd) finds it cached
+			result.candidates.append({"node": mesh, "ownership": ownership, "source": null, "vegetation": true})
+
+
+## VQ-RT-M1b: why a hedge mesh is not traced, or "". Its surfaces must be drawn with the hedge's own materials
+## (vegetation_material_reason); a far cut-off range is allowed (the twigs), a LOD set is not.
+static func vegetation_mesh_reason(node: MeshInstance3D, field: Node, wind: Array = []) -> String:
+	if node.mesh == null or node.mesh.get_surface_count() == 0:
+		return "no_mesh"
+	if not node.is_visible_in_tree():
+		return "hidden"
+	var range_refusal := range_reason(node, true)
+	if not range_refusal.is_empty():
+		return range_refusal
+	if node.transparency > 0.0:
+		return "transparency"
+	if node.material_overlay != null:
+		return "material_overlay"
+	var casting := 0
+	for surface in node.mesh.get_surface_count():
+		if node.mesh is ArrayMesh and (node.mesh as ArrayMesh).surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES:
+			continue
+		match vegetation_material_reason(node.get_active_material(surface)):
+			"", "foliage":
+				casting += 1
+			"blended":
+				continue
+			"impostor":
+				return "vegetation_impostor"
+			_:
+				return "vegetation_material"
+	if casting == 0:
+		return "no_casting_surface"
+	return animated_reason(node, field, wind)
+
+
+## VQ-RT-M1b, the vegetation allow-rule per surface material: "" (solid: bark, an opaque material), "foliage" (an
+## alpha cut the engine traces with a coverage: an alpha-scissor or hash BaseMaterial3D, the hedge's clump shader, a
+## tree-wind shader with `use_alpha_scissor`), "blended" (casts nothing, left out), "impostor" (a camera-facing card)
+## or the refusal (any other shader or material).
+static func vegetation_material_reason(material: Material) -> String:
+	if material == null:
+		return ""
+	if material.next_pass != null:
+		return "next_pass"
+	if material is BaseMaterial3D:
+		var base := material as BaseMaterial3D
+		if base.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED:
+			return "impostor"
+		if base.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED:
+			return "unshaded"
+		match base.transparency:
+			BaseMaterial3D.TRANSPARENCY_ALPHA:
+				return "blended"
+			BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR, BaseMaterial3D.TRANSPARENCY_ALPHA_HASH:
+				return "foliage"
+		return ""
+	if material is ShaderMaterial:
+		var shader := (material as ShaderMaterial).shader
+		if shader == null:
+			return "shader_missing"
+		var path := shader.resource_path
+		if path == HEDGE_SHADER:
+			return "foliage"
+		if IMPOSTOR_SHADERS.has(path):
+			return "impostor"
+		if ImportedVegetation.TREE_WIND_SHADER_PATHS.values().has(path):
+			return "foliage" if bool(_shader_value(material as ShaderMaterial, &"use_alpha_scissor", false)) else ""
+		return "shader"
+	return "material_class:" + material.get_class()
+
+
+## VQ-RT-M1b: why the vegetation batch `batch` (vegetation by name, builder or card shader) is not a tree the engine
+## may trace, or "": camera-facing cards are `multimesh_vegetation_impostor`; a batch the vegetation builder did not
+## make, or made for a catalog asset whose role is not "tree", is `multimesh_vegetation_ground_cover`. Its surfaces
+## are judged later (batch_surface_reason with `tree`).
+static func vegetation_class_reason(batch: MultiMeshInstance3D) -> String:
+	var mesh: Mesh = batch.multimesh.mesh if batch.multimesh != null else null
+	for surface in (mesh.get_surface_count() if mesh != null else 0):
+		var material: Material = batch.material_override if batch.material_override != null else mesh.surface_get_material(surface)
+		if vegetation_material_reason(material) == "impostor":
+			return "multimesh_vegetation_impostor"
+	if not batch.has_meta(VEGETATION_META):
+		return "multimesh_vegetation_ground_cover"
+	var asset := ImportedVegetation.get_asset(vegetation_asset(batch))
+	return "" if str(asset.get("role", "")) == "tree" else "multimesh_vegetation_ground_cover"
+
+
+## The catalog asset of a batch ImportedVegetation.build made ("<asset>_Part_<nn>[_Cell_<x>_<z>]"), or "".
+static func vegetation_asset(batch: Node) -> String:
+	var name := str(batch.name)
+	var part := name.rfind("_Part_")
+	return name.substr(0, part) if part > 0 else ""
+
+
+## Whether `node` is a vegetation caster of the allow-rule's builders: a batch ImportedVegetation.build made or a mesh
+## under a Scenery hedge.
+static func is_vegetation(node: Node) -> bool:
+	if node is MultiMeshInstance3D:
+		return node.has_meta(VEGETATION_META)
+	var walk := node.get_parent()
+	while walk != null:
+		if str(walk.name).begins_with(HEDGE_PREFIX):
+			return true
+		walk = walk.get_parent()
+	return false
+
+
+## VQ-RT-M1b: the coverage mark engine_scene.gd sets on a marked caster, or {} for none: {coverage, cells} and, for
+## vegetation, {textures (measured names), fallback (a texture could not be read)}. People batches are solid
+## (coverage 1, one cell: their alpha cut removes little). A vegetation caster (is_vegetation) takes the mean coverage
+## of its foliage surfaces weighted by triangles, and the finest cell count among them (FoliageCoverage.cells_for_edge of
+## the median triangle edge at the items' scale); one without foliage surfaces gets no mark (opaque). Cached measures.
+static func coverage_mark(node: GeometryInstance3D) -> Dictionary:
+	var mesh: Mesh = null
+	if node is MeshInstance3D:
+		mesh = (node as MeshInstance3D).mesh
+	elif node is MultiMeshInstance3D and (node as MultiMeshInstance3D).multimesh != null:
+		mesh = (node as MultiMeshInstance3D).multimesh.mesh
+	if mesh == null:
+		return {}
+	if node is MultiMeshInstance3D and is_person(node as MultiMeshInstance3D):
+		return {"coverage": 1.0, "cells": 1}
+	if not is_vegetation(node):
+		return {}
+	var weighted := 0.0
+	var triangles := 0
+	var cells := 0
+	var textures: Array[String] = []
+	var fallback := false
+	var scale := vegetation_scale(node)
+	for surface in mesh.get_surface_count():
+		if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES:
+			continue
+		var material: Material = (node as MeshInstance3D).get_active_material(surface) if node is MeshInstance3D \
+			else (node.material_override if node.material_override != null else mesh.surface_get_material(surface))
+		var cut := foliage_cut(material)
+		if cut.is_empty():
+			continue
+		var measured := FoliageCoverage.texture_coverage(cut.texture, float(cut.threshold), float(cut.alpha_scale),
+			bool(cut.hashed))
+		var count := surface_triangles(mesh, surface)
+		weighted += float(measured.coverage) * count
+		triangles += count
+		cells = maxi(cells, FoliageCoverage.cells_for_edge(FoliageCoverage.median_edge(mesh, surface) * scale))
+		textures.append(str(measured.name).get_file())
+		fallback = fallback or bool(measured.fallback)
+	if triangles == 0:
+		return {}
+	return {"coverage": weighted / triangles, "cells": cells, "textures": textures, "fallback": fallback}
+
+
+## The alpha cut of a foliage material (vegetation_material_reason "foliage"): {texture (or null), threshold,
+## alpha_scale, hashed}, or {} for a material that does not cut.
+static func foliage_cut(material: Material) -> Dictionary:
+	if vegetation_material_reason(material) != "foliage":
+		return {}
+	if material is BaseMaterial3D:
+		var base := material as BaseMaterial3D
+		return {"texture": base.albedo_texture, "threshold": base.alpha_scissor_threshold, "alpha_scale": base.albedo_color.a,
+			"hashed": base.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_HASH}
+	var shader_material := material as ShaderMaterial
+	if shader_material.shader.resource_path == HEDGE_SHADER:
+		return {"texture": _shader_value(shader_material, HEDGE_TEXTURE) as Texture2D, "threshold": HEDGE_THRESHOLD,
+			"alpha_scale": 1.0, "hashed": false}
+	# A tree-wind shader: albedo_color.a times the texture's alpha, discarded below alpha_scissor_threshold.
+	var tint: Variant = _shader_value(shader_material, &"albedo_color", Color.WHITE)
+	var textured := bool(_shader_value(shader_material, &"use_albedo_texture", false))
+	return {"texture": _shader_value(shader_material, &"albedo_texture") as Texture2D if textured else null,
+		"threshold": float(_shader_value(shader_material, &"alpha_scissor_threshold", 0.5)),
+		"alpha_scale": (tint as Color).a if tint is Color else 1.0, "hashed": false}
+
+
+## A shader parameter of `material`, else its shader's default, else `fallback`.
+static func _shader_value(material: ShaderMaterial, parameter: StringName, fallback: Variant = null) -> Variant:
+	var value: Variant = material.get_shader_parameter(parameter)
+	if value == null:
+		value = RenderingServer.shader_get_parameter_default(material.shader.get_rid(), parameter)
+	return value if value != null else fallback
+
+
+## The scale from mesh units to metres of a vegetation caster's items: a mesh's world scale; for a builder batch the
+## mean scale of its asset's placements in the builder's records (the batch's own items cannot be read back), times
+## the batch's world scale.
+static func vegetation_scale(node: GeometryInstance3D) -> float:
+	var own := node.global_transform.basis.get_scale() if node.is_inside_tree() else node.transform.basis.get_scale()
+	var world := (absf(own.x) + absf(own.y) + absf(own.z)) / 3.0
+	if not node is MultiMeshInstance3D:
+		return world
+	var root := node.get_parent()
+	var asset := vegetation_asset(node)
+	var total := 0.0
+	var count := 0
+	if root != null and root.has_meta("_imported_vegetation_state"):
+		for record: Dictionary in (root.get_meta("_imported_vegetation_state") as Dictionary).get("bounds", []):
+			if str(record.get("asset_id", "")) == asset and record.get("transform") is Transform3D:
+				var scale := (record.transform as Transform3D).basis.get_scale()
+				total += (absf(scale.x) + absf(scale.y) + absf(scale.z)) / 3.0
+				count += 1
+	return world * (total / count if count > 0 else 1.0)
+
+
+## VQ-RT-M1b: a natively casting tree batch whose items the scenery also draws a sun-following contact hull for (in
+## the shared `shadows_` cell meshes, scenery.gd SHADOW_RANGE_M), so tracing it while that hull shows would shadow the
+## tree twice. Conservative: true when the builder's or the scenery's records are missing.
+static func vegetation_hull_drawn(batch: MultiMeshInstance3D, field: Node) -> bool:
+	var scenery := field.get_node_or_null(SCENERY) if field != null else null
+	var root := batch.get_parent()
+	if scenery == null or root == null or not root.has_meta("_imported_vegetation_state") \
+			or not scenery.has_meta("directional_shadow_groups"):
+		return true
+	var hulls := {}
+	for sources: Variant in (scenery.get_meta("directional_shadow_groups") as Dictionary).values():
+		for source: Variant in sources:
+			if source is Dictionary and not str((source as Dictionary).get("damage_id", "")).is_empty():
+				hulls[str(source.damage_id)] = true
+	var damage: Dictionary = (root.get_meta("_imported_vegetation_state") as Dictionary).get("damage", {})
+	var identified := 0
+	for id: String in damage:
+		for item: Dictionary in damage[id]:
+			if item.get("multimesh") == batch.multimesh:
+				identified += 1
+				if hulls.has(id):
+					return true
+	# An item without a damage id has no record to look its hull up by.
+	return identified < batch_items(batch.multimesh)
 
 
 ## Why `node` is not a static world caster, or "" when its geometry may be traced. `require_cast`: the mesh must cast
@@ -440,17 +744,25 @@ static func collect_batches(field: Node3D, natives: Array, wind: Array, shader_c
 		# Cast Off (and not a policy caster): its native shadow is off for cost, so it is traced only (engine rules).
 		var ownership := Ownership.SHARED
 		var person := engine_rules and is_person(batch) # admitted by batch_reason, so never native
+		var tree := vegetation_rules(engine_rules) and not person and is_vegetation(batch) # admitted: a tree
+		var casts := batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if person:
 			ownership = Ownership.TRACED_ONLY # nothing to own: no shadow-map shadow, and the contact patch stays
-		elif native or (batch.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and MULTIMESH_DECAL_OWNERS.has(owner_name)):
+		elif native or (casts and MULTIMESH_DECAL_OWNERS.has(owner_name)) or (tree and casts and vegetation_hull_drawn(batch, field)):
 			ownership = Ownership.EXCLUSIVE
-		elif batch.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+		elif not casts:
 			ownership = Ownership.TRACED_ONLY
-		var casting := batch_casting(batch, shader_cache, person)
-		(result.multimesh as Array).append({"node": batch, "ownership": ownership,
+		var casting := batch_casting(batch, shader_cache, person, tree)
+		var entry := {"node": batch, "ownership": ownership,
 			"path": str(field.get_path_to(batch)), "items": batch_items(batch.multimesh),
 			"surfaces": int(casting.surfaces), "triangles_per_item": int(casting.triangles), "bounds": bounds,
-			"people": person, "cue_drawn": person and people_cue_drawn(batch, field)})
+			"people": person, "cue_drawn": person and people_cue_drawn(batch, field), "vegetation": tree}
+		if tree:
+			# Measured here, at flight load, so the mark (engine_scene.gd) finds it cached.
+			var mark := coverage_mark(batch)
+			entry.coverage = float(mark.get("coverage", 1.0))
+			entry.cells = int(mark.get("cells", 1))
+		(result.multimesh as Array).append(entry)
 
 
 ## Why the MultiMesh `batch` (under the prop owner `owner`, "" for none) is not traced, or "". Class first (people,
@@ -465,17 +777,27 @@ static func batch_reason(batch: MultiMeshInstance3D, field: Node, owner: String 
 	if _vegetation == null:
 		_vegetation = RegEx.create_from_string("(?i)vegetation|botanical|woodland|hedge|meadow|tree|grass|clover|flower"
 			+ "|fern|shrub|bush|reed|lily|nymphaea|plant|corn|wheat|foliage")
+	var person := false
+	var tree := false
 	if owner.is_empty():
 		if _under(batch, field, "Birds"):
 			return "multimesh_birds"
-		return "multimesh_vegetation" if _vegetation.search(path) != null else "multimesh_owner"
-	var person := is_person(batch)
-	if person and (not engine_rules or owner != "Population"):
-		return "multimesh_population"
-	if person and native:
-		return "multimesh_population_native" # casts with its real alpha cut in the shadow maps under Native
-	if not person and _vegetation.search(path) != null:
-		return "multimesh_vegetation"
+		if _vegetation.search(path) == null and not batch.has_meta(VEGETATION_META):
+			return "multimesh_owner"
+	else:
+		person = is_person(batch)
+		if person and (not engine_rules or owner != "Population"):
+			return "multimesh_population"
+		if person and native:
+			return "multimesh_population_native" # casts with its real alpha cut in the shadow maps under Native
+	if not person and (_vegetation.search(path) != null or batch.has_meta(VEGETATION_META)):
+		# VQ-RT-M1b: trees by the allow-rule only; every other plant, and every plant without the rule, stays out.
+		if not vegetation_rules(engine_rules):
+			return "multimesh_vegetation"
+		var plant := vegetation_class_reason(batch)
+		if not plant.is_empty():
+			return plant
+		tree = true
 	var animated := animated_reason(batch, field, wind)
 	if not animated.is_empty():
 		return "multimesh_" + animated
@@ -501,19 +823,32 @@ static func batch_reason(batch: MultiMeshInstance3D, field: Node, owner: String 
 		return "multimesh_transparency"
 	if batch.material_overlay != null:
 		return "multimesh_overlay"
-	return batch_surface_reason(batch, shader_cache, person)
+	return batch_surface_reason(batch, shader_cache, person, tree)
 
 
 ## The surface rules for every triangle surface of the batch's mesh: blended surfaces are left out (the engine skips
 ## them), any other refusal (alpha test, vertex motion, unshaded, ...) refuses the batch; at least one must cast.
-## `people`: surfaces drawn with the people's shader cast solid (people_material_reason).
-static func batch_surface_reason(batch: MultiMeshInstance3D, shader_cache: Dictionary = {}, people: bool = false) -> String:
+## `people`: surfaces drawn with the people's shader cast solid (people_material_reason). `tree` (VQ-RT-M1b): the
+## vegetation allow-rule (vegetation_material_reason); a material override or any other material refuses.
+static func batch_surface_reason(batch: MultiMeshInstance3D, shader_cache: Dictionary = {}, people: bool = false,
+		tree: bool = false) -> String:
 	var mesh := batch.multimesh.mesh
 	var casting := 0
+	if tree and batch.material_override != null:
+		return "multimesh_vegetation_material"
 	for surface in mesh.get_surface_count():
 		if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES:
 			continue
 		var material: Material = batch.material_override if batch.material_override != null else mesh.surface_get_material(surface)
+		if tree:
+			match vegetation_material_reason(material):
+				"", "foliage":
+					casting += 1
+				"blended":
+					pass
+				_:
+					return "multimesh_vegetation_material"
+			continue
 		var reason := people_material_reason(material, shader_cache) if people else material_reason(material, shader_cache)
 		match reason:
 			"":
@@ -539,8 +874,9 @@ static func people_material_reason(material: Material, shader_cache: Dictionary 
 
 
 ## The surfaces of the batch's mesh that cast solid (one TLAS instance per item each) and their triangles per item.
-## `people`: as batch_surface_reason.
-static func batch_casting(batch: MultiMeshInstance3D, shader_cache: Dictionary = {}, people: bool = false) -> Dictionary:
+## `people`, `tree`: as batch_surface_reason (a tree's foliage surfaces are traced with their coverage).
+static func batch_casting(batch: MultiMeshInstance3D, shader_cache: Dictionary = {}, people: bool = false,
+		tree: bool = false) -> Dictionary:
 	var mesh := batch.multimesh.mesh
 	var surfaces := 0
 	var triangles := 0
@@ -548,7 +884,11 @@ static func batch_casting(batch: MultiMeshInstance3D, shader_cache: Dictionary =
 		if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES:
 			continue
 		var material: Material = batch.material_override if batch.material_override != null else mesh.surface_get_material(surface)
-		var reason := people_material_reason(material, shader_cache) if people else material_reason(material, shader_cache)
+		var reason := ""
+		if tree:
+			reason = "" if vegetation_material_reason(material) in ["", "foliage"] else "skip"
+		else:
+			reason = people_material_reason(material, shader_cache) if people else material_reason(material, shader_cache)
 		if not reason.is_empty():
 			continue
 		surfaces += 1
@@ -688,20 +1028,30 @@ static func box_within_reach(box: AABB, observer: Vector3, reach_m: float) -> bo
 
 ## VQ-RT-E4 stage 2, main thread: the reach filter and the engine's per-frame instance cap for the admitted batches of
 ## `collect_batches`, nearest bounds centre to `observer` first; once a batch does not fit, it and every farther one is
-## refused (`multimesh_cap`). Returns {batches: [{node, exclusive, path, items, surfaces, instances, triangles_per_item,
-## triangles, bounds, transform, multimesh: WeakRef, mesh: WeakRef, instance_count, visible_count}], refused, items,
-## instances, triangles}.
+## refused (`multimesh_cap`). VQ-RT-M1b: vegetation batches (`vegetation`) come after every other batch, within
+## `vegetation_reach_m`, and within their own instance and triangle budget first (`multimesh_vegetation_cap`, same
+## rule). Returns {batches: [{node, exclusive, path, items, surfaces, instances, triangles_per_item, triangles, bounds,
+## transform, multimesh: WeakRef, mesh: WeakRef, instance_count, visible_count, vegetation, coverage, cells}], refused,
+## items, instances, triangles, vegetation: {batches, items, instances, triangles, dropped_batches, dropped_items}}.
 static func prepare_batches(candidates: Array, refused_in: Array, observer: Vector3, reach_m: float = WORLD_REACH_M,
-		max_instances: int = MAX_MULTIMESH_INSTANCES) -> Dictionary:
+		max_instances: int = MAX_MULTIMESH_INSTANCES, vegetation_reach_m: float = VEGETATION_REACH_M,
+		max_vegetation_instances: int = MAX_VEGETATION_INSTANCES,
+		max_vegetation_triangles: int = MAX_VEGETATION_TRIANGLES) -> Dictionary:
 	var refused: Array = refused_in.duplicate()
 	var near: Array[Dictionary] = []
 	for candidate: Dictionary in candidates:
-		if box_within_reach(candidate.bounds, observer, reach_m):
+		var vegetation := bool(candidate.get("vegetation", false))
+		if box_within_reach(candidate.bounds, observer, vegetation_reach_m if vegetation else reach_m):
 			near.append(candidate)
 		else:
 			refused.append({"node": candidate.node, "path": candidate.path, "reason": "multimesh_out_of_reach"})
+	# Props and people first, then vegetation; nearest first within each.
 	var order: Array = range(near.size())
 	order.sort_custom(func(a: int, b: int) -> bool:
+		var va := bool(near[a].get("vegetation", false))
+		var vb := bool(near[b].get("vegetation", false))
+		if va != vb:
+			return vb
 		var da := ((near[a].bounds as AABB).get_center() - observer).length_squared()
 		var db := ((near[b].bounds as AABB).get_center() - observer).length_squared()
 		return da < db if da != db else a < b)
@@ -710,15 +1060,27 @@ static func prepare_batches(candidates: Array, refused_in: Array, observer: Vect
 	var instances := 0
 	var triangles := 0
 	var capped := false
+	var plants := {"batches": 0, "items": 0, "instances": 0, "triangles": 0, "dropped_batches": 0, "dropped_items": 0}
+	var plants_capped := false
 	for index: int in order:
 		var candidate := near[index]
 		var batch_instances := int(candidate.items) * int(candidate.surfaces)
+		var batch_triangles := int(candidate.triangles_per_item) * int(candidate.items)
+		if bool(candidate.get("vegetation", false)):
+			# VQ-RT-M1b budget: once a batch does not fit, it and every farther one is dropped (one alone over a cap too).
+			var over := batch_instances > max_vegetation_instances or batch_triangles > max_vegetation_triangles
+			if over or plants_capped or int(plants.instances) + batch_instances > max_vegetation_instances \
+					or int(plants.triangles) + batch_triangles > max_vegetation_triangles:
+				plants_capped = plants_capped or not over
+				refused.append({"node": candidate.node, "path": candidate.path, "reason": "multimesh_vegetation_cap"})
+				plants.dropped_batches = int(plants.dropped_batches) + 1
+				plants.dropped_items = int(plants.dropped_items) + int(candidate.items)
+				continue
 		if batch_instances > max_instances or capped or instances + batch_instances > max_instances:
 			capped = capped or batch_instances <= max_instances
 			refused.append({"node": candidate.node, "path": candidate.path, "reason": "multimesh_cap"})
 			continue
 		var node := candidate.node as MultiMeshInstance3D
-		var batch_triangles := int(candidate.triangles_per_item) * int(candidate.items)
 		# A people batch a projected cue may draw is traced only (never owned) and marked with the exclusive state
 		# (while the projected cues are off), as engine_scene.gd sync_exclusive marks `exclusive` entries.
 		batches.append({"node": node, "exclusive": int(candidate.ownership) == Ownership.EXCLUSIVE
@@ -728,11 +1090,18 @@ static func prepare_batches(candidates: Array, refused_in: Array, observer: Vect
 			"triangles_per_item": int(candidate.triangles_per_item), "triangles": batch_triangles,
 			"bounds": candidate.bounds, "transform": node.global_transform, "multimesh": weakref(node.multimesh),
 			"mesh": weakref(node.multimesh.mesh), "instance_count": node.multimesh.instance_count,
-			"visible_count": node.multimesh.visible_instance_count})
+			"visible_count": node.multimesh.visible_instance_count, "vegetation": bool(candidate.get("vegetation", false)),
+			"coverage": float(candidate.get("coverage", 1.0)), "cells": int(candidate.get("cells", 1))})
 		items += int(candidate.items)
 		instances += batch_instances
 		triangles += batch_triangles
-	return {"batches": batches, "refused": refused, "items": items, "instances": instances, "triangles": triangles}
+		if bool(candidate.get("vegetation", false)):
+			plants.batches = int(plants.batches) + 1
+			plants.items = int(plants.items) + int(candidate.items)
+			plants.instances = int(plants.instances) + batch_instances
+			plants.triangles = int(plants.triangles) + batch_triangles
+	return {"batches": batches, "refused": refused, "items": items, "instances": instances, "triangles": triangles,
+		"vegetation": plants}
 
 
 ## Main thread. Builds the traced geometry for `collected` (from `collect`): units (one per hidden projector source, or
@@ -827,42 +1196,62 @@ static func prepare(collected: Dictionary, observer: Vector3 = Vector3.ZERO, rea
 ## VQ-RT-E4 engine rules: the plan of `prepare` without chunks, spheres or triangle caps (the engine builds one BLAS
 ## per mesh surface and its own spheres). Units (a SHARED projector source's meshes together) within the reach are
 ## listed node by node with their class; `triangles` counts their casting surfaces. Nodes carry `traced_only`.
+## VQ-RT-M1b: vegetation meshes (`vegetation`, single-node units) come last, within VEGETATION_REACH_M, nearest first,
+## at most MAX_VEGETATION_NODES (`vegetation_cap`); their foliage surfaces count as casting.
 static func prepare_nodes(collected: Dictionary, observer: Vector3 = Vector3.ZERO, reach_m: float = WORLD_REACH_M) -> Dictionary:
 	var refused: Array = (collected.get("refused", []) as Array).duplicate()
 	var units: Array[Dictionary] = []
+	var plants: Array[Dictionary] = []
 	var by_source := {}
 	for candidate: Dictionary in collected.get("candidates", []):
 		var source: Node3D = candidate.get("source")
+		if bool(candidate.get("vegetation", false)):
+			plants.append({"nodes": [candidate.node], "ownership": int(candidate.ownership), "source": null,
+				"vegetation": true})
+			continue
 		if source != null and by_source.has(source):
 			(units[by_source[source]].nodes as Array).append(candidate.node)
 			continue
 		if source != null:
 			by_source[source] = units.size()
 		units.append({"nodes": [candidate.node], "ownership": int(candidate.ownership), "source": source})
+	plants.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var da := _node_distance_squared(a.nodes[0] as MeshInstance3D, observer)
+		var db := _node_distance_squared(b.nodes[0] as MeshInstance3D, observer)
+		return da < db if da != db else str((a.nodes[0] as Node).get_path()) < str((b.nodes[0] as Node).get_path()))
+	units.append_array(plants)
 	var nodes: Array[Dictionary] = []
 	var paths: Array[String] = []
 	var sources: Array[Node3D] = []
 	var triangles := 0
 	var counts := {"shared": 0, "exclusive": 0, "traced_only": 0}
+	var plant_nodes := 0
 	for unit: Dictionary in units:
-		if not within_reach(unit.nodes, observer, reach_m):
+		var vegetation := bool(unit.get("vegetation", false))
+		if not within_reach(unit.nodes, observer, VEGETATION_REACH_M if vegetation else reach_m):
 			for node: Node in unit.nodes:
 				refused.append({"node": node, "path": str(node.name), "reason": "out_of_reach"})
 			continue
 		var unit_triangles := 0
 		for node: Node in unit.nodes:
-			unit_triangles += casting_triangles(node as MeshInstance3D)
+			unit_triangles += casting_triangles(node as MeshInstance3D, vegetation)
 		if unit_triangles == 0:
 			for node: Node in unit.nodes:
 				refused.append({"node": node, "path": str(node.name), "reason": "no_casting_surface"})
 			continue
+		if vegetation:
+			if plant_nodes >= MAX_VEGETATION_NODES:
+				refused.append({"node": unit.nodes[0], "path": str((unit.nodes[0] as Node).name), "reason": "vegetation_cap"})
+				continue
+			plant_nodes += 1
 		triangles += unit_triangles
 		var ownership := int(unit.ownership)
 		var label: String = ["shared", "exclusive", "traced_only"][ownership]
 		for node: Node in unit.nodes:
 			nodes.append({"node": node, "exclusive": ownership == Ownership.EXCLUSIVE,
 				"traced_only": ownership == Ownership.TRACED_ONLY, "transform": (node as Node3D).global_transform,
-				"triangles": casting_triangles(node as MeshInstance3D), "source": unit.source})
+				"triangles": casting_triangles(node as MeshInstance3D, vegetation), "source": unit.source,
+				"vegetation": vegetation})
 			paths.append(str(node.name) + ("" if ownership == Ownership.SHARED else " (%s)" % label))
 			counts[label] = int(counts[label]) + 1
 		if unit.source != null:
@@ -876,16 +1265,27 @@ static func prepare_nodes(collected: Dictionary, observer: Vector3 = Vector3.ZER
 
 
 ## Triangles of the natively casting (non-blended) triangle surfaces of `node`, from index counts (no copy).
-static func casting_triangles(node: MeshInstance3D) -> int:
+## `vegetation` (VQ-RT-M1b): foliage surfaces count too (traced with their coverage).
+static func casting_triangles(node: MeshInstance3D, vegetation: bool = false) -> int:
 	if node == null or node.mesh == null:
 		return 0
 	var total := 0
 	for surface in node.mesh.get_surface_count():
 		if node.mesh is ArrayMesh and (node.mesh as ArrayMesh).surface_get_primitive_type(surface) != Mesh.PRIMITIVE_TRIANGLES:
 			continue
-		if surface_reason(node, surface).is_empty():
+		var casts := vegetation_material_reason(node.get_active_material(surface)) in ["", "foliage"] if vegetation \
+			else surface_reason(node, surface).is_empty()
+		if casts:
 			total += surface_triangles(node.mesh, surface)
 	return total
+
+
+## Horizontal distance squared from `observer` to the centre of the world bounds of `node`.
+static func _node_distance_squared(node: MeshInstance3D, observer: Vector3) -> float:
+	if node == null or node.mesh == null or not node.is_inside_tree():
+		return INF
+	var centre := (node.global_transform * node.mesh.get_aabb()).get_center()
+	return Vector2(centre.x - observer.x, centre.z - observer.z).length_squared()
 
 
 ## Whether the bounds of every node lie within `reach_m` of `observer`, measured horizontally to the farthest corner.

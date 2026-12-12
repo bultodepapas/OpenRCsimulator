@@ -1,5 +1,6 @@
-## VQ-RT-M1 stage 1 probe: partially covering casters (foliage) in the engine-owned caster scene (lane patch 0015).
-## Run with the application as project on a lane engine built through patch 0015 and started with
+## VQ-RT-M1 stage 1 probe: partially covering casters (foliage) in the engine-owned caster scene (lane patches 0015 and
+## 0017).
+## Run with the application as project on a lane engine built through patch 0017 and started with
 ## rendering/openrc/ray_tracing/scene_queries=true:
 ##   <lane godot> --path app --rendering-method forward_plus --rendering-driver vulkan --resolution 1920x1080 \
 ##       --script <absolute path to this file> -- --out=<dir> [--samples=4]
@@ -19,6 +20,16 @@
 ## - specular and specular_all: glossy spheres under A, under B and in the open reflect the sky straight up: with the
 ##   default ray types the sphere under B reflects like the open one; with every ray type it darkens;
 ## - no_sun_rays: ray types 12 (no sun): B no longer counts as traced for shadow ownership, A still does.
+## Foliage receivers (0017), a second row built after those phases, seen by the camera at 0.5 m: R0 a lit coverage-marked
+## card (the reference), R1 a coverage-marked card under a coverage 0.5 leaf card, R2 a coverage-marked card under an
+## opaque slab, B4 an opaque box under a leaf card, M5 a coverage-marked MultiMesh of four cards under a leaf card; the
+## leaves and the slab are hidden from the camera at 2 m. Ray types 3 again.
+## - recv_0, recv_half, recv_1: openrc_rt_set_coverage_self_shadow 0, 0.5 and 1. Relative to R2's darkness, R1 and M5
+##   are darkened 0, about 0.25 and 0.5; B4 0.5 at every strength, and the floor under B 0.5 of the floor under A as in
+##   `sun`; R2 as dark as the floor under the opaque quad A at every strength;
+## - recv_lamp_off, recv_lamp_0, recv_lamp_1, recv_lamp_ref: no sun, a listed lamp 2 m over R1's leaf: off; strength 0
+##   (R1 as bright as with ray types 1, where lamp rays pass foliage for every receiver: recv_lamp_ref); strength 1
+##   (R1 loses about half of the lamp's light).
 ## probe.json holds the statuses, region luminances, per-check verdicts with their numbers, and `ok`; the last line is
 ## `M1-RESULT ok|CHECKS FAILED|FAILED ...`.
 extends SceneTree
@@ -59,9 +70,26 @@ var _spheres: Array[MeshInstance3D] = []
 var _frozen := {}
 var _failed := ""
 var _checks := {}
-var _report := {"step": "VQ-RT-M1 stage 1 foliage coverage probe (patch 0015)", "format": 1, "captures": {}}
+var _report := {"step": "VQ-RT-M1 stage 1 foliage coverage probe (patches 0015 and 0017)", "format": 2, "captures": {}}
+var _receivers := {}
+var _lamp: OmniLight3D
 
-const PHASES: Array[String] = ["unmarked_alpha", "sun", "frozen_a", "frozen_b", "unset", "ambient", "ambient_all", "specular", "specular_all", "no_sun_rays"]
+const PHASES: Array[String] = ["unmarked_alpha", "sun", "frozen_a", "frozen_b", "unset", "ambient", "ambient_all", "specular", "specular_all", "no_sun_rays",
+		"recv_0", "recv_half", "recv_1", "recv_lamp_off", "recv_lamp_0", "recv_lamp_1", "recv_lamp_ref"]
+# 0017: the foliage-receiver row. Receivers' top faces at RECEIVER_Y, the leaf cards and the opaque slab above them at
+# LEAF_Y (hidden from the camera like the quads above).
+const RECEIVER_Y := 0.5
+const LEAF_Y := 2.0
+const RECEIVER_HALF_M := 0.5
+const RECEIVER_CENTRES := {
+	"R0": Vector3(-10.0, RECEIVER_Y, 6.5),
+	"R1": Vector3(-5.0, RECEIVER_Y, 6.5),
+	"R2": Vector3(0.0, RECEIVER_Y, 6.5),
+	"B4": Vector3(5.0, RECEIVER_Y, 6.5),
+	"M5": Vector3(10.0, RECEIVER_Y, 6.5),
+}
+const LAMP_HEIGHT := 4.0
+const LAMP_SKIP := 0.1
 
 
 func _initialize() -> void:
@@ -81,9 +109,9 @@ func _process(_delta: float) -> bool:
 	if _frame < 3:
 		return false
 	if _frame == 3:
-		for method: StringName in [&"openrc_rt_set_engine_scene", &"instance_set_openrc_rt_caster", &"openrc_rt_instance_is_traced", &"instance_set_openrc_rt_caster_coverage", &"openrc_rt_set_coverage_rays", &"openrc_rt_set_ambient", &"openrc_rt_set_specular"]:
+		for method: StringName in [&"openrc_rt_set_engine_scene", &"instance_set_openrc_rt_caster", &"openrc_rt_instance_is_traced", &"instance_set_openrc_rt_caster_coverage", &"openrc_rt_set_coverage_rays", &"openrc_rt_set_coverage_self_shadow", &"openrc_rt_set_lights", &"openrc_rt_set_ambient", &"openrc_rt_set_specular"]:
 			if not RenderingServer.has_method(method):
-				_failed = "this engine has no RenderingServer.%s: the probe needs the ray-tracing lane through patch 0015" % method
+				_failed = "this engine has no RenderingServer.%s: the probe needs the ray-tracing lane through patch 0017" % method
 				return _finish()
 		if not bool(RenderingServer.call(&"openrc_rt_is_available")):
 			_failed = "the engine's scene queries are not available: start with rendering/openrc/ray_tracing/scene_queries=true on a Vulkan device with ray queries"
@@ -94,6 +122,9 @@ func _process(_delta: float) -> bool:
 	# The sun, samples and frame index every frame, as the application's controller does.
 	var toward_sun := _sun.global_transform.basis.z
 	RenderingServer.call(&"openrc_rt_set_scene", RID(), toward_sun, _sun_radius, _samples, PackedVector4Array(), _frame)
+	if _lamp != null:
+		var lamp := _lamp.global_position
+		RenderingServer.call(&"openrc_rt_set_lights", PackedVector4Array([Vector4(lamp.x, lamp.y, lamp.z, LAMP_SKIP)]) if _lamp.light_energy > 0.0 else PackedVector4Array(), 2)
 	if _wait > 0:
 		_wait -= 1
 		return false
@@ -140,6 +171,102 @@ func _prepare_after(phase: String) -> void:
 			RenderingServer.call(&"openrc_rt_set_coverage_rays", 15)
 		"specular_all":
 			RenderingServer.call(&"openrc_rt_set_coverage_rays", 12)
+		"no_sun_rays":
+			RenderingServer.call(&"openrc_rt_set_coverage_rays", 3)
+			RenderingServer.call(&"openrc_rt_set_specular", 0, 1.0, 0.4, 0.0, true)
+			for sphere: MeshInstance3D in _spheres:
+				sphere.visible = false
+			_sun.light_energy = _sun_energy
+			_build_receivers()
+			_wait = SETTLE * 2 # New BLAS builds.
+			RenderingServer.call(&"openrc_rt_set_coverage_self_shadow", 0.0)
+		"recv_0":
+			RenderingServer.call(&"openrc_rt_set_coverage_self_shadow", 0.5)
+		"recv_half":
+			RenderingServer.call(&"openrc_rt_set_coverage_self_shadow", 1.0)
+		"recv_1":
+			_sun.light_energy = 0.0
+			_lamp.light_energy = 0.0
+		"recv_lamp_off":
+			_lamp.light_energy = 6.0
+			RenderingServer.call(&"openrc_rt_set_coverage_self_shadow", 0.0)
+		"recv_lamp_0":
+			RenderingServer.call(&"openrc_rt_set_coverage_self_shadow", 1.0)
+		"recv_lamp_1":
+			RenderingServer.call(&"openrc_rt_set_coverage_rays", 1) # Lamp rays pass foliage for every receiver.
+
+
+## 0017: the foliage-receiver row (see the header). Receivers are drawn (layer 1) and are casters like the game's
+## foliage; the leaf cards and the slab above them are hidden from the camera.
+func _build_receivers() -> void:
+	var world := _sun.get_parent() as Node3D
+	var receiver_material := StandardMaterial3D.new()
+	receiver_material.albedo_color = Color(0.35, 0.55, 0.3)
+	receiver_material.roughness = 1.0
+	receiver_material.metallic_specular = 0.0
+	var card := PlaneMesh.new()
+	card.size = Vector2(QUAD_SIZE, QUAD_SIZE)
+	card.subdivide_width = SUBDIVISIONS
+	card.subdivide_depth = SUBDIVISIONS
+	var plain := StandardMaterial3D.new()
+	plain.albedo_color = Color(0.3, 0.5, 0.25)
+	for name: String in ["R0", "R1", "R2"]:
+		var receiver := MeshInstance3D.new()
+		receiver.mesh = card
+		receiver.material_override = receiver_material
+		_add_receiver(world, receiver, name, RECEIVER_CENTRES[name], 0.5)
+	var box := MeshInstance3D.new()
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = Vector3(QUAD_SIZE, 2.0 * RECEIVER_Y, QUAD_SIZE)
+	box.mesh = box_mesh
+	box.material_override = receiver_material
+	_add_receiver(world, box, "B4", RECEIVER_CENTRES["B4"] - Vector3(0.0, RECEIVER_Y, 0.0), -1.0)
+	# Four 1 m cards filling the 2 m square, one MultiMesh, coverage 0.5.
+	var small := PlaneMesh.new()
+	small.size = Vector2(QUAD_SIZE / 2.0, QUAD_SIZE / 2.0)
+	var multimesh := MultiMesh.new()
+	multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	multimesh.mesh = small
+	multimesh.instance_count = 4
+	for index: int in 4:
+		multimesh.set_instance_transform(index, Transform3D(Basis.IDENTITY, Vector3((float(index % 2) - 0.5) * QUAD_SIZE / 2.0, 0.0, (floorf(index / 2.0) - 0.5) * QUAD_SIZE / 2.0)))
+	var batch := MultiMeshInstance3D.new()
+	batch.multimesh = multimesh
+	batch.material_override = receiver_material
+	_add_receiver(world, batch, "M5", RECEIVER_CENTRES["M5"], 0.5)
+	# Above them, hidden from the camera: leaf cards (coverage 0.5) over R1, B4 and M5, an opaque slab over R2.
+	for name: String in ["R1", "B4", "M5"]:
+		var leaf := MeshInstance3D.new()
+		leaf.mesh = card
+		leaf.material_override = plain
+		_add_caster(world, leaf, "L" + name)
+		leaf.position = Vector3(RECEIVER_CENTRES[name].x, LEAF_Y, RECEIVER_CENTRES[name].z)
+		_set_coverage("L" + name, 0.5)
+	var slab := MeshInstance3D.new()
+	var slab_mesh := BoxMesh.new()
+	slab_mesh.size = Vector3(QUAD_SIZE, 0.1, QUAD_SIZE)
+	slab.mesh = slab_mesh
+	slab.material_override = plain
+	_add_caster(world, slab, "LR2")
+	slab.position = Vector3(RECEIVER_CENTRES["R2"].x, LEAF_Y, RECEIVER_CENTRES["R2"].z)
+	# A lamp 2 m over R1's leaf, off until the lamp phases; listed every frame while lit.
+	_lamp = OmniLight3D.new()
+	_lamp.omni_range = 8.0
+	_lamp.light_energy = 0.0
+	_lamp.shadow_enabled = false
+	world.add_child(_lamp)
+	_lamp.position = Vector3(RECEIVER_CENTRES["R1"].x, LAMP_HEIGHT, RECEIVER_CENTRES["R1"].z)
+
+
+## A receiver drawn by the camera and traced as a caster, with the coverage mark `coverage` (negative: none).
+func _add_receiver(world: Node3D, node: GeometryInstance3D, name: String, position: Vector3, coverage: float) -> void:
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.position = position
+	world.add_child(node)
+	RenderingServer.call(&"instance_set_openrc_rt_caster", node.get_instance(), true)
+	if coverage >= 0.0:
+		RenderingServer.call(&"instance_set_openrc_rt_caster_coverage", node.get_instance(), coverage, CELLS)
+	_receivers[name] = node
 
 
 func _set_coverage(name: String, coverage: float) -> void:
@@ -255,7 +382,7 @@ func _build_scene() -> void:
 func _add_caster(world: Node3D, node: GeometryInstance3D, name: String) -> void:
 	node.layers = 1 << (QUAD_LAYER - 1)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.position = CENTRES[name]
+	node.position = CENTRES.get(name, Vector3.ZERO)
 	world.add_child(node)
 	RenderingServer.call(&"instance_set_openrc_rt_caster", node.get_instance(), true)
 	_quads[name] = node
@@ -321,6 +448,17 @@ func _capture(phase: String) -> void:
 			regions[name] = _mean_luminance(image, _rect(image, centre, REGION_HALF_M))
 		# Lit floor between the rows, away from every shadow.
 		regions["lit"] = _mean_luminance(image, _rect(image, Vector3(0.0, 0.0, 0.0), REGION_HALF_M))
+	if phase.begins_with("recv_"):
+		# 0017: the receivers' top faces, under the sun shadow of what is above them (R0: its centre; lamp phases: the
+		# centre, under the lamp).
+		var toward_sun := _sun.global_transform.basis.z
+		for name: String in RECEIVER_CENTRES:
+			var centre: Vector3 = RECEIVER_CENTRES[name]
+			if name != "R0" and not phase.begins_with("recv_lamp"):
+				centre -= toward_sun * ((LEAF_Y - RECEIVER_Y) / maxf(toward_sun.y, 0.05))
+				centre.y = RECEIVER_Y
+			regions["recv_" + name] = _mean_luminance(image, _rect(image, centre, RECEIVER_HALF_M))
+		entry["coverage_self_shadow"] = float(entry["status"].get("coverage_self_shadow", -1.0))
 	entry["regions"] = regions
 	if phase.begins_with("frozen"):
 		var bytes := {}
@@ -414,6 +552,53 @@ func _evaluate() -> void:
 	_check("not_traced_without_sun_rays", bool(traced_no_sun.get("A", false)) and not bool(traced_no_sun.get("B", true)), {"traced": traced_no_sun})
 	_check("specular_all_blocks_foliage", foliage_all < 0.95 * foliage and foliage_all > _region("specular_all", "A") - 0.002, {"B": snappedf(foliage_all, 0.0001), "A": snappedf(_region("specular_all", "A"), 0.0001)})
 
+	_evaluate_receivers()
+
+
+## 0017: darkness of receiver `name` in `phase` relative to the lit reference card R0.
+func _receiver_darkness(phase: String, name: String) -> float:
+	var lit := _region(phase, "recv_R0")
+	return 1.0 - _region(phase, "recv_" + name) / lit if lit > 0.0 else -1.0
+
+
+## 0017: foliage receivers skip other foliage by default, follow the strength, and stay shadowed by opaque casters; the
+## floor and an opaque box receive leaf shadows at every strength.
+func _evaluate_receivers() -> void:
+	var strengths := {"recv_0": 0.0, "recv_half": 0.5, "recv_1": 1.0}
+	for phase: String in strengths:
+		var strength: float = strengths[phase]
+		var suffix := phase.trim_prefix("recv_")
+		var reported := float(_report["captures"].get(phase, {}).get("coverage_self_shadow", -1.0))
+		_check("recv_status_strength_" + suffix, absf(reported - strength) < 1e-6, {"value": reported, "expected": strength})
+		# The card under the opaque slab: as dark as the floor under the opaque quad A, whatever the strength.
+		var opaque := _receiver_darkness(phase, "R2")
+		var floor_opaque := _darkness(phase, "A")
+		_check("recv_opaque_shadows_foliage_" + suffix, opaque > 0.2 and absf(opaque / floor_opaque - 1.0) <= 0.05, {"R2": snappedf(opaque, 0.0001), "floor_A": snappedf(floor_opaque, 0.0001)})
+		# Foliage receivers (a plain card and a MultiMesh) under a coverage 0.5 leaf card: 0.5 x strength of the opaque.
+		var expected := 0.5 * strength
+		var tolerance := 0.02 if strength == 0.0 else TOLERANCE
+		for name: String in ["R1", "M5"]:
+			var ratio := _receiver_darkness(phase, name) / opaque if opaque > 0.0 else -1.0
+			_check("recv_foliage_ratio_%s_%s" % [name, suffix], absf(ratio - expected) <= tolerance, {"ratio": snappedf(ratio, 0.0001), "expected": expected, "tolerance": tolerance})
+		# Other receivers keep the leaf shadow at every strength: an opaque box and the floor.
+		var box := _receiver_darkness(phase, "B4") / opaque if opaque > 0.0 else -1.0
+		_check("recv_box_ratio_" + suffix, absf(box - 0.5) <= TOLERANCE, {"ratio": snappedf(box, 0.0001), "expected": 0.5})
+		var floor_ratio := _darkness(phase, "B") / floor_opaque if floor_opaque > 0.0 else -1.0
+		_check("recv_floor_ratio_" + suffix, absf(floor_ratio - 0.5) <= TOLERANCE, {"ratio": snappedf(floor_ratio, 0.0001), "expected": 0.5})
+	# At strength 0.5 about half the darkening of strength 1, from one traversal per ray.
+	var half := _receiver_darkness("recv_half", "R1") / maxf(_receiver_darkness("recv_1", "R1"), 1e-6)
+	_check("recv_half_of_full_R1", absf(half - 0.5) <= 0.1, {"ratio": snappedf(half, 0.0001), "expected": 0.5, "tolerance": 0.1})
+	# Lamp: strength 0 equals lamp rays that pass foliage for every receiver; strength 1 loses about half the lamp light.
+	var lamp_off := _region("recv_lamp_off", "recv_R1")
+	var lamp_ref := _region("recv_lamp_ref", "recv_R1")
+	var lamp_0 := _region("recv_lamp_0", "recv_R1")
+	var lamp_1 := _region("recv_lamp_1", "recv_R1")
+	var lamp_light := lamp_ref - lamp_off
+	_check("recv_lamp_lights_R1", lamp_light > 0.05 * lamp_ref, {"off": snappedf(lamp_off, 0.0001), "ref": snappedf(lamp_ref, 0.0001)})
+	_check("recv_lamp_strength_0", absf(lamp_0 / lamp_ref - 1.0) <= 0.01, {"strength_0": snappedf(lamp_0, 0.0001), "ref": snappedf(lamp_ref, 0.0001)})
+	var lamp_blocked := (lamp_ref - lamp_1) / maxf(lamp_light, 1e-6)
+	_check("recv_lamp_strength_1_half", absf(lamp_blocked - 0.5) <= 0.1, {"blocked_fraction": snappedf(lamp_blocked, 0.0001), "expected": 0.5, "tolerance": 0.1})
+
 
 func _finish() -> bool:
 	_report["failed"] = _failed
@@ -442,7 +627,13 @@ func _finish() -> bool:
 		var ratios := PackedStringArray()
 		for name: String in ["B", "C", "D", "E1", "E2"]:
 			ratios.append("%s=%s" % [name, str(_checks.get("sun_ratio_" + name, {}).get("ratio", "?"))])
+		for suffix: String in ["0", "half", "1"]:
+			ratios.append("R1@%s=%s" % [suffix, str(_checks.get("recv_foliage_ratio_R1_" + suffix, {}).get("ratio", "?"))])
+		ratios.append("lamp_blocked@1=%s" % str(_checks.get("recv_lamp_strength_1_half", {}).get("blocked_fraction", "?")))
 		print("M1-RESULT ", "ok" if bool(_report.get("ok", false)) else "CHECKS FAILED " + ",".join(failed), " ", " ".join(ratios), " checks=", _checks.size())
+	if RenderingServer.has_method(&"openrc_rt_set_coverage_self_shadow"):
+		RenderingServer.call(&"openrc_rt_set_coverage_self_shadow", 0.0)
+		RenderingServer.call(&"openrc_rt_set_lights", PackedVector4Array(), 1)
 	if RenderingServer.has_method(&"openrc_rt_set_coverage_rays"):
 		RenderingServer.call(&"openrc_rt_set_coverage_rays", 3)
 		RenderingServer.call(&"openrc_rt_set_ambient", 0, 1.0, 0.0)

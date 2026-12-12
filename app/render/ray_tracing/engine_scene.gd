@@ -15,10 +15,16 @@
 ## owned. A traced-only entry that is also `exclusive` (a people batch a projected cell cue may draw, VQ-RT-M1a) is
 ## marked with the exclusive state instead, and still never owned. Marks follow mesh swaps: the engine drops a mark when an instance's base changes, so `refresh` (the
 ## controller's slow check) marks again every wanted node whose base changed or that re-entered the tree.
+##
+## VQ-RT-M1b (lane patch 0015): with every mark of a static node or batch that static_casters.gd coverage_mark gives a
+## coverage (people: solid; trees and hedges: their foliage's measured coverage), that coverage is set as well, and it is
+## removed (a negative coverage) with the mark. Without the engine method no coverage call is made.
 extends RefCounted
 
 const Projected := preload("res://render/projected_shadow.gd")
 const CasterColor := preload("res://render/ray_tracing/caster_color.gd")
+const StaticCasters := preload("res://render/ray_tracing/static_casters.gd")
+const FoliageCoverage := preload("res://render/ray_tracing/foliage_coverage.gd")
 
 enum Kind { AIRCRAFT, STATIC_SHARED, STATIC_EXCLUSIVE, MULTIMESH_SHARED, MULTIMESH_EXCLUSIVE, STATIC_TRACED_ONLY,
 	MULTIMESH_TRACED_ONLY }
@@ -34,12 +40,16 @@ const MARK := &"instance_set_openrc_rt_caster"
 ## Lane patch 0010: the colour the ray-traced reflections show where they hit a marked instance.
 const COLOR := &"instance_set_openrc_rt_caster_color"
 const ENABLE := &"openrc_rt_set_engine_scene"
+## Lane patch 0015: a caster's coverage and pattern cells (a negative coverage removes it).
+const COVERAGE := StaticCasters.COVERAGE_METHOD
 ## The engine status keys describe() reports in engine mode.
 const STATUS_KEYS: Array[String] = ["engine_scene_available", "engine_scene", "engine_error", "instances",
 	"tlas_instances", "blas_count", "pending_builds", "blas_failed", "skipped_hidden", "skipped_multimesh",
 	"skipped_skinned", "skipped_other", "skipped_alpha_tested", "skipped_surfaces", "last_build_usec",
 	"multimesh_batches", "multimesh_items", "multimesh_items_dropped", "last_multimesh_rebuilds",
-	"engine_shadow_ownership", "traced_instances", "instances_partial", "excluded_from_shadow_maps"]
+	"engine_shadow_ownership", "traced_instances", "instances_partial", "excluded_from_shadow_maps",
+	"coverage_instances", "coverage_tlas_instances", "alpha_tested_traced_solid", "alpha_tested_traced_coverage",
+	"coverage_rays", "coverage_rays_active"]
 ## The engine's MultiMesh status (patch 0008), as reported in the controller's static.multimesh.
 const MULTIMESH_STATUS_KEYS: Array[String] = ["multimesh_batches", "multimesh_items", "multimesh_items_dropped",
 	"skipped_multimesh", "last_multimesh_rebuilds"]
@@ -54,14 +64,20 @@ var enabled := false
 var live := false
 ## The engine has lane patch 0010 (set by the controller): a colour is set once per mark and when the material changes.
 var colors := false
+## The engine has lane patch 0015 (StaticCasters.coverage_supported, read by `enable`): coverage marks are set.
+var coverage := false
 var _world: World3D
 var _aircraft: Array[WeakRef] = []
 ## counts() lists the MultiMesh kinds (set by the controller when batches may be marked).
 var multimesh := false
 ## instance id -> {node: WeakRef, mesh: RID (the base the mark covers: mesh or MultiMesh), kind: Kind, exiting: Callable,
-## and with the colour API: color: Color, surface: int, material: int (instance id), fallback: bool}
+## with the colour API: color: Color, surface: int, material: int (instance id), fallback: bool; with a coverage mark:
+## coverage: float, cells: int, fallback_coverage: bool}
 var _marks := {}
 var _exclusive_marked := false
+## VQ-RT-N2b (patch 0016): the emissive lamps and strips (emissive_casters.gd), set by the controller when the engine has
+## the emission API; `unmark_all` clears them too, so every path that drops the marks drops theirs.
+var emissive: RefCounted = null
 ## Marks applied again by `refresh` (mesh swaps, re-entered nodes), for describe().
 var remarks := 0
 ## Colours set again by `refresh` after a material change, for describe().
@@ -113,6 +129,7 @@ static func deformed(node: MeshInstance3D) -> bool:
 ## Hands the caster scene of `world` to the engine. The scenario stays alive with the held World3D until `disable`.
 func enable(world: World3D) -> void:
 	_world = world
+	coverage = StaticCasters.coverage_supported()
 	engine.call(ENABLE, [world.scenario, true])
 	enabled = true
 
@@ -241,6 +258,8 @@ func sync_exclusive(static_nodes: Array[Dictionary], exclusive: bool, batches: A
 
 
 func unmark_all() -> void:
+	if emissive != null:
+		emissive.clear()
 	for id: int in _marks.keys():
 		_unmark(id)
 	live = false
@@ -271,6 +290,11 @@ func counts() -> Dictionary:
 		var name := KIND_NAMES[int(_marks[id].kind)]
 		result[name] = int(result.get(name, 0)) + 1
 	return result
+
+
+## Whether `node` is one of this scene's casters now (the emissive marks never take one over).
+func is_marked(node: GeometryInstance3D) -> bool:
+	return node != null and _marks.has(node.get_instance_id())
 
 
 ## Names of marked nodes the engine skips in stage 1 (skeleton or blend shapes).
@@ -315,7 +339,36 @@ func describe(status: Dictionary) -> Dictionary:
 		# A multimesh count is a batch the engine refused (2D, indirect, no CPU copy) or one this controller did not mark.
 		result.skipped_marked_deformed = deformed_names()
 	result.colors = _describe_colors()
+	result.coverage = _describe_coverage()
 	return result
+
+
+## Lane patch 0015: the coverage marks set now: solid ones (people), partial ones (vegetation) with their range and
+## cells, the marked vegetation items, the measured textures (FoliageCoverage.stats) and those that fell back.
+func _describe_coverage() -> Dictionary:
+	var solid := 0
+	var partial := 0
+	var low := INF
+	var high := -INF
+	var items := 0
+	var fallback := 0
+	for id: int in _marks:
+		var record: Dictionary = _marks[id]
+		if not record.has("coverage"):
+			continue
+		if float(record.coverage) >= 1.0:
+			solid += 1
+			continue
+		partial += 1
+		low = minf(low, float(record.coverage))
+		high = maxf(high, float(record.coverage))
+		fallback += 1 if bool(record.fallback_coverage) else 0
+		var batch := (record.node as WeakRef).get_ref() as MultiMeshInstance3D
+		items += StaticCasters.batch_items(batch.multimesh) if batch != null and batch.multimesh != null else 1
+	var measured := FoliageCoverage.stats()
+	return {"api": coverage, "solid": solid, "partial": partial, "items": items,
+		"range": [snappedf(low, 0.01), snappedf(high, 0.01)] if partial > 0 else [], "fallback_marks": fallback,
+		"textures": measured.textures, "texture_fallbacks": measured.fallback}
 
 
 ## Lane patch 0010: the colours set now: counts (set, fallback) and up to three example node names with their hex.
@@ -352,6 +405,7 @@ func _mark(node: GeometryInstance3D, kind: Kind) -> void:
 		node.tree_exiting.connect(exiting)
 	var record := {"node": weakref(node), "mesh": mesh, "kind": kind, "exiting": exiting}
 	_marks[id] = record
+	_apply_coverage(node, record)
 	_apply_color(node, record)
 
 
@@ -374,9 +428,25 @@ func _unmark(id: int) -> void:
 	var node := (known.node as WeakRef).get_ref() as GeometryInstance3D
 	if node == null:
 		return
+	if (known as Dictionary).has("coverage"):
+		engine.call(COVERAGE, [node.get_instance(), -1.0, 1]) # the engine keeps a coverage apart from the mark
 	engine.call(MARK, [node.get_instance(), false])
 	if node.tree_exiting.is_connected(known.exiting):
 		node.tree_exiting.disconnect(known.exiting)
+
+
+## Lane patch 0015: sets the coverage of a marked static node or batch that has one (never the aircraft's); kept in
+## the mark record. Measures are cached at flight load (static_casters.gd collect_batches), so this is a lookup.
+func _apply_coverage(node: GeometryInstance3D, record: Dictionary) -> void:
+	if not coverage or int(record.kind) == Kind.AIRCRAFT:
+		return
+	var mark := StaticCasters.coverage_mark(node)
+	if mark.is_empty():
+		return
+	record.coverage = float(mark.coverage)
+	record.cells = int(mark.cells)
+	record.fallback_coverage = bool(mark.get("fallback", false))
+	engine.call(COVERAGE, [node.get_instance(), record.coverage, record.cells])
 
 
 ## Lane patch 0010: computes the node's colour and hands it to the engine; keeps it in the mark record. Never for an

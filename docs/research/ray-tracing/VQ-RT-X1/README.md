@@ -128,6 +128,14 @@ Lane rebuilt without the retired patch 0012 and with [patch 0014](../../../../to
 
 Flight cost at 1920×1080 on this final patch set, frame p50 over the setting-off run (1.358 ms): nothing traced +0.003, aircraft with the script-built scene +0.041, aircraft with the engine-built scene +0.077, with the static world and batches +0.143, with 4 ambient rays and 1 specular ray +0.177 ms.
 
+## Seventh run: patch 0015 on Windows
+
+Lane rebuilt with [patch 0015](../../../../tools/graphics/raytracing/README.md#patches), partially covering casters, in under three minutes; 47 of 47 steps passed. Run 6 is the [official-engine comparison](../VQ-RT-S3/README.md).
+
+- Known-answer fixture 90 of 90; feature-off capture byte-identical to the official engine; the foliage probe passes its 39 checks with the Linux readings (coverage 0.5 gives 0.504 of the opaque shadow, 0.25 gives 0.258); the seven earlier probes pass.
+- Flight cost at 1920×1080 with nothing marked as foliage is unchanged: everything traced +0.186 ms over 1.370 ms, against +0.177 ms before the patch.
+- Night and blue-hour captures with the carried lamps traced by role are in the [plan's N2 row](../../../plans/optional-ray-tracing.md#60-status).
+
 ## Not done
 
 - No validation layers on this machine.

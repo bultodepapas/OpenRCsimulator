@@ -45,11 +45,15 @@ func _test_normalize() -> void:
 	check("choices cover every default key", Settings.CHOICES.keys() == Settings.DEFAULTS.keys())
 	for quality: String in Settings.QUALITY:
 		check(quality + " has a sample count", Settings.SAMPLES.has(quality))
-	check("nothing is delivered in this build", Settings.DELIVERED_MODES.is_empty() and not Settings.delivered("aircraft_shadows")
-		and not Settings.delivered("off"))
-	# VQ-RT-F4: Settings offers the rows only while a mode is delivered; tests stand in for DELIVERED_MODES.
+	# VQ-RT-S3: the only assertion here about this build's list. Delivering a mode changes DELIVERED_MODES and this line.
+	check("this build delivers exactly these modes", Settings.DELIVERED_MODES == [])
+	# VQ-RT-F4: Settings offers the rows only while a mode is delivered; tests stand in for DELIVERED_MODES, so every
+	# other check holds whichever modes the build delivers.
 	check("no test stand-in by default", Settings.test_delivered_modes == null
-		and Settings.delivered_modes() == Settings.DELIVERED_MODES and not Settings.any_delivered())
+		and Settings.delivered_modes() == Settings.DELIVERED_MODES
+		and Settings.any_delivered() == not Settings.DELIVERED_MODES.is_empty())
+	check("Off is never a delivered mode", not Settings.DELIVERED_MODES.has("off")
+		and Settings.DELIVERED_MODES.all(func(mode: String) -> bool: return Settings.MODES.has(mode)))
 	Settings.test_delivered_modes = ["aircraft_shadows"]
 	check("a test stand-in delivers its modes", Settings.any_delivered() and Settings.delivered("aircraft_shadows")
 		and not Settings.delivered("off") and Settings.delivered_modes() == ["aircraft_shadows"])
@@ -63,11 +67,11 @@ func _test_reasons() -> void:
 	var off := Settings.resolve({}, good_facts(), ["aircraft_shadows"])
 	check("off request lists only off_requested", off.reasons == ["off_requested"] and off.effective == {"mode": "off", "samples": 0})
 	var request := {"ray_tracing": "aircraft_shadows", "ray_tracing_quality": "medium"}
-	var default_build := Settings.resolve(request, good_facts())
+	var default_build := Settings.resolve(request, good_facts(), [])
 	check("an undelivered mode is ineffective with effect_unavailable", default_build.reasons == ["effect_unavailable"]
 		and default_build.effective.mode == "off" and default_build.effective.samples == 0)
 	check("an ineffective request is preserved", default_build.requested == request)
-	var nothing := Settings.resolve(request, {})
+	var nothing := Settings.resolve(request, {}, [])
 	check("missing facts are unknown and refused, all reasons in order", nothing.reasons == ["effect_unavailable",
 		"renderer_unsupported", "activity_unsupported", "viewport_unsupported", "native_shadows_inactive",
 		"capability_unknown"])
@@ -108,7 +112,7 @@ func _test_reasons() -> void:
 		== ["capability_unknown"])
 	var all_bad := Settings.resolve(request, {"renderer": "gl_compatibility", "activity": "multirotor",
 		"main_viewport": false, "native_sun_shadow_effective": false,
-		"capability": {"admitted": false, "reasons": ["ray_query_unsupported"], "tested_hardware": false}})
+		"capability": {"admitted": false, "reasons": ["ray_query_unsupported"], "tested_hardware": false}}, [])
 	check("every applicable reason is listed with the documented primary", all_bad.reasons == ["effect_unavailable",
 		"renderer_unsupported", "activity_unsupported", "viewport_unsupported", "native_shadows_inactive",
 		"ray_query_unsupported"] and all_bad.requested == request)
@@ -138,7 +142,7 @@ func _test_receipt() -> void:
 	var effective := Settings.describe(Settings.resolve({"ray_tracing": "aircraft_shadows"}, good_facts(), ["aircraft_shadows"]))
 	check("effective receipt", effective == {"requested_mode": "aircraft_shadows", "effective_mode": "aircraft_shadows",
 		"reason": "", "tested_hardware": true})
-	var refused := Settings.describe(Settings.resolve({"ray_tracing": "aircraft_shadows"}, {}))
+	var refused := Settings.describe(Settings.resolve({"ray_tracing": "aircraft_shadows"}, {}, []))
 	check("refused receipt keeps the request and names the primary reason", refused == {"requested_mode": "aircraft_shadows",
 		"effective_mode": "off", "reason": "effect_unavailable", "tested_hardware": false})
 	check("off receipt", Settings.describe(Settings.resolve({}, {})).reason == "off_requested")

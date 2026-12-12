@@ -7,10 +7,18 @@ const Admission := preload("res://render/ray_tracing/admission.gd")
 const Capabilities := preload("res://render/ray_tracing/capabilities.gd")
 const Settings := preload("res://render/ray_tracing/settings.gd")
 const REQUEST := {"ray_tracing": "aircraft_shadows", "ray_tracing_quality": "medium"}
+const DisplayPreferences := preload("res://app_state/display_preferences.gd")
+const FlightShell := preload("res://render/aircraft_flight_shell.gd")
 
 class TestFlight extends "res://main.gd":
+	var test_args := {}
+	var test_display_path := ""
+
 	func _user_args() -> Dictionary:
-		return {}
+		return test_args
+
+	func _saved_display_path() -> String:
+		return test_display_path
 
 var checks := 0
 var failures := 0
@@ -48,6 +56,7 @@ func run() -> void:
 	_test_state()
 	_test_resolve()
 	_test_flight()
+	_test_settings_route()
 	Admission.state_dir_override = ""
 	Admission.device_override = {}
 	Settings.test_delivered_modes = null
@@ -138,10 +147,12 @@ func _test_resolve() -> void:
 	var off := Admission.resolve({}, "fixed_wing", true)
 	check("Off resolves to off_requested alone", off.reasons == ["off_requested"] and off.effective.mode == "off"
 		and not Admission.may_start(off))
-	Settings.test_delivered_modes = null
+	# VQ-RT-S3: the only assertion here about this build's list. Delivering a mode changes DELIVERED_MODES and this line.
+	check("this build delivers exactly these modes", Settings.DELIVERED_MODES == [])
+	Settings.test_delivered_modes = []
 	var hidden := Admission.resolve(REQUEST, "fixed_wing", true)
-	check("this build delivers no mode: effect_unavailable first and never started", Settings.DELIVERED_MODES.is_empty()
-		and hidden.reasons[0] == "effect_unavailable" and not Admission.may_start(hidden) and hidden.requested == REQUEST)
+	check("an undelivered mode: effect_unavailable first and never started",
+		hidden.reasons[0] == "effect_unavailable" and not Admission.may_start(hidden) and hidden.requested == REQUEST)
 	Settings.test_delivered_modes = ["aircraft_shadows"]
 	var delivered := Admission.resolve(REQUEST, "fixed_wing", true)
 	check("an injected delivered mode drops effect_unavailable", not delivered.reasons.has("effect_unavailable"))
@@ -210,4 +221,106 @@ func _test_flight() -> void:
 	flight._record_ray_tracing_self_test("")
 	check("a ready controller records a pass", Admission.capability().reasons.is_empty())
 	Admission.device_override = device()
+	flight.free()
+
+
+func _save_request(path: String, mode: String, quality: String) -> bool:
+	var config: Dictionary = DisplayPreferences.DEFAULTS.duplicate(true)
+	config.merge({"ray_tracing": mode, "ray_tracing_quality": quality}, true)
+	return DisplayPreferences.save_to(path, config) == OK
+
+
+## One start of the capture's player route; returns its status line.
+func _settings_start(flight: TestFlight) -> Dictionary:
+	flight._ray_tracing_admission = {}
+	flight._start_ray_tracing()
+	return flight._ray_tracing_status()
+
+
+## VQ-RT-S3: `--rt=settings` makes a capture take the player route from the saved display file: the saved request,
+## admission with the self-test record and crash latch, and the admitted samples. A refusal creates nothing, leaves
+## the aircraft in the shadow maps and names the reason in the status line.
+func _test_settings_route() -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	var path := dir.path_join("settings.cfg.display")
+	var flight := TestFlight.new()
+	flight.test_display_path = path
+	var model := Node3D.new()
+	var mesh := MeshInstance3D.new()
+	model.add_child(mesh)
+	flight._airplane = {"root": model}
+	flight._camera = Camera3D.new()
+	flight._sun = DirectionalLight3D.new()
+	Admission.device_override = device()
+	Admission.record_self_test(true)
+	Settings.test_delivered_modes = ["aircraft_shadows"]
+	check("saved-request fixture writes", _save_request(path, "aircraft_shadows", "low"))
+	Admission.set_preference(REQUEST)
+	flight._start_ray_tracing()
+	check("without --rt=settings a capture ignores both requests, as before", flight._ray_tracing == null
+		and flight._ray_tracing_admission.is_empty() and flight.get_child_count() == 0)
+	flight.test_args = {"rt": "settings"}
+	check("saved Off fixture writes", _save_request(path, "off", "high"))
+	var off := _settings_start(flight)
+	check("saved Off: nothing is created and the status says off_requested", flight._ray_tracing == null
+		and flight.get_child_count() == 0 and off.state == "NOT_STARTED" and off.reason == "off_requested"
+		and off.admission.route == "settings" and not off.admission.may_start and not Admission.latch_open())
+	Admission.set_preference({})
+	_save_request(path, "aircraft_shadows", "low")
+	Settings.test_delivered_modes = []
+	var undelivered := _settings_start(flight)
+	check("the saved file decides, not the applied preference", undelivered.admission.requested
+		== {"ray_tracing": "aircraft_shadows", "ray_tracing_quality": "low"})
+	check("an undelivered mode is refused with effect_unavailable", flight._ray_tracing == null
+		and undelivered.reason == "effect_unavailable" and undelivered.admission.reasons[0] == "effect_unavailable"
+		and undelivered.admission.samples == 0 and not undelivered.admission.self_test.ran)
+	Settings.test_delivered_modes = ["aircraft_shadows"]
+	var delivered := _settings_start(flight)
+	var reasons: Array = delivered.admission.reasons
+	check("headless: refused or failed to configure, with a reason in the status line", flight._ray_tracing == null
+		and delivered.state == "NOT_STARTED" and not str(delivered.reason).is_empty()
+		and not reasons.has("effect_unavailable"))
+	if delivered.admission.may_start:
+		check("an admitted start uses the saved quality's samples and closes its latch on failure",
+			delivered.admission.samples == 4 and delivered.admission.has("configure_error")
+			and not Admission.latch_open() and not flight._ray_tracing_latched)
+	else:
+		check("a refused start names the session's reasons, not the self-test or the latch",
+			not reasons.has("self_test_pending") and not reasons.has("crash_latch_open")
+			and delivered.admission.samples == 0)
+	check("a refusal leaves the aircraft in the shadow maps", mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	Admission.open_latch({"aircraft": "test"})
+	var latched := _settings_start(flight)
+	check("an open crash latch refuses the start and is reported", flight._ray_tracing == null
+		and (latched.admission.reasons as Array).has("crash_latch_open") and not latched.admission.may_start)
+	Admission.close_latch()
+	Admission.record_self_test(false)
+	var failed := _settings_start(flight)
+	check("a failed self-test record refuses the start", (failed.admission.reasons as Array).has("self_test_failed")
+		and flight._ray_tracing == null)
+	Admission.record_self_test(true)
+	flight._note_ray_tracing_admission(Settings.normalize(REQUEST), [], true, 8)
+	flight._record_ray_tracing_self_test("self_test_failed")
+	check("the status line reports a failed self-test", flight._ray_tracing_status().admission.self_test.ran
+		and not flight._ray_tracing_status().admission.self_test.passed)
+	flight._record_ray_tracing_self_test("")
+	check("the status line reports a passed self-test", flight._ray_tracing_status().admission.self_test.passed)
+	var shell := Node.new()
+	shell.name = FlightShell.NODE_NAME
+	model.add_child(shell)
+	var shelled := _settings_start(flight)
+	check("an aircraft drawn through the flight shell is not started, with a reason", flight._ray_tracing == null
+		and shelled.reason == "flight_shell" and mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	model.remove_child(shell)
+	shell.free()
+	flight.interactive_start = true
+	Admission.set_preference({})
+	var menu := _settings_start(flight)
+	check("a menu flight keeps the applied preference, not the file", flight._ray_tracing == null
+		and not menu.has("admission") and flight.get_child_count() == 0)
+	Admission.record_self_test(true)
+	Settings.test_delivered_modes = null
+	Admission.device_override = device()
+	for node: Node in [flight._camera, flight._sun, model]:
+		node.free()
 	flight.free()

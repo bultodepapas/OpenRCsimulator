@@ -11,6 +11,7 @@ const ShadowSettings := preload("res://render/shadow_settings.gd")
 const AutoGraphicsPolicy := preload("res://render/auto_graphics_policy.gd")
 const RayTracingSettings := preload("res://render/ray_tracing/settings.gd")
 const Admission := preload("res://render/ray_tracing/admission.gd")
+const Languages := preload("res://i18n/languages.gd")
 const PREFS := "user://test_rt_settings_ui.cfg"
 
 
@@ -44,6 +45,7 @@ func _run() -> void:
 	_remove_fixture()
 	_preference_cases()
 	_automatic_cases()
+	_wording_cases()
 	_remove_fixture()
 	await _hidden_cases()
 	_remove_fixture()
@@ -145,8 +147,34 @@ func _automatic_cases() -> void:
 		and store.config.ray_tracing == "aircraft_shadows" and DisplayPreferences.load_from(PREFS).ray_tracing == "aircraft_shadows")
 
 
+## VQ-RT-S3: the row tells the player the option is experimental, needs a ray-tracing graphics card and changes only
+## the aircraft's shadow, and every row and reason sentence has a translation in each interface language.
+func _wording_cases() -> void:
+	var tooltip: String = SettingsScreen.RAY_TRACING_TOOLTIP
+	_check("the row says experimental, a ray-tracing graphics card and the aircraft's sun shadow",
+		tooltip.begins_with("Experimental.") and tooltip.contains("graphics cards that support ray tracing")
+		and tooltip.contains("the aircraft's sun shadow") and tooltip.contains("Changes apply at the next flight."))
+	var sentences: Array[String] = ["Ray tracing (experimental)", "Aircraft shadows", "Ray-tracing quality", tooltip,
+		SettingsScreen.RAY_TRACING_QUALITY_TOOLTIP, SettingsScreen.RAY_TRACING_UNTESTED,
+		"Ray tracing: Requested %s → Active %s", "Changes apply at the next flight."]
+	for code: String in RayTracingSettings.SETTINGS_REASONS + RayTracingSettings.CAPABILITY_REASONS:
+		sentences.append(RayTracingSettings.reason_text(code))
+	for locale: String in Languages.NAMES:
+		if locale == "en":
+			continue
+		var catalog := TranslationServer.get_translation_object(locale)
+		var missing: Array[String] = []
+		for sentence: String in sentences:
+			if catalog == null or str(catalog.get_message(sentence)).is_empty():
+				missing.append(sentence)
+		_check("%s translates every ray-tracing row and reason sentence %s" % [locale, str(missing)], missing.is_empty())
+
+
 func _hidden_cases() -> void:
-	RayTracingSettings.test_delivered_modes = null
+	# VQ-RT-S3: the only assertion here about this build's list. Delivering a mode changes DELIVERED_MODES and this line;
+	# the cases below stand in for the list through the test seam either way.
+	_check("this build delivers exactly these modes", RayTracingSettings.DELIVERED_MODES == [])
+	RayTracingSettings.test_delivered_modes = []
 	var selected: Dictionary = DisplayPreferences.DEFAULTS.duplicate(true)
 	selected.merge({"ray_tracing": "aircraft_shadows", "ray_tracing_quality": "medium"}, true)
 	_check("hidden-row fixture saves", DisplayPreferences.save_to(PREFS, selected) == OK)

@@ -37,6 +37,26 @@ The four flights ran under Xwayland at 1920×1080, OpenGL Compatibility, Low sce
 
 Both worker runs reduced the typical planning delay and both produced a larger worst delay. Neither recovered real-time flight. The two-pair rejection screen supplies no basis to enable workers by default on PRIMIS. [Per-flight data and hashes](primis.json) · [Frame durations and accepted ticks](primis-frames.csv.gz) · [Final flight image](primis.jpg)
 
+## Uranio · NVIDIA RTX 3060 Ti
+
+Four consecutive 1080p flights used the physical RTX 3060 Ti, Forward+/Vulkan, balanced detail, a native player and reference companions. The trial started a fresh Xwayland compositor for each flight. It excluded two earlier flights separated by a competing ray-tracing campaign. GPU and CPU temperatures peaked at 52.7 and 55.1 °C respectively during the consecutive sequence. These captures cover the rendered image and engine frames.
+
+| Three companions | Serial A1 | Two workers B1 | Two workers B2 | Serial A2 |
+| --- | ---: | ---: | ---: | ---: |
+| Frame p95 (ms) | 16.243 | 16.319 | 16.444 | 16.296 |
+| Frame p99 (ms) | 17.223 | 17.491 | 19.241 | 17.184 |
+| Prepare p95 on planning ticks (ms) | 0.764 | 0.769 | 0.766 | 0.764 |
+
+All four flights maintained real time. Serial planning had lower p95 and p99 frame times in both pairs and remains the default. [Per-flight data and hashes](uranio.json) · [Frame durations and accepted ticks](uranio-frames.csv.gz) · [Final flight image](uranio.jpg)
+
+## Windows · NVIDIA RTX 3090
+
+The Windows authority launched each run in an owned checked-preset attempt at 1920×1080 on the physical desktop. Both arms used Forward+/Vulkan, VSync off, balanced scenery, uncapped output and Dummy audio. The preset accepts a script path without application arguments. Each frozen wrapper therefore injects its fixed inputs into the ordinary application and writes evidence into that attempt. Its SHA-256, actual checked command and snapshot manifest bind the wrapper to the reported arm. The wrapper assessment validates that binding before supplying the effective application arguments to the common frame/roster assessor. The original process report is retained separately.
+
+The first snapshot let Godot register the native extension before the production loader could verify its identity. The player fell back to reference. During that pair the frame p95 went from 49.717 to 21.456 ms. Held-command fleet time also fell substantially. This pair is retained as fallback evidence. The corrected snapshot included the native installer's discovery exclusion and subsequently observed the same verified native player in both arms, with reference companions. [Fallback run reports and identities](windows-reference.json) · [Fallback frame samples](windows-reference-frames.csv.gz)
+
+The first native A/B pair improved frame p95 from 26.027 to 23.772 ms. In the reverse pair the two-worker run measured 24.250 ms and the serial run 12.597 ms. Within the first serial flight, p95 in successive ten-second intervals ranged from 12.58 to 37.86 ms. The second serial flight stayed between 12.33 and 12.86 ms across those intervals. This serial-to-serial variation exceeds the first pair's gain, with matching reported graphics settings and a large change even on held ticks. [Native run reports and identities](windows-native.json) · [Native frame samples](windows-native-frames.csv.gz) · [Final flight image](windows.jpg)
+
 ## Reproduce the rendered comparison
 
 Use the physical host's normal admission and the [checked render fixture](../../../../../../research/ai-companions/native_performance_probe.gd) beside the candidate script. Launch the same pinned engine, project, graphics settings, sound and backend policy in both arms. Pass new absolute paths for each run.
