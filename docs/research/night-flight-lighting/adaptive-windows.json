@@ -1,0 +1,500 @@
+{
+  "format": "openrc-adaptive-scene-light-captures v1",
+  "date_utc": "2026-12-12",
+  "host": "DEVIL, Windows x86_64, NVIDIA GeForce RTX 3090, driver 621.40",
+  "commit": "8dc1b18db2cdc866ae0d577075673560a4452a0c",
+  "display": {
+    "method": "Forward+",
+    "api": "Vulkan 1.4.357",
+    "surface": "Windows interactive desktop",
+    "viewport_px": [
+      1920,
+      1080
+    ],
+    "nominal_internal_px": [
+      1920,
+      1080
+    ],
+    "render_scale": 1.0,
+    "msaa_3d": "4x"
+  },
+  "engines_sha256": {
+    "raster": "9d735a72c1a06bf42379829257b0bf966a6cf0ea507c6d8efa051bcfc8faccf2",
+    "traced": "73901d0f991ba36974d8df296d332d2d59bcc83c481e4c8c0ed43e4235a19764",
+    "older_x1_0015": "66bf5fc3203e9a35b55e3ed28edb8154bdb373859a867d57df37fc1e8eea1d40"
+  },
+  "engine_builds": {
+    "raster": "4.8-beta2 (official)",
+    "traced": "4.8-beta (custom_build)"
+  },
+  "fixture": {
+    "aircraft": "jensen-das-ugly-stik-60",
+    "field": {
+      "id": "default",
+      "path": "res://data/fields/default.json",
+      "sha256": "de142b1a71e0ad3f7cae79f25521fa392cfcf9eea5720126468e7692571cf47d"
+    },
+    "capture_time_s": 8.5,
+    "tick": 2040,
+    "native_ci_artifact": 16633289933,
+    "native_ci_zip_sha256": "7ea0196b860a5f304654e0921da049364fec75f5d2f58de1772a56ae7f869284",
+    "raster_physics": "native",
+    "native_binary_sha256": "58cfc5a2038b1ffd71fe0ded7a2e7b97ad25eab7eafba3fa2543a003042c9ea0",
+    "traced_physics": "gdscript_reference",
+    "traced_fallback_reason": "native stage requires the exact verified Godot executable; reinstall after verification",
+    "native_receipt_sources_verified": 145,
+    "physics_state_hash_recipe": "SHA-256 over compact UTF-8 JSON of visual_evidence.state.physics_state with comma and colon separators."
+  },
+  "reproduce": {
+    "common": [
+      "--resolution",
+      "1920x1080",
+      "--rendering-method",
+      "forward_plus",
+      "--rendering-driver",
+      "vulkan",
+      "--audio-driver",
+      "Dummy",
+      "--",
+      "--capture",
+      "--out=<path>/view.png",
+      "--start=runway",
+      "--view=closeup",
+      "--t=8.5",
+      "--field-lighting=club",
+      "--field-activation=on",
+      "--campfire=on",
+      "--managed-scene-lights",
+      "--physics-backend=native"
+    ],
+    "night_maximum": [
+      "--time_of_day=night_dark",
+      "--scene-lights=5"
+    ],
+    "day_maximum": [
+      "--time-of-day=16:00",
+      "--engine_shadows",
+      "--scene-lights=5"
+    ],
+    "night_essential": [
+      "--time_of_day=night_dark",
+      "--scene-lights=1"
+    ],
+    "traced_only": [
+      "override.cfg: [rendering] openrc/ray_tracing/scene_queries=true",
+      "--rt=aircraft_shadows",
+      "--rt_scene=engine",
+      "--rt_world=on"
+    ],
+    "admission": "DEVIL desktop reservation scene-budget-win-capture; the executable exited normally in every arm."
+  },
+  "arms": {
+    "night-raster": {
+      "level": 5,
+      "adapted_exposure": 5698.0087890625,
+      "png_sha256": "2afb8753e13a47b6345a97cdd548eb2715fe4abb86e44261464913a1bd3dcc15",
+      "native_visible": {
+        "omni": 5,
+        "spot": 12
+      },
+      "native_lit": {
+        "omni": 5,
+        "spot": 12
+      },
+      "field_grants": [
+        "flood/flood_east",
+        "flood/flood_inner_east",
+        "flood/flood_inner_west",
+        "flood/flood_west",
+        "flood/windsock_flood",
+        "pilot",
+        "prop:flagpole:00/flag",
+        "prop:pit-shelters:00/work/-7",
+        "prop:pit-shelters:00/work/7",
+        "prop:pit-shelters:01/work/-7",
+        "prop:pit-shelters:01/work/7",
+        "veranda/0",
+        "veranda/1"
+      ],
+      "fixed_external_spot_omni": [
+        3,
+        1
+      ],
+      "field_receipt_ok": true,
+      "physics_state_sha256": "5f739ed5b1ea5a53bd47d358dfaeeb939ec9e2305c4cb875784ed691816ba7d6",
+      "tick": 2040,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    "night-rt": {
+      "level": 5,
+      "adapted_exposure": 5698.0087890625,
+      "png_sha256": "8b59e999d733e04b6e8f66fa401db9812af9cb74ec8d4d0aba65203b38546c51",
+      "native_visible": {
+        "omni": 5,
+        "spot": 12
+      },
+      "native_lit": {
+        "omni": 5,
+        "spot": 12
+      },
+      "field_grants": [
+        "flood/flood_east",
+        "flood/flood_inner_east",
+        "flood/flood_inner_west",
+        "flood/flood_west",
+        "flood/windsock_flood",
+        "pilot",
+        "prop:flagpole:00/flag",
+        "prop:pit-shelters:00/work/-7",
+        "prop:pit-shelters:00/work/7",
+        "prop:pit-shelters:01/work/-7",
+        "prop:pit-shelters:01/work/7",
+        "veranda/0",
+        "veranda/1"
+      ],
+      "fixed_external_spot_omni": [
+        3,
+        1
+      ],
+      "field_receipt_ok": true,
+      "physics_state_sha256": "5f739ed5b1ea5a53bd47d358dfaeeb939ec9e2305c4cb875784ed691816ba7d6",
+      "tick": 2040,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      },
+      "rt": {
+        "state": "SUSPENDED",
+        "reason": "native_shadows_inactive",
+        "seam": "integrated",
+        "active": true,
+        "scene": true,
+        "frames_submitted": 0,
+        "tlas_instances": 526,
+        "blas_failed": 0,
+        "engine_error": "",
+        "lights": 7,
+        "samples_per_light": 4,
+        "matched": 7,
+        "max_entries": 16,
+        "ambiguous": 0,
+        "selected_fixtures": [
+          {
+            "id": "/root/AppRoot/Main/airplane/NightKit/landing_light",
+            "revision": 0
+          },
+          {
+            "id": "/root/AppRoot/Main/airplane/NightKit/nav_right/nav_spill",
+            "revision": 0
+          },
+          {
+            "id": "/root/AppRoot/Main/airplane/NightKit/nav_left/nav_spill",
+            "revision": 0
+          },
+          {
+            "id": "/root/AppRoot/Main/FieldLights/flood_west",
+            "revision": 0
+          },
+          {
+            "id": "/root/AppRoot/Main/FieldLights/flood_east",
+            "revision": 0
+          },
+          {
+            "id": "/root/AppRoot/Main/FieldLights/flood_inner_west",
+            "revision": 0
+          },
+          {
+            "id": "/root/AppRoot/Main/FieldLights/flood_inner_east",
+            "revision": 0
+          }
+        ]
+      }
+    },
+    "day-raster": {
+      "level": 5,
+      "adapted_exposure": 0.600000023841858,
+      "png_sha256": "7ba195cf23079059c4296b675a5741ab6cb86be854c5044bd8adba549c56f1b7",
+      "native_visible": {
+        "omni": 5,
+        "spot": 9
+      },
+      "native_lit": {
+        "omni": 4,
+        "spot": 9
+      },
+      "field_grants": [
+        "flood/flood_east",
+        "flood/flood_inner_east",
+        "flood/flood_inner_west",
+        "flood/flood_west",
+        "flood/windsock_flood",
+        "pilot",
+        "prop:flagpole:00/flag",
+        "prop:pit-shelters:00/work/-7",
+        "prop:pit-shelters:00/work/7",
+        "prop:pit-shelters:01/work/-7",
+        "prop:pit-shelters:01/work/7",
+        "veranda/0",
+        "veranda/1"
+      ],
+      "fixed_external_spot_omni": [
+        0,
+        1
+      ],
+      "field_receipt_ok": true,
+      "physics_state_sha256": "5f739ed5b1ea5a53bd47d358dfaeeb939ec9e2305c4cb875784ed691816ba7d6",
+      "tick": 2040,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    "day-rt": {
+      "level": 5,
+      "adapted_exposure": 0.600000023841858,
+      "png_sha256": "9cea011b27f4879ac918765a1009defe6f0cb0a4da8134ccec8aba3c5ae73b50",
+      "native_visible": {
+        "omni": 5,
+        "spot": 9
+      },
+      "native_lit": {
+        "omni": 4,
+        "spot": 9
+      },
+      "field_grants": [
+        "flood/flood_east",
+        "flood/flood_inner_east",
+        "flood/flood_inner_west",
+        "flood/flood_west",
+        "flood/windsock_flood",
+        "pilot",
+        "prop:flagpole:00/flag",
+        "prop:pit-shelters:00/work/-7",
+        "prop:pit-shelters:00/work/7",
+        "prop:pit-shelters:01/work/-7",
+        "prop:pit-shelters:01/work/7",
+        "veranda/0",
+        "veranda/1"
+      ],
+      "fixed_external_spot_omni": [
+        0,
+        1
+      ],
+      "field_receipt_ok": true,
+      "physics_state_sha256": "5f739ed5b1ea5a53bd47d358dfaeeb939ec9e2305c4cb875784ed691816ba7d6",
+      "tick": 2040,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      },
+      "rt": {
+        "state": "ACTIVE",
+        "reason": "",
+        "seam": "integrated",
+        "active": true,
+        "scene": true,
+        "frames_submitted": 24,
+        "tlas_instances": 526,
+        "blas_failed": 0,
+        "engine_error": "",
+        "lights": 4,
+        "samples_per_light": 4,
+        "matched": 4,
+        "max_entries": 16,
+        "ambiguous": 0,
+        "selected_fixtures": [
+          {
+            "id": "/root/AppRoot/Main/FieldLights/flood_west",
+            "revision": 0
+          },
+          {
+            "id": "/root/AppRoot/Main/FieldLights/flood_east",
+            "revision": 0
+          },
+          {
+            "id": "/root/AppRoot/Main/FieldLights/flood_inner_west",
+            "revision": 0
+          },
+          {
+            "id": "/root/AppRoot/Main/FieldLights/flood_inner_east",
+            "revision": 0
+          }
+        ]
+      }
+    },
+    "essential-raster": {
+      "level": 1,
+      "adapted_exposure": 90000.0,
+      "png_sha256": "6348ca19a7e14912dd1d06d38eb206fb8a7a3fcda3e8b623a1af2849619db07a",
+      "native_visible": {
+        "omni": 0,
+        "spot": 1
+      },
+      "native_lit": {
+        "omni": 0,
+        "spot": 1
+      },
+      "field_grants": [],
+      "fixed_external_spot_omni": [
+        1,
+        0
+      ],
+      "field_receipt_ok": true,
+      "physics_state_sha256": "5f739ed5b1ea5a53bd47d358dfaeeb939ec9e2305c4cb875784ed691816ba7d6",
+      "tick": 2040,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      }
+    },
+    "essential-rt": {
+      "level": 1,
+      "adapted_exposure": 90000.0,
+      "png_sha256": "8aa21d36c5973f70766cf511a4fa8f9bccc1c21451bca7b111c017124fd04e14",
+      "native_visible": {
+        "omni": 0,
+        "spot": 1
+      },
+      "native_lit": {
+        "omni": 0,
+        "spot": 1
+      },
+      "field_grants": [],
+      "fixed_external_spot_omni": [
+        1,
+        0
+      ],
+      "field_receipt_ok": true,
+      "physics_state_sha256": "5f739ed5b1ea5a53bd47d358dfaeeb939ec9e2305c4cb875784ed691816ba7d6",
+      "tick": 2040,
+      "diagnostics": {
+        "error": 0,
+        "warning": 0
+      },
+      "rt": {
+        "state": "SUSPENDED",
+        "reason": "native_shadows_inactive",
+        "seam": "integrated",
+        "active": true,
+        "scene": true,
+        "frames_submitted": 0,
+        "tlas_instances": 824,
+        "blas_failed": 0,
+        "engine_error": "",
+        "lights": 1,
+        "samples_per_light": 4,
+        "matched": 1,
+        "max_entries": 16,
+        "ambiguous": 0,
+        "selected_fixtures": [
+          {
+            "id": "/root/AppRoot/Main/airplane/NightKit/landing_light",
+            "revision": 0
+          }
+        ]
+      }
+    }
+  },
+  "rgb_different_pixels": {
+    "raster_essential_vs_maximum": 1807267,
+    "traced_essential_vs_maximum": 1702197,
+    "night_maximum_raster_vs_traced": 109524,
+    "day_maximum_raster_vs_traced": 84304,
+    "night_essential_raster_vs_traced": 56
+  },
+  "controls": "The Windows raster/RT captures used the X1 exclusive desktop reservation and a dedicated D: checkout, profiles, caches and output. Each launch required no existing claim or external simulator, RTX 3090 below 80 \u00b0C and at most 4096 MiB VRAM in use before starting. The game reported the active physics backend and actual adapter in every arm.",
+  "capture_rgb_comparison_recipe": "Read each PNG as unsigned 8-bit RGB; count pixels whose R, G or B differs. Each image has 2,073,600 pixels.",
+  "interpretation": "Normal eye adaptation was active. Pixel differences include the change in exposure. At night the directional RT controller suspended while the integrated engine continued tracing local lights. The daylight arm measures active directional ownership. These are fixed-tick pixel and binding checks.",
+  "native_artifact_source": "https://github.com/bultodepapas/OpenRCsimulator/actions/runs/49011401913",
+  "control_checks": {
+    "snapshot_sha256": "ac4a0b16356b7b6182592ce9fb55aab8d1631380c5aeb900d90165baa459da09",
+    "stage": "Functional control captured before final receiver hardening.",
+    "selector": {
+      "queue_job": "T-adc2a887e3f94c24a521ace1db27af78",
+      "checks": 70,
+      "failed": 0,
+      "report_sha256": "9b2b3f11356e5b6669e521e361193095712a9990500f6190ee3209fb118426c8"
+    },
+    "rendered_field": {
+      "queue_job": "T-9ec15172f89b485388adc8de43124a7e",
+      "renderer": "Compatibility/OpenGL 3.3, 1920x1080",
+      "checks": 102,
+      "failed": 0,
+      "report_sha256": "fd9b320754d5ec9e5aa181d015d0025829ed05c7d6e18c6a2d9ee909b419f177"
+    },
+    "route": "Windows testctl.py checked preset on DEVIL; both jobs finished PASSED with confirmed cleanup and complete evidence."
+  },
+  "meg_preflight": {
+    "host": "Megatron Proxmox physical host",
+    "target": "CT206 Intel UHD 630",
+    "route": "Physical /var/tmp/openrc-ct206-benchmark.lock, dedicated cgroup and Frigate CT201 observer; guest pool.lock.",
+    "graphical_preflight_min_kib": 3145728,
+    "guard_running_min_kib": 2097152,
+    "samples": [
+      {
+        "utc": "2026-12-12T21:13:53Z",
+        "host_available_kib": 1918340
+      },
+      {
+        "utc": "2026-12-12T21:13:58Z",
+        "host_available_kib": 1763088
+      },
+      {
+        "utc": "2026-12-12T21:14:03Z",
+        "host_available_kib": 1824812
+      },
+      {
+        "utc": "2026-12-12T21:14:08Z",
+        "host_available_kib": 1862332
+      }
+    ],
+    "ct206": "status: stopped",
+    "frigate_ct201": "status: running",
+    "decision": "Physical memory admission prevented CT206 GPU launch; the benchmark container remained stopped."
+  },
+  "older_x1_controls": {
+    "night-rt": {
+      "image_sha256": "8b59e999d733e04b6e8f66fa401db9812af9cb74ec8d4d0aba65203b38546c51",
+      "level": 5,
+      "state": "SUSPENDED",
+      "listed": 7,
+      "engine_active": true,
+      "light_samples": 4,
+      "matched": null,
+      "fixture_capacity": 8,
+      "tlas_instances": 526
+    },
+    "day-rt": {
+      "image_sha256": "9cea011b27f4879ac918765a1009defe6f0cb0a4da8134ccec8aba3c5ae73b50",
+      "level": 5,
+      "state": "ACTIVE",
+      "listed": 4,
+      "engine_active": true,
+      "light_samples": 4,
+      "matched": null,
+      "fixture_capacity": 8,
+      "tlas_instances": 526
+    },
+    "essential-rt": {
+      "image_sha256": "8aa21d36c5973f70766cf511a4fa8f9bccc1c21451bca7b111c017124fd04e14",
+      "level": 1,
+      "state": "SUSPENDED",
+      "listed": 1,
+      "engine_active": true,
+      "light_samples": 4,
+      "matched": null,
+      "fixture_capacity": 8,
+      "tlas_instances": 824
+    },
+    "interpretation": "The 0015 engine omits the matched-light counter. The 0017 engine supplied that counter for the main comparisons."
+  },
+  "raw_capture_archive": {
+    "host": "DEVIL",
+    "path": "D:\\OpenRC\\evidence\\adaptive-scene-lighting-20261212\\captured-frames.zip",
+    "bytes": 16785060,
+    "sha256": "f3c347c241c27c318fa90e151ff2e39aacb22e1e652d6c7efcea6b49d11fe480"
+  }
+}

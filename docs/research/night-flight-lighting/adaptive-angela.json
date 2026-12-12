@@ -1,0 +1,206 @@
+{
+  "format": "openrc-adaptive-scene-light-captures v1",
+  "date_utc": "2026-12-12",
+  "host": "Angela MacBook Air, Apple M1 (7-core GPU), AC, built-in 2560x1600 Retina panel, mirror off",
+  "engine": "4.8.beta2.official.cafc17a19, Mobile, Metal 4.0",
+  "engine_sha256": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80",
+  "inputs": {
+    "capture_runtime_base": "8dc1b18db2cdc866ae0d577075673560a4452a0c",
+    "field_occupancy_and_owner_overlay": "c29e13c00",
+    "native_ci_run": "49011401913",
+    "native_ci_artifact": "16635212935",
+    "native_archive_sha256": "6a6e2059385d4ed73094fcc9fcddb7b9ebd874677512e4f07bc0c168ede6eee7"
+  },
+  "fixture": "Stock Ugly Stik, Club at dark night, runway start, closeup, campfire on, field on, 8.5 s",
+  "captures": [
+    {
+      "case": "production trim, windowed",
+      "level": 1,
+      "capture_id": "5fe09745-7a82-416d-b52c-d3573aad6e05",
+      "engine_log_sha256": "d32cbaa6bb3fce382cbfd2bf136abcd5fa94c40213df7e0ecf928aedcf88f994",
+      "tick": 2040,
+      "physics": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "eb9f145d64a88c5584acf043c2f442af49c979c437656b557fa1f3017dce5338",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "native_lit": {
+        "omni": 0,
+        "spot": 1
+      },
+      "field_route": "managed",
+      "png_pixels": [
+        2560,
+        1600
+      ],
+      "viewport_pixels": [
+        2560,
+        1600
+      ],
+      "nominal_internal_pixels": [
+        2560,
+        1600
+      ],
+      "reconstruction": "native",
+      "png_sha256": "6b8ba214484380ade222d4731e87def172aaa597f00fb84d4ab5315036bd5d11"
+    },
+    {
+      "case": "production trim, windowed",
+      "level": 5,
+      "capture_id": "84d904b9-10af-4746-b502-eb3cba9ba369",
+      "engine_log_sha256": "b717183840343d2b8e93031a1b3adeed4af2e26ff91ce09236746f024ac5e28d",
+      "tick": 2040,
+      "physics": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "eb9f145d64a88c5584acf043c2f442af49c979c437656b557fa1f3017dce5338",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "native_lit": {
+        "omni": 5,
+        "spot": 8
+      },
+      "field_route": "managed",
+      "png_pixels": [
+        2560,
+        1600
+      ],
+      "viewport_pixels": [
+        2560,
+        1600
+      ],
+      "nominal_internal_pixels": [
+        2560,
+        1600
+      ],
+      "reconstruction": "native",
+      "png_sha256": "55c824ac00dd671fb6c1c6b6c57ba3d6da728c55a5679b9d9231b19858f7691b"
+    },
+    {
+      "case": "reference trim, fullscreen",
+      "level": 1,
+      "capture_id": "2575d3b0-52c0-40dd-94bc-430ef62a44fb",
+      "engine_log_sha256": "5d4967d9fdd11a3333a3b2d7c6cc3ddcdaf42ae9ccbf899dd677d4bdad73fa3e",
+      "tick": 2040,
+      "physics": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "Mac native default requires the stock production trim profile",
+        "requested": "native"
+      },
+      "native_lit": {
+        "omni": 0,
+        "spot": 1
+      },
+      "field_route": "managed",
+      "png_pixels": [
+        2880,
+        1800
+      ],
+      "viewport_pixels": [
+        2880,
+        1800
+      ],
+      "nominal_internal_pixels": [
+        2880,
+        1800
+      ],
+      "reconstruction": "native",
+      "png_sha256": "1b5781108277a674559f10bbae9eda075cb63ca7c04a9e8a89ce48389b2349ff"
+    },
+    {
+      "case": "reference trim, fullscreen",
+      "level": 5,
+      "capture_id": "e1b5a6e8-4269-4eed-a190-210ff4681315",
+      "engine_log_sha256": "02f8179019c06db64f358a3396c7f6cc6e3bc0f4a467327fa30e9d122945a7a0",
+      "tick": 2040,
+      "physics": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "Mac native default requires the stock production trim profile",
+        "requested": "native"
+      },
+      "native_lit": {
+        "omni": 5,
+        "spot": 8
+      },
+      "field_route": "managed",
+      "png_pixels": [
+        2880,
+        1800
+      ],
+      "viewport_pixels": [
+        2880,
+        1800
+      ],
+      "nominal_internal_pixels": [
+        2880,
+        1800
+      ],
+      "reconstruction": "native",
+      "png_sha256": "3883be78dc7246a56f1ea402710bf7188c0d81ef07b1b380e4e29b68dfa49e9f"
+    }
+  ],
+  "pairs": [
+    {
+      "case": "production trim, windowed",
+      "physics_vector_equal": true,
+      "changed_rgb_pixels": 3541355,
+      "pixels": 4096000
+    },
+    {
+      "case": "reference trim, fullscreen",
+      "physics_vector_equal": true,
+      "changed_rgb_pixels": 4477548,
+      "pixels": 5184000
+    }
+  ],
+  "fixtures": [
+    {
+      "label": "scene_light_receivers",
+      "capture_id": "be1946ef-6d73-4aa8-a2c9-d2a24a383232",
+      "log_sha256": "80b17eb442068187c0b18b0e8f85cfca517bb3e7080e066a280df286e777d0e4",
+      "result": "Scene light receivers: failures=0"
+    },
+    {
+      "label": "lighting_spill_receivers",
+      "capture_id": "58e5ea1e-757c-4165-b4b4-3504a9d25783",
+      "log_sha256": "2a1b481e228b5b02fd33542bb84ed2de145f0e48423ca31527207faa8ef133eb",
+      "result": "Aircraft spill receiver pixels: 31 checks, 0 failed"
+    },
+    {
+      "label": "landscape_lighting",
+      "capture_id": "fb3670bb-824b-416d-bab8-70211582e75d",
+      "log_sha256": "e5bf6871443ae3c4a0dc225cf7d3a206944033de2fa41c8df4979214018b6fe4",
+      "result": "107 checks, 0 failed"
+    },
+    {
+      "label": "metal-field-overflow-c29e13c00",
+      "capture_id": "7e2d4b33-1367-4792-95f2-8a5a55c03159",
+      "log_sha256": "0816eeb057c07aa46b3f0b67d754ce654e114dbac8eea7e86e63d8eec6567aed",
+      "result": "112 checks, 0 failed"
+    },
+    {
+      "label": "metal-shelter-shadows",
+      "capture_id": "7a1feee6-245a-46ed-9144-a23af2bf8fbd",
+      "log_sha256": "1cb32cb1d3864fa1726ca1a2e86910f63daa81c8dee5e63a86ea7348f9035285",
+      "result": "114 checks, 0 failed"
+    }
+  ],
+  "scope": "The final shelter fixture includes the club owner and test from 650d54d15. Production captures use native physics at panel-sized render output. The fullscreen desktop produced a 2880x1800 drawable for the reference-trim comparison. Internal pixels are render-scale estimates; no MetalFX or sustained FPS measurement was made. Image differences include normal exposure adaptation."
+}
