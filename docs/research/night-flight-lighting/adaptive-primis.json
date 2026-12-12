@@ -263,9 +263,241 @@
     }
   ],
   "checked_scope": "The landing-approach fixture exercises the installed default allocation. Both threshold cards and the separate 8/9 receiver fixture explicitly switch Managed levels. The approach series samples 40, 20, 10, 5 and 2 m; compare landing-approach-2026-12-12.json for the prior Forward+ clipping result.",
+  "asset_complete_world_check": {
+    "commit": "8dc1b18db2cdc866ae0d577075673560a4452a0c",
+    "script": "res://tests/test_world_field_lights.gd",
+    "completion": "93 checks, 0 failed",
+    "report_sha256": "fa9cb5d356922424970011c92ef4f29a8ac758ea135d8a2d7e56eee7b50dc6ce",
+    "engine_log_sha256": "8ed30ed9761afba7a703e89e602b0957c413386385264706cc4b1391b66c1dcb",
+    "stage": "full source under exclusive host lock; headless functional preflight"
+  },
   "rendered_performance": {
-    "status": "awaiting guarded measurements",
-    "candidate": "8dc1b18db2cdc866ae0d577075673560a4452a0c",
-    "planned_pairs": "Two Legacy/Legacy control pairs bracketing six adjacent Legacy\u2013Auto\u2013Maximum triples in balanced forward/reverse order."
+    "source_commit": "8dc1b18db2cdc866ae0d577075673560a4452a0c",
+    "scope": "Club field, stationary runway start, no control input. Intended timing window after startup and warmup on a virtual output under shared host scheduling. Neither control completed that window. No GPU utilization percentage, inset view or pilot judgement was collected.",
+    "method": "Native direct Quick Flight, default Ugly Stik, calm night, low scene detail, field forced on, campfire off, VSync off, no FPS cap, native reconstruction, 0x MSAA. The measurements use Compatibility / OpenGL on 1920x1080 Weston/Xwayland. All arms share these controls. Separate capture processes record installed light counts.",
+    "comparison": "Planned six matched adjacent triples, alternating Legacy/Auto/Maximum and Maximum/Auto/Legacy. Each Auto sample participates in both contrasts. Consecutive Legacy controls bracket the series. Percentiles use all sampled frame intervals. GPU poll freshness is unverified on this engine.",
+    "captures": [
+      {
+        "arm": "1",
+        "effective_level": 1,
+        "lit": {
+          "omni": 0,
+          "spot": 1
+        },
+        "visible": {
+          "omni": 0,
+          "spot": 1
+        },
+        "field_grants": [
+          {}
+        ],
+        "draws": {
+          "shadow": 0,
+          "visible": 283
+        },
+        "geometry": {
+          "shadow": 0,
+          "visible": 261630
+        },
+        "vram_bytes": 631795348,
+        "manifest_sha256": "6ba4445455902d96eb7fea3656b1ac712a50c0e2bea7e6b7938022cd4b151bf1",
+        "image_sha256": "504c4ccf25b9cf8b8713338553fa1cedd5b6369d3ab0395a29e1050b01a7f3ca",
+        "physics_backend": "native"
+      },
+      {
+        "arm": "5",
+        "effective_level": 5,
+        "lit": {
+          "omni": 4,
+          "spot": 8
+        },
+        "visible": {
+          "omni": 4,
+          "spot": 8
+        },
+        "field_grants": [
+          {
+            "flood/flood_east": true,
+            "flood/flood_inner_east": true,
+            "flood/flood_inner_west": true,
+            "flood/flood_west": true,
+            "flood/windsock_flood": true,
+            "pilot": true,
+            "prop:flagpole:00/flag": true,
+            "prop:pit-shelters:00/work/-7": true,
+            "prop:pit-shelters:00/work/7": true,
+            "veranda/0": true,
+            "veranda/1": true
+          }
+        ],
+        "draws": {
+          "shadow": 0,
+          "visible": 283
+        },
+        "geometry": {
+          "shadow": 0,
+          "visible": 261630
+        },
+        "vram_bytes": 631795348,
+        "manifest_sha256": "e0fe14567c820dce9b05f224f092a38727953cab401f5c32e5714de851a6ec12",
+        "image_sha256": "6a6ae0f7a0762301b1b739e8d0e7391d3a84486eb396f54c341a801ea363ca9d",
+        "physics_backend": "native"
+      },
+      {
+        "arm": "auto",
+        "effective_level": 1,
+        "lit": {
+          "omni": 0,
+          "spot": 1
+        },
+        "visible": {
+          "omni": 0,
+          "spot": 1
+        },
+        "field_grants": [
+          {}
+        ],
+        "draws": {
+          "shadow": 0,
+          "visible": 283
+        },
+        "geometry": {
+          "shadow": 0,
+          "visible": 261630
+        },
+        "vram_bytes": 631795348,
+        "manifest_sha256": "6ba4445455902d96eb7fea3656b1ac712a50c0e2bea7e6b7938022cd4b151bf1",
+        "image_sha256": "504c4ccf25b9cf8b8713338553fa1cedd5b6369d3ab0395a29e1050b01a7f3ca",
+        "physics_backend": "native"
+      },
+      {
+        "arm": "legacy",
+        "effective_level": 0,
+        "lit": {
+          "omni": 4,
+          "spot": 10
+        },
+        "visible": {
+          "omni": 4,
+          "spot": 10
+        },
+        "field_grants": [],
+        "draws": {
+          "shadow": 0,
+          "visible": 283
+        },
+        "geometry": {
+          "shadow": 0,
+          "visible": 261630
+        },
+        "vram_bytes": 631795348,
+        "manifest_sha256": "2ae8a905a50f45febc8c4daab7c5dc1c4740d601e2e145b34f1a36bd500a212e",
+        "image_sha256": "c18c719cf3b67f0363e92cc3474f0982c7f33ef5db019989ed48802d32a3ddbe",
+        "physics_backend": "native"
+      }
+    ],
+    "arms": [],
+    "native_package": {
+      "binary_sha256": "fe600384a3a14b06e5130aaf12d10ce43f3f7645f4d3c0f973f551719dc0f7f1",
+      "mirrored_sources": 145,
+      "checkout_eol_paths": 25,
+      "verification": "All mirrored byte hashes matched the installed receipt after reproducing CRLF for 25 paths whose Git-normalized contents match the commit."
+    },
+    "status": "not qualified: thermal guard stopped both attempts at the six-core Legacy control before its first 60 s sample completed",
+    "thermal_guard": {
+      "threshold_c": 80,
+      "minimum_node_memory_before_launch_kib": 4194304,
+      "cores_available_during_timing": 6,
+      "repeat_start_c": 63,
+      "repeat_stop_c": 80,
+      "repeat_stop_utc": "2026-12-12T21:42:31Z",
+      "repeat_stop_mem_available_kib": 3153932,
+      "trace_sha256": "0eb21b826b81e7e04a1bcd045fa53b3134fe08d95bfacb6e0d03b401f7d9a8f6",
+      "attempts": [
+        {
+          "trial": 1,
+          "workload": "Legacy with six available cores",
+          "native_backend": "native",
+          "matched_args_sha256": "567f071d49df43a6ae83e2278a7f2a2eca8c19d55328bfe6c76944901d5adf2c",
+          "engine_profile_log_sha256": "d1001e4ac50cf3580ad90572e8a3a496245b84fb0e69795de0c89c6037e5223c",
+          "completed_frame_report": false
+        },
+        {
+          "trial": 2,
+          "workload": "Legacy with six available cores",
+          "native_backend": "native",
+          "matched_args_sha256": "567f071d49df43a6ae83e2278a7f2a2eca8c19d55328bfe6c76944901d5adf2c",
+          "engine_profile_log_sha256": "d1001e4ac50cf3580ad90572e8a3a496245b84fb0e69795de0c89c6037e5223c",
+          "completed_frame_report": false
+        }
+      ],
+      "complete_arms": 0,
+      "teardown": "Both owned engines and compositor exited; remote admission returned idle with no quarantine."
+    },
+    "interpretation": "The functional captures establish a change in the active native source count at this pose. These captures used one CPU core to prepare the images. Both timing attempts used the ordinary six-core CT after cooling. No valid duration, noise controls, paired performance estimate or automatic frame-target qualification resulted.",
+    "reproduction": {
+      "source_commit": "8dc1b18db2cdc866ae0d577075673560a4452a0c",
+      "engine_options": [
+        "--display-driver",
+        "x11",
+        "--rendering-method",
+        "gl_compatibility",
+        "--rendering-driver",
+        "opengl3",
+        "--render-thread",
+        "safe",
+        "--disable-vsync",
+        "--max-fps",
+        "0",
+        "--fullscreen",
+        "--resolution",
+        "1920x1080",
+        "--audio-driver",
+        "Dummy"
+      ],
+      "environment": {
+        "OPENRC_MSAA": "0"
+      },
+      "game_options": [
+        "--quick-flight",
+        "--start=runway",
+        "--time_of_day=night",
+        "--field-lighting=club",
+        "--field-activation=on",
+        "--weather=calm",
+        "--campfire=off",
+        "--scene_detail=low",
+        "--physics-backend=native",
+        "--autozoom=0",
+        "--view=pilot",
+        "--failure-seed=1729",
+        "--failures=0"
+      ],
+      "capture_options": [
+        "--capture",
+        "--t=0",
+        "--out=<new.png>"
+      ],
+      "frame_options": [
+        "--frametimes=<new.json>",
+        "--warmup=10",
+        "--t=60",
+        "--frame-diagnostics"
+      ],
+      "levels": {
+        "Legacy": [],
+        "Auto": [
+          "--managed-scene-lights"
+        ],
+        "Manual 1": [
+          "--managed-scene-lights",
+          "--scene-lights=1"
+        ],
+        "Maximum": [
+          "--managed-scene-lights",
+          "--scene-lights=5"
+        ]
+      }
+    }
   }
 }
