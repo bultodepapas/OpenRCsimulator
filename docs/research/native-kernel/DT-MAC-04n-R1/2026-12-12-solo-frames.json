@@ -1,0 +1,1389 @@
+{
+  "integrated_source": "1dab8b9c5c6df9babe2c3c4d2bd7b2a5cabfdb46",
+  "native_build_source": "6a5f5ad799fd90df1b13cfd64726432efc708481",
+  "controls": "A selects reference on the old stock-world pin. B automatically selects its qualified native install. Both use the same integrated Club field, production stock aircraft, direct airborne start and no companions. Both hold neutral controls and fixed pilot view during the straight flight, including flight beyond the field. The first five scheduled pairs alternate AB and BA. A supplemental AC candidate was attempted after two reference flights lost focus. The remaining arms were retired when the field geometry changed. Order and eligibility follow the completed run records. The observer samples process CPU over the measured interval.",
+  "target": "Physical Apple M1 MacBook Air, 8 GiB, seven GPU cores, built-in 2560x1600 Retina display. Window, drawable and presentation timing are distinct.",
+  "settings_by_power_source": {
+    "Battery Power": {
+      "adapter": "Apple M1 (Apple7)",
+      "display_server": "macOS",
+      "window_size_at_report": [
+        2880,
+        1800
+      ],
+      "rendering_driver": "metal",
+      "graphics_profile": {
+        "active": "standard",
+        "gpu": "Apple M1 (Apple7)",
+        "renderer": "mobile",
+        "requested": ""
+      },
+      "backend": "mobile",
+      "architecture": "arm64",
+      "os_version": "27.2.1",
+      "screen_refresh_hz": 60.0,
+      "vsync_mode": 1,
+      "render_settings": {
+        "lake_reflections": {
+          "capture_size_at_report": [
+            0,
+            0
+          ],
+          "mode": "probe",
+          "planar_active_at_report": false,
+          "requested": ""
+        },
+        "msaa_3d": 2,
+        "projected_aircraft_geometry": {
+          "cooked_carriers": 7,
+          "lod_surfaces": 0,
+          "max_lod_distance": 0.0,
+          "model_manifest_sha256": "7c43527a3e8b763723b2cce6c307a60c25f09d0867218b4cef5516fec31b8420",
+          "representation": "cooked-caster",
+          "requested": "auto",
+          "source_triangles": 165768,
+          "triangles": 104237
+        },
+        "reconstruction": {
+          "effective": "native",
+          "effective_provider": "native",
+          "execution_status": "policy_selected",
+          "fallback": false,
+          "fallback_reason": "",
+          "fsr_sharpness": 0.200000002980232,
+          "history_reset": {
+            "api_available": false,
+            "last_reason": "camera_flight_reset",
+            "notifications": 1,
+            "submitted": 0
+          },
+          "logical_canvas_size": [
+            2880.0,
+            1800.0
+          ],
+          "msaa_3d": 2,
+          "nominal_3d_size": [
+            2880,
+            1800
+          ],
+          "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+          "nvidia_reflex": {
+            "accepted": "unconfirmed",
+            "available": false,
+            "pending": false,
+            "reason": "support_missing",
+            "requested": "on"
+          },
+          "output_size": [
+            2880,
+            1800
+          ],
+          "output_size_scope": "viewport_render_target_estimate_v1",
+          "provider": "native",
+          "provider_available": true,
+          "render_scale": 100,
+          "requested": "native",
+          "requested_provider": "native",
+          "scale": 1.0,
+          "scaling_3d_mode": 0,
+          "selected": "native",
+          "sharpening_active": false,
+          "sharpening_strength": 0.899999998509884,
+          "temporal": false,
+          "texture_mipmap_bias": 0.0
+        },
+        "scaling_3d_mode": 0,
+        "scaling_3d_scale": 1.0,
+        "screen_space_aa": 0,
+        "use_hdr_2d": true
+      },
+      "scene_at_report": {
+        "collision_world_identity": "0310f7eb2388dd3ac01ced1beb7b2247552f4f2c5c8696508cff6acf22672974",
+        "collision_world_status": "installed",
+        "field_tree_detail_instances": 0,
+        "installed_scenery_quality": "balanced",
+        "landscape_id": "club_field",
+        "mesh_lod_threshold_px": 1.0,
+        "requested_scene_detail": "medium",
+        "runway_meadow": {
+          "plants": 2719,
+          "present": true,
+          "source_triangles": 95044
+        },
+        "scenery_present": true,
+        "scope": "end of collection only; not settings or visibility history"
+      },
+      "power_source": "Battery Power"
+    },
+    "AC Power": {
+      "adapter": "Apple M1 (Apple7)",
+      "display_server": "macOS",
+      "window_size_at_report": [
+        2880,
+        1800
+      ],
+      "rendering_driver": "metal",
+      "graphics_profile": {
+        "active": "standard",
+        "gpu": "Apple M1 (Apple7)",
+        "renderer": "mobile",
+        "requested": ""
+      },
+      "backend": "mobile",
+      "architecture": "arm64",
+      "os_version": "27.2.1",
+      "screen_refresh_hz": 60.0,
+      "vsync_mode": 1,
+      "render_settings": {
+        "lake_reflections": {
+          "capture_size_at_report": [
+            0,
+            0
+          ],
+          "mode": "probe",
+          "planar_active_at_report": false,
+          "requested": ""
+        },
+        "msaa_3d": 2,
+        "projected_aircraft_geometry": {
+          "cooked_carriers": 7,
+          "lod_surfaces": 0,
+          "max_lod_distance": 0.0,
+          "model_manifest_sha256": "7c43527a3e8b763723b2cce6c307a60c25f09d0867218b4cef5516fec31b8420",
+          "representation": "cooked-caster",
+          "requested": "auto",
+          "source_triangles": 165768,
+          "triangles": 104237
+        },
+        "reconstruction": {
+          "effective": "native",
+          "effective_provider": "native",
+          "execution_status": "policy_selected",
+          "fallback": false,
+          "fallback_reason": "",
+          "fsr_sharpness": 0.200000002980232,
+          "history_reset": {
+            "api_available": false,
+            "last_reason": "camera_flight_reset",
+            "notifications": 1,
+            "submitted": 0
+          },
+          "logical_canvas_size": [
+            2880.0,
+            1800.0
+          ],
+          "msaa_3d": 2,
+          "nominal_3d_size": [
+            2880,
+            1800
+          ],
+          "nominal_3d_size_scope": "scaled_viewport_estimate_not_sdk_execution",
+          "nvidia_reflex": {
+            "accepted": "unconfirmed",
+            "available": false,
+            "pending": false,
+            "reason": "support_missing",
+            "requested": "on"
+          },
+          "output_size": [
+            2880,
+            1800
+          ],
+          "output_size_scope": "viewport_render_target_estimate_v1",
+          "provider": "native",
+          "provider_available": true,
+          "render_scale": 100,
+          "requested": "native",
+          "requested_provider": "native",
+          "scale": 1.0,
+          "scaling_3d_mode": 0,
+          "selected": "native",
+          "sharpening_active": false,
+          "sharpening_strength": 0.899999998509884,
+          "temporal": false,
+          "texture_mipmap_bias": 0.0
+        },
+        "scaling_3d_mode": 0,
+        "scaling_3d_scale": 1.0,
+        "screen_space_aa": 0,
+        "use_hdr_2d": true
+      },
+      "scene_at_report": {
+        "collision_world_identity": "0310f7eb2388dd3ac01ced1beb7b2247552f4f2c5c8696508cff6acf22672974",
+        "collision_world_status": "installed",
+        "field_tree_detail_instances": 0,
+        "installed_scenery_quality": "balanced",
+        "landscape_id": "club_field",
+        "mesh_lod_threshold_px": 1.0,
+        "requested_scene_detail": "medium",
+        "runway_meadow": {
+          "plants": 2719,
+          "present": true,
+          "source_triangles": 95044
+        },
+        "scenery_present": true,
+        "scope": "end of collection only; not settings or visibility history"
+      },
+      "power_source": "AC Power"
+    }
+  },
+  "completed_order": [
+    "paired-old-01-audio",
+    "paired-new-01-audio",
+    "paired-new-02-audio",
+    "paired-old-02-audio",
+    "paired-old-03-audio",
+    "paired-new-03-audio",
+    "paired-new-04-audio",
+    "paired-old-04-audio",
+    "paired-old-05-audio",
+    "paired-new-05-audio",
+    "paired-new-06-audio"
+  ],
+  "eligible_pairs": [
+    1,
+    3,
+    4
+  ],
+  "measured": {
+    "Battery Power": {
+      "frame_sampled_physics_step_us": {
+        "old_median": 780.37244,
+        "new_median": 231.66325,
+        "old_range": [
+          780.37244,
+          780.37244
+        ],
+        "new_range": [
+          231.66325,
+          231.66325
+        ],
+        "median_paired_percent_change": -70.314
+      },
+      "cpu_per_wall": {
+        "old_median": 0.55706,
+        "new_median": 0.58309,
+        "old_range": [
+          0.55706,
+          0.55706
+        ],
+        "new_range": [
+          0.58309,
+          0.58309
+        ],
+        "median_paired_percent_change": 4.673
+      },
+      "user_per_wall": {
+        "old_median": 0.52249,
+        "new_median": 0.52611,
+        "old_range": [
+          0.52249,
+          0.52249
+        ],
+        "new_range": [
+          0.52611,
+          0.52611
+        ],
+        "median_paired_percent_change": 0.693
+      },
+      "system_per_wall": {
+        "old_median": 0.03456,
+        "new_median": 0.05697,
+        "old_range": [
+          0.03456,
+          0.03456
+        ],
+        "new_range": [
+          0.05697,
+          0.05697
+        ],
+        "median_paired_percent_change": 64.844
+      },
+      "final_20s_median_rss_mib": {
+        "old_median": 243.5,
+        "new_median": 241.1,
+        "old_range": [
+          243.5,
+          243.5
+        ],
+        "new_range": [
+          241.1,
+          241.1
+        ],
+        "median_paired_percent_change": -0.986
+      },
+      "sampled_median_rss_mib": {
+        "old_median": 245.5,
+        "new_median": 246.9,
+        "old_range": [
+          245.5,
+          245.5
+        ],
+        "new_range": [
+          246.9,
+          246.9
+        ],
+        "median_paired_percent_change": 0.57
+      },
+      "sampled_peak_rss_mib": {
+        "old_median": 273.5,
+        "new_median": 488.6,
+        "old_range": [
+          273.5,
+          273.5
+        ],
+        "new_range": [
+          488.6,
+          488.6
+        ],
+        "median_paired_percent_change": 78.647
+      },
+      "mean_fps": {
+        "old_median": 59.9315,
+        "new_median": 59.9312,
+        "old_range": [
+          59.9315,
+          59.9315
+        ],
+        "new_range": [
+          59.9312,
+          59.9312
+        ],
+        "median_paired_percent_change": -0.001
+      },
+      "p95_ms": {
+        "old_median": 17.126,
+        "new_median": 17.415,
+        "old_range": [
+          17.126,
+          17.126
+        ],
+        "new_range": [
+          17.415,
+          17.415
+        ],
+        "median_paired_percent_change": 1.687
+      },
+      "p99_ms": {
+        "old_median": 17.36,
+        "new_median": 18.645,
+        "old_range": [
+          17.36,
+          17.36
+        ],
+        "new_range": [
+          18.645,
+          18.645
+        ],
+        "median_paired_percent_change": 7.402
+      }
+    },
+    "AC Power": {
+      "frame_sampled_physics_step_us": {
+        "old_median": 804.53014,
+        "new_median": 227.18588,
+        "old_range": [
+          787.46213,
+          821.59816
+        ],
+        "new_range": [
+          220.77011,
+          233.60165
+        ],
+        "median_paired_percent_change": -71.766
+      },
+      "cpu_per_wall": {
+        "old_median": 0.56688,
+        "new_median": 0.57812,
+        "old_range": [
+          0.5572,
+          0.57656
+        ],
+        "new_range": [
+          0.56649,
+          0.58974
+        ],
+        "median_paired_percent_change": 1.977
+      },
+      "user_per_wall": {
+        "old_median": 0.53243,
+        "new_median": 0.52221,
+        "old_range": [
+          0.52315,
+          0.54172
+        ],
+        "new_range": [
+          0.51009,
+          0.53432
+        ],
+        "median_paired_percent_change": -1.931
+      },
+      "system_per_wall": {
+        "old_median": 0.03445,
+        "new_median": 0.05591,
+        "old_range": [
+          0.03405,
+          0.03484
+        ],
+        "new_range": [
+          0.05542,
+          0.0564
+        ],
+        "median_paired_percent_change": 62.354
+      },
+      "final_20s_median_rss_mib": {
+        "old_median": 256.8,
+        "new_median": 249.85,
+        "old_range": [
+          245.1,
+          268.5
+        ],
+        "new_range": [
+          247.8,
+          251.9
+        ],
+        "median_paired_percent_change": -2.54
+      },
+      "sampled_median_rss_mib": {
+        "old_median": 257.45,
+        "new_median": 264.4,
+        "old_range": [
+          246.7,
+          268.2
+        ],
+        "new_range": [
+          248.8,
+          280.0
+        ],
+        "median_paired_percent_change": 2.625
+      },
+      "sampled_peak_rss_mib": {
+        "old_median": 426.6,
+        "new_median": 408.55,
+        "old_range": [
+          293.3,
+          559.9
+        ],
+        "new_range": [
+          368.7,
+          448.4
+        ],
+        "median_paired_percent_change": 2.897
+      },
+      "mean_fps": {
+        "old_median": 59.97353,
+        "new_median": 59.9899,
+        "old_range": [
+          59.94832,
+          59.99874
+        ],
+        "new_range": [
+          59.98137,
+          59.99844
+        ],
+        "median_paired_percent_change": 0.027
+      },
+      "p95_ms": {
+        "old_median": 17.159,
+        "new_median": 17.319,
+        "old_range": [
+          17.145,
+          17.173
+        ],
+        "new_range": [
+          17.255,
+          17.383
+        ],
+        "median_paired_percent_change": 0.932
+      },
+      "p99_ms": {
+        "old_median": 17.359,
+        "new_median": 17.6835,
+        "old_range": [
+          17.328,
+          17.39
+        ],
+        "new_range": [
+          17.678,
+          17.689
+        ],
+        "median_paired_percent_change": 1.87
+      }
+    }
+  },
+  "runs": {
+    "paired-new-01-audio": {
+      "frames_over_ms": {
+        "25": 11,
+        "33.333": 5,
+        "50": 1,
+        "100": 1
+      },
+      "longest_consecutive_over_50_ms": 1,
+      "usable": true,
+      "power_source": "Battery Power",
+      "reasons": [],
+      "actual_window": [
+        2880,
+        1800
+      ],
+      "power_start": "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=22806627)\t93%; discharging; 5:07 remaining present: true",
+      "power_end": "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=22806627)\t91%; discharging; 4:17 remaining present: true",
+      "thermal_before": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "thermal_after": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "backend": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "157fa026ce92a9a210f20f923a2b2482f1b9d5b95c8538fc1ba315723f420f7d",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "checked": true,
+      "drawn": 7192,
+      "first_tick": 7106,
+      "end_tick": 35893,
+      "warmup_seconds": 30.006165,
+      "measured_seconds": 120.004279,
+      "n_frames": 7192,
+      "median_frame_sample_of_smoothed_physics_step_usec": 231.6632539827655,
+      "fps": 59.931196286759075,
+      "frame_ms": {
+        "p50": 16.646,
+        "p95": 17.415,
+        "p99": 18.645,
+        "max": 106.203
+      },
+      "sim_wall": 0.999652475003264,
+      "one_second_observed_pace": {
+        "min": 0.9422696200372146,
+        "max": 1.0245366615572034
+      },
+      "cpu": {
+        "seconds": 69.84971,
+        "wall_seconds": 119.79286,
+        "seconds_per_wall_second": 0.58309,
+        "user_per_wall_second": 0.52611,
+        "system_per_wall_second": 0.05697,
+        "final_20s_median_rss_mib": 241.1,
+        "samples": 119,
+        "median_rss_mib": 246.9,
+        "host_available_range_mib": [
+          1031.1,
+          1314.4
+        ],
+        "host_used_swap_range_mib": [
+          2334.6,
+          2381.8
+        ],
+        "peak_sampled_rss_mib": 488.6
+      },
+      "sha256": {
+        "frames.json": "d90ae6cf50be03678a3eb87d02875a14e1722eb8b8a90413feda416025dbe11f",
+        "fixture.json": "55d8cb7da4734e691f5203347c3ff6360f1ab73d51ff09854303e6a695c5ad7c",
+        "report.json": "f65dc3811f992210548ec9d622d2d15282053eb5f757aa5f1475e4e6dd7dec5b",
+        "resources.json": "695f8ede0dca2f7d8c315dc3fba82ea1c5a5625af7701fd41bef51661b7387b3",
+        "state.json": "f2e087ee7cb9d558ef8e2c3ace7a371af5601004617362973c1baac5e68dffef"
+      }
+    },
+    "paired-new-02-audio": {
+      "frames_over_ms": {
+        "25": 17,
+        "33.333": 9,
+        "50": 4,
+        "100": 1
+      },
+      "longest_consecutive_over_50_ms": 2,
+      "usable": false,
+      "power_source": "Battery Power",
+      "reasons": [
+        "power source changed within flight"
+      ],
+      "actual_window": [
+        2880,
+        1800
+      ],
+      "power_start": "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=22806627)\t91%; discharging; 4:17 remaining present: true",
+      "power_end": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22806627)\t90%; charging; (no estimate) present: true",
+      "thermal_before": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "thermal_after": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "backend": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "157fa026ce92a9a210f20f923a2b2482f1b9d5b95c8538fc1ba315723f420f7d",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "checked": true,
+      "drawn": 7182,
+      "first_tick": 7130,
+      "end_tick": 35917,
+      "warmup_seconds": 30.008184,
+      "measured_seconds": 120.003469,
+      "n_frames": 7182,
+      "median_frame_sample_of_smoothed_physics_step_usec": 217.017705605073,
+      "fps": 59.84826988626471,
+      "frame_ms": {
+        "p50": 16.662,
+        "p95": 17.363,
+        "p99": 19.659,
+        "max": 115.181
+      },
+      "sim_wall": 0.9996558658550518,
+      "one_second_observed_pace": {
+        "min": 0.9255971920025757,
+        "max": 1.030732794492828
+      },
+      "cpu": {
+        "seconds": 65.75918,
+        "wall_seconds": 118.44741,
+        "seconds_per_wall_second": 0.55518,
+        "user_per_wall_second": 0.49881,
+        "system_per_wall_second": 0.05636,
+        "final_20s_median_rss_mib": 230.2,
+        "samples": 118,
+        "median_rss_mib": 239.9,
+        "host_available_range_mib": [
+          1036.6,
+          1327.8
+        ],
+        "host_used_swap_range_mib": [
+          2339.4,
+          2371.4
+        ],
+        "peak_sampled_rss_mib": 368.0
+      },
+      "sha256": {
+        "frames.json": "77feb4dda9d3d0aee1b9b5ce4466b8a71a83dad2ffead454ba32ce005ce74f24",
+        "fixture.json": "9241e5a9a8fbb45415d316861d7e809763f89107b1b6935ac8a3a56a1f69c232",
+        "report.json": "c0e08d1e46196cfd302a93464a203e6ed5c68cb81d897e717662067f48217a69",
+        "resources.json": "fe798e9e06a492d86efaf6d45b527129b6d33587082a4595886de41340163ad2",
+        "state.json": "d59f221dc91b0e5c836124845f8c2691e6a4075bf90cf03ab125052a0f96f8ba"
+      }
+    },
+    "paired-new-03-audio": {
+      "frames_over_ms": {
+        "25": 2,
+        "33.333": 2,
+        "50": 0,
+        "100": 0
+      },
+      "longest_consecutive_over_50_ms": 0,
+      "usable": true,
+      "power_source": "AC Power",
+      "reasons": [],
+      "actual_window": [
+        2880,
+        1800
+      ],
+      "power_start": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22806627)\t90%; charging; 0:50 remaining present: true",
+      "power_end": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22806627)\t90%; charging; 0:43 remaining present: true",
+      "thermal_before": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "thermal_after": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "backend": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "157fa026ce92a9a210f20f923a2b2482f1b9d5b95c8538fc1ba315723f420f7d",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "checked": true,
+      "drawn": 7198,
+      "first_tick": 7140,
+      "end_tick": 35934,
+      "warmup_seconds": 30.011681,
+      "measured_seconds": 120.003935,
+      "n_frames": 7198,
+      "median_frame_sample_of_smoothed_physics_step_usec": 220.77010710715302,
+      "fps": 59.98136644435868,
+      "frame_ms": {
+        "p50": 16.662,
+        "p95": 17.255,
+        "p99": 17.689,
+        "max": 36.704
+      },
+      "sim_wall": 0.9998982808208591,
+      "one_second_observed_pace": {
+        "min": 0.9949826231905055,
+        "max": 1.0034739940666721
+      },
+      "cpu": {
+        "seconds": 67.17158,
+        "wall_seconds": 118.57531,
+        "seconds_per_wall_second": 0.56649,
+        "user_per_wall_second": 0.51009,
+        "system_per_wall_second": 0.0564,
+        "final_20s_median_rss_mib": 247.8,
+        "samples": 118,
+        "median_rss_mib": 248.8,
+        "host_available_range_mib": [
+          1099.2,
+          1241.2
+        ],
+        "host_used_swap_range_mib": [
+          2426.9,
+          2434.9
+        ],
+        "peak_sampled_rss_mib": 368.7
+      },
+      "sha256": {
+        "frames.json": "d3c18dc8d9447940d9f363cf3929a47b689d078fef635f45c4c5f467b8961d37",
+        "fixture.json": "64c9246d0bfaff9ff0e415b04c81c5a6f47a1383357de965a78d3ef77041041b",
+        "report.json": "956f32bfd6bee39f69af00e6a1568440fb5d2c1cc41df1f63f292250ee97d024",
+        "resources.json": "b85a541d571ed2689b2fddbb78ad5ec099a2057c257e3b22a0c5a2a8b2d0233d",
+        "state.json": "f95a7e3b9d977d6d21c3a2fe503a8b3c7870494d864bfdbb6c6cb905965589fa"
+      }
+    },
+    "paired-new-04-audio": {
+      "frames_over_ms": {
+        "25": 0,
+        "33.333": 0,
+        "50": 0,
+        "100": 0
+      },
+      "longest_consecutive_over_50_ms": 0,
+      "usable": true,
+      "power_source": "AC Power",
+      "reasons": [],
+      "actual_window": [
+        2880,
+        1800
+      ],
+      "power_start": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22806627)\t90%; charging; 0:43 remaining present: true",
+      "power_end": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22806627)\t91%; charging; 0:40 remaining present: true",
+      "thermal_before": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "thermal_after": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "backend": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "157fa026ce92a9a210f20f923a2b2482f1b9d5b95c8538fc1ba315723f420f7d",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "checked": true,
+      "drawn": 7200,
+      "first_tick": 7119,
+      "end_tick": 35914,
+      "warmup_seconds": 30.010388,
+      "measured_seconds": 120.003118,
+      "n_frames": 7200,
+      "median_frame_sample_of_smoothed_physics_step_usec": 233.601650728374,
+      "fps": 59.99844104050696,
+      "frame_ms": {
+        "p50": 16.646,
+        "p95": 17.383,
+        "p99": 17.678,
+        "max": 21.241
+      },
+      "sim_wall": 0.9999392987013672,
+      "one_second_observed_pace": {
+        "min": 0.9949905763151944,
+        "max": 1.0034749845201645
+      },
+      "cpu": {
+        "seconds": 69.9594,
+        "wall_seconds": 118.62774,
+        "seconds_per_wall_second": 0.58974,
+        "user_per_wall_second": 0.53432,
+        "system_per_wall_second": 0.05542,
+        "final_20s_median_rss_mib": 251.9,
+        "samples": 118,
+        "median_rss_mib": 280.0,
+        "host_available_range_mib": [
+          1131.2,
+          1239.3
+        ],
+        "host_used_swap_range_mib": [
+          2435.1,
+          2451.1
+        ],
+        "peak_sampled_rss_mib": 448.4
+      },
+      "sha256": {
+        "frames.json": "44175cf5d19a46008cd403c5b7e94b7ae24fdfb62a57387f940a4999df506c8a",
+        "fixture.json": "f07c1673c9ff12ebdd613ea2e2964aecb2ca3099a255e68fa867ddb9d7e469c9",
+        "report.json": "688b01f92fc900bdfa178fbf6d042c8ed0163e3390a2ae7c45332f0824fdc5a8",
+        "resources.json": "ff7b27cf8f62f6b9b77a45db06e4f4dafa1d91881c8d606b14329fb617999b7c",
+        "state.json": "65e9b571fad498933655becdbdb4f24836744206f015f08bc632cb91f013aea5"
+      }
+    },
+    "paired-new-05-audio": {
+      "frames_over_ms": {
+        "25": 18,
+        "33.333": 7,
+        "50": 1,
+        "100": 0
+      },
+      "longest_consecutive_over_50_ms": 1,
+      "usable": false,
+      "power_source": "AC Power",
+      "reasons": [
+        "checked engine run failed",
+        "wrong output window size",
+        "render progress unconfirmed",
+        "final flight lost focus or was held",
+        "inactive fixture endpoint",
+        "stopped or damaged player",
+        "frame/fixture player mismatch",
+        "inactive or mismatched sample clock",
+        "warmup or aggregate sim/wall outside bounds"
+      ],
+      "actual_window": [
+        1280,
+        720
+      ],
+      "power_start": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22806627)\t93%; charging; 0:33 remaining present: true",
+      "power_end": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22806627)\t94%; charging; 0:30 remaining present: true",
+      "thermal_before": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "thermal_after": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "backend": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "157fa026ce92a9a210f20f923a2b2482f1b9d5b95c8538fc1ba315723f420f7d",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "checked": false,
+      "drawn": 0,
+      "first_tick": 564,
+      "end_tick": 564,
+      "warmup_seconds": 30.005438,
+      "measured_seconds": 120.004628,
+      "n_frames": 17319,
+      "median_frame_sample_of_smoothed_physics_step_usec": 362.191004745576,
+      "fps": 144.3194340804923,
+      "frame_ms": {
+        "p50": 6.893,
+        "p95": 7.638,
+        "p99": 8.088,
+        "max": 70.947
+      },
+      "sim_wall": 0.0,
+      "one_second_observed_pace": {
+        "min": 0.0,
+        "max": 0.0
+      },
+      "cpu": {
+        "seconds": 55.24706,
+        "wall_seconds": 119.42806,
+        "seconds_per_wall_second": 0.4626,
+        "user_per_wall_second": 0.41886,
+        "system_per_wall_second": 0.04374,
+        "final_20s_median_rss_mib": 262.6,
+        "samples": 119,
+        "median_rss_mib": 287.7,
+        "host_available_range_mib": [
+          1853.7,
+          2019.7
+        ],
+        "host_used_swap_range_mib": [
+          2534.6,
+          2558.6
+        ],
+        "peak_sampled_rss_mib": 399.8
+      },
+      "sha256": {
+        "frames.json": "ecdf7f43eb446c453960559aa7c2ecfb05607d1969972405ab8b4506f216fbbf",
+        "fixture.json": "f0b1ab0a6a2afd3c07da24476bc3d775cf27bd315406cfcb08248445252af4ad",
+        "report.json": "067dcd8410174ef154e88c2fc3ba1012a14c13bf18e0c0b86df38569fc5654c0",
+        "resources.json": "b4486835d9e0b9629874ed196a69add71261a7aaca1dfa0dcd86226d2cd82d1b",
+        "state.json": "c542bf1c86c631b6013f9119e1fc84b6a01d9645a62216d0f651515aa6c8b340"
+      }
+    },
+    "paired-new-06-audio": {
+      "frames_over_ms": {
+        "25": 24,
+        "33.333": 19,
+        "50": 9,
+        "100": 5
+      },
+      "longest_consecutive_over_50_ms": 2,
+      "usable": false,
+      "power_source": "AC Power",
+      "reasons": [
+        "checked engine run failed",
+        "render progress unconfirmed",
+        "final flight lost focus or was held",
+        "inactive fixture endpoint",
+        "stopped or damaged player",
+        "frame/fixture player mismatch",
+        "warmup or aggregate sim/wall outside bounds"
+      ],
+      "actual_window": [
+        2880,
+        1800
+      ],
+      "power_start": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22806627)\t94%; charging; 0:30 remaining present: true",
+      "power_end": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22806627)\t95%; charging; 0:29 remaining present: true",
+      "thermal_before": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "thermal_after": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "backend": {
+        "identity": {
+          "abi_version": 2,
+          "backend": "native",
+          "backend_version": "openrc-native-kernel-stage-v2",
+          "binary_sha256": "157fa026ce92a9a210f20f923a2b2482f1b9d5b95c8538fc1ba315723f420f7d",
+          "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+          "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+        },
+        "reason": "",
+        "requested": "native"
+      },
+      "checked": false,
+      "drawn": 4801,
+      "first_tick": 7141,
+      "end_tick": 26312,
+      "warmup_seconds": 30.013105,
+      "measured_seconds": 120.005929,
+      "n_frames": 10267,
+      "median_frame_sample_of_smoothed_physics_step_usec": 415.942286021339,
+      "fps": 85.55410624753382,
+      "frame_ms": {
+        "p50": 7.756,
+        "p95": 16.909,
+        "p99": 17.928,
+        "max": 496.714
+      },
+      "sim_wall": 0.6657191210107943,
+      "one_second_observed_pace": {
+        "min": 0.0,
+        "max": 1.0172696286276737
+      },
+      "cpu": {
+        "seconds": 62.12137,
+        "wall_seconds": 118.68724,
+        "seconds_per_wall_second": 0.5234,
+        "user_per_wall_second": 0.46913,
+        "system_per_wall_second": 0.05428,
+        "final_20s_median_rss_mib": 82.9,
+        "samples": 118,
+        "median_rss_mib": 242.9,
+        "host_available_range_mib": [
+          891.2,
+          2250.8
+        ],
+        "host_used_swap_range_mib": [
+          2486.6,
+          2797.0
+        ],
+        "peak_sampled_rss_mib": 303.9
+      },
+      "sha256": {
+        "frames.json": "2776d4885619f33752e13888c0aeb12e0ef91a1d5fcca1e03064669efe18ccbc",
+        "fixture.json": "b370809fa1409935b25137b1f610b25f3eaa5cd70fac17694c287ddfe19f916e",
+        "report.json": "b4b3d4e01feb2a56d0795d07e4760a99eb01f24303322aab12a13358184a3e33",
+        "resources.json": "e268d271e4f20c5a9aef3120dc05be045c5e1696ecc0181635609b5653f27543",
+        "state.json": "aca530d9d73e8c0f63f78482bb7fb381b8f5cf90592433426edb16fd207f4f85"
+      }
+    },
+    "paired-old-01-audio": {
+      "frames_over_ms": {
+        "25": 9,
+        "33.333": 6,
+        "50": 2,
+        "100": 0
+      },
+      "longest_consecutive_over_50_ms": 2,
+      "usable": true,
+      "power_source": "Battery Power",
+      "reasons": [],
+      "actual_window": [
+        2880,
+        1800
+      ],
+      "power_start": "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=22806627)\t95%; discharging; 5:37 remaining present: true",
+      "power_end": "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=22806627)\t93%; discharging; 5:07 remaining present: true",
+      "thermal_before": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "thermal_after": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "checked": true,
+      "drawn": 7192,
+      "first_tick": 7101,
+      "end_tick": 35892,
+      "warmup_seconds": 30.01372,
+      "measured_seconds": 120.003667,
+      "n_frames": 7192,
+      "median_frame_sample_of_smoothed_physics_step_usec": 780.3724389853795,
+      "fps": 59.9315019265203,
+      "frame_ms": {
+        "p50": 16.662,
+        "p95": 17.126,
+        "p99": 17.36,
+        "max": 67.013
+      },
+      "sim_wall": 0.9997926781897456,
+      "one_second_observed_pace": {
+        "min": 0.9441979038806533,
+        "max": 1.028398051086171
+      },
+      "cpu": {
+        "seconds": 66.5606,
+        "wall_seconds": 119.48652,
+        "seconds_per_wall_second": 0.55706,
+        "user_per_wall_second": 0.52249,
+        "system_per_wall_second": 0.03456,
+        "final_20s_median_rss_mib": 243.5,
+        "samples": 119,
+        "median_rss_mib": 245.5,
+        "host_available_range_mib": [
+          1140.5,
+          1414.1
+        ],
+        "host_used_swap_range_mib": [
+          2397.8,
+          2429.8
+        ],
+        "peak_sampled_rss_mib": 273.5
+      },
+      "sha256": {
+        "frames.json": "221138c636fc3a7e0e5ecc807a35df590ac90c535420d4e62d9d6658f11e3a22",
+        "fixture.json": "53c5df5a0ecf3727f7b455be4532cb39bf1a64651bcdd66512916178159aebac",
+        "report.json": "71067ea2d7856a56f0b7b55fa9a2043e493701428f51f17987b374c5782cc1fb",
+        "resources.json": "e6a2a1ab4f95d1004ceb241a9f533bbd85a6087a3beeff0e258d33604e5d0974",
+        "state.json": "8d49559334f1ba293edc3cdbeaa2ec49549b50bb01e0a39877b79b656d6d6045"
+      }
+    },
+    "paired-old-02-audio": {
+      "frames_over_ms": {
+        "25": 47,
+        "33.333": 28,
+        "50": 7,
+        "100": 2
+      },
+      "longest_consecutive_over_50_ms": 1,
+      "usable": false,
+      "power_source": "AC Power",
+      "reasons": [
+        "checked engine run failed",
+        "render progress unconfirmed",
+        "final flight lost focus or was held",
+        "inactive fixture endpoint",
+        "stopped or damaged player",
+        "frame/fixture player mismatch",
+        "warmup or aggregate sim/wall outside bounds"
+      ],
+      "actual_window": [
+        2880,
+        1800
+      ],
+      "power_start": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22806627)\t90%; charging; (no estimate) present: true",
+      "power_end": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22806627)\t90%; charging; 0:43 remaining present: true",
+      "thermal_before": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "thermal_after": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "checked": false,
+      "drawn": 463,
+      "first_tick": 7098,
+      "end_tick": 8822,
+      "warmup_seconds": 30.014726,
+      "measured_seconds": 120.001204,
+      "n_frames": 16294,
+      "median_frame_sample_of_smoothed_physics_step_usec": 711.727417479656,
+      "fps": 135.78197098755777,
+      "frame_ms": {
+        "p50": 6.915,
+        "p95": 8.319,
+        "p99": 16.778,
+        "max": 1179.384
+      },
+      "sim_wall": 0.05986877231834212,
+      "one_second_observed_pace": {
+        "min": 0.0,
+        "max": 1.008135821346433
+      },
+      "cpu": {
+        "seconds": 64.11003,
+        "wall_seconds": 118.65388,
+        "seconds_per_wall_second": 0.54031,
+        "user_per_wall_second": 0.49779,
+        "system_per_wall_second": 0.04252,
+        "final_20s_median_rss_mib": 85.5,
+        "samples": 118,
+        "median_rss_mib": 89.3,
+        "host_available_range_mib": [
+          967.7,
+          2253.5
+        ],
+        "host_used_swap_range_mib": [
+          2360.6,
+          2530.9
+        ],
+        "peak_sampled_rss_mib": 315.2
+      },
+      "sha256": {
+        "frames.json": "134ba494228a5fc7a818852bfaf80afe8f21610b489420093b015ea0494157b2",
+        "fixture.json": "aadaaa011d3da44dbaa45d879f429182c5609cf727c2e5af06c4ee0d46abca2a",
+        "report.json": "c8f707c2bfad728922210c9106b86d5ad9b659d262be07a2f30eab853220d6ea",
+        "resources.json": "1b63f30ea1099fcf800e6cf8b3f76e402970e97ce7ce8c4f05d13a6edbad7664",
+        "state.json": "7771818d8812c3a7239d351ca7176b74697a7492eccc64b15a8f36815bc964e4"
+      }
+    },
+    "paired-old-03-audio": {
+      "frames_over_ms": {
+        "25": 4,
+        "33.333": 2,
+        "50": 1,
+        "100": 1
+      },
+      "longest_consecutive_over_50_ms": 1,
+      "usable": true,
+      "power_source": "AC Power",
+      "reasons": [],
+      "actual_window": [
+        2880,
+        1800
+      ],
+      "power_start": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22806627)\t90%; charging; 0:43 remaining present: true",
+      "power_end": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22806627)\t90%; charging; 0:50 remaining present: true",
+      "thermal_before": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "thermal_after": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "checked": true,
+      "drawn": 7194,
+      "first_tick": 7134,
+      "end_tick": 35925,
+      "warmup_seconds": 30.00055,
+      "measured_seconds": 120.003368,
+      "n_frames": 7194,
+      "median_frame_sample_of_smoothed_physics_step_usec": 787.4621294422965,
+      "fps": 59.94831745055689,
+      "frame_ms": {
+        "p50": 16.664,
+        "p95": 17.145,
+        "p99": 17.328,
+        "max": 108.92
+      },
+      "sim_wall": 0.9997986192848785,
+      "one_second_observed_pace": {
+        "min": 0.940905210237841,
+        "max": 1.0423315666640525
+      },
+      "cpu": {
+        "seconds": 66.57006,
+        "wall_seconds": 119.47265,
+        "seconds_per_wall_second": 0.5572,
+        "user_per_wall_second": 0.52315,
+        "system_per_wall_second": 0.03405,
+        "final_20s_median_rss_mib": 245.1,
+        "samples": 119,
+        "median_rss_mib": 246.7,
+        "host_available_range_mib": [
+          1112.8,
+          1295.0
+        ],
+        "host_used_swap_range_mib": [
+          2450.9,
+          2466.9
+        ],
+        "peak_sampled_rss_mib": 293.3
+      },
+      "sha256": {
+        "frames.json": "dbcf7279690879aac0af53adfe1e63c8873071fb910f56e596a52d0cea465418",
+        "fixture.json": "ed1dcb708965876d14fe5132fc19654d8ef234bd7e094b3c30379c0570e38e70",
+        "report.json": "892c7d1a3e13425ab4c5f587c5877371478e52a6fbfdd9c15c2d1a0e3cf3c245",
+        "resources.json": "ee8f8aae2d7343e0afb94983346b2bf9052a9f5809d7f6a79658e874d8661a5f",
+        "state.json": "a18880380a834270112a12803db447efbc9779e09af351e69679cdd17bdf1228"
+      }
+    },
+    "paired-old-04-audio": {
+      "frames_over_ms": {
+        "25": 1,
+        "33.333": 0,
+        "50": 0,
+        "100": 0
+      },
+      "longest_consecutive_over_50_ms": 0,
+      "usable": true,
+      "power_source": "AC Power",
+      "reasons": [],
+      "actual_window": [
+        2880,
+        1800
+      ],
+      "power_start": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22806627)\t91%; charging; 0:40 remaining present: true",
+      "power_end": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22806627)\t92%; charging; 0:35 remaining present: true",
+      "thermal_before": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "thermal_after": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "checked": true,
+      "drawn": 7200,
+      "first_tick": 7139,
+      "end_tick": 35933,
+      "warmup_seconds": 30.007724,
+      "measured_seconds": 120.002526,
+      "n_frames": 7200,
+      "median_frame_sample_of_smoothed_physics_step_usec": 821.5981585003126,
+      "fps": 59.99873702658559,
+      "frame_ms": {
+        "p50": 16.658,
+        "p95": 17.173,
+        "p99": 17.39,
+        "max": 26.202
+      },
+      "sim_wall": 0.9999087143142498,
+      "one_second_observed_pace": {
+        "min": 0.9881510803949837,
+        "max": 1.0127079911293422
+      },
+      "cpu": {
+        "seconds": 68.37016,
+        "wall_seconds": 118.58198,
+        "seconds_per_wall_second": 0.57656,
+        "user_per_wall_second": 0.54172,
+        "system_per_wall_second": 0.03484,
+        "final_20s_median_rss_mib": 268.5,
+        "samples": 118,
+        "median_rss_mib": 268.2,
+        "host_available_range_mib": [
+          1129.5,
+          1247.6
+        ],
+        "host_used_swap_range_mib": [
+          2427.1,
+          2435.1
+        ],
+        "peak_sampled_rss_mib": 559.9
+      },
+      "sha256": {
+        "frames.json": "247e2c5283fea8d5fd4dbb49f823fcb9296f4c2e376f6231d9b170a4bfe57894",
+        "fixture.json": "3b59f4918a9b7a70575ce3f9a358848871b9387495bcf81e26ed4b31bdd52793",
+        "report.json": "69b5fbe9afd5f9853fc87afc009448ad07cb21663770111b6af905e9250edca8",
+        "resources.json": "c48c014134c8d778ad46efb9ebf7f502b53aa730e3f72551511318f3e40f0cea",
+        "state.json": "fe8d5b24aa4aa7ad2e62f2fff8094ce79986d363299948711ca8d1f7ff205bbf"
+      }
+    },
+    "paired-old-05-audio": {
+      "frames_over_ms": {
+        "25": 5,
+        "33.333": 4,
+        "50": 4,
+        "100": 2
+      },
+      "longest_consecutive_over_50_ms": 2,
+      "usable": false,
+      "power_source": "AC Power",
+      "reasons": [
+        "checked engine run failed",
+        "render progress unconfirmed",
+        "final flight lost focus or was held",
+        "inactive fixture endpoint",
+        "stopped or damaged player",
+        "frame/fixture player mismatch"
+      ],
+      "actual_window": [
+        2880,
+        1800
+      ],
+      "power_start": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22806627)\t92%; charging; 0:35 remaining present: true",
+      "power_end": "Now drawing from 'AC Power'\n -InternalBattery-0 (id=22806627)\t93%; charging; 0:33 remaining present: true",
+      "thermal_before": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "thermal_after": "Note: No thermal warning level has been recorded\nNote: No performance warning level has been recorded\nNote: No CPU power status has been recorded",
+      "backend": {
+        "identity": {
+          "backend": "gdscript_reference"
+        },
+        "reason": "collision world differs from the screened stock context",
+        "requested": "native"
+      },
+      "checked": false,
+      "drawn": 7168,
+      "first_tick": 7138,
+      "end_tick": 35837,
+      "warmup_seconds": 30.000819,
+      "measured_seconds": 120.236089,
+      "n_frames": 7169,
+      "median_frame_sample_of_smoothed_physics_step_usec": 822.250833855372,
+      "fps": 59.62436120156902,
+      "frame_ms": {
+        "p50": 16.66,
+        "p95": 17.159,
+        "p99": 17.308,
+        "max": 343.008
+      },
+      "sim_wall": 0.9946721424201651,
+      "one_second_observed_pace": {
+        "min": 0.36661753991631785,
+        "max": 1.0068389120461838
+      },
+      "cpu": {
+        "seconds": 68.52819,
+        "wall_seconds": 119.6576,
+        "seconds_per_wall_second": 0.5727,
+        "user_per_wall_second": 0.53807,
+        "system_per_wall_second": 0.03464,
+        "final_20s_median_rss_mib": 249.0,
+        "samples": 119,
+        "median_rss_mib": 324.5,
+        "host_available_range_mib": [
+          958.6,
+          1221.7
+        ],
+        "host_used_swap_range_mib": [
+          2427.1,
+          2559.9
+        ],
+        "peak_sampled_rss_mib": 433.3
+      },
+      "sha256": {
+        "frames.json": "ff45a32c19b57a8c8d76f5c3fe80697fd2466f9351839fba02b1510052ffad73",
+        "fixture.json": "e80ba4c353f83c64a509c3e50af4893fe8bf65e291d720aa4a5f77d73c8394af",
+        "report.json": "1b78c00aa07b4fc5733cdc4a32d146ddf7caf2947fe303c1aabf2ab89d9c2d52",
+        "resources.json": "2c609454bf3af3b701e414d16fca73d74398358b4729b24a0ddf2992e763dc8c",
+        "state.json": "ce15a44b7805b2eddfc47c188aed1c3152fb5ac69be309d2f2bc5c23fc1fd042"
+      }
+    }
+  },
+  "metric_notes": {
+    "physics": "Median per flight over rendered-frame observations of the timed portion of the accepted simulation step (wall time with EMA weight 0.05). Frame times use measured wall-clock intervals.",
+    "rss": "Maximum observed process RSS in the CPU sample window per flight. macOS unified memory accounting precludes adding GPU memory to this value.",
+    "range": "The relative change is the median of the within-pair differences divided by their controls. Each power source has its own stratum. No unobserved, sustained or GPU/drawable result is inferred."
+  }
+}
