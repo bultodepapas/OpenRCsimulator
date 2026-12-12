@@ -1,4 +1,4 @@
-// SUN-02/03/04 (docs/plans/sun.md; was LU-04's bounded approximation). Ours, MIT. One full-screen pass over the frame,
+// SUN-02/03/04 (docs/plans/sun.md; was LU-04's bounded approximation). Ours, MIT. Screen-space optics,
 // no screen-colour copy. Numbers and sources: render/sun/sun_optics.gd, docs/research/sun/SUN-00/README.md.
 // Eye (pilot view): the eye's straylight. CIE 146:2002's disability-glare equation gives the veil θ from the sun per
 // unit illuminance at the eye; with r = veil / the luminance behind the target (sky plus aureole) its contrast falls to
@@ -38,10 +38,27 @@ uniform float lens_veil = 0.2;
 const float GHOST_FIRST = 0.45;
 const float GHOST_LAST = 2.1;
 const float GHOST_MAX_RADIUS = 0.06;
-varying flat vec4 ghost_bounds;
 varying flat vec3 sun_view;
 varying flat vec2 sun_uv;
 varying flat float sun_valid;
+
+// A direction within the eye's circular cutoff projects to an interval on each
+// view axis. Intersect those intervals with the viewport before rasterization.
+vec2 eye_axis_bounds(float component, float forward, float sin_cut, float scale, float offset) {
+	vec2 extent = vec2(0.0, 1.0);
+	float projected_length = length(vec2(component, forward));
+	if (projected_length > sin_cut + 1e-5 && abs(scale) > 1e-5) {
+		// atan(y, x) is undefined for x == 0 on some shader backends.
+		float center = forward == 0.0 ? sign(component) * (0.5 * PI) : atan(component, forward);
+		float spread = asin(sin_cut / projected_length);
+		vec2 limits = atan((vec2(-1.0, 1.0) + offset) / scale);
+		vec2 angles = clamp(center + vec2(-spread, spread),
+				min(limits.x, limits.y), max(limits.x, limits.y));
+		vec2 uv = 0.5 + 0.5 * (tan(angles) * scale - offset);
+		extent = vec2(min(uv.x, uv.y), max(uv.x, uv.y));
+	}
+	return extent;
+}
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
@@ -56,7 +73,20 @@ void vertex() {
 		vec2 first = sun_uv + axis * GHOST_FIRST;
 		vec2 last = sun_uv + axis * GHOST_LAST;
 		vec2 radius = GHOST_MAX_RADIUS * vec2(abs(PROJECTION_MATRIX[0][0] / PROJECTION_MATRIX[1][1]), 1.0);
-		ghost_bounds = vec4(min(first, last) - radius, max(first, last) + radius);
+		// Rasterize only the part of the transparent pass that can contain a ghost.
+		vec2 extent = radius + 2.0 / VIEWPORT_SIZE;
+		vec2 lo = clamp(min(first, last) - extent, vec2(0.0), vec2(1.0));
+		vec2 hi = clamp(max(first, last) + extent, vec2(0.0), vec2(1.0));
+		vec2 uv = mix(lo, hi, VERTEX.xy * 0.5 + 0.5);
+		POSITION.xy = uv * 2.0 - 1.0;
+	} else if (optics == 0 && perspective && veil_cut_deg > 0.0 && veil_cut_deg < 89.0) {
+		float sin_cut = sin(radians(veil_cut_deg));
+		vec2 x = eye_axis_bounds(sun_view.x, -sun_view.z, sin_cut, PROJECTION_MATRIX[0][0], PROJECTION_MATRIX[2][0]);
+		vec2 y = eye_axis_bounds(sun_view.y, -sun_view.z, sin_cut, PROJECTION_MATRIX[1][1], PROJECTION_MATRIX[2][1]);
+		vec2 pad = 2.0 / VIEWPORT_SIZE;
+		vec2 lo = max(vec2(x.x, y.x) - pad, vec2(0.0));
+		vec2 hi = min(vec2(x.y, y.y) + pad, vec2(1.0));
+		POSITION.xy = mix(lo, hi, VERTEX.xy * 0.5 + 0.5) * 2.0 - 1.0;
 	}
 }
 
@@ -198,28 +228,23 @@ void secondary_pass(vec3 ray, vec2 screen_uv, float scale, float aspect, out vec
 }
 
 void fragment() {
-	if (pass_kind == 1 && (any(lessThan(SCREEN_UV, ghost_bounds.xy)) || any(greaterThan(SCREEN_UV, ghost_bounds.zw)))) {
-		ALBEDO = vec3(0.0);
-		ALPHA = 0.0;
-	} else {
-		vec3 ray = view_ray(SCREEN_UV, INV_PROJECTION_MATRIX);
-		float scale = source_scale;
-		if (scale > 0.0) {
-			scale *= disc_visibility(PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
-		}
-		vec3 albedo = source_lin;
-		float alpha;
-		if (pass_kind == 0) {
-			alpha = veil_alpha(ray, scale);
-			// The source's own disc outshines its straylight: no veil where the sky shows the disc (FW-MOON-08: the moon's
-			// veil colour is a fraction of its disc). A model in front of the disc is not sky and keeps its veil.
-			if (dot(ray, sun_view) > cos(source_radius) && sky_at(SCREEN_UV, INV_PROJECTION_MATRIX) > 0.5) {
-				alpha = 0.0;
-			}
-		} else {
-			secondary_pass(ray, SCREEN_UV, scale, abs(PROJECTION_MATRIX[1][1] / PROJECTION_MATRIX[0][0]), albedo, alpha);
-		}
-		ALBEDO = encode_for_engine(albedo); // the engine linearises ALBEDO (Compatibility): the moon's dim veil needs it
-		ALPHA = clamp(alpha, 0.0, 1.0);
+	vec3 ray = view_ray(SCREEN_UV, INV_PROJECTION_MATRIX);
+	float scale = source_scale;
+	if (scale > 0.0) {
+		scale *= disc_visibility(PROJECTION_MATRIX, INV_PROJECTION_MATRIX);
 	}
+	vec3 albedo = source_lin;
+	float alpha;
+	if (pass_kind == 0) {
+		alpha = veil_alpha(ray, scale);
+		// The source's own disc outshines its straylight: no veil where the sky shows the disc (FW-MOON-08: the moon's
+		// veil colour is a fraction of its disc). A model in front of the disc is not sky and keeps its veil.
+		if (dot(ray, sun_view) > cos(source_radius) && sky_at(SCREEN_UV, INV_PROJECTION_MATRIX) > 0.5) {
+			alpha = 0.0;
+		}
+	} else {
+		secondary_pass(ray, SCREEN_UV, scale, abs(PROJECTION_MATRIX[1][1] / PROJECTION_MATRIX[0][0]), albedo, alpha);
+	}
+	ALBEDO = encode_for_engine(albedo); // the engine linearises ALBEDO (Compatibility): the moon's dim veil needs it
+	ALPHA = clamp(alpha, 0.0, 1.0);
 }
