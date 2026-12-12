@@ -33,6 +33,13 @@ class Session extends Node:
 			rudder = aux[2] - 0.125, aileron_right = aux[0] - 0.25}
 
 
+class CachedServos extends "res://sim/flight_session.gd":
+	var sample: Dictionary
+
+	func _deflections(_aux: PackedFloat64Array) -> Dictionary:
+		return sample
+
+
 class Receiver extends RefCounted:
 	var calls: Array = []
 	var refuse := ""
@@ -81,13 +88,29 @@ func _initialize() -> void:
 	var expected := PackedFloat64Array([1.0000000000000002, -2.25, 3.75, -4.5, 0.0])
 	var first := Config.pack_deflections(d)
 	check("four required channels and an omitted flap", first.to_byte_array() == expected.to_byte_array())
-	d.flap = -0.0
-	expected[4] = -0.0
+	var negative_zero := PackedByteArray([0, 0, 0, 0, 0, 0, 0, 128])
+	d.flap = negative_zero.decode_double(0)
+	expected[4] = d.flap
 	var second := Config.pack_deflections(d)
-	check("explicit negative zero flap", second.to_byte_array() == expected.to_byte_array())
+	check("explicit negative zero flap", second.to_byte_array().slice(32) == negative_zero
+		and second.to_byte_array() == expected.to_byte_array())
 	first[0] = 99.0
 	check("separate packets retain their values", second.to_byte_array() == expected.to_byte_array()
 		and d.elevator == 1.0000000000000002)
+
+	var cached := CachedServos.new()
+	cached.sample = d
+	var aux := PackedFloat64Array()
+	var initial := cached._packed_deflections(aux)
+	check("whole tick uses the ABI order", initial.to_byte_array() == expected.to_byte_array())
+	check("unchanged servos reuse the same packet", is_same(initial, cached._packed_deflections(aux)))
+	cached.sample = d.duplicate()
+	cached.sample.aileron_left = 9.25
+	var changed := expected.duplicate()
+	changed[2] = 9.25
+	check("a new servo sample replaces the cached packet", cached._packed_deflections(aux).to_byte_array() == changed.to_byte_array()
+		and initial.to_byte_array() == expected.to_byte_array())
+	cached.free()
 
 	var session := Session.new()
 	var receiver := Receiver.new()

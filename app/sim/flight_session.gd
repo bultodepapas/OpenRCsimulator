@@ -747,6 +747,7 @@ const ControllerStore := preload("res://input/controller_profile_store.gd")
 const Sim := preload("res://sim/simulation.gd")
 const VehicleModel := preload("res://sim/vehicle_model.gd")
 const NativeStage := preload("res://sim/native_stage.gd")
+const StageConfig := preload("res://sim/native/stage_config.gd")
 const NATIVE_CHECKPOINT_FORMAT := "openrc-flight-checkpoint v14"
 
 var _stage_backend_requested := "gdscript_reference"
@@ -6816,8 +6817,7 @@ func native_flight_tick_plan(family: int) -> Dictionary:
 func _packed_deflections(a: PackedFloat64Array) -> PackedFloat64Array:
 	var d: Dictionary = _deflections(a)
 	if not is_same(d, _packed_deflection_owner):
-		_packed_deflection_values = PackedFloat64Array([d.elevator, d.aileron_right, d.aileron_left, d.rudder,
-			d.get("flap", 0.0)])
+		_packed_deflection_values = StageConfig.pack_deflections(d)
 		_packed_deflection_owner = d
 	return _packed_deflection_values
 
