@@ -79,7 +79,8 @@ func start(context: Dictionary = {}, destination := "") -> Error:
 		input_boundary = "clean sticks [roll, pitch, yaw, throttle] driving the interval that ends at the row tick",
 		state_boundary = "accepted tick end: body [n e d u v w q0 q1 q2 q3 p q r] and continuous [motor x4, vector x3, fin x3, soc]",
 	}
-	_file.store_buffer(OrflPacket.MAGIC.to_ascii_buffer())
+	if not OrflPacket.write_magic(_file):
+		return _failed(OrflPacket.DISK_ERROR, ERR_FILE_CANT_WRITE)
 	if not _write_packet(header):
 		return ERR_FILE_CANT_WRITE
 	recording = true

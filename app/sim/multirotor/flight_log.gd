@@ -92,7 +92,8 @@ func start(context: Dictionary = {field_path = ""}, destination := "") -> Error:
 		input_boundary = "pilot frame [roll, pitch, yaw, throttle, arm, mode, source generation, source ready, actions] driving the interval that ends at the row tick",
 		state_boundary = "accepted tick end: body [n e d u v w q0 q1 q2 q3 p q r], continuous, controller aux and modes",
 	}
-	_file.store_buffer(OrflPacket.MAGIC.to_ascii_buffer())
+	if not OrflPacket.write_magic(_file):
+		return _failed(OrflPacket.DISK_ERROR, ERR_FILE_CANT_WRITE)
 	if not _write_packet(header):
 		return ERR_FILE_CANT_WRITE
 	recording = true

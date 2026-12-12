@@ -593,6 +593,12 @@ python3 "$ROSTER_HELPER" finish "$HERE" "$ROSTER_CURRENT" "$ROSTER_DONE" "$ROSTE
 fi
 if [[ "$TEST_PART" != all && "$TEST_PART" != integration && "$TEST_PART" != integration-runtime ]]; then exit 0; fi
 
+if [[ "$(uname -s)" == Linux ]]; then
+section "ONE-1c: ORFL writes at a Linux file size limit"; section_body() {
+python3 "$HERE/../tools/flight_log/check_packet_writes.py" --godot "$GODOT" --out "$CHECK_OUT"
+}; end_section
+fi
+
 section "GOD-13: complete Automatic profile survives persistence and Home loading"; section_body() {
 PROFILE_DIR="$(mktemp -d "$CHECK_OUT/godtest-profile.XXXXXX")"
 trap 'rm -rf -- "$PROFILE_DIR"' EXIT

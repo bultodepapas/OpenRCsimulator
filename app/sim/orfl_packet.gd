@@ -4,6 +4,12 @@ extends RefCounted
 const MAGIC := "ORFL0001"
 const MAX_PACKET := 16 * 1024 * 1024
 const HEADER_BYTES := 36 # Length followed by the SHA-256 digest.
+const DISK_ERROR := "Flight log disk write failed; file is incomplete."
+
+
+## The header packet flushes this prefix together with its own frame.
+static func write_magic(file: FileAccess) -> bool:
+	return file.store_buffer(MAGIC.to_ascii_buffer()) and file.get_position() == MAGIC.length()
 
 
 static func append_packet(file: FileAccess, value: Dictionary, prior_chain: PackedByteArray, max_bytes: int) -> Dictionary:
@@ -22,12 +28,13 @@ static func append_payload(file: FileAccess, payload: PackedByteArray, prior_cha
 		digest = sha256(payload)
 	elif digest.size() != 32:
 		return {ok = false, error = "Invalid flight log packet digest.", code = ERR_INVALID_DATA}
-	file.store_32(payload.size())
-	file.store_buffer(digest)
-	file.store_buffer(payload)
+	var stored_length := file.store_32(payload.size())
+	var stored_digest := file.store_buffer(digest)
+	var stored_payload := file.store_buffer(payload)
 	file.flush()
-	if file.get_error() != OK:
-		return {ok = false, error = "Flight log disk write failed; file is incomplete.", code = ERR_FILE_CANT_WRITE}
+	# A buffered short write can leave get_error() at OK after the flush.
+	if not stored_length or not stored_digest or not stored_payload or file.get_error() != OK or file.get_position() != expected_end:
+		return {ok = false, error = DISK_ERROR, code = ERR_FILE_CANT_WRITE}
 	return {ok = true, chain = sha256(prior_chain + digest)}
 
 

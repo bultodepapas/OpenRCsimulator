@@ -152,7 +152,8 @@ func start(destination := "") -> Error:
 	# Source-built headers remain byte-compatible with historical logs.
 	if replay_identity.kind in ["packaged-executable-v1", NativePackage.MAC_IDENTITY_KIND, NativePackage.MAC_NATIVE_IDENTITY_KIND]:
 		header.solver_identity_kind = replay_identity.kind
-	_file.store_buffer(MAGIC.to_ascii_buffer())
+	if not OrflPacket.write_magic(_file):
+		return _failed(OrflPacket.DISK_ERROR, ERR_FILE_CANT_WRITE)
 	if not _write_packet(header):
 		return ERR_FILE_CANT_WRITE
 	recording = true
@@ -169,9 +170,11 @@ func start(destination := "") -> Error:
 	_session.rate_profile_changed.connect(_rates)
 	# Persist the initial snapshot immediately; later blocks flush at most once per simulated second.
 	_flush_rows()
+	if not recording:
+		return ERR_FILE_CANT_WRITE
 	note = "Flight log REC: " + ProjectSettings.globalize_path(path)
 	print(note)
-	return OK if recording else ERR_FILE_CANT_WRITE
+	return OK
 
 
 func seconds() -> float:
