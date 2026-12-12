@@ -67,16 +67,16 @@ def main():
     parser.add_argument("--aircraft", default="all")
     parser.add_argument("--godot")
     parser.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1))
-    parser.add_argument("--batch-size", type=int, default=1, help="maximum stock aircraft per Godot process (default: 1)")
+    parser.add_argument("--batch-size", type=int, help="maximum aircraft per process (default: pairs for the standard 4-job catalog rudder_step, otherwise 1)")
     parser.add_argument("--only")
     parser.add_argument("--full-traces", action="store_true")
     parser.add_argument("--diagnostics", action="store_true", help="also write <test>.aero.csv: regime weights and oracle/local/blended coefficients")
-    parser.add_argument("--timeout", type=float, default=3600.0, help="seconds per Godot process, including all aircraft in a batch")
+    parser.add_argument("--timeout", type=float, help="seconds per Godot process, including all aircraft in a batch (default: 3600)")
     parser.add_argument("--app", help="a disposable copy of app/ holding one explicit candidate change")
     parser.add_argument("--data", help="generated candidate JSON for one explicitly selected aircraft; data id must match")
     args = parser.parse_args()
     selected_ids = [a for a in args.aircraft.split(",") if a]
-    if args.batch_size < 1:
+    if args.batch_size is not None and args.batch_size < 1:
         parser.error("--batch-size must be positive")
     if not selected_ids or any(not re.fullmatch(r"[A-Za-z0-9_-]+", a) for a in selected_ids):
         parser.error("--aircraft requires catalog IDs")
@@ -103,6 +103,16 @@ def main():
             sys.exit("the catalog listing returned no aircraft:\n" + listing.stdout + listing.stderr)
     else:
         ids = selected_ids
+
+    # The measured catalog order keeps four processes occupied. Custom studies
+    # and long cards keep their individual deadlines and process isolation.
+    catalog_pairs = (args.batch_size is None and args.aircraft == "all" and args.only == "rudder_step"
+                     and args.jobs == 4 and len(ids) >= 8 and args.timeout is None
+                     and not (args.app or args.full_traces or args.diagnostics))
+    if args.batch_size is None:
+        args.batch_size = 2 if catalog_pairs else 1
+    if args.timeout is None:
+        args.timeout = 3600.0
 
     extra = (["--only=" + args.only] if args.only else []) + (["--full-traces"] if args.full_traces else []) + (["--diagnostics"] if args.diagnostics else [])
     if data_override:
@@ -137,13 +147,15 @@ def main():
             "data_sha256": loaded_hash, "data_file_sha256_after": disk_hash, "data_identity_matches": identity_matches,
         }
 
-    def fly(batch):
+    def fly(batch, retry=False):
         shared = len(batch) > 1
         selection = "--batch=" + ",".join(batch) if shared else "--aircraft=" + batch[0]
         # Existing comparators discover <out>/<id>/profile.json. Keep warm results
         # private until the child has exited and its receipts and input hashes pass.
         work = out / f".batch-{batch[0]}" if shared else out
-        if shared:
+        if retry:
+            work = out / f".retry-{batch[0]}"
+        if shared or retry:
             work.mkdir()
         started = time.monotonic()
         try:
@@ -171,25 +183,34 @@ def main():
             run = inspect_profile(source, aircraft, code, errors)
             if shared:
                 run["in_process_s"] = durations.get(aircraft)
-                if not run["exit"] and not run["script_errors"]:
-                    source.rename(directory)
             else:
                 run["wall_s"] = elapsed
+            runs[aircraft] = run
+            if shared and catalog_pairs and (code or errors):
+                continue  # The individual retry owns the public directory.
+            if (shared or retry) and not run["exit"] and not run["script_errors"]:
+                source.rename(directory)
             directory.mkdir(exist_ok=True)
             aircraft_log = f"Shared Godot process log: ../{shared_log.name}\n" if shared else log
-            if shared and source.is_dir():
+            if (shared or retry) and source.is_dir():
                 aircraft_log += f"Rejected artifacts: ../{work.name}/{aircraft}\n"
             if run["exit"] == "data_identity_mismatch":
                 aircraft_log += "ERROR: flight-test loaded input identity does not match the reported data file\n"
             (directory / "run.log").write_text(aircraft_log, encoding="utf-8")
-            runs[aircraft] = run
-        if shared and not any(work.iterdir()):
+        if (shared or retry) and not any(work.iterdir()):
             work.rmdir()
         return runs, {"aircraft": batch, "wall_s": elapsed, "exit": code, "script_errors": errors}
 
     batches = [ids[i:i + args.batch_size] for i in range(0, len(ids), args.batch_size)]
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
         outcomes = list(pool.map(fly, batches))
+        # A shared failure must still expose the unaffected aircraft's result.
+        # Keep the failed process in the receipt and signal the failure on exit.
+        retries = [a for _, p in outcomes if catalog_pairs and len(p["aircraft"]) > 1
+                   and (p["exit"] or p["script_errors"]) for a in p["aircraft"]]
+        if retries:
+            print("Shared catalog process failed; retrying individually: " + ", ".join(retries), file=sys.stderr)
+            outcomes.extend(pool.map(fly, ([a] for a in retries), [True] * len(retries)))
     runs = {aircraft: run for batch_runs, _ in outcomes for aircraft, run in batch_runs.items()}
 
     version = subprocess.run([binary, "--version"], capture_output=True, text=True).stdout.strip()
@@ -215,7 +236,7 @@ def main():
             sys.stdout = stdout
         (out / "summary.md").write_text(buffer.getvalue(), encoding="utf-8")
 
-    failed = False
+    failed = bool(retries)
     for aircraft, run in runs.items():
         bad = run["exit"] != 0 or run["script_errors"] or run["tests"] is None
         failed = failed or bad

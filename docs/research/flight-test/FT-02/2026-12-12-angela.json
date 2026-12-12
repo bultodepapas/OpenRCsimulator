@@ -1,0 +1,323 @@
+{
+  "experiment": "FT-02 / multicore 3.3 on Angela",
+  "date": "2026-12-12",
+  "source": "38d6b41ce1a3b3fe0c9a7bf8f8107fee45928d46",
+  "app_tree": "96f815dd3c52f0195ee18dd32beb99436a873425",
+  "host": {
+    "model": "MacBookAir10,1",
+    "cpu": "Apple M1",
+    "ram_bytes": 8589934592,
+    "macos": "27.0.1",
+    "power": "AC",
+    "engine": "4.8.beta2.official.cafc17a19",
+    "engine_sha256": "2051c48febe532a5b156ffd8dd0c9381f74e40fde9177faff07a713851baba80"
+  },
+  "protocol": "Frozen tracked application, isolated project name for offline user data, checked import. Timed complete commands from launch through summary under the exclusive host lock. Fresh means one aircraft per process. Pairs share each process between two aircraft. Each aircraft starts a fresh session.",
+  "card": "ft-card-v5",
+  "backend_scope": "Offline stock flight-test harness. The result does not qualify production rendering or native flight performance.",
+  "thermal": "pmset -g therm reported no thermal or performance warning level on each recorded offline run.",
+  "catalog": {
+    "command": "python3 research/flight-test/run.py --only rudder_step --batch-size N --out NEW_DIR",
+    "jobs": 4,
+    "aircraft_in_order": [
+      "jensen-das-ugly-stik-60",
+      "stik-glow-61fx-2t",
+      "stik-glow-55ax-2t",
+      "stik-glow-fs64v-4t",
+      "stik-electric-6s",
+      "gp-extra-300s-60",
+      "extra-300-electric",
+      "guaro3d-twin-porter",
+      "p51d-mustang-120",
+      "f4u-corsair-250",
+      "sebart-avanti-s-a200-p100rx",
+      "turbo-lumber-evolution",
+      "moonrunner-x99"
+    ],
+    "valid_aircraft_per_run": 13,
+    "trace_interval_ticks": 12,
+    "pairs": [
+      {
+        "pair": 1,
+        "size_in_run_order": [
+          1,
+          2
+        ],
+        "elapsed_s_in_run_order": [
+          25.249,
+          19.977
+        ]
+      },
+      {
+        "pair": 2,
+        "size_in_run_order": [
+          2,
+          1
+        ],
+        "elapsed_s_in_run_order": [
+          20.474,
+          27.351
+        ]
+      },
+      {
+        "pair": 3,
+        "size_in_run_order": [
+          1,
+          2
+        ],
+        "elapsed_s_in_run_order": [
+          27.756,
+          20.904
+        ]
+      },
+      {
+        "pair": 4,
+        "size_in_run_order": [
+          2,
+          1
+        ],
+        "elapsed_s_in_run_order": [
+          20.991,
+          28.855
+        ]
+      },
+      {
+        "pair": 5,
+        "size_in_run_order": [
+          1,
+          2
+        ],
+        "elapsed_s_in_run_order": [
+          27.61,
+          20.297
+        ]
+      }
+    ],
+    "results": {
+      "fresh_median_s": 27.61,
+      "paired_median_s": 20.474,
+      "median_paired_saving_percent": 25.14,
+      "paired_saving_range_percent": [
+        20.88,
+        27.25
+      ]
+    },
+    "fingerprint_method": "Profile JSON excludes only results.rudder_step.wall_s; CSV normalizes only the created_utc header. Profile Markdown, merged summary, file inventories and all remaining values matched across every arm and the automatic run.",
+    "output_sha256": {
+      "summary": "4ca21cb71939e4bfb8ddae2a1a27149a2decf9fe154bccbb49aa7c22a8429899",
+      "jensen-das-ugly-stik-60/json": "6fdf08eca75bdf230c8e82fa0f9ad66fc5a72a20d25ceb414d458b978b26295f",
+      "jensen-das-ugly-stik-60/md": "ddf743ee150f3377f6d5f1f61814db149fd577d8a89ce413f1d7328b6f4f115b",
+      "jensen-das-ugly-stik-60/rudder_step_left.csv": "47a4907c9ac0475e7b9bb157acc0307dd7f572aa46f506c0dc454232534cd23e",
+      "jensen-das-ugly-stik-60/rudder_step_right.csv": "ab099ab19bdbc3251474c16ed6b0d197fab92561ec9d1d6564acf6193f5c9822",
+      "stik-glow-61fx-2t/json": "ea05ef8be279e5b1026b936fe261b4979b52eb7b68a52da1030e520e416f4424",
+      "stik-glow-61fx-2t/md": "eea5bd69b6769d3daf1c54125d7d0f7bbc24a4e1b42b0edba15d1be55df85ec7",
+      "stik-glow-61fx-2t/rudder_step_left.csv": "fa74b70a9d4f34048ad00344cb902f7ae33e1ce1f4fe0998876899d8683bea14",
+      "stik-glow-61fx-2t/rudder_step_right.csv": "c1ecb6294aea47fca83ff44210ecbe342e1885317991ebed80538bb33e8e7865",
+      "stik-glow-55ax-2t/json": "fec3197ccad303383898911893f77b06f94ef1523500fcec9aaa461b04a0ce58",
+      "stik-glow-55ax-2t/md": "322c0558c272db22a496addaf11d45c8f749b8a9726a81be78c3e42b01e88a7d",
+      "stik-glow-55ax-2t/rudder_step_left.csv": "8610cadcd11cf48a7352c376739dc5d6e7eb39878300538526453b1dcd3ed7bc",
+      "stik-glow-55ax-2t/rudder_step_right.csv": "c0f94cb4547a709fbe0ec35096b82a2973962fd28466efe6b658ddfee95ff586",
+      "stik-glow-fs64v-4t/json": "6b853712ea544185f373c0f36007c5f7daec382f38e76e27e3b0259f1c7a7177",
+      "stik-glow-fs64v-4t/md": "cea58738a0785ada7a5b06e111036ba031e39df3c1b0c37682fa3ad79ec83498",
+      "stik-glow-fs64v-4t/rudder_step_left.csv": "73c2a1d4ca6e8ad0242103619a03976cb290ae30a75f0531530a8e6bb8f0119d",
+      "stik-glow-fs64v-4t/rudder_step_right.csv": "ff28ee455133c646f972bca095cc78e3967298c4e7cc061225a06a3dab54905b",
+      "stik-electric-6s/json": "55081583f9c47fa80bafaf40984633c0b9aaaab0b4845beb4a4d603ce8d86f66",
+      "stik-electric-6s/md": "0056834227abeceacba5327ae985a55a19b263b84ce44886f57bf3370fd48968",
+      "stik-electric-6s/rudder_step_left.csv": "0e2df26cac4c18c02611693eaf9fbc4d6adac93729b15577def3b08f81d6e98e",
+      "stik-electric-6s/rudder_step_right.csv": "914c5b5f0373006339ac3d86ae649b6ec2632fb73ec173b8ef426a538497bf0d",
+      "gp-extra-300s-60/json": "f69af41d7d9919fa45447885e468d67c1b46ba13614d4fb06cfc084a1abb2583",
+      "gp-extra-300s-60/md": "c38286a546ca99284c4a5a453494af99b6d24f07c2cf0620c9b8018c6f3dca9a",
+      "gp-extra-300s-60/rudder_step_left.csv": "bc995cdf1f14c302b883750267960ee61345fe1ddf4a53f954e3b5951db0e007",
+      "gp-extra-300s-60/rudder_step_right.csv": "8fdd16008b439ddb871763fa39fd2d388a7afaa3829e2e861940e749d59b5bfd",
+      "extra-300-electric/json": "6cbdbd77602e1bc0f85b268879a9c36bea4a97e4526c801d18bffcdca70dcbab",
+      "extra-300-electric/md": "7189a7ad3c9b8cd3605345429687d2c6cd6d11203487e5f1816f8ebec4f2e86b",
+      "extra-300-electric/rudder_step_left.csv": "bc0ca259377acdb0f93fbc1f7ebb2c13cad8aee56aa454a0519ebdeda35f3774",
+      "extra-300-electric/rudder_step_right.csv": "e8069fbe8dc356e17e4ca3fd1d23ef6f18f235099b0692b7a6944421f2a7752d",
+      "guaro3d-twin-porter/json": "a2e47f7b37220eab45d4600df83cccdadd102d8fbcb0bb3731782b4a351a8b1c",
+      "guaro3d-twin-porter/md": "82fead1604e401af32e09fd9522f0bc21a0491d0c42c16cd9f86db029afbc199",
+      "guaro3d-twin-porter/rudder_step_left.csv": "1ff54aa47a8d10912e5d73a56926eb5a652ff2c2248b8cd9174a4aad56704336",
+      "guaro3d-twin-porter/rudder_step_right.csv": "16bd0cabeca0ecbcbdf208869bfa4ed2c6348f67306b5887ea805639cc3b90c7",
+      "p51d-mustang-120/json": "0f883dca5170daf247c79d4d31a888c37ae1ca07149a0ba4ff358d29addd3dc7",
+      "p51d-mustang-120/md": "63776ed45524d7aae423a2da4013caae752fc2e746654e9c563eb0fc6b0c0f01",
+      "p51d-mustang-120/rudder_step_left.csv": "5bc26a03fa0c126b4ccae042da5a5e7ac6c0b3eab03ac942c4a8122983b35573",
+      "p51d-mustang-120/rudder_step_right.csv": "bb3b94a140efc7b0f153dc5a3ea07ec0af7750e8759d433fd38dbad554151ff7",
+      "f4u-corsair-250/json": "4c2f98209ad71e5e4dcade527b9aad5753acba404f9a437426fca210db1acbf5",
+      "f4u-corsair-250/md": "ae944d5902535943e10b79453108584d310362e966fa451830bc3b5cf348866e",
+      "f4u-corsair-250/rudder_step_left.csv": "1fc636a7f00476ae5c6ecc77b2997ca784b472ed274cc9bfe069fdd140af050a",
+      "f4u-corsair-250/rudder_step_right.csv": "16862745cff9c5acb0c195a32992bb8e44c0c839e20f46bb487fdba2c410e43b",
+      "sebart-avanti-s-a200-p100rx/json": "51a104c8feeefd95014a7802687c0fd4492602dee5ea9a362f0ef8cbdf371d10",
+      "sebart-avanti-s-a200-p100rx/md": "ac89faf005d652c73ed30299e3e544d9f557bf2fb3ae5441ac007a468de08734",
+      "sebart-avanti-s-a200-p100rx/rudder_step_left.csv": "030bd13079d816dc1eece39220041a9d4236d1510daa5ed8e35afa9998757150",
+      "sebart-avanti-s-a200-p100rx/rudder_step_right.csv": "63294a595dc1a5874984047188470e42099c2db99b028313ccfd1708167be8c0",
+      "turbo-lumber-evolution/json": "bd9d8b0f6f58e347a4e309b25d28ad5d5c0a54eda90c0f24b88a5a558e3b1a25",
+      "turbo-lumber-evolution/md": "9ffea8e98e70a11ea1f98fb64a16e0a4dd40e287b8081a5b39a3460e90cb02cf",
+      "turbo-lumber-evolution/rudder_step_left.csv": "928dc6a8c194948a2851ec7a6e26c1b005063d65be091c3a612aeab9282acfd1",
+      "turbo-lumber-evolution/rudder_step_right.csv": "80c5bb8206cc156511ba940b76f5397df17804f8761e32fb82f82f5f6c156242",
+      "moonrunner-x99/json": "b54dc6ca912956acfcf4b1a9afe167ecabe5ac4bd0c4cec33c494e8fa021c7be",
+      "moonrunner-x99/md": "b47743a9d1ceea49c7db6a708bcd23d1f0814da2844c5086c9e505cd3eb62927",
+      "moonrunner-x99/rudder_step_left.csv": "977d4be9a37f74dacd56d276605e8541a1a69ecc268a004487016ce7c446cddf",
+      "moonrunner-x99/rudder_step_right.csv": "9bd1d04aff093b4613a1058c71c96a0d577545a7db7c5e4458db469d59748850"
+    },
+    "default_smoke": {
+      "elapsed_s": 19.86,
+      "runner_sha256": "ceab486ee1e9b89793ac3fe90c6379f91a632c235c0cf4674bf41caa9f038a1c",
+      "jobs": 4,
+      "batch_size": 2,
+      "groups": [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        1
+      ],
+      "fingerprints_matched": true
+    }
+  },
+  "four_aircraft_control": {
+    "command": "python3 research/flight-test/run.py --aircraft jensen-das-ugly-stik-60,stik-electric-6s,p51d-mustang-120,gp-extra-300s-60 --only rudder_step --full-traces --jobs J --batch-size N --out NEW_DIR",
+    "comparisons": "Run name starts with jobs-batch_size. Controls, identical fresh-process A/A, five alternating pairs and two four-job pairs. CPU is child user + system seconds; RSS is peak summed process-tree RSS sampled every 200 ms.",
+    "trace_ticks": "0 through 720 inclusive, both directions for each aircraft",
+    "two_jobs": {
+      "fresh_median_s": 11.233,
+      "paired_median_s": 8.337,
+      "median_paired_saving_percent": 25.77,
+      "paired_saving_range_percent": [
+        25.58,
+        26.14
+      ]
+    },
+    "runs": [
+      {
+        "name": "1-1-control",
+        "elapsed_s": 20.851,
+        "rss": 598163456,
+        "cpu_s": 20.258
+      },
+      {
+        "name": "1-4-control",
+        "elapsed_s": 10.354,
+        "rss": 628604928,
+        "cpu_s": 10.251
+      },
+      {
+        "name": "2-1-aa1",
+        "elapsed_s": 11.236,
+        "rss": 1174978560,
+        "cpu_s": 20.622
+      },
+      {
+        "name": "2-1-aa2",
+        "elapsed_s": 11.268,
+        "rss": 1196933120,
+        "cpu_s": 20.611
+      },
+      {
+        "name": "2-1-p1",
+        "elapsed_s": 11.233,
+        "rss": 1196703744,
+        "cpu_s": 20.652
+      },
+      {
+        "name": "2-2-p1",
+        "elapsed_s": 8.312,
+        "rss": 1181564928,
+        "cpu_s": 13.93
+      },
+      {
+        "name": "2-2-p2",
+        "elapsed_s": 8.33,
+        "rss": 1189724160,
+        "cpu_s": 13.869
+      },
+      {
+        "name": "2-1-p2",
+        "elapsed_s": 11.222,
+        "rss": 1164394496,
+        "cpu_s": 20.736
+      },
+      {
+        "name": "2-1-p3",
+        "elapsed_s": 11.207,
+        "rss": 1197588480,
+        "cpu_s": 20.838
+      },
+      {
+        "name": "2-2-p3",
+        "elapsed_s": 8.337,
+        "rss": 1173864448,
+        "cpu_s": 13.96
+      },
+      {
+        "name": "2-2-p4",
+        "elapsed_s": 8.385,
+        "rss": 1186807808,
+        "cpu_s": 14.008
+      },
+      {
+        "name": "2-1-p4",
+        "elapsed_s": 11.352,
+        "rss": 1196867584,
+        "cpu_s": 20.852
+      },
+      {
+        "name": "2-1-p5",
+        "elapsed_s": 11.339,
+        "rss": 1196621824,
+        "cpu_s": 20.966
+      },
+      {
+        "name": "2-2-p5",
+        "elapsed_s": 8.438,
+        "rss": 1174355968,
+        "cpu_s": 14.044
+      },
+      {
+        "name": "4-1-screen1",
+        "elapsed_s": 7.158,
+        "rss": 2326020096,
+        "cpu_s": 23.374
+      },
+      {
+        "name": "4-2-screen1",
+        "elapsed_s": 8.519,
+        "rss": 1173487616,
+        "cpu_s": 14.332
+      },
+      {
+        "name": "4-2-screen2",
+        "elapsed_s": 8.575,
+        "rss": 1173946368,
+        "cpu_s": 14.327
+      },
+      {
+        "name": "4-1-screen2",
+        "elapsed_s": 7.287,
+        "rss": 2336686080,
+        "cpu_s": 23.731
+      }
+    ],
+    "fingerprints": {
+      "card": "ft-card-v5",
+      "godot": "4.8.beta2.official.cafc17a19",
+      "summary": "ea9c0b833146c5f0f09de191d30c7ae2111e0cccf119d731f7e66621c476b8fb",
+      "jensen-das-ugly-stik-60/profile.json": "6fdf08eca75bdf230c8e82fa0f9ad66fc5a72a20d25ceb414d458b978b26295f",
+      "jensen-das-ugly-stik-60/profile.md": "ddf743ee150f3377f6d5f1f61814db149fd577d8a89ce413f1d7328b6f4f115b",
+      "jensen-das-ugly-stik-60/rudder_step_left.csv": "db64c0379c528830d460d10cec4405b79638bccad63afcc01d381053ed183700",
+      "jensen-das-ugly-stik-60/rudder_step_right.csv": "368a87c4cd89e2f8ae3b1aaf0c96dd576c70379ea3447282217beecf008e696c",
+      "stik-electric-6s/profile.json": "55081583f9c47fa80bafaf40984633c0b9aaaab0b4845beb4a4d603ce8d86f66",
+      "stik-electric-6s/profile.md": "0056834227abeceacba5327ae985a55a19b263b84ce44886f57bf3370fd48968",
+      "stik-electric-6s/rudder_step_left.csv": "18c647ceab963a707a3da2d34ff8b4d8d88687a1e1baf4181211242492042aa4",
+      "stik-electric-6s/rudder_step_right.csv": "b16bc10613405a61511c2ab35e251a4f1460ad2b567b7f2a9fedeb4aa40146ac",
+      "p51d-mustang-120/profile.json": "0f883dca5170daf247c79d4d31a888c37ae1ca07149a0ba4ff358d29addd3dc7",
+      "p51d-mustang-120/profile.md": "63776ed45524d7aae423a2da4013caae752fc2e746654e9c563eb0fc6b0c0f01",
+      "p51d-mustang-120/rudder_step_left.csv": "dbaeac714dcd75328718ff3a2a1ce0d1edfea67d43456d019d47cffc2ea81230",
+      "p51d-mustang-120/rudder_step_right.csv": "5ccd1b3f83efaead9b434792642d03eeeffeea5ff32a4d16fe647e2e3e2a2cd8",
+      "gp-extra-300s-60/profile.json": "f69af41d7d9919fa45447885e468d67c1b46ba13614d4fb06cfc084a1abb2583",
+      "gp-extra-300s-60/profile.md": "c38286a546ca99284c4a5a453494af99b6d24f07c2cf0620c9b8018c6f3dca9a",
+      "gp-extra-300s-60/rudder_step_left.csv": "a798c2625f4a3790c7d1c4c3a295b8afaaf66c6e638573b47e31ad59456ae16b",
+      "gp-extra-300s-60/rudder_step_right.csv": "827d37409741fee2dd4fccb457f8f37ae1f20e0d9b7bc4e10936acbb901a584f"
+    }
+  }
+}
