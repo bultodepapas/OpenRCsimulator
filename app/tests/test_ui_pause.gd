@@ -93,6 +93,37 @@ func _test_propeller_phase(main: Node) -> void:
 	sim.set_paused(was_paused)
 
 
+func _test_held_linkages(main: Node) -> void:
+	var controls: Dictionary = main._airplane.controls
+	var hinge: Node3D = controls.mechanisms.elevator.hinge
+	var previous_angle := hinge.rotation.x
+	# Each linkage solve publishes a fresh closure report. Keep the reference to count redundant solves.
+	var previous_report: Dictionary = controls.errors
+	for frame in 12:
+		main._process(1.0 / 60.0)
+	_check("stationary paused Stik reuses its linkage solution", is_same(previous_report, controls.errors))
+	var sim: Node = main.session.sim
+	var pitch_servo: int = main.session.AUX_SERVO + 1
+	var saved_pitch: float = sim.aux[pitch_servo]
+	sim.aux[pitch_servo] = -0.5 if saved_pitch >= 0.0 else 0.5
+	main._process(1.0 / 60.0)
+	_check("a changed servo at the same paused tick moves the elevator and resolves its linkage",
+		not is_same(previous_report, controls.errors) and not is_equal_approx(previous_angle, hinge.rotation.x))
+	sim.aux[pitch_servo] = saved_pitch
+	main._process(1.0 / 60.0)
+	_check("restoring the servo restores the displayed elevator", is_equal_approx(previous_angle, hinge.rotation.x))
+	var throttle_hinge: Node3D = controls.mechanisms.throttle.hinge
+	var throttle_angle := throttle_hinge.rotation.x
+	var saved_throttle: float = sim.inputs[3]
+	sim.inputs[3] = 0.0 if saved_throttle > 0.5 else 1.0
+	main._process(1.0 / 60.0)
+	_check("a throttle-only change during Pause moves the carburettor linkage",
+		not is_equal_approx(throttle_angle, throttle_hinge.rotation.x))
+	sim.inputs[3] = saved_throttle
+	main._process(1.0 / 60.0)
+	_check("restoring throttle restores the carburettor lever", is_equal_approx(throttle_angle, throttle_hinge.rotation.x))
+
+
 func _run() -> void:
 	TranslationServer.set_locale("en")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(PREFS))
@@ -138,6 +169,7 @@ func _run() -> void:
 		and app.pause_menu.help_button.alignment == HORIZONTAL_ALIGNMENT_LEFT
 		and app.pause_menu.continue_button.alignment == HORIZONTAL_ALIGNMENT_CENTER)
 	_check("the session is held and paused", session.holds.has("menu") and session.sim.paused)
+	_test_held_linkages(main)
 	var tick: int = session.sim.tick
 	var prop: float = main._prop_angle
 	await _wait(0.5)
@@ -177,8 +209,10 @@ func _run() -> void:
 		await ui.tap(KEY_ESCAPE)
 		_check("Back first folds More options on a short window", app.pause_menu != null
 			and not app.pause_menu.session_options_container.visible and session.sim.paused)
+	var held_linkage_report: Dictionary = main._airplane.controls.errors
 	await ui.tap(KEY_ESCAPE)
 	_check("Esc: back to the flight", app.pause_menu == null and session.holds.is_empty() and not session.sim.paused)
+	_check("Continue presents the live linkage again", not is_same(held_linkage_report, main._airplane.controls.errors))
 	await _wait(0.4)
 	_check("flying again: ticks, sound", session.sim.tick > tick and soundscape.gain > 0.0
 		and (glow_player == null or not glow_player.stream_paused) and _peak_db() > -100.0,

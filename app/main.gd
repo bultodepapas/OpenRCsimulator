@@ -421,6 +421,7 @@ var overlay_settings: Variant = {}
 var camera_preferences: Dictionary = {}
 var startup_error: String = ""
 var _airplane: Dictionary
+var _held_linkage_pose: Array = []
 var _camera: Camera3D
 ## CAM-02: views, zoom and camera input (render/camera/camera_rig.gd); built with the world.
 var _rig: CameraRig
@@ -3830,6 +3831,22 @@ func _surface_rotations_for_render(c: Dictionary) -> Dictionary:
 	return ControlSurfaces.hinge_rotations_from_surfaces(session.surface_angles_deg())
 
 
+## The Stik's rods and servo arms are solved in model space. A menu hold often presents the
+## same four hinge angles and throttle for thousands of frames. Camera and world updates continue.
+func _present_controls(c: Dictionary) -> void:
+	var rotations := _surface_rotations_for_render(c)
+	var throttle := float(c.get("throttle", 0.0))
+	if not _scripted and _airplane.has("controls") and session.holds.has("menu") \
+			and session.sim.paused and session.crash.is_empty():
+		var pose := [_airplane.root.get_instance_id(), rotations, throttle]
+		if pose == _held_linkage_pose:
+			return
+		_held_linkage_pose = pose
+	elif not _held_linkage_pose.is_empty():
+		_held_linkage_pose.clear()
+	AirplaneBuilder.apply_controls(_airplane, rotations, throttle)
+
+
 ## SA-03: tag the nodes this aircraft moves, then bind, so the projected cue follows hinges, folds, mechanisms
 ## and gear retraction instead of keeping the bind-time pose.
 func _bind_aircraft_shadow() -> void:
@@ -3956,7 +3973,7 @@ func _render_pose(pose: Dictionary, c: Dictionary, prop_angle: float, defer_came
 	# root_transform replaces the basis each frame; restore the presentation-only uniform scale.
 	_airplane.root.scale = Vector3.ONE * float(workshop_trial.get("scale", 1.0))
 	_airplane.propeller.rotation.z = prop_angle * float(_airplane.get("propeller_spin_sign", 1.0))
-	AirplaneBuilder.apply_controls(_airplane, _surface_rotations_for_render(c), float(c.get("throttle", 0.0)))
+	_present_controls(c)
 	if session != null and session.flaps_available():
 		AirplaneBuilder.apply_flaps(_airplane, session.flap_angle_deg()) # flap_state()'s angle, without its advisory
 	if AirplaneBuilder.has_folds(_airplane):

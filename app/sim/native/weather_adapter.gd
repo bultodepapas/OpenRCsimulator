@@ -24,7 +24,7 @@ static func _spatial_inputs(field: RefCounted) -> Dictionary:
 	for key: String in ["_reference_speed", "_roughness_length", "_displacement_height", "_wall_height",
 			"_surface_top", "_free_air_join_height", "_direction_cosine", "_direction_sine", "_log_denominator",
 			"_wall_scale", "_wall_scale_slope", "_gust_transition_height", "_gust_values", "_gust_max_duration",
-			"_turbulence_rms", "_modes"]:
+			"_turbulence_rms", "_modes", "_band"]:
 		out[key] = field.get(key)
 	return out
 
@@ -148,6 +148,11 @@ static func snapshot(field: RefCounted) -> Dictionary:
 		return out
 	var provider: RefCounted = field.get("_spatial")
 	var spatial: Dictionary = config.spatial_wind
+	var has_band: bool = spatial.get("format") == "openrc-spatial-wind v3"
+	if has_band:
+		# A distinct format makes an older decoder refuse the new law instead
+		# of silently flying the baseline spatial field.
+		out.format = "openrc-nk3-weather-snapshot-v2"
 	var domain: Dictionary = spatial.domain
 	var profile: Dictionary = spatial.profile
 	var free_air: Array = profile.free_air_wind_ned_mps
@@ -182,6 +187,8 @@ static func snapshot(field: RefCounted) -> Dictionary:
 		turbulence_rms = float(provider.get("_turbulence_rms")),
 		modes = (provider.get("_modes") as PackedFloat64Array).duplicate(), thermal = thermal,
 	}
+	if has_band:
+		out.spatial.band = (provider.get("_band") as PackedFloat64Array).duplicate()
 	return out
 
 
