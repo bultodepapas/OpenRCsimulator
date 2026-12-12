@@ -79,7 +79,7 @@ jobs:
             tools/telemetry/deploy/host/test_openrc_stats_backup.py tools/telemetry/deploy/test_sync_private_github.py \
             tools/analytics/test_github_history.py tools/telemetry/test_release_gate.py \
             tools/telemetry/test_ga4_setup.py tools/telemetry/test_cohort_readiness.py \
-            tools/telemetry/deploy/test_retention_drill.py
+            tools/telemetry/deploy/test_retention_drill.py tools/telemetry/deploy/operator/test_deliver_receiver_alerts.py
       - name: Build and smoke-test the receiver container
         run: |
           docker build -f services/telemetry/Dockerfile -t openrc-telemetry:ci .

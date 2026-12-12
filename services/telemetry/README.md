@@ -88,8 +88,9 @@ Error bodies are `{"code": "<fixed category>"}` and never echo input. Request bo
 
 | Job | Schedule (UTC) | Command |
 | --- | --- | --- |
-| Purge (second line of defence) | hourly; alert if the oldest raw row nears 48 h | `python -m openrc_telemetry purge` |
+| Independent purge | Every five minutes, with a six-minute expiry lead and a 15-second retry on failure | `python -m openrc_telemetry purge --scheduled` |
 | Daily rollup | every day 01:30 | `python -m openrc_telemetry rollup --day yesterday` |
+| Retry incomplete rollup | Hourly at :30 from 02:30 through 22:30 UTC | `python -m openrc_telemetry rollup --day yesterday --if-missing` |
 | Weekly report | Monday after 23:00 UTC (Sunday + 47 h, when no day of the week can change) | `python -m openrc_telemetry report --week 2026-W47 --release v0.2.7` |
 | Weekly insights | same time | `python -m openrc_telemetry insights --week 2026-W47 --release v0.2.7` |
 

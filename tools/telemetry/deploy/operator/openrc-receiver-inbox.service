@@ -4,4 +4,4 @@ Description=Deliver receiver incident history to the OpenRC operator
 Type=oneshot
 EnvironmentFile=%h/.config/openrc-stats/receiver-inbox.env
 ExecStart=/bin/sh %h/.local/lib/openrc-stats/pull_receiver_alerts.sh
-TimeoutStartSec=30
+TimeoutStartSec=120
