@@ -315,6 +315,64 @@ void ribbonTests() {
                 samples,position,breadth,ageError,depthError);
 }
 
+// Symmetric north-facing case. The body is behind the eye. Both strip
+// edges cross near and cap. Coordinates below are in the rotated image
+// plane with one axis along the width. No padding or GPU rasterization.
+void clippedRibbon() {
+    const auto p=build(pi,5000.,{},Kind::longWake,0.);
+    constexpr double t=.75;
+    const V origin=p.at(t)-camera,air=p.ground-p.wind;
+    const V side=cross(origin,air)*(1./norm(cross(origin,air)));
+    const V up{0.,-side.h,side.e};
+    const V normal=cross(air,side);
+    check(origin.n<0. && p.parcel(t,nearGap).n<1. &&
+          p.parcel(t,p.life).n>cap && std::abs(side.n)<1e-12,"two clip crossings");
+    const double gain=alpha(p,t,35.)*std::sqrt(7./width(35.));
+    check(std::abs(gain-std::sqrt(7./27.3))<1e-12,"width attenuation");
+    const auto course=build(pi/2,24000.,{12.,0.,0.},Kind::longWake,0.);
+    check(std::abs(course.ground.n)<1e-9 &&
+          std::abs((course.ground-course.wind).n+12.)<1e-9,"fixed course");
+    struct Vertex { double x,y,z,age; };
+    const auto corner=[&](double age,double sign) {
+        const V q=p.parcel(t,age)-camera+side*(sign*.5*width(age));
+        return Vertex{dot(q,side)/q.n,dot(q,up)/q.n,q.n,age};
+    };
+    const auto section=[&](double z) {
+        const double age=(origin.n-z)/air.n;
+        return std::array<Vertex,2>{corner(age,-1.),corner(age,1.)};
+    };
+    const auto a=section(1.), b=section(cap), c=section(p.parcel(t,p.life).n);
+    check(std::abs(b[0].z-cap)<1e-8 && std::abs(b[1].z-cap)<1e-8,"cap seam");
+    const auto area=[](Vertex i,Vertex j,Vertex k) {
+        return .5*((j.x-i.x)*(k.y-i.y)-(k.x-i.x)*(j.y-i.y));
+    };
+    int samples=0;
+    const auto triangle=[&](Vertex i,Vertex j,Vertex k) {
+        const double signedArea=area(i,j,k);
+        check(signedArea>0.,"winding");
+        for(int u=0;u<=16;++u) for(int v=0;v<=16-u;++v) {
+            const double f=u/16.,g=v/16.,h=1.-f-g;
+            const V ray=V{1.,0.,0.}+side*(f*i.x+g*j.x+h*k.x)+up*(f*i.y+g*j.y+h*k.y);
+            const double z=dot(normal,origin)/dot(normal,ray);
+            const double age=dot(origin-ray*z,air)/dot(air,air);
+            const double proxyZ=1./(f/std::min(i.z,cap)+g/std::min(j.z,cap)+h/std::min(k.z,cap));
+            const double decoded=(f*i.age/i.z+g*j.age/j.z+h*k.age/k.z)/(f/i.z+g/j.z+h/k.z);
+            check(std::abs(proxyZ-std::min(z,cap))<1e-6 &&
+                  std::abs(decoded-age)<1e-8,"depth and age versus ray");
+            ++samples;
+        }
+        return signedArea;
+    };
+    // Reuse both seam endpoints. Check against the unsplit projected outline.
+    double sum=triangle(a[0],a[1],b[1]);
+    sum+=triangle(a[0],b[1],b[0]);
+    sum+=triangle(b[0],b[1],c[1]);
+    sum+=triangle(b[0],c[1],c[0]);
+    const double whole=area(a[0],a[1],c[1])+area(a[0],c[1],c[0]);
+    check(std::abs(sum-whole)<1e-9*whole && samples==612,"projected area");
+    std::printf("Clipped trail: %d ray samples across four triangles\n",samples);
+}
+
 // Nonempty intersection of lifetime, emission window and wet source times.
 bool hasIce(const Pass& p,double t) {
     const double lo=std::max(nearGap,t-half),hi=std::min(p.life,t+half);
@@ -454,6 +512,7 @@ int main() {
     jet::coverageTests();
     jet::ribbonTests();
     jet::depthSplitTests();
+    jet::clippedRibbon();
     jet::parcelTests();
     jet::scheduleTests();
     std::puts("PASS offline geometry, scheduling and trail arithmetic only");

@@ -11,7 +11,7 @@ native=(-DWITH_OPENRC -Iresearch/native-kernel/src)
 compile() { "${CXX:-g++}" "${flags[@]}" "$@"; }
 compile -O2 "$lab/balloon/BalloonLab.cpp" -o "$out/basic"
 "$out/basic" > "$out/basic.log"
-for id in fireflies rainbow balloon airliner passes night; do
+for id in fireflies rainbow balloon airliner passes night frame; do
     case "$id" in
         fireflies) inputs=("$lab/fireflies/FireflyLab.cpp") ;;
         rainbow) inputs=("$lab/rainbow/RainbowLab.cpp") ;;
@@ -19,6 +19,7 @@ for id in fireflies rainbow balloon airliner passes night; do
         airliner) inputs=("$lab/airliner/AirlinerLab.cpp") ;;
         passes) inputs=("$lab/PassLab.cpp") ;;
         night) inputs=("$lab/NightLab.cpp") ;;
+        frame) inputs=("$lab/FrameLab.cpp") ;;
     esac
     compile -O2 "${inputs[@]}" -o "$out/$id"
     "$out/$id" > "$out/$id.log"

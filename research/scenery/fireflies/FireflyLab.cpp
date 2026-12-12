@@ -10,6 +10,7 @@
 #include <iostream>
 #include <limits>
 #include <string_view>
+#include "../AmbientPolicy.hpp"
 
 namespace {
 using Tick = std::int64_t;
@@ -91,20 +92,20 @@ struct Frame {
         hits[count++]={id,p,intensity};
     }
 };
-Frame sample(Tick end,Tick span,double wind=.55,double visibility=1.) {
+Frame sample(double end,double span,double wind=.55,double visibility=1.) {
     Frame out;
     // Bounded fixture domain. Longer gaps need a fresh short presentation sample.
-    if (span<1 || span>12 || end<0 || end>hz*86400LL*14 || !std::isfinite(wind)
+    if (!std::isfinite(end) || !(span>0.) || span>12 || end<0 || end>hz*86400LL*14 || !std::isfinite(wind)
         || !std::isfinite(visibility) || visibility<=0) return out;
-    const Tick start=end-span;
+    const double start=end-span;
     for(int id=0;id<flyers;++id) {
         const auto a=track(id);
-        const Tick k0=floor_div(start-a.phase,a.period);
+        const Tick k0=floor_div(Tick(std::floor(start))-a.phase,a.period);
         for (Tick k=k0-1;k<=k0+1;++k) {
             const Tick t=onset(id,a,k);
             const double v=duty(start,end,t,a.width)*sat(visibility);
             if(v>0) {
-                const double mid=.5*(std::max(start,t)+std::min(end,t+a.width));
+                const double mid=.5*(std::max(start,double(t))+std::min(end,double(t+a.width)));
                 const auto p=pose(id,mid/hz,(mid-t)/hz,double(a.width)/hz,wind);
                 out.push(id,p,v*(.76+.24*unit(id,8)));
             }
@@ -118,6 +119,15 @@ Frame sample(Tick end,Tick span,double wind=.55,double visibility=1.) {
         }
     }
     return out;
+}
+Frame present(scenery::ambient::Instant from,scenery::ambient::Instant to,
+              const Frame& held,bool suppress=false,bool cut=false) {
+    using namespace scenery::ambient;
+    const auto w=interval(from,to,12);
+    if(suppress || w.kind==Span::invalid) return {};
+    if(!cut && w.kind==Span::held) return held;
+    const double end=double(to.tick)+to.fraction;
+    return sample(end,cut || w.kind==Span::cut?1.:w.width);
 }
 void exportStudy() {
     std::cout<<"[";
@@ -148,17 +158,20 @@ double energy(int rate) {
     }
     return total;
 }
-// Use the production-shaped integer tick entry point, including replies,
+// Compare the real fractional sampler, including delayed replies,
 // amplitudes and uneven intervals. Sum each identity independently.
 auto integrated(int rate) {
     std::array<double,flyers+3> total{};
-    Tick prev=0;
+    scenery::ambient::Instant prev{0,0.};
     for(int j=1;j<=rate*60;++j) {
-        const Tick end=Tick(j)*hz/rate;
-        const auto visible=sample(end,end-prev);
+        const Tick numerator=Tick(j)*hz;
+        const scenery::ambient::Instant end{std::uint64_t(numerator/rate),double(numerator%rate)/rate};
+        const auto interval=scenery::ambient::interval(prev,end,12);
+        require(interval.kind==scenery::ambient::Span::continuous,"fractional cadence");
+        const auto visible=present(prev,end,{});
         for(int k=0;k<visible.count;++k) {
             const auto& f=visible.hits[k];
-            total[f.id]+=f.strength*(end-prev)/hz;
+            total[f.id]+=f.strength*interval.width/hz;
         }
         prev=end;
     }
@@ -170,7 +183,13 @@ void check() {
             activity(6,1,0,false)==0 && activity(-16,1,0,false)==0 &&
             activity(-5,4,0,false)==0 && activity(-5,1,2,false)==0 &&
             activity(-5,std::numeric_limits<double>::quiet_NaN(),0,false)==0,"gates");
-    require(sample(12,13).count==0 && sample(100,8,.5,0).count==0,"stale and off");
+    const auto positive=sample(108,12);
+    const auto fresh=present({0,0.},{108,.25},{},false,true);
+    require(positive.count>0 && !sample(108,13).count && !sample(108,12,.5,0).count &&
+            present({108,0.},{108,0.},positive).count==positive.count &&
+            !present({108,0.},{108,0.},positive,true).count &&
+            fresh.count>0 && fresh.count==sample(108.25,1.).count &&
+            fresh.hits[0].strength==sample(108.25,1.).hits[0].strength,"stale, hold and cut");
     require(std::abs(duty(0,120,0,120)-.5)<1e-15 && duty(0,5,5,120)==0 &&
             duty(125,130,5,120)==0,"energy and endpoints");
     Tick shortest=9999,longest=0;

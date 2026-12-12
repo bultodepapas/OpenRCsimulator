@@ -36,6 +36,16 @@ inline bool valid(Record c) noexcept {
     return c.version==1 && c.deadline>=lockout && c.elapsed<c.deadline &&
         c.deadline-c.elapsed<=104000000 && c.ordinal!=std::numeric_limits<U>::max();
 }
+// Cold path only. The enclosing profile must authenticate the record and
+// supply the trusted revision and predecessor, independently of the payload.
+inline bool loadable(Record c,U key,U revision,U trustedRevision,
+                     U predecessor,bool intact) noexcept {
+    if(!intact || !valid(c) || c.key!=key || revision!=trustedRevision ||
+       (c.ordinal==0 && predecessor!=0) || predecessor>c.elapsed ||
+       (c.ordinal>0 && predecessor/c.ordinal<lockout)) return false;
+    const U delta=interval(key,c.ordinal);
+    return c.deadline-predecessor==delta;
+}
 enum class Result { invalid, idle, due };
 struct Due { U key,ordinal,at,age; };
 // Call on a copy. Persist the proposed next record before showing a due

@@ -1,5 +1,6 @@
 // Offline SC-SKY-N study. No scene access or sampling of flight state.
 #include "TransientPass.hpp"
+#include "AmbientPolicy.hpp"
 #include <cstdlib>
 #include <iomanip>
 #include <iostream>
@@ -22,6 +23,8 @@ double heat(double ticks) {
     return ramp(ticks/12.)*(1.-ramp((ticks-960.)/72.));
 }
 double emit(double value,double exposure,double cap,double transmission,double duty) {
+    if(!std::isfinite(value) || value<0. || !std::isfinite(cap) || cap<0. ||
+       !(duty>=0. && duty<=1.)) return 0.;
     if (!std::isfinite(exposure) || !(exposure>0.) || !(transmission>.025 && transmission<=1.)) return 0.;
     const auto visibility=transmission*ramp((transmission-.025)/.055);
     return std::min(value,cap/exposure)*visibility*duty;
@@ -33,6 +36,25 @@ double area(double t,bool red) {
     if (red) return .08*cycle+std::clamp(u-.50,0.,.08);
     return .12*cycle+std::min(u,.06)+std::clamp(u-.16,0.,.06);
 }
+// Production-shaped split input. Reduce to one second before integration.
+double exposure(scenery::ambient::Instant a,scenery::ambient::Instant b,
+                double held,bool reduced,bool red=false) {
+    using namespace scenery::ambient;
+    if(reduced) return 0.;
+    const auto w=interval(a,b,24);
+    if(w.kind==Span::held) return held>=0. && held<=1.?held:0.;
+    if(w.kind!=Span::continuous) return 0.;
+    const double start=double(a.tick%240)+a.fraction;
+    const auto overlap=[&](double edge,double length) {
+        return std::max(0.,std::min(w.width,edge+length-start)-std::max(0.,edge-start));
+    };
+    double lit=0.;
+    for(double offset:{0.,240.})
+        lit+=red?overlap(offset+120.,19.2):
+                 overlap(offset,14.4)+overlap(offset+38.4,14.4);
+    return std::clamp(lit/w.width,0.,1.);
+}
+// Independent area oracle for compact, signed fixture times.
 // Local tick endpoints, with fractional ticks for interpolated views.
 double duty(double a,double b,double held,bool reduced,bool red=false) {
     if (reduced || !std::isfinite(a) || !std::isfinite(b)) return 0.;
@@ -53,7 +75,7 @@ double rightSide(double n,double e,double eyeN,double eyeE) {
 // mask sets window area. Spatial filtering must preserve that duty as well.
 double windowGain(double j,double phase,double minor,double pitch,bool reduced) {
     const double support=std::min(minor*tau/32.,pitch);
-    return .5+(reduced?0.:.35*ramp((support-1.)/2.)*std::cos(tau*(j-phase)/16.));
+    return .5+(reduced?0.:.35*ramp((support-1.)/2.)*std::cos(tau*(j+.5-phase)/16.));
 }
 void checkRim() {
     using namespace scenery::transient;
@@ -83,8 +105,8 @@ void checkRim() {
         for(int j=0;j<8;++j) {
             const double c=j+.5, w=std::sin(c*tau/16.);
             weight+=w;
-            far+=w*windowGain(c,i/16.,2.78,8.*w,false);
-            resolved+=w*windowGain(c,i/16.,64.,8.*w,false);
+            far+=w*windowGain(j,i/16.,2.78,8.*w,false);
+            resolved+=w*windowGain(j,i/16.,64.,8.*w,false);
         }
         expect(near(far/weight,.5) && resolved/weight>=.15 && resolved/weight<=.85,
                "visible arc, projected weights");
@@ -126,6 +148,8 @@ void checkMeteor() {
             const auto tick=origin+numerator/hz;
             return double(tick-origin)+double(numerator%hz)/hz;
         };
+        if(hz==144) expect(near(ageAt(49),81.+2./3.) &&
+            near(meteorGain(ageAt(49),80.,-15.),(17./18.)*(17./18.)),"fractional meteor");
         expect(near(ageAt(hz/2),120.) &&
                near(meteorGain(ageAt(hz/2),114.,-15.),meteorGain(120.,114.,-15.)) &&
                meteorGain(ageAt(hz),120.,-15.)==0.,"meteor clock");
@@ -162,11 +186,22 @@ int main() {
     expect(near(emit(1.,1.,1.,.026,1.),.00002547257700977) &&
            near(emit(1.,1.,1.,.05,1.),.05*575./1331.) &&
            near(emit(1.,1.,1.,.08,1.),.08) && emit(1.,1.,1.,1.01,1.)==0.,"cloud fade");
+    expect(near(exposure({8,.02},{32,.02},0.,false),6.38/24.) &&
+           exposure({8,.02},{32,.02001},0.,false)==0. &&
+           near(exposure({8,.02},{8,.020001},0.,false),1.) &&
+           exposure({8,.02},{8,.02},.7,false)==.7 &&
+           exposure({8,.02},{8,.02},.7,true)==0. &&
+           emit(NAN,1.,1.,1.,1.)==0. && emit(1.,1.,1.,1.,NAN)==0.,"split clock and gain");
     for (int hz : {30,60,144,240}) {
         for (double start : {-.311,0.,.019,1.975}) {
             double integral=0.,red=0.;
             for (int i=0;i<hz;++i) {
                 const auto a=240.*start+240.*i/hz,b=240.*start+240.*(i+1)/hz;
+                const auto split=[](double t) {
+                    return scenery::ambient::Instant{std::uint64_t(std::floor(t)+480.),t-std::floor(t)};
+                };
+                for(bool r:{false,true}) expect(near(exposure(split(a),split(b),0.,false,r),
+                    duty(a,b,0.,false,r)),"split versus area");
                 integral+=duty(a,b,0.,false)/hz;
                 red+=duty(a,b,0.,false,true)/hz;
             }

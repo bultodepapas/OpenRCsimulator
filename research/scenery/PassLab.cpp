@@ -1,5 +1,6 @@
 // Portable contract probes for ambient passes. No app hooks.
 #include "TransientPass.hpp"
+#include "AmbientPolicy.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <type_traits>
@@ -9,40 +10,50 @@ using namespace scenery::transient;
 void check(bool yes,const char* name) {
     if(!yes) { std::fprintf(stderr,"FAIL %s\n",name); std::exit(1); }
 }
-struct Stamp {
-    U session,transition,scene,settings,serial;
-};
-struct View {
-    Stamp stamp;
-    double weight;
-    unsigned draws;
-};
-bool accept(Stamp s,View v) {
-    const Stamp a=v.stamp;
-    return s.session==a.session && s.transition==a.transition && s.scene==a.scene &&
-           s.settings==a.settings && a.serial==s.serial && std::isfinite(v.weight) &&
-           v.weight>=0 && v.weight<=1 && v.draws<=5;
-}
 void publication() {
-    const Stamp target{9,4,2,5,11};
-    const View v{target,1.,1};
-    check(accept(target,v),"fresh");
-    for(Stamp bad:{Stamp{8,4,2,5,11},Stamp{9,3,2,5,11},Stamp{9,4,1,5,11},
-                   Stamp{9,4,2,4,11},Stamp{9,4,2,5,10}})
-        check(!accept(bad,v),"stale");
-    check(!accept(target,{target,NAN,1}) && !accept(target,{target,.5,6}),"bad packet");
-    // A refresh can consume the engine change flag before the frame is presented.
-    U desired=1,uploaded=1;
-    const auto needsUpload=[&](bool moved,bool visible) {
-        if(moved) ++desired;
-        if(!visible || desired==uploaded) return false;
-        uploaded=desired;
-        return true;
-    };
-    ++desired;
-    check(needsUpload(false,true) && !needsUpload(false,true),"held appearance");
-    check(!needsUpload(true,false) && needsUpload(false,true),"hidden changes");
-    check(!needsUpload(false,true),"duplicate upload");
+    using namespace scenery::ambient;
+    const Stamp target{9,4,2,5,45,1,11,3};
+    const Header h{target,1,2};
+    const Packet p{h,h,{17,20},{.25,.75}};
+    check(validate(target,target,p)==Action::apply,"fresh pair");
+    for(unsigned i=0;i<8;++i) {
+        Stamp old=target;
+        std::uint64_t* fields[]={&old.session,&old.transition,&old.field,&old.settings,
+                     &old.tick,&old.view,&old.serial,&old.revision};
+        --*fields[i];
+        Packet mixed=p;
+        mixed.poses.stamp=old;
+        check(validate(target,old,mixed)==Action::ignore &&
+              validate(target,target,mixed)==Action::hide,"mixed or late");
+    }
+    Packet bad=p;
+    bad.ids.count=3;
+    check(validate(target,target,bad)==Action::hide,"bad length");
+    bad=p;
+    bad.weight[1]=NAN;
+    check(validate(target,target,bad)==Action::hide,"nonfinite");
+    bad=p;
+    bad.id[1]=bad.id[0];
+    check(validate(target,target,bad)==Action::hide,"duplicate identity");
+    Upload u;
+    check(!u.needed(target,false) && u.needed(target,true) &&
+          u.needed(target,true),"query acknowledged upload");
+    u.finish(target,target,false);
+    check(u.needed(target,true),"retry");
+    auto edit=target;
+    ++edit.serial;
+    ++edit.revision;
+    u.finish(edit,target,true);
+    check(u.needed(edit,true),"stale success");
+    u.finish(edit,edit,true);
+    u.finish(edit,target,true);
+    check(!u.needed(edit,true),"old completion changed new image");
+    ++edit.revision;
+    ++edit.serial;
+    check(!u.needed(edit,false) && u.needed(edit,true),"hidden change");
+    u.finish(edit,edit,true);
+    u.detach();
+    check(u.needed(edit,true),"reattach");
 }
 
 void timing() {
@@ -62,6 +73,11 @@ void timing() {
         static_cast<unsigned long long>(count),mean,
         static_cast<unsigned long long>(shortest),static_cast<unsigned long long>(pairs));
     Record r=initial(key);
+    Record corrupt=r;
+    corrupt.deadline=lockout;
+    check(r.deadline==2769099 && loadable(r,key,8,8,0,true) &&
+          !loadable(corrupt,key,8,8,0,true) && !loadable(r,key,7,8,0,true) &&
+          !loadable(r,key,8,8,0,false) && !loadable(r,key+1,8,8,0,true),"load gate");
     Due event{};
     bool sawPair=false;
     for(U i=0;i<1000;++i) {
@@ -88,6 +104,10 @@ void timing() {
         }
         sawPair|=p.pair && catchup>1;
         check(next.deadline==want && next.elapsed-old==catchup-1,"lost ticks");
+        check(loadable(next,key,i+1,i+1,old,true),"committed deadline");
+        Record early=next;
+        --early.deadline;
+        check(!loadable(early,key,i+1,i+1,old,true),"short deadline");
         r=next;
         check(propose(r,0,event)==Result::idle,"repeat reveal");
     }
