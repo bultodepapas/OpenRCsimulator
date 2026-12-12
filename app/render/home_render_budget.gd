@@ -31,6 +31,8 @@ const GAIN_RATIO := 0.95 # a step must cut the mean interval by at least 5 % to 
 const OUTLIER_RATIO := 4.0 # a frame this far above the target (a stall or a pause) is not a GPU measurement
 const OUTLIER_MS := 100.0
 const MIN_TARGET_MS := 1000.0 / 240.0 # never chase refresh rates above 240 Hz
+const IDLE_FPS := 30
+const IDLE_DELAY_USEC := 3_000_000
 const META := &"home_render_budget"
 
 ## True while Home is the visible top screen. Default: AppRoot's screen stack has "home" on top.
@@ -40,6 +42,11 @@ var window_active: Callable = _window_is_active
 ## Target frame interval in ms. Default: the display refresh (or a lower frame cap).
 var target_interval_ms: Callable = _refresh_interval_ms
 var clock_usec: Callable = func() -> int: return Time.get_ticks_usec()
+## Installed only for the opt-in interactive Home experiment.
+var idle_cap_eligible := Callable()
+var _uncapped_limit := -1
+var _last_activity_usec := 0
+var _measured_live := false
 
 var _state := "idle" # idle | settle | sample | stopped (no further steps this visit) | covered
 var _base_scale := 1.0
@@ -57,10 +64,15 @@ var _slow_windows := 0 # consecutive slow windows; two are needed, so a loading 
 
 func _ready() -> void:
 	process_priority = 1000 # after Home's own frame work
+	if idle_cap_eligible.is_valid():
+		get_viewport().size_changed.connect(wake)
+		get_window().focus_exited.connect(wake)
+		get_window().window_input.connect(wake.unbind(1))
 
 
 func _exit_tree() -> void:
 	# Leaving Home (flight start, a vehicle route, a rebuild): restore and forget this visit entirely.
+	wake()
 	_restore(get_viewport() if is_inside_tree() else null)
 	_forget()
 	_state = "idle"
@@ -75,6 +87,8 @@ func _process(_delta: float) -> void:
 	if viewport == null:
 		return
 	if not bool(may_adjust.call()) or not bool(window_active.call()) or not _supported_mode(viewport):
+		if idle_cap_eligible.is_valid():
+			wake()
 		if _state != "idle" and _state != "covered":
 			_restore(viewport)
 			_state = "covered" # keep this visit's decision for when Home is shown again
@@ -84,11 +98,14 @@ func _process(_delta: float) -> void:
 		return
 	# A new player setting invalidates samples even before the first step or after a no-gain decision.
 	if not _matches_setting(viewport):
+		wake()
 		_restore(viewport)
 		_begin(viewport)
 		return
 	if _state == "covered":
 		_uncover(viewport)
+		return
+	if idle_cap_eligible.is_valid() and _idle_frame_limited(now):
 		return
 	if _state == "stopped":
 		return
@@ -106,7 +123,42 @@ func _process(_delta: float) -> void:
 	_decide(viewport, _intervals, target)
 
 
+## Input and display changes relinquish the temporary limit synchronously. A different writer wins.
+func wake() -> void:
+	if not idle_cap_eligible.is_valid():
+		return
+	_last_activity_usec = int(clock_usec.call())
+	if _uncapped_limit < 0:
+		return
+	if Engine.max_fps == IDLE_FPS:
+		Engine.max_fps = _uncapped_limit
+	_uncapped_limit = -1
+	_last_usec = 0
+	if _state != "stopped":
+		_measured_live = false
+		_restart("settle")
+
+
+func _idle_frame_limited(now: int) -> bool:
+	if not bool(idle_cap_eligible.call()):
+		wake()
+		return false
+	if _uncapped_limit >= 0:
+		if Engine.max_fps == IDLE_FPS:
+			return true
+		wake()
+		return false
+	if _measured_live and not _judging and (_state == "stopped" or _slow_windows == 0) \
+			and now - _last_activity_usec >= IDLE_DELAY_USEC \
+			and (Engine.max_fps == 0 or Engine.max_fps > IDLE_FPS):
+		_uncapped_limit = Engine.max_fps
+		Engine.max_fps = IDLE_FPS
+		return true
+	return false
+
+
 func _decide(viewport: Viewport, intervals: PackedFloat64Array, target: float) -> void:
+	_measured_live = true
 	var median := _median(intervals)
 	var mean := 0.0
 	var missed := 0
@@ -145,6 +197,7 @@ func _decide(viewport: Viewport, intervals: PackedFloat64Array, target: float) -
 
 
 func _begin(viewport: Viewport) -> void:
+	wake()
 	_base_scale = viewport.scaling_3d_scale
 	_base_policy = _policy(viewport)
 	_forget()
@@ -153,6 +206,7 @@ func _begin(viewport: Viewport) -> void:
 
 ## Home is visible again under the same player setting. Only a step whose gain was measured can return.
 func _uncover(viewport: Viewport) -> void:
+	_measured_live = _done
 	if _judging:
 		_step -= 1
 	if _step > 0:
@@ -172,6 +226,7 @@ func _stop(viewport: Viewport, median: float, miss_share: float, reason: String)
 
 
 func _forget() -> void:
+	_measured_live = false
 	_step = 0
 	_done = false
 	_judging = false

@@ -4,6 +4,8 @@ Reduce CPU and GPU work while the player is reading a menu. Keep the selected ai
 
 UI owns menu visibility and focus. VQ-07h I2 owns Home resolution, UI-FS owns statistics, and UI-34c / DT-11a own the handoff to flight. Rendering and audio own viewport and listener lifetime. AppRoot checks the active screen, controller and outstanding holds before asking the session to resume.
 
+The first implementation covers resolution recovery, Workshop redraw, Hangar selection and statistics, covered Pause controls, and launch preparation. Settled Home also has an opt-in frame-limit experiment. The dated evidence gives the source, acceptance tests, per-host measurements and remaining qualification. [Implementation and results](../research/menu-investigations/2026-12-12-menu-performance/README.md)
+
 ## What to take from the external branch
 
 This plan compares `origin/audit/menu-performance-2026-12-10` at `513eb661a` with local `main` at `15490249f`. The audit started from `330d3a681`. Its six commits contain 21 source findings, 20 follow-up studies, a critical review and diagnostic tools. Use its final review when an earlier proposal disagrees. [Source findings](https://github.com/bultodepapas/OpenRCsimulator/blob/513eb661a19aa33517ae61711496cdbbe97073df/docs/research/menu-investigations/2026-12-10-menu-performance.md) · [Follow-up studies](https://github.com/bultodepapas/OpenRCsimulator/blob/513eb661a19aa33517ae61711496cdbbe97073df/docs/research/menu-investigations/2026-12-10-menu-source-studies.md) · [Final external review](https://github.com/bultodepapas/OpenRCsimulator/blob/513eb661a19aa33517ae61711496cdbbe97073df/docs/research/menu-investigations/2026-12-10-external-review.md)

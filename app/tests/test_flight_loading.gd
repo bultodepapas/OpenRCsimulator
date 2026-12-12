@@ -877,7 +877,7 @@ func _run() -> void:
 		and random_app.natural_random_screen != null and random_app.flight_creations == 0
 		and random_app.home_flight_preparation.get("drained", false))
 	random_app.close_natural_random()
-	var can_retry := not random_app.home.fly_button.disabled
+	var can_retry: bool = not random_app.home.fly_button.disabled
 	if can_retry:
 		random_app.home.fly_button.pressed.emit()
 	var retry_finished := await _wait_idle(random_app)

@@ -138,6 +138,10 @@ func is_drained() -> bool:
 	return not scene_busy() and not _trim_owned
 
 
+func work_pending() -> bool:
+	return scene_busy() or (_trim_owned and not _trim_complete)
+
+
 func snapshot() -> Dictionary:
 	var result := _stats.duplicate()
 	result.merge({mode = mode, scene_active = scene_busy(), trim_active = _trim_owned, trim_ready = _trim_complete,

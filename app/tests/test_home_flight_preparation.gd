@@ -5,8 +5,27 @@ const Preparation := preload("res://ui/home_flight_preparation.gd")
 const Broker := preload("res://ui/home_preview_resources.gd")
 const SceneLoad := preload("res://ui/flight_scene_load.gd")
 
+class PreparationShell extends "res://app_root.gd":
+	func _ready() -> void:
+		set_process(false) # the test drives only the production preparation step
+
+class FixedWingHome extends "res://ui/screen.gd":
+	var activity_id := ""
+	var aircraft_id: String = preload("res://app_state/aircraft_catalog.gd").DEFAULT_ID
+	var battery_mode := "ideal"
+
+class SettledPreview extends Node3D:
+	var preview_pending := false
+	var presentation_pending := false
+
 class CountedPreparation extends "res://ui/home_flight_preparation.gd":
 	var reads := 0
+	var eligible_ticks := 0
+	func tick(eligible: bool, preview_pending: bool, path: String, aircraft_id: String) -> void:
+		if eligible and not preview_pending and not path.is_empty():
+			eligible_ticks += 1
+		super(eligible, preview_pending, path, aircraft_id)
+
 	func snapshot() -> Dictionary:
 		reads += 1
 		return super()
@@ -103,13 +122,19 @@ func _wait_drained(prep: Node) -> void:
 		await process_frame
 
 func _run() -> void:
-	var app := preload("res://app_root.gd").new()
+	var app := PreparationShell.new()
+	root.add_child(app)
+	app.has_home = true
+	app.screens.push("home", FixedWingHome.new())
+	app.home_scene = SettledPreview.new()
+	app.add_child(app.home_scene)
+	app.window_focus_probe = func() -> bool: return true
 	var counted := CountedPreparation.new()
 	app._home_flight_preparation = counted
 	app.home_flight_prefetch_mode = "scene"
 	for _frame in 600:
 		app._tick_home_flight_preparation()
-	_check("600 ordinary frames build zero diagnostic snapshots", counted.reads == 0)
+	_check("600 eligible Home frames build zero diagnostic snapshots", counted.eligible_ticks == 600 and counted.reads == 0)
 	var first: Dictionary = app.home_flight_preparation
 	first.trim_cache.clear()
 	counted.mark_home_drawn()
