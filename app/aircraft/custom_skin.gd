@@ -17,7 +17,10 @@ const TIMBER_LIGHTING_PAINT_IDENTITY := "53f22b761f7df22df02c0593226179d84d17c68
 const TIMBER_CURRENT_PAINT_IDENTITY := "1a04e53e9008d342725786220669196714a0e221d5bbe69b2e2ad056a0f31bec"
 # Reviewed old-template/current-model pairs retain identical paint surfaces and UVs.
 const STIK_LEGACY_PAINT_IDENTITY := "2ef3a67e9501f9f85c80f795303ac8cd49f3449563dfbc83e351e7e2dfc0d94b"
-const STIK_CURRENT_PAINT_IDENTITY := "1e95c2880ca8cf3a4bf5a8d14f5457ad2e7fbeced0311fe00833ff6eead0a159"
+const STIK_CURRENT_PAINT_IDENTITY := "7a266dac7cf607e9211fd86215c714902288f48f405e8552e0622556f447a6e7"
+# The film bake preserves the distributed electric kit UVs and all covering pixels.
+const ELECTRIC_STIK_TEMPLATE_IDENTITY := "1bbbc6972fb9c65b9308f04bdb57926fccd74403c002284584133c424fd0c30a"
+const ELECTRIC_STIK_CURRENT_PAINT_IDENTITY := "34b6768cd84cf8afed5d6c10b3edc89333ac9cb1f4ce281e5eedbf5069c946d9"
 const EXTRA_LEGACY_PAINT_IDENTITY := "7140c5cd31758a880f955bb13016a300847aee448e24692d2dd1b0cea00478d6"
 # 2026-11-18: the e300-07..13 cowl, gear and fitting details (from 273a7e4c0) add paint surfaces (canopy frame,
 # cowl face and lips, which now carry the (y, z) UVs the adapter keeps) and refine others, 14 -> 17. The Extra's
@@ -315,6 +318,8 @@ static func _compatible_paint_template(visual_family: String, template_identity:
 	if _compatible_timber_template(visual_family, template_identity, actual_identity): return true
 	if visual_family == "jensen-das-ugly-stik-60":
 		return template_identity == STIK_LEGACY_PAINT_IDENTITY and actual_identity == STIK_CURRENT_PAINT_IDENTITY
+	if visual_family == "stik-electric-6s":
+		return template_identity == ELECTRIC_STIK_TEMPLATE_IDENTITY and actual_identity == ELECTRIC_STIK_CURRENT_PAINT_IDENTITY
 	if visual_family == "gp-extra-300s-60":
 		return template_identity == EXTRA_LEGACY_PAINT_IDENTITY and actual_identity == EXTRA_CURRENT_PAINT_IDENTITY
 	return false

@@ -2,7 +2,7 @@
 extends RefCounted
 
 const BASIC_STIK := "jensen-das-ugly-stik-60"
-const BASIC_STIK_MANIFEST := "70946d0e1f02eab493645a7dd31b124c10f2d890407bc2c36e446061fdabd51f"
+const BASIC_STIK_MANIFEST := "7c43527a3e8b763723b2cce6c307a60c25f09d0867218b4cef5516fec31b8420"
 const STIK_HUB := Vector3(0.0, -0.005, -0.408276)
 const X99_NOSE := Vector3(0.005990, 0.008751, -0.300727)
 const LENS_AHEAD_M := 0.040
@@ -17,7 +17,7 @@ const NOSES := {
 	# Both builders place the shaft at equipment.prop_z/shaft_y. The glow drive nut
 	# projects 22 mm beyond the hub. The electric uses its own adapter and blade geometry.
 	BASIC_STIK: {sha = BASIC_STIK_MANIFEST, station = STIK_HUB},
-	"stik-electric-6s": {sha = "27523d28e1fa9ec026d8e2c2655a7d237ee4d70d8a18babd6d51332d0651209d", station = STIK_HUB},
+	"stik-electric-6s": {sha = "1fe1f3e6d2e19f2a1e724f60134df7e4d48b3ba90bfe58acf90720396f4022db", station = STIK_HUB},
 	# Measured foremost spinner vertex of the owner's Extra 300 EP visual, in model coordinates.
 	"extra-300-electric": {sha = "8ab44abe7f2a3b3ed4d05d04fd61753fc1ed4f76fc1e2b3b66a0203e84f4496f",
 		station = Vector3(0.000000075, 0.034150, -0.176575273)},

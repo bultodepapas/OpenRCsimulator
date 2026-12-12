@@ -64,7 +64,7 @@ python3 research/aircraft-editor/build_descriptors.py
 python3 tools/godot/run_checked.py --require-text 'Stik covering matches' -- "$(app/get-godot.sh)" --headless --path app --script res://tests/test_stik_film_normals.gd
 ```
 
-Commit the image, the stock and electric model manifests, customization bindings and corresponding Workshop descriptors together. The registry verifies the baked resource as a model dependency. A Workshop variant saved against an older identity must be recreated from the current stock configuration before flight. The original recipe also serves standalone builder calls when the image is unavailable. [First-use measurement](../../../docs/research/god-test/2026-12-12-multicore-render-thread.md#first-use-ugly-stik-covering)
+Commit the image, the stock and electric model manifests, customization bindings and corresponding Workshop descriptors together. The registry verifies the baked resource as a model dependency. A Workshop variant saved against an older identity must be recreated from the current stock configuration before flight. The original recipe also serves standalone builder calls when the image is unavailable. Check the glow and electric front-camera manifest pins and the distributed paint kits after changing model identity. Retain a kit only after verifying its paint surfaces and UVs. [Stock nose mounts](../../../app/render/camera/fpv_stock_mounts.gd) · [Paint compatibility](../../../app/aircraft/custom_skin.gd). [First-use measurement](../../../docs/research/god-test/2026-12-12-multicore-render-thread.md#first-use-ugly-stik-covering)
 
 ## O.S. 61 SF engine (US-V13)
 

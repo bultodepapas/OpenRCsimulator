@@ -120,7 +120,8 @@ func _run_case(case_name: String, pack_path: String) -> void:
 			_check("electric model resolves from packaged source proofs", electric.get("ok", false), str(electric.get("errors", [])))
 			var companion: Dictionary = OverlayCustomization.describe("stik-electric-6s")
 			_check("electric companion resolves with packaged presentation proofs", companion.get("ok", false), str(companion.get("errors", [])))
-			_check("electric paint resolves with packaged adapter proofs", not ElectricSkin.identity(ElectricSkin.FAMILY).is_empty() and CustomSkin.base_identity(ElectricSkin.FAMILY) == ElectricSkin.identity(ElectricSkin.FAMILY))
+			_check("electric paint resolves with packaged adapter proofs", ElectricSkin.identity(ElectricSkin.FAMILY) == CustomSkin.ELECTRIC_STIK_CURRENT_PAINT_IDENTITY
+				and CustomSkin.base_identity(ElectricSkin.FAMILY) == CustomSkin.ELECTRIC_STIK_TEMPLATE_IDENTITY)
 		elif case_name == "electric_missing_proof":
 			_check("electric model rejects an omitted packaged proof", not electric.get("ok", false) and _has_code(electric, "MODEL_PACKAGE_PROOF_MISSING"), str(electric))
 		else:
