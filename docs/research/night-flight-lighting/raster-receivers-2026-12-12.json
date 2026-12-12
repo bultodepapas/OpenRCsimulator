@@ -1,14 +1,33 @@
 {
   "date": "2026-12-12",
   "source_commit": "4aea8e32d6da54a40375f98e17152b23d883f636",
-  "runtime_archive_sha256": "52ef41262310cb953fc0138591c75b8c5af010ee9cfc1b1e97d77216c8626e24",
+  "archives": {
+    "render_fixtures": {
+      "sha256": "52ef41262310cb953fc0138591c75b8c5af010ee9cfc1b1e97d77216c8626e24",
+      "paths": [
+        "app",
+        "tools/godot",
+        "tools/testqueue"
+      ]
+    },
+    "full_aircraft_inputs": {
+      "sha256": "04f774f72f0f36d3a5c7a706b9f9ca131a74af4d0e5bca7dcd8d7b9c41541a9b",
+      "additional_paths": [
+        "assets/aircraft",
+        "app/native/kernel"
+      ],
+      "installed_linux_kernel_sha256": "d2f5a8d03d7d612cfa3713900cd5c1b7eb158d637ad97c7fbb36faa1d2b1d693"
+    }
+  },
   "host": "PRIMIS",
   "engine": "Godot 4.8.beta2.official.cafc17a19",
   "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
   "scope": "Functional checks. Rendered fixtures use ray tracing off. Headless checks verify control and scene behavior.",
+  "preparation": "The first flight-control attempt omitted aircraft authoring inputs. The full-input archive supplies the pinned geometry and an installed Linux kernel for flight tests.",
   "checks": [
     {
       "script": "res://tests/test_club_fixture_receivers.gd",
+      "source_archive_sha256": "52ef41262310cb953fc0138591c75b8c5af010ee9cfc1b1e97d77216c8626e24",
       "driver": "vulkan",
       "outcome": "PASSED",
       "teardown": "CONFIRMED",
@@ -30,7 +49,53 @@
       ]
     },
     {
+      "script": "res://tests/test_aircraft_light_control.gd",
+      "source_archive_sha256": "04f774f72f0f36d3a5c7a706b9f9ca131a74af4d0e5bca7dcd8d7b9c41541a9b",
+      "driver": "headless",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "engine_log_sha256": "b090d6d0294fe1f8d859a91aa8999cfeca660cb78a8c61f32d39d4a00508f490",
+      "completion": "FW-35c aircraft light control: 267 checks, 0 failed"
+    },
+    {
+      "script": "res://tests/test_creator_flow.gd",
+      "source_archive_sha256": "04f774f72f0f36d3a5c7a706b9f9ca131a74af4d0e5bca7dcd8d7b9c41541a9b",
+      "driver": "headless",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "engine_log_sha256": "afa346d87552cd4a7c69d36192f8ce7cfc6e2f05c8fc0fe24bc83400bbff1193",
+      "completion": "Creator flow: 0 failures"
+    },
+    {
+      "script": "res://tests/test_rcv_ground_effects.gd",
+      "source_archive_sha256": "04f774f72f0f36d3a5c7a706b9f9ca131a74af4d0e5bca7dcd8d7b9c41541a9b",
+      "driver": "opengl3",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "engine_log_sha256": "2d86e00beede49668568bff519eee095b24f679f433263c12beb7620f62a4f34",
+      "device": "OpenGL API 4.6 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Intel - Mesa Intel(R) UHD Graphics 630 (CFL GT2)",
+      "pixels": [
+        1920,
+        1080
+      ],
+      "completion": "RCV ground effects: 105 checks, 0 failures",
+      "measurements": [
+        "MT8 rear receiver linear RGB (gray, factory orange): [[(0.0, 0.0, 0.0), (0.0, 0.0, 0.0)], [(0.155926, 0.0, 0.0), (0.502887, 0.0, 0.0)], [(0.116971, 0.135412, 0.174647), (0.381326, 0.07036, 0.006512)], [(0.0, 0.0, 0.0), (0.0, 0.0, 0.0)]]",
+        "MT8 low beam plume RGB (dust, exhaust; lit/unlit side): [[(0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)], [(0.014444, 0.014444, 0.011612), (0.0, 0.0, 0.0), (0.01096, 0.01096, 0.01096), (0.0, 0.0, 0.0)], [(0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)]]"
+      ]
+    },
+    {
+      "script": "res://tests/test_ui_home_preview_cache.gd",
+      "source_archive_sha256": "04f774f72f0f36d3a5c7a706b9f9ca131a74af4d0e5bca7dcd8d7b9c41541a9b",
+      "driver": "headless",
+      "outcome": "PASSED",
+      "teardown": "CONFIRMED",
+      "engine_log_sha256": "6aadd1e37683e5a7d848f44fb43736b381a347eb316af5b42b2a95ac8e7b5ff9",
+      "completion": "Home preview cache: 139 checks, 0 failed"
+    },
+    {
       "script": "res://tests/test_landscape_lighting.gd",
+      "source_archive_sha256": "52ef41262310cb953fc0138591c75b8c5af010ee9cfc1b1e97d77216c8626e24",
       "driver": "opengl3",
       "outcome": "PASSED",
       "teardown": "CONFIRMED",
@@ -48,6 +113,7 @@
     },
     {
       "script": "res://tests/test_lighting_spill_receivers.gd",
+      "source_archive_sha256": "52ef41262310cb953fc0138591c75b8c5af010ee9cfc1b1e97d77216c8626e24",
       "driver": "vulkan",
       "outcome": "PASSED",
       "teardown": "CONFIRMED",

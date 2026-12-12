@@ -8,7 +8,7 @@ Reviewed on 2026-12-12 against the project’s official Godot 4.8-beta2 pin. Sou
 
 ## Implementation and verification
 
-The removable kit is available in fixed-wing Workshop builds and admitted Creator trials. Factory optics and removable hardware have independent ownership. The preview can show the same installed lamp powered or unpowered at either time of day. The fitted lamp and its receiving light share the aperture. The Stik fits a 3 mm lens. Its daylight comparison shows the same wing and camera with the kit absent, fitted and off, then on. [Daylight comparison](../research/night-flight-lighting/fitted-wingtip-2026-12-12.jpg). [Player controls](../AIRCRAFT-LIGHTING.md#fit-or-remove-bulbs) · [Geometry checks](../../app/tests/test_lighting_physical_geometry.gd)
+The removable kit is available in fixed-wing Workshop builds and admitted Creator trials. Factory optics and removable hardware have independent ownership. The preview can show the same installed lamp powered or unpowered at either time of day. The fitted lamp and its receiving light share the aperture. The Stik fits a 3 mm lens. The daylight comparison holds both cameras at the same pose across installation and power changes. Reproduce it on a rendered display with `test_lighting_bulb_pixels.gd -- --capture-fitted-led=<absolute-directory>`. [Daylight comparison](../research/night-flight-lighting/fitted-wingtip-2026-12-12.jpg) · [Player controls](../AIRCRAFT-LIGHTING.md#fit-or-remove-bulbs) · [Geometry checks](../../app/tests/test_lighting_physical_geometry.gd)
 
 | Matched test at 1920×1080, Compatibility on Mesa llvmpipe | Observed result in linear RGB |
 | --- | --- |

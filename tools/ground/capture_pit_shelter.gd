@@ -44,9 +44,18 @@ func _run() -> void:
 		push_error(str(layout.errors))
 		quit(1)
 		return
-	var shelter: Dictionary = layout.scenery.groups[0].placements[0]
-	var origin: Vector3 = Frames.ned_to_render([shelter.north, shelter.east, 0.0])
-	var east_shelter: Dictionary = layout.scenery.groups[0].placements[1]
+	var placements: Array = []
+	for group: Dictionary in layout.scenery.groups:
+		if group.id == "pit-shelters":
+			placements = group.placements.duplicate()
+	if placements.size() != 2:
+		push_error("Expected two club pit shelter placements")
+		quit(1)
+		return
+	placements.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.east < b.east)
+	var west_shelter: Dictionary = placements[0]
+	var east_shelter: Dictionary = placements[1]
+	var origin := Frames.ned_to_render([west_shelter.north, west_shelter.east, 0.0])
 	var east_origin := Frames.ned_to_render([east_shelter.north, east_shelter.east, 0.0])
 	var world := Field.build(loaded.field)
 	viewport.add_child(world)
@@ -62,6 +71,11 @@ func _run() -> void:
 	var views := [
 		["west_aisle", origin + Vector3(-12.1, 1.62, -1.65), origin + Vector3(0.9, 1.75, 0.35), 60.0],
 		["east_aisle", east_origin + Vector3(12.1, 1.62, -1.65), east_origin + Vector3(-0.9, 1.75, 0.35), 60.0],
+		["west_exterior", origin + Vector3(-19, 2.85, -9), origin + Vector3(-1.5, 1.5, 0), 54.0],
+		["east_exterior", east_origin + Vector3(19, 2.85, -9), east_origin + Vector3(1.5, 1.5, 0), 54.0],
+		["east_eave", east_origin + Vector3(3.0, 2.35, -4.2), east_origin + Vector3(3.5, 3.1, -2.4), 48.0],
+		["east_foot", east_origin + Vector3(3.05, 0.57, -3.65), east_origin + Vector3(3.5, 0.23, -2.4), 46.0],
+		["east_bench", east_origin + Vector3(-9.4, 1.46, 0.0), east_origin + Vector3(-11.2, 0.91, 1.45), 54.0],
 		["service_cradle", origin + Vector3(10.25, 1.31, -0.1), origin + Vector3(11.4, 1.18, 1.4), 45.0],
 		["front", origin + Vector3(1.8, 2.2, -9.0), origin + Vector3(0, 1.95, 0), 66.0],
 		["roof", origin + Vector3(2.0, 8.0, -4.5), origin + Vector3(0, 3.1, 0), 62.0],
