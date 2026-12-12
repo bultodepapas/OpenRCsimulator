@@ -107,6 +107,25 @@ func _test_removable_packages() -> void:
 	_check("removal retains only factory optics and one beam per declared landing aperture",
 		stock.get_child_count() == 5 and stock_nav.mesh is QuadMesh and stock_nav.basis.y.is_equal_approx(Vector3.LEFT)
 		and is_equal_approx(beam_l.light_energy + beam_r.light_energy, Lights.LANDING_ENERGY))
+	# Exercise both builders through attach() with a valid body and two factory apertures.
+	wing.mesh = BoxMesh.new()
+	(wing.mesh as BoxMesh).size = Vector3(0.9, 0.04, 0.18)
+	plane.remove_meta("lighting_layout")
+	for installation: String in ["legacy", "fitted", "none"]:
+		for paired: bool in [true, false]:
+			var anchors: Dictionary = plane.get_meta("light_anchors")
+			anchors.landing_right.enabled = paired
+			stock = Lights.attach(plane, {}, installation)
+			var primary := stock.get_node("landing_light") as SpotLight3D
+			var bound: Array = stock.get_meta("light_bindings").landing
+			var spots := bound.filter(func(node: Node3D) -> bool: return node is SpotLight3D)
+			_check("%s distributes the rated output over %d installed beams" % [installation, 2 if paired else 1],
+				spots.size() == (2 if paired else 1) and spots.all(func(node: SpotLight3D) -> bool:
+					return is_equal_approx(node.light_energy, 0.02 / spots.size()) and is_equal_approx(node.spot_attenuation, 2.0)
+						and is_equal_approx(node.spot_range, 80.0) and is_equal_approx(node.spot_angle, 16.0)))
+			Lights.set_mode(stock, "nav")
+			_check(installation + " NAV switches off the landing aperture", not primary.is_visible_in_tree())
+			stock.free()
 	plane.free()
 
 

@@ -17,6 +17,7 @@ const ParkedAircraft = preload("res://scenery/parked_aircraft.gd")
 const Population = preload("res://scenery/population.gd")
 const ImportedVegetation = preload("res://scenery/imported_vegetation.gd")
 const VegetationPlacement = preload("res://scenery/vegetation_placement.gd")
+const PitShelterVerge = preload("res://scenery/pit_shelter_verge.gd")
 const ImportedHedge = preload("res://scenery/imported_hedge.gd")
 const SupportSurfaces = preload("res://scenery/support_surfaces.gd")
 const Palette = preload("res://scenery/palette.gd")
@@ -640,8 +641,8 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 			kit = MeshKit.new()
 			# MeshKit bakes placement into the vertices. Keep the original horizontal
 			# frame so stains, roof panels and grain follow this building's axes.
-			pit_shelter_kits[damage_id] = {kit = kit,
-				frame = Vector4(xf.origin.x, xf.origin.z, xf.basis.x.x, xf.basis.x.z)}
+			pit_shelter_kits[damage_id] = {kit = kit, xf = xf, seed = pl.seed,
+				footprint_id = "%s:%d:%s" % [group.id, placement_index, prefab]}
 		else:
 			kit = _kit(cells, _cell(pl.north, pl.east))
 	var damage_first := kit.verts.size() if kit != null else 0
@@ -808,6 +809,8 @@ static func _advance_fleet(context: _SceneryBuild) -> void:
 
 
 static func _build_vegetation(context: _SceneryBuild) -> void:
+	context.vegetation_triangles += PitShelterVerge.append(context.vegetation_batches,
+		context.pit_shelter_kits, context.field, context.scenery, context.lake, context.quality)
 	var vegetation := ImportedVegetation.build(context.vegetation_batches, false, {
 		tree_wind = bool(context.opts.get("tree_wind", true)),
 		tree_cell_size_m = context.opts.get("tree_cell_size_m", 0),
@@ -894,7 +897,8 @@ static func _advance_shelter(context: _SceneryBuild) -> void:
 	var shelter: Dictionary = context.pit_shelter_kits[shelter_id]
 	var kit: MeshKit = shelter.kit
 	var material := context.shelter_material.duplicate(false) as ShaderMaterial
-	material.set_shader_parameter("shelter_frame", shelter.frame)
+	var xf: Transform3D = shelter.xf
+	material.set_shader_parameter("shelter_frame", Vector4(xf.origin.x, xf.origin.z, xf.basis.x.x, xf.basis.x.z))
 	var node := MeshInstance3D.new()
 	node.name = "PitShelter_" + shelter_id.replace(":", "_")
 	node.mesh = kit.to_mesh(material)

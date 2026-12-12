@@ -1,6 +1,7 @@
 extends SceneTree
 ## FW-RGB-17D.1: measure direct spill on an exposed and an occluded opaque receiver.
 
+const FieldLights := preload("res://render/world/field_lights.gd")
 const Lights := preload("res://render/world/aircraft_lights.gd")
 const Vfx := preload("res://render/lighting/lighting_vfx.gd")
 const Rig := preload("res://render/lighting/aircraft_lighting_rig_3d.gd")
@@ -93,6 +94,7 @@ func _run() -> void:
 	vfx.dispose()
 	actor.free()
 	await _check_fitted_navigation()
+	await _check_landing_beam()
 	_viewport.free()
 	await process_frame
 	print("Aircraft spill receiver pixels: %d checks, %d failed" % [_checks, _failures])
@@ -197,6 +199,66 @@ func _check_fitted_navigation() -> void:
 	rig.dispose()
 	rig.free()
 	aircraft.free()
+
+
+## The aircraft moves around the same matte patch. The camera and receiver normal stay fixed.
+func _check_landing_beam() -> void:
+	var env := _viewport.world_3d.environment
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	var aircraft := Node3D.new()
+	_viewport.add_child(aircraft)
+	aircraft.set_meta("light_anchors", {"landing": {"position": Vector3.ZERO}})
+	var kit := Lights.attach(aircraft, {}, "none")
+	var beam := kit.get_node("landing_light") as SpotLight3D
+	Lights.set_mode(kit, "off")
+	var dark := await _landing_red()
+	Lights.set_mode(kit, "all")
+	_place_beam(aircraft, beam, 0.25, 0.0)
+	var near_red := (await _landing_red()) - dark
+	_place_beam(aircraft, beam, 0.5, 0.0)
+	var axial := (await _landing_red()) - dark
+	_place_beam(aircraft, beam, 0.5, 8.0)
+	var inner := (await _landing_red()) - dark
+	_place_beam(aircraft, beam, 0.5, 18.0)
+	var outside := (await _landing_red()) - dark
+	var angular := FieldLights.angular_transport(cos(deg_to_rad(8.0)), 16.0, 1.0)
+	_check("doubling landing-light distance retains one quarter of the receiver signal",
+		near_red > 0.04 and near_red < 0.95 and absf(axial / maxf(near_red, 0.0001) - 0.25) < 0.025)
+	_check("the landing beam fades inside its cone and extinguishes outside 16 degrees",
+		absf(inner / maxf(axial, 0.0001) - angular) < 0.08 and absf(outside) < 0.001)
+
+	# Lock a second exposure for the entire approach sweep, including its OFF reference.
+	env.tonemap_exposure = 2048.0
+	Lights.set_mode(kit, "off")
+	var approach_dark := await _landing_red()
+	Lights.set_mode(kit, "all")
+	var samples := PackedFloat64Array()
+	for distance: float in [10.0, 20.0, 40.0, 81.0]:
+		_place_beam(aircraft, beam, distance, 0.0)
+		samples.append((await _landing_red()) - approach_dark)
+	var reference := FieldLights.radial_transport(10.0, 80.0, 2.0)
+	for index in [1, 2]:
+		var expected := FieldLights.radial_transport(10.0 * pow(2.0, index), 80.0, 2.0) / reference
+		_check("approach receiver at %d m matches finite inverse-square transport" % (10 * (1 << index)),
+			samples[0] > 0.04 and samples[0] < 0.95 and absf(samples[index] / maxf(samples[0], 0.0001) / expected - 1.0) < 0.12)
+	_check("the approach beam extinguishes beyond its 80 m range", absf(samples[3]) < 0.001)
+	print(JSON.stringify({"mode": "landing beam", "renderer": RenderingServer.get_current_rendering_method(),
+		"near_red": near_red, "axial_red": axial, "eight_deg_red": inner, "outside_red": outside,
+		"approach_red_10_20_40_81_m": Array(samples)}))
+	aircraft.free()
+
+
+func _place_beam(aircraft: Node3D, beam: SpotLight3D, distance: float, angle_deg: float) -> void:
+	# The source is always 30 degrees from the card normal and clear of the camera ray.
+	var to_source := Vector3(-0.5, sqrt(0.75), 0.0)
+	var axis := (-to_source).rotated(Vector3.BACK, deg_to_rad(angle_deg))
+	aircraft.basis = Basis.looking_at(axis, Vector3.FORWARD) * beam.basis.inverse()
+	aircraft.position = EXPOSED + distance * to_source
+
+
+func _landing_red() -> float:
+	var frame := await _read_image()
+	return _rgb(frame, EXPOSED).x if frame != null else 0.0
 
 
 func _create_scene() -> void:

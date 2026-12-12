@@ -100,6 +100,11 @@ static func _pit_shelter(k: MeshKit, seed: int) -> Array:
 	var depth := 5.0
 	var front_h := 3.2
 	var back_h := 2.7
+	var slope := (back_h - front_h) / depth
+	var roof_mid := (front_h + back_h) * 0.5 + 0.20
+	var rafter_depth := 0.14
+	# The sheet underside is 50 mm below the roof datum. A 50 mm purlin rests on the rafter.
+	var rafter_mid := roof_mid - 0.05 - 0.05 - rafter_depth * 0.5
 	# The top and exposed edges share the concrete aggregate at physical scale.
 	k.block(Vector3(length + 0.6, 0.1, depth + 0.6), Vector3.ZERO, PIT_SLAB_FACE)
 	# Fine saw cuts divide the existing slab without adding a raised border.
@@ -114,35 +119,32 @@ static func _pit_shelter(k: MeshKit, seed: int) -> Array:
 		# Blue tags select lengthwise photographed timber only for these structural posts.
 		var timber := Color(0.0, 0.0, 0.90 + 0.10 * Palette.hash01(seed, i, 31))
 		for post_z: float in [-depth * 0.5 + 0.1, depth * 0.5 - 0.1]:
-			var post_height := (front_h if post_z < 0.0 else back_h) - 0.04
-			k.block(Vector3(0.16, post_height, 0.16),
-				Vector3(x, 0.14, post_z), timber, timber)
+			var frame_h := front_h if post_z < 0.0 else back_h
+			var rail_y := frame_h + 0.05
+			var post_height := rail_y - 0.10 - 0.14
+			_pit_shell(k, Vector3(x, 0.14, post_z), Vector2(0.16, 0.16), Vector2(0.16, 0.16), post_height, timber)
 			# A raised steel standoff keeps the timber clear of standing water on the slab.
 			k.box(Vector3(0.21, 0.015, 0.21), Vector3(x, 0.1075, post_z), PIT_ZINC)
 			for face: float in [-1.0, 1.0]:
 				_pit_post_shoe(k, x, post_z, face)
-			# Both post rows transfer longitudinal loads into their rails. The lean
-			# changes at the centre rather than repeating one rake for 28 m.
-			var frame_h := front_h if post_z < 0.0 else back_h
-			var brace_timber := Color(1.0, 0.5, 0.0) if brace_direction > 0.0 else Color(0.0, 0.5, 1.0)
-			k.beam(Vector3(x, frame_h - 0.6, post_z),
-				Vector3(x + brace_direction * 0.5, frame_h + 0.05, post_z),
-				0.08, brace_timber)
-			_pit_roof_joint(k, x, frame_h + 0.05, post_z, brace_direction)
-		# A transverse rafter spans the two longitudinal rails at each frame.
-		# The rafter bears on the lengthwise rails and stays below the roof sheet.
-		# Rafter tails carry the fascia and rear gutter across the overhang.
-		k.beam(Vector3(x, front_h + 0.087, -depth * 0.5 - 0.37),
-			Vector3(x, back_h + 0.013, depth * 0.5 + 0.37), 0.14, Color(0.0, 0.77, 0.0))
-	k.beam(Vector3(-length * 0.5, front_h + 0.05, -depth * 0.5 + 0.1), Vector3(length * 0.5, front_h + 0.05, -depth * 0.5 + 0.1), 0.2, Color(0.88, 0.0, 0.0))
-	k.beam(Vector3(-length * 0.5, back_h + 0.05, depth * 0.5 - 0.1), Vector3(length * 0.5, back_h + 0.05, depth * 0.5 - 0.1), 0.2, Color(0.85, 0.0, 0.0))
+			_pit_knee_brace(k, x, rail_y - 0.10, post_z, brace_direction)
+			var seat_y := rafter_mid + slope * post_z - rafter_depth * 0.5
+			_pit_roof_joint(k, x, rail_y, post_z, seat_y, slope, i == 2 or i == 4 or i == 6)
+		# The aisle-side hangers receive the rafter ends. The outboard tails carry the fascia and gutter.
+		var tail_z := depth * 0.5 + 0.37
+		var outer_z := depth * 0.5
+		var inner_z := outer_z - 0.20
+		_pit_rafter(k, x, rafter_mid, slope, rafter_depth, -tail_z, -outer_z, true, false)
+		_pit_rafter(k, x, rafter_mid, slope, rafter_depth, -inner_z, inner_z, false, false)
+		_pit_rafter(k, x, rafter_mid, slope, rafter_depth, outer_z, tail_z, false, true)
+	_pit_spliced_rail(k, length, front_h + 0.05, -depth * 0.5 + 0.1, seed)
+	_pit_spliced_rail(k, length, back_h + 0.05, depth * 0.5 - 0.1, seed + 1)
 	# Folded standing-seam roof overhangs 0.4 m front/back and 0.3 m at the ends.
 	var y0 := front_h + 0.2
 	var y1 := back_h + 0.2
 	var hx := length * 0.5 + 0.3
 	var z0 := -depth * 0.5 - 0.4
 	var z1 := depth * 0.5 + 0.4
-	var slope := (y1 - y0) / (depth)
 	var yf := y0 - 0.4 * slope
 	var yb := y1 + 0.4 * slope
 	# Folded standing seams are part of the sheet, with sloping shoulders and a
@@ -168,9 +170,11 @@ static func _pit_shelter(k: MeshKit, seed: int) -> Array:
 	k.quad(Vector3(-hx, yf - 0.05, z0), Vector3(hx, yf - 0.05, z0),
 		Vector3(hx, yb - 0.05, z1), Vector3(-hx, yb - 0.05, z1), PIT_ROOF_UNDER)
 	for purlin_z: float in [-1.55, 0.0, 1.55]:
-		var purlin_y := lerpf(yf, yb, (purlin_z - z0) / (z1 - z0)) - 0.10
-		k.beam(Vector3(-length * 0.5, purlin_y, purlin_z),
-			Vector3(length * 0.5, purlin_y, purlin_z), 0.10, Color(0.81, 0.0, 0.0))
+		var purlin_y := roof_mid + slope * purlin_z - 0.075
+		var saved := k.xf
+		k.xf = saved * Transform3D(Basis(Vector3.RIGHT, -atan(slope)), Vector3(0, purlin_y, purlin_z))
+		k.box(Vector3(length + 0.14, 0.05, 0.10), Vector3.ZERO, Color(0.81, 0.0, 0.0), true)
+		k.xf = saved
 	# Fascia butt joints land on the rafter tails. Both the exterior face and lower return are visible.
 	for bay in 8:
 		var left := -hx if bay == 0 else -length * 0.5 + bay * length / 8.0 + 0.002
@@ -290,27 +294,87 @@ static func _pit_gutter_bottom(k: MeshKit, left: float, right: float, y: float, 
 	_pit_sheet(k, Vector3(left, y, back), Vector3(left, y, front), Vector3(right, y, front), Vector3(right, y, back))
 
 
-## A folded seat plate and flush fasteners tie the rafter, rail, and post
-## together. The small strap marks the brace termination on the rail face.
-static func _pit_roof_joint(k: MeshKit, x: float, y: float, post_z: float, brace_direction: float) -> void:
+## Mating bevels join four lengths of sawn timber above the alternate posts.
+static func _pit_spliced_rail(k: MeshKit, length: float, y: float, z: float, seed: int) -> void:
+	for member in 4:
+		var left := -length * 0.5 + member * length * 0.25
+		var right := left + length * 0.25
+		var left_bevel := 0.19 if member > 0 else 0.0
+		var right_bevel := 0.19 if member < 3 else 0.0
+		left += 0.0015 if member > 0 else -0.08
+		right -= 0.0015 if member < 3 else -0.08
+		var a := Vector3(left + left_bevel, y - 0.10, z - 0.10)
+		var b := Vector3(right + right_bevel, y - 0.10, z - 0.10)
+		var c := Vector3(right - right_bevel, y + 0.10, z - 0.10)
+		var d := Vector3(left - left_bevel, y + 0.10, z - 0.10)
+		var width := Vector3.BACK * 0.20
+		var timber := Color(0.73 + 0.24 * Palette.hash01(seed, member, 83), 0, 0)
+		k.quad(d, c, b, a, timber)
+		k.quad(a + width, b + width, c + width, d + width, timber)
+		k.quad(a, b, b + width, a + width, timber)
+		k.quad(d + width, c + width, c, d, timber)
+		k.quad(a + width, d + width, d, a, timber)
+		k.quad(b, c, c + width, b + width, timber)
+
+
+## Plumb-cut stock. The main span and the two tails terminate at the rail faces.
+static func _pit_rafter(k: MeshKit, x: float, mid_y: float, slope: float, depth: float,
+		z0: float, z1: float, cap_start: bool, cap_end: bool) -> void:
+	var half_width := Vector3.RIGHT * 0.07
+	var height := Vector3.UP * depth
+	var a := Vector3(x, mid_y + slope * z0 - depth * 0.5, z0) - half_width
+	var b := a + half_width * 2.0
+	var c := b + Vector3(0, slope, 1) * (z1 - z0)
+	var d := c - half_width * 2.0
+	var timber := Color(0.0, 0.77, 0.0)
+	k.quad(a, b, c, d, timber)
+	k.quad(d + height, c + height, b + height, a + height, timber)
+	k.quad(a, d, d + height, a + height, timber)
+	k.quad(c, b, b + height, c + height, timber)
+	if cap_start:
+		k.quad(b, a, a + height, b + height, timber)
+	if cap_end:
+		k.quad(d, c, c + height, d + height, timber)
+
+
+## The heel is plumb against the post and the toe is cut level to the rail soffit.
+static func _pit_knee_brace(k: MeshKit, x: float, soffit_y: float, z: float, direction: float) -> void:
+	var saved := k.xf
+	k.xf = saved * Transform3D(Basis.from_scale(Vector3(direction, 1, 1)), Vector3(x, soffit_y, z))
+	var a := Vector3(0.08, -0.70, 0.055)
+	var b := Vector3(0.62, 0.0, 0.055)
+	var c := Vector3(0.48, 0.0, 0.055)
+	var d := Vector3(0.08, -0.518, 0.055)
+	var width := Vector3.FORWARD * 0.11
+	var timber := Color(1.0, 0.5, 0.0) if direction > 0.0 else Color(0.0, 0.5, 1.0)
+	k.quad(a, b, c, d, timber)
+	k.quad(d + width, c + width, b + width, a + width, timber)
+	k.quad(a + width, b + width, b, a, timber)
+	k.quad(d, c, c + width, d + width, timber)
+	k.xf = saved
+
+
+static func _pit_roof_joint(k: MeshKit, x: float, y: float, post_z: float, seat_y: float, slope: float, spliced: bool) -> void:
 	var outward := -1.0 if post_z < 0.0 else 1.0
 	var plate_z := post_z + outward * 0.103
-	# The lower tongue steps in across the rail's 20 mm projection and bears on the post.
-	_pit_face_quad(k, x, y - 0.028, plate_z, 0.15, 0.144, outward, PIT_ZINC)
-	var post_face := post_z + outward * 0.082
-	_pit_face_quad(k, x, y - 0.137, post_face, 0.15, 0.070, outward, PIT_ZINC)
-	k.quad(Vector3(x - outward * 0.075, y - 0.102, post_face), Vector3(x + outward * 0.075, y - 0.102, post_face),
-		Vector3(x + outward * 0.075, y - 0.100, plate_z), Vector3(x - outward * 0.075, y - 0.100, plate_z), PIT_ZINC)
-	var bolt_z := post_z + outward * 0.107
-	for bolt_x: float in [-0.043, 0.043]:
-		_pit_face_quad(k, x + bolt_x, y - 0.008, bolt_z,
-			0.018, 0.018, outward, _c("steel_dark"))
-	var brace_x := x + brace_direction * 0.5
-	var strap_z := post_z + outward * 0.105
-	_pit_face_quad(k, brace_x, y - 0.025, strap_z,
-		0.075, 0.11, outward, PIT_ZINC)
-	_pit_face_quad(k, brace_x, y - 0.03, strap_z + outward * 0.001,
-		0.016, 0.016, outward, _c("steel_dark"))
+	if spliced:
+		# The steel fishplate spans the splice with a fixing in each timber.
+		_pit_face_quad(k, x, y, plate_z, 0.42, 0.105, outward, PIT_ZINC)
+		for dx: float in [-0.155, 0.155]:
+			_pit_face_quad(k, x + dx, y, plate_z + outward * 0.002, 0.023, 0.023, outward, _c("steel_dark"))
+	else:
+		# A drawbore peg marks the housed post tenon on the exterior face.
+		var peg := Vector3(x, y - 0.045, post_z + outward * 0.101)
+		var side := Vector3.RIGHT * outward * 0.013
+		var up := Vector3.UP * 0.013
+		k.quad(peg - side, peg - up, peg + side, peg + up, _c("wood_dark"))
+	# A folded hanger wraps beneath the rafter and rises along its sides in the aisle.
+	var across := Vector3.RIGHT * -outward * 0.073
+	var near := Vector3(x, seat_y - outward * 0.101 * slope - 0.002, post_z - outward * 0.101)
+	var far := near + Vector3(0, slope, 1) * -outward * 0.13
+	k.quad(near - across, near + across, far + across, far - across, PIT_ZINC)
+	k.quad(near - across, far - across, far - across + Vector3.UP * 0.045, near - across + Vector3.UP * 0.12, PIT_ZINC)
+	k.quad(far + across, near + across, near + across + Vector3.UP * 0.12, far + across + Vector3.UP * 0.045, PIT_ZINC)
 
 
 static func _pit_face_quad(k: MeshKit, x: float, y: float, z: float,

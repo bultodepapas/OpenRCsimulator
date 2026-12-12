@@ -98,7 +98,7 @@ func _initialize() -> void:
 					timber_axis_triangles[1] += 1
 				elif color.b > 0.7 and color.r == 0.0 and color.g == 0.0:
 					timber_axis_triangles[2] += 1
-			_check("pit_shelter has folded roof faces and a separate metal underside",
+			_check("pit_shelter has folded steel roof faces and a separate timber lining",
 				roof_top_triangles >= 300 and roof_under_triangles == 2,
 				"top=%d underside=%d" % [roof_top_triangles, roof_under_triangles])
 			_check("pit_shelter maps wood grain along beams, rafters and posts",
