@@ -11,6 +11,7 @@ Folder names can differ between tools and reports. Use this map rather than rena
 | Tools and inputs | Purpose | Evidence / authoritative home |
 | --- | --- | --- |
 | [Source impact](one-engine/source_impact.py) · [Tick probe](one-engine/observation_probe.cpp) · [Contact probe](one-engine/contact_probe.cpp) | Literal dependencies, evidence scope, native stages and four-wheel forces | [Reproduce the comparisons](../docs/research/one-engine-boundaries-2026-12-11.md#reproduce) |
+| [Toy parachute probe](toy-parachute/probe.py) | Analytic descent and inflation sampling under smooth wind shear | [TPD source audit and reproduction](../docs/research/toy-parachute-2026-12-12.md#reproduce) |
 | [ONE physics probe](one-engine/physics_probe.py) | C++ wheel, energy, drag and lake checks across native source trees | [Reproduction and limits](../docs/research/one-engine-physics-2026-12-11.md#reproduce) |
 | [one-engine](one-engine/inventory.py) | Git-based session, activity and vehicle ID inventory | [ONE baseline and reproduction](../docs/research/one-engine-2026-12-11.md#reproduce-the-baseline) |
 | [aero](aero/) | Aerodynamic consistency experiments | [Aerodynamics and wake](../docs/research/README.md#flight-model-and-simulation) |
