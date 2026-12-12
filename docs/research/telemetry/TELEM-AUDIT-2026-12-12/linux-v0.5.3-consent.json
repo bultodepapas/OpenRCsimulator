@@ -1,0 +1,102 @@
+{
+  "qualification": "TELEM-12-R1 ordinary released Linux Home, off-state traffic",
+  "date_utc": "2026-12-12",
+  "artifact": {
+    "tag": "v0.5.3",
+    "source_commit": "b1f094e3f178b3c0cea25d086ace691f3a0e11cb",
+    "url": "https://github.com/bultodepapas/OpenRCsimulator/releases/download/v0.5.3/openrc-simulator-v0.5.3-linux-x86_64.zip",
+    "sha256": "5bb723429b625a33744ab54d0f9569ffb49186d5336dd073b2eac427d5fe7134",
+    "bytes": 1860048269,
+    "executable": "openrc-simulator.x86_64",
+    "application_arguments": []
+  },
+  "environment": {
+    "platform": "Ubuntu 24.04 Linux, x86_64",
+    "engine": "Godot 4.8.beta2.official.cafc17a19",
+    "renderer": "gl_compatibility / OpenGL 4.5 Core Profile / Mesa 25.2.8-0ubuntu0.24.04.2 / llvmpipe (LLVM 20.1.2, 256 bits)",
+    "desktop": "Dedicated Xvfb, 1920 × 1080, 24-bit, no window manager.",
+    "observed_game_window_pixels": [
+      1280,
+      720
+    ],
+    "profile": "Separate QA-only XDG data, config, cache and runtime directories. The Spanish restart reused its declined profile.",
+    "updates": "Disabled the separate automatic updater in settings.cfg before every launch.",
+    "network": "A separate network and mount namespace per launch. Only loopback existed and it was down. IPv4 and IPv6 had no route. The child ran without elevated privileges."
+  },
+  "observation_method": [
+    "Check the archive against the release SHA-256. Launch the executable from the extracted directory with no Godot flags, debug bridge, forced telemetry setting or alternate receiving URL.",
+    "Run tools/godot/run_checked.py around strace -f with socket, connect, sendto, sendmsg and sendmmsg from process creation through teardown. The positive control captured a TCP connect to a TEST-NET address in the disconnected namespace returning ENETUNREACH.",
+    "Visually confirm the notice or the Spanish Home status on the dedicated display. Measure elapsed time on a monotonic clock. A deliberate XTest mouse click selected decline. Compare the consent file saved by the application across independent processes."
+  ],
+  "observations": [
+    {
+      "case": "fresh English Home",
+      "started_utc": "2026-12-12T04:21:54.248618+00:00",
+      "visual_observation": "Help improve OpenRC Simulator",
+      "consent_input": "No choice.",
+      "consent_file_after": "absent",
+      "observed_seconds_after_visible_state_or_saved_decline": 65.23,
+      "full_process_trace": {
+        "ipv4_udp_socket_creations": 1,
+        "ipv4_or_ipv6_destination_connect_or_send_calls": 0,
+        "sendto_sendmsg_sendmmsg_calls": 0,
+        "sha256": "3636772e8ad866e83b1e6a35582964756e7819aab842cd248784510724d527b5"
+      },
+      "screenshot_sha256": "37674c7e41eee2edfbde8fc43088542de7db73b3606f5c7fc701615e7c57c9d9",
+      "checked_runner": {
+        "exit": 124,
+        "complete": false,
+        "engine_errors": 0,
+        "engine_warnings": 1
+      }
+    },
+    {
+      "case": "fresh Spanish Home",
+      "started_utc": "2026-12-12T04:28:08.346399+00:00",
+      "visual_observation": "Ayúdanos a mejorar OpenRC Simulator",
+      "consent_input": "Clicked Continuar sin telemetría with the mouse.",
+      "consent_file_after": "choice=\"disabled\", notice=\"2026-11-20\"",
+      "observed_seconds_after_visible_state_or_saved_decline": 65.37,
+      "full_process_trace": {
+        "ipv4_udp_socket_creations": 1,
+        "ipv4_or_ipv6_destination_connect_or_send_calls": 0,
+        "sendto_sendmsg_sendmmsg_calls": 0,
+        "sha256": "0b2c4e7fd1ed567c59af754d566f42561aef3e107cedbee3e0d06073c7d120fc"
+      },
+      "screenshot_sha256": "c8721a46b73d20b7de6bdf04a084f190338e3fd45340e4f3d7ebcb2feb42e819",
+      "checked_runner": {
+        "exit": 0,
+        "complete": true,
+        "engine_errors": 0,
+        "engine_warnings": 1
+      }
+    },
+    {
+      "case": "restart with saved decline",
+      "started_utc": "2026-12-12T04:32:43.519541+00:00",
+      "visual_observation": "Telemetría desactivada · Ajustes → Interfaz",
+      "consent_input": "No consent input.",
+      "consent_file_after": "choice=\"disabled\", notice=\"2026-11-20\"",
+      "observed_seconds_after_visible_state_or_saved_decline": 65.13,
+      "full_process_trace": {
+        "ipv4_udp_socket_creations": 1,
+        "ipv4_or_ipv6_destination_connect_or_send_calls": 0,
+        "sendto_sendmsg_sendmmsg_calls": 0,
+        "sha256": "0a59d927c630a693493f2579a8970f57ac53f5b4671775634a3a451b1b828d3a"
+      },
+      "screenshot_sha256": "74ee38a3c57aad657139180d7855e6f61821eebb476dad8f97ce99da87dcdeca",
+      "checked_runner": {
+        "exit": 0,
+        "complete": true,
+        "engine_errors": 0,
+        "engine_warnings": 1
+      }
+    }
+  ],
+  "interpretation": [
+    "All three traces contained one unconnected IPv4 UDP socket. No traced call specified an IPv4 or IPv6 destination. Local platform sockets included X11 and failed attempts to reach optional local services. No public delivery was possible.",
+    "Both language prompts displayed their left decline and right enable controls. The Spanish Home showed Telemetría desactivada following decline and directly after restart.",
+    "The virtual driver reported an unsupported VSync mode. The unanswered English case reached its observation time, then timed out after an external WM_DELETE_WINDOW on Xvfb. Its next screenshot still displayed the notice. Both Spanish cases used the visible Home Salir control and returned zero. Restart teardown also printed that one menu playback was retained after the audio shutdown wait in the isolated display/audio environment.",
+    "Coverage is limited to this shipped Linux package, the observed Home window and elapsed times. Flight, aircraft switching, current-source consent recovery, full-disclosure scrolling, enabled transport, assistive input, real-GPU overhead and other platforms require separate evidence."
+  ]
+}

@@ -8,7 +8,7 @@ An eligible launch asks for permission unless a decline was saved. Enable applie
 
 The choice appears over Home after the intro fades and held skip inputs are released. Both buttons arm after 600 ms with nothing pressed. Initial focus is on the text. Enter there leaves the choice unanswered. Escape or the selected controller’s Back declines. Quitting the application without answering grants nothing and can leave the choice unset. [Startup handoff](../../../app/ui/startup.gd) · [AppRoot](../../../app/app_root.gd)
 
-## Shipped copy
+## Current client copy
 
 The [notice screen](../../../app/ui/telemetry_screen.gd) supplies the English text. `%s` in the launch disclosure is the configured operator.
 
@@ -83,5 +83,7 @@ Crash SDKs and memory dumps require their own design and notice.
 ## Accessibility and acceptance
 
 The [1920×1080 app checks](../../../app/tests/test_telemetry_app.gd) cover arming, focus, Escape, Settings and preview content. The [responsive checks](../../../app/tests/test_ui_modal_responsive.gd) exercise consent and notice at 100% and 200% in nine languages, including 960×540. [Catalog and glyph checks](../../../app/tests/test_ui_language.gd) · [Historical Windows export review](../../research/telemetry/TELEM-02/README.md#exported-release-build)
+
+The released Linux v0.5.3 package displayed the English and Spanish choices in a 1280×720 Home window. The English notice stayed unanswered. Declining in Spanish saved the choice and a new process opened Home with telemetry off. The [dated package receipt](../../research/telemetry/TELEM-AUDIT-2026-12-12/linux-v0.5.3-consent.json) records elapsed observation times, network calls and the software renderer.
 
 Qualify Windows, Linux and macOS packages from one tag. Review both English and Spanish choices, notice and preview with large text, keyboard, controller, supported radio and screen reader. Check 1920×1080 first, higher resolutions next, then 1280×720. Use native display pixels on Apple Silicon Retina. Exercise fresh, declined, enabled, revoked, restarted, stale-notice and unreviewed-language states. Test off-state traffic on the ordinary shipped route and enabled/fault cases with the isolated qualification build. [Network acceptance matrix](verification.md#network-acceptance-matrix)
