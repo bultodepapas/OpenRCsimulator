@@ -262,6 +262,11 @@ func _test_engine_guard() -> void:
 func _light(node: Light3D, at: Vector3, energy := 1.0) -> Light3D:
 	node.position = at
 	node.light_energy = energy
+	# FW-95 drops lights whose range does not reach the pilot or the aircraft (Godot's default range is 5 m).
+	if node is SpotLight3D:
+		(node as SpotLight3D).spot_range = 200.0
+	elif node is OmniLight3D:
+		(node as OmniLight3D).omni_range = 200.0
 	return node
 
 

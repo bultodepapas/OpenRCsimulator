@@ -3509,7 +3509,7 @@ func _cycle_shadow_mode() -> void:
 
 
 ## Arguments after `--`: --capture, --inspect, --scripted, --t=3.0, --roll=1, --out=/path.png, --trace=/path.csv,
-## --rt=aircraft_shadows [--rt_samples=16] [--rt_lights=off] [--rt_ambient=<0..16>] [--rt_world=on|off] [--rt_scene=script|engine] (VQ-RT-S1 developer request for the ray-traced aircraft
+## --rt=aircraft_shadows [--rt_samples=16] [--rt_lights=off] [--rt_ambient=<0..16>] [--rt_specular=<0..4>] [--rt_world=on|off] [--rt_scene=script|engine] (VQ-RT-S1 developer request for the ray-traced aircraft
 ## shadow; VQ-RT-N1 night lamps trace on the lane engine unless --rt_lights=off; VQ-RT-S5 static field objects join with --rt_world=on, default off;
 ## VQ-RT-E4 --rt_scene=engine uses the lane engine's own caster scene (patch 0006) when it offers it, default script),
 ## --alt=4 (start altitude, m), --autozoom=0, --view=pilot|chase|flyby|orbit|closeup|fpv (CAM-04), --look_az=90 --look_el=10 --look_alt=30 (fixed landscape review view),
@@ -3820,6 +3820,7 @@ func _start_ray_tracing() -> void:
 	_ray_tracing.sky_ambient = _sky_ambient_linear
 	_ray_tracing.trace_lights = str(args.get("rt_lights", "on")) != "off"
 	_ray_tracing.ambient_samples = clampi(int(args.get("rt_ambient", 0)), 0, 16) # VQ-RT-O1, lane engine only
+	_ray_tracing.specular_samples = clampi(int(args.get("rt_specular", 0)), 0, 4) # VQ-RT-R0, lane engine only
 	_ray_tracing.world_casters = str(args.get("rt_world", "off")) == "on" # VQ-RT-S5, developer-only
 	_ray_tracing.world_root = _field_node
 	_ray_tracing.caster_scene = str(args.get("rt_scene", "script")) # VQ-RT-E4, developer-only

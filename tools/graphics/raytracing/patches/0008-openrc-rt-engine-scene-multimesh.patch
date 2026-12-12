@@ -1,0 +1,461 @@
+OpenRC ray-tracing lane, patch 0008: engine-owned caster scene, stage 2, MultiMesh (VQ-RT-E4)
+
+Applies to pin cafc17a192acf67903910a68aeb3c076c0907a4b after patches 0001-0007 (it does not depend on 0005 or 0007).
+
+A MultiMesh instance marked with RenderingServer.instance_set_openrc_rt_caster() joins the engine-owned caster scene of
+patch 0006: every visible item of a MultiMesh with 3D transforms and without indirect drawing becomes one TLAS
+instance per traced surface of the MultiMesh's mesh (instance transform x item transform), sharing that mesh's
+per-surface BLAS. The instances of a batch are cached per MultiMesh and rebuilt only when its items, visible count, mesh,
+instance transform or BLAS change; at most 4096 TLAS instances per frame come from MultiMeshes, the rest are dropped in
+batch order and counted. Each batch adds one caster sphere from its AABB. The surface rule of 0006 applies unchanged.
+
+Item transforms come from the CPU copy that MeshStorage already keeps after per-item calls (data_cache). Stock keeps no
+copy after a bulk multimesh_set_buffer(), so marking a MultiMesh makes it local once, between frames (one GPU read-back
+if its items were uploaded in bulk); from then on stock keeps the copy in sync, and each later bulk update of that
+MultiMesh is uploaded twice. A per-MultiMesh version, bumped by the storage's own dirty marking, allocation, mesh and
+visible-count changes, drives the rebuild. openrc_rt_get_status() gains multimesh_batches, multimesh_items,
+multimesh_items_dropped and last_multimesh_rebuilds; skipped_multimesh now counts refused batches only (2D transforms,
+indirect drawing, no CPU copy).
+
+With rendering/openrc/ray_tracing/scene_queries off nothing changes: the renderer is never told about marks, no
+MultiMesh is made local and the version bumps are gated by a per-MultiMesh flag that stays false.
+
+No code is adapted from other projects in this patch beyond what 0006 credits; the item layout follows stock
+MeshStorage (_multimesh_re_create_aabb).
+
+diff --git a/doc/classes/RenderingServer.xml b/doc/classes/RenderingServer.xml
+index 42581ad..3f363b9 100644
+--- a/doc/classes/RenderingServer.xml
++++ b/doc/classes/RenderingServer.xml
+@@ -2037,7 +2037,8 @@
+ 			<param index="1" name="enabled" type="bool" />
+ 			<description>
+ 				Marks the 3D geometry [param instance] as a ray-traced caster. While [method openrc_rt_set_engine_scene] is enabled for the instance's scenario, the Forward+ renderer traces the marked instances itself instead of a TLAS supplied to [method openrc_rt_set_scene].
+-				The mark is independent of the instance's cast-shadow setting and render layers. It moves with the instance to another scenario and is cleared when the instance's base changes, so a replaced mesh is traced only after it is marked again; mark an instance after its base is set. Every frame, a visible marked instance whose base is a mesh drawn undeformed (no skeleton bound to bone weights, every blend-shape weight zero), and whose [member GeometryInstance3D.transparency] is [code]0.0[/code], contributes each mesh surface that the renderer would draw into a shadow map with a material that does not alpha-test (alpha scissor or alpha hash), at the surface's highest level of detail. Alpha-blended surfaces are left out. [MultiMesh] instances and instances deformed by a skeleton or by non-zero blend-shape weights are not traced yet; [method openrc_rt_get_status] counts every instance and surface that is left out.
++				The mark is independent of the instance's cast-shadow setting and render layers. It moves with the instance to another scenario and is cleared when the instance's base changes, so a replaced mesh is traced only after it is marked again; mark an instance after its base is set. Every frame, a visible marked instance whose base is a mesh drawn undeformed (no skeleton bound to bone weights, every blend-shape weight zero), and whose [member GeometryInstance3D.transparency] is [code]0.0[/code], contributes each mesh surface that the renderer would draw into a shadow map with a material that does not alpha-test (alpha scissor or alpha hash), at the surface's highest level of detail. Alpha-blended surfaces are left out. Instances deformed by a skeleton or by non-zero blend-shape weights are not traced yet; [method openrc_rt_get_status] counts every instance and surface that is left out.
++				A marked [MultiMesh] instance with 3D transforms and without indirect drawing traces each visible item once per traced surface of its mesh, sharing that mesh's acceleration structures; at most 4096 such instances per frame are traced, and the items beyond them are dropped in batch order. Marking keeps a CPU copy of the [MultiMesh] items from then on (read back once from the GPU if they were only uploaded with [method multimesh_set_buffer]); later bulk updates of that [MultiMesh] are uploaded twice. Its instances are rebuilt only when its items, visible count, mesh or instance transform change. Vertex motion in a shader is not detected: do not mark batches whose shader moves vertices. [method openrc_rt_get_status] also reports [code]multimesh_batches[/code], [code]multimesh_items[/code], [code]multimesh_items_dropped[/code] and [code]last_multimesh_rebuilds[/code]; [code]skipped_multimesh[/code] counts refused batches (2D transforms, indirect drawing, or no CPU copy of the items).
+ 				[b]Note:[/b] Has no effect unless the engine-owned caster scene is available (see [method openrc_rt_set_engine_scene]); the mark is then only stored on the instance. Marking does not remove the instance from shadow maps: set [member GeometryInstance3D.cast_shadow] for that.
+ 			</description>
+ 		</method>
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+index 61c799d..25a3c9a 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp
+@@ -5680,6 +5680,14 @@ void RenderForwardClustered::_openrc_rt_engine_release() {
+ 	engine.instances.reset();
+ 	engine.spheres.reset();
+ 	engine.surface_flags.reset();
++	engine.multimesh_items.clear();
++	engine.multimesh_surfaces.reset();
++	engine.multimesh_unused.reset();
++	engine.multimesh_batches = 0;
++	engine.multimesh_items_traced = 0;
++	engine.multimesh_items_dropped = 0;
++	engine.multimesh_tlas_instances = 0;
++	engine.last_multimesh_rebuilds = 0;
+ 	engine.blas_count = 0;
+ 	engine.blas_input_bytes = 0;
+ 	engine.blas_device_bytes = 0;
+@@ -5862,6 +5870,88 @@ void RenderForwardClustered::_openrc_rt_engine_status(Dictionary &r_status) cons
+ 	r_status["skipped_surfaces"] = (int64_t)engine.skipped_surfaces;
+ 	r_status["skipped_other"] = (int64_t)engine.skipped_other;
+ 	r_status["last_build_usec"] = (int64_t)engine.last_build_usec;
++	r_status["multimesh_batches"] = (int64_t)engine.multimesh_batches;
++	r_status["multimesh_items"] = (int64_t)engine.multimesh_items_traced;
++	r_status["multimesh_items_dropped"] = (int64_t)engine.multimesh_items_dropped;
++	r_status["last_multimesh_rebuilds"] = (int64_t)engine.last_multimesh_rebuilds;
++}
++
++void RenderForwardClustered::_openrc_rt_engine_add_multimesh(GeometryInstanceForwardClustered *p_ginstance, const float *p_items, uint32_t p_stride, uint32_t p_count, uint64_t p_version) {
++	// Stage 2: one TLAS instance per visible item and traced surface, sharing the mesh surfaces' BLAS. The list is cached
++	// per MultiMesh and rebuilt only when its items, visible count, instance transform or BLAS change, so a static batch
++	// costs a copy per frame. Items beyond the per-update cap are dropped in batch order.
++	OpenRCRTEngineScene &engine = openrc_rt_engine;
++	const uint32_t surface_count = engine.multimesh_surfaces.size();
++	if (surface_count == 0 || p_count == 0 || p_items == nullptr) {
++		return;
++	}
++	const RID multimesh_rid = p_ginstance->data->base;
++	OpenRCRTMultiMeshItems *batch = engine.multimesh_items.getptr(multimesh_rid);
++	if (batch == nullptr) {
++		batch = &engine.multimesh_items.insert(multimesh_rid, OpenRCRTMultiMeshItems())->value;
++	}
++	batch->last_update = engine.update_serial;
++
++	// No batch can contribute more than the cap, so only that many items are ever expanded.
++	const uint32_t cached_items = MIN(p_count, OPENRC_RT_ENGINE_MAX_MULTIMESH_INSTANCES / surface_count);
++	bool current = batch->version == p_version && batch->count == p_count && batch->transform == p_ginstance->transform && batch->blas.size() == surface_count;
++	for (uint32_t s = 0; current && s < surface_count; s++) {
++		current = batch->blas[s] == engine.multimesh_surfaces[s].blas;
++	}
++	if (!current) {
++		batch->entries.resize(cached_items * surface_count);
++		for (uint32_t i = 0; i < cached_items; i++) {
++			// Rows of the 3x4 item transform, as MeshStorage stores them (see _multimesh_re_create_aabb()).
++			const float *d = p_items + uint64_t(i) * p_stride;
++			Transform3D item;
++			item.basis.rows[0][0] = d[0];
++			item.basis.rows[0][1] = d[1];
++			item.basis.rows[0][2] = d[2];
++			item.origin.x = d[3];
++			item.basis.rows[1][0] = d[4];
++			item.basis.rows[1][1] = d[5];
++			item.basis.rows[1][2] = d[6];
++			item.origin.y = d[7];
++			item.basis.rows[2][0] = d[8];
++			item.basis.rows[2][1] = d[9];
++			item.basis.rows[2][2] = d[10];
++			item.origin.z = d[11];
++			const Transform3D placed = p_ginstance->transform * item;
++			for (uint32_t s = 0; s < surface_count; s++) {
++				RD::AccelerationStructureInstance &entry = batch->entries[i * surface_count + s];
++				entry = engine.multimesh_surfaces[s];
++				entry.transform = placed * engine.multimesh_surfaces[s].transform;
++			}
++		}
++		batch->blas.resize(surface_count);
++		for (uint32_t s = 0; s < surface_count; s++) {
++			batch->blas[s] = engine.multimesh_surfaces[s].blas;
++		}
++		batch->version = p_version;
++		batch->count = p_count;
++		batch->transform = p_ginstance->transform;
++		engine.last_multimesh_rebuilds++;
++	}
++
++	const uint32_t room = OPENRC_RT_ENGINE_MAX_MULTIMESH_INSTANCES - MIN(engine.multimesh_tlas_instances, OPENRC_RT_ENGINE_MAX_MULTIMESH_INSTANCES);
++	const uint32_t items = MIN(cached_items, room / surface_count);
++	for (uint32_t e = 0; e < items * surface_count; e++) {
++		engine.instances.push_back(batch->entries[e]);
++		engine.instances[engine.instances.size() - 1].id = (engine.instances.size() - 1) & 0xFFFFFF;
++	}
++	engine.multimesh_tlas_instances += items * surface_count;
++	engine.multimesh_batches += items > 0 ? 1 : 0;
++	engine.multimesh_items_traced += items;
++	engine.multimesh_items_dropped += p_count - items;
++}
++
++void RenderForwardClustered::openrc_rt_caster_marked(RID p_base) {
++	// Stage 2: a marked MultiMesh keeps a CPU copy of its items for the TLAS. Called between frames, so the one-time
++	// read-back of items that were uploaded in bulk does not stall in the middle of a frame.
++	RendererRD::MeshStorage *mesh_storage = RendererRD::MeshStorage::get_singleton();
++	if (openrc_rt_engine.available && mesh_storage->owns_multimesh(p_base)) {
++		mesh_storage->openrc_rt_multimesh_keep_local(p_base);
++	}
+ }
+ 
+ bool RenderForwardClustered::openrc_rt_engine_scene_is_available() {
+@@ -5915,6 +6005,12 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 	engine.pending_builds = 0;
+ 	engine.instances.clear();
+ 	engine.spheres.clear();
++	engine.update_serial++;
++	engine.multimesh_batches = 0;
++	engine.multimesh_items_traced = 0;
++	engine.multimesh_items_dropped = 0;
++	engine.multimesh_tlas_instances = 0;
++	engine.last_multimesh_rebuilds = 0;
+ 
+ 	uint32_t builds = 0;
+ 	for (uint32_t i = 0; i < p_caster_count; i++) {
+@@ -5924,11 +6020,13 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 			continue;
+ 		}
+ 		const RSE::InstanceType base_type = ginstance->data->base_type;
+-		if (base_type == RSE::INSTANCE_MULTIMESH) {
+-			engine.skipped_multimesh++; // Stage 2.
++		const bool is_multimesh = base_type == RSE::INSTANCE_MULTIMESH;
++		RendererRD::MeshStorage::OpenRCRTMultiMeshData multimesh;
++		if (is_multimesh && (!mesh_storage->openrc_rt_multimesh_get_data(ginstance->data->base, multimesh) || !multimesh.transform_3d || multimesh.indirect || !multimesh.local)) {
++			engine.skipped_multimesh++; // Refused: 2D transforms, indirect draws, or no CPU copy of the items.
+ 			continue;
+ 		}
+-		if (base_type != RSE::INSTANCE_MESH) {
++		if (!is_multimesh && base_type != RSE::INSTANCE_MESH) {
+ 			engine.skipped_other++; // Particles.
+ 			continue;
+ 		}
+@@ -5944,8 +6042,8 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 		if (ginstance->dirty_list_element.in_list()) {
+ 			_geometry_instance_update(ginstance); // The surface caches must reflect the current materials.
+ 		}
+-		const RID mesh = ginstance->data->base;
+-		const int surface_count = mesh_storage->mesh_get_surface_count(mesh);
++		const RID mesh = is_multimesh ? multimesh.mesh : ginstance->data->base;
++		const int surface_count = mesh.is_valid() ? mesh_storage->mesh_get_surface_count(mesh) : 0;
+ 		if (surface_count <= 0) {
+ 			engine.skipped_other++;
+ 			continue;
+@@ -5975,6 +6073,7 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 		// An instance joins the TLAS only once every traced surface has its BLAS.
+ 		const uint32_t first = engine.instances.size();
+ 		bool complete = true;
++		engine.multimesh_surfaces.clear();
+ 		for (uint32_t j = 0; j < (uint32_t)surface_count; j++) {
+ 			const uint8_t casts = engine.surface_flags[j];
+ 			if (!(casts & OPENRC_RT_SURFACE_CASTS_SOLID)) {
+@@ -6000,14 +6099,17 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 			}
+ 
+ 			RD::AccelerationStructureInstance as_instance;
+-			as_instance.transform = ginstance->transform * surface.position_transform;
++			as_instance.transform = is_multimesh ? surface.position_transform : ginstance->transform * surface.position_transform;
+ 			as_instance.id = engine.instances.size() & 0xFFFFFF;
+ 			as_instance.mask = 0x01;
+ 			as_instance.hit_sbt_range = engine.sbt_range;
+ 			// Two-sided: Godot's raster front face is clockwise, a ray-query front face counter-clockwise.
+ 			as_instance.flags = RD::ACCELERATION_STRUCTURE_INSTANCE_TRIANGLE_FACING_CULL_DISABLE_BIT;
+ 			as_instance.blas = surface.blas;
+-			engine.instances.push_back(as_instance);
++			(is_multimesh ? engine.multimesh_surfaces : engine.instances).push_back(as_instance);
++		}
++		if (is_multimesh && complete) {
++			_openrc_rt_engine_add_multimesh(ginstance, multimesh.items, multimesh.stride, multimesh.count, multimesh.version);
+ 		}
+ 
+ 		if (!complete) {
+@@ -6019,6 +6121,17 @@ void RenderForwardClustered::openrc_rt_update_engine_scene(RenderGeometryInstanc
+ 	engine.last_blas_builds = builds;
+ 	engine.tlas_instances = engine.instances.size();
+ 
++	// MultiMesh batches this update did not see (freed, unmarked, hidden, refused) drop their cached instances.
++	engine.multimesh_unused.clear();
++	for (const KeyValue<RID, OpenRCRTMultiMeshItems> &E : engine.multimesh_items) {
++		if (E.value.last_update != engine.update_serial) {
++			engine.multimesh_unused.push_back(E.key);
++		}
++	}
++	for (const RID &multimesh_rid : engine.multimesh_unused) {
++		engine.multimesh_items.erase(multimesh_rid);
++	}
++
+ 	// TLAS: rebuilt every frame, capacity grown geometrically.
+ 	if (engine.tlas.is_null() || engine.instances.size() > engine.tlas_capacity) {
+ 		uint32_t capacity = MAX(engine.tlas_capacity * 2, OPENRC_RT_ENGINE_MIN_TLAS_CAPACITY);
+diff --git a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+index 6adee7e..9bcff54 100644
+--- a/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
++++ b/servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.h
+@@ -815,6 +815,17 @@ private:
+ 		LocalVector<OpenRCRTSurfaceBLAS> surfaces; // Indexed by surface.
+ 	};
+ 
++	// Stage 2: the TLAS instances of one MultiMesh batch (items x traced surfaces, at most the cap), rebuilt only when its
++	// items, its instance transform or its surfaces' BLAS change.
++	struct OpenRCRTMultiMeshItems {
++		uint64_t version = 0;
++		uint32_t count = 0;
++		Transform3D transform;
++		LocalVector<RID> blas;
++		LocalVector<RD::AccelerationStructureInstance> entries;
++		uint64_t last_update = 0;
++	};
++
+ 	struct OpenRCRTEngineScene {
+ 		bool available = false; // Scene queries, ray-tracing pipeline and device addresses; mesh buffers are build inputs.
+ 		bool enabled = false;
+@@ -835,6 +846,10 @@ private:
+ 		LocalVector<RD::AccelerationStructureInstance> instances; // Scratch, reused every frame.
+ 		LocalVector<Vector4> spheres; // Scratch.
+ 		LocalVector<uint8_t> surface_flags; // Scratch: native-shadow and alpha-test flags per surface of one instance.
++		HashMap<RID, OpenRCRTMultiMeshItems> multimesh_items; // By MultiMesh; dropped when an update does not see it.
++		LocalVector<RD::AccelerationStructureInstance> multimesh_surfaces; // Scratch: one batch's traced surfaces.
++		LocalVector<RID> multimesh_unused; // Scratch.
++		uint64_t update_serial = 0;
+ 
+ 		// Status.
+ 		String error;
+@@ -853,10 +868,16 @@ private:
+ 		uint32_t skipped_other = 0;
+ 		uint32_t skipped_surfaces = 0;
+ 		uint64_t last_build_usec = 0;
++		uint32_t multimesh_batches = 0;
++		uint32_t multimesh_items_traced = 0;
++		uint32_t multimesh_items_dropped = 0;
++		uint32_t multimesh_tlas_instances = 0;
++		uint32_t last_multimesh_rebuilds = 0;
+ 	} openrc_rt_engine;
+ 
+ 	static constexpr uint32_t OPENRC_RT_ENGINE_MAX_BLAS_BUILDS_PER_FRAME = 8;
+ 	static constexpr uint32_t OPENRC_RT_ENGINE_MIN_TLAS_CAPACITY = 64;
++	static constexpr uint32_t OPENRC_RT_ENGINE_MAX_MULTIMESH_INSTANCES = 4096; // TLAS instances from MultiMeshes per update.
+ 
+ 	void _openrc_rt_engine_init();
+ 	void _openrc_rt_engine_finish();
+@@ -866,6 +887,7 @@ private:
+ 	void _openrc_rt_engine_set_sun(const Vector3 &p_sun_direction_world, float p_sun_tan_angular_radius, int p_samples, int p_frame_index);
+ 	void _openrc_rt_engine_build_blas(RID p_mesh, uint32_t p_surface, OpenRCRTSurfaceBLAS &r_surface);
+ 	void _openrc_rt_engine_free_mesh(RID p_mesh);
++	void _openrc_rt_engine_add_multimesh(GeometryInstanceForwardClustered *p_ginstance, const float *p_items, uint32_t p_stride, uint32_t p_count, uint64_t p_version);
+ 	void _openrc_rt_engine_status(Dictionary &r_status) const;
+ 	static void _openrc_rt_engine_mesh_changed(RID p_mesh);
+ 
+@@ -972,6 +994,7 @@ public:
+ 	virtual bool openrc_rt_engine_scene_is_available() override;
+ 	virtual bool openrc_rt_set_engine_scene_enabled(bool p_enabled) override;
+ 	virtual void openrc_rt_update_engine_scene(RenderGeometryInstance *const *p_casters, uint32_t p_caster_count, const OpenRCRTCasterCounts &p_counts) override;
++	virtual void openrc_rt_caster_marked(RID p_base) override;
+ 
+ 	/* PIPELINES */
+ 
+diff --git a/servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp b/servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp
+index e776006..54899e5 100644
+--- a/servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp
++++ b/servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp
+@@ -695,6 +695,34 @@ bool MeshStorage::openrc_rt_mesh_instance_is_rigid(RID p_mesh_instance) const {
+ 	return true;
+ }
+ 
++void MeshStorage::openrc_rt_multimesh_keep_local(RID p_multimesh) {
++	MultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
++	ERR_FAIL_NULL(multimesh);
++	multimesh->openrc_rt_local = true;
++	if (multimesh->instances > 0) {
++		// Stock keeps a CPU copy only after per-item calls; a bulk upload (set_buffer) is read back once here.
++		_multimesh_make_local(multimesh);
++	}
++	multimesh->openrc_rt_version++;
++}
++
++bool MeshStorage::openrc_rt_multimesh_get_data(RID p_multimesh, OpenRCRTMultiMeshData &r_data) const {
++	const MultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
++	if (multimesh == nullptr) {
++		return false;
++	}
++	r_data.mesh = multimesh->mesh;
++	r_data.stride = multimesh->stride_cache;
++	r_data.count = multimesh->visible_instances >= 0 ? (uint32_t)MIN(multimesh->visible_instances, multimesh->instances) : (uint32_t)multimesh->instances;
++	r_data.version = multimesh->openrc_rt_version;
++	r_data.transform_3d = multimesh->xform_format == RSE::MULTIMESH_TRANSFORM_3D;
++	r_data.indirect = multimesh->indirect;
++	const uint64_t offset = uint64_t(multimesh->motion_vectors_current_offset) * multimesh->stride_cache;
++	r_data.local = multimesh->openrc_rt_local && offset + uint64_t(r_data.count) * multimesh->stride_cache <= (uint64_t)multimesh->data_cache.size();
++	r_data.items = r_data.local ? multimesh->data_cache.ptr() + offset : nullptr;
++	return true;
++}
++
+ void MeshStorage::mesh_surface_set_material(RID p_mesh, int p_surface, RID p_material) {
+ 	Mesh *mesh = mesh_owner.get_or_null(p_mesh);
+ 	ERR_FAIL_NULL(mesh);
+@@ -1685,7 +1713,11 @@ void MeshStorage::_multimesh_allocate_data(RID p_multimesh, int p_instances, RSE
+ 		LocalVector<uint8_t> zeros;
+ 		zeros.resize_initialized(buffer_size);
+ 		multimesh->buffer = RD::get_singleton()->storage_buffer_create(buffer_size, zeros.span());
++		if (multimesh->openrc_rt_local) {
++			_multimesh_make_local(multimesh); // OpenRC: the new (zeroed) items stay on the CPU too; no read-back.
++		}
+ 	}
++	_openrc_rt_multimesh_changed(multimesh);
+ 
+ 	multimesh->dependency.changed_notify(Dependency::DEPENDENCY_CHANGED_MULTIMESH);
+ }
+@@ -1759,6 +1791,7 @@ void MeshStorage::_multimesh_set_mesh(RID p_multimesh, RID p_mesh) {
+ 		return;
+ 	}
+ 	multimesh->mesh = p_mesh;
++	_openrc_rt_multimesh_changed(multimesh);
+ 
+ 	if (multimesh->indirect) {
+ 		ERR_FAIL_COND(p_mesh.is_null());
+@@ -1862,6 +1895,7 @@ bool MeshStorage::_multimesh_uses_motion_vectors(MultiMesh *multimesh) {
+ }
+ 
+ void MeshStorage::_multimesh_mark_dirty(MultiMesh *multimesh, int p_index, bool p_aabb) {
++	_openrc_rt_multimesh_changed(multimesh);
+ 	uint32_t region_index = p_index / MULTIMESH_DIRTY_REGION_SIZE;
+ #ifdef DEBUG_ENABLED
+ 	uint32_t data_cache_dirty_region_count = Math::division_round_up(multimesh->instances, MULTIMESH_DIRTY_REGION_SIZE);
+@@ -1884,6 +1918,7 @@ void MeshStorage::_multimesh_mark_dirty(MultiMesh *multimesh, int p_index, bool
+ }
+ 
+ void MeshStorage::_multimesh_mark_all_dirty(MultiMesh *multimesh, bool p_data, bool p_aabb) {
++	_openrc_rt_multimesh_changed(multimesh);
+ 	if (p_data) {
+ 		uint32_t data_cache_dirty_region_count = Math::division_round_up(multimesh->instances, MULTIMESH_DIRTY_REGION_SIZE);
+ 
+@@ -2299,6 +2334,7 @@ void MeshStorage::_multimesh_set_visible_instances(RID p_multimesh, int p_visibl
+ 	}
+ 
+ 	multimesh->visible_instances = p_visible;
++	_openrc_rt_multimesh_changed(multimesh);
+ 
+ 	if (multimesh->indirect) { //we have to update the command buffer for the instance counts, in each stride this will be the second integer.
+ 		Mesh *mesh = mesh_owner.get_or_null(multimesh->mesh);
+diff --git a/servers/rendering/renderer_rd/storage_rd/mesh_storage.h b/servers/rendering/renderer_rd/storage_rd/mesh_storage.h
+index 92a2ecb..4a59f26 100644
+--- a/servers/rendering/renderer_rd/storage_rd/mesh_storage.h
++++ b/servers/rendering/renderer_rd/storage_rd/mesh_storage.h
+@@ -255,6 +255,10 @@ private:
+ 		uint32_t color_offset_cache = 0;
+ 		uint32_t custom_data_offset_cache = 0;
+ 
++		// OpenRC: a marked caster of the ray-traced engine scene; data_cache is kept and changes bump the version.
++		bool openrc_rt_local = false;
++		uint64_t openrc_rt_version = 0;
++
+ 		Vector<float> data_cache; //used if individual setting is used
+ 		bool *data_cache_dirty_regions = nullptr;
+ 		uint32_t data_cache_dirty_region_count = 0;
+@@ -287,6 +291,12 @@ private:
+ 	_FORCE_INLINE_ void _multimesh_re_create_aabb(MultiMesh *multimesh, const float *p_data, int p_instances);
+ 	_FORCE_INLINE_ void _multimesh_create_indirect_command_buffer(MultiMesh *multimesh);
+ 
++	_FORCE_INLINE_ void _openrc_rt_multimesh_changed(MultiMesh *p_multimesh) {
++		if (p_multimesh->openrc_rt_local) {
++			p_multimesh->openrc_rt_version++;
++		}
++	}
++
+ 	/* Skeleton */
+ 
+ 	struct SkeletonShader {
+@@ -451,6 +461,21 @@ public:
+ 	// True when the instance draws its mesh undeformed: no skeleton bound to bone weights and every blend weight zero.
+ 	bool openrc_rt_mesh_instance_is_rigid(RID p_mesh_instance) const;
+ 
++	struct OpenRCRTMultiMeshData {
++		RID mesh;
++		const float *items = nullptr; // Visible items, 3x4 row-major transforms `stride` floats apart; valid until the next change.
++		uint32_t stride = 0;
++		uint32_t count = 0; // Visible items.
++		uint64_t version = 0; // Changes with any item, the visible count, the mesh or the allocation.
++		bool transform_3d = false;
++		bool indirect = false;
++		bool local = false; // `items` points into the CPU copy kept for marked MultiMeshes.
++	};
++	// Render thread, between frames: keeps a CPU copy of the MultiMesh's items from now on (one GPU read-back if they were
++	// only ever uploaded in bulk) and starts versioning its changes.
++	void openrc_rt_multimesh_keep_local(RID p_multimesh);
++	bool openrc_rt_multimesh_get_data(RID p_multimesh, OpenRCRTMultiMeshData &r_data) const;
++
+ 	_FORCE_INLINE_ const RID *mesh_get_surface_count_and_materials(RID p_mesh, uint32_t &r_surface_count) {
+ 		Mesh *mesh = mesh_owner.get_or_null(p_mesh);
+ 		ERR_FAIL_NULL_V(mesh, nullptr);
+diff --git a/servers/rendering/renderer_scene_cull.cpp b/servers/rendering/renderer_scene_cull.cpp
+index ca16249..5c2066f 100644
+--- a/servers/rendering/renderer_scene_cull.cpp
++++ b/servers/rendering/renderer_scene_cull.cpp
+@@ -1233,6 +1233,9 @@ void RendererSceneCull::instance_set_openrc_rt_caster(RID p_instance, bool p_ena
+ 			instance->scenario->openrc_rt_casters.erase(instance);
+ 		}
+ 	}
++	if (p_enabled && instance->base.is_valid() && scene_render->openrc_rt_engine_scene_is_available()) {
++		scene_render->openrc_rt_caster_marked(instance->base);
++	}
+ }
+ 
+ void RendererSceneCull::openrc_rt_set_engine_scene(RID p_scenario, bool p_enabled) {
+diff --git a/servers/rendering/renderer_scene_render.h b/servers/rendering/renderer_scene_render.h
+index 035e387..9756b6d 100644
+--- a/servers/rendering/renderer_scene_render.h
++++ b/servers/rendering/renderer_scene_render.h
+@@ -70,6 +70,9 @@ public:
+ 	// Render thread, at most once per frame, before the first view of the engine scenario is drawn. The pointers are
+ 	// only valid during the call.
+ 	virtual void openrc_rt_update_engine_scene(RenderGeometryInstance *const *p_casters, uint32_t p_caster_count, const OpenRCRTCasterCounts &p_counts) {}
++	// Render thread, between frames, when an instance with this base is marked: lets the renderer prepare it (stage 2:
++	// a MultiMesh keeps a CPU copy of its items).
++	virtual void openrc_rt_caster_marked(RID p_base) {}
+ 
+ 	/* Lights matched up to Geometry Instances */
+ 	virtual uint32_t get_max_lights_total() = 0;

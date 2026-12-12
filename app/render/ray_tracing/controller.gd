@@ -76,6 +76,10 @@ var trace_lights := true
 ## VQ-RT-O1: hemisphere samples for the ray-traced ambient term on seam B; zero leaves it off. Developer-only.
 var ambient_samples := 0
 var ambient_range_m := 1.5
+## VQ-RT-R0: rays for the ray-traced specular occlusion on seam B; zero leaves it off. Developer-only.
+var specular_samples := 0
+var specular_range_m := 2.5
+var specular_max_roughness := 0.35
 ## Optional: returns the cosine-weighted mean sky radiance (linear RGB) that lights an upward surface, for
 ## environments whose ambient light comes from the sky. Without it the fallback ratio is used.
 var sky_ambient: Callable
@@ -113,10 +117,13 @@ var _lights_live := false
 var _lamp_candidates: Array[Dictionary] = [] # {light: WeakRef, kind, stop}
 var _lamp_scan_in := 0
 var _lamps: Array[Dictionary] = [] # the last submitted selection, for describe()
+var _lamp_ids: Array = [] # FW-95: ids of the last selection, for the selection's hysteresis
+var _lamps_dropped := 0 # FW-95: candidates the last selection dropped, for describe()
 var _lamp_frames := 0
 ## Lane-engine calls actually dispatched; stays zero on the official engine.
 var _engine_calls := 0
 var _ambient_api := false
+var _specular_api := false
 ## VQ-RT-S5 static world: the prepared plan (main thread, flight load), the admitted nodes ({node: WeakRef, exclusive}),
 ## the projector sources whose cues hide while owned, the meshes owned now and the manager whose cues are hidden.
 var _static_plan := {}
@@ -187,6 +194,7 @@ func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, 
 	integrated = _engine(&"openrc_rt_is_available") == true
 	_lamp_api = integrated and _engine_has(&"openrc_rt_set_lights")
 	_ambient_api = integrated and _engine_has(&"openrc_rt_set_ambient")
+	_specular_api = integrated and _engine_has(&"openrc_rt_set_specular")
 	var engine_owned := _resolve_caster_scene()
 	_prepare_static()
 	state = State.BINDING
@@ -473,11 +481,15 @@ func _commit_frame(registry: RefCounted, frame: Dictionary, instances: Variant =
 			_engine(&"openrc_rt_set_lights", [frame.lights, frame.light_samples])
 		if frame.has("ambient"):
 			_engine(&"openrc_rt_set_ambient", [frame.ambient, frame.ambient_range, 1.0])
+		if frame.has("specular"):
+			_engine(&"openrc_rt_set_specular", [frame.specular, frame.specular_range, frame.specular_max_roughness, 1.0])
 	else:
 		_engine(&"openrc_rt_set_scene", [RID(), Vector3.UP, 0.0, 1, PackedVector4Array(), 0])
 		_engine(&"openrc_rt_set_lights", [PackedVector4Array(), 1])
 		if frame.has("ambient"):
 			_engine(&"openrc_rt_set_ambient", [0, 1.0, 0.0])
+		if frame.has("specular"):
+			_engine(&"openrc_rt_set_specular", [0, 1.0, 0.35, 0.0])
 
 
 ## Main thread, after every presentation update of the frame and before the viewport is drawn.
@@ -650,6 +662,10 @@ func _submit_frame(caster: DirectionalLight3D) -> void:
 	if _ambient_api:
 		frame.ambient = ambient_samples
 		frame.ambient_range = ambient_range_m
+	if _specular_api:
+		frame.specular = specular_samples
+		frame.specular_range = specular_range_m
+		frame.specular_max_roughness = specular_max_roughness
 	_lamps = lamps
 	RenderingServer.call_on_render_thread(_commit_frame.bind(_registry, frame, snapshot.instances, snapshot.spheres))
 
@@ -677,12 +693,14 @@ func _submit_engine_frame(caster: DirectionalLight3D, lamps: Array[Dictionary]) 
 		_lamp_frames += 1
 	if _ambient_api:
 		_engine(&"openrc_rt_set_ambient", [ambient_samples, ambient_range_m, 1.0])
+	if _specular_api:
+		_engine(&"openrc_rt_set_specular", [specular_samples, specular_range_m, specular_max_roughness, 1.0])
 	_lamps = lamps
 
 
-## The ambient term needs the scene alive even when neither the sun nor a lamp traces.
+## The ambient and specular terms need the scene alive even when neither the sun nor a lamp traces.
 func _ambient_wanted() -> bool:
-	return _ambient_api and ambient_samples > 0
+	return (_ambient_api and ambient_samples > 0) or (_specular_api and specular_samples > 0)
 
 
 ## Turns tracing off: seam B's scene and lamps (the lamp list is cleared once), or seam A2's composite.
@@ -690,6 +708,7 @@ func _stop_tracing() -> void:
 	_scene_live = false
 	_submitted_light = null
 	_lamps = []
+	_lamp_ids = []
 	if integrated:
 		var engine_owned: bool = _engine_scene != null and _engine_scene.enabled
 		# VQ-RT-E4: with the engine scene on, the TLAS argument is ignored and only a zero sun direction stops tracing.
@@ -701,6 +720,8 @@ func _stop_tracing() -> void:
 			_engine(&"openrc_rt_set_lights", [PackedVector4Array(), 1])
 		if _ambient_api:
 			_engine(&"openrc_rt_set_ambient", [0, 1.0, 0.0])
+		if _specular_api:
+			_engine(&"openrc_rt_set_specular", [0, 1.0, 0.35, 0.0])
 		return
 	if _effect != null:
 		_effect.enabled = false
@@ -726,9 +747,20 @@ func _select_lamps() -> Array[Dictionary]:
 			continue
 		if light.is_inside_tree() and light.is_visible_in_tree() and light.light_energy > 0.0:
 			# The rendered origin: read after every presentation update, as the engine matches it within 2 cm.
+			var spot := light as SpotLight3D
 			candidates.append({"kind": entry.kind, "stop": entry.stop, "position": light.global_transform.origin,
-				"active": true})
-	return Lights.select(candidates, _model.global_transform.origin)
+				"active": true, "id": entry.id, "energy": light.light_energy, "color": light.light_color.srgb_to_linear(),
+				"range": spot.spot_range if spot != null else (light as OmniLight3D).omni_range,
+				"direction": (-light.global_transform.basis.z).normalized() if spot != null else Vector3.ZERO,
+				"cone_deg": spot.spot_angle if spot != null else 0.0})
+	# Scored at the observer (the camera) and at the aircraft.
+	var observer: Variant = _camera.global_position if is_instance_valid(_camera) and _camera.is_inside_tree() else null
+	var result := Lights.select_ranked(candidates, _model.global_transform.origin, observer, _lamp_ids)
+	_lamp_ids = result.ids
+	_lamps_dropped = int(result.dropped)
+	var chosen: Array[Dictionary] = []
+	chosen.assign(result.list)
+	return chosen
 
 
 ## Rebuilds the lamp candidates: spot (landing) and omni (LED spill) lights under the aircraft's night kit, and the
@@ -749,7 +781,8 @@ func _scan_lamps() -> void:
 				continue
 			var local := to_model * light.global_transform
 			var forward := (local.basis * Vector3.FORWARD).normalized() if spot else Vector3.ZERO
-			_lamp_candidates.append({"light": weakref(light), "kind": Lights.Kind.LANDING if spot else Lights.Kind.SPILL,
+			_lamp_candidates.append({"light": weakref(light), "id": str(light.get_path()),
+				"kind": Lights.Kind.LANDING if spot else Lights.Kind.SPILL,
 				"stop": Lights.carried_stop(local.origin, forward, _bounds, metres_per_unit)})
 	var world: Node = _sun.get_parent() if is_instance_valid(_sun) else null
 	if world == null:
@@ -760,15 +793,17 @@ func _scan_lamps() -> void:
 			continue
 		for node: Node in lamp_owner.find_children("*", "Light3D", true, false):
 			if node is SpotLight3D or node is OmniLight3D:
-				_lamp_candidates.append({"light": weakref(node), "kind": Lights.Kind.FIELD, "stop": Lights.FIELD_STOP_M})
+				_lamp_candidates.append({"light": weakref(node), "id": str(node.get_path()), "kind": Lights.Kind.FIELD,
+					"stop": Lights.FIELD_STOP_M})
 
 
 func _describe_lamps() -> Dictionary:
 	var listed := []
 	for lamp: Dictionary in _lamps:
 		listed.append({"class": Lights.KIND_NAMES[int(lamp.kind)], "stop_m": snappedf(float(lamp.stop), 0.01),
-			"distance_m": snappedf(float(lamp.distance), 0.01)})
-	return {"enabled": _lamps_supported(), "count": _lamps.size(), "samples": Lights.light_samples(samples),
+			"distance_m": snappedf(float(lamp.distance), 0.01), "score": snappedf(float(lamp.get("score", 0.0)), 0.001),
+			"reserved": bool(lamp.get("reserved", false))})
+	return {"enabled": _lamps_supported(), "count": _lamps.size(), "dropped": _lamps_dropped, "samples": Lights.light_samples(samples),
 		"frames": _lamp_frames, "candidates": _lamp_candidates.size(), "list": listed}
 
 

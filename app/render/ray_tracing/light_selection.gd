@@ -29,10 +29,61 @@ static func light_samples(sun_samples: int) -> int:
 	return 4 if sun_samples >= 16 else 2 if sun_samples >= 8 else 1
 
 
-## Chooses up to MAX_LIGHTS of `candidates` ({kind, position, stop, active}): active lights only, field lamps within
-## FIELD_RADIUS_M of `aircraft`, by class and then nearest first. Returns {kind, position, stop, distance} entries.
-static func select(candidates: Array, aircraft: Vector3) -> Array[Dictionary]:
-	var chosen: Array[Dictionary] = []
+## FW-95: the slots kept for the aircraft's own spill/wash lights (the landing lights are always all kept).
+const RESERVED_SPILL := 3
+## FW-95: a light outside the previous set must beat the weakest kept free-slot light by this fraction to replace it.
+const HYSTERESIS := 0.25
+## FW-95: distances below this are clamped, so a lamp at the pilot's feet has a large but finite score.
+const MIN_DISTANCE_M := 0.5
+## FW-95: the share of a spot light's score toward a point outside its cone (a flood aimed away still counts a little).
+const CONE_FLOOR := 0.1
+
+
+## FW-95: contribution of one light at `point`: energy x luminance x cone x (1 / d^2) x (1 - d / range)^2, with d clamped
+## to MIN_DISTANCE_M. The last factor is a simple range window (an inverse-square falloff that reaches zero at the
+## range); a missing or non-positive range means unlimited. `direction` (beam axis, zero for omni) and `cone_deg`
+## (half angle) give the spot cone: 1 toward a point inside it, CONE_FLOOR outside. 0 when the range does not reach.
+static func contribution(candidate: Dictionary, point: Vector3) -> float:
+	var position: Vector3 = candidate.position
+	var distance := position.distance_to(point)
+	var reach := float(candidate.get("range", 0.0))
+	if reach > 0.0 and distance >= reach:
+		return 0.0
+	var color: Color = candidate.get("color", Color.WHITE)
+	var luminance := 0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b
+	var score := maxf(float(candidate.get("energy", 1.0)), 0.0) * luminance
+	if reach > 0.0:
+		var window := 1.0 - distance / reach
+		score *= window * window
+	var axis: Vector3 = candidate.get("direction", Vector3.ZERO)
+	var cone := float(candidate.get("cone_deg", 0.0))
+	var toward := point - position
+	if axis.length_squared() > 1e-12 and cone > 0.0 and toward.length_squared() > 1e-8:
+		if axis.normalized().angle_to(toward) > deg_to_rad(cone):
+			score *= CONE_FLOOR
+	var clamped := maxf(distance, MIN_DISTANCE_M)
+	return score / (clamped * clamped)
+
+
+## Chooses up to MAX_LIGHTS of `candidates` ({kind, position, stop, active, optional energy, color (linear), range,
+## direction, cone_deg, id}); see `select_ranked`. Returns {kind, position, stop, distance, score, reserved, id} entries.
+static func select(candidates: Array, aircraft: Vector3, reference: Variant = null, previous: Array = []) -> Array[Dictionary]:
+	var result := select_ranked(candidates, aircraft, reference, previous)
+	var list: Array[Dictionary] = []
+	list.assign(result.list)
+	return list
+
+
+## FW-95 selection. Active lights only; a field lamp must be within FIELD_RADIUS_M of the aircraft or of `reference`
+## (the observer; the aircraft when null). Score = max of `contribution` at the reference and at the aircraft; 0 means
+## out of reach and the light is dropped. Reserved slots: every landing light, then up to RESERVED_SPILL spill lights
+## (best score first). The rest go by descending score over all remaining lights, whatever their class; a light in
+## `previous` (the ids returned last time) ranks with its score x (1 + HYSTERESIS). Ties break on id, then input order.
+## Returns {list, ids, dropped}; `ids` is the next call's `previous`. An absent id is the candidate's input index.
+static func select_ranked(candidates: Array, aircraft: Vector3, reference: Variant = null, previous: Array = []) -> Dictionary:
+	var observer: Vector3 = reference if reference is Vector3 and (reference as Vector3).is_finite() else aircraft
+	var pool: Array[Dictionary] = []
+	var dropped := 0
 	for index in candidates.size():
 		var candidate: Dictionary = candidates[index]
 		var position: Variant = candidate.get("position")
@@ -40,19 +91,52 @@ static func select(candidates: Array, aircraft: Vector3) -> Array[Dictionary]:
 			continue
 		var kind := int(candidate.get("kind", Kind.FIELD))
 		var distance := (position as Vector3).distance_to(aircraft)
-		if kind < Kind.LANDING or kind > Kind.FIELD or (kind == Kind.FIELD and distance > FIELD_RADIUS_M):
+		if kind < Kind.LANDING or kind > Kind.FIELD or (kind == Kind.FIELD and distance > FIELD_RADIUS_M
+				and (position as Vector3).distance_to(observer) > FIELD_RADIUS_M):
 			continue
-		chosen.append({"kind": kind, "position": position, "stop": float(candidate.get("stop", FIELD_STOP_M)),
-			"distance": distance, "order": index})
-	chosen.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		if a.kind != b.kind:
-			return a.kind < b.kind
-		if a.distance != b.distance:
-			return a.distance < b.distance
-		return a.order < b.order)
-	if chosen.size() > MAX_LIGHTS:
-		chosen.resize(MAX_LIGHTS)
-	return chosen
+		var score := maxf(contribution(candidate, observer), contribution(candidate, aircraft))
+		if not (score > 0.0) or not is_finite(score):
+			dropped += 1
+			continue
+		var id: Variant = candidate.get("id", index)
+		pool.append({"kind": kind, "position": position, "stop": float(candidate.get("stop", FIELD_STOP_M)),
+			"distance": distance, "score": score, "reserved": false, "id": id, "order": index,
+			"rank": score * (1.0 + HYSTERESIS if previous.has(id) else 1.0)})
+	var by_rank := func(a: Dictionary, b: Dictionary) -> bool:
+		if a.rank != b.rank:
+			return a.rank > b.rank
+		if str(a.id) != str(b.id):
+			return str(a.id) < str(b.id)
+		return a.order < b.order
+	pool.sort_custom(by_rank)
+	var list: Array[Dictionary] = []
+	var rest: Array[Dictionary] = []
+	var spill := 0
+	for entry in pool:
+		if entry.kind == Kind.LANDING and list.size() < MAX_LIGHTS:
+			entry.reserved = true
+			list.append(entry)
+		else:
+			rest.append(entry)
+	var landing_count := list.size()
+	var remaining: Array[Dictionary] = []
+	for entry in rest:
+		if entry.kind == Kind.SPILL and spill < RESERVED_SPILL and list.size() < MAX_LIGHTS:
+			entry.reserved = true
+			spill += 1
+			list.append(entry)
+		else:
+			remaining.append(entry)
+	# The reserved spill lights follow the landing lights; the free slots go by rank (already sorted).
+	for entry in remaining:
+		if list.size() >= MAX_LIGHTS:
+			dropped += 1
+		else:
+			list.append(entry)
+	var ids: Array = []
+	for entry in list:
+		ids.append(entry.id)
+	return {"list": list, "ids": ids, "dropped": dropped, "reserved": landing_count + spill}
 
 
 ## The engine's light list: rendered position in xyz, stop distance in w.
