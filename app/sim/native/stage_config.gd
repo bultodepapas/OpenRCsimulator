@@ -9,6 +9,12 @@ const WindTurbulence := preload("res://physics/wind_turbulence.gd")
 const REFERENCE_STAGE_METHOD := &"_wheel_evaluate"
 
 
+## ABI 2 expects a fresh packet of servo deflections in this order.
+static func pack_deflections(deflections: Dictionary) -> PackedFloat64Array:
+	return PackedFloat64Array([deflections.elevator, deflections.aileron_right,
+		deflections.aileron_left, deflections.rudder, deflections.get("flap", 0.0)])
+
+
 static func config_for(session: Node) -> Dictionary:
 	var sim: Node = session.sim
 	var model: Dictionary = session.aircraft.model
