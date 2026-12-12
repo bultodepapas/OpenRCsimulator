@@ -203,7 +203,7 @@ func _check_fitted_navigation() -> void:
 
 ## The aircraft moves around the same matte patch. The camera and receiver normal stay fixed.
 func _check_landing_beam() -> void:
-	var env := _viewport.world_3d.environment
+	var env := _viewport.find_world_3d().environment
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
 	var aircraft := Node3D.new()
 	_viewport.add_child(aircraft)
@@ -240,9 +240,18 @@ func _check_landing_beam() -> void:
 	for index in [1, 2]:
 		var expected := FieldLights.radial_transport(10.0 * pow(2.0, index), 80.0, 2.0) / reference
 		_check("approach receiver at %d m matches finite inverse-square transport" % (10 * (1 << index)),
-			samples[0] > 0.04 and samples[0] < 0.95 and absf(samples[index] / maxf(samples[0], 0.0001) / expected - 1.0) < 0.12)
+			samples[0] > 0.04 and samples[0] < 0.95 and absf(samples[index] / maxf(samples[0], 0.0001) / expected - 1.0) < 0.10)
 	_check("the approach beam extinguishes beyond its 80 m range", absf(samples[3]) < 0.001)
-	print(JSON.stringify({"mode": "landing beam", "renderer": RenderingServer.get_current_rendering_method(),
+	kit.free()
+	aircraft.set_meta("light_anchors", {"landing": {"position": Vector3.LEFT * 0.0465},
+		"landing_right": {"position": Vector3.RIGHT * 0.0465}})
+	kit = Lights.attach(aircraft, {}, "none")
+	beam = kit.get_node("landing_light") as SpotLight3D
+	_place_beam(aircraft, beam, 20.0, 0.0)
+	var paired := (await _landing_red()) - approach_dark
+	_check("paired factory apertures deliver the rated single-beam signal at 20 m",
+		samples[1] > 0.01 and absf(paired / maxf(samples[1], 0.0001) - 1.0) < 0.10)
+	print(JSON.stringify({"mode": "landing beam", "paired_red_20_m": paired, "renderer": RenderingServer.get_current_rendering_method(),
 		"near_red": near_red, "axial_red": axial, "eight_deg_red": inner, "outside_red": outside,
 		"approach_red_10_20_40_81_m": Array(samples)}))
 	aircraft.free()
