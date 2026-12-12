@@ -59,6 +59,8 @@ On the 100 m strip, the tailwind left 62 m of runway ahead at first contact. The
 
 To isolate ground roll, the test extends the runway material to 500 m while keeping the original world coordinates at entry. On this surface the simulated Stik rolled **31.0 m**, **87.9 m** and **232.6 m** from first contact to rest in headwind, calm and tailwind respectively, with the engine idling. Distances follow the aircraft CG along the runway. Each stop requires a two-second stationary hold on the wheels. These distances depend on this aircraft, its idle thrust and the simulator’s estimated surface coefficients. [Landing regression](../../app/tests/test_longitudinal_wind_landing.gd) · [Surface coefficients](../../app/data/ground/surface_friction.json)
 
+A separate first-contact check used the Great Planes Extra 300S .60 on the same field. It entered eastbound at N 15 m, E −40 m, 1.2 m above the runway, with the 18 m/s level trim rotated to a −3° flight path and its controls held. At 240 Hz the first wheel touched on tick 250 in all three cases. The along-runway ground speeds were 15.49, 18.49 and 21.49 m/s, while all three true airspeeds rounded to 18.51 m/s. The reference and Linux native solvers agreed to the shown precision. This check ends at first contact. [Extra 300S aircraft definition](../../app/data/aircraft/gp_extra_300s_60.json) · [Trim state construction](../../app/physics/trim.gd)
+
 Run the comparison through a full stop with the following command on a qualified Linux native build. Add `--west` for the reciprocal course. The default CI case measures ground roll from touchdown down to 4 m/s on the uniform runway.
 
 ```sh
