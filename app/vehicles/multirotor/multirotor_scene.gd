@@ -17,6 +17,7 @@ const Catalog = preload("res://vehicles/multirotor/multirotor_catalog.gd")
 const FieldLoader = preload("res://data/field_loader.gd")
 const FieldBuilder = preload("res://render/field.gd")
 const World = preload("res://render/world/world.gd")
+const RayTracingSession = preload("res://render/ray_tracing/flight_session.gd")
 const LightingConfig = preload("res://environment/time_of_day_config.gd")
 const TimeOfDayLighting = preload("res://render/time_of_day_lighting.gd")
 const SkyAppearance = preload("res://environment/sky_appearance_config.gd")
@@ -112,6 +113,10 @@ var field := {}
 var _lake := {}
 var _lighting := {}
 var _environment: Environment
+var _sun: DirectionalLight3D
+var _field_node: Node3D
+## VQ-RT: this activity's optional ray tracing (render/ray_tracing/flight_session.gd, shared by every vehicle family).
+var _ray_tracing := RayTracingSession.new()
 var _last_input := {}
 var _flight_generation := 0
 ## Simulation time of the first accepted armed tick since the last reset; -1 before arming.
@@ -259,14 +264,18 @@ func prepare_activity() -> void:
 			if world.get("cancelled", false):
 				return
 			_environment = world.environment
+			_sun = world.get("sun") as DirectionalLight3D
 		else:
-			_environment = World.build(self, field, _build_field, {}, _lighting, night_options).environment
+			var built := World.build(self, field, _build_field, {}, _lighting, night_options)
+			_environment = built.environment
+			_sun = built.get("sun") as DirectionalLight3D
 	var camera_data: Dictionary = session.data.camera
 	view.tilt_deg = float(camera_data.tilt_deg)
 	view.hfov_deg = float(camera_data.hfov_deg)
 	var pilot: Dictionary = field.pilot
 	view.pilot_eye = Frames.ned_to_render([pilot.north, pilot.east, pilot.down - pilot.eye_height])
 	camera = view.build(self, Spec.CAMERA.far)
+	_start_ray_tracing()
 	get_viewport().size_changed.connect(_on_viewport_resized)
 	hud = Hud.new()
 	add_child(hud)
@@ -325,7 +334,22 @@ func _notification(what: int) -> void:
 		_hold(tr("Paused: the window lost focus."))
 
 
+## VQ-RT: the quad's optional ray tracing, by the routes and defaults of fixed-wing flight
+## (render/ray_tracing/flight_session.gd). The rotor pivots are tagged so spinning blades stay out, as for the planar
+## cue (SA-19). This route takes no further command-line options: OPENRC_RT_ARGS carries the developer arguments.
+## Without a world (enable_world off) there is no sun and nothing starts.
+func _start_ray_tracing() -> void:
+	if _sun == null or _environment == null:
+		return
+	_ray_tracing.start({"host": self, "interactive": departure_managed and not _command_line_launch(),
+		"activity": "multirotor", "vehicle": {"root": visual.root}, "camera": camera, "sun": _sun,
+		"environment": _environment, "world_root": _field_node,
+		"rotors": visual.rotors.map(func(rotor: Dictionary) -> Variant: return rotor.get("pivot")),
+		"sky_ambient": func() -> Vector3: return Atmosphere.sky_ambient_linear(_lighting), "label": vehicle_id})
+
+
 func _exit_tree() -> void:
+	_ray_tracing.retire() # VQ-RT-F4: a clean exit also closes the crash latch
 	_stop_recording("left the FPV quad activity")
 	if session != null and is_instance_valid(session) and session.race != null and not _retry_pending_saves():
 		# Audit A11: a departure that bypassed Home (application quit) gets one last bounded attempt; say what is lost.
@@ -412,6 +436,7 @@ func _attach_field(field_node: Node3D) -> void:
 	if not lake_error.is_empty():
 		push_warning("FPV quad field lake refused: " + lake_error)
 	add_child(field_node)
+	_field_node = field_node
 
 
 ## True when the app was started straight into this activity from the command line (--multirotor=<id>).

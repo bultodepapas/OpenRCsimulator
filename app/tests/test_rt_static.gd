@@ -1679,6 +1679,7 @@ func _test_club_census() -> void:
 				unsafe.is_empty(), str(unsafe))
 			_check_people_census(technique, field, plan)
 			_check_vegetation_census(technique, field, observer, plan)
+			_check_whole_field_census(technique, field, observer, plan)
 			# The default reach leaves the far front trees out and keeps the in-field trees and the hedge.
 			StaticCasters.vegetation_reach_limit_m = StaticCasters.VEGETATION_REACH_DEFAULT_M
 			var near := StaticCasters.prepare(StaticCasters.collect(field, true, true), observer, StaticCasters.WORLD_REACH_M, true)
@@ -1713,6 +1714,56 @@ func _test_club_census() -> void:
 	else:
 		OS.unset_environment("OPENRC_SCENERY")
 	ShadowSettings.apply({"shadow_technique": "auto"})
+
+
+## Whole field on the Club (the full mode, static_casters.gd header): beside the projected cues the two cue cells with
+## people, both pit shelters and the policy's eight people batches are traced, each cue with all the people it may
+## draw; everything else keeps its class, and the in-field trees keep their hull and shadow-map shadow.
+func _check_whole_field_census(technique: String, field: Node3D, observer: Vector3, plan: Dictionary) -> void:
+	var whole := StaticCasters.prepare(StaticCasters.collect(field, true, true, true), observer, StaticCasters.WORLD_REACH_M, true)
+	var classes := {}
+	for entry: Dictionary in plan.nodes:
+		classes[entry.node] = [entry.exclusive, entry.traced_only]
+	var same_nodes := (whole.nodes as Array).size() == (plan.nodes as Array).size()
+	var traced_nodes: Array[String] = []
+	for entry: Dictionary in whole.nodes:
+		same_nodes = same_nodes and classes.get(entry.node) == [entry.exclusive, entry.traced_only]
+		if bool(entry.exclusive) and bool(entry.whole_field):
+			traced_nodes.append(str(entry.node.name))
+	traced_nodes.sort()
+	check("census %s whole field: every node keeps its class" % technique, same_nodes)
+	check("census %s whole field: both cue cells with people and both pit shelters are traced beside the cues" % technique,
+		traced_nodes == ["PitShelter_prop_pit-shelters_00", "PitShelter_prop_pit-shelters_01", "cell_-1_-1", "cell_-1_0"],
+		str(traced_nodes))
+	var known := {}
+	for entry: Dictionary in plan.multimesh.batches:
+		known[entry.node] = true
+	var joined: Array[String] = []
+	var kept_trees := 0
+	var others_changed := false
+	for entry: Dictionary in whole.multimesh.batches:
+		if not known.has(entry.node):
+			joined.append("%s%s" % [str(entry.path).get_file(), "" if bool(entry.people) and bool(entry.auto_only)
+				and bool(entry.traced_only) and bool(entry.whole_field) else " (wrong class)"])
+		elif bool(entry.exclusive) and bool(entry.vegetation):
+			kept_trees += 1 if not bool(entry.whole_field) else 0
+			others_changed = others_changed or bool(entry.whole_field)
+	joined.sort()
+	check("census %s whole field: the policy's eight people batches join for the cues-shown state" % technique, joined == [
+		"pilot_pilot_polo_0", "pilot_veteran_cap_0", "sitting_veteran_cap_0", "sitting_woman_tee_0",
+		"standing_casual_jacket_0", "standing_casual_shirt_0", "standing_mechanic_overalls_0", "standing_woman_tee_0"],
+		str(joined))
+	check("census %s whole field: the in-field trees keep their hull and shadow-map shadow" % technique,
+		kept_trees > 0 and not others_changed, str(kept_trees))
+	check("census %s whole field: both people cues can be hidden, none is kept" % technique,
+		whole.whole_field == {"nodes": 4, "batches": 8, "people_cues": 2, "people_cues_kept": 0}
+		and (whole.people_sources as Array).size() == 2, str(whole.whole_field))
+	check("census %s whole field: within the engine's instance cap" % technique,
+		int(whole.multimesh.instances) <= StaticCasters.MAX_MULTIMESH_INSTANCES, str(whole.multimesh.instances))
+	print("  whole field %s: %d nodes, %d batches, %d items, %d TLAS instances from batches, %d instanced triangles (before: %d batches, %d instances, %d triangles)" % [
+		technique, (whole.nodes as Array).size(), (whole.multimesh.batches as Array).size(), int(whole.multimesh.items),
+		int(whole.multimesh.instances), int(whole.multimesh.triangles), (plan.multimesh.batches as Array).size(),
+		int(plan.multimesh.instances), int(plan.multimesh.triangles)])
 
 
 ## VQ-RT-M1a on the Club field: every people batch is admitted or refused with a people reason; prints the people census

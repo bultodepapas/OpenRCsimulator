@@ -148,12 +148,19 @@ static func view_volume(camera: Transform3D, fov_y_deg: float, aspect: float, fa
 ## and in the camera, and never farther than the exact one by more than the view's half angle allows.
 static func nearest_in_view(view: Dictionary, point: Vector3) -> Vector3:
 	var origin: Vector3 = view.origin
+	var forward: Vector3 = view.forward
+	var right: Vector3 = view.right
+	var up: Vector3 = view.up
 	var offset := point - origin
-	var depth := clampf(offset.dot(view.forward), VIEW_NEAR_M, float(view.far))
+	var along := offset.dot(forward)
+	var across := offset.dot(right)
+	var above := offset.dot(up)
+	var depth := clampf(along, VIEW_NEAR_M, float(view.far))
 	var half_x := depth * float(view.tan_x)
 	var half_y := depth * float(view.tan_y)
-	return origin + (view.forward as Vector3) * depth + (view.right as Vector3) * clampf(offset.dot(view.right), -half_x, half_x) \
-		+ (view.up as Vector3) * clampf(offset.dot(view.up), -half_y, half_y)
+	if depth == along and absf(across) <= half_x and absf(above) <= half_y:
+		return point # inside: exactly the point, so equal lamps in view score equally
+	return origin + forward * depth + right * clampf(across, -half_x, half_x) + up * clampf(above, -half_y, half_y)
 
 
 ## VQ-RT-N2: what a lamp adds to the picture: its `contribution` at the point of the view volume near it, times the

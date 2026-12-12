@@ -68,6 +68,7 @@ func run() -> void:
 	_test_scan()
 	_test_managed_bindings()
 	_test_pilot_station_stop()
+	_test_club_fixtures_in_view()
 	_test_lamps_off()
 	_test_sixteen_limit()
 	var saved_quality: String = Policy.quality
@@ -513,6 +514,120 @@ func _test_pilot_station_stop() -> void:
 		stops[candidate.id] = candidate.stop
 	check("pilot-station lamp gets the 0.05 m stop, another field lamp keeps 0.20 m", Lights.BARE_LAMP_STOP_M == 0.05
 		and stops.get(str(pilot.get_path())) == Lights.BARE_LAMP_STOP_M and stops.get(str(flood.get_path())) == Lights.FIELD_STOP_M)
+	controller.free()
+	world.free()
+
+
+## VQ-RT-N2 (review of 2026-12-12): the clubhouse's and shelters' lamps are candidates with their family stops, and
+## are listed while the camera looks at them with the aircraft far away; the view is re-read at a bounded cadence.
+func _test_club_fixtures_in_view() -> void:
+	var world := Node3D.new()
+	world.name = "World"
+	get_root().add_child(world)
+	var sun := DirectionalLight3D.new()
+	world.add_child(sun)
+	var plane := Node3D.new()
+	plane.position = Vector3(0, 30, -300)
+	world.add_child(plane)
+	var camera := Camera3D.new()
+	camera.position = Vector3(0, 1.7, 0)
+	world.add_child(camera)
+	camera.look_at(Vector3(0, 1.9, 18.7), Vector3.UP)
+	var field := Node3D.new()
+	field.name = "Field"
+	world.add_child(field)
+	var scenery := Node3D.new()
+	scenery.name = "Scenery"
+	field.add_child(scenery)
+	var fixtures := Node3D.new()
+	fixtures.name = "ClubFixtures"
+	scenery.add_child(fixtures)
+	var shelter := Node3D.new()
+	shelter.name = "pit_shelter_0"
+	fixtures.add_child(shelter)
+	var lamps := {}
+	for spec: Array in [["WorkLight", Vector3(-7, 2.81, 18.5)], ["WorkLight2", Vector3(7, 2.81, 18.5)]]:
+		var work := SpotLight3D.new()
+		work.name = spec[0]
+		work.position = spec[1]
+		work.rotation.x = -PI / 2.0
+		work.spot_range = 7.0
+		work.spot_angle = 65.0
+		work.light_energy = 2.0
+		shelter.add_child(work, true)
+		lamps[spec[0]] = work
+	var pole := Node3D.new()
+	pole.name = "flagpole_0"
+	fixtures.add_child(pole)
+	var beacon := OmniLight3D.new()
+	beacon.name = "FlagBeacon"
+	beacon.position = Vector3(2, 8.06, 16.25)
+	beacon.omni_range = 2.3
+	beacon.light_energy = 0.9
+	pole.add_child(beacon)
+	var clubhouse := Node3D.new()
+	clubhouse.name = "AirfieldLighting"
+	world.add_child(clubhouse)
+	var pavilion := Node3D.new()
+	pavilion.name = "PavilionLighting_7"
+	clubhouse.add_child(pavilion)
+	var veranda := OmniLight3D.new()
+	veranda.name = "VerandaPool_West"
+	veranda.position = Vector3(-4.18, 1.95, 18.68)
+	veranda.omni_range = 8.0
+	veranda.light_energy = 0.032
+	pavilion.add_child(veranda)
+	var fire := Node3D.new()
+	fire.name = "Campfire"
+	world.add_child(fire)
+	var flame := OmniLight3D.new()
+	flame.name = "WarmFireLight"
+	flame.position = Vector3(5, 0.62, 24)
+	flame.omni_range = 4.2
+	flame.light_energy = 0.05
+	fire.add_child(flame)
+
+	var controller: Node = Controller.new()
+	controller._model = plane
+	controller._sun = sun
+	controller._camera = camera
+	controller._max_lights = 16
+	controller._scan_lamps()
+	check("N2 view: without the field node the shelters' and flagpole's lamps are not candidates",
+		controller._lamp_candidates.size() == 2)
+	controller.world_root = field
+	controller._scan_lamps()
+	var stops := {}
+	for candidate: Dictionary in controller._lamp_candidates:
+		stops[str((candidate.light as WeakRef).get_ref().name)] = candidate.stop
+	check("N2 view: the field's ClubFixtures lamps are candidates beside the clubhouse and campfire lamps",
+		controller._lamp_candidates.size() == 5 and stops.has("WorkLight") and stops.has("WorkLight2") and stops.has("FlagBeacon"))
+	check("N2 view: each fixture family gets its stop", stops.get("WorkLight") == Lights.WORK_LIGHT_STOP_M
+		and stops.get("WorkLight2") == Lights.WORK_LIGHT_STOP_M and stops.get("FlagBeacon") == Lights.BEACON_STOP_M
+		and stops.get("VerandaPool_West") == Lights.FIELD_STOP_M and stops.get("WarmFireLight") == Lights.FIELD_STOP_M)
+	var volume: Dictionary = controller._camera_view(false)
+	check("N2 view: the flight camera gives a view volume along its gaze", not volume.is_empty()
+		and (volume.forward as Vector3).dot(Vector3(0, 0, 1)) > 0.99 and (volume.origin as Vector3).is_equal_approx(camera.global_position)
+		and float(volume.tan_x) > 0.0 and is_equal_approx(float(volume.tan_y), tan(deg_to_rad(camera.fov) * 0.5) * Lights.VIEW_MARGIN))
+	var picked: Array[Dictionary] = controller._select_lamps()
+	check("N2 view: looking at the clubhouse lists all five lamps although the aircraft is 300 m away", picked.size() == 5
+		and picked.all(func(entry: Dictionary) -> bool: return float(entry.view_score) > 0.0 and float(entry.near_score) == 0.0))
+	controller._lamps = picked
+	var described: Dictionary = controller._describe_lamps()
+	check("N2 view: the status reports the view and each lamp's view score", described.view == true
+		and described.view_radius_m == Lights.VIEW_RADIUS_M and described.list.size() == 5 and float(described.list[0].view_score) > 0.0)
+	# Turning away: the view is kept for LAMP_VIEW_FRAMES selections, then the lamps behind the camera leave the list.
+	camera.look_at(Vector3(0, 1.7, -50), Vector3.UP)
+	var kept := 0
+	for frame in Controller.LAMP_VIEW_FRAMES - 1:
+		if controller._select_lamps().size() == 5:
+			kept += 1
+	check("N2 view: the view is re-read at a bounded cadence, not every frame", kept == Controller.LAMP_VIEW_FRAMES - 1)
+	check("N2 view: after the refresh the lamps behind the camera cost no slot", controller._select_lamps().is_empty())
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	check("N2 view: an orthogonal camera gives no view volume", controller._camera_view(false).is_empty())
+	controller._camera = null
+	check("N2 view: no camera gives no view volume", controller._camera_view(false).is_empty())
 	controller.free()
 	world.free()
 

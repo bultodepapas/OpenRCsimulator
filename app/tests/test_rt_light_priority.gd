@@ -308,7 +308,8 @@ func _test_view() -> void:
 	check("N2 view: a point behind the camera maps to the camera", Lights.nearest_in_view(pavilion, Vector3(0, 1.7, -30)).distance_to(eye) < 0.5)
 	var beside := Lights.nearest_in_view(pavilion, Vector3(60, 1.7, 10))
 	check("N2 view: a point beside the view maps onto its side at the same depth", absf(beside.z - 10.0) < 1e-4 and beside.x < 60.0 and beside.x > 5.0)
-	check("N2 view: a point beyond the far limit is clamped to it", Lights.nearest_in_view(pavilion, Vector3(0, 1.7, 500)).distance_to(eye) <= Lights.VIEW_RADIUS_M + 1e-3)
+	check("N2 view: a point beyond the far limit is clamped to that depth",
+		absf((Lights.nearest_in_view(pavilion, Vector3(0, 1.7, 500)) - eye).dot(pavilion.forward) - Lights.VIEW_RADIUS_M) < 1e-3)
 	check("N2 view: no view scores nothing", Lights.view_contribution(_lamp("v", Lights.Kind.FIELD, inside, 1.0, 8.0), {}) == 0.0)
 	var near_pool := Lights.view_contribution(_lamp("n", Lights.Kind.FIELD, Vector3(0, 2, 6), 1.0, 8.0), pavilion)
 	var far_pool := Lights.view_contribution(_lamp("f", Lights.Kind.FIELD, Vector3(0, 2, 60), 1.0, 8.0), pavilion)
@@ -329,10 +330,11 @@ func _test_view() -> void:
 	# Looking at the clubhouse.
 	var seen := Lights.select_ranked(kit + _club_night(), runway_aircraft, eye, [], 16, false, pavilion)
 	var seen_ids := _ids(seen.list)
-	check("N2 view: looking at the clubhouse lists its veranda lamps, the fire, the beacon and the shelters' work lights",
+	check("N2 view: looking at the clubhouse lists its veranda lamps, the fire, the beacon and the two work lights beside the view",
 		seen_ids.has("veranda_west") and seen_ids.has("veranda_east") and seen_ids.has("fire") and seen_ids.has("beacon")
 		and seen_ids.has("work1") and seen_ids.has("work2"))
-	check("N2 view: the clubhouse view lists 15 of 16 with nothing dropped", seen.list.size() == 15 and int(seen.dropped) == 0)
+	check("N2 view: the clubhouse view lists 13 of 16; the two work lights whose pools end outside the view are dropped",
+		seen.list.size() == 13 and int(seen.dropped) == 2 and not seen_ids.has("work0") and not seen_ids.has("work3"))
 	check("N2 view: the lamps near the pilot and the aircraft still hold the field's reserved slots",
 		_ids(seen.list.slice(1, 5)).all(func(id: String) -> bool: return id.begins_with("flood") or id in ["pilot", "windsock"])
 		and seen.list.slice(1, 5).all(func(entry: Dictionary) -> bool: return bool(entry.reserved)))
@@ -345,7 +347,8 @@ func _test_view() -> void:
 	var approach_ids := _ids(approach.list)
 	check("N2 view: looking at the runway lists the floods and the pilot lamp, not the clubhouse behind",
 		approach_ids.has("flood0") and approach_ids.has("flood3") and approach_ids.has("pilot") and not approach_ids.has("veranda_east")
-		and not approach_ids.has("work2") and not approach_ids.has("fire") and approach.list.size() <= 8)
+		and not approach_ids.has("veranda_west") and not approach_ids.has("work2") and not approach_ids.has("work3")
+		and not approach_ids.has("fire") and not approach_ids.has("beacon") and approach.list.size() == 9 and int(approach.dropped) == 6)
 
 	# Eight slots (an engine without patch 0016): the reserved field slots stay with the aircraft's and pilot's lamps.
 	var eight := Lights.select_ranked(kit + _club_night(), runway_aircraft, eye, [], 8, false, pavilion)
@@ -353,19 +356,39 @@ func _test_view() -> void:
 	check("N2 view: with 8 slots the list holds 8 and the two reserved field slots are not view-only lamps",
 		eight.list.size() == 8 and float(eight.list[1].near_score) > 0.0 and float(eight.list[2].near_score) > 0.0
 		and bool(eight.list[1].reserved) and bool(eight.list[2].reserved))
-	check("N2 view: with 8 slots the bright work lights in view take free slots", eight_ids.has("work1") and eight_ids.has("work2"))
-
-	# Hysteresis: a small turn of the head keeps the list; turning away replaces it.
-	var turned := _view(eye, Vector3(3.3, 1.9, 18.7)) # about 10 degrees
-	var kept := Lights.select_ranked(kit + _club_night(), runway_aircraft, eye, eight.ids, 8, false, turned)
-	var kept_ids := _ids(kept.list)
-	kept_ids.sort()
-	var before := eight_ids.duplicate()
-	before.sort()
-	check("N2 view: a 10 degree turn of the head keeps the same eight lamps", kept_ids == before)
-	var away := Lights.select_ranked(kit + _club_night(), runway_aircraft, eye, kept.ids, 8, false, runway)
+	check("N2 view: with 8 slots the free slots go to the lamps in view by score", eight_ids.has("beacon")
+		and eight_ids.has("veranda_west") and eight_ids.has("veranda_east") and eight_ids.has("fire") and int(eight.dropped) == 7)
+	var away := Lights.select_ranked(kit + _club_night(), runway_aircraft, eye, eight.ids, 8, false, runway)
 	check("N2 view: turning to the runway drops the clubhouse lamps from the list",
-		not _ids(away.list).has("work1") and not _ids(away.list).has("veranda_west") and _ids(away.list).has("flood0"))
+		not _ids(away.list).has("veranda_west") and not _ids(away.list).has("fire") and _ids(away.list).has("flood0"))
+
+	# Hysteresis: two equal lamps, one slot. The listed one stays while the head turns until the other leads by more
+	# than HYSTERESIS; the expected holder is computed from the two view scores at each turn.
+	var lamp_a := _lamp("a", Lights.Kind.FIELD, Vector3(-3, 2, 20), 1.0, 8.0)
+	var lamp_b := _lamp("b", Lights.Kind.FIELD, Vector3(3, 2, 20), 1.0, 8.0)
+	var far_aircraft := Vector3(0, 30, -300)
+	var first := Lights.select_ranked([lamp_a, lamp_b], far_aircraft, eye, [], 1, false, _view(eye, Vector3(0, 2, 20)))
+	check("N2 view: two equal lamps in view tie on score and the first id holds the slot", _ids(first.list) == ["a"]
+		and is_equal_approx(Lights.view_contribution(lamp_a, _view(eye, Vector3(0, 2, 20))), Lights.view_contribution(lamp_b, _view(eye, Vector3(0, 2, 20)))))
+	var holds := true
+	var held := 0
+	var replaced := 0
+	for degrees: float in [10.0, 30.0, 41.0, 41.5, 42.0, 42.5, 43.0, 44.0, 46.0, 55.0]:
+		var turn := _view(eye, eye + Vector3(sin(deg_to_rad(degrees)), 0.0, cos(deg_to_rad(degrees))) * 20.0)
+		var score_a := Lights.view_contribution(lamp_a, turn)
+		var score_b := Lights.view_contribution(lamp_b, turn)
+		var expected := "a" if score_a * (1.0 + Lights.HYSTERESIS) >= score_b else "b"
+		var picked := _ids(Lights.select_ranked([lamp_a, lamp_b], far_aircraft, eye, ["a"], 1, false, turn).list)
+		holds = holds and picked == [expected]
+		if expected == "a":
+			held += 1
+			if score_b > score_a:
+				replaced += 1 # held although the other already scores higher
+	check("N2 view: the listed lamp keeps its slot until the other leads by more than the hysteresis", holds and held >= 3 and held <= 9)
+	var none := _view(eye, eye + Vector3(sin(deg_to_rad(80.0)), 0.0, cos(deg_to_rad(80.0))) * 20.0)
+	check("N2 view: with both pools out of the view neither lamp is listed",
+		Lights.select_ranked([lamp_a, lamp_b], far_aircraft, eye, ["a"], 1, false, none).list.is_empty())
+	check("N2 view: within the hysteresis band the listed lamp stays though the other scores higher", replaced >= 1)
 
 	# The limit holds for every list length, with and without a view.
 	var many: Array = kit + _club_night()
@@ -378,7 +401,7 @@ func _test_view() -> void:
 	check("N2 view: the list never exceeds the limit in use", within)
 	var managed := Lights.select_ranked(many, runway_aircraft, eye, [], 16, true, pavilion)
 	check("N2 view: the managed policy takes the view too and keeps its limit", managed.list.size() == 16
-		and _ids(managed.list).has("work1"))
+		and _ids(managed.list).has("extra20") and float(managed.list[managed.list.size() - 1].view_score) > 0.0)
 
 	# A lamp far from everything is not listed even in view; one within the view radius is.
 	var distant := _view(eye, Vector3(0, 1.7, 200))

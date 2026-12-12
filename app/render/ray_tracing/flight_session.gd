@@ -97,9 +97,11 @@ static func saved_display_path() -> String:
 ## rotors (Array of pivots whose blur discs replace the blades while spinning), sky_ambient (Callable returning the
 ## linear sky light, for the composite seam), display_path (String, the saved display file of the settings route),
 ## label (String, the vehicle id recorded in the crash latch).
+## Calling it again (a replaced vehicle visual) retires and frees the previous controller first.
 ## Off returns before any query, file read or node. Only one activity traces at a time (the engine's scene is
 ## global): a second start while another controller is bound is refused by the controller.
 func start(request: Dictionary) -> Node:
+	_release() # a second start (replaced visual) ends the first: one controller per activity
 	var args: Dictionary = environment_args()
 	var explicit: Variant = request.get("args", {})
 	if explicit is Dictionary:
@@ -269,6 +271,19 @@ func hold_for_magnifier(shown: bool) -> void:
 	_magnifier_hold = weakref(wanted) if wanted != null else null
 	if wanted != null:
 		wanted.yield_ownership()
+
+
+## Retires and frees a previous controller before a new start, so the engine's scene is free to claim again.
+func _release() -> void:
+	if not is_instance_valid(controller):
+		controller = null
+		return
+	retire()
+	var old: Node = controller
+	controller = null
+	if old.get_parent() != null:
+		old.get_parent().remove_child(old)
+	old.queue_free()
 
 
 ## True while a live controller exists (bound or binding, not yet freed).

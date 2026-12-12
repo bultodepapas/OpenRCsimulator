@@ -18,6 +18,7 @@ const RcGroundMaterial = preload("res://render/rc_ground_material.gd")
 const SimEnvironment = preload("res://sim/environment.gd")
 const FieldLoader = preload("res://data/field_loader.gd")
 const FieldBuilder = preload("res://render/field.gd")
+const RayTracingSession = preload("res://render/ray_tracing/flight_session.gd")
 const GrassMask = preload("res://render/landscape_upgrade/scenery_grass_mask.gd")
 const World = preload("res://render/world/world.gd")
 const LakeWorld = preload("res://render/lake/lake_world.gd")
@@ -131,6 +132,10 @@ var _lens: LensStack
 const LENS_VIEWS := ["chase", "pilot", "orbit", "flyby", "fpv"]
 var _lighting := {}
 var _environment: Environment
+var _sun: DirectionalLight3D
+var _field_node: Node3D
+## VQ-RT: this activity's optional ray tracing (render/ray_tracing/flight_session.gd, shared by every vehicle family).
+var _ray_tracing := RayTracingSession.new()
 var _presentation_context := {}
 var mode := 0
 var _course := {}
@@ -267,8 +272,11 @@ func prepare_activity() -> void:
 			if world.get("cancelled", false):
 				return
 			_environment = world.environment
+			_sun = world.get("sun") as DirectionalLight3D
 		else:
-			_environment = World.build(self, field, _build_airfield, {}, _lighting, night_options).environment
+			var built := World.build(self, field, _build_airfield, {}, _lighting, night_options)
+			_environment = built.environment
+			_sun = built.get("sun") as DirectionalLight3D
 		if not startup_error.is_empty():
 			session.free()
 			session = null
@@ -283,6 +291,7 @@ func prepare_activity() -> void:
 		environment.environment = _environment
 		add_child(environment)
 		var sun := Atmosphere.create_sun(self, _lighting)
+		_sun = sun
 		sun.directional_shadow_max_distance = 35.0
 		# Keep the close-course cap when global shadow preferences are previewed or reverted.
 		Atmosphere.ShadowSettings.set_distance_cap(sun, 35.0)
@@ -296,6 +305,7 @@ func prepare_activity() -> void:
 	camera.far = Spec.CAMERA.far
 	add_child(camera)
 	camera.make_current()
+	_start_ray_tracing()
 	dashboard = Dashboard.new()
 	dashboard.vehicle_name = _vehicle_entry.name
 	dashboard.nitro = _vehicle_entry.nitro
@@ -477,6 +487,7 @@ func _attach_airfield(field_node: Node3D) -> void:
 		field_node.free()
 		return
 	add_child(field_node)
+	_field_node = field_node
 	var ground_material := RcGroundMaterial.configure_field(field_node)
 	if _course.has("track"):
 		var track_view := TrackView.build(_course, _render_road, ground_material)
@@ -1296,7 +1307,18 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_focused = true
 
+## VQ-RT: the vehicle's optional ray tracing, by the routes and defaults of fixed-wing flight
+## (render/ray_tracing/flight_session.gd). This route takes no further command-line options: OPENRC_RT_ARGS carries
+## the developer arguments. A synthetic course has no field: only the vehicle is traced there.
+func _start_ray_tracing() -> void:
+	_ray_tracing.start({"host": self, "interactive": departure_managed and not RayTracingSession.direct_route("--vehicle="),
+		"activity": "ground_vehicle", "vehicle": {"root": visual.root}, "camera": camera, "sun": _sun,
+		"environment": _environment, "world_root": _field_node,
+		"sky_ambient": func() -> Vector3: return Atmosphere.sky_ambient_linear(_lighting), "label": vehicle_id})
+
+
 func _exit_tree() -> void:
+	_ray_tracing.retire() # VQ-RT-F4: a clean exit also closes the crash latch
 	if not _presentation_context.is_empty():
 		World.restore_presentation_context(_presentation_context)
 	if controller_registry != null and controller_registry.has_signal("selection_changed"):
