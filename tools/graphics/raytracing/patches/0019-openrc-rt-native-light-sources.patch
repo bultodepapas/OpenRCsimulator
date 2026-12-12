@@ -236,3 +236,24 @@ index c39ac1c..d955bbb 100644
  	FUNC3(openrc_rt_set_ambient, int, float, float)
  	FUNC5(openrc_rt_set_specular, int, float, float, float, bool)
  	FUNC0R(Dictionary, openrc_rt_get_status)
+diff --git a/scene/3d/light_3d.cpp b/scene/3d/light_3d.cpp
+--- a/scene/3d/light_3d.cpp
++++ b/scene/3d/light_3d.cpp
+@@ -499,7 +499,7 @@
+ 		};
+ 	}
+ 
+-	RS::get_singleton()->instance_set_base(get_instance(), light);
++	set_base(light);
+ 
+ 	set_color(Color(1, 1, 1, 1));
+ 	set_shadow(false);
+@@ -540,7 +540,7 @@
+ 
+ Light3D::~Light3D() {
+ 	ERR_FAIL_NULL(RenderingServer::get_singleton());
+-	RS::get_singleton()->instance_set_base(get_instance(), RID());
++	set_base(RID());
+ 
+ 	if (light.is_valid()) {
+ 		RenderingServer::get_singleton()->free_rid(light);

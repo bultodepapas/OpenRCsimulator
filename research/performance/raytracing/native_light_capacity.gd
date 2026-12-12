@@ -2,11 +2,12 @@
 ## Run on the patched Forward+ Vulkan lane with scene queries enabled.
 extends SceneTree
 
+const Controller := preload("res://render/ray_tracing/controller.gd")
+const ScenePolicy := preload("res://render/lighting/scene_light_policy.gd")
 const SOURCES := 32
 const SETTLE_FRAMES := 20
 
-var _ids := PackedInt64Array()
-var _stops := PackedFloat32Array()
+var _target: OmniLight3D
 var _box: MeshInstance3D
 var _camera: Camera3D
 var _samples := []
@@ -57,14 +58,42 @@ func _run() -> void:
 		light.omni_range = 7.0 if i == SOURCES - 1 else 1.0
 		light.light_energy = 8.0 if i == SOURCES - 1 else 0.1
 		world.add_child(light)
-		_ids.append(light.get_base().get_id())
-		_stops.append(0.02)
+		if i == SOURCES - 1:
+			_target = light
 	RenderingServer.call(&"instance_set_openrc_rt_caster", _box.get_instance(), true)
 	RenderingServer.call(&"openrc_rt_set_engine_scene", root.get_world_3d().scenario, true)
+	var sun := DirectionalLight3D.new()
+	sun.hide()
+	world.add_child(sun)
+	var controller := Controller.new()
+	controller._model = world
+	controller._sun = sun
+	controller._camera = _camera
+	controller._engine_scene = Controller.EngineScene.new()
+	controller.integrated = true
+	controller._lamp_api = true
+	controller._read_light_limit()
+	ScenePolicy.level = 5
+	var lamps := controller._select_lamps()
+	var unique_ids := {}
+	var target_index := -1
+	for i in lamps.size():
+		var id: int = lamps[i].base_id
+		unique_ids[id] = true
+		if id == _target.get_base().get_id():
+			target_index = i
+	if not controller._native_light_sources or unique_ids.size() != SOURCES or unique_ids.has(0) or target_index < 0:
+		printerr("Production selector returned invalid native source IDs: ", unique_ids.size(), " distinct, target ", target_index)
+		controller.free()
+		quit(1)
+		return
+	# Keep all lamps physically on. The last submitted entry is the only lamp lighting
+	# the measured surface, so its shadow isolates this ordinal even if entries share origins.
+	lamps.append(lamps.pop_at(target_index))
 	for count in [SOURCES - 1, SOURCES, 0]:
-		RenderingServer.call(&"openrc_rt_set_light_sources", _ids.slice(0, count), _stops.slice(0, count), 1)
+		var selection: Array[Dictionary] = lamps.slice(0, count)
 		for frame in SETTLE_FRAMES:
-			RenderingServer.call(&"openrc_rt_set_scene", RID(), Vector3.UP, 0.0, 1, PackedVector4Array(), 0)
+			controller._submit_engine_frame(null, selection)
 			await RenderingServer.frame_post_draw
 			await process_frame
 		var status: Dictionary = RenderingServer.call(&"openrc_rt_get_status")
@@ -81,6 +110,8 @@ func _run() -> void:
 		_samples.append({"requested": count, "listed": status.light_count, "matched": status.lights_matched,
 			"capacity": status.max_light_sources, "active": status.active, "red_mean": red / 81.0})
 	RenderingServer.call(&"openrc_rt_set_engine_scene", root.get_world_3d().scenario, false)
+	controller._unwatch_lamps()
+	controller.free()
 	var ok := true
 	for sample: Dictionary in _samples:
 		ok = ok and sample.active and sample.requested == sample.listed and sample.listed == sample.matched

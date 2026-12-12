@@ -31,6 +31,10 @@ var failures := 0
 class FakeStatusController extends "res://render/ray_tracing/controller.gd":
 	var status := {}
 	var reads := 0
+	var source_api := false
+
+	func _engine_has(method: StringName) -> bool:
+		return source_api if method == &"openrc_rt_set_light_sources" else super(method)
 
 	func _engine_status() -> Dictionary:
 		reads += 1
@@ -709,6 +713,16 @@ func _test_sixteen_limit() -> void:
 	controller._lamp_api = true
 	controller._read_light_limit()
 	check("N2b: the limit is read from the engine status", controller._max_lights == 16 and controller.reads == 1)
+	# A package can implement the RID method while its Light3D fails to expose the base RID.
+	var original_base: RID = sun.get_base()
+	sun.set_base(RID())
+	controller.source_api = true
+	controller.status.max_light_sources = 1024
+	controller._read_light_limit()
+	check("an empty Light3D base keeps the usable positional interface", not controller._native_light_sources
+		and controller._max_lights == 16 and controller._lamp_method() == &"openrc_rt_set_lights")
+	sun.set_base(original_base)
+	controller.source_api = false
 	var picked: Array[Dictionary] = controller._select_lamps()
 	check("N2b: 20 lit field lamps give 16 listed, 4 dropped", picked.size() == 16 and controller._lamps_dropped == 4)
 	controller._lamps = picked

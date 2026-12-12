@@ -346,7 +346,10 @@ func configure(airplane: Dictionary, camera: Camera3D, sun: DirectionalLight3D, 
 
 ## Read the actual package's light interface and capacity once on configure.
 func _read_light_limit() -> void:
-	_native_light_sources = _lamp_api and _engine_has(&"openrc_rt_set_light_sources")
+	# Early lane builds installed each Light3D directly on RenderingServer and left
+	# the public base RID empty. Those builds can still submit the positional interface.
+	_native_light_sources = _lamp_api and _engine_has(&"openrc_rt_set_light_sources") \
+		and is_instance_valid(_sun) and _sun.get_base().is_valid()
 	_max_lights = Lights.engine_limit(_engine_status(), _native_light_sources) if _lamp_api else 0
 
 
