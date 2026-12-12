@@ -1,6 +1,8 @@
 // VQ-04b-S11 / VQ-RT-F3,F4,S2. Proposed contracts only. No device or engine.
 #include <algorithm>
+#include <array>
 #include <bit>
+#include <iomanip>
 #include <cmath>
 #include <cstdint>
 #include <iostream>
@@ -36,6 +38,7 @@ struct Gates {
 };
 struct Domain {
     bool actorPossible, fieldProvenClear, completeUnion, completeActor, splitWorld;
+    // splitWorld certifies a complete current split raster backup for this region.
     // fieldProvenClear also includes a fully faded world. UnionLab requires explicit consent.
 };
 
@@ -47,7 +50,8 @@ Route choose(Base base, Request request, const Gates& g, Domain d, bool hard) {
         return Route::KeepBase;
     if (!d.actorPossible || !d.completeActor) return Route::KeepBase;
     // HardPair assumes a validated, actor-free world map at the centre direction.
-    if (hard) return d.splitWorld ? Route::HardPair : Route::KeepBase;
+    if (!d.splitWorld) return Route::KeepBase;
+    if (hard) return Route::HardPair;
     if (d.fieldProvenClear) return Route::AircraftDisc;
     if (request == Request::UnionLab && d.completeUnion) return Route::UnionDisc;
     return Route::KeepBase;
@@ -75,10 +79,10 @@ void routes() {
                             }
                             if (!hard) {
                                 switch (k) {
-                                case 11: case 15: case 27: case 31:
+                                case 27: case 31:
                                     expected = Route::AircraftDisc;
                                     break;
-                                case 13: case 29:
+                                case 29:
                                     if (request == Request::UnionLab) expected = Route::UnionDisc;
                                     break;
                                 }
@@ -90,7 +94,7 @@ void routes() {
                         selected += actual != Route::KeepBase;
                     }
     }
-    require(selected == 18 && cases == 2359296, "route census");
+    require(selected == 13 && cases == 2359296, "route census");
     const Budget equal{1056*MiB, 1024*MiB, 2*MiB, 5*MiB, 25*MiB};
     require(fits(equal), "equal budget");
     Budget shortByOne = equal;
@@ -123,6 +127,12 @@ void hidden_strip() {
         const double x = i*0.0001;
         require(central_depth(x, true) == central_depth(x, false), "central maps differ");
     }
+    for (bool second : {false,true}) {
+        for (double x : {-.010,0.,.010})
+            require(central_depth(x,second)==10., "central depth value");
+        for (double x : {-.011,.011})
+            require(central_depth(x,second)==0., "central depth exterior");
+    }
     const double exposed = disc_visibility(false), occluded = disc_visibility(true);
     require(exposed == 0.5 && occluded == 0, "hidden angular blocker");
     std::cout << "same central world depth, same actor, joint visibility "
@@ -138,6 +148,23 @@ double visibility(unsigned actor, unsigned world, double f) {
     }
     return sum / 8.;
 }
+// Model a split standby when fit fails or RT is cancelled. Smaller depth is closer to light.
+void fade_fallback() {
+    constexpr double clear=10.;
+    for (double fade : {0.,.5,1.}) for (double field : {1.,clear})
+        for (double actor : {.5,2.,clear}) {
+            const double inclusive=std::min(field,actor);
+            const double expected=actor<clear ? 0. : (field<clear ? fade : 1.);
+            const double standby=visibility(actor==clear ? 255u : 0u,field==clear ? 255u : 0u,fade);
+            const double reduced=inclusive<clear ? fade : 1.;
+            require(standby==expected,"standby lost actor");
+            require((reduced!=expected)==(actor<clear && fade>0.),"inclusive fade ambiguity");
+        }
+    // Even the nearest owner is identical when the field hides a second blocker.
+    require(std::min(1.,clear)==std::min(1.,2.) &&
+            visibility(255,0,.5)==.5 && visibility(0,0,.5)==0.,"hidden actor");
+}
+
 void masks() {
     int cases = 0;
     for (unsigned a = 0; a < 256; ++a)
@@ -177,6 +204,52 @@ void thin_strip() {
     std::cout << "solid-angle strip fraction in [" << lower << ", " << upper
               << "], raw 16-ray error at least " << best << '\n';
 }
+// M17. Invert only the positive half. The odd central quantile is exactly zero.
+// One offset unit is 0.1 mm. Compare ties in these units without accumulating steps.
+void strip_oracle() {
+    constexpr double pi=std::numbers::pi;
+    const double alpha=.265*pi/180., k=std::tan(alpha);
+    const double delta=2*std::pow(std::sin(alpha/2),2), e=delta/std::cos(alpha);
+    const auto H=[&](double x) {
+        const double s=std::clamp(x/k,-1.,1.);
+        const double v=std::sqrt(std::max(0.,1.-s*s));
+        return .5+(std::atan2(e*s*v,1+e*s*s)+delta*std::asin(s))/(pi*delta);
+    };
+    const auto exact=[&](int i) { return H((i+100)/1e6)-H((i-100)/1e6); };
+    require(std::abs(exact(0)-.027526580330163)<1e-12 &&
+            std::abs(exact(1000)-.026875259977916)<1e-12,"solid angle reference");
+    for (int n : {16,32,36,37,64}) {
+        std::array<double,64> x{};
+        for (int j=0;j<n/2;++j) {
+            double lo=0, hi=k;
+            for (int step=0;step<64;++step) {
+                const double mid=(lo+hi)/2;
+                if (H(mid)<1-(j+.5)/n) lo=mid;
+                else hi=mid;
+            }
+            x[n-1-j]=(lo+hi)*.5*1e6;
+            x[j]=-x[n-1-j];
+        }
+        if (n%2) x[n/2]=0.;
+        auto hits=[&](int u) {
+            return std::count_if(x.begin(),x.begin()+n,[&](double a){return std::abs(a-u)<=100.;});
+        };
+        if (n==37) require(hits(-100)==2 && hits(100)==2,"closed strip ties");
+        int missed=0;
+        double sum=0, maximum=0;
+        for(int i=-1000;i<=1000;++i) {
+            const auto count=hits(i);
+            require(count==hits(-i),"asymmetric strip");
+            missed+=count==0;
+            const double error=std::abs(double(count)/n-exact(i));
+            sum+=error;
+            maximum=std::max(maximum,error);
+        }
+        if(n==37) require(std::abs(sum/2001-.000589755422969001)<1e-12,"37 ray error");
+        std::cout << std::setprecision(17) << "M17 " << n << ' ' << sum/2001 << ' '
+                  << maximum << ' ' << missed << '\n';
+    }
+}
 } // namespace
 
 int main() {
@@ -185,6 +258,8 @@ int main() {
         hidden_strip();
         masks();
         thin_strip();
+        fade_fallback();
+        strip_oracle();
         std::cout << "PASS hybrid contracts\n";
     } catch (const std::exception& e) {
         std::cerr << "FAIL " << e.what() << '\n';

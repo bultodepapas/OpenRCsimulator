@@ -119,6 +119,106 @@ void check_lifetime() {
     std::cout<<"independent layer, lost present, restore and device epochs OK\n";
 }
 
+// One writer. A bounded two-snapshot history with a separate accepted-event
+// cursor. Reliable consumers must invalidate a gap even when state can recover.
+struct Snapshot {
+    int epoch, sequence, cursor, broken;
+};
+struct Event { int id=0, part=0; };
+struct Publisher {
+    Snapshot current{1,0,0,0};
+    std::array<Snapshot,2> slots{};
+    std::array<Event,2> journal{};
+    bool fault=false;
+    int checkpoint=0;
+    bool apply(int epoch,int id,int part) {
+        if(fault || epoch!=current.epoch) return false;
+        if(id<=0) { fault=true; return false; }
+        auto& event=journal[id%journal.size()];
+        if(id<=current.cursor && event.id==id && event.part==part) return true;
+        if(id!=current.cursor+1) { fault=true; return false; }
+        event={id,part};
+        current.broken|=part;
+        current.cursor=id;
+        return true;
+    }
+    bool publish() {
+        if(fault) return false;
+        ++current.sequence;
+        slots[current.sequence%slots.size()]=current;
+        return true;
+    }
+    bool recover(Snapshot sealed) { // external trusted checkpoint, new epoch
+        if(sealed.epoch<=current.epoch) return false;
+        current=sealed;
+        slots={};
+        journal={};
+        checkpoint=sealed.cursor;
+        fault=false;
+        return true;
+    }
+    bool accepts(const Snapshot& s) const {
+        return !fault && s.epoch==current.epoch && s.sequence==current.sequence;
+    }
+    bool can_replay(int epoch,int acknowledged) const {
+        return !fault && epoch==current.epoch && acknowledged>=checkpoint &&
+               acknowledged<=current.cursor && current.cursor-acknowledged<=2;
+    }
+};
+void check_overrun() {
+    Publisher p;
+    require(p.apply(1,1,1) && p.publish(),"first break");
+    const auto old=p.current;
+    require(p.apply(1,1,1) && p.current.cursor==1 && p.can_replay(1,0),"replay identical");
+    for(int wrong : {1,3}) { // conflicting duplicate or gap
+        auto bad=p;
+        require(!bad.apply(1,wrong,4) && !bad.publish() && !bad.apply(1,2,2) &&
+                !bad.accepts(old) && !bad.can_replay(1,0),"fault not latched");
+        require(!bad.recover(old) && bad.recover({2,0,1,1}) && bad.apply(2,2,2) &&
+                bad.publish() && !bad.can_replay(2,0),"checkpoint");
+        require(bad.current.broken==3,"checkpoint lost damage");
+    }
+    require(p.apply(1,2,2) && p.publish(),"second break");
+    require(p.can_replay(1,0) && !p.can_replay(1,3),"boundary replay");
+    // Third accepted event is an unrelated edit. Consumer has been suspended.
+    require(p.apply(1,3,0) && p.publish(),"edit");
+    const auto last=p.slots[1];
+    require(last.broken==3 && last.cursor==3 && p.accepts(last),"snapshot lost damage");
+    require(p.slots[0].sequence==2 && p.slots[0].broken==3,"snapshot ring");
+    require(!p.can_replay(1,0) && p.can_replay(1,1),"overflow called reliable");
+    for (int i=0;i<64;++i) {
+        require(p.publish() && p.current.broken==3 && p.current.cursor==3 &&
+                p.slots[(i+4)%2].broken==3 && !p.accepts(last),"held ownership");
+    }
+    require(p.recover({2,0,0,0}) && p.publish(),"same-tick reset");
+    require(!p.accepts(old) && !p.apply(1,1,1) && p.current.broken==0,"old epoch delivery");
+    require(!p.can_replay(1,0) && p.can_replay(2,0),"stale acknowledgement");
+}
+
+// Within one display epoch only an advancing rendered ID earns fresh credit.
+// Report stale order separately. An old unseen ID after a newer one is stale.
+struct Display {
+    int last=-1, fresh=0, stale=0;
+    void observe(int displayed) {
+        if(displayed>last) {
+            ++fresh;
+            last=displayed;
+        } else if(displayed<last) ++stale;
+    }
+};
+void check_delivery() {
+    Display unique, repeated, alternating, delayed;
+    for (int tick=0;tick<60;++tick) {
+        unique.observe(tick);
+        repeated.observe(tick/2);
+        alternating.observe(tick%2);
+    }
+    for (int id : {0,3,1,2,3,4}) delayed.observe(id);
+    require(repeated.fresh==30 && repeated.stale==0,"repeated presents counted");
+    require(unique.fresh==60 && unique.stale==0,"unique render count");
+    require(alternating.fresh==2 && alternating.stale==29,"nonadjacent repeat");
+    require(delayed.fresh==3 && delayed.stale==2,"stale display");
+}
 enum class Technique { automatic, native, projected, off };
 enum class Cue { automatic, sun, vertical, off };
 struct Routes {
@@ -202,6 +302,8 @@ int main() {
         check_light_frame();
         check_footprint();
         check_lifetime();
+        check_overrun();
+        check_delivery();
         check_controls();
         check_wreck();
         check_hybrid();

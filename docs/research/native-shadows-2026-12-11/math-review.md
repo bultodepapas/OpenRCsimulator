@@ -8,7 +8,7 @@ The numerical pass used binary64 arithmetic in a separate JavaScript environment
 
 ## M01 · Last address
 
-The old continuous argument and the [original CPU fit check](../../../research/native-shadows/reference.cpp) allow equality. Use integer texel edges and centers at i+½. In an M=8 layer with radius R=2.5, g=1 point offset and p=1, center C=−0.5 snaps to −1. The rightmost request is `M/2+(C−snap(C)+R)/p+g=8`. Its floor is invalid. Closed geometric containment is weaker than a legal load.
+The old continuous argument and the [original CPU fit check](https://github.com/bultodepapas/OpenRCsimulator/blob/6f60f5db466082a24f55b4748aad854409791121/research/native-shadows/reference.cpp#L69-L82) allow equality. Use integer texel edges and centers at i+½. In an M=8 layer with radius R=2.5, g=1 point offset and p=1, center C=−0.5 snaps to −1. The rightmost request is `M/2+(C−snap(C)+R)/p+g=8`. Its floor is invalid. Closed geometric containment is weaker than a legal load.
 
 Use the [strict pitch bound](../../plans/native-shadows/math.md#coordinates-and-stable-bounds). The worst normalized edge is 7.9375 with t=1/16 and p=40/39 in this exact toy case. Choose t from measured and bounded transform, interpolation and packing errors plus positive slack for each actual path. Recheck after rounding p up, recomputing the center and storing GPU transforms. For a manual bilinear pair inspect both integer indices. A zero-weight neighbor still needs a valid address if fetched. See [Vulkan texture addressing](https://docs.vulkan.org/spec/latest/chapters/textures.html).
 
@@ -162,14 +162,14 @@ An exact scalar reference strengthens the [100 m thin-strip case](../../plans/na
 
 For D=100 m, a=10 mm and α=0.265°, the blockage ranges from **0.026875260** at ±0.1 m to **0.027526580** at zero because the marginal decreases with distance from zero. Independent integration of the marginal after substitution over 8,192 Simpson panels agreed within 2×10⁻¹² at nine offsets. The nearest 16-ray equal-weight blockage is zero across the crop. This is a lower bound on error even before choosing a sampling pattern.
 
-As a controlled one-dimensional experiment, bisect H on [−k,k] for 64 steps at each `(j+½)/N`. Count a hit when `abs(D xⱼ−u)≤a`. Compare to the formula at 2,001 offsets spaced 0.1 mm from −0.1 to 0.1 m, inclusive.
+For the one-dimensional test use midpoints `(j+½)/N` of equal probability. Bisect the positive half of H on [0,k] for 64 steps, reflect pairs and assign the odd central quantile exactly zero. Build offsets from integer indices −1000…1000 in units of 0.1 mm. For D=100 m count a hit if `abs(10⁶ xⱼ−i)≤100`. Require mirrored counts and, at N=37, exactly two hits at both i=−100 and +100. Both edges are closed. [The adversarial check](good-enemy.md) found a one-sided tie in the earlier 37-ray result. This correction changes its mean alone.
 
 | N | Mean absolute error | Maximum | Positions with no hit |
 | ---: | ---: | ---: | ---: |
 | 16 | 0.030423 | 0.035371 | 1,201 |
 | 32 | 0.006983 | 0.027527 | 261 |
 | 36 | 0.000856 | 0.027527 | 29 |
-| 37 | 0.000577 | 0.026836 | 0 |
+| 37 | 0.000590 | 0.026836 | 0 |
 | 64 | 0.005948 | 0.011900 | 0 |
 
 A low mean can conceal a completely missed feature. The curious 37-ray result is specific to this width and projection. Equal-mass midpoints in one dimension count an interval with discrepancy at most 1/N by rounding its two endpoints. This explains the tighter worst-case bound at 64 and does not imply monotone mean error. Test other widths, orientations, phases, partial chords and lobe weights. This is an oracle experiment only. Keep native raster as the fallback for unqualified or expensive soft paths.

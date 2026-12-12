@@ -2,7 +2,7 @@
 
 VQ-04b-S03/S05/S07 · Standalone C++20 experiment · 11 December 2026
 
-The separate [M01–M17 data](math-vectors.json) and [derivations](../../docs/research/native-shadows-2026-12-11/math-review.md) are test inputs and binary64 targets for [future C++ coverage](../../docs/plans/native-shadows/math-gates.md). This mathematical pass used a separate numerical environment. The existing executables below do not consume those vectors.
+The separate [M01–M17 data](math-vectors.json) and [derivations](../../docs/research/native-shadows-2026-12-11/math-review.md) are test inputs and binary64 targets for [future C++ coverage](../../docs/plans/native-shadows/math-gates.md). This mathematical pass used a separate numerical environment. The C++ probes include a strict M01 address case and an M17 strip calculation. The Python harness checks the clean hybrid output against the five M17 profile rows in the JSON. The other rows still require a complete data-driven C++ runner and platform verification.
 
 Run from the repository root on a Linux development machine. The [mathematical reference](reference.cpp), [adversarial fixtures](adversarial.cpp), [gear and mesh intake](intake.cpp), [receiver cases](receivers.cpp), [hybrid contracts](hybrid.cpp) and [ownership handoff](handoff.cpp) use only the C++ standard library. No editor, renderer, assets or network. Each executable returns nonzero on the first failed check, including release builds with assertions disabled.
 
@@ -32,7 +32,16 @@ done
 python3 research/native-shadows/mutations.py
 ```
 
-### Integration check on 12 December 2026 UTC
+### Independent challenge on 12 December 2026 UTC
+
+The [review decisions](../../docs/research/native-shadows-2026-12-11/good-enemy.md) and [reproduction](../../docs/research/native-shadows-2026-12-11/good-enemy.md#what-was-reproduced) describe the revised suite. Run the block above. GCC 14.2.0 on Linux x86-64 passed all six release and ASan/UBSan executables with leak checks disabled. The current reference reports **87,021 checks** including loop iterations. The expanded harness rejects **63 faulty variants** with their named diagnostic and accepts the harmless phase reversal. Results below retain their historical dates.
+
+- The fit checks integer point addresses at both boundaries and retains the excluded upper-address example. A one-dimensional crop and slope test exposes missing hard-fetch support. Complete GPU addresses and physical aliasing remain separate tests.
+- The event model covers a two-entry snapshot ring, a two-event recovery window, held redraws, checkpoint recovery, stale epochs and conflicting payloads. Display sequences exercise distinct, repeated, alternating and late render IDs. Neither model runs a live queue or measures a monitor.
+- The handoff control rejects absent ordering, stale geometry bindings, swapped ranges, multiple-surface loss and cross-world or slot-generation reuse. It assumes the recorded build provenance is trustworthy. Actual descriptor verification and GPU consumer evidence remain open.
+- The soft and hard RT gates require a split backup. All five M17 profiles pass the JSON comparison. The 37-ray midpoint is exactly zero. The visibility controls include a field occluder hiding the actor at partial fade.
+
+### Earlier integration check on 12 December 2026 UTC
 
 The [handoff oracle](handoff.cpp) tests one admitted, nonempty domain with independent expected membership, pose and material revisions, device, epoch, scene, operation, render sequence, view, light, domain and sample-pattern identity. It rejects a field-only TLAS, missing hinge, duplicated primitive, pending rebuild, dropped batch item and unordered consumption. Test the exact batch boundary at 4,095/4,096/4,097 items. This fixture models a coverage decision. It never reads an actual acceleration structure.
 
@@ -66,7 +75,7 @@ The 11 December fault harness passed in that run. It covers the 11 historical fa
 
 [hybrid.cpp](hybrid.cpp) ran with the same release and sanitized builds. [H01–H10](../../docs/plans/native-shadows/ray-tracing.md) define what a device implementation still has to demonstrate.
 
-- 2,359,296 input tuples cover all combinations of 12 boolean gates, three base modes, three explicit requests including a lab-only union route, hard/soft and five domain bits. Only the 18 all-clear policy combinations identified by the independent truth table select an RT estimator. Counts reflect the synthetic input enumeration, never an activation rate. The capacity tests include equality, one byte over and overflow.
+- 2,359,296 input tuples cover all combinations of 12 boolean gates, three base modes, three explicit requests including a lab-only union route, hard/soft and five domain bits. Only 13 combinations in the revised truth table select an RT estimator, comprising eight hard pairs, four clear-field actor cases and one union experiment. The previous table allowed five additional soft selections without a split backup. Counts reflect the synthetic input enumeration, never an activation rate. The capacity tests include equality, one byte over and overflow.
 - 327,680 joint visibility checks cover every pair of eight-bit masks at five world fades. A hidden second strip changes the four-direction reference from 0.5 to 0 with identical central depth. An unfiltered 16-direction estimator cannot reach 0.02 mean absolute error on the specified thin-strip crop. Its best pointwise error there is at least 0.026874.
 - The resolver assumes validated boolean facts. It tests no capability discovery, real shader, lifetime, driver or measured speed.
 

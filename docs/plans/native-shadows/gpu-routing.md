@@ -52,6 +52,10 @@ A 1920×1080 R16F visibility target is 3.96 MiB per live single-sample image. Tw
 
 ### Raster first on weak devices
 
+**3.2a · Screen the smallest route before scaling up content.** After the first split Stik proof run only the raster subsets of L0–L2 on the weakest named target. At this stage use Stik, a procedural field and simulated RT refusal. Defer package equivalence to H03, and lake, hover and gate coverage to the corresponding packet 4 content. For the synthetic 20 mm ribbon at 5°, a 3 m / 256 tile misses about 85.13% of uniform translation phases. One 1024² layer fitted to the M02 sphere has pitch ≥167.09 mm before guards and misses about 98.96% in that construction. These are [sampling bounds](../../research/native-shadows-2026-12-11/math-review.md#m06--lost-coverage) for one aligned strip. Measure the actual installed tires and struts before selecting a tier. One layer is a stress case, separate from the two-layer Low proposal.
+
+Run the [contact and delivery gates](qualification.md#contact-and-display-acceptance) before accepting a fallback. At 3.2a inject loss of inset fit, denied allocation with retirement pending and simulated RT refusal. On a capable device at H06/H07, separately cancel active hard and soft RT during a transition. A device that never activates RT cannot supply cancellation evidence. Record peak simultaneous full, standby, scratch and retiring bytes without double-counting shared allocations. A standby that only fits after synchronous teardown is ineligible for a seamless switch. Admit each fallback on its own evidence. Keep a failed mode unavailable. Initial Stik evidence cannot qualify other families or the complete Q19 field.
+
 | Step | Native experiment | What must survive |
 | --- | --- | --- |
 | L0 | Build without any RT capability. Compare an RT-enabled package with RT Off on the same machine. Then request RT on an unsupported device. | No acceleration allocations, RT cache creation, self-test, scene scanning, tracing, extra render targets or recurring jobs. Ensure the disabled shader has no RT declarations. |

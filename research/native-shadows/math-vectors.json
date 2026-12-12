@@ -666,7 +666,7 @@
             29
           ],
           [
-            0.0005767415328396781,
+            0.000589755422969001,
             0.0268356225682036,
             0
           ],
@@ -678,7 +678,7 @@
         ]
       },
       "abs_tol": 1e-9,
-      "negative": "Apply a slope-disc CDF as an exact solid-angle CDF or claim universal adequacy from one orientation."
+      "negative": "At N=37 the exact midpoint is zero. Count two hits at each closed ±10 mm edge. Reject any asymmetric pair of counts or use of a slope-disc CDF."
     }
   ]
 }

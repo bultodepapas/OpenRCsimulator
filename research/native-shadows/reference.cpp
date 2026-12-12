@@ -42,6 +42,12 @@ void check_fit() {
     // 1,3,9,27,81 are exact log splits. The linear quarter is 21.
     check(near(split(1.,81.,1,4,.75),7.5),"interior split");
     check(near(split(1.,81.,3,4,1.),27.),"log split");
+    check(near(split(1.,81.,1,4,.5),12.),"half blend");
+    // Exact linear and logarithmic interior values, computed without split().
+    constexpr std::array linear{21.,41.,61.}, geometric{3.,9.,27.};
+    for (double mix : {0.,.5,.75,1.}) for (int j=0;j<3;++j)
+        check(near(split(1.,81.,j+1,4,mix),(1-mix)*linear[j]+mix*geometric[j]),
+              "interior blend");
     check(near(split(1e-200,1e200,1,2,1.),1.),"finite log interpolation");
     for (double sign : {-1.,1.}) {
         check(snap(sign*.5,1.)==sign && snap(sign*2.5,1.)==sign*3.,"ties away from zero");
@@ -65,11 +71,23 @@ void check_fit() {
     bool rejected=false;
     try { (void)split(0,300,1,3,.5); } catch (const std::invalid_argument&) { rejected=true; }
     check(rejected,"invalid near");
+    // M01. A closed geometric bound admits index 8 on the old fit.
+    auto legal=[](int i, int n) { return i>=0 && i<n; };
+    const int old=int(std::floor(4.+(-.5-snap(-.5,1.)+2.5)+1.));
+    check(old==8 && !legal(old,8) && !legal(-1,8) && legal(7,8),"last address");
+    constexpr double reserve=1./16.; // illustrative, no device precision claim
+    auto fit=[](double r,int side,int guard) {
+        const double n=side-2*(guard+reserve)-1;
+        if (!(n>0.)) throw std::invalid_argument("empty guarded fit");
+        return std::nextafter(2*r/n,INFINITY);
+    };
+    const double p=fit(2.5,8,1);
+    check(near(p,40./39.) && near(4.+.5+2.5/p+1.,7.9375),"strict reserve");
     // Repeat one-dimensional bound on both axes. Counterexample at half a texel
     // when the width covers the ideal sphere and filter but forgets snapping.
     for (double r : {1.5,25.,375.}) for (int side : {256,512,1024,2048})
         for (int guard : {1,3,12}) {
-            const double pitch=2*r/(side-2*guard-1);
+            const double pitch=fit(r,side,guard);
             const double naive=2*r/(side-2*guard);
             check(r+.5*naive > (side*.5-guard)*naive,"unguarded fit escaped");
             double last=0;
@@ -77,7 +95,11 @@ void check_fit() {
                 const double center=(i/64.)*pitch;
                 const double snapped=snap(center,pitch);
                 const double margin=(side*.5-guard)*pitch-r-std::abs(center-snapped);
-                check(margin >= -1e-10,"filter support");
+                check(margin > 0.,"filter support");
+                for (int sign : {-1,1}) {
+                    const double x=side*.5+(center-snapped+sign*r)/pitch+sign*guard;
+                    check(legal(int(std::floor(x)),side),"invalid point fetch");
+                }
                 const double step=(snapped-last)/pitch;
                 check(near(step,std::round(step)),"integer texel motion");
                 last=snapped;
@@ -104,12 +126,33 @@ double paired(const Row& b,double t) {
     }
     return sum/12.;
 }
+// A hard sample is at a grid centre, even if the receiver crop is tiny.
+void check_culler() {
+    for (int sign : {-1,1}) {
+        const double u=sign*.01, tap=std::floor(u)+.5;
+        const double lo=sign*.5-.1, hi=sign*.5+.1;
+        const bool exact=lo<=u && u<=hi;
+        const bool brute=lo<=tap && tap<=hi;
+        const double reach=.5; // point sampling, unit pitch
+        const bool keep=lo<=u+reach && hi>=u-reach;
+        check(!exact && brute && keep,"hard fetch outside crop");
+        // The corrected receiver depth may exceed the uncorrected upper bound.
+        const double slope=4.*sign, z=2., blocker=3.;
+        const double zmax=z+std::abs(slope)*reach;
+        check(blocker>z && blocker<z+slope*(tap-u) && blocker<=zmax,"slope reach");
+    }
+}
 void check_filters() {
-    // The fast and slow paths share kernel[] and cannot detect its corruption
-    // by agreement alone. Use the analytical response of two impulses.
-    const Row left{1,0,0,0,0,0}, middle{0,0,1,0,0,0};
-    check(near(wide(left,.25),1./16.) && near(paired(middle,.25),5./16.),
-          "kernel impulse");
+    // Each row is the exact impulse response times 48 at one quarter phase step.
+    constexpr int response[5][6]={{4,12,16,12,4,0},{3,10,15,13,6,1},
+                                  {2,8,14,14,8,2},{1,6,13,15,10,3},{0,4,12,16,12,4}};
+    for(int phase=0;phase<=4;++phase) for(int i=0;i<6;++i) {
+        Row impulse{};
+        impulse[i]=1.;
+        const double answer=response[phase][i]/48.;
+        check(near(wide(impulse,phase*.25),answer) && near(paired(impulse,phase*.25),answer),
+              "kernel impulse");
+    }
     double maxError=0;
     for (int mask=0;mask<64;++mask) {
         Row b{};
@@ -246,6 +289,7 @@ int main() {
     try {
         std::cout<<std::setprecision(8)<<std::fixed;
         check_fit();
+        check_culler();
         check_filters();
         check_coverage();
         check_sun();

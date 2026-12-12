@@ -12,22 +12,33 @@ namespace {
 using Id = std::uint64_t;
 struct Stamp {
     Id device, epoch, scene, operation, frame, view, light, domain, pattern;
+    Id world, installation, run, branch, tick, kind, slotGeneration;
     bool operator==(const Stamp&) const = default;
+};
+// Compact tokens stand for immutable provenance in this synthetic test.
+// The actual binding is resolved from the submitted instance and range.
+struct Binding {
+    Id generation, topology, range;
+    auto operator<=>(const Binding&) const = default;
 };
 struct Surface {
     Id owner, part, primitive, pose, coverage;
+    Binding binding;
     auto operator<=>(const Surface&) const = default;
 };
 struct Receipt {
     Stamp key;
     std::vector<Surface> ready;
     unsigned pending = 0, dropped = 0;
-    bool ordered = true; // GPU producer dependency established for this frame
+    bool ordered = false; // GPU producer dependency established for this frame
 };
 
 bool complete(const Stamp& current, std::vector<Surface> wanted, Receipt built) {
     if (current != built.key || !built.ordered || built.pending || built.dropped) return false;
-    if (wanted.empty()) return false;
+    if (wanted.empty() || !current.world || !current.installation || !current.slotGeneration) return false;
+    for (auto& s : wanted)
+        if (!s.owner || !s.part || !s.primitive || !s.binding.generation ||
+            !s.binding.topology || !s.binding.range) return false;
     std::sort(wanted.begin(), wanted.end());
     std::sort(built.ready.begin(), built.ready.end());
     // A repeated logical primitive is invalid even with a different pose or material revision.
@@ -42,14 +53,15 @@ void require(bool ok, const char* reason) {
     if (!ok) throw std::runtime_error(reason);
 }
 void exercise() {
-    const Stamp now{4, 8, 9, 12, 80, 1, 3, 17, 6};
-    const Surface body{1, 1, 1, 2, 1}, hinge{1, 2, 1, 4, 1}, roof{2, 1, 1, 1, 1};
+    const Stamp now{4, 8, 9, 12, 80, 1, 3, 17, 6, 5, 3, 1, 2, 56, 2, 9};
+    const Surface body{1, 1, 1, 2, 1, {4,3,1}}, hinge{1, 2, 1, 4, 1, {9,7,2}},
+        roof{2, 1, 1, 1, 1, {5,6,1}};
     const std::vector<Surface> expected{body, hinge, roof};
-    const Receipt full{now, {roof, hinge, body}};
+    const Receipt full{now, {roof, hinge, body}, 0, 0, true};
     require(complete(now, expected, full), "draw order changed result");
-    require(!complete(now, {}, Receipt{now, {}}), "empty domain");
-    require(!complete(now, expected, Receipt{now, {roof}}), "field only");
-    require(!complete(now, expected, Receipt{now, {body, body, roof}}), "same count missing hinge");
+    require(!complete(now, {}, Receipt{now, {},0,0,true}), "empty domain");
+    require(!complete(now, expected, Receipt{now, {roof},0,0,true}), "field only");
+    require(!complete(now, expected, Receipt{now, {body, body, roof},0,0,true}), "same count missing hinge");
     auto bad = full;
     ++bad.ready[1].pose;
     require(!complete(now, expected, bad), "stale hinge pose");
@@ -62,7 +74,9 @@ void exercise() {
     require(!complete(now, bad.ready, bad), "duplicate logical primitive");
     for (auto field : {&Stamp::device, &Stamp::epoch, &Stamp::scene,
                        &Stamp::operation, &Stamp::frame, &Stamp::view,
-                       &Stamp::light, &Stamp::domain, &Stamp::pattern}) {
+                       &Stamp::light, &Stamp::domain, &Stamp::pattern, &Stamp::world,
+                       &Stamp::installation, &Stamp::run, &Stamp::branch,
+                       &Stamp::tick, &Stamp::kind, &Stamp::slotGeneration}) {
         bad = full;
         ++(bad.key.*field);
         require(!complete(now, expected, bad), "wrong consumer");
@@ -77,14 +91,34 @@ void exercise() {
     bad.ordered = false;
     require(!complete(now, expected, bad), "missing dependency");
 
+    require(!complete(now,expected,Receipt{now,expected}),"implicit order");
+    bad=full;
+    bad.ready[0].owner=0;
+    require(!complete(now,bad.ready,bad),"zero owner");
+    for(auto field : {&Binding::generation,&Binding::topology,&Binding::range}) {
+        bad=full;
+        --(bad.ready[1].binding.*field);
+        require(!complete(now,expected,bad),"fresh header stale range");
+    }
+    bad=full;
+    std::swap(bad.ready[1].binding,bad.ready[2].binding);
+    require(!complete(now,expected,bad),"swapped ranges");
+    auto multiple=expected;
+    multiple.push_back({1,1,2,2,1,{4,3,2}});
+    require(complete(now,multiple,Receipt{now,multiple,0,0,true}),"multiple surfaces");
+    require(!complete(now,multiple,full),"missing second surface");
+    auto returned=now; // A -> B -> A, same logical IDs, old completion
+    returned.slotGeneration+=2;
+    require(!complete(returned,expected,full),"reused slot");
+
     // One opaque surface per visible item. Preserve exact membership at the legacy cap.
     for (unsigned size : std::array{4095u, 4096u, 4097u}) {
         std::vector<Surface> required;
-        for (unsigned i = 1; i <= size; ++i) required.push_back({i, 1, 1, 1, 1});
+        for (unsigned i = 1; i <= size; ++i) required.push_back({i, 1, 1, 1, 1, {1,1,1}});
         auto actual = required;
         actual.resize(std::min(4096u, size));
         // Suppress the dropped counter on purpose. Cardinality must still catch a lost item.
-        require(complete(now, required, Receipt{now, actual}) == (size != 4097u), "batch boundary");
+        require(complete(now, required, Receipt{now, actual,0,0,true}) == (size != 4097u), "batch boundary");
     }
 }
 } // namespace

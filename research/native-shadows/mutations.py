@@ -1,6 +1,8 @@
 """Source-level negative controls. Only writes temporary copies."""
 from pathlib import Path
 import os
+import json
+import math
 import subprocess
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -46,7 +48,29 @@ for escaped in ("all-linear", "nearest-even", "wrong-kernel", "overbias",
     ORIGINAL[escaped] = "PASS"
 
 
-def run(source):
+def check_strip(output):
+    """Compare the clean C++ results to all five frozen M17 rows."""
+    vectors = json.loads(Path(__file__).with_name("math-vectors.json").read_text(encoding="utf-8"))
+    if vectors["schema"] != "openrc.shadow.math.v1":
+        raise ValueError("Unknown math schema")
+    case, = (row for row in vectors["cases"] if row["id"] == "M17")
+    if case["input"] != dict(diameter_deg=0.53, beam_m=100, strip_half_width_m=0.01,
+                            crop_m=[-0.1, 0.1], spacing_m=0.0001, samples=[16, 32, 36, 37, 64]):
+        raise ValueError("M17 fixture changed")
+    lines = [s.split() for s in output.splitlines() if s.startswith("M17 ")]
+    expected = case["expected"]["MAE_max_miss_count"]
+    if len(lines) != 5 or len(expected) != 5 or case["abs_tol"] != 1e-9:
+        raise ValueError("Missing or unexpected M17 data")
+    for row, n, (mean, peak, lost) in zip(lines, case["input"]["samples"], expected):
+        _, count, a, b, miss = row
+        if (int(count) != n or int(miss) != lost or
+                not all(math.isfinite(x) and math.isfinite(y) and abs(x-y) <= case["abs_tol"]
+                        for x, y in ((float(a), mean), (float(b), peak)))):
+            raise ValueError(f"M17 mismatch at {n} rays")
+    print("M17 five frozen profiles matched")
+
+
+def run(source, verify_strip=False):
     compiler = os.environ.get("CXX", "g++")
     with tempfile.TemporaryDirectory() as out:
         cpp = Path(out) / "test.cpp"
@@ -56,6 +80,8 @@ def run(source):
                         str(cpp), "-o", str(exe)], check=True, timeout=90)
         result = subprocess.run([str(exe)], capture_output=True, text=True, timeout=15)
         if result.returncode == 0 and result.stdout.splitlines()[-1].startswith("PASS "):
+            if verify_strip:
+                check_strip(result.stdout)
             return "PASS"
         if result.returncode == 1 and result.stderr.startswith("FAIL "):
             return result.stderr[5:].strip()
@@ -63,11 +89,37 @@ def run(source):
 
 
 EXTRA = {
+    "adversarial.cpp": [
+        ("overwrite-damage", "current.broken|=part;", "current.broken=part;", "checkpoint lost damage"),
+        ("overflow-credit", "current.cursor-acknowledged<=2", "current.cursor-acknowledged<=3", "overflow called reliable"),
+        ("stale-epoch", "s.epoch==current.epoch && ", "", "old epoch delivery"),
+        ("count-repeats", "if(displayed>last)", "if(true)", "repeated presents counted"),
+        ("count-adjacent", "if(displayed>last)", "if(displayed!=last)", "nonadjacent repeat"),
+        ("halve-unique", "unique.observe(tick);", "unique.observe(tick/2);", "unique render count"),
+        ("one-slot", "slots[current.sequence%slots.size()]", "slots[1]", "snapshot ring"),
+        ("held-erasure", "++current.sequence;", "if (++current.sequence==4) current.broken=0;", "held ownership"),
+        ("future-ack", "acknowledged<=current.cursor && ", "", "boundary replay"),
+        ("old-ack", "epoch==current.epoch && acknowledged", "acknowledged", "stale acknowledgement"),
+        ("no-latch", "if(fault) return false;", "", "fault not latched"),
+    ],
+    "reference.cpp": [
+        ("kernel-tail", "kernel{1.,3.,4.,3.,1.}", "kernel{1.,3.,4.,2.,2.}", "kernel impulse"),
+        ("half-linear", "const double t = double(i) / count;", "if (lambda==.5) lambda=0;\n    const double t = double(i) / count;", "half blend"),
+        ("inclusive-last", "i>=0 && i<n", "i>=0 && i<=n", "last address"),
+        ("closed-reserve", "double reserve=1./16.", "double reserve=0.", "strict reserve"),
+        ("hard-zero-reach", "double reach=.5;", "double reach=0.;", "hard fetch outside crop"),
+        ("flat-cull-depth", "z+std::abs(slope)*reach", "z", "slope reach"),
+    ],
     "hybrid.cpp": [
+        ("empty-central", "return std::max(10., second ? 2. : 0.);", "return second ? 0. : 0.;", "central depth value"),
+        ("fade-inclusive", "const double standby=visibility(actor==clear ? 255u : 0u,field==clear ? 255u : 0u,fade);", "const double standby=inclusive<clear ? fade : 1.;", "standby lost actor"),
+        ("biased-midpoint", "if (n%2) x[n/2]=0.;", "if (n%2) x[n/2]=-2e-13;", "closed strip ties"),
+        ("open-strips", "std::abs(a-u)<=100.", "std::abs(a-u)<100.", "closed strip ties"),
         ("rt-without-backend", "!g.backend || ", "", "wrong shadow route"),
         ("rt-with-stale-pose", "!g.matchingPose || ", "", "wrong shadow route"),
         ("rt-without-field", "if (d.fieldProvenClear)", "if (true)", "wrong shadow route"),
-        ("inclusive-map", "d.splitWorld ? Route::HardPair", "true ? Route::HardPair", "wrong shadow route"),
+        ("inclusive-map", "if (!d.splitWorld)", "if (false)", "wrong shadow route"),
+        ("soft-no-backup", "if (!d.splitWorld)", "if (hard && !d.splitWorld)", "wrong shadow route"),
         ("partial-actor", " || !d.completeActor", "", "wrong shadow route"),
         ("unasked-field-rt", "request == Request::UnionLab && d.completeUnion", "d.completeUnion",
          "wrong shadow route"),
@@ -78,6 +130,7 @@ EXTRA = {
          "incorrect owner fade"),
     ],
     "intake.cpp": [
+        ("door-spike", "return -85.*(e <= .5 ? smooth(0., .2, e) : 1.-smooth(.8, 1., e));", "return e==.5 ? -85. : 0.;", "door intermediate"),
         ("frozen-pivot", "97.6*rad", "0.*rad", "right wheel bottom disagrees with the authored path"),
         ("skip-compression", "center.y+compression+.6", "center.y+.6", "extension-only cache missed"),
         ("aggregate-only", " || !std::all_of(mesh.begin(), mesh.end(), triangle_list)",
@@ -86,6 +139,9 @@ EXTRA = {
          "Result::remove", "ambiguous removal"),
     ],
     "handoff.cpp": [
+        ("assume-ordered", "bool ordered = false;", "bool ordered = true;", "implicit order"),
+        ("allow-zero-owner", "!s.owner || ", "", "zero owner"),
+        ("stamp-only", "return wanted == built.ready;", "for(auto& s:built.ready) for(auto& w:wanted) if (same_id(s,w)) s.binding=w.binding;\n    return wanted == built.ready;", "fresh header stale range"),
         ("wrong-consumer", "current != built.key || ", "", "wrong consumer"),
         ("nonempty-tlas", "return wanted == built.ready;", "return !built.ready.empty();", "field only"),
         ("count-only", "return wanted == built.ready;", "return wanted.size() == built.ready.size();",
@@ -95,6 +151,7 @@ EXTRA = {
         ("unfenced-build", " || !built.ordered", "", "missing dependency"),
     ],
     "receivers.cpp": [
+        ("bad-offset", "return 0.004 + 0.002 * camera_m + 0.002;", "return camera_m<10 ? -1. : 1000.;", "probe offset value"),
         ("mean-plane", "return (vertex(-half, 6, t) + vertex(half, 6, t)) / 2;",
          "return 0.0;", "edge interpolation"),
         ("smooth-crest", "return (vertex(-half, 6, t) + vertex(half, 6, t)) / 2;",
@@ -121,7 +178,7 @@ def main():
             sources[filename] = source.with_name(filename).read_text(encoding="utf-8")
             jobs.extend((filename, *row) for row in cases)
     for filename, base in sources.items():
-        if run(base) != "PASS":
+        if run(base, not args.original and filename == "hybrid.cpp") != "PASS":
             raise RuntimeError(f"Clean {filename} failed")
 
     def test(row):

@@ -61,6 +61,11 @@ void gear_case() {
                 "right wheel bottom disagrees with the authored path");
     require(inner_door_degrees(0.) == 0. && inner_door_degrees(.5) == -85. &&
             inner_door_degrees(1.) == 0., "inner door sequencing");
+    for (double e : {.05,.1,.15,.2,.25,.75,.8,.85,.9,.95}) {
+        const double d=std::min(e,1.-e);
+        const double wanted=d<.075 ? -13.28125 : d<.125 ? -42.5 : d<.175 ? -71.71875 : -85.;
+        require(std::abs(inner_door_degrees(e)-wanted)<1e-10,"door intermediate");
+    }
     const auto down = marker(pose(axle, 1.), 0.);
     const auto frozen = marker(axle, 0.); // negative control keeps the down pose as doors move
     const double mid = distance(frozen, marker(pose(axle, .5), 0.));

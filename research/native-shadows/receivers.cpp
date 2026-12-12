@@ -87,6 +87,8 @@ void check_offset() {
     constexpr double gap = 0.020;
     const auto probe_offset = [](double camera_m) { return 0.004 + 0.002 * camera_m + 0.002; };
     check(probe_offset(5) < gap && probe_offset(20) > gap, "missing origin counterexample");
+    check(std::abs(probe_offset(5)-.016)<1e-12 && std::abs(probe_offset(20)-.046)<1e-12 &&
+          std::abs(probe_offset(100)-.206)<1e-12,"probe offset value");
     // Synthetic reference tolerance only. Actual precision depends on the renderer.
     for (double distance_m : {5., 20., 100.}) {
         const double reference_offset = 1e-6;

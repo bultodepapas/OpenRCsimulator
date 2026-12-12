@@ -2,7 +2,7 @@
 
 **11 December 2026 · VQ-04b-S00/S11** · [Source 48326b9](https://github.com/bultodepapas/OpenRCsimulator/tree/48326b906b0185e9877164d4a326e35c3b503e7b) · [Implementation plan](../../plans/native-shadows/README.md) · [30 external investigations](investigations.md) · [Standalone CPU results](../../../research/native-shadows/README.md)
 
-**Current reader entry.** Start with the [12 December integration review](upstream.md) for the later session boundaries, settings, RT builds, GPU evidence and menu measurements. This page records the original source snapshot.
+**Current reader entry.** Start with the [independent challenge and adjudication](good-enemy.md) for corrected fallback, test and delivery requirements. See the [12 December integration review](upstream.md) for the later session boundaries, settings, RT builds, GPU evidence and menu measurements. This page records the original source snapshot.
 
 The [subsequent adversarial review](review.md) adds the flight shell, secondary camera, wreck, live-host and regression findings. The [twelve internal investigations](internal.md) trace the subsequent aircraft, field, vehicle, fleet, reporting and geometry paths through f30afb0, with a [registry and composite update](internal.md#registry-and-composite-follow-up) at 54cab7a.
 
