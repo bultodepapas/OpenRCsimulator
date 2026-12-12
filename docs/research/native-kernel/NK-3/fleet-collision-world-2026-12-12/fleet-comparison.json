@@ -1,0 +1,183 @@
+{
+  "baseline_capture_sha256": "28e485720e12a8d1a32f1d4d69b6e1c695551066107e96dab93692bc91829d05",
+  "candidate_capture_sha256": "3f4d85a7b61c366f8a157096994954821990b42d90da49f62657c1148b77316c",
+  "cases": [
+    {
+      "baseline_checkpoint_configuration": "ad0677126fd334af589b6476b4660f7543106bc4611e34fc202cabba41b52355",
+      "baseline_live_config_sha256": "4fcedb6ffc4f3c877db0da523663fc6fc1683569c74a997798eeff8647921727",
+      "candidate_checkpoint_configuration": "281a5dc63ab4ec1f4e36ee985e723a2c94aa5c2ec17de2a5bd3c273ed0d5ffa8",
+      "candidate_live_config_sha256": "cf7d68daa37bc6aa9b86c6d1a16f05146014d7405dec37ae38830b8c9e9c398f",
+      "changed_live_configuration_indices": [
+        2,
+        7
+      ],
+      "row": {
+        "aircraft": "p51d-mustang-120",
+        "battery": "ideal",
+        "case": "runway",
+        "default_battery": true,
+        "expected": "reference-refusal",
+        "soft_hull": true,
+        "vehicle": "fixed-wing",
+        "weather": "crosswind"
+      }
+    },
+    {
+      "baseline_checkpoint_configuration": "bb147c92f7ae6c17f86a016927a99bbb2965721a7cdce437266b03b7c5084fbf",
+      "baseline_live_config_sha256": "030d000da896c49fb3726ff05e33300f14cb35d65e27d38b8f0d590bd9906b2b",
+      "candidate_checkpoint_configuration": "50ce17759c93828eba96ce21b681ff42ecbef39268fa1b9c07cf7734bbb2df33",
+      "candidate_live_config_sha256": "70c02da32b8879776ba228d2bde74f1c89a80bd342a30fcddc1b32e48e802187",
+      "changed_live_configuration_indices": [
+        2,
+        7
+      ],
+      "row": {
+        "aircraft": "p51d-mustang-120",
+        "battery": "ideal",
+        "case": "runway",
+        "default_battery": true,
+        "expected": "reference-refusal",
+        "soft_hull": false,
+        "vehicle": "fixed-wing",
+        "weather": "crosswind"
+      }
+    },
+    {
+      "baseline_checkpoint_configuration": "032cdefd3625be1dba3e595567fb20b8973d8c42451de763e351294bdcd6c77c",
+      "baseline_live_config_sha256": "2b4db3296a4b61e620915d8accffc67b5ce5d351cc0b640a8e7fe6488a1ea142",
+      "candidate_checkpoint_configuration": "153d4c388afa5092580bdc5b87dfad56e32adcb22e5e62754eb3f32ad605cd0c",
+      "candidate_live_config_sha256": "1804035543cd8dc315272134c5173c3fb1ca69dd2db5d19dbc16fe14452e3550",
+      "changed_live_configuration_indices": [
+        2,
+        7
+      ],
+      "row": {
+        "aircraft": "sebart-avanti-s-a200-p100rx",
+        "battery": "ideal",
+        "case": "runway",
+        "default_battery": true,
+        "expected": "reference-refusal",
+        "soft_hull": true,
+        "vehicle": "fixed-wing",
+        "weather": "crosswind"
+      }
+    },
+    {
+      "baseline_checkpoint_configuration": "b8db6d9794706a04223836df4efc4af97b395ac54852bc2132855fb33e018fdf",
+      "baseline_live_config_sha256": "b9d12633ee3f08d78badbf710ae2db1237f27a4bc6aa28e151f7a93c1430b505",
+      "candidate_checkpoint_configuration": "c768373aa1774311b3b14bf4cca4366a7da40176188a93fa27d7ac93299310dc",
+      "candidate_live_config_sha256": "dc31dbfd872bc532fec81cbba4669b6d6d30c5bb21cb92b3fbd5f4c4c7defd0a",
+      "changed_live_configuration_indices": [
+        2,
+        7
+      ],
+      "row": {
+        "aircraft": "sebart-avanti-s-a200-p100rx",
+        "battery": "ideal",
+        "case": "runway",
+        "default_battery": true,
+        "expected": "reference-refusal",
+        "soft_hull": false,
+        "vehicle": "fixed-wing",
+        "weather": "crosswind"
+      }
+    },
+    {
+      "baseline_checkpoint_configuration": "b5ccaf1a3a27334de3ee08c29515844df1cf5e20004f026ff26a33b8bc1772dc",
+      "baseline_live_config_sha256": "4282583fd4dc68ba23b6bdbdf8ef6a0f22d3f2cd372e34c58b9c55ea2a5b2649",
+      "candidate_checkpoint_configuration": "ee5dcf5fc6ecd84f5340c605abd4670bd5c823f37fc390eea0301a2c2bb3f8c7",
+      "candidate_live_config_sha256": "58db0f14de2c569ff3bd484f5b7181d56ff5674cc918b9bf3d9acc3dba90fdb6",
+      "changed_live_configuration_indices": [
+        2,
+        7
+      ],
+      "row": {
+        "aircraft": "turbo-lumber-evolution",
+        "battery": "pack",
+        "case": "runway",
+        "default_battery": true,
+        "expected": "reference-refusal",
+        "soft_hull": true,
+        "vehicle": "fixed-wing",
+        "weather": "crosswind"
+      }
+    },
+    {
+      "baseline_checkpoint_configuration": "2200761ae242659af7ca5ebfb528d4c2c762fa524482a2a9d583c8a3edf439f6",
+      "baseline_live_config_sha256": "8bbeba0fe5ded080d6e8a9bded215ec85fe8e7c01a297468ab3ce6c02e5182ba",
+      "candidate_checkpoint_configuration": "ea2374699d2d1262d19ef676ea9ed22f2ac85009f2dce9ba005771a5a5676d23",
+      "candidate_live_config_sha256": "41c9285f5e72fed9fe4c0134252fe061b206a2c18e075433c218e7f028071ba0",
+      "changed_live_configuration_indices": [
+        2,
+        7
+      ],
+      "row": {
+        "aircraft": "turbo-lumber-evolution",
+        "battery": "pack",
+        "case": "runway",
+        "default_battery": true,
+        "expected": "reference-refusal",
+        "soft_hull": false,
+        "vehicle": "fixed-wing",
+        "weather": "crosswind"
+      }
+    },
+    {
+      "baseline_checkpoint_configuration": "a721c279703558c63037c99e8789cddbba05e786476e8de23a5789f1440c7791",
+      "baseline_live_config_sha256": "9563ffcbd3edb29ca1e0fc1fa31630d8bb72abea0095e63246de5830cc1a23ba",
+      "candidate_checkpoint_configuration": "9562fe8dbd78669a1f3a83830cec58b681206539f5afa54fb1c2ba97053c6888",
+      "candidate_live_config_sha256": "564741ed784a92480477d5ce6c8f5a26d877833323c9336ed745e4cbdade3ec2",
+      "changed_live_configuration_indices": [
+        2,
+        7
+      ],
+      "row": {
+        "aircraft": "turbo-lumber-evolution",
+        "battery": "ideal",
+        "case": "runway",
+        "default_battery": false,
+        "expected": "reference-refusal",
+        "soft_hull": true,
+        "vehicle": "fixed-wing",
+        "weather": "crosswind"
+      }
+    },
+    {
+      "baseline_checkpoint_configuration": "69c572ee0fd1f6ed7f2e58b182b64003fc038416b444a82c9140ed5a007e7da7",
+      "baseline_live_config_sha256": "94e966e9552db24bf483c260d8959f05a40db7ae6e3f9434866c65eb1a78d161",
+      "candidate_checkpoint_configuration": "3f0f8a38066fe74e94de8f3de832e835a359351c9e2d5484771a2b92ee840670",
+      "candidate_live_config_sha256": "9abd590916433d2fa1c25b23ce1b392678daba88174e993b88b6d31fb09cd14a",
+      "changed_live_configuration_indices": [
+        2,
+        7
+      ],
+      "row": {
+        "aircraft": "turbo-lumber-evolution",
+        "battery": "ideal",
+        "case": "runway",
+        "default_battery": false,
+        "expected": "reference-refusal",
+        "soft_hull": false,
+        "vehicle": "fixed-wing",
+        "weather": "crosswind"
+      }
+    }
+  ],
+  "checks": 460,
+  "engine": {
+    "build": "official",
+    "hash": "cafc17a192acf67903910a68aeb3c076c0907a4b",
+    "hex": 264192.0,
+    "major": 4.0,
+    "minor": 8.0,
+    "patch": 0.0,
+    "status": "beta2",
+    "string": "4.8-beta2 (official)",
+    "timestamp": 0.0
+  },
+  "errors": [],
+  "failures": 0,
+  "format": "openrc-dr19e-fleet-live-configuration-comparison-v1",
+  "ok": true,
+  "os": "Linux"
+}
