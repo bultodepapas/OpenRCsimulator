@@ -1,4 +1,5 @@
 ## R2-PERF-02. Pass an absolute path to the original birds.gd after --.
+## Add --transitions-only to measure arrivals, reversals and departures instead of the original four modes.
 ## Both arms run the stock bird layer's poll() with the same 60 Hz clock and sky.
 extends SceneTree
 
@@ -17,8 +18,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.size() != 1:
-		printerr("Expected the absolute path to the baseline birds.gd")
+	if args.size() < 1 or args.size() > 2 or (args.size() == 2 and args[1] != "--transitions-only"):
+		printerr("Expected the absolute path to the baseline birds.gd and optional --transitions-only")
 		quit(2)
 		return
 	var baseline: Script = load(args[0])
@@ -29,14 +30,25 @@ func _run() -> void:
 	print("BIRD inputs ", JSON.stringify({"baseline": FileAccess.get_sha256(args[0]),
 		"candidate": FileAccess.get_sha256("res://scenery/birds.gd"), "frames": FRAMES,
 		"engine": Engine.get_version_info().string}))
-	for mode: String in ["off", "off_flow", "normal", "normal_flow"]:
+	var modes: Array[String] = ["off", "off_flow", "normal", "normal_flow"]
+	if args.size() == 2:
+		modes = ["transitions"]
+	for mode: String in modes:
 		for pair in PAIRS:
+			var first_evidence := {}
 			for side in [pair % 2, 1 - pair % 2]:
-				var row := _measure(arms[side], mode)
+				var row := _measure_transitions(arms[side]) if mode == "transitions" else _measure(arms[side], mode)
 				if not row.ok:
 					printerr("Unexpected bird state ", mode, " ", row)
 					quit(1)
 					return
+				if mode == "transitions":
+					if first_evidence.is_empty():
+						first_evidence = row.evidence
+					elif first_evidence != row.evidence:
+						printerr("Transition checkpoints differ between arms, pair ", pair)
+						quit(1)
+						return
 				print("BIRD poll ", JSON.stringify({"pair": pair, "mode": mode,
 					"arm": "before" if side == 0 else "after", "total_usec": row.total_usec}))
 	print("Bird poll comparison passed")
@@ -69,3 +81,38 @@ func _measure(impl: Script, mode: String) -> Dictionary:
 		and changes == (FRAMES / 20 if flowing else 0)
 	layer.free()
 	return {"ok": ok, "changes": changes, "drawn": drawn, "total_usec": elapsed}
+
+
+func _measure_transitions(impl: Script) -> Dictionary:
+	# Swallows and swifts share a start but finish after 40 and 150 s respectively.
+	Director.set_preference("off")
+	Atmosphere.state = {sun_elevation_deg = 6.0, sun_azimuth_deg = 225.0}
+	Clock.last_clock = 1000.0
+	var layer: Node3D = impl.build(Atmosphere.state.duplicate(), "high")
+	layer.set("_birds", impl)
+	for frame in WARMUP:
+		Clock.last_clock = 1000.0 + frame / 60.0
+		layer.call("poll")
+
+	# The measured clock starts at 1010 s. Reverse twice across the 1024 s wrap,
+	# let the arrivals finish, then send the whole flock away.
+	var events := {}
+	var started := Time.get_ticks_usec()
+	for frame in FRAMES:
+		Clock.last_clock = Clock.value(1010.0 + frame / 60.0)
+		match frame:
+			0, 960:
+				Director.set_preference("normal")
+			600, 12000:
+				Director.set_preference("off")
+		if layer.call("poll"):
+			var groups := {}
+			for group: MultiMeshInstance3D in layer.get_meta("bird_groups"):
+				var states: PackedFloat32Array = group.get_meta("states")
+				groups[group.name] = [group.multimesh.visible_instance_count, states.duplicate()]
+			events[frame] = groups
+	var elapsed := Time.get_ticks_usec() - started
+	var ok: bool = events.has_all([0, 600, 960, 12000]) and events.size() > 4 \
+		and not impl.pending(layer) and impl.drawn_primitives(layer) == 0
+	layer.free()
+	return {"ok": ok, "total_usec": elapsed, "evidence": events}

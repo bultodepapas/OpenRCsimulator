@@ -77,13 +77,9 @@ static func apply_lighting(root: Node, lighting: Dictionary, animate: bool = tru
 		return
 	if animate and (previous.is_empty() or absf(float(c.sun_deg) - float(previous.sun_deg)) > SNAP_SUN_DEG):
 		animate = false
-	var before: Dictionary = {}
-	for node: MultiMeshInstance3D in root.get_meta("bird_groups"):
-		before[node] = (node.get_meta("states") as PackedFloat32Array).duplicate()
 	_apply(root, c, animate)
 	if animate and drawn_primitives(root) > DRAWN_PRIMITIVE_LIMIT:
-		for node: MultiMeshInstance3D in before:
-			node.set_meta("states", before[node])
+		# A snap sets every target directly, regardless of the animated state.
 		_apply(root, c, false)
 
 
@@ -95,14 +91,21 @@ static func _apply(root: Node, c: Dictionary, animate: bool) -> void:
 			shares.append(BirdDirector.activity(s, c))
 		var layout: Array = node.get_meta("instances")
 		var states: PackedFloat32Array = node.get_meta("states")
+		var changed := false
 		for i: int in layout.size():
 			var item: Dictionary = layout[i]
 			var want: bool = float(item.hash) < shares[item.species]
-			var duration: float = species[item.species].departure.duration
-			states[i] = next_state(states[i], want, ShaderClock.last_clock, duration) if animate \
-				else (STEADY if want else HIDDEN)
-		node.set_meta("states", states)
-		write_buffer(node)
+			var state := STEADY if want else HIDDEN
+			if state == states[i]:
+				continue
+			if animate:
+				state = next_state(states[i], want, ShaderClock.last_clock, species[item.species].departure.duration)
+			if state != states[i]:
+				states[i] = state
+				changed = true
+		if changed:
+			node.set_meta("states", states)
+			write_buffer(node)
 
 
 ## Primitives the drawn birds cost (visible instances x the group's triangles).
@@ -159,27 +162,36 @@ static func departure_share(state: float, clock: float, duration: float) -> floa
 static func settle(root: Node, clock: float, force: bool = false) -> bool:
 	var changed := false
 	for node: MultiMeshInstance3D in root.get_meta("bird_groups", []):
+		if not node.has_meta(&"transition_durations"):
+			continue
+		if not force and not _group_due(node.get_meta(&"transition_durations"), clock):
+			continue
 		var species: Array = node.get_meta("species_data")
 		var layout: Array = node.get_meta("instances")
 		var states: PackedFloat32Array = node.get_meta("states")
-		var dirty := false
 		for i: int in layout.size():
 			var s: float = states[i]
 			if s == STEADY or s == HIDDEN:
 				continue
 			if force or progress(s, clock, species[layout[i].species].departure.duration) >= 1.0:
 				states[i] = HIDDEN if s >= 0.0 else STEADY
-				dirty = true
-		if dirty:
-			node.set_meta("states", states)
-			write_buffer(node)
-			changed = true
+		node.set_meta("states", states)
+		write_buffer(node)
+		changed = true
 	return changed
 
 
+## Birds sharing an encoded state have the same start. If the shortest transition hasn't finished, none has.
+static func _group_due(durations: Dictionary, clock: float) -> bool:
+	for state: float in durations:
+		if progress(state, clock, durations[state]) >= 1.0:
+			return true
+	return false
+
+
 static func pending(root: Node) -> bool:
-	for node: MultiMeshInstance3D in root.get_meta("bird_groups", []):
-		if node.get_meta(&"has_transitions"):
+	for node: MultiMeshInstance3D in root.get_meta(&"bird_groups", []):
+		if node.has_meta(&"transition_durations"):
 			return true
 	return false
 
@@ -188,21 +200,23 @@ static func pending(root: Node) -> bool:
 static func write_buffer(node: MultiMeshInstance3D) -> void:
 	var mm: MultiMesh = node.multimesh
 	var layout: Array = node.get_meta("instances")
+	var species: Array = node.get_meta("species_data")
 	var states: PackedFloat32Array = node.get_meta("states")
 	var slot := 0
-	var has_transitions := false
+	var durations: Dictionary[float, float] = {}
 	for i: int in layout.size():
 		var state := states[i]
 		if state == HIDDEN:
 			continue
-		if state != STEADY:
-			has_transitions = true
 		var item: Dictionary = layout[i]
+		if state != STEADY:
+			var duration: float = species[item.species].departure.duration
+			durations[state] = minf(durations.get(state, duration), duration)
 		mm.set_instance_transform(slot, item.transform)
 		mm.set_instance_custom_data(slot, Color(item.offset, item.track + SPECIES_STRIDE * item.species, state, item.hash))
 		slot += 1
 	mm.visible_instance_count = slot
-	node.set_meta(&"has_transitions", has_transitions)
+	node.set_meta(&"transition_durations", null if durations.is_empty() else durations)
 
 
 ## Drawn birds per group (tests and budget checks).
@@ -291,6 +305,7 @@ static func _group(group: String, flocks: Array[Dictionary], species: Dictionary
 	mm.use_custom_data = true
 	mm.mesh = BirdPlanform.group_mesh(builds)
 	mm.instance_count = layout.size()
+	mm.visible_instance_count = 0 # states start HIDDEN, including a group built while Birds is Off
 	var box := AABB()
 	for i: int in layout.size():
 		var item: Dictionary = layout[i]

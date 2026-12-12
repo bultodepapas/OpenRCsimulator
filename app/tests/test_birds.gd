@@ -70,6 +70,8 @@ func _initialize() -> void:
 		_test_director(loaded)
 		_test_budget(loaded)
 		_test_transitions()
+		_test_shared_transition_start()
+		_test_budget_snap()
 		_test_preference()
 		_test_scene()
 	print("all %d bird checks passed" % _checks if _failures == 0 else "%d of %d bird checks failed" % [_failures, _checks])
@@ -543,6 +545,68 @@ func _test_transitions() -> void:
 	ShaderClock.update(100.0)
 
 
+func _test_shared_transition_start() -> void:
+	var raw := _raw()
+	raw.species.barn_swallow.departure.duration.value = 40.1
+	var path := "user://test_bird_arrivals.json"
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		_check("write the fractional arrival fixture", false, str(FileAccess.get_open_error()))
+		return
+	file.store_string(JSON.stringify(raw))
+	file.close()
+	BirdDirector.set_preference("off")
+	var birds := Birds.build(_snapshot(17.8), "high", path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	if birds == null:
+		_check("build the fractional arrival fixture", false)
+		BirdDirector.set_preference("normal")
+		return
+	ShaderClock.update(1000.5)
+	BirdDirector.set_preference("many")
+	birds.call("poll")
+	var small := birds.get_node("Birds_small")
+	_check("arrivals wait through a clock jump, rewind and wrap",
+		Birds.pending(birds) and not Birds.settle(birds, 600.0) and not Birds.settle(birds, 999.0)
+		and not Birds.settle(birds, 16.5999999))
+	# Just past 1000.5 + 40.1 wrapped. Rounding the duration to float32 would settle late.
+	var first := Birds.settle(birds, 16.6000001)
+	var states: PackedFloat32Array = small.get_meta("states")
+	_check("swallows settle at their fractional deadline while swifts still arrive",
+		first and states.has(Birds.STEADY) and states.has(-1001.0) and Birds.pending(birds)
+		and not Birds.settle(birds, 16.6000001))
+	_check_visible_slots(birds, "partial arrival")
+	_check("forcing a settle on a rewound clock also finishes the remaining arrivals",
+		Birds.settle(birds, 0.0, true) and not Birds.pending(birds))
+	birds.free()
+	BirdDirector.set_preference("normal")
+	ShaderClock.update(100.0)
+
+
+func _test_budget_snap() -> void:
+	# Small sun steps on a held clock accumulate noon departures and evening arrivals in the same buffers.
+	var lighting := {sun_elevation_deg = 45.0, sun_azimuth_deg = 270.0}
+	var birds := Birds.build(lighting)
+	var snapped := false
+	for step in 101:
+		lighting.sun_elevation_deg = 45.0 - step * 0.5
+		var was_pending := Birds.pending(birds)
+		Birds.apply_lighting(birds, lighting, true, 0.2)
+		if was_pending and not Birds.pending(birds):
+			var expected := Birds.build(lighting)
+			Birds.apply_lighting(expected, lighting, false, 0.2)
+			snapped = Birds.drawn(birds) == Birds.drawn(expected) \
+				and Birds.drawn_primitives(birds) <= Birds.DRAWN_PRIMITIVE_LIMIT
+			for group: Node in birds.get_meta("bird_groups"):
+				var target := expected.get_node(NodePath(group.name))
+				snapped = snapped and group.get_meta("states") == target.get_meta("states")
+			_check_visible_slots(birds, "budget snap")
+			expected.free()
+			break
+	_check("an over-budget transition snaps to exactly the birds drawn by the settled lighting", snapped)
+	birds.free()
+
+
 ## Settings → Graphics → Birds: saved in display.cfg, mirrored levels, density per tier, applied live by the runtime.
 func _test_preference() -> void:
 	_check("the saved Birds levels mirror the director's", DisplayPreferences.BIRD_LEVELS == BirdDirector.PREFERENCES
@@ -635,6 +699,7 @@ func _test_dormant_lighting(noon: Dictionary) -> void:
 	off_built.call("poll")
 	_check("re-enable during departure keeps the evening birds in flight", Birds.pending(off_built)
 		and Birds.drawn(off_built) == Birds.drawn(evening))
+	_check_visible_slots(off_built, "reversed departure")
 	ShaderClock.update(612.0 + 85.0)
 	off_built.call("poll")
 	var small: PackedFloat32Array = off_built.get_node("Birds_small").get_meta("states")
@@ -650,6 +715,27 @@ func _test_dormant_lighting(noon: Dictionary) -> void:
 	evening.free()
 	Atmosphere.state = saved_sky
 	off_built.free()
+
+
+func _check_visible_slots(birds: Node3D, phase: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	for group: MultiMeshInstance3D in birds.get_meta("bird_groups"):
+		var mm := group.multimesh
+		var layout: Array = group.get_meta("instances")
+		var states: PackedFloat32Array = group.get_meta("states")
+		var slot := 0
+		var matches := true
+		for i in states.size():
+			if states[i] == Birds.HIDDEN:
+				continue
+			var item: Dictionary = layout[i]
+			var data := Color(item.offset, item.track + Birds.SPECIES_STRIDE * item.species, states[i], item.hash)
+			matches = matches and mm.get_instance_custom_data(slot) == data \
+				and mm.get_instance_transform(slot).is_equal_approx(item.transform)
+			slot += 1
+		_check("%s publishes the visible %s transforms and states" % [phase, group.name],
+			matches and slot == mm.visible_instance_count)
 
 
 func _drawn_total(node: Node3D) -> int:
