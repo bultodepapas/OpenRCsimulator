@@ -2,7 +2,7 @@
 
 **Scope:** current release discovery and the remaining **DT-UPD-00…12** download/install work under [desktop delivery](../DESKTOP-DELIVERY-PLAN.md) (DT-08/08a/09/12/13). [The roadmap](../../ROADMAP.md) owns project priority.
 
-**Implemented:** DT-UPD-04a notices, channel selection and manual checks. **Proposed:** authenticated download, installation and recovery. GitHub remains the distributor; the design requires no storefront, player account, paid backend, permanent launcher or mandatory update.
+**Implemented:** DT-UPD-04a notices, channel selection and manual checks. **Proposed:** authenticated download, installation and recovery. GitHub remains the distributor for direct downloads. That route needs no storefront, player account, paid backend, permanent launcher or mandatory update. The proposed [Steam edition](desktop-installation/steam.md) delegates delivery to Steam and bypasses this GitHub checker and installer.
 
 ## Current discovery and notice
 

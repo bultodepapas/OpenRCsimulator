@@ -6,6 +6,8 @@
 
 **Review outcome · 12 December 2026.** Proceed with offline packaging experiments. Hold online Setup, public installer links and managed replacement until their individual checks pass. Existing ZIPs and browser notices stay available. The [independent review and test matrix](../../research/desktop-delivery-investigations/DT-UPD-01/adversarial-review.md) explains what failed, what remains unproven and which experiment can change each decision.
 
+**Next distribution phase.** The [Steam release plan](steam.md) covers the publisher, rights, SteamPipe, platform builds, store review, testing and operation. Start its rights audit and packaging experiment after the baseline. Steam manages its own installations. The portable ZIPs and direct installers remain available independently.
+
 ## Decision to test
 
 **Fix the alert first.** A player should be able to see what changed, whether this copy can update, what the next click will do and how to get back to flying. Keep the three portable ZIPs, offline play and direct launch. Give existing builds a manual path to their first update-capable release. Today's **Download** opens GitHub. No automated transfer, installer, replacement or recovery has passed product acceptance here.
@@ -20,6 +22,7 @@ Ship improvements independently. A browser-only notice needs no installer. A fre
 | Windows x86_64, direct managed | Small, signed per-version Inno Setup. First pilot requires the exact local ZIP with zero network requests. Show how to obtain it separately. Per-user destination, Start menu, optional desktop shortcut and launch. | A qualified new Setup or the in-game helper stages the same complete ZIP behind the same managed shortcuts. Use one inventory, lock, transaction and Repair entry. | Independent Repair can restore the last good generation. Uninstall removes owned files and matching links only. |
 | Linux x86_64, direct managed | Optional **Install for me** from the extracted ZIP. Validate a user-owned destination, create a complete immutable generation and register an XDG menu entry and icon. | The local installer and in-game helper use the same verified generation selector. Pin physical paths and keep the selector fixed while a generation runs. | Independent Repair can reselect an intact generation. Offer visible removal. Preserve the portable tree. |
 | macOS Universal | Qualify a signed, notarized DMG. Drag **one complete folder** containing the app, sibling receipt and legal directory to a fresh location. | Manual side-by-side by default. A moved app or loose bundle has no automatic rights. Require explicit enrollment and a separately proven whole-folder adapter. | Keep a compatible folder or reinstall the complete folder. Qualify Apple Silicon and Intel separately. |
+| Steam edition, proposed | Choose Install and Play in the Steam Library. Launch the game directly. | **Managed by Steam** in Settings. Suppress GitHub update checks and installer offers. | Use Steam file verification and the release owner's tested recovery process. |
 | External package manager | Use that manager's instructions. | Show **Managed by …** and the manager's update action where supported. Suppress competing GitHub install offers. | Manager owns repair, rollback and removal. |
 
 Show the running copy, target, channel, architecture, publisher evidence, release notes, actual network bytes and peak space per volume. Count the partial archive, staging, extra copies and recovery reserve once. Recheck before extraction and activation. A tiny bootstrapper must disclose the game download. Never spend a second full transfer without renewed consent.
@@ -52,6 +55,7 @@ Start with 0. Then 1, 2, 3S and 3B.1 can proceed in parallel. Ship the corrected
 
 | Capability | Required sequence after 0 |
 | --- | --- |
+| Steam release | 0 → [S0–S7](steam.md#order-of-work). Reuse inventory, notice ownership and profile tests. No dependency on the direct installer or updater. |
 | Correct browser alert | 1 → 6. Keep the existing ZIP-only route. |
 | Fresh installer | 2 + 3S → 3A → 6. No live update feed required. |
 | Verified manual download | 3S → finish 3B. Then 1 + 3B → 4 → 6. No installer required. |
@@ -106,4 +110,4 @@ The [installation study](../../research/desktop-delivery-investigations/DT-UPD-0
 
 Keep online Windows Setup disabled until the [bounded transport gate](../../research/desktop-delivery-investigations/DT-UPD-01/adversarial-review.md#discovery-and-package-admission) proves pre-transfer consent and storage checks, zero network requests on reuse and rejection of short or oversized bodies before exceeding the approved byte count. This is separate from phase 4.
 
-No silent download, forced update, update on ordinary exit, launch at login, permanent launcher, privileged service, account, updater telemetry dependency, self-written cryptography or replacement of a manager-owned package. Defer **Install when I exit** until a separate design proves no surprise relaunch, persistent recovery and health on a later intentional launch. Defer stores, AppImage, Flatpak distribution, content packs and binary patches to separate evidence and ownership decisions. Keep the existing channel default. No broad support claim from a single system.
+Direct distribution excludes silent downloads, forced updates, updates on ordinary exit, launch at login, permanent launcher, privileged service, account, updater telemetry dependency, self-written cryptography or replacement of a manager-owned package. Defer **Install when I exit** until a separate design proves no surprise relaunch, persistent recovery and health on a later intentional launch. Use the [Steam plan](steam.md) for that channel. Defer other stores, AppImage, Flatpak distribution, content packs and binary patches to separate evidence and ownership decisions. Keep the existing channel default. No broad support claim from a single system.

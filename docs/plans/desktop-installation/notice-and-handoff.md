@@ -4,6 +4,8 @@
 
 [Implementation order](plan.md#delivery-sequence) · [Current behavior](../github-updates.md#current-discovery-and-notice) · [Source and diagnostic results](../../research/desktop-delivery-investigations/DT-UPD-01/notice-handoff.md)
 
+**Resolve the distribution first.** The [Steam edition](steam.md#who-owns-the-update-notice) is manager-owned, including offline. Show the version and Steam Library instructions in Settings. Skip GitHub discovery, cache reads, channel controls and all direct update actions, including stale callbacks on return to Home. Test this as an H16 case. The direct edition keeps its own controls even if added to Steam as a shortcut.
+
 ## One offer in three places
 
 **Home.** Place one compact, non-modal **Update available ▾** control in the header's free span. Reserve space for the aircraft, Hangar and launch messages. Never move Fly or take focus on arrival. Expand in place on click, Enter or controller accept. If space runs out, open the same details as a full-width, scrollable panel in the screen stack. Keep the primary action visible. Do not lay a wide row of buttons over the aircraft.
