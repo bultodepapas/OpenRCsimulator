@@ -1,0 +1,8 @@
+--- menu.gd
++++ pause_help.gd
+@@ -53,0 +54 @@
++	var chronological_intervals := times.duplicate() # Retain already-collected samples after the measured window.
+@@ -57,0 +59 @@
++	result["frame_intervals_ms"] = chronological_intervals
+@@ -163 +164,0 @@
+-		await _window("home")
