@@ -561,13 +561,14 @@ static func _build_airfield_stage(context: Dictionary) -> void:
 			and SceneryLayer.layout_file_applies(field, scenery_options)
 		airfield_lighting = AirfieldLighting.build(field, lights, scenery, regional)
 		parent.add_child(airfield_lighting)
+		environment.set_meta("runway_markers", weakref(airfield_lighting))
 		airfield_lighting.bind_environment(environment, lights_node, SNAPSHOT_LOCAL_LIGHT_GAIN if not lighting.is_empty() else 1.0)
 		var field_ref: WeakRef = environment.get_meta("fw_wind_field") if environment.has_meta("fw_wind_field") else null
 		var host := field_ref.get_ref() as Node3D if field_ref != null else null
 		var placed := host.get_node_or_null("Scenery") as Node3D if host != null else null
-		if placed != null:
-			airfield_lighting.bind_club_fixtures(placed)
-			environment.set_meta("club_fixture_clock", weakref(placed.get_node("ClubFixtures")))
+		var fixtures: Node3D = airfield_lighting.bind_club_fixtures(placed)
+		if fixtures != null:
+			environment.set_meta("club_fixture_clock", weakref(fixtures))
 		airfield_lighting.set_profile(_night_profile)
 		airfield_lighting.set_activation(str(_night_options.field_activation))
 		_night_helper = weakref(airfield_lighting)
@@ -1042,7 +1043,11 @@ static func ground_share(camera: Camera3D) -> float:
 ## flowing, the sky steps (flow_to) and the moon and stars move every frame between steps (flow_frame).
 ## Returns true when the sky was re-rendered.
 static func update(environment: Environment, clock_s: float, wind := Vector3.ZERO, view_target: Variant = null,
-		camera: Camera3D = null) -> bool:
+		camera: Camera3D = null, raster_markers := true) -> bool:
+	if environment.has_meta("runway_markers"):
+		var markers := (environment.get_meta("runway_markers") as WeakRef).get_ref() as AirfieldLighting
+		if is_instance_valid(markers):
+			markers.update_marker_target(view_target if raster_markers else null)
 	ShaderClock.update(clock_s, wind)
 	if environment.has_meta("club_fixture_clock"):
 		var fixtures: Variant = environment.get_meta("club_fixture_clock").get_ref()

@@ -29,6 +29,12 @@ class QuietAppRoot extends AppRootScript:
 		pass
 
 
+class ParkedHome extends "res://ui/home_scene.gd":
+	var refreshes := 0
+	func _ready() -> void: pass
+	func refresh_aircraft_lighting() -> void: refreshes += 1
+
+
 func _initialize() -> void:
 	await _run()
 	await _cleanup()
@@ -58,6 +64,10 @@ func _run() -> void:
 	_settings_viewport.add_child(_app)
 	await process_frame
 	_app.call("_apply_presentation", initial)
+	var parked := ParkedHome.new("jensen-das-ugly-stik-60", ParkedHome.FieldLoader.DEFAULT_PATH,
+		{}, {}, {}, ParkedHome.Landscapes.DEFAULT_ID, "", true)
+	_app.add_child(parked)
+	_app.home_scene = parked
 	var store := DisplayPreferences.new(DISPLAY_PREFS)
 	_check("display preferences load the 200% focused-view fixture", store.config.ui_scale == 2.0)
 	_check("AppRoot applies the Standard lighting defaults",
@@ -101,6 +111,7 @@ func _run() -> void:
 	_settings._lighting_vfx_toggle.button_pressed = false
 	_settings._lighting_flashes_toggle.button_pressed = true
 	await process_frame
+	_check("Home refreshes its held aircraft when quality and reduced flashes change", parked.refreshes == 2)
 	_check("control changes update the draft and emit full presentation configs",
 		_settings._draft.aircraft_lighting_quality == "high"
 		and not _settings._draft.aircraft_lighting_show_vfx

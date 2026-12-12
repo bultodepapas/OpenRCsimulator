@@ -54,7 +54,8 @@ func _test_removable_packages() -> void:
 			and tape != null and tape.is_visible_in_tree() and not lamp.is_visible_in_tree())
 		wing.rotation.z = 0.35
 		Lights.update_dynamic(kit, plane, 1.0)
-		_check("unpowered package follows the moving host", passive.transform.is_equal_approx(lamp.transform))
+		_check("unpowered package follows the moving host and names its wreck part", passive.transform.is_equal_approx(lamp.transform)
+			and passive.get_meta("crash_follow", NodePath()) == plane.get_path_to(wing))
 		Lights.set_mode(kit, "all")
 		wing.hide()
 		Lights.update_dynamic(kit, plane, 1.0)
@@ -66,6 +67,23 @@ func _test_removable_packages() -> void:
 	_check("removing retrofit releases both optics and shells", none.get_child_count() == 0 and not is_instance_valid(kit))
 	_check("repeated removal and installation are idempotent", none == Lights.attach(plane, {}, "none")
 		and Lights.attach(plane, {}, "fitted") == Lights.attach(plane, {}, "fitted"))
+	Lights.attach(plane, {}, "none")
+	wing.rotation.z = 0.0
+	plane.set_meta("lighting_layout", {"version": 1, "strips": [], "anchors": [
+		{"id": "nav_left", "node_path": ".", "position_m": [-0.46, 0.015, -0.11], "gear_gated": false}]})
+	var corrected := Lights.attach(plane, {}, "fitted")
+	var remounted := corrected.get_node("nav_left") as MeshInstance3D
+	_check("floating creator optic falls back to a proven socket on the actual wing",
+		remounted.get_meta("lighting_surface_host", NodePath()) == plane.get_path_to(wing)
+		and not remounted.position.is_equal_approx(Vector3(-0.46, 0.015, -0.11))
+		and corrected.get_meta("layout_warnings").has("nav_left creator point lacks socket contact; using automatic fitting"))
+	Lights.attach(plane, {}, "none")
+	plane.set_meta("lighting_layout", {"version": 1, "strips": [], "anchors": [
+		{"id": "nav_left", "node_path": ".", "position_m": [-0.45, 0.01, -0.04], "gear_gated": false}]})
+	var honored := Lights.attach(plane, {}, "fitted")
+	_check("a creator seat with full contact keeps its declared position",
+		honored.get_node("nav_left").position.is_equal_approx(Vector3(-0.45, 0.01, -0.04))
+		and not honored.get_meta("layout_warnings").has("nav_left creator point lacks socket contact; using automatic fitting"))
 	(wing.mesh as BoxMesh).size = Vector3(0.0045, 0.004, 0.02)
 	var hit := {position = Vector3(0, 0.002, 0), normal = Vector3.UP, host = wing, host_inverse = Transform3D.IDENTITY}
 	_check("narrow seat admits the three millimeter package", is_equal_approx(Lights._fit_package(hit), 0.003))
@@ -115,10 +133,11 @@ func _test_scaled_packages() -> void:
 		var vertices: PackedVector3Array = passive.mesh.surface_get_arrays(1)[Mesh.ARRAY_VERTEX]
 		for a in vertices:
 			for b in vertices:
-				world_width = maxf(world_width, (passive.global_basis * (a - b)).length())
+				world_width = maxf(world_width, (passive.global_basis * (a - b)).slide(passive.global_basis.y.normalized()).length())
 	_check("a mirrored nonuniform model still carries a five millimeter cover in world space",
 		is_equal_approx(world_width, 0.005))
-	Lights.attach(model, {}, "none")
+	model.rotate_y(0.4)
+	_check("rotating an airframe reuses its fitted geometry", kit == Lights.attach(model, {}, "fitted"))
 	model.scale = Vector3.ONE * 0.008
 	kit = Lights.attach(model, {}, "fitted")
 	_check("an airframe scaled below the footprint cannot accept a full size LED", not kit.has_node("nav_left"))

@@ -1,8 +1,16 @@
 # L10b — pilot station
 
+## Club pilot bays (2026-12-12)
+
+The player and the three flight-line pilots each have a 1.5 × 1.2 m rear-open bay. All four face the runway with their top rail 0.75 m above the field datum. The player stays at the original camera position. One veranda member moved to the pilot line, keeping 13 people in the club. An occupied bay remains part of the grounds when its aircraft slot is empty.
+
+Each bay shares the player's mesh. World position selects a different cut from the flightline timber atlas. Tapered saddles and domed fasteners attach the slats to the frame. Scuffs expose metal at the edges, moisture darkens the post feet, and sparse sedge leans over the chamfered concrete. People and their collision proxies stand on the same 25 mm slab. The near-grass and shadow builders use the installed pad footprints. [Wood photography and provenance](../../../../app/assets/landscape/flightline/PROVENANCE.json) · [Concrete and metal sources](../../../../app/assets/landscape/pilot-station/PROVENANCE.json)
+
+The scenery generator marks the club's pilot group with `pilot_bays`. The loader reserves the requested slots in placement order before the renderer groups people by outfit. The field builder shares one opaque surface of 7,855 triangles across the four station meshes. [Flight line](club-bays-2026-12-12/flightline.jpg) · [Pilot with transmitter](club-bays-2026-12-12/west-pilot.jpg) · [Before](club-bays-2026-12-12/before.jpg) · [Joinery and slab](club-bays-2026-12-12/joint.jpg) · [Verification](club-bays-2026-12-12/verification.json)
+
 ## L10b-R1 — renewed materials and fitted joinery (2026-10-16)
 
-The current station uses light satin-finished timber, a dark petrol powder-coated frame, stainless fasteners, post caps and inset anchor plates. Bevelled edges catch light at close range. A textured concrete slab and low ribbed entrance strip complete the rear-open footprint. The original width, depth, height, pilot position and grass exclusion are retained.
+The October station used light satin-finished timber, a dark petrol powder-coated frame, stainless fasteners, post caps and inset anchor plates. Bevelled edges catch light at close range. A textured concrete slab and low ribbed entrance strip complete the rear-open footprint. The original width, depth, height, pilot position and grass exclusion are retained.
 
 Downloaded **ambientCG Wood050, Concrete034 and Metal032** maps supply grain, surface relief and roughness; all are CC0. [Asset provenance](../../../../app/assets/landscape/pilot-station/PROVENANCE.json) records source links, archive/file hashes and source dimensions. Textures are unmodified JPGs with lossless imports, mipmaps and anisotropic filtering. The stain, coating, normal strength and fitting dimensions are artistic choices. The material uses model-space mapping, with grain following each side's boards. No transparent surfaces or extra shadow pass are introduced.
 

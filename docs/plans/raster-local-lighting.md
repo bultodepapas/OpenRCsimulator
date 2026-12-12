@@ -6,7 +6,27 @@
 
 Reviewed on 2026-12-12 against the project’s official Godot 4.8-beta2 pin. Source snapshots were `d1555206bb56` for the initial review, `efb857f4a5d4` for night driving, `4e90f07c1f83` for parked aircraft and club fixtures, and `39f3b0d32071` for aircraft LED fitting and controls. Field World owns allocation, vehicle and scenery owners supply installations and state, and VQ qualifies each renderer. The gates below extend FW-RGB-17/18, FW-91–94, RCV-38, DR-32, SC-09 and L15c. [Track owners](../TRACKS.md) · [Roadmap](../../ROADMAP.md)
 
-## What the renderer receives today
+## Implementation and verification
+
+The removable kit is available in fixed-wing Workshop builds and admitted Creator trials. Factory optics and removable hardware have independent ownership. The preview can show the same installed lamp powered or unpowered at either time of day. The fitted lamp and its receiving light share the aperture. Use the fleet fixture to see which mounts each airframe can support. [Player controls](../AIRCRAFT-LIGHTING.md#fit-or-remove-bulbs) · [Geometry checks](../../app/tests/test_lighting_physical_geometry.gd)
+
+| Matched test at 1920×1080, Compatibility on Mesa llvmpipe | Observed result in linear RGB |
+| --- | --- |
+| Port and starboard gray receivers in one NAV frame | Approximate increments (0.322, 0.002, 0.001) and (0.003, 0.322, 0.016). [Receiver fixture](../../app/tests/test_lighting_spill_receivers.gd) |
+| MT8 brake, reverse and released, lenses outside the view | Gray changes by (0.156, 0, 0) under braking and (0.117, 0.135, 0.175) in reverse, then returns to black. Factory orange paint under reverse reads (0.381, 0.070, 0.007). Dust and exhaust brighten inside the low beam and return to black when switched off. [Road receiver fixture](../../app/tests/test_rcv_ground_effects.gd) |
+| Night shelter light on a parked Stik and the mast beacon on wind-deformed cloth | The wing view gains (0.072, 0.015, 0.015). The cloth gains (0.026, 0.00035, 0.00023) during the red pulse and returns to baseline during its dark interval. [Club receiver fixture](../../app/tests/test_club_fixture_receivers.gd) |
+
+At the runway, the nearest powered edge stake replaces its painted ground pool with an omni. A threshold stake projects green outward and red inward from opposed faces. In the Compatibility fixture, two gray surfaces 0.28 m from opposite sides simultaneously gained (0.009, 0.467, 0.090) and (0.591, 0.035, 0.027). At twice the distance, the red increment was 22.8% of the first reading against the finite-range inverse-square prediction of 23.1%. Moving away and switching off each release the lights. [Runway fixture](../../app/tests/test_landscape_lighting.gd)
+
+The Monster Car 2 factory, blue and orange liveries kept their unlit paint patches dark under neon. With the same low beam on the shell and rubber test spheres, the shell highlight moved 180 pixels and measured 66 pixels wide at half its peak. Rubber measured 458–461 pixels. Reproduce the isolated Compatibility test with `test_rcv38_lights.gd -- --paint-receivers`. [Paint receiver test](../../app/tests/test_rcv38_lights.gd)
+
+On High with native shadows, software Vulkan Forward+ reduced the measured signal behind the parked wing from 0.304 to zero in green, and behind the wind-deformed flag from 0.150 to zero in red. Compatibility retained the shadowless response. Only nearby existing parked batches and shelter or cloth meshes are admitted as local casters. [Field occlusion test](../../app/tests/test_club_fixture_receivers.gd)
+
+The same 1080p aircraft receiver fixture passed on software Vulkan Forward+. In Standard ALL, the tape target gained (0, 0, 0.095) while both tip colors remained distinct. The separate High strip-shadow test reduced the blocked blue increment to zero with an exposed increment of 0.098. [Receiver and shadow tests](../../app/tests/test_lighting_spill_receivers.gd)
+
+The following source inventory records the pre-implementation review. Absolute photometry remains open. New lights still use bounded exposure compensation. Compatibility overlap on the shared ground, field-wide allocation, wet driving in motion and target-device frame times still require the phase 5 gates. A single separate strobe grant can represent one of several simultaneous flashes. The fitted tail marker uses a spare steady slot after tip and tape grants. Regional lights beyond the runway and club remain candidates for distance-based admission.
+
+## Source inventory before implementation
 
 The RGB lamp shader writes an unshaded, additive pixel for the lens or halo. That pass has no receiver geometry. Keep it for the visible source and bind a native light to the same optical state for direct illumination. Stik’s masked film emission is a separate material effect. [Lamp shader](../../app/render/lighting/rgb_lamp.gdshader) · [Film shader](../../app/render/lighting/rgb_skin.gdshader)
 

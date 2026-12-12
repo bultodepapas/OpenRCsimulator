@@ -101,6 +101,19 @@ func _run() -> void:
 
 func _check_fitted_navigation() -> void:
 	Policy.apply({"aircraft_lighting_quality": "standard"})
+	# Behind the lower tape's emitting plane, outside the wing silhouette.
+	# Tilt this patch toward the strip so a front/back reversal cannot pass by backface rejection.
+	var back_point := Vector3(-0.09, 0.22, -0.12)
+	var back_paint := StandardMaterial3D.new()
+	back_paint.roughness = 1.0
+	var target := MeshInstance3D.new()
+	var patch := QuadMesh.new()
+	patch.size = Vector2(0.05, 0.05)
+	patch.material = back_paint
+	target.mesh = patch
+	_viewport.add_child(target)
+	target.position = back_point
+	target.basis = Basis.looking_at(Vector3(0, 0.35, 1).normalized(), Vector3.UP, true)
 	var aircraft := Node3D.new()
 	aircraft.position = Vector3(0, 0.12, 0)
 	_viewport.add_child(aircraft)
@@ -109,9 +122,17 @@ func _check_fitted_navigation() -> void:
 	slab.size = Vector3(0.34, 0.04, 0.16)
 	wing.mesh = slab
 	aircraft.add_child(wing)
-	var profile := Profile.defaults()
+	var profile := Profile.preset("custom")
 	profile.version = 2
 	profile["installation"] = "fitted"
+	profile.brightness = 1.0
+	for zone: Dictionary in profile.zones:
+		zone.enabled = zone.id in ["strip_left", "nav_left", "nav_right"]
+		if zone.enabled:
+			zone.pattern.id = "steady"
+			zone.pattern.palette = [{"strip_left": "#0000FF", "nav_left": "#FF1208", "nav_right": "#10FF20"}[zone.id]]
+			zone.brightness = 0.3 if zone.id == "strip_left" else 1.0
+			zone.reactive = {"source": "none", "gain": 0.0}
 	var rig := Rig.new()
 	var configured := rig.configure(aircraft, profile)
 	_check("removable navigation kit fits a measured wing", configured.ok)
@@ -129,6 +150,50 @@ func _check_fitted_navigation() -> void:
 			"starboard_delta_linear": [starboard.x, starboard.y, starboard.z]}))
 		_check("port receiver gains red in the same frame as starboard gains green", port.x > SIGNAL_MIN and starboard.y > SIGNAL_MIN)
 		_check("each receiver separates its own lens color", port.x > 4.0 * maxf(port.y, port.z) and starboard.y > 4.0 * maxf(starboard.x, starboard.z))
+	rig.set_mode("all")
+	rig.advance(0.5, TELEMETRY)
+	var all := await _read_image()
+	var tape_point := Vector3(-0.09, 0.0, 0.12)
+	if dark != null and all != null:
+		var port := _rgb(all, EXPOSED) - _rgb(dark, EXPOSED)
+		var starboard := _rgb(all, BLOCKED) - _rgb(dark, BLOCKED)
+		var tape := _rgb(all, tape_point) - _rgb(dark, tape_point)
+		var behind := _rgb(all, back_point) - _rgb(dark, back_point)
+		print(JSON.stringify({"mode": "fitted all", "linear_rgb": [[port.x, port.y, port.z], [starboard.x, starboard.y, starboard.z], [tape.x, tape.y, tape.z]]}))
+		_check("Standard simultaneously grants three real sources in ALL", rig.budget_info().vfx.scene_grant.spill_lights == 3)
+		_check("the three exposed receivers simultaneously gain red, green and blue",
+			port.x > maxf(SIGNAL_MIN, maxf(port.y, port.z)) and starboard.y > maxf(SIGNAL_MIN, maxf(starboard.x, starboard.z))
+			and tape.z > maxf(SIGNAL_MIN, 4.0 * maxf(tape.x, tape.y)))
+		_check("fitted tape excludes its rear hemisphere on Standard", behind.z < 0.01 * tape.z)
+		var tape_spot := rig.get_kit().get_node_or_null("strip_left/strip_spill_left") as SpotLight3D
+		_check("lower tape owns a directional source", tape_spot != null)
+		if tape_spot != null:
+			tape_spot.look_at(back_point)
+			var reversed := await _read_image()
+			_check("turning the cone toward the rear control lights that same material", reversed != null
+				and (_rgb(reversed, back_point) - _rgb(dark, back_point)).z > SIGNAL_MIN)
+	for zone: Dictionary in profile.zones:
+		zone.enabled = zone.id == "strobe_left"
+		if zone.enabled:
+			zone.brightness = 1.0
+			zone.pattern.id = "steady"
+			zone.pattern.palette = ["#FF2920"]
+	configured = rig.configure(aircraft, profile)
+	_check("fit accepts a separate red strobe with navigation off", configured.ok)
+	rig.set_mode("nav")
+	rig.advance(0.5, TELEMETRY)
+	var between := await _read_image()
+	rig.advance(1.01, TELEMETRY)
+	var pulse := await _read_image()
+	Policy.apply({"aircraft_lighting_quality": "standard", "aircraft_lighting_reduced_flashes": true})
+	rig.advance(1.5, TELEMETRY)
+	var held := await _read_image()
+	if between != null and pulse != null and held != null:
+		var flash_delta := _rgb(pulse, EXPOSED) - _rgb(between, EXPOSED)
+		var held_delta := _rgb(held, EXPOSED) - _rgb(between, EXPOSED)
+		_check("a real receiver gains the strobe's red channel only on the pulse", flash_delta.x > SIGNAL_MIN and flash_delta.x > 4.0 * maxf(flash_delta.y, flash_delta.z))
+		_check("reduced flashes holds that same red illumination between pulses", held_delta.distance_to(flash_delta) < 0.01 * flash_delta.x)
+	Policy.apply({"aircraft_lighting_quality": "standard", "aircraft_lighting_reduced_flashes": false})
 	rig.dispose()
 	rig.free()
 	aircraft.free()

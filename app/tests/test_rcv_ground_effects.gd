@@ -71,7 +71,8 @@ func _run() -> void:
 	check(prepared.get("particle_budget_total", 999) == 96, "dust budget capped at 96 particles")
 	var dust_quad := effects._emitters[0].mesh as QuadMesh
 	check(dust_quad != null and dust_quad.material is StandardMaterial3D
-		and (dust_quad.material as StandardMaterial3D).vertex_color_use_as_albedo,
+		and (dust_quad.material as StandardMaterial3D).vertex_color_use_as_albedo
+		and (dust_quad.material as StandardMaterial3D).shading_mode == BaseMaterial3D.SHADING_MODE_PER_PIXEL,
 		"particle vertex tint and opacity affect the dust material")
 	check(prepared.get("headlights_enabled", false), "two projected headlights prepared")
 	check(body.material_overlay is ShaderMaterial, "body grime uses an overlay above the source livery")
@@ -87,7 +88,6 @@ func _run() -> void:
 	var telemetry := _telemetry(PackedByteArray([1, 1, 1, 1]), PackedFloat64Array([0.6, 0.6, 0.6, 0.6]), 6.0)
 	effects.update_render(1.0, telemetry, {"brake": 0.0, "reverse": false}, road, false, 0.0)
 	var dirty_run: Dictionary = effects.diagnostic_snapshot()
-	var day_dust_color: Color = effects._emitters[0].color
 	check(dirty_run.dust_active_wheels == 4, "grounded dirt tires emit dust")
 	check(float(dirty_run.grime_amount) > 0.0 and float(dirty_run.grime_amount) < 0.02, "grime accrual clamps render elapsed to 0.1 seconds")
 	check(sampled_north.size() == 4 and sampled_east.size() == 4, "road sampled once at each actual tire location")
@@ -130,6 +130,7 @@ func _run() -> void:
 		check(brake_beam.is_visible_in_tree() and brake_beam.light_energy > 0.0 and brake_beam.light_color.r > 0.9
 			and brake_beam.light_color.g < 0.05 and not reverse_beam.visible and reverse_beam.light_energy == 0.0,
 			"both brake apertures emit red and both reverse emitters stay dark")
+	var day_dust_color: Color = effects._emitters[0].color
 	var day_lights: Dictionary = effects.diagnostic_snapshot()
 	check(day_lights.brake_lights and not day_lights.reverse_lights
 		and effects._tail_materials[0].albedo_color == effects._tail_lens_colors[0]
@@ -155,9 +156,8 @@ func _run() -> void:
 		and effects._tail_materials[0].albedo_color == effects._tail_lens_colors[0] * 0.14
 		and is_equal_approx(effects._tail_materials[0].emission_energy_multiplier, 0.24),
 		"night headlights retain their output while brake lenses dim")
-	check(night_dust_color.r < night_dust_color.b
-		and night_dust_color.a < day_dust_color.a * 0.1,
-		"night dust is cool tinted and dimmed")
+	check(night_dust_color.is_equal_approx(day_dust_color),
+		"dust density and pigment follow accepted slip independently of ambient light")
 	effects.headlights_enabled = false
 	effects.update_render(0.05, telemetry, {"brake": 0.0, "reverse": true}, road, false, 1.0)
 	var lights_off: Dictionary = effects.diagnostic_snapshot()
@@ -183,8 +183,8 @@ func _run() -> void:
 	check(effects._headlight_materials[0].albedo_color == effects._headlight_lens_colors[0]
 		and is_equal_approx(effects._headlight_materials[0].emission_energy_multiplier, 1.9)
 		and effects._emitters[0].color.r > effects._emitters[0].color.b
-		and effects._emitters[0].color.a > night_dust_color.a * 10.0,
-		"daylight restores headlight color and bright dust tint")
+		and is_equal_approx(effects._emitters[0].color.a, night_dust_color.a),
+		"daylight retains powered headlight color and equal-slip dust density")
 	effects.reset()
 	var reset_state: Dictionary = effects.diagnostic_snapshot()
 	check(is_equal_approx(float(reset_state.grime_amount), 0.0), "reset clears accumulated grime")
@@ -261,15 +261,12 @@ func _check_rear_receivers(world: Node3D, effects: Node3D, body: MeshInstance3D)
 		await process_frame
 		await RenderingServer.frame_post_draw
 		var image := root.get_texture().get_image()
+		if image == null or image.get_size() != Vector2i(1920, 1080):
+			check(false, "receiver sample requires a 1920×1080 rendered image")
+			return
 		var pair := []
 		for side in [-1, 1]:
-			var pixel := Vector2i(camera.unproject_position(target + Vector3(side * 0.05, 0.0, 0.0)))
-			var sum := Vector3.ZERO
-			for y in range(pixel.y - 2, pixel.y + 3):
-				for x in range(pixel.x - 2, pixel.x + 3):
-					var rgb := image.get_pixel(x, y).srgb_to_linear()
-					sum += Vector3(rgb.r, rgb.g, rgb.b)
-			pair.append(sum / 25.0)
+			pair.append(_receiver_patch(image, camera, target + Vector3(side * 0.05, 0.0, 0.0)))
 		samples.append(pair)
 	var brake: Vector3 = samples[1][0] - samples[0][0]
 	var reverse: Vector3 = samples[2][0] - samples[0][0]
@@ -280,6 +277,66 @@ func _check_rear_receivers(world: Node3D, effects: Node3D, body: MeshInstance3D)
 	check(pigment.x > 0.01 and pigment.x > 2.0 * pigment.z and pigment.z < reverse.z,
 		"white reverse spill reflects the factory orange pigment")
 	check(samples[3] == samples[0], "releasing controls restores both dark receiver patches")
+
+	await _check_plume_scatter(world, effects, camera)
+
+
+func _receiver_patch(image: Image, camera: Camera3D, point: Vector3) -> Vector3:
+	var pixel := Vector2i(camera.unproject_position(point))
+	var sum := Vector3.ZERO
+	for y in range(pixel.y - 2, pixel.y + 3):
+		for x in range(pixel.x - 2, pixel.x + 3):
+			var rgb := image.get_pixel(x, y).srgb_to_linear()
+			sum += Vector3(rgb.r, rgb.g, rgb.b)
+	return sum / 25.0
+
+
+func _check_plume_scatter(world: Node3D, effects: Node3D, camera: Camera3D) -> void:
+	var exhaust := preload("res://vehicles/ground/nitro_exhaust.gd").new()
+	exhaust.observe({"nitro": {"engine_rpm": 7000.0, "fuel_kg": 0.1}}, false)
+	var meshes: Array[Mesh] = [effects._emitters[0].mesh, exhaust.mesh]
+	var tints: Array[Color] = [effects._emitters[0].color, exhaust.color]
+	exhaust.free()
+	var target := Vector3(-0.245, 0.075, -0.59)
+	camera.size = 0.31
+	camera.look_at_from_position(target + Vector3.UP, target, Vector3.FORWARD)
+	var puffs: Array[CPUParticles3D] = []
+	for row in 2:
+		for column in 2:
+			# One stationary, identically seeded particle isolates the production material.
+			var puff := CPUParticles3D.new()
+			puff.mesh = meshes[row]
+			puff.color = tints[row]
+			puff.amount = 1
+			puff.use_fixed_seed = true
+			puff.seed = 17
+			puff.lifetime = 100.0
+			puff.gravity = Vector3.ZERO
+			puff.initial_velocity_max = 0.0
+			puff.position = Vector3(-0.15 if column == 0 else -0.38, target.y, -0.52 if row == 0 else -0.66)
+			world.add_child(puff)
+			puff.restart()
+			puffs.append(puff)
+	var samples: Array[Array] = []
+	for powered: bool in [false, true, false]:
+		effects.headlights_enabled = powered
+		effects.update_render(0.0, {}, {}, Callable(), true, 1.0)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		await process_frame
+		await RenderingServer.frame_post_draw
+		var frame := root.get_texture().get_image()
+		var row := []
+		for puff in puffs:
+			puff.speed_scale = 0.0
+			row.append(_receiver_patch(frame, camera, puff.position))
+		samples.append(row)
+	print("MT8 low beam plume RGB (dust, exhaust; lit/unlit side): ", samples)
+	for index in [0, 2]:
+		var lit: Vector3 = samples[1][index] - samples[0][index]
+		var outside: Vector3 = samples[1][index+1] - samples[0][index+1]
+		check(lit.x > 0.003 and lit.x < 0.99 and lit.x > outside.x * 4.0 and samples[2][index] == samples[0][index],
+			"low beam reveals the %s puff in its footprint and release restores darkness" % ("dust" if index == 0 else "exhaust"))
 
 
 func _telemetry(contacts: PackedByteArray, slips: PackedFloat64Array, speed: float) -> Dictionary:

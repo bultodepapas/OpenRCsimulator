@@ -27,6 +27,8 @@ const Definition := preload("res://workshop/creator/definition.gd")
 const CreatorBytes := preload("res://workshop/creator/bytes.gd")
 const Importer := preload("res://workshop/creator/source_importer.gd")
 const InspectedSource := preload("res://workshop/creator/inspected_source.gd")
+const LightingRig := preload("res://render/lighting/aircraft_lighting_rig_3d.gd")
+const LightingProfile := preload("res://render/lighting/lighting_profile.gd")
 const AircraftLights := preload("res://render/world/aircraft_lights.gd")
 const VisualBuilder := preload("res://workshop/creator/visual_builder.gd")
 const CompiledPublication := preload("res://workshop/creator/compiled_publication.gd")
@@ -208,6 +210,8 @@ var _shown_source: InspectedSource
 ## The shown source is a converted ClearView helicopter (read once per source).
 var _shown_helicopter := false
 var _preview_signature := ""
+var _last_preview_paint := {}
+var _preview_paint := VisualBuilder.Paint.Preview.new()
 var _preview_placed := false
 var _pending_clearview: ClearViewPackage
 var _clearview_dialog: ConfirmationDialog
@@ -263,6 +267,10 @@ var _binding_key := ""
 var _binding_check := {}
 var _paint_cards := {}
 var _led_kit: OptionButton
+var _kit_fit_note: Label
+var _kit_power: OptionButton
+var _kit_preview_rig: LightingRig
+var _kit_preview_seconds := 0.0
 var _paint_picker: ColorPickerButton
 var _picker_created := false
 var _swatches: Array[Button] = []
@@ -317,6 +325,8 @@ func _notification(what: int) -> void:
 		NOTIFICATION_ENTER_TREE:
 			_open_store()
 		NOTIFICATION_EXIT_TREE:
+			_clear_kit_preview()
+			_preview_signature = ""
 			_close_store()
 		NOTIFICATION_PREDELETE:
 			# A running inspection finishes on its own; its result is never adopted.
@@ -347,7 +357,11 @@ func _process(delta: float) -> void:
 		_adopt_import(job)
 	if _animating:
 		_animate(delta)
-	if _job == null and not _animating:
+	var lamps_playing := is_instance_valid(_kit_preview_rig) and _kit_power.selected > 0 and _active and _current == "paint_skins" and _preview.is_active() and _preview.is_visible_in_tree()
+	if lamps_playing:
+		_kit_preview_seconds += delta
+		_advance_kit_preview()
+	if _job == null and not _animating and not lamps_playing:
 		set_process(false)
 
 
@@ -1343,6 +1357,17 @@ func _build_paint_page(page: VBoxContainer) -> void:
 	Widgets.fit_option_popup(_led_kit)
 	_led_kit.item_selected.connect(_on_led_kit)
 	kit_row.add_child(_led_kit)
+	_kit_power = OptionButton.new()
+	_kit_power.name = "CreatorLampPower"
+	_kit_power.tooltip_text = tr("Light switch for this preview")
+	for mode: String in ["Lights off", "Navigation lights", "All lights"]:
+		_kit_power.add_item(tr(mode))
+	Widgets.fit_option_popup(_kit_power)
+	_kit_power.item_selected.connect(func(_index: int) -> void: _apply_kit_power())
+	kit_row.add_child(_kit_power)
+	_kit_fit_note = _label("")
+	_kit_fit_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page.add_child(_kit_fit_note)
 	var colour_row := _flow(page, "PaintColorRow")
 	var caption := Widgets.label("Paint colour", "SecondaryLabel")
 	caption.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1637,6 +1662,7 @@ func _update_preview_active() -> void:
 		return
 	_preview.set_active(_active and is_visible_in_tree() and not _file_dialog.visible and not _confirm.visible
 		and not _leave_dialog.visible and not _recovery_dialog.visible and not _library.visible and not _clearview_dialog.visible)
+	_apply_kit_power()
 
 
 func _on_visibility_changed() -> void:
@@ -2620,7 +2646,7 @@ func _fly_donor(source: InspectedSource, donor: Dictionary) -> void:
 	set_note("")
 	var hand: bool = _start_choice == "hand_launch" and donor.donor_id == FixedWingDonor.FLYING_WING_DONOR
 	test_fly_requested.emit({creator_donor = {source = source, name = shown_name, donor_id = donor.donor_id,
-		placement = (donor.placement as Dictionary).duplicate(true)},
+		placement = (donor.placement as Dictionary).duplicate(true), appearance = _doc.appearance()},
 		start_choice = "hand_launch" if hand else "airborne"})
 
 
@@ -2787,7 +2813,7 @@ func _motion_text() -> String:
 
 # --- Preview --------------------------------------------------------------------------------
 
-## Rebuilds the preview only when the source, its placement, the bound parts or the paint changed.
+## Only geometry, placement, bindings and installation rebuild the preview. Paint updates reuse the mounted model.
 ## Bindings the builder refuses are listed as issues on the Controls step; the preview then shows
 ## the model without moving parts rather than no model.
 func _sync_preview() -> void:
@@ -2795,19 +2821,35 @@ func _sync_preview() -> void:
 	var placement: Dictionary = _doc.placement()
 	var bound: Dictionary = _doc.bindings()
 	var look: Dictionary = _doc.appearance()
-	var signature := "" if source == null else "%d|%s|%s|%s" % [source.get_instance_id(), str(placement), str(bound), str(look)]
-	if signature == _preview_signature:
+	var validated: Dictionary = VisualBuilder.validate_appearance(look)
+	if not validated.ok:
+		_clear_kit_preview()
+		_preview_signature = ""
+		_preview_placed = false
+		_preview_value = {}
+		_preview.show_message(_diagnostics_text(validated.diagnostics))
+		_update_animation()
 		return
+	var signature := "" if source == null else "%d|%s|%s|%s" % [source.get_instance_id(), str(placement), str(bound), str(look.get("led_kit", ""))]
+	if signature == _preview_signature:
+		if not _preview_value.is_empty() and look != _last_preview_paint:
+			_preview_paint.apply(_preview_value.model, look)
+			_last_preview_paint = look
+			_preview.refresh()
+		return
+	_clear_kit_preview()
 	_preview_signature = signature
+	_preview_paint = VisualBuilder.Paint.Preview.new()
+	_last_preview_paint = look
 	_preview_placed = false
 	_preview_value = {}
 	if source == null:
 		_preview.clear()
 		_update_animation()
 		return
-	var built: Dictionary = VisualBuilder.build_preview(source, placement, bound, look)
+	var built: Dictionary = VisualBuilder.build_preview(source, placement, bound)
 	if not built.ok and not bound.is_empty():
-		built = VisualBuilder.build_preview(source, placement, {}, look)
+		built = VisualBuilder.build_preview(source, placement)
 	if not built.ok:
 		_preview.show_message(_diagnostics_text(built.diagnostics))
 		_update_animation()
@@ -2815,11 +2857,42 @@ func _sync_preview() -> void:
 	_preview_placed = bool(built.value.placed)
 	_preview.show_root(built.value.root)
 	_preview_value = built.value
-	if _preview_placed and look.get("led_kit", "") == "fitted_v1":
-		var kit := AircraftLights.attach(_preview_value.root, {}, "fitted")
-		AircraftLights.set_mode(kit, "off")
-		_preview_value["led_kit"] = kit
+	_preview_paint.apply(_preview_value.model, look)
+	if _preview_placed and not _shown_helicopter and look.get("led_kit", "") == "fitted_v1":
+		var profile := LightingProfile.defaults()
+		profile.version = LightingProfile.INSTALLATION_VERSION
+		profile["installation"] = "fitted"
+		_kit_preview_rig = LightingRig.new()
+		if _kit_preview_rig.configure(_preview_value.root, profile).ok:
+			_preview_value["led_kit"] = _kit_preview_rig.kit
+			_apply_kit_power()
+		else:
+			_clear_kit_preview()
 	_update_animation()
+
+
+func _clear_kit_preview() -> void:
+	if is_instance_valid(_kit_preview_rig):
+		_kit_preview_rig.dispose()
+		_kit_preview_rig.free()
+		_kit_preview_rig = null
+	_kit_preview_seconds = 0.0
+
+
+func _apply_kit_power() -> void:
+	if not is_instance_valid(_kit_preview_rig):
+		return
+	var powered := _active and _current == "paint_skins" and _preview.is_active()
+	var mode: String = ["off", "nav", "all"][_kit_power.selected] if powered else "off"
+	_kit_preview_rig.set_mode(mode, 1.0)
+	_advance_kit_preview()
+	if mode != "off":
+		set_process(true)
+
+
+func _advance_kit_preview() -> void:
+	_kit_preview_rig.advance(floorf(_kit_preview_seconds * 240.0) / 240.0, {"exposure": 1.0, "effects_allowed": false})
+	_preview.refresh()
 
 
 func _sync_markers() -> void:
@@ -2877,7 +2950,17 @@ func _refresh_parts() -> void:
 
 func _refresh_paint() -> void:
 	var look: Dictionary = _doc.appearance()
+	_led_kit.get_parent().visible = not _shown_helicopter
+	_kit_power.visible = is_instance_valid(_kit_preview_rig)
 	_led_kit.select(["", "none_v1", "fitted_v1"].find(look.get("led_kit", "")))
+	var warnings := PackedStringArray()
+	if look.get("led_kit") == "fitted_v1" and not _shown_helicopter:
+		if not _preview_placed:
+			warnings.append(tr("The model orientation, size or datum is not confirmed."))
+		elif _preview_value.has("led_kit"):
+			warnings = _preview_value.led_kit.get_meta("layout_warnings", PackedStringArray())
+	_kit_fit_note.text = "\n".join(warnings)
+	_kit_fit_note.visible = not warnings.is_empty()
 	var solid := str(look.get("mode", "")) == "solid"
 	for mode: String in _paint_cards:
 		var card: Button = _paint_cards[mode]
@@ -2925,6 +3008,7 @@ func _set_paint(color: Color) -> void:
 func _update_animation() -> void:
 	if _parts == null or _preview == null:
 		return
+	_apply_kit_power()
 	if _parts.is_movement_on() and (not _active or _current != "controls_ground" or not is_visible_in_tree()):
 		_parts.stop_movement()
 	var run := _parts.is_movement_on() and _preview.is_visible_in_tree() and bool(_preview_value.get("articulated", false))

@@ -70,6 +70,6 @@ void fragment() {
 	float along = smoothstep(0.0, 0.25, streak_uv.y) * (1.0 - smoothstep(0.75, 1.0, streak_uv.y));
 	// A falling drop refracts and reflects its surroundings: a streak is a brighter, blurred copy of what lies behind.
 	vec3 behind = textureLod(screen_texture, SCREEN_UV, 2.0).rgb;
-	ALBEDO = behind * 1.5 + vec3(0.035) + vec3(0.7, 0.8, 1.0) * flash * 0.6;
+	ALBEDO = behind * 1.5 + vec3(0.7, 0.8, 1.0) * flash * 0.6;
 	ALPHA = opacity * fade * across * along;
 }

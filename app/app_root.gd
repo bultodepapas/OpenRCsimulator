@@ -2433,10 +2433,18 @@ func _refresh_basic_graphics_notice(config: Dictionary) -> void:
 func _apply_presentation(config: Dictionary) -> void:
 	_remember_telemetry_graphics(config)
 	_refresh_basic_graphics_notice(config)
+	var previous_quality := AircraftLightingPolicy.quality
+	var previous_flashes := AircraftLightingPolicy.reduced_flashes
+	var parked_home := home_scene as HomeScene
+	var previous_shadows := ShadowSettings.native_enabled() if is_instance_valid(parked_home) else false
 	ShadowSettings.apply(config)
 	FieldDetailPreferences.apply(get_tree(), config)
 	AircraftDetail.apply(get_tree(), config)
 	AircraftLightingPolicy.apply(config)
+	if is_instance_valid(parked_home) and parked_home.is_inside_tree() and (
+			previous_quality != AircraftLightingPolicy.quality or previous_flashes != AircraftLightingPolicy.reduced_flashes
+			or previous_shadows != ShadowSettings.native_enabled()):
+		parked_home.refresh_aircraft_lighting()
 	if is_instance_valid(menu_audio):
 		menu_audio.set_volume(float(config.get("menu_volume", DisplayPreferences.DEFAULTS.menu_volume)))
 	apply_master_volume(float(config.get("master_volume", DisplayPreferences.DEFAULTS.master_volume)))
@@ -4168,7 +4176,8 @@ func _start_creator_helicopter_trial(editor: Node, payload: Dictionary) -> void:
 	elif valid:
 		# The trainer donor starts airborne only; the X8 also hand-launches.
 		valid = donor_id in FixedWingDonor.DONORS and Catalog.can_fly(donor_id) \
-			and request.get("placement") is Dictionary and (chosen_start == "airborne" \
+			and request.get("placement") is Dictionary and request.get("appearance", {}) is Dictionary \
+			and CreatorTrial.Paint.validate(request.get("appearance", {})).ok and (chosen_start == "airborne" \
 				or (chosen_start == "hand_launch" and donor_id == FixedWingDonor.FLYING_WING_DONOR)) \
 			and FixedWingDonor.Setup.Installation.required(request.get("source"))
 	if not valid:
@@ -4205,7 +4214,8 @@ func _start_creator_helicopter_trial(editor: Node, payload: Dictionary) -> void:
 			candidate.creator_visual = {source = request.source, name = shown_name}
 			candidate.workshop_trial = {display_context = {state = "unsaved", name = shown_name}}
 		else:
-			candidate.donor_visual = {source = request.source, placement = (request.placement as Dictionary).duplicate(true)}
+			candidate.donor_visual = {source = request.source, placement = (request.placement as Dictionary).duplicate(true),
+				appearance = CreatorTrial.Paint.validate(request.get("appearance", {})).value}
 		candidate.field_path = trial_field_path
 		candidate.landscape_id = trial_landscape_id
 		candidate.start_choice = chosen_start

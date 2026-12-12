@@ -2,6 +2,7 @@
 # Model frame +X right, +Y up, -Z nose. Sources/estimates: HELI-30-NIGHT evidence.
 extends Node3D
 const AircraftLights=preload("res://render/world/aircraft_lights.gd")
+const Indicator=preload("res://render/lighting/equipment_indicator.gd")
 const LightingPolicy=preload("res://render/lighting/lighting_policy.gd")
 const LightState=preload("res://render/world/aircraft_light_state.gd")
 const Exposure=preload("res://render/world/exposure.gd")
@@ -23,6 +24,7 @@ var model: Dictionary={}
 var _optics: Array[Dictionary]=[]
 var _rotors: Array[Dictionary]=[]
 var _landing: SpotLight3D
+var _indicator: Indicator
 var _nav_spots: Array[SpotLight3D]=[]
 var _beacon: MeshInstance3D
 # Owned optic materials change gain only with the exact dusk factor.
@@ -66,6 +68,8 @@ func update_visual(sun_deg: float, exposure: float, telemetry: Dictionary={}, ma
   AircraftLights.set_emission_mode(AircraftLights.prepare_emission(model.root),active_mode,factor)
  visible=active_mode!="off"
  var safe_exposure: float=maxf(exposure,.001) if is_finite(exposure) else .6
+ if _indicator!=null:
+  _indicator.set_power(factor if active_mode=="all" else 0.0,safe_exposure)
  if factor!=_last_optic_factor:
   for optic: Dictionary in _optics:
    optic.node.visible=active_mode=="all" or (active_mode=="nav" and optic.nav)
@@ -97,6 +101,9 @@ func update_visual(sun_deg: float, exposure: float, telemetry: Dictionary={}, ma
 
 func _build() -> void:
  var root: Node3D=model.root
+ var indicator:=Indicator.new()
+ if indicator.bind(root.find_child("Electronica",true,false) as MeshInstance3D,"LED_Azul",Vector3.ZERO,false):
+  _indicator=indicator
  var canopy: MeshInstance3D=root.find_child("Carenado",true,false) as MeshInstance3D
  if canopy!=null:
   var triangles: PackedVector3Array=_triangles(root,canopy)

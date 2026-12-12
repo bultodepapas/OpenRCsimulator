@@ -1683,7 +1683,7 @@ func _update_gates(race: Variant, delta := 0.0) -> void:
 	if course_visual == null or typeof(race) != TYPE_DICTIONARY:
 		return
 	course_visual.set_exposure(_environment.tonemap_exposure if _environment != null else 1.0)
-	course_visual.update(delta, race)
+	course_visual.update(delta, race, session.sim.time())
 	var next: int = int(race.get("next_gate", 0)) if str(race.get("phase", "")) in ["COUNTDOWN", "RACING"] else -1
 	if next == _gate_next:
 		return

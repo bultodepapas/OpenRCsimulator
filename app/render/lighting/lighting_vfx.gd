@@ -90,7 +90,10 @@ var _inset_view_distance_m := -1.0
 var _wash: RefCounted = LampWash.new()
 # Explicit installations reserve one directional source at each visible navigation aperture.
 var _tip_sources: Array[Dictionary] = []
+var _tail_source: Dictionary = {}
+var _selected_strobe: Dictionary = {}
 var _tip_exposure := 1.0
+var _raster_navigation := true
 
 
 func configure(aircraft_root: Node3D, kit: Node3D, profile: Dictionary) -> Dictionary:
@@ -129,10 +132,7 @@ func configure(aircraft_root: Node3D, kit: Node3D, profile: Dictionary) -> Dicti
 		return {"ok": false, "errors": [overflow], "warnings": []}
 	_create_spill_lights(profile)
 	if profile.has("installation"):
-		for id: String in ["nav_left", "nav_right"]:
-			var lamp := kit.get_node_or_null(NodePath(id)) as MeshInstance3D
-			if lamp != null and lamp.mesh != null and lamp.mesh.get_surface_count() > 0:
-				_tip_sources.append({"lamp": lamp, "mesh_id": lamp.mesh.get_instance_id(), "light": null})
+		_bind_navigation(kit)
 	else:
 		_wash.bind(_root, kit)
 	if not entries.is_empty():
@@ -141,13 +141,55 @@ func configure(aircraft_root: Node3D, kit: Node3D, profile: Dictionary) -> Dicti
 			_create_effect_pool(entry.effect, entry.anchor)
 	if is_instance_valid(_world_root):
 		_root.set_meta(Magnifier.VFX_ROOT_META, weakref(_world_root))
+	_register_scene_budget()
+	return {"ok": true, "errors": [], "warnings": _warnings.duplicate()}
+
+
+func _register_scene_budget() -> void:
 	if _root.is_inside_tree():
 		_scene_budget = SceneBudget.for_world(_root.get_world_3d())
 		if _scene_budget != null:
 			var identity := "aircraft:" + str(_root.get_path()).sha256_text().substr(0, 32)
-			if not _scene_budget.register_owner(self, identity):
+			if not _scene_budget.register_owner(self, identity, SceneBudget.PUBLISH_METHOD, _profile.get("installation") == "fitted"):
 				_warnings.append("scene lighting budget unavailable; decorative effects remain hidden")
-	return {"ok": true, "errors": [], "warnings": _warnings.duplicate()}
+
+
+func _bind_navigation(kit: Node3D) -> void:
+	for id: String in ["nav_left", "nav_right", "nav_tail", "strobe_ventral", "strobe_dorsal", "strobe_left", "strobe_right"]:
+		var lamp := kit.get_node_or_null(NodePath(id)) as MeshInstance3D
+		if lamp != null and lamp.mesh != null and lamp.mesh.get_surface_count() > 0:
+			var offset := float(lamp.get_meta("lamp_aperture_offset_m", 0.0))
+			if not lamp.has_meta("lamp_aperture_offset_m") and bool(lamp.get_meta("lighting_physical", false)):
+				var shader := lamp.get_active_material(0) as ShaderMaterial
+				if shader != null: offset = 0.54 * _number_or(shader.get_shader_parameter("size_m"), 0.0, 0.0, 1.0)
+			var source := {"lamp": lamp, "mesh_id": lamp.mesh.get_instance_id(), "offset": offset, "light": null,
+				"strobe": id.begins_with("strobe_"), "tail": id == "nav_tail", "power": 0.0, "color": Color.WHITE, "pose": Transform3D.IDENTITY}
+			_tip_sources.append(source)
+			if source.tail: _tail_source = source
+
+
+## Stock flight and the parked Home view share the two aperture lights. Neither needs RGB pools or projected LOD.
+func drive_stock(model: Node3D, kit: Node3D, seconds: float, exposure: float, distance_m: float,
+		gain: float, priority: int) -> void:
+	if not LampWash.kit_live(model, kit) or not is_finite(seconds) or LampWash.distance_fade(distance_m) <= 0.0:
+		if _mode != "off":
+			_mode = "off"
+			_refresh_scene_budget()
+		return
+	if _kit != kit or _root != model:
+		dispose()
+		_root = model
+		_kit = kit
+		_bind_navigation(kit)
+		_register_scene_budget()
+	_mode = str(kit.get_meta("mode", "all"))
+	_gain = gain
+	_last_seconds = seconds
+	_tip_exposure = exposure
+	_spill_fade = LampWash.distance_fade(distance_m)
+	_budget_distance = distance_m
+	_budget_priority = priority
+	_refresh_scene_budget()
 
 
 func set_mode(mode: String, gain := 1.0) -> void:
@@ -157,7 +199,7 @@ func set_mode(mode: String, gain := 1.0) -> void:
 	_gain = clampf(gain, 0.0, 2.0)
 	var show_all := _mode == "all" and _gain > 0.0 and is_instance_valid(_kit) and _kit.visible
 	for binding: Dictionary in _spills:
-		var spill: OmniLight3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
+		var spill: Light3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
 		if is_instance_valid(spill):
 			binding["wants_visible"] = show_all and LightingPolicy.quality != "low" and _spill_fade > 0.0 \
 				and _update_spill_attachment(binding)
@@ -229,6 +271,7 @@ func advance(presentation_seconds: float, telemetry: Dictionary = {}) -> void:
 			_update_trail(pool, seconds, exposure, _distance_fade, trail_head, trail_head_active)
 		else:
 			_update_sparks(pool, seconds, exposure, _distance_fade)
+	_raster_navigation = bool(telemetry.get("raster_navigation", true))
 	_update_spills(seconds, telemetry, exposure)
 	_tip_exposure = exposure
 	_last_seconds = seconds
@@ -262,7 +305,7 @@ func dispose(defer_node_free := false) -> void:
 	_scene_budget = null
 	_scene_grant = {"spill_lights": 0, "vfx_anchors": 0}
 	for binding: Dictionary in _spills:
-		var spill: OmniLight3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
+		var spill: Light3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
 		if is_instance_valid(spill):
 			spill.visible = false
 			if defer_node_free:
@@ -277,6 +320,9 @@ func dispose(defer_node_free := false) -> void:
 			if defer_node_free: light.queue_free()
 			else: light.free()
 	_tip_sources.clear()
+	_tail_source = {}
+	_selected_strobe = {}
+	_raster_navigation = true
 	_wash.release(defer_node_free)
 	if is_instance_valid(_world_root):
 		_world_root.visible = false
@@ -331,9 +377,11 @@ func budget_info() -> Dictionary:
 		if is_instance_valid(binding.get("light")):
 			spill_allocated += 1
 	var nav_allocated := 0
+	var strobe_allocated := 0
 	for source: Dictionary in _tip_sources:
 		if is_instance_valid(source.light):
-			nav_allocated += 1
+			if source.strobe: strobe_allocated += 1
+			else: nav_allocated += 1
 	var spark_particles := 0
 	var trail_samples := 0
 	var spark_gpu_capacity := 0
@@ -377,9 +425,10 @@ func budget_info() -> Dictionary:
 		"gpu_instance_writes": gpu_instance_writes,
 		"spill_lights_allocated": spill_allocated,
 		"nav_spots_allocated": nav_allocated,
+		"strobe_spots_allocated": strobe_allocated,
 		"spark_limit": MAX_EFFECTS * SPARK_POOL_CAPACITY,
 		"trail_sample_limit": MAX_EFFECTS * MAX_TRAIL_SAMPLES,
-		"spill_light_limit": SPILL_LIMIT,
+		"spill_light_limit": SceneBudget.MAX_FITTED_SPILL if _profile.get("installation") == "fitted" else SPILL_LIMIT,
 		"lamp_wash": _wash.info(),
 		"projected_vfx_tier": _lod_tier,
 		"projected_aircraft_span_px": _lod_projected_span_px,
@@ -396,10 +445,12 @@ func apply_scene_budget(grant: Dictionary) -> void:
 	_scene_grant = grant.duplicate()
 	var spill_left := int(grant.get("spill_lights", 0))
 	for source: Dictionary in _tip_sources:
-		if _apply_tip(source, spill_left > 0):
+		if source.strobe:
+			_apply_tip(source, grant.has("strobe") and is_same(source, _selected_strobe))
+		elif not source.tail and _apply_tip(source, spill_left > 0):
 			spill_left -= 1
 	for binding: Dictionary in _spills:
-		var light: OmniLight3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
+		var light: Light3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
 		if not is_instance_valid(light): continue
 		light.visible = bool(binding.get("wants_visible", false)) and spill_left > 0 and _spill_source_live(binding)
 		# Budget revocations precede grants. Only a granted High spill may draw
@@ -409,6 +460,8 @@ func apply_scene_budget(grant: Dictionary) -> void:
 		if light.shadow_enabled != casts_shadow:
 			light.shadow_enabled = casts_shadow
 		if light.visible: spill_left -= 1
+	if not _tail_source.is_empty() and _apply_tip(_tail_source, spill_left > 0):
+		spill_left -= 1
 	_wash.apply(spill_left > 0) # the owner's lowest-priority spill
 	var desired_pool_ids: Dictionary = {}
 	var effects_left := mini(MAX_EFFECTS, maxi(0, int(grant.get("vfx_anchors", 0))))
@@ -442,7 +495,7 @@ func apply_scene_budget(grant: Dictionary) -> void:
 
 
 func _tip_requested(source: Dictionary) -> bool:
-	if _last_seconds < 0.0 or _mode == "off" or _gain <= 0.0 or _spill_fade <= 0.0 or LightingPolicy.quality == "low":
+	if not _raster_navigation or _last_seconds < 0.0 or _mode == "off" or _gain <= 0.0 or _spill_fade <= 0.0 or LightingPolicy.quality == "low":
 		return false
 	var lamp: MeshInstance3D = source.lamp if is_instance_valid(source.lamp) else null
 	return lamp != null and lamp.mesh != null and lamp.mesh.get_instance_id() == int(source.mesh_id) \
@@ -451,21 +504,16 @@ func _tip_requested(source: Dictionary) -> bool:
 
 func _apply_tip(source: Dictionary, granted: bool) -> bool:
 	var light: SpotLight3D = source.light if is_instance_valid(source.light) else null
-	if not granted or not _tip_requested(source):
+	if not granted or source.power <= 0.0 or not _tip_requested(source):
 		if light != null:
 			if light.visible: light.visible = false
 			if light.light_energy != 0.0: light.light_energy = 0.0
 			if light.shadow_enabled: light.shadow_enabled = false
 		return false
 	var lamp := source.lamp as MeshInstance3D
-	var material := lamp.get_active_material(0) as ShaderMaterial
-	var pose := lamp.global_transform
-	if material == null or not pose.is_finite() or absf(pose.basis.determinant()) < 1e-12:
-		if light != null: light.visible = false
-		return false
 	if light == null:
 		light = SpotLight3D.new()
-		light.name = "nav_spill"
+		light.name = "strobe_spill" if source.strobe else "nav_spill"
 		light.spot_range = LampWash.RANGE_M
 		light.spot_angle = 75.0
 		light.spot_attenuation = 2.0
@@ -473,21 +521,11 @@ func _apply_tip(source: Dictionary, granted: bool) -> bool:
 		light.set_disable_scale(true)
 		lamp.add_child(light, false, Node.INTERNAL_MODE_BACK)
 		source.light = light
-	var outward := (pose.basis.inverse().transposed() * Vector3.UP).normalized()
-	var up := Vector3.RIGHT if absf(outward.dot(Vector3.UP)) > 0.99 else Vector3.UP
-	var offset := float(lamp.get_meta("lamp_aperture_offset_m", 0.0))
-	var target := Transform3D(Basis.looking_at(outward, up), pose.origin + outward * offset)
+	var target: Transform3D = source.pose
 	if not light.global_transform.is_equal_approx(target):
 		light.global_transform = target
-	var color: Variant = material.get_shader_parameter("light_color")
-	var tint: Color = color if color is Color else Color.WHITE
-	if light.light_color != tint: light.light_color = tint
-	var gain_value: Variant = material.get_shader_parameter("effect_gain")
-	var power := float(gain_value) if gain_value is float else _gain
-	power *= LampWash.flash_on(material.get_shader_parameter("flash"), _last_seconds)
-	var radiance: Variant = material.get_shader_parameter("radiance")
-	if radiance is float: power *= float(radiance) / LampWash.REFERENCE_RADIANCE
-	var energy := LampWash.exposure_cap(_tip_exposure) * _spill_fade * maxf(0.0, power)
+	if light.light_color != source.color: light.light_color = source.color
+	var energy := LampWash.exposure_cap(_tip_exposure) * _spill_fade * minf(source.power, LampWash.MAX_EMISSION)
 	if not is_equal_approx(light.light_energy, energy): light.light_energy = energy
 	var casts_shadow := energy > 0.0 and _supports_spill_shadows and LightingPolicy.quality == "high" and ShadowSettings.native_enabled()
 	if light.shadow_enabled != casts_shadow: light.shadow_enabled = casts_shadow
@@ -495,16 +533,71 @@ func _apply_tip(source: Dictionary, granted: bool) -> bool:
 	return true
 
 
+## Sample the same material, flash gate and displayed clock as each optical aperture.
+func _sample_aperture(source: Dictionary) -> void:
+	source.power = 0.0
+	if not _tip_requested(source): return
+	var lamp := source.lamp as MeshInstance3D
+	var pose := lamp.global_transform
+	var material := lamp.get_active_material(0) as ShaderMaterial
+	if material == null or not pose.is_finite() or absf(pose.basis.determinant()) < 1e-12: return
+	var gain := _number_or(material.get_shader_parameter("effect_gain"), _gain, 0.0, 8.0)
+	var radiance := _number_or(material.get_shader_parameter("radiance"), LampWash.REFERENCE_RADIANCE, 0.0, 100.0)
+	source.power = gain * radiance / LampWash.REFERENCE_RADIANCE * LampWash.flash_on(material.get_shader_parameter("flash"), _last_seconds)
+	if source.power <= 0.0: return
+	var tint: Variant = material.get_shader_parameter("light_color")
+	source.color = tint if tint is Color else Color.WHITE
+	if (source.color as Color).get_luminance() <= 0.0:
+		source.power = 0.0
+		return
+	var outward := (pose.basis.inverse().transposed() * Vector3.UP).normalized()
+	var up := Vector3.RIGHT if absf(outward.y) > 0.99 else Vector3.UP
+	source.pose = Transform3D(Basis.looking_at(outward, up), pose.origin + outward * float(source.offset))
+
+
+## Co-located, co-directed dies share radiance. The scene grants one separate flash to the most
+## camera-facing active beacon. Its own origin, axis and time gate remain independent of the tips.
+func _sample_apertures() -> void:
+	if _tip_sources.is_empty(): return
+	_selected_strobe = {}
+	for source: Dictionary in _tip_sources:
+		_sample_aperture(source)
+	var best_score := -INF
+	var camera: Camera3D = null
+	if not _tip_sources.is_empty() and is_instance_valid(_root) and _root.is_inside_tree():
+		camera = _root.get_viewport().get_camera_3d()
+	for flash: Dictionary in _tip_sources:
+		if not flash.strobe or flash.power <= 0.0: continue
+		var fp: Transform3D = flash.pose
+		for nav: Dictionary in _tip_sources:
+			if nav.strobe or nav.tail or nav.power <= 0.0: continue
+			var np: Transform3D = nav.pose
+			if np.origin.distance_squared_to(fp.origin) > 0.003 * 0.003 or np.basis.z.dot(fp.basis.z) < 0.985: continue
+			var sum := float(nav.power) + float(flash.power)
+			var nav_color: Color = nav.color
+			var flash_color: Color = flash.color
+			nav.color = nav_color.srgb_to_linear().lerp(flash_color.srgb_to_linear(), float(flash.power) / sum).linear_to_srgb()
+			nav.power = sum
+			flash.power = 0.0
+			break
+		if flash.power <= 0.0: continue
+		var score := (-fp.basis.z).dot(fp.origin.direction_to(camera.global_position)) if camera != null else 0.0
+		if score > best_score:
+			_selected_strobe = flash
+			best_score = score
+
+
 func _refresh_scene_budget() -> void:
+	_sample_apertures()
 	var spill_count := 0
 	for binding: Dictionary in _spills:
-		var light: OmniLight3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
+		var light: Light3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
 		if light != null and light.is_inside_tree() and bool(binding.get("wants_visible", false)) and _spill_source_live(binding):
 			spill_count += 1
 	for source: Dictionary in _tip_sources:
-		if _tip_requested(source):
+		if not source.strobe and source.power > 0.0:
 			spill_count += 1
-	spill_count = mini(spill_count, SPILL_LIMIT)
+	spill_count = mini(spill_count, SceneBudget.MAX_FITTED_SPILL if _profile.get("installation") == "fitted" else SPILL_LIMIT)
 	if _wash.requests(): spill_count = mini(spill_count + 1, SPILL_LIMIT)
 	var effects_count := 0
 	for pool: Dictionary in _effects:
@@ -517,7 +610,7 @@ func _refresh_scene_budget() -> void:
 		return
 	_scene_budget.set_quality(LightingPolicy.quality)
 	var grant: Dictionary = _scene_budget.submit(self, {"priority": _budget_priority, "distance_m": _budget_distance,
-		"spill_lights": spill_count, "vfx_anchors": effects_count})
+		"spill_lights": spill_count, "vfx_anchors": effects_count, "strobe": not _selected_strobe.is_empty()})
 	# A numerically unchanged grant still needs to apply new per-pool eligibility.
 	apply_scene_budget(grant)
 
@@ -633,12 +726,21 @@ func _create_spill_lights(profile: Dictionary) -> void:
 		var pattern: Dictionary = zone.get("pattern", {})
 		var color := LightingPolicy.sample(pattern, 0.0, float(mount.sample_u), profile.get("sequence", []), zone_id)
 		var zone_brightness := clampf(_number_or(zone.get("brightness", 1.0), 1.0, 0.0, 2.0), 0.0, 2.0)
-		var light := OmniLight3D.new()
+		var light: Light3D
+		if profile.get("installation") == "fitted":
+			var spot := SpotLight3D.new()
+			spot.spot_range = SPILL_RANGE_M
+			spot.spot_angle = 82.0
+			spot.spot_attenuation = 2.0
+			light = spot
+		else:
+			var omni := OmniLight3D.new()
+			omni.omni_range = SPILL_RANGE_M
+			omni.omni_attenuation = 2.0
+			light = omni
 		light.name = "strip_spill_%s" % side
 		light.light_color = color
 		light.light_energy = 0.0 # Wait for the displayed exposure sample before enabling local spill.
-		light.omni_range = SPILL_RANGE_M
-		light.omni_attenuation = 2.0
 		light.shadow_enabled = false
 		# A restrained highlight lets a colored tape light glossy aircraft surfaces.
 		# It shares the diffuse light's exposure/distance caps and scene grant.
@@ -743,7 +845,7 @@ func _spill_mount(strip: MeshInstance3D) -> Dictionary:
 
 func _spill_source_live(binding: Dictionary) -> bool:
 	var strip: MeshInstance3D = binding.get("strip") if is_instance_valid(binding.get("strip")) else null
-	var light: OmniLight3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
+	var light: Light3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
 	return strip != null and light != null and is_instance_valid(_root) and is_instance_valid(_kit) \
 		and _root.is_inside_tree() and _kit.is_inside_tree() and _root.is_ancestor_of(_kit) \
 		and strip.is_inside_tree() and light.is_inside_tree() \
@@ -757,7 +859,7 @@ func _update_spill_attachment(binding: Dictionary) -> bool:
 	if not _spill_source_live(binding):
 		return false
 	var strip: MeshInstance3D = binding.strip
-	var light: OmniLight3D = binding.light
+	var light: Light3D = binding.light
 	var mount: Dictionary = binding.mount
 	var strip_transform := strip.global_transform
 	if not strip_transform.is_finite() or absf(strip_transform.basis.determinant()) < 0.000000000001:
@@ -774,6 +876,11 @@ func _update_spill_attachment(binding: Dictionary) -> bool:
 	var local_position := Vector3(mount.center) + inverse_basis * (outward * (clearance / normal_length))
 	if not local_position.is_finite():
 		return false
+	if light is SpotLight3D:
+		if not _raster_navigation: return false
+		var normal := outward / normal_length
+		var look := Basis.looking_at(normal, Vector3.RIGHT if absf(normal.y) > 0.99 else Vector3.UP)
+		if not light.global_basis.is_equal_approx(look): light.global_basis = look
 	if light.position != local_position:
 		light.position = local_position
 	return true
@@ -1021,7 +1128,7 @@ func _update_trail(pool: Dictionary, seconds: float, exposure: float, distance_f
 
 func _update_spills(seconds: float, telemetry: Dictionary, exposure: float) -> void:
 	for binding: Dictionary in _spills:
-		var light: OmniLight3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
+		var light: Light3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
 		if light == null or _mode != "all" or _gain <= 0.0 or _spill_fade <= 0.0 or not _kit.visible \
 				or not _update_spill_attachment(binding):
 			binding["wants_visible"] = false

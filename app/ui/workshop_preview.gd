@@ -328,8 +328,10 @@ func _refresh_model_presentation(apply_customization: bool = true) -> void:
 	_apply_preview_pose()
 	if is_instance_valid(_grid) and not is_equal_approx(_grid_fit_scale, _fit_model_scale()):
 		_rebuild_grid()
+	var refit_lamps := false
 	if is_instance_valid(_airplane_root):
 		var model_scale := _visible_model_scale()
+		refit_lamps = _lighting_profile.get("installation", "") == "fitted" and not is_equal_approx(_airplane_root.scale.x, model_scale)
 		_airplane_root.scale = Vector3.ONE * model_scale
 		_airplane_root.position = -_model_bounds.get_center() * model_scale
 		if apply_customization:
@@ -342,7 +344,7 @@ func _refresh_model_presentation(apply_customization: bool = true) -> void:
 		_preview_ground.position.y = _grid.position.y - 0.012
 	if is_instance_valid(_smoke): _smoke.visible = not (_view_mode == "compare" and _comparison_original)
 	var original_lighting_view := _view_mode == "compare" and _comparison_original
-	if not is_instance_valid(_lighting_rig) or _lighting_is_original_view != original_lighting_view:
+	if refit_lamps or not is_instance_valid(_lighting_rig) or _lighting_is_original_view != original_lighting_view:
 		_lighting_is_original_view = original_lighting_view
 		_configure_lighting()
 	_update_scale_badge()

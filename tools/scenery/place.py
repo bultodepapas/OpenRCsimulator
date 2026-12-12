@@ -400,8 +400,10 @@ def build():
     clumps = [(-15.4, -5.0 + i * 1.1) for i in range(4)] + [(-15.4, 1.8 + i * 1.1) for i in range(3)]
     inst("flower-border", "club", ["flower_clump"], [(n, e, h01(n * 10, e * 10) * 360) for n, e in clumps], "estimated",
          "Flower border in front of the veranda")
-    # people: one other pilot on the line, people in the pits, spectators on benches and by the veranda
-    inst("pilots", "pilot_line", ["person_pilot"], [(0.0, -13.0, 5), (-0.5, 16.0, 350)], "estimated", "Other pilots on the flight line")
+    # Individual stations face the runway; the central gate stays clear for the player.
+    inst("pilots", "pilot_line", ["person_pilot"], [(0.0, -13.0, 5), (-0.5, 16.0, 350), (0.0, 7.5, 358)],
+         "estimated", "Other pilots on the flight line, in companion roster order")
+    groups[-1]["pilot_bays"] = True
     inst("pits-people", "pits", ["person_standing"], [(-19.2, 37.5, 200), (-16.8, -33.0, 0)],
          "estimated", "Club members in the pits")
     # SC-HUM-06: members preparing models at the back worktables (top 0.90 m, front edge at north -19.9),
@@ -409,7 +411,7 @@ def build():
     inst("pits-workers", "pits", ["person_working"], [(-19.54, -42.6, 180), (-19.54, -38.5, 180), (-19.54, 19.4, 180)],
          "estimated", "Club members preparing models at the pit tables")
     inst("seated", "spectators", ["person_sitting"], [(-16.5, -14.0, 0), (-16.5, 11.5, 0), (-16.5, 14.5, 0)], "estimated", "Spectators on the benches")
-    inst("veranda-people", "club", ["person_standing"], [(-17.4, -2.6, 10), (-17.8, 1.4, 350), (-16.4, 4.2, 30)], "estimated", "On the veranda steps")
+    inst("veranda-people", "club", ["person_standing"], [(-17.4, -2.6, 10), (-17.8, 1.4, 350)], "estimated", "On the veranda steps")
     # SC-09-R1: service benches and distinct ready bays; the apron stays clear between them.
     # Uniform scales are visual Workshop-style variants, never new flyable configurations.
     fleet_aircraft = catalog_fleet_ids()

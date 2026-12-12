@@ -128,9 +128,17 @@ func configure(aircraft_root: Node3D, raw_profile: Dictionary) -> Dictionary:
 		var skin_result: Dictionary = _skins.configure(root, _profile)
 		_warnings.append_array(skin_result.get("warnings", []))
 
-	if installation != "none" or kit.has_node("nav_left") or kit.has_node("nav_right"):
+	var strobe_group: Array = kit.get_meta("light_bindings", {}).get("strobe", [])
+	if installation != "none" or kit.has_node("nav_left") or kit.has_node("nav_right") or kit.has_node("nav_tail") or not strobe_group.is_empty():
 		_vfx = LightingVfx.new()
-		var vfx_result: Dictionary = _vfx.configure(root, kit, _profile)
+		var vfx_profile := _profile.duplicate()
+		if installation == "fitted" and selection == "inherit":
+			var inherited_strips: Array[Dictionary] = []
+			for binding: Dictionary in _materials:
+				if binding.kind == "strip" and binding.enabled:
+					inherited_strips.append({"id": binding.zone_id, "pattern": binding.pattern})
+			vfx_profile["zones"] = inherited_strips
+		var vfx_result: Dictionary = _vfx.configure(root, kit, vfx_profile)
 		_warnings.append_array(vfx_result.get("warnings", []))
 		var vfx_errors: Array = vfx_result.get("errors", [])
 		if not vfx_errors.is_empty():

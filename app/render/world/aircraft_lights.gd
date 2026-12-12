@@ -1153,20 +1153,32 @@ static func layout_from_geometry(geometry: Dictionary, all: AABB, needs_landing:
 ## Adds an independent kit. A caller may reuse measurements only for the same
 ## validated geometry and local pose; authored anchors and crash hosts stay local.
 static func attach(root: Node3D, prepared_layout: Dictionary = {}, installation := "legacy") -> Node3D:
+	var model_basis := Basis.IDENTITY
+	if installation == "fitted":
+		model_basis = root.global_basis if root.is_inside_tree() else _root_local(root, null).basis
+	# The Gram matrix tracks physical scale and shear independently of aircraft attitude.
+	var metric := model_basis.transposed() * model_basis
+	var mirrored := model_basis.determinant() < 0.0
 	var existing := root.get_node_or_null("NightKit") as Node3D
 	if existing != null:
-		if not existing.has_meta("installation") or str(existing.get_meta("installation")) == installation:
+		if not existing.has_meta("installation"):
+			return existing
+		if str(existing.get_meta("installation")) == installation and (installation != "fitted"
+				or ((existing.get_meta("installation_metric", Basis.IDENTITY) as Basis).is_equal_approx(metric)
+				and bool(existing.get_meta("installation_mirrored", false)) == mirrored)):
 			return existing
 		root.remove_child(existing)
 		existing.free()
 	var kit := Node3D.new()
 	kit.name = "NightKit"
 	kit.set_meta("installation", installation)
+	if installation == "fitted":
+		kit.set_meta("installation_metric", metric)
+		kit.set_meta("installation_mirrored", mirrored)
 	if installation == "none":
 		return _attach_factory_lights(root, kit)
 	var layout := prepare_layout(root) if prepared_layout.is_empty() else prepared_layout
 	kit.set_meta("geometry_layout", layout)
-	var model_basis := root.global_basis if root.is_inside_tree() else _root_local(root, null).basis
 	if not bool(layout.get("valid", true)) or (installation == "fitted" and
 		(not model_basis.is_finite() or absf(model_basis.determinant()) < 1e-18)):
 		kit.set_meta("layout_warnings", PackedStringArray(["Aircraft geometry has no usable span; lighting fitting was skipped"]))
@@ -1337,15 +1349,16 @@ static func _fit_removable_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary,
 			lamp.mesh = quad
 			lamp.basis = _factory_basis(id, factory[id])
 			lamp.remove_meta("lighting_physical")
-		else:
-			_resize_retrofit_bulb(lamp, RETROFIT_DIAMETERS_M[0])
 	_seat_bulbs(root, kit, anchors, true, model_basis)
-	if not anchors.has("landing") and kit.has_node("landing_lamp"):
-		var lamp := kit.get_node("landing_lamp") as MeshInstance3D
-		var beam := kit.get_node("landing_light") as SpotLight3D
+	for id: String in ["landing", "landing_right"]:
+		if factory.has(id): continue
+		var lamp := kit.get_node_or_null(NodePath(id.replace("landing", "landing_lamp"))) as MeshInstance3D
+		if lamp == null: continue
+		var beam := kit.get_node(NodePath(id.replace("landing", "landing_light"))) as SpotLight3D
 		beam.position = lamp.position + lamp.basis.y * float(lamp.get_meta("lamp_aperture_offset_m"))
 		beam.basis = Basis(lamp.basis.x, lamp.basis.z, -lamp.basis.y)
 		beam.set_meta("lighting_surface_host", lamp.get_meta("lighting_surface_host"))
+		beam.set_meta("follow", lamp.get_meta("lighting_surface_host"))
 
 
 static func _resize_retrofit_bulb(lamp: MeshInstance3D, diameter: float) -> void:
@@ -1382,6 +1395,8 @@ static func _split_passive_hardware(kit: Node3D, bindings: Dictionary, supported
 			shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			shell.transform = node.transform
 			shell.set_meta("crash_no_bounds", true)
+			if node.has_meta("crash_follow"):
+				shell.set_meta("crash_follow", node.get_meta("crash_follow"))
 			passive.add_child(shell)
 			node.set_meta("passive_shell", weakref(shell))
 			while source.get_surface_count() > 1:
@@ -1540,11 +1555,41 @@ static func _seat_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary, retrofit
 		elif label.ends_with("right"): preferred = Vector3.RIGHT
 		elif label == "nav_tail": preferred = Vector3.BACK
 		elif label.ends_with("ventral"): preferred = Vector3.DOWN
-		var best := _find_bulb_seat(hosts, cached, lamp.position, preferred, false, model_basis)
+		# A declared creator point may describe an optical effect in free space.
+		# Only factory apertures may bypass the physical retrofit contact test.
+		if retrofit and authored and (root.get_meta("light_anchors", {}) as Dictionary).has(anchor_id):
+			continue
+		var best := {}
+		var candidates := hosts
+		if retrofit and authored:
+			var owner := root.get_node_or_null(lamp.get_meta("follow", NodePath(".")))
+			candidates = []
+			for host: Dictionary in hosts:
+				if owner == host.node or (owner != null and owner.is_ancestor_of(host.node)):
+					candidates.append(host)
+		best = _find_bulb_seat(candidates, cached, lamp.position, preferred, false, model_basis)
 		if best.is_empty() and not authored:
-			best = _find_bulb_seat(hosts, cached, lamp.position, preferred, true, model_basis)
-		if retrofit and not authored:
+			best = _find_bulb_seat(candidates, cached, lamp.position, preferred, true, model_basis)
+		if retrofit:
 			var diameter := _fit_package(best)
+			if authored and (diameter == 0.0 or (model_basis * (best.position - lamp.position)).length() > 0.0005):
+				diameter = 0.0
+				best = {}
+				var layout: Dictionary = kit.get_meta("geometry_layout")
+				var fallback := {"nav_left": layout.left.centre, "nav_right": layout.right.centre,
+					"nav_tail": layout.tail, "strobe_left": layout.left.trailing, "strobe_right": layout.right.trailing,
+					"landing": layout.landing}
+				if fallback.has(anchor_id) and not lamp.has_meta("gear_gated"):
+					var warnings: PackedStringArray = kit.get_meta("layout_warnings", PackedStringArray())
+					warnings.append("%s creator point lacks socket contact; using automatic fitting" % anchor_id)
+					kit.set_meta("layout_warnings", warnings)
+					lamp.remove_meta("follow")
+					lamp.remove_meta("follow_offset")
+					lamp.position = fallback[anchor_id]
+					best = _find_bulb_seat(hosts, cached, lamp.position, preferred, false, model_basis)
+					if best.is_empty():
+						best = _find_bulb_seat(hosts, cached, lamp.position, preferred, true, model_basis)
+					diameter = _fit_package(best)
 			# A ray through the edge of a tapered wing can hit a valid face with
 			# insufficient room for the flange. Move at most 24 mm toward the
 			# same rigid part and retry. Never jump to the adjacent control surface.
@@ -1567,8 +1612,8 @@ static func _seat_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary, retrofit
 				var warnings: PackedStringArray = kit.get_meta("layout_warnings", PackedStringArray())
 				warnings.append("%s omitted: no supported LED seat" % label)
 				kit.set_meta("layout_warnings", warnings)
-				if label == "landing_lamp":
-					kit.get_node("landing_light").free()
+				if label.begins_with("landing_lamp"):
+					kit.get_node(NodePath(label.replace("landing_lamp", "landing_light"))).free()
 				lamp.free()
 				continue
 			_resize_retrofit_bulb(lamp, diameter)
@@ -1580,9 +1625,11 @@ static func _seat_bulbs(root: Node3D, kit: Node3D, anchors: Dictionary, retrofit
 				kit.set_meta("layout_warnings", warnings)
 			continue
 		lamp.basis = _metric_mount_basis(best.normal, model_basis) if retrofit else _mount_basis(best.normal)
-		if not authored:
+		if not authored or retrofit:
 			lamp.position = best.position + best.normal * (0.0 if retrofit else 0.0003)
 			lamp.set_meta("lighting_surface_host", root.get_path_to(best.host))
+			if retrofit:
+				lamp.set_meta("follow", root.get_path_to(best.host))
 		lamp.set_meta("lighting_mount_normal", best.normal)
 
 

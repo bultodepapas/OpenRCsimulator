@@ -51,6 +51,8 @@ const RUNWAY_MARKER_FADE_END_M := 600.0 # fade the readability aid outside the f
 const RUNWAY_GROUND_SPILL_DIAMETER_M := 0.65 # small dry-turf scatter patch; no reflective streak.
 const RUNWAY_GROUND_SPILL_DISPLAY_CAP := 0.05 # bounded display contribution; no lux claim.
 const RUNWAY_GROUND_SPILL_RADIANCE := 0.02
+const MARKER_RANGE_M := 1.25
+const MARKER_FULL_M := 1.0
 const RUNWAY_EDGE_ROW := "runway_edge_stakes"
 const RUNWAY_THRESHOLD_ROW := "threshold_stakes"
 const FLOOD_HOUSING := Color("#41484a")
@@ -87,6 +89,15 @@ var _pilot_lamp: OmniLight3D
 var _window_materials: Array[ShaderMaterial] = []
 var _ground_spill_material: ShaderMaterial
 var _ground_spill_node: MultiMeshInstance3D
+var _marker_centres := PackedVector3Array()
+var _marker_edge_indices := PackedInt32Array() # -1 for a bidirectional threshold marker
+var _marker_energies := PackedFloat32Array()
+var _marker_edge: OmniLight3D
+var _marker_inward: SpotLight3D
+var _marker_outward: SpotLight3D
+var _selected_marker := -1
+var _marker_fade := 0.0
+var _marker_energy := -1.0
 var _last_night_factor := -1.0
 var _last_exposure := -1.0
 var _sdr_local_gain := 1.0
@@ -100,7 +111,7 @@ var _polled_exposure := -1.0
 
 
 ## field_lights is FieldLights.load_from().lights; validated_scenery is the loader's normalized scenery result.
-## No light sources are created for runway markers here: their existing MultiMesh sprites remain authoritative.
+## Stake optics stay batched. Local light is allocated on approach to a powered marker.
 static func build(field: Dictionary, field_lights: Dictionary = {}, validated_scenery: Dictionary = {}, regional := false) -> Node3D:
 	Exposure.register() # the warm window shader shares the existing, live display-exposure global.
 	var fixture_data := field_lights
@@ -123,13 +134,16 @@ static func build(field: Dictionary, field_lights: Dictionary = {}, validated_sc
 	return node as Node3D
 
 
-func bind_club_fixtures(scenery: Node3D) -> void:
+func bind_club_fixtures(scenery: Node3D) -> ClubFixtures:
 	if scenery == null or not scenery.has_meta("source_definition"):
-		return
+		return null
+	if is_instance_valid(_club_fixtures):
+		return _club_fixtures
 	_club_fixtures = ClubFixtures.new()
 	_club_fixtures.build(scenery)
 	_last_night_factor = -1.0
 	apply_lighting(_last_snapshot)
+	return _club_fixtures
 
 
 ## Binds to the actual world sky and the existing FieldLights root. The sky's own uniforms are the shared
@@ -149,6 +163,74 @@ func bind_environment(environment: Environment, field_lights_node: Node3D = null
 		_bind_field_lights(field_lights_node)
 	set_process(_environment != null)
 	_update_from_environment()
+
+
+## Promote the closest stake around the vehicle. The physical beam fades out before a
+## slot changes sides along the 4 m threshold spacing. One edge omni or two threshold spots.
+func update_marker_target(target: Variant) -> void:
+	var nearest := -1
+	var best_squared := MARKER_RANGE_M * MARKER_RANGE_M
+	if _last_night_factor > 0.0 and target is Vector3 and (target as Vector3).is_finite():
+		var local: Vector3 = to_local(target) if is_inside_tree() else target as Vector3
+		for i in _marker_centres.size():
+			var d := _marker_centres[i].distance_squared_to(local)
+			if d < best_squared:
+				best_squared = d
+				nearest = i
+	if nearest < 0 and _selected_marker < 0: return
+	_apply_marker(nearest, 1.0 - smoothstep(MARKER_FULL_M, MARKER_RANGE_M, sqrt(best_squared)))
+
+
+func _apply_marker(index: int, fade: float) -> void:
+	var energy := 0.0
+	if index >= 0:
+		energy = minf(_marker_energies[index] * _sdr_local_gain, 0.06 / maxf(_last_exposure, 0.001)) * _last_night_factor * fade
+	var changed := index != _selected_marker
+	if changed or fade != _marker_fade:
+		if _ground_spill_material != null:
+			_ground_spill_material.set_shader_parameter("direct_index", _marker_edge_indices[index] if index >= 0 else -1)
+			_ground_spill_material.set_shader_parameter("direct_mix", fade)
+	_marker_fade = fade
+	_selected_marker = index
+	if not changed and energy == _marker_energy: return
+	_marker_energy = energy
+	var edge := index >= 0 and _marker_edge_indices[index] >= 0
+	if edge and _marker_edge == null:
+		_marker_edge = OmniLight3D.new()
+		_marker_edge.name = "NearEdgeMarker"
+		_marker_edge.omni_range = MARKER_RANGE_M
+		_marker_edge.omni_attenuation = 2.0
+		add_child(_marker_edge, false, Node.INTERNAL_MODE_BACK)
+	if _marker_edge != null:
+		_marker_edge.visible = edge and energy > 0.0
+		if edge:
+			_marker_edge.position = _marker_centres[index]
+			_marker_edge.light_color = Color("#fff5e6") if _profile == "airfield" else Color("#f4eee2")
+			_marker_edge.light_energy = energy
+	var threshold := index >= 0 and not edge
+	if threshold and _marker_inward == null:
+		_marker_inward = _threshold_face("NearThresholdInside", Color("#ff453c"))
+		_marker_outward = _threshold_face("NearThresholdOutside", Color("#22e66d"))
+	if _marker_inward != null:
+		_marker_inward.visible = threshold and energy > 0.0
+		_marker_outward.visible = _marker_inward.visible
+		if threshold:
+			var outward := Vector3.RIGHT if _marker_centres[index].x >= 0.0 else Vector3.LEFT
+			for spot: SpotLight3D in [_marker_inward, _marker_outward]:
+				spot.position = _marker_centres[index]
+				spot.basis = Basis.looking_at(outward if spot == _marker_outward else -outward)
+				spot.light_energy = energy
+
+
+func _threshold_face(label: String, tint: Color) -> SpotLight3D:
+	var spot := SpotLight3D.new()
+	spot.name = label
+	spot.spot_range = MARKER_RANGE_M
+	spot.spot_angle = 83.0
+	spot.spot_attenuation = 2.0
+	spot.light_color = tint
+	add_child(spot, false, Node.INTERNAL_MODE_BACK)
+	return spot
 
 
 ## Applies a snapshot with sun_elevation_deg, or with sun_dir/disc_dir and optional sun_disc.
@@ -175,6 +257,8 @@ func apply_lighting(snapshot: Dictionary) -> void:
 	_last_night_factor = factor
 	_last_exposure = exposure
 	set_meta("night_factor", factor)
+	if _selected_marker >= 0:
+		_apply_marker(_selected_marker if factor > 0.0 else -1, _marker_fade if factor > 0.0 else 0.0)
 	if is_instance_valid(_club_fixtures):
 		_club_fixtures.set_power(factor, exposure, _sdr_local_gain)
 	for binding: Dictionary in _spot_bindings:
@@ -223,6 +307,7 @@ func set_profile(profile: String) -> bool:
 	if not profile in ["club", "airfield", "off"]:
 		return false
 	_profile = profile
+	_marker_energy = -1.0
 	set_meta("field_lighting", profile)
 	for binding: Dictionary in _spot_bindings:
 		var spot: SpotLight3D = binding.node
@@ -398,7 +483,7 @@ func _build_fixture_hardware(lights: Dictionary) -> void:
 				_add_flood_hardware(surface, fx)
 			floods += 1
 		elif str(fx.get("type", "")) == "stake_row":
-			posts += _add_marker_row(surface, fx)
+			posts += _add_marker_row(surface, fx, float(lights.get("conversion", 100000.0)))
 	if floods + posts == 0:
 		return
 	var mesh := surface.commit()
@@ -505,7 +590,7 @@ func _add_flood_hardware(surface: SurfaceTool, fx: Dictionary) -> void:
 		Vector3(0.09, 0.085, 0.48 if not small else 0.32), METAL_DARK)
 
 
-func _add_marker_row(surface: SurfaceTool, fx: Dictionary) -> int:
+func _add_marker_row(surface: SurfaceTool, fx: Dictionary, conversion: float) -> int:
 	var points: Array = fx.get("points", [])
 	var height := float(fx.get("height", 0.35))
 	var cap_height := minf(0.085, height * 0.26)
@@ -516,10 +601,15 @@ func _add_marker_row(surface: SurfaceTool, fx: Dictionary) -> int:
 	# Keep its small physical lens neutral so a fixed green cap does not contradict the directional cue.
 	var lens := Color("#5f5b52") if str(fx.get("id", "")) == RUNWAY_THRESHOLD_ROW else \
 		Color(lerpf(0.27, lamp.r, 0.52), lerpf(0.28, lamp.g, 0.52), lerpf(0.27, lamp.b, 0.52))
-	for point: Variant in points:
+	for i in points.size():
+		var point: Variant = points[i]
 		if not (point is Array) or (point as Array).size() < 2:
 			continue
 		var p := _render(float(point[0]), float(point[1]), 0.0)
+		if fx.id in [RUNWAY_EDGE_ROW, RUNWAY_THRESHOLD_ROW]:
+			_marker_centres.append(p + Vector3.UP * height)
+			_marker_edge_indices.append(i if fx.id == RUNWAY_EDGE_ROW else -1)
+			_marker_energies.append(float(fx.intensity) / conversion)
 		_add_frustum(surface, Transform3D(Basis.IDENTITY, p), 0.055, 0.047, 0.045, METAL_DARK, 8)
 		_add_frustum(surface, Transform3D(Basis.IDENTITY, p + Vector3(0.0, 0.045, 0.0)), 0.026, 0.019, shaft_height, STAKE_BODY, 8)
 		_add_frustum(surface, Transform3D(Basis.IDENTITY, p + Vector3(0.0, cap_bottom, 0.0)), 0.043, 0.039, cap_height, lens, 8)

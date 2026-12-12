@@ -71,19 +71,54 @@ static func apply(content: Node3D, appearance: Dictionary) -> void:
 			var current := instance.get_active_material(surface) as BaseMaterial3D
 			var culling: int = current.cull_mode if current != null else BaseMaterial3D.CULL_BACK
 			if not by_culling.has(culling):
-				by_culling[culling] = _solid(color, culling)
+				by_culling[culling] = Preview.solid(color, culling)
 			instance.mesh.surface_set_material(surface, by_culling[culling])
 			instance.set_surface_override_material(surface, null)
 		instance.material_override = null
 
 
-static func _solid(color: Color, culling: int) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.resource_name = "creator_solid"
-	material.albedo_color = Color(color.r, color.g, color.b, 1.0)
-	material.roughness = SOLID_ROUGHNESS
-	material.cull_mode = culling as BaseMaterial3D.CullMode
-	return material
+## The isolated Creator preview keeps original surface overrides so changing paint preserves the fitted rig.
+## Cache surfaces on the first solid-colour edit. Subsequent colour edits touch at most one material per cull mode.
+class Preview:
+	var _surfaces: Array[Dictionary] = []
+	var _materials := {}
+	var _solid_enabled := false
+
+	func apply(content: Node3D, appearance: Dictionary) -> void:
+		var enable := str(appearance.get("mode", "original")) == "solid"
+		if not enable and not _solid_enabled:
+			return
+		if enable and _surfaces.is_empty():
+			for instance: MeshInstance3D in content.find_children("*", "MeshInstance3D", true, false):
+				if instance.mesh == null:
+					continue
+				var surfaces: Array = []
+				for index in instance.mesh.get_surface_count():
+					var base := instance.get_active_material(index) as BaseMaterial3D
+					var cull := base.cull_mode if base != null else BaseMaterial3D.CULL_BACK
+					if not _materials.has(cull):
+						_materials[cull] = solid(Color.WHITE, cull)
+					surfaces.append([instance.get_surface_override_material(index), _materials[cull]])
+				_surfaces.append({mesh = instance, override = instance.material_override, surfaces = surfaces})
+		if enable:
+			for mat: StandardMaterial3D in _materials.values():
+				mat.albedo_color = Color.html(str(appearance.color))
+		if enable != _solid_enabled:
+			for row: Dictionary in _surfaces:
+				var mesh: MeshInstance3D = row.mesh
+				mesh.material_override = null if enable else row.override
+				for index in row.surfaces.size():
+					mesh.set_surface_override_material(index, row.surfaces[index][1 if enable else 0])
+		_solid_enabled = enable
+
+
+	static func solid(color: Color, culling: int) -> StandardMaterial3D:
+		var material := StandardMaterial3D.new()
+		material.resource_name = "creator_solid"
+		material.albedo_color = Color(color.r, color.g, color.b, 1.0)
+		material.roughness = SOLID_ROUGHNESS
+		material.cull_mode = culling as BaseMaterial3D.CullMode
+		return material
 
 
 ## Exactly "#" and six lowercase hexadecimal digits.

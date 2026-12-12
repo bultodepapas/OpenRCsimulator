@@ -85,6 +85,10 @@ func _run() -> void:
 	var fitted: Dictionary = editor.get_presentation().lighting
 	_check("fit installs chosen style without changing programs",
 		fitted.installation == "fitted" and fitted.zones == programmed.zones and fitted.sequence == programmed.sequence)
+	var fit_id: int = preview.get("_lighting_rig").get_kit().get_instance_id()
+	preview.set_aircraft(preview._base_aircraft_id(), 1.5)
+	_check("changing draft scale rebuilds the physical fit", preview.get("_lighting_rig").get_kit().get_instance_id() != fit_id)
+	preview.set_aircraft(preview._base_aircraft_id(), 1.0)
 	var preview_power := preview.find_child("PreviewLampPower", true, false) as OptionButton
 	preview_power.select(1)
 	preview_power.item_selected.emit(1)

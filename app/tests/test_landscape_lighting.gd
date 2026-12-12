@@ -20,6 +20,11 @@ func _check(label: String, condition: bool, detail := "") -> void:
 
 
 func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	preload("res://render/shader_clock.gd").register()
 	var field_result := FieldLoader.load_from()
 	_check("default field loads", field_result.ok, "; ".join(field_result.errors))
 	var scenery_result := SceneryLoader.load_from(SceneryLoader.DEFAULT_PATH, field_result.field)
@@ -306,8 +311,111 @@ func _initialize() -> void:
 	_check("clubhouse pools and window inserts require a validated pavilion placement",
 		scenery_off_helper.find_children("*", "OmniLight3D", true, false).is_empty()
 		and scenery_off_helper.find_child("PavilionLighting_*", true, false) == null)
+	await _check_near_markers(helper)
 	print("%d checks, %d failed" % [_checks, _failures])
 	scenery_off_helper.free()
 	helper.free()
 	field_lights.free()
 	quit(1 if _failures > 0 else 0)
+
+## Test the real row layout with two gray cards facing opposite sides of one threshold.
+func _check_near_markers(helper: AirfieldLighting) -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(1920, 1080)
+	view.own_world_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	preload("res://render/viewport_color.gd").configure(view)
+	root.add_child(view)
+	view.add_child(helper)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color.BLACK
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
+	var background := WorldEnvironment.new()
+	background.environment = env
+	view.add_child(background)
+	helper.bind_environment(env, null, 1000.0)
+	helper.set_activation("on")
+	var edge := Vector3(-50, 0.12, -8.6)
+	var threshold := Vector3(-51, 0.12, -11)
+	helper.update_marker_target(edge)
+	var near_edge := helper.get_node("NearEdgeMarker") as OmniLight3D
+	var pool := helper.get_node("RunwayEdgeGroundSpill").multimesh.mesh.material as ShaderMaterial
+	_check("only the near marker replaces its painted turf pool",
+		near_edge.visible and near_edge.position.is_equal_approx(edge) and pool.get_shader_parameter("direct_index") == 0)
+	helper.update_marker_target(threshold)
+	var inward := helper.get_node("NearThresholdInside") as SpotLight3D
+	var outward := helper.get_node("NearThresholdOutside") as SpotLight3D
+	_check("threshold emits red inward and green outward from the real stake",
+		not near_edge.visible and inward.visible and outward.visible and inward.position.is_equal_approx(threshold)
+		and (-inward.basis.z).dot(Vector3.RIGHT) > 0.99 and (-outward.basis.z).dot(Vector3.LEFT) > 0.99
+		and inward.light_color.r > inward.light_color.g and outward.light_color.g > outward.light_color.r
+		and pool.get_shader_parameter("direct_index") == -1)
+	helper.set_activation("off")
+	_check("field switch extinguishes both threshold faces immediately", not inward.visible and not outward.visible)
+	if DisplayServer.get_name() != "headless":
+		var camera := Camera3D.new()
+		camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+		camera.size = 0.85
+		view.add_child(camera)
+		camera.look_at_from_position(threshold + Vector3.UP * 2.0, threshold, Vector3.FORWARD)
+		camera.current = true
+		var cards: Array[MeshInstance3D] = []
+		for side: int in [-1, 1]:
+			var card := MeshInstance3D.new()
+			card.mesh = QuadMesh.new()
+			(card.mesh as QuadMesh).size = Vector2(0.14, 0.12)
+			var matte := StandardMaterial3D.new()
+			matte.roughness = 1.0
+			matte.metallic_specular = 0.0
+			card.material_override = matte
+			view.add_child(card)
+			card.position = threshold + Vector3(0.28 * side, -0.025, 0)
+			card.basis = Basis.looking_at(Vector3(-side, 0.5, 0).normalized(), Vector3.FORWARD, true)
+			cards.append(card)
+		# Leave the field optics and source outside the two measurement patches.
+		var before := await _marker_samples(view, camera, cards)
+		helper.set_activation("on")
+		helper.update_marker_target(threshold)
+		var after := await _marker_samples(view, camera, cards)
+		var green := after[0] - before[0]
+		var red := after[1] - before[1]
+		print("Runway threshold linear increments outward/inward ", green, " ", red)
+		_check("outward surface receives green while inward surface receives red",
+			green.y > 0.01 and green.y > 2.0 * maxf(green.x, green.z)
+			and red.x > 0.01 and red.x > 2.0 * maxf(red.y, red.z))
+		var near_d := cards[1].position.distance_to(threshold)
+		for card in cards:
+			card.position = threshold + (card.position - threshold) * 2.0
+		var far_on := await _marker_samples(view, camera, cards)
+		helper.set_activation("off")
+		var far_off := await _marker_samples(view, camera, cards)
+		var far_red := far_on[1].x - far_off[1].x
+		var fraction := far_red / maxf(red.x, 0.0001)
+		var predicted := FieldLights.radial_transport(2.0 * near_d, inward.spot_range, 2.0) / FieldLights.radial_transport(near_d, inward.spot_range, 2.0)
+		print("Runway threshold doubled-distance measured/predicted fraction ", fraction, " / ", predicted)
+		_check("the threshold falls off between identical matte cards", far_red > 0.005 and fraction < 0.5)
+		_check("threshold transport follows the windowed inverse-square prediction", absf(fraction / predicted - 1.0) < 0.1)
+	helper.update_marker_target(Vector3(40, 2, 90))
+	_check("departing aircraft releases both faces", not inward.visible and not outward.visible)
+	view.remove_child(helper)
+	view.free()
+
+
+func _marker_samples(view: SubViewport, camera: Camera3D, cards: Array[MeshInstance3D]) -> Array[Vector3]:
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var image := view.get_texture().get_image()
+	var result: Array[Vector3] = []
+	for card: MeshInstance3D in cards:
+		var uv := Vector2i(camera.unproject_position(card.position))
+		var delta := Vector3.ZERO
+		for y in range(-4, 5):
+			for x in range(-4, 5):
+				var c := image.get_pixelv(uv + Vector2i(x, y))
+				if not view.use_hdr_2d:
+					c = c.srgb_to_linear()
+				delta += Vector3(c.r, c.g, c.b)
+		result.append(delta / 81.0)
+	return result

@@ -130,6 +130,8 @@ func _add_test_flowers(copy: Dictionary, row: Array) -> Dictionary:
 
 
 func _mutations() -> void:
+	_refuse("pilot bay across the flightline barrier", func(c: Dictionary) -> void: _set_placement(c, "pilots", [4.4, 7.5, 0.0]), "clear footprint")
+	_refuse("pilot bay overlapping the player's pad", func(c: Dictionary) -> void: _set_placement(c, "pilots", [0.1, 0.8, 0.0]), "clear footprint")
 	_refuse("unknown format", func(c: Dictionary) -> void: c.format = "openrc-scenery v0", "format")
 	_refuse("another field's data", func(c: Dictionary) -> void: c.field = "elsewhere", "field")
 	_refuse("unknown theme", func(c: Dictionary) -> void: c.theme = "winter", "theme")

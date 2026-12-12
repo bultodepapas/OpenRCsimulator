@@ -4,6 +4,7 @@ extends RefCounted
 
 # Anrico seated mesh rests at 0.4742 m; the existing bench top is 0.48 m.
 const SEATED_OFFSET_M := 0.006
+const STATION_SLAB_TOP_M := 0.025
 
 const SURFACE_SPECS := {
 	"pavilion": {"half_width_m": 5.0, "half_depth_m": 4.8, "center_local_z_m": -1.3, "top_up_m": 0.15},
@@ -14,6 +15,11 @@ const SURFACE_SPECS := {
 ## Build immutable-by-convention scalar support records from normalized placements.
 static func build(scenery: Dictionary) -> Array[Dictionary]:
 	var surfaces: Array[Dictionary] = []
+	for bay: Dictionary in scenery.get("pilot_stations", []):
+		surfaces.append({id = bay.id, prefab = "pilot_station", north = bay.north, east = bay.east,
+			sin_heading = 0.0, cos_heading = 1.0, center_local_z_m = 0.0,
+			half_width_m = float(bay.width) * 0.5, half_depth_m = float(bay.depth) * 0.5,
+			top_up_m = STATION_SLAB_TOP_M})
 	var groups_value: Variant = scenery.get("groups", [])
 	if typeof(groups_value) != TYPE_ARRAY:
 		return surfaces

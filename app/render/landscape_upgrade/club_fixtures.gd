@@ -1,6 +1,10 @@
 extends Node3D
 ## Work lights and a red pole beacon on the actual, damageable scenery placements.
 const Policy := preload("res://render/lighting/lighting_policy.gd")
+const ParkedAircraft := preload("res://scenery/parked_aircraft.gd")
+const ShadowSettings := preload("res://render/shadow_settings.gd")
+const FieldPolicy := preload("res://render/shadow_field_policy.gd")
+const MAX_PARKED_BATCHES := 8
 const MAX_SHELTERS := 2
 const MAX_FLAGS := 1
 
@@ -9,11 +13,20 @@ var _beacons: Array[Dictionary] = []
 var _base_energy := 0.0
 var _last_pulse := -1.0
 var _clock_s := 0.0
+var _candidates := {} # mount -> existing GeometryInstance3D nodes
+var _candidates_ready := false
+var _casters: Array[GeometryInstance3D] = []
+var _supports_shadows := false
+var _shadow_active := false
+var _shadow_revision := -1
+var _quality_allows_shadows := false
 
 
 func build(scenery: Node3D) -> void:
 	name = "ClubFixtures"
 	scenery.add_child(self)
+	_supports_shadows = DisplayServer.get_name() != "headless" and RenderingServer.get_current_rendering_method() in ["forward_plus", "mobile"] \
+		and scenery.get_meta("stats", {}).get("quality", "high") == "high"
 	var shelters := 0
 	var flags := 0
 	for group: Dictionary in scenery.get_meta("source_definition").get("groups", []):
@@ -59,6 +72,7 @@ func _work_light(mount: Node3D, x: float) -> void:
 	light.spot_attenuation = 0.75
 	light.spot_range = 7.0
 	light.distance_fade_enabled = true
+	light.distance_fade_shadow = 35.0
 	light.distance_fade_begin = 55.0
 	light.distance_fade_length = 20.0
 	mount.add_child(light, true)
@@ -87,6 +101,10 @@ func _flag_beacon(mount: Node3D) -> void:
 	light.light_color = Color("#ff211a")
 	light.omni_range = 2.3
 	light.omni_attenuation = 1.8
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 55.0
+	light.distance_fade_shadow = 35.0
+	light.distance_fade_length = 20.0
 	mount.add_child(light)
 	_beacons.append({light = light, material = face.material_override})
 
@@ -107,6 +125,7 @@ func _mesh(parent: Node3D, mesh: PrimitiveMesh, center: Vector3, color: Color) -
 func set_power(factor: float, exposure: float, view_gain: float) -> void:
 	# Bound fixture output in the same eye-adaptation space as the veranda lighting.
 	_base_energy = factor * minf(2.0 * view_gain, 1.2 / exposure)
+	_refresh_shadows()
 	for fixture: Dictionary in _fixtures:
 		_drive(fixture, _base_energy)
 	_last_pulse = -1.0
@@ -115,6 +134,8 @@ func set_power(factor: float, exposure: float, view_gain: float) -> void:
 
 func set_clock(clock_s: float) -> void:
 	_clock_s = clock_s
+	if _supports_shadows and _shadow_revision != ShadowSettings.revision:
+		_refresh_shadows()
 	if _beacons.is_empty():
 		return
 	var pulse := 0.0
@@ -132,6 +153,7 @@ func _drive(fixture: Dictionary, energy: float) -> void:
 	var mat: StandardMaterial3D = fixture.material
 	light.light_energy = energy
 	light.visible = energy > 0.0
+	light.shadow_enabled = _shadow_active and light.visible and (light.get_parent() as Node3D).visible
 	mat.emission_enabled = energy > 0.0
 	mat.emission = light.light_color
 	mat.emission_energy_multiplier = energy
@@ -140,3 +162,86 @@ func _drive(fixture: Dictionary, energy: float) -> void:
 func apply_damage(damage: Dictionary) -> void:
 	for mount: Node3D in get_children():
 		mount.visible = damage.get(mount.get_meta("damage_id"), {}).get("state", "") != "broken"
+	_refresh_shadows(true)
+
+
+func _collect_casters(scenery: Node3D) -> void:
+	var fleet := scenery.get_node_or_null("ParkedAircraft") as Node3D
+	var admitted_batches: Array[GeometryInstance3D] = []
+	for mount: Node3D in get_children():
+		var eligible: Array[GeometryInstance3D] = []
+		var id := str(mount.get_meta("damage_id"))
+		var shelter := scenery.get_node_or_null(NodePath("PitShelter_" + id.replace(":", "_"))) as MeshInstance3D
+		if shelter != null:
+			eligible.append(shelter)
+		for flag: Node in scenery.get_meta("flag_cues", []):
+			if flag is MeshInstance3D and flag.get_meta("damage_motion_id", "") == id:
+				eligible.append(flag)
+		if fleet != null and mount.has_node("WorkLight"):
+			for node in fleet.get_children():
+				var batch := node as MultiMeshInstance3D
+				if batch == null or batch.multimesh == null or batch.multimesh.mesh == null: continue
+				if batch not in admitted_batches and admitted_batches.size() >= MAX_PARKED_BATCHES: continue
+				if _batch_in_range(fleet, batch, mount):
+					eligible.append(batch)
+					if batch not in admitted_batches:
+						admitted_batches.append(batch)
+		_candidates[mount] = eligible
+
+
+## Retain the original GPU batches. Admit a batch when at least one actual
+## placement intersects a work lamp's finite range, independent of camera pose.
+func _batch_in_range(fleet: Node3D, batch: MultiMeshInstance3D, mount: Node3D) -> bool:
+	var placement := fleet.transform * batch.transform
+	var mesh_bounds := batch.multimesh.mesh.get_aabb()
+	var placements: Array = batch.get_meta("placements", [])
+	if placements.size() != batch.multimesh.instance_count: return false
+	for parked: Dictionary in placements:
+		var bounds := (placement * ParkedAircraft.transform_for(parked)) * mesh_bounds
+		for fixture: Dictionary in _fixtures:
+			var spot := fixture.light as SpotLight3D
+			if spot.get_parent() != mount: continue
+			var point := mount.transform * spot.position
+			if point.distance_squared_to(point.clamp(bounds.position, bounds.end)) <= spot.spot_range * spot.spot_range:
+				return true
+	return false
+
+
+func _refresh_shadows(force := false) -> void:
+	if _supports_shadows and _shadow_revision != ShadowSettings.revision:
+		var state := ShadowSettings.effective()
+		_quality_allows_shadows = state.native and (state.quality in ["high", "ultra"] or (state.quality == "current" and state.high_profile))
+		_shadow_revision = ShadowSettings.revision
+	var active := _quality_allows_shadows and _base_energy > 0.0
+	if active == _shadow_active and not force: return
+	_shadow_active = active
+	if active and not _candidates_ready:
+		_collect_casters(get_parent() as Node3D)
+		_candidates_ready = true
+	var requested: Array[GeometryInstance3D] = []
+	if active:
+		for mount: Node3D in _candidates:
+			if mount.visible:
+				for caster: GeometryInstance3D in _candidates[mount]:
+					if is_instance_valid(caster) and caster not in requested: requested.append(caster)
+	FieldPolicy.apply_fixture_casters(_casters, requested)
+	_casters = requested
+	for fixture: Dictionary in _fixtures + _beacons:
+		var light := fixture.light as Light3D
+		light.shadow_enabled = active and light.visible and (light.get_parent() as Node3D).visible
+
+
+func _enter_tree() -> void:
+	add_to_group("shadow_policy_consumers")
+	if not _candidates.is_empty():
+		_refresh_shadows(true)
+
+
+func apply_shadow_policy() -> void:
+	_refresh_shadows()
+
+
+func _exit_tree() -> void:
+	FieldPolicy.apply_fixture_casters(_casters, [])
+	_casters.clear()
+	_shadow_active = false

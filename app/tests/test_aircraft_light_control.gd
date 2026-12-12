@@ -7,6 +7,7 @@ const Config = preload("res://environment/time_of_day_config.gd")
 const Catalog = preload("res://app_state/aircraft_catalog.gd")
 const Home = preload("res://ui/home_scene.gd")
 const Helicopter = preload("res://helicopter_main.gd")
+const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 
 class TestFlight extends "res://main.gd":
 	func _user_args() -> Dictionary:
@@ -128,15 +129,25 @@ func _run() -> void:
 			captures = arg.trim_prefix("--capture-aircraft-lights=")
 	if not captures.is_empty(): DirAccess.make_dir_recursive_absolute(captures)
 	_policy()
-	for id: String in Catalog.airplane_visual_families():
+	var stock_only := "--stock-navigation" in OS.get_cmdline_user_args()
+	var families := PackedStringArray([Catalog.DEFAULT_ID]) if stock_only else Catalog.airplane_visual_families()
+	for id: String in families:
 		var flight := _flight(id, _config(62999))
 		check(id + " daytime has no light kit", flight._night_kit == null)
+		if id == Catalog.DEFAULT_ID:
+			check("stock daylight allocates no raster navigation controller", flight._stock_navigation == null)
+			flight._camera.global_position = flight._airplane.root.global_position + Vector3.UP
 		var emission: Dictionary = World.AircraftLights.prepare_emission(flight._airplane.root)
 		check(id + " native daytime emission is OFF", emission.materials.all(func(binding: Dictionary) -> bool: return not binding.material.emission_enabled))
 		_edit(flight, 63000)
 		var kit: Node3D = flight._night_kit
 		check(id + " starts lights at 17:30 despite a high sun", kit != null and kit.visible and World.aircraft_sun_elevation(flight._lighting) > 6.0)
 		check(id + " native evening emission is ON", emission.materials.all(func(binding: Dictionary) -> bool: return binding.material.emission_enabled))
+		if id == Catalog.DEFAULT_ID:
+			var port := kit.get_node_or_null("nav_left/nav_spill") as SpotLight3D
+			var starboard := kit.get_node_or_null("nav_right/nav_spill") as SpotLight3D
+			check("stock flight projects both local colors at the evening transition", port != null and starboard != null and port.is_visible_in_tree() and starboard.is_visible_in_tree()
+				and port.light_color.r > starboard.light_color.r and starboard.light_color.g > port.light_color.g)
 		if id == "turbo-lumber-evolution": check("Lumber binds both imported navigation materials", emission.materials.size() == 2)
 		check(id + " kit is attached only once", World.AircraftLights.attach(flight._airplane.root) == kit)
 		flight.controller_action("lights_cycle")
@@ -182,14 +193,26 @@ func _run() -> void:
 	check("successful aircraft data reload", fresh.session.reload().begins_with("aircraft reloaded:"))
 	check("data reload resets manual selection with the session", fresh._aircraft_lights.selection == "auto" and fresh._night_kit.visible)
 	fresh.free()
-	await _helicopter()
-	await _flow()
+	if not stock_only:
+		await _helicopter()
+		await _flow()
 	var home := Home.new(Catalog.DEFAULT_ID, "res://data/fields/default.json", _config(63000))
 	root.add_child(home)
 	check("Home uses fixed civil-time default", home.airplane.root.get_node_or_null("NightKit") != null)
+	var first := home.airplane.root.get_node_or_null("NightKit/nav_left/nav_spill") as SpotLight3D
+	check("Home renders a stock navigation aperture", first != null and first.is_visible_in_tree())
+	var previous_quality := LightingPolicy.quality
+	LightingPolicy.quality = "low"
+	home.refresh_aircraft_lighting()
+	check("Low drops the parked model's lighting grant without advancing the Home clock", first != null and not first.visible)
+	LightingPolicy.quality = previous_quality
+	home.refresh_aircraft_lighting()
+	check("restoring quality relights the same parked aperture", first != null and first.visible)
 	if not captures.is_empty(): await RenderingServer.frame_post_draw
 	home.show_aircraft("gp-extra-300s-60")
 	check("aircraft change inherits automatic evening", home.airplane.root.get_node_or_null("NightKit") != null)
+	check("the retained hidden model releases its spots when the replacement takes over",
+		not is_instance_valid(first) and home.airplane.root.has_node("NightKit/nav_right/nav_spill"))
 	if not captures.is_empty(): await RenderingServer.frame_post_draw
 	home.free()
 	await process_frame

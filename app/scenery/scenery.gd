@@ -659,7 +659,8 @@ static func _build_instance(context: _SceneryBuild, group: Dictionary, placement
 		var foot_height := SupportSurfaces.height_at(pl.north, pl.east, support_surfaces) if prefab.begins_with("person_") else 0.0
 		if prefab == "person_sitting":
 			foot_height += SupportSurfaces.SEATED_OFFSET_M
-		Population.queue(population_batches, prefab, xf, pl.seed, spec.size, foot_height, str(group.get("zone", "")))
+		Population.queue(population_batches, prefab, xf, pl.seed, spec.size, foot_height,
+			str(group.get("zone", "")), int(pl.get("companion_slot", -1)))
 	elif Prefabs.CATALOG.has(prefab):
 		var prefab_xf := xf
 		if prefab.begins_with("person_"):

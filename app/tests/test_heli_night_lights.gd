@@ -71,6 +71,7 @@ func run() -> void:
  check("NAV lights both outward apertures",kit._nav_spots.size()==2 and kit._nav_spots.all(func(s: SpotLight3D) -> bool:
   return s.is_visible_in_tree() and s.light_energy>0.0 and (-s.basis.z).x*s.get_parent_node_3d().position.x>0.0)
   and kit._nav_spots[0].light_color==Lights.PORT and kit._nav_spots[1].light_color==Lights.STARBOARD)
+ check("installed electronics LED projects from its case in ALL and goes dark in NAV",kit._indicator!=null and kit._indicator._lights.size()==1 and not kit._indicator._lights[0].visible and not kit._indicator._material.emission_enabled)
  check("disarmed beacon stays off",not kit._beacon.visible)
  kit.cycle_mode(); kit.update_visual(-20,2000,state)
  check("off hides every contribution",kit.mode=="off" and not kit.visible and not kit._landing.visible and kit._nav_spots.all(func(s: SpotLight3D) -> bool: return not s.visible and s.light_energy==0.0))

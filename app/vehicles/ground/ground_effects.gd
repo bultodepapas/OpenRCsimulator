@@ -226,9 +226,7 @@ func update_render(
 					emitter.speed_scale = 0.45 + sqrt(level) * 0.9
 					emitter.initial_velocity_max = lerpf(0.5, 1.4, level)
 					emitter.scale_amount_max = lerpf(0.45, 0.9, level)
-					var dust_tint := Color(1.0, 0.92, 0.81).lerp(Color(0.32, 0.38, 0.54), _night_weight)
-					var dust_alpha := 0.8 * sqrt(level) * lerpf(1.0, 0.08, _night_weight)
-					emitter.color = Color(dust_tint.r, dust_tint.g, dust_tint.b, dust_alpha)
+					emitter.color = Color(1.0, 0.92, 0.81, 0.8 * sqrt(level))
 			if wheel_mud > 0.0 and (speed >= 0.2 or slip_speed >= 0.04):
 				var mud_motion := maxf(clampf((speed - 0.2) / 2.8, 0.0, 1.0),
 					clampf((slip_speed - 0.03) / 0.9, 0.0, 1.0))
@@ -394,7 +392,11 @@ func _sync_grime_amounts() -> void:
 
 func _build_dust_emitters() -> void:
 	var dust_material := StandardMaterial3D.new()
-	dust_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dust_material.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	dust_material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	dust_material.backlight_enabled = true
+	dust_material.backlight = Color(0.45, 0.45, 0.45)
+	dust_material.billboard_keep_scale = true
 	dust_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	dust_material.vertex_color_use_as_albedo = true
 	dust_material.albedo_color = Color(0.79, 0.68, 0.53, 0.34)
@@ -414,6 +416,7 @@ func _build_dust_emitters() -> void:
 		_wheel_radii.append(radius)
 		var particles := CPUParticles3D.new()
 		particles.name = CORNERS[i] + "Dust"
+		particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		particles.amount = PARTICLES_PER_TIRE
 		particles.lifetime = 1.35
 		particles.lifetime_randomness = 0.28
@@ -492,6 +495,10 @@ func _build_vehicle_lights(visual: Dictionary) -> bool:
 		_lamp_mount.add_child(spot)
 		_headlight_lights.append(spot)
 		var tail_position := Vector3(side * half_width * 0.83, body_y, rear_z)
+		# Rear-facing shell triangles at y=150 mm intersect z=282.3 mm. Seat the inserts
+		# into that panel, clear of the separate amber markers immediately below.
+		if authored_head != null:
+			tail_position = _lamp_mount.to_local(_body_mesh.to_global(Vector3(side * 0.120, 0.150, 0.284)))
 		var tail_color := Color(1.0, 0.025, 0.012)
 		var tail_material := _make_lens_material(tail_color, 0.18)
 		_tail_materials.append(tail_material)

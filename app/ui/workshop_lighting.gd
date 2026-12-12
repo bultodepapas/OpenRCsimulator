@@ -1667,9 +1667,13 @@ func _refresh_capability_feedback() -> void:
 			"disabled": _availability.text = tr("Lighting is disabled for this build.")
 			"original": _availability.text = tr("Showing original aircraft lighting. Select Draft to check your lighting choices.")
 			_: _availability.text = tr("Lighting availability cannot be checked in this preview.")
-	_availability_button.visible = configured
+	var warnings := PackedStringArray(_capability_report.get("warnings", []))
+	if not warnings.is_empty():
+		details.append_array(warnings)
+		_availability.text += "\n" + tr("Warnings") + " (%d)" % warnings.size()
+	_availability_button.visible = configured or not warnings.is_empty()
 	_availability_details.text = "\n".join(details)
-	_availability_details.visible = configured and _availability_button.button_pressed
+	_availability_details.visible = _availability_button.visible and _availability_button.button_pressed
 	if is_instance_valid(_zone_selector):
 		for index in _zone_selector.item_count:
 			var id := str(_zone_selector.get_item_metadata(index))
