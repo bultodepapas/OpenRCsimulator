@@ -61,3 +61,29 @@ A matching current Windows build, native Windows geometry parity, package qualif
 The seven measured runtime/C++ files still match the target bundle byte-for-byte and were subsequently integrated in `8203dae39`. Installer changes were integrated in shared commit `a47cf4225`, which also contains unrelated ray-tracing work. The bundle manifest and individual file hashes identify this study's inputs, rather than the whole later working tree.
 
 Build through the [native guide](../../../../research/rc-monster-truck/native/README.md), which runs the geometry core on each native platform. On a source copy with the current verified extension installed, run `research/rc-monster-truck/native/geometry_parity.gd` through the [checked runner](../../../tools/shared.md#one-godot-script). The existing `performance-r2/bench_active_session.gd` and `monster-car-2/rcv37/bench_session.gd` require fresh absolute `--output=<file.json>` values. Use exclusive performance admission on enrolled hosts, retain exact source/backend identities, and compare complete trajectories as well as distributions.
+
+## Apple M1 source installations, 12 December 2026
+
+The original God Test reports identified the ground backend as `gdscript_reference` on both Macs. The aircraft extension was already present. The car body and prepared road use a separate extension. Both machines built the same evaluator sources (`0667d0064c98b5a6c768cbb0df169df079da54f06efd3c73e385d84e2dbf58cf`) with their own pinned Apple toolchain and the official beta2 editor. Each passed the load smoke, 16,422 parity checks, 33,570 full-project geometry checks and 62 dynamics checks, including the driven native/reference trajectory. A fresh process on Ángela selected the reference backend when an isolated copy of the receipt identified a different editor. [Build and install](../../../../research/rc-monster-truck/native/README.md#apple-silicon-source-builds)
+
+On Ángela, one headless session per backend ran the same accepted controls for each car. The comparison uses 480 timed ticks for Bisonte and 960 for Nitro. The trajectory hashes matched between backends for both cars. The Nitro benchmark also passed same-build checkpoint restore and replay.
+
+| Ángela, headless | Mean tick, reference → native | p95 tick, reference → native |
+| --- | ---: | ---: |
+| Bisonte | 3.777 → 1.229 ms | 5.431 → 1.302 ms |
+| Nitro | 14.015 → 1.681 ms | 22.190 → 2.072 ms |
+
+The strict six-case session observation test reported a Bisonte checkpoint discrepancy on the rollers on both Macs. On Ángela, reference and native produced identical state, telemetry, damage and event fingerprints across 481 snapshots per case on all six tapes. The mismatch occurs on restore with either backend. In the native diagnostic, JSON serialization changed the braking-distance event by one float64 ULP. State, controls, damage and telemetry restored byte-for-byte. The strict observation check remains open.
+
+Ángel ran the rendered God Test on Mobile/Metal with VSync disabled, a 2880×1800 window and a 1920×1200 viewport at scale 1.0. The table uses the driving phase. Each comparable pair has the same requested manifest and observed window and viewport. The native drawable was unobserved. These are individual runs on a shared laptop.
+
+| Ángel, car and start | Mean FPS, reference → native | 1% low FPS, reference → native | Native travel / speed after braking |
+| --- | ---: | ---: | ---: |
+| Bisonte, runway | 7.3 → 34.3 | 6.1 → 22.3 | 11.71 m / 0.29 m/s |
+| Bisonte, dirt track | 7.7 → 32.9 | 5.4 → 17.2 | 16.42 m / 0.29 m/s |
+| Nitro, runway | 6.1 → 23.9 | 5.3 → 15.1 | 9.13 m / 0.29 m/s |
+| Nitro, dirt track | Stalled → 40.0 | — → 21.7 | 17.63 m / 0.29 m/s |
+
+All four native driving phases passed and ran within 1% of real time. The older Nitro dirt pilot stalled near 3.93 m. Its replacement uses a 3.3 m/s approach to the tabletop and keeps the same movement and braking checks. Both Macs completed the six-second variant with the car intact. The pilot change makes this row a functional recovery with a new FPS measurement. An initial native Bisonte runway attempt at a smaller actual window and an old-pilot native Nitro dirt attempt interrupted by focus loss are excluded from the comparisons.
+
+The base campaign source was `adf2dbd7e`. Each Mac retains its source installation, build receipts, logs and the combined `resumen.json` under `~/OpenRC-m1-work/rcv-m1-20261212113125/`. The prior campaign and reference manifests are under the sibling `m1-godtest-var-20261212-HpP2Se/`. Reproduce the rendered cases with the [God Test launcher](../../../../tools/godtest/README.md#commands) and manifests 14, 15, 29 and 30 from Ángel's campaign. Ángela's rendered workload awaits an unlocked session. Generic macOS export and sustained thermal qualification remain separate.
