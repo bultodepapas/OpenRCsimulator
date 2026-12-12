@@ -109,7 +109,8 @@
     "measured_sim_ticks": 14392,
     "frame_misses_60hz": 672,
     "longest_miss_streak_60hz": 24,
-    "slowest_one_percent_fps": 22.461
+    "slowest_one_percent_fps": 22.461,
+    "image_sha256": "3bbfc5b677327e8e72d6c6ace929bc97350f47a72031021c45c3c640c2d1c0d3"
   },
   {
     "arm": "two-workers",
@@ -221,7 +222,8 @@
     "measured_sim_ticks": 14399,
     "frame_misses_60hz": 532,
     "longest_miss_streak_60hz": 19,
-    "slowest_one_percent_fps": 26.467
+    "slowest_one_percent_fps": 26.467,
+    "image_sha256": "4a9e06f780e5f955eb2fba27fa278fb056f1048fa58fec372e7651a8f7e68383"
   },
   {
     "arm": "two-workers",
@@ -333,7 +335,8 @@
     "measured_sim_ticks": 14397,
     "frame_misses_60hz": 538,
     "longest_miss_streak_60hz": 11,
-    "slowest_one_percent_fps": 24.767
+    "slowest_one_percent_fps": 24.767,
+    "image_sha256": "b3051d247253440613865158d61d824c51ffb02296111d35e2a39966036693df"
   },
   {
     "arm": "serial",
@@ -445,7 +448,8 @@
     "measured_sim_ticks": 14400,
     "frame_misses_60hz": 45,
     "longest_miss_streak_60hz": 14,
-    "slowest_one_percent_fps": 49.655
+    "slowest_one_percent_fps": 49.655,
+    "image_sha256": "00880f483c1bda563eb8b908a9e2a24efe6414d7718f616b10a6d296229b1b31"
   },
   {
     "arm": "serial",
@@ -557,7 +561,60 @@
     "measured_sim_ticks": 14398,
     "frame_misses_60hz": 558,
     "longest_miss_streak_60hz": 18,
-    "slowest_one_percent_fps": 24.753
+    "slowest_one_percent_fps": 24.753,
+    "image_sha256": "15bfed447e008b5273eda4e34b9992aee04f72bdaccf149187cdbd5a935f8e56",
+    "host_sampler": {
+      "attempt": "A-57520bdd47a04420ba33976514b6edab",
+      "samples": 60,
+      "max_sample_gap_s": 1.234704,
+      "sample_window_unix_usec": [
+        1797105895314193,
+        1797105955314848
+      ],
+      "observed_job_ids": [
+        "T-b8e9abcc01c1460f9564e0eeaad568f7"
+      ],
+      "values": {
+        "system_cpu_pct": {
+          "samples": 60,
+          "median": 6.207319031001529,
+          "p95": 7.761385503527903,
+          "min": 5.2992518703241895,
+          "max": 10.636942675159236
+        },
+        "gpu_utilization_pct": {
+          "samples": 60,
+          "median": 38.0,
+          "p95": 41.0,
+          "min": 12.0,
+          "max": 73.0
+        },
+        "temperature_c": {
+          "samples": 60,
+          "median": 33.625,
+          "p95": 34.28,
+          "min": 32.91,
+          "max": 34.34
+        },
+        "power_w": {
+          "samples": 60,
+          "median": 36.925,
+          "p95": 39.21,
+          "min": 33.32,
+          "max": 39.55
+        },
+        "graphics_clock_mhz": {
+          "samples": 60,
+          "median": 652.5,
+          "p95": 810.0,
+          "min": 405.0,
+          "max": 840.0
+        }
+      },
+      "bound_job_id": "T-b8e9abcc01c1460f9564e0eeaad568f7",
+      "identity_source": "Testqueue job-statuses.json attempt and output",
+      "input_sha256": "71f0f97a97027f00b09b56ebb5358cc25299a4c5bd735ede5dc29f4bcdabf91d"
+    }
   },
   {
     "arm": "two-workers",
@@ -669,7 +726,58 @@
     "measured_sim_ticks": 14400,
     "frame_misses_60hz": 569,
     "longest_miss_streak_60hz": 12,
-    "slowest_one_percent_fps": 24.437
+    "slowest_one_percent_fps": 24.437,
+    "image_sha256": "7c48a31eee2722d4da2a3ceba22c9ee71ec0b0ab210542e420c18bbb02dea2c3",
+    "host_sampler": {
+      "attempt": "A-bc3d6ada043a45dd8b23eb214441a459",
+      "samples": 59,
+      "max_sample_gap_s": 1.26391,
+      "sample_window_unix_usec": [
+        1797106278464362,
+        1797106338476826
+      ],
+      "observed_job_ids": [],
+      "values": {
+        "system_cpu_pct": {
+          "samples": 59,
+          "median": 6.303348653972423,
+          "p95": 7.894736842105263,
+          "min": 5.5286800276434,
+          "max": 10.534509600415154
+        },
+        "gpu_utilization_pct": {
+          "samples": 59,
+          "median": 40.0,
+          "p95": 46.0,
+          "min": 11.0,
+          "max": 65.0
+        },
+        "temperature_c": {
+          "samples": 59,
+          "median": 33.69,
+          "p95": 34.78,
+          "min": 33.09,
+          "max": 35.47
+        },
+        "power_w": {
+          "samples": 59,
+          "median": 37.69,
+          "p95": 50.0,
+          "min": 34.04,
+          "max": 79.47
+        },
+        "graphics_clock_mhz": {
+          "samples": 59,
+          "median": 735.0,
+          "p95": 1020.0,
+          "min": 420.0,
+          "max": 1065.0
+        }
+      },
+      "bound_job_id": "T-bbc9d2bb4c324abc88349223e56920f8",
+      "identity_source": "Testqueue job-statuses.json attempt and output",
+      "input_sha256": "71f0f97a97027f00b09b56ebb5358cc25299a4c5bd735ede5dc29f4bcdabf91d"
+    }
   },
   {
     "arm": "two-workers",
@@ -781,7 +889,58 @@
     "measured_sim_ticks": 14399,
     "frame_misses_60hz": 564,
     "longest_miss_streak_60hz": 16,
-    "slowest_one_percent_fps": 24.647
+    "slowest_one_percent_fps": 24.647,
+    "image_sha256": "ad70f8e26fcb3768c346f52eb3afda2faaa774614ed87a12f0d934f8a244f536",
+    "host_sampler": {
+      "attempt": "A-211cd8cd943b4c5f91914c9f3631078c",
+      "samples": 60,
+      "max_sample_gap_s": 1.252885,
+      "sample_window_unix_usec": [
+        1797106664591607,
+        1797106724605721
+      ],
+      "observed_job_ids": [],
+      "values": {
+        "system_cpu_pct": {
+          "samples": 60,
+          "median": 6.384358852955102,
+          "p95": 8.229066410009624,
+          "min": 5.414012738853503,
+          "max": 8.603667136812412
+        },
+        "gpu_utilization_pct": {
+          "samples": 60,
+          "median": 37.5,
+          "p95": 43.0,
+          "min": 10.0,
+          "max": 57.0
+        },
+        "temperature_c": {
+          "samples": 60,
+          "median": 33.69,
+          "p95": 34.66,
+          "min": 33.0,
+          "max": 35.56
+        },
+        "power_w": {
+          "samples": 60,
+          "median": 38.055,
+          "p95": 41.38,
+          "min": 32.71,
+          "max": 78.92
+        },
+        "graphics_clock_mhz": {
+          "samples": 60,
+          "median": 742.5,
+          "p95": 1005.0,
+          "min": 435.0,
+          "max": 1035.0
+        }
+      },
+      "bound_job_id": "T-ab01bb1c67394a09af7f13053df4569d",
+      "identity_source": "Testqueue job-statuses.json attempt and output",
+      "input_sha256": "71f0f97a97027f00b09b56ebb5358cc25299a4c5bd735ede5dc29f4bcdabf91d"
+    }
   },
   {
     "arm": "serial",
@@ -893,6 +1052,383 @@
     "measured_sim_ticks": 14398,
     "frame_misses_60hz": 594,
     "longest_miss_streak_60hz": 17,
-    "slowest_one_percent_fps": 24.429
+    "slowest_one_percent_fps": 24.429,
+    "image_sha256": "774609aa816d8a04742102290b2d5a5b6dffee5fca8bcea2efa22155f96ca3ac",
+    "host_sampler": {
+      "attempt": "A-33cee1435c8044c5b173e00c9f9afae0",
+      "samples": 59,
+      "max_sample_gap_s": 1.167302,
+      "sample_window_unix_usec": [
+        1797107048459443,
+        1797107108463843
+      ],
+      "observed_job_ids": [],
+      "values": {
+        "system_cpu_pct": {
+          "samples": 59,
+          "median": 6.066945606694561,
+          "p95": 7.564575645756458,
+          "min": 5.119047619047619,
+          "max": 10.095238095238095
+        },
+        "gpu_utilization_pct": {
+          "samples": 59,
+          "median": 37.0,
+          "p95": 42.0,
+          "min": 9.0,
+          "max": 66.0
+        },
+        "temperature_c": {
+          "samples": 59,
+          "median": 33.75,
+          "p95": 34.41,
+          "min": 32.97,
+          "max": 34.47
+        },
+        "power_w": {
+          "samples": 59,
+          "median": 36.9,
+          "p95": 39.87,
+          "min": 31.79,
+          "max": 39.96
+        },
+        "graphics_clock_mhz": {
+          "samples": 59,
+          "median": 630.0,
+          "p95": 840.0,
+          "min": 420.0,
+          "max": 840.0
+        }
+      },
+      "bound_job_id": "T-9456953b7b0d4fd286cad409abb47e45",
+      "identity_source": "Testqueue job-statuses.json attempt and output",
+      "input_sha256": "71f0f97a97027f00b09b56ebb5358cc25299a4c5bd735ede5dc29f4bcdabf91d"
+    }
+  },
+  {
+    "arm": "serial",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "renderer": "forward_plus",
+    "window": [
+      1920,
+      1080
+    ],
+    "driver": "vulkan",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "high",
+    "scene_world": "752f7bff0b5eceae129aea00f7df240ae665be76ab357f6083e74b81b231120b",
+    "cpu_seconds_per_wall_second": null,
+    "cpu_endpoints": null,
+    "player": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "58cfc5a2038b1ffd71fe0ded7a2e7b97ad25eab7eafba3fa2543a003042c9ea0",
+      "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+      "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "Dummy",
+    "fps": 82.3599227616579,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 1.0000005889301335,
+      "frame_ms": {
+        "p50": 11.019,
+        "p95": 24.404,
+        "p99": 32.738,
+        "max": 50.055
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.9670575562901886,
+        "max": 1.026843134914898
+      },
+      "render_budget_pass": false,
+      "wrapper_provenance": {
+        "checked_process_report_sha256": "4c480f64e22c32b969824cda6893b269deeb913c618af2fafa4db43b263d4f13",
+        "snapshot_manifest_sha256": "04705eabc7ba69bf4db4a18a79735734a48c539fb7b2434d424113734cb7ef0e",
+        "fixture_source_sha256": "42cce7aad1cbd5dbc695bb2cc3b495963317b1a614f87628e900922533fb3531",
+        "fixture_arguments_verified_against_source": true,
+        "assessor_sha256": "9c16e7abc0213ac8b5cb384dbebb2e0817135c7094992e18864298c4ba4ac7ec",
+        "adaptation": "Appended the verified in-script arguments to an in-memory copy of the checked command for the assessor. The original checked command remains in report.json."
+      }
+    },
+    "phases": {
+      "arm": "serial",
+      "batches_since_launch": 4142,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 4246,
+          "p50_us": 2483,
+          "p95_us": 3293,
+          "p99_us": 4085,
+          "ticks": 10800
+        },
+        "prepare": {
+          "max_us": 74,
+          "p50_us": 33,
+          "p95_us": 50,
+          "p99_us": 57,
+          "ticks": 10800
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 6158,
+          "p50_us": 3292,
+          "p95_us": 4366,
+          "p99_us": 5423,
+          "ticks": 3601
+        },
+        "prepare": {
+          "max_us": 1371,
+          "p50_us": 756,
+          "p95_us": 1082,
+          "p99_us": 1280,
+          "ticks": 3601
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "42cce7aad1cbd5dbc695bb2cc3b495963317b1a614f87628e900922533fb3531",
+      "batch": null
+    },
+    "artifact_sha256": {
+      "frames.json": "cf79357fc8b90285994b74a17ffbdaf7b5cfa6f11e420487c7024e6a9cbb8a5d",
+      "fixture.json": "ce65ce0a1958a319e220f9675c4cda4e9bf6f377045912ec1889e74cf3bb7e6f",
+      "report.json": "4c480f64e22c32b969824cda6893b269deeb913c618af2fafa4db43b263d4f13"
+    },
+    "pair": 5,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.0049129999999,
+    "warmup_s": 10.006155,
+    "frames": 4942,
+    "measured_sim_ticks": 14399,
+    "frame_misses_60hz": 575,
+    "longest_miss_streak_60hz": 18,
+    "slowest_one_percent_fps": 25.428,
+    "image_sha256": "37f1364c090bb8a0116081e0f18d531d54ed96aa8fc4b0f9adbc0b4189c5ffad",
+    "host_sampler": {
+      "attempt": "A-e84fc7c5da594710bbf9bf9bd010fcbb",
+      "samples": 60,
+      "max_sample_gap_s": 1.241512,
+      "sample_window_unix_usec": [
+        1797107431501209,
+        1797107491504845
+      ],
+      "observed_job_ids": [],
+      "values": {
+        "system_cpu_pct": {
+          "samples": 60,
+          "median": 6.13699273987406,
+          "p95": 7.224334600760456,
+          "min": 5.080385852090032,
+          "max": 10.29311520109066
+        },
+        "gpu_utilization_pct": {
+          "samples": 60,
+          "median": 39.0,
+          "p95": 44.0,
+          "min": 13.0,
+          "max": 66.0
+        },
+        "temperature_c": {
+          "samples": 60,
+          "median": 33.795,
+          "p95": 34.47,
+          "min": 33.09,
+          "max": 35.59
+        },
+        "power_w": {
+          "samples": 60,
+          "median": 37.435,
+          "p95": 40.14,
+          "min": 34.42,
+          "max": 77.25
+        },
+        "graphics_clock_mhz": {
+          "samples": 60,
+          "median": 660.0,
+          "p95": 945.0,
+          "min": 420.0,
+          "max": 1050.0
+        }
+      },
+      "bound_job_id": "T-3fdb455d6fa14f5dbad720ffce959d37",
+      "identity_source": "Testqueue job-statuses.json attempt and output",
+      "input_sha256": "71f0f97a97027f00b09b56ebb5358cc25299a4c5bd735ede5dc29f4bcdabf91d"
+    }
+  },
+  {
+    "arm": "two-workers",
+    "gpu": "NVIDIA GeForce RTX 3090",
+    "renderer": "forward_plus",
+    "window": [
+      1920,
+      1080
+    ],
+    "driver": "vulkan",
+    "vsync": false,
+    "cap": 0,
+    "scene_detail": "high",
+    "scene_world": "752f7bff0b5eceae129aea00f7df240ae665be76ab357f6083e74b81b231120b",
+    "cpu_seconds_per_wall_second": null,
+    "cpu_endpoints": null,
+    "player": {
+      "abi_version": 2,
+      "backend": "native",
+      "backend_version": "openrc-native-kernel-stage-v2",
+      "binary_sha256": "58cfc5a2038b1ffd71fe0ded7a2e7b97ad25eab7eafba3fa2543a003042c9ea0",
+      "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+      "source_sha256": "82851a5a85b0a861c76c973ee023d412dc8c54918811b8bf256ae5cccd7b01d5"
+    },
+    "companion_backend": "gdscript_reference",
+    "engine": "4.8-beta2 (official)",
+    "audio": "Dummy",
+    "fps": 102.043467517354,
+    "assessment": {
+      "valid_active_workload": true,
+      "invalid_reasons": [],
+      "count": 3,
+      "simulation_wall_ratio": 0.9999793920068624,
+      "frame_ms": {
+        "p50": 8.712,
+        "p95": 13.108,
+        "p99": 26.479,
+        "max": 47.211
+      },
+      "clock_budget_pass": true,
+      "one_second_observed_pace": {
+        "min": 0.96712344778762,
+        "max": 1.0340864805277779
+      },
+      "render_budget_pass": false,
+      "wrapper_provenance": {
+        "checked_process_report_sha256": "99802e9c4b4f1a0fbf58452e61e8eab831647a550254e5d32001dd18bb2fd860",
+        "snapshot_manifest_sha256": "04705eabc7ba69bf4db4a18a79735734a48c539fb7b2434d424113734cb7ef0e",
+        "fixture_source_sha256": "35ad2f11cf7275fefb8f5154778ad168116d23a875a509be4e4e3cfe70dd0b99",
+        "fixture_arguments_verified_against_source": true,
+        "assessor_sha256": "9c16e7abc0213ac8b5cb384dbebb2e0817135c7094992e18864298c4ba4ac7ec",
+        "adaptation": "Appended the verified in-script arguments to an in-memory copy of the checked command for the assessor. The original checked command remains in report.json."
+      }
+    },
+    "phases": {
+      "arm": "two-workers",
+      "batches_since_launch": 4153,
+      "complete": true,
+      "held": {
+        "fleet": {
+          "max_us": 4498,
+          "p50_us": 2475,
+          "p95_us": 2857,
+          "p99_us": 3897,
+          "ticks": 10801
+        },
+        "prepare": {
+          "max_us": 95,
+          "p50_us": 33,
+          "p95_us": 43,
+          "p99_us": 56,
+          "ticks": 10801
+        }
+      },
+      "planning": {
+        "fleet": {
+          "max_us": 5020,
+          "p50_us": 3046,
+          "p95_us": 3476,
+          "p99_us": 4475,
+          "ticks": 3600
+        },
+        "prepare": {
+          "max_us": 766,
+          "p50_us": 509,
+          "p95_us": 579,
+          "p99_us": 645,
+          "ticks": 3600
+        }
+      }
+    },
+    "source_sha256": {
+      "fixture": "35ad2f11cf7275fefb8f5154778ad168116d23a875a509be4e4e3cfe70dd0b99",
+      "batch": "3256bb92aa471f4354314ef7fabb255084efd0a777a831a168d8d3816621bcc4"
+    },
+    "artifact_sha256": {
+      "frames.json": "f4897ea4bb2ed9f8f0dc266a7d85df59ccf623575c129c5102e68a815a735934",
+      "fixture.json": "3c6181c7d3a6b3109cd49cdc3f25b4a36543e8e2be894920ed570fa940a78604",
+      "report.json": "99802e9c4b4f1a0fbf58452e61e8eab831647a550254e5d32001dd18bb2fd860"
+    },
+    "pair": 5,
+    "checks": {
+      "error": 0,
+      "warning": 0
+    },
+    "wall_sample_s": 60.0038410000002,
+    "warmup_s": 10.002008,
+    "frames": 6123,
+    "measured_sim_ticks": 14398,
+    "frame_misses_60hz": 174,
+    "longest_miss_streak_60hz": 16,
+    "slowest_one_percent_fps": 30.375,
+    "image_sha256": "1e61563502ac39938f3e92edaf129abc13b7bff1fa609f8a85ebd0d5bc01cb51",
+    "host_sampler": {
+      "attempt": "A-058e9ae1881f4d7cb4df771f58d1662b",
+      "samples": 60,
+      "max_sample_gap_s": 1.257856,
+      "sample_window_unix_usec": [
+        1797107796697573,
+        1797107856701822
+      ],
+      "observed_job_ids": [],
+      "values": {
+        "system_cpu_pct": {
+          "samples": 60,
+          "median": 5.743178079908036,
+          "p95": 7.215007215007215,
+          "min": 4.130434782608695,
+          "max": 9.228039041703639
+        },
+        "gpu_utilization_pct": {
+          "samples": 60,
+          "median": 39.0,
+          "p95": 45.0,
+          "min": 6.0,
+          "max": 50.0
+        },
+        "temperature_c": {
+          "samples": 60,
+          "median": 34.655,
+          "p95": 36.5,
+          "min": 33.47,
+          "max": 36.84
+        },
+        "power_w": {
+          "samples": 60,
+          "median": 45.225,
+          "p95": 78.06,
+          "min": 38.62,
+          "max": 80.71
+        },
+        "graphics_clock_mhz": {
+          "samples": 60,
+          "median": 780.0,
+          "p95": 1095.0,
+          "min": 585.0,
+          "max": 1125.0
+        }
+      },
+      "bound_job_id": "T-dfdcdc28adad46f8aac284cdec206258",
+      "identity_source": "Testqueue job-statuses.json attempt and output",
+      "input_sha256": "71f0f97a97027f00b09b56ebb5358cc25299a4c5bd735ede5dc29f4bcdabf91d"
+    }
   }
 ]

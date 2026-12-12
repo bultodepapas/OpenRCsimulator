@@ -51,11 +51,23 @@ All four flights maintained real time. Serial planning had lower p95 and p99 fra
 
 ## Windows · NVIDIA RTX 3090
 
-The Windows authority launched each run in an owned checked-preset attempt at 1920×1080 on the physical desktop. Both arms used Forward+/Vulkan, VSync off, balanced scenery, uncapped output and Dummy audio. The preset accepts a script path without application arguments. Each frozen wrapper therefore injects its fixed inputs into the ordinary application and writes evidence into that attempt. Its SHA-256, actual checked command and snapshot manifest bind the wrapper to the reported arm. The wrapper assessment validates that binding before supplying the effective application arguments to the common frame/roster assessor. The original process report is retained separately.
+The Windows authority launched each run in an owned checked-preset attempt at 1920×1080 on the physical desktop. Both arms used Forward+/Vulkan, VSync off, balanced scenery, uncapped output and Dummy audio. The preset accepts a script path without application arguments. Each frozen wrapper therefore injects its fixed inputs into the ordinary application and writes evidence into that attempt. Its SHA-256, actual checked command and snapshot manifest bind the wrapper to the reported arm. The wrapper assessment validates that binding before supplying the effective application arguments to the common frame/roster assessor. The original process report is retained separately. To reconstruct the measured preset scripts in a disposable snapshot, apply the [Windows checked-preset adaptation](windows-checked.patch) with `git apply --unidiff-zero` to the research probe at `240575f40`, place it in `app/tools/afc_multicore_serial.gd` and place `planning_batch.gd` beside it. The second script is `afc_multicore_two_workers.gd` with just `--planning-arm=serial` changed to `--planning-arm=two-workers`.
 
 The first snapshot let Godot register the native extension before the production loader could verify its identity. The player fell back to reference. During that pair the frame p95 went from 49.717 to 21.456 ms. Held-command fleet time also fell substantially. This pair is retained as fallback evidence. The corrected snapshot included the native installer's discovery exclusion and subsequently observed the same verified native player in both arms, with reference companions. [Fallback run reports and identities](windows-reference.json) · [Fallback frame samples](windows-reference-frames.csv.gz)
 
 The first native A/B pair improved frame p95 from 26.027 to 23.772 ms. In the reverse pair the two-worker run measured 24.250 ms and the serial run 12.597 ms. Within the first serial flight, p95 in successive ten-second intervals ranged from 12.58 to 37.86 ms. The second serial flight stayed between 12.33 and 12.86 ms across those intervals. This serial-to-serial variation exceeds the first pair's gain, with matching reported graphics settings and a large change even on held ticks. [Native run reports and identities](windows-native.json) · [Native frame samples](windows-native-frames.csv.gz) · [Final flight image](windows.jpg)
+
+Across all five native-player pairs, the median paired change was −2.41% for frame p95 and +6.33% for frame p99. Planning-tick fleet p95 fell 5.11%. The ten checked flights passed the active-workload and mean clock checks with zero engine errors or warnings. In pairs 3–5, one-second device-wide samples gave median system CPU utilization of 5.74–6.38% and GPU utilization of 37–40%. In pair 5 the median GPU graphics clock changed from 660 to 780 MHz, and held-tick fleet p95 fell 13.24%. The full-frame result varied more than the median gain. Keep serial planning as the Windows default on the tested configuration.
+
+| Native-player pair | Frame p95 change | Frame p99 change |
+| --- | ---: | ---: |
+| 1 (A/B) | −8.66% | −9.83% |
+| 2 (B/A) | +92.51% | +136.90% |
+| 3 (A/B) | +0.05% | +8.92% |
+| 4 (B/A) | −2.41% | +6.33% |
+| 5 (A/B) | −46.29% | −19.12% |
+
+A negative value is a shorter two-worker frame interval relative to the serial control in that pair. Device utilization was observed only in pairs 3–5. The checked preset supplied Dummy audio and synthetic input throughout. This comparison covers the source installation and rendered frame delivery on the desktop. Radio latency and exported-package behavior require their own evidence.
 
 ## Reproduce the rendered comparison
 
