@@ -354,6 +354,12 @@ python3 "$HERE/../tools/grass/test_place.py"
 
 section "L9e packed turf data matches its deterministic generator"; section_body() {
 python3 "$HERE/../tools/ground/turf_generate.py" --check
+if [[ "$(uname -s)" == Linux ]] && command -v "${CXX:-c++}" >/dev/null; then
+  grass_cooker="$(mktemp)"
+  trap 'rm -f "$grass_cooker"' EXIT
+  "${CXX:-c++}" -std=c++17 -O2 -ffp-contract=off "$HERE/../tools/ground/cook_grass_sampling.cpp" -o "$grass_cooker"
+  "$grass_cooker" | diff -u "$HERE/render/grass_sampling_tables.gdshaderinc" -
+fi
 }; end_section
 
 section "L7 offline hill profile matches committed heights"; section_body() {

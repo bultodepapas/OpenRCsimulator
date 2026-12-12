@@ -226,6 +226,24 @@ def matrix(overrides: dict | None = None) -> list[dict]:
     return cases
 
 
+def graphics_standard(overrides: dict | None = None) -> list[dict]:
+    """Two sustained circuits and two close-ground activities for shared graphics changes."""
+    options = dict(graphics="automatic", render_scale=100, seed=1253,
+                   window_mode="borderless", watch_frames=True, monitor_hardware=True)
+    options.update(overrides or {})
+    if "aircraft" in options or "phases" in options:
+        raise ValueError("graphics-standard uses its four vehicles and their complete routes")
+    cases = []
+    for aircraft in (STIK, JET):
+        phases = ["startup", "selection", "loading", "recover", "runway_circuit", "home", "shutdown"]
+        case = scenario("runway-menus", {"sky": "classic", **options, "aircraft": aircraft, "phases": phases})
+        case["id"] = f"graphics-circuit-{aircraft}"
+        cases.append(case)
+    for name in ("drone-hover", "blimp-cruise"):
+        cases.append(scenario(name, {"sample_s": 8, **options}))
+    return cases
+
+
 def performance_tour(overrides: dict | None = None) -> list[dict]:
     """One reviewed circuit/menu workload for each of the three required aircraft."""
     options = overrides or {}

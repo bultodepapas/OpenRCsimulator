@@ -7,6 +7,7 @@ extends RefCounted
 
 const Frames := preload("res://render/frames.gd")
 const Catalog := preload("res://vehicles/airship/airship_catalog.gd")
+const VehiclePaint := preload("res://render/vehicle_paint.gd")
 const PRESENTATION_PATH := "res://vehicles/airship/airship_presentation.gd"
 const CUSTOMIZATION_PATH := "res://render/aircraft_customization.gd"
 const WORLD_PATH := "res://render/world/world.gd"
@@ -67,6 +68,12 @@ func build(presentation: Dictionary, skin_id: String) -> bool:
 	model = instance as Node3D
 	model.name = "Model"
 	root.add_child(model)
+	# Stock coverings reuse a delivered mesh; paint instance materials before the
+	# Workshop and lighting retain their immutable stock-material references.
+	if chosen.has("paint"):
+		var painted := VehiclePaint.apply(model, Catalog.STOCK_ID, str(chosen.paint))
+		if not painted.ok or str(painted.skin) != str(chosen.paint) or int(painted.materials) == 0:
+			return _refuse_build("Blimp stock paint is unavailable: " + str(chosen.paint))
 	var bindings: Dictionary = presentation.get("bindings", {})
 	for key: String in VECTOR_KEYS + FIN_KEYS + ROTOR_KEYS:
 		var binding: Variant = bindings.get(key)

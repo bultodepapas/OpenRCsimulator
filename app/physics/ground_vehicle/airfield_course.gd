@@ -186,6 +186,44 @@ static func build(field_result: Dictionary, surface_table_result: Dictionary = {
 
 ## Same road callback contract as the practice course; terrain and surface precedence use aircraft physics modules.
 static func sample(course: Dictionary, north_m: float, east_m: float) -> Dictionary:
+	return _sample(course, north_m, east_m, {})
+
+
+## Session opt-in: the closure owns an unexposed course copy and a detached native geometry context.
+## Public sample() keeps observing its caller's current dictionary, including edits between queries.
+static func prepare_road(course: Dictionary) -> Callable:
+	var frozen := {}
+	for key in ["surface_rects", "surface_rows", "lake", "track", "wet_bounds", "bounds", "scenery_walls", "scenery_bins"]:
+		if course.has(key): frozen[key] = _sampler_snapshot(course[key])
+	frozen.make_read_only()
+	var geometry: Object
+	var rects: Variant = frozen.get("surface_rects", PackedFloat64Array())
+	var track: Variant = frozen.get("track", {})
+	if typeof(rects) == TYPE_PACKED_FLOAT64_ARRAY and typeof(track) == TYPE_DICTIONARY:
+		geometry = VehicleDynamics.prepare_airfield_geometry(rects, track)
+	return func(north: float, east: float) -> Dictionary:
+		return _sample(frozen, north, east, VehicleDynamics.sample_airfield_geometry(geometry, north, east))
+
+
+## Container duplication alone must not retain a writable packed leaf from the source course.
+static func _sampler_snapshot(value: Variant) -> Variant:
+	if typeof(value) == TYPE_DICTIONARY:
+		var copy := {}
+		for key in value: copy[key] = _sampler_snapshot(value[key])
+		copy.make_read_only()
+		return copy
+	if typeof(value) == TYPE_ARRAY:
+		var copy := []
+		for item in value: copy.append(_sampler_snapshot(item))
+		copy.make_read_only()
+		return copy
+	if typeof(value) in [TYPE_PACKED_FLOAT64_ARRAY, TYPE_PACKED_INT64_ARRAY, TYPE_PACKED_INT32_ARRAY,
+			TYPE_PACKED_BYTE_ARRAY, TYPE_PACKED_STRING_ARRAY]:
+		return value.duplicate()
+	return value
+
+
+static func _sample(course: Dictionary, north_m: float, east_m: float, geometry: Dictionary) -> Dictionary:
 	var rects_value: Variant = course.get("surface_rects")
 	if not is_finite(north_m) or not is_finite(east_m) \
 			or typeof(rects_value) != TYPE_PACKED_FLOAT64_ARRAY \
@@ -196,10 +234,15 @@ static func sample(course: Dictionary, north_m: float, east_m: float) -> Diction
 	if typeof(lake_value) != TYPE_DICTIONARY:
 		return _invalid_sample()
 	var lake: Dictionary = lake_value
-	var terrain := PackedFloat64Array()
+	var track_value: Variant = course.get("track", {})
+	if typeof(track_value) != TYPE_DICTIONARY:
+		return _invalid_sample()
+	var track: Dictionary = track_value
+	var terrain: PackedFloat64Array = geometry.get("terrain", PackedFloat64Array())
 	var sampled_shore_distance := NAN
 	if not lake.is_empty():
-		var base := GroundTerrain.sample_validated(north_m, east_m, rects)
+		var base := terrain
+		if base.is_empty(): base = GroundTerrain.sample_validated(north_m, east_m, rects)
 		# Outside the expanded bank stencil, the shared composition is exactly base.
 		# Avoid native dictionary validation and shoreline scans on every dry tire query.
 		terrain = base if _outside_lake_bank(lake, north_m, east_m) else VehicleDynamics.sample_lake_terrain(lake, north_m, east_m, base)
@@ -210,8 +253,8 @@ static func sample(course: Dictionary, north_m: float, east_m: float) -> Diction
 		terrain = GroundTerrain.sample_validated(north_m, east_m, rects, lake)
 	if terrain.size() != 3 or not is_finite(terrain[0]) or not is_finite(terrain[1]) or not is_finite(terrain[2]):
 		return _invalid_sample()
-	var track: Dictionary = course.get("track", {})
-	var overlay := Track.sample(track, north_m, east_m)
+	var overlay: Dictionary = geometry.get("overlay", {})
+	if overlay.is_empty(): overlay = Track.sample(track, north_m, east_m)
 	terrain[0] += float(overlay.height_m)
 	terrain[1] += float(overlay.dn)
 	terrain[2] += float(overlay.de)

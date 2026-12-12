@@ -14,3 +14,6 @@ jeti_model_logo.png - JETI model s.r.o. logo, unchanged,
 
 tools/skins/build_vehicle_paints.py composites them as stickers into the baked
 fuselage and fin textures. They are not loaded by the game at runtime.
+tools/skins/build_extra_jumper.py and build_twin_porter_jumper.py copy the
+Jumper logo into their decal atlases. On 2026-12-11 the owner confirmed that
+the Twin Porter "Jumper RC · Jump Run" livery and this logo may be published.

@@ -1,0 +1,376 @@
+{
+  "engine": "Godot 4.8.beta2.official.cafc17a19",
+  "host": "Megatron Linux VM, headless, audio Dummy",
+  "script_checks": [
+    {
+      "fixture": "test_home_idle_frame_cap.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 0,
+      "completion": "Home idle frame cap: 0 failures",
+      "log_sha256": "683d62aeb8c0d00005b441943ffb8e9dffbf6a86dc8a3594cf5f13cdabcb141a",
+      "fixture_sha256": "ae62d20d5bfbfacb245d82b0de28ffbe42856e0b1af108370cb601228d0413f1"
+    },
+    {
+      "fixture": "test_home_render_budget.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 1,
+      "completion": "Home render budget: 372/372 checks passed",
+      "log_sha256": "3dd340a095e5f35f40675f147f650f79e29ef26ecca230ee8f1c2e4874f2415a",
+      "fixture_sha256": "3830006285e77cd257e2aa833c791b5bb981e27f97761748bd6e9b7bd2ebdd4c"
+    },
+    {
+      "fixture": "test_home_flight_preparation.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 0,
+      "completion": "Home flight preparation: 17 checks, 0 failed",
+      "log_sha256": "b782553df3045f80fe71f9f5be2c57117c7301c5e4545f66e03a660ee8d36d94",
+      "fixture_sha256": "f7993d5f18298f176920615e3ba145350adec9909ba03739531e07d74177bb6c"
+    },
+    {
+      "fixture": "test_flight_loading.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 7,
+      "completion": "Flight loading: 59 checks, 0 failed",
+      "log_sha256": "dc171f75373ce0cfbd6ccf7f7c01cd442d5491dc1067a556ee0de1767b5db257",
+      "fixture_sha256": "8e30f3b4bbe0cb78d680cd4687557c8e2a775cbe39f01dbbea6573f0b4618ce2"
+    },
+    {
+      "fixture": "test_transmitter_faces.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 0,
+      "completion": "transmitter faces: 48 checks, 0 failed",
+      "log_sha256": "6133680dff09fad285f8d319bb688ece07319e5bdb40d7a7669fbc23f69f8866",
+      "fixture_sha256": "d58d0bc1d60dffd9e5a56257252dff8a979f1fc21badd4e87d74d536596ec6b3"
+    },
+    {
+      "fixture": "test_flight_log_ui.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 4,
+      "completion": "FL-04 production UI: 0 failures",
+      "log_sha256": "0f3093cff076c86ea8138fadc63717fb9d6f79fe5d0b0ba1254bbfce3857da19",
+      "fixture_sha256": "8bc9be60abe18056bca1b12c73e36aba3f4f1cfba353d9c26e5a14177ac30d5d"
+    },
+    {
+      "fixture": "test_ui_settings_integration.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 4,
+      "completion": "all Settings integration checks passed",
+      "log_sha256": "c949362cb67bc43b499a06372f3d4a5f9ede69f315db6688a02d43c4c29e5b4d",
+      "fixture_sha256": "9a3cb0a2357c83f61f2876e7a62fc7c34067fd76f8b9aebd27a634d667f43020"
+    },
+    {
+      "fixture": "test_ui_recovery_dead_ends.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 6,
+      "completion": "UI recovery dead ends: 0 failed",
+      "log_sha256": "71c852f8ab0c59f6179ca2d5c85a0218bb61ab7bfa5f1c0e427d3849f086e327",
+      "fixture_sha256": "157744041cd3d6c92b968d6392b599279e65c78e373424d830a856b35808d822"
+    },
+    {
+      "fixture": "test_flight_loading_cancel_wait.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 4,
+      "completion": "Flight loading cancel wait: 28 checks, 0 failed",
+      "log_sha256": "a844c5b5e81e52bb34bd82d1eb753f2740f33b0a07ab81f47cfe782aedaaf303",
+      "fixture_sha256": "7d5dc5eda36117da805ccc9aa1c1ebcc83e0f2a1be4a95d72398b06896a1e5e4"
+    },
+    {
+      "fixture": "test_natural_random_screen.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 0,
+      "completion": "all Natural Random screen checks passed",
+      "log_sha256": "b18de4e8dbeb747824d76691c661a7c3fbc562492e790a809678709aef2ff37f",
+      "fixture_sha256": "1139243ea902415ac598c2fcf624135a8c7d1d0b0ac08815f797b881e938dcfd"
+    },
+    {
+      "fixture": "test_ui_pause.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 10,
+      "completion": "all UI pause checks passed",
+      "log_sha256": "1ee89b94cd94a364c28f3b5674a86f80851d9373e96d9d9563b51b907c11d944",
+      "fixture_sha256": "c0c8333d4457365cc16e0e9242972a1b583248ad64ce233c70c289fd1ed48199"
+    },
+    {
+      "fixture": "test_controller_pause_recovery.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 4,
+      "completion": "Controller pause recovery: 60/60 checks passed",
+      "log_sha256": "ef21cfb2cacf412a25923c0edad7a1188b3062480e793198763f78d2e15bb844",
+      "fixture_sha256": "0fe437da717cfc0183c3cf4b2c6c307947089182684bffd306f6f4c489e3f6d7"
+    },
+    {
+      "fixture": "test_workshop_preview.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 0,
+      "completion": "workshop preview checks: 0 failures",
+      "log_sha256": "6d837e10497a4f396faf0167c59e8a506d5a8fab2f27077f6c3d63a749e9b065",
+      "fixture_sha256": "f63f57d94066ff5cbeb303ea9422099c5ac987eaf5165275f078d6a17d803ac4"
+    },
+    {
+      "fixture": "test_ui_home.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 4,
+      "completion": "all UI home checks passed",
+      "log_sha256": "30cc780afa3dc28de408fd69e6b221bff5fd4b7f09c53479a8608f90aeee24ad",
+      "fixture_sha256": "7adc824ab91bc85929d1e09bb8bfdf6af3ad74e51a34da136779fd8e6f6ca720"
+    },
+    {
+      "fixture": "test_ui_home_statistics_summary.gd",
+      "checked": true,
+      "reason": "passed",
+      "errors": 0,
+      "warnings": 0,
+      "completion": "Home statistics summary: 13 checks, 0 failed",
+      "log_sha256": "0a8f89742fa7c356141d0512f13a3959112b0daa27b9b23ae1b18800ad16f74e",
+      "fixture_sha256": "52ebb6a7945bb18734e149f6ae7a11c11dd23591391eebd95f9520453b1780ba"
+    }
+  ],
+  "settings_poll": [
+    {
+      "arm": "candidate",
+      "observations": [
+        "SETTINGS_WORK mode=summary polls=20 summary=20 reconstruction_detail=0 reflex_detail=0 controls=20 info_visible=false summary_visible=true",
+        "SETTINGS_WORK mode=details polls=20 summary=20 reconstruction_detail=20 reflex_detail=20 controls=20 info_visible=true summary_visible=true",
+        "SETTINGS_WORK mode=sound polls=20 summary=0 reconstruction_detail=0 reflex_detail=0 controls=20 info_visible=false summary_visible=false"
+      ],
+      "log_sha256": "1bb8cf7e9f4340fef22b9252028e01aeaac8aef75d0f8017ac90d272049db399"
+    },
+    {
+      "arm": "baseline",
+      "observations": [
+        "SETTINGS_WORK mode=summary polls=20 summary=20 reconstruction_detail=20 reflex_detail=20 controls=20 info_visible=false summary_visible=true",
+        "SETTINGS_WORK mode=details polls=20 summary=20 reconstruction_detail=20 reflex_detail=20 controls=20 info_visible=true summary_visible=true",
+        "SETTINGS_WORK mode=sound polls=20 summary=0 reconstruction_detail=0 reflex_detail=0 controls=20 info_visible=false summary_visible=false"
+      ],
+      "log_sha256": "d7309adbec5c6d9e2f398982526fe36313cde9a1e5c09032f320845662008661"
+    }
+  ],
+  "statistics_trial": {
+    "baseline": {
+      "samples_usec": [
+        {
+          "cold": [
+            32350,
+            16521,
+            18203,
+            22548,
+            18076
+          ],
+          "expand": [
+            605,
+            739,
+            933,
+            1143,
+            778,
+            882,
+            769,
+            598,
+            1118,
+            850
+          ],
+          "records": 0,
+          "warm": [
+            19703,
+            25342,
+            19440,
+            16187,
+            26266
+          ]
+        },
+        {
+          "cold": [
+            33178,
+            37054,
+            30255,
+            29835,
+            26310
+          ],
+          "expand": [
+            153430,
+            172810,
+            197020,
+            175740,
+            168904,
+            191541,
+            197453,
+            183170,
+            189158,
+            273552
+          ],
+          "records": 100,
+          "warm": [
+            23671,
+            15325,
+            26024,
+            26635,
+            36431
+          ]
+        },
+        {
+          "cold": [
+            156358,
+            151309,
+            131014,
+            141520,
+            140741
+          ],
+          "expand": [
+            273566,
+            243051,
+            279403,
+            240109,
+            238651,
+            253302,
+            230206,
+            224021,
+            237312,
+            188370
+          ],
+          "records": 1000,
+          "warm": [
+            41988,
+            39538,
+            37119,
+            29813,
+            27327
+          ]
+        }
+      ],
+      "log_sha256": "6a2d76f036bed46de408e8b65fe5e488fd8152b262b526a0f792e6e467f27238"
+    },
+    "summary_first": {
+      "samples_usec": [
+        {
+          "cold": [
+            67046,
+            22496,
+            25942,
+            22879,
+            21534
+          ],
+          "expand": [
+            826,
+            1279,
+            1134,
+            1202,
+            1379,
+            1385,
+            1066,
+            1012,
+            965,
+            763
+          ],
+          "records": 0,
+          "warm": [
+            24891,
+            29752,
+            21011,
+            22418,
+            21589
+          ]
+        },
+        {
+          "cold": [
+            26397,
+            27941,
+            37910,
+            30721,
+            27670
+          ],
+          "expand": [
+            211681,
+            196161,
+            215668,
+            186564,
+            222218,
+            184617,
+            236533,
+            188429,
+            204537,
+            229073
+          ],
+          "records": 100,
+          "warm": [
+            19736,
+            16218,
+            27561,
+            21030,
+            18237
+          ]
+        },
+        {
+          "cold": [
+            113597,
+            94959,
+            96767,
+            138073,
+            96389
+          ],
+          "expand": [
+            292469,
+            234758,
+            268603,
+            172558,
+            266192,
+            183910,
+            246147,
+            165825,
+            282911,
+            220460
+          ],
+          "records": 1000,
+          "warm": [
+            27264,
+            24771,
+            32346,
+            17210,
+            28256
+          ]
+        }
+      ],
+      "log_sha256": "7b98fd35a1336883c9d0f23ce60871d30c7576824dde1e2c3af4484ed89ac421"
+    }
+  },
+  "statistics_trial_method": "Five fresh service instances per record count and arm. First and second opens use the same service. Expansion times alternate first and second opens. Each count uses validated records from test_statistics_screen_open.gd. Shared host, sequential arms.",
+  "primis": {
+    "checked": true,
+    "errors": 0,
+    "warnings": 4,
+    "log_sha256": "62f9f32e8b01a72392386fd2067b504d0cf52d901c51c6c44b1c95a59948cf21",
+    "draws": [
+      "MENU_DISPLAY requested=(1920, 1080) window=(1920, 1080) drawable=(1920, 1080) scale=1.0 center=(1.0, 0.0, 0.0, 1.0)",
+      "MENU_DISPLAY requested=(1600, 900) window=(1600, 900) drawable=(1600, 900) scale=1.0 center=(1.0, 0.0, 0.0, 1.0)",
+      "MENU_DISPLAY requested=(1920, 1080) window=(1920, 1080) drawable=(1920, 1080) scale=1.0 center=(1.0, 0.0, 0.0, 1.0)",
+      "MENU_DISPLAY requested=(1920, 1080) window=(1920, 1080) drawable=(1920, 1080) scale=0.85000002384186 center=(0.9961, 0.0, 0.0, 1.0)",
+      "MENU_DISPLAY_OK resize_events=2 renderer=forward_plus GPU=Intel(R) UHD Graphics 630 (CFL GT2)"
+    ]
+  }
+}

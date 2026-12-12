@@ -1,0 +1,253 @@
+--- menu.gd
++++ cap.gd
+@@ -159,78 +159,30 @@
+-	var cycle_home_drawn := home_drawn
+-	for index in range(cycles):
+-		var memory_before_dwell := int(Performance.get_monitor(Performance.MEMORY_STATIC))
+-		var dwell := await _wait_at_home(dwell_msec)
+-		await _window("home")
+-		var help_start := Time.get_ticks_usec()
+-		app.open_help()
+-		await _feedback_since(help_start, "Home to Help")
+-		if not app.screens.is_top("help"):
+-			_fail("Help over Home missing")
+-			return
+-		app.close_help()
+-		await process_frame
+-		var preparation_before_fly := _preparation_snapshot(app)
+-		var trim_cache_before: Dictionary = flight_session.launch_trim_cache_stats()
+-		var fly: Button = app.get("home").get("fly_button")
+-		if fly.disabled:
+-			_fail("Home Fly is disabled")
+-			return
+-		var begin := Time.get_ticks_usec()
+-		if _observe_camera:
+-			_camera_frames.clear()
+-			_camera_uncovered_frames = 0
+-			_camera_capture_prefix = output + ".cycle-%d" % (index + 1)
+-			RenderingServer.frame_pre_draw.connect(_observe_camera_frame)
+-			RenderingServer.frame_post_draw.connect(_capture_camera_frame)
+-		fly.pressed.emit()
+-		var dispatched := Time.get_ticks_usec()
+-		# Home renders its acknowledgement before emitting fly_requested (UI-34c).
+-		# Await the real handoff; never call start_flight directly or bypass readiness.
+-		var handoff := await _wait_for_flight(app, home)
+-		if not handoff.ok:
+-			# Keep the actual refusal/cancellation reason before cleanup disposes Home.
+-			var failure_state: Dictionary = {}
+-			if is_instance_valid(app):
+-				failure_state = {cycle = index + 1, loading = app.last_flight_loading,
+-					note = app.home.note_label.text if is_instance_valid(app.home) else "no Home",
+-					phase = app._loading_phase, cancelled = app._loading_cancelled,
+-					focus_lost = app._loading_focus_lost}
+-			print("loading probe failure state: ", JSON.stringify(failure_state))
+-			_fail(handoff.error)
+-			return
+-		var ready: int = handoff.ready_usec
+-		var flight: Node = handoff.flight
+-		var session: Node = flight.get("session")
+-		# Keep real callbacks and focus safety. No manual pose/physics substitution.
+-		await process_frame
+-		await RenderingServer.frame_post_draw
+-		var drawn := Time.get_ticks_usec()
+-		var sim: Node = session.get("sim")
+-		var sample := {
+-			"cycle": index + 1, "fly_sync_usec": dispatched - begin,
+-			"home_to_ready_usec": ready - cycle_home_drawn,
+-			"home_dwell": dwell,
+-			"memory_before_dwell_bytes": memory_before_dwell,
+-			"memory_before_fly_bytes": dwell.memory_after_bytes,
+-			"preparation_before_fly": preparation_before_fly,
+-			"preparation_after_fly": _preparation_snapshot(app),
+-			"trim_cache_before_fly": trim_cache_before,
+-			"trim_cache_after_fly": flight_session.launch_trim_cache_stats(),
+-			"fly_ready_usec": ready - begin,
+-			"fly_first_draw_usec": drawn - begin,
+-			"tick_at_first_draw": sim.get("tick"), "paused_at_first_draw": sim.get("paused"),
+-			"pause_reason_at_first_draw": str(session.get("pause_reason")),
+-			"holds_at_first_draw": session.get("holds").duplicate(),
+-			"nodes_in_flight": int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+-			"handoff_frames_usec": handoff.frames_usec,
+-		}
+-		if "startup_preparation_metrics" in flight:
+-			sample["startup_preparation"] = flight.startup_preparation_metrics.duplicate(true)
+-		if "last_flight_loading" in app:
+-			sample["loading"] = app.last_flight_loading.duplicate(true)
+-			if app.last_flight_loading.has("feedback_usec"):
+-				sample["loading_first_draw_usec"] = app.last_flight_loading.accepted_usec + app.last_flight_loading.feedback_usec - begin
+-		if not sim.paused:
+-			sample["active_at_first_draw_usec"] = drawn - begin
+-		if _observe_camera:
+-			for _frame in 12:
++
++	var experiment := Actor.new()
++	root.add_child(experiment)
++	var original_cap := Engine.max_fps
++	var focus_results: Array = []
++	# Matched order and equivalent gaps keep power drift and compositor phase from aligning with the cap.
++	var budget: Node = app.home_scene.get_node("HomeRenderBudget")
++	var original_budget_active := budget.is_processing()
++	budget.set_process(false)
++	for phase in ["cap", "base", "base", "cap"]:
++		Engine.max_fps = (30 if original_cap <= 0 else mini(30, original_cap)) if phase == "cap" else original_cap
++		await _window("home_" + phase)
++		Engine.max_fps=original_cap
++		for event_idx in 8:
++			var a: Control = root.gui_get_focus_owner()
++			experiment.key_epoch=0.0
++			experiment.applied_cap = -1
++			experiment.wake_cap=original_cap
++			experiment.armed=true
++			var trial_cap := (30 if original_cap <= 0 else mini(30, original_cap)) if phase == "cap" else original_cap
++			Engine.max_fps=trial_cap
++			var record := output + ".key-%02d" % focus_results.size()
++			var delay_ms := 230 + (event_idx * 29) % 101
++			var pid := OS.create_process("/usr/bin/python3", ["/srv/openrc/openrc-menu-uranio-44PZ2XuZ/key.py", record, str(delay_ms)])
++			if pid < 0:
++				_fail("Keyboard sender refused")
++				return
++			var deadline := Time.get_ticks_msec()+5000
++			var draw_epoch := 0.0
++			while Time.get_ticks_msec() < deadline and draw_epoch == 0.0:
+@@ -239,61 +191,26 @@
+-			RenderingServer.frame_pre_draw.disconnect(_observe_camera_frame)
+-			RenderingServer.frame_post_draw.disconnect(_capture_camera_frame)
+-			sample["camera_handoff"] = _camera_frames.duplicate(true)
+-		await process_frame
+-		physics = flight.session.stage_backend_status()
+-		for active_frame in 2:
+-			await physics_frame
+-		if session.sim.paused:
+-			_fail("Flight did not start unheld")
+-			return
+-		var paused_start := Time.get_ticks_usec()
+-		app.open_pause()
+-		await _feedback_since(paused_start, "Flight to Pause")
+-		if not app.screens.is_top("pause") or not session.sim.paused or not session.holds.has("menu"):
+-			_fail("Pause acquisition missing")
+-			return
+-		var held_tick: int = session.sim.tick
+-		await _window("pause")
+-		var nested_start := Time.get_ticks_usec()
+-		app.pause_menu.help_button.pressed.emit()
+-		await _feedback_since(nested_start, "Pause to Help")
+-		if not app.screens.is_top("help"):
+-			_fail("Help over Pause missing")
+-			return
+-		await _window("help_over_pause")
+-		var back_start := Time.get_ticks_usec()
+-		app.close_help()
+-		await _feedback_since(back_start, "Help to Pause")
+-		if not app.screens.is_top("pause") or held_tick != session.sim.tick:
+-			_fail("Paused state advanced or failed reveal")
+-			return
+-		var continue_start := Time.get_ticks_usec()
+-		app.continue_flight()
+-		await _feedback_since(continue_start, "Continue")
+-		for active_frame in 3:
+-			await physics_frame
+-		if session.sim.paused or session.sim.tick <= held_tick:
+-			_fail("Flight did not recover at next tick")
+-			return
+-		var return_begin := Time.get_ticks_usec()
+-		app.call("end_flight")
+-		var return_ready := Time.get_ticks_usec()
+-		# UI-28-R5b: Home is rebuilt in stages behind a loading surface; wait (bounded) until it is installed.
+-		var return_staged := bool(app.get("home_build_pending"))
+-		await process_frame
+-		await RenderingServer.frame_post_draw
+-		while (app.get("home") == null or bool(app.get("home_build_pending"))) \
+-				and Time.get_ticks_usec() - return_begin < RETURN_HOME_TIMEOUT_USEC:
+-			await process_frame
+-			await RenderingServer.frame_post_draw
+-		if app.get("flight") != null or app.get("home") == null or bool(app.get("home_build_pending")):
+-			_fail("End flight failed to restore Home")
+-			return
+-		sample["return_staged"] = return_staged
+-		home = app.get("home")
+-		cycle_home_drawn = Time.get_ticks_usec()
+-		sample["return_sync_usec"] = return_ready - return_begin
+-		sample["return_first_draw_usec"] = Time.get_ticks_usec() - return_begin
+-		sample["nodes_at_home"] = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+-		sample["orphan_nodes"] = int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+-		samples.append(sample)
++				if experiment.key_epoch > 0.0 and root.gui_get_focus_owner() != a:
++					draw_epoch=Time.get_unix_time_from_system()
++			if draw_epoch==0.0:
++				_fail("No observed keyboard focus change")
++				return
++			while not FileAccess.file_exists(record) and Time.get_ticks_msec()<deadline:
++				await process_frame
++			if not FileAccess.file_exists(record):
++				_fail("No keyboard origin stamp")
++				return
++			var sent := float(FileAccess.get_file_as_string(record))
++			var ms := 1000.0*(draw_epoch-sent)
++			if sent<=0.0 or ms<0.0 or experiment.applied_cap!=original_cap:
++				_fail("Invalid keyboard latency clock or cap handback")
++				return
++			focus_results.append({trial=phase,cap=trial_cap,applied=experiment.applied_cap,send_epoch=sent,
++				dispatch_ms=1000.0*(experiment.key_epoch-sent),changed_focus_draw_ms=ms})
++	# Diagnostic contrast at identical quality and cadence. Only this separate window hides 3D.
++	Engine.max_fps=original_cap
++	root.disable_3d=true
++	await _window("diagnostic_ui_only")
++	root.disable_3d=false
++	await _window("diagnostic_world_restored")
++	experiment.queue_free()
++	Engine.max_fps=original_cap
++	budget.set_process(original_budget_active)
+@@ -301,31 +218,8 @@
+-	var report := { "samples_idle": windows,"app_feedback":feedback,"physics_observed":physics,
+-		"format": "openrc-loading-probe v1", "complete": true, "aircraft_id": aircraft,
+-		"start_choice": start_choice, "camera_observation_enabled": _observe_camera,
+-		"input_mode": input_mode,
+-		"engine": Engine.get_version_info(), "adapter": RenderingServer.get_video_adapter_name(),
+-		"renderer": RenderingServer.get_current_rendering_method(), "display_server": DisplayServer.get_name(),
+-		"viewport_size": [root.size.x, root.size.y], "max_fps": Engine.max_fps,
+-		"vsync_mode": DisplayServer.window_get_vsync_mode(),
+-		"app_load_and_instantiate_usec": before_home - before_load,
+-		"home_sync_usec": home_ready - before_home,
+-		"home_first_draw_from_load_usec": home_drawn - before_load,
+-		"home_first_draw_engine_elapsed_usec": home_drawn,
+-		"cache_state": "fresh process; OS/import/shader cache state uncontrolled",
+-		"prefetch_mode": prefetch_mode, "prefetch_delay_msec": prefetch_delay_msec,
+-		"home_dwell_requested_msec": dwell_msec,
+-		"fly_timing_semantics": "fly_sync_usec is pressed.emit dispatch only; fly_ready_usec includes deferred handoff and validated scene readiness; fly_first_draw_usec additionally waits for post-draw",
+-		"scope": "real Home Fly signal through first post-draw; callbacks and focus safety unchanged; no pilot input or package qualification",
+-		"cycles": samples,
+-	}
+-	report["shutdown"] = await _cleanup()
+-	report.complete = report.shutdown.audio_released and report.shutdown.settings_removed and report.shutdown.preparation_drained
+-	var file := FileAccess.open(output, FileAccess.WRITE)
+-	if file == null:
+-		_fail("Cannot create report")
+-		return
+-	file.store_string(JSON.stringify(report, "\t") + "\n")
+-	file.close()
+-	print("loading probe: %d Home/Fly cycles -> %s" % [cycles, output])
+-	if not report.complete:
+-		_fail("Probe cleanup incomplete: " + str(report.shutdown))
+-		return
++	var file := FileAccess.open(output,FileAccess.WRITE)
++	file.store_string(JSON.stringify({app_feedback=focus_results,samples_idle=windows,engine=Engine.get_version_info(),display=DisplayServer.get_name(),adapter=RenderingServer.get_video_adapter_name(),viewport=[root.size.x,root.size.y],original_cap=original_cap}, "\t"))
++	file=null
++	var clean := await _cleanup()
++	if not clean.audio_released or not clean.preparation_drained:
++		_fail("Dirty cap probe cleanup")
++		return
++	print("menu cap: 32 focus responses")
+@@ -334,2 +228,11 @@
+-
+-## Dwell is measured separately from click latency and included in Home-to-ready.
++class Actor extends Node:
++	var wake_cap := 0
++	var applied_cap := -1
++	var key_epoch := 0.0
++	var armed := false
++	func _input(event: InputEvent) -> void:
++		if armed and event is InputEventKey and event.pressed and event.keycode == KEY_TAB:
++			key_epoch=Time.get_unix_time_from_system()
++			Engine.max_fps=wake_cap
++			applied_cap=Engine.max_fps
++			armed=false

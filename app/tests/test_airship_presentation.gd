@@ -9,6 +9,8 @@ const Presentation := preload("res://workshop/presentation.gd")
 const Lighting := preload("res://render/lighting/lighting_profile.gd")
 const PreviewScript := preload("res://ui/workshop_preview.gd")
 const Activity := preload("res://vehicles/airship/airship_scene.gd")
+const VehiclePaint := preload("res://render/vehicle_paint.gd")
+const SceneDetail := preload("res://render/scene_detail.gd")
 
 const REST := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 const DAY := {"local_seconds": 12.0 * 3600.0, "sun_elevation_deg": 40.0}
@@ -33,6 +35,7 @@ func _check(label: String, ok: bool, detail := "") -> void:
 
 func _run() -> void:
 	_test_describe()
+	_test_stock_covering()
 	_test_builds_and_paint()
 	_test_expected_presentation()
 	_test_activity_views_and_skin()
@@ -82,13 +85,19 @@ func _test_activity_views_and_skin() -> void:
 	skin.item_selected.emit(2)
 	_check("third stock skin keeps the FPV view", activity.skin_id == "cromo-carbono-azul" and choices.selected == nose_index)
 	_check_blimp_fpv(activity)
+	skin.select(3)
+	skin.item_selected.emit(3)
+	_check("painted stock skin keeps the accepted tick and view", activity.skin_id == "open_horizon"
+		and activity.visual.active_skin == "open_horizon" and choices.selected == nose_index
+		and activity.session.sim.tick == 0)
+	_check_blimp_fpv(activity)
 	# A malformed binding in a subsequent candidate must release its partial model and roll back the selection.
 	activity.presentation = activity.presentation.duplicate(true)
 	activity.presentation.bindings.erase("vector_port")
 	skin.select(0)
 	skin.item_selected.emit(0)
-	_check("a refused skin keeps the last working model and selector", skin.selected == 2 and activity.skin_id == "cromo-carbono-azul"
-		and activity.visual.active_skin == "cromo-carbono-azul" and changes == ["historico", "cromo-carbono-azul"])
+	_check("a refused skin keeps the last working model and selector", skin.selected == 3 and activity.skin_id == "open_horizon"
+		and activity.visual.active_skin == "open_horizon" and changes == ["historico", "cromo-carbono-azul", "open_horizon"])
 	_check_blimp_fpv(activity)
 	var key := InputEventKey.new()
 	key.pressed = true
@@ -180,7 +189,10 @@ func _test_describe() -> void:
 	var pins_match := manifest is Dictionary and source is Dictionary
 	if pins_match:
 		for record: Dictionary in source.skins:
-			pins_match = pins_match and str(record.asset.sha256) == str(manifest.skins[str(record.id)].glb.sha256)
+			# A stock paint can reuse an exported GLB without duplicating its mesh.
+			var asset_id := str(record.asset.path).get_file().get_basename()
+			pins_match = pins_match and manifest.skins.has(asset_id) \
+				and str(record.asset.sha256) == str(manifest.skins[asset_id].glb.sha256)
 	_check("GLB pins match the exporter manifest", pins_match)
 	var profile := _painted_profile(bindings)
 	var checked := Presentation.validate(profile, bindings)
@@ -213,6 +225,9 @@ func _test_builds_and_paint() -> void:
 			and built.customization_slots_sha256 == built.customization_bindings.slots_sha256)
 		_check("blimp publishes lighting metas (%s)" % skin, blimp.has_meta("lighting_layout") and blimp.has_meta("lighting_skin_bindings")
 			and blimp.get_meta("aircraft_id") == Catalog.STOCK_ID and blimp.get_meta("airship_visual") != null)
+		var envelope_mesh := blimp.get_node("Model/airship/airship_mesh") as MeshInstance3D
+		var stock_target: Dictionary = built.customization_bindings.paint_slots.filter(func(slot: Dictionary) -> bool: return slot.id == "envelope")[0].targets[0]
+		var stock_finish := envelope_mesh.get_active_material(int(stock_target.surface)) as StandardMaterial3D
 		var checked := Presentation.validate(_painted_profile(built.customization_bindings), built.customization_bindings)
 		var applied := Customization.apply(built, checked.get("profile", {}))
 		_check("paint and markings apply (%s)" % skin, bool(applied.ok) and int(applied.get("marking_count", 0)) == 2, str(applied.get("errors")))
@@ -227,13 +242,73 @@ func _test_builds_and_paint() -> void:
 				painted = painted and material != null and material.albedo_color.is_equal_approx(expected)
 		_check("every paint slot recolors its target surfaces (%s)" % skin, painted)
 		var restored := Customization.apply(built, {})
-		var envelope_mesh := blimp.get_node("Model/airship/airship_mesh") as MeshInstance3D
-		var stock_target: Dictionary = built.customization_bindings.paint_slots.filter(func(slot: Dictionary) -> bool: return slot.id == "envelope")[0].targets[0]
 		var stock := envelope_mesh.get_surface_override_material(int(stock_target.surface)) as StandardMaterial3D
-		var source := envelope_mesh.mesh.surface_get_material(int(stock_target.surface)) as StandardMaterial3D
-		_check("empty profile restores the stock finish (%s)" % skin, bool(restored.ok) and stock.albedo_color.is_equal_approx(source.albedo_color))
+		_check("empty profile restores the stock finish (%s)" % skin, bool(restored.ok)
+			and stock.albedo_color.is_equal_approx(stock_finish.albedo_color)
+			and stock.albedo_texture == stock_finish.albedo_texture and stock.metallic == stock_finish.metallic
+			and stock.roughness == stock_finish.roughness)
 		blimp.free()
 	_check("custom paint kits are refused", AirplaneBuilder.build(Catalog.STOCK_ID, NAN, {}, "custom:abc").is_empty())
+
+
+func _test_stock_covering() -> void:
+	var original := AirplaneBuilder.build(Catalog.STOCK_ID, NAN, {}, "historico")
+	var painted := AirplaneBuilder.build(Catalog.STOCK_ID, NAN, {}, "open_horizon")
+	_check("Open Horizon builds beside its original", not original.is_empty() and not painted.is_empty())
+	if original.is_empty() or painted.is_empty():
+		if not original.is_empty():
+			original.root.free()
+		if not painted.is_empty():
+			painted.root.free()
+		return
+	var original_mesh := original.root.get_node("Model/airship/airship_mesh") as MeshInstance3D
+	var painted_mesh := painted.root.get_node("Model/airship/airship_mesh") as MeshInstance3D
+	var source := original_mesh.get_active_material(9) as StandardMaterial3D
+	var finish := painted_mesh.get_active_material(9) as StandardMaterial3D
+	var atlas := load("res://assets/vehicle-paints/rc-blimp-5m/open_horizon_envelope.png") as Texture2D
+	_check("stock covering reuses geometry and owns its finish", original_mesh.mesh == painted_mesh.mesh
+		and source != finish and painted_mesh.mesh.surface_get_material(9) == source
+		and finish.albedo_texture == atlas and source.albedo_texture != atlas)
+	_check("coated envelope replaces the old metallic and roughness maps", finish.metallic == 0.0
+		and finish.metallic_texture == null and finish.roughness_texture == null and not finish.emission_enabled)
+	var detail_atlases := {2: "fin_port", 4: "fin_dorsal", 5: "fin_starboard", 11: "gondola", 16: "door"}
+	for surface: int in detail_atlases:
+		var material := painted_mesh.get_active_material(surface) as StandardMaterial3D
+		var texture := load("res://assets/vehicle-paints/rc-blimp-5m/open_horizon_%s.png" % detail_atlases[surface]) as Texture2D
+		_check("detail artwork binds without a multiplying tint: " + str(detail_atlases[surface]), material != null
+			and texture != null and material.albedo_texture == texture and material.albedo_color == Color.WHITE
+			and material.resource_name == painted_mesh.mesh.surface_get_material(surface).resource_name)
+	var rotor := painted.root.get_node("Model/airship/vector_port_hinge/rotor_port/rotor_port_mesh") as MeshInstance3D
+	var original_rotor := original.root.get_node("Model/airship/vector_port_hinge/rotor_port/rotor_port_mesh") as MeshInstance3D
+	var blade := rotor.get_active_material(0) as StandardMaterial3D
+	var fitting := painted_mesh.get_active_material(0) as StandardMaterial3D
+	_check("rotor coating is isolated from shared structural aluminium", rotor.mesh == original_rotor.mesh
+		and blade != fitting and blade.metallic == 0.0 and fitting.metallic > 0.0
+		and rotor.mesh.surface_get_material(0) == original_rotor.get_active_material(0))
+	var glazing := painted_mesh.get_active_material(7) as StandardMaterial3D
+	_check("smoked glazing keeps its transparent source mode", glazing != null
+		and glazing.transparency == (original_mesh.get_active_material(7) as StandardMaterial3D).transparency
+		and glazing.albedo_color.a > 0.0 and glazing.albedo_color.a < 1.0)
+	for repeat in 2:
+		VehiclePaint.apply(painted.root, Catalog.STOCK_ID, "open_horizon")
+	finish = painted_mesh.get_active_material(9) as StandardMaterial3D
+	_check("repainting stays one copy deep", finish.get_meta(VehiclePaint.ORIGIN_META, null) == source
+		and not source.has_meta(VehiclePaint.ORIGIN_META) and finish.albedo_texture == atlas)
+	var preference := SceneDetail._preference
+	SceneDetail.set_preference("low")
+	var low := AirplaneBuilder.build(Catalog.STOCK_ID, NAN, {}, "open_horizon")
+	SceneDetail.set_preference(preference)
+	_check("Low builds the stock covering", not low.is_empty())
+	if not low.is_empty():
+		var low_mesh := low.root.get_node("Model/airship/airship_mesh") as MeshInstance3D
+		var low_finish := low_mesh.get_active_material(9) as StandardMaterial3D
+		_check("Low retains the atlas and dielectric finish", low_finish.albedo_texture == atlas
+			and low_finish.metallic == 0.0 and low_finish.roughness == finish.roughness)
+		_check("Low retains the gondola artwork", (low_mesh.get_active_material(11) as StandardMaterial3D).albedo_texture
+			== (painted_mesh.get_active_material(11) as StandardMaterial3D).albedo_texture)
+		low.root.free()
+	original.root.free()
+	painted.root.free()
 
 
 func _test_expected_presentation() -> void:

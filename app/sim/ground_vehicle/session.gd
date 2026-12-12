@@ -238,7 +238,7 @@ func _stage_session(vehicle_result: Dictionary, course_result: Dictionary, reque
 	if not is_finite(pose_up_delta_m):
 		return {"ok": false, "errors": PackedStringArray(["spawn CG-height adjustment must be finite"])}
 	var spawn_pose: Dictionary = staged_spawn.pose.duplicate(true)
-	var road := SimEnvironment.course_road(course_copy)
+	var road := SimEnvironment.course_road(course_copy, true)
 	var initial: Variant = _make_spawn_state(model_copy, course_copy, spawn_pose, road, pose_up_delta_m)
 	if not _state_is_valid_for_model(initial, model_copy):
 		return {"ok": false, "errors": PackedStringArray(["vehicle kernel could not initialize the selected course spawn"])}

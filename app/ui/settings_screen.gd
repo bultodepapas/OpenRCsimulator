@@ -38,6 +38,12 @@ const ShadowSettings := preload("res://render/shadow_settings.gd")
 const NATIVE_SHADOW_LIMITATION := "Native shadow coverage is experimental; some objects do not cast shadows."
 ## SA-01: Projected suppresses native maps, so it cannot give aircraft self-shadowing.
 const PROJECTED_SHADOW_LIMITATION := "Projected shadows are ground cues only: aircraft do not shade themselves, and roofs and other raised surfaces do not receive them."
+## VQ-RT-F4: the experimental ray-traced aircraft shadow (docs/plans/optional-ray-tracing.md §4.6).
+const RayTracingSettings := preload("res://render/ray_tracing/settings.gd")
+const RayTracingAdmission := preload("res://render/ray_tracing/admission.gd")
+const RAY_TRACING_TOOLTIP := "Experimental. Traces the aircraft's sun shadow on graphics cards that support ray tracing. Automatic graphics never turns it on. Changes apply at the next flight."
+const RAY_TRACING_QUALITY_TOOLTIP := "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
+const RAY_TRACING_UNTESTED := "This graphics card has not been tested with ray tracing; it may not work."
 
 signal closed
 signal presentation_changed(config: Dictionary)
@@ -137,6 +143,9 @@ var _shadow_distance_picker: OptionButton
 var _shadow_softness_picker: OptionButton
 var _shadow_cloud_picker: OptionButton
 var _shadow_info: Label
+var _ray_tracing_picker: OptionButton
+var _ray_tracing_quality_picker: OptionButton
+var _ray_tracing_info: Label
 var _lighting_quality_picker: OptionButton
 var _lighting_vfx_toggle: CheckButton
 var _lighting_flashes_toggle: CheckButton
@@ -467,6 +476,16 @@ func _build() -> void:
 	_shadow_cloud_picker = _shadow_picker("ShadowCloud", "shadow_cloud", ShadowSettings.CLOUD)
 	_add_row(_shadow_group, "Cloud shadows", _shadow_cloud_picker)
 	_set_localized_tooltip(_shadow_cloud_picker, "Removes the moving cloud shade from the ground. Clouds stay visible.")
+	# VQ-RT-F4: saved even where it cannot run (requested versus effective); a flight reads it when it starts.
+	_ray_tracing_picker = _shadow_picker("RayTracing", "ray_tracing", RayTracingSettings.MODES)
+	_add_row(_shadow_group, "Ray tracing (experimental)", _ray_tracing_picker)
+	_set_localized_tooltip(_ray_tracing_picker, RAY_TRACING_TOOLTIP)
+	_ray_tracing_quality_picker = _shadow_picker("RayTracingQuality", "ray_tracing_quality", RayTracingSettings.QUALITY)
+	_add_row(_shadow_group, "Ray-tracing quality", _ray_tracing_quality_picker)
+	_set_localized_tooltip(_ray_tracing_quality_picker, RAY_TRACING_QUALITY_TOOLTIP)
+	_ray_tracing_info = _label("", "SecondaryLabel", true)
+	_ray_tracing_info.name = "RayTracingInfo"
+	_shadow_group.add_child(_ray_tracing_info)
 	_shadow_info = _label("", "SecondaryLabel", true)
 	_shadow_info.name = "ShadowInfo"
 	_shadow_group.add_child(_shadow_info)
@@ -930,6 +949,8 @@ func _choice_caption(key: String, value: Variant) -> String:
 			far = tr("Far (600 m)")}.get(value, str(value))
 		"shadow_softness": return {auto = tr("Automatic"), hard = tr("Hard"), soft = tr("Soft")}.get(value, str(value))
 		"shadow_cloud": return {on = tr("On"), off = tr("Off")}.get(value, str(value))
+		"ray_tracing": return {off = tr("Off"), aircraft_shadows = tr("Aircraft shadows")}.get(value, str(value))
+		"ray_tracing_quality": return {low = tr("Low"), medium = tr("Medium"), high = tr("High")}.get(value, str(value))
 		"aircraft_lighting_quality": return {low = tr("Low"), standard = tr("Standard"), high = tr("High")}.get(value, str(value))
 		"lens_effects": return {off = tr("Off"), auto = tr("Automatic"), low = tr("Low"), medium = tr("Medium"),
 			high = tr("High"), ultra = tr("Ultra")}.get(value, str(value))
@@ -1198,6 +1219,7 @@ func _refresh_shadow_technique_tooltip() -> void:
 
 
 func _refresh_shadow_info() -> void:
+	_refresh_ray_tracing_info() # it depends on the drafted shadow technique too
 	if _shadow_info == null:
 		return
 	var receipt := ShadowSettings.describe()
@@ -1235,25 +1257,60 @@ func _refresh_shadow_info() -> void:
 		_shadow_info.text += "\n" + tr("Native shadows are unavailable in this graphics session; projected shadows are active.")
 
 
-## UI-24 T10 (optimization review row 5): the half-second poll keeps checking reconstruction and Reflex state,
-## but rebuilds the report only when the summary or the diagnostics are visible, not under another tab or screen.
-func _graphics_report_visible() -> bool:
-	return _graphics_info.is_visible_in_tree() \
-		or (_graphics_summary != null and _graphics_summary.is_visible_in_tree())
+## VQ-RT-F4: requested and effective ray tracing for the next airplane flight, with the primary reason when it would
+## not run. The request is saved either way. Off queries nothing (render/ray_tracing/admission.gd). While this build
+## delivers no ray-traced effect the rows are hidden and unfocusable; the saved keys still load, save and reset.
+func _refresh_ray_tracing_info() -> void:
+	if _ray_tracing_info == null:
+		return
+	var offered := RayTracingSettings.any_delivered()
+	for picker: OptionButton in [_ray_tracing_picker, _ray_tracing_quality_picker]:
+		(picker.get_parent() as Control).visible = offered
+		picker.focus_mode = Control.FOCUS_ALL if offered else Control.FOCUS_NONE
+	_ray_tracing_info.visible = offered
+	if not offered:
+		_ray_tracing_info.text = ""
+		return
+	var request := RayTracingSettings.normalize(_draft)
+	_ray_tracing_quality_picker.disabled = request.ray_tracing == "off"
+	var native := bool(ShadowSettings.resolve(_draft, RenderingServer.get_current_rendering_method(), false).effective.native)
+	var resolved := RayTracingAdmission.resolve(request, "fixed_wing", native)
+	var receipt := RayTracingSettings.describe(resolved)
+	var lines := PackedStringArray([tr("Ray tracing: Requested %s → Active %s") % [
+		_choice_caption("ray_tracing", receipt.requested_mode), _choice_caption("ray_tracing", receipt.effective_mode)]])
+	if request.ray_tracing != "off":
+		if not str(receipt.reason).is_empty():
+			lines.append(tr(RayTracingSettings.reason_text(str(receipt.reason))))
+		# Only where it would run: an untested card is labelled, a refused one already has its reason.
+		if not bool(receipt.tested_hardware) and RayTracingAdmission.may_start(resolved):
+			lines.append(tr(RAY_TRACING_UNTESTED))
+		lines.append(tr("Changes apply at the next flight."))
+	_ray_tracing_info.text = "\n".join(lines)
 
 
+## Poll the live controls on every tab. Only build the diagnostic text while Details is open.
 func _refresh_graphics_info() -> void:
-	if not is_inside_tree() or _graphics_info == null or not _graphics_report_visible():
+	if not is_inside_tree() or _graphics_info == null:
+		return
+	var details_visible := _graphics_info.is_visible_in_tree()
+	var summary_visible := _graphics_summary != null and _graphics_summary.is_visible_in_tree()
+	if not details_visible and not summary_visible:
 		return
 	# SC-BIRD: one line (the renderer name moved to the tooltip) so the Graphics page, with its Birds row, still fits
 	# at 1080p; it ends with the effective VSync state.
-	_graphics_info.tooltip_text = tr("The driver or desktop compositor may override VSync.") + "\n" \
+	var tooltip := tr("The driver or desktop compositor may override VSync.") + "\n" \
 		+ tr("Renderer: %s") % RenderingServer.get_current_rendering_method() + "\n" + _automatic_graphics_text()
-	_graphics_info.text = tr("Graphics mode: %s") % (tr("High") if HighGraphics.active() else tr("Standard")) \
+	var summary := tr("Graphics mode: %s") % (tr("High") if HighGraphics.active() else tr("Standard")) \
 		+ " · " + tr("Output: %d × %d · VSync: %s") % [get_window().size.x, get_window().size.y,
 		tr("On") if DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED else tr("Off")]
+	if summary_visible:
+		_graphics_summary.text = summary
+		_graphics_summary.tooltip_text = tooltip
+	if not details_visible:
+		return
+	var detail := summary
 	if HighGraphics.requested() == "high" and not HighGraphics.active():
-		_graphics_info.text += "\n" + tr("High is unavailable with the current renderer. Standard remains active.")
+		detail += "\n" + tr("High is unavailable with the current renderer. Standard remains active.")
 	var requested := str(_draft.get("reconstruction", "native"))
 	var viewport := get_viewport()
 	var capabilities := Reconstruction.capabilities_for_viewport(viewport)
@@ -1262,26 +1319,25 @@ func _refresh_graphics_info() -> void:
 	var output_size := Reconstruction.viewport_output_size(viewport)
 	var scale := float(active_policy.get("scale", 1.0))
 	var input_size := Reconstruction.nominal_input_size(output_size, scale)
-	_graphics_info.text += "\n" + tr("Reconstruction: Requested %s → Active %s") % [
+	detail += "\n" + tr("Reconstruction: Requested %s → Active %s") % [
 		_choice_caption("reconstruction", requested), tr("Unconfirmed") if active_policy.get("execution_status", "") == "unverified_trial" \
 		else _choice_caption("reconstruction", effective)]
 	if output_size.x > 0 and output_size.y > 0:
-		_graphics_info.text += "\n" + tr("Estimated 3D input: %d × %d → Output: %d × %d") % [
+		detail += "\n" + tr("Estimated 3D input: %d × %d → Output: %d × %d") % [
 			input_size.x, input_size.y, output_size.x, output_size.y]
 	if bool(active_policy.get("fallback", false)):
 		var reason := str(active_policy.get("fallback_reason", ""))
-		_graphics_info.text += "\n" + _reconstruction_fallback_text(requested, reason)
+		detail += "\n" + _reconstruction_fallback_text(requested, reason)
 	var reflex_requested := str(_draft.get("nvidia_reflex", NvidiaReflex.DEFAULT_MODE))
 	var reflex := NvidiaReflex.describe(reflex_requested)
-	_graphics_info.text += "\n" + tr("Reflex: Requested %s → SDK accepted %s") % [
+	detail += "\n" + tr("Reflex: Requested %s → SDK accepted %s") % [
 		_choice_caption("nvidia_reflex", reflex_requested), _choice_caption("nvidia_reflex", reflex.accepted)]
 	if not reflex.available and reflex_requested != "off":
-		_graphics_info.text += "\n" + _reflex_unavailable_text(str(reflex.reason))
+		detail += "\n" + _reflex_unavailable_text(str(reflex.reason))
 	elif reflex.pending:
-		_graphics_info.text += "\n" + tr("Reflex mode change is waiting for the next frame.")
-	if _graphics_summary != null:
-		_graphics_summary.text = _graphics_info.text.get_slice("\n", 0)
-		_graphics_summary.tooltip_text = _graphics_info.tooltip_text
+		detail += "\n" + tr("Reflex mode change is waiting for the next frame.")
+	_graphics_info.text = detail
+	_graphics_info.tooltip_text = tooltip
 
 
 ## VQ-07h-A7: Automatic's choice for this GPU, how far its estimate is trusted and the first-flight measurement.
@@ -1441,7 +1497,13 @@ func keep_changes() -> void:
 			_set_status("save_error", err)
 			feedback_requested.emit(&"reject")
 			return
+		var ray_tracing_was := str(_saved.get("ray_tracing", "off"))
 		_saved = _draft.duplicate(true)
+		# VQ-RT-F4: keeping ray tracing Off clears a crash latch, so the player can try it again. Like the calibration
+		# file below, only the production profile owns the latch.
+		if ray_tracing_was != "off" and str(_saved.get("ray_tracing", "off")) == "off" \
+				and display_preferences.path == Preferences.DEFAULT_PATH + ".display":
+			RayTracingAdmission.close_latch()
 		_cancel_trial_draw_wait()
 		_trial_deadline_msec = 0
 		_trial_first_deadline_msec = 0
@@ -1541,6 +1603,8 @@ func _sync_controls() -> void:
 	_select_metadata(_shadow_distance_picker, _draft.get("shadow_distance", DisplayPreferences.DEFAULTS.shadow_distance))
 	_select_metadata(_shadow_softness_picker, _draft.get("shadow_softness", DisplayPreferences.DEFAULTS.shadow_softness))
 	_select_metadata(_shadow_cloud_picker, _draft.get("shadow_cloud", DisplayPreferences.DEFAULTS.shadow_cloud))
+	_select_metadata(_ray_tracing_picker, _draft.get("ray_tracing", DisplayPreferences.DEFAULTS.ray_tracing))
+	_select_metadata(_ray_tracing_quality_picker, _draft.get("ray_tracing_quality", DisplayPreferences.DEFAULTS.ray_tracing_quality))
 	_refresh_shadow_info()
 	_select_metadata(_lighting_quality_picker, _draft.get("aircraft_lighting_quality", "standard"))
 	_lighting_vfx_toggle.set_pressed_no_signal(bool(_draft.get("aircraft_lighting_show_vfx", true)))
@@ -1863,6 +1927,7 @@ func _refresh_translated_text() -> void:
 	for entry: Array in [[_resolution_picker, "window_resolution"], [_fps_picker, "max_fps"], [_vsync_picker, "vsync_mode"], [_msaa_picker, "msaa_3d"], [_render_scale_picker, "render_scale"], [_reconstruction_picker, "reconstruction"], [_reflex_picker, "nvidia_reflex"], [_scene_detail_picker, "scene_detail"], [_aircraft_detail_picker, "aircraft_detail"], [_flag_animation_picker, "flag_animation"], [_birds_picker, "birds"], [_runway_meadow_picker, "runway_meadow"], [_tree_detail_picker, "tree_detail"], [_ground_detail_picker, "ground_detail"], [_rc_track_picker, "rc_track"],
 			[_shadow_quality_picker, "shadow_quality"], [_shadow_technique_picker, "shadow_technique"],
 			[_shadow_cue_picker, "shadow_aircraft_cue"], [_shadow_distance_picker, "shadow_distance"], [_shadow_softness_picker, "shadow_softness"], [_shadow_cloud_picker, "shadow_cloud"],
+			[_ray_tracing_picker, "ray_tracing"], [_ray_tracing_quality_picker, "ray_tracing_quality"],
 			[_lighting_quality_picker, "aircraft_lighting_quality"],
 			[_camera_view_picker, "camera_view"], [_camera_fov_picker, "camera_fov"], [_camera_zoom_picker, "camera_zoom"], [_camera_magnifier_picker, "camera_magnifier"], [_camera_aids_picker, "camera_aids"], [_camera_chase_picker, "camera_chase_distance"], [_camera_sensitivity_picker, "camera_sensitivity"]]:
 		var picker: OptionButton = entry[0]

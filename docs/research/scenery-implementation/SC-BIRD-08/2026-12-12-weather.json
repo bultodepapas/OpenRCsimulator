@@ -1,0 +1,68 @@
+{
+  "date_utc": "2026-12-12",
+  "host": "Megatron Linux VM, i5-10500, CPU 8, nice 8. Shared host with other jobs running.",
+  "engine": "Godot 4.8.beta2.official.cafc17a19",
+  "baseline": "dd8166956",
+  "candidate_sha256": {
+    "atmosphere.gd": "43187af74ffb5128d2e5c465e5a4a3242a58a89d70fb706fc522e5a7a79904ab",
+    "birds.gd": "027fcab3bab62ff1a39b5594549f1e84bcc86b6ea89147701866a17cfb268b79",
+    "bird_data.gd": "8174987fca5cc411fc0294ba9ccea272db233ecc4811b999806fbb2fe47e23d1",
+    "bird_director.gd": "8a1d3a0f1dedfee63e45bd26dc812cc7cfbe2ff35316145f30d165a49e0a78a9",
+    "bird_planform.gd": "9f49730687580981ff7e05a04920a0a14fac4a6379e57f7f79a37c925384c7d2",
+    "bird_tracks.gd": "2ad9ba61259bb127105f7332a7edc6b85bd2f87c600b188aed8a417a555046b4",
+    "birds_runtime.gd": "793a5739ee089f6f94f0dbaa37bef8075e25322df2809f5a366ace76846c5960",
+    "sky_birds.gdshader": "3a1b6702c5c3292b9ee86e5f3c1d87bcbceeacb35646d45ae48ba14136f3f9ba",
+    "test_birds.gd": "2e62d4957c119205428ad89c8a63f3f75e4596ba389944ee09d862b3fb747f9a",
+    "birds_off_pair.gd": "6f2fda8b6a9add0faf18ddab0bbd3e6b365127e4aaaf78ec70f014e05d3e046f",
+    "birds.json": "2df7fff705ef6b11bb1b5a42e2224f2a8e6c5d936c1efb6bf134176825eb5a42"
+  },
+  "probe": "research/performance/birds_off_pair.gd",
+  "baseline_setup": "Copy app/scenery/birds.gd, the five .gd files and sky_birds.gdshader in app/scenery/birds/, and app/render/atmosphere.gd from the baseline into one isolated directory. Redirect their mutual res:// paths to the absolute copies. Leave all other inputs shared.",
+  "arguments": "Pass the isolated birds.gd path after --. Repeat with --storm (electrical_storm, three cloud layers) and --transitions-only.",
+  "scope": "High detail. 60 Hz synthetic clock, 600 warmup and 24000 measured polls. Baseline first on even pairs starting at zero. Headless elapsed microseconds per batch, including loop and sampling. No flight or GPU timing.",
+  "checks": "Matched conditions, visible counts and per-bird states at noon. Matched every change frame, count and state for sunset and reversals.",
+  "pixels": "1920x1080 OpenGL Compatibility, Mesa llvmpipe. Isolated stock layer, first visible bird per flock at solar elevations 45 and 4 degrees. Clock 1000 s and 12 s after Off. All 14 views across five species matched byte for byte and differed from hidden controls.",
+  "stress": "24 vultures and 20 swallows, other counts unchanged. Across 640 density checks and 3000 animated sun, cloud and preference changes, 64 birds peaked at 994 primitives. A 50-phase alternating-turn test matched numerical integration within 1e-8 m/s\u00b2.",
+  "paired_batches": {
+    "off": {
+      "before": [67806, 78310, 85714, 73022, 69739, 57948, 74101, 66848],
+      "after": [27061, 32899, 26208, 24657, 28012, 17503, 27321, 28150]
+    },
+    "off_flow": {
+      "before": [127482, 155005, 130879, 154882, 121698, 127735, 116215, 115556],
+      "after": [109609, 97152, 62502, 90404, 80803, 86057, 81048, 118891]
+    },
+    "normal": {
+      "before": [60851, 63616, 63576, 55362, 76623, 51503, 92035, 66202],
+      "after": [30812, 29247, 25195, 26088, 28718, 30438, 20607, 22832]
+    },
+    "normal_flow": {
+      "before": [201184, 175172, 257552, 173302, 171213, 168803, 149408, 151415],
+      "after": [206515, 172331, 164727, 176854, 135327, 126998, 136309, 102980]
+    },
+    "storm_off": {
+      "before": [220538, 99870, 96191, 73600, 94520, 277664, 184213, 185230],
+      "after": [54824, 33007, 27605, 28462, 40184, 50593, 61430, 45992]
+    },
+    "storm_off_flow": {
+      "before": [325240, 252176, 213611, 199230, 237765, 273235, 201116, 182182],
+      "after": [121927, 159761, 81999, 127440, 94387, 113650, 173233, 136413]
+    },
+    "storm_normal": {
+      "before": [102722, 96633, 90720, 86153, 82400, 88202, 89822, 87724],
+      "after": [27345, 45344, 27174, 27775, 27798, 27604, 28589, 26001]
+    },
+    "storm_normal_flow": {
+      "before": [342811, 310877, 294132, 386850, 311755, 302174, 267598, 305209],
+      "after": [180755, 133157, 138498, 293787, 164388, 205436, 220680, 187743]
+    },
+    "reversals": {
+      "before": [198114, 218968, 154669, 165667, 199478, 295906, 304077, 197821],
+      "after": [134564, 97908, 147626, 156981, 144150, 157936, 166590, 169730]
+    },
+    "sunset": {
+      "before": [414598, 459853, 379710, 428941, 345997, 381315, 397929, 339271],
+      "after": [328957, 395620, 312573, 344209, 349378, 332543, 311206, 304125]
+    }
+  }
+}

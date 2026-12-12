@@ -4,6 +4,7 @@ extends SceneTree
 
 const FieldLoader := preload("res://data/field_loader.gd")
 const Meadow := preload("res://scenery/runway_meadow.gd")
+const Palette := preload("res://scenery/palette.gd")
 const NearGrass := preload("res://render/near_grass.gd")
 const GrassMask := preload("res://render/landscape_upgrade/scenery_grass_mask.gd")
 const Clock := preload("res://render/shader_clock.gd")
@@ -31,12 +32,11 @@ func _initialize() -> void:
 	var balanced := Meadow.layout(field, "balanced")
 	var low := Meadow.layout(field, "low")
 	_check("layout is non-empty", high.size() > 1000, str(high.size()))
-	_check("layout is deterministic", _keys(high) == _keys(repeat))
+	_check("layout is deterministic", var_to_bytes(high) == var_to_bytes(repeat))
 	_check("quality tiers shrink", low.size() < balanced.size() and balanced.size() < high.size(),
 		"%d/%d/%d" % [low.size(), balanced.size(), high.size()])
-	var high_keys := _key_set(high)
-	_check("balanced is a nested subset of high", _subset(balanced, high_keys))
-	_check("low is a nested subset of high", _subset(low, high_keys))
+	_check_tier(high, balanced, "balanced")
+	_check_tier(high, low, "low")
 
 	var triangles := 0
 	var species: Dictionary = {}
@@ -83,6 +83,7 @@ func _initialize() -> void:
 				and float(plant.east) >= -10.0 and float(plant.east) <= 10.0:
 			inside += 1
 	_check("exclusion masks are honoured", inside == 0 and masked.size() < high.size(), str(inside))
+	_check_tier(masked, Meadow.layout(field, "low", [mask]), "low")
 
 	_test_layout_cache(field)
 	var root := Meadow.build(field, "low")
@@ -221,25 +222,21 @@ func _test_grass_height_transition() -> void:
 			Meadow._grass_height_scale(translated, 148.25, -82.75)))
 
 
-func _keys(plants: Array[Dictionary]) -> Array:
-	var result: Array = []
-	for plant: Dictionary in plants:
-		result.append("%d:%s:%.4f:%.4f:%.4f" % [int(plant.seed), plant.asset_id, plant.north, plant.east, plant.height_m])
-	return result
-
-
-func _key_set(plants: Array[Dictionary]) -> Dictionary:
-	var result: Dictionary = {}
-	for key: String in _keys(plants):
-		result[key] = true
-	return result
-
-
-func _subset(plants: Array[Dictionary], superset: Dictionary) -> bool:
-	for key: String in _keys(plants):
-		if not superset.has(key):
-			return false
-	return true
+## Recreate the original post-cap filter from High. Colony seeds encode cell * 32 + member.
+func _check_tier(high: Array[Dictionary], actual: Array[Dictionary], quality: String) -> void:
+	var threshold := sqrt(float(Meadow.QUALITY_FRACTION[quality]))
+	var expected: Array[Dictionary] = []
+	for plant: Dictionary in high:
+		var seed := int(plant.seed) - Meadow.SEED
+		var scatter: bool = plant.colony == "scatter"
+		var cell := seed if scatter else seed >> 5
+		if Palette.hash01(Meadow.SEED, cell, 4) >= threshold:
+			continue
+		if not scatter and (seed & 31) != 0 and Palette.hash01(Meadow.SEED, seed, 18) >= threshold:
+			continue
+		expected.append(plant)
+	_check("%s keeps the ordered High records after species caps" % quality,
+		var_to_bytes(actual) == var_to_bytes(expected))
 
 
 func _check(label: String, condition: bool, detail: String = "") -> void:

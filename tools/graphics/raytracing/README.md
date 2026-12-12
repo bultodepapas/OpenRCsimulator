@@ -1,0 +1,50 @@
+# Ray-tracing engine lane (VQ-RT-E)
+
+The official engine can trace ray queries from compute passes, which is enough for the composited aircraft shadow. Putting ray-traced visibility inside the renderer's own lighting needs a patched engine. This directory holds that lane: the pinned source, an ordered patch set and the build wrapper. The [plan](../../../docs/plans/optional-ray-tracing.md#47-engine-lane) owns scope and gates; the [baseline record](../../../docs/research/ray-tracing/VQ-RT-E1/README.md) shows what an unpatched lane build reproduces.
+
+## Build
+
+```sh
+tools/graphics/raytracing/build_lane.sh <work-dir> [editor|template_release]
+```
+
+- The first run makes `<work-dir>/godot`, a shallow checkout of the pinned commit `cafc17a192acf67903910a68aeb3c076c0907a4b`.
+- Every `patches/*.patch` is applied in name order to a clean tree before each build. With no patches the result must behave like the official engine.
+- The build log is `<work-dir>/build-<target>.log`. It starts with the pin and the applied patches with their hashes.
+- The script stops the build when any hardware temperature sensor reaches 80 °C.
+- Debian packages needed: `build-essential scons pkg-config python3-zstandard` and the X11, Wayland, audio and udev development packages that Godot's Linux guide lists.
+- AccessKit is disabled because it needs a separately downloaded SDK. It does not affect rendering.
+
+### Build on Windows
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\graphics\raytracing\build_lane.ps1 [-WorkDir F:\openrc-rt-lane] [-Target editor|template_release] [-Jobs 8] [-Extra "scons arguments"]
+```
+
+- `C:` stays free. The work directory defaults to `F:\openrc-rt-lane`, then `U:`, then `D:`; the script refuses `C:`.
+- It makes the same pinned shallow checkout, applies the same patches with `git apply --check` first, and writes `<WorkDir>\build-<target>.log` with the pin and patch hashes. The exit code is SCons' exit code.
+- Needed: Git, Python 3.11+, Visual Studio 2026 with C++ tools and the Windows SDK, and `python -m pip install scons==4.10.1`. SCons finds Visual Studio itself, as in [`native/build.py`](../native/build.py).
+- It uses `platform=windows arch=x86_64 d3d12=no angle=no accesskit=no winrt=no debug_symbols=no`, the same disabled options as the native build.
+- The checkout is set to `core.autocrlf false` so the LF patches apply. There is no temperature guard on Windows.
+- Not yet run on the workstation.
+
+A full editor build took 19 minutes with four jobs on a Ryzen 5 5500. Later builds reuse the objects.
+
+## Patches
+
+| Patch | Adds | Evidence |
+| --- | --- | --- |
+| `0001-openrc-rt-sun-visibility.patch` | The startup setting `rendering/openrc/ray_tracing/scene_queries`, the TLAS and parameter bindings in the Forward+ scene shader, the sun's traced visibility in the directional-light loop, and `RenderingServer.openrc_rt_is_available`, `openrc_rt_set_scene`, `openrc_rt_get_status` | [E3](../../../docs/research/ray-tracing/VQ-RT-E3/README.md) |
+| `0002-openrc-rt-light-visibility.patch` | Traced visibility for listed omni and spot lights, and `RenderingServer.openrc_rt_set_lights` | [N1](../../../docs/research/ray-tracing/VQ-RT-N1/README.md) |
+| `0003-openrc-rt-lean-idle.patch` | A specialization constant that removes the ray-query code from pipelines while nothing is traced; capped ray-origin offset; `active` in the status | [E3](../../../docs/research/ray-tracing/VQ-RT-E3/README.md#after-patch-0003) |
+| `0004-openrc-rt-ambient-visibility.patch` | Ray-traced ambient occlusion joined with the screen-space term, and `RenderingServer.openrc_rt_set_ambient` | [O1](../../../docs/research/ray-tracing/VQ-RT-O1/README.md) |
+| `0005-openrc-rt-idle-cost.patch` | Teaches the engine's vendored SPIR-V specializer (`thirdparty/re-spirv`) the ray-query instructions, so scene shaders that declare them are still specialized and pruned. Without it every scene pipeline fell back to unspecialized code while the startup setting was on. SHA-256 `de26d210…a87105c` | [E3](../../../docs/research/ray-tracing/VQ-RT-E3/README.md#patch-0005-the-idle-cost) |
+| `0006-openrc-rt-engine-caster-scene.patch` | Stage 1 of the engine-owned caster scene: `instance_set_openrc_rt_caster`, `openrc_rt_set_engine_scene`, BLAS from the raster buffers, a TLAS per frame and 16 engine-computed bounds. Builds and works; one validation error open | [E4](../../../docs/research/ray-tracing/VQ-RT-E4/README.md) |
+
+With the startup setting off, a build with patches 0001–0006 gave a byte-identical game capture to the official engine and passed the known-answer fixture.
+
+## Rules
+
+- One patch per seam, numbered, each also offered upstream where it is a general fix.
+- A lane build is a different engine from the official one. Before it ships it needs its own native-kernel, replay and package checks, like the other custom-engine products under [`tools/graphics/`](../README.md).
+- Run GPU checks through [`run_gpu_fixture.sh`](../../../research/performance/raytracing/README.md#guarded-runner).

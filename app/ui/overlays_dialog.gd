@@ -5,6 +5,9 @@ extends CanvasLayer
 const Screen := preload("res://ui/screen.gd")
 const Widgets := preload("res://ui/widgets.gd")
 const Settings := preload("res://render/overlays/overlay_settings.gd")
+const Faces := preload("res://render/overlays/transmitter_faces.gd")
+const Transmitter := preload("res://render/overlays/transmitter.gd")
+const UiTheme := preload("res://ui/ui_theme.gd")
 const UiInput := preload("res://ui/ui_input.gd")
 const KeyLabels := preload("res://ui/key_labels.gd")
 
@@ -78,7 +81,9 @@ const COMMON_WIDGET_HELP := "Unlocked: drag the header to move; double-click to 
 const HELP_SCROLL_HINT := "Focus the description to scroll with arrows or %s / %s."
 const PRESET_NAMES := { off = "Off", pilot = "Pilot", full = "Full", developer = "Developer", player = "Player", instruments = "All instruments", cockpit = "Classic cockpit", navigation = "RC navigation", training = "Training", custom = "Custom" }
 const UNIT_NAMES := { auto = "By language", metric = "Metric (km/h, m)", imperial = "Imperial (mph, ft)", si = "SI (m/s, m)" }
-const RADIO_NAMES := { jeti_ds24_ii = "JETI DS-24 II", radiolink_t16d = "Radiolink T16D" }
+const RADIO_PAGE_NAMES := {"controls": "Controls", "flight": "Flight", "power": "Power"}
+const OTHER_TAB := 4
+const TEST_POSITIONS := [Vector2.ZERO, Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2.ZERO]
 const WIDGET_BACKGROUND_NAMES := ["Light", "Balanced", "Solid"]
 
 var manager: CanvasLayer
@@ -87,6 +92,17 @@ var preset_picker: OptionButton
 var units_picker: OptionButton
 var mode_picker: OptionButton
 var radio_picker: OptionButton
+var radio_page_picker: OptionButton
+var radio_preview: PanelContainer
+var radio_test_button: Button
+var _radio_row: BoxContainer
+var _radio_holder: Control
+var _radio_reading: Label
+var _radio_status: Label
+var _radio_pending := ""
+var _radio_shortcut := false
+var _motion_step := -1
+var _motion_tween: Tween
 var widget_size_picker: OptionButton
 var widget_background_picker: OptionButton
 var session_scope_picker: OptionButton
@@ -124,10 +140,11 @@ var _scroll_input_generation := 0
 var _manual_scroll_after_focus := false
 
 
-func _init(overlay_manager: CanvasLayer, flight: Node = null) -> void:
+func _init(overlay_manager: CanvasLayer, flight: Node = null, focus_radio := false) -> void:
 	name = "OverlaysDialog"
 	layer = LAYER
 	manager = overlay_manager
+	_radio_shortcut = focus_radio
 	var screen := Screen.mount(self, "Modal")
 	_screen = screen
 	screen.dismiss_option_popup_first = true
@@ -297,6 +314,7 @@ func _init(overlay_manager: CanvasLayer, flight: Node = null) -> void:
 	other_page.visible = false
 	pages.add_child(other_page)
 	_pages.append(other_page)
+	_build_radio_picker(other_page)
 	other_page.add_child(Widgets.label(tr("Other overlays & diagnostics"), "SectionLabel", true, false))
 	var grid := GridContainer.new()
 	_switch_grid = grid
@@ -375,20 +393,6 @@ func _init(overlay_manager: CanvasLayer, flight: Node = null) -> void:
 		other_page.add_child(Widgets.label(tr("For filming stick-to-screen delay. White means the raw axis is at or above the threshold; this does not display milliseconds."), "SecondaryLabel", true, false))
 	manager.settings_changed.connect(func(_settings: Dictionary) -> void: _sync())
 
-	radio_picker = _picker(other_page, tr("Radio appearance"), "RadioAppearance")
-	for model: String in Settings.RADIO_MODELS:
-		radio_picker.add_item(RADIO_NAMES[model])
-	radio_picker.item_selected.connect(func(index: int) -> void:
-		if not _syncing:
-			manager.set_radio_model(Settings.RADIO_MODELS[index]))
-
-	mode_picker = _picker(other_page, tr("Stick mode"), "StickMode")
-	mode_picker.add_item(tr("Mode 1 (throttle right)"))
-	mode_picker.add_item(tr("Mode 2 (throttle left)"))
-	mode_picker.item_selected.connect(func(index: int) -> void:
-		if not _syncing:
-			manager.set_stick_mode(index + 1))
-
 	# Keep the last focused row clear of the scroll viewport's clipped edge.
 	var scroll_end := Control.new()
 	scroll_end.custom_minimum_size.y = 12.0
@@ -434,9 +438,13 @@ func _init(overlay_manager: CanvasLayer, flight: Node = null) -> void:
 func _ready() -> void:
 	_resize_layout()
 	if DisplayServer.has_feature(DisplayServer.FEATURE_SUBWINDOWS):
-		for picker: OptionButton in [preset_picker, units_picker, radio_picker, mode_picker, widget_size_picker, widget_background_picker, session_scope_picker, warning_limit_picker, warning_motion_picker]:
+		for picker: OptionButton in [preset_picker, units_picker, radio_picker, radio_page_picker, mode_picker, widget_size_picker, widget_background_picker, session_scope_picker, warning_limit_picker, warning_motion_picker]:
 			picker.get_popup().force_native = true # as the time-of-day dialog: avoids embedded-popup teardown errors
-	preset_picker.grab_focus.call_deferred()
+	if _radio_shortcut:
+		tab_bar.current_tab = OTHER_TAB
+		radio_picker.grab_focus.call_deferred()
+	else:
+		preset_picker.grab_focus.call_deferred()
 
 
 func _resize_layout() -> void:
@@ -452,6 +460,7 @@ func _resize_layout() -> void:
 	_training_grid.columns = 1 if stacked else 2
 	for row in _picker_rows:
 		row.vertical = stacked
+	_radio_row.vertical = available.x < 680
 	# Large text on short windows, or while help is open, puts these choices in
 	# the scrolling body so the focused switch and explanation can remain visible.
 	var scroll_header := stacked and (available.y < 800.0 or (_help_scroll != null and _help_scroll.visible))
@@ -482,9 +491,171 @@ func _on_tab_changed(index: int) -> void:
 		var active := page_index == index
 		_pages[page_index].visible = active
 		_set_page_focusability(_pages[page_index], active)
+	_show_radio_preview(index == OTHER_TAB)
 	_scroll.scroll_vertical = 0
 	if focused != null and not focused.is_visible_in_tree():
 		tab_bar.grab_focus()
+
+
+func _build_radio_picker(column: VBoxContainer) -> void:
+	_radio_row = BoxContainer.new()
+	_radio_row.add_theme_constant_override("separation", 16)
+	column.add_child(_radio_row)
+	var choices := VBoxContainer.new()
+	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	choices.add_theme_constant_override("separation", 6)
+	_radio_row.add_child(choices)
+	radio_picker = _picker(choices, tr("Radio appearance"), "RadioAppearance")
+	radio_picker.accessibility_name = tr("Radio appearance")
+	for id: String in Settings.RADIO_MODELS:
+		radio_picker.add_item(Faces.title(id))
+	Widgets.fit_option_popup(radio_picker)
+	radio_picker.item_selected.connect(func(index: int) -> void:
+		if not _syncing:
+			_end_motion_test(true)
+			var model: String = Settings.RADIO_MODELS[index]
+			_radio_pending = model if model != manager.settings.radio_model else ""
+			_radio_status.text = tr("Loading…")
+			_radio_status.visible = not _radio_pending.is_empty()
+			radio_test_button.disabled = _radio_status.visible
+			manager.set_radio_model(model))
+	manager.radio_load_failed.connect(_radio_failed)
+
+	radio_page_picker = _picker(choices, tr("Screen page"), "RadioPage")
+	radio_page_picker.accessibility_name = tr("Screen page")
+	for page: String in Settings.RADIO_PAGES:
+		radio_page_picker.add_item(tr(RADIO_PAGE_NAMES[page]))
+	radio_page_picker.item_selected.connect(func(index: int) -> void:
+		if not _syncing:
+			_end_motion_test(true)
+			manager.set_radio_page(Settings.RADIO_PAGES[index]))
+	mode_picker = _picker(choices, tr("Stick mode"), "StickMode")
+	mode_picker.accessibility_name = tr("Stick mode")
+	mode_picker.add_item(tr("Mode 1 (throttle right)"))
+	mode_picker.add_item(tr("Mode 2 (throttle left)"))
+	mode_picker.item_selected.connect(func(index: int) -> void:
+		if not _syncing:
+			_end_motion_test(true)
+			manager.set_stick_mode(index + 1))
+	_radio_status = Widgets.label("", "SecondaryLabel", true, false)
+	_radio_status.hide()
+	choices.add_child(_radio_status)
+	_radio_reading = Widgets.label("", "SecondaryLabel", true, false)
+	_radio_reading.name = "RadioScreenReading"
+	choices.add_child(_radio_reading)
+	radio_test_button = Widgets.button(tr("Test motion"), "", "TestRadioMotion")
+	radio_test_button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	radio_test_button.pressed.connect(_test_motion)
+	choices.add_child(radio_test_button)
+	var center := CenterContainer.new()
+	_radio_row.add_child(center)
+	_radio_holder = Control.new()
+	_radio_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center.add_child(_radio_holder)
+
+
+func _radio_failed(model: String) -> void:
+	_radio_pending = ""
+	radio_test_button.disabled = false
+	radio_picker.select(Settings.RADIO_MODELS.find(manager.settings.radio_model))
+	_radio_status.text = tr("Could not load the %s faceplate.") % Faces.title(model)
+	_radio_status.show()
+
+
+func _show_radio_preview(on: bool) -> void:
+	if not on:
+		if is_instance_valid(radio_preview):
+			_leave_radio_picker()
+			_radio_holder.remove_child(radio_preview)
+			radio_preview.queue_free()
+			radio_preview = null
+		return
+	if is_instance_valid(radio_preview) or not is_inside_tree():
+		return
+	# Thumbnail textures are tiny and shared. Full-size art is shared with the flight's manager.
+	if radio_picker.get_item_icon(0) == null:
+		for i in Settings.RADIO_MODELS.size():
+			radio_picker.set_item_icon(i, Faces.thumbnail(Settings.RADIO_MODELS[i]))
+	radio_preview = Transmitter.new()
+	radio_preview.name = "RadioPreview"
+	radio_preview.title_label.get_parent().hide()
+	radio_preview.footer.hide()
+	_radio_holder.add_child(radio_preview)
+	radio_preview.scale = Vector2.ONE * 1.25
+	radio_preview.minimum_size_changed.connect(_size_radio_preview)
+	radio_preview.screen_updated.connect(_update_radio_reading)
+	manager.set_radio_preview(radio_preview)
+	_size_radio_preview()
+	_update_radio_reading()
+
+
+func _size_radio_preview() -> void:
+	radio_preview.reset_size()
+	_radio_holder.custom_minimum_size = (radio_preview.size * radio_preview.scale).ceil()
+
+
+func _update_radio_reading() -> void:
+	_radio_reading.text = radio_preview.screen_summary()
+
+
+func _test_motion() -> void:
+	if not is_instance_valid(radio_preview):
+		return
+	if _motion_step < 0:
+		# The sample below belongs to the dialog alone. Reattach to recover the held flight sample.
+		manager.set_radio_preview(null)
+		_motion_step = 0
+		if not UiTheme.reduced_motion:
+			radio_test_button.text = tr("End test")
+			_motion_tween = create_tween()
+			_motion_tween.tween_method(_draw_test_position, 0.0, float(TEST_POSITIONS.size() - 1), 2.5)
+			_motion_tween.tween_callback(_end_motion_test.bind(true))
+			return
+	elif _motion_tween != null or _motion_step == TEST_POSITIONS.size() - 1:
+		_end_motion_test(true)
+		return
+	else:
+		_motion_step += 1
+	_draw_test_position(float(_motion_step))
+	radio_test_button.text = tr("End test") if _motion_step == TEST_POSITIONS.size() - 1 else tr("Next position")
+
+
+func _draw_test_position(phase: float) -> void:
+	var index := mini(floori(phase), TEST_POSITIONS.size() - 1)
+	var point: Vector2 = TEST_POSITIONS[index].lerp(TEST_POSITIONS[mini(index + 1, TEST_POSITIONS.size() - 1)], phase - index)
+	var sticks := {roll = point.x, pitch = point.y, yaw = -point.x, throttle = (1.0 - point.y) * 0.5}
+	radio_preview.refresh(sticks, {}, manager.settings.stick_mode, true)
+	radio_preview.set_test_lamps(index == 1 or index == 2)
+
+
+func _end_motion_test(restore: bool) -> void:
+	if _motion_step < 0:
+		return
+	_motion_step = -1
+	if _motion_tween != null:
+		_motion_tween.kill()
+		_motion_tween = null
+	radio_test_button.text = tr("Test motion")
+	radio_preview.set_test_lamps(false)
+	if restore:
+		manager.set_radio_preview(radio_preview)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(radio_preview) and is_instance_valid(manager):
+		_leave_radio_picker()
+
+
+func _leave_radio_picker() -> void:
+	_end_motion_test(false)
+	manager.set_radio_preview(null)
+	if _radio_pending.is_empty():
+		return
+	_radio_pending = ""
+	manager.cancel_radio_picker_request()
+	radio_picker.select(Settings.RADIO_MODELS.find(manager.settings.radio_model))
+	_radio_status.hide()
+	radio_test_button.disabled = false
 
 
 func _description(id: String) -> String:
@@ -788,7 +959,13 @@ func _sync() -> void:
 		switches[id].set_pressed_no_signal(settings.visible.has(id))
 	lock_switch.set_pressed_no_signal(bool(settings.get("layout_locked", false)))
 	units_picker.select(Settings.Units.SYSTEMS.find(settings.units))
-	radio_picker.select(Settings.RADIO_MODELS.find(settings.radio_model))
+	if _radio_pending == settings.radio_model:
+		_radio_pending = ""
+		_radio_status.hide()
+		radio_test_button.disabled = false
+	_end_motion_test(true)
+	radio_picker.select(Settings.RADIO_MODELS.find(settings.radio_model if _radio_pending.is_empty() else _radio_pending))
+	radio_page_picker.select(Settings.RADIO_PAGES.find(settings.get("radio_page", "controls")))
 	mode_picker.select(int(settings.stick_mode) - 1)
 	_syncing = false
 

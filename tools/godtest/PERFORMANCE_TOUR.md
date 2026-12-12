@@ -25,6 +25,8 @@ The [implementation follow-up](../../docs/research/god-test/2026-11-21-measureme
 records the corrected guards and their offline verification; it does not implement
 the revised scenic/crash sequence.
 
+For the shared-field FPS comparison across fixed-wing, drone and airship activities, use [the graphics-standard campaign](README.md#commands).
+
 ## Run the complete workload
 
 Use a prepared checkout, the repository's pinned engine, and the Python environment
@@ -630,6 +632,17 @@ the next case with exit 2 and `suite.json` `stopped: {reason: "display_lost",
 after_case: N}`. Check the compositor log, then retry the suite. A Weston
 kiosk-shell crash between cases on Uranio caused the
 [2026-12-11 incident](../../docs/research/god-test/2026-12-11-head-vs-baseline.md).
+
+If a shared Linux host opens a window but times out waiting for the bridge,
+compare the engine's RSS and read-byte deltas in `resources.json` (when present)
+with the host's memory pressure and the launch cgroup's `memory.events` and
+`memory.stat`. A rising `high` count with repeated page refaults can indicate
+that a private `memory.high` setting is forcing the game to reread its working
+set. Container-reported free memory does not describe the physical host.
+Check the host's admission policy and earlier successful runs before tuning the
+launcher. Verify the repair with a rendered `run startup` and then a short
+`run loading` on the same GPU and display settings before repeating the tour.
+The [Megatron recovery measurements](../../docs/research/god-test/2026-12-11-megatron-graphics-recovery.md) show the startup, flight and camera-service observations from a shared UHD 630.
 
 Before retrying after a lost supervisor, reconcile its owned process and host
 admission. Resume retains prior attempts and matching frozen inputs; it must not

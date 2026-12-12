@@ -14021,3 +14021,99 @@ msgstr "请为此模型选择俱乐部机场或翠绿天堂。"
 
 msgid "Preparing Pontocho"
 msgstr "正在准备先斗町"
+
+msgid "Ray tracing (experimental)"
+msgstr "光线追踪（实验性）"
+
+msgid "Ray-tracing quality"
+msgstr "光线追踪质量"
+
+msgid "Aircraft shadows"
+msgstr "飞机阴影"
+
+msgid "Experimental. Traces the aircraft's sun shadow on graphics cards that support ray tracing. Automatic graphics never turns it on. Changes apply at the next flight."
+msgstr "实验性功能。在支持光线追踪的显卡上为飞机计算太阳阴影。自动图形设置永远不会开启它。更改将在下次飞行时生效。"
+
+msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
+msgstr "质量越高，追踪的光线越多，阴影边缘越平滑，GPU 耗时也越多。"
+
+msgid "This graphics card has not been tested with ray tracing; it may not work."
+msgstr "此显卡未经光线追踪测试，可能无法正常工作。"
+
+msgid "Ray tracing: Requested %s → Active %s"
+msgstr "光线追踪：请求 %s → 当前启用 %s"
+
+msgid "Changes apply at the next flight."
+msgstr "更改将在下次飞行时生效。"
+
+msgid "Ray tracing is turned off."
+msgstr "光线追踪已关闭。"
+
+msgid "This ray-tracing mode is not available in this build yet."
+msgstr "此光线追踪模式在当前游戏版本中尚不可用。"
+
+msgid "Ray tracing needs the Forward+ renderer."
+msgstr "光线追踪需要 Forward+ 渲染器。"
+
+msgid "Ray tracing is not available for this activity yet."
+msgstr "此活动尚不支持光线追踪。"
+
+msgid "Ray tracing applies only to the main view."
+msgstr "光线追踪仅适用于主视图。"
+
+msgid "Ray tracing needs native sun shadows to be active."
+msgstr "光线追踪需要启用原生太阳阴影。"
+
+msgid "This graphics device has not been checked for ray tracing."
+msgstr "尚未检查此图形设备是否支持光线追踪。"
+
+msgid "The ray-tracing device policy is missing or invalid."
+msgstr "光线追踪设备策略缺失或无效。"
+
+msgid "This graphics device does not support ray queries."
+msgstr "此图形设备不支持光线查询。"
+
+msgid "This graphics device does not support the ray-tracing pipeline this build needs."
+msgstr "此图形设备不支持当前游戏版本所需的光线追踪管线。"
+
+msgid "Ray tracing is not offered on software or emulated graphics devices."
+msgstr "软件或模拟图形设备不提供光线追踪。"
+
+msgid "Ray tracing currently needs a discrete graphics card."
+msgstr "光线追踪目前需要独立显卡。"
+
+msgid "The graphics driver is too old for ray tracing; update it to enable this option."
+msgstr "显卡驱动版本过旧，无法使用光线追踪；请更新驱动以启用此选项。"
+
+msgid "The graphics card does not have enough video memory for ray tracing."
+msgstr "显卡显存不足，无法使用光线追踪。"
+
+msgid "Ray tracing will run a short self-test before it is enabled."
+msgstr "启用光线追踪前将先运行一次简短的自检。"
+
+msgid "Ray tracing failed its self-test on this graphics device."
+msgstr "光线追踪在此图形设备上未通过自检。"
+
+msgid "Ray tracing was disabled because the last session using it did not end cleanly. Turn it off and keep the change to try again."
+msgstr "由于上次使用光线追踪的会话未正常结束，光线追踪已被禁用。将其关闭并保留更改后即可重试。"
+
+msgid "Ray tracing is unavailable."
+msgstr "光线追踪不可用。"
+
+msgid "Screen page"
+msgstr "显示页面"
+
+msgid "Test motion"
+msgstr "测试摇杆运动"
+
+msgid "End test"
+msgstr "结束测试"
+
+msgid "Next position"
+msgstr "下一个位置"
+
+msgid "Could not load the %s faceplate."
+msgstr "无法加载 %s 的遥控器面板。"
+
+msgid "Aircraft pack voltage"
+msgstr "飞行器电池组电压"

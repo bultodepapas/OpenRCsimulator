@@ -48,6 +48,34 @@ Reviewed 2026-10-17. Shawn Spiker's 2026-10-16 reply to “Hitec RCD Transmitter
 
 `assets/brands/hitec/hitec-radio-logo-footer.png` is the unchanged official footer logo downloaded on 2026-10-17 from [Hitec RCD](https://www.hitecrcd.com/): [original PNG](https://cdn11.bigcommerce.com/s-gatcxyxclp/images/stencil/original/image-manager/hitec-radio-logo-footer.png). No mark was recreated or recolored. The maintainer requested its use for manufacturer identification in the README and website. The servo permission does not explicitly grant a separate logo license; do not describe it as such or reuse it as the simulator's identity.
 
+## Radiolink
+
+Reviewed 2026-12-11. Radiolink's Marketing Supervisor replied to “RadioLink Transmitters × OpenRC Simulator — Open-Source Compatibility” and arranged a complimentary Mode 2 T12D development unit; reshipment is pending after a logistics return. The reply accepts listing compatibility and linking to Radiolink. It states that branded imagery, 3D models and trademarks need separate written permission. On 2026-12-11 the maintainer decided to publish the logo credit and Radiolink sponsor liveries; a request for that written confirmation is being prepared, and none is on record yet. Remove the logo or liveries if Radiolink asks. Original correspondence remains private in the maintainer's mailbox.
+
+`assets/brands/radiolink/radiolink_logo.webp` (500×79, SHA-256 `b6c11823396545adbe3717620858e204144350ae82265d11ef285c60c422c43d`) and `assets/brands/radiolink/radiolink-logo600.jpg` (600×600, SHA-256 `94767feb27ac607aba7dbfea43e3e9649fc4ce1229968a783853c8f9a0af85b0`) are unchanged official files downloaded on 2026-12-11 from [the manufacturer's website](https://radiolink.com.cn/): [header logo](https://radiolink.com.cn/icon/radiolink_logo.webp) and [square logo](https://radiolink.com.cn/icon/logo600.jpg). `radiolink-logo-dark.png` is a lossless crop of the square logo to the mark with 5% horizontal and 18% vertical clear space, used for the README's dark mode; no mark was recreated or recolored. The T16D on-screen transmitter image has its own record in [assets/ui/radiolink-t16d](../assets/ui/radiolink-t16d/README.md).
+
+Stock liveries using the header logo: P-51D "Radiolink Red Arc" ([provenance](../app/assets/vehicle-paints/p51d-mustang-120/sources/SOURCE.txt)) and Extra 300 EP "Radiolink T16D" ([provenance](../tools/skins/sources/radiolink-extra-300-ep/README.md)).
+
+## Jumper RC
+
+Reviewed 2026-12-11. Jumper RC's marketing team shipped a radio for the maintainer's EdgeTX and simulator development; it arrived in November 2026. On 2026-11-15 the maintainer asked for written permission to use the Jumper name, logo and product images, and to credit Jumper RC as a hardware supporter without implying endorsement. No reply is on record. On 2026-12-11 the maintainer decided to publish the credit and logo; the Jumper RC T15, Verde Neón Carbono and Twin Porter Jump Run liveries carry the logo. Remove them if Jumper RC asks. Original correspondence remains private in the maintainer's mailbox.
+
+`assets/brands/jumper/jumper-rc-logo.png` (658×256, SHA-256 `2a0acfe066285815e5d1a6fc722f886b61c7eec16a318e15494f89ad87a3f095`) is a byte copy of the livery decal source in `app/assets/vehicle-paints/avanti-s-a200/sponsors/`, the unchanged site header image from [the manufacturer's website](https://www.jumper-rc.com/) retrieved on 2026-11-14 (see that folder's `SOURCE.txt`). No mark was recreated or recolored.
+
+## RadioMaster
+
+Reviewed 2026-12-11. RadioMaster has not answered the 2026-10-13 simulator collaboration request; its sales team only forwarded a September 2026 EdgeTX hardware request to R&D. No permission, hardware or support is on record, so RadioMaster is not listed as a partner. On 2026-12-11 the maintainer decided to publish stock tribute liveries using the RadioMaster logo and to send RadioMaster the renders; remove them if RadioMaster asks.
+
+These files were downloaded unchanged on 2026-12-11 from [the manufacturer's website](https://radiomasterrc.com/):
+
+| File | SHA-256 | Original |
+| --- | --- | --- |
+| `assets/brands/radiomaster/radiomaster-logo-white.png` (1080×236) | `5e00dc55395c85dbdb08978196227b0a41d97825262c8a87d23f9d73f6c8d313` | [PNG](https://radiomasterrc.com/cdn/shop/files/RadioMaster_Logo_SVG_L-W_688284ab-0306-4f20-af4e-82810a1e18f1.png?v=1750067344) |
+| `assets/brands/radiomaster/radiomaster-logo-white.svg` | `074b3bf5d24dd9fc447c2ccf0e39d778b896065b80873496231d0bfe5e1b9d92` | [SVG](https://radiomasterrc.com/cdn/shop/files/RadioMaster_Logo_SVG_L-W_x39@2x.svg?v=1750056129) |
+| `assets/brands/radiomaster/radiomaster-logo-stacked-black.png` (450×450) | `b9479555b4576377c9635490560f9b6955cd58fb0e76be877411a2ca32a3bbdd` | [served as PNG at this .webp URL](https://radiomasterrc.com/cdn/shop/files/RM_logo__png_450x_87dbb5d2-482a-470b-b974-196b88eabd46.webp?v=1750056052) |
+
+No mark was recreated or recolored. RadioMaster retains its trademark rights.
+
 ## Public acknowledgment scope
 
 Reviewed 2026-10-24. The README and website also name these participants from the maintainer's private correspondence and tracking sheet:

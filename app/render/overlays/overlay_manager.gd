@@ -31,6 +31,7 @@ const PLAYER_POSITIONS := {speed = Vector2(0, 1), height = Vector2(1, 1), power 
 
 ## Emitted after any change the player makes (X, key, dialog); the owner saves it to the preferences.
 signal settings_changed(settings: Dictionary)
+signal radio_load_failed(model: String)
 signal fuel_reserve_warning_requested(sample: Dictionary)
 
 const IDS := Settings.IDS
@@ -61,6 +62,13 @@ var diagnostics_battery: Label
 var battery_sensors: RefCounted = BatterySensors.new()
 var _since_text := INF
 var _last_telemetry := {}
+var _radio_mass := {}
+var _radio_equipment := {}
+var _radio_status := ""
+var _radio_controls := {}
+var _radio_preview: Control
+var _radio_requested := ""
+var _radio_loading := ""
 var _warning_codes := PackedStringArray()
 var _raw_warning_codes := PackedStringArray()
 var _selection_input := PackedStringArray()
@@ -104,9 +112,22 @@ func _init(initial: Variant = Settings.DEFAULTS, interface_language := "en") -> 
 	_build()
 	apply(initial, false)
 	visibility_changed.connect(func() -> void:
-		if visible: _since_text = INF
+		if visible:
+			_since_text = INF
+			_ensure_radio_face()
 		else: alert_audio.retire_playbacks()
 	)
+
+
+func _ready() -> void:
+	_ensure_radio_face()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		language = TranslationServer.get_locale().get_slice("_", 0)
+		_since_text = INF
+		_refresh_radio_screens()
 
 
 func _build() -> void:
@@ -260,6 +281,12 @@ func reset_flight() -> void:
 	navigation_data.reset()
 	flight_metrics.reset()
 	_battery_reading = {}
+	_last_telemetry = {}
+	_radio_mass = {}
+	_radio_equipment = {}
+	_radio_status = ""
+	refresh_sticks({})
+	_refresh_radio_screens()
 	_fuel_state_known = false
 	_alert_policy.reset()
 	_raw_warning_codes = PackedStringArray()
@@ -315,6 +342,10 @@ func apply(value: Variant, announce := true) -> void:
 	if _settings_applied and next == settings: return
 	var first := not _settings_applied
 	var previous := settings
+	if first or next.radio_model != previous.radio_model:
+		_radio_requested = next.radio_model
+		if not first:
+			next.radio_model = previous.radio_model # Commit after the texture is ready.
 	settings = next
 	_settings_applied = true
 	frames.warnings.configure(settings)
@@ -326,8 +357,6 @@ func apply(value: Variant, announce := true) -> void:
 		func(key: String) -> bool: return previous.get(key) != settings.get(key))
 	var lock_changed: bool = first or previous.get("layout_locked", false) != settings.get("layout_locked", false)
 	var statistics_scope_changed: bool = first or previous.get("session_stats_scope", "all") != settings.get("session_stats_scope", "all")
-	if first or previous.radio_model != settings.radio_model:
-		frames.transmitter.set_radio_model(settings.radio_model)
 	if visibility_changed:
 		for id: String in IDS:
 			var on: bool = settings.visible.has(id)
@@ -351,6 +380,9 @@ func apply(value: Variant, announce := true) -> void:
 				frames[id].set_appearance(str(settings.get("widget_size", "normal")), float(settings.get("widget_opacity", 0.94)), bool(settings.get("widget_compact", false)))
 	if layout_changed or visibility_changed: _layout_player_widgets()
 	if visibility_changed: _dock_battery()
+	_ensure_radio_face()
+	if visibility_changed or previous.units != settings.units or previous.get("radio_page") != settings.get("radio_page"):
+		_refresh_radio_screens()
 	if visibility_changed or previous.units != settings.units or previous.stick_mode != settings.stick_mode or statistics_scope_changed:
 		_since_text = INF # changed readings/newly opened instruments refresh at once
 	if first or Settings.WARNING_DEFAULTS.keys().any(func(key: String) -> bool: return previous.get(key) != settings.get(key)):
@@ -424,9 +456,104 @@ func set_stick_mode(mode: int) -> void:
 
 
 func set_radio_model(model: String) -> void:
+	if model not in Settings.RADIO_MODELS:
+		return
+	_radio_requested = model
+	_ensure_radio_face(true)
+
+
+## Closing the requesting picker cancels the choice. Its outstanding resource still drains.
+func cancel_radio_picker_request() -> void:
+	_radio_requested = settings.radio_model
+
+
+func set_radio_page(page: String) -> void:
+	if page not in Settings.RADIO_PAGES:
+		return
 	var next := settings.duplicate(true)
-	next.radio_model = model
+	next.radio_page = page
 	apply(next)
+
+
+func needs_radio_controls() -> bool:
+	return (visible and frames.transmitter.visible) or is_instance_valid(_radio_preview)
+
+
+func set_radio_preview(widget: Control) -> void:
+	_radio_preview = widget
+	if widget == null:
+		return
+	var live: Control = frames.transmitter
+	widget.apply_face(live.radio_model, live.active_texture)
+	_ensure_radio_face()
+	_show_radio_controls(widget)
+	_show_radio_numbers(widget)
+	_since_text = INF
+
+
+func _ensure_radio_face(explicit_selection := false) -> void:
+	if not is_inside_tree() or _radio_requested.is_empty() or not _radio_loading.is_empty():
+		return
+	if not explicit_selection and not needs_radio_controls():
+		return
+	var live: Control = frames.transmitter
+	if live.radio_model == _radio_requested and live.active_texture != null:
+		return
+	_radio_loading = _radio_requested
+	_load_radio_texture(get_tree(), _radio_loading, _on_radio_loaded)
+
+
+## Drain an outstanding native loader request even if the flight was freed during the swap.
+static func _load_radio_texture(tree: SceneTree, model: String, done: Callable) -> void:
+	var path: String = Settings.RadioFaces.texture_path(model)
+	var texture := ResourceLoader.get_cached_ref(path) as Texture2D
+	if texture == null and ResourceLoader.exists(path, "Texture2D"):
+		if ResourceLoader.load_threaded_request(path, "Texture2D") == OK:
+			var status := ResourceLoader.load_threaded_get_status(path)
+			while status == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				await tree.process_frame
+				status = ResourceLoader.load_threaded_get_status(path)
+			# Godot releases the request token on get, including a failed request returning null.
+			if status in [ResourceLoader.THREAD_LOAD_LOADED, ResourceLoader.THREAD_LOAD_FAILED]:
+				texture = ResourceLoader.load_threaded_get(path) as Texture2D
+	if done.is_valid():
+		done.call(model, texture)
+
+
+func _on_radio_loaded(model: String, texture: Texture2D) -> void:
+	_radio_loading = ""
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	if model != _radio_requested:
+		_ensure_radio_face(true)
+		return
+	var live: Control = frames.transmitter
+	if texture == null:
+		_radio_requested = live.radio_model
+		radio_load_failed.emit(model)
+		if live.active_texture == null and model != Settings.DEFAULTS.radio_model:
+			set_radio_model(Settings.DEFAULTS.radio_model)
+		return
+	live.apply_face(model, texture)
+	if is_instance_valid(_radio_preview):
+		_radio_preview.apply_face(model, texture)
+	_refresh_radio_screens()
+	if settings.radio_model != model:
+		settings.radio_model = model
+		settings_changed.emit(settings.duplicate(true))
+
+
+func _show_radio_numbers(widget: Control) -> void:
+	widget.footer.text = _radio_status
+	widget.set_screen_sample(settings.get("radio_page", "controls"), _last_telemetry,
+		unit_system(), _battery_reading, _radio_mass, _radio_equipment)
+
+
+func _refresh_radio_screens() -> void:
+	if visible and frames.transmitter.visible:
+		_show_radio_numbers(frames.transmitter)
+	if is_instance_valid(_radio_preview):
+		_show_radio_numbers(_radio_preview)
 
 
 func set_warning_option(key: String, value: Variant) -> void:
@@ -456,13 +583,14 @@ func tick(delta: float) -> bool:
 
 ## The 10 Hz part. snap: snapshot() output ({} = no flight to describe).
 func refresh_numbers(snap: Dictionary) -> void:
-	_last_telemetry = snap.get("telemetry", {})
-	var sample_time := float(_last_telemetry.get("time_s", NAN))
-	var speed := float(_last_telemetry.get("airspeed", NAN))
+	var telemetry: Dictionary = snap.get("telemetry", {})
+	var sample_time := float(telemetry.get("time_s", NAN))
+	var speed := float(telemetry.get("airspeed", NAN))
 	if is_finite(sample_time) and is_finite(speed) and speed >= 0.0:
 		if sample_time < _peak_time: reset_flight()
 		peak_airspeed = speed if is_nan(peak_airspeed) else maxf(peak_airspeed, speed)
 		_peak_time = sample_time
+	_last_telemetry = telemetry
 	_since_text = 0.0 # this refresh also satisfies a rewind/reset's pending refresh
 	# Constant-size aggregates keep the flight summary complete while its widgets are closed.
 	var metrics := flight_metrics.update(_last_telemetry)
@@ -476,12 +604,14 @@ func refresh_numbers(snap: Dictionary) -> void:
 		frames.wind.refresh(_last_telemetry, float(snap.get("view_heading_deg", 0.0)), system)
 	if visible and frames.telemetry.visible:
 		frames.telemetry.refresh(_last_telemetry, float(snap.get("rpm", 0.0)))
-	if visible and frames.transmitter.visible:
-		frames.transmitter.footer.text = str(snap.get("radio_status", ""))
 	if visible and frames.controls.visible:
 		frames.controls.refresh(snap.get("control_guide", {}))
 	_warning_codes = snap.get("warnings", PackedStringArray())
 	_refresh_battery(snap.get("battery", {}), system)
+	_radio_mass = mass_sample
+	_radio_equipment = snap.get("control_guide", {}).get("equipment_state", {})
+	_radio_status = snap.get("radio_status", "")
+	_refresh_radio_screens()
 	_raw_warning_codes = _warning_codes.duplicate()
 	_raw_warning_codes.append_array(_alert_policy.update(snap, settings))
 	var cruise := {}
@@ -610,8 +740,18 @@ func _dock_battery() -> void:
 
 ## Every frame: sticks() output ({} = nothing to show).
 func refresh_sticks(controls: Dictionary) -> void:
-	if visible and frames.transmitter.visible and controls.has("sticks"):
-		frames.transmitter.refresh(controls.sticks, controls.get("trims", {}), settings.stick_mode)
+	_radio_controls = controls
+	if visible and frames.transmitter.visible:
+		_show_radio_controls(frames.transmitter)
+	if is_instance_valid(_radio_preview):
+		_show_radio_controls(_radio_preview)
+
+
+func _show_radio_controls(widget: Control) -> void:
+	if _radio_controls.has("sticks"):
+		widget.refresh(_radio_controls.sticks, _radio_controls.get("trims", {}), settings.stick_mode)
+	else:
+		widget.clear_controls(settings.stick_mode)
 
 
 ## tick + refresh_numbers when due + refresh_sticks, for a caller holding one combined snapshot.
@@ -693,7 +833,7 @@ func _update_fuel_warning(mass_sample: Dictionary, paused: bool) -> void:
 ## The stick positions as the pilot holds them, and the trims; {} without a session. The throttle is the stick, not
 ## the command a radio holds at idle until armed.
 static func sticks(session: Node) -> Dictionary:
-	if session == null:
+	if session == null or controller_lost(session):
 		return {}
 	var commands: Dictionary = session.commands
 	return {
@@ -707,7 +847,9 @@ static func sticks(session: Node) -> Dictionary:
 static func radio_status(session: Node) -> String:
 	var radio: RefCounted = session.radio
 	var parts := PackedStringArray()
-	if not radio.connected:
+	if controller_lost(session):
+		parts.append(TranslationServer.translate("Disconnected"))
+	elif not radio.connected:
 		parts.append(TranslationServer.translate("Keyboard"))
 	else:
 		var kind: String = "Gamepad" if radio.profile.get("kind", "radio") == "gamepad" else "Radio"
@@ -716,3 +858,8 @@ static func radio_status(session: Node) -> String:
 			parts.append(TranslationServer.translate("ARMED") if radio.armed else TranslationServer.translate("SAFE"))
 	parts.append(TranslationServer.translate(session.rate_profile_label()))
 	return " · ".join(parts)
+
+
+## Home waits for a controller choice. A direct flight offers keyboard input after resume.
+static func controller_lost(session: Node) -> bool:
+	return not session.radio.connected and (session.get("_controller_lost") or session.pause_reason == "radio disconnected")

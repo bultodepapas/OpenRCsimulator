@@ -25,7 +25,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | --- | --- |
 | Upgrade Godot or assess an engine-dependent feature | [Engine pin, adoption evidence and remaining qualification](plans/godot-4.8-upgrade.md) |
 | Fixed clock, numerical state, model boundaries and native backend selection | [Architecture](STACK.md) · [Native backend coverage and verification](../research/native-kernel/README.md) |
-| One runtime for every vehicle family | [One engine: a single vehicle runtime with options](plans/one-engine.md) (adopted, not started) |
+| One runtime for every vehicle family | [One engine implementation sequence](plans/one-engine.md) · [Shared physics](plans/one-engine-physics.md) · [Session acceptance and recovery](plans/one-engine-observations.md) · [Propulsion and native bindings](plans/one-engine-propulsion.md) · [Acceptance matrix](plans/one-engine-qualification.md) |
 | Companion admission, lifecycle and tick ownership | [Companion architecture](COMPANION-ARCHITECTURE.md) |
 | Aircraft laws, inputs, units and model identity | [Aircraft contract](AIRCRAFT_CONTRACT.md) · [Numerical change checks](tools/physics.md#numerical-change-checks) |
 | Servo hardware, loaded response and receiver power | [Catalog/installation prerequisites](plans/savox-servos.md) · [Current actuator boundary and proposed loaded model](plans/servo-dynamics.md) |
@@ -58,6 +58,7 @@ Start here and open the guide for your task. Follow its linked contract, source 
 | Sky, clouds and visual storms | [Player controls](FIELD-WORLD-PLAN.md#sky-and-cloud-controls) · [Transport, storm contracts and qualification](plans/sky-clouds-weather.md) · [Physical weather](WIND-ATMOSPHERE-REFERENCE.md) |
 | Vegetation and wildlife | [Trees, forests and collision boundaries](plans/tree-forest-quality.md) · [Grass layers and qualification](plans/grass-quality.md) · [Bird behavior and proposals](plans/birds-sky-life.md) |
 | Direct, contact and cloud shadows | [Settings, caster/receiver boundaries and qualification](plans/shadows.md) · [Shadow policy decisions](decisions/graphics-policy.md#one-owner-and-one-strength-for-direct-shadows) |
+| Optional ray tracing | [Proposed tiers, design, steps and gates](plans/optional-ray-tracing.md) · [Probes, audit findings and sources](research/ray-tracing/2026-12-11-plan-inputs.md) |
 | Aircraft lighting | [Lighting controls and authoring contract](AIRCRAFT-LIGHTING.md) · [Night-lighting qualification and remaining work](plans/night-flight-lighting.md) |
 | Aircraft smoke | [Current behavior and outlet authoring](SMOKE.md) · [Qualification and remaining SM work](SMOKE-PLAN.md) · [Renderer research and design choices](plans/smoke-system-overhaul.md) |
 | Rain, impact blood and camera grime | [Lens controls, activity inputs and qualification](plans/lens-screen-effects.md) |

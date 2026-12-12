@@ -1,0 +1,17 @@
+{
+  "step": "VQ-RT-F1 guarded fixture run",
+  "started_utc": "2026-12-11T12:34:37Z",
+  "duration_s": 3,
+  "stop_reason": "completed",
+  "engine_exit": 0,
+  "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "script": "f2_fixture.gd",
+  "extra_arguments": "--gpu-validation",
+  "gpu": "NVIDIA GeForce RTX 3060 Ti",
+  "driver": "620.70.10",
+  "gpu_temp_start_c": 45,
+  "gpu_temp_peak_c": 45,
+  "gpu_temp_limit_c": 80,
+  "free_vram_start_mib": 7481,
+  "mem_available_start_kib": 12563900
+}

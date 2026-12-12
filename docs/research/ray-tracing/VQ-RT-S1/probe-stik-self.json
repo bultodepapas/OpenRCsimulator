@@ -1,0 +1,59 @@
+{
+	"adapter": "NVIDIA GeForce RTX 3060 Ti",
+	"calibration": {
+		"native_umbra_ratio_rgb": [
+			0.13784296810627,
+			0.171642988920212,
+			0.22849078476429
+		],
+		"pixels": 40712,
+		"sun_to_ambient": [
+			6.86118316650391,
+			5.29405832290649,
+			3.70398879051208
+		]
+	},
+	"comparison": {
+		"iou": 0.791717741276457,
+		"native_only": 2330,
+		"native_umbra_ratio": 0.278479748087556,
+		"shadow_pixels_both": 38753,
+		"traced_only": 7865,
+		"traced_umbra_ratio": 0.333367292493862,
+		"umbra_pixels": 37643
+	},
+	"effect": {
+		"color_format": 96,
+		"last_error": "",
+		"samples": 16,
+		"traced_frames": 39
+	},
+	"engine": "4.8-beta2 (official)",
+	"failed": "",
+	"format": 1,
+	"registry": {
+		"casters": 7,
+		"error": "",
+		"generation": 1,
+		"instances": 7,
+		"ready": true,
+		"stream_bytes": 5967648,
+		"triangles": 165768
+	},
+	"scene": {
+		"aircraft": "jensen-das-ugly-stik-60",
+		"foot": [
+			-0.395604431629181,
+			0.0,
+			-0.3692307472229
+		],
+		"height_m": 1.2,
+		"msaa": 2,
+		"view": "aircraft"
+	},
+	"step": "VQ-RT-S1 composite probe",
+	"viewport": [
+		1920,
+		1080
+	]
+}

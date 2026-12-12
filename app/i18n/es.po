@@ -13611,3 +13611,99 @@ msgstr "Elige Campo del club o Paraíso verde para este vehículo."
 
 msgid "Preparing Pontocho"
 msgstr "Preparando Pontochō"
+
+msgid "Ray tracing (experimental)"
+msgstr "Trazado de rayos (experimental)"
+
+msgid "Ray-tracing quality"
+msgstr "Calidad del trazado de rayos"
+
+msgid "Aircraft shadows"
+msgstr "Sombras del avión"
+
+msgid "Experimental. Traces the aircraft's sun shadow on graphics cards that support ray tracing. Automatic graphics never turns it on. Changes apply at the next flight."
+msgstr "Experimental. Calcula la sombra solar del avión con trazado de rayos en tarjetas gráficas compatibles. Los gráficos automáticos nunca lo activan. Los cambios se aplican en el próximo vuelo."
+
+msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
+msgstr "Más calidad traza más rayos para bordes de sombra más suaves y usa más tiempo de GPU."
+
+msgid "This graphics card has not been tested with ray tracing; it may not work."
+msgstr "Esta tarjeta gráfica no se ha probado con trazado de rayos; puede que no funcione."
+
+msgid "Ray tracing: Requested %s → Active %s"
+msgstr "Trazado de rayos: solicitado %s → activo %s"
+
+msgid "Changes apply at the next flight."
+msgstr "Los cambios se aplican en el próximo vuelo."
+
+msgid "Ray tracing is turned off."
+msgstr "El trazado de rayos está desactivado."
+
+msgid "This ray-tracing mode is not available in this build yet."
+msgstr "Este modo de trazado de rayos aún no está disponible en esta versión del juego."
+
+msgid "Ray tracing needs the Forward+ renderer."
+msgstr "El trazado de rayos necesita el renderizador Forward+."
+
+msgid "Ray tracing is not available for this activity yet."
+msgstr "El trazado de rayos aún no está disponible para esta actividad."
+
+msgid "Ray tracing applies only to the main view."
+msgstr "El trazado de rayos solo se aplica a la vista principal."
+
+msgid "Ray tracing needs native sun shadows to be active."
+msgstr "El trazado de rayos necesita que las sombras solares nativas estén activas."
+
+msgid "This graphics device has not been checked for ray tracing."
+msgstr "Este dispositivo gráfico no se ha comprobado para el trazado de rayos."
+
+msgid "The ray-tracing device policy is missing or invalid."
+msgstr "La política de dispositivos de trazado de rayos falta o no es válida."
+
+msgid "This graphics device does not support ray queries."
+msgstr "Este dispositivo gráfico no admite consultas de rayos."
+
+msgid "This graphics device does not support the ray-tracing pipeline this build needs."
+msgstr "Este dispositivo gráfico no admite la canalización de trazado de rayos que necesita esta versión del juego."
+
+msgid "Ray tracing is not offered on software or emulated graphics devices."
+msgstr "El trazado de rayos no se ofrece en dispositivos gráficos por software o emulados."
+
+msgid "Ray tracing currently needs a discrete graphics card."
+msgstr "Por ahora, el trazado de rayos necesita una tarjeta gráfica dedicada."
+
+msgid "The graphics driver is too old for ray tracing; update it to enable this option."
+msgstr "El controlador gráfico es demasiado antiguo para el trazado de rayos; actualízalo para activar esta opción."
+
+msgid "The graphics card does not have enough video memory for ray tracing."
+msgstr "La tarjeta gráfica no tiene suficiente memoria de vídeo para el trazado de rayos."
+
+msgid "Ray tracing will run a short self-test before it is enabled."
+msgstr "El trazado de rayos hará una breve autoprueba antes de activarse."
+
+msgid "Ray tracing failed its self-test on this graphics device."
+msgstr "El trazado de rayos no superó su autoprueba en este dispositivo gráfico."
+
+msgid "Ray tracing was disabled because the last session using it did not end cleanly. Turn it off and keep the change to try again."
+msgstr "El trazado de rayos se desactivó porque la última sesión que lo usó no terminó correctamente. Desactívalo y conserva el cambio para volver a intentarlo."
+
+msgid "Ray tracing is unavailable."
+msgstr "El trazado de rayos no está disponible."
+
+msgid "Screen page"
+msgstr "Página de la pantalla"
+
+msgid "Test motion"
+msgstr "Probar movimiento"
+
+msgid "End test"
+msgstr "Finalizar prueba"
+
+msgid "Next position"
+msgstr "Siguiente posición"
+
+msgid "Could not load the %s faceplate."
+msgstr "No se pudo cargar la carátula de %s."
+
+msgid "Aircraft pack voltage"
+msgstr "Tensión de la batería de la aeronave"

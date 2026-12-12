@@ -1,0 +1,43 @@
+{
+  "date_utc": "2026-12-12",
+  "scope": "Elapsed microseconds per complete headless RunwayMeadow.build on Megatron Linux development VM, i5-10500, vCPU 6. Shared physical host.",
+  "engine": "Godot 4.8.beta2.official.cafc17a19",
+  "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+  "app_source": "127d7ee01ede02762f0a49be6a034bf276d6b513 with scenery/runway_meadow.gd and tests/test_runway_meadow.gd from 48530df42770a96c8811fe46ccf1da3fe5898ebe",
+  "baseline_sha256": "f434f2781ba65380932816f7f0c557f2bcb35357b78dd123c1137e86c2bf4f9f",
+  "candidate_sha256": "b945ade52b2fa76a24fce067046f3c276ac9e45d0c058ead791da00377feaf4c",
+  "probe": "research/performance/runway_meadow_pair.gd",
+  "probe_sha256": "49d477ef414c5325c4a5efbe2145e48ff46f1d83c9dd160279dc070fd68fa460",
+  "reproduce": "Pass an absolute path to 127d7ee01:app/scenery/runway_meadow.gd to the checked probe after --. Run ten fresh processes, adding --first-candidate on even runs (one-based).",
+  "workload": "Default field, 53 scenery/lake/light exclusions. Both arms prime shared assets with a High build. Clear the layout cache before each cold build and reuse it immediately for warm. Teardown and checks are outside the timer.",
+  "parity": "Both arms matched serialized layouts and instance plans at all three tiers on the unmasked field, stock field, stock plus 28 circuit masks and a translated masked field. Timed builds matched counts and grouping.",
+  "paired_build_usec": {
+    "low": {
+      "plants": 1517,
+      "triangles": 53156,
+      "batches": 22,
+      "cold_baseline": [324630, 309826, 289535, 273463, 321193, 296527, 299038, 280407, 330222, 343129],
+      "cold_candidate": [176289, 198257, 173855, 178757, 186154, 186678, 194207, 192144, 188190, 186951],
+      "warm_baseline": [21499, 25840, 24732, 36412, 24628, 26594, 23588, 26105, 21934, 21423],
+      "warm_candidate": [21244, 23460, 26261, 24080, 23974, 31589, 27355, 27355, 22481, 25420]
+    },
+    "balanced": {
+      "plants": 2720,
+      "triangles": 95070,
+      "batches": 22,
+      "cold_baseline": [320337, 326746, 345010, 313988, 370866, 322485, 332773, 324774, 336289, 317911],
+      "cold_candidate": [254377, 241990, 291408, 258097, 279888, 275652, 253886, 260469, 252886, 267547],
+      "warm_baseline": [34843, 33552, 54018, 46366, 40259, 46515, 36757, 52112, 42325, 55908],
+      "warm_candidate": [45863, 41558, 36231, 38350, 40195, 40451, 46396, 46963, 55535, 48445]
+    },
+    "high": {
+      "plants": 4478,
+      "triangles": 153346,
+      "batches": 22,
+      "cold_baseline": [401523, 398464, 393152, 371063, 382514, 372550, 463670, 391515, 369755, 358184],
+      "cold_candidate": [359818, 393831, 363771, 355838, 371369, 354242, 377503, 376556, 390077, 386553],
+      "warm_baseline": [63407, 77151, 73526, 56400, 61462, 58508, 72148, 84479, 73635, 58247],
+      "warm_candidate": [56986, 75708, 91418, 57851, 72943, 73133, 74189, 62280, 61030, 61064]
+    }
+  }
+}

@@ -200,6 +200,9 @@ func _run() -> void:
 	TranslationServer.set_locale("es")
 	await process_frame
 	await process_frame
+	_check("catalog rows retranslate their capability and description",
+		selected_catalog_button.text.ends_with(home.tr("Flyable"))
+		and selected_catalog_button.tooltip_text.contains(home.tr(selected_catalog_entry.summary)))
 	_check("Spanish Language and Controls labels fit without clipping",
 		not home.language_button.text.contains("…") and not home.language_button.text.contains("...")
 		and not home.controls_button.text.contains("…") and not home.controls_button.text.contains("...")
@@ -426,6 +429,10 @@ func _run() -> void:
 	_check("asynchronous aircraft selection keeps its row focused and revealed",
 		requested_catalog_button.has_focus() and requested_catalog_button.button_pressed
 		and async_scroll.get_global_rect().encloses(requested_catalog_button.get_global_rect()))
+	async_home._request_vehicle("sebart-avanti-s-a200-p100rx")
+	async_home.set_aircraft(requested_catalog_id) # rejected change restores the accepted aircraft
+	_check("rejecting an optimistic choice restores exactly one selected row",
+		requested_catalog_button.button_pressed and async_home._catalog_buttons.filter(func(row: Button) -> bool: return row.button_pressed).size() == 1)
 	async_home.free()
 	await process_frame
 	home._select_page(0)

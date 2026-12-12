@@ -20,6 +20,26 @@ const FULL_NIGHT_ELEVATION_DEG := -4.0
 const RUNWAY_SPOT_DISPLAY_CAP := 800.0 # per runway flood, scene-linear after current view exposure; art-directed, not a lux claim.
 const AUXILIARY_SPOT_DISPLAY_CAP := 0.6 # windsock flood; lower local display cap, not a lux claim.
 const VERANDA_OMNI_DISPLAY_CAP := 0.12 # per light, scene-linear after current view exposure; art-directed, not a lux claim.
+const PILOT_LAMP_DISPLAY_CAP := 0.10 # FW-93 pilot-station Omni, scene-linear after exposure; art-directed, not a lux claim.
+const VERANDA_MAX_PAVILIONS := 2 # FW-92: pavilions that get the two veranda Omnis (build order); the rest keep glow and painted spill only.
+const VERANDA_OMNI_ENERGY := 0.032 # authored base energy per veranda Omni, before the display cap.
+const VERANDA_OMNI_RANGE_M := 8.0
+const WINDOW_SPILL_SHADER: Shader = RUNWAY_GROUND_SPILL_SHADER # FW-92: existing soft pool shader, reused unchanged; no TIME read.
+const WINDOW_SPILL_TINT := Color(1.0, 0.62, 0.34) # window_glow.gdshader warm_tint
+const WINDOW_SPILL_RADIANCE := 0.15 # painted spill; at night the display cap binds. Art-directed, not a lux claim.
+const WINDOW_SPILL_DISPLAY_CAP := 0.15 # scene-linear after exposure (shader scales alpha by 0.35); not a lux claim.
+const WINDOW_SPILL_Y_M := 0.015 # above the porch slab top (0.15 m) or the ground, like the runway pools
+const PORCH_SLAB_TOP_Y_M := 0.15 # Prefabs._pavilion slab
+const PORCH_FRONT_WALL_Z_M := -3.0 # front wall plane; the porch slab reaches z = -6.1
+const PORCH_EDGE_Z_M := -6.1
+const REAR_WALL_Z_M := 3.0
+const SLAB_REAR_EDGE_Z_M := 3.5
+const SLAB_SIDE_EDGE_X_M := 5.0
+const SPILL_PORCH_PAD_M := 1.0 # porch pool width = window width + pad
+const SPILL_PORCH_DEPTH_M := 2.4 # starts at the wall
+const SPILL_SCONCE_SIZE_M := 1.6
+const SPILL_OUTSIDE_WIDTH_SCALE := 1.6 # ground pool width = window width * scale
+const SPILL_OUTSIDE_DEPTH_M := 2.0 # centred 1.0 m beyond the slab edge
 const RUNWAY_MARKER_DISPLAY_CAP := 1.0 # bounded screen contribution after exposure; art-directed, not a photometric claim.
 const RUNWAY_MARKER_CORE_MIN_PX := 2.5 # practical optical core estimate, measured in the active viewport.
 const RUNWAY_MARKER_HALO_MIN_PX := 6.5 # subdued glow diameter estimate; no bloom/post-process dependency.
@@ -59,6 +79,10 @@ var _field_lights_node: Node3D
 var _spot_bindings: Array[Dictionary] = []
 var _sprite_bindings: Array[Dictionary] = []
 var _omnis: Array[OmniLight3D] = []
+var _spill_materials: Array[ShaderMaterial] = []
+var _spill_nodes: Array[MultiMeshInstance3D] = []
+var _veranda_pavilions := 0
+var _pilot_lamp: OmniLight3D
 var _window_materials: Array[ShaderMaterial] = []
 var _ground_spill_material: ShaderMaterial
 var _ground_spill_node: MultiMeshInstance3D
@@ -162,6 +186,10 @@ func apply_lighting(snapshot: Dictionary) -> void:
 			# Scene exposure reaches ~10^4 at night. These two view lights are absent from the FW adaptation
 			# irradiance model, so cap their per-light displayed contribution to avoid clipped wall/pool patches.
 			omni.light_energy = minf(base_energy * _sdr_local_gain, VERANDA_OMNI_DISPLAY_CAP / exposure) * factor
+	if is_instance_valid(_pilot_lamp):
+		_pilot_lamp.light_energy = minf(float(_pilot_lamp.get_meta("lu03_base_energy", 0.0)) * _sdr_local_gain,
+			PILOT_LAMP_DISPLAY_CAP / exposure) * factor
+		_pilot_lamp.visible = factor > 0.0
 	for material: ShaderMaterial in _window_materials:
 		if is_instance_valid(material):
 			material.set_shader_parameter("night_glow", factor)
@@ -169,6 +197,12 @@ func apply_lighting(snapshot: Dictionary) -> void:
 		_ground_spill_material.set_shader_parameter("night_factor", factor)
 	if is_instance_valid(_ground_spill_node):
 		_ground_spill_node.visible = factor > 0.0
+	for material: ShaderMaterial in _spill_materials:
+		if is_instance_valid(material):
+			material.set_shader_parameter("night_factor", factor)
+	for node: MultiMeshInstance3D in _spill_nodes:
+		if is_instance_valid(node):
+			node.visible = factor > 0.0
 
 
 ## FW-71: profile changes only presentation; fixtures and physical proxies stay installed.
@@ -248,8 +282,11 @@ func _bind_field_lights(field_lights_node: Node3D) -> void:
 	_field_lights_node.visible = true
 	_spot_bindings.clear()
 	_sprite_bindings.clear()
+	_pilot_lamp = null
 	for candidate: Node in field_lights_node.find_children("*", "", true, false):
-		if candidate is SpotLight3D:
+		if candidate is OmniLight3D and candidate.name == FieldLights.PILOT_LAMP_NODE:
+			_pilot_lamp = candidate as OmniLight3D
+		elif candidate is SpotLight3D:
 			var spot := candidate as SpotLight3D
 			if not spot.has_meta("lu03_base_energy"):
 				spot.set_meta("lu03_base_energy", spot.light_energy)
@@ -510,9 +547,11 @@ func _build_clubhouse(scenery: Dictionary) -> void:
 				room.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				pavilion.add_child(room)
 			var panes := _window_and_lamp_glow(pavilion)
-			if _omnis.is_empty():
+			if _veranda_pavilions < VERANDA_MAX_PAVILIONS:
 				_add_veranda_omnis(pavilion)
+				_veranda_pavilions += 1
 				lamps = 2
+			pavilion.set_meta("spill_instances", _add_window_spill(pavilion))
 			pavilion.set_meta("window_count", WINDOW_SPECS.size())
 			pavilion.set_meta("mullion_count", WINDOW_SPECS.size())
 			pavilion.set_meta("window_centers_y_m", [1.575, 1.575, 1.65, 1.65, 1.55, 1.55])
@@ -604,16 +643,70 @@ func _window_and_lamp_glow(parent: Node3D) -> int:
 	return multimesh.instance_count
 
 
+## FW-92: one painted MultiMesh draw per pavilion, no Light3D. Porch pools below the front windows and sconces,
+## ground pools just outside the slab edge in front of every window. Hidden and idle by day.
+func _add_window_spill(parent: Node3D) -> int:
+	var flat := Basis(Vector3.RIGHT, -PI / 2.0)
+	var transforms: Array[Transform3D] = []
+	var y_porch := PORCH_SLAB_TOP_Y_M + WINDOW_SPILL_Y_M
+	for i in WINDOW_SPECS.size():
+		var spec: Dictionary = WINDOW_SPECS[i]
+		var center: Vector3 = spec.center
+		var width: float = (spec.size as Vector2).x
+		var outward := Basis(Vector3.UP, float(spec.yaw)) * Vector3(0.0, 0.0, 1.0)
+		var front := outward.z < -0.5
+		if front:
+			transforms.append(Transform3D(flat * Basis.from_scale(Vector3(width + SPILL_PORCH_PAD_M, SPILL_PORCH_DEPTH_M, 1.0)),
+				Vector3(center.x, y_porch, PORCH_FRONT_WALL_Z_M - SPILL_PORCH_DEPTH_M * 0.5)))
+			transforms.append(Transform3D(flat * Basis.from_scale(Vector3(width * SPILL_OUTSIDE_WIDTH_SCALE, SPILL_OUTSIDE_DEPTH_M, 1.0)),
+				Vector3(center.x, WINDOW_SPILL_Y_M, PORCH_EDGE_Z_M - SPILL_OUTSIDE_DEPTH_M * 0.5)))
+		elif absf(outward.x) > 0.5:
+			var edge_x := signf(outward.x) * (SLAB_SIDE_EDGE_X_M + SPILL_OUTSIDE_DEPTH_M * 0.5)
+			transforms.append(Transform3D(Basis(Vector3.UP, PI / 2.0) * flat * Basis.from_scale(Vector3(width * SPILL_OUTSIDE_WIDTH_SCALE, SPILL_OUTSIDE_DEPTH_M, 1.0)),
+				Vector3(edge_x, WINDOW_SPILL_Y_M, center.z)))
+		else:
+			transforms.append(Transform3D(flat * Basis.from_scale(Vector3(width * SPILL_OUTSIDE_WIDTH_SCALE, SPILL_OUTSIDE_DEPTH_M, 1.0)),
+				Vector3(center.x, WINDOW_SPILL_Y_M, SLAB_REAR_EDGE_Z_M + SPILL_OUTSIDE_DEPTH_M * 0.5)))
+	for side: float in [-1.0, 1.0]:
+		transforms.append(Transform3D(flat * Basis.from_scale(Vector3(SPILL_SCONCE_SIZE_M, SPILL_SCONCE_SIZE_M, 1.0)),
+			Vector3(side * 4.18, y_porch, PORCH_FRONT_WALL_Z_M - SPILL_SCONCE_SIZE_M * 0.5)))
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	var material := ShaderMaterial.new()
+	material.shader = WINDOW_SPILL_SHADER
+	material.set_shader_parameter("tint", WINDOW_SPILL_TINT)
+	material.set_shader_parameter("radiance", WINDOW_SPILL_RADIANCE)
+	material.set_shader_parameter("display_cap", WINDOW_SPILL_DISPLAY_CAP)
+	material.set_shader_parameter("night_factor", 0.0)
+	quad.material = material
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = quad
+	batch.instance_count = transforms.size()
+	for i in transforms.size():
+		batch.set_instance_transform(i, transforms[i])
+	var instance := MultiMeshInstance3D.new()
+	instance.name = "PavilionWindowSpill"
+	instance.multimesh = batch
+	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.extra_cull_margin = 4.0
+	instance.visible = false
+	parent.add_child(instance)
+	_spill_materials.append(material)
+	_spill_nodes.append(instance)
+	return transforms.size()
+
+
 func _add_veranda_omnis(parent: Node3D) -> void:
 	for side: float in [-1.0, 1.0]:
 		var omni := OmniLight3D.new()
 		omni.name = "VerandaPool_%s" % ("West" if side < 0.0 else "East")
 		omni.position = Vector3(side * 4.18, 1.95, -3.32)
 		omni.light_color = Color("#ffd0a0")
-		omni.light_energy = 0.032
+		omni.light_energy = VERANDA_OMNI_ENERGY
 		# LU-19: overlap the existing sconces across the entry and veranda edge without
 		# extra lights or a higher exposure cap. Authored visibility estimate, not lux data.
-		omni.omni_range = 8.0
+		omni.omni_range = VERANDA_OMNI_RANGE_M
 		omni.omni_attenuation = 1.1
 		omni.light_specular = 0.05
 		omni.shadow_enabled = false

@@ -85,6 +85,15 @@ EXTRA = {
         ("unsafe-removal", "mesh.empty() ? Result::remove : Result::reject",
          "Result::remove", "ambiguous removal"),
     ],
+    "handoff.cpp": [
+        ("wrong-consumer", "current != built.key || ", "", "wrong consumer"),
+        ("nonempty-tlas", "return wanted == built.ready;", "return !built.ready.empty();", "field only"),
+        ("count-only", "return wanted == built.ready;", "return wanted.size() == built.ready.size();",
+         "same count missing hinge"),
+        ("stale-rebuild", " || built.pending", "", "rebuild after activation"),
+        ("dropped-item", " || built.dropped", "", "dropped instance"),
+        ("unfenced-build", " || !built.ordered", "", "missing dependency"),
+    ],
     "receivers.cpp": [
         ("mean-plane", "return (vertex(-half, 6, t) + vertex(half, 6, t)) / 2;",
          "return 0.0;", "edge interpolation"),

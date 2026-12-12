@@ -8,6 +8,7 @@ const LightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const SceneBudget := preload("res://render/lighting/lighting_scene_budget.gd")
 const Magnifier := preload("res://render/camera/magnifier.gd")
+const LampWash := preload("res://render/lighting/lamp_wash.gd") # FW-RGB-18C: unhashed wash logic
 const MAX_EFFECTS := 2
 const SPARK_POOL_CAPACITY := 32
 const SPARKS_PER_EVENT := 20
@@ -86,6 +87,7 @@ var _main_lod_tier := LOD_NEAR
 var _inset_lod_camera_id := 0
 var _inset_lod_tier := LOD_NEAR
 var _inset_view_distance_m := -1.0
+var _wash: RefCounted = LampWash.new()
 
 
 func configure(aircraft_root: Node3D, kit: Node3D, profile: Dictionary) -> Dictionary:
@@ -123,6 +125,7 @@ func configure(aircraft_root: Node3D, kit: Node3D, profile: Dictionary) -> Dicti
 		dispose()
 		return {"ok": false, "errors": [overflow], "warnings": []}
 	_create_spill_lights(profile)
+	_wash.bind(_root, kit)
 	if not entries.is_empty():
 		_create_world_root()
 		for entry: Dictionary in entries:
@@ -155,6 +158,7 @@ func set_mode(mode: String, gain := 1.0) -> void:
 			pool["wants_visible"] = show_all and LightingPolicy.effects_allowed()
 	if not show_all:
 		_clear_transients()
+	_wash.set_wanted(_mode, _gain, LightingPolicy.quality != "low" and _spill_fade > 0.0)
 	_refresh_scene_budget()
 
 
@@ -217,7 +221,9 @@ func advance(presentation_seconds: float, telemetry: Dictionary = {}) -> void:
 		else:
 			_update_sparks(pool, seconds, exposure, _distance_fade)
 	_update_spills(seconds, telemetry, exposure)
+	_wash.advance(_mode, _gain, seconds, minf(SPILL_ENERGY, SPILL_MAX_EXPOSED_ENERGY / maxf(exposure, 0.0001)), _spill_fade)
 	_refresh_scene_budget()
+	if _wash.ensure_node(): apply_scene_budget(_scene_grant) # created only once the tape leaves a grant free
 	_last_seconds = seconds
 
 
@@ -254,6 +260,7 @@ func dispose(defer_node_free := false) -> void:
 			else:
 				spill.free()
 	_spills.clear()
+	_wash.release(defer_node_free)
 	if is_instance_valid(_world_root):
 		_world_root.visible = false
 		if defer_node_free:
@@ -351,6 +358,7 @@ func budget_info() -> Dictionary:
 		"spark_limit": MAX_EFFECTS * SPARK_POOL_CAPACITY,
 		"trail_sample_limit": MAX_EFFECTS * MAX_TRAIL_SAMPLES,
 		"spill_light_limit": SPILL_LIMIT,
+		"lamp_wash": _wash.info(),
 		"projected_vfx_tier": _lod_tier,
 		"projected_aircraft_span_px": _lod_projected_span_px,
 		"projected_vfx_birth_density": _lod_birth_density,
@@ -376,6 +384,7 @@ func apply_scene_budget(grant: Dictionary) -> void:
 		if light.shadow_enabled != casts_shadow:
 			light.shadow_enabled = casts_shadow
 		if light.visible: spill_left -= 1
+	_wash.apply(spill_left > 0) # the owner's lowest-priority spill
 	var desired_pool_ids: Dictionary = {}
 	var effects_left := mini(MAX_EFFECTS, maxi(0, int(grant.get("vfx_anchors", 0))))
 	for pool: Dictionary in _effects:
@@ -413,6 +422,7 @@ func _refresh_scene_budget() -> void:
 		var light: OmniLight3D = binding.get("light") if is_instance_valid(binding.get("light")) else null
 		if light != null and light.is_inside_tree() and bool(binding.get("wants_visible", false)) and _spill_source_live(binding):
 			spill_count += 1
+	if _wash.requests(): spill_count = mini(spill_count + 1, SPILL_LIMIT)
 	var effects_count := 0
 	for pool: Dictionary in _effects:
 		var instance: MultiMeshInstance3D = pool.get("instance") if is_instance_valid(pool.get("instance")) else null

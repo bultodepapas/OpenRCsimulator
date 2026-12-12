@@ -40,7 +40,9 @@ const PRESETS := {
 	training = ["warnings", "maneuver", "glide", "flight_summary"],
 }
 const DEVELOPER := ["diagnostics", "performance"]
-const RADIO_MODELS := ["jeti_ds24_ii", "radiolink_t16d"]
+const RadioFaces := preload("res://render/overlays/transmitter_faces.gd")
+const RADIO_MODELS := RadioFaces.IDS
+const RADIO_PAGES := ["controls", "flight", "power"]
 ## BAT-15: the Battery overlay is detailed while this overlay is shown (Full, Developer), compact otherwise (Pilot).
 ## Derived from the visible set, so the saved [hud] keys carry it without a new preference.
 const BATTERY_DETAIL_WITH := "telemetry"
@@ -66,6 +68,9 @@ static func validate(value: Variant) -> Dictionary:
 	var radio_model: Variant = value.get("radio_model")
 	if typeof(radio_model) == TYPE_STRING and RADIO_MODELS.has(radio_model):
 		out.radio_model = radio_model
+	var radio_page: Variant = value.get("radio_page")
+	if radio_page in ["flight", "power"]:
+		out.radio_page = radio_page
 	var widget_size: Variant = value.get("widget_size")
 	if typeof(widget_size) == TYPE_STRING and WIDGET_SIZES.has(widget_size):
 		out.widget_size = widget_size

@@ -18,6 +18,7 @@ const CreatorVisual := preload("res://workshop/creator/visual_builder.gd")
 const CreatorTrial := preload("res://workshop/creator/trial.gd")
 const AircraftLightingRig := preload("res://render/lighting/aircraft_lighting_rig_3d.gd")
 const LightingProfile := preload("res://render/lighting/lighting_profile.gd")
+const LampWash := preload("res://render/lighting/lamp_wash.gd")
 const GroundGear := preload("res://render/ground_gear.gd")
 const TimberVisualMotion := preload("res://aircraft/timber_visual_motion.gd")
 const PropellerBlur := preload("res://render/propeller_blur.gd")
@@ -72,6 +73,8 @@ const Atmosphere := preload("res://render/atmosphere.gd")
 const SkyConfig := preload("res://environment/sky_appearance_config.gd")
 const SkyCheckpoint := preload("res://app_state/sky_checkpoint.gd")
 const Lightning := preload("res://render/weather/lightning.gd")
+const RayTracingController := preload("res://render/ray_tracing/controller.gd")
+const RayTracingAdmission := preload("res://render/ray_tracing/admission.gd")
 const ShaderClock := preload("res://render/shader_clock.gd")
 const Shadow := preload("res://render/shadow.gd")
 const Ground := preload("res://render/ground.gd") # legacy atmosphere fixture only
@@ -403,6 +406,10 @@ var _camera: Camera3D
 var _rig: CameraRig
 ## CAM-18: the magnifier inset (off unless the player chose it).
 var _magnifier: Magnifier
+## VQ-RT-S1: per-flight ray-traced aircraft shadow; null unless requested (Settings or the developer argument --rt).
+var _ray_tracing: Node = null
+## VQ-RT-F4: true while a controller started from the saved request holds the crash latch open.
+var _ray_tracing_latched := false
 ## CAM-09: the scenery collision world the cameras keep clear of (a reference, built once with the session's).
 var _camera_obstacles: Dictionary = {}
 ## RC-TRACK: this flight's RC car circuit, decided once; it feeds the field build, the wheels and the obstacles.
@@ -481,6 +488,7 @@ var _shadow_cli_override := false
 var _shadow_preference := ""
 var _shadow_settings_revision := -1
 var _night_kit: Node3D # FW-35c: lazy presentation kit; state belongs to this flight.
+var _stock_wash := LampWash.new() # FW-RGB-18C: the stock kit's one lamp-wash light (a rig's VFX owns its own).
 var _rgb_lighting: Node3D
 var _rgb_applied_rig_id := 0
 var _rgb_applied_mode := ""
@@ -1538,7 +1546,7 @@ func _process(delta: float) -> void:
 		_accident_crash_deferred = not session.crash.is_empty()
 		if not crash_frame:
 			_update_accident_report(true)
-	if flight_log != null and _flight_log_label != null:
+	if _failure_overlays_visible and flight_log != null and _flight_log_label != null:
 		_update_flight_log_label()
 	if _capturing:
 		_clear_wheel_brake()
@@ -1623,6 +1631,9 @@ func _process(delta: float) -> void:
 		})
 	_advance_people_after_crash(dt)
 	var crash_camera_active := false
+	# VQ-RT-S1: the wreck duplicates the airframe, so it must cast into the shadow maps again before that.
+	if is_instance_valid(_ray_tracing) and not session.crash.is_empty():
+		_retire_ray_tracing()
 	if _crash_director != null:
 		_crash_director.update(dt)
 		crash_camera_active = _crash_director.active and is_nan(_look.x)
@@ -1650,7 +1661,8 @@ func _process(delta: float) -> void:
 	if _overlays != null:
 		if _overlays.tick(dt):
 			_overlays.refresh_numbers(_overlay_snapshot())
-		_overlays.refresh_sticks(OverlayManager.sticks(session) if not _scripted and _visual_pose.is_empty() else {})
+		if _overlays.needs_radio_controls():
+			_overlays.refresh_sticks(OverlayManager.sticks(session) if not _scripted and _visual_pose.is_empty() else {})
 
 
 ## Read only the accepted installation after startup or F5. Absolute scaling also
@@ -2496,6 +2508,7 @@ func _update_aircraft_lights(clock_s: float = -1.0, force_rgb := true) -> void:
 			1.0 if elevation < World.NIGHT_KIT_BELOW_SUN_DEG else 0.0):
 		_aircraft_lights_hud_dirty = true
 	if is_instance_valid(_rgb_lighting):
+		_stock_wash.release()
 		_apply_rgb_lighting_mode(force_rgb)
 		return
 	if not is_instance_valid(_night_kit) and _aircraft_lights.active_mode != "off":
@@ -2506,6 +2519,10 @@ func _update_aircraft_lights(clock_s: float = -1.0, force_rgb := true) -> void:
 		World.AircraftLights.set_mode(_night_kit, _aircraft_lights.active_mode)
 	World.AircraftLights.set_emission_mode(World.AircraftLights.prepare_emission(_airplane.root),
 		_aircraft_lights.active_mode, _aircraft_lights.gain)
+	# FW-RGB-18C: once per frame on clock_s, the simulation time the bulbs' strobes read as sim_clock. A hidden kit
+	# (OFF, AUTO daylight, crash hand-over) or Low returns at once.
+	_stock_wash.drive(_airplane.root, _night_kit, clock_s, World.Exposure.last,
+		_camera.global_position.distance_to(_airplane.root.global_position) if is_instance_valid(_camera) else 0.0)
 
 
 ## Explicit calls remain synchronous reconciliation points. The frame loop can
@@ -2589,7 +2606,21 @@ func _overlay_snapshot() -> Dictionary:
 			rates = session.rate_profile_label(),
 			waiting = _aux_waiting_for_off(),
 		}
+		if _overlays != null and _overlays.needs_radio_controls() and snap.control_guide.capabilities.flaps:
+			snap.control_guide.equipment_state.flap_detents = _observed_flap_detents()
 	return snap
+
+
+## A bound switch needs fresh OFF evidence. A keyboard selection can still show its virtual request.
+func _observed_flap_detents() -> Array:
+	if OverlayManager.controller_lost(session):
+		return []
+	var radio: RefCounted = session.radio
+	var bindings: Dictionary = radio.profile.get("aux", {})
+	if radio.connected and not bindings.get("flaps", {}).is_empty():
+		if session.sim.paused or not radio.auxiliary_request_valid("flaps"):
+			return []
+	return radio.flap_detents()
 
 
 ## HUD-ETX-03: bound radio switches that have no command yet because they were not seen at OFF since the last
@@ -2632,7 +2663,10 @@ func set_overlays_visible(on: bool) -> void:
 	if latency_marker != null:
 		latency_marker.visible = on and latency_marker_enabled
 	if _flight_log_label != null: # UI-31 (UI-30 PS-10): its layer 25 would otherwise draw over every menu
-		(_flight_log_label.get_parent() as CanvasLayer).visible = on
+		var log_layer := _flight_log_label.get_parent() as CanvasLayer
+		if on and not log_layer.visible and flight_log != null:
+			_update_flight_log_label()
+		log_layer.visible = on
 
 
 ## Optional camera target. Closing it persists independently of pause/menu visibility.
@@ -3243,6 +3277,7 @@ func _exit_tree() -> void:
 		_preparing_session = null
 	if is_instance_valid(_rgb_lighting):
 		_rgb_lighting.dispose()
+	_retire_ray_tracing() # VQ-RT-F4: a clean exit also closes the crash latch
 	CameraRig.hold_cursor(false) # never leave the menus with a held cursor (CAM-29)
 	# A cancelled staged build can stop before attaching these owners to the scene.
 	if not _airplane.is_empty() and is_instance_valid(_airplane.get("root")) and _airplane.root.get_parent() == null:
@@ -3492,6 +3527,9 @@ func _cycle_shadow_mode() -> void:
 
 
 ## Arguments after `--`: --capture, --inspect, --scripted, --t=3.0, --roll=1, --out=/path.png, --trace=/path.csv,
+## --rt=aircraft_shadows [--rt_samples=16] [--rt_lights=off] [--rt_ambient=<0..16>] [--rt_specular=<0..4>] [--rt_world=on|off] [--rt_scene=script|engine] (VQ-RT-S1 developer request for the ray-traced aircraft
+## shadow; VQ-RT-N1 night lamps trace on the lane engine unless --rt_lights=off; VQ-RT-S5 static field objects join with --rt_world=on, default off;
+## VQ-RT-E4 --rt_scene=engine uses the lane engine's own caster scene (patch 0006) when it offers it, default script),
 ## --alt=4 (start altitude, m), --autozoom=0, --view=pilot|chase|flyby|orbit|closeup|fpv (CAM-04), --look_az=90 --look_el=10 --look_alt=30 (fixed landscape review view),
 ## --hide_airplane (readability reference), --hide_treeline (L6c tree-mask reference; refused without field objects),
 ## --visual_pose=level --visual_distance=100 [--visual_elevation=1.6 --visual_azimuth=0] (synthetic inspection,
@@ -3675,6 +3713,7 @@ func _build_world() -> bool:
 	_magnifier = Magnifier.new()
 	_magnifier.name = "MagnifierLayer"
 	add_child(_magnifier)
+	_start_ray_tracing()
 	if not await _startup_stage("Preparing instruments"):
 		return false
 	if overlays_enabled:
@@ -3752,9 +3791,87 @@ func _surface_rotations_for_render(c: Dictionary) -> Dictionary:
 ## SA-03: tag the nodes this aircraft moves, then bind, so the projected cue follows hinges, folds, mechanisms
 ## and gear retraction instead of keeping the bind-time pose.
 func _bind_aircraft_shadow() -> void:
+	# The cue reads each mesh's cast setting: the aircraft must be back in the shadow maps while it binds.
+	if is_instance_valid(_ray_tracing):
+		_ray_tracing.yield_ownership()
 	Shadow.Projected.tag_articulation(_airplane)
 	_shadow_receiving = {y = NAN, fit = 1.0}
 	Shadow.bind_model(_shadow, _airplane.root, {}, _shadow_proxy_context(), _shadow_mode)
+	if is_instance_valid(_ray_tracing):
+		_ray_tracing.resume()
+
+
+## VQ-RT-S1: the sky light on an upward surface, estimated from the atmosphere's own horizon and zenith colours.
+func _sky_ambient_linear() -> Vector3:
+	var lighting: Dictionary = _lighting if lighting_config.get("mode", "legacy") != "legacy" else {}
+	return Atmosphere.sky_ambient_linear(lighting)
+
+
+## VQ-RT-S1/F4 (docs/plans/optional-ray-tracing.md §4.6): a menu-launched flight follows the saved Settings request
+## through render/ray_tracing/admission.gd; Off (the default) returns here without any query, file or node. A request
+## changed during a flight applies at the next one. The developer argument `--rt=aircraft_shadows`
+## [`--rt_samples=<1..32>`] overrides the saved request for captures and bypasses admission, the crash latch and the
+## self-test record. Only an aircraft drawn through its own meshes is admitted; the batched flight shell keeps the
+## shadow maps. VQ-RT-N1: on the lane engine the controller also traces the night lamps near the aircraft;
+## `--rt_lights=off` keeps them untraced for comparison captures. VQ-RT-S5: `--rt_world=on` adds the field's static
+## opaque objects, collected once here at flight load; off by default until the tier is measured. VQ-RT-E4:
+## `--rt_scene=engine` lets the lane engine build the caster scene itself (patch 0006); the controller falls back to the
+## script registry, the default and reference, when the engine does not offer it.
+func _start_ray_tracing() -> void:
+	var args: Dictionary = _user_args()
+	var developer := str(args.get("rt", "")) == "aircraft_shadows"
+	if not developer and (not interactive_start or str(RayTracingAdmission.preference().ray_tracing) == "off"):
+		return
+	if AirplaneBuilder.AircraftFlightShell.of(_airplane.root) != null:
+		return
+	var samples := int(args.get("rt_samples", 16))
+	if not developer:
+		var resolved := RayTracingAdmission.resolve(RayTracingAdmission.preference(), "fixed_wing",
+			Atmosphere.ShadowSettings.native_enabled())
+		if not RayTracingAdmission.may_start(resolved):
+			print("Ray tracing not started: ", str(resolved.reasons))
+			return
+		samples = RayTracingAdmission.samples(resolved)
+	_ray_tracing = RayTracingController.new()
+	_ray_tracing.name = "RayTracingController"
+	add_child(_ray_tracing)
+	_ray_tracing.sky_ambient = _sky_ambient_linear
+	_ray_tracing.trace_lights = str(args.get("rt_lights", "on")) != "off"
+	_ray_tracing.ambient_samples = clampi(int(args.get("rt_ambient", 0)), 0, 16) # VQ-RT-O1, lane engine only
+	_ray_tracing.specular_samples = clampi(int(args.get("rt_specular", 0)), 0, 4) # VQ-RT-R0, lane engine only
+	_ray_tracing.world_casters = str(args.get("rt_world", "off")) == "on" # VQ-RT-S5, developer-only
+	_ray_tracing.world_root = _field_node
+	_ray_tracing.caster_scene = str(args.get("rt_scene", "script")) # VQ-RT-E4, developer-only
+	var balance := str(args.get("rt_sun_to_ambient", "")).split_floats(",")
+	if balance.size() == 3:
+		_ray_tracing.sun_to_ambient_override = Vector3(balance[0], balance[1], balance[2])
+	if not developer:
+		# The latch is durable before the self-test or any trace runs; only a clean end closes it.
+		_ray_tracing_latched = RayTracingAdmission.open_latch({"aircraft": aircraft_id, "samples": samples}) == OK
+		_ray_tracing.bind_finished.connect(_record_ray_tracing_self_test)
+	if not _ray_tracing.configure(_airplane, _camera, _sun, _env, samples):
+		push_warning("Ray tracing unavailable: " + str(_ray_tracing.reason))
+		_retire_ray_tracing()
+		_ray_tracing.queue_free()
+		_ray_tracing = null
+
+
+## VQ-RT-F4: the controller ran the runtime self-test while binding; remember its verdict for this GPU, driver and
+## build so Settings and later flights know it. Other bind failures say nothing about the self-test.
+func _record_ray_tracing_self_test(error: String) -> void:
+	if error == "self_test_failed":
+		RayTracingAdmission.record_self_test(false)
+	elif error.is_empty():
+		RayTracingAdmission.record_self_test(true)
+
+
+## VQ-RT-F4: ends this flight's ray tracing (crash or exit) and closes the crash latch it opened. Idempotent.
+func _retire_ray_tracing() -> void:
+	if is_instance_valid(_ray_tracing):
+		_ray_tracing.retire()
+	if _ray_tracing_latched:
+		_ray_tracing_latched = false
+		RayTracingAdmission.close_latch()
 
 
 ## SA-20: the celestial direct-shadow strength the aircraft cue uses, for the wreck's planar shadows. Read-only.
@@ -3770,6 +3887,9 @@ func _update_aircraft_shadow(pose: Dictionary, snapshot_lighting: bool) -> Vecto
 	# SA-09: the Vertical aid keeps full strength (Shadow.cue_strength), as in Home.
 	var celestial: float = Atmosphere.shadow_strength(_lighting) if snapshot_lighting else Atmosphere.shadow_strength()
 	var strength := Shadow.cue_strength(_shadow_mode, celestial)
+	# VQ-RT-S1: a confirmed ray-traced shadow replaces the Sun cue; the Vertical pilot aid is untouched.
+	if _shadow_mode != "vertical" and is_instance_valid(_ray_tracing) and _ray_tracing.owns_aircraft():
+		strength = 0.0
 	_shadow.visible = _shadow_mode != "off" and _airplane.root.visible and strength > 0.0
 	# SA-06: fixed and flowing time both project the Sun cue along the bounded planar direction, as the field cues do.
 	var cue_direction: Vector3 = Atmosphere.shadow_direction(_lighting) if snapshot_lighting else Atmosphere.shadow_direction()
@@ -3863,6 +3983,15 @@ func _capture(t: float, c: Dictionary, out: String) -> void:
 	_update_aircraft_lights(clock_s)
 	_update_storm(clock_s, false) # deterministic capture includes the selected event phase
 	_update_hud()
+	# VQ-RT-S1: let a requested ray-traced shadow bind and take over before the frame is captured.
+	if is_instance_valid(_ray_tracing):
+		# The engine-owned scene builds eight surfaces per frame, so an aircraft with the static world needs more frames.
+		for _frame: int in 40 if _ray_tracing.caster_scene != "engine" else 240:
+			if _ray_tracing.owns_aircraft() or _ray_tracing.state == _ray_tracing.State.FAILED:
+				break
+			await RenderingServer.frame_post_draw
+		_update_aircraft_shadow(pose, lighting_config.get("mode", "legacy") != "legacy")
+		print("ray_tracing ", JSON.stringify(_ray_tracing.describe()))
 	_capture_settle_frames = Reconstruction.capture_settle_frames(get_viewport().scaling_3d_mode, get_viewport().scaling_3d_scale)
 	for _frame: int in _capture_settle_frames:
 		await RenderingServer.frame_post_draw

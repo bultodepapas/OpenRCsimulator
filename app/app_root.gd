@@ -93,6 +93,7 @@ const DisplayPreferences := preload("res://app_state/display_preferences.gd")
 const AircraftLightingPolicy := preload("res://render/lighting/lighting_policy.gd")
 const HighGraphics := preload("res://render/high_graphics_profile.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
+const RayTracingAdmission := preload("res://render/ray_tracing/admission.gd")
 const Reconstruction := preload("res://render/reconstruction.gd")
 const FlightDynamicResolution := preload("res://render/flight_dynamic_resolution.gd")
 const FlightCompatibilityResolution := preload("res://render/flight_compatibility_resolution.gd")
@@ -188,10 +189,20 @@ var _home_preview_geometry: Node
 ## Modes remain available to the loading probe for matched comparisons.
 var home_flight_prefetch_mode := "off" if DisplayServer.get_name() == "headless" else "scene_trim"
 var home_flight_prefetch_delay_msec := 350
-var home_flight_preparation: Dictionary = {mode = "off", drained = true, scene_active = false, trim_active = false}
+var _home_idle_cap_experiment := OS.get_environment("OPENRC_MENU_IDLE_CAP") == "1"
+## Detached diagnostics for the loading probe. Ordinary frames only advance the preparation owner.
+var home_flight_preparation: Dictionary:
+	get:
+		if not is_instance_valid(_home_flight_preparation):
+			return _last_home_preparation.duplicate(true)
+		var result: Dictionary = _home_flight_preparation.snapshot()
+		result.trim_cache = FlightSession.launch_trim_cache_stats()
+		return result
+var _last_home_preparation := {mode = "off", drained = true, scene_active = false, trim_active = false}
 var _home_flight_preparation: Node
 var _home_prefetch_suspended := false
 var _home_preparation_route_pending := false
+var _home_activity_revision := 0 # a confirmed vehicle, paint or field change invalidates a pending start
 var _home_preparation_quit_pending := false
 ## UI-28-R5: the branded startup sets this before adding AppRoot. The first Home is then built in
 ## checkpointed stages under the intro, and each stage name is reported here (synchronous, may be stale).
@@ -384,6 +395,9 @@ func _ready() -> void:
 	screens.surface_closed.connect(func(id: String, _restore: bool) -> void:
 		_radio_menu_epoch += 1
 		if id in ["pause", "home", "loading"]: _frame_generation_boundary("surface_close:" + id))
+	if _home_idle_cap_experiment:
+		screens.surface_opened.connect(_wake_home_idle_cap.unbind(3))
+		screens.surface_closed.connect(_wake_home_idle_cap.unbind(2))
 	if user_args.has("--vehicle=mt8-bisonte") or user_args.has("--vehicle=monster-car-2"):
 		TranslationServer.set_locale("en")
 		if user_args.size() != 1:
@@ -606,6 +620,8 @@ func _tick_home_flight_preparation() -> void:
 		and not _home_preparation_quit_pending and has_home and home != null and screens.is_top("home") \
 		and is_instance_valid(home_scene) and home.activity_id.is_empty() \
 		and Catalog.can_fly(home.aircraft_id) and not Catalog.is_rotorcraft(home.aircraft_id)
+	if eligible and DisplayServer.get_name() != "headless":
+		eligible = get_window().mode != Window.MODE_MINIMIZED and bool(window_focus_probe.call())
 	if not is_instance_valid(_home_flight_preparation):
 		if not eligible:
 			return
@@ -614,6 +630,7 @@ func _tick_home_flight_preparation() -> void:
 		_home_flight_preparation.trim_prepare = Callable(FlightSession, "prepare_menu_trim")
 		_home_flight_preparation.trim_poll = Callable(FlightSession, "poll_menu_trim")
 		_home_flight_preparation.trim_abandon = Callable(FlightSession, "abandon_menu_trim")
+		_home_flight_preparation.tree_exiting.connect(_remember_home_preparation, CONNECT_ONE_SHOT)
 		get_tree().root.add_child(_home_flight_preparation)
 	if not enabled:
 		_home_flight_preparation.shutdown()
@@ -624,8 +641,10 @@ func _tick_home_flight_preparation() -> void:
 			_home_flight_preparation.observe_home(home)
 			_home_flight_preparation.tick(true, home_scene.preview_pending or home_scene.presentation_pending,
 				Catalog.data_for(home.aircraft_id, home.battery_mode) if not Catalog.is_rotorcraft(home.aircraft_id) else "", home.aircraft_id)
-	home_flight_preparation = _home_flight_preparation.snapshot()
-	home_flight_preparation.trim_cache = FlightSession.launch_trim_cache_stats()
+
+
+func _remember_home_preparation() -> void:
+	_last_home_preparation = home_flight_preparation
 
 
 func _on_home_launch_setup_changed() -> void:
@@ -642,18 +661,12 @@ func shutdown_home_flight_preparation() -> void:
 	_home_prefetch_suspended = true
 	var preparation: Node = _home_flight_preparation
 	if not is_instance_valid(preparation):
-		home_flight_preparation.drained = true
 		return
 	preparation.shutdown()
 	while is_instance_valid(preparation) and not preparation.is_drained():
-		home_flight_preparation = preparation.snapshot()
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
-	if is_instance_valid(preparation):
-		home_flight_preparation = preparation.snapshot()
-	home_flight_preparation.trim_cache = FlightSession.launch_trim_cache_stats()
-	home_flight_preparation.drained = true
 
 
 ## Flight arguments select the technical route. The graphics experiment opens the normal menu.
@@ -926,7 +939,7 @@ func _install_home(setup: Dictionary) -> void:
 	home.set_out_of_trim_config(preferences.get("out_of_trim_config", OutOfTrim.defaults()))
 	home.set_companion_config(preferences.get("companion_config", CompanionConfig.defaults()))
 	home.set_time_of_day(world_preset)
-	home.fly_requested.connect(start_flight)
+	home.fly_requested.connect(_start_home_flight)
 	home.imported_flight_requested.connect(_start_imported_flight)
 	home.launch_setup_changed.connect(_on_home_launch_setup_changed)
 	home.ground_vehicle_requested.connect(start_ground_vehicle)
@@ -976,17 +989,27 @@ func _activity_landscape_refused() -> bool:
 	return true
 
 
+## Home remains interactive while these two activity routes wait for earlier preparation.
+func _drain_activity_preparation() -> bool:
+	if not _home_scene_preparation_busy() and (not is_instance_valid(_home_flight_preparation) or _home_flight_preparation.is_drained()):
+		return true
+	var surface := home
+	var revision := _home_activity_revision
+	_home_preparation_route_pending = true
+	await shutdown_home_flight_preparation()
+	_home_preparation_route_pending = false
+	_home_prefetch_suspended = false
+	return is_inside_tree() and screens.is_top("home") and is_instance_valid(surface) and home == surface \
+		and not _home_preparation_quit_pending and not _loading_active \
+		and _home_activity_revision == revision
+
+
 ## Ground vehicles have their own data/session contract; aircraft catalog and preferences stay aircraft-only.
 func start_ground_vehicle(vehicle_id: String = "") -> void:
 	if _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
 		return
-	if _home_scene_preparation_busy() or (is_instance_valid(_home_flight_preparation) and not _home_flight_preparation.is_drained()):
-		_home_preparation_route_pending = true
-		await shutdown_home_flight_preparation()
-		_home_preparation_route_pending = false
-		_home_prefetch_suspended = false
-		if not is_inside_tree() or not screens.is_top("home") or _home_preparation_quit_pending or _loading_active:
-			return
+	if not await _drain_activity_preparation():
+		return
 	if ground_vehicle != null or flight != null:
 		return
 	if vehicle_id.is_empty():
@@ -1186,13 +1209,8 @@ func start_multirotor(vehicle_id: String = "") -> void:
 	const MultirotorCatalog := preload("res://vehicles/multirotor/multirotor_catalog.gd")
 	if _home_preparation_route_pending or _home_preparation_quit_pending or _loading_active or home_build_pending:
 		return
-	if _home_scene_preparation_busy() or (is_instance_valid(_home_flight_preparation) and not _home_flight_preparation.is_drained()):
-		_home_preparation_route_pending = true
-		await shutdown_home_flight_preparation()
-		_home_preparation_route_pending = false
-		_home_prefetch_suspended = false
-		if not is_inside_tree() or not screens.is_top("home") or _home_preparation_quit_pending or _loading_active:
-			return
+	if not await _drain_activity_preparation():
+		return
 	if ground_vehicle != null or flight != null:
 		return
 	if vehicle_id.is_empty():
@@ -1296,6 +1314,8 @@ func set_aircraft(id: String) -> bool:
 	if home == null or not Catalog.is_player_selectable(id):
 		return false
 	id = Catalog.canonical_id(id)
+	if home.selected_id() != id:
+		_home_activity_revision += 1
 	preferences.aircraft = id
 	preferences.home_vehicle = "" # UI-39: an aircraft replaces a selected RC vehicle
 	home.set_aircraft(id) # shows the start remembered for this vehicle class (UI-32, UI-30 AS-7)
@@ -1318,6 +1338,8 @@ func set_vehicle(id: String) -> bool:
 		return set_aircraft(id)
 	if _loading_active or home == null:
 		return false
+	if home.selected_id() != id:
+		_home_activity_revision += 1
 	preferences.home_vehicle = id
 	home.set_activity(id)
 	if home_scene != null:
@@ -1355,31 +1377,33 @@ func set_livery(livery: String) -> void:
 	if _loading_active: return
 	if home == null:
 		return
+	var previous: String = home.livery_id
+	var resolved: String = home.set_livery(livery)
+	if previous != resolved:
+		_home_activity_revision += 1
 	if not home.activity_id.is_empty():
 		var vehicle: String = home.activity_id
-		var skin: String = home.set_livery(livery)
 		if VehicleRoster.family(vehicle) == VehicleRoster.GROUND:
 			# RC cars: one stock paint per car; the delivered paint ("") keeps no entry.
 			var skins: Dictionary = (preferences.get("vehicle_skins", {}) as Dictionary).duplicate()
-			if skin.is_empty():
+			if resolved.is_empty():
 				skins.erase(vehicle)
 			else:
-				skins[vehicle] = skin
+				skins[vehicle] = resolved
 			preferences.vehicle_skins = skins
 			if home_scene != null:
-				home_scene.request_aircraft(vehicle, skin)
+				home_scene.request_aircraft(vehicle, resolved)
 			_report_selection_save(Preferences.save_to(preferences_path, preferences))
 			return
-		if skin.is_empty():
+		if resolved.is_empty():
 			return
-		selected_airship_skin = skin
-		preferences.airship_skin = skin
+		selected_airship_skin = resolved
+		preferences.airship_skin = resolved
 		if home_scene != null:
-			home_scene.request_aircraft(vehicle, skin)
+			home_scene.request_aircraft(vehicle, resolved)
 		_report_selection_save(Preferences.save_to(preferences_path, preferences))
 		return
 	var id: String = home.aircraft_id
-	var resolved: String = home.set_livery(livery)
 	var liveries: Dictionary = preferences.get("liveries", {}).duplicate()
 	if resolved.is_empty():
 		liveries.erase(id)
@@ -1458,6 +1482,9 @@ func _report_selection_save(err: Error) -> void:
 
 
 func _connect_home_preview(scene: Node3D) -> void:
+	if _home_idle_cap_experiment and user_args.is_empty() and DisplayServer.get_name() != "headless" \
+			and not OS.get_cmdline_args().has("--write-movie"):
+		scene.idle_cap_eligible = _can_limit_home_frames
 	if not is_instance_valid(_home_preview_resources):
 		_home_preview_resources = HomePreviewResources.new()
 		add_child(_home_preview_resources)
@@ -1475,9 +1502,25 @@ func _connect_home_preview(scene: Node3D) -> void:
 
 func _on_home_preview_state(id: String, state: String, scene: Node3D) -> void:
 	if scene == home_scene and home != null and home.selected_id() == id:
+		_wake_home_idle_cap()
 		home.set_preview_state(state)
 		if state == "failed":
 			_menu_feedback(&"reject")
+
+
+func _can_limit_home_frames() -> bool:
+	return not home_build_pending and not _home_rebuild_queued and not _loading_active and not _quit_audio_pending \
+		and not _home_preparation_route_pending and not _home_preparation_quit_pending \
+		and is_instance_valid(home_scene) and not home_scene.preview_pending and not home_scene.presentation_pending \
+		and not get_viewport().has_meta(&"openrc_frame_generation_owner") \
+		and (not is_instance_valid(_home_flight_preparation) or not _home_flight_preparation.work_pending())
+
+
+func _wake_home_idle_cap() -> void:
+	if _home_idle_cap_experiment and is_instance_valid(home_scene):
+		var budget := home_scene.get_node_or_null("HomeRenderBudget")
+		if budget != null:
+			budget.wake()
 
 
 ## Preview the launch choice; only a successful Fly remembers it.
@@ -1567,6 +1610,13 @@ func _night_options_from_preferences() -> Dictionary:
 
 func _start_imported_flight(revision: String) -> void:
 	start_flight({}, Landscapes.phoenix_id(revision))
+
+
+func _start_home_flight() -> void:
+	if _home_preparation_route_pending:
+		home.reject_start("")
+		return
+	start_flight()
 
 
 ## Interactive rendering gets explicit loading checkpoints; direct/headless entry retains same-frame construction.
@@ -1873,7 +1923,7 @@ func start_flight(request: Dictionary = {}, imported_landscape := "") -> void:
 			screens.push("natural_random", departing_random, departing_home.natural_random_button, false)
 			if staged and _loading_cancelled:
 				departing_random.set_busy(false)
-				departing_random.fly_button.grab_focus.call_deferred()
+				departing_random.focus_fly()
 			else:
 				departing_random.show_error(tr("Could not start flight: %s") % tr(reason))
 		_menu_feedback(&"back" if staged and _loading_cancelled else &"reject")
@@ -2178,7 +2228,7 @@ func _cancel_loading_before_candidate(departing_home: Control, error := "", rest
 	if natural_random_screen != null:
 		if error.is_empty():
 			natural_random_screen.set_busy(false)
-			natural_random_screen.fly_button.grab_focus.call_deferred()
+			natural_random_screen.focus_fly()
 		else:
 			natural_random_screen.show_error(note)
 	_finish_flight_loading("cancelled" if error.is_empty() else "failed")
@@ -2332,6 +2382,7 @@ func _apply_presentation(config: Dictionary) -> void:
 	if theme_changed:
 		_refresh_screen_themes(self)
 	# These settings affect presentation only, including an already paused flight.
+	_wake_home_idle_cap() # relinquish a matching limit before applying the player's latest setting
 	Engine.max_fps = int(config.get("max_fps", 0))
 	_apply_guarded_reconstruction(get_viewport(), config)
 	# VQ-06b: the LOD threshold applies at once; scenery and 3D trees follow at the next world build.
@@ -2348,6 +2399,8 @@ func _apply_presentation(config: Dictionary) -> void:
 	get_tree().call_group(RunwayMeadow.GROUP, "set_visible", RunwayMeadow.preference() == "on")
 	# RC-TRACK: the circuit (and its physics) changes at the next airplane flight, never during one.
 	RcTrackOption.set_preference(str(config.get("rc_track", DisplayPreferences.DEFAULTS.rc_track)))
+	# VQ-RT-F4: the experimental ray-traced shadow starts or stays off at the next menu-launched flight, never mid-flight.
+	RayTracingAdmission.set_preference(config)
 	# CAM-17: a Home flight takes camera changes at once (the flight ignores them on direct routes).
 	if is_instance_valid(flight) and flight.has_method("apply_camera_preferences"):
 		flight.apply_camera_preferences(config)
@@ -3795,11 +3848,13 @@ func open_pause() -> void:
 	pause_menu.time_of_day_button.visible = not helicopter_route
 	pause_menu.time_of_day_button.text = tr("Time & sky") # UI-40q (UI-40 CO-1): the Conditions tabs' words
 	pause_menu.overlays_requested.connect(open_overlays)
+	pause_menu.radio_appearance_requested.connect(func(from: Control) -> void: open_overlays(from, true))
 	pause_menu.active_alerts_requested.connect(open_active_alerts)
 	pause_menu.statistics_requested.connect(open_statistics)
 	pause_menu.statistics_button.visible = statistics_service != null and not trial_pause \
 		and session.has_signal("statistics_lifecycle")
 	pause_menu.overlays_button.visible = flight.get("_overlays") != null
+	pause_menu.radio_appearance_button.visible = pause_menu.overlays_button.visible
 	pause_menu.set_flight_overlays(flight.get("_overlays")) # UI-40a: time, height and airspeed at the top
 	pause_menu.active_alerts_button.visible = flight.get("_overlays") != null \
 		and flight.get("_overlays").has_method("warning_snapshot")
@@ -4351,10 +4406,10 @@ func close_active_alerts() -> void:
 
 
 ## HUD-06: the flight overlays panel over the pause menu; changes apply and save at once.
-func open_overlays(from: Control = null) -> void:
+func open_overlays(from: Control = null, focus_radio := false) -> void:
 	if not screens.is_top("pause") or flight == null or flight.get("_overlays") == null:
 		return
-	var dialog := OverlaysDialog.new(flight.get("_overlays"), flight)
+	var dialog := OverlaysDialog.new(flight.get("_overlays"), flight, focus_radio)
 	dialog.closed.connect(close_overlays)
 	if screens.push("overlays", dialog, from if from != null else pause_menu.overlays_button):
 		# The player sees each switch act on the paused picture; the suspended pause column steps aside so the
@@ -5048,6 +5103,7 @@ func set_landscape(id: String) -> bool:
 		landscape_id = old_id
 		field_path = old_path
 		return false
+	_home_activity_revision += 1
 	home.runway_available = Landscapes.has_bundled_runway(id, checked.field.id)
 	home.rotorcraft_pad_available = not checked.field.get("rotorcraft_pad", {}).is_empty()
 	home.set_landscape(id)

@@ -8,7 +8,8 @@ extends SceneTree
 ## reflections (atmosphere.gd), so bare metal shows its diffuse share. --env=sky adds sky reflections (High profile).
 ## --focus=x,y,z aims at a point in the vehicle's model space (glTF axes) for decal close-ups; combine with --zoom.
 ## Ids: aircraft catalog ids (the HX-700 is xcell-60-research) or RC cars (mt8-bisonte, monster-car-2).
-## Add OPENRC_SCENE_DETAIL=low to check the Low preset. Output: <out>/<vehicle>_<skin>_<view>.png at 1600x1000.
+## Add OPENRC_SCENE_DETAIL=low to check the Low preset. Output: <out>/<vehicle>_<skin>_<view>.png at 1600x1000,
+## or at --size=WxH (for example --size=1920x1080 for native 1080p review).
 
 const AirplaneBuilder := preload("res://render/airplane.gd")
 const GroundCatalog := preload("res://vehicles/ground/vehicle_catalog.gd")
@@ -99,6 +100,9 @@ func _run() -> void:
 	var out := _option("out", "")
 	var views := _option("views", "front34,right,left,top,below,rear34").split(",")
 	var zoom := float(_option("zoom", "1.0"))
+	var size := _option("size", "").split("x")
+	if size.size() == 2 and size[0].is_valid_int() and size[1].is_valid_int():
+		_viewport.size = Vector2i(int(size[0]), int(size[1]))
 	if vehicle.is_empty() or out.is_empty():
 		push_error("paint_preview: pass --vehicle=<id> and --out=<absolute dir>")
 		quit(2)

@@ -7,10 +7,14 @@ reduced derivative; the original OBJ is not included in this starter.
 Original OBJ SHA-256:
 d4834593e89a067e459ec12b512456618d99a2aa576e61f5214853ed564b5135
 
-The project owner requested experimental inclusion. No asset-specific license
-or permission for modification or redistribution has been established. The
-repository's code license does not grant rights in the original model. This
-notice is provenance information, not an asset license or a grant of rights.
+On 2026-12-11 the project owner confirmed the rights holder's permission for
+the current model and adaptations in the requested public OpenRC release,
+including binary and source distribution. The request was initially prepared
+as v0.5.1; repaired candidates retain the same covered model and adaptations.
+This recorded authorization does not establish permission for independent kit
+redistribution or other uses. The repository's code license does not grant
+rights in the original model. This notice records provenance and permission;
+it does not grant an asset license or additional rights.
 
 The paint starter uses the model's source UVs. Surfaces overlap, and texture
 detail repeats or mirrors; independent markings and readable lettering may not

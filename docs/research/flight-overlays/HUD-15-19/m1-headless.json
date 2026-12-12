@@ -1,0 +1,491 @@
+{
+  "base_revision": "15490249f47088a23eabe7abcc77cea1e8db7778",
+  "final_manifest_sha256": "6f386a599d4c2022eeef86b982d35240759250f513f6f389f9c4b9fb8dd2d369",
+  "files": 61,
+  "native_library_sha256": "7934cd90237020e9eb0a88adbf3bb5795776cd7e08dbb939f1e10d3d089561f5",
+  "host": {
+    "model": "MacBookAir10,1",
+    "cpu": "Apple M1",
+    "gpu_cores": 7,
+    "memory_gb": 8,
+    "os": "macOS 27.2.1 (26B131)",
+    "native_receipt_os": "macOS 27.0 (26A5425a)",
+    "engine": "4.8.beta2.official.cafc17a19",
+    "native_requested": true,
+    "observed_backend": "gdscript_reference",
+    "fallback": "native stage requires the exact verified macOS version and build"
+  },
+  "display": {
+    "built_in_panel": "2560x1600 Retina",
+    "headless_layout": "2560x1600",
+    "drawable": null,
+    "internal_3d_pixels": null,
+    "presented_frames": null
+  },
+  "methodology": {
+    "benchmark": "240 Hz stock airborne Ugly Stik; fixed 60 process frames/s through --fixed-fps; sin/cos roll/yaw function of tick via the session keyboard adapter; Pilot HUD and JETI DS-24 II. Actual application callback timed in a scratch copy. 24 frame warmup, then 6 settle and 96 measured frames per visibility setting, two launches per role. The stick branch includes sample construction when enabled, excludes 2D draws. Whole HUD began immediately before manager.tick, includes 10 Hz snapshot/numbers and the stick branch. Headless actual wall intervals are not presented frames.",
+    "picker": "Actual Pause shortcut, Flight screen page, stock flight and 60 fps cap. Requests timed to manager and preview acceptance, not displayed pixels. First process natural cache; second deliberately holds a Pocket texture reference across the cycle to test genuine resident selection."
+  },
+  "matched": [
+    {
+      "name": "base-layout-a",
+      "phases": [
+        {
+          "phase": "shown1",
+          "whole_hud_callback_us": {
+            "max": 357,
+            "n": 96,
+            "p50": 7,
+            "p95": 216,
+            "p99": 357
+          },
+          "stick_branch_us": {
+            "max": 11,
+            "n": 96,
+            "p50": 7,
+            "p95": 10,
+            "p99": 11
+          },
+          "start_tick": 119,
+          "end_tick": 503,
+          "roll_changed_frames": 96,
+          "state_sha256": "4ede7a41802bd5d8f5057dd63a740712607c5f75fdf1671cbba33a70f214cc48"
+        },
+        {
+          "phase": "hidden",
+          "whole_hud_callback_us": {
+            "max": 325,
+            "n": 96,
+            "p50": 3,
+            "p95": 213,
+            "p99": 325
+          },
+          "stick_branch_us": {
+            "max": 5,
+            "n": 96,
+            "p50": 3,
+            "p95": 5,
+            "p99": 5
+          },
+          "start_tick": 527,
+          "end_tick": 911,
+          "roll_changed_frames": 96,
+          "state_sha256": "1c8a0a2dc324644e559d1653b332c79e1dbf038c44aff5bc7d02dbcea73ffd77"
+        },
+        {
+          "phase": "shown2",
+          "whole_hud_callback_us": {
+            "max": 242,
+            "n": 96,
+            "p50": 7,
+            "p95": 216,
+            "p99": 242
+          },
+          "stick_branch_us": {
+            "max": 11,
+            "n": 96,
+            "p50": 7,
+            "p95": 10,
+            "p99": 11
+          },
+          "start_tick": 935,
+          "end_tick": 1319,
+          "roll_changed_frames": 96,
+          "state_sha256": "4223292784a5bea3e0e0e4e3aa6322e057129e2d877dc0f5aac60fc1fa5b24cc"
+        }
+      ]
+    },
+    {
+      "name": "base-layout-b",
+      "phases": [
+        {
+          "phase": "shown1",
+          "whole_hud_callback_us": {
+            "max": 231,
+            "n": 96,
+            "p50": 7,
+            "p95": 205,
+            "p99": 231
+          },
+          "stick_branch_us": {
+            "max": 12,
+            "n": 96,
+            "p50": 6,
+            "p95": 10,
+            "p99": 12
+          },
+          "start_tick": 119,
+          "end_tick": 503,
+          "roll_changed_frames": 96,
+          "state_sha256": "4ede7a41802bd5d8f5057dd63a740712607c5f75fdf1671cbba33a70f214cc48"
+        },
+        {
+          "phase": "hidden",
+          "whole_hud_callback_us": {
+            "max": 246,
+            "n": 96,
+            "p50": 4,
+            "p95": 215,
+            "p99": 246
+          },
+          "stick_branch_us": {
+            "max": 6,
+            "n": 96,
+            "p50": 3,
+            "p95": 5,
+            "p99": 6
+          },
+          "start_tick": 527,
+          "end_tick": 911,
+          "roll_changed_frames": 96,
+          "state_sha256": "1c8a0a2dc324644e559d1653b332c79e1dbf038c44aff5bc7d02dbcea73ffd77"
+        },
+        {
+          "phase": "shown2",
+          "whole_hud_callback_us": {
+            "max": 304,
+            "n": 96,
+            "p50": 10,
+            "p95": 232,
+            "p99": 304
+          },
+          "stick_branch_us": {
+            "max": 33,
+            "n": 96,
+            "p50": 8,
+            "p95": 14,
+            "p99": 33
+          },
+          "start_tick": 935,
+          "end_tick": 1319,
+          "roll_changed_frames": 96,
+          "state_sha256": "4223292784a5bea3e0e0e4e3aa6322e057129e2d877dc0f5aac60fc1fa5b24cc"
+        }
+      ]
+    },
+    {
+      "name": "final-layout-a",
+      "phases": [
+        {
+          "phase": "shown1",
+          "whole_hud_callback_us": {
+            "max": 376,
+            "n": 96,
+            "p50": 22,
+            "p95": 266,
+            "p99": 376
+          },
+          "stick_branch_us": {
+            "max": 71,
+            "n": 96,
+            "p50": 19,
+            "p95": 42,
+            "p99": 71
+          },
+          "start_tick": 119,
+          "end_tick": 503,
+          "roll_changed_frames": 96,
+          "state_sha256": "4ede7a41802bd5d8f5057dd63a740712607c5f75fdf1671cbba33a70f214cc48"
+        },
+        {
+          "phase": "hidden",
+          "whole_hud_callback_us": {
+            "max": 372,
+            "n": 96,
+            "p50": 2,
+            "p95": 228,
+            "p99": 372
+          },
+          "stick_branch_us": {
+            "max": 9,
+            "n": 96,
+            "p50": 1,
+            "p95": 3,
+            "p99": 9
+          },
+          "start_tick": 527,
+          "end_tick": 911,
+          "roll_changed_frames": 96,
+          "state_sha256": "1c8a0a2dc324644e559d1653b332c79e1dbf038c44aff5bc7d02dbcea73ffd77"
+        },
+        {
+          "phase": "shown2",
+          "whole_hud_callback_us": {
+            "max": 291,
+            "n": 96,
+            "p50": 21,
+            "p95": 258,
+            "p99": 291
+          },
+          "stick_branch_us": {
+            "max": 46,
+            "n": 96,
+            "p50": 18,
+            "p95": 25,
+            "p99": 46
+          },
+          "start_tick": 935,
+          "end_tick": 1319,
+          "roll_changed_frames": 96,
+          "state_sha256": "4223292784a5bea3e0e0e4e3aa6322e057129e2d877dc0f5aac60fc1fa5b24cc"
+        }
+      ]
+    },
+    {
+      "name": "final-layout-b",
+      "phases": [
+        {
+          "phase": "shown1",
+          "whole_hud_callback_us": {
+            "max": 247,
+            "n": 96,
+            "p50": 12,
+            "p95": 228,
+            "p99": 247
+          },
+          "stick_branch_us": {
+            "max": 32,
+            "n": 96,
+            "p50": 11,
+            "p95": 20,
+            "p99": 32
+          },
+          "start_tick": 119,
+          "end_tick": 503,
+          "roll_changed_frames": 96,
+          "state_sha256": "4ede7a41802bd5d8f5057dd63a740712607c5f75fdf1671cbba33a70f214cc48"
+        },
+        {
+          "phase": "hidden",
+          "whole_hud_callback_us": {
+            "max": 229,
+            "n": 96,
+            "p50": 1,
+            "p95": 206,
+            "p99": 229
+          },
+          "stick_branch_us": {
+            "max": 2,
+            "n": 96,
+            "p50": 1,
+            "p95": 2,
+            "p99": 2
+          },
+          "start_tick": 527,
+          "end_tick": 911,
+          "roll_changed_frames": 96,
+          "state_sha256": "1c8a0a2dc324644e559d1653b332c79e1dbf038c44aff5bc7d02dbcea73ffd77"
+        },
+        {
+          "phase": "shown2",
+          "whole_hud_callback_us": {
+            "max": 264,
+            "n": 96,
+            "p50": 13,
+            "p95": 241,
+            "p99": 264
+          },
+          "stick_branch_us": {
+            "max": 24,
+            "n": 96,
+            "p50": 12,
+            "p95": 18,
+            "p99": 24
+          },
+          "start_tick": 935,
+          "end_tick": 1319,
+          "roll_changed_frames": 96,
+          "state_sha256": "4223292784a5bea3e0e0e4e3aa6322e057129e2d877dc0f5aac60fc1fa5b24cc"
+        }
+      ]
+    }
+  ],
+  "picker": [
+    {
+      "name": "final-cold",
+      "held_pocket_fixture": false,
+      "requests": [
+        {
+          "accepted_us": 16461,
+          "face": "radiomaster_pocket",
+          "frame_post_draw_us": -1,
+          "resource_resident_before": false,
+          "shell_cache": [
+            "radiomaster_pocket"
+          ]
+        },
+        {
+          "accepted_us": 17625,
+          "face": "jeti_dc16_ii",
+          "frame_post_draw_us": -1,
+          "resource_resident_before": false,
+          "shell_cache": [
+            "jeti_dc16_ii"
+          ]
+        },
+        {
+          "accepted_us": 20598,
+          "face": "radiomaster_tx16s_mkii",
+          "frame_post_draw_us": -1,
+          "resource_resident_before": false,
+          "shell_cache": [
+            "radiomaster_tx16s_mkii"
+          ]
+        },
+        {
+          "accepted_us": 19450,
+          "face": "radiolink_t12d",
+          "frame_post_draw_us": -1,
+          "resource_resident_before": false,
+          "shell_cache": [
+            "radiolink_t12d"
+          ]
+        },
+        {
+          "accepted_us": 18850,
+          "face": "radiolink_t16d",
+          "frame_post_draw_us": -1,
+          "resource_resident_before": false,
+          "shell_cache": [
+            "radiolink_t16d"
+          ]
+        },
+        {
+          "accepted_us": 19798,
+          "face": "jeti_ds24_ii",
+          "frame_post_draw_us": -1,
+          "resource_resident_before": false,
+          "shell_cache": [
+            "jeti_ds24_ii"
+          ]
+        },
+        {
+          "accepted_us": 19061,
+          "face": "radiomaster_pocket",
+          "frame_post_draw_us": -1,
+          "resource_resident_before": false,
+          "shell_cache": [
+            "radiomaster_pocket"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "final-warm",
+      "held_pocket_fixture": true,
+      "requests": [
+        {
+          "accepted_us": 16654,
+          "face": "radiomaster_pocket",
+          "frame_post_draw_us": -1,
+          "resource_resident_before": false,
+          "shell_cache": [
+            "radiomaster_pocket"
+          ]
+        },
+        {
+          "accepted_us": 19577,
+          "face": "jeti_dc16_ii",
+          "frame_post_draw_us": -1,
+          "resource_resident_before": false,
+          "shell_cache": [
+            "radiomaster_pocket",
+            "jeti_dc16_ii"
+          ]
+        },
+        {
+          "accepted_us": 17697,
+          "face": "radiomaster_tx16s_mkii",
+          "frame_post_draw_us": -1,
+          "resource_resident_before": false,
+          "shell_cache": [
+            "radiomaster_pocket",
+            "radiomaster_tx16s_mkii"
+          ]
+        },
+        {
+          "accepted_us": 17503,
+          "face": "radiolink_t12d",
+          "frame_post_draw_us": -1,
+          "resource_resident_before": false,
+          "shell_cache": [
+            "radiomaster_pocket",
+            "radiolink_t12d"
+          ]
+        },
+        {
+          "accepted_us": 17386,
+          "face": "radiolink_t16d",
+          "frame_post_draw_us": -1,
+          "resource_resident_before": false,
+          "shell_cache": [
+            "radiolink_t16d",
+            "radiomaster_pocket"
+          ]
+        },
+        {
+          "accepted_us": 17857,
+          "face": "jeti_ds24_ii",
+          "frame_post_draw_us": -1,
+          "resource_resident_before": false,
+          "shell_cache": [
+            "jeti_ds24_ii",
+            "radiomaster_pocket"
+          ]
+        },
+        {
+          "accepted_us": 1902,
+          "face": "radiomaster_pocket",
+          "frame_post_draw_us": -1,
+          "resource_resident_before": true,
+          "shell_cache": [
+            "radiomaster_pocket"
+          ]
+        }
+      ]
+    }
+  ],
+  "checked_reports": {
+    "checked-base-layout-a": {
+      "capture_id": "cf750f5f-2500-49ec-a398-5082ff8d1909",
+      "ok": true,
+      "elapsed_seconds": 12.958733
+    },
+    "checked-base-layout-b": {
+      "capture_id": "50f4d705-97fd-4620-b666-e22216e8bc1a",
+      "ok": true,
+      "elapsed_seconds": 13.289518
+    },
+    "checked-final-layout-a": {
+      "capture_id": "663535c6-4c1b-406b-89b5-f96a52c78771",
+      "ok": true,
+      "elapsed_seconds": 14.003118
+    },
+    "checked-final-layout-b": {
+      "capture_id": "8039a6c6-6134-47d3-8fcf-a5454c44cca8",
+      "ok": true,
+      "elapsed_seconds": 13.666013
+    },
+    "checked-final-cold": {
+      "capture_id": "3a71f1d2-e155-4a45-ad76-f6454d103f82",
+      "ok": true,
+      "elapsed_seconds": 14.840707
+    },
+    "checked-final-warm": {
+      "capture_id": "af3e0c04-c4dc-4b65-a91b-31cc3e206d3a",
+      "ok": true,
+      "elapsed_seconds": 15.287222
+    },
+    "import-base": {
+      "capture_id": "0a682b2a-808c-4106-82b1-cf5080dfa1ad",
+      "ok": true,
+      "elapsed_seconds": 64.998587
+    },
+    "import-candidate": {
+      "capture_id": "8015bf9c-dd7c-44b4-b217-db34696b6112",
+      "ok": true,
+      "elapsed_seconds": 5.960368
+    }
+  },
+  "limits": "Headless CPU only; no native physics, GPU draw cost, delivered frame, physical device or target display-pixel qualification."
+}

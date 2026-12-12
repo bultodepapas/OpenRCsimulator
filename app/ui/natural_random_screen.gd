@@ -190,7 +190,16 @@ func _init(initial_scenario: Dictionary = {}) -> void:
 func _ready() -> void:
 	get_viewport().size_changed.connect(_sync_sidebar_width)
 	_sync_sidebar_width()
-	fly_button.grab_focus.call_deferred()
+	focus_fly()
+
+
+func focus_fly() -> void:
+	_focus_action.call_deferred(fly_button)
+
+
+func _focus_action(button: Button) -> void:
+	if Screen.can_focus(button):
+		button.grab_focus()
 
 
 func _notification(what: int) -> void:
@@ -222,7 +231,7 @@ func show_error(message: String) -> void:
 	var focused: Control = get_viewport().gui_get_focus_owner() if is_inside_tree() else null
 	set_busy(false)
 	if focused == null or focused == fly_button:
-		reroll_button.grab_focus.call_deferred()
+		_focus_action.call_deferred(reroll_button)
 
 
 func set_busy(busy: bool) -> void:

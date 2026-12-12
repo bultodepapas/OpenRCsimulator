@@ -1,0 +1,1259 @@
+{
+  "scope": "Exploratory rendered source trials on a shared virtual display. No physical display, radio or runtime power qualification.",
+  "baseline": "a44ea03fed6935203670542f471344aed609d787",
+  "roles_sha256": {
+    "baseline": {
+      "app/main.gd": "af515eaa5e850c1c483b5c0426f31dd0544afcec37e24809cd586eb2dac2eee5",
+      "app/ui/pause_menu.gd": "f77a0138f8ccd08f9dca5f0e70801f5f9be614059faad4961224200249f82c79",
+      "app/render/home_render_budget.gd": "3863f9f66350c089f9f5917bc35087e6f22ee460648fdd31381ed0d95a7aa3c1"
+    },
+    "candidate": {
+      "app/main.gd": "c092fd9eaeb4953bbe02788a931415d095eea85636fddb088673ed4802495578",
+      "app/ui/pause_menu.gd": "4f724285fd7672b181bde3d0826f3459a9bf7a2ebf98e9911ae46c4775a93989",
+      "app/render/home_render_budget.gd": "959411a4325b75a7df55e276ed8c380e8eeb00f9b8483fb406cf63aebf340d7f"
+    }
+  },
+  "workload": {
+    "platform": "Uranio Ryzen 5 5500 / NVIDIA RTX 3060 Ti, Debian 13 CT603, NVIDIA 620.70.10, Weston/Xwayland kiosk 1920x1080, Dummy audio",
+    "engine": "4.8.beta2.official.cafc17a19",
+    "engine_sha256": "34d0599a1f17acc76583610969878065d1b1701615af77271e32201351b9c564",
+    "flight": "ordinary selected Stik, default Club runway, explicit keyboard, AppRoot through loading_probe, scene_trim prefetch delay 350 ms, 5 s dwell",
+    "backend": "requested native; observed gdscript_reference. Installed receipt refused app/sim/environment.gd.",
+    "windows": "30 s steady each after 0.9 s settle; same render timing lease and engine-frame observer each arm. Cold process per role, common import cache, shared driver caches uncontrolled.",
+    "units": "Per-window process CPU user+system delta sampled by psutil, in ms/s. Root viewport GPU durations summed across drawn frames, ms/s. Board watts include other workloads. Per-event latency ends at Godot postdraw, excludes scanout.",
+    "gates": "Checked run, visible Home and focus, no loading/start errors, unheld first flight, held tick during Pause and nested Help and advancing tick after Continue, preparation drained, sound players released. Synthetic GUI activation with production controls/session methods. Only the cap trial has external X11 keyboard events.",
+    "artifacts": {
+      "loading_probe_adjustments.gd.sha256": "563a6b0a62da4e67e0d2b87575c517e1f9244d9aaeca7423d6ce5b75757b960d",
+      "cap_probe.gd.sha256": "fdce26e7aee4eee60dbd3993ae6940b599e25494cf57e5af9229d368ab076865",
+      "x11_key_sender.py.sha256": "c35a72bdc35f8e5761eaf4ab88bc1356cf486215cfc13e187b5e670ae7d60121"
+    },
+    "attempts_excluded": {
+      "baseline-01": "missing aircraft authoring JSON caused bindings to fail; added tracked assets/aircraft JSON before the complete baseline and all following runs."
+    }
+  },
+  "window_columns": [
+    "frames",
+    "wall_s",
+    "process_cpu_ms_s",
+    "root_gpu_ms_s",
+    "board_w",
+    "frame_p50_ms",
+    "frame_p95_ms",
+    "max_frame_ms",
+    "median_visible_draw_calls"
+  ],
+  "journeys": [
+    {
+      "label": "baseline-02",
+      "report_sha256": "22979702a01f674f0a989a63ae40fad97647aee43697d5f0f080eaf992b9eeb5",
+      "windows": {
+        "home": [
+          1193,
+          30.0155,
+          119.3937,
+          198.6709,
+          65.1383,
+          25.109,
+          25.574,
+          49.741,
+          430
+        ],
+        "pause": [
+          1193,
+          30.0049,
+          172.3007,
+          161.9334,
+          59.7764,
+          25.096,
+          25.523,
+          49.912,
+          296
+        ],
+        "help_over_pause": [
+          1194,
+          30.0246,
+          156.0779,
+          162.2394,
+          59.6539,
+          25.091,
+          25.505,
+          49.817,
+          296
+        ]
+      },
+      "dispatch_to_postdraw_us": {
+        "Home to Help": 30719,
+        "Flight to Pause": 22308,
+        "Pause to Help": 32950,
+        "Help to Pause": 28045,
+        "Continue": 26058
+      },
+      "launch": {
+        "fly_sync_usec": 5991,
+        "loading_first_draw_usec": 56662,
+        "fly_ready_usec": 3381371,
+        "fly_first_draw_usec": 3509979,
+        "paused_at_first_draw": false,
+        "holds_at_first_draw": {},
+        "return_first_draw_usec": 907013,
+        "orphan_nodes": 14
+      },
+      "startup": {
+        "app_load_and_instantiate_usec": 2981945,
+        "home_first_draw_from_load_usec": 10202637,
+        "home_sync_usec": 6664445
+      },
+      "preparation": {
+        "world_us": 1855357,
+        "acquire_us": 18947,
+        "finish_setup_us": 418946,
+        "scene_started": 1,
+        "scene_completed": 1,
+        "scene_failed": 0,
+        "trim_started": 1,
+        "trim_completed": 1,
+        "trim_ready": true,
+        "trim_adoptions": 1,
+        "scene_prefetch_adopted": false,
+        "after_drained": true
+      },
+      "teardown": {
+        "audio_released": true,
+        "elapsed_usec": 92534,
+        "preparation_drained": true,
+        "remaining_playbacks": 0,
+        "settings_removed": true,
+        "timeout_usec": 1000000,
+        "tracked_playbacks": 2
+      }
+    },
+    {
+      "label": "candidate-01",
+      "report_sha256": "adf316dd34ac9ee99258d67191fa09e658de468ed4f5b783b3fc9a5be83513a0",
+      "windows": {
+        "home": [
+          1193,
+          30.0039,
+          114.4074,
+          198.5512,
+          65.2711,
+          25.092,
+          25.589,
+          50.172,
+          430
+        ],
+        "pause": [
+          1193,
+          30.0045,
+          166.0127,
+          161.1612,
+          59.6991,
+          25.095,
+          25.531,
+          49.958,
+          296
+        ],
+        "help_over_pause": [
+          1194,
+          30.0217,
+          150.8104,
+          162.0271,
+          59.8691,
+          25.088,
+          25.509,
+          50.001,
+          296
+        ]
+      },
+      "dispatch_to_postdraw_us": {
+        "Home to Help": 32791,
+        "Flight to Pause": 21759,
+        "Pause to Help": 35404,
+        "Help to Pause": 27301,
+        "Continue": 24549
+      },
+      "launch": {
+        "fly_sync_usec": 6137,
+        "loading_first_draw_usec": 37278,
+        "fly_ready_usec": 3328992,
+        "fly_first_draw_usec": 3366328,
+        "paused_at_first_draw": false,
+        "holds_at_first_draw": {},
+        "return_first_draw_usec": 888272,
+        "orphan_nodes": 14
+      },
+      "startup": {
+        "app_load_and_instantiate_usec": 2955215,
+        "home_first_draw_from_load_usec": 9755239,
+        "home_sync_usec": 6294200
+      },
+      "preparation": {
+        "world_us": 1859898,
+        "acquire_us": 19215,
+        "finish_setup_us": 401037,
+        "scene_started": 1,
+        "scene_completed": 1,
+        "scene_failed": 0,
+        "trim_started": 1,
+        "trim_completed": 1,
+        "trim_ready": true,
+        "trim_adoptions": 1,
+        "scene_prefetch_adopted": false,
+        "after_drained": true
+      },
+      "teardown": {
+        "audio_released": true,
+        "elapsed_usec": 91276,
+        "preparation_drained": true,
+        "remaining_playbacks": 0,
+        "settings_removed": true,
+        "timeout_usec": 1000000,
+        "tracked_playbacks": 2
+      }
+    },
+    {
+      "label": "candidate-02",
+      "report_sha256": "b52549fedff1efacdd0d99b9f0f770cdc94fd2cde1850650258d0f4218e2b87e",
+      "windows": {
+        "home": [
+          1194,
+          30.0218,
+          118.257,
+          199.0667,
+          66.2434,
+          25.081,
+          25.627,
+          49.721,
+          430
+        ],
+        "pause": [
+          1194,
+          30.0232,
+          168.0928,
+          161.3324,
+          60.3854,
+          25.087,
+          25.518,
+          50.236,
+          296
+        ],
+        "help_over_pause": [
+          1193,
+          30.0018,
+          156.8031,
+          162.1403,
+          60.4456,
+          25.094,
+          25.48,
+          50.04,
+          296
+        ]
+      },
+      "dispatch_to_postdraw_us": {
+        "Home to Help": 32976,
+        "Flight to Pause": 20501,
+        "Pause to Help": 34854,
+        "Help to Pause": 28036,
+        "Continue": 27493
+      },
+      "launch": {
+        "fly_sync_usec": 6116,
+        "loading_first_draw_usec": 50091,
+        "fly_ready_usec": 3355349,
+        "fly_first_draw_usec": 3395820,
+        "paused_at_first_draw": false,
+        "holds_at_first_draw": {},
+        "return_first_draw_usec": 867926,
+        "orphan_nodes": 14
+      },
+      "startup": {
+        "app_load_and_instantiate_usec": 2866859,
+        "home_first_draw_from_load_usec": 9634622,
+        "home_sync_usec": 6251234
+      },
+      "preparation": {
+        "world_us": 1870207,
+        "acquire_us": 19318,
+        "finish_setup_us": 412498,
+        "scene_started": 1,
+        "scene_completed": 1,
+        "scene_failed": 0,
+        "trim_started": 1,
+        "trim_completed": 1,
+        "trim_ready": true,
+        "trim_adoptions": 1,
+        "scene_prefetch_adopted": false,
+        "after_drained": true
+      },
+      "teardown": {
+        "audio_released": true,
+        "elapsed_usec": 65848,
+        "preparation_drained": true,
+        "remaining_playbacks": 0,
+        "settings_removed": true,
+        "timeout_usec": 1000000,
+        "tracked_playbacks": 2
+      }
+    },
+    {
+      "label": "baseline-03",
+      "report_sha256": "0f2760ec7a3b249e1208a81e824febdf70e4685714e49c188bf75acdabab297f",
+      "windows": {
+        "home": [
+          1194,
+          30.0234,
+          113.5539,
+          200.4103,
+          66.6017,
+          25.087,
+          25.632,
+          50.531,
+          430
+        ],
+        "pause": [
+          1193,
+          30.0134,
+          164.9183,
+          161.396,
+          60.6603,
+          25.114,
+          25.504,
+          49.974,
+          296
+        ],
+        "help_over_pause": [
+          1193,
+          30.0162,
+          154.3328,
+          162.6365,
+          60.7328,
+          25.112,
+          25.501,
+          49.857,
+          296
+        ]
+      },
+      "dispatch_to_postdraw_us": {
+        "Home to Help": 32809,
+        "Flight to Pause": 22094,
+        "Pause to Help": 34742,
+        "Help to Pause": 27531,
+        "Continue": 24305
+      },
+      "launch": {
+        "fly_sync_usec": 5143,
+        "loading_first_draw_usec": 18836,
+        "fly_ready_usec": 3303011,
+        "fly_first_draw_usec": 3341457,
+        "paused_at_first_draw": false,
+        "holds_at_first_draw": {},
+        "return_first_draw_usec": 880530,
+        "orphan_nodes": 14
+      },
+      "startup": {
+        "app_load_and_instantiate_usec": 2902158,
+        "home_first_draw_from_load_usec": 9581972,
+        "home_sync_usec": 6200697
+      },
+      "preparation": {
+        "world_us": 1853159,
+        "acquire_us": 18797,
+        "finish_setup_us": 402662,
+        "scene_started": 1,
+        "scene_completed": 1,
+        "scene_failed": 0,
+        "trim_started": 1,
+        "trim_completed": 1,
+        "trim_ready": true,
+        "trim_adoptions": 1,
+        "scene_prefetch_adopted": false,
+        "after_drained": true
+      },
+      "teardown": {
+        "audio_released": true,
+        "elapsed_usec": 66831,
+        "preparation_drained": true,
+        "remaining_playbacks": 0,
+        "settings_removed": true,
+        "timeout_usec": 1000000,
+        "tracked_playbacks": 2
+      }
+    },
+    {
+      "label": "baseline-04",
+      "report_sha256": "1616eedfade4e494141e5aa25090e98d809155d3d1ecfdee430df751ef4cc6c2",
+      "windows": {
+        "home": [
+          1193,
+          30.0066,
+          121.2674,
+          199.8163,
+          66.7369,
+          25.086,
+          25.654,
+          50.318,
+          430
+        ],
+        "pause": [
+          1193,
+          30.0013,
+          169.7118,
+          161.2626,
+          60.6086,
+          25.091,
+          25.497,
+          50.153,
+          296
+        ],
+        "help_over_pause": [
+          1193,
+          30.003,
+          157.1386,
+          162.5699,
+          60.7429,
+          25.092,
+          25.497,
+          50.086,
+          296
+        ]
+      },
+      "dispatch_to_postdraw_us": {
+        "Home to Help": 31486,
+        "Flight to Pause": 21752,
+        "Pause to Help": 33812,
+        "Help to Pause": 29176,
+        "Continue": 29897
+      },
+      "launch": {
+        "fly_sync_usec": 6041,
+        "loading_first_draw_usec": 52249,
+        "fly_ready_usec": 3342088,
+        "fly_first_draw_usec": 3383273,
+        "paused_at_first_draw": false,
+        "holds_at_first_draw": {},
+        "return_first_draw_usec": 903821,
+        "orphan_nodes": 14
+      },
+      "startup": {
+        "app_load_and_instantiate_usec": 2960234,
+        "home_first_draw_from_load_usec": 9704219,
+        "home_sync_usec": 6208344
+      },
+      "preparation": {
+        "world_us": 1874580,
+        "acquire_us": 21625,
+        "finish_setup_us": 401602,
+        "scene_started": 1,
+        "scene_completed": 1,
+        "scene_failed": 0,
+        "trim_started": 1,
+        "trim_completed": 1,
+        "trim_ready": true,
+        "trim_adoptions": 1,
+        "scene_prefetch_adopted": false,
+        "after_drained": true
+      },
+      "teardown": {
+        "audio_released": true,
+        "elapsed_usec": 35409,
+        "preparation_drained": true,
+        "remaining_playbacks": 0,
+        "settings_removed": true,
+        "timeout_usec": 1000000,
+        "tracked_playbacks": 2
+      }
+    },
+    {
+      "label": "candidate-03",
+      "report_sha256": "1d8ba6a39fd097d4870521aafe76b39d88df72e29a988d17a796541ec08b6b23",
+      "windows": {
+        "home": [
+          1192,
+          30.0005,
+          132.6691,
+          199.4923,
+          66.6586,
+          25.118,
+          25.559,
+          50.202,
+          430
+        ],
+        "pause": [
+          1193,
+          30.0108,
+          172.691,
+          161.327,
+          60.7522,
+          25.102,
+          25.486,
+          50.053,
+          296
+        ],
+        "help_over_pause": [
+          1193,
+          30.0132,
+          162.8726,
+          162.4282,
+          60.8275,
+          25.103,
+          25.508,
+          50.08,
+          296
+        ]
+      },
+      "dispatch_to_postdraw_us": {
+        "Home to Help": 30952,
+        "Flight to Pause": 20181,
+        "Pause to Help": 35565,
+        "Help to Pause": 27962,
+        "Continue": 30634
+      },
+      "launch": {
+        "fly_sync_usec": 4755,
+        "loading_first_draw_usec": 19181,
+        "fly_ready_usec": 3330979,
+        "fly_first_draw_usec": 3374226,
+        "paused_at_first_draw": false,
+        "holds_at_first_draw": {},
+        "return_first_draw_usec": 890904,
+        "orphan_nodes": 14
+      },
+      "startup": {
+        "app_load_and_instantiate_usec": 2890776,
+        "home_first_draw_from_load_usec": 9659135,
+        "home_sync_usec": 6278940
+      },
+      "preparation": {
+        "world_us": 1868667,
+        "acquire_us": 19063,
+        "finish_setup_us": 417769,
+        "scene_started": 1,
+        "scene_completed": 1,
+        "scene_failed": 0,
+        "trim_started": 1,
+        "trim_completed": 1,
+        "trim_ready": true,
+        "trim_adoptions": 1,
+        "scene_prefetch_adopted": false,
+        "after_drained": true
+      },
+      "teardown": {
+        "audio_released": true,
+        "elapsed_usec": 94922,
+        "preparation_drained": true,
+        "remaining_playbacks": 0,
+        "settings_removed": true,
+        "timeout_usec": 1000000,
+        "tracked_playbacks": 2
+      }
+    },
+    {
+      "label": "candidate-04",
+      "report_sha256": "4c43bdc4079315edd47756d57c4677f887335dcd6b857dbd96ef74826804c87e",
+      "windows": {
+        "home": [
+          1193,
+          30.0103,
+          116.7936,
+          198.7745,
+          66.5871,
+          25.104,
+          25.591,
+          50.009,
+          430
+        ],
+        "pause": [
+          1193,
+          30.0193,
+          170.1217,
+          161.2874,
+          60.6175,
+          25.122,
+          25.49,
+          49.946,
+          296
+        ],
+        "help_over_pause": [
+          1193,
+          30.0175,
+          155.6845,
+          162.5513,
+          60.7497,
+          25.112,
+          25.507,
+          50.082,
+          296
+        ]
+      },
+      "dispatch_to_postdraw_us": {
+        "Home to Help": 31840,
+        "Flight to Pause": 21382,
+        "Pause to Help": 32233,
+        "Help to Pause": 27779,
+        "Continue": 25684
+      },
+      "launch": {
+        "fly_sync_usec": 6769,
+        "loading_first_draw_usec": 38018,
+        "fly_ready_usec": 3391781,
+        "fly_first_draw_usec": 3432098,
+        "paused_at_first_draw": false,
+        "holds_at_first_draw": {},
+        "return_first_draw_usec": 878423,
+        "orphan_nodes": 14
+      },
+      "startup": {
+        "app_load_and_instantiate_usec": 2909050,
+        "home_first_draw_from_load_usec": 9764285,
+        "home_sync_usec": 6325401
+      },
+      "preparation": {
+        "world_us": 1860217,
+        "acquire_us": 21199,
+        "finish_setup_us": 401014,
+        "scene_started": 1,
+        "scene_completed": 1,
+        "scene_failed": 0,
+        "trim_started": 1,
+        "trim_completed": 1,
+        "trim_ready": true,
+        "trim_adoptions": 1,
+        "scene_prefetch_adopted": false,
+        "after_drained": true
+      },
+      "teardown": {
+        "audio_released": true,
+        "elapsed_usec": 94662,
+        "preparation_drained": true,
+        "remaining_playbacks": 0,
+        "settings_removed": true,
+        "timeout_usec": 1000000,
+        "tracked_playbacks": 2
+      }
+    },
+    {
+      "label": "baseline-05",
+      "report_sha256": "a2cf87f34e71c2d462cd4dc05712b2cecd6b0f4a9ce91ebb63b4e29761aba988",
+      "windows": {
+        "home": [
+          1193,
+          30.0053,
+          113.664,
+          199.5881,
+          66.6629,
+          25.098,
+          25.589,
+          50.153,
+          430
+        ],
+        "pause": [
+          1193,
+          30.0127,
+          165.8315,
+          161.2818,
+          60.7819,
+          25.109,
+          25.508,
+          50.012,
+          296
+        ],
+        "help_over_pause": [
+          1193,
+          30.0095,
+          152.6855,
+          161.9849,
+          60.9749,
+          25.107,
+          25.53,
+          50.079,
+          296
+        ]
+      },
+      "dispatch_to_postdraw_us": {
+        "Home to Help": 29832,
+        "Flight to Pause": 21055,
+        "Pause to Help": 35816,
+        "Help to Pause": 28371,
+        "Continue": 25623
+      },
+      "launch": {
+        "fly_sync_usec": 5141,
+        "loading_first_draw_usec": 36199,
+        "fly_ready_usec": 3373215,
+        "fly_first_draw_usec": 3411038,
+        "paused_at_first_draw": false,
+        "holds_at_first_draw": {},
+        "return_first_draw_usec": 899103,
+        "orphan_nodes": 14
+      },
+      "startup": {
+        "app_load_and_instantiate_usec": 2894445,
+        "home_first_draw_from_load_usec": 9618605,
+        "home_sync_usec": 6219169
+      },
+      "preparation": {
+        "world_us": 1917948,
+        "acquire_us": 19158,
+        "finish_setup_us": 401041,
+        "scene_started": 1,
+        "scene_completed": 1,
+        "scene_failed": 0,
+        "trim_started": 1,
+        "trim_completed": 1,
+        "trim_ready": true,
+        "trim_adoptions": 1,
+        "scene_prefetch_adopted": false,
+        "after_drained": true
+      },
+      "teardown": {
+        "audio_released": true,
+        "elapsed_usec": 75564,
+        "preparation_drained": true,
+        "remaining_playbacks": 0,
+        "settings_removed": true,
+        "timeout_usec": 1000000,
+        "tracked_playbacks": 2
+      }
+    },
+    {
+      "label": "baseline-06",
+      "report_sha256": "0027b43bf45c9f9e713668cf91ae1f202e928a8dcd38d6f45fae0b096bf9ff87",
+      "windows": {
+        "home": [
+          1193,
+          30.0063,
+          117.3756,
+          199.8954,
+          66.7922,
+          25.092,
+          25.628,
+          50.391,
+          430
+        ],
+        "pause": [
+          1193,
+          30.0058,
+          167.2985,
+          161.1745,
+          60.6286,
+          25.098,
+          25.514,
+          50.194,
+          296
+        ],
+        "help_over_pause": [
+          1193,
+          30.0111,
+          152.0871,
+          162.9465,
+          60.9456,
+          25.103,
+          25.531,
+          49.788,
+          296
+        ]
+      },
+      "dispatch_to_postdraw_us": {
+        "Home to Help": 32006,
+        "Flight to Pause": 21302,
+        "Pause to Help": 33075,
+        "Help to Pause": 27712,
+        "Continue": 28259
+      },
+      "launch": {
+        "fly_sync_usec": 4364,
+        "loading_first_draw_usec": 35983,
+        "fly_ready_usec": 3319352,
+        "fly_first_draw_usec": 3364422,
+        "paused_at_first_draw": false,
+        "holds_at_first_draw": {},
+        "return_first_draw_usec": 905592,
+        "orphan_nodes": 14
+      },
+      "startup": {
+        "app_load_and_instantiate_usec": 2957909,
+        "home_first_draw_from_load_usec": 9656179,
+        "home_sync_usec": 6182109
+      },
+      "preparation": {
+        "world_us": 1843930,
+        "acquire_us": 18632,
+        "finish_setup_us": 404948,
+        "scene_started": 1,
+        "scene_completed": 1,
+        "scene_failed": 0,
+        "trim_started": 1,
+        "trim_completed": 1,
+        "trim_ready": true,
+        "trim_adoptions": 1,
+        "scene_prefetch_adopted": false,
+        "after_drained": true
+      },
+      "teardown": {
+        "audio_released": true,
+        "elapsed_usec": 48974,
+        "preparation_drained": true,
+        "remaining_playbacks": 0,
+        "settings_removed": true,
+        "timeout_usec": 1000000,
+        "tracked_playbacks": 2
+      }
+    },
+    {
+      "label": "candidate-05",
+      "report_sha256": "6efbe8b3445c99fba5a84934ba4f8d7f5d2e6163ddbdefbdb235b11a51a5f8cf",
+      "windows": {
+        "home": [
+          1193,
+          30.0072,
+          119.227,
+          200.0988,
+          66.8577,
+          25.091,
+          25.637,
+          49.656,
+          430
+        ],
+        "pause": [
+          1193,
+          30.0056,
+          171.3395,
+          161.5236,
+          60.7603,
+          25.097,
+          25.507,
+          50.099,
+          296
+        ],
+        "help_over_pause": [
+          1193,
+          30.0073,
+          158.2726,
+          162.4651,
+          60.9489,
+          25.094,
+          25.535,
+          49.942,
+          296
+        ]
+      },
+      "dispatch_to_postdraw_us": {
+        "Home to Help": 30531,
+        "Flight to Pause": 22316,
+        "Pause to Help": 33953,
+        "Help to Pause": 27217,
+        "Continue": 24711
+      },
+      "launch": {
+        "fly_sync_usec": 9420,
+        "loading_first_draw_usec": 24026,
+        "fly_ready_usec": 3303079,
+        "fly_first_draw_usec": 3340650,
+        "paused_at_first_draw": false,
+        "holds_at_first_draw": {},
+        "return_first_draw_usec": 890866,
+        "orphan_nodes": 14
+      },
+      "startup": {
+        "app_load_and_instantiate_usec": 2900927,
+        "home_first_draw_from_load_usec": 9853148,
+        "home_sync_usec": 6457996
+      },
+      "preparation": {
+        "world_us": 1861431,
+        "acquire_us": 18649,
+        "finish_setup_us": 403139,
+        "scene_started": 1,
+        "scene_completed": 1,
+        "scene_failed": 0,
+        "trim_started": 1,
+        "trim_completed": 1,
+        "trim_ready": true,
+        "trim_adoptions": 1,
+        "scene_prefetch_adopted": false,
+        "after_drained": true
+      },
+      "teardown": {
+        "audio_released": true,
+        "elapsed_usec": 72072,
+        "preparation_drained": true,
+        "remaining_playbacks": 0,
+        "settings_removed": true,
+        "timeout_usec": 1000000,
+        "tracked_playbacks": 2
+      }
+    }
+  ],
+  "cap": {
+    "report_sha256": "bb2f85bff4e523b942d4da1fde466218e78cf2043ea22e866c4b31c7996eb9ed",
+    "windows": [
+      {
+        "name": "home_cap",
+        "frames": 900,
+        "p50_ms": 33.284,
+        "p95_ms": 34.199,
+        "worst_ms": 52.708,
+        "root_gpu_ms_per_s": 156.168108304429,
+        "root_visible_drawcalls_median": 430,
+        "cap": 30,
+        "scale": 1.0,
+        "focus": true,
+        "wall_s": 30.001452,
+        "measured_samples": 35,
+        "cpu_ms_s": 116.2228097865007,
+        "board_gpu_average_pct": 17.285714285714285,
+        "board_w_average": 60.36485714285714,
+        "peak_rss": 2231656448
+      },
+      {
+        "name": "home_base",
+        "frames": 1193,
+        "p50_ms": 25.094,
+        "p95_ms": 25.593,
+        "worst_ms": 49.709,
+        "root_gpu_ms_per_s": 204.946221828567,
+        "root_visible_drawcalls_median": 430,
+        "cap": 0,
+        "scale": 1.0,
+        "focus": true,
+        "wall_s": 30.001241,
+        "measured_samples": 35,
+        "cpu_ms_s": 101.70717175752715,
+        "board_gpu_average_pct": 23.257142857142856,
+        "board_w_average": 66.83714285714285,
+        "peak_rss": 2231816192
+      },
+      {
+        "name": "home_base",
+        "frames": 1193,
+        "p50_ms": 25.1,
+        "p95_ms": 25.574,
+        "worst_ms": 50.105,
+        "root_gpu_ms_per_s": 204.811073070575,
+        "root_visible_drawcalls_median": 430,
+        "cap": 0,
+        "scale": 1.0,
+        "focus": true,
+        "wall_s": 30.002538,
+        "measured_samples": 35,
+        "cpu_ms_s": 99.31216802326759,
+        "board_gpu_average_pct": 23.228571428571428,
+        "board_w_average": 66.956,
+        "peak_rss": 2231816192
+      },
+      {
+        "name": "home_cap",
+        "frames": 900,
+        "p50_ms": 33.287,
+        "p95_ms": 34.231,
+        "worst_ms": 35.346,
+        "root_gpu_ms_per_s": 153.643832401319,
+        "root_visible_drawcalls_median": 430,
+        "cap": 30,
+        "scale": 1.0,
+        "focus": true,
+        "wall_s": 30.001393,
+        "measured_samples": 35,
+        "cpu_ms_s": 81.62762271158317,
+        "board_gpu_average_pct": 17.685714285714287,
+        "board_w_average": 60.94171428571428,
+        "peak_rss": 2231828480
+      },
+      {
+        "name": "diagnostic_ui_only",
+        "frames": 1194,
+        "p50_ms": 25.088,
+        "p95_ms": 25.391,
+        "worst_ms": 50.071,
+        "root_gpu_ms_per_s": 2.1072975437277,
+        "root_visible_drawcalls_median": 0,
+        "cap": 0,
+        "scale": 1.0,
+        "focus": true,
+        "wall_s": 30.015695,
+        "measured_samples": 35,
+        "cpu_ms_s": 51.72341758243475,
+        "board_gpu_average_pct": 3.4857142857142858,
+        "board_w_average": 42.80828571428572,
+        "peak_rss": 2231840768
+      },
+      {
+        "name": "diagnostic_world_restored",
+        "frames": 1193,
+        "p50_ms": 25.098,
+        "p95_ms": 25.597,
+        "worst_ms": 49.934,
+        "root_gpu_ms_per_s": 205.825626643946,
+        "root_visible_drawcalls_median": 430,
+        "cap": 0,
+        "scale": 1.0,
+        "focus": true,
+        "wall_s": 30.005253,
+        "measured_samples": 35,
+        "cpu_ms_s": 99.67241410102685,
+        "board_gpu_average_pct": 23.514285714285716,
+        "board_w_average": 66.91857142857143,
+        "peak_rss": 2231885824
+      }
+    ],
+    "external_tabs": [
+      {
+        "applied": 0,
+        "cap": 30,
+        "changed_focus_draw_ms": 28.6717414855957,
+        "dispatch_ms": 24.6827602386475,
+        "send_epoch": 1797041694.12497,
+        "trial": "cap"
+      },
+      {
+        "applied": 0,
+        "cap": 30,
+        "changed_focus_draw_ms": 10.5965137481689,
+        "dispatch_ms": 7.39669799804688,
+        "send_epoch": 1797041694.50862,
+        "trial": "cap"
+      },
+      {
+        "applied": 0,
+        "cap": 30,
+        "changed_focus_draw_ms": 30.0838947296143,
+        "dispatch_ms": 25.9389877319336,
+        "send_epoch": 1797041694.92598,
+        "trial": "cap"
+      },
+      {
+        "applied": 0,
+        "cap": 30,
+        "changed_focus_draw_ms": 21.1818218231201,
+        "dispatch_ms": 17.2429084777832,
+        "send_epoch": 1797041695.36802,
+        "trial": "cap"
+      },
+      {
+        "applied": 0,
+        "cap": 30,
+        "changed_focus_draw_ms": 15.2475833892822,
+        "dispatch_ms": 11.2745761871338,
+        "send_epoch": 1797041695.74066,
+        "trial": "cap"
+      },
+      {
+        "applied": 0,
+        "cap": 30,
+        "changed_focus_draw_ms": 13.4902000427246,
+        "dispatch_ms": 9.46617126464844,
+        "send_epoch": 1797041696.14537,
+        "trial": "cap"
+      },
+      {
+        "applied": 0,
+        "cap": 30,
+        "changed_focus_draw_ms": 17.7321434020996,
+        "dispatch_ms": 13.7200355529785,
+        "send_epoch": 1797041696.57597,
+        "trial": "cap"
+      },
+      {
+        "applied": 0,
+        "cap": 30,
+        "changed_focus_draw_ms": 27.6713371276855,
+        "dispatch_ms": 23.3902931213379,
+        "send_epoch": 1797041696.93298,
+        "trial": "cap"
+      },
+      {
+        "applied": 0,
+        "cap": 0,
+        "changed_focus_draw_ms": 49.8311519622803,
+        "dispatch_ms": 24.8692035675049,
+        "send_epoch": 1797041728.21305,
+        "trial": "base"
+      },
+      {
+        "applied": 0,
+        "cap": 0,
+        "changed_focus_draw_ms": 48.3598709106445,
+        "dispatch_ms": 22.8657722473145,
+        "send_epoch": 1797041728.61684,
+        "trial": "base"
+      },
+      {
+        "applied": 0,
+        "cap": 0,
+        "changed_focus_draw_ms": 46.0703372955322,
+        "dispatch_ms": 20.7931995391846,
+        "send_epoch": 1797041729.04678,
+        "trial": "base"
+      },
+      {
+        "applied": 0,
+        "cap": 0,
+        "changed_focus_draw_ms": 39.3288135528564,
+        "dispatch_ms": 14.1057968139648,
+        "send_epoch": 1797041729.50627,
+        "trial": "base"
+      },
+      {
+        "applied": 0,
+        "cap": 0,
+        "changed_focus_draw_ms": 35.1059436798096,
+        "dispatch_ms": 9.9480152130127,
+        "send_epoch": 1797041729.88786,
+        "trial": "base"
+      },
+      {
+        "applied": 0,
+        "cap": 0,
+        "changed_focus_draw_ms": 33.6616039276123,
+        "dispatch_ms": 8.38875770568848,
+        "send_epoch": 1797041730.29133,
+        "trial": "base"
+      },
+      {
+        "applied": 0,
+        "cap": 0,
+        "changed_focus_draw_ms": 29.5693874359131,
+        "dispatch_ms": 3.99541854858398,
+        "send_epoch": 1797041730.72314,
+        "trial": "base"
+      },
+      {
+        "applied": 0,
+        "cap": 0,
+        "changed_focus_draw_ms": 26.435375213623,
+        "dispatch_ms": 1.43146514892578,
+        "send_epoch": 1797041731.07776,
+        "trial": "base"
+      },
+      {
+        "applied": 0,
+        "cap": 0,
+        "changed_focus_draw_ms": 25.9954929351807,
+        "dispatch_ms": 0.825643539428711,
+        "send_epoch": 1797041762.36488,
+        "trial": "base"
+      },
+      {
+        "applied": 0,
+        "cap": 0,
+        "changed_focus_draw_ms": 49.3936538696289,
+        "dispatch_ms": 23.7996578216553,
+        "send_epoch": 1797041762.76925,
+        "trial": "base"
+      },
+      {
+        "applied": 0,
+        "cap": 0,
+        "changed_focus_draw_ms": 45.5996990203857,
+        "dispatch_ms": 20.4458236694336,
+        "send_epoch": 1797041763.20039,
+        "trial": "base"
+      },
+      {
+        "applied": 0,
+        "cap": 0,
+        "changed_focus_draw_ms": 42.7601337432861,
+        "dispatch_ms": 17.5011157989502,
+        "send_epoch": 1797041763.65586,
+        "trial": "base"
+      },
+      {
+        "applied": 0,
+        "cap": 0,
+        "changed_focus_draw_ms": 38.7477874755859,
+        "dispatch_ms": 13.3957862854004,
+        "send_epoch": 1797041764.03716,
+        "trial": "base"
+      },
+      {
+        "applied": 0,
+        "cap": 0,
+        "changed_focus_draw_ms": 33.2815647125244,
+        "dispatch_ms": 8.10956954956055,
+        "send_epoch": 1797041764.44482,
+        "trial": "base"
+      },
+      {
+        "applied": 0,
+        "cap": 0,
+        "changed_focus_draw_ms": 31.2588214874268,
+        "dispatch_ms": 6.33668899536133,
+        "send_epoch": 1797041764.8744,
+        "trial": "base"
+      },
+      {
+        "applied": 0,
+        "cap": 0,
+        "changed_focus_draw_ms": 26.6773700714111,
+        "dispatch_ms": 1.95741653442383,
+        "send_epoch": 1797041765.23065,
+        "trial": "base"
+      },
+      {
+        "applied": 0,
+        "cap": 30,
+        "changed_focus_draw_ms": 12.2725963592529,
+        "dispatch_ms": 8.46481323242188,
+        "send_epoch": 1797041796.53327,
+        "trial": "cap"
+      },
+      {
+        "applied": 0,
+        "cap": 30,
+        "changed_focus_draw_ms": 28.7463665008545,
+        "dispatch_ms": 25.0473022460938,
+        "send_epoch": 1797041796.9167,
+        "trial": "cap"
+      },
+      {
+        "applied": 0,
+        "cap": 30,
+        "changed_focus_draw_ms": 17.064094543457,
+        "dispatch_ms": 14.0020847320557,
+        "send_epoch": 1797041797.32773,
+        "trial": "cap"
+      },
+      {
+        "applied": 0,
+        "cap": 30,
+        "changed_focus_draw_ms": 11.6238594055176,
+        "dispatch_ms": 7.92884826660156,
+        "send_epoch": 1797041797.76717,
+        "trial": "cap"
+      },
+      {
+        "applied": 0,
+        "cap": 30,
+        "changed_focus_draw_ms": 10.9093189239502,
+        "dispatch_ms": 6.54125213623047,
+        "send_epoch": 1797041798.14138,
+        "trial": "cap"
+      },
+      {
+        "applied": 0,
+        "cap": 30,
+        "changed_focus_draw_ms": 13.8142108917236,
+        "dispatch_ms": 9.97710227966309,
+        "send_epoch": 1797041798.53792,
+        "trial": "cap"
+      },
+      {
+        "applied": 0,
+        "cap": 30,
+        "changed_focus_draw_ms": 19.9809074401855,
+        "dispatch_ms": 15.6750679016113,
+        "send_epoch": 1797041798.96554,
+        "trial": "cap"
+      },
+      {
+        "applied": 0,
+        "cap": 30,
+        "changed_focus_draw_ms": 28.1782150268555,
+        "dispatch_ms": 24.0771770477295,
+        "send_epoch": 1797041799.32384,
+        "trial": "cap"
+      }
+    ],
+    "scope": "XTEST Tab press on virtual X11 through real focused Home; restore prior cap in _input before normal GUI handling, subsequent frame_post_draw must show a changed focus owner. Home resolution sampler parked consistently in both arms. 8 alternating-focus keys after each 30s dwell. 2 diagnostic 30s windows subsequently disable/restore root.disable_3d, for attribution only."
+  }
+}

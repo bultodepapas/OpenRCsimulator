@@ -53,7 +53,7 @@ Counterexample: half the taps blocked by field, the complementary half by wing. 
 
 ### Hybrid visibility when the other owner uses rays
 
-The [concurrent RT plan](https://github.com/bultodepapas/OpenRCsimulator/blob/f30afb01e1d8b9ca6489c72a24f3ecba19cfa4ee/docs/plans/optional-ray-tracing.md#L114) proposes a minimum of two visibility results. Keep it as a comparison. For co-registered binary visibility masks A and B over the same light directions, the correct visible fraction is `P(A ∩ B)`. Given only their means a,b, the exact range is `max(0,a+b−1) ≤ P(A ∩ B) ≤ min(a,b)`. The upper bound is exact if the smaller visible set is entirely inside the larger, including a shared hard ray. Distinct owners do not prove this nesting.
+The [active engine plan](../optional-ray-tracing.md#43-caster-ownership-and-composition) uses a minimum of two visibility results. Keep it as a comparison. For co-registered binary visibility masks A and B over the same light directions, the correct visible fraction is `P(A ∩ B)`. Given only their means a,b, the exact range is `max(0,a+b−1) ≤ P(A ∩ B) ≤ min(a,b)`. The upper bound is exact if the smaller visible set is entirely inside the larger, including a shared hard ray. Distinct owners do not prove this nesting.
 
 For equal-weight n-ray masks there are `4ⁿ` ordered pairs. Each containment direction admits `3ⁿ` possibilities, and the `2ⁿ` equal pairs are counted twice. Thus `4ⁿ−2·3ⁿ+2ⁿ` pairs disprove universal equality. The [executable census](../../../research/native-shadows/adversarial.cpp) verifies all 4- and 8-direction pairs plus specific 16-direction controls. This is not a scene frequency estimate.
 

@@ -4,6 +4,14 @@ const Session = preload("res://sim/helicopter_flight_session.gd")
 const FlightMain = preload("res://helicopter_main.gd")
 const Field = preload("res://data/field_loader.gd")
 const Electronics = preload("res://physics/rotorcraft/electronics.gd")
+const Profile = preload("res://input/controller_profile.gd")
+
+class HudFlight extends FlightMain:
+	var prompt_reads := 0
+
+	func controller_controls_text() -> String:
+		prompt_reads += 1
+		return super()
 
 var checks: int = 0
 var failures: int = 0
@@ -103,7 +111,39 @@ func _run() -> void:
 	flight.free()
 	session.queue_free()
 	await process_frame
+	_check_visibility()
 	_finish()
+
+
+func _check_visibility() -> void:
+	var flight := HudFlight.new()
+	flight.interactive_start = true
+	flight.set_user_args(PackedStringArray(["--soundscape=off"]))
+	root.add_child(flight)
+	check("HUD activity starts", flight.startup_error.is_empty() and flight.session != null)
+	if not flight.startup_error.is_empty() or flight.session == null:
+		flight.free()
+		return
+	var session: Node = flight.session
+	session.sim.set_paused(true)
+	flight._present(0.0)
+	var before := flight._hud.text
+	flight.set_overlays_visible(false)
+	session.radio.connect_device(42, {"known": true, "name": "Synthetic gamepad"}, Profile.defaults())
+	session.radio.profile.actions = {helicopter_arm = {type = "button", button = 25}}
+	flight.recorder.note = "Changed behind Pause"
+	var reads := flight.prompt_reads
+	flight._present(0.0)
+	check("hidden HUD skips controller prompts and label writes",
+		flight.prompt_reads == reads and flight._hud.text == before)
+	flight.set_overlays_visible(true)
+	check("revealed HUD has the current binding and recorder note",
+		flight._hud.text.contains("25") and flight._hud.text.contains(flight.recorder.note))
+	session.pause_reason = "Changed after reveal"
+	flight._present(0.0)
+	check("the first visible presentation samples changes without a new tick",
+		flight._hud.text.contains(session.pause_reason) and flight._hud.text.contains(flight._collective_hud_line()))
+	flight.free()
 
 
 func _electronics(session: Node) -> Dictionary:

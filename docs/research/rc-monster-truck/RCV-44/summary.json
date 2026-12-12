@@ -1,0 +1,476 @@
+{
+  "physics_session_source_commit": "0cc8a9cfdaa6fc60fcd8226bbf108f915154eaa3",
+  "cost_tool_test_source": {
+    "identity": "source_files SHA-256 values; tested as working files after physics timing probes",
+    "subsequently_committed_in": "364dad5fb"
+  },
+  "engine": "4.8.beta2.official.cafc17a19",
+  "host": "vscode-megatron; Linux development VM on i5-10500",
+  "scope": "headless session attribution; single-cycle shared-host timings, not qualified display or hardware performance",
+  "physics_source_sha256": "6b4dfc1a90e44a2153771d98d052cc20af4d06a1b4b6e9e174027a392aaffb46",
+  "native_receipt": {
+    "abi_version": 1,
+    "backend": "native",
+    "backend_version": "openrc-ground-vehicle-native-evaluate-v3",
+    "format": "openrc-ground-vehicle-native-receipt",
+    "platforms": {
+      "linux": {
+        "abi_version": 1,
+        "architecture": "x86_64",
+        "backend": "native",
+        "backend_version": "openrc-ground-vehicle-native-evaluate-v3",
+        "binary_sha256": "ba8b3457485830f6fe261919b38e72e687a909f26470148fcda17ee03cc79be1",
+        "exception_flags": [
+          "-fexceptions"
+        ],
+        "floating_point_flags": [
+          "-fno-fast-math",
+          "-ffp-contract=off"
+        ],
+        "platform": "linux",
+        "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "source_sha256": "b97dfc62b0c32d2e61086d3210e923bdce1873ff60566739514444a82a1ce242",
+        "toolchain": {
+          "compiler_version": "13.3.0"
+        },
+        "toolchain_sha256": "bf9116708c7ce910029225e26ce544d63c46c83f4643d23ddf4324144995a072"
+      },
+      "windows": {
+        "abi_version": 1,
+        "architecture": "x86_64",
+        "backend": "native",
+        "backend_version": "openrc-ground-vehicle-native-evaluate-v3",
+        "binary_sha256": "c4474d74bade3b8fbafff3a1f589b606615102bb04b6bc0af47d5965e8dee46f",
+        "exception_flags": [
+          "/EHsc"
+        ],
+        "floating_point_flags": [
+          "/fp:strict"
+        ],
+        "platform": "windows",
+        "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "source_sha256": "b97dfc62b0c32d2e61086d3210e923bdce1873ff60566739514444a82a1ce242",
+        "toolchain": {
+          "compiler_toolset": "14.51.36231",
+          "sdk_version": "10.0.26100.0",
+          "visual_studio_version": "18.9.12128.139"
+        },
+        "toolchain_sha256": "d62bc286c98e29467227213fae74e9634bdb258c02e6bbfcfdfcc05570ba6832"
+      }
+    },
+    "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6"
+  },
+  "airfield": {
+    "mt8-bisonte": {
+      "reference_cost": {
+        "maximum_us": 18738.0,
+        "mean_us": 7377.414583333333,
+        "median_us": 7067.0,
+        "minimum_us": 4706.0,
+        "p95_us": 11265.0,
+        "samples": 480
+      },
+      "native_cost": {
+        "maximum_us": 8357.0,
+        "mean_us": 3671.0583333333334,
+        "median_us": 3465.0,
+        "minimum_us": 2831.0,
+        "p95_us": 5534.0,
+        "samples": 480
+      },
+      "ratio_mean_reference_over_native": 2.009615188172348,
+      "trajectory_sha256": "5fca0b17386ab69953b47cbfc58928b682c225b877497bf986a56f3638c5722e",
+      "same_trajectory": true,
+      "reference_body_backend": {
+        "abi_version": 1,
+        "backend": "gdscript_reference",
+        "backend_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "binary_sha256": "",
+        "implementation_artifact_kind": "gdscript_source",
+        "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "source_sha256": "6b4dfc1a90e44a2153771d98d052cc20af4d06a1b4b6e9e174027a392aaffb46",
+        "toolchain_sha256": ""
+      },
+      "native_body_backend": {
+        "abi_version": 1,
+        "backend": "native",
+        "backend_version": "openrc-ground-vehicle-native-evaluate-v3",
+        "binary_sha256": "ba8b3457485830f6fe261919b38e72e687a909f26470148fcda17ee03cc79be1",
+        "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "source_sha256": "b97dfc62b0c32d2e61086d3210e923bdce1873ff60566739514444a82a1ce242",
+        "toolchain_sha256": "bf9116708c7ce910029225e26ce544d63c46c83f4643d23ddf4324144995a072"
+      }
+    },
+    "monster-car-2": {
+      "reference_cost": {
+        "maximum_us": 52292.0,
+        "mean_us": 23953.796875,
+        "median_us": 24385.0,
+        "minimum_us": 7320.0,
+        "p95_us": 38343.0,
+        "samples": 960
+      },
+      "native_cost": {
+        "maximum_us": 10313.0,
+        "mean_us": 4635.679166666667,
+        "median_us": 4426.0,
+        "minimum_us": 3404.0,
+        "p95_us": 6204.0,
+        "samples": 960
+      },
+      "ratio_mean_reference_over_native": 5.167268055831445,
+      "trajectory_sha256": "7da6584b0478e423010776859b39252036c7c8cc2af8e9c267679980a59ea1c6",
+      "same_trajectory": true,
+      "reference_body_backend": {
+        "abi_version": 1,
+        "backend": "gdscript_reference",
+        "backend_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "binary_sha256": "",
+        "implementation_artifact_kind": "gdscript_source",
+        "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "source_sha256": "6b4dfc1a90e44a2153771d98d052cc20af4d06a1b4b6e9e174027a392aaffb46",
+        "toolchain_sha256": ""
+      },
+      "native_body_backend": {
+        "abi_version": 1,
+        "backend": "native",
+        "backend_version": "openrc-ground-vehicle-native-evaluate-v3",
+        "binary_sha256": "ba8b3457485830f6fe261919b38e72e687a909f26470148fcda17ee03cc79be1",
+        "solver_version": "openrc-ground-vehicle-dynamics-rk4-v6",
+        "source_sha256": "b97dfc62b0c32d2e61086d3210e923bdce1873ff60566739514444a82a1ce242",
+        "toolchain_sha256": "bf9116708c7ce910029225e26ce544d63c46c83f4643d23ddf4324144995a072"
+      },
+      "replay": {
+        "complete": true,
+        "exact_replay": true,
+        "checkpoint_restore_exact": true,
+        "official_replay_exact": true,
+        "trace_replay_exact": true,
+        "accepted_control_tape_sha256": "9dbef48a5be74e68351e3df4095c3b160f5171afcfb0b632fdc0baceb704feb4"
+      }
+    }
+  },
+  "validation": [
+    {
+      "script": "test_rcv_vehicle_dynamics.gd",
+      "exit": 0
+    },
+    {
+      "script": "test_rcv_passivity.gd",
+      "exit": 0
+    },
+    {
+      "script": "test_rcv_session.gd",
+      "exit": 0
+    },
+    {
+      "script": "test_rcv_nitro_session.gd",
+      "exit": 0
+    },
+    {
+      "script": "test_sf_ground_vehicle_kernel.gd",
+      "exit": 0
+    }
+  ],
+  "gpu_control": {
+    "status": "blocked_not_run",
+    "requested_cases": [
+      "bisonte-drive",
+      "nitro-drive"
+    ],
+    "completed_cases": 0,
+    "owned_engines_launched": 0,
+    "requested_profile": {
+      "renderer": "forward_plus",
+      "driver": "vulkan",
+      "output_px": [
+        1920,
+        1080
+      ],
+      "graphics": "automatic",
+      "detail": "medium",
+      "scale": 100,
+      "max_fps": 0,
+      "vsync": "disabled",
+      "require_native": true
+    },
+    "source": {
+      "before_code_commit": "d73405fcdc9af01133a7647ce28df273f502e642",
+      "comparison_committed_head": "0cc8a9cfdaa6fc60fcd8226bbf108f915154eaa3",
+      "locally_compared_identical_files": 596,
+      "local_working_fallback_edit_excluded": [
+        "app/physics/ground_vehicle/vehicle_dynamics.gd"
+      ],
+      "remote": "fresh isolated copy of old baseline staging source; copy reached before-source-status assertion, no app import/native installation run"
+    },
+    "native_package": {
+      "linux_sha256": "ba8b3457485830f6fe261919b38e72e687a909f26470148fcda17ee03cc79be1",
+      "ci_run": 48830842188,
+      "receipt_source_sha256": "b97dfc62b0c32d2e61086d3210e923bdce1873ff60566739514444a82a1ce242",
+      "target_installation": "not reached"
+    },
+    "blockers": [
+      {
+        "kind": "foreign_host_activity",
+        "first_observed_utc": "2026-12-11T21:01:35Z",
+        "clear_checks_utc": [
+          "2026-12-11T21:10:41Z",
+          "2026-12-11T21:11:33Z"
+        ],
+        "resumed_before_retry_utc": "2026-12-11T21:13:07Z",
+        "refused_pid": 57235,
+        "detail": "Unowned ray-tracing Godot/Weston/fixture processes intermittently used CT603 without the benchmark pool lock. Controller refused the resumed foreign Weston before entering the owned cgroup or launching an engine. No foreign processes/files were changed."
+      },
+      {
+        "kind": "preparation_assertion",
+        "detail": "First controller copied old staging source, then rejected two baseline-generated untracked .gd.uid sidecars. Original script/status/error preserved under evidence/preparation/attempt-01. Corrected controller permits exactly those two known sidecars; its next admission was refused by foreign rendering before any engine launch."
+      }
+    ],
+    "teardown": {
+      "owned_pids": "",
+      "guard_exit": 0,
+      "tripped": false
+    },
+    "cgroup_removed": true,
+    "container_left_running_as_found": true,
+    "last_host_observation": {
+      "utc": "2026-12-11T21:14:14Z",
+      "monotonic": 94824.344632667,
+      "cpu_temperature_C": 48.875,
+      "gpu": {
+        "temperature_C": 42.28,
+        "utilization_percent": 3.0,
+        "memory_MiB": 383.0,
+        "power_W": 41.49,
+        "sm_MHz": 1665.0,
+        "raw": "42.28, 3, 383, 41.49, 1665"
+      },
+      "frigate": {
+        "camera_count": 1,
+        "feed_min": 5.0,
+        "process_min": 5.0,
+        "skipped": 0,
+        "state": "healthy",
+        "error": "",
+        "bad_streak": 0,
+        "at": 1797023646.341774
+      },
+      "memory": {
+        "MemTotal": 49197488,
+        "MemFree": 23731160,
+        "MemAvailable": 36789872,
+        "Buffers": 601480,
+        "Cached": 12126072,
+        "SwapCached": 0,
+        "Active": 13079768,
+        "Inactive": 9628748,
+        "Active(anon)": 10111788,
+        "Inactive(anon)": 6780,
+        "Active(file)": 2967980,
+        "Inactive(file)": 9621968,
+        "Unevictable": 42956,
+        "Mlocked": 42956,
+        "SwapTotal": 8388604,
+        "SwapFree": 8388604,
+        "Zswap": 0,
+        "Zswapped": 0,
+        "Dirty": 10796,
+        "Writeback": 0,
+        "AnonPages": 10024164,
+        "Mapped": 1031552,
+        "Shmem": 127540,
+        "KReclaimable": 1048024,
+        "Slab": 822720,
+        "SReclaimable": 531188,
+        "SUnreclaim": 291532,
+        "KernelStack": 15648,
+        "PageTables": 58744,
+        "SecPageTables": 5032,
+        "NFS_Unstable": 0,
+        "Bounce": 0,
+        "WritebackTmp": 0,
+        "CommitLimit": 32987348,
+        "Committed_AS": 30820568,
+        "VmallocTotal": 34359738367,
+        "VmallocUsed": 185512,
+        "VmallocChunk": 0,
+        "Percpu": 26064,
+        "HardwareCorrupted": 0,
+        "AnonHugePages": 7073792,
+        "ShmemHugePages": 0,
+        "ShmemPmdMapped": 0,
+        "FileHugePages": 180224,
+        "FilePmdMapped": 0,
+        "CmaTotal": 0,
+        "CmaFree": 4005888,
+        "Unaccepted": 0,
+        "Balloon": 0,
+        "GPUActive": 0,
+        "GPUReclaim": 0,
+        "HugePages_Total": 0,
+        "HugePages_Free": 0,
+        "HugePages_Rsvd": 0,
+        "HugePages_Surp": 0,
+        "Hugepagesize": 2048,
+        "Hugetlb": 0,
+        "DirectMap4k": 1713848,
+        "DirectMap2M": 24369152,
+        "DirectMap1G": 24117248
+      },
+      "memory_pressure": {
+        "some": {
+          "avg10": 0.0,
+          "avg60": 0.01,
+          "avg300": 0.0,
+          "total": 1373703.0
+        },
+        "full": {
+          "avg10": 0.0,
+          "avg60": 0.01,
+          "avg300": 0.0,
+          "total": 1362306.0
+        }
+      },
+      "owned": {
+        "memory.current": "6412787712",
+        "memory.high": "max",
+        "memory.max": "max",
+        "memory.swap.current": "0",
+        "memory.swap.max": "max",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      },
+      "frigate_cgroup": {
+        "memory.current": "2822103040",
+        "memory.high": "6392119296",
+        "memory.max": "6442450944",
+        "memory.swap.current": "0",
+        "memory.swap.max": "536870912",
+        "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0"
+      },
+      "processes": [],
+      "kernel_faults": []
+    },
+    "guard_scope_note": "Physical host samples include preparation and foreign RT activity; no new car timing was measured.",
+    "host_summary": {
+      "samples": 73,
+      "cpu_max_C": 62.25,
+      "gpu_max_C": 44.78,
+      "frigate_min_fps": 5.0,
+      "frigate_final_fps": 5.0,
+      "memory_full_psi_max": 0.74
+    },
+    "evidence": "evidence/preparation and evidence/host; preserved originals under /srv/openrc/car-native-d73405fcd-20261211 and /var/tmp/openrc-uranio-car-native-20261211"
+  },
+  "cost_tool_checks": [
+    {
+      "case": "interrupted-recording",
+      "expected_process_exit": 1,
+      "report": "/home/bulto/OpenRCsimulator/tmp/rcv-perf-20261211b/tool-checks-final/interrupted-recording/godot-h_hybakk/report.json",
+      "passed": true
+    },
+    {
+      "case": "invalid-0",
+      "expected_process_exit": 1,
+      "report": "/home/bulto/OpenRCsimulator/tmp/rcv-perf-20261211b/tool-checks-final/invalid-0/godot-_mid4m0b/report.json",
+      "passed": true
+    },
+    {
+      "case": "invalid-1",
+      "expected_process_exit": 1,
+      "report": "/home/bulto/OpenRCsimulator/tmp/rcv-perf-20261211b/tool-checks-final/invalid-1/godot-ivpv900g/report.json",
+      "passed": true
+    },
+    {
+      "case": "invalid-2",
+      "expected_process_exit": 1,
+      "report": "/home/bulto/OpenRCsimulator/tmp/rcv-perf-20261211b/tool-checks-final/invalid-2/godot-zshvap7l/report.json",
+      "passed": true
+    },
+    {
+      "case": "invalid-3",
+      "expected_process_exit": 1,
+      "report": "/home/bulto/OpenRCsimulator/tmp/rcv-perf-20261211b/tool-checks-final/invalid-3/godot-e1dkbgad/report.json",
+      "passed": true
+    },
+    {
+      "case": "invalid-4",
+      "expected_process_exit": 1,
+      "report": "/home/bulto/OpenRCsimulator/tmp/rcv-perf-20261211b/tool-checks-final/invalid-4/godot-ybrgoem0/report.json",
+      "passed": true
+    },
+    {
+      "case": "invalid-5",
+      "expected_process_exit": 1,
+      "report": "/home/bulto/OpenRCsimulator/tmp/rcv-perf-20261211b/tool-checks-final/invalid-5/godot-ijgoz6xr/report.json",
+      "passed": true
+    },
+    {
+      "case": "mt8-bisonte",
+      "expected_process_exit": 0,
+      "report": "/home/bulto/OpenRCsimulator/tmp/rcv-perf-20261211b/tool-checks-final/mt8-bisonte/godot-45m27wr4/report.json",
+      "passed": true
+    },
+    {
+      "case": "monster-car-2",
+      "expected_process_exit": 0,
+      "report": "/home/bulto/OpenRCsimulator/tmp/rcv-perf-20261211b/tool-checks-final/monster-car-2/godot-2xzt0j7k/report.json",
+      "passed": true
+    },
+    {
+      "case": "default-cli",
+      "expected_process_exit": 0,
+      "report": "/home/bulto/OpenRCsimulator/tmp/rcv-perf-20261211b/tool-checks-final/default-cli/godot-q1isrxyl/report.json",
+      "passed": true
+    },
+    {
+      "case": "source-package-consumer",
+      "expected_process_exit": 0,
+      "report": "/home/bulto/OpenRCsimulator/tmp/rcv-perf-20261211b/tool-checks-final/source-package-consumer/godot-i0cskqln/report.json",
+      "passed": true
+    },
+    {
+      "case": "native-required-refusal",
+      "expected_process_exit": 0,
+      "report": "/home/bulto/OpenRCsimulator/tmp/rcv-perf-20261211b/tool-checks-final/native-required-refusal/godot-2zpuoy39/report.json",
+      "passed": true
+    }
+  ],
+  "source_files": {
+    "research/rc-monster-truck/bench_runtime.gd": "7b84c25f56bd9b3dd176356e75c3d48c0f9c58c9bf400c5b5ac99314fe0c0b85",
+    "research/rc-monster-truck/test_bench_runtime.py": "c99b591652bc9660eee0a60cbd519a490327bf0d1aecc9d996aa4cc77a081e8e",
+    "app/physics/ground_vehicle/vehicle_dynamics.gd": "6b4dfc1a90e44a2153771d98d052cc20af4d06a1b4b6e9e174027a392aaffb46",
+    "app/sim/ground_vehicle/session.gd": "e61802d05b1aeff44317d2d9b1fd2928da15aa330642d5f0de6bc2f108ec432d"
+  },
+  "artifacts": [
+    {
+      "id": 16548200717,
+      "name": "linux",
+      "sha256": "a73ade9e03d22db7d49829c3d9ff305848da07755feb3adfae3f636c93280be3"
+    },
+    {
+      "id": 16551375066,
+      "name": "windows",
+      "sha256": "404a21bdd638673e24be27779ca58875b9bd9653b061e08a0e2659a3b36a6378"
+    },
+    {
+      "id": 16551213428,
+      "name": "production_linux",
+      "sha256": "2878f5f2f9d4f726757b0f369ffda719da695e5f2554595e99b2d8f452bd64fb"
+    }
+  ],
+  "rejected_experiment": {
+    "change": "typed inverse-mass column locals in GDScript contact solver",
+    "exact_component_checks": 48,
+    "candidate_over_reference_round_ratios": [
+      0.987340251135086,
+      0.7741016369643232,
+      0.9178603993216815,
+      1.038050904156576,
+      0.9543031358885018,
+      0.985048082652659,
+      1.0425633044110383
+    ],
+    "retained": false,
+    "reason": "candidate median gain about1.5%; unchanged control varied about18%; physics source restored byte for byte"
+  }
+}

@@ -28,7 +28,7 @@ uniform vec4 rig[4];          // shoulder x, wrist x, tail root z, half span (m)
 uniform vec4 color_top[4];
 uniform vec4 color_under[4];
 uniform vec4 color_tip[4];
-uniform vec4 depart[4];       // departure displacement (m, world axes)
+uniform vec4 depart[8];       // departure displacement per track (m, world axes)
 
 varying vec3 v_up;
 varying vec3 v_top;
@@ -84,7 +84,7 @@ float smoothed_lateral(vec4 info, float tt) {
 	float period = info.z;
 	float w0 = tt - BANK_STEP_S;
 	float w1 = tt + BANK_STEP_S;
-	float offset = w0 < 0.0 ? -period : 0.0;
+	float offset = w0 < 0.0 ? floor(w0 / period) * period : 0.0;
 	int index = track_segment(info, w0 - offset);
 	float lateral = 0.0;
 	for (int k = 0; k < MAX_WINDOW_SEGMENTS; k++) {
@@ -195,7 +195,7 @@ void vertex() {
 			q.xy = rotate2(q.xy, twist);
 		}
 		// The departure is a world direction; rotated or mirrored birds take it back into their own axes.
-		vec3 shift = inverse(mat3(MODEL_MATRIX)) * depart[species].xyz;
+		vec3 shift = inverse(mat3(MODEL_MATRIX)) * depart[track].xyz;
 		VERTEX = bank_left * q.x + bank_up * q.y + fwd * q.z + vec3(p.x, p.z, -p.y) + shift * away;
 		NORMAL = bank_up;
 		v_up = bank_up;

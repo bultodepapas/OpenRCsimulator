@@ -4,7 +4,7 @@ VQ-04b-S03/S05/S07 · Standalone C++20 experiment · 11 December 2026
 
 The separate [M01–M17 data](math-vectors.json) and [derivations](../../docs/research/native-shadows-2026-12-11/math-review.md) are test inputs and binary64 targets for [future C++ coverage](../../docs/plans/native-shadows/math-gates.md). This mathematical pass used a separate numerical environment. The existing executables below do not consume those vectors.
 
-Run from the repository root on a Linux development machine. The [mathematical reference](reference.cpp), [adversarial fixtures](adversarial.cpp), [gear and mesh intake](intake.cpp), [receiver cases](receivers.cpp) and [hybrid contracts](hybrid.cpp) use only the C++ standard library. No editor, renderer, assets or network. Each executable returns nonzero on the first failed check, including release builds with assertions disabled.
+Run from the repository root on a Linux development machine. The [mathematical reference](reference.cpp), [adversarial fixtures](adversarial.cpp), [gear and mesh intake](intake.cpp), [receiver cases](receivers.cpp), [hybrid contracts](hybrid.cpp) and [ownership handoff](handoff.cpp) use only the C++ standard library. No editor, renderer, assets or network. Each executable returns nonzero on the first failed check, including release builds with assertions disabled.
 
 ```bash
 set -eu
@@ -22,7 +22,7 @@ for mode in release sanitized; do
   if [ "$mode" = sanitized ]; then
     flags=(-O1 -g -fsanitize=undefined,address -fno-omit-frame-pointer -fno-sanitize-recover=all -no-pie)
   fi
-  for test in adversarial intake receivers hybrid; do
+  for test in adversarial intake receivers hybrid handoff; do
     g++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off "${flags[@]}" \
       "research/native-shadows/$test.cpp" -o "$work/$test-$mode"
     ASAN_OPTIONS=detect_leaks=0 "$work/$test-$mode"
@@ -31,6 +31,12 @@ done
 # Optional test instrumentation. Requires Python 3 and a GCC-compatible CXX.
 python3 research/native-shadows/mutations.py
 ```
+
+### Integration check on 12 December 2026 UTC
+
+The [handoff oracle](handoff.cpp) tests one admitted, nonempty domain with independent expected membership, pose and material revisions, device, epoch, scene, operation, render sequence, view, light, domain and sample-pattern identity. It rejects a field-only TLAS, missing hinge, duplicated primitive, pending rebuild, dropped batch item and unordered consumption. Test the exact batch boundary at 4,095/4,096/4,097 items. This fixture models a coverage decision. It never reads an actual acceleration structure.
+
+All six executables passed in both configurations on Linux with GCC 14.2.0. The expanded fault harness rejected 36 changes including six new handoff faults. The reversed iteration control passed. See [verification scope](../../docs/research/native-shadows-2026-12-11/upstream.md#native-checks-on-this-revision).
 
 ## Observed results
 
@@ -54,7 +60,7 @@ The [internal investigations](../../docs/research/native-shadows-2026-12-11/inte
 | I12 · list topology | Three invalid per-surface lists passed a merged-only check. Local validation rejected all three. A mixed indexed quad and unindexed triangle retained the expected nine indices. Explicit removal, empty replacement and removal-with-data gave distinct results. |
 | I12 · rejection and bias | A sheared box defeats the positive diagonal plus slack. The conservative enclosure contains all eight corners. A 20 mm gap distinguishes a 16 mm and 46 mm ray offset. The 1 µm reference epsilon is synthetic and does not specify production bias. |
 
-The current optional fault harness passed in this run. It covers the 11 historical faults below plus ten geometry and receiver mutations and nine hybrid routing faults. It disables pivot rotation, compression and local validation, permits unsafe removal, substitutes a mean plane or smooth crest, changes shore fade or angle units, drops affine coverage and moves the ray origin by eye distance. The hybrid mutations bypass backend, pose or field checks, omit pending memory, ignore a second strip or fade the aircraft incorrectly. They also force an inclusive depth map, a partially available aircraft or unauthorized field RT. Require all 30 faulty variants to fail with their own diagnostic and the harmless control to pass. Historical `--original` mode tests only the old numerical source.
+The 11 December fault harness passed in that run. It covers the 11 historical faults below plus ten geometry and receiver mutations and nine hybrid routing faults. It disables pivot rotation, compression and local validation, permits unsafe removal, substitutes a mean plane or smooth crest, changes shore fade or angle units, drops affine coverage and moves the ray origin by eye distance. The hybrid mutations bypass backend, pose or field checks, omit pending memory, ignore a second strip or fade the aircraft incorrectly. They also force an inclusive depth map, a partially available aircraft or unauthorized field RT. Require all 30 faulty variants to fail with their own diagnostic and the harmless control to pass. Historical `--original` mode tests only the old numerical source.
 
 ## Hybrid routing and visibility
 

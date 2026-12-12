@@ -1,34 +1,108 @@
 ---
 name: openrc-release
-description: Prepare, publish, resume and verify an OpenRC Simulator release with source-bound checks, patient CI monitoring, six-file artifact verification and website follow-through.
+description: Prepare, resume, monitor and publish an OpenRC Simulator release through exact-tag CI, verified downloads and the localized website.
 ---
 
 # Release OpenRC Simulator
 
-Work from the OpenRC repository root. Commands and paths below are repository-relative; use `python` on native Windows and `python3` on Linux/WSL. A request to make a release authorizes its normal commit/tag/publication sequence; a request to inspect or prepare does not authorize publication. Preserve existing user authorization across retries.
+A request to make a release authorizes the normal commit/tag/publication sequence.
+Preparation or inspection alone does not. Preserve existing user authorization
+across retries; do not ask again for permission already given for this task.
+Asset-specific limits remain as recorded. Commands run at the repository root; use
+`python` on native Windows and `python3` on Linux/WSL.
 
-## Load only what matters
+## Resume before rediscovering
 
-Read `docs/TOOLS.md`, section **Release sequence**, and `tools/release/README.md`, section **Patient release automation**. Those are the operating manual; avoid loading the full architecture, research history or every tool guide. Follow additional contracts only when the selected changes require them:
+Read the retained local checkpoint, observer status and owned process output
+first. Keep its repository, full commit, tag, run ID, observed attempt, producing
+attempt when known, process handle and first unmet gate. Current `HEAD` may have
+advanced while the frozen tag is building. Reconnect to the existing owner;
+a PID or bridge port alone is not ownership. Resume the first unmet gate instead
+of recreating commits, tags, successful checks or identical assets.
 
-- Version changes: D11g provenance renewal in `docs/research/aero-consistency/D11g/README.md`.
-- Changes under `app/physics`, `app/sim` or `app/failures`: `tools/companions/README.md`.
-- Local exports/native artifacts: the export and native-package contracts linked by the release sequence.
-- Published downloads/site: `site/README.md`, **Preview and maintain**.
-- Changes to release automation itself: `docs/research/release-readiness/PT1-CI-00/release-automation-research-2026-11-14.md`; do not load this research for an ordinary release.
+For a new candidate, inspect branch/dirty files, remote main, published releases
+and all tags. Preserve unrelated work and stage only the selected paths. Choose
+an unused version on the intended published version line; failed tags and earlier
+numbering mistakes do not automatically define that line. Keep failed tags.
 
-Use graph tools for code discovery; use exact known paths and narrow config/string searches for release metadata. Reuse existing tools before writing another probe or watcher.
+## Prepare and freeze
 
-## Keep one candidate and one monitor
+Read [Release sequence](../../../docs/TOOLS.md#release-sequence) and the manual's
+[Select and freeze](../../../tools/release/README.md#select-and-freeze). Load only
+these additional branches when triggered:
 
-1. Inspect dirty files, branch, HEAD, remote main, published release and existing tags/runs. Preserve unrelated edits. For a new release, choose the next suitable unused version after checking published releases and all existing tags; retain failed tags. For a resume, keep the explicitly pinned candidate/tag. Record base/candidate/tag/run, observed attempt, nonsecret monitor owner/handle, evidence identities and first unmet gate in a small local checkpoint under a fresh ignored `tmp/` directory. Never store credentials there.
-2. Prepare truthful English notes and the numeric project version. Complete required provenance/companion renewal; compare actual outputs before refreshing guards. Reuse only permitted imported-resource caches, with sequential checked imports and fresh drift checks. Never replace goldens to obtain a pass.
-3. Run focused checks during editing. On the stable candidate, use the workflow's required full checks and export gates. Reuse valid evidence for unchanged inputs; local quick checks and a green older commit do not qualify the release. Keep new automation/documentation work in a separate reviewable commit when appropriate.
-4. Review the exact staged paths. Commit, create the annotated version tag and push commit/tag atomically using the repository's release sequence. Do not move or delete an existing tag. Resolve the **tag push** run by its exact commit and tag; do not choose the newest run or a duplicate main run.
-5. Start `tools/release/watch.py` once with that run ID, expected commit/tag and repository. Run it asynchronously, retain the process handle and let its real sleeps perform polling. Read bounded new output; do not repeatedly fetch all jobs, reread unchanged logs or launch a second monitor. Use the host's nonblocking wait/sleep tools and the active session's communication cadence. Report meaningful transitions, failures and decisions, rather than narrating every poll.
-6. A watcher alert means inspect the named failed step/log once and classify the failure. A deterministic failure of a publication gate requires a repair and a new candidate identity. Informational failures remain visible and do not become invented release gates. Retry only an evidenced transient/infrastructure failure, with a bounded retry count and unchanged identity; never auto-rerun, cancel jobs or weaken gates. A pending run, API outage, monitor timeout or successful main run is not release success.
-7. After the pinned tag run finishes and its `CI required`, `Release builds (Windows, Linux, macOS)` and `GitHub release (v* tags)` jobs all succeed, confirm the actual release is published with the expected tag/title/notes and exact six assets. Report the overall workflow conclusion and any informational failure separately; it can differ from publication-gate success. Download to a fresh directory and run the existing manifest verifier with independent commit/tag/run/repository expectations; current releases also require manifest v2, as the manual explains. Only then update README and localized website downloads, regenerate/test locales, review at 1920×1080 and publish with `site/publish.py`. Verify public English/Spanish links and deployment bytes.
+| Change | Owning procedure |
+| --- | --- |
+| Numeric version | D11g [qualification contract](../../../docs/research/aero-consistency/D11g/README.md#r02-provenance-qualification-for-v4): compare the complete qualified inventory and numerical/provenance fields, renew both guards, exercise positive and disposable source/version negative controls. Reuse a qualified baseline only after a complete unchanged-input comparison. |
+| Physics/sim/failures, or guarded companion behavior sources | [Companion tools](../../../tools/companions/README.md): solver rebind or behavior/profile renewal as applicable. Preserve matching-backend replay and goldens. |
+| Notices or other source-bound generated files | [Generated consumers](../../../tools/release/README.md#check-generated-consumers): use owning generators and the CI phase's pinned dependencies. |
+| Local export/native artifact | Native/package procedures linked by the release sequence. |
+| Release automation itself | [Automation research](../../../docs/research/release-readiness/PT1-CI-00/release-automation-research-2026-11-14.md), relevant question only. Ordinary releases need not load it. |
 
-If resuming, inspect the retained checkpoint and live state first; reconnect to the monitor owner/handle and confirm termination before replacing it. A PID alone is not ownership; never kill an unknown process. Continue from the first unmet gate. Record artifact-producing and observed gate attempts separately when known; a failed-job rerun can reuse earlier successful outputs. Reused evidence retains its original command/input/tool/engine/host scope and requires an explicit unchanged-input comparison. Do not recreate commits, tags, successful checks or identical published assets. The watcher is read-only; the existing publisher owns safe same-run publication and identical retries.
+Write truthful English notes. Complete focused checks and affected consumers,
+then the required full CI/native/export gates on the stable candidate. A local
+quick pass or older/main run cannot qualify the tag. Use a clean isolated
+checkout for preflight when unrelated working-tree edits must be preserved.
+Review the staged paths, commit, create the annotated tag and push commit/tag
+atomically. Resolve its **tag-push** run by exact commit and tag once.
 
-Finish with the public release link, delivered platforms and verification outcome, plus any material unresolved limit. If blocked, name the exact failing gate and evidence; distinguish **prepared**, **tag pushed**, **CI passed**, **published** and **download verified**. Software checks do not establish physical or target-hardware qualification.
+## Let the script wait
+
+Use the [one-monitor procedure and client recipe](../../../tools/release/README.md#observe-one-exact-run):
+
+```sh
+python3 tools/release/watch.py --repository bultodepapas/OpenRCsimulator \
+  --run-id RUN_ID --expected-commit FULL_REVIEWED_COMMIT --expected-tag vX.Y.Z \
+  --wait-terminal --status-file tmp/RELEASE/watch-01.json
+```
+
+Create the ignored release directory first; the status path must be fresh. Launch
+once asynchronously and retain the native handle, bounded output and exit code.
+The script performs GitHub polling, real sleeps and backoff without model calls.
+Its local JSON records the last observed phase/timings; it is a resume hint, not
+proof of publication or ownership.
+
+Use native completion notifications where actually supported. Otherwise await
+the **same process** with the client's supported pending-call facility and wait
+limits. The manual supplies the tested Codex recipe. Keep required user updates
+concise and tied to useful milestones; avoid separate sleep/read loops, repeated
+job-list queries, unchanged-log reads and speculative analysis of silence.
+Background execution alone does not establish automatic model wake-up.
+
+Consult [stage durations](../../../tools/release/README.md#stage-durations) before
+calling a long phase stalled. Historical timings are not ETAs; jobs overlap.
+While CI runs, do useful independent work. For a bounded uncertainty, use a
+Terra/max researcher or Good Enemy through the [subagent guide](../../../docs/SUBAGENTS.md#model-routing-and-runtime-support),
+with minimal inputs and no second CI observer. Keep new work separate from the
+frozen release. Wait for required helper results before claiming review complete.
+
+## Recover from an actionable failure
+
+Inspect the named failed step once, retain the log and classify its root cause.
+Deterministic source, configuration or publication failures need a reviewed
+repair and a new candidate identity. Evidenced transient infrastructure failures
+can use a bounded retry with unchanged inputs, even when an aggregate gate fails
+as a consequence. GitHub may reject a job retry while its run is active:
+wait for terminal status; a rejected submission is not a started retry.
+The watcher never reruns/cancels jobs, moves tags, publishes or weakens gates.
+A monitor exit, API outage or timeout does not establish that CI ended. Confirm
+observer termination before replacing it; a new attempt needs a fresh observer
+status path. Informational failures remain visible without becoming invented gates.
+
+## Finish the requested delivery
+
+Require a terminal pinned run and successful `CI required`,
+`Release builds (Windows, Linux, macOS)` and `GitHub release (v* tags)` jobs.
+Report overall workflow conclusion separately. Follow [Finish the delivery](../../../tools/release/README.md#finish-the-delivery):
+confirm actual published tag/title/notes and exactly six assets, download fresh,
+verify independent commit/tag/run/repository expectations and explicitly require
+manifest v2. Only then update README and website from the actual asset URLs and
+sizes; regenerate/test all locales, review Spanish/English at 1920×1080, publish
+with `site/publish.py` and verify public links and bytes. The
+[website procedure](../../../site/README.md#preview-and-maintain) owns those steps.
+
+Continue through publication and verification when requested. Distinguish
+prepared, tag pushed, CI passed, published and download verified; report any
+unresolved gate explicitly. Finish with the release link, platforms, verification
+outcome and material limits. Software checks do not establish physical or
+hardware acceptance.

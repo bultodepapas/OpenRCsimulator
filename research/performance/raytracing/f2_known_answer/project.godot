@@ -1,0 +1,10 @@
+; Minimal project for the VQ-RT-F2 known-answer fixture. Not part of the application.
+config_version=5
+
+[application]
+
+config/name="OpenRC VQ-RT-F2 fixture"
+
+[rendering]
+
+renderer/rendering_method="forward_plus"

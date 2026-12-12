@@ -9,11 +9,12 @@ const DATA_PATH := "res://data/airships/rc-blimp-5m.json"
 const VEHICLE := "airship"
 const DISPLAY_NAME := "RC blimp (experimental)"
 const DEFAULT_SKIN := "tiburon-blanco"
-const SKIN_IDS := ["tiburon-blanco", "historico", "cromo-carbono-azul"]
+const SKIN_IDS := ["tiburon-blanco", "historico", "cromo-carbono-azul", "open_horizon"]
 const SKINS := {
 	"tiburon-blanco": {"name": "Tiburón Blanco", "model": "res://assets/airships/rc-blimp-5m/tiburon-blanco.glb"},
 	"historico": {"name": "Histórico", "model": "res://assets/airships/rc-blimp-5m/historico.glb"},
 	"cromo-carbono-azul": {"name": "Cromo Carbono Azul", "model": "res://assets/airships/rc-blimp-5m/cromo-carbono-azul.glb"},
+	"open_horizon": {"name": "Open Horizon · OpenAI", "model": "res://assets/airships/rc-blimp-5m/historico.glb", "paint": "open_horizon"},
 }
 
 

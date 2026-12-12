@@ -14822,3 +14822,99 @@ msgstr "Для этой модели выберите клубное поле и
 
 msgid "Preparing Pontocho"
 msgstr "Подготовка Понто-тё"
+
+msgid "Ray tracing (experimental)"
+msgstr "Трассировка лучей (экспериментально)"
+
+msgid "Ray-tracing quality"
+msgstr "Качество трассировки лучей"
+
+msgid "Aircraft shadows"
+msgstr "Тени самолёта"
+
+msgid "Experimental. Traces the aircraft's sun shadow on graphics cards that support ray tracing. Automatic graphics never turns it on. Changes apply at the next flight."
+msgstr "Экспериментально. Рассчитывает солнечную тень самолёта трассировкой лучей на видеокартах с её поддержкой. Автоматическая настройка графики никогда её не включает. Изменения вступят в силу со следующего полёта."
+
+msgid "Higher quality traces more rays for smoother shadow edges and uses more GPU time."
+msgstr "Более высокое качество трассирует больше лучей для более мягких краёв тени и требует больше времени GPU."
+
+msgid "This graphics card has not been tested with ray tracing; it may not work."
+msgstr "Эта видеокарта не проверялась с трассировкой лучей; она может не работать."
+
+msgid "Ray tracing: Requested %s → Active %s"
+msgstr "Трассировка лучей: запрошено %s → активно %s"
+
+msgid "Changes apply at the next flight."
+msgstr "Изменения вступят в силу со следующего полёта."
+
+msgid "Ray tracing is turned off."
+msgstr "Трассировка лучей выключена."
+
+msgid "This ray-tracing mode is not available in this build yet."
+msgstr "Этот режим трассировки лучей пока недоступен в этой версии игры."
+
+msgid "Ray tracing needs the Forward+ renderer."
+msgstr "Для трассировки лучей нужен рендерер Forward+."
+
+msgid "Ray tracing is not available for this activity yet."
+msgstr "Трассировка лучей пока недоступна для этой активности."
+
+msgid "Ray tracing applies only to the main view."
+msgstr "Трассировка лучей применяется только к основному виду."
+
+msgid "Ray tracing needs native sun shadows to be active."
+msgstr "Для трассировки лучей должны быть включены встроенные солнечные тени."
+
+msgid "This graphics device has not been checked for ray tracing."
+msgstr "Это графическое устройство ещё не проверено на поддержку трассировки лучей."
+
+msgid "The ray-tracing device policy is missing or invalid."
+msgstr "Политика устройств для трассировки лучей отсутствует или недействительна."
+
+msgid "This graphics device does not support ray queries."
+msgstr "Это графическое устройство не поддерживает запросы лучей."
+
+msgid "This graphics device does not support the ray-tracing pipeline this build needs."
+msgstr "Это графическое устройство не поддерживает конвейер трассировки лучей, нужный этой версии игры."
+
+msgid "Ray tracing is not offered on software or emulated graphics devices."
+msgstr "Трассировка лучей недоступна на программных и эмулируемых графических устройствах."
+
+msgid "Ray tracing currently needs a discrete graphics card."
+msgstr "Сейчас для трассировки лучей нужна дискретная видеокарта."
+
+msgid "The graphics driver is too old for ray tracing; update it to enable this option."
+msgstr "Графический драйвер слишком старый для трассировки лучей; обновите его, чтобы включить эту опцию."
+
+msgid "The graphics card does not have enough video memory for ray tracing."
+msgstr "У видеокарты недостаточно видеопамяти для трассировки лучей."
+
+msgid "Ray tracing will run a short self-test before it is enabled."
+msgstr "Перед включением трассировки лучей будет выполнен короткий самотест."
+
+msgid "Ray tracing failed its self-test on this graphics device."
+msgstr "Трассировка лучей не прошла самотест на этом графическом устройстве."
+
+msgid "Ray tracing was disabled because the last session using it did not end cleanly. Turn it off and keep the change to try again."
+msgstr "Трассировка лучей отключена, потому что последний сеанс с ней завершился некорректно. Выключите её и сохраните изменение, чтобы попробовать снова."
+
+msgid "Ray tracing is unavailable."
+msgstr "Трассировка лучей недоступна."
+
+msgid "Screen page"
+msgstr "Страница экрана"
+
+msgid "Test motion"
+msgstr "Проверить движение"
+
+msgid "End test"
+msgstr "Завершить проверку"
+
+msgid "Next position"
+msgstr "Следующее положение"
+
+msgid "Could not load the %s faceplate."
+msgstr "Не удалось загрузить панель передатчика %s."
+
+msgid "Aircraft pack voltage"
+msgstr "Напряжение аккумулятора модели"

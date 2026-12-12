@@ -180,9 +180,11 @@ func update(dt: float, paused: bool = false) -> void:
 		_impact_voice.stream_paused = paused
 	if not _has_event:
 		return
-	if not paused and is_finite(dt) and dt > 0.0:
-		_elapsed_s = minf(_elapsed_s + minf(dt, MAX_FRAME_DELTA_S), MAX_EFFECT_DURATION_S)
-	_sync_visuals()
+	if _elapsed_s < MAX_EFFECT_DURATION_S:
+		if not paused and is_finite(dt) and dt > 0.0:
+			_elapsed_s = minf(_elapsed_s + minf(dt, MAX_FRAME_DELTA_S), MAX_EFFECT_DURATION_S)
+		_sync_visuals()
+	# Main reapplies the aircraft pose each frame, even after the splash has ended.
 	_sync_aircraft_sink()
 
 

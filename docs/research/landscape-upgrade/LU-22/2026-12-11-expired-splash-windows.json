@@ -1,0 +1,142 @@
+{
+  "comparison": "R2-PERF-01 / LU-27",
+  "operating_system": "Windows 11 Pro 10.0.26300",
+  "cpu": "AMD Ryzen 9 5900X",
+  "engine": "4.8.beta2.official.cafc17a19",
+  "engine_binaries_sha256": {
+    "Godot_v4.8-beta2_win64_console.exe": "1a470886fc810b81a61e01bad7678e38989f1c94cf8e9733bfd1026224b3f42b",
+    "Godot_v4.8-beta2_win64.exe": "9d735a72c1a06bf42379829257b0bf966a6cf0ea507c6d8efa051bcfc8faccf2"
+  },
+  "aircraft": "jensen-das-ugly-stik-60",
+  "backend": {
+    "abi_version": 2,
+    "backend": "native",
+    "backend_version": "openrc-native-kernel-stage-v2",
+    "binary_sha256": "b7a38228d3cf0171d7d4332d18d3a90ade1d9ab07dd2b6ccae5365884fabe121",
+    "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+    "source_sha256": "27a6bf33479a6b41f4490de114145ab168ce4602cab98515578a991fbee8aaa8"
+  },
+  "source_commit": "1c7bcdd9189acf895a98c269478e1ab80282eddd",
+  "probe_sha256": "923c23371027bbda6b8ce1da7e7efe4870fe4ad8b6e480fb5bdfb945a9709de6",
+  "source_digest": {
+    "A": "d6f2a3332d18ef1af7408ab108e90416112910bfe5927fcd0207fd96845e657b",
+    "B": "2178f01538fd0234c9722b48e365c8f74d1f45ce41b5a8f708856c3e34816bb9"
+  },
+  "water_effects_sha256": {
+    "A": "4d444d93eb8b4991af764db4d91b7d64f35bc52f57546572a245aad534170845",
+    "B": "7ad0b62d466862b69cda205386a6aaa6b3aed4038c983cfcdd18f2bdcbc2c961"
+  },
+  "warmup_seconds": 10,
+  "measured_seconds": 60,
+  "max_fps": 60,
+  "runs": [
+    {
+      "run": "A1",
+      "frames": 3601,
+      "impact_tick": 47,
+      "director_us": {
+        "p100": 84,
+        "p50": 35,
+        "p95": 47,
+        "p99": 52
+      },
+      "main_us": {
+        "p100": 1341,
+        "p50": 499,
+        "p95": 648,
+        "p99": 672
+      },
+      "engine_log_sha256": "a3f40529987aecad77c84bddbc72585d34f102ac9a007f8048c11455e979834a"
+    },
+    {
+      "run": "B1",
+      "frames": 3601,
+      "impact_tick": 47,
+      "director_us": {
+        "p100": 76,
+        "p50": 22,
+        "p95": 30,
+        "p99": 36
+      },
+      "main_us": {
+        "p100": 1182,
+        "p50": 483,
+        "p95": 625,
+        "p99": 651
+      },
+      "engine_log_sha256": "e81d10ca3d23befa7086d5252d16942bc6eeb1be63ce7d20d81ddfae1fa00de0"
+    },
+    {
+      "run": "B2",
+      "frames": 3601,
+      "impact_tick": 47,
+      "director_us": {
+        "p100": 65,
+        "p50": 22,
+        "p95": 29,
+        "p99": 33
+      },
+      "main_us": {
+        "p100": 1125,
+        "p50": 482,
+        "p95": 623,
+        "p99": 652
+      },
+      "engine_log_sha256": "c413a1f814b12989926ced79721c9bc6b0ebb2a771f7be681031aa7378389938"
+    },
+    {
+      "run": "A2",
+      "frames": 3601,
+      "impact_tick": 47,
+      "director_us": {
+        "p100": 117,
+        "p50": 35,
+        "p95": 47,
+        "p99": 54
+      },
+      "main_us": {
+        "p100": 1201,
+        "p50": 500,
+        "p95": 648,
+        "p99": 682
+      },
+      "engine_log_sha256": "d46ee52aed64bb8c3f6f28ff78a406f2e368f83320b5ef80fcce923dbb65fc33"
+    },
+    {
+      "run": "A3",
+      "frames": 3601,
+      "impact_tick": 47,
+      "director_us": {
+        "p100": 80,
+        "p50": 35,
+        "p95": 47,
+        "p99": 53
+      },
+      "main_us": {
+        "p100": 1091,
+        "p50": 501,
+        "p95": 651,
+        "p99": 677
+      },
+      "engine_log_sha256": "e34c750acf759d1292a013acf684aea2e361ac40400c0c2abbd525079c66c146"
+    },
+    {
+      "run": "B3",
+      "frames": 3601,
+      "impact_tick": 47,
+      "director_us": {
+        "p100": 113,
+        "p50": 22,
+        "p95": 30,
+        "p99": 34
+      },
+      "main_us": {
+        "p100": 1293,
+        "p50": 486,
+        "p95": 632,
+        "p99": 660
+      },
+      "engine_log_sha256": "f945ad0be58dca6e23628bdf9489fe3a72433da4a87c34d1768f299eba742267"
+    }
+  ]
+}

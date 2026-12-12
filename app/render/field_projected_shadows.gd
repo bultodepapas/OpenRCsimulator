@@ -17,6 +17,8 @@ var skipped_collections := 0 # SA-12 diagnostics: candidate cells not collected 
 var snapshot: Dictionary = {}
 var target_pixels := 0
 var _light_signature: Array = []
+## VQ-RT-S5: projector -> its receiver's render layers, for cues hidden while the ray-traced scene owns their source.
+var _suppressed: Dictionary = {}
 
 
 static func attach(field_node: Node3D, field: Dictionary, lighting: Dictionary) -> void:
@@ -83,6 +85,31 @@ static func apply_lighting(field_node: Node3D, lighting: Dictionary) -> void:
 	var manager := field_node.get_node_or_null("ProjectedFieldShadows")
 	if manager != null:
 		manager.apply(lighting)
+
+
+## VQ-RT-S5: hides the cue of every projector whose source is in `sources` and shows the others again; an empty list
+## shows them all. The receiver's render layers are cleared, which no refresh writes, so the shadow policy's own
+## show/hide state is untouched and comes back as it was. Returns the number of hidden cues.
+func suppress_sources(sources: Array) -> int:
+	for projector: Variant in _suppressed.keys():
+		if not is_instance_valid(projector):
+			_suppressed.erase(projector)
+	for item: Variant in projectors:
+		if not is_instance_valid(item):
+			continue # a freed projector must not reach a typed variable
+		var projector := item as Node
+		var receiver_value: Variant = projector.get("receiver")
+		var receiver := receiver_value as MeshInstance3D if is_instance_valid(receiver_value) else null
+		if receiver == null:
+			continue
+		var hide := sources.has(projector.get("source"))
+		if hide and not _suppressed.has(projector):
+			_suppressed[projector] = receiver.layers
+			receiver.layers = 0
+		elif not hide and _suppressed.has(projector):
+			receiver.layers = int(_suppressed[projector])
+			_suppressed.erase(projector)
+	return _suppressed.size()
 
 
 ## Conservative preflight: false only when add_caster() must reject every possible static cell (all slots used, or

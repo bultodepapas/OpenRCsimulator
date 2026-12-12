@@ -1,0 +1,15 @@
+Sponsor logo on the P-51D "Radiolink Red Arc" stock paint
+
+This is a trademark of its owner, not a CC0 asset. The project owner confirmed
+on 2026-12-11 that this Radiolink livery and logo are to be published. Radiolink
+retains its copyright and trademark rights; remove the logo on request.
+
+radiolink_logo.webp - Radiolink (radiolink.com.cn) wordmark
+  with red arc, unchanged (500 x 79 RGBA), downloaded 2026-12-11 from
+  https://radiolink.com.cn/icon/radiolink_logo.webp
+  SHA-256 b6c11823396545adbe3717620858e204144350ae82265d11ef285c60c422c43d
+  (byte-identical to site/assets/brands/radiolink/radiolink_logo.webp).
+
+tools/skins/build_p51_radiolink.py scales it (2x, Lanczos, aspect preserved, no
+recolouring or redrawing) into ../radiolink_red_arc_logo.png. Godot ignores this
+folder (.gdignore); the game loads only the generated atlas.

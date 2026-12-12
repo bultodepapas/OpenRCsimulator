@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 import json
 import math
@@ -10,7 +11,9 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
+from pathlib import Path
 
 
 GATES = {"CI required", "Release builds (Windows, Linux, macOS)", "GitHub release (v* tags)"}
@@ -222,6 +225,99 @@ def clean(value):
     return re.sub(r"[\x00-\x1f\x7f-\x9f]", " ", value)[:160]
 
 
+def timestamp(value):
+    """Optional API timing is advisory; malformed/missing values are omitted."""
+    if not isinstance(value, str) or len(value) > 64:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return parsed.astimezone(timezone.utc) if parsed.tzinfo is not None else None
+    except (ValueError, OverflowError):
+        return None
+
+
+class StatusFile:
+    """Atomic local observation hints, exclusively reserved for this observer."""
+
+    def __init__(self, path, args, now=lambda: datetime.now(timezone.utc)):
+        self.path, self.now = Path(path), now
+        self.data = {
+            "format": "openrc-release-observation-v1",
+            "identity": {"repository": args.repository, "run_id": args.run_id,
+                         "commit": args.expected_commit, "tag": args.expected_tag},
+            "observer": {"pid": os.getpid(), "state": "starting", "exit_code": None},
+            "observation": None,
+            "publication_gates_succeeded": False,
+        }
+        # Refuse existing files and symlinks. A resumed process uses a fresh path.
+        with self.path.open("x", encoding="utf-8") as stream:
+            json.dump(self.data, stream, indent=2)
+            stream.write("\n")
+
+    def write(self):
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.path.parent,
+                                             prefix=".release-observation-", delete=False) as stream:
+                temporary = Path(stream.name)
+                json.dump(self.data, stream, indent=2, allow_nan=False)
+                stream.write("\n")
+            os.replace(temporary, self.path)
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+
+    def observe(self, run, jobs):
+        now = self.now()
+        compact = []
+        for job in jobs:
+            started, completed = timestamp(job.get("started_at")), timestamp(job.get("completed_at"))
+            end = (completed if job["status"] == "completed" else
+                   now if job["status"] == "in_progress" and completed is None else None)
+            elapsed = (end - started).total_seconds() if started and end else None
+            compact.append({
+                "id": job["id"], "name": clean(job["name"]), "status": job["status"],
+                "conclusion": job["conclusion"],
+                "run_attempt": job.get("run_attempt") if type(job.get("run_attempt")) is int
+                               and job["run_attempt"] > 0 else None,
+                "started_at": started.isoformat() if started else None,
+                "completed_at": completed.isoformat() if completed else None,
+                "elapsed_seconds": round(elapsed, 1) if elapsed is not None and elapsed >= 0 else None,
+                "active_steps": [{"number": step["number"], "name": clean(step["name"])}
+                                 for step in job["steps"] if step.get("status") == "in_progress"],
+            })
+        self.data["observer"]["state"] = "observing"
+        self.data["observation"] = {
+            "observed_at": now.isoformat(), "run_attempt": run["run_attempt"],
+            "status": run["status"], "conclusion": run["conclusion"], "jobs": compact,
+        }
+        self.write()
+
+    def finish(self, code):
+        self.data["observer"].update(state="finished", exit_code=code)
+        observation = self.data["observation"]
+        jobs = observation["jobs"] if observation else []
+        matching = [[job for job in jobs if job["name"] == gate] for gate in GATES]
+        self.data["publication_gates_succeeded"] = bool(
+            code == 0 and observation and observation["status"] == "completed"
+            and all(len(group) == 1 and group[0]["status"] == "completed"
+                    and group[0]["conclusion"] == "success" for group in matching))
+        self.write()
+
+
+def report_steps(jobs, seen, out):
+    """Display phases from the fetched snapshot without changing polling cadence."""
+    for job in jobs:
+        if job["status"] != "in_progress":
+            continue
+        active = tuple((step["number"], clean(step["name"])) for step in job["steps"]
+                       if step.get("status") == "in_progress")
+        if active and seen.get(job["id"]) != active:
+            seen[job["id"]] = active
+            description = "; ".join(f"step {number}: {name}" for number, name in active)
+            print(f"Active {clean(job['name'])} ({job['id']}): {description}", file=out, flush=True)
+
+
 def alert_failures(args, jobs, alerted, err):
     gate_failed = False
     for job in jobs:
@@ -245,10 +341,12 @@ def alert_failures(args, jobs, alerted, err):
     return gate_failed
 
 
-def watch(args, *, api=gh_json, clock=time.monotonic, sleep=time.sleep, out=sys.stdout, err=sys.stderr):
+def watch(args, *, api=gh_json, clock=time.monotonic, sleep=time.sleep, out=sys.stdout, err=sys.stderr,
+          status_file=None):
     deadline = clock() + args.timeout_seconds
     verified_tag, attempt, previous, alerted = False, None, None, set()
     interval, errors = args.poll_seconds, 0
+    phases, blocked_gate = {}, None
     while True:
         if clock() >= deadline:
             print("TIMEOUT: observation deadline reached; the run may still be active", file=err, flush=True)
@@ -301,18 +399,34 @@ def watch(args, *, api=gh_json, clock=time.monotonic, sleep=time.sleep, out=sys.
         else:
             interval = min(args.max_poll_seconds, interval * 1.5)
         previous = signature
+        report_steps(jobs, phases, out)
+        if status_file is not None:
+            status_file.observe(run, jobs)
         gate_failed = alert_failures(args, jobs, alerted, err)
         if run["status"] == "completed" and run["conclusion"] == "cancelled":
             print("CANCELLED: workflow run was cancelled", file=err, flush=True)
             return 3
         if gate_failed:
-            print("FAILURE: a release gate job failed", file=err, flush=True)
-            return 1
+            blocked_gate = blocked_gate or 1
+            if not getattr(args, "wait_terminal", False) or run["status"] == "completed":
+                print("FAILURE: a release gate job failed", file=err, flush=True)
+                return 1
         for job in jobs:
             if job["name"] in GATES and job["conclusion"] in ("cancelled", "skipped"):
-                print(f"{job['conclusion'].upper()}: release gate {job['name']}", file=err, flush=True)
-                return 3 if job["conclusion"] == "cancelled" else 4
+                code = 3 if job["conclusion"] == "cancelled" else 4
+                blocked_gate = blocked_gate or code
+                if not getattr(args, "wait_terminal", False) or run["status"] == "completed":
+                    print(f"{job['conclusion'].upper()}: release gate {job['name']}", file=err, flush=True)
+                    return code
+                key = (job["id"], "blocked-gate")
+                if key not in alerted:
+                    alerted.add(key)
+                    print(f"ALERT: release gate {clean(job['name'])} is {job['conclusion']}; "
+                          "waiting for workflow completion", file=err, flush=True)
         if run["status"] == "completed":
+            if blocked_gate is not None:
+                print("FAILURE: a release gate was blocked during this observation", file=err, flush=True)
+                return blocked_gate
             conclusion = run["conclusion"]
             if conclusion == "skipped":
                 print("SKIPPED: workflow run was skipped", file=err, flush=True)
@@ -350,7 +464,7 @@ def main(argv=None):
   3  Workflow or release gate cancelled.
   4  Workflow or release gate skipped.
   5  Observation deadline reached.
-  6  GitHub request failed or a coherent snapshot could not be obtained.
+  6  GitHub observation or local observation I/O failed.
   7  --once observed an unfinished run.
   8  Completed run or required gate outcome is inconclusive.
 
@@ -360,6 +474,10 @@ Gate success does not verify the published release or its bytes.""")
     parser.add_argument("--expected-tag", required=True)
     parser.add_argument("--repository", required=True)
     parser.add_argument("--once", action="store_true", help="inspect once without sleeping")
+    parser.add_argument("--wait-terminal", action="store_true",
+                        help="keep observing blocked gates until the whole run ends; never mask their failure")
+    parser.add_argument("--status-file", type=Path,
+                        help="fresh local JSON path for resumable observation hints (not release verification)")
     parser.add_argument("--poll-seconds", type=int, default=60, help="initial interval, at least 5 (default: 60)")
     parser.add_argument("--max-poll-seconds", type=int, default=300,
                         help="maximum interval, at most 300 (default: 300)")
@@ -371,7 +489,23 @@ Gate success does not verify the published release or its bytes.""")
         parser.error("supply a positive run ID, full lowercase commit, release tag and owner/repository")
     if not (5 <= args.poll_seconds <= args.max_poll_seconds <= 300 and 1 <= args.timeout_seconds <= MAX_OBSERVATION_SECONDS):
         parser.error("require 5 <= poll <= max poll <= 300 and 1 <= timeout <= 21600 seconds")
-    return watch(args)
+    status = None
+    try:
+        if args.status_file is not None:
+            status = StatusFile(args.status_file, args)
+        code = watch(args, status_file=status)
+    except KeyboardInterrupt:
+        code = 130
+    except OSError:
+        print("ERROR: observation I/O failed; CI is unaffected", file=sys.stderr)
+        return 6
+    if status is not None:
+        try:
+            status.finish(code)
+        except OSError:
+            print("ERROR: final observation status could not be written; CI is unaffected", file=sys.stderr)
+            return 6
+    return code
 
 
 if __name__ == "__main__":

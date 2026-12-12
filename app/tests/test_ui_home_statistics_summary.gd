@@ -16,9 +16,14 @@ var _failures := 0
 ## Counts history-carrying reads so the test fails if Home goes back to query().
 class CountingService extends "res://statistics/service.gd":
 	var query_calls := 0
+	var summary_requests := PackedStringArray()
 
 	func query(aircraft_id: String = "", period: String = "session") -> Dictionary:
 		query_calls += 1
+		return super(aircraft_id, period)
+
+	func summary(aircraft_id: String = "", period: String = "session") -> Dictionary:
+		summary_requests.append(aircraft_id)
 		return super(aircraft_id, period)
 
 
@@ -55,6 +60,7 @@ func _service_with(records: Array) -> CountingService:
 
 
 func _run() -> void:
+	TranslationServer.set_locale("en")
 	# Default aircraft: 3 completed flights of 3600 s; another aircraft: 1 completed flight of 600 s.
 	var records: Array = [
 		_flight(0, Catalog.DEFAULT_ID, "completed", 3600.0),
@@ -81,6 +87,26 @@ func _run() -> void:
 		pilot_text)
 	_check("aircraft selection reads no history-carrying query", service.query_calls == 0, str(service.query_calls))
 
+	root.add_child(home)
+	await process_frame
+	service.summary_requests.clear()
+	home.set_activity("monster-car-2")
+	_check("a car skips the unsupported aircraft summary", service.summary_requests == PackedStringArray([""])
+		and home.aircraft_statistics_button.disabled)
+	service.summary_requests.clear()
+	TranslationServer.set_locale("es")
+	await process_frame
+	await process_frame
+	_check("translation keeps the car's statistics unavailable and refreshes the pilot total",
+		not service.summary_requests.is_empty() and service.summary_requests.count("") == service.summary_requests.size()
+		and home.aircraft_statistics_button.disabled and home._statistics_aircraft_summary.text == home.tr("Flight statistics are not available for this activity.")
+		and not home._statistics_pilot_summary.text.is_empty(), str(service.summary_requests))
+	TranslationServer.set_locale("en")
+	await process_frame
+	home.set_aircraft(Catalog.DEFAULT_ID)
+	_check("reselecting the airplane restores its totals and statistics action",
+		not home.aircraft_statistics_button.disabled and home._statistics_aircraft_summary.text == own_text)
+
 	service.data.records.append(_flight(4, Catalog.DEFAULT_ID, "completed", 1800.0))
 	service.data.sequence = 2 * service.data.records.size() + 2
 	service._mark_dirty()
@@ -89,6 +115,17 @@ func _run() -> void:
 		home._statistics_aircraft_summary.text.begins_with("Lifetime · 3 h 30 min airborne · 4 completed")
 		and home._statistics_pilot_summary.text.begins_with("Pilot total · 3 h 40 min airborne · 5 completed"),
 		home._statistics_aircraft_summary.text + " | " + home._statistics_pilot_summary.text)
+
+	service.summary_requests.clear()
+	home.set_active(false)
+	home.set_active(true)
+	_check("uncovering Home at the same revision skips both reads", service.summary_requests.is_empty())
+	home.set_active(false)
+	service.data.records.pop_back()
+	service._mark_dirty()
+	home.set_active(true)
+	_check("returning after a history change refreshes both cards", service.summary_requests == PackedStringArray([Catalog.DEFAULT_ID, ""])
+		and home._statistics_aircraft_summary.text == own_text and home._statistics_pilot_summary.text == pilot_text)
 
 	service._available = false
 	home._refresh_statistics_summary()

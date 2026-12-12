@@ -6,6 +6,7 @@ const BadSettingsBackup := preload("res://app_state/bad_settings_backup.gd")
 const CameraSettings := preload("res://render/camera/camera_settings.gd")
 const ShadowSettings := preload("res://render/shadow_settings.gd")
 const LensSettings := preload("res://render/lens/lens_settings.gd")
+const RayTracingSettings := preload("res://render/ray_tracing/settings.gd")
 
 const DEFAULT_PATH := "user://display.cfg"
 const SCHEMA := 1
@@ -76,6 +77,9 @@ const DEFAULTS := {
 	"shadow_distance": ShadowSettings.DEFAULTS.shadow_distance,
 	"shadow_softness": ShadowSettings.DEFAULTS.shadow_softness,
 	"shadow_cloud": ShadowSettings.DEFAULTS.shadow_cloud,
+	# VQ-RT-F4: experimental ray tracing ([graphics] in display.cfg); never chosen by Automatic graphics.
+	"ray_tracing": RayTracingSettings.DEFAULTS.ray_tracing,
+	"ray_tracing_quality": RayTracingSettings.DEFAULTS.ray_tracing_quality,
 	"ui_scale": 1.0,
 	"opaque_panels": false,
 	"reduced_motion": false,
@@ -113,6 +117,7 @@ const OPTIONAL_KEYS: Array[String] = [
 	"aircraft_lighting_quality", "aircraft_lighting_reduced_flashes", "aircraft_lighting_show_vfx",
 	"shadow_quality", "shadow_technique", "shadow_aircraft_cue", "shadow_distance", "shadow_softness", "shadow_cloud",
 	"lens_effects", "impact_effects", "impact_colour", "lens_rain", "lens_glasses", "lens_grime", "lens_clear_centre",
+	"ray_tracing", "ray_tracing_quality",
 ] # schema-1 extensions; older files and callers keep defaults
 ## CAM-17: display.cfg [camera] key for each preference.
 const CAMERA_FILE_KEYS := {
@@ -258,6 +263,7 @@ static func graphics_default_keys() -> Array[String]:
 		"runway_meadow", "reconstruction", "render_scale", "dynamic_resolution_fps", "fsr2_sharpness", "nvidia_reflex", "aircraft_lighting_quality"]
 	for key: String in SHADOW_FILE_KEYS:
 		keys.append(key)
+	keys.append_array(["ray_tracing", "ray_tracing_quality"]) # VQ-RT-F4: Restore returns ray tracing to Off
 	keys.append_array(["lens_effects", "lens_rain", "lens_grime", "impact_effects", "aircraft_lighting_show_vfx"])
 	return keys
 
@@ -353,6 +359,8 @@ static func _load_existing(file_path: String, result: Dictionary, owned_gpu_defa
 	raw.birds = cfg.get_value("graphics", "birds", DEFAULTS.birds)
 	raw.runway_meadow = cfg.get_value("graphics", "runway_meadow", DEFAULTS.runway_meadow)
 	raw.rc_track = cfg.get_value("graphics", "rc_track", DEFAULTS.rc_track)
+	raw.ray_tracing = cfg.get_value("graphics", "ray_tracing", DEFAULTS.ray_tracing)
+	raw.ray_tracing_quality = cfg.get_value("graphics", "ray_tracing_quality", DEFAULTS.ray_tracing_quality)
 	raw.opaque_panels = cfg.get_value("accessibility", "opaque_panels", DEFAULTS.opaque_panels)
 	raw.reduced_motion = cfg.get_value("accessibility", "reduced_motion", DEFAULTS.reduced_motion)
 	raw.menu_volume = cfg.get_value("audio", "menu_volume", DEFAULTS.menu_volume)
@@ -449,6 +457,8 @@ static func save_to(file_path: String, candidate: Dictionary, owned_gpu_defaults
 	cfg.set_value("graphics", "birds", checked.config.birds)
 	cfg.set_value("graphics", "runway_meadow", checked.config.runway_meadow)
 	cfg.set_value("graphics", "rc_track", checked.config.rc_track)
+	cfg.set_value("graphics", "ray_tracing", checked.config.ray_tracing)
+	cfg.set_value("graphics", "ray_tracing_quality", checked.config.ray_tracing_quality)
 	cfg.set_value("accessibility", "opaque_panels", checked.config.opaque_panels)
 	cfg.set_value("accessibility", "reduced_motion", checked.config.reduced_motion)
 	cfg.set_value("audio", "menu_volume", checked.config.menu_volume)
@@ -526,6 +536,9 @@ static func validate(raw: Variant) -> Dictionary:
 	var rc_track: Variant = raw.get("rc_track", DEFAULTS.rc_track)
 	if typeof(rc_track) != TYPE_STRING or rc_track not in RC_TRACK_LEVELS:
 		errors.append("rc_track must be auto, on or off")
+	for key: String in RayTracingSettings.DEFAULTS:
+		if not _valid_ray_tracing_value(key, raw.get(key, DEFAULTS[key])):
+			errors.append("%s must be one of %s" % [key, ", ".join(RayTracingSettings.CHOICES[key])])
 	for key: String in AIRCRAFT_LIGHTING_FILE_KEYS:
 		if not _valid_aircraft_lighting_value(key, raw.get(key, DEFAULTS[key])):
 			errors.append("%s has an invalid aircraft lighting value" % key)
@@ -583,6 +596,8 @@ static func validate(raw: Variant) -> Dictionary:
 		normalized[key] = raw.get(key, DEFAULTS[key])
 	for key: String in LENS_FILE_KEYS:
 		normalized[key] = raw.get(key, DEFAULTS[key])
+	for key: String in RayTracingSettings.DEFAULTS:
+		normalized[key] = raw.get(key, DEFAULTS[key])
 	normalized.merge(CameraSettings.normalized(raw))
 	return {"ok": true, "config": normalized, "errors": errors}
 
@@ -625,6 +640,11 @@ static func _valid_lens_value(key: String, value: Variant) -> bool:
 			return value in LensSettings.SWITCHES
 		_:
 			return false
+
+
+## VQ-RT-F4: a saved value must be a String the ray-tracing normalizer keeps unchanged.
+static func _valid_ray_tracing_value(key: String, value: Variant) -> bool:
+	return typeof(value) == TYPE_STRING and RayTracingSettings.normalize({key: value}).get(key) == value
 
 
 static func _valid_shadow_value(key: String, value: Variant) -> bool:

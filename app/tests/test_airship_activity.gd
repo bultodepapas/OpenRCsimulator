@@ -103,6 +103,13 @@ func _run() -> void:
 	selector.item_selected.emit(2)
 	check(activity.skin_id == "cromo-carbono-azul" and app.preferences.airship_skin == activity.skin_id
 		and paused_tick == activity.session.sim.tick, "changing paint in Pause updates the saved selection at the same tick")
+	var horizon_index: int = Catalog.SKIN_IDS.find("open_horizon")
+	selector.select(horizon_index)
+	selector.item_selected.emit(horizon_index)
+	check(activity.skin_id == "open_horizon" and app.preferences.airship_skin == "open_horizon"
+		and paused_tick == activity.session.sim.tick, "Open Horizon selection preserves the paused tick and saved skin")
+	var reloaded: Dictionary = AppRoot.Preferences.load_from(app.preferences_path)
+	check(reloaded.airship_skin == "open_horizon", "Open Horizon survives preference reload")
 	activity.hud.resume_button.pressed.emit()
 	for i in 10:
 		await physics_frame
@@ -113,7 +120,7 @@ func _run() -> void:
 		await process_frame
 	check(app.ground_vehicle == null and app.home != null, "Home returns after the blimp activity")
 	if app.home != null:
-		check(app.home.activity_id == Catalog.STOCK_ID and app.home.airship_skin_id == "cromo-carbono-azul" and app.home.livery_id == "cromo-carbono-azul",
+		check(app.home.activity_id == Catalog.STOCK_ID and app.home.airship_skin_id == "open_horizon" and app.home.livery_id == "open_horizon",
 			"Home remembers the blimp and its skin (%s %s %s)" % [app.home.activity_id, app.home.airship_skin_id, app.home.livery_id])
 		app.set_start_choice("airborne")
 		app.window_focus_probe = func() -> bool: return false
