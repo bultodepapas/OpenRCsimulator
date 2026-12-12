@@ -114,5 +114,89 @@
     "report_sha256": "fddb7c049c70511594d496150a0c886c7000e683bf2eb395685bb4d316aebceb",
     "complete": true,
     "passed": true
+  },
+  "app_root_baseline": {
+    "passed": true,
+    "counts": {
+      "error": 0,
+      "warning": 1
+    },
+    "completion": [
+      "Workshop checked through AppRoot; requesting normal Quit"
+    ],
+    "log_sha256": "97ef8b71d68448bac2a4d75027c55dcdb5df36fff14f0bac323db34ae25df413",
+    "report_sha256": "827439e5810e7e08cd72647e6a0b2cfeb8837f4bb58198cfb01178845b137f12",
+    "fixture_sha256": "95ade3139e6a1378635f825874847fdaadedcee4913916ef8a526df4ed82ea43",
+    "pixels": {
+      "adapter": "NVIDIA GeForce RTX 3060 Ti",
+      "day": "78471454c01f6554aa62f57c0ad5408b41f0266da006c5ec1b42465d306ed6c3",
+      "engine": "4.8-beta2 (official)",
+      "hdr2d": false,
+      "hidden": true,
+      "night": "01676a972faf2de56dca3f3a5f7477dbb0af9c7345038e3f40d44c22cea215ca",
+      "orbited": "0850ee86064e3fab91191bea14c82a993928ed173c241e9523b82d21ba27efd1",
+      "own_world": true,
+      "play": {
+        "mode": 4,
+        "pixel_changes": 12,
+        "root_draws": 12,
+        "samples": 12
+      },
+      "renderer": "forward_plus",
+      "revealed": true,
+      "root": "(1920.0, 1080.0)",
+      "same_camera": true,
+      "same_size": true,
+      "screen": "X11",
+      "still": {
+        "mode": 4,
+        "pixel_changes": 12,
+        "root_draws": 12,
+        "samples": 12
+      },
+      "target": "(1176, 681)"
+    }
+  },
+  "app_root_candidate": {
+    "passed": true,
+    "counts": {
+      "error": 0,
+      "warning": 1
+    },
+    "completion": [
+      "Workshop checked through AppRoot; requesting normal Quit"
+    ],
+    "log_sha256": "87fd792728e1ffe022468e4f240a39ebe1f2857bbe2c2cf32be62d137de449d2",
+    "report_sha256": "c734e7714caaeb7104a25387129a39737bd4addee9d48d5f2204a1331b62c5d1",
+    "fixture_sha256": "95ade3139e6a1378635f825874847fdaadedcee4913916ef8a526df4ed82ea43",
+    "pixels": {
+      "adapter": "NVIDIA GeForce RTX 3060 Ti",
+      "day": "78471454c01f6554aa62f57c0ad5408b41f0266da006c5ec1b42465d306ed6c3",
+      "engine": "4.8-beta2 (official)",
+      "hdr2d": false,
+      "hidden": true,
+      "night": "01676a972faf2de56dca3f3a5f7477dbb0af9c7345038e3f40d44c22cea215ca",
+      "orbited": "0850ee86064e3fab91191bea14c82a993928ed173c241e9523b82d21ba27efd1",
+      "own_world": true,
+      "play": {
+        "mode": 4,
+        "pixel_changes": 12,
+        "root_draws": 12,
+        "samples": 12
+      },
+      "renderer": "forward_plus",
+      "revealed": true,
+      "root": "(1920.0, 1080.0)",
+      "same_camera": true,
+      "same_size": true,
+      "screen": "X11",
+      "still": {
+        "mode": 1,
+        "pixel_changes": 0,
+        "root_draws": 12,
+        "samples": 12
+      },
+      "target": "(1176, 681)"
+    }
   }
 }

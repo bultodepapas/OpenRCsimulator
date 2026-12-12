@@ -15,7 +15,7 @@ On 12 December 2026 we compared the external menu audit with OpenRC at `a44ea03f
 
 ## Rendered trials
 
-**Workshop on URANIO.** At 1920×1080 the stock Stik occupied an independent 1176×681 viewport. After returning from Creator, a changing test pixel appeared in 12 of 12 stationary baseline frames and zero of 12 candidate frames. The root drew all 12 frames in both cases. Playback drew all 12 preview updates in both. The full child textures matched byte-for-byte across builds for day, an orbit change and night. The candidate passed all 65 rendered fixture checks. [Workshop measurements and image hashes](uranio-workshop.json)
+**Workshop on URANIO.** At 1920×1080 the stock Stik occupied an independent 1176×681 viewport. After returning from Creator, a changing test pixel appeared in 12 of 12 stationary baseline frames and zero of 12 candidate frames. The root drew all 12 frames in both cases. Playback drew all 12 preview updates in both. The full child textures matched byte-for-byte across builds for day, an orbit change and night. The candidate passed all 65 rendered fixture checks. A second pair opened Workshop from AppRoot and exited through the normal Quit action. It reproduced the still/playback counts and matching images with the world shader clock registered. [Workshop measurements and image hashes](uranio-workshop.json)
 
 **Workshop on Windows.** DEVIL's RTX 3090 reproduced the 12/12 → 0/12 stationary updates on the Compatibility renderer at 1920×1080. Both arms rendered all 12 playback frames. The day, orbit and night hashes each matched their Windows counterpart. A separate Windows run passed all 372 Home resolution checks. The isolated Workshop observer on both platforms omits the world's shader-clock registration and reported six material warnings. Its paired images establish equivalence along that route. [Windows configuration, hashes and checked receipts](windows.json)
 
@@ -33,9 +33,20 @@ Five fresh-process baseline/candidate pairs alternated execution order. The tabl
 
 The initial cadence experiment alternated 30 FPS, the player's unlimited setting, unlimited again, and 30 FPS. Sixteen external X11 Tab events per arm changed visible focus. At 30 FPS, mean root GPU work fell from 204.88 to 154.91 ms/s, and mean board draw fell from 66.90 to 60.65 W. The root continued submitting 430 visible 3D calls per frame. Uncapped versus capped p95 was 24.87 versus 25.94 ms from send to dispatch, and 49.83 versus 30.08 ms from send to the post-draw callback with changed focus. Scanout and physical controller latency require device measurements. With 3D temporarily disabled for a diagnostic window, root GPU work was 2.11 ms/s and returned to 205.83 ms/s when the world was restored.
 
+**Production Home frame limit.** On the same renderer, five fresh-process pairs alternated the default setting and `OPENRC_MENU_IDLE_CAP=1`. The 30 FPS limit reduced root GPU time by **25.0%**, process CPU time by **15.9%** and board draw by **5.93 W**, using the median change within pairs. The Stik crop matched in all five pairs. All 80 external Tab presses changed focus, and all ten runs restored the player’s limit for Help and flight. [Paired measurements, product hashes and checked results](uranio-home-cap.json)
+
+| 40 Tab presses per setting | Default | 30 FPS |
+| --- | ---: | ---: |
+| Send to Godot input dispatch, p95 | 24.03 ms | 29.54 ms |
+| Send to post-draw with changed focus, p95 | 49.18 ms | 34.34 ms |
+
+The first focus frame arrived sooner in every pair on this compositor, while input dispatch arrived later at p95 in every pair. The cap remains opt-in pending physical scanout and high-refresh tests.
+
 **Retained Home prototype.** With the stock Stik visible, two live-root windows cost 205.22 and 205.97 ms GPU/s. Holding the final child texture cost 4.38 ms GPU/s in both windows, with zero child draws across 1,195 and 1,194 root frames. Rendering the same child live again produced 1,194 child draws and 207.30 ms GPU/s across both targets. Board draw fell from about 66.6 W to 43 W while held. Tab changed focus in all five windows, and the five full Stik crops had the same SHA-256.
 
 The prototype failed the selection test. Home finished switching to the Corsair, but the displayed crop still contained the Stik. A single explicit redraw changed 123,275 of 154,630 sampled pixels by more than two 8-bit levels. Keep live Home rendering. A production implementation would need to invalidate and confirm the displayed generation after selection, late scenery updates and display changes. [Per-target draw counts, selection and crop hashes](uranio-retained-home.json)
+
+**Focus and preparation.** In a separate X11 test on URANIO, a second window held focus before AppRoot mounted. Across eight frames and 12.08 s the game started zero speculative scene or trim jobs. Restoring keyboard focus to the game window started and completed one of each. This was a functional test at 1024×576 on Xvfb/llvmpipe. Neither Weston shell granted minimization, so minimize/restore remains an open device check. [Window state and job counters](functional-checks.json)
 
 ## Rejected Statistics history change
 
@@ -53,6 +64,6 @@ On Linux, a key arriving while the engine sleeps can wait for the next iteration
 
 ### Platform and qualification limits
 
-Megatron supplied Linux headless behavior checks. PRIMIS verified real Vulkan framebuffer changes. The URANIO source flight selected the reference backend. ANGEL's M1 answered over SSH, but its enrolled host requires its existing test-pool coordinator. The documented Windows coordinator configuration was unavailable, so this build has no ANGEL Metal or Retina result. Remaining device gates include audible output, radio input, physical scanout at 60 Hz and high refresh, and the final exported flight on admitted native physics.
+Megatron also ran the Pause changes against the qualified Linux C++ source revision `42a46daca`. All 145 mirrored inputs matched the installed receipt. The Pause fixture passed 118 assertions and observed the native backend in 7 flights, including the five return-to-Home cycles. This is a headless compatibility check on the qualified revision. [Native identity and fixture receipt](functional-checks.json) PRIMIS verified real Vulkan framebuffer changes. The URANIO source flight selected the reference backend. ANGEL's M1 answered over SSH, but its enrolled host requires its existing test-pool coordinator. The documented Windows coordinator configuration was unavailable, so this build has no ANGEL Metal or Retina result. Remaining device gates include audible output, radio input, physical scanout at 60 Hz and high refresh, and the final exported flight on admitted native physics.
 
-The CI run for `17f6ee2ec` stopped at release preflight before the Godot jobs. It reported 11 missing tracked UID sidecars in the independent lighting and ray-tracing changes. [CI preflight log](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/48919889296/job/150456161585)
+The integrated source also passed the Home frame-cap, Home resolution and Settings fixtures on Megatron. The local full-suite import was interrupted by a host reboot. The CI run for `17f6ee2ec` stopped at release preflight on 11 missing UID sidecars in lighting and ray tracing. The follow-up at `1c8f46503` restored those sidecars, passed preflight and started the Godot jobs. [Original preflight](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/48919889296/job/150456161585) · [Follow-up CI](https://github.com/bultodepapas/OpenRCsimulator/actions/runs/48922065205)

@@ -17,6 +17,8 @@ cp "$probes/key.py" "$scratch/"
 patch -s -o "$scratch/workshop_app.gd" "$probes/workshop_pixels.gd" < "$probes/workshop_app.gd.patch"
 ```
 
+[The Pause UI patch](pause-ui.patch) contains the covered-label and status updates used in the isolated Pause comparison. Apply it with `patch -p1 < research/performance/menu_idle/pause-ui.patch` at `a44ea03fe` for the reference-baseline comparison. For the headless native control, apply it to `42a46daca` with a matching verified Linux kernel installed, then run `res://tests/test_ui_pause.gd`. Require both the completion marker and the observed `"backend":"native"` identity. [Linux source installation](../../native-kernel/README.md#verification-and-local-installation)
+
 ## Run the comparisons
 
 Use a fresh absolute output filename in an existing directory. For the measured 1920×1080 Linux journey, the engine arguments inside the checked runner were:

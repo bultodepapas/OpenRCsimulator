@@ -502,5 +502,142 @@
     "checked": true,
     "log_sha256": "0e5d3774ac2bd6fe39e819541703c4e7400f935c00b5d8a9f4828fe51c07dcaf",
     "completion": "Menu scale probe: cases=32 controls=4 ownership=6 deviations=0 fixture_errors=0 mode=--verify"
+  },
+  "native_pause_control": {
+    "base": "42a46daca8445b9433548a96e84e64b5a6bcc15e",
+    "verified_mirrored_sources": 145,
+    "applied_patch": "research/performance/menu_idle/pause-ui.patch",
+    "patch_sha256": "e858c2ac3ce745f76a952c7c90af039c7d272eec33a7749405dcebd3eb33ea61",
+    "fixture": "app/tests/test_ui_pause.gd",
+    "fixture_sha256": "c0c8333d4457365cc16e0e9242972a1b583248ad64ce233c70c289fd1ed48199",
+    "passed": true,
+    "completion": "all UI pause checks passed",
+    "passed_assertions": 118,
+    "errors": 0,
+    "warnings": 3,
+    "backend": {
+      "identity": {
+        "abi_version": 2,
+        "backend": "native",
+        "backend_version": "openrc-native-kernel-stage-v2",
+        "binary_sha256": "1f42d744f13be6862214aa1e9140dfce606a737db691cf1d041346ff1efbbab0",
+        "lock_sha256": "f84581d9b037165b91794f87b7a663094469607e198fe843c88fdd4635ebef45",
+        "source_sha256": "27a6bf33479a6b41f4490de114145ab168ce4602cab98515578a991fbee8aaa8"
+      },
+      "reason": "",
+      "requested": "native"
+    },
+    "observed_native_flights": 7,
+    "log_sha256": "8341e4794e802ef572e40cb26de3d03f6adfb9ebd2942fcca524101f6e81a98b",
+    "report_sha256": "1361335be10484aeae41eca2643651d72fcee26a95526eb549af93fc9b245b6c",
+    "elapsed_seconds": 146.325156,
+    "scope": "Megatron Linux x86_64 headless, pinned engine, Dummy audio. Historical verified C++ source installation with only the Pause UI patch applied. No timing qualification."
+  },
+  "post_merge_recheck": {
+    "revision_at_start": "160f213af",
+    "checks": [
+      {
+        "fixture": "app/tests/test_home_idle_frame_cap.gd",
+        "fixture_sha256": "ae62d20d5bfbfacb245d82b0de28ffbe42856e0b1af108370cb601228d0413f1",
+        "passed": true,
+        "required_text": [
+          "Home idle frame cap: 0 failures"
+        ],
+        "errors": 0,
+        "warnings": 0,
+        "log_sha256": "683d62aeb8c0d00005b441943ffb8e9dffbf6a86dc8a3594cf5f13cdabcb141a"
+      },
+      {
+        "fixture": "app/tests/test_settings_ui.gd",
+        "fixture_sha256": "bc0fd94507c8df21265bc31c8eb63c4dfc4c0a6ff0449b935165398fdb2efb24",
+        "passed": true,
+        "required_text": [
+          "all Settings checks passed"
+        ],
+        "errors": 0,
+        "warnings": 0,
+        "log_sha256": "f9ae56958a2c9bdb153f3d35036462c7f77a774bf5c7a13c796de62a950cd25e"
+      },
+      {
+        "fixture": "app/tests/test_home_render_budget.gd",
+        "fixture_sha256": "3830006285e77cd257e2aa833c791b5bb981e27f97761748bd6e9b7bd2ebdd4c",
+        "passed": true,
+        "required_text": [
+          "372/372 checks passed"
+        ],
+        "errors": 0,
+        "warnings": 1,
+        "log_sha256": "3dd340a095e5f35f40675f147f650f79e29ef26ecca230ee8f1c2e4874f2415a"
+      }
+    ]
+  },
+  "uranio_focus_control": {
+    "setup": "Linux X11, Xvfb, llvmpipe at 1024×576. A second window takes focus before AppRoot mounts; restore focus to the game window after eight or more frames.",
+    "checked": true,
+    "log_sha256": "7762daa51d9eaeb2018b9b2f90da7fc1531377af527c19566a5caced1a4f874a",
+    "observation": {
+      "before_home": {
+        "can_draw": true,
+        "drawn": false,
+        "focused": false,
+        "focused_os": false,
+        "mode": 0,
+        "owner": false,
+        "scene_complete": 0,
+        "scene_starts": 0,
+        "trim_complete": 0,
+        "trim_starts": 0
+      },
+      "dwell": {
+        "admitted": false,
+        "condition_held": true,
+        "frames": 8,
+        "last": {
+          "can_draw": true,
+          "drawn": false,
+          "focused": false,
+          "focused_os": false,
+          "mode": 0,
+          "owner": false,
+          "scene_complete": 0,
+          "scene_starts": 0,
+          "trim_complete": 0,
+          "trim_starts": 0
+        },
+        "wall_ms": 12084
+      },
+      "failed": false,
+      "gpu": "llvmpipe (LLVM 19.1.7, 256 bits)",
+      "initial": {
+        "can_draw": true,
+        "drawn": false,
+        "focused": true,
+        "focused_os": true,
+        "mode": 0,
+        "owner": false,
+        "scene_complete": 0,
+        "scene_starts": 0,
+        "trim_complete": 0,
+        "trim_starts": 0
+      },
+      "kind": "focus",
+      "recovered": {
+        "can_draw": true,
+        "drawn": true,
+        "focused": true,
+        "focused_os": true,
+        "mode": 0,
+        "owner": true,
+        "scene_complete": 1,
+        "scene_starts": 1,
+        "trim_complete": 1,
+        "trim_starts": 1
+      },
+      "recovery_ms": 6598,
+      "renderer": "gl_compatibility",
+      "status": "admission recovered",
+      "viewport": "(1024, 576)"
+    },
+    "minimize": "Neither Weston kiosk nor Weston desktop granted minimize. The alternative Xvfb window manager did not start; minimize/restore remains unqualified."
   }
 }
