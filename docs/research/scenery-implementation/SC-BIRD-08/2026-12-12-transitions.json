@@ -1,0 +1,46 @@
+{
+  "date_utc": "2026-12-12",
+  "host": "Megatron Linux development VM, Intel Core i5-10500, affinity vCPU 8",
+  "engine": "Godot Engine v4.8.beta2.official.cafc17a19 - https://godotengine.org",
+  "baseline_source": "127d7ee01:app/scenery/birds.gd",
+  "candidate_source": "48530df42:app/scenery/birds.gd",
+  "baseline_sha256": "4dd66c6f7dc2675e0688adb76419f093bdc69cda25e78e9b177d32d5c24256d6",
+  "candidate_sha256": "9b1788f314b0d857bdfae92a42fffc93c56ed1520f8241e2bfefb450038c7132",
+  "runtime_sha256": "07ab2f355d1ab09c573467d043802f2fbe272e548410f0fb7554d7615bae3f39",
+  "bird_data_sha256": "2df7fff705ef6b11bb1b5a42e2224f2a8e6c5d936c1efb6bf134176825eb5a42",
+  "probe": "research/performance/birds_off_pair.gd",
+  "probe_sha256": "7c060489af781445c51cf6c8f1fbdc62c2ceb17f7bb67d88ce12c7118686792f",
+  "arguments": "Pass the absolute baseline script path after -- for the four noon controls. Append --transitions-only for reversals and sunset.",
+  "warmup_polls": 600,
+  "measured_polls_per_arm_per_pair": 24000,
+  "order": "Baseline first in even pairs, candidate first in odd pairs, starting at pair zero.",
+  "workload": "Headless High detail, simulated 60 Hz. Reversals across a clock wrap. Sunset steps down 0.125 degrees per second for 225 s. Noon flow alternates by 0.5 degrees every 20 polls.",
+  "checks": "Both transition scenarios matched the original change frames, per-bird states and visible counts on every event. Both ended settled and empty.",
+  "unit": "Elapsed microseconds per batch, including the clock, loop and change-event sampling.",
+  "paired_batches": {
+    "reversals": {
+      "before": [321157, 328929, 313186, 304106, 314396, 359545, 301016, 344955],
+      "after": [105864, 113309, 99257, 124695, 111782, 105452, 101239, 100083]
+    },
+    "sunset": {
+      "before": [294439, 290097, 290818, 323961, 292584, 280684, 289184, 301903],
+      "after": [169806, 164520, 163453, 163586, 172680, 168340, 195896, 170168]
+    },
+    "off": {
+      "before": [50800, 56333, 57576, 69511, 49734, 53476, 53702, 54374],
+      "after": [58268, 51347, 47720, 50261, 47618, 50164, 52113, 52504]
+    },
+    "off_flow": {
+      "before": [77275, 75219, 75216, 87149, 98910, 77295, 70940, 80515],
+      "after": [72258, 67548, 79215, 89306, 79030, 69063, 64427, 78303]
+    },
+    "normal": {
+      "before": [55841, 74238, 50431, 56283, 50971, 54256, 49608, 57861],
+      "after": [50425, 54357, 58855, 54566, 54543, 50319, 57015, 53171]
+    },
+    "normal_flow": {
+      "before": [206531, 177343, 179726, 201037, 180137, 170044, 175366, 177697],
+      "after": [113581, 107914, 107747, 127747, 109621, 105295, 103380, 114507]
+    }
+  }
+}

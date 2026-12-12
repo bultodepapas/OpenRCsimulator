@@ -566,10 +566,10 @@ func _test_shared_transition_start() -> void:
 	BirdDirector.set_preference("many")
 	birds.call("poll")
 	var small := birds.get_node("Birds_small")
+	# 1000.5 + 40.1 wraps to 16.6. Rounding this duration to float32 would settle early.
 	_check("arrivals wait through a clock jump, rewind and wrap",
 		Birds.pending(birds) and not Birds.settle(birds, 600.0) and not Birds.settle(birds, 999.0)
 		and not Birds.settle(birds, 16.5999999))
-	# Just past 1000.5 + 40.1 wrapped. Rounding the duration to float32 would settle late.
 	var first := Birds.settle(birds, 16.6000001)
 	var states: PackedFloat32Array = small.get_meta("states")
 	_check("swallows settle at their fractional deadline while swifts still arrive",
